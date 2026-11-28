@@ -3,8 +3,9 @@ extends Node
 ## user://savegame.json und der Systemuhr. Die Logik (atomar, Backup, Version,
 ## Migration) liegt in src/core/ und ist dort getestet.
 ##
-## Autosave alle 30 s und beim Schließen übernimmt der GameManager (M2); hier gibt es
-## bewusst keine Timer und kein automatisches Laden.
+## Autosave alle 30 s, beim Schließen und das Laden beim Start übernimmt der GameManager
+## (src/autoload/game_manager.gd, Autosave-Uhr in [GameSession]); hier gibt es bewusst keine
+## Timer und kein automatisches Laden.
 
 const DEFAULT_PATH: String = "user://savegame.json"
 

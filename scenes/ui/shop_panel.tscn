@@ -1,0 +1,183 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/ui/shop_panel.gd" id="1_shop"]
+[ext_resource type="Texture2D" path="res://assets/icons/shop.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/chevron_right.svg" id="3_right"]
+[ext_resource type="Texture2D" path="res://assets/icons/chevron_left.svg" id="4_left"]
+
+[sub_resource type="StyleBoxFlat" id="body"]
+bg_color = Color(0.06, 0.09, 0.07, 0.86)
+border_width_left = 2
+border_color = Color(0.86, 0.62, 0.32, 0.6)
+corner_radius_top_left = 10
+corner_radius_bottom_left = 10
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 8.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="tab"]
+bg_color = Color(0.06, 0.09, 0.07, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(0.86, 0.62, 0.32, 0.6)
+corner_radius_top_left = 10
+corner_radius_bottom_left = 10
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[node name="ShopPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -460.0
+offset_top = 152.0
+offset_bottom = -64.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_shop")
+
+[node name="ShopTab" type="Button" parent="."]
+unique_name_in_owner = true
+auto_translate_mode = 2
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_bottom = 48.0
+grow_horizontal = 0
+tooltip_text = "SHOP_TOGGLE_TOOLTIP"
+focus_mode = 0
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("tab")
+theme_override_styles/hover = SubResource("tab")
+theme_override_styles/pressed = SubResource("tab")
+theme_override_constants/icon_max_width = 26
+text = "SHOP_TOGGLE"
+icon = ExtResource("4_left")
+
+[node name="ShopBody" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("body")
+
+[node name="VBox" type="VBoxContainer" parent="ShopBody"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="ShopBody/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="ShopBody/VBox/Header"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="ShopBody/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.86, 0.45, 1)
+theme_override_font_sizes/font_size = 20
+text = "SHOP_TITLE"
+
+[node name="CollapseButton" type="Button" parent="ShopBody/VBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 32)
+layout_mode = 2
+tooltip_text = "SHOP_TOGGLE_TOOLTIP"
+focus_mode = 0
+theme_override_constants/icon_max_width = 20
+icon = ExtResource("3_right")
+icon_alignment = 1
+
+[node name="ModeRow" type="HBoxContainer" parent="ShopBody/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AmountLabel" type="Label" parent="ShopBody/VBox/ModeRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.69, 1)
+theme_override_font_sizes/font_size = 15
+text = "SHOP_AMOUNT"
+
+[node name="Tabs" type="TabContainer" parent="ShopBody/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 15
+theme_override_styles/panel = SubResource("empty")
+current_tab = 0
+
+[node name="Producers" type="ScrollContainer" parent="ShopBody/VBox/Tabs"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 0
+
+[node name="ProducerList" type="VBoxContainer" parent="ShopBody/VBox/Tabs/Producers"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Upgrades" type="ScrollContainer" parent="ShopBody/VBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
+
+[node name="UpgradeList" type="VBoxContainer" parent="ShopBody/VBox/Tabs/Upgrades"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="UpgradesEmpty" type="Label" parent="ShopBody/VBox/Tabs/Upgrades/UpgradeList"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.69, 1)
+theme_override_font_sizes/font_size = 14
+text = "SHOP_EMPTY_UPGRADES"
+autowrap_mode = 3
+
+[node name="Choices" type="ScrollContainer" parent="ShopBody/VBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 2
+
+[node name="ChoiceList" type="VBoxContainer" parent="ShopBody/VBox/Tabs/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ChoicesEmpty" type="Label" parent="ShopBody/VBox/Tabs/Choices/ChoiceList"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.69, 1)
+theme_override_font_sizes/font_size = 14
+text = "SHOP_EMPTY_CHOICES"
+autowrap_mode = 3

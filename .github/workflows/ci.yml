@@ -53,16 +53,26 @@ jobs:
       - name: Export Windows / Linux / macOS
         run: |
           G="${GODOT:-godot}"
-          mkdir -p build/export/windows build/export/linux build/export/macos
+          mkdir -p build/export/windows build/export/windows-debug build/export/linux build/export/macos
           "$G" --headless --export-release "Windows Desktop" build/export/windows/kahlschlag.exe
+          # M2: Debug-Build mit Debug-Menü (F3: Checkpoints P3/P5, Zeitraffer, Geld, Telemetrie).
+          "$G" --headless --export-debug "Windows Desktop" build/export/windows-debug/kahlschlag_debug.exe
           "$G" --headless --export-release "Linux" build/export/linux/kahlschlag.x86_64
           "$G" --headless --export-release "macOS" build/export/macos/kahlschlag.zip || echo "::warning::macOS-Export fehlgeschlagen (best effort)"
+          # M2: Ego-Benchmark (6 Szenarien à 11 s, Ergebnis unter %APPDATA%\Godot\app_userdata\KAHLSCHLAG\benchmark).
+          printf '@echo off\r\nrem Startet KAHLSCHLAG direkt im Ego-Benchmark (ca. 70 Sekunden, Spielstand bleibt unberuehrt).\r\n"%%~dp0kahlschlag.exe" -- --benchmark\r\n' > build/export/windows/benchmark_starten.bat
+          printf '#!/usr/bin/env sh\n# Startet KAHLSCHLAG direkt im Ego-Benchmark (ca. 70 Sekunden, Spielstand bleibt unberuehrt).\nexec "$(dirname "$0")/kahlschlag.x86_64" -- --benchmark "$@"\n' > build/export/linux/benchmark_starten.sh
+          chmod +x build/export/linux/benchmark_starten.sh
           ls -la build/export/*
 
       - uses: actions/upload-artifact@v6
         with:
           name: kahlschlag-windows
           path: build/export/windows/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kahlschlag-windows-debug
+          path: build/export/windows-debug/
       - uses: actions/upload-artifact@v6
         with:
           name: kahlschlag-linux

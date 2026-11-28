@@ -91,6 +91,9 @@ class Profile:
 	## Abbruch, wenn der Wald dann noch steht (gilt als festgehangen).
 	var max_time_s: float = 8.0 * 3600.0
 	var rng_seed: int = 1
+	## Lauf direkt nach dem ersten Kauf dieser Produzentenstufe beenden (0-basiert,
+	## -1 = bis zum Ende). Für die Checkpoint-Spielstände (tools/make_checkpoints.gd).
+	var stop_after_tier: int = -1
 
 
 ## Ein mögliches Angebot im Shop.
@@ -219,6 +222,8 @@ func run() -> Result:
 	var next_check: float = 0.0
 	var next_sample: float = 0.0
 	while not sim.is_finished(state) and state.play_time_s < profile.max_time_s:
+		if profile.stop_after_tier >= 0 and result.unlock_s(profile.stop_after_tier) >= 0.0:
+			break
 		var t: float = state.play_time_s
 		if t >= next_sample - 1e-9:
 			_sample()

@@ -1,0 +1,119 @@
+class_name DebugTools
+extends RefCounted
+## Werkzeuge für das Debug-Menü (Plan 4.4, M2 Schritt 5): Kapital vervielfachen, Zeit
+## vorspulen, Stufen freischalten, Checkpoint-Spielstände laden und speichern.
+## Reine Logik ohne Nodes; das Menü (src/ui/debug_menu.gd) ruft nur diese Funktionen über
+## den GameManager auf. Nur für Debug-Builds gedacht, aber selbst ohne Build-Abfrage, damit
+## es testbar bleibt.
+##
+## Checkpoints sind normale Spielstände (JSON über [SaveCodec]) mit einem zusätzlichen
+## Feld [constant META_KEY] (Herkunft, Profil, Stufe). Der Loader ignoriert das Feld.
+
+## Eingecheckte Checkpoints (aus dem Balancing-Simulator, tools/make_checkpoints.gd).
+const BUILTIN: Dictionary[String, String] = {
+	"p3": "res://data/checkpoints/p3.json",
+	"p5": "res://data/checkpoints/p5.json",
+}
+## Eigener Speicherplatz des Debug-Menüs (nie der Spielstand des Spielers).
+const USER_SLOT_PATH: String = "user://checkpoints/debug_slot.json"
+## Zusatzfeld mit der Herkunft eines Checkpoints.
+const META_KEY: String = "checkpoint"
+## „Geld ×10“ startet bei mindestens so viel Kapital (sonst bliebe 0 $ immer 0 $).
+const MIN_CAPITAL_BASE: float = 10.0
+## Größter Sprung beim Vorspulen (eine Stunde Spielzeit genügt für jeden Test).
+const MAX_SKIP_S: float = 6.0 * 3600.0
+
+
+## Kapital × [param factor] (mindestens [constant MIN_CAPITAL_BASE] × factor).
+## Gibt das neue Kapital zurück.
+static func multiply_capital(state: GameState, factor: float) -> float:
+	if not (factor > 0.0 and is_finite(factor)):
+		return state.capital
+	state.capital = maxf(state.capital, MIN_CAPITAL_BASE) * factor
+	return state.capital
+
+
+## Spult [param seconds] Spielzeit live vor (Produktion, Ereignisse; es wird nichts
+## gekauft). Exakt wie viele 0,1-s-Ticks ([method Simulation.tick]). Gibt die dabei
+## gefällten Bäume zurück.
+static func skip_time(sim: Simulation, state: GameState, seconds: float) -> float:
+	if not (seconds > 0.0 and is_finite(seconds)):
+		return 0.0
+	return sim.tick(state, minf(seconds, MAX_SKIP_S))
+
+
+## Schenkt eine Einheit der ersten noch nicht gekauften Produzentenstufe (schaltet damit
+## die übernächste frei). Gibt deren ID zurück oder "", wenn alle gekauft sind.
+static func unlock_next_producer(defs: Defs, state: GameState) -> String:
+	for p: Defs.ProducerDef in defs.producers:
+		if state.get_bought(p.id) == 0:
+			state.bought[p.id] = 1
+			return p.id
+	return ""
+
+
+## Springt an den Anfang der nächsten Aufstiegsstufe (gefällt = Grenze der aktuellen
+## Stufe, siehe [ForestMapping]). Die letzte Stufe endet mit dem Spielende; dorthin wird
+## nicht gesprungen. Gibt die neue Stufe (0-basiert) zurück oder -1.
+static func jump_to_next_stage(state: GameState, thresholds: PackedFloat64Array) -> int:
+	if thresholds.size() < 2:
+		return -1
+	var stage: int = ForestMapping.stage_for(state.felled, thresholds)
+	if stage >= thresholds.size() - 1:
+		return -1
+	state.felled = maxf(state.felled, thresholds[stage])
+	return ForestMapping.stage_for(state.felled, thresholds)
+
+
+## Text eines Checkpoints: Spielstand-JSON plus Herkunft in [constant META_KEY].
+static func checkpoint_text(state: GameState, now_unix: float, meta: Dictionary = {}) -> String:
+	var d: Dictionary = SaveCodec.encode(state, now_unix)
+	if not meta.is_empty():
+		d[META_KEY] = meta
+	return JSON.stringify(d, "\t", true, true)
+
+
+## Liest einen Checkpoint aus Text. null, wenn er nicht lesbar ist.
+static func parse_checkpoint(text: String, defs: Defs) -> GameState:
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs)
+	if not r.ok:
+		push_warning("DebugTools: Checkpoint nicht lesbar: %s" % r.error)
+		return null
+	return r.state
+
+
+## Lädt einen Checkpoint aus einer Datei (res:// oder user://). null bei Fehlern.
+static func load_checkpoint(path: String, defs: Defs) -> GameState:
+	if not FileAccess.file_exists(path):
+		push_warning("DebugTools: Checkpoint fehlt: %s" % path)
+		return null
+	return parse_checkpoint(FileAccess.get_file_as_string(path), defs)
+
+
+## Herkunft eines Checkpoints (leer, wenn keine angegeben oder nicht lesbar).
+static func checkpoint_meta(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY:
+		return {}
+	var d: Dictionary = data
+	var meta: Variant = d.get(META_KEY, {})
+	return meta if typeof(meta) == TYPE_DICTIONARY else {}
+
+
+## Speichert einen Checkpoint (Ordner wird angelegt). OK oder der Fehler.
+static func save_checkpoint(
+	state: GameState, path: String, now_unix: float, meta: Dictionary = {}
+) -> Error:
+	var dir: String = path.get_base_dir()
+	if not DirAccess.dir_exists_absolute(dir):
+		var mk: Error = DirAccess.make_dir_recursive_absolute(dir)
+		if mk != OK:
+			return mk
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(checkpoint_text(state, now_unix, meta))
+	f.close()
+	return OK

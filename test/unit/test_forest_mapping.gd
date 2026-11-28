@@ -138,3 +138,59 @@ func test_offline_jump_skips_stages() -> void:
 	var before: ForestMapping.View = ForestMapping.compute(10.0, 0, thresholds)
 	var after: ForestMapping.View = ForestMapping.compute(5.0e8, 0, thresholds)
 	assert_gt(after.stage - before.stage, 1, "Sprung über mehrere Stufen ist erlaubt")
+
+
+func test_visible_felled_instances_roundtrip_is_exact() -> void:
+	var bad: int = 0
+	for n: int in 12001:
+		if ForestMapping.visible_felled_instances(n / 12000.0, 12000) != n:
+			bad += 1
+	assert_eq(bad, 0, "(n / C) · C ergibt wieder genau n")
+
+
+func test_seven_k1_clicks_are_one_tree() -> void:
+	var f: float = 0.0
+	for i: int in 6:
+		f += 1.0 / 7.0
+	assert_eq(ForestMapping.snapped_floor(f), 0, "6 Klicks: noch kein Baum")
+	f += 1.0 / 7.0
+	assert_eq(ForestMapping.snapped_floor(f), 1, "7 Klicks: ein Baum (trotz 0,99999…)")
+	assert_eq(ForestMapping.snapped_floor(6.5), 6)
+	assert_eq(ForestMapping.snapped_floor(0.0), 0)
+
+
+func test_rendered_felled_inner_stages_are_exact() -> void:
+	var count: int = 28500
+	assert_eq(ForestMapping.rendered_felled_instances(0.0, thresholds, count), 0)
+	assert_eq(ForestMapping.rendered_felled_instances(1.0 - 1e-15, thresholds, count), 1)
+	assert_eq(ForestMapping.rendered_felled_instances(999.5, thresholds, count), 999)
+	assert_eq(ForestMapping.rendered_felled_instances(11999.0, thresholds, count), 11999)
+	assert_eq(ForestMapping.rendered_felled_instances(12000.0, thresholds, count), 12000)
+	assert_eq(ForestMapping.rendered_felled_instances(-5.0, thresholds, count), 0)
+	assert_eq(ForestMapping.rendered_felled_instances(NAN, thresholds, count), 0)
+	assert_eq(ForestMapping.rendered_felled_instances(5.0, thresholds, 0), 0)
+
+
+func test_rendered_felled_outer_stages_are_continuous_and_monotone() -> void:
+	var count: int = 28500
+	var last: float = thresholds[thresholds.size() - 1]
+	var prev: int = 0
+	var f: float = 1.0
+	while f < last:
+		var n: int = ForestMapping.rendered_felled_instances(f, thresholds, count)
+		assert_gte(n, prev, "monoton bei %s" % f)
+		assert_lt(n, count, "vor dem Ende bleibt Wald stehen (%s)" % f)
+		prev = n
+		f *= 1.05
+	# An jeder Stufengrenze kein Sprung.
+	for c: float in thresholds:
+		if c >= last:
+			continue
+		var a: int = ForestMapping.rendered_felled_instances(c * (1.0 - 1e-9), thresholds, count)
+		var b: int = ForestMapping.rendered_felled_instances(c * (1.0 + 1e-9), thresholds, count)
+		assert_lte(absi(b - a), 1, "stetig an C = %s" % c)
+	assert_eq(ForestMapping.rendered_felled_instances(last, thresholds, count), count, "Ende")
+	# Mitte von Stufe 3 (P3-Bereich): deutlich mehr als 12.000, aber viel Wald übrig.
+	var mid: int = ForestMapping.rendered_felled_instances(50000.0, thresholds, count)
+	assert_gt(mid, 12000)
+	assert_lt(mid, count - 8000)

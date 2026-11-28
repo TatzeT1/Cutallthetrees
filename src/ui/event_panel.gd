@@ -1,0 +1,265 @@
+class_name EventPanel
+extends Control
+## Ereignis-Karten links unter der HUD-Leiste (Plan 2.6, M2 Schritt 4):
+## - Umweltprüfer vor Ort: Restzeit und Button „Bestechen“ (auch in der Welt anklickbar)
+## - laufender Bonus nach der Bestechung
+## - Widerstand (Gerichtsstopp, Blockade): Wirkung, Preis, Button „Beilegen“
+## Liest den Zustand über [method GameSession.events]; Aktionen über den GameManager.
+
+const PANEL_WIDTH: float = 360.0
+const ICON_INSPECTOR: Texture2D = preload("res://assets/icons/inspector.svg")
+const ICON_RESISTANCE: Texture2D = preload("res://assets/icons/resistance.svg")
+const ICON_CLOCK: Texture2D = preload("res://assets/icons/clock.svg")
+
+var _box: VBoxContainer
+var _inspector_card: PanelContainer
+var _inspector_title: Label
+var _inspector_desc: Label
+var _inspector_effect: Label
+var _inspector_bar: ProgressBar
+var _inspector_left: Label
+var _bribe_button: Button
+var _bonus_card: PanelContainer
+var _bonus_label: Label
+var _bonus_bar: ProgressBar
+var _resistance_card: PanelContainer
+var _resistance_title: Label
+var _resistance_desc: Label
+var _resistance_effect: Label
+var _pay_button: Button
+var _pay_note: Label
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box = VBoxContainer.new()
+	_box.name = "Cards"
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_theme_constant_override("separation", 8)
+	_box.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
+	add_child(_box)
+	_build_inspector()
+	_build_bonus()
+	_build_resistance()
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_box.position = Vector2(12.0, 160.0)
+	GameManager.ticked.connect(refresh)
+	GameManager.clicked.connect(_on_clicked)
+	GameManager.purchased.connect(refresh)
+	GameManager.event_resolved.connect(refresh)
+	GameManager.session_started.connect(_on_session_started)
+	refresh()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		refresh()
+
+
+## Karten aus dem aktuellen Zustand setzen.
+func refresh() -> void:
+	if not GameManager.is_running():
+		_inspector_card.visible = false
+		_bonus_card.visible = false
+		_resistance_card.visible = false
+		return
+	var e: GameSession.EventStatus = GameManager.session.events()
+	var fmt: NumberFormat = GameManager.number_format
+	_inspector_card.visible = e.inspector_visible
+	if e.inspector_visible:
+		_inspector_title.text = tr("EVENT_INSPECTOR_TITLE")
+		_inspector_desc.text = tr("EVENT_INSPECTOR_DESC")
+		_inspector_effect.text = (
+			tr("EVENT_INSPECTOR_EFFECT")
+			% [_mult_text(fmt, e.bonus_rate_mult), fmt.duration(e.bonus_duration_s)]
+		)
+		_inspector_left.text = tr("EVENT_INSPECTOR_LEFT") % fmt.duration(ceilf(e.inspector_left_s))
+		_inspector_bar.value = (
+			e.inspector_left_s / e.inspector_window_s if e.inspector_window_s > 0.0 else 0.0
+		)
+		_bribe_button.text = tr("EVENT_INSPECTOR_BRIBE")
+	_bonus_card.visible = e.has_bonus()
+	if e.has_bonus():
+		_bonus_label.text = (
+			tr("EVENT_BONUS_ACTIVE")
+			% [_mult_text(fmt, e.bonus_rate_mult), fmt.duration(ceilf(e.bonus_left_s))]
+		)
+		_bonus_bar.value = e.bonus_left_s / e.bonus_duration_s if e.bonus_duration_s > 0.0 else 0.0
+	_resistance_card.visible = e.has_resistance()
+	if e.has_resistance():
+		_resistance_title.text = tr(e.resistance_name_key)
+		_resistance_desc.text = tr(e.resistance_desc_key)
+		var pct: float = (e.resistance_rate_mult - 1.0) * 100.0
+		_resistance_effect.text = tr("EVENT_RESISTANCE_EFFECT") % _percent_text(fmt, pct)
+		_pay_button.text = tr("EVENT_RESISTANCE_PAY") % fmt.money(e.resistance_cost)
+		_pay_button.disabled = not e.resistance_affordable
+		_pay_note.visible = not e.resistance_affordable
+		_pay_note.text = tr("EVENT_RESISTANCE_SHORT")
+
+
+## Button „Bestechen“ (Tests).
+func bribe_button() -> Button:
+	return _bribe_button
+
+
+## Button „Beilegen“ (Tests).
+func pay_button() -> Button:
+	return _pay_button
+
+
+func is_inspector_shown() -> bool:
+	return _inspector_card.visible
+
+
+func is_bonus_shown() -> bool:
+	return _bonus_card.visible
+
+
+func is_resistance_shown() -> bool:
+	return _resistance_card.visible
+
+
+func _on_clicked(_trees: float) -> void:
+	refresh()
+
+
+func _on_session_started(_offline: Simulation.OfflineResult) -> void:
+	refresh()
+
+
+func _on_bribe() -> void:
+	GameManager.bribe_inspector()
+
+
+func _on_pay() -> void:
+	GameManager.pay_resistance()
+
+
+static func _mult_text(fmt: NumberFormat, mult: float) -> String:
+	var t: String = "%.1f" % mult if absf(mult - roundf(mult)) > 0.05 else "%d" % roundi(mult)
+	if fmt.is_german():
+		t = t.replace(".", ",")
+	return "×" + t
+
+
+static func _percent_text(fmt: NumberFormat, pct: float) -> String:
+	var sign_text: String = "+" if pct > 0.0 else ("−" if pct < 0.0 else "")
+	var sep: String = NumberFormat.NBSP if fmt.is_german() else ""
+	return "%s%d%s%%" % [sign_text, roundi(absf(pct)), sep]
+
+
+func _card(border: Color) -> PanelContainer:
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override(
+		"panel", ShopStyle.box(Color(0.06, 0.09, 0.07, 0.88), border, 8)
+	)
+	card.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
+	card.visible = false
+	_box.add_child(card)
+	return card
+
+
+func _title_row(parent: Container, icon: Texture2D, color: Color) -> Label:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tex: TextureRect = TextureRect.new()
+	tex.texture = icon
+	tex.custom_minimum_size = Vector2(30, 30)
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(tex)
+	var title: Label = ShopStyle.label(18, color, true)
+	row.add_child(title)
+	parent.add_child(row)
+	return title
+
+
+func _bar(fill: Color) -> ProgressBar:
+	var bar: ProgressBar = ProgressBar.new()
+	bar.max_value = 1.0
+	bar.step = 0.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 8)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_stylebox_override(
+		"background", ShopStyle.box(Color(0.15, 0.2, 0.15, 1.0), Color(0, 0, 0, 0), 3)
+	)
+	bar.add_theme_stylebox_override("fill", ShopStyle.box(fill, Color(0, 0, 0, 0), 3))
+	for s: String in ["background", "fill"]:
+		var sb: StyleBoxFlat = bar.get_theme_stylebox(s) as StyleBoxFlat
+		sb.content_margin_top = 0.0
+		sb.content_margin_bottom = 0.0
+		sb.content_margin_left = 0.0
+		sb.content_margin_right = 0.0
+	return bar
+
+
+func _vbox(parent: PanelContainer) -> VBoxContainer:
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	parent.add_child(v)
+	return v
+
+
+func _build_inspector() -> void:
+	_inspector_card = _card(ShopStyle.COLOR_ACCENT)
+	_inspector_card.name = "InspectorCard"
+	var v: VBoxContainer = _vbox(_inspector_card)
+	_inspector_title = _title_row(v, ICON_INSPECTOR, ShopStyle.COLOR_ACCENT)
+	_inspector_desc = ShopStyle.label(15, ShopStyle.COLOR_TEXT, true)
+	v.add_child(_inspector_desc)
+	_inspector_effect = ShopStyle.label(15, ShopStyle.COLOR_GOOD, true)
+	v.add_child(_inspector_effect)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var clock: TextureRect = TextureRect.new()
+	clock.texture = ICON_CLOCK
+	clock.custom_minimum_size = Vector2(18, 18)
+	clock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	clock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(clock)
+	_inspector_left = ShopStyle.label(14, ShopStyle.COLOR_MUTED)
+	row.add_child(_inspector_left)
+	_inspector_bar = _bar(ShopStyle.COLOR_ACCENT)
+	row.add_child(_inspector_bar)
+	v.add_child(row)
+	_bribe_button = ShopStyle.buy_button(200.0)
+	_bribe_button.name = "BribeButton"
+	_bribe_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bribe_button.pressed.connect(_on_bribe)
+	v.add_child(_bribe_button)
+
+
+func _build_bonus() -> void:
+	_bonus_card = _card(ShopStyle.COLOR_GOOD)
+	_bonus_card.name = "BonusCard"
+	var v: VBoxContainer = _vbox(_bonus_card)
+	_bonus_label = _title_row(v, ICON_INSPECTOR, ShopStyle.COLOR_GOOD)
+	_bonus_label.add_theme_font_size_override("font_size", 15)
+	_bonus_bar = _bar(ShopStyle.COLOR_GOOD)
+	v.add_child(_bonus_bar)
+
+
+func _build_resistance() -> void:
+	_resistance_card = _card(Color(0.85, 0.3, 0.25, 0.8))
+	_resistance_card.name = "ResistanceCard"
+	var v: VBoxContainer = _vbox(_resistance_card)
+	_resistance_title = _title_row(v, ICON_RESISTANCE, Color(1.0, 0.6, 0.5))
+	_resistance_desc = ShopStyle.label(15, ShopStyle.COLOR_TEXT, true)
+	v.add_child(_resistance_desc)
+	_resistance_effect = ShopStyle.label(15, Color(1.0, 0.6, 0.5), true)
+	v.add_child(_resistance_effect)
+	_pay_button = ShopStyle.buy_button(200.0)
+	_pay_button.name = "PayButton"
+	_pay_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pay_button.pressed.connect(_on_pay)
+	v.add_child(_pay_button)
+	_pay_note = ShopStyle.label(13, ShopStyle.COLOR_MUTED, true)
+	v.add_child(_pay_note)

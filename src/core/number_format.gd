@@ -69,6 +69,23 @@ func number(value: float) -> String:
 	return neg + _format_abs(absf(value))
 
 
+## Wie [method number], aber ohne abschließende Nullen der Mantisse ("1 Tsd.", "390 Mrd.",
+## "1,5 Mio.", "1e9"). Für Achsenbeschriftungen; im HUD bleibt [method number] mit fester
+## Stellenzahl, damit laufende Werte nicht springen.
+func compact(value: float) -> String:
+	var text: String = number(value)
+	var sep: String = _decimal_sep()
+	var i: int = text.find(sep)
+	if i < 0:
+		return text
+	var j: int = i + 1
+	while j < text.length() and text[j] >= "0" and text[j] <= "9":
+		j += 1
+	var digits: String = text.substr(i + 1, j - i - 1).rstrip("0")
+	var head: String = text.substr(0, i) + (sep + digits if digits != "" else "")
+	return head + text.substr(j)
+
+
 ## Ganzzahl mit Tausendertrennern, ohne Abkürzung ("390.000.000.000").
 func integer(value: float) -> String:
 	if is_nan(value):
@@ -88,6 +105,24 @@ func money(value: float) -> String:
 		return number(value) + NBSP + "$"
 	var neg: String = "-" if value < 0.0 else ""
 	return neg + "$" + number(absf(value))
+
+
+## Zeitdauer, abgerundet auf ganze Sekunden: "45 s", "3 min 05 s", "2 h 07 min" (ab einer
+## Stunde ohne Sekunden), ab 100 h "123 h". Die Einheitenzeichen h/min/s sind in DE und EN
+## gleich (Zahlenschreibweise, siehe Plan-Änderungslog M1). Negative oder ungültige Werte
+## gelten als 0 s.
+func duration(seconds: float) -> String:
+	var total: int = floori(seconds) if seconds > 0.0 and is_finite(seconds) else 0
+	var h: int = floori(total / 3600.0)
+	var m: int = floori((total % 3600) / 60.0)
+	var s: int = total % 60
+	if h >= 100:
+		return integer(h) + NBSP + "h"
+	if h > 0:
+		return "%d%sh %02d%smin" % [h, NBSP, m, NBSP]
+	if m > 0:
+		return "%d%smin %02d%ss" % [m, NBSP, s, NBSP]
+	return "%d%ss" % [s, NBSP]
 
 
 ## true, wenn die UI bei diesem Betrag auf die Umschaltung zur wissenschaftlichen

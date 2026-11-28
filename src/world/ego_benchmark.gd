@@ -1,0 +1,159 @@
+class_name EgoBenchmark
+extends Node
+## Benchmark-Szenario der bodennahen Ego-Sicht (M2 Schritt 3, Plan 3.4 „neu messen“).
+## Start: `kahlschlag.exe -- --benchmark` (die Argumente stehen nach `--`, weil Godot selbst
+## eine Option --benchmark hat). Optionen:
+##   --bench-seconds=10   Messzeit je Szenario (Standard 10 s, plus 1 s Aufwärmen)
+##   --bench-out=<ordner> Zielordner (Standard user://benchmark)
+##   --quit-when-done     danach beenden
+## Läuft auf einem neuen Spiel ohne Speichern (der Spielstand wird nie berührt), dreht die
+## Kamera je Szenario einmal im Kreis und schreibt CSV + Text (benchmark_<zeit>.* und
+## benchmark_latest.*). fps unter llvmpipe/Xvfb sind bedeutungslos (Plan 1.4).
+
+const DEFAULT_OUT: String = "user://benchmark"
+
+var world: GameWorld
+var banner: Label
+var measure_s: float = 10.0
+var out_dir: String = DEFAULT_OUT
+var quit_when_done: bool = false
+
+var _run: BenchmarkRun
+var _last_usec: int = 0
+var _finished: bool = false
+
+
+## Liest die Optionen aus den Startargumenten (nach `--`).
+func configure(args: PackedStringArray) -> void:
+	for arg: String in args:
+		if arg.begins_with("--bench-seconds="):
+			measure_s = maxf(arg.get_slice("=", 1).to_float(), 0.05)
+		elif arg.begins_with("--bench-out="):
+			out_dir = arg.get_slice("=", 1)
+		elif arg == "--quit-when-done":
+			quit_when_done = true
+
+
+## true, wenn die Startargumente den Benchmark verlangen.
+static func requested(args: PackedStringArray) -> bool:
+	return args.has("--benchmark")
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_run = BenchmarkRun.new(measure_s)
+	_run.start()
+	print("BENCH_SCENARIOS: %d" % _run.scenarios.size())
+	print("BENCH: Start, %.1f s pro Szenario" % measure_s)
+	_apply(_run.current())
+	_last_usec = Time.get_ticks_usec()
+
+
+func _process(_delta: float) -> void:
+	if _finished or world == null:
+		return
+	var now: int = Time.get_ticks_usec()
+	var frame_ms: float = float(now - _last_usec) / 1000.0
+	_last_usec = now
+	var vp: Viewport = get_viewport()
+	var tris: int = vp.get_render_info(
+		Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME
+	)
+	var draws: int = vp.get_render_info(
+		Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME
+	)
+	if _run.advance(frame_ms, tris, draws, world.renderer.standing_count()):
+		if _run.is_done():
+			_finish()
+			return
+		_apply(_run.current())
+	var sc: BenchmarkRun.Scenario = _run.current()
+	var t: float = maxf(_run.scenario_time() - _run.warmup_s, 0.0)
+	world.rig.set_look(deg_to_rad(sc.spin_deg_per_s * t), deg_to_rad(sc.pitch_deg))
+	if banner != null:
+		banner.text = (
+			tr("BENCH_RUNNING")
+			% [str(_run.index() + 1), str(_run.scenarios.size()), tr(sc.name_key)]
+		)
+
+
+func is_finished() -> bool:
+	return _finished
+
+
+func _apply(sc: BenchmarkRun.Scenario) -> void:
+	if sc == null or not GameManager.is_running():
+		return
+	var st: GameState = GameManager.session.state
+	st.felled = sc.felled
+	world.rig.position = Vector3.ZERO
+	world.renderer.set_lod_enabled(sc.lod)
+	world.sync()
+	world.rig.set_look(0.0, deg_to_rad(sc.pitch_deg))
+
+
+func _finish() -> void:
+	_finished = true
+	world.renderer.set_lod_enabled(true)
+	# Die Dateien sind technisch und sprachneutral (englische Feldnamen wie die CSV); auf
+	# dem Bildschirm erscheinen nur übersetzte Zeilen (siehe [method banner_text]).
+	var info: PackedStringArray = [
+		"KAHLSCHLAG ego benchmark",
+		"godot: %s" % Engine.get_version_info().get("string", ""),
+		"adapter: %s" % RenderingServer.get_video_adapter_name(),
+		"vendor: %s" % RenderingServer.get_video_adapter_vendor(),
+		"window: %s" % str(get_viewport().get_visible_rect().size),
+		"measure_s: %.1f" % measure_s,
+		"trees_rendered: %d" % world.renderer.tree_count(),
+	]
+	var abs_dir: String = ProjectSettings.globalize_path(out_dir)
+	DirAccess.make_dir_recursive_absolute(abs_dir)
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var text: String = _run.results_text(info)
+	var csv: String = _run.results_csv()
+	_write(abs_dir.path_join("benchmark_%s.csv" % stamp), csv)
+	_write(abs_dir.path_join("benchmark_%s.txt" % stamp), text)
+	_write(abs_dir.path_join("benchmark_latest.csv"), csv)
+	_write(abs_dir.path_join("benchmark_latest.txt"), text)
+	for r: BenchmarkRun.Result in _run.results:
+		print(
+			(
+				"BENCH: %s avg_fps=%.1f low1=%.1f p99_ms=%.2f vis_tris=%.0f draws=%.1f"
+				% [r.id, r.avg_fps, r.low1_fps, r.p99_ms, r.avg_tris, r.avg_draws]
+			)
+		)
+	print("BENCH_FILE: %s" % abs_dir.path_join("benchmark_latest.txt"))
+	if banner != null:
+		banner.text = banner_text(abs_dir)
+	if quit_when_done:
+		get_tree().quit(0)
+
+
+## Bildschirmtext nach dem Lauf: Speicherort und je Szenario eine übersetzte Zeile.
+func banner_text(abs_dir: String) -> String:
+	var lines: PackedStringArray = [tr("BENCH_DONE") % abs_dir, ""]
+	for i: int in mini(_run.results.size(), _run.scenarios.size()):
+		var r: BenchmarkRun.Result = _run.results[i]
+		(
+			lines
+			. append(
+				(
+					tr("BENCH_RESULT_LINE")
+					% [
+						tr(_run.scenarios[i].name_key),
+						"%.0f" % r.avg_fps,
+						"%.0f" % r.low1_fps,
+						"%.1f" % r.p99_ms,
+					]
+				)
+			)
+		)
+	return "\n".join(lines)
+
+
+func _write(path: String, content: String) -> void:
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		push_warning("BENCH: konnte %s nicht schreiben" % path)
+		return
+	f.store_string(content)

@@ -11,4 +11,5 @@ Jedes Drittanbieter-Asset wird hier eingetragen, sobald es ins Repo kommt (nur C
 ## Assets
 | Asset | Autor | Lizenz | Quelle | Verwendet in |
 |---|---|---|---|---|
-| – (bisher nur prozedurale Platzhalter) | | | | |
+| UI-Icons `assets/icons/*.svg` (Kapital, Bäume/s, Erlös pro Baum, Wahrzeichen, Baum, Beschaffung, Pfeile, Schloss, Umweltprüfer, Widerstand, Uhr) | Projekt (selbst erstellt, M2) | CC0 | dieses Repository | HUD, Shop, Ereignis-Karten, Dialog „Während du weg warst“, schwebende Zahlen |
+| Platzhalter-Geometrie der Ego-Welt (Bäume, Stümpfe, Fern-Ring, Werkzeug, Harvester-Kabine, Umweltprüfer; prozedural in `src/world/`) | Projekt (selbst erstellt, M2) | CC0 | dieses Repository | Ego-Sicht |
