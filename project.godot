@@ -61,7 +61,8 @@ gdscript/warnings/get_node_default_without_onready=2
 gdscript/warnings/onready_with_export=2
 gdscript/warnings/property_used_as_function=2
 gdscript/warnings/constant_used_as_function=2
-gdscript/warnings/function_used_as_property=2gdscript/warnings/directory_rules={
+gdscript/warnings/function_used_as_property=2
+gdscript/warnings/directory_rules={
 "res://addons": 0
 }
 

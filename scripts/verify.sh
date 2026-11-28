@@ -10,6 +10,8 @@ GODOT="${GODOT:-godot}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
 LOG_DIR="build/logs"
 SHOT_DIR="build/screenshots"
+SPIKE="spikes/rendering"
+SPIKE_OUT="$ROOT/build/spike"
 ALLOWLIST="scripts/log_allowlist.txt"
 NO_SHOTS=0
 [[ "${1:-}" == "--no-screenshots" ]] && NO_SHOTS=1
@@ -34,7 +36,7 @@ record() { # name status
 
 # Fehlerzeilen im Log suchen; erlaubte Muster (eine Regex pro Zeile) ignorieren.
 log_errors() { # logfile
-  local pat='SCRIPT ERROR|^ERROR:|USER ERROR|Parse Error|PARSE_CHECK: konnte|PARSE_CHECK: Skript|^WARNING: .*res://(src|scenes|tools|test)/'
+  local pat='SCRIPT ERROR|^ERROR:|USER ERROR|Parse Error|PARSE_CHECK: konnte|PARSE_CHECK: Skript|SPIKE_TEST FEHLER|SPIKE_PICK: FEHLER|^WARNING: .*res://(src|scenes|tools|test)/|^WARNING: .*res://[A-Za-z0-9_]+\.(gd|tscn)'
   if [[ -s "$ALLOWLIST" ]]; then
     grep -E "$pat" "$1" | grep -vEf <(grep -vE '^\s*(#|$)' "$ALLOWLIST") || true
   else
@@ -117,6 +119,42 @@ else
     # shellcheck disable=SC1091
     source tools/screenshot_suite.sh
   fi
+fi
+
+# 8. Rendering-Spike (M0.5, eigenes Godot-Projekt unter spikes/rendering, Wegwerf-Code)
+if [[ -f "$SPIKE/project.godot" ]]; then
+  rm -rf "$SPIKE_OUT"; mkdir -p "$SPIKE_OUT"
+  run_step "8a Spike: Import" "$LOG_DIR/8a_spike_import.log" -- "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy --import
+  run_step "8b Spike: Parse + Selbsttest" "$LOG_DIR/8b_spike_test.log" -- "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy -s res://self_test.gd
+  grep -E '^SPIKE_TEST' "$LOG_DIR/8b_spike_test.log" | sed 's/^/    /'
+  # Kurzer headless Lauf: Aufbau + kompletter Benchmark-Durchlauf (Dummy-Renderer, fps bedeutungslos).
+  if run_step "8c Spike: Headless-Benchmark" "$LOG_DIR/8c_spike_headless.log" -- \
+    "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy -- --benchmark --bench-seconds=0.2 --quit-when-done --out="$SPIKE_OUT/headless"; then
+    # Erwartete Zeilenzahl = Kopf + vom Spike gemeldete Szenario-Anzahl (nicht hart codiert).
+    BENCH_CSV="$SPIKE_OUT/headless/benchmark_latest.csv"
+    BENCH_N=$(sed -n 's/^SPIKE_BENCH_SCENARIOS: \([0-9]\+\).*/\1/p' "$LOG_DIR/8c_spike_headless.log" | tail -1)
+    BENCH_ROWS=$(grep -c . "$BENCH_CSV" 2>/dev/null) || BENCH_ROWS=0
+    if grep -q '^SPIKE_BENCH: abgebrochen' "$LOG_DIR/8c_spike_headless.log"; then
+      record "8c Spike: Benchmark abgebrochen" FAIL
+    elif [[ -z "$BENCH_N" || ! -s "$BENCH_CSV" || "$BENCH_ROWS" -ne $((BENCH_N + 1)) ]]; then
+      record "8c Spike: Benchmark-CSV fehlt/unvollständig (${BENCH_ROWS} Zeilen, erwartet $((${BENCH_N:-0} + 1)))" FAIL
+    fi
+  fi
+  grep -E '^SPIKE(:|_BENCH_FILE)' "$LOG_DIR/8c_spike_headless.log" | sed 's/^/    /'
+  rm -f "$SHOT_DIR"/spike_*.png
+  if [[ $NO_SHOTS -eq 1 ]]; then
+    record "8d Spike: Screenshots (--no-screenshots)" SKIP
+  elif ! command -v xvfb-run >/dev/null; then
+    record "8d Spike: Screenshots (xvfb-run fehlt)" FAIL
+  else
+    export LIBGL_ALWAYS_SOFTWARE=1
+    run_step "8d Spike: Screenshots + Picking" "$LOG_DIR/8d_spike_shots.log" -- \
+      xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path "$SPIKE" --rendering-driver opengl3 --audio-driver Dummy -- \
+      --shots="$ROOT/$SHOT_DIR/spike_" --bench-seconds=0.3 --out="$SPIKE_OUT/xvfb"
+    grep -E '^(SCREENSHOT|SPIKE_PICK)' "$LOG_DIR/8d_spike_shots.log" | sed "s|$ROOT/||; s/^/    /"
+  fi
+else
+  record "8 Rendering-Spike (spikes/rendering fehlt)" SKIP
 fi
 
 echo
