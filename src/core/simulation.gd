@@ -1,0 +1,358 @@
+class_name Simulation
+extends RefCounted
+## Zeitliche Entwicklung eines Spielstands (Plan 3.2/3.3). Reine Logik ohne Nodes.
+##
+## [method tick] ist für einen festen Takt von 10 Hz gedacht ([constant TICK_DT]), rechnet
+## aber für jedes dt exakt: Zwischen zwei Zustandswechseln (Ereignis beginnt/endet,
+## Wald leer) wird die Produktion in geschlossener Form integriert. Ein tick(600) ergibt
+## daher dasselbe wie 6000 × tick(0,1) – auch mit Ereignissen, weil die Zufallszahlen in
+## derselben Reihenfolge gezogen werden.
+##
+## Geschlossene Form in einem Abschnitt der Länge t (keine Käufe, feste Multiplikatoren):
+##   konstante Produzenten:    n_i * t
+##   erzeugte Einheiten:       n_k * t + s_k * t² / 2      (P8 -> P7, s_k = Einheiten/s)
+##   Selbstreplikation (P10):  n0 * T/ln2 * (2^(t/T) - 1) bis zur Kappung, danach linear
+## Gefällte Bäume = Summe(Einheiten-Integral * Rate pro Einheit), Einkommen analog mit $/Baum.
+##
+## Zeit wird nie selbst gelesen: dt bzw. die aktuelle Unix-Zeit kommen als Parameter.
+## Zufall (Ereignis-Abstände, Widerstandsart) kommt aus [member rng] mit festem Seed.
+
+## Vorgesehener Logik-Takt (Plan 3.2).
+const TICK_HZ: float = 10.0
+const TICK_DT: float = 1.0 / TICK_HZ
+## Offline bleibt mindestens so viel Wald stehen: Der letzte Baum fällt immer live.
+const OFFLINE_MIN_REMAINING: float = 1.0
+## Sicherheitsgrenze für Abschnitte pro tick (Ereignisgrenzen).
+const MAX_SEGMENTS: int = 100_000
+## Schritte der Bisektion für den exakten Zeitpunkt des Spielendes.
+const BISECT_STEPS: int = 100
+
+var defs: Defs
+var eco: Economy
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+## Ergebnis der Offline-Integration (für den Dialog „Während du weg warst“).
+class OfflineResult:
+	extends RefCounted
+	## Roh gemessene Abwesenheit (kann negativ sein, z. B. bei verstellter Uhr).
+	var seconds_away: float = 0.0
+	## Angerechnete Zeit: clamp(seconds_away, 0, offline.max_seconds).
+	var seconds_counted: float = 0.0
+	## Angerechnete Zeit × Effizienz (so lange lief die Wirtschaft mit voller Leistung).
+	var effective_seconds: float = 0.0
+	var felled: float = 0.0
+	var earned: float = 0.0
+	## Zusätzlich erzeugte Einheiten je Produzent (P8 -> P7).
+	var produced: Dictionary[String, float] = {}
+	## true: Ein Live-only-Produzent (P10) ist aktiv, die Zeit wurde nicht simuliert.
+	var paused_live_only: bool = false
+	## true: Offline wurde bis kurz vor das Ende gerodet und dort angehalten.
+	var stopped_before_end: bool = false
+
+
+## Produktionsfluss in einem Abschnitt ohne Zustandswechsel (siehe Klassenbeschreibung).
+class Flow:
+	extends RefCounted
+	## Bäume/s bzw. $/s der konstanten Anteile.
+	var const_trees: float = 0.0
+	var const_income: float = 0.0
+	## Zuwachs der Bäume/s bzw. $/s pro Sekunde durch erzeugte Einheiten.
+	var lin_trees: float = 0.0
+	var lin_income: float = 0.0
+	## Erzeugte Einheiten: Ziel-Index und Einheiten pro Sekunde.
+	var spawn_target: PackedInt32Array = []
+	var spawn_units_per_s: PackedFloat64Array = []
+	## Selbstreplizierende Produzenten.
+	var rep_index: PackedInt32Array = []
+	var rep_n0: PackedFloat64Array = []
+	var rep_cap: PackedFloat64Array = []
+	var rep_doubling_s: PackedFloat64Array = []
+	var rep_unit_rate: PackedFloat64Array = []
+	var rep_unit_income: PackedFloat64Array = []
+
+	## Gefällte Bäume nach t Sekunden.
+	func trees_at(t: float) -> float:
+		var total: float = const_trees * t + lin_trees * t * t * 0.5
+		for j: int in rep_index.size():
+			total += rep_unit_rate[j] * rep_integral(rep_n0[j], rep_cap[j], rep_doubling_s[j], t)
+		return total
+
+	## Einkommen nach t Sekunden.
+	func income_at(t: float) -> float:
+		var total: float = const_income * t + lin_income * t * t * 0.5
+		for j: int in rep_index.size():
+			total += rep_unit_income[j] * rep_integral(rep_n0[j], rep_cap[j], rep_doubling_s[j], t)
+		return total
+
+	## Einheiten eines replizierenden Produzenten nach t Sekunden (mit Kappung).
+	static func rep_units(n0: float, cap: float, doubling_s: float, t: float) -> float:
+		if n0 <= 0.0 or n0 >= cap:
+			return n0
+		return minf(n0 * pow(2.0, t / doubling_s), cap)
+
+	## Integral der Einheiten über [0, t] (Einheiten-Sekunden).
+	static func rep_integral(n0: float, cap: float, doubling_s: float, t: float) -> float:
+		if n0 <= 0.0:
+			return 0.0
+		if n0 >= cap:
+			return n0 * t
+		var k: float = doubling_s / log(2.0)
+		var t_cap: float = doubling_s * log(cap / n0) / log(2.0)
+		if t <= t_cap:
+			return n0 * k * (pow(2.0, t / doubling_s) - 1.0)
+		return k * (cap - n0) + cap * (t - t_cap)
+
+
+func _init(p_defs: Defs, p_seed: int = 0) -> void:
+	defs = p_defs
+	eco = Economy.new(defs)
+	rng.seed = p_seed
+
+
+# --- Live -----------------------------------------------------------------------------
+
+
+## Der Wald ist komplett gerodet (gefällt == Ziel).
+func is_finished(state: GameState) -> bool:
+	return state.felled >= defs.target_trees
+
+
+## Rückt den Spielstand um [param dt] Sekunden vor (live, ohne Käufe). Gibt die dabei
+## gefällten Bäume zurück. Ungültige oder nicht positive dt werden ignoriert. Endet der
+## Wald mitten im Schritt, steht gefällt danach exakt auf dem Ziel und die Spielzeit
+## zählt nur bis zu diesem Moment. [param mods] optional vorberechnet (Simulator).
+func tick(state: GameState, dt: float, mods: Economy.Modifiers = null) -> float:
+	if not (dt > 0.0 and is_finite(dt)) or is_finished(state):
+		return 0.0
+	var m: Economy.Modifiers = mods if mods != null else eco.modifiers(state)
+	var before: float = state.felled
+	var left: float = dt
+	var segments: int = 0
+	while left > 0.0 and not is_finished(state) and segments < MAX_SEGMENTS:
+		segments += 1
+		var h: float = minf(left, time_to_next_event(state))
+		var used: float = _advance(state, flow(state, m), h, defs.target_trees)
+		_advance_events(state, used)
+		state.play_time_s += used
+		left -= used
+		if used < h:
+			break
+	return state.felled - before
+
+
+## Produktionsfluss für den aktuellen Zustand (inkl. Ereignis-Faktoren).
+func flow(state: GameState, mods: Economy.Modifiers = null) -> Flow:
+	var m: Economy.Modifiers = mods if mods != null else eco.modifiers(state)
+	var f: Flow = Flow.new()
+	var ev: float = eco.event_rate_mult(state)
+	var price: float = eco.price_per_tree(state, m)
+	for i: int in defs.producers.size():
+		var p: Defs.ProducerDef = defs.producers[i]
+		var unit_rate: float = eco.producer_unit_rate(state, p.id, m) * ev
+		var unit_income: float = unit_rate * price * p.price_factor * m.producer_price_mult[i]
+		var n: float = eco.units(state, p.id)
+		if p.replication_doubling_s > 0.0:
+			f.rep_index.append(i)
+			f.rep_n0.append(n)
+			f.rep_cap.append(maxf(p.replication_max_units, n))
+			f.rep_doubling_s.append(p.replication_doubling_s)
+			f.rep_unit_rate.append(unit_rate)
+			f.rep_unit_income.append(unit_income)
+		else:
+			f.const_trees += unit_rate * n
+			f.const_income += unit_income * n
+	# Zweite Runde: erzeugte Einheiten wachsen linear (Ziele replizieren nie, siehe Defs).
+	for i: int in defs.producers.size():
+		var p: Defs.ProducerDef = defs.producers[i]
+		if p.spawns_producer == "":
+			continue
+		var k: int = defs.producer_index(p.spawns_producer)
+		var tgt: Defs.ProducerDef = defs.producers[k]
+		var s: float = eco.spawn_rate(state, p.id, m)
+		var tgt_rate: float = eco.producer_unit_rate(state, tgt.id, m) * ev
+		f.spawn_target.append(k)
+		f.spawn_units_per_s.append(s)
+		f.lin_trees += tgt_rate * s
+		f.lin_income += tgt_rate * price * tgt.price_factor * m.producer_price_mult[k] * s
+	return f
+
+
+## Sekunden bis zum nächsten Zustandswechsel durch Ereignisse (INF, wenn keiner ansteht).
+func time_to_next_event(state: GameState) -> float:
+	var t: float = INF
+	if state.inspector_bonus_s > 0.0:
+		t = minf(t, state.inspector_bonus_s)
+	if _inspector_unlocked(state):
+		t = minf(
+			t,
+			state.inspector_visible_s if state.inspector_visible_s > 0.0 else state.inspector_next_s
+		)
+	if _resistance_unlocked(state) and state.resistance_kind == "":
+		t = minf(t, state.resistance_next_s)
+	return maxf(t, 0.0)
+
+
+## Klick auf den sichtbaren Umweltprüfer („Bestechung“): startet den zeitlich begrenzten
+## Bonus (setzt die Restzeit neu, stapelt nicht). false, wenn keiner sichtbar ist.
+func click_inspector(state: GameState) -> bool:
+	if state.inspector_visible_s <= 0.0:
+		return false
+	state.inspector_visible_s = 0.0
+	state.inspector_bonus_s = defs.inspector.bonus_duration_s
+	return true
+
+
+## true, wenn der Umweltprüfer gerade anklickbar ist.
+func is_inspector_visible(state: GameState) -> bool:
+	return state.inspector_visible_s > 0.0
+
+
+# --- Offline --------------------------------------------------------------------------
+
+
+## Rechnet die Zeit seit [member GameState.last_saved_unix] bis [param now_unix] analytisch
+## nach (Plan 3.3): dt = clamp(jetzt − last_saved, 0, max_seconds), Effizienz laut Defs,
+## keine Käufe, Nanobot-Phase pausiert. Setzt last_saved_unix auf now_unix, damit ein
+## erneuter Aufruf nichts doppelt gutschreibt.
+func apply_offline(state: GameState, now_unix: float) -> OfflineResult:
+	if not is_finite(now_unix):
+		return OfflineResult.new()
+	var away: float = now_unix - state.last_saved_unix
+	state.last_saved_unix = now_unix
+	var r: OfflineResult = integrate_offline(state, away)
+	r.seconds_away = away
+	return r
+
+
+## Offline-Fortschritt für [param seconds] Sekunden Abwesenheit (wird auf 0..max_seconds
+## begrenzt). 50 % Effizienz heißt: Produktion UND P8 -> P7 laufen mit halbem Tempo; das ist
+## exakt dasselbe wie volle Leistung über die halbe Zeit. Ereignisse laufen offline nicht:
+## Ein aktiver Widerstand bleibt bestehen (−50 %), der Umweltprüfer-Bonus wirkt nicht und
+## läuft in Echtzeit ab, Ereignis-Timer bleiben stehen.
+func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
+	var r: OfflineResult = OfflineResult.new()
+	r.seconds_away = seconds
+	r.seconds_counted = (
+		clampf(seconds, 0.0, defs.offline.max_seconds) if is_finite(seconds) else 0.0
+	)
+	var bonus_left: float = maxf(state.inspector_bonus_s - r.seconds_counted, 0.0)
+	state.inspector_visible_s = maxf(state.inspector_visible_s - r.seconds_counted, 0.0)
+	# Bonus und Prüfer laufen in Echtzeit ab, auch wenn danach nichts produziert wird
+	# (Spielende, P10 aktiv): sonst überlebte der Bonus die Abwesenheit.
+	state.inspector_bonus_s = bonus_left
+	if r.seconds_counted <= 0.0 or is_finished(state):
+		return r
+	if live_only_active(state):
+		r.paused_live_only = true
+		return r
+	r.effective_seconds = r.seconds_counted * defs.offline.efficiency
+	var felled_before: float = state.felled
+	var earned_before: float = state.total_earned
+	var produced_before: Dictionary[String, float] = {}
+	for id: String in state.produced:
+		produced_before[id] = state.produced[id]
+	# Der Bonus wirkt offline nicht: für die Fluss-Berechnung kurz ausschalten.
+	state.inspector_bonus_s = 0.0
+	var f: Flow = flow(state)
+	state.inspector_bonus_s = bonus_left
+	var cap: float = defs.target_trees - OFFLINE_MIN_REMAINING
+	var used: float = _advance(state, f, r.effective_seconds, cap)
+	r.stopped_before_end = used < r.effective_seconds
+	r.felled = state.felled - felled_before
+	r.earned = state.total_earned - earned_before
+	for id: String in state.produced:
+		var delta: float = state.produced[id] - produced_before.get(id, 0.0)
+		if delta > 0.0:
+			r.produced[id] = delta
+	return r
+
+
+## true, wenn ein Live-only-Produzent (P10) Einheiten hat: Dann pausiert offline alles.
+func live_only_active(state: GameState) -> bool:
+	for p: Defs.ProducerDef in defs.producers:
+		if p.live_only and eco.units(state, p.id) > 0.0:
+			return true
+	return false
+
+
+# --- intern ---------------------------------------------------------------------------
+
+
+## Integriert [param f] über höchstens [param h] Sekunden, hält aber an, sobald gefällt den
+## Wert [param felled_cap] erreicht (dann steht gefällt exakt darauf). Gibt die tatsächlich
+## vergangene Zeit zurück.
+func _advance(state: GameState, f: Flow, h: float, felled_cap: float) -> float:
+	if not h > 0.0:
+		return 0.0
+	var limit: float = felled_cap - state.felled
+	if limit <= 0.0:
+		return 0.0
+	var t: float = h
+	var trees: float = f.trees_at(h)
+	var hit: bool = trees >= limit
+	if hit:
+		t = _time_to_reach(f, limit, h)
+	var income: float = f.income_at(t)
+	state.felled = felled_cap if hit else minf(state.felled + trees, felled_cap)
+	state.capital += income
+	state.total_earned += income
+	for j: int in f.spawn_target.size():
+		var id: String = defs.producers[f.spawn_target[j]].id
+		state.produced[id] = state.get_produced(id) + f.spawn_units_per_s[j] * t
+	for j: int in f.rep_index.size():
+		var p: Defs.ProducerDef = defs.producers[f.rep_index[j]]
+		var n: float = Flow.rep_units(f.rep_n0[j], f.rep_cap[j], f.rep_doubling_s[j], t)
+		var extra: float = n - float(state.get_bought(p.id))
+		if extra > 0.0:
+			state.produced[p.id] = extra
+	return t
+
+
+## Kleinstes t in (0, h] mit trees_at(t) >= limit (Bisektion; trees_at ist monoton).
+func _time_to_reach(f: Flow, limit: float, h: float) -> float:
+	var lo: float = 0.0
+	var hi: float = h
+	for i: int in BISECT_STEPS:
+		var mid: float = (lo + hi) * 0.5
+		if mid <= lo or mid >= hi:
+			break
+		if f.trees_at(mid) >= limit:
+			hi = mid
+		else:
+			lo = mid
+	return hi
+
+
+func _advance_events(state: GameState, h: float) -> void:
+	if state.inspector_bonus_s > 0.0:
+		state.inspector_bonus_s = maxf(state.inspector_bonus_s - h, 0.0)
+	if _inspector_unlocked(state):
+		if state.inspector_visible_s > 0.0:
+			# Nicht angeklickt: verschwindet nach visible_s wieder.
+			state.inspector_visible_s = maxf(state.inspector_visible_s - h, 0.0)
+		else:
+			state.inspector_next_s -= h
+			if state.inspector_next_s <= 0.0:
+				state.inspector_visible_s = defs.inspector.visible_s
+				state.inspector_next_s = rng.randf_range(
+					defs.inspector.interval_min_s, defs.inspector.interval_max_s
+				)
+	if _resistance_unlocked(state) and state.resistance_kind == "":
+		state.resistance_next_s -= h
+		if state.resistance_next_s <= 0.0:
+			var kinds: Array[Defs.ResistanceKindDef] = defs.resistance.kinds
+			state.resistance_kind = kinds[rng.randi_range(0, kinds.size() - 1)].id
+			state.resistance_next_s = rng.randf_range(
+				defs.resistance.interval_min_s, defs.resistance.interval_max_s
+			)
+
+
+func _inspector_unlocked(state: GameState) -> bool:
+	var ins: Defs.InspectorDef = defs.inspector
+	return ins.req_producer == "" or state.get_bought(ins.req_producer) >= ins.req_count
+
+
+func _resistance_unlocked(state: GameState) -> bool:
+	var res: Defs.ResistanceDef = defs.resistance
+	return res.req_producer == "" or state.get_bought(res.req_producer) >= res.req_count

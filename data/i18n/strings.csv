@@ -1,4 +1,208 @@
 keys,de,en
 UI_TITLE,KAHLSCHLAG,CLEARCUT
-UI_SUBTITLE,"Ihr Partner für nachhaltige Flächenfreimachung","Your partner in sustainable land liberation"
-UI_PLACEHOLDER_STATUS,"Platzhalter-Diorama (M0)","Placeholder diorama (M0)"
+UI_SUBTITLE,Ihr Partner für nachhaltige Flächenfreimachung,Your partner in sustainable land liberation
+UI_PLACEHOLDER_STATUS,Platzhalter-Diorama (M0),Placeholder diorama (M0)
+TOOL_K1_NAME,Stumpfe Scheiß-Axt,Blunt Crap Axe
+TOOL_K1_DESC,"Sieben Schläge pro Baum. Der Griff wackelt, die Quartalsziele nicht.",Seven hits per tree. [EN placeholder]
+TOOL_K2_NAME,Rostige Axt,Rusty Axe
+TOOL_K2_DESC,"Gebraucht gekauft, abgeschrieben im selben Jahr.",Bought used. [EN placeholder]
+TOOL_K3_NAME,Stahlaxt,Steel Axe
+TOOL_K3_DESC,"Ergonomisch, effizient, garantiert ohne Bedenken.",Ergonomic. [EN placeholder]
+TOOL_K4_NAME,Motorsäge,Chainsaw
+TOOL_K4_DESC,Das Geräusch von Wachstum.,The sound of growth. [EN placeholder]
+PROD_P1_NAME,Tagelöhner,Day Laborer
+PROD_P1_DESC,Mindestlohn ist ein Vorschlag.,Minimum wage is a suggestion. [EN placeholder]
+PROD_P2_NAME,Kettensägen-Trupp,Chainsaw Crew
+PROD_P2_DESC,"Teamwork, Teamgeist, Teambenzin.",Teamwork. [EN placeholder]
+PROD_P3_NAME,Bulldozer,Bulldozer
+PROD_P3_DESC,Schafft Raum für Visionen. Und für Bulldozer.,Makes room for vision. [EN placeholder]
+PROD_P4_NAME,Harvester,Harvester
+PROD_P4_DESC,"Fällt, entastet und vermisst einen Baum in 40 Sekunden. Gefühle: optional.","Fells, delimbs, measures. [EN placeholder]"
+PROD_P5_NAME,„Kontrollierte“ Brandrodung,"""Controlled"" Burning"
+PROD_P5_DESC,"Sehr schnell. Das Holz verbrennt leider mit, daher weniger Ertrag pro Baum.","Very fast, less money per tree. [EN placeholder]"
+PROD_P6_NAME,Holzkonzern-Tochterfirma,Timber Subsidiary
+PROD_P6_DESC,Sitz auf einer Insel mit einem Briefkasten und sehr viel Wald-Kompetenz.,Registered offshore. [EN placeholder]
+PROD_P7_NAME,Laser-Drohnenschwarm,Laser Drone Swarm
+PROD_P7_DESC,"Präzise, leise, vollständig haftungsfrei.","Precise, quiet, liability-free. [EN placeholder]"
+PROD_P8_NAME,Roboterfabrik,Robot Factory
+PROD_P8_DESC,Fällt selbst Bäume und baut nebenbei Laser-Drohnen. Selbst gebaute Drohnen zählen nicht für Preise und Meilensteine.,Builds drones on the side. [EN placeholder]
+PROD_P9_NAME,Orbitaler Schneidelaser,Orbital Cutting Laser
+PROD_P9_DESC,Rodung aus 400 km Höhe. Die Aussicht ist fantastisch.,Clearing from orbit. [EN placeholder]
+PROD_P10_NAME,Selbstreplizierende Nanobots,Self-Replicating Nanobots
+PROD_P10_DESC,"Vermehren sich selbstständig und zerlegen Holz zu feinem Staub. Der Erlös pro Baum ist vernachlässigbar, das Tempo nicht. Arbeiten nur, solange jemand zusieht.","They multiply and turn wood into dust. Only while you watch. [EN placeholder]"
+UPG_P1_M1_NAME,Flexible Arbeitszeitmodelle,Flexible Working Hours
+UPG_P1_M1_DESC,Tagelöhner arbeiten doppelt so viel. Flexibel heißt: immer.,Day laborers produce twice as much. [EN placeholder]
+UPG_P1_M2_NAME,Pausen-Optimierung,Break Optimization
+UPG_P1_M2_DESC,Tagelöhner arbeiten doppelt so viel. Die Pause wurde in die Freizeit verlegt.,Day laborers produce twice as much. [EN placeholder]
+UPG_P1_M3_NAME,Motivations-Workshop,Motivation Workshop
+UPG_P1_M3_DESC,Tagelöhner arbeiten doppelt so viel. Thema: Dankbarkeit.,Day laborers produce twice as much. [EN placeholder]
+UPG_P1_M4_NAME,Mitarbeiter des Monats,Employee of the Month
+UPG_P1_M4_DESC,Tagelöhner arbeiten doppelt so viel. Preis: ein Foto an der Wand.,Day laborers produce twice as much. [EN placeholder]
+UPG_P1_CLICK_NAME,Vorarbeiter-Pfeife,Foreman's Whistle
+UPG_P1_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P2_M1_NAME,Längere Schwerter,Longer Bars
+UPG_P2_M1_DESC,Kettensägen-Trupps fällen doppelt so viel.,Chainsaw crews produce twice as much. [EN placeholder]
+UPG_P2_M2_NAME,Gehörschutz weglassen,Skip the Earmuffs
+UPG_P2_M2_DESC,"Kettensägen-Trupps fällen doppelt so viel. Wer nichts hört, hat keine Einwände.",Chainsaw crews produce twice as much. [EN placeholder]
+UPG_P2_M3_NAME,Zwei-Takt-Schichtsystem,Two-Stroke Shifts
+UPG_P2_M3_DESC,Kettensägen-Trupps fällen doppelt so viel.,Chainsaw crews produce twice as much. [EN placeholder]
+UPG_P2_M4_NAME,Akkordprämie,Piece-Rate Bonus
+UPG_P2_M4_DESC,Kettensägen-Trupps fällen doppelt so viel. Die Prämie wird nächstes Jahr ausgezahlt. Vermutlich.,Chainsaw crews produce twice as much. [EN placeholder]
+UPG_P2_CLICK_NAME,Vorführ-Säge,Demo Saw
+UPG_P2_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P3_M1_NAME,Breitere Schaufel,Wider Blade
+UPG_P3_M1_DESC,Bulldozer roden doppelt so viel.,Bulldozers produce twice as much. [EN placeholder]
+UPG_P3_M2_NAME,Rückwärtsgang entfernt,Reverse Gear Removed
+UPG_P3_M2_DESC,Bulldozer roden doppelt so viel. Es geht nur noch nach vorne.,Bulldozers produce twice as much. [EN placeholder]
+UPG_P3_M3_NAME,Kettenkoppelung,Chain Coupling
+UPG_P3_M3_DESC,Bulldozer roden doppelt so viel. Zwischen zwei Bulldozern passt eine Stahlkette und sonst nichts mehr.,Bulldozers produce twice as much. [EN placeholder]
+UPG_P3_M4_NAME,Wegebau-Offensive,Road Building Initiative
+UPG_P3_M4_DESC,Bulldozer roden doppelt so viel. Jede Straße ist eine Einladung.,Bulldozers produce twice as much. [EN placeholder]
+UPG_P3_CLICK_NAME,Hupe mit Nachdruck,Assertive Horn
+UPG_P3_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P4_M1_NAME,Greifer-Software 2.0,Grabber Software 2.0
+UPG_P4_M1_DESC,Harvester ernten doppelt so viel.,Harvesters produce twice as much. [EN placeholder]
+UPG_P4_M2_NAME,Nachtsicht-Kameras,Night Vision
+UPG_P4_M2_DESC,Harvester ernten doppelt so viel. Auch nachts wächst der Wald nicht nach.,Harvesters produce twice as much. [EN placeholder]
+UPG_P4_M3_NAME,Fernsteuerung aus der Zentrale,Remote Operation
+UPG_P4_M3_DESC,"Harvester ernten doppelt so viel. Bedient vom Großraumbüro, mit Blick auf eine Zimmerpalme.",Harvesters produce twice as much. [EN placeholder]
+UPG_P4_M4_NAME,Wartungsintervall verlängert,Extended Maintenance Interval
+UPG_P4_M4_DESC,Harvester ernten doppelt so viel. Wartung ist ein Kostenfaktor.,Harvesters produce twice as much. [EN placeholder]
+UPG_P4_CLICK_NAME,Joystick-Bonus,Joystick Bonus
+UPG_P4_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P5_M1_NAME,Brandbeschleuniger in Großgebinden,Bulk Accelerant
+UPG_P5_M1_DESC,Brandrodung ist doppelt so schnell.,Burning is twice as fast. [EN placeholder]
+UPG_P5_M2_NAME,Trockenzeit-Kalender,Dry Season Planner
+UPG_P5_M2_DESC,Brandrodung ist doppelt so schnell. Das Wetter arbeitet jetzt für uns.,Burning is twice as fast. [EN placeholder]
+UPG_P5_M3_NAME,Rauchmelder deaktiviert,Smoke Detectors Disabled
+UPG_P5_M3_DESC,Brandrodung ist doppelt so schnell.,Burning is twice as fast. [EN placeholder]
+UPG_P5_M4_NAME,Feuer als Dienstleistung,Fire as a Service
+UPG_P5_M4_DESC,Brandrodung ist doppelt so schnell. Jetzt im Abo.,Burning is twice as fast. [EN placeholder]
+UPG_P5_CLICK_NAME,Streichholz-Sponsoring,Match Sponsorship
+UPG_P5_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P5_CHARCOAL_NAME,Holzkohle-Direktvermarktung,Charcoal Direct Sales
+UPG_P5_CHARCOAL_DESC,Brandrodung bringt 60 % mehr pro Baum. Grillsaison ist immer irgendwo.,Burning earns 60% more per tree. [EN placeholder]
+UPG_P6_M1_NAME,Konzernverschachtelung,Corporate Nesting
+UPG_P6_M1_DESC,Tochterfirmen roden doppelt so viel. Jede Tochter hat jetzt eine eigene Tochter.,Subsidiaries produce twice as much. [EN placeholder]
+UPG_P6_M2_NAME,Synergie-Meeting,Synergy Meeting
+UPG_P6_M2_DESC,Tochterfirmen roden doppelt so viel.,Subsidiaries produce twice as much. [EN placeholder]
+UPG_P6_M3_NAME,Steueroptimierung,Tax Optimization
+UPG_P6_M3_DESC,Tochterfirmen roden doppelt so viel. Das gesparte Geld wird in Wald investiert. Also in weniger Wald.,Subsidiaries produce twice as much. [EN placeholder]
+UPG_P6_M4_NAME,Börsengang,IPO
+UPG_P6_M4_DESC,Tochterfirmen roden doppelt so viel. Die Aktionäre wünschen Wachstum.,Subsidiaries produce twice as much. [EN placeholder]
+UPG_P6_CLICK_NAME,Unterschrift per Klick,One-Click Signature
+UPG_P6_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P6_LOBBY1_NAME,Parlamentarischer Abend,Parliamentary Evening
+UPG_P6_LOBBY1_DESC,Widerstand kostet 25 % weniger. Mit Häppchen.,Resistance costs 25% less. [EN placeholder]
+UPG_P6_LOBBY2_NAME,Gesetzentwurf aus eigener Feder,Self-Written Bill
+UPG_P6_LOBBY2_DESC,Widerstand kostet weitere 30 % weniger. Spart dem Gesetzgeber viel Arbeit.,Resistance costs another 30% less. [EN placeholder]
+UPG_P7_M1_NAME,Stärkere Linsen,Stronger Lenses
+UPG_P7_M1_DESC,Laser-Drohnen fällen doppelt so viel.,Laser drones produce twice as much. [EN placeholder]
+UPG_P7_M2_NAME,Schwarm-KI,Swarm AI
+UPG_P7_M2_DESC,Laser-Drohnen fällen doppelt so viel. Die KI hat das Problem gefunden: Bäume.,Laser drones produce twice as much. [EN placeholder]
+UPG_P7_M3_NAME,Akkus aus Restholz,Scrap-Wood Batteries
+UPG_P7_M3_DESC,Laser-Drohnen fällen doppelt so viel. Kreislaufwirtschaft.,Laser drones produce twice as much. [EN placeholder]
+UPG_P7_M4_NAME,Flugverbotszonen aufgehoben,No-Fly Zones Lifted
+UPG_P7_M4_DESC,Laser-Drohnen fällen doppelt so viel.,Laser drones produce twice as much. [EN placeholder]
+UPG_P7_CLICK_NAME,Zielmarkierung per Fingertipp,Tap to Target
+UPG_P7_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P8_M1_NAME,Fließband-Erweiterung,Assembly Line Extension
+UPG_P8_M1_DESC,Roboterfabriken fällen doppelt so viel.,Robot factories produce twice as much. [EN placeholder]
+UPG_P8_M2_NAME,Lichter aus,Lights Out
+UPG_P8_M2_DESC,Roboterfabriken fällen doppelt so viel. Roboter brauchen kein Licht. Und keinen Betriebsrat.,Robot factories produce twice as much. [EN placeholder]
+UPG_P8_M3_NAME,Roboter bauen Roboter,Robots Build Robots
+UPG_P8_M3_DESC,Roboterfabriken fällen doppelt so viel.,Robot factories produce twice as much. [EN placeholder]
+UPG_P8_M4_NAME,Qualitätskontrolle eingespart,Quality Control Saved
+UPG_P8_M4_DESC,Roboterfabriken fällen doppelt so viel.,Robot factories produce twice as much. [EN placeholder]
+UPG_P8_CLICK_NAME,Not-Aus entfernt,E-Stop Removed
+UPG_P8_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P8_FACTORY_NAME,Drohnen-Sonderschicht,Drone Overtime
+UPG_P8_FACTORY_DESC,Roboterfabriken bauen doppelt so viele Laser-Drohnen.,Factories build twice as many drones. [EN placeholder]
+UPG_P9_M1_NAME,Größerer Spiegel,Bigger Mirror
+UPG_P9_M1_DESC,Der Orbitallaser schneidet doppelt so viel.,The orbital laser produces twice as much. [EN placeholder]
+UPG_P9_M2_NAME,Wolkenfreie Garantie,Cloud-Free Guarantee
+UPG_P9_M2_DESC,Der Orbitallaser schneidet doppelt so viel. Ohne Wald regnet es ohnehin weniger.,The orbital laser produces twice as much. [EN placeholder]
+UPG_P9_M3_NAME,Zweite Umlaufbahn,Second Orbit
+UPG_P9_M3_DESC,Der Orbitallaser schneidet doppelt so viel.,The orbital laser produces twice as much. [EN placeholder]
+UPG_P9_M4_NAME,Weltraumrecht kreativ ausgelegt,Creative Space Law
+UPG_P9_M4_DESC,Der Orbitallaser schneidet doppelt so viel.,The orbital laser produces twice as much. [EN placeholder]
+UPG_P9_CLICK_NAME,Laserpointer-Kopplung,Laser Pointer Link
+UPG_P9_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P10_M1_NAME,Hungrigere Firmware,Hungrier Firmware
+UPG_P10_M1_DESC,Nanobots fressen doppelt so schnell.,Nanobots eat twice as fast. [EN placeholder]
+UPG_P10_M2_NAME,Ethik-Modul deinstalliert,Ethics Module Uninstalled
+UPG_P10_M2_DESC,Nanobots fressen doppelt so schnell. Es hat ohnehin nur Speicher belegt.,Nanobots eat twice as fast. [EN placeholder]
+UPG_P10_M3_NAME,Wachstumsziel: ja,Growth Target: Yes
+UPG_P10_M3_DESC,Nanobots fressen doppelt so schnell.,Nanobots eat twice as fast. [EN placeholder]
+UPG_CLICK_GRIP_NAME,Klebeband am Griff,Duct-Taped Handle
+UPG_CLICK_GRIP_DESC,Doppelte Werkzeugwirkung pro Klick. Arbeitsschutz nach Hausart.,Doubles tool power per click. [EN placeholder]
+REF_FIREWOOD_NAME,Brennholz,Firewood
+REF_FIREWOOD_DESC,"Ein Baum, ein Dollar. Ehrliche Arbeit.","One tree, one dollar. [EN placeholder]"
+REF_LUMBER_NAME,Bauholz,Lumber
+REF_LUMBER_DESC,Gerade Bretter für krumme Geschäfte.,Straight planks. [EN placeholder]
+REF_TROPICAL_NAME,Tropenedelholz,Tropical Hardwood
+REF_TROPICAL_DESC,Für Terrassen mit Gewissen. Das Gewissen kostet extra.,For decks. [EN placeholder]
+REF_PALMOIL_NAME,Palmöl-Flächen,Palm Oil Plots
+REF_PALMOIL_DESC,"Wo ein Baum war, kann eine Palme sein. In Reihe.",Trees in rows. [EN placeholder]
+REF_CO2_NAME,CO₂-Zertifikate „aus nachhaltiger Rodung“,"CO₂ Certificates ""from sustainable clearing"""
+REF_CO2_DESC,Jeder gefällte Baum wird als nicht gepflanzter Baum zertifiziert.,Certified. [EN placeholder]
+REF_BIOMASS_NAME,Biomasse-Derivate,Biomass Derivatives
+REF_BIOMASS_DESC,"Niemand weiß genau, was das ist. Der Preis steigt trotzdem.",Nobody knows what it is. [EN placeholder]
+REF_MINERALS_NAME,Bodenschatz-Erschließungsrechte,Subsoil Access Rights
+REF_MINERALS_DESC,Unter dem Wald liegt noch mehr Wert. Der Wald war nur im Weg.,The forest was in the way. [EN placeholder]
+REF_OFFSETS_NAME,Biodiversitäts-Ausgleichspunkte,Biodiversity Offset Points
+REF_OFFSETS_DESC,Jede ausgestorbene Art wird an anderer Stelle bilanziell ausgeglichen.,Balanced on paper. [EN placeholder]
+REF_FUTURES_NAME,Regenwald-Futures,Rainforest Futures
+REF_FUTURES_DESC,Wir verkaufen heute die Bäume von morgen. Und übermorgen.,Selling tomorrow's trees today. [EN placeholder]
+REF_OXYGEN_NAME,Sauerstoff-Nutzungslizenzen,Oxygen Usage Licenses
+REF_OXYGEN_DESC,"Was knapp wird, bekommt endlich einen fairen Preis.","Scarcity, finally priced. [EN placeholder]"
+CHOICE_C1_NAME,Lieferkette,Supply Chain
+CHOICE_C1_SUBCONTRACTOR_NAME,Subunternehmer,Subcontractors
+CHOICE_C1_SUBCONTRACTOR_DESC,"+50 % Bäume pro Sekunde, −20 % pro Baum. Was die Subunternehmer tun, wissen wir offiziell nicht.","+50% trees/s, −20% $/tree. [EN placeholder]"
+CHOICE_C1_CERTIFIED_NAME,Zertifiziertes Holz,Certified Timber
+CHOICE_C1_CERTIFIED_DESC,"+50 % pro Baum, −15 % Bäume pro Sekunde. Das Siegel haben wir selbst entworfen.","+50% $/tree, −15% trees/s. [EN placeholder]"
+CHOICE_C2_NAME,Betriebsmodell,Operating Model
+CHOICE_C2_FASTTRACK_NAME,Chefsache,Top Priority
+CHOICE_C2_FASTTRACK_DESC,Jeder Klick fällt zusätzlich 4 % der aktuellen Bäume pro Sekunde. Die Geschäftsführung packt selbst mit an.,+4% of trees/s per click. [EN placeholder]
+CHOICE_C2_AUTOMATION_NAME,Vollautomatisierung,Full Automation
+CHOICE_C2_AUTOMATION_DESC,+30 % Bäume pro Sekunde. Die Geschäftsführung packt nichts mehr an.,+30% trees/s. [EN placeholder]
+CHOICE_C3_NAME,Öffentlichkeitsarbeit,Public Relations
+CHOICE_C3_LOBBY_NAME,Lobbyoffensive,Lobbying Offensive
+CHOICE_C3_LOBBY_DESC,Widerstand kostet nur noch die Hälfte. Gesetze sind auch nur Verträge.,Resistance costs half. [EN placeholder]
+CHOICE_C3_GREENWASH_NAME,Greenwashing-Kampagne,Greenwashing Campaign
+CHOICE_C3_GREENWASH_DESC,+40 % pro Baum. Das Logo ist jetzt grün.,+40% $/tree. [EN placeholder]
+CHOICE_C4_NAME,Konzernstrategie 2040,Corporate Strategy 2040
+CHOICE_C4_SELFBUILD_NAME,Drohnen-Eigenbau,In-House Drones
+CHOICE_C4_SELFBUILD_DESC,Roboterfabriken bauen 150 % mehr Laser-Drohnen.,Factories build 150% more drones. [EN placeholder]
+CHOICE_C4_EXCHANGE_NAME,Eigene Rohstoffbörse,Own Commodity Exchange
+CHOICE_C4_EXCHANGE_DESC,+50 % pro Baum. Wir legen den Preis fest und sind sehr zufrieden damit.,+50% $/tree. [EN placeholder]
+EVENT_INSPECTOR_NAME,Umweltprüfer,Environmental Inspector
+EVENT_INSPECTOR_DESC,Ein Umweltprüfer ist vor Ort. Ein Gespräch unter vier Augen beschleunigt das Verfahren.,An inspector is on site. [EN placeholder]
+EVENT_COURT_STOP_NAME,Gerichtsstopp,Court Injunction
+EVENT_COURT_STOP_DESC,Ein Gericht hat Bedenken. Bedenken lassen sich in Anwaltsstunden umrechnen.,A court has concerns. [EN placeholder]
+EVENT_BLOCKADE_NAME,Blockade,Blockade
+EVENT_BLOCKADE_DESC,Die Zufahrt ist blockiert. Ein Gutachten über Umleitungen ist in Auftrag gegeben.,Access road blocked. [EN placeholder]
+LM_FOOTBALL_NAME,Ein Fußballfeld,A Football Pitch
+LM_GOLF_COURSE_NAME,Ein Golfplatz,A Golf Course
+LM_MONACO_NAME,Monaco,Monaco
+LM_CENTRAL_PARK_NAME,Der Central Park,Central Park
+LM_GIBRALTAR_NAME,Gibraltar,Gibraltar
+LM_SYLT_NAME,Sylt,Sylt
+LM_LIECHTENSTEIN_NAME,Liechtenstein,Liechtenstein
+LM_MALTA_NAME,Malta,Malta
+LM_BERLIN_NAME,Berlin,Berlin
+LM_SAARLAND_NAME,Das Saarland,Saarland
+LM_MALLORCA_NAME,Mallorca,Mallorca
+LM_CYPRUS_NAME,Zypern,Cyprus
+LM_SCHLESWIG_NAME,Schleswig-Holstein,Schleswig-Holstein
+LM_BELGIUM_NAME,Belgien,Belgium
+LM_NETHERLANDS_NAME,Die Niederlande,The Netherlands
+LM_AUSTRIA_NAME,Österreich,Austria
+LM_UK_NAME,Großbritannien,Great Britain
+LM_GERMANY_NAME,Deutschland,Germany
+LM_FRANCE_NAME,Frankreich,France
+LM_TEXAS_NAME,Texas,Texas
+LM_MEXICO_NAME,Mexiko,Mexico
+LM_INDIA_NAME,Indien,India
+LM_AMAZON_NAME,Der ganze Amazonas,The Entire Amazon
+NUM_HINT_SCIENTIFIC,Das Wachstum übersteigt das Zahlenformat. Die wissenschaftliche Schreibweise lässt sich in den Optionen einschalten.,Growth has outpaced the number format. Scientific notation can be enabled in the options.

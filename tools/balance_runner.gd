@@ -1,0 +1,536 @@
+class_name BalanceRunner
+extends RefCounted
+## Spielt ein Spieler-Profil gegen die echte Core-Logik durch (Plan 2.3, verify.sh Schritt 5).
+##
+## Zeit läuft über [method Simulation.tick] (exakt für jedes dt). Kaufentscheidungen fallen
+## nur zwischen zwei Schritten; Schritte sind höchstens [constant SAMPLE_S] lang, beim Profil
+## „aktiv“ höchstens [member Profile.max_step_s]. Klicks werden pro Schritt gebündelt
+## ([method Economy.click_many]). Alles ist deterministisch (fester Seed).
+##
+## Kaufnutzen: Zuwachs des Einkommens pro Sekunde (Produktion, gemittelt über
+## [constant VALUE_HORIZON_S] mit der geschlossenen Form aus [method Simulation.flow], plus
+## Klick-Einkommen des Profils). Der gierige Käufer wählt die kleinste Summe aus
+## Wartezeit bis bezahlbar und Amortisationszeit (Kosten / Zuwachs).
+
+const KIND_PRODUCER: int = 0
+const KIND_UPGRADE: int = 1
+const KIND_CHOICE: int = 2
+const KIND_TOOL: int = 3
+const KIND_REFINEMENT: int = 4
+const KIND_NAMES: PackedStringArray = ["producer", "upgrade", "choice", "tool", "refinement"]
+
+## Abstand der CSV-Stützstellen und größter Zeitschritt in Sekunden.
+const SAMPLE_S: float = 15.0
+## Zeitraum, über den das Einkommen für den Kaufnutzen gemittelt wird (P8->P7, P10).
+const VALUE_HORIZON_S: float = 600.0
+## Zeitpunkt, an dem die Startrate gemessen wird.
+const START_RATE_AT_S: float = 60.0
+## Kleinster Zeitschritt (Schutz vor Endlosschleifen).
+const MIN_STEP_S: float = 0.1
+
+const CSV_HEADER: PackedStringArray = [
+	"t_s",
+	"t_min",
+	"felled",
+	"progress",
+	"remaining_fraction",
+	"trees_per_s",
+	"click_trees_per_s",
+	"price_per_tree",
+	"capital",
+	"income_per_s",
+	"purchases",
+	"tier",
+	"p10_units",
+	"auto_income_per_s",
+]
+
+var defs: Defs
+var eco: Economy
+var sim: Simulation
+var profile: Profile
+var state: GameState
+var result: Result
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+var _mods: Economy.Modifiers
+var _ignored: Dictionary[String, bool] = {}
+var _click_acc: float = 0.0
+var _next_landmark: int = 0
+var _last_purchase_s: float = 0.0
+var _last_affordable_s: float = 0.0
+
+
+## Einstellungen eines Spieler-Profils.
+class Profile:
+	extends RefCounted
+	var name: String = ""
+	## Klicks pro Sekunde bis [member early_s], danach [member clicks_late].
+	var clicks_early: float = 0.0
+	var clicks_late: float = 0.0
+	var early_s: float = 0.0
+	## Abstand zwischen zwei Besuchen (gleichverteilt). 0 = ständig da (aktiv).
+	var check_min_s: float = 0.0
+	var check_max_s: float = 0.0
+	## Größter Zeitschritt, solange der Spieler da ist (Reaktionszeit auf Ereignisse).
+	var max_step_s: float = 5.0
+	## true: gieriger Käufer. false: zufällig/teuer („ungeschickt“).
+	var greedy: bool = true
+	## Wahrscheinlichkeit, einen sichtbaren Umweltprüfer anzuklicken.
+	var inspector_click_prob: float = 0.0
+	## Anteil der Upgrades, die das Profil nie kauft (einmal gewürfelt).
+	var ignore_upgrade_prob: float = 0.0
+	## Ungeschickt: Wahrscheinlichkeit, das teuerste bezahlbare Angebot zu nehmen.
+	var expensive_prob: float = 0.0
+	## Ungeschickt: Anteil der Käufe, die Spontankäufe statt gieriger Käufe sind.
+	var impulse_prob: float = 0.0
+	## Spontankäufe kosten höchstens diesen Anteil des Kapitals.
+	var impulse_budget: float = 1.0
+	## Höchstzahl Käufe pro Besuch.
+	var max_buys_per_check: int = 100_000
+	## Abbruch, wenn der Wald dann noch steht (gilt als festgehangen).
+	var max_time_s: float = 8.0 * 3600.0
+	var rng_seed: int = 1
+
+
+## Ein mögliches Angebot im Shop.
+class Candidate:
+	extends RefCounted
+	var kind: int = 0
+	var id: String = ""
+	var option: String = ""
+	var cost: float = 0.0
+	var gain: float = 0.0
+	var score: float = INF
+
+
+## Zustand beim ersten Kauf einer Produzentenstufe (vor dem Kauf gemessen).
+class Unlock:
+	extends RefCounted
+	var tier: int = 0
+	var producer_id: String = ""
+	var t_s: float = -1.0
+	var trees_per_s: float = 0.0
+	var price_per_tree: float = 0.0
+	## Einkommen pro Sekunde aus Produzenten (ohne Klicks und Ereignisse).
+	var income_per_s: float = 0.0
+	var progress: float = 0.0
+	var capital: float = 0.0
+
+
+## Ergebnis eines Durchlaufs.
+class Result:
+	extends RefCounted
+	var profile: String = ""
+	var finished: bool = false
+	var total_s: float = 0.0
+	var first_purchase_s: float = -1.0
+	var first_tool_s: float = -1.0
+	var unlocks: Array[Unlock] = []
+	var max_capital: float = 0.0
+	## Automatische Baumrate nach der ersten Spielminute (Plan 2.3: „Start ~0,4 Bäume/s“).
+	var start_rate: float = -1.0
+	## Automatisches Einkommen (Produzenten, ohne Klicks) zum selben Zeitpunkt.
+	var start_income: float = -1.0
+	## Höchstes Kapital vor dem Freischalten der letzten Stufe (Plan 2.3: <= ~1e15).
+	var max_capital_before_last: float = 0.0
+	## Längste Zeit, in der kein einziges Angebot bezahlbar war.
+	var max_no_affordable_s: float = 0.0
+	## Längste Zeit zwischen zwei Käufen vor dem Freischalten der letzten Stufe.
+	var max_purchase_gap_s: float = 0.0
+	var purchases: int = 0
+	var purchases_by_kind: PackedInt32Array = [0, 0, 0, 0, 0]
+	var landmark_times: PackedFloat64Array = []
+	var inspector_clicks: int = 0
+	var resistances_paid: int = 0
+	var clicks: int = 0
+	var choices: Dictionary[String, String] = {}
+	var rows: Array[PackedFloat64Array] = []
+
+	## Freischaltzeit der Stufe [param tier] (0-basiert) oder -1.
+	func unlock_s(tier: int) -> float:
+		return unlocks[tier].t_s if tier >= 0 and tier < unlocks.size() else -1.0
+
+
+func _init(p_defs: Defs, p_profile: Profile) -> void:
+	defs = p_defs
+	profile = p_profile
+	eco = Economy.new(defs)
+	sim = Simulation.new(defs, profile.rng_seed)
+	rng.seed = profile.rng_seed * 7919 + 17
+
+
+## Vordefinierte Profile (Plan 2.3).
+static func make_profile(name: String) -> Profile:
+	var p: Profile = Profile.new()
+	p.name = name
+	match name:
+		"aktiv":
+			# Klickt anfangs 5/s, ab 20 min nur noch 2/s; ist ständig da, reagiert binnen 5 s
+			# auf Ereignisse und kauft gierig nach Nutzen/Kosten.
+			p.clicks_early = 5.0
+			p.clicks_late = 2.0
+			p.early_s = 20.0 * 60.0
+			p.max_step_s = 5.0
+			p.inspector_click_prob = 1.0
+			p.rng_seed = 11
+		"idle":
+			# Online-Idle: Das Spiel läuft, der Spieler schaut alle 10–15 min vorbei, kauft
+			# gierig und bezahlt Widerstände. Klickt nie, ignoriert den Umweltprüfer.
+			p.check_min_s = 600.0
+			p.check_max_s = 900.0
+			p.rng_seed = 23
+		"ungeschickt":
+			# Klickt anfangs 2/s, später 0,5/s; schaut alle 20–40 s vorbei und kauft dann bis zu
+			# 3 Dinge: meist gierig, aber 30 % der Upgrades beachtet es nie; 40 % der Käufe sind
+			# Spontankäufe (zufällig oder das teuerste Bezahlbare). Jeden zweiten Umweltprüfer
+			# übersieht es.
+			p.clicks_early = 2.0
+			p.clicks_late = 0.5
+			p.early_s = 15.0 * 60.0
+			p.check_min_s = 20.0
+			p.check_max_s = 40.0
+			p.greedy = false
+			p.inspector_click_prob = 0.5
+			p.ignore_upgrade_prob = 0.3
+			p.impulse_prob = 0.4
+			p.expensive_prob = 0.5
+			p.max_buys_per_check = 3
+			p.rng_seed = 37
+		_:
+			push_error("BalanceRunner: unbekanntes Profil %s" % name)
+	return p
+
+
+## Spielt bis zum Spielende oder [member Profile.max_time_s] und gibt das Ergebnis zurück.
+func run() -> Result:
+	state = GameState.new_game(defs)
+	result = Result.new()
+	result.profile = profile.name
+	for i: int in defs.producers.size():
+		var u: Unlock = Unlock.new()
+		u.tier = i
+		u.producer_id = defs.producers[i].id
+		result.unlocks.append(u)
+	for u: Defs.UpgradeDef in defs.upgrades:
+		if rng.randf() < profile.ignore_upgrade_prob:
+			_ignored[u.id] = true
+	_mods = eco.modifiers(state)
+	var next_check: float = 0.0
+	var next_sample: float = 0.0
+	while not sim.is_finished(state) and state.play_time_s < profile.max_time_s:
+		var t: float = state.play_time_s
+		if t >= next_sample - 1e-9:
+			_sample()
+			next_sample = t + SAMPLE_S
+		if t >= next_check - 1e-9:
+			var wait: float = _visit()
+			if profile.check_max_s > 0.0:
+				next_check = t + rng.randf_range(profile.check_min_s, profile.check_max_s)
+			else:
+				next_check = t + clampf(wait, MIN_STEP_S, profile.max_step_s)
+		_track_affordable(t)
+		_advance(maxf(minf(next_check, next_sample) - t, MIN_STEP_S))
+	result.finished = sim.is_finished(state)
+	result.total_s = state.play_time_s
+	result.clicks = state.clicks
+	result.choices = state.choices.duplicate()
+	_sample()
+	return result
+
+
+# --- Zeit -------------------------------------------------------------------------------
+
+
+func _clicks_per_s() -> float:
+	return profile.clicks_early if state.play_time_s < profile.early_s else profile.clicks_late
+
+
+func _advance(dt: float) -> void:
+	var cps: float = _clicks_per_s()
+	sim.tick(state, dt, _mods)
+	if cps > 0.0 and not sim.is_finished(state):
+		_click_acc += cps * dt
+		var n: int = int(_click_acc)
+		_click_acc -= n
+		eco.click_many(state, n, _mods)
+	result.max_capital = maxf(result.max_capital, state.capital)
+	if result.unlock_s(defs.producers.size() - 1) < 0.0:
+		result.max_capital_before_last = maxf(result.max_capital_before_last, state.capital)
+	while (
+		_next_landmark < defs.landmarks.size()
+		and state.felled >= defs.landmarks[_next_landmark].trees
+	):
+		result.landmark_times.append(state.play_time_s)
+		_next_landmark += 1
+
+
+func _track_affordable(t: float) -> void:
+	var cheapest: float = INF
+	for c: Candidate in _candidates(true):
+		cheapest = minf(cheapest, c.cost)
+	if cheapest <= state.capital or sim.is_finished(state):
+		_last_affordable_s = t
+	result.max_no_affordable_s = maxf(result.max_no_affordable_s, t - _last_affordable_s)
+
+
+# --- Besuch: Ereignisse und Käufe ----------------------------------------------------------
+
+
+## Reagiert auf Ereignisse und kauft. Gibt die geschätzte Wartezeit bis zum nächsten
+## lohnenden Kauf zurück (für die Schrittweite des aktiven Profils).
+func _visit() -> float:
+	if sim.is_inspector_visible(state) and rng.randf() < profile.inspector_click_prob:
+		if sim.click_inspector(state):
+			result.inspector_clicks += 1
+	if state.resistance_kind != "":
+		if eco.pay_resistance(state):
+			result.resistances_paid += 1
+		else:
+			return profile.max_step_s  # erst sparen, dann weiter einkaufen
+	if profile.greedy:
+		return _buy_greedy()
+	_buy_clumsy()
+	return profile.max_step_s
+
+
+func _buy_greedy() -> float:
+	for i: int in profile.max_buys_per_check:
+		var best: Candidate = _best_candidate()
+		if best == null:
+			return profile.max_step_s
+		if best.cost > state.capital:
+			var income: float = _income()
+			return (best.cost - state.capital) / income if income > 0.0 else profile.max_step_s
+		_buy(best)
+	return 0.0
+
+
+## Ungeschickt: kauft meist gierig, aber nur aus den Upgrades, die es überhaupt beachtet;
+## mit [member Profile.impulse_prob] stattdessen einen Spontankauf (zufällig oder mit
+## [member Profile.expensive_prob] das teuerste, was gerade bezahlbar ist).
+func _buy_clumsy() -> void:
+	for i: int in profile.max_buys_per_check:
+		if rng.randf() < profile.impulse_prob:
+			var pick: Candidate = _pick_impulse()
+			if pick == null:
+				return
+			_buy(pick)
+			continue
+		var best: Candidate = _best_candidate()
+		if best == null or best.cost > state.capital:
+			return
+		_buy(best)
+
+
+func _pick_impulse() -> Candidate:
+	var options: Array[Candidate] = []
+	for c: Candidate in _candidates(false):
+		if c.cost <= state.capital * profile.impulse_budget:
+			options.append(c)
+	if options.is_empty():
+		return null
+	var pick: Candidate = options[rng.randi_range(0, options.size() - 1)]
+	if rng.randf() < profile.expensive_prob:
+		for c: Candidate in options:
+			if c.cost > pick.cost:
+				pick = c
+	return pick
+
+
+func _best_candidate() -> Candidate:
+	var base: float = _income()
+	var best: Candidate = null
+	for c: Candidate in _candidates(false):
+		c.gain = _gain(c, base)
+		if c.gain <= 0.0:
+			continue
+		var wait: float = 0.0
+		if c.cost > state.capital:
+			wait = (c.cost - state.capital) / base if base > 0.0 else INF
+		c.score = wait + c.cost / c.gain
+		if best == null or c.score < best.score:
+			best = c
+	return best
+
+
+## Alle Angebote, die gerade im Shop stehen (bezahlbar oder nicht).
+func _candidates(include_ignored: bool) -> Array[Candidate]:
+	var out: Array[Candidate] = []
+	for p: Defs.ProducerDef in defs.producers:
+		if eco.is_producer_unlocked(state, p.id):
+			out.append(_make(KIND_PRODUCER, p.id, "", eco.producer_cost(state, p.id, 1)))
+	for u: Defs.UpgradeDef in defs.upgrades:
+		if (include_ignored or not _ignored.has(u.id)) and eco.is_upgrade_available(state, u.id):
+			out.append(_make(KIND_UPGRADE, u.id, "", u.cost))
+	for ch: Defs.ChoiceDef in defs.choices:
+		if eco.is_choice_available(state, ch.id):
+			for o: Defs.UpgradeDef in ch.options:
+				out.append(_make(KIND_CHOICE, ch.id, o.id, o.cost))
+	var tool: Defs.ToolDef = eco.next_tool(state)
+	if tool != null:
+		out.append(_make(KIND_TOOL, tool.id, "", tool.cost))
+	if eco.is_refinement_available(state):
+		var r: Defs.RefinementDef = eco.next_refinement(state)
+		out.append(_make(KIND_REFINEMENT, r.id, "", r.cost))
+	return out
+
+
+func _make(kind: int, id: String, option: String, cost: float) -> Candidate:
+	var c: Candidate = Candidate.new()
+	c.kind = kind
+	c.id = id
+	c.option = option
+	c.cost = cost
+	return c
+
+
+func _buy(c: Candidate) -> void:
+	var t: float = state.play_time_s
+	var ok: bool = false
+	match c.kind:
+		KIND_PRODUCER:
+			var tier: int = defs.producer_index(c.id)
+			var first: bool = state.get_bought(c.id) == 0
+			if first:
+				_record_unlock(tier)
+			ok = eco.buy_producer(state, c.id, 1)
+			if not ok and first:
+				result.unlocks[tier].t_s = -1.0
+		KIND_UPGRADE:
+			ok = eco.buy_upgrade(state, c.id)
+		KIND_CHOICE:
+			ok = eco.buy_choice(state, c.id, c.option)
+		KIND_TOOL:
+			ok = eco.buy_next_tool(state)
+			if ok and result.first_tool_s < 0.0:
+				result.first_tool_s = t
+		KIND_REFINEMENT:
+			ok = eco.buy_next_refinement(state)
+	if not ok:
+		push_error("BalanceRunner: Kauf fehlgeschlagen: %s %s" % [KIND_NAMES[c.kind], c.id])
+		return
+	_mods = eco.modifiers(state)
+	result.purchases += 1
+	result.purchases_by_kind[c.kind] += 1
+	if result.first_purchase_s < 0.0:
+		result.first_purchase_s = t
+	var p10_s: float = result.unlock_s(defs.producers.size() - 1)
+	if p10_s < 0.0 or t <= p10_s:
+		result.max_purchase_gap_s = maxf(result.max_purchase_gap_s, t - _last_purchase_s)
+	_last_purchase_s = t
+
+
+func _record_unlock(tier: int) -> void:
+	var u: Unlock = result.unlocks[tier]
+	u.t_s = state.play_time_s
+	u.trees_per_s = _neutral_trees_per_s()
+	u.price_per_tree = eco.price_per_tree(state, _mods)
+	u.income_per_s = _neutral_income_per_s()
+	u.progress = eco.progress(state)
+	u.capital = state.capital
+
+
+# --- Bewertung ----------------------------------------------------------------------------
+
+
+## Einkommen pro Sekunde ohne Ereignis-Faktoren (Produktion über den Horizont gemittelt
+## plus Klicks des Profils).
+func _income(mods: Economy.Modifiers = null) -> float:
+	var m: Economy.Modifiers = mods if mods != null else _mods
+	var bonus: float = state.inspector_bonus_s
+	var kind: String = state.resistance_kind
+	state.inspector_bonus_s = 0.0
+	state.resistance_kind = ""
+	var f: Simulation.Flow = sim.flow(state, m)
+	var v: float = f.income_at(VALUE_HORIZON_S) / VALUE_HORIZON_S
+	v += _clicks_per_s() * eco.click_income(state, m)
+	state.inspector_bonus_s = bonus
+	state.resistance_kind = kind
+	return v
+
+
+func _neutral_trees_per_s() -> float:
+	var bonus: float = state.inspector_bonus_s
+	var kind: String = state.resistance_kind
+	state.inspector_bonus_s = 0.0
+	state.resistance_kind = ""
+	var r: float = eco.trees_per_second(state, _mods)
+	state.inspector_bonus_s = bonus
+	state.resistance_kind = kind
+	return r
+
+
+## Einkommen pro Sekunde aus Produzenten ohne Ereignis-Faktoren und ohne Klicks.
+func _neutral_income_per_s() -> float:
+	var bonus: float = state.inspector_bonus_s
+	var kind: String = state.resistance_kind
+	state.inspector_bonus_s = 0.0
+	state.resistance_kind = ""
+	var v: float = eco.income_per_second(state, _mods)
+	state.inspector_bonus_s = bonus
+	state.resistance_kind = kind
+	return v
+
+
+## Einkommenszuwachs, wenn [param c] gekauft wäre (Zustand wird danach zurückgesetzt).
+func _gain(c: Candidate, base: float) -> float:
+	var after: float = 0.0
+	match c.kind:
+		KIND_PRODUCER:
+			state.bought[c.id] = state.get_bought(c.id) + 1
+			after = _income()
+			state.bought[c.id] -= 1
+			if state.bought[c.id] <= 0:
+				state.bought.erase(c.id)
+		KIND_UPGRADE:
+			state.upgrades[c.id] = true
+			after = _income(eco.modifiers(state))
+			state.upgrades.erase(c.id)
+		KIND_CHOICE:
+			state.choices[c.id] = c.option
+			after = _income(eco.modifiers(state))
+			state.choices.erase(c.id)
+		KIND_TOOL:
+			state.tool_level += 1
+			after = _income()
+			state.tool_level -= 1
+		KIND_REFINEMENT:
+			state.refinement_level += 1
+			after = _income()
+			state.refinement_level -= 1
+	return after - base
+
+
+# --- Kurven -------------------------------------------------------------------------------
+
+
+func _sample() -> void:
+	if result.start_rate < 0.0 and state.play_time_s >= START_RATE_AT_S:
+		result.start_rate = _neutral_trees_per_s()
+		result.start_income = _neutral_income_per_s()
+	var cps: float = _clicks_per_s()
+	var price: float = eco.price_per_tree(state, _mods)
+	var click_tps: float = cps * eco.click_trees(state, _mods)
+	var tier: int = 0
+	for i: int in defs.producers.size():
+		if state.get_bought(defs.producers[i].id) > 0:
+			tier = i + 1
+	var last: Defs.ProducerDef = defs.producers[defs.producers.size() - 1]
+	var row: PackedFloat64Array = [
+		state.play_time_s,
+		state.play_time_s / 60.0,
+		state.felled,
+		eco.progress(state),
+		eco.forest_remaining_fraction(state),
+		eco.trees_per_second(state, _mods),
+		click_tps,
+		price,
+		state.capital,
+		eco.income_per_second(state, _mods) + cps * eco.click_income(state, _mods),
+		float(result.purchases),
+		float(tier),
+		eco.units(state, last.id),
+		eco.income_per_second(state, _mods),
+	]
+	result.rows.append(row)
