@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://8w368oy60qgx"
+path="res://.godot/imported/ChickenCoop.obj-e7dea9a7b201380b6a53737931f76aa3.mesh"
+
+[deps]
+
+files=["res://.godot/imported/ChickenCoop.obj-e7dea9a7b201380b6a53737931f76aa3.mesh"]
+
+source_file="res://assets/vendor/quaternius_farm/ChickenCoop.obj"
+dest_files=["res://.godot/imported/ChickenCoop.obj-e7dea9a7b201380b6a53737931f76aa3.mesh", "res://.godot/imported/ChickenCoop.obj-e7dea9a7b201380b6a53737931f76aa3.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
