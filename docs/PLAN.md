@@ -115,7 +115,7 @@ Rechnerisch steht der lineare Balken stundenlang bei ~0 %, und über 95 % fallen
 - **Primäre Anzeige: die Log-Leiste** (Größenordnungen) plus **„Nächstes Wahrzeichen“** mit eigenem Balken
 - Die Prozentzahl ist der Gag: „99,9999997 % Regenwald übrig“ (berechnet direkt aus `gefällt/ziel`, nicht als `100 − x`, wegen der Genauigkeit)
 - **Wahrzeichen logarithmisch verteilt, etwa alle 5–8 min eines** (~25–30 Stück): Fußballfeld → Central Park → Monaco → Berlin → Saarland → Belgien → Deutschland → … → „Der ganze Amazonas“. Jedes bringt eine Ticker-Meldung und ein Achievement.
-- **Zoomstufen** (8–10, siehe 3.4), etwa eine pro Produzentenstufe
+- **Aufstiegsstufen** (8–10, siehe 3.4), etwa eine pro Produzentenstufe: Die Kamera bleibt immer in der **Ego-Sicht**, der Standort steigt (zu Fuß → Harvester-Kabine → … → Orbitalstation)
 - **Welt-Feedback**: Boden von sattem Grün zu Beige und Grau, Smog-Nebel, fliehende Tiere am Rand (Wirkung im Playtest gezielt abfragen)
 - Icons als Texturen, **keine Emojis** im UI (die Standardschrift stellt sie nicht dar)
 
@@ -206,6 +206,12 @@ regenwald-incremental/
   - **Die Nanobot-Phase wird offline nicht simuliert**: Ist P10 aktiv, pausiert sie bis zur Rückkehr. Der letzte Baum fällt immer vor den Augen des Spielers.
 
 ### 3.4 Wald-Rendering (Review K3, W2, W8)
+> **Seit 2026-11-28: First-Person** (siehe Änderungslog). Die „Zoomstufen“ unten sind jetzt **Aufstiegsstufen**: Jede Stufe ist ein Ego-Standort mit eigener Augenhöhe und Sichtweite, aus dem etwa `C_s` Bäume sichtbar sind. Die Mechanik (`forest_mapping.gd`, Rodung nach außen, sortierte Instanzen, Leistungsbudget) bleibt gleich. Neu:
+> - **Standorte (Entwurf):** 1 zu Fuß mit Werkzeug in der Hand (Augenhöhe 1,7 m) · 2 Harvester-Kabine (~4 m) · 3 Hubsteiger/Wachturm (~30 m) · 4 Hubschrauber (~300 m) · 5 Kleinflugzeug (~1,5 km) · 6 Frachtflugzeug (~5 km) · 7 Stratosphärenballon (~20 km) · 8 Suborbital-Kapsel (~100 km) · 9 Orbitalstation (~400 km, ganzer Amazonas). Höhe und Sichtfeld so wählen, dass die sichtbare Fläche zur Stufengrenze passt.
+> - **Aufstieg:** Beim Freischalten einer Stufe eine kurze Ego-Kamerafahrt zum neuen Standort (überspringbar); Sprünge (Laden, Offline, Debug) ohne Fahrt.
+> - **Steuerung:** Umsehen mit gehaltener rechter Maustaste (oder Mitte), linke Maustaste fällt am Cursor, damit Shop und HUD mit der Maus bedienbar bleiben. In Stufe 1 zusätzlich Gehen (WASD) innerhalb der Lichtung; ab Stufe 2 nur Umsehen und begrenzte Bewegung (Fahrzeug/Gondel).
+> - **Horizont:** Bodennahe Ego-Sicht zeigt den Horizont: Nebel, Fern-Impostor-Ring bzw. Kronendach-Kacheln jenseits der Sichtweite; Leistungsbudget unverändert, aber **neu messen** (Spike war Schrägsicht).
+> - **Picking** unverändert: Strahl von der Kamera durch den Cursor, Kronen entlang des Strahls, Fallback Bodenebene + Gitter.
 - **8–10 Zoomstufen** mit Faktor ~10–15 je Stufe, etwa eine pro Produzentenstufe (Stufe 1: ~1.000 Bäume … letzte Stufe: 390 Mrd.).
 - **Der Renderzustand ist eine reine Funktion von `(gefällt, seed)`** (`forest_mapping.gd`):
   - Zoomstufe *s* = kleinste Stufe mit `gefällt < C_s`
@@ -293,21 +299,21 @@ Aufwand grob in „Sessions“ (eine konzentrierte Arbeitssession mit Claude). J
 ### M2 – Spielbarer Graubox-Prototyp (2 Sessions)
 1. HUD: Kapital, Bäume/s, $/Baum, **Log-Leiste + nächstes Wahrzeichen** primär, Prozent-Gag
 2. Shop: Produzenten, Upgrades, Entweder-oder-Karten, ×1/×10/×Max, Tooltips
-3. 3D-Szene auf Basis des Spikes (Stufen 1–2 mit Einzelbäumen), Klick per Picking, Stumpf, schwebende Zahlen (Icons statt Emojis)
+3. 3D-Szene auf Basis des Spikes in **First-Person** (Stufe 1 zu Fuß mit Werkzeug-Platzhalter in der Hand, Stufe 2 Harvester-Kabine; Einzelbäume), Umsehen per rechter Maustaste, Gehen in Stufe 1, Klick per Picking am Cursor, Stumpf, schwebende Zahlen (Icons statt Emojis); Benchmark-Szenario für die bodennahe Ego-Sicht
 4. Umweltprüfer-Ereignis (klickbar), „Während du weg warst“-Dialog
 5. **Debug-Menü + Checkpoint-Spielstände + Telemetrie-CSV**
 6. Smoke-Test + UI-Screenshots in `verify.sh`
 
 **Abnahme:** Lokal spielbar von 100 % bis ca. P4. **Playtest #1** (erste 15 min: Klick-Gefühl, Tempo) + Checkpoint-Test P3→P5 (Mitte des Spiels).
 
-### M3 – Wald-Rendering & Zoomstufen (3 Sessions)
-1. ForestRenderer produktionsreif: 8–10 Stufen, Gruppen-/Kronendach-Meshes ab Stufe 3, Maßstabsangabe
+### M3 – Wald-Rendering & Aufstiegsstufen (3 Sessions)
+1. ForestRenderer produktionsreif: 8–10 Ego-Standorte (siehe 3.4), Aufstiegs-Kamerafahrten, Horizont/Impostor-Ring, Gruppen-/Kronendach-Meshes ab Stufe 3, Maßstabsangabe
 2. Fischgräten-Rodungsmuster von der Mitte nach außen, Übergänge zwischen den Stufen
 3. Boden-Zustände, Smog, Sättigung, Wind-Shader
-4. Fall-Animation (Squash & Stretch), Späne-Partikel, leichter Kamera-Wackler
+4. Fall-Animation (Squash & Stretch), Späne-Partikel, Werkzeug-Schwung in der Hand, leichter Kamera-Wackler
 5. Screenshots aller Stufen bei 0/50/100 %
 
-**Abnahme:** Die Screenshot-Serie ist plausibel, das Leistungsbudget eingehalten, **Playtest #2** (fps + Verständlichkeit der Zoomstufen).
+**Abnahme:** Die Screenshot-Serie ist plausibel, das Leistungsbudget eingehalten, **Playtest #2** (fps + Verständlichkeit der Aufstiegsstufen, Ego-Steuerung).
 
 ### M4 – Inhalt & Satire (2 Sessions)
 1. Alle 10 Produzenten mit Upgrades, Veredelungskette, Entweder-oder-Upgrades; Texte DE
@@ -423,6 +429,7 @@ NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam 
 - 2026-11-28 (M1): **Effektwerte in Beschreibungen:** Die DE-Texte nennen Effekte im Klartext („doppelt so viel“, „60 % mehr“), weil Gag und Wirkung zusammengehören. Damit `balance.json` und `strings.csv` nicht auseinanderlaufen, prüft ein GUT-Test in `test_i18n_keys.gd` jede Upgrade- und Options-Beschreibung gegen ihre `effects` (beide Richtungen: jeder Effekt steht im Text, jede Prozentangabe bzw. „doppelt“/„Hälfte“ gehört zu einem Effekt). Platzhalter, die die UI füllt, bleiben eine Option für M2.
 - 2026-11-28 (M1): `docs/.gdignore` (leer): Godot importiert die Dokumentations-Diagramme in `docs/balancing/` nicht als Texturen (keine `.svg.import`-Dateien im Repo).
 - 2026-11-28 (M1): **Testabdeckung**: `test/unit/test_core_coverage.gd` prüft, dass ≥ 90 % der öffentlichen Funktionen in `src/core/` in Tests aufgerufen werden (Stand: 102 von 102); die Liste steht im Anhang von `docs/BALANCING.md`. Werkzeug: `matplotlib` (pip) für `scripts/plot_balance.py`, das die SVG-Diagramme in `docs/balancing/` erzeugt; nicht Teil von verify.sh.
+- 2026-11-28 (vor M2, Entscheidung des Users): **Komplett First-Person statt Draufsicht.** Die Zoomstufen werden zu **Aufstiegsstufen**: Ego-Standorte, die mit jeder Produzentenstufe höher liegen (zu Fuß mit Axt → Harvester-Kabine → … → Orbitalstation über dem Amazonas), sodass das Ausmaß weiter sichtbar wird. First- statt Third-Person, weil keine Spielfigur und Animationen nötig sind. Folgen: 2.4 und 3.4 ergänzt, M2 Schritt 3 und M3 angepasst; Maus bleibt für Shop/HUD frei (Umsehen mit rechter Maustaste); die Rendering-Messung aus M0.5 gilt nur für die Schrägsicht, darum misst M2 die bodennahe Ego-Sicht neu. M0–M1 (Core, Simulator, `forest_mapping.gd`) bleiben unverändert gültig. Werkzeug- und Cockpit-Modelle kommen mit M5.
 ---
 
 ## Anhang A – Änderungen durch das Review (v1 → v2)
