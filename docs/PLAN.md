@@ -379,6 +379,12 @@ NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam 
 
 ## Änderungslog
 - 2026-11-28: Plan, `CLAUDE.md` und `docs/START-PROMPTS.md` ins Repo übernommen. Das Repo heißt `tatzet1/cutallthetrees` (nicht `kahlschlag`). Abschnitt „Änderungslog“ ergänzt, weil `CLAUDE.md` darauf verweist.
+- 2026-11-28 (M0): Der User hat „Starte alles hier“ ohne Korrekturen gesagt → Annahmen 1–6 und der Arbeitstitel gelten bis auf Widerruf. Alle Meilensteine laufen in **einer** Session nacheinander; Branches `milestone/<mx>` bauen aufeinander auf, jeder PR zielt auf den Branch des vorigen Meilensteins (M0 → `main`). Playtests können erst nachträglich erfolgen; Playtest-Fragen stehen in den PRs.
+- 2026-11-28 (M0): GUT **9.7.1** läuft mit Godot 4.7.2 ohne Anpassungen.
+- 2026-11-28 (M0): „Warnungen als Fehler“ umgesetzt über `debug/gdscript/warnings/*=2` in `project.godot` (alle Standard-Warnungen + `untyped_declaration`, `unsafe_property_access`, `unsafe_method_access`, `unsafe_call_argument`). `addons/` ist ausgenommen. `unsafe_cast`, `inferred_declaration` und `return_value_discarded` bleiben aus (zu viel Rauschen ohne Mehrwert).
+- 2026-11-28 (M0): `verify.sh` hat pro Schritt einen Timeout (`STEP_TIMEOUT`, Standard 900 s), weil Godot bei Skriptfehlern in Szenen sonst nicht beendet wird.
+- 2026-11-28 (M0): Erzeugte `.translation`-Dateien werden nicht eingecheckt (entstehen beim Import). Die Fehlermeldung beim allerersten Import steht in `scripts/log_allowlist.txt`.
+- 2026-11-28 (M0): Speichern per Umbenennen wird in der CI auf `windows-latest` per GUT-Test geprüft (Plan 3.3).
 
 ---
 

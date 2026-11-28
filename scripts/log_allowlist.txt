@@ -1,0 +1,4 @@
+# Erlaubte Log-Zeilen (eine erweiterte Regex pro Zeile), die verify.sh nicht als Fehler wertet.
+# Jede Zeile braucht einen Kommentar mit Begründung.
+# Beim allerersten Import existieren die aus strings.csv erzeugten .translation-Dateien noch nicht.
+res://data/i18n/strings\.[a-z]+\.translation
