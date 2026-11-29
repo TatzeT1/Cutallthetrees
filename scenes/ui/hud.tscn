@@ -80,28 +80,32 @@ theme_override_styles/panel = SubResource("panel")
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="Stats" type="GridContainer" parent="TopBar/HBox"]
+[node name="StatsBox" type="VBoxContainer" parent="TopBar/HBox"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Stats" type="GridContainer" parent="TopBar/HBox/StatsBox"]
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 4
+theme_override_constants/v_separation = 2
 columns = 3
 
-[node name="CapitalIcon" type="TextureRect" parent="TopBar/HBox/Stats"]
+[node name="CapitalIcon" type="TextureRect" parent="TopBar/HBox/StatsBox/Stats"]
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 texture = ExtResource("4_cap")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CapitalCaption" type="Label" parent="TopBar/HBox/Stats"]
+[node name="CapitalCaption" type="Label" parent="TopBar/HBox/StatsBox/Stats"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
 theme_override_font_sizes/font_size = 16
 text = "HUD_CAPITAL"
 
-[node name="CapitalValue" type="Label" parent="TopBar/HBox/Stats"]
+[node name="CapitalValue" type="Label" parent="TopBar/HBox/StatsBox/Stats"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
@@ -110,21 +114,21 @@ theme_override_font_sizes/font_size = 22
 text = "0"
 horizontal_alignment = 2
 
-[node name="RateIcon" type="TextureRect" parent="TopBar/HBox/Stats"]
+[node name="RateIcon" type="TextureRect" parent="TopBar/HBox/StatsBox/Stats"]
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 texture = ExtResource("5_rate")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="RateCaption" type="Label" parent="TopBar/HBox/Stats"]
+[node name="RateCaption" type="Label" parent="TopBar/HBox/StatsBox/Stats"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
 theme_override_font_sizes/font_size = 16
 text = "HUD_RATE"
 
-[node name="RateValue" type="Label" parent="TopBar/HBox/Stats"]
+[node name="RateValue" type="Label" parent="TopBar/HBox/StatsBox/Stats"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
@@ -132,21 +136,21 @@ theme_override_font_sizes/font_size = 20
 text = "0"
 horizontal_alignment = 2
 
-[node name="PriceIcon" type="TextureRect" parent="TopBar/HBox/Stats"]
+[node name="PriceIcon" type="TextureRect" parent="TopBar/HBox/StatsBox/Stats"]
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 texture = ExtResource("6_price")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PriceCaption" type="Label" parent="TopBar/HBox/Stats"]
+[node name="PriceCaption" type="Label" parent="TopBar/HBox/StatsBox/Stats"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
 theme_override_font_sizes/font_size = 16
 text = "HUD_PRICE"
 
-[node name="PriceValue" type="Label" parent="TopBar/HBox/Stats"]
+[node name="PriceValue" type="Label" parent="TopBar/HBox/StatsBox/Stats"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
@@ -154,16 +158,37 @@ theme_override_font_sizes/font_size = 20
 text = "0"
 horizontal_alignment = 2
 
-[node name="Spacer" type="Control" parent="TopBar/HBox/Stats"]
+[node name="Spacer" type="Control" parent="TopBar/HBox/StatsBox/Stats"]
 layout_mode = 2
 
-[node name="ClickLabel" type="Label" parent="TopBar/HBox/Stats"]
+[node name="ClickLabel" type="Label" parent="TopBar/HBox/StatsBox/Stats"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
 theme_override_font_sizes/font_size = 14
 text = "-"
+
+[node name="ProductRow" type="HBoxContainer" parent="TopBar/HBox/StatsBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ProductIndent" type="Control" parent="TopBar/HBox/StatsBox/ProductRow"]
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ProductLabel" type="Label" parent="TopBar/HBox/StatsBox/ProductRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "-"
+text_overrun_behavior = 3
 
 [node name="Sep" type="VSeparator" parent="TopBar/HBox"]
 layout_mode = 2
@@ -244,10 +269,30 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "-"
 
-[node name="LandmarkCount" type="Label" parent="TopBar/HBox/Progress/LandmarkRow"]
+[node name="InfoRow" type="HBoxContainer" parent="TopBar/HBox/Progress"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="InfoIndent" type="Control" parent="TopBar/HBox/Progress/InfoRow"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SpeciesLabel" type="Label" parent="TopBar/HBox/Progress/InfoRow"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.94, 0.74, 0.6, 1)
+theme_override_font_sizes/font_size = 14
+text = "-"
+
+[node name="LandmarkCount" type="Label" parent="TopBar/HBox/Progress/InfoRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+mouse_filter = 1
 theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
 theme_override_font_sizes/font_size = 14
 text = "-"
@@ -259,8 +304,8 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -52.0
-offset_bottom = -16.0
+offset_top = -64.0
+offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -283,8 +328,8 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -118.0
-offset_bottom = -70.0
+offset_top = -132.0
+offset_bottom = -84.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -307,9 +352,9 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -100.0
+offset_top = -116.0
 offset_right = 250.0
-offset_bottom = -16.0
+offset_bottom = -36.0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("hint_bg")

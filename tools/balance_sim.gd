@@ -61,9 +61,11 @@ const INCOME_STEP_MIN: float = 20.0
 const INCOME_STEP_MAX: float = 30.0
 ## Plan 2.3: Kapital bleibt <= ~1e15, über das ganze Spiel inklusive Nanobot-Finale.
 const CAPITAL_MAX: float = 1e15
-## Plan 2.4: Wahrzeichen etwa alle 5–8 min (nur Warnung, Inhalt kommt in M4).
+## Plan 2.4: Wahrzeichen etwa alle 5–8 min (Warnung, siehe _check_landmark_pace).
 const LANDMARK_GAP_MIN_S: float = 5.0 * MIN
 const LANDMARK_GAP_MAX_S: float = 8.0 * MIN
+## Bezugszeit bis P10, falls „aktiv“ nicht im selben Lauf war (--profile=idle).
+const LANDMARK_REF_P10_S: float = 2.0 * 3600.0
 
 ## Spalten in [member BalanceRunner.CSV_HEADER].
 var _rate_column: int = BalanceRunner.CSV_HEADER.find("trees_per_s")
@@ -72,6 +74,8 @@ var _income_column: int = BalanceRunner.CSV_HEADER.find("auto_income_per_s")
 var _fails: int = 0
 var _warns: int = 0
 var _checks: int = 0
+## Zeit bis P10 im Profil „aktiv“ dieses Laufs (Bezug für den Wahrzeichen-Takt).
+var _active_p10_s: float = -1.0
 var _summary: PackedStringArray = ["profile,level,check,value,limit"]
 
 
@@ -223,18 +227,44 @@ func _check_common(defs: Defs, r: BalanceRunner.Result) -> void:
 		r.max_capital,
 		"<= %s" % _sci(CAPITAL_MAX)
 	)
+	_check_landmark_pace(defs, r, p10_s)
+
+
+## Plan 2.4: Wahrzeichen etwa alle 5–8 min (Warnung). Das Ziel gilt für das Profil „aktiv“.
+## Ausnahmen (Änderungslog M4):
+## - Nach dem Freischalten von P10 (Finale, <= 10 min für über 95 % der Fläche) folgen die
+##   Wahrzeichen bewusst dicht aufeinander; dort zählt nur die Obergrenze.
+## - Langsamere Profile („idle“, „ungeschickt“) brauchen für dieselben Flächen länger. Für sie
+##   gilt nur die Obergrenze, gestreckt um ihr Tempo (Zeit bis P10 / Zeit bis P10 bei „aktiv“).
+func _check_landmark_pace(defs: Defs, r: BalanceRunner.Result, p10_s: float) -> void:
+	var p: String = r.profile
+	var tempo: float = 1.0
+	if p != "aktiv" and p10_s > 0.0:
+		var ref: float = _active_p10_s if _active_p10_s > 0.0 else LANDMARK_REF_P10_S
+		tempo = maxf(p10_s / ref, 1.0)
+	var hi: float = LANDMARK_GAP_MAX_S * tempo
 	var prev: float = 0.0
 	var bad: PackedStringArray = []
 	for i: int in r.landmark_times.size():
-		var gap: float = r.landmark_times[i] - prev
-		if i > 0 and (gap < LANDMARK_GAP_MIN_S or gap > LANDMARK_GAP_MAX_S):
+		var t: float = r.landmark_times[i]
+		var gap: float = t - prev
+		prev = t
+		if i == 0:
+			continue
+		var finale: bool = p10_s >= 0.0 and t > p10_s
+		var too_fast: bool = p == "aktiv" and not finale and gap < LANDMARK_GAP_MIN_S
+		if too_fast or gap > hi:
 			bad.append("%s %.1f min" % [defs.landmarks[i].id, gap / MIN])
-		prev = r.landmark_times[i]
+	if p == "aktiv":
+		_active_p10_s = p10_s
+	var window: String = (
+		"5–8 min" if p == "aktiv" else "<= %.1f min (Tempo ×%.2f)" % [hi / MIN, tempo]
+	)
 	_warn(
 		p,
 		(
-			"Wahrzeichen-Takt 5–8 min verfehlt bei %d von %d: %s"
-			% [bad.size(), maxi(r.landmark_times.size() - 1, 0), ", ".join(bad)]
+			"Wahrzeichen-Takt %s verfehlt bei %d von %d: %s"
+			% [window, bad.size(), maxi(r.landmark_times.size() - 1, 0), ", ".join(bad)]
 		),
 		bad.is_empty(),
 		bad.size()
@@ -243,6 +273,18 @@ func _check_common(defs: Defs, r: BalanceRunner.Result) -> void:
 
 func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
+	# Plan 2.6: aktives Finale. Das Profil übertaktet gezielt knapp unter der Grenze und
+	# überhitzt dabei nie (sonst wäre die Ziel-Wärmelast falsch eingestellt).
+	_assert(
+		p,
+		(
+			"Nanobot-Finale aktiv gespielt: %d Klicks zum Übertakten, %d Notabschaltungen"
+			% [r.finale_clicks, r.finale_shutdowns]
+		),
+		r.finale_clicks > 0 and r.finale_shutdowns == 0,
+		float(r.finale_clicks),
+		"> 0 Klicks, 0 Notabschaltungen"
+	)
 	_assert(
 		p,
 		"Erster Kauf nach %.1f s" % r.first_purchase_s,
@@ -516,6 +558,14 @@ func _report(defs: Defs, r: BalanceRunner.Result, seconds: float) -> void:
 		)
 	)
 	print("SIM %s: Stufen %s" % [r.profile, ", ".join(tiers)])
+	var p10_s: float = r.unlock_s(defs.producers.size() - 1)
+	if p10_s >= 0.0 and r.finished:
+		print(
+			(
+				"SIM %s: Nanobot-Finale %s, %d Klicks zum Übertakten, %d Notabschaltungen"
+				% [r.profile, _hms(r.total_s - p10_s), r.finale_clicks, r.finale_shutdowns]
+			)
+		)
 	var chosen: PackedStringArray = []
 	for c: Defs.ChoiceDef in defs.choices:
 		chosen.append("%s=%s" % [c.id, r.choices.get(c.id, "-")])

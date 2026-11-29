@@ -16,6 +16,10 @@ extends RefCounted
 ##
 ## Zeit wird nie selbst gelesen: dt bzw. die aktuelle Unix-Zeit kommen als Parameter.
 ## Zufall (Ereignis-Abstände, Widerstandsart) kommt aus [member rng] mit festem Seed.
+##
+## Aktives Nanobot-Finale ([NanoFinale]): Die Wärmelast teilt die Verdopplungszeit durch den
+## Faktor ihres Bandes; Bandwechsel und das Ende der Notabschaltung sind Zustandswechsel wie
+## die Ereignisse, die geschlossene Form gilt also weiter abschnittsweise.
 
 ## Vorgesehener Logik-Takt (Plan 3.2).
 const TICK_HZ: float = 10.0
@@ -126,6 +130,7 @@ func tick(state: GameState, dt: float, mods: Economy.Modifiers = null) -> float:
 	if not (dt > 0.0 and is_finite(dt)) or is_finished(state):
 		return 0.0
 	var m: Economy.Modifiers = mods if mods != null else eco.modifiers(state)
+	mark_finale(state)
 	var before: float = state.felled
 	var left: float = dt
 	var segments: int = 0
@@ -147,16 +152,18 @@ func flow(state: GameState, mods: Economy.Modifiers = null) -> Flow:
 	var f: Flow = Flow.new()
 	var ev: float = eco.event_rate_mult(state)
 	var price: float = eco.price_per_tree(state, m)
+	var speed: float = NanoFinale.speed(defs, state)
 	for i: int in defs.producers.size():
 		var p: Defs.ProducerDef = defs.producers[i]
 		var unit_rate: float = eco.producer_unit_rate(state, p.id, m) * ev
 		var unit_income: float = unit_rate * price * p.price_factor * m.producer_price_mult[i]
 		var n: float = eco.units(state, p.id)
-		if p.replication_doubling_s > 0.0:
+		# Tempo 0 (Notabschaltung mit Stillstand): Die Einheiten fällen konstant weiter.
+		if p.replication_doubling_s > 0.0 and speed > 0.0:
 			f.rep_index.append(i)
 			f.rep_n0.append(n)
 			f.rep_cap.append(maxf(p.replication_max_units, n))
-			f.rep_doubling_s.append(p.replication_doubling_s)
+			f.rep_doubling_s.append(p.replication_doubling_s / speed)
 			f.rep_unit_rate.append(unit_rate)
 			f.rep_unit_income.append(unit_income)
 		else:
@@ -190,6 +197,11 @@ func time_to_next_event(state: GameState) -> float:
 		)
 	if _resistance_unlocked(state) and state.resistance_kind == "":
 		t = minf(t, state.resistance_next_s)
+	if state.resistance_kind != "" and state.resistance_left_s > 0.0:
+		t = minf(t, state.resistance_left_s)
+	if state.nano_shutdown_s > 0.0:
+		t = minf(t, state.nano_shutdown_s)
+	t = minf(t, NanoFinale.time_to_band_drop(defs, state.nano_heat))
 	return maxf(t, 0.0)
 
 
@@ -200,12 +212,67 @@ func click_inspector(state: GameState) -> bool:
 		return false
 	state.inspector_visible_s = 0.0
 	state.inspector_bonus_s = defs.inspector.bonus_duration_s
+	state.inspector_bribes += 1
 	return true
 
 
 ## true, wenn der Umweltprüfer gerade anklickbar ist.
 func is_inspector_visible(state: GameState) -> bool:
 	return state.inspector_visible_s > 0.0
+
+
+## Startet einen Widerstand der Art [param kind_id] (Restzeit bei Arten, die sich von selbst
+## erledigen). false bei unbekannter Art. Für die Zufallsauswahl und für Werkzeuge.
+func start_resistance(state: GameState, kind_id: String) -> bool:
+	var k: Defs.ResistanceKindDef = defs.get_resistance_kind(kind_id)
+	if k == null:
+		return false
+	state.resistance_kind = k.id
+	state.resistance_left_s = k.duration_s
+	state.resistances_faced += 1
+	return true
+
+
+## Widerstandsarten, die beim aktuellen Stand auftreten können (eigene Voraussetzung erfüllt).
+func eligible_resistance_kinds(state: GameState) -> Array[Defs.ResistanceKindDef]:
+	var out: Array[Defs.ResistanceKindDef] = []
+	for k: Defs.ResistanceKindDef in defs.resistance.kinds:
+		if k.req_producer == "" or state.get_bought(k.req_producer) >= k.req_count:
+			out.append(k)
+	return out
+
+
+# --- Nanobot-Finale -----------------------------------------------------------------------
+
+
+## true, solange das aktive Finale läuft: Finale-Daten vorhanden, Nanobots im Einsatz, Wald
+## nicht leer.
+func is_finale_active(state: GameState) -> bool:
+	return defs.finale.enabled and live_only_active(state) and not is_finished(state)
+
+
+## Merkt sich den Beginn des Finales (Spielzeit beim ersten Nanobot). true, wenn es gerade
+## begonnen hat.
+func mark_finale(state: GameState) -> bool:
+	if state.finale_start_s >= 0.0 or not live_only_active(state):
+		return false
+	state.finale_start_s = state.play_time_s
+	return true
+
+
+## [param clicks] Klicks heizen die Replikation an (Plan 2.6: „Überhitzen“ mit Risiko).
+## Erreicht die Wärmelast 1, greift die Notabschaltung (Rückgabe true). Außerhalb des
+## Finales und während der Notabschaltung bewirken Klicks hier nichts.
+func overclock(state: GameState, clicks: int) -> bool:
+	if clicks <= 0 or state.nano_shutdown_s > 0.0 or not is_finale_active(state):
+		return false
+	state.nano_heat += clicks * defs.finale.heat_per_click
+	if state.nano_heat < NanoFinale.OVERHEAT:
+		return false
+	state.nano_heat = 0.0
+	state.nano_shutdown_s = defs.finale.shutdown_s
+	state.nano_shutdowns += 1
+	return true
 
 
 # --- Offline --------------------------------------------------------------------------
@@ -228,8 +295,10 @@ func apply_offline(state: GameState, now_unix: float) -> OfflineResult:
 ## Offline-Fortschritt für [param seconds] Sekunden Abwesenheit (wird auf 0..max_seconds
 ## begrenzt). 50 % Effizienz heißt: Produktion UND P8 -> P7 laufen mit halbem Tempo; das ist
 ## exakt dasselbe wie volle Leistung über die halbe Zeit. Ereignisse laufen offline nicht:
-## Ein aktiver Widerstand bleibt bestehen (−50 %), der Umweltprüfer-Bonus wirkt nicht und
-## läuft in Echtzeit ab, Ereignis-Timer bleiben stehen.
+## Der Umweltprüfer-Bonus wirkt nicht und läuft in Echtzeit ab, Ereignis-Timer bleiben
+## stehen. Ein aktiver Widerstand ohne Ablaufzeit bremst die ganze Spanne; einer mit
+## Ablaufzeit nur bis zu seinem Ende: Die Spanne wird dort geteilt, der Rest läuft mit
+## dem Fluss ohne Widerstand.
 func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 	var r: OfflineResult = OfflineResult.new()
 	r.seconds_away = seconds
@@ -241,24 +310,40 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 	# Bonus und Prüfer laufen in Echtzeit ab, auch wenn danach nichts produziert wird
 	# (Spielende, P10 aktiv): sonst überlebte der Bonus die Abwesenheit.
 	state.inspector_bonus_s = bonus_left
-	if r.seconds_counted <= 0.0 or is_finished(state):
-		return r
-	if live_only_active(state):
+	# Ebenso die Wärmelast und die Notabschaltung des Finales.
+	if r.seconds_counted > 0.0:
+		state.nano_heat = 0.0
+		state.nano_shutdown_s = 0.0
+	var blocked: bool = r.seconds_counted <= 0.0 or is_finished(state)
+	if not blocked and live_only_active(state):
 		r.paused_live_only = true
+		blocked = true
+	if blocked:
+		_expire_timed_resistance(state, r.seconds_counted)
 		return r
-	r.effective_seconds = r.seconds_counted * defs.offline.efficiency
+	var eff: float = defs.offline.efficiency
+	r.effective_seconds = r.seconds_counted * eff
 	var felled_before: float = state.felled
 	var earned_before: float = state.total_earned
 	var produced_before: Dictionary[String, float] = {}
 	for id: String in state.produced:
 		produced_before[id] = state.produced[id]
-	# Der Bonus wirkt offline nicht: für die Fluss-Berechnung kurz ausschalten.
-	state.inspector_bonus_s = 0.0
-	var f: Flow = flow(state)
-	state.inspector_bonus_s = bonus_left
+	# Teilspanne mit dem aktuellen Widerstand (bis zu seinem Ablauf), dann der Rest.
+	var first_s: float = r.seconds_counted
+	if state.resistance_kind != "" and state.resistance_left_s > 0.0:
+		first_s = minf(state.resistance_left_s, r.seconds_counted)
 	var cap: float = defs.target_trees - OFFLINE_MIN_REMAINING
-	var used: float = _advance(state, f, r.effective_seconds, cap)
-	r.stopped_before_end = used < r.effective_seconds
+	# Der Bonus wirkt offline nicht: für die Fluss-Berechnung ausschalten.
+	state.inspector_bonus_s = 0.0
+	var h1: float = first_s * eff
+	var used1: float = _advance(state, flow(state), h1, cap)
+	r.stopped_before_end = used1 < h1
+	_expire_timed_resistance(state, r.seconds_counted)
+	var h2: float = (r.seconds_counted - first_s) * eff
+	if not r.stopped_before_end and h2 > 0.0:
+		var used2: float = _advance(state, flow(state), h2, cap)
+		r.stopped_before_end = used2 < h2
+	state.inspector_bonus_s = bonus_left
 	r.felled = state.felled - felled_before
 	r.earned = state.total_earned - earned_before
 	for id: String in state.produced:
@@ -266,6 +351,17 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 		if delta > 0.0:
 			r.produced[id] = delta
 	return r
+
+
+## Lässt einen Widerstand mit Ablaufzeit (z. B. den Nachrichtenzyklus) um [param seconds]
+## Echtzeit ablaufen und beendet ihn, wenn die Zeit um ist.
+func _expire_timed_resistance(state: GameState, seconds: float) -> void:
+	if state.resistance_kind == "" or not state.resistance_left_s > 0.0 or not seconds > 0.0:
+		return
+	state.resistance_left_s -= seconds
+	if state.resistance_left_s <= 0.0:
+		state.resistance_kind = ""
+		state.resistance_left_s = 0.0
 
 
 ## true, wenn ein Live-only-Produzent (P10) Einheiten hat: Dann pausiert offline alles.
@@ -338,14 +434,22 @@ func _advance_events(state: GameState, h: float) -> void:
 				state.inspector_next_s = rng.randf_range(
 					defs.inspector.interval_min_s, defs.inspector.interval_max_s
 				)
-	if _resistance_unlocked(state) and state.resistance_kind == "":
+	if state.resistance_kind != "" and state.resistance_left_s > 0.0:
+		# Erledigt sich von selbst (z. B. Nachrichtenzyklus); der nächste Timer läuft danach.
+		state.resistance_left_s -= h
+		if state.resistance_left_s <= 1e-9:
+			state.resistance_kind = ""
+			state.resistance_left_s = 0.0
+	elif _resistance_unlocked(state) and state.resistance_kind == "":
 		state.resistance_next_s -= h
 		if state.resistance_next_s <= 0.0:
-			var kinds: Array[Defs.ResistanceKindDef] = defs.resistance.kinds
-			state.resistance_kind = kinds[rng.randi_range(0, kinds.size() - 1)].id
+			var kinds: Array[Defs.ResistanceKindDef] = eligible_resistance_kinds(state)
+			if not kinds.is_empty():
+				start_resistance(state, kinds[rng.randi_range(0, kinds.size() - 1)].id)
 			state.resistance_next_s = rng.randf_range(
 				defs.resistance.interval_min_s, defs.resistance.interval_max_s
 			)
+	NanoFinale.cool(defs, state, h)
 
 
 func _inspector_unlocked(state: GameState) -> bool:

@@ -13,6 +13,7 @@ extends RefCounted
 const BUILTIN: Dictionary[String, String] = {
 	"p3": "res://data/checkpoints/p3.json",
 	"p5": "res://data/checkpoints/p5.json",
+	"p10": "res://data/checkpoints/p10.json",
 }
 ## Eigener Speicherplatz des Debug-Menüs (nie der Spielstand des Spielers).
 const USER_SLOT_PATH: String = "user://checkpoints/debug_slot.json"

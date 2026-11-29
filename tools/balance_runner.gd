@@ -91,6 +91,13 @@ class Profile:
 	## Abbruch, wenn der Wald dann noch steht (gilt als festgehangen).
 	var max_time_s: float = 8.0 * 3600.0
 	var rng_seed: int = 1
+	## Nanobot-Finale (Plan 2.6): Wärmelast, auf die das Profil vor jedem Schritt hochklickt
+	## (0 = übertaktet nicht gezielt), und größter Schritt im Finale.
+	var finale_target_heat: float = 0.0
+	var finale_step_s: float = 0.5
+	## Ungeschickt: klickt bei jedem Besuch im Finale so oft auf einmal (gleichverteilt).
+	var finale_burst_min: int = 0
+	var finale_burst_max: int = 0
 	## Lauf direkt nach dem ersten Kauf dieser Produzentenstufe beenden (0-basiert,
 	## -1 = bis zum Ende). Für die Checkpoint-Spielstände (tools/make_checkpoints.gd).
 	var stop_after_tier: int = -1
@@ -147,6 +154,9 @@ class Result:
 	var inspector_clicks: int = 0
 	var resistances_paid: int = 0
 	var clicks: int = 0
+	## Nanobot-Finale: Klicks zum Übertakten und Notabschaltungen.
+	var finale_clicks: int = 0
+	var finale_shutdowns: int = 0
 	var choices: Dictionary[String, String] = {}
 	var rows: Array[PackedFloat64Array] = []
 
@@ -176,6 +186,8 @@ static func make_profile(name: String) -> Profile:
 			p.early_s = 20.0 * 60.0
 			p.max_step_s = 5.0
 			p.inspector_click_prob = 1.0
+			# Im Finale: hält die Wärmelast knapp unter der Notabschaltung (oberstes Band).
+			p.finale_target_heat = 0.98
 			p.rng_seed = 11
 		"idle":
 			# Online-Idle: Das Spiel läuft, der Spieler schaut alle 10–15 min vorbei, kauft
@@ -199,6 +211,10 @@ static func make_profile(name: String) -> Profile:
 			p.impulse_prob = 0.4
 			p.expensive_prob = 0.5
 			p.max_buys_per_check = 3
+			# Im Finale: klickt bei jedem Besuch 12–22-mal auf einmal und überhitzt dabei
+			# manchmal (Notabschaltung).
+			p.finale_burst_min = 12
+			p.finale_burst_max = 22
 			p.rng_seed = 37
 		_:
 			push_error("BalanceRunner: unbekanntes Profil %s" % name)
@@ -234,11 +250,14 @@ func run() -> Result:
 				next_check = t + rng.randf_range(profile.check_min_s, profile.check_max_s)
 			else:
 				next_check = t + clampf(wait, MIN_STEP_S, profile.max_step_s)
+			if profile.finale_target_heat > 0.0 and sim.is_finale_active(state):
+				next_check = minf(next_check, t + profile.finale_step_s)
 		_track_affordable(t)
 		_advance(maxf(minf(next_check, next_sample) - t, MIN_STEP_S))
 	result.finished = sim.is_finished(state)
 	result.total_s = state.play_time_s
 	result.clicks = state.clicks
+	result.finale_shutdowns = state.nano_shutdowns
 	result.choices = state.choices.duplicate()
 	_sample()
 	return result
@@ -253,12 +272,20 @@ func _clicks_per_s() -> float:
 
 func _advance(dt: float) -> void:
 	var cps: float = _clicks_per_s()
+	if profile.finale_target_heat > 0.0 and sim.is_finale_active(state):
+		# Aktiv im Finale: vor dem Schritt auf die Ziel-Wärmelast hochklicken (die Klicks
+		# fällen auch Bäume); die normale Klickrate entfällt.
+		var target: float = profile.finale_target_heat
+		_finale_clicks(NanoFinale.clicks_to_reach(defs, state.nano_heat, target))
+		cps = 0.0
 	sim.tick(state, dt, _mods)
 	if cps > 0.0 and not sim.is_finished(state):
 		_click_acc += cps * dt
 		var n: int = int(_click_acc)
 		_click_acc -= n
 		eco.click_many(state, n, _mods)
+		# Im Finale heizt jeder Klick (beim ungeschickten Profil kaum spürbar).
+		sim.overclock(state, n)
 	result.max_capital = maxf(result.max_capital, state.capital)
 	if result.unlock_s(defs.producers.size() - 1) < 0.0:
 		result.max_capital_before_last = maxf(result.max_capital_before_last, state.capital)
@@ -268,6 +295,10 @@ func _advance(dt: float) -> void:
 	):
 		result.landmark_times.append(state.play_time_s)
 		_next_landmark += 1
+	# Erfolge und Quartalsbuchhaltung wie im Spiel führen (ohne Einfluss auf das Balancing),
+	# damit die daraus erzeugten Checkpoints vollständige Spielstände sind.
+	Achievements.collect_new(defs, state)
+	QuarterlyReport.poll(defs, state)
 
 
 func _track_affordable(t: float) -> void:
@@ -279,12 +310,23 @@ func _track_affordable(t: float) -> void:
 	result.max_no_affordable_s = maxf(result.max_no_affordable_s, t - _last_affordable_s)
 
 
+## [param n] Klicks im Finale: fällen und heizen die Replikation an.
+func _finale_clicks(n: int) -> void:
+	if n <= 0:
+		return
+	eco.click_many(state, n, _mods)
+	sim.overclock(state, n)
+	result.finale_clicks += n
+
+
 # --- Besuch: Ereignisse und Käufe ----------------------------------------------------------
 
 
 ## Reagiert auf Ereignisse und kauft. Gibt die geschätzte Wartezeit bis zum nächsten
 ## lohnenden Kauf zurück (für die Schrittweite des aktiven Profils).
 func _visit() -> float:
+	if profile.finale_burst_max > 0 and sim.is_finale_active(state):
+		_finale_clicks(rng.randi_range(profile.finale_burst_min, profile.finale_burst_max))
 	if sim.is_inspector_visible(state) and rng.randf() < profile.inspector_click_prob:
 		if sim.click_inspector(state):
 			result.inspector_clicks += 1

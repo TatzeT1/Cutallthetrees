@@ -3,11 +3,20 @@ extends Node
 ## und spielt sie an. Jede Prüfung schreibt eine Zeile "SMOKE: ..."; Fehler stehen als
 ## "SMOKE FEHLER: ..." im Log, der Exit-Code ist dann 1.
 ##
+## Ablauf (Ergänzung M4 Teil B): nach dem Durchlauf bis P4 Wahrzeichen-Erfolg mit Toast und
+## Ticker-Meldung, Quartalsbericht-Fenster (per OK geschlossen), Baumarten-Zähler.
+## Ergänzung M4 Teil C: Widerstände (Beginn mit Ticker-Meldung, Beilegen per Button, eine Art
+## mit Ablaufzeit erledigt sich selbst) und am Schluss ein kompletter Durchlauf vom ersten
+## Baum bis zum Spielende: Bot mit gieriger Kaufstrategie über die echte Spiellogik bis P10,
+## dann das Nanobot-Finale live in der Hauptszene im Zeitraffer (Übertakten per Button und
+## Linksklick, eine Notabschaltung), Endsequenz (Ausblenden, Stille) und Abschlussbericht,
+## „Ebene betrachten“ und „Neue Partie“.
 ## Ablauf: Spiel startet (mit eigenem Spielstand-Pfad, nie dem des Spielers) -> ca. 600
 ## Frames -> Baum per Picking fällen -> P1 über das Shop-Panel kaufen -> Ticks in Echtzeit
 ## -> speichern -> laden -> Debug-Menü (F3, Geld, Vorspulen, Aufstiegsstufe, Checkpoint P3,
 ## zurück zum Spielstand) -> Telemetrie-CSV prüfen -> Durchlauf bis P4 über die echte
-## Spiellogik ([PlaythroughBot]) -> Spielende per Debug-Zeitraffer.
+## Spiellogik ([PlaythroughBot]) -> Satire, Widerstände, Aufstiegsfahrten -> kompletter
+## Durchlauf bis zum Spielende (siehe oben).
 ##
 ## Aufruf: godot --headless --audio-driver Dummy res://tools/smoke_test.tscn
 
@@ -16,6 +25,9 @@ const SMOKE_DIR: String = "user://smoke"
 const WARMUP_FRAMES: int = 600
 ## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie).
 const P4_MAX_S: float = 90.0 * 60.0
+## Kompletter Durchlauf: Abbruch nach so viel Spielzeit; Zeitraffer im Finale.
+const FULL_RUN_MAX_S: float = 6.0 * 3600.0
+const FINALE_TIME_SCALE: float = 20.0
 
 var _fails: int = 0
 var _main: Node = null
@@ -51,8 +63,10 @@ func _run() -> void:
 	await _step_debug_menu()
 	_step_telemetry()
 	_step_playthrough()
+	await _step_satire()
+	await _step_resistance()
 	await _step_ascent()
-	await _step_game_end()
+	await _step_full_run()
 
 
 # --- Schritte ----------------------------------------------------------------------------
@@ -347,26 +361,293 @@ func _step_playthrough() -> void:
 	)
 
 
-func _step_game_end() -> void:
+## Wahrzeichen, Erfolgs-Toast, Ticker und Quartalsbericht in der laufenden Hauptszene.
+func _step_satire() -> void:
+	var played: GameState = GameManager.session.state
+	_check(played.landmark_times.size() >= 6, "Durchlauf: Wahrzeichen-Erfolge eingetragen")
+	_check(played.report_quarter >= 2, "Durchlauf: Quartale abgeschlossen")
 	GameManager.start_new(false)
 	var st: GameState = GameManager.session.state
-	st.bought["p1"] = 50
-	st.felled = GameManager.defs.target_trees - 5.0
+	var toast: AchievementToast = (
+		_main.find_child("AchievementToast", true, false) as AchievementToast
+	)
+	var bar: NewsTickerBar = _main.find_child("NewsTicker", true, false) as NewsTickerBar
+	var dialog: QuarterlyDialog = (
+		_main.find_child("QuarterlyDialog", true, false) as QuarterlyDialog
+	)
+	var reached: Array[String] = []
+	var on_landmark: Callable = func(lm: Defs.LandmarkDef) -> void: reached.append(lm.id)
+	GameManager.landmark_reached.connect(on_landmark)
+	st.bought["p1"] = 10
+	st.felled = 45000.0
+	st.play_time_s = 899.0
+	var waited: int = 0
+	while not dialog.visible and waited < 600:
+		await get_tree().process_frame
+		waited += 1
+	GameManager.landmark_reached.disconnect(on_landmark)
+	_check(reached.size() == 3, "drei Wahrzeichen gemeldet (%s)" % ", ".join(reached))
+	_check(toast.is_showing() and toast.current_id() == "football", "Erfolgs-Toast sichtbar")
+	_check(dialog.visible, "Quartalsbericht erscheint nach 15 min Spielzeit")
+	_check(not _world.input_enabled, "Bericht blockiert Klicks in die Welt")
+	bar.clear()
+	bar.advance(0.0)
+	_check(
+		bar.visible_keys().size() > 0 and bar.visible_keys()[0] == "LM_FOOTBALL_TICKER",
+		"Ticker zeigt die Wahrzeichen-Meldung zuerst"
+	)
+	var ok: Button = dialog.find_child("OkButton", true, false) as Button
+	if ok != null:
+		ok.pressed.emit()
+	_check(not dialog.visible and _world.input_enabled, "OK schließt den Bericht")
+	var lost: int = GameManager.session.stats().species_lost
+	_check(lost > 0, "Baumarten-Zähler läuft")
+	_ok(
+		(
+			(
+				"Satire: %d Wahrzeichen (%s), Toast, Ticker „%s“, Quartalsbericht nach %d Frames, "
+				+ "%d Baumarten eingestellt"
+			)
+			% [reached.size(), ", ".join(reached), bar.item_text(0), waited, lost]
+		)
+	)
+
+
+## Widerstände in der laufenden Hauptszene: Beginn über den Zufalls-Timer (Karte und
+## Ticker-Meldung), Beilegen per Button (Ticker-Meldung zum Ende), Art mit Ablaufzeit.
+func _step_resistance() -> void:
+	GameManager.start_new(false)
+	var st: GameState = GameManager.session.state
+	var panel: EventPanel = _main.find_child("EventPanel", true, false) as EventPanel
+	var bar: NewsTickerBar = _main.find_child("NewsTicker", true, false) as NewsTickerBar
+	var started: Array[String] = []
+	var ended: Array[String] = []
+	var on_change: Callable = func(s_id: String, e_id: String) -> void:
+		if s_id != "":
+			started.append(s_id)
+		if e_id != "":
+			ended.append(e_id)
+	GameManager.resistance_changed.connect(on_change)
+	st.bought["p3"] = 1
+	st.resistance_next_s = 0.3
+	var waited: int = 0
+	while st.resistance_kind == "" and waited < 300:
+		await get_tree().process_frame
+		waited += 1
+	await get_tree().process_frame
+	var kind: Defs.ResistanceKindDef = GameManager.defs.get_resistance_kind(st.resistance_kind)
+	_check(kind != null and started.size() == 1, "Widerstand beginnt über den Timer")
+	_check(panel.is_resistance_shown(), "Widerstandskarte sichtbar")
+	bar.clear()
+	bar.advance(0.0)
+	var first_key: String = bar.visible_keys()[0] if not bar.visible_keys().is_empty() else ""
+	_check(kind != null and first_key == kind.ticker_key, "Ticker meldet den Widerstand zuerst")
+	st.capital = 1e9
+	panel.refresh()
+	panel.pay_button().pressed.emit()
+	_check(st.resistance_kind == "" and not panel.is_resistance_shown(), "Beilegen per Button")
+	_check(ended.size() == 1, "Ende des Widerstands gemeldet")
+	bar.clear()
+	bar.advance(0.0)
+	var settled: String = bar.visible_keys()[0] if not bar.visible_keys().is_empty() else ""
+	_check(kind != null and settled == kind.settled_ticker_key, "Ticker meldet das Beilegen")
+	var paid_text: String = tr(kind.name_key) if kind != null else "-"
+	# Eine Art mit Ablaufzeit erledigt sich von selbst.
+	var timed: Defs.ResistanceKindDef = null
+	for k: Defs.ResistanceKindDef in GameManager.defs.resistance.kinds:
+		if k.duration_s > 0.0 and timed == null:
+			timed = k
+	if _check(timed != null, "Widerstandsart mit Ablaufzeit vorhanden"):
+		GameManager.session.sim.start_resistance(st, timed.id)
+		st.resistance_left_s = 0.5
+		waited = 0
+		while st.resistance_kind != "" and waited < 300:
+			await get_tree().process_frame
+			waited += 1
+		_check(st.resistance_kind == "", "%s erledigt sich von selbst" % timed.id)
+		_check(ended.has(timed.id), "Ablauf gemeldet")
+	GameManager.resistance_changed.disconnect(on_change)
+	_ok(
+		(
+			"Widerstände: „%s“ begonnen, Ticker, per Button beigelegt; %s nach Ablaufzeit beendet"
+			% [paid_text, timed.id if timed != null else "-"]
+		)
+	)
+
+
+## Kompletter Durchlauf (M4-Abnahme): vom ersten Baum bis zum Spielende.
+func _step_full_run() -> void:
+	GameManager.start_new(false)
+	var st: GameState = GameManager.session.state
+	var bot: PlaythroughBot = PlaythroughBot.new(GameManager.session)
+	bot.strategy = PlaythroughBot.Strategy.GREEDY
+	bot.max_time_s = FULL_RUN_MAX_S
+	var steps: Array[int] = [0]
+	bot.on_step = func() -> void:
+		steps[0] += 1
+		if steps[0] % 60 == 0:
+			_world.sync()
+	var t_start: int = Time.get_ticks_msec()
+	bot.play_until_bought("p4")
+	bot.step_s = 5.0
+	var reached: bool = bot.play_until_bought("p10")
+	_world.sync()
+	if not _check(reached, "P10 im kompletten Durchlauf erreicht"):
+		return
+	var p10_s: float = st.play_time_s
+	var p10_progress: float = GameManager.session.eco.progress(st)
+	_ok(
+		(
+			(
+				"Durchlauf bis P10 (echte Spiellogik, gierig): P4 nach %s, P10 nach %s bei %.2f %% "
+				+ "Fortschritt; %d Käufe, %d Prüfer, %d Widerstände, %d Wahrzeichen, %.1f s Rechenzeit"
+			)
+			% [
+				_mmss(bot.unlock_times.get("p4", -1.0) as float),
+				_mmss(p10_s),
+				p10_progress * 100.0,
+				bot.purchases,
+				bot.inspector_bribes,
+				bot.resistances_paid,
+				st.landmark_times.size(),
+				(Time.get_ticks_msec() - t_start) / 1000.0
+			]
+		)
+	)
+	await _finale_live(p10_s)
+	if GameManager.session.is_finished():
+		await _end_sequence()
+
+
+## Nanobot-Finale live in der Hauptszene (Zeitraffer): Übertakten per Button und Linksklick,
+## eine absichtliche Notabschaltung, dann bis zum letzten Baum.
+func _finale_live(p10_s: float) -> void:
+	var st: GameState = GameManager.session.state
+	var panel: EventPanel = _main.find_child("EventPanel", true, false) as EventPanel
+	var vignette: FinaleVignette = _main.find_child("FinaleVignette", true, false) as FinaleVignette
+	var card: FinaleCard = panel.finale_card()
 	var finished: Array[int] = [0]
+	var shutdowns: Array[int] = [0]
 	var on_finished: Callable = func() -> void: finished[0] += 1
+	var on_shutdown: Callable = func() -> void: shutdowns[0] += 1
 	GameManager.game_finished.connect(on_finished)
-	GameManager.set_time_scale(100.0)
-	var waited: float = 0.0
-	while not GameManager.session.is_finished() and waited < 3.0:
-		await get_tree().create_timer(0.25).timeout
-		waited += 0.25
-	await get_tree().create_timer(0.25).timeout
-	GameManager.game_finished.disconnect(on_finished)
+	GameManager.finale_shutdown.connect(on_shutdown)
+	await get_tree().process_frame
+	panel.refresh()
+	_check(panel.is_finale_shown(), "Karte „Replikationssteuerung“ im Finale sichtbar")
+	_check(vignette.visible, "Bildrand des Finales sichtbar")
+	var heat0: float = st.nano_heat
+	card.overclock_button().pressed.emit()
+	_check(st.nano_heat > heat0, "Button „Übertakten“ heizt die Replikation an")
+	var center: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	var heat1: float = st.nano_heat
+	var clicked: bool = false
+	for _i: int in 5:
+		clicked = clicked or _world.click_at(center)
+	_check(not clicked or st.nano_heat > heat1, "Linksklick in die Welt heizt ebenfalls")
+	# Absichtlich überhitzen: Notabschaltung mit Anzeige und gesperrtem Button.
+	var guard: int = 0
+	while shutdowns[0] == 0 and guard < 100:
+		card.overclock_button().pressed.emit()
+		guard += 1
+	await get_tree().process_frame
+	panel.refresh()
+	_check(shutdowns[0] == 1 and st.nano_shutdown_s > 0.0, "Notabschaltung bei 100 % Wärmelast")
+	_check(card.overclock_button().disabled, "Übertakten während der Notabschaltung gesperrt")
+	_check(card.text().contains(tr("FINALE_SHUTDOWN_TITLE")), "Karte zeigt die Wartungspause")
+	# Bis zum Ende im Zeitraffer, dabei die Wärmelast hoch halten.
+	GameManager.set_time_scale(FINALE_TIME_SCALE)
+	var t0: int = Time.get_ticks_msec()
+	var max_band: int = 0
+	while not GameManager.session.is_finished() and Time.get_ticks_msec() - t0 < 90000:
+		var f: GameSession.FinaleStatus = GameManager.session.finale()
+		max_band = maxi(max_band, f.band)
+		if f.active and not f.is_shut_down() and f.heat < 0.85:
+			card.overclock_button().pressed.emit()
+		await get_tree().process_frame
+	await get_tree().process_frame
 	GameManager.set_time_scale(1.0)
-	_check(GameManager.session.is_finished(), "Wald leer")
+	GameManager.game_finished.disconnect(on_finished)
+	GameManager.finale_shutdown.disconnect(on_shutdown)
+	var finale_s: float = st.play_time_s - p10_s
+	_check(GameManager.session.is_finished(), "Wald leer nach dem Finale")
 	_check(finished[0] == 1, "Spielende genau einmal gemeldet (%d)" % finished[0])
+	_check(finale_s <= 600.0, "Finale höchstens 10 min (%s)" % _mmss(finale_s))
+	_check(max_band == GameManager.defs.finale.bands.size() - 1, "oberstes Band erreicht")
+	_check(not panel.is_finale_shown(), "Finale-Karte nach dem Ende weg")
 	_check(GameManager.click() == 0.0, "nach dem Ende fällt kein Klick mehr")
-	_ok("Spielende per Debug-Zeitraffer ×100 nach %.2f s erreicht, genau einmal gemeldet" % waited)
+	_ok(
+		(
+			(
+				"Nanobot-Finale live im Zeitraffer ×%d: %s Spielzeit, %d Notabschaltung(en), "
+				+ "oberstes Band %d, %.1f s Echtzeit, Standort %s"
+			)
+			% [
+				roundi(FINALE_TIME_SCALE),
+				_mmss(finale_s),
+				st.nano_shutdowns,
+				max_band,
+				(Time.get_ticks_msec() - t0) / 1000.0,
+				_world.rig.vantage.id
+			]
+		)
+	)
+
+
+## Endsequenz und Abschlussbericht, „Ebene betrachten“, „Neue Partie“.
+func _end_sequence() -> void:
+	var screen: EndScreen = _main.find_child("EndScreen", true, false) as EndScreen
+	var hud: Hud = _main.find_child("Hud", true, false) as Hud
+	_check(screen.visible and screen.phase() == EndScreen.Phase.FADING, "Endsequenz beginnt")
+	_check(not _world.input_enabled, "Welt nimmt in der Endsequenz keine Klicks an")
+	var t0: int = Time.get_ticks_msec()
+	var saw_silence: bool = false
+	while not screen.is_report_shown() and Time.get_ticks_msec() - t0 < 15000:
+		saw_silence = saw_silence or screen.is_silence_shown()
+		await get_tree().process_frame
+	var secs: float = (Time.get_ticks_msec() - t0) / 1000.0
+	_check(saw_silence, "Stille mit „Restbestand: 0 Bäume“")
+	_check(hud.modulate.a < 0.01, "HUD in der Endsequenz ausgeblendet")
+	_check(screen.is_report_shown(), "Abschlussbericht erscheint von selbst")
+	_check(secs >= EndScreen.REPORT_AT_S - 1.0, "Stille dauert einige Sekunden (%.1f s)" % secs)
+	var r: EndReport = screen.shown_report()
+	if not _check(r != null, "Endstatistik vorhanden"):
+		return
+	_check(r.finished and r.felled == r.target, "Endstatistik: alles gefällt")
+	_check(r.species_lost == r.species_total, "Endstatistik: alle Baumarten eingestellt")
+	_check(r.achievements_unlocked() == r.achievements_total, "Endstatistik: alle Erfolge")
+	_check(r.finale_s > 0.0 and r.nano_shutdowns >= 1, "Endstatistik: Finale mit Notabschaltung")
+	var fmt: NumberFormat = GameManager.number_format
+	var text: String = screen.text()
+	_check(text.contains(fmt.duration(r.play_time_s)), "Bericht nennt die Spielzeit")
+	_check(text.contains(fmt.number(r.co2_t)), "Bericht nennt das CO₂")
+	screen.view_button().pressed.emit()
+	_check(screen.phase() == EndScreen.Phase.VIEWING and _world.input_enabled, "Ebene betrachten")
+	screen.reopen_button().pressed.emit()
+	_check(screen.is_report_shown() and not _world.input_enabled, "Bericht zurückgeholt")
+	screen.new_game_button().pressed.emit()
+	_check(GameManager.session.is_finished(), "Neue Partie erst nach Rückfrage")
+	screen.new_game_button().pressed.emit()
+	await get_tree().process_frame
+	_check(not GameManager.session.is_finished(), "Neue Partie beginnt")
+	_check(not screen.visible and hud.modulate.a > 0.99, "HUD nach „Neue Partie“ wieder da")
+	_check(_world.input_enabled, "Welt nimmt wieder Klicks an")
+	_ok(
+		(
+			(
+				"Endsequenz: Stille, Abschlussbericht nach %.1f s (Spielzeit %s, %s Baumarten, "
+				+ "%d/%d Erfolge, CO₂ %s t), Ebene betrachten, Neue Partie"
+			)
+			% [
+				secs,
+				fmt.duration(r.play_time_s),
+				fmt.integer(r.species_lost),
+				r.achievements_unlocked(),
+				r.achievements_total,
+				fmt.number(r.co2_t)
+			]
+		)
+	)
 
 
 # --- Hilfen ------------------------------------------------------------------------------

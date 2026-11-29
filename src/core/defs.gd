@@ -1,5 +1,5 @@
 class_name Defs
-extends RefCounted
+extends DefsReader
 ## Typisierte Spieldaten aus data/balance.json (Plan 3.3) samt Loader und Validator.
 ##
 ## Reine Logik ohne Nodes. Fehler werden nicht geworfen, sondern in [member errors]
@@ -31,9 +31,6 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_EVENT_COST_MULT,
 ]
 
-const _KEY_REGEX: String = "^[A-Z][A-Z0-9_]*$"
-const _ID_REGEX: String = "^[a-z][a-z0-9_]*$"
-
 var schema_version: int = 0
 var target_trees: float = 0.0
 var start_capital: float = 0.0
@@ -45,18 +42,22 @@ var refinements: Array[RefinementDef] = []
 var choices: Array[ChoiceDef] = []
 var inspector: InspectorDef = InspectorDef.new()
 var resistance: ResistanceDef = ResistanceDef.new()
+## Aktives Nanobot-Finale (optional).
+var finale: FinaleDef = FinaleDef.new()
 var offline: OfflineDef = OfflineDef.new()
 var landmarks: Array[LandmarkDef] = []
+## Kennzahlen für Wahrzeichen, Baumarten-Zähler, CO₂ und Quartalsberichte (Plan 2.5).
+var reporting: ReportingDef = ReportingDef.new()
+## News-Ticker (Plan 2.5).
+var ticker: TickerDef = TickerDef.new()
+## Quartalsberichte (Plan 2.5).
+var quarterly: QuarterlyDef = QuarterlyDef.new()
 ## Zoomstufen-Grenzen C_s (Plan 3.4), aufsteigend, die letzte ist [member target_trees].
 var zoom_stages: Array[ZoomStageDef] = []
-## Gesammelte Lade- und Validierungsfehler (leer = gültig).
-var errors: PackedStringArray = []
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
 var _choice_idx: Dictionary[String, int] = {}
-var _key_re: RegEx = RegEx.create_from_string(_KEY_REGEX)
-var _id_re: RegEx = RegEx.create_from_string(_ID_REGEX)
 
 
 ## Klick-Werkzeug K1–K4.
@@ -158,12 +159,22 @@ class InspectorDef:
 	var bonus_duration_s: float = 0.0
 
 
-## Eine Art von Widerstand (Gerichtsstopp, Blockade).
+## Eine Art von Widerstand (Gerichtsstopp, Blockade, Recherche …).
 class ResistanceKindDef:
 	extends RefCounted
 	var id: String = ""
 	var name_key: String = ""
 	var desc_key: String = ""
+	## Beschriftung des Bezahl-Buttons mit %s für den Preis ("" = Standardtext).
+	var pay_key: String = ""
+	## Ticker-Meldungen beim Beginn und beim Ende (bezahlt oder abgelaufen).
+	var ticker_key: String = ""
+	var settled_ticker_key: String = ""
+	## Eigene Voraussetzung dieser Art (zusätzlich zu der des Abschnitts).
+	var req_producer: String = ""
+	var req_count: int = 0
+	## > 0: erledigt sich nach so vielen Sekunden auch ohne Bezahlung.
+	var duration_s: float = 0.0
 	## Produktionsfaktor, solange nicht bezahlt wurde.
 	var rate_mult: float = 0.5
 	## Kosten = Einkommen pro Sekunde * cost_income_seconds (mindestens min_cost).
@@ -182,6 +193,30 @@ class ResistanceDef:
 	var kinds: Array[ResistanceKindDef] = []
 
 
+## Ein Band der Wärmelast im Nanobot-Finale: ab [member min_heat] läuft die Replikation
+## [member speed]-mal so schnell.
+class FinaleBandDef:
+	extends RefCounted
+	var min_heat: float = 0.0
+	var speed: float = 1.0
+	var name_key: String = ""
+
+
+## Aktives Nanobot-Finale (Plan 2.6): Klicks heizen die Replikation an, bei 1,0 folgt die
+## Notabschaltung. [member enabled] = false, wenn balance.json keinen Abschnitt hat.
+class FinaleDef:
+	extends RefCounted
+	var enabled: bool = false
+	var heat_per_click: float = 0.0
+	var cooling_per_s: float = 1.0
+	var shutdown_s: float = 0.0
+	## Tempo der Replikation während der Notabschaltung (1 = Normalbetrieb, 0 = Stillstand).
+	var shutdown_speed: float = 1.0
+	var bands: Array[FinaleBandDef] = []
+	var start_ticker_key: String = ""
+	var shutdown_ticker_key: String = ""
+
+
 ## Offline-Fortschritt (Plan 3.3).
 class OfflineDef:
 	extends RefCounted
@@ -189,12 +224,89 @@ class OfflineDef:
 	var efficiency: float = 0.5
 
 
-## Wahrzeichen (Inhalt ab M4; hier nur Schwellen für den Simulator).
+## Wahrzeichen (Plan 2.4): Flächenvergleich mit Erfolg und Ticker-Meldung.
 class LandmarkDef:
 	extends RefCounted
 	var id: String = ""
 	var name_key: String = ""
+	## Titel des Erfolgs, der beim Erreichen freigeschaltet wird ("" = keiner).
+	var achievement_key: String = ""
+	## Ticker-Meldung beim Erreichen ("" = keine).
+	var ticker_key: String = ""
 	var trees: float = 0.0
+
+
+## Text, der von Produzentenstufe [member tier_min] bis [member tier_max] gilt
+## (0 = nur Werkzeug, n = Produzent n ist der höchste gekaufte).
+class TierTextDef:
+	extends RefCounted
+	var key: String = ""
+	var tier_min: int = 0
+	var tier_max: int = 0
+
+	## true, wenn der Text in Stufe [param tier] gilt.
+	func covers(tier: int) -> bool:
+		return tier >= tier_min and tier <= tier_max
+
+
+## Ticker-Meldung beim Überschreiten einer Anzahl (z. B. eingestellter Baumarten).
+class CountNoticeDef:
+	extends RefCounted
+	var count: int = 0
+	var key: String = ""
+
+
+## Ticker-Meldung beim ersten Überschreiten einer Rodungsrate (Bäume pro Sekunde).
+class RateNoticeDef:
+	extends RefCounted
+	var trees_per_s: float = 0.0
+	var key: String = ""
+
+
+## Kennzahlen (Plan 2.5): Fläche, CO₂, Baumarten-Zähler.
+class ReportingDef:
+	extends RefCounted
+	## Bäume je km² (Plan 1.3) für die Flächenangabe.
+	var trees_per_km2: float = 70000.0
+	## Freigesetztes CO₂ in Tonnen je Baum.
+	var co2_t_per_tree: float = 1.1
+	## Baumarten im Amazonas (Plan 1.3).
+	var species_total: int = 16000
+	## Exponent z im Arten-Flächen-Modell: eingestellt = total × Anteil^z.
+	var species_loss_exponent: float = 0.5
+	## Ticker-Meldungen bei 1, 10, 100 … eingestellten Arten (aufsteigend).
+	var species_notices: Array[CountNoticeDef] = []
+	## Meldungen beim ersten Überschreiten einer Rodungsrate (Plan 1.3), aufsteigend.
+	var rate_notices: Array[RateNoticeDef] = []
+
+
+## News-Ticker (Plan 2.5).
+class TickerDef:
+	extends RefCounted
+	## So viele zuletzt gezeigte Meldungen werden nicht wiederholt (sofern Auswahl bleibt).
+	var recent_memory: int = 10
+	var messages: Array[TierTextDef] = []
+
+
+## Schlagzeile eines Quartalsberichts für eine Lage ([member kind]).
+class HeadlineDef:
+	extends RefCounted
+	var key: String = ""
+	## "first", "record", "growth" oder "flat".
+	var kind: String = ""
+
+
+## Quartalsberichte (Plan 2.5).
+class QuarterlyDef:
+	extends RefCounted
+	const KINDS: PackedStringArray = ["first", "record", "growth", "flat"]
+	## Abstand in Sekunden live gespielter Zeit (0 = keine Berichte).
+	var interval_s: float = 0.0
+	## Ticker-Meldung bei Veröffentlichung eines Berichts ("" = keine).
+	var ticker_key: String = ""
+	var headlines: Array[HeadlineDef] = []
+	var notes: Array[TierTextDef] = []
+	var outlooks: Array[TierTextDef] = []
 
 
 ## Zoomstufe der Waldansicht (Plan 3.4): aktiv, solange gefällt < trees.
@@ -308,8 +420,33 @@ func referenced_keys() -> PackedStringArray:
 	keys.append_array([inspector.name_key, inspector.desc_key])
 	for k: ResistanceKindDef in resistance.kinds:
 		keys.append_array([k.name_key, k.desc_key])
+		for t: String in [k.pay_key, k.ticker_key, k.settled_ticker_key]:
+			if t != "":
+				keys.append(t)
+	for b: FinaleBandDef in finale.bands:
+		keys.append(b.name_key)
+	for t: String in [finale.start_ticker_key, finale.shutdown_ticker_key]:
+		if t != "":
+			keys.append(t)
 	for l: LandmarkDef in landmarks:
 		keys.append(l.name_key)
+		for k: String in [l.achievement_key, l.ticker_key]:
+			if k != "":
+				keys.append(k)
+	for n: CountNoticeDef in reporting.species_notices:
+		keys.append(n.key)
+	for rn: RateNoticeDef in reporting.rate_notices:
+		keys.append(rn.key)
+	for t: TierTextDef in ticker.messages:
+		keys.append(t.key)
+	if quarterly.ticker_key != "":
+		keys.append(quarterly.ticker_key)
+	for h: HeadlineDef in quarterly.headlines:
+		keys.append(h.key)
+	for t: TierTextDef in quarterly.notes:
+		keys.append(t.key)
+	for t: TierTextDef in quarterly.outlooks:
+		keys.append(t.key)
 	return keys
 
 
@@ -330,9 +467,13 @@ func _parse(data: Dictionary) -> void:
 			"refinements",
 			"choices",
 			"events",
+			"finale",
 			"offline",
 			"landmarks",
 			"zoom_stages",
+			"reporting",
+			"ticker",
+			"quarterly",
 		],
 		""
 	)
@@ -355,22 +496,29 @@ func _parse(data: Dictionary) -> void:
 		refinements.append(_parse_refinement(e, "refinements[%d]" % refinements.size()))
 	for e: Dictionary in _req_list(data, "choices", ""):
 		choices.append(_parse_choice(e, "choices[%d]" % choices.size()))
-	var events: Dictionary = _req_dict(data, "events", "")
-	_check_keys(events, ["inspector", "resistance"], "events")
-	_parse_inspector(_req_dict(events, "inspector", "events"), "events.inspector")
-	_parse_resistance(_req_dict(events, "resistance", "events"), "events.resistance")
+	DefsEvents.parse_events(self, _req_dict(data, "events", ""))
+	if data.has("finale"):
+		DefsEvents.parse_finale(self, _req_dict(data, "finale", ""), "finale")
 	var off: Dictionary = _req_dict(data, "offline", "")
 	_check_keys(off, ["max_seconds", "efficiency"], "offline")
 	offline.max_seconds = _req_num(off, "max_seconds", "offline")
 	offline.efficiency = _req_num(off, "efficiency", "offline")
 	for e: Dictionary in _opt_list(data, "landmarks", ""):
 		var lp: String = "landmarks[%d]" % landmarks.size()
-		_check_keys(e, ["id", "name_key", "trees"], lp)
+		_check_keys(e, ["id", "name_key", "achievement_key", "ticker_key", "trees"], lp)
 		var l: LandmarkDef = LandmarkDef.new()
 		l.id = _req_id(e, lp)
 		l.name_key = _req_key(e, "name_key", lp)
+		l.achievement_key = _opt_key(e, "achievement_key", lp)
+		l.ticker_key = _opt_key(e, "ticker_key", lp)
 		l.trees = _req_num(e, "trees", lp)
 		landmarks.append(l)
+	if data.has("reporting"):
+		_parse_reporting(_req_dict(data, "reporting", ""), "reporting")
+	if data.has("ticker"):
+		_parse_ticker(_req_dict(data, "ticker", ""), "ticker")
+	if data.has("quarterly"):
+		_parse_quarterly(_req_dict(data, "quarterly", ""), "quarterly")
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
 		var zp: String = "zoom_stages[%d]" % zoom_stages.size()
 		_check_keys(e, ["id", "trees"], zp)
@@ -378,6 +526,75 @@ func _parse(data: Dictionary) -> void:
 		z.id = _req_id(e, zp)
 		z.trees = _req_num(e, "trees", zp)
 		zoom_stages.append(z)
+
+
+func _parse_reporting(e: Dictionary, p: String) -> void:
+	_check_keys(
+		e,
+		[
+			"trees_per_km2",
+			"co2_t_per_tree",
+			"species_total",
+			"species_loss_exponent",
+			"species_notices",
+			"rate_notices",
+		],
+		p
+	)
+	reporting.trees_per_km2 = _opt_num(e, "trees_per_km2", p, reporting.trees_per_km2)
+	reporting.co2_t_per_tree = _opt_num(e, "co2_t_per_tree", p, reporting.co2_t_per_tree)
+	reporting.species_total = _opt_int(e, "species_total", p, reporting.species_total)
+	reporting.species_loss_exponent = _opt_num(
+		e, "species_loss_exponent", p, reporting.species_loss_exponent
+	)
+	for n: Dictionary in _opt_list(e, "species_notices", p):
+		var np: String = "%s.species_notices[%d]" % [p, reporting.species_notices.size()]
+		_check_keys(n, ["count", "key"], np)
+		var c: CountNoticeDef = CountNoticeDef.new()
+		c.count = _req_int(n, "count", np)
+		c.key = _req_key(n, "key", np)
+		reporting.species_notices.append(c)
+	for n: Dictionary in _opt_list(e, "rate_notices", p):
+		var rp: String = "%s.rate_notices[%d]" % [p, reporting.rate_notices.size()]
+		_check_keys(n, ["trees_per_s", "key"], rp)
+		var rn: RateNoticeDef = RateNoticeDef.new()
+		rn.trees_per_s = _req_num(n, "trees_per_s", rp)
+		rn.key = _req_key(n, "key", rp)
+		reporting.rate_notices.append(rn)
+
+
+func _parse_ticker(e: Dictionary, p: String) -> void:
+	_check_keys(e, ["recent_memory", "messages"], p)
+	ticker.recent_memory = _opt_int(e, "recent_memory", p, ticker.recent_memory)
+	ticker.messages = _parse_tier_texts(e, "messages", p)
+
+
+func _parse_quarterly(e: Dictionary, p: String) -> void:
+	_check_keys(e, ["interval_s", "ticker_key", "headlines", "notes", "outlooks"], p)
+	quarterly.interval_s = _opt_num(e, "interval_s", p, 0.0)
+	quarterly.ticker_key = _opt_key(e, "ticker_key", p)
+	for h: Dictionary in _opt_list(e, "headlines", p):
+		var hp: String = "%s.headlines[%d]" % [p, quarterly.headlines.size()]
+		_check_keys(h, ["key", "kind"], hp)
+		var hd: HeadlineDef = HeadlineDef.new()
+		hd.key = _req_key(h, "key", hp)
+		hd.kind = _req_str(h, "kind", hp)
+		quarterly.headlines.append(hd)
+	quarterly.notes = _parse_tier_texts(e, "notes", p)
+	quarterly.outlooks = _parse_tier_texts(e, "outlooks", p)
+
+
+func _parse_tier_texts(e: Dictionary, key: String, p: String) -> Array[TierTextDef]:
+	var out: Array[TierTextDef] = []
+	for t: Dictionary in _opt_list(e, key, p):
+		var tp: String = "%s.%s[%d]" % [p, key, out.size()]
+		_check_keys(t, ["key", "tier_min", "tier_max"], tp)
+		var td: TierTextDef = TierTextDef.new()
+		td.key = _req_key(t, "key", tp)
+		td.tier_min = _req_int(t, "tier_min", tp)
+		td.tier_max = _req_int(t, "tier_max", tp)
+		out.append(td)
+	return out
 
 
 func _parse_tool(e: Dictionary, p: String) -> ToolDef:
@@ -491,61 +708,6 @@ func _parse_choice(e: Dictionary, p: String) -> ChoiceDef:
 	return c
 
 
-func _parse_inspector(e: Dictionary, p: String) -> void:
-	_check_keys(
-		e,
-		[
-			"name_key",
-			"desc_key",
-			"req_producer",
-			"req_count",
-			"interval_min_s",
-			"interval_max_s",
-			"visible_s",
-			"bonus_rate_mult",
-			"bonus_duration_s",
-		],
-		p
-	)
-	inspector.name_key = _req_key(e, "name_key", p)
-	inspector.desc_key = _req_key(e, "desc_key", p)
-	inspector.req_producer = _opt_str(e, "req_producer", p, "")
-	inspector.req_count = _opt_int(e, "req_count", p, 0)
-	inspector.interval_min_s = _req_num(e, "interval_min_s", p)
-	inspector.interval_max_s = _req_num(e, "interval_max_s", p)
-	inspector.visible_s = _req_num(e, "visible_s", p)
-	inspector.bonus_rate_mult = _req_num(e, "bonus_rate_mult", p)
-	inspector.bonus_duration_s = _req_num(e, "bonus_duration_s", p)
-
-
-func _parse_resistance(e: Dictionary, p: String) -> void:
-	_check_keys(
-		e,
-		["req_producer", "req_count", "first_after_s", "interval_min_s", "interval_max_s", "kinds"],
-		p
-	)
-	resistance.req_producer = _opt_str(e, "req_producer", p, "")
-	resistance.req_count = _opt_int(e, "req_count", p, 0)
-	resistance.first_after_s = _req_num(e, "first_after_s", p)
-	resistance.interval_min_s = _req_num(e, "interval_min_s", p)
-	resistance.interval_max_s = _req_num(e, "interval_max_s", p)
-	var list: Array[Dictionary] = _req_list(e, "kinds", p)
-	for i: int in list.size():
-		var kp: String = "%s.kinds[%d]" % [p, i]
-		var kd: Dictionary = list[i]
-		_check_keys(
-			kd, ["id", "name_key", "desc_key", "rate_mult", "cost_income_seconds", "min_cost"], kp
-		)
-		var k: ResistanceKindDef = ResistanceKindDef.new()
-		k.id = _req_id(kd, kp)
-		k.name_key = _req_key(kd, "name_key", kp)
-		k.desc_key = _req_key(kd, "desc_key", kp)
-		k.rate_mult = _req_num(kd, "rate_mult", kp)
-		k.cost_income_seconds = _req_num(kd, "cost_income_seconds", kp)
-		k.min_cost = _opt_num(kd, "min_cost", kp, 0.0)
-		resistance.kinds.append(k)
-
-
 # --- Validierung (Werte und Querverweise) ----------------------------------------
 
 
@@ -570,11 +732,14 @@ func _validate() -> void:
 			_err(p + ".options", "braucht genau 2 Optionen (hat %d)" % c.options.size())
 		for j: int in c.options.size():
 			_validate_upgrade(c.options[j], "%s.options[%d]" % [p, j], ids)
-	_validate_events()
+	DefsEvents.validate(self)
 	_in_range(offline.max_seconds, 0.0, 86400.0, "offline.max_seconds")
 	_in_range(offline.efficiency, 0.0, 1.0, "offline.efficiency")
 	_validate_landmarks()
 	_validate_zoom_stages()
+	_validate_reporting()
+	_validate_ticker()
+	_validate_quarterly()
 
 
 func _validate_tools() -> void:
@@ -688,34 +853,6 @@ func _validate_refinements() -> void:
 			_err(p + ".price_per_tree", "Preise müssen aufsteigen")
 
 
-func _validate_events() -> void:
-	var ip: String = "events.inspector"
-	_validate_req(inspector.req_producer, inspector.req_count, ip)
-	_positive(inspector.interval_min_s, ip + ".interval_min_s")
-	if inspector.interval_max_s < inspector.interval_min_s:
-		_err(ip + ".interval_max_s", "muss >= interval_min_s sein")
-	_positive(inspector.visible_s, ip + ".visible_s")
-	_at_least(inspector.bonus_rate_mult, 1.0, ip + ".bonus_rate_mult")
-	_positive(inspector.bonus_duration_s, ip + ".bonus_duration_s")
-	var rp: String = "events.resistance"
-	_validate_req(resistance.req_producer, resistance.req_count, rp)
-	_at_least(resistance.first_after_s, 0.0, rp + ".first_after_s")
-	_positive(resistance.interval_min_s, rp + ".interval_min_s")
-	if resistance.interval_max_s < resistance.interval_min_s:
-		_err(rp + ".interval_max_s", "muss >= interval_min_s sein")
-	if resistance.kinds.is_empty():
-		_err(rp + ".kinds", "mindestens eine Widerstandsart nötig")
-	var ids: Dictionary[String, String] = {}
-	for i: int in resistance.kinds.size():
-		var k: ResistanceKindDef = resistance.kinds[i]
-		var kp: String = "%s.kinds[%d]" % [rp, i]
-		_unique(k.id, kp, ids)
-		if k.rate_mult <= 0.0 or k.rate_mult > 1.0:
-			_err(kp + ".rate_mult", "muss in (0, 1] liegen (ist %s)" % k.rate_mult)
-		_at_least(k.cost_income_seconds, 0.0, kp + ".cost_income_seconds")
-		_at_least(k.min_cost, 0.0, kp + ".min_cost")
-
-
 func _validate_landmarks() -> void:
 	var ids: Dictionary[String, String] = {}
 	for i: int in landmarks.size():
@@ -727,6 +864,76 @@ func _validate_landmarks() -> void:
 			_err(p + ".trees", "liegt über target_trees (%s > %s)" % [l.trees, target_trees])
 		if i > 0 and l.trees <= landmarks[i - 1].trees:
 			_err(p + ".trees", "Schwellen müssen aufsteigen")
+
+
+func _validate_reporting() -> void:
+	var p: String = "reporting"
+	_positive(reporting.trees_per_km2, p + ".trees_per_km2")
+	_at_least(reporting.co2_t_per_tree, 0.0, p + ".co2_t_per_tree")
+	if reporting.species_total <= 0:
+		_err(p + ".species_total", "muss > 0 sein (ist %d)" % reporting.species_total)
+	_positive(reporting.species_loss_exponent, p + ".species_loss_exponent")
+	for i: int in reporting.species_notices.size():
+		var n: CountNoticeDef = reporting.species_notices[i]
+		var np: String = "%s.species_notices[%d].count" % [p, i]
+		if n.count <= 0 or n.count > reporting.species_total:
+			_err(np, "muss in [1, species_total] liegen (ist %d)" % n.count)
+		if i > 0 and n.count <= reporting.species_notices[i - 1].count:
+			_err(np, "Anzahlen müssen aufsteigen")
+	for i: int in reporting.rate_notices.size():
+		var rn: RateNoticeDef = reporting.rate_notices[i]
+		var rp: String = "%s.rate_notices[%d].trees_per_s" % [p, i]
+		_positive(rn.trees_per_s, rp)
+		if i > 0 and rn.trees_per_s <= reporting.rate_notices[i - 1].trees_per_s:
+			_err(rp, "Raten müssen aufsteigen")
+
+
+func _validate_ticker() -> void:
+	if ticker.recent_memory < 0:
+		_err("ticker.recent_memory", "muss >= 0 sein (ist %d)" % ticker.recent_memory)
+	_validate_tier_texts(ticker.messages, "ticker.messages")
+
+
+func _validate_quarterly() -> void:
+	var p: String = "quarterly"
+	_at_least(quarterly.interval_s, 0.0, p + ".interval_s")
+	for i: int in quarterly.headlines.size():
+		var h: HeadlineDef = quarterly.headlines[i]
+		if not (h.kind in QuarterlyDef.KINDS):
+			_err(
+				"%s.headlines[%d].kind" % [p, i],
+				"unbekannte Lage '%s' (erlaubt: %s)" % [h.kind, ", ".join(QuarterlyDef.KINDS)]
+			)
+	_validate_tier_texts(quarterly.notes, p + ".notes")
+	_validate_tier_texts(quarterly.outlooks, p + ".outlooks")
+	if quarterly.interval_s <= 0.0:
+		return
+	# Mit Berichten braucht jede Lage eine Schlagzeile und jede Stufe einen Ausblick.
+	for kind: String in QuarterlyDef.KINDS:
+		var found: bool = false
+		for h: HeadlineDef in quarterly.headlines:
+			found = found or h.kind == kind
+		if not found:
+			_err(p + ".headlines", "keine Schlagzeile für die Lage '%s'" % kind)
+	for tier: int in producers.size() + 1:
+		var covered: bool = false
+		for t: TierTextDef in quarterly.outlooks:
+			covered = covered or t.covers(tier)
+		if not covered:
+			_err(p + ".outlooks", "kein Ausblick für Stufe %d" % tier)
+
+
+func _validate_tier_texts(list: Array[TierTextDef], p: String) -> void:
+	var max_tier: int = producers.size()
+	for i: int in list.size():
+		var t: TierTextDef = list[i]
+		var tp: String = "%s[%d]" % [p, i]
+		if t.tier_min < 0 or t.tier_min > max_tier:
+			_err(tp + ".tier_min", "muss in [0, %d] liegen (ist %d)" % [max_tier, t.tier_min])
+		if t.tier_max < t.tier_min or t.tier_max > max_tier:
+			_err(
+				tp + ".tier_max", "muss in [tier_min, %d] liegen (ist %d)" % [max_tier, t.tier_max]
+			)
 
 
 func _validate_zoom_stages() -> void:
@@ -765,169 +972,3 @@ func _validate_req(req_producer: String, req_count: int, p: String) -> void:
 		_err(p + ".req_producer", "unbekannter Produzent '%s'" % req_producer)
 	if req_count < 0:
 		_err(p + ".req_count", "muss >= 0 sein (ist %d)" % req_count)
-
-
-func _unique(id: String, p: String, ids: Dictionary[String, String]) -> void:
-	if ids.has(id):
-		_err(p + ".id", "doppelte ID '%s' (schon in %s)" % [id, ids[id]])
-	else:
-		ids[id] = p
-
-
-func _positive(v: float, p: String) -> void:
-	if not v > 0.0:
-		_err(p, "muss > 0 sein (ist %s)" % v)
-
-
-func _at_least(v: float, lo: float, p: String) -> void:
-	if not v >= lo:
-		_err(p, "muss >= %s sein (ist %s)" % [lo, v])
-
-
-func _in_range(v: float, lo: float, hi: float, p: String) -> void:
-	if not (v >= lo and v <= hi):
-		_err(p, "muss in [%s, %s] liegen (ist %s)" % [lo, hi, v])
-
-
-# --- Feld-Leser ------------------------------------------------------------------
-
-
-func _err(p: String, msg: String) -> void:
-	errors.append("%s: %s" % [p, msg])
-
-
-func _path(p: String, key: String) -> String:
-	return key if p == "" else "%s.%s" % [p, key]
-
-
-func _check_keys(d: Dictionary, allowed: PackedStringArray, p: String) -> void:
-	for k: Variant in d.keys():
-		var ks: String = str(k)
-		if ks.begins_with("_"):
-			continue
-		if not (ks in allowed):
-			_err(_path(p, ks), "unbekanntes Feld (Tippfehler?)")
-
-
-func _req(d: Dictionary, key: String, p: String) -> bool:
-	if not d.has(key):
-		_err(_path(p, key), "Pflichtfeld fehlt")
-		return false
-	return true
-
-
-func _req_num(d: Dictionary, key: String, p: String) -> float:
-	if not _req(d, key, p):
-		return 0.0
-	return _as_num(d[key], _path(p, key))
-
-
-func _opt_num(d: Dictionary, key: String, p: String, default: float) -> float:
-	return _as_num(d[key], _path(p, key)) if d.has(key) else default
-
-
-func _as_num(v: Variant, p: String) -> float:
-	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
-		_err(p, "muss eine Zahl sein (ist %s)" % type_string(typeof(v)))
-		return 0.0
-	var f: float = v
-	if not is_finite(f):
-		_err(p, "muss endlich sein")
-		return 0.0
-	return f
-
-
-func _req_int(d: Dictionary, key: String, p: String) -> int:
-	if not _req(d, key, p):
-		return 0
-	return _as_int(d[key], _path(p, key))
-
-
-func _opt_int(d: Dictionary, key: String, p: String, default: int) -> int:
-	return _as_int(d[key], _path(p, key)) if d.has(key) else default
-
-
-func _as_int(v: Variant, p: String) -> int:
-	var f: float = _as_num(v, p)
-	if f != floorf(f) or absf(f) > 1.0e9:
-		_err(p, "muss eine ganze Zahl sein (ist %s)" % f)
-		return 0
-	return int(f)
-
-
-func _req_str(d: Dictionary, key: String, p: String) -> String:
-	if not _req(d, key, p):
-		return ""
-	return _as_str(d[key], _path(p, key))
-
-
-func _opt_str(d: Dictionary, key: String, p: String, default: String) -> String:
-	return _as_str(d[key], _path(p, key)) if d.has(key) else default
-
-
-func _as_str(v: Variant, p: String) -> String:
-	if typeof(v) != TYPE_STRING:
-		_err(p, "muss ein Text sein (ist %s)" % type_string(typeof(v)))
-		return ""
-	var s: String = v
-	return s
-
-
-func _req_id(d: Dictionary, p: String) -> String:
-	var s: String = _req_str(d, "id", p)
-	if d.has("id") and typeof(d["id"]) == TYPE_STRING and _id_re.search(s) == null:
-		_err(_path(p, "id"), "ungültige ID '%s' (erlaubt: a-z, 0-9, _)" % s)
-	return s
-
-
-func _req_key(d: Dictionary, key: String, p: String) -> String:
-	var s: String = _req_str(d, key, p)
-	if d.has(key) and typeof(d[key]) == TYPE_STRING and _key_re.search(s) == null:
-		_err(_path(p, key), "ungültiger Übersetzungs-Key '%s' (erlaubt: A-Z, 0-9, _)" % s)
-	return s
-
-
-func _opt_bool(d: Dictionary, key: String, p: String, default: bool) -> bool:
-	if not d.has(key):
-		return default
-	if typeof(d[key]) != TYPE_BOOL:
-		_err(_path(p, key), "muss true oder false sein")
-		return default
-	var b: bool = d[key]
-	return b
-
-
-func _req_dict(d: Dictionary, key: String, p: String) -> Dictionary:
-	if not _req(d, key, p):
-		return {}
-	if typeof(d[key]) != TYPE_DICTIONARY:
-		_err(_path(p, key), "muss ein Objekt sein")
-		return {}
-	var sub: Dictionary = d[key]
-	return sub
-
-
-func _req_list(d: Dictionary, key: String, p: String) -> Array[Dictionary]:
-	if not _req(d, key, p):
-		return []
-	return _as_list(d[key], _path(p, key))
-
-
-func _opt_list(d: Dictionary, key: String, p: String) -> Array[Dictionary]:
-	return _as_list(d[key], _path(p, key)) if d.has(key) else []
-
-
-## Liste von Objekten; Nicht-Objekte werden gemeldet und übersprungen.
-func _as_list(v: Variant, p: String) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if typeof(v) != TYPE_ARRAY:
-		_err(p, "muss eine Liste sein")
-		return out
-	var arr: Array = v
-	for i: int in arr.size():
-		if typeof(arr[i]) != TYPE_DICTIONARY:
-			_err("%s[%d]" % [p, i], "muss ein Objekt sein")
-			continue
-		var e: Dictionary = arr[i]
-		out.append(e)
-	return out

@@ -488,4 +488,4 @@ func test_real_data_all_upgrades_multiply() -> void:
 	assert_almost_eq(m.producer_mult[0], 16.0, EPS, "P1: 4 x2")
 	assert_almost_eq(m.producer_mult[9], 8.0, EPS, "P10: 3 x2")
 	assert_lt(m.event_cost_mult, 1.0, "Lobby")
-	assert_almost_eq(m.click_rate_pct, 0.09, EPS, "9 Klick-Upgrades à 1 %")
+	assert_almost_eq(m.click_rate_pct, 0.10, EPS, "10 Klick-Upgrades à 1 % (eines je Stufe)")

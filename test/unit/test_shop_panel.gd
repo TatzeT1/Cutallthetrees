@@ -81,6 +81,31 @@ func test_upgrade_tab_buys_tool() -> void:
 	assert_null(panel.upgrade_view(ShopModel.KIND_TOOL, "k2"), "gekauft: Zeile weg")
 
 
+func test_upgrade_rows_show_corporate_kind_and_ladder_step() -> void:
+	TranslationServer.set_locale("de")
+	_state().capital = 1000.0
+	_state().bought["p1"] = 1
+	panel.show_tab(ShopPanel.TAB_UPGRADES)
+	var tool: ShopUpgradeRow = panel.upgrade_view(ShopModel.KIND_TOOL, "k2")
+	var tool_kind: Label = tool.find_children("*", "Label", true, false)[0] as Label
+	assert_eq(tool_kind.text, "Werkzeug  ·  Stufe 2 von 4")
+	var upg: ShopUpgradeRow = panel.upgrade_view(ShopModel.KIND_UPGRADE, "p1_m1")
+	var upg_kind: Label = upg.find_children("*", "Label", true, false)[0] as Label
+	assert_eq(upg_kind.text, "Verbesserung", "P1-Upgrades: unterste Konzernsprech-Stufe")
+
+
+func test_p10_tooltip_names_replication_and_live_only() -> void:
+	TranslationServer.set_locale("de")
+	for p: Defs.ProducerDef in GameManager.defs.producers:
+		_state().bought[p.id] = 1
+	panel.refresh()
+	var row: ShopProducerRow = panel.producer_view("p10")
+	assert_not_null(row)
+	assert_string_contains(row.tooltip_text, "verdoppelt sich alle 30")
+	assert_string_contains(row.tooltip_text, tr("SHOP_TT_LIVE_ONLY"))
+	assert_false(panel.producer_view("p1").tooltip_text.contains(tr("SHOP_TT_LIVE_ONLY")))
+
+
 func test_choice_card_choose_locks_other() -> void:
 	var c: Defs.ChoiceDef = GameManager.defs.choices[0]
 	_state().bought[c.req_producer] = c.req_count

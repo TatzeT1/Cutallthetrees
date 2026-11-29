@@ -136,6 +136,41 @@ static func replicating_defs() -> Defs:
 	return Defs.from_dict(d)
 
 
+## [method replicating_defs] plus aktives Nanobot-Finale mit handrechenbaren Werten:
+## +0,1 Wärmelast je Klick, Halbwertszeit 10 s (k = ln2/10), Notabschaltung 20 s mit
+## [param shutdown_speed], Bänder ab 0 (×1) und ab 0,5 (×2).
+static func finale_dict(shutdown_speed: float = 1.0) -> Dictionary:
+	var d: Dictionary = minimal_dict()
+	var producers: Array = d["producers"]
+	producers.append(
+		_producer(
+			"p4",
+			10000.0,
+			1.15,
+			1.0,
+			{"replication": {"doubling_s": 10.0, "max_units": 64.0}, "live_only": true}
+		)
+	)
+	d["finale"] = {
+		"heat_per_click": 0.1,
+		"cooling_per_s": log(2.0) / 10.0,
+		"shutdown_s": 20.0,
+		"shutdown_speed": shutdown_speed,
+		"bands":
+		[
+			{"min_heat": 0.0, "speed": 1.0, "name_key": "FINALE_BAND_NORMAL"},
+			{"min_heat": 0.5, "speed": 2.0, "name_key": "FINALE_BAND_OVERCLOCKED"},
+		],
+		"start_ticker_key": "TICKER_FINALE_START",
+		"shutdown_ticker_key": "TICKER_FINALE_SHUTDOWN",
+	}
+	return d
+
+
+static func finale_defs(shutdown_speed: float = 1.0) -> Defs:
+	return Defs.from_dict(finale_dict(shutdown_speed))
+
+
 static func _tool(id: String, cost: float, tpc: float) -> Dictionary:
 	return {
 		"id": id,

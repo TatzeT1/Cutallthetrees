@@ -1,6 +1,6 @@
 # Balancing – KAHLSCHLAG
 
-Stand: 2026-11-28 (M1). Quelle der Werte: `data/balance.json`. Geprüft von `tools/balance_sim.gd`
+Stand: 2026-11-28 (M4 Teil D, neu balanciert). Quelle der Werte: `data/balance.json`. Geprüft von `tools/balance_sim.gd`
 (verify.sh Schritt 5). Alle Zahlen in diesem Dokument stammen aus einem Simulator-Lauf mit festem
 Seed; die Tabellen und Diagramme erzeugt `scripts/plot_balance.py` aus den CSVs in `build/sim/`.
 
@@ -8,22 +8,26 @@ Seed; die Tabellen und Diagramme erzeugt `scripts/plot_balance.py` aus den CSVs 
 
 | Kennzahl | aktiv | idle | ungeschickt | Soll (Plan 2.3) |
 |---|---|---|---|---|
-| Spielende | 2:13:59 | 6:25:20 | 4:37:58 | aktiv 2–4 h, sonst ≥ 1:30:00, nie festhängen |
-| P10 freigeschaltet | 2:05:38 | 6:16:52 | 4:29:43 | – |
-| Fortschritt bei P10 | 4,28 % | 5,14 % | 19,16 % | 2–10 % (aktiv, idle als Assert) |
-| Wald bei P10 übrig | 95,7 % | 94,9 % | 80,8 % | ≥ 50 % (alle) |
-| P10 bis Spielende | 8:20 | 8:28 | 8:14 | ≤ 10 min |
-| Baumrate bei P10 | 2,03e7/s | 1,0e7/s | 5,2e7/s | ~2–4e7 (aktiv) |
-| Einkommen je Stufe (Mittel) | ×25,1 | – | – | ×20–30 (aktiv) |
-| Kapital (max, ganzes Spiel) | 8,7e14 | 6,3e14 | 5,0e14 | ≤ ~1e15 |
-| Erster Kauf / erstes Werkzeug | 7 s / 7 s | 0 s / – | 70 s / – | < 30 s / < 60 s (aktiv) |
-| Stufenabstände | 10,7–18,7 min | 24–53 min | 7–65 min | 10–20 min (aktiv) |
+| Spielende | 2:05:02 | 5:54:21 | 5:21:12 | aktiv 2–4 h, sonst ≥ 1:30:00, nie festhängen |
+| P10 freigeschaltet | 2:00:52 | 5:45:51 | 5:13:15 | – |
+| Fortschritt bei P10 | 3,01 % | 3,07 % | 5,54 % | 2–10 % (aktiv, idle als Assert) |
+| Wald bei P10 übrig | 97,0 % | 96,9 % | 94,5 % | ≥ 50 % (alle) |
+| P10 bis Spielende | 4:10 | 8:29 | 7:56 | ≤ 10 min |
+| Baumrate bei P10 | 2,26e7/s | 5,9e6/s | 2,7e7/s | ~2–4e7 (aktiv) |
+| Einkommen je Stufe (Mittel) | ×25,4 | – | – | ×20–30 (aktiv) |
+| Kapital (max, ganzes Spiel) | 3,8e14 | 5,0e14 | 2,9e14 | ≤ ~1e15 |
+| Erster Kauf / erstes Werkzeug | 7 s / 7 s | 0 s / – | 47 s / – | < 30 s / < 60 s (aktiv) |
+| Stufenabstände | 10,7–18,0 min | 22–52 min | 10–104 min | 10–20 min (aktiv) |
 | Längste Zeit ohne bezahlbares Angebot | 123 s | – | – | ≤ 180 s (aktiv) |
 
-Ergebnis: **71 Asserts, 0 verletzt, 13 Warnungen** (Laufzeit des Simulators ca. 77 s inkl.
-Seed-Streuung). Die Warnungen betreffen nur Dinge, die laut Plan zu M4 gehören oder bewusst
-nur beobachtet werden (Abschnitt 7): Wahrzeichen-Takt (3), ungeschickt außerhalb 2–10 % (2),
-einzelne Stufenkosten außerhalb ×20–40 (7) und Einkommen je Phase außerhalb ×20–30 (1).
+Ergebnis (Stand M4 Teil D, nach dem Neu-Balancieren): **72 Asserts, 0 verletzt, 11 Warnungen**
+(Laufzeit des Simulators ca. 85 s inkl. Seed-Streuung; vor Teil D: 12 Warnungen). Weg sind der
+Wahrzeichen-Takt bei „aktiv“ (vorher Saarland 4,1 min) und die Ausreißer der Seed-Streuung von
+„ungeschickt“ (Fortschritt bei P10 jetzt 3,5–12,6 % statt 4,8–43,9 %, Hauptlauf 5,5 % statt
+19 % in M3). Die verbleibenden Warnungen sind in Abschnitt 7 einzeln begründet: einzelne
+Stufenkosten außerhalb ×20–40 (7), Einkommen je Phase außerhalb ×20–30 (1, rechnerisch nicht
+ganz behebbar), Wahrzeichen-Takt bei „idle“ und „ungeschickt“ (2) und die Seed-Streuung von
+„ungeschickt“ (1).
 
 ## 2. Modell und Formeln
 
@@ -50,7 +54,19 @@ Der Simulator benutzt **dieselbe Core-Logik wie das Spiel** (`Economy`, `Simulat
 - **P10:** Verdopplung alle 30 s bis 1e12 Einheiten, nur live. Eine einzelne Einheit beendet
   das Spiel ab dem Kauf in gut 8 Minuten: `n0 · T/ln 2 · (2^(t/T) − 1) · 60.000 · Mult`.
 - **Ereignisse:** Umweltprüfer alle 90–240 s für 12 s klickbar, Bonus ×3 für 30 s;
-  Widerstand ab 15 min alle 10–20 min, −50 % bis bezahlt (60 bzw. 45 s Einkommen).
+  Widerstand ab 15 min alle 10–20 min (seit M4 Teil C sechs Arten): Gerichtsstopp und Blockade
+  −50 % bis bezahlt (60 bzw. 45 s Einkommen), ab P4 die Investigative Recherche (−25 %,
+  erledigt sich nach 4 min), ab P5 die Lieferketten-Prüfung (−50 %, 75 s), ab P6
+  Satellitenbilder (−40 %, 50 s), ab P8 der Klimagipfel (−25 %, erledigt sich nach 5 min).
+  Die Art wird nur unter den schon möglichen Arten gewürfelt.
+- **Aktives Nanobot-Finale (M4 Teil C):** Jeder Klick hebt die Wärmelast um 0,05; sie kühlt
+  exponentiell ab (15 % je Sekunde). Bänder: ab 0 ×1, ab 0,25 ×1,3, ab 0,5 ×1,6, ab 0,8 ×2 auf
+  das Tempo der Replikation (die Verdopplungszeit wird geteilt). Gleichgewicht bei c Klicks/s:
+  h = c · 0,05 / 0,15, das oberste Band braucht also dauerhaft 2,4 Klicks/s, ab 3 Klicks/s
+  droht die Notabschaltung (Wärmelast 1,0): 30 s nur Normalbetrieb (×1), Übertakten gesperrt.
+  Weil die Notabschaltung nie langsamer als „gar nicht klicken“ ist, bleibt das Finale für jedes
+  Profil höchstens so lang wie bei „idle“ (≤ 10 min). Der Faktor ändert sich nur an Bandgrenzen
+  (t = ln(h / h_min) / k), die geschlossene Form gilt abschnittsweise weiter.
 - **Startkapital 10 $** (= ein Tagelöhner), damit auch ein Spieler, der nie klickt, beginnen
   kann. Ohne Startkapital hing das Profil „idle“ bei 0 fest.
 
@@ -67,6 +83,12 @@ dauert 2–12 s.
 | **aktiv** | 5/s in den ersten 20 min, danach 2/s | ständig, Reaktion ≤ 5 s | gierig nach Nutzen/Kosten | klickt jeden Umweltprüfer, zahlt Widerstand sofort |
 | **idle** | nie | schaut alle 10–15 min vorbei (zufällig) | gierig, nur beim Besuch | ignoriert den Umweltprüfer, zahlt Widerstand beim Besuch |
 | **ungeschickt** | 2/s in den ersten 15 min, danach 0,5/s | alle 20–40 s, höchstens 3 Käufe | 30 % der Upgrades beachtet es nie; 40 % der Käufe sind Spontankäufe (zufällig oder das teuerste Bezahlbare), sonst gierig | klickt jeden zweiten Umweltprüfer, zahlt Widerstand |
+
+**Im Nanobot-Finale (seit M4 Teil C):** „aktiv“ klickt vor jedem Schritt (höchstens 0,5 s) auf
+eine Wärmelast von 0,98 hoch und bleibt so im obersten Band, ohne zu überhitzen (Assert).
+„idle“ klickt nie. „ungeschickt“ klickt bei jedem Besuch 12–22-mal auf einmal und überhitzt
+dabei regelmäßig. Ergebnis (Stand Teil D): Finale aktiv 4:10 ohne Notabschaltung, idle 8:29, ungeschickt 7:56 mit
+9 Notabschaltungen.
 
 **Gieriger Käufer:** Für jedes Angebot im Shop (Produzent ×1, Upgrade, Option eines
 Entweder-oder-Paares, nächstes Werkzeug, nächste Veredelung) wird der Einkommenszuwachs
@@ -90,24 +112,24 @@ Alle Grenzen stehen als Konstanten oben in `tools/balance_sim.gd`.
 |---|---|---|---|
 | Erster Kauf < 30 s | aktiv | Zeit des ersten Kaufs | 7,0 s (K2) |
 | Erstes Werkzeug-Upgrade < 60 s | aktiv | erster Kauf eines Werkzeugs | 7,0 s |
-| Neue Stufe alle 10–20 min | aktiv | Abstand der ersten Käufe von P(k) und P(k+1) | 10,7–18,7 min |
+| Neue Stufe alle 10–20 min | aktiv | Abstand der ersten Käufe von P(k) und P(k+1) | 10,7–18,0 min |
 | Nie > 3 min ohne kaufbares Angebot | aktiv | längste Zeit, in der *kein* Angebot bezahlbar war | 123 s |
-| Wald nicht leer vor P10 | alle + Streuung | beim ersten Kauf von P10 stehen noch ≥ 50 % des Waldes | 95,7 % / 94,9 % / 80,8 % |
-| Fortschritt bei P10 2–10 % | aktiv, idle (ungeschickt: Warnung) | gerodeter Anteil beim ersten Kauf von P10 | 4,28 % / 5,14 % / 19,16 % |
-| P10 bis Spielende ≤ 10 min | alle | Spielende − erster Kauf von P10 | 8:20 / 8:28 / 8:14 |
-| Gesamtzeit 2–4 h | aktiv | Spielzeit bis gefällt = Ziel | 2:13:59 |
-| Nicht < 1,5 h, nie festhängen | idle, ungeschickt | Ende vor 8 h; längste Zeit ohne Kauf vor P10 ≤ 60 min | 6:25 / 4:38; 28 / 3,7 min |
-| Baumrate ×7–8 je Stufe | aktiv | geometrisches Mittel von der Startrate (automatische Rate nach 60 s) bis zur Rate beim Freischalten von P10, 9 Stufen | ×7,76 (Start 0,2/s) |
-| Einzelstufen Baumrate (Richtwert) | aktiv | mittlere automatische Rate je Stufen-Phase, Verhältnis benachbarter Phasen in ×3,5–16 | ×3,6–7,9 |
+| Wald nicht leer vor P10 | alle + Streuung | beim ersten Kauf von P10 stehen noch ≥ 50 % des Waldes | 97,0 % / 96,9 % / 94,5 % |
+| Fortschritt bei P10 2–10 % | aktiv, idle (ungeschickt: Warnung) | gerodeter Anteil beim ersten Kauf von P10 | 3,01 % / 3,07 % / 5,54 % |
+| P10 bis Spielende ≤ 10 min | alle | Spielende − erster Kauf von P10 | 4:10 / 8:29 / 7:56 |
+| Gesamtzeit 2–4 h | aktiv | Spielzeit bis gefällt = Ziel | 2:05:02 |
+| Nicht < 1,5 h, nie festhängen | idle, ungeschickt | Ende vor 8 h; längste Zeit ohne Kauf vor P10 ≤ 60 min | 5:54 / 5:21; 27,8 / 5,0 min |
+| Baumrate ×7–8 je Stufe | aktiv | geometrisches Mittel von der Startrate (automatische Rate nach 60 s) bis zur Rate beim Freischalten von P10, 9 Stufen | ×7,85 (Start 0,2/s) |
+| Einzelstufen Baumrate (Richtwert) | aktiv | mittlere automatische Rate je Stufen-Phase, Verhältnis benachbarter Phasen in ×3,5–16 | ×3,6–6,7 |
 | Start ~0,4 Bäume/s | aktiv | automatische Rate nach 60 s, Band 0,1–0,8 | 0,2 |
-| Baumrate bei P10 ~2–4e7 | aktiv | automatische Rate direkt vor dem ersten P10-Kauf | 2,03e7 |
-| **Einkommen ×20–30 je Stufe** | aktiv | automatisches Einkommen (Produzenten, ohne Klicks und Ereignisse) von der ersten Spielminute bis zum Freischalten von P10, geometrisches Mittel über 9 Stufen | ×25,1 (Start 0,2 $/s, bei P10 7,9e11 $/s) |
-| Einzelstufen Einkommen (Warnung) | aktiv | Phasenmittel des automatischen Einkommens, Verhältnis benachbarter Phasen in ×20–30 | ×11,6–32,4 (6 von 8 außerhalb) |
+| Baumrate bei P10 ~2–4e7 | aktiv | automatische Rate direkt vor dem ersten P10-Kauf | 2,26e7 |
+| **Einkommen ×20–30 je Stufe** | aktiv | automatisches Einkommen (Produzenten, ohne Klicks und Ereignisse) von der ersten Spielminute bis zum Freischalten von P10, geometrisches Mittel über 9 Stufen | ×25,4 (Start 0,2 $/s, bei P10 8,8e11 $/s) |
+| Einzelstufen Einkommen (Warnung) | aktiv | Phasenmittel des automatischen Einkommens, Verhältnis benachbarter Phasen in ×20–30 | ×11,6–32,4 (6 von 8 außerhalb, geometrisches Mittel ×18,6) |
 | Preis/Baum ×2–4 je Stufe | Daten + aktiv | Veredelungskette (jede Stufe) und $/Baum beim Freischalten im Mittel | ×3,25 / ×3,75 |
-| Stufenkosten ×20–40 | Daten | geometrisches Mittel der base_cost P1→P10 | ×31,8 |
-| Einzelstufen Kosten (Warnung) | Daten | base_cost[k] / base_cost[k−1] in ×20–40 | ×10,9–108 (7 von 9 außerhalb) |
-| Kapital ≤ ~1e15 | alle + Streuung | höchstes Kapital über das **ganze** Spiel, inkl. Nanobot-Finale | 8,7e14 / 6,3e14 / 5,0e14 (Streuung max. 8,9e14) |
-| Wahrzeichen alle 5–8 min | alle (Warnung) | Abstände der Zeitpunkte, an denen gefällt die Schwellen überschreitet | siehe 7 |
+| Stufenkosten ×20–40 | Daten | geometrisches Mittel der base_cost P1→P10 | ×29,5 |
+| Einzelstufen Kosten (Warnung) | Daten | base_cost[k] / base_cost[k−1] in ×20–40 | ×10,9–62,4 (7 von 9 außerhalb) |
+| Kapital ≤ ~1e15 | alle + Streuung | höchstes Kapital über das **ganze** Spiel, inkl. Nanobot-Finale | 3,8e14 / 5,0e14 / 2,9e14 (Streuung max. 6,2e14) |
+| Wahrzeichen alle 5–8 min | alle (Warnung) | Abstände der Zeitpunkte, an denen gefällt die Schwellen überschreitet; „aktiv“ 5–8 min vor P10, im Finale nur ≤ 8 min; „idle“/„ungeschickt“ nur Obergrenze × Tempo (Zeit bis P10 / Zeit bis P10 „aktiv“) | aktiv 5,2–7,6 min (0 Verstöße), idle 3, ungeschickt 6 Verstöße, siehe 7 |
 
 **Warum Phasenmittel für die Einzelstufen?** Die Rate im Moment des Freischaltens springt je
 nachdem, ob ein ×2-Upgrade kurz davor oder danach gekauft wurde (in Versuchen zwischen ×2,7 und
@@ -118,7 +140,7 @@ schneller (viele billige Tagelöhner), die späteren langsamer (×4–6).
 **Seed-Streuung:** Zusätzlich laufen aktiv mit 3, idle mit 4 und ungeschickt mit 8 weiteren
 Seeds (Ereignisse, Besuchszeiten, Zufallskäufe). Für alle gilt: Ende erreicht, bei P10 noch
 ≥ 50 % Wald, Finale ≤ 10 min, Gesamtzeit im Soll, Kapital ≤ 1e15. Fortschritt bei P10: aktiv
-4,2–4,5 %, idle 5,4–8,4 %, ungeschickt 6,2–26,0 % (nur Warnung, siehe 7).
+2,9–3,2 %, idle 3,0–4,0 %, ungeschickt 3,5–12,6 % (nur Warnung, siehe 7).
 
 **Warum das Einkommen ohne Klicks?** Genau wie die Baumrate misst das Budget die automatische
 Wirtschaft. Mit Klick-Einkommen wäre die Startminute des aktiven Profils (5,2 $/s, fast nur
@@ -134,7 +156,7 @@ Tabelle je Profil: erster Kauf jeder Stufe, Abstand zur vorigen Stufe, automatis
 und automatisches Einkommen direkt davor, $/Baum, gerodeter Anteil, Kapital (jeweils vor dem
 Kauf).
 
-#### Profil „aktiv“ (Spielende nach 2:13:59)
+#### Profil „aktiv“ (Spielende nach 2:05:02)
 
 | Stufe | Freigeschaltet | Abstand | Bäume/s davor | Einkommen/s davor | $/Baum | Fortschritt | Kapital |
 |---|---|---|---|---|---|---|---|
@@ -142,70 +164,75 @@ Kauf).
 | P2 | 0:14:21 | 14,2 min | 57,00 | 57,00 | 1,00 | 0,0000 % | 632,68 |
 | P3 | 0:29:11 | 14,8 min | 308,60 | 1.504,43 | 4,88 | 0,0001 % | 20.707,42 |
 | P4 | 0:39:54 | 10,7 min | 772,14 | 12.277,03 | 15,90 | 0,0002 % | 3,50e5 |
-| P5 | 0:58:37 | 18,7 min | 5.955,70 | 3,06e5 | 51,45 | 0,0014 % | 4,11e6 |
-| P6 | 1:13:31 | 14,9 min | 28.074,23 | 3,32e6 | 168,00 | 0,0062 % | 1,77e8 |
-| P7 | 1:27:16 | 13,8 min | 1,23e5 | 6,88e7 | 762,30 | 0,0238 % | 2,52e9 |
-| P8 | 1:39:21 | 12,1 min | 5,44e5 | 1,25e9 | 2.478,00 | 0,1113 % | 8,39e10 |
-| P9 | 1:53:09 | 13,8 min | 3,16e6 | 3,62e10 | 12.064,50 | 0,6088 % | 3,12e12 |
-| P10 | 2:05:38 | 12,5 min | 2,03e7 | 7,86e11 | 39.060,00 | 4,2776 % | 3,43e14 |
+| P5 | 0:57:51 | 18,0 min | 5.955,70 | 3,06e5 | 51,45 | 0,0014 % | 7,37e6 |
+| P6 | 1:12:26 | 14,6 min | 28.074,23 | 3,32e6 | 168,00 | 0,0062 % | 1,78e8 |
+| P7 | 1:25:42 | 13,3 min | 1,23e5 | 6,88e7 | 762,30 | 0,0234 % | 1,93e9 |
+| P8 | 1:37:36 | 11,9 min | 5,44e5 | 1,25e9 | 2.478,00 | 0,1103 % | 7,69e10 |
+| P9 | 1:48:26 | 10,8 min | 2,08e6 | 2,32e10 | 12.064,50 | 0,4529 % | 3,28e12 |
+| P10 | 2:00:52 | 12,4 min | 2,26e7 | 8,76e11 | 39.060,00 | 3,0124 % | 1,77e14 |
 
-#### Profil „idle“ (Spielende nach 6:25:20)
+#### Profil „idle“ (Spielende nach 5:54:21)
 
 | Stufe | Freigeschaltet | Abstand | Bäume/s davor | Einkommen/s davor | $/Baum | Fortschritt | Kapital |
 |---|---|---|---|---|---|---|---|
 | P1 | 0:00:00 | – | 0 | 0 | 1,00 | 0,0000 % | 10,00 |
-| P2 | 0:49:06 | 49,1 min | 24,75 | 24,75 | 1,00 | 0,0000 % | 3.910,35 |
-| P3 | 1:40:31 | 51,4 min | 308,60 | 1.504,43 | 4,88 | 0,0001 % | 1,15e6 |
-| P4 | 2:05:03 | 24,5 min | 772,14 | 12.277,03 | 15,90 | 0,0002 % | 1,59e6 |
-| P5 | 2:57:50 | 52,8 min | 5.955,70 | 3,06e5 | 51,45 | 0,0024 % | 1,74e8 |
-| P6 | 3:25:32 | 27,7 min | 27.992,98 | 3,30e6 | 168,00 | 0,0064 % | 2,07e8 |
-| P7 | 4:18:41 | 53,2 min | 1,62e5 | 9,84e7 | 762,30 | 0,0527 % | 2,73e10 |
-| P8 | 4:56:16 | 37,6 min | 7,31e5 | 1,71e9 | 2.478,00 | 0,2344 % | 5,28e11 |
-| P9 | 5:34:44 | 38,5 min | 3,40e6 | 3,91e10 | 12.064,50 | 0,9776 % | 1,17e13 |
-| P10 | 6:16:52 | 42,1 min | 9,98e6 | 3,83e11 | 39.060,00 | 5,1427 % | 4,78e14 |
+| P2 | 0:48:15 | 48,3 min | 24,75 | 24,75 | 1,00 | 0,0000 % | 3.863,21 |
+| P3 | 1:40:15 | 52,0 min | 308,60 | 1.504,43 | 4,88 | 0,0001 % | 1,04e6 |
+| P4 | 2:02:59 | 22,7 min | 772,14 | 12.277,03 | 15,90 | 0,0002 % | 1,52e6 |
+| P5 | 2:54:44 | 51,8 min | 5.955,70 | 3,06e5 | 51,45 | 0,0021 % | 1,54e8 |
+| P6 | 3:22:26 | 27,7 min | 27.992,98 | 3,30e6 | 168,00 | 0,0070 % | 7,33e8 |
+| P7 | 3:50:03 | 27,6 min | 1,23e5 | 6,88e7 | 762,30 | 0,0244 % | 3,83e9 |
+| P8 | 4:41:55 | 51,9 min | 7,31e5 | 1,71e9 | 2.478,00 | 0,2426 % | 5,63e11 |
+| P9 | 5:04:18 | 22,4 min | 1,94e6 | 2,15e10 | 12.064,50 | 0,6622 % | 9,07e12 |
+| P10 | 5:45:51 | 41,6 min | 5,95e6 | 2,26e11 | 39.060,00 | 3,0739 % | 2,61e14 |
 
-#### Profil „ungeschickt“ (Spielende nach 4:37:58)
+#### Profil „ungeschickt“ (Spielende nach 5:21:12)
 
 | Stufe | Freigeschaltet | Abstand | Bäume/s davor | Einkommen/s davor | $/Baum | Fortschritt | Kapital |
 |---|---|---|---|---|---|---|---|
-| P1 | 0:01:10 | – | 0 | 0 | 1,00 | 0,0000 % | 39,07 |
-| P2 | 0:07:57 | 6,8 min | 4,25 | 4,25 | 1,00 | 0,0000 % | 691,48 |
-| P3 | 0:23:02 | 15,1 min | 34,73 | 169,31 | 4,88 | 0,0000 % | 22.183,23 |
-| P4 | 0:40:39 | 17,6 min | 362,55 | 5.764,49 | 15,90 | 0,0000 % | 3,90e5 |
-| P5 | 1:01:40 | 21,0 min | 1.752,67 | 90.175,06 | 51,45 | 0,0004 % | 1,74e7 |
-| P6 | 1:24:15 | 22,6 min | 10.654,56 | 1,02e6 | 168,00 | 0,0030 % | 1,97e8 |
-| P7 | 1:55:53 | 31,6 min | 27.890,27 | 1,59e7 | 762,30 | 0,0129 % | 2,44e9 |
-| P8 | 2:34:22 | 38,5 min | 1,42e5 | 3,28e8 | 2.478,00 | 0,0563 % | 8,89e10 |
-| P9 | 3:39:21 | 65,0 min | 2,43e6 | 1,92e10 | 8.043,00 | 0,8703 % | 5,31e12 |
-| P10 | 4:29:43 | 50,4 min | 5,19e7 | 1,35e12 | 26.040,00 | 19,1644 % | 3,59e14 |
+| P1 | 0:00:47 | – | 0 | 0 | 1,00 | 0,0000 % | 26,79 |
+| P2 | 0:10:47 | 10,0 min | 21,75 | 21,75 | 1,00 | 0,0000 % | 624,90 |
+| P3 | 0:24:27 | 13,7 min | 75,58 | 368,46 | 4,88 | 0,0000 % | 24.664,56 |
+| P4 | 0:36:09 | 11,7 min | 326,99 | 5.199,09 | 15,90 | 0,0000 % | 4,04e5 |
+| P5 | 0:53:40 | 17,5 min | 1.136,13 | 58.454,06 | 51,45 | 0,0002 % | 4,77e6 |
+| P6 | 1:21:29 | 27,8 min | 9.278,98 | 9,29e5 | 168,00 | 0,0022 % | 1,96e8 |
+| P7 | 2:04:40 | 43,2 min | 29.072,39 | 1,19e7 | 544,50 | 0,0140 % | 2,27e9 |
+| P8 | 3:01:52 | 57,2 min | 1,93e5 | 3,13e8 | 1.770,00 | 0,0945 % | 7,50e10 |
+| P9 | 4:46:00 | 104,1 min | 2,18e6 | 1,84e10 | 8.617,50 | 1,3124 % | 3,15e12 |
+| P10 | 5:13:15 | 27,3 min | 2,66e7 | 7,40e11 | 27.900,00 | 5,5414 % | 1,70e14 |
 
-#### Wahrzeichen (Zeitpunkt des Erreichens)
+#### Wahrzeichen (Zeitpunkt des Erreichens, Stand M4 Teil D)
 
-| Wahrzeichen | Bäume | aktiv | idle | ungeschickt |
-|---|---|---|---|---|
-| football | 500 | 0:01:54 | 0:24:15 | 0:04:15 |
-| golf_course | 42.000 | 0:13:45 | 1:04:45 | 0:29:15 |
-| monaco | 1e5 | 0:22:58 | 1:20:30 | 0:39:15 |
-| central_park | 2e5 | 0:28:26 | 1:28:45 | 0:42:30 |
-| gibraltar | 5e5 | 0:34:45 | 1:41:45 | 0:49:00 |
-| sylt | 7e6 | 1:01:05 | 2:50:45 | 1:16:45 |
-| liechtenstein | 1e7 | 1:05:55 | 3:01:45 | 1:23:45 |
-| malta | 2e7 | 1:12:30 | 3:20:30 | 1:36:45 |
-| berlin | 6e7 | 1:23:30 | 3:47:00 | 2:02:26 |
-| saarland | 2e8 | 1:32:40 | 4:13:00 | 2:30:58 |
-| mallorca | 3e8 | 1:34:42 | 4:23:15 | 2:37:45 |
-| cyprus | 6e8 | 1:42:44 | 4:48:00 | 3:01:00 |
-| schleswig | 1e9 | 1:46:39 | 5:00:30 | 3:17:30 |
-| belgium | 2e9 | 1:52:08 | 5:17:00 | 3:31:15 |
-| netherlands | 3e9 | 1:54:29 | 5:25:15 | 3:37:15 |
-| austria | 6e9 | 1:59:35 | 5:43:45 | 3:50:30 |
-| uk | 2e10 | 2:05:45 | 6:07:45 | 4:04:30 |
-| germany | 2e10 | 2:09:10 | 6:21:45 | 4:09:45 |
-| france | 4e10 | 2:10:56 | 6:23:15 | 4:17:30 |
-| texas | 5e10 | 2:11:40 | 6:23:30 | 4:21:13 |
-| mexico | 1e11 | 2:13:05 | 6:24:30 | 4:36:30 |
-| india | 2e11 | 2:13:33 | 6:25:00 | 4:37:28 |
-| amazon | 4e11 | 2:13:59 | 6:25:20 | 4:37:58 |
+25 Wahrzeichen, Flächen in km² × 70.000 Bäume/km². P10 schaltet „aktiv“ nach 2:00:52 frei;
+alles danach ist Finale (dichte Folge gewollt, siehe Abschnitt 7, Punkt 1).
+
+| Wahrzeichen | Bäume | Fläche (km²) | aktiv | Abstand aktiv | idle | ungeschickt |
+|---|---|---|---|---|---|---|
+| football | 500 | 0,00714 | 0:01:54 | – | 0:24:00 | 0:04:00 |
+| warehouse | 14.000 | 0,2 | 0:08:10 | 6,3 min | 0:50:00 | 0:15:09 |
+| golf_course | 42.000 | 0,6 | 0:13:45 | 5,6 min | 1:04:00 | 0:24:45 |
+| helgoland | 119.000 | 1,7 | 0:21:15 | 7,5 min | 1:18:00 | 0:34:00 |
+| central_park | 238.700 | 3,41 | 0:28:26 | 7,2 min | 1:29:15 | 0:39:45 |
+| gibraltar | 476.000 | 6,8 | 0:34:45 | 6,3 min | 1:42:30 | 0:48:30 |
+| airport | 910.000 | 13 | 0:42:15 | 7,5 min | 2:01:15 | 0:55:30 |
+| norderney | 1.841.000 | 26,3 | 0:48:13 | 6,0 min | 2:20:30 | 1:05:15 |
+| mine | 3.500.000 | 50 | 0:54:06 | 5,9 min | 2:36:45 | 1:12:15 |
+| sylt | 6.930.000 | 99 | 1:00:45 | 6,7 min | 2:50:45 | 1:18:45 |
+| fehmarn | 12.950.000 | 185 | 1:06:41 | 5,9 min | 3:04:45 | 1:28:30 |
+| malta | 22.120.000 | 316 | 1:12:05 | 5,4 min | 3:15:30 | 1:41:15 |
+| ibiza | 40.040.000 | 572 | 1:17:24 | 5,3 min | 3:29:45 | 1:56:43 |
+| hongkong | 77.420.000 | 1.106 | 1:24:00 | 6,6 min | 3:45:15 | 2:15:30 |
+| saarland | 179.900.000 | 2.570 | 1:30:44 | 6,7 min | 4:01:30 | 2:42:30 |
+| bali | 404.600.000 | 5.780 | 1:37:07 | 6,4 min | 4:19:30 | 3:04:40 |
+| schleswig | 1.106.000.000 | 15.800 | 1:44:45 | 7,6 min | 4:44:45 | 3:40:15 |
+| belgium | 2.148.230.000 | 30.689 | 1:50:00 | 5,2 min | 4:59:00 | 4:13:45 |
+| bavaria | 4.938.500.000 | 70.550 | 1:56:50 | 6,8 min | 5:18:45 | 4:45:30 |
+| uk | 17.052.700.000 | 243.610 | 2:02:58 | 6,1 min | 5:51:00 | 5:10:15 |
+| germany | 25.032.000.000 | 357.600 | 2:03:30 | 0,5 min | 5:52:00 | 5:15:19 |
+| france | 38.618.650.000 | 551.695 | 2:03:56 | 0,4 min | 5:52:30 | 5:18:45 |
+| texas | 48.696.340.000 | 695.662 | 2:04:06 | 0,2 min | 5:52:45 | 5:19:10 |
+| india | 230.108.410.000 | 3.287.263 | 2:04:50 | 0,7 min | 5:54:00 | 5:21:00 |
+| amazon | 390.000.000.000 | 5.571.429 | 2:05:02 | 0,2 min | 5:54:21 | 5:21:12 |
 
 
 ## 6. Diagramme
@@ -230,36 +257,107 @@ Minuten auf 100 % – das ist gewollt (Plan 2.4) und der Grund für Log-Leiste u
 
 ## 7. Warnungen und bewusste Abweichungen
 
-1. **Wahrzeichen-Takt (Warnung, M4):** Die 23 vorläufigen Schwellen (reale Flächen) fallen im
-   Profil „aktiv“ zu Beginn zu selten (Golfplatz nach 11,8 min, Sylt-Lücke 26 min) und am Ende
-   zu dicht (ab Großbritannien alle 0,2–4 min, das Finale fegt 6 Wahrzeichen in 8 min weg).
-   Plan 2.4 verlangt 25–30 Wahrzeichen alle 5–8 min; das ist Inhalt von M4. Vorschlag für M4:
-   mehr kleine Flächen zwischen Gibraltar und Sylt, im Finale die dichte Folge als Montage
-   inszenieren.
-2. **Einzelne Stufenkosten und Phasen-Einkommen (Warnung):** Die base_cost-Verhältnisse liegen
-   zwischen ×10,9 (P6 → P7) und ×108 (P9 → P10), im Mittel ×31,8. Sie wurden per Bisektion so
-   gestellt, dass die Stufenabstände 10–20 min betragen; Raten, Upgrades und Veredelung je Stufe
-   sind nicht gleichmäßig, also auch die Kosten nicht. P9 → P10 ist absichtlich teuer: Der Preis
-   von P10 legt fest, wie viele P9-Einheiten vorher gekauft werden, und damit Rate und Fortschritt
-   beim Start des Finales. Die Phasenmittel des Einkommens (×11,6–32,4) schwanken aus demselben
-   Grund. Maßgeblich sind die Mittelwerte (Asserts) und die Stufenabstände.
-   *Früher stand hier:* Kapital im Finale > 1e15. Ursache war, dass Klicks zum vollen Preis
-   verkauft wurden und den Preisfaktor 0,02 der Nanobots umgingen (aktiv 3,5e15). Seit der
-   Korrektur (Abschnitt 2, „Geld pro Klick“) gilt Kapital ≤ 1e15 als Assert über das ganze Spiel.
-3. **Ungeschickt und das 2–10-%-Fenster (Warnung):** Ein ungeschickter Spieler kauft zu viele
-   P9-Einheiten und zu spät P10; je nach Seed liegt sein Fortschritt bei P10 zwischen 6,2 % und
-   26,0 %. Er erlebt das Finale trotzdem (bei P10 noch ≥ 50 % Wald, Ende ≤ 10 min nach P10). Das
-   Fenster ist deshalb für aktiv und idle ein Assert, für ungeschickt eine Warnung.
-4. **Idle dauert 6–6,7 h.** Wer nur alle 10–15 min vorbeischaut, reinvestiert seltener; das
+1. **Wahrzeichen-Takt (Warnung, M4 Teil B verteilt, Teil D nachgezogen):** 25 Wahrzeichen,
+   ausgewählt an der Kurve „gefällt über Zeit“ des Profils „aktiv“ (Zielabstand ~6,5 min), dazu
+   reale Orte oder typische Anlagen (Logistikzentrum, Großflughafen, Braunkohletagebau – keine
+   realen Firmen) mit passender Fläche. Weil die Rodung vor P10 grob exponentiell wächst, liegen
+   benachbarte Wahrzeichen ×1,7–×3 auseinander, also logarithmisch verteilt. Nach dem
+   Neu-Balancieren in Teil D lag Saarland nur 4,1 min hinter Rhodos. Ein kleines Suchprogramm
+   (dynamische Programmierung über ~60 reale Flächen, Kurven aus `build/sim/curves_*.csv`) hat
+   die Folge zwischen Sylt und Saarland neu gewählt: Stuttgart, Usedom, Singapur und Rhodos sind
+   ersetzt durch **Fehmarn (185 km²), Malta (316 km²), Ibiza (572 km²) und Hongkong
+   (1.106 km²)** (neue Erfolge und Ticker-Meldungen, DE geschrieben, EN Platzhalter). Saarland
+   und Belgien aus Plan 2.4 bleiben. Ergebnis „aktiv“: alle 19 Abstände vor P10 zwischen 5,2
+   und 7,6 min, **keine Warnung**. Nach P10 (Vereinigtes Königreich bis Amazonas) folgen sie im
+   Finale innerhalb von 4 min als Kaskade von Erfolgs-Toasts (Plan 2.4: über 95 % der Fläche
+   fallen in den letzten 10 min); dort gilt nur die Obergrenze.
+   **Verbleibende Warnungen (begründet, nicht behebbar über die Flächenliste):**
+   - „idle“, 3 Abstände über 22,9 min (8 min × Tempo 2,86): Logistikzentrum 26,0 min,
+     Schleswig-Holstein 25,2 min, Vereinigtes Königreich 32,2 min. Das Logistikzentrum ist die
+     kleinste Fläche, die „aktiv“ mindestens 5 min nach dem Fußballfeld erreicht; „idle“ klickt
+     nicht und startet mit einem einzigen Tagelöhner, ist in der ersten Stunde also viermal
+     langsamer als im Mittel. Eine kleinere Fläche verletzt die Untergrenze bei „aktiv“, eine
+     andere erste Fläche verbietet der Plan (Fußballfeld). Das Vereinigte Königreich fällt bei
+     „idle“ ins Finale nach einer langen P9-Phase.
+   - „ungeschickt“, 6 Abstände über 20,7 min zwischen Hongkong und dem Vereinigten Königreich:
+     Das Profil hängt in der P8-Phase 104 min fest (aktiv: 11 min). Dieselben Flächen erreicht
+     „aktiv“ in 5–8 min; jede zusätzliche Zwischenfläche würde dort die 5-min-Untergrenze
+     reißen. Das ist eine Folge der Kaufentscheidungen (40 % Spontankäufe), nicht der Liste.
+2. **Einzelne Stufenkosten (Warnung, 7 von 9):** Die base_cost-Verhältnisse liegen zwischen
+   ×10,9 (P6 → P7) und ×62,4 (P1 → P2), im Mittel ×29,5 (Assert ×20–40 grün). Sie wurden in M1
+   per Bisektion so gestellt, dass die Stufenabstände 10–20 min betragen; Raten, Upgrades und
+   Veredelung je Stufe sind nicht gleichmäßig, also auch die Kosten nicht. In Teil D getestet:
+   Basispreise einzelner Stufen auf ×20–40 ziehen (mit und ohne gleich skalierte Rate, z. B.
+   P2 400 $, P4 ×1,25, P5 ×2,1, P7 ×1,9, Startkapital 16 $) verschiebt jedes Mal die
+   Kaufzahlen und Meilensteine der Nachbarstufen und reißt Asserts (Stufenabstand < 10 min
+   oder > 20 min, Baumraten-Phase < ×3,5, Gesamtzeit < 2 h). P9 → P10 ist von ×108 auf ×54
+   gesunken (siehe Punkt 9). Maßgeblich sind der Mittelwert (Assert) und die Stufenabstände.
+3. **Einkommen je Phase (Warnung, 6 von 8 außerhalb ×20–30):** Die Phasenmittel liegen bei
+   ×11,6–32,4. Rechnerisch können nicht alle acht Verhältnisse ≥ 20 sein: Ihr Produkt ist das
+   Verhältnis Phase 9 / Phase 1 des Einkommens (4,05e11 / 28,7 $/s), ihr geometrisches Mittel
+   also nur **×18,6**. Die Phasenmittel stauchen die Spanne, weil Phase 1 schon weit über dem
+   Start liegt (0,2 → 57 $/s) und Phase 9 unter dem Wert bei P10. Mehr Spanne ginge nur über
+   (a) höhere Preise je Stufe (Assert „Preis/Baum beim Freischalten ×2–4“ steht schon bei
+   ×3,75), (b) eine höhere Baumrate bei P10 (mehr gerodeter Wald vor P10, genau das, was
+   Punkt 4 begrenzen soll) oder (c) mehr Kapital (Budget 1e15). Das Mittel über alle Stufen
+   (Assert, ×25,4) hält die Stufenzeiten stabil.
+3a. **Ungeschickt und das 2–10-%-Fenster (Warnung):** Ein ungeschickter Spieler spart nicht
+   konsequent für P10 und kauft stattdessen P9-Einheiten und teure Upgrades. Vor Teil D lag
+   sein Fortschritt bei P10 je nach Seed bei 4,8–43,9 %, jetzt bei **3,5–12,6 %** (Hauptlauf
+   5,5 %, 7 von 9 Seeds im Fenster), siehe Punkt 9. Er erlebt das Finale immer (≥ 50 % Wald,
+   Ende ≤ 10 min nach P10). Das Fenster bleibt für aktiv und idle ein Assert, für ungeschickt
+   eine Warnung.
+4. **Idle dauert 5,9–6,5 h.** Wer nur alle 10–15 min vorbeischaut, reinvestiert seltener; das
    Einkommen wächst im Spiel aber mit einer e-Fold-Zeit von ca. 5 min. Für den Plan ist nur
    „nicht < 1,5 h und nie festhängen“ gefordert. Ob 6 h für Idle-Spieler zu lang sind, ist eine
    Playtest-Frage.
 5. **Startrate 0,2 statt ~0,4 Bäume/s:** Nach 60 s hat der aktive Spieler zwei Tagelöhner; er
    investiert die ersten Minuten in Werkzeuge (K2 nach 7 s, Griff-Upgrade), weil Klicken anfangs
-   mehr bringt. Das Mittel ×7,76 je Stufe hängt an dieser Startrate.
-6. **Klickanteil:** 1 % der Bäume/s pro Klick-Upgrade (vorher 1,5 %). Mit 1,5 % brachten die
+   mehr bringt. Das Mittel ×7,85 je Stufe hängt an dieser Startrate.
+6. **Späte Upgrades und Kapitalbudget (M4 Teil A):** Jedes Angebot muss im Kapitalbudget
+   (≤ 1e15) liegen und eine erreichbare Voraussetzung haben (P8 ≤ 25, P9 ≤ 15, P10 ≤ 2 Stück;
+   GUT-Test `test_content.gd`). Vorher waren `p8_m4`, `p9_m2`–`p9_m4`, alle P10-Upgrades und die
+   letzte Veredelung („Sauerstoff-Nutzungslizenzen“) nie kaufbar (Kosten bis 6,7e17 oder
+   Voraussetzung 25–50 Nanobot-Einheiten). Neu: `p7_m4` ab 40, `p8_m3`/`p8_m4` ab 20/25 (4,5e14),
+   `p9_m2`/`p9_m3` ab 10/12 (3,12e14 / 9e14), P10-Upgrades ab 1/1/2 Einheiten (3e14 / 5e14 /
+   7e14; billiger hob das Kapital von „idle“ im Finale auf 9,6e14), neues `p10_click` (Klick-Skalierung jetzt in allen zehn Stufen), Sauerstoff-Lizenzen
+   9,9e14. `p9_m4` ist kein vierter Multiplikator mehr, sondern halbiert die Widerstandskosten
+   („Weltraumrecht kreativ ausgelegt“): Ein vierter ×2 auf P9 schob das Kapital in einer
+   Streuungs-Partie von „ungeschickt“ auf 1,3e15. Aus demselben Grund liegen `p9_m3` (9e14) und
+   die Sauerstoff-Lizenzen (9,9e14) knapp unter dem Budget: Sie sind kaufbar, aber eine Senke,
+   die das Kapital vor dem Ertragssprung fast vollständig bindet. Die Asserts bleiben grün, die
+   Warnungen unverändert (Neu-Balancieren in Teil D, Punkt 9; `p7_m4` und `p8_m3` sind dort teurer geworden).
+7. **Klickanteil:** 1 % der Bäume/s pro Klick-Upgrade (vorher 1,5 %). Mit 1,5 % brachten die
    Klicks des aktiven Profils im späten Spiel fast 40 % extra; das verlängerte das Spiel für
    Nicht-Klicker und schob den Fortschritt bei P10 über das Fenster.
+8. **Aktives Finale und neue Widerstände (M4 Teil C):** Das Übertakten verkürzt das Finale von
+   „aktiv“ von 7:47 auf 4:10 und damit die Gesamtzeit von 2:13:26 auf 2:07:29 (Soll 2–4 h, noch
+   im Fenster). Die vier neuen Widerstandsarten verschieben die Zufallsfolgen aller Profile
+   leicht. Asserts bleiben grün (72, neu: „aktiv übertaktet im Finale, ohne zu überhitzen“).
+   Warnungen 12 statt 11: neu ist beim Profil „aktiv“ ein einzelner Wahrzeichen-Abstand von
+   4,1 min (Saarland, Grenze 5 min), weil die zusätzlichen Widerstandsarten die Kurve leicht
+   verschieben; die Streuung von „ungeschickt“ beim Fortschritt bei P10 liegt jetzt bei
+   4,8–43,9 % (vorher 5,9–26,3 %). Den Wahrzeichen-Abstand behebt Teil D (Punkt 1), die Streuung
+   verkleinert er deutlich (Punkt 9); Abschnitt 5 ist neu erzeugt.
+
+9. **Neu-Balancieren (M4 Teil D):** Ursache der großen Streuung von „ungeschickt“ war die
+   lange Sparphase vor P10: P10 kostete 430 s Einkommen beim Freischalten (×108 über P9), ein
+   Spieler mit Spontankäufen kam kaum auf diese Summe und kaufte währenddessen P9-Einheiten,
+   bis bis zu 44 % des Waldes fehlten. Änderungen in `balance.json` (ca. 40 Simulator-Läufe,
+   jeweils mit 9 Seeds von „ungeschickt“):
+   - P10 kostet **1,69e14 statt 3,37e14** (Stufenkosten P9 → P10 ×54 statt ×108).
+   - P9 erzeugt **514.000 statt 321.000 Bäume/s** je Einheit, damit „aktiv“ bei P10 trotzdem
+     2,26e7 Bäume/s erreicht (Assert ≥ 2e7).
+   - Damit die P9-Phase für „aktiv“ ≥ 10 min bleibt: `p9_m1` 4,7e13 statt 3,12e13,
+     Veredelung „Regenwald-Futures“ 1,39e13 statt 9,28e12.
+   - `p7_m4` 2e14 statt 9,65e13 und `p8_m3` 2,2e14 statt 1,36e14: Beide kauft „aktiv“ vor P10
+     nie; billiger als P10 waren sie für Spontankäufer eine Falle, die die Sparphase verlängerte.
+   Ergebnis: Fortschritt bei P10 aktiv 3,0 % (vorher 4,3 %), idle 3,1 % (5,5 %), ungeschickt
+   5,5 % (8,9 %), Streuung ungeschickt 3,5–12,6 % (4,8–43,9 %). Kapital max. 6,2e14 über alle
+   Seeds (vorher 8,9e14). Gesamtzeit „aktiv“ 2:05:02 (Soll 2–4 h; Streuung 2:03:51–2:07:20) –
+   knapp über der Untergrenze, weil das aktive Finale seit Teil C nur noch gut 4 min dauert.
+   Ob 2 h für aktive Spieler zu kurz sind, ist eine Playtest-Frage; verlängern ließe es sich
+   über die Stufenkosten (Abschnitt 8).
 
 ## 8. Stellschrauben
 
@@ -267,13 +365,15 @@ Minuten auf 100 % – das ist gewollt (Plan 2.4) und der Grund für Log-Leiste u
 |---|---|---|
 | `producers[k].base_cost` (+ Upgrades, Veredelung und Entweder-oder derselben Stufe) | Abstand P(k−1) → P(k) | Alle Kosten ab Stufe k gemeinsam mit Faktor f skalieren: Abstand ändert sich um ca. 4–5 min · ln f; spätere Abstände bleiben fast gleich |
 | `producers[k].base_rate` | Phasenmittel und Rate beim Freischalten der nächsten Stufe | Mehr Rate → mehr Einkommen → nächster Abstand kürzer; danach Kosten der nächsten Stufe nachziehen |
-| `producers[p10].base_cost` | Abstand P9 → P10 **und** Fortschritt bei P10 | Teurer = mehr P9-Einheiten = höhere Rate bei P10, aber mehr gerodeter Wald; idle/ungeschickt reagieren 2–4× stärker |
+| `producers[p10].base_cost` | Abstand P9 → P10 **und** Fortschritt bei P10 | Teurer = mehr P9-Einheiten = höhere Rate bei P10, aber mehr gerodeter Wald; idle/ungeschickt reagieren 2–4× stärker. Teil D: billiger (1,69e14) plus stärkere P9-Rate verkürzt die Sparphase und damit die Streuung von „ungeschickt“ |
 | `producers[p10].base_rate`, `replication` | Dauer des Finales | Eine Einheit allein muss das Spiel in < 10 min beenden (Idle kauft oft nur eine) |
 | `producers[p10].price_factor` | Kapital im Finale | 0,02 hält das Finale unter 1e15 (gilt auch für Klicks, weil deren Raten-Anteil zum mittleren Produktionspreis verkauft wird) |
 | `refinements[].price_per_tree` | Einkommen je Stufe, Kapital | ×3,25 je Stufe; höher sprengt das Kapitalbudget vor P10 |
 | `click_rate_pct`-Upgrades | Abstand aktiv ↔ idle | Jeder Prozentpunkt × 2 Klicks/s ≈ +2 % Einkommen für Klicker |
 | `start.capital` | Start ohne Klicks | 10 $ = genau ein Tagelöhner |
-| `events.*` | Kapitalsenke, aktiver Bonus | Widerstand kostet 45–60 s Einkommen; Prüfer ×3 für 30 s |
+| `events.*` | Kapitalsenke, aktiver Bonus | Widerstand kostet 30–75 s Einkommen; Prüfer ×3 für 30 s |
+| `finale.heat_per_click`, `cooling_per_s`, `bands` | Klickrate und Ersparnis im Finale | Klickrate für Band i = min_heat_i · k / heat_per_click; oberstes Band bei 2–4 Klicks/s (Test) |
+| `finale.shutdown_s`, `shutdown_speed` | Risiko beim Überhitzen | `shutdown_speed` = 1 hält das Finale für alle ≤ der Dauer ohne Klicks (Assert ≤ 10 min); 0 ließ „ungeschickt“ in einem Probelauf 12:28 brauchen |
 
 Iterationsverlauf (kurz): Die Startwerte aus Teil A kamen mit P9 aus, ohne P10 zu kaufen (der
 Wald war nach 2:11 leer, weil P10 mit 120 s Bewertungshorizont nie lohnend aussah). Danach:
@@ -281,7 +381,7 @@ Bewertungshorizont 600 s, P10 stärker (60.000 statt 1.900 Bäume/s je Einheit) 
 Preisfaktor 0,02; Stufenkosten Stufe für Stufe per Bisektion auf 11–15 min Abstand; Raten
 Stufe für Stufe auf ein Phasenverhältnis von ca. ×5; Klick-Upgrades auf 1 %; P9-Rate erhöht
 und P10-Kosten so gelegt, dass aktiv bei ~2e7 Bäumen/s und 4 % Fortschritt P10 kauft. Insgesamt
-ca. 150 Simulator-Läufe. Das Profil „ungeschickt“ wurde während der Arbeit umdefiniert: Ein
+ca. 150 Simulator-Läufe (M4 Teil D: weitere ca. 40 Läufe, siehe Abschnitt 7, Punkt 9). Das Profil „ungeschickt“ wurde während der Arbeit umdefiniert: Ein
 Käufer, der nie spart (nur zufällig Bezahlbares kauft), kam nach 16 h nicht ins Ziel – das ist
 kein ungeschickter Spieler, sondern einer, der das Spielprinzip ignoriert.
 
@@ -321,7 +421,7 @@ Testdatei vor; innere Klassen eingeschlossen). Stand:
 |---|---|---|
 | `debug_tools.gd` (9) | `multiply_capital`, `skip_time`, `unlock_next_producer`, `jump_to_next_stage`, `checkpoint_text`, `parse_checkpoint`, `load_checkpoint`, `checkpoint_meta`, `save_checkpoint` | debug_tools, checkpoints, game_manager |
 | `defs.gd` (11) | `load_file`, `from_json_string`, `from_dict`, `is_valid`, `zoom_thresholds`, `producer_index`, `get_producer`, `get_upgrade`, `get_choice`, `get_resistance_kind`, `referenced_keys` | balance_runner, defs, defs_simulation, economy, forest_mapping, game_state, i18n_keys, simulation |
-| `economy.gd` (40) | `cost_of_next`, `cost_of_n`, `max_affordable`, `is_producer_unlocked`, `producer_cost`, `max_buyable`, `bulk_amount`, `can_buy_producer`, `buy_producer`, `buy_producer_max`, `modifiers`, `milestone_mult`, `next_milestone`, `units`, `event_rate_mult`, `producer_unit_rate`, `producer_rate`, `trees_per_second`, `price_per_tree`, `income_per_second`, `spawn_rate`, `click_trees`, `click_income`, `click`, `click_many`, `is_upgrade_available`, `buy_upgrade`, `is_choice_available`, `is_choice_option_locked`, `buy_choice`, `next_tool`, `buy_next_tool`, `next_refinement`, `is_refinement_available`, `buy_next_refinement`, `resistance_cost`, `pay_resistance`, `remaining_trees`, `progress`, `forest_remaining_fraction` | economy, offline, simulation |
+| `economy.gd` (41) | `cost_of_next`, `cost_of_n`, `max_affordable`, `is_producer_unlocked`, `producer_cost`, `max_buyable`, `bulk_amount`, `can_buy_producer`, `buy_producer`, `buy_producer_max`, `modifiers`, `milestone_mult`, `next_milestone`, `units`, `event_rate_mult`, `producer_unit_rate`, `producer_rate`, `trees_per_second`, `price_per_tree`, `income_per_second`, `spawn_rate`, `click_trees`, `click_income`, `click`, `click_many`, `is_upgrade_available`, `buy_upgrade`, `is_choice_available`, `is_choice_option_locked`, `buy_choice`, `next_tool`, `buy_next_tool`, `current_refinement` (M4), `next_refinement`, `is_refinement_available`, `buy_next_refinement`, `resistance_cost`, `pay_resistance`, `remaining_trees`, `progress`, `forest_remaining_fraction` | economy, offline, simulation |
 | `game_session.gd` (14) | `start`, `advance`, `poll_finished`, `is_finished`, `mark_saved`, `seconds_since_save`, `click`, `wants_offline_dialog`, `bribe_inspector`, `pay_resistance`, `events`, `stats`, `has_resistance`, `has_bonus` | game_session, game_manager, game_world |
 | `forest_mapping.gd` (7) | `compute`, `stage_for`, `visible_felled_instances`, `snapped_floor`, `clear_radius`, `felled_at_progress` (M3 Teil D), `layout_seed_for` | forest_mapping, clearing_pattern, benchmark_run |
 | `clearing_pattern.gd` (11, M3) | `shared`, `outline`, `outline_radius`, `is_forest_land`, `effective_radius`, `gain`, `clear_radius`, `felled_at_radius`, `rank`, `is_cleared`, `shader_params` | clearing_pattern, forest_layout, forest_tiles, game_world |
@@ -330,7 +430,7 @@ Testdatei vor; innere Klassen eingeschlossen). Stand:
 | `progress_track.gd` (7) | `compute`, `log_fraction`, `trees_at_fraction`, `next_landmark_index`, `segment_fraction`, `decade_values`, `landmark_fractions` | progress_track, game_manager |
 | `save_codec.gd` (9) | `fail`, `serialize`, `encode`, `deserialize`, `decode`, `apply_exact_bits`, `detect_version`, `migrate`, `migrations` | save_codec, save_store |
 | `save_store.gd` (9) | `ok`, `corrupt`, `tmp_path`, `backup_path`, `future_path`, `has_save`, `save_state`, `load_state`, `delete_all` | save_store |
-| `shop_model.gd` (16) | `set_buy_mode`, `cycle_buy_mode`, `buy_mode_key`, `is_open`, `producer_rows`, `producer_row`, `buy_producer`, `upgrade_rows`, `buy_upgrade_row`, `choice_cards`, `choose`, `affordable_count`, `describe_effects`, `describe_effect`, `effect_value_text`, `signed_percent` | shop_model, shop_panel |
+| `shop_model.gd` (18) | `set_buy_mode`, `cycle_buy_mode`, `buy_mode_key`, `is_open`, `producer_rows`, `producer_row`, `buy_producer`, `upgrade_rows`, `buy_upgrade_row`, `choice_cards`, `choose`, `affordable_count`, `describe_effects`, `describe_effect`, `effect_value_text`, `signed_percent`, `upgrade_kind_key` (M4), `upgrade_tier` (M4) | shop_model, shop_panel, content |
 | `telemetry_log.gd` (7) | `file_name_for`, `advance`, `format_row`, `escape`, `append`, `log_event`, `prune` | telemetry_log, game_manager |
 | `vantage_math.gd` (24, M3) | `make`, `copy`, `stage_area`, `stage_radius`, `horizon_distance`, `horizon_dip`, `ground_distance`, `depression_of`, `screen_row`, `depression_for_row`, `fog_half_distance`, `view_distance`, `ground_area`, `visible_area`, `fit_ratio`, `fits`, `transition_kind`, `ascent_duration`, `ease_in_out`, `ascent_pose`, `log_lerp`, `orbit`, `pan`, `drive` | vantage_math, vantage_point, first_person_rig |
 | `scale_math.gd` (4, M3) | `meters_per_pixel`, `nice_length`, `bar_pixels`, `trees_on` | scale_math |

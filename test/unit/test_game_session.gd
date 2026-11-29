@@ -229,6 +229,9 @@ func test_stats_match_economy() -> void:
 	assert_almost_eq(st.income_per_second, s.eco.income_per_second(s.state), EPS)
 	assert_almost_eq(st.click_trees, s.eco.click_trees(s.state), EPS)
 	assert_almost_eq(st.trees_per_second, 4.0 * 0.5 + 4.0, EPS, "Hand-Rechnung")
+	assert_eq(st.product_name_key, defs.refinements[0].name_key, "Sortiment: erste Stufe")
+	s.state.refinement_level = 1
+	assert_eq(s.stats().product_name_key, defs.refinements[1].name_key)
 
 
 # --- Ereignisse ----------------------------------------------------------------------------
@@ -313,3 +316,33 @@ func test_sim_scale_speeds_up_ticks_but_not_autosave() -> void:
 	assert_eq(r.ticks, int(GameSession.MAX_SIM_SCALE * 10.0), "Zeitraffer begrenzt")
 	r = s.advance(1.0, NAN)
 	assert_eq(r.ticks, 10, "ungültiger Faktor = Echtzeit")
+
+
+func test_rate_notice_pushed_once_when_rate_crossed() -> void:
+	var defs_real: Defs = Defs.load_file()
+	var st: GameState = GameState.new_game(defs_real)
+	var session: GameSession = GameSession.new(defs_real, st, 1)
+	var thr: float = defs_real.reporting.rate_notices[0].trees_per_s
+	assert_lt(session.eco.trees_per_second(st), thr)
+	assert_eq(session.poll_rate_notices(), PackedStringArray(), "noch zu langsam")
+	while session.eco.trees_per_second(st) < thr:
+		st.bought["p3"] = st.get_bought("p3") + 10
+	assert_eq(session.poll_rate_notices(), PackedStringArray(["TICKER_RATE_INDUSTRY"]))
+	assert_eq(session.ticker.next_key(0), "TICKER_RATE_INDUSTRY", "vorrangig im Ticker")
+	assert_eq(st.rate_notice_level, 1)
+	assert_eq(session.poll_rate_notices(), PackedStringArray(), "genau einmal")
+	var back: GameState = GameState.from_dict(st.to_dict())
+	assert_eq(back.rate_notice_level, 1, "überlebt Speichern")
+
+
+func test_rate_notice_silent_for_older_saves() -> void:
+	var defs_real: Defs = Defs.load_file()
+	var st: GameState = GameState.new_game(defs_real)
+	st.bought["p5"] = 50
+	var d: Dictionary = st.to_dict()
+	(d["report"] as Dictionary).erase("rate_level")
+	var old: GameState = GameState.from_dict(d)
+	assert_eq(old.rate_notice_level, -1, "älterer Spielstand")
+	var session: GameSession = GameSession.new(defs_real, old, 1)
+	assert_eq(old.rate_notice_level, 1, "still nachgetragen")
+	assert_eq(session.poll_rate_notices(), PackedStringArray(), "keine Meldung beim Laden")

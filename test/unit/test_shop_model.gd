@@ -497,3 +497,75 @@ func test_real_balance_all_keys_translated() -> void:
 	TranslationServer.set_locale("de")
 	for k: String in keys:
 		assert_ne(tr(k), k, "übersetzt: %s" % k)
+
+
+# --- M4: Art-Beschriftung, Stufenleitern, Sondermechaniken --------------------------------
+
+
+func test_upgrade_tier_grows_with_producer_stage() -> void:
+	# Echte Daten: 10 Produzenten, 5 Stufen -> je zwei Produzenten teilen sich eine Stufe.
+	var tiers: Array[int] = []
+	for i: int in 10:
+		tiers.append(ShopModel.upgrade_tier(i, 10))
+	assert_eq(tiers, [0, 0, 1, 1, 2, 2, 3, 3, 4, 4] as Array[int])
+	assert_eq(ShopModel.upgrade_tier(-1, 10), 0, "unbekannter Produzent = unterste Stufe")
+	assert_eq(ShopModel.upgrade_tier(3, 0), 0, "keine Produzenten")
+	assert_eq(ShopModel.upgrade_tier(99, 10), 4, "nach oben begrenzt")
+	# Fixture mit 3 Produzenten: p1 -> 0, p2 -> 1, p3 -> 3.
+	assert_eq(ShopModel.upgrade_tier(1, 3), 1)
+	assert_eq(ShopModel.upgrade_tier(2, 3), 3)
+
+
+func test_upgrade_rows_carry_corporate_kind_key() -> void:
+	state.bought["p1"] = 3
+	state.capital = 1e9
+	var rows: Array[ShopModel.UpgradeRow] = shop.upgrade_rows(de)
+	var r: ShopModel.UpgradeRow = _find_upgrade(rows, "p1_m1")
+	assert_not_null(r)
+	assert_eq(r.kind_key, "SHOP_KIND_UPGRADE_T1")
+	assert_eq(r.step, 0, "Upgrades haben keine Stufenleiter")
+	assert_eq(shop.upgrade_kind_key(defs.get_upgrade("p1_m1")), "SHOP_KIND_UPGRADE_T1")
+
+
+func test_real_balance_kind_keys_escalate() -> void:
+	var real: Defs = Defs.load_file()
+	var m: ShopModel = ShopModel.new(Economy.new(real), GameState.new_game(real))
+	assert_eq(m.upgrade_kind_key(real.get_upgrade("p1_m1")), "SHOP_KIND_UPGRADE_T1")
+	assert_eq(m.upgrade_kind_key(real.get_upgrade("p4_m1")), "SHOP_KIND_UPGRADE_T2")
+	assert_eq(m.upgrade_kind_key(real.get_upgrade("p6_lobby1")), "SHOP_KIND_UPGRADE_T3")
+	assert_eq(m.upgrade_kind_key(real.get_upgrade("p8_factory")), "SHOP_KIND_UPGRADE_T4")
+	assert_eq(m.upgrade_kind_key(real.get_upgrade("p10_m1")), "SHOP_KIND_UPGRADE_T5")
+	var csv: String = FileAccess.get_file_as_string("res://data/i18n/strings.csv")
+	for k: String in ShopModel.UPGRADE_TIER_KEYS:
+		assert_true(csv.contains("\n" + k + ","), "Key %s in strings.csv" % k)
+	for k: String in ["SHOP_STEP", "SHOP_TT_REPLICATION", "SHOP_TT_LIVE_ONLY", "HUD_PRODUCT"]:
+		assert_true(csv.contains("\n" + k + ","), "Key %s in strings.csv" % k)
+
+
+func test_tool_and_refinement_rows_show_ladder_position() -> void:
+	state.bought["p1"] = 1
+	var rows: Array[ShopModel.UpgradeRow] = shop.upgrade_rows(de)
+	var tool: ShopModel.UpgradeRow = _find_upgrade(rows, "k2")
+	assert_eq(tool.kind_key, ShopModel.KIND_TOOL_KEY)
+	assert_eq([tool.step, tool.steps], [2, defs.tools.size()], "nächstes Werkzeug = Stufe 2")
+	var ref: ShopModel.UpgradeRow = _find_upgrade(rows, defs.refinements[1].id)
+	assert_eq(ref.kind_key, ShopModel.KIND_REFINEMENT_KEY)
+	assert_eq([ref.step, ref.steps], [2, defs.refinements.size()])
+	state.tool_level = 1
+	state.refinement_level = 1
+	rows = shop.upgrade_rows(de)
+	assert_eq(_find_upgrade(rows, defs.tools[2].id).step, 3)
+	assert_eq(_find_upgrade(rows, defs.refinements[2].id).step, 3)
+
+
+func test_producer_row_replication_and_live_only() -> void:
+	var real: Defs = Defs.load_file()
+	var st: GameState = GameState.new_game(real)
+	var m: ShopModel = ShopModel.new(Economy.new(real), st)
+	var p10: ShopModel.ProducerRow = m.producer_row("p10")
+	assert_eq(p10.doubling_s, real.get_producer("p10").replication_doubling_s)
+	assert_gt(p10.doubling_s, 0.0)
+	assert_true(p10.live_only)
+	var p1: ShopModel.ProducerRow = m.producer_row("p1")
+	assert_eq(p1.doubling_s, 0.0)
+	assert_false(p1.live_only)

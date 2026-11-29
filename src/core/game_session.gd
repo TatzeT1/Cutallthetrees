@@ -32,6 +32,8 @@ var eco: Economy
 var state: GameState
 ## Shop-Modell auf demselben Spielstand (Produzenten, Upgrades, Entweder-oder).
 var shop: ShopModel
+## News-Ticker (Plan 2.5): Auswahl der Meldungen, Wahrzeichen und Berichte schieben vor.
+var ticker: NewsTicker
 ## Ergebnis der Offline-Rechnung beim Start (leer bei neuem Spiel).
 var offline: Simulation.OfflineResult = Simulation.OfflineResult.new()
 ## true, wenn beim Start ein Spielstand übernommen wurde.
@@ -40,6 +42,12 @@ var resumed: bool = false
 var _tick_acc: float = 0.0
 var _autosave_acc: float = 0.0
 var _finished_reported: bool = false
+## Zuletzt gemeldete Anzahl eingestellter Baumarten (für die Ticker-Meldungen).
+var _species_seen: int = 0
+## Zuletzt gesehener Widerstand (für Ticker-Meldungen bei Beginn und Ende).
+var _resistance_seen: String = ""
+## true, sobald der Beginn des Finales gemeldet wurde (oder beim Laden schon lief).
+var _finale_seen: bool = false
 
 
 ## Ergebnis eines [method advance]-Aufrufs.
@@ -56,6 +64,15 @@ class AdvanceResult:
 	## Offline-Abrechnung einer langen Pause (> [constant GameSession.MAX_CATCHUP_S]) oder
 	## null. Steht danach auch in [member GameSession.offline].
 	var offline: Simulation.OfflineResult = null
+	## In diesem Aufruf erreichte Wahrzeichen (je ein Erfolg), aufsteigend.
+	var landmarks: Array[Defs.LandmarkDef] = []
+	## Fälliger Quartalsbericht oder null.
+	var report: QuarterlyReport = null
+	## Widerstand, der in diesem Aufruf begonnen bzw. geendet hat ("" = keiner).
+	var resistance_started: String = ""
+	var resistance_ended: String = ""
+	## Das Nanobot-Finale hat in diesem Aufruf begonnen.
+	var finale_started: bool = false
 
 
 func _init(p_defs: Defs, p_state: GameState, p_seed: int = 0) -> void:
@@ -64,8 +81,21 @@ func _init(p_defs: Defs, p_state: GameState, p_seed: int = 0) -> void:
 	eco = sim.eco
 	state = p_state
 	shop = ShopModel.new(eco, state)
+	ticker = NewsTicker.new(defs, p_seed)
 	# Ein bereits beendetes Spiel meldet sein Ende nicht noch einmal.
 	_finished_reported = sim.is_finished(state)
+	# Spielstände von vor M4 und Checkpoints: Erreichtes still nachtragen, damit beim Laden
+	# keine Flut alter Erfolge erscheint; die Quartalsbuchhaltung beginnt jetzt.
+	Achievements.mark_reached_silently(defs, state)
+	QuarterlyReport.ensure_started(defs, state)
+	_species_seen = Reporting.species_lost(defs, state.felled)
+	# Ältere Spielstände: schon erreichte Raten-Meldungen still nachtragen.
+	if state.rate_notice_level < 0:
+		state.rate_notice_level = Reporting.rate_level(defs, eco.trees_per_second(state))
+	_resistance_seen = state.resistance_kind
+	# Ein geladenes Finale gilt als schon begonnen (keine zweite Meldung).
+	sim.mark_finale(state)
+	_finale_seen = state.finale_start_s >= 0.0
 
 
 ## Startet eine Partie: [param loaded] = geladener Spielstand oder null (neues Spiel).
@@ -76,6 +106,7 @@ static func start(p_defs: Defs, loaded: GameState, now_unix: float, p_seed: int 
 	s.resumed = loaded != null
 	if loaded != null:
 		s.offline = s.sim.apply_offline(st, now_unix)
+		QuarterlyReport.exclude_offline(st, s.offline.felled, s.offline.earned)
 		# Offline wird kurz vor dem Ende angehalten, ein Ende durch Offline gibt es nicht;
 		# ein geladener, schon beendeter Stand bleibt beendet.
 		s._finished_reported = s.sim.is_finished(st)
@@ -108,13 +139,101 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		r.felled = sim.tick(state, r.ticks * Simulation.TICK_DT)
 	if gap > MAX_CATCHUP_S:
 		r.offline = sim.integrate_offline(state, gap - MAX_CATCHUP_S)
+		QuarterlyReport.exclude_offline(state, r.offline.felled, r.offline.earned)
 		r.offline.seconds_away = gap
 		offline = r.offline
 		resumed = true
 		# Nach der Abrechnung gleich speichern, damit die Pause nicht doppelt zählt.
 		r.autosave_due = true
+	r.landmarks = poll_landmarks()
+	poll_rate_notices()
+	r.report = poll_report()
+	var change: PackedStringArray = poll_resistance()
+	r.resistance_started = change[0]
+	r.resistance_ended = change[1]
+	r.finale_started = poll_finale_start()
 	r.finished_now = poll_finished()
 	return r
+
+
+## Vergleicht den Widerstand mit dem zuletzt gesehenen: [Beginn, Ende] als Art-IDs ("" =
+## keine Änderung). Die passenden Meldungen kommen vorrangig in den Ticker.
+func poll_resistance() -> PackedStringArray:
+	var now: String = state.resistance_kind
+	var out: PackedStringArray = ["", ""]
+	if now == _resistance_seen:
+		return out
+	var old: Defs.ResistanceKindDef = defs.get_resistance_kind(_resistance_seen)
+	if old != null:
+		out[1] = old.id
+		if old.settled_ticker_key != "":
+			ticker.push(old.settled_ticker_key)
+	var cur: Defs.ResistanceKindDef = defs.get_resistance_kind(now)
+	if cur != null:
+		out[0] = cur.id
+		if cur.ticker_key != "":
+			ticker.push(cur.ticker_key)
+	_resistance_seen = now
+	return out
+
+
+## Meldet genau einmal true, sobald das Nanobot-Finale beginnt (erster Nanobot); die
+## Ticker-Meldung dazu kommt vorrangig.
+func poll_finale_start() -> bool:
+	sim.mark_finale(state)
+	if _finale_seen or state.finale_start_s < 0.0:
+		return false
+	_finale_seen = true
+	if defs.finale.start_ticker_key != "":
+		ticker.push(defs.finale.start_ticker_key)
+	return true
+
+
+## Neu erreichte Wahrzeichen (je ein Erfolg) eintragen und zurückgeben; ihre Meldungen und
+## die der eingestellten Baumarten kommen vorrangig in den Ticker. Läuft in jedem
+## [method advance]; nach einem Klick ruft der Aufrufer es direkt auf.
+func poll_landmarks() -> Array[Defs.LandmarkDef]:
+	var reached: Array[Defs.LandmarkDef] = Achievements.collect_new(defs, state)
+	for lm: Defs.LandmarkDef in reached:
+		ticker.push(lm.ticker_key)
+	var lost: int = Reporting.species_lost(defs, state.felled)
+	if lost > _species_seen:
+		for key: String in Reporting.species_notices_crossed(defs, _species_seen, lost):
+			ticker.push(key)
+		_species_seen = lost
+	return reached
+
+
+## Raten-Meldungen (Plan 1.3, z. B. „schneller als die gesamte Holzwirtschaft“): sobald die
+## automatische Rodungsrate eine Schwelle erstmals erreicht, genau einmal vorrangig in den
+## Ticker. Gibt die neu gemeldeten Keys zurück.
+func poll_rate_notices() -> PackedStringArray:
+	var total: int = defs.reporting.rate_notices.size()
+	if state.rate_notice_level >= total:
+		return PackedStringArray()
+	var level: int = Reporting.rate_level(defs, eco.trees_per_second(state))
+	if level <= state.rate_notice_level:
+		return PackedStringArray()
+	var keys: PackedStringArray = Reporting.rate_notices_crossed(
+		defs, state.rate_notice_level, level
+	)
+	for key: String in keys:
+		ticker.push(key)
+	state.rate_notice_level = level
+	return keys
+
+
+## Schließt ein fälliges Quartal ab ([QuarterlyReport]); der Bericht kommt auch in den Ticker.
+func poll_report() -> QuarterlyReport:
+	var report: QuarterlyReport = QuarterlyReport.poll(defs, state)
+	if report != null:
+		ticker.push(defs.quarterly.ticker_key)
+	return report
+
+
+## Aktuelle Produzentenstufe (0 = nur Werkzeug, 10 = Nanobots), z. B. für den Ticker.
+func tier() -> int:
+	return Reporting.tier(defs, state)
 
 
 ## Meldet genau einmal true, sobald der Wald leer ist (auch nach einem Klick).
@@ -141,11 +260,50 @@ func seconds_since_save() -> float:
 
 
 ## Ein Klick mit dem Werkzeug (Baum fällen). Gibt die gefällten Bäume zurück; nach dem
-## Ende bewirkt er nichts.
+## Ende bewirkt er nichts. Im Finale heizt der Aufrufer zusätzlich mit [method overclock].
 func click() -> float:
 	if is_finished():
 		return 0.0
 	return eco.click(state)
+
+
+## Klicks heizen die Nanobot-Replikation an (aktives Finale). true, wenn dabei die
+## Notabschaltung ausgelöst wurde (deren Ticker-Meldung kommt dann vorrangig).
+func overclock(clicks: int = 1) -> bool:
+	if not sim.overclock(state, clicks):
+		return false
+	if defs.finale.shutdown_ticker_key != "":
+		ticker.push(defs.finale.shutdown_ticker_key)
+	return true
+
+
+## Zustand des Nanobot-Finales für HUD und Welt.
+func finale() -> FinaleStatus:
+	var f: FinaleStatus = FinaleStatus.new()
+	var fd: Defs.FinaleDef = defs.finale
+	f.active = sim.is_finale_active(state)
+	f.heat = state.nano_heat
+	f.shutdown_left_s = state.nano_shutdown_s
+	f.shutdown_s = fd.shutdown_s
+	f.shutdowns = state.nano_shutdowns
+	f.band = NanoFinale.band_index(defs, state.nano_heat)
+	var b: Defs.FinaleBandDef = NanoFinale.band(defs, state.nano_heat)
+	f.band_name_key = b.name_key if b != null else ""
+	f.speed = NanoFinale.speed(defs, state)
+	for band_def: Defs.FinaleBandDef in fd.bands:
+		f.band_edges.append(band_def.min_heat)
+	for p: Defs.ProducerDef in defs.producers:
+		if p.live_only and p.replication_doubling_s > 0.0:
+			f.units += eco.units(state, p.id)
+			f.base_doubling_s = p.replication_doubling_s
+			f.max_units += p.replication_max_units
+	f.doubling_s = f.base_doubling_s / f.speed if f.speed > 0.0 else INF
+	return f
+
+
+## Endstatistik (nach dem letzten Baum; vorher die Zwischenstände).
+func end_report() -> EndReport:
+	return EndReport.build(defs, state)
 
 
 ## true, wenn der Dialog „Während du weg warst“ gezeigt werden soll.
@@ -187,6 +345,9 @@ func events() -> EventStatus:
 		e.resistance_rate_mult = k.rate_mult
 		e.resistance_cost = eco.resistance_cost(state, k.id)
 		e.resistance_affordable = e.resistance_cost <= state.capital and not is_finished()
+		e.resistance_pay_key = k.pay_key
+		e.resistance_left_s = state.resistance_left_s
+		e.resistance_duration_s = k.duration_s
 	return e
 
 
@@ -201,6 +362,11 @@ func stats() -> Stats:
 	s.price_per_tree = eco.price_per_tree(state, m)
 	s.income_per_second = eco.income_per_second(state, m)
 	s.click_trees = eco.click_trees(state, m)
+	var ref: Defs.RefinementDef = eco.current_refinement(state)
+	s.product_name_key = ref.name_key if ref != null else ""
+	s.species_lost = Reporting.species_lost(defs, state.felled)
+	s.species_total = defs.reporting.species_total
+	s.achievements = Achievements.unlocked_count(defs, state)
 	return s
 
 
@@ -214,6 +380,41 @@ class Stats:
 	var price_per_tree: float = 0.0
 	var income_per_second: float = 0.0
 	var click_trees: float = 0.0
+	## Name-Key der aktuellen Veredelungsstufe (was gerade verkauft wird).
+	var product_name_key: String = ""
+	## Baumarten-Zähler (Plan 2.5): eingestellte Arten und Gesamtzahl.
+	var species_lost: int = 0
+	var species_total: int = 0
+	## Freigeschaltete Wahrzeichen-Erfolge.
+	var achievements: int = 0
+
+
+## Momentaufnahme des Nanobot-Finales (siehe [method GameSession.finale]).
+class FinaleStatus:
+	extends RefCounted
+	## Finale läuft (Nanobots im Einsatz, Wald nicht leer).
+	var active: bool = false
+	## Wärmelast 0..1 und ihr Band (Index, Name-Key, Untergrenzen aller Bänder).
+	var heat: float = 0.0
+	var band: int = 0
+	var band_name_key: String = ""
+	var band_edges: PackedFloat64Array = []
+	## Tempo-Faktor der Replikation (während der Notabschaltung finale.shutdown_speed,
+	## Standard 1).
+	var speed: float = 1.0
+	## Restzeit und Dauer der Notabschaltung, bisherige Notabschaltungen.
+	var shutdown_left_s: float = 0.0
+	var shutdown_s: float = 0.0
+	var shutdowns: int = 0
+	## Nanobot-Einheiten, Kappung und Verdopplungszeit (ohne bzw. mit Wärmelast).
+	var units: float = 0.0
+	var max_units: float = 0.0
+	var base_doubling_s: float = 0.0
+	var doubling_s: float = 0.0
+
+	## true während der Notabschaltung.
+	func is_shut_down() -> bool:
+		return shutdown_left_s > 0.0
 
 
 ## Momentaufnahme der Ereignisse (siehe [method GameSession.events]).
@@ -236,6 +437,11 @@ class EventStatus:
 	var resistance_rate_mult: float = 1.0
 	var resistance_cost: float = 0.0
 	var resistance_affordable: bool = false
+	## Beschriftung des Bezahl-Buttons ("" = Standardtext).
+	var resistance_pay_key: String = ""
+	## Erledigt sich von selbst: Restzeit und Gesamtdauer (0 = bleibt bis zur Bezahlung).
+	var resistance_left_s: float = 0.0
+	var resistance_duration_s: float = 0.0
 
 	## true, wenn ein Widerstand aktiv ist.
 	func has_resistance() -> bool:

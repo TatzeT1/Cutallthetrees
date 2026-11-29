@@ -1,8 +1,8 @@
 extends SceneTree
 ## Erzeugt die Checkpoint-Spielstände für das Debug-Menü (Plan 4.4, M2 Schritt 5) aus dem
 ## Balancing-Simulator: Profil „aktiv“ ([BalanceRunner]) bis direkt nach dem ersten Kauf
-## der Stufe P3 bzw. P5. Ergebnis: data/checkpoints/<id>.json (normale Spielstände plus
-## Feld "checkpoint" mit der Herkunft).
+## der Stufe P3, P5 bzw. P10 (Beginn des Nanobot-Finales). Ergebnis:
+## data/checkpoints/<id>.json (normale Spielstände plus Feld "checkpoint" mit der Herkunft).
 ##
 ## Aufruf: godot --headless -s res://tools/make_checkpoints.gd [-- --check]
 ##   --check: nichts schreiben, nur prüfen, ob die eingecheckten Dateien zum aktuellen
@@ -11,7 +11,7 @@ extends SceneTree
 
 const PROFILE: String = "aktiv"
 ## Checkpoint-ID -> Produzentenstufe (0-basiert).
-const TIERS: Dictionary[String, int] = {"p3": 2, "p5": 4}
+const TIERS: Dictionary[String, int] = {"p3": 2, "p5": 4, "p10": 9}
 ## Feste Speicherzeit, damit die Dateien reproduzierbar sind.
 const SAVED_UNIX: float = 0.0
 

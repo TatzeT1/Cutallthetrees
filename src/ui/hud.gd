@@ -11,11 +11,14 @@ var _ascent_key: String = ""
 var _scale_shown: bool = false
 var _scale_mpp: float = 0.0
 var _scale_tile: float = 0.0
+## Anzahl Erfolge, für die der Tooltip zuletzt gebaut wurde (-1 = neu bauen).
+var _tooltip_achievements: int = -1
 
 @onready var _capital_value: Label = %CapitalValue
 @onready var _rate_value: Label = %RateValue
 @onready var _price_value: Label = %PriceValue
 @onready var _click_label: Label = %ClickLabel
+@onready var _product_label: Label = %ProductLabel
 @onready var _percent_label: Label = %PercentLabel
 @onready var _felled_label: Label = %FelledLabel
 @onready var _log_bar: LogBar = %LogBar
@@ -23,6 +26,7 @@ var _scale_tile: float = 0.0
 @onready var _landmark_rest: Label = %LandmarkRest
 @onready var _landmark_bar: ProgressBar = %LandmarkBar
 @onready var _landmark_count: Label = %LandmarkCount
+@onready var _species_label: Label = %SpeciesLabel
 @onready var _hint_label: Label = %HintLabel
 @onready var _crosshair: Crosshair = %Crosshair
 @onready var _ascent: Control = %Ascent
@@ -46,6 +50,7 @@ func _notification(what: int) -> void:
 		# Das Zahlenformat folgt der Sprache; der GameManager bekommt dieselbe Meldung.
 		GameManager.number_format.set_locale(TranslationServer.get_locale())
 		_bar_ready = false
+		_tooltip_achievements = -1
 		_update_ascent_text()
 		refresh()
 		show_scale(_scale_shown, _scale_mpp, _scale_tile)
@@ -113,6 +118,8 @@ func refresh() -> void:
 	_rate_value.text = tr("HUD_PER_SECOND") % fmt.number(st.trees_per_second)
 	_price_value.text = fmt.money(st.price_per_tree)
 	_click_label.text = tr("HUD_CLICK_POWER") % fmt.number(st.click_trees)
+	_product_label.text = tr("HUD_PRODUCT") % tr(st.product_name_key)
+	_product_label.tooltip_text = _product_label.text
 	_percent_label.text = tr("HUD_FOREST_LEFT") % fmt.percent_remaining(st.felled, st.target)
 	_felled_label.text = tr("HUD_FELLED") % [fmt.number(st.felled), fmt.compact(st.target)]
 	var v: ProgressTrack.View = ProgressTrack.compute(st.felled, st.target, session.defs.landmarks)
@@ -120,6 +127,13 @@ func refresh() -> void:
 	_landmark_count.text = (
 		tr("HUD_LANDMARKS_REACHED") % [str(v.reached_count), str(v.landmark_count)]
 	)
+	_species_label.text = (
+		tr("HUD_SPECIES") % [fmt.integer(st.species_lost), fmt.integer(st.species_total)]
+	)
+	_species_label.tooltip_text = tr("HUD_SPECIES_TOOLTIP")
+	if st.achievements != _tooltip_achievements:
+		_tooltip_achievements = st.achievements
+		_landmark_count.tooltip_text = achievements_text()
 	if v.next_index < 0:
 		_landmark_label.text = tr("HUD_ALL_LANDMARKS")
 		_landmark_rest.text = ""
@@ -130,8 +144,25 @@ func refresh() -> void:
 		_landmark_bar.value = v.landmark_fraction
 
 
+## Liste der freigeschalteten Erfolge (Tooltip der Wahrzeichen-Anzeige).
+func achievements_text() -> String:
+	if not GameManager.is_running():
+		return ""
+	var session: GameSession = GameManager.session
+	var got: Array[Defs.LandmarkDef] = Achievements.unlocked(session.defs, session.state)
+	var lines: PackedStringArray = [
+		tr("ACH_LIST_TITLE") % [str(got.size()), str(session.defs.landmarks.size())]
+	]
+	if got.is_empty():
+		lines.append(tr("ACH_LIST_EMPTY"))
+	for lm: Defs.LandmarkDef in got:
+		lines.append(tr("ACH_LIST_ROW") % [tr(lm.achievement_key), tr(lm.name_key)])
+	return "\n".join(lines)
+
+
 func _on_session_started(_offline: Simulation.OfflineResult) -> void:
 	_bar_ready = false
+	_tooltip_achievements = -1
 	refresh()
 
 
