@@ -43,7 +43,7 @@ Nicht geprüft (bitte vor Teil 1 bzw. Teil 4 nachholen): die neuen Asset-Pakete 
    - **Weiche Übergänge:** Überblenden per Dither/Alpha-Hash (`visibility_range_fade_mode`) statt Popping; Nah-Distanz so weit wie das Budget erlaubt (Ziel ≥ 60–80 m), Hysterese.
    - **Fern-Impostor statt Billboard-Pappe:** aus dem Nah-Modell gebackene Impostor-Karten (mehrere Blickwinkel, gleiche Toon-Beleuchtung) bzw. Kronendach-Shader, der die Krone als weiche, schattierte Hügel zeigt.
    - **Abnahme:** Screenshot-Reihe zu Fuß mit Blick über 20 m / 60 m / 150 m / 400 m in denselben Wald; die Übergänge dürfen nicht als Stilbruch erkennbar sein; Dreiecksbudget gemessen.
-   - Falls der User eigene Blender-Bäume mit `_mid`/`_far`-Varianten liefert (Prompt B1), diese bevorzugt verwenden.
+   - **Die eigenen Blender-Bäume liegen vor und sind zu verwenden** (Branch `claude/machines-harvester-drone`, Commit `cf4d70e`, im Working Tree unter `assets/models/trees/`, CC0): `tree_emergent`, `tree_canopy_a`, `tree_canopy_b`, `tree_blossom`, `tree_palm`, `tree_young` jeweils mit `_mid` (≈170–210 Dreiecke) und `_far` (≈46–54), Nah 300–3.100 Dreiecke; dazu `stump_fresh`, `stump_old`, `log_cut`. Sie ersetzen die Quaternius-/Kenney-Bäume über `data/asset_map.json` (gleiche Silhouette über alle Stufen → kein Stilbruch). Laub-Shader/Palette und Wind darauf anwenden; Rinde/Laub-Textur gemäß Punkt 4 ergänzen.
 7. Englische Texte sind bekannte Platzhalter (M6); die Sprache folgt dem System, in den Einstellungen umschaltbar.
 
 ## 1. Welt-Grundlagen
