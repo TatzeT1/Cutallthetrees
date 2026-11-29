@@ -6,6 +6,7 @@ Plan und Arbeitsweise: [`docs/PLAN.md`](docs/PLAN.md), Konventionen: [`CLAUDE.md
 ## Spielen
 - **Build:** GitHub → Actions → letzter grüner Lauf → Artefakt `kahlschlag-windows` (bzw. `-linux`, `-macos`) herunterladen, entpacken, starten.
 - **Editor:** Godot 4.7.2 (Standard, nicht .NET) öffnen → Projekt importieren → F5.
+- **Rendering-Spike (M0.5):** Artefakt `spike-rendering-windows` → `benchmark_starten.bat`. Anleitung und welche Werte zurückzumelden sind: [`spikes/rendering/README.md`](spikes/rendering/README.md).
 
 ## Entwickeln
 ```bash

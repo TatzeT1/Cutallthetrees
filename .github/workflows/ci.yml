@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Setup Godot (mit Export-Templates, gecacht)
         uses: chickensoft-games/setup-godot@v2
@@ -40,13 +40,14 @@ jobs:
 
       - name: Screenshots + Logs hochladen
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: verify-output
           path: |
             build/screenshots/
             build/logs/
             build/sim/
+            build/spike/
           if-no-files-found: ignore
 
       - name: Export Windows / Linux / macOS
@@ -58,23 +59,48 @@ jobs:
           "$G" --headless --export-release "macOS" build/export/macos/kahlschlag.zip || echo "::warning::macOS-Export fehlgeschlagen (best effort)"
           ls -la build/export/*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: kahlschlag-windows
           path: build/export/windows/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: kahlschlag-linux
           path: build/export/linux/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: kahlschlag-macos
           path: build/export/macos/
           if-no-files-found: ignore
 
+      # M0.5: Rendering-Spike (eigenes Projekt unter spikes/rendering, Wegwerf-Code).
+      # verify.sh hat das Spike-Projekt bereits importiert.
+      - name: Export Rendering-Spike (Windows / Linux)
+        run: |
+          G="${GODOT:-godot}"
+          W="$PWD/build/export/spike-windows"; L="$PWD/build/export/spike-linux"
+          mkdir -p "$W" "$L"
+          "$G" --headless --path spikes/rendering --export-release "Windows Desktop" "$W/kahlschlag_spike.exe"
+          "$G" --headless --path spikes/rendering --export-release "Linux" "$L/kahlschlag_spike.x86_64"
+          printf '@echo off\r\nrem Startet den Spike und sofort den Benchmark (ca. 90 Sekunden).\r\n"%%~dp0kahlschlag_spike.exe" -- --benchmark\r\n' > "$W/benchmark_starten.bat"
+          printf '#!/usr/bin/env sh\n# Startet den Spike und sofort den Benchmark (ca. 90 Sekunden).\nexec "$(dirname "$0")/kahlschlag_spike.x86_64" -- --benchmark "$@"\n' > "$L/benchmark_starten.sh"
+          chmod +x "$L/benchmark_starten.sh" "$L/kahlschlag_spike.x86_64"
+          cp spikes/rendering/README.md "$W/LIESMICH.md"
+          cp spikes/rendering/README.md "$L/LIESMICH.md"
+          ls -la "$W" "$L"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: spike-rendering-windows
+          path: build/export/spike-windows/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: spike-rendering-linux
+          path: build/export/spike-linux/
+
       - name: GitHub Release (nur bei Tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             build/export/windows/kahlschlag.exe
@@ -86,7 +112,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: chickensoft-games/setup-godot@v2
         with:
           version: ${{ env.GODOT_VERSION }}
@@ -99,3 +125,11 @@ jobs:
           mkdir -p build && touch build/.gdignore
           "$G" --headless --audio-driver Dummy --import || true
           "$G" --headless --audio-driver Dummy -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+      - name: Rendering-Spike Selbsttest + headless Benchmark
+        shell: bash
+        run: |
+          G="${GODOT:-godot}"
+          "$G" --headless --path spikes/rendering --audio-driver Dummy --import || true
+          "$G" --headless --path spikes/rendering --audio-driver Dummy -s res://self_test.gd
+          "$G" --headless --path spikes/rendering --audio-driver Dummy -- --benchmark --bench-seconds=0.1 --quit-when-done --out="$PWD/build/spike"
+          test -s build/spike/benchmark_latest.txt && cat build/spike/benchmark_latest.txt
