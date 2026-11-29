@@ -145,9 +145,9 @@ func test_collapse_and_expand() -> void:
 	assert_true(body.visible)
 
 
-func test_key_b_toggles() -> void:
+func test_key_tab_toggles() -> void:
 	var ev: InputEventKey = InputEventKey.new()
-	ev.physical_keycode = KEY_B
+	ev.physical_keycode = KEY_TAB
 	ev.pressed = true
 	assert_true(ev.is_action_pressed(ShopPanel.ACTION_TOGGLE), "Aktion in project.godot")
 	panel._unhandled_key_input(ev)

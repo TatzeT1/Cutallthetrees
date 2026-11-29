@@ -8,7 +8,9 @@ extends RefCounted
 ## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
 ## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
+## Größter Betrag einer Spieler-Koordinate beim Laden (m; weit jenseits des Amazonas).
+const MAX_COORD: float = 1.0e7
 ## Obergrenze für Stückzahlen beim Laden (Schutz vor absurden Werten).
 const MAX_COUNT: int = 1_000_000_000
 
@@ -72,6 +74,12 @@ var report_prev_felled: float = 0.0
 ## Bereits gemeldete Raten-Meldungen ([member Defs.ReportingDef.rate_notices]). -1 = noch
 ## nicht eingerichtet (älterer Spielstand; wird beim Start still nachgetragen).
 var rate_notice_level: int = 0
+## Spieler in der freien Welt (M5.5, Version 2): Füße in Weltmetern und Blickrichtung (rad).
+var player_x: float = 0.0
+var player_z: float = 0.0
+var player_yaw: float = 0.0
+## Von Hand gefällte Bäume abseits der Front ([HandFelled]).
+var hand: HandFelled = HandFelled.new()
 
 
 ## Neuer Spielstand mit den Startwerten aus den Defs.
@@ -166,6 +174,8 @@ func to_dict() -> Dictionary:
 			"prev_felled": report_prev_felled,
 			"rate_level": rate_notice_level,
 		},
+		"player": {"x": player_x, "z": player_z, "yaw": player_yaw},
+		"hand_felled": hand.to_dict(),
 	}
 
 
@@ -242,6 +252,11 @@ static func from_dict(d: Dictionary) -> GameState:
 	else:
 		s.report_quarter = -1
 		s.rate_notice_level = -1
+	var pl: Dictionary = _dict(d, "player")
+	s.player_x = _signed(pl, "x", MAX_COORD)
+	s.player_z = _signed(pl, "z", MAX_COORD)
+	s.player_yaw = wrapf(_signed(pl, "yaw", 1e6), -PI, PI)
+	s.hand = HandFelled.from_dict(d.get("hand_felled", {}))
 	return s
 
 
@@ -288,6 +303,17 @@ static func _num(d: Dictionary, key: Variant) -> float:
 	if not is_finite(f) or f < 0.0:
 		return 0.0
 	return f
+
+
+## Zahl mit Vorzeichen, begrenzt auf ±[param limit]; kaputte Werte werden 0.
+static func _signed(d: Dictionary, key: Variant, limit: float) -> float:
+	var v: Variant = d.get(key, 0.0)
+	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+		return 0.0
+	var f: float = v
+	if not is_finite(f):
+		return 0.0
+	return clampf(f, -limit, limit)
 
 
 static func _int(d: Dictionary, key: Variant, default: int) -> int:

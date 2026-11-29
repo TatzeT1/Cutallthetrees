@@ -68,6 +68,12 @@ class Profile:
 	## Klicks pro Sekunde bis [member early_s], danach [member clicks_late].
 	var clicks_early: float = 0.0
 	var clicks_late: float = 0.0
+	## Anteil der Klicks mit Baum in Reichweite (M5.5 Teil 1, Konzept 4: ohne Ziel kein
+	## Ertrag). Früh = solange ein Schlag weniger als einen Baum fällt (K1/K2): Dann läuft der
+	## Spieler nach jedem Baum zum nächsten. Ab einem ganzen Baum je Schlag fällt eine Kette
+	## von Nachbarn mit (Konzept 3.3), Laufwege entfallen: spät.
+	var click_duty_early: float = 1.0
+	var click_duty_late: float = 1.0
 	var early_s: float = 0.0
 	## Abstand zwischen zwei Besuchen (gleichverteilt). 0 = ständig da (aktiv).
 	var check_min_s: float = 0.0
@@ -183,6 +189,8 @@ static func make_profile(name: String) -> Profile:
 			# auf Ereignisse und kauft gierig nach Nutzen/Kosten.
 			p.clicks_early = 5.0
 			p.clicks_late = 2.0
+			p.click_duty_early = 0.85
+			p.click_duty_late = 1.0
 			p.early_s = 20.0 * 60.0
 			p.max_step_s = 5.0
 			p.inspector_click_prob = 1.0
@@ -202,6 +210,8 @@ static func make_profile(name: String) -> Profile:
 			# übersieht es.
 			p.clicks_early = 2.0
 			p.clicks_late = 0.5
+			p.click_duty_early = 0.7
+			p.click_duty_late = 1.0
 			p.early_s = 15.0 * 60.0
 			p.check_min_s = 20.0
 			p.check_max_s = 40.0
@@ -266,8 +276,14 @@ func run() -> Result:
 # --- Zeit -------------------------------------------------------------------------------
 
 
+## Klicks mit Ziel pro Sekunde (Klickrate × Anteil in Reichweite).
 func _clicks_per_s() -> float:
-	return profile.clicks_early if state.play_time_s < profile.early_s else profile.clicks_late
+	var walking: bool = eco.click_trees(state, _mods) < 1.0
+	var duty: float = profile.click_duty_early if walking else profile.click_duty_late
+	var cps: float = (
+		profile.clicks_early if state.play_time_s < profile.early_s else profile.clicks_late
+	)
+	return cps * duty
 
 
 func _advance(dt: float) -> void:

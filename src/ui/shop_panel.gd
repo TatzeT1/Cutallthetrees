@@ -6,7 +6,9 @@ extends Control
 ##   Weichenstellungen (Entweder-oder-Karten); jede Liste scrollt für sich.
 ## - Kaufmenge ×1 / ×10 / ×Max für Produzenten.
 ## - Eingeklappt bleibt nur ein kleiner Reiter mit der Zahl der bezahlbaren Angebote.
-## - Taste B (Aktion „toggle_shop“) klappt ein und aus.
+## - Taste Tab (Aktion „toggle_tree“, M5.5) klappt ein und aus; aufgeklappt ist die Maus frei
+##   und die Welt ruht (die Hauptszene startet eingeklappt). Teil 5 ersetzt die Leiste durch
+##   den Skill-Tree „Wachstumsstrategie“ auf derselben Taste.
 ##
 ## Alle Inhalte und Käufe laufen über [member GameSession.shop] ([ShopModel]); das Panel
 ## rechnet selbst nichts. Nach einem Kauf meldet es [method GameManager.notify_purchased].
@@ -14,7 +16,7 @@ extends Control
 ## Panel auf- oder zugeklappt.
 signal toggled(open: bool)
 
-const ACTION_TOGGLE: String = "toggle_shop"
+const ACTION_TOGGLE: String = "toggle_tree"
 const TAB_PRODUCERS: int = 0
 const TAB_UPGRADES: int = 1
 const TAB_CHOICES: int = 2

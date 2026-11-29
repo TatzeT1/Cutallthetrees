@@ -12,11 +12,13 @@ extends Node
 ## Linksklick, eine Notabschaltung), Endsequenz (Ausblenden, Stille) und Abschlussbericht,
 ## „Ebene betrachten“ und „Neue Partie“.
 ## Ablauf: Spiel startet (mit eigenem Spielstand-Pfad, nie dem des Spielers) -> ca. 600
-## Frames -> Baum per Picking fällen -> P1 über das Shop-Panel kaufen -> Ticks in Echtzeit
-## -> speichern -> laden -> Debug-Menü (F3, Geld, Vorspulen, Aufstiegsstufe, Checkpoint P3,
-## zurück zum Spielstand) -> Telemetrie-CSV prüfen -> Durchlauf bis P4 über die echte
-## Spiellogik ([PlaythroughBot]) -> Satire, Widerstände, Aufstiegsfahrten -> kompletter
-## Durchlauf bis zum Spielende (siehe oben).
+## Frames -> hingehen und einen Baum in Reichweite fällen -> P1 über das Shop-Panel kaufen
+## (Tab) -> Ticks in Echtzeit -> speichern -> laden (Spielerposition) -> Debug-Menü (F3,
+## Geld, Vorspulen, Maßstabsstufe, Checkpoint P3, zurück zum Spielstand) -> Telemetrie-CSV
+## prüfen -> Durchlauf bis P4 über die echte Spiellogik ([PlaythroughBot]) -> Satire,
+## Widerstände -> freie Welt (M5.5 Teil 1: Laufen, Springen, Schlag ins Leere, Teleport an
+## die Front und fällen, Freiflug, 1.000 km vom Ursprung) -> kompletter Durchlauf bis zum
+## Spielende (siehe oben).
 ##
 ## Aufruf: godot --headless --audio-driver Dummy res://tools/smoke_test.tscn
 
@@ -48,7 +50,7 @@ func _ready() -> void:
 			]
 		)
 	)
-	get_tree().quit(0 if _fails == 0 else 1)
+	AudioManager.quit_tree(0 if _fails == 0 else 1)
 
 
 func _run() -> void:
@@ -56,8 +58,9 @@ func _run() -> void:
 	if not await _step_start():
 		return
 	await _step_pick()
-	_step_buy_p1()
+	await _step_buy_p1()
 	await _step_tick()
+	await _step_settings_menu()
 	var saved: GameState = _step_save()
 	_step_load(saved)
 	await _step_debug_menu()
@@ -65,8 +68,9 @@ func _run() -> void:
 	_step_playthrough()
 	await _step_satire()
 	await _step_resistance()
-	await _step_ascent()
+	await _step_free_world()
 	await _step_full_run()
+	_step_audio_summary()
 
 
 # --- Schritte ----------------------------------------------------------------------------
@@ -84,46 +88,63 @@ func _step_start() -> bool:
 		await get_tree().process_frame
 	var trees: int = _world.renderer.tree_count()
 	_check(trees > 20000, "Wald aufgebaut")
-	_check(_world.rig.vantage != null and _world.rig.vantage.id == "foot", "Standort zu Fuß")
+	_check(
+		absf(_world.rig.current_eye_height() - ViewEnvelope.EYE_HEIGHT) < 1e-3, "zu Fuß, Augenhöhe"
+	)
+	_check(_main.call("wants_captured_mouse") as bool, "Maus gefangen (Umsehen ohne Taste)")
+	_check(AudioManager.is_attached(), "Ton: Hauptszene beim AudioManager angemeldet")
+	_check(AudioManager.ambience_target().x > 0.9, "Ton: voller Regenwald zu Beginn")
+	_check(AudioManager.music_track() != "", "Ton: Musik läuft")
 	_ok(
 		(
-			"Spiel startet: %d Bäume, Standort %s, %d Frames"
-			% [trees, _world.rig.vantage.id, WARMUP_FRAMES]
+			"Spiel startet: %d Bäume in %d Chunks um die Kamera, %d Frames"
+			% [trees, _world.renderer.streamer.loaded_chunks(), WARMUP_FRAMES]
 		)
 	)
 	return true
 
 
 func _step_pick() -> void:
-	var target: int = _nearest_standing()
-	var screen: Vector2 = _aim_at(target)
-	var r: Array[Vector3] = _world.rig.ray(screen)
-	var hit: ForestRenderer.Pick = _world.renderer.pick(r[0], r[1], _world.rig.vantage.reach)
-	if hit.kind == ForestRenderer.PickKind.TREE:
-		target = hit.tree
-	_check(hit.kind == ForestRenderer.PickKind.TREE, "Strahl trifft einen Baum")
+	# Hingehen: vor den nächsten Baum treten, Stamm ins Fadenkreuz (Reichweite 3 m).
+	var near: ForestCells.TreeInfo = _nearest_standing()
+	if not _check(near != null, "Baum in der Nähe"):
+		return
+	_world.step_to(near, 1.6)
+	var target: ForestCells.TreeInfo = _world.target_tree()
+	if not _check(target != null, "Baum im Fadenkreuz in Reichweite"):
+		return
 	var st: GameState = GameManager.session.state
 	var capital_before: float = st.capital
-	# K1 = 1/7 Baum je Klick: genau 7 Klicks (ohne Gleitkomma-Aufrunden), nach dem 6. steht
-	# der Baum noch.
+	var front_before: float = _world.renderer.felled_trees
+	var center: Vector3 = _world.renderer.streamer.local_of(target)
+	var standing_before: int = _world.renderer.streamer.standing_near(center, 25.0, 9999).size()
+	# K1 = 1/7 Baum je Schlag: genau 7 Schläge, nach dem 6. steht der Baum noch.
 	var exact: float = 1.0 / GameManager.session.stats().click_trees
 	var clicks: int = roundi(exact) if absf(exact - roundf(exact)) < 1e-6 else ceili(exact)
 	var counted: int = 0
 	for i: int in clicks:
 		if i == clicks - 1:
-			_check(_world.renderer.clearing.is_standing(target), "vor dem letzten Klick steht er")
-		if _world.click_at(screen):
+			_check(_world.renderer.streamer.is_standing(target), "vor dem letzten Schlag steht er")
+		if _world.use_tool():
 			counted += 1
 		await get_tree().process_frame
-	_check(counted == clicks, "jeder Klick zählt (%d/%d)" % [counted, clicks])
-	_check(not _world.renderer.clearing.is_standing(target), "angeklickter Baum ist gefallen")
+	_check(counted == clicks, "jeder Schlag zählt (%d/%d)" % [counted, clicks])
+	_check(not _world.renderer.streamer.is_standing(target), "anvisierter Baum ist gefallen")
+	_check(
+		absf(_world.renderer.felled_trees - front_before) < 1e-6, "an der Front fiel dafür keiner"
+	)
+	_check(
+		_world.renderer.streamer.standing_near(center, 25.0, 9999).size() == standing_before - 1,
+		"gefällt und fehlende Bäume im Umkreis stimmen überein"
+	)
 	_check(_world.effects.falling_count() >= 1, "Baum kippt sichtbar um (Fall-Animation)")
-	_check(_world.rig.is_tool_swinging(), "Werkzeug schwingt beim Klick")
+	_check(_world.rig.is_tool_swinging(), "Werkzeug schwingt beim Schlag")
 	_check(st.capital > capital_before, "Erlös verbucht")
+	_check(AudioManager.played_count(AudioCues.AXE_HIT) > 0, "Ton: Axt-Treffer")
 	_ok(
 		(
-			"Baum %d per Picking gefällt: %d Klicks, Kapital %.2f -> %.2f"
-			% [target, clicks, capital_before, st.capital]
+			"Baum (%d, %d) in Reichweite gefällt: %d Schläge, Kapital %.2f -> %.2f"
+			% [target.gx, target.gz, clicks, capital_before, st.capital]
 		)
 	)
 
@@ -136,6 +157,9 @@ func _step_buy_p1() -> void:
 	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 200:
 		GameManager.click()
 		guard += 1
+	_press_key(KEY_TAB)
+	await get_tree().process_frame
+	_check(panel.is_open and not _world.input_enabled, "Tab öffnet die Beschaffung, Welt ruht")
 	panel.refresh()
 	var row: ShopProducerRow = panel.producer_view("p1")
 	var buttons: Array[Node] = row.find_children("*", "Button", true, false) if row else []
@@ -144,6 +168,11 @@ func _step_buy_p1() -> void:
 	if button != null:
 		button.pressed.emit()
 	_check(st.get_bought("p1") == 1, "P1 gekauft")
+	_check(AudioManager.played_count(AudioCues.BUY) > 0, "Ton: Kasse beim Kauf")
+	_check(AudioManager.played_count(AudioCues.UI_CLICK) > 0, "Ton: Klick auf den Button")
+	_press_key(KEY_TAB)
+	await get_tree().process_frame
+	_check(not panel.is_open and _world.input_enabled, "Tab schließt die Beschaffung")
 	_ok("P1 über das Shop-Panel gekauft (Bestand %d)" % st.get_bought("p1"))
 
 
@@ -159,6 +188,7 @@ func _step_tick() -> void:
 	_check(st.play_time_s - t0 >= 1.0, "Spielzeit läuft in Echtzeit")
 	_check(st.felled > f0, "Produktion fällt Bäume")
 	_check(ticks[0] > 0, "Signal ticked")
+	_check(AudioManager.played_count(AudioCues.TREE_FALL) > 0, "Ton: Baumfall beim Aufprall")
 	_ok(
 		(
 			"tickt: %.1f s Spielzeit, %.3f Bäume produziert, %d ticked-Signale"
@@ -167,7 +197,71 @@ func _step_tick() -> void:
 	)
 
 
+## M5: Einstellungsmenü per Esc, Regler wirken und werden gespeichert, Lizenz-Screen,
+## Fahrstuhlmusik solange das Menü offen ist.
+func _step_settings_menu() -> void:
+	var menu: SettingsMenu = _main.find_child("SettingsMenu", true, false) as SettingsMenu
+	if not _check(menu != null, "Einstellungsmenü vorhanden"):
+		return
+	_press_action(SettingsMenu.ACTION_TOGGLE)
+	await get_tree().process_frame
+	_check(menu.is_open(), "Esc öffnet das Einstellungsmenü")
+	_check(not _world.input_enabled, "Welt gesperrt, solange das Menü offen ist")
+	AudioManager.update_mix(AudioManager.snapshot())
+	_check(AudioManager.music_track() == "local_forecast", "Fahrstuhlmusik im Menü")
+	var old_music: float = AudioManager.volume(AudioMix.VOL_MUSIC)
+	menu.set_slider(AudioMix.VOL_MUSIC, 0.3)
+	_check(is_equal_approx(AudioManager.volume(AudioMix.VOL_MUSIC), 0.3), "Musik-Regler wirkt")
+	menu.show_licenses()
+	var ls: LicenseScreen = menu.license_screen
+	var filled: int = 0
+	for tab: int in LicenseScreen.TAB_KEYS.size():
+		ls.select_tab(tab)
+		await get_tree().process_frame
+		if ls.text_for(tab as LicenseScreen.Tab).length() > 200:
+			filled += 1
+	_check(filled == LicenseScreen.TAB_KEYS.size(), "Lizenz-Screen: alle Reiter gefüllt")
+	_check(ls.text_for(LicenseScreen.Tab.MUSIC).contains("Kevin MacLeod"), "Pflichtnennung Musik")
+	_press_action(SettingsMenu.ACTION_TOGGLE)
+	await get_tree().process_frame
+	_check(not ls.visible and menu.is_open(), "Esc schließt die Lizenzen, Menü bleibt")
+	_press_action(SettingsMenu.ACTION_TOGGLE)
+	await get_tree().process_frame
+	_check(not menu.is_open() and _world.input_enabled, "Esc schließt das Menü")
+	var cfg: ConfigFile = ConfigFile.new()
+	var saved_ok: bool = cfg.load(AudioManager.settings_path) == OK
+	var saved_music: float = cfg.get_value("audio", "music", -1.0) as float if saved_ok else -1.0
+	_check(is_equal_approx(saved_music, 0.3), "Regler beim Schließen gespeichert")
+	AudioManager.set_volume(AudioMix.VOL_MUSIC, old_music)
+	AudioManager.update_mix(AudioManager.snapshot())
+	_check(AudioManager.music_track() != "local_forecast", "nach dem Menü zurück zur Playlist")
+	_ok("Einstellungsmenü: Esc, Regler gespeichert, Lizenz-Screen mit %d Reitern" % filled)
+
+
+## M5: Jedes Spielereignis hat im Durchlauf seinen Ton gespielt; keine Audio-Fehler.
+func _step_audio_summary() -> void:
+	var ids: PackedStringArray = [
+		AudioCues.AXE_HIT,
+		AudioCues.TREE_FALL,
+		AudioCues.BUY,
+		AudioCues.RESOLVED,
+		AudioCues.SUCCESS,
+		AudioCues.REPORT,
+		AudioCues.RESISTANCE,
+		AudioCues.FINALE_START,
+		AudioCues.FINALE_SHUTDOWN,
+		AudioCues.UI_CLICK,
+	]
+	var parts: PackedStringArray = []
+	for id: String in ids:
+		var n: int = AudioManager.played_count(id)
+		_check(n > 0, "Ton gespielt: %s" % id)
+		parts.append("%s %d" % [id, n])
+	_ok("Ton: " + ", ".join(parts))
+
+
 func _step_save() -> GameState:
+	_world.sync()
 	var err: Error = GameManager.save_now()
 	_check(err == OK, "Speichern OK")
 	_check(SaveManager.has_save(), "Spielstand-Datei vorhanden")
@@ -182,7 +276,18 @@ func _step_load(saved: GameState) -> void:
 	_check(st.get_bought("p1") == saved.get_bought("p1"), "Bestand P1 geladen")
 	_check(st.clicks == saved.clicks, "Klicks geladen")
 	_check(st.felled >= saved.felled - 1e-6, "Fortschritt geladen")
-	_ok("lädt: P1 %d, %d Klicks, %.3f gefällt" % [st.get_bought("p1"), st.clicks, st.felled])
+	var pw: PackedFloat64Array = _world.player_world()
+	_check(
+		absf(pw[0] - saved.player_x) < 0.01 and absf(pw[1] - saved.player_z) < 0.01,
+		"Spielerposition geladen"
+	)
+	_check(st.hand.tree_count() == saved.hand.tree_count(), "von Hand gefällte Bäume geladen")
+	_ok(
+		(
+			"lädt: P1 %d, %d Klicks, %.3f gefällt, Spieler bei (%.1f, %.1f)"
+			% [st.get_bought("p1"), st.clicks, st.felled, pw[0], pw[1]]
+		)
+	)
 
 
 func _step_debug_menu() -> void:
@@ -205,8 +310,9 @@ func _step_debug_menu() -> void:
 	_check(absf(st.play_time_s - t0 - 600.0) < 1e-6, "10 min vorgespult")
 	menu.press("next_stage")
 	await get_tree().process_frame
-	_check(_world.rig.vantage.id == "harvester_cabin", "Aufstiegsstufe 2: Harvester-Kabine")
-	_check(not _world.rig.is_flying(), "Debug-Sprung ohne Kamerafahrt")
+	var th: PackedFloat64Array = GameManager.defs.zoom_thresholds()
+	_check(st.felled >= th[0] - 1e-6, "Maßstabsstufe 2 erreicht")
+	_check(_world.effects.falling_count() == 0, "Debug-Sprung ohne Fall-Animation")
 	menu.press("load_p3")
 	await get_tree().process_frame
 	var cp: GameState = GameManager.session.state
@@ -218,7 +324,7 @@ func _step_debug_menu() -> void:
 	menu.set_open(false)
 	_ok(
 		(
-			"Debug-Menü: Geld ×10, +10 min, Aufstiegsstufe, Checkpoint P3 (%s), zurück"
+			"Debug-Menü: Geld ×10, +10 min, Maßstabsstufe, Checkpoint P3 (%s), zurück"
 			% menu.status_text()
 		)
 	)
@@ -237,77 +343,137 @@ func _step_telemetry() -> void:
 	_ok("Telemetrie: %d Zeilen in %s" % [lines.size() - 1, ProjectSettings.globalize_path(path)])
 
 
-## Aufstiegsfahrten im laufenden Spiel (M3 Teil A, erweitert in Teil D): alle Stufen von
-## zu Fuß bis zur Orbitalstation nacheinander freischalten. Die Fahrten 1 -> 2 … 7 -> 8
-## laufen in Echtzeit bis zum Ende (Hinweis an, Ziel-Standort, Augenhöhe, Hinweis aus); die
-## Fahrt 8 -> 9 wird mit der Leertaste (Aktion skip_ascent) übersprungen, eine weitere
-## Fahrt per Linksklick, ohne dass dabei ein Baum fällt.
-func _step_ascent() -> void:
-	GameManager.start_new(false)
-	var st: GameState = GameManager.session.state
-	var th: PackedFloat64Array = GameManager.defs.zoom_thresholds()
-	var hud: Hud = _main.find_child("Hud", true, false) as Hud
-	st.felled = ForestMapping.felled_at_progress(0, 1.0, th)
-	_world.sync(true)
-	_check(_world.rig.vantage.id == VantagePoint.for_stage(0).id, "Aufstieg startet zu Fuß")
-	var times: PackedStringArray = []
-	for s: int in range(1, th.size()):
-		st.felled = th[s - 1]
-		_world.sync()
-		var to: VantagePoint = VantagePoint.for_stage(s)
-		if not _check(
-			_world.rig.is_flying() and hud.is_ascent_shown(),
-			"Aufstiegsfahrt zu %s beginnt mit Hinweis" % to.id
-		):
-			continue
-		var t0: int = Time.get_ticks_msec()
-		if s == th.size() - 1:
-			# Letzte Fahrt: nach ein paar Bildern mit der Leertaste überspringen.
-			for _i: int in 5:
-				await get_tree().process_frame
-			_press_action("skip_ascent")
-			await get_tree().process_frame
-			_check(not _world.rig.is_flying(), "Leertaste überspringt die Fahrt")
-		while _world.rig.is_flying() and Time.get_ticks_msec() - t0 < 10000:
-			await get_tree().process_frame
-		var secs: float = (Time.get_ticks_msec() - t0) / 1000.0
-		_check(not _world.rig.is_flying(), "Aufstiegsfahrt zu %s endet" % to.id)
-		_check(_world.rig.vantage.id == to.id, "Aufstiegsstufe %d: %s" % [s + 1, to.id])
-		_check(
-			absf(_world.rig.current_eye_height() - to.eye_height) < 0.01 * to.eye_height,
-			"Augenhöhe %s" % to.id
-		)
+## Gelände (M5.5 Teil 2): am Hang stehen die Füße auf dem Boden, im Flussarm nahe dem Start
+## schwimmt man (Augen knapp über dem Wasser), Laufen folgt dem Gelände.
+func _check_terrain() -> void:
+	var t: Terrain = _world.renderer.terrain
+	var rig: PlayerRig = _world.rig
+	var wet: Vector2 = Vector2.INF
+	var hill: Vector2 = Vector2.INF
+	for i: int in 720:
+		var a: float = TAU * i / 720.0
+		var p: Vector2 = Vector2(cos(a), sin(a)) * 600.0
+		if wet == Vector2.INF and t.water_depth(p.x, p.y) > PlayerMotion.SWIM_DEPTH + 0.3:
+			wet = p
+		if hill == Vector2.INF and t.slope_deg(p.x, p.y) > 4.0 and t.water_depth(p.x, p.y) == 0.0:
+			hill = p
+	if _check(hill != Vector2.INF, "Hang nahe dem Start gefunden"):
+		_world.teleport(hill.x, hill.y, 0.3)
 		await get_tree().process_frame
-		_check(not hud.is_ascent_shown(), "Hinweis nach der Fahrt zu %s weg" % to.id)
-		var how: String = "Leertaste" if s == th.size() - 1 else "%.1f s" % secs
-		times.append("%s %s" % [to.id, how])
-	await _step_ascent_click_skip(hud)
-	_ok("Aufstiegsfahrten bis zur Orbitalstation: %s; Klick überspringt" % ", ".join(times))
+		var h: float = t.height(hill.x, hill.y)
+		_check(absf(rig.motion.pos.y - h) < 0.05, "Füße auf dem Hang (%.1f m)" % h)
+		_check(absf(rig.current_eye_height() - ViewEnvelope.EYE_HEIGHT) < 0.05, "Augenhöhe am Hang")
+		Input.action_press("move_forward")
+		for _i: int in 20:
+			await get_tree().process_frame
+		Input.action_release("move_forward")
+		var fx: float = _world.origin.world_x(rig.motion.pos)
+		var fz: float = _world.origin.world_z(rig.motion.pos)
+		_check(
+			(
+				(
+					absf(rig.motion.pos.y - rig.motion.floor_at(rig.motion.pos.x, rig.motion.pos.z))
+					< 0.1
+				)
+				or not rig.motion.on_ground
+			),
+			"Laufen folgt dem Gelände"
+		)
+		_check(Vector2(fx - hill.x, fz - hill.y).length() > 0.3, "am Hang gelaufen")
+	if _check(wet != Vector2.INF, "Flussarm nahe dem Start gefunden"):
+		_world.teleport(wet.x, wet.y, 0.0)
+		rig.move(PlayerMotion.Intent.new(), 1.0 / 60.0)
+		await get_tree().process_frame
+		_check(rig.motion.swimming, "im Flussarm: schwimmen")
+		var eye_y: float = rig.motion.pos.y + ViewEnvelope.EYE_HEIGHT
+		_check(absf(eye_y - Terrain.WATER_LEVEL) < 0.5, "Augen knapp über dem Wasser")
+	_ok("Gelände: Hang, Flussarm, Schwimmen")
 
 
-## Linksklick während einer Fahrt beendet sie, fällt aber nichts.
-func _step_ascent_click_skip(hud: Hud) -> void:
+## Freie Welt (M5.5 Teil 1): Laufen und Springen über die echten Input-Aktionen, Schlag ins
+## Leere ohne Ertrag, Debug-Teleport an die Rodungsfront und dort fällen, Freiflug in die
+## Höhe, 1.000 km vom Ursprung (gleitender Ursprung) und zurück zum Basislager.
+func _step_free_world() -> void:
+	GameManager.start_new(false)
+	await get_tree().process_frame
+	var rig: PlayerRig = _world.rig
+	var p0: Vector3 = rig.motion.pos
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for _i: int in 30:
+		await get_tree().process_frame
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	var walked: float = Vector2(rig.motion.pos.x - p0.x, rig.motion.pos.z - p0.z).length()
+	_check(walked > 0.5, "WASD + Umschalt: gelaufen (%.1f m)" % walked)
+	Input.action_press("jump")
+	var top: float = 0.0
+	for _i: int in 40:
+		await get_tree().process_frame
+		top = maxf(top, rig.motion.pos.y)
+		if top > 0.0:
+			Input.action_release("jump")
+	Input.action_release("jump")
+	_check(top > 0.5 and top <= PlayerMotion.JUMP_HEIGHT + 0.03, "Leertaste: Sprung (%.2f m)" % top)
+	# Schlag ins Leere: kein Ertrag.
+	rig.set_look(0.0, deg_to_rad(80.0))
 	var st: GameState = GameManager.session.state
-	var th: PackedFloat64Array = GameManager.defs.zoom_thresholds()
-	st.felled = ForestMapping.felled_at_progress(1, 1.0, th)
+	var cap: float = st.capital
+	_check(not _world.use_tool() and st.capital == cap, "Schlag ohne Baum bringt 0 $")
+	var hud: Hud = _main.find_child("Hud", true, false) as Hud
+	_check(hud.hint_key() == "HINT_NO_TARGET", "Hinweis „Kein Bestand in Reichweite.“")
+	# Später im Spiel an die Front teleportieren und dort einen Baum fällen.
+	st.felled = 2.0e5
 	_world.sync(true)
-	st.felled = th[1]
-	_world.sync()
-	_check(_world.rig.is_flying(), "Fahrt Kabine -> Hubsteiger beginnt")
-	var felled_before: float = st.felled
+	_world.debug_action("teleport_front")
+	var fp: PackedFloat64Array = _world.player_world()
+	var dist: float = Vector2(fp[0], fp[1]).length()
+	_check(dist > _world.renderer.clear_radius * 0.4, "Teleport an die Front (%.0f m)" % dist)
+	var near: ForestCells.TreeInfo = _nearest_standing()
+	var fell_ok: bool = false
+	if _check(near != null, "an der Front steht Wald"):
+		_world.step_to(near, 1.6)
+		var tgt: ForestCells.TreeInfo = _world.target_tree()
+		if _check(tgt != null, "Baum an der Front in Reichweite"):
+			for _i: int in 10:
+				_world.use_tool()
+			fell_ok = not _world.renderer.streamer.is_standing(tgt)
+	_check(fell_ok, "Baum an der Front von Hand gefällt")
+	# Freiflug in die Höhe: Sicht folgt der Höhe, keine Einzelbäume mehr.
+	_world.debug_action("free_flight")
+	rig.set_height(1500.0)
 	await get_tree().process_frame
-	var click: InputEventMouseButton = InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	click.position = get_viewport().get_visible_rect().size * 0.5
-	click.global_position = click.position
-	get_viewport().push_input(click)
+	_check(rig.camera().far > 1.0e5, "Freiflug 1,5 km: Fernebene folgt der Höhe")
+	_check(_world.renderer.streamer.radius == 0.0, "aus der Höhe nur Kacheln und Boden")
+	_world.debug_action("free_flight")
+	# 1.000 km vom Ursprung: lokale Lage bleibt klein (kein Zittern).
+	_world.debug_action("teleport_far")
 	await get_tree().process_frame
-	_check(not _world.rig.is_flying(), "Linksklick überspringt die Fahrt")
-	_check(st.felled == felled_before, "Klick zum Überspringen fällt nichts")
+	var far: PackedFloat64Array = _world.player_world()
+	var local_len: float = Vector2(rig.motion.pos.x, rig.motion.pos.z).length()
+	_check(Vector2(far[0], far[1]).length() > 5.0e5, "weit draußen")
+	_check(local_len < WorldOrigin.CELL, "gleitender Ursprung: lokal %.0f m" % local_len)
+	await _check_terrain()
+	_world.debug_action("teleport_base")
 	await get_tree().process_frame
-	_check(not hud.is_ascent_shown(), "Hinweis nach dem Überspringen weg")
-	_check(_world.rig.vantage.id == "lift", "nach dem Überspringen im Hubsteiger")
+	var base: PackedFloat64Array = _world.player_world()
+	_check(Vector2(base[0], base[1]).length() < 1.0, "zurück am Basislager")
+	_ok(
+		(
+			"freie Welt: %.1f m gelaufen, Sprung %.2f m, Front bei %.0f m, Freiflug, 1.000 km, Basis"
+			% [walked, top, dist]
+		)
+	)
+
+
+## Simuliert einen echten Tastendruck (gedrückt und wieder losgelassen).
+func _press_key(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var ev: InputEventKey = InputEventKey.new()
+		ev.physical_keycode = key
+		ev.keycode = key
+		ev.pressed = pressed
+		get_viewport().push_input(ev)
 
 
 ## Simuliert einen Tastendruck auf eine Input-Aktion (gedrückt und wieder losgelassen).
@@ -323,7 +489,7 @@ func _press_action(action: String) -> void:
 
 
 func _step_playthrough() -> void:
-	# Eigene Partie ohne Speichern; die Welt folgt dem Fortschritt (Standortwechsel).
+	# Eigene Partie ohne Speichern; die Welt folgt dem Fortschritt.
 	GameManager.start_new(false)
 	var bot: PlaythroughBot = PlaythroughBot.new(GameManager.session)
 	bot.max_time_s = P4_MAX_S
@@ -347,7 +513,7 @@ func _step_playthrough() -> void:
 		(
 			(
 				"Durchlauf bis P4 (echte Spiellogik): %s; %d Käufe, längste Kaufpause %s, "
-				+ "%d Prüfer, %d Widerstände, Fortschritt %.5f %%, Standort %s, %d Statisten, "
+				+ "%d Prüfer, %d Widerstände, Fortschritt %.5f %%, %d Chunks, %d Statisten, "
 				+ "%.1f s Rechenzeit"
 			)
 			% [
@@ -357,7 +523,7 @@ func _step_playthrough() -> void:
 				bot.inspector_bribes,
 				bot.resistances_paid,
 				GameManager.session.eco.progress(st) * 100.0,
-				_world.rig.vantage.id,
+				_world.renderer.streamer.loaded_chunks(),
 				_world.extras.visible_count(),
 				(Time.get_ticks_msec() - t_start) / 1000.0
 			]
@@ -543,12 +709,12 @@ func _finale_live(p10_s: float) -> void:
 	var heat0: float = st.nano_heat
 	card.overclock_button().pressed.emit()
 	_check(st.nano_heat > heat0, "Button „Übertakten“ heizt die Replikation an")
-	var center: Vector2 = get_viewport().get_visible_rect().size * 0.5
 	var heat1: float = st.nano_heat
 	var clicked: bool = false
+	_world.rig.set_look(0.0, deg_to_rad(80.0))
 	for _i: int in 5:
-		clicked = clicked or _world.click_at(center)
-	_check(not clicked or st.nano_heat > heat1, "Linksklick in die Welt heizt ebenfalls")
+		clicked = _world.use_tool() or clicked
+	_check(clicked and st.nano_heat > heat1, "Linksklick heizt auch ohne Ziel (Nanobots überall)")
 	# Absichtlich überhitzen: Notabschaltung mit Anzeige und gesperrtem Button.
 	var guard: int = 0
 	while shutdowns[0] == 0 and guard < 100:
@@ -584,15 +750,14 @@ func _finale_live(p10_s: float) -> void:
 		(
 			(
 				"Nanobot-Finale live im Zeitraffer ×%d: %s Spielzeit, %d Notabschaltung(en), "
-				+ "oberstes Band %d, %.1f s Echtzeit, Standort %s"
+				+ "oberstes Band %d, %.1f s Echtzeit"
 			)
 			% [
 				roundi(FINALE_TIME_SCALE),
 				_mmss(finale_s),
 				st.nano_shutdowns,
 				max_band,
-				(Time.get_ticks_msec() - t0) / 1000.0,
-				_world.rig.vantage.id
+				(Time.get_ticks_msec() - t0) / 1000.0
 			]
 		)
 	)
@@ -604,6 +769,8 @@ func _end_sequence() -> void:
 	var hud: Hud = _main.find_child("Hud", true, false) as Hud
 	_check(screen.visible and screen.phase() == EndScreen.Phase.FADING, "Endsequenz beginnt")
 	_check(not _world.input_enabled, "Welt nimmt in der Endsequenz keine Klicks an")
+	AudioManager.update_mix(AudioManager.snapshot())
+	_check(AudioManager.is_silencing(), "Ton: Endsequenz still (Musik und Ambiente aus)")
 	var t0: int = Time.get_ticks_msec()
 	var saw_silence: bool = false
 	while not screen.is_report_shown() and Time.get_ticks_msec() - t0 < 15000:
@@ -664,6 +831,7 @@ func _prepare_dirs() -> void:
 	SaveManager.use_path(SMOKE_DIR.path_join("savegame.json"))
 	GameManager.telemetry_dir = SMOKE_DIR.path_join("telemetry")
 	GameManager.telemetry_enabled = true
+	AudioManager.settings_path = SMOKE_DIR.path_join("settings.cfg")
 
 
 func _cleanup() -> void:
@@ -672,6 +840,7 @@ func _cleanup() -> void:
 	GameManager.stop()
 	SaveManager.use_path(SaveManager.DEFAULT_PATH)
 	GameManager.telemetry_dir = TelemetryLog.DEFAULT_DIR
+	AudioManager.settings_path = GameManager.SETTINGS_PATH
 	_remove_tree(SMOKE_DIR)
 
 
@@ -686,27 +855,12 @@ func _remove_tree(path: String) -> void:
 	DirAccess.remove_absolute(path)
 
 
-func _nearest_standing() -> int:
-	var lay: ForestLayout = _world.renderer.layout
-	var origin: Vector3 = _world.rig.global_position
-	var best: int = -1
-	var best_d: float = INF
-	for id: int in lay.tree_count:
-		if not _world.renderer.clearing.is_standing(id):
-			continue
-		var d: float = (lay.positions[id] - origin).length()
-		if d < best_d:
-			best_d = d
-			best = id
-	return best
-
-
-func _aim_at(tree: int) -> Vector2:
-	var cam: Camera3D = _world.rig.camera()
-	var target: Vector3 = _world.renderer.layout.positions[tree] + Vector3(0.0, 1.7, 0.0)
-	var d: Vector3 = target - cam.global_position
-	_world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
-	return cam.get_viewport().get_visible_rect().size * 0.5
+## Nächster stehender Baum zu den Füßen (oder null).
+func _nearest_standing() -> ForestCells.TreeInfo:
+	var list: Array[ForestCells.TreeInfo] = _world.renderer.streamer.standing_near(
+		_world.rig.motion.pos, 40.0, 1
+	)
+	return list[0] if not list.is_empty() else null
 
 
 func _mmss(seconds: float) -> String:

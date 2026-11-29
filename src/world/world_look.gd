@@ -2,9 +2,9 @@ class_name WorldLook
 extends RefCounted
 ## Licht, Himmel, Nebel und Farbstimmung der Ego-Welt (M3 Teil C, Cartoon-Look M5).
 ## Verbindet drei Quellen:
-## - den **Standort-Look** aus der [Palette] ([method Palette.stage_look]): Himmel, Nebel,
-##   Sonne und Umgebungslicht je Aufstiegsstufe, während der Fahrt nach Augenhöhe gemischt,
-## - den **Standort** (Nebeldichte und Weltraum-Anteil aus [FirstPersonRig]),
+## - den **Höhen-Look** aus der [Palette] ([method Palette.stage_look]): Himmel, Nebel,
+##   Sonne und Umgebungslicht, nach Augenhöhe zwischen den Stützstellen gemischt,
+## - die **Höhe** (Nebeldichte und Weltraum-Anteil aus [ViewEnvelope] über [PlayerRig]),
 ## - die **Stimmung** ([WorldMood]: Bodenzustand, Dunst, Sättigung je nach Fortschritt).
 ##
 ## Der Himmel ist ein eigener Sky-Shader ([code]cartoon_sky.gdshader[/code]); die
@@ -48,8 +48,7 @@ func capture(environment: WorldEnvironment, p_sun: DirectionalLight3D) -> void:
 	sun = p_sun
 	if sun != null:
 		_sun_energy = sun.light_energy
-	for vp: VantagePoint in VantagePoint.all():
-		_heights.append(vp.eye_height)
+	_heights = ViewEnvelope.heights()
 	if environment == null or environment.environment == null:
 		return
 	environment.environment = environment.environment.duplicate(true) as Environment

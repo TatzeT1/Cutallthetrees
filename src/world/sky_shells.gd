@@ -95,6 +95,12 @@ func apply(eye_height: float, space: float, sun_dir: Vector3) -> void:
 		_ground_mat.set_shader_parameter("limb_haze", Palette.limb_haze(space))
 
 
+## Render-Ursprung (Weltmeter) für das Wolkenmuster (gleitender Ursprung, M5.5).
+func set_origin(o: Vector2) -> void:
+	if cloud_mat != null:
+		cloud_mat.set_shader_parameter("world_origin", o)
+
+
 ## Rodungsradius (m): Über der Rodung dünnen die Wolken aus (Lesbarkeit aus der Höhe).
 func set_clear_radius(radius: float) -> void:
 	var r: float = minf(maxf(radius, 0.0), 1e30)

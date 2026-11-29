@@ -12,10 +12,11 @@ varying vec3 world_pos;
 varying vec3 world_normal;
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float dd = length(wp.xz);
+	vec2 rel = wp.xz - CAMERA_POSITION_WORLD.xz;
+	float dd = length(rel);
 	wp.y += shell_height - dd * dd / (2.0 * earth_radius);
 	world_pos = wp;
-	world_normal = normalize(vec3(wp.x / earth_radius, 1.0, wp.z / earth_radius));
+	world_normal = normalize(vec3(rel.x / earth_radius, 1.0, rel.y / earth_radius));
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
 }
 void fragment() {

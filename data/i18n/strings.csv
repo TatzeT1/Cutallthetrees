@@ -14,10 +14,10 @@ HUD_NEXT_LANDMARK,Nächstes Wahrzeichen: %s,Next landmark: %s
 HUD_TREES_TO_NEXT,Restbestand bis dahin: %s,Remaining until then: %s
 HUD_LANDMARKS_REACHED,Erreichte Wahrzeichen: %s / %s,Landmarks reached: %s / %s
 HUD_ALL_LANDMARKS,Alle Wahrzeichen erreicht. Der Vorstand ist zufrieden.,All landmarks reached. The board is pleased. [EN placeholder]
-HUD_HINT_CONTROLS,Linksklick: Baum fällen  ·  Rechte Maustaste halten: umsehen  ·  WASD: gehen  ·  B: Beschaffung,Left click: fell tree  ·  Hold right mouse button: look around  ·  WASD: walk  ·  B: procurement
+HUD_HINT_CONTROLS,"Maus: umsehen  ·  WASD: gehen  ·  Umschalt: sprinten  ·  Leertaste: springen  ·  Linksklick (halten): fällen  ·  Tab: Beschaffung  ·  Esc: Menü","Mouse: look around  ·  WASD: walk  ·  Shift: sprint  ·  Space: jump  ·  Left click (hold): fell  ·  Tab: procurement  ·  Esc: menu"
 SHOP_TITLE,Beschaffung,Procurement
 SHOP_TOGGLE,Beschaffung,Procurement
-SHOP_TOGGLE_TOOLTIP,Beschaffung ein- oder ausklappen (Taste B),Show or hide procurement (key B)
+SHOP_TOGGLE_TOOLTIP,Beschaffung ein- oder ausklappen (Tab),Show or hide procurement (Tab)
 SHOP_TAB_PRODUCERS,Kapazitäten,Capacity
 SHOP_TAB_UPGRADES,Optimierungen,Optimizations
 SHOP_TAB_CHOICES,Weichen,Decisions
@@ -437,9 +437,6 @@ QR_NOTES_TITLE,Aus dem Lagebericht,From the management report
 QR_FOOTER,"Testiert von einem unabhängigen Prüfer, der für seine Unabhängigkeit angemessen vergütet wurde.",Audited by an independent auditor. [EN placeholder]
 QR_OK,Zur Kenntnis genommen,Noted
 NUM_HINT_SCIENTIFIC,Das Wachstum übersteigt das Zahlenformat. Die wissenschaftliche Schreibweise lässt sich in den Optionen einschalten.,Growth has outpaced the number format. Scientific notation can be enabled in the options.
-HUD_HINT_CONTROLS_CABIN,Linksklick: fällen  ·  Rechte Maustaste halten: umsehen  ·  W/S: fahren  ·  A/D: lenken  ·  B: Beschaffung,Left click: fell  ·  Hold right mouse button: look around  ·  W/S: drive  ·  A/D: steer  ·  B: procurement
-VP_FOOT_NAME,Zu Fuß,On foot
-VP_CABIN_NAME,Harvester-Kabine,Harvester cab
 EVENT_INSPECTOR_TITLE,Umweltprüfer vor Ort,Inspector on site
 EVENT_INSPECTOR_EFFECT,Nach dem Gespräch: Produktion %s für %s,After the conversation: production %s for %s
 EVENT_INSPECTOR_LEFT,Termin endet in %s,Appointment ends in %s
@@ -468,36 +465,10 @@ BENCH_RESULT_LINE,"%s: im Schnitt %s fps, langsamstes Prozent %s fps, 99. Perzen
 BENCH_SCN_FOOT_START,"zu Fuß, Start-Lichtung","on foot, starting clearing"
 BENCH_SCN_FOOT_CANOPY,"zu Fuß, Blick ins Kronendach","on foot, looking into the canopy"
 BENCH_SCN_FOOT_CLEARING,"zu Fuß, Lichtung zur Hälfte gerodet","on foot, clearing half done"
-BENCH_SCN_CABIN_MID,"Harvester-Kabine, mittlere Lichtung","harvester cab, medium clearing"
-BENCH_SCN_CABIN_EDGE,"Harvester-Kabine, Waldrand weit entfernt","harvester cab, distant forest edge"
 BENCH_SCN_FOOT_NO_LOD,"zu Fuß, ohne LOD (Belastungstest)","on foot, no LOD (stress test)"
 BENCH_SCN_FOOT_FELLING,"zu Fuß, fallende Bäume, Späne und Tiere","on foot, falling trees, chips and animals"
-BENCH_SCN_LIFT_MID,Hubsteiger-Gondel,Aerial work platform
-BENCH_SCN_LIFT_START,"Hubsteiger-Gondel, Waldrand nah (Baumgruppen)","Aerial work platform, forest edge close (tree groups)"
-BENCH_SCN_LIFT_NO_LOD,"Hubsteiger-Gondel, ohne LOD (Belastungstest)","Aerial work platform, no LOD (stress test)"
-BENCH_SCN_HELI_MID,Hubschrauber,Helicopter
-BENCH_SCN_PLANE_MID,Kleinflugzeug,Light aircraft
-BENCH_SCN_CARGO_MID,Frachtflugzeug,Cargo plane
-BENCH_SCN_BALLOON_MID,Stratosphärenballon,Stratospheric balloon
-BENCH_SCN_CAPSULE_MID,Suborbital-Kapsel,Suborbital capsule
-BENCH_SCN_STATION_MID,Orbitalstation,Orbital station
-BENCH_SCN_FOOT_END,"zu Fuß, Lichtung kurz vor der Kabine","on foot, clearing just before the cab"
-BENCH_SCN_CABIN_START,"Harvester-Kabine, Stufenstart","harvester cab, stage start"
-BENCH_SCN_LIFT_END,"Hubsteiger-Gondel, Stufenende","Aerial work platform, stage end"
-BENCH_SCN_HELI_START,"Hubschrauber, Stufenstart","Helicopter, stage start"
-BENCH_SCN_HELI_END,"Hubschrauber, Stufenende","Helicopter, stage end"
-BENCH_SCN_PLANE_START,"Kleinflugzeug, Stufenstart","Light aircraft, stage start"
-BENCH_SCN_PLANE_END,"Kleinflugzeug, Stufenende","Light aircraft, stage end"
-BENCH_SCN_CARGO_START,"Frachtflugzeug, Stufenstart","Cargo plane, stage start"
-BENCH_SCN_CARGO_END,"Frachtflugzeug, Stufenende","Cargo plane, stage end"
-BENCH_SCN_BALLOON_START,"Stratosphärenballon, Stufenstart","Stratospheric balloon, stage start"
-BENCH_SCN_BALLOON_END,"Stratosphärenballon, Stufenende","Stratospheric balloon, stage end"
-BENCH_SCN_CAPSULE_START,"Suborbital-Kapsel, Stufenstart","Suborbital capsule, stage start"
-BENCH_SCN_CAPSULE_END,"Suborbital-Kapsel, Stufenende","Suborbital capsule, stage end"
-BENCH_SCN_STATION_START,"Orbitalstation, Stufenstart","Orbital station, stage start"
-BENCH_SCN_STATION_END,"Orbitalstation, Stufenende","Orbital station, stage end"
 DEBUG_TITLE,Debug-Menü (F3),Debug menu (F3)
-DEBUG_INFO,Partie: %s · Spielzeit %s · Stufe P%s · Aufstiegsstufe %s,Game: %s · play time %s · tier P%s · vantage stage %s
+DEBUG_INFO,Partie: %s · Spielzeit %s · Stufe P%s · Maßstabsstufe %s,Game: %s · play time %s · tier P%s · scale stage %s
 DEBUG_SOURCE_SAVE,Spielstand,save game
 DEBUG_SOURCE_SLOT,Debug-Slot,debug slot
 DEBUG_SOURCE_TOOL,Testpartie,test game
@@ -514,7 +485,7 @@ DEBUG_SKIP_10MIN,+10 min,+10 min
 DEBUG_SKIP_1H,+1 h,+1 h
 DEBUG_TIME_SCALE,Zeitraffer:,Time lapse:
 DEBUG_UNLOCK_PRODUCER,Nächste Produzentenstufe (1 Einheit gratis),Unlock next producer tier (1 free unit)
-DEBUG_NEXT_STAGE,Zur nächsten Aufstiegsstufe springen,Jump to next vantage stage
+DEBUG_NEXT_STAGE,Zur nächsten Maßstabsstufe springen,Jump to next scale stage
 DEBUG_LOAD_CHECKPOINT,%s laden,Load %s
 DEBUG_SLOT_SAVE,Slot speichern,Save slot
 DEBUG_SLOT_LOAD,Slot laden,Load slot
@@ -526,7 +497,7 @@ DEBUG_DONE_MONEY,Kapital jetzt %s.,Capital now %s.
 DEBUG_DONE_SKIP,%s vorgespult.,Skipped %s.
 DEBUG_DONE_SCALE,Zeitraffer %s.,Time lapse %s.
 DEBUG_DONE_UNLOCK,Freigeschaltet: %s.,Unlocked: %s.
-DEBUG_DONE_STAGE,Aufstiegsstufe %s erreicht.,Reached vantage stage %s.
+DEBUG_DONE_STAGE,Maßstabsstufe %s erreicht.,Reached scale stage %s.
 DEBUG_DONE_NOTHING,Nichts mehr freizuschalten.,Nothing left to unlock.
 DEBUG_DONE_LOADED,Checkpoint %s geladen.,Loaded checkpoint %s.
 DEBUG_DONE_SLOT_SAVED,Slot gespeichert.,Slot saved.
@@ -535,17 +506,6 @@ DEBUG_DONE_BACK,Spielstand wieder geladen.,Save game reloaded.
 DEBUG_DONE_TELEMETRY_ON,Telemetrie läuft.,Telemetry on.
 DEBUG_DONE_TELEMETRY_OFF,Telemetrie aus.,Telemetry off.
 DEBUG_DONE_FAILED,Fehlgeschlagen (siehe Log).,Failed (see log).
-HUD_HINT_CONTROLS_LIFT,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  W/S: Gondel vor/zurück  ·  A/D: schwenken  ·  B: Beschaffung,Left click: clear  ·  Hold right mouse button: look around  ·  W/S: basket forward/back  ·  A/D: slew  ·  B: procurement
-HUD_HINT_CONTROLS_AIR,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung  ·  Kurs: Kreisflug über dem Einsatzgebiet,Left click: clear  ·  Hold right mouse button: look around  ·  B: procurement  ·  Course: holding pattern over the work site
-HUD_HINT_CONTROLS_SPACE,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung,Left click: clear  ·  Hold right mouse button: look around  ·  B: procurement
-HUD_ASCENT,Neuer Standort: %s  ·  Leertaste oder Klick: überspringen,New vantage point: %s  ·  Space or click: skip
-VP_LIFT_NAME,Hubsteiger-Gondel,Aerial work platform
-VP_HELI_NAME,Hubschrauber,Helicopter
-VP_PLANE_NAME,Kleinflugzeug,Light aircraft
-VP_CARGO_NAME,"Frachtflugzeug, Heckrampe","Cargo plane, rear ramp"
-VP_BALLOON_NAME,Stratosphärenballon,Stratospheric balloon
-VP_CAPSULE_NAME,Suborbital-Kapsel,Suborbital capsule
-VP_STATION_NAME,Orbitalstation,Orbital station
 HUD_SCALE_TITLE,Maßstab,Scale
 HUD_SCALE_TILE,1 Waldstück ≈ %s Bäume,1 forest plot ≈ %s trees
 HUD_SCALE_PIXEL,1 Bildpunkt ≈ %s Bäume,1 pixel ≈ %s trees
@@ -617,3 +577,56 @@ END_VIEW,Ebene betrachten,Look at the plain
 END_NEW_GAME,Neue Partie,New game
 END_NEW_GAME_CONFIRM,Wirklich neu beginnen? Der Spielstand wird überschrieben.,Really start over? The save game will be overwritten.
 END_REOPEN,Abschlussbericht,Final report
+MENU_TITLE,Einstellungen,Settings
+MENU_SUBTITLE,Arbeitsplatzgestaltung gemäß Betriebsvereinbarung 4.2,Workplace configuration as per company agreement 4.2 [EN placeholder]
+MENU_SECTION_AUDIO,Ton,Sound
+MENU_VOL_MASTER,Gesamtlautstärke,Master volume
+MENU_VOL_MUSIC,Musik,Music
+MENU_VOL_SFX,Effekte,Effects
+MENU_VOL_AMBIENCE,Regenwald (solange vorrätig),Rainforest (while stocks last) [EN placeholder]
+MENU_VOLUME_PCT,%d %%,%d %%
+MENU_LICENSES,Lizenzen & Mitwirkende,Licenses & credits
+MENU_RESUME,Zurück an die Arbeit,Back to work
+LICENSE_TITLE,Lizenzen & Mitwirkende,Licenses & credits
+LICENSE_INTRO,"Dieses Spiel verwendet Werke, die ihre Urheberinnen und Urheber frei zur Verfügung stellen. Vielen Dank.",This game uses works that their creators have made freely available. Thank you.
+LICENSE_TAB_ASSETS,Grafik & Geräusche,Art & sound
+LICENSE_TAB_MUSIC,Musik,Music
+LICENSE_TAB_FONTS,Schriften,Fonts
+LICENSE_TAB_ENGINE,Godot Engine,Godot Engine
+LICENSE_TAB_THIRD_PARTY,Drittkomponenten,Third-party components
+LICENSE_SECTION_MUSIC,Musik,Music
+LICENSE_SECTION_SFX,Geräusche,Sound effects
+LICENSE_SECTION_AMBIENCE,Umgebungsgeräusche,Ambience
+LICENSE_SECTION_MODELS,3D-Modelle und Animationen,3D models and animations
+LICENSE_SECTION_TEXTURES,Texturen,Textures
+LICENSE_SECTION_FONTS,Schriften,Fonts
+LICENSE_SECTION_OWN,Eigene Werke,Original works
+LICENSE_FIELD_LICENSE,Lizenz: %s,License: %s
+LICENSE_FIELD_SOURCE,Quelle: %s,Source: %s
+LICENSE_MUSIC_INTRO,"Musik von Kevin MacLeod (incompetech.com) unter Creative Commons BY 4.0, weitere Stücke von OpenGameArt unter CC0. Die Pflichtnennungen stehen bei den Stücken.","Music by Kevin MacLeod (incompetech.com) under Creative Commons BY 4.0, further pieces from OpenGameArt under CC0. The required attributions are listed with each piece."
+LICENSE_ENGINE_INTRO,Dieses Spiel wurde mit der Godot Engine (%s) erstellt. Godot steht unter der MIT-Lizenz:,This game was made with the Godot Engine (%s). Godot is licensed under the MIT license:
+LICENSE_THIRD_PARTY_INTRO,Die Godot Engine enthält Komponenten Dritter. Urheber und Lizenzen:,The Godot Engine contains third-party components. Copyright holders and licenses:
+LICENSE_OWN_TITLE,"Icons, prozedurale Modelle und Shader, synthetisierte Klänge (Klick, Tablet, Kasse, Erfolg, Gong)","Icons, procedural models and shaders, synthesised sounds (click, tablet, till, success, gong)"
+LICENSE_OWN_AUTHOR,KAHLSCHLAG-Projekt,CLEARCUT project
+LICENSE_BACK,Zurück,Back
+LICENSE_UI_ART_TITLE,"Skill-Icons, HUD-Rahmen und Hintergründe","Skill icons, HUD frames and backgrounds"
+LICENSE_UI_ART_AUTHOR,"Projektinhaber, mit einem Bildgenerator erstellt","Project owner, made with an image generator"
+HINT_NO_TARGET,Kein Bestand in Reichweite.,No inventory within reach.
+HUD_HINT_SHOP,"Beschaffung offen  ·  Tab: zurück ins Gelände","Procurement open  ·  Tab: back to the field"
+DEBUG_SEC_WORLD,Welt,World
+DEBUG_TELEPORT_BASE,Teleport: Basislager,Teleport: base camp
+DEBUG_TELEPORT_FRONT,Teleport: Rodungsfront,Teleport: clearing front
+DEBUG_TELEPORT_FAR,Teleport: 1.000 km,Teleport: 1000 km
+DEBUG_FREE_FLIGHT,Freiflug an/aus,Free flight on/off
+BENCH_SCN_WALK_FOREST,"zu Fuß, Sprint durch dichten Wald","on foot, sprinting through dense forest"
+BENCH_SCN_STREAM_2KM,"2 km in 10 s durch den Wald (Streaming)","2 km in 10 s through the forest (streaming)"
+BENCH_SCN_FLY_60M,"Freiflug 60 m, Waldrand nah (Baumgruppen)","free flight 60 m, forest edge close (tree groups)"
+BENCH_SCN_FLY_60M_NO_LOD,"Freiflug 60 m, ohne LOD (Belastungstest)","free flight 60 m, no LOD (stress test)"
+BENCH_SCN_FLY_300M,Freiflug 300 m,free flight 300 m
+BENCH_SCN_FLY_1500M,"Freiflug 1,5 km",free flight 1.5 km
+BENCH_SCN_FLY_5KM,Freiflug 5 km,free flight 5 km
+BENCH_SCN_FLY_20KM,Freiflug 20 km,free flight 20 km
+BENCH_SCN_FLY_100KM,Freiflug 100 km,free flight 100 km
+BENCH_SCN_FLY_400KM,"Freiflug 400 km, ganzer Amazonas","free flight 400 km, whole Amazon"
+BENCH_SCN_LAKE_SHORE,"zu Fuß am Seeufer (Wasser, Ufer, Gras)","on foot at a lake shore (water, bank, grass)"
+BENCH_SCN_MESA_VIEW,"Freiflug 300 m vor einem Tafelberg","free flight 300 m in front of a mesa"
