@@ -45,6 +45,8 @@ var resistances_paid: int = 0
 var overclock_clicks: int = 0
 ## Längste Spanne ohne einen einzigen Kauf (s).
 var longest_gap_s: float = 0.0
+## Gekaufte Fahrzeuge (M5.5 Teil 3): ID -> Spielzeit des Kaufs (s).
+var vehicle_times: Dictionary[String, float] = {}
 
 var _last_purchase_s: float = 0.0
 
@@ -96,6 +98,7 @@ func step() -> void:
 		inspector_bribes += 1
 	if e.has_resistance() and e.resistance_affordable and session.pay_resistance():
 		resistances_paid += 1
+	_buy_vehicles()
 	if strategy == Strategy.GREEDY:
 		while _buy_greedy():
 			pass
@@ -105,6 +108,17 @@ func step() -> void:
 	longest_gap_s = maxf(longest_gap_s, session.state.play_time_s - _last_purchase_s)
 	if on_step.is_valid():
 		on_step.call()
+
+
+## Fahrzeuge über den Fuhrpark-Reiter kaufen, sobald sie höchstens 20 % des Kapitals kosten
+## (wie der Simulator, Konzept 4).
+func _buy_vehicles() -> void:
+	for r: ShopModel.UpgradeRow in session.shop.vehicle_rows(fmt):
+		if r.affordable and r.cost <= session.state.capital * 0.2:
+			if session.shop.buy_upgrade_row(r.kind, r.id):
+				vehicle_times[r.id] = session.state.play_time_s
+				purchases += 1
+				_last_purchase_s = session.state.play_time_s
 
 
 func _buy_cheapest() -> bool:

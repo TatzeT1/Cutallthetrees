@@ -1,83 +1,104 @@
 class_name GameWorld
 extends Node3D
-## Die 3D-Welt der Hauptszene (Plan 3.2 „Präsentation“, M2 Schritt 3–4): verbindet
-## GameManager, [ForestRenderer], [FirstPersonRig] und den Umweltprüfer in der Welt.
-## Liest den Spielstand nur; Klicks laufen über [method GameManager.click] bzw.
+## Die 3D-Welt der Hauptszene (Plan 3.2 „Präsentation“): verbindet GameManager,
+## [ForestRenderer], [PlayerRig] und den Umweltprüfer. Seit M5.5 Teil 1 eine **freie Welt**
+## (Konzept `docs/FREIE_WELT.md`): keine festen Standorte und keine Aufstiegsfahrt mehr; der
+## Spieler läuft frei, der Wald streamt um die Kamera, der Render-Ursprung gleitet mit.
+## Liest den Spielstand nur; Schläge laufen über [method GameManager.click] bzw.
 ## [method GameManager.bribe_inspector] (keine Wirtschaftsformeln hier).
 ##
-## - Fortschritt -> Zoomstufe ([ForestMapping]) -> Standort ([VantagePoint]) und gefällte
-##   Instanzen im Renderer. Beim Freischalten genau der nächsten Stufe im laufenden Spiel
-##   fährt die Kamera zum neuen Standort ([method FirstPersonRig.fly_to]); Laden, Offline,
-##   Debug-Sprünge und mehrere Stufen auf einmal springen ohne Fahrt
-##   ([method VantageMath.transition_kind]). Leertaste oder Klick überspringt die Fahrt.
-## - Linksklick fällt am Cursor (Bildmitte, solange beim Umsehen die Maus gefangen ist):
-##   Strahl gegen Umweltprüfer, Kronen und Stämme, sonst Boden. Klicks über Bedienelementen
-##   (Shop, HUD, Dialoge) erreichen die Welt nicht.
+## - **Fällen nur in Reichweite** (Konzept 3.1): Ziel ist der erste stehende Baum auf dem
+##   Strahl durch die Bildmitte innerhalb der Werkzeug-Reichweite. Ohne Ziel kein Ertrag (nur
+##   der Schwung). Linksklick = ein Schlag, Halten = [constant HOLD_RATE] Schläge/s, schnelles
+##   Klicken bis [constant MAX_CLICK_RATE]/s. Was ein Schlag fällt, führt [HandFelled]: genau
+##   der anvisierte Baum fällt, an der Front entsprechend weniger.
+## - Nanobot-Finale: Linksklick übertaktet auch ohne Ziel (die Nanobots sind überall).
+## - Fortschritt → Rodung (Muster minus von Hand gefällte Bäume), Fall-Animation der an der
+##   Front gefallenen Bäume nahe der Kamera, Maschinen-Statisten, Stimmung, Umweltprüfer.
+## - Fuhrpark (M5.5 Teil 3): [member fleet_view] zeigt abgestellte Fahrzeuge, Basislager und
+##   Feldbüro, [member fleet] steuert Ein-/Aussteigen (E), Anfordern, Dienstreise und die
+##   Fahrzeug-Werkzeuge.
 
-## Ein Baum oder Boden wurde angeklickt: Position, verdientes Geld, gefällte Bäume.
+## Ein Schlag hat etwas gefällt: Position, verdientes Geld, gefällte Bäume.
 signal click_feedback(world_pos: Vector3, money: float, trees: float)
 ## Der Umweltprüfer wurde in der Welt angeklickt (bestochen).
 signal inspector_feedback(world_pos: Vector3)
-## Unter dem Cursor liegt ein fällbarer Baum bzw. der Umweltprüfer (oder nicht mehr).
+## Im Fadenkreuz liegt ein fällbarer Baum bzw. der Umweltprüfer (oder nicht mehr).
 signal target_changed(active: bool)
-## Maßstab ab Stufe 3 (Plan 3.4): Meter je Bildpunkt in der Bildmitte und Kachelgröße
-## (0 = Kronendach je Bildpunkt). [param shown] = false in Stufe 1–2 und während der Fahrt.
+## Ein Schlag ins Leere (kein Baum in Reichweite).
+signal missed
+## Maßstab aus der Höhe (Plan 3.4): Meter je Bildpunkt in der Bildmitte und Kachelgröße.
+## [param shown] = false in Bodennähe.
 signal scale_changed(shown: bool, m_per_px: float, tile_m: float)
-## Neuer Ego-Standort (z. B. für den Steuerungshinweis im HUD).
-signal vantage_changed(vp: VantagePoint)
-## Aufstiegsfahrt zu [param vp] beginnt bzw. ist beendet (auch übersprungen).
-signal ascent_started(vp: VantagePoint)
-signal ascent_finished(vp: VantagePoint)
 
-## Abstand der Hover-Prüfung (s).
+## Abstand der Ziel-Prüfung (s).
 const HOVER_INTERVAL: float = 0.05
-## Abstand des Umweltprüfers zum Spieler (m), je nach Standort.
-const INSPECTOR_DISTANCE_FOOT: float = 9.0
-const INSPECTOR_DISTANCE_CABIN: float = 16.0
-## Bis zu dieser Stufe (exklusiv, 0-basiert) werden Einzelbäume angeklickt.
-const INDIVIDUAL_STAGES: int = 2
-## Fall-Animation (M3 Teil C): nur Bäume bis zu diesem Abstand (m), je Abgleich höchstens
-## so viele neue.
+## Reichweite (m) der Handwerkzeuge entlang des Blickstrahls (Konzept 3.2).
+const REACH_AXE: float = 3.0
+const REACH_SAW: float = 3.5
+## Halten: Schläge je Sekunde; schnelles Einzelklicken höchstens so oft.
+const HOLD_RATE: float = 4.0
+const MAX_CLICK_RATE: float = 8.0
+## Umweltprüfer: Abstand vor dem Spieler (m) und Reichweite der Bestechung.
+const INSPECTOR_DISTANCE: float = 11.0
+const INSPECTOR_REACH: float = 4.0
+## Fall-Animation der an der Front gefallenen Bäume: Umkreis (m) und je Abgleich höchstens.
 const FALL_RANGE: float = 120.0
 const FALLS_PER_SYNC: int = 3
-## Kamera-Wackler je Klick (Einzelbaum bzw. Waldstück) und beim Aufprall in der Nähe.
+## Von Hand gefällte Bäume: so viele kippen sichtbar (die übrigen einer Kette verschwinden).
+const HAND_FALLS: int = 4
 const SHAKE_CLICK: float = 0.16
-const SHAKE_CLICK_FOREST: float = 0.1
 const SHAKE_IMPACT: float = 0.45
 const SHAKE_IMPACT_RANGE: float = 45.0
-## Schatten nur in Bodennähe (Plan 3.4): bis zu dieser Augenhöhe (m).
-const SHADOW_MAX_EYE_HEIGHT: float = 12.0
+## Maßstabsangabe ab dieser Augenhöhe (Konzept 2.5).
+const SCALE_MIN_HEIGHT: float = 250.0
+## Basislager: Startpunkt und Blickrichtung (rad).
+const BASE_YAW: float = 0.0
 
-## false: Klicks und Hover werden ignoriert (z. B. solange ein Dialog offen ist).
-var input_enabled: bool = true
-## Licht, Himmel, Nebel und Stimmung ([WorldLook], [WorldMood]).
+## false: Schläge, Bewegung und Ziel-Prüfung ruhen (Dialoge, Menüs).
+var input_enabled: bool = true:
+	set(v):
+		input_enabled = v
+		if rig != null:
+			rig.controls_enabled = v
+		if not v:
+			_holding = false
 var look: WorldLook = WorldLook.new()
-## Fällen: umkippende Bäume, Späne, Staub ([FellingEffects]); fliehende Tiere.
 var effects: FellingEffects = null
 var animals: FleeingAnimals = null
-## Wolkenschicht und Atmosphärensaum über dem Boden ([SkyShells], M5).
 var shells: SkyShells = null
-## Maschinen-Statisten im Diorama nach Produzentenbestand ([MachineExtrasView], M5).
 var extras: MachineExtrasView = null
+var fleet_view: FleetView = null
+var fleet: FleetControl = null
+## Gleitender Render-Ursprung (geteilt mit Renderer, Statisten, Spielerposition).
+var origin: WorldOrigin = WorldOrigin.new()
+## Schläge mit Ziel bzw. ins Leere (Statistik, Tests).
+var strikes: int = 0
+var misses: int = 0
 
 var _thresholds: PackedFloat64Array = PackedFloat64Array()
 var _hover_acc: float = 0.0
 var _target_active: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-## true: Der nächste Standortwechsel ist ein Sprung (Laden, Offline, Debug), keine Fahrt.
 var _jump_pending: bool = true
-## true, solange [method sync] läuft (verhindert erneuten Eintritt über
-## [signal FirstPersonRig.flight_finished]).
 var _syncing: bool = false
 var _scale_sent: Vector3 = Vector3(-1.0, -1.0, -1.0)
+var _holding: bool = false
+var _hold_acc: float = 0.0
+var _last_strike_ms: int = -100000
+var _hand: HandFelled = null
 
 @onready var renderer: ForestRenderer = $ForestRenderer
-@onready var rig: FirstPersonRig = $FirstPersonRig
+@onready var rig: PlayerRig = $PlayerRig
 @onready var inspector: InspectorFigure = $InspectorFigure
 @onready var environment: WorldEnvironment = $WorldEnvironment
 
 
 func _ready() -> void:
+	# Der Renderer ist als Kind schon gebaut; Ursprung und Hand-Fällungen teilen alle.
+	renderer.build(origin, HandFelled.new())
+	origin = renderer.origin
+	_hand = renderer.hand
 	effects = FellingEffects.new()
 	add_child(effects)
 	effects.impact.connect(_on_fall_impact)
@@ -90,10 +111,22 @@ func _ready() -> void:
 	extras = MachineExtrasView.new()
 	extras.name = "MachineExtras"
 	add_child(extras)
+	extras.origin = origin
+	extras.terrain = renderer.terrain
 	extras.build(renderer.map, renderer.pattern)
-	rig.vantage_changed.connect(_on_vantage_changed)
-	rig.flight_started.connect(_on_flight_started)
-	rig.flight_finished.connect(_on_flight_finished)
+	animals.terrain = renderer.terrain
+	fleet_view = FleetView.new()
+	fleet_view.name = "Fleet"
+	add_child(fleet_view)
+	fleet_view.build(GameManager.defs, origin, renderer.terrain)
+	fleet = FleetControl.new()
+	fleet.name = "FleetControl"
+	add_child(fleet)
+	fleet.setup(self)
+	rig.set_ground(PlayerMotion.TerrainGround.new(renderer.terrain, origin))
+	rig.obstacle_source = renderer.streamer.obstacles
+	rig.vehicle_obstacle_source = _vehicle_obstacles
+	rig.controls_enabled = input_enabled
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.offline_applied.connect(_on_offline_applied)
 	GameManager.debug_applied.connect(_on_debug_applied)
@@ -101,13 +134,17 @@ func _ready() -> void:
 	GameManager.event_resolved.connect(sync)
 	GameManager.purchased.connect(sync)
 	look.capture(environment, get_node_or_null("Sun") as DirectionalLight3D)
-	_on_vantage_changed(rig.vantage)
 	if GameManager.is_running():
 		_on_session_started(GameManager.session.offline)
+	else:
+		teleport(0.0, 0.0, BASE_YAW)
 
 
-## Überträgt den Spielstand auf die Welt (Standort, Rodung, Umweltprüfer).
-## [param jump] = true: ein Standortwechsel springt ohne Fahrt (Werkzeuge, Benchmark).
+# --- Spielstand -> Welt -------------------------------------------------------------------
+
+
+## Überträgt den Spielstand auf die Welt (Rodung, Statisten, Stimmung, Umweltprüfer).
+## [param jump] = true: Sprung ohne Fall-Animation (Laden, Debug, Werkzeuge).
 func sync(jump: bool = false) -> void:
 	if not GameManager.is_running() or _syncing:
 		return
@@ -119,222 +156,474 @@ func sync(jump: bool = false) -> void:
 func _sync_now(jump: bool) -> void:
 	var session: GameSession = GameManager.session
 	var jumped: bool = jump or _jump_pending
+	_jump_pending = false
 	if _thresholds.is_empty():
 		_thresholds = session.defs.zoom_thresholds()
+	var f_pattern: float = _hand.pattern_felled(session.state.felled)
+	renderer.set_felled_trees(f_pattern)
 	var view: ForestMapping.View = ForestMapping.compute(
 		session.state.felled, ForestRenderer.LAYOUT_SEED, _thresholds
 	)
-	var vp: VantagePoint = VantagePoint.for_stage(view.stage)
-	if rig.vantage == null or rig.vantage.id != vp.id:
-		var from_stage: int = VantagePoint.index_of(rig.vantage.id) if rig.vantage != null else -1
-		var kind: VantageMath.Transition = VantageMath.transition_kind(
-			from_stage, view.stage, jump or _jump_pending
-		)
-		if kind == VantageMath.Transition.FLY:
-			rig.fly_to(vp)
-		else:
-			rig.apply_vantage(vp)
-	_jump_pending = false
-	renderer.set_felled_trees(session.state.felled, _thresholds)
 	shells.set_clear_radius(renderer.clear_radius)
 	extras.update(
 		MachineExtras.counts(extras.kinds, session.state, view.stage),
 		view.stage,
 		renderer.clear_radius
 	)
-	var fresh: PackedInt32Array = renderer.take_felled()
+	var fresh: Array[ForestCells.TreeInfo] = renderer.streamer.take_felled()
 	if jumped:
 		effects.clear()
 		animals.clear()
-	elif not rig.is_flying() and _individual_trees():
-		_animate_felling(fresh)
+	else:
+		_animate_front(fresh)
 	rig.set_tool_level(session.state.tool_level)
 	rig.set_tool_hidden(session.is_finished())
 	var mood: WorldMood = WorldMood.compute(session.state.felled, session.defs.target_trees)
 	if look.set_mood(mood):
 		renderer.set_mood(mood)
-	rig.set_walk_radius(renderer.walk_radius())
 	_sync_inspector(session.events())
+	fleet.sync(session.state)
+	_store_player(session.state)
 
 
-## Linksklick an einem Bildschirmpunkt. true, wenn etwas gefällt oder der Umweltprüfer
-## bestochen wurde.
-func click_at(screen_pos: Vector2) -> bool:
-	if not GameManager.is_running() or GameManager.session.is_finished() or rig.is_flying():
+## Schreibt Spielerposition und Fahrzeug in den Spielstand (Autosave nimmt sie mit).
+func _store_player(st: GameState) -> void:
+	st.player_x = origin.world_x(rig.motion.pos)
+	st.player_z = origin.world_z(rig.motion.pos)
+	st.player_yaw = rig.yaw
+	fleet.store(st)
+
+
+# --- Bewegung, Ursprung, Teleport ---------------------------------------------------------
+
+
+## Stellt den Spieler an die Weltkoordinate (wx, wz) mit Blickrichtung [param yaw] (rad) und
+## lädt die Umgebung sofort.
+func teleport(wx: float, wz: float, yaw: float = 0.0) -> void:
+	if rig.in_vehicle():
+		fleet.leave_vehicle()
+	rig.motion.parachute = false
+	var delta: Vector3 = origin.recenter(wx, wz)
+	if delta != Vector3.ZERO:
+		_shift_all(delta)
+	effects.clear()
+	animals.clear()
+	rig.place(origin.to_local(wx, 0.0, wz), yaw, rig.pitch)
+	# Nicht in einem Stamm landen: ein winziger Bewegungsschritt schiebt aus allen Stämmen.
+	rig.move(PlayerMotion.Intent.new(), 1e-3)
+	_apply_view()
+	renderer.flush()
+	if GameManager.is_running():
+		_store_player(GameManager.session.state)
+
+
+## Ein Platz knapp vor der Rodungsfront: [wx, wz, Blickrichtung] (Blick in den Wald). Die
+## Richtung folgt dem Spieler (vom Ursprung aus gesehen), am Ursprung [param theta]. Steht dort
+## Wasser oder ein Steilhang (Gelände, M5.5 Teil 2), wird die Richtung leicht gedreht.
+func front_position(theta: float = 0.6) -> PackedFloat64Array:
+	var pw: PackedFloat64Array = player_world()
+	var th: float = theta
+	if pw[0] * pw[0] + pw[1] * pw[1] > 100.0:
+		th = atan2(pw[1], pw[0])
+	var first: PackedFloat64Array = PackedFloat64Array()
+	for i: int in 24:
+		var off: float = 0.07 * ceilf(i * 0.5) * (1.0 if i % 2 == 0 else -1.0)
+		var cand: PackedFloat64Array = _front_along(th + off)
+		if first.is_empty():
+			first = cand
+		if _front_usable(cand):
+			return cand
+	return first
+
+
+## Platz vor der Front entlang der Richtung [param th]: [wx, wz, Blickrichtung, Abstand
+## der Waldkante].
+func _front_along(th: float) -> PackedFloat64Array:
+	var rho: float = minf(renderer.clear_radius, renderer.pattern.max_effective_radius)
+	var dir: Vector2 = Vector2(cos(th), sin(th))
+	var r: float = maxf(rho * 0.5, 2.0)
+	var r_max: float = maxf(rho * 3.0, 50.0)
+	var step: float = maxf(rho * 0.01, ForestCells.SPACING * 0.5)
+	var prev: float = r
+	while r < r_max:
+		var p: Vector2 = dir * r
+		if renderer.is_forest_at(p.x, p.y):
+			break
+		prev = r
+		r += step
+	# Feiner nachsuchen (Halbierung zwischen dem letzten freien und dem ersten Waldpunkt).
+	for _i: int in 24:
+		if r - prev <= ForestCells.SPACING * 0.25:
+			break
+		var mid: float = (prev + r) * 0.5
+		var q: Vector2 = dir * mid
+		if renderer.is_forest_at(q.x, q.y):
+			r = mid
+		else:
+			prev = mid
+	var stand: float = maxf(r - 5.0, 0.0)
+	var yaw: float = atan2(-dir.x, -dir.y)
+	return PackedFloat64Array([dir.x * stand, dir.y * stand, yaw, r])
+
+
+## true, wenn am Platz trockener, flacher Boden ist und an der Waldkante Bäume stehen können.
+func _front_usable(c: PackedFloat64Array) -> bool:
+	var t: Terrain = renderer.terrain
+	if t.water_depth(c[0], c[1]) > 0.05 or t.slope_deg(c[0], c[1]) > 25.0:
 		return false
-	var r: Array[Vector3] = rig.ray(screen_pos)
+	var dist: float = Vector2(c[0], c[1]).length()
+	var dir: Vector2 = Vector2(c[0], c[1]) / dist if dist > 1e-3 else Vector2(1.0, 0.0)
+	for k: int in 3:
+		var p: Vector2 = dir * (c[3] + 2.0 + 4.0 * k)
+		if not t.tree_allowed(p.x, p.y, t.sample(p.x, p.y)):
+			return false
+	return true
+
+
+## Weit draußen im Wald (Debug, Zitter-Test): 1.000 km vom Ursprung in der Richtung mit dem
+## weitesten Waldumriss, höchstens 80 % des Umrisses.
+func far_position(distance: float = 1.0e6) -> PackedFloat64Array:
+	var best: float = 0.0
+	var best_r: float = 0.0
+	for i: int in 72:
+		var th: float = TAU * float(i) / 72.0
+		var orad: float = renderer.pattern.outline_radius(th)
+		if orad > best_r:
+			best_r = orad
+			best = th
+	var d: float = minf(distance, best_r * 0.8)
+	return PackedFloat64Array([cos(best) * d, sin(best) * d, best])
+
+
+## Debug-Aktion aus dem Debug-Menü.
+func debug_action(action: String) -> void:
+	match action:
+		"teleport_base":
+			rig.set_flying(false)
+			teleport(0.0, 0.0, BASE_YAW)
+		"teleport_front":
+			var f: PackedFloat64Array = front_position()
+			rig.set_flying(false)
+			teleport(f[0], f[1], f[2])
+		"teleport_far":
+			var g: PackedFloat64Array = far_position()
+			teleport(g[0], g[1], g[2])
+		"free_flight":
+			if rig.in_vehicle():
+				fleet.exit_vehicle()
+			rig.set_flying(not rig.is_flying())
+		"give_vehicles":
+			if GameManager.is_running():
+				var st: GameState = GameManager.session.state
+				for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
+					if not st.fleet_owned.has(v.id):
+						st.fleet_owned.append(v.id)
+	sync(true)
+
+
+## Hindernisse für Bodenfahrzeuge: Stämme und Felsen; mit arbeitendem Räumschild nur
+## Felsen (die Bäume fällt das Schild).
+func _vehicle_obstacles(center: Vector3, r: float) -> PackedVector3Array:
+	return renderer.streamer.obstacles(center, r, not fleet.blade_active())
+
+
+## Weltkoordinate der Füße (x, z) in 64 bit.
+func player_world() -> PackedFloat64Array:
+	return PackedFloat64Array([origin.world_x(rig.motion.pos), origin.world_z(rig.motion.pos)])
+
+
+## Verlagert den Render-Ursprung, falls der Spieler zu weit weg ist.
+func _maybe_rebase() -> void:
+	var delta: Vector3 = origin.maybe_rebase(rig.motion.pos)
+	if delta != Vector3.ZERO:
+		_shift_all(delta)
+
+
+func _shift_all(delta: Vector3) -> void:
+	rig.shift_origin(delta)
+	renderer.shift_origin(delta)
+	extras.shift_origin(delta)
+	fleet_view.shift_origin(delta)
+	inspector.position -= delta
+	effects.clear()
+	animals.clear()
+	animals.center_offset = Vector2(origin.x, origin.z)
+	shells.set_origin(Vector2(origin.x, origin.z))
+
+
+# --- Fällen -------------------------------------------------------------------------------
+
+
+## Reichweite des Werkzeugs in der Hand (m); im Fahrzeug die des Fahrzeug-Werkzeugs.
+func reach() -> float:
+	if rig.in_vehicle():
+		return rig.vehicle.def.tool_reach
+	return REACH_SAW if rig.tool_kind() == ToolSwing.Kind.SAW else REACH_AXE
+
+
+## Ein Schlag mit dem Werkzeug auf das Ziel im Fadenkreuz. true, wenn etwas gefällt bzw.
+## der Umweltprüfer bestochen wurde (oder im Finale übertaktet).
+func use_tool() -> bool:
+	if not GameManager.is_running() or GameManager.session.is_finished():
+		return false
+	_last_strike_ms = Time.get_ticks_msec()
+	if rig.in_vehicle():
+		return fleet.use_tool()
+	rig.swing_tool()
+	var r: Array[Vector3] = rig.ray(rig.aim_screen_position())
 	var from: Vector3 = r[0]
-	var dir: Vector3 = r[1]
-	var reach: float = rig.vantage.reach
-	var pick: ForestRenderer.Pick = renderer.pick(from, dir, reach, _individual_trees())
-	var t_ins: float = inspector.hit_distance(from, dir)
-	if t_ins >= 0.0 and t_ins <= reach and t_ins <= pick.distance:
+	var dir: Vector3 = r[1].normalized()
+	var t_ins: float = inspector.hit_distance(from, dir) if inspector.visible else -1.0
+	var pick: ForestRenderer.Pick = renderer.pick(from, dir, reach())
+	if t_ins >= 0.0 and t_ins <= INSPECTOR_REACH and t_ins <= pick.distance:
 		if GameManager.bribe_inspector():
 			inspector_feedback.emit(inspector.feedback_position())
 			sync()
 			return true
-	if pick.kind == ForestRenderer.PickKind.NONE:
-		return false
-	if pick.kind == ForestRenderer.PickKind.TREE:
-		renderer.promote(pick.tree)
+	if pick.kind != ForestRenderer.PickKind.TREE:
+		return strike_empty()
+	return strike_tree(pick.tree, from, pick.point, rig.tool_kind())
+
+
+## Ein Schlag auf den stehenden Baum [param tree] (Treffpunkt [param point], geschlagen von
+## [param from]) mit dem Werkzeug [param kind] (Geräusch): ein [method GameManager.click],
+## [HandFelled] trägt die gefällten Bäume ein (Kerbe, Kette oder Schneise).
+func strike_tree(
+	tree: ForestCells.TreeInfo, from: Vector3, point: Vector3, kind: ToolSwing.Kind
+) -> bool:
 	var state: GameState = GameManager.session.state
 	var capital_before: float = state.capital
 	var trees: float = GameManager.click()
 	if trees <= 0.0:
 		return false
-	_click_effects(pick, from)
+	strikes += 1
+	var strike: HandFelled.Strike = _hand.strike(
+		renderer.cells, tree, trees, renderer.streamer.is_standing, renderer.start_trees()
+	)
+	if strike.swath != null:
+		renderer.streamer.refresh_area(strike.swath.wx, strike.swath.wz, strike.swath.radius)
+	elif not strike.felled.is_empty():
+		renderer.streamer.refresh_trees(strike.felled)
+	AudioManager.play_tool_hit(kind)
+	var base: Vector3 = renderer.streamer.local_of(tree)
+	var toward: Vector3 = from - point
+	var flat: Vector3 = Vector3(toward.x, 0.0, toward.z).normalized()
+	effects.chips(base + flat * 0.45 + Vector3.UP * 1.1, toward)
+	rig.add_shake(SHAKE_CLICK)
+	_animate_hand(strike)
 	sync()
-	click_feedback.emit(pick.point + Vector3(0.0, 0.4, 0.0), state.capital - capital_before, trees)
+	click_feedback.emit(point + Vector3(0.0, 0.4, 0.0), state.capital - capital_before, trees)
 	return true
 
 
-## true, wenn am Bildschirmpunkt ein fällbarer Baum oder der Umweltprüfer liegt.
-func target_at(screen_pos: Vector2) -> bool:
-	if not GameManager.is_running() or rig.vantage == null or rig.is_flying():
+## Schlag ohne Baum: kein Ertrag (Konzept 3.1) – außer im Nanobot-Finale.
+func strike_empty() -> bool:
+	var session: GameSession = GameManager.session
+	if session.finale().active:
+		var state: GameState = session.state
+		var capital_before: float = state.capital
+		var trees: float = GameManager.click()
+		if trees > 0.0:
+			strikes += 1
+			sync()
+			var at: Vector3 = rig.camera().global_position + rig.forward() * 6.0
+			click_feedback.emit(at, state.capital - capital_before, trees)
+			return true
+	misses += 1
+	missed.emit()
+	return false
+
+
+## true, wenn im Fadenkreuz ein fällbarer Baum oder der Umweltprüfer in Reichweite liegt.
+func has_target() -> bool:
+	if not GameManager.is_running():
 		return false
-	var r: Array[Vector3] = rig.ray(screen_pos)
-	var reach: float = rig.vantage.reach
-	var t_ins: float = inspector.hit_distance(r[0], r[1])
-	if t_ins >= 0.0 and t_ins <= reach:
-		return true
-	var kind: ForestRenderer.PickKind = renderer.pick(r[0], r[1], reach, _individual_trees()).kind
-	return kind == ForestRenderer.PickKind.TREE or kind == ForestRenderer.PickKind.FOREST
+	var r: Array[Vector3] = rig.ray(rig.aim_screen_position())
+	var dir: Vector3 = r[1].normalized()
+	if inspector.visible:
+		var t_ins: float = inspector.hit_distance(r[0], dir)
+		if t_ins >= 0.0 and t_ins <= INSPECTOR_REACH:
+			return true
+	if rig.in_vehicle() and rig.vehicle.def.tool != "grapple":
+		return false
+	return renderer.pick(r[0], dir, reach()).kind == ForestRenderer.PickKind.TREE
 
 
-## Späne, Schwung und Wackler zum Klick; ab Stufe 3 Rauch und Späne in Bildgröße.
-func _click_effects(pick: ForestRenderer.Pick, eye: Vector3) -> void:
-	rig.swing_tool()
-	var toward: Vector3 = eye - pick.point
-	if pick.kind == ForestRenderer.PickKind.TREE:
-		var base: Vector3 = renderer.layout.positions[pick.tree]
-		var flat: Vector3 = Vector3(toward.x, 0.0, toward.z).normalized()
-		effects.chips(base + flat * 0.45 + Vector3.UP * 1.1, toward)
-		rig.add_shake(SHAKE_CLICK)
-	elif pick.kind == ForestRenderer.PickKind.FOREST:
-		var s: float = maxf(pick.distance * 0.012, 1.0)
-		effects.dust(pick.point, s, true)
-		effects.chips(pick.point, toward, s)
-		rig.add_shake(SHAKE_CLICK_FOREST)
-	else:
-		effects.chips(pick.point, toward, 0.6)
-		rig.add_shake(SHAKE_CLICK * 0.5)
+## Der anvisierte Baum (oder null), z. B. für Tests und Werkzeuge.
+func target_tree() -> ForestCells.TreeInfo:
+	var r: Array[Vector3] = rig.ray(rig.aim_screen_position())
+	var p: ForestRenderer.Pick = renderer.pick(r[0], r[1], reach())
+	return p.tree if p.kind == ForestRenderer.PickKind.TREE else null
 
 
-## Neu gefällte Einzelbäume kippen um (die nächsten zuerst); dazu ab und zu ein Tier.
-func _animate_felling(fresh: PackedInt32Array) -> void:
-	if fresh.is_empty():
-		return
-	var lay: ForestLayout = renderer.layout
+## Richtet den Blick auf den Stamm von [param t] (Brusthöhe).
+func aim_at(t: ForestCells.TreeInfo, height: float = 1.4) -> void:
+	var cam: Vector3 = rig.camera().global_position
+	var target: Vector3 = renderer.streamer.local_of(t) + Vector3(0.0, height, 0.0)
+	var d: Vector3 = target - cam
+	rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+
+
+## Stellt den Spieler [param dist] m vor den Baum [param t] (auf der Seite zur Kamera) und
+## richtet den Blick auf den Stamm.
+func step_to(t: ForestCells.TreeInfo, dist: float = 1.8) -> void:
+	var base: Vector3 = renderer.streamer.local_of(t)
+	var away: Vector3 = rig.motion.pos - base
+	away.y = 0.0
+	if away.length_squared() < 1e-6:
+		away = Vector3(0.0, 0.0, 1.0)
+	var stand: Vector3 = base + away.normalized() * dist
+	rig.place(Vector3(stand.x, 0.0, stand.z), rig.yaw, rig.pitch)
+	_apply_view()
+	aim_at(t)
+
+
+func _animate_hand(strike: HandFelled.Strike) -> void:
 	var eye: Vector3 = rig.camera().global_position
-	var cands: Array[int] = []
-	for id: int in fresh:
-		var p: Vector3 = lay.positions[id]
-		if Vector2(p.x - eye.x, p.z - eye.z).length() <= FALL_RANGE:
-			cands.append(id)
-	cands.sort_custom(
-		func(a: int, b: int) -> bool:
-			return (
-				lay.positions[a].distance_squared_to(eye)
-				< lay.positions[b].distance_squared_to(eye)
-			)
-	)
-	var started: int = 0
-	for id: int in cands:
-		if started >= FALLS_PER_SYNC:
+	var n: int = 0
+	for t: ForestCells.TreeInfo in strike.felled:
+		if n >= HAND_FALLS:
 			break
-		var pos: Vector3 = lay.positions[id]
+		var pos: Vector3 = renderer.streamer.local_of(t)
 		var away: Vector3 = Vector3(pos.x - eye.x, 0.0, pos.z - eye.z)
 		if away.length_squared() < 1e-4:
 			away = rig.forward()
-		# Schräg seitlich weg vom Spieler: so liest sich das Kippen am besten.
 		var side: float = _rng.randf_range(0.65, 1.15) * (1.0 if _rng.randf() < 0.5 else -1.0)
-		var dir: Vector3 = away.normalized().rotated(Vector3.UP, side)
-		var height: float = ForestLayout.TREE_HEIGHT * lay.height_scale(id)
 		if effects.fall_tree(
-			renderer.fall_mesh(id, eye),
-			renderer.leaf_tint(id),
+			renderer.streamer.fall_mesh(t, eye),
+			renderer.streamer.leaf_tint(t),
 			pos,
-			renderer.tree_basis(id),
-			dir,
-			height
+			renderer.streamer.tree_basis(t),
+			away.normalized().rotated(Vector3.UP, side),
+			ForestCells.TREE_HEIGHT * t.height_scale()
+		):
+			n += 1
+	if n > 0:
+		animals.notice_felling(eye, rig.forward(), renderer.clear_radius + 1.2)
+
+
+## An der Front gefallene Bäume nahe der Kamera kippen um (die nächsten zuerst).
+func _animate_front(fresh: Array[ForestCells.TreeInfo]) -> void:
+	if fresh.is_empty():
+		return
+	var eye: Vector3 = rig.camera().global_position
+	var started: int = 0
+	for t: ForestCells.TreeInfo in fresh:
+		if started >= FALLS_PER_SYNC:
+			break
+		var pos: Vector3 = renderer.streamer.local_of(t)
+		var away: Vector3 = Vector3(pos.x - eye.x, 0.0, pos.z - eye.z)
+		if away.length() > FALL_RANGE:
+			continue
+		if away.length_squared() < 1e-4:
+			away = rig.forward()
+		var side: float = _rng.randf_range(0.65, 1.15) * (1.0 if _rng.randf() < 0.5 else -1.0)
+		if effects.fall_tree(
+			renderer.streamer.fall_mesh(t, eye),
+			renderer.streamer.leaf_tint(t),
+			pos,
+			renderer.streamer.tree_basis(t),
+			away.normalized().rotated(Vector3.UP, side),
+			ForestCells.TREE_HEIGHT * t.height_scale()
 		):
 			started += 1
 	if started > 0:
-		animals.notice_felling(eye, rig.forward(), renderer.walk_radius() + 1.2)
+		animals.notice_felling(eye, rig.forward(), renderer.clear_radius + 1.2)
 
 
 ## Effekte vorführen, ohne den Spielstand zu ändern (Benchmark): die nächsten stehenden
-## Bäume vor der Kamera kippen (bis die Höchstzahl fällt), dazu Späne und ein Tier.
+## Bäume vor der Kamera kippen, dazu Späne und ein Tier.
 func demo_felling() -> void:
 	var free_slots: int = FellingEffects.MAX_FALLING - effects.falling_count()
 	if free_slots <= 0:
 		return
-	var lay: ForestLayout = renderer.layout
 	var eye: Vector3 = rig.camera().global_position
 	var fwd: Vector3 = rig.forward()
-	var cands: Array[int] = []
-	for id: int in lay.tree_count:
-		var d: Vector3 = lay.positions[id] - eye
-		var flat: Vector3 = Vector3(d.x, 0.0, d.z)
-		if renderer.clearing.is_standing(id) and flat.length() < 60.0:
-			if flat.normalized().dot(fwd) > 0.7:
-				cands.append(id)
+	var cands: Array[ForestCells.TreeInfo] = []
+	for t: ForestCells.TreeInfo in renderer.streamer.standing_near(eye, 60.0, 200):
+		var d: Vector3 = renderer.streamer.local_of(t) - eye
+		if Vector3(d.x, 0.0, d.z).normalized().dot(fwd) > 0.7:
+			cands.append(t)
 	cands.shuffle()
 	for i: int in mini(free_slots, cands.size()):
-		var id: int = cands[i]
-		var pos: Vector3 = lay.positions[id]
+		var t: ForestCells.TreeInfo = cands[i]
+		var pos: Vector3 = renderer.streamer.local_of(t)
 		var dir: Vector3 = Vector3(pos.x - eye.x, 0.0, pos.z - eye.z).normalized()
-		var height: float = ForestLayout.TREE_HEIGHT * lay.height_scale(id)
 		effects.fall_tree(
-			renderer.fall_mesh(id, eye),
-			renderer.leaf_tint(id),
+			renderer.streamer.fall_mesh(t, eye),
+			renderer.streamer.leaf_tint(t),
 			pos,
-			renderer.tree_basis(id),
+			renderer.streamer.tree_basis(t),
 			dir.rotated(Vector3.UP, 0.9),
-			height
+			ForestCells.TREE_HEIGHT * t.height_scale()
 		)
 		effects.chips(pos + Vector3.UP, eye - pos)
 	if animals.alive_count() < 2:
-		animals.spawn(eye, fwd, renderer.walk_radius() + 1.2)
+		animals.spawn(eye, fwd, renderer.clear_radius + 1.2)
 
 
 func _on_fall_impact(pos: Vector3, strength: float) -> void:
+	AudioManager.play_tree_fall(pos, strength)
 	var d: float = pos.distance_to(rig.camera().global_position)
 	rig.add_shake(SHAKE_IMPACT * strength * clampf(1.0 - d / SHAKE_IMPACT_RANGE, 0.0, 1.0))
 
 
-## Stufe 1–2: Einzelbäume anklicken (und vorziehen); ab Stufe 3 trifft der Klick ein
-## Waldstück (Plan 3.4).
-func _individual_trees() -> bool:
-	return rig.vantage == null or VantagePoint.index_of(rig.vantage.id) < INDIVIDUAL_STAGES
+# --- Bild ---------------------------------------------------------------------------------
 
 
 func _process(delta: float) -> void:
+	_maybe_rebase()
 	_apply_view()
+	_process_hold(delta)
 	_hover_acc += delta
 	if _hover_acc < HOVER_INTERVAL:
 		return
 	_hover_acc = 0.0
 	_emit_scale()
-	var active: bool = input_enabled and not _over_gui() and target_at(rig.aim_screen_position())
+	var active: bool = input_enabled and has_target()
 	if active != _target_active:
 		_target_active = active
 		target_changed.emit(active)
 
 
+func _process_hold(delta: float) -> void:
+	if not _holding or not input_enabled:
+		_hold_acc = 0.0
+		return
+	_hold_acc += delta
+	var period: float = 1.0 / HOLD_RATE
+	while _hold_acc >= period:
+		_hold_acc -= period
+		use_tool()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if (
+		input_enabled
+		and InputMap.has_action("interact")
+		and event.is_action_pressed("interact", false, true)
+	):
+		fleet.interact()
+		get_viewport().set_input_as_handled()
+		return
 	var mb: InputEventMouseButton = event as InputEventMouseButton
-	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
+	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if not input_enabled or _over_gui():
+	if not mb.pressed:
+		_holding = false
 		return
-	if rig.is_flying():
-		# Klick überspringt die Aufstiegsfahrt (fällt aber nichts).
-		rig.finish_flight()
-		get_viewport().set_input_as_handled()
+	if not input_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if click_at(rig.aim_screen_position()):
-		get_viewport().set_input_as_handled()
+	_holding = true
+	_hold_acc = 0.0
+	if Time.get_ticks_msec() - _last_strike_ms >= int(1000.0 / MAX_CLICK_RATE):
+		use_tool()
+	get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_holding = false
 
 
 ## Maßstab der Bildmitte melden (nur bei Änderung über 1 %).
@@ -347,9 +636,11 @@ func _emit_scale() -> void:
 	scale_changed.emit(info.x > 0.5, info.y, info.z)
 
 
-## (sichtbar 0/1, Meter je Bildpunkt, Kachelgröße) für die Bildmitte; ab Stufe 3.
+## (sichtbar 0/1, Meter je Bildpunkt, Kachelgröße) für die Bildmitte; ab
+## [constant SCALE_MIN_HEIGHT] Augenhöhe.
 func scale_info() -> Vector3:
-	if rig.vantage == null or rig.is_flying() or _individual_trees():
+	var h: float = rig.current_eye_height()
+	if h < SCALE_MIN_HEIGHT:
 		return Vector3.ZERO
 	var cam: Camera3D = rig.camera()
 	var vp_size: Vector2 = get_viewport().get_visible_rect().size
@@ -358,83 +649,71 @@ func scale_info() -> Vector3:
 	if dist <= 0.0:
 		return Vector3.ZERO
 	var mpp: float = ScaleMath.meters_per_pixel(dist, cam.fov, vp_size.y)
-	var stage: int = VantagePoint.index_of(rig.vantage.id)
-	return Vector3(1.0, mpp, renderer.tile_size(stage - INDIVIDUAL_STAGES))
-
-
-func _over_gui() -> bool:
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		return false
-	return get_viewport().gui_get_hovered_control() != null
+	# Gebrochene Stufe mit kleiner Toleranz: 300 m in float32 sind 299,99998 m.
+	var stage: int = floori(ViewEnvelope.stage_of(h) + 1e-4)
+	var level: int = clampi(stage - 2, 0, ForestRenderer.TILE_LEVELS.size() - 1)
+	return Vector3(1.0, mpp, renderer.tile_size(level))
 
 
 func _sync_inspector(e: GameSession.EventStatus) -> void:
-	if not rig.vantage.shows_inspector:
+	if rig.current_eye_height() > 30.0:
 		# In der Höhe wäre die Figur winzig; die HUD-Karte bleibt.
 		inspector.visible = false
 		return
 	if e.inspector_visible and not inspector.visible:
-		var dist: float = (
-			INSPECTOR_DISTANCE_FOOT if rig.vantage.can_walk() else INSPECTOR_DISTANCE_CABIN
-		)
 		var angle: float = _rng.randf_range(-0.35, 0.35)
 		var dir: Vector3 = rig.forward().rotated(Vector3.UP, angle)
-		inspector.place(rig.global_position, dir, minf(dist, maxf(renderer.walk_radius(), 5.0)))
+		inspector.place(rig.motion.pos, dir, INSPECTOR_DISTANCE)
+		inspector.position.y = renderer.ground_y(inspector.position)
 	inspector.visible = e.inspector_visible
 
 
 func _on_session_started(_offline: Simulation.OfflineResult) -> void:
 	_thresholds = PackedFloat64Array()
 	_jump_pending = true
-	rig.finish_flight()
+	_adopt_state(GameManager.session.state)
 	sync(true)
 
 
-## Lange Pause im Spiel: Der Überhang zählt als Sprung; eine eben begonnene Fahrt endet.
+## Übernimmt Spielerposition und von Hand gefällte Bäume aus dem Spielstand.
+func _adopt_state(st: GameState) -> void:
+	_hand = st.hand
+	renderer.hand = _hand
+	renderer.streamer.hand = _hand
+	renderer.set_felled_trees(_hand.pattern_felled(st.felled))
+	renderer.streamer.refresh_all()
+	var vehicle: String = st.player_vehicle
+	if rig.in_vehicle():
+		rig.exit_vehicle(rig.motion.pos, rig.yaw)
+	rig.motion.parachute = false
+	teleport(st.player_x, st.player_z, st.player_yaw)
+	st.player_vehicle = vehicle
+	fleet.adopt(st)
+
+
+## Lange Pause im Spiel: Der Überhang zählt als Sprung.
 func _on_offline_applied(_offline: Simulation.OfflineResult) -> void:
 	_jump_pending = true
-	rig.finish_flight()
 	sync(true)
 
 
-## Debug-Aktionen (Sprünge, Vorspulen) wechseln den Standort ohne Fahrt. Das Signal kommt
-## vor [signal GameManager.ticked].
+## Debug-Aktionen (Sprünge, Vorspulen) ohne Fall-Animation. Das Signal kommt vor
+## [signal GameManager.ticked].
 func _on_debug_applied(_action: String) -> void:
 	_jump_pending = true
-	rig.finish_flight()
 
 
-func _on_vantage_changed(vp: VantagePoint) -> void:
-	if vp == null:
-		return
-	_apply_view()
-	vantage_changed.emit(vp)
-
-
-func _on_flight_started(vp: VantagePoint) -> void:
-	inspector.visible = false
-	ascent_started.emit(vp)
-
-
-func _on_flight_finished(vp: VantagePoint) -> void:
-	_apply_view()
-	ascent_finished.emit(vp)
-	if not _syncing:
-		sync()
-
-
-## Überträgt die aktuelle Kamera-Lage auf Nebel, Himmel, Schatten und Boden (auch während
-## der Aufstiegsfahrt, deshalb jedes Bild).
+## Kamera-Lage auf Nebel, Himmel, Schatten, Boden und Streaming übertragen (jedes Bild).
 func _apply_view() -> void:
-	renderer.follow_view(rig.camera().global_position, rig.camera().far)
+	var cam: Camera3D = rig.camera()
+	var v: ViewEnvelope.View = rig.view()
+	var eye: Vector3 = cam.global_position if cam.is_inside_tree() else rig.motion.pos
+	renderer.follow_view(eye, cam.far, v.height)
+	extras.follow(eye)
 	var sun: DirectionalLight3D = look.sun
-	if sun != null:
-		var near_ground: bool = rig.current_eye_height() <= SHADOW_MAX_EYE_HEIGHT
-		if sun.shadow_enabled != near_ground:
-			look.set_shadows(near_ground)
-	var space: float = rig.space_factor()
-	var eye_h: float = rig.current_eye_height()
-	look.apply(rig.fog_density(), space, eye_h)
-	shells.follow(rig.camera().global_position, renderer.ground_half_size())
+	if sun != null and sun.shadow_enabled != v.shadows:
+		look.set_shadows(v.shadows)
+	look.apply(v.fog_density, v.space, v.height)
+	shells.follow(eye, renderer.ground_half_size())
 	var sun_dir: Vector3 = sun.global_transform.basis.z if sun != null else Vector3.UP
-	shells.apply(eye_h, space, sun_dir)
+	shells.apply(v.height, v.space, sun_dir)

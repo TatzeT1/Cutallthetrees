@@ -3,12 +3,13 @@ extends Node
 ## Benchmark-Szenario der bodennahen Ego-Sicht (M2 Schritt 3, Plan 3.4 „neu messen“).
 ## Start: `kahlschlag.exe -- --benchmark` (die Argumente stehen nach `--`, weil Godot selbst
 ## eine Option --benchmark hat). Optionen:
-##   --bench-seconds=5    Messzeit je Szenario (Standard 5 s, plus 1 s Aufwärmen; 31 Szenarien
-##                        dauern damit gut 3 Minuten)
+##   --bench-seconds=5    Messzeit je Szenario (Standard 5 s, plus 1 s Aufwärmen; 15 Szenarien
+##                        dauern damit gut 1,5 Minuten)
 ##   --bench-out=<ordner> Zielordner (Standard user://benchmark)
 ##   --quit-when-done     danach beenden
 ## Läuft auf einem neuen Spiel ohne Speichern (der Spielstand wird nie berührt), dreht die
-## Kamera je Szenario einmal im Kreis und schreibt CSV + Text (benchmark_<zeit>.* und
+## Kamera je Szenario einmal im Kreis (oder läuft geradeaus, M5.5: Streaming) und schreibt
+## CSV + Text (benchmark_<zeit>.* und
 ## benchmark_latest.*). fps unter llvmpipe/Xvfb sind bedeutungslos (Plan 1.4).
 
 const DEFAULT_OUT: String = "user://benchmark"
@@ -82,7 +83,17 @@ func _process(_delta: float) -> void:
 	if sc.effects:
 		world.demo_felling()
 	var t: float = maxf(_run.scenario_time() - _run.warmup_s, 0.0)
-	world.rig.set_look(deg_to_rad(sc.spin_deg_per_s * t), deg_to_rad(sc.pitch_deg))
+	if sc.speed > 0.0 and world.rig.in_vehicle():
+		# Im Fahrzeug geradeaus nach Osten (+x), feste Bahn.
+		var vm: VehicleMotion = world.rig.vehicle
+		vm.park(vm.pos.x + sc.speed * frame_ms / 1000.0, vm.pos.z, -PI * 0.5)
+		world.rig.place_vehicle()
+	elif sc.speed > 0.0:
+		# Geradeaus nach Osten (+x) durch den Wald, ohne Kollision (feste Bahn).
+		var p: Vector3 = world.rig.motion.pos + Vector3(sc.speed * frame_ms / 1000.0, 0.0, 0.0)
+		world.rig.place(p, -PI * 0.5, deg_to_rad(sc.pitch_deg))
+	else:
+		world.rig.set_look(deg_to_rad(sc.spin_deg_per_s * t), deg_to_rad(sc.pitch_deg))
 	if banner != null:
 		banner.text = (
 			tr("BENCH_RUNNING")
@@ -102,15 +113,27 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 	# Schlimmster Fall der Maschinen-Statisten (M5 Teil B): jede Art bei ihrer Höchstzahl.
 	for i: int in EXTRAS_PRODUCERS:
 		st.bought["p%d" % (i + 1)] = EXTRAS_STOCK
-	world.rig.position = Vector3.ZERO
+	world.rig.set_flying(sc.height > ViewEnvelope.EYE_HEIGHT + 0.01)
+	world.teleport(sc.wx, sc.wz, 0.0)
+	world.rig.set_height(sc.height)
 	world.renderer.set_lod_enabled(sc.lod)
+	if sc.fleet_all:
+		for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
+			if not st.fleet_owned.has(v.id):
+				st.fleet_owned.append(v.id)
 	world.sync(true)
-	world.rig.set_look(0.0, deg_to_rad(sc.pitch_deg))
+	world.rig.set_look(0.0 if sc.speed <= 0.0 else -PI * 0.5, deg_to_rad(sc.pitch_deg))
+	if sc.vehicle != "":
+		world.fleet.board_at_pose(sc.vehicle, sc.height)
+	world.renderer.flush()
 
 
 func _finish() -> void:
 	_finished = true
+	if world.rig.in_vehicle():
+		world.fleet.leave_vehicle()
 	world.renderer.set_lod_enabled(true)
+	world.rig.set_flying(false)
 	# Die Dateien sind technisch und sprachneutral (englische Feldnamen wie die CSV); auf
 	# dem Bildschirm erscheinen nur übersetzte Zeilen (siehe [method banner_text]).
 	var info: PackedStringArray = [
@@ -150,7 +173,7 @@ func _finish() -> void:
 	if banner != null:
 		banner.text = banner_text(abs_dir)
 	if quit_when_done:
-		get_tree().quit(0)
+		AudioManager.quit_tree(0)
 
 
 ## Bildschirmtext nach dem Lauf: Speicherort und je Szenario eine übersetzte Zeile.

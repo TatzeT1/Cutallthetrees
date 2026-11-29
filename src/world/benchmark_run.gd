@@ -8,6 +8,9 @@ const CSV_HEADER: String = (
 	"scenario,frames,avg_fps,low1_fps,avg_ms,p99_ms,max_ms,avg_visible_triangles,"
 	+ "max_visible_triangles,avg_draw_calls,standing_trees,avg_shadow_triangles"
 )
+## Standorte der Gelände-Szenarien (Weltmeter, Seed 20261128; siehe tools/terrain_stats.gd).
+const LAKE_SHORE: Vector2 = Vector2(1201.0, -303.0)
+const MESA_VIEW: Vector2 = Vector2(14177.0, 16895.0)
 
 
 ## Ein Messszenario.
@@ -16,8 +19,12 @@ class Scenario:
 	var id: String = ""
 	## Übersetzungs-Key des Namens (Banner).
 	var name_key: String = ""
-	## Gefällte Bäume (bestimmt Standort und Lichtung).
+	## Gefällte Bäume (bestimmt die Rodung).
 	var felled: float = 0.0
+	## Augenhöhe über Grund (m); über 1,7 m im Debug-Freiflug (M5.5: keine Standorte mehr).
+	var height: float = 1.7
+	## Laufen geradeaus (m/s) statt Drehen, z. B. Streaming beim Gehen.
+	var speed: float = 0.0
 	## Blick nach oben/unten (Grad).
 	var pitch_deg: float = 0.0
 	## Drehung um die Hochachse (Grad pro Sekunde Messzeit).
@@ -25,14 +32,31 @@ class Scenario:
 	var lod: bool = true
 	## Fäll-Effekte laufen dauernd mit (fallende Bäume, Späne, Tiere; M3 Teil C).
 	var effects: bool = false
+	## Standort in Weltmetern (M5.5 Teil 2: Gelände-Szenarien), sonst das Basislager.
+	var wx: float = 0.0
+	var wz: float = 0.0
+	## Fahrzeug, in dem gemessen wird (M5.5 Teil 3; "" = zu Fuß bzw. Freiflug).
+	var vehicle: String = ""
+	## Alle Fahrzeuge besitzen (sie stehen am Basislager).
+	var fleet_all: bool = false
 
-	static func make(p_id: String, p_felled: float, p_pitch: float, p_lod: bool = true) -> Scenario:
+	static func make(
+		p_id: String, p_felled: float, p_pitch: float, p_lod: bool = true, p_height: float = 1.7
+	) -> Scenario:
 		var s: Scenario = Scenario.new()
 		s.id = p_id
 		s.name_key = "BENCH_SCN_" + p_id.to_upper()
 		s.felled = p_felled
 		s.pitch_deg = p_pitch
 		s.lod = p_lod
+		s.height = p_height
+		return s
+
+	## Szenario, das geradeaus läuft (keine Drehung).
+	static func walking(p_id: String, p_felled: float, p_speed: float) -> Scenario:
+		var s: Scenario = make(p_id, p_felled, -4.0)
+		s.speed = p_speed
+		s.spin_deg_per_s = 0.0
 		return s
 
 
@@ -76,47 +100,54 @@ func _init(p_measure_s: float = 10.0, p_scenarios: Array[Scenario] = []) -> void
 	scenarios = p_scenarios if not p_scenarios.is_empty() else default_scenarios()
 
 
-## Standard-Szenarien: bodennahe Ego-Sicht (Stufe 1 zu Fuß, Stufe 2 Kabine, M2), Belastungs-
-## tests ohne LOD und für jede Aufstiegsstufe Start, Mitte und Ende (M3 Teil D, wie die
-## Screenshot-Serie bei 0/50/100 %: Start = vorige Grenze C_(s-1), Ende = knapp unter C_s,
-## [method ForestMapping.felled_at_progress]; ein Test vergleicht die Werte mit balance.json).
+## Standard-Szenarien (M5.5 Teil 1, freie Welt): zu Fuß an der Start-Lichtung, Laufen durch
+## den Wald (Streaming), Belastung ohne LOD, Fäll-Effekte und der Blick aus den Höhen der
+## bisherigen Standorte im Debug-Freiflug (60 m … 400 km, Fortschritt jeweils in der Mitte
+## der passenden Stufe, Neigung wie bisher).
 static func default_scenarios() -> Array[Scenario]:
 	var out: Array[Scenario] = []
 	out.append(Scenario.make("foot_start", 0.0, 0.0))
 	out.append(Scenario.make("foot_canopy", 0.0, 35.0))
 	out.append(Scenario.make("foot_clearing", 600.0, -5.0))
-	out.append(Scenario.make("foot_end", 999.0, -4.0))
-	out.append(Scenario.make("cabin_start", 1000.0, -6.0))
-	out.append(Scenario.make("cabin_mid", 6000.0, -8.0))
-	out.append(Scenario.make("cabin_edge", 11500.0, -4.0))
 	out.append(Scenario.make("foot_no_lod", 0.0, 0.0, false))
-	# M3 Teil C: Lichtung mit dauernd fallenden Bäumen, Spänen und fliehenden Tieren.
 	var felling: Scenario = Scenario.make("foot_felling", 600.0, 4.0)
 	felling.effects = true
 	felling.spin_deg_per_s = 0.0
 	out.append(felling)
-	# M3: Aufstiegsstufen 3–9 (Grundneigung des Standorts).
-	out.append(Scenario.make("lift_start", 1.3e4, -12.0))
-	out.append(Scenario.make("lift_mid", 5.0e4, -17.5))
-	out.append(Scenario.make("lift_end", 139860.0, -17.5))
-	out.append(Scenario.make("lift_no_lod", 5.0e4, -12.0, false))
-	out.append_array(_stage_triple("heli", 1.4e5, 6.0e5, 1.6983e6, -19.0))
-	out.append_array(_stage_triple("plane", 1.7e6, 7.0e6, 1.998e7, -21.0))
-	out.append_array(_stage_triple("cargo", 2.0e7, 8.0e7, 2.3976e8, -21.0))
-	out.append_array(_stage_triple("balloon", 2.4e8, 1.0e9, 2.7972e9, -22.0))
-	out.append_array(_stage_triple("capsule", 2.8e9, 1.2e10, 3.2967e10, -27.0))
-	out.append_array(_stage_triple("station", 3.3e10, 1.5e11, 3.8961e11, -32.0))
-	return out
-
-
-## Start, Mitte und Ende einer Aufstiegsstufe mit derselben Neigung.
-static func _stage_triple(
-	prefix: String, at_start: float, at_mid: float, at_end: float, pitch: float
-) -> Array[Scenario]:
-	var out: Array[Scenario] = []
-	out.append(Scenario.make(prefix + "_start", at_start, pitch))
-	out.append(Scenario.make(prefix + "_mid", at_mid, pitch))
-	out.append(Scenario.make(prefix + "_end", at_end, pitch))
+	# Laufen im Sprint durch dichten Wald und 2 km in 10 s (Streaming-Last wie ein Fahrzeug).
+	out.append(Scenario.walking("walk_forest", 0.0, PlayerMotion.SPRINT_SPEED))
+	out.append(Scenario.walking("stream_2km", 0.0, 200.0))
+	out.append(Scenario.make("fly_60m", 5.0e4, -17.5, true, 60.0))
+	out.append(Scenario.make("fly_60m_no_lod", 5.0e4, -12.0, false, 60.0))
+	out.append(Scenario.make("fly_300m", 6.0e5, -19.0, true, 300.0))
+	out.append(Scenario.make("fly_1500m", 7.0e6, -21.0, true, 1500.0))
+	out.append(Scenario.make("fly_5km", 8.0e7, -21.0, true, 5000.0))
+	out.append(Scenario.make("fly_20km", 1.0e9, -22.0, true, 20000.0))
+	out.append(Scenario.make("fly_100km", 1.2e10, -27.0, true, 100000.0))
+	out.append(Scenario.make("fly_400km", 1.5e11, -32.0, true, 400000.0))
+	# Gelände (M5.5 Teil 2, Seed 20261128): am Seeufer zu Fuß (Wasser, Ufer, Gras) und vor dem
+	# nächsten Tafelberg in 300 m Höhe (Clipmap-Ringe mit Steilwand).
+	var lake: Scenario = Scenario.make("lake_shore", 0.0, -4.0)
+	lake.wx = LAKE_SHORE.x
+	lake.wz = LAKE_SHORE.y
+	out.append(lake)
+	var mesa: Scenario = Scenario.make("mesa_view", 6.0e5, -8.0, true, 300.0)
+	mesa.wx = MESA_VIEW.x
+	mesa.wz = MESA_VIEW.y
+	out.append(mesa)
+	# Fuhrpark (M5.5 Teil 3): Pick-up mit 30 m/s durch die Rodung zur Front, Hubschrauber im
+	# Tiefflug über der Front und das Basislager mit allen abgestellten Fahrzeugen.
+	var drive: Scenario = Scenario.walking("drive_road", 2.0e5, 30.0)
+	drive.vehicle = "pickup"
+	out.append(drive)
+	var heli: Scenario = Scenario.make("heli_low", 2.0e6, -10.0, true, 40.0)
+	heli.vehicle = "helicopter"
+	heli.wx = 2600.0
+	out.append(heli)
+	var base: Scenario = Scenario.make("base_fleet", 3.0e5, -6.0)
+	base.fleet_all = true
+	base.wz = 70.0
+	out.append(base)
 	return out
 
 
@@ -170,7 +201,8 @@ func advance(frame_ms: float, tris: int, draws: int, standing: int, shadow_tris:
 		_draws_sum += draws
 		_shadow_sum += shadow_tris
 		_standing = standing
-	if _time >= warmup_s + measure_s:
+	# Mindestens ein gemessenes Bild (ein langes erstes Bild, z. B. Aufbau, endet sonst leer).
+	if _time >= warmup_s + measure_s and not _frame_ms.is_empty():
 		results.append(_finish())
 		_begin(_index + 1)
 		return true

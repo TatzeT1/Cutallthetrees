@@ -7,6 +7,11 @@ uniform float cloud_scale = 26000.0;
 uniform vec2 cloud_wind = vec2(9.0, 4.0);
 // Rodungsradius (m), um den herum die Wolken ausdünnen.
 uniform float cloud_clear_radius = 0.0;
+#ifndef WORLD_ORIGIN_DEFINED
+#define WORLD_ORIGIN_DEFINED
+// Gleitender Render-Ursprung (M5.5): Weltkoordinate = lokale Koordinate + world_origin.
+uniform vec2 world_origin = vec2(0.0);
+#endif
 
 float cl_hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);

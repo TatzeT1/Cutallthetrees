@@ -9,18 +9,32 @@ func _two() -> Array[BenchmarkRun.Scenario]:
 	return list
 
 
-func test_default_scenarios_cover_both_vantage_points() -> void:
+func test_default_scenarios_cover_foot_walk_and_heights() -> void:
 	var list: Array[BenchmarkRun.Scenario] = BenchmarkRun.default_scenarios()
-	assert_gte(list.size(), 5)
-	var stages: Dictionary[String, bool] = {}
-	var thresholds: PackedFloat64Array = Defs.load_file().zoom_thresholds()
+	assert_gte(list.size(), 10)
 	var has_no_lod: bool = false
+	var has_walk: bool = false
+	var heights: Dictionary[float, bool] = {}
+	var ids: Dictionary[String, bool] = {}
 	for sc: BenchmarkRun.Scenario in list:
-		stages[VantagePoint.for_stage(ForestMapping.stage_for(sc.felled, thresholds)).id] = true
 		assert_true(sc.name_key.begins_with("BENCH_SCN_"))
+		assert_false(ids.has(sc.id), "IDs eindeutig")
+		ids[sc.id] = true
 		has_no_lod = has_no_lod or not sc.lod
-	assert_true(stages.has("foot") and stages.has("harvester_cabin"), "beide Standorte")
+		has_walk = has_walk or sc.speed > 0.0
+		heights[sc.height] = true
+	assert_true(ids.has("foot_start"), "zu Fuß an der Start-Lichtung (Leistungsbudget)")
 	assert_true(has_no_lod, "Stress-Szenario ohne LOD")
+	assert_true(has_walk, "Laufen durch den Wald (Streaming)")
+	for k: int in range(2, ViewEnvelope.knot_count()):
+		assert_true(heights.has(ViewEnvelope.knot(k, 0)), "Höhe %s m" % ViewEnvelope.knot(k, 0))
+	# M5.5 Teil 3: Fuhrpark (Fahren, Tiefflug, Basislager mit allen Fahrzeugen).
+	var vehicles: Dictionary[String, String] = {}
+	for sc: BenchmarkRun.Scenario in list:
+		vehicles[sc.id] = sc.vehicle
+	assert_eq(vehicles.get("drive_road", "") as String, "pickup")
+	assert_eq(vehicles.get("heli_low", "") as String, "helicopter")
+	assert_true(ids.has("base_fleet"), "Basislager mit Fuhrpark")
 
 
 func test_run_through_scenarios() -> void:
@@ -101,39 +115,17 @@ func test_measure_time_has_minimum() -> void:
 	assert_false(run.is_done())
 
 
-## M3 Teil D: jede Aufstiegsstufe hat ein Szenario für Start, Mitte und Ende; Start und Ende
-## stimmen mit der Screenshot-Serie (0 % bzw. 100 %) überein.
-func test_default_scenarios_cover_every_stage_start_mid_end() -> void:
-	var list: Array[BenchmarkRun.Scenario] = BenchmarkRun.default_scenarios()
+## M5.5: Die Höhen-Szenarien zeigen den Fortschritt der passenden Maßstabsstufe (früher
+## Standort ↔ Stufe), also jeweils innerhalb der Stufe zur Höhen-Stützstelle.
+func test_height_scenarios_match_their_stage() -> void:
 	var thresholds: PackedFloat64Array = Defs.load_file().zoom_thresholds()
-	var by_id: Dictionary[String, BenchmarkRun.Scenario] = {}
-	for sc: BenchmarkRun.Scenario in list:
-		assert_false(by_id.has(sc.id), "Szenario-ID doppelt: %s" % sc.id)
-		by_id[sc.id] = sc
-	var prefixes: PackedStringArray = [
-		"foot", "cabin", "lift", "heli", "plane", "cargo", "balloon", "capsule", "station"
-	]
-	assert_eq(prefixes.size(), thresholds.size(), "ein Präfix je Stufe")
-	for s: int in prefixes.size():
-		var seen: int = 0
-		for sc: BenchmarkRun.Scenario in list:
-			if sc.lod and ForestMapping.stage_for(sc.felled, thresholds) == s:
-				seen += 1
-		assert_gte(seen, 3, "Stufe %d: mindestens drei Szenarien" % (s + 1))
-		var end_id: String = prefixes[s] + ("_edge" if prefixes[s] == "cabin" else "_end")
-		assert_true(by_id.has(end_id), "Ende von Stufe %d" % (s + 1))
-		if s >= 3:
-			var start: BenchmarkRun.Scenario = by_id[prefixes[s] + "_start"]
-			var end: BenchmarkRun.Scenario = by_id[end_id]
-			assert_almost_eq(
-				start.felled,
-				ForestMapping.felled_at_progress(s, 0.0, thresholds),
-				1e-6 * start.felled,
-				"Start Stufe %d = 0 %%" % (s + 1)
-			)
-			assert_almost_eq(
-				end.felled,
-				ForestMapping.felled_at_progress(s, 1.0, thresholds),
-				1e-6 * end.felled,
-				"Ende Stufe %d = 100 %%" % (s + 1)
-			)
+	for sc: BenchmarkRun.Scenario in BenchmarkRun.default_scenarios():
+		if sc.height <= ViewEnvelope.EYE_HEIGHT + 0.01 or sc.vehicle != "":
+			continue
+		var stage: int = ForestMapping.stage_for(sc.felled, thresholds)
+		assert_almost_eq(
+			ViewEnvelope.knot(stage, 0),
+			sc.height,
+			1e-6,
+			"%s: Höhe zur Stufe %d" % [sc.id, stage + 1]
+		)

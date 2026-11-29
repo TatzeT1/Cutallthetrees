@@ -386,3 +386,42 @@ func test_decode_result_fail_sets_problem_and_error() -> void:
 	assert_eq(r.error, "leer")
 	assert_null(r.state, "kein Spielstand bei Fehler")
 	assert_false(r.migrated)
+
+
+## M5.5 Teil 1: Version 2 mit Spielerposition und von Hand gefällten Bäumen.
+func test_v1_migrates_to_v2_at_base_camp() -> void:
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(
+		'{"version": 1, "capital": 5, "felled": 1234}', null, 100.0
+	)
+	assert_true(r.ok, r.error)
+	assert_true(r.migrated)
+	assert_eq(r.state.version, 2)
+	assert_eq(r.state.player_x, 0.0, "alte Stände starten am Basislager")
+	assert_eq(r.state.player_z, 0.0)
+	assert_true(r.state.hand.is_empty())
+	assert_eq(r.state.felled, 1234.0)
+
+
+func test_v2_roundtrip_player_and_hand_felled() -> void:
+	var s: GameState = GameState.new()
+	s.felled = 99.0
+	s.player_x = -123456.75
+	s.player_z = 987654.5
+	s.player_yaw = -2.5
+	s.hand.add_tree(ForestCells.cell_key(-4, 9), 500.0)
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(SaveCodec.serialize(s, 1.0), null, 1.0)
+	assert_true(r.ok, r.error)
+	assert_eq(r.state.player_x, -123456.75, "negative Koordinaten bleiben")
+	assert_eq(r.state.player_z, 987654.5)
+	assert_almost_eq(r.state.player_yaw, -2.5, 1e-12)
+	assert_true(r.state.hand.has_tree(ForestCells.cell_key(-4, 9)))
+	var bad: GameState = GameState.from_dict(
+		{"player": {"x": "a", "z": INF, "yaw": 1e9}, "hand_felled": [1, 2]}
+	)
+	assert_eq(bad.player_x, 0.0)
+	assert_eq(bad.player_z, 0.0)
+	assert_between(bad.player_yaw, -PI, PI)
+	assert_true(bad.hand.is_empty())
+	var copy: GameState = s.copy()
+	assert_true(copy.hand.has_tree(ForestCells.cell_key(-4, 9)), "Kopie ist tief")
+	assert_ne(copy.hand, s.hand)

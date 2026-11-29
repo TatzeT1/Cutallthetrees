@@ -19,14 +19,15 @@ varying vec3 world_pos;
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float dd = length(wp.xz);
+	// Erdkrümmung um die Kamera (die Welt ist frei begehbar, M5.5).
+	float dd = length(wp.xz - CAMERA_POSITION_WORLD.xz);
 	wp.y += cloud_height - dd * dd / (2.0 * earth_radius);
 	world_pos = wp;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
 }
 
 void fragment() {
-	vec2 p = world_pos.xz;
+	vec2 p = world_pos.xz + world_origin;
 	float cam_d = length(VERTEX);
 	float px_ang = length(fwidth(VERTEX / cam_d));
 	float px = max(cam_d * px_ang / max(abs(dot(VERTEX / cam_d, NORMAL)), 0.05), 1.0);
@@ -47,7 +48,8 @@ void fragment() {
 	col = mix(col, cloud_shade * 0.92, rim * 0.5);
 	// Am Erdrand (streifender Blick) im Atmosphären-Dunst.
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world_pos);
-	vec3 n = normalize(vec3(world_pos.x / earth_radius, 1.0, world_pos.z / earth_radius));
+	vec2 rel = world_pos.xz - CAMERA_POSITION_WORLD.xz;
+	vec3 n = normalize(vec3(rel.x / earth_radius, 1.0, rel.y / earth_radius));
 	float graze = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 4.0);
 	col = mix(col, limb_color, graze * 0.6);
 	ALBEDO = col;

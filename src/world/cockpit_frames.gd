@@ -16,8 +16,18 @@ extends RefCounted
 ## Draw-Call), dazu Paket-Modelle ([AssetMap]-Rollen `cockpit_*`, `station_*`; Kenney Car
 ## Kit, Kenney Nature Kit, Quaternius Ultimate Space Kit, CC0) als verschmolzene Meshes mit
 ## demselben Toon-Material. Koordinaten in Metern relativ zum Auge (−Z = vorn, +Y = oben),
-## gebaut für die Nahebene [constant VantagePoint.FRAME_BASE_NEAR]; das Rig skaliert sie mit
-## [method VantagePoint.frame_scale]. Kein Schattenwurf, kein Nebel.
+## gebaut für die Nahebene [constant FRAME_BASE_NEAR]; bei größerer Nahebene werden sie um
+## denselben Faktor vergrößert ([method frame_scale]). Kein Schattenwurf, kein Nebel.
+##
+## Seit M5.5 (freie Welt) gibt es keine festen Standorte mehr; die Rahmen gehören künftig zu
+## den Fahrzeugen (Teil 3, Konzept 9: Kabine → Harvester/Pick-up/Bulldozer, Kanzel →
+## Hubschrauber, Hochdecker → Kleinflugzeug, …).
+
+## Rahmen-Arten ([constant Frame.TOOL] = Werkzeug in der Hand, zu Fuß).
+enum Frame { TOOL, CABIN, PLATFORM, HELICOPTER, PLANE, CARGO, BALLOON, CAPSULE, STATION }
+
+## Nahebene, für die die Rahmen-Geometrie gebaut ist.
+const FRAME_BASE_NEAR: float = 0.08
 
 ## Gemeinsame Farbwelt der Cockpits (sRGB).
 const NAVY: Color = Color(0.3, 0.37, 0.56)
@@ -56,28 +66,33 @@ const LIFT_CONE: String = "cockpit_cone"
 const MASCOT: String = "cockpit_mascot"
 
 
-## Baut den Rahmen [param frame] (ein Node3D mit Teilen). [constant VantagePoint.Frame.TOOL]
+## Baut den Rahmen [param frame] (ein Node3D mit Teilen). [constant Frame.TOOL]
 ## liefert das Werkzeug ([HeldTool]), das das Rig an die Kamera hängt.
-static func build(frame: VantagePoint.Frame) -> Node3D:
+static func build(frame: Frame) -> Node3D:
 	match frame:
-		VantagePoint.Frame.TOOL:
+		Frame.TOOL:
 			return HeldTool.new()
-		VantagePoint.Frame.CABIN:
+		Frame.CABIN:
 			return _cabin()
-		VantagePoint.Frame.PLATFORM:
+		Frame.PLATFORM:
 			return _platform()
-		VantagePoint.Frame.HELICOPTER:
+		Frame.HELICOPTER:
 			return _helicopter()
-		VantagePoint.Frame.PLANE:
+		Frame.PLANE:
 			return _plane()
-		VantagePoint.Frame.CARGO:
+		Frame.CARGO:
 			return _cargo()
-		VantagePoint.Frame.BALLOON:
+		Frame.BALLOON:
 			return _balloon()
-		VantagePoint.Frame.CAPSULE:
+		Frame.CAPSULE:
 			return _capsule()
 		_:
 			return _station()
+
+
+## Vergrößerung eines Rahmens für die Nahebene [param near].
+static func frame_scale(near: float) -> float:
+	return maxf(near / FRAME_BASE_NEAR, 1.0)
 
 
 ## Dreiecke aller Meshes eines Rahmens (Tests, Leistungsbudget).

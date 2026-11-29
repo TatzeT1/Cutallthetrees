@@ -36,7 +36,7 @@ jobs:
         run: pip install "gdtoolkit==4.*"
 
       - name: verify.sh
-        run: GODOT="${GODOT:-godot}" scripts/verify.sh
+        run: VERIFY_FULL=1 GODOT="${GODOT:-godot}" scripts/verify.sh
 
       - name: Screenshots + Logs hochladen
         if: always()

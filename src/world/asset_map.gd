@@ -13,6 +13,7 @@ extends RefCounted
 ##   blühen, d. h. eine Blütenfarbe statt Laubfarbe bekommen; Standard false)
 ## - `leaf_tints`, `bloom_tints`: Palettennamen (Instanzfarben)
 ## - `stumps`: Rollen; `undergrowth`, `clump_crowns`: [{role, weight}]
+## - `rocks` (optional, M5.5 Teil 2): Rollen der Steine – erst Felsbrocken, dann kleiner Stein
 ## - Rollen optional mit `sway` (Wind, m an der Spitze) bzw. `animation` (nur `scene`)
 ## - `fleeing_animals`: [{role, weight, speed_mps}] (M3 Teil C, Szenen mit Animation)
 ## - `machine_extras`: [{id, producer, roles | procedural, stages: [von, bis] (1-basiert),
@@ -34,6 +35,7 @@ const TOP_FIELDS: PackedStringArray = [
 	"bloom_tints",
 	"stumps",
 	"undergrowth",
+	"rocks",
 	"clump_crowns",
 	"fleeing_animals",
 	"machine_extras",
@@ -51,6 +53,7 @@ var tree_variants: Array[TreeVariant] = []
 var leaf_tints: Array[Color] = []
 var bloom_tints: Array[Color] = []
 var stumps: PackedStringArray = []
+var rocks: PackedStringArray = []
 var undergrowth: Array[Weighted] = []
 var clump_crowns: Array[Weighted] = []
 var fleeing_animals: Array[Animal] = []
@@ -231,6 +234,13 @@ func _parse(data: Dictionary) -> void:
 	else:
 		_err("stumps", "fehlt oder ist leer")
 	undergrowth = _weighted(data.get("undergrowth", null), "undergrowth")
+	var rk: Variant = data.get("rocks", [])
+	if rk is Array:
+		for r: Variant in rk:
+			_require_role(str(r), "rocks")
+			rocks.append(str(r))
+	else:
+		_err("rocks", "muss eine Liste sein")
 	clump_crowns = _weighted(data.get("clump_crowns", null), "clump_crowns")
 	_parse_animals(data.get("fleeing_animals", null))
 	_parse_extras(data.get("machine_extras", []))

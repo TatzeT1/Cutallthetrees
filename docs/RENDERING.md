@@ -1,6 +1,6 @@
-# Rendering – Messwerte je Aufstiegsstufe (M3, M5)
+# Rendering – Messwerte (M3, M5, M5.5)
 
-Stand: 2026-11-28 (M3 Teil D, Nachmessungen M5 Teil A und Teil B siehe unten). Quelle: Ego-Benchmark (`kahlschlag -- --benchmark`,
+Stand: 2026-11-28 (M3 Teil D, Nachmessungen M5 Teil A und Teil B; **seit M5.5 freie Welt: aktuelle Werte in den Abschnitten „M5.5 Teil 2“ und „M5.5 Teil 3“ unten**, die Tabellen je Aufstiegsstufe sind historisch). Quelle: Ego-Benchmark (`kahlschlag -- --benchmark`,
 `src/world/ego_benchmark.gd`, Szenarien in `src/world/benchmark_run.gd`).
 
 ## Wie gemessen wurde
@@ -72,10 +72,10 @@ Atmosphären-Hülle.
 |---|---|---|
 | Nahbäume (dynamisch, stehende Bäume; Schatten selbst bis 16 m, danach über das Mittelmodell) | bis 28 m | Quaternius CommonTree 3/4/5 (3.505 / 4.066 / 3.182), Kenney-Palme |
 | Mittelbäume je Chunk und Art | bis 110 m | Kenney `tree_default`/`tree_oak`/`tree_plateau`/`tree_palmTall` (114–215) |
-| Fern-LOD je Chunk | bis 360 m | Kenney `tree_fat` (50) |
+| Fern-LOD je Chunk | bis 330–415 m um die Kamera (M5.5) | Kenney `tree_fat` (50) |
 | Stümpfe, liegende Stämme | bis 150 m | Kenney (96 / 120) |
 | Unterholz | bis 55 m | Quaternius Farn, Großblatt, Blütenbusch, Blumen (288–1.368) |
-| Baumgruppen-Kacheln | 360 m – 16,9 km | 8 Kenney-Kronen bzw. Kronendach-Hügel (~40) |
+| Baumgruppen-Kacheln | 372 m – 16,9 km um die Kamera (M5.5: Blöcke) | 8 Kenney-Kronen bzw. Kronendach-Hügel (~40) |
 | Boden | bis zur Fernebene | Polar-Gitter (~37.000), Shader zeichnet Rodung, Felder, Kronendach, Wolkenschatten |
 | Wolkenschicht (M5) | ab Frachtflugzeug, bis zur Fernebene | Polar-Gitter (~16.000), halbtransparent |
 | Atmosphären-Hülle | ab Kapsel | Polar-Gitter (~16.000), additiv |
@@ -179,6 +179,140 @@ Woher die neuen Dreiecke kommen:
 Pixel-Last (nur lokal messbar, Playtest #4): Die Rauchsäulen sind undurchsichtige Toon-Meshes
 (keine Transparenz), der Laser ist unbeleuchtet. Die Mechs laufen als animierte Szenen
 (höchstens 6, Skinning auf der GPU).
+
+## M5.5 Teil 1 – freie Welt (Streaming um die Kamera)
+
+Keine festen Standorte mehr: Einzelbäume streamen in Chunks um die Kamera
+(`src/world/forest_streamer.gd`), Baumgruppen-Kacheln liegen in Blöcken um die Kamera, und die
+Sicht folgt stetig der Augenhöhe (`src/core/view_envelope.gd`). Neue Benchmark-Szenarien:
+zu Fuß wie bisher, `walk_forest` (Sprint 8,5 m/s geradeaus durch dichten Wald), `stream_2km`
+(2 km in 10 s, Streaming-Last wie ein Fahrzeug) und `fly_60m` … `fly_400km` im Debug-Freiflug
+(Höhen der früheren Standorte, Fortschritt in der Mitte der passenden Stufe). Messung wie oben
+(llvmpipe, Xvfb, 1600 × 900, 2 s je Szenario, 15 Szenarien):
+
+| Szenario | gefällt | sichtbar (Mio.) | Schatten (Mio.) | zusammen | Draw-Calls | stehende Einzelbäume |
+|---|---|---|---|---|---|---|
+| `foot_start` (Start-Lichtung) | 0 | 1,66 | 0,72 | **2,38** | 240 | 30.702 |
+| `foot_canopy` | 0 | 1,68 | 0,68 | 2,36 | 240 | 30.702 |
+| `foot_clearing` | 600 | 1,19 | 0,49 | 1,68 | 233 | 30.103 |
+| `foot_felling` | 600 | 1,20 | 0,37 | 1,57 | 253 | 30.103 |
+| `walk_forest` | 0 | 1,42 | 0,58 | 2,00 | 192 | 31.214 |
+| `stream_2km` | 0 | 0,46 | 0,11 | 0,57 | 66 | 5.120 |
+| `fly_60m` | 50.000 | 0,85 | – | 0,85 | 107 | 388 |
+| `fly_300m` | 600.000 | 0,53 | – | 0,53 | 69 | 0 |
+| `fly_1500m` | 7 Mio. | 0,40 | – | 0,40 | 50 | 0 |
+| `fly_5km` | 80 Mio. | 0,24 | – | 0,24 | 32 | 0 |
+| `fly_20km` | 1 Mrd. | 0,13 | – | 0,13 | 20 | 0 |
+| `fly_100km` / `fly_400km` | 12 / 150 Mrd. | 0,09 | – | 0,09 | 7 | 0 |
+
+Belastungstests ohne LOD: `foot_no_lod` 8,71 Mio. sichtbar + 0,60 Mio. Schatten, 354 Draw-Calls;
+`fly_60m_no_lod` 9,77 Mio., 114 Draw-Calls (kein Budgetfall).
+
+**Abnahme Teil 1 (≤ 2,5 Mio. zu Fuß inkl. Schatten) erfüllt: `foot_start` 2,38 Mio.** (vorher
+2,47 Mio.). Zwei Befunde beim Umbau:
+- **Kachel-Nah/Fern je Kachel statt je Block:** Ein Block der ersten Ebene ist 384 m groß; über
+  `visibility_range` des Blocks wären Kacheln am Lochrand (372 m) als Nah-Gruppe (1.177 Dreiecke)
+  statt als Kronendach-Hügel (42) gezeichnet worden – rund +1 Mio. Dreiecke. Jetzt entscheidet
+  der Abstand jeder Kachel beim Filtern (alle 24 m Kamerabewegung neu), ob sie im Nah- oder im
+  Fern-MultiMesh steht; wie vorher erscheinen Nah-Gruppen erst, wenn der Einzelbaum-Radius in
+  der Höhe schrumpft.
+- **Lade-Radius = Einzelbaum-Radius − halber Chunk:** Chunks werden geladen, wenn ihr nächster
+  Punkt näher als 330 m liegt; die Bäume reichen damit je nach Richtung 330–415 m weit, im
+  Mittel wie der frühere 360-m-Kreis (30.700 statt 28.500 stehende Bäume, ohne Abzug ~34.000).
+  Das Kachel-Loch bleibt bei 360 + 12 m.
+
+Streaming: Chunk-Daten und Instanz-Puffer baut der `WorkerThreadPool`; der Hauptthread übernimmt
+höchstens 2 fertige Chunks je Bild (`ForestStreamer.build_ms_main` misst die Zeit dafür). Beim
+Laufen (8,5 m/s) kommen ~1,7 neue Chunks je Sekunde, bei `stream_2km` (200 m/s) ~40 je Sekunde (bei 60 fps reichen 2 je Bild für 120).
+fps und Ruckler sind unter llvmpipe nicht aussagekräftig; den Lauf über 2 km ohne Ruckler
+> 50 ms misst der User lokal (Playtest-Frage).
+
+## M5.5 Teil 2 – Gelände, Wasser, Boden
+
+Neu im Bild: Geometrie-Clipmap des Bodens (14 Ringe à 64 × 64 Zellen, 2 m … 16 km, ~88.000
+Dreiecke, 14 Draw-Calls; die Höhe rechnet der Vertex-Shader aus `terrain.gdshaderinc`, dahinter
+das flache Polar-Netz mit Loch), Wasserspiegel (eine Scheibe, 1 Draw-Call, die Tiefe kommt aus
+der Höhenfunktion – keine Tiefentextur), Grasbüschel (56 × 56 à 12 Dreiecke ≈ 38.000, 1 Draw-Call,
+Platzierung im Vertex-Shader, kein CPU-Aufwand), Steine (je Chunk und Art ein MultiMesh bis
+170 m). Dafür sinkt die Nah-Kapazität der Quaternius-Bäume von 420 auf 320 (Konzept 6.4/11).
+Neue Szenarien: `lake_shore` (zu Fuß am Seeufer, Wasser, Ufer, Gras) und `mesa_view` (Freiflug
+300 m vor dem nächsten Tafelberg). Messung wie oben (llvmpipe, Xvfb, 1,5 s je Szenario):
+
+| Szenario | gefällt | sichtbar (Mio.) | Schatten (Mio.) | zusammen | Draw-Calls | stehende Einzelbäume |
+|---|---|---|---|---|---|---|
+| `foot_start` (Start-Lichtung) | 0 | 1,72 | 0,72 | **2,44** | 271 | 29.861 |
+| `foot_canopy` | 0 | 1,77 | 0,68 | 2,45 | 274 | 29.861 |
+| `foot_clearing` | 600 | 1,28 | 0,46 | 1,74 | 266 | 29.262 |
+| `foot_felling` | 600 | 1,28 | 0,37 | 1,64 | 289 | 29.262 |
+| `walk_forest` | 0 | 1,58 | 0,58 | 2,17 | 239 | 29.861 |
+| `stream_2km` | 0 | 0,35 | 0,00 | 0,35 | 46 | 6.144 |
+| `lake_shore` (neu) | 0 | 1,29 | 0,52 | 1,81 | 230 | 23.257 |
+| `fly_60m` | 50.000 | 0,90 | – | 0,90 | 141 | 788 |
+| `fly_300m` | 600.000 | 0,60 | – | 0,60 | 83 | 0 |
+| `mesa_view` (neu, Hochland) | 600.000 | 1,15 | – | 1,15 | 134 | 0 |
+| `fly_1500m` | 7 Mio. | 0,48 | – | 0,48 | 67 | 0 |
+| `fly_5km` | 80 Mio. | 0,31 | – | 0,31 | 44 | 0 |
+| `fly_20km` | 1 Mrd. | 0,18 | – | 0,18 | 30 | 0 |
+| `fly_100km` / `fly_400km` | 12 / 150 Mrd. | 0,11 | – | 0,11 | 10–11 | 0 |
+
+Belastungstests ohne LOD: `foot_no_lod` 7,21 Mio. sichtbar + 0,56 Mio. Schatten, 386 Draw-Calls;
+`fly_60m_no_lod` 9,46 Mio., 137 Draw-Calls (kein Budgetfall).
+
+**Abnahme Teil 2 (≤ 2,7 Mio. zu Fuß inkl. Schatten) erfüllt: `foot_start` 2,44 Mio.** (Teil 1:
+2,38 Mio.; + Clipmap, Gras und Wasser ≈ 0,13 Mio., − Nah-Kapazität 320). Die Draw-Calls bleiben
+unter 400. Das Gelände nach Nachtrag 6.1b (Hochland, Gebirge bis ~2.500 m, Höhenstufen) kostet
+keine zusätzliche Geometrie; die Clipmap-Hüllquader reichen bis 3.600 m. Befunde beim Umbau:
+- **Clipmap ohne Schürzen:** Jeder Ring rastet auf seine doppelte Zellgröße ein; damit liegt der
+  Rand des feineren Rings immer auf ganzen Zellen des gröberen, und das Loch kann nur um eine
+  Zelle wandern (neun fertige Netze statt Neubau beim Laufen). An den Ringrändern mittelt der
+  Vertex-Shader die Höhe der ungeraden Randpunkte aus ihren Nachbarn – die Kante liegt genau auf
+  der Kante des gröberen Rings, es gibt keine Risse.
+- **Parität CPU ↔ GPU:** Die Detailkachel hat die Periode des gleitenden Ursprungs (2.048 m) und
+  wird im Shader mit lokalen Koordinaten über `texelFetch` gelesen und von Hand bilinear
+  interpoliert; Hügel, Flüsse und Tafelberge rechnen beide Seiten mit denselben float32-Koeffizienten.
+  Bäume, Stümpfe und Steine sitzen damit sichtbar auf dem Boden (Test: 10.000 Zufallszellen ≤ 10 cm);
+  auf groben Ringen (ab ~250 m) weicht das Dreiecksnetz um einige Dezimeter von der Formel ab.
+- **Kacheln an Steilwänden** stehen nicht mehr: 86-m-Kacheln am Tafelberg-Rand standen als
+  grüne Klötze vor der Felswand.
+- **Wasser in jeder Entfernung** (Nachtrag 6.1b): Kacheln, die Wasser oder einen Flussarm
+  überdecken, entfallen; Seen (nach der Netzhöhe) und Flussarme (analytisch, mindestens ein
+  Bildpunkt breit) zeichnet der Boden-Shader auch jenseits des Wasserspiegels (30 km bzw. 40 km
+  Augenhöhe). Die Kachel-Prüfung (Mitte + 4 Ecken) kostet im Gebirge bis ~40 ms je Block auf dem
+  Hauptthread; in Teil 6 in den Worker-Thread verschieben.
+- **Uferstreifen** nur bis ~1,5 km: weiter weg liegen die groben Ringe über dem echten Ufer, der
+  Streifen zeichnete dort dunkle Ringe ohne Wasser.
+
+## M5.5 Teil 3 – Fuhrpark
+
+Neu im Bild: Außenmodelle der Fahrzeuge (je ein verschmolzenes Mesh mit dem Toon-Material,
+ein Draw-Call; Pick-up 6.432 Dreiecke, Hubschrauber 1.041 + Rotor, Kleinflugzeug 584 + Propeller,
+Frachtjet 1.772, Raumgleiter 280, Orbitalfähre 264, Bulldozer/Harvester wie die Statisten),
+Basislager (Parkplatz, Landeplätze, Flugfeld, Windsack: drei Meshes) und Feldbüro (Container,
+Fahne, Bahn), im Fahrzeug der Cockpitrahmen statt des Werkzeugs (wenige Tausend Dreiecke, kein
+Schatten). Neue Szenarien: `drive_road` (Pick-up mit 30 m/s durch die Rodung), `heli_low`
+(Hubschrauber in 40 m über der Front, 2 Mio. gefällt) und `base_fleet` (zu Fuß am Basislager mit
+allen acht Fahrzeugen). Messung wie oben (llvmpipe, Xvfb, 1,5 s je Szenario):
+
+| Szenario | gefällt | sichtbar (Mio.) | Schatten (Mio.) | zusammen | Draw-Calls | stehende Einzelbäume |
+|---|---|---|---|---|---|---|
+| `foot_start` (Start-Lichtung) | 0 | 1,72 | 0,72 | **2,44** | 271 | 29.861 |
+| `foot_canopy` | 0 | 1,77 | 0,68 | 2,45 | 274 | 29.861 |
+| `foot_clearing` | 600 | 1,27 | 0,46 | 1,73 | 266 | 29.262 |
+| `walk_forest` | 0 | 1,57 | 0,60 | 2,17 | 240 | 29.861 |
+| `lake_shore` | 0 | 1,29 | 0,52 | 1,81 | 230 | 23.257 |
+| `drive_road` (neu, Pick-up) | 200.000 | 0,72 | – | 0,72 | 117 | 0 |
+| `heli_low` (neu, 40 m) | 2 Mio. | 1,01 | – | 1,01 | 177 | 16.527 |
+| `base_fleet` (neu, 8 Fahrzeuge) | 300.000 | 0,78 | 0,01 | 0,79 | 134 | 0 |
+| `fly_60m` | 50.000 | 0,88 | – | 0,88 | 141 | 788 |
+| `fly_1500m` | 7 Mio. | 0,47 | – | 0,47 | 67 | 0 |
+| `fly_400km` | 150 Mrd. | 0,11 | – | 0,11 | 10 | 0 |
+
+**Budget eingehalten:** zu Fuß unverändert 2,44 Mio. inkl. Schatten (≤ 2,7 Mio. aus Teil 2, Ziel
+≤ 3 Mio.); Fahrzeuge und Lager kosten außerhalb des Waldes höchstens ~0,02 Mio. Der Tiefflug im
+Hubschrauber (1,01 Mio.) liegt unter dem Fußgänger-Fall, weil ab 12 m Augenhöhe keine Schatten
+mehr gerechnet werden und der Einzelbaum-Radius mit der Höhe schrumpft. Ruckler beim Wechsel
+zwischen Boden und Höhe (Streaming-Radius 360 m → 0 zwischen 60 und 250 m) lassen sich unter
+llvmpipe nicht beurteilen (Playtest-Frage).
 
 ## Export (Windows)
 

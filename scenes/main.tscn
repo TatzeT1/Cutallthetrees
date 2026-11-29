@@ -1,11 +1,11 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://src/world/game_world.gd" id="2_world"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/shop_panel.tscn" id="4_shop"]
 [ext_resource type="Script" path="res://src/world/forest_renderer.gd" id="5_forest"]
-[ext_resource type="Script" path="res://src/world/first_person_rig.gd" id="6_rig"]
+[ext_resource type="Script" path="res://src/world/player_rig.gd" id="6_rig"]
 [ext_resource type="Script" path="res://src/world/inspector_figure.gd" id="7_insp"]
 [ext_resource type="PackedScene" path="res://scenes/ui/event_panel.tscn" id="8_events"]
 [ext_resource type="PackedScene" path="res://scenes/ui/offline_dialog.tscn" id="9_offline"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://src/ui/finale_vignette.gd" id="15_vignette"]
 [ext_resource type="Script" path="res://src/ui/end_screen.gd" id="16_end"]
 [ext_resource type="Shader" path="res://src/world/shaders/cartoon_sky.gdshader" id="17_sky"]
+[ext_resource type="Script" path="res://src/ui/settings_menu.gd" id="18_menu"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("17_sky")
@@ -63,7 +64,7 @@ directional_shadow_max_distance = 50.0
 [node name="ForestRenderer" type="Node3D" parent="World"]
 script = ExtResource("5_forest")
 
-[node name="FirstPersonRig" type="Node3D" parent="World"]
+[node name="PlayerRig" type="Node3D" parent="World"]
 script = ExtResource("6_rig")
 
 [node name="InspectorFigure" type="Node3D" parent="World"]
@@ -143,3 +144,13 @@ script = ExtResource("16_end")
 [node name="OfflineDialog" parent="UI" instance=ExtResource("9_offline")]
 
 [node name="DebugMenu" parent="UI" instance=ExtResource("11_debug")]
+
+[node name="SettingsMenu" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("18_menu")

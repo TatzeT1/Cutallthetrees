@@ -1,6 +1,8 @@
 # Credits & Lizenzen
 
-Jedes Drittanbieter-Asset wird hier eingetragen, sobald es ins Repo kommt (nur CC0/CC-BY).
+Jedes Drittanbieter-Asset wird hier eingetragen, sobald es ins Repo kommt (nur CC0/CC-BY, Schriften OFL).
+
+**Im Spiel:** Einstellungen (Esc) → „Lizenzen & Mitwirkende“ zeigt alle Einträge samt CC-BY-Pflichtnennungen, den OFL-Volltext der Schriften, die MIT-Lizenz der Godot Engine und die Drittkomponenten der Engine. Die Spieldaten dafür stehen in `data/credits.json` (Loader/Validator `src/core/credits.gd`); der GUT-Test `test_credits.gd` prüft, dass jede Datei unter `assets/` dort erfasst ist und jeder Urheber auch hier steht.
 
 ## Engine & Werkzeuge
 | Komponente | Lizenz | Quelle |
@@ -21,27 +23,29 @@ Jedes Drittanbieter-Asset wird hier eingetragen, sobald es ins Repo kommt (nur C
 | Medieval Village MegaKit (`assets/vendor/quaternius_medieval/`) | Quaternius | CC0 | https://quaternius.com | im Repo, derzeit ungenutzt und nicht exportiert (`exclude_filter` in `export_presets.cfg`); vorgesehen für Gebäude, Requisiten (enthält keine Axt; M3 Teil C hat die Requisiten durchsucht, das Werkzeug ist deshalb prozedural, siehe oben) |
 | Ultimate Space Kit (`assets/vendor/quaternius_space/`) | Quaternius | CC0 | https://quaternius.com | Cockpit der Orbitalstation (`SolarPanel_Structure`, `Roof_Antenna`, seit M5 auch `Roof_Radar`, `House_Cylinder`), Astronauten-Maskottchen in der Kapsel (`Astronaut_FinnTheFrog`, `Idle`-Animation), ab M5 Teil B Maschinen-Statisten: Drohnenschwarm (`Spaceship_RaeTheRedPanda`, `Spaceship_FinnTheFrog`) und Roboterfabrik (`Base_Large`, `GeodesicDome`); Rollen `station_*`, `cockpit_*`, `extra_*` in `data/asset_map.json` |
 | Car Kit (`assets/vendor/kenney_car/`) | Kenney | CC0 | https://kenney.nl | ab M5 Teil B Maschinen-Statisten im Diorama (`truck` als Pick-up der Tagelöhner, `truck-flat` der Kettensägen-Trupps, `delivery-flat` als Holz-Lkw, `tractor-shovel` als Bulldozer, `tractor` als Harvester) und Teile der Cockpitrahmen (`box` als Frachtkiste, `cone` als Leitkegel); Farben aus der Paletten-Textur `Textures/colormap.png`; übrige Fahrzeuge ungenutzt und nicht exportiert |
-| Nature Kit (`assets/vendor/kenney_nature/`) | Kenney | CC0 | https://kenney.nl | Natur-Ergänzungen; ab M3 Mittel-/Fern-Bäume und Palmen (`tree_default`, `tree_oak`, `tree_plateau`, `tree_fat`, `tree_palmTall`, `tree_palmDetailedTall`), Kronen der Baumgruppen-Kacheln, Stümpfe (`stump_roundDetailed`, `stump_old`) und Stämme (`log_large`) über `data/asset_map.json`, umgefärbt; ab M5 Teil B zusätzlich die gebogene Palme `tree_palmBend` als fünfte Baumart, Zwergpalmen `tree_palmDetailedShort` im Unterholz und Holzpolter `log_stackLarge` (Statisten und Laderaum des Frachtflugzeugs) |
+| Nature Kit (`assets/vendor/kenney_nature/`) | Kenney | CC0 | https://kenney.nl | Natur-Ergänzungen; ab M3 Mittel-/Fern-Bäume und Palmen (`tree_default`, `tree_oak`, `tree_plateau`, `tree_fat`, `tree_palmTall`, `tree_palmDetailedTall`), Kronen der Baumgruppen-Kacheln, Stümpfe (`stump_roundDetailed`, `stump_old`) und Stämme (`log_large`) über `data/asset_map.json`, umgefärbt; ab M5 Teil B zusätzlich die gebogene Palme `tree_palmBend` als fünfte Baumart, Zwergpalmen `tree_palmDetailedShort` im Unterholz und Holzpolter `log_stackLarge` (Statisten und Laderaum des Frachtflugzeugs); ab M5.5 Teil 2 Felsbrocken und Steine (`stone_largeA`, `stone_smallC`) |
 | KayKit Character Animations 1.1 (`assets/vendor/kaykit_character_animations/`, nur glTF-Animationen und Mannequin-GLB) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io | ab M5.5 vorgesehen: Animationen der Crews (vom User bereitgestellt) |
 | KayKit Forest Nature Pack 1.0 FREE (`assets/vendor/kaykit_forest/`, nur glTF) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io | ab M5.5 vorgesehen: Gelände-Requisiten (vom User bereitgestellt) |
 | Blocky Characters 2.0 (`assets/vendor/kenney_blocky_characters/`, nur GLB) | Kenney | CC0 | https://kenney.nl | ab M5.5 vorgesehen: Figuren (vom User bereitgestellt) |
 | Mini Characters (`assets/vendor/kenney_mini_characters/`, nur GLB) | Kenney | CC0 | https://kenney.nl | ab M5.5 vorgesehen: Figuren (vom User bereitgestellt) |
 | Survival Kit (`assets/vendor/kenney_survival_kit/`, nur GLB) | Kenney | CC0 | https://kenney.nl | ab M5.5 vorgesehen: Werkzeuge, Requisiten (vom User bereitgestellt) |
-| Space Kit (`assets/vendor/kenney_space_kit/`, nur glTF) | Kenney | CC0 | https://kenney.nl | ab M5.5 vorgesehen: Raumgleiter, Orbit (vom User bereitgestellt) |
+| Space Kit (`assets/vendor/kenney_space_kit/`, nur glTF) | Kenney | CC0 | https://kenney.nl | seit M5.5 Teil 3 Außenmodelle des Fuhrparks: Raumgleiter (`craft_speederA`), Orbitalfähre (`craft_cargoA`); Rollen `vehicle_*` in `data/asset_map.json`; die übrigen Modelle sind per `exclude_filter` nicht im Export (vom User bereitgestellt) |
 | Ultimate Animated Character Pack, Auswahl von 13 Figuren (`assets/vendor/quaternius_characters/`) | Quaternius | CC0 | https://quaternius.com | ab M5.5 vorgesehen: Crews, Manager-Figuren (vom User bereitgestellt) |
-| poly.pizza-Modelle (`assets/vendor/polypizza/`, Einzelnachweise in `CREDITS.txt` dort): Axe, Truck, Pickup Truck (Quaternius, CC0); Hand Saw, Chainsaw pole (CreativeTrio, CC0); Helicopter, Airplane (Poly by Google, CC-BY 3.0); Drone (NateGazzard, CC-BY 3.0); Little Drone (Nick Olson, CC-BY 3.0); Dump truck, Saw (jeremy, CC-BY 3.0); Small Airplane (Vojtěch Balák, CC-BY 3.0) | siehe links | CC0 / CC-BY 3.0 | https://poly.pizza | ab M5.5 vorgesehen: Fahrzeuge, Werkzeuge, Drohnen (vom User bereitgestellt). Ein Hubschrauber mit ungeklärter Lizenz (poly.pizza/m/EQJ2MECUbx) wurde bewusst nicht übernommen. |
-| Texturen Grass004, Ground037, Ground111, Rock030 (`assets/textures/ambientcg/`, 1K, Color/NormalGL/Roughness) | ambientCG | CC0 | https://ambientcg.com | ab M5.5 vorgesehen: Bodentexturen (Helligkeit unter der Palette) |
+| poly.pizza-Modelle (`assets/vendor/polypizza/`, Einzelnachweise in `CREDITS.txt` dort): Axe, Truck, Pickup Truck (Quaternius, CC0); Hand Saw, Chainsaw pole (CreativeTrio, CC0); Helicopter, Airplane (Poly by Google, CC-BY 3.0); Drone (NateGazzard, CC-BY 3.0); Little Drone (Nick Olson, CC-BY 3.0); Dump truck, Saw (jeremy, CC-BY 3.0); Small Airplane (Vojtěch Balák, CC-BY 3.0) | siehe links | CC0 / CC-BY 3.0 | https://poly.pizza | seit M5.5 Teil 3 Außenmodelle des Fuhrparks: Pick-up (Pickup Truck), Hubschrauber (Helicopter), Kleinflugzeug (Small Airplane), Frachtjet (Airplane); Rollen `vehicle_*` in `data/asset_map.json`. Werkzeuge, Drohnen und Lkw sind für die Crews (Teil 4) vorgesehen und bis dahin nicht im Export (vom User bereitgestellt). Ein Hubschrauber mit ungeklärter Lizenz (poly.pizza/m/EQJ2MECUbx) wurde bewusst nicht übernommen. |
+| Texturen Grass004, Ground037, Ground111, Rock030 (`assets/textures/ambientcg/`, 1K, Color/NormalGL/Roughness) | ambientCG | CC0 | https://ambientcg.com | Quelle der Bodenhelligkeit (die Originale werden nicht exportiert) |
+| Bodenhelligkeit `assets/textures/ground/ground_luma.png` (512², RGBA = Helligkeit von Ground037, Grass004, Ground111, Rock030; erzeugt mit `tools/gen_ground_tex.py`) | ambientCG (Bearbeitung: dieses Projekt) | CC0 | https://ambientcg.com | ab M5.5 Teil 2: Boden-Shader (Helligkeit in drei Stufen unter der Palette) |
 
 ## Schriften
 | Schrift | Autor | Lizenz | Quelle | Verwendet in |
 |---|---|---|---|---|
-| Fredoka (Variable, `assets/fonts/Fredoka-Variable.ttf`, Lizenztext `OFL-Fredoka.txt`) | The Fredoka Project Authors | SIL Open Font License 1.1 | https://github.com/google/fonts/tree/main/ofl/fredoka | ab M5.5 vorgesehen: Cartoon-HUD |
+| Fredoka (Variable, `assets/fonts/Fredoka-Variable.ttf`, Lizenztext `OFL-Fredoka.txt`) | The Fredoka Project Authors | SIL Open Font License 1.1 | https://github.com/google/fonts/tree/main/ofl/fredoka | ab M5 Einstellungsmenü und Lizenz-Screen; ab M5.5 Cartoon-HUD |
 | Baloo 2 (Variable, `assets/fonts/Baloo2-Variable.ttf`, Lizenztext `OFL-Baloo2.txt`) | The Baloo Project Authors | SIL Open Font License 1.1 | https://github.com/google/fonts/tree/main/ofl/baloo2 | ab M5.5 vorgesehen: Alternative für Zahlen/Überschriften |
 
 ## Audio
-Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audio/`); Einzelnachweise in `assets/audio/CREDITS_*.txt`. Vom User bereitgestellt.
+Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audio/`); Einzelnachweise in `assets/audio/CREDITS_*.txt`. Vom User bereitgestellt. Ab M5 im Spiel verwendet (Zuordnung in `src/core/audio_cues.gd` und `src/core/music_plan.gd`): Axt-Treffer und Baumfall aus `chop_tree_fall_kheetor` (Ausschnitte), Baumfall-Variante `tree_fall_aabbccddee123`, Motorsäge `chainsaw_druki` (kurze Ausschnitte), Fällkopf `buzzsaw_springspring`, Widerstand `alarm_01`, Notabschaltung `alarm_03`, Finale `weird_02` und Brummen `machine_08` (rubberduck), Ambiente `rainforest_4cairnz`, `rainforest_birds_coalcon`, `forest_bird_sama66`, alle zehn Musikstücke. Seit M5.5 Teil 3 Motortöne am eigenen Fahrzeug (`src/core/audio_cues.gd`, `ENGINES`): Hubschrauber `heli_wuxiascrub`, Kleinflugzeug `propeller_cartoon_mish7913`, Bodenfahrzeuge `machine_06`, Frachtjet `noise_01`, Raumgleiter und Orbitalfähre `ambient_01` (rubberduck). Die übrigen Hubschrauber-Aufnahmen, `birds_wind_springspring` und die restlichen Schleifen sind für M5.5 Teil 4 (Crews) vorgesehen und bis dahin nicht im Export.
 | Datei(en) | Autor | Lizenz | Quelle |
 |---|---|---|---|
+| `sfx/gen/ui_click.wav`, `ui_tap.wav`, `cash.wav`, `success.wav`, `gong.wav` (UI-Klick, Tablet-Tipp, Kasse, Erfolgs-Jingle, Gong zum Quartalsbericht; synthetisiert mit `tools/gen_audio.py`, M5) | Projekt (selbst erstellt) | CC0 | dieses Repository |
 | `sfx/chainsaw_druki.ogg` | druki | CC0 | https://freesound.org/people/druki/sounds/595765/ |
 | `sfx/tree_fall_aabbccddee123.ogg` | aabbccddee123 | CC0 | https://freesound.org/people/aabbccddee123/sounds/469441/ |
 | `sfx/helicopter_bzamecnik.ogg` (gekürzt) | bzamecnik | CC0 | https://freesound.org/people/bzamecnik/sounds/348991/ |
@@ -59,3 +63,21 @@ Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audi
 | `music/oga_happy_adventure_tinyworlds.ogg` | TinyWorlds | CC0 | https://opengameart.org/content/happy-adventure-loop |
 | `music/oga_happy_clappy_owlishmedia.ogg` | OwlishMedia | CC0 | https://opengameart.org/content/happy-clappy-loop |
 | `music/incompetech_*.ogg`: „Local Forecast – Elevator“, „Monkeys Spinning Monkeys“, „Fluffing a Duck“, „Carefree“, „Wallpaper“, „Sneaky Snitch“ | Kevin MacLeod (incompetech.com) | CC BY 4.0 (Nennung Pflicht, im Lizenz-Screen) | https://incompetech.com |
+
+## UI-Grafiken
+| Asset | Autor | Lizenz | Quelle | Verwendet in |
+|---|---|---|---|---|
+| Skill-Icons, HUD-Rahmen, Hintergründe (`assets/ui/`, Details in `assets/ui/README.md`) | vom User mit einem Bildgenerator erzeugt | CC0 (vom User gewidmet) | dieses Repository | ab M5.5: Skill-Pfade „Wachstumsstrategie“, Cartoon-HUD, Titelbild |
+
+## Holzwirtschaft (vom User am 2026-11-29 bereitgestellt; ab dem Meilenstein Holzwirtschaft vorgesehen)
+| Asset | Autor | Lizenz | Quelle | Verwendet in |
+|---|---|---|---|---|
+| Factory Kit 3.0 inkl. Förderbänder (`assets/vendor/kenney_factory_kit/`, nur GLB) | Kenney | CC0 | https://kenney.nl | Werk, Förderbänder |
+| City Kit Industrial 2.0 (`assets/vendor/kenney_city_industrial/`, nur GLB) | Kenney | CC0 | https://kenney.nl | Hallen, Schornsteine |
+| Fantasy Town Kit 2.0 (`assets/vendor/kenney_fantasy_town/`, nur GLB) | Kenney | CC0 | https://kenney.nl | Händlerstand, Requisiten |
+| Furniture Kit (`assets/vendor/kenney_furniture_kit/`, nur glTF) | Kenney | CC0 | https://kenney.nl | Möbel-Produkte |
+| Furniture Bits 1.0 FREE (`assets/vendor/kaykit_furniture_bits/`, nur glTF) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io | Möbel-Produkte |
+| Ultimate Furniture, Ultimate House Interior, Survival, Cars (`assets/vendor/quaternius_ultimate_furniture/`, `quaternius_house_interior/`, `quaternius_survival/`, `quaternius_cars/`, nur FBX) | Quaternius | CC0 | https://quaternius.com | Möbel, Requisiten, Fahrzeuge |
+| poly.pizza-Modelle Fabrik/Logistik (`assets/vendor/polypizza_factory/`, 37 GLB; Autor und Lizenz im Dateinamen, Liste in `CREDITS.txt` dort): u. a. Sawmill, Saw Blade, Market Stall, Pallet, Crate, Shipping Container, Silo, Pipe, Log Pile, Wood Planks (Quaternius, CC0); Workbench (Kenney, CC0); Circular Saw (KelecikDev, CC0); Crane (cg_world, CC0); Crate (BlenderVoyage, CC0); Conveyor Belt (Josh; Sierra-Maple), Factory (Poly by Google; Robert Schlyter), Warehouse (Lavender Harmony), Forklift/Generator/Shipping Container (KolosStudios), Crane/Pipe (J-Toastie), Log Pile (matt bower), Lumber (K-H-Kash), Wood Planks (Justin Randall), Workbench (sirkitree), Pallet/Chimney (Jarlan Perez), Chimney (Pixel), Silo/Tractor Trailer (Poly by Google), Generator (miro art studio) – alle CC-BY 3.0 | siehe links | CC0 / CC-BY 3.0 | https://poly.pizza | Werk, Logistik |
+| City Builder Bits, Resource Bits, Restaurant Bits 1.0 FREE (`assets/vendor/kaykit_city_builder/`, `kaykit_resource_bits/`, `kaykit_restaurant_bits/`, nur glTF) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io | Werk, Rohstoffe (Holz, Bretter, Kisten), Requisiten |
+| Impact Sounds, Interface Sounds (`assets/audio/sfx/kenney_impact/`, `kenney_interface/`) | Kenney | CC0 | https://kenney.nl | Holz-/Metall-Schläge, UI-Klicks |
