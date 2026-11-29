@@ -11,6 +11,13 @@ Nicht geprüft: Alle Zahlen in diesem Dokument sind Startwerte aus Überschlagsr
 
 ---
 
+> ## User-Entscheidung 2 (2026-11-29): Ketten etwas reicher (verbindlich)
+> Der User hat den Ausbau freigegeben („hört sich super an, wenn wir das gut grafisch hinkriegen“):
+> 1. **Drei Möbelrezepte statt „Möbel im Wechsel“:** Die Tischlerei wird pro Maschine auf ein Rezept eingestellt (Wahl per E an der Maschine bzw. in der Bau-Hotbar): **Stuhl** (wenig Bretter, schnell, günstig), **Tisch** (mittel), **Schrank** (viele Bretter, langsam, teuer). Jedes Rezept ist ein eigenes Gut (`chair`, `table`, `cabinet`) und geht einzeln in die Lackiererei (`fine_chair` usw. bzw. gemeinsames `fine_furniture` mit Mischpreis – Entscheidung im Teil 1 nach Balancing). Ziel: echte Entscheidung, wofür Kapazität genutzt wird; Simulator-Musterwerk nimmt einen festen Mix.
+> 2. **Zweite Zutat Leim:** Neue Maschine **Leimküche** (frei mit Tropenedelholz, P3): `bark` → `glue`. Dafür kommt der **Entrinder** schon mit P3 (statt P6): `log` → `debarked` + `bark`. Die **Tischlerei braucht Bretter + Leim** (zwei Eingänge, Rezeptverhältnis je Möbel, z. B. Schrank mehr Leim). Ab P6 konkurriert die **Pelletpresse** um die Rinde → Weichen-Entscheidung, wie viel Rinde in Leim vs. Pellets geht. Der Fluss-Löser wird dafür auf Rezepte mit mehreren Eingängen und geteilte Güter erweitert (lineares Programm bzw. iterativer Max-Fluss mit Verhältnis-Bedingung; weiterhin nur bei Layout-Änderung, < 5 ms, deterministisch, getestet).
+> 3. **Grafik ist Abnahmekriterium:** Maschinen, Bänder und Güter müssen gut aussehen und animiert sein (Kenney Factory Kit inkl. Förderbänder, Kenney/KayKit/Quaternius-Möbel als Produkte auf den Bändern, poly.pizza Sägewerk/Kreissäge/Gabelstapler, Icons in `assets/ui/factory_icons/`). Pflicht-Screenshots: Werk mit laufenden Bändern aus Ego-Sicht, Engpass-Anzeige, Bau-Vorschau (Ghost), Leimküche + Tischlerei mit zwei Zuläufen.
+> Neue Icons für `glue`/Leimküche liegen noch nicht vor (Platzhalter; ggf. Prompt an den User).
+
 ## 0. Kurzfassung
 
 | Wunsch des Users | Lösung |
