@@ -2,12 +2,31 @@
 # KAHLSCHLAG – ein Befehl, ein Ergebnis (Plan 4.2).
 # Nutzung: scripts/verify.sh [--no-screenshots]
 # Umgebung: GODOT (Default: godot)
+#   VERIFY_FULL=1  voller Lauf: alle Zustände DE 1280x720, dazu die textlastigen UI-Zustände
+#                  (SHOT_EXTRA in tools/screenshot_suite.sh) zusätzlich DE 1920x1080 und
+#                  EN 1280x720 (M5.5-Fix-Runde, Zeitbudget ~25 min), Rendering-Spike.
+#                  Pflicht vor jedem Commit/PR und in der CI.
+#   ohne VERIFY_FULL (Schnellmodus, Standard für Zwischenprüfungen): Screenshots nur DE 1280x720,
+#                  Rendering-Spike übersprungen. Alle Tests, Simulator, Smoke-Test, Benchmark laufen gleich.
+#   SHOTS="frei_*,gelaende_*"  nur Screenshot-Zustände, deren Name auf eines der Muster passt.
+#   BENCH_ALL=1    Ego-Benchmark (headless) mit allen Szenarien statt der Auswahl BENCH_ONLY
+#                  (Zeitbudget ~25 min, M5.5-Fix-Runde; Messwerte entstehen ohnehin unter Xvfb).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 GODOT="${GODOT:-godot}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
+VERIFY_FULL="${VERIFY_FULL:-0}"
+SHOTS="${SHOTS:-}"
+if [[ "$VERIFY_FULL" == "1" ]]; then SHOT_SIZES="1280x720,1920x1080"; SHOT_LOCALES="de,en"; else SHOT_SIZES="1280x720"; SHOT_LOCALES="de"; fi
+# shot_wanted <name>: passt der Name auf SHOTS (leer = alle)?
+shot_wanted() {
+  [[ -z "$SHOTS" ]] && return 0
+  local pat; IFS=',' read -ra _pats <<<"$SHOTS"
+  for pat in "${_pats[@]}"; do [[ "$1" == $pat ]] && return 0; done
+  return 1
+}
 LOG_DIR="build/logs"
 SHOT_DIR="build/screenshots"
 SPIKE="spikes/rendering"
@@ -107,8 +126,12 @@ fi
 #     prüft nur, dass alle Szenarien laufen und die CSV vollständig ist.
 BENCH_OUT="$ROOT/build/bench"
 rm -rf "$BENCH_OUT"
+# Je Fortbewegungsart und Lage ein Szenario (alle 35: BENCH_ALL=1).
+BENCH_ONLY="${BENCH_ONLY:-foot_start,foot_felling,stream_2km,fly_1500m,fly_400km,lake_shore,drive_road,heli_low,front_crews_p10,foot_start_low,dozer_front,orbit}"
+BENCH_ARGS=(--benchmark --bench-seconds=0.2 --quit-when-done --bench-out="$BENCH_OUT")
+[[ "${BENCH_ALL:-0}" == "1" ]] || BENCH_ARGS+=(--bench-only="$BENCH_ONLY")
 if run_step "6b Ego-Benchmark (headless, Ablauf)" "$LOG_DIR/6b_bench.log" -- \
-  "$GODOT" --headless --audio-driver Dummy res://scenes/main.tscn -- --benchmark --bench-seconds=0.2 --quit-when-done --bench-out="$BENCH_OUT"; then
+  "$GODOT" --headless --audio-driver Dummy res://scenes/main.tscn -- "${BENCH_ARGS[@]}"; then
   BENCH_N=$(sed -n 's/^BENCH_SCENARIOS: \([0-9]\+\).*/\1/p' "$LOG_DIR/6b_bench.log" | tail -1)
   BENCH_ROWS=$(grep -c . "$BENCH_OUT/benchmark_latest.csv" 2>/dev/null) || BENCH_ROWS=0
   if [[ -z "$BENCH_N" || "$BENCH_ROWS" -ne $((BENCH_N + 1)) ]]; then
@@ -123,8 +146,9 @@ if [[ $NO_SHOTS -eq 1 ]]; then
 elif ! command -v xvfb-run >/dev/null; then
   record "7 Screenshots (xvfb-run fehlt)" FAIL
 else
-  rm -f "$SHOT_DIR"/*.png
-  SHOT_ARGS=(--scene=res://scenes/main.tscn --out="$SHOT_DIR/main" --sizes=1280x720,1920x1080 --locales=de,en)
+  [[ -z "$SHOTS" ]] && rm -f "$SHOT_DIR"/*.png
+  # Startbild (neues Spiel) nur DE 1280x720; das HUD in allen Größen/Sprachen zeigt hud_zu_fuss.
+  SHOT_ARGS=(--scene=res://scenes/main.tscn --out="$SHOT_DIR/main" --sizes=1280x720 --locales=de)
   export LIBGL_ALWAYS_SOFTWARE=1
   run_step "7 Screenshots" "$LOG_DIR/7_shots.log" -- \
     xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
@@ -136,7 +160,9 @@ else
 fi
 
 # 8. Rendering-Spike (M0.5, eigenes Godot-Projekt unter spikes/rendering, Wegwerf-Code)
-if [[ -f "$SPIKE/project.godot" ]]; then
+if [[ "$VERIFY_FULL" != "1" ]]; then
+  record "8 Rendering-Spike (Schnellmodus; VERIFY_FULL=1 für den vollen Lauf)" SKIP
+elif [[ -f "$SPIKE/project.godot" ]]; then
   rm -rf "$SPIKE_OUT"; mkdir -p "$SPIKE_OUT"
   run_step "8a Spike: Import" "$LOG_DIR/8a_spike_import.log" -- "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy --import
   run_step "8b Spike: Parse + Selbsttest" "$LOG_DIR/8b_spike_test.log" -- "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy -s res://self_test.gd

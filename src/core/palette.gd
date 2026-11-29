@@ -49,6 +49,26 @@ const SAVANNA_DRY: Color = Color(0.92, 0.78, 0.38)
 const ROCK: Color = Color(0.66, 0.5, 0.45)
 const SNOW: Color = Color(0.97, 0.98, 1.0)
 
+# --- Gelände (M5.5 Teil 2) ------------------------------------------------------------
+## Feuchter Uferstreifen (dunkel, erdig).
+const SHORE: Color = Color(0.36, 0.3, 0.2)
+## Fels der Tafelberg-Wände: warmer Sandstein (Tepui), Bänder heller und dunkler.
+const CLIFF: Color = Color(0.86, 0.56, 0.4)
+## Höhenstufen (Nachtrag 6.1b): Gebirgsfels (grau-violett), Hochgras über der Baumgrenze,
+## Bergnebelwald (bläuliches Grün), Wasserfall.
+const MOUNTAIN_ROCK: Color = Color(0.6, 0.58, 0.66)
+const ALPINE: Color = Color(0.62, 0.74, 0.44)
+const CLOUD_FOREST: Color = Color(0.16, 0.48, 0.42)
+const WATERFALL: Color = Color(0.72, 0.93, 1.0)
+## Seen und Flussarme: flach türkis, tief kräftig blau, Schaumrand, brauner Schlamm (Rodung).
+const LAKE_SHALLOW: Color = Color(0.25, 0.82, 0.86)
+const LAKE_DEEP: Color = Color(0.1, 0.48, 0.86)
+const LAKE_FOAM: Color = Color(0.93, 0.99, 1.0)
+const LAKE_MUD: Color = Color(0.6, 0.5, 0.28)
+## Grasbüschel: Fuß und Spitze (Instanzen mischen dazwischen).
+const GRASS_BASE: Color = Color(0.22, 0.5, 0.17)
+const GRASS_TIP: Color = Color(0.56, 0.8, 0.29)
+
 # --- Licht, Wolken, Weltraum ---------------------------------------------------------
 ## Faktor auf das Sonnenlicht im Schatten (Toon-Shading): kühl violett statt grau.
 ## Ausnahme: **linearer** Faktor, kein sRGB-Farbwert (wird nicht umgerechnet).
@@ -205,6 +225,18 @@ static func swatches() -> Dictionary[String, Color]:
 		"savanna_dry": SAVANNA_DRY,
 		"rock": ROCK,
 		"snow": SNOW,
+		"shore": SHORE,
+		"cliff": CLIFF,
+		"mountain_rock": MOUNTAIN_ROCK,
+		"alpine": ALPINE,
+		"cloud_forest": CLOUD_FOREST,
+		"waterfall": WATERFALL,
+		"lake_shallow": LAKE_SHALLOW,
+		"lake_deep": LAKE_DEEP,
+		"lake_foam": LAKE_FOAM,
+		"lake_mud": LAKE_MUD,
+		"grass_base": GRASS_BASE,
+		"grass_tip": GRASS_TIP,
 		"shadow_tint": SHADOW_TINT,
 		"cloud_light": CLOUD_LIGHT,
 		"cloud_shade": CLOUD_SHADE,
@@ -239,6 +271,35 @@ static func ground_shader_params() -> Dictionary[String, Color]:
 		"col_surf": SURF,
 		"col_river": RIVER,
 		"col_road": ROAD,
+		"col_shore": SHORE,
+		"col_cliff": CLIFF,
+		"col_mountain_rock": MOUNTAIN_ROCK,
+		"col_alpine": ALPINE,
+		"col_cloud_forest": CLOUD_FOREST,
+		"col_waterfall": WATERFALL,
+		"col_lake": LAKE_DEEP,
+		"toon_shadow_tint": SHADOW_TINT,
+	}
+
+
+## Uniform-Werte des Wasser-Shaders ([code]water.gdshader[/code]).
+static func water_shader_params() -> Dictionary[String, Color]:
+	return {
+		"col_shallow": LAKE_SHALLOW,
+		"col_deep": LAKE_DEEP,
+		"col_foam": LAKE_FOAM,
+		"col_mud": LAKE_MUD,
+		"col_sky": ATMO_INNER,
+		"toon_shadow_tint": SHADOW_TINT,
+	}
+
+
+## Uniform-Werte des Gras-Shaders ([code]grass.gdshader[/code]).
+static func grass_shader_params() -> Dictionary[String, Color]:
+	return {
+		"col_base": GRASS_BASE,
+		"col_tip": GRASS_TIP,
+		"col_dry": GROUND_OCHRE,
 		"toon_shadow_tint": SHADOW_TINT,
 	}
 

@@ -1,89 +1,336 @@
 class_name Hud
 extends Control
-## HUD (Plan 2.4, M2 Schritt 1): Kapital, Bäume/s, $/Baum, primär die Log-Leiste mit dem
-## nächsten Wahrzeichen und der Prozent-Gag. Liest den Zustand nur über den GameManager;
-## alle Zahlen kommen aus dem Core ([GameSession], [ProgressTrack], [NumberFormat]).
+## Cartoon-HUD (M5.5 Teil 5, Konzept 8.1/8.2): klein, comichaft, wenige Plaketten mit Icon und
+## hochzählender Zahl. Dauerhaft sichtbar sind höchstens sechs Elemente ([HudModel.PERMANENT]):
+## - oben links die Kapital-Plakette mit den Chips Bäume/s und $/Baum,
+## - oben Mitte die Kompass-Leiste (im Fahrzeug mit Höhenmesser),
+## - oben rechts die Stamm-Leiste mit nächstem Wahrzeichen und Prozent-Gag,
+## - das Fadenkreuz,
+## - unten rechts der Baum-Knopf (Tab, Zahl der bezahlbaren Knoten, Q mit empfohlenem Kauf),
+##   daneben Klemmbrett (O) und Einstellungen (Esc).
+## Bei Anlass: Kontext-Hinweis unten Mitte, Maßstab ab 250 m. Ticker-Blase, Ereignis-Karten und
+## Toasts sind eigene Knoten der Hauptszene. Alles Weitere steht im Klemmbrett (O).
+## Liest den Zustand über den GameManager; Zahlen aus dem Core.
 
-var _bar_ready: bool = false
-## Übersetzungs-Key des Standorts, solange die Aufstiegsfahrt läuft ("" = keine).
-var _ascent_key: String = ""
+## Klick auf den Baum-Knopf, das Klemmbrett oder das Zahnrad (bei freier Maus).
+signal tree_pressed
+signal overview_pressed
+signal settings_pressed
+
+## Baum-Knopf: Zahl und Empfehlung höchstens so oft neu rechnen (s).
+const TREE_REFRESH_S: float = 0.5
+const MARGIN: float = 14.0
+
+var _capital: HudBadge
+var _rate: HudBadge
+var _price: HudBadge
+var _compass: CompassBar
+var _stump: StumpBar
+var _crosshair: Crosshair
+var _hint: KeyHint
+var _scale_bar: ScaleBar
+var _tree_button: PanelContainer
+var _tree_count: Label
+var _count_badge: PanelContainer
+var _rec_icon: TextureRect
+var _rec_price: Label
+var _rec_box: HBoxContainer
+var _readout: String = ""
+var _tree_left: float = 0.0
+var _last_rec: String = "?"
 ## Letzte Maßstabswerte (für die Neuübersetzung bei Sprachwechsel).
 var _scale_shown: bool = false
 var _scale_mpp: float = 0.0
 var _scale_tile: float = 0.0
-## Anzahl Erfolge, für die der Tooltip zuletzt gebaut wurde (-1 = neu bauen).
-var _tooltip_achievements: int = -1
 
-@onready var _capital_value: Label = %CapitalValue
-@onready var _rate_value: Label = %RateValue
-@onready var _price_value: Label = %PriceValue
-@onready var _click_label: Label = %ClickLabel
-@onready var _product_label: Label = %ProductLabel
-@onready var _percent_label: Label = %PercentLabel
-@onready var _felled_label: Label = %FelledLabel
-@onready var _log_bar: LogBar = %LogBar
-@onready var _landmark_label: Label = %LandmarkLabel
-@onready var _landmark_rest: Label = %LandmarkRest
-@onready var _landmark_bar: ProgressBar = %LandmarkBar
-@onready var _landmark_count: Label = %LandmarkCount
-@onready var _species_label: Label = %SpeciesLabel
-@onready var _hint_label: Label = %HintLabel
-@onready var _crosshair: Crosshair = %Crosshair
-@onready var _ascent: Control = %Ascent
-@onready var _ascent_label: Label = %AscentLabel
-@onready var _scale_bar: ScaleBar = %ScaleBar
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _ready() -> void:
+	theme = ToonTheme.theme()
+	_build()
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.ticked.connect(refresh)
 	GameManager.clicked.connect(_on_clicked)
-	GameManager.purchased.connect(refresh)
-	if GameManager.is_running():
-		_on_session_started(GameManager.session.offline)
-	else:
-		refresh()
+	GameManager.purchased.connect(_on_purchased)
+	refresh(true)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		# Das Zahlenformat folgt der Sprache; der GameManager bekommt dieselbe Meldung.
 		GameManager.number_format.set_locale(TranslationServer.get_locale())
-		_bar_ready = false
-		_tooltip_achievements = -1
-		_update_ascent_text()
-		refresh()
+		_capital.reformat()
+		_rate.reformat()
+		_price.reformat()
+		_last_rec = "?"
+		refresh(true)
 		show_scale(_scale_shown, _scale_mpp, _scale_tile)
 
 
-## Übersetzungs-Key des Steuerungs-Hinweises (je Aufstiegsstufe verschieden, ab Teil C).
-func set_controls_hint(key: String) -> void:
-	_hint_label.text = key
+# --- Aufbau ------------------------------------------------------------------------------
 
 
-## Hinweis während der Aufstiegsfahrt zum Standort [param name_key] (Übersetzungs-Key);
-## "" blendet ihn aus.
-func show_ascent(name_key: String) -> void:
-	_ascent_key = name_key
-	_ascent.visible = name_key != ""
-	_update_ascent_text()
+func _build() -> void:
+	_crosshair = Crosshair.new()
+	_crosshair.name = "Crosshair"
+	_crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_crosshair)
+	var fmt_money: Callable = func(v: float) -> String: return GameManager.number_format.money(v)
+	var top_left: VBoxContainer = VBoxContainer.new()
+	top_left.name = "CapitalBadge"
+	top_left.position = Vector2(MARGIN, 10.0)
+	top_left.add_theme_constant_override("separation", 6)
+	top_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top_left)
+	_capital = HudBadge.new(SkillIcons.hud("capital"), 40.0, 30, ToonTheme.COLOR_SUN)
+	_capital.name = "Capital"
+	_capital.formatter = fmt_money
+	top_left.add_child(_capital)
+	_unique(_capital.value_label, "CapitalValue")
+	var chips: HBoxContainer = HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 6)
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_left.add_child(chips)
+	_rate = HudBadge.new(SkillIcons.hud("trees_per_second"), 24.0, 17)
+	_rate.name = "Rate"
+	_rate.formatter = func(v: float) -> String:
+		return tr("HUD_PER_SECOND") % GameManager.number_format.number(v)
+	chips.add_child(_rate)
+	_unique(_rate.value_label, "RateValue")
+	_price = HudBadge.new(SkillIcons.hud("price_tag"), 24.0, 17)
+	_price.name = "Price"
+	_price.formatter = fmt_money
+	chips.add_child(_price)
+	_unique(_price.value_label, "PriceValue")
+	_compass = CompassBar.new()
+	add_child(_compass)
+	_compass.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_compass.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 10
+	)
+	_stump = StumpBar.new()
+	add_child(_stump)
+	_stump.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_stump.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(MARGIN)
+	)
+	_unique(_stump, "StumpBar")
+	_unique(_stump.landmark_label, "LandmarkLabel")
+	_unique(_stump.percent_label, "PercentLabel")
+	_hint = KeyHint.new()
+	add_child(_hint)
+	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 96
+	)
+	_scale_bar = ScaleBar.new()
+	_scale_bar.name = "ScaleBar"
+	_scale_bar.visible = false
+	_scale_bar.position = Vector2(MARGIN, 120.0)
+	_scale_bar.add_theme_stylebox_override("panel", ToonTheme.card(ToonTheme.COLOR_PAPER, 14))
+	add_child(_scale_bar)
+	_build_tree_button()
 
 
-## true, solange der Aufstiegs-Hinweis sichtbar ist.
-func is_ascent_shown() -> bool:
-	return _ascent.visible
+func _unique(n: Node, unique: String) -> void:
+	n.name = unique
+	n.owner = self
+	n.unique_name_in_owner = true
 
 
-func _update_ascent_text() -> void:
-	if _ascent_key != "":
-		_ascent_label.text = tr("HUD_ASCENT") % tr(_ascent_key)
+func _build_tree_button() -> void:
+	_tree_button = PanelContainer.new()
+	_tree_button.name = "TreeButton"
+	var style: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER, 18)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 8.0
+	style.content_margin_top = 5.0
+	style.content_margin_bottom = 6.0
+	_tree_button.add_theme_stylebox_override("panel", style)
+	_tree_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tree_button)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tree_button.add_child(row)
+	row.add_child(_icon_button("OverviewButton", SkillIcons.hud("overview_clipboard"), "O", 34.0))
+	(row.get_node("OverviewButton") as Button).pressed.connect(overview_pressed.emit)
+	var tree_btn: Button = _icon_button("GrowthButton", SkillIcons.named("growth"), "Tab", 46.0)
+	tree_btn.pressed.connect(tree_pressed.emit)
+	row.add_child(tree_btn)
+	_count_badge = PanelContainer.new()
+	_count_badge.name = "CountBadge"
+	var cb: StyleBoxFlat = ToonTheme.box(ToonTheme.COLOR_CORAL, ToonTheme.COLOR_INK, 14, 3)
+	cb.content_margin_left = 7.0
+	cb.content_margin_right = 7.0
+	cb.content_margin_top = 0.0
+	cb.content_margin_bottom = 2.0
+	_count_badge.add_theme_stylebox_override("panel", cb)
+	_count_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tree_count = ToonTheme.label(17, Color.WHITE, false, 700)
+	_tree_count.name = "TreeCount"
+	_tree_count.add_theme_color_override("font_outline_color", ToonTheme.COLOR_INK)
+	_tree_count.add_theme_constant_override("outline_size", 5)
+	_count_badge.add_child(_tree_count)
+	_count_badge.position = Vector2(30, -6)
+	tree_btn.add_child(_count_badge)
+	_rec_box = HBoxContainer.new()
+	_rec_box.name = "QuickBuy"
+	_rec_box.add_theme_constant_override("separation", 5)
+	_rec_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_rec_box)
+	var q: PanelContainer = ToonTheme.key_cap("Q", 16)
+	q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_rec_box.add_child(q)
+	_rec_icon = TextureRect.new()
+	_rec_icon.custom_minimum_size = Vector2(38, 38)
+	_rec_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_rec_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_rec_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rec_box.add_child(_rec_icon)
+	_rec_price = ToonTheme.label(16, ToonTheme.COLOR_ACCENT, false, 700)
+	_rec_price.name = "QuickBuyPrice"
+	_rec_price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_rec_box.add_child(_rec_price)
+	var gear: Button = _icon_button("SettingsButton", SkillIcons.hud("settings"), "Esc", 30.0)
+	gear.pressed.connect(settings_pressed.emit)
+	row.add_child(gear)
+	_tree_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_tree_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_tree_button.set_anchors_and_offsets_preset(
+		Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(MARGIN)
+	)
 
 
-## Maßstabsangabe ab Stufe 3 (Plan 3.4): [param m_per_px] Meter je Bildpunkt in der
+## Flacher Knopf mit Icon und kleiner Tasten-Kappe unten rechts.
+func _icon_button(id: String, tex: Texture2D, cap: String, px: float) -> Button:
+	var b: Button = Button.new()
+	b.name = id
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.icon = tex
+	b.expand_icon = true
+	b.custom_minimum_size = Vector2(px + 10.0, px + 6.0)
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	for s: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	var k: PanelContainer = ToonTheme.key_cap(cap, 12)
+	k.position = Vector2(px - 14.0, px - 10.0)
+	b.add_child(k)
+	return b
+
+
+# --- Öffentliche Schnittstelle ------------------------------------------------------------
+
+
+## Alle Anzeigen aus dem aktuellen Zustand setzen ([param instant] ohne Hochzählen).
+func refresh(instant: bool = false) -> void:
+	if not GameManager.is_running() or _capital == null:
+		return
+	var session: GameSession = GameManager.session
+	var st: GameSession.Stats = session.stats()
+	_capital.show_value(st.capital, instant)
+	_rate.show_value(st.trees_per_second, instant)
+	_price.show_value(st.price_per_tree, instant)
+	var fmt: NumberFormat = GameManager.number_format
+	var v: ProgressTrack.View = ProgressTrack.compute(st.felled, st.target, session.defs.landmarks)
+	var next_trees: float = -1.0
+	if v.next_index >= 0:
+		next_trees = session.defs.landmarks[v.next_index].trees
+		_stump.landmark_label.text = (
+			tr("HUD_NEXT_LANDMARK_SHORT")
+			% [tr(v.next_name_key), fmt.compact(ceilf(v.trees_to_next))]
+		)
+	else:
+		_stump.landmark_label.text = tr("HUD_ALL_LANDMARKS")
+	_stump.percent_label.text = tr("HUD_FOREST_LEFT") % fmt.percent_remaining(st.felled, st.target)
+	_stump.set_progress(v.log_fraction, next_trees, st.target)
+	if instant:
+		_tree_left = 0.0
+	_refresh_tree_button(fmt)
+
+
+func _refresh_tree_button(fmt: NumberFormat) -> void:
+	if _tree_left > 0.0:
+		return
+	_tree_left = TREE_REFRESH_S
+	var tree: SkillTree = GameManager.session.tree
+	var n: int = tree.affordable_count(fmt)
+	_tree_count.text = str(n)
+	_count_badge.visible = n > 0
+	var rec: String = tree.recommended(fmt)
+	_rec_box.visible = rec != ""
+	if rec == "":
+		return
+	if rec != _last_rec:
+		_last_rec = rec
+		_rec_icon.texture = SkillIcons.texture(tree.node(rec))
+	var s: SkillTree.Status = tree.status(rec, fmt, false)
+	_rec_price.text = fmt.money(s.cost)
+	_rec_price.add_theme_color_override(
+		"font_color",
+		ToonTheme.COLOR_ACCENT if s.state == SkillTree.State.AFFORDABLE else ToonTheme.COLOR_MUTED
+	)
+
+
+func _process(delta: float) -> void:
+	if _tree_left > 0.0:
+		_tree_left -= delta
+
+
+## Kompass: Blickrichtung, Spieler und Ziele (Welt-x/z), Front-Entfernung, Fahrzeug-Icon.
+func update_compass(
+	heading: float,
+	player: Vector2,
+	targets: Dictionary[String, Vector2],
+	front_distance: float,
+	vehicle_icon: String = "vehicle_pickup"
+) -> void:
+	_compass.vehicle_icon = vehicle_icon
+	_compass.update_view(
+		heading, HudModel.compass_markers(player, heading, targets, front_distance), _readout
+	)
+
+
+func compass() -> CompassBar:
+	return _compass
+
+
+## Kontext-Hinweis (Tasten-Kappe + Text) aus [HudModel.context_hint].
+func set_context(h: HudModel.Hint) -> void:
+	_hint.set_hint(h)
+
+
+## Zeigt [param key] kurz als Meldung (z. B. Schlag ins Leere).
+func flash_hint(key: String) -> void:
+	_hint.flash(key, HudModel.HINT_SECONDS)
+
+
+## Aktueller Hinweis (Meldung als Key, sonst der übersetzte Kontext-Hinweis; Tests).
+func hint_key() -> String:
+	return _hint.current_text()
+
+
+## Höhe über Grund und Tempo im Fahrzeug ("" blendet aus), unter dem Kompass.
+func set_vehicle_readout(text: String) -> void:
+	if text == _readout:
+		return
+	_readout = text
+	_compass.update_view(_compass.heading, _compass.markers, _readout)
+
+
+func vehicle_readout() -> String:
+	return _readout
+
+
+## Maßstabsangabe aus der Höhe (Plan 3.4): [param m_per_px] Meter je Bildpunkt in der
 ## Bildmitte, [param tile_m] Kachelgröße (0 = je Bildpunkt). [param shown] = false blendet
-## sie aus (Stufe 1–2, Aufstiegsfahrt).
+## sie aus (in Bodennähe, unter 250 m Augenhöhe).
 func show_scale(shown: bool, m_per_px: float = 0.0, tile_m: float = 0.0) -> void:
-	# Letzte Werte merken, damit ein Sprachwechsel die Zeile neu übersetzt.
 	_scale_shown = shown
 	_scale_mpp = m_per_px
 	_scale_tile = tile_m
@@ -94,77 +341,49 @@ func show_scale(shown: bool, m_per_px: float = 0.0, tile_m: float = 0.0) -> void
 	_scale_bar.update_scale(m_per_px, tile_m, GameManager.number_format)
 
 
-## true, solange die Maßstabsangabe sichtbar ist.
 func is_scale_shown() -> bool:
 	return _scale_bar.visible
 
 
-## Zielhilfe hervorheben, wenn ein Baum unter dem Cursor liegt.
+## Zielhilfe hervorheben, wenn ein Baum in Reichweite im Fadenkreuz liegt.
 func set_target_active(active: bool) -> void:
 	_crosshair.target_active = active
 
 
-## Alle Anzeigen aus dem aktuellen Zustand neu setzen.
-func refresh() -> void:
-	if not GameManager.is_running():
-		return
-	var session: GameSession = GameManager.session
-	var fmt: NumberFormat = GameManager.number_format
-	if not _bar_ready:
-		_log_bar.setup(session.defs.target_trees, session.defs.landmarks, fmt)
-		_bar_ready = true
-	var st: GameSession.Stats = session.stats()
-	_capital_value.text = fmt.money(st.capital)
-	_rate_value.text = tr("HUD_PER_SECOND") % fmt.number(st.trees_per_second)
-	_price_value.text = fmt.money(st.price_per_tree)
-	_click_label.text = tr("HUD_CLICK_POWER") % fmt.number(st.click_trees)
-	_product_label.text = tr("HUD_PRODUCT") % tr(st.product_name_key)
-	_product_label.tooltip_text = _product_label.text
-	_percent_label.text = tr("HUD_FOREST_LEFT") % fmt.percent_remaining(st.felled, st.target)
-	_felled_label.text = tr("HUD_FELLED") % [fmt.number(st.felled), fmt.compact(st.target)]
-	var v: ProgressTrack.View = ProgressTrack.compute(st.felled, st.target, session.defs.landmarks)
-	_log_bar.fraction = v.log_fraction
-	_landmark_count.text = (
-		tr("HUD_LANDMARKS_REACHED") % [str(v.reached_count), str(v.landmark_count)]
-	)
-	_species_label.text = (
-		tr("HUD_SPECIES") % [fmt.integer(st.species_lost), fmt.integer(st.species_total)]
-	)
-	_species_label.tooltip_text = tr("HUD_SPECIES_TOOLTIP")
-	if st.achievements != _tooltip_achievements:
-		_tooltip_achievements = st.achievements
-		_landmark_count.tooltip_text = achievements_text()
-	if v.next_index < 0:
-		_landmark_label.text = tr("HUD_ALL_LANDMARKS")
-		_landmark_rest.text = ""
-		_landmark_bar.value = 1.0
-	else:
-		_landmark_label.text = tr("HUD_NEXT_LANDMARK") % tr(v.next_name_key)
-		_landmark_rest.text = tr("HUD_TREES_TO_NEXT") % fmt.number(ceilf(v.trees_to_next))
-		_landmark_bar.value = v.landmark_fraction
+## Anteil bis zum Fall des bearbeiteten Baums (Ring am Fadenkreuz, Konzept 3.2b).
+func set_chop_progress(p: float) -> void:
+	_crosshair.progress = p
 
 
-## Liste der freigeschalteten Erfolge (Tooltip der Wahrzeichen-Anzeige).
+## Treffer: Fadenkreuz pulsiert kurz.
+func pulse_crosshair() -> void:
+	_crosshair.pulse()
+
+
+## Namen der dauerhaft sichtbaren Elemente (Test „höchstens sechs“).
+func permanent_elements() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for c: Node in get_children():
+		var ctl: Control = c as Control
+		if ctl != null and ctl.visible and ctl != _hint and ctl != _scale_bar:
+			out.append(ctl.name)
+	return out
+
+
+## Liste der freigeschalteten Erfolge (steht im Klemmbrett).
 func achievements_text() -> String:
-	if not GameManager.is_running():
-		return ""
-	var session: GameSession = GameManager.session
-	var got: Array[Defs.LandmarkDef] = Achievements.unlocked(session.defs, session.state)
-	var lines: PackedStringArray = [
-		tr("ACH_LIST_TITLE") % [str(got.size()), str(session.defs.landmarks.size())]
-	]
-	if got.is_empty():
-		lines.append(tr("ACH_LIST_EMPTY"))
-	for lm: Defs.LandmarkDef in got:
-		lines.append(tr("ACH_LIST_ROW") % [tr(lm.achievement_key), tr(lm.name_key)])
-	return "\n".join(lines)
+	return ClipboardView.achievements_text()
 
 
 func _on_session_started(_offline: Simulation.OfflineResult) -> void:
-	_bar_ready = false
-	_tooltip_achievements = -1
-	refresh()
+	_last_rec = "?"
+	refresh(true)
 
 
 func _on_clicked(_trees: float) -> void:
+	refresh()
+
+
+func _on_purchased() -> void:
+	_tree_left = 0.0
 	refresh()

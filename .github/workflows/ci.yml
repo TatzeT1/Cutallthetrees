@@ -14,7 +14,7 @@ jobs:
   verify-and-export:
     name: Verify + Export
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -36,7 +36,7 @@ jobs:
         run: pip install "gdtoolkit==4.*"
 
       - name: verify.sh
-        run: GODOT="${GODOT:-godot}" scripts/verify.sh
+        run: VERIFY_FULL=1 GODOT="${GODOT:-godot}" scripts/verify.sh
 
       - name: Screenshots + Logs hochladen
         if: always()

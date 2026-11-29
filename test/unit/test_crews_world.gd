@@ -1,0 +1,132 @@
+extends GutTest
+## Sichtbare Belegschaft in der Welt (M5.5 Teil 4, Konzept 5.4b/5.5): Crews arbeiten an echten
+## Bäumen der Front nahe dem Spieler, der Baum fällt erst nach getaner Arbeit, Widerstand legt
+## sie still, Animationsbudget, Statisten nur noch aus der Höhe, Ambiente nach Waldanteil.
+
+const MAIN: PackedScene = preload("res://scenes/main.tscn")
+
+var main: Node
+var world: GameWorld
+
+
+func before_each() -> void:
+	GameManager.stop()
+	GameManager.start_new(false)
+	main = MAIN.instantiate()
+	add_child(main)
+	world = main.get_node("World") as GameWorld
+	await get_tree().process_frame
+
+
+func after_each() -> void:
+	main.queue_free()
+	await get_tree().process_frame
+	GameManager.stop()
+
+
+func _setup(bought: Dictionary[String, int], felled: float) -> GameState:
+	var st: GameState = GameManager.session.state
+	for id: String in bought:
+		st.bought[id] = bought[id]
+	st.felled = felled
+	world.sync(true)
+	var f: PackedFloat64Array = world.front_position()
+	world.teleport(f[0], f[1], f[2])
+	world.sync(true)
+	return st
+
+
+func test_laborers_work_on_the_next_trees_of_the_front() -> void:
+	_setup({"p1": 12}, 3000.0)
+	var crews: CrewView = world.crews
+	assert_gt(crews.member_count(CrewPlan.Kind.LABORER), 0, "Tagelöhner da")
+	assert_eq(crews.sites.size(), CrewPlan.SITE_COUNT, "drei Einsatzstellen")
+	crews.fast_forward(10.0)
+	assert_gt(crews.held_count(), 0, "Bäume beansprucht")
+	assert_gt(crews.working_count(), 0, "jemand hackt")
+	assert_gt(crews.hits, 3, "sichtbare Hiebe")
+	assert_eq(crews.trees_felled, 0, "ohne Simulation fällt nichts")
+	var s: ForestStreamer = world.renderer.streamer
+	assert_eq(s.reserved.size(), crews.held_count(), "bearbeitete Bäume fehlen im Wald-Puffer")
+	for key: int in s.reserved.keys():
+		var t: ForestCells.TreeInfo = s.cells.tree_at(
+			ForestCells.key_gx(key), ForestCells.key_gz(key)
+		)
+		assert_gte(t.rank, s.felled_eff, "stehender Baum")
+		assert_lt(Vector2(t.wx, t.wz).length(), world.renderer.clear_radius + 60.0, "an der Front")
+	assert_lte(crews.skeletons_visible, CrewPlan.SKELETON_BUDGET)
+
+
+func test_tree_falls_when_work_is_done_and_the_simulation_says_so() -> void:
+	var st: GameState = _setup({"p1": 12}, 3000.0)
+	var crews: CrewView = world.crews
+	crews.fast_forward(12.0)
+	var s: ForestStreamer = world.renderer.streamer
+	var max_rank: float = 0.0
+	for key: int in s.reserved.keys():
+		var t: ForestCells.TreeInfo = s.cells.tree_at(
+			ForestCells.key_gx(key), ForestCells.key_gz(key)
+		)
+		max_rank = maxf(max_rank, t.rank)
+	# Die Simulation fällt die beanspruchten Bäume (kleiner Schritt, kein Sprung).
+	st.felled = max_rank - s.cells.start_trees + 1.0
+	world.sync()
+	crews.fast_forward(8.0)
+	assert_gt(crews.trees_felled, 0, "nach getaner Arbeit gefallen")
+	assert_gt(world.effects.falling_count() + crews.trees_felled, 0)
+
+
+func test_resistance_idles_the_crews_and_blockade_closes_the_road() -> void:
+	var st: GameState = _setup({"p1": 12, "p2": 6, "p3": 2}, 20000.0)
+	var crews: CrewView = world.crews
+	crews.fast_forward(4.0)
+	st.resistance_kind = "blockade"
+	world.sync()
+	crews.fast_forward(1.0)
+	assert_eq(
+		crews.blocked_count(),
+		(
+			crews.member_count(CrewPlan.Kind.LABORER)
+			+ crews.member_count(CrewPlan.Kind.SAWYER)
+			+ crews.member_count(CrewPlan.Kind.SPOTTER)
+			+ crews.member_count(CrewPlan.Kind.CARRIER)
+			+ crews.member_count(CrewPlan.Kind.BULLDOZER)
+		),
+		"alle stehen herum"
+	)
+	assert_eq(crews.working_count(), 0)
+	assert_true((crews.get_node("Blockade") as Node3D).visible, "Absperrung auf der Hauptstraße")
+	st.resistance_kind = ""
+	world.sync()
+	crews.fast_forward(0.5)
+	assert_eq(crews.blocked_count(), 0, "danach geht es weiter")
+
+
+func test_worst_case_respects_the_animation_budget() -> void:
+	var all: Dictionary[String, int] = {}
+	for i: int in 10:
+		all["p%d" % (i + 1)] = 2000
+	_setup(all, 2.0e6)
+	var crews: CrewView = world.crews
+	crews.fast_forward(3.0)
+	assert_lte(crews.skeletons_visible, CrewPlan.SKELETON_BUDGET, "höchstens 24 Skelette")
+	assert_lt(crews.visible_triangles(), 450000, "Crews ≤ 0,45 Mio. Dreiecke")
+	assert_gt(crews.member_count(CrewPlan.Kind.DRONE), 0)
+	assert_gt(crews.member_count(CrewPlan.Kind.HARVESTER), 0)
+
+
+func test_machine_extras_only_from_altitude() -> void:
+	_setup({"p1": 40, "p2": 20, "p3": 8, "p4": 4}, 2.0e6)
+	assert_eq(world.extras.visible_count(), 0, "zu Fuß keine überhöhten Statisten")
+	world.rig.set_flying(true)
+	world.rig.set_height(800.0)
+	world.sync()
+	assert_gt(world.extras.visible_count(), 0, "aus der Höhe als Kulisse")
+
+
+func test_ambience_follows_local_forest() -> void:
+	var share: float = world.local_forest_share()
+	assert_gt(share, 0.7, "am Start rundum Wald")
+	_setup({"p1": 10}, 2.0e5)
+	world.teleport(0.0, 0.0, 0.0)
+	assert_lt(world.local_forest_share(), 0.2, "mitten in der Rodung kaum Wald")

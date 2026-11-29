@@ -1,8 +1,9 @@
 extends GutTest
-## Hauptszene mit Ego-Welt (M2 Teil C): Picking am Cursor fällt den angeklickten Baum,
-## Stumpf bleibt, schwebende Zahlen, Standortwechsel zu Fuß -> Kabine, Gehen in der
-## Lichtung, Umweltprüfer in der Welt, Ereignis-Karten und Dialog „Während du weg warst“.
-## Läuft headless auf einem neuen Spiel ohne Speichern.
+## Hauptszene mit freier Ego-Welt (M5.5 Teil 1): Fällen nur in Reichweite (genau der
+## anvisierte Baum fällt, die Front nicht), Halten = Dauerschlag, Streaming um die Kamera,
+## gleitender Ursprung bis 1.000 km, Freiflug-Höhen mit Sicht, Himmel und Maßstab,
+## Umweltprüfer in der Welt, Ereignis-Karten, Dialoge sperren Welt und Maus, Spielstand
+## mit Spielerposition. Läuft headless auf einem neuen Spiel ohne Speichern.
 
 const MAIN: PackedScene = preload("res://scenes/main.tscn")
 
@@ -29,290 +30,220 @@ func _cam() -> Camera3D:
 	return world.rig.camera()
 
 
-## Nächster stehender Baum zur Kamera.
-func _nearest_standing() -> int:
-	var lay: ForestLayout = world.renderer.layout
-	var best: int = -1
-	var origin: Vector3 = world.rig.global_position
-	for id: int in lay.tree_count:
-		if not world.renderer.clearing.is_standing(id):
-			continue
-		var d: float = (lay.positions[id] - origin).length()
-		if best < 0 or d < (lay.positions[best] - origin).length():
-			best = id
-	return best
+func _streamer() -> ForestStreamer:
+	return world.renderer.streamer
 
 
-## Kamera auf den Stamm von [param id] richten und die Bildschirmmitte zurückgeben.
-func _aim_at(target: Vector3) -> Vector2:
-	var eye: Vector3 = _cam().global_position
-	var d: Vector3 = target - eye
-	var yaw: float = atan2(-d.x, -d.z)
-	var pitch: float = atan2(d.y, Vector2(d.x, d.z).length())
-	world.rig.set_look(yaw, pitch)
-	return _cam().get_viewport().get_visible_rect().size * 0.5
+## Nächster stehender Baum zu den Füßen.
+func _nearest() -> ForestCells.TreeInfo:
+	var list: Array[ForestCells.TreeInfo] = _streamer().standing_near(world.rig.motion.pos, 40.0, 1)
+	return list[0] if not list.is_empty() else null
 
 
-func _trunk(id: int) -> Vector3:
-	return world.renderer.layout.positions[id] + Vector3(0.0, 1.7, 0.0)
+## Vor den nächsten Baum treten und ihn anvisieren; gibt das tatsächliche Ziel zurück.
+func _approach() -> ForestCells.TreeInfo:
+	var t: ForestCells.TreeInfo = _nearest()
+	assert_not_null(t, "ein Baum in der Nähe")
+	world.step_to(t, 1.6)
+	return world.target_tree()
 
 
-func test_scene_builds_first_person_world() -> void:
-	assert_not_null(world.renderer)
-	assert_gt(world.renderer.tree_count(), 20000, "Wald in realer Dichte")
-	assert_eq(world.renderer.standing_count(), world.renderer.tree_count())
-	assert_eq(world.rig.vantage.id, "foot")
-	assert_true(_cam().current, "Ego-Kamera aktiv")
-	assert_almost_eq(_cam().global_position.y, 1.7, 0.01, "Augenhöhe")
+func test_scene_builds_free_world() -> void:
+	assert_true(world.rig is PlayerRig)
+	assert_true(_cam().current)
+	assert_almost_eq(_cam().global_position.y, ViewEnvelope.EYE_HEIGHT, 1e-4, "Augenhöhe")
+	assert_gt(_streamer().loaded_chunks(), 50, "Chunks um die Kamera geladen")
+	assert_gt(world.renderer.standing_count(), 20000, "Wald in Lebensgröße")
+	assert_true(world.input_enabled, "Welt nimmt Eingaben an")
+	assert_false((main.get_node("UI/SkillTree") as SkillTreeView).is_open, "Baum geschlossen")
+	assert_true(main.call("wants_captured_mouse") as bool, "Maus gefangen")
+	assert_eq(world.origin.x, 0.0)
+
+
+func test_seventh_k1_strike_fells_exactly_the_target() -> void:
+	var t: ForestCells.TreeInfo = _approach()
+	assert_not_null(t, "Baum im Fadenkreuz in Reichweite")
+	assert_true(world.has_target())
+	var st: GameState = GameManager.session.state
+	var center: Vector3 = _streamer().local_of(t)
+	var standing_before: int = _streamer().standing_near(center, 25.0, 9999).size()
+	var stumps_before: int = _streamer().visible_stumps()
+	watch_signals(world)
+	for i: int in 6:
+		assert_true(world.use_tool(), "Schlag %d trifft" % (i + 1))
+		assert_true(_streamer().is_standing(t), "nach %d Schlägen steht er" % (i + 1))
+	assert_true(world.use_tool())
+	assert_false(_streamer().is_standing(t), "genau der anvisierte Baum fiel")
+	assert_almost_eq(st.felled, 1.0, 1e-6, "7 × 1/7 Baum")
+	assert_eq(st.clicks, 7)
+	assert_almost_eq(world.renderer.felled_trees, 0.0, 1e-6, "an der Front fiel keiner")
 	assert_eq(
-		world.renderer.tiles.size(), ForestRenderer.TILE_LEVELS.size(), "Kachel-Ringe dahinter"
+		_streamer().standing_near(center, 25.0, 9999).size(),
+		standing_before - 1,
+		"ein Baum fehlt im Umkreis"
 	)
-	assert_true(world.environment.environment.fog_enabled, "Horizont im Nebel")
+	assert_eq(_streamer().visible_stumps(), stumps_before + 1, "Stumpf bleibt")
+	assert_gte(world.effects.falling_count(), 1, "kippt sichtbar um")
+	assert_signal_emit_count(world, "click_feedback", 7)
+	assert_gt(st.capital, 0.0, "Holz verkauft")
 
 
-func test_click_fells_the_picked_tree_and_leaves_stump() -> void:
-	var tree: int = _nearest_standing()
-	# Einen Baum weiter hinten nehmen, damit er sicher nicht als nächster dran ist.
-	var lay: ForestLayout = world.renderer.layout
-	var target: int = tree
-	for id: int in lay.tree_count:
-		var d: float = lay.distances[id]
-		if d > 20.0 and d < 30.0 and lay.rank[id] > 50:
-			target = id
-			break
-	var screen: Vector2 = _aim_at(_trunk(target))
-	var hit: ForestRenderer.Pick = world.renderer.pick(
-		world.rig.ray(screen)[0], world.rig.ray(screen)[1], world.rig.vantage.reach
-	)
-	if hit.tree != target:
-		# Ein anderer Baum steht im Weg: dann wird eben der gefällt.
-		target = hit.tree
-	assert_ne(target, -1, "Strahl trifft einen Baum")
-	var floating: FloatingNumbers = main.get_node("UI/FloatingNumbers") as FloatingNumbers
-	# K1 fällt 1/7 Baum je Klick: Der angeklickte Baum fällt mit genau dem 7. Klick.
-	var clicks: int = clicks_per_tree(GameManager.session.stats().click_trees)
-	assert_eq(clicks, 7, "K1: 7 Klicks je Baum")
-	for i: int in clicks - 1:
-		assert_true(world.click_at(screen), "Klick %d zählt" % (i + 1))
-	assert_true(world.renderer.clearing.is_standing(target), "nach 6 Klicks steht er noch")
-	assert_true(world.click_at(screen), "Klick 7 zählt")
-	var st: GameState = GameManager.session.state
-	assert_eq(st.clicks, clicks)
-	assert_false(world.renderer.clearing.is_standing(target), "genau der angeklickte Baum fiel")
-	var stumps: int = 0
-	for c: int in world.renderer.layout.chunk_count():
-		stumps += world.renderer.clearing.visible_stumps(c)
-	assert_eq(stumps, 1, "Stumpf bleibt stehen")
-	assert_gt(floating.active_count(), 0, "schwebende Zahl erscheint")
-	assert_gt(st.capital, 10.0, "Geld verbucht")
-	# M3 Teil C: Der Baum kippt um, das Werkzeug schwingt, die Kamera wackelt.
-	assert_eq(world.effects.falling_count(), 1, "der gefällte Baum fällt sichtbar um")
-	assert_true(world.rig.held_tool().is_swinging(), "Werkzeug-Schwung")
-	assert_ne(world.rig.shake_angles(), Vector3.ZERO, "Kamera-Wackler")
-	watch_signals(world.effects)
-	gut.simulate(world.effects, 30, 0.05)
-	assert_signal_emitted(world.effects, "impact", "Aufprall mit Staub")
-	assert_eq(world.effects.falling_count(), 1, "liegt noch kurz")
-	gut.simulate(world.effects, 30, 0.05)
-	assert_eq(world.effects.falling_count(), 0, "verschwindet nach dem Aufprall")
-
-
-## Klicks, bis bei [param per_click] Bäumen je Klick ein ganzer Baum gefällt ist (gewollte
-## Regel: 7 × 1/7 = 1, ohne Gleitkomma-Aufrunden).
-static func clicks_per_tree(per_click: float) -> int:
-	var exact: float = 1.0 / per_click
-	if absf(exact - roundf(exact)) < 1e-6:
-		return roundi(exact)
-	return ceili(exact)
-
-
-func test_click_into_sky_does_nothing() -> void:
+func test_strike_without_target_earns_nothing() -> void:
 	world.rig.set_look(0.0, deg_to_rad(80.0))
-	var center: Vector2 = _cam().get_viewport().get_visible_rect().size * 0.5
-	assert_false(world.click_at(center))
-	assert_eq(GameManager.session.state.clicks, 0)
-
-
-func test_target_detection() -> void:
-	var tree: int = _nearest_standing()
-	assert_true(world.target_at(_aim_at(_trunk(tree))))
-	world.rig.set_look(0.0, deg_to_rad(80.0))
-	assert_false(world.target_at(_cam().get_viewport().get_visible_rect().size * 0.5))
-
-
-func test_vantage_switches_to_cabin() -> void:
-	var hint: Label = main.find_child("HintLabel", true, false) as Label
-	assert_eq(hint.text, "HUD_HINT_CONTROLS")
-	GameManager.session.state.felled = 5000.0
-	world.sync()
-	assert_eq(world.rig.vantage.id, "harvester_cabin")
-	assert_true(world.rig.is_flying(), "nächste Stufe im Spiel: Aufstiegsfahrt")
-	world.rig.finish_flight()
-	assert_almost_eq(_cam().global_position.y, 4.0, 0.01)
-	assert_eq(hint.text, "HUD_HINT_CONTROLS_CABIN", "Steuerungshinweis je Standort")
-	assert_eq(world.renderer.standing_count(), world.renderer.tree_count() - 5000)
-	world._process(0.016)
-	assert_almost_eq(
-		world.environment.environment.fog_density,
-		world.look.fog_density_for(world.rig.vantage.fog_density),
-		1e-6,
-		"Nebel = Sichtweite des Standorts × Darstellungsfaktor × Smog"
-	)
-	GameManager.session.state.felled = 1e7
-	world.sync()
-	assert_false(world.rig.is_flying(), "mehrere Stufen auf einmal: Sprung ohne Fahrt")
-	assert_eq(world.rig.vantage.id, "light_aircraft")
-	# Maßstabsgetreu: 10 Mio. Bäume ≈ 6,7 km Radius, der 360-m-Kreis ist längst gerodet,
-	# Wald steht noch als Kacheln weiter draußen.
-	assert_eq(world.renderer.standing_count(), 0, "Einzelbäume alle gefällt")
-	assert_gt(world.renderer.clear_radius, 5000.0, "Rodungsradius wächst mit")
-	assert_eq(world.renderer.visible_tiles(0), 0, "innerster Kachelring gerodet")
-	assert_gt(world.renderer.visible_tiles(2), 1000, "weiter draußen steht Wald")
-
-
-func test_stage_boundary_is_continuous() -> void:
 	var st: GameState = GameManager.session.state
-	var counts: PackedInt32Array = []
-	for f: float in [11999.0, 12000.0, 12001.0, 13000.0]:
-		st.felled = f
-		world.sync()
-		counts.append(world.renderer.standing_count())
-	assert_eq(counts[0] - counts[1], 1, "11.999 -> 12.000: ein Baum")
-	assert_lte(counts[1] - counts[2], 1, "12.000 -> 12.001: kein Sprung")
-	assert_eq(counts[2] - counts[3], 999, "in Stufe 3 fällt weiter genau ein Baum je Baum")
-
-
-func test_walking_stays_in_clearing() -> void:
-	world.rig.set_look(0.0, 0.0)
-	world.rig.walk(Vector2(0.0, 1.0), 20.0)
-	var flat: float = Vector2(world.rig.position.x, world.rig.position.z).length()
-	assert_gt(flat, 0.5, "bewegt sich")
-	assert_lte(flat, world.renderer.walk_radius() + 1e-3, "bleibt in der Lichtung")
-	GameManager.session.state.felled = 5000.0
-	world.sync(true)
-	assert_eq(world.rig.position, Vector3.ZERO, "Kabine: zurück in die Mitte")
-	world.rig.walk(Vector2(1.0, 0.0), 5.0)
-	assert_eq(world.rig.position, Vector3.ZERO, "in der Kabine kein Gehen")
-
-
-func test_ascent_ride_shows_banner_and_can_be_skipped_by_click() -> void:
 	var hud: Hud = main.find_child("Hud", true, false) as Hud
-	assert_false(hud.is_ascent_shown())
-	GameManager.session.state.felled = 1000.0
-	world.sync()
-	assert_true(world.rig.is_flying())
-	assert_true(hud.is_ascent_shown(), "Hinweis während der Fahrt")
-	var label: Label = main.find_child("AscentLabel", true, false) as Label
-	assert_true(label.text.contains(tr("VP_CABIN_NAME")))
-	var trees_before: float = GameManager.session.state.felled
-	assert_false(world.click_at(_cam().get_viewport().get_visible_rect().size * 0.5))
-	var ev: InputEventMouseButton = InputEventMouseButton.new()
-	ev.button_index = MOUSE_BUTTON_LEFT
-	ev.pressed = true
-	ev.position = _cam().get_viewport().get_visible_rect().size * 0.5
-	world._unhandled_input(ev)
-	assert_false(world.rig.is_flying(), "Klick überspringt")
-	assert_false(hud.is_ascent_shown())
-	assert_eq(GameManager.session.state.felled, trees_before, "Überspringen fällt nichts")
+	watch_signals(world)
+	assert_false(world.has_target())
+	assert_false(world.use_tool(), "Schlag in den Himmel")
+	assert_eq(st.felled, 0.0)
+	assert_eq(st.clicks, 0)
+	assert_eq(st.capital, GameManager.defs.start_capital, "kein Ertrag ohne Ziel")
+	assert_signal_emitted(world, "missed")
+	assert_eq(hud.hint_key(), "HINT_NO_TARGET")
+	assert_true(world.rig.is_tool_swinging(), "Schwung in die Luft")
 
 
-func test_jumps_never_ride() -> void:
-	# Laden (neue Partie mit Fortschritt) springt ohne Fahrt.
-	var st: GameState = GameManager.session.state.copy()
-	st.felled = 2000.0
-	GameManager.start_with_state(st, false)
-	assert_eq(world.rig.vantage.id, "harvester_cabin")
-	assert_false(world.rig.is_flying())
-	# Debug-Aktion: Sprung zur nächsten Aufstiegsstufe ohne Fahrt.
-	GameManager.session.state.felled = 20000.0
-	GameManager.debug_applied.emit("stage")
-	world.sync()
-	assert_eq(world.rig.vantage.id, "lift")
-	assert_false(world.rig.is_flying())
-	# Danach fährt die nächste Stufe wieder.
-	GameManager.session.state.felled = 2.0e5
-	world.sync()
-	assert_true(world.rig.is_flying())
+func test_tree_out_of_reach_is_no_target() -> void:
+	var t: ForestCells.TreeInfo = _nearest()
+	world.step_to(t, GameWorld.REACH_AXE + 2.0)
+	assert_false(world.has_target(), "5 m entfernt: außer Reichweite")
+	assert_false(world.use_tool())
+	world.step_to(t, 1.4)
+	assert_true(world.has_target(), "hingehen hilft")
 
 
-func test_jumps_during_ride_never_ride() -> void:
-	# Debug-Sprung um eine Stufe, während noch eine Fahrt läuft: kein neue Fahrt.
-	GameManager.session.state.felled = 1000.0
-	world.sync()
-	assert_true(world.rig.is_flying())
-	GameManager.session.state.felled = 20000.0
-	GameManager.debug_applied.emit("stage")
-	world.sync()
-	assert_eq(world.rig.vantage.id, "lift")
-	assert_false(world.rig.is_flying(), "Debug-Sprung während der Fahrt: keine Fahrt")
-	# Checkpoint laden während einer Fahrt (geladene Stufe = altes Ziel + 1).
-	GameManager.session.state.felled = 2.0e5
-	world.sync()
-	assert_true(world.rig.is_flying())
-	var st: GameState = GameManager.session.state.copy()
-	st.felled = 2.0e6
-	GameManager.start_with_state(st, false)
-	assert_false(world.rig.is_flying(), "Laden während der Fahrt: keine Fahrt")
+func test_holding_strikes_four_times_per_second() -> void:
+	var t: ForestCells.TreeInfo = _approach()
+	assert_not_null(t)
+	world.set("_holding", true)
+	world.call("_process_hold", 1.0)
+	assert_eq(world.strikes, 4, "4 Schläge je Sekunde")
+	world.set("_holding", false)
+	world.call("_process_hold", 1.0)
+	assert_eq(world.strikes, 4, "losgelassen: Ruhe")
 
 
-func test_next_stage_during_ride_starts_one_ride() -> void:
-	GameManager.session.state.felled = 1000.0
-	world.sync()
-	assert_true(world.rig.is_flying())
-	watch_signals(world.rig)
-	GameManager.session.state.felled = 20000.0
-	world.sync()
-	assert_eq(world.rig.vantage.id, "lift")
-	assert_true(world.rig.is_flying())
-	assert_signal_emit_count(world.rig, "flight_started", 1, "genau eine neue Fahrt")
-	assert_signal_emit_count(world.rig, "vantage_changed", 1)
-	assert_signal_emit_count(world.rig, "flight_finished", 0, "alte Fahrt endet still")
-	assert_eq(
-		world.rig._flight_from_frame,
-		VantagePoint.for_stage(1).frame,
-		"Startrahmen = Rahmen des alten Ziels"
+## M5.5 Teil 4: Die Front fällt über die Fall-Welle (Fenster aus der Rate), der Aufprall ist
+## geplant; Sprünge haben kein Fenster.
+func test_front_fells_with_animation_but_jumps_do_not() -> void:
+	var st: GameState = GameManager.session.state
+	st.bought["p1"] = 20
+	world.sync(true)
+	var s: ForestStreamer = _streamer()
+	var rate: float = GameManager.session.eco.trees_per_second(st)
+	for _i: int in 30:
+		st.felled += rate * 0.1
+		world.sync()
+		world._process(0.1)
+	assert_almost_eq(s.fall_window, rate * FallWave.DURATION_S, 1e-6, "Fenster aus der Rate")
+	assert_lt(s.count_eff, s.felled_eff, "eben gefallene Bäume bleiben sichtbar, bis sie liegen")
+	assert_eq(world.animals.alive_count(), 1, "das erste Fällen scheucht ein Tier auf")
+	world._process(0.05)
+	var waving: int = 0
+	for n: Node in s.find_children("*Mid*", "MultiMeshInstance3D", true, false):
+		var mat: ShaderMaterial = (n as MultiMeshInstance3D).material_override as ShaderMaterial
+		if mat != null and (mat.get_shader_parameter("fall_param") as Vector4).y > 0.0:
+			waving += 1
+	assert_gt(waving, 0, "Shader-Werte der Welle gesetzt")
+	st.felled = 300.0
+	world.sync(true)
+	assert_eq(s.fall_window, 0.0, "Sprung: keine Fall-Animation")
+	assert_eq(s.count_eff, s.felled_eff)
+	assert_eq(world.effects.falling_count(), 0)
+	assert_eq(world.animals.alive_count(), 0)
+
+
+func test_walking_streams_chunks() -> void:
+	var before: Dictionary[Vector2i, bool] = _streamer().grid.loaded.duplicate()
+	world.teleport(2000.0, 0.0, 0.0)
+	assert_eq(_streamer().pending_chunks(), 0, "nach dem Teleport alles gebaut")
+	var shared: int = 0
+	for key: Vector2i in _streamer().grid.loaded:
+		if before.has(key):
+			shared += 1
+	assert_eq(shared, 0, "2 km weiter: komplett neue Chunks")
+	assert_gt(world.renderer.standing_count(), 20000, "keine Lücke im Wald")
+	var pw: PackedFloat64Array = world.player_world()
+	assert_almost_eq(pw[0], 2000.0, 1.0, "Teleport (höchstens aus einem Stamm geschoben)")
+	# Laufen: ein paar Bilder vorwärts lädt Chunks nach (höchstens 2 je Bild).
+	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
+	it.move = Vector2(0.0, 1.0)
+	it.sprint = true
+	world.rig.set_flying(true)
+	var loaded0: int = _streamer().chunks_built
+	for _i: int in 40:
+		world.rig.move(it, 0.5)
+		world.call("_apply_view")
+	assert_gt(_streamer().chunks_built, loaded0, "beim Laufen nachgeladen")
+
+
+func test_origin_rebases_without_moving_the_world() -> void:
+	world.rig.set_flying(true)
+	world.rig.place(Vector3(3200.0, 0.0, 40.0), 0.0)
+	var wx: float = world.origin.world_x(world.rig.motion.pos)
+	world.call("_maybe_rebase")
+	assert_eq(world.origin.x, 4096.0, "Ursprung auf das Raster verlagert")
+	assert_lt(absf(world.rig.motion.pos.x), WorldOrigin.CELL, "lokale Lage klein")
+	assert_almost_eq(world.origin.world_x(world.rig.motion.pos), wx, 1e-3, "Welt bleibt")
+	var gm: ShaderMaterial = world.renderer.ground_material()
+	world.call("_apply_view")
+	assert_eq(gm.get_shader_parameter("world_origin") as Vector2, Vector2(4096.0, 0.0))
+	world.renderer.flush()
+	world.rig.set_flying(false)
+	var t: ForestCells.TreeInfo = _approach()
+	assert_not_null(t, "Picking nach der Verlagerung")
+
+
+func test_far_from_origin_stays_precise() -> void:
+	var g: PackedFloat64Array = world.far_position()
+	assert_gt(Vector2(g[0], g[1]).length(), 5.0e5, "weit draußen")
+	world.teleport(g[0], g[1], 0.0)
+	assert_lt(Vector2(world.rig.motion.pos.x, world.rig.motion.pos.z).length(), WorldOrigin.CELL)
+	assert_gt(Vector2(world.origin.x, world.origin.z).length(), 5.0e5)
+	var t: ForestCells.TreeInfo = _nearest()
+	if t == null:
+		pass_test("dort ist schon gerodet oder kein Wald")
+		return
+	world.step_to(t, 1.6)
+	var target: ForestCells.TreeInfo = world.target_tree()
+	assert_not_null(target, "Ziel in Reichweite auch bei 1.000 km")
+	var base: Vector3 = _streamer().local_of(t)
+	assert_almost_eq(
+		Vector2(base.x - world.rig.motion.pos.x, base.z - world.rig.motion.pos.z).length(),
+		1.6,
+		0.01,
+		"auf den Zentimeter"
 	)
 
 
-func test_all_stages_set_camera_and_sky() -> void:
-	var th: PackedFloat64Array = GameManager.defs.zoom_thresholds()
+func test_heights_set_camera_fog_and_sky() -> void:
 	world._process(0.016)
 	var top_day: Color = world.look.sky_colors()[0]
+	world.debug_action("free_flight")
+	assert_true(world.rig.is_flying())
 	var prev_stage: float = -1.0
-	for i: int in th.size():
-		GameManager.session.state.felled = th[i] * 0.5
-		world.sync(true)
+	for i: int in ViewEnvelope.knot_count():
+		var h: float = ViewEnvelope.knot(i, 0)
+		world.rig.set_height(h)
 		world._process(0.016)
-		var vp: VantagePoint = VantagePoint.for_stage(i)
-		assert_eq(world.rig.vantage.id, vp.id)
-		assert_almost_eq(_cam().global_position.y, vp.eye_height, vp.eye_height * 1e-4)
-		var expected_fog: float = world.look.fog_density_for(vp.fog_density, vp.space)
+		var v: ViewEnvelope.View = ViewEnvelope.at(h)
+		assert_almost_eq(_cam().global_position.y, h, h * 1e-4)
+		assert_almost_eq(_cam().far, v.far, v.far * 1e-6)
+		var expected_fog: float = world.look.fog_density_for(v.fog_density, v.space)
 		assert_almost_eq(
 			world.environment.environment.fog_density, expected_fog, expected_fog * 1e-4
 		)
-		assert_gte(
-			world.renderer.ground_half_size(), _cam().far, "%s: Boden bis zur Fernebene" % vp.id
-		)
+		assert_gte(world.renderer.ground_half_size(), _cam().far, "Boden bis zur Fernebene")
 		var sun: DirectionalLight3D = world.get_node("Sun") as DirectionalLight3D
-		assert_eq(
-			sun.shadow_enabled, vp.eye_height <= GameWorld.SHADOW_MAX_EYE_HEIGHT, "Schatten nur nah"
-		)
-		assert_almost_eq(world.look.stage_f, float(i), 1e-3, "%s: Standort-Look der Stufe" % vp.id)
+		assert_eq(sun.shadow_enabled, h <= ViewEnvelope.SHADOW_MAX_HEIGHT, "Schatten nur nah")
+		assert_almost_eq(world.look.stage_f, float(i), 1e-3, "Höhen-Look %d" % i)
 		assert_gt(world.look.stage_f, prev_stage)
 		prev_stage = world.look.stage_f
-	assert_lt(world.look.sky_colors()[0].v, top_day.v * 0.3, "Orbitalstation: dunkler Himmel")
-	var fresh: Node = MAIN.instantiate()
-	var scene_env: Environment = (
-		(fresh.get_node("World/WorldEnvironment") as WorldEnvironment).environment
-	)
-	var scene_sky: ShaderMaterial = scene_env.sky.sky_material as ShaderMaterial
-	assert_not_null(scene_sky, "Cartoon-Himmel als Sky-Shader")
-	assert_eq(
-		scene_sky.get_shader_parameter("sky_top") as Color,
-		Palette.STAGE_LOOKS[0][0],
-		"Szene-Ressource bleibt unverändert (Tag, Stufe 1)"
-	)
-	fresh.free()
+	assert_lt(world.look.sky_colors()[0].v, top_day.v * 0.3, "400 km: dunkler Himmel")
+	assert_eq(_streamer().radius, 0.0, "aus der Höhe keine Einzelbäume")
+	world.debug_action("teleport_base")
+	assert_false(world.rig.is_flying(), "Teleport landet")
+	assert_almost_eq(world.rig.current_eye_height(), ViewEnvelope.EYE_HEIGHT, 1e-6)
 
 
 func test_sun_brightness_matches_with_and_without_shadows() -> void:
@@ -323,10 +254,7 @@ func test_sun_brightness_matches_with_and_without_shadows() -> void:
 	world.look.set_shadows(false)
 	assert_false(sun.shadow_enabled)
 	assert_almost_eq(
-		sun.light_energy,
-		with_shadow * WorldLook.NO_SHADOW_SUN_GAIN,
-		1e-6,
-		"Ausgleich ohne Schatten"
+		sun.light_energy, with_shadow * WorldLook.NO_SHADOW_SUN_GAIN, 1e-6, "Ausgleich"
 	)
 	world.look.set_shadows(true)
 	assert_almost_eq(sun.light_energy, with_shadow, 1e-6)
@@ -338,6 +266,8 @@ func test_sky_shells_follow_altitude() -> void:
 	assert_false(world.shells.atmosphere.visible)
 	GameManager.session.state.felled = GameManager.defs.zoom_thresholds()[8] * 0.5
 	world.sync(true)
+	world.rig.set_flying(true)
+	world.rig.set_height(400000.0)
 	world._process(0.016)
 	assert_true(world.shells.clouds.visible, "Orbit: Wolken")
 	assert_true(world.shells.atmosphere.visible, "Orbit: Atmosphärensaum")
@@ -354,24 +284,45 @@ func test_sky_shells_follow_altitude() -> void:
 
 func test_pitch_is_clamped() -> void:
 	world.rig.set_look(0.0, deg_to_rad(120.0))
-	assert_almost_eq(rad_to_deg(world.rig.pitch), world.rig.vantage.pitch_max, 1e-3)
+	assert_almost_eq(rad_to_deg(world.rig.pitch), PlayerRig.PITCH_MAX, 1e-3)
 	world.rig.set_look(0.0, deg_to_rad(-120.0))
-	assert_almost_eq(rad_to_deg(world.rig.pitch), world.rig.vantage.pitch_min, 1e-3)
+	assert_almost_eq(rad_to_deg(world.rig.pitch), PlayerRig.PITCH_MIN, 1e-3)
 
 
-func test_inspector_clickable_in_world() -> void:
+func test_mouse_look_only_when_captured_and_enabled() -> void:
+	var yaw0: float = world.rig.yaw
+	world.rig.look_by(Vector2(100.0, 0.0))
+	assert_lt(world.rig.yaw, yaw0, "Maus nach rechts dreht nach rechts")
+	var pitch0: float = world.rig.pitch
+	world.rig.look_by(Vector2(0.0, 50.0))
+	assert_lt(world.rig.pitch, pitch0, "Maus nach unten senkt den Blick")
+	world.rig.invert_y = true
+	pitch0 = world.rig.pitch
+	world.rig.look_by(Vector2(0.0, 50.0))
+	assert_gt(world.rig.pitch, pitch0, "Y umgekehrt")
+
+
+func test_inspector_bribed_in_reach() -> void:
 	var st: GameState = GameManager.session.state
 	st.bought["p1"] = 1
 	st.inspector_visible_s = 10.0
 	world.sync()
 	assert_true(world.inspector.visible, "Figur erscheint")
-	var screen: Vector2 = _aim_at(world.inspector.global_position + Vector3(0.0, 1.0, 0.0))
+	assert_gt(
+		world.inspector.position.distance_to(world.rig.motion.pos), 8.0, "kommt aus der Ferne"
+	)
+	world.inspector.place(world.rig.motion.pos, world.rig.forward(), 2.5)
+	var to: Vector3 = (
+		world.inspector.global_position + Vector3(0.0, 1.2, 0.0) - _cam().global_position
+	)
+	world.rig.set_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 	watch_signals(world)
-	assert_true(world.click_at(screen), "Klick auf den Prüfer")
+	assert_true(world.has_target(), "Prüfer ist ein Ziel")
+	assert_true(world.use_tool(), "Schlag auf den Prüfer = Bestechung")
 	assert_signal_emitted(world, "inspector_feedback")
 	assert_gt(st.inspector_bonus_s, 0.0, "Bonus läuft")
 	assert_false(world.inspector.visible, "Figur verschwindet")
-	assert_eq(st.clicks, 0, "kein Baum-Klick")
+	assert_eq(st.clicks, 0, "kein Baum-Schlag")
 
 
 func test_event_panel_inspector_bonus_and_resistance() -> void:
@@ -399,7 +350,7 @@ func test_event_panel_inspector_bonus_and_resistance() -> void:
 	assert_false(panel.is_resistance_shown())
 
 
-func test_offline_dialog_blocks_world() -> void:
+func test_dialogs_and_shop_free_the_mouse() -> void:
 	var dialog: OfflineDialog = main.get_node("UI/OfflineDialog") as OfflineDialog
 	assert_false(dialog.visible, "neues Spiel: kein Dialog")
 	var st: GameState = GameManager.session.state
@@ -407,88 +358,73 @@ func test_offline_dialog_blocks_world() -> void:
 	var r: Simulation.OfflineResult = GameManager.session.sim.integrate_offline(st, 9000.0)
 	main.call("show_offline_dialog", r)
 	assert_true(dialog.visible)
-	assert_false(world.input_enabled, "Welt nimmt keine Klicks an")
-	assert_true(dialog.rows_text().contains("2"), "angerechnete Zeit steht drin")
-	assert_ne(dialog.notes_text(), "", "Hinweis: auf 2 h begrenzt")
+	assert_false(world.input_enabled, "Welt nimmt keine Eingaben an")
+	assert_false(world.rig.controls_enabled, "keine Bewegung")
+	assert_false(main.call("wants_captured_mouse") as bool, "Maus frei")
 	dialog.close()
-	assert_false(dialog.visible)
 	assert_true(world.input_enabled)
-
-
-func test_from_stage_three_clicks_hit_forest_plots() -> void:
-	# Stufe 5 (Kleinflugzeug): Der Strahl trifft den gekrümmten Boden; Wald = Waldstück.
-	GameManager.session.state.felled = 7.0e6
-	world.sync(true)
-	assert_eq(world.rig.vantage.id, "light_aircraft")
-	var hits: Dictionary[int, int] = {}
-	var center: Vector2 = _cam().get_viewport().get_visible_rect().size * 0.5
-	for pitch_deg: float in [-80.0, -60.0, -40.0, -25.0, -15.0, -8.0]:
-		for yaw_deg: float in [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]:
-			world.rig.set_look(
-				deg_to_rad(yaw_deg),
-				deg_to_rad(pitch_deg) - deg_to_rad(world.rig.vantage.default_pitch)
-			)
-			var r: Array[Vector3] = world.rig.ray(center)
-			var p: ForestRenderer.Pick = world.renderer.pick(
-				r[0], r[1], world.rig.vantage.reach, false
-			)
-			hits[p.kind] = hits.get(p.kind, 0) + 1
-			if p.kind == ForestRenderer.PickKind.FOREST:
-				assert_true(world.renderer.is_forest_at(Vector2(p.point.x, p.point.z)))
-				assert_true(world.target_at(center), "Waldstück ist ein Ziel")
-	var forest_hits: int = hits.get(ForestRenderer.PickKind.FOREST, 0)
-	var ground_hits: int = hits.get(ForestRenderer.PickKind.GROUND, 0)
-	assert_gt(forest_hits, 0, "Waldstücke getroffen")
-	assert_gt(ground_hits, 0, "gerodeter Boden getroffen")
-	assert_false(hits.has(ForestRenderer.PickKind.TREE), "keine Einzelbäume ab Stufe 3")
+	assert_true(main.call("wants_captured_mouse") as bool, "wieder gefangen")
+	var tree: SkillTreeView = main.get_node("UI/SkillTree") as SkillTreeView
+	tree.toggle()
+	assert_true(tree.is_open)
+	assert_false(world.input_enabled, "Wachstumsstrategie offen: Welt ruht")
+	assert_false(main.call("wants_captured_mouse") as bool)
+	tree.toggle()
+	assert_true(world.input_enabled)
+	var board: ClipboardView = main.find_child("ClipboardView", true, false) as ClipboardView
+	board.set_open(true)
+	assert_false(world.input_enabled, "Klemmbrett offen: Welt ruht")
+	board.set_open(false)
+	assert_true(world.input_enabled)
 
 
 func test_ground_hit_distance_on_curved_earth() -> void:
 	var t: float = ForestRenderer.ground_hit_distance(Vector3(0, 400000.0, 0), Vector3.DOWN)
 	assert_almost_eq(t, 400000.0, 0.5, "senkrecht nach unten")
-	var flat: float = ForestRenderer.ground_hit_distance(Vector3(0, 10.0, 0), Vector3(0, -1, 0))
-	assert_almost_eq(flat, 10.0, 1e-3)
+	var flat: float = ForestRenderer.ground_hit_distance(Vector3(9e5, 10.0, 0), Vector3.DOWN)
+	assert_almost_eq(flat, 10.0, 1e-3, "Kugel unter dem Strahl-Ursprung")
 	var horizon: Vector3 = Vector3(1.0, -0.001, 0.0).normalized()
 	var far: float = ForestRenderer.ground_hit_distance(Vector3(0, 400000.0, 0), horizon)
 	assert_eq(far, -1.0, "am Erdrand vorbei")
 	assert_eq(ForestRenderer.ground_hit_distance(Vector3(0, 10, 0), Vector3.UP), -1.0)
 
 
-func test_scale_bar_from_stage_three() -> void:
+func test_scale_bar_from_height() -> void:
 	var hud: Hud = main.find_child("Hud", true, false) as Hud
 	world._process(1.0)
 	assert_false(hud.is_scale_shown(), "zu Fuß kein Maßstab")
 	GameManager.session.state.felled = 6.0e5
 	world.sync(true)
+	world.rig.set_flying(true)
+	world.rig.set_height(300.0)
+	world.rig.set_look(0.0, deg_to_rad(-35.0))
 	world._process(1.0)
-	assert_true(hud.is_scale_shown(), "Hubschrauber: Maßstab")
-	var info: Vector3 = world.scale_info()
-	assert_eq(info.z, world.renderer.tile_size(1), "Waldstück = Kachel der Stufe")
+	assert_true(hud.is_scale_shown(), "300 m: Maßstab")
+	assert_eq(world.scale_info().z, world.renderer.tile_size(1), "Waldstück = Kachel")
 	var bar: ScaleBar = main.find_child("ScaleBar", true, false) as ScaleBar
 	assert_gt(bar.bar_length(), 0.0)
-	assert_true(bar.unit_text().length() > 3)
-	# Sprachwechsel übersetzt die Zeile neu, auch wenn sich der Maßstab nicht ändert.
 	var before: String = bar.unit_text()
 	TranslationServer.set_locale("en" if TranslationServer.get_locale() != "en" else "de")
 	hud._notification(Control.NOTIFICATION_TRANSLATION_CHANGED)
 	assert_ne(bar.unit_text(), before, "Maßstab folgt der Sprache")
 	TranslationServer.set_locale("de")
 	hud._notification(Control.NOTIFICATION_TRANSLATION_CHANGED)
-	GameManager.session.state.felled = 1.5e11
-	world.sync(true)
-	world._process(1.0)
-	assert_eq(world.scale_info().z, 0.0, "Station: je Bildpunkt")
 
 
 func test_tiles_and_ground_follow_progress() -> void:
 	var r: ForestRenderer = world.renderer
+	world.rig.set_flying(true)
+	world.rig.set_height(300.0)
+	world._process(0.016)
+	# M5.5 Teil 6: Block-Inhalte entstehen im Worker-Thread; flush wartet auf sie.
+	r.flush()
+	assert_eq(r.pending_tile_blocks(), 0)
 	var before: int = r.visible_tiles(1)
+	assert_gt(before, 0, "Kacheln um die Kamera")
 	GameManager.session.state.felled = 1.7e6
 	world.sync(true)
 	assert_lt(r.visible_tiles(1), before, "Rodung frisst Kacheln")
-	assert_almost_eq(
-		r.clear_radius, r.pattern.clear_radius(1.7e6 + ForestLayout.start_trees(8.0)), 1e-6
-	)
+	assert_almost_eq(r.clear_radius, r.pattern.clear_radius(1.7e6 + r.start_trees()), 1e-6)
 	GameManager.session.state.felled = 3.9e11
 	world.sync(true)
 	for level: int in r.tiles.size():
@@ -496,25 +432,14 @@ func test_tiles_and_ground_follow_progress() -> void:
 	assert_eq(r.standing_count(), 0)
 
 
-func test_producers_fell_with_animation_but_jumps_do_not() -> void:
-	# Im laufenden Spiel fallen neu gefällte Bäume in der Nähe sichtbar um (höchstens
-	# FALLS_PER_SYNC je Abgleich), Sprünge (Laden, Debug) zeigen keine Animation.
-	GameManager.session.state.felled = 30.0
-	world.sync()
-	assert_between(world.effects.falling_count(), 1, GameWorld.FALLS_PER_SYNC)
-	assert_eq(world.animals.alive_count(), 1, "das erste Fällen scheucht ein Tier auf")
-	GameManager.session.state.felled = 300.0
-	world.sync(true)
-	assert_eq(world.effects.falling_count(), 0, "Sprung: keine Fall-Animation")
-	assert_eq(world.animals.alive_count(), 0)
-
-
 func test_tool_follows_click_tool_level() -> void:
 	assert_eq(world.rig.held_tool().level, 0, "Start: stumpfe Axt")
+	assert_eq(world.reach(), GameWorld.REACH_AXE)
 	GameManager.session.state.tool_level = 3
 	world.sync()
 	assert_eq(world.rig.held_tool().level, 3)
 	assert_eq(world.rig.held_tool().style, ToolSwing.Style.SAW, "K4 ist die Motorsäge")
+	assert_eq(world.reach(), GameWorld.REACH_SAW)
 
 
 func test_mood_follows_progress() -> void:
@@ -527,29 +452,171 @@ func test_mood_follows_progress() -> void:
 	GameManager.session.state.felled = 1e10
 	world.sync(true)
 	world._process(0.016)
-	var m: WorldMood = WorldMood.compute(1e10, GameManager.defs.target_trees)
-	assert_almost_eq(world.look.mood.progress, m.progress, 1e-9)
 	assert_lt(env.adjustment_saturation, sat_start, "später entsättigt")
 	assert_ne(env.fog_light_color, fog_start, "Smog färbt den Dunst")
-	assert_lt(m.sun_energy_scale, 1.0, "Sonne schwächer im Dunst")
-
-
-func test_forest_click_from_height_makes_smoke() -> void:
-	GameManager.session.state.felled = 6e5
-	world.sync(true)
-	world.rig.set_look(0.0, deg_to_rad(-35.0))
-	var center: Vector2 = _cam().get_viewport().get_visible_rect().size * 0.5
-	var before: int = GameManager.session.state.clicks
-	if world.click_at(center):
-		assert_gt(GameManager.session.state.clicks, before)
-		assert_ne(world.rig.shake_angles(), Vector3.ZERO, "leichter Wackler auch aus der Höhe")
-	assert_eq(world.effects.falling_count(), 0, "ab Stufe 3 keine Einzelbäume")
 
 
 func test_lod_toggle_refreshes_near_trees_at_once() -> void:
 	world._process(0.016)
-	assert_gt(world.renderer._near_ids.size(), 0, "zu Fuß: Nah-Modelle aktiv")
+	assert_gt(_streamer().near_count(), 0, "zu Fuß: Nah-Modelle aktiv")
 	world.renderer.set_lod_enabled(false)
-	assert_eq(world.renderer._near_ids.size(), 0, "ohne LOD sofort keine Nah-Modelle")
+	assert_eq(_streamer().near_count(), 0, "ohne LOD sofort keine Nah-Modelle")
 	world.renderer.set_lod_enabled(true)
-	assert_gt(world.renderer._near_ids.size(), 0, "mit LOD sofort wieder da")
+	assert_gt(_streamer().near_count(), 0, "mit LOD sofort wieder da")
+
+
+func test_save_keeps_player_and_hand_felled_trees() -> void:
+	var t: ForestCells.TreeInfo = _approach()
+	for _i: int in 7:
+		world.use_tool()
+	assert_false(_streamer().is_standing(t))
+	world.rig.set_look(1.25, 0.0)
+	world.sync()
+	var st: GameState = GameManager.session.state
+	var pw: PackedFloat64Array = world.player_world()
+	assert_almost_eq(st.player_x, pw[0], 1e-6)
+	assert_almost_eq(st.player_yaw, 1.25, 1e-6)
+	var text: String = SaveCodec.serialize(st, 1000.0)
+	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, GameManager.defs, 1000.0)
+	assert_true(back.ok, back.error)
+	GameManager.start_with_state(back.state, false)
+	await get_tree().process_frame
+	var pw2: PackedFloat64Array = world.player_world()
+	assert_almost_eq(pw2[0], pw[0], 1e-3, "Spieler steht wieder dort")
+	assert_almost_eq(world.rig.yaw, 1.25, 1e-6)
+	assert_false(_streamer().is_standing(t), "der gefällte Baum bleibt weg")
+	assert_almost_eq(world.renderer.felled_trees, 0.0, 1e-6, "Front unverändert")
+
+
+# --- Gelände (M5.5 Teil 2) -------------------------------------------------------------
+
+
+func test_terrain_in_the_world() -> void:
+	var t: Terrain = world.renderer.terrain
+	# Am Hang (Ort aus tools/terrain_stats.gd): Füße auf dem Gelände, Augenhöhe 1,7 m.
+	var wx: float = -631.0
+	var wz: float = 642.0
+	world.teleport(wx, wz, 0.0)
+	await get_tree().process_frame
+	var h: float = t.height(wx, wz)
+	assert_gt(absf(h), 0.5, "nicht eben")
+	assert_almost_eq(world.rig.motion.pos.y, h, 0.05, "Füße auf dem Gelände")
+	assert_almost_eq(world.rig.current_eye_height(), ViewEnvelope.EYE_HEIGHT, 0.05)
+	# Boden-Strahl zu Fuß trifft das Gelände, nicht die Ebene y = 0.
+	var eye: Vector3 = _cam().global_position
+	var near: ForestRenderer.Pick = world.renderer.pick(eye, Vector3.DOWN, 5.0)
+	assert_eq(near.kind, ForestRenderer.PickKind.GROUND)
+	assert_almost_eq(near.distance, ViewEnvelope.EYE_HEIGHT, 0.05, "Boden zu Fuß")
+	# Bäume in der Nähe stehen auf der Geländehöhe.
+	for tree: ForestCells.TreeInfo in _streamer().standing_near(world.rig.motion.pos, 20.0, 8):
+		var base: Vector3 = _streamer().local_of(tree)
+		assert_almost_eq(base.y, t.height(tree.wx, tree.wz), 0.1, "Baum auf dem Hang")
+	# Clipmap, Wasser und Gras folgen der Kamera; Gras nur zu Fuß.
+	var cm: TerrainClipmap = world.renderer.clipmap()
+	var lv0: MeshInstance3D = cm.get_child(0) as MeshInstance3D
+	assert_lt(Vector2(lv0.position.x - eye.x, lv0.position.z - eye.z).length(), 4.0)
+	assert_true(world.renderer.water().visible, "Wasserspiegel zu Fuß")
+	assert_true(world.renderer.grass().visible, "Gras zu Fuß")
+	world.rig.set_flying(true)
+	world.rig.set_height(120.0)
+	await get_tree().process_frame
+	assert_false(world.renderer.grass().visible, "kein Gras aus 120 m")
+	assert_almost_eq(world.rig.current_eye_height(), 120.0, 0.05, "Höhe über Grund")
+	world.rig.set_flying(false)
+
+
+## M5.5 Teil 6: Grafik „Niedrig“ kürzt den Einzelbaum-Radius auf 240 m, schaltet Schatten und
+## Gras ab und lässt ferne Crews in Stop-Motion laufen; „Hoch“ stellt alles wieder her.
+func test_low_quality_applies_to_the_world() -> void:
+	main.call("apply_quality", GraphicsQuality.of(GraphicsQuality.LOW))
+	await get_tree().process_frame
+	assert_almost_eq(_streamer().radius, GraphicsQuality.LOW_TREES_RADIUS, 0.5, "240 m zu Fuß")
+	assert_false(world.renderer.grass().visible, "kein Gras")
+	assert_false(world.look.sun.shadow_enabled, "keine Schatten")
+	assert_true(world.crews.stop_motion)
+	assert_eq(_streamer().near_radius, GraphicsQuality.LOW_NEAR_RADIUS)
+	assert_eq((main.get_node("UI/SettingsMenu") as SettingsMenu).quality.level, "low")
+	main.call("apply_quality", GraphicsQuality.new())
+	await get_tree().process_frame
+	assert_almost_eq(_streamer().radius, ViewEnvelope.TREES_RADIUS, 0.5)
+	assert_true(world.renderer.grass().visible)
+	assert_true(world.look.sun.shadow_enabled)
+	assert_false(world.crews.stop_motion)
+
+
+## M5.5 Teil 6: Kachel-Blöcke entstehen im Worker-Thread und erscheinen nach wenigen Bildern
+## von selbst (ohne flush), höchstens drei je Bild.
+func test_tile_blocks_build_in_worker_threads() -> void:
+	var r: ForestRenderer = world.renderer
+	world.rig.set_flying(true)
+	world.rig.set_height(300.0)
+	r.clear_all()
+	world._process(0.016)
+	assert_gt(r.pending_tile_blocks(), 0, "Blöcke in Arbeit")
+	var frames: int = 0
+	while r.pending_tile_blocks() > 0 and frames < 600:
+		await get_tree().process_frame
+		world._process(0.016)
+		frames += 1
+	assert_eq(r.pending_tile_blocks(), 0, "alle Blöcke übernommen (%d Bilder)" % frames)
+	assert_gt(r.visible_tiles(1), 0, "Kacheln stehen")
+
+
+## Konzept 0c.10 (grüner Riesenquader in Nahsicht): an Frontpositionen ist keine Baumgruppen-
+## Kachel näher als die Einzelbaum-Reichweite sichtbar – auch nach Laufen, Fahrzeughöhe und mit
+## Grafik „Niedrig“ (kleinerer Einzelbaum-Radius).
+func test_no_tile_inside_single_tree_range_at_the_front() -> void:
+	var st: GameState = GameManager.session.state
+	for felled: float in [6000.0, 6.0e5, 2.0e7]:
+		st.felled = felled
+		world.sync(true)
+		for theta: float in [0.6, -1.9]:
+			world.rig.place(Vector3.ZERO, 0.0)
+			var p: PackedFloat64Array = world.front_position(theta)
+			world.teleport(p[0], p[1], p[2])
+			world.renderer.flush()
+			var eye: Vector3 = _cam().global_position
+			var reach: float = _streamer().radius
+			assert_gt(
+				world.renderer.nearest_visible_tile(eye),
+				reach * 0.95,
+				"gefällt %.0f, θ %.1f: Kachel außerhalb von %.0f m" % [felled, theta, reach]
+			)
+	# Grafik „Niedrig“ und ein paar Schritte vorwärts.
+	main.call("apply_quality", GraphicsQuality.of(GraphicsQuality.LOW))
+	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
+	it.move = Vector2(0.0, 1.0)
+	it.sprint = true
+	world.rig.set_flying(true)
+	for _i: int in 30:
+		world.rig.move(it, 0.5)
+		world.call("_apply_view")
+	world.renderer.flush()
+	assert_gt(
+		world.renderer.nearest_visible_tile(_cam().global_position),
+		_streamer().radius * 0.95,
+		"nach dem Laufen mit Grafik Niedrig"
+	)
+
+
+## Konzept 3.2b: Kerbe/Fortschritt am bearbeiteten Baum, Baum reserviert und eigens gezeichnet,
+## nach dem Fall wieder freigegeben; Fortschritt landet am Fadenkreuz.
+func test_chop_target_shows_notch_until_the_tree_falls() -> void:
+	var t: ForestCells.TreeInfo = _approach()
+	assert_not_null(t)
+	var tph: float = GameManager.session.eco.click_trees(GameManager.session.state)
+	var hits: int = ChopState.hits_to_fall(tph)
+	assert_gt(hits, 1, "K1 braucht mehrere Hiebe")
+	assert_true(world.use_tool())
+	assert_gt(world.chop.progress(), 0.0, "Kerbe nach dem ersten Hieb")
+	assert_true(_streamer().reserved.has(t.key()), "Baum eigens gezeichnet")
+	world.call("_process", 0.016)
+	var cross: Crosshair = main.find_child("Crosshair", true, false) as Crosshair
+	assert_almost_eq(cross.progress, world.chop.progress(), 1e-6, "Ring am Fadenkreuz")
+	for _i: int in hits + 2:
+		if not _streamer().is_standing(t):
+			break
+		world.use_tool()
+	assert_false(_streamer().is_standing(t), "Baum gefallen")
+	assert_eq(world.chop.progress(), 0.0, "Ziel freigegeben")
+	assert_false(_streamer().reserved.has(t.key()))
