@@ -322,6 +322,7 @@ Der User hat den M5-Stand gespielt: Die Statisten „fahren nur herum“, man si
 - **P2 Kettensägen-Trupp:** 2–3 Figuren; einer sägt (Säge am Hand-Knochen, Vibration, Späne-Strahl, 3D-Kettensägen-Ton), einer sichert/zeigt die Fallrichtung, Baum fällt, Trupp zieht weiter; Pick-up parkt in der Nähe.
 - **P3 Bulldozer:** fährt sichtbar gegen eine Baumreihe, Bäume kippen vor dem Schild in Fahrtrichtung.
 - **P4 Harvester:** fährt an den Baum, **Kranarm greift**, sägt, Baum kippt in den Greifer, wird entastet und abgelegt; Holz-Lkw holt Stämme an der Straße ab (Polter wird kleiner).
+- **Eigene Modelle (vom User per Blender erzeugt, CC0, Branch `claude/machines-harvester-drone`, im Working Tree unter `assets/models/machines/`):** `harvester.glb` (≈5.500 Dreiecke, Animationen `Drive`, `Reach`, `Grab`, `Cut`, `Lift`, `Idle`) und `drone.glb` (≈1.400 Dreiecke, `Hover`, `Fly`, `Fire` mit Laser). **Diese Modelle für P4-Harvester und P7-Drohnen verwenden** (statt Kenney-Traktor/Space-Kit-Schiffen), Echtmaßstab. Der Branch wird nach dem Workflow nach `milestone/m5` gemergt (Credits-/Plan-Eintrag und Export-Ausschluss kommen von dort; den Export-Ausschluss bei Nutzung aufheben).
 - **P5 Brandrodung:** Flammensaum wandert sichtbar, Bäume verkohlen/kippen, Rauch.
 - **P6 Tochterfirma:** `Suit_Male` mit Klemmbrett zeigt Arbeitern Bäume an, Lkw-Kolonnen.
 - **P7 Laser-Drohnen:** Drohnen **deutlich sichtbar** (ausreichend groß, Rotoren drehen, Positionslichter), fliegen zum Baum, kurzer Laserstrahl, Baum fällt, Drohne fliegt weiter; Schwarmverhalten.
