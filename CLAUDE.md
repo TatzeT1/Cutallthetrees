@@ -25,5 +25,7 @@ Satirisches 3D-Incremental-Game in Godot: Rode den Amazonas (390 Mrd. Bäume).
 - Gags werden pro Sprache neu geschrieben, nicht übersetzt.
 
 ## Befehle (ab M0)
-- `scripts/verify.sh` – Import, Parse-Prüfung, Linter, GUT-Tests, Balancing-Simulator, Smoke-Test, Screenshots
+- `scripts/verify.sh` – Import, Parse-Prüfung, Linter, GUT-Tests, Balancing-Simulator, Smoke-Test, Screenshots.
+  Standard ist der **Schnellmodus** (Screenshots nur DE 1280x720, ohne Spike) für Zwischenprüfungen;
+  `SHOTS="frei_*,gelaende_*"` rendert nur passende Zustände. **Vor jedem Commit/PR: `VERIFY_FULL=1 scripts/verify.sh`** (voller Lauf, wie in der CI).
 - Screenshots landen in `build/screenshots/`. Sieh sie dir mit dem Read-Tool an, bevor du visuelle Arbeit als fertig meldest.

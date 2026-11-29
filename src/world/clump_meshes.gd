@@ -166,5 +166,6 @@ static func _commit(
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	mesh.surface_set_material(0, AssetMeshes.baked_material())
+	# Variante mit Fall-Welle: Kacheln sinken an der Front ein (M5.5 Teil 4).
+	mesh.surface_set_material(0, AssetMeshes.baked_material(0.0, 12.0, true))
 	return mesh

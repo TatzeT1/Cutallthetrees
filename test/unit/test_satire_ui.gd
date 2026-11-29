@@ -1,13 +1,14 @@
 extends GutTest
-## Satire-Oberfläche in der Hauptszene (M4 Teil B): News-Ticker als Laufschrift,
-## Erfolgs-Toast beim Wahrzeichen, Quartalsbericht-Fenster (blockiert die Welt, wartet auf
-## den Offline-Dialog), Baumarten-Zähler und Erfolgsliste im HUD. Headless, ohne Speichern.
+## Satire-Oberfläche in der Hauptszene (M4 Teil B, seit M5.5 Teil 5 im Cartoon-HUD): News-
+## Ticker als Sprechblase, Erfolgs-Toast beim Wahrzeichen, Quartalsbericht als Toast mit
+## Taste J (Fenster blockiert die Welt, wartet auf den Offline-Dialog), Baumarten-Zähler und
+## Erfolgsliste im Klemmbrett. Headless, ohne Speichern.
 
 const MAIN: PackedScene = preload("res://scenes/main.tscn")
 
 var main: Node
 var world: GameWorld
-var ticker: NewsTickerBar
+var ticker: TickerBubble
 var toast: AchievementToast
 var dialog: QuarterlyDialog
 
@@ -19,7 +20,7 @@ func before_each() -> void:
 	main = MAIN.instantiate()
 	add_child(main)
 	world = main.get_node("World") as GameWorld
-	ticker = main.get_node("UI/NewsTicker") as NewsTickerBar
+	ticker = main.get_node("UI/NewsTicker") as TickerBubble
 	toast = main.get_node("UI/AchievementToast") as AchievementToast
 	dialog = main.get_node("UI/QuarterlyDialog") as QuarterlyDialog
 	await get_tree().process_frame
@@ -38,18 +39,20 @@ func _landmark(id: String) -> Defs.LandmarkDef:
 	return null
 
 
-func test_ticker_scrolls_and_refills() -> void:
+func test_ticker_bubble_cycles() -> void:
 	await wait_process_frames(3)
 	ticker.clear()
 	ticker.advance(0.0)
-	assert_gt(ticker.visible_keys().size(), 0, "Leiste füllt sich")
+	assert_eq(ticker.visible_keys().size(), 1, "eine Meldung in der Blase")
 	var first: String = ticker.visible_keys()[0]
 	assert_eq(ticker.item_text(0), tr(first), "übersetzter Text")
 	assert_true(first in GameManager.session.ticker.eligible_keys(0), "passt zur Stufe 0")
-	# Lange genug laufen lassen, bis die erste Meldung links hinaus ist.
-	for i: int in 400:
-		ticker.advance(0.25)
-	assert_gt(ticker.visible_keys().size(), 0, "immer etwas zu lesen")
+	var shown: int = ticker.shown_count()
+	ticker.advance(HudModel.TICKER_SECONDS + 0.01)
+	assert_eq(ticker.visible_keys().size(), 0, "blendet nach 8 s aus")
+	ticker.advance(TickerBubble.GAP_S + 0.01)
+	assert_eq(ticker.visible_keys().size(), 1, "nach der Pause die nächste")
+	assert_gt(ticker.shown_count(), shown)
 	assert_eq(ticker.item_text(99), "", "ungültiger Index")
 
 
@@ -108,6 +111,11 @@ func test_quarterly_report_blocks_world_until_closed() -> void:
 	var report: QuarterlyReport = GameManager.session.poll_report()
 	assert_not_null(report)
 	GameManager.quarterly_report.emit(report)
+	assert_false(dialog.visible, "unterbricht nicht mehr: erst ein Toast")
+	assert_true(world.input_enabled)
+	assert_true(main.call("has_ready_report") as bool)
+	assert_string_contains(toast.text(), tr("REPORT_READY"))
+	assert_true(main.call("open_report") as bool, "Taste J öffnet ihn")
 	assert_true(dialog.visible)
 	assert_false(world.input_enabled, "Welt nimmt keine Klicks an")
 	var text: String = dialog.text()
@@ -130,6 +138,7 @@ func test_report_waits_for_offline_dialog() -> void:
 	st.play_time_s = 950.0
 	var report: QuarterlyReport = GameManager.session.poll_report()
 	GameManager.quarterly_report.emit(report)
+	main.call("open_report")
 	assert_false(dialog.visible, "wartet hinter dem Offline-Dialog")
 	offline.close()
 	assert_true(dialog.visible, "danach der Bericht")
@@ -160,20 +169,21 @@ func test_report_growth_row_and_language_switch() -> void:
 
 
 func test_hud_species_counter_and_achievement_list() -> void:
-	var hud: Hud = main.get_node("UI/Hud") as Hud
+	var board: ClipboardView = main.find_child("ClipboardView", true, false) as ClipboardView
 	var st: GameState = GameManager.session.state
 	st.felled = defs_landmark_trees("golf_course")
 	GameManager.click()
-	hud.refresh()
-	var species: Label = hud.get_node("%SpeciesLabel") as Label
+	board.set_open(true)
+	var species: Label = board.value_label("SpeciesLabel")
 	var fmt: NumberFormat = GameManager.number_format
 	var lost: int = Reporting.species_lost(GameManager.defs, st.felled)
 	assert_gt(lost, 0)
 	assert_eq(species.text, tr("HUD_SPECIES") % [fmt.integer(lost), fmt.integer(16000)])
 	assert_ne(species.tooltip_text, "")
-	var count: Label = hud.get_node("%LandmarkCount") as Label
+	var count: Label = board.value_label("LandmarkCount")
 	assert_string_contains(count.tooltip_text, tr("LM_GOLF_COURSE_ACH"))
 	assert_string_contains(count.tooltip_text, tr("ACH_LIST_TITLE") % ["3", "25"])
+	board.set_open(false)
 
 
 func test_achievement_list_empty_at_start() -> void:

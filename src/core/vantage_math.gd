@@ -1,10 +1,11 @@
 class_name VantageMath
 extends RefCounted
-## Reine Rechnungen zu den Ego-Standorten der Aufstiegsstufen (Plan 3.4, M3 Teil A).
-## Keine Nodes: Geometrie (Sichtlinie -> Bodenentfernung auf der Erdkugel bzw. Ebene),
-## die „sichtbare Fläche“ eines Standorts im Vergleich zur Stufengrenze C_s, die
-## Aufstiegs-Kamerafahrt (Pose zwischen zwei Standorten) und die automatischen
-## Bewegungsarten (Kreisen, Schwenken, begrenztes Fahren).
+## Reine Rechnungen zur Ego-Sicht aus der Höhe (Plan 3.4, M3 Teil A). Keine Nodes:
+## Geometrie (Sichtlinie -> Bodenentfernung auf der Erdkugel bzw. Ebene), die „sichtbare
+## Fläche“ einer Sicht im Vergleich zur Stufengrenze C_s und das Kreisen (künftig Autopilot
+## der Fahrzeuge, Konzept 2.1). Seit M5.5 Teil 1 ohne feste Standorte: Aufstiegsfahrt,
+## Schwenken und begrenztes Fahren sind entfallen; die Passung gilt künftig für den Blick
+## von der Gipfelhöhe der Fahrzeuge (Teil 3).
 ##
 ## **Passung Standort <-> Stufe** (siehe Änderungslog M3 im Plan):
 ##   Fläche der Stufe        A_s = C_s / Dichte (70.000 Bäume/km², Plan 1.3), Radius R_s
@@ -16,11 +17,6 @@ extends RefCounted
 ## Nebel die Sicht, also gilt D = ln 2 / Nebeldichte (Godot: exponentieller Nebel
 ## 1 − exp(−Dichte · Abstand), halbe Sicht bei ln 2 / Dichte).
 
-## Bewegungsart eines Standorts.
-enum Motion { WALK, DRIVE, CIRCLE, PAN, LOOK }
-## Art des Standortwechsels.
-enum Transition { NONE, SNAP, FLY }
-
 ## Bäume je m² (Plan 1.3: ~70.000 Bäume/km²); einzige Quelle ist
 ## [constant ClearingPattern.DENSITY].
 const TREES_PER_M2: float = ClearingPattern.DENSITY
@@ -31,14 +27,9 @@ const REF_ROW: float = 0.30
 ## Erlaubtes Band für A_vis / A_s.
 const FIT_MIN: float = 0.5
 const FIT_MAX: float = 2.0
-## Aufstiegsfahrt: Dauer = BASE + PER_LN · ln(h1/h0), begrenzt.
-const ASCENT_BASE_S: float = 2.2
-const ASCENT_PER_LN_S: float = 0.35
-const ASCENT_MIN_S: float = 2.5
-const ASCENT_MAX_S: float = 4.0
 
 
-## Pose der Ego-Kamera (für die Aufstiegsfahrt). Winkel in Grad; [member yaw] ist die
+## Pose der Ego-Kamera. Winkel in Grad; [member yaw] ist die
 ## Blickrichtung in der Welt (0 = −Z, positiv = nach links drehen wie Godots rotation.y).
 class Pose:
 	extends RefCounted
@@ -196,54 +187,6 @@ static func fits(ratio: float) -> bool:
 	return ratio >= FIT_MIN and ratio <= FIT_MAX
 
 
-## Art des Standortwechsels von Stufe [param from_stage] nach [param to_stage]:
-## Eine Fahrt nur beim Freischalten genau der nächsten Stufe im laufenden Spiel; Sprünge
-## (Laden, Offline, Debug, mehrere Stufen auf einmal, zurück) ohne Fahrt (Plan 3.4).
-static func transition_kind(from_stage: int, to_stage: int, is_jump: bool) -> Transition:
-	if from_stage == to_stage:
-		return Transition.NONE
-	if is_jump or from_stage < 0 or to_stage != from_stage + 1:
-		return Transition.SNAP
-	return Transition.FLY
-
-
-## Dauer der Aufstiegsfahrt (s) zwischen zwei Augenhöhen.
-static func ascent_duration(h0: float, h1: float) -> float:
-	var ratio: float = maxf(h1, 0.01) / maxf(h0, 0.01)
-	var s: float = ASCENT_BASE_S + ASCENT_PER_LN_S * absf(log(ratio))
-	return clampf(s, ASCENT_MIN_S, ASCENT_MAX_S)
-
-
-## Weicher Verlauf 0..1 (smootherstep).
-static func ease_in_out(t: float) -> float:
-	var x: float = clampf(t, 0.0, 1.0)
-	return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
-
-
-## Pose der Aufstiegsfahrt zum Zeitpunkt [param t] (0..1). Die Höhe (und Nah-/Fernebene,
-## Nebel) verläuft logarithmisch, weil die Standorte von 1,7 m bis 400 km reichen; so steigt
-## die Kamera gefühlt gleichmäßig. Der Blick nickt kurz nach unten (auf die Lichtung) und
-## dreht auf dem kürzesten Weg.
-static func ascent_pose(a: Pose, b: Pose, t: float) -> Pose:
-	var e: float = ease_in_out(t)
-	var p: Pose = Pose.new()
-	p.x = lerpf(a.x, b.x, e)
-	p.z = lerpf(a.z, b.z, e)
-	p.height = log_lerp(a.height, b.height, e)
-	p.near = log_lerp(a.near, b.near, e)
-	p.far = log_lerp(a.far, b.far, e)
-	p.fog_density = log_lerp(maxf(a.fog_density, 1e-9), maxf(b.fog_density, 1e-9), e)
-	if a.fog_density <= 0.0 and b.fog_density <= 0.0:
-		p.fog_density = 0.0
-	p.fov = lerpf(a.fov, b.fov, e)
-	p.space = lerpf(a.space, b.space, e)
-	# Leichtes Nicken nach unten in der Mitte der Fahrt (sin-Bogen, max. 12°).
-	var dip: float = 12.0 * sin(PI * clampf(t, 0.0, 1.0))
-	p.pitch = clampf(lerpf(a.pitch, b.pitch, e) - dip, -85.0, 85.0)
-	p.yaw = a.yaw + wrapf(b.yaw - a.yaw, -180.0, 180.0) * e
-	return p
-
-
 ## Geometrisches Mittel bzw. logarithmische Interpolation positiver Werte.
 static func log_lerp(a: float, b: float, t: float) -> float:
 	if a <= 0.0 or b <= 0.0:
@@ -264,40 +207,4 @@ static func orbit(time: float, radius: float, period: float, start_heading: floa
 	pl.x = radius * sin(h)
 	pl.z = radius * cos(h)
 	pl.heading = wrapf(heading, -180.0, 180.0)
-	return pl
-
-
-## Schwenken auf der Stelle: Kurs pendelt um [param start_heading] mit Ausschlag
-## [param amplitude] (Grad) und Periode [param period] (s).
-static func pan(time: float, amplitude: float, period: float, start_heading: float) -> Placement:
-	var pl: Placement = Placement.new()
-	var swing: float = 0.0
-	if period > 0.0:
-		swing = amplitude * sin(TAU * time / period)
-	pl.heading = wrapf(start_heading + swing, -180.0, 180.0)
-	return pl
-
-
-## Begrenztes Fahren (Kabine, Hubsteiger): [param throttle] −1..1 vorwärts/rückwärts entlang
-## des Kurses, [param steer] −1..1 (positiv = nach rechts lenken). Bleibt im Kreis
-## [param radius] um die Mitte. Gibt die neue Lage zurück.
-static func drive(
-	from: Placement,
-	throttle: float,
-	steer: float,
-	speed: float,
-	turn_deg_per_s: float,
-	radius: float,
-	dt: float
-) -> Placement:
-	var pl: Placement = Placement.new()
-	pl.heading = wrapf(
-		from.heading - clampf(steer, -1.0, 1.0) * turn_deg_per_s * maxf(dt, 0.0), -180.0, 180.0
-	)
-	var h: float = deg_to_rad(pl.heading)
-	var step: float = clampf(throttle, -1.0, 1.0) * speed * maxf(dt, 0.0)
-	var pos: Vector2 = Vector2(from.x - sin(h) * step, from.z - cos(h) * step)
-	pos = pos.limit_length(maxf(radius, 0.0))
-	pl.x = pos.x
-	pl.z = pos.y
 	return pl
