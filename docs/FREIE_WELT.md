@@ -58,6 +58,7 @@ Lob: UI deutlich besser, Arbeiter-Animationen super. Fehler:
 7. **Flüsse zu eckig:** Flussläufe als geglättete Kurven (Catmull-Rom/Spline mit Mäandern), Ufer weich, keine sichtbaren Polygonknicke; gleiche Lage CPU/GPU.
 8. **Laden/Ferne „verbuggt“:** sichtbare **Vierecke aus Stümpfen/Stämmen** an Chunk-Grenzen beim Wegfliegen → Chunk-Übergänge weich (Dither-Fade, Ring-Überlappung), Fern-Darstellung der Rodung über Boden-Shader statt abgeschnittener Instanz-Kacheln. **Liegende Stämme verschwinden mit der Zeit** (Abtransport durch Lkw-Crews bzw. Ausblenden nach N Minuten, „Aufräumen“), Stümpfe in der Ferne nur noch als Bodentextur.
 9. Englische Platzhalter bleiben bis M6 (bekannt).
+10. **Grüner Riesenquader in Nahsicht** (Screenshot zu Fuß an der Rodungsfront, Zwischenstand D): Ein Fern-Stellvertreter (Baumgruppen-Kachel/Kronendach-Block) wird direkt vor dem Spieler gezeichnet und überlagert die Einzelbäume als glatter grüner Kasten. Ursache prüfen (Kachel-Sichtweite/Ring-Grenze nach Gelände/Ursprungsverschiebung, fehlende Mindestdistanz, Kachel nicht ausgeblendet, wo Einzelbäume stehen). Pflicht: Fern-Kacheln nie innerhalb der Einzelbaum-Distanz; Test, der für Spielerpositionen an der Front prüft, dass keine Kachel näher als die Einzelbaum-Reichweite sichtbar ist; Screenshot-Pose „frei_front_nah“ zur Abnahme.
 
 ## 1. Welt-Grundlagen
 
