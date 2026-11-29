@@ -1,0 +1,1371 @@
+{
+  "_doc": [
+    "KAHLSCHLAG Balancing-Daten (Plan 2.2/2.3). Schlüssel mit '_' am Anfang ignoriert der Loader.",
+    "Einheiten: Kosten und Preise in $, Raten in Bäumen pro Sekunde und Einheit, Zeiten in Sekunden.",
+    "Kosten des k-ten Stücks (k ab 0, nur gekaufte zählen): base_cost * cost_growth^k.",
+    "Texte nur als Übersetzungs-Keys (*_key), die Texte stehen in data/i18n/strings.csv.",
+    "Effekt-Typen: producer_mult, producer_price_mult, spawn_mult (target = Produzent), global_rate_mult, price_mult, click_mult, click_rate_pct (Anteil, 0.01 = 1 %), event_cost_mult.",
+    "Startkapital 10 $ = ein Tagelöhner, damit auch ein Spieler ohne Klicks (Profil 'idle') starten kann. P10 hat price_factor 0,02: Nanobots zerlegen Holz zu Staub (hält das Kapital im Finale klein).",
+    "Erläuterung der Kurven, Budgets und Stellschrauben: docs/BALANCING.md. Werte mit tools/balance_sim.gd iteriert."
+  ],
+  "schema_version": 1,
+  "target_trees": 390000000000.0,
+  "start": {
+    "capital": 10.0
+  },
+  "tools": [
+    {
+      "id": "k1",
+      "cost": 0.0,
+      "trees_per_click": 0.14285714285714285,
+      "name_key": "TOOL_K1_NAME",
+      "desc_key": "TOOL_K1_DESC"
+    },
+    {
+      "id": "k2",
+      "cost": 15.0,
+      "trees_per_click": 0.5,
+      "name_key": "TOOL_K2_NAME",
+      "desc_key": "TOOL_K2_DESC"
+    },
+    {
+      "id": "k3",
+      "cost": 400.0,
+      "trees_per_click": 1.5,
+      "name_key": "TOOL_K3_NAME",
+      "desc_key": "TOOL_K3_DESC"
+    },
+    {
+      "id": "k4",
+      "cost": 12000.0,
+      "trees_per_click": 5.0,
+      "name_key": "TOOL_K4_NAME",
+      "desc_key": "TOOL_K4_DESC"
+    }
+  ],
+  "producers": [
+    {
+      "id": "p1",
+      "name_key": "PROD_P1_NAME",
+      "desc_key": "PROD_P1_DESC",
+      "base_cost": 10.0,
+      "cost_growth": 1.15,
+      "base_rate": 0.1
+    },
+    {
+      "id": "p2",
+      "name_key": "PROD_P2_NAME",
+      "desc_key": "PROD_P2_DESC",
+      "base_cost": 624.0,
+      "cost_growth": 1.15,
+      "base_rate": 0.504
+    },
+    {
+      "id": "p3",
+      "name_key": "PROD_P3_NAME",
+      "desc_key": "PROD_P3_DESC",
+      "base_cost": 20700.0,
+      "cost_growth": 1.15,
+      "base_rate": 3.09
+    },
+    {
+      "id": "p4",
+      "name_key": "PROD_P4_NAME",
+      "desc_key": "PROD_P4_DESC",
+      "base_cost": 348000.0,
+      "cost_growth": 1.15,
+      "base_rate": 16.5
+    },
+    {
+      "id": "p5",
+      "name_key": "PROD_P5_NAME",
+      "desc_key": "PROD_P5_DESC",
+      "base_cost": 4100000.0,
+      "cost_growth": 1.15,
+      "base_rate": 116.0,
+      "price_factor": 0.35
+    },
+    {
+      "id": "p6",
+      "name_key": "PROD_P6_NAME",
+      "desc_key": "PROD_P6_DESC",
+      "base_cost": 177000000.0,
+      "cost_growth": 1.15,
+      "base_rate": 563.0
+    },
+    {
+      "id": "p7",
+      "name_key": "PROD_P7_NAME",
+      "desc_key": "PROD_P7_DESC",
+      "base_cost": 1930000000.0,
+      "cost_growth": 1.15,
+      "base_rate": 2030.0
+    },
+    {
+      "id": "p8",
+      "name_key": "PROD_P8_NAME",
+      "desc_key": "PROD_P8_DESC",
+      "base_cost": 70000000000.0,
+      "cost_growth": 1.15,
+      "base_rate": 19000.0,
+      "spawns": {
+        "producer": "p7",
+        "rate": 0.001
+      }
+    },
+    {
+      "id": "p9",
+      "name_key": "PROD_P9_NAME",
+      "desc_key": "PROD_P9_DESC",
+      "base_cost": 3120000000000.0,
+      "cost_growth": 1.15,
+      "base_rate": 321000.0
+    },
+    {
+      "id": "p10",
+      "name_key": "PROD_P10_NAME",
+      "desc_key": "PROD_P10_DESC",
+      "base_cost": 337000000000000.0,
+      "cost_growth": 1.15,
+      "base_rate": 60000.0,
+      "replication": {
+        "doubling_s": 30.0,
+        "max_units": 1000000000000.0
+      },
+      "live_only": true,
+      "price_factor": 0.02
+    }
+  ],
+  "milestones": [
+    {
+      "count": 10,
+      "mult": 1.25
+    },
+    {
+      "count": 25,
+      "mult": 1.5
+    },
+    {
+      "count": 50,
+      "mult": 1.5
+    },
+    {
+      "count": 100,
+      "mult": 2.0
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "p1_m1",
+      "name_key": "UPG_P1_M1_NAME",
+      "desc_key": "UPG_P1_M1_DESC",
+      "cost": 100.0,
+      "req_producer": "p1",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p1",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p1_m2",
+      "name_key": "UPG_P1_M2_NAME",
+      "desc_key": "UPG_P1_M2_DESC",
+      "cost": 1000.0,
+      "req_producer": "p1",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p1",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p1_m3",
+      "name_key": "UPG_P1_M3_NAME",
+      "desc_key": "UPG_P1_M3_DESC",
+      "cost": 20000.0,
+      "req_producer": "p1",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p1",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p1_m4",
+      "name_key": "UPG_P1_M4_NAME",
+      "desc_key": "UPG_P1_M4_DESC",
+      "cost": 500000.0,
+      "req_producer": "p1",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p1",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p1_click",
+      "name_key": "UPG_P1_CLICK_NAME",
+      "desc_key": "UPG_P1_CLICK_DESC",
+      "cost": 200.0,
+      "req_producer": "p1",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p2_m1",
+      "name_key": "UPG_P2_M1_NAME",
+      "desc_key": "UPG_P2_M1_DESC",
+      "cost": 6240.0,
+      "req_producer": "p2",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p2",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p2_m2",
+      "name_key": "UPG_P2_M2_NAME",
+      "desc_key": "UPG_P2_M2_DESC",
+      "cost": 62400.0,
+      "req_producer": "p2",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p2",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p2_m3",
+      "name_key": "UPG_P2_M3_NAME",
+      "desc_key": "UPG_P2_M3_DESC",
+      "cost": 1250000.0,
+      "req_producer": "p2",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p2",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p2_m4",
+      "name_key": "UPG_P2_M4_NAME",
+      "desc_key": "UPG_P2_M4_DESC",
+      "cost": 31200000.0,
+      "req_producer": "p2",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p2",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p2_click",
+      "name_key": "UPG_P2_CLICK_NAME",
+      "desc_key": "UPG_P2_CLICK_DESC",
+      "cost": 12500.0,
+      "req_producer": "p2",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p3_m1",
+      "name_key": "UPG_P3_M1_NAME",
+      "desc_key": "UPG_P3_M1_DESC",
+      "cost": 207000.0,
+      "req_producer": "p3",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p3",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p3_m2",
+      "name_key": "UPG_P3_M2_NAME",
+      "desc_key": "UPG_P3_M2_DESC",
+      "cost": 2070000.0,
+      "req_producer": "p3",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p3",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p3_m3",
+      "name_key": "UPG_P3_M3_NAME",
+      "desc_key": "UPG_P3_M3_DESC",
+      "cost": 41500000.0,
+      "req_producer": "p3",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p3",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p3_m4",
+      "name_key": "UPG_P3_M4_NAME",
+      "desc_key": "UPG_P3_M4_DESC",
+      "cost": 1040000000.0,
+      "req_producer": "p3",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p3",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p3_click",
+      "name_key": "UPG_P3_CLICK_NAME",
+      "desc_key": "UPG_P3_CLICK_DESC",
+      "cost": 415000.0,
+      "req_producer": "p3",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p4_m1",
+      "name_key": "UPG_P4_M1_NAME",
+      "desc_key": "UPG_P4_M1_DESC",
+      "cost": 3480000.0,
+      "req_producer": "p4",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p4",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p4_m2",
+      "name_key": "UPG_P4_M2_NAME",
+      "desc_key": "UPG_P4_M2_DESC",
+      "cost": 34800000.0,
+      "req_producer": "p4",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p4",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p4_m3",
+      "name_key": "UPG_P4_M3_NAME",
+      "desc_key": "UPG_P4_M3_DESC",
+      "cost": 697000000.0,
+      "req_producer": "p4",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p4",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p4_m4",
+      "name_key": "UPG_P4_M4_NAME",
+      "desc_key": "UPG_P4_M4_DESC",
+      "cost": 17500000000.0,
+      "req_producer": "p4",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p4",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p4_click",
+      "name_key": "UPG_P4_CLICK_NAME",
+      "desc_key": "UPG_P4_CLICK_DESC",
+      "cost": 6970000.0,
+      "req_producer": "p4",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p5_m1",
+      "name_key": "UPG_P5_M1_NAME",
+      "desc_key": "UPG_P5_M1_DESC",
+      "cost": 43500000.0,
+      "req_producer": "p5",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p5",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p5_m2",
+      "name_key": "UPG_P5_M2_NAME",
+      "desc_key": "UPG_P5_M2_DESC",
+      "cost": 435000000.0,
+      "req_producer": "p5",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p5",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p5_m3",
+      "name_key": "UPG_P5_M3_NAME",
+      "desc_key": "UPG_P5_M3_DESC",
+      "cost": 8680000000.0,
+      "req_producer": "p5",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p5",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p5_m4",
+      "name_key": "UPG_P5_M4_NAME",
+      "desc_key": "UPG_P5_M4_DESC",
+      "cost": 217000000000.0,
+      "req_producer": "p5",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p5",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p5_click",
+      "name_key": "UPG_P5_CLICK_NAME",
+      "desc_key": "UPG_P5_CLICK_DESC",
+      "cost": 86800000.0,
+      "req_producer": "p5",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p5_charcoal",
+      "name_key": "UPG_P5_CHARCOAL_NAME",
+      "desc_key": "UPG_P5_CHARCOAL_DESC",
+      "cost": 1300000000.0,
+      "req_producer": "p5",
+      "req_count": 15,
+      "effects": [
+        {
+          "type": "producer_price_mult",
+          "target": "p5",
+          "value": 1.6
+        }
+      ]
+    },
+    {
+      "id": "p6_m1",
+      "name_key": "UPG_P6_M1_NAME",
+      "desc_key": "UPG_P6_M1_DESC",
+      "cost": 1770000000.0,
+      "req_producer": "p6",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p6",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p6_m2",
+      "name_key": "UPG_P6_M2_NAME",
+      "desc_key": "UPG_P6_M2_DESC",
+      "cost": 17700000000.0,
+      "req_producer": "p6",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p6",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p6_m3",
+      "name_key": "UPG_P6_M3_NAME",
+      "desc_key": "UPG_P6_M3_DESC",
+      "cost": 356000000000.0,
+      "req_producer": "p6",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p6",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p6_m4",
+      "name_key": "UPG_P6_M4_NAME",
+      "desc_key": "UPG_P6_M4_DESC",
+      "cost": 8900000000000.0,
+      "req_producer": "p6",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p6",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p6_click",
+      "name_key": "UPG_P6_CLICK_NAME",
+      "desc_key": "UPG_P6_CLICK_DESC",
+      "cost": 3560000000.0,
+      "req_producer": "p6",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p6_lobby1",
+      "name_key": "UPG_P6_LOBBY1_NAME",
+      "desc_key": "UPG_P6_LOBBY1_DESC",
+      "cost": 7170000000.0,
+      "req_producer": "p6",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "event_cost_mult",
+          "value": 0.75
+        }
+      ]
+    },
+    {
+      "id": "p6_lobby2",
+      "name_key": "UPG_P6_LOBBY2_NAME",
+      "desc_key": "UPG_P6_LOBBY2_DESC",
+      "cost": 142000000000.0,
+      "req_producer": "p6",
+      "req_count": 20,
+      "effects": [
+        {
+          "type": "event_cost_mult",
+          "value": 0.7
+        }
+      ]
+    },
+    {
+      "id": "p7_m1",
+      "name_key": "UPG_P7_M1_NAME",
+      "desc_key": "UPG_P7_M1_DESC",
+      "cost": 19300000000.0,
+      "req_producer": "p7",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p7",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p7_m2",
+      "name_key": "UPG_P7_M2_NAME",
+      "desc_key": "UPG_P7_M2_DESC",
+      "cost": 193000000000.0,
+      "req_producer": "p7",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p7",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p7_m3",
+      "name_key": "UPG_P7_M3_NAME",
+      "desc_key": "UPG_P7_M3_DESC",
+      "cost": 3830000000000.0,
+      "req_producer": "p7",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p7",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p7_m4",
+      "name_key": "UPG_P7_M4_NAME",
+      "desc_key": "UPG_P7_M4_DESC",
+      "cost": 96500000000000.0,
+      "req_producer": "p7",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p7",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p7_click",
+      "name_key": "UPG_P7_CLICK_NAME",
+      "desc_key": "UPG_P7_CLICK_DESC",
+      "cost": 38300000000.0,
+      "req_producer": "p7",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p8_m1",
+      "name_key": "UPG_P8_M1_NAME",
+      "desc_key": "UPG_P8_M1_DESC",
+      "cost": 700000000000.0,
+      "req_producer": "p8",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p8",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p8_m2",
+      "name_key": "UPG_P8_M2_NAME",
+      "desc_key": "UPG_P8_M2_DESC",
+      "cost": 7000000000000.0,
+      "req_producer": "p8",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p8",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p8_m3",
+      "name_key": "UPG_P8_M3_NAME",
+      "desc_key": "UPG_P8_M3_DESC",
+      "cost": 136000000000000.0,
+      "req_producer": "p8",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p8",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p8_m4",
+      "name_key": "UPG_P8_M4_NAME",
+      "desc_key": "UPG_P8_M4_DESC",
+      "cost": 3470000000000000.0,
+      "req_producer": "p8",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p8",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p8_click",
+      "name_key": "UPG_P8_CLICK_NAME",
+      "desc_key": "UPG_P8_CLICK_DESC",
+      "cost": 1360000000000.0,
+      "req_producer": "p8",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p8_factory",
+      "name_key": "UPG_P8_FACTORY_NAME",
+      "desc_key": "UPG_P8_FACTORY_DESC",
+      "cost": 10600000000000.0,
+      "req_producer": "p8",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "spawn_mult",
+          "target": "p8",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p9_m1",
+      "name_key": "UPG_P9_M1_NAME",
+      "desc_key": "UPG_P9_M1_DESC",
+      "cost": 31200000000000.0,
+      "req_producer": "p9",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p9",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p9_m2",
+      "name_key": "UPG_P9_M2_NAME",
+      "desc_key": "UPG_P9_M2_DESC",
+      "cost": 312000000000000.0,
+      "req_producer": "p9",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p9",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p9_m3",
+      "name_key": "UPG_P9_M3_NAME",
+      "desc_key": "UPG_P9_M3_DESC",
+      "cost": 6200000000000000.0,
+      "req_producer": "p9",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p9",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p9_m4",
+      "name_key": "UPG_P9_M4_NAME",
+      "desc_key": "UPG_P9_M4_DESC",
+      "cost": 1.55e+17,
+      "req_producer": "p9",
+      "req_count": 50,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p9",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p9_click",
+      "name_key": "UPG_P9_CLICK_NAME",
+      "desc_key": "UPG_P9_CLICK_DESC",
+      "cost": 62000000000000.0,
+      "req_producer": "p9",
+      "req_count": 5,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "p10_m1",
+      "name_key": "UPG_P10_M1_NAME",
+      "desc_key": "UPG_P10_M1_DESC",
+      "cost": 3370000000000000.0,
+      "req_producer": "p10",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p10",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p10_m2",
+      "name_key": "UPG_P10_M2_NAME",
+      "desc_key": "UPG_P10_M2_DESC",
+      "cost": 3.37e+16,
+      "req_producer": "p10",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p10",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p10_m3",
+      "name_key": "UPG_P10_M3_NAME",
+      "desc_key": "UPG_P10_M3_DESC",
+      "cost": 6.71e+17,
+      "req_producer": "p10",
+      "req_count": 25,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p10",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "click_grip",
+      "name_key": "UPG_CLICK_GRIP_NAME",
+      "desc_key": "UPG_CLICK_GRIP_DESC",
+      "cost": 60.0,
+      "req_producer": "p1",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "click_mult",
+          "value": 2.0
+        }
+      ]
+    }
+  ],
+  "refinements": [
+    {
+      "id": "firewood",
+      "cost": 0.0,
+      "price_per_tree": 1.0,
+      "req_producer": "",
+      "req_count": 0,
+      "name_key": "REF_FIREWOOD_NAME",
+      "desc_key": "REF_FIREWOOD_DESC"
+    },
+    {
+      "id": "lumber",
+      "cost": 1870.0,
+      "price_per_tree": 3.25,
+      "req_producer": "p2",
+      "req_count": 1,
+      "name_key": "REF_LUMBER_NAME",
+      "desc_key": "REF_LUMBER_DESC"
+    },
+    {
+      "id": "tropical",
+      "cost": 62300.0,
+      "price_per_tree": 10.6,
+      "req_producer": "p3",
+      "req_count": 1,
+      "name_key": "REF_TROPICAL_NAME",
+      "desc_key": "REF_TROPICAL_DESC"
+    },
+    {
+      "id": "palmoil",
+      "cost": 1040000.0,
+      "price_per_tree": 34.3,
+      "req_producer": "p4",
+      "req_count": 1,
+      "name_key": "REF_PALMOIL_NAME",
+      "desc_key": "REF_PALMOIL_DESC"
+    },
+    {
+      "id": "co2",
+      "cost": 13000000.0,
+      "price_per_tree": 112.0,
+      "req_producer": "p5",
+      "req_count": 1,
+      "name_key": "REF_CO2_NAME",
+      "desc_key": "REF_CO2_DESC"
+    },
+    {
+      "id": "biomass",
+      "cost": 532000000.0,
+      "price_per_tree": 363.0,
+      "req_producer": "p6",
+      "req_count": 1,
+      "name_key": "REF_BIOMASS_NAME",
+      "desc_key": "REF_BIOMASS_DESC"
+    },
+    {
+      "id": "minerals",
+      "cost": 5690000000.0,
+      "price_per_tree": 1180.0,
+      "req_producer": "p7",
+      "req_count": 1,
+      "name_key": "REF_MINERALS_NAME",
+      "desc_key": "REF_MINERALS_DESC"
+    },
+    {
+      "id": "offsets",
+      "cost": 211000000000.0,
+      "price_per_tree": 3830.0,
+      "req_producer": "p8",
+      "req_count": 1,
+      "name_key": "REF_OFFSETS_NAME",
+      "desc_key": "REF_OFFSETS_DESC"
+    },
+    {
+      "id": "futures",
+      "cost": 9280000000000.0,
+      "price_per_tree": 12400.0,
+      "req_producer": "p9",
+      "req_count": 1,
+      "name_key": "REF_FUTURES_NAME",
+      "desc_key": "REF_FUTURES_DESC"
+    },
+    {
+      "id": "oxygen",
+      "cost": 1030000000000000.0,
+      "price_per_tree": 40500.0,
+      "req_producer": "p10",
+      "req_count": 1,
+      "name_key": "REF_OXYGEN_NAME",
+      "desc_key": "REF_OXYGEN_DESC"
+    }
+  ],
+  "choices": [
+    {
+      "id": "c1",
+      "name_key": "CHOICE_C1_NAME",
+      "req_producer": "p2",
+      "req_count": 5,
+      "options": [
+        {
+          "id": "c1_subcontractor",
+          "name_key": "CHOICE_C1_SUBCONTRACTOR_NAME",
+          "desc_key": "CHOICE_C1_SUBCONTRACTOR_DESC",
+          "cost": 5670.0,
+          "effects": [
+            {
+              "type": "global_rate_mult",
+              "value": 1.5
+            },
+            {
+              "type": "price_mult",
+              "value": 0.8
+            }
+          ]
+        },
+        {
+          "id": "c1_certified",
+          "name_key": "CHOICE_C1_CERTIFIED_NAME",
+          "desc_key": "CHOICE_C1_CERTIFIED_DESC",
+          "cost": 5670.0,
+          "effects": [
+            {
+              "type": "price_mult",
+              "value": 1.5
+            },
+            {
+              "type": "global_rate_mult",
+              "value": 0.85
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "name_key": "CHOICE_C2_NAME",
+      "req_producer": "p4",
+      "req_count": 5,
+      "options": [
+        {
+          "id": "c2_fasttrack",
+          "name_key": "CHOICE_C2_FASTTRACK_NAME",
+          "desc_key": "CHOICE_C2_FASTTRACK_DESC",
+          "cost": 3480000.0,
+          "effects": [
+            {
+              "type": "click_rate_pct",
+              "value": 0.04
+            }
+          ]
+        },
+        {
+          "id": "c2_automation",
+          "name_key": "CHOICE_C2_AUTOMATION_NAME",
+          "desc_key": "CHOICE_C2_AUTOMATION_DESC",
+          "cost": 3480000.0,
+          "effects": [
+            {
+              "type": "global_rate_mult",
+              "value": 1.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name_key": "CHOICE_C3_NAME",
+      "req_producer": "p6",
+      "req_count": 5,
+      "options": [
+        {
+          "id": "c3_lobby",
+          "name_key": "CHOICE_C3_LOBBY_NAME",
+          "desc_key": "CHOICE_C3_LOBBY_DESC",
+          "cost": 1960000000.0,
+          "effects": [
+            {
+              "type": "event_cost_mult",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "id": "c3_greenwash",
+          "name_key": "CHOICE_C3_GREENWASH_NAME",
+          "desc_key": "CHOICE_C3_GREENWASH_DESC",
+          "cost": 1960000000.0,
+          "effects": [
+            {
+              "type": "price_mult",
+              "value": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "name_key": "CHOICE_C4_NAME",
+      "req_producer": "p8",
+      "req_count": 5,
+      "options": [
+        {
+          "id": "c4_selfbuild",
+          "name_key": "CHOICE_C4_SELFBUILD_NAME",
+          "desc_key": "CHOICE_C4_SELFBUILD_DESC",
+          "cost": 2430000000000.0,
+          "effects": [
+            {
+              "type": "spawn_mult",
+              "target": "p8",
+              "value": 2.5
+            }
+          ]
+        },
+        {
+          "id": "c4_exchange",
+          "name_key": "CHOICE_C4_EXCHANGE_NAME",
+          "desc_key": "CHOICE_C4_EXCHANGE_DESC",
+          "cost": 2430000000000.0,
+          "effects": [
+            {
+              "type": "price_mult",
+              "value": 1.5
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "events": {
+    "inspector": {
+      "req_producer": "p1",
+      "req_count": 1,
+      "interval_min_s": 90.0,
+      "interval_max_s": 240.0,
+      "visible_s": 12.0,
+      "bonus_rate_mult": 3.0,
+      "bonus_duration_s": 30.0,
+      "name_key": "EVENT_INSPECTOR_NAME",
+      "desc_key": "EVENT_INSPECTOR_DESC"
+    },
+    "resistance": {
+      "req_producer": "p3",
+      "req_count": 1,
+      "first_after_s": 900.0,
+      "interval_min_s": 600.0,
+      "interval_max_s": 1200.0,
+      "kinds": [
+        {
+          "id": "court_stop",
+          "name_key": "EVENT_COURT_STOP_NAME",
+          "desc_key": "EVENT_COURT_STOP_DESC",
+          "rate_mult": 0.5,
+          "cost_income_seconds": 60.0,
+          "min_cost": 500.0
+        },
+        {
+          "id": "blockade",
+          "name_key": "EVENT_BLOCKADE_NAME",
+          "desc_key": "EVENT_BLOCKADE_DESC",
+          "rate_mult": 0.5,
+          "cost_income_seconds": 45.0,
+          "min_cost": 300.0
+        }
+      ]
+    }
+  },
+  "_zoom_stages_doc": "Zoomstufen C_s (Plan 3.4): Stufe s ist aktiv, solange gefällt < C_s; sichtbar gefällter Anteil = gefällt / C_s. 9 Stufen, Faktor ~12, letzte Stufe = target_trees.",
+  "zoom_stages": [
+    {
+      "id": "z1",
+      "trees": 1000.0
+    },
+    {
+      "id": "z2",
+      "trees": 12000.0
+    },
+    {
+      "id": "z3",
+      "trees": 140000.0
+    },
+    {
+      "id": "z4",
+      "trees": 1700000.0
+    },
+    {
+      "id": "z5",
+      "trees": 20000000.0
+    },
+    {
+      "id": "z6",
+      "trees": 240000000.0
+    },
+    {
+      "id": "z7",
+      "trees": 2800000000.0
+    },
+    {
+      "id": "z8",
+      "trees": 33000000000.0
+    },
+    {
+      "id": "z9",
+      "trees": 390000000000.0
+    }
+  ],
+  "offline": {
+    "max_seconds": 7200.0,
+    "efficiency": 0.5
+  },
+  "landmarks": [
+    {
+      "id": "football",
+      "name_key": "LM_FOOTBALL_NAME",
+      "trees": 500.0
+    },
+    {
+      "id": "golf_course",
+      "name_key": "LM_GOLF_COURSE_NAME",
+      "trees": 42000.0
+    },
+    {
+      "id": "monaco",
+      "name_key": "LM_MONACO_NAME",
+      "trees": 141000.0
+    },
+    {
+      "id": "central_park",
+      "name_key": "LM_CENTRAL_PARK_NAME",
+      "trees": 239000.0
+    },
+    {
+      "id": "gibraltar",
+      "name_key": "LM_GIBRALTAR_NAME",
+      "trees": 476000.0
+    },
+    {
+      "id": "sylt",
+      "name_key": "LM_SYLT_NAME",
+      "trees": 6930000.0
+    },
+    {
+      "id": "liechtenstein",
+      "name_key": "LM_LIECHTENSTEIN_NAME",
+      "trees": 11200000.0
+    },
+    {
+      "id": "malta",
+      "name_key": "LM_MALTA_NAME",
+      "trees": 22100000.0
+    },
+    {
+      "id": "berlin",
+      "name_key": "LM_BERLIN_NAME",
+      "trees": 62400000.0
+    },
+    {
+      "id": "saarland",
+      "name_key": "LM_SAARLAND_NAME",
+      "trees": 180000000.0
+    },
+    {
+      "id": "mallorca",
+      "name_key": "LM_MALLORCA_NAME",
+      "trees": 255000000.0
+    },
+    {
+      "id": "cyprus",
+      "name_key": "LM_CYPRUS_NAME",
+      "trees": 648000000.0
+    },
+    {
+      "id": "schleswig",
+      "name_key": "LM_SCHLESWIG_NAME",
+      "trees": 1110000000.0
+    },
+    {
+      "id": "belgium",
+      "name_key": "LM_BELGIUM_NAME",
+      "trees": 2150000000.0
+    },
+    {
+      "id": "netherlands",
+      "name_key": "LM_NETHERLANDS_NAME",
+      "trees": 2930000000.0
+    },
+    {
+      "id": "austria",
+      "name_key": "LM_AUSTRIA_NAME",
+      "trees": 5870000000.0
+    },
+    {
+      "id": "uk",
+      "name_key": "LM_UK_NAME",
+      "trees": 17100000000.0
+    },
+    {
+      "id": "germany",
+      "name_key": "LM_GERMANY_NAME",
+      "trees": 25000000000.0
+    },
+    {
+      "id": "france",
+      "name_key": "LM_FRANCE_NAME",
+      "trees": 38600000000.0
+    },
+    {
+      "id": "texas",
+      "name_key": "LM_TEXAS_NAME",
+      "trees": 48700000000.0
+    },
+    {
+      "id": "mexico",
+      "name_key": "LM_MEXICO_NAME",
+      "trees": 137000000000.0
+    },
+    {
+      "id": "india",
+      "name_key": "LM_INDIA_NAME",
+      "trees": 230000000000.0
+    },
+    {
+      "id": "amazon",
+      "name_key": "LM_AMAZON_NAME",
+      "trees": 390000000000.0
+    }
+  ]
+}

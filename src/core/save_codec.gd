@@ -1,0 +1,266 @@
+class_name SaveCodec
+extends RefCounted
+## Reine Logik des Spielstands (Plan 3.3): GameState <-> JSON-Text, Versionserkennung und
+## Migration. Kein Datei-Zugriff (siehe [SaveStore]), keine Nodes, keine Uhr: Die Zeit
+## wird als Parameter übergeben.
+##
+## Format: ein JSON-Objekt mit dem Feld "version" (ganze Zahl). Gelesen wird mit
+## [JSON], nie mit [code]str_to_var[/code], [code]get_var(true)[/code] oder als
+## [Resource], damit ein Spielstand niemals Code oder Objekte enthalten kann.
+##
+## Genauigkeit: Godots JSON-Parser rundet Dezimalzahlen nicht immer korrekt (rund jede
+## sechste zufällige float64-Zahl kommt mit 17 Stellen um einige ULP verändert zurück).
+## Deshalb steht jede Gleitkommazahl zusätzlich bitgenau als Hex-Text im Feld
+## [constant EXACT_KEY] ("pfad" -> 16 Hex-Zeichen, z. B. "produced/p7"). Beim Laden gilt
+## der Hex-Wert nur, wenn er zur lesbaren Zahl passt (relative Abweichung <=
+## [constant EXACT_TOLERANCE]); wurde die Zahl von Hand geändert, gewinnt die lesbare Zahl.
+##
+## Migration: [method migrations] bildet Version n auf die Funktion ab, die ein
+## Dictionary von Version n nach n + 1 hebt. [method migrate] wendet die Kette an, bis
+## [constant GameState.SAVE_VERSION] erreicht ist.
+##
+## Version 0 ist ein künstliches Vorab-Format (nie ausgeliefert, ohne Feld "version"),
+## das als Muster und Test für die Migrationskette dient:
+## [codeblock]
+## {"money": 12.5, "trees": 3456.0, "units": {"p1": 3}, "upgrades_bought": {"p1_m1": true},
+##  "tool": 1, "playtime": 99.0, "saved_at": 1795000000}
+## [/codeblock]
+
+## Gründe, warum ein Spielstand nicht gelesen werden konnte.
+enum Problem { NONE, EMPTY, TOO_LARGE, JSON, NOT_OBJECT, BAD_VERSION, FUTURE_VERSION, IO }
+
+## Feld mit den bitgenauen Gleitkommazahlen (siehe Klassenbeschreibung).
+const EXACT_KEY: String = "exact_bits"
+## Maximale relative Abweichung zwischen lesbarer Zahl und Hex-Wert.
+const EXACT_TOLERANCE: float = 1e-12
+
+## Größere Spielstände werden gar nicht erst geparst (Schutz vor Müll-Dateien).
+const MAX_TEXT_BYTES: int = 4 * 1024 * 1024
+
+
+## Ergebnis von [method deserialize].
+class DecodeResult:
+	extends RefCounted
+	var ok: bool = false
+	var state: GameState = null
+	var problem: Problem = Problem.NONE
+	## Klartext für Log und Entwickler (kein UI-Text).
+	var error: String = ""
+	## Version, mit der der Spielstand gespeichert war (-1 = unbekannt).
+	var from_version: int = -1
+	## true, wenn mindestens eine Migration lief.
+	var migrated: bool = false
+
+	static func fail(p_problem: Problem, p_error: String) -> DecodeResult:
+		var r: DecodeResult = DecodeResult.new()
+		r.problem = p_problem
+		r.error = p_error
+		return r
+
+
+## Spielstand als JSON-Text (volle float-Genauigkeit, sortierte Schlüssel, eingerückt).
+## [param now_unix] landet als "last_saved_unix" im Text; [param state] bleibt unverändert.
+static func serialize(state: GameState, now_unix: float) -> String:
+	return JSON.stringify(encode(state, now_unix), "\t", true, true)
+
+
+## Spielstand als JSON-taugliches Dictionary mit aktueller Version und Speicherzeit.
+static func encode(state: GameState, now_unix: float) -> Dictionary:
+	var d: Dictionary = state.to_dict()
+	d["version"] = GameState.SAVE_VERSION
+	if is_finite(now_unix) and now_unix >= 0.0:
+		d["last_saved_unix"] = now_unix
+	var bits: Dictionary = {}
+	_collect_float_bits(d, "", bits)
+	d[EXACT_KEY] = bits
+	return d
+
+
+## Liest einen Spielstand aus JSON-Text. Mit [param defs] werden fehlende Felder mit den
+## Startwerten eines neuen Spiels gefüllt (z. B. Ereignis-Timer) und unbekannte IDs
+## entfernt ([method GameState.sanitize]). Fehlt "last_saved_unix" und ist
+## [param now_unix] >= 0, gilt der Spielstand als gerade gespeichert (keine geschenkte
+## Offline-Zeit).
+static func deserialize(text: String, defs: Defs = null, now_unix: float = -1.0) -> DecodeResult:
+	if text.strip_edges() == "":
+		return DecodeResult.fail(Problem.EMPTY, "Spielstand ist leer")
+	if text.length() > MAX_TEXT_BYTES:
+		return DecodeResult.fail(Problem.TOO_LARGE, "Spielstand ist zu groß")
+	var json: JSON = JSON.new()
+	var err: Error = json.parse(text)
+	if err != OK:
+		return DecodeResult.fail(
+			Problem.JSON,
+			"JSON-Fehler in Zeile %d: %s" % [json.get_error_line(), json.get_error_message()]
+		)
+	if typeof(json.data) != TYPE_DICTIONARY:
+		return DecodeResult.fail(Problem.NOT_OBJECT, "Spielstand ist kein JSON-Objekt")
+	var data: Dictionary = json.data
+	return decode(data, defs, now_unix)
+
+
+## Wie [method deserialize], aber für ein bereits geparstes Dictionary.
+static func decode(data: Dictionary, defs: Defs = null, now_unix: float = -1.0) -> DecodeResult:
+	var v: int = detect_version(data)
+	if v < 0:
+		return DecodeResult.fail(Problem.BAD_VERSION, "Feld 'version' ist ungültig")
+	if v > GameState.SAVE_VERSION:
+		var r_future: DecodeResult = DecodeResult.fail(
+			Problem.FUTURE_VERSION,
+			"Spielstand stammt aus einer neueren Version (%d > %d)" % [v, GameState.SAVE_VERSION]
+		)
+		r_future.from_version = v
+		return r_future
+	var migrated: Dictionary = migrate(apply_exact_bits(data))
+	var had_saved_time: bool = migrated.has("last_saved_unix")
+	if defs != null:
+		var full: Dictionary = GameState.new_game(defs).to_dict()
+		for k: Variant in migrated:
+			full[k] = migrated[k]
+		migrated = full
+	var state: GameState = GameState.from_dict(migrated)
+	state.version = GameState.SAVE_VERSION
+	if not had_saved_time and is_finite(now_unix) and now_unix >= 0.0:
+		state.last_saved_unix = now_unix
+	if defs != null:
+		state.sanitize(defs)
+	var r: DecodeResult = DecodeResult.new()
+	r.ok = true
+	r.state = state
+	r.from_version = v
+	r.migrated = v < GameState.SAVE_VERSION
+	return r
+
+
+## Ersetzt lesbare Zahlen durch ihre bitgenauen Werte aus [constant EXACT_KEY], sofern
+## diese passen, und entfernt das Feld. Kaputte Einträge werden ignoriert. Das Original
+## bleibt unverändert.
+static func apply_exact_bits(data: Dictionary) -> Dictionary:
+	var d: Dictionary = data.duplicate(true)
+	var raw: Variant = d.get(EXACT_KEY, {})
+	d.erase(EXACT_KEY)
+	if typeof(raw) != TYPE_DICTIONARY:
+		return d
+	var bits: Dictionary = raw
+	for path_v: Variant in bits:
+		if typeof(path_v) != TYPE_STRING or typeof(bits[path_v]) != TYPE_STRING:
+			continue
+		var path: String = path_v
+		var hex: String = bits[path_v]
+		var parts: PackedStringArray = path.split("/")
+		var container: Dictionary = d
+		for i: int in range(parts.size() - 1):
+			var next: Variant = container.get(parts[i])
+			if typeof(next) != TYPE_DICTIONARY:
+				container = {}
+				break
+			container = next
+		var key: String = parts[parts.size() - 1]
+		var readable: Variant = container.get(key)
+		if typeof(readable) != TYPE_FLOAT and typeof(readable) != TYPE_INT:
+			continue
+		var shown: float = readable
+		var exact: float = _hex_to_float(hex)
+		if is_nan(exact):
+			continue
+		if absf(exact - shown) <= EXACT_TOLERANCE * maxf(absf(exact), absf(shown)):
+			container[key] = exact
+	return d
+
+
+static func _collect_float_bits(d: Dictionary, prefix: String, out: Dictionary) -> void:
+	for k: Variant in d:
+		var v: Variant = d[k]
+		var path: String = prefix + str(k)
+		if typeof(v) == TYPE_FLOAT:
+			var f: float = v
+			if is_finite(f):
+				out[path] = _float_to_hex(f)
+		elif typeof(v) == TYPE_DICTIONARY:
+			var sub: Dictionary = v
+			_collect_float_bits(sub, path + "/", out)
+
+
+static func _float_to_hex(f: float) -> String:
+	var b: PackedByteArray = PackedByteArray()
+	b.resize(8)
+	b.encode_double(0, f)
+	return b.hex_encode()
+
+
+## NaN bei ungültigem Text.
+static func _hex_to_float(hex: String) -> float:
+	if hex.length() != 16 or not hex.is_valid_hex_number(false):
+		return NAN
+	var b: PackedByteArray = hex.hex_decode()
+	if b.size() != 8:
+		return NAN
+	return b.decode_double(0)
+
+
+## Version eines Spielstand-Dictionaries: fehlendes Feld = 0 (Vorab-Format),
+## ungültig (kein ganzzahliger, endlicher Wert >= 0) = -1.
+static func detect_version(data: Dictionary) -> int:
+	if not data.has("version"):
+		return 0
+	var v: Variant = data["version"]
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return -1
+	var f: float = v
+	if not is_finite(f) or f < 0.0 or f != floorf(f) or f > 1e6:
+		return -1
+	return int(f)
+
+
+## Hebt ein Dictionary schrittweise auf [constant GameState.SAVE_VERSION]. Das Original
+## bleibt unverändert. Versionen ohne Migrationsfunktion werden nur hochgezählt
+## (darf nicht vorkommen; ein GUT-Test prüft die Lückenlosigkeit).
+static func migrate(data: Dictionary) -> Dictionary:
+	var d: Dictionary = data.duplicate(true)
+	var v: int = detect_version(d)
+	if v < 0 or v > GameState.SAVE_VERSION:
+		return d
+	while v < GameState.SAVE_VERSION:
+		var steps: Dictionary[int, Callable] = migrations()
+		if steps.has(v):
+			d = steps[v].call(d)
+		v += 1
+		d["version"] = v
+	return d
+
+
+## Version n -> Funktion, die ein Dictionary von Version n nach n + 1 hebt.
+static func migrations() -> Dictionary[int, Callable]:
+	return {0: _migrate_v0_to_v1}
+
+
+## v0 (künstliches Vorab-Format) -> v1: Felder umbenannt, Upgrades als Liste.
+static func _migrate_v0_to_v1(d: Dictionary) -> Dictionary:
+	var renames: Dictionary[String, String] = {
+		"money": "capital",
+		"trees": "felled",
+		"units": "bought",
+		"tool": "tool_level",
+		"playtime": "play_time_s",
+		"saved_at": "last_saved_unix",
+	}
+	for old: String in renames:
+		if d.has(old):
+			if not d.has(renames[old]):
+				d[renames[old]] = d[old]
+			d.erase(old)
+	if d.has("upgrades_bought"):
+		var ub: Variant = d["upgrades_bought"]
+		if typeof(ub) == TYPE_DICTIONARY and not d.has("upgrades"):
+			var ids: Array = []
+			var ub_dict: Dictionary = ub
+			for k: Variant in ub_dict:
+				if typeof(k) == TYPE_STRING and typeof(ub_dict[k]) == TYPE_BOOL and ub_dict[k]:
+					ids.append(k)
+			ids.sort()
+			d["upgrades"] = ids
+		d.erase("upgrades_bought")
+	# v0 kannte keine Gesamtstatistik: das aktuelle Kapital ist die beste Untergrenze.
+	if not d.has("total_earned") and d.has("capital"):
+		d["total_earned"] = d["capital"]
+	return d

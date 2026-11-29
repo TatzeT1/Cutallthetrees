@@ -1,0 +1,4 @@
+# gdlint-Konfiguration (gdtoolkit 4). Nicht genannte Regeln behalten ihre Standardwerte.
+# Economy (src/core/economy.gd) bündelt bewusst alle Formeln in einer Klasse (Plan 3.1);
+# deshalb mehr öffentliche Methoden als der Standard (20) erlaubt.
+max-public-methods: 40

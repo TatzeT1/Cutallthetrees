@@ -27,4 +27,6 @@ if ! command -v xvfb-run >/dev/null || [[ ! -e /usr/lib/x86_64-linux-gnu/dri ]];
 fi
 
 command -v gdlint >/dev/null || pip install -q "gdtoolkit==4.*"
+# Diagramme für docs/BALANCING.md (scripts/plot_balance.py, nicht Teil von verify.sh)
+python3 -c "import matplotlib" 2>/dev/null || pip install -q matplotlib
 godot --version

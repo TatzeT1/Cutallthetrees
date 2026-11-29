@@ -1,0 +1,221 @@
+class_name GameState
+extends RefCounted
+## Serialisierbares Datenmodell eines Spielstands (Plan 3.3). Reine Daten, keine Logik
+## außer (De-)Serialisierung und Bereinigung. Zeit wird nie selbst gelesen, sondern
+## von außen gesetzt (z. B. [member last_saved_unix] durch den SaveManager).
+##
+## [method to_dict] liefert nur JSON-taugliche Typen (Dictionary, Array, String,
+## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
+## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
+
+const SAVE_VERSION: int = 1
+## Obergrenze für Stückzahlen beim Laden (Schutz vor absurden Werten).
+const MAX_COUNT: int = 1_000_000_000
+
+var version: int = SAVE_VERSION
+var capital: float = 0.0
+## Insgesamt verdientes Kapital (Statistik).
+var total_earned: float = 0.0
+## Gefällte Bäume insgesamt.
+var felled: float = 0.0
+## Gespielte Zeit in Sekunden (live, ohne Offline-Zeit).
+var play_time_s: float = 0.0
+var clicks: int = 0
+## Index des aktuellen Klick-Werkzeugs (0 = K1).
+var tool_level: int = 0
+## Index der aktuellen Veredelungsstufe (0 = Brennholz).
+var refinement_level: int = 0
+## Gekaufte Einheiten je Produzent (nur diese zählen für Kosten und Meilensteine).
+var bought: Dictionary[String, int] = {}
+## Zusätzlich erzeugte Einheiten je Produzent (P8 -> P7, P10-Replikation).
+var produced: Dictionary[String, float] = {}
+## Gekaufte Upgrades (ID -> true).
+var upgrades: Dictionary[String, bool] = {}
+## Getroffene Entweder-oder-Entscheidungen (Choice-ID -> Options-ID).
+var choices: Dictionary[String, String] = {}
+## Verbleibende Sekunden des Umweltprüfer-Bonus.
+var inspector_bonus_s: float = 0.0
+## Aktiver Widerstand (Art-ID) oder "".
+var resistance_kind: String = ""
+## Sekunden bis zum nächsten Auftauchen des Umweltprüfers (läuft nur, solange er nicht
+## sichtbar ist und seine Voraussetzung erfüllt ist).
+var inspector_next_s: float = 0.0
+## Verbleibende Sekunden, die der Umweltprüfer noch anklickbar ist (0 = nicht sichtbar).
+var inspector_visible_s: float = 0.0
+## Sekunden bis zum nächsten Widerstand (läuft nur, solange keiner aktiv ist).
+var resistance_next_s: float = 0.0
+## Unix-Zeit des letzten Speicherns (vom Aufrufer gesetzt).
+var last_saved_unix: float = 0.0
+
+
+## Neuer Spielstand mit den Startwerten aus den Defs.
+static func new_game(defs: Defs) -> GameState:
+	var s: GameState = GameState.new()
+	s.capital = defs.start_capital
+	s.inspector_next_s = defs.inspector.interval_min_s
+	s.resistance_next_s = defs.resistance.first_after_s
+	return s
+
+
+## Gekaufte Einheiten eines Produzenten.
+func get_bought(producer_id: String) -> int:
+	return bought.get(producer_id, 0)
+
+
+## Erzeugte (nicht gekaufte) Einheiten eines Produzenten.
+func get_produced(producer_id: String) -> float:
+	return produced.get(producer_id, 0.0)
+
+
+## true, wenn das Upgrade gekauft wurde.
+func has_upgrade(upgrade_id: String) -> bool:
+	return upgrades.has(upgrade_id)
+
+
+## Tiefe Kopie (z. B. für Vorausschau im Simulator).
+func copy() -> GameState:
+	return GameState.from_dict(to_dict())
+
+
+## JSON-taugliche Darstellung.
+func to_dict() -> Dictionary:
+	var bought_out: Dictionary = {}
+	for k: String in bought:
+		bought_out[k] = bought[k]
+	var produced_out: Dictionary = {}
+	for k: String in produced:
+		produced_out[k] = produced[k]
+	var ids: PackedStringArray = []
+	for k: String in upgrades:
+		ids.append(k)
+	ids.sort()
+	var upgrades_out: Array = []
+	for k: String in ids:
+		upgrades_out.append(k)
+	var choices_out: Dictionary = {}
+	for k: String in choices:
+		choices_out[k] = choices[k]
+	return {
+		"version": version,
+		"capital": capital,
+		"total_earned": total_earned,
+		"felled": felled,
+		"play_time_s": play_time_s,
+		"clicks": clicks,
+		"tool_level": tool_level,
+		"refinement_level": refinement_level,
+		"bought": bought_out,
+		"produced": produced_out,
+		"upgrades": upgrades_out,
+		"choices": choices_out,
+		"inspector_bonus_s": inspector_bonus_s,
+		"resistance_kind": resistance_kind,
+		"inspector_next_s": inspector_next_s,
+		"inspector_visible_s": inspector_visible_s,
+		"resistance_next_s": resistance_next_s,
+		"last_saved_unix": last_saved_unix,
+	}
+
+
+## Baut einen Spielstand aus einem Dictionary (z. B. aus JSON). Tolerant gegenüber
+## fehlenden Feldern und falschen Typen; negative oder nicht endliche Zahlen werden 0.
+static func from_dict(d: Dictionary) -> GameState:
+	var s: GameState = GameState.new()
+	s.version = _int(d, "version", SAVE_VERSION)
+	s.capital = _num(d, "capital")
+	s.total_earned = _num(d, "total_earned")
+	s.felled = _num(d, "felled")
+	s.play_time_s = _num(d, "play_time_s")
+	s.clicks = _int(d, "clicks", 0)
+	s.tool_level = _int(d, "tool_level", 0)
+	s.refinement_level = _int(d, "refinement_level", 0)
+	s.inspector_bonus_s = _num(d, "inspector_bonus_s")
+	s.resistance_kind = _str(d.get("resistance_kind", ""))
+	s.inspector_next_s = _num(d, "inspector_next_s")
+	s.inspector_visible_s = _num(d, "inspector_visible_s")
+	s.resistance_next_s = _num(d, "resistance_next_s")
+	s.last_saved_unix = _num(d, "last_saved_unix")
+	var b: Dictionary = _dict(d, "bought")
+	for k: Variant in b:
+		var n: int = _int(b, k, 0)
+		if n > 0:
+			s.bought[str(k)] = n
+	var pr: Dictionary = _dict(d, "produced")
+	for k: Variant in pr:
+		var f: float = _num(pr, k)
+		if f > 0.0:
+			s.produced[str(k)] = f
+	var up: Variant = d.get("upgrades", [])
+	if typeof(up) == TYPE_ARRAY:
+		var arr: Array = up
+		for v: Variant in arr:
+			if typeof(v) == TYPE_STRING:
+				s.upgrades[str(v)] = true
+	var ch: Dictionary = _dict(d, "choices")
+	for k: Variant in ch:
+		var opt: String = _str(ch[k])
+		if opt != "":
+			s.choices[str(k)] = opt
+	return s
+
+
+## Entfernt alles, was zu den aktuellen Spieldaten nicht passt (unbekannte IDs,
+## Indizes außerhalb des Bereichs, ungültige Entweder-oder-Optionen, Überfällung).
+func sanitize(defs: Defs) -> void:
+	tool_level = clampi(tool_level, 0, maxi(defs.tools.size() - 1, 0))
+	refinement_level = clampi(refinement_level, 0, maxi(defs.refinements.size() - 1, 0))
+	felled = minf(felled, defs.target_trees)
+	for k: String in bought.keys():
+		if defs.get_producer(k) == null:
+			bought.erase(k)
+	for k: String in produced.keys():
+		if defs.get_producer(k) == null:
+			produced.erase(k)
+	for k: String in upgrades.keys():
+		if defs.get_upgrade(k) == null:
+			upgrades.erase(k)
+	for k: String in choices.keys():
+		var c: Defs.ChoiceDef = defs.get_choice(k)
+		var valid: bool = false
+		if c != null:
+			for o: Defs.UpgradeDef in c.options:
+				valid = valid or o.id == choices[k]
+		if not valid:
+			choices.erase(k)
+	if resistance_kind != "" and defs.get_resistance_kind(resistance_kind) == null:
+		resistance_kind = ""
+
+
+static func _num(d: Dictionary, key: Variant) -> float:
+	var v: Variant = d.get(key, 0.0)
+	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+		return 0.0
+	var f: float = v
+	if not is_finite(f) or f < 0.0:
+		return 0.0
+	return f
+
+
+static func _int(d: Dictionary, key: Variant, default: int) -> int:
+	var v: Variant = d.get(key, default)
+	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+		return default
+	var f: float = v
+	if not is_finite(f) or f < 0.0:
+		return default
+	return int(minf(floorf(f), float(MAX_COUNT)))
+
+
+static func _str(v: Variant) -> String:
+	if typeof(v) != TYPE_STRING:
+		return ""
+	var s: String = v
+	return s
+
+
+static func _dict(d: Dictionary, key: String) -> Dictionary:
+	var v: Variant = d.get(key, {})
+	if typeof(v) != TYPE_DICTIONARY:
+		return {}
+	var out: Dictionary = v
+	return out
