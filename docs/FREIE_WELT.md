@@ -27,6 +27,19 @@ Nicht geprüft (bitte vor Teil 1 bzw. Teil 4 nachholen): die neuen Asset-Pakete 
 
 ---
 
+## 0b. Playtest-Feedback 2 (Zwischenstand A, 2026-11-29, verbindlich für Teil 3–6 und Abnahme)
+
+1. **Maßstab der Maschinen:** Fahrzeuge/Statisten sind viel zu groß (Diorama-Überhöhung `STAGE_SCALE` aus M5). In der freien Welt gilt **Echtmaßstab** für alles, was der Spieler zu Fuß, im Fahrzeug oder in Flughöhe ≤ ~300 m sieht. Überhöhung höchstens weit weg/aus großer Höhe und dann weich eingeblendet, nie in Nahsicht. Die M5-Statisten werden durch die Crews (Teil 4) ersetzt bzw. auf Echtmaßstab gebracht.
+2. **Menschen/Crews fehlen noch:** bestätigt – kommt in Teil 4 (Abschnitt 5.4b ist Abnahmekriterium). Ohne sichtbare arbeitende Menschen gilt Teil 4 nicht als abgenommen.
+3. **Leistung bei hoher Automatisierung („laggt alles“):** Ab viel Abbau/vielen Produzenten bricht die Bildrate ein. Pflicht:
+   - Profilieren mit den Debug-Checkpoints P5/P8/P10 (Szenarien im Ego-Benchmark), Ursachen messen (Statisten-Anzahl, Partikel, Fall-Animationen, Ticker/UI-Neuaufbau je Bild, Signale, Chunk-Neubau, Script-Zeit).
+   - **Nur laden/aktualisieren, was sichtbar und nah ist:** harte Obergrenzen je Kategorie, Sichtweiten-Culling, Update-Raten nach Entfernung drosseln, keine Arbeit pro gefälltem Baum im Hauptthread (gebündelt, zeitbudgetiert), UI nur bei Wertänderung neu zeichnen, Objekt-Pools statt Erzeugen/Löschen.
+   - Abnahme: Benchmark-Szenarien P5, P8, P10 zu Fuß und im Heli mit Bildzeit p95/Maximum in `docs/RENDERING.md`; keine Arbeit skaliert mit der Produktionsrate.
+4. **Bäume mit mehr Textur:** Rinde mit Struktur (Toon-Rinde aus ambientCG-Helligkeit oder handgemalter Stripe-Textur), Laub mit Blattbüschel-Detail/Farbvariation statt glatter Flächen; Cartoon-Look bleibt, Dreiecksbudget bleibt.
+5. **HUD oben zu groß und „KI-generiert“:** Teil 5 muss das HUD **klein, minimalistisch und comichaft** machen: wenige kompakte Plaketten (Kapital, Bäume/s, Fortschritt als schlanke Leiste), Zahlen groß, Beschriftung minimal/Icons statt Text, Comic-Rahmen aus `assets/ui/hud/`, Fredoka-Schrift. Alles Weitere (Fortschritts-Skala, Wahrzeichen, Baumarten, Produktlinie, Werkzeugleistung …) wandert in eine **Übersicht** (Taste z. B. O oder Tab-Reiter, Comic-Klemmbrett), die man bei Bedarf öffnet. Ereignis-Karten kompakt.
+6. **Einstellungen erweitern** (Teil 6 bzw. M6, früher wenn Zeit): Audio-Ausgabegerät (`AudioServer.output_device`), Lautstärken (vorhanden), Fenstermodus/Auflösung/VSync/FPS-Limit, Grafikqualität-Voreinstellungen (Sichtweite, Schatten, Dichte von Unterholz/Crews), Maus-Empfindlichkeit, Y-Achse invertieren, Sichtfeld (FOV), Tastenbelegung, Sprache, Untertitel/Textgröße. Gespeichert in `user://settings.cfg`.
+7. Englische Texte sind bekannte Platzhalter (M6); die Sprache folgt dem System, in den Einstellungen umschaltbar.
+
 ## 1. Welt-Grundlagen
 
 ### 1.1 Zahlen, die alles bestimmen
