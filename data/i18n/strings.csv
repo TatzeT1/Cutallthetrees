@@ -1,7 +1,66 @@
 keys,de,en
 UI_TITLE,KAHLSCHLAG,CLEARCUT
 UI_SUBTITLE,Ihr Partner für nachhaltige Flächenfreimachung,Your partner in sustainable land liberation
-UI_PLACEHOLDER_STATUS,Platzhalter-Diorama (M0),Placeholder diorama (M0)
+HUD_CAPITAL,Kapital,Capital
+HUD_RATE,Bäume pro Sekunde,Trees per second
+HUD_PRICE,Erlös pro Baum,Revenue per tree
+HUD_PER_SECOND,%s/s,%s/s
+HUD_CLICK_POWER,Werkzeugleistung: %s pro Klick,Tool output: %s per click
+HUD_LOG_TITLE,Rodungsfortschritt (jeder Strich: ×10),Clearing progress (each tick: ×10)
+HUD_FELLED,Gefällt: %s von %s,Felled: %s of %s
+HUD_FOREST_LEFT,%s Regenwald verbleibend. Kein Handlungsbedarf.,%s rainforest remaining. No action required. [EN placeholder]
+HUD_NEXT_LANDMARK,Nächstes Wahrzeichen: %s,Next landmark: %s
+HUD_TREES_TO_NEXT,Restbestand bis dahin: %s,Remaining until then: %s
+HUD_LANDMARKS_REACHED,Erreichte Wahrzeichen: %s / %s,Landmarks reached: %s / %s
+HUD_ALL_LANDMARKS,Alle Wahrzeichen erreicht. Der Vorstand ist zufrieden.,All landmarks reached. The board is pleased. [EN placeholder]
+HUD_HINT_CONTROLS,Linksklick: Baum fällen  ·  Rechte Maustaste halten: umsehen  ·  WASD: gehen  ·  B: Beschaffung,Left click: fell tree  ·  Hold right mouse button: look around  ·  WASD: walk  ·  B: procurement
+SHOP_TITLE,Beschaffung,Procurement
+SHOP_TOGGLE,Beschaffung,Procurement
+SHOP_TOGGLE_TOOLTIP,Beschaffung ein- oder ausklappen (Taste B),Show or hide procurement (key B)
+SHOP_TAB_PRODUCERS,Kapazitäten,Capacity
+SHOP_TAB_UPGRADES,Optimierungen,Optimizations
+SHOP_TAB_CHOICES,Weichen,Decisions
+SHOP_AMOUNT,Menge:,Amount:
+SHOP_MODE_X1,×1,×1
+SHOP_MODE_X10,×10,×10
+SHOP_MODE_MAX,×Max,×Max
+SHOP_MODE_TOOLTIP,"Wie viele Einheiten ein Klick auf „Kaufen“ beschafft. ×Max: so viele, wie das Kapital hergibt.",How many units one purchase buys. ×Max: as many as capital allows. [EN placeholder]
+SHOP_OWNED,Bestand: %s,Owned: %s
+SHOP_OWNED_PRODUCED,Bestand: %s (+%s erzeugt),Owned: %s (+%s produced)
+SHOP_RATE,%s Bäume/s,%s trees/s
+SHOP_BUY,×%s  ·  %s,×%s  ·  %s
+SHOP_LOCKED_PRODUCER,Gesperrt: erst 1 × %s beschaffen,Locked: acquire 1 × %s first
+SHOP_LOCKED_REQ,Voraussetzung: %s × %s (vorhanden: %s),Requires: %s × %s (owned: %s)
+SHOP_LOCKED,Gesperrt,Locked
+SHOP_TT_COST,Kosten: %s,Cost: %s
+SHOP_TT_COST_N,Kosten für %s Stück: %s,Cost for %s units: %s
+SHOP_TT_GAIN,Zuwachs: +%s Bäume/s,Gain: +%s trees/s
+SHOP_TT_UNIT,Je Einheit: %s Bäume/s,Per unit: %s trees/s
+SHOP_TT_TOTAL,Alle Einheiten: %s Bäume/s,All units: %s trees/s
+SHOP_TT_PRICE_FACTOR,Erlös pro Baum dieses Holzes: %s,Revenue per tree from this wood: %s
+SHOP_TT_SPAWNS,Erzeugt laufend zusätzliche Einheiten: %s,Continuously produces extra units: %s
+SHOP_TT_MILESTONE,Mengenbonus: ab %s Stück Bäume/s %s,Volume bonus: from %s units trees/s %s
+SHOP_TT_EFFECTS,Wirkung:,Effect:
+SHOP_KIND_TOOL,Werkzeug,Tool
+SHOP_KIND_REFINEMENT,Veredelung,Refinement
+SHOP_KIND_UPGRADE,Optimierung,Optimization
+SHOP_CHOICE_HINT,Nur eine Option ist möglich. Die Entscheidung ist endgültig.,Only one option. The decision is final. [EN placeholder]
+SHOP_CHOICE_OR,oder,or
+SHOP_CHOICE_CHOSEN,Beschlossen,Adopted
+SHOP_CHOICE_LOCKED,Verworfen,Discarded
+SHOP_CHOOSE,Beschließen  ·  %s,Adopt  ·  %s
+SHOP_EMPTY_UPGRADES,Derzeit keine Optimierungen in Prüfung.,No optimizations under review. [EN placeholder]
+SHOP_EMPTY_CHOICES,Derzeit stehen keine Weichenstellungen an.,No strategic calls pending. [EN placeholder]
+SHOP_FX_PRODUCER_MULT,%s: Bäume/s %s,%s: trees/s %s
+SHOP_FX_PRODUCER_PRICE_MULT,%s: Erlös pro Baum %s,%s: revenue per tree %s
+SHOP_FX_SPAWN_MULT,%s: Erzeugung %s,%s: production %s
+SHOP_FX_GLOBAL_RATE_MULT,Alle Bäume/s %s,All trees/s %s
+SHOP_FX_PRICE_MULT,Erlös pro Baum %s,Revenue per tree %s
+SHOP_FX_CLICK_MULT,Werkzeugleistung %s,Tool output %s
+SHOP_FX_CLICK_RATE_PCT,Pro Klick zusätzlich %s der Bäume/s,Per click additionally %s of trees/s
+SHOP_FX_EVENT_COST_MULT,Kosten für Widerstand %s,Resistance costs %s
+SHOP_FX_TOOL,Werkzeugleistung: %s Bäume pro Klick,Tool output: %s trees per click
+SHOP_FX_REFINEMENT,Erlös pro Baum: %s,Revenue per tree: %s
 TOOL_K1_NAME,Stumpfe Scheiß-Axt,Blunt Crap Axe
 TOOL_K1_DESC,"Sieben Schläge pro Baum. Der Griff wackelt, die Quartalsziele nicht.",Seven hits per tree. [EN placeholder]
 TOOL_K2_NAME,Rostige Axt,Rusty Axe
@@ -206,3 +265,76 @@ LM_MEXICO_NAME,Mexiko,Mexico
 LM_INDIA_NAME,Indien,India
 LM_AMAZON_NAME,Der ganze Amazonas,The Entire Amazon
 NUM_HINT_SCIENTIFIC,Das Wachstum übersteigt das Zahlenformat. Die wissenschaftliche Schreibweise lässt sich in den Optionen einschalten.,Growth has outpaced the number format. Scientific notation can be enabled in the options.
+HUD_HINT_CONTROLS_CABIN,Linksklick: fällen  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung,Left click: fell  ·  Hold right mouse button: look around  ·  B: procurement
+VP_FOOT_NAME,Zu Fuß,On foot
+VP_CABIN_NAME,Harvester-Kabine,Harvester cab
+EVENT_INSPECTOR_TITLE,Umweltprüfer vor Ort,Inspector on site
+EVENT_INSPECTOR_EFFECT,Nach dem Gespräch: Produktion %s für %s,After the conversation: production %s for %s
+EVENT_INSPECTOR_LEFT,Termin endet in %s,Appointment ends in %s
+EVENT_INSPECTOR_BRIBE,Gespräch unter vier Augen,Private conversation [EN placeholder]
+EVENT_INSPECTOR_DONE,Verfahren beschleunigt,Procedure expedited [EN placeholder]
+EVENT_BONUS_ACTIVE,"Verfahren beschleunigt: Produktion %s, noch %s","Procedure expedited: production %s, %s left [EN placeholder]"
+EVENT_RESISTANCE_EFFECT,"Produktion %s, bis die Angelegenheit beigelegt ist",Production %s until the matter is settled
+EVENT_RESISTANCE_PAY,Beilegen: %s,Settle: %s
+EVENT_RESISTANCE_SHORT,Die Rücklagen reichen für eine Beilegung noch nicht aus.,Reserves do not yet cover a settlement. [EN placeholder]
+OFFLINE_TITLE,Während du weg warst,While you were away
+OFFLINE_INTRO,Der Betrieb lief ohne Aufsicht weiter. Es wurden keine Vorkommnisse dokumentiert.,Operations continued unsupervised. No incidents were documented. [EN placeholder]
+OFFLINE_AWAY,Abwesenheit,Time away
+OFFLINE_COUNTED,Angerechnet,Credited
+OFFLINE_COUNTED_VALUE,%s bei %s %% Auslastung,%s at %s%% capacity
+OFFLINE_FELLED,Gefällte Bäume,Trees felled
+OFFLINE_EARNED,Erlöse,Revenue
+OFFLINE_PRODUCED,Zugang %s,Added: %s
+OFFLINE_NOTE_CAPPED,Unbeaufsichtigter Betrieb wird höchstens %s lang angerechnet. So sieht es das Haftungskonzept vor.,Unsupervised operation is credited for at most %s. [EN placeholder]
+OFFLINE_NOTE_LIVE_ONLY,Die Nanobots arbeiten nur unter Aufsicht. Der Betrieb ruhte bis zu deiner Rückkehr.,The nanobots only work under supervision. Operations paused. [EN placeholder]
+OFFLINE_NOTE_STOPPED,Kurz vor dem letzten Baum wurde der Betrieb angehalten. Der Abschluss erfolgt in deiner Anwesenheit.,Operations were halted just before the last tree. [EN placeholder]
+OFFLINE_OUTRO,Dieser Bericht wurde automatisch erstellt und von niemandem gelesen.,This report was generated automatically and read by no one. [EN placeholder]
+OFFLINE_OK,Zur Kenntnis genommen,Acknowledged
+BENCH_RUNNING,Benchmark läuft: Szenario %s von %s (%s). Bitte nicht bedienen.,Benchmark running: scenario %s of %s (%s). Please do not touch.
+BENCH_DONE,Benchmark abgeschlossen. Ergebnisse gespeichert in: %s,Benchmark finished. Results saved to: %s
+BENCH_RESULT_LINE,"%s: im Schnitt %s fps, langsamstes Prozent %s fps, 99. Perzentil %s ms","%s: average %s fps, slowest percent %s fps, 99th percentile %s ms"
+BENCH_SCN_FOOT_START,"zu Fuß, Start-Lichtung","on foot, starting clearing"
+BENCH_SCN_FOOT_CANOPY,"zu Fuß, Blick ins Kronendach","on foot, looking into the canopy"
+BENCH_SCN_FOOT_CLEARING,"zu Fuß, Lichtung zur Hälfte gerodet","on foot, clearing half done"
+BENCH_SCN_CABIN_MID,"Harvester-Kabine, mittlere Lichtung","harvester cab, medium clearing"
+BENCH_SCN_CABIN_EDGE,"Harvester-Kabine, Waldrand weit entfernt","harvester cab, distant forest edge"
+BENCH_SCN_FOOT_NO_LOD,"zu Fuß, ohne LOD (Belastungstest)","on foot, no LOD (stress test)"
+DEBUG_TITLE,Debug-Menü (F3),Debug menu (F3)
+DEBUG_INFO,"Partie: %s · Spielzeit %s · Stufe P%s · Aufstiegsstufe %s","Game: %s · play time %s · tier P%s · vantage stage %s"
+DEBUG_SOURCE_SAVE,Spielstand,save game
+DEBUG_SOURCE_SLOT,Debug-Slot,debug slot
+DEBUG_SOURCE_TOOL,Testpartie,test game
+DEBUG_SOURCE_CHECKPOINT,Checkpoint %s,checkpoint %s
+DEBUG_NOT_SAVED,Diese Partie wird nicht gespeichert. Der Spielstand bleibt unberührt.,This game is not saved. Your save game stays untouched.
+DEBUG_SECTION_MONEY,Kapital,Capital
+DEBUG_SECTION_TIME,Zeit vorspulen (live gerechnet; es wird nichts gekauft),Skip time (simulated live; nothing is bought)
+DEBUG_SECTION_STAGES,Stufen,Stages
+DEBUG_SECTION_CHECKPOINTS,Checkpoints,Checkpoints
+DEBUG_SECTION_TELEMETRY,Telemetrie,Telemetry
+DEBUG_MONEY_X10,Kapital ×10,Capital ×10
+DEBUG_SKIP_1MIN,+1 min,+1 min
+DEBUG_SKIP_10MIN,+10 min,+10 min
+DEBUG_SKIP_1H,+1 h,+1 h
+DEBUG_TIME_SCALE,Zeitraffer:,Time lapse:
+DEBUG_UNLOCK_PRODUCER,Nächste Produzentenstufe (1 Einheit gratis),Unlock next producer tier (1 free unit)
+DEBUG_NEXT_STAGE,Zur nächsten Aufstiegsstufe springen,Jump to next vantage stage
+DEBUG_LOAD_CHECKPOINT,Checkpoint %s laden,Load checkpoint %s
+DEBUG_SLOT_SAVE,Slot speichern,Save slot
+DEBUG_SLOT_LOAD,Slot laden,Load slot
+DEBUG_BACK_TO_SAVE,Zurück zum Spielstand,Back to save game
+DEBUG_TELEMETRY_TOGGLE,Telemetrie aufzeichnen (lokale CSV),Record telemetry (local CSV)
+DEBUG_TELEMETRY_FILE,Datei: %s,File: %s
+DEBUG_TELEMETRY_NONE,Keine Telemetrie-Datei aktiv.,No telemetry file active.
+DEBUG_DONE_MONEY,Kapital jetzt %s.,Capital now %s.
+DEBUG_DONE_SKIP,%s vorgespult.,Skipped %s.
+DEBUG_DONE_SCALE,Zeitraffer %s.,Time lapse %s.
+DEBUG_DONE_UNLOCK,Freigeschaltet: %s.,Unlocked: %s.
+DEBUG_DONE_STAGE,Aufstiegsstufe %s erreicht.,Reached vantage stage %s.
+DEBUG_DONE_NOTHING,Nichts mehr freizuschalten.,Nothing left to unlock.
+DEBUG_DONE_LOADED,Checkpoint %s geladen.,Loaded checkpoint %s.
+DEBUG_DONE_SLOT_SAVED,Slot gespeichert.,Slot saved.
+DEBUG_DONE_SLOT_LOADED,Slot geladen.,Slot loaded.
+DEBUG_DONE_BACK,Spielstand wieder geladen.,Save game reloaded.
+DEBUG_DONE_TELEMETRY_ON,Telemetrie läuft.,Telemetry on.
+DEBUG_DONE_TELEMETRY_OFF,Telemetrie aus.,Telemetry off.
+DEBUG_DONE_FAILED,Fehlgeschlagen (siehe Log).,Failed (see log).

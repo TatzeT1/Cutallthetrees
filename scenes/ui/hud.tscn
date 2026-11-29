@@ -1,0 +1,273 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://src/ui/log_bar.gd" id="2_log"]
+[ext_resource type="Script" path="res://src/ui/crosshair.gd" id="3_cross"]
+[ext_resource type="Texture2D" path="res://assets/icons/capital.svg" id="4_cap"]
+[ext_resource type="Texture2D" path="res://assets/icons/tree_rate.svg" id="5_rate"]
+[ext_resource type="Texture2D" path="res://assets/icons/price.svg" id="6_price"]
+[ext_resource type="Texture2D" path="res://assets/icons/landmark.svg" id="7_lm"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.06, 0.09, 0.07, 0.82)
+border_width_bottom = 2
+border_color = Color(0.86, 0.62, 0.32, 0.6)
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="lm_bg"]
+bg_color = Color(0.13, 0.36, 0.17, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="lm_fill"]
+bg_color = Color(0.86, 0.62, 0.32, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="hint_bg"]
+bg_color = Color(0.06, 0.09, 0.07, 0.6)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+
+[node name="Hud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_hud")
+
+[node name="Crosshair" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_cross")
+
+[node name="TopBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_right = -12.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("panel")
+
+[node name="HBox" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Stats" type="GridContainer" parent="TopBar/HBox"]
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="CapitalIcon" type="TextureRect" parent="TopBar/HBox/Stats"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("4_cap")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CapitalCaption" type="Label" parent="TopBar/HBox/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
+theme_override_font_sizes/font_size = 16
+text = "HUD_CAPITAL"
+
+[node name="CapitalValue" type="Label" parent="TopBar/HBox/Stats"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.45, 1)
+theme_override_font_sizes/font_size = 22
+text = "0"
+horizontal_alignment = 2
+
+[node name="RateIcon" type="TextureRect" parent="TopBar/HBox/Stats"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("5_rate")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RateCaption" type="Label" parent="TopBar/HBox/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
+theme_override_font_sizes/font_size = 16
+text = "HUD_RATE"
+
+[node name="RateValue" type="Label" parent="TopBar/HBox/Stats"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "0"
+horizontal_alignment = 2
+
+[node name="PriceIcon" type="TextureRect" parent="TopBar/HBox/Stats"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("6_price")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PriceCaption" type="Label" parent="TopBar/HBox/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
+theme_override_font_sizes/font_size = 16
+text = "HUD_PRICE"
+
+[node name="PriceValue" type="Label" parent="TopBar/HBox/Stats"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "0"
+horizontal_alignment = 2
+
+[node name="Spacer" type="Control" parent="TopBar/HBox/Stats"]
+layout_mode = 2
+
+[node name="ClickLabel" type="Label" parent="TopBar/HBox/Stats"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "-"
+
+[node name="Sep" type="VSeparator" parent="TopBar/HBox"]
+layout_mode = 2
+
+[node name="Progress" type="VBoxContainer" parent="TopBar/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="TitleRow" type="HBoxContainer" parent="TopBar/HBox/Progress"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="TopBar/HBox/Progress/TitleRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
+theme_override_font_sizes/font_size = 16
+text = "HUD_LOG_TITLE"
+
+[node name="FelledLabel" type="Label" parent="TopBar/HBox/Progress/TitleRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "-"
+horizontal_alignment = 1
+
+[node name="PercentLabel" type="Label" parent="TopBar/HBox/Progress/TitleRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.9, 0.55, 1)
+theme_override_font_sizes/font_size = 16
+text = "-"
+horizontal_alignment = 2
+
+[node name="LogBar" type="Control" parent="TopBar/HBox/Progress"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_log")
+
+[node name="LandmarkRow" type="HBoxContainer" parent="TopBar/HBox/Progress"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LandmarkIcon" type="TextureRect" parent="TopBar/HBox/Progress/LandmarkRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+texture = ExtResource("7_lm")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LandmarkLabel" type="Label" parent="TopBar/HBox/Progress/LandmarkRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "-"
+
+[node name="LandmarkBar" type="ProgressBar" parent="TopBar/HBox/Progress/LandmarkRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 12)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/background = SubResource("lm_bg")
+theme_override_styles/fill = SubResource("lm_fill")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="LandmarkRest" type="Label" parent="TopBar/HBox/Progress/LandmarkRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "-"
+
+[node name="LandmarkCount" type="Label" parent="TopBar/HBox/Progress/LandmarkRow"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.82, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "-"
+
+[node name="Hint" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -52.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("hint_bg")
+
+[node name="HintLabel" type="Label" parent="Hint"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "HUD_HINT_CONTROLS"
+horizontal_alignment = 1

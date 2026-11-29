@@ -315,17 +315,22 @@ Code: `tools/balance_runner.gd` (Profile, Kaufentscheidungen, Kurven; Klasse `Ba
 
 Abnahme M1: ≥ 90 % der öffentlichen Core-Funktionen getestet. Geprüft von
 `test/unit/test_core_coverage.gd` (Heuristik: Der Funktionsname kommt als Aufruf `name(` in einer
-Testdatei vor; innere Klassen eingeschlossen). Stand dieses Meilensteins:
+Testdatei vor; innere Klassen eingeschlossen). Stand:
 
 | Datei | Öffentliche Funktionen | getestet in |
 |---|---|---|
+| `debug_tools.gd` (9) | `multiply_capital`, `skip_time`, `unlock_next_producer`, `jump_to_next_stage`, `checkpoint_text`, `parse_checkpoint`, `load_checkpoint`, `checkpoint_meta`, `save_checkpoint` | debug_tools, checkpoints, game_manager |
 | `defs.gd` (11) | `load_file`, `from_json_string`, `from_dict`, `is_valid`, `zoom_thresholds`, `producer_index`, `get_producer`, `get_upgrade`, `get_choice`, `get_resistance_kind`, `referenced_keys` | balance_runner, defs, defs_simulation, economy, forest_mapping, game_state, i18n_keys, simulation |
 | `economy.gd` (40) | `cost_of_next`, `cost_of_n`, `max_affordable`, `is_producer_unlocked`, `producer_cost`, `max_buyable`, `bulk_amount`, `can_buy_producer`, `buy_producer`, `buy_producer_max`, `modifiers`, `milestone_mult`, `next_milestone`, `units`, `event_rate_mult`, `producer_unit_rate`, `producer_rate`, `trees_per_second`, `price_per_tree`, `income_per_second`, `spawn_rate`, `click_trees`, `click_income`, `click`, `click_many`, `is_upgrade_available`, `buy_upgrade`, `is_choice_available`, `is_choice_option_locked`, `buy_choice`, `next_tool`, `buy_next_tool`, `next_refinement`, `is_refinement_available`, `buy_next_refinement`, `resistance_cost`, `pay_resistance`, `remaining_trees`, `progress`, `forest_remaining_fraction` | economy, offline, simulation |
+| `game_session.gd` (14) | `start`, `advance`, `poll_finished`, `is_finished`, `mark_saved`, `seconds_since_save`, `click`, `wants_offline_dialog`, `bribe_inspector`, `pay_resistance`, `events`, `stats`, `has_resistance`, `has_bonus` | game_session, game_manager, game_world |
 | `forest_mapping.gd` (4) | `compute`, `stage_for`, `visible_felled_instances`, `layout_seed_for` | forest_mapping |
 | `game_state.gd` (8) | `new_game`, `get_bought`, `get_produced`, `has_upgrade`, `copy`, `to_dict`, `from_dict`, `sanitize` | defs, defs_simulation, economy, game_state, offline, save_codec, save_store, simulation |
-| `number_format.gd` (8) | `set_locale`, `is_german`, `number`, `integer`, `money`, `wants_notation_hint`, `percent_remaining`, `percent_decimals` | example, i18n_keys, number_format |
+| `number_format.gd` (10) | `set_locale`, `is_german`, `number`, `compact`, `integer`, `money`, `duration`, `wants_notation_hint`, `percent_remaining`, `percent_decimals` | example, i18n_keys, number_format |
+| `progress_track.gd` (7) | `compute`, `log_fraction`, `trees_at_fraction`, `next_landmark_index`, `segment_fraction`, `decade_values`, `landmark_fractions` | progress_track, game_manager |
 | `save_codec.gd` (9) | `fail`, `serialize`, `encode`, `deserialize`, `decode`, `apply_exact_bits`, `detect_version`, `migrate`, `migrations` | save_codec, save_store |
 | `save_store.gd` (9) | `ok`, `corrupt`, `tmp_path`, `backup_path`, `future_path`, `has_save`, `save_state`, `load_state`, `delete_all` | save_store |
+| `shop_model.gd` (16) | `set_buy_mode`, `cycle_buy_mode`, `buy_mode_key`, `is_open`, `producer_rows`, `producer_row`, `buy_producer`, `upgrade_rows`, `buy_upgrade_row`, `choice_cards`, `choose`, `affordable_count`, `describe_effects`, `describe_effect`, `effect_value_text`, `signed_percent` | shop_model, shop_panel |
+| `telemetry_log.gd` (7) | `file_name_for`, `advance`, `format_row`, `escape`, `append`, `log_event`, `prune` | telemetry_log, game_manager |
 | `simulation.gd` (13) | `trees_at`, `income_at`, `rep_units`, `rep_integral`, `is_finished`, `tick`, `flow`, `time_to_next_event`, `click_inspector`, `is_inspector_visible`, `apply_offline`, `integrate_offline`, `live_only_active` | offline, simulation |
 
-**102 von 102 öffentlichen Core-Funktionen getestet (100 %).**
+**157 von 157 öffentlichen Core-Funktionen getestet (100 %)**, Stand M2 Teil D (Teil C: 141 von 141, Teil B: 135 von 135, Teil A: 119 von 119, M1: 102 von 102). Die reine Welt-Logik in `src/world/` (`ForestLayout`, `ForestClearing`, `VantagePoint`, `BenchmarkRun`) hat eigene Tests, zählt aber nicht zum Core.

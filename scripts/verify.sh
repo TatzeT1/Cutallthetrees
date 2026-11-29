@@ -36,7 +36,7 @@ record() { # name status
 
 # Fehlerzeilen im Log suchen; erlaubte Muster (eine Regex pro Zeile) ignorieren.
 log_errors() { # logfile
-  local pat='SCRIPT ERROR|^ERROR:|USER ERROR|Parse Error|PARSE_CHECK: konnte|PARSE_CHECK: Skript|SPIKE_TEST FEHLER|SPIKE_PICK: FEHLER|^WARNING: .*res://(src|scenes|tools|test)/|^WARNING: .*res://[A-Za-z0-9_]+\.(gd|tscn)'
+  local pat='SCRIPT ERROR|^ERROR:|USER ERROR|Parse Error|PARSE_CHECK: konnte|PARSE_CHECK: Skript|SPIKE_TEST FEHLER|SPIKE_PICK: FEHLER|SMOKE FEHLER|CHECKPOINT FEHLER|^WARNING: .*res://(src|scenes|tools|test)/|^WARNING: .*res://[A-Za-z0-9_]+\.(gd|tscn)'
   if [[ -s "$ALLOWLIST" ]]; then
     grep -E "$pat" "$1" | grep -vEf <(grep -vE '^\s*(#|$)' "$ALLOWLIST") || true
   else
@@ -98,10 +98,24 @@ fi
 # 6. Smoke-Test (ab M2)
 if [[ -f tools/smoke_test.tscn ]]; then
   run_step "6 Smoke-Test" "$LOG_DIR/6_smoke.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_test.tscn
-  grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" | sed 's/^/    /'
+  grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" | sed "s|$ROOT/||; s/^/    /"
 else
   record "6 Smoke-Test (ab M2)" SKIP
 fi
+
+# 6b. Ego-Benchmark (M2): kompletter Ablauf headless (Dummy-Renderer, fps bedeutungslos),
+#     prüft nur, dass alle Szenarien laufen und die CSV vollständig ist.
+BENCH_OUT="$ROOT/build/bench"
+rm -rf "$BENCH_OUT"
+if run_step "6b Ego-Benchmark (headless, Ablauf)" "$LOG_DIR/6b_bench.log" -- \
+  "$GODOT" --headless --audio-driver Dummy res://scenes/main.tscn -- --benchmark --bench-seconds=0.2 --quit-when-done --bench-out="$BENCH_OUT"; then
+  BENCH_N=$(sed -n 's/^BENCH_SCENARIOS: \([0-9]\+\).*/\1/p' "$LOG_DIR/6b_bench.log" | tail -1)
+  BENCH_ROWS=$(grep -c . "$BENCH_OUT/benchmark_latest.csv" 2>/dev/null) || BENCH_ROWS=0
+  if [[ -z "$BENCH_N" || "$BENCH_ROWS" -ne $((BENCH_N + 1)) ]]; then
+    record "6b Ego-Benchmark: CSV unvollständig (${BENCH_ROWS} Zeilen, erwartet $((${BENCH_N:-0} + 1)))" FAIL
+  fi
+fi
+grep -E '^BENCH(:|_FILE)' "$LOG_DIR/6b_bench.log" | sed "s|$ROOT/||; s/^/    /"
 
 # 7. Screenshots (Xvfb + opengl3 + Mesa llvmpipe)
 if [[ $NO_SHOTS -eq 1 ]]; then

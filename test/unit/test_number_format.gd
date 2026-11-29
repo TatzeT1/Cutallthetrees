@@ -219,3 +219,35 @@ func test_percent_decimals() -> void:
 	assert_eq(NumberFormat.percent_decimals(NAN, TARGET), 2)
 	assert_eq(NumberFormat.percent_decimals(TARGET * 0.001, TARGET), 2)
 	assert_eq(NumberFormat.percent_decimals(TARGET * 0.00005, TARGET), 3)
+
+
+func test_compact_drops_trailing_zeros() -> void:
+	var de: NumberFormat = _de()
+	assert_eq(de.compact(1.0), "1")
+	assert_eq(de.compact(1000.0), "1" + NB + "Tsd.")
+	assert_eq(de.compact(1e6), "1" + NB + "Mio.")
+	assert_eq(de.compact(1.5e6), "1,5" + NB + "Mio.")
+	assert_eq(de.compact(TARGET), "390" + NB + "Mrd.")
+	assert_eq(de.compact(12.5), "12,5")
+	assert_eq(de.compact(-2000.0), "-2" + NB + "Tsd.")
+	var en: NumberFormat = _en()
+	assert_eq(en.compact(1000.0), "1K")
+	assert_eq(en.compact(2.5e9), "2.5B")
+	assert_eq(en.compact(TARGET), "390B")
+	assert_eq(_en(NumberFormat.Notation.SCIENTIFIC).compact(1e9), "1e9")
+	assert_eq(_de(NumberFormat.Notation.SCIENTIFIC).compact(2.5e9), "2,5e9")
+	assert_eq(de.compact(NAN), NumberFormat.INVALID)
+
+
+func test_duration() -> void:
+	var de: NumberFormat = _de()
+	assert_eq(de.duration(0.0), "0" + NB + "s")
+	assert_eq(de.duration(45.9), "45" + NB + "s", "abgerundet")
+	assert_eq(de.duration(185.0), "3" + NB + "min 05" + NB + "s")
+	assert_eq(de.duration(7620.0), "2" + NB + "h 07" + NB + "min", "ab 1 h ohne Sekunden")
+	assert_eq(de.duration(7200.0), "2" + NB + "h 00" + NB + "min")
+	assert_eq(de.duration(-5.0), "0" + NB + "s", "negativ = 0")
+	assert_eq(de.duration(NAN), "0" + NB + "s")
+	assert_eq(de.duration(INF), "0" + NB + "s")
+	assert_eq(de.duration(1234.0 * 3600.0), "1.234" + NB + "h")
+	assert_eq(_en().duration(185.0), "3" + NB + "min 05" + NB + "s", "Einheiten sprachneutral")

@@ -1,11 +1,22 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=17 format=3]
 
-[ext_resource type="Script" path="res://src/world/placeholder_diorama.gd" id="1_dio"]
+[ext_resource type="Script" path="res://src/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://src/world/game_world.gd" id="2_world"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/shop_panel.tscn" id="4_shop"]
+[ext_resource type="Script" path="res://src/world/forest_renderer.gd" id="5_forest"]
+[ext_resource type="Script" path="res://src/world/first_person_rig.gd" id="6_rig"]
+[ext_resource type="Script" path="res://src/world/inspector_figure.gd" id="7_insp"]
+[ext_resource type="PackedScene" path="res://scenes/ui/event_panel.tscn" id="8_events"]
+[ext_resource type="PackedScene" path="res://scenes/ui/offline_dialog.tscn" id="9_offline"]
+[ext_resource type="Script" path="res://src/ui/floating_numbers.gd" id="10_float"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_menu.tscn" id="11_debug"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.45, 0.66, 0.86, 1)
-sky_horizon_color = Color(0.78, 0.86, 0.9, 1)
-ground_horizon_color = Color(0.78, 0.86, 0.9, 1)
+sky_top_color = Color(0.42, 0.62, 0.84, 1)
+sky_horizon_color = Color(0.74, 0.82, 0.84, 1)
+ground_bottom_color = Color(0.3, 0.38, 0.3, 1)
+ground_horizon_color = Color(0.74, 0.82, 0.84, 1)
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_mat")
@@ -15,48 +26,53 @@ background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 3
 ambient_light_energy = 0.6
+fog_enabled = true
+fog_light_color = Color(0.74, 0.82, 0.84, 1)
+fog_density = 0.011
+fog_sky_affect = 0.0
 
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("2_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="World"]
 environment = SubResource("env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="World"]
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
 light_energy = 1.1
 shadow_enabled = true
+directional_shadow_max_distance = 60.0
 
-[node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(0.707, -0.408, 0.577, 0, 0.816, 0.577, -0.707, -0.408, 0.577, 26, 26, 26)
-projection = 1
-size = 34.0
-far = 200.0
+[node name="ForestRenderer" type="Node3D" parent="World"]
+script = ExtResource("5_forest")
 
-[node name="Diorama" type="Node3D" parent="."]
-script = ExtResource("1_dio")
+[node name="FirstPersonRig" type="Node3D" parent="World"]
+script = ExtResource("6_rig")
+
+[node name="InspectorFigure" type="Node3D" parent="World"]
+script = ExtResource("7_insp")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Margin" type="MarginContainer" parent="UI"]
-offset_right = 600.0
-offset_bottom = 120.0
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
+[node name="FloatingNumbers" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_float")
 
-[node name="VBox" type="VBoxContainer" parent="UI/Margin"]
-layout_mode = 2
+[node name="Hud" parent="UI" instance=ExtResource("3_hud")]
 
-[node name="Title" type="Label" parent="UI/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 40
-text = "UI_TITLE"
+[node name="EventPanel" parent="UI" instance=ExtResource("8_events")]
 
-[node name="Subtitle" type="Label" parent="UI/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "UI_SUBTITLE"
+[node name="ShopPanel" parent="UI" instance=ExtResource("4_shop")]
 
-[node name="Status" type="Label" parent="UI/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "UI_PLACEHOLDER_STATUS"
+[node name="OfflineDialog" parent="UI" instance=ExtResource("9_offline")]
+
+[node name="DebugMenu" parent="UI" instance=ExtResource("11_debug")]

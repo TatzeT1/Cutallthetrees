@@ -1,0 +1,56 @@
+{
+	"bought": {
+		"p1": 58,
+		"p2": 27,
+		"p3": 1
+	},
+	"capital": 5886.430899819555,
+	"checkpoint": {
+		"play_time_s": 1755.2,
+		"profile": "aktiv",
+		"source": "tools/make_checkpoints.gd",
+		"tier": "p3"
+	},
+	"choices": {
+		"c1": "c1_certified"
+	},
+	"clicks": 7110,
+	"exact_bits": {
+		"capital": "d758734f6efeb640",
+		"felled": "888d9264c7470f41",
+		"inspector_bonus_s": "0000000000000000",
+		"inspector_next_s": "3cc116392f432f40",
+		"inspector_visible_s": "0000000000000000",
+		"last_saved_unix": "0000000000000000",
+		"play_time_s": "e78e4ab79e6c9b40",
+		"produced/p7": "0000000000000000",
+		"resistance_next_s": "ea84bbb7eb038c40",
+		"total_earned": "b5ee5866f6f22f41"
+	},
+	"felled": 256248.9241076524,
+	"inspector_bonus_s": 0.0,
+	"inspector_next_s": 15.631219657924355,
+	"inspector_visible_s": 0.0,
+	"last_saved_unix": 0.0,
+	"play_time_s": 1755.1549960756035,
+	"produced": {
+		"p7": 0.0
+	},
+	"refinement_level": 1,
+	"resistance_kind": "",
+	"resistance_next_s": 896.4900965356767,
+	"tool_level": 3,
+	"total_earned": 1046907.1998972507,
+	"upgrades": [
+		"click_grip",
+		"p1_click",
+		"p1_m1",
+		"p1_m2",
+		"p1_m3",
+		"p1_m4",
+		"p2_click",
+		"p2_m1",
+		"p2_m2"
+	],
+	"version": 1
+}

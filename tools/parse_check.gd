@@ -2,12 +2,14 @@ extends SceneTree
 ## Lädt alle eigenen .gd- und .tscn-Dateien (ohne addons/), damit Parse-Fehler
 ## und als Fehler eingestufte GDScript-Warnungen im Log auftauchen.
 ## Exit-Code 1, wenn eine Ressource nicht geladen werden kann.
+## Läuft in [method _initialize] statt in _init: Erst dann sind die Autoloads
+## (GameManager, SaveManager) als globale Namen registriert.
 
 const SELF_PATH: String = "res://tools/parse_check.gd"
 const SKIP_DIRS: PackedStringArray = ["res://addons", "res://.godot", "res://build", "res://spikes"]
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var files: PackedStringArray = []
 	_collect("res://", files)
 	var failed: int = 0
