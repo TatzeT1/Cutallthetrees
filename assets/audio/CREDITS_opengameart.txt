@@ -1,0 +1,13 @@
+OpenGameArt (alle CC0)
+
+oga_helicopter_0.mp3: by aquinn – CC0 – https://opengameart.org/content/helicopter-sounds
+oga_heli_0.ogg: by WuxiaScrub – CC0 – https://opengameart.org/content/helicopter-sfx
+oga_propeller_cartoon_loop_0.ogg: by Mish7913 – CC0 – https://opengameart.org/content/propeller-cartoon-loop
+oga_chop-tree-fall.ogg: by kheetor – CC0 – https://opengameart.org/content/tree-chop-fall-thud
+oga_saw.wav: by Spring Spring – CC0 – https://opengameart.org/content/buzzsaw-sound-effect
+oga_sfx_loops.zip: by rubberduck – CC0 – https://opengameart.org/content/30-cc0-sfx-loops
+oga_Birds and Wind - Ambient_1.ogg: by Spring Spring – CC0 – https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth
+oga_ElevatorMusic.wav: by Pro Sensory – CC0 – https://opengameart.org/content/elevator-music
+oga_ElevatorMusic2.wav: by Pro Sensory – CC0 – https://opengameart.org/content/elevator-music-2
+oga_happy_adveture.mp3: by TinyWorlds – CC0 – https://opengameart.org/content/happy-adventure-loop
+oga_HappyClappyLoop.wav: by OwlishMedia – CC0 – https://opengameart.org/content/happy-clappy-loop

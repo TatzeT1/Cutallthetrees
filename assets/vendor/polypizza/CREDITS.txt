@@ -1,0 +1,15 @@
+poly.pizza Modelle – Lizenzen / Credits
+
+helicopter_kazuma_CC0.glb: "?" by ? – ? – https://poly.pizza/m/EQJ2MECUbx
+helicopter_PolyByGoogle_CC-BY.glb: "Helicopter" by Poly by Google – CC-BY 3.0 – https://poly.pizza/m/cTzINMr0WdS
+drone_NateGazzard_CC-BY.glb: "Drone" by NateGazzard – CC-BY 3.0 – https://poly.pizza/m/DNbUoMtG3H
+drone_little_NickOlson_CC-BY.glb: "Little Drone" by Nick Olson – CC-BY 3.0 – https://poly.pizza/m/dJ9mjQQqDQJ
+truck_Quaternius_CC0.glb: "Truck" by Quaternius – CC0 1.0 – https://poly.pizza/m/cXw6oiFtZ8
+pickup-truck_Quaternius_CC0.glb: "Pickup Truck" by Quaternius – CC0 1.0 – https://poly.pizza/m/qn4grQgHm8
+dump-truck_jeremy_CC-BY.glb: "Dump truck" by jeremy – CC-BY 3.0 – https://poly.pizza/m/1BpGYg14QGD
+airplane_PolyByGoogle_CC-BY.glb: "Airplane" by Poly by Google – CC-BY 3.0 – https://poly.pizza/m/8ciDd9k8wha
+small-airplane_VojtechBalak_CC-BY.glb: "Small Airplane" by Vojtěch Balák – CC-BY 3.0 – https://poly.pizza/m/7cvx6ex-xfL
+saw-chainsaw_jeremy_CC-BY.glb: "Saw" by jeremy – CC-BY 3.0 – https://poly.pizza/m/4inf1tGOi2A
+axe_Quaternius_CC0.glb: "Axe" by Quaternius – CC0 1.0 – https://poly.pizza/m/W0UYZPYSXf
+hand-saw_CreativeTrio_CC0.glb: "Hand Saw" by CreativeTrio – CC0 1.0 – https://poly.pizza/m/rbZHkFchEk
+pole-chainsaw_CreativeTrio_CC0.glb: "Chainsaw pole" by CreativeTrio – CC0 1.0 – https://poly.pizza/m/2E38b8bNfm

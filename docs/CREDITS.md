@@ -22,3 +22,40 @@ Jedes Drittanbieter-Asset wird hier eingetragen, sobald es ins Repo kommt (nur C
 | Ultimate Space Kit (`assets/vendor/quaternius_space/`) | Quaternius | CC0 | https://quaternius.com | Cockpit der Orbitalstation (`SolarPanel_Structure`, `Roof_Antenna`, seit M5 auch `Roof_Radar`, `House_Cylinder`), Astronauten-Maskottchen in der Kapsel (`Astronaut_FinnTheFrog`, `Idle`-Animation), ab M5 Teil B Maschinen-Statisten: Drohnenschwarm (`Spaceship_RaeTheRedPanda`, `Spaceship_FinnTheFrog`) und Roboterfabrik (`Base_Large`, `GeodesicDome`); Rollen `station_*`, `cockpit_*`, `extra_*` in `data/asset_map.json` |
 | Car Kit (`assets/vendor/kenney_car/`) | Kenney | CC0 | https://kenney.nl | ab M5 Teil B Maschinen-Statisten im Diorama (`truck` als Pick-up der Tagelöhner, `truck-flat` der Kettensägen-Trupps, `delivery-flat` als Holz-Lkw, `tractor-shovel` als Bulldozer, `tractor` als Harvester) und Teile der Cockpitrahmen (`box` als Frachtkiste, `cone` als Leitkegel); Farben aus der Paletten-Textur `Textures/colormap.png`; übrige Fahrzeuge ungenutzt und nicht exportiert |
 | Nature Kit (`assets/vendor/kenney_nature/`) | Kenney | CC0 | https://kenney.nl | Natur-Ergänzungen; ab M3 Mittel-/Fern-Bäume und Palmen (`tree_default`, `tree_oak`, `tree_plateau`, `tree_fat`, `tree_palmTall`, `tree_palmDetailedTall`), Kronen der Baumgruppen-Kacheln, Stümpfe (`stump_roundDetailed`, `stump_old`) und Stämme (`log_large`) über `data/asset_map.json`, umgefärbt; ab M5 Teil B zusätzlich die gebogene Palme `tree_palmBend` als fünfte Baumart, Zwergpalmen `tree_palmDetailedShort` im Unterholz und Holzpolter `log_stackLarge` (Statisten und Laderaum des Frachtflugzeugs) |
+| KayKit Character Animations 1.1 (`assets/vendor/kaykit_character_animations/`, nur glTF-Animationen und Mannequin-GLB) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io | ab M5.5 vorgesehen: Animationen der Crews (vom User bereitgestellt) |
+| KayKit Forest Nature Pack 1.0 FREE (`assets/vendor/kaykit_forest/`, nur glTF) | Kay Lousberg (KayKit) | CC0 | https://kaylousberg.itch.io | ab M5.5 vorgesehen: Gelände-Requisiten (vom User bereitgestellt) |
+| Blocky Characters 2.0 (`assets/vendor/kenney_blocky_characters/`, nur GLB) | Kenney | CC0 | https://kenney.nl | ab M5.5 vorgesehen: Figuren (vom User bereitgestellt) |
+| Mini Characters (`assets/vendor/kenney_mini_characters/`, nur GLB) | Kenney | CC0 | https://kenney.nl | ab M5.5 vorgesehen: Figuren (vom User bereitgestellt) |
+| Survival Kit (`assets/vendor/kenney_survival_kit/`, nur GLB) | Kenney | CC0 | https://kenney.nl | ab M5.5 vorgesehen: Werkzeuge, Requisiten (vom User bereitgestellt) |
+| Space Kit (`assets/vendor/kenney_space_kit/`, nur glTF) | Kenney | CC0 | https://kenney.nl | ab M5.5 vorgesehen: Raumgleiter, Orbit (vom User bereitgestellt) |
+| Ultimate Animated Character Pack, Auswahl von 13 Figuren (`assets/vendor/quaternius_characters/`) | Quaternius | CC0 | https://quaternius.com | ab M5.5 vorgesehen: Crews, Manager-Figuren (vom User bereitgestellt) |
+| poly.pizza-Modelle (`assets/vendor/polypizza/`, Einzelnachweise in `CREDITS.txt` dort): Axe, Truck, Pickup Truck (Quaternius, CC0); Hand Saw, Chainsaw pole (CreativeTrio, CC0); Helicopter, Airplane (Poly by Google, CC-BY 3.0); Drone (NateGazzard, CC-BY 3.0); Little Drone (Nick Olson, CC-BY 3.0); Dump truck, Saw (jeremy, CC-BY 3.0); Small Airplane (Vojtěch Balák, CC-BY 3.0) | siehe links | CC0 / CC-BY 3.0 | https://poly.pizza | ab M5.5 vorgesehen: Fahrzeuge, Werkzeuge, Drohnen (vom User bereitgestellt). Ein Hubschrauber mit ungeklärter Lizenz (poly.pizza/m/EQJ2MECUbx) wurde bewusst nicht übernommen. |
+| Texturen Grass004, Ground037, Ground111, Rock030 (`assets/textures/ambientcg/`, 1K, Color/NormalGL/Roughness) | ambientCG | CC0 | https://ambientcg.com | ab M5.5 vorgesehen: Bodentexturen (Helligkeit unter der Palette) |
+
+## Schriften
+| Schrift | Autor | Lizenz | Quelle | Verwendet in |
+|---|---|---|---|---|
+| Fredoka (Variable, `assets/fonts/Fredoka-Variable.ttf`, Lizenztext `OFL-Fredoka.txt`) | The Fredoka Project Authors | SIL Open Font License 1.1 | https://github.com/google/fonts/tree/main/ofl/fredoka | ab M5.5 vorgesehen: Cartoon-HUD |
+| Baloo 2 (Variable, `assets/fonts/Baloo2-Variable.ttf`, Lizenztext `OFL-Baloo2.txt`) | The Baloo Project Authors | SIL Open Font License 1.1 | https://github.com/google/fonts/tree/main/ofl/baloo2 | ab M5.5 vorgesehen: Alternative für Zahlen/Überschriften |
+
+## Audio
+Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audio/`); Einzelnachweise in `assets/audio/CREDITS_*.txt`. Vom User bereitgestellt.
+| Datei(en) | Autor | Lizenz | Quelle |
+|---|---|---|---|
+| `sfx/chainsaw_druki.ogg` | druki | CC0 | https://freesound.org/people/druki/sounds/595765/ |
+| `sfx/tree_fall_aabbccddee123.ogg` | aabbccddee123 | CC0 | https://freesound.org/people/aabbccddee123/sounds/469441/ |
+| `sfx/helicopter_bzamecnik.ogg` (gekürzt) | bzamecnik | CC0 | https://freesound.org/people/bzamecnik/sounds/348991/ |
+| `ambience/rainforest_4cairnz.ogg` (gekürzt) | 4Cairnz | CC0 | https://freesound.org/people/4Cairnz/sounds/474703/ |
+| `ambience/rainforest_birds_coalcon.ogg` (gekürzt) | coalcon | CC0 | https://freesound.org/people/coalcon/sounds/636072/ |
+| `ambience/forest_bird_sama66.ogg` (gekürzt) | sama66 | CC0 | https://freesound.org/people/sama66/sounds/462137/ |
+| `sfx/chop_tree_fall_kheetor.ogg` | kheetor | CC0 | https://opengameart.org/content/tree-chop-fall-thud |
+| `sfx/buzzsaw_springspring.ogg` | Spring Spring | CC0 | https://opengameart.org/content/buzzsaw-sound-effect |
+| `sfx/heli_wuxiascrub.ogg` | WuxiaScrub | CC0 | https://opengameart.org/content/helicopter-sfx |
+| `sfx/helicopter_aquinn.ogg` | aquinn | CC0 | https://opengameart.org/content/helicopter-sounds |
+| `sfx/propeller_cartoon_mish7913.ogg` | Mish7913 | CC0 | https://opengameart.org/content/propeller-cartoon-loop |
+| `sfx/loops_rubberduck/*.ogg` | rubberduck | CC0 | https://opengameart.org/content/30-cc0-sfx-loops |
+| `ambience/birds_wind_springspring.ogg` | Spring Spring | CC0 | https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth |
+| `music/oga_elevator_music_prosensory.ogg`, `music/oga_elevator_music2_prosensory.ogg` | Pro Sensory | CC0 | https://opengameart.org/content/elevator-music |
+| `music/oga_happy_adventure_tinyworlds.ogg` | TinyWorlds | CC0 | https://opengameart.org/content/happy-adventure-loop |
+| `music/oga_happy_clappy_owlishmedia.ogg` | OwlishMedia | CC0 | https://opengameart.org/content/happy-clappy-loop |
+| `music/incompetech_*.ogg`: „Local Forecast – Elevator“, „Monkeys Spinning Monkeys“, „Fluffing a Duck“, „Carefree“, „Wallpaper“, „Sneaky Snitch“ | Kevin MacLeod (incompetech.com) | CC BY 4.0 (Nennung Pflicht, im Lizenz-Screen) | https://incompetech.com |
