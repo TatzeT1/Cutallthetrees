@@ -358,8 +358,8 @@ Das heutige Polar-Gitter folgt der Kamera stufenlos; mit Höhenversatz würde da
 - **Weichen** = kurze Abzweigung mit zwei Knoten im passenden Pfad; die gewählte Seite wird Teil des Pfads, die andere grau/durchgestrichen.
 - **Knoten:** groß (Meilenstein/Produzent/Fahrzeug) und klein (Rang), runde Cartoon-Plaketten mit dicker Kontur, buntes Icon, Rang-Pille „x/n“ darunter. Zustände per Code: gesperrt = entsättigt + grau, verfügbar = Pfadfarbe als Kontur, pulsiert wenn bezahlbar, voll = gefüllt in Pfadfarbe mit Haken.
 - **Verbindungen:** dicke, farbige, runde Pfadlinien (wie ein Spielbrett-Weg) für Erreichtes, dünn/gestrichelt grau für Kommendes.
-- **Icons:** bunte Cartoon-Icons (PNG mit Transparenz, `assets/ui/skill_icons/<id>.png`, Fallback auf eingebaute SVG-Platzhalter) – austauschbar, vom User per Bildgenerator geliefert.
-- **Hintergrund:** ruhig, keine Baum-Motive (Prompt: weiche Cartoon-Fläche mit dezentem Muster).
+- **Icons:** bunte Cartoon-Icons, **liegen bereits vor** in `assets/ui/skill_icons/<id>.png` (65 Stück, Zuordnung in `assets/ui/README.md`); Fallback auf eingebaute SVG-Platzhalter für fehlende IDs. Knoten-Rahmen und HUD-Rahmen in `assets/ui/hud/` (u. a. `node_locked/available/owned`, `plaque`, `log_bar`, `speech_bubble`, `compass_ring`, `round_button`) – fürs Cartoon-HUD (Abschnitt 8) verwenden.
+- **Hintergrund:** `assets/ui/backgrounds/skill_paths_bg.jpg` (Comic: Dschungel links, Rodung rechts) mit leichter Abdunkelung/Weichzeichnung im Spiel, damit Pfade und Icons lesbar bleiben. `title_bg.jpg` für Titel/Hauptmenü.
 - Erweiterbar: neue Skills = weiterer Rang-Knoten oder Abzweig an einem Pfad; Auto-Layout verlängert den Pfad, Pan/Zoom deckt beliebige Länge ab.
 
 ### 7.2 Daten und Logik
