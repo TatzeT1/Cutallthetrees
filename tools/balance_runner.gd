@@ -17,7 +17,11 @@ const KIND_UPGRADE: int = 1
 const KIND_CHOICE: int = 2
 const KIND_TOOL: int = 3
 const KIND_REFINEMENT: int = 4
-const KIND_NAMES: PackedStringArray = ["producer", "upgrade", "choice", "tool", "refinement"]
+## Fahrzeug des Fuhrparks (M5.5 Teil 3): Komfort-Kauf ohne Ertrag (Konzept 4).
+const KIND_VEHICLE: int = 5
+const KIND_NAMES: PackedStringArray = [
+	"producer", "upgrade", "choice", "tool", "refinement", "vehicle"
+]
 
 ## Abstand der CSV-Stützstellen und größter Zeitschritt in Sekunden.
 const SAMPLE_S: float = 15.0
@@ -27,6 +31,11 @@ const VALUE_HORIZON_S: float = 600.0
 const START_RATE_AT_S: float = 60.0
 ## Kleinster Zeitschritt (Schutz vor Endlosschleifen).
 const MIN_STEP_S: float = 0.1
+## Fahrzeugkäufe (Konzept 4): gekauft, sobald sie höchstens diesen Anteil des Kapitals kosten;
+## gierige Profile sparen darauf, wenn das Einkommen sie binnen [constant VEHICLE_SAVE_S] s
+## bezahlt (Fahrzeuge bringen keinen Ertrag, der gierige Nutzen-Vergleich fände sie nie).
+const VEHICLE_CAPITAL_SHARE: float = 0.2
+const VEHICLE_SAVE_S: float = 120.0
 
 const CSV_HEADER: PackedStringArray = [
 	"t_s",
@@ -68,6 +77,12 @@ class Profile:
 	## Klicks pro Sekunde bis [member early_s], danach [member clicks_late].
 	var clicks_early: float = 0.0
 	var clicks_late: float = 0.0
+	## Anteil der Klicks mit Baum in Reichweite (M5.5 Teil 1, Konzept 4: ohne Ziel kein
+	## Ertrag). Früh = solange ein Schlag weniger als einen Baum fällt (K1/K2): Dann läuft der
+	## Spieler nach jedem Baum zum nächsten. Ab einem ganzen Baum je Schlag fällt eine Kette
+	## von Nachbarn mit (Konzept 3.3), Laufwege entfallen: spät.
+	var click_duty_early: float = 1.0
+	var click_duty_late: float = 1.0
 	var early_s: float = 0.0
 	## Abstand zwischen zwei Besuchen (gleichverteilt). 0 = ständig da (aktiv).
 	var check_min_s: float = 0.0
@@ -149,7 +164,13 @@ class Result:
 	## Längste Zeit zwischen zwei Käufen vor dem Freischalten der letzten Stufe.
 	var max_purchase_gap_s: float = 0.0
 	var purchases: int = 0
-	var purchases_by_kind: PackedInt32Array = [0, 0, 0, 0, 0]
+	var purchases_by_kind: PackedInt32Array = [0, 0, 0, 0, 0, 0]
+	## Fahrzeug-ID -> Spielzeit des Kaufs (s).
+	var vehicle_buy_s: Dictionary[String, float] = {}
+	## Längste Anfahrt (s) vom Basislager zur Front mit dem schnellsten Fahrzeug über alle
+	## Messpunkte ([method Fleet.approach_time]) und der Zeitpunkt.
+	var max_approach_s: float = 0.0
+	var max_approach_at_s: float = 0.0
 	var landmark_times: PackedFloat64Array = []
 	var inspector_clicks: int = 0
 	var resistances_paid: int = 0
@@ -183,6 +204,8 @@ static func make_profile(name: String) -> Profile:
 			# auf Ereignisse und kauft gierig nach Nutzen/Kosten.
 			p.clicks_early = 5.0
 			p.clicks_late = 2.0
+			p.click_duty_early = 0.85
+			p.click_duty_late = 1.0
 			p.early_s = 20.0 * 60.0
 			p.max_step_s = 5.0
 			p.inspector_click_prob = 1.0
@@ -202,6 +225,8 @@ static func make_profile(name: String) -> Profile:
 			# übersieht es.
 			p.clicks_early = 2.0
 			p.clicks_late = 0.5
+			p.click_duty_early = 0.7
+			p.click_duty_late = 1.0
 			p.early_s = 15.0 * 60.0
 			p.check_min_s = 20.0
 			p.check_max_s = 40.0
@@ -266,8 +291,14 @@ func run() -> Result:
 # --- Zeit -------------------------------------------------------------------------------
 
 
+## Klicks mit Ziel pro Sekunde (Klickrate × Anteil in Reichweite).
 func _clicks_per_s() -> float:
-	return profile.clicks_early if state.play_time_s < profile.early_s else profile.clicks_late
+	var walking: bool = eco.click_trees(state, _mods) < 1.0
+	var duty: float = profile.click_duty_early if walking else profile.click_duty_late
+	var cps: float = (
+		profile.clicks_early if state.play_time_s < profile.early_s else profile.clicks_late
+	)
+	return cps * duty
 
 
 func _advance(dt: float) -> void:
@@ -335,10 +366,31 @@ func _visit() -> float:
 			result.resistances_paid += 1
 		else:
 			return profile.max_step_s  # erst sparen, dann weiter einkaufen
+	var saving: float = _buy_vehicles()
+	if saving > 0.0:
+		return saving
 	if profile.greedy:
 		return _buy_greedy()
 	_buy_clumsy()
 	return profile.max_step_s
+
+
+## Fahrzeuge kaufen (siehe [constant VEHICLE_CAPITAL_SHARE]). Gibt die Wartezeit zurück, wenn
+## ein gieriges Profil gerade auf ein Fahrzeug spart (dann keine anderen Käufe), sonst 0.
+func _buy_vehicles() -> float:
+	for v: DefsVehicles.VehicleDef in Fleet.offers(defs, state):
+		if v.cost <= state.capital * VEHICLE_CAPITAL_SHARE:
+			_buy(_make(KIND_VEHICLE, v.id, "", v.cost))
+			continue
+		if not profile.greedy:
+			continue
+		if v.cost <= state.capital:
+			_buy(_make(KIND_VEHICLE, v.id, "", v.cost))
+			continue
+		var income: float = _income()
+		if income > 0.0 and (v.cost - state.capital) / income <= VEHICLE_SAVE_S:
+			return clampf((v.cost - state.capital) / income, MIN_STEP_S, profile.max_step_s)
+	return 0.0
 
 
 func _buy_greedy() -> float:
@@ -420,6 +472,8 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 	if eco.is_refinement_available(state):
 		var r: Defs.RefinementDef = eco.next_refinement(state)
 		out.append(_make(KIND_REFINEMENT, r.id, "", r.cost))
+	for v: DefsVehicles.VehicleDef in Fleet.offers(defs, state):
+		out.append(_make(KIND_VEHICLE, v.id, "", v.cost))
 	return out
 
 
@@ -454,6 +508,10 @@ func _buy(c: Candidate) -> void:
 				result.first_tool_s = t
 		KIND_REFINEMENT:
 			ok = eco.buy_next_refinement(state)
+		KIND_VEHICLE:
+			ok = Fleet.buy(defs, state, c.id)
+			if ok:
+				result.vehicle_buy_s[c.id] = t
 	if not ok:
 		push_error("BalanceRunner: Kauf fehlgeschlagen: %s %s" % [KIND_NAMES[c.kind], c.id])
 		return
@@ -546,6 +604,8 @@ func _gain(c: Candidate, base: float) -> float:
 			state.refinement_level += 1
 			after = _income()
 			state.refinement_level -= 1
+		KIND_VEHICLE:
+			after = base
 	return after - base
 
 
@@ -553,6 +613,10 @@ func _gain(c: Candidate, base: float) -> float:
 
 
 func _sample() -> void:
+	var approach: float = Fleet.approach_time(defs, state)
+	if approach > result.max_approach_s:
+		result.max_approach_s = approach
+		result.max_approach_at_s = state.play_time_s
 	if result.start_rate < 0.0 and state.play_time_s >= START_RATE_AT_S:
 		result.start_rate = _neutral_trees_per_s()
 		result.start_income = _neutral_income_per_s()

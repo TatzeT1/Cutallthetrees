@@ -79,9 +79,7 @@ func test_stage_scale_grows_with_height() -> void:
 	assert_eq(MachineExtras.stage_scale(-3), MachineExtras.stage_scale(0))
 	assert_eq(MachineExtras.stage_scale(99), MachineExtras.stage_scale(8))
 	# Im Bild etwa gleich groß: Überhöhung wächst ungefähr wie die Augenhöhe der Standorte.
-	var heights: Array[float] = []
-	for vp: VantagePoint in VantagePoint.all():
-		heights.append(vp.eye_height)
+	var heights: PackedFloat64Array = ViewEnvelope.heights()
 	for s: int in range(3, 9):
 		var ratio: float = MachineExtras.stage_scale(s) / heights[s]
 		assert_between(ratio, 0.005, 0.1, "Stufe %d" % (s + 1))

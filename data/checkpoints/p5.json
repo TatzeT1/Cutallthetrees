@@ -6,9 +6,9 @@
 		"p4": 23,
 		"p5": 1
 	},
-	"capital": 8273363.175626772,
+	"capital": 2753454.9717551386,
 	"checkpoint": {
-		"play_time_s": 3476.8,
+		"play_time_s": 3480.1000000000004,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p5"
@@ -17,79 +17,104 @@
 		"c1": "c1_certified",
 		"c2": "c2_automation"
 	},
-	"clicks": 10554,
+	"clicks": 10530,
 	"counters": {
 		"inspector_bribes": 21,
 		"resistances_faced": 1,
 		"resistances_paid": 1
 	},
 	"exact_bits": {
-		"capital": "13783dcb748f5f41",
-		"felled": "405ef800c5c05441",
+		"capital": "ee78627cd7014541",
+		"felled": "724ec1256d5e5441",
 		"finale/heat": "0000000000000000",
 		"finale/shutdown_s": "0000000000000000",
 		"finale/start_s": "000000000000f0bf",
-		"inspector_bonus_s": "0018bbd72a4af03f",
-		"inspector_next_s": "3076af15a3136440",
+		"fleet/office_angle": "0000000000000000",
+		"fleet/office_rho": "0000000000000000",
+		"inspector_bonus_s": "0000000000000000",
+		"inspector_next_s": "9dcf368b678a6340",
 		"inspector_visible_s": "0000000000000000",
-		"landmark_times/airport": "7447a55b4fcea340",
-		"landmark_times/central_park": "82bfc4fdc4a89a40",
-		"landmark_times/football": "3bfd5cbd669b5c40",
-		"landmark_times/gibraltar": "7447a55b4f4aa040",
-		"landmark_times/golf_course": "0000000000c88940",
-		"landmark_times/helgoland": "e78e4ab79eec9340",
-		"landmark_times/mine": "d543088baf5ba940",
-		"landmark_times/norderney": "96c93bc40f99a640",
-		"landmark_times/warehouse": "4e74060ca79a7e40",
+		"landmark_times/airport": "e946412a9aeaa340",
+		"landmark_times/central_park": "991df72e33bc9a40",
+		"landmark_times/football": "ffb4854882dc5d40",
+		"landmark_times/gibraltar": "b9848184fe58a040",
+		"landmark_times/golf_course": "6140433d5f0c8a40",
+		"landmark_times/helgoland": "7a3f4869bd109440",
+		"landmark_times/mine": "57a2f36cb586a940",
+		"landmark_times/norderney": "37afb1bf2ebca640",
+		"landmark_times/warehouse": "0000000000f07e40",
 		"last_saved_unix": "0000000000000000",
-		"play_time_s": "b4d8b4c2ad29ab40",
+		"play_time_s": "37afb1bf2e30ab40",
+		"player/x": "0000000000000000",
+		"player/yaw": "0000000000000000",
+		"player/z": "0000000000000000",
 		"produced/p7": "0000000000000000",
-		"report/base_earned": "574e77cbdd647c41",
-		"report/base_felled": "18247ed43a2e3241",
-		"report/prev_felled": "2d81adad5a7a2b41",
+		"report/base_earned": "517d140ed0de7a41",
+		"report/base_felled": "5f35e9a87bcb3141",
+		"report/prev_felled": "db763b4faec42a41",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "24b6e359c8206d40",
-		"total_earned": "e68968e4a499ad41"
+		"resistance_next_s": "dcedd3b0c0626e40",
+		"total_earned": "0d28000420f4ac41"
 	},
-	"felled": 5440276.01515919,
+	"felled": 5339572.589923488,
 	"finale": {
 		"heat": 0.0,
 		"shutdown_s": 0.0,
 		"shutdowns": 0,
 		"start_s": -1.0
 	},
-	"inspector_bonus_s": 1.0181072642312756,
-	"inspector_next_s": 160.61365780134065,
+	"fleet": {
+		"office_angle": 0.0,
+		"office_rho": 0.0,
+		"owned": [
+			"pickup",
+			"bulldozer",
+			"harvester"
+		],
+		"parked": {}
+	},
+	"hand_felled": {
+		"swaths": [],
+		"trees": []
+	},
+	"inspector_bonus_s": 0.0,
+	"inspector_next_s": 156.3251396246459,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
-		"airport": 2535.154996075604,
-		"central_park": 1706.192374300183,
-		"football": 114.42814573365187,
-		"gibraltar": 2085.154996075604,
-		"golf_course": 825.0,
-		"helgoland": 1275.1549960756035,
-		"mine": 3245.842857607155,
-		"norderney": 2892.530794018133,
-		"warehouse": 489.665782952511
+		"airport": 2549.3011036299763,
+		"central_park": 1711.0499838458838,
+		"football": 119.44545186097456,
+		"gibraltar": 2092.4971046900287,
+		"golf_course": 833.5465035680792,
+		"helgoland": 1284.1849719322913,
+		"mine": 3267.3543468604726,
+		"norderney": 2910.091306259764,
+		"warehouse": 495.0
 	},
 	"last_saved_unix": 0.0,
-	"play_time_s": 3476.8393761171847,
+	"play_time_s": 3480.091306259764,
+	"player": {
+		"vehicle": "",
+		"x": 0.0,
+		"yaw": 0.0,
+		"z": 0.0
+	},
 	"produced": {
 		"p7": 0.0
 	},
 	"refinement_level": 3,
 	"report": {
-		"base_earned": 29773276.716627445,
-		"base_felled": 1191482.8300497588,
-		"prev_felled": 900397.33921436,
+		"base_earned": 28175616.880002324,
+		"base_felled": 1166203.659808479,
+		"prev_felled": 877143.1547505514,
 		"quarter": 3,
 		"rate_level": 0
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 233.02445692515278,
+	"resistance_next_s": 243.08602181808862,
 	"tool_level": 3,
-	"total_earned": 248304242.20417708,
+	"total_earned": 242880514.00030556,
 	"upgrades": [
 		"click_grip",
 		"p1_click",
@@ -110,5 +135,5 @@
 		"p4_m1",
 		"p4_m2"
 	],
-	"version": 1
+	"version": 2
 }
