@@ -1,0 +1,11 @@
+# Godot
+.godot/
+*.translation
+/android/
+# Build output
+build/
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
+__pycache__/

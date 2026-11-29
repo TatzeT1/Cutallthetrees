@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# KAHLSCHLAG – ein Befehl, ein Ergebnis (Plan 4.2).
+# Nutzung: scripts/verify.sh [--no-screenshots]
+# Umgebung: GODOT (Default: godot)
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+GODOT="${GODOT:-godot}"
+STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
+LOG_DIR="build/logs"
+SHOT_DIR="build/screenshots"
+ALLOWLIST="scripts/log_allowlist.txt"
+NO_SHOTS=0
+[[ "${1:-}" == "--no-screenshots" ]] && NO_SHOTS=1
+
+mkdir -p "$LOG_DIR" "$SHOT_DIR"
+touch build/.gdignore
+FAILED=()
+STEP_RESULTS=()
+
+c_red=$'\e[31m'; c_grn=$'\e[32m'; c_ylw=$'\e[33m'; c_off=$'\e[0m'
+[[ -t 1 ]] || { c_red=""; c_grn=""; c_ylw=""; c_off=""; }
+
+record() { # name status
+  STEP_RESULTS+=("$2  $1")
+  [[ "$2" == FAIL ]] && FAILED+=("$1")
+  case "$2" in
+    OK) echo "${c_grn}[OK]${c_off}   $1" ;;
+    FAIL) echo "${c_red}[FAIL]${c_off} $1" ;;
+    *) echo "${c_ylw}[$2]${c_off} $1" ;;
+  esac
+}
+
+# Fehlerzeilen im Log suchen; erlaubte Muster (eine Regex pro Zeile) ignorieren.
+log_errors() { # logfile
+  local pat='SCRIPT ERROR|^ERROR:|USER ERROR|Parse Error|PARSE_CHECK: konnte|PARSE_CHECK: Skript|^WARNING: .*res://(src|scenes|tools|test)/'
+  if [[ -s "$ALLOWLIST" ]]; then
+    grep -E "$pat" "$1" | grep -vEf <(grep -vE '^\s*(#|$)' "$ALLOWLIST") || true
+  else
+    grep -E "$pat" "$1" || true
+  fi
+}
+
+run_step() { # name logfile -- command...
+  local name="$1" log="$2"; shift 3
+  timeout --kill-after=10 "$STEP_TIMEOUT" "$@" >"$log" 2>&1
+  local code=$?
+  [[ $code -eq 124 ]] && echo "TIMEOUT nach ${STEP_TIMEOUT}s" >>"$log"
+  local errs; errs="$(log_errors "$log")"
+  if [[ $code -ne 0 || -n "$errs" ]]; then
+    record "$name (exit $code)" FAIL
+    [[ -n "$errs" ]] && echo "$errs" | head -40 | sed 's/^/    /'
+    [[ -z "$errs" ]] && tail -20 "$log" | sed 's/^/    /'
+    return 1
+  fi
+  record "$name" OK
+}
+
+echo "== KAHLSCHLAG verify ($("$GODOT" --version 2>/dev/null)) =="
+
+# 1. Import
+run_step "1 Import" "$LOG_DIR/1_import.log" -- "$GODOT" --headless --audio-driver Dummy --import
+
+# 2. Parse-Prüfung (Warnungen sind per project.godot als Fehler eingestuft)
+run_step "2 Parse-Prüfung" "$LOG_DIR/2_parse.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/parse_check.gd
+
+# 3. Linter / Formatter
+if command -v gdlint >/dev/null && command -v gdformat >/dev/null; then
+  mapfile -t GD_FILES < <(find src tools test spikes -name '*.gd' 2>/dev/null | sort)
+  if [[ ${#GD_FILES[@]} -gt 0 ]]; then
+    if gdlint "${GD_FILES[@]}" >"$LOG_DIR/3_lint.log" 2>&1 && gdformat --check "${GD_FILES[@]}" >>"$LOG_DIR/3_lint.log" 2>&1; then
+      record "3 gdlint/gdformat" OK
+    else
+      record "3 gdlint/gdformat" FAIL; grep -vE '^Success|files? would be left unchanged' "$LOG_DIR/3_lint.log" | head -30 | sed 's/^/    /'
+    fi
+  else
+    record "3 gdlint/gdformat (keine Dateien)" SKIP
+  fi
+else
+  record "3 gdlint/gdformat (gdtoolkit fehlt: pip install 'gdtoolkit==4.*')" FAIL
+fi
+
+# 4. GUT-Tests
+run_step "4 GUT-Tests" "$LOG_DIR/4_gut.log" -- "$GODOT" --headless --audio-driver Dummy -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+grep -E '^(Tests|Passing|Failing|Pending|Asserts)' "$LOG_DIR/4_gut.log" | sed 's/^/    /'
+
+# 5. Balancing-Simulator (ab M1)
+if [[ -f tools/balance_sim.gd ]]; then
+  run_step "5 Balancing-Simulator" "$LOG_DIR/5_sim.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd
+  grep -E '^SIM' "$LOG_DIR/5_sim.log" | sed 's/^/    /'
+else
+  record "5 Balancing-Simulator (ab M1)" SKIP
+fi
+
+# 6. Smoke-Test (ab M2)
+if [[ -f tools/smoke_test.tscn ]]; then
+  run_step "6 Smoke-Test" "$LOG_DIR/6_smoke.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_test.tscn
+  grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" | sed 's/^/    /'
+else
+  record "6 Smoke-Test (ab M2)" SKIP
+fi
+
+# 7. Screenshots (Xvfb + opengl3 + Mesa llvmpipe)
+if [[ $NO_SHOTS -eq 1 ]]; then
+  record "7 Screenshots (--no-screenshots)" SKIP
+elif ! command -v xvfb-run >/dev/null; then
+  record "7 Screenshots (xvfb-run fehlt)" FAIL
+else
+  rm -f "$SHOT_DIR"/*.png
+  SHOT_ARGS=(--scene=res://scenes/main.tscn --out="$SHOT_DIR/main" --sizes=1280x720,1920x1080 --locales=de,en)
+  export LIBGL_ALWAYS_SOFTWARE=1
+  run_step "7 Screenshots" "$LOG_DIR/7_shots.log" -- \
+    xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
+  grep -E '^SCREENSHOT' "$LOG_DIR/7_shots.log" | sed 's/^/    /'
+  if [[ -f tools/screenshot_suite.sh ]]; then
+    # shellcheck disable=SC1091
+    source tools/screenshot_suite.sh
+  fi
+fi
+
+echo
+echo "== Zusammenfassung =="
+printf '  %s\n' "${STEP_RESULTS[@]}"
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+  echo "${c_red}VERIFY FEHLGESCHLAGEN: ${FAILED[*]}${c_off}"
+  exit 1
+fi
+echo "${c_grn}VERIFY GRÜN${c_off}"
