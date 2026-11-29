@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://src/ui/log_bar.gd" id="2_log"]
@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" path="res://assets/icons/tree_rate.svg" id="5_rate"]
 [ext_resource type="Texture2D" path="res://assets/icons/price.svg" id="6_price"]
 [ext_resource type="Texture2D" path="res://assets/icons/landmark.svg" id="7_lm"]
+
+[ext_resource type="Script" path="res://src/ui/scale_bar.gd" id="scalebar"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 bg_color = Color(0.06, 0.09, 0.07, 0.82)
@@ -271,3 +273,44 @@ theme_override_colors/font_color = Color(0.92, 0.94, 0.9, 1)
 theme_override_font_sizes/font_size = 15
 text = "HUD_HINT_CONTROLS"
 horizontal_alignment = 1
+
+[node name="Ascent" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -118.0
+offset_bottom = -70.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("hint_bg")
+
+[node name="AscentLabel" type="Label" parent="Ascent"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.55, 1)
+theme_override_font_sizes/font_size = 20
+text = "-"
+horizontal_alignment = 1
+
+[node name="ScaleBar" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -100.0
+offset_right = 250.0
+offset_bottom = -16.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("hint_bg")
+script = ExtResource("scalebar")

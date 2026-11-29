@@ -20,6 +20,8 @@ var rank: PackedInt32Array = PackedInt32Array()
 var tree_by_rank: PackedInt32Array = PackedInt32Array()
 ## Pro Chunk: aktuelle Ränge der Bäume, aufsteigend.
 var _ranks_asc: Array[PackedInt32Array] = []
+## Pro (Chunk, Baumart): aktuelle Ränge aufsteigend (ein MultiMesh je Art und Chunk).
+var _group_ranks_asc: Array[PackedInt32Array] = []
 
 
 func _init(p_layout: ForestLayout) -> void:
@@ -33,6 +35,13 @@ func _init(p_layout: ForestLayout) -> void:
 			ranks.append(rank[id])
 		ranks.sort()
 		_ranks_asc.append(ranks)
+	_group_ranks_asc.clear()
+	for _g: int in layout.chunk_count() * layout.variant_count:
+		_group_ranks_asc.append(PackedInt32Array())
+	for id: int in layout.tree_count:
+		_group_ranks_asc[_group(id)].append(rank[id])
+	for g: int in _group_ranks_asc.size():
+		_group_ranks_asc[g].sort()
 
 
 ## Setzt die Zahl gefällter Bäume (begrenzt auf 0..tree_count). true bei Änderung.
@@ -72,6 +81,8 @@ func promote(id: int) -> PackedInt32Array:
 	var c_other: int = layout.chunk_of[other]
 	_replace_rank(c_id, r_old, r_new)
 	_replace_rank(c_other, r_new, r_old)
+	_replace_in(_group_ranks_asc, _group(id), r_old, r_new)
+	_replace_in(_group_ranks_asc, _group(other), r_new, r_old)
 	touched.append(c_id)
 	if c_other != c_id:
 		touched.append(c_other)
@@ -117,10 +128,37 @@ func stump_order(c: int) -> PackedInt32Array:
 	return out
 
 
+## Stehende Bäume einer Baumart im Chunk.
+func visible_in_group(c: int, variant: int) -> int:
+	var ranks: PackedInt32Array = _group_ranks_asc[c * layout.variant_count + variant]
+	return ranks.size() - ranks.bsearch(felled_count, true)
+
+
+## Baum-IDs einer Baumart im Chunk, Rang absteigend (stehende vorne).
+func group_order(c: int, variant: int) -> PackedInt32Array:
+	var ranks: PackedInt32Array = _group_ranks_asc[c * layout.variant_count + variant]
+	var n: int = ranks.size()
+	var out: PackedInt32Array = PackedInt32Array()
+	out.resize(n)
+	for i: int in n:
+		out[i] = tree_by_rank[ranks[n - 1 - i]]
+	return out
+
+
+func _group(id: int) -> int:
+	return layout.chunk_of[id] * layout.variant_count + layout.variants[id]
+
+
 func _replace_rank(c: int, old_rank: int, new_rank: int) -> void:
-	var ranks: PackedInt32Array = _ranks_asc[c]
+	_replace_in(_ranks_asc, c, old_rank, new_rank)
+
+
+static func _replace_in(
+	lists: Array[PackedInt32Array], i: int, old_rank: int, new_rank: int
+) -> void:
+	var ranks: PackedInt32Array = lists[i]
 	var idx: int = ranks.bsearch(old_rank, true)
 	if idx < ranks.size() and ranks[idx] == old_rank:
 		ranks.remove_at(idx)
 	ranks.insert(ranks.bsearch(new_rank, true), new_rank)
-	_ranks_asc[c] = ranks
+	lists[i] = ranks

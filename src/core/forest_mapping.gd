@@ -10,12 +10,15 @@ extends RefCounted
 ##
 ## Sprünge (Offline, Laden, Zeitraffer) überspringen Stufen einfach, weil nur der aktuelle
 ## Wert zählt.
+##
+## Seit M3 (Teil B) ist die Welt maßstabsgetreu: Was gerodet ist, bestimmt das
+## [ClearingPattern] über den Rodungsradius ρ(gefällt, seed) ([method clear_radius]).
 
 ## Toleranz für [method snapped_floor] (relativ).
 const SNAP_EPS: float = 1e-9
-## Anteil des stehenden Rests, der nach jeder Stufe jenseits des gerenderten Kreises
-## übrig bleibt (siehe [method rendered_felled_instances]).
-const OUTER_STAGE_KEEP: float = 0.5
+## Abstand von „100 %“ einer Stufe zur Grenze C_s (relativ): knapp darunter, damit die Stufe
+## noch gilt ([method felled_at_progress]).
+const STAGE_END_MARGIN: float = 1e-3
 
 
 ## Renderzustand für einen Fortschrittswert.
@@ -34,6 +37,8 @@ class View:
 	var start_fraction: float = 0.0
 	## Seed für das Layout (Rodungsmuster) dieser Stufe, abgeleitet aus Spiel-Seed und Stufe.
 	var layout_seed: int = 0
+	## Rodungsradius (m) des Musters zu gefällt, Seed und Ziel (= letzte Grenze).
+	var clear_radius: float = 0.0
 
 
 ## Renderzustand für [param felled] gefällte Bäume. [param thresholds] = C_s aufsteigend
@@ -50,6 +55,7 @@ static func compute(felled: float, game_seed: int, thresholds: PackedFloat64Arra
 	v.felled_fraction = clampf(f / v.threshold, 0.0, 1.0)
 	v.start_fraction = v.prev_threshold / v.threshold
 	v.layout_seed = layout_seed_for(game_seed, v.stage)
+	v.clear_radius = clear_radius(f, game_seed, thresholds[thresholds.size() - 1])
 	return v
 
 
@@ -87,43 +93,35 @@ static func snapped_floor(x: float) -> int:
 	return int(floorf(x))
 
 
-## Gefällte Instanzen eines Waldes aus [param tree_count] Instanzen in **realer Dichte**
-## (1 Instanz = 1 Baum, M2: Ego-Sicht mit begrenztem Kreis um den Spieler).
-##
-## - Stufen, deren Grenze C_s in den Kreis passt: genau gefällt (abgerundet mit Toleranz).
-## - Danach (bis M3 höhere Standorte bringt) weicht der Waldrand weiter zurück, ohne dass
-##   der Kreis je vor dem Spielende leer wird: Der stehende Rest halbiert sich je Stufe,
-##   innerhalb einer Stufe logarithmisch nach gefällt; in der letzten Stufe geht er auf 0.
-##   Stetig an jeder Stufengrenze, monoton steigend.
-static func rendered_felled_instances(
-	felled: float, thresholds: PackedFloat64Array, tree_count: int
-) -> int:
-	if tree_count <= 0:
-		return 0
-	var f: float = _clean(felled)
-	var inner: float = 0.0
-	var first_outer: int = thresholds.size()
-	for i: int in thresholds.size():
-		if thresholds[i] <= float(tree_count):
-			inner = thresholds[i]
-		elif first_outer == thresholds.size():
-			first_outer = i
-	if f <= inner or first_outer >= thresholds.size():
-		return clampi(snapped_floor(f), 0, tree_count)
-	var last: int = thresholds.size() - 1
-	if f >= thresholds[last]:
-		return tree_count
-	var standing: float = float(tree_count) - inner
-	var prev: float = maxf(inner, 1.0)
-	for i: int in range(first_outer, thresholds.size()):
-		var c: float = thresholds[i]
-		if f < c:
-			var t: float = clampf(log(maxf(f, prev) / prev) / log(c / prev), 0.0, 1.0)
-			standing *= (1.0 - t) if i == last else pow(OUTER_STAGE_KEEP, t)
-			break
-		standing *= OUTER_STAGE_KEEP
-		prev = c
-	return clampi(tree_count - ceili(standing - SNAP_EPS), 0, tree_count)
+## Rodungsradius (m) des maßstabsgetreuen Rodungsmusters ([ClearingPattern]) für
+## [param felled] Bäume, Muster-Seed [param game_seed] und Ziel [param target] (M3 Teil B):
+## Einzelbäume, Kacheln und Boden zeigen genau die Fläche mit wirksamem Radius darunter.
+static func clear_radius(felled: float, game_seed: int, target: float) -> float:
+	return ClearingPattern.shared(game_seed, target).clear_radius(_clean(felled))
+
+
+## Gefällte Bäume, bei denen Stufe [param stage] (0-basiert) zu [param progress] (0..1)
+## fortgeschritten ist, gemessen am sichtbar gefällten Anteil gefällt / C_s (Plan 3.4,
+## M3 Schritt 5 „Screenshots aller Stufen bei 0/50/100 %“):
+##   0   -> Stufenstart C_(s-1) (Stufe 0: 0 Bäume)
+##   p   -> p · C_s, mindestens der Stufenstart
+##   1   -> knapp unter C_s (C_s · (1 − [constant STAGE_END_MARGIN])), die Stufe gilt noch
+## Ungültige Stufen werden auf den gültigen Bereich begrenzt; leere Grenzliste ergibt 0.
+static func felled_at_progress(
+	stage: int, progress: float, thresholds: PackedFloat64Array
+) -> float:
+	if thresholds.is_empty():
+		return 0.0
+	var s: int = clampi(stage, 0, thresholds.size() - 1)
+	var c: float = thresholds[s]
+	var start: float = thresholds[s - 1] if s > 0 else 0.0
+	var stop: float = maxf(c * (1.0 - STAGE_END_MARGIN), start)
+	var p: float = clampf(progress, 0.0, 1.0) if not is_nan(progress) else 0.0
+	if p <= 0.0:
+		return start
+	if p >= 1.0:
+		return stop
+	return clampf(p * c, start, stop)
 
 
 ## Deterministischer Layout-Seed je Stufe.

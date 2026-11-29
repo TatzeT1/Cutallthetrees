@@ -7,7 +7,11 @@ extends RefCounted
 ##   pro km², also ~3,8 m Abstand), nur innerhalb eines Kreises um den Spieler und außerhalb
 ##   der Start-Lichtung (die Lichtung zählt nicht als gefällt).
 ## - Rodungsrang: von der Lichtung nach außen, die Kante durch Winkel-Wellen und Rauschen
-##   unregelmäßig. Rang 0 fällt zuerst.
+##   unregelmäßig. Rang 0 fällt zuerst. Mit einem [ClearingPattern] (M3) sortiert der Rang
+##   nach dessen wirksamem Radius: Einzelbäume, Kacheln und Boden folgen demselben Muster
+##   (Fischgräte), und die Start-Lichtung ist das Muster bei [code]p_clearing[/code] Metern.
+## - Je Baum eine Baumart ([member variants], gewichtet) und eine Streckung in der Höhe
+##   ([member stretches]); Picking und AABB rechnen mit der gestreckten Höhe.
 ## - Chunks (quadratische Gitterblöcke) für MultiMesh-Instanzen mit eigener AABB.
 ## - Picking: Strahl gegen Kronenkugeln UND Stämme (in Augenhöhe trifft ein waagerechter
 ##   Strahl nie den Boden), Rückfall auf den nächsten Baum an einem Bodenpunkt.
@@ -17,12 +21,17 @@ const REAL_SPACING: float = 3.78
 const JITTER: float = 0.33
 const MIN_SCALE: float = 0.8
 const MAX_SCALE: float = 1.3
-## Maße eines Baums bei Skalierung 1 (Meter). Passen zu [TreeMeshes].
-const TRUNK_HEIGHT: float = 5.6
+## Maße eines Baums bei Skalierung 1 und Streckung 1 (Meter); die Modelle der Asset-Schicht
+## sind auf 12 m Höhe normiert ([AssetMeshes]). Die Höhe skaliert zusätzlich mit der
+## Streckung.
+const TREE_HEIGHT: float = 12.0
+const TRUNK_HEIGHT: float = 6.0
 const TRUNK_RADIUS: float = 0.42
-const CROWN_CENTER_Y: float = 7.0
+const CROWN_CENTER_Y: float = 8.6
 const CROWN_RADIUS: float = 2.6
-const CROWN_HALF_HEIGHT: float = 2.2
+const CROWN_HALF_HEIGHT: float = 3.2
+## Größte Streckung (für AABB und Picking-Grenze).
+const MAX_STRETCH: float = 2.0
 ## Obergrenze der Abtastschritte entlang eines Picking-Strahls.
 const MAX_RAY_STEPS: int = 4096
 
@@ -37,6 +46,13 @@ var positions: PackedVector3Array = PackedVector3Array()
 var scales: PackedFloat32Array = PackedFloat32Array()
 var yaws: PackedFloat32Array = PackedFloat32Array()
 var tints: PackedColorArray = PackedColorArray()
+## Streckung der Höhe je Baum (1 = Normalmaß).
+var stretches: PackedFloat32Array = PackedFloat32Array()
+## Baumart je Baum (Index in die Gewichtsliste aus [method build]).
+var variants: PackedInt32Array = PackedInt32Array()
+var variant_count: int = 1
+## Wirksamer Radius des Rodungsmusters je Baum (ohne Muster: Bodenabstand).
+var effective: PackedFloat32Array = PackedFloat32Array()
 ## Abstand zur Mitte (Boden), je Baum.
 var distances: PackedFloat32Array = PackedFloat32Array()
 ## Ursprünglicher Rodungsrang je Baum-ID (0 fällt zuerst).
@@ -64,12 +80,16 @@ class Hit:
 
 ## Baut den Wald: Kreis mit Radius [param p_radius] um den Ursprung, baumfreie Lichtung mit
 ## [param p_clearing] Radius. Deterministisch für denselben [param rng_seed].
+## [param pattern]: optionales Rodungsmuster (M3). [param variant_specs]: je Baumart
+## (Gewicht, Streckung min, Streckung max); leer = eine Art mit Streckung 1.
 func build(
 	p_radius: float,
 	p_clearing: float,
 	rng_seed: int,
 	p_spacing: float = REAL_SPACING,
-	p_chunk_side: int = 16
+	p_chunk_side: int = 16,
+	pattern: ClearingPattern = null,
+	variant_specs: Array[Vector3] = []
 ) -> void:
 	radius_max = maxf(p_radius, p_spacing)
 	clearing_radius = clampf(p_clearing, 0.0, radius_max * 0.5)
@@ -80,6 +100,18 @@ func build(
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	_reset_arrays()
+	var specs: Array[Vector3] = variant_specs.duplicate()
+	if specs.is_empty():
+		specs.append(Vector3(1.0, 1.0, 1.0))
+	variant_count = specs.size()
+	var weights: PackedFloat32Array = PackedFloat32Array()
+	for v: Vector3 in specs:
+		weights.append(v.x)
+	# Start-Lichtung: Mit Muster ist sie die Rodung bei so vielen Bäumen, wie auf der
+	# Kreisfläche mit p_clearing Metern Radius stünden.
+	var start_rho: float = clearing_radius
+	if pattern != null:
+		start_rho = pattern.clear_radius(start_trees(clearing_radius))
 	var keys: PackedInt64Array = PackedInt64Array()
 	var phase: float = rng.randf() * TAU
 	for gz: int in side:
@@ -93,21 +125,35 @@ func build(
 			var g: float = rng.randf_range(0.8, 1.15)
 			var tint: Color = Color(rng.randf_range(0.85, 1.05), g, rng.randf_range(0.8, 1.0))
 			var noise: float = rng.randf_range(0.0, 1.5)
+			var vpick: float = rng.randf()
+			var spick: float = rng.randf()
 			var dist: float = Vector2(pos.x, pos.z).length()
-			if dist > radius_max or dist < clearing_radius:
+			var eff: float = dist
+			if pattern != null:
+				eff = pattern.effective_radius(Vector2(pos.x, pos.z))
+			# Außerhalb des Amazonas-Umrisses (eff = INF) steht nie Wald (wie ForestTiles).
+			if dist > radius_max or eff < start_rho or is_inf(eff):
 				continue
+			var variant: int = AssetMap.pick_weighted(weights, vpick)
+			var spec: Vector3 = specs[variant]
 			var id: int = tree_count
 			tree_count += 1
 			positions.append(pos)
 			scales.append(s)
 			yaws.append(yaw)
 			tints.append(tint)
+			stretches.append(clampf(lerpf(spec.y, spec.z, spick), 0.1, MAX_STRETCH))
+			variants.append(variant)
+			effective.append(eff)
 			distances.append(dist)
 			var c: int = chunk_index(gx, gz)
 			chunk_of.append(c)
 			chunk_trees[c].append(id)
 			cell_tree[gz * side + gx] = id
-			keys.append((_quantized_key(pos, dist, phase, noise) << 22) | id)
+			var key: int = _quantized_key(pos, dist, phase, noise)
+			if pattern != null:
+				key = int(eff * 1000.0)
+			keys.append((key << 22) | id)
 	keys.sort()
 	rank.resize(tree_count)
 	tree_by_rank.resize(tree_count)
@@ -119,6 +165,16 @@ func build(
 	_edge_distance[tree_count] = INF
 	for r: int in range(tree_count - 1, -1, -1):
 		_edge_distance[r] = minf(_edge_distance[r + 1], distances[tree_by_rank[r]])
+
+
+## Bäume auf einer Kreisfläche mit [param radius] Metern bei realer Dichte.
+static func start_trees(radius: float) -> float:
+	return ClearingPattern.DENSITY * PI * radius * radius
+
+
+## Höhenfaktor (Skalierung × Streckung) eines Baums.
+func height_scale(id: int) -> float:
+	return scales[id] * stretches[id]
 
 
 ## Weltposition der Gittermitte (ohne Jitter).
@@ -165,7 +221,7 @@ func chunk_aabb(c: int) -> AABB:
 		return AABB()
 	var r: float = CROWN_RADIUS * MAX_SCALE
 	lo -= Vector3(r, 0.0, r)
-	hi += Vector3(r, (CROWN_CENTER_Y + CROWN_HALF_HEIGHT) * MAX_SCALE, r)
+	hi += Vector3(r, (CROWN_CENTER_Y + CROWN_HALF_HEIGHT) * MAX_SCALE * MAX_STRETCH, r)
 	return AABB(lo, hi - lo)
 
 
@@ -214,7 +270,7 @@ func ray_tree(from: Vector3, dir: Vector3, max_dist: float, is_standing: Callabl
 	var t_end: float = max_dist
 	if dir.y < -1e-6:
 		t_end = minf(t_end, from.y / -dir.y)
-	var top: float = (CROWN_CENTER_Y + CROWN_HALF_HEIGHT) * MAX_SCALE
+	var top: float = (CROWN_CENTER_Y + CROWN_HALF_HEIGHT) * MAX_SCALE * MAX_STRETCH
 	if dir.y > 1e-6:
 		# Über das Kronendach hinaus kann nichts mehr getroffen werden.
 		t_end = minf(t_end, maxf(top - from.y, 0.0) / dir.y)
@@ -247,15 +303,16 @@ func ray_tree(from: Vector3, dir: Vector3, max_dist: float, is_standing: Callabl
 ## Baums [param id]; -1 ohne Treffer.
 func tree_hit_distance(id: int, from: Vector3, dir: Vector3) -> float:
 	var s: float = scales[id]
+	var h: float = height_scale(id)
 	var base: Vector3 = positions[id]
 	var best: float = -1.0
 	# Krone: Ellipsoid -> in eine Einheitskugel skalieren.
-	var radii: Vector3 = Vector3(CROWN_RADIUS, CROWN_HALF_HEIGHT, CROWN_RADIUS) * s
-	var center: Vector3 = base + Vector3(0.0, CROWN_CENTER_Y * s, 0.0)
+	var radii: Vector3 = Vector3(CROWN_RADIUS * s, CROWN_HALF_HEIGHT * h, CROWN_RADIUS * s)
+	var center: Vector3 = base + Vector3(0.0, CROWN_CENTER_Y * h, 0.0)
 	var t_crown: float = _ray_ellipsoid(from, dir, center, radii)
 	if t_crown >= 0.0:
 		best = t_crown
-	var t_trunk: float = _ray_cylinder(from, dir, base, TRUNK_RADIUS * s, TRUNK_HEIGHT * s)
+	var t_trunk: float = _ray_cylinder(from, dir, base, TRUNK_RADIUS * s, TRUNK_HEIGHT * h)
 	if t_trunk >= 0.0 and (best < 0.0 or t_trunk < best):
 		best = t_trunk
 	return best
@@ -263,8 +320,9 @@ func tree_hit_distance(id: int, from: Vector3, dir: Vector3) -> float:
 
 ## Spitze der Krone (für schwebende Zahlen).
 func crown_top(id: int) -> Vector3:
-	var s: float = scales[id]
-	return positions[id] + Vector3(0.0, (CROWN_CENTER_Y + CROWN_HALF_HEIGHT) * s, 0.0)
+	return (
+		positions[id] + Vector3(0.0, (CROWN_CENTER_Y + CROWN_HALF_HEIGHT) * height_scale(id), 0.0)
+	)
 
 
 func _tree_at(gx: int, gz: int) -> int:
@@ -279,6 +337,9 @@ func _reset_arrays() -> void:
 	scales = PackedFloat32Array()
 	yaws = PackedFloat32Array()
 	tints = PackedColorArray()
+	stretches = PackedFloat32Array()
+	variants = PackedInt32Array()
+	effective = PackedFloat32Array()
 	distances = PackedFloat32Array()
 	chunk_of = PackedInt32Array()
 	chunk_trees.clear()

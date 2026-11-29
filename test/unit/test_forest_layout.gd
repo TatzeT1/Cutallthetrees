@@ -217,3 +217,49 @@ func test_ray_matches_brute_force() -> void:
 		if layout.ray_tree(from, dir, 60.0, _all_standing).tree != best:
 			wrong += 1
 	assert_eq(wrong, 0, "Gitter-Strahl = Rechnung über alle Bäume")
+
+
+func test_pattern_layout_ranks_by_effective_radius() -> void:
+	var cp: ClearingPattern = ClearingPattern.shared(20261128, 3.9e11)
+	var specs: Array[Vector3] = [Vector3(3.0, 1.0, 1.2), Vector3(1.0, 1.5, 1.8)]
+	var pl: ForestLayout = ForestLayout.new()
+	pl.build(RADIUS, CLEARING, 42, ForestLayout.REAL_SPACING, 16, cp, specs)
+	assert_eq(pl.variant_count, 2)
+	var start_rho: float = cp.clear_radius(ForestLayout.start_trees(CLEARING))
+	var counts: Array[int] = [0, 0]
+	for r: int in range(1, pl.tree_count):
+		var a: int = pl.tree_by_rank[r - 1]
+		var b: int = pl.tree_by_rank[r]
+		assert_true(pl.effective[a] <= pl.effective[b] + 1e-3, "Rang nach wirksamem Radius")
+		if is_failing():
+			return
+	for id: int in pl.tree_count:
+		assert_true(pl.effective[id] >= start_rho, "Start-Lichtung frei")
+		var v: int = pl.variants[id]
+		counts[v] += 1
+		var spec: Vector3 = specs[v]
+		assert_true(pl.stretches[id] >= spec.y - 1e-5 and pl.stretches[id] <= spec.z + 1e-5)
+		assert_almost_eq(pl.height_scale(id), pl.scales[id] * pl.stretches[id], 1e-6)
+		if is_failing():
+			return
+	assert_gt(counts[0], counts[1] * 2, "Gewichte 3:1")
+	assert_almost_eq(ForestLayout.start_trees(8.0), 0.07 * PI * 64.0, 1e-6)
+
+
+func test_pattern_layout_skips_land_outside_outline() -> void:
+	# Kleines Ziel: Der Umriss (R_A ≈ 67 m) liegt innerhalb des Layout-Radius.
+	var cp: ClearingPattern = ClearingPattern.new(20261128, 1000.0)
+	var pl: ForestLayout = ForestLayout.new()
+	pl.build(100.0, 2.0, 7, ForestLayout.REAL_SPACING, 16, cp)
+	assert_gt(pl.tree_count, 0)
+	var misordered: int = 0
+	for id: int in pl.tree_count:
+		var p: Vector3 = pl.positions[id]
+		assert_true(cp.is_forest_land(Vector2(p.x, p.z)), "kein Baum außerhalb des Umrisses")
+		assert_true(is_finite(pl.effective[id]))
+		if is_failing():
+			return
+	for r: int in range(1, pl.tree_count):
+		if pl.effective[pl.tree_by_rank[r - 1]] > pl.effective[pl.tree_by_rank[r]] + 1e-3:
+			misordered += 1
+	assert_eq(misordered, 0, "Ränge aufsteigend nach wirksamem Radius")

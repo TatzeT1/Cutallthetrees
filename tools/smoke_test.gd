@@ -51,6 +51,7 @@ func _run() -> void:
 	await _step_debug_menu()
 	_step_telemetry()
 	_step_playthrough()
+	await _step_ascent()
 	await _step_game_end()
 
 
@@ -102,6 +103,8 @@ func _step_pick() -> void:
 		await get_tree().process_frame
 	_check(counted == clicks, "jeder Klick zählt (%d/%d)" % [counted, clicks])
 	_check(not _world.renderer.clearing.is_standing(target), "angeklickter Baum ist gefallen")
+	_check(_world.effects.falling_count() >= 1, "Baum kippt sichtbar um (Fall-Animation)")
+	_check(_world.rig.held_tool().is_swinging(), "Werkzeug schwingt beim Klick")
 	_check(st.capital > capital_before, "Erlös verbucht")
 	_ok(
 		(
@@ -189,6 +192,7 @@ func _step_debug_menu() -> void:
 	menu.press("next_stage")
 	await get_tree().process_frame
 	_check(_world.rig.vantage.id == "harvester_cabin", "Aufstiegsstufe 2: Harvester-Kabine")
+	_check(not _world.rig.is_flying(), "Debug-Sprung ohne Kamerafahrt")
 	menu.press("load_p3")
 	await get_tree().process_frame
 	var cp: GameState = GameManager.session.state
@@ -217,6 +221,91 @@ func _step_telemetry() -> void:
 	_check(text.contains(",purchase,producer:p1,"), "Telemetrie: Kauf P1")
 	_check(text.contains(",debug,checkpoint:p3.json,"), "Telemetrie: Debug-Aktion")
 	_ok("Telemetrie: %d Zeilen in %s" % [lines.size() - 1, ProjectSettings.globalize_path(path)])
+
+
+## Aufstiegsfahrten im laufenden Spiel (M3 Teil A, erweitert in Teil D): alle Stufen von
+## zu Fuß bis zur Orbitalstation nacheinander freischalten. Die Fahrten 1 -> 2 … 7 -> 8
+## laufen in Echtzeit bis zum Ende (Hinweis an, Ziel-Standort, Augenhöhe, Hinweis aus); die
+## Fahrt 8 -> 9 wird mit der Leertaste (Aktion skip_ascent) übersprungen, eine weitere
+## Fahrt per Linksklick, ohne dass dabei ein Baum fällt.
+func _step_ascent() -> void:
+	GameManager.start_new(false)
+	var st: GameState = GameManager.session.state
+	var th: PackedFloat64Array = GameManager.defs.zoom_thresholds()
+	var hud: Hud = _main.find_child("Hud", true, false) as Hud
+	st.felled = ForestMapping.felled_at_progress(0, 1.0, th)
+	_world.sync(true)
+	_check(_world.rig.vantage.id == VantagePoint.for_stage(0).id, "Aufstieg startet zu Fuß")
+	var times: PackedStringArray = []
+	for s: int in range(1, th.size()):
+		st.felled = th[s - 1]
+		_world.sync()
+		var to: VantagePoint = VantagePoint.for_stage(s)
+		if not _check(
+			_world.rig.is_flying() and hud.is_ascent_shown(),
+			"Aufstiegsfahrt zu %s beginnt mit Hinweis" % to.id
+		):
+			continue
+		var t0: int = Time.get_ticks_msec()
+		if s == th.size() - 1:
+			# Letzte Fahrt: nach ein paar Bildern mit der Leertaste überspringen.
+			for _i: int in 5:
+				await get_tree().process_frame
+			_press_action("skip_ascent")
+			await get_tree().process_frame
+			_check(not _world.rig.is_flying(), "Leertaste überspringt die Fahrt")
+		while _world.rig.is_flying() and Time.get_ticks_msec() - t0 < 10000:
+			await get_tree().process_frame
+		var secs: float = (Time.get_ticks_msec() - t0) / 1000.0
+		_check(not _world.rig.is_flying(), "Aufstiegsfahrt zu %s endet" % to.id)
+		_check(_world.rig.vantage.id == to.id, "Aufstiegsstufe %d: %s" % [s + 1, to.id])
+		_check(
+			absf(_world.rig.current_eye_height() - to.eye_height) < 0.01 * to.eye_height,
+			"Augenhöhe %s" % to.id
+		)
+		await get_tree().process_frame
+		_check(not hud.is_ascent_shown(), "Hinweis nach der Fahrt zu %s weg" % to.id)
+		var how: String = "Leertaste" if s == th.size() - 1 else "%.1f s" % secs
+		times.append("%s %s" % [to.id, how])
+	await _step_ascent_click_skip(hud)
+	_ok("Aufstiegsfahrten bis zur Orbitalstation: %s; Klick überspringt" % ", ".join(times))
+
+
+## Linksklick während einer Fahrt beendet sie, fällt aber nichts.
+func _step_ascent_click_skip(hud: Hud) -> void:
+	var st: GameState = GameManager.session.state
+	var th: PackedFloat64Array = GameManager.defs.zoom_thresholds()
+	st.felled = ForestMapping.felled_at_progress(1, 1.0, th)
+	_world.sync(true)
+	st.felled = th[1]
+	_world.sync()
+	_check(_world.rig.is_flying(), "Fahrt Kabine -> Hubsteiger beginnt")
+	var felled_before: float = st.felled
+	await get_tree().process_frame
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = get_viewport().get_visible_rect().size * 0.5
+	click.global_position = click.position
+	get_viewport().push_input(click)
+	await get_tree().process_frame
+	_check(not _world.rig.is_flying(), "Linksklick überspringt die Fahrt")
+	_check(st.felled == felled_before, "Klick zum Überspringen fällt nichts")
+	await get_tree().process_frame
+	_check(not hud.is_ascent_shown(), "Hinweis nach dem Überspringen weg")
+	_check(_world.rig.vantage.id == "lift", "nach dem Überspringen im Hubsteiger")
+
+
+## Simuliert einen Tastendruck auf eine Input-Aktion (gedrückt und wieder losgelassen).
+func _press_action(action: String) -> void:
+	var down: InputEventAction = InputEventAction.new()
+	down.action = action
+	down.pressed = true
+	get_viewport().push_input(down)
+	var up: InputEventAction = InputEventAction.new()
+	up.action = action
+	up.pressed = false
+	get_viewport().push_input(up)
 
 
 func _step_playthrough() -> void:

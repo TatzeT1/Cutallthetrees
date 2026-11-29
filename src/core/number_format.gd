@@ -125,6 +125,18 @@ func duration(seconds: float) -> String:
 	return "%d%ss" % [s, NBSP]
 
 
+## Strecke für die Maßstabsangabe (M3): unter 1 km in Metern, darüber in Kilometern
+## („500 m“, „2 km“, „1.200 km“, „2,5 km“). m/km sind wie h/min Teil der Zahlenschreibweise.
+func distance(meters: float) -> String:
+	var m: float = meters if meters > 0.0 and is_finite(meters) else 0.0
+	if m < 1000.0:
+		return integer(roundf(m)) + NBSP + "m"
+	var km: float = m / 1000.0
+	if absf(km - roundf(km)) < 1e-6:
+		return integer(roundf(km)) + NBSP + "km"
+	return ("%.1f" % km).replace(".", _decimal_sep()) + NBSP + "km"
+
+
 ## true, wenn die UI bei diesem Betrag auf die Umschaltung zur wissenschaftlichen
 ## Notation hinweisen soll (nur in der Kurzschreibweise).
 func wants_notation_hint(value: float) -> bool:

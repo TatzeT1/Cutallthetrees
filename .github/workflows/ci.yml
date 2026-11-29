@@ -60,8 +60,8 @@ jobs:
           "$G" --headless --export-release "Linux" build/export/linux/kahlschlag.x86_64
           "$G" --headless --export-release "macOS" build/export/macos/kahlschlag.zip || echo "::warning::macOS-Export fehlgeschlagen (best effort)"
           # M2: Ego-Benchmark (6 Szenarien à 11 s, Ergebnis unter %APPDATA%\Godot\app_userdata\KAHLSCHLAG\benchmark).
-          printf '@echo off\r\nrem Startet KAHLSCHLAG direkt im Ego-Benchmark (ca. 70 Sekunden, Spielstand bleibt unberuehrt).\r\n"%%~dp0kahlschlag.exe" -- --benchmark\r\n' > build/export/windows/benchmark_starten.bat
-          printf '#!/usr/bin/env sh\n# Startet KAHLSCHLAG direkt im Ego-Benchmark (ca. 70 Sekunden, Spielstand bleibt unberuehrt).\nexec "$(dirname "$0")/kahlschlag.x86_64" -- --benchmark "$@"\n' > build/export/linux/benchmark_starten.sh
+          printf '@echo off\r\nrem Startet KAHLSCHLAG direkt im Ego-Benchmark (ca. 3 Minuten, Spielstand bleibt unberuehrt).\r\n"%%~dp0kahlschlag.exe" -- --benchmark\r\n' > build/export/windows/benchmark_starten.bat
+          printf '#!/usr/bin/env sh\n# Startet KAHLSCHLAG direkt im Ego-Benchmark (ca. 3 Minuten, Spielstand bleibt unberuehrt).\nexec "$(dirname "$0")/kahlschlag.x86_64" -- --benchmark "$@"\n' > build/export/linux/benchmark_starten.sh
           chmod +x build/export/linux/benchmark_starten.sh
           ls -la build/export/*
 
