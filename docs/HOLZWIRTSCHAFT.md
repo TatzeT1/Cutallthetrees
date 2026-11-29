@@ -594,3 +594,12 @@ A seamless tileable top-down cartoon texture of flattened light beige dirt on a 
 1. **Bauen in der Draufsicht auf einem Tablet: in Ordnung, obwohl das Spiel sonst immer in der Ego-Sicht bleibt?** Das Werk selbst steht in der Welt und ist begehbar; nur das Planen wäre von oben. Die Alternative (Ghost-Vorschau aus der Ego-Sicht) ist fummeliger und kostet etwa eine Session mehr.
 2. **Eigener fünfter Skill-Pfad „Fabrik“ oder Einbau in „Veredelung & Werk“?** Vorgeschlagen ist der Einbau, damit das Vier-Pfad-Bild bleibt.
 3. **Darf das Werk Pflicht sein?** Vorgeschlagen: Ohne Werk bekommt man 70 % des Preises, mit Musterwerk (ein Klick) nahezu 100 %. Die Alternative wäre ein reiner Bonus obendrauf; dann müssten die Veredelungspreise gesenkt und das Spiel neu balanciert werden.
+
+
+## 15. User-Entscheidung 3: Planieren, Fundamente, eigene Bauten, Siedlungen (2026-11-29, verbindlich)
+
+1. **Boden planieren:** Gerodete Flächen lassen sich in der Ego-Sicht einebnen und säubern (Stümpfe roden, Steine weg, Gelände auf eine Höhe ziehen). Das Werkzeug ist ein Planierraupe/Bagger oder ein Bau-Modus; der Geländechunk speichert die geänderten Höhen (Deltas im Spielstand-JSON, nur bearbeitete Zellen).
+2. **Fundamente/Plattformen:** Satisfactory-artige Fundamentplatten im Raster (z. B. 4 m), stapelbar, mit Rampen, Treppen, Geländern und Wänden. Maschinen und Förderbänder rasten auf Fundamenten ein. Das Werk soll damit sauber und schön aussehen.
+3. **Eigene Gebäude:** modulare Haus-Teile (Wand, Fenster, Tür, Dach, Ecke) auf Fundamenten; rein kosmetisch oder mit kleinem Bonus (z. B. Crew-Unterkunft).
+4. **Vorgebaute Siedlungen:** kleine Firmensiedlungen/Orte in der kompakten Welt (Satire: „Werkssiedlung“, Kantine, Verwaltung, Tankstelle). Händler und Aufträge sitzen dort.
+5. **Einordnung:** Planieren und Fundamente gehören in den Meilenstein Holzwirtschaft (Teil Werk-Bau); Häuser und Siedlungen als eigener Teil danach. Modelle kommen per Blender-Prompt vom User (Konventionen wie bei V1–V5: Echtmaßstab, Front +Y, eine Paletten-Textur).
