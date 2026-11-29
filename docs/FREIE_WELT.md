@@ -345,23 +345,30 @@ Das heutige Polar-Gitter folgt der Kamera stufenlos; mit Höhenversatz würde da
 
 ## 7. Skill-Tree „Wachstumsstrategie“
 
-### 7.1 Bild
+### 7.1 Bild – ÜBERARBEITET nach User-Feedback (Übersichtlichkeit vor Malerei)
 
-Ein großer, gemalter Baum auf Pergament-Grün. Der Witz liegt im Motiv, nicht im Text: Es ist der einzige Baum im Spiel, der wächst.
+> **User-Entscheidung (2026-11-29):** Ein verästelter, gemalter Baum ist zu schwer zu überblicken, und es kommen später noch mehr Skills dazu. Der Skill-Tree wird deshalb ein **klares, erweiterbares Raster**. Der Baum ist nur noch Rahmen und Deko, nicht das Layout.
 
-- **Stamm (von unten nach oben): die zehn Produzenten** als große runde Knoten. Sie sind Zähler: Klick kauft 1, Umschalt+Klick 10, Strg+Klick Maximum; Halten wiederholt. Die Zahl steht groß im Knoten, der Mengenbonus (10/25/50/100) als vier Kerben am Rand.
-- **Äste links am jeweiligen Produzenten: seine Multiplikatoren** `pN_m1…m4` als Kette (Voraussetzung = Stückzahl, wie in `balance.json`), am Astende die Sonderknoten (`p5_charcoal`, `p6_lobby1/2`, `p8_factory`).
-- **Äste rechts: Eigenleistung und Fuhrpark** der Stufe – Fahrzeug-Knoten (neu) und daran sein Werkzeug `pN_click`. Ganz unten an der Wurzel: K1–K4 und `click_grip`.
-- **Ranke um den Stamm: die Veredelungskette** (10 Knoten, Brennholz … Sauerstoff), jeder auf Höhe seines Produzenten.
-- **Astgabeln: die vier Weichen** (bei P2, P4, P6, P8). Zwei Blätter; wählt man eines, wird der andere Ast **abgesägt und fällt aus dem Bild** (0,6 s Animation). Vorher zeigt die Gabel beide Wirkungen nebeneinander.
-- Insgesamt ~100 Knoten: 10 Produzenten, 54 Upgrades, 9 Veredelungen (ohne Brennholz), 3 Werkzeuge, 8 Weichen-Optionen, 8 Fahrzeuge, dazu wenige Zierknoten (erreichte Wahrzeichen als Vogelhäuschen am Stamm – rein dekorativ).
+- **Spalten = Stufen P1 … P10** (links nach rechts, Spaltenkopf mit Produzenten-Icon und Stufennummer). Die aktuelle Stufe ist hervorgehoben, spätere Spalten sind als Teaser abgedunkelt.
+- **Zeilen = Kategorien als farbige Bahnen** (feste Reihenfolge, jede mit Icon im Bahnkopf am linken Rand):
+  1. **Produzenten** (Zähler-Knoten: Klick 1, Umschalt 10, Strg Max; Mengenbonus als Kerben),
+  2. **Leistung** (Multiplikatoren `pN_m1…m4` und Sonderknoten wie `p5_charcoal`, `p6_lobby1/2`, `p8_factory`),
+  3. **Werkzeug** (Klick-Upgrades `pN_click`, K1–K4, `click_grip`),
+  4. **Fuhrpark** (Fahrzeuge),
+  5. **Veredelung** (Kette, ein Knoten je Stufe),
+  6. **Weichen** (Entweder-oder bei P2/P4/P6/P8: zwei Knoten nebeneinander in einer Klammer; die abgewählte Option wird durchgestrichen/„abgesägt“ und ausgegraut).
+- **Zelle (Stufe × Kategorie)** enthält 0…n Knoten nebeneinander, in Kaufreihenfolge; reicht der Platz nicht, wird die Zelle breiter bzw. die Bahn höher – neue Skills bekommen dadurch automatisch einen Platz, ohne dass sich das Bild verheddert.
+- **Verbindungen** nur, wo es echte Voraussetzungen gibt (innerhalb einer Zelle/Bahn als kurze gerade Linien, zur nächsten Stufe als rechtwinklige Linie). Keine Kurven-Spaghetti.
+- **Deko:** links ein gemalter Baumstamm, dessen Äste waagrecht in die Bahnen laufen (Witz bleibt: der einzige Baum, der wächst). Hintergrund ruhig (Creme mit dezentem Raster), damit Icons dominieren.
+- **Filter/Navigation:** Bahnen ein-/ausklappbar, Knopf „nur kaufbare zeigen“, Leertaste springt zum empfohlenen Knoten.
+- Erreichte Wahrzeichen bleiben als kleine Fähnchen über der jeweiligen Spalte (rein dekorativ).
 
 ### 7.2 Daten und Logik
 
 - `src/core/skill_tree.gd` (`SkillTree`, reine Logik): baut aus `Defs` die Knotenliste `Node(id, kind, ref_id, tier, branch, slot, parent_id)` mit `kind ∈ {producer, upgrade, tool, refinement, choice_option, vehicle}`. Zustand je Knoten: `hidden`, `teaser` (Umriss mit Schloss – nur die jeweils nächste Stufe), `locked`, `available`, `affordable`, `owned`, `cut` (abgewählte Weiche). Käufe gehen unverändert über `ShopModel.buy_producer / buy_upgrade_row / choose` und neu `Fleet.buy`.
-- `src/core/skill_tree_layout.gd`: **Auto-Layout** aus Regeln (Stufe → Höhe, Ast → Seite, Platz → Abstand vom Stamm, leichte Hash-Krümmung der Äste). Kein handgepflegtes Koordinaten-JSON, damit neue Upgrades automatisch einen Platz bekommen.
+- `src/core/skill_tree_layout.gd`: **Raster-Auto-Layout** (Spalte = Stufe, Bahn = Kategorie, Position in der Zelle = Kaufreihenfolge; Zellbreite/Bahnhöhe wachsen mit der Knotenzahl). Kein handgepflegtes Koordinaten-JSON, damit neue Upgrades automatisch einen Platz bekommen.
 - `recommended()`: der günstigste verfügbare Knoten mit dem besten Verhältnis Ratenzuwachs/Kosten (die Kennzahl liefert `ShopModel._rate_gain` schon); wird im Baum mit einem Wackeln markiert und ist das Ziel von **Q**.
-- Tests: jeder Eintrag aus `balance.json` kommt genau einmal vor; keine Überlappung (Mindestabstand); Kanten azyklisch, Eltern liegen näher am Stamm; Zustandsübergänge; `recommended()` deterministisch; Weiche sperrt die Gegenoption.
+- Tests: jeder Eintrag aus `balance.json` kommt genau einmal vor; keine Überlappung (Mindestabstand); jeder Knoten liegt in der Spalte seiner Stufe und der Bahn seiner Kategorie; Kanten azyklisch und nur von links nach rechts bzw. innerhalb einer Zelle; Zustandsübergänge; `recommended()` deterministisch; Weiche sperrt die Gegenoption.
 
 ### 7.3 Bedienung und Look
 
