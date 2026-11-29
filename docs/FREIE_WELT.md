@@ -46,6 +46,19 @@ Nicht geprüft (bitte vor Teil 1 bzw. Teil 4 nachholen): die neuen Asset-Pakete 
    - **Die eigenen Blender-Bäume liegen vor und sind zu verwenden** (Branch `claude/machines-harvester-drone`, Commit `cf4d70e`, nach dem Workflow per Merge unter `assets/models/trees/`, CC0): `tree_emergent`, `tree_canopy_a`, `tree_canopy_b`, `tree_blossom`, `tree_palm`, `tree_young` jeweils mit `_mid` (≈170–210 Dreiecke) und `_far` (≈46–54), Nah 300–3.100 Dreiecke; dazu `stump_fresh`, `stump_old`, `log_cut`. Sie ersetzen die Quaternius-/Kenney-Bäume über `data/asset_map.json` (gleiche Silhouette über alle Stufen → kein Stilbruch). Laub-Shader/Palette und Wind darauf anwenden; Rinde/Laub-Textur gemäß Punkt 4 ergänzen.
 7. Englische Texte sind bekannte Platzhalter (M6); die Sprache folgt dem System, in den Einstellungen umschaltbar.
 
+## 0c. Playtest-Feedback 3 (Zwischenstand D, 2026-11-29, verbindlich – Pflicht in der Fix-Runde)
+
+Lob: UI deutlich besser, Arbeiter-Animationen super. Fehler:
+1. **Hubschrauber mit zwei Rotoren:** Das poly.pizza-Modell hat einen eigenen Rotor, zusätzlich dreht der Code einen zweiten → doppelt. Fahrzeugmodelle werden durch eigene Blender-Modelle ersetzt (User liefert, siehe Prompts im Chat / `docs/art/`), bis dahin den eingebauten Rotor nutzen bzw. keinen zweiten hinzufügen.
+2. **Flugzeuge ohne Details/„verbuggt“:** ebenfalls durch eigene Blender-Modelle ersetzen.
+3. **Gebäude/Statisten wachsen beim Hochfliegen mit (Diorama-Überhöhung):** VERBOTEN. Alles bleibt im Echtmaßstab wie in Satisfactory – aus der Höhe sind Gebäude, Fahrzeuge, Menschen winzig. `STAGE_SCALE`/Überhöhung für Statisten, Gebäude, Fahrzeuge komplett entfernen. Aus großer Höhe übernehmen Boden-Impostor/Straßen/Rauch die Lesbarkeit.
+4. **Fahrzeuge fahren rückwärts** (Bulldozer, Lkw usw.): Modell-Vorwärtsrichtung korrigieren (Konvention: Godot −Z = vorne; pro Modell in `data/asset_map.json` ein `yaw_offset`), Test: Bewegungsrichtung · Modell-Vorne > 0.
+5. **Fahrzeuge sollen etwas tun:** Bulldozer schiebt (Schild senkt sich, Bäume kippen vorne), Harvester greift/sägt, Lkw wird beladen/fährt Stämme ab, Räder drehen, Rotoren/Propeller drehen – mit den Animationen der Modelle.
+6. **Reset und mehrere Spielstände:** Im Menü „Neues Spiel“ (mit Bestätigung) und **Spielstand-Slots** (mind. 3, mit Name/Zeit/Fortschritt, laden/speichern/löschen/wechseln). JSON wie bisher, Migration für bestehenden Einzelspielstand → Slot 1. Tests.
+7. **Flüsse zu eckig:** Flussläufe als geglättete Kurven (Catmull-Rom/Spline mit Mäandern), Ufer weich, keine sichtbaren Polygonknicke; gleiche Lage CPU/GPU.
+8. **Laden/Ferne „verbuggt“:** sichtbare **Vierecke aus Stümpfen/Stämmen** an Chunk-Grenzen beim Wegfliegen → Chunk-Übergänge weich (Dither-Fade, Ring-Überlappung), Fern-Darstellung der Rodung über Boden-Shader statt abgeschnittener Instanz-Kacheln. **Liegende Stämme verschwinden mit der Zeit** (Abtransport durch Lkw-Crews bzw. Ausblenden nach N Minuten, „Aufräumen“), Stümpfe in der Ferne nur noch als Bodentextur.
+9. Englische Platzhalter bleiben bis M6 (bekannt).
+
 ## 1. Welt-Grundlagen
 
 ### 1.1 Zahlen, die alles bestimmen
