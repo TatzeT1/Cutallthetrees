@@ -3,7 +3,8 @@ extends Node
 ## Benchmark-Szenario der bodennahen Ego-Sicht (M2 Schritt 3, Plan 3.4 „neu messen“).
 ## Start: `kahlschlag.exe -- --benchmark` (die Argumente stehen nach `--`, weil Godot selbst
 ## eine Option --benchmark hat). Optionen:
-##   --bench-seconds=10   Messzeit je Szenario (Standard 10 s, plus 1 s Aufwärmen)
+##   --bench-seconds=5    Messzeit je Szenario (Standard 5 s, plus 1 s Aufwärmen; 31 Szenarien
+##                        dauern damit gut 3 Minuten)
 ##   --bench-out=<ordner> Zielordner (Standard user://benchmark)
 ##   --quit-when-done     danach beenden
 ## Läuft auf einem neuen Spiel ohne Speichern (der Spielstand wird nie berührt), dreht die
@@ -14,7 +15,7 @@ const DEFAULT_OUT: String = "user://benchmark"
 
 var world: GameWorld
 var banner: Label
-var measure_s: float = 10.0
+var measure_s: float = 5.0
 var out_dir: String = DEFAULT_OUT
 var quit_when_done: bool = false
 
@@ -62,12 +63,17 @@ func _process(_delta: float) -> void:
 	var draws: int = vp.get_render_info(
 		Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME
 	)
-	if _run.advance(frame_ms, tris, draws, world.renderer.standing_count()):
+	var shadow_tris: int = vp.get_render_info(
+		Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME
+	)
+	if _run.advance(frame_ms, tris, draws, world.renderer.standing_count(), shadow_tris):
 		if _run.is_done():
 			_finish()
 			return
 		_apply(_run.current())
 	var sc: BenchmarkRun.Scenario = _run.current()
+	if sc.effects:
+		world.demo_felling()
 	var t: float = maxf(_run.scenario_time() - _run.warmup_s, 0.0)
 	world.rig.set_look(deg_to_rad(sc.spin_deg_per_s * t), deg_to_rad(sc.pitch_deg))
 	if banner != null:
@@ -88,7 +94,7 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 	st.felled = sc.felled
 	world.rig.position = Vector3.ZERO
 	world.renderer.set_lod_enabled(sc.lod)
-	world.sync()
+	world.sync(true)
 	world.rig.set_look(0.0, deg_to_rad(sc.pitch_deg))
 
 
@@ -118,8 +124,16 @@ func _finish() -> void:
 	for r: BenchmarkRun.Result in _run.results:
 		print(
 			(
-				"BENCH: %s avg_fps=%.1f low1=%.1f p99_ms=%.2f vis_tris=%.0f draws=%.1f"
-				% [r.id, r.avg_fps, r.low1_fps, r.p99_ms, r.avg_tris, r.avg_draws]
+				"BENCH: %s avg_fps=%.1f low1=%.1f p99_ms=%.2f vis_tris=%.0f draws=%.1f shadow_tris=%.0f"
+				% [
+					r.id,
+					r.avg_fps,
+					r.low1_fps,
+					r.p99_ms,
+					r.avg_tris,
+					r.avg_draws,
+					r.avg_shadow_tris
+				]
 			)
 		)
 	print("BENCH_FILE: %s" % abs_dir.path_join("benchmark_latest.txt"))

@@ -5,6 +5,12 @@ extends Control
 ## alle Zahlen kommen aus dem Core ([GameSession], [ProgressTrack], [NumberFormat]).
 
 var _bar_ready: bool = false
+## Übersetzungs-Key des Standorts, solange die Aufstiegsfahrt läuft ("" = keine).
+var _ascent_key: String = ""
+## Letzte Maßstabswerte (für die Neuübersetzung bei Sprachwechsel).
+var _scale_shown: bool = false
+var _scale_mpp: float = 0.0
+var _scale_tile: float = 0.0
 
 @onready var _capital_value: Label = %CapitalValue
 @onready var _rate_value: Label = %RateValue
@@ -19,6 +25,9 @@ var _bar_ready: bool = false
 @onready var _landmark_count: Label = %LandmarkCount
 @onready var _hint_label: Label = %HintLabel
 @onready var _crosshair: Crosshair = %Crosshair
+@onready var _ascent: Control = %Ascent
+@onready var _ascent_label: Label = %AscentLabel
+@onready var _scale_bar: ScaleBar = %ScaleBar
 
 
 func _ready() -> void:
@@ -37,12 +46,52 @@ func _notification(what: int) -> void:
 		# Das Zahlenformat folgt der Sprache; der GameManager bekommt dieselbe Meldung.
 		GameManager.number_format.set_locale(TranslationServer.get_locale())
 		_bar_ready = false
+		_update_ascent_text()
 		refresh()
+		show_scale(_scale_shown, _scale_mpp, _scale_tile)
 
 
 ## Übersetzungs-Key des Steuerungs-Hinweises (je Aufstiegsstufe verschieden, ab Teil C).
 func set_controls_hint(key: String) -> void:
 	_hint_label.text = key
+
+
+## Hinweis während der Aufstiegsfahrt zum Standort [param name_key] (Übersetzungs-Key);
+## "" blendet ihn aus.
+func show_ascent(name_key: String) -> void:
+	_ascent_key = name_key
+	_ascent.visible = name_key != ""
+	_update_ascent_text()
+
+
+## true, solange der Aufstiegs-Hinweis sichtbar ist.
+func is_ascent_shown() -> bool:
+	return _ascent.visible
+
+
+func _update_ascent_text() -> void:
+	if _ascent_key != "":
+		_ascent_label.text = tr("HUD_ASCENT") % tr(_ascent_key)
+
+
+## Maßstabsangabe ab Stufe 3 (Plan 3.4): [param m_per_px] Meter je Bildpunkt in der
+## Bildmitte, [param tile_m] Kachelgröße (0 = je Bildpunkt). [param shown] = false blendet
+## sie aus (Stufe 1–2, Aufstiegsfahrt).
+func show_scale(shown: bool, m_per_px: float = 0.0, tile_m: float = 0.0) -> void:
+	# Letzte Werte merken, damit ein Sprachwechsel die Zeile neu übersetzt.
+	_scale_shown = shown
+	_scale_mpp = m_per_px
+	_scale_tile = tile_m
+	if not shown or m_per_px <= 0.0:
+		_scale_bar.visible = false
+		return
+	_scale_bar.visible = true
+	_scale_bar.update_scale(m_per_px, tile_m, GameManager.number_format)
+
+
+## true, solange die Maßstabsangabe sichtbar ist.
+func is_scale_shown() -> bool:
+	return _scale_bar.visible
 
 
 ## Zielhilfe hervorheben, wenn ein Baum unter dem Cursor liegt.

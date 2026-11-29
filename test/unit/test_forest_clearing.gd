@@ -81,3 +81,30 @@ func test_orders_are_sorted_for_visible_instance_count() -> void:
 			assert_eq(not clearing.is_standing(stumps[i]), i < s, "Stümpfe vorne (Chunk %d)" % c)
 		if is_failing():
 			return
+
+
+func test_groups_per_variant_match_chunks() -> void:
+	var cp: ClearingPattern = ClearingPattern.shared(20261128, 3.9e11)
+	var specs: Array[Vector3] = [Vector3(1, 1, 1), Vector3(1, 1, 1), Vector3(1, 1, 1)]
+	var pl: ForestLayout = ForestLayout.new()
+	pl.build(60.0, 8.0, 3, ForestLayout.REAL_SPACING, 8, cp, specs)
+	var cl: ForestClearing = ForestClearing.new(pl)
+	cl.set_felled(200)
+	var target: int = -1
+	for id: int in pl.tree_count:
+		if cl.is_standing(id) and cl.rank[id] > 400:
+			target = id
+			break
+	cl.promote(target)
+	for c: int in pl.chunk_count():
+		var sum: int = 0
+		for v: int in pl.variant_count:
+			sum += cl.visible_in_group(c, v)
+			var order: PackedInt32Array = cl.group_order(c, v)
+			for i: int in range(1, order.size()):
+				assert_gt(cl.rank[order[i - 1]], cl.rank[order[i]], "Rang absteigend")
+			for id: int in order:
+				assert_eq(pl.variants[id], v)
+				assert_eq(pl.chunk_of[id], c)
+		assert_eq(sum, cl.visible_trees(c), "Summe der Arten = Chunk")
+	assert_eq(cl.next_tree(), target, "vorgezogener Baum fällt als nächster")

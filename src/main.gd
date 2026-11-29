@@ -25,7 +25,10 @@ func _ready() -> void:
 	world.click_feedback.connect(_on_click_feedback)
 	world.inspector_feedback.connect(_on_inspector_feedback)
 	world.target_changed.connect(hud.set_target_active)
+	world.scale_changed.connect(hud.show_scale)
 	world.vantage_changed.connect(_on_vantage_changed)
+	world.ascent_started.connect(_on_ascent_started)
+	world.ascent_finished.connect(_on_ascent_finished)
 	offline_dialog.closed.connect(_on_dialog_closed)
 	if EgoBenchmark.requested(args):
 		_start_benchmark(args)
@@ -50,7 +53,7 @@ func show_offline_dialog(r: Simulation.OfflineResult) -> void:
 func _start_benchmark(args: PackedStringArray) -> void:
 	if not GameManager.is_running():
 		GameManager.start_new(false)
-	world.sync()
+	world.sync(true)
 	var banner: Label = Label.new()
 	banner.name = "BenchmarkBanner"
 	banner.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -88,6 +91,14 @@ func _on_dialog_closed() -> void:
 func _on_vantage_changed(vp: VantagePoint) -> void:
 	if vp != null:
 		hud.set_controls_hint(vp.hint_key)
+
+
+func _on_ascent_started(vp: VantagePoint) -> void:
+	hud.show_ascent(vp.name_key)
+
+
+func _on_ascent_finished(_vp: VantagePoint) -> void:
+	hud.show_ascent("")
 
 
 func _on_click_feedback(world_pos: Vector3, money: float, trees: float) -> void:

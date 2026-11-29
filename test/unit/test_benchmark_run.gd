@@ -34,7 +34,7 @@ func test_run_through_scenarios() -> void:
 	var guard: int = 0
 	while run.is_running() and guard < 10000:
 		var tris: int = 1000 if run.index() == 0 else 3000
-		if run.advance(10.0, tris, 20, 500):
+		if run.advance(10.0, tris, 20, 500, tris * 2):
 			switched += 1
 		guard += 1
 	assert_true(run.is_done())
@@ -50,6 +50,7 @@ func test_run_through_scenarios() -> void:
 	assert_eq(r.max_tris, 1000)
 	assert_almost_eq(r.avg_draws, 20.0, 0.01)
 	assert_eq(r.standing, 500)
+	assert_almost_eq(r.avg_shadow_tris, 2000.0, 0.01, "Schattenpass")
 	assert_almost_eq(run.results[1].avg_tris, 3000.0, 0.01)
 	assert_false(run.advance(10.0, 0, 0, 0), "nach dem Ende passiert nichts")
 
@@ -98,3 +99,41 @@ func test_measure_time_has_minimum() -> void:
 	assert_eq(run.warmup_s, 0.05)
 	assert_false(run.is_running(), "vor start()")
 	assert_false(run.is_done())
+
+
+## M3 Teil D: jede Aufstiegsstufe hat ein Szenario für Start, Mitte und Ende; Start und Ende
+## stimmen mit der Screenshot-Serie (0 % bzw. 100 %) überein.
+func test_default_scenarios_cover_every_stage_start_mid_end() -> void:
+	var list: Array[BenchmarkRun.Scenario] = BenchmarkRun.default_scenarios()
+	var thresholds: PackedFloat64Array = Defs.load_file().zoom_thresholds()
+	var by_id: Dictionary[String, BenchmarkRun.Scenario] = {}
+	for sc: BenchmarkRun.Scenario in list:
+		assert_false(by_id.has(sc.id), "Szenario-ID doppelt: %s" % sc.id)
+		by_id[sc.id] = sc
+	var prefixes: PackedStringArray = [
+		"foot", "cabin", "lift", "heli", "plane", "cargo", "balloon", "capsule", "station"
+	]
+	assert_eq(prefixes.size(), thresholds.size(), "ein Präfix je Stufe")
+	for s: int in prefixes.size():
+		var seen: int = 0
+		for sc: BenchmarkRun.Scenario in list:
+			if sc.lod and ForestMapping.stage_for(sc.felled, thresholds) == s:
+				seen += 1
+		assert_gte(seen, 3, "Stufe %d: mindestens drei Szenarien" % (s + 1))
+		var end_id: String = prefixes[s] + ("_edge" if prefixes[s] == "cabin" else "_end")
+		assert_true(by_id.has(end_id), "Ende von Stufe %d" % (s + 1))
+		if s >= 3:
+			var start: BenchmarkRun.Scenario = by_id[prefixes[s] + "_start"]
+			var end: BenchmarkRun.Scenario = by_id[end_id]
+			assert_almost_eq(
+				start.felled,
+				ForestMapping.felled_at_progress(s, 0.0, thresholds),
+				1e-6 * start.felled,
+				"Start Stufe %d = 0 %%" % (s + 1)
+			)
+			assert_almost_eq(
+				end.felled,
+				ForestMapping.felled_at_progress(s, 1.0, thresholds),
+				1e-6 * end.felled,
+				"Ende Stufe %d = 100 %%" % (s + 1)
+			)

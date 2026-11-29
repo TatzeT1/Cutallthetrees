@@ -1,0 +1,414 @@
+class_name AssetMeshes
+extends RefCounted
+## Baut aus den Rollen der [AssetMap] Meshes für MultiMeshes (M3 Teil B): Die glTF-Szene
+## wird instanziert (nicht in den Baum gehängt), alle MeshInstance3D werden mit ihrer
+## Transformation eingesammelt und auf die Zielmaße der Rolle normiert (Höhe über dem
+## Ursprung = height_m, Breite = width_m; der Ursprung bleibt am Fuß).
+##
+## - `textured`: Flächen und Materialien des Pakets bleiben. Materialien, deren Name mit
+##   einem `recolor`-Präfix beginnt (Laub), bekommen den Laub-Shader [constant LEAF_SHADER]:
+##   Textur nur als Helligkeit, Farbe = recolor-Farbe × Instanzfarbe (so passt das Laub zur
+##   Regenwald-Palette, auch das rote Laub der Pakete). Rinde u. Ä. bleibt unverändert.
+## - `baked`: alle Flächen zu **einer** verschmolzen (ein Draw-Call je MultiMesh), die
+##   Materialfarben als Vertex-Farben, umgefärbt nach `recolor`. Flächen, die auf Weiß
+##   umgefärbt werden, sind „tönbar“ (Vertex-Alpha 1) und nehmen die Instanzfarbe an.
+##
+## Die Instanzfarbe kommt aus INSTANCE_CUSTOM (MultiMesh.use_custom_data), damit Holz und
+## Laub getrennt bleiben; Farben sind sRGB wie die Palette.
+##
+## Ergebnisse werden je Rolle zwischengespeichert.
+
+## Wind (M3 Teil C): Die Krone wiegt sich mit der Höhe² (Fuß fest), Phase je Instanz aus
+## der Weltposition, dazu ein feines Flattern. [code]sway[/code] = Auslenkung (m) an der
+## Spitze bei Instanzgröße 1, [code]sway_height[/code] = normierte Modellhöhe. 0 = still
+## (Stümpfe, Stämme, Baumgruppen-Kacheln).
+const WIND_CODE: String = """
+uniform float sway = 0.0;
+uniform float sway_height = 12.0;
+vec3 wind_offset(vec3 v, mat4 model) {
+	if (sway <= 0.0) {
+		return vec3(0.0);
+	}
+	vec3 origin = model[3].xyz;
+	float h = clamp(v.y / sway_height, 0.0, 1.6);
+	float k = h * h;
+	float ph = dot(origin.xz, vec2(0.13, 0.087));
+	float t = TIME;
+	float gx = sin(t * 1.25 + ph) + 0.35 * sin(t * 2.9 + ph * 1.7);
+	vec2 gust = vec2(gx, 0.55 * cos(t * 1.05 + ph * 0.8));
+	float flutter = sin(t * 7.0 + dot(v, vec3(2.1, 1.3, 1.7))) * 0.08;
+	return vec3(gust.x + flutter, 0.0, gust.y + flutter) * sway * k;
+}
+"""
+
+## Verschmolzene Meshes: Vertex-Farbe, tönbare Teile (Alpha 1) mal Instanzfarbe.
+const BAKED_SHADER: String = (
+	"""
+shader_type spatial;
+render_mode diffuse_lambert, specular_schlick_ggx;
+varying vec3 v_tint;
+"""
+	+ WIND_CODE
+	+ """
+vec3 to_linear(vec3 c) {
+	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+}
+void vertex() {
+	v_tint = mix(vec3(1.0), INSTANCE_CUSTOM.rgb, COLOR.a);
+	VERTEX += wind_offset(VERTEX, MODEL_MATRIX);
+}
+void fragment() {
+	ALBEDO = to_linear(COLOR.rgb * v_tint);
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.2;
+}
+"""
+)
+
+## Laub mit Alpha-Maske: Textur liefert Form und Helligkeit, Farbe aus Palette/Instanz.
+const LEAF_SHADER: String = (
+	"""
+shader_type spatial;
+render_mode diffuse_lambert, specular_disabled, cull_disabled;
+uniform sampler2D leaf_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 base_color : source_color = vec4(1.0);
+uniform float alpha_cut = 0.5;
+uniform float mean_luma = 0.4;
+varying vec3 v_tint;
+"""
+	+ WIND_CODE
+	+ """
+void vertex() {
+	v_tint = INSTANCE_CUSTOM.rgb;
+	VERTEX += wind_offset(VERTEX, MODEL_MATRIX);
+}
+vec3 to_linear(vec3 c) {
+	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+}
+void fragment() {
+	vec4 t = texture(leaf_texture, UV);
+	float l = dot(t.rgb, vec3(0.3, 0.59, 0.11));
+	float detail = clamp(mix(1.0, l / mean_luma, 0.75), 0.45, 1.5);
+	ALBEDO = to_linear(v_tint) * base_color.rgb * detail;
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	ROUGHNESS = 0.9;
+}
+"""
+)
+
+static var _cache: Dictionary[String, ArrayMesh] = {}
+static var _materials: Dictionary[String, Material] = {}
+static var _shaders: Dictionary[String, Shader] = {}
+
+
+## Mesh einer Rolle (zwischengespeichert). null, wenn die Rolle fehlt oder leer ist.
+static func mesh_for(role_name: String, map: AssetMap = null) -> ArrayMesh:
+	var m: AssetMap = map if map != null else AssetMap.shared()
+	var key: String = "%d:%s" % [m.get_instance_id(), role_name]
+	if _cache.has(key):
+		return _cache[key]
+	var r: AssetMap.Role = m.role(role_name)
+	if r == null:
+		return null
+	var mesh: ArrayMesh = build(r)
+	_cache[key] = mesh
+	return mesh
+
+
+## Baut das Mesh einer Rolle neu (ohne Zwischenspeicher).
+static func build(r: AssetMap.Role) -> ArrayMesh:
+	var parts: Array[Dictionary] = collect(r.model)
+	if parts.is_empty():
+		return null
+	var bounds: AABB = _bounds(parts)
+	var top: float = maxf(bounds.end.y, 1e-4)
+	var width: float = maxf(maxf(bounds.size.x, bounds.size.z), 1e-4)
+	var s: Vector3 = Vector3(r.width_m / width, r.height_m / top, r.width_m / width)
+	if r.mode == "textured":
+		return _textured(parts, s, r.recolor, r.sway, r.height_m)
+	return _baked(parts, s, r.recolor, r.sway, r.height_m)
+
+
+## Alle Flächen eines Modells: [{arrays, material, xform}] in Modellkoordinaten.
+static func collect(path: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not ResourceLoader.exists(path):
+		return out
+	var packed: PackedScene = load(path) as PackedScene
+	if packed == null:
+		return out
+	var root: Node = packed.instantiate()
+	_walk(root, Transform3D.IDENTITY, out)
+	root.free()
+	return out
+
+
+## Dreiecke eines Meshes (alle Flächen).
+static func triangle_count(mesh: Mesh) -> int:
+	if mesh == null:
+		return 0
+	var total: int = 0
+	for s: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var iv: Variant = arrays[Mesh.ARRAY_INDEX]
+		var idx: PackedInt32Array = iv if iv is PackedInt32Array else PackedInt32Array()
+		if idx.is_empty():
+			var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			total += floori(v.size() / 3.0)
+		else:
+			total += floori(idx.size() / 3.0)
+	return total
+
+
+## Dreiecke aller Meshes einer Szene (auch für `scene`-Rollen).
+static func scene_triangle_count(path: String) -> int:
+	var total: int = 0
+	for part: Dictionary in collect(path):
+		var arrays: Array = part["arrays"]
+		var iv: Variant = arrays[Mesh.ARRAY_INDEX]
+		var idx: PackedInt32Array = iv if iv is PackedInt32Array else PackedInt32Array()
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		total += floori((idx.size() if not idx.is_empty() else v.size()) / 3.0)
+	return total
+
+
+## Gemeinsames Material für verschmolzene Meshes ([constant BAKED_SHADER]), je
+## Wind-Einstellung eins ([param sway] m an der Spitze, [param height] Modellhöhe).
+static func baked_material(sway: float = 0.0, height: float = 12.0) -> Material:
+	var key: String = "baked:%.3f:%.3f" % [sway, height]
+	if not _materials.has(key):
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = _shader("baked", BAKED_SHADER)
+		mat.set_shader_parameter("sway", sway)
+		mat.set_shader_parameter("sway_height", maxf(height, 0.01))
+		_materials[key] = mat
+	return _materials[key]
+
+
+## Laub-Material für eine Paket-Textur ([constant LEAF_SHADER]); [param sway] und
+## [param height] wie bei [method baked_material].
+static func leaf_material(
+	texture: Texture2D, base: Color, alpha_cut: float = 0.5, sway: float = 0.0, height: float = 12.0
+) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = _shader("leaf", LEAF_SHADER)
+	mat.set_shader_parameter("leaf_texture", texture)
+	mat.set_shader_parameter("base_color", base)
+	mat.set_shader_parameter("alpha_cut", alpha_cut)
+	mat.set_shader_parameter("mean_luma", _mean_luma(texture))
+	mat.set_shader_parameter("sway", sway)
+	mat.set_shader_parameter("sway_height", maxf(height, 0.01))
+	return mat
+
+
+static func _shader(key: String, code: String) -> Shader:
+	if not _shaders.has(key):
+		var sh: Shader = Shader.new()
+		sh.code = code
+		_shaders[key] = sh
+	return _shaders[key]
+
+
+## Mittlere Helligkeit der deckenden Texel (sRGB), damit die Palette die Farbe bestimmt.
+static func _mean_luma(texture: Texture2D) -> float:
+	if texture == null:
+		return 0.4
+	var img: Image = texture.get_image()
+	if img == null:
+		return 0.4
+	if img.is_compressed():
+		img = img.duplicate() as Image
+		if img.decompress() != OK:
+			return 0.4
+	img = img.duplicate() as Image
+	img.resize(32, 32, Image.INTERPOLATE_BILINEAR)
+	var sum: float = 0.0
+	var n: int = 0
+	for y: int in 32:
+		for x: int in 32:
+			var c: Color = img.get_pixel(x, y)
+			if c.a > 0.5:
+				sum += 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+				n += 1
+	return clampf(sum / n, 0.1, 1.0) if n > 0 else 0.4
+
+
+static func _walk(node: Node, parent: Transform3D, out: Array[Dictionary]) -> void:
+	var xform: Transform3D = parent
+	var n3: Node3D = node as Node3D
+	if n3 != null:
+		xform = parent * n3.transform
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		for s: int in mi.mesh.get_surface_count():
+			var am: ArrayMesh = mi.mesh as ArrayMesh
+			if am != null and am.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var mat: Material = mi.get_surface_override_material(s)
+			if mat == null:
+				mat = mi.mesh.surface_get_material(s)
+			out.append({"arrays": mi.mesh.surface_get_arrays(s), "material": mat, "xform": xform})
+	for c: Node in node.get_children():
+		_walk(c, xform, out)
+
+
+static func _bounds(parts: Array[Dictionary]) -> AABB:
+	var first: bool = true
+	var box: AABB = AABB()
+	for part: Dictionary in parts:
+		var xf: Transform3D = part["xform"]
+		var arrays: Array = part["arrays"]
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in verts:
+			var p: Vector3 = xf * v
+			if first:
+				box = AABB(p, Vector3.ZERO)
+				first = false
+			else:
+				box = box.expand(p)
+	return box
+
+
+## Transformiert eine Fläche (Positionen, Normalen, Tangenten) in normierte Koordinaten.
+static func _transform_arrays(arrays: Array, xf: Transform3D, s: Vector3) -> Array:
+	var out: Array = arrays.duplicate()
+	var full: Transform3D = Transform3D(Basis.from_scale(s), Vector3.ZERO) * xf
+	var nbasis: Basis = full.basis.inverse().transposed()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var nv: PackedVector3Array = PackedVector3Array()
+	nv.resize(verts.size())
+	for i: int in verts.size():
+		nv[i] = full * verts[i]
+	out[Mesh.ARRAY_VERTEX] = nv
+	var normals: PackedVector3Array = _v3(arrays[Mesh.ARRAY_NORMAL])
+	if not normals.is_empty():
+		var nn: PackedVector3Array = PackedVector3Array()
+		nn.resize(normals.size())
+		for i: int in normals.size():
+			nn[i] = (nbasis * normals[i]).normalized()
+		out[Mesh.ARRAY_NORMAL] = nn
+	var tv: Variant = arrays[Mesh.ARRAY_TANGENT]
+	var tangents: PackedFloat32Array = tv if tv is PackedFloat32Array else PackedFloat32Array()
+	if not tangents.is_empty():
+		var nt: PackedFloat32Array = tangents.duplicate()
+		for i: int in range(0, tangents.size(), 4):
+			var t: Vector3 = full.basis * Vector3(tangents[i], tangents[i + 1], tangents[i + 2])
+			t = t.normalized()
+			nt[i] = t.x
+			nt[i + 1] = t.y
+			nt[i + 2] = t.z
+		out[Mesh.ARRAY_TANGENT] = nt
+	# Instanzfarben brauchen eine Vertex-Farbe (sonst wäre die Tönung undefiniert).
+	var cv: Variant = arrays[Mesh.ARRAY_COLOR]
+	var colors: PackedColorArray = cv if cv is PackedColorArray else PackedColorArray()
+	if colors.size() != verts.size():
+		var white: PackedColorArray = PackedColorArray()
+		white.resize(verts.size())
+		white.fill(Color.WHITE)
+		out[Mesh.ARRAY_COLOR] = white
+	# Knochen und Blendshapes werden für statische Instanzen nicht gebraucht.
+	out[Mesh.ARRAY_BONES] = null
+	out[Mesh.ARRAY_WEIGHTS] = null
+	return out
+
+
+static func _textured(
+	parts: Array[Dictionary],
+	s: Vector3,
+	recolor: Dictionary[String, Color],
+	sway: float,
+	height: float
+) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	for part: Dictionary in parts:
+		var src_arrays: Array = part["arrays"]
+		var src_xf: Transform3D = part["xform"]
+		var arrays: Array = _transform_arrays(src_arrays, src_xf, s)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var src: Material = part["material"]
+		var surf: int = mesh.get_surface_count() - 1
+		var sm: StandardMaterial3D = src as StandardMaterial3D
+		var prefix: String = _match(src, recolor)
+		if prefix != "" and sm != null:
+			var cut: float = sm.alpha_scissor_threshold if sm.alpha_scissor_threshold > 0.0 else 0.5
+			mesh.surface_set_material(
+				surf, leaf_material(sm.albedo_texture, recolor[prefix], cut, sway, height)
+			)
+		else:
+			mesh.surface_set_material(surf, src)
+	return mesh
+
+
+static func _baked(
+	parts: Array[Dictionary],
+	s: Vector3,
+	recolor: Dictionary[String, Color],
+	sway: float,
+	height: float
+) -> ArrayMesh:
+	var verts: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var colors: PackedColorArray = PackedColorArray()
+	var idx: PackedInt32Array = PackedInt32Array()
+	for part: Dictionary in parts:
+		var src_arrays: Array = part["arrays"]
+		var src_xf: Transform3D = part["xform"]
+		var src_mat: Material = part["material"]
+		var arrays: Array = _transform_arrays(src_arrays, src_xf, s)
+		var pv: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var pn: PackedVector3Array = _v3(arrays[Mesh.ARRAY_NORMAL])
+		var piv: Variant = arrays[Mesh.ARRAY_INDEX]
+		var pi: PackedInt32Array = piv if piv is PackedInt32Array else PackedInt32Array()
+		var col: Color = _material_color(src_mat, recolor)
+		# Weiß umgefärbte Flächen sind tönbar (Instanzfarbe), alle anderen nicht.
+		var prefix: String = _match(src_mat, recolor)
+		col.a = 1.0 if prefix != "" and recolor[prefix].is_equal_approx(Color.WHITE) else 0.0
+		var base: int = verts.size()
+		verts.append_array(pv)
+		if pn.size() == pv.size():
+			normals.append_array(pn)
+		else:
+			for _i: int in pv.size():
+				normals.append(Vector3.UP)
+		for _i: int in pv.size():
+			colors.append(col)
+		if pi.is_empty():
+			for i: int in pv.size():
+				idx.append(base + i)
+		else:
+			for i: int in pi:
+				idx.append(base + i)
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_COLOR] = colors
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mesh.surface_set_material(0, baked_material(sway, height))
+	return mesh
+
+
+## Farbe einer Fläche: erster passender recolor-Präfix des Materialnamens, sonst die
+## Albedo-Farbe des Materials.
+static func _material_color(mat: Material, recolor: Dictionary[String, Color]) -> Color:
+	var prefix: String = _match(mat, recolor)
+	if prefix != "":
+		return recolor[prefix]
+	var sm: StandardMaterial3D = mat as StandardMaterial3D
+	return sm.albedo_color if sm != null else Color.WHITE
+
+
+## Erster recolor-Präfix, mit dem der Materialname beginnt ("" = keiner).
+static func _match(mat: Material, recolor: Dictionary[String, Color]) -> String:
+	var mat_name: String = mat.resource_name if mat != null else ""
+	for prefix: String in recolor.keys():
+		if mat_name.begins_with(prefix):
+			return prefix
+	return ""
+
+
+static func _v3(v: Variant) -> PackedVector3Array:
+	return v if v is PackedVector3Array else PackedVector3Array()

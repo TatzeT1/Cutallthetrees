@@ -251,3 +251,16 @@ func test_duration() -> void:
 	assert_eq(de.duration(INF), "0" + NB + "s")
 	assert_eq(de.duration(1234.0 * 3600.0), "1.234" + NB + "h")
 	assert_eq(_en().duration(185.0), "3" + NB + "min 05" + NB + "s", "Einheiten sprachneutral")
+
+
+func test_distance() -> void:
+	var de: NumberFormat = _de()
+	assert_eq(de.distance(500.0), "500" + NB + "m")
+	assert_eq(de.distance(0.4), "0" + NB + "m")
+	assert_eq(de.distance(2000.0), "2" + NB + "km")
+	assert_eq(de.distance(2500.0), "2,5" + NB + "km")
+	assert_eq(de.distance(1.0e6), "1.000" + NB + "km")
+	assert_eq(_en().distance(2500.0), "2.5" + NB + "km")
+	assert_eq(_en().distance(1.0e6), "1,000" + NB + "km")
+	assert_eq(de.distance(-3.0), "0" + NB + "m")
+	assert_eq(de.distance(NAN), "0" + NB + "m")

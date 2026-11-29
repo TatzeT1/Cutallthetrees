@@ -265,7 +265,7 @@ LM_MEXICO_NAME,Mexiko,Mexico
 LM_INDIA_NAME,Indien,India
 LM_AMAZON_NAME,Der ganze Amazonas,The Entire Amazon
 NUM_HINT_SCIENTIFIC,Das Wachstum übersteigt das Zahlenformat. Die wissenschaftliche Schreibweise lässt sich in den Optionen einschalten.,Growth has outpaced the number format. Scientific notation can be enabled in the options.
-HUD_HINT_CONTROLS_CABIN,Linksklick: fällen  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung,Left click: fell  ·  Hold right mouse button: look around  ·  B: procurement
+HUD_HINT_CONTROLS_CABIN,Linksklick: fällen  ·  Rechte Maustaste halten: umsehen  ·  W/S: fahren  ·  A/D: lenken  ·  B: Beschaffung,Left click: fell  ·  Hold right mouse button: look around  ·  W/S: drive  ·  A/D: steer  ·  B: procurement
 VP_FOOT_NAME,Zu Fuß,On foot
 VP_CABIN_NAME,Harvester-Kabine,Harvester cab
 EVENT_INSPECTOR_TITLE,Umweltprüfer vor Ort,Inspector on site
@@ -299,6 +299,31 @@ BENCH_SCN_FOOT_CLEARING,"zu Fuß, Lichtung zur Hälfte gerodet","on foot, cleari
 BENCH_SCN_CABIN_MID,"Harvester-Kabine, mittlere Lichtung","harvester cab, medium clearing"
 BENCH_SCN_CABIN_EDGE,"Harvester-Kabine, Waldrand weit entfernt","harvester cab, distant forest edge"
 BENCH_SCN_FOOT_NO_LOD,"zu Fuß, ohne LOD (Belastungstest)","on foot, no LOD (stress test)"
+BENCH_SCN_FOOT_FELLING,"zu Fuß, fallende Bäume, Späne und Tiere","on foot, falling trees, chips and animals"
+BENCH_SCN_LIFT_MID,Hubsteiger-Gondel,Aerial work platform
+BENCH_SCN_LIFT_START,"Hubsteiger-Gondel, Waldrand nah (Baumgruppen)","Aerial work platform, forest edge close (tree groups)"
+BENCH_SCN_LIFT_NO_LOD,"Hubsteiger-Gondel, ohne LOD (Belastungstest)","Aerial work platform, no LOD (stress test)"
+BENCH_SCN_HELI_MID,Hubschrauber,Helicopter
+BENCH_SCN_PLANE_MID,Kleinflugzeug,Light aircraft
+BENCH_SCN_CARGO_MID,Frachtflugzeug,Cargo plane
+BENCH_SCN_BALLOON_MID,Stratosphärenballon,Stratospheric balloon
+BENCH_SCN_CAPSULE_MID,Suborbital-Kapsel,Suborbital capsule
+BENCH_SCN_STATION_MID,Orbitalstation,Orbital station
+BENCH_SCN_FOOT_END,"zu Fuß, Lichtung kurz vor der Kabine","on foot, clearing just before the cab"
+BENCH_SCN_CABIN_START,"Harvester-Kabine, Stufenstart","harvester cab, stage start"
+BENCH_SCN_LIFT_END,"Hubsteiger-Gondel, Stufenende","Aerial work platform, stage end"
+BENCH_SCN_HELI_START,"Hubschrauber, Stufenstart","Helicopter, stage start"
+BENCH_SCN_HELI_END,"Hubschrauber, Stufenende","Helicopter, stage end"
+BENCH_SCN_PLANE_START,"Kleinflugzeug, Stufenstart","Light aircraft, stage start"
+BENCH_SCN_PLANE_END,"Kleinflugzeug, Stufenende","Light aircraft, stage end"
+BENCH_SCN_CARGO_START,"Frachtflugzeug, Stufenstart","Cargo plane, stage start"
+BENCH_SCN_CARGO_END,"Frachtflugzeug, Stufenende","Cargo plane, stage end"
+BENCH_SCN_BALLOON_START,"Stratosphärenballon, Stufenstart","Stratospheric balloon, stage start"
+BENCH_SCN_BALLOON_END,"Stratosphärenballon, Stufenende","Stratospheric balloon, stage end"
+BENCH_SCN_CAPSULE_START,"Suborbital-Kapsel, Stufenstart","Suborbital capsule, stage start"
+BENCH_SCN_CAPSULE_END,"Suborbital-Kapsel, Stufenende","Suborbital capsule, stage end"
+BENCH_SCN_STATION_START,"Orbitalstation, Stufenstart","Orbital station, stage start"
+BENCH_SCN_STATION_END,"Orbitalstation, Stufenende","Orbital station, stage end"
 DEBUG_TITLE,Debug-Menü (F3),Debug menu (F3)
 DEBUG_INFO,"Partie: %s · Spielzeit %s · Stufe P%s · Aufstiegsstufe %s","Game: %s · play time %s · tier P%s · vantage stage %s"
 DEBUG_SOURCE_SAVE,Spielstand,save game
@@ -338,3 +363,17 @@ DEBUG_DONE_BACK,Spielstand wieder geladen.,Save game reloaded.
 DEBUG_DONE_TELEMETRY_ON,Telemetrie läuft.,Telemetry on.
 DEBUG_DONE_TELEMETRY_OFF,Telemetrie aus.,Telemetry off.
 DEBUG_DONE_FAILED,Fehlgeschlagen (siehe Log).,Failed (see log).
+HUD_HINT_CONTROLS_LIFT,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  W/S: Gondel vor/zurück  ·  A/D: schwenken  ·  B: Beschaffung,Left click: clear  ·  Hold right mouse button: look around  ·  W/S: basket forward/back  ·  A/D: slew  ·  B: procurement
+HUD_HINT_CONTROLS_AIR,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung  ·  Kurs: Kreisflug über dem Einsatzgebiet,Left click: clear  ·  Hold right mouse button: look around  ·  B: procurement  ·  Course: holding pattern over the work site
+HUD_HINT_CONTROLS_SPACE,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung,Left click: clear  ·  Hold right mouse button: look around  ·  B: procurement
+HUD_ASCENT,"Neuer Standort: %s  ·  Leertaste oder Klick: überspringen","New vantage point: %s  ·  Space or click: skip"
+VP_LIFT_NAME,Hubsteiger-Gondel,Aerial work platform
+VP_HELI_NAME,Hubschrauber,Helicopter
+VP_PLANE_NAME,Kleinflugzeug,Light aircraft
+VP_CARGO_NAME,"Frachtflugzeug, Heckrampe","Cargo plane, rear ramp"
+VP_BALLOON_NAME,Stratosphärenballon,Stratospheric balloon
+VP_CAPSULE_NAME,Suborbital-Kapsel,Suborbital capsule
+VP_STATION_NAME,Orbitalstation,Orbital station
+HUD_SCALE_TITLE,Maßstab,Scale
+HUD_SCALE_TILE,1 Waldstück ≈ %s Bäume,1 forest plot ≈ %s trees
+HUD_SCALE_PIXEL,1 Bildpunkt ≈ %s Bäume,1 pixel ≈ %s trees

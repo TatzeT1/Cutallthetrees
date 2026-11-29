@@ -1,0 +1,391 @@
+class_name AssetMap
+extends RefCounted
+## Asset-Schicht der Ego-Welt (M3 Teil B): lädt und prüft `data/asset_map.json`, das Rollen
+## (tree_near_a, stump_a, fern, station_solar …) Modellen aus `assets/vendor/` zuordnet.
+## Keine Nodes; die Meshes baut [AssetMeshes] aus den hier beschriebenen Rollen.
+##
+## Schema (Version 1), Felder mit "_" am Anfang werden ignoriert, jedes andere unbekannte
+## Feld ist ein Fehler (Tippfehler-Schutz wie bei balance.json):
+## - `palette`: Name -> "#RRGGBB"
+## - `roles`: Name -> {model, mode (textured|baked|scene), height_m, width_m,
+##   max_triangles, recolor?}; height_m/width_m sind für textured/baked Pflicht.
+## - `tree_variants`: [{id, near, mid, weight, stretch: [min, max], bloom}] (`bloom`: darf
+##   blühen, d. h. eine Blütenfarbe statt Laubfarbe bekommen; Standard false)
+## - `leaf_tints`, `bloom_tints`: Palettennamen (Instanzfarben)
+## - `stumps`: Rollen; `undergrowth`, `clump_crowns`: [{role, weight}]
+## - Rollen optional mit `sway` (Wind, m an der Spitze) bzw. `animation` (nur `scene`)
+## - `fleeing_animals`: [{role, weight, speed_mps}] (M3 Teil C, Szenen mit Animation)
+
+const DEFAULT_PATH: String = "res://data/asset_map.json"
+const SCHEMA_VERSION: int = 1
+const MODES: PackedStringArray = ["textured", "baked", "scene"]
+const ROLE_FIELDS: PackedStringArray = [
+	"model", "mode", "height_m", "width_m", "max_triangles", "recolor", "sway", "animation"
+]
+const TOP_FIELDS: PackedStringArray = [
+	"version",
+	"palette",
+	"roles",
+	"tree_variants",
+	"leaf_tints",
+	"bloom_tints",
+	"stumps",
+	"undergrowth",
+	"clump_crowns",
+	"fleeing_animals",
+]
+
+static var _shared: AssetMap = null
+
+## Fehlermeldungen; leer = gültig.
+var errors: PackedStringArray = []
+var palette: Dictionary[String, Color] = {}
+var roles: Dictionary[String, Role] = {}
+var tree_variants: Array[TreeVariant] = []
+var leaf_tints: Array[Color] = []
+var bloom_tints: Array[Color] = []
+var stumps: PackedStringArray = []
+var undergrowth: Array[Weighted] = []
+var clump_crowns: Array[Weighted] = []
+var fleeing_animals: Array[Animal] = []
+
+
+## Ein Modell mit Normierung.
+class Role:
+	extends RefCounted
+	var name: String = ""
+	var model: String = ""
+	var mode: String = "baked"
+	var height_m: float = 1.0
+	var width_m: float = 1.0
+	var max_triangles: int = 0
+	## Material-Präfix -> Farbe (nur baked).
+	var recolor: Dictionary[String, Color] = {}
+	## Wind: Auslenkung der Spitze in m (0 = still), M3 Teil C.
+	var sway: float = 0.0
+	## Animation der Szene, die abgespielt wird (nur `scene`, z. B. Tiere), sonst "".
+	var animation: String = ""
+
+
+## Baumart der Einzelbäume: Nah- und Mittel-Modell, Häufigkeit, Streckung in der Höhe.
+class TreeVariant:
+	extends RefCounted
+	var id: String = ""
+	var near: String = ""
+	var mid: String = ""
+	var weight: float = 1.0
+	var stretch_min: float = 1.0
+	var stretch_max: float = 1.0
+	## Darf eine Blütenfarbe bekommen (nur Arten, deren Krone dabei nach Baum aussieht).
+	var bloom: bool = false
+
+
+class Weighted:
+	extends RefCounted
+	var role: String = ""
+	var weight: float = 1.0
+
+
+## Fliehendes Tier (M3 Teil C): Szenen-Rolle, Häufigkeit, Laufgeschwindigkeit (m/s).
+class Animal:
+	extends RefCounted
+	var role: String = ""
+	var weight: float = 1.0
+	var speed: float = 6.0
+
+
+## Gemeinsame, gültige Instanz aus [constant DEFAULT_PATH] (einmal geladen). Bei Fehlern
+## werden sie gemeldet; die Instanz bleibt dann leer.
+static func shared() -> AssetMap:
+	if _shared == null:
+		_shared = load_file()
+		for e: String in _shared.errors:
+			push_error("asset_map.json: " + e)
+	return _shared
+
+
+static func load_file(path: String = DEFAULT_PATH) -> AssetMap:
+	if not FileAccess.file_exists(path):
+		var missing: AssetMap = AssetMap.new()
+		missing.errors.append("%s: Datei nicht gefunden" % path)
+		return missing
+	return from_json_string(FileAccess.get_file_as_string(path))
+
+
+static func from_json_string(text: String) -> AssetMap:
+	var json: JSON = JSON.new()
+	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		var broken: AssetMap = AssetMap.new()
+		broken.errors.append("JSON-Fehler oder kein Objekt: %s" % json.get_error_message())
+		return broken
+	var data: Dictionary = json.data
+	return from_dict(data)
+
+
+static func from_dict(data: Dictionary) -> AssetMap:
+	var m: AssetMap = AssetMap.new()
+	m._parse(data)
+	return m
+
+
+func is_valid() -> bool:
+	return errors.is_empty()
+
+
+func has_role(role_name: String) -> bool:
+	return roles.has(role_name)
+
+
+func role(role_name: String) -> Role:
+	return roles.get(role_name, null)
+
+
+## Alle referenzierten Modellpfade (für Tests und Export-Prüfung).
+func model_paths() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for r: Role in roles.values():
+		if not out.has(r.model):
+			out.append(r.model)
+	return out
+
+
+## Index aus einer gewichteten Liste für einen Zufallswert [param x] in [0, 1).
+static func pick_weighted(weights: PackedFloat32Array, x: float) -> int:
+	var total: float = 0.0
+	for w: float in weights:
+		total += maxf(w, 0.0)
+	if total <= 0.0 or weights.is_empty():
+		return 0
+	var acc: float = 0.0
+	var target: float = clampf(x, 0.0, 1.0) * total
+	for i: int in weights.size():
+		acc += maxf(weights[i], 0.0)
+		if target < acc:
+			return i
+	return weights.size() - 1
+
+
+func variant_weights() -> PackedFloat32Array:
+	var out: PackedFloat32Array = []
+	for v: TreeVariant in tree_variants:
+		out.append(v.weight)
+	return out
+
+
+static func weights_of(list: Array[Weighted]) -> PackedFloat32Array:
+	var out: PackedFloat32Array = []
+	for w: Weighted in list:
+		out.append(w.weight)
+	return out
+
+
+func _parse(data: Dictionary) -> void:
+	_unknown(data, TOP_FIELDS, "")
+	var ver: Variant = data.get("version", -1)
+	if not (ver is float or ver is int) or int(str(ver).to_float()) != SCHEMA_VERSION:
+		_err("version", "erwartet %d" % SCHEMA_VERSION)
+	var pal: Variant = data.get("palette", null)
+	if pal is Dictionary:
+		var pd: Dictionary = pal
+		for k: Variant in pd.keys():
+			var key: String = str(k)
+			if key.begins_with("_"):
+				continue
+			var hex: String = str(pd[k])
+			if not Color.html_is_valid(hex):
+				_err("palette." + key, "keine Farbe: '%s'" % hex)
+				continue
+			palette[key] = Color.html(hex)
+	else:
+		_err("palette", "fehlt oder ist kein Objekt")
+	var rd: Variant = data.get("roles", null)
+	if rd is Dictionary and not (rd as Dictionary).is_empty():
+		var rdict: Dictionary = rd
+		for k: Variant in rdict.keys():
+			var key: String = str(k)
+			if key.begins_with("_"):
+				continue
+			var entry: Variant = rdict[k]
+			if entry is Dictionary:
+				var ed: Dictionary = entry
+				_parse_role(key, ed)
+			else:
+				_err("roles." + key, "muss ein Objekt sein")
+	else:
+		_err("roles", "fehlt oder ist leer")
+	_parse_variants(data.get("tree_variants", null))
+	leaf_tints = _colors(data.get("leaf_tints", null), "leaf_tints")
+	bloom_tints = _colors(data.get("bloom_tints", null), "bloom_tints")
+	var st: Variant = data.get("stumps", null)
+	if st is Array and not (st as Array).is_empty():
+		for s: Variant in st:
+			_require_role(str(s), "stumps")
+			stumps.append(str(s))
+	else:
+		_err("stumps", "fehlt oder ist leer")
+	undergrowth = _weighted(data.get("undergrowth", null), "undergrowth")
+	clump_crowns = _weighted(data.get("clump_crowns", null), "clump_crowns")
+	_parse_animals(data.get("fleeing_animals", null))
+
+
+func _parse_role(key: String, e: Dictionary) -> void:
+	var p: String = "roles." + key
+	_unknown(e, ROLE_FIELDS, p)
+	var r: Role = Role.new()
+	r.name = key
+	r.model = str(e.get("model", ""))
+	if not r.model.begins_with("res://assets/vendor/"):
+		_err(p + ".model", "muss unter res://assets/vendor/ liegen")
+	elif not ResourceLoader.exists(r.model):
+		_err(p + ".model", "Datei fehlt: %s" % r.model)
+	r.mode = str(e.get("mode", ""))
+	if not MODES.has(r.mode):
+		_err(p + ".mode", "unbekannt: '%s'" % r.mode)
+	var needs_size: bool = r.mode != "scene"
+	r.height_m = _num(e, "height_m", p, needs_size, 1.0)
+	r.width_m = _num(e, "width_m", p, needs_size, 1.0)
+	r.max_triangles = int(_num(e, "max_triangles", p, true, 0.0))
+	if e.has("sway"):
+		r.sway = _num(e, "sway", p, true, 0.0)
+	r.animation = str(e.get("animation", ""))
+	if e.has("animation") and r.mode != "scene":
+		_err(p + ".animation", "nur bei mode 'scene'")
+	var rc: Variant = e.get("recolor", {})
+	if rc is Dictionary:
+		var rcd: Dictionary = rc
+		for k: Variant in rcd.keys():
+			var col: String = str(rcd[k])
+			if not palette.has(col):
+				_err(p + ".recolor." + str(k), "Palettenfarbe fehlt: '%s'" % col)
+			else:
+				r.recolor[str(k)] = palette[col]
+	else:
+		_err(p + ".recolor", "muss ein Objekt sein")
+	roles[key] = r
+
+
+func _parse_variants(v: Variant) -> void:
+	if not (v is Array) or (v as Array).is_empty():
+		_err("tree_variants", "fehlt oder ist leer")
+		return
+	var i: int = 0
+	for e: Variant in v:
+		var p: String = "tree_variants[%d]" % i
+		i += 1
+		if not (e is Dictionary):
+			_err(p, "muss ein Objekt sein")
+			continue
+		var d: Dictionary = e
+		_unknown(d, ["id", "near", "mid", "weight", "stretch", "bloom"], p)
+		var tv: TreeVariant = TreeVariant.new()
+		tv.id = str(d.get("id", ""))
+		tv.near = str(d.get("near", ""))
+		tv.mid = str(d.get("mid", ""))
+		_require_role(tv.near, p + ".near")
+		_require_role(tv.mid, p + ".mid")
+		tv.weight = _num(d, "weight", p, true, 1.0)
+		var s: Variant = d.get("stretch", null)
+		if s is Array and (s as Array).size() == 2:
+			var sa: Array = s
+			tv.stretch_min = str(sa[0]).to_float()
+			tv.stretch_max = str(sa[1]).to_float()
+		if not (tv.stretch_min > 0.0 and tv.stretch_max >= tv.stretch_min):
+			_err(p + ".stretch", "braucht [min, max] mit 0 < min <= max")
+		var bl: Variant = d.get("bloom", false)
+		if not (bl is bool):
+			_err(p + ".bloom", "muss true oder false sein")
+		else:
+			tv.bloom = bl
+		tree_variants.append(tv)
+
+
+func _parse_animals(v: Variant) -> void:
+	if not (v is Array) or (v as Array).is_empty():
+		_err("fleeing_animals", "fehlt oder ist leer")
+		return
+	var i: int = 0
+	for e: Variant in v:
+		var q: String = "fleeing_animals[%d]" % i
+		i += 1
+		if not (e is Dictionary):
+			_err(q, "muss ein Objekt sein")
+			continue
+		var d: Dictionary = e
+		_unknown(d, ["role", "weight", "speed_mps"], q)
+		var a: Animal = Animal.new()
+		a.role = str(d.get("role", ""))
+		_require_role(a.role, q + ".role")
+		var r: Role = roles.get(a.role, null)
+		if r != null and (r.mode != "scene" or r.animation == ""):
+			_err(q + ".role", "braucht mode 'scene' mit animation")
+		a.weight = _num(d, "weight", q, true, 1.0)
+		a.speed = _num(d, "speed_mps", q, true, 6.0)
+		fleeing_animals.append(a)
+
+
+func _colors(v: Variant, p: String) -> Array[Color]:
+	var out: Array[Color] = []
+	if not (v is Array) or (v as Array).is_empty():
+		_err(p, "fehlt oder ist leer")
+		return out
+	for c: Variant in v:
+		var key: String = str(c)
+		if palette.has(key):
+			out.append(palette[key])
+		else:
+			_err(p, "Palettenfarbe fehlt: '%s'" % key)
+	return out
+
+
+func _weighted(v: Variant, p: String) -> Array[Weighted]:
+	var out: Array[Weighted] = []
+	if not (v is Array) or (v as Array).is_empty():
+		_err(p, "fehlt oder ist leer")
+		return out
+	var i: int = 0
+	for e: Variant in v:
+		var q: String = "%s[%d]" % [p, i]
+		i += 1
+		if not (e is Dictionary):
+			_err(q, "muss ein Objekt sein")
+			continue
+		var d: Dictionary = e
+		_unknown(d, ["role", "weight"], q)
+		var w: Weighted = Weighted.new()
+		w.role = str(d.get("role", ""))
+		_require_role(w.role, q + ".role")
+		w.weight = _num(d, "weight", q, true, 1.0)
+		out.append(w)
+	return out
+
+
+func _num(e: Dictionary, key: String, p: String, required: bool, fallback: float) -> float:
+	if not e.has(key):
+		if required:
+			_err(p + "." + key, "fehlt")
+		return fallback
+	var v: Variant = e[key]
+	if not (v is float or v is int):
+		_err(p + "." + key, "muss eine Zahl sein")
+		return fallback
+	var f: float = str(v).to_float()
+	if not f > 0.0:
+		_err(p + "." + key, "muss > 0 sein")
+		return fallback
+	return f
+
+
+func _require_role(role_name: String, p: String) -> void:
+	if not roles.has(role_name):
+		_err(p, "Rolle fehlt: '%s'" % role_name)
+
+
+func _unknown(e: Dictionary, allowed: PackedStringArray, p: String) -> void:
+	for k: Variant in e.keys():
+		var key: String = str(k)
+		if not key.begins_with("_") and not allowed.has(key):
+			_err((p + "." if p != "" else "") + key, "unbekanntes Feld")
+
+
+func _err(path: String, msg: String) -> void:
+	errors.append("%s: %s" % [path, msg])
