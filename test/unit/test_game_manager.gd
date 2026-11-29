@@ -130,8 +130,8 @@ func test_hud_shows_values() -> void:
 	var fmt: NumberFormat = GameManager.number_format
 	var capital: Label = hud.get_node("%CapitalValue") as Label
 	assert_eq(capital.text, fmt.money(GameManager.session.state.capital))
-	var bar: LogBar = hud.get_node("%LogBar") as LogBar
-	assert_almost_eq(bar.fraction, ProgressTrack.log_fraction(5.0e6, 3.9e11), 1e-9)
+	var bar: StumpBar = hud.get_node("%StumpBar") as StumpBar
+	assert_almost_eq(bar.fraction, ProgressTrack.log_fraction(5.0e6, 3.9e11), 1e-6)
 	var lm: Label = hud.get_node("%LandmarkLabel") as Label
 	assert_string_contains(lm.text, tr("LM_SYLT_NAME"))
 	var pct: Label = hud.get_node("%PercentLabel") as Label

@@ -9,18 +9,32 @@ func _two() -> Array[BenchmarkRun.Scenario]:
 	return list
 
 
-func test_default_scenarios_cover_both_vantage_points() -> void:
+func test_default_scenarios_cover_foot_walk_and_heights() -> void:
 	var list: Array[BenchmarkRun.Scenario] = BenchmarkRun.default_scenarios()
-	assert_gte(list.size(), 5)
-	var stages: Dictionary[String, bool] = {}
-	var thresholds: PackedFloat64Array = Defs.load_file().zoom_thresholds()
+	assert_gte(list.size(), 10)
 	var has_no_lod: bool = false
+	var has_walk: bool = false
+	var heights: Dictionary[float, bool] = {}
+	var ids: Dictionary[String, bool] = {}
 	for sc: BenchmarkRun.Scenario in list:
-		stages[VantagePoint.for_stage(ForestMapping.stage_for(sc.felled, thresholds)).id] = true
 		assert_true(sc.name_key.begins_with("BENCH_SCN_"))
+		assert_false(ids.has(sc.id), "IDs eindeutig")
+		ids[sc.id] = true
 		has_no_lod = has_no_lod or not sc.lod
-	assert_true(stages.has("foot") and stages.has("harvester_cabin"), "beide Standorte")
+		has_walk = has_walk or sc.speed > 0.0
+		heights[sc.height] = true
+	assert_true(ids.has("foot_start"), "zu Fuß an der Start-Lichtung (Leistungsbudget)")
 	assert_true(has_no_lod, "Stress-Szenario ohne LOD")
+	assert_true(has_walk, "Laufen durch den Wald (Streaming)")
+	for k: int in range(2, ViewEnvelope.knot_count()):
+		assert_true(heights.has(ViewEnvelope.knot(k, 0)), "Höhe %s m" % ViewEnvelope.knot(k, 0))
+	# M5.5 Teil 3: Fuhrpark (Fahren, Tiefflug, Basislager mit allen Fahrzeugen).
+	var vehicles: Dictionary[String, String] = {}
+	for sc: BenchmarkRun.Scenario in list:
+		vehicles[sc.id] = sc.vehicle
+	assert_eq(vehicles.get("drive_road", "") as String, "pickup")
+	assert_eq(vehicles.get("heli_low", "") as String, "helicopter")
+	assert_true(ids.has("base_fleet"), "Basislager mit Fuhrpark")
 
 
 func test_run_through_scenarios() -> void:
@@ -34,7 +48,7 @@ func test_run_through_scenarios() -> void:
 	var guard: int = 0
 	while run.is_running() and guard < 10000:
 		var tris: int = 1000 if run.index() == 0 else 3000
-		if run.advance(10.0, tris, 20, 500, tris * 2):
+		if run.advance(10.0, tris, 20, 500, tris * 2, 0.5, 3 + run.index()):
 			switched += 1
 		guard += 1
 	assert_true(run.is_done())
@@ -51,7 +65,10 @@ func test_run_through_scenarios() -> void:
 	assert_almost_eq(r.avg_draws, 20.0, 0.01)
 	assert_eq(r.standing, 500)
 	assert_almost_eq(r.avg_shadow_tris, 2000.0, 0.01, "Schattenpass")
+	assert_almost_eq(r.avg_stream_ms, 0.5, 1e-4, "Streaming im Hauptthread je Bild")
+	assert_eq(r.max_skeletons, 3)
 	assert_almost_eq(run.results[1].avg_tris, 3000.0, 0.01)
+	assert_eq(run.results[1].max_skeletons, 4)
 	assert_false(run.advance(10.0, 0, 0, 0), "nach dem Ende passiert nichts")
 
 
@@ -73,6 +90,8 @@ func test_percentiles_and_low_fps() -> void:
 	var worst: int = ceili(r.frames * 0.01)
 	assert_almost_eq(r.low1_fps, 1000.0 / ((100.0 + 5.0 * (worst - 1)) / worst), 0.01)
 	assert_lte(r.p99_ms, 100.0)
+	assert_eq(r.p95_ms, 5.0, "ein Ausreißer unter 200 Bildern verschiebt p95 nicht")
+	assert_lte(r.p95_ms, r.p99_ms)
 	assert_gt(r.avg_fps, r.low1_fps)
 	assert_almost_eq(run.measure_progress(), 0.0, 1e-6, "nach dem Ende kein Szenario")
 
@@ -101,39 +120,62 @@ func test_measure_time_has_minimum() -> void:
 	assert_false(run.is_done())
 
 
-## M3 Teil D: jede Aufstiegsstufe hat ein Szenario für Start, Mitte und Ende; Start und Ende
-## stimmen mit der Screenshot-Serie (0 % bzw. 100 %) überein.
-func test_default_scenarios_cover_every_stage_start_mid_end() -> void:
-	var list: Array[BenchmarkRun.Scenario] = BenchmarkRun.default_scenarios()
+## M5.5: Die Höhen-Szenarien zeigen den Fortschritt der passenden Maßstabsstufe (früher
+## Standort ↔ Stufe), also jeweils innerhalb der Stufe zur Höhen-Stützstelle.
+func test_height_scenarios_match_their_stage() -> void:
 	var thresholds: PackedFloat64Array = Defs.load_file().zoom_thresholds()
+	for sc: BenchmarkRun.Scenario in BenchmarkRun.default_scenarios():
+		if sc.height <= ViewEnvelope.EYE_HEIGHT + 0.01 or sc.vehicle != "":
+			continue
+		var stage: int = ForestMapping.stage_for(sc.felled, thresholds)
+		assert_almost_eq(
+			ViewEnvelope.knot(stage, 0),
+			sc.height,
+			1e-6,
+			"%s: Höhe zur Stufe %d" % [sc.id, stage + 1]
+		)
+
+
+## M5.5 Teil 6 (Konzept 0b.3, 11): P5/P8/P10 zu Fuß und im Hubschrauber, jedes Fahrzeug einmal
+## (Bodenfahrzeuge an der Front, Flieger auf ihrer Gipfelhöhe aus balance.json).
+func test_acceptance_scenarios_cover_progress_and_every_vehicle() -> void:
+	var defs: Defs = Defs.load_file()
 	var by_id: Dictionary[String, BenchmarkRun.Scenario] = {}
-	for sc: BenchmarkRun.Scenario in list:
-		assert_false(by_id.has(sc.id), "Szenario-ID doppelt: %s" % sc.id)
+	var vehicles: Dictionary[String, bool] = {}
+	for sc: BenchmarkRun.Scenario in BenchmarkRun.default_scenarios():
 		by_id[sc.id] = sc
-	var prefixes: PackedStringArray = [
-		"foot", "cabin", "lift", "heli", "plane", "cargo", "balloon", "capsule", "station"
-	]
-	assert_eq(prefixes.size(), thresholds.size(), "ein Präfix je Stufe")
-	for s: int in prefixes.size():
-		var seen: int = 0
-		for sc: BenchmarkRun.Scenario in list:
-			if sc.lod and ForestMapping.stage_for(sc.felled, thresholds) == s:
-				seen += 1
-		assert_gte(seen, 3, "Stufe %d: mindestens drei Szenarien" % (s + 1))
-		var end_id: String = prefixes[s] + ("_edge" if prefixes[s] == "cabin" else "_end")
-		assert_true(by_id.has(end_id), "Ende von Stufe %d" % (s + 1))
-		if s >= 3:
-			var start: BenchmarkRun.Scenario = by_id[prefixes[s] + "_start"]
-			var end: BenchmarkRun.Scenario = by_id[end_id]
-			assert_almost_eq(
-				start.felled,
-				ForestMapping.felled_at_progress(s, 0.0, thresholds),
-				1e-6 * start.felled,
-				"Start Stufe %d = 0 %%" % (s + 1)
-			)
-			assert_almost_eq(
-				end.felled,
-				ForestMapping.felled_at_progress(s, 1.0, thresholds),
-				1e-6 * end.felled,
-				"Ende Stufe %d = 100 %%" % (s + 1)
-			)
+		if sc.vehicle != "":
+			vehicles[sc.vehicle] = true
+	for v: DefsVehicles.VehicleDef in defs.vehicles:
+		assert_true(vehicles.has(v.id), "Fahrzeug %s im Benchmark" % v.id)
+	for vs: Array in BenchmarkRun.VEHICLE_SCENARIOS:
+		var vd: DefsVehicles.VehicleDef = defs.get_vehicle(vs[1] as String)
+		var sc: BenchmarkRun.Scenario = by_id[vs[0] as String]
+		if vd.controller == "drive":
+			assert_true(sc.front, "%s steht an der Front" % sc.id)
+			assert_almost_eq(sc.height, ViewEnvelope.EYE_HEIGHT, 1e-6)
+		else:
+			assert_almost_eq(sc.height, vd.ceiling, 1e-6, "%s auf Gipfelhöhe" % sc.id)
+	var thresholds: PackedFloat64Array = defs.zoom_thresholds()
+	for id: String in ["front_crews", "front_crews_p8", "front_crews_p10"]:
+		assert_true(by_id.has(id) and by_id[id].front, id)
+	for pair: Array in [["heli_front_p5", 4], ["heli_front_p8", 7], ["heli_front_p10", 8]]:
+		var sc: BenchmarkRun.Scenario = by_id[pair[0] as String]
+		assert_eq(sc.vehicle, "helicopter")
+		assert_true(sc.front)
+		assert_eq(ForestMapping.stage_for(sc.felled, thresholds), pair[1] as int, sc.id)
+	assert_eq(ForestMapping.stage_for(by_id["front_crews_p10"].felled, thresholds), 8)
+	assert_eq(by_id["foot_start_low"].quality, GraphicsQuality.LOW, "Grafik „Niedrig“ gemessen")
+	assert_eq(by_id["foot_start"].quality, GraphicsQuality.HIGH)
+	var csv: String = FileAccess.get_file_as_string("res://data/i18n/strings.csv")
+	for sc: BenchmarkRun.Scenario in BenchmarkRun.default_scenarios():
+		assert_true(csv.contains("\n" + sc.name_key + ","), "Banner-Text %s" % sc.name_key)
+
+
+func test_filtered_scenarios() -> void:
+	var two: Array[BenchmarkRun.Scenario] = BenchmarkRun.filtered(["orbit", "foot_start"])
+	assert_eq(two.size(), 2)
+	assert_eq(two[0].id, "foot_start", "Reihenfolge wie im Standard")
+	var all: int = BenchmarkRun.default_scenarios().size()
+	assert_eq(BenchmarkRun.filtered([]).size(), all, "leer = alle")
+	assert_eq(BenchmarkRun.filtered(["gibt_es_nicht"]).size(), all, "ohne Treffer = alle")

@@ -8,7 +8,9 @@ extends RefCounted
 ## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
 ## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
+## Größter Betrag einer Spieler-Koordinate beim Laden (m; weit jenseits des Amazonas).
+const MAX_COORD: float = 1.0e7
 ## Obergrenze für Stückzahlen beim Laden (Schutz vor absurden Werten).
 const MAX_COUNT: int = 1_000_000_000
 
@@ -72,6 +74,21 @@ var report_prev_felled: float = 0.0
 ## Bereits gemeldete Raten-Meldungen ([member Defs.ReportingDef.rate_notices]). -1 = noch
 ## nicht eingerichtet (älterer Spielstand; wird beim Start still nachgetragen).
 var rate_notice_level: int = 0
+## Spieler in der freien Welt (M5.5, Version 2): Füße in Weltmetern und Blickrichtung (rad).
+var player_x: float = 0.0
+var player_z: float = 0.0
+var player_yaw: float = 0.0
+## Von Hand gefällte Bäume abseits der Front ([HandFelled]).
+var hand: HandFelled = HandFelled.new()
+## Fuhrpark (M5.5 Teil 3, [Fleet]): besessene Fahrzeuge in Kaufreihenfolge, abgestellte
+## Fahrzeuge (ID -> [x, z, Gier] in Weltmetern), das Fahrzeug, in dem der Spieler sitzt
+## ("" = zu Fuß), der Rodungsradius, an dem das Feldbüro steht (0 = noch keins), und seine
+## Richtung vom Ursprung (rad, eine Hauptstraße).
+var fleet_owned: PackedStringArray = []
+var fleet_parked: Dictionary[String, PackedFloat64Array] = {}
+var player_vehicle: String = ""
+var field_office_rho: float = 0.0
+var field_office_angle: float = 0.0
 
 
 ## Neuer Spielstand mit den Startwerten aus den Defs.
@@ -166,7 +183,56 @@ func to_dict() -> Dictionary:
 			"prev_felled": report_prev_felled,
 			"rate_level": rate_notice_level,
 		},
+		"player": {"x": player_x, "z": player_z, "yaw": player_yaw, "vehicle": player_vehicle},
+		"hand_felled": hand.to_dict(),
+		"fleet": _fleet_dict(),
 	}
+
+
+func _fleet_dict() -> Dictionary:
+	var owned: Array = []
+	for id: String in fleet_owned:
+		owned.append(id)
+	var parked: Dictionary = {}
+	for id: String in fleet_parked:
+		var p: PackedFloat64Array = fleet_parked[id]
+		parked[id] = [p[0], p[1], p[2]]
+	return {
+		"owned": owned,
+		"parked": parked,
+		"office_rho": field_office_rho,
+		"office_angle": field_office_angle,
+	}
+
+
+func _read_fleet(d: Dictionary) -> void:
+	var fl: Dictionary = _dict(d, "fleet")
+	var owned: Variant = fl.get("owned", [])
+	if typeof(owned) == TYPE_ARRAY:
+		for v: Variant in owned as Array:
+			var id: String = _str(v)
+			if id != "" and not fleet_owned.has(id):
+				fleet_owned.append(id)
+	var parked: Dictionary = _dict(fl, "parked")
+	for k: Variant in parked:
+		var e: Variant = parked[k]
+		if typeof(e) != TYPE_ARRAY or (e as Array).size() != 3:
+			continue
+		var arr: Array = e
+		var ok: bool = true
+		var xs: PackedFloat64Array = PackedFloat64Array()
+		for x: Variant in arr:
+			if typeof(x) != TYPE_FLOAT and typeof(x) != TYPE_INT:
+				ok = false
+				break
+			var f: float = x
+			ok = ok and is_finite(f)
+			xs.append(clampf(f, -MAX_COORD, MAX_COORD) if is_finite(f) else 0.0)
+		if ok and fleet_owned.has(str(k)):
+			xs[2] = wrapf(xs[2], -PI, PI)
+			fleet_parked[str(k)] = xs
+	field_office_rho = minf(_num(fl, "office_rho"), MAX_COORD)
+	field_office_angle = wrapf(_signed(fl, "office_angle", 1e6), -PI, PI)
 
 
 ## Baut einen Spielstand aus einem Dictionary (z. B. aus JSON). Tolerant gegenüber
@@ -242,6 +308,14 @@ static func from_dict(d: Dictionary) -> GameState:
 	else:
 		s.report_quarter = -1
 		s.rate_notice_level = -1
+	var pl: Dictionary = _dict(d, "player")
+	s.player_x = _signed(pl, "x", MAX_COORD)
+	s.player_z = _signed(pl, "z", MAX_COORD)
+	s.player_yaw = wrapf(_signed(pl, "yaw", 1e6), -PI, PI)
+	s.hand = HandFelled.from_dict(d.get("hand_felled", {}))
+	s._read_fleet(d)
+	var veh: String = _str(pl.get("vehicle", ""))
+	s.player_vehicle = veh if s.fleet_owned.has(veh) else ""
 	return s
 
 
@@ -278,6 +352,16 @@ func sanitize(defs: Defs) -> void:
 	for k: String in landmark_times.keys():
 		if not landmark_ids.has(k):
 			landmark_times.erase(k)
+	var kept: PackedStringArray = []
+	for id: String in fleet_owned:
+		if defs.get_vehicle(id) != null:
+			kept.append(id)
+	fleet_owned = kept
+	for id: String in fleet_parked.keys():
+		if not fleet_owned.has(id):
+			fleet_parked.erase(id)
+	if not fleet_owned.has(player_vehicle):
+		player_vehicle = ""
 
 
 static func _num(d: Dictionary, key: Variant) -> float:
@@ -288,6 +372,17 @@ static func _num(d: Dictionary, key: Variant) -> float:
 	if not is_finite(f) or f < 0.0:
 		return 0.0
 	return f
+
+
+## Zahl mit Vorzeichen, begrenzt auf ±[param limit]; kaputte Werte werden 0.
+static func _signed(d: Dictionary, key: Variant, limit: float) -> float:
+	var v: Variant = d.get(key, 0.0)
+	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+		return 0.0
+	var f: float = v
+	if not is_finite(f):
+		return 0.0
+	return clampf(f, -limit, limit)
 
 
 static func _int(d: Dictionary, key: Variant, default: int) -> int:

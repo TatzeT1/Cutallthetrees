@@ -10,16 +10,19 @@ const SHOW_S: float = 4.5
 const FADE_S: float = 0.35
 const MAX_QUEUE: int = 3
 const PANEL_WIDTH: float = 460.0
-const TOP_OFFSET: float = 168.0
-## Platz rechts für das Shop-Panel (Breite + Rand), damit die Karte es nicht verdeckt.
-const RIGHT_RESERVED: float = 470.0
+## Unter der Kompass-Leiste (Cartoon-HUD, M5.5 Teil 5).
+const TOP_OFFSET: float = 112.0
+## Kennung einer Hinweis-Karte ohne Wahrzeichen ([method enqueue_notice]).
+const NOTICE_ID: String = "__notice"
 const ICON_ACHIEVEMENT: Texture2D = preload("res://assets/icons/achievement.svg")
+const ICON_REPORT: Texture2D = preload("res://assets/icons/report.svg")
 
 var _panel: PanelContainer
 var _caption: Label
 var _title: Label
 var _detail: Label
 var _more: Label
+var _icon: TextureRect
 var _queue: Array[Defs.LandmarkDef] = []
 var _current: Defs.LandmarkDef = null
 var _more_count: int = 0
@@ -30,10 +33,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
-	var style: StyleBoxFlat = ShopStyle.box(
-		Color(0.08, 0.11, 0.08, 0.95), ShopStyle.COLOR_ACCENT, 10
-	)
-	style.set_border_width_all(2)
+	var style: StyleBoxFlat = ToonTheme.card(Color(1.0, 0.95, 0.78), 18)
 	style.content_margin_left = 14.0
 	style.content_margin_right = 18.0
 	style.content_margin_top = 10.0
@@ -48,6 +48,7 @@ func _init() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(row)
 	var icon: TextureRect = TextureRect.new()
+	_icon = icon
 	icon.texture = ICON_ACHIEVEMENT
 	icon.custom_minimum_size = Vector2(52, 52)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -60,13 +61,13 @@ func _init() -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(v)
-	_caption = ShopStyle.label(13, ShopStyle.COLOR_MUTED)
+	_caption = ToonTheme.label(13, ToonTheme.COLOR_MUTED)
 	v.add_child(_caption)
-	_title = ShopStyle.label(21, ShopStyle.COLOR_ACCENT)
+	_title = ToonTheme.label(21, ToonTheme.COLOR_ACCENT)
 	v.add_child(_title)
-	_detail = ShopStyle.label(14, ShopStyle.COLOR_TEXT)
+	_detail = ToonTheme.label(14, ToonTheme.COLOR_TEXT)
 	v.add_child(_detail)
-	_more = ShopStyle.label(13, ShopStyle.COLOR_GOOD)
+	_more = ToonTheme.label(13, ToonTheme.COLOR_GOOD)
 	v.add_child(_more)
 
 
@@ -92,6 +93,17 @@ func enqueue(landmark: Defs.LandmarkDef) -> void:
 	_queue.append(landmark)
 	if _current == null:
 		_next()
+
+
+## Reiht eine Hinweis-Karte ein (z. B. „Quartalsbericht liegt vor – J“): Titel und Text als
+## Übersetzungs-Keys. Läuft in derselben Schlange wie die Erfolge.
+func enqueue_notice(title_key: String, detail_key: String) -> void:
+	var n: Defs.LandmarkDef = Defs.LandmarkDef.new()
+	n.id = NOTICE_ID
+	n.achievement_key = title_key
+	n.name_key = detail_key
+	n.trees = -1.0
+	enqueue(n)
 
 
 ## Lässt [param delta] Sekunden vergehen (Einblenden, Anzeigen, Ausblenden, nächster).
@@ -157,6 +169,15 @@ func _next() -> void:
 func _fill() -> void:
 	var fmt: NumberFormat = GameManager.number_format
 	var defs: Defs = GameManager.defs
+	if _current.id == NOTICE_ID:
+		_caption.text = tr("TOAST_NOTICE_CAPTION")
+		_title.text = tr(_current.achievement_key)
+		_detail.text = tr(_current.name_key)
+		_more.visible = false
+		_icon.texture = _hud_icon("overview_clipboard", ICON_REPORT)
+		_place()
+		return
+	_icon.texture = _hud_icon("trophy", ICON_ACHIEVEMENT)
 	_caption.text = tr("ACH_TOAST_TITLE")
 	_title.text = tr(_current.achievement_key)
 	var area: float = Reporting.area_km2(defs, _current.trees) if defs != null else 0.0
@@ -170,5 +191,9 @@ func _fill() -> void:
 func _place() -> void:
 	var w: float = maxf(_panel.get_combined_minimum_size().x, PANEL_WIDTH)
 	_panel.size = Vector2(w, _panel.get_combined_minimum_size().y)
-	var x: float = minf((size.x - w) * 0.5, size.x - RIGHT_RESERVED - w)
-	_panel.position = Vector2(maxf(x, 10.0), TOP_OFFSET)
+	_panel.position = Vector2(maxf((size.x - w) * 0.5, 10.0), TOP_OFFSET)
+
+
+static func _hud_icon(id: String, fallback: Texture2D) -> Texture2D:
+	var t: Texture2D = SkillIcons.hud(id)
+	return t if t != null else fallback
