@@ -205,6 +205,20 @@ Begründungen:
 
 Vor dem Kauf des zugehörigen `pN_click` hat das Fahrzeug kein Werkzeug (man steigt aus und sägt selbst). `p1_click`, `p2_click` und `click_grip` bleiben Handwerkzeug-Verbesserungen. **Die Zahlen der Klick-Upgrades ändern sich nicht**, nur Name, Beschreibung und Icon. So bleibt jedes Klick-Upgrade bis zum Ende ein spürbarer Schritt: ein neues Werkzeug.
 
+### 3.2b Fäll-Animation (User-Wunsch 2026-11-29, verbindlich)
+
+Der Hieb muss sich gut anfühlen. Pro Schlag sichtbar und hörbar:
+- **Schwung:** Axt-/Werkzeug-Animation in der Ego-Hand (vorhandenes `tool_swing.gd` weiterverwenden: Ausholen, Treffer-Stopp 40 ms „Hitstop“, Rückfedern), leichter Kamera-Wackler (`camera_shake.gd`).
+- **Kerbe:** am Stamm wächst eine keilförmige Kerbe in Schlagrichtung (Tiefe = angesammelter Anteil 0…1, z. B. per Vertex-Shader-Einschnitt oder austauschbarem Kerben-Mesh), Späne-Partikel und 2–4 fallende Blätter aus der Krone, Stamm wackelt kurz (gedämpfte Feder).
+- **Fortschritt:** dünner Ring am Fadenkreuz zeigt den Anteil bis zum Fall (Hiebe = ceil(1 / Bäume je Schlag)).
+- **Kurz vor dem Fall** (letzter Hieb): Knarzen, Krone neigt sich 3–5°.
+- **Fall:** Baum kippt **vom Spieler weg** (bzw. von der Crew weg), vorhandene Fall-Kurve (`fall_motion.gd`: Squash & Stretch, Hüpfer) mit Aufprall-Staub, Blätterwolke, Bodenwackler in Nähe, Baumfall-Sound 3D; der Stumpf bleibt mit heller Schnittfläche stehen, der Stamm liegt noch einige Sekunden (dann Ausblenden/Abtransport durch Lkw-Crew, falls in der Nähe).
+- **Motorsäge:** Dauerton beim Halten, Funken/Späne-Strahl statt einzelner Kerben, Baum fällt nach kurzer Sägezeit; **Harvester:** Fällkopf greift sichtbar, sägt, legt den Stamm ab.
+- **Mehr als ein Baum je Schlag:** Zielbaum mit voller Animation, Nachbarn kippen gestaffelt (Kette), ab Schneise übernimmt die Fall-Welle (Abschnitt 5.3).
+- **Crews** nutzen dieselben Bausteine (Kerbe, Wackeln, Fall weg von der Figur), nur mit der Animationsbudget-Grenze aus 5.5.
+- Reine Logik testbar in `src/core/` (z. B. `chop_state.gd`: Anteil, Hiebe bis zum Fall, Fallrichtung aus Spielerposition; Tests).
+- Screenshots: Kerbe halb, Baum im Fall, Stumpf danach.
+
 ### 3.3 Wenn ein Schlag mehr als einen Baum wert ist
 
 - Bis ~20 Bäume je Schlag: der Zielbaum fällt, die nächsten stehenden Bäume im Umkreis kippen als Kette hinterher (jeder ein Eintrag in `HandFelled`).
