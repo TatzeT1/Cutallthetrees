@@ -32,6 +32,8 @@ var eco: Economy
 var state: GameState
 ## Shop-Modell auf demselben Spielstand (Produzenten, Upgrades, Entweder-oder).
 var shop: ShopModel
+## Wachstumsstrategie (Skill-Tree, M5.5 Teil 5): Knoten und Käufe über [member shop].
+var tree: SkillTree
 ## News-Ticker (Plan 2.5): Auswahl der Meldungen, Wahrzeichen und Berichte schieben vor.
 var ticker: NewsTicker
 ## Ergebnis der Offline-Rechnung beim Start (leer bei neuem Spiel).
@@ -81,6 +83,7 @@ func _init(p_defs: Defs, p_state: GameState, p_seed: int = 0) -> void:
 	eco = sim.eco
 	state = p_state
 	shop = ShopModel.new(eco, state)
+	tree = SkillTree.new(shop, sim)
 	ticker = NewsTicker.new(defs, p_seed)
 	# Ein bereits beendetes Spiel meldet sein Ende nicht noch einmal.
 	_finished_reported = sim.is_finished(state)

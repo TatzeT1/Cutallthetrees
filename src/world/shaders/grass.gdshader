@@ -1,0 +1,74 @@
+// Grasbüschel um die Kamera (M5.5 Teil 2, Konzept 6.4): ein MultiMesh mit einem festen Gitter
+// aus Büscheln (GrassField). Der Vertex-Shader legt jedes Büschel ringförmig um die Kamera
+// (Gitterzelle = Instanz-Nummer modulo Gitter), würfelt Lage, Größe, Drehung und Farbe aus der
+// Weltzelle, setzt es auf die Geländehöhe (terrain.gdshaderinc) und blendet es zum Rand aus;
+// im Wasser gibt es keins. Kein CPU-Aufwand beim Laufen.
+shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+
+#include "res://src/world/shaders/toon_light.gdshaderinc"
+#include "res://src/world/shaders/terrain.gdshaderinc"
+
+uniform vec3 col_base : source_color = vec3(0.2, 0.52, 0.16);
+uniform vec3 col_tip : source_color = vec3(0.62, 0.86, 0.3);
+uniform vec3 col_dry : source_color = vec3(0.93, 0.71, 0.36);
+// Gitter: Zellen je Kante, Zellweite (m), Kamera-Zelle (lokal, ganzzahlig).
+uniform float grid_cells = 56.0;
+uniform float grid_step = 1.0;
+uniform vec2 grid_center = vec2(0.0);
+// Ausblenden zwischen diesen Abständen (m).
+uniform vec2 fade = vec2(18.0, 27.0);
+// Trockenheit (WorldMood.ground_state): Spitzen werden ockerfarben.
+uniform float dryness = 0.0;
+
+varying vec3 tint;
+
+float g_hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float g_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(g_hash(i), g_hash(i + vec2(1.0, 0.0)), u.x),
+		mix(g_hash(i + vec2(0.0, 1.0)), g_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+void vertex() {
+	// Gitter-Index der Instanz steht in ihrer Verschiebung (0 … grid_cells − 1).
+	vec2 idx = MODEL_MATRIX[3].xz;
+	vec2 lo = grid_center - floor(grid_cells * 0.5);
+	vec2 cell = lo + mod(idx - lo, grid_cells);
+	vec2 wcell = cell + floor(world_origin / grid_step);
+	vec2 jit = vec2(g_hash(wcell), g_hash(wcell + 17.3)) - 0.5;
+	vec2 base = (cell + 0.5 + jit * 0.9) * grid_step;
+	float d = distance(base, CAMERA_POSITION_WORLD.xz);
+	// Büschel in Gruppen (Rauschen über ~7 m), dazwischen kahle Stellen.
+	float clump = g_noise(wcell / 7.0 + 31.7);
+	// Direkt vor der Kamera kein Büschel (ein Halm würde das halbe Bild füllen).
+	float s = (1.0 - smoothstep(fade.x, fade.y, d)) * smoothstep(0.9, 1.8, d);
+	s *= mix(0.5, 1.15, g_hash(wcell + 5.1));
+	s *= smoothstep(0.32, 0.5, clump);
+	float h = terrain_height(base);
+	if (h < terrain_water_level + 0.08 || h > terrain_zones.z - 150.0 || g_hash(wcell + 9.7) < 0.15) {
+		s = 0.0;
+	}
+	float a = g_hash(wcell + 3.3) * 6.2831;
+	vec3 v = VERTEX * s;
+	v.xz = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * v.xz;
+	// Wind an der Spitze.
+	v.xz += vec2(0.7, 0.4) * sin(TIME * 1.7 + base.x * 0.35 + base.y * 0.2) * 0.06 * UV.y * s;
+	vec3 wp = vec3(base.x, h, base.y) + v;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
+	NORMAL = normalize((inverse(MODEL_MATRIX) * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec3 tip = mix(col_tip, col_dry, dryness * 0.7);
+	tint = mix(col_base, tip, UV.y) * mix(0.85, 1.12, g_hash(wcell + 7.7));
+}
+
+void fragment() {
+	ALBEDO = tint;
+	ROUGHNESS = 1.0;
+}

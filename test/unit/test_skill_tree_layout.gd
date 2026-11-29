@@ -1,0 +1,56 @@
+extends GutTest
+## SkillTreeLayout (M5.5 Teil 5, Konzept 7.2): Pfad-Auto-Layout ohne Koordinaten-JSON, keine
+## Überlappung, Spuren je Pfad, gleiche Stufe = gleiche Spalte, Hochformat getauscht.
+
+var defs: Defs = Defs.load_file()
+var tree: SkillTree
+
+
+func before_each() -> void:
+	var sim: Simulation = Simulation.new(defs, 1)
+	tree = SkillTree.new(ShopModel.new(sim.eco, GameState.new_game(defs)), sim)
+
+
+func test_every_node_has_a_place_without_overlap() -> void:
+	var l: SkillTreeLayout = SkillTreeLayout.compute(tree)
+	assert_eq(l.positions.size(), tree.nodes().size())
+	assert_gt(l.min_gap(), SkillTreeLayout.MIN_GAP, "Mindestabstand der Knotenränder")
+	assert_eq(l.positions[SkillTree.HQ_ID], Vector2.ZERO, "Konzernzentrale am Ursprung")
+	assert_true(l.bounds.has_point(l.positions["p10"]))
+
+
+func test_lanes_and_columns() -> void:
+	var l: SkillTreeLayout = SkillTreeLayout.compute(tree)
+	assert_lt(l.lane_y[SkillTree.PATH_WORKFORCE], l.lane_y[SkillTree.PATH_REFINEMENT])
+	for n: SkillTree.SkillNode in tree.nodes():
+		if n.main and n.kind != SkillTree.KIND_HQ:
+			var dy: float = absf(l.positions[n.id].y - l.lane_y[n.path])
+			assert_lte(dy, SkillTreeLayout.WOBBLE + 0.01, "%s liegt auf seiner Spur" % n.id)
+	# Gleiche Stufe in allen Spuren in derselben Spalte: P3 über dem Rang-Knoten von P3.
+	assert_almost_eq(l.positions["p3"].x, l.positions["p3_rank"].x, 0.01)
+	assert_almost_eq(l.positions["p3"].x, l.positions["tropical"].x, 0.01)
+	assert_lt(l.positions["p2"].x, l.positions["p3"].x, "Stufen von links nach rechts")
+	assert_almost_eq(l.tier_center(3).x, l.positions["p3"].x, SkillTreeLayout.COLUMN_STEP)
+	assert_true(l.sign_positions.has(SkillTree.PATH_FLEET))
+
+
+func test_branches_hang_off_their_node() -> void:
+	var l: SkillTreeLayout = SkillTreeLayout.compute(tree)
+	var a: Vector2 = l.positions["c1_subcontractor"]
+	var b: Vector2 = l.positions["c1_certified"]
+	var anchor: Vector2 = l.positions["p2"]
+	assert_lt(a.y, anchor.y, "obere Spur: Weiche nach oben")
+	assert_almost_eq(a.y, b.y, 0.01, "beide Optionen nebeneinander")
+	assert_almost_eq((a.x + b.x) * 0.5, anchor.x, 0.01)
+	assert_gt(l.positions["p5_click"].y, l.positions["helicopter"].y, "untere Spur: nach unten")
+
+
+func test_hit_and_portrait() -> void:
+	var l: SkillTreeLayout = SkillTreeLayout.compute(tree)
+	assert_eq(l.hit(l.positions["p4"] + Vector2(5, 5)), "p4")
+	assert_eq(l.hit(Vector2(-5000, -5000)), "")
+	assert_eq(l.hit(l.positions["p4"], {"p4": false}), "", "unsichtbare Knoten zählen nicht")
+	var p: SkillTreeLayout = SkillTreeLayout.compute(tree, 0.6)
+	assert_true(p.portrait)
+	assert_almost_eq(p.positions["p3"].y, l.positions["p3"].x, 0.01, "Hochformat: getauscht")
+	assert_gt(p.min_gap(), SkillTreeLayout.MIN_GAP)
