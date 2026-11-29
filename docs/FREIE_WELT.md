@@ -345,28 +345,29 @@ Das heutige Polar-Gitter folgt der Kamera stufenlos; mit Höhenversatz würde da
 
 ## 7. Skill-Tree „Wachstumsstrategie“
 
-### 7.1 Bild – ÜBERARBEITET (2. Runde) nach User-Feedback mit Referenzbild
+### 7.1 Bild – ÜBERARBEITET (3. Runde, verbindlich) nach User-Feedback
 
-> **User-Entscheidung (2026-11-29, 2. Runde):** Kein Raster und kein gemalter Baum, sondern ein **Ast-Baum wie in modernen Action-Spielen** (Referenz: ein Stamm unten, drei farbige Hauptäste mit Namen und Punktzahl, große Schlüsselknoten, kleine Rang-Knoten „x/5“, Gabelungen, gekaufte Pfade leuchten in Astfarbe, Ungekauftes ist grau mit dünnen Linien). Lesbarkeit vor Malerei.
+> **User-Entscheidung (2026-11-29, 3. Runde):** Kein Baum (weder gemalt noch als Ast-Metapher), sondern **Skill-Leveling mit Pfaden**: verschiedene Pfade, auf denen man Knoten für Knoten vorankommt. Icons bleiben **bunt im Cartoon-Stil**.
 
-- **Ein Stamm unten Mitte**, der sich in **vier farbige Hauptäste** teilt. Jeder Ast hat am Fuß ein Label mit Name und Summe der investierten Ränge (z. B. „BELEGSCHAFT 21“):
-  1. **Belegschaft** (grün): die zehn Produzenten als **große Schlüsselknoten** entlang des Astes (Zähler, Klick 1 / Umschalt 10 / Strg Max), dazwischen ihre Leistungs-Knoten.
-  2. **Effizienz** (gelb): pro Produzent **ein Rang-Knoten** „Leistung 0/4“ (fasst `pN_m1…m4` zusammen, Ränge in Kaufreihenfolge) plus Sonderknoten (`p5_charcoal`, `p6_lobby1/2`, `p8_factory`) als Seitenzweige.
-  3. **Fuhrpark & Werkzeug** (türkis): Fahrzeuge als große Knoten, Werkzeug-Ränge (`pN_click`, K1–K4, `click_grip`) als kleine Rang-Knoten dazwischen.
-  4. **Veredelung** (koralle): die Veredelungskette als Folge kleiner Knoten, die zu großen Meilenstein-Knoten führen.
-- **Weichen** sitzen als **Gabelung** im passenden Ast: zwei Knoten nebeneinander; der gewählte Zweig leuchtet, der andere wird grau und durchgestrichen („abgesägt“).
-- **Knotenarten:** groß (Schlüssel/Produzent/Fahrzeug, Ø ~96 px) und klein (Rang, Ø ~48 px); unter jedem Knoten eine Pille mit Rang „x/n“ bzw. Stückzahl. Zustände: gesperrt = grau, dünne graue Linie; verfügbar = Astfarbe als Kontur, pulsiert, wenn bezahlbar; gekauft/voll = gefüllt in Astfarbe, Linie dick und leuchtend.
-- **Linien:** dick und farbig für freigeschaltete Pfade, dünn und grau für gesperrte; nur echte Voraussetzungen werden verbunden. Äste wachsen nach oben/außen, je höher die Stufe, desto weiter vom Stamm.
-- **Icons sind einfarbige weiße Glyphen** (PNG/SVG, transparent), die der Code in Astfarbe bzw. Grau einfärbt – dadurch passen alle Icons zusammen und sind austauschbar (`assets/ui/skill_icons/<id>.png`, Fallback auf eingebautes SVG).
-- **Hintergrund:** dunkles Navy mit leichter Vignette (Cartoon-Kontrast: Knoten haben dicke Konturen und weiche Glanzlichter, keine Neon-Härte), dahinter eine sehr dezente Baumstamm-Silhouette.
-- Erweiterbar: neue Skills hängen als weiterer Rang-Knoten oder Seitenzweig an den passenden Ast; das Auto-Layout verlängert den Ast.
+- **Mitte: Knoten „Konzernzentrale“** (Start). Von dort führen **vier farbige Pfade** nach außen (z. B. links, oben, rechts, unten bzw. als vier Spuren – Auto-Layout entscheidet nach Bildformat):
+  1. **Belegschaft** (grün): die zehn Produzenten als große Meilenstein-Knoten, dazwischen deren Leistungs-Rang-Knoten.
+  2. **Effizienz** (gelb): pro Produzent ein Rang-Knoten „Leistung 0/4“ (`pN_m1…m4` gebündelt) plus Sonderknoten (`p5_charcoal`, `p6_lobby1/2`, `p8_factory`) als kurze Abzweige.
+  3. **Fuhrpark & Werkzeug** (türkis): Fahrzeuge als große Knoten, Werkzeug-Ränge (`pN_click`, K1–K4, `click_grip`) als kleine Knoten.
+  4. **Veredelung** (koralle): die zehn Produkte als Kette.
+- Jeder Pfad hat am Anfang ein Schild mit Name und investierten Rängen (z. B. „BELEGSCHAFT 21“). Man sieht auf einen Blick, wie weit man auf jedem Pfad ist; der jeweils **nächste Schritt** ist hervorgehoben.
+- **Weichen** = kurze Abzweigung mit zwei Knoten im passenden Pfad; die gewählte Seite wird Teil des Pfads, die andere grau/durchgestrichen.
+- **Knoten:** groß (Meilenstein/Produzent/Fahrzeug) und klein (Rang), runde Cartoon-Plaketten mit dicker Kontur, buntes Icon, Rang-Pille „x/n“ darunter. Zustände per Code: gesperrt = entsättigt + grau, verfügbar = Pfadfarbe als Kontur, pulsiert wenn bezahlbar, voll = gefüllt in Pfadfarbe mit Haken.
+- **Verbindungen:** dicke, farbige, runde Pfadlinien (wie ein Spielbrett-Weg) für Erreichtes, dünn/gestrichelt grau für Kommendes.
+- **Icons:** bunte Cartoon-Icons (PNG mit Transparenz, `assets/ui/skill_icons/<id>.png`, Fallback auf eingebaute SVG-Platzhalter) – austauschbar, vom User per Bildgenerator geliefert.
+- **Hintergrund:** ruhig, keine Baum-Motive (Prompt: weiche Cartoon-Fläche mit dezentem Muster).
+- Erweiterbar: neue Skills = weiterer Rang-Knoten oder Abzweig an einem Pfad; Auto-Layout verlängert den Pfad, Pan/Zoom deckt beliebige Länge ab.
 
 ### 7.2 Daten und Logik
 
 - `src/core/skill_tree.gd` (`SkillTree`, reine Logik): baut aus `Defs` die Knotenliste `Node(id, kind, ref_id, tier, branch, slot, parent_id)` mit `kind ∈ {producer, upgrade, tool, refinement, choice_option, vehicle}`. Zustand je Knoten: `hidden`, `teaser` (Umriss mit Schloss – nur die jeweils nächste Stufe), `locked`, `available`, `affordable`, `owned`, `cut` (abgewählte Weiche). Käufe gehen unverändert über `ShopModel.buy_producer / buy_upgrade_row / choose` und neu `Fleet.buy`.
-- `src/core/skill_tree_layout.gd`: **Ast-Auto-Layout** (vier Äste mit festen Grundwinkeln vom Stamm; Position entlang des Astes = Stufe; Seitenzweige für Sonderknoten und Weichen-Gabeln; Mindestabstände). Kein handgepflegtes Koordinaten-JSON, damit neue Upgrades automatisch einen Platz bekommen. Rang-Knoten bündeln mehrere `balance.json`-Upgrades (z. B. `pN_m1…m4`); gekauft wird immer das nächste Upgrade in Reihenfolge.
+- `src/core/skill_tree_layout.gd`: **Pfad-Auto-Layout** (vier Pfade von der Konzernzentrale aus; Position entlang des Pfads = Stufe/Kaufreihenfolge; kurze Abzweige für Sonderknoten und Weichen; Mindestabstände). Kein handgepflegtes Koordinaten-JSON, damit neue Upgrades automatisch einen Platz bekommen. Rang-Knoten bündeln mehrere `balance.json`-Upgrades (z. B. `pN_m1…m4`); gekauft wird immer das nächste Upgrade in Reihenfolge.
 - `recommended()`: der günstigste verfügbare Knoten mit dem besten Verhältnis Ratenzuwachs/Kosten (die Kennzahl liefert `ShopModel._rate_gain` schon); wird im Baum mit einem Wackeln markiert und ist das Ziel von **Q**.
-- Tests: jeder Eintrag aus `balance.json` kommt genau einmal vor; keine Überlappung (Mindestabstand); jedes Upgrade gehört zu genau einem Knoten bzw. Rang; Rang-Reihenfolge entspricht der Kaufreihenfolge; Kanten azyklisch, Eltern liegen näher am Stamm; Zustandsübergänge; `recommended()` deterministisch; Weiche sperrt die Gegenoption.
+- Tests: jeder Eintrag aus `balance.json` kommt genau einmal vor; keine Überlappung (Mindestabstand); jedes Upgrade gehört zu genau einem Knoten bzw. Rang; Rang-Reihenfolge entspricht der Kaufreihenfolge; Kanten azyklisch, Eltern liegen näher an der Konzernzentrale; Zustandsübergänge; `recommended()` deterministisch; Weiche sperrt die Gegenoption.
 
 ### 7.3 Bedienung und Look
 
