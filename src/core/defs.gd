@@ -54,6 +54,8 @@ var ticker: TickerDef = TickerDef.new()
 var quarterly: QuarterlyDef = QuarterlyDef.new()
 ## Zoomstufen-Grenzen C_s (Plan 3.4), aufsteigend, die letzte ist [member target_trees].
 var zoom_stages: Array[ZoomStageDef] = []
+## Fuhrpark (M5.5 Teil 3, optional; [DefsVehicles]).
+var vehicles: Array[DefsVehicles.VehicleDef] = []
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
@@ -394,6 +396,14 @@ func get_choice(id: String) -> ChoiceDef:
 	return choices[i] if i >= 0 else null
 
 
+## Fahrzeug zur ID oder null.
+func get_vehicle(id: String) -> DefsVehicles.VehicleDef:
+	for v: DefsVehicles.VehicleDef in vehicles:
+		if v.id == id:
+			return v
+	return null
+
+
 ## Widerstandsart zur ID oder null.
 func get_resistance_kind(id: String) -> ResistanceKindDef:
 	for k: ResistanceKindDef in resistance.kinds:
@@ -447,6 +457,8 @@ func referenced_keys() -> PackedStringArray:
 		keys.append(t.key)
 	for t: TierTextDef in quarterly.outlooks:
 		keys.append(t.key)
+	for v: DefsVehicles.VehicleDef in vehicles:
+		keys.append_array([v.name_key, v.desc_key])
 	return keys
 
 
@@ -474,6 +486,7 @@ func _parse(data: Dictionary) -> void:
 			"reporting",
 			"ticker",
 			"quarterly",
+			"vehicles",
 		],
 		""
 	)
@@ -519,6 +532,7 @@ func _parse(data: Dictionary) -> void:
 		_parse_ticker(_req_dict(data, "ticker", ""), "ticker")
 	if data.has("quarterly"):
 		_parse_quarterly(_req_dict(data, "quarterly", ""), "quarterly")
+	DefsVehicles.parse(self, _opt_list(data, "vehicles", ""))
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
 		var zp: String = "zoom_stages[%d]" % zoom_stages.size()
 		_check_keys(e, ["id", "trees"], zp)
@@ -740,6 +754,7 @@ func _validate() -> void:
 	_validate_reporting()
 	_validate_ticker()
 	_validate_quarterly()
+	DefsVehicles.validate(self)
 
 
 func _validate_tools() -> void:

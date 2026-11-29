@@ -1,146 +1,149 @@
 class_name ForestTiles
 extends RefCounted
-## Reine Logik (keine Nodes): eine Ebene von Baumgruppen-Kacheln („Waldstücke“, Plan 3.4 ab
-## Stufe 3). Kacheln mit Kantenlänge [member tile_size] füllen einen Ring
-## [member inner_radius]..[member outer_radius] um den Ursprung; jede steht für
-## tile_size² · 0,07 Bäume. Mehrere Ebenen mit wachsender Kachelgröße schließen lückenlos
-## aneinander an (Clipmap), siehe [ForestRenderer].
+## Reine Logik (keine Nodes): eine Ebene von Baumgruppen-Kacheln („Waldstücke“, Plan 3.4).
+## Seit M5.5 Teil 1 (Konzept 1.3) ein weltweites Kachelgitter mit Kantenlänge
+## [member tile_size], gebündelt in quadratische Blöcke aus [constant BLOCK_TILES]² Kacheln,
+## die der [ForestRenderer] um die Kamera lädt (statt Sektor × Band um den Ursprung). Jede
+## Kachel steht für tile_size² · 0,07 Bäume.
 ##
-## Rang einer Kachel = Rodungsrang ihres Mittelpunkts im [ClearingPattern] (gefällte Bäume,
-## ab denen sie gerodet ist). Pro Chunk (Sektor × Band) liegen die Kacheln nach Rang
-## absteigend; sichtbar sind die ersten [method visible_count] Instanzen (Plan 1.4).
+## Lage, Drehung, Größe und Tönung einer Kachel kommen aus einem Hash ihrer Gitterzelle;
+## Rang = Rodungsrang ihres Mittelpunkts im [ClearingPattern]. Je Block liegen die Kacheln
+## nach Rang absteigend (stehende vorne, Plan 1.4). Weltkoordinaten sind `float` (64 bit).
+## Seit M5.5 Teil 2 sitzt jede Kachel auf der Geländehöhe ihres Mittelpunkts ([Terrain]); wo
+## sie Wasser, einen Flussarm, eine Steilwand oder Fels über der Baumgrenze überdecken würde,
+## entfällt sie (nur optisch, [method footprint_ok]).
 
 const JITTER: float = 0.22
+const BLOCK_TILES: int = 16
 
 var tile_size: float = 24.0
-var inner_radius: float = 0.0
-var outer_radius: float = 0.0
-var sectors: int = 24
-var bands: int = 3
-var count: int = 0
-var positions: PackedVector3Array = PackedVector3Array()
-var yaws: PackedFloat32Array = PackedFloat32Array()
-var sizes: PackedFloat32Array = PackedFloat32Array()
-## Zufallswert je Kachel (Farbe, Variation).
-var shades: PackedFloat32Array = PackedFloat32Array()
-var ranks: PackedFloat64Array = PackedFloat64Array()
-var chunk_of: PackedInt32Array = PackedInt32Array()
-## Pro Chunk die Kachel-IDs, Rang absteigend (stehende vorne).
-var chunk_tiles: Array[PackedInt32Array] = []
-## Pro Chunk die Ränge aufsteigend (für die Zählung per Binärsuche).
-var _ranks_asc: Array[PackedFloat64Array] = []
+var pattern: ClearingPattern = null
+var seed_value: int = 0
+var terrain: Terrain = null
 
 
-## Baut die Ebene. Kacheln außerhalb des Waldes (Umriss) entfallen.
-func build(
-	p_tile: float,
-	p_inner: float,
-	p_outer: float,
-	pattern: ClearingPattern,
-	rng_seed: int,
-	p_sectors: int = 24,
-	p_bands: int = 3
+## Inhalt eines Blocks. Positionen relativ zur Block-Mitte.
+class Block:
+	extends RefCounted
+	var key: Vector2i = Vector2i.ZERO
+	var count: int = 0
+	var local: PackedVector3Array = PackedVector3Array()
+	var yaws: PackedFloat32Array = PackedFloat32Array()
+	var sizes: PackedFloat32Array = PackedFloat32Array()
+	var shades: PackedFloat32Array = PackedFloat32Array()
+	## Absteigend.
+	var ranks: PackedFloat64Array = PackedFloat64Array()
+	## Höhenbereich der Kachel-Mittelpunkte (m).
+	var y_min: float = 0.0
+	var y_max: float = 0.0
+
+	## Stehende Kacheln bei [param felled_eff] (gefällt + Start-Lichtung): Rang ≥ Wert.
+	func visible_count(felled_eff: float) -> int:
+		return ForestCells.ChunkData._count_at_least(ranks, felled_eff)
+
+
+func _init(
+	p_tile: float = 24.0,
+	p_pattern: ClearingPattern = null,
+	p_seed: int = 0,
+	p_terrain: Terrain = null
 ) -> void:
 	tile_size = maxf(p_tile, 1.0)
-	inner_radius = maxf(p_inner, 0.0)
-	outer_radius = maxf(p_outer, inner_radius + tile_size)
-	sectors = maxi(p_sectors, 1)
-	bands = maxi(p_bands, 1)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = rng_seed
-	positions = PackedVector3Array()
-	yaws = PackedFloat32Array()
-	sizes = PackedFloat32Array()
-	shades = PackedFloat32Array()
-	ranks = PackedFloat64Array()
-	chunk_of = PackedInt32Array()
-	count = 0
-	var n: int = ceili(outer_radius / tile_size)
-	for gz: int in range(-n, n + 1):
-		for gx: int in range(-n, n + 1):
-			var j: Vector2 = Vector2(
-				rng.randf_range(-JITTER, JITTER), rng.randf_range(-JITTER, JITTER)
+	pattern = p_pattern
+	seed_value = p_seed
+	terrain = p_terrain
+
+
+func block_size() -> float:
+	return tile_size * BLOCK_TILES
+
+
+## Weltkoordinate der Block-Mitte.
+func block_center_x(key: Vector2i) -> float:
+	return (key.x + 0.5) * block_size()
+
+
+func block_center_z(key: Vector2i) -> float:
+	return (key.y + 0.5) * block_size()
+
+
+## Inhalt des Blocks [param key] (rein, deterministisch). Kacheln außerhalb des Waldes
+## (Umriss) entfallen.
+func block_data(key: Vector2i) -> Block:
+	var blk: Block = Block.new()
+	blk.key = key
+	var cx: float = block_center_x(key)
+	var cz: float = block_center_z(key)
+	var rows: Array[PackedFloat64Array] = []
+	for tz: int in range(key.y * BLOCK_TILES, (key.y + 1) * BLOCK_TILES):
+		for tx: int in range(key.x * BLOCK_TILES, (key.x + 1) * BLOCK_TILES):
+			var h: int = ForestCells.hash32(tx * 0x27D4EB2D ^ ForestCells.hash32(tz + seed_value))
+			var px: float = (tx + 0.5 + (ForestCells._u(h, 1) * 2.0 - 1.0) * JITTER) * tile_size
+			var pz: float = (tz + 0.5 + (ForestCells._u(h, 2) * 2.0 - 1.0) * JITTER) * tile_size
+			var rk: float = sqrt(px * px + pz * pz)
+			if pattern != null:
+				var p: Vector2 = Vector2(px, pz)
+				if not pattern.is_forest_land(p):
+					continue
+				rk = pattern.rank(p)
+			var py: float = 0.0
+			if terrain != null:
+				var ts: Vector2 = terrain.sample(px, pz)
+				if not footprint_ok(px, pz, ts):
+					continue
+				py = ts.x
+			(
+				rows
+				. append(
+					PackedFloat64Array(
+						[
+							rk,
+							px - cx,
+							pz - cz,
+							ForestCells._u(h, 3) * TAU,
+							lerpf(0.92, 1.12, ForestCells._u(h, 4)),
+							ForestCells._u(h, 5),
+							py,
+						]
+					)
+				)
 			)
-			var yaw: float = rng.randf() * TAU
-			var sz: float = rng.randf_range(0.92, 1.12)
-			var shade: float = rng.randf()
-			var p: Vector2 = (Vector2(gx, gz) + j) * tile_size
-			var r: float = p.length()
-			if r < inner_radius + tile_size * 0.5 or r >= outer_radius:
-				continue
-			var rk: float = pattern.rank(p) if pattern != null else r
-			if pattern != null and not pattern.is_forest_land(p):
-				continue
-			positions.append(Vector3(p.x, 0.0, p.y))
-			yaws.append(yaw)
-			sizes.append(sz)
-			shades.append(shade)
-			ranks.append(rk)
-			chunk_of.append(chunk_index(p))
-			count += 1
-	chunk_tiles.clear()
-	_ranks_asc.clear()
-	var lists: Array[Array] = []
-	for _c: int in chunk_count():
-		lists.append([])
-	for id: int in count:
-		lists[chunk_of[id]].append(id)
-	for c: int in chunk_count():
-		var ids: Array = lists[c]
-		ids.sort_custom(func(a: int, b: int) -> bool: return ranks[a] > ranks[b])
-		var packed: PackedInt32Array = PackedInt32Array(ids)
-		chunk_tiles.append(packed)
-		var asc: PackedFloat64Array = PackedFloat64Array()
-		for i: int in range(packed.size() - 1, -1, -1):
-			asc.append(ranks[packed[i]])
-		_ranks_asc.append(asc)
+	rows.sort_custom(
+		func(a: PackedFloat64Array, b: PackedFloat64Array) -> bool:
+			return a[0] > b[0] if a[0] != b[0] else (a[1] < b[1] if a[1] != b[1] else a[2] < b[2])
+	)
+	blk.count = rows.size()
+	blk.y_min = INF
+	blk.y_max = -INF
+	for r: PackedFloat64Array in rows:
+		blk.ranks.append(r[0])
+		blk.local.append(Vector3(r[1], r[6], r[2]))
+		blk.y_min = minf(blk.y_min, r[6])
+		blk.y_max = maxf(blk.y_max, r[6])
+		blk.yaws.append(r[3])
+		blk.sizes.append(r[4])
+		blk.shades.append(r[5])
+	if blk.count == 0:
+		blk.y_min = 0.0
+		blk.y_max = 0.0
+	return blk
 
 
-func chunk_count() -> int:
-	return sectors * bands
-
-
-## Chunk (Sektor × Band) eines Bodenpunkts.
-func chunk_index(p: Vector2) -> int:
-	var a: float = (atan2(p.y, p.x) + PI) / TAU
-	var sector: int = clampi(floori(a * sectors), 0, sectors - 1)
-	var span: float = log(outer_radius / maxf(inner_radius, 1e-3))
-	var t: float = log(maxf(p.length(), 1e-3) / maxf(inner_radius, 1e-3)) / maxf(span, 1e-6)
-	var band: int = clampi(floori(t * bands), 0, bands - 1)
-	return band * sectors + sector
-
-
-## Stehende Kacheln im Chunk bei [param felled_eff] (gefällt + Start-Lichtung): Rang ≥ Wert.
-func visible_count(c: int, felled_eff: float) -> int:
-	var asc: PackedFloat64Array = _ranks_asc[c]
-	return asc.size() - asc.bsearch(felled_eff, true)
-
-
-## Mittelpunkt der Kacheln eines Chunks (Ursprung des Chunk-Nodes).
-func chunk_center(c: int) -> Vector3:
-	var ids: PackedInt32Array = chunk_tiles[c]
-	if ids.is_empty():
-		return Vector3.ZERO
-	var sum: Vector3 = Vector3.ZERO
-	for id: int in ids:
-		sum += positions[id]
-	return sum / float(ids.size())
-
-
-## AABB eines Chunks relativ zu [method chunk_center]; [param height] = Höhe der Kronen.
-func chunk_aabb(c: int, height: float) -> AABB:
-	var center: Vector3 = chunk_center(c)
-	var ids: PackedInt32Array = chunk_tiles[c]
-	if ids.is_empty():
-		return AABB()
-	var lo: Vector3 = Vector3(INF, 0.0, INF)
-	var hi: Vector3 = Vector3(-INF, height, -INF)
-	for id: int in ids:
-		var p: Vector3 = positions[id] - center
-		lo = Vector3(minf(lo.x, p.x), 0.0, minf(lo.z, p.z))
-		hi = Vector3(maxf(hi.x, p.x), height, maxf(hi.z, p.z))
-	var m: float = tile_size
-	return AABB(lo - Vector3(m, 0.0, m), hi - lo + Vector3(2.0 * m, 0.0, 2.0 * m))
+## true, wenn die Kachel um (px, pz) weder Wasser noch Steilwand, Fluss oder Fels über der
+## Baumgrenze überdeckt (Mitte und vier Ecken bei 45 % der Kante; Nachtrag 6.1b: Flüsse und Seen
+## bleiben im Wald sichtbar, statt unter Kronendach-Kacheln zu verschwinden).
+func footprint_ok(px: float, pz: float, center: Vector2) -> bool:
+	if not terrain.tree_allowed(px, pz, center):
+		return false
+	if terrain.river_distance(px, pz) < tile_size * 0.55:
+		return false
+	var e: float = tile_size * 0.45
+	for c: Vector2 in [Vector2(e, e), Vector2(-e, e), Vector2(e, -e), Vector2(-e, -e)]:
+		var qx: float = px + c.x
+		var qz: float = pz + c.y
+		if not terrain.tree_allowed(qx, qz, terrain.sample(qx, qz)):
+			return false
+	return true
 
 
 ## Bäume, für die eine Kachel steht (reale Dichte).

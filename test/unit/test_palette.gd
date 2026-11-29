@@ -6,8 +6,8 @@ const SHADER: String = "res://src/world/shaders/forest_ground.gdshader"
 const SKY_SHADER: String = "res://src/world/shaders/cartoon_sky.gdshader"
 
 
-func test_stage_looks_cover_every_vantage() -> void:
-	assert_eq(Palette.stage_count(), VantagePoint.all().size(), "ein Look je Standort")
+func test_stage_looks_cover_every_height_knot() -> void:
+	assert_eq(Palette.stage_count(), ViewEnvelope.knot_count(), "ein Look je Höhen-Stützstelle")
 	for row: Array in Palette.STAGE_LOOKS:
 		assert_eq(row.size(), 5)
 		assert_true(row[0] is Color and row[1] is Color and row[2] is Color)
@@ -39,9 +39,7 @@ func test_sky_gets_deeper_blue_with_height() -> void:
 
 
 func test_stage_at_height_is_log_and_monotonic() -> void:
-	var heights: PackedFloat64Array = PackedFloat64Array()
-	for vp: VantagePoint in VantagePoint.all():
-		heights.append(vp.eye_height)
+	var heights: PackedFloat64Array = ViewEnvelope.heights()
 	for i: int in heights.size():
 		assert_almost_eq(Palette.stage_at_height(heights[i], heights), float(i), 1e-9)
 	var mid: float = sqrt(heights[3] * heights[4])
@@ -107,9 +105,9 @@ func test_swatches_and_atlas() -> void:
 
 
 func test_clouds_and_atmosphere_by_altitude() -> void:
-	var foot: float = VantagePoint.for_stage(0).eye_height
-	var plane: float = VantagePoint.for_stage(4).eye_height
-	var cargo: float = VantagePoint.for_stage(5).eye_height
+	var foot: float = ViewEnvelope.knot(0, 0)
+	var plane: float = ViewEnvelope.knot(4, 0)
+	var cargo: float = ViewEnvelope.knot(5, 0)
 	assert_eq(Palette.cloud_amount(foot), 0.0, "zu Fuß keine Wolkenschicht")
 	assert_eq(Palette.cloud_amount(plane), 0.0, "Kleinflugzeug fliegt unter der Schicht")
 	assert_eq(Palette.cloud_amount(cargo), 1.0, "Frachtflugzeug: über den Wolken")

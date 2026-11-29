@@ -23,6 +23,8 @@ const BUY_MODES: Array[int] = [1, 10, Economy.BUY_MAX]
 const KIND_UPGRADE: String = "upgrade"
 const KIND_TOOL: String = "tool"
 const KIND_REFINEMENT: String = "refinement"
+## Fahrzeug des Fuhrparks (M5.5 Teil 3, eigener Reiter bis zum Skill-Tree in Teil 5).
+const KIND_VEHICLE: String = "vehicle"
 
 ## Übersetzungs-Keys der Effekt-Beschreibungen. Platzhalter: [Ziel-Name,] Wert.
 const FX_KEYS: Dictionary[String, String] = {
@@ -48,6 +50,10 @@ const KIND_TOOL_KEY: String = "SHOP_KIND_TOOL"
 const KIND_REFINEMENT_KEY: String = "SHOP_KIND_REFINEMENT"
 const FX_TOOL_KEY: String = "SHOP_FX_TOOL"
 const FX_REFINEMENT_KEY: String = "SHOP_FX_REFINEMENT"
+const KIND_VEHICLE_KEY: String = "SHOP_KIND_VEHICLE"
+const FX_VEHICLE_SPEED_KEY: String = "SHOP_FX_VEHICLE_SPEED"
+const FX_VEHICLE_CEILING_KEY: String = "SHOP_FX_VEHICLE_CEILING"
+const FX_VEHICLE_TOOL_KEY: String = "SHOP_FX_VEHICLE_TOOL"
 ## Ab diesem Faktor wird ein Multiplikator als „×n“ statt als Prozent angezeigt.
 const FACTOR_DISPLAY_MIN: float = 2.0
 ## Echtes Minuszeichen für Prozent-Abzüge.
@@ -318,6 +324,8 @@ func buy_upgrade_row(kind: String, id: String) -> bool:
 			return r != null and r.id == id and eco.buy_next_refinement(state)
 		KIND_UPGRADE:
 			return eco.buy_upgrade(state, id)
+		KIND_VEHICLE:
+			return Fleet.buy(defs, state, id)
 	return false
 
 
@@ -487,7 +495,48 @@ func affordable_count(fmt: NumberFormat) -> int:
 			if o.affordable:
 				n += 1
 				break
+	for r: UpgradeRow in vehicle_rows(fmt):
+		if r.affordable:
+			n += 1
 	return n
+
+
+# --- Fuhrpark ----------------------------------------------------------------------------
+
+
+## Fuhrpark-Reiter: freigeschaltete, noch nicht gekaufte Fahrzeuge (nach Preis), dann das
+## nächste gesperrte als Ausblick. Gekaufte Fahrzeuge verschwinden (sie stehen im Fahrzeug-Rad).
+func vehicle_rows(fmt: NumberFormat) -> Array[UpgradeRow]:
+	var rows: Array[UpgradeRow] = []
+	for v: DefsVehicles.VehicleDef in Fleet.offers(defs, state):
+		rows.append(_vehicle_row(v, true, fmt))
+	var next: DefsVehicles.VehicleDef = Fleet.teaser(defs, state)
+	if next != null:
+		rows.append(_vehicle_row(next, false, fmt))
+	rows.sort_custom(_row_before)
+	return rows
+
+
+func _vehicle_row(v: DefsVehicles.VehicleDef, available: bool, fmt: NumberFormat) -> UpgradeRow:
+	var r: UpgradeRow = UpgradeRow.new()
+	r.kind = KIND_VEHICLE
+	r.kind_key = KIND_VEHICLE_KEY
+	r.step = defs.vehicles.find(v) + 1
+	r.steps = defs.vehicles.size()
+	r.id = v.id
+	r.name_key = v.name_key
+	r.desc_key = v.desc_key
+	r.cost = v.cost
+	r.available = available
+	r.affordable = is_open() and available and v.cost <= state.capital
+	_set_req(r, v.req_producer, maxi(v.req_count, 1))
+	r.effects = [_line(FX_VEHICLE_SPEED_KEY, "", fmt.number(roundf(Fleet.travel_speed(v))))]
+	if v.ceiling > 0.0:
+		r.effects.append(_line(FX_VEHICLE_CEILING_KEY, "", fmt.number(v.ceiling)))
+	var tool: Defs.UpgradeDef = defs.get_upgrade(v.tool_upgrade)
+	if tool != null:
+		r.effects.append(_line(FX_VEHICLE_TOOL_KEY, tool.name_key, ""))
+	return r
 
 
 ## Effekt-Zeilen für eine Liste von Effekten.

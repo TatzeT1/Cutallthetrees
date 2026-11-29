@@ -58,16 +58,14 @@ func _init() -> void:
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dim.visible = false
 	add_child(_dim)
-	_caption = ShopStyle.label(22, Color(0.92, 0.9, 0.84))
+	_caption = ToonTheme.world_label(24)
 	_caption.name = "Caption"
-	_caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_caption.add_theme_constant_override("outline_size", 6)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_caption.visible = false
 	add_child(_caption)
 	_build_panel()
-	_reopen = ShopStyle.buy_button(220.0)
+	_reopen = ToonTheme.buy_button(220.0)
 	_reopen.name = "ReopenButton"
 	_reopen.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_reopen.visible = false
@@ -275,31 +273,31 @@ func _fill() -> void:
 	if r == null:
 		return
 	var fmt: NumberFormat = GameManager.number_format
-	_row(tr("END_ROW_TIME"), fmt.duration(r.play_time_s), ShopStyle.COLOR_TEXT)
-	_row(tr("END_ROW_TREES"), fmt.number(r.felled), ShopStyle.COLOR_TEXT)
-	_row(tr("END_ROW_AREA"), tr("END_AREA_VALUE") % fmt.number(r.area_km2), ShopStyle.COLOR_TEXT)
+	_row(tr("END_ROW_TIME"), fmt.duration(r.play_time_s), ToonTheme.COLOR_TEXT)
+	_row(tr("END_ROW_TREES"), fmt.number(r.felled), ToonTheme.COLOR_TEXT)
+	_row(tr("END_ROW_AREA"), tr("END_AREA_VALUE") % fmt.number(r.area_km2), ToonTheme.COLOR_TEXT)
 	_row(
 		tr("END_ROW_SPECIES"),
 		tr("END_SPECIES_VALUE") % [fmt.integer(r.species_lost), fmt.integer(r.species_total)],
-		ShopStyle.COLOR_TEXT
+		ToonTheme.COLOR_TEXT
 	)
-	_row(tr("END_ROW_CO2"), tr("END_CO2_VALUE") % fmt.number(r.co2_t), ShopStyle.COLOR_TEXT)
-	_row(tr("END_ROW_REVENUE"), fmt.money(r.total_earned), ShopStyle.COLOR_ACCENT)
-	_row(tr("END_ROW_CLICKS"), fmt.integer(r.clicks), ShopStyle.COLOR_TEXT)
-	_row(tr("END_ROW_BRIBES"), fmt.integer(r.inspector_bribes), ShopStyle.COLOR_TEXT)
+	_row(tr("END_ROW_CO2"), tr("END_CO2_VALUE") % fmt.number(r.co2_t), ToonTheme.COLOR_TEXT)
+	_row(tr("END_ROW_REVENUE"), fmt.money(r.total_earned), ToonTheme.COLOR_ACCENT)
+	_row(tr("END_ROW_CLICKS"), fmt.integer(r.clicks), ToonTheme.COLOR_TEXT)
+	_row(tr("END_ROW_BRIBES"), fmt.integer(r.inspector_bribes), ToonTheme.COLOR_TEXT)
 	_row(
 		tr("END_ROW_RESISTANCE"),
 		(
 			tr("END_RESISTANCE_VALUE")
 			% [fmt.integer(r.resistances_paid), fmt.integer(r.resistances_faced)]
 		),
-		ShopStyle.COLOR_TEXT
+		ToonTheme.COLOR_TEXT
 	)
 	if r.finale_s >= 0.0:
 		_row(
 			tr("END_ROW_FINALE"),
 			tr("END_FINALE_VALUE") % [fmt.duration(r.finale_s), fmt.integer(r.nano_shutdowns)],
-			ShopStyle.COLOR_TEXT
+			ToonTheme.COLOR_TEXT
 		)
 	_ach_title.text = (
 		tr("END_ACHIEVEMENTS")
@@ -308,13 +306,13 @@ func _fill() -> void:
 	for e: EndReport.AchievementEntry in r.achievements:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		var name_label: Label = ShopStyle.label(13, ShopStyle.COLOR_TEXT)
+		var name_label: Label = ToonTheme.label(13, ToonTheme.COLOR_TEXT)
 		name_label.text = tr(e.title_key)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_label.clip_text = true
 		row.add_child(name_label)
-		var time_label: Label = ShopStyle.label(13, ShopStyle.COLOR_MUTED)
+		var time_label: Label = ToonTheme.label(13, ToonTheme.COLOR_MUTED)
 		# Still nachgetragene Erfolge (älterer Spielstand) haben keine bekannte Zeit.
 		time_label.text = fmt.duration(e.time_s) if e.has_time() else "–"
 		time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -334,11 +332,9 @@ func _build_panel() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.visible = false
-	var style: StyleBoxFlat = ShopStyle.box(
-		Color(0.07, 0.08, 0.07, 0.97), ShopStyle.COLOR_BORDER, 12
-	)
+	var style: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER, 22)
 	style.border_width_top = 6
-	style.border_color = Color(0.8, 0.78, 0.7)
+	style.border_color = ToonTheme.COLOR_INK
 	style.content_margin_left = 28.0
 	style.content_margin_right = 28.0
 	style.content_margin_top = 20.0
@@ -360,9 +356,9 @@ func _build_panel() -> void:
 	var titles: VBoxContainer = VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title = ShopStyle.label(26, Color(1, 1, 1))
+	_title = ToonTheme.label(26, ToonTheme.COLOR_INK)
 	titles.add_child(_title)
-	_subtitle = ShopStyle.label(16, ShopStyle.COLOR_MUTED, true)
+	_subtitle = ToonTheme.label(16, ToonTheme.COLOR_MUTED, true)
 	titles.add_child(_subtitle)
 	head.add_child(titles)
 	v.add_child(head)
@@ -381,7 +377,7 @@ func _build_panel() -> void:
 	right.add_theme_constant_override("separation", 6)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(right)
-	_ach_title = ShopStyle.label(15, ShopStyle.COLOR_ACCENT)
+	_ach_title = ToonTheme.label(15, ToonTheme.COLOR_ACCENT)
 	right.add_child(_ach_title)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 330)
@@ -392,16 +388,16 @@ func _build_panel() -> void:
 	_ach_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_ach_list)
 	v.add_child(_rule())
-	_footer = ShopStyle.label(13, ShopStyle.COLOR_LOCKED, true)
+	_footer = ToonTheme.label(13, ToonTheme.COLOR_LOCKED, true)
 	v.add_child(_footer)
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	_view_button = ShopStyle.buy_button(240.0)
+	_view_button = ToonTheme.buy_button(240.0)
 	_view_button.name = "ViewButton"
 	_view_button.pressed.connect(view_plain)
 	buttons.add_child(_view_button)
-	_new_button = ShopStyle.buy_button(240.0)
+	_new_button = ToonTheme.buy_button(240.0)
 	_new_button.name = "NewGameButton"
 	_new_button.pressed.connect(_on_new_game)
 	buttons.add_child(_new_button)
@@ -409,10 +405,10 @@ func _build_panel() -> void:
 
 
 func _row(caption: String, value: String, color: Color) -> void:
-	var a: Label = ShopStyle.label(16, ShopStyle.COLOR_MUTED)
+	var a: Label = ToonTheme.label(16, ToonTheme.COLOR_MUTED)
 	a.text = caption
 	_grid.add_child(a)
-	var b: Label = ShopStyle.label(17, color)
+	var b: Label = ToonTheme.label(17, color)
 	b.text = value
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -421,7 +417,7 @@ func _row(caption: String, value: String, color: Color) -> void:
 
 func _rule() -> ColorRect:
 	var r: ColorRect = ColorRect.new()
-	r.color = Color(ShopStyle.COLOR_BORDER, 0.35)
+	r.color = Color(ToonTheme.COLOR_BORDER, 0.35)
 	r.custom_minimum_size = Vector2(0, 1)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r

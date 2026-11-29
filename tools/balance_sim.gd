@@ -66,6 +66,9 @@ const LANDMARK_GAP_MIN_S: float = 5.0 * MIN
 const LANDMARK_GAP_MAX_S: float = 8.0 * MIN
 ## Bezugszeit bis P10, falls „aktiv“ nicht im selben Lauf war (--profile=idle).
 const LANDMARK_REF_P10_S: float = 2.0 * 3600.0
+## M5.5 Teil 3 (Konzept 4): jedes Fahrzeug spätestens so lange nach dem ersten Kauf seines
+## Produzenten gekauft (aktiv); Anfahrt zur Front höchstens [constant Fleet.APPROACH_MAX_S].
+const VEHICLE_BUY_MAX_S: float = 120.0
 
 ## Spalten in [member BalanceRunner.CSV_HEADER].
 var _rate_column: int = BalanceRunner.CSV_HEADER.find("trees_per_s")
@@ -273,6 +276,7 @@ func _check_landmark_pace(defs: Defs, r: BalanceRunner.Result, p10_s: float) -> 
 
 func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
+	_check_fleet(defs, r)
 	# Plan 2.6: aktives Finale. Das Profil übertaktet gezielt knapp unter der Grenze und
 	# überhitzt dabei nie (sonst wäre die Ziel-Wärmelast falsch eingestellt).
 	_assert(
@@ -404,6 +408,40 @@ func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 		"Einkommen je Phase außerhalb ×20–30 bei %d von %d Stufen" % [off.size(), last - 1],
 		off.is_empty(),
 		off.size()
+	)
+
+
+## Fuhrpark (M5.5 Teil 3, Konzept 4): „Fahrzeug bezahlbar“ und „Anfahrt“.
+func _check_fleet(defs: Defs, r: BalanceRunner.Result) -> void:
+	var p: String = r.profile
+	var late: PackedStringArray = []
+	var worst: float = 0.0
+	for v: DefsVehicles.VehicleDef in defs.vehicles:
+		var unlock: float = r.unlock_s(defs.producer_index(v.req_producer))
+		var bought: float = r.vehicle_buy_s.get(v.id, -1.0)
+		var wait: float = bought - unlock if unlock >= 0.0 and bought >= 0.0 else INF
+		worst = maxf(worst, wait)
+		if wait > VEHICLE_BUY_MAX_S:
+			late.append("%s %s" % [v.id, "nie" if wait == INF else "%.0f s" % wait])
+	_assert(
+		p,
+		(
+			"Fahrzeug bezahlbar: alle %d spätestens %.0f s nach ihrem Produzenten gekauft %s"
+			% [defs.vehicles.size(), worst, ", ".join(late)]
+		),
+		late.is_empty(),
+		worst,
+		"<= 120 s"
+	)
+	_assert(
+		p,
+		(
+			"Anfahrt zur Front höchstens %.0f s (bei %s)"
+			% [r.max_approach_s, _hms(r.max_approach_at_s)]
+		),
+		r.max_approach_s <= Fleet.APPROACH_MAX_S,
+		r.max_approach_s,
+		"<= 180 s"
 	)
 
 

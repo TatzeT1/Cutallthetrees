@@ -48,8 +48,8 @@ func test_toon_mesh_primitives_and_orientation() -> void:
 
 func test_cockpit_frames_are_built_within_budget() -> void:
 	var names: Dictionary[String, bool] = {}
-	for f: int in range(1, VantagePoint.Frame.size()):
-		var node: Node3D = CockpitFrames.build(f as VantagePoint.Frame)
+	for f: int in range(1, CockpitFrames.Frame.size()):
+		var node: Node3D = CockpitFrames.build(f as CockpitFrames.Frame)
 		add_child_autofree(node)
 		names[String(node.name)] = true
 		var tris: int = CockpitFrames.triangle_count(node)
@@ -57,18 +57,18 @@ func test_cockpit_frames_are_built_within_budget() -> void:
 		for mi: Node in node.find_children("*", "MeshInstance3D", true, false):
 			var g: MeshInstance3D = mi as MeshInstance3D
 			assert_eq(g.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, String(g.name))
-	assert_eq(names.size(), VantagePoint.Frame.size() - 1, "jeder Standort eigener Rahmen")
-	var cabin: Node3D = CockpitFrames.build(VantagePoint.Frame.CABIN)
+	assert_eq(names.size(), CockpitFrames.Frame.size() - 1, "jeder Standort eigener Rahmen")
+	var cabin: Node3D = CockpitFrames.build(CockpitFrames.Frame.CABIN)
 	add_child_autofree(cabin)
 	assert_not_null(cabin.get_node_or_null("HarvesterArm"), "Kabine mit Kranarm")
-	var station: Node3D = CockpitFrames.build(VantagePoint.Frame.STATION)
+	var station: Node3D = CockpitFrames.build(CockpitFrames.Frame.STATION)
 	add_child_autofree(station)
 	assert_not_null(station.find_child("station_solar", true, false), "Paket-Teil Solarflügel")
 	assert_not_null(station.find_child("cockpit_radar", true, false), "Radarschüssel")
-	var cargo: Node3D = CockpitFrames.build(VantagePoint.Frame.CARGO)
+	var cargo: Node3D = CockpitFrames.build(CockpitFrames.Frame.CARGO)
 	add_child_autofree(cargo)
 	assert_not_null(cargo.find_child("cockpit_logs", true, false), "Holzstapel im Laderaum")
-	var capsule: Node3D = CockpitFrames.build(VantagePoint.Frame.CAPSULE)
+	var capsule: Node3D = CockpitFrames.build(CockpitFrames.Frame.CAPSULE)
 	add_child_autofree(capsule)
 	var mascot: Node = capsule.find_child("cockpit_mascot", true, false)
 	assert_not_null(mascot, "Maskottchen")
@@ -130,28 +130,25 @@ func test_harvester_arm_swings_toward_the_tree() -> void:
 	assert_ne(arm.head_position(), rest)
 
 
-func test_rig_shows_tool_per_stage() -> void:
-	var rig: FirstPersonRig = FirstPersonRig.new()
+func test_rig_shows_tool_by_click_level() -> void:
+	var rig: PlayerRig = PlayerRig.new()
 	add_child_autofree(rig)
-	await get_tree().process_frame
 	rig.set_tool_level(1)
 	assert_true(rig.held_tool().visible, "zu Fuß: Axt")
 	assert_eq(rig.held_tool().kind, ToolSwing.Kind.AXE)
-	rig.apply_vantage(VantagePoint.for_stage(1))
-	assert_false(rig.held_tool().visible, "Kabine: kein Handwerkzeug")
-	assert_not_null(rig.harvester_arm())
+	rig.set_tool_level(ToolSwing.SAW_LEVEL)
+	assert_eq(rig.held_tool().kind, ToolSwing.Kind.SAW, "K4: Motorsäge")
 	rig.swing_tool()
-	assert_true(rig.harvester_arm().is_swinging(), "Klick bewegt den Fällkopf")
 	assert_true(rig.is_tool_swinging())
-	rig.apply_vantage(VantagePoint.for_stage(4))
-	assert_true(rig.held_tool().visible, "Kleinflugzeug: Tablet")
-	assert_eq(rig.held_tool().kind, ToolSwing.Kind.TABLET)
-	assert_almost_eq(rig.held_tool().view_scale, VantagePoint.for_stage(4).frame_scale(), 1e-6)
 	rig.seek_tool_swing(0.1)
 	assert_true(rig.freeze_tool)
-	rig.apply_vantage(VantagePoint.for_stage(0))
-	assert_eq(rig.held_tool().kind, ToolSwing.Kind.AXE, "zurück zu Fuß")
+	rig.set_tool_level(0)
+	assert_eq(rig.held_tool().kind, ToolSwing.Kind.AXE, "zurück zur Axt")
 	assert_eq(rig.shown_frame_name(), "Tool")
+	# Im Freiflug wächst die Nahebene; das Werkzeug wird mitskaliert.
+	rig.set_flying(true)
+	rig.set_height(1500.0)
+	assert_almost_eq(rig.held_tool().view_scale, CockpitFrames.frame_scale(rig.camera().near), 1e-3)
 
 
 func test_asset_meshes_sample_palette_textures_and_obj() -> void:
@@ -283,14 +280,12 @@ func test_scene_models_get_toon_materials() -> void:
 
 
 func test_rig_hides_tool_on_request() -> void:
-	var rig: FirstPersonRig = FirstPersonRig.new()
+	var rig: PlayerRig = PlayerRig.new()
 	add_child_autofree(rig)
-	await get_tree().process_frame
-	rig.apply_vantage(VantagePoint.for_stage(8))
 	assert_true(rig.held_tool().visible)
 	rig.set_tool_hidden(true)
-	assert_false(rig.held_tool().visible, "Endsequenz ohne Tablet")
-	rig.apply_vantage(VantagePoint.for_stage(7))
-	assert_false(rig.held_tool().visible, "bleibt aus beim Standortwechsel")
+	assert_false(rig.held_tool().visible, "Endsequenz ohne Werkzeug")
+	rig.set_tool_level(3)
+	assert_false(rig.held_tool().visible, "bleibt aus beim Werkzeugwechsel")
 	rig.set_tool_hidden(false)
 	assert_true(rig.held_tool().visible)

@@ -1,6 +1,7 @@
 class_name EventPanel
 extends Control
-## Ereignis-Karten links unter der HUD-Leiste (Plan 2.6, M2 Schritt 4):
+## Ereignis-Karten rechts unter der Stamm-Leiste (Plan 2.6, M2 Schritt 4; seit M5.5 Teil 5 als
+## Cartoon-Karten, Widerstand mit Taste F):
 ## - Umweltprüfer vor Ort: Restzeit und Button „Bestechen“ (auch in der Welt anklickbar)
 ## - laufender Bonus nach der Bestechung
 ## - Widerstand (Gerichtsstopp, Blockade, Recherche …): Wirkung, Preis, Button zum Beilegen,
@@ -53,7 +54,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_box.position = Vector2(12.0, 174.0)
+	_place_box()
+	resized.connect(_place_box)
 	GameManager.ticked.connect(refresh)
 	GameManager.clicked.connect(_on_clicked)
 	GameManager.purchased.connect(refresh)
@@ -68,6 +70,11 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		refresh()
+
+
+## Ereignis-Karten rechts unter der Stamm-Leiste (Cartoon-HUD, M5.5 Teil 5).
+func _place_box() -> void:
+	_box.position = Vector2(size.x - PANEL_WIDTH - 14.0, 128.0)
 
 
 ## Karten aus dem aktuellen Zustand setzen.
@@ -199,9 +206,10 @@ static func _percent_text(fmt: NumberFormat, pct: float) -> String:
 
 func _card(border: Color) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
-	card.add_theme_stylebox_override(
-		"panel", ShopStyle.box(Color(0.06, 0.09, 0.07, 0.88), border, 8)
-	)
+	var style: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER.lerp(border, 0.1))
+	style.border_width_left = 10
+	style.border_color = ToonTheme.COLOR_INK
+	card.add_theme_stylebox_override("panel", style)
 	card.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	card.visible = false
 	_box.add_child(card)
@@ -219,7 +227,7 @@ func _title_row(parent: Container, icon: Texture2D, color: Color) -> Label:
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(tex)
-	var title: Label = ShopStyle.label(18, color, true)
+	var title: Label = ToonTheme.label(18, color, true)
 	row.add_child(title)
 	parent.add_child(row)
 	return title
@@ -230,14 +238,14 @@ func _bar(fill: Color) -> ProgressBar:
 	bar.max_value = 1.0
 	bar.step = 0.0
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 8)
+	bar.custom_minimum_size = Vector2(0, 12)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_stylebox_override(
-		"background", ShopStyle.box(Color(0.15, 0.2, 0.15, 1.0), Color(0, 0, 0, 0), 3)
+		"background", ToonTheme.box(ToonTheme.COLOR_PAPER_DARK, ToonTheme.COLOR_INK, 6, 2)
 	)
-	bar.add_theme_stylebox_override("fill", ShopStyle.box(fill, Color(0, 0, 0, 0), 3))
+	bar.add_theme_stylebox_override("fill", ToonTheme.box(fill, ToonTheme.COLOR_INK, 6, 2))
 	for s: String in ["background", "fill"]:
 		var sb: StyleBoxFlat = bar.get_theme_stylebox(s) as StyleBoxFlat
 		sb.content_margin_top = 0.0
@@ -255,13 +263,13 @@ func _vbox(parent: PanelContainer) -> VBoxContainer:
 
 
 func _build_inspector() -> void:
-	_inspector_card = _card(ShopStyle.COLOR_ACCENT)
+	_inspector_card = _card(ToonTheme.COLOR_ACCENT)
 	_inspector_card.name = "InspectorCard"
 	var v: VBoxContainer = _vbox(_inspector_card)
-	_inspector_title = _title_row(v, ICON_INSPECTOR, ShopStyle.COLOR_ACCENT)
-	_inspector_desc = ShopStyle.label(15, ShopStyle.COLOR_TEXT, true)
+	_inspector_title = _title_row(v, ICON_INSPECTOR, ToonTheme.COLOR_ACCENT)
+	_inspector_desc = ToonTheme.label(15, ToonTheme.COLOR_TEXT, true)
 	v.add_child(_inspector_desc)
-	_inspector_effect = ShopStyle.label(15, ShopStyle.COLOR_GOOD, true)
+	_inspector_effect = ToonTheme.label(15, ToonTheme.COLOR_GOOD, true)
 	v.add_child(_inspector_effect)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -271,12 +279,12 @@ func _build_inspector() -> void:
 	clock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	clock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(clock)
-	_inspector_left = ShopStyle.label(14, ShopStyle.COLOR_MUTED)
+	_inspector_left = ToonTheme.label(14, ToonTheme.COLOR_MUTED)
 	row.add_child(_inspector_left)
-	_inspector_bar = _bar(ShopStyle.COLOR_ACCENT)
+	_inspector_bar = _bar(ToonTheme.COLOR_ACCENT)
 	row.add_child(_inspector_bar)
 	v.add_child(row)
-	_bribe_button = ShopStyle.buy_button(200.0)
+	_bribe_button = ToonTheme.buy_button(200.0)
 	_bribe_button.name = "BribeButton"
 	_bribe_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bribe_button.pressed.connect(_on_bribe)
@@ -284,23 +292,23 @@ func _build_inspector() -> void:
 
 
 func _build_bonus() -> void:
-	_bonus_card = _card(ShopStyle.COLOR_GOOD)
+	_bonus_card = _card(ToonTheme.COLOR_GOOD)
 	_bonus_card.name = "BonusCard"
 	var v: VBoxContainer = _vbox(_bonus_card)
-	_bonus_label = _title_row(v, ICON_INSPECTOR, ShopStyle.COLOR_GOOD)
+	_bonus_label = _title_row(v, ICON_INSPECTOR, ToonTheme.COLOR_GOOD)
 	_bonus_label.add_theme_font_size_override("font_size", 15)
-	_bonus_bar = _bar(ShopStyle.COLOR_GOOD)
+	_bonus_bar = _bar(ToonTheme.COLOR_GOOD)
 	v.add_child(_bonus_bar)
 
 
 func _build_resistance() -> void:
-	_resistance_card = _card(Color(0.85, 0.3, 0.25, 0.8))
+	_resistance_card = _card(ToonTheme.COLOR_CORAL)
 	_resistance_card.name = "ResistanceCard"
 	var v: VBoxContainer = _vbox(_resistance_card)
-	_resistance_title = _title_row(v, ICON_RESISTANCE, Color(1.0, 0.6, 0.5))
-	_resistance_desc = ShopStyle.label(15, ShopStyle.COLOR_TEXT, true)
+	_resistance_title = _title_row(v, ICON_RESISTANCE, ToonTheme.COLOR_BAD)
+	_resistance_desc = ToonTheme.label(15, ToonTheme.COLOR_TEXT, true)
 	v.add_child(_resistance_desc)
-	_resistance_effect = ShopStyle.label(15, Color(1.0, 0.6, 0.5), true)
+	_resistance_effect = ToonTheme.label(15, ToonTheme.COLOR_BAD, true)
 	v.add_child(_resistance_effect)
 	_expire_row = HBoxContainer.new()
 	_expire_row.add_theme_constant_override("separation", 8)
@@ -310,15 +318,21 @@ func _build_resistance() -> void:
 	clock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	clock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_expire_row.add_child(clock)
-	_expire_label = ShopStyle.label(14, ShopStyle.COLOR_MUTED)
+	_expire_label = ToonTheme.label(14, ToonTheme.COLOR_MUTED)
 	_expire_row.add_child(_expire_label)
 	_expire_bar = _bar(Color(1.0, 0.6, 0.5))
 	_expire_row.add_child(_expire_bar)
 	v.add_child(_expire_row)
-	_pay_button = ShopStyle.buy_button(200.0)
+	_pay_button = ToonTheme.buy_button(200.0)
 	_pay_button.name = "PayButton"
 	_pay_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pay_button.pressed.connect(_on_pay)
-	v.add_child(_pay_button)
-	_pay_note = ShopStyle.label(13, ShopStyle.COLOR_MUTED, true)
+	var pay_row: HBoxContainer = HBoxContainer.new()
+	pay_row.add_theme_constant_override("separation", 8)
+	var cap: PanelContainer = ToonTheme.key_cap("F", 20)
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pay_row.add_child(cap)
+	pay_row.add_child(_pay_button)
+	v.add_child(pay_row)
+	_pay_note = ToonTheme.label(13, ToonTheme.COLOR_MUTED, true)
 	v.add_child(_pay_note)

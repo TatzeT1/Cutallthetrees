@@ -99,3 +99,41 @@ func test_effect_numbers_in_descriptions_match_balance() -> void:
 				assert_true(word in expected, "%s: „%s“ passt zu keinem Effekt" % [u.id, word])
 		checked += 1
 	assert_gt(checked, 50, "plausible Anzahl geprüfter Beschreibungen")
+
+
+func _gd_files(dir_path: String, out: PackedStringArray) -> void:
+	var dir: DirAccess = DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for sub: String in dir.get_directories():
+		_gd_files(dir_path.path_join(sub), out)
+	for f: String in dir.get_files():
+		if f.ends_with(".gd"):
+			out.append(dir_path.path_join(f))
+
+
+## M5: Jeder wörtliche Key in tr("…") unter src/ steht in strings.csv (kein hart codierter
+## Text rutscht als „Key“ durch, kein Tippfehler zeigt im Spiel den Key statt des Texts).
+func test_literal_keys_in_source_exist() -> void:
+	var rows: Dictionary[String, PackedStringArray] = _read_csv()
+	var re: RegEx = RegEx.create_from_string('\\btr\\("([A-Z][A-Z0-9_]+)"\\)')
+	var files: PackedStringArray = []
+	_gd_files("res://src", files)
+	var found: int = 0
+	var missing: PackedStringArray = []
+	for path: String in files:
+		var text: String = FileAccess.get_file_as_string(path)
+		for m: RegExMatch in re.search_all(text):
+			found += 1
+			if not rows.has(m.get_string(1)):
+				missing.append("%s: %s" % [path.get_file(), m.get_string(1)])
+	assert_gt(found, 50, "Keys im Quelltext gefunden")
+	assert_eq(missing, PackedStringArray(), "fehlende Keys")
+	for key: String in [
+		"MENU_TITLE", "MENU_VOL_MASTER", "MENU_VOL_MUSIC", "MENU_VOL_SFX", "MENU_VOL_AMBIENCE"
+	]:
+		assert_true(rows.has(key) and rows[key][1] != "", "%s mit DE-Text" % key)
+	for sid: String in Credits.SECTION_IDS:
+		assert_true(rows.has("LICENSE_SECTION_" + sid.to_upper()), "Abschnitt %s" % sid)
+	for key: String in LicenseScreen.TAB_KEYS:
+		assert_true(rows.has(key), key)

@@ -32,9 +32,7 @@ func _init() -> void:
 	add_child(center)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "Panel"
-	var style: StyleBoxFlat = ShopStyle.box(
-		Color(0.06, 0.09, 0.07, 0.96), ShopStyle.COLOR_BORDER, 12
-	)
+	var style: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER, 22)
 	style.content_margin_left = 26.0
 	style.content_margin_right = 26.0
 	style.content_margin_top = 20.0
@@ -53,21 +51,21 @@ func _init() -> void:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	head.add_child(icon)
-	_title = ShopStyle.label(26, ShopStyle.COLOR_ACCENT, true)
+	_title = ToonTheme.label(26, ToonTheme.COLOR_ACCENT, true)
 	head.add_child(_title)
 	v.add_child(head)
-	_intro = ShopStyle.label(16, ShopStyle.COLOR_TEXT, true)
+	_intro = ToonTheme.label(16, ToonTheme.COLOR_TEXT, true)
 	v.add_child(_intro)
 	_grid = GridContainer.new()
 	_grid.columns = 2
 	_grid.add_theme_constant_override("h_separation", 18)
 	_grid.add_theme_constant_override("v_separation", 6)
 	v.add_child(_grid)
-	_notes = ShopStyle.label(15, ShopStyle.COLOR_GOOD, true)
+	_notes = ToonTheme.label(15, ToonTheme.COLOR_GOOD, true)
 	v.add_child(_notes)
-	_outro = ShopStyle.label(14, ShopStyle.COLOR_MUTED, true)
+	_outro = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true)
 	v.add_child(_outro)
-	_ok = ShopStyle.buy_button(260.0)
+	_ok = ToonTheme.buy_button(260.0)
 	_ok.name = "OkButton"
 	_ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_ok.pressed.connect(close)
@@ -139,10 +137,10 @@ func notes_text() -> String:
 
 
 func _row(caption: String, value: String) -> void:
-	var a: Label = ShopStyle.label(16, ShopStyle.COLOR_MUTED)
+	var a: Label = ToonTheme.label(16, ToonTheme.COLOR_MUTED)
 	a.text = caption
 	_grid.add_child(a)
-	var b: Label = ShopStyle.label(17, ShopStyle.COLOR_TEXT)
+	var b: Label = ToonTheme.label(17, ToonTheme.COLOR_TEXT)
 	b.text = value
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
