@@ -352,6 +352,18 @@ Gesamt Crews ≤ 0,45 Mio. Dreiecke im schlimmsten Fall. KayKit Character Animat
 - `normal(x, z)`, `slope(x, z)`, `water_depth(x, z)`, `ray_hit(from, dir, max)` (Schrittverfahren mit Bisektion) für Picking und Bewegung.
 - Tests: Kachel nahtlos; Parität CPU-Formel ↔ Shader-Uniforms (wie beim Rodungsmuster); Schutzzone; Flächenanteile Wasser 2–4 %, Fels 1–3 %; `ray_hit` gegen analytische Fälle; Determinismus je Seed.
 
+### 6.1b Nachtrag nach User-Feedback zu den Gelände-Screenshots (2026-11-29, verbindlich)
+
+1. **Fehler – Flüsse und Seen enden an der Rodung:** Wasser ist eine Eigenschaft des Geländes, nicht des Waldes. Flüsse und Seen müssen unabhängig vom Rodungszustand durchgehend sichtbar sein (im Wald, auf gerodeter Fläche, in allen Höhen/LOD-Ebenen, Boden-Impostor eingeschlossen) und überall dieselbe Lage haben (CPU = GPU). Uferstreifen auch auf gerodeter Fläche (Schlamm/Sand). Test: Stichproben an Punkten mit `Terrain.water` müssen in allen Darstellungsebenen Wasser zeigen.
+2. **Echte Höhenlandschaft statt fast flacher Ebene:** Der User wünscht „Terrain-Feeling“ mit höheren Gebieten und Bergen, gern auch Schnee, „ein bisschen wie Minecraft, aber größer“ (gemeint: abwechslungsreiche, dramatische Landschaft zum Erkunden, keine Voxel). Umsetzung:
+   - **Regionen/Biome über große Distanzen** (deterministisch aus dem Seed, in `terrain.gd`): Tiefland mit sanften Hügeln und Flussarmen rund um den Start (bleibt gut begehbar), **Hochland mit Tafelbergen** (Guayana-Motiv) und am fernen Rand ein **Gebirgszug mit Gipfeln und Schneekappen** (Anden-Motiv). Höhen stilisiert und gut spürbar: Hügel 20–80 m, Tafelberge 150–400 m mit Steilwänden, Gebirge 800–2.500 m.
+   - **Höhenstufen im Bewuchs:** Tieflandregenwald → Bergnebelwald (dichter, moosiger, kleinere Bäume) → Hochgras/Fels → Schnee über der Schneegrenze; keine Bäume oberhalb der Baumgrenze (Baumzahl-Abweichung wie bei Wasser über `forest_cells` erfassen, Rodungsmuster bleibt unverändert).
+   - **Begehbarkeit:** Spieler läuft Hänge bis ~35° hoch, steiler rutscht er ab; Sprung hilft über Stufen; Fahrzeuge (Teil 3) überwinden mehr, Flugzeuge alles. Wasserfälle an Tafelberg-Kanten, Felsbrocken und Geröll an Hängen (Kenney/Quaternius/KayKit-Felsen).
+   - **Optik:** Cartoon-Felswände mit Schichtbändern (Toon-Shading), Schnee weiß-bläulich, Nebel in Tälern; aus dem Heli und zu Fuß reizvoll.
+   - **Leistung:** Clipmap muss die größeren Höhen ohne Löcher/Popping darstellen; Fernsicht auf Gebirge über Silhouetten im Horizont-Ring.
+   - **Screenshots (Pflicht):** zu Fuß am Hang mit Blick ins Tal, Tafelberg mit Wasserfall, Gebirge mit Schneekappen aus dem Heli, Fluss durchgehend über Wald- und Rodungsfläche.
+3. **Kamera-Hinweis:** Die Luftbilder entstehen bis Teil 3 über den Debug-Freiflug; im Spiel sieht man die Höhe später aus Hubschrauber/Flugzeug. Zu Fuß muss das Gelände genauso überzeugen.
+
 ### 6.2 Verträglichkeit mit Rodungsmuster und Picking
 
 - Das Rodungsmuster ist eine Funktion von `(x, z)` und bleibt unberührt. Die Fläche-zu-gefällt-Tabelle und alle Monte-Carlo-Tests gelten weiter.
