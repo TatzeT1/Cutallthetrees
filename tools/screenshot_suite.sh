@@ -58,16 +58,35 @@ SUITE_STATES=(
 #   build/screenshots/stufe<s>_<standort>_<000|050|100>_de_1280x720.png
 SUITE_SERIES_NAMES=(zu_fuss kabine hubsteiger hubschrauber kleinflugzeug frachtflugzeug ballon kapsel station)
 SUITE_SERIES_PCTS=(0 50 100)
+# M5 Teil B: typischer Produzentenbestand je Stufe (etwa eine neue Produzentenstufe je
+# Aufstiegsstufe), damit die Maschinen-Statisten im Diorama zu sehen sind.
+SUITE_SERIES_BOUGHT=(
+  "p1:3"
+  "p1:20,p2:6"
+  "p1:40,p2:20,p3:6"
+  "p1:60,p2:30,p3:15,p4:6"
+  "p1:80,p2:50,p3:25,p4:12,p5:6"
+  "p1:100,p2:70,p3:40,p4:25,p5:12,p6:6"
+  "p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8"
+  "p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6"
+  "p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4"
+)
 
 # Weitere Ego-Zustände: Aufstiegsfahrt (Hinweistext) in DE und EN; M3 Teil C: Fall-Animation
-# mit fliehendem Tier, Werkzeug-Schwung und Motorsäge.
+# mit fliehendem Tier, Werkzeug-Schwung und Motorsäge; M5 Teil B: Fällkopf der Kabine im Schnitt.
 # Name | gefällte Bäume | Sprachen | weitere Argumente
 SUITE_STAGES=(
   "aufstieg_fahrt|5e4|de,en|--ascent=0.5"
   "faellen_fall_tier|500|de|--fall=0.75"
   "werkzeug_stahlaxt_schwung|500|de|--tool=2 --swing=0.1"
   "werkzeug_motorsaege|500|de|--tool=3"
+  "kabine_faellkopf_schnitt|6000|de|--swing=0.3 --bought=p1:20,p2:6"
 )
+
+# M5: Farbpaletten-Atlas (headless, kein Rendering nötig).
+run_step "7 Screenshots: palette_atlas" "$LOG_DIR/7_shots_palette_atlas.log" -- \
+  "$GODOT" --headless --audio-driver Dummy -s res://tools/palette_atlas.gd -- --out="$SHOT_DIR/palette_atlas.png"
+grep -E '^PALETTE' "$LOG_DIR/7_shots_palette_atlas.log" | sed 's/^/    /'
 
 export LIBGL_ALWAYS_SOFTWARE=1
 for i in "${!SUITE_SERIES_NAMES[@]}"; do
@@ -77,7 +96,7 @@ for i in "${!SUITE_SERIES_NAMES[@]}"; do
     run_step "7 Screenshots: $name" "$LOG_DIR/7_shots_$name.log" -- \
       xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
       res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR/$name" \
-      --sizes=1280x720 --locales=de --stage="$stage:$pct" --shop=closed
+      --sizes=1280x720 --locales=de --stage="$stage:$pct" --shop=closed --bought="${SUITE_SERIES_BOUGHT[$i]}"
     grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_$name.log" | sed 's/^/    /'
   done
 done

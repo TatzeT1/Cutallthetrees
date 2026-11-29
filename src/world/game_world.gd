@@ -55,6 +55,10 @@ var look: WorldLook = WorldLook.new()
 ## Fällen: umkippende Bäume, Späne, Staub ([FellingEffects]); fliehende Tiere.
 var effects: FellingEffects = null
 var animals: FleeingAnimals = null
+## Wolkenschicht und Atmosphärensaum über dem Boden ([SkyShells], M5).
+var shells: SkyShells = null
+## Maschinen-Statisten im Diorama nach Produzentenbestand ([MachineExtrasView], M5).
+var extras: MachineExtrasView = null
 
 var _thresholds: PackedFloat64Array = PackedFloat64Array()
 var _hover_acc: float = 0.0
@@ -65,7 +69,6 @@ var _jump_pending: bool = true
 ## true, solange [method sync] läuft (verhindert erneuten Eintritt über
 ## [signal FirstPersonRig.flight_finished]).
 var _syncing: bool = false
-var _space_applied: float = -1.0
 var _scale_sent: Vector3 = Vector3(-1.0, -1.0, -1.0)
 
 @onready var renderer: ForestRenderer = $ForestRenderer
@@ -80,6 +83,14 @@ func _ready() -> void:
 	effects.impact.connect(_on_fall_impact)
 	animals = FleeingAnimals.new()
 	add_child(animals)
+	shells = SkyShells.new()
+	shells.name = "SkyShells"
+	add_child(shells)
+	shells.build(renderer.ground_material())
+	extras = MachineExtrasView.new()
+	extras.name = "MachineExtras"
+	add_child(extras)
+	extras.build(renderer.map, renderer.pattern)
 	rig.vantage_changed.connect(_on_vantage_changed)
 	rig.flight_started.connect(_on_flight_started)
 	rig.flight_finished.connect(_on_flight_finished)
@@ -125,6 +136,12 @@ func _sync_now(jump: bool) -> void:
 			rig.apply_vantage(vp)
 	_jump_pending = false
 	renderer.set_felled_trees(session.state.felled, _thresholds)
+	shells.set_clear_radius(renderer.clear_radius)
+	extras.update(
+		MachineExtras.counts(extras.kinds, session.state, view.stage),
+		view.stage,
+		renderer.clear_radius
+	)
 	var fresh: PackedInt32Array = renderer.take_felled()
 	if jumped:
 		effects.clear()
@@ -132,6 +149,7 @@ func _sync_now(jump: bool) -> void:
 	elif not rig.is_flying() and _individual_trees():
 		_animate_felling(fresh)
 	rig.set_tool_level(session.state.tool_level)
+	rig.set_tool_hidden(session.is_finished())
 	var mood: WorldMood = WorldMood.compute(session.state.felled, session.defs.target_trees)
 	if look.set_mood(mood):
 		renderer.set_mood(mood)
@@ -413,9 +431,10 @@ func _apply_view() -> void:
 	if sun != null:
 		var near_ground: bool = rig.current_eye_height() <= SHADOW_MAX_EYE_HEIGHT
 		if sun.shadow_enabled != near_ground:
-			sun.shadow_enabled = near_ground
+			look.set_shadows(near_ground)
 	var space: float = rig.space_factor()
-	look.apply(rig.fog_density(), space)
-	if absf(space - _space_applied) >= 1e-4:
-		_space_applied = space
-		renderer.set_atmosphere(smoothstep(0.5, 0.95, space))
+	var eye_h: float = rig.current_eye_height()
+	look.apply(rig.fog_density(), space, eye_h)
+	shells.follow(rig.camera().global_position, renderer.ground_half_size())
+	var sun_dir: Vector3 = sun.global_transform.basis.z if sun != null else Vector3.UP
+	shells.apply(eye_h, space, sun_dir)

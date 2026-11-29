@@ -276,8 +276,9 @@ func test_next_stage_during_ride_starts_one_ride() -> void:
 
 func test_all_stages_set_camera_and_sky() -> void:
 	var th: PackedFloat64Array = GameManager.defs.zoom_thresholds()
-	var sky: ProceduralSkyMaterial = world.environment.environment.sky.sky_material
-	var top_day: Color = sky.sky_top_color
+	world._process(0.016)
+	var top_day: Color = world.look.sky_colors()[0]
+	var prev_stage: float = -1.0
 	for i: int in th.size():
 		GameManager.session.state.felled = th[i] * 0.5
 		world.sync(true)
@@ -285,7 +286,7 @@ func test_all_stages_set_camera_and_sky() -> void:
 		var vp: VantagePoint = VantagePoint.for_stage(i)
 		assert_eq(world.rig.vantage.id, vp.id)
 		assert_almost_eq(_cam().global_position.y, vp.eye_height, vp.eye_height * 1e-4)
-		var expected_fog: float = world.look.fog_density_for(vp.fog_density)
+		var expected_fog: float = world.look.fog_density_for(vp.fog_density, vp.space)
 		assert_almost_eq(
 			world.environment.environment.fog_density, expected_fog, expected_fog * 1e-4
 		)
@@ -296,14 +297,59 @@ func test_all_stages_set_camera_and_sky() -> void:
 		assert_eq(
 			sun.shadow_enabled, vp.eye_height <= GameWorld.SHADOW_MAX_EYE_HEIGHT, "Schatten nur nah"
 		)
-	assert_lt(sky.sky_top_color.v, top_day.v * 0.3, "Orbitalstation: dunkler Himmel")
+		assert_almost_eq(world.look.stage_f, float(i), 1e-3, "%s: Standort-Look der Stufe" % vp.id)
+		assert_gt(world.look.stage_f, prev_stage)
+		prev_stage = world.look.stage_f
+	assert_lt(world.look.sky_colors()[0].v, top_day.v * 0.3, "Orbitalstation: dunkler Himmel")
 	var fresh: Node = MAIN.instantiate()
 	var scene_env: Environment = (
 		(fresh.get_node("World/WorldEnvironment") as WorldEnvironment).environment
 	)
-	var scene_sky: ProceduralSkyMaterial = scene_env.sky.sky_material as ProceduralSkyMaterial
-	assert_eq(scene_sky.sky_top_color, top_day, "Szene-Ressource bleibt unverändert")
+	var scene_sky: ShaderMaterial = scene_env.sky.sky_material as ShaderMaterial
+	assert_not_null(scene_sky, "Cartoon-Himmel als Sky-Shader")
+	assert_eq(
+		scene_sky.get_shader_parameter("sky_top") as Color,
+		Palette.STAGE_LOOKS[0][0],
+		"Szene-Ressource bleibt unverändert (Tag, Stufe 1)"
+	)
 	fresh.free()
+
+
+func test_sun_brightness_matches_with_and_without_shadows() -> void:
+	world._process(0.016)
+	var sun: DirectionalLight3D = world.get_node("Sun") as DirectionalLight3D
+	assert_true(sun.shadow_enabled, "zu Fuß mit Schatten")
+	var with_shadow: float = sun.light_energy
+	world.look.set_shadows(false)
+	assert_false(sun.shadow_enabled)
+	assert_almost_eq(
+		sun.light_energy,
+		with_shadow * WorldLook.NO_SHADOW_SUN_GAIN,
+		1e-6,
+		"Ausgleich ohne Schatten"
+	)
+	world.look.set_shadows(true)
+	assert_almost_eq(sun.light_energy, with_shadow, 1e-6)
+
+
+func test_sky_shells_follow_altitude() -> void:
+	world._process(0.016)
+	assert_false(world.shells.clouds.visible, "zu Fuß keine Wolkenschicht")
+	assert_false(world.shells.atmosphere.visible)
+	GameManager.session.state.felled = GameManager.defs.zoom_thresholds()[8] * 0.5
+	world.sync(true)
+	world._process(0.016)
+	assert_true(world.shells.clouds.visible, "Orbit: Wolken")
+	assert_true(world.shells.atmosphere.visible, "Orbit: Atmosphärensaum")
+	var gm: ShaderMaterial = world.renderer.ground_material()
+	assert_almost_eq(gm.get_shader_parameter("cloud_shadow") as float, 1.0, 1e-6)
+	assert_almost_eq(gm.get_shader_parameter("limb_haze") as float, 1.0, 1e-6)
+	assert_almost_eq(
+		gm.get_shader_parameter("cloud_clear_radius") as float,
+		minf(world.renderer.clear_radius, 1e30),
+		1.0,
+		"Wolken kennen die Rodung"
+	)
 
 
 func test_pitch_is_clamped() -> void:
@@ -485,8 +531,7 @@ func test_mood_follows_progress() -> void:
 	assert_almost_eq(world.look.mood.progress, m.progress, 1e-9)
 	assert_lt(env.adjustment_saturation, sat_start, "später entsättigt")
 	assert_ne(env.fog_light_color, fog_start, "Smog färbt den Dunst")
-	var sun: DirectionalLight3D = world.get_node("Sun") as DirectionalLight3D
-	assert_lt(sun.light_energy, 1.25, "Sonne schwächer im Smog")
+	assert_lt(m.sun_energy_scale, 1.0, "Sonne schwächer im Dunst")
 
 
 func test_forest_click_from_height_makes_smoke() -> void:

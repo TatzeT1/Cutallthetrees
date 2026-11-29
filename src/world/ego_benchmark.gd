@@ -12,6 +12,10 @@ extends Node
 ## benchmark_latest.*). fps unter llvmpipe/Xvfb sind bedeutungslos (Plan 1.4).
 
 const DEFAULT_OUT: String = "user://benchmark"
+## Bestand je Produzent P1–P9 im Benchmark: genug, damit jede Statisten-Art ihre
+## Höchstzahl erreicht (P10 bleibt aus, sonst begänne das Nanobot-Finale).
+const EXTRAS_STOCK: int = 1000
+const EXTRAS_PRODUCERS: int = 9
 
 var world: GameWorld
 var banner: Label
@@ -42,6 +46,9 @@ static func requested(args: PackedStringArray) -> bool:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Die Spielzeit steht, damit der Produzentenbestand der Statisten (M5) den Fortschritt
+	# nicht verschiebt.
+	GameManager.frozen = true
 	_run = BenchmarkRun.new(measure_s)
 	_run.start()
 	print("BENCH_SCENARIOS: %d" % _run.scenarios.size())
@@ -92,6 +99,9 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 		return
 	var st: GameState = GameManager.session.state
 	st.felled = sc.felled
+	# Schlimmster Fall der Maschinen-Statisten (M5 Teil B): jede Art bei ihrer Höchstzahl.
+	for i: int in EXTRAS_PRODUCERS:
+		st.bought["p%d" % (i + 1)] = EXTRAS_STOCK
 	world.rig.position = Vector3.ZERO
 	world.renderer.set_lod_enabled(sc.lod)
 	world.sync(true)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://src/world/game_world.gd" id="2_world"]
@@ -16,14 +16,14 @@
 [ext_resource type="Script" path="res://src/ui/quarterly_dialog.gd" id="14_report"]
 [ext_resource type="Script" path="res://src/ui/finale_vignette.gd" id="15_vignette"]
 [ext_resource type="Script" path="res://src/ui/end_screen.gd" id="16_end"]
+[ext_resource type="Shader" path="res://src/world/shaders/cartoon_sky.gdshader" id="17_sky"]
 
-[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.2, 0.46, 0.86, 1)
-sky_horizon_color = Color(0.72, 0.85, 0.9, 1)
-sky_curve = 0.12
-ground_bottom_color = Color(0.3, 0.38, 0.3, 1)
-ground_horizon_color = Color(0.72, 0.85, 0.9, 1)
-sun_angle_max = 20.0
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("17_sky")
+shader_parameter/sky_top = Color(0.29, 0.64, 0.95, 1)
+shader_parameter/sky_horizon = Color(0.78, 0.95, 0.93, 1)
+shader_parameter/ground_horizon = Color(0.78, 0.95, 0.93, 1)
+shader_parameter/ground_bottom = Color(0.26, 0.45, 0.17, 1)
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_mat")
@@ -31,16 +31,17 @@ sky_material = SubResource("sky_mat")
 [sub_resource type="Environment" id="env"]
 background_mode = 2
 sky = SubResource("sky")
-ambient_light_source = 3
-ambient_light_energy = 0.55
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.8, 0.95, 1)
+ambient_light_energy = 0.3
 tonemap_mode = 0
 tonemap_exposure = 0.95
 fog_enabled = true
-fog_light_color = Color(0.58, 0.76, 0.8, 1)
+fog_light_color = Color(0.62, 0.86, 0.8, 1)
 fog_density = 0.011
 fog_sky_affect = 0.0
 adjustment_enabled = true
-adjustment_saturation = 1.12
+adjustment_saturation = 1.15
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -53,7 +54,7 @@ environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="World"]
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
-light_color = Color(1, 0.94, 0.84, 1)
+light_color = Color(1, 0.95, 0.84, 1)
 light_energy = 1.25
 shadow_enabled = true
 directional_shadow_mode = 1

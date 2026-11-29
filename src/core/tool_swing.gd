@@ -7,14 +7,27 @@ extends RefCounted
 ##   Treffer liegt bei [constant AXE_HIT]), federnd zurück.
 ## - **Motorsäge** ([constant Style.SAW]): nach vorn drücken und rütteln, solange der Schnitt
 ##   dauert.
+## - **Fällkopf** ([constant Style.GRAPPLE], Harvester-Kabine, M5): der Kranarm nickt zum
+##   Stamm, der Kopf rüttelt beim Sägen und federt zurück.
+## - **Tablet** ([constant Style.TABLET], ab dem Hubsteiger, M5): kurzes Antippen, das Gerät
+##   wippt nach hinten, der Knopf sinkt ein.
 ## - **Gehen** ([method bob]): leichtes Wippen im Schritt, im Stand fast still (Atmen).
+##
+## Welches Werkzeug eine Aufstiegsstufe zeigt, sagt [method kind_for] (M5 Teil B).
 
-enum Style { AXE, SAW }
+enum Style { AXE, SAW, GRAPPLE, TABLET }
+## Werkzeug im Bild: Axt bzw. Motorsäge (zu Fuß), Fällkopf am Kranarm (Kabine, Teil des
+## Cockpitrahmens), Tablet (ab dem Hubsteiger).
+enum Kind { AXE, SAW, HARVESTER, TABLET }
 
 const AXE_WINDUP: float = 0.08
 const AXE_HIT: float = 0.15
 const AXE_DURATION: float = 0.42
 const SAW_DURATION: float = 0.36
+const GRAPPLE_DURATION: float = 0.7
+const TABLET_DURATION: float = 0.3
+## Klick-Werkzeuge in balance.json (0..3); ab dieser Stufe die Motorsäge.
+const SAW_LEVEL: int = 3
 
 
 ## Abweichung von der Ruhelage.
@@ -27,13 +40,52 @@ class Pose:
 
 
 static func duration(style: Style) -> float:
-	return AXE_DURATION if style == Style.AXE else SAW_DURATION
+	match style:
+		Style.AXE:
+			return AXE_DURATION
+		Style.SAW:
+			return SAW_DURATION
+		Style.GRAPPLE:
+			return GRAPPLE_DURATION
+		_:
+			return TABLET_DURATION
+
+
+## Werkzeug der Aufstiegsstufe [param stage] (0-basiert) beim Klick-Werkzeug
+## [param tool_level] (Index in tools aus balance.json): zu Fuß Axt bzw. ab
+## [constant SAW_LEVEL] die Motorsäge, in der Kabine der Fällkopf, darüber das Tablet.
+static func kind_for(stage: int, tool_level: int) -> Kind:
+	if stage <= 0:
+		return Kind.SAW if tool_level >= SAW_LEVEL else Kind.AXE
+	if stage == 1:
+		return Kind.HARVESTER
+	return Kind.TABLET
+
+
+## Bewegungsart zu einem Werkzeug.
+static func style_for(kind: Kind) -> Style:
+	match kind:
+		Kind.AXE:
+			return Style.AXE
+		Kind.SAW:
+			return Style.SAW
+		Kind.HARVESTER:
+			return Style.GRAPPLE
+		_:
+			return Style.TABLET
 
 
 ## Pose zum Zeitpunkt [param t] (s seit dem Klick); außerhalb der Dauer die Ruhelage.
 static func pose(style: Style, t: float) -> Pose:
 	var p: Pose = Pose.new()
 	if t <= 0.0 or t >= duration(style):
+		return p
+	if style == Style.GRAPPLE:
+		return _grapple(t)
+	if style == Style.TABLET:
+		var k: float = sin(clampf(t / TABLET_DURATION, 0.0, 1.0) * PI)
+		p.rotation = Vector3(0.12 * k, 0.0, 0.0)
+		p.offset = Vector3(0.0, -0.006 * k, 0.012 * k)
 		return p
 	if style == Style.SAW:
 		var u: float = t / SAW_DURATION
@@ -70,6 +122,19 @@ static func bob(phase: float, moving: float, time: float) -> Vector3:
 	var walk: Vector3 = Vector3(cos(step) * 0.012, -absf(sin(step)) * 0.018, 0.0) * m
 	var breathe: Vector3 = Vector3(0.0, sin(time * 1.6) * 0.004, 0.0) * (1.0 - m)
 	return walk + breathe
+
+
+## Fällkopf: zum Stamm nicken (Drehung um x nach unten), sägen (Rütteln), zurückfedern.
+static func _grapple(t: float) -> Pose:
+	var p: Pose = Pose.new()
+	var u: float = t / GRAPPLE_DURATION
+	var reach: float = sin(minf(u * 1.6, 1.0) * PI * 0.5)
+	if u > 0.62:
+		reach = 1.0 - _ease_out((u - 0.62) / 0.38)
+	var cut: float = sin(clampf((u - 0.2) / 0.45, 0.0, 1.0) * PI)
+	p.rotation = Vector3(-0.22 * reach, 0.0, sin(t * 140.0) * 0.012 * cut)
+	p.offset = Vector3(sin(t * 190.0) * 0.015 * cut, -0.25 * reach, -0.35 * reach)
+	return p
 
 
 static func _ease_out(x: float) -> float:

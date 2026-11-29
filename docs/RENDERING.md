@@ -1,6 +1,6 @@
-# Rendering – Messwerte je Aufstiegsstufe (M3)
+# Rendering – Messwerte je Aufstiegsstufe (M3, M5)
 
-Stand: 2026-11-28 (M3 Teil D). Quelle: Ego-Benchmark (`kahlschlag -- --benchmark`,
+Stand: 2026-11-28 (M3 Teil D, Nachmessungen M5 Teil A und Teil B siehe unten). Quelle: Ego-Benchmark (`kahlschlag -- --benchmark`,
 `src/world/ego_benchmark.gd`, Szenarien in `src/world/benchmark_run.gd`).
 
 ## Wie gemessen wurde
@@ -76,7 +76,9 @@ Atmosphären-Hülle.
 | Stümpfe, liegende Stämme | bis 150 m | Kenney (96 / 120) |
 | Unterholz | bis 55 m | Quaternius Farn, Großblatt, Blütenbusch, Blumen (288–1.368) |
 | Baumgruppen-Kacheln | 360 m – 16,9 km | 8 Kenney-Kronen bzw. Kronendach-Hügel (~40) |
-| Boden | bis zur Fernebene | Polar-Gitter (~37.000), Shader zeichnet Rodung, Felder, Kronendach |
+| Boden | bis zur Fernebene | Polar-Gitter (~37.000), Shader zeichnet Rodung, Felder, Kronendach, Wolkenschatten |
+| Wolkenschicht (M5) | ab Frachtflugzeug, bis zur Fernebene | Polar-Gitter (~16.000), halbtransparent |
+| Atmosphären-Hülle | ab Kapsel | Polar-Gitter (~16.000), additiv |
 
 Budgets je Modell stehen in `data/asset_map.json` (`max_triangles`), ein GUT-Test
 (`test_asset_map.gd`) prüft sie.
@@ -97,20 +99,102 @@ Budgets je Modell stehen in `data/asset_map.json` (`max_triangles`), ein GUT-Tes
 - Ego-Benchmark mit Start, Mitte und Ende jeder Stufe (31 Szenarien) und neuer Spalte
   `avg_shadow_triangles` in der CSV.
 
+## Änderungen in M5 Teil A (Farbpalette, Licht, Look)
+
+Nachmessung mit demselben Aufruf (2 s je Szenario, llvmpipe, 1600 × 900). Die Dreieckszahlen
+sind praktisch unverändert; neu sind nur die Wolkenschicht (Polar-Gitter 128 × 64 ≈ 16.000
+Dreiecke, ab dem Frachtflugzeug sichtbar) und die verschobene Atmosphären-Hülle (gleiches Gitter,
+ab der Kapsel).
+
+| Szenario | sichtbar (Mio.) M3 → M5 | Draw-Calls M3 → M5 | Schatten (Mio.) M3 → M5 |
+|---|---|---|---|
+| `foot_start` | 1,73 → 1,68 | 223 → 215 | 0,74 → 0,74 |
+| `foot_canopy` | 1,71 → 1,70 | 218 → 216 | 0,70 → 0,70 |
+| `foot_felling` | 1,10 → 1,08 | 238 → 231 | 0,32 → 0,30 |
+| `cabin_start` | 1,01 → 1,01 | 214 → 215 | 0,19 → 0,19 |
+| `lift_start` | 0,79 → 0,78 | 127 → 123 | – |
+| `heli_start` | 0,39 → 0,39 | 77 → 80 | – |
+| `cargo_start` / `_mid` | 0,15 / 0,04 → 0,16 / 0,06 | 31 / 12 → 31 / 14 | – |
+| `balloon_*` | 0,04 → 0,05 | 6 → 7 | – |
+| `capsule_*` / `station_*` | 0,08 / 0,07 → 0,07 / 0,07 | 7 / 8 → 8 / 9 | – |
+
+**Weiter alle Szenarien mit LOD unter 3 Mio. Dreiecken inklusive Schattenpass** (teuerster Fall
+`foot_start` 1,68 + 0,74 = 2,42 Mio.).
+
+Was sich an der **Pixel-Last** ändert (nur lokal messbar, Playtest #4):
+- **Toon-Licht** (`src/world/shaders/toon_light.gdshaderinc`) als eigene `light()`-Funktion in
+  Boden-, Laub- und Mesh-Shadern: etwa so teuer wie Lambert.
+- **Boden-Shader:** Kronendach mit 4 statt 7 Voronoi-Ebenen (billiger), dafür Patchwork-Felder,
+  Straßenprofil, Wolkenschatten (8 Rauschwerte, nur ab dem Frachtflugzeug) und Erdrand-Dunst.
+- **Wolkenschicht:** ein halbtransparentes Vollbild-Gitter mit zweimal 6 Rauschwerten je
+  Bildpunkt, nur ab dem Frachtflugzeug (dort zeichnet sonst fast nur der Boden).
+- **Himmel:** eigener Sky-Shader ohne `TIME`, die Radiance-Map wird nur bei Farbänderungen neu
+  berechnet; das Umgebungslicht kommt jetzt aus einer Farbe statt aus dem Himmel.
+- **MSAA 2×** geprüft: glättet Kanten sichtbar, verdoppelt unter llvmpipe aber die
+  Screenshot-Zeit; bleibt aus und wird eine Option der Grafikqualität (M6).
+
+**Befund Licht:** Im Compatibility-Renderer zählt die Sonne mit eingeschalteten Schatten doppelt
+(gemessen: Boden ×2,0, Werkzeug ×1,8 heller). Weil die Schatten ab 12 m Augenhöhe aus sind,
+waren alle Stufen ab dem Hubsteiger halb so hell wie Stufe 1–2 – die Hauptursache für den
+braun-grauen Eindruck. `WorldLook.NO_SHADOW_SUN_GAIN` (= 2) gleicht das aus; ob der Übergang
+Kabine → Hubsteiger auf echter GPU gleich hell bleibt, fragt Playtest #4 ab.
+
+## Änderungen in M5 Teil B (Modelle: Cockpits, Werkzeuge, Statisten, Palmen)
+
+Nachmessung mit demselben Aufruf (2 s je Szenario, llvmpipe, 1600 × 900). **Neu: Der Benchmark
+setzt in jedem Szenario P1–P9 auf je 1.000 Einheiten** (`EgoBenchmark.EXTRAS_STOCK`), damit jede
+Art der Maschinen-Statisten mit ihrer Höchstzahl im Bild steht (schlimmster Fall); dafür steht
+die Spielzeit im Benchmark (`GameManager.frozen`), sonst verschöbe die Produktion den Fortschritt.
+
+| Szenario | sichtbar (Mio.) A → B | Draw-Calls A → B | Schatten (Mio.) A → B |
+|---|---|---|---|
+| `foot_start` | 1,68 → 1,62 | 215 → 249 | 0,74 → 0,72 |
+| `foot_canopy` | 1,70 → 1,65 | 216 → 247 | 0,70 → 0,67 |
+| `foot_clearing` | – → 1,10 | – → 231 | – → 0,43 |
+| `foot_felling` | 1,08 → 1,13 | 231 → 265 | 0,30 → 0,39 |
+| `cabin_start` | 1,01 → 1,13 | 215 → 253 | 0,19 → 0,46 |
+| `cabin_mid` / `cabin_edge` | – → 1,03 / 0,94 | – → 142 / 134 | – → 0,25 / 0,24 |
+| `lift_start` / `_mid` / `_end` | 0,78 → 0,98 / 0,76 / 0,71 | 123 → 146 / 114 / 102 | – |
+| `heli_start` / `_mid` / `_end` | 0,39 → 0,63 / 0,49 / 0,44 | 80 → 110 / 82 / 70 | – |
+| `plane_start` / `_mid` / `_end` | – → 0,51 / 0,39 / 0,35 | – → 84 / 57 / 44 | – |
+| `cargo_start` / `_mid` / `_end` | 0,16 → 0,35 / 0,23 / 0,22 | 31 → 57 / 35 / 28 | – |
+| `balloon_*` | 0,05 → 0,12–0,13 | 7 → 19–25 | – |
+| `capsule_*` / `station_*` | 0,07 / 0,07 → 0,10 / 0,07–0,09 | 8 / 9 → 10 / 8–10 | – |
+
+**Weiter alle Szenarien mit LOD unter 3 Mio. Dreiecken inklusive Schattenpass.** Teuerster Fall
+bleibt `foot_start` mit 1,62 + 0,72 = 2,34 Mio.; die Kabine steigt durch die Statisten mit
+Schatten auf 1,13 + 0,46 = 1,59 Mio. Belastungstests ohne LOD: `foot_no_lod` 6,38 Mio.,
+`lift_no_lod` 8,35 Mio. (bewusst kein Budgetfall).
+
+Woher die neuen Dreiecke kommen:
+
+| Teil | Dreiecke | Hinweis |
+|---|---|---|
+| Statisten (alle Arten bei Höchstzahl) | ≈ 0,15–0,25 Mio. | Kenney-Fahrzeuge 2.000–2.700, Holzpolter 310, Farm-Gebäude 2.500–4.300, Drohnen 1.600 / 3.400, Mechs 6.000 (Szenen), Fabrik 1.400 / 2.800, Rauchsäule 1.452, Laser 88; je Art ein MultiMesh, nur in ihren Aufstiegsstufen sichtbar, Schatten nur in Stufe 1–2 |
+| Cockpitrahmen | 800 – 10.500 je Standort | Kabine 2.558 (mit Kranarm), Korb 1.873, Kanzel 1.640, Flugzeug 812, Laderaum 1.410, Ballon 1.800, Kapsel 10.470 (davon Maskottchen ≈ 8.600, Szene), Station 4.818; ein Toon-Mesh je Rahmen (ein Draw-Call) plus wenige Paket-Teile; GUT-Test: höchstens 30.000 je Rahmen |
+| Werkzeuge | Axt 470–520, Motorsäge 920, Tablet 144, Fällkopf 1.172 (Kranarm im Kabinenwert) | Toon-Material, ohne Schatten |
+| Fünfte Baumart `palm_bend` | 200 (Nah = Mittel) | Kenney `tree_palmBend`, Fern-LOD wie alle (`tree_fat`, 50) |
+| Zwergpalmen im Unterholz | 336 | Kenney `tree_palmDetailedShort`, bis 55 m |
+
+Pixel-Last (nur lokal messbar, Playtest #4): Die Rauchsäulen sind undurchsichtige Toon-Meshes
+(keine Transparenz), der Laser ist unbeleuchtet. Die Mechs laufen als animierte Szenen
+(höchstens 6, Skinning auf der GPU).
+
 ## Export (Windows)
 
 Lokal mit den Export-Templates 4.7.2 gebaut (`godot --headless --export-release "Windows Desktop"`):
 
 | Datei | Größe |
 |---|---|
-| `kahlschlag.exe` (Template + eingebettetes PCK mit allen genutzten Assets) | **119,8 MB** (119.750.304 Byte) |
+| `kahlschlag.exe` (Template + eingebettetes PCK mit allen genutzten Assets) | **122,2 MB** (122.150.456 Byte, M5 Teil B; vorher 119,8 MB) |
 | davon Windows-Template (`windows_release_x86_64.exe`) | 109,3 MB |
-| davon PCK (Spiel, Daten, Modelle, Texturen) | ≈ 10,5 MB |
+| davon PCK (Spiel, Daten, Modelle, Texturen) | ≈ 12,9 MB (M5 Teil B: + Kenney-Fahrzeuge, Mechs, Farm-Gebäude, Space-Teile ≈ 2,4 MB) |
 | `kahlschlag.x86_64` (Linux, zum Vergleich) | 84,0 MB |
 
 Vor M3 Teil D exportierte das Preset alle Dateien unter `assets/vendor/` (`all_resources`), die
-`.exe` war **206,5 MB** groß. Jetzt schließt `exclude_filter` ungenutzte Pakete (Medieval, Mechs,
-Farm, Animation Library, Kenney Car) und ungenutzte Modellfamilien aus. `test_export_presets.gd`
+`.exe` war **206,5 MB** groß. Jetzt schließt `exclude_filter` ungenutzte Pakete (Medieval,
+Animation Library) und ungenutzte Modelle bzw. Modellfamilien aus; seit M5 Teil B sind aus Car
+Kit, Mechs und Farm nur die genutzten Modelle im Export (einzeln gelistete Ausschlüsse). `test_export_presets.gd`
 prüft, dass jedes Modell aus `data/asset_map.json` samt Abhängigkeiten (Texturen) im Export
 bleibt.
 

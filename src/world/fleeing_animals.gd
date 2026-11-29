@@ -75,6 +75,7 @@ func spawn(eye: Vector3, forward: Vector3, edge_radius: float) -> bool:
 	var node: Node3D = packed.instantiate() as Node3D
 	if node == null:
 		return false
+	AssetMeshes.toonify(node)
 	var r: Runner = Runner.new()
 	r.node = node
 	r.size = _normalize(role, node)

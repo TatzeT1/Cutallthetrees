@@ -1,47 +1,55 @@
 class_name ToolModels
 extends RefCounted
-## Werkzeuge für die Hand (M3 Teil C) im Low-Poly-Stil der Quaternius-Pakete: kräftige
-## Formen, flache Schattierung, wenige satte Farben. Die Pakete enthalten keine Axt (auch
-## das Medieval-Kit nicht, siehe docs/CREDITS.md), deshalb prozedural als Vertex-Farben-Mesh.
+## Werkzeuge der Ego-Sicht im Low-Poly-Stil der Quaternius-Pakete (M3 Teil C, M5 Teil B neu
+## gebaut): kräftige, abgeschrägte Formen, flache Toon-Schattierung, wenige satte Farben.
+## Die Pakete enthalten keine Axt und keine Säge (auch das Medieval-Kit nicht, siehe
+## docs/CREDITS.md), deshalb prozedural mit [ToonMesh].
 ##
-## Eine Stufe je Klick-Werkzeug aus balance.json (Plan 2.2):
-## 0 Stumpfe Axt: matter, schartiger Kopf, Griff mit Klebeband geflickt (der Kopf wackelt,
-##   siehe [HeldTool]) · 1 Rostige Axt · 2 Stahlaxt: blanker Kopf, rot lackierter Griff ·
-## 3 Motorsäge: orangefarbenes Gehäuse, Schwert mit Kette.
+## Werkzeug je Aufstiegsstufe ([method ToolSwing.kind_for]):
+## - zu Fuß je Klick-Werkzeug aus balance.json (Plan 2.2): 0 stumpfe Axt (matt, Scharten,
+##   Griff mit Klebeband, der Kopf wackelt, siehe [HeldTool]) · 1 rostige Axt · 2 Stahlaxt
+##   (blanker Kopf, rot lackierter Griff) · 3 Motorsäge (orangefarbenes Gehäuse, Kette);
+## - Harvester-Kabine: Fällkopf am Kranarm ([method harvester_head], [method crane_boom]);
+## - ab dem Hubsteiger: Tablet mit der Freigabe-App (das Management rodet per Fingertipp,
+##   [method tablet]).
 ##
-## Koordinaten (m): Griff entlang +Y (Fuß bei y ≈ −0,33), Schneide zeigt nach +X, Dicke
-## entlang Z. Der Kopf ist ein eigenes Mesh ([method axe_head]), damit er wackeln kann.
+## Koordinaten (m): Axtgriff entlang +Y (Fuß bei y ≈ −0,33), Schneide nach +X, Dicke
+## entlang Z. Der Axtkopf ist ein eigenes Mesh ([method axe_head]), damit er wackeln kann.
 
-const WOOD: Color = Color(0.66, 0.42, 0.22)
-const WOOD_DARK: Color = Color(0.47, 0.28, 0.15)
-const TAPE: Color = Color(0.78, 0.78, 0.74)
-const STEEL_DULL: Color = Color(0.5, 0.5, 0.5)
-const STEEL_RUST: Color = Color(0.62, 0.36, 0.2)
-const RUST_SPOT: Color = Color(0.48, 0.24, 0.13)
-const STEEL: Color = Color(0.72, 0.78, 0.84)
-const EDGE_BRIGHT: Color = Color(0.93, 0.95, 0.97)
-const PAINT_RED: Color = Color(0.82, 0.2, 0.16)
-const GRIP_BLACK: Color = Color(0.13, 0.13, 0.14)
-const SAW_ORANGE: Color = Color(0.96, 0.52, 0.12)
-const SAW_DARK: Color = Color(0.17, 0.18, 0.2)
-const SAW_BAR: Color = Color(0.62, 0.65, 0.68)
+const WOOD: Color = Color(0.78, 0.52, 0.29)
+const WOOD_DARK: Color = Color(0.52, 0.31, 0.17)
+const WOOD_GRAIN: Color = Color(0.68, 0.43, 0.23)
+const TAPE: Color = Color(0.84, 0.86, 0.82)
+const STEEL_DULL: Color = Color(0.55, 0.58, 0.62)
+const STEEL_RUST: Color = Color(0.72, 0.42, 0.24)
+const RUST_SPOT: Color = Color(0.55, 0.27, 0.15)
+const STEEL: Color = Color(0.7, 0.8, 0.9)
+const EDGE_BRIGHT: Color = Color(0.95, 0.98, 1.0)
+const PAINT_RED: Color = Color(0.88, 0.25, 0.22)
+const STICKER: Color = Color(1.0, 0.84, 0.25)
+const GRIP_BLACK: Color = Color(0.17, 0.18, 0.22)
+const SAW_ORANGE: Color = Color(0.98, 0.55, 0.16)
+const SAW_CREAM: Color = Color(0.98, 0.9, 0.74)
+const SAW_DARK: Color = Color(0.2, 0.22, 0.27)
+const SAW_BAR: Color = Color(0.72, 0.76, 0.8)
+const HARVESTER_PAINT: Color = Color(0.95, 0.5, 0.2)
+const HARVESTER_DARK: Color = Color(0.3, 0.34, 0.44)
+const HARVESTER_STEEL: Color = Color(0.66, 0.7, 0.75)
+const TABLET_SHELL: Color = Color(0.17, 0.2, 0.3)
+const TABLET_SCREEN: Color = Color(0.86, 0.97, 0.92)
+const TABLET_BUTTON: Color = Color(0.25, 0.8, 0.42)
+const TABLET_ACCENT: Color = Color(0.98, 0.62, 0.3)
+const TABLET_BARS: Color = Color(0.36, 0.64, 0.95)
 ## Höhe des Kopfes am Griff (m).
 const HEAD_Y: float = 0.25
 const LEVELS: int = 4
+## Fällkopf: Abstand vom Kranarm-Ende (m) und Länge des Schwerts.
+const HARVESTER_BAR: float = 0.95
 
 
-## Material für alle Werkzeuge (Vertex-Farben, kein Nebel, keine Schatten).
-static func material() -> StandardMaterial3D:
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.55
-	mat.metallic_specular = 0.45
-	mat.disable_fog = true
-	# Wie ein Viewmodel: kein Baumschatten auf dem Werkzeug (sonst im Wald fast schwarz).
-	mat.disable_receive_shadows = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return mat
+## Material für alle Werkzeuge (Toon-Licht, Vertex-Farben, kein Nebel, keine Schatten).
+static func material() -> Material:
+	return ToonMesh.material()
 
 
 ## true, wenn die Stufe eine Motorsäge ist (sonst Axt).
@@ -49,167 +57,279 @@ static func is_saw(level: int) -> bool:
 	return clampi(level, 0, LEVELS - 1) == LEVELS - 1
 
 
-## Griff der Axt für [param level] (0..2).
+## Griff der Axt für [param level] (0..2): leicht geschwungener Stiel mit Maserung und
+## Knauf; stumpfe Axt mit Klebeband, Stahlaxt rot lackiert mit Griffband.
 static func axe_handle(level: int) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
+	var m: ToonMesh = ToonMesh.new()
 	var l: int = clampi(level, 0, 2)
 	var wood: Color = WOOD if l < 2 else PAINT_RED
-	# Leicht geschwungener Stiel aus Segmenten, unten mit Knauf.
 	var pts: Array[Vector3] = []
-	for i: int in 7:
-		var u: float = float(i) / 6.0
-		pts.append(Vector3(sin(u * PI) * 0.012 - u * 0.008, lerpf(-0.33, HEAD_Y + 0.05, u), 0.0))
+	for i: int in 8:
+		var u: float = float(i) / 7.0
+		pts.append(Vector3(sin(u * PI) * 0.014 - u * 0.01, lerpf(-0.33, HEAD_Y + 0.06, u), 0.0))
 	for i: int in pts.size() - 1:
-		var r0: float = lerpf(0.021, 0.017, float(i) / 6.0)
-		var r1: float = lerpf(0.021, 0.017, float(i + 1) / 6.0)
-		_tube(st, pts[i], pts[i + 1], r0, r1, 7, wood if i % 2 == 0 else wood.darkened(0.04))
-	_tube(st, pts[0] + Vector3(0, -0.025, 0), pts[0], 0.028, 0.024, 7, WOOD_DARK)
+		var r0: float = lerpf(0.022, 0.018, float(i) / 7.0)
+		var r1: float = lerpf(0.022, 0.018, float(i + 1) / 7.0)
+		var c: Color = wood if i % 2 == 0 else (WOOD_GRAIN if l < 2 else wood.darkened(0.06))
+		m.tube(pts[i], pts[i + 1], r0, r1, 8, c)
+	# Knauf (verdickt, abgeschrägt).
+	m.tube(pts[0] + Vector3(0, -0.03, 0), pts[0] + Vector3(0, 0.005, 0), 0.03, 0.025, 8, WOOD_DARK)
 	match l:
 		0:
-			# Geflickt: Klebeband in der Mitte, schief gewickelt.
-			_tube(st, Vector3(0.008, 0.0, 0.0), Vector3(0.011, 0.06, 0.0), 0.024, 0.024, 7, TAPE)
+			# Geflickt: zwei schiefe Lagen Klebeband in der Mitte.
+			m.tube(Vector3(0.01, -0.01, 0.0), Vector3(0.014, 0.035, 0.0), 0.026, 0.025, 8, TAPE)
+			m.tube(Vector3(0.014, 0.04, 0.0), Vector3(0.016, 0.07, 0.0), 0.025, 0.025, 8, TAPE)
+		1:
+			# Abgegriffene Stelle.
+			m.tube(pts[1], pts[2], 0.0235, 0.022, 8, WOOD_DARK.lightened(0.1))
 		2:
-			_tube(st, pts[0], pts[0] + Vector3(0.002, 0.16, 0.0), 0.025, 0.023, 7, GRIP_BLACK)
-		_:
-			pass
-	return _commit(st)
+			m.tube(
+				pts[0] + Vector3(0, 0.004, 0),
+				pts[0] + Vector3(0.004, 0.17, 0),
+				0.026,
+				0.024,
+				8,
+				GRIP_BLACK
+			)
+			m.tube(
+				pts[0] + Vector3(0.004, 0.17, 0),
+				pts[0] + Vector3(0.005, 0.185, 0),
+				0.027,
+				0.027,
+				8,
+				EDGE_BRIGHT
+			)
+	return m.commit()
 
 
 ## Kopf der Axt für [param level] (0..2), Ursprung im Auge (auf dem Griff bei
 ## [constant HEAD_Y]).
 static func axe_head(level: int) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
+	var m: ToonMesh = ToonMesh.new()
 	var l: int = clampi(level, 0, 2)
 	var body: Color = [STEEL_DULL, STEEL_RUST, STEEL][l]
-	var edge: Color = [STEEL_DULL.lightened(0.15), STEEL_RUST.lightened(0.25), EDGE_BRIGHT][l]
-	# Auge (um den Griff) und Nacken.
-	_box(st, Vector3(-0.005, 0.0, 0.0), Vector3(0.075, 0.085, 0.05), body.darkened(0.08))
-	_box(st, Vector3(-0.055, 0.0, 0.0), Vector3(0.035, 0.07, 0.044), body.darkened(0.15))
-	# Blatt: verjüngt sich zur Schneide, die nach oben und unten ausschwingt (Bart).
-	var x0: float = 0.03
-	var x1: float = 0.15
-	var x2: float = 0.185
-	var notch: float = 0.012 if l == 0 else 0.0
-	_blade(st, x0, x1, Vector2(-0.034, 0.034), Vector2(-0.07, 0.055), 0.021, 0.006, body)
-	_blade(st, x1, x2, Vector2(-0.07, 0.055), Vector2(-0.082, 0.064), 0.006, 0.0015, edge)
-	if l == 0:
-		# Scharten in der Schneide: dunkle Kerben.
-		for y: float in [-0.04, 0.01, 0.045]:
-			_box(
-				st,
-				Vector3(x2 - notch * 0.5, y, 0.0),
-				Vector3(notch, 0.012, 0.008),
-				body.darkened(0.35)
-			)
-	elif l == 1:
-		# Rostflecken.
-		for p: Vector3 in [
-			Vector3(0.07, 0.02, 0.0), Vector3(0.11, -0.035, 0.0), Vector3(0.05, -0.02, 0.0)
-		]:
-			_box(st, p, Vector3(0.026, 0.018, 0.0225), RUST_SPOT)
+	var edge: Color = [STEEL_DULL.lightened(0.2), STEEL_RUST.lightened(0.3), EDGE_BRIGHT][l]
+	# Auge um den Griff und Nacken (abgeschrägt).
+	m.bevel_box(Vector3(-0.006, 0.0, 0.0), Vector3(0.08, 0.095, 0.056), 0.012, body.darkened(0.06))
+	m.bevel_box(Vector3(-0.058, 0.0, 0.0), Vector3(0.04, 0.078, 0.05), 0.01, body.darkened(0.14))
+	# Blatt: verjüngt sich zur Schneide, die oben und unten ausschwingt (Bart).
+	var x0: float = 0.032
+	var x1: float = 0.14
+	var x2: float = 0.19
+	_blade(m, x0, x1, Vector2(-0.038, 0.038), Vector2(-0.072, 0.058), 0.023, 0.008, body)
+	_blade(m, x1, x2, Vector2(-0.072, 0.058), Vector2(-0.088, 0.07), 0.008, 0.0018, edge)
+	match l:
+		0:
+			# Scharten in der Schneide: dunkle Kerben. Dazu ein runder Sonderangebots-Aufkleber
+			# (ohne Text) auf beiden Seiten – gekauft wurde beim Discounter.
+			for y: float in [-0.045, 0.008, 0.05]:
+				m.box(Vector3(x2 - 0.007, y, 0.0), Vector3(0.016, 0.014, 0.01), body.darkened(0.4))
+			for sz: float in [1.0, -1.0]:
+				var c: Vector3 = Vector3(0.075, -0.012, 0.0185 * sz)
+				m.disc(c, Vector3(0, 0, sz), 0.022, STICKER, 12)
+				m.disc(c + Vector3(0, 0, 0.0008 * sz), Vector3(0, 0, sz), 0.012, PAINT_RED, 10)
+		1:
+			for p: Vector3 in [
+				Vector3(0.07, 0.02, 0.0), Vector3(0.11, -0.04, 0.0), Vector3(0.05, -0.02, 0.0)
+			]:
+				m.bevel_box(p, Vector3(0.028, 0.02, 0.024), 0.004, RUST_SPOT)
+		2:
+			# Polierter Streifen auf beiden Seiten und ein Firmenpunkt in Koralle.
+			m.box(Vector3(0.085, 0.03, 0.0), Vector3(0.07, 0.007, 0.034), EDGE_BRIGHT)
+			for sz: float in [1.0, -1.0]:
+				m.disc(Vector3(0.06, -0.015, 0.0185 * sz), Vector3(0, 0, sz), 0.012, PAINT_RED, 10)
 	# Keil oben im Auge.
-	_box(st, Vector3(-0.005, 0.047, 0.0), Vector3(0.05, 0.012, 0.012), WOOD_DARK)
-	return _commit(st)
+	m.box(Vector3(-0.006, 0.05, 0.0), Vector3(0.05, 0.012, 0.014), WOOD_DARK)
+	return m.commit()
 
 
-## Motorsäge: Gehäuse, Bügelgriff, Schwert mit Kette; Griff unten am Ursprung.
+## Motorsäge: abgerundetes Gehäuse, Bügelgriff, Handschutz, Anwerfgriff, Schwert mit
+## Kettenzähnen; Griff unten am Ursprung, Schwert nach +X.
 static func chainsaw() -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	_box(st, Vector3(0.0, 0.02, 0.0), Vector3(0.2, 0.13, 0.11), SAW_ORANGE)
-	_box(st, Vector3(-0.01, 0.1, 0.0), Vector3(0.15, 0.035, 0.09), SAW_ORANGE.darkened(0.12))
-	_box(st, Vector3(-0.07, -0.02, 0.0), Vector3(0.07, 0.06, 0.115), SAW_DARK)
-	# Bügelgriff oben.
-	_tube(st, Vector3(-0.06, 0.12, 0.0), Vector3(-0.03, 0.2, 0.0), 0.014, 0.014, 6, SAW_DARK)
-	_tube(st, Vector3(-0.03, 0.2, 0.0), Vector3(0.06, 0.2, 0.0), 0.014, 0.014, 6, SAW_DARK)
-	_tube(st, Vector3(0.06, 0.2, 0.0), Vector3(0.08, 0.12, 0.0), 0.014, 0.014, 6, SAW_DARK)
-	# Hinterer Griff.
-	_box(st, Vector3(-0.15, 0.0, 0.0), Vector3(0.1, 0.035, 0.035), SAW_DARK)
-	# Schwert mit Kette (nach +X).
-	_box(st, Vector3(0.27, 0.0, 0.0), Vector3(0.36, 0.06, 0.012), SAW_BAR)
-	_box(st, Vector3(0.27, 0.0, 0.0), Vector3(0.37, 0.075, 0.006), SAW_DARK)
-	_box(st, Vector3(0.46, 0.0, 0.0), Vector3(0.03, 0.05, 0.012), SAW_BAR)
-	return _commit(st)
+	var m: ToonMesh = ToonMesh.new()
+	m.bevel_box(Vector3(0.0, 0.025, 0.0), Vector3(0.22, 0.14, 0.12), 0.03, SAW_ORANGE)
+	m.bevel_box(Vector3(-0.015, 0.1, 0.0), Vector3(0.16, 0.04, 0.1), 0.015, SAW_CREAM)
+	m.bevel_box(Vector3(-0.075, -0.025, 0.0), Vector3(0.08, 0.07, 0.125), 0.015, SAW_DARK)
+	# Kühlrippen.
+	for k: int in 3:
+		m.box(Vector3(0.03 + 0.03 * k, 0.025, 0.061), Vector3(0.012, 0.08, 0.006), SAW_DARK)
+	# Bügelgriff oben und hinterer Griff.
+	m.path(
+		[
+			Vector3(-0.07, 0.11, 0.0),
+			Vector3(-0.04, 0.21, 0.0),
+			Vector3(0.05, 0.215, 0.0),
+			Vector3(0.085, 0.13, 0.0)
+		],
+		0.016,
+		6,
+		SAW_DARK
+	)
+	m.bevel_box(Vector3(-0.17, 0.005, 0.0), Vector3(0.12, 0.04, 0.04), 0.012, SAW_DARK)
+	m.bevel_box(Vector3(-0.17, 0.005, 0.0), Vector3(0.05, 0.045, 0.045), 0.01, SAW_ORANGE)
+	# Handschutz vorn (schwarzer Bügel).
+	m.bevel_box(Vector3(0.115, 0.13, 0.0), Vector3(0.018, 0.12, 0.13), 0.006, SAW_DARK)
+	# Anwerfgriff.
+	m.tube(Vector3(-0.02, 0.06, -0.065), Vector3(-0.02, 0.06, -0.085), 0.012, 0.012, 6, SAW_DARK)
+	m.bevel_box(Vector3(-0.02, 0.06, -0.095), Vector3(0.05, 0.014, 0.014), 0.004, SAW_CREAM)
+	# Schwert mit Kette (nach +X), Spitze rund.
+	m.bevel_box(Vector3(0.29, 0.0, 0.0), Vector3(0.38, 0.062, 0.012), 0.005, SAW_BAR)
+	m.tube(Vector3(0.48, 0.0, -0.006), Vector3(0.48, 0.0, 0.006), 0.031, 0.031, 10, SAW_BAR)
+	for k: int in 14:
+		var x: float = 0.11 + 0.027 * k
+		for s: float in [-1.0, 1.0]:
+			m.box(Vector3(x, 0.036 * s, 0.0), Vector3(0.014, 0.012, 0.016), SAW_DARK)
+	return m.commit()
 
 
-# --- Bausteine -----------------------------------------------------------------
-
-
-static func _begin() -> SurfaceTool:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	return st
-
-
-static func _commit(st: SurfaceTool) -> ArrayMesh:
-	st.generate_normals()
-	var mesh: ArrayMesh = st.commit()
-	if mesh.get_surface_count() > 0:
-		mesh.surface_set_material(0, material())
-	return mesh
-
-
-static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
-	st.set_color(col)
-	st.add_vertex(a)
-	st.set_color(col)
-	st.add_vertex(b)
-	st.set_color(col)
-	st.add_vertex(c)
-
-
-static func _quad(
-	st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color
-) -> void:
-	_tri(st, a, b, c, col)
-	_tri(st, a, c, d, col)
-
-
-## Quader um [param center] mit Kantenlängen [param size].
-static func _box(st: SurfaceTool, center: Vector3, size: Vector3, col: Color) -> void:
-	var h: Vector3 = size * 0.5
-	var c: Array[Vector3] = []
-	for i: int in 8:
-		c.append(
-			center + Vector3(h.x if i & 1 else -h.x, h.y if i & 2 else -h.y, h.z if i & 4 else -h.z)
+## Fällkopf des Harvesters (Kabine): Rahmen mit Vorschubwalzen, Entastungsmessern und
+## Kettenschwert; Aufhängung oben am Ursprung, Schwert nach unten (−Y), Kopf schaut nach −Z.
+static func harvester_head() -> ArrayMesh:
+	var m: ToonMesh = ToonMesh.new()
+	# Rotator und Aufhängung.
+	m.tube(Vector3(0, 0.0, 0), Vector3(0, -0.18, 0), 0.09, 0.11, 10, HARVESTER_DARK)
+	m.bevel_box(Vector3(0, -0.3, 0), Vector3(0.26, 0.16, 0.22), 0.04, HARVESTER_DARK)
+	# Hauptrahmen.
+	m.bevel_box(Vector3(0, -0.72, 0.0), Vector3(0.62, 0.72, 0.46), 0.09, HARVESTER_PAINT)
+	m.bevel_box(Vector3(0, -0.72, 0.22), Vector3(0.5, 0.62, 0.08), 0.03, HARVESTER_DARK)
+	# Warnstreifen dezent: zwei helle Bänder.
+	for y: float in [-0.48, -0.96]:
+		m.box(Vector3(0, y, -0.235), Vector3(0.5, 0.05, 0.01), SAW_CREAM)
+	# Vorschubwalzen links und rechts (mit Stollen).
+	for sx: float in [-1.0, 1.0]:
+		var c: Vector3 = Vector3(0.38 * sx, -0.78, -0.18)
+		m.tube(c + Vector3(0, 0.2, 0), c - Vector3(0, 0.2, 0), 0.15, 0.15, 10, HARVESTER_DARK)
+		for k: int in 8:
+			var a: float = TAU * float(k) / 8.0
+			var d: Vector3 = Vector3(cos(a), 0.0, sin(a))
+			m.box(c + d * 0.16, Vector3(0.05, 0.36, 0.05), HARVESTER_STEEL, Basis(Vector3.UP, a))
+		# Entastungsmesser: gebogene Arme vorn.
+		(
+			m
+			. path(
+				[
+					Vector3(0.22 * sx, -0.42, -0.2),
+					Vector3(0.36 * sx, -0.36, -0.42),
+					Vector3(0.16 * sx, -0.32, -0.6),
+				],
+				0.035,
+				6,
+				HARVESTER_STEEL
+			)
 		)
-	_quad(st, c[4], c[5], c[7], c[6], col)  # +Z
-	_quad(st, c[1], c[0], c[2], c[3], col)  # −Z
-	_quad(st, c[5], c[1], c[3], c[7], col)  # +X
-	_quad(st, c[0], c[4], c[6], c[2], col)  # −X
-	_quad(st, c[6], c[7], c[3], c[2], col.lightened(0.06))  # +Y
-	_quad(st, c[0], c[1], c[5], c[4], col.darkened(0.06))  # −Y
+	# Kettenschwert unten, nach vorn zeigend.
+	var bar_y: float = -1.12
+	m.bevel_box(Vector3(0.0, bar_y, -0.52), Vector3(0.1, 0.035, HARVESTER_BAR), 0.01, SAW_BAR)
+	m.tube(
+		Vector3(-0.02, bar_y, -0.52 - HARVESTER_BAR * 0.5),
+		Vector3(0.02, bar_y, -0.52 - HARVESTER_BAR * 0.5),
+		0.05,
+		0.05,
+		10,
+		SAW_BAR
+	)
+	for k: int in 16:
+		var z: float = -0.1 - 0.056 * k
+		for s: float in [-1.0, 1.0]:
+			m.box(Vector3(0.055 * s, bar_y, z), Vector3(0.02, 0.03, 0.026), SAW_DARK)
+	m.bevel_box(Vector3(0, bar_y + 0.06, -0.08), Vector3(0.3, 0.1, 0.26), 0.03, HARVESTER_DARK)
+	return m.commit()
 
 
-## Rohrstück von [param a] nach [param b] mit Radien [param r0], [param r1].
-static func _tube(
-	st: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float, sides: int, col: Color
-) -> void:
-	var axis: Vector3 = (b - a).normalized()
-	var ref: Vector3 = Vector3.FORWARD if absf(axis.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
-	var u: Vector3 = axis.cross(ref).normalized()
-	var v: Vector3 = axis.cross(u).normalized()
-	for i: int in sides:
-		var a0: float = TAU * float(i) / float(sides)
-		var a1: float = TAU * float(i + 1) / float(sides)
-		var d0: Vector3 = u * cos(a0) + v * sin(a0)
-		var d1: Vector3 = u * cos(a1) + v * sin(a1)
-		_quad(st, a + d0 * r0, a + d1 * r0, b + d1 * r1, b + d0 * r1, col)
-		_tri(st, b, b + d0 * r1, b + d1 * r1, col.lightened(0.05))
-		_tri(st, a, a + d1 * r0, a + d0 * r0, col.darkened(0.05))
+## Kranarm des Harvesters von [param base] zum Fällkopf bei [param tip] (Kabinen-
+## koordinaten): Säule, Hauptausleger, Knickausleger mit Hydraulikzylindern.
+static func crane_boom(base: Vector3, elbow: Vector3, tip: Vector3) -> ArrayMesh:
+	var m: ToonMesh = ToonMesh.new()
+	m.tube(base - Vector3(0, 0.4, 0), base, 0.2, 0.17, 10, HARVESTER_DARK)
+	_beam(m, base, elbow, 0.13, HARVESTER_PAINT)
+	_beam(m, elbow, tip, 0.1, HARVESTER_PAINT)
+	m.sphere(elbow, 0.16, HARVESTER_DARK, 10, 6)
+	m.sphere(tip, 0.12, HARVESTER_DARK, 10, 6)
+	# Hydraulikzylinder (blank) unter den Auslegern.
+	var off: Vector3 = Vector3(0, -0.2, 0)
+	m.tube(base.lerp(elbow, 0.12) + off, base.lerp(elbow, 0.7) + off, 0.05, 0.05, 6, SAW_BAR)
+	m.tube(elbow.lerp(tip, 0.1) + off, elbow.lerp(tip, 0.6) + off, 0.04, 0.04, 6, SAW_BAR)
+	# Schläuche.
+	m.path([base + Vector3(0.12, 0.1, 0), elbow + Vector3(0.12, 0.12, 0)], 0.022, 5, GRIP_BLACK)
+	return m.commit()
+
+
+## Tablet mit der „Freigabe“-App (ab dem Hubsteiger): abgerundete Hülle, Bildschirm mit
+## großem grünem Knopf, Balkendiagramm und Statuszeile (ohne Text, i18n). Bildschirm in der
+## XY-Ebene, Vorderseite +Z, Mitte am Ursprung.
+static func tablet() -> ArrayMesh:
+	var m: ToonMesh = ToonMesh.new()
+	var w: float = 0.2
+	var h: float = 0.138
+	m.bevel_box(Vector3.ZERO, Vector3(w, h, 0.016), 0.012, TABLET_SHELL)
+	var z: float = 0.0085
+	var n: Vector3 = Vector3.BACK
+	m.poly(
+		[
+			Vector3(-w * 0.44, -h * 0.42, z),
+			Vector3(w * 0.44, -h * 0.42, z),
+			Vector3(w * 0.44, h * 0.42, z),
+			Vector3(-w * 0.44, h * 0.42, z)
+		],
+		TABLET_SCREEN,
+		n
+	)
+	# Kopfzeile (Firmenfarbe) und Balken (Quartalszahlen steigen).
+	z += 0.0008
+	m.poly(
+		[
+			Vector3(-w * 0.44, h * 0.3, z),
+			Vector3(w * 0.44, h * 0.3, z),
+			Vector3(w * 0.44, h * 0.42, z),
+			Vector3(-w * 0.44, h * 0.42, z)
+		],
+		TABLET_ACCENT,
+		n
+	)
+	for k: int in 4:
+		var x: float = -w * 0.38 + k * w * 0.075
+		var top: float = -h * 0.3 + h * (0.12 + 0.11 * k)
+		m.poly(
+			[
+				Vector3(x, -h * 0.3, z),
+				Vector3(x + w * 0.05, -h * 0.3, z),
+				Vector3(x + w * 0.05, top, z),
+				Vector3(x, top, z)
+			],
+			TABLET_BARS,
+			n
+		)
+	return m.commit()
+
+
+## Großer runder Knopf des Tablets (eigenes Mesh, damit er beim Tippen einsinkt).
+static func tablet_button() -> ArrayMesh:
+	var m: ToonMesh = ToonMesh.new()
+	m.tube(Vector3(0, 0, 0), Vector3(0, 0, 0.006), 0.028, 0.026, 16, TABLET_BUTTON.darkened(0.2))
+	m.disc(Vector3(0, 0, 0.0062), Vector3.BACK, 0.0245, TABLET_BUTTON, 16)
+	m.disc(Vector3(-0.007, 0.007, 0.0065), Vector3.BACK, 0.007, TABLET_BUTTON.lightened(0.45), 8)
+	return m.commit()
+
+
+## Kastenträger von [param a] nach [param b] mit Fase (Kranarm).
+static func _beam(m: ToonMesh, a: Vector3, b: Vector3, thick: float, col: Color) -> void:
+	var d: Vector3 = b - a
+	var length: float = d.length()
+	if length < 1e-4:
+		return
+	var z: Vector3 = d / length
+	var ref: Vector3 = Vector3.UP if absf(z.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	var x: Vector3 = ref.cross(z).normalized()
+	var y: Vector3 = z.cross(x).normalized()
+	m.bevel_box(
+		(a + b) * 0.5, Vector3(thick, thick * 1.3, length), thick * 0.25, col, Basis(x, y, z)
+	)
 
 
 ## Blattstück zwischen [param xa] und [param xb]: Höhe (unten, oben) [param ya] bzw.
 ## [param yb], halbe Dicke [param za] bzw. [param zb].
 static func _blade(
-	st: SurfaceTool,
-	xa: float,
-	xb: float,
-	ya: Vector2,
-	yb: Vector2,
-	za: float,
-	zb: float,
-	col: Color
+	m: ToonMesh, xa: float, xb: float, ya: Vector2, yb: Vector2, za: float, zb: float, col: Color
 ) -> void:
 	var a_lo_f: Vector3 = Vector3(xa, ya.x, za)
 	var a_hi_f: Vector3 = Vector3(xa, ya.y, za)
@@ -219,8 +339,8 @@ static func _blade(
 	var a_hi_b: Vector3 = Vector3(xa, ya.y, -za)
 	var b_lo_b: Vector3 = Vector3(xb, yb.x, -zb)
 	var b_hi_b: Vector3 = Vector3(xb, yb.y, -zb)
-	_quad(st, a_lo_f, b_lo_f, b_hi_f, a_hi_f, col)
-	_quad(st, b_lo_b, a_lo_b, a_hi_b, b_hi_b, col.darkened(0.04))
-	_quad(st, a_hi_f, b_hi_f, b_hi_b, a_hi_b, col.lightened(0.06))
-	_quad(st, b_lo_f, a_lo_f, a_lo_b, b_lo_b, col.darkened(0.08))
-	_quad(st, b_lo_f, b_lo_b, b_hi_b, b_hi_f, col.lightened(0.1))
+	m.quad(a_lo_f, b_lo_f, b_hi_f, a_hi_f, col, Vector3.BACK)
+	m.quad(b_lo_b, a_lo_b, a_hi_b, b_hi_b, col.darkened(0.05), Vector3.FORWARD)
+	m.quad(a_hi_f, b_hi_f, b_hi_b, a_hi_b, col.lightened(0.07), Vector3.UP)
+	m.quad(b_lo_f, a_lo_f, a_lo_b, b_lo_b, col.darkened(0.09), Vector3.DOWN)
+	m.quad(b_lo_f, b_lo_b, b_hi_b, b_hi_f, col.lightened(0.12), Vector3.RIGHT)

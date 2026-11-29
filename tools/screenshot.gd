@@ -473,8 +473,7 @@ func _setup_effects(inst: Node) -> bool:
 		world.animals.seek(_animal_t)
 		world.animals.process_mode = Node.PROCESS_MODE_DISABLED
 	if _swing_t >= 0.0:
-		world.rig.held_tool().seek_swing(_swing_t)
-		world.rig.freeze_tool = true
+		world.rig.seek_tool_swing(_swing_t)
 	return true
 
 

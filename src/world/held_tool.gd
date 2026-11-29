@@ -1,9 +1,10 @@
 class_name HeldTool
 extends Node3D
-## Werkzeug in der Hand (Stufe 1 zu Fuß, M3 Teil C): Modell je Klick-Werkzeug
-## ([ToolModels]), Schwung beim Klick und Wippen beim Gehen ([ToolSwing]). Hängt an der
+## Werkzeug in der Hand (M3 Teil C, M5 Teil B): zu Fuß das Modell je Klick-Werkzeug
+## ([ToolModels]: Axt oder Motorsäge), ab dem Hubsteiger das Tablet mit der Freigabe-App
+## ([method set_kind]); Schwung beim Klick und Wippen beim Gehen ([ToolSwing]). Hängt an der
 ## Kamera des [FirstPersonRig]; die Ruhelage liegt unten rechts im Bild, die Bildmitte
-## bleibt frei.
+## bleibt frei. Den Fällkopf der Kabine zeigt der Cockpitrahmen ([HarvesterArm]).
 ##
 ## Gag der stumpfen Axt (Plan 2.2: „der Griff wackelt“): Nach jedem Schlag schlackert der
 ## Kopf auf dem Stiel nach (gedämpfte Schwingung).
@@ -13,16 +14,27 @@ const REST_POSITION: Vector3 = Vector3(0.24, -0.29, -0.55)
 const REST_ROTATION: Vector3 = Vector3(0.12, 2.75, 0.32)
 const SAW_POSITION: Vector3 = Vector3(0.27, -0.34, -0.72)
 const SAW_ROTATION: Vector3 = Vector3(0.1, 1.78, 0.08)
+## Tablet unten rechts, leicht zum Spieler gekippt.
+const TABLET_POSITION: Vector3 = Vector3(0.34, -0.25, -0.62)
+const TABLET_ROTATION: Vector3 = Vector3(-0.62, -0.32, -0.1)
+## Lage des Knopfs auf dem Bildschirm (m) und wie tief er beim Tippen einsinkt.
+const TABLET_BUTTON: Vector3 = Vector3(0.042, -0.01, 0.009)
+const BUTTON_TRAVEL: float = 0.005
 ## Wackeln des losen Kopfes: Ausschlag (rad), Frequenz (Hz), Abklingen (1/s).
 const WOBBLE_ANGLE: float = 0.22
 const WOBBLE_HZ: float = 5.5
 const WOBBLE_DECAY: float = 3.2
 
 var level: int = -1
+## Vergrößerung mit der Nahebene der Kamera ([method VantagePoint.frame_scale]), damit das
+## Werkzeug in großer Höhe nicht vor der Nahebene abgeschnitten wird.
+var view_scale: float = 1.0
 var style: ToolSwing.Style = ToolSwing.Style.AXE
+var kind: ToolSwing.Kind = ToolSwing.Kind.AXE
 
 var _model: Node3D = null
 var _head: MeshInstance3D = null
+var _button: MeshInstance3D = null
 var _swing_t: float = INF
 var _wobble_t: float = INF
 var _walk_phase: float = 0.0
@@ -36,26 +48,54 @@ func _init() -> void:
 
 
 ## Zeigt das Werkzeug der Stufe [param p_level] (0-basiert, Index in tools aus
-## balance.json; ab der vierten Stufe die Motorsäge).
+## balance.json; ab der vierten Stufe die Motorsäge). Gilt für Axt und Säge; mit dem
+## Tablet ([method set_kind]) merkt es sich nur die Stufe.
 func set_level(p_level: int) -> void:
 	var l: int = clampi(p_level, 0, ToolModels.LEVELS - 1)
 	if l == level:
 		return
 	level = l
+	if kind != ToolSwing.Kind.TABLET:
+		kind = ToolSwing.Kind.SAW if ToolModels.is_saw(l) else ToolSwing.Kind.AXE
+		_rebuild()
+
+
+## Werkzeugart zeigen ([method ToolSwing.kind_for]): Axt/Säge nach der Stufe oder das
+## Tablet. Der Fällkopf ([constant ToolSwing.Kind.HARVESTER]) gehört zum Cockpitrahmen;
+## dann bleibt das Modell, und das Rig blendet das Werkzeug aus.
+func set_kind(p_kind: ToolSwing.Kind) -> void:
+	if p_kind == ToolSwing.Kind.HARVESTER:
+		return
+	if p_kind != ToolSwing.Kind.TABLET:
+		p_kind = ToolSwing.Kind.SAW if ToolModels.is_saw(level) else ToolSwing.Kind.AXE
+	if p_kind == kind and _model != null:
+		return
+	kind = p_kind
+	_rebuild()
+
+
+func _rebuild() -> void:
 	_wobble_t = INF
+	_swing_t = INF
 	if _model != null:
 		remove_child(_model)
 		_model.free()
 	_model = Node3D.new()
 	_model.name = "Model"
 	_head = null
-	style = ToolSwing.Style.SAW if ToolModels.is_saw(l) else ToolSwing.Style.AXE
-	if style == ToolSwing.Style.SAW:
-		_add_mesh(_model, ToolModels.chainsaw(), "Saw")
-	else:
-		_add_mesh(_model, ToolModels.axe_handle(l), "Handle")
-		_head = _add_mesh(_model, ToolModels.axe_head(l), "Head")
-		_head.position = Vector3(0.0, ToolModels.HEAD_Y, 0.0)
+	_button = null
+	style = ToolSwing.style_for(kind)
+	match kind:
+		ToolSwing.Kind.SAW:
+			_add_mesh(_model, ToolModels.chainsaw(), "Saw")
+		ToolSwing.Kind.TABLET:
+			_add_mesh(_model, ToolModels.tablet(), "Tablet")
+			_button = _add_mesh(_model, ToolModels.tablet_button(), "Button")
+			_button.position = TABLET_BUTTON
+		_:
+			_add_mesh(_model, ToolModels.axe_handle(level), "Handle")
+			_head = _add_mesh(_model, ToolModels.axe_head(level), "Head")
+			_head.position = Vector3(0.0, ToolModels.HEAD_Y, 0.0)
 	add_child(_model)
 	_apply(ToolSwing.Pose.new(), Vector3.ZERO)
 
@@ -63,7 +103,7 @@ func set_level(p_level: int) -> void:
 ## Startet einen Schwung (Klick).
 func swing() -> void:
 	_swing_t = 0.0
-	if level == 0:
+	if level == 0 and kind == ToolSwing.Kind.AXE:
 		_wobble_t = -ToolSwing.AXE_HIT
 
 
@@ -71,6 +111,11 @@ func swing() -> void:
 func seek_swing(t: float) -> void:
 	_swing_t = maxf(t, 0.0)
 	_apply(ToolSwing.pose(style, _swing_t), Vector3.ZERO)
+
+
+## Pose neu anwenden (z. B. nach geänderter [member view_scale]).
+func refresh() -> void:
+	_apply(ToolSwing.pose(style, _swing_t if _swing_t < INF else -1.0), Vector3.ZERO)
 
 
 ## true während eines Schwungs.
@@ -104,13 +149,28 @@ func wobble_angle() -> float:
 
 
 func _apply(p: ToolSwing.Pose, bob: Vector3) -> void:
-	var saw: bool = style == ToolSwing.Style.SAW
-	position = (SAW_POSITION if saw else REST_POSITION) + p.offset + bob
-	var rest: Vector3 = SAW_ROTATION if saw else REST_ROTATION
+	var rest_pos: Vector3 = REST_POSITION
+	var rest: Vector3 = REST_ROTATION
+	match kind:
+		ToolSwing.Kind.SAW:
+			rest_pos = SAW_POSITION
+			rest = SAW_ROTATION
+		ToolSwing.Kind.TABLET:
+			rest_pos = TABLET_POSITION
+			rest = TABLET_ROTATION
+			bob *= 0.3
+		_:
+			pass
+	position = (rest_pos + p.offset + bob) * view_scale
 	# Schwung um die Querachse der Kamera, deshalb vor der Ruhedrehung anwenden.
-	basis = Basis.from_euler(p.rotation) * Basis.from_euler(rest)
+	basis = (Basis.from_euler(p.rotation) * Basis.from_euler(rest)).scaled(Vector3.ONE * view_scale)
 	if _head != null:
 		_head.rotation = Vector3(0.0, 0.0, wobble_angle())
+	if _button != null:
+		var press: float = p.rotation.x / 0.12 if kind == ToolSwing.Kind.TABLET else 0.0
+		_button.position = (
+			TABLET_BUTTON - Vector3(0.0, 0.0, BUTTON_TRAVEL * clampf(press, 0.0, 1.0))
+		)
 
 
 func _add_mesh(parent: Node3D, mesh: Mesh, node_name: String) -> MeshInstance3D:

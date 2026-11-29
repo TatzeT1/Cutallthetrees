@@ -1,9 +1,17 @@
-// Boden der Ego-Welt (M3 Teil B): Waldboden, Rodungsfläche und Kronendach-Impostor über
-// alle Größenordnungen, stilisierter Amazonas-Umriss mit Flüssen, Savanne, Anden, Atlantik.
-// Das Rodungsmuster ist dieselbe Formel wie ClearingPattern.gain() (src/core/
-// clearing_pattern.gd); alle Parameter setzt ForestRenderer aus shader_params().
+// Boden der Ego-Welt (M3 Teil B, Cartoon-Look M5): Waldboden, Rodungsfläche und
+// Kronendach-Impostor über alle Größenordnungen, stilisierter Amazonas-Umriss mit Flüssen,
+// Savanne, Anden, Atlantik. Das Rodungsmuster ist dieselbe Formel wie ClearingPattern.gain()
+// (src/core/clearing_pattern.gd); diese Parameter setzt ForestRenderer aus shader_params(),
+// alle Farben aus Palette.ground_shader_params() (src/core/palette.gd).
+//
+// M5: klare, flächige Farben statt Rauschen (Cartoon), Kanten geglättet nach Bildpunkt-
+// größe (keine Treppen, kein Flimmern), Felder als Patchwork mit hellen Wegen, Kronendach
+// mit Licht- und Schattenseite, Wolkenschatten, Atmosphären-Dunst am Erdrand, Toon-Licht.
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode specular_disabled;
+
+#include "res://src/world/shaders/toon_light.gdshaderinc"
+#include "res://src/world/shaders/clouds.gdshaderinc"
 
 uniform float amazon_radius = 1331706.0;
 uniform float spoke_angles[5];
@@ -24,30 +32,41 @@ uniform float clear_radius = 8.0;
 // Innerhalb stehen Einzelbäume (Boden = Waldboden), außerhalb Kacheln/Kronendach.
 uniform float trees_radius = 360.0;
 uniform float earth_radius = 6371000.0;
-// Welt-Feedback (WorldMood, M3 Teil C): Bodenfarbe der Rodung an der Front und auf altem
-// Rodungsland (sRGB), Zustand 0 = satt grün, 0,5 = beige, 1 = grau.
-uniform vec3 ground_fresh : source_color = vec3(0.42, 0.66, 0.24);
-uniform vec3 ground_old : source_color = vec3(0.6, 0.68, 0.33);
+// Welt-Feedback (WorldMood): Bodenfarbe der Rodung an der Front und auf altem Rodungsland,
+// Zustand 0 = Gras, 0,5 = Ocker, 1 = Terrakotta-Sand.
+uniform vec3 ground_fresh : source_color = vec3(0.6, 0.82, 0.3);
+uniform vec3 ground_old : source_color = vec3(0.75, 0.78, 0.33);
 uniform float ground_state = 0.0;
+// Wolkenschatten (0 = aus) und Höhe der Wolkenschicht (m); Sonnenrichtung zur Sonne hin.
+uniform float cloud_shadow = 0.0;
+uniform float cloud_height = 2600.0;
+uniform vec3 sun_dir = vec3(0.35, 0.7, 0.6);
+// Atmosphären-Dunst am Erdrand (aus großer Höhe), 0 = aus.
+uniform float limb_haze = 0.0;
+uniform vec3 limb_color : source_color = vec3(0.45, 0.72, 1.0);
 
-const vec3 FLOOR = vec3(0.23, 0.33, 0.15);
-const vec3 SOIL = vec3(0.78, 0.58, 0.35);
-const vec3 SOIL_RED = vec3(0.74, 0.43, 0.27);
-const vec3 PASTURE = vec3(0.66, 0.76, 0.33);
-const vec3 SOY = vec3(0.89, 0.8, 0.43);
-const vec3 STUMP = vec3(0.45, 0.3, 0.18);
-const vec3 LEAF_DEEP = vec3(0.1, 0.43, 0.2);
-const vec3 LEAF_MID = vec3(0.21, 0.6, 0.23);
-const vec3 LEAF_LIGHT = vec3(0.45, 0.74, 0.22);
-const vec3 LEAF_TEAL = vec3(0.14, 0.58, 0.38);
-const vec3 SAVANNA = vec3(0.77, 0.74, 0.4);
-const vec3 SAVANNA_DRY = vec3(0.84, 0.72, 0.42);
-const vec3 ROCK = vec3(0.58, 0.5, 0.43);
-const vec3 SNOW = vec3(0.95, 0.96, 0.98);
-const vec3 OCEAN = vec3(0.13, 0.42, 0.75);
-const vec3 OCEAN_SHALLOW = vec3(0.25, 0.62, 0.82);
-const vec3 RIVER = vec3(0.27, 0.58, 0.84);
-const vec3 ROAD = vec3(0.82, 0.7, 0.5);
+// Palette (Palette.ground_shader_params()).
+uniform vec3 col_floor : source_color = vec3(0.26, 0.45, 0.17);
+uniform vec3 col_soil : source_color = vec3(0.86, 0.53, 0.26);
+uniform vec3 col_soil_red : source_color = vec3(0.82, 0.36, 0.22);
+uniform vec3 col_pasture : source_color = vec3(0.72, 0.87, 0.35);
+uniform vec3 col_soy : source_color = vec3(0.98, 0.85, 0.4);
+uniform vec3 col_stump : source_color = vec3(0.55, 0.34, 0.2);
+uniform vec3 col_leaf_deep : source_color = vec3(0.1, 0.5, 0.29);
+uniform vec3 col_leaf_mid : source_color = vec3(0.2, 0.66, 0.28);
+uniform vec3 col_leaf_light : source_color = vec3(0.58, 0.85, 0.27);
+uniform vec3 col_leaf_teal : source_color = vec3(0.07, 0.6, 0.5);
+uniform vec3 col_bloom_pink : source_color = vec3(0.96, 0.47, 0.72);
+uniform vec3 col_bloom_yellow : source_color = vec3(1.0, 0.83, 0.25);
+uniform vec3 col_savanna : source_color = vec3(0.78, 0.82, 0.34);
+uniform vec3 col_savanna_dry : source_color = vec3(0.92, 0.78, 0.38);
+uniform vec3 col_rock : source_color = vec3(0.66, 0.5, 0.45);
+uniform vec3 col_snow : source_color = vec3(0.97, 0.98, 1.0);
+uniform vec3 col_ocean : source_color = vec3(0.07, 0.36, 0.8);
+uniform vec3 col_ocean_shallow : source_color = vec3(0.18, 0.8, 0.88);
+uniform vec3 col_surf : source_color = vec3(0.86, 0.97, 1.0);
+uniform vec3 col_river : source_color = vec3(0.2, 0.7, 0.95);
+uniform vec3 col_road : source_color = vec3(0.99, 0.92, 0.74);
 
 varying vec3 world_pos;
 
@@ -74,11 +93,29 @@ float vnoise(vec2 p) {
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-// x: Abstand zum nächsten Zellpunkt (0..~1), y: Zufallswert der Zelle.
-vec2 voronoi(vec2 p) {
+// Glatte Schwelle mit Kantenbreite w (in Einheiten von x): klar, aber ohne Treppen.
+float aastep(float edge, float x, float w) {
+	float h = max(w, 1e-4);
+	return smoothstep(edge - h, edge + h, x);
+}
+
+// Sichtbarkeit eines Musters mit Zellgröße s bei px Metern je Bildpunkt.
+float lod_vis(float px, float s) {
+	return 1.0 - smoothstep(0.08, 0.35, px / s);
+}
+
+// Rauschwert an Maßstab s, unterhalb weniger Bildpunkte durch den Mittelwert ersetzt.
+float lnoise(vec2 p, float s, float px) {
+	return mix(0.5, vnoise(p / s), lod_vis(px, s));
+}
+
+// Nächster Zellpunkt: xy = Vektor vom Punkt zum Zellpunkt (Zelleinheiten), z = Abstand,
+// w = Zufallswert der Zelle.
+vec4 voronoi(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
 	float best = 8.0;
+	vec2 bd = vec2(0.0);
 	float id = 0.0;
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
@@ -88,11 +125,12 @@ vec2 voronoi(vec2 p) {
 			float dd = dot(d, d);
 			if (dd < best) {
 				best = dd;
+				bd = d;
 				id = hash12(i + g + 17.0);
 			}
 		}
 	}
-	return vec2(sqrt(best), id);
+	return vec4(bd, sqrt(best), id);
 }
 
 float outline_f(float th) {
@@ -144,11 +182,32 @@ float gain_f(float r, float th) {
 	return shape * (1.0 + detail * wave) * (1.0 + detail * road);
 }
 
-// Erdstraßen auf gerodetem Land (ab ~250 m Rodungsradius, also ab Stufe 3): Hauptstraßen entlang der Speichen, Seitenstraßen der
-// Fischgräte. Breite 7 bzw. 5 m; kleiner als ein Bildpunkt bleiben sie als feine Linie
-// sichtbar (schwächer), damit das Muster aus jeder Höhe lesbar ist.
-float roads(float r, float th, float px, float q) {
-	float m = 0.0;
+// Linie mit Breite w (m) bei Abstand dist (m): mindestens etwa ein Bildpunkt breit, unterhalb
+// davon schwächer statt flimmernd.
+float line_mask(float dist, float w, float px) {
+	float ww = max(w, px * 1.1);
+	float fade = mix(0.5, 1.0, clamp(w / (px * 1.1), 0.0, 1.0));
+	return (1.0 - smoothstep(ww * 0.5 - px * 0.5, ww * 0.5 + px * 0.5, dist)) * fade;
+}
+
+// Eine Erdstraße quer zur Entfernung dist (m), Breite w (m): x = Fahrbahn, y = dunklerer
+// Randstreifen, z = Fahrspuren (nur aus der Nähe).
+vec3 road_profile(float dist, float w, float px) {
+	float core = line_mask(dist, w, px);
+	float verge = max(line_mask(dist, w * 1.5, px) - core, 0.0) * lod_vis(px, w * 2.0);
+	float tv = lod_vis(px, w * 0.5);
+	float tracks = 0.0;
+	if (tv > 0.001) {
+		tracks = line_mask(abs(dist - w * 0.24), w * 0.12, px) * tv * core;
+	}
+	return vec3(core, verge, tracks);
+}
+
+// Erdstraßen auf gerodetem Land (ab ~250 m Rodungsradius, also ab Stufe 3): Hauptstraßen
+// entlang der Speichen (9 m), Seitenstraßen der Fischgräte (6 m); aus jeder Höhe als feine
+// helle Linie lesbar, aus der Nähe mit Randstreifen und Fahrspuren.
+vec3 roads(float r, float th, float px, float q) {
+	vec3 m = vec3(0.0);
 	for (int k = 0; k < 5; k++) {
 		float d = mod(th - spoke_angles[k] + PI, TAU) - PI;
 		if (abs(d) >= PI * 0.5) {
@@ -156,167 +215,196 @@ float roads(float r, float th, float px, float q) {
 		}
 		float lateral = abs(r * sin(d));
 		float a = r * cos(d);
-		float w = max(7.0, px * 1.2);
-		float fade = mix(0.45, 1.0, clamp(7.0 / (px * 1.2), 0.0, 1.0));
-		m = max(m, (1.0 - smoothstep(w * 0.5 - px * 0.5, w * 0.5 + px * 0.5, lateral)) * fade);
+		m = max(m, road_profile(lateral, 9.0, px));
 		if (a > 1.0) {
 			float j = round((log(a) - branch_phases[k]) / branch_step);
 			float sj = exp(j * branch_step + branch_phases[k]);
 			// Seitenstraßen nur im äußeren Teil der Rodung (innen ist alles Fläche); hinter der
 			// Front bleiben sie als Pisten sichtbar, damit die Fischgräte lesbar ist.
 			if (lateral < sj * branch_length && q > 0.3) {
-				float wb = max(5.0, px * 1.0);
-				float fb = mix(0.45, 0.85, clamp(5.0 / px, 0.0, 1.0)) * smoothstep(0.3, 0.6, q);
-				m = max(m, (1.0 - smoothstep(wb * 0.5 - px * 0.5, wb * 0.5 + px * 0.5, abs(a - sj))) * fb);
+				m = max(m, road_profile(abs(a - sj), 6.0, px) * 0.9 * smoothstep(0.3, 0.6, q));
 			}
 		}
 	}
 	return m;
 }
 
-// Sichtbarkeit eines Musters mit Zellgröße s bei px Metern je Bildpunkt.
-float lod_vis(float px, float s) {
-	return 1.0 - smoothstep(0.08, 0.35, px / s);
-}
-
 vec3 leaf_color(float id) {
 	if (id < 0.3) {
-		return LEAF_MID;
+		return col_leaf_mid;
 	} else if (id < 0.55) {
-		return LEAF_LIGHT;
+		return col_leaf_light;
 	} else if (id < 0.8) {
-		return LEAF_DEEP;
+		return col_leaf_deep;
 	}
-	return LEAF_TEAL;
+	return col_leaf_teal;
 }
 
-// Kronendach von oben: Kronen-Kuppeln in sieben Größenordnungen (5 m bis 600 km), jede
-// blendet aus, sobald sie kleiner als wenige Bildpunkte wird.
+// Kronendach von oben (Cartoon): großräumig vier klar abgesetzte Grüntöne (posterisiertes
+// Rauschen), darin Kronen-Kuppeln von 3,8 km bis 24 m mit Licht- und Schattenseite und
+// dunkler Fuge, vereinzelt Blütenkronen. Jede Ebene blendet unter wenigen Bildpunkten aus.
 vec3 canopy(vec2 p, float px) {
-	float big = vnoise(p / 90000.0) * 0.6 + vnoise(p / 23000.0) * 0.4;
-	vec3 c = mix(LEAF_MID, LEAF_DEEP, smoothstep(0.35, 0.75, big) * 0.6);
-	c = mix(c, LEAF_LIGHT, smoothstep(0.55, 0.9, vnoise(p / 7000.0 + 3.1)) * 0.35);
-	float scale = 600000.0;
-	for (int k = 0; k < 7; k++) {
+	float big = vnoise(p / 70000.0) * 0.5 + lnoise(p, 21000.0, px) * 0.3 + lnoise(p + 7.7, 6500.0, px) * 0.2;
+	float bw = clamp(px / 6500.0 * 0.6, 0.015, 0.12);
+	vec3 c = mix(col_leaf_deep, col_leaf_mid, aastep(0.4, big, bw));
+	c = mix(c, col_leaf_light, aastep(0.62, big, bw) * 0.85);
+	float teal = vnoise(p / 45000.0 + 3.3) * 0.7 + lnoise(p - 3.1, 9000.0, px) * 0.3;
+	c = mix(c, col_leaf_teal, aastep(0.66, teal, bw) * 0.8);
+	vec2 sun2 = normalize(sun_dir.xz + vec2(1e-4));
+	float scale = 3800.0;
+	for (int k = 0; k < 4; k++) {
 		float vis = lod_vis(px, scale);
 		if (vis > 0.001) {
-			vec2 v = voronoi(p / scale + float(k) * 7.31);
-			float dome = 1.0 - v.x * v.x;
-			vec3 tint = mix(vec3(1.0), leaf_color(v.y) / LEAF_MID, k >= 5 ? 0.85 : 0.35);
-			vec3 shaded = c * tint * (0.72 + 0.45 * dome);
-			c = mix(c, shaded, vis * (k >= 5 ? 1.0 : 0.55));
+			vec4 v = voronoi(p / scale + float(k) * 7.31);
+			// Kuppel: Normale zeigt vom Zellpunkt weg; Sonnenseite hell, Gegenseite dunkler.
+			float facing = dot(-v.xy, sun2) / max(v.z, 0.05);
+			float lit = smoothstep(-0.25, 0.25, facing * v.z * 2.2);
+			float seam = smoothstep(0.42, 0.62, v.z);
+			vec3 tint = k >= 2 ? leaf_color(v.w) : mix(c, leaf_color(v.w), 0.5);
+			vec3 crown = mix(tint * 0.78, tint * 1.12, lit);
+			if (k >= 2 && v.w > 0.94) {
+				crown = mix(crown, v.w > 0.97 ? col_bloom_pink : col_bloom_yellow, 0.7);
+			}
+			crown *= 1.0 - seam * 0.35;
+			c = mix(c, crown, vis * (k >= 2 ? 0.9 : 0.6));
 		}
 		scale /= 5.4;
 	}
 	return c;
 }
 
-// Waldboden unter den Einzelbäumen.
+// Waldboden unter den Einzelbäumen: dunkles Moosgrün mit helleren Flecken.
 vec3 forest_floor(vec2 p, float px) {
-	float n = vnoise(p / 2.3) * 0.6 + vnoise(p / 9.0) * 0.4;
-	return FLOOR * (0.8 + 0.35 * n);
+	float n = lnoise(p, 2.3, px) * 0.6 + lnoise(p, 9.0, px) * 0.4;
+	return col_floor * mix(0.86, 1.14, aastep(0.52, n, 0.06));
 }
 
-// Gerodeter Boden: Farbe nach dem Bodenzustand (frisch an der Front, älter innen), Erdflecken
-// und Stümpfe auf dem Baumraster, weit hinter der Front Folgenutzung (Weide, Soja, rote
-// Erde) als Felderteppich, der mit dem Zustand ebenfalls vergraut.
-vec3 cleared_ground(vec2 p, float px, float q, float depth_m) {
-	float nv = lod_vis(px, 3.1);
-	float n = mix(0.5, vnoise(p / 3.1), nv) * 0.5 + mix(0.5, vnoise(p / 17.0), lod_vis(px, 17.0)) * 0.5;
-	float big = mix(0.5, vnoise(p / 160.0 + 5.0), lod_vis(px, 160.0));
+vec3 use_color(float id) {
+	if (id < 0.36) {
+		return col_pasture;
+	} else if (id < 0.6) {
+		return col_soy;
+	} else if (id < 0.78) {
+		return col_soil;
+	} else if (id < 0.9) {
+		return col_soil_red;
+	}
+	return ground_old;
+}
+
+// Folgenutzung als Patchwork (Cartoon-Landkarte): Betriebe im Ziegelraster 2,4 × 1,6 km mit
+// eigener Hauptnutzung, darin Parzellen 600 × 400 m, dazwischen helle Feldwege. Kleiner als
+// ein paar Bildpunkte: Mittelwerte (Betrieb, dann Region), damit nichts flimmert.
+vec3 fields(vec2 p, float px) {
+	vec2 pp = p + vec2(1731.0, -977.0);
+	// Grenzen gewellt (handgezeichnet statt Raster; auch aus großer Höhe, sonst Treppen).
+	pp += (vec2(vnoise(pp / 2900.0), vnoise(pp / 2900.0 + 9.3)) - 0.5) * 900.0;
+	pp += (vec2(vnoise(pp / 9000.0 + 3.1), vnoise(pp / 9000.0 - 6.2)) - 0.5) * 2200.0;
+	vec2 fs = vec2(2400.0, 1600.0);
+	float row = floor(pp.y / fs.y);
+	vec2 fp = vec2(pp.x / fs.x + 0.5 * mod(row, 2.0), pp.y / fs.y);
+	vec2 farm_cell = floor(fp);
+	vec3 farm = use_color(hash12(farm_cell + 41.0));
+	// Regionen (Dutzende km): wärmere oder grünere Gegenden, in klaren Stufen.
+	float reg = vnoise(p / 52000.0 + 11.0) * 0.65 + lnoise(p - 4.0, 16000.0, px) * 0.35;
+	float rw = clamp(px / 16000.0, 0.02, 0.1);
+	vec3 region = mix(col_soil_red, ground_old, aastep(0.38, reg, rw));
+	region = mix(region, col_soy, aastep(0.55, reg, rw) * 0.7);
+	region = mix(region, col_pasture, aastep(0.68, reg, rw) * 0.75);
+	farm = mix(region, farm, 0.7);
+	vec2 sub = fract(fp) * vec2(4.0, 4.0);
+	vec2 parcel_cell = floor(sub);
+	vec3 parcel = mix(farm, use_color(hash12(parcel_cell + farm_cell * 7.0 + 3.0)), 0.3);
+	parcel *= 0.95 + 0.1 * hash12(parcel_cell + farm_cell * 3.0);
+	vec3 col = mix(farm, parcel, lod_vis(px, 400.0));
+	// Feldwege an den Parzellengrenzen (6 m) und breitere an den Betriebsgrenzen (14 m).
+	vec2 pe = (0.5 - abs(fract(sub) - 0.5)) * fs / 4.0;
+	vec2 fe = (0.5 - abs(fract(fp) - 0.5)) * fs;
+	float lane = line_mask(min(pe.x, pe.y), 6.0, px) * lod_vis(px, 400.0);
+	float track = line_mask(min(fe.x, fe.y), 14.0, px) * mix(0.4, 0.8, lod_vis(px, 300.0));
+	col = mix(col, col_road, max(lane * 0.55, track * 0.7));
+	vec3 farm_avg = mix(region, (col_pasture + col_soy + col_soil + col_soil_red + ground_old) * 0.2, 0.35);
+	col = mix(mix(region, farm_avg, 0.5), col, lod_vis(px, 700.0));
+	return col;
+}
+
+// Gerodeter Boden: Farbe nach Bodenzustand (frisch an der Front, älter innen) in klaren
+// Stufen, Erdflecken als Kleckse, Stümpfe auf dem Baumraster, weit hinter der Front das
+// Patchwork der Folgenutzung, das mit dem Zustand zum Sand hin ausbleicht.
+vec3 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d) {
+	float big = lnoise(p + 5.0, 160.0, px);
 	// Alter: innen (q klein) bzw. weit hinter der Front älter als an der Front.
 	float age = max(smoothstep(0.0, 0.65, 1.0 - q), smoothstep(40.0, 900.0, depth_m) * 0.7);
-	age = clamp(age + (big - 0.5) * 0.5, 0.0, 1.0);
-	vec3 base = mix(ground_fresh, ground_old, age);
-	// Erdflecken (Fahrspuren, aufgewühlter Boden): im grünen Zustand braun, später rot
-	// bzw. aschgrau; je trockener, desto größer.
-	float dirt_amt = mix(0.15, 0.6, ground_state);
-	float dirt = smoothstep(0.62 - dirt_amt * 0.3, 0.8 - dirt_amt * 0.3, mix(0.5, vnoise(p / 7.0 + 2.3), lod_vis(px, 7.0)) * 0.6 + big * 0.4);
-	vec3 dirt_col = mix(SOIL, SOIL_RED, smoothstep(0.2, 0.55, ground_state) * (1.0 - smoothstep(0.75, 1.0, ground_state)));
-	dirt_col = mix(dirt_col, ground_old * 0.85, smoothstep(0.7, 1.0, ground_state));
-	vec3 soil = mix(base, dirt_col, dirt * mix(0.45, 0.7, ground_state));
-	soil *= 0.86 + 0.24 * n;
-	// Großflächige Flecken (Brandstellen, Fahrspuren, unterschiedlich alte Schläge) in
-	// Kilometer-Größe: aus Flugzeug und Ballon ist die Front sonst eine glatte Fläche.
-	float patch_a = mix(0.5, vnoise(p / 1800.0 + 3.7), lod_vis(px, 1800.0));
-	float patch_b = mix(0.5, vnoise(p / 9000.0 - 1.3), lod_vis(px, 9000.0));
-	float patches = patch_a * 0.55 + patch_b * 0.45;
-	soil = mix(soil, dirt_col * 0.9, smoothstep(0.56, 0.8, patches) * 0.4);
-	soil *= 0.9 + 0.2 * patches;
-	// Stümpfe auf dem Baumraster (3,8 m), solange sie größer als ein Bildpunkt sind.
-	float sv = lod_vis(px, 3.78);
+	age = clamp(age + (big - 0.5) * 0.4, 0.0, 1.0);
+	// Drei Stufen statt Verlauf (Cartoon): frisch, mittel, alt.
+	float age_steps = aastep(0.33, age, 0.04) * 0.5 + aastep(0.66, age, 0.04) * 0.5;
+	vec3 base = mix(ground_fresh, ground_old, age_steps);
+	// Erdflecken (Fahrspuren, aufgewühlter Boden) als klare Kleckse: im frischen Zustand
+	// erdig-orange, später rot; je trockener, desto größer.
+	float dirt_amt = mix(0.12, 0.45, ground_state);
+	float dn = lnoise(p + 2.3, 7.0, px) * 0.55 + big * 0.45;
+	float dirt = aastep(0.68 - dirt_amt * 0.3, dn, clamp(px / 7.0 * 0.5, 0.02, 0.2)) * lod_vis(px, 25.0);
+	vec3 dirt_col = mix(col_soil, col_soil_red, smoothstep(0.2, 0.6, ground_state));
+	vec3 soil = mix(base, dirt_col, dirt * 0.6);
+	// Großflächige Schläge unterschiedlichen Alters (km): heller und dunkler in zwei Stufen.
+	float patches = lnoise(p + 3.7, 1800.0, px) * 0.55 + lnoise(p - 1.3, 9000.0, px) * 0.45;
+	soil *= mix(0.94, 1.06, aastep(0.55, patches, clamp(px / 1800.0, 0.02, 0.12)));
+	// Stümpfe auf dem Baumraster (3,8 m), solange sie größer als ein Bildpunkt sind; erst
+	// jenseits der 3D-Stümpfe (ForestRenderer.STUMP_RANGE = 150 m).
+	float sv = lod_vis(px, 3.78) * smoothstep(120.0, 150.0, cam_d);
 	if (sv > 0.001) {
 		vec2 cell = floor(p / 3.78);
 		vec2 o = hash22(cell) * 0.6 + 0.2;
 		float d = length(fract(p / 3.78) - o) * 3.78;
 		float has = step(0.25, hash12(cell + 9.0));
-		soil = mix(soil, STUMP, (1.0 - smoothstep(0.32, 0.45, d)) * has * sv);
+		// Von oben sieht man die helle Schnittfläche mit dunklem Rindenring.
+		float stump = 1.0 - smoothstep(0.32, 0.42, d);
+		float face = 1.0 - smoothstep(0.18, 0.26, d);
+		soil = mix(soil, mix(col_stump, col_road * 0.92, face), stump * has * sv);
 	}
-	soil = mix(soil, soil * 0.93, (1.0 - sv) * 0.6);
-	// Felder in gedrehten Blöcken von 3 km, Parzellen ~250 m; kleiner als ein paar
-	// Bildpunkte: Mittelwert (sonst flimmert es aus der Höhe).
-	vec2 pp = p + vec2(1731.0, -977.0);
-	vec2 block = floor(pp / 3000.0);
-	float ang = hash12(block) * 1.2;
-	mat2 rot = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang)));
-	vec2 fp = rot * pp / vec2(260.0, 170.0);
-	float fid = hash12(floor(fp) + block * 13.0);
-	vec3 field = fid < 0.3 ? PASTURE : (fid < 0.5 ? SOY : (fid < 0.75 ? SOIL : SOIL_RED));
-	vec2 fe = abs(fract(fp) - 0.5);
-	field *= 1.0 - smoothstep(0.42, 0.5, max(fe.x, fe.y)) * 0.18 * lod_vis(px, 120.0);
-	// Regionen mit mehr Weide, Soja oder roter Erde, damit große Flächen nicht einfarbig sind.
-	float reg = vnoise(p / 45000.0 + 11.0);
-	float reg2 = vnoise(p / 12000.0 - 4.0);
-	vec3 field_avg = mix(mix(SOIL_RED, PASTURE, smoothstep(0.3, 0.7, reg)), SOY, smoothstep(0.55, 0.85, reg2) * 0.6);
-	field_avg = mix(field_avg, PASTURE * 0.3 + SOY * 0.2 + SOIL * 0.25 + SOIL_RED * 0.25, 0.15);
-	// Großparzellen (Betriebe à 3 km, Regionen à 17 km) mit eigener Hauptnutzung: aus
-	// Ballon, Kapsel und Station bleibt das Rodungsland ein Flickenteppich statt einer Fläche.
-	// Betriebe als Voronoi-Zellen (nicht als gedrehtes Raster: gedrehte Raster je Block
-	// zerschneiden sich an den Blockgrenzen zu Dreiecken).
-	float bid = voronoi(pp / 3000.0 + 41.0).y;
-	vec3 farm = bid < 0.3 ? PASTURE : (bid < 0.5 ? SOY : (bid < 0.72 ? SOIL : (bid < 0.88 ? SOIL_RED : PASTURE * 0.85)));
-	vec2 rp = (pp + vec2(5300.0, 2100.0)) / 17000.0;
-	float rid = hash12(floor(rp) + 77.0);
-	vec3 region = rid < 0.35 ? PASTURE : (rid < 0.6 ? SOY : (rid < 0.85 ? SOIL_RED : SOIL));
-	field_avg = mix(field_avg, region, 0.35 * lod_vis(px, 17000.0 * 3.0));
-	field_avg = mix(field_avg, farm, 0.5 * lod_vis(px, 3000.0 * 2.0));
-	field = mix(field_avg, field, lod_vis(px, 170.0));
-	// Ausgelaugte Felder: mit dem Bodenzustand Richtung Grau.
-	float fl = dot(field, vec3(0.3, 0.59, 0.11));
-	field = mix(field, mix(vec3(fl) * 1.08, ground_old, 0.3), smoothstep(0.5, 1.0, ground_state) * 0.4);
-	// Großflächige Helligkeitsunterschiede (Regionen alter und neuer Flächen), damit das
-	// Rodungsland aus dem Weltraum nicht einfarbig wirkt.
-	field *= 0.84 + 0.3 * vnoise(p / 26000.0 + 7.0);
+	vec3 field = fields(p, px);
+	// Ausgelaugte Felder bleichen mit dem Bodenzustand zum Sand hin aus (bleiben warm).
+	field = mix(field, ground_old, smoothstep(0.45, 1.0, ground_state) * 0.4);
 	// Folgenutzung erst weit hinter der Front (ab ~1,5–5 km), vorne frischer Kahlschlag.
 	float later = (1.0 - smoothstep(0.35, 0.75, q)) * smoothstep(1500.0, 5000.0, depth_m);
-	return mix(soil, field, later * 0.75);
+	return mix(soil, field, later * 0.8);
 }
 
-// Außerhalb des Regenwalds: Atlantik (Nordosten), Anden (Westen), sonst Savanne.
+// Außerhalb des Regenwalds: Atlantik (Nordosten) mit Tiefenstufen, Brandung und Strand,
+// Anden (Westen) mit Schneegipfeln, sonst Savanne in zwei Tönen.
 vec3 outside(vec2 p, float th, float dout, float px) {
 	float ra = amazon_radius;
 	float n = vnoise(p / 40000.0);
-	vec3 sav = mix(SAVANNA, SAVANNA_DRY, vnoise(p / 120000.0 + 2.0));
-	sav *= 0.9 + 0.15 * vnoise(p / 9000.0);
+	float sw = clamp(px / 30000.0, 0.02, 0.1);
+	float sv = vnoise(p / 120000.0 + 2.0) * 0.7 + lnoise(p, 30000.0, px) * 0.3;
+	vec3 sav = mix(col_savanna, col_savanna_dry, aastep(0.52, sv, sw));
+	sav *= mix(0.95, 1.05, aastep(0.5, lnoise(p, 9000.0, px), 0.08));
 	float west = smoothstep(2.35, 2.75, abs(th));
 	if (west > 0.0) {
 		float ridge = 1.0 - abs(vnoise(p / 26000.0) * 2.0 - 1.0);
 		float band = smoothstep(0.02 * ra, 0.08 * ra, dout) * (1.0 - smoothstep(0.22 * ra, 0.35 * ra, dout));
-		vec3 rock = mix(ROCK * 0.8, ROCK * 1.15, ridge);
-		rock = mix(rock, SNOW, smoothstep(0.78, 0.9, ridge) * band);
+		vec3 rock = mix(col_rock * 0.85, col_rock * 1.12, aastep(0.55, ridge, 0.05));
+		rock = mix(rock, col_snow, aastep(0.82, ridge, 0.03) * band);
 		sav = mix(sav, rock, band * west);
 	}
 	float east = smoothstep(-1.95, -1.6, th) * (1.0 - smoothstep(0.05, 0.4, th));
 	float coast = 0.04 * ra * (0.6 + 0.8 * n);
-	float sea = smoothstep(coast - 0.006 * ra, coast + 0.006 * ra, dout) * east;
-	vec3 ocean = mix(OCEAN_SHALLOW, OCEAN, smoothstep(coast, coast + 0.12 * ra, dout));
+	float cw = max(px * 0.8, 600.0);
+	float sea = aastep(coast, dout, cw) * east;
+	// Tiefenstufen: flach türkis, dann mittel, dann tiefblau.
+	float depth = (dout - coast) / (0.12 * ra);
+	vec3 ocean = mix(col_ocean_shallow, mix(col_ocean_shallow, col_ocean, 0.55), aastep(0.12, depth, 0.02));
+	ocean = mix(ocean, col_ocean, aastep(0.4, depth, 0.03));
+	// Brandung als heller Saum vor der Küste, dahinter ein Strandstreifen.
+	float surf = line_mask(abs(dout - coast - 2500.0), 1800.0, px) * east;
+	ocean = mix(ocean, col_surf, surf * 0.8);
+	float beach = line_mask(abs(dout - coast + 1500.0), 2400.0, px) * east * (1.0 - sea);
+	sav = mix(sav, col_soy, beach * 0.7);
 	return mix(sav, ocean, sea);
 }
 
 float river_mask(float dist, float width, float px) {
-	float w = max(width, px * 1.2);
-	float fade = width / w;
-	return (1.0 - smoothstep(w * 0.5 - px, w * 0.5 + px, dist)) * mix(0.55, 1.0, fade);
+	return line_mask(dist, width, px);
 }
 
 // Amazonas mit zwei Nebenflüssen (stilisiert, weit weg von der Mitte).
@@ -374,20 +462,37 @@ void fragment() {
 		float q = r / max(clear_radius, 1e-3);
 		vec3 forest = r < trees_radius ? forest_floor(p, px) : canopy(p, px);
 		// Zwischen den nahen Baumgruppen liegt Schatten; aus großer Höhe zählt nur das Dach.
-		forest *= mix(0.62, 1.0, smoothstep(2.0, 25.0, px));
-		// Schatten des Waldrands (bis ~8 m bzw. 2 Bildpunkte).
+		forest *= mix(0.66, 1.0, smoothstep(2.0, 25.0, px));
 		float dist_m = max(clear_radius - eff, 0.0) * g;
-		vec3 bare = cleared_ground(p, px, q, dist_m);
-		bare = mix(bare, ROAD, roads(r, th, px, q) * (1.0 - smoothstep(0.85, 1.0, q)) * 0.75
-			* smoothstep(250.0, 600.0, clear_radius));
+		vec3 bare = cleared_ground(p, px, q, dist_m, cam_d);
+		vec3 rd = roads(r, th, px, q) * (1.0 - smoothstep(0.85, 1.0, q))
+			* smoothstep(250.0, 600.0, clear_radius);
+		bare = mix(bare, bare * 0.78, rd.y);
+		bare = mix(bare, col_road, rd.x * 0.85);
+		bare = mix(bare, col_soil * 0.95, rd.z * 0.6);
+		// Schatten des Waldrands (bis ~8 m bzw. 2 Bildpunkte), kühl getönt.
 		float shadow = max(1.0 - smoothstep(0.0, 8.0, dist_m), 1.0 - smoothstep(0.5, 2.5, -s));
-		bare *= 1.0 - 0.35 * shadow * step(s, 0.0);
+		bare = mix(bare, bare * toon_shadow_tint * 0.75, 0.6 * shadow * step(s, 0.0));
 		col = mix(bare, forest, smoothstep(-0.7, 0.7, s));
 		// Waldgrenze zur Savanne weich.
 		float to_edge = (orad - r) / max(px, 1.0);
 		col = mix(col, outside(p, th, 0.0, px), (1.0 - smoothstep(0.0, 3.0, to_edge)) * 0.5);
 	}
-	col = mix(col, RIVER, rivers(p, px));
+	col = mix(col, col_river, rivers(p, px));
+	// Wolkenschatten (gleiche Dichtefunktion wie die Wolkenschicht, zur Sonne versetzt).
+	if (cloud_shadow > 0.001) {
+		vec2 sp = p + sun_dir.xz / max(sun_dir.y, 0.2) * cloud_height;
+		float d = cloud_field(sp, px);
+		float sh = aastep(0.5, d, clamp(fwidth(d) * 0.8, 0.002, 0.2));
+		col = mix(col, col * toon_shadow_tint * 0.85, sh * 0.4 * cloud_shadow);
+	}
+	// Atmosphären-Dunst am Erdrand: je flacher der Blick, desto blauer (Cartoon-Erdkugel).
+	if (limb_haze > 0.001) {
+		vec3 n = normalize(vec3(world_pos.x / earth_radius, 1.0, world_pos.z / earth_radius));
+		vec3 v = normalize(CAMERA_POSITION_WORLD - world_pos);
+		float graze = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+		col = mix(col, limb_color, pow(graze, 3.0) * 0.75 * limb_haze);
+	}
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 }

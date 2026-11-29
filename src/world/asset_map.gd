@@ -15,6 +15,9 @@ extends RefCounted
 ## - `stumps`: Rollen; `undergrowth`, `clump_crowns`: [{role, weight}]
 ## - Rollen optional mit `sway` (Wind, m an der Spitze) bzw. `animation` (nur `scene`)
 ## - `fleeing_animals`: [{role, weight, speed_mps}] (M3 Teil C, Szenen mit Animation)
+## - `machine_extras`: [{id, producer, roles | procedural, stages: [von, bis] (1-basiert),
+##   per_doubling, cap, placement, size_m, hover?, yaw_deg?, max_scale?}] (M5 Teil B, Maschinen-
+##   Statisten; Logik in [MachineExtras])
 
 const DEFAULT_PATH: String = "res://data/asset_map.json"
 const SCHEMA_VERSION: int = 1
@@ -33,7 +36,10 @@ const TOP_FIELDS: PackedStringArray = [
 	"undergrowth",
 	"clump_crowns",
 	"fleeing_animals",
+	"machine_extras",
 ]
+## Prozedurale Statisten (ohne Paket-Modell), siehe MachineExtrasView.
+const PROCEDURAL_EXTRAS: PackedStringArray = ["smoke", "laser"]
 
 static var _shared: AssetMap = null
 
@@ -48,6 +54,7 @@ var stumps: PackedStringArray = []
 var undergrowth: Array[Weighted] = []
 var clump_crowns: Array[Weighted] = []
 var fleeing_animals: Array[Animal] = []
+var machine_extras: Array[MachineExtras.Kind] = []
 
 
 ## Ein Modell mit Normierung.
@@ -226,6 +233,7 @@ func _parse(data: Dictionary) -> void:
 	undergrowth = _weighted(data.get("undergrowth", null), "undergrowth")
 	clump_crowns = _weighted(data.get("clump_crowns", null), "clump_crowns")
 	_parse_animals(data.get("fleeing_animals", null))
+	_parse_extras(data.get("machine_extras", []))
 
 
 func _parse_role(key: String, e: Dictionary) -> void:
@@ -321,6 +329,75 @@ func _parse_animals(v: Variant) -> void:
 		a.weight = _num(d, "weight", q, true, 1.0)
 		a.speed = _num(d, "speed_mps", q, true, 6.0)
 		fleeing_animals.append(a)
+
+
+func _parse_extras(v: Variant) -> void:
+	if not (v is Array):
+		_err("machine_extras", "muss eine Liste sein")
+		return
+	var fields: PackedStringArray = [
+		"id",
+		"producer",
+		"roles",
+		"procedural",
+		"stages",
+		"per_doubling",
+		"cap",
+		"placement",
+		"size_m",
+		"hover",
+		"yaw_deg",
+		"max_scale",
+	]
+	var i: int = 0
+	for e: Variant in v:
+		var q: String = "machine_extras[%d]" % i
+		i += 1
+		if not (e is Dictionary):
+			_err(q, "muss ein Objekt sein")
+			continue
+		var d: Dictionary = e
+		_unknown(d, fields, q)
+		var k: MachineExtras.Kind = MachineExtras.Kind.new()
+		k.id = str(d.get("id", ""))
+		k.producer = str(d.get("producer", ""))
+		if k.id == "" or k.producer == "":
+			_err(q, "braucht id und producer")
+		var rl: Variant = d.get("roles", [])
+		if rl is Array:
+			for rn: Variant in rl:
+				_require_role(str(rn), q + ".roles")
+				k.roles.append(str(rn))
+		k.procedural = str(d.get("procedural", ""))
+		if k.roles.is_empty() == (k.procedural == ""):
+			_err(q, "braucht entweder roles oder procedural")
+		elif k.procedural != "" and not PROCEDURAL_EXTRAS.has(k.procedural):
+			_err(q + ".procedural", "unbekannt: '%s'" % k.procedural)
+		var st: Variant = d.get("stages", null)
+		if st is Array and (st as Array).size() == 2:
+			var sa: Array = st
+			k.stage_min = int(str(sa[0]).to_float()) - 1
+			k.stage_max = int(str(sa[1]).to_float()) - 1
+		if not (k.stage_min >= 0 and k.stage_max >= k.stage_min):
+			_err(q + ".stages", "braucht [von, bis] mit 1 <= von <= bis")
+		k.per_doubling = _num(d, "per_doubling", q, true, 1.0)
+		k.cap = int(_num(d, "cap", q, true, 1.0))
+		var pl: int = MachineExtras.placement_from_name(str(d.get("placement", "")))
+		if pl < 0:
+			_err(q + ".placement", "unbekannt: '%s'" % str(d.get("placement", "")))
+		else:
+			k.placement = pl as MachineExtras.Placement
+		k.size_m = _num(d, "size_m", q, true, 8.0)
+		if d.has("hover"):
+			k.hover = _num(d, "hover", q, true, 0.0)
+		var yaw: Variant = d.get("yaw_deg", 0.0)
+		if yaw is float or yaw is int:
+			k.yaw_offset = deg_to_rad(str(yaw).to_float())
+		else:
+			_err(q + ".yaw_deg", "muss eine Zahl sein")
+		if d.has("max_scale"):
+			k.max_scale = _num(d, "max_scale", q, true, 1.0e9)
+		machine_extras.append(k)
 
 
 func _colors(v: Variant, p: String) -> Array[Color]:

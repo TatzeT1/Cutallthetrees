@@ -41,11 +41,13 @@ vec3 wind_offset(vec3 v, mat4 model) {
 }
 """
 
-## Verschmolzene Meshes: Vertex-Farbe, tönbare Teile (Alpha 1) mal Instanzfarbe.
+## Verschmolzene Meshes: Vertex-Farbe, tönbare Teile (Alpha 1) mal Instanzfarbe; Toon-Licht
+## (M5, [code]toon_light.gdshaderinc[/code]).
 const BAKED_SHADER: String = (
 	"""
 shader_type spatial;
-render_mode diffuse_lambert, specular_schlick_ggx;
+render_mode specular_disabled;
+#include "res://src/world/shaders/toon_light.gdshaderinc"
 varying vec3 v_tint;
 """
 	+ WIND_CODE
@@ -60,16 +62,17 @@ void vertex() {
 void fragment() {
 	ALBEDO = to_linear(COLOR.rgb * v_tint);
 	ROUGHNESS = 0.92;
-	SPECULAR = 0.2;
 }
 """
 )
 
-## Laub mit Alpha-Maske: Textur liefert Form und Helligkeit, Farbe aus Palette/Instanz.
+## Laub mit Alpha-Maske: Textur liefert Form und Helligkeit, Farbe aus Palette/Instanz;
+## Toon-Licht wie oben.
 const LEAF_SHADER: String = (
 	"""
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled, cull_disabled;
+render_mode specular_disabled, cull_disabled;
+#include "res://src/world/shaders/toon_light.gdshaderinc"
 uniform sampler2D leaf_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform float alpha_cut = 0.5;
@@ -97,9 +100,30 @@ void fragment() {
 """
 )
 
+## Szenen-Modelle (Tiere, Mechs, Maskottchen) mit Toon-Licht statt Lambert (M5 Teil B):
+## Paket-Textur × Albedo-Farbe, Skinning bleibt (Vertex-Shader unverändert).
+const SCENE_TOON_SHADER: String = """
+shader_type spatial;
+render_mode specular_disabled;
+#include "res://src/world/shaders/toon_light.gdshaderinc"
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform bool use_tex = false;
+void fragment() {
+	vec3 c = albedo.rgb;
+	if (use_tex) {
+		c *= texture(albedo_tex, UV).rgb;
+	}
+	ALBEDO = c;
+	ROUGHNESS = 0.9;
+}
+"""
+
 static var _cache: Dictionary[String, ArrayMesh] = {}
+static var _toon_scene: Dictionary[int, ShaderMaterial] = {}
 static var _materials: Dictionary[String, Material] = {}
 static var _shaders: Dictionary[String, Shader] = {}
+static var _images: Dictionary[String, Image] = {}
 
 
 ## Mesh einer Rolle (zwischengespeichert). null, wenn die Rolle fehlt oder leer ist.
@@ -135,13 +159,58 @@ static func collect(path: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not ResourceLoader.exists(path):
 		return out
-	var packed: PackedScene = load(path) as PackedScene
+	var res: Resource = load(path)
+	var mesh_res: Mesh = res as Mesh
+	if mesh_res != null:
+		# OBJ-Dateien (Quaternius Farm) importiert Godot als Mesh statt als Szene.
+		for s: int in mesh_res.get_surface_count():
+			(
+				out
+				. append(
+					{
+						"arrays": mesh_res.surface_get_arrays(s),
+						"material": mesh_res.surface_get_material(s),
+						"xform": Transform3D.IDENTITY,
+					}
+				)
+			)
+		return out
+	var packed: PackedScene = res as PackedScene
 	if packed == null:
 		return out
 	var root: Node = packed.instantiate()
 	_walk(root, Transform3D.IDENTITY, out)
 	root.free()
 	return out
+
+
+## Ersetzt in allen MeshInstance3D unter [param root] die Paket-Materialien
+## (StandardMaterial3D) durch Toon-Materialien mit derselben Textur und Farbe; je
+## Ausgangsmaterial wird das Toon-Material einmal angelegt und geteilt.
+static func toonify(root: Node) -> void:
+	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s: int in mi.mesh.get_surface_count():
+			var src: StandardMaterial3D = mi.get_active_material(s) as StandardMaterial3D
+			if src != null:
+				mi.set_surface_override_material(s, toon_scene_material(src))
+
+
+## Toon-Material zu einem Paket-Material (zwischengespeichert).
+static func toon_scene_material(src: StandardMaterial3D) -> ShaderMaterial:
+	var key: int = src.get_instance_id()
+	if not _toon_scene.has(key):
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = _shader("scene_toon", SCENE_TOON_SHADER)
+		mat.set_shader_parameter("albedo", src.albedo_color)
+		mat.set_shader_parameter("use_tex", src.albedo_texture != null)
+		if src.albedo_texture != null:
+			mat.set_shader_parameter("albedo_tex", src.albedo_texture)
+		mat.set_shader_parameter("toon_lit", 0.62)
+		_toon_scene[key] = mat
+	return _toon_scene[key]
 
 
 ## Dreiecke eines Meshes (alle Flächen).
@@ -364,6 +433,10 @@ static func _baked(
 		# Weiß umgefärbte Flächen sind tönbar (Instanzfarbe), alle anderen nicht.
 		var prefix: String = _match(src_mat, recolor)
 		col.a = 1.0 if prefix != "" and recolor[prefix].is_equal_approx(Color.WHITE) else 0.0
+		# Paletten-Texturen (Kenney colormap, Quaternius-Atlas): Farbe je Vertex aus der
+		# Textur an seiner UV (M5), sofern kein recolor-Präfix greift.
+		var tex_img: Image = _palette_image(src_mat) if prefix == "" else null
+		var uvs: PackedVector2Array = _v2(src_arrays[Mesh.ARRAY_TEX_UV])
 		var base: int = verts.size()
 		verts.append_array(pv)
 		if pn.size() == pv.size():
@@ -371,8 +444,14 @@ static func _baked(
 		else:
 			for _i: int in pv.size():
 				normals.append(Vector3.UP)
-		for _i: int in pv.size():
-			colors.append(col)
+		if tex_img != null and uvs.size() == pv.size():
+			for uv: Vector2 in uvs:
+				var c: Color = sample_palette(tex_img, uv) * col
+				c.a = col.a
+				colors.append(c)
+		else:
+			for _i: int in pv.size():
+				colors.append(col)
 		if pi.is_empty():
 			for i: int in pv.size():
 				idx.append(base + i)
@@ -389,6 +468,40 @@ static func _baked(
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mesh.surface_set_material(0, baked_material(sway, height))
 	return mesh
+
+
+## Bild der Albedo-Textur eines Materials (dekomprimiert, zwischengespeichert); null ohne
+## Textur.
+static func _palette_image(mat: Material) -> Image:
+	var sm: StandardMaterial3D = mat as StandardMaterial3D
+	if sm == null or sm.albedo_texture == null:
+		return null
+	var key: String = str(sm.albedo_texture.get_rid().get_id())
+	if sm.albedo_texture.resource_path != "":
+		key = sm.albedo_texture.resource_path
+	if _images.has(key):
+		return _images[key]
+	var img: Image = sm.albedo_texture.get_image()
+	if img != null:
+		img = img.duplicate() as Image
+		if img.is_compressed() and img.decompress() != OK:
+			img = null
+	if img != null:
+		img.clear_mipmaps()
+		img.convert(Image.FORMAT_RGBA8)
+	_images[key] = img
+	return img
+
+
+## Farbe der Textur [param img] an [param uv] (nächster Texel, Kachelung wiederholt).
+static func sample_palette(img: Image, uv: Vector2) -> Color:
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var x: int = posmod(floori(uv.x * w), w)
+	var y: int = posmod(floori(uv.y * h), h)
+	var c: Color = img.get_pixel(x, y)
+	c.a = 1.0
+	return c
 
 
 ## Farbe einer Fläche: erster passender recolor-Präfix des Materialnamens, sonst die
@@ -412,3 +525,7 @@ static func _match(mat: Material, recolor: Dictionary[String, Color]) -> String:
 
 static func _v3(v: Variant) -> PackedVector3Array:
 	return v if v is PackedVector3Array else PackedVector3Array()
+
+
+static func _v2(v: Variant) -> PackedVector2Array:
+	return v if v is PackedVector2Array else PackedVector2Array()

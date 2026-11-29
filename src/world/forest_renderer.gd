@@ -77,7 +77,6 @@ const EARTH_RADIUS: float = 6371000.0
 const FLOATS_T: int = 20
 
 const GROUND_SHADER_PATH: String = "res://src/world/shaders/forest_ground.gdshader"
-const ATMOSPHERE_SHADER_PATH: String = "res://src/world/shaders/atmosphere.gdshader"
 
 var layout: ForestLayout
 var clearing: ForestClearing
@@ -114,8 +113,6 @@ var _tile_far: Array[Array] = []
 var _leaf_tints: PackedColorArray = PackedColorArray()
 var _ground_mat: ShaderMaterial
 var _ground: MeshInstance3D
-var _atmosphere: MeshInstance3D
-var _atmosphere_mat: ShaderMaterial
 var _built: bool = false
 var _start_trees: float = 0.0
 ## Nah-Modell je Baumart (auch für die Fall-Animation).
@@ -282,19 +279,13 @@ func follow_view(eye: Vector3, far: float) -> void:
 	var half: float = maxf(GROUND_HALF_MIN, far * 1.05)
 	_ground.position = Vector3(eye.x, 0.0, eye.z)
 	_ground.scale = Vector3(half, 1.0, half)
-	_atmosphere.position = _ground.position
-	_atmosphere.scale = _ground.scale
 	if eye.distance_to(_near_eye) > 1.0 or _near_felled != clearing.felled_count:
 		_refresh_near(eye)
 
 
-## Stärke des Atmosphären-Saums 0..1 (nur aus dem Weltraum sichtbar).
-func set_atmosphere(strength: float) -> void:
-	if _atmosphere == null:
-		return
-	var s: float = clampf(strength, 0.0, 1.0)
-	_atmosphere.visible = s > 0.001
-	_atmosphere_mat.set_shader_parameter("intensity", s)
+## Material des Bodens (Wolkenschatten und Erdrand-Dunst setzt [SkyShells]).
+func ground_material() -> ShaderMaterial:
+	return _ground_mat
 
 
 ## Welt-Feedback ([WorldMood]): Bodenzustand und -farben der Rodung.
@@ -902,20 +893,15 @@ func _build_ground() -> void:
 		_ground_mat.set_shader_parameter(key, params[key])
 	_ground_mat.set_shader_parameter("trees_radius", FOREST_RADIUS)
 	_ground_mat.set_shader_parameter("earth_radius", EARTH_RADIUS)
+	var colors: Dictionary[String, Color] = Palette.ground_shader_params()
+	for key: String in colors.keys():
+		_ground_mat.set_shader_parameter(key, colors[key])
+	_ground_mat.set_shader_parameter("toon_lit", Palette.GROUND_TOON_LIT)
+	_ground_mat.set_shader_parameter("toon_rim", Palette.GROUND_TOON_RIM)
 	ground.material_override = _ground_mat
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
 	_ground = ground
-	_atmosphere = MeshInstance3D.new()
-	_atmosphere.name = "Atmosphere"
-	_atmosphere.mesh = plane
-	_atmosphere_mat = ShaderMaterial.new()
-	_atmosphere_mat.shader = load(ATMOSPHERE_SHADER_PATH) as Shader
-	_atmosphere.material_override = _atmosphere_mat
-	_atmosphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_atmosphere.extra_cull_margin = 16384.0
-	_atmosphere.visible = false
-	add_child(_atmosphere)
 
 
 ## Kreisscheibe mit Radius 1 in der Ebene y = 0 (Normale +Y): Mittelpunkt, dann

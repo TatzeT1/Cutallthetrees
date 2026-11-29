@@ -118,7 +118,7 @@ func _step_pick() -> void:
 	_check(counted == clicks, "jeder Klick zählt (%d/%d)" % [counted, clicks])
 	_check(not _world.renderer.clearing.is_standing(target), "angeklickter Baum ist gefallen")
 	_check(_world.effects.falling_count() >= 1, "Baum kippt sichtbar um (Fall-Animation)")
-	_check(_world.rig.held_tool().is_swinging(), "Werkzeug schwingt beim Klick")
+	_check(_world.rig.is_tool_swinging(), "Werkzeug schwingt beim Klick")
 	_check(st.capital > capital_before, "Erlös verbucht")
 	_ok(
 		(
@@ -341,11 +341,14 @@ func _step_playthrough() -> void:
 		if bot.unlock_times.has(id):
 			parts.append("%s nach %s" % [id.to_upper(), _mmss(bot.unlock_times[id])])
 	_world.sync()
+	# M5: Maschinen-Statisten folgen dem Produzentenbestand.
+	_check(_world.extras.visible_count() > 0, "Maschinen-Statisten im Diorama sichtbar")
 	_ok(
 		(
 			(
 				"Durchlauf bis P4 (echte Spiellogik): %s; %d Käufe, längste Kaufpause %s, "
-				+ "%d Prüfer, %d Widerstände, Fortschritt %.5f %%, Standort %s, %.1f s Rechenzeit"
+				+ "%d Prüfer, %d Widerstände, Fortschritt %.5f %%, Standort %s, %d Statisten, "
+				+ "%.1f s Rechenzeit"
 			)
 			% [
 				", ".join(parts),
@@ -355,6 +358,7 @@ func _step_playthrough() -> void:
 				bot.resistances_paid,
 				GameManager.session.eco.progress(st) * 100.0,
 				_world.rig.vantage.id,
+				_world.extras.visible_count(),
 				(Time.get_ticks_msec() - t_start) / 1000.0
 			]
 		)

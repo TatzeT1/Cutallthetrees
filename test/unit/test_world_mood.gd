@@ -15,17 +15,22 @@ func test_progress_is_logarithmic_and_clamped() -> void:
 	assert_almost_eq(WorldMood.progress_of(half, TARGET), 0.5, 0.01, "Mitte der Log-Leiste")
 
 
-func test_ground_colors_go_green_beige_grey() -> void:
+func test_ground_colors_go_green_ochre_sand() -> void:
 	var lush: Color = WorldMood.ground_color(0.0)
-	var beige: Color = WorldMood.ground_color(0.5)
-	var grey: Color = WorldMood.ground_color(1.0)
-	assert_gt(lush.g, lush.r, "satt grün")
+	var ochre: Color = WorldMood.ground_color(0.5)
+	var spent: Color = WorldMood.ground_color(1.0)
+	assert_gt(lush.g, lush.r, "frisch: grün")
 	assert_gt(lush.s, 0.5, "kräftige Farbe")
-	assert_gt(beige.r, beige.g, "beige: rötlich-gelb")
-	assert_gt(beige.g, beige.b)
-	assert_lt(grey.s, 0.15, "grau: kaum Farbe")
-	assert_eq(WorldMood.ground_color(1.7), grey, "darüber bleibt es grau")
+	assert_gt(ochre.r, ochre.g, "Ocker: rötlich-gelb")
+	assert_gt(ochre.g, ochre.b)
+	assert_gt(spent.r, spent.g, "ausgelaugt: warm")
+	assert_gt(spent.s, 0.4, "M5: nie grau, immer farbig")
+	assert_gt(Palette.luma(spent), 0.6, "hell und lesbar statt verwaschen-dunkel")
+	assert_eq(WorldMood.ground_color(1.7), spent, "darüber bleibt es beim Sand")
 	assert_eq(WorldMood.ground_color(-1.0), lush)
+	for i: int in 11:
+		var c: Color = WorldMood.ground_color(float(i) / 10.0)
+		assert_gt(c.s, 0.4, "Zustand %d/10: farbig" % i)
 
 
 func test_ground_state_starts_late_and_saturates() -> void:
@@ -75,7 +80,8 @@ func test_smog_tints_fog_sun_and_density() -> void:
 	var base: Color = Color(0.58, 0.76, 0.8)
 	assert_eq(clean.tint_haze(base), base, "ohne Smog unverändert")
 	var tinted: Color = smoggy.tint_haze(base)
-	assert_lt(tinted.b, base.b, "Smog: bräunlicher Dunst")
+	assert_gt(tinted.r, base.r, "Dunst: wärmer")
+	assert_gt(tinted.s, 0.2, "Dunst bleibt farbig")
 	assert_gt(smoggy.fog_density_scale, clean.fog_density_scale)
 	assert_lt(smoggy.sun_energy_scale, 1.0)
 	assert_lt(smoggy.sun_color.b, clean.sun_color.b, "wärmere Sonne im Smog")

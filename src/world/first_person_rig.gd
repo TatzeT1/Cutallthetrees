@@ -49,6 +49,9 @@ var _camera: Camera3D
 var _tool: HeldTool
 var _frame_root: Node3D
 var _frames: Dictionary[VantagePoint.Frame, Node3D] = {}
+var _shown_frame: VantagePoint.Frame = VantagePoint.Frame.TOOL
+var _tool_level: int = 0
+var _tool_hidden: bool = false
 ## Zeit seit Ankunft am Standort (s) und Kurs bei Ankunft (Grad), für Kreisen/Schwenken.
 var _motion_time: float = 0.0
 var _motion_heading0: float = 0.0
@@ -314,20 +317,62 @@ func advance_motion(delta: float) -> void:
 			pass
 
 
-## Werkzeug in der Hand (Stufe 1).
+## Werkzeug in der Hand (zu Fuß Axt/Säge, ab dem Hubsteiger das Tablet).
 func held_tool() -> HeldTool:
 	return _tool
 
 
+## Kranarm mit Fällkopf der Harvester-Kabine (null, solange die Kabine nie gezeigt wurde).
+func harvester_arm() -> HarvesterArm:
+	var cab: Node3D = _frames.get(VantagePoint.Frame.CABIN, null)
+	return cab.get_node_or_null("HarvesterArm") as HarvesterArm if cab != null else null
+
+
 ## Werkzeug der Klick-Stufe [param level] zeigen (Index in tools aus balance.json).
 func set_tool_level(level: int) -> void:
+	_tool_level = level
 	_tool.set_level(level)
 
 
-## Schwung mit dem Werkzeug (nur wenn es sichtbar ist).
+## Werkzeug in der Hand ausblenden (Endsequenz: nach dem letzten Baum gibt es nichts mehr
+## freizugeben).
+func set_tool_hidden(hidden: bool) -> void:
+	_tool_hidden = hidden
+	_tool.visible = (
+		not hidden
+		and ToolSwing.kind_for(int(_shown_frame), _tool_level) != ToolSwing.Kind.HARVESTER
+	)
+
+
+## Schwung mit dem Werkzeug der Stufe: Axt, Säge, Tablet oder Fällkopf.
 func swing_tool() -> void:
 	if _tool.visible:
 		_tool.swing()
+	var arm: HarvesterArm = _visible_arm()
+	if arm != null:
+		arm.swing()
+
+
+## Schwung des aktuellen Werkzeugs auf [param t] s setzen und dort anhalten (Screenshots).
+func seek_tool_swing(t: float) -> void:
+	freeze_tool = true
+	if _tool.visible:
+		_tool.seek_swing(t)
+	var arm: HarvesterArm = _visible_arm()
+	if arm != null:
+		arm.seek_swing(t)
+
+
+## true, solange das sichtbare Werkzeug (oder der Fällkopf) schwingt.
+func is_tool_swinging() -> bool:
+	var arm: HarvesterArm = _visible_arm()
+	return (_tool.visible and _tool.is_swinging()) or (arm != null and arm.is_swinging())
+
+
+func _visible_arm() -> HarvesterArm:
+	if _shown_frame != VantagePoint.Frame.CABIN:
+		return null
+	return harvester_arm()
 
 
 ## Kamera-Wackler: [param amount] Trauma (0..1, addiert sich).
@@ -340,14 +385,12 @@ func shake_angles() -> Vector3:
 	return _shake.angles()
 
 
-## Sichtbarer Platzhalter-Rahmen (für Tests): Name des Rahmen-Nodes, "Tool" oder "".
+## Sichtbarer Cockpitrahmen (für Tests): Name des Rahmen-Nodes oder "Tool" zu Fuß.
 func shown_frame_name() -> String:
-	if _tool.visible:
-		return String(_tool.name)
-	for f: VantagePoint.Frame in _frames:
-		if _frames[f].visible:
-			return String(_frames[f].name)
-	return ""
+	if _shown_frame == VantagePoint.Frame.TOOL:
+		return String(_tool.name) if _tool.visible else ""
+	var node: Node3D = _frames.get(_shown_frame, null)
+	return String(node.name) if node != null and node.visible else ""
 
 
 ## Vergrößerung des Rahmens (für Tests).
@@ -412,7 +455,12 @@ func _animate_tool(delta: float) -> void:
 	var flat: Vector2 = Vector2(position.x, position.z)
 	var step: float = flat.distance_to(_last_flat)
 	_last_flat = flat
-	if not _tool.visible or freeze_tool:
+	if freeze_tool:
+		return
+	var arm: HarvesterArm = _visible_arm()
+	if arm != null:
+		arm.advance(delta)
+	if not _tool.visible:
 		return
 	var speed: float = step / maxf(delta, 1e-4)
 	var max_speed: float = vantage.move_speed if vantage != null else 1.0
@@ -509,7 +557,14 @@ func _set_heading(h: float) -> void:
 
 
 func _show_frame(frame: VantagePoint.Frame, scale_factor: float, eye_height: float) -> void:
-	_tool.visible = frame == VantagePoint.Frame.TOOL
+	_shown_frame = frame
+	# Werkzeug je Stufe (M5): zu Fuß Axt/Säge, Kabine Fällkopf (am Rahmen), sonst Tablet.
+	var kind: ToolSwing.Kind = ToolSwing.kind_for(int(frame), _tool_level)
+	_tool.visible = kind != ToolSwing.Kind.HARVESTER and not _tool_hidden
+	_tool.set_kind(kind)
+	if not is_equal_approx(_tool.view_scale, scale_factor):
+		_tool.view_scale = scale_factor
+		_tool.refresh()
 	if frame != VantagePoint.Frame.TOOL and not _frames.has(frame):
 		var node: Node3D = CockpitFrames.build(frame)
 		_frames[frame] = node
