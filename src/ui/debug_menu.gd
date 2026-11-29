@@ -2,13 +2,29 @@ class_name DebugMenu
 extends Control
 ## Debug-Menü (Plan 4.4, M2 Schritt 5), nur in Debug-Builds (Editor, `--export-debug`).
 ## F3 öffnet und schließt es. Aktionen: Kapital × 10, Zeit vorspulen und Zeitraffer,
-## nächste Produzenten- bzw. Aufstiegsstufe, Checkpoints P3/P5 laden, eigenen Slot
-## speichern und laden, zurück zum Spielstand, Telemetrie an/aus.
+## nächste Produzenten- bzw. Maßstabsstufe, Checkpoints P3/P5 laden, eigenen Slot
+## speichern und laden, zurück zum Spielstand, Telemetrie an/aus; seit M5.5 (freie Welt)
+## Teleport (Basislager, Rodungsfront, 1.000 km) und „Freiflug“ für Höhen-Tests – diese
+## Aktionen meldet es nur ([signal world_requested]), die Hauptszene führt sie aus.
 ##
 ## Rechnet selbst nichts: Alle Änderungen laufen über den GameManager ([DebugTools] im
 ## Core). Eine Checkpoint-Partie speichert nie, damit der Spielstand des Spielers erhalten
 ## bleibt.
 
+## Eine Welt-Aktion wurde gewählt: teleport_base, teleport_front, teleport_far, free_flight,
+## give_vehicles (M5.5 Teil 3: jedes Fahrzeug geben).
+signal world_requested(action: String)
+
+const WORLD_ACTIONS: PackedStringArray = [
+	"teleport_base", "teleport_front", "teleport_far", "free_flight", "give_vehicles"
+]
+const WORLD_KEYS: PackedStringArray = [
+	"DEBUG_TELEPORT_BASE",
+	"DEBUG_TELEPORT_FRONT",
+	"DEBUG_TELEPORT_FAR",
+	"DEBUG_FREE_FLIGHT",
+	"DEBUG_GIVE_VEHICLES",
+]
 const PANEL_POS: Vector2 = Vector2(384.0, 126.0)
 const PANEL_WIDTH: float = 440.0
 const SKIP_STEPS: Array[float] = [60.0, 600.0, 3600.0]
@@ -200,6 +216,11 @@ func _on_back_to_save() -> void:
 		_report(tr("DEBUG_DONE_BACK"))
 
 
+func _on_world(action: String) -> void:
+	world_requested.emit(action)
+	_report(tr(WORLD_KEYS[WORLD_ACTIONS.find(action)]))
+
+
 func _on_telemetry_toggled(on: bool) -> void:
 	GameManager.set_telemetry_enabled(on)
 	_report(tr("DEBUG_DONE_TELEMETRY_ON") if on else tr("DEBUG_DONE_TELEMETRY_OFF"))
@@ -275,6 +296,14 @@ func _build() -> void:
 	_add_button(_row(v), "unlock_producer", _on_unlock_producer)
 	_add_button(_row(v), "next_stage", _on_next_stage)
 
+	_section(v, "world")
+	var row_tp: HBoxContainer = _row(v)
+	for i: int in 3:
+		_add_button(row_tp, WORLD_ACTIONS[i], _on_world.bind(WORLD_ACTIONS[i]))
+	var row_fly: HBoxContainer = _row(v)
+	for i: int in [3, 4]:
+		_add_button(row_fly, WORLD_ACTIONS[i], _on_world.bind(WORLD_ACTIONS[i]))
+
 	_section(v, "checkpoints")
 	var row_cp: HBoxContainer = _row(v)
 	for id: String in DebugTools.BUILTIN:
@@ -332,6 +361,7 @@ func _apply_texts() -> void:
 	_section_labels["time"].text = tr("DEBUG_SECTION_TIME")
 	_section_labels["scale"].text = tr("DEBUG_TIME_SCALE")
 	_section_labels["stages"].text = tr("DEBUG_SECTION_STAGES")
+	_section_labels["world"].text = tr("DEBUG_SEC_WORLD")
 	_section_labels["checkpoints"].text = tr("DEBUG_SECTION_CHECKPOINTS")
 	_section_labels["telemetry"].text = tr("DEBUG_SECTION_TELEMETRY")
 	_buttons["money"].text = tr("DEBUG_MONEY_X10")
@@ -343,6 +373,8 @@ func _apply_texts() -> void:
 	_buttons["next_stage"].text = tr("DEBUG_NEXT_STAGE")
 	for id: String in DebugTools.BUILTIN:
 		_buttons["load_" + id].text = tr("DEBUG_LOAD_CHECKPOINT") % id.to_upper()
+	for i: int in WORLD_ACTIONS.size():
+		_buttons[WORLD_ACTIONS[i]].text = tr(WORLD_KEYS[i])
 	_buttons["slot_save"].text = tr("DEBUG_SLOT_SAVE")
 	_buttons["slot_load"].text = tr("DEBUG_SLOT_LOAD")
 	_buttons["back_to_save"].text = tr("DEBUG_BACK_TO_SAVE")

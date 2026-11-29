@@ -1,6 +1,6 @@
 extends GutTest
-## VantageMath (src/core): Geometrie der Ego-Standorte, Passung zur Stufengrenze C_s,
-## Aufstiegsfahrt und automatische Bewegungen (Kreisen, Schwenken, Fahren). Ohne Nodes.
+## VantageMath (src/core): Geometrie der Ego-Sicht aus der Höhe, Passung zur Stufengrenze
+## C_s und Kreisen (seit M5.5 ohne Aufstiegsfahrt, Schwenken und Fahren). Ohne Nodes.
 
 const EPS: float = 1e-6
 
@@ -121,41 +121,7 @@ func test_fit_ratio_and_band() -> void:
 	)
 
 
-func test_transition_kind() -> void:
-	var fly: VantageMath.Transition = VantageMath.Transition.FLY
-	var snap: VantageMath.Transition = VantageMath.Transition.SNAP
-	assert_eq(VantageMath.transition_kind(0, 1, false), fly, "nächste Stufe im Spiel: Fahrt")
-	assert_eq(VantageMath.transition_kind(7, 8, false), fly)
-	assert_eq(VantageMath.transition_kind(3, 3, false), VantageMath.Transition.NONE)
-	assert_eq(VantageMath.transition_kind(3, 3, true), VantageMath.Transition.NONE)
-	assert_eq(VantageMath.transition_kind(0, 1, true), snap, "Laden/Offline/Debug: Sprung")
-	assert_eq(VantageMath.transition_kind(0, 2, false), snap, "mehrere Stufen auf einmal")
-	assert_eq(VantageMath.transition_kind(4, 3, false), snap, "zurück (z. B. Checkpoint)")
-	assert_eq(VantageMath.transition_kind(-1, 0, false), snap, "erster Standort")
-
-
-func test_ascent_duration_is_bounded_and_grows() -> void:
-	var short: float = VantageMath.ascent_duration(1.7, 4.0)
-	var long: float = VantageMath.ascent_duration(4.0, 60.0)
-	assert_gte(short, VantageMath.ASCENT_MIN_S)
-	assert_lte(long, VantageMath.ASCENT_MAX_S)
-	assert_gt(long, short, "größerer Höhensprung = etwas längere Fahrt")
-	assert_almost_eq(
-		VantageMath.ascent_duration(100000.0, 400000.0),
-		clampf(2.2 + 0.35 * log(4.0), 2.5, 4.0),
-		1e-6
-	)
-	assert_almost_eq(VantageMath.ascent_duration(1.0, 1e9), VantageMath.ASCENT_MAX_S, 1e-9)
-	assert_almost_eq(VantageMath.ascent_duration(0.0, 0.0), VantageMath.ASCENT_MIN_S, 1e-9)
-
-
-func test_ease_and_log_lerp() -> void:
-	assert_eq(VantageMath.ease_in_out(0.0), 0.0)
-	assert_eq(VantageMath.ease_in_out(1.0), 1.0)
-	assert_almost_eq(VantageMath.ease_in_out(0.5), 0.5, EPS)
-	assert_eq(VantageMath.ease_in_out(-3.0), 0.0)
-	assert_eq(VantageMath.ease_in_out(7.0), 1.0)
-	assert_lt(VantageMath.ease_in_out(0.1), 0.1, "weicher Anfang")
+func test_log_lerp() -> void:
 	assert_almost_eq(VantageMath.log_lerp(1.0, 100.0, 0.5), 10.0, 1e-9)
 	assert_almost_eq(VantageMath.log_lerp(2.0, 8.0, 0.0), 2.0, 1e-9)
 	assert_almost_eq(VantageMath.log_lerp(0.0, 8.0, 0.5), 4.0, 1e-9, "ohne Logarithmus linear")
@@ -165,49 +131,6 @@ func _pose(
 	h: float, pitch: float, fov: float, near: float, far: float, fog: float
 ) -> VantageMath.Pose:
 	return VantageMath.Pose.make(h, pitch, fov, near, far, fog)
-
-
-func test_ascent_pose_endpoints_and_midpoint() -> void:
-	var a: VantageMath.Pose = _pose(1.7, -4.0, 70.0, 0.08, 900.0, 0.01)
-	a.yaw = 170.0
-	var b: VantageMath.Pose = _pose(4.0, -6.0, 72.0, 0.08, 1400.0, 0.003)
-	b.yaw = -170.0
-	b.x = 10.0
-	b.space = 1.0
-	var p0: VantageMath.Pose = VantageMath.ascent_pose(a, b, 0.0)
-	var p1: VantageMath.Pose = VantageMath.ascent_pose(a, b, 1.0)
-	assert_almost_eq(p0.height, 1.7, 1e-9)
-	assert_almost_eq(p0.pitch, -4.0, 1e-9)
-	assert_almost_eq(p0.yaw, 170.0, 1e-9)
-	assert_almost_eq(p1.height, 4.0, 1e-9)
-	assert_almost_eq(p1.pitch, -6.0, 1e-9)
-	assert_almost_eq(p1.fov, 72.0, 1e-9)
-	assert_almost_eq(p1.far, 1400.0, 1e-6)
-	assert_almost_eq(p1.fog_density, 0.003, 1e-9)
-	assert_almost_eq(p1.x, 10.0, 1e-9)
-	assert_almost_eq(p1.space, 1.0, 1e-9)
-	assert_almost_eq(wrapf(p1.yaw - (-170.0), -180.0, 180.0), 0.0, 1e-6)
-	var mid: VantageMath.Pose = VantageMath.ascent_pose(a, b, 0.5)
-	assert_almost_eq(mid.height, sqrt(1.7 * 4.0), 1e-6, "Höhe logarithmisch")
-	assert_lt(mid.pitch, -5.0 - 5.0, "nickt in der Mitte nach unten")
-	# Kürzester Weg: von 170° über 180° nach −170°, nicht rückwärts über 0°.
-	assert_true(absf(mid.yaw) > 170.0, "dreht über ±180°, nicht über 0°")
-	assert_almost_eq(mid.space, 0.5, 1e-9)
-	# Ohne Nebel an beiden Enden bleibt der Nebel aus.
-	var c: VantageMath.Pose = _pose(1.0, 0.0, 60.0, 0.1, 100.0, 0.0)
-	var d: VantageMath.Pose = _pose(2.0, 0.0, 60.0, 0.1, 100.0, 0.0)
-	assert_eq(VantageMath.ascent_pose(c, d, 0.5).fog_density, 0.0)
-
-
-func test_ascent_height_is_monotonic() -> void:
-	var a: VantageMath.Pose = _pose(300.0, -19.0, 60.0, 1.5, 25000.0, 8e-5)
-	var b: VantageMath.Pose = _pose(1500.0, -21.0, 58.0, 6.0, 80000.0, 2.4e-5)
-	var last: float = 0.0
-	for i: int in 21:
-		var p: VantageMath.Pose = VantageMath.ascent_pose(a, b, i / 20.0)
-		assert_gte(p.height, last - 1e-6)
-		assert_gte(p.pitch, -85.0)
-		last = p.height
 
 
 func test_pose_copy() -> void:
@@ -238,33 +161,3 @@ func test_orbit_keeps_radius_and_faces_center() -> void:
 	assert_almost_eq(wrapf(half.heading - 210.0, -180.0, 180.0), 0.0, 1e-6, "halbe Runde")
 	var still: VantageMath.Placement = VantageMath.orbit(99.0, 100.0, 0.0, 30.0)
 	assert_almost_eq(still.heading, 30.0, 1e-9, "Periode 0 = steht")
-
-
-func test_pan_swings_around_start() -> void:
-	assert_almost_eq(VantageMath.pan(0.0, 10.0, 50.0, 20.0).heading, 20.0, 1e-9)
-	assert_almost_eq(VantageMath.pan(12.5, 10.0, 50.0, 20.0).heading, 30.0, 1e-6)
-	assert_almost_eq(VantageMath.pan(37.5, 10.0, 50.0, 20.0).heading, 10.0, 1e-6)
-	assert_almost_eq(VantageMath.pan(5.0, 10.0, 0.0, 20.0).heading, 20.0, 1e-9)
-	assert_almost_eq(VantageMath.pan(0.0, 0.0, 10.0, 179.0 + 2.0).heading, -179.0, 1e-6)
-	var pl: VantageMath.Placement = VantageMath.pan(3.0, 10.0, 50.0, 0.0)
-	assert_eq(Vector2(pl.x, pl.z), Vector2.ZERO, "Schwenken auf der Stelle")
-
-
-func test_drive_forward_steer_and_limit() -> void:
-	var from: VantageMath.Placement = VantageMath.Placement.new()
-	var pl: VantageMath.Placement = VantageMath.drive(from, 1.0, 0.0, 4.0, 45.0, 50.0, 1.0)
-	assert_almost_eq(pl.z, -4.0, 1e-6, "vorwärts = −Z bei Kurs 0")
-	assert_almost_eq(pl.x, 0.0, 1e-6)
-	var back: VantageMath.Placement = VantageMath.drive(from, -1.0, 0.0, 4.0, 45.0, 50.0, 0.5)
-	assert_almost_eq(back.z, 2.0, 1e-6)
-	var right: VantageMath.Placement = VantageMath.drive(from, 0.0, 1.0, 4.0, 45.0, 50.0, 1.0)
-	assert_almost_eq(right.heading, -45.0, 1e-6, "rechts lenken = Kurs sinkt")
-	assert_eq(Vector2(right.x, right.z), Vector2.ZERO, "Lenken ohne Gas dreht auf der Stelle")
-	var far: VantageMath.Placement = VantageMath.drive(from, 1.0, 0.0, 4.0, 45.0, 10.0, 60.0)
-	assert_almost_eq(Vector2(far.x, far.z).length(), 10.0, 1e-6, "bleibt im Radius")
-	var clamped: VantageMath.Placement = VantageMath.drive(from, 5.0, -5.0, 4.0, 45.0, 50.0, 1.0)
-	assert_almost_eq(clamped.heading, 45.0, 1e-6, "Eingaben auf −1..1 begrenzt")
-	assert_almost_eq(Vector2(clamped.x, clamped.z).length(), 4.0, 1e-6)
-	var none: VantageMath.Placement = VantageMath.drive(from, 1.0, 1.0, 4.0, 45.0, 50.0, -1.0)
-	assert_eq(Vector2(none.x, none.z), Vector2.ZERO, "negatives dt bewegt nichts")
-	assert_eq(none.heading, 0.0)

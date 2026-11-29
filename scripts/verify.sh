@@ -2,12 +2,27 @@
 # KAHLSCHLAG – ein Befehl, ein Ergebnis (Plan 4.2).
 # Nutzung: scripts/verify.sh [--no-screenshots]
 # Umgebung: GODOT (Default: godot)
+#   VERIFY_FULL=1  voller Lauf (alle Screenshots in DE/EN bei 1280x720 und 1920x1080, Rendering-Spike).
+#                  Pflicht vor jedem Commit/PR und in der CI.
+#   ohne VERIFY_FULL (Schnellmodus, Standard für Zwischenprüfungen): Screenshots nur DE 1280x720,
+#                  Rendering-Spike übersprungen. Alle Tests, Simulator, Smoke-Test, Benchmark laufen gleich.
+#   SHOTS="frei_*,gelaende_*"  nur Screenshot-Zustände, deren Name auf eines der Muster passt.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 GODOT="${GODOT:-godot}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
+VERIFY_FULL="${VERIFY_FULL:-0}"
+SHOTS="${SHOTS:-}"
+if [[ "$VERIFY_FULL" == "1" ]]; then SHOT_SIZES="1280x720,1920x1080"; SHOT_LOCALES="de,en"; else SHOT_SIZES="1280x720"; SHOT_LOCALES="de"; fi
+# shot_wanted <name>: passt der Name auf SHOTS (leer = alle)?
+shot_wanted() {
+  [[ -z "$SHOTS" ]] && return 0
+  local pat; IFS=',' read -ra _pats <<<"$SHOTS"
+  for pat in "${_pats[@]}"; do [[ "$1" == $pat ]] && return 0; done
+  return 1
+}
 LOG_DIR="build/logs"
 SHOT_DIR="build/screenshots"
 SPIKE="spikes/rendering"
@@ -123,8 +138,8 @@ if [[ $NO_SHOTS -eq 1 ]]; then
 elif ! command -v xvfb-run >/dev/null; then
   record "7 Screenshots (xvfb-run fehlt)" FAIL
 else
-  rm -f "$SHOT_DIR"/*.png
-  SHOT_ARGS=(--scene=res://scenes/main.tscn --out="$SHOT_DIR/main" --sizes=1280x720,1920x1080 --locales=de,en)
+  [[ -z "$SHOTS" ]] && rm -f "$SHOT_DIR"/*.png
+  SHOT_ARGS=(--scene=res://scenes/main.tscn --out="$SHOT_DIR/main" --sizes="$SHOT_SIZES" --locales="$SHOT_LOCALES")
   export LIBGL_ALWAYS_SOFTWARE=1
   run_step "7 Screenshots" "$LOG_DIR/7_shots.log" -- \
     xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
@@ -136,7 +151,9 @@ else
 fi
 
 # 8. Rendering-Spike (M0.5, eigenes Godot-Projekt unter spikes/rendering, Wegwerf-Code)
-if [[ -f "$SPIKE/project.godot" ]]; then
+if [[ "$VERIFY_FULL" != "1" ]]; then
+  record "8 Rendering-Spike (Schnellmodus; VERIFY_FULL=1 für den vollen Lauf)" SKIP
+elif [[ -f "$SPIKE/project.godot" ]]; then
   rm -rf "$SPIKE_OUT"; mkdir -p "$SPIKE_OUT"
   run_step "8a Spike: Import" "$LOG_DIR/8a_spike_import.log" -- "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy --import
   run_step "8b Spike: Parse + Selbsttest" "$LOG_DIR/8b_spike_test.log" -- "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy -s res://self_test.gd

@@ -3,7 +3,7 @@ extends Node3D
 ## Werkzeug in der Hand (M3 Teil C, M5 Teil B): zu Fuß das Modell je Klick-Werkzeug
 ## ([ToolModels]: Axt oder Motorsäge), ab dem Hubsteiger das Tablet mit der Freigabe-App
 ## ([method set_kind]); Schwung beim Klick und Wippen beim Gehen ([ToolSwing]). Hängt an der
-## Kamera des [FirstPersonRig]; die Ruhelage liegt unten rechts im Bild, die Bildmitte
+## Kamera des [PlayerRig]; die Ruhelage liegt unten rechts im Bild, die Bildmitte
 ## bleibt frei. Den Fällkopf der Kabine zeigt der Cockpitrahmen ([HarvesterArm]).
 ##
 ## Gag der stumpfen Axt (Plan 2.2: „der Griff wackelt“): Nach jedem Schlag schlackert der
@@ -26,7 +26,7 @@ const WOBBLE_HZ: float = 5.5
 const WOBBLE_DECAY: float = 3.2
 
 var level: int = -1
-## Vergrößerung mit der Nahebene der Kamera ([method VantagePoint.frame_scale]), damit das
+## Vergrößerung mit der Nahebene der Kamera ([method CockpitFrames.frame_scale]), damit das
 ## Werkzeug in großer Höhe nicht vor der Nahebene abgeschnitten wird.
 var view_scale: float = 1.0
 var style: ToolSwing.Style = ToolSwing.Style.AXE

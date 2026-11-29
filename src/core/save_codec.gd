@@ -231,7 +231,20 @@ static func migrate(data: Dictionary) -> Dictionary:
 
 ## Version n -> Funktion, die ein Dictionary von Version n nach n + 1 hebt.
 static func migrations() -> Dictionary[int, Callable]:
-	return {0: _migrate_v0_to_v1}
+	return {0: _migrate_v0_to_v1, 1: _migrate_v1_to_v2}
+
+
+## v1 -> v2 (M5.5 Freie Welt): Spieler-Position, von Hand gefällte Bäume und Fuhrpark (Teil
+## 3). Alte Stände starten am Basislager (Ursprung) zu Fuß ohne Einträge und ohne Fahrzeuge;
+## Fahrzeuge, deren Produzent schon gekauft ist, sind sofort kaufbar.
+static func _migrate_v1_to_v2(d: Dictionary) -> Dictionary:
+	if not d.has("player"):
+		d["player"] = {"x": 0.0, "z": 0.0, "yaw": 0.0, "vehicle": ""}
+	if not d.has("hand_felled"):
+		d["hand_felled"] = {"trees": [], "swaths": []}
+	if not d.has("fleet"):
+		d["fleet"] = {"owned": [], "parked": {}, "office_rho": 0.0}
+	return d
 
 
 ## v0 (künstliches Vorab-Format) -> v1: Felder umbenannt, Upgrades als Liste.

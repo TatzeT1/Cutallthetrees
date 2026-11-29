@@ -4,9 +4,16 @@ extends Control
 ## nächsten Wahrzeichen und der Prozent-Gag. Liest den Zustand nur über den GameManager;
 ## alle Zahlen kommen aus dem Core ([GameSession], [ProgressTrack], [NumberFormat]).
 
+## Dauer (s), die ein kurzer Hinweis (z. B. „Kein Bestand in Reichweite.“) stehen bleibt.
+const FLASH_SECONDS: float = 1.6
+
 var _bar_ready: bool = false
-## Übersetzungs-Key des Standorts, solange die Aufstiegsfahrt läuft ("" = keine).
-var _ascent_key: String = ""
+var _controls_key: String = ""
+## Kontext-Hinweis (z. B. „E: Einsteigen – Pick-up“), überdeckt den Steuerungs-Hinweis.
+var _context_text: String = ""
+var _flash_left: float = 0.0
+## Höhe und Tempo im Fahrzeug (M5.5 Teil 3), unten über der Hinweiszeile.
+var _readout: Label = null
 ## Letzte Maßstabswerte (für die Neuübersetzung bei Sprachwechsel).
 var _scale_shown: bool = false
 var _scale_mpp: float = 0.0
@@ -29,12 +36,26 @@ var _tooltip_achievements: int = -1
 @onready var _species_label: Label = %SpeciesLabel
 @onready var _hint_label: Label = %HintLabel
 @onready var _crosshair: Crosshair = %Crosshair
-@onready var _ascent: Control = %Ascent
-@onready var _ascent_label: Label = %AscentLabel
 @onready var _scale_bar: ScaleBar = %ScaleBar
 
 
 func _ready() -> void:
+	_readout = Label.new()
+	_readout.name = "VehicleReadout"
+	_readout.visible = false
+	_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_readout.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_readout.add_theme_font_override("font", MenuStyle.font(700))
+	_readout.add_theme_font_size_override("font_size", 22)
+	_readout.add_theme_color_override("font_color", MenuStyle.COLOR_PAPER)
+	_readout.add_theme_color_override("font_outline_color", MenuStyle.COLOR_INK)
+	_readout.add_theme_constant_override("outline_size", 8)
+	_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_readout.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_readout.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_readout.offset_top = -104.0
+	_readout.offset_bottom = -72.0
+	add_child(_readout)
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.ticked.connect(refresh)
 	GameManager.clicked.connect(_on_clicked)
@@ -51,37 +72,64 @@ func _notification(what: int) -> void:
 		GameManager.number_format.set_locale(TranslationServer.get_locale())
 		_bar_ready = false
 		_tooltip_achievements = -1
-		_update_ascent_text()
 		refresh()
 		show_scale(_scale_shown, _scale_mpp, _scale_tile)
 
 
-## Übersetzungs-Key des Steuerungs-Hinweises (je Aufstiegsstufe verschieden, ab Teil C).
+## Übersetzungs-Key des Steuerungs-Hinweises (im Spiel bzw. bei offener Beschaffung).
 func set_controls_hint(key: String) -> void:
+	if key == _controls_key:
+		return
+	_controls_key = key
+	if _flash_left <= 0.0:
+		_hint_label.text = _base_hint()
+
+
+## Kontext-Hinweis (fertiger Text, "" = keiner), z. B. am Fahrzeug „E: Einsteigen“.
+func set_context_hint(text: String) -> void:
+	if text == _context_text:
+		return
+	_context_text = text
+	if _flash_left <= 0.0:
+		_hint_label.text = _base_hint()
+
+
+## Höhe über Grund und Tempo im Fahrzeug ("" blendet aus).
+func set_vehicle_readout(text: String) -> void:
+	_readout.text = text
+	_readout.visible = text != ""
+
+
+func vehicle_readout() -> String:
+	return _readout.text if _readout.visible else ""
+
+
+func _base_hint() -> String:
+	return _context_text if _context_text != "" else _controls_key
+
+
+## Zeigt [param key] kurz statt des Steuerungs-Hinweises (z. B. Schlag ins Leere).
+func flash_hint(key: String) -> void:
+	_flash_left = FLASH_SECONDS
 	_hint_label.text = key
 
 
-## Hinweis während der Aufstiegsfahrt zum Standort [param name_key] (Übersetzungs-Key);
-## "" blendet ihn aus.
-func show_ascent(name_key: String) -> void:
-	_ascent_key = name_key
-	_ascent.visible = name_key != ""
-	_update_ascent_text()
+## Aktueller Text-Key der Hinweiszeile (für Tests).
+func hint_key() -> String:
+	return _hint_label.text
 
 
-## true, solange der Aufstiegs-Hinweis sichtbar ist.
-func is_ascent_shown() -> bool:
-	return _ascent.visible
+func _process(delta: float) -> void:
+	if _flash_left <= 0.0:
+		return
+	_flash_left -= delta
+	if _flash_left <= 0.0:
+		_hint_label.text = _base_hint()
 
 
-func _update_ascent_text() -> void:
-	if _ascent_key != "":
-		_ascent_label.text = tr("HUD_ASCENT") % tr(_ascent_key)
-
-
-## Maßstabsangabe ab Stufe 3 (Plan 3.4): [param m_per_px] Meter je Bildpunkt in der
+## Maßstabsangabe aus der Höhe (Plan 3.4): [param m_per_px] Meter je Bildpunkt in der
 ## Bildmitte, [param tile_m] Kachelgröße (0 = je Bildpunkt). [param shown] = false blendet
-## sie aus (Stufe 1–2, Aufstiegsfahrt).
+## sie aus (in Bodennähe, unter 250 m Augenhöhe).
 func show_scale(shown: bool, m_per_px: float = 0.0, tile_m: float = 0.0) -> void:
 	# Letzte Werte merken, damit ein Sprachwechsel die Zeile neu übersetzt.
 	_scale_shown = shown
@@ -99,9 +147,14 @@ func is_scale_shown() -> bool:
 	return _scale_bar.visible
 
 
-## Zielhilfe hervorheben, wenn ein Baum unter dem Cursor liegt.
+## Zielhilfe hervorheben, wenn ein Baum in Reichweite im Fadenkreuz liegt.
 func set_target_active(active: bool) -> void:
 	_crosshair.target_active = active
+
+
+## Treffer: Fadenkreuz pulsiert kurz.
+func pulse_crosshair() -> void:
+	_crosshair.pulse()
 
 
 ## Alle Anzeigen aus dem aktuellen Zustand neu setzen.

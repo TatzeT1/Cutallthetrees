@@ -1,0 +1,242 @@
+extends GutTest
+## Fuhrpark in der Hauptszene (M5.5 Teil 3): Basislager mit abgestellten Fahrzeugen,
+## Ein-/Aussteigen (E), Fahren, Schweben bis zur Gipfelhöhe, Landen, Fahrzeug-Werkzeuge
+## (Hängesäge, Schild), Start der Flügler mit Absprung am Fallschirm, Anfordern,
+## Dienstreise, Feldbüro, Autopilot im Menü und Spielstand im Fahrzeug.
+
+const MAIN: PackedScene = preload("res://scenes/main.tscn")
+const DT: float = 1.0 / 30.0
+
+var main: Node
+var world: GameWorld
+
+
+func before_each() -> void:
+	GameManager.stop()
+	GameManager.start_new(false)
+	main = MAIN.instantiate()
+	add_child(main)
+	world = main.get_node("World") as GameWorld
+	await get_tree().process_frame
+
+
+func after_each() -> void:
+	main.queue_free()
+	await get_tree().process_frame
+	GameManager.stop()
+
+
+func _state() -> GameState:
+	return GameManager.session.state
+
+
+func _give(ids: PackedStringArray) -> void:
+	for id: String in ids:
+		if not _state().fleet_owned.has(id):
+			_state().fleet_owned.append(id)
+	world.sync(true)
+
+
+func _intent(move: Vector2 = Vector2.ZERO, vertical: float = 0.0) -> PlayerMotion.Intent:
+	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
+	it.move = move
+	it.vertical = vertical
+	return it
+
+
+func _run(it: PlayerMotion.Intent, seconds: float) -> void:
+	for _i: int in roundi(seconds / DT):
+		world.rig.move(it, DT)
+
+
+## Stellt den Spieler neben das abgestellte Fahrzeug [param id].
+func _stand_next_to(id: String) -> void:
+	var node: Node3D = world.fleet_view.node_of(id)
+	assert_not_null(node, id + " steht in der Welt")
+	var half: float = (node.get_meta("length", 4.0) as float) * 0.5
+	var p: Vector3 = node.position + Vector3(half + 1.0, 0.0, 0.0)
+	world.rig.place(Vector3(p.x, 0.0, p.z), world.rig.yaw)
+
+
+func test_base_camp_shows_parked_vehicles_and_hint() -> void:
+	var runway: Node3D = world.fleet_view.get_node_or_null("BaseCamp/Runway") as Node3D
+	assert_not_null(runway, "Flugfeld am Basislager")
+	assert_false(runway.visible, "im Wald noch kein Flugfeld")
+	_state().felled = 2.0e5
+	_give(["pickup", "helicopter", "small_plane"])
+	assert_true(runway.visible, "auf gerodeter Fläche")
+	for id: String in ["pickup", "helicopter", "small_plane"]:
+		var n: Node3D = world.fleet_view.node_of(id)
+		assert_not_null(n)
+		assert_true(n.visible)
+		assert_gt(VehicleModels.triangle_count(n), 100, id + " hat ein Modell")
+	var plane: PackedFloat64Array = world.fleet_view.home_slot("small_plane")
+	var air: PackedFloat64Array = world.fleet_view.nearest_airfield(plane[0], plane[1])
+	assert_almost_eq(air[3], 0.0, 0.01, "Flügler stehen am Flugfeld")
+	assert_eq(world.fleet.nearby_vehicle(), "", "zu weit weg")
+	_stand_next_to("pickup")
+	assert_eq(world.fleet.nearby_vehicle(), "pickup")
+	await get_tree().process_frame
+	var hud: Hud = main.find_child("Hud", true, false) as Hud
+	assert_string_contains(hud.hint_key(), tr("VEH_PICKUP_NAME"), "Kontext-Hinweis „E: Einsteigen“")
+
+
+func test_pickup_enter_drive_exit() -> void:
+	_state().felled = 2.0e5
+	_give(["pickup"])
+	_stand_next_to("pickup")
+	assert_true(world.fleet.interact(), "E: einsteigen")
+	assert_true(world.rig.in_vehicle())
+	assert_eq(world.rig.vehicle_id, "pickup")
+	assert_ne(world.rig.cockpit_name(), "", "Cockpitrahmen sichtbar")
+	assert_eq(world.rig.shown_frame_name(), "", "Werkzeug weg")
+	assert_false(world.fleet_view.node_of("pickup").visible, "Außenmodell versteckt")
+	assert_eq(world.fleet.control_mode(), "drive")
+	var start: Vector3 = world.rig.motion.pos
+	_run(_intent(Vector2(0.0, 1.0)), 3.0)
+	assert_gt(world.rig.motion.pos.distance_to(start), 20.0, "fährt")
+	assert_false(world.fleet.exit_vehicle(), "erst anhalten")
+	var brake: PlayerMotion.Intent = _intent()
+	brake.jump = true
+	_run(brake, 2.0)
+	assert_true(world.fleet.interact(), "E: aussteigen")
+	assert_false(world.rig.in_vehicle())
+	assert_true(world.fleet_view.node_of("pickup").visible)
+	var parked: PackedFloat64Array = _state().fleet_parked["pickup"]
+	assert_gt(Vector2(parked[0], parked[1]).length(), 15.0, "steht, wo er ausstieg")
+	assert_lt(world.rig.motion.pos.distance_to(world.fleet_view.node_of("pickup").position), 8.0)
+	assert_ne(world.rig.shown_frame_name(), "", "Werkzeug wieder in der Hand")
+
+
+func test_helicopter_ceiling_saw_landing() -> void:
+	_give(["helicopter"])
+	assert_true(world.fleet.board("helicopter"))
+	assert_eq(world.fleet.control_mode(), "hover")
+	_run(_intent(Vector2.ZERO, 1.0), 4.0)
+	var vm: VehicleMotion = world.rig.vehicle
+	assert_gt(vm.height_agl(), 10.0, "steigt")
+	assert_false(world.fleet.exit_vehicle(), "in der Luft kein Aussteigen")
+	assert_false(world.use_tool(), "ohne p5_click keine Hängesäge")
+	_state().upgrades["p5_click"] = true
+	# Über den Wald fliegen (nach −Z), tief genug für die Hängesäge.
+	_run(_intent(Vector2(0.0, 1.0), 0.0), 6.0)
+	while vm.height_agl() > 30.0:
+		world.rig.move(_intent(Vector2.ZERO, -1.0), DT)
+	var felled: float = _state().felled
+	var hits: int = 0
+	for _i: int in 10:
+		if world.use_tool():
+			hits += 1
+	assert_gt(hits, 0, "Hängesäge trifft unter 60 m")
+	assert_gt(_state().felled, felled, "Bäume gefällt")
+	_run(_intent(Vector2.ZERO, 1.0), 90.0)
+	assert_almost_eq(vm.height_agl(), 800.0, 0.5, "Gipfelhöhe 800 m")
+	assert_false(world.use_tool(), "zu hoch für die Hängesäge")
+	var hud: Hud = main.find_child("Hud", true, false) as Hud
+	await get_tree().process_frame
+	assert_string_contains(hud.vehicle_readout(), "800", "Höhenanzeige")
+	# Autopilot im Menü: steht in der Luft.
+	world.input_enabled = false
+	var p: Vector3 = world.rig.motion.pos
+	for _i: int in 20:
+		await get_tree().process_frame
+	assert_lt(world.rig.motion.pos.distance_to(p), 2.0, "Autopilot hält die Lage")
+	world.input_enabled = true
+	_run(_intent(Vector2.ZERO, -1.0), 120.0)
+	assert_true(vm.is_landed(), "gelandet")
+	assert_true(world.fleet.exit_vehicle())
+
+
+func test_plane_takes_off_and_bail_out_with_parachute() -> void:
+	_give(["small_plane"])
+	assert_true(world.fleet.board("small_plane"))
+	var vm: VehicleMotion = world.rig.vehicle
+	assert_true(vm.airborne, "Startautomatik")
+	_run(_intent(Vector2(0.0, 1.0), 1.0), 30.0)
+	assert_gt(vm.height_agl(), VehicleMotion.WING_MIN_AGL)
+	assert_gt(Vector2(vm.pos.x, vm.pos.z).length(), FleetView.LANDING_RANGE + 100.0, "weit weg")
+	# Drohnen-Abwurfbehälter (p6_click): Zielpunkt schräg voraus im Wald.
+	assert_false(world.use_tool(), "ohne p6_click kein Abwurf")
+	_state().upgrades["p6_click"] = true
+	world.rig.set_look(world.rig.yaw, deg_to_rad(-45.0))
+	var felled: float = _state().felled
+	assert_true(world.use_tool(), "Abwurf trifft den Wald voraus")
+	assert_gt(_state().felled, felled)
+	assert_true(world.fleet.exit_vehicle(), "E: Absprung")
+	assert_false(world.rig.in_vehicle())
+	assert_true(world.rig.motion.parachute, "am Fallschirm")
+	assert_eq(world.fleet.control_mode(), "parachute")
+	var slot: PackedFloat64Array = _state().fleet_parked["small_plane"]
+	var air: PackedFloat64Array = world.fleet_view.nearest_airfield(slot[0], slot[1])
+	assert_almost_eq(air[3], 0.0, 0.01, "Flugzeug fliegt allein zum Flugfeld zurück")
+	assert_false(world.fleet.fast_travel("base"), "keine Dienstreise in der Luft")
+	var t: float = 0.0
+	while not world.rig.motion.on_ground and t < 120.0:
+		world.rig.move(_intent(), DT)
+		t += DT
+	assert_true(world.rig.motion.on_ground, "gelandet nach %.0f s" % t)
+	assert_false(world.rig.motion.parachute)
+
+
+func test_request_fast_travel_and_field_office() -> void:
+	_give(["pickup", "small_plane"])
+	world.teleport(300.0, 40.0, 0.0)
+	assert_true(world.fleet.request_vehicle("pickup", true), "Pick-up angefordert")
+	var p: PackedFloat64Array = _state().fleet_parked["pickup"]
+	var pw: PackedFloat64Array = world.player_world()
+	assert_lt(Vector2(p[0] - pw[0], p[1] - pw[1]).length(), 20.0, "vor dem Spieler geliefert")
+	assert_true(world.fleet.request_vehicle("small_plane"), "Flügler: Reise zum Flugfeld")
+	pw = world.player_world()
+	assert_lt(world.fleet_view.nearest_airfield(pw[0], pw[1])[3], 30.0, "steht am Flugfeld")
+	assert_false(world.fleet.has_office(), "anfangs kein Feldbüro")
+	assert_false(world.fleet.fast_travel("office"))
+	_state().felled = 2.0e6
+	world.sync(true)
+	assert_true(world.fleet.has_office(), "Feldbüro an der Front")
+	assert_gt(_state().field_office_rho, 0.0)
+	var office: Vector2 = world.fleet_view.office_position()
+	assert_lt(office.length(), world.renderer.clear_radius, "auf gerodeter Fläche")
+	assert_true(world.fleet.fast_travel("office"))
+	pw = world.player_world()
+	assert_lt(Vector2(pw[0], pw[1]).distance_to(office), 20.0, "Dienstreise ans Feldbüro")
+	assert_true(world.fleet.fast_travel("base"))
+	pw = world.player_world()
+	assert_lt(Vector2(pw[0], pw[1]).length(), 1.0, "zurück am Basislager")
+	var rho: float = _state().field_office_rho
+	_state().felled = 2.6e6
+	world.sync(true)
+	assert_eq(_state().field_office_rho, rho, "kleines Wachstum: Büro bleibt (Hysterese)")
+
+
+func test_bulldozer_blade_fells_on_contact() -> void:
+	_give(["bulldozer"])
+	_state().upgrades["p3_click"] = true
+	var f: PackedFloat64Array = world.front_position()
+	_state().fleet_parked["bulldozer"] = PackedFloat64Array([f[0], f[1], f[2]])
+	world.sync(true)
+	assert_true(world.fleet.board("bulldozer"))
+	var felled: float = _state().felled
+	for _i: int in roundi(8.0 / DT):
+		world.rig.move(_intent(Vector2(0.0, 1.0)), DT)
+		world.fleet._process(DT)
+	assert_gt(_state().felled, felled, "das Schild fällt, was es berührt")
+
+
+func test_save_in_vehicle_reloads_inside() -> void:
+	_state().felled = 2.0e5
+	_give(["pickup"])
+	assert_true(world.fleet.board("pickup"))
+	_run(_intent(Vector2(0.0, 1.0)), 2.0)
+	world.sync(true)
+	var st: GameState = _state()
+	assert_eq(st.player_vehicle, "pickup")
+	var copy: GameState = (
+		SaveCodec.deserialize(SaveCodec.serialize(st, 1.0e9), GameManager.defs).state
+	)
+	assert_eq(copy.player_vehicle, "pickup")
+	GameManager.start_with_state(copy, false)
+	await get_tree().process_frame
+	assert_true(world.rig.in_vehicle(), "nach dem Laden wieder im Pick-up")
+	assert_eq(world.rig.vehicle_id, "pickup")
+	var pw: PackedFloat64Array = world.player_world()
+	assert_almost_eq(pw[0], copy.player_x, 0.5)
