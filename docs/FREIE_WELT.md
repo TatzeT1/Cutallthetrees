@@ -11,7 +11,7 @@ Nicht geprüft (bitte vor Teil 1 bzw. Teil 4 nachholen): die neuen Asset-Pakete 
 | Feedback | Lösung |
 |---|---|
 | 1 HUD wirkt „KI-generiert“ | Cartoon-HUD: wenige große Plaketten mit Icon und hochzählender Zahl, dicke Konturen, runde Schrift, kaum Fließtext (Abschnitt 8) |
-| 2 Skill-Tree statt „Beschaffung“ | Vollbild-Overlay „Wachstumsstrategie“: ein gezeichneter Baum, dessen Äste die Produzenten, Upgrades, Veredelung, Weichen und den Fuhrpark tragen (Abschnitt 7). `ShopModel` bleibt die Kauf-Logik |
+| 2 Skill-Tree statt „Beschaffung“ | Vollbild-Overlay „Wachstumsstrategie“: Skill-Leveling mit vier Pfaden (Belegschaft, Effizienz, Fuhrpark & Werkzeug, Veredelung) ab der Konzernzentrale, Rang-Knoten und Abzweige für Weichen (Abschnitt 7.1, 3. Runde). `ShopModel` bleibt die Kauf-Logik |
 | 3 Immer First-Person, frei bewegen | Feste Standorte und Aufstiegsfahrt entfallen. Ein Spieler-Körper, acht steuerbare Fortbewegungsarten (zu Fuß bis Orbitalfähre). Die Höhe kommt aus der **Gipfelhöhe des Fahrzeugs**, nicht aus dem Fortschritt (Abschnitt 2) |
 | 4 Maus immer gefangen | `MOUSE_MODE_CAPTURED` im Spiel; frei nur in Menüs (Esc, Tab, Dialoge) |
 | 5 Fällen nur in Reichweite | Fadenkreuz-Ziel innerhalb der Werkzeug-Reichweite; ohne Ziel kein Ertrag. Fahrzeuge haben eigene Werkzeuge. Wirtschaftlich bleibt jeder Treffer ein `GameManager.click()` (Abschnitt 3) |
