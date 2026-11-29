@@ -300,6 +300,25 @@ Eingabe: Produzentenbestand, Rate je Produzent, ρ, Spielerposition, Höhe, Wide
 
 Fliehende Tiere (`fleeing_animals.gd`) bleiben und laufen jetzt vor der lokalen Front her.
 
+### 5.4b Arbeitsabläufe statt Deko (User-Feedback nach Playtest 2026-11-29, verbindlich)
+
+Der User hat den M5-Stand gespielt: Die Statisten „fahren nur herum“, man sieht nicht, wie Bäume abgebaut werden. **Abnahmekriterium für Teil 4:** Jeder sichtbare Produzent führt eine erkennbare, animierte Arbeitskette an echten Bäumen aus, und der Baum fällt genau dann, wenn die Arbeit erledigt ist.
+
+- **Zustandsautomat je Crew-Mitglied** (reine Logik in `src/core/crew_plan.gd` bzw. `crew_task.gd`, getestet): `zum_Baum_gehen → Position_einnehmen → arbeiten (n Animationszyklen) → Baum_fällt (Fäll-Animation aus 3.2b: Kerbe, Wackeln, Fall weg von der Figur) → nächsten Baum wählen`. Bäume werden aus der Liste der als Nächstes fallenden Bäume reserviert (keine zwei Crews am selben Baum). Gehen mit Wegfindung auf dem Gelände (gerade Linie + Ausweichen um Stämme reicht), Füße auf Geländehöhe, Blick zum Baum.
+- **P1 Tagelöhner:** Cartoon-Mensch (Quaternius `Worker_Male`/`Worker_Female`, Bauhelm oder Kappe) läuft hin, holt aus, **mehrere sichtbare Axthiebe** mit Spänen und Ton, Baum fällt, Arbeiter wischt sich die Stirn / geht weiter. Gelegentlich trägt einer einen Stamm weg.
+- **P2 Kettensägen-Trupp:** 2–3 Figuren; einer sägt (Säge am Hand-Knochen, Vibration, Späne-Strahl, 3D-Kettensägen-Ton), einer sichert/zeigt die Fallrichtung, Baum fällt, Trupp zieht weiter; Pick-up parkt in der Nähe.
+- **P3 Bulldozer:** fährt sichtbar gegen eine Baumreihe, Bäume kippen vor dem Schild in Fahrtrichtung.
+- **P4 Harvester:** fährt an den Baum, **Kranarm greift**, sägt, Baum kippt in den Greifer, wird entastet und abgelegt; Holz-Lkw holt Stämme an der Straße ab (Polter wird kleiner).
+- **P5 Brandrodung:** Flammensaum wandert sichtbar, Bäume verkohlen/kippen, Rauch.
+- **P6 Tochterfirma:** `Suit_Male` mit Klemmbrett zeigt Arbeitern Bäume an, Lkw-Kolonnen.
+- **P7 Laser-Drohnen:** Drohnen **deutlich sichtbar** (ausreichend groß, Rotoren drehen, Positionslichter), fliegen zum Baum, kurzer Laserstrahl, Baum fällt, Drohne fliegt weiter; Schwarmverhalten.
+- **P8 Roboterfabrik:** Mechs stapfen hin, schlagen Bäume um (vorhandene `Punch`-Animation), Fabrik stößt Drohnen aus.
+- **P9/P10:** wandernde Laser-Glutspur bzw. glitzernder Nanobot-Schwarm, der Bäume sichtbar „zersetzt“ (Partikel, Baum sinkt zusammen).
+- **Aussehen der Menschen:** einheitlicher Cartoon-Look passend zu den UI-Icons (`assets/ui/skill_icons/p1.png`, `p2.png`: grüne Kappe/Bauhelm, Overall, freundlich). Quaternius-Figuren dürfen per Material-Override in diese Farben umgefärbt werden; Varianten (Bart, Helmfarbe, Größe) gegen Klon-Optik.
+- **Animationen:** aus den Quaternius-Character-Clips (Walk, Run, Idle, SwordSlash/Punch als Hieb, Carry, Wave …). Fehlt eine passende Arbeits-Animation, wird sie prozedural auf das Rig gelegt (Knochen-Rotation per Tween auf Arme/Oberkörper), statt eine zweite Rig-Bibliothek zu mischen.
+- **Wo:** Crews arbeiten an der echten Rodungsfront nahe dem Spieler (≤ 60 m volle Animation) und – damit man sie findet – an einem Kompass-Marker „Einsatzstelle“; aus der Luft sind die Maschinen (Harvester, Lkw, Drohnen) weiterhin als bewegte Instanzen sichtbar.
+- **Screenshots (Pflicht):** Tagelöhner mitten im Axthieb an einem Baum mit Kerbe, Kettensägen-Trupp beim Sägen, Harvester mit gegriffenem Baum, Drohnen mit Laser auf eine Krone, Baum im Fall neben einer Crew.
+
 ### 5.5 Animationsbudget
 
 | Entfernung | Darstellung | Höchstzahl | Dreiecke |
