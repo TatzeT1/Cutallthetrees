@@ -387,6 +387,14 @@ func buy_next_tool(state: GameState) -> bool:
 	return true
 
 
+## Aktuelle Veredelungsstufe (das Produkt, das gerade verkauft wird). Begrenzt die Stufe
+## wie [method price_per_tree]; null nur bei leerer Kette.
+func current_refinement(state: GameState) -> Defs.RefinementDef:
+	if defs.refinements.is_empty():
+		return null
+	return defs.refinements[clampi(state.refinement_level, 0, defs.refinements.size() - 1)]
+
+
 ## Nächste Veredelungsstufe oder null, wenn die letzte erreicht ist.
 func next_refinement(state: GameState) -> Defs.RefinementDef:
 	var i: int = state.refinement_level + 1
@@ -435,6 +443,8 @@ func pay_resistance(state: GameState) -> bool:
 		return false
 	state.capital -= cost
 	state.resistance_kind = ""
+	state.resistance_left_s = 0.0
+	state.resistances_paid += 1
 	return true
 
 

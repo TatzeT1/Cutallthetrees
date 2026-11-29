@@ -6,10 +6,11 @@ extends PanelContainer
 ## Kauf-Button gedrückt.
 signal buy_pressed(kind: String, id: String)
 
+## Rückfall, falls eine Modell-Zeile keine eigene Art-Beschriftung mitbringt.
 const KIND_KEYS: Dictionary[String, String] = {
 	ShopModel.KIND_UPGRADE: "SHOP_KIND_UPGRADE",
-	ShopModel.KIND_TOOL: "SHOP_KIND_TOOL",
-	ShopModel.KIND_REFINEMENT: "SHOP_KIND_REFINEMENT",
+	ShopModel.KIND_TOOL: ShopModel.KIND_TOOL_KEY,
+	ShopModel.KIND_REFINEMENT: ShopModel.KIND_REFINEMENT_KEY,
 }
 
 var kind: String = ""
@@ -51,7 +52,7 @@ static func key_of(p_kind: String, p_id: String) -> String:
 
 ## Übernimmt die Werte einer Modell-Zeile.
 func apply(r: ShopModel.UpgradeRow, fmt: NumberFormat) -> void:
-	_kind.text = tr(KIND_KEYS.get(r.kind, "SHOP_KIND_UPGRADE") as String)
+	_kind.text = kind_text(r)
 	_name.text = tr(r.name_key)
 	_button.text = fmt.money(r.cost)
 	_button.disabled = not r.affordable
@@ -69,6 +70,17 @@ func apply(r: ShopModel.UpgradeRow, fmt: NumberFormat) -> void:
 		_button.icon = ShopStyle.ICON_LOCK
 		_button.add_theme_constant_override("icon_max_width", 18)
 	tooltip_text = _tooltip(r, fmt)
+
+
+## Art-Beschriftung, bei Stufenleitern mit Position („Veredelung · Stufe 3 von 10“).
+func kind_text(r: ShopModel.UpgradeRow) -> String:
+	var key: String = r.kind_key
+	if key == "":
+		key = KIND_KEYS.get(r.kind, "SHOP_KIND_UPGRADE") as String
+	var text: String = tr(key)
+	if r.steps > 0:
+		text += "  ·  " + tr("SHOP_STEP") % [str(r.step), str(r.steps)]
+	return text
 
 
 func _make_custom_tooltip(for_text: String) -> Object:

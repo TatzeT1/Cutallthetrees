@@ -6,9 +6,13 @@ extends Node
 ##     --sizes=1280x720,1920x1080 --locales=de,en [--felled=5e6] \
 ##     [--bought=p1:25,p2:10] [--capital=1e5] [--shop=producers|upgrades|choices|closed] \
 ##     [--event=inspector|bonus|<widerstand-id>] [--offline=<sekunden>] [--look=<gier>,<nick>] \
-##     [--clicks=<n>] [--debug-menu] [--checkpoint=p3|p5] [--ascent=<0..1>] \
-##     [--fall=<s>] [--swing=<s>] [--animal=<s>] [--tool=<0..3>] [--stage=<1..9>:<0..100>]
-## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel).
+##     [--clicks=<n>] [--debug-menu] [--checkpoint=p3|p5|p10] [--ascent=<0..1>] \
+##     [--fall=<s>] [--swing=<s>] [--animal=<s>] [--tool=<0..3>] [--stage=<1..9>:<0..100>] \
+##     [--refinement=<stufe>] [--upgrades-below=<kosten>] [--ticker=<key>,<key>] \
+##     [--toast=<wahrzeichen-id>] [--report=<quartal>] [--finale-heat=<0..1>]
+##     [--finale-shutdown=<sekunden>] [--finish] [--end=silence|report|plain]
+## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
+##   --checkpoint rückt es den Checkpoint auf diesen Wert vor.
 ## --stage: Aufstiegsstufe (1-basiert) bei so viel Prozent sichtbar gefälltem Anteil
 ##   (0 = Stufenstart, 100 = knapp vor der nächsten Stufe; [method
 ##   ForestMapping.felled_at_progress]); ersetzt --felled.
@@ -26,6 +30,19 @@ extends Node
 ## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten.
 ## --animal: ein fliehendes Tier losschicken und bei so vielen Sekunden anhalten.
 ## --tool: Klick-Werkzeug (0 = stumpfe Axt … 3 = Motorsäge).
+## --refinement: Veredelungsstufe (0 = Brennholz), z. B. für den Shop im späten Spiel.
+## --upgrades-below: alle Upgrades bis zu diesem Preis gelten als gekauft (spätes Spiel).
+## --ticker: diese Ticker-Meldungen zuerst zeigen (sonst feste Zufallsfolge, Seed 7).
+## --toast: Erfolgs-Toast des Wahrzeichens zeigen (z. B. saarland). Mehrere IDs mit Komma:
+##   Kaskade wie im Finale (der neueste wird gezeigt, die übrigen als „Weitere Erfolge“).
+## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Kennzahlen aus dem Stand:
+##   ein Viertel der gefällten Bäume im Quartal, ein Drittel davon im Vorquartal).
+## --finale-heat: Wärmelast im Nanobot-Finale (braucht Nanobots, z. B. --checkpoint=p10).
+## --finale-shutdown: Notabschaltung mit so vielen Sekunden Restzeit (Blitz am Bildrand).
+## --finish: das Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Finale mit
+##   Übertakten wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
+## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
+##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
 ## Automatische Bewegungen (Kreisen, Schwenken) stehen während der Aufnahmen.
 ## Die Spielzeit steht während der Aufnahmen (GameManager.frozen), und jede Aufnahme beginnt
 ## mit demselben Spielstand: DE/EN und beide Größen zeigen denselben Zustand.
@@ -54,8 +71,17 @@ var _fall_t: float = -1.0
 var _swing_t: float = -1.0
 var _animal_t: float = -1.0
 var _tool: int = -1
+var _refinement: int = -1
+var _upgrades_below: float = -1.0
 var _stage: int = -1
 var _stage_pct: float = 0.0
+var _ticker_keys: PackedStringArray = []
+var _toast: String = ""
+var _report: int = 0
+var _finale_heat: float = -1.0
+var _finale_shutdown: float = -1.0
+var _finish: bool = false
+var _end: String = ""
 
 
 func _ready() -> void:
@@ -103,12 +129,30 @@ func _parse_args() -> void:
 			_swing_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--animal="):
 			_animal_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
+		elif arg.begins_with("--upgrades-below="):
+			_upgrades_below = maxf(arg.get_slice("=", 1).to_float(), 0.0)
+		elif arg.begins_with("--refinement="):
+			_refinement = maxi(arg.get_slice("=", 1).to_int(), 0)
 		elif arg.begins_with("--tool="):
 			_tool = maxi(arg.get_slice("=", 1).to_int(), 0)
 		elif arg.begins_with("--stage="):
 			var spec: String = arg.get_slice("=", 1)
 			_stage = maxi(spec.get_slice(":", 0).to_int(), 1)
 			_stage_pct = spec.get_slice(":", 1).to_float() if spec.contains(":") else 50.0
+		elif arg.begins_with("--ticker="):
+			_ticker_keys = arg.get_slice("=", 1).split(",")
+		elif arg.begins_with("--toast="):
+			_toast = arg.get_slice("=", 1)
+		elif arg.begins_with("--report="):
+			_report = maxi(arg.get_slice("=", 1).to_int(), 1)
+		elif arg.begins_with("--finale-heat="):
+			_finale_heat = clampf(arg.get_slice("=", 1).to_float(), 0.0, 0.999)
+		elif arg.begins_with("--finale-shutdown="):
+			_finale_shutdown = maxf(arg.get_slice("=", 1).to_float(), 0.0)
+		elif arg == "--finish":
+			_finish = true
+		elif arg.begins_with("--end="):
+			_end = arg.get_slice("=", 1)
 		elif arg.begins_with("--clicks="):
 			_clicks = maxi(arg.get_slice("=", 1).to_int(), 0)
 		elif arg.begins_with("--look="):
@@ -138,16 +182,37 @@ func _run() -> bool:
 		if not GameManager.load_checkpoint(DebugTools.BUILTIN[_checkpoint]):
 			push_error("SCREENSHOT: Checkpoint nicht ladbar: %s" % _checkpoint)
 			return false
-	elif _felled > 0.0 or _stage > 0 or not _bought.is_empty() or _capital >= 0.0 or _tool >= 0:
+		# --felled zusätzlich: Checkpoint auf so viele gefällte Bäume vorrücken, damit
+		# HUD-Zähler, nächstes Wahrzeichen und erzwungener Toast zusammenpassen.
+		if _felled > 0.0:
+			var cst: GameState = GameManager.session.state
+			cst.felled = minf(maxf(_felled, cst.felled), GameManager.defs.target_trees)
+			GameManager.start_with_state(cst, false)
+	elif (
+		_felled > 0.0
+		or _stage > 0
+		or not _bought.is_empty()
+		or _capital >= 0.0
+		or _tool >= 0
+		or _refinement >= 0
+		or _upgrades_below >= 0.0
+	):
 		var st: GameState = GameManager.session.state
 		st.felled = minf(_felled, GameManager.defs.target_trees)
 		for id: String in _bought:
 			st.bought[id] = _bought[id]
 		if _tool >= 0:
 			st.tool_level = _tool
+		if _refinement >= 0:
+			st.refinement_level = mini(_refinement, GameManager.defs.refinements.size() - 1)
+		for u: Defs.UpgradeDef in GameManager.defs.upgrades:
+			if u.cost <= _upgrades_below:
+				st.upgrades[u.id] = true
 		if _capital >= 0.0:
 			st.capital = _capital
 		GameManager.start_with_state(st, false)
+	if _finish:
+		_play_to_end(GameManager.session)
 	GameManager.frozen = true
 	var snapshot: GameState = GameManager.session.state.copy()
 	var all_ok: bool = true
@@ -168,6 +233,8 @@ func _run() -> bool:
 			_setup_shop(inst)
 			_setup_view(inst)
 			_setup_debug(inst)
+			_setup_satire(inst)
+			_setup_end(inst)
 			for _i: int in WARMUP_FRAMES:
 				await get_tree().process_frame
 			await _do_clicks(inst)
@@ -203,10 +270,95 @@ func _setup_session() -> void:
 		"bonus":
 			st.inspector_bonus_s = GameManager.defs.inspector.bonus_duration_s * 0.6
 		_:
-			st.resistance_kind = _event
+			session.sim.start_resistance(st, _event)
+	if _finale_heat >= 0.0:
+		st.nano_heat = _finale_heat
+	if _finale_shutdown >= 0.0:
+		st.nano_heat = 0.0
+		st.nano_shutdown_s = _finale_shutdown
+		st.nano_shutdowns = maxi(st.nano_shutdowns, 1)
 	if _offline_s >= 0.0:
 		session.offline = session.sim.integrate_offline(st, _offline_s)
 		session.resumed = true
+	# Feste Ticker-Folge, damit DE/EN und beide Größen dieselben Meldungen zeigen.
+	session.ticker = NewsTicker.new(GameManager.defs, 7)
+	for key: String in _ticker_keys:
+		session.ticker.push(key)
+
+
+## Erfolgs-Toast und Quartalsbericht zeigen.
+func _setup_satire(inst: Node) -> void:
+	if _toast != "":
+		var toast: AchievementToast = (
+			inst.find_child("AchievementToast", true, false) as AchievementToast
+		)
+		var picked: Array[Defs.LandmarkDef] = []
+		for id: String in _toast.split(","):
+			for l: Defs.LandmarkDef in GameManager.defs.landmarks:
+				if l.id == id:
+					picked.append(l)
+		if toast == null or picked.size() != _toast.split(",").size():
+			push_error("SCREENSHOT: --toast=%s nicht möglich" % _toast)
+		else:
+			toast.show_now(picked[0])
+			if picked.size() > 1:
+				# Kaskade: alle weiteren einreihen und die erste Karte ablaufen lassen.
+				for i: int in range(1, picked.size()):
+					toast.enqueue(picked[i])
+				toast.advance(AchievementToast.SHOW_S)
+				toast.advance(AchievementToast.FADE_S)
+	if _report > 0:
+		var dialog: QuarterlyDialog = (
+			inst.find_child("QuarterlyDialog", true, false) as QuarterlyDialog
+		)
+		var st: GameState = GameManager.session.state
+		st.report_quarter = _report - 1
+		st.report_base_felled = st.felled * 0.75
+		st.report_prev_felled = st.felled * 0.25 / 3.0
+		st.total_earned = maxf(st.total_earned, st.capital * 4.0)
+		st.report_base_earned = st.total_earned * 0.6
+		if dialog != null:
+			dialog.show_report(QuarterlyReport.build(GameManager.defs, st))
+
+
+## Spielt die Partie mit der echten Simulation zu Ende: kauft nichts mehr, klickt im Finale
+## auf eine hohe Wärmelast (wie das Profil „aktiv“) und trägt Erfolge ein.
+func _play_to_end(session: GameSession) -> void:
+	var st: GameState = session.state
+	var guard: int = 0
+	while not session.is_finished() and guard < 200_000:
+		guard += 1
+		if session.sim.is_finale_active(st):
+			var n: int = NanoFinale.clicks_to_reach(GameManager.defs, st.nano_heat, 0.98)
+			session.eco.click_many(st, n)
+			session.sim.overclock(st, n)
+		session.sim.tick(st, 0.5)
+		Achievements.collect_new(GameManager.defs, st)
+	print(
+		(
+			"SCREENSHOT: zu Ende gespielt nach %.0f s Spielzeit (%d Schritte, %d Erfolge)"
+			% [st.play_time_s, guard, st.landmark_times.size()]
+		)
+	)
+
+
+## Endsequenz: Stille, Abschlussbericht oder leere Ebene ohne HUD.
+func _setup_end(inst: Node) -> void:
+	if _end == "":
+		return
+	var screen: EndScreen = inst.find_child("EndScreen", true, false) as EndScreen
+	if screen == null:
+		push_error("SCREENSHOT: EndScreen fehlt")
+		return
+	match _end:
+		"silence":
+			screen.show_silence()
+		"plain":
+			screen.show_report()
+			screen.view_plain()
+		_:
+			screen.show_report()
+	screen.set_frozen(true)
 
 
 ## Prüft vor der Aufnahme, ob das verlangte Ereignis bzw. der Dialog noch zu sehen ist.
@@ -230,7 +382,46 @@ func _state_still_shown(inst: Node) -> bool:
 		if dialog == null or not dialog.visible:
 			push_error("SCREENSHOT: Dialog 'Während du weg warst' ist nicht sichtbar")
 			return false
-	return true
+	if _report > 0:
+		var report: Control = inst.find_child("QuarterlyDialog", true, false) as Control
+		if report == null or not report.visible:
+			push_error("SCREENSHOT: Quartalsbericht ist nicht sichtbar")
+			return false
+	if _toast != "":
+		var toast: AchievementToast = (
+			inst.find_child("AchievementToast", true, false) as AchievementToast
+		)
+		if toast == null or toast.current_id() != _toast.get_slice(",", _toast.count(",")):
+			push_error("SCREENSHOT: Erfolgs-Toast '%s' ist nicht sichtbar" % _toast)
+			return false
+	return _finale_and_end_still_shown(inst)
+
+
+## Finale-Karte, Endsequenz und (außerhalb der Endsequenz) der Ticker.
+func _finale_and_end_still_shown(inst: Node) -> bool:
+	var bar: NewsTickerBar = inst.find_child("NewsTicker", true, false) as NewsTickerBar
+	if _end == "" and bar != null and bar.visible_keys().is_empty():
+		push_error("SCREENSHOT: News-Ticker ist leer")
+		return false
+	if _finale_heat >= 0.0 or _finale_shutdown >= 0.0:
+		var panel: EventPanel = inst.find_child("EventPanel", true, false) as EventPanel
+		if panel == null or not panel.is_finale_shown():
+			push_error("SCREENSHOT: Finale-Karte ist nicht sichtbar")
+			return false
+	if _end == "":
+		return true
+	var screen: EndScreen = inst.find_child("EndScreen", true, false) as EndScreen
+	var ok: bool = screen != null and GameManager.session.is_finished()
+	match _end:
+		"silence":
+			ok = ok and screen.is_silence_shown()
+		"plain":
+			ok = ok and screen.phase() == EndScreen.Phase.VIEWING
+		_:
+			ok = ok and screen.is_report_shown()
+	if not ok:
+		push_error("SCREENSHOT: Endsequenz '%s' ist nicht zu sehen (Spiel beendet?)" % _end)
+	return ok
 
 
 func _setup_view(inst: Node) -> void:

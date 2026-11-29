@@ -23,6 +23,18 @@ signal event_resolved
 ## Eine lange Pause (Ruhezustand, angehaltener Prozess) wurde während der Partie über die
 ## Offline-Regel abgerechnet ([param offline] = Ergebnis, Dialog „Während du weg warst“).
 signal offline_applied(offline: Simulation.OfflineResult)
+## Ein Wahrzeichen wurde erreicht und sein Erfolg freigeschaltet (genau einmal je Partie).
+signal landmark_reached(landmark: Defs.LandmarkDef)
+## Ein Quartal ist abgeschlossen; [param report] = Kennzahlen und Formulierungen.
+signal quarterly_report(report: QuarterlyReport)
+## Ein Widerstand hat begonnen bzw. ist vorbei (bezahlt oder abgelaufen); "" = keine Änderung.
+signal resistance_changed(started: String, ended: String)
+## Das Nanobot-Finale hat begonnen (erster Nanobot, genau einmal je Partie).
+signal finale_started
+## Die Wärmelast hat die Notabschaltung ausgelöst.
+signal finale_shutdown
+## Ein Klick hat die Replikation angeheizt (Wärmelast geändert).
+signal finale_heated
 ## Der Wald ist leer (genau einmal pro Partie).
 signal game_finished
 ## Ein Speichervorgang ist abgeschlossen.
@@ -89,6 +101,8 @@ func _process(_delta: float) -> void:
 	if r.offline != null:
 		log_telemetry(TelemetryLog.EV_OFFLINE, "pause", r.offline.seconds_counted)
 		offline_applied.emit(r.offline)
+	_emit_progress(r.landmarks, r.report)
+	_emit_events(r.resistance_started, r.resistance_ended, r.finale_started)
 	if r.finished_now:
 		_on_finished()
 	elif r.autosave_due:
@@ -182,10 +196,31 @@ func click() -> float:
 		return 0.0
 	var trees: float = session.click()
 	if trees > 0.0:
+		_heat(1)
 		clicked.emit(trees)
+		_emit_progress(session.poll_landmarks(), null)
 	if session.poll_finished():
 		_on_finished()
 	return trees
+
+
+## Button „Übertakten“ im Finale: heizt die Replikation an, ohne zu fällen. true, wenn die
+## Klicks gewirkt haben (Finale läuft, keine Notabschaltung).
+func overclock(clicks: int = 1) -> bool:
+	if session == null or not session.finale().active or session.finale().is_shut_down():
+		return false
+	_heat(clicks)
+	return true
+
+
+## Beginnt nach dem Spielende eine neue Partie des Spielers (überschreibt den Spielstand).
+func start_new_player_game() -> bool:
+	if not _load_defs():
+		return false
+	var keep_persist: bool = persist
+	player_game = true
+	_begin(null, keep_persist)
+	return true
 
 
 ## Umweltprüfer bestechen (Klick in der Welt oder im HUD). true bei Erfolg.
@@ -205,6 +240,7 @@ func pay_resistance() -> bool:
 	if not session.pay_resistance():
 		return false
 	log_telemetry(TelemetryLog.EV_RESISTANCE, kind)
+	_emit_events("", session.poll_resistance()[1], false)
 	event_resolved.emit()
 	return true
 
@@ -216,6 +252,7 @@ func notify_purchased(what: String = "", amount: int = 1) -> void:
 	if session != null:
 		log_telemetry(TelemetryLog.EV_PURCHASE, what, float(amount))
 		purchased.emit()
+		_emit_events("", "", session.poll_finale_start())
 
 
 # --- Telemetrie ------------------------------------------------------------------------
@@ -340,6 +377,9 @@ func _after_debug(action: String) -> void:
 	log_telemetry(TelemetryLog.EV_DEBUG, action)
 	debug_applied.emit(action)
 	ticked.emit()
+	_emit_progress(session.poll_landmarks(), session.poll_report())
+	var change: PackedStringArray = session.poll_resistance()
+	_emit_events(change[0], change[1], session.poll_finale_start())
 	if session.poll_finished():
 		_on_finished()
 
@@ -358,6 +398,39 @@ func _begin(loaded: GameState, p_persist: bool) -> void:
 		)
 	save_now()
 	session_started.emit(session.offline)
+
+
+## Meldet erreichte Wahrzeichen und einen Quartalsbericht an UI und Telemetrie.
+func _emit_progress(landmarks: Array[Defs.LandmarkDef], report: QuarterlyReport) -> void:
+	for lm: Defs.LandmarkDef in landmarks:
+		log_telemetry(TelemetryLog.EV_LANDMARK, lm.id)
+		landmark_reached.emit(lm)
+	if report != null:
+		log_telemetry(TelemetryLog.EV_REPORT, str(report.quarter))
+		quarterly_report.emit(report)
+
+
+## Meldet Widerstände und den Beginn des Finales an UI und Telemetrie.
+func _emit_events(started: String, ended: String, finale_now: bool) -> void:
+	if ended != "":
+		log_telemetry(TelemetryLog.EV_RESISTANCE_END, ended)
+	if started != "":
+		log_telemetry(TelemetryLog.EV_RESISTANCE_START, started)
+	if started != "" or ended != "":
+		resistance_changed.emit(started, ended)
+	if finale_now:
+		log_telemetry(TelemetryLog.EV_FINALE)
+		finale_started.emit()
+
+
+func _heat(clicks: int) -> void:
+	if not session.finale().active:
+		return
+	var shut: bool = session.overclock(clicks)
+	finale_heated.emit()
+	if shut:
+		log_telemetry(TelemetryLog.EV_SHUTDOWN, "", float(session.state.nano_shutdowns))
+		finale_shutdown.emit()
 
 
 func _resume_clock() -> void:

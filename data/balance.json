@@ -119,13 +119,13 @@
       "desc_key": "PROD_P9_DESC",
       "base_cost": 3120000000000.0,
       "cost_growth": 1.15,
-      "base_rate": 321000.0
+      "base_rate": 514000.0
     },
     {
       "id": "p10",
       "name_key": "PROD_P10_NAME",
       "desc_key": "PROD_P10_DESC",
-      "base_cost": 337000000000000.0,
+      "base_cost": 169000000000000.0,
       "cost_growth": 1.15,
       "base_rate": 60000.0,
       "replication": {
@@ -691,9 +691,9 @@
       "id": "p7_m4",
       "name_key": "UPG_P7_M4_NAME",
       "desc_key": "UPG_P7_M4_DESC",
-      "cost": 96500000000000.0,
+      "cost": 200000000000000.0,
       "req_producer": "p7",
-      "req_count": 50,
+      "req_count": 40,
       "effects": [
         {
           "type": "producer_mult",
@@ -750,9 +750,9 @@
       "id": "p8_m3",
       "name_key": "UPG_P8_M3_NAME",
       "desc_key": "UPG_P8_M3_DESC",
-      "cost": 136000000000000.0,
+      "cost": 220000000000000.0,
       "req_producer": "p8",
-      "req_count": 25,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -765,9 +765,9 @@
       "id": "p8_m4",
       "name_key": "UPG_P8_M4_NAME",
       "desc_key": "UPG_P8_M4_DESC",
-      "cost": 3470000000000000.0,
+      "cost": 450000000000000.0,
       "req_producer": "p8",
-      "req_count": 50,
+      "req_count": 25,
       "effects": [
         {
           "type": "producer_mult",
@@ -809,7 +809,7 @@
       "id": "p9_m1",
       "name_key": "UPG_P9_M1_NAME",
       "desc_key": "UPG_P9_M1_DESC",
-      "cost": 31200000000000.0,
+      "cost": 47000000000000.0,
       "req_producer": "p9",
       "req_count": 1,
       "effects": [
@@ -839,9 +839,9 @@
       "id": "p9_m3",
       "name_key": "UPG_P9_M3_NAME",
       "desc_key": "UPG_P9_M3_DESC",
-      "cost": 6200000000000000.0,
+      "cost": 900000000000000.0,
       "req_producer": "p9",
-      "req_count": 25,
+      "req_count": 12,
       "effects": [
         {
           "type": "producer_mult",
@@ -854,14 +854,13 @@
       "id": "p9_m4",
       "name_key": "UPG_P9_M4_NAME",
       "desc_key": "UPG_P9_M4_DESC",
-      "cost": 1.55e+17,
+      "cost": 400000000000000.0,
       "req_producer": "p9",
-      "req_count": 50,
+      "req_count": 10,
       "effects": [
         {
-          "type": "producer_mult",
-          "target": "p9",
-          "value": 2.0
+          "type": "event_cost_mult",
+          "value": 0.5
         }
       ]
     },
@@ -883,7 +882,7 @@
       "id": "p10_m1",
       "name_key": "UPG_P10_M1_NAME",
       "desc_key": "UPG_P10_M1_DESC",
-      "cost": 3370000000000000.0,
+      "cost": 300000000000000.0,
       "req_producer": "p10",
       "req_count": 1,
       "effects": [
@@ -898,9 +897,9 @@
       "id": "p10_m2",
       "name_key": "UPG_P10_M2_NAME",
       "desc_key": "UPG_P10_M2_DESC",
-      "cost": 3.37e+16,
+      "cost": 500000000000000.0,
       "req_producer": "p10",
-      "req_count": 10,
+      "req_count": 1,
       "effects": [
         {
           "type": "producer_mult",
@@ -913,14 +912,28 @@
       "id": "p10_m3",
       "name_key": "UPG_P10_M3_NAME",
       "desc_key": "UPG_P10_M3_DESC",
-      "cost": 6.71e+17,
+      "cost": 700000000000000.0,
       "req_producer": "p10",
-      "req_count": 25,
+      "req_count": 2,
       "effects": [
         {
           "type": "producer_mult",
           "target": "p10",
           "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "p10_click",
+      "name_key": "UPG_P10_CLICK_NAME",
+      "desc_key": "UPG_P10_CLICK_DESC",
+      "cost": 100000000000000.0,
+      "req_producer": "p10",
+      "req_count": 1,
+      "effects": [
+        {
+          "type": "click_rate_pct",
+          "value": 0.01
         }
       ]
     },
@@ -1014,7 +1027,7 @@
     },
     {
       "id": "futures",
-      "cost": 9280000000000.0,
+      "cost": 13900000000000.0,
       "price_per_tree": 12400.0,
       "req_producer": "p9",
       "req_count": 1,
@@ -1023,7 +1036,7 @@
     },
     {
       "id": "oxygen",
-      "cost": 1030000000000000.0,
+      "cost": 990000000000000.0,
       "price_per_tree": 40500.0,
       "req_producer": "p10",
       "req_count": 1,
@@ -1183,6 +1196,7 @@
       "desc_key": "EVENT_INSPECTOR_DESC"
     },
     "resistance": {
+      "_doc": "Widerstände (Plan 2.6): Produktion × rate_mult, bis bezahlt wird (Kosten = Einkommen/s × cost_income_seconds, mindestens min_cost, mal Lobby-Rabatt). Arten mit duration_s > 0 erledigen sich nach dieser Zeit auch von selbst. req_producer/req_count je Art: erst ab dieser Stufe möglich. ticker_key beim Beginn, settled_ticker_key beim Ende, pay_key = Beschriftung des Buttons.",
       "req_producer": "p3",
       "req_count": 1,
       "first_after_s": 900.0,
@@ -1193,6 +1207,9 @@
           "id": "court_stop",
           "name_key": "EVENT_COURT_STOP_NAME",
           "desc_key": "EVENT_COURT_STOP_DESC",
+          "pay_key": "EVENT_COURT_STOP_PAY",
+          "ticker_key": "TICKER_RES_COURT_START",
+          "settled_ticker_key": "TICKER_RES_COURT_END",
           "rate_mult": 0.5,
           "cost_income_seconds": 60.0,
           "min_cost": 500.0
@@ -1201,12 +1218,100 @@
           "id": "blockade",
           "name_key": "EVENT_BLOCKADE_NAME",
           "desc_key": "EVENT_BLOCKADE_DESC",
+          "pay_key": "EVENT_BLOCKADE_PAY",
+          "ticker_key": "TICKER_RES_BLOCKADE_START",
+          "settled_ticker_key": "TICKER_RES_BLOCKADE_END",
           "rate_mult": 0.5,
           "cost_income_seconds": 45.0,
           "min_cost": 300.0
+        },
+        {
+          "id": "press_research",
+          "name_key": "EVENT_PRESS_NAME",
+          "desc_key": "EVENT_PRESS_DESC",
+          "pay_key": "EVENT_PRESS_PAY",
+          "ticker_key": "TICKER_RES_PRESS_START",
+          "settled_ticker_key": "TICKER_RES_PRESS_END",
+          "req_producer": "p4",
+          "req_count": 1,
+          "rate_mult": 0.75,
+          "cost_income_seconds": 30.0,
+          "min_cost": 2000.0,
+          "duration_s": 240.0
+        },
+        {
+          "id": "supply_audit",
+          "name_key": "EVENT_AUDIT_NAME",
+          "desc_key": "EVENT_AUDIT_DESC",
+          "pay_key": "EVENT_AUDIT_PAY",
+          "ticker_key": "TICKER_RES_AUDIT_START",
+          "settled_ticker_key": "TICKER_RES_AUDIT_END",
+          "req_producer": "p5",
+          "req_count": 1,
+          "rate_mult": 0.5,
+          "cost_income_seconds": 75.0,
+          "min_cost": 10000.0
+        },
+        {
+          "id": "satellite_images",
+          "name_key": "EVENT_SATELLITE_NAME",
+          "desc_key": "EVENT_SATELLITE_DESC",
+          "pay_key": "EVENT_SATELLITE_PAY",
+          "ticker_key": "TICKER_RES_SATELLITE_START",
+          "settled_ticker_key": "TICKER_RES_SATELLITE_END",
+          "req_producer": "p6",
+          "req_count": 1,
+          "rate_mult": 0.6,
+          "cost_income_seconds": 50.0,
+          "min_cost": 100000.0
+        },
+        {
+          "id": "climate_summit",
+          "name_key": "EVENT_SUMMIT_NAME",
+          "desc_key": "EVENT_SUMMIT_DESC",
+          "pay_key": "EVENT_SUMMIT_PAY",
+          "ticker_key": "TICKER_RES_SUMMIT_START",
+          "settled_ticker_key": "TICKER_RES_SUMMIT_END",
+          "req_producer": "p8",
+          "req_count": 1,
+          "rate_mult": 0.75,
+          "cost_income_seconds": 40.0,
+          "min_cost": 1000000.0,
+          "duration_s": 300.0
         }
       ]
     }
+  },
+  "finale": {
+    "_doc": "Aktives Nanobot-Finale (Plan 2.6): Solange ein Live-only-Produzent mit Replikation (P10) Einheiten hat, erhöht jeder Klick die Wärmelast um heat_per_click. Sie kühlt exponentiell ab (Anteil cooling_per_s je Sekunde). Je nach Band läuft die Replikation speed-mal so schnell. Erreicht die Wärmelast 1,0, folgt die Notabschaltung: shutdown_s Sekunden nur shutdown_speed (1 = Normalbetrieb, also nie langsamer als ganz ohne Klicks), Übertakten gesperrt, danach Wärmelast 0.",
+    "heat_per_click": 0.05,
+    "cooling_per_s": 0.15,
+    "shutdown_s": 30.0,
+    "shutdown_speed": 1.0,
+    "bands": [
+      {
+        "min_heat": 0.0,
+        "speed": 1.0,
+        "name_key": "FINALE_BAND_NORMAL"
+      },
+      {
+        "min_heat": 0.25,
+        "speed": 1.3,
+        "name_key": "FINALE_BAND_RAISED"
+      },
+      {
+        "min_heat": 0.5,
+        "speed": 1.6,
+        "name_key": "FINALE_BAND_OVERCLOCKED"
+      },
+      {
+        "min_heat": 0.8,
+        "speed": 2.0,
+        "name_key": "FINALE_BAND_LIMIT"
+      }
+    ],
+    "start_ticker_key": "TICKER_FINALE_START",
+    "shutdown_ticker_key": "TICKER_FINALE_SHUTDOWN"
   },
   "_zoom_stages_doc": "Zoomstufen C_s (Plan 3.4): Stufe s ist aktiv, solange gefällt < C_s; sichtbar gefällter Anteil = gefällt / C_s. 9 Stufen, Faktor ~12, letzte Stufe = target_trees.",
   "zoom_stages": [
@@ -1251,121 +1356,620 @@
     "max_seconds": 7200.0,
     "efficiency": 0.5
   },
+  "_landmarks_doc": "Wahrzeichen (Plan 2.4): reale Flächen in km² × reporting.trees_per_km2 (70.000 Bäume/km², Plan 1.3). Auswahl so, dass das Profil 'aktiv' vor P10 etwa alle 5–8 min eines erreicht; nach P10 folgen sie im Finale dicht aufeinander. Jedes bringt einen Erfolg (achievement_key) und eine Ticker-Meldung (ticker_key). Herleitung: docs/BALANCING.md.",
   "landmarks": [
     {
       "id": "football",
       "name_key": "LM_FOOTBALL_NAME",
+      "achievement_key": "LM_FOOTBALL_ACH",
+      "ticker_key": "LM_FOOTBALL_TICKER",
       "trees": 500.0
+    },
+    {
+      "id": "warehouse",
+      "name_key": "LM_WAREHOUSE_NAME",
+      "achievement_key": "LM_WAREHOUSE_ACH",
+      "ticker_key": "LM_WAREHOUSE_TICKER",
+      "trees": 14000.0
     },
     {
       "id": "golf_course",
       "name_key": "LM_GOLF_COURSE_NAME",
+      "achievement_key": "LM_GOLF_COURSE_ACH",
+      "ticker_key": "LM_GOLF_COURSE_TICKER",
       "trees": 42000.0
     },
     {
-      "id": "monaco",
-      "name_key": "LM_MONACO_NAME",
-      "trees": 141000.0
+      "id": "helgoland",
+      "name_key": "LM_HELGOLAND_NAME",
+      "achievement_key": "LM_HELGOLAND_ACH",
+      "ticker_key": "LM_HELGOLAND_TICKER",
+      "trees": 119000.0
     },
     {
       "id": "central_park",
       "name_key": "LM_CENTRAL_PARK_NAME",
-      "trees": 239000.0
+      "achievement_key": "LM_CENTRAL_PARK_ACH",
+      "ticker_key": "LM_CENTRAL_PARK_TICKER",
+      "trees": 238700.0
     },
     {
       "id": "gibraltar",
       "name_key": "LM_GIBRALTAR_NAME",
+      "achievement_key": "LM_GIBRALTAR_ACH",
+      "ticker_key": "LM_GIBRALTAR_TICKER",
       "trees": 476000.0
+    },
+    {
+      "id": "airport",
+      "name_key": "LM_AIRPORT_NAME",
+      "achievement_key": "LM_AIRPORT_ACH",
+      "ticker_key": "LM_AIRPORT_TICKER",
+      "trees": 910000.0
+    },
+    {
+      "id": "norderney",
+      "name_key": "LM_NORDERNEY_NAME",
+      "achievement_key": "LM_NORDERNEY_ACH",
+      "ticker_key": "LM_NORDERNEY_TICKER",
+      "trees": 1841000.0
+    },
+    {
+      "id": "mine",
+      "name_key": "LM_MINE_NAME",
+      "achievement_key": "LM_MINE_ACH",
+      "ticker_key": "LM_MINE_TICKER",
+      "trees": 3500000.0
     },
     {
       "id": "sylt",
       "name_key": "LM_SYLT_NAME",
+      "achievement_key": "LM_SYLT_ACH",
+      "ticker_key": "LM_SYLT_TICKER",
       "trees": 6930000.0
     },
     {
-      "id": "liechtenstein",
-      "name_key": "LM_LIECHTENSTEIN_NAME",
-      "trees": 11200000.0
+      "id": "fehmarn",
+      "name_key": "LM_FEHMARN_NAME",
+      "achievement_key": "LM_FEHMARN_ACH",
+      "ticker_key": "LM_FEHMARN_TICKER",
+      "trees": 12950000.0
     },
     {
       "id": "malta",
       "name_key": "LM_MALTA_NAME",
-      "trees": 22100000.0
+      "achievement_key": "LM_MALTA_ACH",
+      "ticker_key": "LM_MALTA_TICKER",
+      "trees": 22120000.0
     },
     {
-      "id": "berlin",
-      "name_key": "LM_BERLIN_NAME",
-      "trees": 62400000.0
+      "id": "ibiza",
+      "name_key": "LM_IBIZA_NAME",
+      "achievement_key": "LM_IBIZA_ACH",
+      "ticker_key": "LM_IBIZA_TICKER",
+      "trees": 40040000.0
+    },
+    {
+      "id": "hongkong",
+      "name_key": "LM_HONGKONG_NAME",
+      "achievement_key": "LM_HONGKONG_ACH",
+      "ticker_key": "LM_HONGKONG_TICKER",
+      "trees": 77420000.0
     },
     {
       "id": "saarland",
       "name_key": "LM_SAARLAND_NAME",
-      "trees": 180000000.0
+      "achievement_key": "LM_SAARLAND_ACH",
+      "ticker_key": "LM_SAARLAND_TICKER",
+      "trees": 179900000.0
     },
     {
-      "id": "mallorca",
-      "name_key": "LM_MALLORCA_NAME",
-      "trees": 255000000.0
-    },
-    {
-      "id": "cyprus",
-      "name_key": "LM_CYPRUS_NAME",
-      "trees": 648000000.0
+      "id": "bali",
+      "name_key": "LM_BALI_NAME",
+      "achievement_key": "LM_BALI_ACH",
+      "ticker_key": "LM_BALI_TICKER",
+      "trees": 404600000.0
     },
     {
       "id": "schleswig",
       "name_key": "LM_SCHLESWIG_NAME",
-      "trees": 1110000000.0
+      "achievement_key": "LM_SCHLESWIG_ACH",
+      "ticker_key": "LM_SCHLESWIG_TICKER",
+      "trees": 1106000000.0
     },
     {
       "id": "belgium",
       "name_key": "LM_BELGIUM_NAME",
-      "trees": 2150000000.0
+      "achievement_key": "LM_BELGIUM_ACH",
+      "ticker_key": "LM_BELGIUM_TICKER",
+      "trees": 2148230000.0
     },
     {
-      "id": "netherlands",
-      "name_key": "LM_NETHERLANDS_NAME",
-      "trees": 2930000000.0
-    },
-    {
-      "id": "austria",
-      "name_key": "LM_AUSTRIA_NAME",
-      "trees": 5870000000.0
+      "id": "bavaria",
+      "name_key": "LM_BAVARIA_NAME",
+      "achievement_key": "LM_BAVARIA_ACH",
+      "ticker_key": "LM_BAVARIA_TICKER",
+      "trees": 4938500000.0
     },
     {
       "id": "uk",
       "name_key": "LM_UK_NAME",
-      "trees": 17100000000.0
+      "achievement_key": "LM_UK_ACH",
+      "ticker_key": "LM_UK_TICKER",
+      "trees": 17052700000.0
     },
     {
       "id": "germany",
       "name_key": "LM_GERMANY_NAME",
-      "trees": 25000000000.0
+      "achievement_key": "LM_GERMANY_ACH",
+      "ticker_key": "LM_GERMANY_TICKER",
+      "trees": 25032000000.0
     },
     {
       "id": "france",
       "name_key": "LM_FRANCE_NAME",
-      "trees": 38600000000.0
+      "achievement_key": "LM_FRANCE_ACH",
+      "ticker_key": "LM_FRANCE_TICKER",
+      "trees": 38618650000.0
     },
     {
       "id": "texas",
       "name_key": "LM_TEXAS_NAME",
-      "trees": 48700000000.0
-    },
-    {
-      "id": "mexico",
-      "name_key": "LM_MEXICO_NAME",
-      "trees": 137000000000.0
+      "achievement_key": "LM_TEXAS_ACH",
+      "ticker_key": "LM_TEXAS_TICKER",
+      "trees": 48696340000.0
     },
     {
       "id": "india",
       "name_key": "LM_INDIA_NAME",
-      "trees": 230000000000.0
+      "achievement_key": "LM_INDIA_ACH",
+      "ticker_key": "LM_INDIA_TICKER",
+      "trees": 230108410000.0
     },
     {
       "id": "amazon",
       "name_key": "LM_AMAZON_NAME",
+      "achievement_key": "LM_AMAZON_ACH",
+      "ticker_key": "LM_AMAZON_TICKER",
       "trees": 390000000000.0
     }
-  ]
+  ],
+  "reporting": {
+    "_doc": "Kennzahlen (Plan 2.5): Fläche = Bäume / trees_per_km2. CO₂ je Baum ~1,1 t (rund 120 Gt Kohlenstoff in der Biomasse, umgerechnet in CO₂, verteilt auf 390 Mrd. Bäume). Eingestellte Baumarten = floor(species_total × (gefällt/Ziel)^species_loss_exponent), vereinfachtes Arten-Flächen-Modell (Spielannahme, kein Forschungsergebnis). species_notices: Ticker-Meldung beim Überschreiten der Anzahl. rate_notices: Ticker-Meldung, sobald die automatische Rodungsrate (Bäume/s) erstmals die Schwelle erreicht; 12,7 Bäume/s = reale Abholzung (PRODES 2024/25, ~5.800 km²/Jahr) × 70.000 Bäume/km² / 31,5 Mio. s/Jahr ≈ 400 Mio. Bäume/Jahr (Plan 1.3).",
+    "trees_per_km2": 70000.0,
+    "co2_t_per_tree": 1.1,
+    "species_total": 16000,
+    "species_loss_exponent": 0.5,
+    "species_notices": [
+      {
+        "count": 1,
+        "key": "TICKER_SPECIES_1"
+      },
+      {
+        "count": 10,
+        "key": "TICKER_SPECIES_10"
+      },
+      {
+        "count": 100,
+        "key": "TICKER_SPECIES_100"
+      },
+      {
+        "count": 1000,
+        "key": "TICKER_SPECIES_1000"
+      },
+      {
+        "count": 8000,
+        "key": "TICKER_SPECIES_8000"
+      }
+    ],
+    "rate_notices": [
+      {
+        "trees_per_s": 12.7,
+        "key": "TICKER_RATE_INDUSTRY"
+      }
+    ]
+  },
+  "ticker": {
+    "_doc": "News-Ticker (Plan 2.5): Meldungen gelten von tier_min bis tier_max (Stufe = höchster gekaufter Produzent, 0 = nur Werkzeug, 10 = Nanobots). recent_memory: so viele zuletzt gezeigte Meldungen werden nicht wiederholt. Wahrzeichen, Baumarten und Quartalsberichte schieben ihre Meldung vor.",
+    "recent_memory": 10,
+    "messages": [
+      {
+        "key": "TICKER_EARLY_01",
+        "tier_min": 0,
+        "tier_max": 2
+      },
+      {
+        "key": "TICKER_EARLY_02",
+        "tier_min": 0,
+        "tier_max": 2
+      },
+      {
+        "key": "TICKER_EARLY_03",
+        "tier_min": 0,
+        "tier_max": 1
+      },
+      {
+        "key": "TICKER_EARLY_04",
+        "tier_min": 1,
+        "tier_max": 2
+      },
+      {
+        "key": "TICKER_EARLY_05",
+        "tier_min": 1,
+        "tier_max": 3
+      },
+      {
+        "key": "TICKER_EARLY_06",
+        "tier_min": 0,
+        "tier_max": 3
+      },
+      {
+        "key": "TICKER_EARLY_07",
+        "tier_min": 1,
+        "tier_max": 3
+      },
+      {
+        "key": "TICKER_EARLY_08",
+        "tier_min": 0,
+        "tier_max": 2
+      },
+      {
+        "key": "TICKER_EARLY_09",
+        "tier_min": 0,
+        "tier_max": 1
+      },
+      {
+        "key": "TICKER_MID_01",
+        "tier_min": 3,
+        "tier_max": 4
+      },
+      {
+        "key": "TICKER_MID_02",
+        "tier_min": 2,
+        "tier_max": 5
+      },
+      {
+        "key": "TICKER_MID_03",
+        "tier_min": 2,
+        "tier_max": 5
+      },
+      {
+        "key": "TICKER_MID_04",
+        "tier_min": 3,
+        "tier_max": 5
+      },
+      {
+        "key": "TICKER_MID_05",
+        "tier_min": 4,
+        "tier_max": 5
+      },
+      {
+        "key": "TICKER_MID_06",
+        "tier_min": 3,
+        "tier_max": 6
+      },
+      {
+        "key": "TICKER_MID_07",
+        "tier_min": 3,
+        "tier_max": 6
+      },
+      {
+        "key": "TICKER_MID_08",
+        "tier_min": 2,
+        "tier_max": 4
+      },
+      {
+        "key": "TICKER_FIRE_01",
+        "tier_min": 5,
+        "tier_max": 6
+      },
+      {
+        "key": "TICKER_FIRE_02",
+        "tier_min": 5,
+        "tier_max": 8
+      },
+      {
+        "key": "TICKER_FIRE_03",
+        "tier_min": 6,
+        "tier_max": 7
+      },
+      {
+        "key": "TICKER_FIRE_04",
+        "tier_min": 6,
+        "tier_max": 8
+      },
+      {
+        "key": "TICKER_FIRE_05",
+        "tier_min": 5,
+        "tier_max": 7
+      },
+      {
+        "key": "TICKER_FIRE_06",
+        "tier_min": 4,
+        "tier_max": 7
+      },
+      {
+        "key": "TICKER_FIRE_07",
+        "tier_min": 5,
+        "tier_max": 7
+      },
+      {
+        "key": "TICKER_FIRE_08",
+        "tier_min": 5,
+        "tier_max": 6
+      },
+      {
+        "key": "TICKER_TECH_01",
+        "tier_min": 7,
+        "tier_max": 8
+      },
+      {
+        "key": "TICKER_TECH_02",
+        "tier_min": 8,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_TECH_03",
+        "tier_min": 7,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_TECH_04",
+        "tier_min": 6,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_TECH_05",
+        "tier_min": 7,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_TECH_06",
+        "tier_min": 6,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_TECH_07",
+        "tier_min": 7,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_TECH_08",
+        "tier_min": 7,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ORBIT_01",
+        "tier_min": 9,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_ORBIT_02",
+        "tier_min": 9,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ORBIT_03",
+        "tier_min": 8,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ORBIT_04",
+        "tier_min": 8,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ORBIT_05",
+        "tier_min": 8,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ORBIT_06",
+        "tier_min": 9,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ORBIT_07",
+        "tier_min": 8,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_FINAL_01",
+        "tier_min": 10,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_FINAL_02",
+        "tier_min": 10,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_FINAL_03",
+        "tier_min": 10,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_FINAL_04",
+        "tier_min": 10,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_FINAL_05",
+        "tier_min": 10,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_FINAL_06",
+        "tier_min": 10,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ANY_01",
+        "tier_min": 0,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ANY_02",
+        "tier_min": 2,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ANY_03",
+        "tier_min": 1,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ANY_04",
+        "tier_min": 2,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ANY_05",
+        "tier_min": 0,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ANY_06",
+        "tier_min": 3,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ANY_07",
+        "tier_min": 4,
+        "tier_max": 10
+      },
+      {
+        "key": "TICKER_ANY_08",
+        "tier_min": 1,
+        "tier_max": 10
+      }
+    ]
+  },
+  "quarterly": {
+    "_doc": "Quartalsbericht (Plan 2.5): alle interval_s Sekunden live gespielte Zeit, nicht mehr nach dem Kauf von Nanobots (Finale). headlines nach Lage (first = erster Bericht, record = Fläche mindestens verdoppelt, growth = gewachsen, flat = sonst). notes/outlooks gelten von tier_min bis tier_max.",
+    "interval_s": 900.0,
+    "ticker_key": "TICKER_QR_PUBLISHED",
+    "headlines": [
+      {
+        "key": "QR_HEAD_FIRST",
+        "kind": "first"
+      },
+      {
+        "key": "QR_HEAD_RECORD_1",
+        "kind": "record"
+      },
+      {
+        "key": "QR_HEAD_RECORD_2",
+        "kind": "record"
+      },
+      {
+        "key": "QR_HEAD_RECORD_3",
+        "kind": "record"
+      },
+      {
+        "key": "QR_HEAD_GROWTH_1",
+        "kind": "growth"
+      },
+      {
+        "key": "QR_HEAD_GROWTH_2",
+        "kind": "growth"
+      },
+      {
+        "key": "QR_HEAD_GROWTH_3",
+        "kind": "growth"
+      },
+      {
+        "key": "QR_HEAD_FLAT_1",
+        "kind": "flat"
+      },
+      {
+        "key": "QR_HEAD_FLAT_2",
+        "kind": "flat"
+      }
+    ],
+    "notes": [
+      {
+        "key": "QR_NOTE_BIODIVERSITY",
+        "tier_min": 0,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_EXTERNAL",
+        "tier_min": 0,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_RISK",
+        "tier_min": 0,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_HEADCOUNT",
+        "tier_min": 0,
+        "tier_max": 4
+      },
+      {
+        "key": "QR_NOTE_SUPPLY",
+        "tier_min": 1,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_PROVISIONS",
+        "tier_min": 2,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_DIALOGUE",
+        "tier_min": 3,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_CO2",
+        "tier_min": 3,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_FIRE",
+        "tier_min": 5,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_AUTOMATION",
+        "tier_min": 6,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_SUBSIDIARY",
+        "tier_min": 6,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_ORBIT",
+        "tier_min": 9,
+        "tier_max": 10
+      }
+    ],
+    "outlooks": [
+      {
+        "key": "QR_OUTLOOK_EARLY",
+        "tier_min": 0,
+        "tier_max": 3
+      },
+      {
+        "key": "QR_OUTLOOK_MID",
+        "tier_min": 3,
+        "tier_max": 6
+      },
+      {
+        "key": "QR_OUTLOOK_LATE",
+        "tier_min": 6,
+        "tier_max": 9
+      },
+      {
+        "key": "QR_OUTLOOK_FINAL",
+        "tier_min": 9,
+        "tier_max": 10
+      }
+    ]
+  }
 }

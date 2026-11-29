@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://src/world/game_world.gd" id="2_world"]
@@ -11,6 +11,11 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/offline_dialog.tscn" id="9_offline"]
 [ext_resource type="Script" path="res://src/ui/floating_numbers.gd" id="10_float"]
 [ext_resource type="PackedScene" path="res://scenes/ui/debug_menu.tscn" id="11_debug"]
+[ext_resource type="Script" path="res://src/ui/news_ticker_bar.gd" id="12_ticker"]
+[ext_resource type="Script" path="res://src/ui/achievement_toast.gd" id="13_toast"]
+[ext_resource type="Script" path="res://src/ui/quarterly_dialog.gd" id="14_report"]
+[ext_resource type="Script" path="res://src/ui/finale_vignette.gd" id="15_vignette"]
+[ext_resource type="Script" path="res://src/ui/end_screen.gd" id="16_end"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.2, 0.46, 0.86, 1)
@@ -75,11 +80,64 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("10_float")
 
+[node name="FinaleVignette" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("15_vignette")
+
 [node name="Hud" parent="UI" instance=ExtResource("3_hud")]
 
 [node name="EventPanel" parent="UI" instance=ExtResource("8_events")]
 
 [node name="ShopPanel" parent="UI" instance=ExtResource("4_shop")]
+
+[node name="NewsTicker" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("12_ticker")
+
+[node name="AchievementToast" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_toast")
+
+[node name="QuarterlyDialog" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("14_report")
+
+[node name="EndScreen" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("16_end")
 
 [node name="OfflineDialog" parent="UI" instance=ExtResource("9_offline")]
 

@@ -4,6 +4,7 @@ UI_SUBTITLE,Ihr Partner für nachhaltige Flächenfreimachung,Your partner in sus
 HUD_CAPITAL,Kapital,Capital
 HUD_RATE,Bäume pro Sekunde,Trees per second
 HUD_PRICE,Erlös pro Baum,Revenue per tree
+HUD_PRODUCT,Sortiment: %s,Product line: %s
 HUD_PER_SECOND,%s/s,%s/s
 HUD_CLICK_POWER,Werkzeugleistung: %s pro Klick,Tool output: %s per click
 HUD_LOG_TITLE,Rodungsfortschritt (jeder Strich: ×10),Clearing progress (each tick: ×10)
@@ -39,11 +40,19 @@ SHOP_TT_UNIT,Je Einheit: %s Bäume/s,Per unit: %s trees/s
 SHOP_TT_TOTAL,Alle Einheiten: %s Bäume/s,All units: %s trees/s
 SHOP_TT_PRICE_FACTOR,Erlös pro Baum dieses Holzes: %s,Revenue per tree from this wood: %s
 SHOP_TT_SPAWNS,Erzeugt laufend zusätzliche Einheiten: %s,Continuously produces extra units: %s
+SHOP_TT_REPLICATION,Vermehrt sich selbst: Der Bestand verdoppelt sich alle %s.,Self-replicating: the fleet doubles every %s. [EN placeholder]
+SHOP_TT_LIVE_ONLY,Arbeitet nur bei laufendem Spiel. Offline ruht der Betrieb.,Only works while the game is running. Idle when offline. [EN placeholder]
 SHOP_TT_MILESTONE,Mengenbonus: ab %s Stück Bäume/s %s,Volume bonus: from %s units trees/s %s
 SHOP_TT_EFFECTS,Wirkung:,Effect:
 SHOP_KIND_TOOL,Werkzeug,Tool
 SHOP_KIND_REFINEMENT,Veredelung,Refinement
 SHOP_KIND_UPGRADE,Optimierung,Optimization
+SHOP_KIND_UPGRADE_T1,Verbesserung,Improvement
+SHOP_KIND_UPGRADE_T2,Optimierung,Optimization
+SHOP_KIND_UPGRADE_T3,Effizienzmaßnahme,Efficiency Measure [EN placeholder]
+SHOP_KIND_UPGRADE_T4,Strategische Initiative,Strategic Initiative [EN placeholder]
+SHOP_KIND_UPGRADE_T5,Transformationsprogramm,Transformation Program [EN placeholder]
+SHOP_STEP,Stufe %s von %s,Step %s of %s
 SHOP_CHOICE_HINT,Nur eine Option ist möglich. Die Entscheidung ist endgültig.,Only one option. The decision is final. [EN placeholder]
 SHOP_CHOICE_OR,oder,or
 SHOP_CHOICE_CHOSEN,Beschlossen,Adopted
@@ -80,7 +89,7 @@ PROD_P4_DESC,"Fällt, entastet und vermisst einen Baum in 40 Sekunden. Gefühle:
 PROD_P5_NAME,„Kontrollierte“ Brandrodung,"""Controlled"" Burning"
 PROD_P5_DESC,"Sehr schnell. Das Holz verbrennt leider mit, daher weniger Ertrag pro Baum.","Very fast, less money per tree. [EN placeholder]"
 PROD_P6_NAME,Holzkonzern-Tochterfirma,Timber Subsidiary
-PROD_P6_DESC,Sitz auf einer Insel mit einem Briefkasten und sehr viel Wald-Kompetenz.,Registered offshore. [EN placeholder]
+PROD_P6_DESC,Sitz auf einer Insel mit einem Briefkasten und sehr viel Wald-Kompetenz. Ihre Lobby-Abteilung macht Widerstand billiger.,Registered offshore. [EN placeholder]
 PROD_P7_NAME,Laser-Drohnenschwarm,Laser Drone Swarm
 PROD_P7_DESC,"Präzise, leise, vollständig haftungsfrei.","Precise, quiet, liability-free. [EN placeholder]"
 PROD_P8_NAME,Roboterfabrik,Robot Factory
@@ -88,7 +97,7 @@ PROD_P8_DESC,Fällt selbst Bäume und baut nebenbei Laser-Drohnen. Selbst gebaut
 PROD_P9_NAME,Orbitaler Schneidelaser,Orbital Cutting Laser
 PROD_P9_DESC,Rodung aus 400 km Höhe. Die Aussicht ist fantastisch.,Clearing from orbit. [EN placeholder]
 PROD_P10_NAME,Selbstreplizierende Nanobots,Self-Replicating Nanobots
-PROD_P10_DESC,"Vermehren sich selbstständig und zerlegen Holz zu feinem Staub. Der Erlös pro Baum ist vernachlässigbar, das Tempo nicht. Arbeiten nur, solange jemand zusieht.","They multiply and turn wood into dust. Only while you watch. [EN placeholder]"
+PROD_P10_DESC,"Vermehren sich selbstständig und zerlegen Holz zu feinem Staub. Der Erlös pro Baum ist vernachlässigbar, das Tempo nicht. Arbeiten nur, solange jemand zusieht.",They multiply and turn wood into dust. Only while you watch. [EN placeholder]
 UPG_P1_M1_NAME,Flexible Arbeitszeitmodelle,Flexible Working Hours
 UPG_P1_M1_DESC,Tagelöhner arbeiten doppelt so viel. Flexibel heißt: immer.,Day laborers produce twice as much. [EN placeholder]
 UPG_P1_M2_NAME,Pausen-Optimierung,Break Optimization
@@ -98,19 +107,19 @@ UPG_P1_M3_DESC,Tagelöhner arbeiten doppelt so viel. Thema: Dankbarkeit.,Day lab
 UPG_P1_M4_NAME,Mitarbeiter des Monats,Employee of the Month
 UPG_P1_M4_DESC,Tagelöhner arbeiten doppelt so viel. Preis: ein Foto an der Wand.,Day laborers produce twice as much. [EN placeholder]
 UPG_P1_CLICK_NAME,Vorarbeiter-Pfeife,Foreman's Whistle
-UPG_P1_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P1_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Wer pfeift, muss nicht mitarbeiten.",Each click adds 1% of trees/s. [EN placeholder]
 UPG_P2_M1_NAME,Längere Schwerter,Longer Bars
-UPG_P2_M1_DESC,Kettensägen-Trupps fällen doppelt so viel.,Chainsaw crews produce twice as much. [EN placeholder]
+UPG_P2_M1_DESC,"Kettensägen-Trupps fällen doppelt so viel. Mehr Schwert pro Mitarbeiter, gleiches Gehalt pro Mitarbeiter.",Chainsaw crews produce twice as much. [EN placeholder]
 UPG_P2_M2_NAME,Gehörschutz weglassen,Skip the Earmuffs
 UPG_P2_M2_DESC,"Kettensägen-Trupps fällen doppelt so viel. Wer nichts hört, hat keine Einwände.",Chainsaw crews produce twice as much. [EN placeholder]
 UPG_P2_M3_NAME,Zwei-Takt-Schichtsystem,Two-Stroke Shifts
-UPG_P2_M3_DESC,Kettensägen-Trupps fällen doppelt so viel.,Chainsaw crews produce twice as much. [EN placeholder]
+UPG_P2_M3_DESC,"Kettensägen-Trupps fällen doppelt so viel. Zwei Schichten, ein Lohn. Die Rechnung geht auf.",Chainsaw crews produce twice as much. [EN placeholder]
 UPG_P2_M4_NAME,Akkordprämie,Piece-Rate Bonus
 UPG_P2_M4_DESC,Kettensägen-Trupps fällen doppelt so viel. Die Prämie wird nächstes Jahr ausgezahlt. Vermutlich.,Chainsaw crews produce twice as much. [EN placeholder]
 UPG_P2_CLICK_NAME,Vorführ-Säge,Demo Saw
-UPG_P2_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P2_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Die Säge ist unverkäuflich, der Wald nicht.",Each click adds 1% of trees/s. [EN placeholder]
 UPG_P3_M1_NAME,Breitere Schaufel,Wider Blade
-UPG_P3_M1_DESC,Bulldozer roden doppelt so viel.,Bulldozers produce twice as much. [EN placeholder]
+UPG_P3_M1_DESC,"Bulldozer roden doppelt so viel. Breiter denken, breiter schieben.",Bulldozers produce twice as much. [EN placeholder]
 UPG_P3_M2_NAME,Rückwärtsgang entfernt,Reverse Gear Removed
 UPG_P3_M2_DESC,Bulldozer roden doppelt so viel. Es geht nur noch nach vorne.,Bulldozers produce twice as much. [EN placeholder]
 UPG_P3_M3_NAME,Kettenkoppelung,Chain Coupling
@@ -118,9 +127,9 @@ UPG_P3_M3_DESC,Bulldozer roden doppelt so viel. Zwischen zwei Bulldozern passt e
 UPG_P3_M4_NAME,Wegebau-Offensive,Road Building Initiative
 UPG_P3_M4_DESC,Bulldozer roden doppelt so viel. Jede Straße ist eine Einladung.,Bulldozers produce twice as much. [EN placeholder]
 UPG_P3_CLICK_NAME,Hupe mit Nachdruck,Assertive Horn
-UPG_P3_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P3_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Kommunikation auf Augenhöhe, aus drei Metern Höhe.",Each click adds 1% of trees/s. [EN placeholder]
 UPG_P4_M1_NAME,Greifer-Software 2.0,Grabber Software 2.0
-UPG_P4_M1_DESC,Harvester ernten doppelt so viel.,Harvesters produce twice as much. [EN placeholder]
+UPG_P4_M1_DESC,Harvester ernten doppelt so viel. Das Update installiert sich nachts und fragt nicht nach.,Harvesters produce twice as much. [EN placeholder]
 UPG_P4_M2_NAME,Nachtsicht-Kameras,Night Vision
 UPG_P4_M2_DESC,Harvester ernten doppelt so viel. Auch nachts wächst der Wald nicht nach.,Harvesters produce twice as much. [EN placeholder]
 UPG_P4_M3_NAME,Fernsteuerung aus der Zentrale,Remote Operation
@@ -128,71 +137,73 @@ UPG_P4_M3_DESC,"Harvester ernten doppelt so viel. Bedient vom Großraumbüro, mi
 UPG_P4_M4_NAME,Wartungsintervall verlängert,Extended Maintenance Interval
 UPG_P4_M4_DESC,Harvester ernten doppelt so viel. Wartung ist ein Kostenfaktor.,Harvesters produce twice as much. [EN placeholder]
 UPG_P4_CLICK_NAME,Joystick-Bonus,Joystick Bonus
-UPG_P4_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P4_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Gamification steigert nachweislich die Mitarbeiterbindung.,Each click adds 1% of trees/s. [EN placeholder]
 UPG_P5_M1_NAME,Brandbeschleuniger in Großgebinden,Bulk Accelerant
-UPG_P5_M1_DESC,Brandrodung ist doppelt so schnell.,Burning is twice as fast. [EN placeholder]
+UPG_P5_M1_DESC,Brandrodung ist doppelt so schnell. Mengenrabatt ab der ersten Palette.,Burning is twice as fast. [EN placeholder]
 UPG_P5_M2_NAME,Trockenzeit-Kalender,Dry Season Planner
 UPG_P5_M2_DESC,Brandrodung ist doppelt so schnell. Das Wetter arbeitet jetzt für uns.,Burning is twice as fast. [EN placeholder]
 UPG_P5_M3_NAME,Rauchmelder deaktiviert,Smoke Detectors Disabled
-UPG_P5_M3_DESC,Brandrodung ist doppelt so schnell.,Burning is twice as fast. [EN placeholder]
+UPG_P5_M3_DESC,Brandrodung ist doppelt so schnell. Fehlalarme wurden als Hauptrisiko identifiziert.,Burning is twice as fast. [EN placeholder]
 UPG_P5_M4_NAME,Feuer als Dienstleistung,Fire as a Service
 UPG_P5_M4_DESC,Brandrodung ist doppelt so schnell. Jetzt im Abo.,Burning is twice as fast. [EN placeholder]
 UPG_P5_CLICK_NAME,Streichholz-Sponsoring,Match Sponsorship
-UPG_P5_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P5_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Das Streichholz trägt unser Logo, der Rauch leider nicht.",Each click adds 1% of trees/s. [EN placeholder]
 UPG_P5_CHARCOAL_NAME,Holzkohle-Direktvermarktung,Charcoal Direct Sales
 UPG_P5_CHARCOAL_DESC,Brandrodung bringt 60 % mehr pro Baum. Grillsaison ist immer irgendwo.,Burning earns 60% more per tree. [EN placeholder]
 UPG_P6_M1_NAME,Konzernverschachtelung,Corporate Nesting
 UPG_P6_M1_DESC,Tochterfirmen roden doppelt so viel. Jede Tochter hat jetzt eine eigene Tochter.,Subsidiaries produce twice as much. [EN placeholder]
 UPG_P6_M2_NAME,Synergie-Meeting,Synergy Meeting
-UPG_P6_M2_DESC,Tochterfirmen roden doppelt so viel.,Subsidiaries produce twice as much. [EN placeholder]
+UPG_P6_M2_DESC,Tochterfirmen roden doppelt so viel. Ergebnis des Meetings: ein Folgemeeting mit mehr Synergie.,Subsidiaries produce twice as much. [EN placeholder]
 UPG_P6_M3_NAME,Steueroptimierung,Tax Optimization
 UPG_P6_M3_DESC,Tochterfirmen roden doppelt so viel. Das gesparte Geld wird in Wald investiert. Also in weniger Wald.,Subsidiaries produce twice as much. [EN placeholder]
 UPG_P6_M4_NAME,Börsengang,IPO
 UPG_P6_M4_DESC,Tochterfirmen roden doppelt so viel. Die Aktionäre wünschen Wachstum.,Subsidiaries produce twice as much. [EN placeholder]
 UPG_P6_CLICK_NAME,Unterschrift per Klick,One-Click Signature
-UPG_P6_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P6_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Die Genehmigung erteilen wir uns jetzt selbst.,Each click adds 1% of trees/s. [EN placeholder]
 UPG_P6_LOBBY1_NAME,Parlamentarischer Abend,Parliamentary Evening
 UPG_P6_LOBBY1_DESC,Widerstand kostet 25 % weniger. Mit Häppchen.,Resistance costs 25% less. [EN placeholder]
 UPG_P6_LOBBY2_NAME,Gesetzentwurf aus eigener Feder,Self-Written Bill
 UPG_P6_LOBBY2_DESC,Widerstand kostet weitere 30 % weniger. Spart dem Gesetzgeber viel Arbeit.,Resistance costs another 30% less. [EN placeholder]
 UPG_P7_M1_NAME,Stärkere Linsen,Stronger Lenses
-UPG_P7_M1_DESC,Laser-Drohnen fällen doppelt so viel.,Laser drones produce twice as much. [EN placeholder]
+UPG_P7_M1_DESC,Laser-Drohnen fällen doppelt so viel. Fokus ist unser wichtigster Unternehmenswert.,Laser drones produce twice as much. [EN placeholder]
 UPG_P7_M2_NAME,Schwarm-KI,Swarm AI
 UPG_P7_M2_DESC,Laser-Drohnen fällen doppelt so viel. Die KI hat das Problem gefunden: Bäume.,Laser drones produce twice as much. [EN placeholder]
 UPG_P7_M3_NAME,Akkus aus Restholz,Scrap-Wood Batteries
 UPG_P7_M3_DESC,Laser-Drohnen fällen doppelt so viel. Kreislaufwirtschaft.,Laser drones produce twice as much. [EN placeholder]
 UPG_P7_M4_NAME,Flugverbotszonen aufgehoben,No-Fly Zones Lifted
-UPG_P7_M4_DESC,Laser-Drohnen fällen doppelt so viel.,Laser drones produce twice as much. [EN placeholder]
+UPG_P7_M4_DESC,Laser-Drohnen fällen doppelt so viel. Die Zonen gelten jetzt als Empfehlung mit Ermessensspielraum.,Laser drones produce twice as much. [EN placeholder]
 UPG_P7_CLICK_NAME,Zielmarkierung per Fingertipp,Tap to Target
-UPG_P7_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P7_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Wischen, tippen, roden: intuitive Bedienung ohne Rückfragen.",Each click adds 1% of trees/s. [EN placeholder]
 UPG_P8_M1_NAME,Fließband-Erweiterung,Assembly Line Extension
-UPG_P8_M1_DESC,Roboterfabriken fällen doppelt so viel.,Robot factories produce twice as much. [EN placeholder]
+UPG_P8_M1_DESC,Roboterfabriken fällen doppelt so viel. Das Band endet jetzt direkt im Wald.,Robot factories produce twice as much. [EN placeholder]
 UPG_P8_M2_NAME,Lichter aus,Lights Out
 UPG_P8_M2_DESC,Roboterfabriken fällen doppelt so viel. Roboter brauchen kein Licht. Und keinen Betriebsrat.,Robot factories produce twice as much. [EN placeholder]
 UPG_P8_M3_NAME,Roboter bauen Roboter,Robots Build Robots
-UPG_P8_M3_DESC,Roboterfabriken fällen doppelt so viel.,Robot factories produce twice as much. [EN placeholder]
+UPG_P8_M3_DESC,Roboterfabriken fällen doppelt so viel. Die Personalabteilung wurde ebenfalls automatisiert und hat sich selbst freigestellt.,Robot factories produce twice as much. [EN placeholder]
 UPG_P8_M4_NAME,Qualitätskontrolle eingespart,Quality Control Saved
-UPG_P8_M4_DESC,Roboterfabriken fällen doppelt so viel.,Robot factories produce twice as much. [EN placeholder]
+UPG_P8_M4_DESC,Roboterfabriken fällen doppelt so viel. Fehler gelten ab sofort als Funktionen mit Rodungsanteil.,Robot factories produce twice as much. [EN placeholder]
 UPG_P8_CLICK_NAME,Not-Aus entfernt,E-Stop Removed
-UPG_P8_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P8_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Der Knopf wurde durch einen Weiter-Knopf ersetzt.,Each click adds 1% of trees/s. [EN placeholder]
 UPG_P8_FACTORY_NAME,Drohnen-Sonderschicht,Drone Overtime
-UPG_P8_FACTORY_DESC,Roboterfabriken bauen doppelt so viele Laser-Drohnen.,Factories build twice as many drones. [EN placeholder]
+UPG_P8_FACTORY_DESC,Roboterfabriken bauen doppelt so viele Laser-Drohnen. Überstunden zählen bei Maschinen nicht als Überstunden.,Factories build twice as many drones. [EN placeholder]
 UPG_P9_M1_NAME,Größerer Spiegel,Bigger Mirror
-UPG_P9_M1_DESC,Der Orbitallaser schneidet doppelt so viel.,The orbital laser produces twice as much. [EN placeholder]
+UPG_P9_M1_DESC,Der Orbitallaser schneidet doppelt so viel. Ein größerer Spiegel für eine größere Vision.,The orbital laser produces twice as much. [EN placeholder]
 UPG_P9_M2_NAME,Wolkenfreie Garantie,Cloud-Free Guarantee
 UPG_P9_M2_DESC,Der Orbitallaser schneidet doppelt so viel. Ohne Wald regnet es ohnehin weniger.,The orbital laser produces twice as much. [EN placeholder]
 UPG_P9_M3_NAME,Zweite Umlaufbahn,Second Orbit
-UPG_P9_M3_DESC,Der Orbitallaser schneidet doppelt so viel.,The orbital laser produces twice as much. [EN placeholder]
+UPG_P9_M3_DESC,"Der Orbitallaser schneidet doppelt so viel. Wir denken nicht mehr in Quartalen, sondern in Umlaufbahnen.",The orbital laser produces twice as much. [EN placeholder]
 UPG_P9_M4_NAME,Weltraumrecht kreativ ausgelegt,Creative Space Law
-UPG_P9_M4_DESC,Der Orbitallaser schneidet doppelt so viel.,The orbital laser produces twice as much. [EN placeholder]
+UPG_P9_M4_DESC,"Widerstand kostet nur noch die Hälfte. Zuständig ist jetzt ein Gericht, das es noch nicht gibt.",Resistance costs half as much. [EN placeholder]
 UPG_P9_CLICK_NAME,Laserpointer-Kopplung,Laser Pointer Link
-UPG_P9_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P9_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Der Vorstand zeigt auf die Karte, der Rest erledigt sich.",Each click adds 1% of trees/s. [EN placeholder]
 UPG_P10_M1_NAME,Hungrigere Firmware,Hungrier Firmware
-UPG_P10_M1_DESC,Nanobots fressen doppelt so schnell.,Nanobots eat twice as fast. [EN placeholder]
+UPG_P10_M1_DESC,Nanobots fressen doppelt so schnell. Das Update enthält Fehlerbehebungen und weniger Wald.,Nanobots eat twice as fast. [EN placeholder]
 UPG_P10_M2_NAME,Ethik-Modul deinstalliert,Ethics Module Uninstalled
 UPG_P10_M2_DESC,Nanobots fressen doppelt so schnell. Es hat ohnehin nur Speicher belegt.,Nanobots eat twice as fast. [EN placeholder]
 UPG_P10_M3_NAME,Wachstumsziel: ja,Growth Target: Yes
-UPG_P10_M3_DESC,Nanobots fressen doppelt so schnell.,Nanobots eat twice as fast. [EN placeholder]
+UPG_P10_M3_DESC,Nanobots fressen doppelt so schnell. Das Ziel wurde mit sich selbst abgestimmt und einstimmig angenommen.,Nanobots eat twice as fast. [EN placeholder]
+UPG_P10_CLICK_NAME,Schwarm-Telemetrie,Swarm telemetry [EN placeholder]
+UPG_P10_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Jeder Klick wird als Zustimmung gewertet.,Each click additionally fells 1% of current trees per second. [EN placeholder]
 UPG_CLICK_GRIP_NAME,Klebeband am Griff,Duct-Taped Handle
 UPG_CLICK_GRIP_DESC,Doppelte Werkzeugwirkung pro Klick. Arbeitsschutz nach Hausart.,Doubles tool power per click. [EN placeholder]
 REF_FIREWOOD_NAME,Brennholz,Firewood
@@ -232,7 +243,7 @@ CHOICE_C3_GREENWASH_NAME,Greenwashing-Kampagne,Greenwashing Campaign
 CHOICE_C3_GREENWASH_DESC,+40 % pro Baum. Das Logo ist jetzt grün.,+40% $/tree. [EN placeholder]
 CHOICE_C4_NAME,Konzernstrategie 2040,Corporate Strategy 2040
 CHOICE_C4_SELFBUILD_NAME,Drohnen-Eigenbau,In-House Drones
-CHOICE_C4_SELFBUILD_DESC,Roboterfabriken bauen 150 % mehr Laser-Drohnen.,Factories build 150% more drones. [EN placeholder]
+CHOICE_C4_SELFBUILD_DESC,Roboterfabriken bauen 150 % mehr Laser-Drohnen. Die Fabrik ist ihr eigener bester Kunde.,Factories build 150% more drones. [EN placeholder]
 CHOICE_C4_EXCHANGE_NAME,Eigene Rohstoffbörse,Own Commodity Exchange
 CHOICE_C4_EXCHANGE_DESC,+50 % pro Baum. Wir legen den Preis fest und sind sehr zufrieden damit.,+50% $/tree. [EN placeholder]
 EVENT_INSPECTOR_NAME,Umweltprüfer,Environmental Inspector
@@ -242,28 +253,189 @@ EVENT_COURT_STOP_DESC,Ein Gericht hat Bedenken. Bedenken lassen sich in Anwaltss
 EVENT_BLOCKADE_NAME,Blockade,Blockade
 EVENT_BLOCKADE_DESC,Die Zufahrt ist blockiert. Ein Gutachten über Umleitungen ist in Auftrag gegeben.,Access road blocked. [EN placeholder]
 LM_FOOTBALL_NAME,Ein Fußballfeld,A Football Pitch
+LM_FOOTBALL_ACH,Anstoß,Anstoß [EN placeholder]
+LM_FOOTBALL_TICKER,Erste Fläche in Fußballfeldgröße freigemacht. Das Unternehmen spricht von einem soliden Anstoß.,News item [EN placeholder]
+LM_WAREHOUSE_NAME,Ein Logistikzentrum,A Logistics Centre
+LM_WAREHOUSE_ACH,Lagerfähig,Lagerfähig [EN placeholder]
+LM_WAREHOUSE_TICKER,Freigemachte Fläche entspricht einem Logistikzentrum. Ein Logistikzentrum ist dort bereits in Planung.,News item [EN placeholder]
 LM_GOLF_COURSE_NAME,Ein Golfplatz,A Golf Course
-LM_MONACO_NAME,Monaco,Monaco
+LM_GOLF_COURSE_ACH,Platzreife,Platzreife [EN placeholder]
+LM_GOLF_COURSE_TICKER,Rodung erreicht Golfplatzgröße. Der Vorstand lobt das kurz gehaltene Grün.,News item [EN placeholder]
+LM_HELGOLAND_NAME,Helgoland,Heligoland
+LM_HELGOLAND_ACH,Hochseetauglich,Hochseetauglich [EN placeholder]
+LM_HELGOLAND_TICKER,Freigemachte Fläche übertrifft Helgoland. Zollfreier Einkauf ist leider nicht im Lieferumfang enthalten.,News item [EN placeholder]
 LM_CENTRAL_PARK_NAME,Der Central Park,Central Park
+LM_CENTRAL_PARK_ACH,Grünflächenmanagement,Grünflächenmanagement [EN placeholder]
+LM_CENTRAL_PARK_TICKER,Gerodete Fläche erreicht die Größe des Central Park. Im Unterschied zum Original ist sie jetzt gut einsehbar.,News item [EN placeholder]
 LM_GIBRALTAR_NAME,Gibraltar,Gibraltar
+LM_GIBRALTAR_ACH,Felsenfest,Felsenfest [EN placeholder]
+LM_GIBRALTAR_TICKER,Rodung hat Gibraltar-Format erreicht. Die Abteilung Investor Relations spricht von einem Fels in der Brandung.,News item [EN placeholder]
+LM_AIRPORT_NAME,Ein Großflughafen,A Major Airport
+LM_AIRPORT_ACH,Startfreigabe,Startfreigabe [EN placeholder]
+LM_AIRPORT_TICKER,Freigemachte Fläche entspricht einem Großflughafen. Die Abteilung Standortentwicklung prüft bereits die Anbindung an den nächsten Wald.,News item [EN placeholder]
+LM_NORDERNEY_NAME,Norderney,Norderney
+LM_NORDERNEY_ACH,Kurbetrieb,Kurbetrieb [EN placeholder]
+LM_NORDERNEY_TICKER,"Rodungsfläche erreicht die Größe von Norderney. Die Abteilung Freizeit prüft, ob sich Strandkörbe aufstellen lassen.",News item [EN placeholder]
+LM_MINE_NAME,Ein Braunkohletagebau,An Open-Pit Coal Mine
+LM_MINE_ACH,Tagebauerfahrung,Tagebauerfahrung [EN placeholder]
+LM_MINE_TICKER,Gerodete Fläche entspricht einem Braunkohletagebau. Fachleute loben die Synergien: Die Bagger kennen den Weg schon.,News item [EN placeholder]
 LM_SYLT_NAME,Sylt,Sylt
-LM_LIECHTENSTEIN_NAME,Liechtenstein,Liechtenstein
+LM_SYLT_ACH,Premiumlage,Premiumlage [EN placeholder]
+LM_SYLT_TICKER,Freigemachte Fläche erreicht die Größe von Sylt. Der Quadratmeterpreis liegt allerdings noch deutlich unter Inselniveau.,News item [EN placeholder]
+LM_FEHMARN_NAME,Fehmarn,Fehmarn
+LM_FEHMARN_ACH,Weitblick,Weitblick [EN placeholder]
+LM_FEHMARN_TICKER,Freigemachte Fläche erreicht die Größe von Fehmarn. Das Standortmarketing lobt den ungehinderten Blick bis zum Horizont.,News item [EN placeholder]
 LM_MALTA_NAME,Malta,Malta
-LM_BERLIN_NAME,Berlin,Berlin
+LM_MALTA_ACH,Steuerlich günstig,Steuerlich günstig [EN placeholder]
+LM_MALTA_TICKER,"Rodungsfläche so groß wie Malta. Die Finanzabteilung erkundigt sich, ob sich dort ein Briefkasten anmelden lässt.",News item [EN placeholder]
+LM_IBIZA_NAME,Ibiza,Ibiza
+LM_IBIZA_ACH,Saisonbetrieb,Saisonbetrieb [EN placeholder]
+LM_IBIZA_TICKER,"Gerodete Fläche entspricht Ibiza. Der Vorstand feiert den Meilenstein intern, die Musikanlage wird als Betriebsausgabe verbucht.",News item [EN placeholder]
+LM_HONGKONG_NAME,Hongkong,Hong Kong
+LM_HONGKONG_ACH,Nachverdichtung,Nachverdichtung [EN placeholder]
+LM_HONGKONG_TICKER,Freigemachte Fläche erreicht die Größe von Hongkong. Ein Gutachten zur Bebaubarkeit mit Bürotürmen ist bereits beauftragt.,News item [EN placeholder]
 LM_SAARLAND_NAME,Das Saarland,Saarland
-LM_MALLORCA_NAME,Mallorca,Mallorca
-LM_CYPRUS_NAME,Zypern,Cyprus
+LM_SAARLAND_ACH,Ein Saarland,Ein Saarland [EN placeholder]
+LM_SAARLAND_TICKER,"Die gerodete Fläche entspricht jetzt einem Saarland. Nachrichtenredaktionen nutzen diese Einheit seit Jahren, das Unternehmen erstmals.",News item [EN placeholder]
+LM_BALI_NAME,Bali,Bali
+LM_BALI_ACH,Fernziel,Fernziel [EN placeholder]
+LM_BALI_TICKER,Freigemachte Fläche erreicht die Größe von Bali. Das Marketing ersetzt im Prospekt das Wort Paradies durch Potenzialfläche.,News item [EN placeholder]
 LM_SCHLESWIG_NAME,Schleswig-Holstein,Schleswig-Holstein
+LM_SCHLESWIG_ACH,Zwischen den Meeren,Zwischen den Meeren [EN placeholder]
+LM_SCHLESWIG_TICKER,"Gerodete Fläche so groß wie Schleswig-Holstein. Ein Sprecher weist darauf hin, dass es dort ohnehin flach war.",News item [EN placeholder]
 LM_BELGIUM_NAME,Belgien,Belgium
-LM_NETHERLANDS_NAME,Die Niederlande,The Netherlands
-LM_AUSTRIA_NAME,Österreich,Austria
-LM_UK_NAME,Großbritannien,Great Britain
+LM_BELGIUM_ACH,Verhandlungssache,Verhandlungssache [EN placeholder]
+LM_BELGIUM_TICKER,Freigemachte Fläche erreicht Belgien. Die Gespräche über eine gemeinsame Verwaltung der Fläche dauern an.,News item [EN placeholder]
+LM_BAVARIA_NAME,Bayern,Bavaria
+LM_BAVARIA_ACH,Freistaatlich,Freistaatlich [EN placeholder]
+LM_BAVARIA_TICKER,Rodungsfläche entspricht Bayern. Ein Weißwurstfrühstück für die Belegschaft wurde als Investition verbucht.,News item [EN placeholder]
+LM_UK_NAME,Das Vereinigte Königreich,The United Kingdom
+LM_UK_ACH,Inselreich,Inselreich [EN placeholder]
+LM_UK_TICKER,Gerodete Fläche überschreitet das Vereinigte Königreich. Die Rechtsabteilung prüft eine steuerlich gesonderte Führung der Fläche als Inselreich.,News item [EN placeholder]
 LM_GERMANY_NAME,Deutschland,Germany
+LM_GERMANY_ACH,Standort Deutschland,Standort Deutschland [EN placeholder]
+LM_GERMANY_TICKER,Freigemachte Fläche so groß wie Deutschland. Erstmals wurde eine Fläche dieser Größe ganz ohne Formular bearbeitet.,News item [EN placeholder]
 LM_FRANCE_NAME,Frankreich,France
+LM_FRANCE_ACH,Grande Nation,Grande Nation [EN placeholder]
+LM_FRANCE_TICKER,"Rodungsfläche erreicht Frankreich. Die Pressestelle bittet, das Tempo nicht als Hektik misszuverstehen.",News item [EN placeholder]
 LM_TEXAS_NAME,Texas,Texas
-LM_MEXICO_NAME,Mexiko,Mexico
+LM_TEXAS_ACH,Eine Nummer größer,Eine Nummer größer [EN placeholder]
+LM_TEXAS_TICKER,Gerodete Fläche überschreitet Texas. Analysten sprechen von einer Fläche mit Ausbaupotenzial.,News item [EN placeholder]
 LM_INDIA_NAME,Indien,India
+LM_INDIA_ACH,Subkontinent,Subkontinent [EN placeholder]
+LM_INDIA_TICKER,"Freigemachte Fläche entspricht Indien. Das Tempo wird intern nicht mehr in Hektar, sondern in Ländern pro Minute gemessen.",News item [EN placeholder]
 LM_AMAZON_NAME,Der ganze Amazonas,The Entire Amazon
+LM_AMAZON_ACH,Ziel erreicht,Ziel erreicht [EN placeholder]
+LM_AMAZON_TICKER,Gerodete Fläche entspricht dem gesamten Amazonas. Weitere Meldungen liegen nicht vor.,News item [EN placeholder]
+TICKER_SPECIES_1,Erste Baumart dauerhaft aus dem Sortiment genommen. Ein Nachfolgeprodukt ist nicht geplant.,News item [EN placeholder]
+TICKER_SPECIES_10,Zehn Baumarten eingestellt. Die Produktpflege spricht von einer Bereinigung des Portfolios.,News item [EN placeholder]
+TICKER_SPECIES_100,Hundert Baumarten eingestellt. Fachleute bitten um eine Liste. Die Liste ist vertraulich.,News item [EN placeholder]
+TICKER_SPECIES_1000,Tausend Baumarten eingestellt. Der Artenkatalog erscheint ab sofort als Faltblatt.,News item [EN placeholder]
+TICKER_SPECIES_8000,Die Hälfte aller Baumarten ist eingestellt. Die andere Hälfte gilt als in Prüfung.,News item [EN placeholder]
+TICKER_RATE_INDUSTRY,Hochgerechnet rodet das Unternehmen jetzt mehr Bäume pro Jahr als die gesamte Holzwirtschaft der Region. Der Vorstand spricht von einer Konsolidierung des Marktes.,News item [EN placeholder]
+TICKER_EARLY_01,Forstbehörde registriert vereinzeltes Hacken. Die Zuständigkeit wird geprüft.,News item [EN placeholder]
+TICKER_EARLY_02,Neues Unternehmen für Flächenfreimachung meldet erste Umsätze. Investoren loben die Bodenhaftung.,News item [EN placeholder]
+TICKER_EARLY_03,Studie: Ein einzelner Baum fällt kaum ins Gewicht. Finanziert wurde die Studie von einem einzelnen Baumfäller.,News item [EN placeholder]
+TICKER_EARLY_04,Tagelöhner-Verband begrüßt flexible Arbeitszeitmodelle. Gemeint ist: jederzeit.,News item [EN placeholder]
+TICKER_EARLY_05,Hersteller von Kettensägen meldet Lieferengpässe. Der Markt reagiert mit Zuversicht.,News item [EN placeholder]
+TICKER_EARLY_06,Wetterdienst: Am Waldboden etwas mehr Sonne als üblich. Ursache unklar.,News item [EN placeholder]
+TICKER_EARLY_07,"Gemeinderat lobt neue Arbeitsplätze. Die Arbeitsplätze befinden sich im Wald, solange es ihn gibt.",News item [EN placeholder]
+TICKER_EARLY_08,"Holzpreis stabil. Fachleute raten, Brennholz jetzt zu kaufen, bevor es Bauholz wird.",News item [EN placeholder]
+TICKER_EARLY_09,"Gründungsberatung empfiehlt, klein anzufangen. Das Unternehmen beginnt mit einem Baum.",News item [EN placeholder]
+TICKER_MID_01,Bulldozer gesichtet. Ein Unternehmenssprecher spricht von einem Spaziergang mit schwerem Gerät.,News item [EN placeholder]
+TICKER_MID_02,Umweltverbände bitten um ein Gespräch. Das Unternehmen bietet einen Termin im übernächsten Quartal an.,News item [EN placeholder]
+TICKER_MID_03,"Ratgeber: Zehn Zimmerpflanzen, die man trotzdem noch kaufen kann.",News item [EN placeholder]
+TICKER_MID_04,Neue Studie: Wälder seien überbewertet. Die Studie umfasst drei Seiten und ein Logo.,News item [EN placeholder]
+TICKER_MID_05,Harvester stellt Rekord auf: 200 Bäume in einer Schicht. Die Schicht wurde daraufhin verlängert.,News item [EN placeholder]
+TICKER_MID_06,Vogelbestand rückläufig. Das Unternehmen bittet die Zählenden um mehr Geduld.,News item [EN placeholder]
+TICKER_MID_07,"Branchenverband: Rodung schafft Raum für Ideen. Die Ideen fehlen noch, der Raum ist da.",News item [EN placeholder]
+TICKER_MID_08,Baumschule meldet Rekordnachfrage nach Setzlingen für Imagefotos.,News item [EN placeholder]
+TICKER_FIRE_01,Rauchwolke über der Region. Das Unternehmen spricht von einer Nebelwand mit Standortvorteil.,News item [EN placeholder]
+TICKER_FIRE_02,"Experten empfehlen, weniger zu atmen.",News item [EN placeholder]
+TICKER_FIRE_03,"Tochterfirma gegründet. Der Name wurde so gewählt, dass ihn niemand mit der Mutter verwechselt.",News item [EN placeholder]
+TICKER_FIRE_04,Branchenverband lädt zum parlamentarischen Abend. Es gibt Holzofenpizza.,News item [EN placeholder]
+TICKER_FIRE_05,Neue Verordnung definiert Wald als Fläche mit mindestens einem Baum. Der Baum wird noch gesucht.,News item [EN placeholder]
+TICKER_FIRE_06,Nachhaltigkeitsbericht erscheint auf Recyclingpapier. Das Papier stammt aus eigener Herstellung.,News item [EN placeholder]
+TICKER_FIRE_07,Zertifizierungsstelle vergibt das Siegel „Weitgehend Wald“. Das Siegel ist ab sofort käuflich.,News item [EN placeholder]
+TICKER_FIRE_08,Pressekonferenz zum Thema Brandschutz verschoben. Grund: Brand.,News item [EN placeholder]
+TICKER_TECH_01,"Drohnenschwarm verdunkelt kurz die Sonne. Solarparks melden Einbußen, das Unternehmen meldet Synergien.",News item [EN placeholder]
+TICKER_TECH_02,"Roboterfabrik baut Drohnen, die Bäume fällen, aus denen Roboterfabriken entstehen. Analysten sprechen von Kreislaufwirtschaft.",News item [EN placeholder]
+TICKER_TECH_03,Neue Software optimiert Rodungsrouten. Erste Empfehlung: schneller.,News item [EN placeholder]
+TICKER_TECH_04,"Klimaforschung meldet neue Rekorde. Investor Relations bittet, die Zahlen nicht mit den eigenen zu verwechseln.",News item [EN placeholder]
+TICKER_TECH_05,Ministerium richtet Arbeitskreis Wald ein. Der Arbeitskreis tagt in einem Raum ohne Fenster.,News item [EN placeholder]
+TICKER_TECH_06,Werbekampagne zeigt glückliche Bäume. Die Bäume sind computeranimiert.,News item [EN placeholder]
+TICKER_TECH_07,Umfrage: 98 von 100 Drohnen sind mit ihren Arbeitsbedingungen zufrieden. Die übrigen zwei wurden abgeschaltet.,News item [EN placeholder]
+TICKER_TECH_08,Luftqualitätsindex wird in Luftpotenzialindex umbenannt.,News item [EN placeholder]
+TICKER_ORBIT_01,"Orbitaler Schneidelaser in Betrieb genommen. Sternwarten melden einen neuen, sehr geraden Strich.",News item [EN placeholder]
+TICKER_ORBIT_02,Raumfahrtbehörde bittet um Rücksicht. Das Unternehmen verweist auf seine Rechtsauffassung zum Weltraum.,News item [EN placeholder]
+TICKER_ORBIT_03,Wolkenbildung über dem Amazonas lässt nach. Der Wetterbericht spricht von einem freundlicheren Himmel.,News item [EN placeholder]
+TICKER_ORBIT_04,"Pressemitteilung: Der Wald ist nicht weg, er ist jetzt Kapital.",News item [EN placeholder]
+TICKER_ORBIT_05,"Neue Produktlinie: Regenwaldluft in Flaschen, limitierte Auflage.",News item [EN placeholder]
+TICKER_ORBIT_06,Vorstand denkt über weitere Wälder nach. Erste Gespräche mit Investoren verlaufen konstruktiv.,News item [EN placeholder]
+TICKER_ORBIT_07,"Kommission empfiehlt, Sauerstoff künftig als knappes Gut zu bewerten. Das Unternehmen prüft Preismodelle.",News item [EN placeholder]
+TICKER_FINAL_01,"Nanobots replizieren sich planmäßig. Das Unternehmen betont, dass es einen Plan gibt.",News item [EN placeholder]
+TICKER_FINAL_02,"Fachleute bitten, das Wort exponentiell nicht als Kritik zu verstehen.",News item [EN placeholder]
+TICKER_FINAL_03,Der Restbestand des Regenwaldes wird ab sofort im Anhang des Geschäftsberichts geführt.,News item [EN placeholder]
+TICKER_FINAL_04,"Aufsichtsrat empfiehlt, die verbleibenden Bäume vorsorglich zu fotografieren.",News item [EN placeholder]
+TICKER_FINAL_05,Hotline für Sauerstoff-Nutzungslizenzen wegen hoher Nachfrage nicht erreichbar.,News item [EN placeholder]
+TICKER_FINAL_06,Neue Studie: Der Amazonas war vermutlich ohnehin zu groß.,News item [EN placeholder]
+TICKER_ANY_01,Börsenkurs steigt. Gründe werden nachgereicht.,News item [EN placeholder]
+TICKER_ANY_02,Ratingagentur bestätigt Bestnote. Die Ratingagentur ist eine Tochter der Tochter.,News item [EN placeholder]
+TICKER_ANY_03,Sprecher: Man nehme die Sorgen ernst und habe sie deshalb in eine eigene Abteilung ausgelagert.,News item [EN placeholder]
+TICKER_ANY_04,Unternehmen stellt Nachhaltigkeitsbeauftragten ein. Er ist für das Wort zuständig.,News item [EN placeholder]
+TICKER_ANY_05,Mitarbeiterin des Monats: die Rodungsquote.,News item [EN placeholder]
+TICKER_ANY_06,Kantine stellt auf regionale Küche um. Die Region wird laufend erweitert.,News item [EN placeholder]
+TICKER_ANY_07,Imagefilm gewinnt Preis für die schönsten Waldaufnahmen. Gedreht wurde im Archiv.,News item [EN placeholder]
+TICKER_ANY_08,Aktionärsversammlung verläuft harmonisch. Fragen zum Wald wurden schriftlich gesammelt und fachgerecht entsorgt.,News item [EN placeholder]
+QR_HEAD_FIRST,Erstes Quartal: ein solider Anfang mit viel Luft nach oben,Headline [EN placeholder]
+QR_HEAD_RECORD_1,Rekordquartal: Fläche und Ertrag deutlich über Plan,Headline [EN placeholder]
+QR_HEAD_RECORD_2,"Erwartungen übertroffen, Bestand unterschritten",Headline [EN placeholder]
+QR_HEAD_RECORD_3,Wachstum beschleunigt sich erneut,Headline [EN placeholder]
+QR_HEAD_GROWTH_1,Solides Wachstum in einem herausfordernden Umfeld,Headline [EN placeholder]
+QR_HEAD_GROWTH_2,Planmäßige Entwicklung bei allen Kennzahlen,Headline [EN placeholder]
+QR_HEAD_GROWTH_3,"Kurs gehalten, Fläche gemacht",Headline [EN placeholder]
+QR_HEAD_FLAT_1,Vorübergehende Konsolidierung auf hohem Niveau,Headline [EN placeholder]
+QR_HEAD_FLAT_2,Ein Quartal der Besinnung auf das Kerngeschäft,Headline [EN placeholder]
+QR_NOTE_BIODIVERSITY,Die Biodiversität wurde im Berichtszeitraum gezielt verschlankt.,Note [EN placeholder]
+QR_NOTE_EXTERNAL,Externe Effekte bleiben extern.,Note [EN placeholder]
+QR_NOTE_RISK,Das Geschäftsrisiko „Wald“ wurde weiter reduziert.,Note [EN placeholder]
+QR_NOTE_HEADCOUNT,"Die Flächenproduktivität je Beschäftigtem stieg, vor allem durch weniger Beschäftigte.",Note [EN placeholder]
+QR_NOTE_SUPPLY,Die Lieferkette ist vollständig transparent: Zwischen Wald und Konto steht nichts mehr.,Note [EN placeholder]
+QR_NOTE_PROVISIONS,Rückstellungen für Umweltauflagen konnten mangels Umweltauflagen aufgelöst werden.,Note [EN placeholder]
+QR_NOTE_DIALOGUE,Kritische Stimmen wurden in einen Dialog überführt und dort abgeschlossen.,Note [EN placeholder]
+QR_NOTE_CO2,Die CO₂-Bilanz wurde an einen externen Dienstleister ausgelagert.,Note [EN placeholder]
+QR_NOTE_FIRE,"Das Segment Brandrodung trug überdurchschnittlich zum Ergebnis bei, unterdurchschnittlich zur Luftqualität.",Note [EN placeholder]
+QR_NOTE_AUTOMATION,Der Personalaufwand sank dank konsequenter Automatisierung auf ein erfreuliches Minimum.,Note [EN placeholder]
+QR_NOTE_SUBSIDIARY,Ergebnisbeiträge der Tochterfirma werden im Interesse aller nicht konsolidiert.,Note [EN placeholder]
+QR_NOTE_ORBIT,Im Weltraumsegment wurde erstmals Umsatz ganz ohne Bodenkontakt erzielt.,Note [EN placeholder]
+QR_OUTLOOK_EARLY,Ausblick: Der Vorstand rechnet mit weiterem Wachstum und steht dazu.,Outlook [EN placeholder]
+QR_OUTLOOK_MID,"Ausblick: Das Management sieht weiterhin erhebliches Potenzial, vor allem in der Fläche.",Outlook [EN placeholder]
+QR_OUTLOOK_LATE,Ausblick: Die Prognose wird angehoben. Der Wald wird entsprechend gesenkt.,Outlook [EN placeholder]
+QR_OUTLOOK_FINAL,Ausblick: Für die kommenden Quartale wird ein Abschluss des Kerngeschäfts erwartet.,Outlook [EN placeholder]
+HUD_SPECIES,Baumarten eingestellt: %s von %s,Tree species discontinued: %s of %s
+HUD_SPECIES_TOOLTIP,Eingestellte Baumarten nach einem vereinfachten Arten-Flächen-Modell. Im Amazonas wachsen rund 16.000 Baumarten.,Discontinued tree species (simplified species-area model). [EN placeholder]
+ACH_TOAST_TITLE,Erfolg freigeschaltet,Achievement unlocked
+ACH_TOAST_DETAIL,Gerodete Fläche: %s (ca. %s km²),Area cleared: %s (approx. %s km²)
+ACH_TOAST_MORE,Weitere Erfolge: %s,More achievements: %s
+ACH_LIST_TITLE,Erfolge (%s von %s),Achievements (%s of %s)
+ACH_LIST_ROW,%s · %s,%s · %s
+ACH_LIST_EMPTY,Noch keine Erfolge. Das wird sich ändern.,No achievements yet. [EN placeholder]
+TICKER_LABEL,MELDUNGEN,NEWS
+TICKER_QR_PUBLISHED,"Quartalszahlen veröffentlicht. Die Aktie reagiert so, wie Aktien eben reagieren.",Quarterly figures published. [EN placeholder]
+QR_TITLE,Quartalsbericht Q%s · Geschäftsjahr %s,Quarterly report Q%s · fiscal year %s
+QR_ROW_AREA,Freigemachte Fläche,Area made available
+QR_AREA_VALUE,%s Bäume (ca. %s km²),%s trees (approx. %s km²)
+QR_ROW_REVENUE,Umsatz im Quartal,Quarterly revenue
+QR_ROW_GROWTH,Fläche zum Vorquartal,Area vs. previous quarter
+QR_GROWTH_NEW,erstmals erhoben,first measurement [EN placeholder]
+QR_ROW_SPECIES,Sortimentsbereinigung,Portfolio streamlining
+QR_SPECIES_VALUE,%s Baumarten eingestellt (gesamt %s von %s),%s tree species discontinued (total %s of %s)
+QR_ROW_CO2,CO₂-Freisetzung (außerbilanziell),CO₂ released (off balance sheet)
+QR_CO2_VALUE,%s t,%s t
+QR_ROW_FOREST,Regenwald-Restbestand,Rainforest remaining
+QR_NOTES_TITLE,Aus dem Lagebericht,From the management report
+QR_FOOTER,"Testiert von einem unabhängigen Prüfer, der für seine Unabhängigkeit angemessen vergütet wurde.",Audited by an independent auditor. [EN placeholder]
+QR_OK,Zur Kenntnis genommen,Noted
 NUM_HINT_SCIENTIFIC,Das Wachstum übersteigt das Zahlenformat. Die wissenschaftliche Schreibweise lässt sich in den Optionen einschalten.,Growth has outpaced the number format. Scientific notation can be enabled in the options.
 HUD_HINT_CONTROLS_CABIN,Linksklick: fällen  ·  Rechte Maustaste halten: umsehen  ·  W/S: fahren  ·  A/D: lenken  ·  B: Beschaffung,Left click: fell  ·  Hold right mouse button: look around  ·  W/S: drive  ·  A/D: steer  ·  B: procurement
 VP_FOOT_NAME,Zu Fuß,On foot
@@ -325,7 +497,7 @@ BENCH_SCN_CAPSULE_END,"Suborbital-Kapsel, Stufenende","Suborbital capsule, stage
 BENCH_SCN_STATION_START,"Orbitalstation, Stufenstart","Orbital station, stage start"
 BENCH_SCN_STATION_END,"Orbitalstation, Stufenende","Orbital station, stage end"
 DEBUG_TITLE,Debug-Menü (F3),Debug menu (F3)
-DEBUG_INFO,"Partie: %s · Spielzeit %s · Stufe P%s · Aufstiegsstufe %s","Game: %s · play time %s · tier P%s · vantage stage %s"
+DEBUG_INFO,Partie: %s · Spielzeit %s · Stufe P%s · Aufstiegsstufe %s,Game: %s · play time %s · tier P%s · vantage stage %s
 DEBUG_SOURCE_SAVE,Spielstand,save game
 DEBUG_SOURCE_SLOT,Debug-Slot,debug slot
 DEBUG_SOURCE_TOOL,Testpartie,test game
@@ -343,7 +515,7 @@ DEBUG_SKIP_1H,+1 h,+1 h
 DEBUG_TIME_SCALE,Zeitraffer:,Time lapse:
 DEBUG_UNLOCK_PRODUCER,Nächste Produzentenstufe (1 Einheit gratis),Unlock next producer tier (1 free unit)
 DEBUG_NEXT_STAGE,Zur nächsten Aufstiegsstufe springen,Jump to next vantage stage
-DEBUG_LOAD_CHECKPOINT,Checkpoint %s laden,Load checkpoint %s
+DEBUG_LOAD_CHECKPOINT,%s laden,Load %s
 DEBUG_SLOT_SAVE,Slot speichern,Save slot
 DEBUG_SLOT_LOAD,Slot laden,Load slot
 DEBUG_BACK_TO_SAVE,Zurück zum Spielstand,Back to save game
@@ -366,7 +538,7 @@ DEBUG_DONE_FAILED,Fehlgeschlagen (siehe Log).,Failed (see log).
 HUD_HINT_CONTROLS_LIFT,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  W/S: Gondel vor/zurück  ·  A/D: schwenken  ·  B: Beschaffung,Left click: clear  ·  Hold right mouse button: look around  ·  W/S: basket forward/back  ·  A/D: slew  ·  B: procurement
 HUD_HINT_CONTROLS_AIR,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung  ·  Kurs: Kreisflug über dem Einsatzgebiet,Left click: clear  ·  Hold right mouse button: look around  ·  B: procurement  ·  Course: holding pattern over the work site
 HUD_HINT_CONTROLS_SPACE,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung,Left click: clear  ·  Hold right mouse button: look around  ·  B: procurement
-HUD_ASCENT,"Neuer Standort: %s  ·  Leertaste oder Klick: überspringen","New vantage point: %s  ·  Space or click: skip"
+HUD_ASCENT,Neuer Standort: %s  ·  Leertaste oder Klick: überspringen,New vantage point: %s  ·  Space or click: skip
 VP_LIFT_NAME,Hubsteiger-Gondel,Aerial work platform
 VP_HELI_NAME,Hubschrauber,Helicopter
 VP_PLANE_NAME,Kleinflugzeug,Light aircraft
@@ -377,3 +549,71 @@ VP_STATION_NAME,Orbitalstation,Orbital station
 HUD_SCALE_TITLE,Maßstab,Scale
 HUD_SCALE_TILE,1 Waldstück ≈ %s Bäume,1 forest plot ≈ %s trees
 HUD_SCALE_PIXEL,1 Bildpunkt ≈ %s Bäume,1 pixel ≈ %s trees
+EVENT_COURT_STOP_PAY,Berufung finanzieren: %s,Fund the appeal: %s
+EVENT_BLOCKADE_PAY,Umleitung asphaltieren: %s,Pave a detour: %s
+EVENT_PRESS_NAME,Investigative Recherche,Investigative Report
+EVENT_PRESS_DESC,Eine Zeitung stellt Fragen. Die Pressestelle antwortet mit dem Foto eines Setzlings.,A newspaper is asking questions. [EN placeholder]
+EVENT_PRESS_PAY,Anzeigenstrecke buchen: %s,Book an ad campaign: %s
+EVENT_AUDIT_NAME,Lieferketten-Prüfung,Supply Chain Audit
+EVENT_AUDIT_DESC,Abnehmer verlangen Herkunftsnachweise. Für die Nachweise wird eigens eine Abteilung gegründet.,Buyers demand proof of origin. [EN placeholder]
+EVENT_AUDIT_PAY,Nachweise erstellen lassen: %s,Commission the paperwork: %s
+EVENT_SATELLITE_NAME,Satellitenbilder veröffentlicht,Satellite Images Published
+EVENT_SATELLITE_DESC,"Ein Forschungsinstitut zeigt Aufnahmen aus dem All. Die Rechtsabteilung prüft, wem der Himmel gehört.",A research institute publishes images from space. [EN placeholder]
+EVENT_SATELLITE_PAY,Gegengutachten bestellen: %s,Order a counter-report: %s
+EVENT_SUMMIT_NAME,Klimagipfel,Climate Summit
+EVENT_SUMMIT_DESC,Eine internationale Konferenz tagt. Die Delegation des Unternehmens reist mit eigenem Rednerpult an.,An international conference convenes. [EN placeholder]
+EVENT_SUMMIT_PAY,Delegation entsenden: %s,Send a delegation: %s
+EVENT_RESISTANCE_EXPIRES,Erledigt sich ohne Zutun in %s,Resolves itself in %s [EN placeholder]
+TICKER_RES_COURT_START,Gericht verhängt Rodungsstopp. Das Unternehmen respektiert die Entscheidung bis zur nächsten Instanz.,News item [EN placeholder]
+TICKER_RES_COURT_END,Rodungsstopp aufgehoben. Die beauftragte Kanzlei meldet ein Rekordquartal.,News item [EN placeholder]
+TICKER_RES_BLOCKADE_START,"Zufahrtsstraße blockiert. Die Logistik prüft, ob sich Baumstämme als Luftfracht deklarieren lassen.",News item [EN placeholder]
+TICKER_RES_BLOCKADE_END,"Neue Umgehungsstraße eröffnet. Sie führt durch ein Gebiet, das bis gestern Wald war.",News item [EN placeholder]
+TICKER_RES_PRESS_START,Zeitung kündigt Recherche an. Das Unternehmen kündigt vorsorglich eine Imagekampagne an.,News item [EN placeholder]
+TICKER_RES_PRESS_END,Recherche abgeschlossen. Die Pressestelle bedankt sich für das Interesse am Unternehmen.,News item [EN placeholder]
+TICKER_RES_AUDIT_START,Abnehmer verlangen lückenlose Herkunftsnachweise. Die Lücken werden derzeit gezählt.,News item [EN placeholder]
+TICKER_RES_AUDIT_END,Herkunftsnachweise vollständig. Herkunft laut Unterlagen: nachhaltig.,News item [EN placeholder]
+TICKER_RES_SATELLITE_START,Forschungsinstitut veröffentlicht Satellitenbilder. Das Unternehmen bezweifelt die Perspektive.,News item [EN placeholder]
+TICKER_RES_SATELLITE_END,Gegengutachten liegt vor: Auf den Bildern seien überwiegend Wolken zu sehen.,News item [EN placeholder]
+TICKER_RES_SUMMIT_START,Klimagipfel beginnt. Das Unternehmen stellt die größte Delegation.,News item [EN placeholder]
+TICKER_RES_SUMMIT_END,"Klimagipfel endet mit einer Absichtserklärung. Das Unternehmen erklärt seine Absicht, weiterzumachen.",News item [EN placeholder]
+FINALE_TITLE,Replikationssteuerung,Replication control
+FINALE_DESC,Jeder Klick taktet die Nanobots höher. Bei 100 % Wärmelast greift die Notabschaltung und sperrt das Übertakten.,Every click overclocks the nanobots. At 100% heat load the emergency shutdown kicks in. [EN placeholder]
+FINALE_BAND,Betriebsmodus: %s,Operating mode: %s
+FINALE_SPEED,Replikation %s · Verdopplung alle %s,Replication %s · doubling every %s
+FINALE_HEAT,Wärmelast %s,Heat load %s
+FINALE_UNITS,Nanobots im Einsatz: %s,Nanobots deployed: %s
+FINALE_BAND_NORMAL,Normalbetrieb,Normal operation
+FINALE_BAND_RAISED,Erhöhte Betriebsbereitschaft,Heightened readiness [EN placeholder]
+FINALE_BAND_OVERCLOCKED,Übertaktet,Overclocked
+FINALE_BAND_LIMIT,Grenzwertig optimiert,Optimised to the limit [EN placeholder]
+FINALE_BUTTON,Übertakten,Overclock
+FINALE_HINT,Jeder Linksklick in die Welt zählt ebenfalls.,Every left click into the world counts as well.
+FINALE_SHUTDOWN_TITLE,Ungeplante Wartungspause,Unscheduled maintenance break [EN placeholder]
+FINALE_SHUTDOWN,Nur Normalbetrieb für %s. Die Hardware hat eigenverantwortlich gehandelt.,Normal operation only for %s. [EN placeholder]
+FINALE_SHUTDOWNS,Notabschaltungen bisher: %s,Emergency shutdowns so far: %s
+TICKER_FINALE_START,"Erste Nanobots ausgesetzt. Der Vorstand spricht von einem Geschäftsmodell, das sich selbst trägt.",News item [EN placeholder]
+TICKER_FINALE_SHUTDOWN,Nanobots legen eine ungeplante Wartungspause ein. Die Pressestelle spricht von Achtsamkeit.,News item [EN placeholder]
+END_SILENCE,Restbestand: 0 Bäume,Remaining stock: 0 trees
+END_TITLE,Abschlussbericht,Final report
+END_SUBTITLE,Projekt Amazonas · Fläche vollständig freigemacht,Project Amazon · area fully cleared [EN placeholder]
+END_ROW_TIME,Projektlaufzeit,Project duration
+END_ROW_TREES,Gefällte Bäume,Trees felled
+END_ROW_AREA,Freigemachte Fläche,Area cleared
+END_AREA_VALUE,%s km²,%s km²
+END_ROW_SPECIES,Baumarten eingestellt,Tree species discontinued
+END_SPECIES_VALUE,%s von %s,%s of %s
+END_ROW_CO2,"CO₂, außerbilanziell","CO₂, off balance sheet"
+END_CO2_VALUE,%s t,%s t
+END_ROW_REVENUE,Gesamtumsatz,Total revenue
+END_ROW_CLICKS,Klicks,Clicks
+END_ROW_BRIBES,Gespräche mit Umweltprüfern,Talks with inspectors
+END_ROW_RESISTANCE,Widerstände beigelegt,Resistance settled
+END_RESISTANCE_VALUE,%s von %s,%s of %s
+END_ROW_FINALE,Nanobot-Finale,Nanobot finale
+END_FINALE_VALUE,%s · Notabschaltungen: %s,%s · shutdowns: %s
+END_ACHIEVEMENTS,Erfolge: %s von %s,Achievements: %s of %s
+END_FOOTER,Dieser Bericht wurde intern geprüft und ohne Anmerkungen freigegeben.,This report was reviewed internally and approved without comment. [EN placeholder]
+END_VIEW,Ebene betrachten,Look at the plain
+END_NEW_GAME,Neue Partie,New game
+END_NEW_GAME_CONFIRM,Wirklich neu beginnen? Der Spielstand wird überschrieben.,Really start over? The save game will be overwritten.
+END_REOPEN,Abschlussbericht,Final report

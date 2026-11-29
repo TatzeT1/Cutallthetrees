@@ -1,0 +1,90 @@
+class_name NewsTicker
+extends RefCounted
+## Auswahl der Ticker-Meldungen (Plan 2.5). Reine Logik ohne Nodes; die Anzeige
+## (Laufschrift) liegt in src/ui/news_ticker_bar.gd und fragt hier nach der nächsten Meldung.
+##
+## - Vorrangige Meldungen ([method push]: Wahrzeichen, Baumarten, Quartalsbericht) kommen
+##   zuerst, in der Reihenfolge ihres Eintreffens.
+## - Sonst zufällig eine Meldung, die zur aktuellen Produzentenstufe passt
+##   ([member Defs.TierTextDef.tier_min] bis [member Defs.TierTextDef.tier_max]).
+## - Die zuletzt gezeigten [member Defs.TickerDef.recent_memory] Meldungen werden nicht
+##   wiederholt, solange noch eine andere passende übrig bleibt.
+## Der Zustand (Warteschlange, Verlauf) wird nicht gespeichert.
+
+## Höchstens so viele vorrangige Meldungen warten; ältere fallen weg (z. B. nach einer
+## langen Offline-Pause mit vielen Wahrzeichen).
+const MAX_QUEUE: int = 8
+
+var _defs: Defs
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _queue: PackedStringArray = []
+var _recent: PackedStringArray = []
+
+
+func _init(defs: Defs, seed_value: int = 0) -> void:
+	_defs = defs
+	_rng.seed = seed_value
+
+
+## Reiht eine vorrangige Meldung ein (doppelte in der Warteschlange werden ignoriert).
+func push(key: String) -> void:
+	if key == "" or key in _queue:
+		return
+	_queue.append(key)
+	while _queue.size() > MAX_QUEUE:
+		_queue.remove_at(0)
+
+
+## Anzahl wartender vorrangiger Meldungen.
+func pending() -> int:
+	return _queue.size()
+
+
+## Nächste Meldung für Produzentenstufe [param tier] ("" = keine Meldung vorhanden).
+func next_key(tier: int) -> String:
+	var key: String = ""
+	if not _queue.is_empty():
+		key = _queue[0]
+		_queue.remove_at(0)
+	else:
+		key = _pick(tier)
+	if key != "":
+		_remember(key)
+	return key
+
+
+## Alle Meldungen, die in Stufe [param tier] gezeigt werden dürfen.
+func eligible_keys(tier: int) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for m: Defs.TierTextDef in _defs.ticker.messages:
+		if m.covers(tier):
+			out.append(m.key)
+	return out
+
+
+## Zuletzt gezeigte Meldungen, älteste zuerst (Tests).
+func recent() -> PackedStringArray:
+	return _recent
+
+
+func _pick(tier: int) -> String:
+	var all: PackedStringArray = eligible_keys(tier)
+	if all.is_empty():
+		return ""
+	# Gedächtnis höchstens so groß, dass immer mindestens eine Meldung übrig bleibt.
+	var memory: int = mini(_defs.ticker.recent_memory, all.size() - 1)
+	var blocked: PackedStringArray = _recent.slice(maxi(_recent.size() - memory, 0))
+	var free: PackedStringArray = []
+	for k: String in all:
+		if not (k in blocked):
+			free.append(k)
+	if free.is_empty():
+		free = all
+	return free[_rng.randi_range(0, free.size() - 1)]
+
+
+func _remember(key: String) -> void:
+	_recent.append(key)
+	var keep: int = maxi(_defs.ticker.recent_memory, 1)
+	if _recent.size() > keep:
+		_recent = _recent.slice(_recent.size() - keep)

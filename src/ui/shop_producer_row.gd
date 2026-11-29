@@ -79,6 +79,10 @@ func _tooltip(r: ShopModel.ProducerRow, fmt: NumberFormat) -> String:
 		)
 	if r.spawns_key != "":
 		lines.append(tr("SHOP_TT_SPAWNS") % tr(r.spawns_key))
+	if r.doubling_s > 0.0:
+		lines.append(tr("SHOP_TT_REPLICATION") % fmt.duration(r.doubling_s))
+	if r.live_only:
+		lines.append(tr("SHOP_TT_LIVE_ONLY"))
 	if r.next_milestone > 0:
 		var bonus: String = ShopModel.effect_value_text(
 			Defs.EFFECT_PRODUCER_MULT, r.next_milestone_mult, fmt

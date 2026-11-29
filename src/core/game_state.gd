@@ -44,8 +44,34 @@ var inspector_next_s: float = 0.0
 var inspector_visible_s: float = 0.0
 ## Sekunden bis zum nächsten Widerstand (läuft nur, solange keiner aktiv ist).
 var resistance_next_s: float = 0.0
+## Restzeit eines Widerstands, der sich von selbst erledigt (0 = bleibt bis zur Bezahlung).
+var resistance_left_s: float = 0.0
+## Aktives Nanobot-Finale (Plan 2.6): Wärmelast 0..1, Restzeit der Notabschaltung,
+## Spielzeit beim ersten Nanobot (-1 = Finale noch nicht begonnen), Notabschaltungen.
+var nano_heat: float = 0.0
+var nano_shutdown_s: float = 0.0
+var finale_start_s: float = -1.0
+var nano_shutdowns: int = 0
+## Zähler für die Endstatistik: Umweltprüfer-Gespräche, Widerstände insgesamt und bezahlt.
+var inspector_bribes: int = 0
+var resistances_faced: int = 0
+var resistances_paid: int = 0
 ## Unix-Zeit des letzten Speicherns (vom Aufrufer gesetzt).
 var last_saved_unix: float = 0.0
+## Erreichte Wahrzeichen bzw. freigeschaltete Erfolge: ID -> Spielzeit beim Erreichen
+## ([constant Achievements.UNKNOWN_TIME] = still nachgetragen, Zeitpunkt unbekannt).
+var landmark_times: Dictionary[String, float] = {}
+## Abgeschlossene Quartale (Quartalsberichte, Plan 2.5). -1 = noch nicht eingerichtet
+## (Spielstand von vor M4; wird beim Start auf den aktuellen Stand gesetzt).
+var report_quarter: int = 0
+## Gefällte Bäume und verdientes Kapital zu Beginn des laufenden Quartals.
+var report_base_felled: float = 0.0
+var report_base_earned: float = 0.0
+## Im vorigen Quartal gefällte Bäume (für „Fläche zum Vorquartal“; 0 = unbekannt).
+var report_prev_felled: float = 0.0
+## Bereits gemeldete Raten-Meldungen ([member Defs.ReportingDef.rate_notices]). -1 = noch
+## nicht eingerichtet (älterer Spielstand; wird beim Start still nachgetragen).
+var rate_notice_level: int = 0
 
 
 ## Neuer Spielstand mit den Startwerten aus den Defs.
@@ -95,6 +121,9 @@ func to_dict() -> Dictionary:
 	var choices_out: Dictionary = {}
 	for k: String in choices:
 		choices_out[k] = choices[k]
+	var landmarks_out: Dictionary = {}
+	for k: String in landmark_times:
+		landmarks_out[k] = landmark_times[k]
 	return {
 		"version": version,
 		"capital": capital,
@@ -113,7 +142,30 @@ func to_dict() -> Dictionary:
 		"inspector_next_s": inspector_next_s,
 		"inspector_visible_s": inspector_visible_s,
 		"resistance_next_s": resistance_next_s,
+		"resistance_left_s": resistance_left_s,
+		"finale":
+		{
+			"heat": nano_heat,
+			"shutdown_s": nano_shutdown_s,
+			"start_s": finale_start_s,
+			"shutdowns": nano_shutdowns,
+		},
+		"counters":
+		{
+			"inspector_bribes": inspector_bribes,
+			"resistances_faced": resistances_faced,
+			"resistances_paid": resistances_paid,
+		},
 		"last_saved_unix": last_saved_unix,
+		"landmark_times": landmarks_out,
+		"report":
+		{
+			"quarter": report_quarter,
+			"base_felled": report_base_felled,
+			"base_earned": report_base_earned,
+			"prev_felled": report_prev_felled,
+			"rate_level": rate_notice_level,
+		},
 	}
 
 
@@ -134,6 +186,21 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.inspector_next_s = _num(d, "inspector_next_s")
 	s.inspector_visible_s = _num(d, "inspector_visible_s")
 	s.resistance_next_s = _num(d, "resistance_next_s")
+	s.resistance_left_s = _num(d, "resistance_left_s")
+	var fin: Dictionary = _dict(d, "finale")
+	s.nano_heat = minf(_num(fin, "heat"), 1.0)
+	s.nano_shutdown_s = _num(fin, "shutdown_s")
+	# Fehlt der Wert oder ist er negativ (Spielstand von vor M4), gilt das Finale als nicht
+	# begonnen.
+	var start_v: Variant = fin.get("start_s", -1.0)
+	var started: bool = typeof(start_v) == TYPE_FLOAT or typeof(start_v) == TYPE_INT
+	var start_f: float = start_v if started else -1.0
+	s.finale_start_s = _num(fin, "start_s") if start_f >= 0.0 else -1.0
+	s.nano_shutdowns = _int(fin, "shutdowns", 0)
+	var cnt: Dictionary = _dict(d, "counters")
+	s.inspector_bribes = _int(cnt, "inspector_bribes", 0)
+	s.resistances_faced = _int(cnt, "resistances_faced", 0)
+	s.resistances_paid = _int(cnt, "resistances_paid", 0)
 	s.last_saved_unix = _num(d, "last_saved_unix")
 	var b: Dictionary = _dict(d, "bought")
 	for k: Variant in b:
@@ -156,6 +223,25 @@ static func from_dict(d: Dictionary) -> GameState:
 		var opt: String = _str(ch[k])
 		if opt != "":
 			s.choices[str(k)] = opt
+	var lt: Dictionary = _dict(d, "landmark_times")
+	for k: Variant in lt:
+		# Negative Zeiten stehen für „still nachgetragen, Zeitpunkt unbekannt“.
+		var raw: Variant = lt[k]
+		var unknown: bool = false
+		if typeof(raw) == TYPE_FLOAT or typeof(raw) == TYPE_INT:
+			var t: float = raw
+			unknown = is_finite(t) and t < 0.0
+		s.landmark_times[str(k)] = Achievements.UNKNOWN_TIME if unknown else _num(lt, k)
+	if d.has("report") and typeof(d["report"]) == TYPE_DICTIONARY:
+		var rep: Dictionary = _dict(d, "report")
+		s.report_quarter = _int(rep, "quarter", 0)
+		s.report_base_felled = _num(rep, "base_felled")
+		s.report_base_earned = _num(rep, "base_earned")
+		s.report_prev_felled = _num(rep, "prev_felled")
+		s.rate_notice_level = maxi(_int(rep, "rate_level", -1), -1)
+	else:
+		s.report_quarter = -1
+		s.rate_notice_level = -1
 	return s
 
 
@@ -184,6 +270,14 @@ func sanitize(defs: Defs) -> void:
 			choices.erase(k)
 	if resistance_kind != "" and defs.get_resistance_kind(resistance_kind) == null:
 		resistance_kind = ""
+	if resistance_kind == "":
+		resistance_left_s = 0.0
+	var landmark_ids: Dictionary[String, bool] = {}
+	for l: Defs.LandmarkDef in defs.landmarks:
+		landmark_ids[l.id] = true
+	for k: String in landmark_times.keys():
+		if not landmark_ids.has(k):
+			landmark_times.erase(k)
 
 
 static func _num(d: Dictionary, key: Variant) -> float:

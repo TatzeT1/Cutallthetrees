@@ -3,7 +3,9 @@ extends Control
 ## Ereignis-Karten links unter der HUD-Leiste (Plan 2.6, M2 Schritt 4):
 ## - Umweltprüfer vor Ort: Restzeit und Button „Bestechen“ (auch in der Welt anklickbar)
 ## - laufender Bonus nach der Bestechung
-## - Widerstand (Gerichtsstopp, Blockade): Wirkung, Preis, Button „Beilegen“
+## - Widerstand (Gerichtsstopp, Blockade, Recherche …): Wirkung, Preis, Button zum Beilegen,
+##   bei Arten mit Ablaufzeit die Restzeit
+## - Nanobot-Finale: Karte „Replikationssteuerung“ ([FinaleCard]) ganz oben
 ## Liest den Zustand über [method GameSession.events]; Aktionen über den GameManager.
 
 const PANEL_WIDTH: float = 360.0
@@ -28,6 +30,10 @@ var _resistance_desc: Label
 var _resistance_effect: Label
 var _pay_button: Button
 var _pay_note: Label
+var _expire_row: HBoxContainer
+var _expire_label: Label
+var _expire_bar: ProgressBar
+var _finale_card: FinaleCard
 
 
 func _init() -> void:
@@ -38,6 +44,8 @@ func _init() -> void:
 	_box.add_theme_constant_override("separation", 8)
 	_box.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	add_child(_box)
+	_finale_card = FinaleCard.new()
+	_box.add_child(_finale_card)
 	_build_inspector()
 	_build_bonus()
 	_build_resistance()
@@ -45,12 +53,15 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_box.position = Vector2(12.0, 160.0)
+	_box.position = Vector2(12.0, 174.0)
 	GameManager.ticked.connect(refresh)
 	GameManager.clicked.connect(_on_clicked)
 	GameManager.purchased.connect(refresh)
 	GameManager.event_resolved.connect(refresh)
 	GameManager.session_started.connect(_on_session_started)
+	GameManager.finale_heated.connect(refresh)
+	GameManager.finale_started.connect(refresh)
+	GameManager.game_finished.connect(refresh)
 	refresh()
 
 
@@ -65,16 +76,18 @@ func refresh() -> void:
 		_inspector_card.visible = false
 		_bonus_card.visible = false
 		_resistance_card.visible = false
+		_finale_card.visible = false
 		return
 	var e: GameSession.EventStatus = GameManager.session.events()
 	var fmt: NumberFormat = GameManager.number_format
+	_finale_card.refresh(GameManager.session.finale(), fmt)
 	_inspector_card.visible = e.inspector_visible
 	if e.inspector_visible:
 		_inspector_title.text = tr("EVENT_INSPECTOR_TITLE")
 		_inspector_desc.text = tr("EVENT_INSPECTOR_DESC")
 		_inspector_effect.text = (
 			tr("EVENT_INSPECTOR_EFFECT")
-			% [_mult_text(fmt, e.bonus_rate_mult), fmt.duration(e.bonus_duration_s)]
+			% [mult_text(fmt, e.bonus_rate_mult), fmt.duration(e.bonus_duration_s)]
 		)
 		_inspector_left.text = tr("EVENT_INSPECTOR_LEFT") % fmt.duration(ceilf(e.inspector_left_s))
 		_inspector_bar.value = (
@@ -85,7 +98,7 @@ func refresh() -> void:
 	if e.has_bonus():
 		_bonus_label.text = (
 			tr("EVENT_BONUS_ACTIVE")
-			% [_mult_text(fmt, e.bonus_rate_mult), fmt.duration(ceilf(e.bonus_left_s))]
+			% [mult_text(fmt, e.bonus_rate_mult), fmt.duration(ceilf(e.bonus_left_s))]
 		)
 		_bonus_bar.value = e.bonus_left_s / e.bonus_duration_s if e.bonus_duration_s > 0.0 else 0.0
 	_resistance_card.visible = e.has_resistance()
@@ -94,7 +107,20 @@ func refresh() -> void:
 		_resistance_desc.text = tr(e.resistance_desc_key)
 		var pct: float = (e.resistance_rate_mult - 1.0) * 100.0
 		_resistance_effect.text = tr("EVENT_RESISTANCE_EFFECT") % _percent_text(fmt, pct)
-		_pay_button.text = tr("EVENT_RESISTANCE_PAY") % fmt.money(e.resistance_cost)
+		var pay_key: String = (
+			e.resistance_pay_key if e.resistance_pay_key != "" else "EVENT_RESISTANCE_PAY"
+		)
+		_pay_button.text = tr(pay_key) % fmt.money(e.resistance_cost)
+		_expire_row.visible = e.resistance_left_s > 0.0
+		if _expire_row.visible:
+			_expire_label.text = (
+				tr("EVENT_RESISTANCE_EXPIRES") % fmt.duration(ceilf(e.resistance_left_s))
+			)
+			_expire_bar.value = (
+				e.resistance_left_s / e.resistance_duration_s
+				if e.resistance_duration_s > 0.0
+				else 0.0
+			)
 		_pay_button.disabled = not e.resistance_affordable
 		_pay_note.visible = not e.resistance_affordable
 		_pay_note.text = tr("EVENT_RESISTANCE_SHORT")
@@ -108,6 +134,25 @@ func bribe_button() -> Button:
 ## Button „Beilegen“ (Tests).
 func pay_button() -> Button:
 	return _pay_button
+
+
+## Karte „Replikationssteuerung“ (Tests).
+func finale_card() -> FinaleCard:
+	return _finale_card
+
+
+func is_finale_shown() -> bool:
+	return _finale_card.visible
+
+
+## Texte der Widerstandskarte, mit „ | “ verbunden (Tests).
+func resistance_text() -> String:
+	var parts: PackedStringArray = [
+		_resistance_title.text, _resistance_desc.text, _resistance_effect.text, _pay_button.text
+	]
+	if _expire_row.visible:
+		parts.append(_expire_label.text)
+	return " | ".join(parts)
 
 
 func is_inspector_shown() -> bool:
@@ -138,7 +183,8 @@ func _on_pay() -> void:
 	GameManager.pay_resistance()
 
 
-static func _mult_text(fmt: NumberFormat, mult: float) -> String:
+## Faktor als „×1,6“ bzw. „×3“ (auch für die Finale-Karte).
+static func mult_text(fmt: NumberFormat, mult: float) -> String:
 	var t: String = "%.1f" % mult if absf(mult - roundf(mult)) > 0.05 else "%d" % roundi(mult)
 	if fmt.is_german():
 		t = t.replace(".", ",")
@@ -256,6 +302,19 @@ func _build_resistance() -> void:
 	v.add_child(_resistance_desc)
 	_resistance_effect = ShopStyle.label(15, Color(1.0, 0.6, 0.5), true)
 	v.add_child(_resistance_effect)
+	_expire_row = HBoxContainer.new()
+	_expire_row.add_theme_constant_override("separation", 8)
+	var clock: TextureRect = TextureRect.new()
+	clock.texture = ICON_CLOCK
+	clock.custom_minimum_size = Vector2(18, 18)
+	clock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	clock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_expire_row.add_child(clock)
+	_expire_label = ShopStyle.label(14, ShopStyle.COLOR_MUTED)
+	_expire_row.add_child(_expire_label)
+	_expire_bar = _bar(Color(1.0, 0.6, 0.5))
+	_expire_row.add_child(_expire_bar)
+	v.add_child(_expire_row)
 	_pay_button = ShopStyle.buy_button(200.0)
 	_pay_button.name = "PayButton"
 	_pay_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

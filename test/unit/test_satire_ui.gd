@@ -1,0 +1,186 @@
+extends GutTest
+## Satire-Oberfläche in der Hauptszene (M4 Teil B): News-Ticker als Laufschrift,
+## Erfolgs-Toast beim Wahrzeichen, Quartalsbericht-Fenster (blockiert die Welt, wartet auf
+## den Offline-Dialog), Baumarten-Zähler und Erfolgsliste im HUD. Headless, ohne Speichern.
+
+const MAIN: PackedScene = preload("res://scenes/main.tscn")
+
+var main: Node
+var world: GameWorld
+var ticker: NewsTickerBar
+var toast: AchievementToast
+var dialog: QuarterlyDialog
+
+
+func before_each() -> void:
+	GameManager.stop()
+	GameManager.start_new(false)
+	TranslationServer.set_locale("de")
+	main = MAIN.instantiate()
+	add_child(main)
+	world = main.get_node("World") as GameWorld
+	ticker = main.get_node("UI/NewsTicker") as NewsTickerBar
+	toast = main.get_node("UI/AchievementToast") as AchievementToast
+	dialog = main.get_node("UI/QuarterlyDialog") as QuarterlyDialog
+	await get_tree().process_frame
+
+
+func after_each() -> void:
+	main.queue_free()
+	await get_tree().process_frame
+	GameManager.stop()
+
+
+func _landmark(id: String) -> Defs.LandmarkDef:
+	for lm: Defs.LandmarkDef in GameManager.defs.landmarks:
+		if lm.id == id:
+			return lm
+	return null
+
+
+func test_ticker_scrolls_and_refills() -> void:
+	await wait_process_frames(3)
+	ticker.clear()
+	ticker.advance(0.0)
+	assert_gt(ticker.visible_keys().size(), 0, "Leiste füllt sich")
+	var first: String = ticker.visible_keys()[0]
+	assert_eq(ticker.item_text(0), tr(first), "übersetzter Text")
+	assert_true(first in GameManager.session.ticker.eligible_keys(0), "passt zur Stufe 0")
+	# Lange genug laufen lassen, bis die erste Meldung links hinaus ist.
+	for i: int in 400:
+		ticker.advance(0.25)
+	assert_gt(ticker.visible_keys().size(), 0, "immer etwas zu lesen")
+	assert_eq(ticker.item_text(99), "", "ungültiger Index")
+
+
+func test_ticker_shows_landmark_message_first() -> void:
+	await wait_process_frames(2)
+	ticker.clear()
+	GameManager.session.state.felled = 600.0
+	GameManager.click()
+	ticker.advance(0.0)
+	assert_eq(ticker.visible_keys()[0], "LM_FOOTBALL_TICKER", "Wahrzeichen-Meldung zuerst")
+
+
+func test_ticker_stands_still_when_frozen() -> void:
+	GameManager.frozen = true
+	ticker.clear()
+	await wait_process_frames(2)
+	assert_gt(ticker.visible_keys().size(), 0, "stehende Leiste von links gefüllt")
+	var keys: PackedStringArray = ticker.visible_keys().duplicate()
+	await wait_process_frames(3)
+	assert_eq(ticker.visible_keys(), keys, "nichts bewegt sich")
+	GameManager.frozen = false
+
+
+func test_landmark_signal_shows_toast() -> void:
+	watch_signals(GameManager)
+	GameManager.session.state.felled = 50000.0
+	GameManager.click()
+	assert_signal_emit_count(GameManager, "landmark_reached", 3, "Fußballfeld, Lager, Golf")
+	assert_true(toast.is_showing())
+	assert_eq(toast.current_id(), "football", "der Reihe nach")
+	assert_eq(toast.queued(), 2)
+	assert_string_contains(toast.text(), tr("LM_FOOTBALL_ACH"))
+	assert_string_contains(toast.text(), tr("LM_FOOTBALL_NAME"))
+	toast.advance(AchievementToast.SHOW_S + 0.01)
+	assert_eq(toast.current_id(), "warehouse")
+	toast.advance(AchievementToast.SHOW_S + 0.01)
+	toast.advance(AchievementToast.SHOW_S + 0.01)
+	assert_false(toast.is_showing(), "alle gezeigt")
+
+
+func test_toast_collapses_a_jam() -> void:
+	for lm: Defs.LandmarkDef in GameManager.defs.landmarks.slice(0, 8):
+		toast.enqueue(lm)
+	assert_eq(toast.current_id(), "football")
+	toast.advance(AchievementToast.SHOW_S + 0.01)
+	assert_eq(toast.current_id(), GameManager.defs.landmarks[7].id, "Stau: der neueste")
+	assert_string_contains(toast.text(), tr("ACH_TOAST_MORE") % "6")
+	assert_eq(toast.queued(), 0)
+
+
+func test_quarterly_report_blocks_world_until_closed() -> void:
+	var st: GameState = GameManager.session.state
+	st.bought["p1"] = 10
+	st.felled = 2.0e5
+	st.play_time_s = 901.0
+	var report: QuarterlyReport = GameManager.session.poll_report()
+	assert_not_null(report)
+	GameManager.quarterly_report.emit(report)
+	assert_true(dialog.visible)
+	assert_false(world.input_enabled, "Welt nimmt keine Klicks an")
+	var text: String = dialog.text()
+	assert_string_contains(text, tr("QR_TITLE") % ["1", "1"])
+	assert_string_contains(text, tr(report.headline_key))
+	assert_string_contains(text, tr(report.note_keys[0]))
+	assert_string_contains(text, tr(report.outlook_key))
+	assert_string_contains(text, tr("QR_GROWTH_NEW"), "erstes Quartal ohne Vergleich")
+	assert_eq(dialog.shown_report(), report)
+	dialog.close()
+	assert_false(dialog.visible)
+	assert_true(world.input_enabled)
+
+
+func test_report_waits_for_offline_dialog() -> void:
+	var st: GameState = GameManager.session.state
+	st.bought["p1"] = 10
+	var offline: OfflineDialog = main.get_node("UI/OfflineDialog") as OfflineDialog
+	main.call("show_offline_dialog", GameManager.session.sim.integrate_offline(st, 600.0))
+	st.play_time_s = 950.0
+	var report: QuarterlyReport = GameManager.session.poll_report()
+	GameManager.quarterly_report.emit(report)
+	assert_false(dialog.visible, "wartet hinter dem Offline-Dialog")
+	offline.close()
+	assert_true(dialog.visible, "danach der Bericht")
+	assert_false(world.input_enabled)
+	dialog.close()
+	assert_true(world.input_enabled)
+
+
+func test_report_growth_row_and_language_switch() -> void:
+	var st: GameState = GameManager.session.state
+	st.bought["p1"] = 10
+	st.report_quarter = 4
+	st.report_base_felled = 1000.0
+	st.report_prev_felled = 1000.0
+	st.felled = 3500.0
+	st.play_time_s = 4600.0
+	var report: QuarterlyReport = GameManager.session.poll_report()
+	dialog.show_report(report)
+	assert_string_contains(
+		dialog.text(), "+150" + NumberFormat.NBSP + "%", "geschütztes Leerzeichen"
+	)
+	assert_string_contains(dialog.text(), tr("QR_TITLE") % ["1", "2"], "Q1 im Jahr 2")
+	TranslationServer.set_locale("en")
+	await get_tree().process_frame
+	assert_string_contains(dialog.text(), "Quarterly report")
+	TranslationServer.set_locale("de")
+	dialog.close()
+
+
+func test_hud_species_counter_and_achievement_list() -> void:
+	var hud: Hud = main.get_node("UI/Hud") as Hud
+	var st: GameState = GameManager.session.state
+	st.felled = defs_landmark_trees("golf_course")
+	GameManager.click()
+	hud.refresh()
+	var species: Label = hud.get_node("%SpeciesLabel") as Label
+	var fmt: NumberFormat = GameManager.number_format
+	var lost: int = Reporting.species_lost(GameManager.defs, st.felled)
+	assert_gt(lost, 0)
+	assert_eq(species.text, tr("HUD_SPECIES") % [fmt.integer(lost), fmt.integer(16000)])
+	assert_ne(species.tooltip_text, "")
+	var count: Label = hud.get_node("%LandmarkCount") as Label
+	assert_string_contains(count.tooltip_text, tr("LM_GOLF_COURSE_ACH"))
+	assert_string_contains(count.tooltip_text, tr("ACH_LIST_TITLE") % ["3", "25"])
+
+
+func test_achievement_list_empty_at_start() -> void:
+	var hud: Hud = main.get_node("UI/Hud") as Hud
+	assert_string_contains(hud.achievements_text(), tr("ACH_LIST_EMPTY"))
+
+
+func defs_landmark_trees(id: String) -> float:
+	var lm: Defs.LandmarkDef = _landmark(id)
+	return lm.trees if lm != null else 0.0

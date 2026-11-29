@@ -15,29 +15,67 @@
 		"c1": "c1_certified"
 	},
 	"clicks": 7110,
+	"counters": {
+		"inspector_bribes": 10,
+		"resistances_faced": 0,
+		"resistances_paid": 0
+	},
 	"exact_bits": {
 		"capital": "d758734f6efeb640",
 		"felled": "888d9264c7470f41",
+		"finale/heat": "0000000000000000",
+		"finale/shutdown_s": "0000000000000000",
+		"finale/start_s": "000000000000f0bf",
 		"inspector_bonus_s": "0000000000000000",
 		"inspector_next_s": "3cc116392f432f40",
 		"inspector_visible_s": "0000000000000000",
+		"landmark_times/central_park": "82bfc4fdc4a89a40",
+		"landmark_times/football": "3bfd5cbd669b5c40",
+		"landmark_times/golf_course": "0000000000c88940",
+		"landmark_times/helgoland": "e78e4ab79eec9340",
+		"landmark_times/warehouse": "4e74060ca79a7e40",
 		"last_saved_unix": "0000000000000000",
 		"play_time_s": "e78e4ab79e6c9b40",
 		"produced/p7": "0000000000000000",
+		"report/base_earned": "e15594c96b29ec40",
+		"report/base_felled": "d92ae1c1f477e940",
+		"report/prev_felled": "d92ae1c1f477e940",
+		"resistance_left_s": "0000000000000000",
 		"resistance_next_s": "ea84bbb7eb038c40",
 		"total_earned": "b5ee5866f6f22f41"
 	},
 	"felled": 256248.9241076524,
+	"finale": {
+		"heat": 0.0,
+		"shutdown_s": 0.0,
+		"shutdowns": 0,
+		"start_s": -1.0
+	},
 	"inspector_bonus_s": 0.0,
 	"inspector_next_s": 15.631219657924355,
 	"inspector_visible_s": 0.0,
+	"landmark_times": {
+		"central_park": 1706.192374300183,
+		"football": 114.42814573365187,
+		"golf_course": 825.0,
+		"helgoland": 1275.1549960756035,
+		"warehouse": 489.665782952511
+	},
 	"last_saved_unix": 0.0,
 	"play_time_s": 1755.1549960756035,
 	"produced": {
 		"p7": 0.0
 	},
 	"refinement_level": 1,
+	"report": {
+		"base_earned": 57675.368356864674,
+		"base_felled": 52159.64866693848,
+		"prev_felled": 52159.64866693848,
+		"quarter": 1,
+		"rate_level": 0
+	},
 	"resistance_kind": "",
+	"resistance_left_s": 0.0,
 	"resistance_next_s": 896.4900965356767,
 	"tool_level": 3,
 	"total_earned": 1046907.1998972507,

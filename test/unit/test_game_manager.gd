@@ -122,7 +122,7 @@ func test_process_ticks_with_real_time() -> void:
 
 func test_hud_shows_values() -> void:
 	GameManager.start_new(false)
-	GameManager.session.state.felled = 3.0e6
+	GameManager.session.state.felled = 5.0e6
 	var hud: Hud = (load("res://scenes/ui/hud.tscn") as PackedScene).instantiate() as Hud
 	add_child_autofree(hud)
 	await wait_process_frames(2)
@@ -131,11 +131,11 @@ func test_hud_shows_values() -> void:
 	var capital: Label = hud.get_node("%CapitalValue") as Label
 	assert_eq(capital.text, fmt.money(GameManager.session.state.capital))
 	var bar: LogBar = hud.get_node("%LogBar") as LogBar
-	assert_almost_eq(bar.fraction, ProgressTrack.log_fraction(3.0e6, 3.9e11), 1e-9)
+	assert_almost_eq(bar.fraction, ProgressTrack.log_fraction(5.0e6, 3.9e11), 1e-9)
 	var lm: Label = hud.get_node("%LandmarkLabel") as Label
 	assert_string_contains(lm.text, tr("LM_SYLT_NAME"))
 	var pct: Label = hud.get_node("%PercentLabel") as Label
-	assert_string_contains(pct.text, fmt.percent_remaining(3.0e6, 3.9e11))
+	assert_string_contains(pct.text, fmt.percent_remaining(5.0e6, 3.9e11))
 
 
 func test_bribe_and_pay_emit_event_resolved() -> void:

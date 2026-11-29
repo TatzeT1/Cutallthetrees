@@ -35,6 +35,17 @@ const FX_KEYS: Dictionary[String, String] = {
 	Defs.EFFECT_CLICK_RATE_PCT: "SHOP_FX_CLICK_RATE_PCT",
 	Defs.EFFECT_EVENT_COST_MULT: "SHOP_FX_EVENT_COST_MULT",
 }
+## Art-Beschriftung der Upgrades: wird mit jeder zweiten Produzentenstufe „corporater“
+## (Plan 2.5: „Die Upgrade-Texte werden mit der Zeit immer corporater“). Index = Stufe.
+const UPGRADE_TIER_KEYS: PackedStringArray = [
+	"SHOP_KIND_UPGRADE_T1",
+	"SHOP_KIND_UPGRADE_T2",
+	"SHOP_KIND_UPGRADE_T3",
+	"SHOP_KIND_UPGRADE_T4",
+	"SHOP_KIND_UPGRADE_T5",
+]
+const KIND_TOOL_KEY: String = "SHOP_KIND_TOOL"
+const KIND_REFINEMENT_KEY: String = "SHOP_KIND_REFINEMENT"
 const FX_TOOL_KEY: String = "SHOP_FX_TOOL"
 const FX_REFINEMENT_KEY: String = "SHOP_FX_REFINEMENT"
 ## Ab diesem Faktor wird ein Multiplikator als „×n“ statt als Prozent angezeigt.
@@ -76,6 +87,10 @@ class ProducerRow:
 	var price_factor: float = 1.0
 	## Erzeugt Einheiten dieses Produzenten (Name-Key) oder "".
 	var spawns_key: String = ""
+	## Selbstreplikation (P10): Verdopplungszeit in s, 0 = keine.
+	var doubling_s: float = 0.0
+	## Arbeitet nur live, nicht offline (Plan 3.3).
+	var live_only: bool = false
 	## Nächste Meilenstein-Anzahl oder -1, wenn alle erreicht sind.
 	var next_milestone: int = -1
 	## Faktor dieses Meilensteins auf die Rate (1,0, wenn keiner mehr kommt).
@@ -95,6 +110,11 @@ class EffectLine:
 class UpgradeRow:
 	extends RefCounted
 	var kind: String = KIND_UPGRADE
+	## Übersetzungs-Key der Art-Beschriftung (Upgrades je nach Stufe „corporater“).
+	var kind_key: String = ""
+	## Position in einer Stufenleiter (Werkzeug, Veredelung), 1-basiert; 0 = keine Leiter.
+	var step: int = 0
+	var steps: int = 0
 	var id: String = ""
 	var name_key: String = ""
 	var desc_key: String = ""
@@ -231,6 +251,8 @@ func _producer_row(p: Defs.ProducerDef, m: Economy.Modifiers) -> ProducerRow:
 	r.price_factor = p.price_factor
 	if p.spawns_producer != "":
 		r.spawns_key = defs.get_producer(p.spawns_producer).name_key
+	r.doubling_s = p.replication_doubling_s
+	r.live_only = p.live_only
 	r.next_milestone = eco.next_milestone(r.bought)
 	for ms: Defs.MilestoneDef in defs.milestones:
 		if ms.count == r.next_milestone:
@@ -314,6 +336,7 @@ static func _row_before(a: UpgradeRow, b: UpgradeRow) -> bool:
 func _upgrade_row(u: Defs.UpgradeDef, available: bool, fmt: NumberFormat) -> UpgradeRow:
 	var r: UpgradeRow = UpgradeRow.new()
 	r.kind = KIND_UPGRADE
+	r.kind_key = upgrade_kind_key(u)
 	r.id = u.id
 	r.name_key = u.name_key
 	r.desc_key = u.desc_key
@@ -325,12 +348,32 @@ func _upgrade_row(u: Defs.UpgradeDef, available: bool, fmt: NumberFormat) -> Upg
 	return r
 
 
+## Art-Beschriftung eines Upgrades: richtet sich nach der Stufe des Produzenten, an dem
+## es hängt (P1/P2 „Verbesserung“ … P9/P10 „Transformationsprogramm“).
+func upgrade_kind_key(u: Defs.UpgradeDef) -> String:
+	return UPGRADE_TIER_KEYS[upgrade_tier(
+		defs.producer_index(u.req_producer), defs.producers.size()
+	)]
+
+
+## Stufe der Art-Beschriftung (0 bis Anzahl der Stufen − 1) für den Produzenten mit dem
+## Index [param producer_index] von [param producer_count]. Unbekannt (−1) = unterste Stufe.
+static func upgrade_tier(producer_index: int, producer_count: int) -> int:
+	if producer_index <= 0 or producer_count <= 0:
+		return 0
+	var n: int = UPGRADE_TIER_KEYS.size()
+	return clampi(floori(float(producer_index * n) / float(producer_count)), 0, n - 1)
+
+
 func _tool_row(fmt: NumberFormat) -> UpgradeRow:
 	var t: Defs.ToolDef = eco.next_tool(state)
 	if t == null:
 		return null
 	var r: UpgradeRow = UpgradeRow.new()
 	r.kind = KIND_TOOL
+	r.kind_key = KIND_TOOL_KEY
+	r.step = state.tool_level + 2
+	r.steps = defs.tools.size()
 	r.id = t.id
 	r.name_key = t.name_key
 	r.desc_key = t.desc_key
@@ -347,6 +390,9 @@ func _refinement_row(fmt: NumberFormat) -> UpgradeRow:
 		return null
 	var r: UpgradeRow = UpgradeRow.new()
 	r.kind = KIND_REFINEMENT
+	r.kind_key = KIND_REFINEMENT_KEY
+	r.step = state.refinement_level + 2
+	r.steps = defs.refinements.size()
 	r.id = ref.id
 	r.name_key = ref.name_key
 	r.desc_key = ref.desc_key
