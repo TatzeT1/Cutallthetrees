@@ -60,6 +60,16 @@ Lob: UI deutlich besser, Arbeiter-Animationen super. Fehler:
 9. Englische Platzhalter bleiben bis M6 (bekannt).
 10. **Grüner Riesenquader in Nahsicht** (Screenshot zu Fuß an der Rodungsfront, Zwischenstand D): Ein Fern-Stellvertreter (Baumgruppen-Kachel/Kronendach-Block) wird direkt vor dem Spieler gezeichnet und überlagert die Einzelbäume als glatter grüner Kasten. Ursache prüfen (Kachel-Sichtweite/Ring-Grenze nach Gelände/Ursprungsverschiebung, fehlende Mindestdistanz, Kachel nicht ausgeblendet, wo Einzelbäume stehen). Pflicht: Fern-Kacheln nie innerhalb der Einzelbaum-Distanz; Test, der für Spielerpositionen an der Front prüft, dass keine Kachel näher als die Einzelbaum-Reichweite sichtbar ist; Screenshot-Pose „frei_front_nah“ zur Abnahme.
 
+## 0d. Playtest-Feedback 4 – Kompakte Welt (2026-11-29, verbindlich, eigener Folge-Durchlauf nach dem Workflow „Freie Welt“)
+
+Der User: Die Welt ist zu riesig, zu viel Fläche und zu viele einzelne Bäume. Man kommt nicht von A nach B, und das wird zu verbuggt. Entscheidung:
+1. **Kompakte Welt:** ein überschaubares Gebiet von wenigen km² mit Hügeln, durchgehendem Fluss, Tafelberg und Schneegipfeln am Rand. Alles ist zu Fuß oder per Fahrzeug in kurzer Zeit erreichbar. Weniger Streaming und weniger Chunk-Grenzen.
+2. **Zähler bleibt satirisch:** 390 Mrd. bleiben das Ziel. Ein Baum in der Welt steht für N Bäume in der Statistik (Faktor steigt mit dem Fortschritt, „Konzernstatistik“). Der Simulator muss die Umrechnung abbilden; die Spieldauer-Ziele aus PLAN bleiben gültig.
+3. **Baumklassen mit Holzwert (Festmeter):** Jungbaum (schnell, wenig), Kronenbaum (mittel), Urwaldriese (lang, schweres Gerät, viel). Fancy Bäume (Palme, Blüte) bleiben als seltene Sorten mit eigenem Holz. Ertrag je Baum statt „1 Baum = 1 Einheit“.
+4. **Anbindung Holzwirtschaft:** Große Bäume liefern mehr und bessere Stämme; das Werk holt aus demselben Baum mehr Wert heraus (siehe `docs/HOLZWIRTSCHAFT.md`).
+5. **Nachschub statt Endlosfläche:** zuerst Nachwachsen gerodeter Flächen („nachhaltige Forstwirtschaft“), später per Skill neue Konzessionsgebiete angrenzend („Konzessionsgebiet erweitert“). Kombination ist Standard, solange der User nichts anderes sagt.
+6. **Leistung:** weniger, dafür detailliertere Bäume (Blender-Modelle aus `claude/machines-harvester-drone`), damit die Fäll-Animation schön ist und nichts ruckelt.
+
 ## 1. Welt-Grundlagen
 
 ### 1.1 Zahlen, die alles bestimmen
