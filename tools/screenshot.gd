@@ -3,30 +3,44 @@ extends Node
 ## Aufruf (unter xvfb-run):
 ##   godot --rendering-driver opengl3 res://tools/screenshot.tscn -- \
 ##     --scene=res://scenes/main.tscn --out=build/screenshots/main \
-##     --sizes=1280x720,1920x1080 --locales=de,en [--felled=5e6] \
-##     [--bought=p1:25,p2:10] [--capital=1e5] [--shop=producers|upgrades|choices|closed] \
+##     --sizes=1280x720,1920x1080 --locales=de,en [--skip=en:1920x1080] [--quality=low] \
+##     [--felled=5e6] \
+##     [--bought=p1:25,p2:10] [--capital=1e5] [--tree=open|hover:<knoten>|hover:recommended] \
+##     [--choice=<karte>:<option>] [--overview] \
 ##     [--event=inspector|bonus|<widerstand-id>] [--offline=<sekunden>] [--look=<gier>,<nick>] \
-##     [--clicks=<n>] [--debug-menu] [--checkpoint=p3|p5|p10] [--ascent=<0..1>] \
+##     [--clicks=<n>] [--debug-menu] [--checkpoint=p3|p5|p10] [--pose=<x>,<z>,<h>,<gier>,<nick>] \
 ##     [--fall=<s>] [--swing=<s>] [--animal=<s>] [--tool=<0..3>] [--stage=<1..9>:<0..100>] \
 ##     [--refinement=<stufe>] [--upgrades-below=<kosten>] [--ticker=<key>,<key>] \
 ##     [--toast=<wahrzeichen-id>] [--report=<quartal>] [--finale-heat=<0..1>]
 ##     [--finale-shutdown=<sekunden>] [--finish] [--end=silence|report|plain]
+##     [--menu=settings|licenses:<reiter 0..4>|wheel|travel] [--batch=<datei>]
+##     [--vehicle=<id>] [--fleet=all] [--crew=<s>] [--watch=<art>[,<abstand>,<höhe>,<seite>]]
+##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget]
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
 ##   --checkpoint rückt es den Checkpoint auf diesen Wert vor.
-## --stage: Aufstiegsstufe (1-basiert) bei so viel Prozent sichtbar gefälltem Anteil
+## --stage: Maßstabsstufe (1-basiert) bei so viel Prozent sichtbar gefälltem Anteil
 ##   (0 = Stufenstart, 100 = knapp vor der nächsten Stufe; [method
 ##   ForestMapping.felled_at_progress]); ersetzt --felled.
 ## --bought / --capital: gekaufte Einheiten bzw. Kapital für Bilder mitten im Spiel.
-## --shop: Reiter des Shop-Panels öffnen oder das Panel einklappen.
+## --tree: Wachstumsstrategie (Skill-Tree, M5.5 Teil 5) öffnen; hover:<knoten> zentriert den
+##   Knoten und zeigt seine Tooltip-Karte (hover:recommended = die Empfehlung).
+## --choice: eine Weiche schon entschieden (z. B. c1:c1_certified).
+## --overview: das Klemmbrett „Kennzahlen“ (O) öffnen.
 ## --event: Umweltprüfer sichtbar, Bonus aktiv oder Widerstand (z. B. court_stop) aktiv.
 ## --offline: Dialog „Während du weg warst“ mit so vielen Sekunden Abwesenheit zeigen.
 ## --look: Blickrichtung der Ego-Kamera in Grad (Gieren, Nicken).
 ## --clicks: so oft in der Bildmitte klicken (Picking, schwebende Zahlen sichtbar).
 ## --checkpoint: mit einem eingebauten Checkpoint-Spielstand beginnen (ohne Speichern).
 ## --debug-menu: Debug-Menü öffnen (nur Debug-Build) und eine Aktion zeigen.
-## --ascent: Aufstiegsfahrt vom vorigen zum Standort der Stufe bei diesem Anteil anhalten.
+## --pose: Spieler in der freien Welt (M5.5): Weltkoordinate x, z (m), Augenhöhe h (m; über
+##   1,7 m im Debug-Freiflug), Blick in Grad. Statt x,z geht „front“ (vor der Rodungsfront,
+##   Blick in den Wald) bzw. „far“ (1.000 km draußen); fehlende Werte bleiben Standard.
 ## --fall: den nächsten Baum vor der Kamera fällen und die Fall-Animation bei so vielen
 ##   Sekunden anhalten (Späne und Staub inklusive).
+## --chop: so oft auf den nächsten Baum vor der Kamera schlagen, ohne dass er fällt (Kerbe,
+##   Fortschrittsring, Neigung vor dem letzten Hieb; Konzept 3.2b), Blick auf die Kerbe.
+## --no-budget: Dreiecksbudget (3 Mio. inkl. Schatten) für diesen Zustand nicht prüfen (sonst
+##   ist ein Überschreiten ein Fehler, den verify.sh als FAIL wertet).
 ## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten.
 ## --animal: ein fliehendes Tier losschicken und bei so vielen Sekunden anhalten.
 ## --tool: Klick-Werkzeug (0 = stumpfe Axt … 3 = Motorsäge).
@@ -35,6 +49,7 @@ extends Node
 ## --ticker: diese Ticker-Meldungen zuerst zeigen (sonst feste Zufallsfolge, Seed 7).
 ## --toast: Erfolgs-Toast des Wahrzeichens zeigen (z. B. saarland). Mehrere IDs mit Komma:
 ##   Kaskade wie im Finale (der neueste wird gezeigt, die übrigen als „Weitere Erfolge“).
+##   --toast=report zeigt den Hinweis „Quartalsbericht liegt vor – J“ (M5.5 Teil 5).
 ## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Kennzahlen aus dem Stand:
 ##   ein Viertel der gefällten Bäume im Quartal, ein Drittel davon im Vorquartal).
 ## --finale-heat: Wärmelast im Nanobot-Finale (braucht Nanobots, z. B. --checkpoint=p10).
@@ -43,22 +58,47 @@ extends Node
 ##   Übertakten wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
 ## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
 ##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
+## --menu: Einstellungsmenü (Esc) bzw. Lizenz-Screen mit diesem Reiter zeigen (M5); seit M5.5
+##   Teil 3 auch das Fahrzeug-Rad (wheel) und die Dienstreise (travel).
+## --vehicle: im Fahrzeug sitzen (M5.5 Teil 3): Es wird gegeben, an die Pose gestellt (Höhe =
+##   Augenhöhe über Grund; Flügler in der Luft) und angehalten; Cockpitrahmen sichtbar.
+## --fleet=all: alle Fahrzeuge besitzen (sie stehen am Basislager bzw. Flugfeld).
+## --crew: die Belegschaft (M5.5 Teil 4) so viele Sekunden arbeiten lassen und dann anhalten
+##   (die Simulation steht, Bäume fallen nur über --crew-fall).
+## --watch: Kamera seitlich neben eine arbeitende Einheit der Art (laborer, sawyer, harvester,
+##   bulldozer, drone, mech; site = Überblick über die erste Einsatzstelle) stellen, Blick auf
+##   sie und ihren Baum; Abstand (m), Augenhöhe (m),
+##   Seite (+1/−1).
+## --crew-fall: den Baum der beobachteten Einheit fallen lassen und den Fall bei so vielen
+##   Sekunden anhalten („Baum im Fall neben einer Crew“).
+## --batch: mehrere Zustände in einem Lauf (M5.5 Teil 2, spart je Zustand den Start der
+##   Engine): je Zeile „<name>|<argumente>“, Leerzeilen und „#“ werden übersprungen. --out ist
+##   dann der Ordner, die Bilder heißen <out>/<name>_<sprache>_<breite>x<hoehe>.png; die übrigen
+##   Argumente der Befehlszeile gelten für jede Zeile, die Zeile ergänzt bzw. überschreibt sie.
 ## Automatische Bewegungen (Kreisen, Schwenken) stehen während der Aufnahmen.
 ## Die Spielzeit steht während der Aufnahmen (GameManager.frozen), und jede Aufnahme beginnt
 ## mit demselben Spielstand: DE/EN und beide Größen zeigen denselben Zustand.
 ## Exit-Code 1 bei leerem (einfarbigem) Bild oder wenn das verlangte Ereignis bzw. der Dialog
 ## bei der Aufnahme nicht mehr zu sehen ist.
 
-const WARMUP_FRAMES: int = 10
+const WARMUP_FRAMES: int = 7
+## Dreiecksbudget je Bild inkl. Schatten (Plan 3.4); --no-budget nimmt Belastungstests aus.
+const TRIANGLE_BUDGET: int = 3_000_000
 
 var _scene_path: String = "res://scenes/main.tscn"
 var _out_prefix: String = "build/screenshots/main"
 var _sizes: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
 var _locales: PackedStringArray = ["de", "en"]
+## Ausgelassene Kombinationen „sprache:BxH“ (M5.5 Teil 6: voller Lauf ohne EN in 1920x1080).
+var _skip: PackedStringArray = []
+## Grafik-Stufe (M5.5 Teil 6); Standard „Hoch“, unabhängig von user://settings.cfg.
+var _quality: String = GraphicsQuality.HIGH
 var _felled: float = 0.0
 var _bought: Dictionary[String, int] = {}
 var _capital: float = -1.0
-var _shop: String = ""
+var _tree: String = ""
+var _choice: String = ""
+var _overview: bool = false
 var _event: String = ""
 var _offline_s: float = -1.0
 var _look: Vector2 = Vector2.ZERO
@@ -66,8 +106,10 @@ var _has_look: bool = false
 var _clicks: int = 0
 var _debug_menu: bool = false
 var _checkpoint: String = ""
-var _ascent: float = -1.0
+var _pose: PackedStringArray = []
 var _fall_t: float = -1.0
+var _chop_hits: int = 0
+var _no_budget: bool = false
 var _swing_t: float = -1.0
 var _animal_t: float = -1.0
 var _tool: int = -1
@@ -82,16 +124,107 @@ var _finale_heat: float = -1.0
 var _finale_shutdown: float = -1.0
 var _finish: bool = false
 var _end: String = ""
+var _menu: String = ""
+var _batch: String = ""
+var _vehicle: String = ""
+var _fleet_all: bool = false
+var _crew_s: float = -1.0
+var _watch: PackedStringArray = []
+var _crew_fall: float = -1.0
 
 
 func _ready() -> void:
-	_parse_args()
-	var ok: bool = await _run()
-	get_tree().quit(0 if ok else 1)
+	# Aufnahmen brauchen keinen Ton (und hinterlassen so keine laufenden Wiedergaben).
+	AudioManager.enabled = false
+	var common: PackedStringArray = OS.get_cmdline_user_args()
+	_parse_args(common)
+	var ok: bool = true
+	if _batch == "":
+		ok = await _run()
+	else:
+		ok = await _run_batch(common)
+	AudioManager.quit_tree(0 if ok else 1)
 
 
-func _parse_args() -> void:
-	for arg: String in OS.get_cmdline_user_args():
+## Alle Zeilen der Batch-Datei nacheinander, jede mit frischen Einstellungen.
+func _run_batch(common: PackedStringArray) -> bool:
+	var path: String = _batch
+	if not path.is_absolute_path():
+		path = ProjectSettings.globalize_path("res://").path_join(path)
+	var text: String = FileAccess.get_file_as_string(path)
+	if text == "":
+		push_error("SCREENSHOT: Batch-Datei leer oder nicht lesbar: %s" % path)
+		return false
+	var out_dir: String = _out_prefix
+	var all_ok: bool = true
+	var count: int = 0
+	for line: String in text.split("\n", false):
+		var entry: String = line.strip_edges()
+		if entry == "" or entry.begins_with("#"):
+			continue
+		var state_name: String = entry.get_slice("|", 0).strip_edges()
+		var extra: PackedStringArray = entry.get_slice("|", 1).strip_edges().split(" ", false)
+		_reset()
+		_parse_args(common)
+		_parse_args(extra)
+		_out_prefix = out_dir.path_join(state_name)
+		print("SCREENSHOT: Zustand %s" % state_name)
+		if not await _run():
+			push_error("SCREENSHOT: Zustand %s fehlgeschlagen" % state_name)
+			all_ok = false
+		count += 1
+	print("SCREENSHOT: %d Zustände im Batch" % count)
+	return all_ok and count > 0
+
+
+## Alle Einstellungen auf den Standard (vor jeder Batch-Zeile).
+func _reset() -> void:
+	_scene_path = "res://scenes/main.tscn"
+	_sizes = [Vector2i(1280, 720), Vector2i(1920, 1080)]
+	_locales = ["de", "en"]
+	_skip = []
+	_quality = GraphicsQuality.HIGH
+	_felled = 0.0
+	_bought = {}
+	_capital = -1.0
+	_tree = ""
+	_choice = ""
+	_overview = false
+	_event = ""
+	_offline_s = -1.0
+	_look = Vector2.ZERO
+	_has_look = false
+	_clicks = 0
+	_debug_menu = false
+	_checkpoint = ""
+	_pose = []
+	_fall_t = -1.0
+	_chop_hits = 0
+	_no_budget = false
+	_swing_t = -1.0
+	_animal_t = -1.0
+	_tool = -1
+	_refinement = -1
+	_upgrades_below = -1.0
+	_stage = -1
+	_stage_pct = 0.0
+	_ticker_keys = []
+	_toast = ""
+	_report = 0
+	_finale_heat = -1.0
+	_finale_shutdown = -1.0
+	_finish = false
+	_end = ""
+	_menu = ""
+	_vehicle = ""
+	_fleet_all = false
+	_crew_s = -1.0
+	_watch = []
+	_crew_fall = -1.0
+
+
+func _parse_args(args: PackedStringArray) -> void:
+	for arg: String in args:
 		if arg.begins_with("--scene="):
 			_scene_path = arg.get_slice("=", 1)
 		elif arg.begins_with("--out="):
@@ -104,6 +237,10 @@ func _parse_args() -> void:
 				_sizes.append(Vector2i(w, h))
 		elif arg.begins_with("--locales="):
 			_locales = arg.get_slice("=", 1).split(",")
+		elif arg.begins_with("--quality="):
+			_quality = GraphicsQuality.sanitize(arg.get_slice("=", 1))
+		elif arg.begins_with("--skip="):
+			_skip = arg.get_slice("=", 1).split(",", false)
 		elif arg.begins_with("--felled="):
 			_felled = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--bought="):
@@ -111,18 +248,40 @@ func _parse_args() -> void:
 				_bought[pair.get_slice(":", 0)] = maxi(pair.get_slice(":", 1).to_int(), 0)
 		elif arg.begins_with("--capital="):
 			_capital = maxf(arg.get_slice("=", 1).to_float(), 0.0)
-		elif arg.begins_with("--shop="):
-			_shop = arg.get_slice("=", 1)
+		elif arg.begins_with("--tree="):
+			_tree = arg.get_slice("=", 1)
+		elif arg.begins_with("--choice="):
+			_choice = arg.get_slice("=", 1)
+		elif arg == "--overview":
+			_overview = true
 		elif arg.begins_with("--event="):
 			_event = arg.get_slice("=", 1)
 		elif arg.begins_with("--offline="):
 			_offline_s = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--checkpoint="):
 			_checkpoint = arg.get_slice("=", 1)
+		elif arg.begins_with("--menu="):
+			_menu = arg.get_slice("=", 1)
+		elif arg.begins_with("--vehicle="):
+			_vehicle = arg.get_slice("=", 1)
+		elif arg.begins_with("--crew="):
+			_crew_s = arg.get_slice("=", 1).to_float()
+		elif arg.begins_with("--watch="):
+			_watch = arg.get_slice("=", 1).split(",")
+		elif arg.begins_with("--crew-fall="):
+			_crew_fall = arg.get_slice("=", 1).to_float()
+		elif arg == "--fleet=all":
+			_fleet_all = true
+		elif arg.begins_with("--batch="):
+			_batch = arg.get_slice("=", 1)
 		elif arg == "--debug-menu":
 			_debug_menu = true
-		elif arg.begins_with("--ascent="):
-			_ascent = clampf(arg.get_slice("=", 1).to_float(), 0.0, 1.0)
+		elif arg.begins_with("--pose="):
+			_pose = arg.get_slice("=", 1).split(",")
+		elif arg == "--no-budget":
+			_no_budget = true
+		elif arg.begins_with("--chop="):
+			_chop_hits = maxi(arg.get_slice("=", 1).to_int(), 0)
 		elif arg.begins_with("--fall="):
 			_fall_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--swing="):
@@ -196,6 +355,7 @@ func _run() -> bool:
 		or _tool >= 0
 		or _refinement >= 0
 		or _upgrades_below >= 0.0
+		or _choice != ""
 	):
 		var st: GameState = GameManager.session.state
 		st.felled = minf(_felled, GameManager.defs.target_trees)
@@ -210,6 +370,8 @@ func _run() -> bool:
 				st.upgrades[u.id] = true
 		if _capital >= 0.0:
 			st.capital = _capital
+		if _choice != "":
+			st.choices[_choice.get_slice(":", 0)] = _choice.get_slice(":", 1)
 		GameManager.start_with_state(st, false)
 	if _finish:
 		_play_to_end(GameManager.session)
@@ -222,6 +384,8 @@ func _run() -> bool:
 	for locale: String in _locales:
 		TranslationServer.set_locale(locale)
 		for size: Vector2i in _sizes:
+			if _skip.has("%s:%dx%d" % [locale, size.x, size.y]):
+				continue
 			get_window().size = size
 			get_window().content_scale_size = Vector2i(1600, 900)
 			# Jede Aufnahme mit demselben Stand (Klicks und Debug-Aktionen ändern ihn).
@@ -230,12 +394,16 @@ func _run() -> bool:
 			_setup_session()
 			var inst: Node = packed.instantiate()
 			add_child(inst)
-			_setup_shop(inst)
 			_setup_view(inst)
+			_setup_crew(inst)
 			_setup_debug(inst)
+			_setup_menu(inst)
 			_setup_satire(inst)
 			_setup_end(inst)
 			for _i: int in WARMUP_FRAMES:
+				await get_tree().process_frame
+			_setup_tree(inst)
+			if _tree != "" or _overview:
 				await get_tree().process_frame
 			await _do_clicks(inst)
 			if _setup_effects(inst):
@@ -250,7 +418,25 @@ func _run() -> bool:
 			img.save_png(abs_path)
 			var blank: bool = _is_blank(img)
 			var note: String = " LEER!" if blank else ""
+			note += (
+				" [%d Draw-Calls, %d Dreiecke]"
+				% [
+					Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+					Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+				]
+			)
 			print("SCREENSHOT: %s (%dx%d)%s" % [file, img.get_width(), img.get_height(), note])
+			# Leistungsbudget (Plan 3.4, RENDERING.md): ≤ 3 Mio. Dreiecke je Bild inkl. Schatten.
+			var tris: int = int(
+				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+			)
+			if tris > TRIANGLE_BUDGET and not _no_budget:
+				push_error(
+					(
+						"SCREENSHOT: %s über dem Dreiecksbudget (%d > %d)"
+						% [file, tris, TRIANGLE_BUDGET]
+					)
+				)
 			if blank:
 				all_ok = false
 			inst.queue_free()
@@ -288,7 +474,13 @@ func _setup_session() -> void:
 
 ## Erfolgs-Toast und Quartalsbericht zeigen.
 func _setup_satire(inst: Node) -> void:
-	if _toast != "":
+	if _toast == "report":
+		var notice: AchievementToast = (
+			inst.find_child("AchievementToast", true, false) as AchievementToast
+		)
+		notice.enqueue_notice("REPORT_READY", "REPORT_READY_DETAIL")
+		notice.advance(AchievementToast.FADE_S)
+	elif _toast != "":
 		var toast: AchievementToast = (
 			inst.find_child("AchievementToast", true, false) as AchievementToast
 		)
@@ -391,7 +583,12 @@ func _state_still_shown(inst: Node) -> bool:
 		var toast: AchievementToast = (
 			inst.find_child("AchievementToast", true, false) as AchievementToast
 		)
-		if toast == null or toast.current_id() != _toast.get_slice(",", _toast.count(",")):
+		var want: String = (
+			AchievementToast.NOTICE_ID
+			if _toast == "report"
+			else _toast.get_slice(",", _toast.count(","))
+		)
+		if toast == null or toast.current_id() != want:
 			push_error("SCREENSHOT: Erfolgs-Toast '%s' ist nicht sichtbar" % _toast)
 			return false
 	return _finale_and_end_still_shown(inst)
@@ -399,8 +596,9 @@ func _state_still_shown(inst: Node) -> bool:
 
 ## Finale-Karte, Endsequenz und (außerhalb der Endsequenz) der Ticker.
 func _finale_and_end_still_shown(inst: Node) -> bool:
-	var bar: NewsTickerBar = inst.find_child("NewsTicker", true, false) as NewsTickerBar
-	if _end == "" and bar != null and bar.visible_keys().is_empty():
+	var bar: TickerBubble = inst.find_child("NewsTicker", true, false) as TickerBubble
+	var covered: bool = _tree != "" or _overview
+	if _end == "" and not covered and bar != null and bar.visible_keys().is_empty():
 		push_error("SCREENSHOT: News-Ticker ist leer")
 		return false
 	if _finale_heat >= 0.0 or _finale_shutdown >= 0.0:
@@ -428,19 +626,136 @@ func _setup_view(inst: Node) -> void:
 	var world: GameWorld = inst.find_child("World", true, false) as GameWorld
 	if world == null:
 		return
-	world.rig.motion_enabled = false
-	if _ascent >= 0.0:
-		var to: VantagePoint = world.rig.vantage
-		var idx: int = VantagePoint.index_of(to.id)
-		if idx < 1:
-			push_error("SCREENSHOT: --ascent braucht Stufe 2 oder höher")
-			return
-		world.rig.apply_vantage(VantagePoint.for_stage(idx - 1))
-		world.rig.fly_to(to)
-		world.rig.flight_paused = true
-		world.rig.seek_flight(_ascent)
+	if inst.has_method("apply_quality"):
+		inst.call("apply_quality", GraphicsQuality.of(_quality))
+	if not _pose.is_empty():
+		var wx: float = 0.0
+		var wz: float = 0.0
+		var yaw: float = world.rig.yaw
+		var i: int = 2
+		if _pose[0] == "front" or _pose[0] == "far":
+			var p: PackedFloat64Array = (
+				world.front_position() if _pose[0] == "front" else world.far_position()
+			)
+			wx = p[0]
+			wz = p[1]
+			yaw = p[2]
+			i = 1
+		else:
+			wx = _pose[0].to_float()
+			wz = _pose[1].to_float() if _pose.size() > 1 else 0.0
+		var h: float = _pose[i].to_float() if _pose.size() > i else ViewEnvelope.EYE_HEIGHT
+		if _pose.size() > i + 1:
+			yaw = deg_to_rad(_pose[i + 1].to_float())
+		var pitch: float = deg_to_rad(_pose[i + 2].to_float()) if _pose.size() > i + 2 else -4.0
+		world.rig.set_flying(h > ViewEnvelope.EYE_HEIGHT + 0.01)
+		world.teleport(wx, wz, yaw)
+		world.rig.set_height(h)
+		world.rig.set_look(yaw, pitch if _pose.size() > i + 2 else world.rig.pitch)
+		world.renderer.flush()
+	_setup_vehicle(world)
 	if _has_look:
 		world.rig.set_look(deg_to_rad(_look.x), deg_to_rad(_look.y))
+
+
+## Belegschaft (M5.5 Teil 4): arbeiten lassen, Kamera neben eine arbeitende Einheit, ggf. den
+## Baum fallen lassen; danach steht alles für die Aufnahme.
+func _setup_crew(inst: Node) -> void:
+	var world: GameWorld = inst.find_child("World", true, false) as GameWorld
+	if world == null or (_crew_s < 0.0 and _watch.is_empty()):
+		return
+	world.sync(true)
+	world.crews.fast_forward(maxf(_crew_s, 0.0))
+	var cv: CrewView = world.crews
+	print(
+		(
+			"SCREENSHOT: Crews %d (arbeiten %d, Bäume %d, Skelette %d, Stellen %d, gefällt %d)"
+			% [
+				cv.member_count(),
+				cv.working_count(),
+				cv.held_count(),
+				cv.skeletons_visible,
+				cv.sites.size(),
+				cv.trees_felled
+			]
+		)
+	)
+	if not _watch.is_empty():
+		var kinds: Dictionary[String, CrewPlan.Kind] = {
+			"laborer": CrewPlan.Kind.LABORER,
+			"sawyer": CrewPlan.Kind.SAWYER,
+			"harvester": CrewPlan.Kind.HARVESTER,
+			"bulldozer": CrewPlan.Kind.BULLDOZER,
+			"drone": CrewPlan.Kind.DRONE,
+			"mech": CrewPlan.Kind.MECH,
+		}
+		var kind: CrewPlan.Kind = kinds.get(_watch[0], CrewPlan.Kind.LABORER)
+		var wp: Array[Vector3] = world.crews.watch_point(kind)
+		if _watch[0] == "site" and not world.crews.sites.is_empty():
+			# Überblick über die erste Einsatzstelle: Blick von der Rodung zur Front.
+			var sw: Vector2 = world.crews.sites[0]
+			var outw: Vector2 = sw.normalized() * 14.0
+			var gy: float = world.renderer.terrain.height(sw.x, sw.y)
+			wp = [
+				world.origin.to_local(sw.x, gy, sw.y),
+				world.origin.to_local(sw.x + outw.x, gy, sw.y + outw.y)
+			]
+		if wp.is_empty():
+			push_error("SCREENSHOT: --watch=%s: keine arbeitende Einheit" % _watch[0])
+		else:
+			var dist: float = _watch[1].to_float() if _watch.size() > 1 else 6.0
+			var eye: float = _watch[2].to_float() if _watch.size() > 2 else ViewEnvelope.EYE_HEIGHT
+			var side: float = _watch[3].to_float() if _watch.size() > 3 else 1.0
+			var unit: Vector3 = wp[0]
+			var tree: Vector3 = wp[1]
+			var along: Vector3 = Vector3(tree.x - unit.x, 0.0, tree.z - unit.z).normalized()
+			var perp: Vector3 = along.cross(Vector3.UP).normalized() * side
+			# Von der gerodeten Seite schräg hinter der Einheit (dort steht kein Wald).
+			# Aus der Rodung (Richtung Ursprung) schräg auf Einheit und Baum.
+			var uw: Vector2 = Vector2(world.origin.world_x(unit), world.origin.world_z(unit))
+			var inward: Vector3 = Vector3(-uw.x, 0.0, -uw.y).normalized()
+			var stand: Vector3 = unit + inward * dist * 0.9 + perp * dist * 0.45
+			var wx: float = world.origin.world_x(stand)
+			var wz: float = world.origin.world_z(stand)
+			world.rig.set_flying(eye > ViewEnvelope.EYE_HEIGHT + 0.01)
+			world.rig.place(Vector3(stand.x, 0.0, stand.z), world.rig.yaw, world.rig.pitch)
+			world.rig.move(PlayerMotion.Intent.new(), 1e-3)
+			world.rig.set_height(eye)
+			world.sync(false)
+			var cam: Vector3 = world.rig.camera().global_position
+			var look_at: Vector3 = unit.lerp(tree, 0.6) + Vector3.UP * (1.5 if eye < 4.0 else 0.0)
+			var d: Vector3 = look_at - cam
+			world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+			world.rig.set_tool_hidden(true)
+			world.renderer.flush()
+			world.crews.follow(world.rig.camera().global_position, wx, wz)
+			world.crews.fast_forward(0.05)
+			print("SCREENSHOT: beobachte %s bei %.0f/%.0f" % [_watch[0], wx, wz])
+			if _crew_fall >= 0.0:
+				if not world.crews.force_fall(kind):
+					push_error("SCREENSHOT: --crew-fall: kein Baum gefallen")
+				world.effects.seek(_crew_fall)
+				world.effects.process_mode = Node.PROCESS_MODE_DISABLED
+	world.crews.running = false
+
+
+## Fuhrpark (M5.5 Teil 3): Fahrzeuge geben, ins verlangte einsteigen und es an die Pose
+## stellen (Augenhöhe über Grund wie bei --pose), angehalten für die Aufnahme.
+func _setup_vehicle(world: GameWorld) -> void:
+	if _vehicle == "" and not _fleet_all:
+		return
+	var st: GameState = GameManager.session.state
+	for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
+		if (_fleet_all or v.id == _vehicle) and not st.fleet_owned.has(v.id):
+			st.fleet_owned.append(v.id)
+	world.sync(true)
+	if _vehicle == "":
+		return
+	var eye: float = world.rig.current_eye_height()
+	if not world.fleet.board_at_pose(_vehicle, eye):
+		push_error("SCREENSHOT: --vehicle=%s: Einsteigen fehlgeschlagen" % _vehicle)
+		return
+	world.renderer.flush()
 
 
 ## Klicks kurz vor der Aufnahme, damit die schwebenden Zahlen noch sichtbar sind.
@@ -448,9 +763,8 @@ func _do_clicks(inst: Node) -> void:
 	var world: GameWorld = inst.find_child("World", true, false) as GameWorld
 	if world == null or _clicks <= 0:
 		return
-	var center: Vector2 = get_viewport().get_visible_rect().size * 0.5
 	for i: int in _clicks:
-		world.click_at(center)
+		world.use_tool()
 	await get_tree().process_frame
 
 
@@ -458,8 +772,10 @@ func _do_clicks(inst: Node) -> void:
 ## wenn etwas davon verlangt war.
 func _setup_effects(inst: Node) -> bool:
 	var world: GameWorld = inst.find_child("World", true, false) as GameWorld
-	if world == null or (_fall_t < 0.0 and _animal_t < 0.0 and _swing_t < 0.0):
+	if world == null or (_fall_t < 0.0 and _animal_t < 0.0 and _swing_t < 0.0 and _chop_hits <= 0):
 		return false
+	if _chop_hits > 0:
+		_chop_tree_in_view(world)
 	if _fall_t >= 0.0:
 		_fell_tree_in_view(world)
 		world.effects.seek(_fall_t)
@@ -469,7 +785,7 @@ func _setup_effects(inst: Node) -> bool:
 	if _animal_t >= 0.0:
 		var eye: Vector3 = world.rig.camera().global_position
 		world.animals.clear()
-		world.animals.spawn(eye, world.rig.forward(), world.renderer.walk_radius() + 1.2)
+		world.animals.spawn(eye, world.rig.forward(), world.renderer.clear_radius + 1.2)
 		world.animals.seek(_animal_t)
 		world.animals.process_mode = Node.PROCESS_MODE_DISABLED
 	if _swing_t >= 0.0:
@@ -477,43 +793,58 @@ func _setup_effects(inst: Node) -> bool:
 	return true
 
 
-## Richtet die Kamera auf den nächsten stehenden Baum vor ihr und klickt, bis er fällt.
+## Tritt vor den nächsten stehenden Baum vor der Kamera, schaut ihn aus etwas Abstand an
+## und schlägt, bis er fällt (der Fall bleibt im Bild).
 func _fell_tree_in_view(world: GameWorld) -> void:
-	var lay: ForestLayout = world.renderer.layout
-	var cam: Camera3D = world.rig.camera()
-	var eye: Vector3 = cam.global_position
-	var fwd: Vector3 = world.rig.forward()
-	var best: int = -1
-	var best_d: float = INF
-	for id: int in lay.tree_count:
-		if not world.renderer.clearing.is_standing(id):
-			continue
-		var d: Vector3 = lay.positions[id] - eye
-		var flat: Vector3 = Vector3(d.x, 0.0, d.z)
-		var dist: float = flat.length()
-		if dist < 6.0 or flat.normalized().dot(fwd) < 0.9:
-			continue
-		if dist < best_d:
-			best_d = dist
-			best = id
-	if best < 0:
+	var best: ForestCells.TreeInfo = _tree_in_view(world)
+	if best == null:
 		return
-	# Vor den Waldrand stellen: der Baum steht ~9 m vor der Kamera.
-	var tree_pos: Vector3 = lay.positions[best]
-	var stand: Vector3 = tree_pos - fwd * minf(15.0, maxf(best_d - 1.0, 0.0))
-	world.rig.position = Vector3(stand.x, 0.0, stand.z)
-	eye = cam.global_position
-	var target: Vector3 = tree_pos + Vector3(0.0, 4.5, 0.0)
-	var to: Vector3 = target - eye
-	world.rig.set_look(
-		atan2(-to.x, -to.z) - world.rig.heading, atan2(to.y, Vector2(to.x, to.z).length())
-	)
-	var center: Vector2 = get_viewport().get_visible_rect().size * 0.5
-	var standing: int = world.renderer.standing_count()
+	world.step_to(best, 1.6)
 	for _i: int in 40:
-		world.click_at(center)
-		if world.renderer.standing_count() < standing:
+		world.use_tool()
+		if not world.renderer.streamer.is_standing(best):
 			break
+	# Ein paar Schritte zurück, damit der fallende Baum ganz ins Bild passt.
+	var base: Vector3 = world.renderer.streamer.local_of(best)
+	var back: Vector3 = world.rig.motion.pos + (world.rig.motion.pos - base).normalized() * 7.0
+	world.rig.place(Vector3(back.x, 0.0, back.z), world.rig.yaw, world.rig.pitch)
+	# Nach dem Fall (Stumpf und Stamm, Konzept 3.2b) auf den Boden schauen, sonst auf die Krone.
+	world.aim_at(best, 0.2 if _fall_t > 3.0 else 4.5)
+
+
+## Schlägt [member _chop_hits]-mal auf den nächsten Baum vor der Kamera (höchstens bis vor den
+## Fall) und tritt etwas zur Seite, damit Kerbe und Fortschrittsring im Bild sind.
+func _chop_tree_in_view(world: GameWorld) -> void:
+	var best: ForestCells.TreeInfo = _tree_in_view(world)
+	if best == null:
+		push_error("SCREENSHOT: --chop: kein Baum vor der Kamera")
+		return
+	world.step_to(best, 1.6)
+	var left: int = ChopState.hits_left(
+		0.0, GameManager.session.eco.click_trees(GameManager.session.state)
+	)
+	for _i: int in mini(_chop_hits, maxi(left - 1, 0)):
+		world.use_tool()
+	if world.chop.progress() <= 0.0:
+		push_error("SCREENSHOT: --chop: keine Kerbe")
+	world.aim_at(best, 0.9)
+
+
+## Nächster stehender Baum vor der Kamera (3–40 m, ±30°) oder null.
+func _tree_in_view(world: GameWorld) -> ForestCells.TreeInfo:
+	var eye: Vector3 = world.rig.camera().global_position
+	var fwd: Vector3 = world.rig.forward()
+	var best: ForestCells.TreeInfo = null
+	var best_d: float = INF
+	for t: ForestCells.TreeInfo in world.renderer.streamer.standing_near(eye, 40.0, 400):
+		var d: Vector3 = world.renderer.streamer.local_of(t) - eye
+		var flat: Vector3 = Vector3(d.x, 0.0, d.z)
+		if flat.length() < 3.0 or flat.normalized().dot(fwd) < 0.85:
+			continue
+		if flat.length() < best_d:
+			best_d = flat.length()
+			best = t
+	return best
 
 
 func _setup_debug(inst: Node) -> void:
@@ -529,19 +860,48 @@ func _setup_debug(inst: Node) -> void:
 	menu.press("skip_60")
 
 
-func _setup_shop(inst: Node) -> void:
-	var panel: ShopPanel = inst.find_child("ShopPanel", true, false) as ShopPanel
-	if panel == null or _shop == "":
+## Einstellungsmenü oder Lizenz-Screen öffnen (--menu=settings bzw. --menu=licenses:<reiter>).
+func _setup_menu(inst: Node) -> void:
+	if _menu == "":
 		return
-	match _shop:
-		"closed":
-			panel.set_open(false)
-		"upgrades":
-			panel.show_tab(ShopPanel.TAB_UPGRADES)
-		"choices":
-			panel.show_tab(ShopPanel.TAB_CHOICES)
-		_:
-			panel.show_tab(ShopPanel.TAB_PRODUCERS)
+	var menu: SettingsMenu = inst.find_child("SettingsMenu", true, false) as SettingsMenu
+	if menu == null:
+		push_error("SCREENSHOT: Einstellungsmenü fehlt")
+		return
+	if _menu == "wheel" or _menu == "travel":
+		var main: Node = inst
+		if _menu == "wheel":
+			(main.get("vehicle_wheel") as VehicleWheel).open()
+		else:
+			(main.get("travel_menu") as FastTravelMenu).open()
+		return
+	menu.open()
+	if _menu.begins_with("licenses"):
+		menu.show_licenses()
+		menu.license_screen.select_tab(_menu.get_slice(":", 1).to_int())
+
+
+## Wachstumsstrategie öffnen (--tree) bzw. das Klemmbrett (--overview), nach dem Aufwärmen
+## (die Ansicht braucht ihre Größe).
+func _setup_tree(inst: Node) -> void:
+	if _overview:
+		var board: ClipboardView = inst.find_child("ClipboardView", true, false) as ClipboardView
+		if board != null:
+			board.set_open(true)
+	if _tree == "":
+		return
+	var view: SkillTreeView = inst.find_child("SkillTree", true, false) as SkillTreeView
+	if view == null:
+		push_error("SCREENSHOT: Wachstumsstrategie fehlt")
+		return
+	view.set_open(true)
+	if _tree.begins_with("hover:"):
+		var id: String = _tree.get_slice(":", 1)
+		if id == "recommended":
+			id = view.recommended_node()
+		view.focus_node(id)
+		view.hover_node(id)
+	print("SCREENSHOT: Wachstumsstrategie offen (%s), Zoom %.2f" % [_tree, view.zoom])
 
 
 func _is_blank(img: Image) -> bool:

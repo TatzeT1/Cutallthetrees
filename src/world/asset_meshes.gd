@@ -41,6 +41,84 @@ vec3 wind_offset(vec3 v, mat4 model) {
 }
 """
 
+## Fall-Welle (M5.5 Teil 4, [FallWave]): je MultiMesh ein Wert `fall_param` (A, B, Stil,
+## Einsinken) in einem eigenen Material ([method apply_fall]); INSTANCE_CUSTOM.a trägt den
+## Listenplatz der Instanz. Nur in den Varianten mit `#define FALL_WAVE` (Bäume, Kacheln).
+## Kein `instance uniform`: Der Compatibility-Renderer reserviert dafür je Instanz 16 Plätze
+## eines Puffers mit 4.096 Plätzen – zu wenig für Hunderte Chunk-MultiMeshes. Fortschritt 0 = steht,
+## 1 = liegt und ist weggeschrumpft. Kippen um den Stammfuß Richtung Modell-+X (Skalierung
+## der Instanz herausgerechnet, damit ein gestreckter Baum in voller Länge fällt); Stil 1 =
+## verkohlen (dunkel, knickt halb), 2 = Nanobot-Zerfall (grau, sinkt in sich zusammen);
+## Einsinken (w = 1) für Baumgruppen-Kacheln. Ohne gesetzte Werte (B = 0) wirkt nichts.
+const FALL_CODE: String = """
+varying float v_fall;
+#ifdef FALL_WAVE
+uniform vec4 fall_param = vec4(0.0);
+float fall_progress(float v) {
+	return fall_param.y > 0.0 ? clamp((fall_param.x - v) / fall_param.y, 0.0, 1.0) : 0.0;
+}
+vec3 fall_scale(mat4 model) {
+	return max(vec3(length(model[0].xyz), length(model[1].xyz), length(model[2].xyz)), vec3(1e-4));
+}
+vec3 fall_vertex(vec3 v, float prog, mat4 model) {
+	if (prog <= 0.0) {
+		return v;
+	}
+	vec3 sc = fall_scale(model);
+	if (fall_param.w > 0.5) {
+		float k = 1.0 - 0.3 * prog;
+		return vec3(v.x * k, v.y * (1.0 - prog) - prog * 2.0 / sc.y, v.z * k);
+	}
+	if (fall_param.z > 1.5) {
+		float k = 1.0 - smoothstep(0.0, 1.0, prog);
+		return vec3(v.x * mix(1.0, 0.55, prog), v.y * k, v.z * mix(1.0, 0.55, prog));
+	}
+	float t = clamp(prog / 0.7, 0.0, 1.0);
+	float ang = 1.5708 * t * t * (fall_param.z > 0.5 ? 0.5 : 1.0);
+	vec3 s = v * sc;
+	float c = cos(ang);
+	float sn = sin(ang);
+	s = vec3(s.x * c + s.y * sn, -s.x * sn + s.y * c, s.z);
+	return s / sc * (1.0 - smoothstep(0.82, 1.0, prog));
+}
+vec3 fall_normal(vec3 n, float prog) {
+	if (prog <= 0.0 || fall_param.w > 0.5 || fall_param.z > 1.5) {
+		return n;
+	}
+	float t = clamp(prog / 0.7, 0.0, 1.0);
+	float ang = 1.5708 * t * t * (fall_param.z > 0.5 ? 0.5 : 1.0);
+	float c = cos(ang);
+	float sn = sin(ang);
+	return vec3(n.x * c + n.y * sn, -n.x * sn + n.y * c, n.z);
+}
+vec3 fall_color(vec3 col) {
+	if (v_fall <= 0.0) {
+		return col;
+	}
+	if (fall_param.z > 1.5) {
+		return mix(col, vec3(0.62, 0.63, 0.66), smoothstep(0.0, 0.5, v_fall));
+	}
+	if (fall_param.z > 0.5) {
+		return mix(col, vec3(0.2, 0.15, 0.13), smoothstep(0.0, 0.45, v_fall) * 0.85);
+	}
+	return col;
+}
+#else
+float fall_progress(float v) {
+	return 0.0;
+}
+vec3 fall_vertex(vec3 v, float prog, mat4 model) {
+	return v;
+}
+vec3 fall_normal(vec3 n, float prog) {
+	return n;
+}
+vec3 fall_color(vec3 col) {
+	return col;
+}
+#endif
+"""
+
 ## Verschmolzene Meshes: Vertex-Farbe, tönbare Teile (Alpha 1) mal Instanzfarbe; Toon-Licht
 ## (M5, [code]toon_light.gdshaderinc[/code]).
 const BAKED_SHADER: String = (
@@ -49,18 +127,44 @@ shader_type spatial;
 render_mode specular_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
 varying vec3 v_tint;
+#ifdef DIST_FADE
+uniform float fade_begin = 55.0;
+uniform float fade_end = 105.0;
+#endif
+#ifdef HIDE_RANGE
+uniform int hide_from = 0;
+uniform int hide_to = 0;
+#endif
 """
 	+ WIND_CODE
+	+ FALL_CODE
 	+ """
 vec3 to_linear(vec3 c) {
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
 }
 void vertex() {
+#ifdef HIDE_RANGE
+	if (INSTANCE_ID >= hide_from && INSTANCE_ID < hide_to) {
+		VERTEX = vec3(0.0);
+	}
+#endif
 	v_tint = mix(vec3(1.0), INSTANCE_CUSTOM.rgb, COLOR.a);
-	VERTEX += wind_offset(VERTEX, MODEL_MATRIX);
+	float fp = fall_progress(INSTANCE_CUSTOM.a);
+	v_fall = fp;
+	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
+	VERTEX = fall_vertex(VERTEX, fp, MODEL_MATRIX);
+	NORMAL = fall_normal(NORMAL, fp);
 }
 void fragment() {
-	ALBEDO = to_linear(COLOR.rgb * v_tint);
+#ifdef DIST_FADE
+	// Weiches Ausblenden nach Abstand (Dither), statt ganze Chunks hart abzuschneiden.
+	float fd = clamp((length(VERTEX) - fade_begin) / max(fade_end - fade_begin, 0.01), 0.0, 1.0);
+	float ign = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	if (fd > ign) {
+		discard;
+	}
+#endif
+	ALBEDO = to_linear(fall_color(COLOR.rgb * v_tint));
 	ROUGHNESS = 0.92;
 }
 """
@@ -80,10 +184,15 @@ uniform float mean_luma = 0.4;
 varying vec3 v_tint;
 """
 	+ WIND_CODE
+	+ FALL_CODE
 	+ """
 void vertex() {
 	v_tint = INSTANCE_CUSTOM.rgb;
-	VERTEX += wind_offset(VERTEX, MODEL_MATRIX);
+	float fp = fall_progress(INSTANCE_CUSTOM.a);
+	v_fall = fp;
+	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
+	VERTEX = fall_vertex(VERTEX, fp, MODEL_MATRIX);
+	NORMAL = fall_normal(NORMAL, fp);
 }
 vec3 to_linear(vec3 c) {
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
@@ -92,9 +201,41 @@ void fragment() {
 	vec4 t = texture(leaf_texture, UV);
 	float l = dot(t.rgb, vec3(0.3, 0.59, 0.11));
 	float detail = clamp(mix(1.0, l / mean_luma, 0.75), 0.45, 1.5);
-	ALBEDO = to_linear(v_tint) * base_color.rgb * detail;
+	ALBEDO = fall_color(to_linear(v_tint) * base_color.rgb * detail);
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	ROUGHNESS = 0.9;
+}
+"""
+)
+
+## Rinde u. Ä. der Nah-Bäume (M5.5 Teil 4): Paket-Textur × Farbe mit Toon-Licht, dazu Wind und
+## Fall-Welle wie beim Laub (sonst kippte nur die Krone).
+const BARK_SHADER: String = (
+	"""
+shader_type spatial;
+render_mode specular_disabled;
+#include "res://src/world/shaders/toon_light.gdshaderinc"
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform bool use_tex = false;
+"""
+	+ WIND_CODE
+	+ FALL_CODE
+	+ """
+void vertex() {
+	float fp = fall_progress(INSTANCE_CUSTOM.a);
+	v_fall = fp;
+	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
+	VERTEX = fall_vertex(VERTEX, fp, MODEL_MATRIX);
+	NORMAL = fall_normal(NORMAL, fp);
+}
+void fragment() {
+	vec3 c = albedo.rgb;
+	if (use_tex) {
+		c *= texture(albedo_tex, UV).rgb;
+	}
+	ALBEDO = fall_color(c);
 	ROUGHNESS = 0.9;
 }
 """
@@ -135,23 +276,28 @@ static func mesh_for(role_name: String, map: AssetMap = null) -> ArrayMesh:
 	var r: AssetMap.Role = m.role(role_name)
 	if r == null:
 		return null
-	var mesh: ArrayMesh = build(r)
+	var mesh: ArrayMesh = build(r, is_wave_role(role_name))
 	_cache[key] = mesh
 	return mesh
 
 
-## Baut das Mesh einer Rolle neu (ohne Zwischenspeicher).
-static func build(r: AssetMap.Role) -> ArrayMesh:
+## Baut das Mesh einer Rolle neu (ohne Zwischenspeicher); [param wave]: mit Fall-Welle.
+static func build(r: AssetMap.Role, wave: bool = false) -> ArrayMesh:
 	var parts: Array[Dictionary] = collect(r.model)
 	if parts.is_empty():
 		return null
+	if r.yaw_deg != 0.0:
+		# Front nach −Z (Konzept 0c.4): Drehung vor dem Normieren einrechnen.
+		var turn: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(r.yaw_deg)), Vector3.ZERO)
+		for part: Dictionary in parts:
+			part["xform"] = turn * (part["xform"] as Transform3D)
 	var bounds: AABB = _bounds(parts)
 	var top: float = maxf(bounds.end.y, 1e-4)
 	var width: float = maxf(maxf(bounds.size.x, bounds.size.z), 1e-4)
 	var s: Vector3 = Vector3(r.width_m / width, r.height_m / top, r.width_m / width)
 	if r.mode == "textured":
-		return _textured(parts, s, r.recolor, r.sway, r.height_m)
-	return _baked(parts, s, r.recolor, r.sway, r.height_m)
+		return _textured(parts, s, r.recolor, r.sway, r.height_m, wave)
+	return _baked(parts, s, r.recolor, r.sway, r.height_m, wave)
 
 
 ## Alle Flächen eines Modells: [{arrays, material, xform}] in Modellkoordinaten.
@@ -244,24 +390,54 @@ static func scene_triangle_count(path: String) -> int:
 
 ## Gemeinsames Material für verschmolzene Meshes ([constant BAKED_SHADER]), je
 ## Wind-Einstellung eins ([param sway] m an der Spitze, [param height] Modellhöhe).
-static func baked_material(sway: float = 0.0, height: float = 12.0) -> Material:
-	var key: String = "baked:%.3f:%.3f" % [sway, height]
+## [param wave] = true: Variante mit Fall-Welle (Bäume, Kacheln).
+static func baked_material(sway: float = 0.0, height: float = 12.0, wave: bool = false) -> Material:
+	var key: String = "baked:%.3f:%.3f:%s" % [sway, height, wave]
 	if not _materials.has(key):
 		var mat: ShaderMaterial = ShaderMaterial.new()
-		mat.shader = _shader("baked", BAKED_SHADER)
+		mat.shader = (
+			_shader("baked_wave", wave_code(BAKED_SHADER))
+			if wave
+			else _shader("baked", BAKED_SHADER)
+		)
 		mat.set_shader_parameter("sway", sway)
 		mat.set_shader_parameter("sway_height", maxf(height, 0.01))
 		_materials[key] = mat
 	return _materials[key]
 
 
+## Material für Stümpfe und liegende Stämme (Konzept 0c.8): wie [method baked_material],
+## dazu Dither-Ausblenden zwischen [param fade_begin] und [param fade_end] m Abstand; mit
+## [param hide_range] lassen sich die Instanzen hide_from … hide_to−1 ausblenden
+## (abtransportierte Stämme). Jeder Aufruf liefert ein eigenes Material.
+static func debris_material(fade_begin: float, fade_end: float, hide_range: bool) -> ShaderMaterial:
+	var code: String = BAKED_SHADER.replace(
+		"shader_type spatial;\n",
+		"shader_type spatial;\n#define DIST_FADE\n" + ("#define HIDE_RANGE\n" if hide_range else "")
+	)
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = _shader("baked_debris_hide" if hide_range else "baked_debris", code)
+	mat.set_shader_parameter("sway", 0.0)
+	mat.set_shader_parameter("sway_height", 1.0)
+	mat.set_shader_parameter("fade_begin", fade_begin)
+	mat.set_shader_parameter("fade_end", fade_end)
+	return mat
+
+
 ## Laub-Material für eine Paket-Textur ([constant LEAF_SHADER]); [param sway] und
 ## [param height] wie bei [method baked_material].
 static func leaf_material(
-	texture: Texture2D, base: Color, alpha_cut: float = 0.5, sway: float = 0.0, height: float = 12.0
+	texture: Texture2D,
+	base: Color,
+	alpha_cut: float = 0.5,
+	sway: float = 0.0,
+	height: float = 12.0,
+	wave: bool = false
 ) -> ShaderMaterial:
 	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = _shader("leaf", LEAF_SHADER)
+	mat.shader = (
+		_shader("leaf_wave", wave_code(LEAF_SHADER)) if wave else _shader("leaf", LEAF_SHADER)
+	)
 	mat.set_shader_parameter("leaf_texture", texture)
 	mat.set_shader_parameter("base_color", base)
 	mat.set_shader_parameter("alpha_cut", alpha_cut)
@@ -269,6 +445,76 @@ static func leaf_material(
 	mat.set_shader_parameter("sway", sway)
 	mat.set_shader_parameter("sway_height", maxf(height, 0.01))
 	return mat
+
+
+## Gemeinsamer Toon-Shader der Szenen-Modelle ([constant SCENE_TOON_SHADER]), z. B. für
+## umgefärbte Figuren der Belegschaft.
+static func scene_toon_shader() -> Shader:
+	return _shader("scene_toon", SCENE_TOON_SHADER)
+
+
+## Rinden-Material ([constant BARK_SHADER]) zu einem Paket-Material, mit Wind wie das Laub.
+static func bark_material(src: StandardMaterial3D, sway: float, height: float) -> ShaderMaterial:
+	var key: String = "bark:%d:%.3f:%.3f" % [src.get_instance_id(), sway, height]
+	if not _materials.has(key):
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = _shader("bark", wave_code(BARK_SHADER))
+		mat.set_shader_parameter("albedo", src.albedo_color)
+		mat.set_shader_parameter("use_tex", src.albedo_texture != null)
+		if src.albedo_texture != null:
+			mat.set_shader_parameter("albedo_tex", src.albedo_texture)
+		mat.set_shader_parameter("toon_lit", 0.62)
+		mat.set_shader_parameter("sway", sway)
+		mat.set_shader_parameter("sway_height", maxf(height, 0.01))
+		_materials[key] = mat
+	return _materials[key] as ShaderMaterial
+
+
+## Setzt die Werte der Fall-Welle für [param inst] (MultiMesh mit Baum- bzw. Kachel-Mesh): Bei
+## Bedarf bekommt die Instanz eine eigene Kopie des Materials (material_override), Nah-
+## MultiMeshes mit mehreren Flächen eigene Flächen-Materialien ([method wave_mesh_copy]).
+static func apply_fall(inst: MultiMeshInstance3D, param: Vector4) -> void:
+	if inst.has_meta("fall_mats"):
+		for m: ShaderMaterial in inst.get_meta("fall_mats") as Array:
+			m.set_shader_parameter("fall_param", param)
+		return
+	var mat: ShaderMaterial = inst.material_override as ShaderMaterial
+	if mat == null:
+		if param.y <= 0.0 or inst.multimesh == null or inst.multimesh.mesh == null:
+			return
+		var base: ShaderMaterial = inst.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+		if base == null:
+			return
+		mat = base.duplicate() as ShaderMaterial
+		inst.material_override = mat
+	mat.set_shader_parameter("fall_param", param)
+
+
+## Kopie eines Baum-Meshes mit eigenen Flächen-Materialien für ein festes MultiMesh (Nah-
+## Bäume: Rinde und Laub); [param inst] merkt sich die Materialien für [method apply_fall].
+static func wave_mesh_copy(mesh: Mesh, inst: MultiMeshInstance3D) -> Mesh:
+	if mesh == null:
+		return null
+	var copy: Mesh = mesh.duplicate() as Mesh
+	var mats: Array = []
+	for s: int in copy.get_surface_count():
+		var src: ShaderMaterial = mesh.surface_get_material(s) as ShaderMaterial
+		if src != null:
+			var m: ShaderMaterial = src.duplicate() as ShaderMaterial
+			(copy as ArrayMesh).surface_set_material(s, m)
+			mats.append(m)
+	inst.set_meta("fall_mats", mats)
+	return copy
+
+
+## Shader-Code mit eingeschalteter Fall-Welle ([constant FALL_CODE]).
+static func wave_code(code: String) -> String:
+	return code.replace("shader_type spatial;\n", "shader_type spatial;\n#define FALL_WAVE\n")
+
+
+## true für Rollen mit Fall-Welle: Einzelbäume aller Stufen (Rollen „tree_…“).
+static func is_wave_role(role_name: String) -> bool:
+	return role_name.begins_with("tree_")
 
 
 static func _shader(key: String, code: String) -> Shader:
@@ -387,7 +633,8 @@ static func _textured(
 	s: Vector3,
 	recolor: Dictionary[String, Color],
 	sway: float,
-	height: float
+	height: float,
+	wave: bool = false
 ) -> ArrayMesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	for part: Dictionary in parts:
@@ -402,8 +649,10 @@ static func _textured(
 		if prefix != "" and sm != null:
 			var cut: float = sm.alpha_scissor_threshold if sm.alpha_scissor_threshold > 0.0 else 0.5
 			mesh.surface_set_material(
-				surf, leaf_material(sm.albedo_texture, recolor[prefix], cut, sway, height)
+				surf, leaf_material(sm.albedo_texture, recolor[prefix], cut, sway, height, wave)
 			)
+		elif wave and sm != null:
+			mesh.surface_set_material(surf, bark_material(sm, sway, height))
 		else:
 			mesh.surface_set_material(surf, src)
 	return mesh
@@ -414,7 +663,8 @@ static func _baked(
 	s: Vector3,
 	recolor: Dictionary[String, Color],
 	sway: float,
-	height: float
+	height: float,
+	wave: bool = false
 ) -> ArrayMesh:
 	var verts: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
@@ -466,7 +716,7 @@ static func _baked(
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	mesh.surface_set_material(0, baked_material(sway, height))
+	mesh.surface_set_material(0, baked_material(sway, height, wave))
 	return mesh
 
 

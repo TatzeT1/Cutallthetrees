@@ -1,15 +1,50 @@
 extends Node
-## Autoload „SaveManager“: dünne Hülle um [SaveStore] mit dem festen Pfad
-## user://savegame.json und der Systemuhr. Die Logik (atomar, Backup, Version,
+## Autoload „SaveManager“: dünne Hülle um [SaveStore] mit dem Pfad des aktiven Spielstand-
+## Platzes ([SaveSlots], seit der M5.5-Fix-Runde drei Plätze user://savegame_slot<n>.json; der
+## alte Einzelstand user://savegame.json wandert beim ersten Start nach Platz 1) und der
+## Systemuhr. Die Logik (atomar, Backup, Version,
 ## Migration) liegt in src/core/ und ist dort getestet.
 ##
 ## Autosave alle 30 s, beim Schließen und das Laden beim Start übernimmt der GameManager
 ## (src/autoload/game_manager.gd, Autosave-Uhr in [GameSession]); hier gibt es bewusst keine
 ## Timer und kein automatisches Laden.
 
-const DEFAULT_PATH: String = "user://savegame.json"
+const DEFAULT_PATH: String = "user://savegame_slot1.json"
+## Abschnitt/Schlüssel des aktiven Platzes in user://settings.cfg.
+const CFG_SECTION: String = "save"
+const CFG_SLOT: String = "slot"
 
 var store: SaveStore = SaveStore.new(DEFAULT_PATH)
+var slots: SaveSlots = SaveSlots.new("user://")
+## Aktiver Platz (1..SaveSlots.SLOT_COUNT).
+var active_slot: int = 1
+
+
+## Spielstand-Platz [param slot] aktivieren (Pfad wechselt, nichts wird geladen).
+func use_slot(slot: int) -> void:
+	active_slot = clampi(slot, 1, SaveSlots.SLOT_COUNT)
+	store = slots.store(active_slot)
+
+
+## Start der Partie des Spielers: alten Einzelstand migrieren, zuletzt aktiven Platz wählen.
+func prepare_player_slots(settings_path: String) -> void:
+	if slots.migrate_legacy():
+		print("SaveManager: alter Spielstand nach Platz 1 übernommen")
+	var cfg: ConfigFile = ConfigFile.new()
+	var slot: int = 1
+	if cfg.load(settings_path) == OK:
+		var v: Variant = cfg.get_value(CFG_SECTION, CFG_SLOT, 1)
+		if typeof(v) == TYPE_INT:
+			slot = v
+	use_slot(slot)
+
+
+## Merkt den aktiven Platz in der Einstellungsdatei (andere Abschnitte bleiben).
+func remember_slot(settings_path: String) -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(settings_path)
+	cfg.set_value(CFG_SECTION, CFG_SLOT, active_slot)
+	cfg.save(settings_path)
 
 
 ## Pfad ändern (Tests, Debug-Checkpoints).

@@ -1,0 +1,1158 @@
+{
+ "version": 1,
+ "sections": [
+  {
+   "id": "music",
+   "entries": [
+    {
+     "title": "Local Forecast - Elevator",
+     "author": "Kevin MacLeod (incompetech.com)",
+     "license": "CC BY 4.0",
+     "url": "https://incompetech.com",
+     "files": [
+      "assets/audio/music/incompetech_local_forecast_-_elevator.ogg"
+     ],
+     "license_url": "http://creativecommons.org/licenses/by/4.0/",
+     "attribution": "\"Local Forecast - Elevator\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+     "title": "Monkeys Spinning Monkeys",
+     "author": "Kevin MacLeod (incompetech.com)",
+     "license": "CC BY 4.0",
+     "url": "https://incompetech.com",
+     "files": [
+      "assets/audio/music/incompetech_monkeys_spinning_monkeys.ogg"
+     ],
+     "license_url": "http://creativecommons.org/licenses/by/4.0/",
+     "attribution": "\"Monkeys Spinning Monkeys\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+     "title": "Fluffing a Duck",
+     "author": "Kevin MacLeod (incompetech.com)",
+     "license": "CC BY 4.0",
+     "url": "https://incompetech.com",
+     "files": [
+      "assets/audio/music/incompetech_fluffing_a_duck.ogg"
+     ],
+     "license_url": "http://creativecommons.org/licenses/by/4.0/",
+     "attribution": "\"Fluffing a Duck\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+     "title": "Carefree",
+     "author": "Kevin MacLeod (incompetech.com)",
+     "license": "CC BY 4.0",
+     "url": "https://incompetech.com",
+     "files": [
+      "assets/audio/music/incompetech_carefree.ogg"
+     ],
+     "license_url": "http://creativecommons.org/licenses/by/4.0/",
+     "attribution": "\"Carefree\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+     "title": "Wallpaper",
+     "author": "Kevin MacLeod (incompetech.com)",
+     "license": "CC BY 4.0",
+     "url": "https://incompetech.com",
+     "files": [
+      "assets/audio/music/incompetech_wallpaper.ogg"
+     ],
+     "license_url": "http://creativecommons.org/licenses/by/4.0/",
+     "attribution": "\"Wallpaper\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+     "title": "Sneaky Snitch",
+     "author": "Kevin MacLeod (incompetech.com)",
+     "license": "CC BY 4.0",
+     "url": "https://incompetech.com",
+     "files": [
+      "assets/audio/music/incompetech_sneaky_snitch.ogg"
+     ],
+     "license_url": "http://creativecommons.org/licenses/by/4.0/",
+     "attribution": "\"Sneaky Snitch\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+     "title": "Elevator Music",
+     "author": "Pro Sensory",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/elevator-music",
+     "files": [
+      "assets/audio/music/oga_elevator_music_prosensory.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Elevator Music 2",
+     "author": "Pro Sensory",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/elevator-music-2",
+     "files": [
+      "assets/audio/music/oga_elevator_music2_prosensory.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Happy Adventure (loop)",
+     "author": "TinyWorlds",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/happy-adventure-loop",
+     "files": [
+      "assets/audio/music/oga_happy_adventure_tinyworlds.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Happy Clappy (loop)",
+     "author": "OwlishMedia",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/happy-clappy-loop",
+     "files": [
+      "assets/audio/music/oga_happy_clappy_owlishmedia.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ]
+  },
+  {
+   "id": "sfx",
+   "entries": [
+    {
+     "title": "Chainsaw Stihl MSA 200 C",
+     "author": "druki",
+     "license": "CC0 1.0",
+     "url": "https://freesound.org/people/druki/sounds/595765/",
+     "files": [
+      "assets/audio/sfx/chainsaw_druki.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "016_ArbolCayendose-003",
+     "author": "aabbccddee123",
+     "license": "CC0 1.0",
+     "url": "https://freesound.org/people/aabbccddee123/sounds/469441/",
+     "files": [
+      "assets/audio/sfx/tree_fall_aabbccddee123.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Powerful helicopter sound Bell 407 OK-ALB",
+     "author": "bzamecnik",
+     "license": "CC0 1.0",
+     "url": "https://freesound.org/people/bzamecnik/sounds/348991/",
+     "files": [
+      "assets/audio/sfx/helicopter_bzamecnik.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Tree chop, fall, thud",
+     "author": "kheetor",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/tree-chop-fall-thud",
+     "files": [
+      "assets/audio/sfx/chop_tree_fall_kheetor.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Buzzsaw sound effect",
+     "author": "Spring Spring",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/buzzsaw-sound-effect",
+     "files": [
+      "assets/audio/sfx/buzzsaw_springspring.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Helicopter SFX",
+     "author": "WuxiaScrub",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/helicopter-sfx",
+     "files": [
+      "assets/audio/sfx/heli_wuxiascrub.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Helicopter sounds",
+     "author": "aquinn",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/helicopter-sounds",
+     "files": [
+      "assets/audio/sfx/helicopter_aquinn.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Propeller (cartoon loop)",
+     "author": "Mish7913",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/propeller-cartoon-loop",
+     "files": [
+      "assets/audio/sfx/propeller_cartoon_mish7913.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "30 CC0 SFX loops",
+     "author": "rubberduck",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/30-cc0-sfx-loops",
+     "files": [
+      "assets/audio/sfx/loops_rubberduck/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Impact Sounds",
+     "author": "Kenney",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "files": [
+      "assets/audio/sfx/kenney_impact/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Interface Sounds",
+     "author": "Kenney",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl/assets/interface-sounds",
+     "files": [
+      "assets/audio/sfx/kenney_interface/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ]
+  },
+  {
+   "id": "ambience",
+   "entries": [
+    {
+     "title": "190314_0271_RainforestRoom",
+     "author": "4Cairnz",
+     "license": "CC0 1.0",
+     "url": "https://freesound.org/people/4Cairnz/sounds/474703/",
+     "files": [
+      "assets/audio/ambience/rainforest_4cairnz.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Birds in Rainforest – Volcanoes National Park (Hawaii) 1",
+     "author": "coalcon",
+     "license": "CC0 1.0",
+     "url": "https://freesound.org/people/coalcon/sounds/636072/",
+     "files": [
+      "assets/audio/ambience/rainforest_birds_coalcon.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "forest-bird (1)",
+     "author": "sama66",
+     "license": "CC0 1.0",
+     "url": "https://freesound.org/people/sama66/sounds/462137/",
+     "files": [
+      "assets/audio/ambience/forest_bird_sama66.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Birds and Wind (ambient)",
+     "author": "Spring Spring",
+     "license": "CC0 1.0",
+     "url": "https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth",
+     "files": [
+      "assets/audio/ambience/birds_wind_springspring.ogg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ]
+  },
+  {
+   "id": "models",
+   "entries": [
+    {
+     "title": "Stylized Nature MegaKit",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_nature/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Ultimate Animated Animals",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_animals/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Universal Animation Library",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_anim_library/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Animated Mech Pack",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_mechs/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Farm Buildings",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_farm/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Medieval Village MegaKit",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_medieval/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Ultimate Space Kit",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_space/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Ultimate Animated Character Pack",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_characters/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Car Kit",
+     "author": "Kenney (kenney.nl)",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl",
+     "files": [
+      "assets/vendor/kenney_car/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Nature Kit",
+     "author": "Kenney (kenney.nl)",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl",
+     "files": [
+      "assets/vendor/kenney_nature/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Blocky Characters 2.0",
+     "author": "Kenney (kenney.nl)",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl",
+     "files": [
+      "assets/vendor/kenney_blocky_characters/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Mini Characters",
+     "author": "Kenney (kenney.nl)",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl",
+     "files": [
+      "assets/vendor/kenney_mini_characters/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Survival Kit",
+     "author": "Kenney (kenney.nl)",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl",
+     "files": [
+      "assets/vendor/kenney_survival_kit/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Space Kit",
+     "author": "Kenney (kenney.nl)",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl",
+     "files": [
+      "assets/vendor/kenney_space_kit/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "KayKit Character Animations 1.1",
+     "author": "Kay Lousberg (KayKit)",
+     "license": "CC0 1.0",
+     "url": "https://kaylousberg.itch.io",
+     "files": [
+      "assets/vendor/kaykit_character_animations/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "KayKit Forest Nature Pack 1.0",
+     "author": "Kay Lousberg (KayKit)",
+     "license": "CC0 1.0",
+     "url": "https://kaylousberg.itch.io",
+     "files": [
+      "assets/vendor/kaykit_forest/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Axe",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza/m/W0UYZPYSXf",
+     "files": [
+      "assets/vendor/polypizza/axe_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Truck",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza/m/cXw6oiFtZ8",
+     "files": [
+      "assets/vendor/polypizza/truck_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Pickup Truck",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza/m/qn4grQgHm8",
+     "files": [
+      "assets/vendor/polypizza/pickup-truck_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Hand Saw",
+     "author": "CreativeTrio",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza/m/rbZHkFchEk",
+     "files": [
+      "assets/vendor/polypizza/hand-saw_CreativeTrio_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Chainsaw pole",
+     "author": "CreativeTrio",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza/m/2E38b8bNfm",
+     "files": [
+      "assets/vendor/polypizza/pole-chainsaw_CreativeTrio_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Helicopter",
+     "author": "Poly by Google",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza/m/cTzINMr0WdS",
+     "files": [
+      "assets/vendor/polypizza/helicopter_PolyByGoogle_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Helicopter\" by Poly by Google, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/cTzINMr0WdS)"
+    },
+    {
+     "title": "Airplane",
+     "author": "Poly by Google",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza/m/8ciDd9k8wha",
+     "files": [
+      "assets/vendor/polypizza/airplane_PolyByGoogle_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Airplane\" by Poly by Google, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/8ciDd9k8wha)"
+    },
+    {
+     "title": "Drone",
+     "author": "NateGazzard",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza/m/DNbUoMtG3H",
+     "files": [
+      "assets/vendor/polypizza/drone_NateGazzard_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Drone\" by NateGazzard, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/DNbUoMtG3H)"
+    },
+    {
+     "title": "Little Drone",
+     "author": "Nick Olson",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza/m/dJ9mjQQqDQJ",
+     "files": [
+      "assets/vendor/polypizza/drone_little_NickOlson_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Little Drone\" by Nick Olson, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/dJ9mjQQqDQJ)"
+    },
+    {
+     "title": "Dump truck",
+     "author": "jeremy",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza/m/1BpGYg14QGD",
+     "files": [
+      "assets/vendor/polypizza/dump-truck_jeremy_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Dump truck\" by jeremy, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/1BpGYg14QGD)"
+    },
+    {
+     "title": "Saw",
+     "author": "jeremy",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza/m/4inf1tGOi2A",
+     "files": [
+      "assets/vendor/polypizza/saw-chainsaw_jeremy_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Saw\" by jeremy, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/4inf1tGOi2A)"
+    },
+    {
+     "title": "Small Airplane",
+     "author": "Vojtěch Balák",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza/m/7cvx6ex-xfL",
+     "files": [
+      "assets/vendor/polypizza/small-airplane_VojtechBalak_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Small Airplane\" by Vojtěch Balák, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/7cvx6ex-xfL)"
+    },
+    {
+     "title": "Factory Kit 3.0",
+     "author": "Kenney",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl/assets/factory-kit",
+     "files": [
+      "assets/vendor/kenney_factory_kit/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "City Kit Industrial 2.0",
+     "author": "Kenney",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl/assets/city-kit-industrial",
+     "files": [
+      "assets/vendor/kenney_city_industrial/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Fantasy Town Kit 2.0",
+     "author": "Kenney",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl/assets/fantasy-town-kit",
+     "files": [
+      "assets/vendor/kenney_fantasy_town/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Furniture Kit",
+     "author": "Kenney",
+     "license": "CC0 1.0",
+     "url": "https://kenney.nl/assets/furniture-kit",
+     "files": [
+      "assets/vendor/kenney_furniture_kit/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Furniture Bits",
+     "author": "Kay Lousberg (KayKit)",
+     "license": "CC0 1.0",
+     "url": "https://kaylousberg.itch.io",
+     "files": [
+      "assets/vendor/kaykit_furniture_bits/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "City Builder Bits",
+     "author": "Kay Lousberg (KayKit)",
+     "license": "CC0 1.0",
+     "url": "https://kaylousberg.itch.io",
+     "files": [
+      "assets/vendor/kaykit_city_builder/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Resource Bits",
+     "author": "Kay Lousberg (KayKit)",
+     "license": "CC0 1.0",
+     "url": "https://kaylousberg.itch.io",
+     "files": [
+      "assets/vendor/kaykit_resource_bits/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Restaurant Bits",
+     "author": "Kay Lousberg (KayKit)",
+     "license": "CC0 1.0",
+     "url": "https://kaylousberg.itch.io",
+     "files": [
+      "assets/vendor/kaykit_restaurant_bits/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Ultimate Furniture",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_ultimate_furniture/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Ultimate House Interior",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_house_interior/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Survival Pack",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_survival/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Cars",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://quaternius.com",
+     "files": [
+      "assets/vendor/quaternius_cars/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Chimney",
+     "author": "Jarlan Perez",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_chimney_Jarlan-Perez_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Chimney\" by Jarlan Perez, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Chimney",
+     "author": "Pixel",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_chimney_Pixel_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Chimney\" by Pixel, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Circular Saw",
+     "author": "KelecikDev",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_circular_saw_KelecikDev_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Conveyor Belt",
+     "author": "Josh",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_conveyor_belt_Josh_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Conveyor Belt\" by Josh, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Conveyor Belt",
+     "author": "Sierra-Maple",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_conveyor_belt_Sierra-Maple_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Conveyor Belt\" by Sierra-Maple, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Crane",
+     "author": "J-Toastie",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_crane_J-Toastie_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Crane\" by J-Toastie, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Crane",
+     "author": "cg_world",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_crane_cg_world_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Crate",
+     "author": "BlenderVoyage",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_crate_BlenderVoyage_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Crate",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_crate_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Factory",
+     "author": "Poly by Google",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_factory_Poly-by-Google_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Factory\" by Poly by Google, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Factory",
+     "author": "Robert Schlyter",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_factory_Robert-Schlyter_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Factory\" by Robert Schlyter, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Forklift",
+     "author": "KolosStudios",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_forklift_KolosStudios_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Forklift\" by KolosStudios, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Generator",
+     "author": "KolosStudios",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_generator_KolosStudios_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Generator\" by KolosStudios, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Generator",
+     "author": "miro art studio",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_generator_miro_art_studio_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Generator\" by miro art studio, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Log Pile",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_log_pile_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Log Pile",
+     "author": "matt bower",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_log_pile_matt-bower_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Log Pile\" by matt bower, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Lumber",
+     "author": "K-H-Kash",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_lumber_K-H-Kash_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Lumber\" by K-H-Kash, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Market Stall",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_market_stall_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Pallet",
+     "author": "Jarlan Perez",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_pallet_Jarlan-Perez_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Pallet\" by Jarlan Perez, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Pallet",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_pallet_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Pipe",
+     "author": "J-Toastie",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_pipe_J-Toastie_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Pipe\" by J-Toastie, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Pipe",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_pipe_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Saw Blade",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_saw_blade_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Sawmill",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_sawmill_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Shipping Container",
+     "author": "KolosStudios",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_shipping_container_KolosStudios_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Shipping Container\" by KolosStudios, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Shipping Container",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_shipping_container_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Silo",
+     "author": "Poly by Google",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_silo_Poly-by-Google_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Silo\" by Poly by Google, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Silo",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_silo_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Tractor Trailer",
+     "author": "Poly by Google",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_tractor_trailer_Poly-by-Google_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Tractor Trailer\" by Poly by Google, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Warehouse",
+     "author": "Lavender Harmony",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_warehouse_Lavender-Harmony_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Warehouse\" by Lavender Harmony, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Wood Planks",
+     "author": "Justin Randall",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_wood_planks_Justin-Randall_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Wood Planks\" by Justin Randall, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    },
+    {
+     "title": "Wood Planks",
+     "author": "Quaternius",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_wood_planks_Quaternius_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Workbench",
+     "author": "Kenney",
+     "license": "CC0 1.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_workbench_Kenney_CC0*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Workbench",
+     "author": "sirkitree",
+     "license": "CC BY 3.0",
+     "url": "https://poly.pizza",
+     "files": [
+      "assets/vendor/polypizza_factory/polypizza_workbench_sirkitree_CC-BY*"
+     ],
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution": "\"Workbench\" by sirkitree, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza)"
+    }
+   ]
+  },
+  {
+   "id": "textures",
+   "entries": [
+    {
+     "title": "Grass004",
+     "author": "ambientCG (Lennart Demes)",
+     "license": "CC0 1.0",
+     "url": "https://ambientcg.com/view?id=Grass004",
+     "files": [
+      "assets/textures/ambientcg/Grass004/*",
+      "assets/textures/ambientcg/LICENSE.txt"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Ground037",
+     "author": "ambientCG (Lennart Demes)",
+     "license": "CC0 1.0",
+     "url": "https://ambientcg.com/view?id=Ground037",
+     "files": [
+      "assets/textures/ambientcg/Ground037/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Ground111",
+     "author": "ambientCG (Lennart Demes)",
+     "license": "CC0 1.0",
+     "url": "https://ambientcg.com/view?id=Ground111",
+     "files": [
+      "assets/textures/ambientcg/Ground111/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Rock030",
+     "author": "ambientCG (Lennart Demes)",
+     "license": "CC0 1.0",
+     "url": "https://ambientcg.com/view?id=Rock030",
+     "files": [
+      "assets/textures/ambientcg/Rock030/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title": "Bodenhelligkeit (aus Ground037, Grass004, Ground111, Rock030)",
+     "author": "ambientCG (Lennart Demes)",
+     "license": "CC0 1.0",
+     "url": "https://ambientcg.com",
+     "files": [
+      "assets/textures/ground/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ]
+  },
+  {
+   "id": "fonts",
+   "entries": [
+    {
+     "title": "Fredoka",
+     "author": "The Fredoka Project Authors",
+     "license": "SIL OFL 1.1",
+     "url": "https://github.com/google/fonts/tree/main/ofl/fredoka",
+     "files": [
+      "assets/fonts/Fredoka-*",
+      "assets/fonts/OFL-Fredoka.txt"
+     ],
+     "license_url": "https://openfontlicense.org",
+     "license_file": "assets/fonts/OFL-Fredoka.txt"
+    },
+    {
+     "title": "Baloo 2",
+     "author": "The Baloo Project Authors",
+     "license": "SIL OFL 1.1",
+     "url": "https://github.com/google/fonts/tree/main/ofl/baloo2",
+     "files": [
+      "assets/fonts/Baloo2-*",
+      "assets/fonts/OFL-Baloo2.txt"
+     ],
+     "license_url": "https://openfontlicense.org",
+     "license_file": "assets/fonts/OFL-Baloo2.txt"
+    }
+   ]
+  },
+  {
+   "id": "own",
+   "entries": [
+    {
+     "title_key": "LICENSE_OWN_TITLE",
+     "author_key": "LICENSE_OWN_AUTHOR",
+     "license": "CC0 1.0",
+     "files": [
+      "assets/icons/*",
+      "assets/audio/sfx/gen/*",
+      "icon.svg"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title_key": "LICENSE_UI_ART_TITLE",
+     "author_key": "LICENSE_UI_ART_AUTHOR",
+     "license": "CC0 1.0",
+     "files": [
+      "assets/ui/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+   ]
+  }
+ ]
+}

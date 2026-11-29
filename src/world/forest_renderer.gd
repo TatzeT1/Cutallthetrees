@@ -1,70 +1,48 @@
 class_name ForestRenderer
 extends Node3D
-## Rendert den Wald aller Aufstiegsstufen (Plan 3.4, M3 Teil B) mit den Modellen der
-## Asset-Schicht ([AssetMap], [AssetMeshes]). Die Welt ist maßstabsgetreu und um den
-## Ursprung zentriert; was gerodet ist, entscheidet überall dasselbe [ClearingPattern]
-## (reine Funktion von gefällt und seed, Fischgräte von der Mitte nach außen).
+## Rendert den Wald um die Kamera (Plan 3.4; seit M5.5 Teil 1 frei begehbar, Konzept 1.3)
+## mit den Modellen der Asset-Schicht ([AssetMap], [AssetMeshes]). Die Welt ist
+## maßstabsgetreu; was gerodet ist, entscheidet überall dasselbe [ClearingPattern] (reine
+## Funktion von gefällt und seed, Fischgräte vom Ursprung nach außen).
 ##
-## Ebenen (Clipmap, jede mit eigener Sichtweite über visibility_range, dadurch weiche
-## Übergänge beim Aufstieg):
-## - **Einzelbäume** im Kreis [constant FOREST_RADIUS] (1 Instanz = 1 Baum, reale Dichte,
-##   Rang nach dem Muster, genau `gefällt` Ränge sind gefällt). Baumarten aus
-##   `tree_variants`; nah (bis [constant NEAR_RADIUS] um die Kamera, dynamisch)
-##   Quaternius-Bäume, mittel Kenney-Bäume je Chunk, fern ein Kenney-Baum für alle Arten.
-##   Dazu Stümpfe und Stämme aus den Paketen und Unterholz (Farne, Pflanzen, Büsche,
-##   Blumen) im Nahbereich, das mit der Rodung verschwindet.
-## - **Baumgruppen-Kacheln** ([ForestTiles], ab Stufe 3 im Bild): vier Ringe mit
-##   Kachelgrößen 24 m … 311 m bis 17 km Entfernung; nah eine Gruppe aus Paket-Kronen,
-##   fern ein gewellter Kronendach-Hügel. Die Höhe wird mit der Kachelgröße übertrieben
-##   (Diorama-Look), damit der Waldrand auch aus der Höhe plastisch bleibt.
+## Ebenen (jede mit eigener Sichtweite über visibility_range):
+## - **Einzelbäume** ([ForestStreamer], Kind-Node): Chunks im Umkreis von bis zu 360 m um
+##   die Kamera, 1 Instanz = 1 Baum bei realer Dichte.
+## - **Baumgruppen-Kacheln** ([ForestTiles]): drei Ebenen mit Kachelgrößen 24 m … 311 m in
+##   quadratischen Blöcken um die Kamera bis 17 km; jede Ebene spart innen ein Loch für die
+##   nächstfeinere aus (innen beginnt die erste Ebene am Einzelbaum-Radius). Nah eine Gruppe
+##   aus Paket-Kronen, fern ein gewellter Kronendach-Hügel; die Höhe wird mit der
+##   Kachelgröße übertrieben (Diorama-Look).
 ## - **Boden-Shader** als Kronendach-Impostor bis zum Horizont: Kronen-Muster über alle
 ##   Größenordnungen, Rodungsfläche mit Stümpfen und Feldern, dunkle Kante am Waldrand,
-##   stilisierter Amazonas-Umriss mit Flüssen, Savanne, Anden und Atlantik.
+##   stilisierter Amazonas-Umriss mit Flüssen, Savanne, Anden und Atlantik. Er bekommt den
+##   Render-Ursprung ([WorldOrigin]) als Uniform und rechnet in Weltkoordinaten.
+## - **Gelände** (M5.5 Teil 2, [Terrain]): der Boden ist eine Geometrie-Clipmap
+##   ([TerrainClipmap]) mit der Höhe aus dem Shader, dahinter das flache Polar-Netz; Bäume,
+##   Stümpfe, Steine und Kacheln sitzen auf der Geländehöhe. Dazu der Wasserspiegel
+##   ([WaterSurface]) und Grasbüschel um die Kamera ([GrassField]).
 ##
-## instance_count bleibt fest; die Rodung setzt nur visible_instance_count, weil die
-## Instanzen je MultiMesh nach Rang sortiert sind (Plan 1.4).
+## Alle Positionen sind lokal zum Render-Ursprung; [method shift_origin] verschiebt alles.
 
-## Ergebnis eines Picking-Strahls. FOREST = ein Waldstück (ab Stufe 3, Plan 3.4).
+## Ergebnis eines Picking-Strahls. FOREST = ein Waldstück (aus der Höhe, Plan 3.4).
 enum PickKind { NONE, TREE, GROUND, FOREST }
 
-## Radius der Einzelbäume (m). Bei realer Dichte ~28.000 Bäume.
-const FOREST_RADIUS: float = 360.0
-## Baumfreie Start-Lichtung (m, als Fläche; die Form folgt dem Muster).
-const CLEARING_RADIUS: float = 8.0
 const LAYOUT_SEED: int = 20261128
 ## Ziel (Bäume im ganzen Wald), falls keins übergeben wird (balance.json: target_trees).
 const DEFAULT_TARGET: float = 3.9e11
-## Nah-Modelle (Quaternius) für stehende Bäume bis zu diesem Abstand von der Kamera.
-const NEAR_RADIUS: float = 28.0
-const NEAR_CAPACITY: int = 420
-## Bis hierhin werfen die Nah-Modelle selbst Schatten; dahinter (bis [constant NEAR_RADIUS])
-## wirft das Mittel-Modell als reiner Schatten-Stellvertreter den Schatten (spart ~3.000
-## Dreiecke je Baum im Schattenpass).
-const NEAR_SHADOW_RADIUS: float = 16.0
-## Mittel-Modelle bis zu diesem Chunk-Abstand, dahinter das Fern-Modell.
-const LOD_DISTANCE: float = 110.0
-const FAR_RANGE: float = 5000.0
-const STUMP_RANGE: float = 150.0
-const UNDERGROWTH_RANGE: float = 55.0
-const UNDERGROWTH_RADIUS: float = 240.0
-const UNDERGROWTH_SPACING: float = 4.6
-## Jeder n-te gefällte Baum liegt als Stamm neben seinem Stumpf.
-const LOG_EVERY: int = 9
-## So viele zuletzt gefällte Bäume merkt sich der Renderer für Effekte.
-const FELLED_MEMORY: int = 64
-## Bodenpunkt-Picking: so nah (m) muss ein stehender Baum am Treffpunkt sein.
-const GROUND_SNAP: float = 3.0
-## Kachel-Ebenen: Kantenlänge, innerer und äußerer Radius (m).
-const TILE_LEVELS: Array[Vector3] = [
-	Vector3(24.0, 360.0, 1300.0),
-	Vector3(86.4, 1300.0, 4680.0),
-	Vector3(311.0, 4680.0, 16850.0),
+## Kachel-Ebenen: Kantenlänge und äußerer Radius (m); innen schließt die feinere Ebene an.
+const TILE_LEVELS: Array[Vector2] = [
+	Vector2(24.0, 1300.0),
+	Vector2(86.4, 4680.0),
+	Vector2(311.0, 16850.0),
 ]
 ## Kachel-Ebene 0 entspricht 24 m; höhere Ebenen werden mit √(Größe) überhöht.
 const TILE_BASE: float = 24.0
 ## Sichtweiten der Kacheln als Vielfaches der Kachelgröße (nah / fern).
 const TILE_NEAR_K: float = 14.0
 const TILE_FAR_K: float = 72.0
+## Kacheln am Lochrand neu filtern, wenn sich die Kamera so viele Kachelgrößen bewegt hat.
+const TILE_REFILTER: float = 1.0
 ## Kleinste halbe Kantenlänge des Bodens (m); in der Höhe wächst er mit der Fernebene.
 const GROUND_HALF_MIN: float = 4500.0
 const GROUND_SEGMENTS: int = 192
@@ -75,61 +53,78 @@ const EARTH_RADIUS: float = 6371000.0
 ## multipliziert COLOR immer mit der Instanzfarbe (ohne Farbpuffer: 0), deshalb bleibt
 ## der Farbpuffer an und weiß.
 const FLOATS_T: int = 20
+## Höchstens so viele fertig berechnete Kachel-Blöcke übernimmt der Hauptthread je Bild.
+const TILE_APPLY_PER_FRAME: int = 3
 
 const GROUND_SHADER_PATH: String = "res://src/world/shaders/forest_ground.gdshader"
 
-var layout: ForestLayout
-var clearing: ForestClearing
 var pattern: ClearingPattern
+var terrain: Terrain
+var cells: ForestCells
 var map: AssetMap
+var origin: WorldOrigin
+var hand: HandFelled
+var streamer: ForestStreamer
 var tiles: Array[ForestTiles] = []
 var lod_enabled: bool = true
-## Dreiecke je Modell (für Benchmark und Tests).
-var near_triangles: int = 0
-var far_triangles: int = 0
-var stump_triangles: int = 0
-## Zuletzt gesetzter Fortschritt (Bäume laut Spielstand).
+## Wirksam gefällt fürs Muster (ohne Start-Lichtung, ohne von Hand gefällte Bäume).
 var felled_trees: float = 0.0
+## Fall-Welle (M5.5 Teil 4, [FallWave]): Fenster (Bäume) und Rate (Bäume/s); 0 = Sprung.
+var fall_window: float = 0.0
+var fall_rate: float = 0.0
 ## Rodungsradius des Musters für den Boden (m), inkl. Start-Lichtung.
 var clear_radius: float = 0.0
 
-var _mid: Array[MultiMeshInstance3D] = []  # Index c * Arten + Art (null = leer)
-var _far: Array[MultiMeshInstance3D] = []
-var _stumps: Array[MultiMeshInstance3D] = []  # Index c * Stumpfarten + Art
-var _logs: Array[MultiMeshInstance3D] = []
-var _stump_ranks: Array[PackedInt32Array] = []
-var _log_ranks: Array[PackedInt32Array] = []
-var _near: Array[MultiMeshInstance3D] = []  # je Art, dynamisch, bis NEAR_SHADOW_RADIUS
-var _near_outer: Array[MultiMeshInstance3D] = []  # je Art, ohne Schatten, dahinter
-var _near_proxy: Array[MultiMeshInstance3D] = []  # je Art, Mittel-Modell, nur Schatten
-var _near_chunks: Dictionary[int, bool] = {}
-var _near_ids: PackedInt32Array = PackedInt32Array()
-var _near_eye: Vector3 = Vector3(INF, INF, INF)
-var _near_felled: int = -1
-var _under: Array[MultiMeshInstance3D] = []  # Index c * Arten + Art
-var _under_ranks: Array[PackedFloat64Array] = []  # aufsteigend
-var _tile_near: Array[Array] = []  # je Ebene: Array[MultiMeshInstance3D]
-var _tile_far: Array[Array] = []
-var _leaf_tints: PackedColorArray = PackedColorArray()
+var _tile_grids: Array[StreamGrid] = []
+var _tile_views: Array[Dictionary] = []  # je Ebene: Vector2i -> TileView
+var _tile_free: Array[Array] = []  # je Ebene: freie TileViews
+var _tile_near_mesh: Mesh
+var _tile_far_mesh: Mesh
+var _tile_cam: Vector2 = Vector2(INF, INF)
+var _tile_inner0: float = -1.0
+## Block-Inhalte entstehen im WorkerThreadPool (M5.5 Teil 6: die Kachel-Prüfung gegen Wasser,
+## Steilhang und Flüsse kostete im Gebirge bis ~40 ms je Block auf dem Hauptthread).
+## Schlüssel "Ebene|x|z" -> [Task-ID, Ebene, Block-Schlüssel, Ergebnis-Array].
+var _tile_tasks: Dictionary[String, Array] = {}
+var _cam_wx: float = 0.0
+var _cam_wz: float = 0.0
 var _ground_mat: ShaderMaterial
 var _ground: MeshInstance3D
+var _clipmap: TerrainClipmap
+var _water: WaterSurface
+var _grass: GrassField
 var _built: bool = false
-var _start_trees: float = 0.0
-## Nah-Modell je Baumart (auch für die Fall-Animation).
-var _near_meshes: Array[Mesh] = []
-var _mid_meshes: Array[Mesh] = []
-## Seit dem letzten [method take_felled] gefällte Bäume (älteste zuerst, höchstens
-## [constant FELLED_MEMORY]).
-var _fresh_felled: PackedInt32Array = PackedInt32Array()
+
+
+## Eine geladene Kachel-Gruppe (Block) mit Nah- und Fern-MultiMesh.
+class TileView:
+	extends RefCounted
+	var key: Vector2i = Vector2i.ZERO
+	var block: ForestTiles.Block
+	var near: MultiMeshInstance3D
+	var far: MultiMeshInstance3D
+	## Geschriebene Ränge (absteigend) nach dem Loch-Filter, je Nah- und Fern-MultiMesh. Ob eine
+	## Kachel als Nah-Gruppe oder als Kronendach-Hügel gezeichnet wird, entscheidet ihr eigener
+	## Abstand (nicht der des Blocks: ein Block ist bis 5 km groß).
+	var ranks: PackedFloat64Array = PackedFloat64Array()
+	var ranks_far: PackedFloat64Array = PackedFloat64Array()
+	## Geschriebene Kacheln (Indizes im Block), gleiche Reihenfolge wie die Ränge.
+	var ids_near: PackedInt32Array = PackedInt32Array()
+	var ids_far: PackedInt32Array = PackedInt32Array()
+	## Kamera (Welt) beim letzten Filtern; INF = ungefiltert voll geschrieben.
+	var filtered_at: Vector2 = Vector2(INF, INF)
+	var filtered: bool = false
+	## Shader-Werte der Fall-Welle gesetzt (Kacheln sinken ein).
+	var wave_on: bool = false
 
 
 ## Ergebnis von [method pick].
 class Pick:
 	extends RefCounted
 	var kind: PickKind = PickKind.NONE
-	## Baum-ID bei [constant PickKind.TREE], sonst -1.
-	var tree: int = -1
-	## Treffpunkt in Weltkoordinaten.
+	## Getroffener Baum bei [constant PickKind.TREE], sonst null.
+	var tree: ForestCells.TreeInfo = null
+	## Treffpunkt (lokal).
 	var point: Vector3 = Vector3.ZERO
 	var distance: float = INF
 
@@ -139,120 +134,157 @@ func _ready() -> void:
 		build()
 
 
-## Baut Muster, Einzelbäume, Kacheln und Boden (einmalig; [method _ready] ruft es auf).
+## Einzelbaum-Gitter für die Asset-Schicht (Baumarten und Unterholz aus [param p_map]).
+static func make_cells(
+	p_map: AssetMap, seed_value: int = LAYOUT_SEED, target: float = DEFAULT_TARGET
+) -> ForestCells:
+	var specs: Array[Vector3] = []
+	for v: AssetMap.TreeVariant in p_map.tree_variants:
+		specs.append(Vector3(v.weight, v.stretch_min, v.stretch_max))
+	return ForestCells.new(
+		ClearingPattern.shared(seed_value, target),
+		seed_value,
+		specs,
+		AssetMap.weights_of(p_map.undergrowth),
+		Terrain.shared(seed_value)
+	)
+
+
+## Baut Muster, Streamer, Kachel-Ebenen und Boden (einmalig; [method _ready] ruft es auf).
+## [param p_origin] und [param p_hand] teilt die Welt mit Spieler und Fällen.
 func build(
-	radius: float = FOREST_RADIUS, seed_value: int = LAYOUT_SEED, target: float = DEFAULT_TARGET
+	p_origin: WorldOrigin = null,
+	p_hand: HandFelled = null,
+	seed_value: int = LAYOUT_SEED,
+	target: float = DEFAULT_TARGET
 ) -> void:
 	if _built:
 		return
 	_built = true
 	map = AssetMap.shared()
 	pattern = ClearingPattern.shared(seed_value, target)
-	_start_trees = ForestLayout.start_trees(CLEARING_RADIUS)
-	var specs: Array[Vector3] = []
-	for v: AssetMap.TreeVariant in map.tree_variants:
-		specs.append(Vector3(v.weight, v.stretch_min, v.stretch_max))
-	layout = ForestLayout.new()
-	layout.build(radius, CLEARING_RADIUS, seed_value, ForestLayout.REAL_SPACING, 16, pattern, specs)
-	clearing = ForestClearing.new(layout)
-	_make_tints(seed_value)
+	terrain = Terrain.shared(seed_value)
+	cells = make_cells(map, seed_value, target)
+	origin = p_origin if p_origin != null else WorldOrigin.new()
+	hand = p_hand if p_hand != null else HandFelled.new()
+	streamer = ForestStreamer.new()
+	streamer.name = "Streamer"
+	streamer.build(cells, origin, hand)
+	add_child(streamer)
 	_build_ground()
-	_build_trees()
-	_build_undergrowth(seed_value)
-	_build_tiles(seed_value)
+	_tile_near_mesh = ClumpMeshes.near_clump(map)
+	_tile_far_mesh = ClumpMeshes.far_clump(map.leaf_tints)
+	for level: int in TILE_LEVELS.size():
+		var spec: Vector2 = TILE_LEVELS[level]
+		tiles.append(ForestTiles.new(spec.x, pattern, seed_value + 101 * (level + 1), terrain))
+		_tile_grids.append(StreamGrid.new(tiles[level].block_size(), 0.5))
+		_tile_views.append({})
+		_tile_free.append([])
 	_apply_felled()
 
 
-## Setzt den Rodungszustand aus dem Fortschritt. [param _thresholds] (Stufengrenzen) wird
-## nicht mehr gebraucht, weil die Welt maßstabsgetreu ist; bleibt für die Aufrufer.
-func set_felled_trees(felled: float, _thresholds: PackedFloat64Array = []) -> void:
-	felled_trees = felled if felled > 0.0 and is_finite(felled) else 0.0
+## Bäume, die die Start-Lichtung ausmacht.
+func start_trees() -> float:
+	return cells.start_trees
+
+
+## Setzt den Rodungszustand: [param pattern_felled] = wirksam gefällt fürs Muster
+## ([method HandFelled.pattern_felled]).
+## [param win] / [param rate]: Fenster der Fall-Welle ([method FallWave.window]); 0 = Sprung.
+func set_felled_trees(pattern_felled: float, win: float = 0.0, rate: float = 0.0) -> void:
+	felled_trees = pattern_felled if pattern_felled > 0.0 and is_finite(pattern_felled) else 0.0
+	fall_window = win if win > 0.0 and is_finite(win) else 0.0
+	fall_rate = rate if fall_window > 0.0 else 0.0
 	_apply_felled()
 
 
-## Strahl gegen den Wald. [param individual] = true (Stufe 1–2): erst Kronen und Stämme
-## der Einzelbäume, sonst der Boden mit dem nächsten stehenden Baum in
-## [constant GROUND_SNAP] m. false (ab Stufe 3): Der Strahl trifft den gekrümmten Boden;
-## steht dort Wald, ist es ein Waldstück ([constant PickKind.FOREST]).
+## Fall-Welle für das Bild (jedes Bild): [param pattern_disp] = für die Anzeige geglättetes
+## „gefällt“ fürs Muster. Einzelbäume kippen, Kacheln sinken ein.
+func update_wave(pattern_disp: float) -> void:
+	if streamer == null:
+		return
+	var f: float = pattern_disp + cells.start_trees
+	streamer.update_wave(f)
+	var w: float = fall_window
+	for level: int in _tile_views.size():
+		for view: TileView in _tile_views[level].values():
+			var on: bool = (
+				w > 0.0
+				and (
+					FallWave.has_falling(view.ranks, f, w)
+					or FallWave.has_falling(view.ranks_far, f, w)
+				)
+			)
+			if not on and not view.wave_on:
+				continue
+			view.wave_on = on
+			var style: float = float(streamer.wave_style)
+			for pair: Array in [[view.near, view.ranks], [view.far, view.ranks_far]]:
+				var mmi: MultiMeshInstance3D = pair[0]
+				var desc: PackedFloat64Array = pair[1]
+				var p: Vector2 = FallWave.params(desc, f, w) if on else Vector2.ZERO
+				AssetMeshes.apply_fall(mmi, Vector4(p.x, p.y, style, 1.0))
+
+
+## Wirksam gefällt inkl. Start-Lichtung (Rang-Schwelle aller Ebenen).
+func felled_eff() -> float:
+	return felled_trees + cells.start_trees
+
+
+## Strahl (lokal) gegen den Wald. [param individual] = true: erst Kronen und Stämme der
+## Einzelbäume, sonst der Boden. false (aus der Höhe): Der Strahl trifft den gekrümmten
+## Boden; steht dort Wald, ist es ein Waldstück ([constant PickKind.FOREST]).
 func pick(from: Vector3, dir: Vector3, reach: float, individual: bool = true) -> Pick:
 	var p: Pick = Pick.new()
 	var d: Vector3 = dir.normalized()
 	if individual:
-		var hit: ForestLayout.Hit = layout.ray_tree(from, d, reach, clearing.is_standing)
-		if hit.tree >= 0:
+		var hit: ForestCells.Hit = streamer.pick(from, d, reach)
+		if hit.tree != null:
 			p.kind = PickKind.TREE
 			p.tree = hit.tree
 			p.point = hit.point
 			p.distance = hit.distance
 			return p
-	var t: float = ground_hit_distance(from, d)
+	var t: float = (
+		terrain.ray_hit(origin.x, origin.z, from, d, reach)
+		if individual
+		else ground_hit_distance(from, d)
+	)
 	if t < 0.0 or t > reach:
 		return p
 	p.point = from + d * t
 	p.distance = t
-	var flat: Vector2 = Vector2(p.point.x, p.point.z)
-	if individual and flat.length() < layout.radius_max:
-		var near: int = layout.nearest_tree(p.point, GROUND_SNAP, clearing.is_standing)
-		if near >= 0:
-			p.kind = PickKind.TREE
-			p.tree = near
-		else:
-			p.kind = PickKind.GROUND
-		return p
-	p.kind = PickKind.FOREST if is_forest_at(flat) else PickKind.GROUND
+	var wx: float = origin.world_x(p.point)
+	var wz: float = origin.world_z(p.point)
+	p.kind = PickKind.FOREST if not individual and is_forest_at(wx, wz) else PickKind.GROUND
 	return p
 
 
-## Abstand entlang des Strahls bis zum Boden auf der Erdkugel (−1 ohne Treffer). In
-## 64-Bit-Skalaren gerechnet, damit es auch aus 400 km Höhe genau ist.
+## Abstand entlang des Strahls bis zum Boden auf der Erdkugel unter dem Strahl-Ursprung (−1
+## ohne Treffer). In 64-Bit-Skalaren gerechnet, damit es auch aus 400 km Höhe genau ist.
 static func ground_hit_distance(from: Vector3, dir: Vector3) -> float:
-	var ox: float = from.x
 	var oy: float = from.y
-	var oz: float = from.z
 	var dx: float = dir.x
 	var dy: float = dir.y
 	var dz: float = dir.z
-	var b: float = ox * dx + (oy + EARTH_RADIUS) * dy + oz * dz
-	var c: float = ox * ox + oz * oz + oy * oy + 2.0 * oy * EARTH_RADIUS
-	var disc: float = b * b - c
-	if disc < 0.0:
+	var b: float = (oy + EARTH_RADIUS) * dy
+	var c: float = oy * oy + 2.0 * oy * EARTH_RADIUS
+	var a: float = dx * dx + dy * dy + dz * dz
+	var disc: float = b * b - a * c
+	if disc < 0.0 or a <= 0.0:
 		return -1.0
-	var t: float = -b - sqrt(disc)
+	var t: float = (-b - sqrt(disc)) / a
 	return t if t >= 0.0 else -1.0
 
 
-## true, wenn am Bodenpunkt noch Wald steht (Muster, aktueller Fortschritt).
-func is_forest_at(flat: Vector2) -> bool:
-	return pattern.effective_radius(flat) >= clear_radius
+## Geländehöhe (m) unter der lokalen Position [param local].
+func ground_y(local: Vector3) -> float:
+	return terrain.height(origin.world_x(local), origin.world_z(local))
 
 
-## Macht [param tree] zum nächsten Baum, der fällt (angeklickt), und schreibt die
-## betroffenen Chunks neu.
-func promote(tree: int) -> void:
-	var touched: PackedInt32Array = clearing.promote(tree)
-	for c: int in touched:
-		_write_chunk(c)
-	if not touched.is_empty():
-		_near_felled = -1
-		_update_counts()
-
-
-## Position für die schwebende Zahl eines Baums (über der Krone).
-func feedback_position(tree: int) -> Vector3:
-	return layout.crown_top(tree)
-
-
-## Größter Radius (m), in dem man zwischen Stümpfen läuft, ohne durch Stämme zu gehen.
-func walk_radius() -> float:
-	return maxf(layout.edge_distance(clearing.felled_count) - 1.2, CLEARING_RADIUS - 1.5)
-
-
-func standing_count() -> int:
-	return clearing.standing_count()
-
-
-func tree_count() -> int:
-	return layout.tree_count
+## true, wenn am Weltpunkt (wx, wz) noch Wald steht (Muster, aktueller Fortschritt).
+func is_forest_at(wx: float, wz: float) -> bool:
+	return pattern.effective_radius(Vector2(wx, wz)) >= clear_radius
 
 
 ## Kachelgröße (m) der Ebene [param level] (0-basiert); 0 außerhalb.
@@ -260,27 +292,79 @@ func tile_size(level: int) -> float:
 	return TILE_LEVELS[level].x if level >= 0 and level < TILE_LEVELS.size() else 0.0
 
 
-## Stehende Kacheln der Ebene [param level] (für Tests und Benchmark).
+## Stehende (gezeichnete) Kacheln der Ebene [param level] (für Tests und Benchmark).
 func visible_tiles(level: int) -> int:
-	if level < 0 or level >= tiles.size():
+	if level < 0 or level >= _tile_views.size():
 		return 0
-	var f_eff: float = felled_trees + _start_trees
 	var total: int = 0
-	for c: int in tiles[level].chunk_count():
-		total += tiles[level].visible_count(c, f_eff)
+	for view: TileView in _tile_views[level].values():
+		total += view.near.multimesh.visible_instance_count if view.near.visible else 0
+		total += view.far.multimesh.visible_instance_count if view.far.visible else 0
 	return total
 
 
-## Boden folgt der Kamera (waagerecht) und reicht bis zur Fernebene [param far]; die
-## Nah-Modelle folgen ebenfalls der Kamera.
-func follow_view(eye: Vector3, far: float) -> void:
+## Stehende Einzelbäume in geladenen Chunks.
+func standing_count() -> int:
+	return streamer.standing_count()
+
+
+func tree_count() -> int:
+	return streamer.tree_count()
+
+
+## Boden, Einzelbäume und Kacheln folgen der Kamera ([param eye] lokal); [param far] =
+## Fernebene, [param height] = Augenhöhe über Grund.
+func follow_view(eye: Vector3, far: float, height: float) -> void:
 	if _ground == null:
 		return
 	var half: float = maxf(GROUND_HALF_MIN, far * 1.05)
 	_ground.position = Vector3(eye.x, 0.0, eye.z)
 	_ground.scale = Vector3(half, 1.0, half)
-	if eye.distance_to(_near_eye) > 1.0 or _near_felled != clearing.felled_count:
-		_refresh_near(eye)
+	_clipmap.follow(eye)
+	_water.follow(eye, far, height, origin)
+	_grass.follow(eye, height, origin)
+	_cam_wx = origin.world_x(eye)
+	_cam_wz = origin.world_z(eye)
+	streamer.follow(eye, height)
+	_ground_mat.set_shader_parameter("trees_radius", streamer.radius)
+	_ground_mat.set_shader_parameter("world_origin", Vector2(origin.x, origin.z))
+	_ground_mat.set_shader_parameter("clip_outer", _clipmap.covered_square())
+	_follow_tiles()
+
+
+## Baut alles im Umkreis sofort (Start, Teleport, Screenshots).
+func flush() -> void:
+	streamer.flush()
+	_tile_cam = Vector2(INF, INF)
+	_follow_tiles()
+	_collect_tiles(1 << 30)
+
+
+## Noch ausstehende Kachel-Blöcke (Tests).
+func pending_tile_blocks() -> int:
+	return _tile_tasks.size()
+
+
+## Der Render-Ursprung wurde um [param delta] verlagert.
+func shift_origin(delta: Vector3) -> void:
+	streamer.shift_origin(delta)
+	for level: int in _tile_views.size():
+		for view: TileView in _tile_views[level].values():
+			_place_tile(level, view)
+	if _ground != null:
+		_ground.position -= delta
+		_ground_mat.set_shader_parameter("world_origin", Vector2(origin.x, origin.z))
+		_clipmap.follow(_ground.position)
+
+
+## Entlädt alle Einzelbaum-Chunks und Kacheln (Teleport).
+func clear_all() -> void:
+	streamer.clear_all()
+	for level: int in _tile_views.size():
+		for key: Vector2i in _tile_views[level].keys():
+			_unload_tile(level, key)
+		_tile_grids[level].clear()
+	_tile_cam = Vector2(INF, INF)
 
 
 ## Material des Bodens (Wolkenschatten und Erdrand-Dunst setzt [SkyShells]).
@@ -295,43 +379,8 @@ func set_mood(mood: WorldMood) -> void:
 	_ground_mat.set_shader_parameter("ground_state", mood.ground_state)
 	_ground_mat.set_shader_parameter("ground_fresh", mood.ground_fresh)
 	_ground_mat.set_shader_parameter("ground_old", mood.ground_old)
-
-
-## Seit dem letzten Aufruf gefällte Bäume (IDs, älteste zuerst; höchstens
-## [constant FELLED_MEMORY]) und leert die Liste. Für Fall-Animation und Tiere.
-func take_felled() -> PackedInt32Array:
-	var out: PackedInt32Array = _fresh_felled
-	_fresh_felled = PackedInt32Array()
-	return out
-
-
-## Modell, mit dem Baum [param id] gerade gezeichnet wird (nah: Quaternius, sonst das
-## Mittel-Modell), damit die Fall-Animation keinen Formwechsel zeigt.
-func fall_mesh(id: int, eye: Vector3) -> Mesh:
-	var v: int = layout.variants[id]
-	var p: Vector3 = layout.positions[id]
-	var near: bool = (
-		eye.y < NEAR_RADIUS and Vector2(p.x - eye.x, p.z - eye.z).length() <= NEAR_RADIUS
-	)
-	if near or v >= _mid_meshes.size():
-		return near_mesh(v)
-	return _mid_meshes[v]
-
-
-## Nah-Modell der Baumart [param variant].
-func near_mesh(variant: int) -> Mesh:
-	return _near_meshes[variant] if variant >= 0 and variant < _near_meshes.size() else null
-
-
-## Laubfarbe (Instanzfarbe) des Baums [param id].
-func leaf_tint(id: int) -> Color:
-	return _leaf_tints[id] if id >= 0 and id < _leaf_tints.size() else Color.WHITE
-
-
-## Drehung und Skalierung der Instanz von Baum [param id] (wie im MultiMesh).
-func tree_basis(id: int) -> Basis:
-	var s: float = layout.scales[id]
-	return Basis(Vector3.UP, layout.yaws[id]).scaled(Vector3(s, layout.height_scale(id), s))
+	_water.set_mood(mood)
+	_grass.set_mood(mood)
 
 
 ## Halbe Kantenlänge des Bodens (m), für Tests.
@@ -339,226 +388,36 @@ func ground_half_size() -> float:
 	return _ground.scale.x if _ground != null else 0.0
 
 
+## Clipmap, Wasser und Gras (für Tests und Benchmark).
+func clipmap() -> TerrainClipmap:
+	return _clipmap
+
+
+func water() -> WaterSurface:
+	return _water
+
+
+func grass() -> GrassField:
+	return _grass
+
+
 ## Fern-LOD an/aus (Benchmark „ohne LOD“: alle Einzelbäume als Mittel-Modell, alle Kacheln
 ## als Nah-Gruppe).
 func set_lod_enabled(enabled: bool) -> void:
 	lod_enabled = enabled
-	for mmi: MultiMeshInstance3D in _mid:
-		if mmi != null:
-			mmi.visibility_range_end = LOD_DISTANCE if enabled else 0.0
-	for c: int in _far.size():
-		if _far[c] != null:
-			_far[c].visible = enabled and _far[c].multimesh.visible_instance_count > 0
-	for level: int in tiles.size():
-		var t: float = tile_size(level)
-		for mmi: MultiMeshInstance3D in _tile_near[level]:
-			if mmi != null:
-				mmi.visibility_range_end = TILE_NEAR_K * t if enabled else TILE_FAR_K * t
-		for mmi: MultiMeshInstance3D in _tile_far[level]:
-			if mmi != null:
-				mmi.visibility_range_begin = TILE_NEAR_K * t if enabled else TILE_FAR_K * t
-	# Nah-Auswahl sofort neu treffen (ohne LOD zeichnen die Chunks alle Bäume selbst).
-	_near_felled = -1
-	if is_finite(_near_eye.x):
-		_refresh_near(_near_eye)
+	streamer.set_lod_enabled(enabled)
+	for level: int in _tile_views.size():
+		for view: TileView in _tile_views[level].values():
+			_filter_tile(level, view)
 
 
 ## Theoretische Dreiecke aller stehenden Bäume, wenn alles im Nah-Modell wäre.
 func worst_case_triangles() -> int:
-	return clearing.standing_count() * near_triangles
-
-
-# --- Aufbau ------------------------------------------------------------------
-
-
-func _make_tints(seed_value: int) -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = seed_value + 3
-	_leaf_tints.resize(layout.tree_count)
-	for id: int in layout.tree_count:
-		var c: Color = map.leaf_tints[rng.randi() % map.leaf_tints.size()]
-		# Einzelne blühende Bäume, nur bei Arten mit `bloom` (nicht Palmen und nicht die
-		# kantige Plateau-Krone: pink eingefärbt wirkt sie wie schwebende Kisten).
-		var bloom: bool = rng.randf() < 0.035 and map.tree_variants[layout.variants[id]].bloom
-		if bloom and not map.bloom_tints.is_empty():
-			c = map.bloom_tints[rng.randi() % map.bloom_tints.size()]
-		_leaf_tints[id] = c.darkened(rng.randf_range(-0.04, 0.14))
-
-
-func _build_trees() -> void:
-	var vc: int = layout.variant_count
-	var mids: Array[Mesh] = []
-	var nears: Array[Mesh] = []
-	for v: AssetMap.TreeVariant in map.tree_variants:
-		mids.append(AssetMeshes.mesh_for(v.mid, map))
-		nears.append(AssetMeshes.mesh_for(v.near, map))
-	_near_meshes = nears
-	_mid_meshes = mids
-	var far_mesh: Mesh = AssetMeshes.mesh_for("tree_far", map)
-	var stump_meshes: Array[Mesh] = []
-	for s: String in map.stumps:
-		stump_meshes.append(AssetMeshes.mesh_for(s, map))
-	var log_mesh: Mesh = AssetMeshes.mesh_for("log", map)
-	near_triangles = AssetMeshes.triangle_count(nears[0])
-	far_triangles = AssetMeshes.triangle_count(far_mesh)
-	stump_triangles = AssetMeshes.triangle_count(stump_meshes[0])
-	var sc: int = stump_meshes.size()
-	for c: int in layout.chunk_count():
-		var aabb: AABB = layout.chunk_aabb(c)
-		var center: Vector3 = layout.chunk_center(c)
-		for v: int in vc:
-			var n: int = clearing.group_order(c, v).size()
-			var mid: MultiMeshInstance3D = null
-			if n > 0:
-				mid = _make_mmi("Mid%d_%d" % [c, v], mids[v], n, center, aabb)
-				mid.visibility_range_end = LOD_DISTANCE
-			_mid.append(mid)
-		var count: int = layout.chunk_trees[c].size()
-		var far: MultiMeshInstance3D = null
-		var stump_aabb: AABB = AABB(aabb.position, Vector3(aabb.size.x, 2.0, aabb.size.z))
-		if count > 0:
-			far = _make_mmi("Far%d" % c, far_mesh, count, center, aabb)
-			far.visibility_range_begin = LOD_DISTANCE
-			far.visibility_range_end = FAR_RANGE
-			far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_far.append(far)
-		var per: Array[int] = []
-		per.resize(sc)
-		per.fill(0)
-		var logs: int = 0
-		for id: int in layout.chunk_trees[c]:
-			per[_stump_kind(id, sc)] += 1
-			if id % LOG_EVERY == 0:
-				logs += 1
-		for k: int in sc:
-			var st: MultiMeshInstance3D = null
-			if per[k] > 0:
-				st = _make_mmi("Stumps%d_%d" % [c, k], stump_meshes[k], per[k], center, stump_aabb)
-				st.visibility_range_end = STUMP_RANGE
-				st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_stumps.append(st)
-			_stump_ranks.append(PackedInt32Array())
-		var lg: MultiMeshInstance3D = null
-		if logs > 0:
-			lg = _make_mmi("Logs%d" % c, log_mesh, logs, center, stump_aabb.grow(3.0))
-			lg.visibility_range_end = STUMP_RANGE
-			lg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_logs.append(lg)
-		_log_ranks.append(PackedInt32Array())
-		_write_chunk(c)
-	for v: int in vc:
-		var nm: MultiMeshInstance3D = _make_mmi(
-			"Near%d" % v, nears[v], NEAR_CAPACITY, Vector3.ZERO, AABB()
-		)
-		nm.multimesh.visible_instance_count = 0
-		nm.visible = false
-		_near.append(nm)
-		var outer: MultiMeshInstance3D = _make_mmi(
-			"NearOuter%d" % v, nears[v], NEAR_CAPACITY, Vector3.ZERO, AABB()
-		)
-		outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		outer.multimesh.visible_instance_count = 0
-		outer.visible = false
-		_near_outer.append(outer)
-		var proxy: MultiMeshInstance3D = _make_mmi(
-			"NearShadow%d" % v, mids[v], NEAR_CAPACITY, Vector3.ZERO, AABB()
-		)
-		proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		proxy.multimesh.visible_instance_count = 0
-		proxy.visible = false
-		_near_proxy.append(proxy)
-
-
-func _stump_kind(id: int, kinds: int) -> int:
-	return (id * 7 + 3) % maxi(kinds, 1)
-
-
-## Schreibt die Instanz-Puffer eines Chunks (Mittel-Modelle je Art, Fern-Modell, Stümpfe,
-## Stämme) in Rang-Reihenfolge neu.
-func _write_chunk(c: int) -> void:
-	var vc: int = layout.variant_count
-	var center: Vector3 = layout.chunk_center(c)
-	var excluded: Dictionary[int, bool] = {}
-	if _near_chunks.has(c):
-		for id: int in _near_ids:
-			excluded[id] = true
-	for v: int in vc:
-		var mmi: MultiMeshInstance3D = _mid[c * vc + v]
-		if mmi == null:
-			continue
-		var order: PackedInt32Array = clearing.group_order(c, v)
-		if not excluded.is_empty():
-			# Nah-Bäume zeichnet das dynamische Nah-MultiMesh; hier nur die übrigen stehenden.
-			var kept: PackedInt32Array = PackedInt32Array()
-			for id: int in order:
-				if clearing.is_standing(id) and not excluded.has(id):
-					kept.append(id)
-			mmi.multimesh.buffer = _tree_buffer(kept, center, mmi.multimesh.instance_count)
-			mmi.multimesh.visible_instance_count = kept.size()
-		else:
-			mmi.multimesh.buffer = _tree_buffer(order, center, order.size())
-	if _far[c] != null:
-		var all_order: PackedInt32Array = clearing.tree_order(c)
-		_far[c].multimesh.buffer = _tree_buffer(all_order, center, all_order.size())
-	var sc: int = map.stumps.size()
-	var by_kind: Array[PackedInt32Array] = []
-	for _k: int in sc:
-		by_kind.append(PackedInt32Array())
-	var log_ids: PackedInt32Array = PackedInt32Array()
-	for id: int in clearing.stump_order(c):
-		by_kind[_stump_kind(id, sc)].append(id)
-		if id % LOG_EVERY == 0:
-			log_ids.append(id)
-	for k: int in sc:
-		var st: MultiMeshInstance3D = _stumps[c * sc + k]
-		if st == null:
-			continue
-		st.multimesh.buffer = _stump_buffer(by_kind[k], center, false)
-		_stump_ranks[c * sc + k] = _ranks_of(by_kind[k])
-	if _logs[c] != null:
-		_logs[c].multimesh.buffer = _stump_buffer(log_ids, center, true)
-		_log_ranks[c] = _ranks_of(log_ids)
-
-
-func _ranks_of(ids: PackedInt32Array) -> PackedInt32Array:
-	var out: PackedInt32Array = PackedInt32Array()
-	out.resize(ids.size())
-	for i: int in ids.size():
-		out[i] = clearing.rank[ids[i]]
-	return out
-
-
-func _tree_buffer(ids: PackedInt32Array, center: Vector3, capacity: int) -> PackedFloat32Array:
-	var buf: PackedFloat32Array = PackedFloat32Array()
-	buf.resize(capacity * FLOATS_T)
-	var o: int = 0
-	for id: int in ids:
-		_put(buf, o, tree_basis(id), layout.positions[id] - center, _leaf_tints[id])
-		o += FLOATS_T
-	return buf
-
-
-func _stump_buffer(ids: PackedInt32Array, center: Vector3, logs: bool) -> PackedFloat32Array:
-	var buf: PackedFloat32Array = PackedFloat32Array()
-	buf.resize(ids.size() * FLOATS_T)
-	var o: int = 0
-	for id: int in ids:
-		var s: float = layout.scales[id]
-		var yaw: float = layout.yaws[id]
-		var p: Vector3 = layout.positions[id] - center
-		var b: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(s, s * 0.9, s))
-		if logs:
-			# Gefällter Stamm liegt neben dem Stumpf, in Fallrichtung.
-			var fall: Vector3 = Vector3(cos(yaw), 0.0, sin(yaw))
-			p += fall * 2.6 * s
-			b = Basis(Vector3.UP, -yaw).scaled(Vector3(s, s * 0.8, s))
-		_put(buf, o, b, p, Color.WHITE)
-		o += FLOATS_T
-	return buf
+	return streamer.standing_count() * streamer.near_triangles
 
 
 ## Zeilenweise 3x4-Matrix und Custom-Daten (Godot-MultiMesh-Pufferformat).
-static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, tint: Color) -> void:
+static func put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, tint: Color) -> void:
 	buf[o] = b.x.x
 	buf[o + 1] = b.y.x
 	buf[o + 2] = b.z.x
@@ -581,301 +440,291 @@ static func _put(buf: PackedFloat32Array, o: int, b: Basis, p: Vector3, tint: Co
 	buf[o + 19] = 1.0
 
 
-func _make_mmi(
-	node_name: String, mesh: Mesh, count: int, pos: Vector3, aabb: AABB
-) -> MultiMeshInstance3D:
+# --- Zustand -----------------------------------------------------------------------------
+
+
+func _apply_felled() -> void:
+	if streamer == null:
+		return
+	var f_eff: float = felled_eff()
+	streamer.set_felled_eff(f_eff, fall_window, fall_rate)
+	clear_radius = ForestMapping.clear_radius(f_eff, pattern.seed_value, pattern.target_trees)
+	_ground_mat.set_shader_parameter("clear_radius", minf(clear_radius, 1e30))
+	for level: int in _tile_views.size():
+		for view: TileView in _tile_views[level].values():
+			_tile_counts(view)
+
+
+# --- Kacheln -----------------------------------------------------------------------------
+
+
+## Innerer Radius der Kachel-Ebene [param level] (Loch für die feinere Ebene).
+func _tile_inner(level: int) -> float:
+	return streamer.radius if level == 0 else TILE_LEVELS[level - 1].y
+
+
+func _follow_tiles() -> void:
+	var cam: Vector2 = Vector2(_cam_wx, _cam_wz)
+	var inner0: float = _tile_inner(0)
+	var inner_changed: bool = not is_equal_approx(inner0, _tile_inner0)
+	_tile_inner0 = inner0
+	for level: int in tiles.size():
+		var t: float = tile_size(level)
+		var grid: StreamGrid = _tile_grids[level]
+		var moved: bool = cam.distance_to(_tile_cam) > t * TILE_REFILTER * 0.25
+		if not moved and not inner_changed:
+			continue
+		var delta: StreamGrid.Delta = grid.update(_cam_wx, _cam_wz, TILE_LEVELS[level].y)
+		for key: Vector2i in delta.unload:
+			_unload_tile(level, key)
+		for key: Vector2i in delta.loads:
+			_load_tile(level, key)
+		for view: TileView in _tile_views[level].values():
+			var need: bool = view.filtered_at.distance_to(cam) > t * TILE_REFILTER
+			if need or (level == 0 and inner_changed):
+				_filter_tile(level, view)
+	if cam.distance_to(_tile_cam) > tile_size(0) * TILE_REFILTER * 0.25:
+		_tile_cam = cam
+	_collect_tiles(TILE_APPLY_PER_FRAME)
+
+
+## Lädt einen Block: der Inhalt ([method ForestTiles.block_data]) entsteht im Worker-Thread,
+## bis dahin bleibt der Block leer (weit draußen, im Nebel).
+func _load_tile(level: int, key: Vector2i) -> void:
+	var free: Array = _tile_free[level]
+	var view: TileView = free.pop_back() if not free.is_empty() else _new_tile_view(level)
+	view.key = key
+	view.block = null
+	view.ranks = PackedFloat64Array()
+	view.ranks_far = PackedFloat64Array()
+	view.near.visible = false
+	view.far.visible = false
+	_tile_views[level][key] = view
+	var tk: String = "%d|%d|%d" % [level, key.x, key.y]
+	if _tile_tasks.has(tk):
+		return
+	var holder: Array = []
+	var id: int = WorkerThreadPool.add_task(_compute_block.bind(tiles[level], key, holder))
+	_tile_tasks[tk] = [id, level, key, holder]
+
+
+## Läuft im Worker-Thread (ForestTiles, Terrain und Muster sind nur lesend im Spiel).
+static func _compute_block(ft: ForestTiles, key: Vector2i, holder: Array) -> void:
+	holder.append(ft.block_data(key))
+
+
+## Übernimmt höchstens [param limit] fertige Blöcke (alle ausstehenden bei sehr großem Wert,
+## dann wird auf unfertige gewartet).
+func _collect_tiles(limit: int) -> void:
+	var done: int = 0
+	var wait_all: bool = limit >= (1 << 30)
+	for tk: String in _tile_tasks.keys():
+		if done >= limit:
+			return
+		var task: Array = _tile_tasks[tk]
+		var id: int = task[0]
+		if not wait_all and not WorkerThreadPool.is_task_completed(id):
+			continue
+		WorkerThreadPool.wait_for_task_completion(id)
+		_tile_tasks.erase(tk)
+		var level: int = task[1]
+		var holder: Array = task[3]
+		var view: TileView = _tile_views[level].get(task[2], null) as TileView
+		if view == null or view.block != null or holder.is_empty():
+			continue
+		view.block = holder[0] as ForestTiles.Block
+		_fit_tile_aabb(level, view)
+		view.filtered_at = Vector2(INF, INF)
+		view.filtered = false
+		_place_tile(level, view)
+		_filter_tile(level, view)
+		done += 1
+
+
+func _exit_tree() -> void:
+	for task: Array in _tile_tasks.values():
+		WorkerThreadPool.wait_for_task_completion(task[0] as int)
+	_tile_tasks.clear()
+
+
+func _unload_tile(level: int, key: Vector2i) -> void:
+	var views: Dictionary = _tile_views[level]
+	if not views.has(key):
+		return
+	var view: TileView = views[key]
+	views.erase(key)
+	view.near.visible = false
+	view.far.visible = false
+	view.block = null
+	_tile_free[level].append(view)
+
+
+func _new_tile_view(level: int) -> TileView:
+	var view: TileView = TileView.new()
+	var t: float = tile_size(level)
+	var hy: float = _tile_height(t)
+	var half: float = tiles[level].block_size() * 0.5 + t
+	var aabb: AABB = AABB(Vector3(-half, 0.0, -half), Vector3(2.0 * half, hy * 1.3, 2.0 * half))
+	var pre: String = "L%d_%d_" % [level, _tile_views[level].size() + _tile_free[level].size()]
+	view.near = _make_tile_mmi(pre + "Tiles", _tile_near_mesh, aabb)
+	view.far = _make_tile_mmi(pre + "TilesFar", _tile_far_mesh, aabb)
+	return view
+
+
+## Hüllquader eines Blocks an die Geländehöhen seiner Kacheln anpassen.
+func _fit_tile_aabb(level: int, view: TileView) -> void:
+	var t: float = tile_size(level)
+	var hy: float = _tile_height(t)
+	var half: float = tiles[level].block_size() * 0.5 + t
+	var lo: float = view.block.y_min - 2.0
+	var box: AABB = AABB(
+		Vector3(-half, lo, -half), Vector3(2.0 * half, view.block.y_max - lo + hy * 1.3, 2.0 * half)
+	)
+	for mmi: MultiMeshInstance3D in [view.near, view.far]:
+		mmi.custom_aabb = box
+		mmi.multimesh.custom_aabb = box
+
+
+func _make_tile_mmi(node_name: String, mesh: Mesh, aabb: AABB) -> MultiMeshInstance3D:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = mesh
-	mm.instance_count = count
-	if aabb.has_volume():
-		mm.custom_aabb = aabb
+	mm.instance_count = 0
+	mm.custom_aabb = aabb
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	inst.name = node_name
 	inst.multimesh = mm
-	inst.position = pos
-	if aabb.has_volume():
-		inst.custom_aabb = aabb
+	inst.custom_aabb = aabb
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	add_child(inst)
 	return inst
 
 
-## Unterholz im Nahbereich: Punkte auf einem gejitterten Gitter, je Chunk und Art nach dem
-## Rodungsrang sortiert (stehende vorne).
-func _build_undergrowth(seed_value: int) -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = seed_value + 11
-	var kinds: int = map.undergrowth.size()
-	var weights: PackedFloat32Array = AssetMap.weights_of(map.undergrowth)
-	var meshes: Array[Mesh] = []
-	for w: AssetMap.Weighted in map.undergrowth:
-		meshes.append(AssetMeshes.mesh_for(w.role, map))
-	# Je (Chunk, Art) sechs Werte pro Pflanze: Rang, x, z, Drehung, Größe, Farbwert.
-	var groups: Array[PackedFloat64Array] = []
-	for _g: int in layout.chunk_count() * kinds:
-		groups.append(PackedFloat64Array())
-	var n: int = ceili(UNDERGROWTH_RADIUS / UNDERGROWTH_SPACING)
-	var start_rho: float = pattern.clear_radius(_start_trees)
-	for gz: int in range(-n, n + 1):
-		for gx: int in range(-n, n + 1):
-			var p: Vector2 = (
-				Vector2(gx + rng.randf_range(-0.45, 0.45), gz + rng.randf_range(-0.45, 0.45))
-				* UNDERGROWTH_SPACING
-			)
-			var kind: int = AssetMap.pick_weighted(weights, rng.randf())
-			var yaw: float = rng.randf() * TAU
-			var sc: float = rng.randf_range(0.7, 1.25)
-			var shade: float = rng.randf()
-			if p.length() > UNDERGROWTH_RADIUS:
-				continue
-			var eff: float = pattern.effective_radius(p)
-			if eff < start_rho:
-				continue
-			var cell: Vector2i = layout.cell_of(Vector3(p.x, 0.0, p.y))
-			if cell.x < 0 or cell.y < 0 or cell.x >= layout.side or cell.y >= layout.side:
-				continue
-			var g: int = layout.chunk_index(cell.x, cell.y) * kinds + kind
-			groups[g].append_array(
-				PackedFloat64Array([pattern.felled_at_radius(eff), p.x, p.y, yaw, sc, shade])
-			)
-	var plant: Color = map.palette.get("plant", Color.WHITE)
-	for c: int in layout.chunk_count():
-		var center: Vector3 = layout.chunk_center(c)
-		var aabb: AABB = layout.chunk_aabb(c)
-		var small: AABB = AABB(aabb.position, Vector3(aabb.size.x, 3.0, aabb.size.z))
-		for k: int in kinds:
-			var data: PackedFloat64Array = groups[c * kinds + k]
-			var cnt: int = floori(data.size() / 6.0)
-			if cnt == 0:
-				_under.append(null)
-				_under_ranks.append(PackedFloat64Array())
-				continue
-			var order: Array[int] = []
-			for i: int in cnt:
-				order.append(i)
-			order.sort_custom(func(a: int, b: int) -> bool: return data[a * 6] > data[b * 6])
-			var mmi: MultiMeshInstance3D = _make_mmi(
-				"Under%d_%d" % [c, k], meshes[k], cnt, center, small
-			)
-			mmi.visibility_range_end = UNDERGROWTH_RANGE
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var buf: PackedFloat32Array = PackedFloat32Array()
-			buf.resize(cnt * FLOATS_T)
-			var asc: PackedFloat64Array = PackedFloat64Array()
-			asc.resize(cnt)
-			for i: int in cnt:
-				var o: int = order[i] * 6
-				var s: float = data[o + 4]
-				var b: Basis = Basis(Vector3.UP, data[o + 3]).scaled(Vector3(s, s, s))
-				var pick_tint: Color = map.leaf_tints[
-					int(data[o + 5] * 97.0) % map.leaf_tints.size()
-				]
-				var tint: Color = plant.lerp(pick_tint, 0.5)
-				var pos: Vector3 = Vector3(data[o + 1], 0.0, data[o + 2]) - center
-				_put(buf, i * FLOATS_T, b, pos, tint)
-				asc[cnt - 1 - i] = data[o]
-			mmi.multimesh.buffer = buf
-			_under.append(mmi)
-			_under_ranks.append(asc)
+func _place_tile(level: int, view: TileView) -> void:
+	var ft: ForestTiles = tiles[level]
+	var pos: Vector3 = origin.to_local(
+		ft.block_center_x(view.key), 0.0, ft.block_center_z(view.key)
+	)
+	view.near.position = pos
+	view.far.position = pos
 
 
-func _build_tiles(seed_value: int) -> void:
-	var clump_near: Mesh = ClumpMeshes.near_clump(map)
-	var far_mesh: Mesh = ClumpMeshes.far_clump(map.leaf_tints)
-	for level: int in TILE_LEVELS.size():
-		var spec: Vector3 = TILE_LEVELS[level]
-		var ft: ForestTiles = ForestTiles.new()
-		ft.build(spec.x, spec.y, spec.z, pattern, seed_value + 101 * (level + 1))
-		tiles.append(ft)
-		var t: float = spec.x
-		var hy: float = _tile_height(t)
-		var nears: Array[MultiMeshInstance3D] = []
-		var fars: Array[MultiMeshInstance3D] = []
-		for c: int in ft.chunk_count():
-			var ids: PackedInt32Array = ft.chunk_tiles[c]
-			if ids.is_empty():
-				nears.append(null)
-				fars.append(null)
+## Schreibt die Kacheln des Blocks, die im Ring der Ebene liegen (Loch innen für die feinere
+## Ebene, außen die gröbere), nach Rang absteigend.
+func _filter_tile(level: int, view: TileView) -> void:
+	var ft: ForestTiles = tiles[level]
+	var blk: ForestTiles.Block = view.block
+	if blk == null:
+		return
+	var t: float = ft.tile_size
+	var inner: float = _tile_inner(level) + t * 0.5
+	var outer: float = TILE_LEVELS[level].y
+	var bx: float = ft.block_center_x(view.key)
+	var bz: float = ft.block_center_z(view.key)
+	view.filtered_at = Vector2(_cam_wx, _cam_wz)
+	var near_end: float = TILE_NEAR_K * t if lod_enabled else TILE_FAR_K * t
+	var far_end: float = TILE_FAR_K * t
+	var near_ids: PackedInt32Array = PackedInt32Array()
+	var far_ids: PackedInt32Array = PackedInt32Array()
+	for i: int in blk.count:
+		var dx: float = bx + blk.local[i].x - _cam_wx
+		var dz: float = bz + blk.local[i].z - _cam_wz
+		var d: float = sqrt(dx * dx + dz * dz)
+		if d < inner or d >= outer:
+			continue
+		if d < near_end:
+			near_ids.append(i)
+		elif d < far_end:
+			far_ids.append(i)
+	view.ranks = _write_tiles(view.near, blk, near_ids, t)
+	view.ranks_far = _write_tiles(view.far, blk, far_ids, t)
+	view.ids_near = near_ids
+	view.ids_far = far_ids
+	view.filtered = near_ids.size() + far_ids.size() < blk.count
+	_tile_counts(view)
+
+
+## Schreibt die Kacheln [param ids] des Blocks in [param mmi]; gibt ihre Ränge zurück.
+func _write_tiles(
+	mmi: MultiMeshInstance3D, blk: ForestTiles.Block, ids: PackedInt32Array, t: float
+) -> PackedFloat64Array:
+	var hy: float = _tile_height(t)
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(ids.size() * FLOATS_T)
+	var ranks: PackedFloat64Array = PackedFloat64Array()
+	var o: int = 0
+	for i: int in ids:
+		var sz: float = t * blk.sizes[i]
+		var b: Basis = Basis(Vector3.UP, blk.yaws[i]).scaled(Vector3(sz, hy * blk.sizes[i], sz))
+		var shade: float = blk.shades[i]
+		var tint: Color = Color(1.0, 1.0, 1.0).lerp(
+			map.leaf_tints[int(shade * 61.0) % map.leaf_tints.size()].lightened(0.35), 0.45
+		)
+		tint = tint * (0.86 + 0.24 * fposmod(shade * 7.31, 1.0))
+		put(buf, o, b, blk.local[i], tint)
+		buf[o + 19] = FallWave.instance_value(ranks.size())
+		ranks.append(blk.ranks[i])
+		o += FLOATS_T
+	var n: int = ids.size()
+	if mmi.multimesh.instance_count != n:
+		mmi.multimesh.instance_count = n
+	if n > 0:
+		mmi.multimesh.buffer = buf
+	return ranks
+
+
+func _tile_counts(view: TileView) -> void:
+	var f: float = FallWave.count_threshold(felled_eff(), fall_window, fall_rate)
+	var cn: int = mini(
+		ForestCells.ChunkData._count_at_least(view.ranks, f), view.near.multimesh.instance_count
+	)
+	var cf: int = mini(
+		ForestCells.ChunkData._count_at_least(view.ranks_far, f), view.far.multimesh.instance_count
+	)
+	view.near.multimesh.visible_instance_count = cn
+	view.far.multimesh.visible_instance_count = cf
+	view.near.visible = cn > 0
+	view.far.visible = cf > 0
+
+
+## Kleinster waagrechter Abstand (m) einer sichtbaren Baumgruppen-Kachel (Rand, nicht Mitte)
+## zur Kamera [param eye] (lokal). Konzept 0c.10: nie innerhalb der Einzelbaum-Reichweite.
+func nearest_visible_tile(eye: Vector3) -> float:
+	var best: float = INF
+	var ex: float = origin.world_x(eye)
+	var ez: float = origin.world_z(eye)
+	for level: int in _tile_views.size():
+		var ft: ForestTiles = tiles[level]
+		for view: TileView in _tile_views[level].values():
+			if view.block == null:
 				continue
-			var center: Vector3 = ft.chunk_center(c)
-			var aabb: AABB = ft.chunk_aabb(c, hy * 1.2)
-			var buf: PackedFloat32Array = PackedFloat32Array()
-			buf.resize(ids.size() * FLOATS_T)
-			for i: int in ids.size():
-				var id: int = ids[i]
-				var sz: float = t * ft.sizes[id]
-				var b: Basis = Basis(Vector3.UP, ft.yaws[id]).scaled(
-					Vector3(sz, hy * ft.sizes[id], sz)
-				)
-				var shade: float = ft.shades[id]
-				var tint: Color = Color(1.0, 1.0, 1.0).lerp(
-					map.leaf_tints[int(shade * 61.0) % map.leaf_tints.size()].lightened(0.35), 0.45
-				)
-				tint = tint * (0.86 + 0.24 * fposmod(shade * 7.31, 1.0))
-				_put(buf, i * FLOATS_T, b, ft.positions[id] - center, tint)
-			var nm: MultiMeshInstance3D = _make_mmi(
-				"Tiles%d_%d" % [level, c], clump_near, ids.size(), center, aabb
-			)
-			nm.multimesh.buffer = buf
-			nm.visibility_range_end = TILE_NEAR_K * t
-			nm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var fm: MultiMeshInstance3D = _make_mmi(
-				"TilesFar%d_%d" % [level, c], far_mesh, ids.size(), center, aabb
-			)
-			fm.multimesh.buffer = buf
-			fm.visibility_range_begin = TILE_NEAR_K * t
-			fm.visibility_range_end = TILE_FAR_K * t
-			fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			nears.append(nm)
-			fars.append(fm)
-		_tile_near.append(nears)
-		_tile_far.append(fars)
+			var bx: float = ft.block_center_x(view.key)
+			var bz: float = ft.block_center_z(view.key)
+			for pair: Array in [[view.near, view.ids_near], [view.far, view.ids_far]]:
+				var mmi: MultiMeshInstance3D = pair[0]
+				var ids: PackedInt32Array = pair[1]
+				if not mmi.visible or mmi.multimesh.mesh == null:
+					continue
+				# Größter waagrechter Radius des Kachel-Meshes (gedreht), je Einheit Kachelgröße.
+				var box: AABB = mmi.multimesh.mesh.get_aabb()
+				var rx: float = maxf(absf(box.position.x), absf(box.end.x))
+				var rz: float = maxf(absf(box.position.z), absf(box.end.z))
+				var unit_r: float = sqrt(rx * rx + rz * rz)
+				for j: int in mini(mmi.multimesh.visible_instance_count, ids.size()):
+					var i: int = ids[j]
+					var half: float = ft.tile_size * view.block.sizes[i] * unit_r
+					var dx: float = bx + view.block.local[i].x - ex
+					var dz: float = bz + view.block.local[i].z - ez
+					best = minf(best, sqrt(dx * dx + dz * dz) - half)
+	return best
 
 
 ## Überhöhte Kronenhöhe einer Kachel (m): 24-m-Kacheln in echter Höhe, größere mit √.
 static func _tile_height(t: float) -> float:
 	return TILE_BASE * sqrt(maxf(t, TILE_BASE) / TILE_BASE)
-
-
-# --- Zustand -----------------------------------------------------------------
-
-
-func _apply_felled() -> void:
-	if layout == null:
-		return
-	var n: int = clampi(ForestMapping.snapped_floor(felled_trees), 0, layout.tree_count)
-	var before: int = clearing.felled_count
-	var changed: bool = clearing.set_felled(n)
-	if n > before:
-		for r: int in range(maxi(before, n - FELLED_MEMORY), n):
-			_fresh_felled.append(clearing.tree_by_rank[r])
-		if _fresh_felled.size() > FELLED_MEMORY:
-			_fresh_felled = _fresh_felled.slice(_fresh_felled.size() - FELLED_MEMORY)
-	clear_radius = ForestMapping.clear_radius(
-		felled_trees + _start_trees, pattern.seed_value, pattern.target_trees
-	)
-	_ground_mat.set_shader_parameter("clear_radius", minf(clear_radius, 1e30))
-	if changed or _near_felled < 0:
-		_update_counts()
-	_update_tiles()
-
-
-func _update_counts() -> void:
-	var vc: int = layout.variant_count
-	var sc: int = map.stumps.size()
-	var kinds: int = map.undergrowth.size()
-	var f: int = clearing.felled_count
-	var f_eff: float = felled_trees + _start_trees
-	for c: int in layout.chunk_count():
-		if not _near_chunks.has(c):
-			for v: int in vc:
-				var mmi: MultiMeshInstance3D = _mid[c * vc + v]
-				if mmi != null:
-					var cnt: int = clearing.visible_in_group(c, v)
-					mmi.multimesh.visible_instance_count = cnt
-					mmi.visible = cnt > 0
-		if _far[c] != null:
-			var vt: int = clearing.visible_trees(c)
-			_far[c].multimesh.visible_instance_count = vt
-			_far[c].visible = vt > 0 and lod_enabled
-		for k: int in sc:
-			var st: MultiMeshInstance3D = _stumps[c * sc + k]
-			if st != null:
-				var cnt: int = _stump_ranks[c * sc + k].bsearch(f, true)
-				st.multimesh.visible_instance_count = cnt
-				st.visible = cnt > 0
-		if _logs[c] != null:
-			var lc: int = _log_ranks[c].bsearch(f, true)
-			_logs[c].multimesh.visible_instance_count = lc
-			_logs[c].visible = lc > 0
-		for k: int in kinds:
-			var um: MultiMeshInstance3D = _under[c * kinds + k]
-			if um != null:
-				var asc: PackedFloat64Array = _under_ranks[c * kinds + k]
-				var uc: int = asc.size() - asc.bsearch(f_eff, true)
-				um.multimesh.visible_instance_count = uc
-				um.visible = uc > 0
-
-
-func _update_tiles() -> void:
-	var f_eff: float = felled_trees + _start_trees
-	for level: int in tiles.size():
-		var ft: ForestTiles = tiles[level]
-		for c: int in ft.chunk_count():
-			var nm: MultiMeshInstance3D = _tile_near[level][c]
-			if nm == null:
-				continue
-			var fm: MultiMeshInstance3D = _tile_far[level][c]
-			var cnt: int = ft.visible_count(c, f_eff)
-			nm.multimesh.visible_instance_count = cnt
-			fm.multimesh.visible_instance_count = cnt
-			nm.visible = cnt > 0
-			fm.visible = cnt > 0
-
-
-## Nah-Modelle: stehende Bäume bis [constant NEAR_RADIUS] um die Kamera zeichnet je Art ein
-## eigenes MultiMesh; ihre Chunks zeichnen dafür nur die übrigen Bäume.
-func _refresh_near(eye: Vector3) -> void:
-	_near_eye = eye
-	_near_felled = clearing.felled_count
-	var ids: PackedInt32Array = PackedInt32Array()
-	if eye.y < NEAR_RADIUS and lod_enabled:
-		var cell: Vector2i = layout.cell_of(eye)
-		var reach: int = ceili(NEAR_RADIUS / layout.spacing) + 1
-		var r2: float = NEAR_RADIUS * NEAR_RADIUS
-		for dz: int in range(-reach, reach + 1):
-			for dx: int in range(-reach, reach + 1):
-				var gx: int = cell.x + dx
-				var gz: int = cell.y + dz
-				if gx < 0 or gz < 0 or gx >= layout.side or gz >= layout.side:
-					continue
-				var id: int = layout.cell_tree[gz * layout.side + gx]
-				if id < 0 or not clearing.is_standing(id):
-					continue
-				var p: Vector3 = layout.positions[id]
-				if Vector2(p.x - eye.x, p.z - eye.z).length_squared() <= r2:
-					ids.append(id)
-					if ids.size() >= NEAR_CAPACITY:
-						break
-	var old_chunks: Dictionary[int, bool] = _near_chunks.duplicate()
-	_near_ids = ids
-	_near_chunks.clear()
-	for id: int in ids:
-		_near_chunks[layout.chunk_of[id]] = true
-	for c: int in old_chunks.keys():
-		if not _near_chunks.has(c):
-			_write_chunk(c)
-	for c: int in _near_chunks.keys():
-		_write_chunk(c)
-	var vc: int = layout.variant_count
-	var box: AABB = AABB(eye - Vector3(NEAR_RADIUS + 8.0, eye.y, NEAR_RADIUS + 8.0), Vector3.ZERO)
-	box.size = Vector3(2.0 * NEAR_RADIUS + 16.0, 60.0, 2.0 * NEAR_RADIUS + 16.0)
-	var s2: float = NEAR_SHADOW_RADIUS * NEAR_SHADOW_RADIUS
-	for v: int in vc:
-		var inner: PackedInt32Array = PackedInt32Array()
-		var outer: PackedInt32Array = PackedInt32Array()
-		for id: int in ids:
-			if layout.variants[id] != v:
-				continue
-			var p: Vector3 = layout.positions[id]
-			if Vector2(p.x - eye.x, p.z - eye.z).length_squared() <= s2:
-				inner.append(id)
-			else:
-				outer.append(id)
-		_fill_near(_near[v], inner, box)
-		_fill_near(_near_outer[v], outer, box)
-		_fill_near(_near_proxy[v], outer, box)
-	_update_counts()
-
-
-func _fill_near(mmi: MultiMeshInstance3D, ids: PackedInt32Array, box: AABB) -> void:
-	mmi.multimesh.buffer = _tree_buffer(ids, Vector3.ZERO, NEAR_CAPACITY)
-	mmi.multimesh.visible_instance_count = ids.size()
-	mmi.visible = not ids.is_empty()
-	mmi.custom_aabb = box
 
 
 func _build_ground() -> void:
@@ -891,17 +740,31 @@ func _build_ground() -> void:
 	var params: Dictionary = pattern.shader_params()
 	for key: String in params.keys():
 		_ground_mat.set_shader_parameter(key, params[key])
-	_ground_mat.set_shader_parameter("trees_radius", FOREST_RADIUS)
+	_ground_mat.set_shader_parameter("trees_radius", ViewEnvelope.TREES_RADIUS)
 	_ground_mat.set_shader_parameter("earth_radius", EARTH_RADIUS)
 	var colors: Dictionary[String, Color] = Palette.ground_shader_params()
 	for key: String in colors.keys():
 		_ground_mat.set_shader_parameter(key, colors[key])
 	_ground_mat.set_shader_parameter("toon_lit", Palette.GROUND_TOON_LIT)
 	_ground_mat.set_shader_parameter("toon_rim", Palette.GROUND_TOON_RIM)
+	_ground_mat.set_shader_parameter("col_shore", Palette.SHORE)
+	_ground_mat.set_shader_parameter("clip_half_cells", TerrainClipmap.CELLS * 0.5)
+	_ground_mat.set_shader_parameter("ground_luma", load(TerrainLook.LUMA_PATH) as Texture2D)
+	TerrainLook.apply(_ground_mat, terrain)
 	ground.material_override = _ground_mat
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
 	_ground = ground
+	_clipmap = TerrainClipmap.new()
+	_clipmap.name = "Clipmap"
+	add_child(_clipmap)
+	_clipmap.build(_ground_mat)
+	_water = WaterSurface.new()
+	add_child(_water)
+	_water.build(terrain)
+	_grass = GrassField.new()
+	add_child(_grass)
+	_grass.build(terrain)
 
 
 ## Kreisscheibe mit Radius 1 in der Ebene y = 0 (Normale +Y): Mittelpunkt, dann

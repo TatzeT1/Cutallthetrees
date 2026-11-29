@@ -54,6 +54,8 @@ var ticker: TickerDef = TickerDef.new()
 var quarterly: QuarterlyDef = QuarterlyDef.new()
 ## Zoomstufen-Grenzen C_s (Plan 3.4), aufsteigend, die letzte ist [member target_trees].
 var zoom_stages: Array[ZoomStageDef] = []
+## Fuhrpark (M5.5 Teil 3, optional; [DefsVehicles]).
+var vehicles: Array[DefsVehicles.VehicleDef] = []
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
@@ -394,6 +396,14 @@ func get_choice(id: String) -> ChoiceDef:
 	return choices[i] if i >= 0 else null
 
 
+## Fahrzeug zur ID oder null.
+func get_vehicle(id: String) -> DefsVehicles.VehicleDef:
+	for v: DefsVehicles.VehicleDef in vehicles:
+		if v.id == id:
+			return v
+	return null
+
+
 ## Widerstandsart zur ID oder null.
 func get_resistance_kind(id: String) -> ResistanceKindDef:
 	for k: ResistanceKindDef in resistance.kinds:
@@ -404,50 +414,7 @@ func get_resistance_kind(id: String) -> ResistanceKindDef:
 
 ## Alle in den Daten referenzierten Übersetzungs-Keys (für den Key-Test).
 func referenced_keys() -> PackedStringArray:
-	var keys: PackedStringArray = []
-	for t: ToolDef in tools:
-		keys.append_array([t.name_key, t.desc_key])
-	for p: ProducerDef in producers:
-		keys.append_array([p.name_key, p.desc_key])
-	for u: UpgradeDef in upgrades:
-		keys.append_array([u.name_key, u.desc_key])
-	for r: RefinementDef in refinements:
-		keys.append_array([r.name_key, r.desc_key])
-	for c: ChoiceDef in choices:
-		keys.append(c.name_key)
-		for o: UpgradeDef in c.options:
-			keys.append_array([o.name_key, o.desc_key])
-	keys.append_array([inspector.name_key, inspector.desc_key])
-	for k: ResistanceKindDef in resistance.kinds:
-		keys.append_array([k.name_key, k.desc_key])
-		for t: String in [k.pay_key, k.ticker_key, k.settled_ticker_key]:
-			if t != "":
-				keys.append(t)
-	for b: FinaleBandDef in finale.bands:
-		keys.append(b.name_key)
-	for t: String in [finale.start_ticker_key, finale.shutdown_ticker_key]:
-		if t != "":
-			keys.append(t)
-	for l: LandmarkDef in landmarks:
-		keys.append(l.name_key)
-		for k: String in [l.achievement_key, l.ticker_key]:
-			if k != "":
-				keys.append(k)
-	for n: CountNoticeDef in reporting.species_notices:
-		keys.append(n.key)
-	for rn: RateNoticeDef in reporting.rate_notices:
-		keys.append(rn.key)
-	for t: TierTextDef in ticker.messages:
-		keys.append(t.key)
-	if quarterly.ticker_key != "":
-		keys.append(quarterly.ticker_key)
-	for h: HeadlineDef in quarterly.headlines:
-		keys.append(h.key)
-	for t: TierTextDef in quarterly.notes:
-		keys.append(t.key)
-	for t: TierTextDef in quarterly.outlooks:
-		keys.append(t.key)
-	return keys
+	return DefsKeys.collect(self)
 
 
 # --- Parsen (Typprüfung pro Feld) -----------------------------------------------
@@ -474,6 +441,7 @@ func _parse(data: Dictionary) -> void:
 			"reporting",
 			"ticker",
 			"quarterly",
+			"vehicles",
 		],
 		""
 	)
@@ -519,6 +487,7 @@ func _parse(data: Dictionary) -> void:
 		_parse_ticker(_req_dict(data, "ticker", ""), "ticker")
 	if data.has("quarterly"):
 		_parse_quarterly(_req_dict(data, "quarterly", ""), "quarterly")
+	DefsVehicles.parse(self, _opt_list(data, "vehicles", ""))
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
 		var zp: String = "zoom_stages[%d]" % zoom_stages.size()
 		_check_keys(e, ["id", "trees"], zp)
@@ -740,6 +709,7 @@ func _validate() -> void:
 	_validate_reporting()
 	_validate_ticker()
 	_validate_quarterly()
+	DefsVehicles.validate(self)
 
 
 func _validate_tools() -> void:

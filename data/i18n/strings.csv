@@ -1,65 +1,24 @@
 keys,de,en
-UI_TITLE,KAHLSCHLAG,CLEARCUT
-UI_SUBTITLE,Ihr Partner für nachhaltige Flächenfreimachung,Your partner in sustainable land liberation
-HUD_CAPITAL,Kapital,Capital
 HUD_RATE,Bäume pro Sekunde,Trees per second
 HUD_PRICE,Erlös pro Baum,Revenue per tree
-HUD_PRODUCT,Sortiment: %s,Product line: %s
 HUD_PER_SECOND,%s/s,%s/s
-HUD_CLICK_POWER,Werkzeugleistung: %s pro Klick,Tool output: %s per click
-HUD_LOG_TITLE,Rodungsfortschritt (jeder Strich: ×10),Clearing progress (each tick: ×10)
-HUD_FELLED,Gefällt: %s von %s,Felled: %s of %s
 HUD_FOREST_LEFT,%s Regenwald verbleibend. Kein Handlungsbedarf.,%s rainforest remaining. No action required. [EN placeholder]
-HUD_NEXT_LANDMARK,Nächstes Wahrzeichen: %s,Next landmark: %s
 HUD_TREES_TO_NEXT,Restbestand bis dahin: %s,Remaining until then: %s
 HUD_LANDMARKS_REACHED,Erreichte Wahrzeichen: %s / %s,Landmarks reached: %s / %s
 HUD_ALL_LANDMARKS,Alle Wahrzeichen erreicht. Der Vorstand ist zufrieden.,All landmarks reached. The board is pleased. [EN placeholder]
-HUD_HINT_CONTROLS,Linksklick: Baum fällen  ·  Rechte Maustaste halten: umsehen  ·  WASD: gehen  ·  B: Beschaffung,Left click: fell tree  ·  Hold right mouse button: look around  ·  WASD: walk  ·  B: procurement
-SHOP_TITLE,Beschaffung,Procurement
-SHOP_TOGGLE,Beschaffung,Procurement
-SHOP_TOGGLE_TOOLTIP,Beschaffung ein- oder ausklappen (Taste B),Show or hide procurement (key B)
-SHOP_TAB_PRODUCERS,Kapazitäten,Capacity
-SHOP_TAB_UPGRADES,Optimierungen,Optimizations
-SHOP_TAB_CHOICES,Weichen,Decisions
-SHOP_AMOUNT,Menge:,Amount:
+HUD_HINT_CONTROLS,Maus: umsehen  ·  WASD: gehen  ·  Leertaste: springen  ·  Linksklick (halten): fällen  ·  E: einsteigen  ·  R: Fahrzeug-Rad  ·  T: Dienstreise  ·  Tab: Wachstumsstrategie  ·  Q: Empfehlung kaufen  ·  O: Kennzahlen  ·  Esc: Menü,Mouse: look  ·  WASD: walk  ·  Space: jump  ·  Left click (hold): fell  ·  E: board  ·  R: vehicle wheel  ·  T: business trip  ·  Tab: growth strategy  ·  Q: buy recommendation  ·  O: key figures  ·  Esc: menu
 SHOP_MODE_X1,×1,×1
 SHOP_MODE_X10,×10,×10
 SHOP_MODE_MAX,×Max,×Max
 SHOP_MODE_TOOLTIP,"Wie viele Einheiten ein Klick auf „Kaufen“ beschafft. ×Max: so viele, wie das Kapital hergibt.",How many units one purchase buys. ×Max: as many as capital allows. [EN placeholder]
-SHOP_OWNED,Bestand: %s,Owned: %s
-SHOP_OWNED_PRODUCED,Bestand: %s (+%s erzeugt),Owned: %s (+%s produced)
-SHOP_RATE,%s Bäume/s,%s trees/s
-SHOP_BUY,×%s  ·  %s,×%s  ·  %s
-SHOP_LOCKED_PRODUCER,Gesperrt: erst 1 × %s beschaffen,Locked: acquire 1 × %s first
 SHOP_LOCKED_REQ,Voraussetzung: %s × %s (vorhanden: %s),Requires: %s × %s (owned: %s)
-SHOP_LOCKED,Gesperrt,Locked
-SHOP_TT_COST,Kosten: %s,Cost: %s
-SHOP_TT_COST_N,Kosten für %s Stück: %s,Cost for %s units: %s
-SHOP_TT_GAIN,Zuwachs: +%s Bäume/s,Gain: +%s trees/s
-SHOP_TT_UNIT,Je Einheit: %s Bäume/s,Per unit: %s trees/s
-SHOP_TT_TOTAL,Alle Einheiten: %s Bäume/s,All units: %s trees/s
-SHOP_TT_PRICE_FACTOR,Erlös pro Baum dieses Holzes: %s,Revenue per tree from this wood: %s
-SHOP_TT_SPAWNS,Erzeugt laufend zusätzliche Einheiten: %s,Continuously produces extra units: %s
-SHOP_TT_REPLICATION,Vermehrt sich selbst: Der Bestand verdoppelt sich alle %s.,Self-replicating: the fleet doubles every %s. [EN placeholder]
-SHOP_TT_LIVE_ONLY,Arbeitet nur bei laufendem Spiel. Offline ruht der Betrieb.,Only works while the game is running. Idle when offline. [EN placeholder]
-SHOP_TT_MILESTONE,Mengenbonus: ab %s Stück Bäume/s %s,Volume bonus: from %s units trees/s %s
-SHOP_TT_EFFECTS,Wirkung:,Effect:
 SHOP_KIND_TOOL,Werkzeug,Tool
 SHOP_KIND_REFINEMENT,Veredelung,Refinement
-SHOP_KIND_UPGRADE,Optimierung,Optimization
 SHOP_KIND_UPGRADE_T1,Verbesserung,Improvement
 SHOP_KIND_UPGRADE_T2,Optimierung,Optimization
 SHOP_KIND_UPGRADE_T3,Effizienzmaßnahme,Efficiency Measure [EN placeholder]
 SHOP_KIND_UPGRADE_T4,Strategische Initiative,Strategic Initiative [EN placeholder]
 SHOP_KIND_UPGRADE_T5,Transformationsprogramm,Transformation Program [EN placeholder]
-SHOP_STEP,Stufe %s von %s,Step %s of %s
-SHOP_CHOICE_HINT,Nur eine Option ist möglich. Die Entscheidung ist endgültig.,Only one option. The decision is final. [EN placeholder]
-SHOP_CHOICE_OR,oder,or
-SHOP_CHOICE_CHOSEN,Beschlossen,Adopted
-SHOP_CHOICE_LOCKED,Verworfen,Discarded
-SHOP_CHOOSE,Beschließen  ·  %s,Adopt  ·  %s
-SHOP_EMPTY_UPGRADES,Derzeit keine Optimierungen in Prüfung.,No optimizations under review. [EN placeholder]
-SHOP_EMPTY_CHOICES,Derzeit stehen keine Weichenstellungen an.,No strategic calls pending. [EN placeholder]
 SHOP_FX_PRODUCER_MULT,%s: Bäume/s %s,%s: trees/s %s
 SHOP_FX_PRODUCER_PRICE_MULT,%s: Erlös pro Baum %s,%s: revenue per tree %s
 SHOP_FX_SPAWN_MULT,%s: Erzeugung %s,%s: production %s
@@ -126,8 +85,8 @@ UPG_P3_M3_NAME,Kettenkoppelung,Chain Coupling
 UPG_P3_M3_DESC,Bulldozer roden doppelt so viel. Zwischen zwei Bulldozern passt eine Stahlkette und sonst nichts mehr.,Bulldozers produce twice as much. [EN placeholder]
 UPG_P3_M4_NAME,Wegebau-Offensive,Road Building Initiative
 UPG_P3_M4_DESC,Bulldozer roden doppelt so viel. Jede Straße ist eine Einladung.,Bulldozers produce twice as much. [EN placeholder]
-UPG_P3_CLICK_NAME,Hupe mit Nachdruck,Assertive Horn
-UPG_P3_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Kommunikation auf Augenhöhe, aus drei Metern Höhe.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P3_CLICK_NAME,Räumschild,Dozer Blade
+UPG_P3_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Im Bulldozer fällt das Schild, was es berührt. Berührungsängste gelten als überwunden.",Each click adds 1% of trees/s. Bulldozer blade fells on contact. [EN placeholder]
 UPG_P4_M1_NAME,Greifer-Software 2.0,Grabber Software 2.0
 UPG_P4_M1_DESC,Harvester ernten doppelt so viel. Das Update installiert sich nachts und fragt nicht nach.,Harvesters produce twice as much. [EN placeholder]
 UPG_P4_M2_NAME,Nachtsicht-Kameras,Night Vision
@@ -136,8 +95,8 @@ UPG_P4_M3_NAME,Fernsteuerung aus der Zentrale,Remote Operation
 UPG_P4_M3_DESC,"Harvester ernten doppelt so viel. Bedient vom Großraumbüro, mit Blick auf eine Zimmerpalme.",Harvesters produce twice as much. [EN placeholder]
 UPG_P4_M4_NAME,Wartungsintervall verlängert,Extended Maintenance Interval
 UPG_P4_M4_DESC,Harvester ernten doppelt so viel. Wartung ist ein Kostenfaktor.,Harvesters produce twice as much. [EN placeholder]
-UPG_P4_CLICK_NAME,Joystick-Bonus,Joystick Bonus
-UPG_P4_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Gamification steigert nachweislich die Mitarbeiterbindung.,Each click adds 1% of trees/s. [EN placeholder]
+UPG_P4_CLICK_NAME,Fällkopf-Freigabe,Felling Head Clearance
+UPG_P4_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Im Harvester greift der Kranarm bis 10 m weit. Entastet, abgelegt, verbucht.",Each click adds 1% of trees/s. Harvester crane reaches 10 m. [EN placeholder]
 UPG_P5_M1_NAME,Brandbeschleuniger in Großgebinden,Bulk Accelerant
 UPG_P5_M1_DESC,Brandrodung ist doppelt so schnell. Mengenrabatt ab der ersten Palette.,Burning is twice as fast. [EN placeholder]
 UPG_P5_M2_NAME,Trockenzeit-Kalender,Dry Season Planner
@@ -146,8 +105,8 @@ UPG_P5_M3_NAME,Rauchmelder deaktiviert,Smoke Detectors Disabled
 UPG_P5_M3_DESC,Brandrodung ist doppelt so schnell. Fehlalarme wurden als Hauptrisiko identifiziert.,Burning is twice as fast. [EN placeholder]
 UPG_P5_M4_NAME,Feuer als Dienstleistung,Fire as a Service
 UPG_P5_M4_DESC,Brandrodung ist doppelt so schnell. Jetzt im Abo.,Burning is twice as fast. [EN placeholder]
-UPG_P5_CLICK_NAME,Streichholz-Sponsoring,Match Sponsorship
-UPG_P5_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Das Streichholz trägt unser Logo, der Rauch leider nicht.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P5_CLICK_NAME,Hängesäge,Hanging Saw
+UPG_P5_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Im Hubschrauber unter 60 m Flughöhe. Die Geschäftsführung legt selbst Hand an. Aus sicherer Höhe.,Each click adds 1% of trees/s. From the helicopter below 60 m. [EN placeholder]
 UPG_P5_CHARCOAL_NAME,Holzkohle-Direktvermarktung,Charcoal Direct Sales
 UPG_P5_CHARCOAL_DESC,Brandrodung bringt 60 % mehr pro Baum. Grillsaison ist immer irgendwo.,Burning earns 60% more per tree. [EN placeholder]
 UPG_P6_M1_NAME,Konzernverschachtelung,Corporate Nesting
@@ -158,8 +117,8 @@ UPG_P6_M3_NAME,Steueroptimierung,Tax Optimization
 UPG_P6_M3_DESC,Tochterfirmen roden doppelt so viel. Das gesparte Geld wird in Wald investiert. Also in weniger Wald.,Subsidiaries produce twice as much. [EN placeholder]
 UPG_P6_M4_NAME,Börsengang,IPO
 UPG_P6_M4_DESC,Tochterfirmen roden doppelt so viel. Die Aktionäre wünschen Wachstum.,Subsidiaries produce twice as much. [EN placeholder]
-UPG_P6_CLICK_NAME,Unterschrift per Klick,One-Click Signature
-UPG_P6_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Die Genehmigung erteilen wir uns jetzt selbst.,Each click adds 1% of trees/s. [EN placeholder]
+UPG_P6_CLICK_NAME,Drohnen-Abwurfbehälter,Drone Drop Pod
+UPG_P6_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Aus dem Kleinflugzeug bis 600 m voraus. Zustellung ohne Unterschrift.,Each click adds 1% of trees/s. From the small plane up to 600 m ahead. [EN placeholder]
 UPG_P6_LOBBY1_NAME,Parlamentarischer Abend,Parliamentary Evening
 UPG_P6_LOBBY1_DESC,Widerstand kostet 25 % weniger. Mit Häppchen.,Resistance costs 25% less. [EN placeholder]
 UPG_P6_LOBBY2_NAME,Gesetzentwurf aus eigener Feder,Self-Written Bill
@@ -172,8 +131,8 @@ UPG_P7_M3_NAME,Akkus aus Restholz,Scrap-Wood Batteries
 UPG_P7_M3_DESC,Laser-Drohnen fällen doppelt so viel. Kreislaufwirtschaft.,Laser drones produce twice as much. [EN placeholder]
 UPG_P7_M4_NAME,Flugverbotszonen aufgehoben,No-Fly Zones Lifted
 UPG_P7_M4_DESC,Laser-Drohnen fällen doppelt so viel. Die Zonen gelten jetzt als Empfehlung mit Ermessensspielraum.,Laser drones produce twice as much. [EN placeholder]
-UPG_P7_CLICK_NAME,Zielmarkierung per Fingertipp,Tap to Target
-UPG_P7_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Wischen, tippen, roden: intuitive Bedienung ohne Rückfragen.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P7_CLICK_NAME,Palettenabwurf,Pallet Drop
+UPG_P7_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Aus dem Frachtjet bis 4 km voraus. Lieferung frei Baumkrone.,Each click adds 1% of trees/s. From the cargo jet up to 4 km ahead. [EN placeholder]
 UPG_P8_M1_NAME,Fließband-Erweiterung,Assembly Line Extension
 UPG_P8_M1_DESC,Roboterfabriken fällen doppelt so viel. Das Band endet jetzt direkt im Wald.,Robot factories produce twice as much. [EN placeholder]
 UPG_P8_M2_NAME,Lichter aus,Lights Out
@@ -182,8 +141,8 @@ UPG_P8_M3_NAME,Roboter bauen Roboter,Robots Build Robots
 UPG_P8_M3_DESC,Roboterfabriken fällen doppelt so viel. Die Personalabteilung wurde ebenfalls automatisiert und hat sich selbst freigestellt.,Robot factories produce twice as much. [EN placeholder]
 UPG_P8_M4_NAME,Qualitätskontrolle eingespart,Quality Control Saved
 UPG_P8_M4_DESC,Roboterfabriken fällen doppelt so viel. Fehler gelten ab sofort als Funktionen mit Rodungsanteil.,Robot factories produce twice as much. [EN placeholder]
-UPG_P8_CLICK_NAME,Not-Aus entfernt,E-Stop Removed
-UPG_P8_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Der Knopf wurde durch einen Weiter-Knopf ersetzt.,Each click adds 1% of trees/s. [EN placeholder]
+UPG_P8_CLICK_NAME,Roboter-Landekapsel,Robot Landing Pod
+UPG_P8_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Aus dem Raumgleiter auf jeden Zielpunkt. Die Roboter landen, wo die Planung es vorsieht.",Each click adds 1% of trees/s. From the space glider onto any target. [EN placeholder]
 UPG_P8_FACTORY_NAME,Drohnen-Sonderschicht,Drone Overtime
 UPG_P8_FACTORY_DESC,Roboterfabriken bauen doppelt so viele Laser-Drohnen. Überstunden zählen bei Maschinen nicht als Überstunden.,Factories build twice as many drones. [EN placeholder]
 UPG_P9_M1_NAME,Größerer Spiegel,Bigger Mirror
@@ -194,8 +153,8 @@ UPG_P9_M3_NAME,Zweite Umlaufbahn,Second Orbit
 UPG_P9_M3_DESC,"Der Orbitallaser schneidet doppelt so viel. Wir denken nicht mehr in Quartalen, sondern in Umlaufbahnen.",The orbital laser produces twice as much. [EN placeholder]
 UPG_P9_M4_NAME,Weltraumrecht kreativ ausgelegt,Creative Space Law
 UPG_P9_M4_DESC,"Widerstand kostet nur noch die Hälfte. Zuständig ist jetzt ein Gericht, das es noch nicht gibt.",Resistance costs half as much. [EN placeholder]
-UPG_P9_CLICK_NAME,Laserpointer-Kopplung,Laser Pointer Link
-UPG_P9_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Der Vorstand zeigt auf die Karte, der Rest erledigt sich.",Each click adds 1% of trees/s. [EN placeholder]
+UPG_P9_CLICK_NAME,"Schneidelaser, Handsteuerung","Cutting Laser, Manual Mode"
+UPG_P9_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Aus der Orbitalfähre. Der Vorstand zeigt auf die Karte, der Laser erledigt den Rest.",Each click adds 1% of trees/s. From the orbital ferry. [EN placeholder]
 UPG_P10_M1_NAME,Hungrigere Firmware,Hungrier Firmware
 UPG_P10_M1_DESC,Nanobots fressen doppelt so schnell. Das Update enthält Fehlerbehebungen und weniger Wald.,Nanobots eat twice as fast. [EN placeholder]
 UPG_P10_M2_NAME,Ethik-Modul deinstalliert,Ethics Module Uninstalled
@@ -420,7 +379,6 @@ ACH_TOAST_MORE,Weitere Erfolge: %s,More achievements: %s
 ACH_LIST_TITLE,Erfolge (%s von %s),Achievements (%s of %s)
 ACH_LIST_ROW,%s · %s,%s · %s
 ACH_LIST_EMPTY,Noch keine Erfolge. Das wird sich ändern.,No achievements yet. [EN placeholder]
-TICKER_LABEL,MELDUNGEN,NEWS
 TICKER_QR_PUBLISHED,"Quartalszahlen veröffentlicht. Die Aktie reagiert so, wie Aktien eben reagieren.",Quarterly figures published. [EN placeholder]
 QR_TITLE,Quartalsbericht Q%s · Geschäftsjahr %s,Quarterly report Q%s · fiscal year %s
 QR_ROW_AREA,Freigemachte Fläche,Area made available
@@ -437,9 +395,6 @@ QR_NOTES_TITLE,Aus dem Lagebericht,From the management report
 QR_FOOTER,"Testiert von einem unabhängigen Prüfer, der für seine Unabhängigkeit angemessen vergütet wurde.",Audited by an independent auditor. [EN placeholder]
 QR_OK,Zur Kenntnis genommen,Noted
 NUM_HINT_SCIENTIFIC,Das Wachstum übersteigt das Zahlenformat. Die wissenschaftliche Schreibweise lässt sich in den Optionen einschalten.,Growth has outpaced the number format. Scientific notation can be enabled in the options.
-HUD_HINT_CONTROLS_CABIN,Linksklick: fällen  ·  Rechte Maustaste halten: umsehen  ·  W/S: fahren  ·  A/D: lenken  ·  B: Beschaffung,Left click: fell  ·  Hold right mouse button: look around  ·  W/S: drive  ·  A/D: steer  ·  B: procurement
-VP_FOOT_NAME,Zu Fuß,On foot
-VP_CABIN_NAME,Harvester-Kabine,Harvester cab
 EVENT_INSPECTOR_TITLE,Umweltprüfer vor Ort,Inspector on site
 EVENT_INSPECTOR_EFFECT,Nach dem Gespräch: Produktion %s für %s,After the conversation: production %s for %s
 EVENT_INSPECTOR_LEFT,Termin endet in %s,Appointment ends in %s
@@ -468,36 +423,10 @@ BENCH_RESULT_LINE,"%s: im Schnitt %s fps, langsamstes Prozent %s fps, 99. Perzen
 BENCH_SCN_FOOT_START,"zu Fuß, Start-Lichtung","on foot, starting clearing"
 BENCH_SCN_FOOT_CANOPY,"zu Fuß, Blick ins Kronendach","on foot, looking into the canopy"
 BENCH_SCN_FOOT_CLEARING,"zu Fuß, Lichtung zur Hälfte gerodet","on foot, clearing half done"
-BENCH_SCN_CABIN_MID,"Harvester-Kabine, mittlere Lichtung","harvester cab, medium clearing"
-BENCH_SCN_CABIN_EDGE,"Harvester-Kabine, Waldrand weit entfernt","harvester cab, distant forest edge"
 BENCH_SCN_FOOT_NO_LOD,"zu Fuß, ohne LOD (Belastungstest)","on foot, no LOD (stress test)"
 BENCH_SCN_FOOT_FELLING,"zu Fuß, fallende Bäume, Späne und Tiere","on foot, falling trees, chips and animals"
-BENCH_SCN_LIFT_MID,Hubsteiger-Gondel,Aerial work platform
-BENCH_SCN_LIFT_START,"Hubsteiger-Gondel, Waldrand nah (Baumgruppen)","Aerial work platform, forest edge close (tree groups)"
-BENCH_SCN_LIFT_NO_LOD,"Hubsteiger-Gondel, ohne LOD (Belastungstest)","Aerial work platform, no LOD (stress test)"
-BENCH_SCN_HELI_MID,Hubschrauber,Helicopter
-BENCH_SCN_PLANE_MID,Kleinflugzeug,Light aircraft
-BENCH_SCN_CARGO_MID,Frachtflugzeug,Cargo plane
-BENCH_SCN_BALLOON_MID,Stratosphärenballon,Stratospheric balloon
-BENCH_SCN_CAPSULE_MID,Suborbital-Kapsel,Suborbital capsule
-BENCH_SCN_STATION_MID,Orbitalstation,Orbital station
-BENCH_SCN_FOOT_END,"zu Fuß, Lichtung kurz vor der Kabine","on foot, clearing just before the cab"
-BENCH_SCN_CABIN_START,"Harvester-Kabine, Stufenstart","harvester cab, stage start"
-BENCH_SCN_LIFT_END,"Hubsteiger-Gondel, Stufenende","Aerial work platform, stage end"
-BENCH_SCN_HELI_START,"Hubschrauber, Stufenstart","Helicopter, stage start"
-BENCH_SCN_HELI_END,"Hubschrauber, Stufenende","Helicopter, stage end"
-BENCH_SCN_PLANE_START,"Kleinflugzeug, Stufenstart","Light aircraft, stage start"
-BENCH_SCN_PLANE_END,"Kleinflugzeug, Stufenende","Light aircraft, stage end"
-BENCH_SCN_CARGO_START,"Frachtflugzeug, Stufenstart","Cargo plane, stage start"
-BENCH_SCN_CARGO_END,"Frachtflugzeug, Stufenende","Cargo plane, stage end"
-BENCH_SCN_BALLOON_START,"Stratosphärenballon, Stufenstart","Stratospheric balloon, stage start"
-BENCH_SCN_BALLOON_END,"Stratosphärenballon, Stufenende","Stratospheric balloon, stage end"
-BENCH_SCN_CAPSULE_START,"Suborbital-Kapsel, Stufenstart","Suborbital capsule, stage start"
-BENCH_SCN_CAPSULE_END,"Suborbital-Kapsel, Stufenende","Suborbital capsule, stage end"
-BENCH_SCN_STATION_START,"Orbitalstation, Stufenstart","Orbital station, stage start"
-BENCH_SCN_STATION_END,"Orbitalstation, Stufenende","Orbital station, stage end"
 DEBUG_TITLE,Debug-Menü (F3),Debug menu (F3)
-DEBUG_INFO,Partie: %s · Spielzeit %s · Stufe P%s · Aufstiegsstufe %s,Game: %s · play time %s · tier P%s · vantage stage %s
+DEBUG_INFO,Partie: %s · Spielzeit %s · Stufe P%s · Maßstabsstufe %s,Game: %s · play time %s · tier P%s · scale stage %s
 DEBUG_SOURCE_SAVE,Spielstand,save game
 DEBUG_SOURCE_SLOT,Debug-Slot,debug slot
 DEBUG_SOURCE_TOOL,Testpartie,test game
@@ -514,7 +443,7 @@ DEBUG_SKIP_10MIN,+10 min,+10 min
 DEBUG_SKIP_1H,+1 h,+1 h
 DEBUG_TIME_SCALE,Zeitraffer:,Time lapse:
 DEBUG_UNLOCK_PRODUCER,Nächste Produzentenstufe (1 Einheit gratis),Unlock next producer tier (1 free unit)
-DEBUG_NEXT_STAGE,Zur nächsten Aufstiegsstufe springen,Jump to next vantage stage
+DEBUG_NEXT_STAGE,Zur nächsten Maßstabsstufe springen,Jump to next scale stage
 DEBUG_LOAD_CHECKPOINT,%s laden,Load %s
 DEBUG_SLOT_SAVE,Slot speichern,Save slot
 DEBUG_SLOT_LOAD,Slot laden,Load slot
@@ -526,7 +455,7 @@ DEBUG_DONE_MONEY,Kapital jetzt %s.,Capital now %s.
 DEBUG_DONE_SKIP,%s vorgespult.,Skipped %s.
 DEBUG_DONE_SCALE,Zeitraffer %s.,Time lapse %s.
 DEBUG_DONE_UNLOCK,Freigeschaltet: %s.,Unlocked: %s.
-DEBUG_DONE_STAGE,Aufstiegsstufe %s erreicht.,Reached vantage stage %s.
+DEBUG_DONE_STAGE,Maßstabsstufe %s erreicht.,Reached scale stage %s.
 DEBUG_DONE_NOTHING,Nichts mehr freizuschalten.,Nothing left to unlock.
 DEBUG_DONE_LOADED,Checkpoint %s geladen.,Loaded checkpoint %s.
 DEBUG_DONE_SLOT_SAVED,Slot gespeichert.,Slot saved.
@@ -535,17 +464,6 @@ DEBUG_DONE_BACK,Spielstand wieder geladen.,Save game reloaded.
 DEBUG_DONE_TELEMETRY_ON,Telemetrie läuft.,Telemetry on.
 DEBUG_DONE_TELEMETRY_OFF,Telemetrie aus.,Telemetry off.
 DEBUG_DONE_FAILED,Fehlgeschlagen (siehe Log).,Failed (see log).
-HUD_HINT_CONTROLS_LIFT,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  W/S: Gondel vor/zurück  ·  A/D: schwenken  ·  B: Beschaffung,Left click: clear  ·  Hold right mouse button: look around  ·  W/S: basket forward/back  ·  A/D: slew  ·  B: procurement
-HUD_HINT_CONTROLS_AIR,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung  ·  Kurs: Kreisflug über dem Einsatzgebiet,Left click: clear  ·  Hold right mouse button: look around  ·  B: procurement  ·  Course: holding pattern over the work site
-HUD_HINT_CONTROLS_SPACE,Linksklick: roden  ·  Rechte Maustaste halten: umsehen  ·  B: Beschaffung,Left click: clear  ·  Hold right mouse button: look around  ·  B: procurement
-HUD_ASCENT,Neuer Standort: %s  ·  Leertaste oder Klick: überspringen,New vantage point: %s  ·  Space or click: skip
-VP_LIFT_NAME,Hubsteiger-Gondel,Aerial work platform
-VP_HELI_NAME,Hubschrauber,Helicopter
-VP_PLANE_NAME,Kleinflugzeug,Light aircraft
-VP_CARGO_NAME,"Frachtflugzeug, Heckrampe","Cargo plane, rear ramp"
-VP_BALLOON_NAME,Stratosphärenballon,Stratospheric balloon
-VP_CAPSULE_NAME,Suborbital-Kapsel,Suborbital capsule
-VP_STATION_NAME,Orbitalstation,Orbital station
 HUD_SCALE_TITLE,Maßstab,Scale
 HUD_SCALE_TILE,1 Waldstück ≈ %s Bäume,1 forest plot ≈ %s trees
 HUD_SCALE_PIXEL,1 Bildpunkt ≈ %s Bäume,1 pixel ≈ %s trees
@@ -617,3 +535,199 @@ END_VIEW,Ebene betrachten,Look at the plain
 END_NEW_GAME,Neue Partie,New game
 END_NEW_GAME_CONFIRM,Wirklich neu beginnen? Der Spielstand wird überschrieben.,Really start over? The save game will be overwritten.
 END_REOPEN,Abschlussbericht,Final report
+MENU_TITLE,Einstellungen,Settings
+MENU_SUBTITLE,Arbeitsplatzgestaltung gemäß Betriebsvereinbarung 4.2,Workplace configuration as per company agreement 4.2 [EN placeholder]
+MENU_SECTION_AUDIO,Ton,Sound
+MENU_VOL_MASTER,Gesamtlautstärke,Master volume
+MENU_VOL_MUSIC,Musik,Music
+MENU_VOL_SFX,Effekte,Effects
+MENU_VOL_AMBIENCE,Regenwald (solange vorrätig),Rainforest (while stocks last) [EN placeholder]
+MENU_VOLUME_PCT,%d %%,%d %%
+MENU_SECTION_GFX,Grafik,Graphics
+MENU_GFX_QUALITY,Detailstufe,Detail level
+MENU_GFX_HIGH,Hoch,High
+MENU_GFX_HIGH_NOTE,"Volle Sichtweite, Schatten, Gras. Empfohlen für Vorstandsrechner.","Full view distance, shadows, grass. [EN placeholder]"
+MENU_GFX_LOW,Niedrig,Low
+MENU_GFX_LOW_NOTE,"Kürzere Sichtweite, keine Schatten, kein Gras. Spart Strom, nicht Bäume.","Shorter view distance, no shadows, no grass. [EN placeholder]"
+MENU_LICENSES,Lizenzen & Mitwirkende,Licenses & credits
+MENU_RESUME,Zurück an die Arbeit,Back to work
+LICENSE_TITLE,Lizenzen & Mitwirkende,Licenses & credits
+LICENSE_INTRO,"Dieses Spiel verwendet Werke, die ihre Urheberinnen und Urheber frei zur Verfügung stellen. Vielen Dank.",This game uses works that their creators have made freely available. Thank you.
+LICENSE_TAB_ASSETS,Grafik & Geräusche,Art & sound
+LICENSE_TAB_MUSIC,Musik,Music
+LICENSE_TAB_FONTS,Schriften,Fonts
+LICENSE_TAB_ENGINE,Godot Engine,Godot Engine
+LICENSE_TAB_THIRD_PARTY,Drittkomponenten,Third-party components
+LICENSE_SECTION_MUSIC,Musik,Music
+LICENSE_SECTION_SFX,Geräusche,Sound effects
+LICENSE_SECTION_AMBIENCE,Umgebungsgeräusche,Ambience
+LICENSE_SECTION_MODELS,3D-Modelle und Animationen,3D models and animations
+LICENSE_SECTION_TEXTURES,Texturen,Textures
+LICENSE_SECTION_FONTS,Schriften,Fonts
+LICENSE_SECTION_OWN,Eigene Werke,Original works
+LICENSE_FIELD_LICENSE,Lizenz: %s,License: %s
+LICENSE_FIELD_SOURCE,Quelle: %s,Source: %s
+LICENSE_MUSIC_INTRO,"Musik von Kevin MacLeod (incompetech.com) unter Creative Commons BY 4.0, weitere Stücke von OpenGameArt unter CC0. Die Pflichtnennungen stehen bei den Stücken.","Music by Kevin MacLeod (incompetech.com) under Creative Commons BY 4.0, further pieces from OpenGameArt under CC0. The required attributions are listed with each piece."
+LICENSE_ENGINE_INTRO,Dieses Spiel wurde mit der Godot Engine (%s) erstellt. Godot steht unter der MIT-Lizenz:,This game was made with the Godot Engine (%s). Godot is licensed under the MIT license:
+LICENSE_THIRD_PARTY_INTRO,Die Godot Engine enthält Komponenten Dritter. Urheber und Lizenzen:,The Godot Engine contains third-party components. Copyright holders and licenses:
+LICENSE_OWN_TITLE,"Icons, prozedurale Modelle und Shader, synthetisierte Klänge (Klick, Tablet, Kasse, Erfolg, Gong)","Icons, procedural models and shaders, synthesised sounds (click, tablet, till, success, gong)"
+LICENSE_OWN_AUTHOR,KAHLSCHLAG-Projekt,CLEARCUT project
+LICENSE_BACK,Zurück,Back
+LICENSE_UI_ART_TITLE,"Skill-Icons, HUD-Rahmen und Hintergründe","Skill icons, HUD frames and backgrounds"
+LICENSE_UI_ART_AUTHOR,"Projektinhaber, mit einem Bildgenerator erstellt","Project owner, made with an image generator"
+HINT_NO_TARGET,Kein Bestand in Reichweite.,No inventory within reach.
+DEBUG_SEC_WORLD,Welt,World
+DEBUG_TELEPORT_BASE,Teleport: Basislager,Teleport: base camp
+DEBUG_TELEPORT_FRONT,Teleport: Rodungsfront,Teleport: clearing front
+DEBUG_TELEPORT_FAR,Teleport: 1.000 km,Teleport: 1000 km
+DEBUG_FREE_FLIGHT,Freiflug an/aus,Free flight on/off
+BENCH_SCN_WALK_FOREST,"zu Fuß, Sprint durch dichten Wald","on foot, sprinting through dense forest"
+BENCH_SCN_STREAM_2KM,2 km in 10 s durch den Wald (Streaming),2 km in 10 s through the forest (streaming)
+BENCH_SCN_FLY_60M,"Freiflug 60 m, Waldrand nah (Baumgruppen)","free flight 60 m, forest edge close (tree groups)"
+BENCH_SCN_FLY_60M_NO_LOD,"Freiflug 60 m, ohne LOD (Belastungstest)","free flight 60 m, no LOD (stress test)"
+BENCH_SCN_FLY_300M,Freiflug 300 m,free flight 300 m
+BENCH_SCN_FLY_1500M,"Freiflug 1,5 km",free flight 1.5 km
+BENCH_SCN_FLY_5KM,Freiflug 5 km,free flight 5 km
+BENCH_SCN_FLY_20KM,Freiflug 20 km,free flight 20 km
+BENCH_SCN_FLY_100KM,Freiflug 100 km,free flight 100 km
+BENCH_SCN_FLY_400KM,"Freiflug 400 km, ganzer Amazonas","free flight 400 km, whole Amazon"
+BENCH_SCN_LAKE_SHORE,"zu Fuß am Seeufer (Wasser, Ufer, Gras)","on foot at a lake shore (water, bank, grass)"
+BENCH_SCN_MESA_VIEW,Freiflug 300 m vor einem Tafelberg,free flight 300 m in front of a mesa
+VEH_PICKUP_NAME,Pick-up,Pickup
+VEH_PICKUP_DESC,Geländegängig. Privatfahrten sind zu dokumentieren.,Company vehicle. [EN placeholder]
+VEH_BULLDOZER_NAME,Bulldozer,Bulldozer
+VEH_BULLDOZER_DESC,"Fährt durch, was im Weg steht. Mit Räumschild auch durch Bäume.",Company vehicle. [EN placeholder]
+VEH_HARVESTER_NAME,Harvester,Harvester
+VEH_HARVESTER_DESC,"Fällt, entastet und stapelt in einem Arbeitsgang. Mitarbeiter des Monats, jeden Monat.",Company vehicle. [EN placeholder]
+VEH_HELI_NAME,Hubschrauber,Helicopter
+VEH_HELI_DESC,Verschafft Überblick. Von oben sieht alles geordnet aus.,Company vehicle. [EN placeholder]
+VEH_PLANE_NAME,Kleinflugzeug,Small Plane
+VEH_PLANE_DESC,Für Termine in der Fläche. Die Fläche wächst täglich.,Company vehicle. [EN placeholder]
+VEH_JET_NAME,Frachtjet,Cargo Jet
+VEH_JET_DESC,Kurze Wege zwischen weit entfernten Rodungen. Die Wege werden nicht kürzer.,Company vehicle. [EN placeholder]
+VEH_GLIDER_NAME,Raumgleiter,Space Glider
+VEH_GLIDER_DESC,Für den Blick aufs große Ganze. Das Ganze wird kleiner.,Company vehicle. [EN placeholder]
+VEH_ORBITAL_NAME,Orbitalfähre,Orbital Ferry
+VEH_ORBITAL_DESC,Aus dieser Höhe sind keine Einzelfälle erkennbar.,Company vehicle. [EN placeholder]
+SHOP_KIND_VEHICLE,Dienstfahrzeug,Company vehicle
+SHOP_FX_VEHICLE_SPEED,Bis %s m/s,Up to %s m/s
+SHOP_FX_VEHICLE_CEILING,Gipfelhöhe %s m,Ceiling %s m
+SHOP_FX_VEHICLE_TOOL,Werkzeug ab „%s“%s,Tool with “%s”%s
+HINT_BAIL_OUT,Vorzeitiges Verlassen des Luftfahrzeugs. Das Flugzeug fliegt selbstständig zurück.,Early exit from aircraft. [EN placeholder]
+HINT_LANDED_AIRFIELD,Landung am Flugfeld. Pünktlich wie geplant.,Landed at the airfield. [EN placeholder]
+HINT_LAND_FIRST,Aussteigen erst nach der Landung auf festem Boden.,Land on solid ground first. [EN placeholder]
+HINT_STOP_FIRST,Erst anhalten. Die Versicherung besteht darauf.,Stop first. [EN placeholder]
+HINT_NO_TRAVEL_IN_FLIGHT,Dienstreisen bitte am Boden antreten.,Business trips start on the ground. [EN placeholder]
+HINT_VEHICLE_AT_AIRFIELD,%s steht am Flugfeld bereit.,%s is ready at the airfield. [EN placeholder]
+HINT_VEHICLE_DELIVERED,%s wird bereitgestellt.,%s is on its way. [EN placeholder]
+HINT_VEHICLE_TOOL_AUTO,Das Räumschild arbeitet beim Fahren von selbst.,The blade works while driving. [EN placeholder]
+HINT_VEHICLE_NO_TOOL_AT_ALL,Dieses Fahrzeug dient ausschließlich der Repräsentation.,This vehicle is for representation only. [EN placeholder]
+HINT_VEHICLE_NO_TOOL,Kein Fahrzeug-Werkzeug. Freigabe über „%s“.,No vehicle tool. Requires “%s”. [EN placeholder]
+HINT_SAW_TOO_HIGH,Hängesäge nur unter 60 m Flughöhe.,Hanging saw only below 60 m. [EN placeholder]
+HINT_OUT_OF_RANGE,Zielpunkt außer Reichweite.,Target out of range. [EN placeholder]
+HUD_HINT_VEHICLE_DRIVE,Maus: umsehen  ·  W/S: Gas/Bremse  ·  A/D: lenken  ·  Leertaste: Handbremse  ·  Linksklick: Werkzeug  ·  E: aussteigen  ·  Esc: Menü,Mouse: look  ·  W/S: throttle/brake  ·  A/D: steer  ·  Space: handbrake  ·  Left click: tool  ·  E: exit  ·  Esc: menu
+HUD_HINT_VEHICLE_HOVER,Maus: Kurs  ·  WASD: fliegen  ·  Leertaste/Strg: steigen/sinken  ·  Umschalt: Eilgang  ·  Linksklick: Werkzeug  ·  E: aussteigen (gelandet),Mouse: heading  ·  WASD: fly  ·  Space/Ctrl: climb/descend  ·  Shift: boost  ·  Left click: tool  ·  E: exit (landed)
+HUD_HINT_VEHICLE_WING,Maus: Kurs  ·  W/S: Schub  ·  A/D: Kurve  ·  Leertaste/Strg: steigen/sinken  ·  Umschalt: Nachbrenner  ·  Linksklick: Werkzeug  ·  E: Landung bzw. Absprung,Mouse: heading  ·  W/S: thrust  ·  A/D: bank  ·  Space/Ctrl: climb/descend  ·  Shift: afterburner  ·  Left click: tool  ·  E: land or bail out
+HUD_HINT_PARACHUTE,Fallschirm offen  ·  WASD: steuern,Parachute open  ·  WASD: steer
+HUD_VEHICLE_READOUT,%s über Grund  ·  %s km/h,%s above ground  ·  %s km/h
+WHEEL_TITLE,Fahrzeug anfordern,Request vehicle
+WHEEL_EMPTY,"Noch keine Dienstfahrzeuge. Freigabe über die Wachstumsstrategie (Tab), Pfad „Fuhrpark & Werkzeug“.",No company vehicles yet. [EN placeholder]
+WHEEL_HINT,Anklicken oder Taste „R“ über dem Fahrzeug loslassen,Click or release R over a vehicle
+FAST_TRAVEL_TITLE,Dienstreise,Business Trip
+FAST_TRAVEL_SUB,Reisezeit gilt als Arbeitszeit. Die Rodung läuft weiter.,Travel time counts as work time. [EN placeholder]
+FAST_TRAVEL_BASE,Basislager,Base camp
+FAST_TRAVEL_OFFICE,Feldbüro,Field office
+FAST_TRAVEL_OFFICE_NONE,Feldbüro (noch nicht eingerichtet),Field office (not set up yet)
+FAST_TRAVEL_CANCEL,Abbrechen,Cancel
+FAST_TRAVEL_UNDERWAY,Unterwegs. Die Scheibe beschlägt.,On the road. [EN placeholder]
+TICKER_FIELD_OFFICE_MOVED,Feldbüro verlegt. Der bisherige Standort gilt als abgeschlossen.,News item [EN placeholder]
+DEBUG_GIVE_VEHICLES,Alle Fahrzeuge geben,Give all vehicles
+HUD_VEHICLE_SPEED,%s km/h,%s km/h
+BENCH_SCN_DRIVE_ROAD,Pick-up mit 30 m/s durch die Rodung,pickup at 30 m/s across the clearing
+BENCH_SCN_HELI_LOW,Hubschrauber im Tiefflug (40 m) über der Front,helicopter low pass (40 m) over the front
+BENCH_SCN_BASE_FLEET,Basislager mit dem ganzen Fuhrpark,base camp with the whole fleet
+BENCH_SCN_FRONT_CREWS,"An der Front, alle Crews an der Obergrenze","At the front, every crew at its cap"
+BENCH_SCN_FRONT_CREWS_P8,"An der Front bei P8-Fortschritt, alle Crews","At the front at P8 progress, every crew"
+BENCH_SCN_FRONT_CREWS_P10,"An der Front bei P10-Fortschritt, alle Crews","At the front at P10 progress, every crew"
+BENCH_SCN_FOOT_START_LOW,Start-Lichtung mit Grafik „Niedrig“,start clearing on low graphics
+BENCH_SCN_FRONT_CREWS_LOW,"An der Front mit Grafik „Niedrig“, alle Crews","At the front on low graphics, every crew"
+BENCH_SCN_HELI_FRONT_P5,Hubschrauber 120 m über der Front (P5),helicopter 120 m above the front (P5)
+BENCH_SCN_HELI_FRONT_P8,Hubschrauber 120 m über der Front (P8),helicopter 120 m above the front (P8)
+BENCH_SCN_HELI_FRONT_P10,Hubschrauber 120 m über der Front (P10),helicopter 120 m above the front (P10)
+BENCH_SCN_DOZER_FRONT,Bulldozer an der Front,bulldozer at the front
+BENCH_SCN_HARVESTER_FRONT,Harvester an der Front,harvester at the front
+BENCH_SCN_HELI_TOP,Hubschrauber auf Gipfelhöhe (800 m),helicopter at its ceiling (800 m)
+BENCH_SCN_PLANE_TOP,Kleinflugzeug auf Gipfelhöhe (5 km),small plane at its ceiling (5 km)
+BENCH_SCN_JET_TOP,Frachtjet auf Gipfelhöhe (20 km),cargo jet at its ceiling (20 km)
+BENCH_SCN_GLIDER_TOP,Raumgleiter auf Gipfelhöhe (120 km),space glider at its ceiling (120 km)
+BENCH_SCN_ORBIT,Orbitalfähre im Orbit (450 km),orbital ferry in orbit (450 km)
+TREE_TITLE,Wachstumsstrategie,Growth strategy
+TREE_CLOSE,Zurück ins Gelände,Back to the field
+TREE_PATH_WORKFORCE,Belegschaft,Workforce
+TREE_PATH_EFFICIENCY,Effizienz,Efficiency
+TREE_PATH_FLEET,Fuhrpark & Werkzeug,Fleet & tools
+TREE_PATH_REFINEMENT,Veredelung,Refinement
+TREE_HQ_NAME,Konzernzentrale,Headquarters
+TREE_HQ_DESC,Hier wird Wachstum beschlossen. Von hier aus sieht man keinen Wald.,Growth is decided here. No forest is visible from here. [EN placeholder]
+TREE_TEASER_NAME,Nächster Geschäftsbereich,Next business unit [EN placeholder]
+TREE_CARD_COST,Kosten: %s,Cost: %s
+TREE_CARD_OWNED,Im Bestand: %s,Owned: %s
+TREE_CARD_RANK,Rang %d von %d,Rank %d of %d
+TREE_CARD_CHOICE,Weichenstellung – die Wahl ist endgültig,Strategic decision – the choice is final [EN placeholder]
+TREE_ACTION_BUY,Klick: beschaffen,Click: procure
+TREE_ACTION_BUY_RECOMMENDED,Klick oder Q: beschaffen (empfohlen),Click or Q: procure (recommended)
+TREE_ACTION_SAVE,Kapital reicht noch nicht. Rücklagen werden gebildet.,Not enough capital yet. Reserves are being built. [EN placeholder]
+TREE_ACTION_OWNED,Umgesetzt. Erfolg wird extern bestätigt.,Implemented. Success confirmed externally. [EN placeholder]
+TREE_ACTION_CUT,Nicht weiterverfolgt. Die Entscheidung war alternativlos.,Not pursued. There was no alternative. [EN placeholder]
+TREE_ACTION_LOCKED,Noch nicht freigegeben.,Not yet approved. [EN placeholder]
+TREE_HELP_BUY,beschaffen,procure
+TREE_HELP_PAN,verschieben,pan
+TREE_HELP_ZOOM,zoomen,zoom
+TREE_HELP_RECOMMENDED,Empfehlung,recommendation
+TREE_HELP_QUICK_BUY,Empfehlung kaufen,buy recommendation
+TREE_KEY_DRAG,Ziehen,Drag
+TREE_KEY_WHEEL,Rad,Wheel
+TREE_KEY_SPACE,Leertaste,Space
+KEY_LMB,Klick,Click
+HINT_CAP_ENTER,Einsteigen: %s,Board: %s
+HINT_CAP_BRIBE,Bestechen,Bribe
+HINT_CAP_SETTLE,Beilegen,Settle
+HINT_CAP_RADIO,Prüfer per Funk,Inspector by radio [EN placeholder]
+HINT_CAP_EXIT,Aussteigen,Exit
+HINT_CAP_BAIL,Absprung,Bail out
+HINT_CAP_REPORT,Quartalsbericht,Quarterly report
+HINT_CAP_INTRO_WALK,"Laufen (Maus: umsehen, Leertaste: springen)","Walk (mouse: look around, space: jump) [EN placeholder]"
+HINT_CAP_INTRO_FIND,Zum nächsten Stamm gehen. Fällen geht nur aus der Nähe.,Walk up to a trunk. Felling only works up close. [EN placeholder]
+HINT_CAP_INTRO_FELL,Fällen. Gedrückt halten spart Klicks.,Fell. Holding saves clicks. [EN placeholder]
+HINT_CAP_INTRO_TREE,Wachstumsstrategie öffnen und investieren,Open the growth strategy and invest [EN placeholder]
+HINT_QUICK_BUY_SAVE,Für die Empfehlung fehlt noch Kapital.,Not enough capital for the recommendation yet. [EN placeholder]
+HUD_COMPASS_N,N,N
+HUD_COMPASS_E,O,E
+HUD_COMPASS_S,S,S
+HUD_COMPASS_W,W,W
+HUD_NEXT_LANDMARK_SHORT,%s  ·  noch %s,%s  ·  %s to go
+OVERVIEW_TITLE,Kennzahlen,Key figures
+OVERVIEW_FELLED,Gefällt,Felled
+OVERVIEW_FOREST,Regenwald,Rainforest
+OVERVIEW_CLICK,Werkzeugleistung,Tool output
+OVERVIEW_PRODUCT,Sortiment,Product line
+OVERVIEW_NEXT_LANDMARK,Nächstes Wahrzeichen,Next landmark
+OVERVIEW_LANDMARKS,Wahrzeichen,Landmarks
+OVERVIEW_SPECIES,Baumarten,Tree species
+REPORT_READY,Quartalsbericht liegt vor.,Quarterly report available.
+REPORT_READY_DETAIL,Taste J. Lesen ist freiwillig.,Press J. Reading is optional. [EN placeholder]
+TOAST_NOTICE_CAPTION,Mitteilung der Geschäftsführung,Notice from management [EN placeholder]
+MENU_SAVES,Spielstände,Saves [EN placeholder]
+SLOT_TITLE,Spielstände (Aktenablage),Saves [EN placeholder]
+SLOT_NAME,Geschäftsjahr %d,Fiscal year %d [EN placeholder]
+SLOT_ACTIVE,(laufend),(current) [EN placeholder]
+SLOT_EMPTY,"Leer. Noch kein Wald verbucht.","Empty. [EN placeholder]"
+SLOT_CORRUPT,"Akte unleserlich. Kann gelöscht werden.","File unreadable. [EN placeholder]"
+SLOT_DETAIL,"%s · %s Bäume · Spielzeit %s","%s · %s trees · played %s [EN placeholder]"
+SLOT_LOAD,Laden,Load
+SLOT_START,Beginnen,Start [EN placeholder]
+SLOT_SAVE,Hier sichern,Save here [EN placeholder]
+SLOT_DELETE,Löschen,Delete
+SLOT_CONFIRM,Wirklich?,Sure? [EN placeholder]
+SLOT_NEW_GAME,Neues Spiel,New game
+SLOT_BACK,Zurück,Back

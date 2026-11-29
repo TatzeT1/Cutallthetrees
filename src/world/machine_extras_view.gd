@@ -12,7 +12,9 @@ extends Node3D
 ##   sichtbar = Anzahl), Toon-Material der Asset-Schicht;
 ## - Szenen mit Animation (Mechs): kleine Pools, die Animation läuft in Schleife;
 ## - Rauchsäulen und Laser: prozedurale Meshes als MultiMesh.
-## Neu gesetzt wird nur, wenn sich Anzahl, Stufe oder Rodungsradius (> 3 %) ändern.
+## Neu gesetzt wird nur, wenn sich Anzahl, Stufe oder Rodungsradius (> 3 %) ändern, und
+## seit M5.5 (freie Welt), wenn die Kamera weit gelaufen ist: Positionen sind lokal zum
+## [WorldOrigin], die Erdkrümmung zählt ab der Kamera.
 
 ## Erdradius wie im Boden-Shader (Statisten stehen auf der Kugel).
 const EARTH_RADIUS: float = ForestRenderer.EARTH_RADIUS
@@ -23,9 +25,15 @@ const SHADOW_STAGES: int = 2
 ## Relative Änderung des Rodungsradius, ab der neu platziert wird.
 const RHO_EPS: float = 0.03
 const FLOATS: int = 20
+## Ab so viel Kamerabewegung (m) werden Lage und Krümmung neu gesetzt.
+const CAMERA_STEP: float = 60.0
 
 var kinds: Array[MachineExtras.Kind] = []
 var pattern: ClearingPattern = null
+## Render-Ursprung (gleitend); Standard: Welt-Ursprung.
+var origin: WorldOrigin = WorldOrigin.new()
+## Gelände (M5.5 Teil 2): Statisten stehen auf der Geländehöhe; null = eben.
+var terrain: Terrain = null
 ## Sichtbare Statisten je Art (zuletzt gesetzt).
 var shown: PackedInt32Array = PackedInt32Array()
 
@@ -37,6 +45,10 @@ var _scenes: Array[Array] = []
 var _stage: int = -1
 var _rho: float = -1.0
 var _time: float = 0.0
+var _cam_wx: float = 0.0
+var _cam_wz: float = 0.0
+var _placed_wx: float = INF
+var _placed_wz: float = INF
 var _smoke_mesh: ArrayMesh = null
 var _laser_mesh: ArrayMesh = null
 
@@ -78,8 +90,15 @@ func update(counts: PackedInt32Array, stage: int, rho: float) -> void:
 	if pattern == null or counts.size() != kinds.size():
 		return
 	var same_rho: bool = _rho > 0.0 and absf(rho - _rho) <= _rho * RHO_EPS
-	if counts == shown and stage == _stage and same_rho:
+	var moved: bool = (
+		Vector2(_cam_wx - _placed_wx, _cam_wz - _placed_wz).length() > CAMERA_STEP
+		if is_finite(_placed_wx)
+		else true
+	)
+	if counts == shown and stage == _stage and same_rho and not moved:
 		return
+	_placed_wx = _cam_wx
+	_placed_wz = _cam_wz
 	if is_inf(rho) or not rho > 0.0:
 		counts = PackedInt32Array()
 		counts.resize(kinds.size())
@@ -89,6 +108,19 @@ func update(counts: PackedInt32Array, stage: int, rho: float) -> void:
 	for ki: int in kinds.size():
 		_apply_kind(ki, counts[ki], stage, rho)
 	shown = counts.duplicate()
+
+
+## Kamera (lokal) für Lage und Erdkrümmung; das nächste [method update] setzt neu, wenn sie
+## weit genug gelaufen ist.
+func follow(eye: Vector3) -> void:
+	_cam_wx = origin.world_x(eye)
+	_cam_wz = origin.world_z(eye)
+
+
+## Der Render-Ursprung wurde verlagert: beim nächsten [method update] neu setzen.
+func shift_origin(_delta: Vector3) -> void:
+	_placed_wx = INF
+	_placed_wz = INF
 
 
 ## Sichtbare Statisten insgesamt (Tests, Benchmark).
@@ -147,15 +179,17 @@ func _apply_kind(ki: int, n: int, stage: int, rho: float) -> void:
 
 
 func _transform(k: MachineExtras.Kind, s: MachineExtras.Spot) -> Transform3D:
-	var r: float = s.pos.length()
+	var r: float = Vector2(s.pos.x - _cam_wx, s.pos.y - _cam_wz).length()
 	var y: float = s.lift - MachineExtras.ground_drop(r, EARTH_RADIUS)
+	if terrain != null:
+		y += terrain.height(s.pos.x, s.pos.y)
 	var b: Basis = Basis(Vector3.UP, s.heading + k.yaw_offset)
 	if k.procedural == "laser":
 		var w: float = k.size_m * s.scale
 		b = b.scaled(Vector3(w, LASER_LENGTH, w))
 	else:
 		b = b.scaled(Vector3.ONE * s.scale)
-	return Transform3D(b, Vector3(s.pos.x, y, s.pos.y))
+	return Transform3D(b, Vector3(s.pos.x - origin.x, y, s.pos.y - origin.z))
 
 
 ## Szenen-Rolle (Mechs): Pool füllen und Instanzen an die Plätze stellen.
@@ -182,7 +216,8 @@ func _apply_scenes(ki: int, ri: int, list: Array) -> void:
 			var s: MachineExtras.Spot = list[i]
 			var base: float = node.get_meta("unit_scale", 1.0)
 			var t: Transform3D = _transform(k, s)
-			node.transform = Transform3D(t.basis.scaled(Vector3.ONE * base), t.origin)
+			var turn: Basis = Basis(Vector3.UP, deg_to_rad(role.yaw_deg))
+			node.transform = Transform3D((t.basis * turn).scaled(Vector3.ONE * base), t.origin)
 
 
 ## Szene einer Rolle mit laufender Animation; auf die Rollenhöhe normiert.

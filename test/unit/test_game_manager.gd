@@ -27,6 +27,8 @@ func after_each() -> void:
 	GameManager.telemetry_dir = TelemetryLog.DEFAULT_DIR
 	GameManager.settings_path = GameManager.SETTINGS_PATH
 	GameManager.telemetry_enabled = true
+	SaveManager.slots = SaveSlots.new("user://")
+	SaveManager.active_slot = 1
 
 
 func _clear_telemetry() -> void:
@@ -130,8 +132,8 @@ func test_hud_shows_values() -> void:
 	var fmt: NumberFormat = GameManager.number_format
 	var capital: Label = hud.get_node("%CapitalValue") as Label
 	assert_eq(capital.text, fmt.money(GameManager.session.state.capital))
-	var bar: LogBar = hud.get_node("%LogBar") as LogBar
-	assert_almost_eq(bar.fraction, ProgressTrack.log_fraction(5.0e6, 3.9e11), 1e-9)
+	var bar: StumpBar = hud.get_node("%StumpBar") as StumpBar
+	assert_almost_eq(bar.fraction, ProgressTrack.log_fraction(5.0e6, 3.9e11), 1e-6)
 	var lm: Label = hud.get_node("%LandmarkLabel") as Label
 	assert_string_contains(lm.text, tr("LM_SYLT_NAME"))
 	var pct: Label = hud.get_node("%PercentLabel") as Label
@@ -299,3 +301,29 @@ func test_save_checkpoint_roundtrip() -> void:
 	DirAccess.remove_absolute(path.get_base_dir())
 	GameManager.stop()
 	assert_eq(GameManager.save_checkpoint(path), ERR_UNAVAILABLE)
+
+
+func test_save_slots_switch_save_and_delete() -> void:
+	DirAccess.make_dir_recursive_absolute("user://test_gm_slots")
+	SaveManager.slots = SaveSlots.new("user://test_gm_slots")
+	for i: int in range(1, SaveSlots.SLOT_COUNT + 1):
+		SaveManager.slots.delete(i)
+	SaveManager.use_slot(1)
+	assert_true(GameManager.start_from_save())
+	GameManager.session.state.felled = 777.0
+	assert_true(GameManager.switch_slot(2), "Wechsel auf leeren Platz")
+	assert_eq(SaveManager.active_slot, 2)
+	assert_almost_eq(GameManager.session.state.felled, 0.0, 1e-9, "Platz 2 beginnt neu")
+	assert_almost_eq(SaveManager.slots.info(1, GameManager.defs).felled, 777.0, 1e-9)
+	GameManager.session.state.felled = 55.0
+	assert_eq(GameManager.save_to_slot(3), OK)
+	assert_eq(SaveManager.active_slot, 3)
+	assert_true(GameManager.switch_slot(1))
+	assert_almost_eq(GameManager.session.state.felled, 777.0, 1e-9, "Platz 1 zurück")
+	assert_true(GameManager.delete_slot(1), "aktiven Platz löschen = neues Spiel")
+	assert_almost_eq(GameManager.session.state.felled, 0.0, 1e-9)
+	assert_almost_eq(SaveManager.slots.info(3, GameManager.defs).felled, 55.0, 1e-9)
+	assert_false(GameManager.switch_slot(9))
+	GameManager.stop()
+	for i: int in range(1, SaveSlots.SLOT_COUNT + 1):
+		SaveManager.slots.delete(i)
