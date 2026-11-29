@@ -1,0 +1,157 @@
+class_name HudModel
+extends RefCounted
+## Cartoon-HUD (M5.5 Teil 5, Konzept 8.2): welche Hinweise und Kompass-Marken gerade gelten.
+## Reine Logik ohne Nodes, damit die Regeln ohne UI testbar sind.
+##
+## Dauerhaft sichtbar sind höchstens sechs Elemente ([constant PERMANENT]); alles andere
+## (Kontext-Hinweis, Ticker-Blase, Ereignis-Karten, Toasts, Maßstab, Wärmelast) erscheint nur
+## bei Anlass und geht wieder.
+
+## Die dauerhaft sichtbaren HUD-Elemente (Namen der Knoten in hud.gd).
+const PERMANENT: PackedStringArray = [
+	"CapitalBadge", "CompassBar", "StumpBar", "Crosshair", "TreeButton"
+]
+const MAX_PERMANENT: int = 6
+## Kurze Meldung ohne Taste (z. B. „Kein Bestand in Reichweite.“): steht so lange.
+const HINT_SECONDS: float = 3.0
+## Zahlen „hüpfen“ bei Sprüngen über diesem Anteil.
+const BUMP_SHARE: float = 0.1
+## Dauer des Hochzählens (s).
+const COUNT_SECONDS: float = 0.3
+## Quartalsbericht öffnet sich von selbst nur zu Fuß und nach so viel Sekunden ohne Eingabe.
+const REPORT_IDLE_S: float = 5.0
+## Ticker-Blase: eine Meldung steht so lange.
+const TICKER_SECONDS: float = 8.0
+
+const MARK_BASE: String = "base"
+const MARK_OFFICE: String = "office"
+const MARK_VEHICLE: String = "vehicle"
+const MARK_FRONT: String = "front"
+const MARK_INSPECTOR: String = "inspector"
+
+
+## Lage der Welt für die Kontext-Hinweise.
+class Situation:
+	extends RefCounted
+	## Fahrzeug in Reichweite zum Einsteigen (Name-Key, "" = keins).
+	var near_vehicle_key: String = ""
+	## Steuerungsart: "" zu Fuß, "drive", "hover", "wing", "parachute".
+	var control_mode: String = ""
+	## Umweltprüfer in Werkzeug-Reichweite (zu Fuß bestechen).
+	var inspector_in_reach: bool = false
+	## Umweltprüfer sichtbar (im Fahrzeug: per Funk mit F).
+	var inspector_visible: bool = false
+	## Laufender Widerstand, der sich bezahlen lässt.
+	var resistance_affordable: bool = false
+	## Ein Quartalsbericht wartet (Taste J).
+	var report_pending: bool = false
+	## Ein Baum liegt in Reichweite im Fadenkreuz.
+	var target_in_reach: bool = false
+
+
+## Ein Kontext-Hinweis: Tasten-Kappe + Text-Key (+ optionaler Name-Key für %s).
+class Hint:
+	extends RefCounted
+	var cap: String = ""
+	var key: String = ""
+	var arg_key: String = ""
+
+	func is_empty() -> bool:
+		return key == ""
+
+	func same_as(o: Hint) -> bool:
+		return o != null and o.cap == cap and o.key == key and o.arg_key == arg_key
+
+
+## Eine Marke auf der Kompass-Leiste.
+class Marker:
+	extends RefCounted
+	var id: String = ""
+	## Lage auf der Leiste (−1 … +1), an den Rand geheftet.
+	var x: float = 0.0
+	## Entfernung (m) oder −1, wenn keine angezeigt wird.
+	var distance: float = -1.0
+	## true, wenn die Marke außerhalb der Leiste liegt (am Rand angeheftet).
+	var pinned: bool = false
+
+
+## Der Hinweis mit der höchsten Priorität (leer = keiner): Einsteigen, Bestechen, Ereignis-
+## Aktion (F), Aussteigen/Absprung im Fahrzeug, Quartalsbericht (J).
+static func context_hint(s: Situation) -> Hint:
+	var h: Hint = Hint.new()
+	if s.near_vehicle_key != "":
+		return _hint(h, "E", "HINT_CAP_ENTER", s.near_vehicle_key)
+	if s.inspector_in_reach and s.control_mode == "":
+		return _hint(h, "LMB", "HINT_CAP_BRIBE")
+	if s.resistance_affordable:
+		return _hint(h, "F", "HINT_CAP_SETTLE")
+	if s.inspector_visible and s.control_mode != "":
+		return _hint(h, "F", "HINT_CAP_RADIO")
+	match s.control_mode:
+		"drive", "hover":
+			return _hint(h, "E", "HINT_CAP_EXIT")
+		"wing":
+			return _hint(h, "E", "HINT_CAP_BAIL")
+	if s.report_pending:
+		return _hint(h, "J", "HINT_CAP_REPORT")
+	return h
+
+
+static func _hint(h: Hint, cap: String, key: String, arg: String = "") -> Hint:
+	h.cap = cap
+	h.key = key
+	h.arg_key = arg
+	return h
+
+
+## Kompass-Marken. [param player] und alle Ziele in Welt-x/z; NAN-Ziele fehlen. Die Front
+## zeigt ihre Entfernung, ebenso das eigene Fahrzeug und das Feldbüro ab 50 m.
+static func compass_markers(
+	player: Vector2,
+	heading: float,
+	targets: Dictionary[String, Vector2],
+	front_distance: float = -1.0
+) -> Array[Marker]:
+	var out: Array[Marker] = []
+	for id: String in [MARK_FRONT, MARK_BASE, MARK_OFFICE, MARK_VEHICLE, MARK_INSPECTOR]:
+		if not targets.has(id):
+			continue
+		var t: Vector2 = targets[id]
+		if is_nan(t.x) or is_nan(t.y):
+			continue
+		var m: Marker = Marker.new()
+		m.id = id
+		var rel: float = CompassMath.relative(CompassMath.bearing(player, t), heading)
+		var raw: float = CompassMath.strip_x(rel)
+		m.pinned = is_nan(raw)
+		m.x = CompassMath.strip_x(rel, true)
+		var d: float = player.distance_to(t)
+		if id == MARK_FRONT and front_distance >= 0.0:
+			d = front_distance
+		if id == MARK_FRONT or d >= 50.0:
+			m.distance = d
+		out.append(m)
+	return out
+
+
+## Soll die Zahl beim Wechsel von [param old] auf [param new] hüpfen?
+static func wants_bump(old: float, new: float) -> bool:
+	if old <= 0.0:
+		return new > 0.0
+	return absf(new - old) / old > BUMP_SHARE
+
+
+## Zwischenwert beim Hochzählen: geometrisch, wenn sich die Größenordnung stark ändert
+## (sonst sähe man fast nur die Endzahl), sonst linear. [param t] in 0..1.
+static func count_value(from: float, to: float, t: float) -> float:
+	var k: float = clampf(t, 0.0, 1.0)
+	if k >= 1.0:
+		return to
+	if from > 0.0 and to > 0.0 and (to / from > 100.0 or from / to > 100.0):
+		return exp(lerpf(log(from), log(to), k))
+	return lerpf(from, to, k)
+
+
+## Öffnet sich ein wartender Quartalsbericht von selbst?
+static func report_auto_open(on_foot: bool, idle_s: float) -> bool:
+	return on_foot and idle_s >= REPORT_IDLE_S

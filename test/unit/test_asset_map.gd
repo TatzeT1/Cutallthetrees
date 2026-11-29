@@ -56,7 +56,10 @@ func test_all_model_paths_exist_and_are_vendor_assets() -> void:
 	var paths: PackedStringArray = map.model_paths()
 	assert_gt(paths.size(), 10)
 	for p: String in paths:
-		assert_true(p.begins_with("res://assets/vendor/"), p)
+		# Seit M5.5 Teil 4 auch eigene Modelle des Users unter assets/models/.
+		assert_true(
+			p.begins_with("res://assets/vendor/") or p.begins_with("res://assets/models/"), p
+		)
 		assert_true(ResourceLoader.exists(p), "fehlt: " + p)
 
 
@@ -173,16 +176,18 @@ func test_textured_mesh_keeps_bark_and_recolors_leaves() -> void:
 	var leaf: int = 0
 	var bark: int = 0
 	for s: int in mesh.get_surface_count():
-		var mat: Material = mesh.surface_get_material(s)
-		if mat is ShaderMaterial:
+		var sm: ShaderMaterial = mesh.surface_get_material(s) as ShaderMaterial
+		assert_not_null(sm, "Laub- bzw. Rinden-Shader (Wind und Fall-Welle, M5.5 Teil 4)")
+		if sm == null:
+			continue
+		var tex: Variant = sm.get_shader_parameter("leaf_texture")
+		if tex is Texture2D:
 			leaf += 1
-			var sm: ShaderMaterial = mat
-			var tex: Variant = sm.get_shader_parameter("leaf_texture")
-			assert_true(tex is Texture2D, "Paket-Textur bleibt")
-		elif mat is StandardMaterial3D:
+		elif sm.shader.code.contains("albedo_tex"):
 			bark += 1
-	assert_eq(leaf, 1)
-	assert_eq(bark, 1)
+			assert_true(sm.shader.code.contains("fall_param"), "Rinde kippt mit")
+	assert_eq(leaf, 1, "Laub mit Paket-Textur")
+	assert_eq(bark, 1, "Rinde behält ihre Textur")
 	assert_true(AssetMeshes.baked_material() is ShaderMaterial)
 	assert_same(AssetMeshes.baked_material(), AssetMeshes.baked_material())
 

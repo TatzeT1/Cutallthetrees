@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # KAHLSCHLAG – UI-Screenshot-Suite (Plan 4.2 Schritt 7, M2 Schritt 6).
 # Wird von scripts/verify.sh in Schritt 7 per `source` eingebunden (nutzt GODOT, SHOT_DIR,
-# LOG_DIR, run_step und record von dort). Jeder Zustand wird in DE/EN bei 1280x720 und
-# 1920x1080 aufgenommen: build/screenshots/<name>_<sprache>_<breite>x<hoehe>.png
+# LOG_DIR, run_step, record, SHOT_SIZES/SHOT_LOCALES und shot_wanted von dort). Im vollen Lauf
+# (VERIFY_FULL=1) wird jeder Zustand in DE/EN bei 1280x720 und 1920x1080 aufgenommen, im
+# Schnellmodus nur DE 1280x720; SHOTS="muster,…" filtert nach Namen: build/screenshots/<name>_<sprache>_<breite>x<hoehe>.png
 #
 # Einzeln aufrufbar: bash tools/screenshot_suite.sh   (setzt dann eigene Standardwerte)
 # Die Ego-Sicht Stufe 1 (neues Spiel) nimmt verify.sh bereits als main_* auf.
@@ -14,6 +15,8 @@ if [[ -z "${SHOT_DIR:-}" ]]; then
   cd "$ROOT"
   GODOT="${GODOT:-godot}"
   STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
+  SHOTS="${SHOTS:-}"
+  shot_wanted() { [[ -z "$SHOTS" ]] && return 0; local p; IFS=',' read -ra _p <<<"$SHOTS"; for p in "${_p[@]}"; do [[ "$1" == $p ]] && return 0; done; return 1; }
   SHOT_DIR="build/screenshots"
   LOG_DIR="build/logs"
   mkdir -p "$SHOT_DIR" "$LOG_DIR"
@@ -27,60 +30,106 @@ if [[ -z "${SHOT_DIR:-}" ]]; then
     echo "[OK]   $name"
   }
 fi
+# Größen, Sprachen und Namensfilter aus verify.sh (Schnellmodus: nur DE 1280x720; SHOTS=Muster).
+SHOT_SIZES="${SHOT_SIZES:-1280x720,1920x1080}"
+SHOT_LOCALES="${SHOT_LOCALES:-de,en}"
+if ! declare -F shot_wanted >/dev/null; then
+  shot_wanted() { return 0; }
+fi
 
 # Name | Argumente für tools/screenshot.gd
 SUITE_STATES=(
-  "ego_stufe2|--felled=6000"
-  "ego_checkpoint_p3|--checkpoint=p3 --shop=closed"
-  "shop_offen|--bought=p1:25,p2:12,p3:5,p4:1 --capital=150000 --shop=producers"
-  "shop_optimierungen|--bought=p1:25,p2:12,p3:5,p4:1 --capital=150000 --shop=upgrades"
-  "shop_spaet|--bought=p1:100,p2:90,p3:80,p4:75,p5:65,p6:55,p7:40,p8:26,p9:12,p10:1 --capital=4e14 --tool=3 --refinement=8 --upgrades-below=2e13 --shop=upgrades"
-  "entweder_oder|--bought=p1:25,p2:12,p3:5,p4:1 --capital=150000 --shop=choices"
+  "ego_front_6000|--felled=6000 --bought=p1:20,p2:6 --pose=front"
+  # M5.5 Teil 5 (Cartoon-HUD und Wachstumsstrategie): HUD zu Fuß (mit Bericht-Toast und Ticker-
+  # Blase), im Hubschrauber und im Orbit; der Baum bei P1, P5 und P10, eine Weiche vor und nach
+  # der Wahl, die Tooltip-Karte der Empfehlung, das Klemmbrett „Kennzahlen“ (O).
+  "hud_zu_fuss|--checkpoint=p3 --pose=front --toast=report --ticker=TICKER_FIELD_OFFICE_MOVED"
+  "hud_hubschrauber|--felled=7e6 --bought=p1:80,p2:50,p3:25,p4:12,p5:6 --vehicle=helicopter --pose=0,0,800,20,-24"
+  "hud_orbit|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry --pose=0,0,450000,20,-36"
+  # Der Baum deckt das ganze Bild ab: Blick auf den Boden spart das teure Waldbild.
+  "baum_p1|--capital=40 --tree=open --pose=0,0,1.7,0,-60"
+  "baum_p5|--checkpoint=p5 --tree=open --pose=0,0,1.7,0,-60"
+  "baum_p10|--checkpoint=p10 --tree=open --pose=0,0,1.7,0,-60"
+  "baum_weiche_vor|--bought=p1:25,p2:6 --capital=9000 --tool=2 --tree=hover:c1_subcontractor --pose=0,0,1.7,0,-60"
+  "baum_weiche_nach|--bought=p1:25,p2:6 --capital=9000 --tool=2 --choice=c1:c1_certified --tree=hover:c1_subcontractor --pose=0,0,1.7,0,-60"
+  "baum_tooltip|--checkpoint=p3 --tree=hover:recommended --pose=0,0,1.7,0,-60"
+  "kennzahlen|--checkpoint=p3 --overview --pose=0,0,1.7,0,-60"
   "umweltpruefer|--event=inspector --bought=p1:3"
-  "widerstand|--event=court_stop --bought=p1:25,p2:12,p3:5 --capital=2000"
+  "widerstand|--event=court_stop --bought=p1:25,p2:12,p3:5 --capital=2000 --pose=30,6,1.7,90,2"
   "offline_dialog|--offline=9000 --bought=p1:25,p2:12,p3:5"
-  "erfolg_toast|--toast=saarland --ticker=LM_SAARLAND_TICKER,TICKER_SPECIES_100 --bought=p1:80,p2:60,p3:40,p4:25,p5:12,p6:3 --felled=1.9e8 --capital=2e9 --refinement=4 --shop=closed"
-  "quartalsbericht|--report=6 --bought=p1:70,p2:50,p3:30,p4:15,p5:2 --felled=2.2e7 --capital=8e7 --refinement=3 --shop=closed"
-  "debug_menu|--debug-menu --bought=p1:25,p2:12,p3:5,p4:1 --capital=150000 --shop=closed"
-  "widerstand_recherche|--event=press_research --ticker=TICKER_RES_PRESS_START --bought=p1:60,p2:40,p3:20,p4:5 --felled=9e5 --capital=5000 --refinement=2 --shop=closed"
-  "widerstand_klimagipfel|--event=climate_summit --ticker=TICKER_RES_SUMMIT_START --bought=p1:100,p2:90,p3:80,p4:70,p5:60,p6:50,p7:35,p8:12 --felled=1.5e9 --capital=4e11 --refinement=7 --upgrades-below=2e12 --shop=closed"
-  "ticker_spaet|--bought=p1:100,p2:90,p3:80,p4:75,p5:65,p6:55,p7:40,p8:22,p9:6 --felled=9e9 --capital=6e13 --refinement=8 --upgrades-below=1e13 --shop=closed"
-  "nanobot_finale|--checkpoint=p10 --finale-heat=0.86 --ticker=TICKER_FINALE_START --shop=closed"
-  "notabschaltung|--checkpoint=p10 --finale-shutdown=18 --ticker=TICKER_FINALE_SHUTDOWN --shop=closed"
-  "erfolg_kaskade_finale|--checkpoint=p10 --felled=2.4e11 --finale-heat=0.6 --toast=uk,germany,france,texas,india --ticker=LM_INDIA_TICKER --shop=closed"
+  "erfolg_toast|--toast=saarland --ticker=LM_SAARLAND_TICKER,TICKER_SPECIES_100 --bought=p1:80,p2:60,p3:40,p4:25,p5:12,p6:3 --felled=1.9e8 --capital=2e9 --refinement=4"
+  "quartalsbericht|--report=6 --bought=p1:70,p2:50,p3:30,p4:15,p5:2 --felled=2.2e7 --capital=8e7 --refinement=3"
+  "debug_menu|--debug-menu --bought=p1:25,p2:12,p3:5,p4:1 --capital=150000"
+  "widerstand_recherche|--event=press_research --ticker=TICKER_RES_PRESS_START --bought=p1:60,p2:40,p3:20,p4:5 --felled=9e5 --capital=5000 --refinement=2"
+  "widerstand_klimagipfel|--event=climate_summit --ticker=TICKER_RES_SUMMIT_START --bought=p1:100,p2:90,p3:80,p4:70,p5:60,p6:50,p7:35,p8:12 --felled=1.5e9 --capital=4e11 --refinement=7 --upgrades-below=2e12"
+  "ticker_spaet|--bought=p1:100,p2:90,p3:80,p4:75,p5:65,p6:55,p7:40,p8:22,p9:6 --felled=9e9 --capital=6e13 --refinement=8 --upgrades-below=1e13"
+  "nanobot_finale|--checkpoint=p10 --finale-heat=0.86 --ticker=TICKER_FINALE_START"
+  "notabschaltung|--checkpoint=p10 --finale-shutdown=18 --ticker=TICKER_FINALE_SHUTDOWN"
+  "erfolg_kaskade_finale|--checkpoint=p10 --felled=2.4e11 --finale-heat=0.6 --toast=uk,germany,france,texas,india --ticker=LM_INDIA_TICKER"
   "endsequenz|--checkpoint=p10 --finish --end=silence"
   "endstatistik|--checkpoint=p10 --finish --end=report"
+  # Menüs decken das Bild fast ganz ab: Blick auf den Boden spart das teure Waldbild (M5.5 Teil 2).
+  "einstellungen|--menu=settings --bought=p1:3 --pose=0,0,1.7,0,-60"
+  "lizenzen_grafik_ton|--menu=licenses:0 --bought=p1:3 --pose=0,0,1.7,0,-60"
+  "lizenzen_musik|--menu=licenses:1 --bought=p1:3 --pose=0,0,1.7,0,-60"
 )
 
-# M3 Schritt 5 (Teil D): alle neun Aufstiegsstufen bei 0/50/100 % sichtbar gefälltem Anteil
-# (--stage=<s>:<prozent>, 0 = Stufenstart, 100 = knapp vor der nächsten Stufe), nur DE
-# 1280x720, damit verify.sh im Zeitbudget bleibt:
-#   build/screenshots/stufe<s>_<standort>_<000|050|100>_de_1280x720.png
-SUITE_SERIES_NAMES=(zu_fuss kabine hubsteiger hubschrauber kleinflugzeug frachtflugzeug ballon kapsel station)
-SUITE_SERIES_PCTS=(0 50 100)
-# M5 Teil B: typischer Produzentenbestand je Stufe (etwa eine neue Produzentenstufe je
-# Aufstiegsstufe), damit die Maschinen-Statisten im Diorama zu sehen sind.
-SUITE_SERIES_BOUGHT=(
-  "p1:3"
-  "p1:20,p2:6"
-  "p1:40,p2:20,p3:6"
-  "p1:60,p2:30,p3:15,p4:6"
-  "p1:80,p2:50,p3:25,p4:12,p5:6"
-  "p1:100,p2:70,p3:40,p4:25,p5:12,p6:6"
-  "p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8"
-  "p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6"
-  "p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4"
+# M5.5 Teil 1 (freie Welt): Posen-Serie statt der früheren Standort-Serie, nur DE 1280x720,
+# damit verify.sh im Zeitbudget bleibt. --pose=<x>,<z>,<Augenhöhe>,<Gier>,<Nick> bzw.
+# front[,...] (vor der Rodungsfront) / far (1.000 km draußen). Höhen über 1,7 m = Debug-Freiflug
+# mit dem Fortschritt der passenden Maßstabsstufe:
+#   build/screenshots/frei_<name>_de_1280x720.png
+# Name | Argumente
+SUITE_POSES=(
+  "frei_im_wald|--pose=30,6,1.7,90,2 --bought=p1:3"
+  "frei_front_p3|--checkpoint=p3 --pose=front --crew=8 --watch=site,30,8,1"
+  "frei_front_p5|--checkpoint=p5 --pose=front --crew=8 --watch=site,40,14,1"
+  "frei_fern_1000km|--pose=far --bought=p1:3"
+  "frei_hoehe_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,20,-17.5"
+  # M5.5 Teil 3 (Fuhrpark): je Fahrzeug aus dem Cockpit, Flugzeuge auf Gipfelhöhe bei passendem
+  # Fortschritt (die Rodungsfläche ist im Bild); dazu Basislager mit Fuhrpark, Fahrzeug-Rad,
+  # Dienstreise. Ersetzt die Freiflug-Höhen 300 m bis 400 km. Hubschrauber und Orbitalfähre stehen
+  # seit Teil 5 als hud_hubschrauber/hud_orbit bei den UI-Zuständen (DE/EN, zwei Größen).
+  "fahrzeug_pickup|--felled=2e5 --bought=p1:40,p2:20,p3:5 --vehicle=pickup --pose=780,40,1.7,-95,-3"
+  "fahrzeug_bulldozer|--felled=6e5 --bought=p1:60,p2:30,p3:15 --vehicle=bulldozer --pose=front"
+  "fahrzeug_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --vehicle=harvester --pose=front"
+  "fahrzeug_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-24"
+  "fahrzeug_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --pose=0,0,20000,20,-27"
+  "fahrzeug_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider --pose=0,0,120000,20,-30"
+  "basislager_fuhrpark|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=5,55,14,25,-24"
+  "fahrzeug_rad|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --menu=wheel --pose=0,0,1.7,0,-60"
+  "dienstreise|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --menu=travel --pose=0,0,1.7,0,-60"
+  # M5.5 Teil 4 (Belegschaft): Pflicht-Bilder aus Konzept 5.4b – Tagelöhner mitten im Axthieb,
+  # Baum im Fall neben der Crew, Kettensägen-Trupp, Harvester greift, Laser-Drohnen über den Kronen;
+  # dazu die Front bei P9 (Mechs, Drohnen, Flammensaum, verkohlende Welle), das Nanobot-Finale und
+  # die Blockade (Crews stehen herum). --crew lässt die Crews arbeiten, --watch stellt die Kamera.
+  "crew_tageloehner|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
+  "crew_baumfall|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
+  "crew_kettensaege|--felled=20000 --bought=p1:20,p2:8 --pose=front --crew=9 --watch=sawyer,5,1.8,1"
+  "crew_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,14,4,1"
+  "crew_drohnen|--felled=2e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:20 --pose=front --crew=10 --watch=drone,45,28,1"
+  "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
+  "crew_finale|--checkpoint=p10 --finale-heat=0.5 --pose=front --crew=5 --watch=site,20,30,1"
+  "crew_widerstand|--event=blockade --felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
+  # M5.5 Teil 2 (Gelände, Seed 20261128; Orte aus tools/terrain_stats.gd, Nachtrag 6.1b):
+  # Hügel und Flusstal, zu Fuß am Hang, See mit Ufer, Flussarm von oben, Fluss durchgehend über
+  # Rodung und Wald, Tafelberg mit Wasserfall, Gebirge mit Schneekappen aus dem Heli, Boden zu Fuß.
+  "gelaende_huegel|--felled=5e5 --bought=p1:3 --pose=-631,642,25,136,-3"
+  "gelaende_hang_zu_fuss|--felled=5e5 --bought=p1:3 --pose=-631,642,1.7,136,-7"
+  "gelaende_see|--bought=p1:3 --pose=1201,-303,1.7,-60,-2"
+  "gelaende_fluss_120m|--bought=p1:3 --pose=-300,50,120,90,-60"
+  "gelaende_fluss_rodung|--felled=2e6 --bought=p1:3 --pose=-330,-200,700,180,-22"
+  "gelaende_tafelberg_wasserfall|--felled=6e5 --bought=p1:3 --pose=14177,16895,260,-168,-3"
+  "gelaende_gebirge_heli|--felled=6e5 --bought=p1:3 --pose=70045,-63069,1500,-48,-4"
+  "gelaende_boden_nah|--felled=6000 --bought=p1:20,p2:6 --pose=0,3,1.7,20,-40"
 )
 
-# Weitere Ego-Zustände: Aufstiegsfahrt (Hinweistext) in DE und EN; M3 Teil C: Fall-Animation
-# mit fliehendem Tier, Werkzeug-Schwung und Motorsäge; M5 Teil B: Fällkopf der Kabine im Schnitt.
-# Name | gefällte Bäume | Sprachen | weitere Argumente
+# Weitere Ego-Zustände: M3 Teil C: Fall-Animation mit fliehendem Tier, Werkzeug-Schwung und
+# Motorsäge (seit M5.5 hingehen und in Reichweite fällen). Name | Argumente (Standard DE).
 SUITE_STAGES=(
-  "aufstieg_fahrt|5e4|de,en|--ascent=0.5"
-  "faellen_fall_tier|500|de|--fall=0.75"
-  "werkzeug_stahlaxt_schwung|500|de|--tool=2 --swing=0.1"
-  "werkzeug_motorsaege|500|de|--tool=3"
-  "kabine_faellkopf_schnitt|6000|de|--swing=0.3 --bought=p1:20,p2:6"
+  "faellen_fall_tier|--felled=0 --locales=$SHOT_LOCALES --fall=0.75"
+  "werkzeug_stahlaxt_schwung|--felled=500 --tool=2 --swing=0.1 --pose=30,6,1.7,90,0"
+  "werkzeug_motorsaege|--felled=500 --tool=3 --pose=30,6,1.7,90,0"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).
@@ -88,37 +137,37 @@ run_step "7 Screenshots: palette_atlas" "$LOG_DIR/7_shots_palette_atlas.log" -- 
   "$GODOT" --headless --audio-driver Dummy -s res://tools/palette_atlas.gd -- --out="$SHOT_DIR/palette_atlas.png"
 grep -E '^PALETTE' "$LOG_DIR/7_shots_palette_atlas.log" | sed 's/^/    /'
 
+# M5.5 Teil 2: die Zustände laufen gebündelt in wenigen Godot-Prozessen (tools/screenshot.gd
+# --batch), statt je Zustand die Engine neu zu starten (spart rund 6 s je Zustand). Die
+# UI-Zustände sind in Gruppen zu je STATE_CHUNK geteilt, damit kein Schritt STEP_TIMEOUT reißt.
 export LIBGL_ALWAYS_SOFTWARE=1
-for i in "${!SUITE_SERIES_NAMES[@]}"; do
-  stage=$((i + 1))
-  for pct in "${SUITE_SERIES_PCTS[@]}"; do
-    name=$(printf 'stufe%d_%s_%03d' "$stage" "${SUITE_SERIES_NAMES[$i]}" "$pct")
-    run_step "7 Screenshots: $name" "$LOG_DIR/7_shots_$name.log" -- \
-      xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
-      res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR/$name" \
-      --sizes=1280x720 --locales=de --stage="$stage:$pct" --shop=closed --bought="${SUITE_SERIES_BOUGHT[$i]}"
-    grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_$name.log" | sed 's/^/    /'
-  done
-done
+SHOT_ROOT="${ROOT:-$(pwd)}"
+STATE_CHUNK="${STATE_CHUNK:-6}"
+shot_filter() { # Einträge "name|args" -> nur gewünschte (verify.sh: SHOTS)
+  local e
+  for e in "$@"; do shot_wanted "${e%%|*}" && printf '%s\n' "$e"; done
+}
+mapfile -t POSE_LINES < <(shot_filter "${SUITE_POSES[@]}" "${SUITE_STAGES[@]}")
+mapfile -t STATE_LINES < <(shot_filter "${SUITE_STATES[@]}")
 
-for entry in "${SUITE_STAGES[@]}"; do
-  IFS='|' read -r name felled locales extra_arg <<<"$entry"
-  # shellcheck disable=SC2206
-  extra=(--felled="$felled" --shop=closed $extra_arg)
-  run_step "7 Screenshots: $name" "$LOG_DIR/7_shots_$name.log" -- \
+if [[ ${#POSE_LINES[@]} -gt 0 ]]; then
+  POSE_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_posen.batch"
+  printf '%s\n' "${POSE_LINES[@]}" >"$POSE_BATCH"
+  run_step "7 Screenshots: Posen und Ego-Zustände (${#POSE_LINES[@]})" "$LOG_DIR/7_shots_posen.log" -- \
     xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
-    res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR/$name" \
-    --sizes=1280x720 --locales="$locales" "${extra[@]}"
-  grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_$name.log" | sed 's/^/    /'
-done
+    res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
+    --sizes=1280x720 --locales=de --batch="$POSE_BATCH"
+  grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_posen.log" | grep -v 'Zustand ' | sed 's/^/    /'
+fi
 
-for entry in "${SUITE_STATES[@]}"; do
-  name="${entry%%|*}"
-  # shellcheck disable=SC2206
-  extra=(${entry#*|})
-  run_step "7 Screenshots: $name" "$LOG_DIR/7_shots_$name.log" -- \
+for ((start = 0; start < ${#STATE_LINES[@]}; start += STATE_CHUNK)); do
+  part=$((start / STATE_CHUNK + 1))
+  chunk=("${STATE_LINES[@]:start:STATE_CHUNK}")
+  STATE_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_zustaende_$part.batch"
+  printf '%s\n' "${chunk[@]}" >"$STATE_BATCH"
+  run_step "7 Screenshots: UI-Zustände Teil $part (${#chunk[@]})" "$LOG_DIR/7_shots_zustaende_$part.log" -- \
     xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
-    res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR/$name" \
-    --sizes=1280x720,1920x1080 --locales=de,en "${extra[@]}"
-  grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_$name.log" | sed 's/^/    /'
+    res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
+    --sizes="$SHOT_SIZES" --locales="$SHOT_LOCALES" --batch="$STATE_BATCH"
+  grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_zustaende_$part.log" | grep -v 'Zustand ' | sed 's/^/    /'
 done

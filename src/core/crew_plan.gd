@@ -1,0 +1,314 @@
+class_name CrewPlan
+extends RefCounted
+## Sichtbare Belegschaft (M5.5 Teil 4, Konzept 5.1–5.5). Reine Logik, keine Nodes: welche
+## Crews es gibt (nach Produzentenbestand), wo sie arbeiten (Einsatzstellen an der
+## Rodungsfront nahe dem Spieler, Hauptstraßen) und welchen Baum eine Einheit als Nächstes
+## bearbeitet. Die Darstellung baut [code]CrewView[/code] in [code]src/world/[/code].
+##
+## Die Figuren **folgen** der Simulation, sie steuern sie nicht: Eine Einheit beansprucht den
+## stehenden Baum mit dem kleinsten Rang im Umkreis [constant CLAIM_RADIUS] ihrer Stelle
+## ([method claim]) – genau der Baum, den das Rodungsmuster als Nächstes fällt. Nichts davon
+## ist balancing-relevant, alles ist deterministisch.
+##
+## Besetzung (Konzept 5.4): P1 Tagelöhner mit Axt, P2 Kettensägen-Trupps zu dritt (Säger,
+## Einweiser, Träger), P3 Bulldozer, P4 Harvester und Holz-Lkw, P5 Flammensaum, P6 Anzugträger
+## mit Klemmbrett und Lkw-Kolonnen, P7 Laser-Drohnen, P8 Schreitroboter, P9 Orbitallaser,
+## P10 Nanobot-Schwarm. Anzahl je Art logarithmisch im Bestand wie bei den Statisten
+## ([method count]), Obergrenzen aus der Tabelle [constant KINDS].
+
+## Arten von Einheiten.
+enum Kind {
+	LABORER,
+	SAWYER,
+	SPOTTER,
+	CARRIER,
+	BULLDOZER,
+	HARVESTER,
+	TRUCK,
+	BURN,
+	SUIT,
+	CONVOY,
+	DRONE,
+	MECH,
+	LASER,
+	NANO,
+}
+## Darstellungs-Stufe nach Front-Tempo (Konzept 5.2).
+enum Band { HAND, MACHINES, FIRE, LASER }
+
+## Je Art: Produzent, Höchstzahl, Einheiten je Verdopplung des Bestands, Stufe (Band),
+## beansprucht Bäume, Ort (front/road/air/beam/effect), Skelett-Figur.
+const KINDS: Dictionary[Kind, Dictionary] = {
+	Kind.LABORER:
+	{"producer": "p1", "cap": 8, "per": 1.6, "band": Band.HAND, "claims": true, "at": "front"},
+	Kind.SAWYER:
+	{"producer": "p2", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": true, "at": "front"},
+	Kind.SPOTTER:
+	{"producer": "p2", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": false, "at": "front"},
+	Kind.CARRIER:
+	{"producer": "p2", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": false, "at": "front"},
+	Kind.BULLDOZER:
+	{"producer": "p3", "cap": 6, "per": 1.2, "band": Band.MACHINES, "claims": true, "at": "front"},
+	Kind.HARVESTER:
+	{"producer": "p4", "cap": 6, "per": 1.2, "band": Band.MACHINES, "claims": true, "at": "front"},
+	Kind.TRUCK:
+	{"producer": "p4", "cap": 12, "per": 1.6, "band": Band.MACHINES, "claims": false, "at": "road"},
+	Kind.BURN:
+	{"producer": "p5", "cap": 3, "per": 1.0, "band": Band.FIRE, "claims": false, "at": "effect"},
+	Kind.SUIT:
+	{"producer": "p6", "cap": 4, "per": 1.0, "band": Band.FIRE, "claims": false, "at": "front"},
+	Kind.CONVOY:
+	{"producer": "p6", "cap": 20, "per": 2.4, "band": Band.FIRE, "claims": false, "at": "road"},
+	Kind.DRONE:
+	{"producer": "p7", "cap": 40, "per": 3.5, "band": Band.FIRE, "claims": true, "at": "air"},
+	Kind.MECH:
+	{"producer": "p8", "cap": 6, "per": 1.0, "band": Band.FIRE, "claims": true, "at": "front"},
+	Kind.LASER:
+	{"producer": "p9", "cap": 5, "per": 1.0, "band": Band.LASER, "claims": false, "at": "beam"},
+	Kind.NANO:
+	{"producer": "p10", "cap": 3, "per": 1.0, "band": Band.LASER, "claims": false, "at": "effect"},
+}
+## Arten mit Skelett-Figuren (gemeinsames Quaternius-Rig bzw. Mechs).
+const SKELETAL: Array[Kind] = [
+	Kind.LABORER, Kind.SAWYER, Kind.SPOTTER, Kind.CARRIER, Kind.SUIT, Kind.MECH
+]
+## Einsatzstellen: Anzahl, Abstand entlang der Front (m) und Abstand hinter der Waldkante.
+const SITE_COUNT: int = 3
+const SITE_SPACING: float = 28.0
+const SITE_INSET: float = 4.0
+## Umkreis (m), in dem eine Einheit ihren nächsten Baum sucht, und Abstand der Rand-Prüfung.
+const CLAIM_RADIUS: float = 40.0
+const EDGE_CHECK: float = 3.5
+## Animationsbudget (Konzept 5.5): volle Animation bis 60 m, ab 30 m jedes zweite Bild,
+## Figuren bis 220 m, Maschinen bis 1,5 km, höchstens 24 Skelette.
+const FULL_ANIM_RANGE: float = 30.0
+const HALF_ANIM_RANGE: float = 60.0
+const FIGURE_RANGE: float = 220.0
+const MACHINE_RANGE: float = 1500.0
+const SKELETON_BUDGET: int = 24
+## Front-Tempo (m/s) an den Grenzen der Darstellungs-Stufen.
+const BAND_LIMITS: PackedFloat64Array = [0.3, 5.0, 50.0]
+## Lkw: Tempo (m/s) und Strecke auf der Hauptstraße (Anteil von ρ, mindestens …/höchstens m).
+const TRUCK_SPEED: float = 11.0
+const ROAD_FROM: float = 0.35
+const ROAD_TO: float = 1.5
+const ROAD_MIN_M: float = 25.0
+const ROAD_MAX_SPAN_M: float = 1400.0
+## Fahrspur neben der Straßenmitte (m).
+const LANE_OFFSET: float = 2.2
+## Grundrichtung (θ, wie MachineExtras): Blick der Start-Kamera nach −Z.
+const VIEW_THETA: float = -PI * 0.5
+
+
+## Eine Einheit: Art, laufende Nummer innerhalb der Art, Einsatzstelle (Index) bzw. Straße.
+class Unit:
+	extends RefCounted
+	var kind: Kind = Kind.LABORER
+	var index: int = 0
+	var site: int = 0
+
+	## Stabile Kennung (Art und Nummer), damit die Darstellung ihren Zustand behält.
+	func id() -> int:
+		return int(kind) * 1000 + index
+
+
+## Bestand eines Produzenten (gekauft + erzeugt), wie bei den Statisten.
+static func owned_units(state: GameState, producer_id: String) -> float:
+	return MachineExtras.owned_units(state, producer_id)
+
+
+## Front-Tempo (m/s): so schnell wandert die Rodungsfront bei [param rate] Bäumen/s und
+## Rodungsradius [param rho] nach außen.
+static func front_speed(rate: float, rho: float) -> float:
+	if not (rho > 0.0) or is_inf(rho) or not (rate > 0.0):
+		return 0.0
+	return rate / (ClearingPattern.DENSITY * TAU * rho)
+
+
+## Darstellungs-Stufe zum Front-Tempo [param v] (m/s).
+static func band_for(v: float) -> Band:
+	for i: int in BAND_LIMITS.size():
+		if v < BAND_LIMITS[i]:
+			return i as Band
+	return Band.LASER
+
+
+## Anzahl Einheiten der Art [param kind] bei [param owned] Einheiten des Produzenten und der
+## Darstellungs-Stufe [param band]: logarithmisch, ab der ersten Einheit mindestens 1. Arten
+## unterhalb der aktuellen Stufe bleiben als Beiwerk (je Stufe darunter halbiert).
+static func count(kind: Kind, owned: float, band: Band = Band.HAND) -> int:
+	var d: Dictionary = KINDS[kind]
+	if not owned >= 1.0:
+		return 0
+	var cap: int = d["cap"] as int
+	var n: int = floori((d["per"] as float) * log(1.0 + owned) / log(2.0) + 0.5)
+	n = clampi(n, 1, cap)
+	var below: int = maxi(int(band) - int(d["band"] as int), 0)
+	if below > 0:
+		n = maxi(n >> below, 1)
+	return n
+
+
+## Alle Einheiten für den Spielstand [param state] bei Rate [param rate] und Rodungsradius
+## [param rho], verteilt auf [param site_count] Einsatzstellen (Reihenfolge stabil).
+static func plan(
+	state: GameState, rate: float, rho: float, site_count: int = SITE_COUNT
+) -> Array[Unit]:
+	var out: Array[Unit] = []
+	if state == null:
+		return out
+	var band: Band = band_for(front_speed(rate, rho))
+	var n_sites: int = maxi(site_count, 1)
+	for k: Kind in KINDS.keys():
+		var n: int = count(k, owned_units(state, KINDS[k]["producer"] as String), band)
+		for i: int in n:
+			var u: Unit = Unit.new()
+			u.kind = k
+			u.index = i
+			# Trupps (P2) arbeiten zusammen: Säger, Einweiser und Träger desselben Index teilen
+			# sich die Stelle.
+			u.site = i % n_sites
+			out.append(u)
+	return out
+
+
+## Zahl der Einheiten je Art in [param units].
+static func tally(units: Array[Unit]) -> Dictionary[Kind, int]:
+	var out: Dictionary[Kind, int] = {}
+	for u: Unit in units:
+		out[u.kind] = out.get(u.kind, 0) + 1
+	return out
+
+
+## Einsatzstellen (Welt-x/z) auf der Rodungsfront nahe dem Spieler bei ([param px],
+## [param pz]): die erste in seiner Richtung vom Ursprung, weitere abwechselnd links und rechts
+## im Abstand [constant SITE_SPACING]; knapp hinter der Waldkante auf gerodetem, trockenem
+## Boden. [param terrain] darf null sein (eben).
+static func sites(
+	pattern: ClearingPattern,
+	terrain: Terrain,
+	rho: float,
+	px: float,
+	pz: float,
+	n: int = SITE_COUNT
+) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if pattern == null or not (rho > 0.0) or is_inf(rho):
+		return out
+	var theta: float = atan2(pz, px) if px * px + pz * pz > 1.0 else VIEW_THETA
+	var step: float = SITE_SPACING / maxf(rho, SITE_SPACING)
+	var k: int = 0
+	var tries: int = 0
+	while out.size() < n and tries < n * 12:
+		var slot: float = ceilf(k * 0.5) * (1.0 if k % 2 == 1 else -1.0)
+		k += 1
+		tries += 1
+		var th: float = theta + slot * step
+		var edge: Vector2 = MachineExtras.front_point(pattern, th, rho)
+		if not pattern.is_forest_land(edge):
+			continue
+		var r: float = edge.length()
+		var p: Vector2 = edge * (maxf(r - SITE_INSET, 0.0) / maxf(r, 1e-6))
+		if (
+			terrain != null
+			and (terrain.water_depth(p.x, p.y) > 0.05 or terrain.slope_deg(p.x, p.y) > 30.0)
+		):
+			continue
+		if not _open_behind(pattern, p, rho):
+			continue
+		out.append(p)
+	return out
+
+
+## true, wenn hinter und neben [param p] gerodet ist (keine Waldtasche an einer Seitenstraße,
+## in der die Crew zwischen stehenden Bäumen verschwände).
+static func _open_behind(pattern: ClearingPattern, p: Vector2, rho: float) -> bool:
+	var dir: Vector2 = p.normalized() if p.length() > 1.0 else Vector2(0.0, -1.0)
+	var side: Vector2 = dir.orthogonal()
+	for q: Vector2 in [p - dir * 10.0, p - dir * 4.0 + side * 7.0, p - dir * 4.0 - side * 7.0]:
+		if pattern.effective_radius(q) >= rho:
+			return false
+	return true
+
+
+## Der stehende Baum mit dem kleinsten Rang im Umkreis [param radius] um ([param wx],
+## [param wz]), der nicht in [param taken] (Zellen-Schlüssel) steht und am Waldrand liegt
+## (3,5 m zur Stelle hin ist gerodet). Stehend = Rang ≥
+## [param felled_eff] und nicht von Hand gefällt. null, wenn keiner da ist.
+static func claim(
+	cells: ForestCells,
+	hand: HandFelled,
+	felled_eff: float,
+	wx: float,
+	wz: float,
+	radius: float,
+	taken: Dictionary[int, bool]
+) -> ForestCells.TreeInfo:
+	if cells == null:
+		return null
+	var center: Vector2 = Vector2(wx, wz)
+	var standing: Callable = func(t: ForestCells.TreeInfo) -> bool:
+		if t.rank < felled_eff or taken.has(t.key()):
+			return false
+		if hand != null and hand.is_felled(t.key(), t.wx, t.wz):
+			return false
+		# Nur Bäume am Rand: 3,5 m Richtung Einsatzstelle ist schon gerodet (die Crew erreicht
+		# den Baum von der Rodung aus, nicht quer durch eine Waldtasche).
+		var at: Vector2 = Vector2(t.wx, t.wz)
+		var q: Vector2 = at + (center - at).normalized() * EDGE_CHECK
+		return cells.pattern.rank(q) < felled_eff
+	var best: ForestCells.TreeInfo = null
+	for t: ForestCells.TreeInfo in cells.trees_in_radius(wx, wz, radius, standing):
+		if best == null or t.rank < best.rank:
+			best = t
+	return best
+
+
+## Lkw auf der Hauptstraße [param spoke] (Winkel θ): Position (x, z) und Kurs (rad, wie
+## rotation.y) zur Zeit [param t] (s). Pendelt zwischen Lager und Front; [param phase] (0..1)
+## verteilt die Lkw entlang der Strecke, ungerade Phasen fahren auf der Gegenspur.
+static func road_pose(spoke: float, rho: float, t: float, phase: float, outbound: bool) -> Vector3:
+	var r0: float = maxf(rho * ROAD_FROM, ROAD_MIN_M)
+	var r1: float = maxf(minf(rho * ROAD_TO, r0 + ROAD_MAX_SPAN_M), r0 + 10.0)
+	var span: float = r1 - r0
+	var period: float = 2.0 * span / TRUCK_SPEED
+	var u: float = fposmod(t / period + phase, 1.0)
+	var going_out: bool = u < 0.5
+	var along: float = (u * 2.0) if going_out else (2.0 - u * 2.0)
+	var r: float = r0 + span * along
+	var dir: Vector2 = Vector2(cos(spoke), sin(spoke))
+	var side: Vector2 = (
+		Vector2(-dir.y, dir.x) * (LANE_OFFSET if going_out == outbound else -LANE_OFFSET)
+	)
+	var p: Vector2 = dir * r + side
+	var heading_dir: Vector2 = dir if going_out else -dir
+	return Vector3(p.x, p.y, atan2(-heading_dir.x, -heading_dir.y))
+
+
+## Hauptstraße (Winkel), die dem Spieler bei ([param px], [param pz]) am nächsten liegt.
+static func nearest_spoke(pattern: ClearingPattern, px: float, pz: float) -> float:
+	if pattern == null or pattern.spoke_angles.is_empty():
+		return VIEW_THETA
+	var theta: float = atan2(pz, px) if px * px + pz * pz > 1.0 else VIEW_THETA
+	var best: float = pattern.spoke_angles[0]
+	for a: float in pattern.spoke_angles:
+		if absf(wrapf(a - theta, -PI, PI)) < absf(wrapf(best - theta, -PI, PI)):
+			best = a
+	return best
+
+
+## Wie oft (jedes n-te Bild) eine Figur im Abstand [param dist] (m) animiert wird; 0 = gar
+## nicht sichtbar (Animationsbudget, Konzept 5.5).
+static func anim_stride(dist: float) -> int:
+	if dist <= FULL_ANIM_RANGE:
+		return 1
+	if dist <= HALF_ANIM_RANGE:
+		return 2
+	if dist <= FIGURE_RANGE:
+		return 4
+	return 0
+
+
+## true, wenn die Art Skelett-Figuren nutzt.
+static func is_skeletal(kind: Kind) -> bool:
+	return kind in SKELETAL

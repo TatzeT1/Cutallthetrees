@@ -19,6 +19,11 @@ const VANISH_TIME: float = 0.35
 const GALLOP_BASE_SPEED: float = 6.0
 
 var map: AssetMap = null
+## Weltkoordinate des lokalen Nullpunkts (gleitender Ursprung, M5.5): Die Wege rechnet
+## [FleePath] relativ zur Mitte der Rodung (Welt-Ursprung).
+var center_offset: Vector2 = Vector2.ZERO
+## Gelände (M5.5 Teil 2): Tiere laufen auf der Geländehöhe; null = eben.
+var terrain: Terrain = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _alive: Array[Runner] = []
 var _cooldown: float = 0.0
@@ -81,7 +86,7 @@ func spawn(eye: Vector3, forward: Vector3, edge_radius: float) -> bool:
 	r.size = _normalize(role, node)
 	var speed: float = animal.speed * _rng.randf_range(0.9, 1.15)
 	r.path = FleePath.plan(
-		Vector2(eye.x, eye.z),
+		Vector2(eye.x, eye.z) + center_offset,
 		Vector2(forward.x, forward.z),
 		edge_radius,
 		_rng.randf(),
@@ -134,8 +139,10 @@ func _process(delta: float) -> void:
 
 
 func _place(r: Runner) -> void:
-	var p: Vector2 = r.path.position_at(r.t)
-	r.node.position = Vector3(p.x, 0.0, p.y)
+	var w: Vector2 = r.path.position_at(r.t)
+	var p: Vector2 = w - center_offset
+	var y: float = terrain.height(w.x, w.y) if terrain != null else 0.0
+	r.node.position = Vector3(p.x, y, p.y)
 	r.node.rotation = Vector3(0.0, r.path.heading(), 0.0)
 	var left: float = r.path.duration - r.t
 	var s: float = r.size * clampf(left / VANISH_TIME, 0.0, 1.0)

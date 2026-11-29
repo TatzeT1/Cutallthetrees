@@ -1,8 +1,9 @@
 class_name InspectorFigure
 extends Node3D
-## Platzhalter-Figur des Umweltprüfers in der Welt (Plan 2.6, M2 Schritt 4): grauer Anzug,
-## Klemmbrett, darüber eine schwebende Markierung. Anklickbar per Picking
-## ([method hit_distance]); dasselbe Ereignis ist auch über das HUD erreichbar.
+## Figur des Umweltprüfers in der Welt (Plan 2.6, M2 Schritt 4): seit M5.5 Teil 4 die
+## Quaternius-Figur `Suit_Male` mit Klemmbrett ([CrewFigures], Konzept 3.5; ohne Modell der
+## frühere Platzhalter aus Kapsel und Kugel), darüber eine schwebende Markierung. Anklickbar
+## per Picking ([method hit_distance]); dasselbe Ereignis ist auch über das HUD erreichbar.
 
 const SUIT_COLOR: Color = Color(0.36, 0.38, 0.42)
 const SKIN_COLOR: Color = Color(0.86, 0.7, 0.56)
@@ -14,12 +15,32 @@ const BODY_RADIUS: float = 0.75
 const MARKER_CENTER: Vector3 = Vector3(0.0, 2.55, 0.0)
 const MARKER_RADIUS: float = 0.5
 
+## Quaternius-Figur (null = Platzhalter).
+var figure: Node3D = null
 var _marker: MeshInstance3D
 var _time: float = 0.0
 
 
 func _init() -> void:
 	visible = false
+	figure = CrewFigures.human(CrewPlan.Kind.SUIT, 3)
+	if figure != null:
+		figure.name = "Suit"
+		# Modelle blicken nach +Z, die Figur steht mit Blick zum Spieler (siehe place).
+		figure.rotation.y = PI
+		add_child(figure)
+		CrewFigures.play(figure, "Idle")
+	else:
+		_placeholder()
+	var marker_mesh: PrismMesh = PrismMesh.new()
+	marker_mesh.size = Vector3(0.45, 0.5, 0.12)
+	_marker = _mesh(marker_mesh, MARKER_COLOR, true)
+	_marker.position = MARKER_CENTER
+	_marker.rotation = Vector3(PI, 0.0, 0.0)
+	add_child(_marker)
+
+
+func _placeholder() -> void:
 	var body: MeshInstance3D = _mesh(_capsule(0.28, 1.5), SUIT_COLOR, false)
 	body.position = Vector3(0.0, 0.85, 0.0)
 	add_child(body)
@@ -32,18 +53,14 @@ func _init() -> void:
 	board.position = Vector3(0.18, 1.15, -0.28)
 	board.rotation = Vector3(deg_to_rad(-35.0), 0.0, 0.0)
 	add_child(board)
-	var marker_mesh: PrismMesh = PrismMesh.new()
-	marker_mesh.size = Vector3(0.45, 0.5, 0.12)
-	_marker = _mesh(marker_mesh, MARKER_COLOR, true)
-	_marker.position = MARKER_CENTER
-	_marker.rotation = Vector3(PI, 0.0, 0.0)
-	add_child(_marker)
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time += delta
+	if figure != null:
+		CrewFigures.advance(figure, delta)
 	_marker.position = MARKER_CENTER + Vector3(0.0, sin(_time * 3.0) * 0.12, 0.0)
 	_marker.rotation.y = _time * 1.5
 
