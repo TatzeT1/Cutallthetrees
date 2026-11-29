@@ -27,3 +27,8 @@ einem Hilfsskript; keine weitere Bearbeitung.
   `tool_blueprint`, `tool_undo`; Anzeigen `warn_bottleneck`, `gauge_utilization`; Upgrades `upg_lot`,
   `upg_machine_level`, `upg_belt_fast`, `upg_area`, `upg_plant_manager`, `upg_remote`, `upg_haul`, `upg_haul_cart`,
   `upg_log_pickup`; Reserve `cycle_gear`.
+- `hud_icons/<id>.png` (max. 128 px, 3. Lieferung 2026-11-29, minimalistisches Comic-HUD): `capital`, `trees_per_second`,
+  `price_tag`, `landmark_flag`, `cycle`, `species_lost`, `overview_clipboard`, `settings`, `speaker`, `speaker_mute`,
+  `pause` (+`pause_alt`), `axe`, `factory`, `news`, `medal`, `alert` (+`alert_alt`), `stopwatch`, `trophy`, `search` (+`search_alt`).
+- `hud/progress_bar.png` (schlanke Fortschrittsleiste mit Stumpf/Baum, NinePatch in der Mitte) und `hud/clipboard.png`
+  (Klemmbrett-Hintergrund der Übersicht, FREIE_WELT 0b Punkt 5).
