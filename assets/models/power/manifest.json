@@ -2,6 +2,278 @@
  "generated_by": "tools/blender/werk_*.py",
  "license": "CC0",
  "models": {
+  "briquette_press": {
+   "tris": 2218,
+   "size_xyz": [
+    3.95,
+    4.0,
+    3.67
+   ],
+   "min_xyz": [
+    -2.0,
+    -2.0,
+    -0.0
+   ],
+   "max_xyz": [
+    1.95,
+    2.0,
+    3.67
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {
+    "in": [
+     -1.0,
+     -2.0,
+     0.8
+    ],
+    "out_main": [
+     -1.0,
+     2.0,
+     0.8
+    ],
+    "in_2": [
+     -2.0,
+     -1.0,
+     0.8
+    ]
+   },
+   "actions": [
+    "work",
+    "idle"
+   ],
+   "pivots": {
+    "briquette_press_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "press": [
+     -1.0,
+     0.1,
+     2.72
+    ]
+   }
+  },
+  "briquette_press_far": {
+   "tris": 96,
+   "size_xyz": [
+    3.9,
+    3.9,
+    2.9
+   ],
+   "min_xyz": [
+    -1.95,
+    -1.95,
+    0.0
+   ],
+   "max_xyz": [
+    1.95,
+    1.95,
+    2.9
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "briquette_press_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "charcoal_kiln": {
+   "tris": 2004,
+   "size_xyz": [
+    3.95,
+    4.0,
+    4.9
+   ],
+   "min_xyz": [
+    -1.95,
+    -2.0,
+    -0.0
+   ],
+   "max_xyz": [
+    2.0,
+    2.0,
+    4.9
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {
+    "in": [
+     -1.0,
+     -2.0,
+     0.8
+    ],
+    "out_main": [
+     -1.0,
+     2.0,
+     0.8
+    ],
+    "out_side": [
+     2.0,
+     1.0,
+     0.8
+    ],
+    "smoke": [
+     0.6,
+     -0.75,
+     4.9
+    ]
+   },
+   "actions": [
+    "work",
+    "idle"
+   ],
+   "pivots": {
+    "charcoal_kiln_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fire_door": [
+     0.1,
+     1.22,
+     0.55
+    ],
+    "fire_glow": [
+     0.45,
+     1.03,
+     0.45
+    ]
+   }
+  },
+  "charcoal_kiln_far": {
+   "tris": 76,
+   "size_xyz": [
+    3.9,
+    3.95,
+    4.8
+   ],
+   "min_xyz": [
+    -1.95,
+    -1.95,
+    0.0
+   ],
+   "max_xyz": [
+    1.95,
+    2.0,
+    4.8
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "charcoal_kiln_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "charcoal_mound": {
+   "tris": 718,
+   "size_xyz": [
+    3.9,
+    3.9,
+    1.55
+   ],
+   "min_xyz": [
+    -1.95,
+    -1.95,
+    -0.0
+   ],
+   "max_xyz": [
+    1.95,
+    1.95,
+    1.55
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {
+    "smoke_1": [
+     0.613,
+     0.093,
+     1.519
+    ],
+    "smoke_2": [
+     -0.566,
+     0.777,
+     1.328
+    ],
+    "smoke_3": [
+     -0.445,
+     -0.634,
+     1.446
+    ]
+   },
+   "actions": [
+    "work",
+    "idle"
+   ],
+   "pivots": {
+    "charcoal_mound_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "glow_1": [
+     0.613,
+     0.093,
+     1.479
+    ],
+    "glow_2": [
+     -0.566,
+     0.777,
+     1.288
+    ],
+    "glow_3": [
+     -0.445,
+     -0.634,
+     1.406
+    ]
+   }
+  },
+  "charcoal_mound_far": {
+   "tris": 120,
+   "size_xyz": [
+    3.45,
+    3.3,
+    1.55
+   ],
+   "min_xyz": [
+    -1.73,
+    -1.65,
+    0.0
+   ],
+   "max_xyz": [
+    1.73,
+    1.65,
+    1.55
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "charcoal_mound_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "coal_mine": {
    "tris": 3014,
    "size_xyz": [
@@ -167,6 +439,85 @@
      0.05,
      -0.45,
      0.12
+    ]
+   }
+  },
+  "gas_holder": {
+   "tris": 1964,
+   "size_xyz": [
+    3.9,
+    4.0,
+    4.92
+   ],
+   "min_xyz": [
+    -1.95,
+    -2.0,
+    -0.0
+   ],
+   "max_xyz": [
+    1.95,
+    2.0,
+    4.92
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {
+    "in": [
+     -1.0,
+     -2.0,
+     0.8
+    ],
+    "out_main": [
+     -1.0,
+     2.0,
+     0.8
+    ]
+   },
+   "actions": [
+    "work",
+    "idle"
+   ],
+   "pivots": {
+    "gas_holder_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bell": [
+     0.0,
+     0.0,
+     0.9
+    ]
+   }
+  },
+  "gas_holder_far": {
+   "tris": 136,
+   "size_xyz": [
+    3.9,
+    3.9,
+    4.7
+   ],
+   "min_xyz": [
+    -1.95,
+    -1.95,
+    0.0
+   ],
+   "max_xyz": [
+    1.95,
+    1.95,
+    4.7
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "gas_holder_far": [
+     0.0,
+     0.0,
+     0.0
     ]
    }
   },
@@ -1000,6 +1351,100 @@
    "actions": [],
    "pivots": {
     "power_wood_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "pyrolysis_plant": {
+   "tris": 3270,
+   "size_xyz": [
+    5.95,
+    6.0,
+    8.8
+   ],
+   "min_xyz": [
+    -2.95,
+    -3.0,
+    -0.0
+   ],
+   "max_xyz": [
+    3.0,
+    3.0,
+    8.8
+   ],
+   "footprint": [
+    -3,
+    3,
+    -3,
+    3
+   ],
+   "empties": {
+    "in": [
+     0.0,
+     -3.0,
+     0.8
+    ],
+    "out_main": [
+     0.0,
+     3.0,
+     0.8
+    ],
+    "out_side": [
+     3.0,
+     0.0,
+     0.8
+    ],
+    "fx": [
+     2.45,
+     2.45,
+     8.8
+    ]
+   },
+   "actions": [
+    "work",
+    "idle"
+   ],
+   "pivots": {
+    "pyrolysis_plant_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "flare": [
+     2.45,
+     2.45,
+     7.8
+    ],
+    "fire_glow": [
+     0.0,
+     -0.7,
+     0.5
+    ]
+   }
+  },
+  "pyrolysis_plant_far": {
+   "tris": 148,
+   "size_xyz": [
+    5.9,
+    5.9,
+    8.6
+   ],
+   "min_xyz": [
+    -2.95,
+    -2.95,
+    0.0
+   ],
+   "max_xyz": [
+    2.95,
+    2.95,
+    8.6
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "pyrolysis_plant_far": [
      0.0,
      0.0,
      0.0

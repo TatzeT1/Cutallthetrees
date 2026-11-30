@@ -355,7 +355,7 @@ def plane_prop():
     mb = K.MB()
     KK.cyl(mb, (0, -0.15, 0), (0, 0.32, 0), 0.3, 10, 'coral', r2=0.05, cap_name='coral')
     for s in (-1, 1):
-        blade(mb, (0, 0.05, 0), (0, 0, s), 1.0, 0.2, 0.06, 'navy', 3, pitch=0.35, start=0.12, tip='yellow',
+        blade(mb, (0, 0.05, 0), (0, 0, s), 0.85, 0.2, 0.06, 'navy', 3, pitch=0.35, start=0.12, tip='yellow',
               tip_len=0.15, x_hint=(1, 0, 0))
     return mb
 

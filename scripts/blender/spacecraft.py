@@ -593,6 +593,9 @@ def main():
         for label, pose, yaw in previews:
             KK.rest_pose(arm)
             apply_pose(arm, pose)
+            for h in helpers:   # Vorschau-Etikett "front" zur jeweiligen Kamera drehen (sonst in der Heckansicht gespiegelt)
+                if h.type == 'FONT':
+                    h.rotation_euler = (math.radians(90), 0, math.radians(yaw))
             p = os.path.join(TMP, '%s_%d.png' % (name, len(shots)))
             KK.render_view(ctr, w, (1000, 760), p, yaw_deg=yaw)
             shots.append(p)
