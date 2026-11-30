@@ -173,6 +173,7 @@ func _ready() -> void:
 	crews = CrewView.new()
 	add_child(crews)
 	crews.setup(origin, renderer.terrain, renderer.streamer, effects)
+	crews.wall_source = walls_near
 	factory = FactoryView.new()
 	add_child(factory)
 	factory.build(GameManager.defs, origin, renderer.terrain)
@@ -519,7 +520,7 @@ func _shift_all(delta: Vector3) -> void:
 ## Reichweite des Werkzeugs in der Hand (m); im Fahrzeug die des Fahrzeug-Werkzeugs.
 func reach() -> float:
 	if rig.in_vehicle():
-		return rig.vehicle.def.tool_reach
+		return rig.vehicle.def.tool_reach + fleet.aim_extra()
 	return REACH_SAW if rig.tool_kind() == ToolSwing.Kind.SAW else REACH_AXE
 
 

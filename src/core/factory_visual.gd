@@ -54,6 +54,12 @@ const TRUCK_PERIOD_MAX: float = 90.0
 ## Anteil des Takts für An- und Abfahrt (je) und Anfahrtsweg (m).
 const TRUCK_DRIVE_SHARE: float = 0.15
 const TRUCK_APPROACH_M: float = 22.0
+## Maße des Lkw-Modells `vehicles/logging_truck` (halbe Länge und Breite, m) und Abstand des
+## Hecks zur Rampe (Playtest-Runde 2, A2: Lkw ragten 3,7 m in die Rampe und darüber hinaus in
+## die Maschinen dahinter).
+const TRUCK_HALF_LEN: float = 7.2
+const TRUCK_HALF_WIDTH: float = 1.45
+const TRUCK_GAP: float = 0.4
 ## Reststoff-Haufen nach Überlauf (Einheiten/s): Größe 2 ab 2, Größe 3 ab 8.
 const PILE_STEPS: PackedFloat64Array = [2.0, 8.0]
 
@@ -427,17 +433,89 @@ static func truck_distance(t: float, flow: float, seed_i: int) -> float:
 	return 0.0
 
 
-## Ladestelle der Rampe (Werksraster, m) und Richtung nach außen (Front der Rampe).
+## Ladestelle der Rampe (Werksraster, m: Mitte des geparkten Lkw, Heck an der Rampe) und
+## Richtung nach außen (Front der Rampe).
 static func dock_bay(m: DefsFactory.PartDef, e: FactoryLayout.Entity) -> PackedVector2Array:
 	var p: Pose = pose(m, e)
 	var grid: Vector2 = to_grid(p.at)
 	var front: Vector2 = Vector2(FactoryLayout.rotate(Vector2i(0, 1), e.rot))
-	return PackedVector2Array([grid + front * (float(m.size.y) + 3.5), front])
+	var off: float = float(m.size.y) + TRUCK_GAP + TRUCK_HALF_LEN
+	return PackedVector2Array([grid + front * off, front])
+
+
+## Fahrspur des Rampen-Lkw vor Rampe [param i]: Vector2(frei, Anfahrt). frei = 1, wenn der
+## geparkte Lkw kein anderes Bauteil berührt (sonst 0: kein Lkw an dieser Rampe); Anfahrt =
+## freie Strecke (m, höchstens [constant TRUCK_APPROACH_M]), über die er gerade heranfährt, ohne
+## ein Bauteil zu durchfahren. Außerhalb des Geländes ist frei (der Zaun öffnet sich dort, siehe
+## [method fence_openings]).
+static func dock_lane(fd: DefsFactory.FactoryDef, layout: FactoryLayout, i: int) -> Vector2:
+	var e: FactoryLayout.Entity = layout.entities[i]
+	var bay: PackedVector2Array = dock_bay(fd.part(e.type), e)
+	var rects: Array[Rect2] = _grid_rects(fd, layout, i)
+	if _truck_hits(rects, bay[0], bay[1]):
+		return Vector2.ZERO
+	var free: float = 0.0
+	while free < TRUCK_APPROACH_M:
+		var nxt: float = minf(free + 1.0, TRUCK_APPROACH_M)
+		if _truck_hits(rects, bay[0] + bay[1] * nxt, bay[1]):
+			break
+		free = nxt
+	return Vector2(1.0, free)
+
+
+## Grundflächen (Weltrechtecke) der Lkw-Spuren vor allen Rampen mit freiem Parkplatz, vom
+## Heck bis zum Ende der Anfahrt: Dort hat der Zaun Tore ([method fence]).
+static func fence_openings(fd: DefsFactory.FactoryDef, layout: FactoryLayout) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for i: int in layout.entities.size():
+		var m: DefsFactory.PartDef = fd.part(layout.entities[i].type)
+		if m == null or m.kind != DefsFactory.KIND_SINK:
+			continue
+		var lane: Vector2 = dock_lane(fd, layout, i)
+		if lane.x < 0.5:
+			continue
+		var bay: PackedVector2Array = dock_bay(m, layout.entities[i])
+		var a: Vector2 = bay[0] - bay[1] * TRUCK_HALF_LEN
+		var b: Vector2 = bay[0] + bay[1] * (TRUCK_HALF_LEN + lane.y)
+		var side: Vector2 = Vector2(absf(bay[1].y), absf(bay[1].x)) * TRUCK_HALF_WIDTH
+		var wa: Vector2 = to_world(minf(a.x, b.x) - side.x, minf(a.y, b.y) - side.y)
+		var wb: Vector2 = to_world(maxf(a.x, b.x) + side.x, maxf(a.y, b.y) + side.y)
+		out.append(Rect2(wa, Vector2.ZERO).expand(wb))
+	return out
+
+
+## Rechtecke (Werksraster, m) aller Bauteile außer [param skip].
+static func _grid_rects(
+	fd: DefsFactory.FactoryDef, layout: FactoryLayout, skip: int
+) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for j: int in layout.entities.size():
+		var m: DefsFactory.PartDef = fd.part(layout.entities[j].type)
+		if j == skip or m == null:
+			continue
+		var p: Pose = pose(m, layout.entities[j])
+		var c: Vector2 = to_grid(p.at)
+		var s: Vector2 = Vector2(FactoryLayout.rotated_size(m, layout.entities[j].rot))
+		out.append(Rect2(c - s, s * 2.0))
+	return out
+
+
+## true, wenn der Lkw mit Mitte [param c] (Werksraster) längs [param dir] ein Rechteck berührt.
+static func _truck_hits(rects: Array[Rect2], c: Vector2, dir: Vector2) -> bool:
+	var half: Vector2 = (
+		Vector2(absf(dir.x), absf(dir.y)) * TRUCK_HALF_LEN
+		+ Vector2(absf(dir.y), absf(dir.x)) * TRUCK_HALF_WIDTH
+	)
+	var me: Rect2 = Rect2(c - half, half * 2.0).grow(-0.05)
+	for r: Rect2 in rects:
+		if me.intersects(r):
+			return true
+	return false
 
 
 ## Zaunfelder um das Gelände der Kantenlänge [param area]: je Feld (Welt-x, Welt-z, Drehung,
 ## Tor 1/0). Das Tor sitzt in der Mitte der Westseite (zum Basislager).
-static func fence(area: int) -> Array[Vector4]:
+static func fence(area: int, openings: Array[Rect2] = []) -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	if area <= 0:
 		return out
@@ -451,6 +529,13 @@ static func fence(area: int) -> Array[Vector4]:
 		out.append(Vector4(r.position.x + f, r.end.y, PI, 0.0))
 		out.append(Vector4(r.end.x, r.position.y + f, -PI * 0.5, 0.0))
 		out.append(Vector4(r.position.x, r.position.y + f, PI * 0.5, 1.0 if k == gate else 0.0))
+	# Ladetore: Wo eine Lkw-Spur den Zaun kreuzt, steht statt des Felds ein Tor.
+	for i: int in out.size():
+		var p: Vector2 = Vector2(out[i].x, out[i].y)
+		for o: Rect2 in openings:
+			if o.grow(FENCE_SEG_M * 0.5).has_point(p):
+				out[i].w = 1.0
+				break
 	return out
 
 
@@ -472,7 +557,7 @@ static func walls(
 			continue
 		var p: Pose = pose(m, e)
 		WallBoxes.add(out, p.at.x, p.at.y, p.half.x * 0.95, p.half.y * 0.95, 0.0)
-	for f: Vector4 in fence(area):
+	for f: Vector4 in fence(area, fence_openings(fd, layout)):
 		if f.w < 0.5:
 			WallBoxes.add(out, f.x, f.y, FENCE_SEG_M * 0.5, 0.15, f.z)
 	return out
@@ -515,15 +600,29 @@ static func bottlenecks(
 
 
 ## Holzannahmen (Welt-x/z) als Ziele der Holz-Lkw der Crews ([method CrewPlan.truck_route]):
-## je Annahme die Stelle 3 m hinter ihrer Rückseite.
+## je Annahme die Mitte des geparkten Lkw, das Heck [constant TRUCK_GAP] m hinter ihrer
+## Rückseite (Playtest-Runde 2, A2: vorher stand die Lkw-Mitte 3 m dahinter, der Lkw ragte
+## 4 m in die Annahme).
 static func intake_points(fd: DefsFactory.FactoryDef, layout: FactoryLayout) -> PackedVector2Array:
+	return _intake_offsets(fd, layout, TRUCK_GAP + TRUCK_HALF_LEN)
+
+
+## Ausfahrt je Annahme (gleiche Reihenfolge wie [method intake_points]): eine Lkw-Länge weiter
+## hinaus, damit der Lkw gerade aus der Annahme fährt, bevor er abbiegt.
+static func intake_exits(fd: DefsFactory.FactoryDef, layout: FactoryLayout) -> PackedVector2Array:
+	return _intake_offsets(fd, layout, TRUCK_GAP + TRUCK_HALF_LEN * 3.0 + 2.0)
+
+
+static func _intake_offsets(
+	fd: DefsFactory.FactoryDef, layout: FactoryLayout, off: float
+) -> PackedVector2Array:
 	var out: PackedVector2Array = []
 	for e: FactoryLayout.Entity in layout.sorted_entities():
 		var m: DefsFactory.PartDef = fd.part(e.type)
 		if m == null or m.kind != DefsFactory.KIND_SOURCE:
 			continue
 		var back: Vector2 = Vector2(FactoryLayout.rotate(Vector2i(0, -1), e.rot))
-		var g: Vector2 = to_grid(pose(m, e).at) + back * (float(m.size.y) + 3.0)
+		var g: Vector2 = to_grid(pose(m, e).at) + back * (float(m.size.y) + off)
 		out.append(to_world(g.x, g.y))
 	return out
 

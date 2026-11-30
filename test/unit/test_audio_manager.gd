@@ -220,6 +220,37 @@ func test_engine_loop_switches_and_stops() -> void:
 	AudioManager.attach(self)
 
 
+## Playtest-Runde 2, Paket A: Motor in Schichten – Leerlauf hörbar, Gas hebt Drehzahl und
+## Last-Schicht, beim Fahren Reifen und Fahrtwind; Hupe als Geräusch.
+func test_engine_layers_follow_gas_and_speed() -> void:
+	AudioManager.set_engine("motor", 0.0, 0.0, 0.0, true)
+	AudioManager.advance(1.0)
+	var idle: AudioStreamPlayer = AudioManager.get_node("Engine") as AudioStreamPlayer
+	var load_p: AudioStreamPlayer = AudioManager.get_node("EngineLoad") as AudioStreamPlayer
+	assert_true(idle.playing, "Leerlauf läuft")
+	assert_gt(idle.volume_db, -30.0, "Leerlauf nicht im Rauschen versteckt")
+	var g0: PackedFloat32Array = AudioManager.engine_gains()
+	var pitch0: float = idle.pitch_scale
+	AudioManager.set_engine("motor", 1.0, 0.8, 24.0, true)
+	for _i: int in 30:
+		AudioManager.advance(0.1)
+	var g1: PackedFloat32Array = AudioManager.engine_gains()
+	assert_gt(g1[1], g0[1], "Last-Schicht lauter")
+	assert_true(load_p.playing, "Last-Schicht läuft")
+	assert_gt(idle.pitch_scale, pitch0, "Drehzahl hörbar höher")
+	assert_gt(g1[2], 0.0, "Reifen")
+	assert_gt(g1[3], 0.0, "Fahrtwind")
+	assert_gt(AudioManager.engine_state().gear, 0, "im Gang")
+	watch_signals(AudioManager)
+	AudioManager.horn()
+	assert_signal_emitted_with_parameters(AudioManager, "cue_played", [AudioCues.HORN])
+	AudioManager.set_engine("", 0.0)
+	for _i: int in 30:
+		AudioManager.advance(0.1)
+	assert_false(idle.playing, "aus")
+	assert_false((AudioManager.get_node("Tires") as AudioStreamPlayer).playing)
+
+
 ## M5.5 Teil 4: 3D-Schleifen an den Crews (höchstens drei, unbekannte Arten aus).
 func test_crew_loops() -> void:
 	var pos: Array[Vector3] = [

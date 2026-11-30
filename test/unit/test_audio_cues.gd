@@ -89,8 +89,10 @@ func test_every_vehicle_has_an_engine_loop() -> void:
 	for v: DefsVehicles.VehicleDef in defs.vehicles:
 		var kind: String = AudioCues.engine_for(v.id)
 		assert_true(AudioCues.ENGINES.has(kind), "%s: Antrieb %s" % [v.id, kind])
-		var path: String = AudioCues.ENGINES[kind]["path"]
+		var path: String = AudioCues.engine_layer(kind, "idle")["path"]
 		assert_true(ResourceLoader.exists(path), path)
 		assert_true(AudioCues.all_paths().has(path), "im Export geprüft")
+	for path: String in AudioCues.engine_paths():
+		assert_true(AudioCues.all_paths().has(path), path + " im Export geprüft")
 	assert_eq(AudioCues.engine_for("helicopter"), "heli")
 	assert_eq(AudioCues.engine_for(""), "", "zu Fuß kein Motor")
