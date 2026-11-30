@@ -816,8 +816,15 @@ func _gain(n: SkillNode, base: float) -> float:
 				gain = _value() - base
 				state.tool_level -= 1
 		KIND_REFINEMENT:
+			# Werk (M5.7): Der Zuwachs rechnet mit dem Werk der neuen Stufe (Musterwerk), sonst
+			# zeigte eine Veredelung ohne Fremdvergabe gar keinen Nutzen.
 			state.refinement_level += 1
+			var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
+			var u_before: float = state.factory.u[k]
+			if defs.factory.enabled:
+				state.factory.u[k] = 1.0
 			gain = _value() - base
+			state.factory.u[k] = u_before
 			state.refinement_level -= 1
 		KIND_CHOICE_OPTION:
 			state.choices[n.choice_id] = n.refs[0]
