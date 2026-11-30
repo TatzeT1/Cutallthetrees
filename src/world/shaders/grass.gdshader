@@ -25,10 +25,13 @@ uniform float dryness = 0.0;
 uniform vec4 free_park = vec4(0.0);
 uniform vec4 free_runway = vec4(0.0);
 uniform vec2 free_roads = vec2(0.0, 1.0e9);
+// Werksgelände (M5.7 Teil 3, FactoryVisual.in_site): Mitte xy, halbe Kanten zw.
+uniform vec4 free_factory = vec4(0.0);
 
 bool g_paved(vec2 w) {
 	if (all(lessThan(abs(w - free_park.xy), free_park.zw))
-			|| all(lessThan(abs(w - free_runway.xy), free_runway.zw))) {
+			|| all(lessThan(abs(w - free_runway.xy), free_runway.zw))
+			|| all(lessThan(abs(w - free_factory.xy), free_factory.zw))) {
 		return true;
 	}
 	vec2 q = abs(w - terrain_pad.xy);

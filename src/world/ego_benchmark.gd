@@ -132,6 +132,7 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 	world.renderer.set_lod_enabled(sc.lod)
 	if sc.fleet_all:
 		GameManager.submit(GameCommand.debug("give_vehicles"))
+	_apply_factory(sc)
 	world.sync(true)
 	if sc.front:
 		var f: PackedFloat64Array = world.front_position()
@@ -153,6 +154,45 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 	if sc.vehicle != "":
 		world.fleet.board_at_pose(sc.vehicle, sc.height)
 	world.renderer.flush()
+
+
+## Werk-Szenarien (M5.7 Teil 3): Werk setzen, in die Mitte (Laufen: ans Westtor) stellen und
+## die Kennzahlen der Werksansicht ausgeben (der Dummy-Renderer zählt keine Dreiecke).
+func _apply_factory(sc: BenchmarkRun.Scenario) -> void:
+	if sc.factory == "":
+		GameManager.submit(GameCommand.debug("factory_clear"))
+		return
+	if sc.factory == "max":
+		GameManager.submit(GameCommand.debug("factory_stress"))
+	else:
+		GameManager.submit(GameCommand.debug("factory_models", 8.0))
+	var st: GameState = GameManager.session.state
+	var area: int = Factory.area(GameManager.defs, st)
+	var c: Vector2 = FactoryVisual.center_of(GameManager.defs.factory, st.factory, area)
+	if sc.speed > 0.0:
+		c = FactoryVisual.gate_point(area) + Vector2(8.0, 0.0)
+	world.teleport(c.x, c.y, 0.0)
+	world.sync(true)
+	world.factory.fast_forward(1.0)
+	var s: Dictionary = world.factory.stats()
+	print(
+		(
+			(
+				"BENCH_FACTORY: %s Bauteile %d, Dreiecke %d (Schatten %d), Flächen %d, Lose %d, "
+				+ "Szenen %d, Rauch %d"
+			)
+			% [
+				sc.id,
+				s["entities"],
+				s["tris"],
+				s["shadow"],
+				s["draws"],
+				s["lots"],
+				s["scenes"],
+				s["smoke"]
+			]
+		)
+	)
 
 
 func _finish() -> void:
