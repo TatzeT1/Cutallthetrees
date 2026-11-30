@@ -1159,7 +1159,8 @@
      "files": [
       "assets/models/*",
       "assets/models/nature/*",
-      "assets/models/character/*"
+      "assets/models/character/*",
+      "assets/models/gym/*"
      ],
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
