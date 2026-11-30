@@ -538,8 +538,6 @@ func test_real_balance_kind_keys_escalate() -> void:
 	var csv: String = FileAccess.get_file_as_string("res://data/i18n/strings.csv")
 	for k: String in ShopModel.UPGRADE_TIER_KEYS:
 		assert_true(csv.contains("\n" + k + ","), "Key %s in strings.csv" % k)
-	for k: String in ["SHOP_STEP", "SHOP_TT_REPLICATION", "SHOP_TT_LIVE_ONLY", "HUD_PRODUCT"]:
-		assert_true(csv.contains("\n" + k + ","), "Key %s in strings.csv" % k)
 
 
 func test_tool_and_refinement_rows_show_ladder_position() -> void:

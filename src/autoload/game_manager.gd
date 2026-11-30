@@ -129,7 +129,39 @@ func is_running() -> bool:
 func ensure_started() -> bool:
 	if session != null:
 		return true
+	SaveManager.prepare_player_slots(settings_path)
 	return start_from_save()
+
+
+## Wechselt auf Spielstand-Platz [param slot] (Konzept 0c.6): die laufende Partie wird gesichert,
+## dann wird der Platz geladen bzw. dort neu begonnen.
+func switch_slot(slot: int) -> bool:
+	if not SaveSlots.is_valid(slot):
+		return false
+	if player_game:
+		save_now()
+	SaveManager.use_slot(slot)
+	SaveManager.remember_slot(settings_path)
+	return start_from_save()
+
+
+## Sichert die laufende Partie zusätzlich auf Platz [param slot] und spielt dort weiter.
+func save_to_slot(slot: int) -> Error:
+	if session == null or not persist or not SaveSlots.is_valid(slot):
+		return ERR_UNAVAILABLE
+	SaveManager.use_slot(slot)
+	SaveManager.remember_slot(settings_path)
+	return save_now()
+
+
+## Löscht Platz [param slot]. Ist es der aktive, beginnt dort sofort ein neues Spiel.
+func delete_slot(slot: int) -> bool:
+	if not SaveSlots.is_valid(slot):
+		return false
+	SaveManager.slots.delete(slot)
+	if slot == SaveManager.active_slot and player_game:
+		return start_new_player_game()
+	return true
 
 
 ## Lädt den Spielstand (oder beginnt neu), rechnet die Abwesenheit nach und speichert.

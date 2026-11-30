@@ -8,9 +8,9 @@ func test_gut_runs() -> void:
 
 func test_translation_keys_resolve() -> void:
 	TranslationServer.set_locale("de")
-	assert_eq(tr("UI_TITLE"), "KAHLSCHLAG")
+	assert_eq(tr("MENU_TITLE"), "Einstellungen")
 	TranslationServer.set_locale("en")
-	assert_ne(tr("UI_SUBTITLE"), "UI_SUBTITLE", "EN-Text vorhanden")
+	assert_eq(tr("MENU_TITLE"), "Settings", "EN-Text vorhanden")
 
 
 func test_atomic_rename_overwrites_existing_file() -> void:

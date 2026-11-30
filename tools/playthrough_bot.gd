@@ -2,14 +2,14 @@ class_name PlaythroughBot
 extends RefCounted
 ## Spielt eine laufende [GameSession] headless über die echte Spiellogik (M2-Abnahme
 ## „spielbar von 100 % bis ca. P4“): Zeit über [method GameSession.advance] (10-Hz-Takt),
-## Klicks über [method GameSession.click], Käufe ausschließlich über das [ShopModel] der
-## Partie (dieselben Zeilen und Kauf-Funktionen wie das Shop-Panel), Ereignisse über
+## Klicks über [method GameSession.click], Käufe ausschließlich über die Wachstumsstrategie
+## der Partie ([member GameSession.tree], derselbe Kauf wie ein Klick auf einen Knoten im
+## Skill-Tree, M5.5 Teil 5), Ereignisse über
 ## [method GameSession.bribe_inspector] und [method GameSession.pay_resistance].
 ##
 ## Zwei Strategien (kein Balancing-Profil, siehe tools/balance_runner.gd dafür):
-## - [constant CHEAPEST] (Standard, M2-Abnahme bis P4): kauft immer das günstigste bezahlbare
-##   Angebot (Produzent ×1, Upgrade, Werkzeug, Veredelung oder bei Entweder-oder die erste
-##   Option).
+## - [constant CHEAPEST] (Standard, M2-Abnahme bis P4): kauft immer den günstigsten bezahlbaren
+##   Knoten (Produzent ×1, Rang, Werkzeug, Veredelung oder bei einer Weiche die erste Option).
 ## - [constant GREEDY] (kompletter Durchlauf bis zum Ende, M4): wählt das Angebot mit der
 ##   kleinsten Summe aus Wartezeit und Amortisationszeit (Kosten / Einkommenszuwachs) und spart
 ##   darauf, statt Kleinkram zu kaufen.
@@ -18,9 +18,6 @@ extends RefCounted
 ## [method GameSession.overclock] knapp unter der Notabschaltung ([member finale_target_heat]).
 
 enum Strategy { CHEAPEST, GREEDY }
-
-## Zeitraum, über den das Einkommen für den Kaufnutzen gemittelt wird (P8 -> P7, P10).
-const VALUE_HORIZON_S: float = 600.0
 
 ## Gespielte Zeit pro Schritt (s) und Klicks pro Sekunde.
 var step_s: float = 1.0
@@ -45,12 +42,19 @@ var resistances_paid: int = 0
 var overclock_clicks: int = 0
 ## Längste Spanne ohne einen einzigen Kauf (s).
 var longest_gap_s: float = 0.0
+## Gekaufte Fahrzeuge (M5.5 Teil 3): ID -> Spielzeit des Kaufs (s).
+var vehicle_times: Dictionary[String, float] = {}
+## Käufe über die Wachstumsstrategie ([SkillTree], M5.5 Teil 5): jeder Kauf des Bots.
+var tree_purchases: int = 0
+## Baum der Partie ([member GameSession.tree]).
+var tree: SkillTree
 
 var _last_purchase_s: float = 0.0
 
 
 func _init(p_session: GameSession) -> void:
 	session = p_session
+	tree = p_session.tree
 	fmt.set_locale("de")
 	session.shop.set_buy_mode(1)
 
@@ -79,6 +83,7 @@ func play_until_finished(until: Callable = Callable()) -> bool:
 
 ## Ein Schritt: Zeit vorrücken, klicken, Ereignisse, einkaufen.
 func step() -> void:
+	tree.clicks_per_s = float(clicks_per_s)
 	if finale_target_heat > 0.0 and session.finale().active:
 		# Finale: vor dem Schritt auf die Ziel-Wärmelast hochklicken (die Klicks fällen auch).
 		var n: int = NanoFinale.clicks_to_reach(
@@ -96,6 +101,7 @@ func step() -> void:
 		inspector_bribes += 1
 	if e.has_resistance() and e.resistance_affordable and session.pay_resistance():
 		resistances_paid += 1
+	_buy_vehicles()
 	if strategy == Strategy.GREEDY:
 		while _buy_greedy():
 			pass
@@ -107,84 +113,71 @@ func step() -> void:
 		on_step.call()
 
 
-func _buy_cheapest() -> bool:
-	var shop: ShopModel = session.shop
-	var st: GameState = session.state
-	var best_cost: float = INF
-	var best: Callable = Callable()
-	for r: ShopModel.ProducerRow in shop.producer_rows():
-		if r.unlocked and r.affordable and r.cost < best_cost:
-			best_cost = r.cost
-			best = _buy_producer.bind(r.id)
-	for u: ShopModel.UpgradeRow in shop.upgrade_rows(fmt):
-		if u.available and u.affordable and u.cost < best_cost:
-			best_cost = u.cost
-			best = shop.buy_upgrade_row.bind(u.kind, u.id)
-	for c: ShopModel.ChoiceCard in shop.choice_cards(fmt):
-		if not c.available or c.decided:
+## Fahrzeuge über den Baum kaufen, sobald sie höchstens 20 % des Kapitals kosten (wie der
+## Simulator, Konzept 4).
+func _buy_vehicles() -> void:
+	var st: Dictionary[String, SkillTree.Status] = tree.statuses(fmt, false)
+	for n: SkillTree.SkillNode in tree.nodes():
+		if n.kind != SkillTree.KIND_VEHICLE:
 			continue
-		var o: ShopModel.ChoiceOption = c.options[0]
-		if o.affordable and o.cost < best_cost:
-			best_cost = o.cost
-			best = shop.choose.bind(c.id, o.id)
-	if not best.is_valid() or best_cost > st.capital:
+		var s: SkillTree.Status = st[n.id]
+		if s.state == SkillTree.State.AFFORDABLE and s.cost <= session.state.capital * 0.2:
+			if _buy_node(n.id):
+				vehicle_times[n.refs[0]] = session.state.play_time_s
+
+
+## Knoten, deren nächster Schritt gekauft werden kann (Voraussetzung erfüllt), ohne
+## Fahrzeuge (die kauft [method _buy_vehicles]) mit ihrem Status.
+func _offers() -> Array[Array]:
+	var out: Array[Array] = []
+	var st: Dictionary[String, SkillTree.Status] = tree.statuses(fmt, false)
+	for n: SkillTree.SkillNode in tree.nodes():
+		if n.kind == SkillTree.KIND_VEHICLE:
+			continue
+		var s: SkillTree.Status = st[n.id]
+		if s.state == SkillTree.State.AVAILABLE or s.state == SkillTree.State.AFFORDABLE:
+			out.append([n, s])
+	return out
+
+
+func _buy_cheapest() -> bool:
+	var best_cost: float = INF
+	var best: String = ""
+	var taken: Dictionary[String, bool] = {}
+	for o: Array in _offers():
+		var n: SkillTree.SkillNode = o[0]
+		var s: SkillTree.Status = o[1]
+		# Weiche: immer die erste Option.
+		if n.kind == SkillTree.KIND_CHOICE_OPTION:
+			if taken.has(n.choice_id):
+				continue
+			taken[n.choice_id] = true
+		if s.state == SkillTree.State.AFFORDABLE and s.cost < best_cost:
+			best_cost = s.cost
+			best = n.id
+	if best == "" or best_cost > session.state.capital:
 		return false
-	var ok: bool = best.call()
-	if ok:
-		purchases += 1
-		_last_purchase_s = st.play_time_s
-	return ok
+	return _buy_node(best)
 
 
 ## Gierig: bestes Verhältnis aus Wartezeit + Amortisation; kauft nur, wenn das beste
 ## Angebot bezahlbar ist (sonst wird gespart).
 func _buy_greedy() -> bool:
-	var shop: ShopModel = session.shop
-	var st: GameState = session.state
-	var base: float = _income()
+	var base: float = tree.income_value()
 	var best_score: float = INF
 	var best_cost: float = INF
-	var best: Callable = Callable()
-	for r: ShopModel.ProducerRow in shop.producer_rows():
-		if not r.unlocked:
-			continue
-		st.bought[r.id] = st.get_bought(r.id) + 1
-		var gain: float = _income() - base
-		st.bought[r.id] -= 1
-		if st.bought[r.id] <= 0:
-			st.bought.erase(r.id)
-		var sc: float = _score(r.cost, gain, base)
+	var best: String = ""
+	for o: Array in _offers():
+		var n: SkillTree.SkillNode = o[0]
+		var s: SkillTree.Status = o[1]
+		var sc: float = _score(s.cost, tree.income_gain(n.id), base)
 		if sc < best_score:
 			best_score = sc
-			best_cost = r.cost
-			best = _buy_producer.bind(r.id)
-	for u: ShopModel.UpgradeRow in shop.upgrade_rows(fmt):
-		if not u.available:
-			continue
-		var sc: float = _score(u.cost, _upgrade_gain(u, base), base)
-		if sc < best_score:
-			best_score = sc
-			best_cost = u.cost
-			best = shop.buy_upgrade_row.bind(u.kind, u.id)
-	for c: ShopModel.ChoiceCard in shop.choice_cards(fmt):
-		if not c.available or c.decided:
-			continue
-		for o: ShopModel.ChoiceOption in c.options:
-			st.choices[c.id] = o.id
-			var gain: float = _income() - base
-			st.choices.erase(c.id)
-			var sc: float = _score(o.cost, gain, base)
-			if sc < best_score:
-				best_score = sc
-				best_cost = o.cost
-				best = shop.choose.bind(c.id, o.id)
-	if not best.is_valid() or best_cost > st.capital:
+			best_cost = s.cost
+			best = n.id
+	if best == "" or best_cost > session.state.capital:
 		return false
-	var ok: bool = best.call()
-	if ok:
-		purchases += 1
-		_last_purchase_s = st.play_time_s
-	return ok
+	return _buy_node(best)
 
 
 func _score(cost: float, gain: float, base: float) -> float:
@@ -197,44 +190,16 @@ func _score(cost: float, gain: float, base: float) -> float:
 	return wait + cost / gain
 
 
-func _upgrade_gain(u: ShopModel.UpgradeRow, base: float) -> float:
-	var st: GameState = session.state
-	var gain: float = 0.0
-	match u.kind:
-		ShopModel.KIND_TOOL:
-			st.tool_level += 1
-			gain = _income() - base
-			st.tool_level -= 1
-		ShopModel.KIND_REFINEMENT:
-			st.refinement_level += 1
-			gain = _income() - base
-			st.refinement_level -= 1
-		_:
-			st.upgrades[u.id] = true
-			gain = _income() - base
-			st.upgrades.erase(u.id)
-	return gain
-
-
-## Einkommen pro Sekunde ohne Ereignis-Faktoren: Produktion über den Horizont gemittelt plus
-## die Klicks des Bots.
-func _income() -> float:
-	var st: GameState = session.state
-	var bonus: float = st.inspector_bonus_s
-	var kind: String = st.resistance_kind
-	st.inspector_bonus_s = 0.0
-	st.resistance_kind = ""
-	var m: Economy.Modifiers = session.eco.modifiers(st)
-	var v: float = session.sim.flow(st, m).income_at(VALUE_HORIZON_S) / VALUE_HORIZON_S
-	v += clicks_per_s * session.eco.click_income(st, m)
-	st.inspector_bonus_s = bonus
-	st.resistance_kind = kind
-	return v
-
-
-func _buy_producer(id: String) -> bool:
-	var first: bool = session.state.get_bought(id) == 0
-	var ok: bool = session.shop.buy_producer(id) > 0
-	if ok and first:
+## Kauft den nächsten Schritt des Knotens [param id] über [method SkillTree.buy].
+func _buy_node(id: String) -> bool:
+	var n: SkillTree.SkillNode = tree.node(id)
+	var first: bool = n.kind == SkillTree.KIND_PRODUCER and session.state.get_bought(id) == 0
+	var p: SkillTree.Purchase = tree.buy(id)
+	if p == null:
+		return false
+	if first:
 		unlock_times[id] = session.state.play_time_s
-	return ok
+	purchases += 1
+	tree_purchases += 1
+	_last_purchase_s = session.state.play_time_s
+	return true

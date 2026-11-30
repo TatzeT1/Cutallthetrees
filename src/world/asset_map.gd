@@ -13,17 +13,26 @@ extends RefCounted
 ##   blühen, d. h. eine Blütenfarbe statt Laubfarbe bekommen; Standard false)
 ## - `leaf_tints`, `bloom_tints`: Palettennamen (Instanzfarben)
 ## - `stumps`: Rollen; `undergrowth`, `clump_crowns`: [{role, weight}]
+## - `rocks` (optional, M5.5 Teil 2): Rollen der Steine – erst Felsbrocken, dann kleiner Stein
 ## - Rollen optional mit `sway` (Wind, m an der Spitze) bzw. `animation` (nur `scene`)
 ## - `fleeing_animals`: [{role, weight, speed_mps}] (M3 Teil C, Szenen mit Animation)
 ## - `machine_extras`: [{id, producer, roles | procedural, stages: [von, bis] (1-basiert),
-##   per_doubling, cap, placement, size_m, hover?, yaw_deg?, max_scale?}] (M5 Teil B, Maschinen-
+##   per_doubling, cap, placement, size_m, hover?, yaw_deg?}] (M5 Teil B, Maschinen-
 ##   Statisten; Logik in [MachineExtras])
 
 const DEFAULT_PATH: String = "res://data/asset_map.json"
 const SCHEMA_VERSION: int = 1
 const MODES: PackedStringArray = ["textured", "baked", "scene"]
 const ROLE_FIELDS: PackedStringArray = [
-	"model", "mode", "height_m", "width_m", "max_triangles", "recolor", "sway", "animation"
+	"model",
+	"mode",
+	"height_m",
+	"width_m",
+	"max_triangles",
+	"recolor",
+	"sway",
+	"animation",
+	"yaw_deg",
 ]
 const TOP_FIELDS: PackedStringArray = [
 	"version",
@@ -34,6 +43,7 @@ const TOP_FIELDS: PackedStringArray = [
 	"bloom_tints",
 	"stumps",
 	"undergrowth",
+	"rocks",
 	"clump_crowns",
 	"fleeing_animals",
 	"machine_extras",
@@ -51,6 +61,7 @@ var tree_variants: Array[TreeVariant] = []
 var leaf_tints: Array[Color] = []
 var bloom_tints: Array[Color] = []
 var stumps: PackedStringArray = []
+var rocks: PackedStringArray = []
 var undergrowth: Array[Weighted] = []
 var clump_crowns: Array[Weighted] = []
 var fleeing_animals: Array[Animal] = []
@@ -72,6 +83,10 @@ class Role:
 	var sway: float = 0.0
 	## Animation der Szene, die abgespielt wird (nur `scene`, z. B. Tiere), sonst "".
 	var animation: String = ""
+	## Drehung des Paket-Modells um die Hochachse (Grad), damit seine Front nach −Z zeigt
+	## (Godot-Vorwärts, Konzept Freie Welt 0c.4). Wird beim Backen eingerechnet bzw. bei
+	## Szenen-Rollen auf die Instanz gelegt, damit alle Nutzer dieselbe Konvention sehen.
+	var yaw_deg: float = 0.0
 
 
 ## Baumart der Einzelbäume: Nah- und Mittel-Modell, Häufigkeit, Streckung in der Höhe.
@@ -231,6 +246,13 @@ func _parse(data: Dictionary) -> void:
 	else:
 		_err("stumps", "fehlt oder ist leer")
 	undergrowth = _weighted(data.get("undergrowth", null), "undergrowth")
+	var rk: Variant = data.get("rocks", [])
+	if rk is Array:
+		for r: Variant in rk:
+			_require_role(str(r), "rocks")
+			rocks.append(str(r))
+	else:
+		_err("rocks", "muss eine Liste sein")
 	clump_crowns = _weighted(data.get("clump_crowns", null), "clump_crowns")
 	_parse_animals(data.get("fleeing_animals", null))
 	_parse_extras(data.get("machine_extras", []))
@@ -242,8 +264,11 @@ func _parse_role(key: String, e: Dictionary) -> void:
 	var r: Role = Role.new()
 	r.name = key
 	r.model = str(e.get("model", ""))
-	if not r.model.begins_with("res://assets/vendor/"):
-		_err(p + ".model", "muss unter res://assets/vendor/ liegen")
+	if (
+		not r.model.begins_with("res://assets/vendor/")
+		and not r.model.begins_with("res://assets/models/")
+	):
+		_err(p + ".model", "muss unter res://assets/vendor/ oder res://assets/models/ liegen")
 	elif not ResourceLoader.exists(r.model):
 		_err(p + ".model", "Datei fehlt: %s" % r.model)
 	r.mode = str(e.get("mode", ""))
@@ -255,6 +280,12 @@ func _parse_role(key: String, e: Dictionary) -> void:
 	r.max_triangles = int(_num(e, "max_triangles", p, true, 0.0))
 	if e.has("sway"):
 		r.sway = _num(e, "sway", p, true, 0.0)
+	if e.has("yaw_deg"):
+		var yaw: Variant = e.get("yaw_deg")
+		if yaw is float or yaw is int:
+			r.yaw_deg = float(str(yaw).to_float())
+		else:
+			_err(p + ".yaw_deg", "muss eine Zahl sein")
 	r.animation = str(e.get("animation", ""))
 	if e.has("animation") and r.mode != "scene":
 		_err(p + ".animation", "nur bei mode 'scene'")
@@ -347,7 +378,6 @@ func _parse_extras(v: Variant) -> void:
 		"size_m",
 		"hover",
 		"yaw_deg",
-		"max_scale",
 	]
 	var i: int = 0
 	for e: Variant in v:
@@ -395,8 +425,6 @@ func _parse_extras(v: Variant) -> void:
 			k.yaw_offset = deg_to_rad(str(yaw).to_float())
 		else:
 			_err(q + ".yaw_deg", "muss eine Zahl sein")
-		if d.has("max_scale"):
-			k.max_scale = _num(d, "max_scale", q, true, 1.0e9)
 		machine_extras.append(k)
 
 

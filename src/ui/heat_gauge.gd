@@ -11,9 +11,9 @@ const BAND_COLORS: Array[Color] = [
 	Color(0.95, 0.55, 0.22),
 	Color(0.9, 0.28, 0.2),
 ]
-const COLOR_BG: Color = Color(0.1, 0.12, 0.1, 0.95)
+const COLOR_BG: Color = Color(0.95, 0.88, 0.72, 1.0)
 const COLOR_SHUTDOWN: Color = Color(0.45, 0.47, 0.45)
-const COLOR_MARK: Color = Color(1, 1, 1, 1)
+const COLOR_MARK: Color = Color(0.13, 0.16, 0.3, 1)
 
 ## Wärmelast 0..1.
 var heat: float = 0.0

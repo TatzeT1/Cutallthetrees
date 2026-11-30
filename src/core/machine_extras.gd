@@ -10,8 +10,9 @@ extends RefCounted
 ##   [member Kind.cap]; nur in den Aufstiegsstufen [member Kind.stage_min] …
 ##   [member Kind.stage_max] (aus großer Höhe wären Lkw kleiner als ein Bildpunkt, in
 ##   Bodennähe sind Orbitallaser unpassend).
-## - **Größe** ([method stage_scale]): Diorama-Überhöhung je Stufe wie bei den
-##   Baumgruppen-Kacheln, damit ein Statist aus jeder Höhe etwa gleich groß im Bild steht.
+## - **Größe**: immer Echtmaßstab (Konzept Freie Welt 0c.3, M5.5-Fix-Runde: die frühere
+##   Diorama-Überhöhung `STAGE_SCALE` ist entfernt; aus großer Höhe sind Statisten winzig, die
+##   Lesbarkeit übernehmen Boden, Straßen und Rauch). Nur eine kleine Streuung ±10 %.
 ## - **Ort** ([method place]): deterministisch aus (Art, Index, seed) auf dem
 ##   [ClearingPattern]: an der Rodungsfront (knapp innerhalb des Waldrands), auf den
 ##   Hauptstraßen, am Betriebshof nahe der Mitte, schwebend über dem Waldrand oder als
@@ -23,9 +24,6 @@ extends RefCounted
 enum Placement { FRONT, ROAD, BASE, AIR, FIRE, BEAM }
 
 const PLACEMENT_NAMES: PackedStringArray = ["front", "road", "base", "air", "fire", "beam"]
-## Diorama-Überhöhung je Aufstiegsstufe (0-basiert). Aus der Höhe stünde ein 8-m-Lkw sonst
-## als Bruchteil eines Bildpunkts im Bild (Stufe 4: 300 m Augenhöhe, Front in ~2 km).
-const STAGE_SCALE: PackedFloat64Array = [1.0, 1.5, 4.0, 15.0, 50.0, 150.0, 450.0, 1400.0, 4000.0]
 ## Anteil des Rodungsradius, in dem die Statisten der Front stehen (innen … außen).
 const FRONT_BAND: Vector2 = Vector2(0.55, 0.93)
 ## Straßen-Statisten: von … bis (Anteil des Rodungsradius; Straßen laufen bis 1,85 · ρ vor).
@@ -61,13 +59,11 @@ class Kind:
 	var per_doubling: float = 1.0
 	var cap: int = 8
 	var placement: Placement = Placement.FRONT
-	## Größe vor der Überhöhung (m, größte Ausdehnung) und Schwebehöhe (Vielfaches davon).
+	## Größe (m, größte Ausdehnung) und Schwebehöhe (Vielfaches davon).
 	var size_m: float = 8.0
 	var hover: float = 0.0
 	## Drehung des Modells (rad), damit seine Front in Kursrichtung zeigt.
 	var yaw_offset: float = 0.0
-	## Obergrenze der Diorama-Überhöhung (Gebäude sollen nicht kilometergroß werden).
-	var max_scale: float = 1.0e9
 
 
 ## Ein platzierter Statist: Bodenpunkt (x, z in m), Kurs (rad, wie rotation.y),
@@ -104,22 +100,17 @@ static func counts(kinds: Array[Kind], state: GameState, stage: int) -> PackedIn
 	return out
 
 
-## Diorama-Überhöhung der Stufe [param stage] (0-basiert, außerhalb begrenzt).
-static func stage_scale(stage: int) -> float:
-	return STAGE_SCALE[clampi(stage, 0, STAGE_SCALE.size() - 1)]
-
-
 ## Platzierung von [param n] Statisten der Art [param kind] (Index [param kind_index] für
-## eigene Zufallsfolgen) in Stufe [param stage] beim Rodungsradius [param rho] auf dem
-## Muster [param pattern]. Deterministisch; Punkte außerhalb des Amazonas-Umrisses (nur in
-## den letzten Stufen) entfallen bei Front, Feuer und Strahl.
+## eigene Zufallsfolgen) beim Rodungsradius [param rho] auf dem Muster [param pattern]
+## ([param _stage] bestimmt seit 0c.3 nicht mehr die Größe). Deterministisch; Punkte außerhalb
+## des Amazonas-Umrisses (nur in den letzten Stufen) entfallen bei Front, Feuer und Strahl.
 static func place(
-	kind: Kind, kind_index: int, n: int, stage: int, pattern: ClearingPattern, rho: float
+	kind: Kind, kind_index: int, n: int, _stage: int, pattern: ClearingPattern, rho: float
 ) -> Array[Spot]:
 	var out: Array[Spot] = []
 	if kind == null or pattern == null or n <= 0 or not (rho > 0.0) or is_inf(rho):
 		return out
-	var s: float = minf(stage_scale(stage), kind.max_scale)
+	var s: float = 1.0
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(["extras", kind.id, kind_index, pattern.seed_value])
 	var base_angle: float = VIEW_THETA + rng.randf_range(-0.35, 0.35)

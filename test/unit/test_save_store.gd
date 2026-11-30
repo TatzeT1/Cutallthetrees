@@ -206,7 +206,9 @@ func test_delete_all() -> void:
 func test_save_manager_autoload_is_registered() -> void:
 	var entry: String = str(ProjectSettings.get_setting("autoload/SaveManager", ""))
 	assert_eq(entry, "*res://src/autoload/save_manager.gd")
-	assert_eq(SaveManagerScript.DEFAULT_PATH, "user://savegame.json")
+	# Seit der M5.5-Fix-Runde: Platz 1 der Spielstand-Plätze (Konzept 0c.6).
+	assert_eq(SaveManagerScript.DEFAULT_PATH, "user://savegame_slot1.json")
+	assert_eq(SaveSlots.new("user://").legacy_path(), "user://savegame.json")
 
 
 func test_save_manager_saves_and_loads() -> void:

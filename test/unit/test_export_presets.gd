@@ -69,3 +69,83 @@ func test_filter_matching_examples() -> void:
 	assert_ne(_excluded("res://assets/vendor/quaternius_nature/Plant_1.gltf", filters), "")
 	assert_eq(_excluded("res://assets/vendor/quaternius_nature/Plant_1_Big.gltf", filters), "")
 	assert_ne(_excluded("res://assets/vendor/kenney_car/truck.glb", filters), "")
+
+
+## M5 (Ton, Lizenzen): Jede Datei, die der Ton braucht, die Menü-Schrift und die Lizenzdaten
+## bleiben im Export; die OFL-Texte stehen im include_filter (keine Ressourcen); ungenutzte
+## neue Pakete (bis M5.5) sind ausgeschlossen.
+func test_presets_keep_audio_fonts_and_licenses() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK)
+	var needed: PackedStringArray = AudioCues.all_paths()
+	needed.append(MenuStyle.FONT_FILE)
+	needed.append(Credits.PATH)
+	for section: String in cfg.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var filters: PackedStringArray = _filters(cfg, section)
+		for path: String in needed:
+			var hit: String = _excluded(path, filters)
+			assert_eq(hit, "", "%s: %s wird von '%s' ausgeschlossen" % [section, path, hit])
+		var include: String = str(cfg.get_value(section, "include_filter", ""))
+		assert_true(include.contains("assets/fonts/OFL-*.txt"), "%s: OFL-Texte im Export" % section)
+		assert_true(include.contains("data/*.json"), "%s: credits.json im Export" % section)
+		for unused: String in [
+			"res://assets/vendor/polypizza/axe_Quaternius_CC0.glb",
+			"res://assets/audio/sfx/helicopter_aquinn.ogg",
+			"res://assets/audio/sfx/loops_rubberduck/rain.ogg",
+		]:
+			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
+
+
+## M5.5 Teil 4: Figuren, Mechs, Harvester und Drohne der Belegschaft sind im Export (samt
+## Texturen), die übrigen Quaternius-Figuren nicht.
+func test_presets_keep_crew_models() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK)
+	var needed: Dictionary[String, bool] = {}
+	var models: PackedStringArray = [
+		CrewFigures.WORKER_MALE,
+		CrewFigures.WORKER_FEMALE,
+		CrewFigures.SUIT_MALE,
+		CrewFigures.SUIT_FEMALE,
+		"res://assets/vendor/polypizza/drone_NateGazzard_CC-BY.glb",
+	]
+	models.append_array(CrewFigures.MECHS)
+	for m: String in models:
+		_with_dependencies(m, needed)
+	for section: String in cfg.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var filters: PackedStringArray = _filters(cfg, section)
+		for path: String in needed:
+			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
+		var unused: String = "res://assets/vendor/quaternius_characters/Chef_Male.gltf"
+		assert_ne(_excluded(unused, filters), "", "%s: ungenutzte Figur ausgeschlossen" % section)
+
+
+## M5.5 Teil 5: Die Comic-Grafiken des HUD und der Wachstumsstrategie sind im Export, die
+## Holzwirtschaft-Icons und das Titelbild (noch ungenutzt) nicht.
+func test_presets_keep_ui_art() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK)
+	var needed: PackedStringArray = [
+		SkillTreeView.BG_PATH,
+		SkillTreeView.SIGN_PATH,
+		StumpBar.BAR_PATH,
+		TickerBubble.BUBBLE_PATH,
+		ClipboardView.BOARD_PATH,
+		SkillIcons.ICON_DIR + "p1.png",
+		SkillIcons.HUD_DIR + "capital.png",
+		SkillIcons.FALLBACK_DIR + "vehicle.svg",
+	]
+	for section: String in cfg.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var filters: PackedStringArray = _filters(cfg, section)
+		for path: String in needed:
+			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
+		for unused: String in [
+			"res://assets/ui/factory_icons/item_log.png", "res://assets/ui/backgrounds/title_bg.jpg"
+		]:
+			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])

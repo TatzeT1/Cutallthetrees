@@ -1,0 +1,451 @@
+class_name PlayerRig
+extends Node3D
+## Spieler-Körper in der Ego-Sicht (M5.5 Teil 1, Konzept 2.1–2.3). Ersetzt das
+## `FirstPersonRig` mit seinen festen Standorten und der Aufstiegsfahrt.
+##
+## Aufbau: Rig (Füße, lokale Koordinaten zum [WorldOrigin]) → Body (Kurs; trägt später das
+## Fahrzeug) → Head (Augenhöhe) → Camera3D (Nicken) → Werkzeug ([HeldTool]).
+## - Umsehen **immer** mit der Maus, solange sie gefangen ist (kein Tastendruck nötig); die
+##   Welt fängt und befreit die Maus ([method GameWorld.set_mouse_captured]).
+## - Bewegung über [PlayerMotion] (reine Logik): WASD, Umschalt = Sprint, Leertaste =
+##   Springen; Stämme blockieren (Hindernisse liefert [member obstacle_source]).
+## - Debug „Freiflug“ ([member PlayerMotion.flying]): Leertaste steigt, Strg/C sinkt.
+## - Sicht-Parameter (Nah-/Fernebene, Nebel, Weltraum-Anteil) folgen stetig der Augenhöhe
+##   über Grund ([ViewEnvelope]).
+## - **Fahrzeuge** (M5.5 Teil 3): [method enter_vehicle] setzt den Körper auf den Sitz eines
+##   [VehicleMotion]; die Eingaben steuern dann das Fahrzeug, der Cockpitrahmen hängt an der
+##   Kamera, das Werkzeug ist weg. Bodenfahrzeuge: Kopf frei, er dreht mit dem Fahrzeug mit.
+##   Schweber und Flügler: Blick = Kurs. Sind die Eingaben gesperrt (Menü), fliegt der
+##   Autopilot. [method bail_out] = Absprung mit Fallschirm ([member PlayerMotion.parachute]).
+
+const MOUSE_SENSITIVITY: float = 0.0028
+const PITCH_MIN: float = -85.0
+const PITCH_MAX: float = 85.0
+## Umkreis (m), in dem Stämme als Hindernisse abgefragt werden.
+const OBSTACLE_RADIUS: float = 2.6
+
+## Blickrichtung in der Welt (rad, wie rotation.y; 0 = −Z) und Nicken.
+var yaw: float = 0.0
+var pitch: float = deg_to_rad(-4.0)
+var motion: PlayerMotion = PlayerMotion.new()
+## false: keine Bewegung und kein Umsehen (Dialoge, Menüs, Endsequenz).
+var controls_enabled: bool = true
+## true: Das Werkzeug bleibt in seiner Pose stehen (Screenshots).
+var freeze_tool: bool = false
+## Liefert Stamm-Hindernisse: func(center: Vector3, radius: float) -> PackedVector3Array.
+var obstacle_source: Callable = Callable()
+## Mausempfindlichkeit (Faktor) und Y-Umkehr (Einstellungen).
+var sensitivity: float = 1.0
+var invert_y: bool = false
+## Fahrzeug, in dem der Spieler sitzt (null = zu Fuß), und seine ID.
+var vehicle: VehicleMotion = null
+var vehicle_id: String = ""
+## Liefert Hindernisse für Bodenfahrzeuge (wie [member obstacle_source], größerer Umkreis).
+var vehicle_obstacle_source: Callable = Callable()
+## true: Das Fahrzeug steht still, auch der Autopilot ruht (Screenshots, Benchmark).
+var vehicle_frozen: bool = false
+
+var _body: Node3D
+var _head: Node3D
+var _camera: Camera3D
+var _tool: HeldTool
+var _view: ViewEnvelope.View = ViewEnvelope.at(ViewEnvelope.EYE_HEIGHT)
+var _tool_level: int = 0
+var _tool_hidden: bool = false
+var _shake: CameraShake = CameraShake.new()
+var _shake_applied: bool = false
+var _last_flat: Vector2 = Vector2.ZERO
+var _frame: Node3D = null
+## Kranarm in der Harvester-Kabine (nur beim Harvester sichtbar).
+var _arm: HarvesterArm = null
+
+
+func _init() -> void:
+	_body = Node3D.new()
+	_body.name = "Body"
+	add_child(_body)
+	_head = Node3D.new()
+	_head.name = "Head"
+	_head.position = Vector3(0.0, ViewEnvelope.EYE_HEIGHT, 0.0)
+	_body.add_child(_head)
+	_camera = Camera3D.new()
+	_camera.name = "Camera3D"
+	_camera.fov = ViewEnvelope.FOV
+	_head.add_child(_camera)
+	_tool = CockpitFrames.build(CockpitFrames.Frame.TOOL) as HeldTool
+	_camera.add_child(_tool)
+	_tool.set_kind(ToolSwing.kind_for(0, 0))
+	set_look(yaw, pitch)
+	_apply_view()
+
+
+func _ready() -> void:
+	_camera.make_current()
+
+
+func camera() -> Camera3D:
+	return _camera
+
+
+# --- Lage ---------------------------------------------------------------------------------
+
+
+## Setzt die Füße (lokal, x/z) und Blickrichtung (rad). Zu Fuß steht der Spieler auf dem Boden
+## (bzw. schwimmt); im Freiflug bleibt die Höhe [param local_pos].y, mindestens Bodenhöhe.
+func place(local_pos: Vector3, p_yaw: float, p_pitch: float = deg_to_rad(-4.0)) -> void:
+	var floor_y: float = motion.floor_at(local_pos.x, local_pos.z)
+	var y: float = maxf(local_pos.y, floor_y) if motion.flying else floor_y
+	motion.pos = Vector3(local_pos.x, y, local_pos.z)
+	motion.vel = Vector3.ZERO
+	motion.on_ground = y <= floor_y + 1e-3
+	position = motion.pos
+	_last_flat = Vector2(local_pos.x, local_pos.z)
+	set_look(p_yaw, p_pitch)
+	_apply_view()
+
+
+## Der Render-Ursprung wurde verlagert: lokale Lage um −[param delta] verschieben.
+func shift_origin(delta: Vector3) -> void:
+	if vehicle != null:
+		vehicle.pos -= delta
+	motion.pos -= delta
+	position = motion.pos
+	_last_flat -= Vector2(delta.x, delta.z)
+
+
+## Boden unter dem Spieler (Gelände); die Welt setzt ihn beim Start.
+func set_ground(ground: PlayerMotion.Ground) -> void:
+	motion.ground = ground
+	place(motion.pos, yaw, pitch)
+
+
+## Setzt die Blickrichtung (rad); das Nicken wird begrenzt.
+func set_look(p_yaw: float, p_pitch: float) -> void:
+	yaw = wrapf(p_yaw, -PI, PI)
+	pitch = clampf(p_pitch, deg_to_rad(PITCH_MIN), deg_to_rad(PITCH_MAX))
+	_body.rotation = Vector3(0.0, yaw, 0.0)
+	_head.rotation = Vector3.ZERO
+	_camera.rotation = Vector3(pitch, 0.0, 0.0)
+
+
+## Blickrichtung in der Welt (rad).
+func world_yaw() -> float:
+	return yaw
+
+
+## Blickrichtung (waagerecht, normiert).
+func forward() -> Vector3:
+	return Vector3(-sin(yaw), 0.0, -cos(yaw))
+
+
+## Strahl von der Kamera durch einen Bildschirmpunkt: [Ursprung, Richtung].
+func ray(screen_pos: Vector2) -> Array[Vector3]:
+	return [_camera.project_ray_origin(screen_pos), _camera.project_ray_normal(screen_pos)]
+
+
+## Zielpunkt fürs Fällen: immer die Bildmitte (Fadenkreuz).
+func aim_screen_position() -> Vector2:
+	return get_viewport().get_visible_rect().size * 0.5
+
+
+## Augenhöhe über dem Boden (m).
+func current_eye_height() -> float:
+	return motion.pos.y + ViewEnvelope.EYE_HEIGHT - ground_height()
+
+
+## Geländehöhe unter den Füßen (m, lokal).
+func ground_height() -> float:
+	return motion.ground.height(motion.pos.x, motion.pos.z)
+
+
+## Aktuelle Sicht (Nah-/Fernebene, Nebel, Weltraum-Anteil, Schatten).
+func view() -> ViewEnvelope.View:
+	return _view
+
+
+func fog_density() -> float:
+	return _view.fog_density
+
+
+func space_factor() -> float:
+	return _view.space
+
+
+func is_flying() -> bool:
+	return motion.flying
+
+
+## Debug „Freiflug“ an/aus; beim Ausschalten fällt der Spieler zurück auf den Boden.
+func set_flying(on: bool) -> void:
+	motion.flying = on
+	if not on:
+		motion.on_ground = motion.pos.y <= motion.floor_at(motion.pos.x, motion.pos.z) + 1e-3
+		motion.vel = Vector3.ZERO
+
+
+## Hebt den Spieler im Freiflug auf [param height] Meter Augenhöhe.
+func set_height(height: float) -> void:
+	var floor_y: float = motion.floor_at(motion.pos.x, motion.pos.z)
+	motion.pos.y = maxf(ground_height() + height - ViewEnvelope.EYE_HEIGHT, floor_y)
+	motion.on_ground = motion.pos.y <= floor_y + 1e-3
+	position = motion.pos
+	_apply_view()
+
+
+# --- Bewegung ------------------------------------------------------------------------------
+
+
+## Ein Bild Bewegung mit der Eingabe [param intent] (Tests rufen das direkt). Im Fahrzeug
+## steuert sie das Fahrzeug.
+func move(intent: PlayerMotion.Intent, delta: float) -> void:
+	if vehicle != null:
+		_drive_vehicle(intent, delta, false)
+		return
+	intent.yaw = yaw
+	var obstacles: PackedVector3Array = PackedVector3Array()
+	if obstacle_source.is_valid() and not motion.flying:
+		obstacles = obstacle_source.call(
+			motion.pos, OBSTACLE_RADIUS + motion.ground_speed() * delta
+		)
+	motion.step(intent, delta, obstacles)
+	position = motion.pos
+	_apply_view()
+
+
+## Eingabe aus den Input-Aktionen lesen.
+func read_intent() -> PlayerMotion.Intent:
+	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
+	it.move = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
+	it.sprint = Input.is_action_pressed("sprint")
+	it.jump = Input.is_action_pressed("jump") and not motion.flying
+	var up: float = 1.0 if Input.is_action_pressed("jump") else 0.0
+	var down: float = 1.0 if Input.is_action_pressed("descend") else 0.0
+	it.vertical = up - down
+	return it
+
+
+func _process(delta: float) -> void:
+	if controls_enabled:
+		move(read_intent(), delta)
+	elif vehicle != null:
+		_drive_vehicle(PlayerMotion.Intent.new(), delta, true)
+	_animate_tool(delta)
+	_apply_shake(delta)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var mm: InputEventMouseMotion = event as InputEventMouseMotion
+	if mm == null or not controls_enabled:
+		return
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	look_by(mm.relative)
+
+
+## Umsehen um die Mausbewegung [param rel] (Bildpunkte).
+func look_by(rel: Vector2) -> void:
+	var k: float = MOUSE_SENSITIVITY * sensitivity
+	var dy: float = rel.y * k * (-1.0 if invert_y else 1.0)
+	set_look(yaw - rel.x * k, pitch - dy)
+
+
+func _apply_view() -> void:
+	_view = ViewEnvelope.at(current_eye_height())
+	_camera.near = _view.near
+	_camera.far = _view.far
+	var sc: float = CockpitFrames.frame_scale(_view.near)
+	if not is_equal_approx(_tool.view_scale, sc):
+		_tool.view_scale = sc
+		_tool.refresh()
+	if _frame != null:
+		_frame.scale = Vector3.ONE * sc
+
+
+# --- Fahrzeuge -----------------------------------------------------------------------------
+
+
+func in_vehicle() -> bool:
+	return vehicle != null
+
+
+## Setzt den Spieler auf den Sitz von [param vm] (Fahrzeug [param id]).
+func enter_vehicle(id: String, vm: VehicleMotion) -> void:
+	if vehicle != null:
+		_drop_frame()
+	vehicle = vm
+	vehicle_id = id
+	motion.flying = false
+	motion.parachute = false
+	motion.vel = Vector3.ZERO
+	_tool.visible = false
+	_frame = CockpitFrames.build(VehicleModels.frame_of(id))
+	_frame.name = "Cockpit"
+	_camera.add_child(_frame)
+	_arm = null
+	for n: Node in _frame.find_children("*", "HarvesterArm", true, false):
+		var arm: HarvesterArm = n as HarvesterArm
+		arm.visible = id == "harvester"
+		if arm.visible:
+			_arm = arm
+	set_look(vm.heading, pitch)
+	_sync_to_vehicle()
+
+
+## Steigt aus und stellt die Füße auf [param stand] (lokal) mit Blick [param p_yaw].
+func exit_vehicle(stand: Vector3, p_yaw: float) -> void:
+	_drop_frame()
+	vehicle = null
+	vehicle_id = ""
+	vehicle_frozen = false
+	_tool.visible = not _tool_hidden
+	place(stand, p_yaw, pitch)
+
+
+## Absprung mit Fallschirm aus der aktuellen Lage (die Vorwärtsfahrt wird mitgenommen).
+func bail_out() -> void:
+	if vehicle == null:
+		return
+	var carry: Vector3 = vehicle.forward() * vehicle.speed + vehicle.vel
+	var at: Vector3 = vehicle.pos
+	_drop_frame()
+	vehicle = null
+	vehicle_id = ""
+	_tool.visible = not _tool_hidden
+	motion.pos = at
+	motion.open_parachute(carry)
+	position = at
+	_last_flat = Vector2(at.x, at.z)
+	_apply_view()
+
+
+## Sichtbarer Cockpitrahmen (für Tests): Name des Rahmens oder "".
+func cockpit_name() -> String:
+	return (
+		String(_frame.get_child(0).name) if _frame != null and _frame.get_child_count() > 0 else ""
+	)
+
+
+func _drop_frame() -> void:
+	_arm = null
+	if _frame != null:
+		_frame.queue_free()
+		_frame = null
+
+
+## Fahrzeug-Werkzeug ausführen (Kranarm des Harvesters greift zu).
+func swing_vehicle_tool() -> void:
+	if _arm != null:
+		_arm.swing()
+
+
+## Rig auf den aktuellen Sitz des Fahrzeugs setzen (nach einer Änderung von außen).
+func place_vehicle() -> void:
+	if vehicle != null:
+		_sync_to_vehicle()
+
+
+func _drive_vehicle(intent: PlayerMotion.Intent, delta: float, autopilot: bool) -> void:
+	if vehicle_frozen:
+		_sync_to_vehicle()
+		return
+	var vi: VehicleMotion.Intent = VehicleMotion.Intent.new()
+	vi.move = intent.move
+	vi.look_yaw = yaw
+	vi.vertical = intent.vertical
+	vi.boost = intent.sprint
+	vi.brake = intent.jump or intent.vertical > 0.0
+	vi.autopilot = autopilot
+	var h0: float = vehicle.heading
+	var obstacles: PackedVector3Array = PackedVector3Array()
+	if vehicle.mode == VehicleMotion.Mode.DRIVE and vehicle_obstacle_source.is_valid():
+		obstacles = vehicle_obstacle_source.call(
+			vehicle.pos, VehicleMotion.DRIVE_RADIUS + 2.5 + absf(vehicle.speed) * delta
+		)
+	vehicle.step(vi, delta, obstacles)
+	if vehicle.mode == VehicleMotion.Mode.DRIVE or autopilot:
+		# Der Kopf dreht mit dem Fahrzeug (Blick bleibt relativ zur Kabine).
+		set_look(yaw + wrapf(vehicle.heading - h0, -PI, PI), pitch)
+	_sync_to_vehicle()
+
+
+func _sync_to_vehicle() -> void:
+	motion.pos = vehicle.pos
+	motion.on_ground = vehicle.is_landed()
+	position = vehicle.pos
+	_last_flat = Vector2(position.x, position.z)
+	_apply_view()
+
+
+# --- Werkzeug und Wackler -----------------------------------------------------------------
+
+
+func held_tool() -> HeldTool:
+	return _tool
+
+
+## Werkzeug der Klick-Stufe [param level] (Index in tools aus balance.json).
+func set_tool_level(level: int) -> void:
+	_tool_level = level
+	_tool.set_level(level)
+	_tool.set_kind(ToolSwing.kind_for(0, level))
+
+
+func tool_kind() -> ToolSwing.Kind:
+	return ToolSwing.kind_for(0, _tool_level)
+
+
+## Werkzeug ausblenden (Endsequenz).
+func set_tool_hidden(hidden: bool) -> void:
+	_tool_hidden = hidden
+	_tool.visible = not hidden and vehicle == null
+
+
+func swing_tool() -> void:
+	if _tool.visible:
+		_tool.swing()
+
+
+## Schwung auf [param t] s setzen und dort anhalten (Screenshots).
+func seek_tool_swing(t: float) -> void:
+	freeze_tool = true
+	if _tool.visible:
+		_tool.seek_swing(t)
+
+
+func is_tool_swinging() -> bool:
+	return _tool.visible and _tool.is_swinging()
+
+
+## Kamera-Wackler: [param amount] Trauma (0..1, addiert sich).
+func add_shake(amount: float) -> void:
+	_shake.add(amount)
+
+
+func shake_angles() -> Vector3:
+	return _shake.angles()
+
+
+## Sichtbares Werkzeug (für Tests): Name des Nodes oder "".
+func shown_frame_name() -> String:
+	return String(_tool.name) if _tool.visible else ""
+
+
+func _animate_tool(delta: float) -> void:
+	if _arm != null and not freeze_tool:
+		_arm.advance(delta)
+	var flat: Vector2 = Vector2(position.x, position.z)
+	var step: float = flat.distance_to(_last_flat)
+	_last_flat = flat
+	if freeze_tool or not _tool.visible:
+		return
+	var speed: float = step / maxf(delta, 1e-4)
+	_tool.advance(delta, speed / PlayerMotion.WALK_SPEED, minf(step, 1.0))
+
+
+func _apply_shake(delta: float) -> void:
+	_shake.advance(delta)
+	if not _shake.is_active() and not _shake_applied:
+		return
+	var a: Vector3 = _shake.angles()
+	_shake_applied = _shake.is_active()
+	_camera.rotation = Vector3(pitch + a.x, a.y, a.z)

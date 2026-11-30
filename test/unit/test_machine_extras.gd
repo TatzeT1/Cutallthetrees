@@ -1,6 +1,6 @@
 extends GutTest
 ## Maschinen-Statisten (M5 Teil B, src/core/machine_extras.gd): Anzahl je Bestand und Stufe,
-## Diorama-Überhöhung, deterministische Plätze auf dem Rodungsmuster.
+## Echtmaßstab (seit der M5.5-Fix-Runde), deterministische Plätze auf dem Rodungsmuster.
 
 const TARGET: float = 3.9e11
 
@@ -72,19 +72,14 @@ func test_owned_units_and_counts_from_state() -> void:
 	assert_eq(c[1], 0, "kein P9 gekauft")
 
 
-func test_stage_scale_grows_with_height() -> void:
-	assert_eq(MachineExtras.stage_scale(0), 1.0, "zu Fuß in Originalgröße")
-	for s: int in range(1, 9):
-		assert_gt(MachineExtras.stage_scale(s), MachineExtras.stage_scale(s - 1))
-	assert_eq(MachineExtras.stage_scale(-3), MachineExtras.stage_scale(0))
-	assert_eq(MachineExtras.stage_scale(99), MachineExtras.stage_scale(8))
-	# Im Bild etwa gleich groß: Überhöhung wächst ungefähr wie die Augenhöhe der Standorte.
-	var heights: Array[float] = []
-	for vp: VantagePoint in VantagePoint.all():
-		heights.append(vp.eye_height)
-	for s: int in range(3, 9):
-		var ratio: float = MachineExtras.stage_scale(s) / heights[s]
-		assert_between(ratio, 0.005, 0.1, "Stufe %d" % (s + 1))
+func test_real_scale_from_any_height() -> void:
+	# Konzept 0c.3: keine Diorama-Überhöhung, Echtmaßstab in jeder Höhe.
+	var rho: float = pattern.clear_radius(1.0e7)
+	for stage: int in [0, 3, 8]:
+		for s: MachineExtras.Spot in MachineExtras.place(
+			_kind(MachineExtras.Placement.ROAD), 0, 6, stage, pattern, rho
+		):
+			assert_between(s.scale, 0.9, 1.1, "Stufe %d: Echtmaßstab" % stage)
 
 
 func test_front_point_has_requested_effective_radius() -> void:
@@ -110,9 +105,7 @@ func test_place_front_and_road_on_cleared_ground() -> void:
 			for s: MachineExtras.Spot in spots:
 				assert_true(pattern.is_cleared(s.pos, felled), "%d bei %s: gerodet" % [pl, felled])
 				assert_eq(s.lift, 0.0, "steht am Boden")
-				assert_almost_eq(
-					s.scale, MachineExtras.stage_scale(3), MachineExtras.stage_scale(3) * 0.11
-				)
+				assert_between(s.scale, 0.9, 1.1, "Echtmaßstab")
 
 
 func test_place_air_hovers_and_fire_burns_in_the_forest() -> void:

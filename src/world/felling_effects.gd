@@ -13,7 +13,7 @@ extends Node3D
 ## Ein Baum schlägt auf: Position (Mitte des liegenden Stamms) und Stärke 0..1.
 signal impact(world_pos: Vector3, strength: float)
 
-const MAX_FALLING: int = 8
+const MAX_FALLING: int = 12
 ## Aufprallpunkt der Krone als Anteil der Baumhöhe (vom Fuß in Fallrichtung).
 const IMPACT_REACH: float = 0.55
 const CHIP_POOL: int = 6
@@ -72,6 +72,22 @@ func fall_tree(
 	f.pivot = Node3D.new()
 	f.pivot.name = "Falling%d" % get_child_count()
 	f.pivot.position = base
+	var mmi: MultiMeshInstance3D = tree_instance(mesh, tint, tree_basis)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# Der Baum liegt am Ende bis zur vollen Höhe neben dem Fuß.
+	mmi.custom_aabb = AABB(
+		Vector3(-height, -1.0, -height), Vector3(2.0 * height, height + 2.0, 2.0 * height)
+	)
+	f.pivot.add_child(mmi)
+	add_child(f.pivot)
+	_falling.append(f)
+	_pose(f)
+	return true
+
+
+## Ein einzelner Baum als MultiMesh mit einer Instanz (Laub-Shader und Instanzfarbe wie im
+## Wald), Fuß im Ursprung; auch für die Bäume, die eine Crew bearbeitet ([CrewView]).
+static func tree_instance(mesh: Mesh, tint: Color, tree_basis: Basis) -> MultiMeshInstance3D:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -106,16 +122,9 @@ func fall_tree(
 	)
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	# Der Baum liegt am Ende bis zur vollen Höhe neben dem Fuß.
-	mmi.custom_aabb = AABB(
-		Vector3(-height, -1.0, -height), Vector3(2.0 * height, height + 2.0, 2.0 * height)
-	)
-	f.pivot.add_child(mmi)
-	add_child(f.pivot)
-	_falling.append(f)
-	_pose(f)
-	return true
+	var h: float = ForestCells.TREE_HEIGHT * ForestCells.MAX_SCALE * ForestCells.MAX_STRETCH
+	mmi.custom_aabb = AABB(Vector3(-8.0, -1.0, -8.0), Vector3(16.0, h + 2.0, 16.0))
+	return mmi
 
 
 ## Späne an [param pos], fliegen in Richtung [param toward] (z. B. zur Kamera);

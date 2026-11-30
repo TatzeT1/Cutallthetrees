@@ -7,11 +7,11 @@ extends Control
 
 signal closed
 
-const PANEL_WIDTH: float = 640.0
+const PANEL_WIDTH: float = 720.0
 const ICON_REPORT: Texture2D = preload("res://assets/icons/report.svg")
-const COLOR_HEADLINE: Color = Color(1, 1, 1, 1)
-const COLOR_UP: Color = Color(0.62, 0.9, 0.55, 1)
-const COLOR_DOWN: Color = Color(0.95, 0.55, 0.45, 1)
+const COLOR_HEADLINE: Color = ToonTheme.COLOR_INK
+const COLOR_UP: Color = ToonTheme.COLOR_GOOD
+const COLOR_DOWN: Color = ToonTheme.COLOR_BAD
 
 var _title: Label
 var _headline: Label
@@ -29,7 +29,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim: ColorRect = ColorRect.new()
 	dim.name = "Dim"
-	dim.color = Color(0.02, 0.03, 0.02, 0.5)
+	dim.color = Color(ToonTheme.COLOR_INK, 0.45)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
@@ -39,15 +39,10 @@ func _init() -> void:
 	add_child(center)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "Panel"
-	var style: StyleBoxFlat = ShopStyle.box(
-		Color(0.06, 0.09, 0.07, 0.97), ShopStyle.COLOR_BORDER, 12
-	)
-	style.border_width_top = 6
-	style.border_color = ShopStyle.COLOR_ACCENT
-	style.content_margin_left = 26.0
-	style.content_margin_right = 26.0
-	style.content_margin_top = 18.0
-	style.content_margin_bottom = 18.0
+	# Klemmbrett (M5.5 Teil 5, Konzept 8.2), wie die Übersicht „Kennzahlen“.
+	var style: StyleBox = ClipboardView.board_style()
+	style.content_margin_top = 196.0
+	style.content_margin_bottom = 88.0
 	panel.add_theme_stylebox_override("panel", style)
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	center.add_child(panel)
@@ -65,9 +60,9 @@ func _init() -> void:
 	var titles: VBoxContainer = VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title = ShopStyle.label(15, ShopStyle.COLOR_ACCENT)
+	_title = ToonTheme.label(15, ToonTheme.COLOR_ACCENT)
 	titles.add_child(_title)
-	_headline = ShopStyle.label(22, COLOR_HEADLINE, true)
+	_headline = ToonTheme.label(22, COLOR_HEADLINE, true)
 	titles.add_child(_headline)
 	head.add_child(titles)
 	v.add_child(head)
@@ -78,16 +73,16 @@ func _init() -> void:
 	_grid.add_theme_constant_override("v_separation", 5)
 	v.add_child(_grid)
 	v.add_child(_rule())
-	_notes_title = ShopStyle.label(14, ShopStyle.COLOR_MUTED)
+	_notes_title = ToonTheme.label(14, ToonTheme.COLOR_MUTED)
 	v.add_child(_notes_title)
 	_notes = VBoxContainer.new()
 	_notes.add_theme_constant_override("separation", 4)
 	v.add_child(_notes)
-	_outlook = ShopStyle.label(16, ShopStyle.COLOR_GOOD, true)
+	_outlook = ToonTheme.label(16, ToonTheme.COLOR_GOOD, true)
 	v.add_child(_outlook)
-	_footer = ShopStyle.label(12, ShopStyle.COLOR_LOCKED, true)
+	_footer = ToonTheme.label(12, ToonTheme.COLOR_LOCKED, true)
 	v.add_child(_footer)
-	_ok = ShopStyle.buy_button(260.0)
+	_ok = ToonTheme.buy_button(260.0)
 	_ok.name = "OkButton"
 	_ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_ok.pressed.connect(close)
@@ -157,9 +152,9 @@ func _fill() -> void:
 	_row(
 		tr("QR_ROW_AREA"),
 		tr("QR_AREA_VALUE") % [fmt.number(r.felled), fmt.compact(r.area_km2)],
-		ShopStyle.COLOR_TEXT
+		ToonTheme.COLOR_TEXT
 	)
-	_row(tr("QR_ROW_REVENUE"), fmt.money(r.revenue), ShopStyle.COLOR_ACCENT)
+	_row(tr("QR_ROW_REVENUE"), fmt.money(r.revenue), ToonTheme.COLOR_ACCENT)
 	if r.has_growth:
 		# Erst runden, dann das Vorzeichen: sonst erschiene bei −0,4 % ein „-0 %“.
 		var shown: float = roundf(r.growth * 100.0)
@@ -171,7 +166,7 @@ func _fill() -> void:
 			COLOR_UP if up else COLOR_DOWN
 		)
 	else:
-		_row(tr("QR_ROW_GROWTH"), tr("QR_GROWTH_NEW"), ShopStyle.COLOR_MUTED)
+		_row(tr("QR_ROW_GROWTH"), tr("QR_GROWTH_NEW"), ToonTheme.COLOR_MUTED)
 	_row(
 		tr("QR_ROW_SPECIES"),
 		(
@@ -182,10 +177,10 @@ func _fill() -> void:
 				fmt.integer(r.species_total)
 			]
 		),
-		ShopStyle.COLOR_TEXT
+		ToonTheme.COLOR_TEXT
 	)
-	_row(tr("QR_ROW_CO2"), tr("QR_CO2_VALUE") % fmt.number(r.co2_t), ShopStyle.COLOR_TEXT)
-	_row(tr("QR_ROW_FOREST"), fmt.percent_remaining(r.felled_total, r.target), ShopStyle.COLOR_GOOD)
+	_row(tr("QR_ROW_CO2"), tr("QR_CO2_VALUE") % fmt.number(r.co2_t), ToonTheme.COLOR_TEXT)
+	_row(tr("QR_ROW_FOREST"), fmt.percent_remaining(r.felled_total, r.target), ToonTheme.COLOR_GOOD)
 	_notes_title.text = tr("QR_NOTES_TITLE")
 	_clear(_notes)
 	for key: String in r.note_keys:
@@ -198,10 +193,10 @@ func _fill() -> void:
 
 
 func _row(caption: String, value: String, color: Color) -> void:
-	var a: Label = ShopStyle.label(15, ShopStyle.COLOR_MUTED)
+	var a: Label = ToonTheme.label(15, ToonTheme.COLOR_MUTED)
 	a.text = caption
 	_grid.add_child(a)
-	var b: Label = ShopStyle.label(16, color)
+	var b: Label = ToonTheme.label(16, color)
 	b.text = value
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -212,11 +207,11 @@ func _note(text_value: String) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var bullet: ColorRect = ColorRect.new()
-	bullet.color = ShopStyle.COLOR_BORDER
+	bullet.color = ToonTheme.COLOR_BORDER
 	bullet.custom_minimum_size = Vector2(6, 6)
 	bullet.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(bullet)
-	var l: Label = ShopStyle.label(15, ShopStyle.COLOR_TEXT, true)
+	var l: Label = ToonTheme.label(15, ToonTheme.COLOR_TEXT, true)
 	l.text = text_value
 	row.add_child(l)
 	_notes.add_child(row)
@@ -224,7 +219,7 @@ func _note(text_value: String) -> void:
 
 func _rule() -> ColorRect:
 	var r: ColorRect = ColorRect.new()
-	r.color = Color(ShopStyle.COLOR_BORDER, 0.35)
+	r.color = Color(ToonTheme.COLOR_BORDER, 0.35)
 	r.custom_minimum_size = Vector2(0, 1)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r

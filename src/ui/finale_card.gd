@@ -6,8 +6,8 @@ extends PanelContainer
 ## [method GameSession.finale]; der Button ruft [method GameManager.overclock].
 
 const ICON_NANOBOT: Texture2D = preload("res://assets/icons/nanobot.svg")
-const COLOR_TITLE: Color = Color(0.72, 0.88, 0.88)
-const COLOR_ALERT: Color = Color(1.0, 0.55, 0.45)
+const COLOR_TITLE: Color = Color(0.1, 0.42, 0.48)
+const COLOR_ALERT: Color = Color(0.82, 0.24, 0.18)
 
 var _title: Label
 var _desc: Label
@@ -25,7 +25,7 @@ var _border: StyleBoxFlat
 func _init() -> void:
 	name = "FinaleCard"
 	visible = false
-	_border = ShopStyle.box(Color(0.05, 0.08, 0.09, 0.9), Color(0.55, 0.8, 0.8, 0.8), 8)
+	_border = ToonTheme.card(Color(0.86, 0.95, 0.96))
 	add_theme_stylebox_override("panel", _border)
 	custom_minimum_size = Vector2(EventPanel.PANEL_WIDTH, 0)
 	var v: VBoxContainer = VBoxContainer.new()
@@ -41,10 +41,10 @@ func _init() -> void:
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(tex)
-	_title = ShopStyle.label(18, COLOR_TITLE, true)
+	_title = ToonTheme.label(18, COLOR_TITLE, true)
 	row.add_child(_title)
 	v.add_child(row)
-	_desc = ShopStyle.label(14, ShopStyle.COLOR_TEXT, true)
+	_desc = ToonTheme.label(14, ToonTheme.COLOR_TEXT, true)
 	v.add_child(_desc)
 	var heat_row: HBoxContainer = HBoxContainer.new()
 	heat_row.add_theme_constant_override("separation", 10)
@@ -53,25 +53,25 @@ func _init() -> void:
 	_gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	heat_row.add_child(_gauge)
-	_heat_label = ShopStyle.label(14, ShopStyle.COLOR_TEXT)
+	_heat_label = ToonTheme.label(14, ToonTheme.COLOR_TEXT)
 	_heat_label.custom_minimum_size = Vector2(118, 0)
 	_heat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	heat_row.add_child(_heat_label)
 	v.add_child(heat_row)
-	_band = ShopStyle.label(15, ShopStyle.COLOR_GOOD, true)
+	_band = ToonTheme.label(15, ToonTheme.COLOR_GOOD, true)
 	v.add_child(_band)
-	_speed = ShopStyle.label(14, ShopStyle.COLOR_MUTED, true)
+	_speed = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true)
 	v.add_child(_speed)
-	_units = ShopStyle.label(14, ShopStyle.COLOR_MUTED, true)
+	_units = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true)
 	v.add_child(_units)
-	_button = ShopStyle.buy_button(200.0)
+	_button = ToonTheme.buy_button(200.0)
 	_button.name = "OverclockButton"
 	_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button.pressed.connect(_on_overclock)
 	v.add_child(_button)
-	_hint = ShopStyle.label(12, ShopStyle.COLOR_MUTED, true)
+	_hint = ToonTheme.label(12, ToonTheme.COLOR_MUTED, true)
 	v.add_child(_hint)
-	_shutdowns = ShopStyle.label(12, ShopStyle.COLOR_LOCKED, true)
+	_shutdowns = ToonTheme.label(12, ToonTheme.COLOR_LOCKED, true)
 	v.add_child(_shutdowns)
 
 
