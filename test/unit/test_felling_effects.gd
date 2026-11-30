@@ -74,9 +74,73 @@ func test_chips_and_dust_emit_from_pools() -> void:
 		if p != null and p.emitting:
 			emitting += 1
 			big = maxf(big, p.scale_amount_max)
-	assert_eq(emitting, 4, "Späne und Staub aus den Pools")
+	# Je Treffer Splitter, Staubflocke und Blitz; dazu zweimal Staub.
+	assert_eq(emitting, 8, "Späne und Staub aus den Pools")
 	assert_gt(big, 20.0, "aus der Höhe in Bildgröße")
 	fx.clear()
+
+
+## Treffer-Effekte (2026-11-30): dünne Splitter statt Kisten, je Werkzeug skaliert, mit
+## Staubflocke und kurzem Blitz; Meshes geteilt, für Screenshots anhaltbar.
+func test_hit_uses_thin_shards_scaled_per_tool() -> void:
+	var fx: FellingEffects = FellingEffects.new()
+	add_child_autofree(fx)
+	var pick: HitFx.Profile = HitFx.profile(ToolSwing.Style.POKE)
+	var axe: HitFx.Profile = HitFx.profile(ToolSwing.Style.AXE)
+	fx.hit(Vector3(0, 1, 0), Vector3.BACK, pick)
+	fx.hit(Vector3(0, 1, 0), Vector3.BACK, axe)
+	var shards: Array[CPUParticles3D] = []
+	var meshes: Dictionary[Mesh, bool] = {}
+	for n: Node in fx.get_children():
+		var p: CPUParticles3D = n as CPUParticles3D
+		if p == null:
+			continue
+		if not String(p.name).begins_with("Dust"):
+			assert_false(p.mesh is BoxMesh, "keine Kisten (%s)" % p.name)
+			meshes[p.mesh] = true
+		if String(p.name).begins_with("Chips") and p.emitting:
+			shards.append(p)
+	assert_eq(meshes.size(), 3, "Splitter, Flocke und Blitz teilen sich je ein Mesh")
+	assert_eq(shards.size(), 2)
+	assert_lt(shards[0].amount, shards[1].amount, "Zahnstocher: weniger Splitter")
+	assert_lt(shards[0].scale_amount_max, shards[1].scale_amount_max, "Zahnstocher: winzig")
+	assert_true(shards[0].particle_flag_align_y, "Splitter zeigen in Flugrichtung")
+	var box: AABB = FellingEffects.shard_mesh().get_aabb()
+	assert_gt(box.size.y, box.size.x * 3.0, "länglich")
+	assert_gt(box.size.y, box.size.z * 3.0, "dünn")
+	fx.seek_hits(0.1)
+	assert_true(shards[1].emitting, "angehalten, nicht beendet")
+	fx.clear()
+	for p: CPUParticles3D in shards:
+		assert_false(p.emitting)
+
+
+func test_hit_profiles_grow_along_the_tool_ladder() -> void:
+	var order: Array[ToolSwing.Style] = [
+		ToolSwing.Style.POKE,
+		ToolSwing.Style.SLICE,
+		ToolSwing.Style.CHOP,
+		ToolSwing.Style.AXE,
+		ToolSwing.Style.HEAVY
+	]
+	for i: int in order.size() - 1:
+		var a: HitFx.Profile = HitFx.profile(order[i])
+		var b: HitFx.Profile = HitFx.profile(order[i + 1])
+		assert_lt(a.length, b.length, "Splitter wachsen (%d)" % i)
+		assert_lte(a.shards, b.shards)
+		assert_lt(a.speed, b.speed)
+		assert_lt(a.flash_size, b.flash_size)
+	var saw: HitFx.Profile = HitFx.profile(ToolSwing.Style.SAW)
+	assert_true(saw.stream, "Kettensäge: Sägemehl-Strahl")
+	assert_gt(saw.shards, HitFx.profile(ToolSwing.Style.HEAVY).shards)
+	assert_lt(saw.length, HitFx.profile(ToolSwing.Style.AXE).length, "feines Mehl")
+	assert_lte(saw.shards, HitFx.MAX_SHARDS)
+	var kinds: HitFx.Profile = HitFx.for_strike(ToolSwing.Kind.HARVESTER, ToolSwing.Style.POKE)
+	assert_eq(kinds, saw, "Fällkopf sägt")
+	assert_eq(
+		HitFx.for_strike(ToolSwing.Kind.AXE, ToolSwing.Style.POKE),
+		HitFx.profile(ToolSwing.Style.POKE)
+	)
 
 
 func test_held_tool_levels_swing_and_wobble() -> void:

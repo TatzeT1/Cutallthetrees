@@ -455,8 +455,10 @@ func _on_hit(m: Member) -> void:
 	if m.dist < CrewPlan.HALF_ANIM_RANGE and effects != null:
 		var at: Vector3 = base + dir * 0.45 + Vector3.UP * NOTCH_HEIGHT * h.info.scale
 		match m.unit.kind:
-			CrewPlan.Kind.LABORER, CrewPlan.Kind.SAWYER, CrewPlan.Kind.HARVESTER:
-				effects.chips(at, toward)
+			CrewPlan.Kind.LABORER:
+				effects.hit(at, toward, HitFx.profile(ToolSwing.Style.AXE), 1.0, false)
+			CrewPlan.Kind.SAWYER, CrewPlan.Kind.HARVESTER:
+				effects.hit(at, toward, HitFx.profile(ToolSwing.Style.SAW), 1.0, false)
 	if m.dist < HIT_SOUND_RANGE and m.unit.kind == CrewPlan.Kind.LABORER:
 		AudioManager.play(AudioCues.CREW_AXE, base + Vector3.UP)
 

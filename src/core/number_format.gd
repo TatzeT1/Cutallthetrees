@@ -28,6 +28,11 @@ const HINT_KEY: String = "NUM_HINT_SCIENTIFIC"
 const MAX_PERCENT_DECIMALS: int = 12
 ## Minimale Nachkommastellen beim Prozent-Gag.
 const MIN_PERCENT_DECIMALS: int = 2
+## Schwebende Zahl beim Schlag (Änderungslog 2026-11-30): Geld erst ab einem Cent, Bäume erst
+## ab einem ganzen Baum je Schlag. Darunter zeigt der Fortschrittsring der Kerbe den Schlag;
+## „+0,00392“ (Kerben-Gutschrift des Zahnstochers, 1/255 Baum) sagt niemandem etwas.
+const FLOAT_MIN_MONEY: float = 0.005
+const FLOAT_MIN_TREES: float = 1.0
 ## Geschütztes Leerzeichen (DE: zwischen Zahl und Abkürzung bzw. Einheit).
 const NBSP: String = " "
 ## Anzeige für ungültige Werte (NaN).
@@ -135,6 +140,17 @@ func distance(meters: float) -> String:
 	if absf(km - roundf(km)) < 1e-6:
 		return integer(roundf(km)) + NBSP + "km"
 	return ("%.1f" % km).replace(".", _decimal_sep()) + NBSP + "km"
+
+
+## Text der schwebenden Zahl zu einem Schlag mit Ertrag [param earned] und [param trees]
+## Bäumen: "+0,48 $" bzw. "+1,5"; leer, wenn beides unter der Anzeigeschwelle liegt
+## ([constant FLOAT_MIN_MONEY], [constant FLOAT_MIN_TREES]) oder negativ ist.
+func click_gain(earned: float, trees: float) -> String:
+	if is_finite(earned) and earned >= FLOAT_MIN_MONEY:
+		return "+" + money(earned)
+	if is_finite(trees) and trees >= FLOAT_MIN_TREES:
+		return "+" + number(trees)
+	return ""
 
 
 ## true, wenn die UI bei diesem Betrag auf die Umschaltung zur wissenschaftlichen
