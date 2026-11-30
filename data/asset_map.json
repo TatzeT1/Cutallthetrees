@@ -197,11 +197,12 @@
     },
     {
       "tool": "chainsaw",
-      "model": "res://assets/models/tools/chainsaw.glb",
+      "model": "res://assets/models/tools/ladder/chainsaw.glb",
       "motion": "motor",
       "actions": {
-        "idle": "Idle",
-        "strike": "Cut"
+        "idle": "idle_running",
+        "strike": "strike",
+        "inspect": "inspect"
       }
     }
   ]

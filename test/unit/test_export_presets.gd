@@ -166,6 +166,8 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		ToolModels.AXE_STEEL,
 		ToolModels.CHAINSAW,
 		ToolModels.TABLET,
+		"res://assets/models/tools/ladder/toothpick.glb",
+		"res://assets/models/tools/ladder/chainsaw.glb",
 		BaseBuildings.DIR + "log_yard.glb",
 		BaseBuildings.DIR + "garage_hangar.glb",
 		BaseBuildings.DIR + "windsock.glb",
@@ -186,6 +188,12 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		for unused: String in [
 			"res://assets/models/town/road_curve_8m.glb",
 			"res://assets/models/build/house/house_wall.glb",
+			# Feierabend- und Werk-Kit: erst ab M5.7/M6 im Spiel.
+			"res://assets/models/factory/sawmill.glb",
+			"res://assets/models/tools/drinks/beer_bottle_full.glb",
+			"res://assets/models/vehicles/tanker_truck.glb",
+			"res://assets/models/props/corporate/pr_board.glb",
+			"res://assets/models/trees/burnt/log_burnt.glb",
 			"res://assets/vendor/polypizza/helicopter_PolyByGoogle_CC-BY.glb",
 			"res://assets/vendor/kenney_nature/tree_fat.glb",
 			"res://assets/vendor/quaternius_nature/CommonTree_5.gltf",

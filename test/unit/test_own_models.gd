@@ -149,21 +149,25 @@ func test_held_tools_use_own_models() -> void:
 	add_child_autofree(tool)
 	assert_eq(
 		tool.find_children("*", "AnimationPlayer", true, false).size(),
-		0,
-		"Zahnstocher (Platzhalter) ohne Animation"
+		1,
+		"eigener Zahnstocher mit Aktionen"
 	)
-	assert_false(tool.has_user_model())
+	assert_true(tool.has_user_model())
 	tool.set_level(HeldTool.levels() - 1)
 	assert_eq(tool.find_children("*", "AnimationPlayer", true, false).size(), 1, "Kettensäge")
-	# M5.6b: Eigene Modelle kommen über asset_map.json `held_tools`; rostige Axt, Axt und
-	# Kettensäge sind vorhanden, die übrigen Stufen warten auf assets/models/tools/ladder/.
+	# M5.6b: Jede Stufe hat ihr eigenes Modell (assets/models/tools/ladder/ bzw. die Äxte) mit
+	# den Aktionen idle/strike/inspect; die Platzhalter bleiben als Rückfall.
 	for h: AssetMap.HeldToolDef in AssetMap.shared().held_tools:
 		var scene: Node3D = ToolModels.held_scene(h)
-		if h.model.contains("/ladder/") and not ResourceLoader.exists(h.model):
-			assert_null(scene, "%s: Platzhalter, bis das Modell kommt" % h.tool)
-			assert_true(LadderToolModels.has(h.tool), "%s hat einen Platzhalter" % h.tool)
-		else:
-			assert_not_null(scene, h.tool)
+		assert_not_null(scene, h.tool)
+		if h.model.contains("/ladder/"):
+			assert_true(
+				LadderToolModels.has(h.tool) or h.motion == "motor", "%s: Rückfall" % h.tool
+			)
+			for action: String in ["idle", "strike", "inspect"]:
+				var anim: String = h.actions.get(action, "")
+				assert_true(ToolModels.has_animation(scene, anim), "%s: %s" % [h.tool, action])
+			assert_lt(CrewFigures.triangles(scene), 3000, "%s im Budget" % h.tool)
 		if scene != null:
 			scene.free()
 

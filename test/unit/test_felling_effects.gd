@@ -109,15 +109,22 @@ func test_held_tool_levels_swing_and_wobble() -> void:
 	assert_eq(tool.style, ToolSwing.Style.SAW)
 	assert_eq(tool.kind, ToolSwing.Kind.SAW)
 	assert_true(tool.has_user_model(), "eigene Kettensäge")
-	# M5.5b: eigene Motorsäge, beim Sägen läuft „Cut“, sonst „Idle“.
+	# M5.6b: Kettensäge der Werkzeug-Leiter; gehalten läuft der Motor („idle_running“), beim
+	# Sägen „strike“, am Auspuff qualmt es.
 	var saw_ap: AnimationPlayer = (
 		tool.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	)
 	tool.advance(0.01, 0.0, 0.0)
-	assert_eq(saw_ap.current_animation, "Idle")
+	assert_eq(saw_ap.current_animation, "idle_running")
+	assert_not_null(tool.find_child("ExhaustSmoke", true, false), "Abgas am Auspuff")
 	tool.swing()
 	tool.advance(0.01, 0.0, 0.0)
-	assert_eq(saw_ap.current_animation, "Cut", "Kette läuft beim Sägen")
+	assert_eq(saw_ap.current_animation, "strike", "Kette läuft beim Sägen")
+	tool.advance(ToolSwing.SAW_DURATION + 0.1, 0.0, 0.0)
+	tool.inspect()
+	tool.advance(0.01, 0.0, 0.0)
+	assert_eq(saw_ap.current_animation, "inspect", "Begutachten nicht vom Motor überspielt")
+	tool.advance(ToolSwing.INSPECT_DURATION, 0.0, 0.0)
 	tool.set_level(99)
 	assert_eq(tool.level, HeldTool.levels() - 1, "begrenzt")
 	tool.seek_swing(ToolSwing.SAW_DURATION * 0.5)
@@ -145,14 +152,27 @@ func test_ladder_tools_have_own_models_and_motions() -> void:
 		tool.advance(2.0, 0.0, 0.0)
 	tool.set_level(1)
 	assert_eq(tool.style, ToolSwing.Style.SNIP, "Bastelschere schnippelt")
-	assert_true(tool.has_jaw(), "Schere mit beweglicher Hälfte")
-	var rest_open: float = tool.jaw_open()
-	tool.swing()
-	tool.advance(ToolSwing.duration(ToolSwing.Style.SNIP) * 0.38, 0.0, 0.0)
-	assert_gt(tool.jaw_open(), rest_open, "geht auf")
-	tool.advance(ToolSwing.duration(ToolSwing.Style.SNIP) * 0.17, 0.0, 0.0)
-	assert_lt(tool.jaw_open(), 0.1, "schnappt zu")
+	if tool.has_user_model():
+		# Eigenes Modell: die Schneiden bewegt die Aktion „strike“.
+		var ap: AnimationPlayer = (
+			tool.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		)
+		assert_false(tool.has_jaw(), "eigenes Modell ohne Platzhalter-Hälfte")
+		tool.swing()
+		tool.advance(0.01, 0.0, 0.0)
+		assert_eq(ap.current_animation, "strike", "Schere schnappt per Aktion")
+	else:
+		assert_true(tool.has_jaw(), "Schere mit beweglicher Hälfte")
+		var rest_open: float = tool.jaw_open()
+		tool.swing()
+		tool.advance(ToolSwing.duration(ToolSwing.Style.SNIP) * 0.38, 0.0, 0.0)
+		assert_gt(tool.jaw_open(), rest_open, "geht auf")
+		tool.advance(ToolSwing.duration(ToolSwing.Style.SNIP) * 0.17, 0.0, 0.0)
+		assert_lt(tool.jaw_open(), 0.1, "schnappt zu")
 	tool.advance(1.0, 0.0, 0.0)
+	var placeholder: Node3D = LadderToolModels.build("craft_scissors")
+	assert_not_null(placeholder.get_node_or_null("Jaw"), "Platzhalter-Schere mit Hälfte")
+	placeholder.free()
 	var rest: Vector3 = tool.position
 	tool.inspect()
 	assert_true(tool.is_inspecting())

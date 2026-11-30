@@ -16,7 +16,7 @@ extends Node3D
 const REST_POSITION: Vector3 = Vector3(0.24, -0.29, -0.55)
 const REST_ROTATION: Vector3 = Vector3(0.12, 2.75, 0.32)
 const SAW_POSITION: Vector3 = Vector3(0.27, -0.34, -0.72)
-const SAW_ROTATION: Vector3 = Vector3(0.1, 1.78, 0.08)
+const SAW_ROTATION: Vector3 = Vector3(0.1, 2.0, 0.2)
 ## Tablet unten rechts, leicht zum Spieler gekippt.
 const TABLET_POSITION: Vector3 = Vector3(0.34, -0.25, -0.62)
 const TABLET_ROTATION: Vector3 = Vector3(-0.62, -0.32, -0.1)
@@ -232,7 +232,7 @@ func advance(delta: float, moving: float, step: float) -> void:
 			_wobble_t = INF
 	var p: ToolSwing.Pose = ToolSwing.pose(style, _swing_t if _swing_t < INF else -1.0)
 	_apply(p, ToolSwing.bob(_walk_phase, _moving, _time))
-	if style == ToolSwing.Style.SAW:
+	if style == ToolSwing.Style.SAW and not is_inspecting():
 		_play("strike" if is_swinging() else "idle")
 
 

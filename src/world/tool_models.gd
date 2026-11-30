@@ -123,7 +123,8 @@ static func play(root: Node, anim: String, restart: bool = false) -> void:
 ## Eigenes Modell eines Leiter-Werkzeugs ([param def] aus `asset_map.json` `held_tools`) in der
 ## Konvention dieser Klasse (Griff am Ursprung, Werkzeug +Y bzw. Schwert +X bei der Säge);
 ## null, wenn die Datei fehlt. Die Ruhe-Animation läuft als Schleife, Schlag und Begutachten
-## einmal (bei der Kettensäge läuft der Schlag als Schleife, solange geschnitten wird).
+## einmal (bei der Kettensäge läuft der Schlag als Schleife, solange geschnitten wird, und am
+## Empty `exhaust` qualmt der Auspuff, [method exhaust_smoke]).
 static func held_scene(def: AssetMap.HeldToolDef) -> Node3D:
 	if def == null or not ResourceLoader.exists(def.model):
 		return null
@@ -152,7 +153,47 @@ static func held_scene(def: AssetMap.HeldToolDef) -> Node3D:
 				String(anim_name) == idle or (def.motion == "motor" and String(anim_name) == strike)
 			)
 			a.loop_mode = Animation.LOOP_LINEAR if looped else Animation.LOOP_NONE
+	var exhaust: Node3D = model.find_child("exhaust", true, false) as Node3D
+	if def.motion == "motor" and exhaust != null:
+		exhaust.add_child(exhaust_smoke())
 	return adapter
+
+
+## Leichte Abgasfahne am Auspuff der Kettensäge (Empty `exhaust` im Modell, M5.6b): kleine,
+## graue Wölkchen, die in der Welt stehen bleiben und nach oben treiben.
+static func exhaust_smoke() -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.name = "ExhaustSmoke"
+	p.amount = 10
+	p.lifetime = 0.9
+	p.local_coords = false
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = 0.08
+	p.initial_velocity_max = 0.2
+	p.gravity = Vector3(0.0, 0.25, 0.0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var puff: SphereMesh = SphereMesh.new()
+	puff.radius = 0.012
+	puff.height = 0.024
+	puff.radial_segments = 6
+	puff.rings = 3
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	puff.material = mat
+	p.mesh = puff
+	var fade: Gradient = Gradient.new()
+	fade.colors = PackedColorArray([Color(0.75, 0.75, 0.72, 0.55), Color(0.85, 0.85, 0.82, 0.0)])
+	p.color_ramp = fade
+	var grow: Curve = Curve.new()
+	grow.add_point(Vector2(0.0, 0.5))
+	grow.add_point(Vector2(1.0, 1.0))
+	p.scale_amount_curve = grow
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
 
 
 ## Hat die Szene [param root] die Animation [param anim]?
