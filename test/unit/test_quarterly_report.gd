@@ -146,21 +146,23 @@ func test_session_advance_delivers_report_and_ticker() -> void:
 	var s: GameSession = GameSession.new(defs, st, 3)
 	st.play_time_s = 899.95
 	var r: GameSession.AdvanceResult = s.advance(0.1)
-	assert_not_null(r.report, "Bericht nach 15 min Spielzeit")
-	assert_eq(r.report.quarter, 1)
+	assert_true(r.has(GameEvent.REPORT), "Bericht nach 15 min Spielzeit")
+	var rep: QuarterlyReport = QuarterlyReport.from_dict(r.first(GameEvent.REPORT)["report"])
+	assert_eq(rep.quarter, 1)
+	assert_ne(rep.headline_key, "", "Bericht im Ereignis vollständig")
 	var keys: PackedStringArray = []
 	while s.ticker.pending() > 0:
 		keys.append(s.ticker.next_key(s.tier()))
 	assert_true("TICKER_QR_PUBLISHED" in keys, "Ticker meldet den Bericht")
-	assert_null(s.advance(0.1).report, "nur einmal")
+	assert_false(s.advance(0.1).has(GameEvent.REPORT), "nur einmal")
 
 
 func test_session_advance_reports_landmarks_once() -> void:
 	var s: GameSession = GameSession.new(defs, st, 3)
 	st.felled = defs.landmarks[1].trees
 	var r: GameSession.AdvanceResult = s.advance(0.1)
-	assert_eq(r.landmarks.size(), 2)
-	assert_eq(s.advance(0.1).landmarks.size(), 0)
+	assert_eq(_of(r.events, GameEvent.LANDMARK).size(), 2)
+	assert_eq(_of(s.advance(0.1).events, GameEvent.LANDMARK).size(), 0)
 	assert_eq(s.stats().achievements, 2)
 	assert_eq(s.stats().species_total, 16000)
 	assert_eq(s.stats().species_lost, Reporting.species_lost(defs, st.felled))
@@ -209,3 +211,11 @@ func test_exclude_offline_ignores_unstarted_bookkeeping() -> void:
 	QuarterlyReport.exclude_offline(st, 100.0, NAN)
 	assert_eq(st.report_base_felled, 100.0)
 	assert_eq(st.report_base_earned, 0.0, "ungültige Werte zählen nicht")
+
+
+func _of(events: Array[Dictionary], type: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e: Dictionary in events:
+		if GameEvent.type_of(e) == type:
+			out.append(e)
+	return out

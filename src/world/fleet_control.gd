@@ -5,8 +5,11 @@ extends Node
 ## (Fahrzeug-Rad, R), Dienstreise (T) zum Basislager oder Feldbüro, Feldbüro mit Hysterese,
 ## Fahrzeug-Werkzeuge (Schild, Fällkopf, Hängesäge, Abwurf, Laser) und der Motorton.
 ## Ausgelagert aus [GameWorld] (gdlint: höchstens 1.000 Zeilen je Datei); greift auf deren
-## Renderer, Rig, Ursprung und Hand-Fällungen zu. Die Wirtschaft läuft unverändert über
-## [method GameManager.click] (jeder Werkzeug-Treffer ist ein Klick) und [Fleet].
+## Renderer, Rig, Ursprung und Hand-Fällungen zu. Seit M5.6 schreibt sie nie in den Spielstand:
+## Sitzplatz und Abstellplatz laufen als Befehle (`vehicle_board`, `vehicle_leave`,
+## `vehicle_place`, Weltkoordinaten) über [method GameManager.submit]; Werkzeug-Treffer sind
+## Schläge über [method GameWorld.strike_tree]. Das Feldbüro legt der Core fest
+## ([method Fleet.update_office]); hier wird nur sein Platz im Gelände gesucht.
 
 ## Ein Hinweis für die Hinweiszeile: Übersetzungs-Key und optional ein Name-Key (%s).
 signal notice(key: String, arg_key: String)
@@ -59,39 +62,43 @@ func _defs() -> Defs:
 ## Fuhrpark und Feldbüro aus dem Spielstand in die Welt übernehmen (jedes Bild der Synchronisation).
 func sync(st: GameState) -> void:
 	_update_office(st)
-	world.fleet_view.update_base(world.renderer.clear_radius)
-	world.fleet_view.sync(st, world.rig.vehicle_id)
+	var k: Concession = world.renderer.conc
+	var progress: float = (
+		k.world_felled(st.felled) / maxf(k.total_world(), 1.0) if k != null else 0.0
+	)
+	world.fleet_view.update_base(world.renderer.clear_radius, progress)
+	world.fleet_view.sync(st, GameManager.local_player())
 
 
-## Spielerfahrzeug und Abstellplätze in den Spielstand schreiben (Autosave).
-func store(st: GameState) -> void:
-	st.player_vehicle = world.rig.vehicle_id
+## Lage des eigenen Fahrzeugs für die Körpermeldung (Weltmeter x, z, Kurs; leer zu Fuß). Ein
+## Flügler in der Luft meldet das nächste Flugfeld: Nach dem Laden steht er dort.
+func vehicle_pose() -> PackedFloat64Array:
 	var vm: VehicleMotion = world.rig.vehicle
 	if vm == null:
-		return
+		return PackedFloat64Array()
 	if vm.mode == VehicleMotion.Mode.WING and vm.airborne:
-		# Im Flug gespeichert: Nach dem Laden steht der Flügler am nächsten Flugfeld.
 		var pw: PackedFloat64Array = world.player_world()
 		var a: PackedFloat64Array = world.fleet_view.nearest_airfield(pw[0], pw[1])
-		st.fleet_parked[world.rig.vehicle_id] = PackedFloat64Array([a[0], a[1], a[2]])
-		return
-	st.fleet_parked[world.rig.vehicle_id] = PackedFloat64Array(
+		return PackedFloat64Array([a[0], a[1], a[2]])
+	return PackedFloat64Array(
 		[world.origin.world_x(vm.pos), world.origin.world_z(vm.pos), vm.heading]
 	)
 
 
-## Nach dem Laden: wieder einsteigen (Boden- und Schwebefahrzeuge), Flügler bleiben am
-## Flugfeld, der Spieler steht dann zu Fuß an seiner Position.
-func adopt(st: GameState) -> void:
-	var id: String = st.player_vehicle
-	st.player_vehicle = ""
-	if id == "" or not Fleet.owns(st, id):
+## Nach dem Laden: Der Spieler saß in der Instanz [param seat] ("" = zu Fuß). Boden- und
+## Schwebefahrzeuge stehen dann an seiner Position und er steigt wieder ein; Flügler bleiben
+## am Flugfeld, der Spieler steht zu Fuß.
+func adopt(st: GameState, seat: String) -> void:
+	var inst: VehicleInstance = st.vehicle(seat)
+	if inst == null:
 		return
+	var id: String = inst.model
+	GameManager.submit(GameCommand.leave(inst.x, inst.z, inst.yaw))
 	var v: DefsVehicles.VehicleDef = _defs().get_vehicle(id)
 	if v == null or v.controller == "wing":
 		return
 	var pw: PackedFloat64Array = world.player_world()
-	st.fleet_parked[id] = PackedFloat64Array([pw[0], pw[1], world.rig.yaw])
+	GameManager.submit(GameCommand.place(id, pw[0], pw[1], world.rig.yaw))
 	board(id)
 
 
@@ -120,16 +127,18 @@ func board(id: String) -> bool:
 	if st == null or not Fleet.owns(st, id) or world.rig.in_vehicle():
 		return false
 	var v: DefsVehicles.VehicleDef = _defs().get_vehicle(id)
-	var vm: VehicleMotion = VehicleMotion.new(v, world.rig.motion.ground)
 	var p: PackedFloat64Array = world.fleet_view.parked_or_default(st, id)
+	world.report_body()
+	if not GameManager.submit(GameCommand.board(id)).ok:
+		return false
+	var vm: VehicleMotion = VehicleMotion.new(v, world.rig.motion.ground)
 	var local: Vector3 = world.origin.to_local(p[0], 0.0, p[1])
 	vm.park(local.x, local.z, p[2])
 	if vm.mode == VehicleMotion.Mode.WING:
 		vm.start_takeoff()
 	world.rig.set_flying(false)
 	world.rig.enter_vehicle(id, vm)
-	st.player_vehicle = id
-	world.fleet_view.sync(st, id)
+	world.fleet_view.sync(st, GameManager.local_player())
 	return true
 
 
@@ -141,12 +150,12 @@ func board_at_pose(id: String, eye_height: float) -> bool:
 	if st == null or _defs().get_vehicle(id) == null:
 		return false
 	if not st.fleet_owned.has(id):
-		st.fleet_owned.append(id)
+		GameManager.submit(GameCommand.debug("give_vehicle", 0.0, id))
 	var yaw: float = world.rig.yaw
 	var pitch: float = world.rig.pitch
 	var local: Vector3 = world.rig.motion.pos
 	var pw: PackedFloat64Array = world.player_world()
-	st.fleet_parked[id] = PackedFloat64Array([pw[0], pw[1], yaw])
+	GameManager.submit(GameCommand.place(id, pw[0], pw[1], yaw))
 	world.rig.set_flying(false)
 	if not board(id):
 		return false
@@ -170,11 +179,11 @@ func exit_vehicle() -> bool:
 	var st: GameState = _state()
 	if vm == null or st == null:
 		return false
-	var id: String = world.rig.vehicle_id
+	var vid: String = world.rig.vehicle_id
 	if vm.mode == VehicleMotion.Mode.WING:
 		var pw: PackedFloat64Array = world.player_world()
 		var a: PackedFloat64Array = world.fleet_view.nearest_airfield(pw[0], pw[1])
-		st.fleet_parked[id] = PackedFloat64Array([a[0], a[1], a[2]])
+		GameManager.submit(GameCommand.leave(a[0], a[1], a[2]))
 		if vm.airborne and a[3] > FleetView.LANDING_RANGE:
 			world.rig.bail_out()
 			notice.emit("HINT_BAIL_OUT", "")
@@ -183,20 +192,20 @@ func exit_vehicle() -> bool:
 			vm.park(slot.x, slot.z, a[2])
 			_step_out(vm)
 			notice.emit("HINT_LANDED_AIRFIELD", "")
-		st.player_vehicle = ""
-		world.fleet_view.sync(st, "")
+		world.fleet_view.sync(st, GameManager.local_player())
+		world.fleet_view.pulse(vid)
 		return true
 	if not vm.can_exit():
 		notice.emit(
 			"HINT_LAND_FIRST" if vm.mode == VehicleMotion.Mode.HOVER else "HINT_STOP_FIRST", ""
 		)
 		return false
-	st.fleet_parked[id] = PackedFloat64Array(
-		[world.origin.world_x(vm.pos), world.origin.world_z(vm.pos), vm.heading]
+	GameManager.submit(
+		GameCommand.leave(world.origin.world_x(vm.pos), world.origin.world_z(vm.pos), vm.heading)
 	)
 	_step_out(vm)
-	st.player_vehicle = ""
-	world.fleet_view.sync(st, "")
+	world.fleet_view.sync(st, GameManager.local_player())
+	world.fleet_view.pulse(vid)
 	return true
 
 
@@ -207,11 +216,11 @@ func leave_vehicle() -> void:
 	if not world.rig.in_vehicle():
 		return
 	if st != null:
-		store(st)
-		st.player_vehicle = ""
+		var p: PackedFloat64Array = vehicle_pose()
+		GameManager.submit(GameCommand.leave(p[0], p[1], p[2]))
 	world.rig.exit_vehicle(world.rig.motion.pos, world.rig.yaw)
 	if st != null:
-		world.fleet_view.sync(st, "")
+		world.fleet_view.sync(st, GameManager.local_player())
 
 
 ## Den Spieler links neben das Fahrzeug stellen (Blick in Fahrtrichtung).
@@ -255,10 +264,10 @@ func request_vehicle(id: String, immediate: bool = false) -> bool:
 	if v.controller == "wing":
 		var pw: PackedFloat64Array = world.player_world()
 		var a: PackedFloat64Array = world.fleet_view.nearest_airfield(pw[0], pw[1])
-		st.fleet_parked[id] = PackedFloat64Array([a[0], a[1], a[2]])
+		GameManager.submit(GameCommand.place(id, a[0], a[1], a[2]))
 		var side: Vector2 = Vector2(cos(a[2]), -sin(a[2])) * -(EXIT_SIDE + 8.0)
 		world.teleport(a[0] + side.x, a[1] + side.y, a[2])
-		world.fleet_view.sync(st, "")
+		world.fleet_view.sync(st, GameManager.local_player())
 		notice.emit("HINT_VEHICLE_AT_AIRFIELD", v.name_key)
 		return true
 	delivering = id
@@ -285,10 +294,11 @@ func _deliver() -> void:
 		if test.can_land_at(c.x, c.z):
 			best = c
 			break
-	st.fleet_parked[id] = PackedFloat64Array(
-		[world.origin.world_x(best), world.origin.world_z(best), world.rig.yaw]
+	GameManager.submit(
+		GameCommand.place(id, world.origin.world_x(best), world.origin.world_z(best), world.rig.yaw)
 	)
-	world.fleet_view.sync(st, world.rig.vehicle_id)
+	world.fleet_view.sync(st, GameManager.local_player())
+	world.fleet_view.pulse(id)
 
 
 ## Dienstreise (T): "base" oder "office". Nicht im Flug; aus einem Bodenfahrzeug steigt der
@@ -327,18 +337,8 @@ func has_office() -> bool:
 	return not is_nan(world.fleet_view.office_position().x)
 
 
+## Feldbüro an den Platz, den der Core festgelegt hat (Anker und Richtung im Spielstand).
 func _update_office(st: GameState) -> void:
-	# Am Spielende ist der Rodungsradius unendlich: das Büro bleibt am Waldrand des Umrisses.
-	var rho: float = minf(world.renderer.clear_radius, world.renderer.pattern.max_effective_radius)
-	var anchor: float = Fleet.office_rho(st.field_office_rho, rho)
-	if anchor != st.field_office_rho:
-		var moved: bool = st.field_office_rho > 0.0
-		var pw: PackedFloat64Array = world.player_world()
-		var angle: float = atan2(pw[1], pw[0]) if Vector2(pw[0], pw[1]).length() > 50.0 else 0.6
-		st.field_office_angle = Fleet.office_angle(world.renderer.pattern.spoke_angles, angle)
-		st.field_office_rho = anchor
-		if moved and GameManager.is_running():
-			GameManager.session.ticker.push("TICKER_FIELD_OFFICE_MOVED")
 	if st.field_office_rho <= 0.0:
 		world.fleet_view.set_office(Vector2(NAN, NAN), 0.0)
 		return
@@ -402,6 +402,7 @@ func _use_tool_on(vm: VehicleMotion, from: Vector3, dir: Vector3) -> bool:
 			notice.emit("HINT_SAW_TOO_HIGH", "")
 			return false
 		return _strike_area(world.origin.world_x(vm.pos), world.origin.world_z(vm.pos), SAW_CIRCLE)
+	world.rig.swing_tool()
 	var d: float = ForestRenderer.ground_hit_distance(from, dir)
 	if d <= 0.0 or d > v.tool_reach + vm.height_agl():
 		notice.emit("HINT_OUT_OF_RANGE", "")

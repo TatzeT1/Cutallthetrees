@@ -1,0 +1,244 @@
+class_name GameCommand
+extends RefCounted
+## Spieleraktionen als serialisierbare Befehle (M5.6 Koop-Fundament, `docs/MULTIPLAYER.md`
+## Regel R2). Ein Befehl ist ein flaches, JSON-taugliches Dictionary:
+## [codeblock]
+## {"type": "strike", "player": "p-host", "seq": 17, "tick": 1840, "args": {"gx": 3, "gz": -9}}
+## [/codeblock]
+## Keine Node-Referenzen, keine Callables, keine lokalen (ursprungsrelativen) Koordinaten.
+## Bäume heißen über ihre Zelle (gx, gz), Fahrzeuge über ihre Instanz-ID, Orte sind Weltmeter.
+## Angewendet wird ausschließlich über [method GameSession.apply]; die Welt und das UI schicken
+## Befehle an `GameManager.submit()`. Die statischen Hilfen hier bauen die Befehle; `player`,
+## `seq` und `tick` setzt der Absender (GameManager).
+
+## Befehlstypen.
+const STRIKE: String = "strike"
+const CLICK: String = "click"
+const OVERCLOCK: String = "overclock"
+const BRIBE: String = "bribe_inspector"
+const PAY_RESISTANCE: String = "pay_resistance"
+const BUY_NODE: String = "buy_node"
+const BODY: String = "body"
+const TELEPORT: String = "teleport"
+const BOARD: String = "vehicle_board"
+const LEAVE: String = "vehicle_leave"
+const PLACE: String = "vehicle_place"
+const JOIN: String = "join"
+const DEBUG: String = "debug"
+const TYPES: PackedStringArray = [
+	STRIKE,
+	CLICK,
+	OVERCLOCK,
+	BRIBE,
+	PAY_RESISTANCE,
+	BUY_NODE,
+	BODY,
+	TELEPORT,
+	BOARD,
+	LEAVE,
+	PLACE,
+	JOIN,
+	DEBUG,
+]
+## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
+const DEBUG_ACTIONS: PackedStringArray = [
+	"money",
+	"skip",
+	"unlock_producer",
+	"next_stage",
+	"give_vehicle",
+	"give_vehicles",
+	"set_felled",
+	"stock_producers",
+]
+## Obergrenzen beim Prüfen (Schutz vor absurden Werten, wie beim Spielstand).
+const MAX_ARGS: int = 16
+const MAX_TEXT: int = 64
+const MAX_CLICKS: int = 1000
+const MAX_CELL: int = 1 << 30
+## Raster für Weltkoordinaten (m) und Winkel (rad) in Befehlen (R7 „gerastert“): Zweierpotenzen,
+## damit jeder Wert binär exakt ist und Text-Rundungsfehler (JSON) beim Anwenden verschwinden.
+const COORD_STEP: float = 1.0 / 1024.0
+const ANGLE_STEP: float = 1.0 / 65536.0
+
+
+## Befehl ohne Absender: Typ und Argumente.
+static func make(type: String, args: Dictionary = {}) -> Dictionary:
+	return {"type": type, "player": "", "seq": 0, "tick": 0, "args": args}
+
+
+## Schlag auf den Baum der Zelle (gx, gz); [param tool] = Werkzeugart (nur Ton/Statistik).
+static func strike(gx: int, gz: int, tool: String = "") -> Dictionary:
+	return make(STRIKE, {"gx": gx, "gz": gz, "tool": tool})
+
+
+## Werkzeug-Klick ohne Baum (Nanobot-Finale, Simulator).
+static func click() -> Dictionary:
+	return make(CLICK)
+
+
+static func overclock(clicks: int = 1) -> Dictionary:
+	return make(OVERCLOCK, {"clicks": clicks})
+
+
+static func bribe() -> Dictionary:
+	return make(BRIBE)
+
+
+static func pay_resistance() -> Dictionary:
+	return make(PAY_RESISTANCE)
+
+
+## Kauf des nächsten Schritts von Knoten [param node]; [param mode] = 1, 10 oder
+## [constant Economy.BUY_MAX] (der Kaufmodus ist Client-Zustand und kommt als Argument).
+static func buy_node(node: String, mode: int = 1) -> Dictionary:
+	return make(BUY_NODE, {"node": node, "mode": mode})
+
+
+## Körper melden (Weltmeter, Blick); im Fahrzeug zusätzlich dessen Lage
+## ([param vehicle_pose] = [x, z, Kurs] oder leer).
+static func body(
+	x: float, z: float, yaw: float, vehicle_pose: PackedFloat64Array = PackedFloat64Array()
+) -> Dictionary:
+	var args: Dictionary = {"x": x, "z": z, "yaw": yaw}
+	if vehicle_pose.size() == 3:
+		args["vx"] = vehicle_pose[0]
+		args["vz"] = vehicle_pose[1]
+		args["vyaw"] = vehicle_pose[2]
+	return make(BODY, args)
+
+
+## Sprung an einen Weltort (Dienstreise, Laden, Debug).
+static func teleport(x: float, z: float, yaw: float) -> Dictionary:
+	return make(TELEPORT, {"x": x, "z": z, "yaw": yaw})
+
+
+## In die eigene Instanz des Modells [param model] einsteigen.
+static func board(model: String) -> Dictionary:
+	return make(BOARD, {"model": model})
+
+
+## Aussteigen; das Fahrzeug bleibt an (x, z) mit Kurs [param yaw] stehen.
+static func leave(x: float, z: float, yaw: float) -> Dictionary:
+	return make(LEAVE, {"x": x, "z": z, "yaw": yaw})
+
+
+## Die eigene Instanz von [param model] an einen Weltort stellen (Anfordern, Flugfeld).
+static func place(model: String, x: float, z: float, yaw: float) -> Dictionary:
+	return make(PLACE, {"model": model, "x": x, "z": z, "yaw": yaw})
+
+
+## Ein Spieler tritt der Partie bei (Spielerliste, Fahrzeug-Instanzen).
+static func join(name: String = "") -> Dictionary:
+	return make(JOIN, {"name": name})
+
+
+## Debug-Aktion [param action] mit Zahl [param value] bzw. Text [param text].
+static func debug(action: String, value: float = 0.0, text: String = "") -> Dictionary:
+	return make(DEBUG, {"action": action, "value": value, "text": text})
+
+
+## Prüft Form und Typen eines Befehls (z. B. aus JSON). "" = in Ordnung, sonst der Grund.
+## Prüft nicht, ob er im aktuellen Zustand ausführbar ist (das tut [method GameSession.apply]).
+static func check(cmd: Variant) -> String:
+	if typeof(cmd) != TYPE_DICTIONARY:
+		return "not_object"
+	var d: Dictionary = cmd
+	var t: Variant = d.get("type")
+	if typeof(t) != TYPE_STRING or not TYPES.has(t as String):
+		return "bad_type"
+	var p: Variant = d.get("player", "")
+	if typeof(p) != TYPE_STRING or (p as String).length() > MAX_TEXT:
+		return "bad_player"
+	for k: String in ["seq", "tick"]:
+		if not _is_count(d.get(k, 0)):
+			return "bad_" + k
+	var a: Variant = d.get("args", {})
+	if typeof(a) != TYPE_DICTIONARY or (a as Dictionary).size() > MAX_ARGS:
+		return "bad_args"
+	var args: Dictionary = a
+	for k: Variant in args:
+		var v: Variant = args[k]
+		if typeof(k) != TYPE_STRING:
+			return "bad_args"
+		match typeof(v):
+			TYPE_INT, TYPE_BOOL:
+				pass
+			TYPE_FLOAT:
+				if not is_finite(v as float):
+					return "bad_number"
+			TYPE_STRING:
+				if (v as String).length() > MAX_TEXT:
+					return "bad_text"
+			_:
+				return "bad_args"
+	match t:
+		STRIKE:
+			if not (_is_cell(args.get("gx")) and _is_cell(args.get("gz"))):
+				return "bad_cell"
+		BODY, TELEPORT, LEAVE, PLACE:
+			for k: String in ["x", "z", "yaw"]:
+				if not _is_coord(args.get(k)):
+					return "bad_coord"
+	return ""
+
+
+## Ganzzahliges Argument [param key] (JSON liefert Zahlen als float).
+static func arg_int(cmd: Dictionary, key: String, default: int = 0) -> int:
+	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, default)
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return default
+	var f: float = v
+	return int(clampf(roundf(f), -float(MAX_CELL), float(MAX_CELL))) if is_finite(f) else default
+
+
+static func arg_float(cmd: Dictionary, key: String, default: float = 0.0) -> float:
+	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, default)
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return default
+	var f: float = v
+	return f if is_finite(f) else default
+
+
+## Weltkoordinate (m), auf [constant COORD_STEP] gerastert und auf ±[constant GameState.MAX_COORD]
+## begrenzt.
+static func arg_coord(cmd: Dictionary, key: String) -> float:
+	var f: float = clampf(arg_float(cmd, key), -GameState.MAX_COORD, GameState.MAX_COORD)
+	return snappedf(f, COORD_STEP)
+
+
+## Winkel (rad) im Bereich −π..π, auf [constant ANGLE_STEP] gerastert.
+static func arg_angle(cmd: Dictionary, key: String) -> float:
+	return snappedf(wrapf(arg_float(cmd, key), -PI, PI), ANGLE_STEP)
+
+
+static func arg_str(cmd: Dictionary, key: String) -> String:
+	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, "")
+	return (v as String).left(MAX_TEXT) if typeof(v) == TYPE_STRING else ""
+
+
+## true, wenn [param cmd] eine Lage (x, z, Kurs) für das Fahrzeug mitbringt.
+static func has_vehicle_pose(cmd: Dictionary) -> bool:
+	var a: Dictionary = cmd.get("args", {})
+	return _is_coord(a.get("vx")) and _is_coord(a.get("vz")) and _is_coord(a.get("vyaw"))
+
+
+static func _is_count(v: Variant) -> bool:
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return false
+	var f: float = v
+	return is_finite(f) and f >= 0.0 and f == floorf(f) and f < 9.0e15
+
+
+static func _is_cell(v: Variant) -> bool:
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return false
+	var f: float = v
+	return is_finite(f) and f == floorf(f) and absf(f) < float(MAX_CELL)
+
+
+static func _is_coord(v: Variant) -> bool:
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return false
+	var f: float = v
+	return is_finite(f) and absf(f) <= GameState.MAX_COORD

@@ -95,7 +95,7 @@ func run() -> void:
 	var base: PackedFloat64Array = world.player_world()
 	_c(Vector2(base[0], base[1]).length() < 1.0, "Dienstreise zum Basislager")
 	# Hubschrauber: auf Gipfelhöhe steigen und landen.
-	st.fleet_owned.append("helicopter")
+	GameManager.submit(GameCommand.debug("give_vehicle", 0.0, "helicopter"))
 	world.sync(true)
 	world.fleet.board("helicopter")
 	Input.action_press("jump")
@@ -108,7 +108,7 @@ func run() -> void:
 	_c(AudioManager.engine_kind() == "heli", "Rotor-Ton")
 	world.fleet.leave_vehicle()
 	# Kleinflugzeug: Start, Gipfelhöhe, Absprung, zu Fuß landen, Baum fällen.
-	st.fleet_owned.append("small_plane")
+	GameManager.submit(GameCommand.debug("give_vehicle", 0.0, "small_plane"))
 	world.sync(true)
 	_c(world.fleet.board("small_plane"), "ins Kleinflugzeug gestiegen")
 	var vm: VehicleMotion = rig.vehicle

@@ -2,10 +2,10 @@ class_name PlaythroughBot
 extends RefCounted
 ## Spielt eine laufende [GameSession] headless über die echte Spiellogik (M2-Abnahme
 ## „spielbar von 100 % bis ca. P4“): Zeit über [method GameSession.advance] (10-Hz-Takt),
-## Klicks über [method GameSession.click], Käufe ausschließlich über die Wachstumsstrategie
-## der Partie ([member GameSession.tree], derselbe Kauf wie ein Klick auf einen Knoten im
-## Skill-Tree, M5.5 Teil 5), Ereignisse über
-## [method GameSession.bribe_inspector] und [method GameSession.pay_resistance].
+## alle Aktionen als Befehle über [method GameSession.apply] (M5.6, wie ein Spieler): Klicks
+## (`click`), Käufe ausschließlich über die Wachstumsstrategie der Partie (`buy_node`, derselbe
+## Kauf wie ein Klick auf einen Knoten im Skill-Tree, M5.5 Teil 5), Ereignisse über
+## `bribe_inspector` und `pay_resistance`.
 ##
 ## Zwei Strategien (kein Balancing-Profil, siehe tools/balance_runner.gd dafür):
 ## - [constant CHEAPEST] (Standard, M2-Abnahme bis P4): kauft immer den günstigsten bezahlbaren
@@ -48,6 +48,9 @@ var vehicle_times: Dictionary[String, float] = {}
 var tree_purchases: int = 0
 ## Baum der Partie ([member GameSession.tree]).
 var tree: SkillTree
+## Optional: bekommt alle Ereignisse der Partie ([GameEvent]), z. B. `GameManager.dispatch_events`,
+## wenn der Bot die Partie der Hauptszene spielt (sonst gehen sie verloren).
+var event_sink: Callable = Callable()
 
 var _last_purchase_s: float = 0.0
 
@@ -89,17 +92,17 @@ func step() -> void:
 		var n: int = NanoFinale.clicks_to_reach(
 			session.defs, session.state.nano_heat, finale_target_heat
 		)
+		# Jeder Klick heizt im Finale um einen Klick an (Befehl `click`, wie im Spiel).
 		for i: int in n:
-			session.click()
-		session.overclock(n)
+			_apply(GameCommand.click())
 		overclock_clicks += n
-	session.advance(step_s)
+	_sink(session.advance(step_s).events)
 	for i: int in clicks_per_s * roundi(step_s):
-		session.click()
+		_apply(GameCommand.click())
 	var e: GameSession.EventStatus = session.events()
-	if e.inspector_visible and session.bribe_inspector():
+	if e.inspector_visible and _apply(GameCommand.bribe()).ok:
 		inspector_bribes += 1
-	if e.has_resistance() and e.resistance_affordable and session.pay_resistance():
+	if e.has_resistance() and e.resistance_affordable and _apply(GameCommand.pay_resistance()).ok:
 		resistances_paid += 1
 	_buy_vehicles()
 	if strategy == Strategy.GREEDY:
@@ -111,6 +114,18 @@ func step() -> void:
 	longest_gap_s = maxf(longest_gap_s, session.state.play_time_s - _last_purchase_s)
 	if on_step.is_valid():
 		on_step.call()
+
+
+## Befehl anwenden und seine Ereignisse weiterreichen.
+func _apply(cmd: Dictionary) -> CommandResult:
+	var r: CommandResult = session.apply(cmd)
+	_sink(r.events)
+	return r
+
+
+func _sink(events: Array[Dictionary]) -> void:
+	if event_sink.is_valid() and not events.is_empty():
+		event_sink.call(events)
 
 
 ## Fahrzeuge über den Baum kaufen, sobald sie höchstens 20 % des Kapitals kosten (wie der
@@ -194,8 +209,7 @@ func _score(cost: float, gain: float, base: float) -> float:
 func _buy_node(id: String) -> bool:
 	var n: SkillTree.SkillNode = tree.node(id)
 	var first: bool = n.kind == SkillTree.KIND_PRODUCER and session.state.get_bought(id) == 0
-	var p: SkillTree.Purchase = tree.buy(id)
-	if p == null:
+	if not _apply(GameCommand.buy_node(id, session.shop.buy_mode)).ok:
 		return false
 	if first:
 		unlock_times[id] = session.state.play_time_s

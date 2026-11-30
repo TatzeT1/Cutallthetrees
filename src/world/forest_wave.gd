@@ -16,14 +16,18 @@ static func update(
 ) -> void:
 	var w: float = s.fall_window
 	for view: ForestStreamer.ChunkView in views:
-		var on: bool = w > 0.0 and FallWave.has_falling(view.far_ranks, f_disp, w)
+		var on: bool = false
+		if w > 0.0:
+			for fr: PackedFloat64Array in view.far_ranks:
+				on = on or FallWave.has_falling(fr, f_disp, w)
 		if not on and not view.wave_on:
 			continue
 		view.wave_on = on
 		var style: float = float(style_at(s, view.key))
 		for v: int in view.mids.size():
 			apply(view.mids[v], view.mid_ranks[v], f_disp, w, style, on)
-		apply(view.far, view.far_ranks, f_disp, w, style, on)
+		for v: int in view.fars.size():
+			apply(view.fars[v], view.far_ranks[v], f_disp, w, style, on)
 	var style_n: float = float(s.wave_style if s.wave_style == FallWave.Style.DUST else 0)
 	for mmi: MultiMeshInstance3D in near_ranks.keys():
 		apply(mmi, near_ranks[mmi], f_disp, w, style_n, w > 0.0)
@@ -41,7 +45,8 @@ static func apply(
 static func reset(view: ForestStreamer.ChunkView) -> void:
 	for mmi: MultiMeshInstance3D in view.mids:
 		AssetMeshes.apply_fall(mmi, Vector4.ZERO)
-	AssetMeshes.apply_fall(view.far, Vector4.ZERO)
+	for mmi: MultiMeshInstance3D in view.fars:
+		AssetMeshes.apply_fall(mmi, Vector4.ZERO)
 
 
 ## Darstellung der Welle im Chunk [param key]: Nanobot-Zerfall überall im Finale, Verkohlen

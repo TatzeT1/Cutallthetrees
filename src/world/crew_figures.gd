@@ -3,7 +3,8 @@ extends RefCounted
 ## Modelle der sichtbaren Belegschaft (M5.5 Teil 4, Konzept 5.4b): Quaternius-Figuren (ein
 ## gemeinsames Rig, CC0) in den Farben der UI-Icons (grüne Kappe bzw. Bauhelm, Overall), mit
 ## Werkzeug am Hand-Knochen; Mechs (Quaternius Mechs), Harvester und Drohnen (eigene Modelle
-## des Users, `assets/models/machines/`, CC0) und starre Meshes für Lkw und Bulldozer.
+## des Users, `assets/models/machines/`, CC0); Bulldozer, Rückezug und Holz-Lkw (ebenfalls eigene
+## Modelle) steuert [CrewMachines].
 ##
 ## Figuren laufen mit manuell vorgespulter Animation ([method advance]), damit die
 ## Darstellung ab 30 m nur jedes zweite bzw. vierte Bild rechnen muss (Konzept 5.5).
@@ -377,5 +378,5 @@ static func _log() -> Node3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	var mesh: Mesh = AssetMeshes.mesh_for("log")
 	mi.mesh = mesh
-	mi.scale = Vector3(0.45, 0.6, 0.6)
+	mi.scale = Vector3(0.23, 0.35, 0.35)
 	return mi

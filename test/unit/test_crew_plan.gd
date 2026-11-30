@@ -3,7 +3,8 @@ extends GutTest
 ## Einsatzstellen, Baum-Auswahl, Lkw-Strecke, Animationsbudget) und CrewTask (Arbeitsablauf:
 ## hingehen, arbeiten, Baum fällt erst nach getaner Arbeit, Leerlauf bei Widerstand).
 
-const TARGET: float = 3.9e11
+## Kompakte Welt (M5.5b Teil 3): Bäume des Konzessionsgebiets (balance.json world).
+const TARGET: float = 280000.0
 
 var pattern: ClearingPattern
 var cells: ForestCells
@@ -106,7 +107,7 @@ func test_worst_case_counts() -> void:
 
 
 func test_sites_are_on_cleared_dry_ground_near_the_player() -> void:
-	for rho: float in [30.0, 250.0, 900.0, 3000.0]:
+	for rho: float in [30.0, 250.0, 700.0]:
 		for theta: float in [0.4, 2.0, -1.2]:
 			var px: float = cos(theta) * rho * 0.6
 			var pz: float = sin(theta) * rho * 0.6

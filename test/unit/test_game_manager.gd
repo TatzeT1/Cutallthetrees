@@ -46,7 +46,7 @@ func _telemetry_text() -> String:
 
 func test_not_started_by_default() -> void:
 	assert_false(GameManager.is_running(), "startet nie von selbst (Tests, Werkzeuge)")
-	assert_eq(GameManager.click(), 0.0)
+	assert_eq(GameManager.submit(GameCommand.click()).number("trees"), 0.0)
 	assert_eq(GameManager.save_now(), ERR_UNAVAILABLE)
 
 
@@ -86,7 +86,7 @@ func test_close_request_saves() -> void:
 func test_click_emits_signal() -> void:
 	GameManager.start_new(false)
 	watch_signals(GameManager)
-	var trees: float = GameManager.click()
+	var trees: float = GameManager.submit(GameCommand.click()).number("trees")
 	assert_gt(trees, 0.0)
 	assert_signal_emitted_with_parameters(GameManager, "clicked", [trees])
 	assert_eq(GameManager.session.state.clicks, 1)
@@ -97,9 +97,9 @@ func test_last_click_emits_game_finished_once() -> void:
 	var st: GameState = GameManager.session.state
 	st.felled = GameManager.defs.target_trees - 0.01
 	watch_signals(GameManager)
-	GameManager.click()
+	GameManager.submit(GameCommand.click()).number("trees")
 	assert_signal_emit_count(GameManager, "game_finished", 1)
-	GameManager.click()
+	GameManager.submit(GameCommand.click()).number("trees")
 	assert_signal_emit_count(GameManager, "game_finished", 1, "nur einmal")
 
 
@@ -141,19 +141,19 @@ func test_hud_shows_values() -> void:
 
 
 func test_bribe_and_pay_emit_event_resolved() -> void:
-	assert_false(GameManager.bribe_inspector(), "ohne Partie")
-	assert_false(GameManager.pay_resistance(), "ohne Partie")
+	assert_false(GameManager.submit(GameCommand.bribe()).ok, "ohne Partie")
+	assert_false(GameManager.submit(GameCommand.pay_resistance()).ok, "ohne Partie")
 	GameManager.start_new(false)
 	watch_signals(GameManager)
-	assert_false(GameManager.bribe_inspector(), "kein Prüfer sichtbar")
+	assert_false(GameManager.submit(GameCommand.bribe()).ok, "kein Prüfer sichtbar")
 	assert_signal_not_emitted(GameManager, "event_resolved")
 	var st: GameState = GameManager.session.state
 	st.inspector_visible_s = 5.0
-	assert_true(GameManager.bribe_inspector())
+	assert_true(GameManager.submit(GameCommand.bribe()).ok)
 	assert_signal_emit_count(GameManager, "event_resolved", 1)
 	st.resistance_kind = GameManager.defs.resistance.kinds[0].id
 	st.capital = 1e12
-	assert_true(GameManager.pay_resistance())
+	assert_true(GameManager.submit(GameCommand.pay_resistance()).ok)
 	assert_signal_emit_count(GameManager, "event_resolved", 2)
 	assert_eq(st.resistance_kind, "")
 
@@ -177,13 +177,12 @@ func test_telemetry_only_for_player_game() -> void:
 func test_telemetry_logs_purchases_events_and_samples() -> void:
 	GameManager.start_from_save()
 	GameManager.session.state.capital = 1e6
-	assert_gt(GameManager.session.shop.buy_producer("p1"), 0)
-	GameManager.notify_purchased("producer:p1", 1)
+	assert_true(GameManager.submit(GameCommand.buy_node("p1", 1)).ok)
 	GameManager.session.state.bought["p1"] = 5
 	GameManager.session.state.inspector_visible_s = 5.0
-	assert_true(GameManager.bribe_inspector())
+	assert_true(GameManager.submit(GameCommand.bribe()).ok)
 	GameManager.session.state.resistance_kind = "court_stop"
-	assert_true(GameManager.pay_resistance())
+	assert_true(GameManager.submit(GameCommand.pay_resistance()).ok)
 	GameManager.telemetry.advance(TelemetryLog.SAMPLE_INTERVAL_S - 1e-6)
 	GameManager._process(0.0)
 	var text: String = _telemetry_text()
@@ -230,16 +229,19 @@ func test_debug_actions_emit_ticked() -> void:
 	GameManager.start_new(false)
 	watch_signals(GameManager)
 	var st: GameState = GameManager.session.state
-	GameManager.debug_multiply_capital()
+	GameManager.submit(GameCommand.debug("money", 10.0))
 	assert_eq(st.capital, 100.0, "10 $ × 10")
 	assert_signal_emitted(GameManager, "ticked")
-	assert_signal_emitted_with_parameters(GameManager, "debug_applied", ["money_x10"])
+	assert_signal_emitted_with_parameters(GameManager, "debug_applied", ["money"])
 	st.bought["p1"] = 1
-	GameManager.debug_skip(60.0)
+	GameManager.submit(GameCommand.debug("skip", 60.0))
 	assert_almost_eq(st.play_time_s, 60.0, 1e-6)
-	assert_eq(GameManager.debug_unlock_producer(), "p2")
+	assert_eq(st.sim_tick, 600, "Vorspulen zählt den Takt mit")
+	var r: CommandResult = GameManager.submit(GameCommand.debug("unlock_producer"))
+	assert_eq(GameEvent.text(r.data, "id"), "p2")
 	assert_eq(st.get_bought("p2"), 1)
-	assert_eq(GameManager.debug_next_stage(), 1, "Stufe 2 (0-basiert 1)")
+	r = GameManager.submit(GameCommand.debug("next_stage"))
+	assert_eq(int(GameEvent.number(r.data, "stage")), 1, "Stufe 2 (0-basiert 1)")
 	assert_eq(st.felled, GameManager.defs.zoom_thresholds()[0])
 
 

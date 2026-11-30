@@ -21,6 +21,10 @@ extends RefCounted
 ##   optisch: gezählt wird weiter analytisch). Ohne Terrain (Tests) ist der Boden eben.
 ## - Steine (M5.5 Teil 2): auf den Zellecken mit kleiner Wahrscheinlichkeit ein Felsbrocken
 ##   oder Stein ([method rock_at]); sie bleiben nach der Rodung liegen, große blockieren.
+## - Baumklassen (M5.5b Teil 3, Konzept 0d.3): mit [member concession] bekommt jeder Baum aus
+##   dem Hash eine Klasse (Jungbaum, Kronenbaum, Urwaldriese, Palme, Blüte) mit Holzwert und
+##   Gewicht; die Art der Darstellung wird innerhalb der Klasse gewählt ([method bind_classes]).
+##   In der Werkssiedlung steht kein Baum und kein Stein ([method Terrain.tree_allowed]).
 ## Weltkoordinaten sind `float` (64 bit) als getrennte Skalare; Strahlen und Treffpunkte sind
 ## lokal relativ zu einem Bezugspunkt (dem Render-Ursprung, [WorldOrigin]).
 
@@ -63,7 +67,15 @@ var terrain: Terrain = null
 var seed_value: int = 0
 ## Je Baumart (Gewicht, Streckung min, Streckung max).
 var specs: Array[Vector3] = []
+## Stammdicke je Baumart als Faktor auf [constant TRUNK_RADIUS] (M5.5b: die eigenen Bäume haben
+## vom Jungbaum bis zum Urwaldriesen mit Brettwurzeln sehr verschiedene Stämme); leer = 1.
+var trunk_factors: PackedFloat32Array = PackedFloat32Array()
 var variant_count: int = 1
+## Konzession (Baumklassen; null = eine Klasse wie vor M5.5b Teil 3).
+var concession: Concession = null
+## Je Baumklasse die Arten der Darstellung (Indizes in [member specs]); leer = Art aus den
+## Gewichten aller Arten.
+var class_variants: Array[PackedInt32Array] = []
 var under_kinds: int = 1
 ## Bäume, die die Start-Lichtung ausmacht (zählen nicht als gefällt).
 var start_trees: float = 0.0
@@ -88,12 +100,22 @@ class TreeInfo:
 	var shade: float = 0.0
 	var bloom: float = 1.0
 	var rank: float = 0.0
+	## Stammdicke der Art (Faktor auf [constant ForestCells.TRUNK_RADIUS]).
+	var trunk: float = 1.0
+	## Baumklasse (Index in balance.json `world.tree_classes`) und Gewicht (Ä, Holzwert
+	## relativ zum Mittel; M5.5b Teil 3).
+	var cls: int = 0
+	var weight: float = 1.0
 
 	func key() -> int:
 		return ForestCells.cell_key(gx, gz)
 
 	func height_scale() -> float:
 		return scale * stretch
+
+	## Stammradius (m) für Kollision, Picking und Kerbe.
+	func trunk_radius() -> float:
+		return ForestCells.TRUNK_RADIUS * scale * trunk
 
 	## Stammfuß relativ zum Bezugspunkt (ox, oz).
 	func local(ox: float, oz: float) -> Vector3:
@@ -303,12 +325,48 @@ func tree_at(gx: int, gz: int) -> TreeInfo:
 		# Bergnebelwald: kleinere Bäume bis zur Baumgrenze (Nachtrag 6.1b).
 		t.scale *= lerpf(1.0, 0.65, Terrain._smooth(Terrain.CLOUD_FOREST, Terrain.TREE_LINE, wy))
 	t.yaw = _u(h, 4) * TAU
-	t.variant = pick_weighted(_weights, _u(h, 5))
+	if concession != null:
+		t.cls = concession.pick_class(_u(h, 5))
+		t.weight = concession.weight(t.cls)
+		t.variant = variant_of_class(t.cls, _u(h, 9))
+	else:
+		t.variant = pick_weighted(_weights, _u(h, 5))
 	var spec: Vector3 = specs[t.variant]
 	t.stretch = clampf(lerpf(spec.y, spec.z, _u(h, 6)), 0.1, MAX_STRETCH)
 	t.shade = _u(h, 7)
 	t.bloom = _u(h, 8)
+	if t.variant < trunk_factors.size():
+		t.trunk = trunk_factors[t.variant]
 	return t
+
+
+## Art der Darstellung für Klasse [param cls] zum Zufallswert [param u] (Gewichte innerhalb
+## der Klasse); ohne Zuordnung Art 0.
+func variant_of_class(cls: int, u: float) -> int:
+	if cls < 0 or cls >= class_variants.size() or class_variants[cls].is_empty():
+		return 0
+	var list: PackedInt32Array = class_variants[cls]
+	var w: PackedFloat32Array = PackedFloat32Array()
+	for v: int in list:
+		w.append(_weights[v] if v < _weights.size() else 1.0)
+	return list[pick_weighted(w, u)]
+
+
+## Ordnet die Arten der Darstellung den Baumklassen zu: [param variant_classes] = Klassen-ID je
+## Art (aus `asset_map.json`). Klassen ohne Art bekommen alle Arten.
+func bind_classes(variant_classes: PackedStringArray) -> void:
+	class_variants.clear()
+	if concession == null:
+		return
+	for c: DefsWorld.TreeClassDef in concession.world.tree_classes:
+		var list: PackedInt32Array = PackedInt32Array()
+		for v: int in variant_classes.size():
+			if variant_classes[v] == c.id:
+				list.append(v)
+		if list.is_empty():
+			for v: int in variant_count:
+				list.append(v)
+		class_variants.append(list)
 
 
 ## Geländehöhe am Weltpunkt (0 ohne Gelände).
@@ -330,8 +388,12 @@ func rock_at(gx: int, gz: int) -> RockInfo:
 	if pattern != null and not pattern.is_forest_land(Vector2(rk.wx, rk.wz)):
 		return null
 	var r2: float = rk.wx * rk.wx + rk.wz * rk.wz
-	if r2 < CLEARING_RADIUS * CLEARING_RADIUS * 4.0:
-		# Die Start-Lichtung bleibt frei (Spieler-Startpunkt).
+	if (
+		r2 < CLEARING_RADIUS * CLEARING_RADIUS * 4.0
+		or Terrain.in_settlement(rk.wx, rk.wz, 4.0)
+		or Fleet.on_base_pad(rk.wx, rk.wz, 2.0)
+	):
+		# Die Start-Lichtung, Siedlung, Parkplatz und Flugfeld bleiben frei.
 		return null
 	rk.wy = ground_height(rk.wx, rk.wz)
 	if rk.wy < Terrain.WATER_LEVEL - ROCK_MAX_DEPTH:
@@ -598,7 +660,7 @@ static func tree_hit_distance(tree: TreeInfo, base: Vector3, from: Vector3, dir:
 	var t_crown: float = _ray_ellipsoid(from, dir, center, radii)
 	if t_crown >= 0.0:
 		best = t_crown
-	var t_trunk: float = _ray_cylinder(from, dir, base, TRUNK_RADIUS * s, TRUNK_HEIGHT * h)
+	var t_trunk: float = _ray_cylinder(from, dir, base, tree.trunk_radius(), TRUNK_HEIGHT * h)
 	if t_trunk >= 0.0 and (best < 0.0 or t_trunk < best):
 		best = t_trunk
 	return best

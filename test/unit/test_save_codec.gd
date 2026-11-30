@@ -389,15 +389,15 @@ func test_decode_result_fail_sets_problem_and_error() -> void:
 
 
 ## M5.5 Teil 1: Version 2 mit Spielerposition und von Hand gefällten Bäumen.
-func test_v1_migrates_to_v2_at_base_camp() -> void:
+func test_v1_migrates_to_current_at_base_camp() -> void:
 	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(
 		'{"version": 1, "capital": 5, "felled": 1234}', null, 100.0
 	)
 	assert_true(r.ok, r.error)
 	assert_true(r.migrated)
-	assert_eq(r.state.version, 2)
-	assert_eq(r.state.player_x, 0.0, "alte Stände starten am Basislager")
-	assert_eq(r.state.player_z, 0.0)
+	assert_eq(r.state.version, GameState.SAVE_VERSION)
+	assert_eq(r.state.host().x, 0.0, "alte Stände starten am Basislager")
+	assert_eq(r.state.host().z, 0.0)
 	assert_true(r.state.hand.is_empty())
 	assert_eq(r.state.felled, 1234.0)
 
@@ -405,23 +405,61 @@ func test_v1_migrates_to_v2_at_base_camp() -> void:
 func test_v2_roundtrip_player_and_hand_felled() -> void:
 	var s: GameState = GameState.new()
 	s.felled = 99.0
-	s.player_x = -123456.75
-	s.player_z = 987654.5
-	s.player_yaw = -2.5
+	s.host().x = -123456.75
+	s.host().z = 987654.5
+	s.host().yaw = -2.5
 	s.hand.add_tree(ForestCells.cell_key(-4, 9), 500.0)
 	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(SaveCodec.serialize(s, 1.0), null, 1.0)
 	assert_true(r.ok, r.error)
-	assert_eq(r.state.player_x, -123456.75, "negative Koordinaten bleiben")
-	assert_eq(r.state.player_z, 987654.5)
-	assert_almost_eq(r.state.player_yaw, -2.5, 1e-12)
-	assert_true(r.state.hand.has_tree(ForestCells.cell_key(-4, 9)))
+	assert_eq(r.state.host().x, -123456.75, "negative Koordinaten bleiben")
+	assert_eq(r.state.host().z, 987654.5)
+	assert_almost_eq(r.state.host().yaw, -2.5, 1e-12)
+	# Seit v4 (kompakte Welt): Bitset je Chunk, roh bis zum Auflösen gegen die Welt.
+	assert_eq(r.state.hand.tree_count(), 1, "Bit im Chunk-Bitset")
+	assert_eq(JSON.stringify(r.state.hand.to_dict()), JSON.stringify(s.hand.to_dict()))
 	var bad: GameState = GameState.from_dict(
-		{"player": {"x": "a", "z": INF, "yaw": 1e9}, "hand_felled": [1, 2]}
+		{"players": {"p-host": {"x": "a", "z": INF, "yaw": 1e9}}, "hand_felled": [1, 2]}
 	)
-	assert_eq(bad.player_x, 0.0)
-	assert_eq(bad.player_z, 0.0)
-	assert_between(bad.player_yaw, -PI, PI)
+	assert_eq(bad.host().x, 0.0)
+	assert_eq(bad.host().z, 0.0)
+	assert_between(bad.host().yaw, -PI, PI)
 	assert_true(bad.hand.is_empty())
 	var copy: GameState = s.copy()
-	assert_true(copy.hand.has_tree(ForestCells.cell_key(-4, 9)), "Kopie ist tief")
+	assert_eq(copy.hand.tree_count(), 1, "Kopie ist tief")
 	assert_ne(copy.hand, s.hand)
+
+
+func test_v3_migrates_to_compact_world() -> void:
+	# v3 -> v4 (M5.5b Teil 3): andere, kleine Welt; Hand-Fällungen, Kerben, Positionen und
+	# Feldbüro der alten Welt entfallen, die Wirtschaft bleibt.
+	var text: String = (
+		JSON
+		. stringify(
+			{
+				"version": 3,
+				"capital": 77.0,
+				"felled": 5.0e6,
+				"host_player": "p-host",
+				"players":
+				{"p-host": {"x": 250000.0, "z": -9000.0, "notch": [3, 4, 0.5], "vehicle": "v1"}},
+				"vehicles": [["v1", "pickup", 250000.0, -9000.0, 0.0, "p-host", "p-host"]],
+				"hand_felled":
+				{"trees": [[1, 2, 300.0]], "swaths": [[5.0, 6.0, 30.0, 400.0, 200.0]]},
+				"fleet": {"owned": ["pickup"], "office_rho": 33000.0},
+				"world": {"seed": 20261128},
+			}
+		)
+	)
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, Defs.load_file(), 1.0)
+	assert_true(r.ok, r.error)
+	assert_eq(r.from_version, 3)
+	assert_true(r.migrated)
+	var st: GameState = r.state
+	assert_eq(st.capital, 77.0, "Wirtschaft bleibt")
+	assert_eq(st.felled, 5.0e6)
+	assert_true(st.hand.is_empty(), "Hand-Fällungen der alten Welt entfallen")
+	assert_eq(st.host().x, 0.0, "am Basislager")
+	assert_eq(st.host().notch, 0.0, "keine Kerbe")
+	assert_eq(st.host().vehicle, "", "zu Fuß")
+	assert_eq(st.field_office_rho, 0.0, "Feldbüro wird neu platziert")
+	assert_eq(st.concession_expansions, 0)

@@ -296,20 +296,12 @@ func test_nothing_floats_or_sinks_on_terrain() -> void:
 func test_no_trees_on_steep_mesa_walls() -> void:
 	var tc: ForestCells = _terrain_cells()
 	var t: Terrain = tc.terrain
-	# Vom Tafelberg (Suche wie tools/terrain_stats.gd) bis zur Ebene: steile Zellen ohne Baum.
-	var mesa: Vector2 = Vector2.INF
-	var r: float = 1500.0
-	while mesa == Vector2.INF and r < 90000.0:
-		for i: int in 180:
-			var a: float = TAU * i / 180.0
-			if t.height(cos(a) * r, sin(a) * r) > 200.0 + Terrain.HIGHLAND_LIFT:
-				mesa = Vector2(cos(a), sin(a)) * r
-				break
-		r *= 1.05
+	# Vom Tafelberg (kompakte Welt: eine feste Lage) bis zur Ebene: steile Zellen ohne Baum.
+	var mesa: Vector2 = Terrain.MESA_CENTER
 	assert_ne(mesa, Vector2.INF, "Tafelberg gefunden")
 	var steep_cells: int = 0
 	var dir: Vector2 = -mesa.normalized()
-	for k: int in 1200:
+	for k: int in 400:
 		var p: Vector2 = mesa + dir * (k * 1.0)
 		var c: Vector2i = ForestCells.cell_of(p.x, p.y)
 		var tree: ForestCells.TreeInfo = tc.tree_at(c.x, c.y)
@@ -321,31 +313,19 @@ func test_no_trees_on_steep_mesa_walls() -> void:
 
 
 func test_tree_count_with_terrain_close_to_flat() -> void:
-	# Konzept 6.2/6.1b: Wasser, Fels und Gebirge über der Baumgrenze nehmen Instanzen weg (gezählt
-	# wird weiter analytisch). Um den Start (Tiefland mit Flussarm) ≥ 90 %, weltweit ≥ 88 %.
+	# Konzept 6.2/6.1b, kompakte Welt (M5.5b Teil 3): Fluss, See, Tafelberg-Wände und die
+	# Werkssiedlung nehmen Instanzen weg (gezählt wird weiter analytisch); im Kessel ≥ 85 %.
 	var tc: ForestCells = _terrain_cells()
 	var n_flat: int = 0
 	var n_terrain: int = 0
-	for gz: int in range(-400, 400, 6):
-		for gx: int in range(-400, 400, 6):
+	for gz: int in range(-250, 250, 4):
+		for gx: int in range(-250, 250, 4):
 			if cells.tree_at(gx, gz) != null:
 				n_flat += 1
 			if tc.tree_at(gx, gz) != null:
 				n_terrain += 1
 	assert_lte(n_terrain, n_flat)
-	assert_gt(float(n_terrain), n_flat * 0.9, "≥ 90 % im 3-km-Quadrat um den Start")
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 8
-	n_flat = 0
-	n_terrain = 0
-	for _i: int in 5000:
-		var gx: int = rng.randi_range(-150000, 150000)
-		var gz: int = rng.randi_range(-150000, 150000)
-		if cells.tree_at(gx, gz) != null:
-			n_flat += 1
-			if tc.tree_at(gx, gz) != null:
-				n_terrain += 1
-	assert_gt(float(n_terrain), n_flat * 0.88, "≥ 88 % weltweit (Wasser, Fels, Baumgrenze)")
+	assert_gt(float(n_terrain), n_flat * 0.85, "≥ 85 % im Kessel um den Start")
 	gut.p("Instanzen mit Gelände: %.1f %% weltweit" % (100.0 * n_terrain / maxf(n_flat, 1.0)))
 
 
