@@ -60,6 +60,10 @@ var sites: Array[Vector2] = []
 var blocked: bool = false
 var blockade: bool = false
 var rho: float = 0.0
+## Holzannahmen des Werks und Werkstor (Welt-x/z, M5.7 Teil 3): Ziele der Holz-Lkw
+## ([method CrewPlan.truck_route]); leer = Pendeln vom Lager zur Front.
+var truck_depots: PackedVector2Array = PackedVector2Array()
+var truck_gate: Vector2 = Vector2.ZERO
 ## false: nichts bewegt sich (Screenshots halten so ein Bild an).
 var running: bool = true
 ## Statistik (Tests, Benchmark).
@@ -746,9 +750,12 @@ func _road_transforms(n: int, phase0: float, loaded: Array[bool]) -> Array[Trans
 		return out
 	var dists: Array[float] = []
 	var spoke: float = CrewPlan.nearest_spoke(pattern, _player_w.x, _player_w.y)
+	# Holz-Lkw (nicht die Kolonnen) fahren zur Holzannahme, sobald das Werk eine hat.
+	var depots: PackedVector2Array = truck_depots if phase0 == 0.0 else PackedVector2Array()
+	var route: PackedVector2Array = CrewPlan.truck_route(spoke, rho, depots, truck_gate)
 	for i: int in n:
 		var phase: float = fposmod(phase0 + float(i) / float(n), 1.0)
-		var pose: Vector3 = CrewPlan.road_pose(spoke, rho, _time, phase, i % 2 == 0)
+		var pose: Vector3 = CrewPlan.route_pose(route, _time, phase, i % 2 == 0)
 		var w: Vector2 = Vector2(pose.x, pose.y)
 		if w.distance_to(_player_w) > CrewPlan.MACHINE_RANGE:
 			continue

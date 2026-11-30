@@ -146,10 +146,10 @@ func _init() -> void:
 			BalanceRunner.new(defs, BalanceRunner.make_profile(name)).run()
 		)
 		results.append(r)
-		_report(defs, r, (Time.get_ticks_msec() - t0) / 1000.0)
+		BalanceOutput.report(defs, r, (Time.get_ticks_msec() - t0) / 1000.0)
 		if name == "werkmuffel":
 			_check_werkmuffel(defs, r)
-			_write_curves(out_dir, r)
+			_write_text(out_dir.path_join("curves_%s.csv" % r.profile), BalanceOutput.curves(r))
 			continue
 		_check_common(defs, r)
 		_check_factory(r)
@@ -157,12 +157,12 @@ func _init() -> void:
 			_check_active(defs, r)
 		else:
 			_check_slow(r)
-		_write_curves(out_dir, r)
+		_write_text(out_dir.path_join("curves_%s.csv" % r.profile), BalanceOutput.curves(r))
 	if not args.has("no-sweep"):
 		for name: String in names:
 			_sweep(defs, name)
-	_write_unlocks(out_dir, defs, results)
-	_write_landmarks(out_dir, defs, results)
+	_write_text(out_dir.path_join("unlocks.csv"), BalanceOutput.unlocks(defs, results))
+	_write_text(out_dir.path_join("landmarks.csv"), BalanceOutput.landmarks(defs, results))
 	_write_text(out_dir.path_join("summary.csv"), _summary)
 	print(
 		(
@@ -871,121 +871,26 @@ func _warn(profile: String, text: String, ok: bool, value: float) -> void:
 	_summary.append('%s,warn,"%s",%s,""' % [profile, text, str(value)])
 
 
-# --- Ausgabe ------------------------------------------------------------------------------
-
-
-func _report(defs: Defs, r: BalanceRunner.Result, seconds: float) -> void:
-	var tiers: PackedStringArray = []
-	for u: BalanceRunner.Unlock in r.unlocks:
-		tiers.append("%s %s" % [u.producer_id.to_upper(), _hms(u.t_s) if u.t_s >= 0.0 else "-"])
-	print(
-		(
-			"SIM %s: %s nach %s, %d Käufe, %d Klicks, %d Prüfer-Klicks, %d Widerstände bezahlt (%.1f s)"
-			% [
-				r.profile,
-				"Ende" if r.finished else "ABBRUCH",
-				_hms(r.total_s),
-				r.purchases,
-				r.clicks,
-				r.inspector_clicks,
-				r.resistances_paid,
-				seconds,
-			]
-		)
-	)
-	print("SIM %s: Stufen %s" % [r.profile, ", ".join(tiers)])
-	var p10_s: float = r.unlock_s(defs.producers.size() - 1)
-	if p10_s >= 0.0 and r.finished:
-		print(
-			(
-				"SIM %s: Nanobot-Finale %s, %d Klicks zum Übertakten, %d Notabschaltungen"
-				% [r.profile, _hms(r.total_s - p10_s), r.finale_clicks, r.finale_shutdowns]
-			)
-		)
-	var chosen: PackedStringArray = []
-	for c: Defs.ChoiceDef in defs.choices:
-		chosen.append("%s=%s" % [c.id, r.choices.get(c.id, "-")])
-	print("SIM %s: Entscheidungen %s" % [r.profile, ", ".join(chosen)])
-
-
-func _write_curves(out_dir: String, r: BalanceRunner.Result) -> void:
-	var lines: PackedStringArray = [",".join(BalanceRunner.CSV_HEADER)]
-	for row: PackedFloat64Array in r.rows:
-		var cells: PackedStringArray = []
-		for v: float in row:
-			cells.append(str(v))
-		lines.append(",".join(cells))
-	_write_text(out_dir.path_join("curves_%s.csv" % r.profile), lines)
-
-
-func _write_unlocks(out_dir: String, defs: Defs, results: Array[BalanceRunner.Result]) -> void:
-	var lines: PackedStringArray = [
-		"profile,tier,producer,t_s,trees_per_s,income_per_s,price_per_tree,progress,capital,total_s"
-	]
-	for r: BalanceRunner.Result in results:
-		for u: BalanceRunner.Unlock in r.unlocks:
-			(
-				lines
-				. append(
-					(
-						"%s,%d,%s,%s,%s,%s,%s,%s,%s,%s"
-						% [
-							r.profile,
-							u.tier + 1,
-							defs.producers[u.tier].id,
-							str(u.t_s),
-							str(u.trees_per_s),
-							str(u.income_per_s),
-							str(u.price_per_tree),
-							str(u.progress),
-							str(u.capital),
-							str(r.total_s),
-						]
-					)
-				)
-			)
-	_write_text(out_dir.path_join("unlocks.csv"), lines)
-
-
-func _write_landmarks(out_dir: String, defs: Defs, results: Array[BalanceRunner.Result]) -> void:
-	var lines: PackedStringArray = ["profile,landmark,trees,t_s"]
-	for r: BalanceRunner.Result in results:
-		for i: int in r.landmark_times.size():
-			var lm: Defs.LandmarkDef = defs.landmarks[i]
-			var t: String = str(r.landmark_times[i])
-			lines.append("%s,%s,%s,%s" % [r.profile, lm.id, str(lm.trees), t])
-	_write_text(out_dir.path_join("landmarks.csv"), lines)
+# --- Ausgabe ([BalanceOutput], ausgelagert wegen der Dateigrenze, M5.7 Teil 3) -----------
 
 
 func _write_text(path: String, lines: PackedStringArray) -> void:
-	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		print("SIM FAIL konnte %s nicht schreiben" % path)
+	if not BalanceOutput.write_text(path, lines):
 		_fails += 1
-		return
-	f.store_string("\n".join(lines) + "\n")
-	f.close()
 
 
 func _hms(seconds: float) -> String:
-	if seconds < 0.0:
-		return "-"
-	var s: int = int(seconds)
-	@warning_ignore("integer_division")
-	return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
+	return BalanceOutput.hms(seconds)
+
+
+func _sci(v: float) -> String:
+	return BalanceOutput.sci(v)
 
 
 ## Letzter Wert der CSV-Spalte [param column] (Name aus [constant BalanceRunner.CSV_HEADER]).
 func _last(r: BalanceRunner.Result, column: String) -> float:
 	var c: int = BalanceRunner.CSV_HEADER.find(column)
 	return r.rows[r.rows.size() - 1][c] if c >= 0 and not r.rows.is_empty() else 0.0
-
-
-func _sci(v: float) -> String:
-	if not (v > 0.0 and is_finite(v)):
-		return str(v)
-	var e: int = int(floorf(log(v) / log(10.0) + 1e-9))
-	return "%.2fe%d" % [v / pow(10.0, e), e]
 
 
 func _parse_args() -> Dictionary[String, String]:

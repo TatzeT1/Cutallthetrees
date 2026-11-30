@@ -106,6 +106,14 @@ class Result:
 	var spill: Dictionary[String, float] = {}
 	var fuel_burn: Dictionary[String, float] = {}
 	var flare: float = 0.0
+	## Darstellung (M5.7 Teil 3, [FactoryVisual]), je Bauteil in Layout-Reihenfolge: Gut und
+	## Fluss am Eingang (Bänder, Weichen, Rampen), Stau (das Gut steht, weil die Maschine dahinter
+	## nichts abgeben kann oder das Band ins Leere läuft), Überlauf des Nebenausgangs und sein Gut.
+	var in_good: PackedStringArray = []
+	var in_flow: PackedFloat64Array = []
+	var jam: PackedByteArray = []
+	var side_spill: PackedFloat64Array = []
+	var side_good: PackedStringArray = []
 	var nodes: int = 0
 	var edges: int = 0
 	var iterations: int = 0
@@ -137,6 +145,15 @@ func _run(layout: FactoryLayout) -> Result:
 	r.status.resize(layout.entities.size())
 	r.status.fill(STATUS_IDLE)
 	r.recipe.resize(layout.entities.size())
+	var n_ent: int = layout.entities.size()
+	r.in_good.resize(n_ent)
+	r.in_flow.resize(n_ent)
+	r.in_flow.fill(0.0)
+	r.jam.resize(n_ent)
+	r.jam.fill(0)
+	r.side_spill.resize(n_ent)
+	r.side_spill.fill(0.0)
+	r.side_good.resize(n_ent)
 	_build(layout)
 	r.nodes = _ent.size()
 	r.edges = _src.size()
@@ -146,6 +163,7 @@ func _run(layout: FactoryLayout) -> Result:
 	r.phi = _phi
 	r.load_factor = _load
 	_collect(r)
+	_collect_view(r)
 	return r
 
 
@@ -659,7 +677,9 @@ func _add_out(r: Result, n: int, port: String, good: String, amount: float) -> v
 	var used: float = _flow(_eout(n, port)) if _out[n].has(port) else 0.0
 	var rest: float = maxf(amount - used, 0.0)
 	r.produced[good] = r.produced.get(good, 0.0) + amount
+	r.side_good[_layout_idx[n]] = good
 	if rest > EPS:
+		r.side_spill[_layout_idx[n]] += rest
 		if good == "raw_gas":
 			r.flare += rest
 		else:
@@ -677,3 +697,61 @@ func _status(n: int, rc: DefsFactory.RecipeDef, p: float) -> int:
 	if p <= EPS and not _out[n].has("out_main"):
 		return STATUS_OUTPUT_BLOCKED
 	return STATUS_MISSING_INPUT if p < full else STATUS_RUNNING
+
+
+## Darstellungs-Felder (siehe [member Result.in_good]): Eingangsgut und -fluss je Bauteil. Ein
+## Stau beginnt an einem Band, dem mehr angeboten wird, als es abgibt, wenn die Bandkette
+## dahinter ins Leere läuft oder an einer Maschine endet, deren Hauptausgang weniger abnimmt,
+## als sie erzeugen könnte. Dann staut die ganze Kette bis zur Maschine, und die Maschine meldet
+## „Ausgang voll“.
+func _collect_view(r: Result) -> void:
+	for n: int in _ent.size():
+		var li: int = _layout_idx[n]
+		var port: String = "in" if _in[n].has("in") else ""
+		if port == "":
+			for p: String in DefsFactory.INPUT_PORTS:
+				if _in[n].has(p):
+					port = p
+					break
+		if port == "":
+			continue
+		var e: int = _in[n][port]
+		r.in_good[li] = _good[e]
+		r.in_flow[li] = _flow(e)
+	for n: int in _ent.size():
+		if _part[n].kind != DefsFactory.KIND_BELT or not _in[n].has("in"):
+			continue
+		var e: int = _in[n]["in"]
+		if _o[e] > _a[e] + EPS:
+			_mark_jam(n, r)
+
+
+## Folgt der Bandkette ab [param n]; staut sie, werden alle Bänder bis zum Ende markiert und die
+## Maschine dahinter meldet „Ausgang voll“.
+func _mark_jam(n: int, r: Result) -> void:
+	var chain: PackedInt32Array = []
+	var cur: int = n
+	var blocked: bool = false
+	for _step: int in _ent.size():
+		if _part[cur].kind != DefsFactory.KIND_BELT:
+			blocked = _output_limited(cur)
+			if blocked and _part[cur].is_machine():
+				r.status[_layout_idx[cur]] = STATUS_OUTPUT_BLOCKED
+			break
+		chain.append(cur)
+		if not _out[cur].has("out_main"):
+			blocked = true
+			break
+		cur = _dst[_out[cur]["out_main"]]
+	if blocked:
+		for k: int in chain:
+			r.jam[_layout_idx[k]] = 1
+
+
+## true, wenn die Maschine [param n] weniger abgeben kann, als sie erzeugen könnte.
+func _output_limited(n: int) -> bool:
+	if not _part[n].is_machine() or _recipe[n] == null:
+		return false
+	if not _out[n].has("out_main"):
+		return true
+	return _a[_out[n]["out_main"]] / _recipe[n].out_qty + EPS < _rate(n)
