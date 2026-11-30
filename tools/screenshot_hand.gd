@@ -9,6 +9,7 @@ extends RefCounted
 ## - `truck:<n>`  eigener Pick-up mit n Stämmen auf der Pritsche, Blick von schräg hinten,
 ## - `wall:<gebäude>`  vor einem Gebäude der Siedlung (z. B. Admin) zwei Sekunden auf die Wand
 ##   zu laufen; die Aufnahme zeigt, dass der Spieler davor stehen bleibt.
+## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
 ## Aufnahme und Abgabe ohne Taste sind in Screenshots immer aus ([member GameWorld.auto_logs]).
 
 
@@ -18,6 +19,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	var n: int = spec.get_slice(":", 1).to_int() if spec.contains(":") else 0
 	var me: PlayerState = st.host()
 	match kind:
+		"werk":
+			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
 		"carry":
 			if n > 3:
 				st.upgrades["haul_strap"] = true
@@ -66,6 +69,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return _setup_truck(world)
 		"wall":
 			return _setup_wall(world, arg)
+		"werk":
+			return ScreenshotFactory.setup(arg, world)
 		_:
 			push_error("SCREENSHOT: unbekanntes --hand=%s" % spec)
 			return false

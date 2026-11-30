@@ -357,122 +357,12 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 
 
 func _cmd_strike(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
-	if is_finished():
-		r.reason = CommandResult.FINISHED
-		return
-	var fs: ForestState = forest()
-	var cells: ForestCells = fs.cells()
-	var t: ForestCells.TreeInfo = cells.tree_at(
-		GameCommand.arg_int(cmd, "gx"), GameCommand.arg_int(cmd, "gz")
-	)
-	if not fs.is_standing(state, t):
-		r.reason = CommandResult.NO_TREE
-		return
-	var ref: Vector2 = Vector2(p.x, p.z)
-	var v: VehicleInstance = state.vehicle(p.vehicle)
-	if v != null:
-		ref = Vector2(v.x, v.z)
-	if ref.distance_to(Vector2(t.wx, t.wz)) > strike_range(p):
-		r.reason = CommandResult.OUT_OF_RANGE
-		return
-	var capital_before: float = state.capital
-	var cls: int = fs.class_of(state, t)
-	var standing: Callable = fs.standing_check(state)
-	var ranks: Callable = fs.rank_check(state)
-	var weights: Callable = fs.weight_check(state)
-	var w0: float = weights.call(t)
-	var k: Concession = concession()
-	# Handholz (M5.7 Teil 2): bis zum Abholservice zahlt erst der Händler.
-	var m: Economy.Modifiers = eco.modifiers(state)
-	var full0: float = eco.click_trees(state, m)
-	var pay0: float = eco.click_income(state, m)
-	var hold: bool = HandLogCommands.deferred(defs, m, full0 / k.factor(state.felled))
-	var trees: float = eco.click(state, m, not hold)
-	if trees <= 0.0:
-		r.reason = CommandResult.NOT_POSSIBLE
-		return
-	# Konzernstatistik (Konzept 0d.2): ein Schlag ist trees / N Weltbäume wert (Ä).
-	var eq: float = trees / k.factor(state.felled)
-	var n0: float = p.notch
-	var strike: HandFelled.Strike = state.hand.strike(cells, t, eq, standing, ranks, weights, p)
-	p.strikes += 1
-	var keys: Array = []
-	var fm: float = 0.0
-	var wood: float = 0.0
-	# Edelholz (Palme, Blüte): Aufschlag je gefallenem Baum nach dessen eigener Klasse (Rang
-	# vor dem Schlag); die Klasse des Ziels zählt nur für das Ziel.
-	var premium: float = 0.0
-	var label: int = cls
-	var log_classes: PackedInt32Array = []
-	for i: int in strike.felled.size():
-		var ft: ForestCells.TreeInfo = strike.felled[i]
-		var rank_i: float = ranks.call(ft)
-		var ci: int = k.class_at(ft.cls, rank_i)
-		if ci != cls:
-			label = -1
-		if strike.swath == null:
-			keys.append([ft.gx, ft.gz])
-			p.felled += 1.0
-			premium += (k.price_factor(ci) - 1.0) * strike.weights[i]
-			log_classes.append(ci)
-		fm += strike.weights[i] * k.mean_volume
-		wood += strike.weights[i]
-	var swath: Array = []
-	if strike.swath != null:
-		swath = [strike.swath.wx, strike.swath.wz, strike.swath.radius]
-		p.felled += wood
-		if hold:  # Schneise trotz Handholz (Grenzfall): zahlt wie ein Klick (am Waldrest anteilig).
-			HandLogCommands.credit(state, pay0 * trees / maxf(full0, 1e-9))
-	elif hold:  # Verfallene Kerbe (Zielwechsel, gekappter Rest) wird kein Stamm: gleich bezahlen.
-		var lost: float = HandLogCommands.lost_notch(n0, eq, strike, p)
-		HandLogCommands.credit(state, lost * HandLogCommands.unit(eco, k, state, m))
-	elif premium > 0.0:
-		HandLogCommands.credit(state, premium * HandLogCommands.unit(eco, k, state, m))
-	var ov0: int = state.hand_logs.overflow
-	var over: float = HandLogCommands.spawn(
-		defs,
-		k,
-		state,
-		strike.felled,
-		log_classes,
-		HandLogCommands.unit(eco, k, state, m),
-		not hold,
-		m.log_service
-	)
-	if state.hand_logs.overflow > ov0:
-		var n_over: int = state.hand_logs.overflow - ov0
-		_emit(
-			GameEvent.HAND_LOGS,
-			{"player": p.id, "what": "overflow", "count": n_over, "earned": over}
-		)
-	r.ok = true
-	r.data = {
-		"trees": trees,
-		"earned": state.capital - capital_before,
-		"cells": keys,
-		"swath": swath,
-		"notch": strike.notch,
-		"per_hit": eq / maxf(w0, 1e-9),
-		"fm": fm,
-		# Klasse der gefallenen Bäume ("" bei gemischter Kette oder ohne Fällung).
-		"class":
-		(
-			k.world.tree_classes[label].id
-			if label >= 0 and label < k.world.tree_classes.size() and wood > 0.0
-			else ""
-		),
-		"deltas": strike.deltas,
-		# Handholz: abgelegte Stämme (inkl. Überlauf) und ob der Schlag auf den Händler wartet.
-		"logs": log_classes.size() if defs.hand_logs.enabled else 0,
-		"deferred": hold,
-	}
-	_emit(GameEvent.CLICKED, {"player": p.id, "trees": trees, "earned": r.data["earned"]})
-	if not keys.is_empty() or not swath.is_empty():
-		_emit(
-			GameEvent.FELLED,
-			{"player": p.id, "cells": keys, "swath": swath, "fm": fm, "deltas": strike.deltas}
-		)
-	_heat(1)
+	var out: Array[Array] = []
+	StrikeCommand.run(self, cmd, p, r, out)
+	for ev: Array in out:
+		_emit(ev[0] as String, ev[1] as Dictionary)
+	if r.ok:
+		_heat(1)
 
 
 func _cmd_click(p: PlayerState, r: CommandResult) -> void:

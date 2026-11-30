@@ -176,8 +176,11 @@ func stump_buffer(
 		var s: float = d.scales[i]
 		var yaw: float = d.yaws[i]
 		var p: Vector3 = d.local[i]
-		if Fleet.on_base_pad(p.x + cx, p.z + cz, 1.0):
-			# Parkplatz und Flugfeld sind befestigt: dort bleibt kein Stumpf (Instanz leer).
+		if (
+			Fleet.on_base_pad(p.x + cx, p.z + cz, 1.0)
+			or FactoryVisual.in_site(p.x + cx, p.z + cz, 1.0)
+		):
+			# Parkplatz, Flugfeld und Werksgelände sind befestigt: dort bleibt kein Stumpf.
 			s = 0.0
 		var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(s, s * 0.9, s))
 		if logs:
