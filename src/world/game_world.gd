@@ -519,7 +519,7 @@ func _shift_all(delta: Vector3) -> void:
 ## Reichweite des Werkzeugs in der Hand (m); im Fahrzeug die des Fahrzeug-Werkzeugs.
 func reach() -> float:
 	if rig.in_vehicle():
-		return rig.vehicle.def.tool_reach
+		return rig.vehicle.def.tool_reach + fleet.aim_extra()
 	return REACH_SAW if rig.tool_kind() == ToolSwing.Kind.SAW else REACH_AXE
 
 
