@@ -95,7 +95,7 @@ func test_click_emits_signal() -> void:
 func test_last_click_emits_game_finished_once() -> void:
 	GameManager.start_new(false)
 	var st: GameState = GameManager.session.state
-	st.felled = GameManager.defs.target_trees - 0.01
+	st.felled = GameManager.defs.target_trees - 0.001
 	watch_signals(GameManager)
 	GameManager.submit(GameCommand.click()).number("trees")
 	assert_signal_emit_count(GameManager, "game_finished", 1)

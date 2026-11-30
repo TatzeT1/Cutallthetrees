@@ -23,6 +23,13 @@ extends RefCounted
 ## - `machine_extras`: [{id, producer, roles | procedural, stages: [von, bis] (1-basiert),
 ##   per_doubling, cap, placement, size_m, hover?, yaw_deg?}] (M5 Teil B, Maschinen-
 ##   Statisten; Logik in [MachineExtras])
+## - `held_tools` (M5.6b): Ego-Werkzeuge der Werkzeug-Leiter in der Reihenfolge von
+##   balance.json `tools`: [{tool, model, motion, actions?: {idle, strike, inspect}, tint?,
+##   wobble?}]. `model` ist eine eigene Szene (Ursprung am Griff, Werkzeug nach −Z,
+##   Echtmaßstab); fehlt die Datei, baut [ToolModels] einen Platzhalter. `motion` ist die
+##   Schlag-Bewegung ([method ToolSwing.style_named]); `actions` nennt die Animationen der Szene
+##   (Standard idle/strike/inspect, fehlende werden übersprungen); `tint: "rust"` tönt rostrot,
+##   `wobble` lässt das Werkzeug nach dem Schlag schlackern.
 
 const DEFAULT_PATH: String = "res://data/asset_map.json"
 const SCHEMA_VERSION: int = 1
@@ -52,7 +59,11 @@ const TOP_FIELDS: PackedStringArray = [
 	"clump_crowns",
 	"fleeing_animals",
 	"machine_extras",
+	"held_tools",
 ]
+const HELD_TOOL_FIELDS: PackedStringArray = ["tool", "model", "motion", "actions", "tint", "wobble"]
+const HELD_TOOL_ACTIONS: PackedStringArray = ["idle", "strike", "inspect"]
+const HELD_TOOL_TINTS: PackedStringArray = ["", "rust"]
 ## Prozedurale Statisten (ohne Paket-Modell), siehe MachineExtrasView.
 const PROCEDURAL_EXTRAS: PackedStringArray = ["smoke", "laser"]
 
@@ -71,6 +82,8 @@ var undergrowth: Array[Weighted] = []
 var clump_crowns: Array[Weighted] = []
 var fleeing_animals: Array[Animal] = []
 var machine_extras: Array[MachineExtras.Kind] = []
+## Ego-Werkzeuge je Stufe der Werkzeug-Leiter (M5.6b).
+var held_tools: Array[HeldToolDef] = []
 ## Bezugsfarbe der Paletten-Tönung (M5.5b): Mittel der Laubfarben. Die Instanzfarbe wirkt als
 ## Faktor Instanzfarbe / tint_ref auf die grünen Paletten-Texel.
 var tint_ref: Color = Color.WHITE
@@ -127,6 +140,19 @@ class Weighted:
 	extends RefCounted
 	var role: String = ""
 	var weight: float = 1.0
+
+
+## Ego-Werkzeug einer Stufe der Werkzeug-Leiter (M5.6b).
+class HeldToolDef:
+	extends RefCounted
+	## ID aus balance.json `tools`.
+	var tool: String = ""
+	var model: String = ""
+	var motion: String = "axe"
+	## Animationsnamen der Szene je Aktion (idle, strike, inspect).
+	var actions: Dictionary[String, String] = {}
+	var tint: String = ""
+	var wobble: bool = false
 
 
 ## Fliehendes Tier (M3 Teil C): Szenen-Rolle, Häufigkeit, Laufgeschwindigkeit (m/s).
@@ -289,6 +315,7 @@ func _parse(data: Dictionary) -> void:
 	clump_crowns = _weighted(data.get("clump_crowns", null), "clump_crowns")
 	_parse_animals(data.get("fleeing_animals", null))
 	_parse_extras(data.get("machine_extras", []))
+	_parse_held_tools(data.get("held_tools", []))
 
 
 func _parse_role(key: String, e: Dictionary) -> void:
@@ -541,6 +568,51 @@ func _num(e: Dictionary, key: String, p: String, required: bool, fallback: float
 func _require_role(role_name: String, p: String) -> void:
 	if not roles.has(role_name):
 		_err(p, "Rolle fehlt: '%s'" % role_name)
+
+
+func _parse_held_tools(raw: Variant) -> void:
+	if not (raw is Array):
+		_err("held_tools", "muss eine Liste sein")
+		return
+	var seen: Dictionary[String, bool] = {}
+	for i: int in (raw as Array).size():
+		var e: Variant = (raw as Array)[i]
+		var q: String = "held_tools[%d]" % i
+		if not (e is Dictionary):
+			_err(q, "kein Objekt")
+			continue
+		var d: Dictionary = e
+		_unknown(d, HELD_TOOL_FIELDS, q)
+		var h: HeldToolDef = HeldToolDef.new()
+		h.tool = str(d.get("tool", ""))
+		h.model = str(d.get("model", ""))
+		h.motion = str(d.get("motion", "axe"))
+		h.tint = str(d.get("tint", ""))
+		h.wobble = d.get("wobble", false) == true
+		if h.tool == "" or seen.has(h.tool):
+			_err(q + ".tool", "fehlt oder doppelt: '%s'" % h.tool)
+		seen[h.tool] = true
+		if not h.model.begins_with("res://"):
+			_err(q + ".model", "muss mit res:// beginnen")
+		if not ToolSwing.is_motion(h.motion):
+			_err(q + ".motion", "unbekannt: '%s'" % h.motion)
+		if not HELD_TOOL_TINTS.has(h.tint):
+			_err(q + ".tint", "unbekannt: '%s'" % h.tint)
+		var acts: Variant = d.get("actions", {})
+		if not (acts is Dictionary):
+			_err(q + ".actions", "muss ein Objekt sein")
+			acts = {}
+		_unknown(acts as Dictionary, HELD_TOOL_ACTIONS, q + ".actions")
+		for k: String in HELD_TOOL_ACTIONS:
+			h.actions[k] = str((acts as Dictionary).get(k, k))
+		held_tools.append(h)
+
+
+## Ego-Werkzeug der Leiter-Stufe [param level] (begrenzt) oder null ohne Einträge.
+func held_tool(level: int) -> HeldToolDef:
+	if held_tools.is_empty():
+		return null
+	return held_tools[clampi(level, 0, held_tools.size() - 1)]
 
 
 func _unknown(e: Dictionary, allowed: PackedStringArray, p: String) -> void:
