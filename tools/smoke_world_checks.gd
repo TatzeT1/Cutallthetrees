@@ -67,6 +67,9 @@ func check_terrain(world: GameWorld) -> void:
 ## Ticker-Meldung), Beilegen per Button (Ticker-Meldung zum Ende), Art mit Ablaufzeit.
 func resistance(main: Node) -> void:
 	GameManager.start_new(false)
+	# Startmeldung des Zahnstochers (M5.6b) abräumen, damit der Widerstand vorne steht.
+	while GameManager.session.ticker.pending() > 0:
+		GameManager.session.ticker.next_key(0)
 	var st: GameState = GameManager.session.state
 	var panel: EventPanel = main.find_child("EventPanel", true, false) as EventPanel
 	var bar: TickerBubble = main.find_child("NewsTicker", true, false) as TickerBubble

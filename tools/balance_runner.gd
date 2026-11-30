@@ -27,7 +27,8 @@ const KIND_NAMES: PackedStringArray = [
 const SAMPLE_S: float = 15.0
 ## Zeitraum, über den das Einkommen für den Kaufnutzen gemittelt wird (P8->P7, P10).
 const VALUE_HORIZON_S: float = 600.0
-## Zeitpunkt, an dem die Startrate gemessen wird.
+## Zeitpunkt, an dem die Startrate gemessen wird: so lange nach dem ersten Kauf eines
+## Produzenten (M5.6b: Vorher gibt es nur den Zahnstocher und keine automatische Rate).
 const START_RATE_AT_S: float = 60.0
 ## Kleinster Zeitschritt (Schutz vor Endlosschleifen).
 const MIN_STEP_S: float = 0.1
@@ -90,6 +91,10 @@ class Profile:
 	var click_duty_early: float = 1.0
 	var click_duty_late: float = 1.0
 	var early_s: float = 0.0
+	## Handstart (M5.6b, Startkapital 0): Klicks pro Sekunde (mal [member click_duty_early]),
+	## solange noch kein Produzent gekauft ist; in dieser Zeit ist das Profil ständig da
+	## (Besuche wie „aktiv“). 0 = kein eigener Handstart (es gilt [member clicks_early]).
+	var hand_clicks: float = 0.0
 	## Abstand zwischen zwei Besuchen (gleichverteilt). 0 = ständig da (aktiv).
 	var check_min_s: float = 0.0
 	var check_max_s: float = 0.0
@@ -157,9 +162,20 @@ class Result:
 	var total_s: float = 0.0
 	var first_purchase_s: float = -1.0
 	var first_tool_s: float = -1.0
+	## Werkzeug-Leiter (M5.6b): Von Hand gefällte Bäume (Holzwert-Mittel), Zeitpunkt des ersten
+	## ganzen Baums, von Hand gefällte Bäume beim ersten Mal, dass das zweite Werkzeug bezahlbar
+	## war (−1 = nie), und Kaufzeit je Werkzeug-ID.
+	var hand_trees: float = 0.0
+	var first_tree_s: float = -1.0
+	var upgrade_affordable_trees: float = -1.0
+	var upgrade_affordable_s: float = -1.0
+	var tool_buy_s: Dictionary[String, float] = {}
+	## Erster Kauf eines Produzenten (s, −1 = nie).
+	var first_producer_s: float = -1.0
 	var unlocks: Array[Unlock] = []
 	var max_capital: float = 0.0
-	## Automatische Baumrate nach der ersten Spielminute (Plan 2.3: „Start ~0,4 Bäume/s“).
+	## Automatische Baumrate eine Minute nach dem ersten Produzenten-Kauf (Plan 2.3: „Start
+	## ~0,4 Bäume/s“; seit M5.6b nicht mehr nach der ersten Spielminute, siehe Änderungslog).
 	var start_rate: float = -1.0
 	## Automatisches Einkommen (Produzenten, ohne Klicks) zum selben Zeitpunkt.
 	var start_income: float = -1.0
@@ -167,6 +183,8 @@ class Result:
 	var max_capital_before_last: float = 0.0
 	## Längste Zeit, in der kein einziges Angebot bezahlbar war.
 	var max_no_affordable_s: float = 0.0
+	## Ende dieser längsten Lücke (s).
+	var max_no_affordable_at_s: float = 0.0
 	## Längste Zeit zwischen zwei Käufen vor dem Freischalten der letzten Stufe.
 	var max_purchase_gap_s: float = 0.0
 	var purchases: int = 0
@@ -229,7 +247,11 @@ static func make_profile(name: String) -> Profile:
 			p.rng_seed = 11
 		"idle":
 			# Online-Idle: Das Spiel läuft, der Spieler schaut alle 10–15 min vorbei, kauft
-			# gierig und bezahlt Widerstände. Klickt nie, ignoriert den Umweltprüfer.
+			# gierig und bezahlt Widerstände; ignoriert den Umweltprüfer. Klickt nur zu Beginn
+			# (M5.6b, Startkapital 0): Bis zum ersten Tagelöhner fällt er mit 4 Schlägen/s von
+			# Hand und kauft dabei Werkzeuge, danach nie wieder.
+			p.hand_clicks = 4.0
+			p.click_duty_early = 0.85
 			p.check_min_s = 600.0
 			p.check_max_s = 900.0
 			p.rng_seed = 23
@@ -284,15 +306,17 @@ func run() -> Result:
 		if t >= next_sample - 1e-9:
 			_sample()
 			next_sample = t + SAMPLE_S
+		# Vor den Käufen messen: Ein gieriges Profil kauft alles Bezahlbare sofort, danach
+		# wäre nie etwas bezahlbar (Plan 2.3: „nie länger als 3 min ohne kaufbares Upgrade“).
+		_track_affordable(t)
 		if t >= next_check - 1e-9:
 			var wait: float = _visit()
-			if profile.check_max_s > 0.0:
+			if profile.check_max_s > 0.0 and not _hand_phase():
 				next_check = t + rng.randf_range(profile.check_min_s, profile.check_max_s)
 			else:
 				next_check = t + clampf(wait, MIN_STEP_S, profile.max_step_s)
 			if profile.finale_target_heat > 0.0 and sim.is_finale_active(state):
 				next_check = minf(next_check, t + profile.finale_step_s)
-		_track_affordable(t)
 		_advance(maxf(minf(next_check, next_sample) - t, MIN_STEP_S))
 	result.finished = sim.is_finished(state)
 	result.total_s = state.play_time_s
@@ -309,12 +333,19 @@ func run() -> Result:
 
 ## Klicks mit Ziel pro Sekunde (Klickrate × Anteil in Reichweite).
 func _clicks_per_s() -> float:
+	if _hand_phase():
+		return profile.hand_clicks * profile.click_duty_early
 	var walking: bool = eco.click_trees(state, _mods) < 1.0
 	var duty: float = profile.click_duty_early if walking else profile.click_duty_late
 	var cps: float = (
 		profile.clicks_early if state.play_time_s < profile.early_s else profile.clicks_late
 	)
 	return cps * duty
+
+
+## Handstart des Profils (siehe [member Profile.hand_clicks]): noch kein Produzent gekauft.
+func _hand_phase() -> bool:
+	return profile.hand_clicks > 0.0 and result.first_producer_s < 0.0
 
 
 func _advance(dt: float) -> void:
@@ -330,9 +361,21 @@ func _advance(dt: float) -> void:
 		_click_acc += cps * dt
 		var n: int = int(_click_acc)
 		_click_acc -= n
-		eco.click_many(state, n, _mods)
+		var before: float = result.hand_trees
+		result.hand_trees += eco.click_many(state, n, _mods)
+		if before < 1.0 and result.hand_trees >= 1.0:
+			# Zeitpunkt des ersten ganzen Baums innerhalb des Schritts (gleichmäßige Klicks).
+			var frac: float = (1.0 - before) / (result.hand_trees - before)
+			result.first_tree_s = state.play_time_s - dt + dt * frac
 		# Im Finale heizt jeder Klick (beim ungeschickten Profil kaum spürbar).
 		sim.overclock(state, n)
+	if (
+		result.upgrade_affordable_trees < 0.0
+		and defs.tools.size() > 1
+		and state.capital >= defs.tools[1].cost
+	):
+		result.upgrade_affordable_trees = result.hand_trees
+		result.upgrade_affordable_s = state.play_time_s
 	result.max_capital = maxf(result.max_capital, state.capital)
 	if result.unlock_s(defs.producers.size() - 1) < 0.0:
 		result.max_capital_before_last = maxf(result.max_capital_before_last, state.capital)
@@ -354,7 +397,9 @@ func _track_affordable(t: float) -> void:
 		cheapest = minf(cheapest, c.cost)
 	if cheapest <= state.capital or sim.is_finished(state):
 		_last_affordable_s = t
-	result.max_no_affordable_s = maxf(result.max_no_affordable_s, t - _last_affordable_s)
+	if t - _last_affordable_s > result.max_no_affordable_s:
+		result.max_no_affordable_s = t - _last_affordable_s
+		result.max_no_affordable_at_s = t
 
 
 ## [param n] Klicks im Finale: fällen und heizen die Replikation an.
@@ -483,7 +528,7 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 			for o: Defs.UpgradeDef in ch.options:
 				out.append(_make(KIND_CHOICE, ch.id, o.id, o.cost))
 	var tool: Defs.ToolDef = eco.next_tool(state)
-	if tool != null:
+	if tool != null and eco.is_tool_available(state):
 		out.append(_make(KIND_TOOL, tool.id, "", tool.cost))
 	if eco.is_refinement_available(state):
 		var r: Defs.RefinementDef = eco.next_refinement(state)
@@ -514,12 +559,16 @@ func _buy(c: Candidate) -> void:
 			ok = eco.buy_producer(state, c.id, 1)
 			if not ok and first:
 				result.unlocks[tier].t_s = -1.0
+			if ok and result.first_producer_s < 0.0:
+				result.first_producer_s = t
 		KIND_UPGRADE:
 			ok = eco.buy_upgrade(state, c.id)
 		KIND_CHOICE:
 			ok = eco.buy_choice(state, c.id, c.option)
 		KIND_TOOL:
 			ok = eco.buy_next_tool(state)
+			if ok:
+				result.tool_buy_s[c.id] = t
 			if ok and result.first_tool_s < 0.0:
 				result.first_tool_s = t
 		KIND_REFINEMENT:
@@ -582,6 +631,18 @@ func _neutral_trees_per_s() -> float:
 	return r
 
 
+## Baumrate ohne Ereignis-Faktoren plus [param cps] Klicks pro Sekunde.
+func _neutral_rate_with_clicks(cps: float) -> float:
+	var bonus: float = state.inspector_bonus_s
+	var kind: String = state.resistance_kind
+	state.inspector_bonus_s = 0.0
+	state.resistance_kind = ""
+	var r: float = eco.trees_per_second(state, _mods) + cps * eco.click_trees(state, _mods)
+	state.inspector_bonus_s = bonus
+	state.resistance_kind = kind
+	return r
+
+
 ## Einkommen pro Sekunde aus Produzenten ohne Ereignis-Faktoren und ohne Klicks.
 func _neutral_income_per_s() -> float:
 	var bonus: float = state.inspector_bonus_s
@@ -633,7 +694,11 @@ func _sample() -> void:
 	if approach > result.max_approach_s:
 		result.max_approach_s = approach
 		result.max_approach_at_s = state.play_time_s
-	if result.start_rate < 0.0 and state.play_time_s >= START_RATE_AT_S:
+	if (
+		result.start_rate < 0.0
+		and result.first_producer_s >= 0.0
+		and state.play_time_s >= result.first_producer_s + START_RATE_AT_S
+	):
 		result.start_rate = _neutral_trees_per_s()
 		result.start_income = _neutral_income_per_s()
 	var cps: float = _clicks_per_s()
@@ -652,8 +717,11 @@ func _sample() -> void:
 	if result.first_rotation_s < 0.0 and c >= conc.pass_trees:
 		result.first_rotation_s = state.play_time_s
 	# Bis zum Nanobot-Finale (P10 repliziert sich exponentiell, dort darf die Welt verschwinden).
+	# Ohne den kurzen Prüfer-Bonus (×3 für 30 s): Er traf je nach Zeitpunkt zufällig eine Stelle mit
+	# kleinem Statistik-Faktor (M5.6b, siehe Änderungslog); gemessen wird das Dauertempo.
 	if state.get_bought(last.id) <= 0:
-		result.max_world_rate = maxf(result.max_world_rate, w_rate)
+		var steady: float = conc.world_rate(_neutral_rate_with_clicks(cps), state.felled)
+		result.max_world_rate = maxf(result.max_world_rate, steady)
 	if state.get_bought(defs.producers[mini(2, defs.producers.size() - 1)].id) > 0:
 		result.min_world_rate_after_p3 = minf(result.min_world_rate_after_p3, w_rate)
 	result.world_felled_end = c

@@ -37,7 +37,8 @@ SHOT_LOCALES="${SHOT_LOCALES:-de,en}"
 # 1280x720. Nur die textlastigen UI-Zustände (SHOT_EXTRA) kommen im vollen Lauf zusätzlich in DE
 # 1920x1080 und EN 1280x720 dazu (EN ist bis M6 Platzhalter; dort laufen Texte zuerst über).
 SHOT_SKIP="${SHOT_SKIP:-de:1280x720,en:1920x1080}"
-SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht endstatistik)
+SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht endstatistik
+  hauptmenue hauptmenue_neu hauptmenue_laden hauptmenue_einstellungen esc_menue)
 if ! declare -F shot_wanted >/dev/null; then
   shot_wanted() { return 0; }
 fi
@@ -75,7 +76,13 @@ SUITE_STATES=(
   "endstatistik|--checkpoint=p10 --finish --end=report"
   # Menüs decken das Bild fast ganz ab: Blick auf den Boden spart das teure Waldbild (M5.5 Teil 2).
   "einstellungen|--menu=settings --bought=p1:3 --pose=0,0,1.7,0,-60"
-  "spielstaende|--menu=saves --bought=p1:3 --pose=0,0,1.7,0,-60"
+  # M5.6b Hauptmenü (Wurzel-Szene app.tscn, Titelbild, Beispiel-Spielstände): Start, Neues Spiel
+  # mit Warnung vor dem Überschreiben, Spiel laden, Einstellungen; im Spiel das Esc-Menü.
+  "hauptmenue|--scene=res://scenes/app.tscn --menu=title"
+  "hauptmenue_neu|--scene=res://scenes/app.tscn --menu=title_new"
+  "hauptmenue_laden|--scene=res://scenes/app.tscn --menu=title_load"
+  "hauptmenue_einstellungen|--scene=res://scenes/app.tscn --menu=title_settings"
+  "esc_menue|--menu=pause --bought=p1:3 --pose=30,6,1.7,90,2"
   "lizenzen_grafik_ton|--menu=licenses:0 --bought=p1:3 --pose=0,0,1.7,0,-60"
   "lizenzen_musik|--menu=licenses:1 --bought=p1:3 --pose=0,0,1.7,0,-60"
 )
@@ -161,12 +168,23 @@ SUITE_POSES=(
 SUITE_STAGES=(
   "faellen_fall_tier|--felled=0 --locales=$SHOT_LOCALES --fall=0.75"
   # M5.5-Fix-Runde (Konzept 3.2b): Kerbe halb mit Fortschrittsring, Stumpf und Stamm danach.
-  "faellen_kerbe|--felled=0 --chop=4 --pose=30,6,1.7,90,0"
+  "faellen_kerbe|--felled=0 --tool=4 --chop=4 --pose=30,6,1.7,90,0"
   "faellen_stumpf|--felled=0 --fall=6"
-  "werkzeug_stahlaxt_schwung|--felled=500 --tool=2 --swing=0.1 --pose=30,6,1.7,90,0"
-  "werkzeug_motorsaege|--felled=500 --tool=3 --pose=30,6,1.7,90,0"
-  # M5.5b-Nacharbeit: rostige Axt (Stufe 1) und Tablet im Cockpit (Abwurf, Press-Moment).
-  "werkzeug_rostige_axt|--felled=500 --tool=1 --pose=30,6,1.7,90,0"
+  # M5.6b Werkzeug-Leiter: jedes Werkzeug in der Hand (Index wie balance.json), dazu Schlag-
+  # Momente der Schere (Klinge offen), des Brotmessers, des Beils, der Spaltaxt und der Axt.
+  "werkzeug_zahnstocher|--felled=0 --tool=0 --pose=30,6,1.7,90,0"
+  "werkzeug_bastelschere|--felled=0 --tool=1 --pose=30,6,1.7,90,0"
+  "werkzeug_bastelschere_schnitt|--felled=0 --tool=1 --swing=0.1 --pose=30,6,1.7,90,0"
+  "werkzeug_taschenmesser|--felled=0 --tool=2 --pose=30,6,1.7,90,0"
+  "werkzeug_brotmesser|--felled=0 --tool=3 --pose=30,6,1.7,90,0"
+  "werkzeug_gartenschere|--felled=0 --tool=4 --pose=30,6,1.7,90,0"
+  "werkzeug_fuchsschwanz|--felled=0 --tool=5 --pose=30,6,1.7,90,0"
+  "werkzeug_beil|--felled=0 --tool=6 --pose=30,6,1.7,90,0"
+  "werkzeug_rostige_axt|--felled=0 --tool=7 --pose=30,6,1.7,90,0"
+  "werkzeug_axt_schwung|--felled=0 --tool=8 --swing=0.1 --pose=30,6,1.7,90,0"
+  "werkzeug_spaltaxt|--felled=0 --tool=9 --pose=30,6,1.7,90,0"
+  "werkzeug_spaltaxt_ausholen|--felled=0 --tool=9 --swing=0.2 --pose=30,6,1.7,90,0"
+  "werkzeug_kettensaege|--felled=0 --tool=10 --pose=30,6,1.7,90,0"
   "werkzeug_tablet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --swing=0.08 --pose=0,0,900,20,-27"
 )
 

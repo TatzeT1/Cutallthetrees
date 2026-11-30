@@ -6,10 +6,11 @@ extends RefCounted
 ##
 ## Zuordnung (Konzept Freie Welt 5.6): heitere Stücke zu Fuß, „Monkeys Spinning Monkeys“ ab
 ## der Maschinenphase, „Wallpaper“ und Fahrstuhlmusik spät, „Local Forecast – Elevator“ in
-## Dialogen und Menüs, „Sneaky Snitch“, solange der Umweltprüfer zu sehen ist.
+## Dialogen und Menüs, „Sneaky Snitch“, solange der Umweltprüfer zu sehen ist. Im Hauptmenü
+## (M5.6b, noch keine Partie) läuft „Happy Clappy“ als Firmen-Imagefilm-Musik.
 
 ## Lage der Musik, nach Vorrang (siehe [method context_for]).
-enum Context { SILENT, ENDED, DIALOG, FINALE, INSPECTOR, PLAY }
+enum Context { SILENT, ENDED, DIALOG, FINALE, INSPECTOR, PLAY, MENU }
 ## Spielphase nach Produzentenstufe.
 enum Phase { EARLY, MACHINES, LATE }
 
@@ -36,6 +37,7 @@ const POOL_LATE: PackedStringArray = ["wallpaper", "elevator", "elevator2"]
 const POOL_FINALE: PackedStringArray = ["elevator2"]
 const POOL_DIALOG: PackedStringArray = ["local_forecast"]
 const POOL_INSPECTOR: PackedStringArray = ["sneaky_snitch"]
+const POOL_MENU: PackedStringArray = ["happy_clappy"]
 ## Phasengrenzen (Produzentenstufe): ab P3 (Bulldozer) Maschinen, ab P7 (Drohnen) spät.
 const MACHINES_FROM_TIER: int = 3
 const LATE_FROM_TIER: int = 7
@@ -50,6 +52,7 @@ const LEVEL_END: float = 0.6
 const LEVEL_DIALOG: float = 0.8
 const LEVEL_INSPECTOR: float = 0.9
 const LEVEL_FINALE: float = 0.45
+const LEVEL_MENU: float = 0.7
 
 
 static func phase_for_tier(tier: int) -> Phase:
@@ -63,7 +66,7 @@ static func phase_for_tier(tier: int) -> Phase:
 ## Lage aus dem Spielzustand. Vorrang: keine Partie, Ende, Dialog, Finale, Prüfer, Spiel.
 static func context_for(snap: AudioMix.Snapshot) -> Context:
 	if not snap.running:
-		return Context.SILENT
+		return Context.MENU if snap.title_menu else Context.SILENT
 	if snap.finished:
 		return Context.ENDED
 	if snap.dialog_open:
@@ -80,6 +83,8 @@ static func pool(ctx: Context, phase: Phase) -> PackedStringArray:
 	match ctx:
 		Context.DIALOG:
 			return POOL_DIALOG
+		Context.MENU:
+			return POOL_MENU
 		Context.FINALE:
 			return POOL_FINALE
 		Context.INSPECTOR:
@@ -101,6 +106,8 @@ static func level(ctx: Context, progress: float) -> float:
 			return lerpf(1.0, LEVEL_END, smoothstep(LEVEL_THIN_FROM, 1.0, progress))
 		Context.DIALOG:
 			return LEVEL_DIALOG
+		Context.MENU:
+			return LEVEL_MENU
 		Context.INSPECTOR:
 			return LEVEL_INSPECTOR
 		Context.FINALE:

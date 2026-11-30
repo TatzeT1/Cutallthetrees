@@ -122,10 +122,12 @@ func test_new_game_states() -> void:
 	assert_eq(tree.status("p3", fmt).state, SkillTree.State.HIDDEN)
 	assert_eq(tree.status(SkillTree.HQ_ID, fmt).state, SkillTree.State.OWNED)
 	assert_eq(tree.status("firewood", fmt).state, SkillTree.State.OWNED, "Brennholz von Beginn")
+	# M5.6b: Leiter je Stufe der Voraussetzung ein Knoten; der erste mit Zahnstocher bis Brotmesser.
 	var tools: SkillTree.Status = tree.status(SkillTree.TOOLS_ID, fmt)
-	assert_eq(tools.level, 1)
-	assert_eq(tools.max_level, defs.tools.size())
-	assert_eq(tools.next_id, "k2")
+	assert_eq(tools.level, 1, "Zahnstocher von Anfang an")
+	assert_eq(tools.max_level, tree.node(SkillTree.TOOLS_ID).refs.size())
+	assert_eq(tools.next_id, "craft_scissors")
+	assert_eq(tools.state, SkillTree.State.AVAILABLE, "0 $: noch nicht bezahlbar")
 	assert_eq(tree.status("p1_rank", fmt).state, SkillTree.State.LOCKED, "erst 1 × P1")
 	assert_null(tree.status("unbekannt", fmt))
 
@@ -149,11 +151,57 @@ func test_state_transitions_on_purchase() -> void:
 	assert_eq(rank.state, SkillTree.State.LOCKED, "m2 erst ab 10 × P1")
 	assert_true(rank.is_visible() and rank.has_progress())
 	assert_eq(rank.req_count, 10)
-	assert_eq(tree.buy("tools").tag, "tool:k2")
+	assert_eq(tree.buy("tools").tag, "tool:craft_scissors")
 	assert_eq(state.tool_level, 1)
 	state.capital = 0.0
 	assert_eq(tree.status("p1", fmt).state, SkillTree.State.OWNED, "Bestand, nicht bezahlbar")
 	assert_null(tree.buy("p2"), "zu teuer")
+
+
+## M5.6b: Die Werkzeug-Leiter verteilt sich nach ihren Voraussetzungen auf mehrere Rang-Knoten
+## im Pfad „Fuhrpark & Werkzeug“; jeder Knoten kauft nur, wenn das nächste Werkzeug in ihm liegt,
+## und nur bei erfüllter Voraussetzung.
+func test_tool_ladder_nodes_follow_requirements() -> void:
+	var tool_nodes: Array[SkillTree.SkillNode] = []
+	for n: SkillTree.SkillNode in tree.nodes():
+		if n.kind == SkillTree.KIND_TOOL:
+			tool_nodes.append(n)
+	assert_gt(tool_nodes.size(), 2, "mehrere Stufen-Knoten")
+	var all: PackedStringArray = []
+	var tier: int = -1
+	for n: SkillTree.SkillNode in tool_nodes:
+		assert_eq(n.path, SkillTree.PATH_FLEET)
+		assert_true(n.main, "auf der Hauptlinie")
+		assert_gt(n.tier, tier, "Knoten nach Stufe")
+		tier = n.tier
+		all.append_array(n.refs)
+	var ids: PackedStringArray = []
+	for t: Defs.ToolDef in defs.tools:
+		ids.append(t.id)
+	assert_eq(all, ids, "alle Werkzeuge in Leiter-Reihenfolge")
+	var saw_node: SkillTree.SkillNode = tool_nodes[tool_nodes.size() - 1]
+	assert_eq(saw_node.refs[saw_node.refs.size() - 1], "chainsaw")
+	state.capital = 1.0e9
+	var second: SkillTree.SkillNode = tool_nodes[1]
+	assert_null(tree.buy(second.id), "das nächste Werkzeug liegt im ersten Knoten")
+	var first: SkillTree.SkillNode = tool_nodes[0]
+	for i: int in first.refs.size() - 1:
+		assert_not_null(tree.buy(first.id), "Stufe %d" % (i + 2))
+	assert_eq(tree.status(first.id, fmt).state, SkillTree.State.OWNED, "erster Knoten voll")
+	assert_null(tree.buy(first.id))
+	var st2: SkillTree.Status = tree.status(second.id, fmt)
+	assert_eq(st2.state, SkillTree.State.LOCKED, "Voraussetzung fehlt")
+	assert_eq(st2.next_id, second.refs[0])
+	assert_ne(st2.req_key, "", "Voraussetzung angezeigt")
+	assert_null(tree.buy(second.id))
+	var req: Defs.ToolDef = defs.tools[tree.tool_index(second.refs[0])]
+	state.bought[req.req_producer] = req.req_count
+	assert_eq(tree.status(second.id, fmt).state, SkillTree.State.AFFORDABLE)
+	var before: int = tree.invested(SkillTree.PATH_FLEET)
+	assert_eq(tree.buy(second.id).tag, "tool:" + second.refs[0])
+	assert_eq(tree.invested(SkillTree.PATH_FLEET), before + 1, "zählt im Pfad")
+	assert_gt(tree.income_gain(second.id), 0.0, "nächste Stufe bringt mehr je Schlag")
+	assert_eq(tree.tool_index("unbekannt"), -1)
 
 
 func test_choice_locks_other_option() -> void:

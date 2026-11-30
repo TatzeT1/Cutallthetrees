@@ -25,9 +25,18 @@ const DEFAULT_OUT: String = "res://build/sim"
 
 const MIN: float = 60.0
 const HOUR: float = 3600.0
-## Plan 2.3: Pacing.
-const FIRST_PURCHASE_MAX_S: float = 30.0
-const FIRST_TOOL_MAX_S: float = 60.0
+## Plan 2.3: Pacing. Seit M5.6b (Werkzeug-Leiter von ganz unten, Startkapital 0) kommt der
+## erste Kauf erst nach dem ersten von Hand gefällten Baum: Er ist das erste Werkzeug-Upgrade
+## und muss binnen 3 min fallen (statt „erster Kauf < 30 s, erstes Werkzeug < 60 s“).
+const FIRST_PURCHASE_MAX_S: float = 180.0
+const FIRST_TOOL_MAX_S: float = 180.0
+## M5.6b: Der erste Baum mit dem Zahnstocher dauert 40–90 s, das zweite Werkzeug ist nach
+## höchstens 2 von Hand gefällten Bäumen bezahlbar, die Kettensäge kommt nicht vor ~30 % der
+## Spielzeit (Mid-Game), aber vor dem Nanobot-Finale.
+const FIRST_TREE_MIN_S: float = 40.0
+const FIRST_TREE_MAX_S: float = 90.0
+const UPGRADE_AFFORDABLE_MAX_TREES: float = 2.0
+const CHAINSAW_MIN_SHARE: float = 0.3
 const TIER_GAP_MIN_S: float = 10.0 * MIN
 const TIER_GAP_MAX_S: float = 20.0 * MIN
 const NO_AFFORDABLE_MAX_S: float = 3.0 * MIN
@@ -48,6 +57,9 @@ const RATE_STEP_MAX: float = 8.0
 ## Einzelne Stufen dürfen vom Mittel abweichen (Richtwert), aber nicht beliebig.
 const RATE_STEP_SINGLE_MIN: float = 3.5
 const RATE_STEP_SINGLE_MAX: float = 16.0
+## M5.6b: Die Phase P1 enthält jetzt den Aufbau aus der Handarbeit (Startkapital 0, Zahnstocher):
+## Ihr Mittel liegt niedriger, der Sprung zur Phase P2 darf deshalb größer sein.
+const RATE_STEP_FIRST_MAX: float = 25.0
 const START_RATE_MIN: float = 0.1
 const START_RATE_MAX: float = 0.8
 const RATE_AT_P10_MIN: float = 2e7
@@ -280,6 +292,48 @@ func _check_landmark_pace(defs: Defs, r: BalanceRunner.Result, p10_s: float) -> 
 	)
 
 
+## M5.6b: Spielanfang mit dem Zahnstocher und Mid-Game-Kettensäge (Profil „aktiv“).
+func _check_tool_ladder(defs: Defs, r: BalanceRunner.Result) -> void:
+	var p: String = r.profile
+	_assert(
+		p,
+		"Erster Baum mit %s nach %.1f s" % [defs.tools[0].id, r.first_tree_s],
+		r.first_tree_s >= FIRST_TREE_MIN_S and r.first_tree_s <= FIRST_TREE_MAX_S,
+		r.first_tree_s,
+		"%.0f–%.0f s" % [FIRST_TREE_MIN_S, FIRST_TREE_MAX_S]
+	)
+	if defs.tools.size() > 1:
+		_assert(
+			p,
+			(
+				"%s bezahlbar nach %.2f von Hand gefällten Bäumen (%.0f s)"
+				% [defs.tools[1].id, r.upgrade_affordable_trees, r.upgrade_affordable_s]
+			),
+			(
+				r.upgrade_affordable_trees >= 0.0
+				and r.upgrade_affordable_trees <= UPGRADE_AFFORDABLE_MAX_TREES
+			),
+			r.upgrade_affordable_trees,
+			"<= %.0f Bäume" % UPGRADE_AFFORDABLE_MAX_TREES
+		)
+	var last: Defs.ToolDef = defs.tools[defs.tools.size() - 1]
+	var at: float = r.tool_buy_s.get(last.id, -1.0)
+	var p10_s: float = r.unlock_s(defs.producers.size() - 1)
+	var share: float = at / r.total_s if r.total_s > 0.0 else -1.0
+	_assert(
+		p,
+		"%s gekauft nach %s (%.0f %% der Spielzeit)" % [last.id, _hms(at), share * 100.0],
+		at >= 0.0 and share >= CHAINSAW_MIN_SHARE and (p10_s < 0.0 or at <= p10_s),
+		share,
+		">= %.0f %%, vor P10" % (CHAINSAW_MIN_SHARE * 100.0)
+	)
+	var line: PackedStringArray = []
+	for t: Defs.ToolDef in defs.tools:
+		if r.tool_buy_s.has(t.id):
+			line.append("%s %s" % [t.id, _hms(r.tool_buy_s[t.id])])
+	print("SIM %s: Werkzeuge %s" % [p, ", ".join(line)])
+
+
 func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
 	_check_fleet(defs, r)
@@ -301,15 +355,16 @@ func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 		"Erster Kauf nach %.1f s" % r.first_purchase_s,
 		r.first_purchase_s >= 0.0 and r.first_purchase_s < FIRST_PURCHASE_MAX_S,
 		r.first_purchase_s,
-		"< 30 s"
+		"< %.0f s" % FIRST_PURCHASE_MAX_S
 	)
 	_assert(
 		p,
 		"Erstes Werkzeug-Upgrade nach %.1f s" % r.first_tool_s,
 		r.first_tool_s >= 0.0 and r.first_tool_s < FIRST_TOOL_MAX_S,
 		r.first_tool_s,
-		"< 60 s"
+		"< %.0f s" % FIRST_TOOL_MAX_S
 	)
+	_check_tool_ladder(defs, r)
 	for i: int in range(1, defs.producers.size()):
 		var a: float = r.unlock_s(i - 1)
 		var b: float = r.unlock_s(i)
@@ -323,7 +378,10 @@ func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 		)
 	_assert(
 		p,
-		"Längste Zeit ohne bezahlbares Angebot %.0f s" % r.max_no_affordable_s,
+		(
+			"Längste Zeit ohne bezahlbares Angebot %.0f s (bis %s)"
+			% [r.max_no_affordable_s, _hms(r.max_no_affordable_at_s)]
+		),
 		r.max_no_affordable_s <= NO_AFFORDABLE_MAX_S,
 		r.max_no_affordable_s,
 		"<= 180 s"
@@ -347,18 +405,19 @@ func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 	var phase: PackedFloat64Array = _phase_means(r, last, _rate_column)
 	for i: int in range(1, phase.size()):
 		var ratio: float = phase[i] / maxf(phase[i - 1], 1e-9)
+		var hi: float = RATE_STEP_FIRST_MAX if i == 1 else RATE_STEP_SINGLE_MAX
 		_assert(
 			p,
 			"Baumrate Phase P%d -> P%d ×%.1f" % [i, i + 1, ratio],
-			ratio >= RATE_STEP_SINGLE_MIN and ratio <= RATE_STEP_SINGLE_MAX,
+			ratio >= RATE_STEP_SINGLE_MIN and ratio <= hi,
 			ratio,
-			"×%.1f–%.0f (einzeln)" % [RATE_STEP_SINGLE_MIN, RATE_STEP_SINGLE_MAX]
+			"×%.1f–%.0f (einzeln)" % [RATE_STEP_SINGLE_MIN, hi]
 		)
 	# Mittel über alle 9 Stufen: von der Startrate (automatische Baumrate nach 60 s,
 	# Plan 2.3 „Start ~0,4 Bäume/s“) bis zur Baumrate beim Freischalten von P10.
 	_assert(
 		p,
-		"Startrate nach 1 min %.2f Bäume/s" % r.start_rate,
+		"Startrate 1 min nach dem ersten Produzenten %.2f Bäume/s" % r.start_rate,
 		r.start_rate >= START_RATE_MIN and r.start_rate <= START_RATE_MAX,
 		r.start_rate,
 		"~0,4 (%.1f–%.1f)" % [START_RATE_MIN, START_RATE_MAX]
@@ -544,6 +603,8 @@ func _sweep(defs: Defs, name: String) -> void:
 	var hi: float = 0.0
 	var t_lo: float = INF
 	var t_hi: float = 0.0
+	var saw_lo: float = INF
+	var saw_id: String = defs.tools[defs.tools.size() - 1].id
 	for sd: Variant in seeds:
 		var prof: BalanceRunner.Profile = BalanceRunner.make_profile(name)
 		prof.rng_seed = sd as int
@@ -567,7 +628,20 @@ func _sweep(defs: Defs, name: String) -> void:
 		hi = maxf(hi, at.progress)
 		t_lo = minf(t_lo, r.total_s)
 		t_hi = maxf(t_hi, r.total_s)
+		var saw_s: float = r.tool_buy_s.get(saw_id, -1.0)
+		saw_lo = minf(saw_lo, saw_s / r.total_s if saw_s >= 0.0 and r.total_s > 0.0 else -1.0)
 	var tag: String = "%d Seeds" % seeds.size()
+	if name == "aktiv":
+		_assert(
+			name,
+			(
+				"Streuung (%s): %s frühestens bei %.0f %% der Spielzeit"
+				% [tag, saw_id, saw_lo * 100.0]
+			),
+			saw_lo >= CHAINSAW_MIN_SHARE,
+			saw_lo,
+			">= %.0f %%" % (CHAINSAW_MIN_SHARE * 100.0)
+		)
 	_assert(
 		name,
 		(

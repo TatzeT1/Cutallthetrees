@@ -14,10 +14,20 @@ extends Node
 ## Cartoon-HUD (M5.5 Teil 5, Konzept 8.2): Kontext-Hinweise aus [HudModel], Kompass-Marken,
 ## Höhe und Tempo im Fahrzeug; Schnellkauf (Q), Ereignis-Aktion (F), Quartalsbericht als
 ## Toast mit Taste J (öffnet sich von selbst nur zu Fuß nach 5 s ohne Eingabe).
+## Esc-Menü (M5.6b, [PauseMenu]): Weiterspielen, Speichern, Einstellungen, Zum Hauptmenü
+## (speichert vorher), Beenden. Hauptmenü und Beenden übernimmt die Wurzel-Szene [App] über die
+## Signale [signal main_menu_requested] und [signal quit_requested]; läuft die Spielszene allein
+## (Tests, Werkzeuge), wechselt sie selbst nach `scenes/app.tscn`.
+
+## Esc-Menü: zurück ins Hauptmenü (die Wurzel-Szene sichert und wechselt).
+signal main_menu_requested
+## Esc-Menü: Spiel beenden.
+signal quit_requested
 
 const ICON_CAPITAL: Texture2D = preload("res://assets/icons/capital.svg")
 const ICON_TREE: Texture2D = preload("res://assets/icons/tree.svg")
 const ICON_INSPECTOR: Texture2D = preload("res://assets/icons/inspector.svg")
+const APP_SCENE: String = "res://scenes/app.tscn"
 const COLOR_MONEY: Color = Color(1.0, 0.86, 0.45)
 const COLOR_EVENT: Color = Color(0.62, 0.9, 0.55)
 ## Einführung nur, solange weniger als so viele Bäume gefallen sind (frische Partie).
@@ -62,7 +72,8 @@ var _intro_tree_opened: bool = false
 @onready var ticker_bar: TickerBubble = $UI/NewsTicker
 @onready var vignette: FinaleVignette = $UI/FinaleVignette
 @onready var end_screen: EndScreen = $UI/EndScreen
-@onready var settings_menu: SettingsMenu = $UI/SettingsMenu
+@onready var pause_menu: PauseMenu = $UI/PauseMenu
+@onready var settings_menu: SettingsMenu = pause_menu.settings
 @onready var tree_view: SkillTreeView = $UI/SkillTree
 
 
@@ -90,11 +101,13 @@ func _ready() -> void:
 	]
 	end_screen.viewing_changed.connect(_on_end_viewing_changed)
 	end_screen.new_game_requested.connect(_on_new_game_requested)
-	settings_menu.can_open = _menu_allowed
-	settings_menu.opened.connect(_block_world)
-	settings_menu.closed.connect(_on_dialog_closed)
+	pause_menu.can_open = _menu_allowed
+	pause_menu.opened.connect(_block_world)
+	pause_menu.closed.connect(_on_dialog_closed)
+	pause_menu.save_requested.connect(save_game)
+	pause_menu.main_menu_requested.connect(request_main_menu)
+	pause_menu.quit_requested.connect(_on_quit_pressed)
 	settings_menu.quality_changed.connect(world.apply_quality)
-	_wire_save_slots()
 	_build_fleet_ui()
 	_build_overview()
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
@@ -182,47 +195,45 @@ func _on_end_viewing_changed(viewing: bool) -> void:
 	world.input_enabled = viewing
 
 
-## Spielstand-Plätze im Menü (Konzept 0c.6) mit dem GameManager verbinden.
-func _wire_save_slots() -> void:
-	var p: SaveSlotsPanel = settings_menu.save_slots
-	settings_menu.saves_opened.connect(_refresh_slots)
-	p.load_requested.connect(
-		func(slot: int) -> void:
-			GameManager.switch_slot(slot)
-			_after_slot_change()
-	)
-	p.save_requested.connect(
-		func(slot: int) -> void:
-			GameManager.save_to_slot(slot)
-			_refresh_slots()
-	)
-	p.delete_requested.connect(
-		func(slot: int) -> void:
-			var restart: bool = slot == SaveManager.active_slot
-			GameManager.delete_slot(slot)
-			if restart:
-				_after_slot_change()
-			else:
-				_refresh_slots()
-	)
-	p.new_game_requested.connect(
-		func() -> void:
-			GameManager.start_new_player_game()
-			_after_slot_change()
-	)
+## Spielerposition und Welt in den Spielstand übernehmen (vor jedem Speichern von Hand).
+func sync_before_save() -> void:
+	if GameManager.is_running():
+		world.sync()
 
 
-func _refresh_slots() -> void:
-	if GameManager.defs != null:
-		settings_menu.save_slots.refresh(
-			SaveManager.slots.infos(GameManager.defs), SaveManager.active_slot
+## Esc-Menü „Speichern“: sofort auf den aktiven Platz; Rückmeldung im Menü. OK oder Fehler.
+func save_game() -> Error:
+	sync_before_save()
+	var err: Error = GameManager.save_now()
+	if err == OK:
+		var t: Dictionary = Time.get_time_dict_from_system()
+		pause_menu.set_status(
+			tr("PAUSE_SAVED") % [SaveManager.active_slot, t.get("hour", 0), t.get("minute", 0)]
 		)
+	else:
+		pause_menu.set_status(tr("PAUSE_SAVE_FAILED"))
+	return err
 
 
-## Nach Laden/Neuem Spiel: Menü zu, zurück in die Welt.
-func _after_slot_change() -> void:
-	_refresh_slots()
-	settings_menu.close()
+## Esc-Menü „Zum Hauptmenü“: Die Wurzel-Szene sichert und wechselt. Ohne sie (Spielszene allein
+## gestartet) sichert die Szene selbst und lädt `scenes/app.tscn`.
+func request_main_menu() -> void:
+	if not main_menu_requested.get_connections().is_empty():
+		main_menu_requested.emit()
+		return
+	process_mode = Node.PROCESS_MODE_DISABLED
+	sync_before_save()
+	GameManager.leave_to_menu()
+	get_tree().change_scene_to_file.call_deferred(APP_SCENE)
+
+
+func _on_quit_pressed() -> void:
+	if not quit_requested.get_connections().is_empty():
+		quit_requested.emit()
+		return
+	sync_before_save()
+	GameManager.shutdown("quit")
+	AudioManager.quit_tree(0)
 
 
 func _on_new_game_requested() -> void:
@@ -290,7 +301,7 @@ func _on_dialog_closed() -> void:
 		and not offline_dialog.visible
 		and not quarterly_dialog.visible
 		and (not end_screen.visible or end_screen.phase() == EndScreen.Phase.VIEWING)
-		and not settings_menu.visible
+		and not pause_menu.visible
 		and not tree_view.is_open
 		and not overview.is_open
 		and not vehicle_wheel.visible
@@ -304,7 +315,7 @@ func _exit_tree() -> void:
 	get_viewport().disable_3d = false
 
 
-## Das Einstellungsmenü (Esc) darf nicht über anderen Dialogen und nicht im Benchmark aufgehen;
+## Das Esc-Menü darf nicht über anderen Dialogen und nicht im Benchmark aufgehen;
 ## bei offener Wachstumsstrategie oder offenem Klemmbrett schließt Esc diese.
 func _menu_allowed() -> bool:
 	return (
@@ -320,7 +331,7 @@ func _menu_allowed() -> bool:
 func _overlay_allowed() -> bool:
 	return (
 		_menu_allowed()
-		and not settings_menu.visible
+		and not pause_menu.visible
 		and not vehicle_wheel.visible
 		and not travel_menu.visible
 		and GameManager.is_running()
@@ -330,7 +341,7 @@ func _overlay_allowed() -> bool:
 
 ## Für die Musik (Fahrstuhlmusik in Dialogen und Menüs).
 func _any_dialog_open() -> bool:
-	return offline_dialog.visible or quarterly_dialog.visible or settings_menu.visible
+	return offline_dialog.visible or quarterly_dialog.visible or pause_menu.visible
 
 
 ## Wachstumsstrategie (Tab) oder Klemmbrett (O) auf/zu: Maus frei bzw. wieder gefangen, die
@@ -357,7 +368,7 @@ func _build_overview() -> void:
 	hud.tree_pressed.connect(_on_hud_tree_pressed)
 	hud.overview_pressed.connect(_on_hud_overview_pressed)
 	hud.settings_pressed.connect(_on_hud_settings_pressed)
-	$UI.move_child(settings_menu, -1)
+	$UI.move_child(pause_menu, -1)
 
 
 func _on_hud_tree_pressed() -> void:
@@ -371,8 +382,8 @@ func _on_hud_overview_pressed() -> void:
 
 
 func _on_hud_settings_pressed() -> void:
-	if _menu_allowed() and not settings_menu.visible:
-		settings_menu.open()
+	if _menu_allowed() and not pause_menu.visible:
+		pause_menu.open()
 
 
 func _input(event: InputEvent) -> void:
@@ -469,8 +480,8 @@ func _build_fleet_ui() -> void:
 	travel_menu.closed.connect(_on_dialog_closed)
 	travel_menu.travel.connect(_on_travel)
 	world.fleet.notice.connect(_on_fleet_notice)
-	# Das Einstellungsmenü bleibt die oberste Ebene.
-	$UI.move_child(settings_menu, -1)
+	# Das Esc-Menü bleibt die oberste Ebene.
+	$UI.move_child(pause_menu, -1)
 
 
 ## Fahrzeug-Rad und Dienstreise nur im laufenden Spiel ohne andere Dialoge.
@@ -478,7 +489,7 @@ func _fleet_ui_allowed() -> bool:
 	return (
 		_menu_allowed()
 		and world.input_enabled
-		and not settings_menu.visible
+		and not pause_menu.visible
 		and GameManager.is_running()
 		and not GameManager.session.is_finished()
 	)
