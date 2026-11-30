@@ -15,6 +15,9 @@ extends RefCounted
 ## langen Offline-Pause mit vielen Wahrzeichen).
 const MAX_QUEUE: int = 8
 
+## Ticker-Meldung beim Umzug des Feldbüros.
+const OFFICE_TICKER_KEY: String = "TICKER_FIELD_OFFICE_MOVED"
+
 var _defs: Defs
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _queue: PackedStringArray = []
@@ -88,3 +91,55 @@ func _remember(key: String) -> void:
 	var keep: int = maxi(_defs.ticker.recent_memory, 1)
 	if _recent.size() > keep:
 		_recent = _recent.slice(_recent.size() - keep)
+
+
+## Vorrangmeldungen des Tickers aus einem Ereignis (Regel R9).
+func push_for_event(e: Dictionary) -> void:
+	match GameEvent.type_of(e):
+		GameEvent.LANDMARK:
+			var lm: Defs.LandmarkDef = _landmark(GameEvent.text(e, "id"))
+			if lm != null:
+				push(lm.ticker_key)
+		GameEvent.SPECIES, GameEvent.RATE_NOTICE, GameEvent.FORESTRY:
+			for key: String in GameEvent.texts(e, "keys"):
+				push(key)
+		GameEvent.REPORT:
+			push(_defs.quarterly.ticker_key)
+		GameEvent.RESISTANCE:
+			var old: Defs.ResistanceKindDef = _defs.get_resistance_kind(GameEvent.text(e, "ended"))
+			if old != null and old.settled_ticker_key != "":
+				push(old.settled_ticker_key)
+			var cur: Defs.ResistanceKindDef = _defs.get_resistance_kind(
+				GameEvent.text(e, "started")
+			)
+			if cur != null and cur.ticker_key != "":
+				push(cur.ticker_key)
+		GameEvent.FINALE_STARTED:
+			if _defs.finale.start_ticker_key != "":
+				push(_defs.finale.start_ticker_key)
+		GameEvent.FINALE_SHUTDOWN:
+			if _defs.finale.shutdown_ticker_key != "":
+				push(_defs.finale.shutdown_ticker_key)
+		GameEvent.OFFICE_MOVED:
+			push(OFFICE_TICKER_KEY)
+		GameEvent.PURCHASED:
+			# Werkzeug-Leiter (M5.6b): jede Stufe hat ihre eigene Meldung.
+			var what: String = GameEvent.text(e, "what")
+			if what.begins_with(ShopModel.KIND_TOOL + ":"):
+				var t: Defs.ToolDef = _tool(what.substr(ShopModel.KIND_TOOL.length() + 1))
+				if t != null and t.ticker_key != "":
+					push(t.ticker_key)
+
+
+func _tool(id: String) -> Defs.ToolDef:
+	for t: Defs.ToolDef in _defs.tools:
+		if t.id == id:
+			return t
+	return null
+
+
+func _landmark(id: String) -> Defs.LandmarkDef:
+	for lm: Defs.LandmarkDef in _defs.landmarks:
+		if lm.id == id:
+			return lm
+	return null

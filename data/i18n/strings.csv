@@ -795,3 +795,80 @@ WOOD_FELLED,+%s fm %s,+%s m³ %s
 TICKER_FORESTRY_1,Nachhaltigkeitsbericht: Auf den gerodeten Flächen wächst Wald nach. Er wird zur Wiedervorlage gepflanzt.,Sustainability report: The cleared land is growing back. Scheduled for re-harvest.
 TICKER_FORESTRY_2,Konzession vollständig bewirtschaftet. Die nächste Rotation beginnt im Nachwuchs.,Concession fully utilised. The next rotation starts on the regrowth.
 TICKER_FORESTRY_3,Letzte Rotation: Nachpflanzen gilt ab sofort als Kostenstelle ohne Ertrag.,Final rotation: replanting is now classified as a cost centre without return.
+ITEM_LOG_NAME,Stamm,Log
+ITEM_DEBARKED_NAME,Rundholz,Debarked log
+ITEM_BARK_NAME,Rinde,Bark
+ITEM_PLANKS_NAME,Bretter,Planks
+ITEM_CHIPS_NAME,Hackschnitzel,Wood chips
+ITEM_GLUE_NAME,Leim,Glue
+ITEM_CHAIR_NAME,Sitzlösung S-1 (roh),Seating Unit S-1 (raw)
+ITEM_TABLE_NAME,Ablagefläche T-2 (roh),Surface Module T-2 (raw)
+ITEM_CABINET_NAME,Stauraum-Modul K-3 (roh),Storage Unit K-3 (raw)
+ITEM_FINE_CHAIR_NAME,"Sitzlösung S-1, Edelholz","Seating Unit S-1, Premium Hardwood"
+ITEM_FINE_TABLE_NAME,"Ablagefläche T-2, Edelholz","Surface Module T-2, Premium Hardwood"
+ITEM_FINE_CABINET_NAME,"Stauraum-Modul K-3, Edelholz","Storage Unit K-3, Premium Hardwood"
+ITEM_PAPER_NAME,Papier,Paper
+ITEM_LEASE_NAME,Pachtvertrag,Lease agreement
+ITEM_ASH_NAME,Asche,Ash
+ITEM_CO2CERT_NAME,CO₂-Zertifikat,Carbon certificate
+ITEM_PELLETS_NAME,Pellets,Pellets
+ITEM_CHARCOAL_NAME,Holzkohle,Charcoal
+ITEM_BRIQUETTES_NAME,Presskohle,Briquettes
+ITEM_MINING_RIGHT_NAME,Schürfrecht,Mining right
+ITEM_WOOD_OIL_NAME,Holzöl,Wood oil
+ITEM_RAW_GAS_NAME,Pyrolyse-Rohgas,Raw pyrolysis gas
+ITEM_PYROGAS_NAME,Pyrolysegas,Pyrolysis gas
+ITEM_SEEDLING_NAME,Ausgleichssetzling,Offset seedling
+ITEM_SPECIES_PT_NAME,Biodiversitätspunkt,Biodiversity point
+ITEM_FUTURE_NAME,Regenwald-Future,Rainforest future
+ITEM_DIESEL_NAME,Diesel,Diesel
+PART_INTAKE_NAME,Holzannahme,Log intake
+PART_INTAKE_DESC,"Hier kommt der Wald an. In Stämmen, gezählt nach Konzernstatistik.","Where the forest checks in. One log at a time, counted by corporate statistics."
+PART_DOCK_NAME,Verladerampe,Loading dock
+PART_BELT_NAME,Förderband,Conveyor belt
+PART_SPLITTER_NAME,Weiche,Splitter
+PART_SPLITTER_OVERFLOW_NAME,Überlaufweiche,Overflow splitter
+PART_MERGER_NAME,Zusammenführung,Merger
+PART_FUEL_BUNKER_NAME,Diesel-Tanklager,Diesel depot
+PART_FUEL_BUNKER_DESC,"Wird vom Tankwagen befüllt. Der Liefervertrag regelt, wie oft.",Filled by tanker. How often is a matter for the supply contract.
+PART_SAWMILL_NAME,Sägewerk,Sawmill
+PART_SAWMILL_DESC,"Macht aus einem Stamm Bretter. Die Späne sind ein Nebenprodukt, offiziell.","Turns one log into planks. The chips are a by-product, officially."
+PART_DEBARKER_NAME,Entrinder,Debarker
+PART_DEBARKER_DESC,"Schält den Stamm. Die Rinde wird verwertet, nicht vermisst.","Peels the log. The bark gets recycled, not mourned."
+PART_GLUE_KITCHEN_NAME,Leimküche,Glue kitchen
+PART_GLUE_KITCHEN_DESC,"Rinde, ausgekocht. Hundert Prozent natürliche Bindung.","Bark, boiled down. One hundred percent natural bonding."
+PART_CARPENTRY_NAME,Tischlerei,Joinery
+PART_CARPENTRY_DESC,Bretter und Leim ergeben Möbel. Die Stückliste ergibt den Namen.,Planks plus glue make furniture. The parts list makes the name.
+PART_PAINT_NAME,Lackiererei,Finishing line
+PART_PAINT_DESC,Edelholz-Optik in drei Schichten. Die vierte ist Marketing.,Premium hardwood look in three coats. The fourth coat is marketing.
+PART_PULP_NAME,Papiermühle,Paper mill
+PART_PULP_DESC,Späne werden Papier. Papier wird Vertrag.,Chips become paper. Paper becomes contracts.
+PART_PRINT_NAME,Druckerei,Print shop
+PART_PRINT_DESC,"Druckt Wertpapiere. Die Zutat am Seiteneingang entscheidet, welche.",Prints securities. The ingredient at the side intake decides which kind.
+PART_CHARCOAL_KILN_NAME,Köhlerofen,Charcoal kiln
+PART_CHARCOAL_KILN_DESC,Kohlevorkommen im eigenen Ofen erschlossen. Fördergenehmigung folgt.,"Coal deposits developed in-house, in a kiln. Permits to follow."
+PART_BRIQUETTE_PRESS_NAME,Brikettpresse,Briquette press
+PART_BRIQUETTE_PRESS_DESC,Presskohle. Fossil im Abgang.,Pressed coal. Fossil on the finish.
+PART_PELLET_NAME,Pelletpresse,Pellet press
+PART_PELLET_DESC,Rinde und Späne in handlicher Form. Wahlweise verkaufen oder verheizen.,"Bark and chips in a handy format. Sell them or burn them, dealer's choice."
+PART_PYROLYSIS_PLANT_NAME,Pyrolyse-Anlage,Pyrolysis plant
+PART_PYROLYSIS_PLANT_DESC,Synthetisches Rohöl aus nachwachsenden Quellen. Sie wachsen nach. Irgendwo.,Synthetic crude from renewable sources. They do grow back. Somewhere.
+PART_GAS_HOLDER_NAME,Gasometer,Gas holder
+PART_GAS_HOLDER_DESC,"Pyrolysegas, übergangsweise gespeichert.","Pyrolysis gas, stored on a transitional basis."
+PART_NURSERY_NAME,Ausgleichsbaumschule,Offset nursery
+PART_NURSERY_DESC,"Setzlinge aus Sägespänen, gepresst. Gelten als gepflanzt.",Seedlings pressed from sawdust. Deemed planted.
+PART_BOURSE_NAME,Waldbörse,Forest exchange
+PART_BOURSE_DESC,"Handelt Wald, der noch steht. Noch.",Trades forest that is still standing. For now.
+PART_POWER_WOOD_NAME,Heizwerk,Wood-fired plant
+PART_POWER_WOOD_DESC,100 % Holz aus der Region. Die Region sind wir.,100 % locally sourced wood. We are the locality.
+PART_POWER_DIESEL_NAME,Diesel-Aggregat,Diesel generator
+PART_POWER_DIESEL_DESC,"Kompakt, laut, zuverlässig. Läuft, solange der Tankwagen kommt.","Compact, loud, dependable. Runs as long as the tanker shows up."
+PART_POWER_COAL_NAME,Kohlekraftwerk,Coal power station
+PART_POWER_COAL_DESC,Brückentechnologie seit 1890. Die Brücke ist aus Holz.,Bridge technology since 1890. The bridge is made of wood.
+PART_POWER_OIL_NAME,Ölkraftwerk,Oil power station
+PART_POWER_OIL_DESC,Verbrennt Holzöl ohne Asche. Und ohne Fragen.,"Burns wood oil, no ash. No questions either."
+PART_POWER_GAS_NAME,Gasturbine,Gas turbine
+PART_POWER_GAS_DESC,Übergangsweise sauber. Der Übergang ist unbefristet.,Clean for a transitional period. The period has no end date.
+PART_POWER_MEGABLOCK_NAME,Großblock,Mega power block
+PART_POWER_MEGABLOCK_DESC,Energiepartner des Waldes. Der Wald wurde nicht gefragt.,The forest's energy partner. The forest was not consulted.
+TICKER_FACTORY_GRANTED,Werk schlüsselfertig übergeben. Die Abnahme erfolgte in Ihrer Abwesenheit.,Plant handed over turnkey. Acceptance took place in your absence.

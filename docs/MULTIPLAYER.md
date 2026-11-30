@@ -107,7 +107,7 @@ Der Core kennt eine Menge von Spielern (`PlayerState`, Schlüssel = Spieler-ID).
 
 | Topf | Inhalt | Wo | Im Spielstand | Im Netz |
 |---|---|---|---|---|
-| **Konzern/Welt** (geteilt) | Kapital, Fortschritt, Produzenten, Upgrades, Weichen, Werkzeugstufe, Veredelung, Fuhrpark-Besitz, Fahrzeug-Instanzen, Werk (Layout, Losgröße), von Hand gefällte Bäume, Schneisen, liegende Stämme, planierter Boden, Fundamente, Bauten, Ereignis-Timer samt Ort, Finale, Wahrzeichen, Quartale, Zufallszustand, Feldbüro | `GameState` | ja | Host an alle |
+| **Konzern/Welt** (geteilt) | Kapital, Fortschritt, Produzenten, Upgrades, Weichen, Werkzeugstufe, Veredelung, Fuhrpark-Besitz, Fahrzeug-Instanzen, Werk (Layout, Werksnorm, Blaupausen; seit M5.7 ohne Losgröße), Waldbörse-Wetten samt RNG, von Hand gefällte Bäume, Schneisen, liegende Stämme, planierter Boden, Fundamente, Bauten, Ereignis-Timer samt Ort, Finale, Wahrzeichen, Quartale, Zufallszustand, Feldbüro | `GameState` | ja | Host an alle |
 | **Spieler** | ID, Anzeigename, Position, Blick, Sitzplatz, Rückentrage, angefangene Kerbe, eigene Zähler (Schläge, selbst gefällt) | `PlayerState` in `GameState.players` | ja | eigener Körper: Client an Host; alles andere: Host an alle |
 | **Client** | Kaufmodus, offene Menüs, Sprache, Lautstärken, gleitender Ursprung, Füllmeldungen des Tickers, Partikel, Kamera-Wackler, Telemetrie | Nodes bzw. `settings.cfg` | nein | nie |
 
