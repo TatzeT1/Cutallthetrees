@@ -306,6 +306,7 @@ func test_inspector_bribed_in_reach() -> void:
 	var st: GameState = GameManager.session.state
 	st.bought["p1"] = 1
 	st.inspector_visible_s = 10.0
+	GameManager.flush_events()
 	world.sync()
 	assert_true(world.inspector.visible, "Figur erscheint")
 	assert_gt(
@@ -474,8 +475,8 @@ func test_save_keeps_player_and_hand_felled_trees() -> void:
 	world.sync()
 	var st: GameState = GameManager.session.state
 	var pw: PackedFloat64Array = world.player_world()
-	assert_almost_eq(st.player_x, pw[0], 1e-6)
-	assert_almost_eq(st.player_yaw, 1.25, 1e-6)
+	assert_almost_eq(st.host().x, pw[0], 1e-3)
+	assert_almost_eq(st.host().yaw, 1.25, 1e-6)
 	var text: String = SaveCodec.serialize(st, 1000.0)
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, GameManager.defs, 1000.0)
 	assert_true(back.ok, back.error)

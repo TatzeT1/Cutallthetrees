@@ -8,7 +8,10 @@ extends RefCounted
 ## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
 ## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 4
+## Startwert des Ereignis-Zufalls eines neuen Spiels (R5: nicht aus der Uhr; Zustand im
+## Spielstand). Tools und Tests setzen eigene Seeds über [method reseed].
+const DEFAULT_RNG_SEED: int = 0x4B41484C
 ## Größter Betrag einer Spieler-Koordinate beim Laden (m; weit jenseits des Amazonas).
 const MAX_COORD: float = 1.0e7
 ## Obergrenze für Stückzahlen beim Laden (Schutz vor absurden Werten).
@@ -74,30 +77,130 @@ var report_prev_felled: float = 0.0
 ## Bereits gemeldete Raten-Meldungen ([member Defs.ReportingDef.rate_notices]). -1 = noch
 ## nicht eingerichtet (älterer Spielstand; wird beim Start still nachgetragen).
 var rate_notice_level: int = 0
-## Spieler in der freien Welt (M5.5, Version 2): Füße in Weltmetern und Blickrichtung (rad).
-var player_x: float = 0.0
-var player_z: float = 0.0
-var player_yaw: float = 0.0
+## Spieler (M5.6, Version 3, `docs/MULTIPLAYER.md` R3/R10): Spieler-ID -> [PlayerState];
+## [member host_player] ist die ID des Hosts (im Einzelspiel der einzige Spieler).
+var players: Dictionary[String, PlayerState] = {}
+var host_player: String = PlayerState.DEFAULT_ID
+## Fahrzeug-Instanzen (Instanz-ID -> [VehicleInstance]) und die nächste freie Nummer.
+var vehicles: Dictionary[String, VehicleInstance] = {}
+var next_vehicle: int = 1
+## Welt-Seed (Waldlayout, Gelände, Muster; [constant ForestState.DEFAULT_SEED]).
+var world_seed: int = ForestState.DEFAULT_SEED
+## Konzessions-Erweiterungen (Konzept 0d.5, vorbereitet: ein späterer Skill erhöht den Wert;
+## [method Concession.world_trees]).
+var concession_expansions: int = 0
+## Ganzzahliger Simulations-Takt (10 Hz, R8) und laufende Nummer der Ereignisse (R9).
+var sim_tick: int = 0
+var event_seq: int = 0
+## Ereignis-Zufall (Abstände, Widerstandsart) samt laufendem Zustand (R5). Die Simulation der
+## Partie benutzt genau diesen Generator ([member Simulation.rng]).
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## Umweltprüfer in der Welt (R3/R5): Ort (Weltmeter), Blickrichtung und Bezugsspieler, gesetzt
+## beim Erscheinen; [member inspector_count] zählt die Auftritte (Hash-Eingabe für den Ort).
+var inspector_x: float = 0.0
+var inspector_z: float = 0.0
+var inspector_yaw: float = 0.0
+var inspector_player: String = ""
+var inspector_count: int = 0
 ## Von Hand gefällte Bäume abseits der Front ([HandFelled]).
 var hand: HandFelled = HandFelled.new()
-## Fuhrpark (M5.5 Teil 3, [Fleet]): besessene Fahrzeuge in Kaufreihenfolge, abgestellte
-## Fahrzeuge (ID -> [x, z, Gier] in Weltmetern), das Fahrzeug, in dem der Spieler sitzt
-## ("" = zu Fuß), der Rodungsradius, an dem das Feldbüro steht (0 = noch keins), und seine
-## Richtung vom Ursprung (rad, eine Hauptstraße).
+## Fuhrpark (M5.5 Teil 3, [Fleet]): vom Konzern besessene Modelle in Kaufreihenfolge (die
+## Instanzen stehen in [member vehicles]), der Rodungsradius, an dem das Feldbüro steht (0 =
+## noch keins), und seine Richtung vom Ursprung (rad, eine Hauptstraße).
 var fleet_owned: PackedStringArray = []
-var fleet_parked: Dictionary[String, PackedFloat64Array] = {}
-var player_vehicle: String = ""
 var field_office_rho: float = 0.0
 var field_office_angle: float = 0.0
 
 
 ## Neuer Spielstand mit den Startwerten aus den Defs.
-static func new_game(defs: Defs) -> GameState:
+## [param host_id] = Spieler-ID des Hosts.
+static func new_game(defs: Defs, host_id: String = PlayerState.DEFAULT_ID) -> GameState:
 	var s: GameState = GameState.new()
 	s.capital = defs.start_capital
 	s.inspector_next_s = defs.inspector.interval_min_s
 	s.resistance_next_s = defs.resistance.first_after_s
+	s.host_player = host_id if PlayerState.is_valid_id(host_id) else PlayerState.DEFAULT_ID
+	s.players.clear()
+	s.ensure_host()
 	return s
+
+
+func _init() -> void:
+	rng.seed = DEFAULT_RNG_SEED
+	ensure_host()
+
+
+## Setzt den Ereignis-Zufall neu (Tools, Tests, Simulator-Profile).
+func reseed(p_seed: int) -> void:
+	rng.seed = p_seed
+
+
+## Legt den Host-Spieler an, falls er fehlt (ältere oder handgebaute Stände).
+func ensure_host() -> void:
+	if not PlayerState.is_valid_id(host_player):
+		host_player = PlayerState.DEFAULT_ID
+	if not players.has(host_player):
+		players[host_player] = PlayerState.create(host_player)
+
+
+## Spieler [param id] oder null.
+func player(id: String) -> PlayerState:
+	return players.get(id, null)
+
+
+## Der Host-Spieler (legt ihn bei Bedarf an).
+func host() -> PlayerState:
+	ensure_host()
+	return players[host_player]
+
+
+## Summe der angefangenen Kerben aller Spieler (fehlt dem Muster, [HandFelled]).
+func notch_total() -> float:
+	var n: float = 0.0
+	for p: PlayerState in players.values():
+		n += p.notch
+	return n
+
+
+## Stand der Front fürs Muster (C ohne Hand-Fällungen und Kerben, Ä) ohne Zustandsänderung
+## ([method HandFelled.pattern_value]); [param conc] rechnet die Statistik in Weltbäume um.
+func pattern_view(conc: Concession) -> float:
+	return hand.pattern_value(conc.world_felled(felled), notch_total())
+
+
+## Fahrzeug-Instanz [param id] oder null.
+func vehicle(id: String) -> VehicleInstance:
+	return vehicles.get(id, null)
+
+
+## Instanz-IDs sortiert (stabile Reihenfolge für Spielstand, Hash und Darstellung).
+func vehicle_ids() -> PackedStringArray:
+	var ids: PackedStringArray = PackedStringArray(vehicles.keys())
+	ids.sort()
+	return ids
+
+
+## Zustands-Hash (`docs/MULTIPLAYER.md` 4.8): SHA-256 über die kanonische Serialisierung der
+## Töpfe Konzern/Welt und Spieler (sortierte Schlüssel, volle Genauigkeit). Ausgenommen sind
+## die Körper (Position und Blick der Spieler, Lage besetzter Fahrzeuge; meldet der Client
+## selbst) und die Speicherzeit.
+func digest() -> String:
+	var d: Dictionary = to_dict()
+	d.erase("last_saved_unix")
+	var pl: Dictionary = d["players"]
+	for id: Variant in pl:
+		var pd: Dictionary = pl[id]
+		pd.erase("x")
+		pd.erase("z")
+		pd.erase("yaw")
+	var veh: Array = d["vehicles"]
+	for e: Variant in veh:
+		var a: Array = e
+		if (a[5] as String) != "":
+			a[2] = 0.0
+			a[3] = 0.0
+			a[4] = 0.0
+	return JSON.stringify(d, "", true, true).sha256_text()
 
 
 ## Gekaufte Einheiten eines Produzenten.
@@ -127,7 +230,9 @@ func to_dict() -> Dictionary:
 		bought_out[k] = bought[k]
 	var produced_out: Dictionary = {}
 	for k: String in produced:
-		produced_out[k] = produced[k]
+		# Wie beim Laden: nur positive Bestände (sonst wiche der Hash nach dem Rundlauf ab).
+		if produced[k] > 0.0:
+			produced_out[k] = produced[k]
 	var ids: PackedStringArray = []
 	for k: String in upgrades:
 		ids.append(k)
@@ -183,23 +288,68 @@ func to_dict() -> Dictionary:
 			"prev_felled": report_prev_felled,
 			"rate_level": rate_notice_level,
 		},
-		"player": {"x": player_x, "z": player_z, "yaw": player_yaw, "vehicle": player_vehicle},
+		"host_player": host_player,
+		"players": _players_dict(),
+		"vehicles": _vehicles_array(),
+		"world": {"seed": world_seed, "expansions": concession_expansions},
+		"sim":
+		{
+			"tick": sim_tick,
+			"event_seq": event_seq,
+			"rng_seed": _hex64(rng.seed),
+			"rng_state": _hex64(rng.state),
+			"next_vehicle": next_vehicle,
+		},
+		"inspector_at":
+		{
+			"x": inspector_x,
+			"z": inspector_z,
+			"yaw": inspector_yaw,
+			"player": inspector_player,
+			"count": inspector_count,
+		},
 		"hand_felled": hand.to_dict(),
 		"fleet": _fleet_dict(),
 	}
+
+
+func _players_dict() -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in players:
+		out[id] = players[id].to_dict()
+	return out
+
+
+func _vehicles_array() -> Array:
+	var out: Array = []
+	for id: String in vehicle_ids():
+		out.append(vehicles[id].to_array())
+	return out
+
+
+static func _hex64(v: int) -> String:
+	var b: PackedByteArray = PackedByteArray()
+	b.resize(8)
+	b.encode_s64(0, v)
+	return b.hex_encode()
+
+
+## Ganzzahl aus [method _hex64]; [param fallback] bei kaputtem Text.
+static func _from_hex64(v: Variant, fallback: int) -> int:
+	if typeof(v) != TYPE_STRING:
+		return fallback
+	var t: String = v
+	if t.length() != 16 or not t.is_valid_hex_number(false):
+		return fallback
+	return t.hex_decode().decode_s64(0)
 
 
 func _fleet_dict() -> Dictionary:
 	var owned: Array = []
 	for id: String in fleet_owned:
 		owned.append(id)
-	var parked: Dictionary = {}
-	for id: String in fleet_parked:
-		var p: PackedFloat64Array = fleet_parked[id]
-		parked[id] = [p[0], p[1], p[2]]
 	return {
 		"owned": owned,
-		"parked": parked,
 		"office_rho": field_office_rho,
 		"office_angle": field_office_angle,
 	}
@@ -213,24 +363,6 @@ func _read_fleet(d: Dictionary) -> void:
 			var id: String = _str(v)
 			if id != "" and not fleet_owned.has(id):
 				fleet_owned.append(id)
-	var parked: Dictionary = _dict(fl, "parked")
-	for k: Variant in parked:
-		var e: Variant = parked[k]
-		if typeof(e) != TYPE_ARRAY or (e as Array).size() != 3:
-			continue
-		var arr: Array = e
-		var ok: bool = true
-		var xs: PackedFloat64Array = PackedFloat64Array()
-		for x: Variant in arr:
-			if typeof(x) != TYPE_FLOAT and typeof(x) != TYPE_INT:
-				ok = false
-				break
-			var f: float = x
-			ok = ok and is_finite(f)
-			xs.append(clampf(f, -MAX_COORD, MAX_COORD) if is_finite(f) else 0.0)
-		if ok and fleet_owned.has(str(k)):
-			xs[2] = wrapf(xs[2], -PI, PI)
-			fleet_parked[str(k)] = xs
 	field_office_rho = minf(_num(fl, "office_rho"), MAX_COORD)
 	field_office_angle = wrapf(_signed(fl, "office_angle", 1e6), -PI, PI)
 
@@ -308,15 +440,61 @@ static func from_dict(d: Dictionary) -> GameState:
 	else:
 		s.report_quarter = -1
 		s.rate_notice_level = -1
-	var pl: Dictionary = _dict(d, "player")
-	s.player_x = _signed(pl, "x", MAX_COORD)
-	s.player_z = _signed(pl, "z", MAX_COORD)
-	s.player_yaw = wrapf(_signed(pl, "yaw", 1e6), -PI, PI)
 	s.hand = HandFelled.from_dict(d.get("hand_felled", {}))
 	s._read_fleet(d)
-	var veh: String = _str(pl.get("vehicle", ""))
-	s.player_vehicle = veh if s.fleet_owned.has(veh) else ""
+	s._read_players(d)
+	s._read_sim(d)
 	return s
+
+
+func _read_players(d: Dictionary) -> void:
+	var hp: String = _str(d.get("host_player", ""))
+	host_player = hp if PlayerState.is_valid_id(hp) else PlayerState.DEFAULT_ID
+	players.clear()
+	var pl: Dictionary = _dict(d, "players")
+	for k: Variant in pl:
+		var id: String = str(k)
+		if PlayerState.is_valid_id(id) and players.size() < Fleet.MAX_PLAYERS_SAVED:
+			players[id] = PlayerState.from_dict(id, pl[k])
+	ensure_host()
+	var arr: Variant = d.get("vehicles", [])
+	if typeof(arr) == TYPE_ARRAY:
+		for e: Variant in arr as Array:
+			var v: VehicleInstance = VehicleInstance.from_array(e)
+			if v != null and not vehicles.has(v.id) and vehicles.size() < Fleet.MAX_INSTANCES:
+				vehicles[v.id] = v
+	# Sitzplätze müssen zueinander passen: ein Spieler sitzt in seiner besetzten Instanz.
+	for v: VehicleInstance in vehicles.values():
+		var p: PlayerState = player(v.occupant)
+		if p == null or p.vehicle != v.id:
+			v.occupant = ""
+	for p: PlayerState in players.values():
+		var v: VehicleInstance = vehicle(p.vehicle)
+		if v == null or v.occupant != p.id:
+			p.vehicle = ""
+
+
+func _read_sim(d: Dictionary) -> void:
+	var w: Dictionary = _dict(d, "world")
+	world_seed = _int(w, "seed", ForestState.DEFAULT_SEED)
+	concession_expansions = mini(_int(w, "expansions", 0), HandFelled.MAX_ROTATION)
+	var sim: Dictionary = _dict(d, "sim")
+	sim_tick = _int(sim, "tick", 0)
+	event_seq = _int(sim, "event_seq", 0)
+	next_vehicle = maxi(_int(sim, "next_vehicle", 1), 1)
+	for id: String in vehicles:
+		if id.begins_with("v") and id.substr(1).is_valid_int():
+			next_vehicle = maxi(next_vehicle, id.substr(1).to_int() + 1)
+	rng.seed = _from_hex64(sim.get("rng_seed", ""), DEFAULT_RNG_SEED)
+	var st: int = _from_hex64(sim.get("rng_state", ""), 0)
+	if sim.has("rng_state") and typeof(sim["rng_state"]) == TYPE_STRING:
+		rng.state = st
+	var ia: Dictionary = _dict(d, "inspector_at")
+	inspector_x = _signed(ia, "x", MAX_COORD)
+	inspector_z = _signed(ia, "z", MAX_COORD)
+	inspector_yaw = wrapf(_signed(ia, "yaw", 1e6), -PI, PI)
+	inspector_player = _str(ia.get("player", ""))
+	inspector_count = _int(ia, "count", 0)
 
 
 ## Entfernt alles, was zu den aktuellen Spieldaten nicht passt (unbekannte IDs,
@@ -357,11 +535,14 @@ func sanitize(defs: Defs) -> void:
 		if defs.get_vehicle(id) != null:
 			kept.append(id)
 	fleet_owned = kept
-	for id: String in fleet_parked.keys():
-		if not fleet_owned.has(id):
-			fleet_parked.erase(id)
-	if not fleet_owned.has(player_vehicle):
-		player_vehicle = ""
+	for id: String in vehicles.keys():
+		var v: VehicleInstance = vehicles[id]
+		if not fleet_owned.has(v.model) or not players.has(v.owner):
+			var p: PlayerState = player(v.occupant)
+			if p != null:
+				p.vehicle = ""
+			vehicles.erase(id)
+	Fleet.ensure_instances(defs, self)
 
 
 static func _num(d: Dictionary, key: Variant) -> float:

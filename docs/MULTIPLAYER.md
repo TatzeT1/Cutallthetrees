@@ -226,6 +226,8 @@ HUD und Dialoge lesen den Zustand über die Partie und lösen Befehle aus; sie h
 | 17 | `src/core/game_state.gd` (`clicks`) | nur ein globaler Zähler | R4 | zusätzlich je Spieler (Endstatistik „Mitarbeiter“) | klein, optional |
 | 18 | `tools/smoke_test.gd`, `tools/screenshot.gd` | greifen breit auf `GameManager.session` zu und ändern Zustand direkt | – | erlaubt (Werkzeuge spielen Host); neue Werkzeug-Aktionen aber über Befehle | null |
 
+**Stand nach M5.6 (2026-11-28, Lauf M5.5b Teil 2):** Punkte 1, 2, 4–14 und 17 sind erledigt (Befehle über `GameSession.apply`, `players`/`PlayerState`, Fahrzeug-Instanzen, `ForestState`, Prüfer und Feldbüro im Core, RNG-Zustand und `sim_tick` im Spielstand, Ereignisliste, Digest, Spielstand v3). Punkt 3: Spielstand verlustfrei (keine Kappung beim Speichern mehr), das Bitset je Chunk folgt mit der kompakten Welt. Punkt 15 bewusst „je Client lokal“, 16 und 18 wie beschrieben. Quelltext-Tests: `test/unit/test_coop_rules.gd`.
+
 **Gesamt:** etwa 2 bis 2,5 Sessions, wenn man es isoliert macht. Legt man es mit ohnehin geplanter Arbeit zusammen (Spielstand-Slots, kompakte Welt mit neuem Waldzustand, Holzwirtschaft Teil 1), bleibt etwa **eine Session Mehraufwand**. Vorschlag: ein kurzer Vorbereitungsteil „Koop-Fundament“ **vor** Holzwirtschaft Teil 1 und vor dem Umbau zur kompakten Welt, mit den Punkten 1, 2, 6, 10 bis 14 (Befehle, Spielermenge, Schema, Zufall, Takt, Ereignisliste, Zustands-Hash, die Prüf-Tests aus R1 und R2). Die Punkte 3 bis 5 fallen in die kompakte Welt, 7 bis 9 und 15 in die jeweils nächste Berührung der Datei.
 
 ---

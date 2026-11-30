@@ -40,6 +40,15 @@ const TABLET_SCREEN: Color = Color(0.86, 0.97, 0.92)
 const TABLET_BUTTON: Color = Color(0.25, 0.8, 0.42)
 const TABLET_ACCENT: Color = Color(0.98, 0.62, 0.3)
 const TABLET_BARS: Color = Color(0.36, 0.64, 0.95)
+## Eigene Ego-Werkzeuge des Users (M5.5b, `assets/models/tools/`, CC0): Ursprung am Griff, Werkzeug
+## nach −Z, Echtmaßstab. [method user_tool] dreht sie in die Konvention oben (Griff +Y bzw.
+## Schwert +X); fehlt ein Modell, bleibt das prozedurale.
+const AXE_BASIC: String = "res://assets/models/tools/axe_basic.glb"
+const AXE_STEEL: String = "res://assets/models/tools/axe_steel.glb"
+const CHAINSAW: String = "res://assets/models/tools/chainsaw.glb"
+const TABLET: String = "res://assets/models/tools/tablet.glb"
+## Rostige Axt (Stufe 1): die einfache Axt, rostrot getönt.
+const RUST_TINT: Color = Color(1.0, 0.72, 0.56)
 ## Höhe des Kopfes am Griff (m).
 const HEAD_Y: float = 0.25
 const LEVELS: int = 4
@@ -50,6 +59,71 @@ const HARVESTER_BAR: float = 0.95
 ## Material für alle Werkzeuge (Toon-Licht, Vertex-Farben, kein Nebel, keine Schatten).
 static func material() -> Material:
 	return ToonMesh.material()
+
+
+## Eigenes Werkzeug-Modell (Szene, Toon-Material, ohne Schatten) für Axt-Stufe bzw. Art,
+## gedreht in die Konvention dieser Klasse; null, wenn das Modell fehlt. [param kind]:
+## "axe" (mit [param level] 0..2), "saw" oder "tablet". Die Animationen (Motorsäge Idle/Cut,
+## Tablet Press) laufen als Schleife bzw. einmal ([method play]).
+static func user_tool(kind: String, level: int = 0) -> Node3D:
+	var path: String = AXE_STEEL if level >= 2 else AXE_BASIC
+	var xf: Transform3D = Transform3D(
+		(
+			Basis(Vector3.UP, PI)
+			* Basis(Vector3.RIGHT, PI * 0.5)
+			* Basis.from_scale(Vector3.ONE * 0.85)
+		),
+		Vector3(0.0, -0.3, 0.0)
+	)
+	match kind:
+		"saw":
+			path = CHAINSAW
+			# Schwert von −Z nach +X, Griff am Ursprung.
+			xf = Transform3D(Basis(Vector3.UP, -PI * 0.5).scaled(Vector3.ONE * 0.75), Vector3.ZERO)
+		"tablet":
+			path = TABLET
+			# Griff rechts am Ursprung: auf die Mitte schieben und an die Größe anpassen.
+			xf = Transform3D(Basis.from_scale(Vector3.ONE * 0.6), Vector3(0.1, 0.0, 0.0))
+	if not ResourceLoader.exists(path):
+		return null
+	var model: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	AssetMeshes.toonify(model)
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "axe" and level == 1:
+			for si: int in mi.mesh.get_surface_count():
+				var m: ShaderMaterial = mi.get_active_material(si) as ShaderMaterial
+				if m != null:
+					var rust: ShaderMaterial = m.duplicate() as ShaderMaterial
+					var c: Color = rust.get_shader_parameter("albedo")
+					rust.set_shader_parameter("albedo", c * RUST_TINT)
+					mi.set_surface_override_material(si, rust)
+	var adapter: Node3D = Node3D.new()
+	adapter.name = "Model_" + kind
+	adapter.transform = xf
+	adapter.add_child(model)
+	for ap: Node in model.find_children("*", "AnimationPlayer", true, false):
+		for anim_name: StringName in (ap as AnimationPlayer).get_animation_list():
+			var a: Animation = (ap as AnimationPlayer).get_animation(anim_name)
+			a.loop_mode = Animation.LOOP_NONE if anim_name == "Press" else Animation.LOOP_LINEAR
+	return adapter
+
+
+## Spielt [param anim] am eigenen Werkzeug [param root] (falls vorhanden und nicht schon
+## aktiv; [param restart]: von vorn, z. B. Tablet-Tipp).
+static func play(root: Node, anim: String, restart: bool = false) -> void:
+	if root == null:
+		return
+	var list: Array[Node] = root.find_children("*", "AnimationPlayer", true, false)
+	if list.is_empty():
+		return
+	var ap: AnimationPlayer = list[0] as AnimationPlayer
+	if not ap.has_animation(anim):
+		return
+	if restart or ap.current_animation != anim:
+		ap.stop()
+		ap.play(anim)
 
 
 ## true, wenn die Stufe eine Motorsäge ist (sonst Axt).

@@ -69,6 +69,11 @@ const LANDMARK_REF_P10_S: float = 2.0 * 3600.0
 ## M5.5 Teil 3 (Konzept 4): jedes Fahrzeug spätestens so lange nach dem ersten Kauf seines
 ## Produzenten gekauft (aktiv); Anfahrt zur Front höchstens [constant Fleet.APPROACH_MAX_S].
 const VEHICLE_BUY_MAX_S: float = 120.0
+## Kompakte Welt (M5.5b Teil 3, Konzept 0d): Die Front bleibt in der Welt sichtbar in Bewegung,
+## ohne zu rasen (Weltbäume je Sekunde), der Nachwuchs beginnt früh genug, die Erstrodung endet
+## mitten im Spiel (nicht vor P4, nicht nach P7), am Ende ist alles gerodet.
+const WORLD_RATE_MAX: float = 400.0
+const WORLD_RATE_MIN_AFTER_P3: float = 1.0
 
 ## Spalten in [member BalanceRunner.CSV_HEADER].
 var _rate_column: int = BalanceRunner.CSV_HEADER.find("trees_per_s")
@@ -97,6 +102,7 @@ func _init() -> void:
 	if args.has("profile"):
 		names = [args["profile"]]
 	_check_static(defs)
+	_check_world_static(defs)
 	var results: Array[BalanceRunner.Result] = []
 	for name: String in names:
 		var t0: int = Time.get_ticks_msec()
@@ -277,6 +283,7 @@ func _check_landmark_pace(defs: Defs, r: BalanceRunner.Result, p10_s: float) -> 
 func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
 	_check_fleet(defs, r)
+	_check_world(defs, r)
 	# Plan 2.6: aktives Finale. Das Profil übertaktet gezielt knapp unter der Grenze und
 	# überhitzt dabei nie (sonst wäre die Ziel-Wärmelast falsch eingestellt).
 	_assert(
@@ -408,6 +415,81 @@ func _check_active(defs: Defs, r: BalanceRunner.Result) -> void:
 		"Einkommen je Phase außerhalb ×20–30 bei %d von %d Stufen" % [off.size(), last - 1],
 		off.is_empty(),
 		off.size()
+	)
+
+
+## Kompakte Welt (Konzept 0d.2): Umrechnung Konzernstatistik → Weltbäume aus balance.json.
+func _check_world_static(defs: Defs) -> void:
+	var k: Concession = Concession.from_defs(defs)
+	var end: float = k.world_felled(defs.target_trees)
+	_assert(
+		"statisch",
+		(
+			"Welt: am Ziel alle %d Rotationen gerodet (%.0f von %.0f Weltbäumen)"
+			% [k.rotations, end, k.total_world()]
+		),
+		absf(end - k.total_world()) < 1.0,
+		end,
+		"= Rotationen · Bäume"
+	)
+	var ok: bool = true
+	var prev: float = 0.0
+	for e: int in 116:
+		var n: float = k.factor(pow(10.0, e * 0.1))
+		ok = ok and n >= 1.0 and n >= prev - 1e-9
+		prev = n
+	_assert(
+		"statisch",
+		"Konzernstatistik-Faktor steigt monoton von 1 auf %s" % _sci(k.factor(defs.target_trees)),
+		ok,
+		k.factor(defs.target_trees),
+		"monoton, ≥ 1"
+	)
+
+
+## Kompakte Welt im Spielverlauf: Front-Tempo, Nachwuchs, Erstrodung.
+func _check_world(defs: Defs, r: BalanceRunner.Result) -> void:
+	var p: String = r.profile
+	var k: Concession = Concession.from_defs(defs)
+	_assert(
+		p,
+		"Front in der Welt höchstens %.0f Weltbäume/s" % r.max_world_rate,
+		r.max_world_rate <= WORLD_RATE_MAX,
+		r.max_world_rate,
+		"<= %.0f" % WORLD_RATE_MAX
+	)
+	_assert(
+		p,
+		"Front in der Welt ab P3 mindestens %.2f Weltbäume/s" % r.min_world_rate_after_p3,
+		r.min_world_rate_after_p3 >= WORLD_RATE_MIN_AFTER_P3,
+		r.min_world_rate_after_p3,
+		">= %.0f" % WORLD_RATE_MIN_AFTER_P3
+	)
+	var p4: float = r.unlock_s(mini(3, defs.producers.size() - 1))
+	var p7: float = r.unlock_s(mini(6, defs.producers.size() - 1))
+	_assert(
+		p,
+		"Nachwuchs beginnt nach %s (vor P4 bei %s)" % [_hms(r.regrow_start_s), _hms(p4)],
+		r.regrow_start_s >= 0.0 and r.regrow_start_s <= p4,
+		r.regrow_start_s,
+		"<= P4"
+	)
+	_assert(
+		p,
+		"Erstrodung fertig nach %s (zwischen P4 und P7)" % _hms(r.first_rotation_s),
+		r.first_rotation_s >= p4 and r.first_rotation_s <= p7,
+		r.first_rotation_s,
+		"P4–P7"
+	)
+	_assert(
+		p,
+		(
+			"Am Ende ist die Konzession gerodet (%.0f von %.0f)"
+			% [r.world_felled_end, k.total_world()]
+		),
+		not r.finished or absf(r.world_felled_end - k.total_world()) < 1.0,
+		r.world_felled_end,
+		"= alle Rotationen"
 	)
 
 

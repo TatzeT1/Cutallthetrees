@@ -575,6 +575,8 @@ LICENSE_OWN_AUTHOR,KAHLSCHLAG-Projekt,CLEARCUT project
 LICENSE_BACK,Zurück,Back
 LICENSE_UI_ART_TITLE,"Skill-Icons, HUD-Rahmen und Hintergründe","Skill icons, HUD frames and backgrounds"
 LICENSE_UI_ART_AUTHOR,"Projektinhaber, mit einem Bildgenerator erstellt","Project owner, made with an image generator"
+LICENSE_MODELS_TITLE,"Bäume, Fahrzeuge, Fluggeräte, Maschinen, Gebäude und Werkzeuge (eigene Blender-Modelle)","Trees, vehicles, aircraft, machines, buildings and tools (own Blender models)"
+LICENSE_MODELS_AUTHOR,"Projektinhaber, prozedural in Blender erstellt","Project owner, made procedurally in Blender"
 HINT_NO_TARGET,Kein Bestand in Reichweite.,No inventory within reach.
 DEBUG_SEC_WORLD,Welt,World
 DEBUG_TELEPORT_BASE,Teleport: Basislager,Teleport: base camp
@@ -732,3 +734,12 @@ SLOT_CONFIRM,Wirklich?,Sure? [EN placeholder]
 SLOT_NEW_GAME,Neues Spiel,New game
 SLOT_BACK,Zurück,Back
 SLOT_DATE,"%02d.%02d.%d, %02d:%02d Uhr","%02d/%02d/%d %02d:%02d [EN placeholder]"
+TREE_CLASS_YOUNG,Jungbaum,Sapling
+TREE_CLASS_CANOPY,Kronenbaum,Canopy tree
+TREE_CLASS_EMERGENT,Urwaldriese,Emergent giant
+TREE_CLASS_PALM,Palme (Edelholz),Palm (premium timber)
+TREE_CLASS_BLOSSOM,Blütenbaum (Edelholz),Flowering tree (premium timber)
+WOOD_FELLED,+%s fm %s,+%s m³ %s
+TICKER_FORESTRY_1,"Nachhaltigkeitsbericht: Auf den gerodeten Flächen wächst Wald nach. Er wird zur Wiedervorlage gepflanzt.","Sustainability report: The cleared land is growing back. Scheduled for re-harvest."
+TICKER_FORESTRY_2,"Konzession vollständig bewirtschaftet. Die nächste Rotation beginnt im Nachwuchs.","Concession fully utilised. The next rotation starts on the regrowth."
+TICKER_FORESTRY_3,"Letzte Rotation: Nachpflanzen gilt ab sofort als Kostenstelle ohne Ertrag.","Final rotation: replanting is now classified as a cost centre without return."

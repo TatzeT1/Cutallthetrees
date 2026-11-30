@@ -60,7 +60,7 @@ func test_ticker_shows_landmark_message_first() -> void:
 	await wait_process_frames(2)
 	ticker.clear()
 	GameManager.session.state.felled = 600.0
-	GameManager.click()
+	GameManager.submit(GameCommand.click()).number("trees")
 	ticker.advance(0.0)
 	assert_eq(ticker.visible_keys()[0], "LM_FOOTBALL_TICKER", "Wahrzeichen-Meldung zuerst")
 
@@ -79,7 +79,7 @@ func test_ticker_stands_still_when_frozen() -> void:
 func test_landmark_signal_shows_toast() -> void:
 	watch_signals(GameManager)
 	GameManager.session.state.felled = 50000.0
-	GameManager.click()
+	GameManager.submit(GameCommand.click()).number("trees")
 	assert_signal_emit_count(GameManager, "landmark_reached", 3, "Fußballfeld, Lager, Golf")
 	assert_true(toast.is_showing())
 	assert_eq(toast.current_id(), "football", "der Reihe nach")
@@ -108,7 +108,7 @@ func test_quarterly_report_blocks_world_until_closed() -> void:
 	st.bought["p1"] = 10
 	st.felled = 2.0e5
 	st.play_time_s = 901.0
-	var report: QuarterlyReport = GameManager.session.poll_report()
+	var report: QuarterlyReport = QuarterlyReport.poll(GameManager.defs, st)
 	assert_not_null(report)
 	GameManager.quarterly_report.emit(report)
 	assert_false(dialog.visible, "unterbricht nicht mehr: erst ein Toast")
@@ -136,7 +136,7 @@ func test_report_waits_for_offline_dialog() -> void:
 	var offline: OfflineDialog = main.get_node("UI/OfflineDialog") as OfflineDialog
 	main.call("show_offline_dialog", GameManager.session.sim.integrate_offline(st, 600.0))
 	st.play_time_s = 950.0
-	var report: QuarterlyReport = GameManager.session.poll_report()
+	var report: QuarterlyReport = QuarterlyReport.poll(GameManager.defs, st)
 	GameManager.quarterly_report.emit(report)
 	main.call("open_report")
 	assert_false(dialog.visible, "wartet hinter dem Offline-Dialog")
@@ -155,7 +155,7 @@ func test_report_growth_row_and_language_switch() -> void:
 	st.report_prev_felled = 1000.0
 	st.felled = 3500.0
 	st.play_time_s = 4600.0
-	var report: QuarterlyReport = GameManager.session.poll_report()
+	var report: QuarterlyReport = QuarterlyReport.poll(GameManager.defs, st)
 	dialog.show_report(report)
 	assert_string_contains(
 		dialog.text(), "+150" + NumberFormat.NBSP + "%", "geschütztes Leerzeichen"
@@ -172,7 +172,7 @@ func test_hud_species_counter_and_achievement_list() -> void:
 	var board: ClipboardView = main.find_child("ClipboardView", true, false) as ClipboardView
 	var st: GameState = GameManager.session.state
 	st.felled = defs_landmark_trees("golf_course")
-	GameManager.click()
+	GameManager.submit(GameCommand.click()).number("trees")
 	board.set_open(true)
 	var species: Label = board.value_label("SpeciesLabel")
 	var fmt: NumberFormat = GameManager.number_format

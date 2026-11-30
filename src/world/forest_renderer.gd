@@ -28,13 +28,12 @@ extends Node3D
 enum PickKind { NONE, TREE, GROUND, FOREST }
 
 const LAYOUT_SEED: int = 20261128
-## Ziel (Bäume im ganzen Wald), falls keins übergeben wird (balance.json: target_trees).
-const DEFAULT_TARGET: float = 3.9e11
 ## Kachel-Ebenen: Kantenlänge und äußerer Radius (m); innen schließt die feinere Ebene an.
+## Kompakte Welt (M5.5b Teil 3): Das Konzessionsgebiet ist höchstens ~2,6 km breit, die
+## 311-m-Ebene bis 17 km entfällt.
 const TILE_LEVELS: Array[Vector2] = [
 	Vector2(24.0, 1300.0),
 	Vector2(86.4, 4680.0),
-	Vector2(311.0, 16850.0),
 ]
 ## Kachel-Ebene 0 entspricht 24 m; höhere Ebenen werden mit √(Größe) überhöht.
 const TILE_BASE: float = 24.0
@@ -60,6 +59,8 @@ const GROUND_SHADER_PATH: String = "res://src/world/shaders/forest_ground.gdshad
 
 var pattern: ClearingPattern
 var terrain: Terrain
+## Konzessionsgebiet (Konzernstatistik, Rotationen, Nachwuchs; M5.5b Teil 3).
+var conc: Concession
 var cells: ForestCells
 var map: AssetMap
 var origin: WorldOrigin
@@ -67,13 +68,16 @@ var hand: HandFelled
 var streamer: ForestStreamer
 var tiles: Array[ForestTiles] = []
 var lod_enabled: bool = true
-## Wirksam gefällt fürs Muster (ohne Start-Lichtung, ohne von Hand gefällte Bäume).
+## Stand der Front fürs Muster (C in Ä, ohne Start-Lichtung und Hand-Fällungen).
 var felled_trees: float = 0.0
 ## Fall-Welle (M5.5 Teil 4, [FallWave]): Fenster (Bäume) und Rate (Bäume/s); 0 = Sprung.
 var fall_window: float = 0.0
 var fall_rate: float = 0.0
-## Rodungsradius des Musters für den Boden (m), inkl. Start-Lichtung.
+## Rodungsradius der Erstrodung (Urwaldgrenze) für den Boden (m), inkl. Start-Lichtung.
 var clear_radius: float = 0.0
+## Radius der laufenden Front (m): in der Erstrodung = [member clear_radius], danach die Front
+## der Folgerotation im Nachwuchs (Crews, Tiere, Platz vor der Front).
+var front_radius: float = 0.0
 
 var _tile_grids: Array[StreamGrid] = []
 var _tile_views: Array[Dictionary] = []  # je Ebene: Vector2i -> TileView
@@ -134,20 +138,35 @@ func _ready() -> void:
 		build()
 
 
-## Einzelbaum-Gitter für die Asset-Schicht (Baumarten und Unterholz aus [param p_map]).
+## Einzelbaum-Gitter für die Asset-Schicht (Baumarten und Unterholz aus [param p_map],
+## Klassen aus der Konzession [param p_conc]; ohne Konzession die Standard-Konzession).
 static func make_cells(
-	p_map: AssetMap, seed_value: int = LAYOUT_SEED, target: float = DEFAULT_TARGET
+	p_map: AssetMap, seed_value: int = LAYOUT_SEED, p_conc: Concession = null
 ) -> ForestCells:
+	var k: Concession = p_conc if p_conc != null else default_concession()
 	var specs: Array[Vector3] = []
+	var trunks: PackedFloat32Array = PackedFloat32Array()
+	var classes: PackedStringArray = PackedStringArray()
 	for v: AssetMap.TreeVariant in p_map.tree_variants:
 		specs.append(Vector3(v.weight, v.stretch_min, v.stretch_max))
-	return ForestCells.new(
-		ClearingPattern.shared(seed_value, target),
+		trunks.append(v.trunk)
+		classes.append(v.tree_class)
+	var made: ForestCells = ForestCells.new(
+		ClearingPattern.shared(seed_value, k.pattern_target()),
 		seed_value,
 		specs,
 		AssetMap.weights_of(p_map.undergrowth),
 		Terrain.shared(seed_value)
 	)
+	made.trunk_factors = trunks
+	made.concession = k
+	made.bind_classes(classes)
+	return made
+
+
+## Konzession aus den Spieldaten (balance.json), falls die Welt keine übergibt (Tests).
+static func default_concession() -> Concession:
+	return Concession.from_defs(Defs.load_file())
 
 
 ## Baut Muster, Streamer, Kachel-Ebenen und Boden (einmalig; [method _ready] ruft es auf).
@@ -156,24 +175,26 @@ func build(
 	p_origin: WorldOrigin = null,
 	p_hand: HandFelled = null,
 	seed_value: int = LAYOUT_SEED,
-	target: float = DEFAULT_TARGET
+	p_conc: Concession = null
 ) -> void:
 	if _built:
 		return
 	_built = true
 	map = AssetMap.shared()
-	pattern = ClearingPattern.shared(seed_value, target)
+	conc = p_conc if p_conc != null else default_concession()
+	pattern = ClearingPattern.shared(seed_value, conc.pattern_target())
 	terrain = Terrain.shared(seed_value)
-	cells = make_cells(map, seed_value, target)
+	cells = make_cells(map, seed_value, conc)
 	origin = p_origin if p_origin != null else WorldOrigin.new()
 	hand = p_hand if p_hand != null else HandFelled.new()
 	streamer = ForestStreamer.new()
 	streamer.name = "Streamer"
+	streamer.conc = conc
 	streamer.build(cells, origin, hand)
 	add_child(streamer)
 	_build_ground()
 	_tile_near_mesh = ClumpMeshes.near_clump(map)
-	_tile_far_mesh = ClumpMeshes.far_clump(map.leaf_tints)
+	_tile_far_mesh = ClumpMeshes.far_clump(map)
 	for level: int in TILE_LEVELS.size():
 		var spec: Vector2 = TILE_LEVELS[level]
 		tiles.append(ForestTiles.new(spec.x, pattern, seed_value + 101 * (level + 1), terrain))
@@ -188,8 +209,8 @@ func start_trees() -> float:
 	return cells.start_trees
 
 
-## Setzt den Rodungszustand: [param pattern_felled] = wirksam gefällt fürs Muster
-## ([method HandFelled.pattern_felled]).
+## Setzt den Rodungszustand: [param pattern_felled] = Stand der Front C fürs Muster (Ä,
+## [method GameState.pattern_view]).
 ## [param win] / [param rate]: Fenster der Fall-Welle ([method FallWave.window]); 0 = Sprung.
 func set_felled_trees(pattern_felled: float, win: float = 0.0, rate: float = 0.0) -> void:
 	felled_trees = pattern_felled if pattern_felled > 0.0 and is_finite(pattern_felled) else 0.0
@@ -203,7 +224,7 @@ func set_felled_trees(pattern_felled: float, win: float = 0.0, rate: float = 0.0
 func update_wave(pattern_disp: float) -> void:
 	if streamer == null:
 		return
-	var f: float = pattern_disp + cells.start_trees
+	var f: float = conc.original_threshold(pattern_disp) + cells.start_trees
 	streamer.update_wave(f)
 	var w: float = fall_window
 	for level: int in _tile_views.size():
@@ -226,9 +247,9 @@ func update_wave(pattern_disp: float) -> void:
 				AssetMeshes.apply_fall(mmi, Vector4(p.x, p.y, style, 1.0))
 
 
-## Wirksam gefällt inkl. Start-Lichtung (Rang-Schwelle aller Ebenen).
+## Rang-Schwelle des Urwalds inkl. Start-Lichtung (Einzelbäume, Kacheln).
 func felled_eff() -> float:
-	return felled_trees + cells.start_trees
+	return conc.original_threshold(felled_trees) + cells.start_trees
 
 
 ## Strahl (lokal) gegen den Wald. [param individual] = true: erst Kronen und Stämme der
@@ -282,9 +303,15 @@ func ground_y(local: Vector3) -> float:
 	return terrain.height(origin.world_x(local), origin.world_z(local))
 
 
-## true, wenn am Weltpunkt (wx, wz) noch Wald steht (Muster, aktueller Fortschritt).
+## true, wenn am Weltpunkt (wx, wz) Wald steht (Urwald vor der Front oder hiebsreifer
+## Nachwuchs; Muster, aktueller Fortschritt).
 func is_forest_at(wx: float, wz: float) -> bool:
-	return pattern.effective_radius(Vector2(wx, wz)) >= clear_radius
+	var p: Vector2 = Vector2(wx, wz)
+	if not pattern.is_forest_land(p):
+		return false
+	if pattern.effective_radius(p) >= clear_radius:
+		return true
+	return conc.is_standing(pattern.rank(p) - cells.start_trees, felled_trees)
 
 
 ## Kachelgröße (m) der Ebene [param level] (0-basiert); 0 außerhalb.
@@ -448,11 +475,30 @@ func _apply_felled() -> void:
 		return
 	var f_eff: float = felled_eff()
 	streamer.set_felled_eff(f_eff, fall_window, fall_rate)
-	clear_radius = ForestMapping.clear_radius(f_eff, pattern.seed_value, pattern.target_trees)
+	streamer.front_eff = conc.phase(felled_trees) + cells.start_trees
+	streamer.set_plant_c(felled_trees)
+	var start: float = cells.start_trees
+	clear_radius = minf(pattern.clear_radius(f_eff), pattern.max_effective_radius * 1.05)
+	front_radius = minf(
+		pattern.clear_radius(conc.phase(felled_trees) + start), pattern.max_effective_radius
+	)
 	_ground_mat.set_shader_parameter("clear_radius", minf(clear_radius, 1e30))
+	var pb: Vector3 = conc.plant_bounds(felled_trees)
+	_ground_mat.set_shader_parameter("plant_keep", _rank_radius(conc.keep, start))
+	_ground_mat.set_shader_parameter(
+		"plant_radii",
+		Vector3(_rank_radius(pb.x, start), _rank_radius(pb.y, start), _rank_radius(pb.z, start))
+	)
 	for level: int in _tile_views.size():
 		for view: TileView in _tile_views[level].values():
 			_tile_counts(view)
+
+
+## Radius des Musters zum relativen Rang [param r] (−1 bleibt −1, „Bereich leer“).
+func _rank_radius(r: float, start: float) -> float:
+	if r < 0.0:
+		return -1.0
+	return minf(pattern.clear_radius(r + start), pattern.max_effective_radius * 1.01)
 
 
 # --- Kacheln -----------------------------------------------------------------------------

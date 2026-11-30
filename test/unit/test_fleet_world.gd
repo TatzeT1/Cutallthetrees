@@ -32,9 +32,13 @@ func _state() -> GameState:
 
 func _give(ids: PackedStringArray) -> void:
 	for id: String in ids:
-		if not _state().fleet_owned.has(id):
-			_state().fleet_owned.append(id)
+		GameManager.submit(GameCommand.debug("give_vehicle", 0.0, id))
 	world.sync(true)
+
+
+## Abstellplatz der eigenen Instanz von [param id] (Weltmeter x, z, Kurs).
+func _parked(id: String) -> PackedFloat64Array:
+	return Fleet.instance_of(_state(), GameManager.local_player(), id).pose()
 
 
 func _intent(move: Vector2 = Vector2.ZERO, vertical: float = 0.0) -> PlayerMotion.Intent:
@@ -102,7 +106,7 @@ func test_pickup_enter_drive_exit() -> void:
 	assert_true(world.fleet.interact(), "E: aussteigen")
 	assert_false(world.rig.in_vehicle())
 	assert_true(world.fleet_view.node_of("pickup").visible)
-	var parked: PackedFloat64Array = _state().fleet_parked["pickup"]
+	var parked: PackedFloat64Array = _parked("pickup")
 	assert_gt(Vector2(parked[0], parked[1]).length(), 15.0, "steht, wo er ausstieg")
 	assert_lt(world.rig.motion.pos.distance_to(world.fleet_view.node_of("pickup").position), 8.0)
 	assert_ne(world.rig.shown_frame_name(), "", "Werkzeug wieder in der Hand")
@@ -158,6 +162,10 @@ func test_plane_takes_off_and_bail_out_with_parachute() -> void:
 	# Drohnen-Abwurfbehälter (p6_click): Zielpunkt schräg voraus im Wald.
 	assert_false(world.use_tool(), "ohne p6_click kein Abwurf")
 	_state().upgrades["p6_click"] = true
+	# Kompakte Welt (M5.5b Teil 3): nach 30 s Flug ist das Flugzeug über dem Bergkranz; zurück
+	# über den Wald des Konzessionsgebiets.
+	vm.pos = Vector3(0.0, world.renderer.ground_y(Vector3(0.0, 0.0, 600.0)) + 120.0, 600.0)
+	_run(_intent(Vector2(0.0, 1.0), 1.0), 0.1)
 	world.rig.set_look(world.rig.yaw, deg_to_rad(-45.0))
 	var felled: float = _state().felled
 	assert_true(world.use_tool(), "Abwurf trifft den Wald voraus")
@@ -166,7 +174,7 @@ func test_plane_takes_off_and_bail_out_with_parachute() -> void:
 	assert_false(world.rig.in_vehicle())
 	assert_true(world.rig.motion.parachute, "am Fallschirm")
 	assert_eq(world.fleet.control_mode(), "parachute")
-	var slot: PackedFloat64Array = _state().fleet_parked["small_plane"]
+	var slot: PackedFloat64Array = _parked("small_plane")
 	var air: PackedFloat64Array = world.fleet_view.nearest_airfield(slot[0], slot[1])
 	assert_almost_eq(air[3], 0.0, 0.01, "Flugzeug fliegt allein zum Flugfeld zurück")
 	assert_false(world.fleet.fast_travel("base"), "keine Dienstreise in der Luft")
@@ -182,7 +190,7 @@ func test_request_fast_travel_and_field_office() -> void:
 	_give(["pickup", "small_plane"])
 	world.teleport(300.0, 40.0, 0.0)
 	assert_true(world.fleet.request_vehicle("pickup", true), "Pick-up angefordert")
-	var p: PackedFloat64Array = _state().fleet_parked["pickup"]
+	var p: PackedFloat64Array = _parked("pickup")
 	var pw: PackedFloat64Array = world.player_world()
 	assert_lt(Vector2(p[0] - pw[0], p[1] - pw[1]).length(), 20.0, "vor dem Spieler geliefert")
 	assert_true(world.fleet.request_vehicle("small_plane"), "Flügler: Reise zum Flugfeld")
@@ -191,6 +199,7 @@ func test_request_fast_travel_and_field_office() -> void:
 	assert_false(world.fleet.has_office(), "anfangs kein Feldbüro")
 	assert_false(world.fleet.fast_travel("office"))
 	_state().felled = 2.0e6
+	GameManager.flush_events()
 	world.sync(true)
 	assert_true(world.fleet.has_office(), "Feldbüro an der Front")
 	assert_gt(_state().field_office_rho, 0.0)
@@ -204,6 +213,7 @@ func test_request_fast_travel_and_field_office() -> void:
 	assert_lt(Vector2(pw[0], pw[1]).length(), 1.0, "zurück am Basislager")
 	var rho: float = _state().field_office_rho
 	_state().felled = 2.6e6
+	GameManager.flush_events()
 	world.sync(true)
 	assert_eq(_state().field_office_rho, rho, "kleines Wachstum: Büro bleibt (Hysterese)")
 
@@ -212,7 +222,7 @@ func test_bulldozer_blade_fells_on_contact() -> void:
 	_give(["bulldozer"])
 	_state().upgrades["p3_click"] = true
 	var f: PackedFloat64Array = world.front_position()
-	_state().fleet_parked["bulldozer"] = PackedFloat64Array([f[0], f[1], f[2]])
+	GameManager.submit(GameCommand.place("bulldozer", f[0], f[1], f[2]))
 	world.sync(true)
 	assert_true(world.fleet.board("bulldozer"))
 	var felled: float = _state().felled
@@ -229,14 +239,15 @@ func test_save_in_vehicle_reloads_inside() -> void:
 	_run(_intent(Vector2(0.0, 1.0)), 2.0)
 	world.sync(true)
 	var st: GameState = _state()
-	assert_eq(st.player_vehicle, "pickup")
+	var inst: VehicleInstance = Fleet.instance_of(st, st.host_player, "pickup")
+	assert_eq(st.host().vehicle, inst.id, "sitzt in seiner Instanz")
 	var copy: GameState = (
 		SaveCodec.deserialize(SaveCodec.serialize(st, 1.0e9), GameManager.defs).state
 	)
-	assert_eq(copy.player_vehicle, "pickup")
+	assert_eq(copy.host().vehicle, inst.id)
 	GameManager.start_with_state(copy, false)
 	await get_tree().process_frame
 	assert_true(world.rig.in_vehicle(), "nach dem Laden wieder im Pick-up")
 	assert_eq(world.rig.vehicle_id, "pickup")
 	var pw: PackedFloat64Array = world.player_world()
-	assert_almost_eq(pw[0], copy.player_x, 0.5)
+	assert_almost_eq(pw[0], copy.host().x, 0.5)

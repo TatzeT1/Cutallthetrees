@@ -173,7 +173,7 @@ func _step_buy_p1() -> void:
 	# Notfalls weiterklicken, bis P1 bezahlbar ist (Startkapital + Klicks reichen meist).
 	var guard: int = 0
 	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 200:
-		GameManager.click()
+		GameManager.submit(GameCommand.click())
 		guard += 1
 	_press_key(KEY_TAB)
 	await get_tree().process_frame
@@ -341,7 +341,7 @@ func _step_load(saved: GameState) -> void:
 	_check(st.felled >= saved.felled - 1e-6, "Fortschritt geladen")
 	var pw: PackedFloat64Array = _world.player_world()
 	_check(
-		absf(pw[0] - saved.player_x) < 0.01 and absf(pw[1] - saved.player_z) < 0.01,
+		absf(pw[0] - saved.host().x) < 0.01 and absf(pw[1] - saved.host().z) < 0.01,
 		"Spielerposition geladen"
 	)
 	_check(st.hand.tree_count() == saved.hand.tree_count(), "von Hand gefällte Bäume geladen")
@@ -616,6 +616,8 @@ func _step_full_run() -> void:
 	var bot: PlaythroughBot = PlaythroughBot.new(GameManager.session)
 	bot.strategy = PlaythroughBot.Strategy.GREEDY
 	bot.max_time_s = FULL_RUN_MAX_S
+	# Der Bot spielt die Partie der Hauptszene: Ereignisse gehen wie im Spiel an die Signale.
+	bot.event_sink = GameManager.dispatch_events
 	var steps: Array[int] = [0]
 	# M5.5 Teil 6: Fahrzeugwechsel im Durchlauf – jedes neu gekaufte Fahrzeug wird sofort
 	# bestiegen (Bodenfahrzeuge am Boden, Flieger auf Gipfelhöhe), das vorige verlassen.
@@ -747,7 +749,7 @@ func _finale_live(p10_s: float) -> void:
 	_check(finale_s <= 600.0, "Finale höchstens 10 min (%s)" % _mmss(finale_s))
 	_check(max_band == GameManager.defs.finale.bands.size() - 1, "oberstes Band erreicht")
 	_check(not panel.is_finale_shown(), "Finale-Karte nach dem Ende weg")
-	_check(GameManager.click() == 0.0, "nach dem Ende fällt kein Klick mehr")
+	_check(not GameManager.submit(GameCommand.click()).ok, "nach dem Ende fällt kein Klick mehr")
 	_ok(
 		(
 			(

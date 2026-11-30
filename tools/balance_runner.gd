@@ -52,6 +52,10 @@ const CSV_HEADER: PackedStringArray = [
 	"tier",
 	"p10_units",
 	"auto_income_per_s",
+	"world_felled",
+	"world_factor",
+	"world_rotation",
+	"world_trees_per_s",
 ]
 
 var defs: Defs
@@ -61,6 +65,8 @@ var profile: Profile
 var state: GameState
 var result: Result
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## Kompakte Welt (M5.5b Teil 3): Konzernstatistik → Weltbäume, Rotationen.
+var conc: Concession
 
 var _mods: Economy.Modifiers
 var _ignored: Dictionary[String, bool] = {}
@@ -178,6 +184,14 @@ class Result:
 	## Nanobot-Finale: Klicks zum Übertakten und Notabschaltungen.
 	var finale_clicks: int = 0
 	var finale_shutdowns: int = 0
+	## Kompakte Welt: Spielzeit, zu der der Nachwuchs beginnt bzw. die Erstrodung fertig ist (−1 =
+	## nie), größtes und kleinstes Front-Tempo in Weltbäumen/s (das kleinste ab dem ersten Kauf
+	## von P3) und Weltbäume am Ende.
+	var regrow_start_s: float = -1.0
+	var first_rotation_s: float = -1.0
+	var max_world_rate: float = 0.0
+	var min_world_rate_after_p3: float = INF
+	var world_felled_end: float = 0.0
 	var choices: Dictionary[String, String] = {}
 	var rows: Array[PackedFloat64Array] = []
 
@@ -190,6 +204,7 @@ func _init(p_defs: Defs, p_profile: Profile) -> void:
 	defs = p_defs
 	profile = p_profile
 	eco = Economy.new(defs)
+	conc = Concession.from_defs(defs)
 	sim = Simulation.new(defs, profile.rng_seed)
 	rng.seed = profile.rng_seed * 7919 + 17
 
@@ -281,6 +296,7 @@ func run() -> Result:
 		_advance(maxf(minf(next_check, next_sample) - t, MIN_STEP_S))
 	result.finished = sim.is_finished(state)
 	result.total_s = state.play_time_s
+	result.world_felled_end = conc.world_felled(state.felled)
 	result.clicks = state.clicks
 	result.finale_shutdowns = state.nano_shutdowns
 	result.choices = state.choices.duplicate()
@@ -628,6 +644,17 @@ func _sample() -> void:
 		if state.get_bought(defs.producers[i].id) > 0:
 			tier = i + 1
 	var last: Defs.ProducerDef = defs.producers[defs.producers.size() - 1]
+	var c: float = conc.world_felled(state.felled)
+	var rate: float = eco.trees_per_second(state, _mods) + click_tps
+	var w_rate: float = conc.world_rate(rate, state.felled)
+	if result.regrow_start_s < 0.0 and conc.forestry_stage(c) >= 1:
+		result.regrow_start_s = state.play_time_s
+	if result.first_rotation_s < 0.0 and c >= conc.pass_trees:
+		result.first_rotation_s = state.play_time_s
+	result.max_world_rate = maxf(result.max_world_rate, w_rate)
+	if state.get_bought(defs.producers[mini(2, defs.producers.size() - 1)].id) > 0:
+		result.min_world_rate_after_p3 = minf(result.min_world_rate_after_p3, w_rate)
+	result.world_felled_end = c
 	var row: PackedFloat64Array = [
 		state.play_time_s,
 		state.play_time_s / 60.0,
@@ -643,5 +670,9 @@ func _sample() -> void:
 		float(tier),
 		eco.units(state, last.id),
 		eco.income_per_second(state, _mods),
+		c,
+		conc.factor(state.felled),
+		float(conc.rotation(c)),
+		w_rate,
 	]
 	result.rows.append(row)

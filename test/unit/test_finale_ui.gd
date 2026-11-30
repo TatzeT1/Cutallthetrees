@@ -43,7 +43,7 @@ func _start_finale() -> GameState:
 	var st: GameState = GameManager.session.state
 	st.bought["p10"] = 1
 	st.felled = 1.7e10
-	GameManager.notify_purchased("producer:p10", 1)
+	GameManager.flush_events()
 	panel.refresh()
 	return st
 
@@ -51,7 +51,7 @@ func _start_finale() -> GameState:
 func test_finale_card_hidden_before_nanobots() -> void:
 	assert_false(panel.is_finale_shown())
 	assert_false(vignette.visible)
-	assert_false(GameManager.overclock(), "ohne Finale kein Übertakten")
+	assert_false(GameManager.submit(GameCommand.overclock()).ok, "ohne Finale kein Übertakten")
 
 
 func test_finale_card_and_overclock_button() -> void:
@@ -87,13 +87,13 @@ func test_overheat_shows_shutdown() -> void:
 	assert_true(card.overclock_button().disabled)
 	assert_string_contains(card.text(), "Ungeplante Wartungspause")
 	assert_string_contains(card.text(), "Notabschaltungen bisher: 1")
-	assert_false(GameManager.overclock(), "gesperrt")
+	assert_false(GameManager.submit(GameCommand.overclock()).ok, "gesperrt")
 	assert_gt(card.gauge().shutdown_fraction, 0.9, "Restzeit-Anzeige")
 
 
 func test_world_click_heats_in_finale() -> void:
 	var st: GameState = _start_finale()
-	GameManager.click()
+	GameManager.submit(GameCommand.click()).number("trees")
 	assert_almost_eq(st.nano_heat, GameManager.defs.finale.heat_per_click, 1e-9)
 
 
@@ -120,9 +120,9 @@ func test_resistance_signal_on_pay() -> void:
 	watch_signals(GameManager)
 	var st: GameState = GameManager.session.state
 	GameManager.session.sim.start_resistance(st, "blockade")
-	GameManager.session.poll_resistance()
+	GameManager.flush_events()
 	st.capital = 1e6
-	assert_true(GameManager.pay_resistance())
+	assert_true(GameManager.submit(GameCommand.pay_resistance()).ok)
 	assert_signal_emitted_with_parameters(GameManager, "resistance_changed", ["", "blockade"])
 	assert_eq(st.resistances_paid, 1)
 
@@ -130,7 +130,7 @@ func test_resistance_signal_on_pay() -> void:
 func test_end_sequence_after_last_tree() -> void:
 	var st: GameState = GameManager.session.state
 	st.felled = GameManager.defs.target_trees - 0.01
-	GameManager.click()
+	GameManager.submit(GameCommand.click()).number("trees")
 	assert_true(GameManager.session.is_finished())
 	assert_eq(end_screen.phase(), EndScreen.Phase.FADING, "Endsequenz beginnt")
 	assert_false(world.input_enabled)
@@ -151,7 +151,7 @@ func test_end_sequence_after_last_tree() -> void:
 func test_view_plain_and_new_game() -> void:
 	var st: GameState = GameManager.session.state
 	st.felled = GameManager.defs.target_trees - 0.01
-	GameManager.click()
+	GameManager.submit(GameCommand.click()).number("trees")
 	end_screen.show_report()
 	end_screen.view_button().pressed.emit()
 	assert_eq(end_screen.phase(), EndScreen.Phase.VIEWING)

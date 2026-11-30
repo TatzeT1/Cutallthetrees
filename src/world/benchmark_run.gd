@@ -9,9 +9,10 @@ const CSV_HEADER: String = (
 	+ "max_visible_triangles,avg_draw_calls,standing_trees,avg_shadow_triangles,"
 	+ "avg_stream_ms,max_skeletons"
 )
-## Standorte der Gelände-Szenarien (Weltmeter, Seed 20261128; siehe tools/terrain_stats.gd).
-const LAKE_SHORE: Vector2 = Vector2(1201.0, -303.0)
-const MESA_VIEW: Vector2 = Vector2(14177.0, 16895.0)
+## Standorte der Gelände-Szenarien (Weltmeter, kompakte Welt seit M5.5b Teil 3; siehe
+## tools/terrain_stats.gd): Südufer des Sees, Blick von Süden auf den Tafelberg.
+const LAKE_SHORE: Vector2 = Vector2(-559.0, -215.0)
+const MESA_VIEW: Vector2 = Vector2(560.0, 980.0)
 ## Fahrzeug-Szenarien (M5.5 Teil 6): ID, Fahrzeug, gefällt, Augenhöhe über Grund (m), Neigung.
 ## Bodenfahrzeuge stehen an der Front, Flieger auf ihrer Gipfelhöhe (balance.json).
 const VEHICLE_SCENARIOS: Array[Array] = [
@@ -176,7 +177,7 @@ static func default_scenarios() -> Array[Scenario]:
 	out.append(drive)
 	var heli: Scenario = Scenario.make("heli_low", 2.0e6, -10.0, true, 40.0)
 	heli.vehicle = "helicopter"
-	heli.wx = 2600.0
+	heli.wx = 600.0
 	out.append(heli)
 	var base: Scenario = Scenario.make("base_fleet", 3.0e5, -6.0)
 	base.fleet_all = true
