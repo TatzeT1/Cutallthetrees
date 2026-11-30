@@ -95,7 +95,7 @@ func test_click_emits_signal() -> void:
 func test_last_click_emits_game_finished_once() -> void:
 	GameManager.start_new(false)
 	var st: GameState = GameManager.session.state
-	st.felled = GameManager.defs.target_trees - 0.01
+	st.felled = GameManager.defs.target_trees - 0.001
 	watch_signals(GameManager)
 	GameManager.submit(GameCommand.click()).number("trees")
 	assert_signal_emit_count(GameManager, "game_finished", 1)
@@ -326,6 +326,44 @@ func test_save_slots_switch_save_and_delete() -> void:
 	assert_almost_eq(GameManager.session.state.felled, 0.0, 1e-9)
 	assert_almost_eq(SaveManager.slots.info(3, GameManager.defs).felled, 55.0, 1e-9)
 	assert_false(GameManager.switch_slot(9))
+	GameManager.stop()
+	for i: int in range(1, SaveSlots.SLOT_COUNT + 1):
+		SaveManager.slots.delete(i)
+
+
+## M5.6b Hauptmenü: Platz neu beginnen (überschreibt), laden, zurück ins Hauptmenü (sichert und
+## beendet die Partie, Telemetrie-Ende „menu“), ungültige Plätze.
+func test_start_player_slot_and_leave_to_menu() -> void:
+	DirAccess.make_dir_recursive_absolute("user://test_gm_menu")
+	SaveManager.slots = SaveSlots.new("user://test_gm_menu")
+	for i: int in range(1, SaveSlots.SLOT_COUNT + 1):
+		SaveManager.slots.delete(i)
+	assert_false(GameManager.start_player_slot(0, true), "ungültiger Platz")
+	assert_false(GameManager.is_running())
+	assert_true(GameManager.start_player_slot(2, true))
+	assert_true(GameManager.is_running() and GameManager.persist and GameManager.player_game)
+	assert_eq(SaveManager.active_slot, 2)
+	assert_true(SaveManager.slots.store(2).has_save(), "neuer Stand sofort abgelegt")
+	GameManager.session.state.felled = 4321.0
+	var telemetry: String = GameManager.telemetry_path()
+	GameManager.leave_to_menu()
+	assert_false(GameManager.is_running(), "Partie beendet")
+	assert_false(GameManager.persist)
+	assert_almost_eq(SaveManager.slots.info(2, GameManager.defs).felled, 4321.0, 1e-9, "gesichert")
+	assert_true(
+		FileAccess.get_file_as_string(telemetry).contains(",session_stop,menu,"), "Telemetrie-Ende"
+	)
+	assert_true(GameManager.start_player_slot(2, false), "laden")
+	assert_almost_eq(GameManager.session.state.felled, 4321.0, 1e-9)
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(TEST_SETTINGS), OK)
+	assert_eq(cfg.get_value("save", "slot", 0), 2, "zuletzt genutzter Platz gemerkt")
+	# Neues Spiel auf demselben Platz: die laufende Partie wird gesichert, dann überschrieben.
+	GameManager.session.state.felled = 5000.0
+	assert_true(GameManager.start_player_slot(2, true))
+	assert_almost_eq(GameManager.session.state.felled, 0.0, 1e-9, "Platz 2 beginnt neu")
+	assert_almost_eq(SaveManager.slots.info(2, GameManager.defs).felled, 0.0, 1e-9)
+	assert_false(SaveManager.slots.store(1).has_save(), "andere Plätze unberührt")
 	GameManager.stop()
 	for i: int in range(1, SaveSlots.SLOT_COUNT + 1):
 		SaveManager.slots.delete(i)

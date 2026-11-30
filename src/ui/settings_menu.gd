@@ -1,21 +1,20 @@
 class_name SettingsMenu
 extends Control
-## Einstellungsmenü (Plan 2.6 „Einstellungen (Lautstärke …)“, M5 Schritt 4): öffnet mit Esc
-## (Aktion „toggle_menu“), vier Lautstärke-Regler (Gesamt, Musik, Effekte, Ambiente), die
+## Einstellungsmenü (Plan 2.6 „Einstellungen (Lautstärke …)“, M5 Schritt 4): vier
+## Lautstärke-Regler (Gesamt, Musik, Effekte, Ambiente), die
 ## sofort wirken und beim Schließen gespeichert werden (AudioManager, user://settings.cfg),
 ## dazu der Lizenz-Screen ([LicenseScreen]). M5.5 Teil 6: Grafik-Stufe ([GraphicsQuality],
 ## Umschalt-Knopf, wirkt sofort über [signal quality_changed], gespeichert in Abschnitt
 ## `[graphics]`). Weitere Einstellungen (Zahlenformat, Sprache, Steuerung) ergänzt M6.
 ##
-## Die Hauptszene entscheidet über [member can_open], ob das Menü gerade aufgehen darf
-## (nicht über anderen Dialogen) und sperrt solange die Welt (Signale opened/closed).
+## Seit M5.6b ist es eine Unterseite: Im Spiel öffnet es das Esc-Menü ([PauseMenu]), im
+## Hauptmenü der Knopf „Einstellungen“ ([TitleScreen]). Esc schließt es (zuerst die Lizenzen);
+## geöffnet wird es nur über [method open]. Die Spielstand-Plätze wohnen jetzt im Hauptmenü.
 
 signal opened
 signal closed
 ## Die Grafik-Stufe wurde umgeschaltet (die Hauptszene wendet sie auf die Welt an).
 signal quality_changed(quality: GraphicsQuality)
-## Die Spielstand-Ansicht geht auf (Hauptszene füllt sie mit [method SaveSlotsPanel.refresh]).
-signal saves_opened
 
 const ACTION_TOGGLE: String = "toggle_menu"
 const PANEL_WIDTH: float = 720.0
@@ -27,11 +26,7 @@ const ROWS: Array[Array] = [
 	[AudioMix.VOL_AMBIENCE, "MENU_VOL_AMBIENCE", MenuStyle.COLOR_LEAF],
 ]
 
-## Liefert true, wenn das Menü gerade aufgehen darf (setzt die Hauptszene).
-var can_open: Callable = Callable()
 var license_screen: LicenseScreen = null
-## Spielstand-Plätze (Konzept 0c.6), Wünsche verbindet die Hauptszene mit dem GameManager.
-var save_slots: SaveSlotsPanel = null
 ## Aktuelle Grafik-Stufe (die Hauptszene lädt sie beim Start, siehe [method set_quality]).
 var quality: GraphicsQuality = GraphicsQuality.new()
 
@@ -43,8 +38,8 @@ var _row_labels: Dictionary[String, Label] = {}
 var _sliders: Dictionary[String, HSlider] = {}
 var _values: Dictionary[String, Label] = {}
 var _licenses_button: Button
-var _saves_button: Button
 var _resume_button: Button
+var _dim: ColorRect
 var _dirty: bool = false
 var _gfx_dirty: bool = false
 var _gfx_title: Label
@@ -57,12 +52,12 @@ func _init() -> void:
 	name = "SettingsMenu"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim: ColorRect = ColorRect.new()
-	dim.name = "Dim"
-	dim.color = MenuStyle.COLOR_DIM
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	_dim = ColorRect.new()
+	_dim.name = "Dim"
+	_dim.color = MenuStyle.COLOR_DIM
+	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_dim)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -114,10 +109,6 @@ func _init() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 18)
 	v.add_child(buttons)
-	_saves_button = MenuStyle.button(190.0, MenuStyle.COLOR_CORAL, 20)
-	_saves_button.name = "SavesButton"
-	_saves_button.pressed.connect(show_saves)
-	buttons.add_child(_saves_button)
 	_licenses_button = MenuStyle.button(250.0, MenuStyle.COLOR_TEAL, 20)
 	_licenses_button.name = "LicensesButton"
 	_licenses_button.pressed.connect(show_licenses)
@@ -129,9 +120,6 @@ func _init() -> void:
 	license_screen = LicenseScreen.new()
 	license_screen.closed.connect(_on_license_closed)
 	add_child(license_screen)
-	save_slots = SaveSlotsPanel.new()
-	save_slots.closed.connect(_on_license_closed)
-	add_child(save_slots)
 
 
 func _ready() -> void:
@@ -144,20 +132,20 @@ func _notification(what: int) -> void:
 		_fill_texts()
 
 
+## Esc schließt zuerst die Lizenzen, dann das Menü (geöffnet wird es nur über [method open]).
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(ACTION_TOGGLE):
+	if not visible or not event.is_action_pressed(ACTION_TOGGLE):
 		return
 	if license_screen.visible:
 		license_screen.close()
-	elif save_slots.visible:
-		save_slots.close()
-	elif visible:
-		close()
-	elif not can_open.is_valid() or can_open.call() as bool:
-		open()
 	else:
-		return
+		close()
 	get_viewport().set_input_as_handled()
+
+
+## Eigene Abdunkelung an/aus (im Esc-Menü dunkelt schon das Menü selbst ab).
+func set_dim(on: bool) -> void:
+	_dim.visible = on
 
 
 ## true, solange Menü oder Lizenz-Screen offen sind.
@@ -171,7 +159,6 @@ func open() -> void:
 	_sync_sliders()
 	_panel.visible = true
 	license_screen.visible = false
-	save_slots.visible = false
 	visible = true
 	opened.emit()
 
@@ -181,7 +168,6 @@ func close() -> void:
 	if not visible:
 		return
 	license_screen.visible = false
-	save_slots.visible = false
 	visible = false
 	if _dirty:
 		_dirty = false
@@ -205,13 +191,6 @@ func cycle_quality() -> void:
 	_gfx_dirty = true
 	_fill_quality()
 	quality_changed.emit(quality)
-
-
-## Spielstand-Plätze zeigen (Daten liefert die Hauptszene über [signal saves_opened]).
-func show_saves() -> void:
-	_panel.visible = false
-	saves_opened.emit()
-	save_slots.open()
 
 
 func show_licenses() -> void:
@@ -282,8 +261,7 @@ func _fill_texts() -> void:
 	_gfx_label.text = tr("MENU_GFX_QUALITY")
 	_fill_quality()
 	_licenses_button.text = tr("MENU_LICENSES")
-	_saves_button.text = tr("MENU_SAVES")
-	_resume_button.text = tr("MENU_RESUME")
+	_resume_button.text = tr("MENU_BACK")
 	_sync_sliders()
 
 

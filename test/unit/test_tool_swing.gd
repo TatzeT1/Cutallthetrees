@@ -58,17 +58,61 @@ func test_camera_shake_decays_and_is_bounded() -> void:
 
 
 func test_tool_kind_per_stage() -> void:
-	assert_eq(ToolSwing.kind_for(0, 0), ToolSwing.Kind.AXE, "zu Fuß: stumpfe Axt")
-	assert_eq(ToolSwing.kind_for(0, 2), ToolSwing.Kind.AXE)
-	assert_eq(ToolSwing.kind_for(0, ToolSwing.SAW_LEVEL), ToolSwing.Kind.SAW, "Motorsäge")
-	assert_eq(ToolSwing.kind_for(1, 0), ToolSwing.Kind.HARVESTER, "Kabine: Fällkopf")
-	assert_eq(ToolSwing.kind_for(1, 3), ToolSwing.Kind.HARVESTER)
+	assert_eq(ToolSwing.kind_for(0, ToolSwing.Style.POKE), ToolSwing.Kind.AXE, "Zahnstocher")
+	assert_eq(ToolSwing.kind_for(0, ToolSwing.Style.AXE), ToolSwing.Kind.AXE)
+	assert_eq(ToolSwing.kind_for(0, ToolSwing.Style.SAW), ToolSwing.Kind.SAW, "Kettensäge")
+	assert_eq(ToolSwing.kind_for(1, ToolSwing.Style.POKE), ToolSwing.Kind.HARVESTER, "Kabine")
+	assert_eq(ToolSwing.kind_for(1, ToolSwing.Style.SAW), ToolSwing.Kind.HARVESTER)
 	for s: int in range(2, 9):
-		assert_eq(ToolSwing.kind_for(s, 3), ToolSwing.Kind.TABLET, "ab Hubsteiger: Tablet")
+		assert_eq(
+			ToolSwing.kind_for(s, ToolSwing.Style.SAW), ToolSwing.Kind.TABLET, "ab Hubsteiger"
+		)
 	assert_eq(ToolSwing.style_for(ToolSwing.Kind.AXE), ToolSwing.Style.AXE)
 	assert_eq(ToolSwing.style_for(ToolSwing.Kind.SAW), ToolSwing.Style.SAW)
 	assert_eq(ToolSwing.style_for(ToolSwing.Kind.HARVESTER), ToolSwing.Style.GRAPPLE)
 	assert_eq(ToolSwing.style_for(ToolSwing.Kind.TABLET), ToolSwing.Style.TABLET)
+
+
+## M5.6b: Jede Leiter-Bewegung hat einen Namen, eine eigene Dauer, verlässt die Ruhe und kehrt
+## zurück; die Bewegungen unterscheiden sich voneinander.
+func test_ladder_motions_distinct_and_return_to_rest() -> void:
+	var seen: Dictionary[String, String] = {}
+	for motion: String in ToolSwing.STYLE_NAMES:
+		var st: ToolSwing.Style = ToolSwing.style_named(motion)
+		assert_true(ToolSwing.is_motion(motion))
+		var d: float = ToolSwing.duration(st)
+		assert_between(d, 0.15, 0.7, motion)
+		var mid: ToolSwing.Pose = ToolSwing.pose(st, d * 0.45)
+		assert_gt(mid.rotation.length() + mid.offset.length(), 0.02, "%s bewegt sich" % motion)
+		assert_eq(ToolSwing.pose(st, d + 0.01).offset, Vector3.ZERO)
+		var sig: String = "%.3f|%.3v|%.3v" % [d, mid.rotation, mid.offset]
+		assert_false(seen.has(sig), "%s gleicht %s" % [motion, seen.get(sig, "")])
+		seen[sig] = motion
+	assert_false(ToolSwing.is_motion("tanz"))
+	assert_eq(ToolSwing.style_named("tanz"), ToolSwing.Style.AXE, "unbekannt: Axt")
+	var poke: ToolSwing.Pose = ToolSwing.pose(ToolSwing.Style.POKE, 0.07)
+	assert_lt(poke.offset.z, -0.05, "Zahnstocher stochert nach vorn")
+	var heavy: ToolSwing.Pose = ToolSwing.pose(ToolSwing.Style.HEAVY, 0.15)
+	assert_gt(heavy.rotation.x, 0.5, "Spaltaxt holt weit aus")
+
+
+func test_jaw_opens_snaps_and_rests() -> void:
+	var d: float = ToolSwing.duration(ToolSwing.Style.SNIP)
+	var rest: float = ToolSwing.jaw(ToolSwing.Style.SNIP, -1.0)
+	assert_between(rest, 0.1, 0.6, "in Ruhe leicht offen")
+	assert_almost_eq(ToolSwing.jaw(ToolSwing.Style.SNIP, d * 0.4), 1.0, 0.01, "ganz auf")
+	assert_almost_eq(ToolSwing.jaw(ToolSwing.Style.SNIP, d * 0.55), 0.0, 0.01, "zu")
+	assert_almost_eq(ToolSwing.jaw(ToolSwing.Style.CLIP, d * 99.0), rest, 1e-6)
+	assert_eq(ToolSwing.jaw(ToolSwing.Style.POKE, d * 0.4), 0.0, "keine Schere")
+
+
+func test_inspect_lifts_turns_and_returns() -> void:
+	assert_eq(ToolSwing.inspect(-1.0).offset, Vector3.ZERO)
+	var mid: ToolSwing.Pose = ToolSwing.inspect(ToolSwing.INSPECT_DURATION * 0.3)
+	assert_gt(mid.offset.y, 0.05, "angehoben")
+	assert_lt(mid.offset.x, -0.05, "zur Bildmitte")
+	assert_ne(mid.rotation.y, 0.0, "gedreht")
+	assert_eq(ToolSwing.inspect(ToolSwing.INSPECT_DURATION + 0.01).rotation, Vector3.ZERO)
 
 
 func test_grapple_reaches_cuts_and_returns() -> void:

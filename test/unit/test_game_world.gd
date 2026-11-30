@@ -78,9 +78,12 @@ func test_scene_builds_free_world() -> void:
 	assert_eq(world.origin.x, 0.0)
 
 
-func test_seventh_k1_strike_fells_exactly_the_target() -> void:
-	# Mit K1 (1/7 Baum je Schlag) fällt ein Baum mit Gewicht w nach ceil(7 · w) Schlägen
-	# (Baumklassen, M5.5b Teil 3: Kronenbaum 6, Blütenbaum 8, Urwaldriese 30).
+func test_last_strike_fells_exactly_the_target() -> void:
+	# Ein Baum mit Gewicht w fällt nach ceil(w / Bäume je Schlag) Schlägen (Baumklassen, M5.5b
+	# Teil 3). Seit M5.6b mit dem Brotmesser statt der Axt (der Zahnstocher bräuchte Hunderte).
+	GameManager.session.state.tool_level = 3
+	world.sync()
+	var tpc: float = GameManager.session.eco.click_trees(GameManager.session.state)
 	var t: ForestCells.TreeInfo = _approach_heavy()
 	assert_not_null(t, "Baum im Fadenkreuz in Reichweite")
 	assert_true(world.has_target())
@@ -96,7 +99,7 @@ func test_seventh_k1_strike_fells_exactly_the_target() -> void:
 		assert_true(_streamer().is_standing(t), "nach %d Schlägen steht er" % (i + 1))
 	assert_true(world.use_tool())
 	assert_false(_streamer().is_standing(t), "genau der anvisierte Baum fiel")
-	assert_almost_eq(st.felled, n / 7.0, 1e-6, "n × 1/7 Baum")
+	assert_almost_eq(st.felled, n * tpc, 1e-6, "n Schläge × Bäume je Schlag")
 	assert_eq(st.clicks, n)
 	assert_almost_eq(world.renderer.felled_trees, 0.0, 1e-6, "an der Front fiel keiner")
 	assert_eq(
@@ -464,12 +467,14 @@ func test_tiles_and_ground_follow_progress() -> void:
 
 
 func test_tool_follows_click_tool_level() -> void:
-	assert_eq(world.rig.held_tool().level, 0, "Start: stumpfe Axt")
+	assert_eq(world.rig.held_tool().level, 0, "Start: Zahnstocher")
+	assert_eq(world.rig.held_tool().tool_id, "toothpick")
 	assert_eq(world.reach(), GameWorld.REACH_AXE)
-	GameManager.session.state.tool_level = 3
+	var last: int = GameManager.defs.tools.size() - 1
+	GameManager.session.state.tool_level = last
 	world.sync()
-	assert_eq(world.rig.held_tool().level, 3)
-	assert_eq(world.rig.held_tool().style, ToolSwing.Style.SAW, "K4 ist die Motorsäge")
+	assert_eq(world.rig.held_tool().level, last)
+	assert_eq(world.rig.held_tool().style, ToolSwing.Style.SAW, "zuletzt die Kettensäge")
 	assert_eq(world.reach(), GameWorld.REACH_SAW)
 
 
@@ -497,8 +502,10 @@ func test_lod_toggle_refreshes_near_trees_at_once() -> void:
 
 
 func test_save_keeps_player_and_hand_felled_trees() -> void:
+	GameManager.session.state.tool_level = 7
+	world.sync()
 	var t: ForestCells.TreeInfo = _approach()
-	for _i: int in 7:
+	for _i: int in 12:
 		world.use_tool()
 	assert_false(_streamer().is_standing(t))
 	world.rig.set_look(1.25, 0.0)
@@ -566,7 +573,7 @@ func test_low_quality_applies_to_the_world() -> void:
 	assert_false(world.look.sun.shadow_enabled, "keine Schatten")
 	assert_true(world.crews.stop_motion)
 	assert_eq(_streamer().near_radius, GraphicsQuality.LOW_NEAR_RADIUS)
-	assert_eq((main.get_node("UI/SettingsMenu") as SettingsMenu).quality.level, "low")
+	assert_eq((main.get_node("UI/PauseMenu") as PauseMenu).settings.quality.level, "low")
 	main.call("apply_quality", GraphicsQuality.new())
 	await get_tree().process_frame
 	assert_almost_eq(_streamer().radius, ViewEnvelope.TREES_RADIUS, 0.5)

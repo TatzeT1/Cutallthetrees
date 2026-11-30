@@ -17,7 +17,7 @@
 [ext_resource type="Script" path="res://src/ui/finale_vignette.gd" id="15_vignette"]
 [ext_resource type="Script" path="res://src/ui/end_screen.gd" id="16_end"]
 [ext_resource type="Shader" path="res://src/world/shaders/cartoon_sky.gdshader" id="17_sky"]
-[ext_resource type="Script" path="res://src/ui/settings_menu.gd" id="18_menu"]
+[ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="18_menu"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("17_sky")
@@ -146,7 +146,7 @@ script = ExtResource("16_end")
 
 [node name="DebugMenu" parent="UI" instance=ExtResource("11_debug")]
 
-[node name="SettingsMenu" type="Control" parent="UI"]
+[node name="PauseMenu" type="Control" parent="UI"]
 visible = false
 layout_mode = 3
 anchors_preset = 15

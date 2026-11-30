@@ -130,8 +130,8 @@ func _step_pick() -> void:
 	var front_before: float = _world.renderer.felled_trees
 	var center: Vector3 = _world.renderer.streamer.local_of(target)
 	var standing_before: int = _world.renderer.streamer.standing_near(center, 25.0, 9999).size()
-	# K1 = 1/7 mittlerer Baum je Schlag; die Baumklasse (M5.5b Teil 3) bestimmt das Gewicht:
-	# genau ceil(7 · Gewicht) Schläge, vor dem letzten steht der Baum noch.
+	# Zahnstocher (M5.6b) = 1/255 mittlerer Baum je Schlag; die Baumklasse (M5.5b Teil 3)
+	# bestimmt das Gewicht: genau ceil(Gewicht / Anteil) Schläge, vor dem letzten steht er noch.
 	var exact: float = 1.0 / GameManager.session.strike_share(target)
 	var clicks: int = roundi(exact) if absf(exact - roundf(exact)) < 1e-6 else ceili(exact)
 	var counted: int = 0
@@ -171,9 +171,10 @@ func _step_pick() -> void:
 func _step_buy_p1() -> void:
 	var view: SkillTreeView = _main.find_child("SkillTree", true, false) as SkillTreeView
 	var st: GameState = GameManager.session.state
-	# Notfalls weiterklicken, bis P1 bezahlbar ist (Startkapital + Klicks reichen meist).
+	# Weiterklicken, bis P1 bezahlbar ist (M5.6b: 0 $ Startkapital, Zahnstocher und dann die
+	# nächsten Werkzeuge; ohne Ziel zählt der Klick wie im Simulator).
 	var guard: int = 0
-	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 200:
+	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 5000:
 		GameManager.submit(GameCommand.click())
 		guard += 1
 	_press_key(KEY_TAB)
@@ -441,8 +442,10 @@ func _step_free_world() -> void:
 	_check(not _world.use_tool() and st.capital == cap, "Schlag ohne Baum bringt 0 $")
 	var hud: Hud = _main.find_child("Hud", true, false) as Hud
 	_check(hud.hint_key() == "HINT_NO_TARGET", "Hinweis „Kein Bestand in Reichweite.“")
-	# Später im Spiel an die Front teleportieren und dort einen Baum fällen.
+	# Später im Spiel an die Front teleportieren und dort einen Baum fällen (mit der Axt wie
+	# zu dieser Zeit im Spiel, Werkzeug-Leiter M5.6b).
 	st.felled = 2.0e5
+	st.tool_level = 8
 	_world.sync(true)
 	_world.debug_action("teleport_front")
 	var fp: PackedFloat64Array = _world.player_world()
@@ -560,6 +563,13 @@ func _step_satire() -> void:
 	_check(played.report_quarter >= 2, "Durchlauf: Quartale abgeschlossen")
 	GameManager.start_new(false)
 	var st: GameState = GameManager.session.state
+	# M5.6b: Ein neues Spiel meldet zuerst das Startwerkzeug; danach die Warteschlange leeren,
+	# damit die Wahrzeichen-Meldung unten vorne steht.
+	var tk: NewsTicker = GameManager.session.ticker
+	var first_tool: String = GameManager.defs.tools[0].ticker_key
+	_check(tk.pending() > 0 and tk.next_key(0) == first_tool, "Ticker: Spruch zum Zahnstocher")
+	while tk.pending() > 0:
+		tk.next_key(0)
 	var toast: AchievementToast = (
 		_main.find_child("AchievementToast", true, false) as AchievementToast
 	)

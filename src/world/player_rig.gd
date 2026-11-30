@@ -54,6 +54,7 @@ var _camera: Camera3D
 var _tool: HeldTool
 var _view: ViewEnvelope.View = ViewEnvelope.at(ViewEnvelope.EYE_HEIGHT)
 var _tool_level: int = 0
+var _tool_level_set: bool = false
 ## true, solange im Fahrzeug das Tablet in der Hand liegt (Fahrzeug-Werkzeug Abwurf/Laser).
 var _vehicle_tablet: bool = false
 var _tool_hidden: bool = false
@@ -79,7 +80,7 @@ func _init() -> void:
 	_head.add_child(_camera)
 	_tool = CockpitFrames.build(CockpitFrames.Frame.TOOL) as HeldTool
 	_camera.add_child(_tool)
-	_tool.set_kind(ToolSwing.kind_for(0, 0))
+	_tool.set_kind(ToolSwing.kind_for(0, HeldTool.foot_style(0)))
 	set_look(yaw, pitch)
 	_apply_view()
 
@@ -391,15 +392,21 @@ func held_tool() -> HeldTool:
 	return _tool
 
 
-## Werkzeug der Klick-Stufe [param level] (Index in tools aus balance.json).
+## Werkzeug der Klick-Stufe [param level] (Index in tools aus balance.json). Steigt die Stufe
+## im laufenden Spiel (Kauf), wird das neue Werkzeug begutachtet (M5.6b); das erste Setzen
+## (Start, Laden) zeigt es ohne.
 func set_tool_level(level: int) -> void:
+	var upgraded: bool = _tool_level_set and level > _tool_level
 	_tool_level = level
+	_tool_level_set = true
 	_tool.set_level(level)
-	_tool.set_kind(ToolSwing.kind_for(0, level))
+	_tool.set_kind(tool_kind() if not _vehicle_tablet else ToolSwing.Kind.TABLET)
+	if upgraded and _tool.kind != ToolSwing.Kind.TABLET:
+		_tool.inspect()
 
 
 func tool_kind() -> ToolSwing.Kind:
-	return ToolSwing.kind_for(0, _tool_level)
+	return ToolSwing.kind_for(0, HeldTool.foot_style(_tool_level))
 
 
 ## Werkzeug ausblenden (Endsequenz).
@@ -412,7 +419,7 @@ func set_tool_hidden(hidden: bool) -> void:
 func _restore_foot_tool() -> void:
 	if _vehicle_tablet:
 		_vehicle_tablet = false
-		_tool.set_kind(ToolSwing.kind_for(0, _tool_level))
+		_tool.set_kind(tool_kind())
 	_tool.visible = not _tool_hidden
 
 

@@ -8,6 +8,8 @@ static func collect(d: Defs) -> PackedStringArray:
 	var keys: PackedStringArray = []
 	for t: Defs.ToolDef in d.tools:
 		keys.append_array([t.name_key, t.desc_key])
+		if t.ticker_key != "":
+			keys.append(t.ticker_key)
 	for p: Defs.ProducerDef in d.producers:
 		keys.append_array([p.name_key, p.desc_key])
 	for u: Defs.UpgradeDef in d.upgrades:
