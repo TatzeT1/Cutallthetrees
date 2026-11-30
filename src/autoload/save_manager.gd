@@ -28,12 +28,21 @@ func use_slot(slot: int) -> void:
 	_custom_path = false
 
 
-## Start der Partie des Spielers: alten Einzelstand migrieren, zuletzt aktiven Platz wählen.
-func prepare_player_slots(settings_path: String) -> void:
+## Alten Einzelstand nach Platz 1 übernehmen (nicht bei eigenem Pfad). Das Hauptmenü ruft das
+## vor dem Lesen der Platz-Infos auf, damit ein alter Stand dort als belegter Platz 1 erscheint
+## (Überschreiben-Warnung, Laden) statt beim Neustart ohne Rückfrage gelöscht zu werden.
+func migrate_legacy_slot() -> void:
 	if _custom_path:
 		return
 	if slots.migrate_legacy():
 		print("SaveManager: alter Spielstand nach Platz 1 übernommen")
+
+
+## Start der Partie des Spielers: alten Einzelstand migrieren, zuletzt aktiven Platz wählen.
+func prepare_player_slots(settings_path: String) -> void:
+	if _custom_path:
+		return
+	migrate_legacy_slot()
 	var cfg: ConfigFile = ConfigFile.new()
 	var slot: int = 1
 	if cfg.load(settings_path) == OK:

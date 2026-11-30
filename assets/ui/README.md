@@ -18,7 +18,7 @@ einem Hilfsskript; keine weitere Bearbeitung.
 - `hud/*.png` (max. 512 px): Cartoon-HUD-Rahmen `plaque`, `signboard`, `compass_ring`, `log_bar`,
   `speech_bubble`, `round_button`, Knoten-Rahmen `node_locked`, `node_available`, `node_owned`.
 - `backgrounds/skill_paths_bg.jpg`: Hintergrund des Skill-Bildschirms (Dschungel links, Rodung rechts).
-- `backgrounds/title_bg.jpg`: Titelbild-Hintergrund.
+- `backgrounds/title_bg.jpg`: Titelbild-Hintergrund (Hauptmenü, ab M5.6b mit langsamem Kameraschwenk).
 - `factory_icons/<id>.png` (max. 256 px, RGBA, 2. Lieferung 2026-11-29): Icons der Holzwirtschaft (`docs/HOLZWIRTSCHAFT.md` 12.3):
   Güter `item_*` (log, debarked, bark, planks, chips, chair, table, cabinet, fine_furniture, flatpack, pellets, paper,
   securities, pallet, firewood, container); Maschinen/Bauteile `mach_*` (intake, sawmill, carpentry, paint, pulp, print,

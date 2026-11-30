@@ -363,3 +363,17 @@ func _rate_keys(events: Array[Dictionary]) -> PackedStringArray:
 		if GameEvent.type_of(e) == GameEvent.RATE_NOTICE:
 			out.append_array(GameEvent.texts(e, "keys"))
 	return out
+
+
+## M5.6b: Ticker-Spruch je Werkzeug-Stufe: das Startwerkzeug beim neuen Spiel, jedes weitere
+## beim Kauf (echte Daten); ein geladener Stand meldet sein Werkzeug nicht noch einmal.
+func test_tool_tickers_on_new_game_and_purchase() -> void:
+	var real: Defs = Defs.load_file()
+	var s: GameSession = GameSession.start(real, null, NOW, 3)
+	assert_eq(s.ticker.next_key(0), real.tools[0].ticker_key, "Zahnstocher-Meldung zu Beginn")
+	s.state.capital = 100.0
+	var r: CommandResult = s.apply(GameCommand.buy_node(SkillTree.TOOLS_ID, 1))
+	assert_true(r.ok, "Bastelschere gekauft")
+	assert_eq(s.ticker.next_key(0), real.tools[1].ticker_key, "Meldung der neuen Stufe")
+	var loaded: GameSession = GameSession.start(real, s.state, NOW, 3)
+	assert_eq(loaded.ticker.pending(), 0, "beim Laden keine Werkzeug-Meldung")

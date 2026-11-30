@@ -129,7 +129,7 @@ func test_presets_keep_crew_models() -> void:
 
 
 ## M5.5 Teil 5: Die Comic-Grafiken des HUD und der Wachstumsstrategie sind im Export, die
-## Holzwirtschaft-Icons und das Titelbild (noch ungenutzt) nicht.
+## Holzwirtschaft-Icons (noch ungenutzt) nicht. Seit M5.6b ist das Titelbild (Hauptmenü) dabei.
 func test_presets_keep_ui_art() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	assert_eq(cfg.load(PRESETS), OK)
@@ -142,6 +142,7 @@ func test_presets_keep_ui_art() -> void:
 		SkillIcons.ICON_DIR + "p1.png",
 		SkillIcons.HUD_DIR + "capital.png",
 		SkillIcons.FALLBACK_DIR + "vehicle.svg",
+		TitleScreen.BG_PATH,
 	]
 	for section: String in cfg.get_sections():
 		if section.ends_with(".options"):
@@ -149,9 +150,7 @@ func test_presets_keep_ui_art() -> void:
 		var filters: PackedStringArray = _filters(cfg, section)
 		for path: String in needed:
 			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
-		for unused: String in [
-			"res://assets/ui/factory_icons/item_log.png", "res://assets/ui/backgrounds/title_bg.jpg"
-		]:
+		for unused: String in ["res://assets/ui/factory_icons/item_log.png"]:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
 
 

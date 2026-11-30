@@ -169,8 +169,12 @@ static func start(
 		# Offline wird kurz vor dem Ende angehalten, ein Ende durch Offline gibt es nicht;
 		# ein geladener, schon beendeter Stand bleibt beendet.
 		s._finished_reported = s.sim.is_finished(st)
-	elif is_finite(now_unix):
-		st.last_saved_unix = now_unix
+	else:
+		# Werkzeug-Leiter (M5.6b): Auch das Startwerkzeug hat seine Meldung.
+		if not p_defs.tools.is_empty():
+			s.ticker.push(p_defs.tools[0].ticker_key)
+		if is_finite(now_unix):
+			st.last_saved_unix = now_unix
 	return s
 
 
@@ -615,6 +619,20 @@ func _ticker_for(e: Dictionary) -> void:
 				ticker.push(defs.finale.shutdown_ticker_key)
 		GameEvent.OFFICE_MOVED:
 			ticker.push(OFFICE_TICKER_KEY)
+		GameEvent.PURCHASED:
+			# Werkzeug-Leiter (M5.6b): jede Stufe hat ihre eigene Meldung.
+			var what: String = GameEvent.text(e, "what")
+			if what.begins_with(ShopModel.KIND_TOOL + ":"):
+				var t: Defs.ToolDef = _tool(what.substr(ShopModel.KIND_TOOL.length() + 1))
+				if t != null and t.ticker_key != "":
+					ticker.push(t.ticker_key)
+
+
+func _tool(id: String) -> Defs.ToolDef:
+	for t: Defs.ToolDef in defs.tools:
+		if t.id == id:
+			return t
+	return null
 
 
 func _landmark(id: String) -> Defs.LandmarkDef:

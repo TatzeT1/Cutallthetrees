@@ -38,8 +38,13 @@ func test_same_seed_same_result() -> void:
 
 func test_active_start_is_quick_and_curves_are_monotone() -> void:
 	var r: BalanceRunner.Result = _short("aktiv", 900.0)
-	assert_between(r.first_purchase_s, 0.0, 30.0, "erster Kauf")
-	assert_between(r.first_tool_s, 0.0, 60.0, "erstes Werkzeug")
+	# M5.6b: Start mit dem Zahnstocher und 0 $: erster Baum nach rund einer Minute, das erste
+	# Werkzeug-Upgrade ist der erste Kauf und nach höchstens zwei Bäumen bezahlbar.
+	assert_between(r.first_tree_s, 40.0, 90.0, "erster Baum")
+	assert_between(r.upgrade_affordable_trees, 0.0, 2.0, "Upgrade nach <= 2 Bäumen bezahlbar")
+	assert_between(r.first_purchase_s, 0.0, 180.0, "erster Kauf")
+	assert_eq(r.first_tool_s, r.first_purchase_s, "das erste Werkzeug ist der erste Kauf")
+	assert_true(r.tool_buy_s.has("craft_scissors"), "Kaufzeit je Werkzeug")
 	assert_almost_eq(r.total_s, 900.0, 1.0, "bis zur Zeitgrenze gespielt")
 	assert_false(r.finished)
 	assert_eq(r.rows[0].size(), BalanceRunner.CSV_HEADER.size(), "Spalten wie Kopfzeile")
@@ -49,12 +54,16 @@ func test_active_start_is_quick_and_curves_are_monotone() -> void:
 	assert_true(r.start_rate > 0.0, "Startrate gemessen")
 
 
-func test_idle_never_clicks_but_buys() -> void:
+func test_idle_clicks_only_until_first_worker_then_buys() -> void:
 	var r: BalanceRunner.Result = _short("idle", 1800.0)
-	assert_eq(r.clicks, 0)
+	# M5.6b (Startkapital 0): Handstart bis zum ersten Tagelöhner, danach nie mehr geklickt.
+	assert_gt(r.clicks, 0, "fällt anfangs von Hand")
+	assert_gt(r.first_producer_s, 0.0, "kauft den ersten Tagelöhner")
+	var clicks_then: int = r.clicks
+	var r2: BalanceRunner.Result = _short("idle", 3600.0)
+	assert_eq(r2.clicks, clicks_then, "nach dem ersten Produzenten keine Klicks mehr")
 	assert_eq(r.inspector_clicks, 0)
-	assert_gt(r.purchases, 0, "kauft mit dem Startkapital")
-	assert_eq(r.first_purchase_s, 0.0, "erster Besuch bei t = 0")
+	assert_gt(r.purchases, 1)
 
 
 func test_clumsy_ignores_some_upgrades() -> void:

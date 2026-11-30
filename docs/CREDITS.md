@@ -76,7 +76,7 @@ Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audi
 ## UI-Grafiken
 | Asset | Autor | Lizenz | Quelle | Verwendet in |
 |---|---|---|---|---|
-| Skill-Icons, HUD-Rahmen, Hintergründe (`assets/ui/`, Details in `assets/ui/README.md`) | vom User mit einem Bildgenerator erzeugt | CC0 (vom User gewidmet) | dieses Repository | ab M5.5 Teil 5: Skill-Pfade „Wachstumsstrategie“ (Icons, Schild, Hintergrund), Cartoon-HUD (Plaketten-Icons, Stamm-Leiste, Sprechblase, Klemmbrett für Kennzahlen und Quartalsbericht); Holzwirtschaft-Icons und Titelbild noch ungenutzt (nicht im Export) |
+| Skill-Icons, HUD-Rahmen, Hintergründe (`assets/ui/`, Details in `assets/ui/README.md`) | vom User mit einem Bildgenerator erzeugt | CC0 (vom User gewidmet) | dieses Repository | ab M5.5 Teil 5: Skill-Pfade „Wachstumsstrategie“ (Icons, Schild, Hintergrund), Cartoon-HUD (Plaketten-Icons, Stamm-Leiste, Sprechblase, Klemmbrett für Kennzahlen und Quartalsbericht); Hauptmenü mit Titelbild `backgrounds/title_bg.jpg` (ab M5.6b); Holzwirtschaft-Icons noch ungenutzt (nicht im Export) |
 
 ## Holzwirtschaft (vom User am 2026-11-29 bereitgestellt; ab dem Meilenstein Holzwirtschaft vorgesehen)
 | Asset | Autor | Lizenz | Quelle | Verwendet in |
