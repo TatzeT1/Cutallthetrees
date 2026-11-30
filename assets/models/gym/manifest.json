@@ -1,0 +1,1413 @@
+{
+ "generated_by": "scripts/blender/gym_kit.py",
+ "license": "CC0",
+ "axes": "Godot-Koordinaten: x rechts, y oben, z = -Blender-y; Front der Modelle = -Z",
+ "palette": "build_palette (256x256, kahl_kit.BIG_FAMILIES/BIG_SINGLES)",
+ "empty_conventions": {
+  "use_spot": "Spielerposition, forward = Blickrichtung",
+  "camera_use": "Kamera waehrend der Uebung, forward = Blickrichtung (Node -Z)",
+  "grip_l/grip_r/foot_l/foot_r": "Griff-/Fusspunkte, links/rechts aus Sicht des Spielers",
+  "col_*": "Kollisionsquader: center/half/yaw -> WallBoxes.add(center.x, center.z, half.x, half.z, yaw)"
+ },
+ "models": {
+  "gym_bench_press": {
+   "tris": 952,
+   "budget": 1500,
+   "size": [
+    2.0,
+    1.31,
+    1.56
+   ],
+   "aabb_min": [
+    -1.0,
+    -0.0,
+    -0.75
+   ],
+   "aabb_max": [
+    1.0,
+    1.31,
+    0.81
+   ],
+   "origin": "unten mittig (Boden = y 0)",
+   "parts": {
+    "gym_bench_press": {
+     "tris": 248,
+     "bone": "root",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "barbell": {
+     "tris": 224,
+     "bone": "bar",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "plate_20kg_l": {
+     "tris": 80,
+     "bone": "bar",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "plate_10kg_l": {
+     "tris": 80,
+     "bone": "bar",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "plate_5kg_l": {
+     "tris": 80,
+     "bone": "bar",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "plate_20kg_r": {
+     "tris": 80,
+     "bone": "bar",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "plate_10kg_r": {
+     "tris": 80,
+     "bone": "bar",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "plate_5kg_r": {
+     "tris": 80,
+     "bone": "bar",
+     "materials": [
+      "kit_mat"
+     ]
+    }
+   },
+   "empties": {
+    "use_spot": {
+     "pos": [
+      0.0,
+      0.48,
+      0.3
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "camera_use": {
+     "pos": [
+      0.95,
+      1.6,
+      1.1
+     ],
+     "forward": [
+      -0.557,
+      -0.44,
+      -0.704
+     ],
+     "bone": null
+    },
+    "grip_l": {
+     "pos": [
+      0.28,
+      1.09,
+      -0.35
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "bar"
+    },
+    "grip_r": {
+     "pos": [
+      -0.28,
+      1.09,
+      -0.35
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "bar"
+    },
+    "foot_l": {
+     "pos": [
+      0.3,
+      0.0,
+      0.68
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "foot_r": {
+     "pos": [
+      -0.3,
+      0.0,
+      0.68
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "sleeve_l": {
+     "pos": [
+      1.0,
+      1.09,
+      -0.35
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "bar"
+    },
+    "sleeve_r": {
+     "pos": [
+      -1.0,
+      1.09,
+      -0.35
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "bar"
+    }
+   },
+   "col": [
+    {
+     "name": "col_bench",
+     "center": [
+      0.0,
+      0.6,
+      0.18
+     ],
+     "half": [
+      0.62,
+      0.6,
+      0.62
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "actions": [
+    {
+     "name": "bench_press_down",
+     "frames": 24,
+     "fps": 24,
+     "loop": false
+    },
+    {
+     "name": "bench_press_up",
+     "frames": 24,
+     "fps": 24,
+     "loop": false
+    }
+   ],
+   "notes": "Spieler liegt auf der Bank (use_spot, Kopf Richtung Front/+Y Blender). bench_press_down: Stange aus der Ablage zur Brust, bench_press_up: zurueck in die Ablage (Ruhepose = Ablage). Scheiben plate_<kg>_l/_r sind eigene Mesh-Objekte am Bone \"bar\" (einzeln ein-/ausblendbar; innen 20 kg, dann 10 kg, aussen 5 kg). Stange 20 kg.",
+   "plates_kg": {
+    "plate_20kg": 20,
+    "plate_10kg": 10,
+    "plate_5kg": 5
+   },
+   "bar_kg": 20
+  },
+  "gym_chop_stump": {
+   "tris": 410,
+   "budget": 1500,
+   "size": [
+    1.5,
+    1.01,
+    1.45
+   ],
+   "aabb_min": [
+    -0.75,
+    -0.0,
+    -0.75
+   ],
+   "aabb_max": [
+    0.75,
+    1.01,
+    0.7
+   ],
+   "origin": "unten mittig (Boden = y 0)",
+   "parts": {
+    "gym_chop_stump": {
+     "tris": 350,
+     "bone": "root",
+     "materials": [
+      "kit_mat",
+      "kit_mat_emit"
+     ]
+    },
+    "training_axe": {
+     "tris": 60,
+     "bone": "axe",
+     "materials": [
+      "kit_mat"
+     ]
+    }
+   },
+   "empties": {
+    "use_spot": {
+     "pos": [
+      0.0,
+      0.0,
+      -1.08
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "bone": null
+    },
+    "camera_use": {
+     "pos": [
+      1.35,
+      1.8,
+      -2.0
+     ],
+     "forward": [
+      -0.568,
+      -0.442,
+      0.694
+     ],
+     "bone": null
+    },
+    "grip_l": {
+     "pos": [
+      0.0,
+      0.971,
+      -0.705
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "axe"
+    },
+    "grip_r": {
+     "pos": [
+      0.0,
+      0.847,
+      -0.476
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "axe"
+    },
+    "foot_l": {
+     "pos": [
+      0.2,
+      0.0,
+      -1.1
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "foot_r": {
+     "pos": [
+      -0.2,
+      0.0,
+      -1.05
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "impact": {
+     "pos": [
+      0.0,
+      0.56,
+      -0.05
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    }
+   },
+   "col": [
+    {
+     "name": "col_stump",
+     "center": [
+      0.0,
+      0.3,
+      -0.0
+     ],
+     "half": [
+      0.5,
+      0.3,
+      0.5
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "actions": [
+    {
+     "name": "chop_training",
+     "frames": 48,
+     "fps": 24,
+     "loop": true
+    }
+   ],
+   "notes": "Trainingsgeraet aus einem gefaellten Baum: Stumpf mit Fitness-Armband und Schweissband. chop_training: Axt aus dem Holz ziehen, ausholen, zuschlagen (Treffer bei Frame ~37 am Empty \"impact\"), Ruhe = Axt steckt im Stumpf. Bone-Drehpunkt = Haende (Stielende).",
+   "impact_frame": 37
+  },
+  "gym_dumbbell_rack": {
+   "tris": 780,
+   "budget": 1500,
+   "size": [
+    1.6,
+    1.01,
+    0.6
+   ],
+   "aabb_min": [
+    -0.8,
+    -0.01,
+    -0.3
+   ],
+   "aabb_max": [
+    0.8,
+    1.0,
+    0.3
+   ],
+   "origin": "unten mittig (Boden = y 0)",
+   "parts": {
+    "gym_dumbbell_rack": {
+     "tris": 660,
+     "bone": "root",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "dumbbell_l": {
+     "tris": 60,
+     "bone": "db_l",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "dumbbell_r": {
+     "tris": 60,
+     "bone": "db_r",
+     "materials": [
+      "kit_mat"
+     ]
+    }
+   },
+   "empties": {
+    "use_spot": {
+     "pos": [
+      0.0,
+      0.0,
+      -0.95
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "bone": null
+    },
+    "camera_use": {
+     "pos": [
+      0.75,
+      1.75,
+      -2.35
+     ],
+     "forward": [
+      -0.37,
+      -0.345,
+      0.863
+     ],
+     "bone": null
+    },
+    "grip_l": {
+     "pos": [
+      0.12,
+      0.93,
+      0.13
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "db_l"
+    },
+    "grip_r": {
+     "pos": [
+      -0.12,
+      0.93,
+      0.13
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "db_r"
+    },
+    "foot_l": {
+     "pos": [
+      0.14,
+      0.0,
+      -0.95
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "foot_r": {
+     "pos": [
+      -0.14,
+      0.0,
+      -0.95
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    }
+   },
+   "col": [
+    {
+     "name": "col_rack",
+     "center": [
+      0.0,
+      0.47,
+      -0.0
+     ],
+     "half": [
+      0.84,
+      0.47,
+      0.32
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "actions": [
+    {
+     "name": "curl",
+     "frames": 48,
+     "fps": 24,
+     "loop": true
+    }
+   ],
+   "notes": "Spieler steht auf use_spot mit Blick zur Ablage. curl: das Paar dumbbell_l/_r liegt in der Ruhepose mittig oben in der Ablage und ist waehrend der Action in den Haenden (abwechselnd links/rechts, 2 s Loop). grip_* haengen an den Hanteln."
+  },
+  "gym_hall": {
+   "tris": 3198,
+   "budget": 4000,
+   "size": [
+    12.74,
+    4.39,
+    9.4
+   ],
+   "aabb_min": [
+    -6.37,
+    -0.0,
+    -5.0
+   ],
+   "aabb_max": [
+    6.37,
+    4.39,
+    4.4
+   ],
+   "origin": "unten mittig (Boden = y 0)",
+   "parts": {
+    "gym_hall": {
+     "tris": 2288,
+     "bone": "root",
+     "materials": [
+      "kit_mat",
+      "kit_mat_emit"
+     ]
+    },
+    "gym_hall_front": {
+     "tris": 456,
+     "bone": "root",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "gym_hall_roof": {
+     "tris": 372,
+     "bone": "root",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "gym_hall_mirror": {
+     "tris": 2,
+     "bone": "root",
+     "materials": [
+      "mirror"
+     ]
+    },
+    "fan_rotor": {
+     "tris": 80,
+     "bone": "fan",
+     "materials": [
+      "kit_mat"
+     ]
+    }
+   },
+   "empties": {
+    "slot_treadmill": {
+     "pos": [
+      4.3,
+      0.12,
+      1.5
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "bone": null
+    },
+    "slot_bench_press": {
+     "pos": [
+      -1.4,
+      0.12,
+      -0.6
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "slot_dumbbell_rack": {
+     "pos": [
+      -2.4,
+      0.12,
+      3.45
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "slot_pullup_bar": {
+     "pos": [
+      -4.9,
+      0.12,
+      -1.2
+     ],
+     "forward": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "bone": null
+    },
+    "slot_punching_bag": {
+     "pos": [
+      1.4,
+      0.12,
+      -1.9
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "slot_chop_stump": {
+     "pos": [
+      1.3,
+      0.12,
+      1.6
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "door_open": {
+     "pos": [
+      3.5,
+      0.12,
+      -3.94
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "bone": null
+    },
+    "spawn_inside": {
+     "pos": [
+      3.5,
+      0.12,
+      -3.0
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "bone": null
+    },
+    "vending_use": {
+     "pos": [
+      -4.68,
+      0.12,
+      -3.0
+     ],
+     "forward": [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "bone": null
+    },
+    "vending_out": {
+     "pos": [
+      -5.1,
+      0.39,
+      -2.88
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "ashtray_use": {
+     "pos": [
+      4.75,
+      0.12,
+      1.3
+     ],
+     "forward": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "bone": null
+    },
+    "ashtray_top": {
+     "pos": [
+      5.25,
+      1.15,
+      1.3
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "fan_center": {
+     "pos": [
+      0.0,
+      2.75,
+      -0.0
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    }
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      1.6,
+      3.94
+     ],
+     "half": [
+      6.0,
+      1.6,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -5.94,
+      1.6,
+      -0.0
+     ],
+     "half": [
+      0.16,
+      1.6,
+      4.0
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      5.94,
+      1.6,
+      -0.0
+     ],
+     "half": [
+      0.16,
+      1.6,
+      4.0
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_l",
+     "center": [
+      -1.55,
+      1.6,
+      -3.94
+     ],
+     "half": [
+      4.45,
+      1.6,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_r",
+     "center": [
+      5.05,
+      1.6,
+      -3.94
+     ],
+     "half": [
+      0.95,
+      1.6,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_vending",
+     "center": [
+      -5.48,
+      1.1,
+      -3.0
+     ],
+     "half": [
+      0.42,
+      0.98,
+      0.47
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_ashtray",
+     "center": [
+      5.25,
+      0.62,
+      1.3
+     ],
+     "half": [
+      0.2,
+      0.5,
+      0.2
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "actions": [
+    {
+     "name": "spin",
+     "frames": 24,
+     "fps": 24,
+     "loop": true
+    }
+   ],
+   "walk": [
+    {
+     "name": "floor",
+     "center": [
+      0.0,
+      0.12,
+      -0.0
+     ],
+     "half": [
+      5.88,
+      3.88
+     ],
+     "yaw": 0.0,
+     "y0": 0.12,
+     "y1": 0.12
+    },
+    {
+     "name": "door_step",
+     "center": [
+      3.5,
+      0.1,
+      -4.35
+     ],
+     "half": [
+      0.8999999999999999,
+      0.35
+     ],
+     "yaw": 0.0,
+     "y0": 0.1,
+     "y1": 0.12
+    }
+   ],
+   "doors": [
+    {
+     "name": "door_open",
+     "center": [
+      3.5,
+      1.27,
+      -3.94
+     ],
+     "width": 1.2,
+     "height": 2.3,
+     "open": true
+    }
+   ],
+   "notes": "Halle 12 x 8 m, Boden (Gummi) bei y 0.12. Objekte gym_hall_front (Frontwand mit Tuer) und gym_hall_roof (Dach) sind getrennt, damit sie bei Innenkamera ausgeblendet werden koennen. slot_* = Stellplaetze der Geraete-GLBs (Geraet mit Ursprung auf das Empty, Drehung uebernehmen). Spiegel: eigenes Objekt gym_hall_mirror mit Material \"mirror\" (metallic 1, roughness 0.04), UV 0..1 ueber die Flaeche - im Spiel z.B. durch eine Reflexion ersetzen. Getraenkeautomat: nur Bier. Raucherecke direkt neben slot_treadmill (gelbe Bodenmarkierung)."
+  },
+  "gym_hall_far": {
+   "tris": 290,
+   "budget": 400,
+   "size": [
+    12.7,
+    4.33,
+    8.8
+   ],
+   "aabb_min": [
+    -6.35,
+    0.0,
+    -4.4
+   ],
+   "aabb_max": [
+    6.35,
+    4.33,
+    4.4
+   ],
+   "origin": "unten mittig (Boden = y 0)",
+   "parts": {
+    "gym_hall_far": {
+     "tris": 290,
+     "bone": null,
+     "materials": [
+      "kit_mat"
+     ]
+    }
+   },
+   "empties": {},
+   "col": [],
+   "actions": [],
+   "notes": "Fernmodell von gym_hall (gleicher Ursprung, gleiche Masse)."
+  },
+  "gym_pullup_bar": {
+   "tris": 272,
+   "budget": 1500,
+   "size": [
+    1.46,
+    2.42,
+    1.1
+   ],
+   "aabb_min": [
+    -0.73,
+    0.0,
+    -0.55
+   ],
+   "aabb_max": [
+    0.73,
+    2.42,
+    0.55
+   ],
+   "origin": "unten mittig (Boden = y 0)",
+   "parts": {
+    "gym_pullup_bar": {
+     "tris": 272,
+     "bone": null,
+     "materials": [
+      "kit_mat"
+     ]
+    }
+   },
+   "empties": {
+    "use_spot": {
+     "pos": [
+      0.0,
+      0.22,
+      -0.0
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "camera_use": {
+     "pos": [
+      0.0,
+      1.75,
+      -2.0
+     ],
+     "forward": [
+      0.0,
+      0.05,
+      0.999
+     ],
+     "bone": null
+    },
+    "grip_l": {
+     "pos": [
+      -0.3,
+      2.3,
+      -0.0
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "grip_r": {
+     "pos": [
+      0.3,
+      2.3,
+      -0.0
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "foot_l": {
+     "pos": [
+      -0.12,
+      0.22,
+      -0.0
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "foot_r": {
+     "pos": [
+      0.12,
+      0.22,
+      -0.0
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    }
+   },
+   "col": [
+    {
+     "name": "col_post_l",
+     "center": [
+      -0.68,
+      1.2,
+      -0.0
+     ],
+     "half": [
+      0.07,
+      1.2,
+      0.56
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_post_r",
+     "center": [
+      0.68,
+      1.2,
+      -0.0
+     ],
+     "half": [
+      0.07,
+      1.2,
+      0.56
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "actions": [],
+   "notes": "Freistehend, Stange auf 2,30 m. use_spot/foot_* auf dem Tritt (0,22 m); zwischen den Pfosten ist frei begehbar. Keine Action (Bewegung kommt vom Spieler)."
+  },
+  "gym_punching_bag": {
+   "tris": 300,
+   "budget": 1500,
+   "size": [
+    0.76,
+    2.46,
+    1.25
+   ],
+   "aabb_min": [
+    -0.38,
+    -0.0,
+    -0.35
+   ],
+   "aabb_max": [
+    0.38,
+    2.46,
+    0.9
+   ],
+   "origin": "unten mittig (Boden = y 0)",
+   "parts": {
+    "gym_punching_bag": {
+     "tris": 188,
+     "bone": "root",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "bag": {
+     "tris": 112,
+     "bone": "bag",
+     "materials": [
+      "kit_mat"
+     ]
+    }
+   },
+   "empties": {
+    "use_spot": {
+     "pos": [
+      0.0,
+      0.0,
+      -0.85
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "bone": null
+    },
+    "camera_use": {
+     "pos": [
+      1.15,
+      1.7,
+      -1.75
+     ],
+     "forward": [
+      -0.568,
+      -0.247,
+      0.785
+     ],
+     "bone": null
+    },
+    "grip_l": {
+     "pos": [
+      0.08,
+      1.3,
+      -0.36
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "bag"
+    },
+    "grip_r": {
+     "pos": [
+      -0.08,
+      1.18,
+      -0.36
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": "bag"
+    },
+    "foot_l": {
+     "pos": [
+      0.16,
+      0.0,
+      -0.85
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "foot_r": {
+     "pos": [
+      -0.16,
+      0.0,
+      -0.95
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    }
+   },
+   "col": [
+    {
+     "name": "col_bag_stand",
+     "center": [
+      0.0,
+      0.6,
+      0.33
+     ],
+     "half": [
+      0.36,
+      0.6,
+      0.6
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "actions": [
+    {
+     "name": "swing",
+     "frames": 48,
+     "fps": 24,
+     "loop": false
+    }
+   ],
+   "notes": "swing: Ausschwingen nach einem Treffer (startet und endet in Ruhe, 2 s). grip_l/_r = Trefferpunkte der Faeuste vorne am Sack (haengen am Bone \"bag\")."
+  },
+  "gym_treadmill": {
+   "tris": 416,
+   "budget": 1500,
+   "size": [
+    0.82,
+    1.36,
+    1.96
+   ],
+   "aabb_min": [
+    -0.41,
+    -0.0,
+    -0.95
+   ],
+   "aabb_max": [
+    0.41,
+    1.36,
+    1.01
+   ],
+   "origin": "unten mittig (Boden = y 0)",
+   "parts": {
+    "gym_treadmill": {
+     "tris": 316,
+     "bone": "root",
+     "materials": [
+      "kit_mat",
+      "kit_mat_emit"
+     ]
+    },
+    "roller_front": {
+     "tris": 44,
+     "bone": "roller_front",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "roller_back": {
+     "tris": 44,
+     "bone": "roller_back",
+     "materials": [
+      "kit_mat"
+     ]
+    },
+    "belt": {
+     "tris": 12,
+     "bone": "root",
+     "materials": [
+      "belt_surface"
+     ]
+    }
+   },
+   "empties": {
+    "use_spot": {
+     "pos": [
+      0.0,
+      0.205,
+      0.15
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "camera_use": {
+     "pos": [
+      1.7,
+      1.55,
+      0.6
+     ],
+     "forward": [
+      -0.894,
+      -0.289,
+      -0.342
+     ],
+     "bone": null
+    },
+    "grip_l": {
+     "pos": [
+      -0.38,
+      1.02,
+      -0.5
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "grip_r": {
+     "pos": [
+      0.38,
+      1.02,
+      -0.5
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "foot_l": {
+     "pos": [
+      -0.1,
+      0.205,
+      0.15
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "foot_r": {
+     "pos": [
+      0.1,
+      0.205,
+      0.15
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    },
+    "cup_holder": {
+     "pos": [
+      0.3,
+      0.99,
+      -0.58
+     ],
+     "forward": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "bone": null
+    }
+   },
+   "col": [
+    {
+     "name": "col_treadmill",
+     "center": [
+      0.0,
+      0.62,
+      -0.0
+     ],
+     "half": [
+      0.42,
+      0.62,
+      0.97
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "actions": [
+    {
+     "name": "belt_run",
+     "frames": 24,
+     "fps": 24,
+     "loop": true
+    }
+   ],
+   "belt": {
+    "object": "belt",
+    "material": "belt_surface",
+    "uv_v": "Meter in Laufrichtung der Oberseite (v = 0 an der Konsole, waechst nach hinten), Textur 1x je Meter, u = quer 0..1",
+    "speed_mps": 0.817,
+    "scroll": "uv1_offset.y -= speed_mps * delta (Oberseite laeuft vom Laeufer weg nach hinten)"
+   },
+   "notes": "belt_run dreht die Rollen (2 Umdrehungen/s); das Band selbst per UV-Scroll bewegen. Getraenkehalter mit Bierflasche (cup_holder)."
+  }
+ }
+}
