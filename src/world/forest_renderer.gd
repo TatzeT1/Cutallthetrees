@@ -139,15 +139,19 @@ static func make_cells(
 	p_map: AssetMap, seed_value: int = LAYOUT_SEED, target: float = DEFAULT_TARGET
 ) -> ForestCells:
 	var specs: Array[Vector3] = []
+	var trunks: PackedFloat32Array = PackedFloat32Array()
 	for v: AssetMap.TreeVariant in p_map.tree_variants:
 		specs.append(Vector3(v.weight, v.stretch_min, v.stretch_max))
-	return ForestCells.new(
+		trunks.append(v.trunk)
+	var made: ForestCells = ForestCells.new(
 		ClearingPattern.shared(seed_value, target),
 		seed_value,
 		specs,
 		AssetMap.weights_of(p_map.undergrowth),
 		Terrain.shared(seed_value)
 	)
+	made.trunk_factors = trunks
+	return made
 
 
 ## Baut Muster, Streamer, Kachel-Ebenen und Boden (einmalig; [method _ready] ruft es auf).
@@ -173,7 +177,7 @@ func build(
 	add_child(streamer)
 	_build_ground()
 	_tile_near_mesh = ClumpMeshes.near_clump(map)
-	_tile_far_mesh = ClumpMeshes.far_clump(map.leaf_tints)
+	_tile_far_mesh = ClumpMeshes.far_clump(map)
 	for level: int in TILE_LEVELS.size():
 		var spec: Vector2 = TILE_LEVELS[level]
 		tiles.append(ForestTiles.new(spec.x, pattern, seed_value + 101 * (level + 1), terrain))

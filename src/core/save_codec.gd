@@ -148,15 +148,15 @@ static func apply_exact_bits(data: Dictionary) -> Dictionary:
 		var path: String = path_v
 		var hex: String = bits[path_v]
 		var parts: PackedStringArray = path.split("/")
-		var container: Dictionary = d
+		var container: Variant = d
 		for i: int in range(parts.size() - 1):
-			var next: Variant = container.get(parts[i])
-			if typeof(next) != TYPE_DICTIONARY:
-				container = {}
+			container = _child(container, parts[i])
+			if container == null:
 				break
-			container = next
+		if container == null:
+			continue
 		var key: String = parts[parts.size() - 1]
-		var readable: Variant = container.get(key)
+		var readable: Variant = _child(container, key)
 		if typeof(readable) != TYPE_FLOAT and typeof(readable) != TYPE_INT:
 			continue
 		var shown: float = readable
@@ -164,8 +164,22 @@ static func apply_exact_bits(data: Dictionary) -> Dictionary:
 		if is_nan(exact):
 			continue
 		if absf(exact - shown) <= EXACT_TOLERANCE * maxf(absf(exact), absf(shown)):
-			container[key] = exact
+			if typeof(container) == TYPE_DICTIONARY:
+				(container as Dictionary)[key] = exact
+			else:
+				(container as Array)[key.to_int()] = exact
 	return d
+
+
+## Kind [param key] eines Dictionaries bzw. Element Nummer [param key] eines Arrays (sonst null).
+static func _child(container: Variant, key: String) -> Variant:
+	if typeof(container) == TYPE_DICTIONARY:
+		return (container as Dictionary).get(key)
+	if typeof(container) == TYPE_ARRAY and key.is_valid_int():
+		var arr: Array = container
+		var i: int = key.to_int()
+		return arr[i] if i >= 0 and i < arr.size() else null
+	return null
 
 
 static func _collect_float_bits(d: Dictionary, prefix: String, out: Dictionary) -> void:
@@ -179,6 +193,25 @@ static func _collect_float_bits(d: Dictionary, prefix: String, out: Dictionary) 
 		elif typeof(v) == TYPE_DICTIONARY:
 			var sub: Dictionary = v
 			_collect_float_bits(sub, path + "/", out)
+		elif typeof(v) == TYPE_ARRAY:
+			_collect_array_bits(v as Array, path + "/", out)
+
+
+## Wie [method _collect_float_bits] für Arrays (seit M5.6: Fahrzeug-Instanzen, Ränge der von
+## Hand gefällten Bäume, Schneisen; Regel R6 „Rundlauf bitgleich“). Ganzzahlige Werte liest
+## der Parser exakt und brauchen keinen Eintrag.
+static func _collect_array_bits(arr: Array, prefix: String, out: Dictionary) -> void:
+	for i: int in arr.size():
+		var v: Variant = arr[i]
+		var path: String = prefix + str(i)
+		if typeof(v) == TYPE_FLOAT:
+			var f: float = v
+			if is_finite(f) and f != floorf(f):
+				out[path] = _float_to_hex(f)
+		elif typeof(v) == TYPE_DICTIONARY:
+			_collect_float_bits(v as Dictionary, path + "/", out)
+		elif typeof(v) == TYPE_ARRAY:
+			_collect_array_bits(v as Array, path + "/", out)
 
 
 static func _float_to_hex(f: float) -> String:
@@ -231,7 +264,54 @@ static func migrate(data: Dictionary) -> Dictionary:
 
 ## Version n -> Funktion, die ein Dictionary von Version n nach n + 1 hebt.
 static func migrations() -> Dictionary[int, Callable]:
-	return {0: _migrate_v0_to_v1, 1: _migrate_v1_to_v2}
+	return {0: _migrate_v0_to_v1, 1: _migrate_v1_to_v2, 2: _migrate_v2_to_v3}
+
+
+## v2 -> v3 (M5.6 Koop-Fundament, `docs/MULTIPLAYER.md` R10): Der Block `player` wird zum
+## Host-Spieler in `players` ([constant PlayerState.DEFAULT_ID]), die Kerbe aus `hand_felled`
+## geht in seinen Eintrag, abgestellte Fahrzeuge (`fleet.parked`, je Modell ein Exemplar) werden
+## Instanzen in `vehicles`; das Fahrzeug, in dem er saß, wird seine besetzte Instanz. Die
+## übrigen Instanzen legt [method GameState.sanitize] am Heimatplatz an. Zufall und Takt
+## beginnen neu (der laufende RNG-Zustand stand bisher nicht im Spielstand).
+static func _migrate_v2_to_v3(d: Dictionary) -> Dictionary:
+	var id: String = PlayerState.DEFAULT_ID
+	var pl: Dictionary = {}
+	if typeof(d.get("player")) == TYPE_DICTIONARY:
+		pl = (d["player"] as Dictionary).duplicate()
+	d.erase("player")
+	var seat_model: Variant = pl.get("vehicle", "")
+	pl["vehicle"] = ""
+	var hand: Variant = d.get("hand_felled", {})
+	if typeof(hand) == TYPE_DICTIONARY:
+		var h: Dictionary = hand
+		for k: String in ["notch", "notch_rest"]:
+			if h.has(k):
+				pl[k] = h[k]
+				h.erase(k)
+	var vehicles: Array = []
+	var fleet: Variant = d.get("fleet", {})
+	if typeof(fleet) == TYPE_DICTIONARY:
+		var fl: Dictionary = fleet
+		var parked: Variant = fl.get("parked", {})
+		fl.erase("parked")
+		var owned: Variant = fl.get("owned", [])
+		if typeof(parked) == TYPE_DICTIONARY and typeof(owned) == TYPE_ARRAY:
+			var pk: Dictionary = parked
+			for m: Variant in owned as Array:
+				if typeof(m) != TYPE_STRING or not pk.has(m) or typeof(pk[m]) != TYPE_ARRAY:
+					continue
+				var p: Array = pk[m]
+				if p.size() != 3:
+					continue
+				var vid: String = "v%d" % (vehicles.size() + 1)
+				var occ: String = id if seat_model == m else ""
+				if occ != "":
+					pl["vehicle"] = vid
+				vehicles.append([vid, m, p[0], p[1], p[2], occ, id])
+	d["host_player"] = id
+	d["players"] = {id: pl}
+	d["vehicles"] = vehicles
+	return d
 
 
 ## v1 -> v2 (M5.5 Freie Welt): Spieler-Position, von Hand gefällte Bäume und Fuhrpark (Teil

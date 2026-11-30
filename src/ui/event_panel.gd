@@ -183,11 +183,11 @@ func _on_session_started(_offline: Simulation.OfflineResult) -> void:
 
 
 func _on_bribe() -> void:
-	GameManager.bribe_inspector()
+	GameManager.submit(GameCommand.bribe())
 
 
 func _on_pay() -> void:
-	GameManager.pay_resistance()
+	GameManager.submit(GameCommand.pay_resistance())
 
 
 ## Faktor als „×1,6“ bzw. „×3“ (auch für die Finale-Karte).

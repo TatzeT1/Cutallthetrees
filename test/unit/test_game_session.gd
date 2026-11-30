@@ -74,8 +74,10 @@ func test_loaded_finished_game_does_not_report_end_again() -> void:
 	loaded.last_saved_unix = NOW
 	var s: GameSession = GameSession.start(defs, loaded, NOW, 1)
 	assert_true(s.is_finished())
-	assert_false(s.poll_finished(), "Ende wurde schon in der letzten Partie gemeldet")
-	assert_false(s.advance(1.0).finished_now)
+	assert_false(
+		_has(s.refresh(), GameEvent.FINISHED), "Ende wurde schon in der letzten Partie gemeldet"
+	)
+	assert_false(s.advance(1.0).has(GameEvent.FINISHED))
 
 
 # --- Takt ----------------------------------------------------------------------------------
@@ -193,11 +195,11 @@ func test_finished_reported_exactly_once() -> void:
 	s.state.bought["p2"] = 1000  # 4000 Bäume/s
 	s.state.felled = defs.target_trees - 100.0
 	var r: GameSession.AdvanceResult = s.advance(0.1)
-	assert_true(r.finished_now, "Wald in diesem Schritt leer")
+	assert_true(r.has(GameEvent.FINISHED), "Wald in diesem Schritt leer")
 	assert_eq(s.state.felled, defs.target_trees, "exakt auf dem Ziel")
 	assert_true(s.is_finished())
-	assert_false(s.advance(0.1).finished_now, "nur einmal")
-	assert_false(s.poll_finished())
+	assert_false(s.advance(0.1).has(GameEvent.FINISHED), "nur einmal")
+	assert_false(_has(s.refresh(), GameEvent.FINISHED))
 
 
 func test_click_fells_and_can_finish() -> void:
@@ -205,10 +207,10 @@ func test_click_fells_and_can_finish() -> void:
 	var trees: float = s.click()
 	assert_almost_eq(trees, 0.25, EPS, "Werkzeug k1")
 	assert_eq(s.state.clicks, 1)
-	assert_false(s.poll_finished())
+	assert_false(_has(s.refresh(), GameEvent.FINISHED))
 	s.state.felled = defs.target_trees - 0.1
 	assert_almost_eq(s.click(), 0.1, EPS, "am Waldrest gekappt")
-	assert_true(s.poll_finished())
+	assert_true(_has(s.refresh(), GameEvent.FINISHED))
 	assert_eq(s.click(), 0.0, "nach dem Ende bewirkt ein Klick nichts")
 	assert_eq(s.state.clicks, 2)
 
@@ -324,13 +326,13 @@ func test_rate_notice_pushed_once_when_rate_crossed() -> void:
 	var session: GameSession = GameSession.new(defs_real, st, 1)
 	var thr: float = defs_real.reporting.rate_notices[0].trees_per_s
 	assert_lt(session.eco.trees_per_second(st), thr)
-	assert_eq(session.poll_rate_notices(), PackedStringArray(), "noch zu langsam")
+	assert_eq(_rate_keys(session.refresh()), PackedStringArray(), "noch zu langsam")
 	while session.eco.trees_per_second(st) < thr:
 		st.bought["p3"] = st.get_bought("p3") + 10
-	assert_eq(session.poll_rate_notices(), PackedStringArray(["TICKER_RATE_INDUSTRY"]))
+	assert_eq(_rate_keys(session.refresh()), PackedStringArray(["TICKER_RATE_INDUSTRY"]))
 	assert_eq(session.ticker.next_key(0), "TICKER_RATE_INDUSTRY", "vorrangig im Ticker")
 	assert_eq(st.rate_notice_level, 1)
-	assert_eq(session.poll_rate_notices(), PackedStringArray(), "genau einmal")
+	assert_eq(_rate_keys(session.refresh()), PackedStringArray(), "genau einmal")
 	var back: GameState = GameState.from_dict(st.to_dict())
 	assert_eq(back.rate_notice_level, 1, "überlebt Speichern")
 
@@ -345,4 +347,19 @@ func test_rate_notice_silent_for_older_saves() -> void:
 	assert_eq(old.rate_notice_level, -1, "älterer Spielstand")
 	var session: GameSession = GameSession.new(defs_real, old, 1)
 	assert_eq(old.rate_notice_level, 1, "still nachgetragen")
-	assert_eq(session.poll_rate_notices(), PackedStringArray(), "keine Meldung beim Laden")
+	assert_eq(_rate_keys(session.refresh()), PackedStringArray(), "keine Meldung beim Laden")
+
+
+func _has(events: Array[Dictionary], type: String) -> bool:
+	for e: Dictionary in events:
+		if GameEvent.type_of(e) == type:
+			return true
+	return false
+
+
+func _rate_keys(events: Array[Dictionary]) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for e: Dictionary in events:
+		if GameEvent.type_of(e) == GameEvent.RATE_NOTICE:
+			out.append_array(GameEvent.texts(e, "keys"))
+	return out

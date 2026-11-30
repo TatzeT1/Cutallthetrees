@@ -31,6 +31,9 @@
 		"finale/start_s": "000000000000f0bf",
 		"fleet/office_angle": "0000000000000000",
 		"fleet/office_rho": "0000000000000000",
+		"inspector_at/x": "0000000000000000",
+		"inspector_at/yaw": "0000000000000000",
+		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
 		"inspector_next_s": "9dcf368b678a6340",
 		"inspector_visible_s": "0000000000000000",
@@ -45,10 +48,10 @@
 		"landmark_times/warehouse": "0000000000f07e40",
 		"last_saved_unix": "0000000000000000",
 		"play_time_s": "37afb1bf2e30ab40",
-		"player/x": "0000000000000000",
-		"player/yaw": "0000000000000000",
-		"player/z": "0000000000000000",
-		"produced/p7": "0000000000000000",
+		"players/p-host/felled": "0000000000000000",
+		"players/p-host/x": "0000000000000000",
+		"players/p-host/yaw": "0000000000000000",
+		"players/p-host/z": "0000000000000000",
 		"report/base_earned": "517d140ed0de7a41",
 		"report/base_felled": "5f35e9a87bcb3141",
 		"report/prev_felled": "db763b4faec42a41",
@@ -70,12 +73,19 @@
 			"pickup",
 			"bulldozer",
 			"harvester"
-		],
-		"parked": {}
+		]
 	},
 	"hand_felled": {
 		"swaths": [],
 		"trees": []
+	},
+	"host_player": "p-host",
+	"inspector_at": {
+		"count": 0,
+		"player": "",
+		"x": 0.0,
+		"yaw": 0.0,
+		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
 	"inspector_next_s": 156.3251396246459,
@@ -93,15 +103,18 @@
 	},
 	"last_saved_unix": 0.0,
 	"play_time_s": 3480.091306259764,
-	"player": {
-		"vehicle": "",
-		"x": 0.0,
-		"yaw": 0.0,
-		"z": 0.0
+	"players": {
+		"p-host": {
+			"felled": 0.0,
+			"name": "",
+			"strikes": 0,
+			"vehicle": "",
+			"x": 0.0,
+			"yaw": 0.0,
+			"z": 0.0
+		}
 	},
-	"produced": {
-		"p7": 0.0
-	},
+	"produced": {},
 	"refinement_level": 3,
 	"report": {
 		"base_earned": 28175616.880002324,
@@ -113,6 +126,13 @@
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
 	"resistance_next_s": 243.08602181808862,
+	"sim": {
+		"event_seq": 0,
+		"next_vehicle": 4,
+		"rng_seed": "4c48414b00000000",
+		"rng_state": "eec29d9784495516",
+		"tick": 0
+	},
 	"tool_level": 3,
 	"total_earned": 242880514.00030556,
 	"upgrades": [
@@ -135,5 +155,37 @@
 		"p4_m1",
 		"p4_m2"
 	],
-	"version": 2
+	"vehicles": [
+		[
+			"v1",
+			"pickup",
+			-16.0,
+			14.0,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v2",
+			"bulldozer",
+			-26.0,
+			14.0,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v3",
+			"harvester",
+			-36.0,
+			14.0,
+			0.0,
+			"",
+			"p-host"
+		]
+	],
+	"version": 3,
+	"world": {
+		"seed": 20261128
+	}
 }

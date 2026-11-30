@@ -747,7 +747,7 @@ func _setup_vehicle(world: GameWorld) -> void:
 	var st: GameState = GameManager.session.state
 	for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
 		if (_fleet_all or v.id == _vehicle) and not st.fleet_owned.has(v.id):
-			st.fleet_owned.append(v.id)
+			GameManager.submit(GameCommand.debug("give_vehicle", 0.0, v.id))
 	world.sync(true)
 	if _vehicle == "":
 		return

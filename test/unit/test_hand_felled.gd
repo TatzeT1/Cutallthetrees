@@ -60,40 +60,71 @@ func test_cap_drops_oldest() -> void:
 
 func test_notch_k1_fells_target_with_seventh_strike() -> void:
 	var h: HandFelled = HandFelled.new()
+	var pl: PlayerState = PlayerState.create("p1")
 	var t: ForestCells.TreeInfo = _tree(25.0, 3.0)
 	var per: float = 1.0 / 7.0
 	var felled: float = 0.0
 	var always: Callable = func(_x: ForestCells.TreeInfo) -> bool: return true
 	for i: int in 6:
 		felled += per
-		var s: HandFelled.Strike = h.strike(cells, t, per, always, cells.start_trees)
+		var s: HandFelled.Strike = h.strike(cells, t, per, always, cells.start_trees, pl)
 		assert_true(s.felled.is_empty(), "Schlag %d: steht noch" % (i + 1))
-		assert_almost_eq(h.pattern_felled(felled), 0.0, 1e-6, "Front rührt sich nicht")
+		assert_almost_eq(h.pattern_felled(felled, pl.notch), 0.0, 1e-6, "Front rührt sich nicht")
 	felled += per
-	var last: HandFelled.Strike = h.strike(cells, t, per, always, cells.start_trees)
+	var last: HandFelled.Strike = h.strike(cells, t, per, always, cells.start_trees, pl)
 	assert_eq(last.felled.size(), 1)
 	assert_eq((last.felled[0] as ForestCells.TreeInfo).key(), t.key(), "genau dieser Baum")
 	assert_true(h.is_felled(t.key(), t.wx, t.wz))
-	assert_almost_eq(h.pattern_felled(felled), 0.0, 1e-6, "an der Front fällt keiner")
+	assert_almost_eq(h.pattern_felled(felled, pl.notch), 0.0, 1e-6, "an der Front fällt keiner")
 
 
 func test_switching_target_releases_notch() -> void:
 	var h: HandFelled = HandFelled.new()
 	var a: ForestCells.TreeInfo = _tree(25.0, 3.0)
 	var b: ForestCells.TreeInfo = _tree(40.0, -9.0)
+	var pl: PlayerState = PlayerState.create("p1")
 	var always: Callable = func(_x: ForestCells.TreeInfo) -> bool: return true
-	h.strike(cells, a, 0.4, always, cells.start_trees)
-	assert_almost_eq(h.notch, 0.4, 1e-9)
-	h.strike(cells, b, 0.3, always, cells.start_trees)
-	assert_almost_eq(h.notch, 0.3, 1e-9, "neue Kerbe")
-	assert_almost_eq(h.pattern_felled(0.7), 0.4, 1e-9, "alte Kerbe geht an die Front")
+	h.strike(cells, a, 0.4, always, cells.start_trees, pl)
+	assert_almost_eq(pl.notch, 0.4, 1e-9)
+	h.strike(cells, b, 0.3, always, cells.start_trees, pl)
+	assert_almost_eq(pl.notch, 0.3, 1e-9, "neue Kerbe")
+	assert_almost_eq(h.pattern_felled(0.7, pl.notch), 0.4, 1e-9, "alte Kerbe geht an die Front")
+
+
+func test_two_players_keep_their_own_notch() -> void:
+	# Koop (M5.6, MULTIPLAYER Abschnitt 3 Punkt 2): zwei Spieler an zwei Bäumen stören sich nicht.
+	var h: HandFelled = HandFelled.new()
+	var a: ForestCells.TreeInfo = _tree(25.0, 3.0)
+	var b: ForestCells.TreeInfo = _tree(40.0, -9.0)
+	var p1: PlayerState = PlayerState.create("p1")
+	var p2: PlayerState = PlayerState.create("p2")
+	var always: Callable = func(_x: ForestCells.TreeInfo) -> bool: return true
+	h.strike(cells, a, 0.6, always, cells.start_trees, p1)
+	h.strike(cells, b, 0.6, always, cells.start_trees, p2)
+	assert_almost_eq(p1.notch, 0.6, 1e-9, "Kerbe 1 bleibt")
+	var s: HandFelled.Strike = h.strike(cells, a, 0.6, always, cells.start_trees, p1)
+	assert_eq(s.felled.size(), 1, "Spieler 1 fällt seinen Baum")
+	assert_almost_eq(p2.notch, 0.6, 1e-9, "Kerbe 2 unberührt")
+	assert_almost_eq(h.pattern_felled(1.8, p1.notch + p2.notch), 0.0, 1e-9, "Summe exakt")
+
+
+func test_pattern_value_matches_pruning() -> void:
+	var h: HandFelled = HandFelled.new()
+	for i: int in 50:
+		h.add_tree(ForestCells.cell_key(i, 0), 10.0 + 3.0 * i)
+	for felled: float in [5.0, 40.0, 90.0, 400.0]:
+		var c: HandFelled = HandFelled.from_dict(h.to_dict())
+		var peek: float = c.pattern_value(felled, 0.25)
+		assert_eq(c.tree_count(), 50, "pattern_value entfernt nichts")
+		assert_almost_eq(peek, c.pattern_felled(felled, 0.25), 1e-9, "gleich bei %s" % felled)
 
 
 func test_chain_fells_neighbours() -> void:
 	var h: HandFelled = HandFelled.new()
+	var pl: PlayerState = PlayerState.create("p1")
 	var t: ForestCells.TreeInfo = _tree(60.0, 10.0)
 	var always: Callable = func(x: ForestCells.TreeInfo) -> bool: return not h.has_tree(x.key())
-	var s: HandFelled.Strike = h.strike(cells, t, 5.0, always, cells.start_trees)
+	var s: HandFelled.Strike = h.strike(cells, t, 5.0, always, cells.start_trees, pl)
 	assert_eq(s.felled.size(), 5, "Ziel + 4 Nachbarn")
 	assert_eq((s.felled[0] as ForestCells.TreeInfo).key(), t.key())
 	for x: ForestCells.TreeInfo in s.felled:
@@ -103,16 +134,17 @@ func test_chain_fells_neighbours() -> void:
 
 func test_swath_area_matches_trees() -> void:
 	var h: HandFelled = HandFelled.new()
+	var pl: PlayerState = PlayerState.create("p1")
 	var t: ForestCells.TreeInfo = _tree(300.0, 0.0)
 	var always: Callable = func(_x: ForestCells.TreeInfo) -> bool: return true
-	var s: HandFelled.Strike = h.strike(cells, t, 10000.0, always, cells.start_trees)
+	var s: HandFelled.Strike = h.strike(cells, t, 10000.0, always, cells.start_trees, pl)
 	assert_not_null(s.swath)
 	assert_almost_eq(PI * s.swath.radius * s.swath.radius * ClearingPattern.DENSITY, 10000.0, 1e-6)
 	assert_true(h.in_swath(t.wx + 50.0, t.wz))
 	assert_false(h.in_swath(t.wx + 260.0, t.wz), "10.000 Bäume = 213 m Radius")
 	# Ein weiterer Schlag am Rand vergrößert dieselbe Schneise.
 	var edge: ForestCells.TreeInfo = _tree(t.wx + s.swath.radius + 2.0, t.wz)
-	var s2: HandFelled.Strike = h.strike(cells, edge, 10000.0, always, cells.start_trees)
+	var s2: HandFelled.Strike = h.strike(cells, edge, 10000.0, always, cells.start_trees, pl)
 	assert_eq(h.swath_count(), 1)
 	assert_almost_eq(s2.swath.count, 20000.0, 1e-9)
 	assert_almost_eq(h.pattern_felled(20000.0), 0.0, 1e-9)
@@ -121,23 +153,21 @@ func test_swath_area_matches_trees() -> void:
 
 func test_save_roundtrip_and_tolerance() -> void:
 	var h: HandFelled = HandFelled.new()
-	for i: int in HandFelled.SAVE_TREES + 10:
-		h.add_tree(ForestCells.cell_key(i, -i), 1.0e6 + i)
+	for i: int in HandFelled.MAX_TREES + 10:
+		h.add_tree(ForestCells.cell_key(i, -i), 1.0e6 + i + 0.37)
 	var t: ForestCells.TreeInfo = _tree(300.0, 0.0)
-	h.strike(cells, t, 5000.0, func(_x: ForestCells.TreeInfo) -> bool: return true, 0.0)
-	h.notch_key = ForestCells.cell_key(3, 4)
-	h.notch = 0.5
+	var pl: PlayerState = PlayerState.create("p1")
+	h.strike(cells, t, 5000.0, func(_x: ForestCells.TreeInfo) -> bool: return true, 0.0, pl)
 	var text: String = JSON.stringify(h.to_dict())
 	var back: HandFelled = HandFelled.from_dict(JSON.parse_string(text))
 	assert_eq(back.tree_count(), HandFelled.MAX_TREES, "alle Einzelbäume gespeichert")
 	assert_true(
-		back.has_tree(ForestCells.cell_key(HandFelled.SAVE_TREES + 9, -HandFelled.SAVE_TREES - 9))
+		back.has_tree(ForestCells.cell_key(HandFelled.MAX_TREES + 9, -HandFelled.MAX_TREES - 9))
 	)
 	assert_false(back.has_tree(ForestCells.cell_key(0, 0)))
 	assert_eq(back.swath_count(), 1)
 	assert_almost_eq(back.swaths()[0].count, 5000.0, 1e-9)
-	assert_eq(back.notch_key, ForestCells.cell_key(3, 4))
-	assert_almost_eq(back.notch, 0.5, 1e-9)
+	assert_eq(JSON.stringify(back.to_dict()), text, "verlustfrei: gleicher Text")
 	var felled: float = 5.0e5
 	assert_almost_eq(
 		back.pattern_felled(felled), h.pattern_felled(felled), 1e-6, "Front springt nicht"
@@ -151,12 +181,17 @@ func test_save_roundtrip_and_tolerance() -> void:
 
 
 func test_notch_rest_without_target_survives_save() -> void:
-	var h: HandFelled = HandFelled.new()
-	h.notch = 0.4
-	h.notch_key = -1
-	var back: HandFelled = HandFelled.from_dict(JSON.parse_string(JSON.stringify(h.to_dict())))
+	var p: PlayerState = PlayerState.create("p1")
+	p.notch = 0.4
+	p.notch_key = -1
+	var back: PlayerState = PlayerState.from_dict(
+		"p1", JSON.parse_string(JSON.stringify(p.to_dict()))
+	)
 	assert_almost_eq(back.notch, 0.4, 1e-9)
 	assert_eq(back.notch_key, -1)
+	p.notch_key = ForestCells.cell_key(3, -4)
+	back = PlayerState.from_dict("p1", JSON.parse_string(JSON.stringify(p.to_dict())))
+	assert_eq(back.notch_key, ForestCells.cell_key(3, -4), "Kerbe mit Ziel")
 
 
 func test_load_clamps_swaths() -> void:

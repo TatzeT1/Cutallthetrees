@@ -413,11 +413,7 @@ func quick_buy() -> bool:
 		return false
 	if tree_view.is_open:
 		return tree_view.buy_node(id)
-	var p: SkillTree.Purchase = tree.buy(id)
-	if p == null:
-		return false
-	GameManager.notify_purchased(p.tag, p.count)
-	return true
+	return GameManager.submit(GameCommand.buy_node(id, GameManager.session.shop.buy_mode)).ok
 
 
 ## Ereignis-Aktion (F): Widerstand beilegen, sonst den Umweltprüfer aus dem Fahrzeug per Funk
@@ -427,9 +423,9 @@ func event_action() -> bool:
 		return false
 	var e: GameSession.EventStatus = GameManager.session.events()
 	if e.has_resistance() and e.resistance_affordable:
-		return GameManager.pay_resistance()
+		return GameManager.submit(GameCommand.pay_resistance()).ok
 	if e.inspector_visible and world.rig.in_vehicle():
-		if GameManager.bribe_inspector():
+		if GameManager.submit(GameCommand.bribe()).ok:
 			_on_inspector_feedback(world.inspector.feedback_position())
 			return true
 	return false

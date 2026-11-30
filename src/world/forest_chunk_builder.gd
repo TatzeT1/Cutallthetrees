@@ -27,7 +27,8 @@ class Built:
 	## Je Baumart die Indizes in data (Rang absteigend).
 	var groups: Array[PackedInt32Array] = []
 	var mid_bufs: Array[PackedFloat32Array] = []
-	var far_buf: PackedFloat32Array = PackedFloat32Array()
+	## Fern-Modell je Baumart (M5.5b; gleicher Inhalt wie mid_bufs, eigenes Modell).
+	var far_bufs: Array[PackedFloat32Array] = []
 	## Je Stumpf-Art die Indizes (Rang aufsteigend) und Puffer.
 	var stump_groups: Array[PackedInt32Array] = []
 	var stump_bufs: Array[PackedFloat32Array] = []
@@ -46,13 +47,11 @@ func build(key: Vector2i) -> Built:
 	b.data = d
 	for _v: int in cells.variant_count:
 		b.groups.append(PackedInt32Array())
-	var all_ids: PackedInt32Array = PackedInt32Array()
 	for i: int in d.count:
 		b.groups[d.variants[i]].append(i)
-		all_ids.append(i)
 	for v: int in cells.variant_count:
 		b.mid_bufs.append(tree_buffer(d, b.groups[v]))
-	b.far_buf = tree_buffer(d, all_ids)
+		b.far_bufs.append(b.mid_bufs[v])
 	var asc: PackedInt32Array = PackedInt32Array()
 	for i: int in range(d.count - 1, -1, -1):
 		asc.append(i)
@@ -151,7 +150,7 @@ func stump_buffer(
 			# Der Stamm liegt dort, wohin die Fall-Welle den Baum kippt ([method
 			# FallWave.fall_direction], Modell-+X).
 			var fall: Vector3 = FallWave.fall_direction(yaw)
-			p += fall * 2.6 * s
+			p += fall * 4.0 * s
 			basis = Basis(Vector3.UP, yaw).scaled(Vector3(s, s * 0.8, s))
 		ForestRenderer.put(buf, o, basis, p, Color.WHITE)
 		o += FLOATS_T

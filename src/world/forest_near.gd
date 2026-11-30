@@ -23,7 +23,7 @@ static func fill_all(s: ForestStreamer, eye: Vector3, picked: Array[Vector3i]) -
 			var d: ForestCells.ChunkData = view.built.data
 			if d.variants[p.x] != v:
 				continue
-			var local: Vector3 = view.far.position + d.local[p.x]
+			var local: Vector3 = view.mids[0].position + d.local[p.x]
 			if Vector2(local.x - eye.x, local.z - eye.z).length_squared() <= s2:
 				inner_ids.append(p)
 			else:
@@ -52,7 +52,7 @@ static func _fill(
 		var i: int = p.x
 		var sc: float = d.scales[i]
 		var b: Basis = Basis(Vector3.UP, d.yaws[i]).scaled(Vector3(sc, sc * d.stretches[i], sc))
-		ForestRenderer.put(buf, o, b, view.far.position + d.local[i], s._builder.tint(d, i))
+		ForestRenderer.put(buf, o, b, view.mids[0].position + d.local[i], s._builder.tint(d, i))
 		buf[o + 19] = FallWave.instance_value(ranks.size())
 		ranks.append(d.ranks[i])
 		o += ForestStreamer.FLOATS_T

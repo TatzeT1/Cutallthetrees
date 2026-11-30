@@ -37,9 +37,11 @@ static func update_counts(s: ForestStreamer, view: ForestStreamer.ChunkView) -> 
 		var mm: MultiMesh = view.mids[v].multimesh
 		mm.visible_instance_count = mini(n, mm.instance_count)
 		view.mids[v].visible = n > 0
-	var nf: int = ForestCells.ChunkData._count_at_least(view.far_ranks, fc)
-	view.far.multimesh.visible_instance_count = mini(nf, view.far.multimesh.instance_count)
-	view.far.visible = nf > 0 and s.lod_enabled
+	for v: int in view.fars.size():
+		var nf: int = ForestCells.ChunkData._count_at_least(view.far_ranks[v], fc)
+		var fm: MultiMesh = view.fars[v].multimesh
+		fm.visible_instance_count = mini(nf, fm.instance_count)
+		view.fars[v].visible = nf > 0 and s.lod_enabled
 	for k: int in view.stumps.size():
 		var asc: PackedFloat64Array = view.stump_ranks[k]
 		var ns: int = view.stump_hand[k] + count_below(asc, f, view.stump_hand[k])

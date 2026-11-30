@@ -28,6 +28,9 @@
 		"finale/start_s": "000000000000f0bf",
 		"fleet/office_angle": "0000000000000000",
 		"fleet/office_rho": "0000000000000000",
+		"inspector_at/x": "0000000000000000",
+		"inspector_at/yaw": "0000000000000000",
+		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
 		"inspector_next_s": "7032815371bf1040",
 		"inspector_visible_s": "0000000000000000",
@@ -38,10 +41,10 @@
 		"landmark_times/warehouse": "0000000000f07e40",
 		"last_saved_unix": "0000000000000000",
 		"play_time_s": "7f9bc5c2f3939b40",
-		"player/x": "0000000000000000",
-		"player/yaw": "0000000000000000",
-		"player/z": "0000000000000000",
-		"produced/p7": "0000000000000000",
+		"players/p-host/felled": "0000000000000000",
+		"players/p-host/x": "0000000000000000",
+		"players/p-host/yaw": "0000000000000000",
+		"players/p-host/z": "0000000000000000",
 		"report/base_earned": "15bef30956ecea40",
 		"report/base_felled": "9670e49ed725e940",
 		"report/prev_felled": "9670e49ed725e940",
@@ -61,12 +64,19 @@
 		"office_rho": 0.0,
 		"owned": [
 			"pickup"
-		],
-		"parked": {}
+		]
 	},
 	"hand_felled": {
 		"swaths": [],
 		"trees": []
+	},
+	"host_player": "p-host",
+	"inspector_at": {
+		"count": 0,
+		"player": "",
+		"x": 0.0,
+		"yaw": 0.0,
+		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
 	"inspector_next_s": 4.186955742607651,
@@ -80,15 +90,18 @@
 	},
 	"last_saved_unix": 0.0,
 	"play_time_s": 1764.9880476833494,
-	"player": {
-		"vehicle": "",
-		"x": 0.0,
-		"yaw": 0.0,
-		"z": 0.0
+	"players": {
+		"p-host": {
+			"felled": 0.0,
+			"name": "",
+			"strikes": 0,
+			"vehicle": "",
+			"x": 0.0,
+			"yaw": 0.0,
+			"z": 0.0
+		}
 	},
-	"produced": {
-		"p7": 0.0
-	},
+	"produced": {},
 	"refinement_level": 1,
 	"report": {
 		"base_earned": 55138.6887148583,
@@ -100,6 +113,13 @@
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
 	"resistance_next_s": 895.0,
+	"sim": {
+		"event_seq": 0,
+		"next_vehicle": 2,
+		"rng_seed": "4c48414b00000000",
+		"rng_state": "eec29d9784495516",
+		"tick": 0
+	},
 	"tool_level": 3,
 	"total_earned": 1049598.6013198649,
 	"upgrades": [
@@ -113,5 +133,19 @@
 		"p2_m1",
 		"p2_m2"
 	],
-	"version": 2
+	"vehicles": [
+		[
+			"v1",
+			"pickup",
+			-16.0,
+			14.0,
+			0.0,
+			"",
+			"p-host"
+		]
+	],
+	"version": 3,
+	"world": {
+		"seed": 20261128
+	}
 }

@@ -160,39 +160,43 @@ func test_unlock_buy_and_offers() -> void:
 func test_fleet_survives_the_save_and_sanitize() -> void:
 	var st: GameState = GameState.new_game(_defs)
 	st.fleet_owned = PackedStringArray(["pickup", "helicopter"])
-	st.fleet_parked["pickup"] = PackedFloat64Array([-1234.5, 99999.25, 1.25])
-	st.fleet_parked["helicopter"] = PackedFloat64Array([10.0, 20.0, -3.0])
-	st.player_vehicle = "helicopter"
+	Fleet.ensure_instances(_defs, st)
+	var pick: VehicleInstance = Fleet.instance_of(st, st.host_player, "pickup")
+	var heli: VehicleInstance = Fleet.instance_of(st, st.host_player, "helicopter")
+	pick.set_pose(-1234.5, 99999.25, 1.25)
+	heli.set_pose(10.0, 20.0, -3.0)
+	heli.occupant = st.host_player
+	st.host().vehicle = heli.id
 	st.field_office_rho = 812.5
 	st.field_office_angle = -2.25
 	var back: GameState = SaveCodec.deserialize(SaveCodec.serialize(st, 1.0e9), _defs).state
 	assert_eq(back.fleet_owned, st.fleet_owned)
-	assert_eq(back.fleet_parked["pickup"], st.fleet_parked["pickup"])
-	assert_eq(back.player_vehicle, "helicopter")
+	assert_eq(back.vehicle(pick.id).pose(), pick.pose(), "bitgenau")
+	assert_eq(back.host().vehicle, heli.id)
+	assert_eq(back.vehicle(heli.id).occupant, back.host_player)
 	assert_eq(back.field_office_rho, 812.5)
 	assert_eq(back.field_office_angle, -2.25)
+	assert_eq(back.digest(), st.digest(), "gleicher Zustands-Hash nach dem Rundlauf")
 	# Kaputte und unbekannte Einträge fallen weg.
 	var bad: GameState = (
 		GameState
 		. from_dict(
 			{
-				"fleet":
-				{
-					"owned": ["pickup", 3, "ufo", "pickup"],
-					"parked": {"pickup": [1, "x", 2], "ufo": [1, 2, 3]},
-					"office_rho": -5,
-				},
-				"player": {"vehicle": "helicopter"},
+				"fleet": {"owned": ["pickup", 3, "ufo", "pickup"], "office_rho": -5},
+				"players": {"p-host": {"vehicle": "v9"}},
+				"vehicles":
+				[["v1", "pickup", 1, "x", 2, "", "p-host"], ["v2", "ufo", 1, 2, 3, "", "p-host"]],
 			}
 		)
 	)
 	assert_eq(bad.fleet_owned, PackedStringArray(["pickup", "ufo"]))
-	assert_false(bad.fleet_parked.has("pickup"))
-	assert_eq(bad.player_vehicle, "", "nicht besessen")
+	assert_null(bad.vehicle("v1"), "kaputte Instanz übersprungen")
+	assert_eq(bad.host().vehicle, "", "Sitz ohne Instanz")
 	assert_eq(bad.field_office_rho, 0.0)
 	bad.sanitize(_defs)
 	assert_eq(bad.fleet_owned, PackedStringArray(["pickup"]))
-	assert_false(bad.fleet_parked.has("ufo"))
+	assert_null(bad.vehicle("v2"), "unbekanntes Modell entfernt")
+	assert_not_null(Fleet.instance_of(bad, bad.host_player, "pickup"), "fehlende Instanz angelegt")
 	# Alte Stände (v1) bekommen einen leeren Fuhrpark.
 	var v1: Dictionary = SaveCodec.migrate({"version": 1, "capital": 5.0})
 	var v1_fleet: Dictionary = v1["fleet"]

@@ -178,15 +178,14 @@ func test_offline_splits_production_at_resistance_expiry() -> void:
 func test_session_ticker_on_start_and_end() -> void:
 	var session: GameSession = GameSession.new(defs, s, 1)
 	session.sim.start_resistance(s, "court")
-	var change: PackedStringArray = session.poll_resistance()
-	assert_eq(change, PackedStringArray(["court", ""]))
+	assert_eq(_change(session.refresh()), PackedStringArray(["court", ""]))
 	assert_eq(session.ticker.next_key(0), "TICKER_RES_COURT_START")
 	s.capital = 1e6
-	assert_true(session.pay_resistance())
-	change = session.poll_resistance()
-	assert_eq(change, PackedStringArray(["", "court"]))
+	var r: CommandResult = session.apply(GameCommand.pay_resistance())
+	assert_true(r.ok)
+	assert_eq(_change(r.events), PackedStringArray(["", "court"]))
 	assert_eq(session.ticker.next_key(0), "TICKER_RES_COURT_END")
-	assert_eq(session.poll_resistance(), PackedStringArray(["", ""]), "keine Änderung")
+	assert_eq(_change(session.refresh()), PackedStringArray(["", ""]), "keine Änderung")
 
 
 func test_session_events_expose_pay_key_and_timer() -> void:
@@ -288,3 +287,11 @@ func test_balance_resistance_texts() -> void:
 		assert_true((de.get(k.pay_key, "") as String).contains("%s"), "%s: Preis im Button" % k.id)
 		for key: String in [k.desc_key, k.ticker_key, k.settled_ticker_key]:
 			assert_true((de.get(key, "") as String).ends_with("."), "%s: ganzer Satz" % key)
+
+
+## [Beginn, Ende] des Ereignisses `resistance` (["", ""] ohne).
+func _change(events: Array[Dictionary]) -> PackedStringArray:
+	for e: Dictionary in events:
+		if GameEvent.type_of(e) == GameEvent.RESISTANCE:
+			return PackedStringArray([GameEvent.text(e, "started"), GameEvent.text(e, "ended")])
+	return PackedStringArray(["", ""])

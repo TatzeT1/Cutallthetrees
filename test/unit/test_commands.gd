@@ -1,0 +1,349 @@
+extends GutTest
+## Befehls-Schicht (M5.6 Koop-Fundament, `docs/MULTIPLAYER.md` R2/R3/R5/R8/R9/R10):
+## je Befehlstyp „JSON hin und zurück, anwenden, Ergebnis“, Prüfung kaputter Befehle,
+## Wiederholungstest (gleiche Befehlsfolge zweimal = gleicher Zustands-Hash), Laden mitten im
+## Lauf, zwei Spieler im selben Zustand, Ereignisse mit Takt und Nummer, Spiegel-Partie.
+
+var defs: Defs
+
+
+func before_all() -> void:
+	defs = Defs.load_file()
+
+
+func _session(p_seed: int = 77) -> GameSession:
+	var st: GameState = GameState.new_game(defs)
+	st.capital = 1.0e6
+	return GameSession.new(defs, st, p_seed)
+
+
+## JSON hin und zurück (wie über das Netz oder im Mitschnitt).
+func _wire(cmd: Dictionary) -> Dictionary:
+	var back: Variant = JSON.parse_string(JSON.stringify(cmd))
+	assert_eq(typeof(back), TYPE_DICTIONARY)
+	return back
+
+
+## Ein stehender Baum nahe (wx, wz) laut Core.
+func _tree_near(s: GameSession, wx: float, wz: float) -> ForestCells.TreeInfo:
+	var fs: ForestState = s.forest()
+	return fs.cells().nearest_tree(wx, wz, 30.0, fs.standing_check(s.state))
+
+
+## Stellt Spieler [param pid] 1,5 m neben den Baum [param t].
+func _stand_at(s: GameSession, t: ForestCells.TreeInfo, pid: String = "") -> void:
+	var cmd: Dictionary = GameCommand.teleport(t.wx + 1.5, t.wz, 0.0)
+	cmd["player"] = pid
+	assert_true(s.apply(cmd).ok)
+
+
+func _as(cmd: Dictionary, pid: String) -> Dictionary:
+	cmd["player"] = pid
+	return cmd
+
+
+func _types(events: Array[Dictionary]) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for e: Dictionary in events:
+		out.append(GameEvent.type_of(e))
+	return out
+
+
+# --- je Befehlstyp ------------------------------------------------------------------------
+
+
+func test_every_command_type_roundtrips_and_applies() -> void:
+	var a: GameSession = _session()
+	var b: GameSession = _session()
+	var t: ForestCells.TreeInfo = _tree_near(a, 40.0, 0.0)
+	assert_not_null(t, "Baum vor der Lichtung")
+	var node: String = a.tree.recommended(NumberFormat.new())
+	var list: Array[Dictionary] = [
+		GameCommand.teleport(t.wx + 1.5, t.wz, 0.3),
+		GameCommand.body(t.wx + 1.4, t.wz, 0.2),
+		GameCommand.strike(t.gx, t.gz, "axe"),
+		GameCommand.click(),
+		GameCommand.buy_node(node, 1),
+		GameCommand.debug("give_vehicle", 0.0, "pickup"),
+		GameCommand.place("pickup", t.wx + 4.0, t.wz, 1.0),
+		GameCommand.board("pickup"),
+		GameCommand.body(t.wx, t.wz, 0.5, PackedFloat64Array([t.wx + 3.0, t.wz + 1.0, 0.7])),
+		GameCommand.leave(t.wx + 6.0, t.wz + 2.0, 0.9),
+		_as(GameCommand.join("Kollege"), "p-kollege"),
+		GameCommand.debug("money", 2.0),
+		GameCommand.overclock(1),
+		GameCommand.bribe(),
+		GameCommand.pay_resistance(),
+	]
+	var seen: Dictionary[String, bool] = {}
+	for i: int in list.size():
+		var cmd: Dictionary = list[i]
+		cmd["seq"] = i + 1
+		var wire: Dictionary = _wire(cmd)
+		assert_eq(GameCommand.check(wire), "", "Form ok: %s" % cmd["type"])
+		var ra: CommandResult = a.apply(cmd)
+		var rb: CommandResult = b.apply(wire)
+		assert_eq(ra.ok, rb.ok, "gleiches Ergebnis: %s" % cmd["type"])
+		assert_eq(ra.reason, rb.reason)
+		assert_eq(rb.seq, i + 1, "laufende Nummer zurück")
+		assert_eq(a.state.digest(), b.state.digest(), "gleicher Zustand nach %s" % cmd["type"])
+		seen[cmd["type"] as String] = true
+	for type: String in GameCommand.TYPES:
+		assert_true(seen.has(type), "Befehlstyp %s geprüft" % type)
+	# Erwartete Wirkungen.
+	assert_eq(a.state.host().strikes, 1, "ein Schlag mit Ziel")
+	assert_eq(a.state.clicks, 2, "Schlag + Klick")
+	assert_true(a.state.fleet_owned.has("pickup"))
+	var inst: VehicleInstance = Fleet.instance_of(a.state, a.state.host_player, "pickup")
+	assert_almost_eq(inst.x, t.wx + 6.0, 1e-3, "abgestellt, wo ausgestiegen (1-mm-Raster)")
+	assert_eq(inst.occupant, "")
+	assert_eq(a.state.players.size(), 2, "Kollege beigetreten")
+	assert_not_null(Fleet.instance_of(a.state, "p-host", "pickup"))
+	assert_false(a.apply(GameCommand.overclock()).ok, "ohne Finale kein Übertakten")
+	assert_false(a.apply(GameCommand.bribe()).ok, "kein Prüfer sichtbar")
+
+
+func test_strike_is_checked_by_the_core() -> void:
+	var s: GameSession = _session()
+	var t: ForestCells.TreeInfo = _tree_near(s, 60.0, 20.0)
+	var far: CommandResult = s.apply(GameCommand.strike(t.gx, t.gz))
+	assert_false(far.ok)
+	assert_eq(far.reason, CommandResult.OUT_OF_RANGE, "Reichweite der gemeldeten Position")
+	_stand_at(s, t)
+	var capital: float = s.state.capital
+	var per: float = s.eco.click_trees(s.state)
+	var felled_at: int = -1
+	for i: int in 12:
+		var r: CommandResult = s.apply(GameCommand.strike(t.gx, t.gz))
+		assert_true(r.ok, "Schlag %d" % (i + 1))
+		if not (r.data["cells"] as Array).is_empty():
+			felled_at = i + 1
+			var cells: Array = r.data["cells"]
+			assert_eq(cells, [[t.gx, t.gz]], "genau dieser Baum")
+			assert_true(_types(r.events).has(GameEvent.FELLED), "Welt-Delta als Ereignis")
+			break
+	assert_eq(felled_at, ceili(1.0 / per - 1e-9), "Kerbe: der Schlag, der einen Baum vollmacht")
+	assert_gt(s.state.capital, capital, "Ertrag gebucht")
+	var again: CommandResult = s.apply(GameCommand.strike(t.gx, t.gz))
+	assert_eq(again.reason, CommandResult.NO_TREE, "gefällt steht nicht mehr")
+	assert_false(s.apply(GameCommand.strike(99999, 99999)).ok, "weit weg")
+
+
+func test_bad_commands_are_rejected_without_change() -> void:
+	var s: GameSession = _session()
+	var before: String = s.state.digest()
+	var bad: Array = [
+		{},
+		{"type": "launch_missiles"},
+		{"type": "strike", "args": {"gx": 1.5, "gz": 2}},
+		{"type": "body", "args": {"x": INF, "z": 0, "yaw": 0}},
+		{"type": "body", "args": {"x": 1e12, "z": 0, "yaw": 0}},
+		{"type": "click", "seq": -3},
+		{"type": "click", "args": {"nested": {"a": 1}}},
+		{"type": "click", "player": 5},
+		{"type": "debug", "args": {"action": "x".repeat(200)}},
+	]
+	for cmd: Variant in bad:
+		var d: Dictionary = cmd
+		var r: CommandResult = s.apply(d)
+		assert_false(r.ok, JSON.stringify(d))
+		assert_eq(r.reason, CommandResult.BAD_COMMAND)
+	var who: Dictionary = GameCommand.click()
+	who["player"] = "p-niemand"
+	assert_eq(s.apply(who).reason, CommandResult.UNKNOWN_PLAYER)
+	assert_eq(s.state.digest(), before, "nichts geändert")
+	var noise: RandomNumberGenerator = RandomNumberGenerator.new()
+	noise.seed = 11
+	for _i: int in 200:
+		var junk: Dictionary = {
+			"type": GameCommand.TYPES[noise.randi_range(0, GameCommand.TYPES.size() - 1)],
+			"args": {"gx": noise.randf_range(-1e9, 1e9), "x": noise.randf() * 1e8, "mode": -4},
+		}
+		s.apply(junk)
+	assert_true(true, "Rauschen ohne Absturz")
+
+
+# --- Wiederholung, Laden, Hash -------------------------------------------------------------
+
+
+## Spielt eine feste, aufgezeichnete Befehlsfolge mit Takten dazwischen; gibt die Partie zurück.
+func _replay(mitschnitt: Array) -> GameSession:
+	var s: GameSession = _session(4242)
+	s.state.bought["p1"] = 20
+	s.state.bought["p2"] = 12
+	for step: Variant in mitschnitt:
+		var e: Array = step
+		s.advance(e[0] as float)
+		s.apply(JSON.parse_string(e[1] as String) as Dictionary)
+	return s
+
+
+func _recording() -> Array:
+	var s: GameSession = _session(4242)
+	var t: ForestCells.TreeInfo = _tree_near(s, 45.0, -10.0)
+	var u: ForestCells.TreeInfo = _tree_near(s, -50.0, 30.0)
+	var rec: Array = []
+	var cmds: Array[Dictionary] = [GameCommand.teleport(t.wx + 1.5, t.wz, 0.2)]
+	for _i: int in 8:
+		cmds.append(GameCommand.strike(t.gx, t.gz, "axe"))
+	cmds.append(GameCommand.teleport(u.wx - 1.5, u.wz, 2.0))
+	for _i: int in 3:
+		cmds.append(GameCommand.strike(u.gx, u.gz, "axe"))
+	cmds.append(GameCommand.buy_node("p1", 10))
+	cmds.append(GameCommand.debug("give_vehicle", 0.0, "pickup"))
+	cmds.append(GameCommand.board("pickup"))
+	cmds.append(GameCommand.body(0.0, 0.0, 1.0, PackedFloat64Array([12.0, 5.0, 1.0])))
+	cmds.append(GameCommand.leave(12.0, 5.0, 1.0))
+	for i: int in cmds.size():
+		cmds[i]["seq"] = i + 1
+		rec.append([0.7 + 0.1 * (i % 3), JSON.stringify(cmds[i])])
+	return rec
+
+
+func test_replay_twice_gives_the_same_digest() -> void:
+	var rec: Array = _recording()
+	var a: GameSession = _replay(rec)
+	var b: GameSession = _replay(rec)
+	assert_eq(a.state.digest(), b.state.digest(), "Wiederholung bitgleich")
+	assert_eq(a.state.sim_tick, b.state.sim_tick)
+	assert_gt(a.state.sim_tick, 0, "ganzzahliger Takt läuft")
+	assert_gt(a.state.hand.tree_count(), 0, "von Hand gefällt")
+	assert_ne(a.state.digest(), _session(4242).state.digest(), "Hash hängt am Zustand")
+
+
+func test_digest_ignores_bodies_and_save_time() -> void:
+	var s: GameSession = _session()
+	var d0: String = s.state.digest()
+	s.apply(GameCommand.body(123.0, -45.0, 1.0))
+	s.state.last_saved_unix = 5.0e9
+	assert_eq(s.state.digest(), d0, "Körper und Speicherzeit zählen nicht")
+	s.state.capital += 1.0
+	assert_ne(s.state.digest(), d0)
+
+
+func test_load_midway_continues_identically() -> void:
+	# R5: Ereignis-Zufall samt Zustand im Spielstand – laden und weiterspielen ergibt dieselben
+	# Ereignisse wie durchspielen.
+	var a: GameSession = _session(99)
+	a.state.bought["p3"] = 40
+	a.state.bought["p4"] = 5
+	var b: GameSession = _session(99)
+	b.state.bought["p3"] = 40
+	b.state.bought["p4"] = 5
+	for _i: int in 3000:
+		a.advance(0.1)
+		b.advance(0.1)
+	var text: String = SaveCodec.serialize(b.state, 1.0e9)
+	var loaded: GameState = SaveCodec.deserialize(text, defs, 1.0e9).state
+	assert_eq(loaded.digest(), b.state.digest(), "Spielstand gibt den Zustand verlustfrei wieder")
+	var c: GameSession = GameSession.new(defs, loaded)
+	for _i: int in 6000:
+		a.advance(0.1)
+		c.advance(0.1)
+	assert_gt(a.state.inspector_count + a.state.resistances_faced, 0, "es gab Zufallsereignisse")
+	assert_eq(c.state.digest(), a.state.digest(), "gleicher Hash nach weiteren 10 min")
+	assert_eq(c.state.rng.state, a.state.rng.state)
+
+
+# --- Spieler, Ereignisse, Spiegel ----------------------------------------------------------
+
+
+func test_two_players_in_the_same_state() -> void:
+	var s: GameSession = _session()
+	var join: Dictionary = GameCommand.join("Zweite")
+	join["player"] = "p-zwei"
+	assert_true(s.apply(join).ok)
+	s.apply(GameCommand.debug("give_vehicles"))
+	var t1: ForestCells.TreeInfo = _tree_near(s, 40.0, 0.0)
+	var t2: ForestCells.TreeInfo = _tree_near(s, -40.0, 10.0)
+	_stand_at(s, t1, "p-host")
+	_stand_at(s, t2, "p-zwei")
+	var c2: Dictionary = GameCommand.strike(t2.gx, t2.gz)
+	c2["player"] = "p-zwei"
+	var per: float = s.eco.click_trees(s.state)
+	assert_true(s.apply(GameCommand.strike(t1.gx, t1.gz)).ok)
+	assert_true(s.apply(c2.duplicate(true)).ok)
+	assert_almost_eq(s.state.player("p-host").notch, per, 1e-9, "eigene Kerbe")
+	assert_almost_eq(s.state.player("p-zwei").notch, per, 1e-9, "eigene Kerbe des Kollegen")
+	var n: int = 1
+	while not s.state.hand.has_tree(t2.key()) and n < 20:
+		s.apply(c2.duplicate(true))
+		n += 1
+	assert_true(s.state.hand.has_tree(t2.key()), "Kollege fällt seinen Baum")
+	assert_almost_eq(s.state.player("p-host").notch, per, 1e-9, "Kerbe 1 unberührt")
+	assert_eq(s.state.player("p-zwei").strikes, n)
+	# Jeder hat seine eigene Instanz jedes Modells und steigt ein.
+	var b2: Dictionary = GameCommand.board("helicopter")
+	b2["player"] = "p-zwei"
+	assert_true(s.apply(GameCommand.board("helicopter")).ok)
+	assert_true(s.apply(b2).ok, "kein Streit um den einen Hubschrauber")
+	assert_ne(s.state.player("p-host").vehicle, s.state.player("p-zwei").vehicle)
+	assert_eq(s.state.vehicles.size(), 2 * defs.vehicles.size())
+	var back: GameState = GameState.from_dict(s.state.to_dict())
+	assert_eq(back.players.size(), 2)
+	assert_eq(back.digest(), s.state.digest(), "Rundlauf mit zwei Spielern")
+	# Höchstens vier Spieler.
+	for id: String in ["p-3", "p-4", "p-5"]:
+		var j: Dictionary = GameCommand.join()
+		j["player"] = id
+		assert_eq(s.apply(j).ok, id != "p-5", id)
+
+
+func test_events_carry_tick_and_sequence() -> void:
+	var s: GameSession = _session()
+	s.state.felled = 2000.0
+	var r: GameSession.AdvanceResult = s.advance(0.3)
+	assert_true(r.has(GameEvent.LANDMARK))
+	var e: Dictionary = r.first(GameEvent.LANDMARK)
+	assert_eq(int(GameEvent.number(e, "tick")), 3, "Takt des Ereignisses")
+	assert_between(int(GameEvent.number(e, "seq")), 1, s.state.event_seq)
+	var back: Dictionary = JSON.parse_string(JSON.stringify(e))
+	assert_eq(GameEvent.text(back, "id"), GameEvent.text(e, "id"), "JSON-tauglich")
+	assert_eq(GameEvent.number(back, "tick"), GameEvent.number(e, "tick"))
+	assert_eq(s.take_events().size(), 0, "abgeholt")
+
+
+func test_mirror_session_generates_nothing_and_replays_ticker() -> void:
+	var host: GameSession = _session()
+	host.state.felled = 2000.0
+	var events: Array[Dictionary] = host.advance(0.1).events
+	var mirror: GameSession = GameSession.new(defs, GameState.from_dict(host.state.to_dict()))
+	mirror.mirror = true
+	mirror.state.felled = 9.0e5
+	assert_eq(mirror.advance(1.0).events.size(), 0, "Spiegel erzeugt keine Ereignisse")
+	assert_eq(mirror.apply(GameCommand.click()).reason, CommandResult.MIRROR)
+	mirror.receive_events(events)
+	assert_eq(mirror.take_events(), events)
+	assert_eq(mirror.ticker.next_key(0), host.ticker.next_key(0), "gleiche Vorrangmeldung")
+
+
+func test_inspector_is_placed_by_the_core() -> void:
+	var s: GameSession = _session()
+	s.apply(GameCommand.teleport(100.0, -20.0, 0.0))
+	s.state.inspector_visible_s = 10.0
+	var r: CommandResult = s.apply(GameCommand.body(100.0, -20.0, 0.0))
+	assert_eq(r.events.size(), 0, "Körpermeldung allein prüft nichts nach")
+	var adv: GameSession.AdvanceResult = s.advance(0.1)
+	assert_true(adv.has(GameEvent.INSPECTOR_APPEARED))
+	var d: float = Vector2(s.state.inspector_x - 100.0, s.state.inspector_z + 20.0).length()
+	assert_almost_eq(d, GameSession.INSPECTOR_DISTANCE, 1e-6, "vor dem Bezugsspieler")
+	assert_lt(s.state.inspector_z, -20.0, "in Blickrichtung (−Z)")
+	assert_eq(s.state.inspector_player, s.state.host_player)
+	assert_true(s.apply(GameCommand.bribe()).ok)
+	assert_eq(s.state.inspector_player, "")
+
+
+func test_office_moves_in_core_with_event() -> void:
+	var s: GameSession = _session()
+	s.state.felled = 2.0e6
+	s.advance(0.1)
+	var rho: float = s.state.field_office_rho
+	assert_gt(rho, 0.0, "Feldbüro im Core aufgestellt")
+	s.state.felled = 2.0e7
+	var r: GameSession.AdvanceResult = s.advance(0.1)
+	assert_true(r.has(GameEvent.OFFICE_MOVED), "Umzug als Ereignis")
+	assert_gt(s.state.field_office_rho, rho)
+	var keys: PackedStringArray = []
+	while s.ticker.pending() > 0:
+		keys.append(s.ticker.next_key(0))
+	assert_true(keys.has(GameSession.OFFICE_TICKER_KEY), "Ticker meldet den Umzug")

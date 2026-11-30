@@ -39,8 +39,17 @@ func test_every_moving_role_declares_yaw() -> void:
 
 func test_baking_applies_yaw() -> void:
 	var map: AssetMap = AssetMap.shared()
-	var r: AssetMap.Role = map.role("extra_timber_truck")
-	assert_not_null(r)
+	# Die eigenen Modelle (M5.5b) schauen schon nach −Z (yaw_deg 0); geprüft wird die Drehung an
+	# einer Kopie mit 180°.
+	var src: AssetMap.Role = map.role("extra_timber_truck")
+	assert_not_null(src)
+	assert_eq(src.yaw_deg, 0.0, "eigenes Modell: Nase schon nach −Z")
+	var r: AssetMap.Role = AssetMap.Role.new()
+	r.model = src.model
+	r.mode = src.mode
+	r.height_m = src.height_m
+	r.width_m = src.width_m
+	r.yaw_deg = 180.0
 	var turned: AABB = AssetMeshes.build(r).get_aabb()
 	var plain_role: AssetMap.Role = AssetMap.Role.new()
 	plain_role.model = r.model

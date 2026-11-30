@@ -6,6 +6,12 @@ extends Node
 ## - lädt beim Start den Spielstand über den SaveManager und rechnet die Abwesenheit nach
 ## - speichert alle 30 s (Autosave-Uhr im Core), beim Schließen des Fensters und beim Ende
 ##
+## Koop-Fundament (M5.6, `docs/MULTIPLAYER.md` R2/R9): Spieleraktionen kommen als Befehle
+## ([GameCommand]) über [method submit]; der GameManager setzt Absender, laufende Nummer und
+## Takt und wendet sie im Einzelspiel bzw. beim Host sofort an ([method GameSession.apply]).
+## Alle Signale unten (außer [signal session_started], [signal ticked] und [signal saved])
+## entstehen aus genau einem Ereignistyp des Cores ([method dispatch_events]).
+##
 ## Startet NICHT von selbst: Die Hauptszene ruft [method ensure_started]. So laden
 ## GUT-Tests, der Balancing-Simulator und Werkzeuge (die das Autoload ebenfalls bekommen)
 ## nie den Spielstand des Spielers. Werkzeuge rufen [method start_new] mit persist = false.
@@ -37,13 +43,34 @@ signal finale_shutdown
 signal finale_heated
 ## Der Wald ist leer (genau einmal pro Partie).
 signal game_finished
+## Welt-Delta eines Schlags ([param event] = Ereignis `felled` mit Zellen und Schneise).
+signal world_changed(event: Dictionary)
+## Ein Spieler ist ein- oder ausgestiegen ([param player], Instanz-ID [param vehicle]).
+signal seat_changed(player: String, vehicle: String)
 ## Ein Speichervorgang ist abgeschlossen.
 signal saved(error: Error)
 ## Eine Debug-Aktion hat den Spielstand verändert ([param action] = Kurzname).
 signal debug_applied(action: String)
 
-## Einstellungen außerhalb des Spielstands (nur Telemetrie an/aus).
+## Einstellungen außerhalb des Spielstands (Telemetrie an/aus, Spieler-ID der Installation).
 const SETTINGS_PATH: String = "user://settings.cfg"
+## Signal je Ereignistyp (Regel R9: jedes Signal aus genau einem Ereignistyp).
+const SIGNAL_OF_EVENT: Dictionary[String, String] = {
+	GameEvent.CLICKED: "clicked",
+	GameEvent.PURCHASED: "purchased",
+	GameEvent.RESOLVED: "event_resolved",
+	GameEvent.OFFLINE: "offline_applied",
+	GameEvent.LANDMARK: "landmark_reached",
+	GameEvent.REPORT: "quarterly_report",
+	GameEvent.RESISTANCE: "resistance_changed",
+	GameEvent.FINALE_STARTED: "finale_started",
+	GameEvent.FINALE_SHUTDOWN: "finale_shutdown",
+	GameEvent.FINALE_HEATED: "finale_heated",
+	GameEvent.FINISHED: "game_finished",
+	GameEvent.DEBUG: "debug_applied",
+	GameEvent.FELLED: "world_changed",
+	GameEvent.SEAT: "seat_changed",
+}
 
 var defs: Defs = null
 var session: GameSession = null
@@ -65,6 +92,12 @@ var telemetry: TelemetryLog = null
 ## Telemetrie-Ordner und Einstellungsdatei (Tests ändern sie).
 var telemetry_dir: String = TelemetryLog.DEFAULT_DIR
 var settings_path: String = SETTINGS_PATH
+## Spieler-ID dieser Installation (zufällig, einmal erzeugt, in settings.cfg; R10). Die Partie
+## des Spielers führt sie als Host eines neuen Spiels; Werkzeuge und Tests nutzen
+## [constant PlayerState.DEFAULT_ID].
+var installation_id: String = PlayerState.DEFAULT_ID
+## Laufende Nummer der eigenen Befehle.
+var _cmd_seq: int = 0
 
 var _last_usec: int = 0
 var _last_wall: float = 0.0
@@ -98,14 +131,8 @@ func _process(_delta: float) -> void:
 	var r: GameSession.AdvanceResult = session.advance(real_dt, time_scale, wall_gap)
 	if r.ticks > 0 or r.offline != null:
 		ticked.emit()
-	if r.offline != null:
-		log_telemetry(TelemetryLog.EV_OFFLINE, "pause", r.offline.seconds_counted)
-		offline_applied.emit(r.offline)
-	_emit_progress(r.landmarks, r.report)
-	_emit_events(r.resistance_started, r.resistance_ended, r.finale_started)
-	if r.finished_now:
-		_on_finished()
-	elif r.autosave_due:
+	var finished: bool = dispatch_events(r.events)
+	if r.autosave_due and not finished:
 		save_now()
 	if telemetry != null and telemetry.advance(real_dt):
 		log_telemetry(TelemetryLog.EV_SAMPLE)
@@ -130,7 +157,22 @@ func ensure_started() -> bool:
 	if session != null:
 		return true
 	SaveManager.prepare_player_slots(settings_path)
+	_ensure_installation_id()
 	return start_from_save()
+
+
+## Liest die Spieler-ID der Installation aus settings.cfg bzw. erzeugt sie einmal zufällig
+## (keine Hardware-Daten, kein Konto; `docs/MULTIPLAYER.md` 1.4).
+func _ensure_installation_id() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(settings_path)
+	var v: Variant = cfg.get_value("player", "id", "")
+	if typeof(v) == TYPE_STRING and PlayerState.is_valid_id(v as String):
+		installation_id = v
+		return
+	installation_id = "p-" + Crypto.new().generate_random_bytes(6).hex_encode()
+	cfg.set_value("player", "id", installation_id)
+	cfg.save(settings_path)
 
 
 ## Wechselt auf Spielstand-Platz [param slot] (Konzept 0c.6): die laufende Partie wird gesichert,
@@ -192,7 +234,7 @@ func start_with_state(state: GameState, p_persist: bool) -> bool:
 	if not _load_defs():
 		return false
 	state.last_saved_unix = SaveManager.now_unix()
-	session = GameSession.new(defs, state, _seed())
+	session = GameSession.new(defs, state)
 	persist = p_persist
 	_resume_clock()
 	_start_telemetry("state")
@@ -222,27 +264,99 @@ func save_now() -> Error:
 	return err
 
 
-## Werkzeug-Klick (vom Picking der Welt). Gibt die gefällten Bäume zurück.
-func click() -> float:
+## Spieler-ID, unter der diese Instanz Befehle schickt (der Host der laufenden Partie).
+func local_player() -> String:
+	return session.state.host_player if session != null else installation_id
+
+
+## Schickt einen Befehl ([GameCommand]) ab: Absender, laufende Nummer und Takt werden gesetzt,
+## im Einzelspiel bzw. beim Host sofort angewendet ([method GameSession.apply]); die dabei
+## entstandenen Ereignisse gehen als Signale an Welt, HUD, Ton und Telemetrie. Später (M6.5)
+## schickt ein Client den Befehl stattdessen an den Host; der Aufrufer merkt keinen Unterschied.
+func submit(cmd: Dictionary) -> CommandResult:
 	if session == null:
-		return 0.0
-	var trees: float = session.click()
-	if trees > 0.0:
-		_heat(1)
-		clicked.emit(trees)
-		_emit_progress(session.poll_landmarks(), null)
-	if session.poll_finished():
-		_on_finished()
-	return trees
+		return CommandResult.fail(CommandResult.NOT_POSSIBLE)
+	_cmd_seq += 1
+	cmd["player"] = local_player()
+	cmd["seq"] = _cmd_seq
+	cmd["tick"] = session.state.sim_tick
+	var r: CommandResult = session.apply(cmd)
+	dispatch_events(r.events)
+	return r
 
 
-## Button „Übertakten“ im Finale: heizt die Replikation an, ohne zu fällen. true, wenn die
-## Klicks gewirkt haben (Finale läuft, keine Notabschaltung).
-func overclock(clicks: int = 1) -> bool:
-	if session == null or not session.finale().active or session.finale().is_shut_down():
-		return false
-	_heat(clicks)
-	return true
+## Werkzeuge und Tests nach direkten Zustandsänderungen: Partie nachführen
+## ([method GameSession.refresh]) und die Ereignisse melden.
+func flush_events() -> void:
+	if session != null:
+		dispatch_events(session.refresh())
+
+
+## Meldet Ereignisse des Cores als Signale (je Signal genau ein Ereignistyp, siehe
+## [constant SIGNAL_OF_EVENT]) und an die Telemetrie. true, wenn dabei das Spiel endete.
+func dispatch_events(events: Array[Dictionary]) -> bool:
+	var finished: bool = false
+	for e: Dictionary in events:
+		var type: String = GameEvent.type_of(e)
+		match type:
+			GameEvent.CLICKED:
+				clicked.emit(GameEvent.number(e, "trees"))
+			GameEvent.PURCHASED:
+				log_telemetry(
+					TelemetryLog.EV_PURCHASE,
+					GameEvent.text(e, "what"),
+					GameEvent.number(e, "amount")
+				)
+				purchased.emit()
+			GameEvent.RESOLVED:
+				if GameEvent.text(e, "what") == "inspector":
+					log_telemetry(TelemetryLog.EV_INSPECTOR)
+				else:
+					log_telemetry(TelemetryLog.EV_RESISTANCE, GameEvent.text(e, "kind"))
+				event_resolved.emit()
+			GameEvent.OFFLINE:
+				log_telemetry(
+					TelemetryLog.EV_OFFLINE, "pause", GameEvent.number(e, "seconds_counted")
+				)
+				offline_applied.emit(session.offline if session != null else null)
+			GameEvent.LANDMARK:
+				var lm: Defs.LandmarkDef = _landmark(GameEvent.text(e, "id"))
+				if lm != null:
+					log_telemetry(TelemetryLog.EV_LANDMARK, lm.id)
+					landmark_reached.emit(lm)
+			GameEvent.REPORT:
+				var rep: QuarterlyReport = QuarterlyReport.from_dict(e.get("report", {}))
+				log_telemetry(TelemetryLog.EV_REPORT, str(rep.quarter))
+				quarterly_report.emit(rep)
+			GameEvent.RESISTANCE:
+				var started: String = GameEvent.text(e, "started")
+				var ended: String = GameEvent.text(e, "ended")
+				if ended != "":
+					log_telemetry(TelemetryLog.EV_RESISTANCE_END, ended)
+				if started != "":
+					log_telemetry(TelemetryLog.EV_RESISTANCE_START, started)
+				resistance_changed.emit(started, ended)
+			GameEvent.FINALE_STARTED:
+				log_telemetry(TelemetryLog.EV_FINALE)
+				finale_started.emit()
+			GameEvent.FINALE_HEATED:
+				finale_heated.emit()
+			GameEvent.FINALE_SHUTDOWN:
+				if session != null:
+					log_telemetry(TelemetryLog.EV_SHUTDOWN, "", float(session.state.nano_shutdowns))
+				finale_shutdown.emit()
+			GameEvent.FINISHED:
+				finished = true
+				_on_finished()
+			GameEvent.DEBUG:
+				log_telemetry(TelemetryLog.EV_DEBUG, GameEvent.text(e, "action"))
+				debug_applied.emit(GameEvent.text(e, "action"))
+				ticked.emit()
+			GameEvent.FELLED:
+				world_changed.emit(e)
+			GameEvent.SEAT:
+				seat_changed.emit(GameEvent.text(e, "player"), GameEvent.text(e, "vehicle"))
+	return finished
 
 
 ## Beginnt nach dem Spielende eine neue Partie des Spielers (überschreibt den Spielstand).
@@ -253,38 +367,6 @@ func start_new_player_game() -> bool:
 	player_game = true
 	_begin(null, keep_persist)
 	return true
-
-
-## Umweltprüfer bestechen (Klick in der Welt oder im HUD). true bei Erfolg.
-func bribe_inspector() -> bool:
-	if session == null or not session.bribe_inspector():
-		return false
-	log_telemetry(TelemetryLog.EV_INSPECTOR)
-	event_resolved.emit()
-	return true
-
-
-## Aktiven Widerstand bezahlen (HUD). true bei Erfolg.
-func pay_resistance() -> bool:
-	if session == null:
-		return false
-	var kind: String = session.state.resistance_kind
-	if not session.pay_resistance():
-		return false
-	log_telemetry(TelemetryLog.EV_RESISTANCE, kind)
-	_emit_events("", session.poll_resistance()[1], false)
-	event_resolved.emit()
-	return true
-
-
-## Vom Shop nach einem erfolgreichen Kauf aufzurufen (der Kauf selbst läuft über
-## [member GameSession.shop]); meldet [signal purchased]. [param what] = Art und ID
-## (z. B. "producer:p1") und [param amount] = Stückzahl für die Telemetrie.
-func notify_purchased(what: String = "", amount: int = 1) -> void:
-	if session != null:
-		log_telemetry(TelemetryLog.EV_PURCHASE, what, float(amount))
-		purchased.emit()
-		_emit_events("", "", session.poll_finale_start())
 
 
 # --- Telemetrie ------------------------------------------------------------------------
@@ -338,40 +420,6 @@ func _start_telemetry(reason: String) -> void:
 # --- Debug-Menü (nur Debug-Builds, siehe src/ui/debug_menu.gd) ---------------------------
 
 
-## Kapital × 10.
-func debug_multiply_capital(factor: float = 10.0) -> void:
-	if session != null:
-		DebugTools.multiply_capital(session.state, factor)
-		_after_debug("money_x%d" % roundi(factor))
-
-
-## Spielzeit live vorspulen (es wird nichts gekauft).
-func debug_skip(seconds: float) -> void:
-	if session != null and not session.is_finished():
-		DebugTools.skip_time(session.sim, session.state, seconds)
-		_after_debug("skip_%ds" % roundi(seconds))
-
-
-## Eine Einheit der nächsten Produzentenstufe schenken. Gibt deren ID zurück ("" = keine).
-func debug_unlock_producer() -> String:
-	if session == null:
-		return ""
-	var id: String = DebugTools.unlock_next_producer(defs, session.state)
-	if id != "":
-		_after_debug("unlock_" + id)
-	return id
-
-
-## An den Anfang der nächsten Aufstiegsstufe springen. Gibt die neue Stufe zurück (-1 = keine).
-func debug_next_stage() -> int:
-	if session == null:
-		return -1
-	var stage: int = DebugTools.jump_to_next_stage(session.state, defs.zoom_thresholds())
-	if stage >= 0:
-		_after_debug("stage_%d" % (stage + 1))
-	return stage
-
-
 ## Debug-Zeitraffer setzen (1 = Echtzeit).
 func set_time_scale(factor: float) -> void:
 	time_scale = clampf(factor, 1.0, GameSession.MAX_SIM_SCALE)
@@ -405,19 +453,15 @@ func save_checkpoint(path: String) -> Error:
 	return err
 
 
-func _after_debug(action: String) -> void:
-	log_telemetry(TelemetryLog.EV_DEBUG, action)
-	debug_applied.emit(action)
-	ticked.emit()
-	_emit_progress(session.poll_landmarks(), session.poll_report())
-	var change: PackedStringArray = session.poll_resistance()
-	_emit_events(change[0], change[1], session.poll_finale_start())
-	if session.poll_finished():
-		_on_finished()
-
-
 func _begin(loaded: GameState, p_persist: bool) -> void:
-	session = GameSession.start(defs, loaded, SaveManager.now_unix(), _seed())
+	var host_id: String = installation_id if player_game else PlayerState.DEFAULT_ID
+	# Neues Spiel des Spielers: Ereignis-Zufall aus der Spieler-ID der Installation (nicht aus
+	# der Uhr, R5); Werkzeuge und Tests behalten den festen Startwert. Geladene Stände führen
+	# ihren gespeicherten Zustand fort.
+	var new_seed: int = 0
+	if loaded == null and player_game and host_id != PlayerState.DEFAULT_ID:
+		new_seed = maxi(hash(host_id) & 0x7FFFFFFF, 1)
+	session = GameSession.start(defs, loaded, SaveManager.now_unix(), new_seed, host_id)
 	persist = p_persist
 	_resume_clock()
 	_start_telemetry("loaded" if session.resumed else "new")
@@ -432,37 +476,13 @@ func _begin(loaded: GameState, p_persist: bool) -> void:
 	session_started.emit(session.offline)
 
 
-## Meldet erreichte Wahrzeichen und einen Quartalsbericht an UI und Telemetrie.
-func _emit_progress(landmarks: Array[Defs.LandmarkDef], report: QuarterlyReport) -> void:
-	for lm: Defs.LandmarkDef in landmarks:
-		log_telemetry(TelemetryLog.EV_LANDMARK, lm.id)
-		landmark_reached.emit(lm)
-	if report != null:
-		log_telemetry(TelemetryLog.EV_REPORT, str(report.quarter))
-		quarterly_report.emit(report)
-
-
-## Meldet Widerstände und den Beginn des Finales an UI und Telemetrie.
-func _emit_events(started: String, ended: String, finale_now: bool) -> void:
-	if ended != "":
-		log_telemetry(TelemetryLog.EV_RESISTANCE_END, ended)
-	if started != "":
-		log_telemetry(TelemetryLog.EV_RESISTANCE_START, started)
-	if started != "" or ended != "":
-		resistance_changed.emit(started, ended)
-	if finale_now:
-		log_telemetry(TelemetryLog.EV_FINALE)
-		finale_started.emit()
-
-
-func _heat(clicks: int) -> void:
-	if not session.finale().active:
-		return
-	var shut: bool = session.overclock(clicks)
-	finale_heated.emit()
-	if shut:
-		log_telemetry(TelemetryLog.EV_SHUTDOWN, "", float(session.state.nano_shutdowns))
-		finale_shutdown.emit()
+func _landmark(id: String) -> Defs.LandmarkDef:
+	if defs == null:
+		return null
+	for lm: Defs.LandmarkDef in defs.landmarks:
+		if lm.id == id:
+			return lm
+	return null
 
 
 func _resume_clock() -> void:
@@ -486,8 +506,3 @@ func _load_defs() -> bool:
 		return false
 	defs = d
 	return true
-
-
-## Seed der Ereignis-Zufallszahlen (nicht spielrelevant zu reproduzieren).
-func _seed() -> int:
-	return int(Time.get_ticks_usec() % 2_147_483_647)

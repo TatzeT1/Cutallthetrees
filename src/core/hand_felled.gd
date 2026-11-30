@@ -9,20 +9,17 @@ extends RefCounted
 ## - **Schneisen**: Kreise (Mitte, Radius, Rang der Mitte, Anzahl Bäume), höchstens
 ##   [constant MAX_SWATHS] – für Schläge, die mehr als [constant SWATH_MIN_TREES] Bäume wert
 ##   sind (Konzept 3.3),
-## - die **Kerbe** im aktuellen Zielbaum (Bruchteil eines Baums, Konzept 3.2: K1 fällt mit dem
-##   7. Schlag).
+## - die **Kerben** stehen seit M5.6 je Spieler in [PlayerState] (Bruchteil eines Baums,
+##   Konzept 3.2: K1 fällt mit dem 7. Schlag); zwei Spieler an zwei Bäumen stören sich nicht.
 ##
 ## Das Muster bekommt nur den Rest: [method pattern_felled] = f mit
-##   f + (Bäume in Einträgen mit Rang ≥ f) + Kerbe = gefällt.
+##   f + (Bäume in Einträgen mit Rang ≥ f) + Summe der Kerben = gefällt.
 ## Überholt die Front einen Eintrag (Rang < f), zählt er wieder im Muster mit und wird
 ## entfernt. Die Summe bleibt dabei exakt `gefällt`.
 ## Ränge sind relativ zur Start-Lichtung (Rang − Start-Bäume, wie `gefällt`).
 
 const MAX_TREES: int = 20000
 const MAX_SWATHS: int = 256
-## Im Spielstand: alle Einzelbäume (gleich [constant MAX_TREES], Review-Fund: sonst stehen
-## gekappte Bäume nach dem Laden wieder und die Front springt vor). ~20.000 × 3 Zahlen.
-const SAVE_TREES: int = MAX_TREES
 ## Obergrenzen beim Laden (Schutz vor absurden Werten wie in [GameState]).
 const MAX_COORD: float = 1.0e7
 const MAX_SWATH_COUNT: float = 1.0e12
@@ -32,9 +29,6 @@ const SWATH_MIN_TREES: float = 20.0
 ## Umkreis (m), in dem eine Kette weitere Bäume mitreißt.
 const CHAIN_RADIUS: float = 10.0
 
-## Kerbe im aktuellen Ziel (0..1) und dessen Zellen-Schlüssel (−1: keins).
-var notch: float = 0.0
-var notch_key: int = -1
 ## Einzelbäume: Zellen-Schlüssel -> Rang.
 var _trees: Dictionary[int, float] = {}
 ## Einfügereihenfolge der Einzelbäume (älteste vorne).
@@ -72,7 +66,7 @@ class Strike:
 
 
 func is_empty() -> bool:
-	return _trees.is_empty() and _swaths.is_empty() and notch <= 0.0
+	return _trees.is_empty() and _swaths.is_empty()
 
 
 func tree_count() -> int:
@@ -110,13 +104,34 @@ func is_felled(key: int, wx: float, wz: float) -> bool:
 	return _trees.has(key) or in_swath(wx, wz)
 
 
-## Wirksam gefällt fürs Muster bei [param felled] gefällten Bäumen. Entfernt dabei Einträge,
-## die die Front überholt hat.
-func pattern_felled(felled: float) -> float:
-	var f: float = felled - _total - notch
+## Wirksam gefällt fürs Muster bei [param felled] gefällten Bäumen und der Summe aller
+## Kerben [param notches]. Entfernt dabei Einträge, die die Front überholt hat (verändert den
+## Zustand: nur im Core aufrufen, [method GameSession.apply] bzw. [method GameSession.advance]).
+func pattern_felled(felled: float, notches: float = 0.0) -> float:
+	var f: float = felled - _total - notches
 	while _min() < f:
 		_prune_below(f)
-		f = felled - _total - notch
+		f = felled - _total - notches
+	return maxf(f, 0.0)
+
+
+## Wie [method pattern_felled], aber ohne etwas zu entfernen (für die Darstellung): Einträge,
+## die die Front schon überholt hat, zählen im Muster mit.
+func pattern_value(felled: float, notches: float = 0.0) -> float:
+	var f: float = felled - _total - notches
+	if _min() >= f:
+		return maxf(f, 0.0)
+	# Fixpunkt: f = gefällt − Kerben − (Bäume in Einträgen mit Rang ≥ f); f steigt monoton.
+	for _i: int in 64:
+		var kept: float = 0.0
+		for r: float in _trees.values():
+			kept += 1.0 if r >= f else 0.0
+		for sw: Swath in _swaths:
+			kept += sw.count if sw.rank >= f else 0.0
+		var next: float = felled - notches - kept
+		if next <= f:
+			break
+		f = next
 	return maxf(f, 0.0)
 
 
@@ -131,7 +146,8 @@ func _min() -> float:
 	return _min_rank
 
 
-## Ein Schlag mit [param trees] Bäumen auf den Zielbaum [param target] ([ForestCells.TreeInfo]).
+## Ein Schlag des Spielers [param player] mit [param trees] Bäumen auf den Zielbaum
+## [param target] ([ForestCells.TreeInfo]); die Kerbe steht im [PlayerState].
 ## [param cells] liefert die Nachbarn für Ketten, [param is_standing] prüft sie,
 ## [param start_trees] rechnet Ränge relativ zur Start-Lichtung.
 func strike(
@@ -139,23 +155,24 @@ func strike(
 	target: ForestCells.TreeInfo,
 	trees: float,
 	is_standing: Callable,
-	start_trees: float
+	start_trees: float,
+	player: PlayerState
 ) -> Strike:
 	var out: Strike = Strike.new()
-	if target == null or trees <= 0.0:
-		out.notch = notch
+	if target == null or trees <= 0.0 or player == null:
+		out.notch = player.notch if player != null else 0.0
 		return out
 	var key: int = target.key()
-	if notch_key != key and notch_key != -1:
+	if player.notch_key != key and player.notch_key != -1:
 		# Neues Ziel: die angefangene Kerbe gibt das Muster zurück.
-		notch = 0.0
-	notch_key = key
-	notch += trees
-	var n: int = floori(notch + 1e-9)
+		player.notch = 0.0
+	player.notch_key = key
+	player.notch += trees
+	var n: int = floori(player.notch + 1e-9)
 	if n <= 0:
-		out.notch = notch
+		out.notch = player.notch
 		return out
-	notch -= n
+	player.notch -= n
 	if trees >= SWATH_MIN_TREES:
 		out.swath = _grow_swath(target, float(n), start_trees)
 		out.felled.append(target)
@@ -172,9 +189,9 @@ func strike(
 		for t: ForestCells.TreeInfo in chain.slice(0, n):
 			add_tree(t.key(), t.rank - start_trees)
 			out.felled.append(t)
-	notch_key = -1
-	notch = clampf(notch, 0.0, 0.999999)
-	out.notch = notch
+	player.notch_key = -1
+	player.notch = clampf(player.notch, 0.0, 0.999999)
+	out.notch = player.notch
 	return out
 
 
@@ -233,8 +250,6 @@ func clear() -> void:
 	_total = 0.0
 	_min_rank = INF
 	_min_dirty = false
-	notch = 0.0
-	notch_key = -1
 
 
 func _remove_tree(key: int) -> void:
@@ -272,23 +287,17 @@ func _prune_below(f: float) -> void:
 # --- Spielstand ---------------------------------------------------------------------------
 
 
-## JSON-taugliches Dictionary: jüngste [constant SAVE_TREES] Bäume als [gx, gz, Rang],
-## Schneisen als [x, z, Radius, Rang, Anzahl], Kerbe mit Ziel bzw. ohne Ziel als `notch_rest`.
+## JSON-taugliches Dictionary, verlustfrei (Regel R6): alle Einzelbäume in Einfügereihenfolge
+## als [gx, gz, Rang], Schneisen als [x, z, Radius, Rang, Anzahl]. Die Kerben stehen seit M5.6
+## je Spieler im [PlayerState].
 func to_dict() -> Dictionary:
 	var trees: Array = []
-	var start: int = maxi(_order.size() - SAVE_TREES, 0)
-	for i: int in range(start, _order.size()):
-		var key: int = _order[i]
+	for key: int in _order:
 		trees.append([ForestCells.key_gx(key), ForestCells.key_gz(key), _trees[key]])
 	var sw: Array = []
 	for s: Swath in _swaths:
 		sw.append([s.wx, s.wz, s.radius, s.rank, s.count])
-	var d: Dictionary = {"trees": trees, "swaths": sw}
-	if notch_key != -1 and notch > 0.0:
-		d["notch"] = [ForestCells.key_gx(notch_key), ForestCells.key_gz(notch_key), notch]
-	elif notch > 0.0:
-		d["notch_rest"] = notch
-	return d
+	return {"trees": trees, "swaths": sw}
 
 
 ## Liest ein Dictionary aus [method to_dict] (fehlerhafte Einträge werden übersprungen).
@@ -300,7 +309,7 @@ static func from_dict(d: Variant) -> HandFelled:
 	var trees: Variant = dict.get("trees", [])
 	if typeof(trees) == TYPE_ARRAY:
 		for e: Variant in trees:
-			var v: PackedFloat64Array = _numbers(e, 3)
+			var v: PackedFloat64Array = numbers(e, 3)
 			if not v.is_empty():
 				h.add_tree(
 					ForestCells.cell_key(int(v[0]), int(v[1])), clampf(v[2], -MAX_RANK, MAX_RANK)
@@ -310,7 +319,7 @@ static func from_dict(d: Variant) -> HandFelled:
 		var arr: Array = sw
 		# Höchstens MAX_SWATHS (die jüngsten), Werte geklemmt, Radius aus der Anzahl neu.
 		for i: int in range(maxi(arr.size() - MAX_SWATHS, 0), arr.size()):
-			var v: PackedFloat64Array = _numbers(arr[i], 5)
+			var v: PackedFloat64Array = numbers(arr[i], 5)
 			if v.is_empty() or v[2] <= 0.0 or v[4] <= 0.0:
 				continue
 			var s: Swath = Swath.new()
@@ -322,18 +331,11 @@ static func from_dict(d: Variant) -> HandFelled:
 			h._swaths.append(s)
 			h._total += s.count
 			h._min_rank = minf(h._min_rank, s.rank)
-	var nv: PackedFloat64Array = _numbers(dict.get("notch", null), 3)
-	if not nv.is_empty():
-		h.notch_key = ForestCells.cell_key(int(nv[0]), int(nv[1]))
-		h.notch = clampf(nv[2], 0.0, 0.999999)
-	else:
-		var rest: PackedFloat64Array = _numbers([dict.get("notch_rest", 0.0)], 1)
-		if not rest.is_empty():
-			h.notch = clampf(rest[0], 0.0, 0.999999)
 	return h
 
 
-static func _numbers(e: Variant, n: int) -> PackedFloat64Array:
+## Die ersten [param n] Einträge von [param e] als Zahlen (leer, wenn etwas fehlt oder kaputt ist).
+static func numbers(e: Variant, n: int) -> PackedFloat64Array:
 	if typeof(e) != TYPE_ARRAY:
 		return PackedFloat64Array()
 	var arr: Array = e

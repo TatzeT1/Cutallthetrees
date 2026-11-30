@@ -83,14 +83,15 @@ func test_held_tool_tablet_presses_button() -> void:
 	assert_eq(tool.kind, ToolSwing.Kind.TABLET)
 	assert_eq(tool.style, ToolSwing.Style.TABLET)
 	assert_not_null(tool.find_child("Tablet", true, false))
-	var button: Node3D = tool.find_child("Button", true, false) as Node3D
-	assert_not_null(button)
-	var rest_z: float = button.position.z
+	# Seit M5.5b das eigene Tablet-Modell: der Knopf sinkt über dessen Animation „Press“ ein.
+	var players: Array[Node] = tool.find_children("*", "AnimationPlayer", true, false)
+	assert_false(players.is_empty(), "eigenes Tablet mit Animation")
+	var ap: AnimationPlayer = players[0] as AnimationPlayer
+	assert_true(ap.has_animation("Press"))
 	tool.swing()
+	assert_eq(ap.current_animation, "Press", "Tippen drückt den Knopf")
 	tool.advance(ToolSwing.TABLET_DURATION * 0.5, 0.0, 0.0)
-	assert_lt(button.position.z, rest_z, "Knopf sinkt ein")
-	tool.advance(1.0, 0.0, 0.0)
-	assert_almost_eq(button.position.z, rest_z, 1e-6)
+	assert_true(tool.is_swinging())
 	# Stufe wechseln ändert nichts am Tablet, zurück zu Fuß kommt die Säge.
 	tool.set_level(3)
 	assert_eq(tool.kind, ToolSwing.Kind.TABLET)

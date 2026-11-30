@@ -96,6 +96,12 @@ SUITE_POSES=(
   "frei_front_p5|--checkpoint=p5 --pose=front --crew=8 --watch=site,40,14,1"
   "frei_fern_1000km|--pose=far --bought=p1:3"
   "frei_hoehe_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,20,-17.5"
+  # M5.5b (eigene Bäume, Konzept 0b.8): derselbe Wald über 20 m / 60 m / 150 m / 400 m – Nah-,
+  # Mittel- und Fern-Modell und die Fern-Kacheln dürfen keinen Stilbruch zeigen.
+  "baeume_20m|--felled=500 --bought=p1:3 --pose=20,0,1.7,90,2"
+  "baeume_60m|--felled=3000 --bought=p1:3 --pose=40,0,1.7,90,4"
+  "baeume_150m|--felled=6000 --bought=p1:3 --pose=0,0,8,90,0"
+  "baeume_400m|--felled=3.5e4 --bought=p1:3 --pose=0,0,20,90,-2"
   # M5.5 Teil 3 (Fuhrpark): je Fahrzeug aus dem Cockpit, Flugzeuge auf Gipfelhöhe bei passendem
   # Fortschritt (die Rodungsfläche ist im Bild); dazu Basislager mit Fuhrpark, Fahrzeug-Rad,
   # Dienstreise. Ersetzt die Freiflug-Höhen 300 m bis 400 km. Hubschrauber und Orbitalfähre stehen
@@ -106,6 +112,10 @@ SUITE_POSES=(
   "fahrzeug_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-24"
   "fahrzeug_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --pose=0,0,20000,20,-27"
   "fahrzeug_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider --pose=0,0,120000,20,-30"
+  # M5.5b: eigene Fahrzeug- und Gebäudemodelle von außen (Parkplatz, Flugfeld, Landeplatz).
+  "fuhrpark_parkplatz|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-10,34,3.5,42,-8"
+  "fuhrpark_flugfeld|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,120,9,-35,-8"
+  "fuhrpark_heli|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-60,30,4,30,-6"
   "basislager_fuhrpark|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=5,55,14,25,-24"
   "fahrzeug_rad|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --menu=wheel --pose=0,0,1.7,0,-60"
   "dienstreise|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --menu=travel --pose=0,0,1.7,0,-60"
@@ -116,7 +126,7 @@ SUITE_POSES=(
   "crew_tageloehner|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
   "crew_baumfall|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
   "crew_kettensaege|--felled=20000 --bought=p1:20,p2:8 --pose=front --crew=9 --watch=sawyer,4,1.6,1"
-  "crew_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,14,4,1"
+  "crew_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,22,7,1"
   "crew_drohnen|--felled=2e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:20 --pose=front --crew=10 --watch=drone,45,28,1"
   "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
   "crew_finale|--checkpoint=p10 --finale-heat=0.5 --pose=front --crew=5 --watch=site,20,30,1"
