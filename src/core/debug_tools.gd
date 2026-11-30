@@ -86,6 +86,18 @@ static func stock_producers(defs: Defs, state: GameState, producers: int, count:
 ## Springt an den Anfang der nächsten Aufstiegsstufe (gefällt = Grenze der aktuellen
 ## Stufe, siehe [ForestMapping]). Die letzte Stufe endet mit dem Spielende; dorthin wird
 ## nicht gesprungen. Gibt die neue Stufe (0-basiert) zurück oder -1.
+## Werk (M5.7): Vollausbau aller freigegebenen Musterwerke kostenlos setzen (wie der
+## Bestandsschutz). Gibt die Zahl der neuen Bauteile zurück.
+static func factory_models(defs: Defs, state: GameState) -> int:
+	return Factory.grant(defs, state) if Factory.enabled(defs) else 0
+
+
+## Werk (M5.7): alle Bauteile ohne Erstattung entfernen.
+static func factory_clear(state: GameState) -> void:
+	state.factory.clear()
+	state.factory.clamp_free()
+
+
 static func jump_to_next_stage(state: GameState, thresholds: PackedFloat64Array) -> int:
 	if thresholds.size() < 2:
 		return -1
