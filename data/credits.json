@@ -1158,7 +1158,8 @@
      "license": "CC0 1.0",
      "files": [
       "assets/models/*",
-      "assets/models/nature/*"
+      "assets/models/nature/*",
+      "assets/models/character/*"
      ],
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
