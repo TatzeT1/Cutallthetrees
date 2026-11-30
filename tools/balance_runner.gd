@@ -91,6 +91,8 @@ var _skip_full: Dictionary[int, bool] = {}
 ## Musterwerk-IDs, die vollständig stehen (spart das Nachrechnen bei jedem Besuch).
 var _built: Dictionary[String, bool] = {}
 var _throttle_s: float = 0.0
+## Handholz (M5.7 Teil 2): von Hand gefällte Weltbäume, deren Stämme zum Händler gingen.
+var _hand_world: float = 0.0
 
 
 ## Einstellungen eines Spieler-Profils.
@@ -243,6 +245,11 @@ class Result:
 	var u_top_time: float = 0.0
 	var max_throttle_s: float = 0.0
 	var build_s: Dictionary[String, float] = {}
+	## Handholz (M5.7 Teil 2): Kauf des Abholservice (s, −1 = nie; F9), Erlös aus Stämmen beim
+	## Händler und Zeitpunkte der Trage-Stufen (Knoten-ID -> s).
+	var log_service_s: float = -1.0
+	var hand_earned: float = 0.0
+	var haul_buy_s: Dictionary[String, float] = {}
 	var choices: Dictionary[String, String] = {}
 	var rows: Array[PackedFloat64Array] = []
 
@@ -381,16 +388,31 @@ func run() -> Result:
 # --- Zeit -------------------------------------------------------------------------------
 
 
-## Klicks mit Ziel pro Sekunde (Klickrate × Anteil in Reichweite).
-func _clicks_per_s() -> float:
+## Klicks mit Ziel pro Sekunde (Klickrate × Anteil in Reichweite). Bis zum Abholservice
+## entfällt zusätzlich der Laufweg-Anteil `hand_logs.haul_duty` der Trage-Stufe (M5.7 Teil 2).
+func _clicks_per_s(mods: Economy.Modifiers = null) -> float:
+	var m: Economy.Modifiers = mods if mods != null else _mods
+	var haul: float = 1.0 - defs.hand_logs.duty(m.carry_stage) if _hauling(m) else 1.0
 	if _hand_phase():
-		return profile.hand_clicks * profile.click_duty_early
-	var walking: bool = eco.click_trees(state, _mods) < 1.0
+		return profile.hand_clicks * profile.click_duty_early * haul
+	var walking: bool = eco.click_trees(state, m) < 1.0
 	var duty: float = profile.click_duty_early if walking else profile.click_duty_late
 	var cps: float = (
 		profile.clicks_early if state.play_time_s < profile.early_s else profile.clicks_late
 	)
-	return cps * duty
+	return cps * duty * haul
+
+
+## Handholz (M5.7 Teil 2): Bis zum Abholservice zahlt der Händler für die Stämme (×
+## `hand_delivery_mult`), dafür kosten die Wege Schläge ([method _clicks_per_s]).
+## Laufwege fallen erst an, wenn Stämme liegen (ab dem ersten ganzen Baum).
+func _hauling(m: Economy.Modifiers) -> bool:
+	return defs.hand_logs.enabled and not m.log_service and result.hand_trees >= 1.0
+
+
+## Faktor auf das Klick-Einkommen (Händler-Aufschlag bis zum Abholservice).
+func _click_pay_mult(m: Economy.Modifiers) -> float:
+	return defs.hand_logs.hand_delivery_mult if _hauling(m) else 1.0
 
 
 ## Handstart des Profils (siehe [member Profile.hand_clicks]): noch kein Produzent gekauft.
@@ -413,7 +435,17 @@ func _advance(dt: float) -> void:
 		var n: int = int(_click_acc)
 		_click_acc -= n
 		var before: float = result.hand_trees
-		result.hand_trees += eco.click_many(state, n, _mods)
+		var cap0: float = state.capital
+		var felled: float = eco.click_many(state, n, _mods)
+		result.hand_trees += felled
+		if _hauling(_mods) and n > 0:
+			# Stämme beim Händler: Erlös des Schlags × Aufschlag, gezählt in Weltbäumen.
+			var bonus: float = (state.capital - cap0) * (defs.hand_logs.hand_delivery_mult - 1.0)
+			state.capital += bonus
+			state.total_earned += bonus
+			result.hand_earned += state.capital - cap0
+			_hand_world += felled / conc.factor(state.felled)
+			state.hand_logs.delivered = int(_hand_world)
 		if before < 1.0 and result.hand_trees >= 1.0:
 			# Zeitpunkt des ersten ganzen Baums innerhalb des Schritts (gleichmäßige Klicks).
 			var frac: float = (1.0 - before) / (result.hand_trees - before)
@@ -484,6 +516,9 @@ func _visit() -> float:
 	var saving: float = _buy_vehicles()
 	if saving > 0.0:
 		return saving
+	saving = _buy_log_service()
+	if saving > 0.0:
+		return saving
 	if profile.greedy:
 		return _buy_greedy()
 	_buy_clumsy()
@@ -506,6 +541,35 @@ func _buy_vehicles() -> float:
 		if income > 0.0 and (v.cost - state.capital) / income <= VEHICLE_SAVE_S:
 			return clampf((v.cost - state.capital) / income, MIN_STEP_S, profile.max_step_s)
 	return 0.0
+
+
+## Abholservice (M5.7 Teil 2, F9): ein Komfort-Kauf wie ein Fahrzeug (Regel der Fabrik-Knoten,
+## `docs/HOLZWIRTSCHAFT.md` 10.1): gekauft, sobald er höchstens [constant VEHICLE_CAPITAL_SHARE]
+## des Kapitals kostet; gierige Profile sparen darauf, wenn das Einkommen ihn binnen
+## [constant VEHICLE_SAVE_S] s bezahlt. Gibt dann die Wartezeit zurück, sonst 0.
+func _buy_log_service() -> float:
+	for u: Defs.UpgradeDef in defs.upgrades:
+		if not _is_service(u) or _ignored.has(u.id) or not eco.is_upgrade_available(state, u.id):
+			continue
+		if (
+			u.cost <= state.capital * VEHICLE_CAPITAL_SHARE
+			or (profile.greedy and u.cost <= state.capital)
+		):
+			_buy(_make(KIND_UPGRADE, u.id, "", u.cost))
+			continue
+		if not profile.greedy:
+			continue
+		var income: float = _income()
+		if income > 0.0 and (u.cost - state.capital) / income <= VEHICLE_SAVE_S:
+			return clampf((u.cost - state.capital) / income, MIN_STEP_S, profile.max_step_s)
+	return 0.0
+
+
+static func _is_service(u: Defs.UpgradeDef) -> bool:
+	for fx: Defs.EffectDef in u.effects:
+		if fx.type == Defs.EFFECT_LOG_SERVICE:
+			return true
+	return false
 
 
 func _buy_greedy() -> float:
@@ -617,6 +681,10 @@ func _buy(c: Candidate) -> void:
 				result.first_producer_s = t
 		KIND_UPGRADE:
 			ok = eco.buy_upgrade(state, c.id)
+			if ok and c.id.begins_with("haul_"):
+				result.haul_buy_s[c.id] = t
+			if ok and result.log_service_s < 0.0 and _is_service(defs.get_upgrade(c.id)):
+				result.log_service_s = t
 		KIND_CHOICE:
 			ok = eco.buy_choice(state, c.id, c.option)
 		KIND_TOOL:
@@ -675,7 +743,7 @@ func _income(mods: Economy.Modifiers = null) -> float:
 	state.resistance_kind = ""
 	var f: Simulation.Flow = sim.flow(state, m)
 	var v: float = f.income_at(VALUE_HORIZON_S) / VALUE_HORIZON_S
-	v += _clicks_per_s() * eco.click_income(state, m)
+	v += _clicks_per_s(m) * eco.click_income(state, m) * _click_pay_mult(m)
 	state.inspector_bonus_s = bonus
 	state.resistance_kind = kind
 	return v
@@ -769,6 +837,7 @@ func _sample() -> void:
 		result.start_rate = _neutral_trees_per_s()
 		result.start_income = _neutral_income_per_s()
 	var cps: float = _clicks_per_s()
+	var pay: float = _click_pay_mult(_mods)
 	var price: float = eco.price_per_tree(state, _mods)
 	var click_tps: float = cps * eco.click_trees(state, _mods)
 	var tier: int = 0
@@ -802,7 +871,7 @@ func _sample() -> void:
 		click_tps,
 		price,
 		state.capital,
-		eco.income_per_second(state, _mods) + cps * eco.click_income(state, _mods),
+		eco.income_per_second(state, _mods) + cps * eco.click_income(state, _mods) * pay,
 		float(result.purchases),
 		float(tier),
 		eco.units(state, last.id),
@@ -899,10 +968,9 @@ func _track_factory(dt: float) -> void:
 		_throttle_s = 0.0
 
 
-## Von Hand abgegebene Stämme (Teil 2; bis dahin 0).
+## Von Hand zum Händler gebrachte Stämme (Weltbäume bis zum Abholservice, M5.7 Teil 2).
 func _hand_delivered() -> float:
-	var v: Variant = state.hand_logs.get("delivered", 0)
-	return float(v as int) if typeof(v) == TYPE_INT else 0.0
+	return float(state.hand_logs.delivered)
 
 
 func _u_top() -> float:

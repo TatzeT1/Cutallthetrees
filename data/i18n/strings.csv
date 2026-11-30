@@ -872,3 +872,11 @@ PART_POWER_GAS_DESC,Übergangsweise sauber. Der Übergang ist unbefristet.,Clean
 PART_POWER_MEGABLOCK_NAME,Großblock,Mega power block
 PART_POWER_MEGABLOCK_DESC,Energiepartner des Waldes. Der Wald wurde nicht gefragt.,The forest's energy partner. The forest was not consulted.
 TICKER_FACTORY_GRANTED,Werk schlüsselfertig übergeben. Die Abnahme erfolgte in Ihrer Abwesenheit.,Plant handed over turnkey. Acceptance took place in your absence.
+SHOP_FX_CARRY_STAGE,Trage: %s Stämme,Load: %s logs
+SHOP_FX_LOG_SERVICE,Schläge sofort bezahlt%s,Strikes paid on the spot%s
+UPG_HAUL_STRAP_NAME,Tragegurt,Carrying Strap
+UPG_HAUL_STRAP_DESC,6 Stämme statt drei. Ergonomie wurde mitgedacht und nicht mitbezahlt.,6 logs instead of three. Ergonomics were considered. Funding was not.
+UPG_HAUL_CART_NAME,Handkarren,Hand Cart
+UPG_HAUL_CART_DESC,15 Stämme pro Fuhre. Die Räder sind geleast.,15 logs per trip. The wheels are on a lease.
+UPG_LOG_PICKUP_NAME,Abholservice,Pickup Service
+UPG_LOG_PICKUP_DESC,"Träger holen liegende Stämme ab, jeder Schlag wird sofort bezahlt. Wer selbst beim Händler abliefert, bekommt weiter 25 % Aufschlag.","Porters collect any log left lying around, and every strike pays at once. Hauling it to the trader yourself still earns a 25% premium. Initiative is appreciated."

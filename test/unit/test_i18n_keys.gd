@@ -56,8 +56,13 @@ func test_keys_resolve_through_translation_server() -> void:
 
 ## Erwartete Textbausteine (klein geschrieben) für einen Effekt: Faktor 2 = „doppelt“,
 ## 0,5 = „hälfte“, sonst die Abweichung von 1 in Prozent (1,6 → „60 %“, 0,75 → „25 %“),
-## click_rate_pct direkt (0,01 → „1 %“).
-func _effect_token(fx: Defs.EffectDef) -> String:
+## click_rate_pct direkt (0,01 → „1 %“), carry_stage als „6 stämme“, log_service als Aufschlag.
+func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
+	# Handholz (M5.7 Teil 2): Trage-Stufe als Stammzahl, Abholservice nennt den Händler-Aufschlag.
+	if fx.type == Defs.EFFECT_CARRY_STAGE:
+		return "%d stämme" % defs.hand_logs.capacity(int(fx.value))
+	if fx.type == Defs.EFFECT_LOG_SERVICE:
+		return _pct((defs.hand_logs.hand_delivery_mult - 1.0) * 100.0)
 	if fx.type == "click_rate_pct":
 		return _pct(fx.value * 100.0)
 	if is_equal_approx(fx.value, 2.0):
@@ -92,7 +97,7 @@ func test_effect_numbers_in_descriptions_match_balance() -> void:
 		var text: String = rows[u.desc_key][1].replace(char(0xA0), " ").to_lower()
 		var expected: PackedStringArray = []
 		for fx: Defs.EffectDef in u.effects:
-			var token: String = _effect_token(fx)
+			var token: String = _effect_token(fx, defs)
 			expected.append(token)
 			assert_true(text.contains(token), "%s: „%s“ fehlt im Text: %s" % [u.id, token, text])
 		for m: RegExMatch in re.search_all(text):

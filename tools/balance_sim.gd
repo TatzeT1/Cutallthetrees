@@ -91,7 +91,8 @@ const WORLD_RATE_MIN_AFTER_P3: float = 1.0
 ## wS = 150 auf allen Stufen). F3/F4: Auslastung der neuesten Stufe zeitgewichtet ab P2.
 ## F5: Anteil der Werksausgaben. F6: „werkmuffel“ (baut nie) ist nach 40 h nicht fertig, hat
 ## mindestens P6 und kauft weiter. F7: Preis ohne Werk bei P8. F8: Drosselung höchstens 60 s am
-## Stück. F9 (Abholservice) kommt mit Teil 2, F10 (Tick-Teilung, Offline) ist ein GUT-Test.
+## Stück. F9: Abholservice ≤ 12 min (aktiv, seit Teil 2). F10 (Tick-Teilung, Offline) ist ein
+## GUT-Test.
 const F1_MIN_CAP: float = 150.0
 const F2_WS: float = 150.0
 const F3_MIN_U: float = 0.90
@@ -103,6 +104,8 @@ const F6_MIN_TIER: int = 5
 const F6_MAX_GAP_S: float = 8.0 * HOUR
 const F7_MAX_SHARE: float = 0.10
 const F8_MAX_THROTTLE_S: float = 60.0
+## F9 (seit M5.7 Teil 2): Abholservice im Profil „aktiv“ spätestens nach 12 min gekauft.
+const F9_MAX_S: float = 12.0 * MIN
 
 ## Spalten in [member BalanceRunner.CSV_HEADER].
 var _rate_column: int = BalanceRunner.CSV_HEADER.find("trees_per_s")
@@ -763,7 +766,22 @@ func _check_factory(r: BalanceRunner.Result) -> void:
 			r.max_throttle_s,
 			"<= %.0f s" % F8_MAX_THROTTLE_S
 		)
-		print("SIM %s: F9 (Abholservice <= 12 min) folgt mit Teil 2 (Handholz)" % p)
+		_assert(
+			p,
+			"F9 Abholservice gekauft nach %s" % _hms(r.log_service_s),
+			r.log_service_s >= 0.0 and r.log_service_s <= F9_MAX_S,
+			r.log_service_s,
+			"<= %.0f min" % (F9_MAX_S / MIN)
+		)
+		var hauls: PackedStringArray = []
+		for id: String in r.haul_buy_s:
+			hauls.append("%s %s" % [id, _hms(r.haul_buy_s[id])])
+		print(
+			(
+				"SIM %s: Handholz %s Stämme beim Händler, Erlös %s; %s"
+				% [p, _sci(_last(r, "hand_delivered")), _sci(r.hand_earned), ", ".join(hauls)]
+			)
+		)
 	else:
 		_warn(
 			p,
@@ -955,6 +973,12 @@ func _hms(seconds: float) -> String:
 	var s: int = int(seconds)
 	@warning_ignore("integer_division")
 	return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
+
+
+## Letzter Wert der CSV-Spalte [param column] (Name aus [constant BalanceRunner.CSV_HEADER]).
+func _last(r: BalanceRunner.Result, column: String) -> float:
+	var c: int = BalanceRunner.CSV_HEADER.find(column)
+	return r.rows[r.rows.size() - 1][c] if c >= 0 and not r.rows.is_empty() else 0.0
 
 
 func _sci(v: float) -> String:

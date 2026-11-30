@@ -573,11 +573,11 @@ Käufe weiter über `buy_node`. **Undo** ist clientseitig: Der Client merkt sich
   "u": [1.0, 0.82, 0.0, 0, 0, 0, 0, 0, 0, 0]
 },
 "terrain_edits": [[cx, cz, rev, "base64-int16-deltas"]],
-"hand_logs": {"carried": 2, "cart": 0, "truck": 0, "delivered": 212, "world": [[x, z, cls]]},
+"hand_logs": {"delivered": 212, "collected": 40, "overflow": 0, "earned": 1830.5, "world": [[x_cm, z_cm, cls, paid, due_tick]]},
 "bourse": {"rng_seed": "…", "rng_state": "…", "bets": [[player_id, stake, side, settle_tick, win]]}
 ```
 
-- Alle Blöcke gehören in den Topf **Konzern/Welt** (geteilt), `hand_logs.carried` je Spieler unter `players[<id>]` (Regel 4 in PLAN 3.2).
+- Alle Blöcke gehören in den Topf **Konzern/Welt** (geteilt), Trage und Pritsche je Spieler unter `players[<id>].logs` bzw. `.truck` (Liste von Stamm-Codes: Klasse + 256 × bezahlt; umgesetzt in Teil 2, Regel 4 in PLAN 3.2).
 - Teil 1 legt **alle Blöcke** an (leer bzw. mit Standardwerten), damit Teile 2, 6 und 7 keine weitere Version brauchen.
 - Laden tolerant: unbekannte Typen, Überlappung, außerhalb, über Obergrenzen → verworfen und erstattet (höchstens bis `spent`); `u` wird neu gerechnet.
 - `factory.free` zählt geschenkte Stücke je Typ (Bestandsschutz, Debug): Abrisse senken zuerst diese und erstatten dafür nichts. `factory.interim_s` ist der Takt des Interim-Ausbaus bis Teil 4.
@@ -797,3 +797,4 @@ Die Fragen der Fassung 1 (Tablet, fünfter Pfad, Pflicht) und des Reviews (Über
 3. **Eigene Gebäude:** modulare Haus-Teile (Wand, Fenster, Tür, Dach, Ecke) auf Fundamenten; rein kosmetisch oder mit kleinem Bonus (z. B. Crew-Unterkunft). **Umsetzung:** Teil 8 mit dem vorhandenen Holzhaus-Set `assets/models/build/house/`.
 4. **Vorgebaute Siedlungen:** kleine Firmensiedlungen in der kompakten Welt (Werkssiedlung, Kantine, Verwaltung, Tankstelle; vorhanden in `assets/models/town/` und `src/world/settlement.gd`). Händler und Aufträge sitzen dort; die Tankstelle ist Sitz des Diesel-Liefervertrags (5.2). **Umsetzung:** Teil 8.
 5. **Einordnung:** Planieren und Fundamente gehören in den Meilenstein Holzwirtschaft (Teil 6); Häuser und Siedlungen als eigener Teil danach (Teil 8). Modelle per Blender-Prompt vom User (Echtmaßstab, Front +Y, eine Paletten-Textur).
+6. **User-Wunsch aus dem Playtest (2026-11-30):** Die vorgebaute Werkssiedlung wirkt langweilig und zu gerade. Gewünscht ist eine **alte, gewachsene, leicht mittelalterliche Stadt** mit krummen Gassen und mehr Details. **Umsetzung:** Teil 8 (in Teil 2 nur vorgemerkt).

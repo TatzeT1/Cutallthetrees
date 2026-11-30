@@ -113,11 +113,11 @@ var fleet_owned: PackedStringArray = []
 var field_office_rho: float = 0.0
 var field_office_angle: float = 0.0
 ## Holzwirtschaft (M5.7, Spielstand v6, `docs/HOLZWIRTSCHAFT.md` 9.3): das Werk (Layout,
-## Auslastung je Stufe, Ausgaben), Gelände-Deltas (Teil 6, roh), Handholz (Teil 2, roh) und die
-## Waldbörse-Wetten mit eigenem Zufall (Teil 7). Alles im Topf Konzern/Welt.
+## Auslastung je Stufe, Ausgaben), Gelände-Deltas (Teil 6, roh), Handholz (Teil 2, [HandLogs])
+## und die Waldbörse-Wetten mit eigenem Zufall (Teil 7). Alles im Topf Konzern/Welt.
 var factory: FactoryLayout = FactoryLayout.new()
 var terrain_edits: Array = []
-var hand_logs: Dictionary = {"delivered": 0, "world": []}
+var hand_logs: HandLogs = HandLogs.new()
 var bourse_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var bourse_bets: Array = []
 
@@ -325,7 +325,7 @@ func to_dict() -> Dictionary:
 		"fleet": _fleet_dict(),
 		"factory": _factory_dict(),
 		"terrain_edits": terrain_edits.duplicate(true),
-		"hand_logs": hand_logs.duplicate(true),
+		"hand_logs": hand_logs.to_dict(),
 		"bourse":
 		{
 			"rng_seed": _hex64(bourse_rng.seed),
@@ -499,12 +499,7 @@ func _read_m57(d: Dictionary) -> void:
 		factory.phi = clampf(_num({"v": pa[2]}, "v"), 0.0, 1.0)
 	var te: Variant = d.get("terrain_edits", [])
 	terrain_edits = _ints(te) if typeof(te) == TYPE_ARRAY else []
-	var hl: Dictionary = _dict(d, "hand_logs")
-	var world: Variant = hl.get("world", [])
-	hand_logs = {
-		"delivered": _int(hl, "delivered", 0),
-		"world": _ints(world) if typeof(world) == TYPE_ARRAY else [],
-	}
+	hand_logs = HandLogs.from_dict(d.get("hand_logs", {}))
 	var bo: Dictionary = _dict(d, "bourse")
 	bourse_rng.seed = _from_hex64(bo.get("rng_seed", ""), DEFAULT_BOURSE_SEED)
 	if typeof(bo.get("rng_state")) == TYPE_STRING:
@@ -631,6 +626,11 @@ func sanitize(defs: Defs) -> void:
 			vehicles.erase(id)
 	Fleet.ensure_instances(defs, self)
 	Factory.sanitize(defs, self)
+	var classes: int = defs.world.tree_classes.size()
+	hand_logs.sanitize(classes)
+	for p: PlayerState in players.values():
+		p.logs = HandLogs.sanitize_codes(p.logs, classes)
+		p.truck_logs = HandLogs.sanitize_codes(p.truck_logs, classes)
 
 
 static func _num(d: Dictionary, key: Variant) -> float:

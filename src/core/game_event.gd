@@ -50,6 +50,9 @@ const DEBUG: String = "debug"
 const FORESTRY: String = "forestry"
 ## Werk geändert (M5.7): player, what (Befehlstyp bzw. "interim"/"grant"), revision.
 const FACTORY: String = "factory"
+## Handholz (M5.7 Teil 2): Spieler, Vorgang (pickup, drop, truck, sell, service, overflow), Stämme
+## und Erlös ($).
+const HAND_LOGS: String = "hand_logs"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -73,6 +76,7 @@ const TYPES: PackedStringArray = [
 	DEBUG,
 	FORESTRY,
 	FACTORY,
+	HAND_LOGS,
 ]
 
 

@@ -35,6 +35,11 @@ const FACTORY_BLUEPRINT: String = "factory_blueprint"
 const FACTORY_TYPES: PackedStringArray = [
 	FACTORY_PLACE, FACTORY_REMOVE, FACTORY_BELT, FACTORY_CONFIG, FACTORY_BLUEPRINT
 ]
+## Handholz (M5.7 Teil 2, [HandLogs]): Stämme im Umkreis aufnehmen (auf die Trage bzw. im Pick-up
+## auf die Pritsche) und abgeben bzw. ablegen (`where` = trader, ground, truck). Der Ort ist die
+## zuletzt gemeldete Körper- bzw. Fahrzeuglage des Spielers.
+const HAND_PICKUP: String = "hand_pickup"
+const HAND_DROP: String = "hand_drop"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -54,6 +59,8 @@ const TYPES: PackedStringArray = [
 	FACTORY_BELT,
 	FACTORY_CONFIG,
 	FACTORY_BLUEPRINT,
+	HAND_PICKUP,
+	HAND_DROP,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -216,6 +223,17 @@ static func factory_blueprint(id: String, x: int = 0, y: int = 0, rot: int = 0) 
 	return make(FACTORY_BLUEPRINT, {"id": id, "x": x, "y": y, "lvl": 0, "rot": rot})
 
 
+## Stämme im Umkreis aufnehmen (Trage bzw. Pritsche).
+static func hand_pickup() -> Dictionary:
+	return make(HAND_PICKUP)
+
+
+## Stämme abgeben: [param where] = "trader" (verkaufen), "ground" (ablegen) oder "truck" (auf
+## die Pritsche des eigenen Pick-ups umladen), siehe [constant HandLogs.WHERES].
+static func hand_drop(where: String) -> Dictionary:
+	return make(HAND_DROP, {"where": where})
+
+
 ## Prüft Form und Typen eines Befehls (z. B. aus JSON). "" = in Ordnung, sonst der Grund.
 ## Prüft nicht, ob er im aktuellen Zustand ausführbar ist (das tut [method GameSession.apply]).
 static func check(cmd: Variant) -> String:
@@ -258,6 +276,10 @@ static func check(cmd: Variant) -> String:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):
 					return "bad_coord"
+		HAND_DROP:
+			var w: Variant = args.get("where")
+			if typeof(w) != TYPE_STRING or not HandLogs.WHERES.has(w as String):
+				return "bad_where"
 	if FACTORY_TYPES.has(t as String):
 		for k: Variant in args:
 			var v: Variant = args[k]
