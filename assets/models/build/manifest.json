@@ -1,0 +1,72 @@
+{
+ "generated_by": "tools/blender/werk_*.py",
+ "license": "CC0",
+ "models": {
+  "foundation_4x4_skirt": {
+   "tris": 204,
+   "size_xyz": [
+    4.01,
+    4.01,
+    3.0
+   ],
+   "min_xyz": [
+    -2.0,
+    -2.0,
+    -2.0
+   ],
+   "max_xyz": [
+    2.0,
+    2.0,
+    1.0
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "foundation_4x4_skirt": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "foundation_support": {
+   "tris": 112,
+   "size_xyz": [
+    1.0,
+    1.0,
+    5.0
+   ],
+   "min_xyz": [
+    -0.5,
+    -0.5,
+    0.0
+   ],
+   "max_xyz": [
+    0.5,
+    0.5,
+    5.0
+   ],
+   "footprint": [
+    -0.5,
+    0.5,
+    -0.5,
+    0.5
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "foundation_support": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}
