@@ -39,6 +39,11 @@ func build(terrain: Terrain) -> void:
 			Vector2(Fleet.RUNWAY_HALF_WIDTH + 1.0, Fleet.RUNWAY_LENGTH * 0.5 + 1.0)
 		)
 	)
+	var half: float = FactoryVisual.SITE_MAX_EDGE_M * 0.5
+	grass_material.set_shader_parameter(
+		"free_factory",
+		Rect2(FactoryVisual.SITE_ORIGIN + Vector2(half, -half), Vector2(half + 1.0, half + 1.0))
+	)
 	grass_material.set_shader_parameter(
 		"free_roads",
 		Vector2(Settlement.ROAD * 0.5 + Settlement.SIDEWALK + 0.5, Terrain.ACCESS_FROM - 2.0)

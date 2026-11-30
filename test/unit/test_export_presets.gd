@@ -184,6 +184,9 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		CarryView.CART_MODEL,
 	]:
 		_with_dependencies(m, needed)
+	# M5.7 Teil 3: das Werk in der Welt (alle Bauteile mit Fern-Modell, Güter, Werksgelände).
+	for m: String in _factory_models():
+		_with_dependencies(m, needed)
 	for section: String in cfg.get_sections():
 		if section.ends_with(".options"):
 			continue
@@ -193,10 +196,11 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		for unused: String in [
 			"res://assets/models/town/road_curve_8m.glb",
 			"res://assets/models/build/house/house_wall.glb",
-			# Feierabend- und Werk-Kit: erst ab M5.7/M6 im Spiel.
-			"res://assets/models/factory/sawmill.glb",
-			"res://assets/models/goods/good_planks.glb",
-			"res://assets/models/yard/rank_sign.glb",
+			# Feierabend-Kit und ungenutzte Teile des Werk-Kits (Etagen Teil 6, Bier später).
+			"res://assets/models/factory/belt_lift.glb",
+			"res://assets/models/factory/water_pump.glb",
+			"res://assets/models/power/coal_mine.glb",
+			"res://assets/models/goods/good_coal.glb",
 			"res://assets/models/tools/drinks/beer_bottle_full.glb",
 			"res://assets/models/vehicles/tanker_truck.glb",
 			"res://assets/models/props/corporate/pr_board.glb",
@@ -206,3 +210,48 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 			"res://assets/vendor/quaternius_nature/CommonTree_5.gltf",
 		]:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
+
+
+## Alle Modelle, die [FactoryView] laden kann: Bauteile (auch Kurve und Fern-Variante), Güter
+## und Los-Ränge, Werksgelände, Rampen-Lkw.
+func _factory_models() -> PackedStringArray:
+	var defs: Defs = Defs.load_file()
+	var out: PackedStringArray = []
+	var models: PackedStringArray = [
+		"factory/belt_curve",
+		FactoryView.BEACON_MODEL,
+		FactoryView.SIGN_MODEL,
+		FactoryView.BOTTLENECK_MODEL,
+		FactoryView.FENCE_MODEL,
+		FactoryView.GATE_MODEL,
+		FactoryView.TRUCK_MODEL,
+	]
+	for k: int in range(1, 4):
+		models.append(FactoryView.PILE_MODEL % k)
+	for k: int in range(1, 6):
+		models.append("goods/lot_rank%d" % k)
+	for m: DefsFactory.PartDef in defs.factory.parts:
+		models.append(m.model)
+	for it: DefsFactory.ItemDef in defs.factory.items:
+		if it.model != "":
+			models.append(it.model)
+	for model: String in models:
+		for far: bool in [false, true]:
+			if FactoryMeshes.exists(model, far):
+				out.append(FactoryMeshes.path_of(model, far))
+	return out
+
+
+## Die Manifeste (Empties für Rauch und Schild) liegen im include_filter.
+func test_presets_keep_factory_manifests() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK)
+	for section: String in cfg.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var include: String = str(cfg.get_value(section, "include_filter", ""))
+		for dir: String in ["factory", "power", "yard"]:
+			assert_true(
+				include.contains("assets/models/%s/manifest.json" % dir),
+				"%s: Manifest %s im Export" % [section, dir]
+			)
