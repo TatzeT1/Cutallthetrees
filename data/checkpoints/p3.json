@@ -4,9 +4,9 @@
 		"p2": 27,
 		"p3": 1
 	},
-	"capital": 8397.832322435943,
+	"capital": 949.7227506340158,
 	"checkpoint": {
-		"play_time_s": 1765.0,
+		"play_time_s": 1920.1000000000001,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p3"
@@ -14,15 +14,15 @@
 	"choices": {
 		"c1": "c1_certified"
 	},
-	"clicks": 7100,
+	"clicks": 7021,
 	"counters": {
 		"inspector_bribes": 10,
 		"resistances_faced": 0,
 		"resistances_paid": 0
 	},
 	"exact_bits": {
-		"capital": "0da58a89ea66c040",
-		"felled": "66e7d497785d0f41",
+		"capital": "17027c31c8ad8d40",
+		"felled": "da70866230d10b41",
 		"finale/heat": "0000000000000000",
 		"finale/shutdown_s": "0000000000000000",
 		"finale/start_s": "000000000000f0bf",
@@ -32,27 +32,26 @@
 		"inspector_at/yaw": "0000000000000000",
 		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "7032815371bf1040",
+		"inspector_next_s": "44ffec4f23ff5340",
 		"inspector_visible_s": "0000000000000000",
-		"landmark_times/central_park": "991df72e33bc9a40",
-		"landmark_times/football": "ffb4854882dc5d40",
-		"landmark_times/golf_course": "6140433d5f0c8a40",
-		"landmark_times/helgoland": "7a3f4869bd109440",
-		"landmark_times/warehouse": "0000000000f07e40",
+		"landmark_times/football": "bb4a7245be428040",
+		"landmark_times/golf_course": "13e1f26b135e9240",
+		"landmark_times/helgoland": "25aafffec8949840",
+		"landmark_times/warehouse": "0a52928d57d68d40",
 		"last_saved_unix": "0000000000000000",
-		"play_time_s": "7f9bc5c2f3939b40",
+		"play_time_s": "30da00ca55009e40",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
-		"report/base_earned": "15bef30956ecea40",
-		"report/base_felled": "9670e49ed725e940",
-		"report/prev_felled": "9670e49ed725e940",
+		"report/base_earned": "4bd346787a8c2841",
+		"report/base_felled": "8cea93246ff80541",
+		"report/prev_felled": "90aaf01ca89a0441",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "0000000000f88b40",
-		"total_earned": "4219f099fe033041"
+		"resistance_next_s": "ec0f06cc721b8c40",
+		"total_earned": "ff66c6fba5ac2f41"
 	},
-	"felled": 256943.0741365507,
+	"felled": 227878.04810798803,
 	"finale": {
 		"heat": 0.0,
 		"shutdown_s": 0.0,
@@ -79,17 +78,16 @@
 		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 4.186955742607651,
+	"inspector_next_s": 79.98653028625728,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
-		"central_park": 1711.0499838458838,
-		"football": 119.44545186097456,
-		"golf_course": 833.5465035680792,
-		"helgoland": 1284.1849719322913,
-		"warehouse": 495.0
+		"football": 520.3429058960968,
+		"golf_course": 1175.5189664792895,
+		"helgoland": 1573.1962852428053,
+		"warehouse": 954.7927504950796
 	},
 	"last_saved_unix": 0.0,
-	"play_time_s": 1764.9880476833494,
+	"play_time_s": 1920.0837783940478,
 	"players": {
 		"p-host": {
 			"felled": 0.0,
@@ -104,15 +102,15 @@
 	"produced": {},
 	"refinement_level": 1,
 	"report": {
-		"base_earned": 55138.6887148583,
-		"base_felled": 51502.738146037955,
-		"prev_felled": 51502.738146037955,
-		"quarter": 1,
+		"base_earned": 804413.2349153546,
+		"base_felled": 179981.89286025276,
+		"prev_felled": 168789.01413090946,
+		"quarter": 2,
 		"rate_level": 0
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 895.0,
+	"resistance_next_s": 899.431053206788,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 2,
@@ -120,8 +118,8 @@
 		"rng_state": "eec29d9784495516",
 		"tick": 0
 	},
-	"tool_level": 3,
-	"total_earned": 1049598.6013198649,
+	"tool_level": 9,
+	"total_earned": 1037906.9917480646,
 	"upgrades": [
 		"click_grip",
 		"p1_click",
@@ -144,7 +142,7 @@
 			"p-host"
 		]
 	],
-	"version": 4,
+	"version": 5,
 	"world": {
 		"expansions": 0,
 		"seed": 20261128

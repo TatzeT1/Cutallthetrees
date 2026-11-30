@@ -37,18 +37,19 @@ func _esc() -> InputEventAction:
 	return ev
 
 
-func test_esc_toggles_and_respects_can_open() -> void:
+## M5.6b: Die Einstellungen sind eine Unterseite (Esc-Menü bzw. Hauptmenü): Esc schließt sie,
+## öffnet sie aber nicht.
+func test_esc_closes_but_does_not_open() -> void:
 	var m: SettingsMenu = _menu()
 	watch_signals(m)
 	m._unhandled_input(_esc())
-	assert_true(m.is_open(), "Esc öffnet")
+	assert_false(m.is_open(), "Esc öffnet nicht")
+	m.open()
+	assert_true(m.is_open())
 	assert_signal_emitted(m, "opened")
 	m._unhandled_input(_esc())
 	assert_false(m.is_open(), "Esc schließt")
 	assert_signal_emitted(m, "closed")
-	m.can_open = func() -> bool: return false
-	m._unhandled_input(_esc())
-	assert_false(m.is_open(), "über anderen Dialogen nicht")
 
 
 func test_sliders_apply_and_save_on_close() -> void:

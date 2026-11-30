@@ -88,3 +88,31 @@ func test_slots_are_independent() -> void:
 	slots.delete(1)
 	assert_false(slots.info(1, defs).used)
 	assert_almost_eq(slots.info(2, defs).felled, 20.0, 1e-9)
+
+
+## M5.6b Hauptmenü: Fortschritt für die Spielstand-Zeile (logarithmische Leiste, höchste
+## Produzentenstufe, Werkzeug) und „gibt es überhaupt etwas zu laden?“.
+func test_info_reports_menu_progress() -> void:
+	var s: GameState = _state(1.0e6)
+	s.bought["p1"] = 12
+	s.bought["p3"] = 2
+	s.tool_level = 8
+	assert_eq(slots.store(1).save_state(s, 1.8e9), OK)
+	var info: SaveSlots.SlotInfo = slots.info(1, defs)
+	assert_eq(info.tier, 3, "höchste gekaufte Stufe")
+	assert_eq(info.tool_level, 8)
+	assert_almost_eq(info.progress_log, WorldMood.progress_of(1.0e6, defs.target_trees), 1e-9)
+	assert_gt(info.progress_log, info.progress * 100.0, "logarithmisch, sichtbar früh")
+	var empty: SaveSlots.SlotInfo = slots.info(2, defs)
+	assert_eq(empty.tier, 0)
+	assert_eq(empty.progress_log, 0.0)
+
+
+func test_any_used() -> void:
+	assert_false(SaveSlots.any_used(slots.infos(defs)), "alle leer")
+	var f: FileAccess = FileAccess.open(slots.slot_path(3), FileAccess.WRITE)
+	f.store_string("{kaputt")
+	f.close()
+	assert_false(SaveSlots.any_used(slots.infos(defs)), "kaputt zählt nicht als ladbar")
+	assert_eq(slots.store(2).save_state(_state(3.0), 1.7e9), OK)
+	assert_true(SaveSlots.any_used(slots.infos(defs)))

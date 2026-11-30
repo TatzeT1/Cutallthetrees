@@ -390,8 +390,9 @@ func _tool_row(fmt: NumberFormat) -> UpgradeRow:
 	r.name_key = t.name_key
 	r.desc_key = t.desc_key
 	r.cost = t.cost
-	r.available = true
-	r.affordable = is_open() and t.cost <= state.capital
+	r.available = eco.is_tool_available(state)
+	r.affordable = is_open() and r.available and t.cost <= state.capital
+	_set_req(r, t.req_producer, t.req_count)
 	r.effects = [_line(FX_TOOL_KEY, "", fmt.number(t.trees_per_click))]
 	return r
 
