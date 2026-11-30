@@ -2,66 +2,33 @@
  "generated_by": "tools/blender/werk_*.py",
  "license": "CC0",
  "models": {
-  "good_log": {
-   "tris": 180,
+  "good_ash": {
+   "tris": 392,
    "size_xyz": [
-    0.55,
-    1.6,
-    0.49
+    0.95,
+    0.97,
+    0.84
    ],
    "min_xyz": [
-    -0.32,
-    -0.8,
+    -0.47,
+    -0.47,
     0.0
    ],
    "max_xyz": [
-    0.23,
-    0.8,
-    0.49
+    0.47,
+    0.5,
+    0.84
    ],
    "footprint": [
-    -0.6,
-    0.6,
+    -1.0,
+    1.0,
     -1.0,
     1.0
    ],
    "empties": {},
    "actions": [],
    "pivots": {
-    "good_log": [
-     0.0,
-     0.0,
-     0.0
-    ]
-   }
-  },
-  "good_debarked": {
-   "tris": 156,
-   "size_xyz": [
-    0.38,
-    1.6,
-    0.38
-   ],
-   "min_xyz": [
-    -0.19,
-    -0.8,
-    0.0
-   ],
-   "max_xyz": [
-    0.19,
-    0.8,
-    0.38
-   ],
-   "footprint": [
-    -0.6,
-    0.6,
-    -1.0,
-    1.0
-   ],
-   "empties": {},
-   "actions": [],
-   "pivots": {
-    "good_debarked": [
+    "good_ash": [
      0.0,
      0.0,
      0.0
@@ -101,39 +68,6 @@
     ]
    }
   },
-  "good_planks": {
-   "tris": 372,
-   "size_xyz": [
-    1.05,
-    1.65,
-    0.3
-   ],
-   "min_xyz": [
-    -0.52,
-    -0.82,
-    0.0
-   ],
-   "max_xyz": [
-    0.52,
-    0.82,
-    0.3
-   ],
-   "footprint": [
-    -0.6,
-    0.6,
-    -1.0,
-    1.0
-   ],
-   "empties": {},
-   "actions": [],
-   "pivots": {
-    "good_planks": [
-     0.0,
-     0.0,
-     0.0
-    ]
-   }
-  },
   "good_chips": {
    "tris": 238,
    "size_xyz": [
@@ -161,6 +95,138 @@
    "actions": [],
    "pivots": {
     "good_chips": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_coal": {
+   "tris": 220,
+   "size_xyz": [
+    1.0,
+    1.52,
+    0.44
+   ],
+   "min_xyz": [
+    -0.5,
+    -0.76,
+    0.0
+   ],
+   "max_xyz": [
+    0.5,
+    0.76,
+    0.44
+   ],
+   "footprint": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_coal": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_debarked": {
+   "tris": 156,
+   "size_xyz": [
+    0.38,
+    1.6,
+    0.38
+   ],
+   "min_xyz": [
+    -0.19,
+    -0.8,
+    0.0
+   ],
+   "max_xyz": [
+    0.19,
+    0.8,
+    0.38
+   ],
+   "footprint": [
+    -0.6,
+    0.6,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_debarked": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_fine_furniture": {
+   "tris": 394,
+   "size_xyz": [
+    0.61,
+    1.0,
+    0.17
+   ],
+   "min_xyz": [
+    -0.31,
+    -0.5,
+    0.0
+   ],
+   "max_xyz": [
+    0.31,
+    0.5,
+    0.17
+   ],
+   "footprint": [
+    -0.6,
+    0.6,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_fine_furniture": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_furniture_cabinet": {
+   "tris": 398,
+   "size_xyz": [
+    0.7,
+    1.8,
+    0.23
+   ],
+   "min_xyz": [
+    -0.35,
+    -0.9,
+    0.0
+   ],
+   "max_xyz": [
+    0.35,
+    0.9,
+    0.23
+   ],
+   "footprint": [
+    -0.6,
+    0.6,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_furniture_cabinet": [
      0.0,
      0.0,
      0.0
@@ -233,55 +299,126 @@
     ]
    }
   },
-  "good_furniture_cabinet": {
-   "tris": 398,
+  "good_future": {
+   "tris": 396,
    "size_xyz": [
-    0.7,
-    1.8,
-    0.23
+    1.0,
+    0.73,
+    0.25
    ],
    "min_xyz": [
-    -0.35,
-    -0.9,
+    -0.5,
+    -0.36,
     0.0
    ],
    "max_xyz": [
-    0.35,
-    0.9,
-    0.23
+    0.5,
+    0.36,
+    0.25
    ],
    "footprint": [
-    -0.6,
-    0.6,
+    -1.0,
+    1.0,
     -1.0,
     1.0
    ],
    "empties": {},
    "actions": [],
    "pivots": {
-    "good_furniture_cabinet": [
+    "good_future": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "seal": [
+     -0.3,
+     -0.12,
+     0.22
+    ]
+   }
+  },
+  "good_gas_bottles": {
+   "tris": 396,
+   "size_xyz": [
+    0.58,
+    0.86,
+    0.85
+   ],
+   "min_xyz": [
+    -0.29,
+    -0.43,
+    0.0
+   ],
+   "max_xyz": [
+    0.29,
+    0.43,
+    0.85
+   ],
+   "footprint": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_gas_bottles": [
      0.0,
      0.0,
      0.0
     ]
    }
   },
-  "good_fine_furniture": {
-   "tris": 394,
+  "good_glue": {
+   "tris": 364,
    "size_xyz": [
-    0.61,
-    1.0,
-    0.17
+    0.9,
+    0.5,
+    0.48
    ],
    "min_xyz": [
-    -0.31,
-    -0.5,
+    -0.45,
+    -0.25,
     0.0
    ],
    "max_xyz": [
-    0.31,
-    0.5,
-    0.17
+    0.45,
+    0.25,
+    0.48
+   ],
+   "footprint": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_glue": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_log": {
+   "tris": 180,
+   "size_xyz": [
+    0.55,
+    1.6,
+    0.49
+   ],
+   "min_xyz": [
+    -0.32,
+    -0.8,
+    0.0
+   ],
+   "max_xyz": [
+    0.23,
+    0.8,
+    0.49
    ],
    "footprint": [
     -0.6,
@@ -292,7 +429,73 @@
    "empties": {},
    "actions": [],
    "pivots": {
-    "good_fine_furniture": [
+    "good_log": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_oil_barrel": {
+   "tris": 288,
+   "size_xyz": [
+    1.2,
+    0.8,
+    0.9
+   ],
+   "min_xyz": [
+    -0.6,
+    -0.4,
+    0.0
+   ],
+   "max_xyz": [
+    0.6,
+    0.4,
+    0.9
+   ],
+   "footprint": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_oil_barrel": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_paper": {
+   "tris": 256,
+   "size_xyz": [
+    1.0,
+    0.83,
+    0.85
+   ],
+   "min_xyz": [
+    -0.5,
+    -0.42,
+    0.0
+   ],
+   "max_xyz": [
+    0.5,
+    0.42,
+    0.85
+   ],
+   "footprint": [
+    -0.6,
+    0.6,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_paper": [
      0.0,
      0.0,
      0.0
@@ -332,22 +535,22 @@
     ]
    }
   },
-  "good_paper": {
-   "tris": 256,
+  "good_planks": {
+   "tris": 372,
    "size_xyz": [
-    1.0,
-    0.83,
-    0.85
+    1.05,
+    1.65,
+    0.3
    ],
    "min_xyz": [
-    -0.5,
-    -0.42,
+    -0.52,
+    -0.82,
     0.0
    ],
    "max_xyz": [
-    0.5,
-    0.42,
-    0.85
+    0.52,
+    0.82,
+    0.3
    ],
    "footprint": [
     -0.6,
@@ -358,7 +561,7 @@
    "empties": {},
    "actions": [],
    "pivots": {
-    "good_paper": [
+    "good_planks": [
      0.0,
      0.0,
      0.0
@@ -400,6 +603,39 @@
      0.0,
      0.05,
      0.179
+    ]
+   }
+  },
+  "good_seedling": {
+   "tris": 390,
+   "size_xyz": [
+    0.6,
+    0.81,
+    0.24
+   ],
+   "min_xyz": [
+    -0.3,
+    -0.4,
+    0.0
+   ],
+   "max_xyz": [
+    0.3,
+    0.41,
+    0.24
+   ],
+   "footprint": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_seedling": [
+     0.0,
+     0.0,
+     0.0
     ]
    }
   },

@@ -231,6 +231,32 @@ def blink(t, phase=0.0):
     return 1.0 if f < 0.3 else 0.05
 
 
+def ash_chute(mb, port_c, wall_x, facing='+X', hopper_z=1.5):
+    """Ascheausgang an einer +X-Seite: Oeffnung (W.port) auf 0,8 m, Aschebunker darueber mit Schuette
+    schraeg in den Schacht, graue Asche sichtbar. wall_x = Gehaeusekante, bis zu der der Schacht reicht."""
+    x, y, z = port_c
+    chute = max(0.0, x - wall_x - 0.1)
+    W.port(mb, port_c, facing, w=0.8, h=0.6, chute=chute)
+    hx = x - 0.4
+    # Bunker (Pyramidenstumpf-Optik: Kasten + Trichter), auf Stuetzen
+    box(mb, (hx, y, hopper_z + 0.35), (0.6, 0.9, 0.7), 'blech', bevel=0)
+    box(mb, (hx, y, hopper_z + 0.72), (0.66, 0.96, 0.06), 'orange', bevel=0)
+    box(mb, (hx, y, hopper_z + 0.69), (0.5, 0.8, 0.02), 'ash', bevel=0)
+    W.cylinder(mb, (hx, y, hopper_z), (hx, y, z + 0.5), 0.26, 4, 'blech', 2, r2=0.12, cap=False)
+    for sy in (-1, 1):
+        box(mb, (hx + 0.2, y + sy * 0.38, (hopper_z + 0.12) / 2), (0.06, 0.06, hopper_z - 0.12), 'blech_dark',
+            bevel=0)
+    # Schuette (offene Rinne) vom Trichterauslauf in den Schacht, Asche darin
+    a, b = Vector((hx, y, z + 0.5)), Vector((x - 0.12, y, z + 0.1))
+    d = b - a
+    Mx = K.frame_matrix((a + b) / 2, d, (0, 1, 0))
+    KK.box_m(mb, Mx, (0.5, d.length, 0.03), 'steel', 3, bevel=0)
+    KK.box_m(mb, Mx, (0.4, d.length * 0.8, 0.03), 'ash', bevel=0, offset=(0, 0, 0.03))
+    for s in (-1, 1):
+        KK.box_m(mb, Mx, (0.03, d.length, 0.16), 'orange', bevel=0, offset=(s * 0.25, 0, 0.06))
+    lumps(mb, x - 0.32, y, 0.1, 0.18, 3, int(x * 10 + y), z=z - 0.33, col='ash', size=0.07)
+
+
 def far_spec(name, mb, budget=200):
     return {'name': name, 'dir': DIR, 'budget': (0, budget), 'parts': [(name, mb, None, None)],
             'view': {'markers': False, 'grid': False}}
@@ -271,6 +297,8 @@ def power_wood():
     box(mb, (-1, -1.66, 1.45), (1.2, 0.32, 0.5), 'brick', 1, bevel=0)
     # Blechschornstein hinten rechts
     metal_chimney(mb, 1.1, -0.9, 2.56, 4.6, 0.24)
+    # Ascheausgang RECHTS (U4): Aschekasten am Ofen + Schuette zur Oeffnung (2, -1, 0.8)
+    ash_chute(mb, (2.0, -1.0, Z), 1.6, '+X')
     # Abgaskanal Ofen -> Schornstein (gemauerter Fuchs)
     # Generator-Haeuschen vorn rechts mit Trafo
     box(mb, (1.45, 1.45, 0.65), (1.0, 1.0, 1.1), 'blech', bevel=0)
@@ -321,7 +349,8 @@ def power_wood():
     return [{'name': 'power_wood', 'dir': DIR, 'budget': (2000, 4000), 'bones': bones,
              'parts': [('power_wood_body', body, None, 'root'), ('fire_door', door, tuple(hinge), 'fire_door'),
                        ('fire_glow', glow, glow_c, 'glow')],
-             'empties': [('in', (-1, -2, Z)), ('power_out', tip), ('smoke', (1.1, -0.9, 2.56 + 4.6 + 0.65))],
+             'empties': [('in', (-1, -2, Z)), ('out_side', (2.0, -1.0, Z)), ('power_out', tip),
+                         ('smoke', (1.1, -0.9, 2.56 + 4.6 + 0.65))],
              'actions': {'work': (work, LOOP, True), 'idle': (idle, LOOP, True)},
              'footprint': (-2, 2, -2, 2), 'view': {'human': (2.6, 1.0)}},
             far_spec('power_wood_far', power_wood_far())]
@@ -454,7 +483,7 @@ def power_coal():
     # Fensterbaender vorne und links
     windows(mb, hx0 + 0.3, hx1 - 0.3, hy1 - 0.05, 3.5, 4.6, 6)
     windows(mb, hx0 + 0.3, hx1 - 0.3, hy1 - 0.05, 5.8, 6.9, 6)
-    windows_x(mb, hy0 + 0.3, hy1 - 0.3, hx0 + 0.05, 4.0, 6.5, 3, facing=-1)
+    windows_x(mb, hy0 + 0.3, hy1 - 0.3, hx0 + 0.05, 4.0, 6.5, 2, facing=-1)
     windows(mb, hx0 + 0.4, -1.4, hy1, 1.0, 2.0, 3, pane='glass')
     # Tor vorn
     box(mb, (0.3, hy1 + 0.02, 1.4), (1.6, 0.04, 2.5), 'blech_dark', bevel=0)
@@ -485,8 +514,8 @@ def power_coal():
     # Steigleiter am Becherwerk
     for s in (-1, 1):
         box(mb, (-1.0 + s * 0.2, -2.48, 4.6), (0.04, 0.04, 7.8), 'signal', 3, bevel=0)
-    for k in range(9):
-        box(mb, (-1.0, -2.48, 1.0 + k * 0.84), (0.4, 0.03, 0.03), 'signal', 3, bevel=0)
+    for k in range(5):
+        box(mb, (-1.0, -2.48, 1.0 + k * 1.5), (0.4, 0.03, 0.03), 'signal', 3, bevel=0)
     # Kohlelager hinten rechts: Stuetzmauern
     box(mb, (2.6, -2.85, 0.6), (2.6, 0.2, 1.0), 'concrete', 2, bevel=0)
     box(mb, (1.4, -2.15, 0.6), (0.2, 1.6, 1.0), 'concrete', 2, bevel=0)
@@ -499,12 +528,15 @@ def power_coal():
     W.pipe(mb, [(hx1 + 0.05, -0.8, 0.3), (hx1 + 0.05, -0.8, 4.5), (2.0, -0.8, 4.5)], 0.08, 'coral', 3, sides=6)
     W.lamp(mb, (-3.6, hy1 + 0.1, 3.0))
     W.lamp(mb, (1.0, hy1 + 0.1, 3.0))
+    # Ascheausgang RECHTS (U5): Aschebunker ueber der Oeffnung (4, 1, 0.8), Aschekanal zwischen den Schornsteinen
+    ash_chute(mb, (4.0, 1.0, Z), 3.62, '+X', hopper_z=2.6)
+    W.pipe(mb, [(hx1, 0.3, 2.4), (3.75, 0.3, 2.4), (3.75, 1.0, 2.4), (3.75, 1.0, 2.15)], 0.13, 'blech', 2, sides=4)
 
     # Kohlehalde in drei Fuellstufen (getrennte Objekte, im Spiel eine sichtbar)
     piles = []
-    for i, (h, rx, ry, nl) in enumerate(((0.45, 0.8, 0.6, 4), (0.9, 1.05, 0.68, 6), (1.5, 1.15, 0.72, 8))):
+    for i, (h, rx, ry, nl) in enumerate(((0.45, 0.8, 0.6, 2), (0.9, 1.05, 0.68, 3), (1.5, 1.15, 0.72, 4))):
         p = K.MB()
-        heap(p, 2.65, -2.0, rx, ry, h, 11 + i, sides=12, rings=5)
+        heap(p, 2.65, -2.0, rx, ry, h, 11 + i, sides=10, rings=5)
         lumps(p, 2.65, -2.0, rx * 0.95, ry * 0.95, nl, 31 + i, col='coal_light', size=0.1)
         piles.append(('coal_pile_%d' % (i + 1), p, (2.65, -2.0, 0.12), 'root'))
     for name, p, _, _ in piles:
@@ -539,7 +571,7 @@ def power_coal():
     return [{'name': 'power_coal', 'dir': DIR, 'budget': (2000, 4000), 'bones': bones,
              'parts': [('power_coal_body', mb, None, 'root'), ('elevator_wheel', wh, tuple(wheel_c), 'wheel')]
              + beacons + piles,
-             'empties': [('in', (-1, -3, Z)), ('power_out', tip),
+             'empties': [('in', (-1, -3, Z)), ('out_side', (4.0, 1.0, Z)), ('power_out', tip),
                          ('smoke_1', (2.9, -1.25, 20.0)), ('smoke_2', (2.9, 1.25, 20.0))],
              'actions': {'work': (work, LOOP, True), 'idle': (idle, LOOP, True)},
              'footprint': (-4, 4, -3, 3),
@@ -791,7 +823,7 @@ def power_megablock():
     W.plinth(mb, -6, 6, -5, 5, z=0.12, name='asphalt', base=3)
     # Kuehltuerme hinten
     for x in (-3.4, 3.4):
-        cooling_tower(mb, x, -2.45)
+        cooling_tower(mb, x, -2.45, sides=10)
     # Hauptschornstein in der Mitte, 28 m
     box(mb, (0.9, -2.4, 0.8), (2.0, 2.0, 1.4), 'concrete', 2, bevel=0)
     striped_chimney(mb, 0.9, -2.4, 1.5, 26.5, 0.85, 0.55, bands=12, sides=8)
@@ -805,8 +837,8 @@ def power_megablock():
     W.panel_box(mb, (-2.8, 1.8, 0.12 + bh + 2.5), (5.0, 3.6, 5.0), 'blech_light', seam_name='blech', axis_faces=('+Y',))
     box(mb, (-2.8, 1.8, 0.12 + bh + 5.08), (5.1, 3.7, 0.16), 'blech_dark', bevel=0)
     windows(mb, -5.1, -0.5, 3.6, 12.0, 14.2, 3)
-    windows(mb, bx0 + 0.4, bx1 - 0.4, by1, 4.0, 5.4, 5)
-    windows(mb, bx0 + 0.4, bx1 - 0.4, by1, 6.6, 8.0, 5)
+    windows(mb, bx0 + 0.4, bx1 - 0.4, by1, 4.0, 5.4, 4)
+    windows(mb, bx0 + 0.4, bx1 - 0.4, by1, 6.6, 8.0, 4)
     for s in (-1, 1):
         windows_x(mb, by0 + 0.4, by1 - 0.4, s * bx1, 4.0, 8.0, 2, facing=s)
     # Schild "ENERGIEPARTNER DES WALDES" ueber den Fenstern
@@ -818,7 +850,7 @@ def power_megablock():
     # Tore
     for x in (-3.5, 3.5):
         box(mb, (x, by1 + 0.02, 1.6), (2.4, 0.04, 3.0), 'blech_dark', bevel=0)
-        W.hazard_bar(mb, (x, by1 + 0.03, 3.2), (2.6, 0.06, 0.14), 'X')
+        W.hazard_bar(mb, (x, by1 + 0.03, 3.2), (2.6, 0.06, 0.14), 'X', n=11)
     box(mb, (0, by1 + 0.02, 1.2), (1.4, 0.04, 2.2), 'glass_dark', bevel=0)
     # Kohle-Bandbruecke von hinten (x = -1) schraeg hoch in den Block
     W.port(mb, (-1, -5, Z), '-Y', w=1.0, h=0.7, chute=0.4)
@@ -838,9 +870,12 @@ def power_megablock():
     # Rohrbuendel zu den Kuehltuermen
     for x in (-3.4, 3.4):
         W.pipe(mb, [(x * 0.7, by0, 1.6), (x * 0.82, -1.0, 1.6), (x, -1.0, 1.6), (x, -1.0, 0.6)], 0.22, 'turq',
-               3, sides=6, cap=False)
+               3, sides=4, cap=False)
     for x in (-5.5, 5.5):
         W.lamp(mb, (x, by1 + 0.1, 3.4))
+    # Ascheausgang RECHTS (U5): Aschebunker ueber der Oeffnung (6, -1, 0.8), Kanal aus dem Block
+    ash_chute(mb, (6.0, -1.0, Z), 5.55, '+X', hopper_z=2.8)
+    W.pipe(mb, [(5.3, by0, 3.6), (5.3, -1.0, 3.6), (5.3, -1.0, 3.1)], 0.16, 'blech', 2, sides=6)
 
     beacon_c = Vector((0.9, -2.4 + 0.75, 1.5 + 26.5 * 0.86 + 0.25))
     bc = beacon_mb(tuple(beacon_c), 0.16)
@@ -859,7 +894,7 @@ def power_megablock():
     return [{'name': 'power_megablock', 'dir': DIR, 'budget': (2000, 4000), 'bones': bones,
              'parts': [('power_megablock_body', mb, None, 'root'), ('beacon_1', bc, tuple(beacon_c), 'beacon_1'),
                        ('beacon_2', bc2, tuple(bc2_c), 'beacon_2')],
-             'empties': [('in', (-1, -5, Z)), ('power_out', tips[0]), ('smoke', (0.9, -2.4, 28.0)),
+             'empties': [('in', (-1, -5, Z)), ('out_side', (6.0, -1.0, Z)), ('power_out', tips[0]), ('smoke', (0.9, -2.4, 28.0)),
                          ('steam_1', (-3.4, -2.45, 16.6)), ('steam_2', (3.4, -2.45, 16.6))],
              'actions': {'work': (work, LOOP, True), 'idle': (idle, LOOP, True)},
              'footprint': (-6, 6, -5, 5),
@@ -1011,6 +1046,19 @@ def fuel_bunker():
     for k in range(6):
         box(mb, (1.69, -1.3, 0.25 + k * 0.25), (0.02, 0.12, 0.12), 'signal' if k % 2 else 'black', 4, bevel=0)
     W.lamp(mb, (1.85, -1.85, 1.76))
+    # Kipper-Abladekante hinten (U6): Abladerost auf der Rueckwand, Prallblech, Radanschlag (ausserhalb ok)
+    box(mb, (0.55, -1.85, 1.79), (2.4, 0.28, 0.06), 'steel', 2, bevel=0)
+    for k in range(7):
+        box(mb, (-0.5 + k * 0.35, -1.85, 1.85), (0.05, 0.28, 0.06), 'steel', 4, bevel=0)
+    for y in (-1.97, -1.73):
+        box(mb, (0.55, y, 1.86), (2.4, 0.05, 0.08), 'steel', 3, bevel=0)
+    W.hazard_bar(mb, (0.55, -1.98, 1.62), (2.4, 0.04, 0.2), 'X', n=12)
+    a, b = Vector((0.55, -1.6, 1.8)), Vector((0.55, -0.9, 0.9))
+    d = b - a
+    Mx = K.frame_matrix((a + b) / 2, d, (1, 0, 0))
+    KK.box_m(mb, Mx, (2.3, d.length, 0.04), 'steel', 4, bevel=0)
+    for sx in (-1, 1):
+        KK.box_m(mb, Mx, (0.04, d.length, 0.3), 'orange', bevel=0, offset=(sx * 1.15, 0, 0.13))
     fills = []
     for i, (h, n_logs, n_l) in enumerate(((0.35, 2, 4), (0.75, 4, 6), (1.3, 6, 8))):
         p = K.MB()
@@ -1027,9 +1075,10 @@ def fuel_bunker():
         for k in range(len(p.v)):
             p.v[k] = p.v[k] + Vector((0, 0, 0.12))
         fills.append(('fuel_bunker_%d' % (i + 1), p, (0.05, -0.45, 0.12)))
-    return {'name': 'fuel_bunker', 'dir': DIR, 'budget': (0, 1500),
+    return {'name': 'fuel_bunker', 'dir': DIR, 'budget': (0, 2000),
             'parts': [('fuel_bunker_body', mb, None)] + fills,
-            'empties': [('in', (-1, -2, Z)), ('out_main', (-1, 2, Z))], 'footprint': (-2, 2, -2, 2),
+            'empties': [('in', (-1, -2, Z)), ('out_main', (-1, 2, Z)), ('truck', (0.0, -2.6, 1.2))],
+            'footprint': (-2, 2, -2, 2),
             'view': {'human': (2.6, 1.0)}}
 
 

@@ -513,6 +513,46 @@ def dock():
 
 # ------------------------------------------------------------------ Bearbeitungsmaschinen (2 x 2 Felder)
 
+def left_inlet(mb, kind):
+    """Zweiter Eingang LINKS HINTEN (Empty in_2 bei (-2, -1, 0.8)): Klappe/Schacht + Trichter obendrauf.
+    kind: 'glue' (Leimtrichter mit Tropfen-Symbol), 'feed' (Zutaten-Schacht), 'chips' (Spaene-Trichter)."""
+    p = (-2.0, -1.0, Z)
+    W.port(mb, p, '-X', 0.8, 0.6, chute=0.45)
+    # Trichter ueber dem Schacht (umgekehrter Kegelstumpf, 6-eckig) auf zwei Stuetzen
+    col = {'glue': 'ochre', 'feed': 'blech', 'chips': 'blech'}[kind]
+    hx, hy = -1.5, -1.0
+    W.lathe(mb, (hx, hy, 0), [(0, 1.18), (0.14, 1.18), (0.42, 1.75), (0.46, 1.8), (0.38, 1.8), (0.1, 1.24),
+                              (0, 1.24)], 6, [C('blech_dark'), C(col, 3), C('orange'), C('orange', 4),
+                                               C('black'), C('black')])
+    W.pipe(mb, [(hx, hy, 1.2), (hx, hy, Z + 0.32)], 0.1, 'blech', 3, sides=6, cap=False)
+    for dy in (-0.3, 0.3):
+        box(mb, (hx, hy + dy, 0.75), (0.06, 0.06, 1.3), 'steel', 2, bevel=0)
+    if kind == 'glue':
+        # Leimtopf-Symbol: ockerfarbener Tropfen auf weisser Plakette am Trichter (nach -X)
+        box(mb, (-2.0 + 0.04, hy, 1.45), (0.03, 0.42, 0.5), 'white', 4, bevel=0)
+        drop = []
+        for k in range(10):
+            a = math.pi * k / 9
+            drop.append((-1.978, hy + math.cos(a) * 0.13, 1.36 - math.sin(a) * 0.13))
+        drop.append((-1.978, hy, 1.66))
+        W.prism(mb, drop, (-0.012, 0, 0), 'ochre', 3)
+        W.lathe(mb, W.axis_M((hx, hy, 1.82), (0, 0, 1)), [(0.3, 0), (0.3, 0.04)], 6, C('ochre', 5))
+    elif kind == 'chips':
+        for k in range(5):
+            K.add_shape(mb, K.OCTA, (hx - 0.15 + 0.08 * k, hy + (0.1 if k % 2 else -0.1), 1.78),
+                        (0.09, 0.07, 0.04), None, lambda n: C('chips'), smooth=False, rot=k)
+    else:
+        # Zutaten: je ein Haeufchen Asche, Kohle und ein Setzling im Trichterrand
+        K.add_shape(mb, K.OCTA, (hx - 0.12, hy - 0.12, 1.75), (0.12, 0.12, 0.06), None, lambda n: C('ash'),
+                    smooth=False)
+        K.add_shape(mb, K.OCTA, (hx + 0.12, hy - 0.05, 1.76), (0.1, 0.1, 0.07), None, lambda n: C('coal'),
+                    smooth=False)
+        W.cylinder(mb, (hx, hy + 0.18, 1.72), (hx, hy + 0.18, 1.95), 0.015, 4, 'green', 2)
+        K.add_shape(mb, K.OCTA, (hx, hy + 0.18, 1.97), (0.06, 0.06, 0.04), None, lambda n: C('green', 4),
+                    smooth=False)
+    return [('in_2', p)]
+
+
 def blade_mb(c, r, teeth=32, th=0.03):
     """Kreissaegeblatt in der YZ-Ebene (Achse X) mit Zaehnen, Nabe und Flansch."""
     mb = K.MB()
@@ -619,6 +659,7 @@ def carpentry():
     mb = K.MB()
     W.plinth(mb, -2, 2, -2, 2)
     em = ports(mb, 2, 2)
+    em += left_inlet(mb, 'glue')
     posts_roof(mb, -1.95, 1.95, -1.95, 1.95, 3.3, 3.0, roof='blech')
     # Rueckwand voll, rechte Wand mit Fensterband
     W.panel_box(mb, (0.45, -1.9, 1.7), (2.9, 0.1, 3.2), axis_faces=('+Y', '-Y'))
@@ -778,7 +819,7 @@ def pulp():
                                  (0.9, 1.45), (0.9, 0.2), (0, 0.2)], 12,
             [C('blech_dark'), C('blech'), C('blech', 4), C('orange'), C('orange', 4), C('blech', 2),
              C('blech_dark'), C('blech_dark')])
-    W.lathe(mb, (vx, vy, 0.1), [(0, 1.15), (0.9, 1.15)], 12, C('paper'))
+    W.lathe(mb, (vx, vy, 0.1), [(0.9, 1.15), (0, 1.15)], 12, C('paper'))
     for z in (0.45, 0.9):
         W.lathe(mb, (vx, vy, z), [(0.955, 0), (0.955, 0.06)], 12, C('steel', 2))
     # Bruecke mit Getriebemotor ueber dem Bottich
@@ -851,6 +892,7 @@ def print_shop():
     mb = K.MB()
     W.plinth(mb, -2, 2, -2, 2)
     em = ports(mb, 2, 2)
+    em += left_inlet(mb, 'feed')
     posts_roof(mb, -1.95, 1.95, -1.95, 1.95, 3.2, 3.2, roof='blech_light')
     W.panel_box(mb, (0.45, -1.9, 1.0), (2.9, 0.1, 1.8), axis_faces=('+Y', '-Y'))
     box(mb, (-1.0, -1.9, 1.55), (1.1, 0.1, 0.7), 'blech', bevel=0)
@@ -903,7 +945,12 @@ def print_shop():
             [C('blech_dark'), C('blech'), C('blech', 4), C('doc')])
     box(mb, (1.75, 1.0, Z - 0.05), (0.5, 0.6, 0.04), 'steel', 3, bevel=0)
     W.lamp(mb, (-1.87, 1.87, 3.25))
-    parts = [('print_body', mb, None, 'root')]
+    # Etikett-Feld fuer die Zutat (eigenes Objekt, eigenes Material billboard_face -> Farbe im Spiel tauschen)
+    box(mb, (-1.93, -0.35, 1.05), (0.06, 0.06, 0.95), 'steel', 2, bevel=0)
+    box(mb, (-1.96, -0.35, 1.55), (0.03, 0.5, 0.36), 'blech_dark', bevel=0)
+    zf = K.MB()
+    box(zf, (-1.98, -0.35, 1.55), (0.012, 0.42, 0.28), 'white', 4, bevel=0, emit=2)
+    parts = [('print_body', mb, None, 'root'), ('zutat_field', zf, (-1.98, -0.35, 1.55), 'root')]
     bones = []
     for k, (y, z) in enumerate(((-0.9, 1.25), (-0.4, 0.95), (0.1, 1.25))):
         n = 'roller_%d' % (k + 1)
@@ -1010,6 +1057,7 @@ def pellet():
     mb = K.MB()
     W.plinth(mb, -2, 2, -2, 2)
     em = ports(mb, 2, 2)
+    em += left_inlet(mb, 'chips')
     sx, sy = 0.9, -0.85
     # Silo mit Kegelboden auf vier Beinen, Dachkegel, Leiter
     W.lathe(mb, (sx, sy, 0), [(0, 1.1), (0.18, 1.1), (0.95, 1.9), (0.95, 4.6), (1.0, 4.65), (0.3, 5.0),

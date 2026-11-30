@@ -1,0 +1,105 @@
+{
+ "generated_by": "tools/blender/werk_*.py",
+ "license": "CC0",
+ "models": {
+  "tanker_truck": {
+   "tris": 1784,
+   "size_xyz": [
+    2.56,
+    7.52,
+    3.13
+   ],
+   "min_xyz": [
+    -1.28,
+    -3.76,
+    0.02
+   ],
+   "max_xyz": [
+    1.28,
+    3.76,
+    3.15
+   ],
+   "footprint": [
+    -1.3,
+    1.3,
+    -4.0,
+    4.0
+   ],
+   "empties": {
+    "hose": [
+     1.0,
+     -3.76,
+     1.3
+    ]
+   },
+   "actions": [
+    "drive",
+    "idle"
+   ],
+   "pivots": {
+    "tanker_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wheel_f_l": [
+     -0.98,
+     2.6,
+     0.5
+    ],
+    "wheel_f_r": [
+     0.98,
+     2.6,
+     0.5
+    ],
+    "wheel_r1_l": [
+     -0.98,
+     -2.0,
+     0.5
+    ],
+    "wheel_r1_r": [
+     0.98,
+     -2.0,
+     0.5
+    ],
+    "wheel_r2_l": [
+     -0.98,
+     -3.1,
+     0.5
+    ],
+    "wheel_r2_r": [
+     0.98,
+     -3.1,
+     0.5
+    ]
+   }
+  },
+  "tanker_truck_far": {
+   "tris": 140,
+   "size_xyz": [
+    2.4,
+    7.68,
+    2.95
+   ],
+   "min_xyz": [
+    -1.2,
+    -4.0,
+    0.0
+   ],
+   "max_xyz": [
+    1.2,
+    3.68,
+    2.95
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "tanker_truck_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}

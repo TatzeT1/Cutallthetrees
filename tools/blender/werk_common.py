@@ -127,6 +127,9 @@ def cylinder(mb, a, b, r, sides, name, base=3, cap=True, r2=None, cap_name=None,
 def beam(mb, a, b, w, d, name, base=3, x_hint=(1, 0, 0)):
     """Kantholz/Profil von a nach b (Breite w entlang x_hint, Tiefe d)."""
     a, b = Vector(a), Vector(b)
+    ax = (b - a).normalized()
+    if abs(ax.dot(Vector(x_hint).normalized())) > 0.99:   # Hinweis parallel zur Achse -> anderen nehmen
+        x_hint = (0, 0, 1) if abs(ax.z) < 0.9 else (0, 1, 0)
     Mx = K.frame_matrix((a + b) / 2, b - a, x_hint)
     KK.box_m(mb, Mx, (w, (b - a).length, d), name, base, bevel=0)
 
@@ -595,14 +598,23 @@ def contact_sheet(paths, out_path, cols=4, max_width=2560):
 
 def write_manifest(dir_name, reports, extra=None):
     """assets/models/<dir>/manifest.json: Dreiecke, Masse, Empties, Actions, Grundflaeche je Modell."""
+    p = os.path.join(MODELS, dir_name, 'manifest.json')
     data = {'generated_by': 'tools/blender/werk_*.py', 'license': 'CC0', 'models': {}}
+    if os.path.exists(p):
+        # mehrere Generatoren schreiben in denselben Ordner -> vorhandene Eintraege behalten, eigene ersetzen
+        try:
+            with open(p, encoding='utf-8') as fh:
+                old = json.load(fh)
+            data['models'].update(old.get('models', {}))
+        except (OSError, ValueError):
+            pass
     if extra:
         data.update(extra)
     for r in reports:
         n = r['name']
         data['models'][n] = {k: r.get(k) for k in ('tris', 'size_xyz', 'min_xyz', 'max_xyz', 'footprint',
                                                    'empties', 'actions', 'pivots') if r.get(k) is not None}
-    p = os.path.join(MODELS, dir_name, 'manifest.json')
+    data['models'] = dict(sorted(data['models'].items()))
     with open(p, 'w', encoding='utf-8') as fh:
         json.dump(data, fh, indent=1, ensure_ascii=False)
     return p
@@ -624,14 +636,19 @@ def run_all(builders, dir_name, sheet_name, cols=4, argv=None):
                 continue
             r = build_model(spec, do_export, do_preview)
             r['name'] = spec['name']
+            r['_dir'] = spec['dir']
             reports.append(r)
     summary = [(r['name'], r['tris'], r['ok'], r.get('inside_footprint') if r.get('inside_footprint') is not False
                 else ('OUT', r['min_xyz'], r['max_xyz']),
                 {k: v for k, v in r['checks'].items() if v['degenerate'] or v['text_faces_wrong'] or v['flipped']})
                for r in reports]
     print('SUMMARY', json.dumps(summary))
-    if do_export and not only:
-        write_manifest(dir_name, reports)
+    if do_export:
+        by_dir = {}
+        for r in reports:
+            by_dir.setdefault(r.get('_dir', dir_name), []).append(r)
+        for d, rs in by_dir.items():
+            write_manifest(d, rs)
     if do_preview and not only and reports:
         contact_sheet([r['preview'] for r in reports], os.path.join(ART, 'preview_werk_%s.png' % sheet_name), cols)
     return reports

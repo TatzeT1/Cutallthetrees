@@ -227,7 +227,15 @@ WR, AX_Z, WX = 0.36, 0.36, 0.58
 def cart_wheel(x):
     mb = K.MB()
     c = Vector((x, 0, AX_Z))
-    KK.wheel(mb, c, WR, 0.07, sides=12, tire='wood_dark', hub='steel', axis='X')
+    # Holzfelge mit Eisenreifen als geschlossener Ring (Lathe um X, Normalen nach aussen;
+    # KK.wheel hatte im Rueckseiten-Culling fehlende Laufflaechen)
+    h = 0.035
+    M = W.axis_M(c, (1, 0, 0))
+    W.lathe(mb, M, [(WR * 0.82, -h), (WR * 0.97, -h), (WR * 0.97, h), (WR * 0.82, h), (WR * 0.82, -h)], 12,
+            [C('wood_dark', 2), C('wood_dark'), C('wood_dark', 4), C('wood_dark', 1)])
+    W.lathe(mb, M, [(WR * 0.97, -h * 0.8), (WR, -h * 0.8), (WR, h * 0.8), (WR * 0.97, h * 0.8)], 12,
+            [C('steel', 2), C('steel', 3), C('steel', 4)])
+    W.cylinder(mb, c - Vector((0.06, 0, 0)), c + Vector((0.06, 0, 0)), 0.07, 8, 'steel', 2)
     for k in range(6):
         a = TAU * k / 6
         d = Vector((0, math.cos(a), math.sin(a)))

@@ -2,33 +2,6 @@
  "generated_by": "tools/blender/werk_*.py",
  "license": "CC0",
  "models": {
-  "pr_board": {
-   "tris": 1424,
-   "size_xyz": [
-    0.9,
-    0.5,
-    2.08
-   ],
-   "min_xyz": [
-    -0.45,
-    -0.3,
-    0.0
-   ],
-   "max_xyz": [
-    0.45,
-    0.2,
-    2.09
-   ],
-   "empties": {},
-   "actions": [],
-   "pivots": {
-    "pr_board_body": [
-     0.0,
-     0.0,
-     0.0
-    ]
-   }
-  },
   "award_trophy": {
    "tris": 1196,
    "size_xyz": [
@@ -50,6 +23,33 @@
    "actions": [],
    "pivots": {
     "award_trophy_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "carbon_offset_tree": {
+   "tris": 540,
+   "size_xyz": [
+    0.82,
+    0.83,
+    1.77
+   ],
+   "min_xyz": [
+    -0.41,
+    -0.42,
+    0.0
+   ],
+   "max_xyz": [
+    0.41,
+    0.42,
+    1.77
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "carbon_offset_tree_body": [
      0.0,
      0.0,
      0.0
@@ -86,6 +86,38 @@
      0.0,
      0.0,
      0.0
+    ]
+   }
+  },
+  "donation_check": {
+   "tris": 690,
+   "size_xyz": [
+    1.5,
+    0.86,
+    1.63
+   ],
+   "min_xyz": [
+    -0.75,
+    -0.57,
+    -0.01
+   ],
+   "max_xyz": [
+    0.75,
+    0.3,
+    1.63
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "donation_check_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "amount_field": [
+     -0.38,
+     0.235,
+     1.081
     ]
    }
   },
@@ -170,6 +202,60 @@
     ]
    }
   },
+  "pr_board": {
+   "tris": 1424,
+   "size_xyz": [
+    0.9,
+    0.5,
+    2.08
+   ],
+   "min_xyz": [
+    -0.45,
+    -0.3,
+    0.0
+   ],
+   "max_xyz": [
+    0.45,
+    0.2,
+    2.09
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "pr_board_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "quarterly_cake": {
+   "tris": 884,
+   "size_xyz": [
+    0.48,
+    0.48,
+    0.41
+   ],
+   "min_xyz": [
+    -0.24,
+    -0.24,
+    0.0
+   ],
+   "max_xyz": [
+    0.24,
+    0.24,
+    0.41
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "quarterly_cake_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "ribbon_cutting": {
    "tris": 932,
    "size_xyz": [
@@ -204,92 +290,6 @@
      0.0,
      0.55,
      0.62
-    ]
-   }
-  },
-  "donation_check": {
-   "tris": 690,
-   "size_xyz": [
-    1.5,
-    0.86,
-    1.63
-   ],
-   "min_xyz": [
-    -0.75,
-    -0.57,
-    -0.01
-   ],
-   "max_xyz": [
-    0.75,
-    0.3,
-    1.63
-   ],
-   "empties": {},
-   "actions": [],
-   "pivots": {
-    "donation_check_body": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "amount_field": [
-     -0.38,
-     0.235,
-     1.081
-    ]
-   }
-  },
-  "carbon_offset_tree": {
-   "tris": 540,
-   "size_xyz": [
-    0.82,
-    0.83,
-    1.77
-   ],
-   "min_xyz": [
-    -0.41,
-    -0.42,
-    0.0
-   ],
-   "max_xyz": [
-    0.41,
-    0.42,
-    1.77
-   ],
-   "empties": {},
-   "actions": [],
-   "pivots": {
-    "carbon_offset_tree_body": [
-     0.0,
-     0.0,
-     0.0
-    ]
-   }
-  },
-  "quarterly_cake": {
-   "tris": 884,
-   "size_xyz": [
-    0.48,
-    0.48,
-    0.41
-   ],
-   "min_xyz": [
-    -0.24,
-    -0.24,
-    0.0
-   ],
-   "max_xyz": [
-    0.24,
-    0.24,
-    0.41
-   ],
-   "empties": {},
-   "actions": [],
-   "pivots": {
-    "quarterly_cake_body": [
-     0.0,
-     0.0,
-     0.0
     ]
    }
   }
