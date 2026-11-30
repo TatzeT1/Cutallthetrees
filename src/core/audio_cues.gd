@@ -39,14 +39,30 @@ const AMBIENCE_CALLS_SCALE: float = 0.6
 ## Brummen der Nanobots im Finale (Schleife, Tonhöhe folgt der Wärmelast).
 const FINALE_HUM: String = LOOPS + "machine_08.ogg"
 const FINALE_HUM_DB: float = -10.0
-## Motorton am eigenen Fahrzeug (M5.5 Teil 3): Schleife je Antriebsart (path, db).
+## Motorton am eigenen Fahrzeug (M5.5 Teil 3, neu in Playtest-Runde 2 Paket A): Schichten je
+## Antrieb. `idle` (Pflicht) und `load` (nur Bodenfahrzeuge) mit Datei, Grundpegel `db` und dem
+## gemessenen Mittelpegel der Datei `rms_db` (ffmpeg volumedetect; bei WAV prüft der Test ihn
+## nach). Ursache „kein Motorton“ (User 2026-11-30): Die alte Schleife `machine_06.ogg` hat im
+## Mittel −25 dBFS, mit −14 dB Grundpegel und 0,35 Leerlauf-Faktor kam sie bei etwa −48 dBFS an,
+## gut 10 dB unter dem Regenwald-Ambiente. Ziel jetzt: Leerlauf bei etwa −19 dBFS, über dem
+## Ambiente und unter den Werkzeug-Treffern. [EngineSound] rechnet die Pegel der Schichten.
 const ENGINES: Dictionary[String, Dictionary] = {
-	"motor": {"path": LOOPS + "machine_06.ogg", "db": -14.0},
-	"heli": {"path": SFX + "heli_wuxiascrub.ogg", "db": -9.0},
-	"propeller": {"path": SFX + "propeller_cartoon_mish7913.ogg", "db": -11.0},
-	"jet": {"path": LOOPS + "noise_01.ogg", "db": -16.0},
-	"space": {"path": LOOPS + "ambient_01.ogg", "db": -12.0},
+	"motor":
+	{
+		"idle": {"path": GEN + "engine_idle.wav", "db": -12.0, "rms_db": -6.7},
+		"load": {"path": GEN + "engine_load.wav", "db": -9.0, "rms_db": -9.0},
+	},
+	"heli": {"idle": {"path": SFX + "heli_wuxiascrub.ogg", "db": 6.0, "rms_db": -26.2}},
+	"propeller":
+	{"idle": {"path": SFX + "propeller_cartoon_mish7913.ogg", "db": -8.0, "rms_db": -12.1}},
+	"jet": {"idle": {"path": LOOPS + "noise_01.ogg", "db": 6.0, "rms_db": -26.9}},
+	"space": {"idle": {"path": LOOPS + "ambient_01.ogg", "db": 7.0, "rms_db": -28.2}},
 }
+## Reifen und Fahrtwind (dezent, [EngineSound]): Datei, Grundpegel, gemessener Mittelpegel.
+const TIRE_LOOP: Dictionary = {"path": GEN + "tire_roll.wav", "db": -10.0, "rms_db": -16.8}
+const WIND_LOOP: Dictionary = {"path": GEN + "wind.wav", "db": -12.0, "rms_db": -17.0}
+## Hupe (Taste H im Fahrzeug).
+const HORN: String = "horn"
 ## 3D-Schleifen an den Crews (M5.5 Teil 4, Konzept 5.6): Kettensäge, Fällkopf, Motor, Drohne.
 const CREW_LOOPS: Dictionary[String, Dictionary] = {
 	"saw": {"path": SFX + "chainsaw_druki.ogg", "db": -6.0},
@@ -185,6 +201,13 @@ const CUES: Dictionary[String, Dictionary] = {
 		"jitter": 0.0,
 		"min_interval": 1.0,
 	},
+	HORN:
+	{
+		"bus": AudioMix.BUS_SFX,
+		"variants": [{"path": GEN + "horn.wav", "db": -4.0}],
+		"jitter": 0.0,
+		"min_interval": 0.35,
+	},
 	UI_CLICK:
 	{
 		"bus": AudioMix.BUS_SFX,
@@ -248,6 +271,23 @@ static func engine_for(vehicle_id: String) -> String:
 	return VEHICLE_ENGINES.get(vehicle_id, "") as String
 
 
+## Schicht [param layer] ("idle", "load") des Antriebs [param kind] ({} = keine).
+static func engine_layer(kind: String, layer: String) -> Dictionary:
+	return (ENGINES.get(kind, {}) as Dictionary).get(layer, {}) as Dictionary
+
+
+## Alle Dateien des Motortons (Schichten aller Antriebe, Reifen, Wind, Hupe).
+static func engine_paths() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for kind: String in ENGINES:
+		for layer: String in ENGINES[kind]:
+			out.append(str((ENGINES[kind][layer] as Dictionary)["path"]))
+	out.append(str(TIRE_LOOP["path"]))
+	out.append(str(WIND_LOOP["path"]))
+	out.append(GEN + "horn.wav")
+	return out
+
+
 ## Geräusch zum Werkzeug-Treffer.
 static func tool_cue(kind: ToolSwing.Kind) -> String:
 	match kind:
@@ -271,8 +311,7 @@ static func all_paths() -> PackedStringArray:
 	for p: String in [AMBIENCE_BED, AMBIENCE_BIRDS, AMBIENCE_CALLS, FINALE_HUM]:
 		if not out.has(p):
 			out.append(p)
-	for id: String in ENGINES:
-		var ep: String = ENGINES[id]["path"]
+	for ep: String in engine_paths():
 		if not out.has(ep):
 			out.append(ep)
 	for id: String in CREW_LOOPS:
