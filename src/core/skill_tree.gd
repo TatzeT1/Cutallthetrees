@@ -71,7 +71,8 @@ var defs: Defs
 var state: GameState
 ## Optional für die Empfehlung (Einkommen über den Horizont); ohne nur der Sofort-Zuwachs.
 var sim: Simulation = null
-## Angenommene Klicks pro Sekunde für den Wert von Werkzeugen (der Bot setzt seine Rate).
+## Angenommene Klicks pro Sekunde für den Wert von Werkzeugen (der Bot setzt seine Rate). Nur
+## eine Annahme der Empfehlung, kein Spielzustand (R4).
 var clicks_per_s: float = ASSUMED_CLICKS_PER_S
 
 var _nodes: Array[SkillNode] = []
@@ -626,23 +627,24 @@ func affordable_count(fmt: NumberFormat) -> int:
 # --- Kauf --------------------------------------------------------------------------------
 
 
-## Kauft den nächsten Schritt des Knotens [param id] (Produzenten im Kaufmodus des
-## [ShopModel]). null, wenn nicht möglich.
-func buy(id: String) -> Purchase:
+## Kauft den nächsten Schritt des Knotens [param id] (Produzenten im Kaufmodus [param mode],
+## 0 = angezeigter Modus des [ShopModel]). null, wenn nicht möglich. Spieler kaufen über den
+## Befehl `buy_node` ([method GameSession.apply]).
+func buy(id: String, mode: int = 0) -> Purchase:
 	var n: SkillNode = node(id)
 	if n == null or not shop.is_open():
 		return null
 	var p: Purchase = Purchase.new()
-	p.tag = _buy_step(n, p)
+	p.tag = _buy_step(n, p, mode)
 	return p if p.tag != "" else null
 
 
 ## Führt den Kauf aus und liefert die Kennung ("" = nicht möglich); Stückzahl in [param p].
-func _buy_step(n: SkillNode, p: Purchase) -> String:
+func _buy_step(n: SkillNode, p: Purchase, mode: int) -> String:
 	var tag: String = ""
 	match n.kind:
 		KIND_PRODUCER:
-			p.count = shop.buy_producer(n.refs[0])
+			p.count = shop.buy_producer(n.refs[0], mode)
 			tag = "producer:" + n.refs[0] if p.count > 0 else ""
 		KIND_RANK, KIND_UPGRADE:
 			var next: String = ""

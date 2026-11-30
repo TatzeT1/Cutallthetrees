@@ -1,6 +1,6 @@
 // Boden der Ego-Welt (M3 Teil B, Cartoon-Look M5): Waldboden, Rodungsfläche und
-// Kronendach-Impostor über alle Größenordnungen, stilisierter Amazonas-Umriss mit Flüssen,
-// Savanne, Anden, Atlantik. Das Rodungsmuster ist dieselbe Formel wie ClearingPattern.gain()
+// Kronendach-Impostor über alle Größenordnungen; seit der kompakten Welt (M5.5b Teil 3) ein
+// Konzessionsgebiet mit Nachwuchs-Plantagen, Werkssiedlung und Bergwald ringsum. Das Rodungsmuster ist dieselbe Formel wie ClearingPattern.gain()
 // (src/core/clearing_pattern.gd); diese Parameter setzt ForestRenderer aus shader_params(),
 // alle Farben aus Palette.ground_shader_params() (src/core/palette.gd).
 //
@@ -57,6 +57,11 @@ uniform vec2 detail_fade = vec2(0.3, 0.85);
 uniform vec2 outline_blend = vec2(0.004, 0.4);
 // Rodungsradius ρ(gefällt + Start-Lichtung) in Metern.
 uniform float clear_radius = 8.0;
+// Nachwuchs (M5.5b Teil 3, Concession.plant_bounds als Radien): Plantage bei eff ≤ x und bei
+// y < eff ≤ z; −1 = Bereich leer.
+uniform vec3 plant_radii = vec3(-1.0);
+// Betriebsgelände um das Basislager: dort wächst nie etwas nach (Radius, Concession.keep).
+uniform float plant_keep = 0.0;
 // Frisch geschlagener Saum an der Front (M5.5 Teil 4, Konzept 5.3): 1–2 Bildpunkte heller,
 // nur aus der Höhe, damit die Bewegung der Front auch aus 5 km sichtbar ist.
 uniform float front_seam = 1.0;
@@ -414,61 +419,33 @@ vec3 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d, vec2 
 	return mix(soil, field, later * 0.8);
 }
 
-// Außerhalb des Regenwalds: Atlantik (Nordosten) mit Tiefenstufen, Brandung und Strand,
-// Anden (Westen) mit Schneegipfeln, sonst Savanne in zwei Tönen.
+// Außerhalb des Konzessionsgebiets (kompakte Welt, M5.5b Teil 3): Bergwald und Hochweiden
+// der Nachbarkonzessionen in zwei Tönen; Fels und Schnee zeichnen die Höhenstufen darüber.
 vec3 outside(vec2 p, float th, float dout, float px) {
-	float ra = amazon_radius;
-	float n = vnoise(p / 40000.0);
-	float sw = clamp(px / 30000.0, 0.02, 0.1);
-	float sv = vnoise(p / 120000.0 + 2.0) * 0.7 + lnoise(p, 30000.0, px) * 0.3;
-	vec3 sav = mix(col_savanna, col_savanna_dry, aastep(0.52, sv, sw));
-	sav *= mix(0.95, 1.05, aastep(0.5, lnoise(p, 9000.0, px), 0.08));
-	float west = smoothstep(2.35, 2.75, abs(th));
-	if (west > 0.0) {
-		float ridge = 1.0 - abs(vnoise(p / 26000.0) * 2.0 - 1.0);
-		float band = smoothstep(0.02 * ra, 0.08 * ra, dout) * (1.0 - smoothstep(0.22 * ra, 0.35 * ra, dout));
-		vec3 rock = mix(col_rock * 0.85, col_rock * 1.12, aastep(0.55, ridge, 0.05));
-		rock = mix(rock, col_snow, aastep(0.82, ridge, 0.03) * band);
-		sav = mix(sav, rock, band * west);
-	}
-	float east = smoothstep(-1.95, -1.6, th) * (1.0 - smoothstep(0.05, 0.4, th));
-	float coast = 0.04 * ra * (0.6 + 0.8 * n);
-	float cw = max(px * 0.8, 600.0);
-	float sea = aastep(coast, dout, cw) * east;
-	// Tiefenstufen: flach türkis, dann mittel, dann tiefblau.
-	float depth = (dout - coast) / (0.12 * ra);
-	vec3 ocean = mix(col_ocean_shallow, mix(col_ocean_shallow, col_ocean, 0.55), aastep(0.12, depth, 0.02));
-	ocean = mix(ocean, col_ocean, aastep(0.4, depth, 0.03));
-	// Brandung als heller Saum vor der Küste, dahinter ein Strandstreifen.
-	float surf = line_mask(abs(dout - coast - 2500.0), 1800.0, px) * east;
-	ocean = mix(ocean, col_surf, surf * 0.8);
-	float beach = line_mask(abs(dout - coast + 1500.0), 2400.0, px) * east * (1.0 - sea);
-	sav = mix(sav, col_soy, beach * 0.7);
-	return mix(sav, ocean, sea);
+	float n = lnoise(p, 900.0, px) * 0.6 + lnoise(p + 3.3, 260.0, px) * 0.4;
+	float sw = clamp(px / 260.0, 0.02, 0.12);
+	vec3 wood = mix(col_cloud_forest, col_leaf_deep, 0.45);
+	vec3 meadow = mix(col_alpine, col_savanna, 0.35);
+	vec3 c = mix(wood, meadow, aastep(0.58, n, sw));
+	return mix(c, c * 1.06, aastep(0.5, lnoise(p - 7.1, 120.0, px), 0.08) * 0.5);
+}
+
+// Nachwuchs (M5.5b Teil 3): Plantage in Reihen (4 × 3,5 m), Kronen wachsen mit [param grow];
+// kleiner als ein paar Bildpunkte die mittlere Bedeckung.
+vec3 plantation(vec2 p, float px, vec3 bare, float grow) {
+	vec2 q = vec2(dot(p, vec2(0.8, 0.6)), dot(p, vec2(-0.6, 0.8)));
+	vec2 cell = vec2(abs(fract(q.x / 3.5) - 0.5) * 3.5, abs(fract(q.y / 4.0) - 0.5) * 4.0);
+	float r = mix(0.35, 1.75, grow);
+	float w = max(px * 0.5, 0.05);
+	float crown = 1.0 - smoothstep(r - w, r + w, length(cell));
+	float cover = clamp(PI * r * r / 14.0, 0.0, 1.0);
+	float m = mix(cover, crown, lod_vis(px, 3.5));
+	vec3 leaf = mix(col_leaf_light, col_pasture, 0.35) * mix(0.9, 1.06, aastep(0.5, lnoise(p, 40.0, px), 0.1));
+	return mix(bare * 0.92, leaf, m);
 }
 
 float river_mask(float dist, float width, float px) {
 	return line_mask(dist, width, px);
-}
-
-// Amazonas mit zwei Nebenflüssen (stilisiert, weit weg von der Mitte).
-float rivers(vec2 p, float px) {
-	float ra = amazon_radius;
-	float zr = -0.2 * ra + 0.05 * ra * sin(p.x / (0.25 * ra) + 1.3) + 0.012 * ra * sin(p.x / (0.05 * ra));
-	float m = 0.0;
-	if (p.x > -1.25 * ra && p.x < 1.9 * ra) {
-		float width = mix(2500.0, 9000.0, smoothstep(-ra, ra, p.x));
-		m = river_mask(abs(p.y - zr) * 0.97, width, px);
-	}
-	if (p.y > zr && p.y < 0.62 * ra) {
-		float xm = -0.28 * ra + 0.18 * p.y + 0.03 * ra * sin(p.y / (0.08 * ra));
-		m = max(m, river_mask(abs(p.x - xm) * 0.98, 2200.0, px));
-	}
-	if (p.y < zr && p.y > -0.62 * ra) {
-		float xn = -0.45 * ra - 0.3 * (p.y + 0.2 * ra) + 0.02 * ra * sin(p.y / (0.06 * ra));
-		m = max(m, river_mask(abs(p.x - xn) * 0.96, 2000.0, px));
-	}
-	return m;
 }
 
 void vertex() {
@@ -517,6 +494,14 @@ void fragment() {
 			discard;
 		}
 	}
+	// Glattes Ufer (Konzept 0c.7): Nahe am Wasserspiegel entscheidet die Höhe je Bildpunkt statt
+	// der Netz-Dreiecke. Liegt sie unter Wasser, fällt der Boden weg und der Wasserspiegel (der
+	// seinerseits über Land verworfen wird) zeigt die Uferlinie als glatte Kurve.
+	if (clip_mode > 0.5 && terrain_enabled > 0.5 && abs(ground_h - terrain_water_level) < 2.5) {
+		if (terrain_height(world_pos.xz) < terrain_water_level) {
+			discard;
+		}
+	}
 	// Weltkoordinate (gleitender Render-Ursprung, M5.5).
 	vec2 p = world_pos.xz + world_origin;
 	float r_cam = length(world_pos.xz - CAMERA_POSITION_WORLD.xz);
@@ -550,6 +535,10 @@ void fragment() {
 		float ew = max(fwidth(eff), 1e-5);
 		// s > 0: Wald, s < 0: gerodet (in Bildpunkten).
 		float s = (eff - clear_radius) / ew;
+		// Werkssiedlung (vorgebaut, M5.5b Teil 3): nie Wald, gemähter Rasen.
+		vec2 qd = abs(p - terrain_pad.xy) - terrain_pad.zw;
+		float in_pad = 1.0 - smoothstep(0.0, 6.0, max(qd.x, qd.y));
+		s = mix(s, -10.0, in_pad);
 		// Entfernung relativ zur Front ohne Straßen-Vorsprung (sonst Geisterstreifen).
 		float q = r / max(clear_radius, 1e-3);
 		vec3 forest = r_cam < trees_radius ? forest_floor(p, px, lum.r) : canopy(p, px);
@@ -562,6 +551,23 @@ void fragment() {
 		bare = mix(bare, bare * 0.78, rd.y);
 		bare = mix(bare, col_road, rd.x * 0.85);
 		bare = mix(bare, col_soil * 0.95, rd.z * 0.6);
+		float pl = 0.0;
+		float grow = 0.0;
+		if (plant_radii.x >= 0.0 && eff <= plant_radii.x && eff > plant_keep) {
+			pl = 1.0;
+			grow = clamp((plant_radii.x - eff) / (plant_radii.x * 0.15 + 40.0), 0.0, 1.0);
+		}
+		if (plant_radii.y >= 0.0 && eff > plant_radii.y && eff <= plant_radii.z) {
+			pl = 1.0;
+			grow = clamp((plant_radii.z - eff) / (plant_radii.z * 0.15 + 40.0), 0.0, 1.0);
+		}
+		pl *= 1.0 - in_pad;
+		if (pl > 0.0) {
+			// Nah stehen die 3D-Bäume des Nachwuchses: darunter nur dunklerer Boden.
+			vec3 under = mix(bare, col_floor * 1.15, 0.45 * grow);
+			bare = mix(bare, r_cam < trees_radius ? under : plantation(p, px, bare, grow), pl);
+		}
+		bare = mix(bare, col_pasture * lum.g, in_pad * 0.85);
 		// Schatten des Waldrands (bis ~8 m bzw. 2 Bildpunkte), kühl getönt.
 		float shadow = max(1.0 - smoothstep(0.0, 8.0, dist_m), 1.0 - smoothstep(0.5, 2.5, -s));
 		bare = mix(bare, bare * toon_shadow_tint * 0.75, 0.6 * shadow * step(s, 0.0));
@@ -572,7 +578,6 @@ void fragment() {
 		float to_edge = (orad - r) / max(px, 1.0);
 		col = mix(col, outside(p, th, 0.0, px), (1.0 - smoothstep(0.0, 3.0, to_edge)) * 0.5);
 	}
-	col = mix(col, col_river, rivers(p, px));
 	// Höhenstufen (Nachtrag 6.1b): Bergnebelwald dunkler und bläulich, über der Baumgrenze
 	// Hochgras mit Felsflecken, darüber Schnee (weiß-bläulich, nicht an Steilwänden).
 	float steep = clip_mode > 0.5 ? 1.0 - smoothstep(0.74, 0.82, wn.y) : 0.0;
@@ -601,13 +606,20 @@ void fragment() {
 				rl = mix(1.0, luma_steps(t3), 1.0 - smoothstep(150.0, 400.0, cam_d));
 			}
 			// Waagerechte Gesteinsbänder, ausgeblendet, sobald sie kleiner als ein paar Bildpunkte sind.
+			// Bergkranz grau (Gebirgsfels), Tafelberg und Ufer Sandstein (kompakte Welt).
+			float mgray = smoothstep(0.02, 0.2, terrain_mountain_mask(terrain_ring_ratio(p, length(p))));
 			float band = aastep(0.5, fract(ground_h / 23.0 + vnoise(p / 90.0) * 0.35), 0.03);
-			band = mix(0.5, band, lod_vis(px, 23.0));
-			vec3 stone = mix(col_cliff, col_mountain_rock, smoothstep(600.0, 900.0, ground_h));
+			band = mix(0.5, band, lod_vis(px, 23.0) * (1.0 - mgray * 0.8));
+			vec3 stone = mix(col_cliff, col_mountain_rock, max(mgray, smoothstep(600.0, 900.0, ground_h)));
 			vec3 rock = stone * mix(0.84, 1.06, band) * rl;
+			// Gebirge: Felsflecken statt Bändern, Schnee auch an steilen Graten.
+			rock *= mix(1.0, mix(0.88, 1.08, aastep(0.5, lnoise(p, 140.0, px), 0.1)), mgray);
+			float msnow = smoothstep(terrain_zones.z - 60.0, terrain_zones.z + 60.0,
+				ground_h + (vnoise(p / 300.0) - 0.5) * 300.0) * mgray;
+			rock = mix(rock, col_snow * 0.97, msnow * 0.9);
 			// Wasserfälle an Tafelberg-Wänden: senkrechte, fließende Streifen auf einer Linie je
 			// 260-m-Zelle (stilisiert wie im Guayana-Hochland).
-			if (ground_h > 60.0 && ground_h < 800.0) {
+			if (ground_h > 60.0 && ground_h < 800.0 && terrain_mesa(p, 0.0) > 0.02) {
 				vec2 fc = floor(p / 260.0);
 				if (hash12(fc + 71.0) < 0.45) {
 					vec2 c = (fc + 0.5 + (hash22(fc) - 0.5) * 0.5) * 260.0;
@@ -633,9 +645,9 @@ void fragment() {
 	if (terrain_enabled > 0.5) {
 		float lake = clip_mode > 0.5 ? 1.0 - smoothstep(terrain_water_level - 0.4, terrain_water_level + 0.05, ground_h) : 0.0;
 		float edge = terrain_river_edge_at(world_pos.xz);
-		// Linie mit mindestens einem Bildpunkt Breite (mittlere Flussbreite 45 m), aus großer Höhe
+		// Linie mit mindestens einem Bildpunkt Breite (mittlere Flussbreite 28 m), aus großer Höhe
 		// schwächer, damit das Flussnetz nicht als Gitter aufdrängt.
-		float river = line_mask(max(edge + 22.5, 0.0), 45.0, px) * clamp(150.0 / px, 0.0, 1.0);
+		float river = line_mask(max(edge + 14.0, 0.0), 28.0, px) * clamp(150.0 / px, 0.0, 1.0);
 		float wet = max(lake, river);
 		if (wet > 0.001) {
 			col = mix(col, mix(col_river, col_lake, 0.45), wet);

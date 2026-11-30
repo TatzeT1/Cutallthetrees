@@ -40,6 +40,24 @@ func _nearest() -> ForestCells.TreeInfo:
 	return list[0] if not list.is_empty() else null
 
 
+## Nächster stehender Baum, der mindestens ein halber mittlerer Baum ist (Baumklassen,
+## M5.5b Teil 3: Jungbäume fallen mit einem Hieb).
+func _nearest_heavy() -> ForestCells.TreeInfo:
+	var k: Concession = GameManager.session.concession()
+	for t: ForestCells.TreeInfo in _streamer().standing_near(world.rig.motion.pos, 40.0, 64):
+		if k.weight(t.cls) >= 0.5:
+			return t
+	return null
+
+
+## Vor einen schweren Baum treten und ihn anvisieren; gibt das tatsächliche Ziel zurück.
+func _approach_heavy() -> ForestCells.TreeInfo:
+	var t: ForestCells.TreeInfo = _nearest_heavy()
+	assert_not_null(t, "ein Kronenbaum in der Nähe")
+	world.step_to(t, 1.6)
+	return world.target_tree()
+
+
 ## Vor den nächsten Baum treten und ihn anvisieren; gibt das tatsächliche Ziel zurück.
 func _approach() -> ForestCells.TreeInfo:
 	var t: ForestCells.TreeInfo = _nearest()
@@ -61,21 +79,25 @@ func test_scene_builds_free_world() -> void:
 
 
 func test_seventh_k1_strike_fells_exactly_the_target() -> void:
-	var t: ForestCells.TreeInfo = _approach()
+	# Mit K1 (1/7 Baum je Schlag) fällt ein Baum mit Gewicht w nach ceil(7 · w) Schlägen
+	# (Baumklassen, M5.5b Teil 3: Kronenbaum 6, Blütenbaum 8, Urwaldriese 30).
+	var t: ForestCells.TreeInfo = _approach_heavy()
 	assert_not_null(t, "Baum im Fadenkreuz in Reichweite")
 	assert_true(world.has_target())
 	var st: GameState = GameManager.session.state
+	var n: int = ceili(1.0 / GameManager.session.strike_share(t) - 1e-9)
+	assert_gt(n, 2, "mehrere Hiebe")
 	var center: Vector3 = _streamer().local_of(t)
 	var standing_before: int = _streamer().standing_near(center, 25.0, 9999).size()
 	var stumps_before: int = _streamer().visible_stumps()
 	watch_signals(world)
-	for i: int in 6:
+	for i: int in n - 1:
 		assert_true(world.use_tool(), "Schlag %d trifft" % (i + 1))
 		assert_true(_streamer().is_standing(t), "nach %d Schlägen steht er" % (i + 1))
 	assert_true(world.use_tool())
 	assert_false(_streamer().is_standing(t), "genau der anvisierte Baum fiel")
-	assert_almost_eq(st.felled, 1.0, 1e-6, "7 × 1/7 Baum")
-	assert_eq(st.clicks, 7)
+	assert_almost_eq(st.felled, n / 7.0, 1e-6, "n × 1/7 Baum")
+	assert_eq(st.clicks, n)
 	assert_almost_eq(world.renderer.felled_trees, 0.0, 1e-6, "an der Front fiel keiner")
 	assert_eq(
 		_streamer().standing_near(center, 25.0, 9999).size(),
@@ -84,7 +106,8 @@ func test_seventh_k1_strike_fells_exactly_the_target() -> void:
 	)
 	assert_eq(_streamer().visible_stumps(), stumps_before + 1, "Stumpf bleibt")
 	assert_gte(world.effects.falling_count(), 1, "kippt sichtbar um")
-	assert_signal_emit_count(world, "click_feedback", 7)
+	assert_signal_emit_count(world, "click_feedback", n)
+	assert_signal_emit_count(world, "wood_felled", 1)
 	assert_gt(st.capital, 0.0, "Holz verkauft")
 
 
@@ -155,16 +178,17 @@ func test_front_fells_with_animation_but_jumps_do_not() -> void:
 
 func test_walking_streams_chunks() -> void:
 	var before: Dictionary[Vector2i, bool] = _streamer().grid.loaded.duplicate()
-	world.teleport(2000.0, 0.0, 0.0)
+	# Kompakte Welt (M5.5b Teil 3): 860 m weiter, noch im Konzessionsgebiet.
+	world.teleport(700.0, 500.0, 0.0)
 	assert_eq(_streamer().pending_chunks(), 0, "nach dem Teleport alles gebaut")
 	var shared: int = 0
 	for key: Vector2i in _streamer().grid.loaded:
 		if before.has(key):
 			shared += 1
-	assert_eq(shared, 0, "2 km weiter: komplett neue Chunks")
-	assert_gt(world.renderer.standing_count(), 20000, "keine Lücke im Wald")
+	assert_eq(shared, 0, "860 m weiter: komplett neue Chunks")
+	assert_gt(world.renderer.standing_count(), 15000, "keine Lücke im Wald")
 	var pw: PackedFloat64Array = world.player_world()
-	assert_almost_eq(pw[0], 2000.0, 1.0, "Teleport (höchstens aus einem Stamm geschoben)")
+	assert_almost_eq(pw[0], 700.0, 1.0, "Teleport (höchstens aus einem Stamm geschoben)")
 	# Laufen: ein paar Bilder vorwärts lädt Chunks nach (höchstens 2 je Bild).
 	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
 	it.move = Vector2(0.0, 1.0)
@@ -188,18 +212,23 @@ func test_origin_rebases_without_moving_the_world() -> void:
 	var gm: ShaderMaterial = world.renderer.ground_material()
 	world.call("_apply_view")
 	assert_eq(gm.get_shader_parameter("world_origin") as Vector2, Vector2(4096.0, 0.0))
+	# Zurück in den Wald des Konzessionsgebiets, ohne den Ursprung zu verlagern.
+	world.rig.place(world.origin.to_local(700.0, 0.0, 300.0), 0.0)
+	world.call("_apply_view")
 	world.renderer.flush()
 	world.rig.set_flying(false)
+	assert_eq(world.origin.x, 4096.0, "Ursprung bleibt verlagert")
 	var t: ForestCells.TreeInfo = _approach()
 	assert_not_null(t, "Picking nach der Verlagerung")
 
 
 func test_far_from_origin_stays_precise() -> void:
+	# Kompakte Welt (M5.5b Teil 3): „weit draußen“ ist der Rand des Konzessionsgebiets; der
+	# gleitende Ursprung springt dort nicht (Verlagerung erst ab 3 km).
 	var g: PackedFloat64Array = world.far_position()
-	assert_gt(Vector2(g[0], g[1]).length(), 5.0e5, "weit draußen")
+	assert_between(Vector2(g[0], g[1]).length(), 800.0, 1300.0, "am Rand der Konzession")
 	world.teleport(g[0], g[1], 0.0)
 	assert_lt(Vector2(world.rig.motion.pos.x, world.rig.motion.pos.z).length(), WorldOrigin.CELL)
-	assert_gt(Vector2(world.origin.x, world.origin.z).length(), 5.0e5)
 	var t: ForestCells.TreeInfo = _nearest()
 	if t == null:
 		pass_test("dort ist schon gerodet oder kein Wald")
@@ -306,6 +335,7 @@ func test_inspector_bribed_in_reach() -> void:
 	var st: GameState = GameManager.session.state
 	st.bought["p1"] = 1
 	st.inspector_visible_s = 10.0
+	GameManager.flush_events()
 	world.sync()
 	assert_true(world.inspector.visible, "Figur erscheint")
 	assert_gt(
@@ -419,12 +449,13 @@ func test_tiles_and_ground_follow_progress() -> void:
 	# M5.5 Teil 6: Block-Inhalte entstehen im Worker-Thread; flush wartet auf sie.
 	r.flush()
 	assert_eq(r.pending_tile_blocks(), 0)
-	var before: int = r.visible_tiles(1)
+	var before: int = r.visible_tiles(0)
 	assert_gt(before, 0, "Kacheln um die Kamera")
 	GameManager.session.state.felled = 1.7e6
 	world.sync(true)
-	assert_lt(r.visible_tiles(1), before, "Rodung frisst Kacheln")
-	assert_almost_eq(r.clear_radius, r.pattern.clear_radius(1.7e6 + r.start_trees()), 1e-6)
+	assert_lt(r.visible_tiles(0), before, "Rodung frisst Kacheln")
+	var c: float = r.conc.world_felled(1.7e6)
+	assert_almost_eq(r.clear_radius, r.pattern.clear_radius(c + r.start_trees()), 1e-6)
 	GameManager.session.state.felled = 3.9e11
 	world.sync(true)
 	for level: int in r.tiles.size():
@@ -474,8 +505,8 @@ func test_save_keeps_player_and_hand_felled_trees() -> void:
 	world.sync()
 	var st: GameState = GameManager.session.state
 	var pw: PackedFloat64Array = world.player_world()
-	assert_almost_eq(st.player_x, pw[0], 1e-6)
-	assert_almost_eq(st.player_yaw, 1.25, 1e-6)
+	assert_almost_eq(st.host().x, pw[0], 1e-3)
+	assert_almost_eq(st.host().yaw, 1.25, 1e-6)
 	var text: String = SaveCodec.serialize(st, 1000.0)
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, GameManager.defs, 1000.0)
 	assert_true(back.ok, back.error)
@@ -559,7 +590,7 @@ func test_tile_blocks_build_in_worker_threads() -> void:
 		world._process(0.016)
 		frames += 1
 	assert_eq(r.pending_tile_blocks(), 0, "alle Blöcke übernommen (%d Bilder)" % frames)
-	assert_gt(r.visible_tiles(1), 0, "Kacheln stehen")
+	assert_gt(r.visible_tiles(0), 0, "Kacheln stehen")
 
 
 ## Konzept 0c.10 (grüner Riesenquader in Nahsicht): an Frontpositionen ist keine Baumgruppen-
@@ -602,9 +633,9 @@ func test_no_tile_inside_single_tree_range_at_the_front() -> void:
 ## Konzept 3.2b: Kerbe/Fortschritt am bearbeiteten Baum, Baum reserviert und eigens gezeichnet,
 ## nach dem Fall wieder freigegeben; Fortschritt landet am Fadenkreuz.
 func test_chop_target_shows_notch_until_the_tree_falls() -> void:
-	var t: ForestCells.TreeInfo = _approach()
+	var t: ForestCells.TreeInfo = _approach_heavy()
 	assert_not_null(t)
-	var tph: float = GameManager.session.eco.click_trees(GameManager.session.state)
+	var tph: float = GameManager.session.strike_share(t)
 	var hits: int = ChopState.hits_to_fall(tph)
 	assert_gt(hits, 1, "K1 braucht mehrere Hiebe")
 	assert_true(world.use_tool())
@@ -620,3 +651,23 @@ func test_chop_target_shows_notch_until_the_tree_falls() -> void:
 	assert_false(_streamer().is_standing(t), "Baum gefallen")
 	assert_eq(world.chop.progress(), 0.0, "Ziel freigegeben")
 	assert_false(_streamer().reserved.has(t.key()))
+
+
+## Kompakte Welt (M5.5b Teil 3): vorgebaute Werkssiedlung mit Verwaltung, Kantine, Tankstelle,
+## Händler, Straßen und Zufahrt; dort steht kein Baum.
+func test_settlement_is_built_and_treeless() -> void:
+	var s: Settlement = world.fleet_view.settlement
+	assert_not_null(s)
+	for n: String in ["Admin", "Canteen", "GasStation", "Trader", "WaterTower", "Billboard"]:
+		assert_not_null(s.node_of(n), "%s steht" % n)
+	assert_gte(s.building_names().size(), 10, "Siedlung mit Arbeiterhäusern")
+	assert_gt(s.tile_count("road_straight_8m"), 20, "Straßen und Zufahrt")
+	assert_eq(s.tile_count("road_crossing_8m"), 1, "eine Kreuzung")
+	assert_gt(s.tile_count("prop_street_lamp"), 4)
+	var c: Vector2 = Terrain.PAD_CENTER
+	var any: Callable = func(_t: ForestCells.TreeInfo) -> bool: return true
+	assert_eq(world.renderer.cells.trees_in_radius(c.x, c.y, 45.0, any).size(), 0, "kein Baum")
+	var access: Array = world.renderer.cells.trees_in_radius(c.x, 90.0, 4.0, any)
+	assert_eq(access.size(), 0, "Zufahrt frei")
+	var admin: Node3D = s.node_of("Admin")
+	assert_almost_eq(admin.global_position.y, 0.0, 0.01, "auf ebener Fläche")

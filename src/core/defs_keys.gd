@@ -50,4 +50,7 @@ static func collect(d: Defs) -> PackedStringArray:
 		keys.append(t.key)
 	for v: DefsVehicles.VehicleDef in d.vehicles:
 		keys.append_array([v.name_key, v.desc_key])
+	for c: DefsWorld.TreeClassDef in d.world.tree_classes:
+		if c.name_key != "":
+			keys.append(c.name_key)
 	return keys

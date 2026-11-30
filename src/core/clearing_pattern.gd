@@ -46,14 +46,19 @@ const BRANCH_LENGTH: float = 0.5
 const WAVES: Array[Vector3] = [
 	Vector3(0.09, 3.0, 0.8), Vector3(0.06, 5.0, -1.6), Vector3(0.035, 11.0, 2.4)
 ]
-## Umriss: Harmonische (Amplitude, Ordnung, Phase); x = Osten, z = Süden.
+## Umriss: Harmonische (Amplitude, Ordnung, Phase); x = Osten, z = Süden. Seit der kompakten
+## Welt (M5.5b Teil 3) ein flacher, unregelmäßiger Talkessel statt des Amazonas-Umrisses: der
+## Rand bleibt innerhalb von ±12 % des mittleren Radius, damit der Bergkranz des Geländes
+## ([Terrain]) ihn überall umschließt.
 const OUTLINE: Array[Vector3] = [
-	Vector3(0.17, 2.0, 0.15),
-	Vector3(0.09, 1.0, 3.3),
-	Vector3(0.07, 3.0, 0.9),
-	Vector3(0.05, 4.0, 2.1),
-	Vector3(0.03, 6.0, 0.4),
+	Vector3(0.05, 2.0, 0.15),
+	Vector3(0.035, 3.0, 0.9),
+	Vector3(0.02, 5.0, 2.1),
+	Vector3(0.012, 7.0, 0.4),
+	Vector3(0.0, 9.0, 0.0),
 ]
+## Größte relative Auslenkung des Umrisses (Summe der Amplituden, vor der Normierung).
+const OUTLINE_MAX: float = 0.117
 ## Ab diesem Anteil von R_A verschwinden Straßen und Wellen, ab [constant DETAIL_FADE_END]
 ## gilt nur noch der Umriss.
 const DETAIL_FADE_START: float = 0.3

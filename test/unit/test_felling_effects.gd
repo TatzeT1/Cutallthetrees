@@ -9,7 +9,7 @@ func before_all() -> void:
 
 
 func _tree_mesh() -> Mesh:
-	return AssetMeshes.mesh_for("tree_mid_a", map)
+	return AssetMeshes.mesh_for("tree_canopy_a_mid", map)
 
 
 func test_tree_falls_bounces_and_vanishes() -> void:
@@ -96,6 +96,15 @@ func test_held_tool_levels_swing_and_wobble() -> void:
 	tool.set_level(3)
 	assert_eq(tool.style, ToolSwing.Style.SAW)
 	assert_not_null(tool.find_child("Saw", true, false), "Motorsäge")
+	# M5.5b: eigene Motorsäge, beim Sägen läuft „Cut“, sonst „Idle“.
+	var saw_ap: AnimationPlayer = (
+		tool.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	)
+	tool.advance(0.01, 0.0, 0.0)
+	assert_eq(saw_ap.current_animation, "Idle")
+	tool.swing()
+	tool.advance(0.01, 0.0, 0.0)
+	assert_eq(saw_ap.current_animation, "Cut", "Kette läuft beim Sägen")
 	tool.set_level(99)
 	assert_eq(tool.level, ToolModels.LEVELS - 1, "begrenzt")
 	tool.seek_swing(ToolSwing.SAW_DURATION * 0.5)

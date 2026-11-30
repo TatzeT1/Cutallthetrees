@@ -2094,5 +2094,54 @@
       "tool_reach": 600000.0,
       "tool_upgrade": "p9_click"
     }
-  ]
+  ],
+  "_world_doc": "Kompakte Welt (M5.5b Teil 3, FREIE_WELT 0d): Konzessionsgebiet mit concession_trees Bäumen (Fläche bei 70.000 Bäumen/km²). Ein Weltbaum steht für N Statistik-Bäume (Konzernstatistik, N steigt mit dem Fortschritt). rotations = Rodungen bis zum Ende (Erstrodung plus Nachwuchs-Rotationen); Nachwuchs beginnt regrow_delay (Anteil einer Rodung) hinter der Front, wächst in regrow_growth und ist ab chop_min_growth fällbar; die ersten regrow_keep_trees Bäume um das Basislager (Betriebsgelände) wachsen nie nach. tree_classes: Holzwert in Festmetern, Anteil, Preisaufschlag (Edelholz). expansion_trees: vorbereitet für die Konzessions-Erweiterung per Skill (0 = aus; folgt in M6). log_yard_piles: Holzlager am Basislager, Stapel 1..3 ab diesen Anteilen des Weltfortschritts (gefällt in der Welt / alle Rotationen).",
+  "world": {
+    "concession_trees": 280000,
+    "rotations": 3,
+    "regrow_delay": 0.3,
+    "regrow_growth": 0.25,
+    "chop_min_growth": 0.35,
+    "regrow_keep_trees": 12000,
+    "plantation_class": "young",
+    "expansion_trees": 0,
+    "log_yard_piles": [0.02, 0.2, 0.6],
+    "tree_classes": [
+      {
+        "id": "young",
+        "name_key": "TREE_CLASS_YOUNG",
+        "volume_m3": 0.3,
+        "share": 0.12,
+        "price_factor": 1.0
+      },
+      {
+        "id": "canopy",
+        "name_key": "TREE_CLASS_CANOPY",
+        "volume_m3": 1.8,
+        "share": 0.54,
+        "price_factor": 1.0
+      },
+      {
+        "id": "emergent",
+        "name_key": "TREE_CLASS_EMERGENT",
+        "volume_m3": 9.0,
+        "share": 0.08,
+        "price_factor": 1.0
+      },
+      {
+        "id": "palm",
+        "name_key": "TREE_CLASS_PALM",
+        "volume_m3": 0.9,
+        "share": 0.16,
+        "price_factor": 1.3
+      },
+      {
+        "id": "blossom",
+        "name_key": "TREE_CLASS_BLOSSOM",
+        "volume_m3": 2.4,
+        "share": 0.1,
+        "price_factor": 1.6
+      }
+    ]
+  }
 }

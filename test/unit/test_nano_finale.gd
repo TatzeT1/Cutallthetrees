@@ -239,13 +239,12 @@ func test_session_reports_finale_start_once() -> void:
 	var session: GameSession = GameSession.new(defs, s, 3)
 	s.bought["p4"] = 1
 	var r: GameSession.AdvanceResult = session.advance(0.2)
-	assert_true(r.finale_started)
+	assert_true(r.has(GameEvent.FINALE_STARTED))
 	r = session.advance(0.2)
-	assert_false(r.finale_started, "nur einmal")
-	assert_false(session.poll_finale_start())
+	assert_false(r.has(GameEvent.FINALE_STARTED), "nur einmal")
 	# Ein geladener Stand mit laufendem Finale meldet den Beginn nicht noch einmal.
 	var again: GameSession = GameSession.new(defs, s.copy(), 3)
-	assert_false(again.advance(0.2).finale_started)
+	assert_false(again.advance(0.2).has(GameEvent.FINALE_STARTED))
 
 
 # --- Validator ------------------------------------------------------------------------------

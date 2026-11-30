@@ -3,7 +3,7 @@ extends PanelContainer
 ## Karte „Replikationssteuerung“ im aktiven Nanobot-Finale (Plan 2.6, M4 Teil C): Wärmelast
 ## mit Bändern, Betriebsmodus, Tempo der Replikation, Nanobots im Einsatz und der Button
 ## „Übertakten“. Während der Notabschaltung zeigt sie die Restzeit. Liest den Zustand über
-## [method GameSession.finale]; der Button ruft [method GameManager.overclock].
+## [method GameSession.finale]; der Button ruft Befehl `overclock` ([method GameManager.submit]).
 
 const ICON_NANOBOT: Texture2D = preload("res://assets/icons/nanobot.svg")
 const COLOR_TITLE: Color = Color(0.1, 0.42, 0.48)
@@ -137,4 +137,4 @@ static func percent_text(fmt: NumberFormat, pct: float) -> String:
 
 
 func _on_overclock() -> void:
-	GameManager.overclock()
+	GameManager.submit(GameCommand.overclock())

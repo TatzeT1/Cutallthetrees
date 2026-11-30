@@ -211,10 +211,10 @@ func test_every_vehicle_reaches_its_front_within_three_minutes() -> void:
 	}
 	var stage_start: Dictionary[String, int] = {"bulldozer": 2, "harvester": 3}
 	for id: String in stage_end:
-		var rho: float = Fleet.front_radius(_defs.zoom_stages[stage_end[id] - 1].trees)
+		var rho: float = Fleet.front_radius(_defs, _defs.zoom_stages[stage_end[id] - 1].trees)
 		var t: float = _time_to(id, rho)
 		assert_lte(t, Fleet.APPROACH_MAX_S, "%s: %.0f m in %.0f s" % [id, rho, t])
 	for id: String in stage_start:
-		var rho2: float = Fleet.front_radius(_defs.zoom_stages[stage_start[id] - 1].trees)
+		var rho2: float = Fleet.front_radius(_defs, _defs.zoom_stages[stage_start[id] - 1].trees)
 		var t2: float = _time_to(id, rho2)
 		assert_lte(t2, Fleet.APPROACH_MAX_S, "%s: %.0f m in %.0f s" % [id, rho2, t2])

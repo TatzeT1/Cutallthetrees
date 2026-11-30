@@ -94,8 +94,15 @@ SUITE_POSES=(
   "frei_front_nah|--felled=6e5 --bought=p1:40,p2:20,p3:6 --pose=front"
   "frei_front_p3|--checkpoint=p3 --pose=front --crew=8 --watch=site,30,8,1"
   "frei_front_p5|--checkpoint=p5 --pose=front --crew=8 --watch=site,40,14,1"
-  "frei_fern_1000km|--pose=far --bought=p1:3"
+  # Kompakte Welt (M5.5b Teil 3): am Rand des Konzessionsgebiets vor dem Bergkranz.
+  "frei_konzessionsrand|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=-600,-500,6,45,3"
   "frei_hoehe_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,20,-17.5"
+  # M5.5b (eigene Bäume, Konzept 0b.8): derselbe Wald über 20 m / 60 m / 150 m / 400 m – Nah-,
+  # Mittel- und Fern-Modell und die Fern-Kacheln dürfen keinen Stilbruch zeigen.
+  "baeume_20m|--felled=500 --bought=p1:3 --pose=20,0,1.7,90,2"
+  "baeume_60m|--felled=3000 --bought=p1:3 --pose=40,0,1.7,90,4"
+  "baeume_150m|--felled=6000 --bought=p1:3 --pose=0,0,8,90,0"
+  "baeume_400m|--felled=3.5e4 --bought=p1:3 --pose=0,0,20,90,-2"
   # M5.5 Teil 3 (Fuhrpark): je Fahrzeug aus dem Cockpit, Flugzeuge auf Gipfelhöhe bei passendem
   # Fortschritt (die Rodungsfläche ist im Bild); dazu Basislager mit Fuhrpark, Fahrzeug-Rad,
   # Dienstreise. Ersetzt die Freiflug-Höhen 300 m bis 400 km. Hubschrauber und Orbitalfähre stehen
@@ -106,6 +113,10 @@ SUITE_POSES=(
   "fahrzeug_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-24"
   "fahrzeug_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --pose=0,0,20000,20,-27"
   "fahrzeug_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider --pose=0,0,120000,20,-30"
+  # M5.5b: eigene Fahrzeug- und Gebäudemodelle von außen (Parkplatz, Flugfeld, Landeplatz).
+  "fuhrpark_parkplatz|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-10,34,3.5,42,-8"
+  "fuhrpark_flugfeld|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,120,9,-35,-8"
+  "fuhrpark_heli|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-60,30,4,30,-6"
   "basislager_fuhrpark|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=5,55,14,25,-24"
   "fahrzeug_rad|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --menu=wheel --pose=0,0,1.7,0,-60"
   "dienstreise|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --menu=travel --pose=0,0,1.7,0,-60"
@@ -116,21 +127,32 @@ SUITE_POSES=(
   "crew_tageloehner|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
   "crew_baumfall|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
   "crew_kettensaege|--felled=20000 --bought=p1:20,p2:8 --pose=front --crew=9 --watch=sawyer,4,1.6,1"
-  "crew_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,14,4,1"
+  "crew_harvester|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,22,7,1"
   "crew_drohnen|--felled=2e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:20 --pose=front --crew=10 --watch=drone,45,28,1"
   "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
   "crew_finale|--checkpoint=p10 --finale-heat=0.5 --pose=front --crew=5 --watch=site,20,30,1"
   "crew_widerstand|--event=blockade --felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
-  # M5.5 Teil 2 (Gelände, Seed 20261128; Orte aus tools/terrain_stats.gd, Nachtrag 6.1b):
-  # Hügel und Flusstal, zu Fuß am Hang, See mit Ufer, Flussarm von oben, Fluss durchgehend über
-  # Rodung und Wald, Tafelberg mit Wasserfall, Gebirge mit Schneekappen aus dem Heli, Boden zu Fuß.
+  # M5.5 Teil 2 (Gelände), seit M5.5b Teil 3 kompakte Welt (Seed 20261128, Orte aus
+  # tools/terrain_stats.gd): Hügel, zu Fuß am Hang, See mit Ufer, glatter Fluss von oben (0c.7),
+  # Fluss durch Rodung und Wald, Tafelberg, Bergkranz mit Schneegipfeln aus dem Heli, Boden zu Fuß.
   "gelaende_huegel|--felled=5e5 --bought=p1:3 --pose=-631,642,25,136,-3"
   "gelaende_hang_zu_fuss|--felled=5e5 --bought=p1:3 --pose=-631,642,1.7,136,-7"
-  "gelaende_see|--bought=p1:3 --pose=1201,-303,1.7,-60,-2"
-  "gelaende_fluss_120m|--bought=p1:3 --pose=-300,50,120,90,-60"
-  "gelaende_fluss_rodung|--felled=2e6 --bought=p1:3 --pose=-330,-200,700,180,-22"
-  "gelaende_tafelberg_wasserfall|--felled=6e5 --bought=p1:3 --pose=14177,16895,260,-168,-3"
-  "gelaende_gebirge_heli|--felled=6e5 --bought=p1:3 --pose=70045,-63069,1500,-48,-4"
+  "gelaende_see|--felled=1.5e5 --bought=p1:20,p2:6 --pose=-559,-215,1.7,0,-2"
+  "gelaende_fluss_120m|--bought=p1:3 --pose=-200,-380,120,0,-60"
+  "gelaende_fluss_rodung|--felled=2e6 --bought=p1:3 --pose=0,300,600,0,-30"
+  "gelaende_tafelberg_wasserfall|--felled=6e5 --bought=p1:3 --pose=560,320,40,180,-2"
+  "gelaende_gebirge_heli|--felled=6e5 --bought=p1:3 --pose=0,-700,600,0,-6"
+  # M5.5b Teil 3 (kompakte Welt, FREIE_WELT 0d): Überblick aus dem Hubschrauber, Fluss zu Fuß,
+  # Werkssiedlung, Baumklassen (gefällter Urwaldriese mit Festmetern), nachwachsende Fläche zu
+  # Fuß und von oben, zweite Rotation im Nachwuchs.
+  "kompakt_heli_ueberblick|--felled=3e5 --bought=p1:40,p2:20,p3:6,p4:2 --vehicle=helicopter --pose=0,700,500,0,-28"
+  "kompakt_fluss|--felled=3e5 --bought=p1:3 --pose=101,-370,6,0,-6"
+  "kompakt_siedlung|--bought=p1:3 --pose=40,110,25,180,-20"
+  "kompakt_siedlung_strasse|--bought=p1:3 --pose=-20,206,1.7,-90,0"
+  "kompakt_baumklassen|--felled=3000 --bought=p1:3 --pose=0,0,9,0,-6"
+  "kompakt_nachwuchs|--felled=1e6 --bought=p1:40,p2:20,p3:6 --pose=0,-300,1.7,0,2"
+  "kompakt_nachwuchs_oben|--felled=1e6 --bought=p1:40,p2:20,p3:6 --pose=0,-150,60,0,-25"
+  "kompakt_rotation2|--felled=2e7 --bought=p1:60,p2:40,p3:20,p4:8,p5:2 --pose=0,900,700,0,-30"
   "gelaende_boden_nah|--felled=6000 --bought=p1:20,p2:6 --pose=0,3,1.7,20,-40"
 )
 
@@ -143,6 +165,9 @@ SUITE_STAGES=(
   "faellen_stumpf|--felled=0 --fall=6"
   "werkzeug_stahlaxt_schwung|--felled=500 --tool=2 --swing=0.1 --pose=30,6,1.7,90,0"
   "werkzeug_motorsaege|--felled=500 --tool=3 --pose=30,6,1.7,90,0"
+  # M5.5b-Nacharbeit: rostige Axt (Stufe 1) und Tablet im Cockpit (Abwurf, Press-Moment).
+  "werkzeug_rostige_axt|--felled=500 --tool=1 --pose=30,6,1.7,90,0"
+  "werkzeug_tablet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --swing=0.08 --pose=0,0,900,20,-27"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).

@@ -33,7 +33,8 @@ func _valid_dict() -> Dictionary:
 				"animation": "Gallop",
 			},
 		},
-		"tree_variants": [{"id": "a", "near": "t", "mid": "t", "weight": 1.0, "stretch": [1, 1]}],
+		"tree_variants":
+		[{"id": "a", "near": "t", "mid": "t", "far": "t", "weight": 1.0, "stretch": [1, 1]}],
 		"leaf_tints": ["g"],
 		"bloom_tints": ["g"],
 		"stumps": ["t"],
@@ -64,13 +65,13 @@ func test_all_model_paths_exist_and_are_vendor_assets() -> void:
 
 
 func test_required_roles_present() -> void:
-	for r: String in ["tree_far", "log", "station_solar", "station_antenna"]:
+	for r: String in ["log", "station_solar", "station_antenna"]:
 		assert_true(map.has_role(r), r)
 	for v: AssetMap.TreeVariant in map.tree_variants:
-		assert_true(map.has_role(v.near) and map.has_role(v.mid), v.id)
+		assert_true(map.has_role(v.near) and map.has_role(v.mid) and map.has_role(v.far), v.id)
 		assert_true(v.stretch_min > 0.0 and v.stretch_max >= v.stretch_min)
+		assert_eq(map.role(v.far).mode, "baked")
 	assert_null(map.role("gibt_es_nicht"))
-	assert_eq(map.role("tree_far").mode, "baked")
 	# Blüten nur auf Laubbäumen, nicht auf Palmen oder der kantigen Plateau-Krone.
 	for v: AssetMap.TreeVariant in map.tree_variants:
 		if v.bloom:
@@ -110,6 +111,8 @@ func test_validator_accepts_minimal_and_rejects_errors() -> void:
 		"Tier Tempo": func(d: Dictionary) -> void: d["fleeing_animals"][0]["speed_mps"] = 0,
 		"Tiere fehlen": func(d: Dictionary) -> void: d.erase("fleeing_animals"),
 		"Tier Feld": func(d: Dictionary) -> void: d["fleeing_animals"][0]["fell"] = "braun",
+		"Tönung unbekannt": func(d: Dictionary) -> void: d["roles"]["t"]["tint"] = "bunt",
+		"Fern-Rolle fehlt": func(d: Dictionary) -> void: d["tree_variants"][0]["far"] = "x",
 	}
 	for label: String in cases.keys():
 		var d: Dictionary = _valid_dict().duplicate(true)
@@ -145,7 +148,7 @@ func test_meshes_stay_within_triangle_budget() -> void:
 
 
 func test_meshes_are_normalized_to_role_size() -> void:
-	for role_name: String in ["tree_near_a", "tree_mid_a", "tree_far", "stump_a"]:
+	for role_name: String in ["tree_canopy_a", "tree_canopy_a_mid", "tree_canopy_a_far", "stump_a"]:
 		var r: AssetMap.Role = map.role(role_name)
 		var aabb: AABB = AssetMeshes.mesh_for(role_name, map).get_aabb()
 		assert_almost_eq(aabb.end.y, r.height_m, r.height_m * 0.01, role_name + " Höhe")
@@ -154,7 +157,7 @@ func test_meshes_are_normalized_to_role_size() -> void:
 
 
 func test_baked_mesh_has_one_surface_and_tintable_leaves() -> void:
-	var mesh: ArrayMesh = AssetMeshes.mesh_for("tree_mid_a", map)
+	var mesh: ArrayMesh = AssetMeshes.mesh_for("tree_canopy_a_mid", map)
 	assert_eq(mesh.get_surface_count(), 1, "ein Draw-Call je MultiMesh")
 	var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var tintable: int = 0
@@ -162,16 +165,44 @@ func test_baked_mesh_has_one_surface_and_tintable_leaves() -> void:
 	for c: Color in colors:
 		if c.a > 0.5:
 			tintable += 1
-			assert_eq(c, Color.WHITE, "tönbares Laub ist weiß")
+			assert_true(AssetMeshes.is_leaf_color(c), "tönbar ist nur grünes Laub: %s" % c)
 		else:
 			fixed += 1
+			assert_false(AssetMeshes.is_leaf_color(c), "Stamm bleibt fest: %s" % c)
 	assert_gt(tintable, 0, "Laub tönbar")
 	assert_gt(fixed, 0, "Stamm behält seine Farbe")
-	assert_true(mesh.surface_get_material(0) is ShaderMaterial)
+	var mat: ShaderMaterial = mesh.surface_get_material(0) as ShaderMaterial
+	assert_not_null(mat)
+	var ref: Vector3 = mat.get_shader_parameter("tint_ref")
+	var want: Color = map.tint_ref
+	assert_almost_eq(ref, Vector3(want.r, want.g, want.b), Vector3.ONE * 1e-4, "Bezugsfarbe")
+	# Paket-Modelle (weiß gebacken) tönen ohne Bezugsfarbe.
+	var pkg: ShaderMaterial = AssetMeshes.mesh_for("palm_short", map).surface_get_material(0)
+	var pkg_ref: Vector3 = pkg.get_shader_parameter("tint_ref")
+	assert_eq(pkg_ref, Vector3.ONE)
+
+
+## M5.5b: Nah-, Mittel- und Fern-Modell jeder Art stammen aus derselben Modellfamilie und
+## haben dieselben Maße (gleiche Silhouette, kein Stilbruch beim LOD-Wechsel).
+func test_tree_lod_chain_shares_style_and_size() -> void:
+	for v: AssetMap.TreeVariant in map.tree_variants:
+		var near: AssetMap.Role = map.role(v.near)
+		var base: String = near.model.get_basename()
+		for lod: String in [v.mid, v.far]:
+			var r: AssetMap.Role = map.role(lod)
+			assert_true(r.model.begins_with(base + "_"), "%s aus %s" % [lod, base])
+			assert_eq(r.tint, "palette", lod)
+			assert_almost_eq(r.height_m, near.height_m, 1e-6, lod)
+			assert_almost_eq(r.width_m, near.width_m, near.width_m * 0.12, lod + " Breite")
+		var t_near: int = AssetMeshes.triangle_count(AssetMeshes.mesh_for(v.near, map))
+		var t_mid: int = AssetMeshes.triangle_count(AssetMeshes.mesh_for(v.mid, map))
+		var t_far: int = AssetMeshes.triangle_count(AssetMeshes.mesh_for(v.far, map))
+		assert_true(t_near >= t_mid and t_mid > t_far, "%s: Dreiecke fallen" % v.id)
+		assert_lte(t_far, 60, "%s: Fern-LOD im Budget (Plan 3.4)" % v.id)
 
 
 func test_textured_mesh_keeps_bark_and_recolors_leaves() -> void:
-	var mesh: ArrayMesh = AssetMeshes.mesh_for("tree_near_a", map)
+	var mesh: ArrayMesh = AssetMeshes.build(map.role("bush"), true)
 	assert_eq(mesh.get_surface_count(), 2, "Rinde + Laub")
 	var leaf: int = 0
 	var bark: int = 0
@@ -204,17 +235,17 @@ func test_collect_and_build() -> void:
 
 
 func test_wind_and_animals() -> void:
-	var tree: AssetMap.Role = map.role("tree_near_a")
+	var tree: AssetMap.Role = map.role("tree_canopy_a")
 	assert_gt(tree.sway, 0.0, "Kronen wiegen sich im Wind")
 	assert_eq(map.role("stump_a").sway, 0.0, "Stümpfe stehen still")
-	var mesh: ArrayMesh = AssetMeshes.mesh_for("tree_mid_a", map)
+	var mesh: ArrayMesh = AssetMeshes.mesh_for("tree_canopy_a_mid", map)
 	var mat: ShaderMaterial = mesh.surface_get_material(0) as ShaderMaterial
 	var sway: float = mat.get_shader_parameter("sway")
 	var sway_h: float = mat.get_shader_parameter("sway_height")
-	assert_almost_eq(sway, map.role("tree_mid_a").sway, 1e-6)
+	assert_almost_eq(sway, map.role("tree_canopy_a_mid").sway, 1e-6)
 	assert_almost_eq(sway_h, 12.0, 1e-6)
 	assert_ne(AssetMeshes.baked_material(0.3, 12.0), AssetMeshes.baked_material(), "je Wind eins")
-	var near: ArrayMesh = AssetMeshes.mesh_for("tree_near_a", map)
+	var near: ArrayMesh = AssetMeshes.mesh_for("tree_canopy_a", map)
 	for s: int in near.get_surface_count():
 		var m: ShaderMaterial = near.surface_get_material(s) as ShaderMaterial
 		if m != null:

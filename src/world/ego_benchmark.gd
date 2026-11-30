@@ -120,20 +120,18 @@ func is_finished() -> bool:
 func _apply(sc: BenchmarkRun.Scenario) -> void:
 	if sc == null or not GameManager.is_running():
 		return
-	var st: GameState = GameManager.session.state
-	st.felled = sc.felled
+	GameManager.submit(GameCommand.debug("set_felled", sc.felled))
 	# Schlimmster Fall der Maschinen-Statisten (M5 Teil B): jede Art bei ihrer Höchstzahl.
-	for i: int in EXTRAS_PRODUCERS:
-		st.bought["p%d" % (i + 1)] = EXTRAS_STOCK
+	GameManager.submit(
+		GameCommand.debug("stock_producers", float(EXTRAS_STOCK), str(EXTRAS_PRODUCERS))
+	)
 	world.apply_quality(GraphicsQuality.of(sc.quality))
 	world.rig.set_flying(sc.height > ViewEnvelope.EYE_HEIGHT + 0.01)
 	world.teleport(sc.wx, sc.wz, 0.0)
 	world.rig.set_height(sc.height)
 	world.renderer.set_lod_enabled(sc.lod)
 	if sc.fleet_all:
-		for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
-			if not st.fleet_owned.has(v.id):
-				st.fleet_owned.append(v.id)
+		GameManager.submit(GameCommand.debug("give_vehicles"))
 	world.sync(true)
 	if sc.front:
 		var f: PackedFloat64Array = world.front_position()

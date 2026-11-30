@@ -56,6 +56,8 @@ var quarterly: QuarterlyDef = QuarterlyDef.new()
 var zoom_stages: Array[ZoomStageDef] = []
 ## Fuhrpark (M5.5 Teil 3, optional; [DefsVehicles]).
 var vehicles: Array[DefsVehicles.VehicleDef] = []
+## Kompakte Welt (M5.5b Teil 3, optional; [DefsWorld]).
+var world: DefsWorld.WorldDef = DefsWorld.default_world()
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
@@ -442,6 +444,7 @@ func _parse(data: Dictionary) -> void:
 			"ticker",
 			"quarterly",
 			"vehicles",
+			"world",
 		],
 		""
 	)
@@ -488,6 +491,7 @@ func _parse(data: Dictionary) -> void:
 	if data.has("quarterly"):
 		_parse_quarterly(_req_dict(data, "quarterly", ""), "quarterly")
 	DefsVehicles.parse(self, _opt_list(data, "vehicles", ""))
+	DefsWorld.parse(self, data)
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
 		var zp: String = "zoom_stages[%d]" % zoom_stages.size()
 		_check_keys(e, ["id", "trees"], zp)
@@ -710,6 +714,7 @@ func _validate() -> void:
 	_validate_ticker()
 	_validate_quarterly()
 	DefsVehicles.validate(self)
+	DefsWorld.validate(self)
 
 
 func _validate_tools() -> void:

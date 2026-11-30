@@ -131,6 +131,62 @@ static func build(defs: Defs, state: GameState) -> QuarterlyReport:
 	return r
 
 
+## JSON-taugliche Darstellung (Nutzlast des Ereignisses `report`, [GameEvent]).
+func to_dict() -> Dictionary:
+	var notes: Array = []
+	for k: String in note_keys:
+		notes.append(k)
+	return {
+		"quarter": quarter,
+		"quarter_in_year": quarter_in_year,
+		"year": year,
+		"felled": felled,
+		"area_km2": area_km2,
+		"revenue": revenue,
+		"has_growth": has_growth,
+		"growth": growth,
+		"species_lost": species_lost,
+		"species_lost_total": species_lost_total,
+		"species_total": species_total,
+		"co2_t": co2_t,
+		"felled_total": felled_total,
+		"target": target,
+		"tier": tier,
+		"kind": kind,
+		"headline_key": headline_key,
+		"note_keys": notes,
+		"outlook_key": outlook_key,
+	}
+
+
+## Liest [method to_dict] tolerant zurück.
+static func from_dict(d: Variant) -> QuarterlyReport:
+	var r: QuarterlyReport = QuarterlyReport.new()
+	if typeof(d) != TYPE_DICTIONARY:
+		return r
+	var e: Dictionary = d
+	r.quarter = int(GameEvent.number(e, "quarter"))
+	r.quarter_in_year = int(GameEvent.number(e, "quarter_in_year"))
+	r.year = int(GameEvent.number(e, "year"))
+	r.felled = GameEvent.number(e, "felled")
+	r.area_km2 = GameEvent.number(e, "area_km2")
+	r.revenue = GameEvent.number(e, "revenue")
+	r.has_growth = e.get("has_growth", false) == true
+	r.growth = GameEvent.number(e, "growth")
+	r.species_lost = int(GameEvent.number(e, "species_lost"))
+	r.species_lost_total = int(GameEvent.number(e, "species_lost_total"))
+	r.species_total = int(GameEvent.number(e, "species_total"))
+	r.co2_t = GameEvent.number(e, "co2_t")
+	r.felled_total = GameEvent.number(e, "felled_total")
+	r.target = GameEvent.number(e, "target")
+	r.tier = int(GameEvent.number(e, "tier"))
+	r.kind = GameEvent.text(e, "kind")
+	r.headline_key = GameEvent.text(e, "headline_key")
+	r.note_keys = GameEvent.texts(e, "note_keys")
+	r.outlook_key = GameEvent.text(e, "outlook_key")
+	return r
+
+
 static func _kind(r: QuarterlyReport) -> String:
 	if r.quarter == 1:
 		return "first"

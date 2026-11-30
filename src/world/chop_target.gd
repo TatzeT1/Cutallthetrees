@@ -93,7 +93,7 @@ func _hold(t: ForestCells.TreeInfo) -> void:
 	_pivot.name = "Held"
 	_pivot.position = streamer.local_of(t)
 	var mmi: MultiMeshInstance3D = FellingEffects.tree_instance(
-		streamer.near_mesh(t.variant), streamer.leaf_tint(t), streamer.tree_basis(t)
+		streamer.near_mesh_of(t), streamer.leaf_tint(t), streamer.tree_basis(t)
 	)
 	_pivot.add_child(mmi)
 	if _notch_mesh == null:
@@ -109,7 +109,7 @@ func _hold(t: ForestCells.TreeInfo) -> void:
 func _update_notch(toward: Vector3) -> void:
 	var s: float = tree.scale
 	# Etwas größer als der Rechen-Radius: Das Nah-Modell ist am Fuß dicker (gut sichtbar).
-	var r: float = ForestCells.TRUNK_RADIUS * s * NOTCH_SCALE
+	var r: float = tree.trunk_radius() * NOTCH_SCALE
 	_notch.visible = chop.progress > 0.01
 	var yaw: float = atan2(toward.x, toward.z)
 	var depth: float = lerpf(0.25, 1.0, chop.progress)

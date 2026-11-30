@@ -20,6 +20,23 @@ uniform vec2 grid_center = vec2(0.0);
 uniform vec2 fade = vec2(18.0, 27.0);
 // Trockenheit (WorldMood.ground_state): Spitzen werden ockerfarben.
 uniform float dryness = 0.0;
+// Befestigte Flächen ohne Gras (Weltmeter): Parkplatz und Flugfeld (Mitte xy, halbe Kanten zw),
+// Straßen und Gehwege der Werkssiedlung (halbe Breite, Beginn der Zufahrt; Lage aus terrain_pad).
+uniform vec4 free_park = vec4(0.0);
+uniform vec4 free_runway = vec4(0.0);
+uniform vec2 free_roads = vec2(0.0, 1.0e9);
+
+bool g_paved(vec2 w) {
+	if (all(lessThan(abs(w - free_park.xy), free_park.zw))
+			|| all(lessThan(abs(w - free_runway.xy), free_runway.zw))) {
+		return true;
+	}
+	vec2 q = abs(w - terrain_pad.xy);
+	bool main_road = q.y < free_roads.x && q.x < terrain_pad.z;
+	bool cross_road = q.x < free_roads.x && w.y > free_roads.y
+		&& w.y < terrain_pad.y + terrain_pad.w;
+	return main_road || cross_road;
+}
 
 varying vec3 tint;
 
@@ -53,7 +70,8 @@ void vertex() {
 	s *= mix(0.5, 1.15, g_hash(wcell + 5.1));
 	s *= smoothstep(0.32, 0.5, clump);
 	float h = terrain_height(base);
-	if (h < terrain_water_level + 0.08 || h > terrain_zones.z - 150.0 || g_hash(wcell + 9.7) < 0.15) {
+	if (h < terrain_water_level + 0.08 || h > terrain_zones.z - 150.0 || g_hash(wcell + 9.7) < 0.15
+			|| g_paved(base + world_origin)) {
 		s = 0.0;
 	}
 	float a = g_hash(wcell + 3.3) * 6.2831;
