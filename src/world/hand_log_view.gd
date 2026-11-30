@@ -103,7 +103,7 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 func sync(state: GameState, conc: Concession, player: Vector2) -> void:
 	_state = state
 	_player_world = player
-	if _logs == null or not defs.hand_logs.enabled:
+	if _logs == null or defs == null or not defs.hand_logs.enabled:
 		return
 	var mm: MultiMesh = _logs.multimesh
 	var w: Array[HandLogs.Log] = state.hand_logs.world
