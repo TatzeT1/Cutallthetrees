@@ -92,9 +92,12 @@ func test_pickup_enter_drive_exit() -> void:
 	assert_true(world.fleet.interact(), "E: einsteigen")
 	assert_true(world.rig.in_vehicle())
 	assert_eq(world.rig.vehicle_id, "pickup")
-	assert_ne(world.rig.cockpit_name(), "", "Cockpitrahmen sichtbar")
+	# Playtest-Runde 2, Paket A: Verfolgerkamera statt Cockpitrahmen.
+	assert_true(world.rig.chase_on, "Verfolgerkamera")
+	assert_eq(world.rig.cockpit_name(), "", "kein Cockpitrahmen")
 	assert_eq(world.rig.shown_frame_name(), "", "Werkzeug weg")
-	assert_false(world.fleet_view.node_of("pickup").visible, "Außenmodell versteckt")
+	assert_false(world.fleet_view.node_of("pickup").visible, "abgestelltes Modell versteckt")
+	assert_not_null(world.rig.driven, "eigenes Fahrzeug von außen sichtbar")
 	assert_eq(world.fleet.control_mode(), "drive")
 	var start: Vector3 = world.rig.motion.pos
 	_run(_intent(Vector2(0.0, 1.0)), 3.0)
@@ -110,6 +113,72 @@ func test_pickup_enter_drive_exit() -> void:
 	assert_gt(Vector2(parked[0], parked[1]).length(), 15.0, "steht, wo er ausstieg")
 	assert_lt(world.rig.motion.pos.distance_to(world.fleet_view.node_of("pickup").position), 8.0)
 	assert_ne(world.rig.shown_frame_name(), "", "Werkzeug wieder in der Hand")
+	assert_null(world.rig.driven, "Fahrzeug-Ansicht abgebaut")
+	assert_false(world.rig.camera().top_level, "Kamera wieder am Kopf")
+
+
+## Playtest-Runde 2, Paket A: Verfolgerkamera schräg hinten oben, Spielfigur am Fahrersitz,
+## Räder/Lenkung animiert, Kamera zieht nach, V schaltet aufs Cockpit, H hupt.
+func test_chase_camera_follows_pickup() -> void:
+	_state().felled = 2.0e5
+	_give(["pickup"])
+	assert_true(world.fleet.board("pickup"))
+	var dv: DrivenVehicle = world.rig.driven
+	assert_not_null(dv)
+	assert_true(dv.visible)
+	assert_eq(dv.figures.size(), 1, "Fahrer sitzt")
+	var fig: Node3D = dv.figures[0]
+	var laborer: Node3D = fig.find_child("outfit_day_laborer", true, false) as Node3D
+	assert_true(laborer.visible, "Outfit Tagelöhner")
+	var foreman: Node3D = fig.find_child("outfit_foreman", true, false) as Node3D
+	assert_false(foreman.visible)
+	var silhouette: Node3D = dv.model.find_child("driver", true, false) as Node3D
+	assert_false(silhouette.visible, "eingebaute Silhouette aus")
+	var cam: Camera3D = world.rig.camera()
+	var vm: VehicleMotion = world.rig.vehicle
+	var back: Vector3 = cam.global_position - vm.pos
+	assert_gt(back.dot(-vm.forward()), 4.0, "Kamera hinter dem Fahrzeug")
+	assert_gt(back.y, 1.5, "und darüber")
+	# Fahren und lenken: Räder drehen, Vorderräder schlagen ein.
+	_run(_intent(Vector2(0.6, 1.0)), 1.5)
+	assert_eq(dv.main_animation(), "Drive", "Räder drehen")
+	assert_gt(dv.main_rate(), 0.5)
+	assert_gt(dv.steer_position(), 0.55, "rechts eingeschlagen")
+	back = cam.global_position - vm.pos
+	assert_gt(Vector2(back.x, back.z).length(), 4.0, "Kamera folgt")
+	assert_lt(Vector2(back.x, back.z).length(), world.rig.chase.base_distance() * 1.4)
+	# V: Cockpit (optional) und zurück.
+	world.rig.toggle_view()
+	assert_false(world.rig.chase_on)
+	assert_ne(world.rig.cockpit_name(), "", "Cockpitrahmen")
+	assert_false(dv.visible, "Außenmodell im Cockpit aus")
+	world.rig.toggle_view()
+	assert_true(world.rig.chase_on)
+	assert_eq(world.rig.cockpit_name(), "")
+	# H: Hupe.
+	watch_signals(AudioManager)
+	AudioManager.horn()
+	assert_signal_emitted_with_parameters(AudioManager, "cue_played", [AudioCues.HORN])
+
+
+## Fahrzeug-Werkzeuge bleiben in der Verfolgersicht zielbar: Zielmarke am Boden, Reichweite ab
+## dem Fahrzeug (Fällkopf des Harvesters greift den Baum vor dem Fahrzeug).
+func test_tools_aim_from_chase_camera() -> void:
+	_give(["harvester"])
+	_state().upgrades["p4_click"] = true
+	var f: PackedFloat64Array = world.front_position()
+	GameManager.submit(GameCommand.place("harvester", f[0], f[1], f[2]))
+	world.sync(true)
+	assert_true(world.fleet.board("harvester"))
+	assert_true(world.rig.chase_on)
+	world.fleet.update_marker()
+	var m: VehicleAim.Marker = world.fleet.marker.shown
+	assert_eq(m.shape, VehicleAim.Shape.RING, "Zielmarke des Fällkopfs")
+	assert_true(world.fleet.marker.visible)
+	assert_gt(world.reach(), world.rig.vehicle.def.tool_reach, "Strahl reicht über die Kamera")
+	world.rig.toggle_view()
+	world.fleet.update_marker()
+	assert_false(world.fleet.marker.visible, "im Cockpit keine Marke")
 
 
 func test_helicopter_ceiling_saw_landing() -> void:
@@ -170,6 +239,9 @@ func test_plane_takes_off_and_bail_out_with_parachute() -> void:
 	world.rig.set_look(atan2(back.x, back.y), 0.0)
 	_run(_intent(Vector2(0.0, 1.0), 1.0), 0.1)
 	world.rig.set_look(world.rig.yaw, deg_to_rad(-45.0))
+	world.fleet.update_marker()
+	assert_eq(world.fleet.marker.shown.shape, VehicleAim.Shape.RING, "Zielmarke des Abwurfs")
+	assert_true(world.fleet.marker.shown.in_range, "in Reichweite")
 	var felled: float = _state().felled
 	assert_true(world.use_tool(), "Abwurf trifft den Wald voraus")
 	assert_gt(_state().felled, felled)

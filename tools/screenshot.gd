@@ -67,7 +67,8 @@ extends Node
 ##   --scene=res://scenes/app.tscn das Hauptmenü (title, title_new, title_load, title_settings,
 ##   title_licenses; M5.6b) mit Beispiel-Spielständen.
 ## --vehicle: im Fahrzeug sitzen (M5.5 Teil 3): Es wird gegeben, an die Pose gestellt (Höhe =
-##   Augenhöhe über Grund; Flügler in der Luft) und angehalten; Cockpitrahmen sichtbar.
+##   Augenhöhe über Grund; Flügler in der Luft) und angehalten; Verfolgerkamera (Optionen nach
+##   der ID, z. B. `pickup:cockpit:steer=0.5`, siehe [ScreenshotVehicle]).
 ## --fleet=all: alle Fahrzeuge besitzen (sie stehen am Basislager bzw. Flugfeld).
 ## --crew: die Belegschaft (M5.5 Teil 4) so viele Sekunden arbeiten lassen und dann anhalten
 ##   (die Simulation steht, Bäume fallen nur über --crew-fall).
@@ -273,7 +274,7 @@ func _parse_args(args: PackedStringArray) -> void:
 		elif arg.begins_with("--menu="):
 			_menu = arg.get_slice("=", 1)
 		elif arg.begins_with("--vehicle="):
-			_vehicle = arg.get_slice("=", 1)
+			_vehicle = arg.substr(10)
 		elif arg.begins_with("--crew="):
 			_crew_s = arg.get_slice("=", 1).to_float()
 		elif arg.begins_with("--watch="):
@@ -766,8 +767,9 @@ func _setup_vehicle(world: GameWorld) -> void:
 	if _vehicle == "" and not _fleet_all:
 		return
 	var st: GameState = GameManager.session.state
+	var vid: String = ScreenshotVehicle.vehicle_id(_vehicle)
 	for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
-		if (_fleet_all or v.id == _vehicle) and not st.fleet_owned.has(v.id):
+		if (_fleet_all or v.id == vid) and not st.fleet_owned.has(v.id):
 			GameManager.submit(GameCommand.debug("give_vehicle", 0.0, v.id))
 	world.sync(true)
 	if _fleet_all:
@@ -776,9 +778,10 @@ func _setup_vehicle(world: GameWorld) -> void:
 	if _vehicle == "":
 		return
 	var eye: float = world.rig.current_eye_height()
-	if not world.fleet.board_at_pose(_vehicle, eye):
+	if not world.fleet.board_at_pose(vid, eye):
 		push_error("SCREENSHOT: --vehicle=%s: Einsteigen fehlgeschlagen" % _vehicle)
 		return
+	ScreenshotVehicle.apply(world, _vehicle)
 	world.renderer.flush()
 
 

@@ -79,8 +79,9 @@ func test_intro_hints_in_order_and_only_early() -> void:
 	assert_eq(HudModel.context_hint(s).key, "HINT_CAP_INTRO_FIND", "ohne Ziel: hingehen")
 	assert_eq(HudModel.context_hint(s).cap, "")
 	s.target_in_reach = true
-	assert_eq(HudModel.context_hint(s).key, "HINT_CAP_INTRO_FELL")
-	assert_eq(HudModel.context_hint(s).cap, "LMB")
+	# Playtest-Runde 2: „Linksklick – Fällen“ steht am Fadenkreuz, unten nur der Zusatz.
+	assert_eq(HudModel.context_hint(s).key, "HINT_CAP_INTRO_HOLD")
+	assert_eq(HudModel.context_hint(s).cap, "")
 	s.strikes = 1
 	assert_eq(HudModel.context_hint(s).key, "HINT_CAP_INTRO_TREE")
 	assert_eq(HudModel.context_hint(s).cap, "Tab")

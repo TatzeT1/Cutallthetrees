@@ -18,6 +18,8 @@ const CARRIER_RETURN_S: float = 6.0
 const CARRIER_RANGE: float = 90.0
 ## Grundriss des Händlerstands (m, halbe Breite/Tiefe) für die Kollision; Waage-Dauer (s).
 const STAND_HALF: Vector2 = Vector2(1.5, 1.0)
+## Halbe Höhe (m) des Stands für den Blickstrahl.
+const STAND_HALF_H: float = 1.5
 
 static var _log_mesh: ArrayMesh = null
 
@@ -166,6 +168,38 @@ func hold_weigh(phase: float) -> void:
 	if ap != null and ap.current_animation == "weigh":
 		ap.seek(clampf(phase, 0.0, 1.0) * ap.current_animation_length, true)
 		ap.pause()
+
+
+## Abstand auf dem Blickstrahl (global, [param dir] normiert) bis zum Händlerstand; −1 ohne
+## Treffer oder ohne Stand (Interaktion per Blick, Playtest-Runde 2).
+func trader_hit(from: Vector3, dir: Vector3) -> float:
+	if stand == null:
+		return -1.0
+	var base: Vector3 = Vector3(trader_at.x, _y(trader_at.x, trader_at.y), trader_at.y)
+	var half: Vector3 = Vector3(STAND_HALF.x, STAND_HALF_H, STAND_HALF.y)
+	return Interaction.ray_box(to_local(from), dir, base, half, trader_yaw)
+
+
+## Globaler Punkt auf der Waagschale (Ziel der Übergabe); ohne Stand die Theke am Boden.
+func scale_global() -> Vector3:
+	var n: Node3D = stand.find_child("scale_load", true, false) as Node3D if stand != null else null
+	if n != null:
+		return n.global_position + Vector3.UP * 0.12
+	return to_global(Vector3(trader_at.x, _y(trader_at.x, trader_at.y) + 1.0, trader_at.y))
+
+
+## Globaler Punkt an der Theke (Start des Geldflugs).
+func counter_global() -> Vector3:
+	var n: Node3D = stand.find_child("counter", true, false) as Node3D if stand != null else null
+	if n != null:
+		return n.global_position + Vector3.UP * 0.2
+	return scale_global()
+
+
+## Stamm auf der Waagschale zeigen (Übergabe: ab der ersten Landung bis nach dem Wiegen).
+func set_scale_load(on: bool) -> void:
+	if _scale_log != null:
+		_scale_log.visible = on
 
 
 ## Kollision des Händlerstands: Rechteck in Weltkoordinaten ([WallBoxes]).

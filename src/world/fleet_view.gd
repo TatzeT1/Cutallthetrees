@@ -195,6 +195,58 @@ func _wall_of(n: Node3D, inv: Transform3D, out: PackedFloat32Array) -> void:
 	WallBoxes.add(out, c.x, c.z, box.size.x * 0.5, box.size.z * 0.5, atan2(-bx.z, bx.x))
 
 
+## Eigenes, sichtbares Fahrzeug auf dem Blickstrahl (global, [param dir] normiert) bis
+## [param max_t] m: [Modell-ID, Abstand] oder [] (Interaktion per Blick, Playtest-Runde 2).
+func pick_vehicle(from: Vector3, dir: Vector3, max_t: float) -> Array:
+	var best: Array = []
+	for iid: String in _nodes:
+		var n: Node3D = _nodes[iid]
+		if not n.visible or n.get_meta("owner", "") != _player:
+			continue
+		var t: float = ray_node(n, from, dir)
+		if t >= 0.0 and t <= max_t and (best.is_empty() or t < (best[1] as float)):
+			best = [str(n.get_meta("model", "")), t]
+	return best
+
+
+## Sichtbares Gebäude (Basislager, Siedlung) auf dem Blickstrahl bis [param max_t] m:
+## [Knoten-Name, Abstand] oder [].
+func pick_building(from: Vector3, dir: Vector3, max_t: float) -> Array:
+	var best: Array = []
+	var nodes: Array[Node3D] = []
+	var names: PackedStringArray = []
+	for node_name: String in buildings.names():
+		if not NO_WALLS.has(node_name):
+			nodes.append(buildings.node_of(node_name))
+			names.append(node_name)
+	for node_name: String in settlement.building_names():
+		nodes.append(settlement.node_of(node_name))
+		names.append(node_name)
+	for k: int in nodes.size():
+		var n: Node3D = nodes[k]
+		if n == null or not n.is_visible_in_tree():
+			continue
+		var t: float = ray_node(n, from, dir)
+		if t >= 0.0 and t <= max_t and (best.is_empty() or t < (best[1] as float)):
+			best = [names[k], t]
+	return best
+
+
+## Abstand auf dem Strahl bis zur sichtbaren Hülle von [param n] (lokaler Quader, wie die
+## Kollision); −1 ohne Treffer.
+static func ray_node(n: Node3D, from: Vector3, dir: Vector3) -> float:
+	if not n.has_meta("wall_box"):
+		n.set_meta("wall_box", VehicleModels.visible_bounds(n))
+	var box: AABB = n.get_meta("wall_box")
+	if box.size.x < 0.2 or box.size.z < 0.2:
+		return -1.0
+	var inv: Transform3D = n.global_transform.affine_inverse()
+	var hit: Variant = box.intersects_ray(inv * from, inv.basis * dir)
+	if hit == null:
+		return -1.0 if not box.has_point(inv * from) else 0.0
+	return (n.global_transform * (hit as Vector3)).distance_to(from)
+
+
 ## Abstellplatz des eigenen Fahrzeugs [param id] (Weltmeter x, z, Kurs): die Instanz im
 ## Spielstand oder der Heimatplatz am Basislager.
 func parked_or_default(state: GameState, id: String) -> PackedFloat64Array:

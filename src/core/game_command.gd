@@ -225,9 +225,17 @@ static func factory_blueprint(id: String, x: int = 0, y: int = 0, rot: int = 0) 
 	return make(FACTORY_BLUEPRINT, {"id": id, "x": x, "y": y, "lvl": 0, "rot": rot})
 
 
-## Stämme im Umkreis aufnehmen (Trage bzw. Pritsche).
-static func hand_pickup() -> Dictionary:
-	return make(HAND_PICKUP)
+## Stämme im Umkreis aufnehmen (Trage bzw. Pritsche). [param n] > 0 begrenzt die Zahl (Taste E:
+## ein Stamm je Druck, Halten für mehrere; Playtest-Runde 2, Paket A); (x, z) = angeschauter Stamm
+## (Weltmeter): Dann wird der Stamm dort genommen statt des nächsten am Spieler.
+static func hand_pickup(n: int = 0, x: float = NAN, z: float = NAN) -> Dictionary:
+	var a: Dictionary = {}
+	if n > 0:
+		a["n"] = n
+	if is_finite(x) and is_finite(z):
+		a["x"] = x
+		a["z"] = z
+	return make(HAND_PICKUP, a)
 
 
 ## Stämme abgeben: [param where] = "trader" (verkaufen), "ground" (ablegen) oder "truck" (auf
@@ -278,6 +286,13 @@ static func check(cmd: Variant) -> String:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):
 					return "bad_coord"
+		HAND_PICKUP:
+			if args.has("n") and not (_is_count(args["n"]) and float(args["n"]) <= MAX_CLICKS):
+				return "bad_count"
+			if (args.has("x") or args.has("z")) and not (
+				_is_coord(args.get("x")) and _is_coord(args.get("z"))
+			):
+				return "bad_coord"
 		HAND_DROP:
 			var w: Variant = args.get("where")
 			if typeof(w) != TYPE_STRING or not HandLogs.WHERES.has(w as String):

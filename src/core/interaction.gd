@@ -1,0 +1,313 @@
+class_name Interaction
+extends RefCounted
+## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; User-Feedback 2026-11-30:
+## „Kontext-Buttons beim Anschauen, Übergabe statt Verschwinden“). Reine Logik ohne Nodes.
+##
+## Die Welt sucht entlang des Blickstrahls Kandidaten ([Target]: Baum, Umweltprüfer, liegender
+## Stamm, Händlerstand, eigenes Fahrzeug, Werks-Maschine, Gebäude) und misst den Abstand auf dem
+## Strahl ([method ray_box], [method ray_sphere]). [method nearest] nimmt den nächsten Treffer,
+## [method resolve] macht daraus den Tasten-Hinweis neben dem Fadenkreuz ([Prompt]: „Linksklick –
+## Fällen“, „E – Aufheben“, „E – Stämme verkaufen (3 × … $)“, „E – Einsteigen“, „E – Umladen“)
+## und [method command] den Befehl für [method GameSession.apply]. Halten von E hebt weitere
+## Stämme auf ([method hold_command]). Einsteigen ist kein Spielstand-Befehl allein (die Welt baut
+## dabei das Fahrzeug auf); es läuft weiter über die Fuhrpark-Steuerung.
+
+enum Kind { NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING }
+enum Action { NONE, FELL, BRIBE, PICKUP, CARRY_FULL, SELL, TRADER_EMPTY, LOAD_TRUCK, BOARD, INFO }
+
+## Tasten-Kappen ([KeyHint] übersetzt "LMB").
+const CAP_LMB: String = "LMB"
+const CAP_E: String = "E"
+## Reichweite der Taste E auf dem Blickstrahl ab Auge (m): Stamm, Händlerstand, Fahrzeug; dazu,
+## wie weit Namen von Maschinen und Gebäuden noch angezeigt werden.
+const REACH_LOG: float = 3.6
+const REACH_TRADER: float = 6.0
+const REACH_VEHICLE: float = 5.5
+const REACH_INFO: float = 9.0
+## Ein liegender Stamm gilt für den Blick als Kugel: Mitte so hoch über dem Boden, Radius (m).
+const LOG_LIFT: float = 0.22
+const LOG_RADIUS: float = 0.6
+## Halten von E: erster Wiederholschritt nach, dann alle (s).
+const HOLD_DELAY_S: float = 0.35
+const HOLD_PERIOD_S: float = 0.2
+
+## Gebäude-Knoten → Übersetzungs-Key des Namens (Ziffern am Ende zählen nicht).
+const BUILDING_KEYS: Dictionary[String, String] = {
+	"SiteOffice": "BLD_SITE_OFFICE",
+	"FuelStation": "BLD_FUEL_STATION",
+	"Watchtower": "BLD_WATCHTOWER",
+	"LogYard": "BLD_LOG_YARD",
+	"Hangar": "BLD_HANGAR",
+	"Admin": "BLD_ADMIN",
+	"Canteen": "BLD_CANTEEN",
+	"Trader": "BLD_TOWN_TRADER",
+	"GasStation": "BLD_GAS_STATION",
+	"House": "BLD_HOUSE",
+	"WaterTower": "BLD_WATER_TOWER",
+	"Billboard": "BLD_BILLBOARD",
+}
+
+
+## Ein Kandidat auf dem Blickstrahl.
+class Target:
+	extends RefCounted
+	var kind: Kind = Kind.NONE
+	## Fahrzeug-Modell, Bauteil-Typ oder Gebäude-Knoten.
+	var id: String = ""
+	## Name-Key (Fahrzeug, Maschine, Gebäude).
+	var name_key: String = ""
+	## Abstand auf dem Blickstrahl (m).
+	var distance: float = INF
+	## Ort (Weltmeter x, z), z. B. der angeschaute Stamm.
+	var at: Vector2 = Vector2.ZERO
+	## Zustands-Key einer Maschine ("" = keiner).
+	var status_key: String = ""
+
+	static func of(p_kind: Kind, p_distance: float, p_at: Vector2 = Vector2.ZERO) -> Target:
+		var t: Target = Target.new()
+		t.kind = p_kind
+		t.distance = p_distance
+		t.at = p_at
+		return t
+
+	func is_none() -> bool:
+		return kind == Kind.NONE
+
+
+## Der Hinweis neben dem Fadenkreuz.
+class Prompt:
+	extends RefCounted
+	var action: Action = Action.NONE
+	## Tasten-Kappe ("" = keine, reiner Name).
+	var cap: String = ""
+	## Text-Key; Platzhalter je nach Aktion: Name, Zahl, Betrag.
+	var key: String = ""
+	var name_key: String = ""
+	var status_key: String = ""
+	var count: int = 0
+	var capacity: int = 0
+	## Erlös in $ (Verkauf).
+	var money: float = 0.0
+	## Weitere Stämme, die Halten von E noch aufhebt (0 = keine Zeile).
+	var more: int = 0
+
+	func is_empty() -> bool:
+		return action == Action.NONE
+
+	## true, wenn die Taste E etwas tut.
+	func uses_e() -> bool:
+		return cap == CAP_E
+
+	func same_as(o: Prompt) -> bool:
+		return (
+			o != null
+			and o.action == action
+			and o.key == key
+			and o.name_key == name_key
+			and o.status_key == status_key
+			and o.count == count
+			and o.capacity == capacity
+			and is_equal_approx(o.money, money)
+			and o.more == more
+		)
+
+
+## Abstand auf dem Strahl ([param from], Richtung [param dir], normiert) bis zur Kugel um
+## [param center] mit Radius [param r]; −1 ohne Treffer. Steht der Ursprung in der Kugel: 0.
+static func ray_sphere(from: Vector3, dir: Vector3, center: Vector3, r: float) -> float:
+	var oc: Vector3 = from - center
+	var b: float = oc.dot(dir)
+	var c: float = oc.length_squared() - r * r
+	if c <= 0.0:
+		return 0.0
+	var disc: float = b * b - c
+	if b > 0.0 or disc < 0.0:
+		return -1.0
+	return -b - sqrt(disc)
+
+
+## Abstand auf dem Strahl bis zum Quader um die Hochachse: Mitte der Grundfläche [param center]
+## (x, z; y = Unterkante), halbe Ausdehnung [param half] (x, Höhe, z), Drehung [param yaw] (rad,
+## wie `rotation.y`). −1 ohne Treffer, 0 im Quader.
+static func ray_box(from: Vector3, dir: Vector3, center: Vector3, half: Vector3, yaw: float) -> float:
+	# In das Quader-System drehen (Drehung um −yaw).
+	var rel: Vector3 = (from - center).rotated(Vector3.UP, -yaw)
+	var d: Vector3 = dir.rotated(Vector3.UP, -yaw)
+	var lo: Vector3 = Vector3(-half.x, 0.0, -half.z)
+	var hi: Vector3 = Vector3(half.x, half.y * 2.0, half.z)
+	var t0: float = -INF
+	var t1: float = INF
+	for k: int in 3:
+		if absf(d[k]) < 1e-9:
+			if rel[k] < lo[k] or rel[k] > hi[k]:
+				return -1.0
+			continue
+		var a: float = (lo[k] - rel[k]) / d[k]
+		var b: float = (hi[k] - rel[k]) / d[k]
+		t0 = maxf(t0, minf(a, b))
+		t1 = minf(t1, maxf(a, b))
+	if t1 < maxf(t0, 0.0):
+		return -1.0
+	return maxf(t0, 0.0)
+
+
+## Nächster Kandidat (kleinster Abstand auf dem Strahl); ein leerer, wenn es keinen gibt.
+static func nearest(cands: Array[Target]) -> Target:
+	var best: Target = Target.new()
+	for t: Target in cands:
+		if t != null and not t.is_none() and t.distance >= 0.0 and t.distance < best.distance:
+			best = t
+	return best
+
+
+## Name-Key eines Gebäude-Knotens ("" = unbekannt).
+static func building_key(node_name: String) -> String:
+	var base: String = node_name
+	while base.length() > 0 and base.right(1).is_valid_int():
+		base = base.left(base.length() - 1)
+	if base.begins_with("House"):
+		base = "House"
+	return BUILDING_KEYS.get(base, "")
+
+
+## Zustands-Key einer Maschine bzw. eines Kraftwerks ([constant FactoryFlow.STATUS_IDLE] …;
+## −1 oder unbekannt = "").
+static func machine_status_key(status: int) -> String:
+	match status:
+		FactoryFlow.STATUS_IDLE:
+			return "MACHINE_STATUS_IDLE"
+		FactoryFlow.STATUS_RUNNING:
+			return "MACHINE_STATUS_RUNNING"
+		FactoryFlow.STATUS_MISSING_INPUT:
+			return "MACHINE_STATUS_MISSING_INPUT"
+		FactoryFlow.STATUS_OUTPUT_BLOCKED:
+			return "MACHINE_STATUS_OUTPUT_BLOCKED"
+		FactoryFlow.STATUS_THROTTLED:
+			return "MACHINE_STATUS_THROTTLED"
+		FactoryFlow.STATUS_NO_RECIPE:
+			return "MACHINE_STATUS_NO_RECIPE"
+	return ""
+
+
+## Horizontale Reichweite (m) vom Spieler bis zu einem Stamm, den E aufheben darf (etwas enger als
+## die Prüfung im Befehl, damit kein Befehl scheitert).
+static func log_reach(defs: Defs) -> float:
+	return defs.hand_logs.pickup_radius + HandLogs.SLACK_M * 0.5
+
+
+## Der Hinweis zum Kandidaten [param t] für Spieler [param p] (zu Fuß; im Fahrzeug gibt es keinen,
+## dort gelten die Fahrzeug-Hinweise). [param near_vehicle] = Fahrzeug-Modell in Reichweite zum
+## Einsteigen (Ersatz, wenn nichts mit E angeschaut wird; "" = keins).
+static func resolve(
+	defs: Defs,
+	eco: Economy,
+	conc: Concession,
+	state: GameState,
+	p: PlayerState,
+	t: Target,
+	near_vehicle: String = ""
+) -> Prompt:
+	var out: Prompt = Prompt.new()
+	if p == null or p.vehicle != "":
+		return out
+	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	match t.kind:
+		Kind.TREE:
+			return _set(out, Action.FELL, CAP_LMB, "INTERACT_FELL")
+		Kind.INSPECTOR:
+			return _set(out, Action.BRIBE, CAP_LMB, "INTERACT_BRIBE")
+		Kind.LOG:
+			if not h.enabled:
+				return out
+			var m: Economy.Modifiers = eco.modifiers(state)
+			var cap: int = HandLogCommands.capacity(defs, m)
+			out.capacity = cap
+			out.count = p.logs.size()
+			if p.logs.size() >= cap:
+				return _set(out, Action.CARRY_FULL, "", "INTERACT_CARRY_FULL")
+			var near: int = _logs_near(state, p.x, p.z, h.pickup_radius)
+			out.more = clampi(mini(near, cap - p.logs.size()) - 1, 0, 99)
+			return _set(out, Action.PICKUP, CAP_E, "INTERACT_PICKUP")
+		Kind.TRADER:
+			var pay: HandLogs.Payout = HandLogCommands.sale_preview(defs, eco, conc, state, p)
+			out.name_key = "TRADER_NAME"
+			if pay == null or pay.count == 0:
+				return _set(out, Action.TRADER_EMPTY, "", "INTERACT_TRADER_EMPTY")
+			out.count = pay.count
+			out.money = pay.money
+			return _set(out, Action.SELL, CAP_E, "INTERACT_SELL")
+		Kind.VEHICLE:
+			return _vehicle(defs, state, p, t.id, out)
+		Kind.MACHINE, Kind.BUILDING:
+			if t.name_key == "":
+				return out
+			out.name_key = t.name_key
+			out.status_key = t.status_key
+			return _set(out, Action.INFO, "", "INTERACT_STATUS" if t.status_key != "" else "INTERACT_NAME")
+	if near_vehicle != "":
+		return _vehicle(defs, state, p, near_vehicle, out)
+	return out
+
+
+## Befehl der Taste E zum Hinweis [param pr] auf [param t] (leer, wenn E keinen Spielstand-Befehl
+## auslöst, z. B. Einsteigen).
+static func command(pr: Prompt, t: Target) -> Dictionary:
+	if pr == null:
+		return {}
+	match pr.action:
+		Action.PICKUP:
+			return GameCommand.hand_pickup(1, t.at.x, t.at.y)
+		Action.SELL:
+			return GameCommand.hand_drop(HandLogs.WHERE_TRADER)
+		Action.LOAD_TRUCK:
+			return GameCommand.hand_drop(HandLogs.WHERE_TRUCK)
+	return {}
+
+
+## Halten von E: nächster Stamm am Spieler (einer je Schritt) oder leer, wenn die Trage voll ist
+## bzw. keiner mehr in Reichweite liegt.
+static func hold_command(defs: Defs, eco: Economy, state: GameState, p: PlayerState) -> Dictionary:
+	if not defs.hand_logs.enabled or p == null or p.vehicle != "":
+		return {}
+	var m: Economy.Modifiers = eco.modifiers(state)
+	if p.logs.size() >= HandLogCommands.capacity(defs, m):
+		return {}
+	if not state.hand_logs.has_near(p.x, p.z, defs.hand_logs.pickup_radius):
+		return {}
+	return GameCommand.hand_pickup(1)
+
+
+static func _vehicle(defs: Defs, state: GameState, p: PlayerState, id: String, out: Prompt) -> Prompt:
+	var v: DefsVehicles.VehicleDef = defs.get_vehicle(id)
+	if v == null or not Fleet.owns(state, id):
+		return out
+	out.name_key = v.name_key
+	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	if h.enabled and id == h.truck_model and not p.logs.is_empty():
+		var room: int = h.truck_bed - p.truck_logs.size()
+		var truck: VehicleInstance = Fleet.instance_of(state, p.id, id)
+		var reach: float = h.truck_radius + HandLogs.SLACK_M * 0.5
+		if (
+			room > 0
+			and truck != null
+			and Vector2(truck.x, truck.z).distance_to(Vector2(p.x, p.z)) <= reach
+		):
+			out.count = mini(room, p.logs.size())
+			return _set(out, Action.LOAD_TRUCK, CAP_E, "INTERACT_LOAD_TRUCK")
+	return _set(out, Action.BOARD, CAP_E, "INTERACT_BOARD")
+
+
+static func _logs_near(state: GameState, x: float, z: float, r: float) -> int:
+	var n: int = 0
+	var at: Vector2 = Vector2(x, z)
+	for l: HandLogs.Log in state.hand_logs.world:
+		if l.pos().distance_squared_to(at) <= r * r:
+			n += 1
+	return n
+
+
+static func _set(out: Prompt, action: Action, cap: String, key: String) -> Prompt:
+	out.action = action
+	out.cap = cap
+	out.key = key
+	return out

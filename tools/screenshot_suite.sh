@@ -120,6 +120,18 @@ SUITE_POSES=(
   "fahrzeug_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-24"
   "fahrzeug_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --pose=0,0,20000,20,-27"
   "fahrzeug_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider --pose=0,0,120000,20,-30"
+  # Playtest-Runde 2, Paket A: jedes Fahrzeug in der Verfolgerkamera (Hero-Modell, Spielfigur am
+  # Fahrersitz, Zielmarke des Werkzeugs), dazu der Pick-up von der Seite und das optionale Cockpit.
+  "verfolger_pickup|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:speed=9:steer=0.6:pitch=-13 --pose=6,48,1.7,25,-3"
+  "verfolger_pickup_seite|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:steer=-0.8:orbit=115:zoom=0.7:pitch=-10 --pose=6,48,1.7,25,-3"
+  "verfolger_pickup_cockpit|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:cockpit --pose=6,48,1.7,25,-3"
+  "verfolger_bulldozer|--felled=6e5 --bought=p1:60,p2:30,p3:15 --vehicle=bulldozer:tool:speed=3:pitch=-16 --pose=front"
+  "verfolger_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --vehicle=harvester:tool:pitch=-15 --pose=front"
+  "verfolger_hubschrauber|--felled=7e6 --bought=p1:80,p2:50,p3:25,p4:12,p5:6 --vehicle=helicopter:tool:speed=20:pitch=-22 --pose=0,0,40,20,-20"
+  "verfolger_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane:tool:turn=0.35:pitch=-18 --pose=0,0,600,20,-18"
+  "verfolger_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet:tool:turn=-0.2:pitch=-18 --pose=0,0,2500,20,-18"
+  "verfolger_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider:tool:pitch=-20 --pose=0,0,20000,20,-20"
+  "verfolger_orbitalfaehre|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry:tool:pitch=-25 --pose=0,0,8000,20,-25"
   # M5.5b: eigene Fahrzeug- und Gebäudemodelle von außen (Parkplatz, Flugfeld, Landeplatz).
   "fuhrpark_parkplatz|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-10,34,3.5,42,-8"
   "fuhrpark_flugfeld|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,120,9,-35,-8"
@@ -138,6 +150,12 @@ SUITE_POSES=(
   "crew_drohnen|--felled=2e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:20 --pose=front --crew=10 --watch=drone,45,28,1"
   "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
   "crew_finale|--checkpoint=p10 --finale-heat=0.5 --pose=front --crew=5 --watch=site,20,30,1"
+  # Playtest-Runde 2 (A2): Maschinen am Baum aus Bodennähe, aus 60 m und aus 300 m (Fernstufe statt
+  # Verschwinden), Tagelöhner am Hang (Füße auf dem Boden), Bulldozer am Baum.
+  "crew_bulldozer|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"
+  "crew_harvester_60m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,45,60,1"
+  "crew_luft_300m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,160,300,1"
+  "crew_hang|--felled=5e5 --bought=p1:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
   "crew_widerstand|--event=blockade --felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
   # M5.5 Teil 2 (Gelände), seit M5.5b Teil 3 kompakte Welt (Seed 20261128, Orte aus
   # tools/terrain_stats.gd): Hügel, zu Fuß am Hang, See mit Ufer, glatter Fluss von oben (0c.7),
@@ -210,6 +228,7 @@ SUITE_STAGES=(
   "werk_engpass|--felled=3e5 --bought=p1:3 --werk=jam"
   "werk_reststoff|--felled=3e5 --bought=p1:3 --werk=spill"
   "werk_kraftwerk_rauch|--felled=3e6 --bought=p1:3 --werk=plant"
+  "werk_rampen_lkw|--felled=3e6 --bought=p1:3 --werk=docks"
   "werk_300m|--felled=1.2e10 --bought=p1:3 --werk=far"
 )
 

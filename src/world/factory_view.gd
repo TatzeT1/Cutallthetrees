@@ -23,6 +23,8 @@ const GATE_MODEL: String = "yard/site_fence_gate"
 const PILE_MODEL: String = "yard/residue_pile_%d"
 const TRUCK_MODEL: String = "vehicles/logging_truck"
 const MAX_SIGNS: int = 8
+## Halbe Höhe (m) der Bauteile für die Interaktion per Blick.
+const PICK_HALF_H: float = 2.0
 ## Flache oder kleine Teile werfen keinen Schatten (9.6: Schattenpass sparen).
 const NO_SHADOW: PackedStringArray = [
 	"belt_", "splitter", "merger", "site_fence", "residue_pile", "bottleneck", "status_beacon"
@@ -65,6 +67,8 @@ var _lot_mm: Dictionary[String, MultiMeshInstance3D] = {}
 var _lot_len: Dictionary[String, float] = {}
 var _truck_mm: MultiMeshInstance3D = null
 var _docks: PackedInt32Array = []
+## Je Rampe: Vector2(Parkplatz frei, freie Anfahrt in m) ([method FactoryVisual.dock_lane]).
+var _lanes: PackedVector2Array = []
 var _walls: PackedFloat32Array = []
 var _sign: Node3D = null
 var _sign_label: Label3D = null
@@ -132,6 +136,33 @@ func sync(
 ## Wände ([WallBoxes], Welt-x/z) der sichtbaren Maschinen, Kraftwerke und des Zauns.
 func walls() -> PackedFloat32Array:
 	return _walls
+
+
+## Bauteil (ohne Bänder und Weichen) auf dem Blickstrahl (global, [param dir] normiert) bis
+## [param max_t] m: [Bauteil-Typ, Name-Key, Zustand nach [FactoryFlow] (−1 = keiner), Abstand]
+## oder [] (Interaktion per Blick, Playtest-Runde 2).
+func pick(from: Vector3, dir: Vector3, max_t: float) -> Array:
+	var best: Array = []
+	if layout == null or defs == null or far_mode or not _near_root.visible:
+		return best
+	var lf: Vector3 = to_local(from)
+	for i: int in layout.entities.size():
+		if i < shown.size() and shown[i] == 0:
+			continue
+		var e: FactoryLayout.Entity = layout.entities[i]
+		var m: DefsFactory.PartDef = defs.factory.part(e.type)
+		if m == null or FactoryVisual.carries_lots(m):
+			continue
+		var p: FactoryVisual.Pose = FactoryVisual.pose(m, e)
+		var base: Vector3 = Vector3(p.at.x, _y(p.at.x, p.at.y), p.at.y)
+		var t: float = Interaction.ray_box(lf, dir, base, Vector3(p.half.x, PICK_HALF_H, p.half.y), 0.0)
+		if t < 0.0 or t > max_t or (not best.is_empty() and t >= (best[3] as float)):
+			continue
+		var st: int = -1
+		if (m.is_machine() or m.is_plant()) and result != null and i < result.status.size():
+			st = result.status[i]
+		best = [e.type, m.name_key, st, t]
+	return best
 
 
 ## Zahl der Bauteile, die gerade zu sehen sind (Tests, Benchmark).
@@ -278,6 +309,7 @@ func _rebuild() -> void:
 	var beacons: Array[Transform3D] = []
 	var colors: Array[Color] = []
 	_docks.clear()
+	_lanes.clear()
 	for i: int in n:
 		_slot_key[i] = ""
 		var e: FactoryLayout.Entity = layout.entities[i]
@@ -314,6 +346,7 @@ func _rebuild() -> void:
 			colors.append(FactoryVisual.beacon_color(result.status[i]))
 		if m.kind == DefsFactory.KIND_SINK:
 			_docks.append(i)
+			_lanes.append(FactoryVisual.dock_lane(defs.factory, layout, i))
 	for k: String in near:
 		_near_mm[k] = _static_mm(_near_root, k, near[k])
 	for k: String in far:
@@ -323,6 +356,7 @@ func _rebuild() -> void:
 	_walls = FactoryVisual.walls(defs.factory, _visible_layout(), area)
 	if crews != null:
 		crews.truck_depots = intake_points()
+		crews.truck_exits = FactoryVisual.intake_exits(defs.factory, _visible_layout())
 		crews.truck_gate = FactoryVisual.gate_point(area)
 	_refresh = REFRESH_S
 
@@ -332,7 +366,9 @@ func _build_extras() -> void:
 	var fd: DefsFactory.FactoryDef = defs.factory
 	var fences: Array[Transform3D] = []
 	var gates: Array[Transform3D] = []
-	for f: Vector4 in FactoryVisual.fence(area):
+	for f: Vector4 in FactoryVisual.fence(
+		area, FactoryVisual.fence_openings(fd, _visible_layout())
+	):
 		if not _is_clear(Vector2(f.x, f.y)):
 			continue
 		var xf: Transform3D = Transform3D(Basis(Vector3.UP, f.z), Vector3(f.x, _y(f.x, f.y), f.y))
@@ -499,10 +535,14 @@ func _update_trucks() -> void:
 	var mm: MultiMesh = _truck_mm.multimesh
 	var k: int = 0
 	var fd: DefsFactory.FactoryDef = defs.factory
-	for i: int in _docks:
+	for n: int in _docks.size():
+		var i: int = _docks[n]
+		var lane: Vector2 = _lanes[n]
 		var d: float = FactoryVisual.truck_distance(_clock, result.in_flow[i], i)
-		if d < 0.0:
+		if d < 0.0 or lane.x < 0.5:
 			continue
+		# Nur so weit heranfahren, wie die Spur frei ist (sonst durch Maschinen hindurch).
+		d *= lane.y / FactoryVisual.TRUCK_APPROACH_M
 		var e: FactoryLayout.Entity = layout.entities[i]
 		var bay: PackedVector2Array = FactoryVisual.dock_bay(fd.part(e.type), e)
 		var g: Vector2 = bay[0] + bay[1] * d

@@ -10,6 +10,11 @@ extends RefCounted
 ## schaltet auf die Bewegungs-Animation (Auslaufen nach dem Aussteigen, Screenshots von außen).
 ##
 ## Die Modelle stehen mit dem Fuß auf y = 0, mittig, Nase nach −Z (Godot-Vorwärts).
+##
+## Seit Playtest-Runde 2 (Paket A) die Hero-Varianten (`assets/models/*_hero/`, gleiche Maße,
+## Bones und Animationen, mehr Details für die Verfolgerkamera, Glas). Ihre eingebaute
+## Fahrer-Silhouette (`driver`) ist immer aus: Abgestellt sitzt niemand drin, im gefahrenen
+## Fahrzeug sitzt die Spielfigur ([method seat_character], `assets/models/character`).
 
 ## Rolle in data/asset_map.json je Fahrzeug.
 const ROLES: Dictionary[String, String] = {
@@ -46,6 +51,28 @@ const PARK_ANIMS: Dictionary[String, String] = {
 const FERRY_HIDE: PackedStringArray = ["station", "solar_1", "solar_2", "solar_3", "solar_4"]
 const FERRY_DROP: float = 6.84
 
+## Fahrer-Silhouette der Hero-Modelle (wird ausgeblendet).
+const DRIVER_MESH: String = "driver"
+## Spielfigur: Rolle in data/asset_map.json, Outfit-Meshes, Sitz-Animation, Hüftpunkt über dem
+## Ursprung (m, `anchors.seat_hips` im Manifest).
+const CHARACTER_ROLE: String = "player_character"
+const OUTFITS: PackedStringArray = [
+	"outfit_day_laborer", "outfit_foreman", "outfit_area_manager", "outfit_board_member"
+]
+const SIT_ANIM: String = "sit_drive"
+const SEAT_HIPS: float = 0.5
+## Größe der Figur je Fahrzeug (wie die Silhouette im Hero-Generator; Kabinen sind eng).
+const DRIVER_SCALE: Dictionary[String, float] = {
+	"pickup": 0.92,
+	"bulldozer": 0.8,
+	"harvester": 0.88,
+	"helicopter": 1.0,
+	"small_plane": 0.95,
+	"cargo_jet": 1.1,
+	"space_glider": 1.0,
+	"orbital_ferry": 1.0,
+}
+
 ## Cockpitrahmen je Fahrzeug (Konzept 9): Kabine, Kanzel, Hochdecker, Heckrampe, Bullauge,
 ## Kuppel.
 const FRAMES: Dictionary[String, CockpitFrames.Frame] = {
@@ -71,6 +98,8 @@ static func build(id: String) -> Node3D:
 	var body: Node3D = (load(r.model) as PackedScene).instantiate() as Node3D
 	body.name = "Body"
 	AssetMeshes.toonify(body)
+	for n: Node in body.find_children(DRIVER_MESH, "MeshInstance3D", true, false):
+		(n as Node3D).visible = false
 	if id == "orbital_ferry":
 		for n: Node in body.find_children("*", "MeshInstance3D", true, false):
 			if FERRY_HIDE.has(n.name):
@@ -95,6 +124,45 @@ static func build(id: String) -> Node3D:
 		elif PARK_ANIMS.has(id):
 			park(root, id, true)
 	return root
+
+
+## Setzt die Spielfigur (Outfit [param outfit], Index in [constant OUTFITS]) auf den
+## Fahrersitz (Empty `driver_seat`) des Modells [param root] (Fahrzeug [param id]); beim
+## Frachtjet und der Fähre sitzt am `copilot_seat` ein Vorarbeiter. Liefert die Figuren.
+static func seat_character(root: Node3D, id: String, outfit: int = 0) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for seat_name: String in ["driver_seat", "copilot_seat"]:
+		var seat: Node3D = root.find_child(seat_name, true, false) as Node3D
+		if seat == null:
+			continue
+		var fig: Node3D = character(outfit if seat_name == "driver_seat" else 1)
+		if fig == null:
+			break
+		var sc: float = DRIVER_SCALE.get(id, 1.0) as float
+		fig.name = "Driver" if seat_name == "driver_seat" else "Copilot"
+		fig.scale = Vector3.ONE * sc
+		fig.position = Vector3(0.0, -SEAT_HIPS * sc, 0.0)
+		seat.add_child(fig)
+		out.append(fig)
+	return out
+
+
+## Spielfigur (eigene Szene) im Outfit [param outfit] mit laufender Sitz-Animation; null ohne
+## Modell.
+static func character(outfit: int = 0) -> Node3D:
+	var r: AssetMap.Role = AssetMap.shared().role(CHARACTER_ROLE)
+	if r == null or not ResourceLoader.exists(r.model):
+		return null
+	var fig: Node3D = (load(r.model) as PackedScene).instantiate() as Node3D
+	AssetMeshes.toonify(fig)
+	var want: String = OUTFITS[clampi(outfit, 0, OUTFITS.size() - 1)]
+	for n: Node in fig.find_children("outfit_*", "MeshInstance3D", true, false):
+		(n as Node3D).visible = n.name == want
+	var ap: AnimationPlayer = player_of(fig)
+	if ap != null and ap.has_animation(SIT_ANIM):
+		ap.get_animation(SIT_ANIM).loop_mode = Animation.LOOP_LINEAR
+		ap.play(SIT_ANIM)
+	return fig
 
 
 ## Abstell-Animation des Fahrzeugs [param id] von vorn abspielen ([param at_end]: sofort im

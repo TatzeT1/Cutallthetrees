@@ -8,13 +8,15 @@ extends RefCounted
 ##   staut (Lose übereinander, Engpass-Schild),
 ## - `spill`   P2-Werk ohne erstes Heizwerk: die Späne kippen auf den Reststoff-Haufen,
 ## - `plant`   P4-Werk, Blick auf das Kohlekraftwerk mit Rauch,
-## - `far`     P9-Werk aus 300 m Entfernung (Fern-Modelle).
+## - `far`     P9-Werk aus 300 m Entfernung (Fern-Modelle),
+## - `docks`   P4-Werk von schräg oben auf die Rampen: Rampen-Lkw mit dem Heck an der Rampe, ohne
+##   in Maschinen zu ragen; Ladetore im Zaun (Playtest-Runde 2, A2).
 
 ## Spalte der Stau-Linie (Felder; das P2-Musterwerk liegt bei x 0 … 14, y 30 … 36).
 const JAM_X: int = 20
 ## Phase -> Veredelungsstufe.
 const LEVELS: Dictionary[String, int] = {
-	"p2": 1, "p3": 2, "p4": 3, "p9": 8, "jam": 1, "spill": 1, "plant": 3, "far": 8
+	"p2": 1, "p3": 2, "p4": 3, "p9": 8, "jam": 1, "spill": 1, "plant": 3, "far": 8, "docks": 3
 }
 
 
@@ -85,6 +87,15 @@ static func setup(spec: String, world: GameWorld) -> bool:
 				return false
 			target = _center(fv, i)
 			_view(world, _spot(fv, target, [36.0, 42.0, 30.0, 48.0]), target, 1.7, 12.0)
+		"docks":
+			var d: int = _first(
+				fv, func(k: int) -> bool: return fv.layout.entities[k].type == "dock"
+			)
+			if d < 0:
+				push_error("SCREENSHOT: --werk=docks: keine Rampe")
+				return false
+			target = _center(fv, d) + Vector2(8.0, -6.0)
+			_view(world, target + Vector2(-24.0, -26.0), target, 14.0, 0.0)
 		"far":
 			target = FactoryVisual.center_of(fd, fv.layout, fv.area)
 			var edge: float = FactoryVisual.site_rect(fv.area).position.x

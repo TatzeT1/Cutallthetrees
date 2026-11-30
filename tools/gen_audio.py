@@ -2,7 +2,9 @@
 """KAHLSCHLAG – kurze UI-Klänge synthetisieren (M5 Schritt 4).
 
 Echte Aufnahmen (assets/audio, CC0/CC-BY) haben Vorrang. Dieses Skript erzeugt nur, was dort
-fehlt: Klick, Tablet-Tipp, Kasse, Erfolgs-Jingle und Gong. Die Ergebnisse sind eigene Werke
+fehlt: Klick, Tablet-Tipp, Kasse, Erfolgs-Jingle und Gong; seit Playtest-Runde 2 (Paket A) auch
+der Motor der Bodenfahrzeuge (Leerlauf- und Last-Schleife), Reifen-Abrollen, Fahrtwind und die
+Hupe sowie (Teil 3) das Holz-„Tock“ und die Münzen der Übergabe beim Holzankauf. Schleifen sind nahtlos (ganzzahlige Zahl von Zündtakten, periodisches Rauschen per FFT). Die Ergebnisse sind eigene Werke
 (CC0) und liegen als 16-Bit-WAV (mono, 44,1 kHz) unter assets/audio/sfx/gen/.
 
 Deterministisch (fester Zufallssamen), damit ein erneuter Lauf dieselben Dateien ergibt.
@@ -125,12 +127,132 @@ def gong() -> np.ndarray:
     return _normalize(out, -3.0)
 
 
+# --- Fahrzeuge (Playtest-Runde 2, Paket A) ---------------------------------------------------
+# Eigener Zufallsgenerator, damit die älteren Klänge (RNG oben) unverändert bleiben.
+VRNG = np.random.default_rng(20261130)
+# Grundfrequenz der Zündung bei Tonhöhe 1 (Hz); die Schleifenlänge enthält ganze Takte.
+ENGINE_F0 = 40.0
+ENGINE_LOOP_S = 2.0
+
+
+def _periodic_noise(n: int, low: float, high: float, tilt: float = 0.0) -> np.ndarray:
+    """Periodisches Rauschen (Länge n, nahtlos) im Band low..high Hz; tilt < 0 = dunkler."""
+    spec = VRNG.standard_normal(n // 2 + 1) + 1j * VRNG.standard_normal(n // 2 + 1)
+    f = np.fft.rfftfreq(n, 1.0 / RATE)
+    band = (f >= low) & (f <= high)
+    shape = np.where(band, 1.0, 0.0) * np.power(np.maximum(f, 1.0), tilt)
+    # weiche Bandkanten
+    shape *= 1.0 / (1.0 + (low / np.maximum(f, 1.0)) ** 4) / (1.0 + (f / max(high, 1.0)) ** 4)
+    x = np.fft.irfft(spec * shape, n)
+    return x / (np.max(np.abs(x)) + 1e-12)
+
+
+def _circular(kernel: np.ndarray, impulses: np.ndarray) -> np.ndarray:
+    """Zirkulare Faltung (nahtlose Schleife)."""
+    n = impulses.size
+    k = np.zeros(n)
+    k[: min(n, kernel.size)] = kernel[:n]
+    return np.fft.irfft(np.fft.rfft(impulses) * np.fft.rfft(k), n)
+
+
+def _engine(harsh: float, pop_freq: float, pop_decay: float, rumble: float, noise: float) -> np.ndarray:
+    """Verbrennungsmotor als nahtlose Schleife: Zündimpulse (leicht unregelmäßig) regen eine
+    gedämpfte Auspuff-Resonanz an, dazu Grundton-Brummen und gefiltertes Rauschen."""
+    n = int(ENGINE_LOOP_S * RATE)
+    cycles = int(round(ENGINE_F0 * ENGINE_LOOP_S))
+    imp = np.zeros(n)
+    for k in range(cycles):
+        at = int(round(k * n / cycles + VRNG.normal(0.0, 6.0))) % n
+        # Vierzylinder: jeder vierte Takt etwas stärker, dazu Zufall
+        imp[at] += (1.15 if k % 4 == 0 else 1.0) * (0.85 + 0.3 * VRNG.random())
+    t = _t(0.06)
+    pop = np.sin(2 * np.pi * pop_freq * t) * np.exp(-t / pop_decay)
+    pop += harsh * np.sin(2 * np.pi * pop_freq * 2.7 * t) * np.exp(-t / (pop_decay * 0.5))
+    body = _circular(pop, imp)
+    tt = np.arange(n) / RATE
+    hum = np.sin(2 * np.pi * ENGINE_F0 * tt) + 0.5 * np.sin(2 * np.pi * ENGINE_F0 * 2 * tt + 0.7)
+    hum += 0.25 * np.sin(2 * np.pi * ENGINE_F0 * 0.5 * tt + 1.3)
+    roar = _periodic_noise(n, 80.0, 900.0 + 2500.0 * harsh, -0.6)
+    # Rauschen im Zündtakt moduliert (das „Knattern“)
+    roar *= 0.6 + 0.4 * np.maximum(np.sin(2 * np.pi * ENGINE_F0 * tt), 0.0)
+    x = body / (np.max(np.abs(body)) + 1e-12) + rumble * hum / 1.6 + noise * roar
+    x = np.tanh(1.6 * x)
+    return x / (np.max(np.abs(x)) + 1e-12) * 10 ** (-3.0 / 20)
+
+
+def engine_idle() -> np.ndarray:
+    """Leerlauf: weiches Tuckern, viel Grundton, wenig Rauschen."""
+    return _engine(harsh=0.15, pop_freq=110.0, pop_decay=0.012, rumble=0.9, noise=0.18)
+
+
+def engine_load() -> np.ndarray:
+    """Last: härter, mehr Obertöne und Auspuff-Rauschen."""
+    return _engine(harsh=0.55, pop_freq=170.0, pop_decay=0.009, rumble=0.55, noise=0.45)
+
+
+def tire_roll() -> np.ndarray:
+    """Reifen auf Schotter/Erde: dunkles Rauschen mit leichtem Knirschen, nahtlos."""
+    n = int(3.0 * RATE)
+    x = _periodic_noise(n, 60.0, 700.0, -0.8)
+    grit = _periodic_noise(n, 1500.0, 5000.0, 0.0)
+    env = 0.5 + 0.5 * np.abs(_periodic_noise(n, 2.0, 30.0))
+    x = x + 0.25 * grit * env
+    return x / (np.max(np.abs(x)) + 1e-12) * 10 ** (-3.0 / 20)
+
+
+def wind() -> np.ndarray:
+    """Fahrtwind: breites Rauschen, langsam an- und abschwellend, nahtlos."""
+    n = int(4.0 * RATE)
+    x = _periodic_noise(n, 150.0, 2500.0, -0.5)
+    gust = 0.65 + 0.35 * _periodic_noise(n, 0.25, 1.5)
+    x *= gust
+    return x / (np.max(np.abs(x)) + 1e-12) * 10 ** (-3.0 / 20)
+
+
+def horn() -> np.ndarray:
+    """Hupe: zwei Töne (große Terz) mit Obertönen, leicht rau, 0,55 s."""
+    t = _t(0.55)
+    out = np.zeros_like(t)
+    for f in (415.0, 523.0):
+        for h, a in ((1, 1.0), (2, 0.6), (3, 0.45), (4, 0.25), (5, 0.15)):
+            out += a * np.sin(2 * np.pi * f * h * t + 0.3 * h)
+    out = np.tanh(0.9 * out)
+    env = np.clip(t / 0.015, 0.0, 1.0) * np.clip((0.55 - t) / 0.06, 0.0, 1.0)
+    return _normalize(out * env, -3.0)
+
+
+def log_knock() -> np.ndarray:
+    """Holz auf Holz: dumpfes „Tock“ (Stamm landet auf der Waage bzw. auf der Trage)."""
+    out = np.zeros(int(0.35 * RATE))
+    wood = ((1.0, 1.0), (2.31, 0.55), (3.9, 0.25), (6.1, 0.1))
+    _place(out, _tone(196, 0.3, 0.045, wood, attack=0.001), 0.0)
+    _place(out, 0.5 * _noise_burst(0.05, 0.008, 1800), 0.0)
+    return _normalize(out, -3.0)
+
+
+def coin() -> np.ndarray:
+    """Münzen: zwei helle, kurze „Tings“ (Geld fliegt in die Tasche)."""
+    out = np.zeros(int(0.45 * RATE))
+    ring = ((1.0, 1.0), (2.7, 0.4), (5.1, 0.2))
+    _place(out, _tone(3136, 0.3, 0.09, ring), 0.0)
+    _place(out, 0.7 * _tone(3951, 0.3, 0.08, ring), 0.06)
+    _place(out, 0.3 * _noise_burst(0.03, 0.004, 6000), 0.0)
+    return _normalize(out, -4.0)
+
+
 SOUNDS = {
     "ui_click": ui_click,
     "ui_tap": ui_tap,
     "cash": cash,
     "success": success,
     "gong": gong,
+    "engine_idle": engine_idle,
+    "engine_load": engine_load,
+    "tire_roll": tire_roll,
+    "wind": wind,
+    "horn": horn,
+    "log_knock": log_knock,
+    "coin": coin,
 }
 
 
