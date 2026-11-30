@@ -9,7 +9,7 @@ extends Node
 ##     [--choice=<karte>:<option>] [--overview] \
 ##     [--event=inspector|bonus|<widerstand-id>] [--offline=<sekunden>] [--look=<gier>,<nick>] \
 ##     [--clicks=<n>] [--debug-menu] [--checkpoint=p3|p5|p10] [--pose=<x>,<z>,<h>,<gier>,<nick>] \
-##     [--fall=<s>] [--swing=<s>] [--animal=<s>] [--tool=<0..3>] [--stage=<1..9>:<0..100>] \
+##     [--fall=<s>] [--swing=<s>] [--animal=<s>] [--tool=<0..10>] [--stage=<1..9>:<0..100>] \
 ##     [--refinement=<stufe>] [--upgrades-below=<kosten>] [--ticker=<key>,<key>] \
 ##     [--toast=<wahrzeichen-id>] [--report=<quartal>] [--finale-heat=<0..1>]
 ##     [--finale-shutdown=<sekunden>] [--finish] [--end=silence|report|plain]
@@ -43,7 +43,7 @@ extends Node
 ##   ist ein Überschreiten ein Fehler, den verify.sh als FAIL wertet).
 ## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten.
 ## --animal: ein fliehendes Tier losschicken und bei so vielen Sekunden anhalten.
-## --tool: Klick-Werkzeug (0 = stumpfe Axt … 3 = Motorsäge).
+## --tool: Klick-Werkzeug (Index der Werkzeug-Leiter, 0 = Zahnstocher … 10 = Kettensäge).
 ## --refinement: Veredelungsstufe (0 = Brennholz), z. B. für den Shop im späten Spiel.
 ## --upgrades-below: alle Upgrades bis zu diesem Preis gelten als gekauft (spätes Spiel).
 ## --ticker: diese Ticker-Meldungen zuerst zeigen (sonst feste Zufallsfolge, Seed 7).

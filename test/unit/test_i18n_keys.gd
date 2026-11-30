@@ -51,7 +51,7 @@ func test_balance_keys_have_german_text() -> void:
 func test_keys_resolve_through_translation_server() -> void:
 	TranslationServer.set_locale("de")
 	assert_eq(tr("PROD_P1_NAME"), "Tagelöhner")
-	assert_eq(tr("TOOL_K1_NAME"), "Stumpfe Scheiß-Axt")
+	assert_eq(tr("TOOL_TOOTHPICK_NAME"), "Zahnstocher")
 
 
 ## Erwartete Textbausteine (klein geschrieben) für einen Effekt: Faktor 2 = „doppelt“,

@@ -16,7 +16,8 @@ func test_new_game_reaches_p3() -> void:
 	bot.max_time_s = 50.0 * 60.0
 	assert_true(bot.play_until_bought("p3"), "P3 in 50 min Spielzeit")
 	assert_true(bot.unlock_times.has("p2"))
-	assert_lt(bot.unlock_times["p2"], 15.0 * 60.0, "P2 früh")
+	# M5.6b: Start mit dem Zahnstocher und 0 $ (vorher 15 min mit der Axt in der Hand).
+	assert_lt(bot.unlock_times["p2"], 20.0 * 60.0, "P2 früh")
 	assert_lt(bot.longest_gap_s, 5.0 * 60.0, "nie lange ohne Kauf")
 	assert_gt(bot.inspector_bribes, 0, "Umweltprüfer taucht auf und ist bestechbar")
 	assert_gt(s.state.tool_level, 0, "Werkzeug verbessert")

@@ -44,7 +44,8 @@ Der Simulator benutzt **dieselbe Core-Logik wie das Spiel** (`Economy`, `Simulat
   Entweder-oder-Paaren.
 - **Preisfaktoren:** P5 (Brandrodung) 0,35; **P10 (Nanobots) 0,02** – die Nanobots zerlegen das
   Holz zu Staub. Das hält das Kapital im Finale klein (Abschnitt 7) und ist ein Mechanik-Gag.
-- **Klick** = `Werkzeug · Klick-Mult + click_rate_pct · Bäume/s`. K1 fällt 1/7 Baum, K4 5 Bäume.
+- **Klick** = `Werkzeug · Klick-Mult + click_rate_pct · Bäume/s`. Seit M5.6b fällt der Zahnstocher
+  1/255 Baum, die Kettensäge 15 Bäume (Werkzeug-Leiter, Abschnitt 2a).
   Je Stufe ein Upgrade „+1 % der Bäume/s pro Klick“ (9 Stück), Entweder-oder c2 bis +4 %.
   **Geld pro Klick** (`Economy.click_income`): Werkzeug-Anteil · $/Baum + `click_rate_pct ·
   Einkommen/s der Produktion`. Der Raten-Anteil wird also zum mittleren Preis der Produktion
@@ -67,8 +68,9 @@ Der Simulator benutzt **dieselbe Core-Logik wie das Spiel** (`Economy`, `Simulat
   Weil die Notabschaltung nie langsamer als „gar nicht klicken“ ist, bleibt das Finale für jedes
   Profil höchstens so lang wie bei „idle“ (≤ 10 min). Der Faktor ändert sich nur an Bandgrenzen
   (t = ln(h / h_min) / k), die geschlossene Form gilt abschnittsweise weiter.
-- **Startkapital 10 $** (= ein Tagelöhner), damit auch ein Spieler, der nie klickt, beginnen
-  kann. Ohne Startkapital hing das Profil „idle“ bei 0 fest.
+- **Startkapital 0 $** (seit M5.6b; vorher 10 $ = ein Tagelöhner). Man beginnt mit dem
+  Zahnstocher; auch das Profil „idle“ fällt deshalb zu Beginn von Hand, bis der erste
+  Tagelöhner gekauft ist.
 
 Zeit läuft im Simulator über `Simulation.tick(state, dt)`, das für jedes dt exakt rechnet
 (geschlossene Form zwischen Ereignisgrenzen). Kaufentscheidungen fallen zwischen zwei Schritten;
@@ -76,12 +78,48 @@ Schritte sind höchstens 15 s lang (aktiv: höchstens 5 s, damit er binnen 5 s a
 reagiert). Klicks werden je Schritt gebündelt (`Economy.click_many`). Ein Lauf bis 8 h Spielzeit
 dauert 2–12 s.
 
+## 2a. Werkzeug-Leiter von ganz unten (M5.6b)
+
+Der Start war zu leicht (ein Baum in Sekunden). Jetzt beginnt man mit dem Zahnstocher und 0 $.
+Ein Baum ist im Mittel 1 Holzwert-Baum (Kronenbaum 0,86, Urwaldriese 4,3, Jungbaum 0,14); bei
+gehaltener Maustaste fallen 4 Schläge je Sekunde, das Profil „aktiv“ trifft anfangs 4,25-mal je
+Sekunde. Werte aus `balance.json` `tools` (Schläge je mittlerem Baum = 1 / Bäume je Schlag):
+
+| Stufe | Kosten | Bäume je Schlag | Schläge je Baum | Voraussetzung | gekauft (aktiv) |
+|---|---|---|---|---|---|
+| Zahnstocher | 0 $ | 0,0039 | 255 | – | Start |
+| Bastelschere | 1,50 $ | 0,015 | 67 | – | 1:30 |
+| Taschenmesser | 4 $ | 0,035 | 29 | – | 2:32 |
+| Brotmesser | 8 $ | 0,07 | 14 | – | 3:26 |
+| Gartenschere | 18 $ | 0,12 | 8 | 2 Tagelöhner | 5:05 |
+| Fuchsschwanz | 40 $ | 0,2 | 5 | 4 Tagelöhner | 6:04 |
+| Beil | 90 $ | 0,33 | 3 | 6 Tagelöhner | 7:46 |
+| Rostige Axt | 200 $ | 0,5 | 2 | 10 Tagelöhner | 9:17 |
+| Axt | 800 $ | 1,5 | < 1 (Kette) | 15 Tagelöhner | 11:03 |
+| Spaltaxt | 7.000 $ | 5 | Kette | 1 Kettensägen-Trupp | 15:54 |
+| Kettensäge | 80.000 $ | 15 | Kette | 1 Harvester (P4) | 44:08 (34 % der Spielzeit) |
+
+**Herleitung:** Der erste Baum mit dem Zahnstocher dauert 60 s (255 Schläge bei 4,25/s) und bringt
+1 $ (Brennholz). Die Bastelschere kostet 1,5 Bäume; das Assert verlangt „bezahlbar nach höchstens
+2 Bäumen“. Danach wachsen die Werkzeuge um ×2 bis ×2,3 je Stufe, damit der erste Tagelöhner nach
+etwa 4 min kommt (10 $). Die Voraussetzungen ab der Gartenschere (2/4/6/10/15 Tagelöhner) lenken
+Geld in die Belegschaft: Ohne sie steckte der gierige Käufer alles in Werkzeuge, die automatische
+Rate wüchse kaum, und die Phase P1 → P2 würde zu lang. Spaltaxt und Kettensäge hängen an P2 bzw.
+P4; so kommt die Kettensäge als Mid-Game-Werkzeug nicht vor 30 % der Spielzeit (Assert, Streuung
+≥ 33 %). Gegenüber der alten Leiter (K2 nach 7 s, Motorsäge nach 9 min) ist die erste
+Viertelstunde langsamer; die Gesamtzeit „aktiv“ steigt nur von 2:08 auf 2:10, weil das Klicken ab
+der Mitte des Spiels vom Anteil „+x % der Bäume/s“ lebt, nicht vom Werkzeug.
+
+**Neue Asserts (Profil „aktiv“):** erster Baum mit dem Zahnstocher 40–90 s (Ist 60 s), Bastelschere
+bezahlbar nach ≤ 2 von Hand gefällten Bäumen (Ist 1,5), erster Kauf und erstes Werkzeug < 3 min
+(Ist 90 s, statt < 30 s / < 60 s), Kettensäge ≥ 30 % der Spielzeit und vor P10 (Ist 34 %).
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |
 |---|---|---|---|---|
 | **aktiv** | 5/s in den ersten 20 min, danach 2/s | ständig, Reaktion ≤ 5 s | gierig nach Nutzen/Kosten | klickt jeden Umweltprüfer, zahlt Widerstand sofort |
-| **idle** | nie | schaut alle 10–15 min vorbei (zufällig) | gierig, nur beim Besuch | ignoriert den Umweltprüfer, zahlt Widerstand beim Besuch |
+| **idle** | nur zu Beginn: 4/s (davon 85 % mit Ziel), bis der erste Tagelöhner gekauft ist (M5.6b), danach nie | anfangs ständig, danach alle 10–15 min (zufällig) | gierig, nur beim Besuch | ignoriert den Umweltprüfer, zahlt Widerstand beim Besuch |
 | **ungeschickt** | 2/s in den ersten 15 min, danach 0,5/s | alle 20–40 s, höchstens 3 Käufe | 30 % der Upgrades beachtet es nie; 40 % der Käufe sind Spontankäufe (zufällig oder das teuerste Bezahlbare), sonst gierig | klickt jeden zweiten Umweltprüfer, zahlt Widerstand |
 
 **Im Nanobot-Finale (seit M4 Teil C):** „aktiv“ klickt vor jedem Schritt (höchstens 0,5 s) auf
