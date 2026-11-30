@@ -573,8 +573,9 @@ func strike_tree(
 		renderer.streamer.refresh_trees(felled)
 	AudioManager.play_tool_hit(kind)
 	var toward: Vector3 = from - point
-	var flat: Vector3 = Vector3(toward.x, 0.0, toward.z).normalized()
-	effects.chips(base + flat * 0.45 + Vector3.UP * 1.1, toward)
+	# Am Treffpunkt (etwas vor der Rinde, auf dem Sichtstrahl), Profil je Werkzeug.
+	var at: Vector3 = point + toward.normalized() * 0.06
+	effects.hit(at, toward, HitFx.for_strike(kind, rig.tool_style()))
 	rig.add_shake(SHAKE_CLICK)
 	_animate_hand(felled)
 	sync()

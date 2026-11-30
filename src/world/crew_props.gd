@@ -39,22 +39,6 @@ static func make_mm(parent: Node, node_name: String, mesh: Mesh, cap: int) -> Mu
 	return mmi
 
 
-## Keilförmige Kerbe (helles Holz), Einheitsgröße; Spitze nach innen (−Z), Öffnung nach +Z.
-static func notch_mesh() -> ArrayMesh:
-	var m: ToonMesh = ToonMesh.new()
-	var a: Vector3 = Vector3(-0.5, 0.0, 0.5)
-	var b: Vector3 = Vector3(0.5, 0.0, 0.5)
-	var c: Vector3 = Vector3(0.5, 0.0, -0.5)
-	var d: Vector3 = Vector3(-0.5, 0.0, -0.5)
-	var top_a: Vector3 = Vector3(-0.5, 0.6, 0.5)
-	var top_b: Vector3 = Vector3(0.5, 0.6, 0.5)
-	m.quad(a, b, c, d, CrewView.BARK_CUT)
-	m.quad(top_a, top_b, c, d, CrewView.BARK_CUT.darkened(0.12))
-	m.tri(a, top_a, d, CrewView.BARK_CUT.darkened(0.2))
-	m.tri(b, c, top_b, CrewView.BARK_CUT.darkened(0.2))
-	return m.commit()
-
-
 ## Flamme im Cartoon-Stil (Einheit ~2 m): drei Zungen, innen gelb, außen orange; unbeleuchtet.
 static func flame_mesh() -> ArrayMesh:
 	var m: ToonMesh = ToonMesh.new()

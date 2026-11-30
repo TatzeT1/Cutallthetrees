@@ -16,7 +16,8 @@ extends Node
 ##     [--menu=pause|settings|licenses:<reiter 0..4>|wheel|travel|title|title_new|title_load|
 ##       title_settings|title_licenses] [--batch=<datei>]
 ##     [--vehicle=<id>] [--fleet=all] [--crew=<s>] [--watch=<art>[,<abstand>,<höhe>,<seite>]]
-##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget] [--hand=<art>[:<zahl>]]
+##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget] [--hand=<art>[:<zahl>]] [--hit=<s>]
+## --hit: einmal auf den Baum vor der Kamera schlagen, Treffer-Effekt bei <s> anhalten.
 ## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
 ##   truck:<n>, wall:<gebäude>.
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
@@ -114,6 +115,7 @@ var _checkpoint: String = ""
 var _pose: PackedStringArray = []
 var _fall_t: float = -1.0
 var _chop_hits: int = 0
+var _hit_t: float = -1.0
 var _no_budget: bool = false
 var _swing_t: float = -1.0
 var _animal_t: float = -1.0
@@ -206,6 +208,7 @@ func _reset() -> void:
 	_pose = []
 	_fall_t = -1.0
 	_chop_hits = 0
+	_hit_t = -1.0
 	_no_budget = false
 	_swing_t = -1.0
 	_animal_t = -1.0
@@ -291,6 +294,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_no_budget = true
 		elif arg.begins_with("--chop="):
 			_chop_hits = maxi(arg.get_slice("=", 1).to_int(), 0)
+		elif arg.begins_with("--hit="):
+			_hit_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--fall="):
 			_fall_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--swing="):
@@ -789,8 +794,12 @@ func _do_clicks(inst: Node) -> void:
 ## wenn etwas davon verlangt war.
 func _setup_effects(inst: Node) -> bool:
 	var world: GameWorld = inst.find_child("World", true, false) as GameWorld
-	if world == null or (_fall_t < 0.0 and _animal_t < 0.0 and _swing_t < 0.0 and _chop_hits <= 0):
+	var none: bool = _fall_t < 0.0 and _animal_t < 0.0 and _swing_t < 0.0 and _hit_t < 0.0
+	if world == null or (none and _chop_hits <= 0):
 		return false
+	if _hit_t >= 0.0:
+		ScreenshotHit.setup(world, _hit_t, _tree_in_view(world))
+		return true
 	if _chop_hits > 0:
 		_chop_tree_in_view(world)
 	if _fall_t >= 0.0:

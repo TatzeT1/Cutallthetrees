@@ -644,11 +644,17 @@ func wants_captured_mouse() -> bool:
 
 func _on_click_feedback(world_pos: Vector3, money: float, trees: float) -> void:
 	hud.pulse_crosshair()
-	var fmt: NumberFormat = GameManager.number_format
-	if money > 0.0:
-		floating.spawn(world_pos, "+" + fmt.money(money), ICON_CAPITAL, COLOR_MONEY)
-	else:
-		floating.spawn(world_pos, "+" + fmt.number(trees), ICON_TREE, COLOR_EVENT)
+	# Nur Zahlen über der Anzeigeschwelle schweben (keine Kerben-Bruchteile wie „+0,00392“).
+	var text: String = GameManager.number_format.click_gain(money, trees)
+	if text == "":
+		return
+	var is_money: bool = money >= NumberFormat.FLOAT_MIN_MONEY
+	floating.spawn(
+		world_pos,
+		text,
+		ICON_CAPITAL if is_money else ICON_TREE,
+		COLOR_MONEY if is_money else COLOR_EVENT
+	)
 
 
 ## Ein Baum ist gefallen: Holzwert und Klasse (kompakte Welt, Konzept 0d.3).

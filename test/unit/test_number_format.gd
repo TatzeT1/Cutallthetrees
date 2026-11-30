@@ -181,6 +181,17 @@ func test_percent_gag_examples() -> void:
 	assert_eq(_en().percent_remaining(1170.0, TARGET), "99.9999997%")
 
 
+func test_click_gain_hides_values_below_threshold() -> void:
+	var de: NumberFormat = _de()
+	assert_eq(de.click_gain(0.0, 0.00392), "", "Zahnstocher-Kerbe schwebt nicht")
+	assert_eq(de.click_gain(0.0, 0.5), "", "rostige Axt: noch kein ganzer Baum")
+	assert_eq(de.click_gain(0.001, 0.2), "", "Bruchteil eines Cents")
+	assert_eq(de.click_gain(-3.0, -0.004), "", "nie negativ")
+	assert_eq(de.click_gain(NAN, NAN), "")
+	assert_eq(de.click_gain(0.0, 1.5), "+1,5")
+	assert_eq(de.click_gain(0.48, 0.00392), "+" + de.money(0.48), "Geld vor Bäumen")
+
+
 func test_percent_clamps_out_of_range() -> void:
 	var de: NumberFormat = _de()
 	assert_eq(de.percent_remaining(-5.0, TARGET), "100,00" + NB + "%")

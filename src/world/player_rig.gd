@@ -426,6 +426,11 @@ func tool_kind() -> ToolSwing.Kind:
 	return ToolSwing.kind_for(0, HeldTool.foot_style(_tool_level))
 
 
+## Bewegung des Werkzeugs zu Fuß (Zahnstocher stochert, Axt hackt …; Treffer-Effekte).
+func tool_style() -> ToolSwing.Style:
+	return HeldTool.foot_style(_tool_level)
+
+
 ## Werkzeug ausblenden (Endsequenz).
 func set_tool_hidden(hidden: bool) -> void:
 	_tool_hidden = hidden

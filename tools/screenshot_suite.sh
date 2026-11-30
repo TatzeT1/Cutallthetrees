@@ -186,6 +186,12 @@ SUITE_STAGES=(
   "werkzeug_spaltaxt_ausholen|--felled=0 --tool=9 --swing=0.2 --pose=30,6,1.7,90,0"
   "werkzeug_kettensaege|--felled=0 --tool=10 --pose=30,6,1.7,90,0"
   "werkzeug_tablet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --swing=0.08 --pose=0,0,900,20,-27"
+  # Treffer-Effekte (Änderungslog 2026-11-30): Splitter, Staubflocke und Blitz 0,06 s nach dem
+  # Treffer, je Werkzeug skaliert (Zahnstocher winzig, Axt kräftig, Kettensäge Sägemehl-Strahl).
+  "treffer_zahnstocher|--felled=0 --tool=0 --hit=0.06 --pose=30,6,1.7,90,0"
+  "treffer_brotmesser|--felled=0 --tool=3 --hit=0.06 --pose=30,6,1.7,90,0"
+  "treffer_axt|--felled=0 --tool=8 --hit=0.06 --pose=30,6,1.7,90,0"
+  "treffer_kettensaege|--felled=0 --tool=10 --hit=0.1 --pose=30,6,1.7,90,0"
   # M5.7 Teil 2b (Handholz und Händler): Stamm am Stumpf, volle Trage (Tragegurt), Händler beim
   # Wiegen, Handkarren, Pick-up mit Pritsche; Kollision: zwei Sekunden auf eine Hauswand zu.
   "handholz_stamm_stumpf|--felled=0 --hand=stump --pose=30,6,1.7,90,0"

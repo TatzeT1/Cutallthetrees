@@ -88,7 +88,6 @@ var _smoke_mm: MultiMeshInstance3D
 var _laser_mm: MultiMeshInstance3D
 var _glitter: Array[CPUParticles3D] = []
 var _blockade_node: Node3D
-var _notch_mesh: ArrayMesh
 var _trucks: CrewMachines.Trucks
 var _dt_road: float = 0.0
 var _spokes: PackedFloat64Array = PackedFloat64Array()
@@ -145,7 +144,6 @@ func setup(
 	effects = p_effects
 	pattern = p_streamer.cells.pattern
 	_spokes = pattern.spoke_angles
-	_notch_mesh = CrewProps.notch_mesh()
 	_trucks = CrewMachines.Trucks.new(self)
 	_truck_mm = CrewProps.make_mm(self, "Trucks", AssetMeshes.mesh_for("extra_timber_truck"), 12)
 	_convoy_mm = CrewProps.make_mm(self, "Convoy", AssetMeshes.mesh_for("extra_pickup"), 20)
@@ -455,8 +453,10 @@ func _on_hit(m: Member) -> void:
 	if m.dist < CrewPlan.HALF_ANIM_RANGE and effects != null:
 		var at: Vector3 = base + dir * 0.45 + Vector3.UP * NOTCH_HEIGHT * h.info.scale
 		match m.unit.kind:
-			CrewPlan.Kind.LABORER, CrewPlan.Kind.SAWYER, CrewPlan.Kind.HARVESTER:
-				effects.chips(at, toward)
+			CrewPlan.Kind.LABORER:
+				effects.hit(at, toward, HitFx.profile(ToolSwing.Style.AXE), 1.0, false)
+			CrewPlan.Kind.SAWYER, CrewPlan.Kind.HARVESTER:
+				effects.hit(at, toward, HitFx.profile(ToolSwing.Style.SAW), 1.0, false)
 	if m.dist < HIT_SOUND_RANGE and m.unit.kind == CrewPlan.Kind.LABORER:
 		AudioManager.play(AudioCues.CREW_AXE, base + Vector3.UP)
 
@@ -535,8 +535,7 @@ func _hold(t: ForestCells.TreeInfo, m: Member) -> Held:
 	)
 	h.pivot.add_child(mmi)
 	h.notch = MeshInstance3D.new()
-	h.notch.mesh = _notch_mesh
-	h.notch.material_override = ToonMesh.material()
+	h.notch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	h.notch.visible = false
 	h.pivot.add_child(h.notch)
 	add_child(h.pivot)
@@ -544,14 +543,13 @@ func _hold(t: ForestCells.TreeInfo, m: Member) -> Held:
 
 
 func _update_notch(h: Held, toward: Vector3) -> void:
-	var s: float = h.info.scale
-	var r: float = h.info.trunk_radius()
+	# Dieselbe V-Kerbe wie beim Spieler ([NotchShape]) auf der Rinde des gehaltenen Modells.
 	h.notch.visible = h.progress > 0.01
-	var yaw: float = atan2(toward.x, toward.z)
-	var depth: float = lerpf(0.25, 1.0, h.progress)
-	h.notch.transform = Transform3D(
-		Basis(Vector3.UP, yaw).scaled(Vector3(r * 1.5, r * 1.2 * depth + 0.1, r * depth)),
-		toward * r * 0.55 + Vector3.UP * NOTCH_HEIGHT * s
+	if not h.notch.visible:
+		return
+	var fallback: float = h.info.trunk_radius() * ChopTarget.NOTCH_SCALE
+	h.notch.mesh = NotchShape.build(
+		h.mesh, h.basis, toward, NOTCH_HEIGHT * h.info.scale, h.progress, fallback
 	)
 
 
