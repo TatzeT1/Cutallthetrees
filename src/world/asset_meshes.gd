@@ -127,6 +127,10 @@ shader_type spatial;
 render_mode specular_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
 varying vec3 v_tint;
+// Bezugsfarbe der Paletten-Tönung (M5.5b): tönbare Texel werden mit Instanzfarbe / tint_ref
+// multipliziert; Paket-Modelle (weiß gebackenes Laub) behalten 1.
+uniform vec3 tint_ref = vec3(1.0);
+const float TINT_STRENGTH = 0.5;
 #ifdef DIST_FADE
 uniform float fade_begin = 55.0;
 uniform float fade_end = 105.0;
@@ -134,6 +138,14 @@ uniform float fade_end = 105.0;
 #ifdef HIDE_RANGE
 uniform int hide_from = 0;
 uniform int hide_to = 0;
+#endif
+#ifdef PLANT
+// Nachwuchs (M5.5b Teil 3, [Concession]): INSTANCE_CUSTOM.a = Rang r; Alter = C − r − Verzögerung
+// (modulo einer Rotation), Wuchs 0..1 über die Wuchsdauer.
+uniform float plant_c = 0.0;
+uniform float plant_pass = 1.0;
+uniform float plant_delay = 0.0;
+uniform float plant_growth = 1.0;
 #endif
 """
 	+ WIND_CODE
@@ -148,7 +160,15 @@ void vertex() {
 		VERTEX = vec3(0.0);
 	}
 #endif
-	v_tint = mix(vec3(1.0), INSTANCE_CUSTOM.rgb, COLOR.a);
+#ifdef PLANT
+	float pa = plant_c - INSTANCE_CUSTOM.a - plant_delay;
+	float page = max(pa - floor(pa / plant_pass) * plant_pass, 0.0);
+	VERTEX *= mix(0.12, 1.0, clamp(page / plant_growth, 0.0, 1.0));
+#endif
+	vec3 inst = INSTANCE_CUSTOM.rgb / max(tint_ref, vec3(0.05));
+	// Paletten-Tönung nur halb so stark: die Palette trägt schon drei Grüntöne.
+	inst = tint_ref == vec3(1.0) ? inst : mix(vec3(1.0), inst, TINT_STRENGTH);
+	v_tint = mix(vec3(1.0), inst, COLOR.a);
 	float fp = fall_progress(INSTANCE_CUSTOM.a);
 	v_fall = fp;
 	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
@@ -276,13 +296,15 @@ static func mesh_for(role_name: String, map: AssetMap = null) -> ArrayMesh:
 	var r: AssetMap.Role = m.role(role_name)
 	if r == null:
 		return null
-	var mesh: ArrayMesh = build(r, is_wave_role(role_name))
+	var ref: Color = m.tint_ref if r.tint == "palette" else Color.WHITE
+	var mesh: ArrayMesh = build(r, is_wave_role(role_name), ref)
 	_cache[key] = mesh
 	return mesh
 
 
-## Baut das Mesh einer Rolle neu (ohne Zwischenspeicher); [param wave]: mit Fall-Welle.
-static func build(r: AssetMap.Role, wave: bool = false) -> ArrayMesh:
+## Baut das Mesh einer Rolle neu (ohne Zwischenspeicher); [param wave]: mit Fall-Welle;
+## [param tint_ref]: Bezugsfarbe der Paletten-Tönung (nur Rollen mit `tint: "palette"`).
+static func build(r: AssetMap.Role, wave: bool = false, tint_ref: Color = Color.WHITE) -> ArrayMesh:
 	var parts: Array[Dictionary] = collect(r.model)
 	if parts.is_empty():
 		return null
@@ -297,7 +319,7 @@ static func build(r: AssetMap.Role, wave: bool = false) -> ArrayMesh:
 	var s: Vector3 = Vector3(r.width_m / width, r.height_m / top, r.width_m / width)
 	if r.mode == "textured":
 		return _textured(parts, s, r.recolor, r.sway, r.height_m, wave)
-	return _baked(parts, s, r.recolor, r.sway, r.height_m, wave)
+	return _baked(parts, s, r, wave, tint_ref)
 
 
 ## Alle Flächen eines Modells: [{arrays, material, xform}] in Modellkoordinaten.
@@ -391,8 +413,10 @@ static func scene_triangle_count(path: String) -> int:
 ## Gemeinsames Material für verschmolzene Meshes ([constant BAKED_SHADER]), je
 ## Wind-Einstellung eins ([param sway] m an der Spitze, [param height] Modellhöhe).
 ## [param wave] = true: Variante mit Fall-Welle (Bäume, Kacheln).
-static func baked_material(sway: float = 0.0, height: float = 12.0, wave: bool = false) -> Material:
-	var key: String = "baked:%.3f:%.3f:%s" % [sway, height, wave]
+static func baked_material(
+	sway: float = 0.0, height: float = 12.0, wave: bool = false, tint_ref: Color = Color.WHITE
+) -> Material:
+	var key: String = "baked:%.3f:%.3f:%s:%s" % [sway, height, wave, tint_ref.to_html(false)]
 	if not _materials.has(key):
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = (
@@ -402,8 +426,15 @@ static func baked_material(sway: float = 0.0, height: float = 12.0, wave: bool =
 		)
 		mat.set_shader_parameter("sway", sway)
 		mat.set_shader_parameter("sway_height", maxf(height, 0.01))
+		mat.set_shader_parameter("tint_ref", Vector3(tint_ref.r, tint_ref.g, tint_ref.b))
 		_materials[key] = mat
 	return _materials[key]
+
+
+## true für Paletten-Farben, die als Laub gelten (grün: Laub, Moos, Lianen) – tönbar bei
+## Rollen mit `tint: "palette"` (M5.5b).
+static func is_leaf_color(c: Color) -> bool:
+	return c.g > c.r * 1.1 and c.g > c.b * 1.15
 
 
 ## Material für Stümpfe und liegende Stämme (Konzept 0c.8): wie [method baked_material],
@@ -421,6 +452,22 @@ static func debris_material(fade_begin: float, fade_end: float, hide_range: bool
 	mat.set_shader_parameter("sway_height", 1.0)
 	mat.set_shader_parameter("fade_begin", fade_begin)
 	mat.set_shader_parameter("fade_end", fade_end)
+	return mat
+
+
+## Material für die Nachwuchs-Schicht eines Chunks (M5.5b Teil 3): wie das verschmolzene Material
+## der Rolle [param base] (Wind, Tönung), dazu Wuchs nach Alter und das Fenster hide_from …
+## hide_to (frisch gerodet). Jeder Aufruf liefert ein eigenes Material.
+static func plant_material(base: Material) -> ShaderMaterial:
+	var code: String = BAKED_SHADER.replace(
+		"shader_type spatial;\n", "shader_type spatial;\n#define HIDE_RANGE\n#define PLANT\n"
+	)
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = _shader("baked_plant", code)
+	var src: ShaderMaterial = base as ShaderMaterial
+	for key: String in ["sway", "sway_height", "tint_ref"]:
+		if src != null and src.get_shader_parameter(key) != null:
+			mat.set_shader_parameter(key, src.get_shader_parameter(key))
 	return mat
 
 
@@ -659,13 +706,10 @@ static func _textured(
 
 
 static func _baked(
-	parts: Array[Dictionary],
-	s: Vector3,
-	recolor: Dictionary[String, Color],
-	sway: float,
-	height: float,
-	wave: bool = false
+	parts: Array[Dictionary], s: Vector3, r: AssetMap.Role, wave: bool, tint_ref: Color
 ) -> ArrayMesh:
+	var recolor: Dictionary[String, Color] = r.recolor
+	var by_palette: bool = r.tint == "palette"
 	var verts: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var colors: PackedColorArray = PackedColorArray()
@@ -697,7 +741,7 @@ static func _baked(
 		if tex_img != null and uvs.size() == pv.size():
 			for uv: Vector2 in uvs:
 				var c: Color = sample_palette(tex_img, uv) * col
-				c.a = col.a
+				c.a = 1.0 if by_palette and is_leaf_color(c) else col.a
 				colors.append(c)
 		else:
 			for _i: int in pv.size():
@@ -716,7 +760,7 @@ static func _baked(
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	mesh.surface_set_material(0, baked_material(sway, height, wave))
+	mesh.surface_set_material(0, baked_material(r.sway, r.height_m, wave, tint_ref))
 	return mesh
 
 

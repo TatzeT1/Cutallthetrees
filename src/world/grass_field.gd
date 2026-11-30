@@ -27,6 +27,22 @@ func build(terrain: Terrain) -> void:
 	grass_material.set_shader_parameter("grid_cells", float(GRID))
 	grass_material.set_shader_parameter("grid_step", STEP)
 	grass_material.set_shader_parameter("toon_lit", Palette.GROUND_TOON_LIT + 0.1)
+	# Befestigte Flächen ohne Gras: Parkplatz und Flugfeld (Mitte, halbe Kanten), Straßen und
+	# Gehwege der Werkssiedlung (halbe Breite, Beginn der Zufahrt).
+	grass_material.set_shader_parameter(
+		"free_park", Rect2(Fleet.PARK_PAD_CENTER, Fleet.PARK_PAD_HALF + Vector2.ONE)
+	)
+	grass_material.set_shader_parameter(
+		"free_runway",
+		Rect2(
+			Fleet.BASE_RUNWAY,
+			Vector2(Fleet.RUNWAY_HALF_WIDTH + 1.0, Fleet.RUNWAY_LENGTH * 0.5 + 1.0)
+		)
+	)
+	grass_material.set_shader_parameter(
+		"free_roads",
+		Vector2(Settlement.ROAD * 0.5 + Settlement.SIDEWALK + 0.5, Terrain.ACCESS_FROM - 2.0)
+	)
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = tuft_mesh()

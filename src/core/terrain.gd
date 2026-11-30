@@ -1,30 +1,25 @@
 class_name Terrain
 extends RefCounted
-## Höhenfeld der freien Welt (M5.5 Teil 2, Konzept `docs/FREIE_WELT.md` 6.1). Reine Logik,
-## keine Nodes, threadfähig (nach dem Bau nur Lesezugriffe).
+## Höhenfeld der kompakten Welt (M5.5b Teil 3, Konzept `docs/FREIE_WELT.md` 0d und 0c.7; davor
+## M5.5 Teil 2, 6.1). Reine Logik, keine Nodes, threadfähig (nach dem Bau nur Lesezugriffe).
+## Dieselbe Formel rechnet `terrain.gdshaderinc` auf der GPU (Uniforms aus [method shader_params]).
 ##
-##   Höhe(x, z) = Ebnung(r) · [ Fluss( Hügel + Detail ) + Hochland + Gebirge + Tafelberge ]
-##
-## - **Hügel** (analytisch, identisch in GDScript und GLSL `terrain.gdshaderinc`): Summe aus
-##   [constant HILL_TERMS] gedrehten Sinus-Produkten mit Wellenlängen 1,2–16 km, angehoben um
-##   [constant HILL_OFFSET], damit nur die Senken an den Wasserspiegel reichen.
-## - **Detail** (gebacken): kachelbare [constant DETAIL_SIZE]²-Kachel à [constant DETAIL_TEXEL] m
-##   (Periode [constant DETAIL_PERIOD] m = Raster des [WorldOrigin]), Wertrauschen mit fünf
-##   Oktaven (512 m … 32 m). Die CPU interpoliert bilinear genau wie der Shader mit `texelFetch`.
-## - **Flussarme:** zwei Scharen mäandernder Rinnen (Abstand zu einer Sinuskurve, je Schar
-##   periodisch wiederholt), 30–60 m breit; im Bett liegt die Höhe auf [constant RIVER_BED].
-## - **Tafelberge:** wo eine zweite, langwellige Sinus-Summe (mit Detail-Rauschen am Rand) eine
-##   Schwelle überschreitet, hebt ein steiles `smoothstep` ein Plateau um 160–420 m an.
-## - **Regionen** (Nachtrag 6.1b, User-Feedback): Tiefland mit Hügeln und Flussarmen um den
-##   Start; weiter draußen **Hochland** (Plateau +[constant HIGHLAND_LIFT] m, nur hier stehen
-##   die Tafelberge) und ab ~60 km **Gebirgszüge** mit Graten bis 2.500 m (Schnee zeichnet der
-##   Shader). Beide Masken kommen aus sehr langwelligen Sinus-Summen; in den Bergen enden die
-##   Flussarme. Über der Baumgrenze [constant TREE_LINE] stehen keine Bäume.
-## - **Wasser** steht überall, wo die Höhe unter [constant WATER_LEVEL] liegt (Seen, Tümpel,
-##   Flussarme); ein Wasserspiegel für die ganze Welt, unabhängig von der Rodung.
-## - **Schutzzone:** bis [constant FLAT_RADIUS] um den Ursprung ist alles eben (Höhe 0) und
-##   trocken, das Relief setzt bis [constant RELIEF_RADIUS] ein; Tafelberge erst ab
-##   [constant MESA_FREE].
+## Ein Talkessel von gut einem Kilometer Radius um das Basislager:
+## - **Hügel** (analytisch): [constant HILL_TERMS] gedrehte Sinus-Produkte mit Wellenlängen
+##   350 m – 1,8 km, dazu die gebackene, kachelbare **Detailkachel** ([constant DETAIL_SIZE]² à
+##   [constant DETAIL_TEXEL] m, Periode = Raster des [WorldOrigin]).
+## - **Ein durchgehender Fluss** (Konzept 0c.7: glatt geschwungen, keine Ecken): Abstand zu einer
+##   Mäanderkurve aus zwei Sinus-Schwingungen entlang einer Achse quer durch den ganzen Kessel,
+##   22–34 m breit, mit flacher Aue, sanftem Ufer und einer Schlucht durch den Bergkranz.
+## - **See**: eine Ellipse in der Aue, durch die der Fluss fließt.
+## - **Tafelberg**: ein Plateau mit steilen, unregelmäßigen Wänden und Hangfuß.
+## - **Bergkranz** mit Graten und Schneegipfeln rund um das Konzessionsgebiet (der Rand des
+##   Rodungsmusters bleibt innen, [constant ClearingPattern.OUTLINE]); dahinter ein Hochplateau.
+## - **Wasser** steht überall unter [constant WATER_LEVEL] (Fluss, See), unabhängig von der Rodung.
+## - **Ebene Flächen**: das Basislager (Kreis bis [constant FLAT_RADIUS], Übergang bis
+##   [constant RELIEF_RADIUS]) und die Werkssiedlung (Rechteck [constant PAD_CENTER] ±
+##   [constant PAD_HALF], Übergang [constant PAD_MARGIN]) liegen auf Höhe 0. Fluss und See werden
+##   nach dem Einebnen eingegraben, damit sie überall Wasser führen.
 ## Weltkoordinaten sind `float` (64 bit) als getrennte Skalare.
 
 const DETAIL_SIZE: int = 256
@@ -39,61 +34,65 @@ const DETAIL_OCTAVES: Array[Vector2] = [
 	Vector2(4.0, 0.35),
 ]
 const WATER_LEVEL: float = -2.5
-const RIVER_BED: float = -5.0
+const RIVER_BED: float = -4.5
+const LAKE_BED: float = -6.5
 ## Keine Bäume in Wasser tiefer als das und an Hängen steiler als das (Konzept 6.2).
 const TREE_MAX_DEPTH: float = 0.3
 const TREE_MAX_SLOPE_DEG: float = 40.0
 ## Baumgrenze (m); darunter ab [constant CLOUD_FOREST] Bergnebelwald (kleinere Bäume).
-const TREE_LINE: float = 1100.0
+const TREE_LINE: float = 800.0
 const CLOUD_FOREST: float = 400.0
-## Schneegrenze (m) für den Shader (mit Rauschen ±250 m).
-const SNOW_LINE: float = 1750.0
+## Schneegrenze (m) für den Shader (mit Rauschen).
+const SNOW_LINE: float = 820.0
 const FLAT_RADIUS: float = 120.0
 const RELIEF_RADIUS: float = 450.0
-const MESA_FREE: float = 600.0
-const MESA_FULL: float = 1500.0
+## Werkssiedlung: Mitte, halbe Kanten und Übergang (m).
+const PAD_CENTER: Vector2 = Vector2(40.0, 200.0)
+const PAD_HALF: Vector2 = Vector2(80.0, 52.0)
+const PAD_MARGIN: float = 60.0
+## Zufahrt vom Basislager nach Süden (eben: Basislager und Übergang der Siedlung): ab z und
+## halbe Breite (m), entlang x = [constant PAD_CENTER].x zwischen Holzlager und Flugfeld.
+const ACCESS_FROM: float = 48.0
+const ACCESS_HALF: float = 6.0
 const HILL_TERMS: int = 5
-const HILL_WAVE_MIN: float = 1200.0
-const HILL_WAVE_MAX: float = 16000.0
-const HILL_AMP: float = 10.0
-const HILL_OFFSET: float = 20.0
-const MESA_WAVES: int = 3
-const MESA_WAVE_MIN: float = 5200.0
-const MESA_WAVE_MAX: float = 9000.0
-## Schwelle der Tafelberg-Summe (Mittel von drei Sinus) und Breite der Wand (in s).
-const MESA_THRESHOLD: float = 0.76
-const MESA_EDGE: float = 0.035
-const MESA_TALUS: float = 0.06
-const MESA_TALUS_SHARE: float = 0.15
-## Detail-Rauschen am Plateaurand (s je Meter Detailhöhe): unregelmäßige Wände.
-const MESA_WARP: float = 0.0016
-const MESA_HEIGHT_MIN: float = 160.0
-const MESA_HEIGHT_MAX: float = 420.0
-const MESA_HEIGHT_WAVE: float = 21000.0
-## Flussarme je Schar: Abstand der Rinnen (m), Mäander (Amplitude, Wellenlänge) ×2.
-const RIVER_FAMILIES: int = 2
-const RIVER_SPACING: Array[float] = [9100.0, 12700.0]
-const RIVER_MEANDER: Array[Vector4] = [
-	Vector4(820.0, 5300.0, 230.0, 1350.0),
-	Vector4(980.0, 6900.0, 260.0, 1700.0),
-]
-const RIVER_WIDTH_MIN: float = 30.0
-const RIVER_WIDTH_MAX: float = 60.0
-const RIVER_WIDTH_WAVE: float = 7300.0
-const RIVER_BANK: float = 45.0
-## Regionen: je drei Wellen (Wellenlängen min/max), Schwelle (Beginn, voll), ab Abstand (m).
-const HIGHLAND_WAVES: Vector2 = Vector2(40000.0, 90000.0)
-const HIGHLAND_STEP: Vector2 = Vector2(0.22, 0.42)
-const HIGHLAND_RADIUS: Vector2 = Vector2(8000.0, 18000.0)
-const HIGHLAND_LIFT: float = 120.0
-const MOUNTAIN_WAVES: Vector2 = Vector2(150000.0, 350000.0)
-const MOUNTAIN_STEP: Vector2 = Vector2(0.45, 0.68)
-const MOUNTAIN_RADIUS: Vector2 = Vector2(50000.0, 110000.0)
-## Gebirge: Sockel und Gratshöhe (m), Grate aus vier Wellen 3–14 km.
-const MOUNTAIN_BASE: float = 700.0
-const MOUNTAIN_PEAK: float = 1800.0
+const HILL_WAVE_MIN: float = 350.0
+const HILL_WAVE_MAX: float = 1800.0
+const HILL_AMP: float = 4.0
+const HILL_OFFSET: float = 10.0
+## Fluss: Achse (Winkel rad, Abstand vom Ursprung m), Mäander (Amplitude, Wellenlänge) ×2.
+const RIVER_ANGLE: float = 0.22
+const RIVER_OFFSET: float = -330.0
+const RIVER_MEANDER: Vector4 = Vector4(115.0, 1150.0, 38.0, 390.0)
+const RIVER_WIDTH_MIN: float = 22.0
+const RIVER_WIDTH_MAX: float = 34.0
+const RIVER_WIDTH_WAVE: float = 900.0
+const RIVER_BANK: float = 26.0
+## Aue: so breit (m) neben dem Ufer, Höhe der Aue (m).
+const VALLEY_WIDTH: float = 140.0
+const VALLEY_FLOOR: float = 1.2
+## Im Gebirge ist das Ufer so viel breiter (Faktor auf [constant RIVER_BANK]).
+const GORGE: float = 8.0
+## See: Lage entlang der Flussachse (m), Halbachsen entlang/quer (m).
+const LAKE_ALONG: float = -620.0
+const LAKE_RADII: Vector2 = Vector2(170.0, 105.0)
+## Tafelberg: Mitte (m), Radius des Plateaus, Höhe, Wand, Hangfuß, Anteil Hangfuß, Rauschen.
+const MESA_CENTER: Vector2 = Vector2(560.0, 640.0)
+const MESA_RADIUS: float = 170.0
+const MESA_HEIGHT: float = 150.0
+const MESA_EDGE: float = 0.1
+const MESA_TALUS: float = 0.28
+const MESA_TALUS_SHARE: float = 0.18
+const MESA_WARP: float = 0.012
+## Bergkranz: mittlerer Innenradius (m), Wellen des Radius, Fuß/voll, Ende/aus (in Radius-Anteilen).
+const RING_RADIUS: float = 1330.0
+const RING_WOBBLE: Vector2 = Vector2(0.07, 0.045)
+const RING_STEP: Vector4 = Vector4(1.0, 1.75, 2.8, 3.8)
+## Gebirge: Sockel und Gratshöhe (m), Grate aus vier Wellen 0,9–3 km; Hochplateau dahinter.
+const MOUNTAIN_BASE: float = 260.0
+const MOUNTAIN_PEAK: float = 1050.0
+const PLATEAU_LIFT: float = 140.0
 const RIDGE_TERMS: int = 4
-const RIDGE_WAVES: Vector2 = Vector2(3000.0, 14000.0)
+const RIDGE_WAVES: Vector2 = Vector2(900.0, 3000.0)
 const DEG: float = PI / 180.0
 
 static var _cache: Dictionary[int, Terrain] = {}
@@ -104,13 +103,12 @@ var detail: PackedFloat32Array = PackedFloat32Array()
 ## Je Hügel-Term: k1x, k1z, k2x, k2z, Phase 1, Phase 2 (float32-gerundet wie im Shader).
 var hill_coef: PackedFloat32Array = PackedFloat32Array()
 var hill_amp: PackedFloat32Array = PackedFloat32Array()
-## Je Tafelberg-Welle: kx, kz, Phase; dazu die Höhenwelle: kx, kz, Phase.
-var mesa_coef: PackedFloat32Array = PackedFloat32Array()
-var mesa_height_coef: PackedFloat32Array = PackedFloat32Array()
-## Je Flussschar: Richtung x, z, Abstand, A1, k1, φ1, A2, k2, φ2, kw, φw (11 Werte).
+## Fluss: Richtung x, z, Abstand, A1, k1, φ1, A2, k2, φ2, kw, φw (11 Werte).
 var river_coef: PackedFloat32Array = PackedFloat32Array()
-## Je Regionswelle (3 Hochland, dann 3 Gebirge): kx, kz, Phase.
-var region_coef: PackedFloat32Array = PackedFloat32Array()
+## Tafelberg: Mitte x, z, Phase 1, Phase 2 (Unregelmäßigkeit der Wand).
+var mesa_coef: PackedFloat32Array = PackedFloat32Array()
+## Bergkranz: Phase der 3er- und 5er-Welle des Radius.
+var ring_coef: PackedFloat32Array = PackedFloat32Array()
 ## Je Grat: kx, kz, Phase, Gewicht (Gewichte summieren zu 1).
 var ridge_coef: PackedFloat32Array = PackedFloat32Array()
 ## Größte Detail-Auslenkung (m).
@@ -121,15 +119,13 @@ func _init(p_seed: int = 0) -> void:
 	seed_value = p_seed
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(p_seed * 7919 + 11)
-	var hc: PackedFloat32Array = PackedFloat32Array()
 	for i: int in HILL_TERMS:
 		var a: float = rng.randf() * TAU
-		# Wellenlängen log-gleichverteilt zwischen 3 und 40 km.
 		var l1: float = HILL_WAVE_MIN * pow(HILL_WAVE_MAX / HILL_WAVE_MIN, rng.randf())
 		var l2: float = HILL_WAVE_MIN * pow(HILL_WAVE_MAX / HILL_WAVE_MIN, rng.randf())
 		var k1: float = TAU / l1
 		var k2: float = TAU / l2
-		hc.append_array(
+		hill_coef.append_array(
 			PackedFloat32Array(
 				[
 					cos(a) * k1,
@@ -142,51 +138,36 @@ func _init(p_seed: int = 0) -> void:
 			)
 		)
 		hill_amp.append(HILL_AMP * lerpf(0.7, 1.3, float(i) / float(HILL_TERMS - 1)))
-	hill_coef = hc
-	for _i: int in MESA_WAVES:
-		var a: float = rng.randf() * TAU
-		var k: float = TAU / lerpf(MESA_WAVE_MIN, MESA_WAVE_MAX, rng.randf())
-		mesa_coef.append_array(PackedFloat32Array([cos(a) * k, sin(a) * k, rng.randf() * TAU]))
-	var ah: float = rng.randf() * TAU
-	var kh: float = TAU / MESA_HEIGHT_WAVE
-	mesa_height_coef = PackedFloat32Array([cos(ah) * kh, sin(ah) * kh, rng.randf() * TAU])
-	var base_angle: float = rng.randf() * TAU
-	for f: int in RIVER_FAMILIES:
-		var a: float = base_angle + f * (PI * 0.5 + rng.randf_range(-0.35, 0.35))
-		var m: Vector4 = RIVER_MEANDER[f]
-		(
-			river_coef
-			. append_array(
-				PackedFloat32Array(
-					[
-						cos(a),
-						sin(a),
-						RIVER_SPACING[f],
-						m.x,
-						TAU / m.y,
-						rng.randf() * TAU,
-						m.z,
-						TAU / m.w,
-						rng.randf() * TAU,
-						TAU / RIVER_WIDTH_WAVE,
-						rng.randf() * TAU,
-					]
-				)
+	var ra: float = RIVER_ANGLE + rng.randf_range(-0.05, 0.05)
+	(
+		river_coef
+		. append_array(
+			PackedFloat32Array(
+				[
+					cos(ra),
+					sin(ra),
+					RIVER_OFFSET,
+					RIVER_MEANDER.x,
+					TAU / RIVER_MEANDER.y,
+					rng.randf() * TAU,
+					RIVER_MEANDER.z,
+					TAU / RIVER_MEANDER.w,
+					rng.randf() * TAU,
+					TAU / RIVER_WIDTH_WAVE,
+					rng.randf() * TAU,
+				]
 			)
 		)
+	)
+	mesa_coef = PackedFloat32Array(
+		[MESA_CENTER.x, MESA_CENTER.y, rng.randf() * TAU, rng.randf() * TAU]
+	)
+	ring_coef = PackedFloat32Array([rng.randf() * TAU, rng.randf() * TAU])
 	_build_detail(rng)
-	_build_regions(rng)
+	_build_ridges(rng)
 
 
-## Regionswellen und Grate (nach der Detailkachel gewürfelt, damit diese gleich bleibt).
-func _build_regions(rng: RandomNumberGenerator) -> void:
-	for spec: Vector2 in [HIGHLAND_WAVES, MOUNTAIN_WAVES]:
-		for _i: int in 3:
-			var a: float = rng.randf() * TAU
-			var k: float = TAU / lerpf(spec.x, spec.y, rng.randf())
-			region_coef.append_array(
-				PackedFloat32Array([cos(a) * k, sin(a) * k, rng.randf() * TAU])
-			)
+func _build_ridges(rng: RandomNumberGenerator) -> void:
 	var weights: PackedFloat32Array = PackedFloat32Array()
 	var total: float = 0.0
 	for i: int in RIDGE_TERMS:
@@ -249,63 +230,77 @@ func height(wx: float, wz: float) -> float:
 	return sample(wx, wz).x
 
 
-## (Höhe, Steilzone) am Weltpunkt: Steilzone = 1, wenn der Punkt an einer Tafelberg-Wand, einem
-## Flussufer oder im Gebirge liegt (nur dort kann es steiler als [constant TREE_MAX_SLOPE_DEG]
-## werden).
+## (Höhe, Steilzone) am Weltpunkt: Steilzone = 1 an Flussufern, Seeufern, Tafelberg-Wänden und
+## im Gebirge (nur dort kann es steiler als [constant TREE_MAX_SLOPE_DEG] werden).
 func sample(wx: float, wz: float) -> Vector2:
-	var r2: float = wx * wx + wz * wz
-	if r2 <= FLAT_RADIUS * FLAT_RADIUS:
-		return Vector2.ZERO
-	var r: float = sqrt(r2)
+	var r: float = sqrt(wx * wx + wz * wz)
 	var d: float = detail_at(wx, wz)
-	var base: float = HILL_OFFSET + hills(wx, wz) + d
-	var mnt: float = mountain_mask(wx, wz, r)
-	var hl: float = highland_mask(wx, wz, r)
-	var channel: float = river_channel(wx, wz) * (1.0 - mnt)
-	base = lerpf(base, RIVER_BED, channel)
-	var steep: float = 1.0 if channel > 0.002 and channel < 0.998 else 0.0
-	var lift: float = hl * HIGHLAND_LIFT
+	var land: float = HILL_OFFSET + hills(wx, wz) + d
+	var steep: float = 0.0
+	var ring: float = ring_ratio(wx, wz, r)
+	var mnt: float = mountain_mask(ring)
+	land += _smooth(RING_STEP.x, RING_STEP.y + 0.2, ring) * PLATEAU_LIFT
 	if mnt > 0.0:
-		lift += mnt * (MOUNTAIN_BASE + MOUNTAIN_PEAK * ridges(wx, wz))
+		land += mnt * (MOUNTAIN_BASE + MOUNTAIN_PEAK * ridges(wx, wz))
 		steep = 1.0
-	base += lift * (1.0 - channel)
-	var zone: float = _smooth(MESA_FREE, MESA_FULL, r) * hl * (1.0 - mnt)
-	if zone > 0.0:
-		var s: float = mesa_field(wx, wz) + MESA_WARP * d
-		var lo: float = MESA_THRESHOLD - MESA_TALUS
-		if s > lo:
-			var main: float = _smooth(MESA_THRESHOLD, MESA_THRESHOLD + MESA_EDGE, s)
-			var talus: float = _smooth(lo, MESA_THRESHOLD + MESA_EDGE, s)
-			var m: float = (1.0 - MESA_TALUS_SHARE) * main + MESA_TALUS_SHARE * talus
-			base += m * mesa_height(wx, wz) * zone * (1.0 - channel)
-			if main > 0.001 and main < 0.999:
-				steep = 1.0
-	return Vector2(base * _smooth(FLAT_RADIUS, RELIEF_RADIUS, r), steep)
+	var m: float = mesa(wx, wz, d)
+	if m > 0.0:
+		land += m * MESA_HEIGHT
+		if m > 0.001 and m < 0.9999:
+			steep = 1.0
+	var rv: Vector3 = river_frame(wx, wz)
+	var half: float = rv.z
+	var dist: float = absf(rv.y)
+	var valley: float = 1.0 - _smooth(half + RIVER_BANK, half + RIVER_BANK + VALLEY_WIDTH, dist)
+	land = lerpf(land, VALLEY_FLOOR, valley * (1.0 - mnt))
+	land *= 1.0 - flat_factor(wx, wz, r)
+	# Durch den Bergkranz schneidet der Fluss eine breitere Schlucht.
+	var channel: float = 1.0 - _smooth(half, half + RIVER_BANK * (1.0 + GORGE * mnt), dist)
+	var h: float = lerpf(land, RIVER_BED, channel)
+	if channel > 0.002 and channel < 0.998:
+		steep = 1.0
+	var lake: float = lake_mask(rv.x, rv.y)
+	if lake > 0.0:
+		h = lerpf(h, LAKE_BED, lake)
+		if lake < 0.998:
+			steep = 1.0
+	return Vector2(h, steep)
 
 
-## Mittel dreier Regionswellen ab Index [param first] (−1 … 1).
-func _region_field(wx: float, wz: float, first: int) -> float:
-	var s: float = 0.0
-	for i: int in range(first, first + 3):
-		var o: int = i * 3
-		s += sin(region_coef[o] * wx + region_coef[o + 1] * wz + region_coef[o + 2])
-	return s / 3.0
+## Anteil eben (0..1): Basislager und Werkssiedlung.
+func flat_factor(wx: float, wz: float, r: float) -> float:
+	var base: float = 1.0 - _smooth(FLAT_RADIUS, RELIEF_RADIUS, r)
+	var qx: float = absf(wx - PAD_CENTER.x) - PAD_HALF.x
+	var qz: float = absf(wz - PAD_CENTER.y) - PAD_HALF.y
+	var box: float = sqrt(maxf(qx, 0.0) ** 2 + maxf(qz, 0.0) ** 2) + minf(maxf(qx, qz), 0.0)
+	return maxf(base, 1.0 - _smooth(0.0, PAD_MARGIN, box))
 
 
-## Hochland-Anteil (0 … 1) am Punkt; [param r] = Abstand vom Ursprung.
-func highland_mask(wx: float, wz: float, r: float) -> float:
-	var near: float = _smooth(HIGHLAND_RADIUS.x, HIGHLAND_RADIUS.y, r)
-	if near <= 0.0:
+## true, wenn der Weltpunkt auf der Fläche der Werkssiedlung oder ihrer Zufahrt vom Basislager
+## liegt (plus [param margin] m).
+static func in_settlement(wx: float, wz: float, margin: float = 0.0) -> bool:
+	var dx: float = absf(wx - PAD_CENTER.x)
+	if dx <= PAD_HALF.x + margin and absf(wz - PAD_CENTER.y) <= PAD_HALF.y + margin:
+		return true
+	return dx <= ACCESS_HALF + margin and wz >= ACCESS_FROM - margin and wz <= PAD_CENTER.y
+
+
+## Abstand vom Ursprung relativ zum (gewellten) Innenradius des Bergkranzes.
+func ring_ratio(wx: float, wz: float, r: float) -> float:
+	var th: float = atan2(wz, wx)
+	var w: float = (
+		1.0
+		+ RING_WOBBLE.x * sin(3.0 * th + ring_coef[0])
+		+ RING_WOBBLE.y * sin(5.0 * th + ring_coef[1])
+	)
+	return r / (RING_RADIUS * w)
+
+
+## Gebirgs-Anteil (0 … 1) zum Verhältnis [param ring] aus [method ring_ratio].
+static func mountain_mask(ring: float) -> float:
+	if ring <= RING_STEP.x:
 		return 0.0
-	return _smooth(HIGHLAND_STEP.x, HIGHLAND_STEP.y, _region_field(wx, wz, 0)) * near
-
-
-## Gebirgs-Anteil (0 … 1) am Punkt.
-func mountain_mask(wx: float, wz: float, r: float) -> float:
-	var near: float = _smooth(MOUNTAIN_RADIUS.x, MOUNTAIN_RADIUS.y, r)
-	if near <= 0.0:
-		return 0.0
-	return _smooth(MOUNTAIN_STEP.x, MOUNTAIN_STEP.y, _region_field(wx, wz, 3)) * near
+	return _smooth(RING_STEP.x, RING_STEP.y, ring) * (1.0 - _smooth(RING_STEP.z, RING_STEP.w, ring))
 
 
 ## Grate (0 … 1): gewichtete Summe aus (1 − |sin|)², spitz an den Nulldurchgängen.
@@ -331,86 +326,63 @@ func hills(wx: float, wz: float) -> float:
 	return h
 
 
-## Mittel der Tafelberg-Wellen (−1 … 1).
-func mesa_field(wx: float, wz: float) -> float:
-	var s: float = 0.0
-	for i: int in MESA_WAVES:
-		var o: int = i * 3
-		s += sin(mesa_coef[o] * wx + mesa_coef[o + 1] * wz + mesa_coef[o + 2])
-	return s / float(MESA_WAVES)
+## Tafelberg-Anteil (0 … 1) mit Hangfuß; [param d] = Detailhöhe am Punkt (unregelmäßige Wand).
+func mesa(wx: float, wz: float, d: float) -> float:
+	var dx: float = wx - mesa_coef[0]
+	var dz: float = wz - mesa_coef[1]
+	var dist: float = sqrt(dx * dx + dz * dz)
+	if dist > MESA_RADIUS * 1.8:
+		return 0.0
+	var th: float = atan2(dz, dx)
+	var wob: float = 1.0 + 0.12 * sin(3.0 * th + mesa_coef[2]) + 0.06 * sin(7.0 * th + mesa_coef[3])
+	var s: float = 1.0 - dist / (MESA_RADIUS * wob) + MESA_WARP * d
+	var main: float = _smooth(0.0, MESA_EDGE, s)
+	var talus: float = _smooth(-MESA_TALUS, MESA_EDGE, s)
+	return (1.0 - MESA_TALUS_SHARE) * main + MESA_TALUS_SHARE * talus
 
 
-## Plateauhöhe eines Tafelbergs an der Stelle (m).
-func mesa_height(wx: float, wz: float) -> float:
-	var c: PackedFloat32Array = mesa_height_coef
-	var w: float = 0.5 + 0.5 * sin(c[0] * wx + c[1] * wz + c[2])
-	return lerpf(MESA_HEIGHT_MIN, MESA_HEIGHT_MAX, w)
+## Fluss-Bezug am Punkt: (Lage entlang der Achse, Abstand zur Flussmitte senkrecht zur Kurve
+## mit Vorzeichen, halbe Breite).
+func river_frame(wx: float, wz: float) -> Vector3:
+	var c: PackedFloat32Array = river_coef
+	var u: float = c[0] * wx + c[1] * wz
+	var v: float = -c[1] * wx + c[0] * wz - c[2]
+	var a1: float = c[4] * u + c[5]
+	var a2: float = c[7] * u + c[8]
+	var vm: float = v - c[3] * sin(a1) - c[6] * sin(a2)
+	var dv: float = c[3] * c[4] * cos(a1) + c[6] * c[7] * cos(a2)
+	var half: float = (
+		0.5 * lerpf(RIVER_WIDTH_MIN, RIVER_WIDTH_MAX, 0.5 + 0.5 * sin(c[9] * u + c[10]))
+	)
+	return Vector3(u, vm / sqrt(1.0 + dv * dv), half)
 
 
-## Anteil Flussbett (0 = Land, 1 = Bett) beider Scharen.
+## Anteil Flussbett (0 = Land, 1 = Bett).
 func river_channel(wx: float, wz: float) -> float:
-	var ch: float = 0.0
-	for f: int in RIVER_FAMILIES:
-		var c: int = f * 11
-		var dx: float = river_coef[c]
-		var dz: float = river_coef[c + 1]
-		var u: float = dx * wx + dz * wz
-		var v: float = -dz * wx + dx * wz
-		var a1: float = river_coef[c + 4] * u + river_coef[c + 5]
-		var a2: float = river_coef[c + 7] * u + river_coef[c + 8]
-		var vm: float = v - river_coef[c + 3] * sin(a1) - river_coef[c + 6] * sin(a2)
-		var dv: float = (
-			river_coef[c + 3] * river_coef[c + 4] * cos(a1)
-			+ river_coef[c + 6] * river_coef[c + 7] * cos(a2)
-		)
-		var period: float = river_coef[c + 2]
-		var dist: float = absf(fposmod(vm + period * 0.5, period) - period * 0.5)
-		dist /= sqrt(1.0 + dv * dv)
-		var half: float = (
-			0.5
-			* lerpf(
-				RIVER_WIDTH_MIN,
-				RIVER_WIDTH_MAX,
-				0.5 + 0.5 * sin(river_coef[c + 9] * u + river_coef[c + 10])
-			)
-		)
-		ch = maxf(ch, 1.0 - _smooth(half, half + RIVER_BANK, dist))
-	return ch
+	var rv: Vector3 = river_frame(wx, wz)
+	var mnt: float = mountain_mask(ring_ratio(wx, wz, sqrt(wx * wx + wz * wz)))
+	return 1.0 - _smooth(rv.z, rv.z + RIVER_BANK * (1.0 + GORGE * mnt), absf(rv.y))
 
 
-## Abstand (m) zum nächsten Flussufer (Mitte minus halbe Breite; negativ im Fluss). In der
-## Ebnung um den Start und in den Bergen (dort enden die Flussarme) INF.
+## See-Anteil (0 … 1) zu Lage [param u] entlang und Abstand [param v] quer zur Flusskurve.
+static func lake_mask(u: float, v: float) -> float:
+	var eu: float = (u - LAKE_ALONG) / LAKE_RADII.x
+	var ev: float = v / LAKE_RADII.y
+	var e: float = sqrt(eu * eu + ev * ev)
+	return 1.0 - _smooth(0.72, 1.0, e)
+
+
+## Abstand (m) zum nächsten Flussufer (Mitte minus halbe Breite; negativ im Fluss).
 func river_distance(wx: float, wz: float) -> float:
-	var best: float = INF
-	for f: int in RIVER_FAMILIES:
-		var c: int = f * 11
-		var dx: float = river_coef[c]
-		var dz: float = river_coef[c + 1]
-		var u: float = dx * wx + dz * wz
-		var v: float = -dz * wx + dx * wz
-		var a1: float = river_coef[c + 4] * u + river_coef[c + 5]
-		var a2: float = river_coef[c + 7] * u + river_coef[c + 8]
-		var vm: float = v - river_coef[c + 3] * sin(a1) - river_coef[c + 6] * sin(a2)
-		var dv: float = (
-			river_coef[c + 3] * river_coef[c + 4] * cos(a1)
-			+ river_coef[c + 6] * river_coef[c + 7] * cos(a2)
-		)
-		var period: float = river_coef[c + 2]
-		var dist: float = absf(fposmod(vm + period * 0.5, period) - period * 0.5)
-		dist /= sqrt(1.0 + dv * dv)
-		var half: float = (
-			0.5
-			* lerpf(
-				RIVER_WIDTH_MIN,
-				RIVER_WIDTH_MAX,
-				0.5 + 0.5 * sin(river_coef[c + 9] * u + river_coef[c + 10])
-			)
-		)
-		best = minf(best, dist - half)
-	var r: float = sqrt(wx * wx + wz * wz)
-	if r <= RELIEF_RADIUS or mountain_mask(wx, wz, r) > 0.02:
-		return INF
-	return best
+	var rv: Vector3 = river_frame(wx, wz)
+	return absf(rv.y) - rv.z
+
+
+## Weltpunkt auf der Flussmitte bei Lage [param u] entlang der Achse (Screenshots, Tests).
+func river_point(u: float) -> Vector2:
+	var c: PackedFloat32Array = river_coef
+	var vm: float = c[2] + c[3] * sin(c[4] * u + c[5]) + c[6] * sin(c[7] * u + c[8])
+	return Vector2(c[0] * u - c[1] * vm, c[1] * u + c[0] * vm)
 
 
 ## Detailhöhe (m), bilinear zwischen den Texeln (Texel i liegt bei x = i · 8 m).
@@ -463,9 +435,12 @@ func water_depth(wx: float, wz: float) -> float:
 
 
 ## true, wenn am Punkt ein Baum stehen kann (nicht tiefer als [constant TREE_MAX_DEPTH] im
-## Wasser, nicht steiler als [constant TREE_MAX_SLOPE_DEG]). [param s] = [method sample].
+## Wasser, nicht steiler als [constant TREE_MAX_SLOPE_DEG], nicht in der Werkssiedlung).
+## [param s] = [method sample].
 func tree_allowed(wx: float, wz: float, s: Vector2) -> bool:
 	if s.x < WATER_LEVEL - TREE_MAX_DEPTH or s.x > TREE_LINE:
+		return false
+	if in_settlement(wx, wz, 6.0):
 		return false
 	if s.y > 0.5:
 		return slope_deg(wx, wz) <= TREE_MAX_SLOPE_DEG
@@ -478,13 +453,7 @@ func max_height() -> float:
 	for a: float in hill_amp:
 		hs += a
 	return (
-		HILL_OFFSET
-		+ hs
-		+ detail_amp
-		+ HIGHLAND_LIFT
-		+ MESA_HEIGHT_MAX
-		+ MOUNTAIN_BASE
-		+ MOUNTAIN_PEAK
+		HILL_OFFSET + hs + detail_amp + MESA_HEIGHT + PLATEAU_LIFT + MOUNTAIN_BASE + MOUNTAIN_PEAK
 	)
 
 
@@ -492,7 +461,7 @@ func min_height() -> float:
 	var hs: float = 0.0
 	for a: float in hill_amp:
 		hs += a
-	return minf(RIVER_BED, HILL_OFFSET - hs - detail_amp)
+	return minf(LAKE_BED, HILL_OFFSET - hs - detail_amp)
 
 
 ## Abstand entlang des Strahls bis zum Gelände (−1 ohne Treffer bis [param max_dist]).
@@ -538,24 +507,23 @@ func shader_params() -> Dictionary:
 	return {
 		"terrain_hill_coef": hill_coef,
 		"terrain_hill_amp": hill_amp,
-		"terrain_mesa_coef": mesa_coef,
-		"terrain_mesa_height_coef": mesa_height_coef,
 		"terrain_river_coef": river_coef,
+		"terrain_mesa_coef": mesa_coef,
+		"terrain_ring_coef": ring_coef,
+		"terrain_ridge_coef": ridge_coef,
 		"terrain_hill_offset": HILL_OFFSET,
 		"terrain_water_level": WATER_LEVEL,
-		"terrain_river_bed": RIVER_BED,
+		"terrain_beds": Vector3(RIVER_BED, LAKE_BED, VALLEY_FLOOR),
 		"terrain_flat": Vector2(FLAT_RADIUS, RELIEF_RADIUS),
-		"terrain_mesa_zone": Vector2(MESA_FREE, MESA_FULL),
-		"terrain_mesa_shape": Vector4(MESA_THRESHOLD, MESA_EDGE, MESA_TALUS, MESA_TALUS_SHARE),
-		"terrain_mesa_warp": MESA_WARP,
-		"terrain_mesa_heights": Vector2(MESA_HEIGHT_MIN, MESA_HEIGHT_MAX),
-		"terrain_river_shape": Vector3(RIVER_WIDTH_MIN, RIVER_WIDTH_MAX, RIVER_BANK),
-		"terrain_region_coef": region_coef,
-		"terrain_ridge_coef": ridge_coef,
-		"terrain_highland":
-		Vector4(HIGHLAND_STEP.x, HIGHLAND_STEP.y, HIGHLAND_RADIUS.x, HIGHLAND_RADIUS.y),
-		"terrain_mountain":
-		Vector4(MOUNTAIN_STEP.x, MOUNTAIN_STEP.y, MOUNTAIN_RADIUS.x, MOUNTAIN_RADIUS.y),
-		"terrain_lifts": Vector3(HIGHLAND_LIFT, MOUNTAIN_BASE, MOUNTAIN_PEAK),
+		"terrain_pad": Vector4(PAD_CENTER.x, PAD_CENTER.y, PAD_HALF.x, PAD_HALF.y),
+		"terrain_pad_margin": PAD_MARGIN,
+		"terrain_river_shape": Vector4(RIVER_WIDTH_MIN, RIVER_WIDTH_MAX, RIVER_BANK, VALLEY_WIDTH),
+		"terrain_lake": Vector3(LAKE_ALONG, LAKE_RADII.x, LAKE_RADII.y),
+		"terrain_mesa_shape": Vector4(MESA_RADIUS, MESA_HEIGHT, MESA_EDGE, MESA_TALUS),
+		"terrain_mesa_extra": Vector2(MESA_TALUS_SHARE, MESA_WARP),
+		"terrain_ring": Vector4(RING_RADIUS, RING_WOBBLE.x, RING_WOBBLE.y, PLATEAU_LIFT),
+		"terrain_ring_step": RING_STEP,
+		"terrain_gorge": GORGE,
+		"terrain_lifts": Vector2(MOUNTAIN_BASE, MOUNTAIN_PEAK),
 		"terrain_zones": Vector3(CLOUD_FOREST, TREE_LINE, SNOW_LINE),
 	}

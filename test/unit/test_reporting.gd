@@ -138,7 +138,7 @@ func test_old_save_without_report_gets_started_now() -> void:
 	assert_eq(st.report_base_felled, 5.0e5, "Quartal beginnt beim aktuellen Stand")
 	assert_eq(st.report_base_earned, 3000.0)
 	assert_eq(st.landmark_times.size(), 6, "Erreichtes still nachgetragen")
-	assert_eq(session.poll_landmarks().size(), 0, "keine Flut alter Erfolge")
+	assert_eq(_of(session.refresh(), GameEvent.LANDMARK).size(), 0, "keine Flut alter Erfolge")
 
 
 func test_rate_notice_industry_in_balance() -> void:
@@ -211,5 +211,13 @@ func test_old_save_end_report_has_no_invented_times() -> void:
 		assert_false(e.has_time(), "%s: Zeitpunkt unbekannt" % e.id)
 	st.felled = defs.landmarks[5].trees
 	st.play_time_s = 9100.0
-	session.poll_landmarks()
+	session.refresh()
 	assert_eq(st.landmark_times[defs.landmarks[5].id], 9100.0, "neue Erfolge mit echter Zeit")
+
+
+func _of(events: Array[Dictionary], type: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e: Dictionary in events:
+		if GameEvent.type_of(e) == type:
+			out.append(e)
+	return out

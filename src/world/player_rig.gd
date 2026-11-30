@@ -23,6 +23,9 @@ const PITCH_MIN: float = -85.0
 const PITCH_MAX: float = 85.0
 ## Umkreis (m), in dem Stämme als Hindernisse abgefragt werden.
 const OBSTACLE_RADIUS: float = 2.6
+## Fahrzeug-Werkzeuge, die per Tablet ausgelöst werden (Abwurf, Laser): Im Cockpit liegt dann
+## das Tablet in der Hand.
+const TABLET_TOOLS: PackedStringArray = ["drop", "laser"]
 
 ## Blickrichtung in der Welt (rad, wie rotation.y; 0 = −Z) und Nicken.
 var yaw: float = 0.0
@@ -51,6 +54,8 @@ var _camera: Camera3D
 var _tool: HeldTool
 var _view: ViewEnvelope.View = ViewEnvelope.at(ViewEnvelope.EYE_HEIGHT)
 var _tool_level: int = 0
+## true, solange im Fahrzeug das Tablet in der Hand liegt (Fahrzeug-Werkzeug Abwurf/Laser).
+var _vehicle_tablet: bool = false
 var _tool_hidden: bool = false
 var _shake: CameraShake = CameraShake.new()
 var _shake_applied: bool = false
@@ -277,7 +282,10 @@ func enter_vehicle(id: String, vm: VehicleMotion) -> void:
 	motion.flying = false
 	motion.parachute = false
 	motion.vel = Vector3.ZERO
-	_tool.visible = false
+	_vehicle_tablet = TABLET_TOOLS.has(vm.def.tool) if vm.def != null else false
+	if _vehicle_tablet:
+		_tool.set_kind(ToolSwing.Kind.TABLET)
+	_tool.visible = _vehicle_tablet and not _tool_hidden
 	_frame = CockpitFrames.build(VehicleModels.frame_of(id))
 	_frame.name = "Cockpit"
 	_camera.add_child(_frame)
@@ -297,7 +305,7 @@ func exit_vehicle(stand: Vector3, p_yaw: float) -> void:
 	vehicle = null
 	vehicle_id = ""
 	vehicle_frozen = false
-	_tool.visible = not _tool_hidden
+	_restore_foot_tool()
 	place(stand, p_yaw, pitch)
 
 
@@ -310,7 +318,7 @@ func bail_out() -> void:
 	_drop_frame()
 	vehicle = null
 	vehicle_id = ""
-	_tool.visible = not _tool_hidden
+	_restore_foot_tool()
 	motion.pos = at
 	motion.open_parachute(carry)
 	position = at
@@ -397,7 +405,15 @@ func tool_kind() -> ToolSwing.Kind:
 ## Werkzeug ausblenden (Endsequenz).
 func set_tool_hidden(hidden: bool) -> void:
 	_tool_hidden = hidden
-	_tool.visible = not hidden and vehicle == null
+	_tool.visible = not hidden and (vehicle == null or _vehicle_tablet)
+
+
+## Nach dem Aussteigen wieder das Werkzeug zu Fuß der aktuellen Klick-Stufe.
+func _restore_foot_tool() -> void:
+	if _vehicle_tablet:
+		_vehicle_tablet = false
+		_tool.set_kind(ToolSwing.kind_for(0, _tool_level))
+	_tool.visible = not _tool_hidden
 
 
 func swing_tool() -> void:

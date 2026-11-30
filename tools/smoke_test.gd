@@ -18,7 +18,7 @@ extends Node
 ## Geld, Vorspulen, Maßstabsstufe, Checkpoint P3, zurück zum Spielstand) -> Telemetrie-CSV
 ## prüfen -> Durchlauf bis P4 über die echte Spiellogik ([PlaythroughBot]) -> Satire,
 ## Widerstände -> freie Welt (M5.5 Teil 1: Laufen, Springen, Schlag ins Leere, Teleport an
-## die Front und fällen, Freiflug, 1.000 km vom Ursprung) -> Fuhrpark (M5.5 Teil 3: Pick-up
+## die Front und fällen, Freiflug, Rand der Konzession) -> Fuhrpark (M5.5 Teil 3: Pick-up
 ## über den Fuhrpark-Pfad kaufen, E einsteigen, fahren, aussteigen, Fahrzeug-Rad (R),
 ## Dienstreise (T), Motorton; Hubschrauber auf Gipfelhöhe; Kleinflugzeug starten, auf
 ## Gipfelhöhe steigen, Absprung am Fallschirm, zu Fuß landen und einen Baum fällen) ->
@@ -130,8 +130,9 @@ func _step_pick() -> void:
 	var front_before: float = _world.renderer.felled_trees
 	var center: Vector3 = _world.renderer.streamer.local_of(target)
 	var standing_before: int = _world.renderer.streamer.standing_near(center, 25.0, 9999).size()
-	# K1 = 1/7 Baum je Schlag: genau 7 Schläge, nach dem 6. steht der Baum noch.
-	var exact: float = 1.0 / GameManager.session.stats().click_trees
+	# K1 = 1/7 mittlerer Baum je Schlag; die Baumklasse (M5.5b Teil 3) bestimmt das Gewicht:
+	# genau ceil(7 · Gewicht) Schläge, vor dem letzten steht der Baum noch.
+	var exact: float = 1.0 / GameManager.session.strike_share(target)
 	var clicks: int = roundi(exact) if absf(exact - roundf(exact)) < 1e-6 else ceili(exact)
 	var counted: int = 0
 	for i: int in clicks:
@@ -173,7 +174,7 @@ func _step_buy_p1() -> void:
 	# Notfalls weiterklicken, bis P1 bezahlbar ist (Startkapital + Klicks reichen meist).
 	var guard: int = 0
 	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 200:
-		GameManager.click()
+		GameManager.submit(GameCommand.click())
 		guard += 1
 	_press_key(KEY_TAB)
 	await get_tree().process_frame
@@ -341,7 +342,7 @@ func _step_load(saved: GameState) -> void:
 	_check(st.felled >= saved.felled - 1e-6, "Fortschritt geladen")
 	var pw: PackedFloat64Array = _world.player_world()
 	_check(
-		absf(pw[0] - saved.player_x) < 0.01 and absf(pw[1] - saved.player_z) < 0.01,
+		absf(pw[0] - saved.host().x) < 0.01 and absf(pw[1] - saved.host().z) < 0.01,
 		"Spielerposition geladen"
 	)
 	_check(st.hand.tree_count() == saved.hand.tree_count(), "von Hand gefällte Bäume geladen")
@@ -410,7 +411,7 @@ func _step_telemetry() -> void:
 
 ## Freie Welt (M5.5 Teil 1): Laufen und Springen über die echten Input-Aktionen, Schlag ins
 ## Leere ohne Ertrag, Debug-Teleport an die Rodungsfront und dort fällen, Freiflug in die
-## Höhe, 1.000 km vom Ursprung (gleitender Ursprung) und zurück zum Basislager.
+## Höhe, Rand der Konzession (gleitender Ursprung) und zurück zum Basislager.
 func _step_free_world() -> void:
 	GameManager.start_new(false)
 	await get_tree().process_frame
@@ -453,8 +454,10 @@ func _step_free_world() -> void:
 		_world.step_to(near, 1.6)
 		var tgt: ForestCells.TreeInfo = _world.target_tree()
 		if _check(tgt != null, "Baum an der Front in Reichweite"):
-			for _i: int in 10:
+			for _i: int in 60:
 				_world.use_tool()
+				if not _world.renderer.streamer.is_standing(tgt):
+					break
 			fell_ok = not _world.renderer.streamer.is_standing(tgt)
 	_check(fell_ok, "Baum an der Front von Hand gefällt")
 	# Freiflug in die Höhe: Sicht folgt der Höhe, keine Einzelbäume mehr.
@@ -464,12 +467,12 @@ func _step_free_world() -> void:
 	_check(rig.camera().far > 1.0e5, "Freiflug 1,5 km: Fernebene folgt der Höhe")
 	_check(_world.renderer.streamer.radius == 0.0, "aus der Höhe nur Kacheln und Boden")
 	_world.debug_action("free_flight")
-	# 1.000 km vom Ursprung: lokale Lage bleibt klein (kein Zittern).
+	# Rand des Konzessionsgebiets (kompakte Welt): lokale Lage bleibt klein (kein Zittern).
 	_world.debug_action("teleport_far")
 	await get_tree().process_frame
 	var far: PackedFloat64Array = _world.player_world()
 	var local_len: float = Vector2(rig.motion.pos.x, rig.motion.pos.z).length()
-	_check(Vector2(far[0], far[1]).length() > 5.0e5, "weit draußen")
+	_check(Vector2(far[0], far[1]).length() > 800.0, "am Rand der Konzession")
 	_check(local_len < WorldOrigin.CELL, "gleitender Ursprung: lokal %.0f m" % local_len)
 	await _checks().check_terrain(_world)
 	_world.debug_action("teleport_base")
@@ -478,7 +481,7 @@ func _step_free_world() -> void:
 	_check(Vector2(base[0], base[1]).length() < 1.0, "zurück am Basislager")
 	_ok(
 		(
-			"freie Welt: %.1f m gelaufen, Sprung %.2f m, Front bei %.0f m, Freiflug, 1.000 km, Basis"
+			"freie Welt: %.1f m gelaufen, Sprung %.2f m, Front bei %.0f m, Freiflug, Konzessionsrand, Basis"
 			% [walked, top, dist]
 		)
 	)
@@ -616,6 +619,8 @@ func _step_full_run() -> void:
 	var bot: PlaythroughBot = PlaythroughBot.new(GameManager.session)
 	bot.strategy = PlaythroughBot.Strategy.GREEDY
 	bot.max_time_s = FULL_RUN_MAX_S
+	# Der Bot spielt die Partie der Hauptszene: Ereignisse gehen wie im Spiel an die Signale.
+	bot.event_sink = GameManager.dispatch_events
 	var steps: Array[int] = [0]
 	# M5.5 Teil 6: Fahrzeugwechsel im Durchlauf – jedes neu gekaufte Fahrzeug wird sofort
 	# bestiegen (Bodenfahrzeuge am Boden, Flieger auf Gipfelhöhe), das vorige verlassen.
@@ -734,8 +739,14 @@ func _finale_live(p10_s: float) -> void:
 	while not GameManager.session.is_finished() and Time.get_ticks_msec() - t0 < 90000:
 		var f: GameSession.FinaleStatus = GameManager.session.finale()
 		max_band = maxi(max_band, f.band)
-		if f.active and not f.is_shut_down() and f.heat < 0.85:
+		# Bis knapp unter die Notabschaltung heizen; mehrere Klicks je Bild, weil im Zeitraffer
+		# je Bild viel Wärme abkühlt (bei langsamen Bildern sonst nie im obersten Band).
+		var presses: int = 0
+		while f.active and not f.is_shut_down() and f.heat < 0.85 and presses < 20:
 			card.overclock_button().pressed.emit()
+			presses += 1
+			f = GameManager.session.finale()
+			max_band = maxi(max_band, f.band)
 		await get_tree().process_frame
 	await get_tree().process_frame
 	GameManager.set_time_scale(1.0)
@@ -747,7 +758,7 @@ func _finale_live(p10_s: float) -> void:
 	_check(finale_s <= 600.0, "Finale höchstens 10 min (%s)" % _mmss(finale_s))
 	_check(max_band == GameManager.defs.finale.bands.size() - 1, "oberstes Band erreicht")
 	_check(not panel.is_finale_shown(), "Finale-Karte nach dem Ende weg")
-	_check(GameManager.click() == 0.0, "nach dem Ende fällt kein Klick mehr")
+	_check(not GameManager.submit(GameCommand.click()).ok, "nach dem Ende fällt kein Klick mehr")
 	_ok(
 		(
 			(

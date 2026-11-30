@@ -21,6 +21,49 @@ const APPROACH_MAX_S: float = 180.0
 ## unter der Waagerechten) ins Bild passen ([method ceiling_view_pitch]).
 const CEILING_PITCH_MIN: float = -60.0
 const CEILING_PITCH_MAX: float = -8.0
+## Spieler je Partie höchstens (Koop 2–4, `docs/MULTIPLAYER.md` 1.1) und Obergrenzen beim Laden
+## (alle, die je in der Partie waren, R10).
+const MAX_PLAYERS: int = 4
+const MAX_PLAYERS_SAVED: int = 64
+const MAX_INSTANCES: int = 1024
+## Basislager (Weltmeter): erster Parkplatz, Abstand der Plätze, Blickrichtung der Fahrzeuge,
+## Landeplätze der Schweber, Flugfeld (Mitte, Länge; gestartet wird nach −Z) und der Abstand
+## der Flügler quer zur Bahn. Aus [FleetView] in den Core gezogen (M5.6: die Instanzen stehen
+## im Spielstand und werden hier an ihren Heimatplatz gestellt).
+const BASE_PARK: Vector2 = Vector2(-16.0, 14.0)
+const PARK_SPACING: float = 10.0
+const PARK_HEADING: float = 0.0
+const HELIPAD_START: Vector2 = Vector2(-66.0, 4.0)
+const HELIPAD_SPACING: float = 30.0
+const BASE_RUNWAY: Vector2 = Vector2(62.0, -10.0)
+const RUNWAY_LENGTH: float = 170.0
+const WING_SPACING: float = 42.0
+## Weitere Spieler (Platz-Index 1..3) bekommen eigene Reihen, bemessen nach der Modellgröße:
+## Flügler hintereinander entlang der Bahn ([constant WING_ROW], länger als der Frachtjet),
+## Schweber eine Landeplatz-Reihe weiter nach −Z ([constant HELIPAD_SPACING]), Bodenfahrzeuge
+## eine Parkreihe aus drei Plätzen weiter nach +Z ([constant PARK_ROW]). Ab dem fünften
+## gespeicherten Spieler wiederholen sich die Reihen (gleichzeitig sind höchstens vier da).
+const WING_ROW: float = 50.0
+const PARK_ROW: float = 3.0 * PARK_SPACING
+## Befestigte Flächen des Basislagers (Weltmeter, Mitte und halbe Kanten): Parkplatz und
+## Flugfeld. Dort liegen keine Stümpfe, Steine oder Grasbüschel ([method on_base_pad]).
+const PARK_PAD_CENTER: Vector2 = BASE_PARK + Vector2(-PARK_SPACING, PARK_SPACING * 0.5)
+const PARK_PAD_HALF: Vector2 = Vector2(PARK_SPACING * 1.7, PARK_SPACING * 1.3)
+const RUNWAY_HALF_WIDTH: float = 9.0
+
+
+## true, wenn der Weltpunkt auf dem Parkplatz oder dem Flugfeld des Basislagers liegt (plus
+## [param margin] m).
+static func on_base_pad(wx: float, wz: float, margin: float = 0.0) -> bool:
+	if (
+		absf(wx - PARK_PAD_CENTER.x) <= PARK_PAD_HALF.x + margin
+		and absf(wz - PARK_PAD_CENTER.y) <= PARK_PAD_HALF.y + margin
+	):
+		return true
+	return (
+		absf(wx - BASE_RUNWAY.x) <= RUNWAY_HALF_WIDTH + margin
+		and absf(wz - BASE_RUNWAY.y) <= RUNWAY_LENGTH * 0.5 + margin
+	)
 
 
 ## true, wenn das Fahrzeug [param id] freigeschaltet ist (Produzent gekauft).
@@ -50,7 +93,81 @@ static func buy(defs: Defs, state: GameState, id: String) -> bool:
 		return false
 	state.capital -= defs.get_vehicle(id).cost
 	state.fleet_owned.append(id)
+	ensure_instances(defs, state)
 	return true
+
+
+## Platz am Basislager (Weltmeter x, z, Kurs): Flügler nebeneinander am Anfang der Bahn
+## (Echtmaßstab, M5.5b: der Frachtjet hat 40 m Spannweite), Schweber auf den Landeplätzen, die
+## übrigen auf dem Parkplatz.
+static func home_slot(defs: Defs, id: String, slot: int = 0) -> PackedFloat64Array:
+	var row: float = float(posmod(slot, MAX_PLAYERS))
+	var v: DefsVehicles.VehicleDef = defs.get_vehicle(id) if defs != null else null
+	if v != null and v.controller == "wing":
+		var w: int = 0
+		for d: DefsVehicles.VehicleDef in defs.vehicles:
+			if d.id == id:
+				break
+			if d.controller == "wing":
+				w += 1
+		var start: Vector2 = BASE_RUNWAY + Vector2(WING_SPACING * float(w), RUNWAY_LENGTH * 0.42)
+		start.y -= WING_ROW * row
+		return PackedFloat64Array([start.x, start.y, 0.0])
+	var hover: bool = v != null and v.controller == "hover"
+	var i: int = 0
+	if defs != null:
+		for d: DefsVehicles.VehicleDef in defs.vehicles:
+			if d.id == id:
+				break
+			if (d.controller == "hover") == hover and d.controller != "wing":
+				i += 1
+	if hover:
+		var hp: Vector2 = (
+			HELIPAD_START + Vector2(-HELIPAD_SPACING * float(i), -HELIPAD_SPACING * row)
+		)
+		return PackedFloat64Array([hp.x, hp.y, PARK_HEADING])
+	var p: Vector2 = (
+		BASE_PARK + Vector2(-PARK_SPACING * float(i % 3), PARK_SPACING * float(floori(i / 3.0)))
+	)
+	p.y += PARK_ROW * row
+	return PackedFloat64Array([p.x, p.y, PARK_HEADING])
+
+
+## Die Instanz des Modells [param model], die für Spieler [param player_id] bereitsteht (oder null).
+static func instance_of(state: GameState, player_id: String, model: String) -> VehicleInstance:
+	for id: String in state.vehicle_ids():
+		var v: VehicleInstance = state.vehicles[id]
+		if v.owner == player_id and v.model == model:
+			return v
+	return null
+
+
+## Legt für jeden Spieler und jedes besessene Modell eine Instanz am Heimatplatz an, falls sie
+## fehlt (Entscheidung: eigene Fahrzeug-Instanz je Spieler). Gibt die Zahl neuer Instanzen zurück.
+static func ensure_instances(defs: Defs, state: GameState) -> int:
+	var made: int = 0
+	var pids: PackedStringArray = PackedStringArray(state.players.keys())
+	pids.sort()
+	# Der Host zuerst: seine Instanzen stehen genau am Heimatplatz.
+	if pids.has(state.host_player):
+		pids.remove_at(pids.find(state.host_player))
+		pids.insert(0, state.host_player)
+	for pi: int in pids.size():
+		for model: String in state.fleet_owned:
+			if instance_of(state, pids[pi], model) != null:
+				continue
+			if state.vehicles.size() >= MAX_INSTANCES:
+				return made
+			var v: VehicleInstance = VehicleInstance.new()
+			v.id = "v%d" % state.next_vehicle
+			state.next_vehicle += 1
+			v.model = model
+			v.owner = pids[pi]
+			var h: PackedFloat64Array = home_slot(defs, model, pi)
+			v.set_pose(h[0], h[1], h[2])
+			state.vehicles[v.id] = v
+			made += 1
+	return made
 
 
 ## Fahrzeuge, die freigeschaltet, aber noch nicht gekauft sind (in Datenreihenfolge).
@@ -94,14 +211,15 @@ static func fastest_speed(defs: Defs, owned: PackedStringArray) -> float:
 	return best
 
 
-## Rodungsradius (m) bei [param felled] gefällten Bäumen (flächengleicher Kreis).
-static func front_radius(felled: float) -> float:
-	return VantageMath.stage_radius(maxf(felled, 0.0))
+## Rodungsradius (m) der Erstrodung im Konzessionsgebiet bei [param felled] Statistik-Bäumen
+## (flächengleicher Kreis; kompakte Welt, M5.5b Teil 3).
+static func front_radius(defs: Defs, felled: float) -> float:
+	return Concession.from_defs(defs).front_radius(maxf(felled, 0.0))
 
 
 ## Anfahrtszeit (s) vom Basislager zur Front mit dem schnellsten Fahrzeug (Assert „Anfahrt“).
 static func approach_time(defs: Defs, state: GameState) -> float:
-	return front_radius(state.felled) / fastest_speed(defs, state.fleet_owned)
+	return front_radius(defs, state.felled) / fastest_speed(defs, state.fleet_owned)
 
 
 ## true, wenn das Werkzeug des Fahrzeugs arbeitet (Klick-Upgrade gekauft).
@@ -145,6 +263,31 @@ static func office_rho(current: float, rho: float) -> float:
 	if current <= 0.0 or rho >= current * OFFICE_MOVE_FACTOR or rho < current:
 		return rho
 	return current
+
+
+## Feldbüro im Core (M5.6, `docs/MULTIPLAYER.md` Abschnitt 3 Punkt 9): Anker nach der
+## Hysterese aus dem Rodungsradius von [param forest]; die Richtung folgt der Hauptstraße, die
+## dem Bezugspunkt (Weltmeter [param ref_x], [param ref_z]; im Koop der Host) am nächsten
+## liegt. true, wenn das Büro dabei umgezogen ist (nicht beim ersten Aufstellen).
+static func update_office(
+	state: GameState, forest: ForestState, ref_x: float, ref_z: float
+) -> bool:
+	# Unter dem Mindestradius gibt es noch kein Büro; der teure Musteraufbau entfällt.
+	if (
+		forest.conc.front_radius(state.felled) < OFFICE_MIN_RHO * 0.5
+		and state.field_office_rho <= 0.0
+	):
+		return false
+	var rho: float = forest.clear_radius(state)
+	var anchor: float = office_rho(state.field_office_rho, rho)
+	if anchor == state.field_office_rho:
+		return false
+	var moved: bool = state.field_office_rho > 0.0
+	var away: bool = Vector2(ref_x, ref_z).length() > 50.0
+	var angle: float = atan2(ref_z, ref_x) if away else 0.6
+	state.field_office_angle = office_angle(forest.pattern().spoke_angles, angle)
+	state.field_office_rho = anchor
+	return moved
 
 
 ## Lage des Feldbüros (Weltmeter x, z) beim Anker [param anchor_rho] in Richtung

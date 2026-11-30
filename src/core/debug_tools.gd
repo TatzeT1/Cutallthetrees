@@ -53,6 +53,36 @@ static func unlock_next_producer(defs: Defs, state: GameState) -> String:
 	return ""
 
 
+## Schenkt das Fahrzeugmodell [param id] (Screenshots, Benchmark). true, wenn es neu ist.
+static func give_vehicle(defs: Defs, state: GameState, id: String) -> bool:
+	if defs.get_vehicle(id) == null or state.fleet_owned.has(id):
+		return false
+	state.fleet_owned.append(id)
+	Fleet.ensure_instances(defs, state)
+	return true
+
+
+## Schenkt alle Fahrzeugmodelle. Gibt die Zahl der neuen zurück.
+static func give_all_vehicles(defs: Defs, state: GameState) -> int:
+	var n: int = 0
+	for v: DefsVehicles.VehicleDef in defs.vehicles:
+		n += 1 if give_vehicle(defs, state, v.id) else 0
+	return n
+
+
+## Setzt „gefällt“ direkt (Benchmark-Szenarien), begrenzt auf das Ziel.
+static func set_felled(defs: Defs, state: GameState, felled: float) -> void:
+	if is_finite(felled):
+		state.felled = clampf(felled, 0.0, defs.target_trees)
+
+
+## Setzt die ersten [param producers] Produzenten auf je [param count] gekaufte Einheiten
+## (schlimmster Fall der Maschinen-Statisten im Benchmark).
+static func stock_producers(defs: Defs, state: GameState, producers: int, count: int) -> void:
+	for i: int in mini(producers, defs.producers.size()):
+		state.bought[defs.producers[i].id] = maxi(count, 0)
+
+
 ## Springt an den Anfang der nächsten Aufstiegsstufe (gefällt = Grenze der aktuellen
 ## Stufe, siehe [ForestMapping]). Die letzte Stufe endet mit dem Spielende; dorthin wird
 ## nicht gesprungen. Gibt die neue Stufe (0-basiert) zurück oder -1.
