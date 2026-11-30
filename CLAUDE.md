@@ -1,4 +1,4 @@
-# CLAUDE.md – KAHLSCHLAG
+# CLAUDE.md – Cut All the Trees (früher KAHLSCHLAG)
 
 Satirisches 3D-Incremental-Game in Godot: Rode den Amazonas (390 Mrd. Bäume).
 **Die Quelle der Wahrheit ist `docs/PLAN.md`.** Lies ihn vor jeder Arbeit. Gearbeitet wird Meilenstein für Meilenstein (Abschnitt 5).
@@ -25,7 +25,10 @@ Satirisches 3D-Incremental-Game in Godot: Rode den Amazonas (390 Mrd. Bäume).
 - Gags werden pro Sprache neu geschrieben, nicht übersetzt.
 
 ## Befehle (ab M0)
-- `scripts/verify.sh` – Import, Parse-Prüfung, Linter, GUT-Tests, Balancing-Simulator, Smoke-Test, Screenshots.
-  Standard ist der **Schnellmodus** (Screenshots nur DE 1280x720, ohne Spike) für Zwischenprüfungen;
-  `SHOTS="frei_*,gelaende_*"` rendert nur passende Zustände. **Vor jedem Commit/PR: `VERIFY_FULL=1 scripts/verify.sh`** (voller Lauf, wie in der CI).
+- `scripts/verify.sh` – Import, Parse-Prüfung, Linter, GUT-Tests, Balancing-Simulator, Smoke-Test.
+  Standard ist der **Standardlauf (≤ 5 min)**: GUT in Teilen, Simulator und Smoke-Test laufen parallel;
+  Benchmark, Screenshots und Spike entfallen. Er ist **Pflicht vor jedem Commit/PR**.
+  `SHOTS="frei_*,gelaende_*"` rendert zusätzlich passende Screenshot-Zustände (DE 1280x720) – nötig bei visueller Arbeit.
+  **`VERIFY_FULL=1 scripts/verify.sh`** (~25 min, alles inkl. aller Screenshots und Spike) läuft in der CI und nur auf Anfrage,
+  z. B. wenn der User ein Problem meldet (User-Wunsch 2026-11-30).
 - Screenshots landen in `build/screenshots/`. Sieh sie dir mit dem Read-Tool an, bevor du visuelle Arbeit als fertig meldest.

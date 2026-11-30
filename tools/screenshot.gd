@@ -904,6 +904,7 @@ func _setup_title(inst: Node) -> void:
 	var title: TitleScreen = app.title
 	title.animate = false
 	title.pan_time = 9.0
+	title.set_background(0)
 	var infos: Array[SaveSlots.SlotInfo] = []
 	for i: int in SaveSlots.SLOT_COUNT:
 		var info: SaveSlots.SlotInfo = SaveSlots.SlotInfo.new()

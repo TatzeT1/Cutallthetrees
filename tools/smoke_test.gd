@@ -623,7 +623,7 @@ func _step_satire() -> void:
 	bar.advance(0.0)
 	_check(
 		bar.visible_keys().size() > 0 and bar.visible_keys()[0] == "LM_FOOTBALL_TICKER",
-		"Ticker zeigt die Wahrzeichen-Meldung zuerst"
+		"Ticker zeigt die Wahrzeichen-Meldung zuerst (%s)" % ", ".join(bar.visible_keys())
 	)
 	var ok: Button = dialog.find_child("OkButton", true, false) as Button
 	if ok != null:

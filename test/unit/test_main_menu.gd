@@ -84,7 +84,7 @@ func test_title_buttons_and_join_is_greyed_out() -> void:
 	assert_ne(join.tooltip_text, "")
 	assert_true(t.button("Load").disabled, "nichts zu laden")
 	assert_false(t.button("New").disabled)
-	assert_eq((t.find_child("Title", true, false) as Label).text, "KAHLSCHLAG")
+	assert_eq((t.find_child("Title", true, false) as Label).text, "CUT ALL THE TREES")
 
 
 func test_title_texts_in_english() -> void:
@@ -268,3 +268,19 @@ func test_app_round_trip_without_leaks() -> void:
 	await app.start_game(1, false)
 	assert_almost_eq(GameManager.session.state.felled, 2345.0, 1e-9, "Platz 1 geladen")
 	assert_true(SaveManager.slots.store(2).has_save(), "Platz 2 bleibt")
+
+
+func test_backgrounds_random_and_switch_on_loading() -> void:
+	var t: TitleScreen = _title()
+	assert_eq(TitleScreen.BG_PATHS.size(), 5)
+	for path: String in TitleScreen.BG_PATHS:
+		assert_not_null(ToonTheme.ui_texture(path), path)
+	t.set_background(3)
+	assert_eq(t.bg_index, 3)
+	var bg: TextureRect = t.find_child("Background", true, false) as TextureRect
+	assert_eq(bg.texture, ToonTheme.ui_texture(TitleScreen.BG_PATHS[3]))
+	for i: int in 20:
+		assert_ne(t.random_other_background(), 3)
+	t.show_loading()
+	assert_ne(t.bg_index, 3, "Ladebildschirm würfelt einen anderen Hintergrund")
+	t.hide_loading()
