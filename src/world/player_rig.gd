@@ -17,6 +17,10 @@ extends Node3D
 ##   Kamera, das Werkzeug ist weg. Bodenfahrzeuge: Kopf frei, er dreht mit dem Fahrzeug mit.
 ##   Schweber und Flügler: Blick = Kurs. Sind die Eingaben gesperrt (Menü), fliegt der
 ##   Autopilot. [method bail_out] = Absprung mit Fallschirm ([member PlayerMotion.parachute]).
+## - **Verfolgerkamera** (Playtest-Runde 2, Paket A): Im Fahrzeug steht die Kamera schräg
+##   hinten oben ([ChaseCam]) und zeigt das Hero-Modell mit der Spielfigur ([DrivenVehicle]);
+##   Mausblick umkreist das Fahrzeug, rechte Maustaste frei, Mausrad zoomt. Taste V schaltet auf
+##   den Cockpitrahmen (optional) und zurück ([member chase_view]).
 
 const MOUSE_SENSITIVITY: float = 0.0028
 const PITCH_MIN: float = -85.0
@@ -69,6 +73,12 @@ var _last_flat: Vector2 = Vector2.ZERO
 var _frame: Node3D = null
 ## Kranarm in der Harvester-Kabine (nur beim Harvester sichtbar).
 var _arm: HarvesterArm = null
+## Verfolgerkamera: Logik, gewünschte Sicht (true = Verfolger, false = Cockpit), ob sie gerade
+## aktiv ist, und das sichtbare eigene Fahrzeug.
+var chase: ChaseCam = ChaseCam.new()
+var chase_view: bool = true
+var _chase_on: bool = false
+var _driven: DrivenVehicle = null
 
 
 func _init() -> void:
@@ -120,6 +130,7 @@ func place(local_pos: Vector3, p_yaw: float, p_pitch: float = deg_to_rad(-4.0)) 
 
 ## Der Render-Ursprung wurde verlagert: lokale Lage um −[param delta] verschieben.
 func shift_origin(delta: Vector3) -> void:
+	chase.shift(delta)
 	if vehicle != null:
 		vehicle.pos -= delta
 	motion.pos -= delta
@@ -136,10 +147,14 @@ func set_ground(ground: PlayerMotion.Ground) -> void:
 ## Setzt die Blickrichtung (rad); das Nicken wird begrenzt.
 func set_look(p_yaw: float, p_pitch: float) -> void:
 	yaw = wrapf(p_yaw, -PI, PI)
-	pitch = clampf(p_pitch, deg_to_rad(PITCH_MIN), deg_to_rad(PITCH_MAX))
+	if _chase_on:
+		pitch = ChaseCam.clamp_pitch(p_pitch)
+	else:
+		pitch = clampf(p_pitch, deg_to_rad(PITCH_MIN), deg_to_rad(PITCH_MAX))
 	_body.rotation = Vector3(0.0, yaw, 0.0)
 	_head.rotation = Vector3.ZERO
-	_camera.rotation = Vector3(pitch, 0.0, 0.0)
+	if not _chase_on:
+		_camera.rotation = Vector3(pitch, 0.0, 0.0)
 
 
 ## Blickrichtung in der Welt (rad).
@@ -249,28 +264,58 @@ func _process(delta: float) -> void:
 		_drive_vehicle(PlayerMotion.Intent.new(), delta, true)
 	_animate_tool(delta)
 	_apply_shake(delta)
+	update_vehicle_view(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not controls_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if mb != null and _chase_on:
+		_chase_mouse(mb)
+		return
 	var mm: InputEventMouseMotion = event as InputEventMouseMotion
-	if mm == null or not controls_enabled:
-		return
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		return
-	look_by(mm.relative)
+	if mm != null:
+		look_by(mm.relative)
 
 
-## Umsehen um die Mausbewegung [param rel] (Bildpunkte).
+## Verfolgersicht: Mausrad zoomt, rechte Maustaste umkreist frei.
+func _chase_mouse(mb: InputEventMouseButton) -> void:
+	match mb.button_index:
+		MOUSE_BUTTON_WHEEL_UP:
+			if mb.pressed:
+				chase.zoom_by(-1.0)
+		MOUSE_BUTTON_WHEEL_DOWN:
+			if mb.pressed:
+				chase.zoom_by(1.0)
+		MOUSE_BUTTON_RIGHT:
+			chase.orbiting = mb.pressed
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+## Umsehen um die Mausbewegung [param rel] (Bildpunkte). In der Verfolgersicht mit gehaltener
+## rechter Maustaste: Kamera frei um das Fahrzeug, Blick (Kurs) bleibt.
 func look_by(rel: Vector2) -> void:
 	var k: float = MOUSE_SENSITIVITY * sensitivity
 	var dy: float = rel.y * k * (-1.0 if invert_y else 1.0)
+	if _chase_on and chase.orbiting:
+		chase.orbit_yaw = wrapf(chase.orbit_yaw - rel.x * k, -PI, PI)
+		chase.orbit_pitch = clampf(chase.orbit_pitch - dy, -1.2, 1.2)
+		return
 	set_look(yaw - rel.x * k, pitch - dy)
 
 
 func _apply_view() -> void:
 	_view = ViewEnvelope.at(current_eye_height())
-	_camera.near = _view.near
-	_camera.far = _view.far
+	if _chase_on:
+		var planes: Vector2 = chase.clip_planes(_view.near, _view.far)
+		_camera.near = planes.x
+		_camera.far = planes.y
+	else:
+		_camera.near = _view.near
+		_camera.far = _view.far
 	var sc: float = CockpitFrames.frame_scale(_view.near)
 	if not is_equal_approx(_tool.view_scale, sc):
 		_tool.view_scale = sc
@@ -289,7 +334,7 @@ func in_vehicle() -> bool:
 ## Setzt den Spieler auf den Sitz von [param vm] (Fahrzeug [param id]).
 func enter_vehicle(id: String, vm: VehicleMotion) -> void:
 	if vehicle != null:
-		_drop_frame()
+		_leave_vehicle_view()
 	vehicle = vm
 	vehicle_id = id
 	motion.flying = false
@@ -298,23 +343,111 @@ func enter_vehicle(id: String, vm: VehicleMotion) -> void:
 	_vehicle_tablet = TABLET_TOOLS.has(vm.def.tool) if vm.def != null else false
 	if _vehicle_tablet:
 		_tool.set_kind(ToolSwing.Kind.TABLET)
-	_tool.visible = _vehicle_tablet and not _tool_hidden
-	_frame = CockpitFrames.build(VehicleModels.frame_of(id))
-	_frame.name = "Cockpit"
-	_camera.add_child(_frame)
-	_arm = null
-	for n: Node in _frame.find_children("*", "HarvesterArm", true, false):
-		var arm: HarvesterArm = n as HarvesterArm
-		arm.visible = id == "harvester"
-		if arm.visible:
-			_arm = arm
-	set_look(vm.heading, pitch)
+	_driven = DrivenVehicle.new()
+	_driven.top_level = true
+	add_child(_driven)
+	_driven.build(id)
+	var sz: Vector2 = _driven.size()
+	chase.setup(sz.x, sz.y)
+	_apply_vehicle_view(vm.heading)
 	_sync_to_vehicle()
+	update_vehicle_view(0.0)
+
+
+## Taste V: Verfolgersicht ↔ Cockpit (im Fahrzeug sofort, sonst beim nächsten Einsteigen).
+func toggle_view() -> void:
+	chase_view = not chase_view
+	if vehicle != null:
+		_apply_vehicle_view(yaw)
+		update_vehicle_view(0.0)
+
+
+## true, solange die Verfolgerkamera aktiv ist.
+func is_chase() -> bool:
+	return _chase_on
+
+
+## Das sichtbare eigene Fahrzeug (null zu Fuß).
+func driven() -> DrivenVehicle:
+	return _driven
+
+
+## Sicht im Fahrzeug nach [member chase_view] einrichten (Blick [param p_yaw]).
+func _apply_vehicle_view(p_yaw: float) -> void:
+	_drop_frame()
+	_chase_on = chase_view
+	_driven.visible = _chase_on
+	if _chase_on:
+		_tool.visible = false
+		_camera.top_level = true
+		chase.reset()
+		set_look(p_yaw, deg_to_rad(ChaseCam.PITCH_DEFAULT_DEG))
+	else:
+		_reset_camera()
+		_tool.visible = _vehicle_tablet and not _tool_hidden
+		_frame = CockpitFrames.build(VehicleModels.frame_of(vehicle_id))
+		_frame.name = "Cockpit"
+		_camera.add_child(_frame)
+		_arm = null
+		for n: Node in _frame.find_children("*", "HarvesterArm", true, false):
+			var arm: HarvesterArm = n as HarvesterArm
+			arm.visible = vehicle_id == "harvester"
+			if arm.visible:
+				_arm = arm
+		set_look(p_yaw, pitch)
+	_apply_view()
+
+
+## Kamera zurück an den Kopf (Ego-Sicht).
+func _reset_camera() -> void:
+	_chase_on = false
+	_camera.top_level = false
+	_camera.transform = Transform3D(Basis.from_euler(Vector3(pitch, 0.0, 0.0)), Vector3.ZERO)
+
+
+## Verfolgersicht und sichtbares Fahrzeug abbauen (Aussteigen, Absprung).
+func _leave_vehicle_view() -> void:
+	_drop_frame()
+	if _driven != null:
+		_driven.queue_free()
+		_driven = null
+	if _chase_on:
+		pitch = deg_to_rad(-4.0)
+		_reset_camera()
+
+
+## Fahrzeug von außen und Verfolgerkamera auf den Stand des Bildes bringen ([param dt] s seit
+## dem letzten; 0 = ohne Nachziehen).
+func update_vehicle_view(dt: float) -> void:
+	if vehicle == null or _driven == null:
+		return
+	var frame: Transform3D = _parent_frame()
+	_driven.follow(vehicle, vehicle.surface_at, dt, frame)
+	if not _chase_on:
+		return
+	var walls: PackedFloat32Array = PackedFloat32Array()
+	if wall_source.is_valid():
+		walls = wall_source.call(vehicle.pos, chase.base_distance() + 4.0)
+	chase.update(vehicle.pos, yaw, pitch, dt, vehicle.surface_at, walls)
+	var xf: Transform3D = frame * chase.transform()
+	if _shake.is_active():
+		xf.basis = xf.basis * Basis.from_euler(_shake.angles())
+	if is_inside_tree():
+		_camera.global_transform = xf
+	else:
+		_camera.transform = xf
+	_apply_view()
+
+
+## Lage des Eltern-Knotens (Welt) für die obersten Knoten Kamera und Fahrzeug.
+func _parent_frame() -> Transform3D:
+	var p: Node3D = get_parent_node_3d()
+	return p.global_transform if p != null and p.is_inside_tree() else Transform3D.IDENTITY
 
 
 ## Steigt aus und stellt die Füße auf [param stand] (lokal) mit Blick [param p_yaw].
 func exit_vehicle(stand: Vector3, p_yaw: float) -> void:
-	_drop_frame()
+	_leave_vehicle_view()
 	vehicle = null
 	vehicle_id = ""
 	vehicle_frozen = false
@@ -328,7 +461,7 @@ func bail_out() -> void:
 		return
 	var carry: Vector3 = vehicle.forward() * vehicle.speed + vehicle.vel
 	var at: Vector3 = vehicle.pos
-	_drop_frame()
+	_leave_vehicle_view()
 	vehicle = null
 	vehicle_id = ""
 	_restore_foot_tool()
@@ -357,6 +490,8 @@ func _drop_frame() -> void:
 func swing_vehicle_tool() -> void:
 	if _arm != null:
 		_arm.swing()
+	elif _chase_on and _driven != null:
+		_driven.action()
 
 
 ## Rig auf den aktuellen Sitz des Fahrzeugs setzen (nach einer Änderung von außen).
@@ -389,8 +524,11 @@ func _drive_vehicle(intent: PlayerMotion.Intent, delta: float, autopilot: bool) 
 		)
 	vehicle.step(vi, delta, obstacles, walls)
 	if vehicle.mode == VehicleMotion.Mode.DRIVE or autopilot:
-		# Der Kopf dreht mit dem Fahrzeug (Blick bleibt relativ zur Kabine).
-		set_look(yaw + wrapf(vehicle.heading - h0, -PI, PI), pitch)
+		# Der Kopf dreht mit dem Fahrzeug (Blick bleibt relativ zur Kabine); die
+		# Verfolgerkamera zieht verzögert nach.
+		var turn: float = wrapf(vehicle.heading - h0, -PI, PI)
+		set_look(yaw + turn, pitch)
+		chase.add_turn(turn)
 	_sync_to_vehicle()
 
 
@@ -434,7 +572,7 @@ func tool_style() -> ToolSwing.Style:
 ## Werkzeug ausblenden (Endsequenz).
 func set_tool_hidden(hidden: bool) -> void:
 	_tool_hidden = hidden
-	_tool.visible = not hidden and (vehicle == null or _vehicle_tablet)
+	_tool.visible = not hidden and (vehicle == null or (_vehicle_tablet and not _chase_on))
 
 
 ## Nach dem Aussteigen wieder das Werkzeug zu Fuß der aktuellen Klick-Stufe.
@@ -489,6 +627,8 @@ func _animate_tool(delta: float) -> void:
 
 func _apply_shake(delta: float) -> void:
 	_shake.advance(delta)
+	if _chase_on:
+		return
 	if not _shake.is_active() and not _shake_applied:
 		return
 	var a: Vector3 = _shake.angles()

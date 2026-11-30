@@ -362,7 +362,8 @@ static func toonify(root: Node) -> void:
 			continue
 		for s: int in mi.mesh.get_surface_count():
 			var src: StandardMaterial3D = mi.get_active_material(s) as StandardMaterial3D
-			if src != null:
+			# Glas (Alpha-Überblendung, Hero-Fahrzeuge) bleibt durchsichtig.
+			if src != null and src.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
 				mi.set_surface_override_material(s, toon_scene_material(src))
 
 
