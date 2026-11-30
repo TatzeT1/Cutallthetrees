@@ -80,6 +80,12 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.overclock(1),
 		GameCommand.bribe(),
 		GameCommand.pay_resistance(),
+		# Werk (M5.7): vor Bauholz gesperrt; Ablehnung gleich auf beiden Seiten.
+		GameCommand.factory_place("intake", 0, 0),
+		GameCommand.factory_belt(0, 2, 0, 4),
+		GameCommand.factory_config(0, 0, "", 100),
+		GameCommand.factory_blueprint("model:lumber:base"),
+		GameCommand.factory_remove(0, 0),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

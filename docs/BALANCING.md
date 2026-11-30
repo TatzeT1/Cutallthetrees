@@ -9,6 +9,13 @@ Seed; die Tabellen und Diagramme erzeugt `scripts/plot_balance.py` aus den CSVs 
 > 2:10:26 (P1 0:04:00, P2 0:14:32, P10 2:06:18), idle 5:59:21, ungeschickt 5:26:42. Die Tabellen
 > unten mit älterem Stand gelten sonst sinngemäß weiter; neue bzw. geänderte Zeilen sind markiert.
 
+> **Nachtrag M5.7 Teil 1 (2026-11-28, Holzwirtschaft: Werk-Kern, Strom-Kern):** Der Preis je Baum
+> hängt jetzt vom eigenen Werk ab (Abschnitt 2b). Simulator **95 Asserts, 0 verletzt, 13 Warnungen**
+> (Laufzeit ca. 175 s inkl. Seed-Streuung und dem neuen Lauf „werkmuffel“); Spielende aktiv
+> **2:16:35** (P10 2:12:26, Streuung 2:14:52–2:18:51), idle 7:01:05, ungeschickt 6:55:35,
+> werkmuffel nach 40 h abgebrochen (P8 nach 20:26 h). Neue Warnung: F4 „ungeschickt“ (Auslastung
+> 0,675 < 0,70, gewollt: baut mit 15 min Verzug und lässt Vollausbauten aus).
+
 ## 1. Kurzfassung
 
 | Kennzahl | aktiv | idle | ungeschickt | Soll (Plan 2.3) |
@@ -121,6 +128,102 @@ der Mitte des Spiels vom Anteil „+x % der Bäume/s“ lebt, nicht vom Werkzeug
 bezahlbar nach ≤ 2 von Hand gefällten Bäumen (Ist 1,5), erster Kauf und erstes Werkzeug < 3 min
 (Ist 90 s, statt < 30 s / < 60 s), Kettensäge ≥ 30 % der Spielzeit und vor P10 (Ist 34 %).
 
+## 2b. Holzwirtschaft: Werk, Strom, Preis (M5.7 Teil 1)
+
+Konzept: `docs/HOLZWIRTSCHAFT.md` (Fassung 2). Code: `src/core/defs_factory.gd` (Daten, Validator,
+Abgleich mit den Modell-Manifesten), `factory_layout.gd` (Zellen, Ports, Spielstand),
+`factory_flow.gd` (Gleichgewichts-Rechner, Strom), `factory.gd` (Preis, Schichtmeldung, Kosten,
+Musterwerke), `factory_commands.gd` (Befehle). Musterwerke: `tools/make_blueprints.gd` →
+`tools/splice_blueprints.py` → `balance.json` `factory.blueprints`.
+
+**Preisformel.** Weltstämme `wS = Konzession.world_rate(automatische Baumrate ohne Ereignisse und
+Klicks, gefällt)`, Kapazität `cap_k` je Stufe aus dem Fluss-Rechner (St/s bei Vollast, Möbel mit
+Wertgewicht), Auslastung `u_k = min(1, cap_k / wS)`, `u_0 = 1`, `u_9 = u_8`:
+
+```
+Preis = price_mult · (P_L − Σ_(k=1..L) ΔP_k · (1 − o_k) · (1 − u_k))      ΔP_k = P_k − P_(k−1)
+o_k   = 0 / 0,7 / 0,7 / 0,55 / 0 / 0 / 0 / 0 / 0 / 0
+```
+
+Bei allen `u = 1` ist das bitgleich der alte Preis `price_mult · P_L` (Test). `u` wird nur bei der
+**Schichtmeldung** gesetzt (alle 10 s Spielzeit, nach jedem Kauf, nach jeder Werksänderung); dazwischen
+ist der Preis konstant, die geschlossenen Formen der Simulation gelten unverändert (die Meldung ist
+eine Ereignisgrenze wie Umweltprüfer und Widerstand). Offline: Abschnitte von 10 s Echtzeit (2 h =
+720), gebaut wird offline nie.
+
+**Preis ohne Werk** (alle `u_k = 0` ab k = 1):
+
+| Veredelung | Bauholz | Tropenholz | Palmöl | CO₂ | Biomasse | Bodenschatz | Biodiv. | Futures |
+|---|---|---|---|---|---|---|---|---|
+| Phase | P2 | P3 | P4 | P5 | P6 | P7 | P8 | P9 |
+| Preis ohne Werk | 2,58 | 7,72 | 20,8 | 20,8 | 20,8 | 20,8 | 20,8 | 20,8 |
+| Anteil am vollen Preis | 79 % | 73 % | 61 % | 19 % | 5,7 % | 1,8 % | 0,5 % | 0,2 % |
+
+**Herleitung `o_k`.** Mit den Startwerten der Doku (0,7 bis P4, dann 0,4 / 0,15 / 0,04 / 0,01) war
+„werkmuffel“ nach 15:29 h fertig (P9 nach 10:15 h; ab P9 rodet die Baumrate den Wald auch ohne Geld).
+Fremdvergabe ab P5 = 0 brachte 37:56 h, erst `o_3` = 0,55 statt 0,7 bringt > 40 h (P8 nach 20:26 h,
+P9 nie). Bis P4 bleibt das Spiel ohne Werk spielbar (61–79 % des Preises).
+
+**Werk-Daten.** Rezepte mit doppelten Raten gegenüber der Konzepttabelle (Säge 40, Entrinder 80,
+Leim 40, Tisch 40, Lack 40, Papier 40, Druckerei 40, Köhlerofen 20, Brikett 40, Pellets 40,
+Pyrolyse 20, Gasometer 40, Baumschule 40, Waldbörse 80 je s bei Baureihe I), Werksnorm 60 / 120 /
+240 / 480 St/s, Baureihe ×1 / ×2 (P5) / ×4 (P8) für Maschinen **und** Kraftwerke, Gelände 40 / 64 /
+72 Felder. Brennwerte: Span/Rinde 2, Stamm 6, Pellets 8, Holzkohle 24, Diesel 20, Presskohle 40,
+Pyrolysegas 40, Holzöl 60 MW·s; Großblock Wirkungsgrad ×1,5; Asche 0,02 je MW·s (Holz, Kohle).
+
+**Musterwerke** (Vollausbau je Stufe allein, mit der Baureihe der Phase; F1):
+
+| Stufe | Aufbau (Gruppen) | Teile | cap | Strom (Bedarf / Angebot) | Kosten (aktiv) |
+|---|---|---|---|---|---|
+| 1 Bauholz | 4 × (Annahme, Säge, Rampe, Heizwerk am Späne-Ausgang) | 24 | 160 | 20 / 80 MW | wenige 1.000 $ |
+| 2 Tropenholz | 4 × (Straße A: Entrinder → Säge, Rinde → Leimküche; Straße B: Säge → Tischlerei (Tisch, Leim an in_2) → Lack; 2 Heizwerke) | 112 | 160 | 136 / 160 | ≈ 1× Veredelung |
+| 3 Palmöl | 2 × 2 Straßen (Säge, Späne über Weiche → Papier → Pacht; Köhlerofen → Kohlekraftwerk) | 74 | 160 | 148 / 300 | |
+| 4 CO₂ | 2 × (Papierstraße bis CO₂; Köhlerofen aus Stämmen gibt Asche an in_2; Kohle → Kohlekraftwerk) | 82 | 160 | 188 / 600 | |
+| 5 Biomasse | 2 × (Entrinder → Säge; Rinde + Späne einer 2. Säge → Pelletpresse; Pyrolyse → Ölkraftwerk, Rohgas → Fackel) | 108 | 160 | 196 / 1.000 | |
+| 6 Bodenschatz | 2 × (Papierstraße bis Schürfrecht; Holzkohle an in_2 und in die Pyrolyse; Gasometer → Gasturbine) | 64 | 160 | 316 / 1.200 | |
+| 7 Biodiv. | 1 × (Papierstraße bis Artenpunkt; Baumschule mit eigener Säge; Großblock aus Holzkohle) | 51 | 160 | 312 / 2.304 | |
+| 8 Futures | wie 7, am Ende die Waldbörse | 53 | 160 | 912 / 2.304 | ≈ 1× Veredelung |
+| gesamt (P9, Baureihe III) | alle Vollausbauten | 568 | ≥ 160 je Stufe | 3.840 / 12.368 | 1,42e13 $ |
+
+Der Grundausbau ist jeweils die erste Gruppe (stromautark, ca. 80 St/s); in den Stufen 7 und 8 sind
+Grund- und Vollausbau gleich.
+
+**Kosten.** Bauteil = `cost_frac` × Kosten der Veredelung, ab der es gebaut werden darf, je weiteres
+Stück ×1,10 (Kraftwerke ×1,25); Abriss erstattet den zuletzt gezahlten Stückpreis (symmetrisch).
+`cost_frac` 0,03, kennzeichnende späte Teile mehr (Pellet/Pyrolyse 0,1, Gasometer 0,15, Baumschule
+0,3, Waldbörse 1,0; Kraftwerke Kohle 0,05, Öl/Gas 0,1, Großblock 0,25). Holzannahme: erste gratis,
+weitere 1.000 $.
+
+**Profile.** „aktiv“ spart nach jedem Veredelungskauf auf den Grundausbau (kauft solange nichts
+anderes) und setzt den Vollausbau, sobald er höchstens 20 % des Kapitals kostet; „idle“ baut beim
+Besuch; „ungeschickt“ mit 15 min Verzug und lässt 30 % der Vollausbauten aus; **„werkmuffel“** spielt
+wie „aktiv“, baut nie (Schritte bis 60 s, Abbruch nach 40 h + 1 min, keine Streuung). Ein
+Veredelungskauf zählt für bauende Profile mit voller Auslastung der neuen Stufe.
+
+**Asserts F1–F10 (Stand dieses Laufs):**
+
+| # | Prüfung | Ist | Soll |
+|---|---|---|---|
+| F1 | Vollausbau jeder Stufe allein, eigene Brennstoffkette | ≥ 160 St/s, φ = 1 | ≥ 150, φ = 1 |
+| F2 | Gesamtwerk P9 (alle Vollausbauten) | kleinste Stufe 160, φ = 1, 568 Teile | ≥ 150 bei wS = 150, ≤ 1.000 Teile |
+| F3 | Auslastung der neuesten Stufe ab P2, zeitgewichtet (aktiv) | 0,940 | ≥ 0,90 |
+| F4 | dieselbe (idle / ungeschickt) | ≈ 0,71 / 0,675 (Warnung) | ≥ 0,70 (Warnung) |
+| F5 | Werksausgaben / alle Ausgaben bis P10 (aktiv) | 7,7 % (ganzes Spiel 2,2 %) | 3–12 % |
+| F6 | werkmuffel: nach 40 h nicht fertig, ≥ P6, keine Lücke ohne Kauf über 8 h | 40:01 h, P8, längste Lücke 7:20 h | > 40 h |
+| F7 | Preis ohne Werk bei P8 | 0,5 % | ≤ 10 % |
+| F8 | Drosselung am Stück (aktiv) | 0 s | ≤ 60 s |
+| F9 | Abholservice | – | Teil 2 (Handholz) |
+| F10 | Tick-Teilung (60 s = 600 × 0,1 s) und Offline 2 h in Abschnitten | GUT-Test grün | bitgleich |
+
+**Wirkung auf das Pacing.** Spielende aktiv 2:16:35 statt 2:10:26 (+4,8 %, Ziel ≈ 2 h 15 min), alle
+Stufenabstände 10,5–18,3 min. Die Wartezeit auf den Grundausbau kostet vor allem bei P9 Zeit
+(Waldbörse ≈ 1,4e13 $; P9 → P10 jetzt 17,3 min statt 12,6 min). idle 7:01 h (+1:02 h: baut nur beim
+Besuch, 10–15 min Verzug je Stufe), ungeschickt 6:56 h (+1:29 h).
+
+**Stellschrauben (Reihenfolge):** `factory.outsourcing` (zuerst `o_3`, dann `o_1..2`), Waldbörse-
+`cost_frac` (bestimmt F5 und den Abstand P9 → P10), `FULL_CAPITAL_SHARE` im Simulator, Rezept-Raten,
+Brennwerte der Kette (F1/F2).
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |
@@ -128,6 +231,7 @@ bezahlbar nach ≤ 2 von Hand gefällten Bäumen (Ist 1,5), erster Kauf und erst
 | **aktiv** | 5/s in den ersten 20 min, danach 2/s | ständig, Reaktion ≤ 5 s | gierig nach Nutzen/Kosten | klickt jeden Umweltprüfer, zahlt Widerstand sofort |
 | **idle** | nur zu Beginn: 4/s (davon 85 % mit Ziel), bis der erste Tagelöhner gekauft ist (M5.6b), danach nie | anfangs ständig, danach alle 10–15 min (zufällig) | gierig, nur beim Besuch | ignoriert den Umweltprüfer, zahlt Widerstand beim Besuch |
 | **ungeschickt** | 2/s in den ersten 15 min, danach 0,5/s | alle 20–40 s, höchstens 3 Käufe | 30 % der Upgrades beachtet es nie; 40 % der Käufe sind Spontankäufe (zufällig oder das teuerste Bezahlbare), sonst gierig | klickt jeden zweiten Umweltprüfer, zahlt Widerstand |
+| **werkmuffel** (M5.7) | wie aktiv | wie aktiv, Schritte bis 60 s | wie aktiv, baut aber nie ein Werk | wie aktiv |
 
 **Im Nanobot-Finale (seit M4 Teil C):** „aktiv“ klickt vor jedem Schritt (höchstens 0,5 s) auf
 eine Wärmelast von 0,98 hoch und bleibt so im obersten Band, ohne zu überhitzen (Assert).
@@ -436,7 +540,7 @@ kein ungeschickter Spieler, sondern einer, der das Spielprinzip ignoriert.
 ## 9. Simulator laufen lassen
 
 ```bash
-# Alles (Teil von verify.sh, Schritt 5): 3 Profile + Seed-Streuung, ca. 80 s
+# Alles (Teil von verify.sh, Schritt 5): 4 Profile + Seed-Streuung, ca. 175 s
 godot --headless --audio-driver Dummy -s res://tools/balance_sim.gd
 
 # Ein Profil, ohne Streuung, mit anderer balance.json und anderem Ausgabeordner
@@ -452,7 +556,8 @@ Ausgabe: Zeilen mit Präfix `SIM` (`SIM OK`, `SIM FAIL`, `SIM WARN`, Zusammenfas
 `SIM ERGEBNIS`), Exit-Code 1 bei einem verletzten Assert. Dateien in `build/sim/`:
 `curves_<profil>.csv` (alle 15 s: Zeit, gefällt, Fortschritt, Rest, Bäume/s, Klick-Bäume/s,
 $/Baum, Kapital, Einkommen inkl. Klicks, Käufe, Stufe, P10-Einheiten, automatisches
-Einkommen), `unlocks.csv` (je Stufe auch das automatische Einkommen), `landmarks.csv`,
+Einkommen; seit M5.7 dazu `wS`, `u_top`, `u_mean`, `power_d`, `power_a`, `phi`, `factory_spend`,
+`hand_delivered`), `unlocks.csv` (je Stufe auch das automatische Einkommen), `landmarks.csv`,
 `summary.csv` (jeder Assert und jede Warnung mit Wert und Soll, dazu die Phasen-Einkommen als
 `info`). Die CI lädt `build/sim/` als Artefakt hoch.
 

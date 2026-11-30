@@ -105,7 +105,9 @@ func step() -> void:
 	if e.has_resistance() and e.resistance_affordable and _apply(GameCommand.pay_resistance()).ok:
 		resistances_paid += 1
 	_buy_vehicles()
-	if strategy == Strategy.GREEDY:
+	if _build_factory():
+		pass  # spart auf einen Grundausbau des Werks
+	elif strategy == Strategy.GREEDY:
 		while _buy_greedy():
 			pass
 	else:
@@ -114,6 +116,28 @@ func step() -> void:
 	longest_gap_s = maxf(longest_gap_s, session.state.play_time_s - _last_purchase_s)
 	if on_step.is_valid():
 		on_step.call()
+
+
+## Werk (M5.7): Musterwerke wie ein Spieler setzen (Befehl `factory_blueprint`): den
+## Grundausbau jeder freigegebenen Stufe, sobald er bezahlbar ist (bis dahin wird darauf gespart,
+## Rückgabe true), den Vollausbau, sobald er höchstens 20 % des Kapitals kostet.
+func _build_factory() -> bool:
+	var defs: Defs = session.defs
+	var st: GameState = session.state
+	if not defs.factory.enabled:
+		return false
+	for k: int in range(1, st.refinement_level + 1):
+		for size: String in [Factory.SIZE_BASE, Factory.SIZE_FULL]:
+			var id: String = Factory.blueprint_id(defs, k, size)
+			var cost: float = Factory.blueprint_cost(defs, st, id)
+			if id == "" or cost <= 0.0:
+				continue
+			var limit: float = st.capital if size == Factory.SIZE_BASE else st.capital * 0.2
+			if cost <= limit:
+				_apply(GameCommand.factory_blueprint(id))
+			elif size == Factory.SIZE_BASE:
+				return true
+	return false
 
 
 ## Befehl anwenden und seine Ereignisse weiterreichen.
