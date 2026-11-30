@@ -92,10 +92,46 @@ static func factory_models(defs: Defs, state: GameState) -> int:
 	return Factory.grant(defs, state) if Factory.enabled(defs) else 0
 
 
+## Werk-Belastungstest (M5.7 Teil 3, Benchmark `factory_max`, 9.6): höchste Ausbaustufe, dann
+## 14 Linien Annahme → 68 Bänder → Rampe, eine Linie ins Leere (Stau) und Maschinen ohne
+## Zulauf bis [member DefsFactory.FactoryDef.max_entities]. Gibt die Zahl der Bauteile zurück.
+static func factory_stress(defs: Defs, state: GameState) -> int:
+	state.refinement_level = defs.refinements.size() - 1
+	factory_clear(state)
+	var fl: FactoryLayout = state.factory
+	var cap: int = defs.factory.max_entities
+	var x: int = 0
+	while fl.entities.size() + 70 <= cap and x < 30:
+		fl.add(FactoryLayout.Entity.make("intake", x, 0))
+		for y: int in range(2, 70):
+			fl.add(FactoryLayout.Entity.make("belt", x, y))
+		fl.add(FactoryLayout.Entity.make("dock", x, 70))
+		x += 2
+	fl.add(FactoryLayout.Entity.make("intake", x, 0))
+	var y0: int = 2
+	while fl.entities.size() < cap - 10 and y0 < 70:
+		fl.add(FactoryLayout.Entity.make("belt", x, y0))
+		y0 += 1
+	for k: int in mini(cap - fl.entities.size(), 10):
+		var t: String = "sawmill" if k % 2 == 0 else "power_wood"
+		fl.add(FactoryLayout.Entity.make(t, 40 + 3 * (k % 5), 10 + 4 * int(k / 5.0)))
+	return fl.entities.size()
+
+
 ## Werk (M5.7): alle Bauteile ohne Erstattung entfernen.
 static func factory_clear(state: GameState) -> void:
 	state.factory.clear()
 	state.factory.clamp_free()
+
+
+## Entfernt das erste Bauteil vom Typ [param type] (Reihenfolge Ebene, y, x) ohne Erstattung.
+static func factory_remove(state: GameState, type: String) -> bool:
+	for e: FactoryLayout.Entity in state.factory.sorted_entities():
+		if e.type == type:
+			state.factory.remove(e)
+			state.factory.clamp_free()
+			return true
+	return false
 
 
 static func jump_to_next_stage(state: GameState, thresholds: PackedFloat64Array) -> int:
@@ -203,7 +239,19 @@ static func run_command(
 			DebugTools.stock_producers(defs, state, text.to_int(), int(value))
 			r.ok = true
 		"factory_models":
+			# Mit Wert: erst die Veredelung auf diese Stufe setzen (Screenshots, Benchmark).
+			if value > 0.0:
+				state.refinement_level = clampi(int(value), 0, defs.refinements.size() - 1)
 			r.ok = DebugTools.factory_models(defs, state) >= 0
+			Factory.refresh(defs, state)
+			eco.factory_latch(state)
+		"factory_stress":
+			r.ok = DebugTools.factory_stress(defs, state) > 0
+			Factory.refresh(defs, state)
+			eco.factory_latch(state)
+		"factory_remove":
+			# Erstes Bauteil vom Typ text ohne Erstattung entfernen (Screenshots: Engpass, Haufen).
+			r.ok = DebugTools.factory_remove(state, text)
 			Factory.refresh(defs, state)
 			eco.factory_latch(state)
 		"factory_clear":

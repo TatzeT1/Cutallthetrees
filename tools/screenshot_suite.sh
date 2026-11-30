@@ -200,6 +200,17 @@ SUITE_STAGES=(
   "handholz_handkarren|--felled=0 --hand=cart:15 --pose=0,0,1.7,200,-32"
   "handholz_pickup|--felled=0 --hand=truck:20"
   "kollision_gebaeude|--bought=p1:3 --hand=wall:Admin"
+  # M5.7 Teil 3 (Werk in der Welt, östlich des Basislagers): Musterwerke P2/P3/P4/P9 aus der
+  # Ego-Sicht, Engpass mit gestautem Band (Rampe fehlt), Reststoff-Haufen (Heizwerk fehlt),
+  # Kohlekraftwerk mit Rauch, das ganze Werk aus 300 m (Fern-Modelle).
+  "werk_p2|--felled=3e5 --bought=p1:3 --werk=p2"
+  "werk_p3|--felled=3e5 --bought=p1:3 --werk=p3"
+  "werk_p4|--felled=3e6 --bought=p1:3 --werk=p4"
+  "werk_p9|--felled=1.2e10 --bought=p1:3 --werk=p9"
+  "werk_engpass|--felled=3e5 --bought=p1:3 --werk=jam"
+  "werk_reststoff|--felled=3e5 --bought=p1:3 --werk=spill"
+  "werk_kraftwerk_rauch|--felled=3e6 --bought=p1:3 --werk=plant"
+  "werk_300m|--felled=1.2e10 --bought=p1:3 --werk=far"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).
