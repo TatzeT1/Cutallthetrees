@@ -1,0 +1,5954 @@
+{
+ "generated_by": "scripts/blender/interior_kit.py",
+ "license": "CC0",
+ "coords": "col/walk/door/empties_godot: Godot-Koordinaten des Modells (x, y oben, z = -Blender-y), Front/Tuer zeigt nach Godot -Z. size/min/max_xyz wie die uebrigen Manifeste in Blender-Achsen (Z oben).",
+ "col_usage": "col: blockierende Quader. WallBoxes.add(center.x, center.z, half.x, half.z, yaw) (nach der Gebaeude-Transformation). Hoehe: center.y +- half.y. Im GLB als Empties col_* (Location = Mitte, Scale = halbe Ausdehnung in Blender-Achsen, nur um Z gedreht).",
+ "walk_usage": "walk: begehbare Rechtecke mit Oberkante z0 (flach: z0 = z1). Rampen: z0 am Anfang, z1 am Ende in Richtung rise_dir (Godot x/z). col_ramp_* = einzelne Treppenstufen, ramp_* = derselbe Lauf als durchgehende Rampe. Im GLB als flache Empties col_floor_* / col_ramp_* (Oberseite = Lauf-/Bodenhoehe).",
+ "models": {
+  "fuel_station_open": {
+   "tris": {
+    "shell": 1068,
+    "interior": 838,
+    "total": 1906,
+    "far": 1032
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    7.62,
+    3.47,
+    3.55
+   ],
+   "min_xyz": [
+    -5.62,
+    -1.5,
+    0.0
+   ],
+   "max_xyz": [
+    2.0,
+    1.97,
+    3.55
+   ],
+   "base_model": "assets/models/buildings/fuel_station.glb",
+   "palette": "kit_palette 64x64",
+   "hollow": {
+    "parts": 13,
+    "cut": 2,
+    "removed": 0
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 196
+   },
+   "door": {
+    "center": [
+     -3.2,
+     0.15,
+     -1.3
+    ],
+    "width": 1.1,
+    "height": 2.22,
+    "sill": 0.15,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -3.75,
+     -2.65
+    ]
+   },
+   "floor_z": 0.15,
+   "ceiling_z": 2.75,
+   "wall_thickness": 0.2,
+   "note": "Kassenhaus (3,0 x 2,6 m) links neben Tank und Zapfsaeule ergaenzt; das Ausgangsmodell hatte keinen Innenraum.",
+   "objects": {
+    "shell": "fuel_station_open_shell",
+    "interior": [
+     "cash_counter_1",
+     "register_1",
+     "trophy_1",
+     "stool_1",
+     "shelf_1",
+     "fridge_1",
+     "calendar_1",
+     "lamp_1",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     -3.9,
+     0.0,
+     2.6
+    ],
+    "entrance": [
+     -3.2,
+     1.3,
+     0.15
+    ],
+    "spawn_inside": [
+     -3.2,
+     0.1,
+     0.15
+    ],
+    "spawn_outside": [
+     -3.2,
+     2.5,
+     0.15
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     -3.9,
+     2.6,
+     -0.0
+    ],
+    "entrance": [
+     -3.2,
+     0.15,
+     -1.3
+    ],
+    "spawn_inside": [
+     -3.2,
+     0.15,
+     -0.1
+    ],
+    "spawn_outside": [
+     -3.2,
+     0.15,
+     -2.5
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      -3.9,
+      1.475,
+      1.2
+     ],
+     "half": [
+      1.5,
+      1.475,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -5.3,
+      1.475,
+      -0.0
+     ],
+     "half": [
+      0.1,
+      1.475,
+      1.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      -2.5,
+      1.475,
+      -0.0
+     ],
+     "half": [
+      0.1,
+      1.475,
+      1.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -4.575,
+      1.475,
+      -1.2
+     ],
+     "half": [
+      0.825,
+      1.475,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      -2.525,
+      1.475,
+      -1.2
+     ],
+     "half": [
+      0.125,
+      1.475,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_cash_counter_1",
+     "center": [
+      -4.36,
+      0.65,
+      -0.1
+     ],
+     "half": [
+      0.73,
+      0.5,
+      0.31
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_stool_1",
+     "center": [
+      -4.95,
+      0.497,
+      -0.1
+     ],
+     "half": [
+      0.18,
+      0.348,
+      0.18
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_shelf_1",
+     "center": [
+      -3.9,
+      1.05,
+      0.9
+     ],
+     "half": [
+      0.55,
+      0.9,
+      0.175
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_fridge_1",
+     "center": [
+      -2.98,
+      1.05,
+      0.75
+     ],
+     "half": [
+      0.3,
+      0.9,
+      0.33
+     ],
+     "yaw": 1.5708
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      -3.9,
+      0.15,
+      -0.0
+     ],
+     "half": [
+      1.3,
+      1.1
+     ],
+     "yaw": 0.0,
+     "z0": 0.15,
+     "z1": 0.15
+    },
+    {
+     "name": "walk_apron",
+     "center": [
+      -3.9,
+      0.15,
+      -1.45
+     ],
+     "half": [
+      1.7,
+      0.15
+     ],
+     "yaw": 0.0,
+     "z0": 0.15,
+     "z1": 0.15
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 26,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "fuel_station_open_far.glb",
+   "file": "fuel_station_open.glb"
+  },
+  "garage_hangar_open": {
+   "tris": {
+    "shell": 1992,
+    "interior": 2973,
+    "total": 4965,
+    "far": 1680
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    21.32,
+    16.0,
+    7.08
+   ],
+   "min_xyz": [
+    -10.66,
+    -7.95,
+    -0.0
+   ],
+   "max_xyz": [
+    10.66,
+    8.05,
+    7.08
+   ],
+   "base_model": "assets/models/buildings/garage_hangar.glb",
+   "palette": "kit_palette 64x64",
+   "hollow": {
+    "parts": 54,
+    "cut": 22,
+    "removed": 1
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 48
+   },
+   "door": {
+    "center": [
+     8.5,
+     0.1,
+     -7.5
+    ],
+    "width": 1.1,
+    "height": 2.22,
+    "sill": 0.1,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     7.95,
+     9.05
+    ]
+   },
+   "floor_z": 0.1,
+   "ceiling_z": 5.8,
+   "wall_thickness": 0.2,
+   "gate": {
+    "center": [
+     0.0,
+     0.1,
+     -7.4
+    ],
+    "width": 14.0,
+    "height": 4.9,
+    "object": "door",
+    "action": "DoorOpen",
+    "col": "col_gate (entfernen, solange das Tor offen ist)"
+   },
+   "objects": {
+    "shell": "garage_hangar_open_shell",
+    "interior": [
+     "workbench_1",
+     "workbench_2",
+     "trophy_1",
+     "tire_stack_1",
+     "tire_stack_2",
+     "tire_stack_3",
+     "tire_stack_4",
+     "oil_barrel_1",
+     "oil_barrel_2",
+     "oil_barrel_3",
+     "oil_barrel_4",
+     "oil_barrel_5",
+     "oil_puddle_1",
+     "shelf_1",
+     "compressor_1",
+     "calendar_1",
+     "chalkboard_1",
+     "lamp_1",
+     "lamp_2",
+     "lamp_3",
+     "lamp_4",
+     "lamp_5",
+     "lamp_6",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1",
+     "lamp_2",
+     "lamp_3",
+     "lamp_4",
+     "lamp_5",
+     "lamp_6"
+    ],
+    "extra": [
+     "door"
+    ]
+   },
+   "empties": {
+    "light_1": [
+     -5.0,
+     -3.5,
+     4.45
+    ],
+    "light_2": [
+     -5.0,
+     3.0,
+     4.45
+    ],
+    "light_3": [
+     0.0,
+     -3.5,
+     4.45
+    ],
+    "light_4": [
+     0.0,
+     3.0,
+     4.45
+    ],
+    "light_5": [
+     5.0,
+     -3.5,
+     4.45
+    ],
+    "light_6": [
+     5.0,
+     3.0,
+     4.45
+    ],
+    "entrance": [
+     8.5,
+     7.5,
+     0.1
+    ],
+    "spawn_inside": [
+     8.5,
+     6.3,
+     0.1
+    ],
+    "spawn_outside": [
+     8.5,
+     8.7,
+     0.1
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     -5.0,
+     4.45,
+     3.5
+    ],
+    "light_2": [
+     -5.0,
+     4.45,
+     -3.0
+    ],
+    "light_3": [
+     0.0,
+     4.45,
+     3.5
+    ],
+    "light_4": [
+     0.0,
+     4.45,
+     -3.0
+    ],
+    "light_5": [
+     5.0,
+     4.45,
+     3.5
+    ],
+    "light_6": [
+     5.0,
+     4.45,
+     -3.0
+    ],
+    "entrance": [
+     8.5,
+     0.1,
+     -7.5
+    ],
+    "spawn_inside": [
+     8.5,
+     0.1,
+     -6.3
+    ],
+    "spawn_outside": [
+     8.5,
+     0.1,
+     -8.7
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      3.0,
+      7.4
+     ],
+     "half": [
+      10.0,
+      3.0,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -9.9,
+      3.0,
+      -0.0
+     ],
+     "half": [
+      0.1,
+      3.0,
+      7.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      9.9,
+      3.0,
+      -0.0
+     ],
+     "half": [
+      0.1,
+      3.0,
+      7.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -8.5,
+      3.0,
+      -7.4
+     ],
+     "half": [
+      1.5,
+      3.0,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_gate",
+     "center": [
+      0.0,
+      3.0,
+      -7.4
+     ],
+     "half": [
+      7.0,
+      3.0,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      7.475,
+      3.0,
+      -7.4
+     ],
+     "half": [
+      0.475,
+      3.0,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_3",
+     "center": [
+      9.525,
+      3.0,
+      -7.4
+     ],
+     "half": [
+      0.475,
+      3.0,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_workbench_1",
+     "center": [
+      -5.0,
+      1.2,
+      6.85
+     ],
+     "half": [
+      1.2,
+      1.1,
+      0.405
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_workbench_2",
+     "center": [
+      -2.3,
+      1.2,
+      6.85
+     ],
+     "half": [
+      1.2,
+      1.1,
+      0.405
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_tire_stack_1",
+     "center": [
+      -9.25,
+      0.472,
+      6.75
+     ],
+     "half": [
+      0.34,
+      0.362,
+      0.34
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_tire_stack_2",
+     "center": [
+      -9.25,
+      0.693,
+      5.95
+     ],
+     "half": [
+      0.34,
+      0.583,
+      0.34
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_tire_stack_3",
+     "center": [
+      -8.45,
+      0.582,
+      6.75
+     ],
+     "half": [
+      0.34,
+      0.472,
+      0.34
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_tire_stack_4",
+     "center": [
+      -9.25,
+      0.582,
+      5.15
+     ],
+     "half": [
+      0.34,
+      0.472,
+      0.34
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_oil_barrel_1",
+     "center": [
+      9.3,
+      0.54,
+      6.8
+     ],
+     "half": [
+      0.285,
+      0.512,
+      0.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_oil_barrel_2",
+     "center": [
+      8.65,
+      0.54,
+      6.8
+     ],
+     "half": [
+      0.285,
+      0.512,
+      0.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_oil_barrel_3",
+     "center": [
+      9.3,
+      0.54,
+      6.15
+     ],
+     "half": [
+      0.285,
+      0.512,
+      0.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_oil_barrel_4",
+     "center": [
+      8.65,
+      0.54,
+      6.15
+     ],
+     "half": [
+      0.285,
+      0.512,
+      0.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_oil_barrel_5",
+     "center": [
+      8.0,
+      0.54,
+      6.8
+     ],
+     "half": [
+      0.285,
+      0.512,
+      0.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_shelf_1",
+     "center": [
+      9.55,
+      1.2,
+      2.4
+     ],
+     "half": [
+      1.2,
+      1.1,
+      0.25
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_compressor_1",
+     "center": [
+      1.012,
+      0.5,
+      6.702
+     ],
+     "half": [
+      0.504,
+      0.4,
+      0.368
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      0.1,
+      -0.0
+     ],
+     "half": [
+      9.8,
+      7.3
+     ],
+     "yaw": 0.0,
+     "z0": 0.1,
+     "z1": 0.1
+    }
+   ],
+   "actions": [
+    "DoorOpen"
+   ],
+   "glb": {
+    "animations": [
+     "DoorOpen"
+    ],
+    "nodes": 59,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "garage_hangar_open_far.glb",
+   "file": "garage_hangar_open.glb"
+  },
+  "log_yard_open": {
+   "tris": {
+    "shell": 2532,
+    "interior": 1060,
+    "total": 3592,
+    "far": 2364
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    24.98,
+    17.84,
+    4.23
+   ],
+   "min_xyz": [
+    -12.49,
+    -7.49,
+    0.0
+   ],
+   "max_xyz": [
+    12.49,
+    10.35,
+    4.23
+   ],
+   "base_model": "assets/models/buildings/log_yard.glb",
+   "palette": "kit_palette 64x64",
+   "hollow": {
+    "parts": 33,
+    "cut": 2,
+    "removed": 0
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 12
+   },
+   "door": {
+    "center": [
+     -7.6,
+     0.3,
+     -5.7
+    ],
+    "width": 1.1,
+    "height": 2.22,
+    "sill": 0.3,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -8.15,
+     -7.05
+    ]
+   },
+   "floor_z": 0.3,
+   "ceiling_z": 2.7,
+   "wall_thickness": 0.2,
+   "note": "Platzwart-Huette (4 x 3 m) im Holzlager ergaenzt; das Ausgangsmodell hatte keine Huette. Stapel pile_1..3 wie im Original.",
+   "objects": {
+    "shell": "log_yard_open_shell",
+    "interior": [
+     "desk_1",
+     "chair_1",
+     "trophy_1",
+     "stove_1",
+     "shelf_1",
+     "side_table_1",
+     "coffee_machine_1",
+     "calendar_1",
+     "clock_1",
+     "lamp_1",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1"
+    ],
+    "extra": [
+     "pile_1",
+     "pile_2",
+     "pile_3"
+    ]
+   },
+   "empties": {
+    "light_1": [
+     -8.6,
+     4.2,
+     2.55
+    ],
+    "entrance": [
+     -7.6,
+     5.7,
+     0.3
+    ],
+    "spawn_inside": [
+     -7.6,
+     4.5,
+     0.3
+    ],
+    "spawn_outside": [
+     -7.6,
+     6.9,
+     0.3
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     -8.6,
+     2.55,
+     -4.2
+    ],
+    "entrance": [
+     -7.6,
+     0.3,
+     -5.7
+    ],
+    "spawn_inside": [
+     -7.6,
+     0.3,
+     -4.5
+    ],
+    "spawn_outside": [
+     -7.6,
+     0.3,
+     -6.9
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      -8.6,
+      1.45,
+      -2.8
+     ],
+     "half": [
+      2.0,
+      1.45,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -10.5,
+      1.45,
+      -4.2
+     ],
+     "half": [
+      0.1,
+      1.45,
+      1.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      -6.7,
+      1.45,
+      -4.2
+     ],
+     "half": [
+      0.1,
+      1.45,
+      1.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -9.375,
+      1.45,
+      -5.6
+     ],
+     "half": [
+      1.225,
+      1.45,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      -6.825,
+      1.45,
+      -5.6
+     ],
+     "half": [
+      0.225,
+      1.45,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_desk_1",
+     "center": [
+      -9.55,
+      0.905,
+      -3.27
+     ],
+     "half": [
+      0.6,
+      0.605,
+      0.35
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_chair_1",
+     "center": [
+      -9.55,
+      0.837,
+      -3.9
+     ],
+     "half": [
+      0.28,
+      0.512,
+      0.28
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stove_1",
+     "center": [
+      -7.25,
+      1.495,
+      -3.302
+     ],
+     "half": [
+      0.24,
+      1.255,
+      0.242
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_shelf_1",
+     "center": [
+      -10.18,
+      1.2,
+      -4.85
+     ],
+     "half": [
+      0.55,
+      0.9,
+      0.175
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_side_table_1",
+     "center": [
+      -8.55,
+      0.7,
+      -3.15
+     ],
+     "half": [
+      0.3,
+      0.4,
+      0.25
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      -8.6,
+      0.3,
+      -4.2
+     ],
+     "half": [
+      1.8,
+      1.3
+     ],
+     "yaw": 0.0,
+     "z0": 0.3,
+     "z1": 0.3
+    },
+    {
+     "name": "walk_step_1",
+     "center": [
+      -7.6,
+      0.2,
+      -6.05
+     ],
+     "half": [
+      0.75,
+      0.15
+     ],
+     "yaw": 0.0,
+     "z0": 0.2,
+     "z1": 0.2
+    },
+    {
+     "name": "walk_step_2",
+     "center": [
+      -7.6,
+      0.1,
+      -6.35
+     ],
+     "half": [
+      0.75,
+      0.15
+     ],
+     "yaw": 0.0,
+     "z0": 0.1,
+     "z1": 0.1
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 33,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "log_yard_open_far.glb",
+   "file": "log_yard_open.glb"
+  },
+  "site_office_open": {
+   "tris": {
+    "shell": 1126,
+    "interior": 940,
+    "total": 2066,
+    "far": 828
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    8.08,
+    4.27,
+    6.15
+   ],
+   "min_xyz": [
+    -3.0,
+    -1.7,
+    0.0
+   ],
+   "max_xyz": [
+    5.08,
+    2.57,
+    6.15
+   ],
+   "base_model": "assets/models/buildings/site_office.glb",
+   "palette": "kit_palette 64x64",
+   "hollow": {
+    "parts": 67,
+    "cut": 2,
+    "removed": 0
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 38
+   },
+   "door": {
+    "center": [
+     -1.9,
+     0.34,
+     -1.18
+    ],
+    "width": 1.1,
+    "height": 2.22,
+    "sill": 0.34,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -2.45,
+     -1.35
+    ]
+   },
+   "floor_z": 0.34,
+   "ceiling_z": 2.7,
+   "wall_thickness": 0.2,
+   "objects": {
+    "shell": "site_office_open_shell",
+    "interior": [
+     "desk_1",
+     "chair_1",
+     "trophy_1",
+     "filing_cabinet_1",
+     "water_cooler_1",
+     "flipchart_1",
+     "coat_rack_1",
+     "calendar_1",
+     "lamp_1",
+     "lamp_2",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1",
+     "lamp_2"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     -1.2,
+     0.0,
+     2.55
+    ],
+    "light_2": [
+     1.4,
+     0.0,
+     2.55
+    ],
+    "entrance": [
+     -1.9,
+     1.18,
+     0.34
+    ],
+    "spawn_inside": [
+     -1.9,
+     -0.02,
+     0.34
+    ],
+    "spawn_outside": [
+     -1.9,
+     2.38,
+     0.34
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     -1.2,
+     2.55,
+     -0.0
+    ],
+    "light_2": [
+     1.4,
+     2.55,
+     -0.0
+    ],
+    "entrance": [
+     -1.9,
+     0.34,
+     -1.18
+    ],
+    "spawn_inside": [
+     -1.9,
+     0.34,
+     0.02
+    ],
+    "spawn_outside": [
+     -1.9,
+     0.34,
+     -2.38
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      1.45,
+      1.08
+     ],
+     "half": [
+      2.93,
+      1.45,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -2.83,
+      1.45,
+      -0.0
+     ],
+     "half": [
+      0.1,
+      1.45,
+      0.98
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      2.83,
+      1.45,
+      -0.0
+     ],
+     "half": [
+      0.1,
+      1.45,
+      0.98
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -2.69,
+      1.45,
+      -1.08
+     ],
+     "half": [
+      0.24,
+      1.45,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      0.79,
+      1.45,
+      -1.08
+     ],
+     "half": [
+      2.14,
+      1.45,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_desk_1",
+     "center": [
+      1.6,
+      0.945,
+      0.62
+     ],
+     "half": [
+      0.7,
+      0.605,
+      0.35
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_chair_1",
+     "center": [
+      1.6,
+      0.877,
+      -0.0
+     ],
+     "half": [
+      0.28,
+      0.512,
+      0.28
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_filing_cabinet_1",
+     "center": [
+      2.408,
+      0.84,
+      -0.62
+     ],
+     "half": [
+      0.25,
+      0.5,
+      0.312
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_water_cooler_1",
+     "center": [
+      -2.465,
+      1.089,
+      0.72
+     ],
+     "half": [
+      0.195,
+      0.749,
+      0.18
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_flipchart_1",
+     "center": [
+      -0.45,
+      1.318,
+      0.849
+     ],
+     "half": [
+      0.37,
+      0.982,
+      0.319
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_coat_rack_1",
+     "center": [
+      -0.888,
+      1.193,
+      -0.72
+     ],
+     "half": [
+      0.168,
+      0.898,
+      0.18
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      0.34,
+      -0.0
+     ],
+     "half": [
+      2.73,
+      0.98
+     ],
+     "yaw": 0.0,
+     "z0": 0.34,
+     "z1": 0.34
+    },
+    {
+     "name": "walk_landing",
+     "center": [
+      -1.9,
+      0.34,
+      -1.7
+     ],
+     "half": [
+      0.7,
+      0.45
+     ],
+     "yaw": 0.0,
+     "z0": 0.34,
+     "z1": 0.34
+    },
+    {
+     "name": "walk_step",
+     "center": [
+      -1.9,
+      0.18,
+      -2.365
+     ],
+     "half": [
+      0.7,
+      0.215
+     ],
+     "yaw": 0.0,
+     "z0": 0.18,
+     "z1": 0.18
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 32,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "site_office_open_far.glb",
+   "file": "site_office_open.glb"
+  },
+  "town_admin_open": {
+   "tris": {
+    "shell": 2500,
+    "interior": 2990,
+    "total": 5490,
+    "far": 2040
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    20.0,
+    16.0,
+    10.38
+   ],
+   "min_xyz": [
+    -10.0,
+    -8.0,
+    0.0
+   ],
+   "max_xyz": [
+    10.0,
+    8.0,
+    10.38
+   ],
+   "base_model": "assets/models/town/town_admin.glb",
+   "palette": "build_palette 256x256",
+   "hollow": {
+    "parts": 127,
+    "cut": 5,
+    "removed": 3
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 116
+   },
+   "door": {
+    "center": [
+     0.0,
+     0.25,
+     -3.0
+    ],
+    "width": 1.8,
+    "height": 2.41,
+    "sill": 0.25,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -0.9,
+     0.9
+    ]
+   },
+   "floor_z": 0.25,
+   "ceiling_z": 3.5,
+   "wall_thickness": 0.2,
+   "objects": {
+    "shell": "town_admin_open_shell",
+    "interior": [
+     "partition_1",
+     "reception_1",
+     "trophy_1",
+     "register_1",
+     "desk_1",
+     "chair_1",
+     "desk_2",
+     "chair_2",
+     "desk_3",
+     "chair_3",
+     "desk_4",
+     "chair_4",
+     "water_cooler_1",
+     "flipchart_1",
+     "plant_1",
+     "plant_2",
+     "poster_1",
+     "desk_boss_1",
+     "chair_boss_1",
+     "filing_cabinet_1",
+     "filing_cabinet_2",
+     "filing_cabinet_3",
+     "frame_hq_1",
+     "filing_cabinet_4",
+     "filing_cabinet_5",
+     "filing_cabinet_6",
+     "shredder_1",
+     "archive_shelf_1",
+     "lamp_1",
+     "lamp_2",
+     "lamp_3",
+     "lamp_4",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1",
+     "lamp_2",
+     "lamp_3",
+     "lamp_4"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     -3.4,
+     0.2,
+     3.35
+    ],
+    "light_2": [
+     3.4,
+     0.2,
+     3.35
+    ],
+    "light_3": [
+     -3.6,
+     -4.2,
+     3.35
+    ],
+    "light_4": [
+     3.6,
+     -4.2,
+     3.35
+    ],
+    "entrance": [
+     0.0,
+     3.0,
+     0.25
+    ],
+    "spawn_inside": [
+     0.0,
+     1.8,
+     0.25
+    ],
+    "spawn_outside": [
+     0.0,
+     4.2,
+     0.25
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     -3.4,
+     3.35,
+     -0.2
+    ],
+    "light_2": [
+     3.4,
+     3.35,
+     -0.2
+    ],
+    "light_3": [
+     -3.6,
+     3.35,
+     4.2
+    ],
+    "light_4": [
+     3.6,
+     3.35,
+     4.2
+    ],
+    "entrance": [
+     0.0,
+     0.25,
+     -3.0
+    ],
+    "spawn_inside": [
+     0.0,
+     0.25,
+     -1.8
+    ],
+    "spawn_outside": [
+     0.0,
+     0.25,
+     -4.2
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      3.65,
+      5.9
+     ],
+     "half": [
+      7.0,
+      3.65,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -6.9,
+      3.65,
+      1.5
+     ],
+     "half": [
+      0.1,
+      3.65,
+      4.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      6.9,
+      3.65,
+      1.5
+     ],
+     "half": [
+      0.1,
+      3.65,
+      4.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -3.95,
+      3.65,
+      -2.9
+     ],
+     "half": [
+      3.05,
+      3.65,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      3.95,
+      3.65,
+      -2.9
+     ],
+     "half": [
+      3.05,
+      3.65,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_glass_front_1",
+     "center": [
+      -2.0,
+      3.7,
+      -3.15
+     ],
+     "half": [
+      1.1,
+      3.6,
+      0.15
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_glass_front_2",
+     "center": [
+      2.0,
+      3.7,
+      -3.15
+     ],
+     "half": [
+      1.1,
+      3.6,
+      0.15
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_iwall_1",
+     "center": [
+      -4.75,
+      1.875,
+      2.6
+     ],
+     "half": [
+      2.05,
+      1.625,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_iwall_2",
+     "center": [
+      0.0,
+      1.875,
+      2.6
+     ],
+     "half": [
+      1.6,
+      1.625,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_iwall_3",
+     "center": [
+      4.75,
+      1.875,
+      2.6
+     ],
+     "half": [
+      2.05,
+      1.625,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_iwall_4",
+     "center": [
+      0.0,
+      1.875,
+      4.23
+     ],
+     "half": [
+      0.06,
+      1.625,
+      1.57
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_reception_1",
+     "center": [
+      0.0,
+      0.775,
+      -0.94
+     ],
+     "half": [
+      1.23,
+      0.525,
+      0.36
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_desk_1",
+     "center": [
+      -4.8,
+      0.855,
+      -1.5
+     ],
+     "half": [
+      0.7,
+      0.605,
+      0.35
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_chair_1",
+     "center": [
+      -4.8,
+      0.787,
+      -2.1
+     ],
+     "half": [
+      0.28,
+      0.512,
+      0.28
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_desk_2",
+     "center": [
+      -4.8,
+      0.855,
+      1.0
+     ],
+     "half": [
+      0.7,
+      0.605,
+      0.35
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_chair_2",
+     "center": [
+      -4.8,
+      0.787,
+      0.4
+     ],
+     "half": [
+      0.28,
+      0.512,
+      0.28
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_desk_3",
+     "center": [
+      4.8,
+      0.855,
+      -1.5
+     ],
+     "half": [
+      0.7,
+      0.605,
+      0.35
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_chair_3",
+     "center": [
+      4.8,
+      0.787,
+      -2.1
+     ],
+     "half": [
+      0.28,
+      0.512,
+      0.28
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_desk_4",
+     "center": [
+      4.8,
+      0.855,
+      1.0
+     ],
+     "half": [
+      0.7,
+      0.605,
+      0.35
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_chair_4",
+     "center": [
+      4.8,
+      0.787,
+      0.4
+     ],
+     "half": [
+      0.28,
+      0.512,
+      0.28
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_water_cooler_1",
+     "center": [
+      -0.965,
+      0.999,
+      2.23
+     ],
+     "half": [
+      0.195,
+      0.749,
+      0.18
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_flipchart_1",
+     "center": [
+      1.0,
+      1.228,
+      2.299
+     ],
+     "half": [
+      0.37,
+      0.982,
+      0.319
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_plant_1",
+     "center": [
+      -6.35,
+      0.864,
+      -2.35
+     ],
+     "half": [
+      0.255,
+      0.654,
+      0.255
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_plant_2",
+     "center": [
+      6.35,
+      0.864,
+      -2.35
+     ],
+     "half": [
+      0.255,
+      0.654,
+      0.255
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_desk_boss_1",
+     "center": [
+      -3.6,
+      0.855,
+      4.35
+     ],
+     "half": [
+      1.0,
+      0.605,
+      0.45
+     ],
+     "yaw": 3.1416
+    },
+    {
+     "name": "col_chair_boss_1",
+     "center": [
+      -3.6,
+      0.787,
+      5.05
+     ],
+     "half": [
+      0.28,
+      0.512,
+      0.28
+     ],
+     "yaw": 3.1416
+    },
+    {
+     "name": "col_filing_cabinet_1",
+     "center": [
+      -6.2,
+      0.91,
+      5.438
+     ],
+     "half": [
+      0.25,
+      0.66,
+      0.312
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_filing_cabinet_2",
+     "center": [
+      -1.0,
+      0.91,
+      5.438
+     ],
+     "half": [
+      0.25,
+      0.66,
+      0.312
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_filing_cabinet_3",
+     "center": [
+      -1.6,
+      0.91,
+      5.438
+     ],
+     "half": [
+      0.25,
+      0.66,
+      0.312
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_filing_cabinet_4",
+     "center": [
+      1.0,
+      0.91,
+      5.438
+     ],
+     "half": [
+      0.25,
+      0.66,
+      0.312
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_filing_cabinet_5",
+     "center": [
+      1.6,
+      0.91,
+      5.438
+     ],
+     "half": [
+      0.25,
+      0.66,
+      0.312
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_filing_cabinet_6",
+     "center": [
+      2.2,
+      0.91,
+      5.438
+     ],
+     "half": [
+      0.25,
+      0.66,
+      0.312
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_shredder_1",
+     "center": [
+      4.591,
+      0.712,
+      5.36
+     ],
+     "half": [
+      0.347,
+      0.468,
+      0.31
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_archive_shelf_1",
+     "center": [
+      6.55,
+      1.25,
+      4.2
+     ],
+     "half": [
+      1.0,
+      1.0,
+      0.2
+     ],
+     "yaw": 1.5708
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      0.25,
+      1.5
+     ],
+     "half": [
+      6.8,
+      4.3
+     ],
+     "yaw": 0.0,
+     "z0": 0.25,
+     "z1": 0.25
+    },
+    {
+     "name": "walk_step",
+     "center": [
+      0.0,
+      0.25,
+      -3.625
+     ],
+     "half": [
+      1.8,
+      0.375
+     ],
+     "yaw": 0.0,
+     "z0": 0.25,
+     "z1": 0.25
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 78,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "town_admin_open_far.glb",
+   "file": "town_admin_open.glb"
+  },
+  "town_canteen_open": {
+   "tris": {
+    "shell": 1588,
+    "interior": 2118,
+    "total": 3706,
+    "far": 1216
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    16.0,
+    16.0,
+    5.25
+   ],
+   "min_xyz": [
+    -8.0,
+    -8.0,
+    0.0
+   ],
+   "max_xyz": [
+    8.0,
+    8.0,
+    5.25
+   ],
+   "base_model": "assets/models/town/town_canteen.glb",
+   "palette": "build_palette 256x256",
+   "hollow": {
+    "parts": 105,
+    "cut": 3,
+    "removed": 3
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 68
+   },
+   "door": {
+    "center": [
+     0.0,
+     0.25,
+     -1.5
+    ],
+    "width": 1.8,
+    "height": 2.41,
+    "sill": 0.25,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -0.9,
+     0.9
+    ]
+   },
+   "floor_z": 0.25,
+   "ceiling_z": 3.6,
+   "wall_thickness": 0.2,
+   "objects": {
+    "shell": "town_canteen_open_shell",
+    "interior": [
+     "counter_1",
+     "kitchen_line_1",
+     "coffee_machine_1",
+     "tray_stack_1",
+     "trophy_1",
+     "table_1",
+     "bench_1",
+     "bench_2",
+     "table_2",
+     "bench_3",
+     "bench_4",
+     "table_3",
+     "bench_5",
+     "bench_6",
+     "table_4",
+     "bench_7",
+     "bench_8",
+     "plant_1",
+     "plant_2",
+     "suggestion_box_1",
+     "clock_1",
+     "chalkboard_1",
+     "lamp_1",
+     "lamp_2",
+     "lamp_3",
+     "lamp_4",
+     "lamp_5",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1",
+     "lamp_2",
+     "lamp_3",
+     "lamp_4",
+     "lamp_5"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     -3.4,
+     -1.1,
+     3.45
+    ],
+    "light_2": [
+     3.4,
+     -1.1,
+     3.45
+    ],
+    "light_3": [
+     0.0,
+     -1.1,
+     3.45
+    ],
+    "light_4": [
+     -2.0,
+     -4.6,
+     3.45
+    ],
+    "light_5": [
+     2.0,
+     -4.6,
+     3.45
+    ],
+    "entrance": [
+     0.0,
+     1.5,
+     0.25
+    ],
+    "spawn_inside": [
+     0.0,
+     0.3,
+     0.25
+    ],
+    "spawn_outside": [
+     0.0,
+     2.7,
+     0.25
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     -3.4,
+     3.45,
+     1.1
+    ],
+    "light_2": [
+     3.4,
+     3.45,
+     1.1
+    ],
+    "light_3": [
+     0.0,
+     3.45,
+     1.1
+    ],
+    "light_4": [
+     -2.0,
+     3.45,
+     4.6
+    ],
+    "light_5": [
+     2.0,
+     3.45,
+     4.6
+    ],
+    "entrance": [
+     0.0,
+     0.25,
+     -1.5
+    ],
+    "spawn_inside": [
+     0.0,
+     0.25,
+     -0.3
+    ],
+    "spawn_outside": [
+     0.0,
+     0.25,
+     -2.7
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      1.95,
+      6.4
+     ],
+     "half": [
+      6.0,
+      1.95,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -5.9,
+      1.95,
+      2.5
+     ],
+     "half": [
+      0.1,
+      1.95,
+      3.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      5.9,
+      1.95,
+      2.5
+     ],
+     "half": [
+      0.1,
+      1.95,
+      3.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -3.45,
+      1.95,
+      -1.4
+     ],
+     "half": [
+      2.55,
+      1.95,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      3.45,
+      1.95,
+      -1.4
+     ],
+     "half": [
+      2.55,
+      1.95,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_counter_1",
+     "center": [
+      0.0,
+      0.775,
+      4.56
+     ],
+     "half": [
+      3.03,
+      0.525,
+      0.41
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_kitchen_line_1",
+     "center": [
+      0.0,
+      1.5,
+      6.003
+     ],
+     "half": [
+      2.51,
+      1.25,
+      0.333
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_table_1",
+     "center": [
+      -3.4,
+      0.625,
+      2.2
+     ],
+     "half": [
+      0.9,
+      0.375,
+      0.4
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_1",
+     "center": [
+      -3.4,
+      0.475,
+      2.82
+     ],
+     "half": [
+      0.9,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_2",
+     "center": [
+      -3.4,
+      0.475,
+      1.58
+     ],
+     "half": [
+      0.9,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_table_2",
+     "center": [
+      -3.4,
+      0.625,
+      -0.0
+     ],
+     "half": [
+      0.9,
+      0.375,
+      0.4
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_3",
+     "center": [
+      -3.4,
+      0.475,
+      0.62
+     ],
+     "half": [
+      0.9,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_4",
+     "center": [
+      -3.4,
+      0.475,
+      -0.62
+     ],
+     "half": [
+      0.9,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_table_3",
+     "center": [
+      3.4,
+      0.625,
+      2.2
+     ],
+     "half": [
+      0.9,
+      0.375,
+      0.4
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_5",
+     "center": [
+      3.4,
+      0.475,
+      2.82
+     ],
+     "half": [
+      0.9,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_6",
+     "center": [
+      3.4,
+      0.475,
+      1.58
+     ],
+     "half": [
+      0.9,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_table_4",
+     "center": [
+      3.4,
+      0.625,
+      -0.0
+     ],
+     "half": [
+      0.9,
+      0.375,
+      0.4
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_7",
+     "center": [
+      3.4,
+      0.475,
+      0.62
+     ],
+     "half": [
+      0.9,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_8",
+     "center": [
+      3.4,
+      0.475,
+      -0.62
+     ],
+     "half": [
+      0.9,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_plant_1",
+     "center": [
+      -5.35,
+      0.864,
+      -0.85
+     ],
+     "half": [
+      0.255,
+      0.654,
+      0.255
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_plant_2",
+     "center": [
+      5.35,
+      0.864,
+      -0.85
+     ],
+     "half": [
+      0.255,
+      0.654,
+      0.255
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      0.25,
+      2.5
+     ],
+     "half": [
+      5.8,
+      3.8
+     ],
+     "yaw": 0.0,
+     "z0": 0.25,
+     "z1": 0.25
+    },
+    {
+     "name": "walk_terrace",
+     "center": [
+      0.0,
+      0.25,
+      -4.35
+     ],
+     "half": [
+      6.6,
+      2.85
+     ],
+     "yaw": 0.0,
+     "z0": 0.25,
+     "z1": 0.25
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 61,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "town_canteen_open_far.glb",
+   "file": "town_canteen_open.glb"
+  },
+  "town_gas_station_open": {
+   "tris": {
+    "shell": 1148,
+    "interior": 2266,
+    "total": 3414,
+    "far": 980
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    18.0,
+    16.3,
+    6.2
+   ],
+   "min_xyz": [
+    -9.0,
+    -8.3,
+    0.0
+   ],
+   "max_xyz": [
+    9.0,
+    8.0,
+    6.2
+   ],
+   "base_model": "assets/models/town/town_gas_station.glb",
+   "palette": "build_palette 256x256",
+   "hollow": {
+    "parts": 67,
+    "cut": 4,
+    "removed": 2
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 32
+   },
+   "door": {
+    "center": [
+     0.0,
+     0.22,
+     3.2
+    ],
+    "width": 1.6,
+    "height": 2.41,
+    "sill": 0.22,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -0.8,
+     0.8
+    ]
+   },
+   "floor_z": 0.22,
+   "ceiling_z": 3.42,
+   "wall_thickness": 0.2,
+   "objects": {
+    "shell": "town_gas_station_open_shell",
+    "interior": [
+     "cash_counter_1",
+     "register_1",
+     "trophy_1",
+     "coffee_machine_1",
+     "back_shelf_1",
+     "fridge_1",
+     "fridge_2",
+     "gondola_1",
+     "gondola_2",
+     "can_display_1",
+     "calendar_1",
+     "lamp_1",
+     "lamp_2",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1",
+     "lamp_2"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     -1.5,
+     -5.3,
+     3.27
+    ],
+    "light_2": [
+     2.0,
+     -5.3,
+     3.27
+    ],
+    "entrance": [
+     0.0,
+     -3.2,
+     0.22
+    ],
+    "spawn_inside": [
+     0.0,
+     -4.4,
+     0.22
+    ],
+    "spawn_outside": [
+     0.0,
+     -2.0,
+     0.22
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     -1.5,
+     3.27,
+     5.3
+    ],
+    "light_2": [
+     2.0,
+     3.27,
+     5.3
+    ],
+    "entrance": [
+     0.0,
+     0.22,
+     3.2
+    ],
+    "spawn_inside": [
+     0.0,
+     0.22,
+     4.4
+    ],
+    "spawn_outside": [
+     0.0,
+     0.22,
+     2.0
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      1.81,
+      7.3
+     ],
+     "half": [
+      4.2,
+      1.81,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -4.1,
+      1.81,
+      5.3
+     ],
+     "half": [
+      0.1,
+      1.81,
+      1.9
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      4.1,
+      1.81,
+      5.3
+     ],
+     "half": [
+      0.1,
+      1.81,
+      1.9
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -2.5,
+      1.81,
+      3.3
+     ],
+     "half": [
+      1.7,
+      1.81,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      2.5,
+      1.81,
+      3.3
+     ],
+     "half": [
+      1.7,
+      1.81,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_cash_counter_1",
+     "center": [
+      2.6,
+      0.72,
+      4.56
+     ],
+     "half": [
+      1.13,
+      0.5,
+      0.36
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_back_shelf_1",
+     "center": [
+      2.6,
+      1.22,
+      6.98
+     ],
+     "half": [
+      1.1,
+      1.0,
+      0.2
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_fridge_1",
+     "center": [
+      -3.59,
+      1.22,
+      6.4
+     ],
+     "half": [
+      0.4,
+      1.0,
+      0.38
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_fridge_2",
+     "center": [
+      -3.59,
+      1.22,
+      5.55
+     ],
+     "half": [
+      0.4,
+      1.0,
+      0.38
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_gondola_1",
+     "center": [
+      -1.4,
+      0.975,
+      4.6
+     ],
+     "half": [
+      1.02,
+      0.755,
+      0.35
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_gondola_2",
+     "center": [
+      -1.4,
+      0.975,
+      6.0
+     ],
+     "half": [
+      1.02,
+      0.755,
+      0.35
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_can_display_1",
+     "center": [
+      0.6,
+      0.819,
+      6.845
+     ],
+     "half": [
+      0.4,
+      0.599,
+      0.255
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      0.22,
+      5.3
+     ],
+     "half": [
+      4.0,
+      1.9
+     ],
+     "yaw": 0.0,
+     "z0": 0.22,
+     "z1": 0.22
+    },
+    {
+     "name": "walk_sidewalk",
+     "center": [
+      0.0,
+      0.22,
+      5.1
+     ],
+     "half": [
+      9.0,
+      2.9
+     ],
+     "yaw": 0.0,
+     "z0": 0.22,
+     "z1": 0.22
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 35,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "town_gas_station_open_far.glb",
+   "file": "town_gas_station_open.glb"
+  },
+  "town_trader_open": {
+   "tris": {
+    "shell": 1632,
+    "interior": 2280,
+    "total": 3912,
+    "far": 1120
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    22.0,
+    18.0,
+    8.79
+   ],
+   "min_xyz": [
+    -11.0,
+    -9.0,
+    0.0
+   ],
+   "max_xyz": [
+    11.0,
+    9.0,
+    8.79
+   ],
+   "base_model": "assets/models/town/town_trader.glb",
+   "palette": "build_palette 256x256",
+   "hollow": {
+    "parts": 123,
+    "cut": 2,
+    "removed": 7
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 20
+   },
+   "door": {
+    "center": [
+     0.0,
+     1.3,
+     -1.5
+    ],
+    "width": 5.0,
+    "height": 4.0,
+    "sill": 1.3,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -2.5,
+     2.5
+    ]
+   },
+   "floor_z": 1.3,
+   "ceiling_z": 5.9,
+   "wall_thickness": 0.2,
+   "objects": {
+    "shell": "town_trader_open_shell",
+    "interior": [
+     "lumber_rack_1",
+     "lumber_rack_2",
+     "lumber_rack_3",
+     "sales_counter_1",
+     "register_1",
+     "scale_1",
+     "trophy_1",
+     "chair_1",
+     "flipchart_1",
+     "pallet_boards_1",
+     "pallet_boards_2",
+     "pallet_jack_1",
+     "filing_cabinet_1",
+     "lamp_1",
+     "lamp_2",
+     "lamp_3",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1",
+     "lamp_2",
+     "lamp_3"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     -3.0,
+     -3.0,
+     4.45
+    ],
+    "light_2": [
+     3.0,
+     -3.0,
+     4.45
+    ],
+    "light_3": [
+     0.0,
+     -0.6,
+     4.45
+    ],
+    "entrance": [
+     0.0,
+     1.5,
+     1.3
+    ],
+    "spawn_inside": [
+     0.0,
+     0.3,
+     1.3
+    ],
+    "spawn_outside": [
+     0.0,
+     2.7,
+     1.3
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     -3.0,
+     4.45,
+     3.0
+    ],
+    "light_2": [
+     3.0,
+     4.45,
+     3.0
+    ],
+    "light_3": [
+     0.0,
+     4.45,
+     0.6
+    ],
+    "entrance": [
+     0.0,
+     1.3,
+     -1.5
+    ],
+    "spawn_inside": [
+     0.0,
+     1.3,
+     -0.3
+    ],
+    "spawn_outside": [
+     0.0,
+     1.3,
+     -2.7
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      3.05,
+      7.9
+     ],
+     "half": [
+      7.0,
+      3.05,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -6.9,
+      3.05,
+      3.25
+     ],
+     "half": [
+      0.1,
+      3.05,
+      4.55
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      6.9,
+      3.05,
+      3.25
+     ],
+     "half": [
+      0.1,
+      3.05,
+      4.55
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -4.75,
+      3.05,
+      -1.4
+     ],
+     "half": [
+      2.25,
+      3.05,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      4.75,
+      3.05,
+      -1.4
+     ],
+     "half": [
+      2.25,
+      3.05,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_lumber_rack_1",
+     "center": [
+      -6.25,
+      2.8,
+      5.6
+     ],
+     "half": [
+      1.375,
+      1.5,
+      0.5
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_lumber_rack_2",
+     "center": [
+      -6.25,
+      2.8,
+      2.5
+     ],
+     "half": [
+      1.375,
+      1.5,
+      0.5
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_lumber_rack_3",
+     "center": [
+      -1.0,
+      2.8,
+      7.25
+     ],
+     "half": [
+      1.975,
+      1.5,
+      0.5
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_sales_counter_1",
+     "center": [
+      4.56,
+      1.825,
+      0.6
+     ],
+     "half": [
+      1.23,
+      0.525,
+      0.36
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_chair_1",
+     "center": [
+      5.4,
+      1.837,
+      0.6
+     ],
+     "half": [
+      0.28,
+      0.512,
+      0.28
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_flipchart_1",
+     "center": [
+      6.449,
+      2.278,
+      4.2
+     ],
+     "half": [
+      0.37,
+      0.982,
+      0.319
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_pallet_boards_1",
+     "center": [
+      1.6,
+      1.6,
+      3.6
+     ],
+     "half": [
+      0.6,
+      0.3,
+      0.5
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_pallet_boards_2",
+     "center": [
+      3.0,
+      1.72,
+      3.6
+     ],
+     "half": [
+      0.6,
+      0.42,
+      0.5
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_pallet_jack_1",
+     "center": [
+      2.159,
+      1.877,
+      1.503
+     ],
+     "half": [
+      0.26,
+      0.572,
+      0.745
+     ],
+     "yaw": 0.4
+    },
+    {
+     "name": "col_filing_cabinet_1",
+     "center": [
+      6.438,
+      1.96,
+      2.6
+     ],
+     "half": [
+      0.25,
+      0.66,
+      0.312
+     ],
+     "yaw": 1.5708
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      1.3,
+      3.25
+     ],
+     "half": [
+      6.8,
+      4.55
+     ],
+     "yaw": 0.0,
+     "z0": 1.3,
+     "z1": 1.3
+    },
+    {
+     "name": "walk_dock",
+     "center": [
+      0.0,
+      1.3,
+      -2.75
+     ],
+     "half": [
+      5.0,
+      1.25
+     ],
+     "yaw": 0.0,
+     "z0": 1.3,
+     "z1": 1.3
+    },
+    {
+     "name": "walk_step_1",
+     "center": [
+      5.525,
+      1.0,
+      -2.8
+     ],
+     "half": [
+      0.175,
+      1.2
+     ],
+     "yaw": 0.0,
+     "z0": 1.0,
+     "z1": 1.0
+    },
+    {
+     "name": "walk_step_2",
+     "center": [
+      5.875,
+      0.7,
+      -2.8
+     ],
+     "half": [
+      0.175,
+      1.2
+     ],
+     "yaw": 0.0,
+     "z0": 0.7,
+     "z1": 0.7
+    },
+    {
+     "name": "walk_step_3",
+     "center": [
+      6.225,
+      0.4,
+      -2.8
+     ],
+     "half": [
+      0.175,
+      1.2
+     ],
+     "yaw": 0.0,
+     "z0": 0.4,
+     "z1": 0.4
+    },
+    {
+     "name": "walk_ramp",
+     "center": [
+      -7.0,
+      0.1,
+      -2.8
+     ],
+     "half": [
+      2.0,
+      1.2
+     ],
+     "yaw": 0.0,
+     "z0": 0.1,
+     "z1": 1.3,
+     "rise_dir": [
+      1,
+      0
+     ]
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 46,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat"
+    ]
+   },
+   "far_glb": "town_trader_open_far.glb",
+   "file": "town_trader_open.glb"
+  },
+  "town_water_tower_open": {
+   "tris": {
+    "shell": 1628,
+    "interior": 616,
+    "total": 2244,
+    "far": 1212
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    11.0,
+    11.0,
+    19.7
+   ],
+   "min_xyz": [
+    -5.5,
+    -5.5,
+    0.0
+   ],
+   "max_xyz": [
+    5.5,
+    5.5,
+    19.7
+   ],
+   "base_model": "assets/models/town/town_water_tower.glb",
+   "palette": "build_palette 256x256",
+   "hollow": {
+    "parts": 88,
+    "cut": 1,
+    "removed": 3
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 24
+   },
+   "door": {
+    "center": [
+     0.0,
+     0.1,
+     -1.0
+    ],
+    "width": 1.14,
+    "height": 2.22,
+    "sill": 0.1,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -0.57,
+     0.57
+    ]
+   },
+   "floor_z": 0.1,
+   "ceiling_z": 2.35,
+   "wall_thickness": 0.2,
+   "objects": {
+    "shell": "town_water_tower_open_shell",
+    "interior": [
+     "pump_1",
+     "valve_1",
+     "control_panel_1",
+     "stool_1",
+     "calendar_1",
+     "lamp_1"
+    ],
+    "lights": [
+     "lamp_1"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     0.65,
+     -0.45,
+     2.2
+    ],
+    "entrance": [
+     0.0,
+     1.0,
+     0.1
+    ],
+    "spawn_inside": [
+     0.0,
+     -0.2,
+     0.1
+    ],
+    "spawn_outside": [
+     0.0,
+     2.2,
+     0.1
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     0.65,
+     2.2,
+     0.45
+    ],
+    "entrance": [
+     0.0,
+     0.1,
+     -1.0
+    ],
+    "spawn_inside": [
+     0.0,
+     0.1,
+     0.2
+    ],
+    "spawn_outside": [
+     0.0,
+     0.1,
+     -2.2
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      1.25,
+      0.9
+     ],
+     "half": [
+      1.2,
+      1.25,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -1.1,
+      1.25,
+      -0.0
+     ],
+     "half": [
+      0.1,
+      1.25,
+      0.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      1.1,
+      1.25,
+      -0.0
+     ],
+     "half": [
+      0.1,
+      1.25,
+      0.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -0.885,
+      1.25,
+      -0.9
+     ],
+     "half": [
+      0.315,
+      1.25,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      0.885,
+      1.25,
+      -0.9
+     ],
+     "half": [
+      0.315,
+      1.25,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_riser_pipe",
+     "center": [
+      0.0,
+      1.35,
+      -0.0
+     ],
+     "half": [
+      0.45,
+      1.35,
+      0.45
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_pump_1",
+     "center": [
+      -0.74,
+      0.615,
+      0.203
+     ],
+     "half": [
+      0.303,
+      0.515,
+      0.35
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_stool_1",
+     "center": [
+      0.72,
+      0.447,
+      -0.5
+     ],
+     "half": [
+      0.18,
+      0.348,
+      0.18
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      0.1,
+      -0.0
+     ],
+     "half": [
+      1.0,
+      0.8
+     ],
+     "yaw": 0.0,
+     "z0": 0.1,
+     "z1": 0.1
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 21,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "town_water_tower_open_far.glb",
+   "file": "town_water_tower_open.glb"
+  },
+  "town_worker_house_a_open": {
+   "tris": {
+    "shell": 1156,
+    "interior": 1760,
+    "total": 2916,
+    "far": 810
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    7.04,
+    13.0,
+    9.67
+   ],
+   "min_xyz": [
+    -3.52,
+    -6.5,
+    0.0
+   ],
+   "max_xyz": [
+    3.52,
+    6.5,
+    9.67
+   ],
+   "base_model": "assets/models/town/town_worker_house_a.glb",
+   "palette": "build_palette 256x256",
+   "hollow": {
+    "parts": 60,
+    "cut": 2,
+    "removed": 2
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 20
+   },
+   "door": {
+    "center": [
+     -1.7,
+     0.55,
+     -2.5
+    ],
+    "width": 1.1,
+    "height": 2.22,
+    "sill": 0.55,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -2.25,
+     -1.15
+    ]
+   },
+   "floor_z": 0.55,
+   "ceiling_z": 3.3,
+   "wall_thickness": 0.2,
+   "objects": {
+    "shell": "town_worker_house_a_open_shell",
+    "interior": [
+     "partition_1",
+     "kitchen_line_1",
+     "table_1",
+     "bench_1",
+     "bench_2",
+     "sofa_1",
+     "tv_1",
+     "trophy_1",
+     "frame_hq_1",
+     "calendar_1",
+     "coat_rack_1",
+     "bunk_bed_1",
+     "locker_1",
+     "bunk_bed_2",
+     "locker_2",
+     "lamp_1",
+     "lamp_2",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1",
+     "lamp_2"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     0.0,
+     0.4,
+     3.15
+    ],
+    "light_2": [
+     0.0,
+     -3.5,
+     3.15
+    ],
+    "entrance": [
+     -1.7,
+     2.5,
+     0.55
+    ],
+    "spawn_inside": [
+     -1.7,
+     1.3,
+     0.55
+    ],
+    "spawn_outside": [
+     -1.7,
+     3.7,
+     0.55
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     0.0,
+     3.15,
+     -0.4
+    ],
+    "light_2": [
+     0.0,
+     3.15,
+     3.5
+    ],
+    "entrance": [
+     -1.7,
+     0.55,
+     -2.5
+    ],
+    "spawn_inside": [
+     -1.7,
+     0.55,
+     -1.3
+    ],
+    "spawn_outside": [
+     -1.7,
+     0.55,
+     -3.7
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      3.175,
+      5.4
+     ],
+     "half": [
+      3.46,
+      3.175,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -3.36,
+      3.175,
+      1.5
+     ],
+     "half": [
+      0.1,
+      3.175,
+      3.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      3.36,
+      3.175,
+      1.5
+     ],
+     "half": [
+      0.1,
+      3.175,
+      3.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -2.855,
+      3.175,
+      -2.4
+     ],
+     "half": [
+      0.605,
+      3.175,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      1.155,
+      3.175,
+      -2.4
+     ],
+     "half": [
+      2.305,
+      3.175,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_iwall_1",
+     "center": [
+      -1.905,
+      1.925,
+      1.6
+     ],
+     "half": [
+      1.355,
+      1.375,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_iwall_2",
+     "center": [
+      1.905,
+      1.925,
+      1.6
+     ],
+     "half": [
+      1.355,
+      1.375,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_kitchen_line_1",
+     "center": [
+      2.973,
+      1.8,
+      -0.2
+     ],
+     "half": [
+      1.21,
+      1.25,
+      0.333
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_table_1",
+     "center": [
+      1.0,
+      0.925,
+      -0.5
+     ],
+     "half": [
+      0.6,
+      0.375,
+      0.4
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_1",
+     "center": [
+      1.0,
+      0.775,
+      0.12
+     ],
+     "half": [
+      0.6,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_2",
+     "center": [
+      1.0,
+      0.775,
+      -1.12
+     ],
+     "half": [
+      0.6,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_sofa_1",
+     "center": [
+      -2.83,
+      1.025,
+      0.65
+     ],
+     "half": [
+      0.8,
+      0.475,
+      0.425
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_tv_1",
+     "center": [
+      -1.2,
+      1.16,
+      0.85
+     ],
+     "half": [
+      0.55,
+      0.61,
+      0.2
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_coat_rack_1",
+     "center": [
+      -2.938,
+      1.403,
+      -1.95
+     ],
+     "half": [
+      0.168,
+      0.898,
+      0.18
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bunk_bed_1",
+     "center": [
+      -2.75,
+      1.65,
+      3.7
+     ],
+     "half": [
+      1.0,
+      1.1,
+      0.45
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_locker_1",
+     "center": [
+      -2.965,
+      1.475,
+      2.0
+     ],
+     "half": [
+      0.25,
+      0.925,
+      0.265
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_bunk_bed_2",
+     "center": [
+      2.75,
+      1.65,
+      3.7
+     ],
+     "half": [
+      1.0,
+      1.1,
+      0.45
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_locker_2",
+     "center": [
+      2.965,
+      1.475,
+      2.0
+     ],
+     "half": [
+      0.25,
+      0.925,
+      0.265
+     ],
+     "yaw": 1.5708
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      0.55,
+      1.5
+     ],
+     "half": [
+      3.26,
+      3.8
+     ],
+     "yaw": 0.0,
+     "z0": 0.55,
+     "z1": 0.55
+    },
+    {
+     "name": "walk_step_1",
+     "center": [
+      -1.7,
+      0.4,
+      -2.75
+     ],
+     "half": [
+      0.7,
+      0.25
+     ],
+     "yaw": 0.0,
+     "z0": 0.4,
+     "z1": 0.4
+    },
+    {
+     "name": "walk_step_2",
+     "center": [
+      -1.7,
+      0.25,
+      -3.2
+     ],
+     "half": [
+      0.7,
+      0.2
+     ],
+     "yaw": 0.0,
+     "z0": 0.25,
+     "z1": 0.25
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 46,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "town_worker_house_a_open_far.glb",
+   "file": "town_worker_house_a_open.glb"
+  },
+  "town_worker_house_b_open": {
+   "tris": {
+    "shell": 1260,
+    "interior": 1760,
+    "total": 3020,
+    "far": 890
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    7.04,
+    13.0,
+    9.04
+   ],
+   "min_xyz": [
+    -3.52,
+    -6.5,
+    0.0
+   ],
+   "max_xyz": [
+    3.52,
+    6.5,
+    9.04
+   ],
+   "base_model": "assets/models/town/town_worker_house_b.glb",
+   "palette": "build_palette 256x256",
+   "hollow": {
+    "parts": 69,
+    "cut": 2,
+    "removed": 2
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 44
+   },
+   "door": {
+    "center": [
+     -1.7,
+     0.55,
+     -2.5
+    ],
+    "width": 1.1,
+    "height": 2.22,
+    "sill": 0.55,
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "x_range": [
+     -2.25,
+     -1.15
+    ]
+   },
+   "floor_z": 0.55,
+   "ceiling_z": 3.3,
+   "wall_thickness": 0.2,
+   "objects": {
+    "shell": "town_worker_house_b_open_shell",
+    "interior": [
+     "partition_1",
+     "kitchen_line_1",
+     "table_1",
+     "bench_1",
+     "bench_2",
+     "sofa_1",
+     "tv_1",
+     "trophy_1",
+     "frame_hq_1",
+     "calendar_1",
+     "coat_rack_1",
+     "bunk_bed_1",
+     "locker_1",
+     "bunk_bed_2",
+     "locker_2",
+     "lamp_1",
+     "lamp_2",
+     "interior_trim"
+    ],
+    "lights": [
+     "lamp_1",
+     "lamp_2"
+    ],
+    "extra": []
+   },
+   "empties": {
+    "light_1": [
+     0.0,
+     0.4,
+     3.15
+    ],
+    "light_2": [
+     0.0,
+     -3.5,
+     3.15
+    ],
+    "entrance": [
+     -1.7,
+     2.5,
+     0.55
+    ],
+    "spawn_inside": [
+     -1.7,
+     1.3,
+     0.55
+    ],
+    "spawn_outside": [
+     -1.7,
+     3.7,
+     0.55
+    ]
+   },
+   "empties_godot": {
+    "light_1": [
+     0.0,
+     3.15,
+     -0.4
+    ],
+    "light_2": [
+     0.0,
+     3.15,
+     3.5
+    ],
+    "entrance": [
+     -1.7,
+     0.55,
+     -2.5
+    ],
+    "spawn_inside": [
+     -1.7,
+     0.55,
+     -1.3
+    ],
+    "spawn_outside": [
+     -1.7,
+     0.55,
+     -3.7
+    ]
+   },
+   "col": [
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      3.175,
+      5.4
+     ],
+     "half": [
+      3.46,
+      3.175,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_left",
+     "center": [
+      -3.36,
+      3.175,
+      1.5
+     ],
+     "half": [
+      0.1,
+      3.175,
+      3.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_right",
+     "center": [
+      3.36,
+      3.175,
+      1.5
+     ],
+     "half": [
+      0.1,
+      3.175,
+      3.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_1",
+     "center": [
+      -2.855,
+      3.175,
+      -2.4
+     ],
+     "half": [
+      0.605,
+      3.175,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_front_2",
+     "center": [
+      1.155,
+      3.175,
+      -2.4
+     ],
+     "half": [
+      2.305,
+      3.175,
+      0.1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_iwall_1",
+     "center": [
+      -1.905,
+      1.925,
+      1.6
+     ],
+     "half": [
+      1.355,
+      1.375,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_iwall_2",
+     "center": [
+      1.905,
+      1.925,
+      1.6
+     ],
+     "half": [
+      1.355,
+      1.375,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_kitchen_line_1",
+     "center": [
+      2.973,
+      1.8,
+      -0.2
+     ],
+     "half": [
+      1.21,
+      1.25,
+      0.333
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_table_1",
+     "center": [
+      1.0,
+      0.925,
+      -0.5
+     ],
+     "half": [
+      0.6,
+      0.375,
+      0.4
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_1",
+     "center": [
+      1.0,
+      0.775,
+      0.12
+     ],
+     "half": [
+      0.6,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bench_2",
+     "center": [
+      1.0,
+      0.775,
+      -1.12
+     ],
+     "half": [
+      0.6,
+      0.225,
+      0.16
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_sofa_1",
+     "center": [
+      -2.83,
+      1.025,
+      0.65
+     ],
+     "half": [
+      0.8,
+      0.475,
+      0.425
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_tv_1",
+     "center": [
+      -1.2,
+      1.16,
+      0.85
+     ],
+     "half": [
+      0.55,
+      0.61,
+      0.2
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_coat_rack_1",
+     "center": [
+      -2.938,
+      1.403,
+      -1.95
+     ],
+     "half": [
+      0.168,
+      0.898,
+      0.18
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bunk_bed_1",
+     "center": [
+      -2.75,
+      1.65,
+      3.7
+     ],
+     "half": [
+      1.0,
+      1.1,
+      0.45
+     ],
+     "yaw": 1.5708
+    },
+    {
+     "name": "col_locker_1",
+     "center": [
+      -2.965,
+      1.475,
+      2.0
+     ],
+     "half": [
+      0.25,
+      0.925,
+      0.265
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_bunk_bed_2",
+     "center": [
+      2.75,
+      1.65,
+      3.7
+     ],
+     "half": [
+      1.0,
+      1.1,
+      0.45
+     ],
+     "yaw": -1.5708
+    },
+    {
+     "name": "col_locker_2",
+     "center": [
+      2.965,
+      1.475,
+      2.0
+     ],
+     "half": [
+      0.25,
+      0.925,
+      0.265
+     ],
+     "yaw": 1.5708
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_floor",
+     "center": [
+      0.0,
+      0.55,
+      1.5
+     ],
+     "half": [
+      3.26,
+      3.8
+     ],
+     "yaw": 0.0,
+     "z0": 0.55,
+     "z1": 0.55
+    },
+    {
+     "name": "walk_step_1",
+     "center": [
+      -1.7,
+      0.4,
+      -2.75
+     ],
+     "half": [
+      0.7,
+      0.25
+     ],
+     "yaw": 0.0,
+     "z0": 0.4,
+     "z1": 0.4
+    },
+    {
+     "name": "walk_step_2",
+     "center": [
+      -1.7,
+      0.25,
+      -3.2
+     ],
+     "half": [
+      0.7,
+      0.2
+     ],
+     "yaw": 0.0,
+     "z0": 0.25,
+     "z1": 0.25
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 46,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ]
+   },
+   "far_glb": "town_worker_house_b_open_far.glb",
+   "file": "town_worker_house_b_open.glb"
+  },
+  "watchtower_climb": {
+   "tris": {
+    "shell": 920,
+    "interior": 1308,
+    "total": 2228,
+    "far": 1064
+   },
+   "interior_budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    4.5,
+    9.1,
+    12.17
+   ],
+   "min_xyz": [
+    -2.25,
+    -2.25,
+    -0.17
+   ],
+   "max_xyz": [
+    2.25,
+    6.85,
+    12.0
+   ],
+   "base_model": "assets/models/buildings/watchtower.glb",
+   "palette": "kit_palette 64x64",
+   "hollow": {
+    "parts": 0,
+    "cut": 0,
+    "removed": 0
+   },
+   "check_shell": {
+    "flipped": 0,
+    "degenerate": 0,
+    "non_manifold_edges": 0
+   },
+   "stair": {
+    "risers": 44,
+    "rise_m": 0.2105,
+    "tread_m": 0.26,
+    "width_m": 0.95,
+    "flights": 4,
+    "landings": 4,
+    "platform_z": 9.26,
+    "opening_width_m": 0.92
+   },
+   "note": "Angelehnte Leiter des Originals ersetzt durch Treppenturm vor der Front (+Y); Oeffnung in der vorderen Bruestung (0,92 m) mit Steg.",
+   "objects": {
+    "shell": "watchtower_climb_shell",
+    "interior": [
+     "stair_tower"
+    ],
+    "lights": [],
+    "extra": []
+   },
+   "empties": {
+    "stair_start": [
+     -0.525,
+     2.7,
+     0.0
+    ],
+    "top_spawn": [
+     0.0,
+     0.0,
+     9.26
+    ],
+    "top_hatch": [
+     0.0,
+     1.68,
+     9.26
+    ]
+   },
+   "empties_godot": {
+    "stair_start": [
+     -0.525,
+     0.0,
+     -2.7
+    ],
+    "top_spawn": [
+     0.0,
+     9.26,
+     -0.0
+    ],
+    "top_hatch": [
+     0.0,
+     9.26,
+     -1.68
+    ]
+   },
+   "col": [
+    {
+     "name": "col_leg_lb",
+     "center": [
+      -2.0,
+      2.25,
+      2.0
+     ],
+     "half": [
+      0.25,
+      2.25,
+      0.25
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_leg_lf",
+     "center": [
+      -2.0,
+      2.25,
+      -2.0
+     ],
+     "half": [
+      0.25,
+      2.25,
+      0.25
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_leg_rb",
+     "center": [
+      2.0,
+      2.25,
+      2.0
+     ],
+     "half": [
+      0.25,
+      2.25,
+      0.25
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_leg_rf",
+     "center": [
+      2.0,
+      2.25,
+      -2.0
+     ],
+     "half": [
+      0.25,
+      2.25,
+      0.25
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_rail_back",
+     "center": [
+      0.0,
+      9.8,
+      1.68
+     ],
+     "half": [
+      1.75,
+      0.54,
+      0.07
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_rail_left",
+     "center": [
+      -1.68,
+      9.8,
+      -0.07
+     ],
+     "half": [
+      0.07,
+      0.54,
+      1.68
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_rail_right",
+     "center": [
+      1.68,
+      9.8,
+      -0.07
+     ],
+     "half": [
+      0.07,
+      0.54,
+      1.68
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_rail_front_l",
+     "center": [
+      -1.105,
+      9.8,
+      -1.68
+     ],
+     "half": [
+      0.645,
+      0.54,
+      0.07
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_rail_front_r",
+     "center": [
+      1.105,
+      9.8,
+      -1.68
+     ],
+     "half": [
+      0.645,
+      0.54,
+      0.07
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_post_1",
+     "center": [
+      -1.05,
+      5.155,
+      -2.2
+     ],
+     "half": [
+      0.05,
+      5.155,
+      0.05
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_post_2",
+     "center": [
+      -1.05,
+      5.155,
+      -4.5
+     ],
+     "half": [
+      0.05,
+      5.155,
+      0.05
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_post_3",
+     "center": [
+      -1.05,
+      5.155,
+      -6.8
+     ],
+     "half": [
+      0.05,
+      5.155,
+      0.05
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_post_4",
+     "center": [
+      1.05,
+      5.155,
+      -2.2
+     ],
+     "half": [
+      0.05,
+      5.155,
+      0.05
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_post_5",
+     "center": [
+      1.05,
+      5.155,
+      -4.5
+     ],
+     "half": [
+      0.05,
+      5.155,
+      0.05
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_post_6",
+     "center": [
+      1.05,
+      5.155,
+      -6.8
+     ],
+     "half": [
+      0.05,
+      5.155,
+      0.05
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_rail_1",
+     "center": [
+      0.0,
+      2.84,
+      -6.8
+     ],
+     "half": [
+      1.05,
+      0.525,
+      0.04
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_rail_2",
+     "center": [
+      0.0,
+      5.155,
+      -2.2
+     ],
+     "half": [
+      1.05,
+      0.525,
+      0.04
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_rail_3",
+     "center": [
+      0.0,
+      7.47,
+      -6.8
+     ],
+     "half": [
+      1.05,
+      0.525,
+      0.04
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_rail_top_l",
+     "center": [
+      -0.765,
+      9.785,
+      -2.2
+     ],
+     "half": [
+      0.285,
+      0.525,
+      0.04
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_rail_top_r",
+     "center": [
+      0.765,
+      9.785,
+      -2.2
+     ],
+     "half": [
+      0.285,
+      0.525,
+      0.04
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_side_l",
+     "center": [
+      -1.06,
+      5.155,
+      -5.0
+     ],
+     "half": [
+      0.05,
+      5.155,
+      1.8
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_side_r",
+     "center": [
+      1.06,
+      5.155,
+      -4.5
+     ],
+     "half": [
+      0.05,
+      5.155,
+      2.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_landing_side_l_1",
+     "center": [
+      -1.06,
+      5.155,
+      -2.7
+     ],
+     "half": [
+      0.05,
+      0.525,
+      0.5
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_stair_landing_side_l_2",
+     "center": [
+      -1.06,
+      9.785,
+      -2.7
+     ],
+     "half": [
+      0.05,
+      0.525,
+      0.5
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bridge_rail_l",
+     "center": [
+      -0.46,
+      9.785,
+      -1.975
+     ],
+     "half": [
+      0.03,
+      0.525,
+      0.225
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_bridge_rail_r",
+     "center": [
+      0.46,
+      9.785,
+      -1.975
+     ],
+     "half": [
+      0.03,
+      0.525,
+      0.225
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "walk": [
+    {
+     "name": "walk_platform",
+     "center": [
+      0.0,
+      9.26,
+      -0.0
+     ],
+     "half": [
+      1.61,
+      1.61
+     ],
+     "yaw": 0.0,
+     "z0": 9.26,
+     "z1": 9.26
+    },
+    {
+     "name": "ramp_f1",
+     "center": [
+      -0.525,
+      0.0,
+      -4.5
+     ],
+     "half": [
+      0.475,
+      1.3
+     ],
+     "yaw": 0.0,
+     "z0": 0.0,
+     "z1": 2.315,
+     "rise_dir": [
+      0,
+      -1
+     ]
+    },
+    {
+     "name": "walk_landing_1",
+     "center": [
+      0.0,
+      2.315,
+      -6.3
+     ],
+     "half": [
+      1.05,
+      0.5
+     ],
+     "yaw": 0.0,
+     "z0": 2.315,
+     "z1": 2.315
+    },
+    {
+     "name": "ramp_f2",
+     "center": [
+      0.525,
+      4.63,
+      -4.5
+     ],
+     "half": [
+      0.475,
+      1.3
+     ],
+     "yaw": 0.0,
+     "z0": 4.63,
+     "z1": 2.315,
+     "rise_dir": [
+      0,
+      1
+     ]
+    },
+    {
+     "name": "walk_landing_2",
+     "center": [
+      0.0,
+      4.63,
+      -2.7
+     ],
+     "half": [
+      1.05,
+      0.5
+     ],
+     "yaw": 0.0,
+     "z0": 4.63,
+     "z1": 4.63
+    },
+    {
+     "name": "ramp_f3",
+     "center": [
+      -0.525,
+      4.63,
+      -4.5
+     ],
+     "half": [
+      0.475,
+      1.3
+     ],
+     "yaw": 0.0,
+     "z0": 4.63,
+     "z1": 6.945,
+     "rise_dir": [
+      0,
+      -1
+     ]
+    },
+    {
+     "name": "walk_landing_3",
+     "center": [
+      0.0,
+      6.945,
+      -6.3
+     ],
+     "half": [
+      1.05,
+      0.5
+     ],
+     "yaw": 0.0,
+     "z0": 6.945,
+     "z1": 6.945
+    },
+    {
+     "name": "ramp_f4",
+     "center": [
+      0.525,
+      9.26,
+      -4.5
+     ],
+     "half": [
+      0.475,
+      1.3
+     ],
+     "yaw": 0.0,
+     "z0": 9.26,
+     "z1": 6.945,
+     "rise_dir": [
+      0,
+      1
+     ]
+    },
+    {
+     "name": "walk_landing_4",
+     "center": [
+      0.0,
+      9.26,
+      -2.7
+     ],
+     "half": [
+      1.05,
+      0.5
+     ],
+     "yaw": 0.0,
+     "z0": 9.26,
+     "z1": 9.26
+    },
+    {
+     "name": "walk_bridge",
+     "center": [
+      0.0,
+      9.26,
+      -1.9
+     ],
+     "half": [
+      0.46,
+      0.3
+     ],
+     "yaw": 0.0,
+     "z0": 9.26,
+     "z1": 9.26
+    },
+    {
+     "name": "col_ramp_f1_01",
+     "center": [
+      -0.525,
+      0.21,
+      -3.33
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 0.21,
+     "z1": 0.21
+    },
+    {
+     "name": "col_ramp_f1_02",
+     "center": [
+      -0.525,
+      0.421,
+      -3.59
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 0.421,
+     "z1": 0.421
+    },
+    {
+     "name": "col_ramp_f1_03",
+     "center": [
+      -0.525,
+      0.631,
+      -3.85
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 0.631,
+     "z1": 0.631
+    },
+    {
+     "name": "col_ramp_f1_04",
+     "center": [
+      -0.525,
+      0.842,
+      -4.11
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 0.842,
+     "z1": 0.842
+    },
+    {
+     "name": "col_ramp_f1_05",
+     "center": [
+      -0.525,
+      1.052,
+      -4.37
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 1.052,
+     "z1": 1.052
+    },
+    {
+     "name": "col_ramp_f1_06",
+     "center": [
+      -0.525,
+      1.263,
+      -4.63
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 1.263,
+     "z1": 1.263
+    },
+    {
+     "name": "col_ramp_f1_07",
+     "center": [
+      -0.525,
+      1.473,
+      -4.89
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 1.473,
+     "z1": 1.473
+    },
+    {
+     "name": "col_ramp_f1_08",
+     "center": [
+      -0.525,
+      1.684,
+      -5.15
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 1.684,
+     "z1": 1.684
+    },
+    {
+     "name": "col_ramp_f1_09",
+     "center": [
+      -0.525,
+      1.894,
+      -5.41
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 1.894,
+     "z1": 1.894
+    },
+    {
+     "name": "col_ramp_f1_10",
+     "center": [
+      -0.525,
+      2.105,
+      -5.67
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 2.105,
+     "z1": 2.105
+    },
+    {
+     "name": "col_ramp_f2_01",
+     "center": [
+      0.525,
+      2.525,
+      -5.67
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 2.525,
+     "z1": 2.525
+    },
+    {
+     "name": "col_ramp_f2_02",
+     "center": [
+      0.525,
+      2.736,
+      -5.41
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 2.736,
+     "z1": 2.736
+    },
+    {
+     "name": "col_ramp_f2_03",
+     "center": [
+      0.525,
+      2.946,
+      -5.15
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 2.946,
+     "z1": 2.946
+    },
+    {
+     "name": "col_ramp_f2_04",
+     "center": [
+      0.525,
+      3.157,
+      -4.89
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 3.157,
+     "z1": 3.157
+    },
+    {
+     "name": "col_ramp_f2_05",
+     "center": [
+      0.525,
+      3.367,
+      -4.63
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 3.367,
+     "z1": 3.367
+    },
+    {
+     "name": "col_ramp_f2_06",
+     "center": [
+      0.525,
+      3.578,
+      -4.37
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 3.578,
+     "z1": 3.578
+    },
+    {
+     "name": "col_ramp_f2_07",
+     "center": [
+      0.525,
+      3.788,
+      -4.11
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 3.788,
+     "z1": 3.788
+    },
+    {
+     "name": "col_ramp_f2_08",
+     "center": [
+      0.525,
+      3.999,
+      -3.85
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 3.999,
+     "z1": 3.999
+    },
+    {
+     "name": "col_ramp_f2_09",
+     "center": [
+      0.525,
+      4.209,
+      -3.59
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 4.209,
+     "z1": 4.209
+    },
+    {
+     "name": "col_ramp_f2_10",
+     "center": [
+      0.525,
+      4.42,
+      -3.33
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 4.42,
+     "z1": 4.42
+    },
+    {
+     "name": "col_ramp_f3_01",
+     "center": [
+      -0.525,
+      4.84,
+      -3.33
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 4.84,
+     "z1": 4.84
+    },
+    {
+     "name": "col_ramp_f3_02",
+     "center": [
+      -0.525,
+      5.051,
+      -3.59
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 5.051,
+     "z1": 5.051
+    },
+    {
+     "name": "col_ramp_f3_03",
+     "center": [
+      -0.525,
+      5.261,
+      -3.85
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 5.261,
+     "z1": 5.261
+    },
+    {
+     "name": "col_ramp_f3_04",
+     "center": [
+      -0.525,
+      5.472,
+      -4.11
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 5.472,
+     "z1": 5.472
+    },
+    {
+     "name": "col_ramp_f3_05",
+     "center": [
+      -0.525,
+      5.682,
+      -4.37
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 5.682,
+     "z1": 5.682
+    },
+    {
+     "name": "col_ramp_f3_06",
+     "center": [
+      -0.525,
+      5.893,
+      -4.63
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 5.893,
+     "z1": 5.893
+    },
+    {
+     "name": "col_ramp_f3_07",
+     "center": [
+      -0.525,
+      6.103,
+      -4.89
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 6.103,
+     "z1": 6.103
+    },
+    {
+     "name": "col_ramp_f3_08",
+     "center": [
+      -0.525,
+      6.314,
+      -5.15
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 6.314,
+     "z1": 6.314
+    },
+    {
+     "name": "col_ramp_f3_09",
+     "center": [
+      -0.525,
+      6.524,
+      -5.41
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 6.524,
+     "z1": 6.524
+    },
+    {
+     "name": "col_ramp_f3_10",
+     "center": [
+      -0.525,
+      6.735,
+      -5.67
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 6.735,
+     "z1": 6.735
+    },
+    {
+     "name": "col_ramp_f4_01",
+     "center": [
+      0.525,
+      7.155,
+      -5.67
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 7.155,
+     "z1": 7.155
+    },
+    {
+     "name": "col_ramp_f4_02",
+     "center": [
+      0.525,
+      7.366,
+      -5.41
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 7.366,
+     "z1": 7.366
+    },
+    {
+     "name": "col_ramp_f4_03",
+     "center": [
+      0.525,
+      7.576,
+      -5.15
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 7.576,
+     "z1": 7.576
+    },
+    {
+     "name": "col_ramp_f4_04",
+     "center": [
+      0.525,
+      7.787,
+      -4.89
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 7.787,
+     "z1": 7.787
+    },
+    {
+     "name": "col_ramp_f4_05",
+     "center": [
+      0.525,
+      7.997,
+      -4.63
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 7.997,
+     "z1": 7.997
+    },
+    {
+     "name": "col_ramp_f4_06",
+     "center": [
+      0.525,
+      8.208,
+      -4.37
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 8.208,
+     "z1": 8.208
+    },
+    {
+     "name": "col_ramp_f4_07",
+     "center": [
+      0.525,
+      8.418,
+      -4.11
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 8.418,
+     "z1": 8.418
+    },
+    {
+     "name": "col_ramp_f4_08",
+     "center": [
+      0.525,
+      8.629,
+      -3.85
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 8.629,
+     "z1": 8.629
+    },
+    {
+     "name": "col_ramp_f4_09",
+     "center": [
+      0.525,
+      8.839,
+      -3.59
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 8.839,
+     "z1": 8.839
+    },
+    {
+     "name": "col_ramp_f4_10",
+     "center": [
+      0.525,
+      9.05,
+      -3.33
+     ],
+     "half": [
+      0.475,
+      0.13
+     ],
+     "yaw": 0.0,
+     "z0": 9.05,
+     "z1": 9.05
+    },
+    {
+     "name": "walk_ground_start",
+     "center": [
+      -0.525,
+      0.0,
+      -2.7
+     ],
+     "half": [
+      0.475,
+      0.5
+     ],
+     "yaw": 0.0,
+     "z0": 0.0,
+     "z1": 0.0
+    }
+   ],
+   "glb": {
+    "animations": [],
+    "nodes": 79,
+    "images_embedded": true,
+    "materials": [
+     "kit_mat"
+    ]
+   },
+   "far_glb": "watchtower_climb_far.glb",
+   "file": "watchtower_climb.glb"
+  }
+ }
+}
