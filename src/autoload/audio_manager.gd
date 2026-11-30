@@ -87,12 +87,22 @@ var _hum: AudioStreamPlayer = null
 var _hum_gain: float = 0.0
 var _hum_target: float = 0.0
 var _fade_rate_scale: float = 1.0
-## Motorton am eigenen Fahrzeug (M5.5 Teil 3): Antrieb, Ziel-Leistung, aktueller Pegel.
+## Motorton am eigenen Fahrzeug (M5.5 Teil 3; Schichten seit Playtest-Runde 2, Paket A):
+## Leerlauf, Last, Reifen, Fahrtwind. [EngineSound] rechnet Drehzahl und Pegel; die Player
+## blenden mit [constant ENGINE_FADE_RATE] dorthin.
+const ENGINE_FADE_RATE: float = 3.0
 var _engine: AudioStreamPlayer = null
+var _engine_load: AudioStreamPlayer = null
+var _tires: AudioStreamPlayer = null
+var _wind: AudioStreamPlayer = null
 var _engine_kind: String = ""
-var _engine_gain: float = 0.0
-var _engine_target: float = 0.0
-var _engine_throttle: float = 0.0
+## Pegel je Schicht (Leerlauf, Last, Reifen, Wind): aktuell und Ziel.
+var _engine_gain: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
+var _engine_state: EngineSound = EngineSound.new()
+var _engine_gas: float = 0.0
+var _engine_speed_frac: float = 0.0
+var _engine_speed: float = 0.0
+var _engine_ground: bool = true
 ## Crew-Schleifen (3D) und ihre aktuelle Art ("" = aus).
 var _crew: Array[AudioStreamPlayer3D] = []
 var _crew_kinds: PackedStringArray = ["", "", ""]
@@ -211,9 +221,10 @@ func detach(scene: Object) -> void:
 		_ambience_target[i] = 0.0
 	_hum_gain = 0.0
 	_hum_target = 0.0
-	_engine_gain = 0.0
-	_engine_target = 0.0
+	_engine_gain = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 	_engine_kind = ""
+	_engine_state.reset("")
+	_engine_gas = 0.0
 	_crew_kinds = PackedStringArray(["", "", ""])
 	_music_waiting = false
 	_candidates = PackedStringArray()
@@ -380,6 +391,13 @@ func _loop_stream(path: String) -> AudioStream:
 	var s: AudioStream = _stream(path)
 	if s is AudioStreamOggVorbis:
 		(s as AudioStreamOggVorbis).loop = true
+	elif s is AudioStreamWAV:
+		# Schleifen-WAVs sind im Import vorwärts geloopt (edit/loop_mode); sonst hier nachholen.
+		var w: AudioStreamWAV = s as AudioStreamWAV
+		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = roundi(w.get_length() * float(w.mix_rate))
 	return s
 
 
@@ -532,18 +550,52 @@ func _start_track(id: String) -> void:
 
 
 ## Motorton des eigenen Fahrzeugs: [param kind] aus [constant AudioCues.ENGINES] ("" = aus),
-## Leistung 0..1. Wechselt der Antrieb, blendet der alte aus und der neue ein.
-func set_engine(kind: String, throttle: float) -> void:
+## [param gas] = Gaspedal bzw. Leistung 0..1, [param speed_frac] = Tempo-Anteil (negativ: wie
+## [param gas]), [param speed] = Tempo (m/s), [param on_ground] = Bodenkontakt. Wechselt der
+## Antrieb, blendet der alte aus und der neue ein.
+func set_engine(
+	kind: String,
+	gas: float,
+	speed_frac: float = -1.0,
+	speed: float = 0.0,
+	on_ground: bool = true
+) -> void:
 	if _shut_down or _engine == null:
 		return
-	if kind != _engine_kind:
-		if kind != "" and AudioCues.ENGINES.has(kind):
-			_engine.stop()
-			_engine.stream = _loop_stream(AudioCues.ENGINES[kind]["path"] as String)
-			_engine_gain = 0.0
-		_engine_kind = kind if AudioCues.ENGINES.has(kind) else ""
-	_engine_throttle = clampf(throttle, 0.0, 1.0)
-	_engine_target = AudioMix.engine_level(_engine_throttle) if _engine_kind != "" else 0.0
+	var k: String = kind if AudioCues.ENGINES.has(kind) else ""
+	if k != _engine_kind:
+		_engine_kind = k
+		_engine_state.reset(k)
+		if k != "":
+			_set_layer_stream(_engine, AudioCues.engine_layer(k, "idle"))
+			_set_layer_stream(_engine_load, AudioCues.engine_layer(k, "load"))
+			_engine_gain[0] = 0.0
+			_engine_gain[1] = 0.0
+	_engine_gas = clampf(gas, 0.0, 1.0)
+	_engine_speed_frac = clampf(speed_frac if speed_frac >= 0.0 else gas, 0.0, 1.0)
+	_engine_speed = maxf(speed, 0.0)
+	_engine_ground = on_ground
+
+
+func _set_layer_stream(p: AudioStreamPlayer, layer: Dictionary) -> void:
+	p.stop()
+	p.stream = _loop_stream(str(layer["path"])) if not layer.is_empty() else null
+
+
+## Hupe (Taste H im Fahrzeug).
+func horn() -> void:
+	if _engine_kind != "":
+		play(AudioCues.HORN)
+
+
+## Zustand des Motortons (Tests): Drehzahl, Gang, Pegel der Schichten.
+func engine_state() -> EngineSound:
+	return _engine_state
+
+
+## Aktuelle Pegel (linear) der Schichten Leerlauf, Last, Reifen, Wind (Tests).
+func engine_gains() -> PackedFloat32Array:
+	return _engine_gain.duplicate()
 
 
 ## Crew-Schleifen (M5.5 Teil 4): an [param positions] (lokal) die Arten [param kinds] aus
@@ -582,12 +634,22 @@ func engine_kind() -> String:
 func _advance_engine(dt: float) -> void:
 	if _engine == null:
 		return
-	_engine_gain = AudioMix.approach(_engine_gain, _engine_target, 2.0, dt)
-	if _engine_kind == "":
-		_drive_loop(_engine, _engine_gain)
-		return
-	_engine.pitch_scale = AudioMix.engine_pitch(_engine_throttle)
-	_drive_loop(_engine, _engine_gain, AudioCues.ENGINES[_engine_kind]["db"] as float)
+	var es: EngineSound = _engine_state
+	es.step(_engine_gas, _engine_speed_frac, _engine_speed, _engine_ground, dt)
+	var targets: PackedFloat32Array = [
+		es.idle_gain(), es.load_gain(), es.tire_gain(), es.wind_gain()
+	]
+	for i: int in 4:
+		_engine_gain[i] = AudioMix.approach(_engine_gain[i], targets[i], ENGINE_FADE_RATE, dt)
+	var idle: Dictionary = AudioCues.engine_layer(_engine_kind, "idle")
+	var load_layer: Dictionary = AudioCues.engine_layer(_engine_kind, "load")
+	_engine.pitch_scale = es.pitch()
+	_engine_load.pitch_scale = es.pitch()
+	_drive_loop(_engine, _engine_gain[0], idle.get("db", 0.0) as float)
+	_drive_loop(_engine_load, _engine_gain[1], load_layer.get("db", 0.0) as float)
+	_tires.pitch_scale = 0.8 + 0.5 * es.speed_frac
+	_drive_loop(_tires, _engine_gain[2], AudioCues.TIRE_LOOP["db"] as float)
+	_drive_loop(_wind, _engine_gain[3], AudioCues.WIND_LOOP["db"] as float)
 
 
 func _drive_loop(p: AudioStreamPlayer, gain: float, base_db: float = 0.0) -> void:
@@ -724,7 +786,17 @@ func _build_players() -> void:
 		c.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		add_child(c)
 		_crew.append(c)
-	_engine = AudioStreamPlayer.new()
-	_engine.name = "Engine"
-	_engine.bus = AudioMix.BUS_SFX
-	add_child(_engine)
+	_engine = _engine_player("Engine")
+	_engine_load = _engine_player("EngineLoad")
+	_tires = _engine_player("Tires", AudioCues.TIRE_LOOP["path"] as String)
+	_wind = _engine_player("Wind", AudioCues.WIND_LOOP["path"] as String)
+
+
+func _engine_player(node_name: String, path: String = "") -> AudioStreamPlayer:
+	var p: AudioStreamPlayer = AudioStreamPlayer.new()
+	p.name = node_name
+	p.bus = AudioMix.BUS_SFX
+	if path != "":
+		p.stream = _loop_stream(path)
+	add_child(p)
+	return p
