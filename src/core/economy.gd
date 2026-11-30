@@ -377,10 +377,16 @@ func next_tool(state: GameState) -> Defs.ToolDef:
 	return defs.tools[i] if i >= 1 and i < defs.tools.size() else null
 
 
+## Das nächste Werkzeug ist kaufbar, sobald das Geld reicht (Voraussetzung erfüllt, M5.6b).
+func is_tool_available(state: GameState) -> bool:
+	var t: Defs.ToolDef = next_tool(state)
+	return t != null and _req_met(state, t.req_producer, t.req_count)
+
+
 ## Kauft das nächste Werkzeug.
 func buy_next_tool(state: GameState) -> bool:
 	var t: Defs.ToolDef = next_tool(state)
-	if t == null or t.cost > state.capital:
+	if t == null or not is_tool_available(state) or t.cost > state.capital:
 		return false
 	state.capital -= t.cost
 	state.tool_level += 1

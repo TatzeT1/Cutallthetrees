@@ -1,6 +1,11 @@
 extends GutTest
 ## Fäll-Effekte, Werkzeug in der Hand und fliehende Tiere (M3 Teil C) als einzelne Nodes.
 
+## Leiter-Stufen (M5.6b, Reihenfolge aus balance.json): rostige Axt, Axt, Kettensäge.
+const RUSTY_AXE: int = 7
+const AXE: int = 8
+const CHAINSAW: int = 10
+
 var map: AssetMap
 
 
@@ -79,36 +84,103 @@ func test_held_tool_levels_swing_and_wobble() -> void:
 	add_child_autofree(tool)
 	assert_eq(String(tool.name), "Tool")
 	assert_eq(tool.level, 0)
-	assert_not_null(tool.find_child("Head", true, false), "Axtkopf eigenes Teil")
+	assert_eq(tool.tool_id, "toothpick", "Start mit dem Zahnstocher")
+	assert_eq(tool.style, ToolSwing.Style.POKE)
+	assert_not_null(tool.find_child("Head", true, false), "Werkzeug als eigenes Teil")
+	var rest: Basis = tool.basis
 	tool.swing()
 	assert_true(tool.is_swinging())
-	var rest: Basis = Basis.from_euler(HeldTool.REST_ROTATION)
-	tool.advance(ToolSwing.AXE_HIT - 0.01, 0.0, 0.0)
-	assert_false(tool.basis.is_equal_approx(rest), "Schlag bewegt die Axt")
-	tool.advance(0.05, 0.0, 0.0)
-	assert_ne(tool.wobble_angle(), 0.0, "stumpfe Axt: Kopf schlackert")
+	tool.advance(ToolSwing.duration(ToolSwing.Style.POKE) * 0.4, 0.0, 0.0)
+	assert_false(tool.basis.is_equal_approx(rest), "Stochern bewegt den Zahnstocher")
+	assert_eq(tool.wobble_angle(), 0.0, "der Zahnstocher wackelt nicht")
 	tool.advance(1.0, 0.0, 0.0)
 	assert_false(tool.is_swinging())
-	tool.set_level(2)
+	tool.set_level(RUSTY_AXE)
+	assert_eq(tool.tool_id, "rusty_axe")
+	assert_eq(tool.style, ToolSwing.Style.AXE)
+	tool.swing()
+	tool.advance(ToolSwing.AXE_HIT + 0.04, 0.0, 0.0)
+	assert_ne(tool.wobble_angle(), 0.0, "rostige Axt: Kopf schlackert")
+	tool.set_level(AXE)
 	tool.swing()
 	tool.advance(0.3, 0.0, 0.0)
-	assert_eq(tool.wobble_angle(), 0.0, "Stahlaxt sitzt fest")
-	tool.set_level(3)
+	assert_eq(tool.wobble_angle(), 0.0, "die Axt sitzt fest")
+	tool.set_level(CHAINSAW)
 	assert_eq(tool.style, ToolSwing.Style.SAW)
-	assert_not_null(tool.find_child("Saw", true, false), "Motorsäge")
-	# M5.5b: eigene Motorsäge, beim Sägen läuft „Cut“, sonst „Idle“.
+	assert_eq(tool.kind, ToolSwing.Kind.SAW)
+	assert_true(tool.has_user_model(), "eigene Kettensäge")
+	# M5.6b: Kettensäge der Werkzeug-Leiter; gehalten läuft der Motor („idle_running“), beim
+	# Sägen „strike“, am Auspuff qualmt es.
 	var saw_ap: AnimationPlayer = (
 		tool.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	)
 	tool.advance(0.01, 0.0, 0.0)
-	assert_eq(saw_ap.current_animation, "Idle")
+	assert_eq(saw_ap.current_animation, "idle_running")
+	assert_not_null(tool.find_child("ExhaustSmoke", true, false), "Abgas am Auspuff")
 	tool.swing()
 	tool.advance(0.01, 0.0, 0.0)
-	assert_eq(saw_ap.current_animation, "Cut", "Kette läuft beim Sägen")
+	assert_eq(saw_ap.current_animation, "strike", "Kette läuft beim Sägen")
+	tool.advance(ToolSwing.SAW_DURATION + 0.1, 0.0, 0.0)
+	tool.inspect()
+	tool.advance(0.01, 0.0, 0.0)
+	assert_eq(saw_ap.current_animation, "inspect", "Begutachten nicht vom Motor überspielt")
+	tool.advance(ToolSwing.INSPECT_DURATION, 0.0, 0.0)
 	tool.set_level(99)
-	assert_eq(tool.level, ToolModels.LEVELS - 1, "begrenzt")
+	assert_eq(tool.level, HeldTool.levels() - 1, "begrenzt")
 	tool.seek_swing(ToolSwing.SAW_DURATION * 0.5)
 	assert_lt(tool.position.z, HeldTool.SAW_POSITION.z, "Säge drückt nach vorn")
+
+
+## M5.6b: jede Leiter-Stufe hat ihr Ego-Werkzeug (Platzhalter oder eigenes Modell) und ihre
+## eigene Bewegung; Scheren schnappen auf und zu, nach dem Kauf wird begutachtet.
+func test_ladder_tools_have_own_models_and_motions() -> void:
+	var defs: Defs = Defs.load_file()
+	var am: AssetMap = AssetMap.shared()
+	assert_eq(am.held_tools.size(), defs.tools.size(), "ein Ego-Werkzeug je Stufe")
+	var tool: HeldTool = HeldTool.new()
+	add_child_autofree(tool)
+	for i: int in defs.tools.size():
+		assert_eq(am.held_tools[i].tool, defs.tools[i].id, "Reihenfolge wie balance.json")
+		tool.set_level(i)
+		assert_eq(tool.tool_id, defs.tools[i].id)
+		var meshes: Array[Node] = tool.find_children("*", "MeshInstance3D", true, false)
+		assert_false(meshes.is_empty(), "%s sichtbar" % defs.tools[i].id)
+		var start: Transform3D = tool.transform
+		tool.swing()
+		tool.advance(ToolSwing.duration(tool.style) * 0.45, 0.0, 0.0)
+		assert_false(tool.transform.is_equal_approx(start), "%s schlägt" % defs.tools[i].id)
+		tool.advance(2.0, 0.0, 0.0)
+	tool.set_level(1)
+	assert_eq(tool.style, ToolSwing.Style.SNIP, "Bastelschere schnippelt")
+	if tool.has_user_model():
+		# Eigenes Modell: die Schneiden bewegt die Aktion „strike“.
+		var ap: AnimationPlayer = (
+			tool.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		)
+		assert_false(tool.has_jaw(), "eigenes Modell ohne Platzhalter-Hälfte")
+		tool.swing()
+		tool.advance(0.01, 0.0, 0.0)
+		assert_eq(ap.current_animation, "strike", "Schere schnappt per Aktion")
+	else:
+		assert_true(tool.has_jaw(), "Schere mit beweglicher Hälfte")
+		var rest_open: float = tool.jaw_open()
+		tool.swing()
+		tool.advance(ToolSwing.duration(ToolSwing.Style.SNIP) * 0.38, 0.0, 0.0)
+		assert_gt(tool.jaw_open(), rest_open, "geht auf")
+		tool.advance(ToolSwing.duration(ToolSwing.Style.SNIP) * 0.17, 0.0, 0.0)
+		assert_lt(tool.jaw_open(), 0.1, "schnappt zu")
+	tool.advance(1.0, 0.0, 0.0)
+	var placeholder: Node3D = LadderToolModels.build("craft_scissors")
+	assert_not_null(placeholder.get_node_or_null("Jaw"), "Platzhalter-Schere mit Hälfte")
+	placeholder.free()
+	var rest: Vector3 = tool.position
+	tool.inspect()
+	assert_true(tool.is_inspecting())
+	tool.advance(ToolSwing.INSPECT_DURATION * 0.4, 0.0, 0.0)
+	assert_gt(tool.position.distance_to(rest), 0.03, "ins Bild gehoben")
+	tool.advance(ToolSwing.INSPECT_DURATION, 0.0, 0.0)
+	assert_false(tool.is_inspecting())
+	assert_almost_eq(tool.position, rest, Vector3.ONE * 0.02, "zurück in der Ruhe")
 
 
 func test_tool_models_are_low_poly() -> void:
@@ -117,8 +189,15 @@ func test_tool_models_are_low_poly() -> void:
 		tris += AssetMeshes.triangle_count(ToolModels.axe_head(l))
 		assert_between(tris, 40, 1500, "Axt %d" % l)
 	assert_between(AssetMeshes.triangle_count(ToolModels.chainsaw()), 40, 1500)
-	assert_true(ToolModels.is_saw(3))
-	assert_false(ToolModels.is_saw(0))
+	for id: String in LadderToolModels.IDS:
+		var n: Node3D = LadderToolModels.build(id)
+		assert_not_null(n, id)
+		var tris: int = 0
+		for mi: Node in n.find_children("*", "MeshInstance3D", true, false):
+			tris += AssetMeshes.triangle_count((mi as MeshInstance3D).mesh)
+		assert_between(tris, 20, 1500, "Platzhalter %s" % id)
+		n.free()
+	assert_null(LadderToolModels.build("unbekannt"))
 
 
 func test_animals_flee_with_animation_and_despawn() -> void:

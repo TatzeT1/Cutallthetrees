@@ -4,6 +4,11 @@ Stand: 2026-11-28 (M4 Teil D, neu balanciert). Quelle der Werte: `data/balance.j
 (verify.sh Schritt 5). Alle Zahlen in diesem Dokument stammen aus einem Simulator-Lauf mit festem
 Seed; die Tabellen und Diagramme erzeugt `scripts/plot_balance.py` aus den CSVs in `build/sim/`.
 
+> **Nachtrag M5.6b (2026-11-30, Werkzeug-Leiter von ganz unten):** Start mit dem Zahnstocher und
+> 0 $ (Abschnitt 2a). Simulator jetzt **85 Asserts, 0 verletzt, 12 Warnungen**; Spielende aktiv
+> 2:10:26 (P1 0:04:00, P2 0:14:32, P10 2:06:18), idle 5:59:21, ungeschickt 5:26:42. Die Tabellen
+> unten mit älterem Stand gelten sonst sinngemäß weiter; neue bzw. geänderte Zeilen sind markiert.
+
 ## 1. Kurzfassung
 
 | Kennzahl | aktiv | idle | ungeschickt | Soll (Plan 2.3) |
@@ -16,9 +21,11 @@ Seed; die Tabellen und Diagramme erzeugt `scripts/plot_balance.py` aus den CSVs 
 | Baumrate bei P10 | 2,26e7/s | 5,9e6/s | 2,7e7/s | ~2–4e7 (aktiv) |
 | Einkommen je Stufe (Mittel) | ×25,4 | – | – | ×20–30 (aktiv) |
 | Kapital (max, ganzes Spiel) | 3,8e14 | 5,0e14 | 2,9e14 | ≤ ~1e15 |
-| Erster Kauf / erstes Werkzeug | 7 s / 7 s | 0 s / – | 47 s / – | < 30 s / < 60 s (aktiv) |
+| Erster Kauf / erstes Werkzeug (seit M5.6b) | 90 s / 90 s | – | – | < 3 min / < 3 min (aktiv) |
+| Erster Baum mit dem Zahnstocher (M5.6b) | 60 s | – | – | 40–90 s (aktiv) |
+| Kettensäge gekauft (M5.6b) | 44:08 (34 %) | – | – | ≥ 30 % der Spielzeit, vor P10 |
 | Stufenabstände | 10,7–18,0 min | 22–52 min | 10–104 min | 10–20 min (aktiv) |
-| Längste Zeit ohne bezahlbares Angebot | 123 s | – | – | ≤ 180 s (aktiv) |
+| Längste Zeit ohne bezahlbares Angebot | 90 s (seit M5.6b vor den Käufen gemessen) | – | – | ≤ 180 s (aktiv) |
 
 Ergebnis (Stand M4 Teil D, nach dem Neu-Balancieren): **72 Asserts, 0 verletzt, 11 Warnungen**
 (Laufzeit des Simulators ca. 85 s inkl. Seed-Streuung; vor Teil D: 12 Warnungen). Weg sind der
@@ -44,7 +51,8 @@ Der Simulator benutzt **dieselbe Core-Logik wie das Spiel** (`Economy`, `Simulat
   Entweder-oder-Paaren.
 - **Preisfaktoren:** P5 (Brandrodung) 0,35; **P10 (Nanobots) 0,02** – die Nanobots zerlegen das
   Holz zu Staub. Das hält das Kapital im Finale klein (Abschnitt 7) und ist ein Mechanik-Gag.
-- **Klick** = `Werkzeug · Klick-Mult + click_rate_pct · Bäume/s`. K1 fällt 1/7 Baum, K4 5 Bäume.
+- **Klick** = `Werkzeug · Klick-Mult + click_rate_pct · Bäume/s`. Seit M5.6b fällt der Zahnstocher
+  1/255 Baum, die Kettensäge 15 Bäume (Werkzeug-Leiter, Abschnitt 2a).
   Je Stufe ein Upgrade „+1 % der Bäume/s pro Klick“ (9 Stück), Entweder-oder c2 bis +4 %.
   **Geld pro Klick** (`Economy.click_income`): Werkzeug-Anteil · $/Baum + `click_rate_pct ·
   Einkommen/s der Produktion`. Der Raten-Anteil wird also zum mittleren Preis der Produktion
@@ -67,8 +75,9 @@ Der Simulator benutzt **dieselbe Core-Logik wie das Spiel** (`Economy`, `Simulat
   Weil die Notabschaltung nie langsamer als „gar nicht klicken“ ist, bleibt das Finale für jedes
   Profil höchstens so lang wie bei „idle“ (≤ 10 min). Der Faktor ändert sich nur an Bandgrenzen
   (t = ln(h / h_min) / k), die geschlossene Form gilt abschnittsweise weiter.
-- **Startkapital 10 $** (= ein Tagelöhner), damit auch ein Spieler, der nie klickt, beginnen
-  kann. Ohne Startkapital hing das Profil „idle“ bei 0 fest.
+- **Startkapital 0 $** (seit M5.6b; vorher 10 $ = ein Tagelöhner). Man beginnt mit dem
+  Zahnstocher; auch das Profil „idle“ fällt deshalb zu Beginn von Hand, bis der erste
+  Tagelöhner gekauft ist.
 
 Zeit läuft im Simulator über `Simulation.tick(state, dt)`, das für jedes dt exakt rechnet
 (geschlossene Form zwischen Ereignisgrenzen). Kaufentscheidungen fallen zwischen zwei Schritten;
@@ -76,12 +85,48 @@ Schritte sind höchstens 15 s lang (aktiv: höchstens 5 s, damit er binnen 5 s a
 reagiert). Klicks werden je Schritt gebündelt (`Economy.click_many`). Ein Lauf bis 8 h Spielzeit
 dauert 2–12 s.
 
+## 2a. Werkzeug-Leiter von ganz unten (M5.6b)
+
+Der Start war zu leicht (ein Baum in Sekunden). Jetzt beginnt man mit dem Zahnstocher und 0 $.
+Ein Baum ist im Mittel 1 Holzwert-Baum (Kronenbaum 0,86, Urwaldriese 4,3, Jungbaum 0,14); bei
+gehaltener Maustaste fallen 4 Schläge je Sekunde, das Profil „aktiv“ trifft anfangs 4,25-mal je
+Sekunde. Werte aus `balance.json` `tools` (Schläge je mittlerem Baum = 1 / Bäume je Schlag):
+
+| Stufe | Kosten | Bäume je Schlag | Schläge je Baum | Voraussetzung | gekauft (aktiv) |
+|---|---|---|---|---|---|
+| Zahnstocher | 0 $ | 0,0039 | 255 | – | Start |
+| Bastelschere | 1,50 $ | 0,015 | 67 | – | 1:30 |
+| Taschenmesser | 4 $ | 0,035 | 29 | – | 2:32 |
+| Brotmesser | 8 $ | 0,07 | 14 | – | 3:26 |
+| Gartenschere | 18 $ | 0,12 | 8 | 2 Tagelöhner | 5:05 |
+| Fuchsschwanz | 40 $ | 0,2 | 5 | 4 Tagelöhner | 6:04 |
+| Beil | 90 $ | 0,33 | 3 | 6 Tagelöhner | 7:46 |
+| Rostige Axt | 200 $ | 0,5 | 2 | 10 Tagelöhner | 9:17 |
+| Axt | 800 $ | 1,5 | < 1 (Kette) | 15 Tagelöhner | 11:03 |
+| Spaltaxt | 7.000 $ | 5 | Kette | 1 Kettensägen-Trupp | 15:54 |
+| Kettensäge | 80.000 $ | 15 | Kette | 1 Harvester (P4) | 44:08 (34 % der Spielzeit) |
+
+**Herleitung:** Der erste Baum mit dem Zahnstocher dauert 60 s (255 Schläge bei 4,25/s) und bringt
+1 $ (Brennholz). Die Bastelschere kostet 1,5 Bäume; das Assert verlangt „bezahlbar nach höchstens
+2 Bäumen“. Danach wachsen die Werkzeuge um ×2 bis ×2,3 je Stufe, damit der erste Tagelöhner nach
+etwa 4 min kommt (10 $). Die Voraussetzungen ab der Gartenschere (2/4/6/10/15 Tagelöhner) lenken
+Geld in die Belegschaft: Ohne sie steckte der gierige Käufer alles in Werkzeuge, die automatische
+Rate wüchse kaum, und die Phase P1 → P2 würde zu lang. Spaltaxt und Kettensäge hängen an P2 bzw.
+P4; so kommt die Kettensäge als Mid-Game-Werkzeug nicht vor 30 % der Spielzeit (Assert, Streuung
+≥ 33 %). Gegenüber der alten Leiter (K2 nach 7 s, Motorsäge nach 9 min) ist die erste
+Viertelstunde langsamer; die Gesamtzeit „aktiv“ steigt nur von 2:08 auf 2:10, weil das Klicken ab
+der Mitte des Spiels vom Anteil „+x % der Bäume/s“ lebt, nicht vom Werkzeug.
+
+**Neue Asserts (Profil „aktiv“):** erster Baum mit dem Zahnstocher 40–90 s (Ist 60 s), Bastelschere
+bezahlbar nach ≤ 2 von Hand gefällten Bäumen (Ist 1,5), erster Kauf und erstes Werkzeug < 3 min
+(Ist 90 s, statt < 30 s / < 60 s), Kettensäge ≥ 30 % der Spielzeit und vor P10 (Ist 34 %).
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |
 |---|---|---|---|---|
 | **aktiv** | 5/s in den ersten 20 min, danach 2/s | ständig, Reaktion ≤ 5 s | gierig nach Nutzen/Kosten | klickt jeden Umweltprüfer, zahlt Widerstand sofort |
-| **idle** | nie | schaut alle 10–15 min vorbei (zufällig) | gierig, nur beim Besuch | ignoriert den Umweltprüfer, zahlt Widerstand beim Besuch |
+| **idle** | nur zu Beginn: 4/s (davon 85 % mit Ziel), bis der erste Tagelöhner gekauft ist (M5.6b), danach nie | anfangs ständig, danach alle 10–15 min (zufällig) | gierig, nur beim Besuch | ignoriert den Umweltprüfer, zahlt Widerstand beim Besuch |
 | **ungeschickt** | 2/s in den ersten 15 min, danach 0,5/s | alle 20–40 s, höchstens 3 Käufe | 30 % der Upgrades beachtet es nie; 40 % der Käufe sind Spontankäufe (zufällig oder das teuerste Bezahlbare), sonst gierig | klickt jeden zweiten Umweltprüfer, zahlt Widerstand |
 
 **Im Nanobot-Finale (seit M4 Teil C):** „aktiv“ klickt vor jedem Schritt (höchstens 0,5 s) auf
@@ -110,18 +155,21 @@ Alle Grenzen stehen als Konstanten oben in `tools/balance_sim.gd`.
 
 | Assert (Plan 2.3) | Gilt für | Wie gemessen | Ist (Seed fest) |
 |---|---|---|---|
-| Erster Kauf < 30 s | aktiv | Zeit des ersten Kaufs | 7,0 s (K2) |
-| Erstes Werkzeug-Upgrade < 60 s | aktiv | erster Kauf eines Werkzeugs | 7,0 s |
+| Erster Kauf < 3 min (M5.6b, vorher < 30 s) | aktiv | Zeit des ersten Kaufs | 90 s (Bastelschere) |
+| Erstes Werkzeug-Upgrade < 3 min (M5.6b, vorher < 60 s) | aktiv | erster Kauf eines Werkzeugs | 90 s |
+| Erster Baum mit dem Zahnstocher 40–90 s (M5.6b) | aktiv | Zeit, bis die Schläge einen mittleren Baum ergeben | 60 s |
+| Zweites Werkzeug nach ≤ 2 Bäumen bezahlbar (M5.6b) | aktiv | von Hand gefällte Bäume, wenn das Kapital erstmals den Preis der Bastelschere erreicht | 1,5 |
+| Kettensäge ≥ 30 % der Spielzeit, vor P10 (M5.6b) | aktiv + Streuung | Kaufzeit / Gesamtzeit | 34 % (Streuung ≥ 33 %) |
 | Neue Stufe alle 10–20 min | aktiv | Abstand der ersten Käufe von P(k) und P(k+1) | 10,7–18,0 min |
-| Nie > 3 min ohne kaufbares Angebot | aktiv | längste Zeit, in der *kein* Angebot bezahlbar war | 123 s |
+| Nie > 3 min ohne kaufbares Angebot | aktiv | längste Zeit, in der *kein* Angebot bezahlbar war (seit M5.6b vor den Käufen gemessen) | 90 s |
 | Wald nicht leer vor P10 | alle + Streuung | beim ersten Kauf von P10 stehen noch ≥ 50 % des Waldes | 97,0 % / 96,9 % / 94,5 % |
 | Fortschritt bei P10 2–10 % | aktiv, idle (ungeschickt: Warnung) | gerodeter Anteil beim ersten Kauf von P10 | 3,01 % / 3,07 % / 5,54 % |
 | P10 bis Spielende ≤ 10 min | alle | Spielende − erster Kauf von P10 | 4:10 / 8:29 / 7:56 |
 | Gesamtzeit 2–4 h | aktiv | Spielzeit bis gefällt = Ziel | 2:05:02 |
 | Nicht < 1,5 h, nie festhängen | idle, ungeschickt | Ende vor 8 h; längste Zeit ohne Kauf vor P10 ≤ 60 min | 5:54 / 5:21; 27,8 / 5,0 min |
 | Baumrate ×7–8 je Stufe | aktiv | geometrisches Mittel von der Startrate (automatische Rate nach 60 s) bis zur Rate beim Freischalten von P10, 9 Stufen | ×7,85 (Start 0,2/s) |
-| Einzelstufen Baumrate (Richtwert) | aktiv | mittlere automatische Rate je Stufen-Phase, Verhältnis benachbarter Phasen in ×3,5–16 | ×3,6–6,7 |
-| Start ~0,4 Bäume/s | aktiv | automatische Rate nach 60 s, Band 0,1–0,8 | 0,2 |
+| Einzelstufen Baumrate (Richtwert) | aktiv | mittlere automatische Rate je Stufen-Phase, Verhältnis benachbarter Phasen in ×3,5–16 (P1 → P2 seit M5.6b bis ×25, die Phase P1 enthält den Aufbau aus der Handarbeit) | ×4,0–5,6, P1 → P2 ×18,2 |
+| Start ~0,4 Bäume/s | aktiv | automatische Rate 60 s nach dem ersten Produzenten-Kauf (M5.6b; vorher nach 60 s Spielzeit), Band 0,1–0,8 | 0,2 |
 | Baumrate bei P10 ~2–4e7 | aktiv | automatische Rate direkt vor dem ersten P10-Kauf | 2,26e7 |
 | **Einkommen ×20–30 je Stufe** | aktiv | automatisches Einkommen (Produzenten, ohne Klicks und Ereignisse) von der ersten Spielminute bis zum Freischalten von P10, geometrisches Mittel über 9 Stufen | ×25,4 (Start 0,2 $/s, bei P10 8,8e11 $/s) |
 | Einzelstufen Einkommen (Warnung) | aktiv | Phasenmittel des automatischen Einkommens, Verhältnis benachbarter Phasen in ×20–30 | ×11,6–32,4 (6 von 8 außerhalb, geometrisches Mittel ×18,6) |

@@ -34,6 +34,9 @@ const EXACT_KEY: String = "exact_bits"
 ## Maximale relative Abweichung zwischen lesbarer Zahl und Hex-Wert.
 const EXACT_TOLERANCE: float = 1e-12
 
+## Migration v4 -> v5: so viele Werkzeuge stehen neu vor dem bisherigen Startwerkzeug.
+const TOOL_LADDER_SHIFT_V5: int = 7
+
 ## Größere Spielstände werden gar nicht erst geparst (Schutz vor Müll-Dateien).
 const MAX_TEXT_BYTES: int = 4 * 1024 * 1024
 
@@ -269,7 +272,25 @@ static func migrations() -> Dictionary[int, Callable]:
 		1: _migrate_v1_to_v2,
 		2: _migrate_v2_to_v3,
 		3: _migrate_v3_to_v4,
+		4: _migrate_v4_to_v5,
 	}
+
+
+## v4 -> v5 (M5.6b Werkzeug-Leiter von ganz unten): Vor die bisherigen vier Werkzeuge
+## (stumpfe/rostige Axt, rostige Axt, Stahlaxt, Motorsäge) treten sieben neue (Zahnstocher bis
+## Beil). Alte Stände behalten ihr Werkzeug: Stufe n wird zu n + [constant TOOL_LADDER_SHIFT_V5]
+## (rostige Axt, Axt, Spaltaxt, Kettensäge).
+static func _migrate_v4_to_v5(d: Dictionary) -> Dictionary:
+	if not d.has("tool_level"):
+		return d  # fehlt: Neues-Spiel-Wert (Zahnstocher), wie jedes fehlende Feld
+	var v: Variant = d["tool_level"]
+	if typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT:
+		var f: float = v
+		if is_finite(f):
+			# Erst auf die alte Leiter (0..3) begrenzen wie GameState.sanitize in v4, dann
+			# verschieben: auch kaputte Werte behalten so die Stufe, die sie in v4 hatten.
+			d["tool_level"] = clampi(int(clampf(f, -1.0, 4.0)), 0, 3) + TOOL_LADDER_SHIFT_V5
+	return d
 
 
 ## v3 -> v4 (M5.5b Teil 3, kompakte Welt, Konzept `docs/FREIE_WELT.md` 0d): Die Welt ist ein

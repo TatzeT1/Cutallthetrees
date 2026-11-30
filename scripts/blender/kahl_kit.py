@@ -91,6 +91,32 @@ BIG_SINGLES = [
     ('glow', 'ff9f1c'), ('black', '17181c'), ('road_white', 'f5f5f0'), ('road_yellow', 'ffd23f'),
     ('grass', '7cc45a'), ('leaf', '4caf50'), ('water', '4fb3d9'), ('pink', 'f7a1b5'),
     ('blue', '3b7dd8'), ('purple', '8e6cc9'), ('tire', '2f3036'), ('chrome', 'd9dee3'),
+    # Ergaenzt (Feierabend-Set). Neue Eintraege nur ANHAENGEN, sonst verschieben sich die Zellen.
+    ('bottle_brown', '7a3f12'), ('bottle_brown_light', 'a8611f'), ('bottle_green', '3f7a3a'),
+    ('beer', 'e8a317'), ('foam', 'fbf6e6'), ('copper', 'c27a3e'), ('copper_light', 'e0a06a'),
+    ('stainless', 'c9ced4'), ('char', '242424'), ('char_grey', '3a3a3c'), ('ember', 'ff6a1a'),
+    ('ember_hot', 'ffb02e'), ('barley', 'e3c169'), ('barley_green', '9cc45a'), ('straw', 'f0d98c'),
+    ('soil', '6e4a2f'), ('soil_dark', '4a3220'), ('skin', 'e8b48f'), ('glove', 'd9a441'),
+    ('glove_dark', 'a8782a'), ('paper', 'f4efe2'), ('tobacco', 'b5793f'), ('filter', 'e0a35a'),
+    ('ash', '9a9894'), ('label_red', 'c8322d'), ('label_gold', 'd8b04a'), ('schnapps', 'f3ecd2'),
+    ('crate_yellow', 'f5c518'), ('cork', 'c49a6c'), ('rubber', '2b2b2e'), ('ice', 'd8f1fa'),
+    ('flame', 'ffd23f'),
+    # Ergaenzt (Werk-Kit: Werk, Gueter, Strom, Gelaende, Gadgets, Kulisse). Nur ANHAENGEN.
+    ('blech', '5f7488'), ('blech_light', '8aa0b4'), ('blech_dark', '3e4d5c'), ('orange', 'ff7a1a'),
+    ('orange_dark', 'c85a0e'), ('gold', 'e3b23c'), ('gold_light', 'f7dc7a'), ('gold_dark', 'a87a1c'),
+    ('coal', '1e1e22'), ('coal_light', '3a3a40'), ('container_red', 'b5382f'), ('container_blue', '2f5d8a'),
+    ('container_green', '3f7d5a'), ('cardboard', 'c9a46c'), ('cardboard_dark', '9c7a48'), ('bark', '5b3a24'),
+    ('bark_light', '7a5236'), ('debarked', 'e8cf9a'), ('debarked_end', 'f2dfb4'), ('chips', 'dcb67c'),
+    ('pellet', 'a87a48'), ('sack', 'e9e2cf'), ('seal_red', 'b8202a'), ('doc', 'f3ead2'),
+    ('tarp_blue', '3c7fc0'), ('tarp_green', '4f8a4a'), ('plastic_green', '6cc04a'), ('plastic_dark', '3d8a35'),
+    ('pot_black', '26272b'), ('fence_grey', 'c3c8cc'), ('lacquer', '8a3b1c'), ('lacquer_shine', 'd07a42'),
+    ('steam', 'e8eef2'), ('soot', '2b2725'), ('brick', 'a94a32'), ('brick_dark', '7f3424'),
+    ('tower', 'c9c5bb'), ('tower_dark', 'a39f95'), ('insulator', 'e9e9e4'), ('solar', '233a66'),
+    ('sunset_orange', 'ff8c42'), ('sunset_pink', 'ff5e78'), ('sunset_purple', '6c4a9e'), ('sunset_yellow', 'ffd166'),
+    ('cake', 'f6e3c6'), ('cake_choc', '5a3420'), ('candle', 'ff4f6d'), ('chalk', '2e3b33'),
+    ('chalk_white', 'eef0ea'), ('screen', '1c2a33'), ('lcd', '7fe07a'), ('coffee', '4a2c1c'),
+    ('ribbon', 'd62828'), ('chain', '8f969c'), ('belt_rubber', '2a2b2e'), ('roller', 'b9c0c7'),
+    ('stripe_white', 'f4f4f0'), ('stripe_red', 'd8352a'), ('gas_blue', '7fb3d5'), ('oil', '24211e'),
 ]
 
 _MATS = {}
@@ -164,8 +190,14 @@ def wheel(mb, center, radius, width, sides=12, tire='tire', hub='grey', axis='X'
     # Felgenscheiben (eingelassen)
     for s in (-1, 1):
         o = c + h * s * 1.0
+        n0 = len(mb.f)
         ring = K.add_tube(mb, [o, o - h * s * 0.25], [radius * 0.9, radius * 0.55], sides,
                           lambda k, i: C(tire, 0), ref_up=(0, 0, 1) if axis == 'X' else (1, 0, 0))
+        # Felgen-Mulde: add_tube orientiert vom Achsmittelpunkt weg, die sichtbare Seite der Mulde zeigt
+        # aber zur Achse/nach aussen -> umdrehen (sonst fehlt die Radflanke mit Rueckseiten-Culling).
+        for j in range(n0, len(mb.f)):
+            idx, cell, sm = mb.f[j]
+            mb.f[j] = (list(reversed(idx)), cell, sm)
         K.add_disc(mb, ring[-1], o - h * s * 0.25, c, [(0.55, C(hub, 3))], C(hub, 5))
 
 
@@ -530,3 +562,146 @@ def title(text, loc, size, rot_z=0.0):
     cu.materials.append(_plain_mat('prev_title_mat', (0.08, 0.09, 0.1)))
     bpy.context.scene.collection.objects.link(t)
     return t
+
+
+# ------------------------------------------------------------------ Empties (Andockpunkte)
+
+def empty(name, loc, arm=None, bone=None, size=0.05, rot=(0, 0, 0)):
+    """Empty als Andockpunkt (grip, mouth, smoke, place_*, in_*, out_*). Wird als glTF-Node exportiert.
+    Optional per Bone-Parenting an eine Armatur gehaengt (folgt dann den Animationen).
+    Beim Export mit in die Objektliste geben!"""
+    old = bpy.data.objects.get(name)
+    if old is not None:
+        bpy.data.objects.remove(old, do_unlink=True)
+    e = bpy.data.objects.new(name, None)
+    e.empty_display_type = 'PLAIN_AXES'
+    e.empty_display_size = size
+    e.location = Vector(loc)
+    e.rotation_euler = rot
+    bpy.context.scene.collection.objects.link(e)
+    bpy.context.view_layer.update()
+    if arm is not None and bone is not None:
+        attach(e, arm, bone)
+    return e
+
+
+# ------------------------------------------------------------------ Blockschrift (eigene 5x7-Pixelschrift)
+# Selbst gezeichnet (CC0), keine Fremd-Schriftdatei. '#' = gesetztes Pixel, Zeile 0 = oben.
+# Umlaute: Punkte in der obersten Zeile, eine Leerzeile Abstand, der Buchstabe darunter gestaucht.
+
+FONT5x7 = {
+    'A': [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    'B': ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+    'C': [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+    'D': ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+    'E': ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+    'F': ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+    'G': [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".####"],
+    'H': ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    'I': ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
+    'J': ["..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."],
+    'K': ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+    'L': ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+    'M': ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+    'N': ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
+    'O': [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+    'P': ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+    'Q': [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
+    'R': ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+    'S': [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+    'T': ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+    'U': ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+    'V': ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+    'W': ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
+    'X': ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
+    'Y': ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+    'Z': ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+    'Ä': [".#.#.", ".....", ".###.", "#...#", "#####", "#...#", "#...#"],
+    'Ö': [".#.#.", ".....", ".###.", "#...#", "#...#", "#...#", ".###."],
+    'Ü': [".#.#.", ".....", "#...#", "#...#", "#...#", "#...#", ".###."],
+    '0': [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
+    '1': ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    '2': [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
+    '3': ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
+    '4': ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
+    '5': ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+    '6': [".###.", "#....", "#....", "####.", "#...#", "#...#", ".###."],
+    '7': ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+    '8': [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
+    '9': [".###.", "#...#", "#...#", ".####", "....#", "....#", ".###."],
+    '.': [".....", ".....", ".....", ".....", ".....", ".##..", ".##.."],
+    ',': [".....", ".....", ".....", ".....", ".##..", "..#..", ".#..."],
+    '-': [".....", ".....", ".....", ".###.", ".....", ".....", "....."],
+    '–': [".....", ".....", ".....", "#####", ".....", ".....", "....."],
+    '!': ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
+    ' ': [".....", ".....", ".....", ".....", ".....", ".....", "....."],
+    '*': [".....", "#.#.#", ".###.", "#####", ".###.", "#.#.#", "....."],
+    '%': ["##...", "##..#", "...#.", "..#..", ".#...", "#..##", "...##"],
+    '/': ["....#", "....#", "...#.", "..#..", ".#...", "#....", "#...."],
+    ':': [".....", ".##..", ".##..", ".....", ".##..", ".##..", "....."],
+    '+': [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."],
+}
+
+
+def text_rects(text, height=1.0, spacing=1, align='CENTER'):
+    """Zerlegt Text in Rechtecke (x0, y0, x1, y1); y nach oben, Grundlinie y=0, Versalhoehe = height.
+    Waagrechte Pixel-Laeufe werden zusammengefasst (wenig Dreiecke).
+    Gibt (rects, breite) zurueck. align: LEFT (x ab 0) oder CENTER (um x=0)."""
+    px = height / 7.0
+    rects = []
+    x = 0
+    for ch in text.upper():
+        g = FONT5x7.get(ch, FONT5x7[' '])
+        for r, row in enumerate(g):
+            y1 = (7 - r) * px
+            c = 0
+            while c < 5:
+                if row[c] == '#':
+                    c2 = c
+                    while c2 + 1 < 5 and row[c2 + 1] == '#':
+                        c2 += 1
+                    rects.append(((x + c) * px, y1 - px, (x + c2 + 1) * px, y1))
+                    c = c2 + 1
+                else:
+                    c += 1
+        x += 5 + spacing
+    width = (x - spacing) * px if text else 0.0
+    if align == 'CENTER':
+        h = width / 2
+        rects = [(a - h, b, c - h, d) for a, b, c, d in rects]
+    return rects, width
+
+
+def add_text_flat(mb, text, M, height, cell, spacing=1, offset=0.0005, align='CENTER'):
+    """Text als flache Quads in der lokalen XZ-Ebene der Matrix M: Text schaut nach lokal +Y und ist
+    von dort richtig lesbar (Leserichtung = lokal -X, oben = lokal +Z). M = Identitaet -> Schild an
+    einer Front, die nach +Y zeigt. offset hebt ihn gegen Z-Fighting ab.
+    Ein Pixel-Lauf = 2 Dreiecke. Gibt die Textbreite zurueck."""
+    rects, width = text_rects(text, height, spacing, align)
+    n_out = (M.to_3x3() @ Vector((0, 1, 0))).normalized()
+    for x0, y0, x1, y1 in rects:
+        q = [mb.vert(M @ Vector((-x, offset, z))) for x, z in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+        c = sum((mb.v[i] for i in q), Vector()) / 4
+        mb.face(q, cell, False, inside=c - n_out)
+    return width
+
+
+def add_text_cyl(mb, text, center, radius, z_base, height, cell, angle_center=math.pi / 2, spacing=1,
+                 offset=0.0005):
+    """Text um einen senkrechten Zylinder (Achse Z durch center) gewickelt, z.B. Flaschenetikett.
+    angle_center: Winkel der Textmitte (pi/2 = Seite +Y, also vorne). Von aussen lesbar."""
+    rects, width = text_rects(text, height, spacing, 'CENTER')
+    cx, cy = center[0], center[1]
+    R = radius + offset
+
+    def P(x, z):
+        a = angle_center + x / radius  # von aussen gesehen nach rechts lesen
+        return mb.vert((cx + math.cos(a) * R, cy + math.sin(a) * R, z_base + z))
+    for x0, y0, x1, y1 in rects:
+        n = max(1, int(abs(x1 - x0) / (radius * 0.35)) + 1)
+        xs = [x0 + (x1 - x0) * i / n for i in range(n + 1)]
+        for i in range(n):
+            q = [P(xs[i], y0), P(xs[i + 1], y0), P(xs[i + 1], y1), P(xs[i], y1)]
+            c = sum((mb.v[k] for k in q), Vector()) / 4
+            mb.face(q, cell, False, inside=Vector((cx, cy, c.z)))
+    return width

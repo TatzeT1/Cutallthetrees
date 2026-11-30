@@ -129,7 +129,7 @@ func test_presets_keep_crew_models() -> void:
 
 
 ## M5.5 Teil 5: Die Comic-Grafiken des HUD und der Wachstumsstrategie sind im Export, die
-## Holzwirtschaft-Icons und das Titelbild (noch ungenutzt) nicht.
+## Holzwirtschaft-Icons (noch ungenutzt) nicht. Seit M5.6b ist das Titelbild (Hauptmenü) dabei.
 func test_presets_keep_ui_art() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	assert_eq(cfg.load(PRESETS), OK)
@@ -142,6 +142,7 @@ func test_presets_keep_ui_art() -> void:
 		SkillIcons.ICON_DIR + "p1.png",
 		SkillIcons.HUD_DIR + "capital.png",
 		SkillIcons.FALLBACK_DIR + "vehicle.svg",
+		TitleScreen.BG_PATH,
 	]
 	for section: String in cfg.get_sections():
 		if section.ends_with(".options"):
@@ -149,9 +150,7 @@ func test_presets_keep_ui_art() -> void:
 		var filters: PackedStringArray = _filters(cfg, section)
 		for path: String in needed:
 			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
-		for unused: String in [
-			"res://assets/ui/factory_icons/item_log.png", "res://assets/ui/backgrounds/title_bg.jpg"
-		]:
+		for unused: String in ["res://assets/ui/factory_icons/item_log.png"]:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
 
 
@@ -167,6 +166,8 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		ToolModels.AXE_STEEL,
 		ToolModels.CHAINSAW,
 		ToolModels.TABLET,
+		"res://assets/models/tools/ladder/toothpick.glb",
+		"res://assets/models/tools/ladder/chainsaw.glb",
 		BaseBuildings.DIR + "log_yard.glb",
 		BaseBuildings.DIR + "garage_hangar.glb",
 		BaseBuildings.DIR + "windsock.glb",
@@ -187,6 +188,12 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		for unused: String in [
 			"res://assets/models/town/road_curve_8m.glb",
 			"res://assets/models/build/house/house_wall.glb",
+			# Feierabend- und Werk-Kit: erst ab M5.7/M6 im Spiel.
+			"res://assets/models/factory/sawmill.glb",
+			"res://assets/models/tools/drinks/beer_bottle_full.glb",
+			"res://assets/models/vehicles/tanker_truck.glb",
+			"res://assets/models/props/corporate/pr_board.glb",
+			"res://assets/models/trees/burnt/log_burnt.glb",
 			"res://assets/vendor/polypizza/helicopter_PolyByGoogle_CC-BY.glb",
 			"res://assets/vendor/kenney_nature/tree_fat.glb",
 			"res://assets/vendor/quaternius_nature/CommonTree_5.gltf",

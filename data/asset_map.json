@@ -140,5 +140,70 @@
     {"id": "giant_mechs", "producer": "p8", "roles": ["extra_mech_a", "extra_mech_b"], "stages": [3, 7], "per_doubling": 1.2, "cap": 6, "placement": "front", "size_m": 14.0},
     {"id": "robot_factory", "producer": "p8", "roles": ["extra_factory", "extra_dome"], "stages": [3, 7], "per_doubling": 0.8, "cap": 4, "placement": "base", "size_m": 40.0},
     {"id": "orbital_laser", "producer": "p9", "procedural": "laser", "stages": [5, 9], "per_doubling": 1.0, "cap": 5, "placement": "beam", "size_m": 6.0}
+  ],
+  "_held_tools_doc": "Ego-Werkzeuge der Werkzeug-Leiter (M5.6b) in der Reihenfolge von balance.json 'tools'. Eigene Modelle unter assets/models/tools/ladder/<tool>.glb (Ursprung am Griff, Werkzeug nach -Z, Echtmaßstab, Aktionen idle/strike/inspect) werden automatisch übernommen; fehlt die Datei, baut src/world/ladder_tool_models.gd einen prozeduralen Platzhalter. motion = Schlag-Bewegung (src/core/tool_swing.gd).",
+  "held_tools": [
+    {
+      "tool": "toothpick",
+      "model": "res://assets/models/tools/ladder/toothpick.glb",
+      "motion": "poke"
+    },
+    {
+      "tool": "craft_scissors",
+      "model": "res://assets/models/tools/ladder/craft_scissors.glb",
+      "motion": "snip"
+    },
+    {
+      "tool": "pocket_knife",
+      "model": "res://assets/models/tools/ladder/pocket_knife.glb",
+      "motion": "stab"
+    },
+    {
+      "tool": "bread_knife",
+      "model": "res://assets/models/tools/ladder/bread_knife.glb",
+      "motion": "slice"
+    },
+    {
+      "tool": "pruning_shears",
+      "model": "res://assets/models/tools/ladder/pruning_shears.glb",
+      "motion": "clip"
+    },
+    {
+      "tool": "handsaw",
+      "model": "res://assets/models/tools/ladder/handsaw.glb",
+      "motion": "saw_stroke"
+    },
+    {
+      "tool": "hatchet",
+      "model": "res://assets/models/tools/ladder/hatchet.glb",
+      "motion": "chop"
+    },
+    {
+      "tool": "rusty_axe",
+      "model": "res://assets/models/tools/axe_basic.glb",
+      "motion": "axe",
+      "tint": "rust",
+      "wobble": true
+    },
+    {
+      "tool": "axe",
+      "model": "res://assets/models/tools/axe_steel.glb",
+      "motion": "axe"
+    },
+    {
+      "tool": "splitting_axe",
+      "model": "res://assets/models/tools/ladder/splitting_axe.glb",
+      "motion": "heavy"
+    },
+    {
+      "tool": "chainsaw",
+      "model": "res://assets/models/tools/ladder/chainsaw.glb",
+      "motion": "motor",
+      "actions": {
+        "idle": "idle_running",
+        "strike": "strike",
+        "inspect": "inspect"
+      }
+    }
   ]
 }

@@ -6,9 +6,10 @@ extends RefCounted
 ## docs/CREDITS.md), deshalb prozedural mit [ToonMesh].
 ##
 ## Werkzeug je Aufstiegsstufe ([method ToolSwing.kind_for]):
-## - zu Fuß je Klick-Werkzeug aus balance.json (Plan 2.2): 0 stumpfe Axt (matt, Scharten,
-##   Griff mit Klebeband, der Kopf wackelt, siehe [HeldTool]) · 1 rostige Axt · 2 Stahlaxt
-##   (blanker Kopf, rot lackierter Griff) · 3 Motorsäge (orangefarbenes Gehäuse, Kette);
+## - zu Fuß je Klick-Werkzeug aus balance.json (M5.6b, Werkzeug-Leiter): Modell und Bewegung
+##   stehen in `data/asset_map.json` (`held_tools`, [method held_scene]); fehlt das eigene
+##   Modell, gibt es einen Platzhalter ([LadderToolModels]) bzw. für Axt und Kettensäge die
+##   prozeduralen Modelle unten (Axt-Stil 0 matt mit Klebeband, 1 rostig, 2 Stahl);
 ## - Harvester-Kabine: Fällkopf am Kranarm ([method harvester_head], [method crane_boom]);
 ## - ab dem Hubsteiger: Tablet mit der Freigabe-App (das Management rodet per Fingertipp,
 ##   [method tablet]).
@@ -51,7 +52,6 @@ const TABLET: String = "res://assets/models/tools/tablet.glb"
 const RUST_TINT: Color = Color(1.0, 0.72, 0.56)
 ## Höhe des Kopfes am Griff (m).
 const HEAD_Y: float = 0.25
-const LEVELS: int = 4
 ## Fällkopf: Abstand vom Kranarm-Ende (m) und Länge des Schwerts.
 const HARVESTER_BAR: float = 0.95
 
@@ -92,13 +92,7 @@ static func user_tool(kind: String, level: int = 0) -> Node3D:
 		var mi: MeshInstance3D = n as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind == "axe" and level == 1:
-			for si: int in mi.mesh.get_surface_count():
-				var m: ShaderMaterial = mi.get_active_material(si) as ShaderMaterial
-				if m != null:
-					var rust: ShaderMaterial = m.duplicate() as ShaderMaterial
-					var c: Color = rust.get_shader_parameter("albedo")
-					rust.set_shader_parameter("albedo", c * RUST_TINT)
-					mi.set_surface_override_material(si, rust)
+			_tint(mi, RUST_TINT)
 	var adapter: Node3D = Node3D.new()
 	adapter.name = "Model_" + kind
 	adapter.transform = xf
@@ -126,9 +120,100 @@ static func play(root: Node, anim: String, restart: bool = false) -> void:
 		ap.play(anim)
 
 
-## true, wenn die Stufe eine Motorsäge ist (sonst Axt).
-static func is_saw(level: int) -> bool:
-	return clampi(level, 0, LEVELS - 1) == LEVELS - 1
+## Eigenes Modell eines Leiter-Werkzeugs ([param def] aus `asset_map.json` `held_tools`) in der
+## Konvention dieser Klasse (Griff am Ursprung, Werkzeug +Y bzw. Schwert +X bei der Säge);
+## null, wenn die Datei fehlt. Die Ruhe-Animation läuft als Schleife, Schlag und Begutachten
+## einmal (bei der Kettensäge läuft der Schlag als Schleife, solange geschnitten wird, und am
+## Empty `exhaust` qualmt der Auspuff, [method exhaust_smoke]).
+static func held_scene(def: AssetMap.HeldToolDef) -> Node3D:
+	if def == null or not ResourceLoader.exists(def.model):
+		return null
+	var xf: Transform3D = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, PI * 0.5))
+	if def.motion == "motor":
+		xf = Transform3D(Basis(Vector3.UP, -PI * 0.5).scaled(Vector3.ONE * 0.75), Vector3.ZERO)
+	elif def.model == AXE_BASIC or def.model == AXE_STEEL:
+		xf = Transform3D(xf.basis * Basis.from_scale(Vector3.ONE * 0.85), Vector3(0.0, -0.3, 0.0))
+	var model: Node3D = (load(def.model) as PackedScene).instantiate() as Node3D
+	AssetMeshes.toonify(model)
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if def.tint == "rust":
+			_tint(mi, RUST_TINT)
+	var adapter: Node3D = Node3D.new()
+	adapter.name = "Model_" + def.tool
+	adapter.transform = xf
+	adapter.add_child(model)
+	var strike: String = def.actions.get("strike", "")
+	var idle: String = def.actions.get("idle", "")
+	for ap: Node in model.find_children("*", "AnimationPlayer", true, false):
+		for anim_name: StringName in (ap as AnimationPlayer).get_animation_list():
+			var a: Animation = (ap as AnimationPlayer).get_animation(anim_name)
+			var looped: bool = (
+				String(anim_name) == idle or (def.motion == "motor" and String(anim_name) == strike)
+			)
+			a.loop_mode = Animation.LOOP_LINEAR if looped else Animation.LOOP_NONE
+	var exhaust: Node3D = model.find_child("exhaust", true, false) as Node3D
+	if def.motion == "motor" and exhaust != null:
+		exhaust.add_child(exhaust_smoke())
+	return adapter
+
+
+## Leichte Abgasfahne am Auspuff der Kettensäge (Empty `exhaust` im Modell, M5.6b): kleine,
+## graue Wölkchen, die in der Welt stehen bleiben und nach oben treiben.
+static func exhaust_smoke() -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.name = "ExhaustSmoke"
+	p.amount = 10
+	p.lifetime = 0.9
+	p.local_coords = false
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = 0.08
+	p.initial_velocity_max = 0.2
+	p.gravity = Vector3(0.0, 0.25, 0.0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var puff: SphereMesh = SphereMesh.new()
+	puff.radius = 0.012
+	puff.height = 0.024
+	puff.radial_segments = 6
+	puff.rings = 3
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	puff.material = mat
+	p.mesh = puff
+	var fade: Gradient = Gradient.new()
+	fade.colors = PackedColorArray([Color(0.75, 0.75, 0.72, 0.55), Color(0.85, 0.85, 0.82, 0.0)])
+	p.color_ramp = fade
+	var grow: Curve = Curve.new()
+	grow.add_point(Vector2(0.0, 0.5))
+	grow.add_point(Vector2(1.0, 1.0))
+	p.scale_amount_curve = grow
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## Hat die Szene [param root] die Animation [param anim]?
+static func has_animation(root: Node, anim: String) -> bool:
+	if root == null or anim == "":
+		return false
+	for ap: Node in root.find_children("*", "AnimationPlayer", true, false):
+		if (ap as AnimationPlayer).has_animation(anim):
+			return true
+	return false
+
+
+static func _tint(mi: MeshInstance3D, tint: Color) -> void:
+	for si: int in mi.mesh.get_surface_count():
+		var m: ShaderMaterial = mi.get_active_material(si) as ShaderMaterial
+		if m != null:
+			var t: ShaderMaterial = m.duplicate() as ShaderMaterial
+			var c: Color = t.get_shader_parameter("albedo")
+			t.set_shader_parameter("albedo", c * tint)
+			mi.set_surface_override_material(si, t)
 
 
 ## Griff der Axt für [param level] (0..2): leicht geschwungener Stiel mit Maserung und

@@ -292,12 +292,41 @@ func test_migrate_v0_to_current() -> void:
 	assert_eq(_f(_g(m, "felled")), 12345.0)
 	assert_eq(_d(_g(m, "bought")), {"p1": 12, "p2": 3})
 	assert_eq(_a(_g(m, "upgrades")), ["p1_m1", "price"], "nur gekaufte, sortiert")
-	assert_eq(_i(_g(m, "tool_level")), 1)
+	assert_eq(_i(_g(m, "tool_level")), 1 + SaveCodec.TOOL_LADDER_SHIFT_V5, "v5: Leiter verlängert")
 	assert_eq(_f(_g(m, "play_time_s")), 99.5)
 	assert_eq(_f(_g(m, "last_saved_unix")), 1_790_000_000.0)
 	for old: String in ["money", "trees", "units", "upgrades_bought", "tool", "playtime"]:
 		assert_false(m.has(old), "altes Feld %s entfernt" % old)
 	assert_false(V0_SAVE.has("version"), "Original unverändert")
+
+
+## M5.6b: Alte Stände behalten ihr Werkzeug (rostige Axt bleibt rostige Axt usw.).
+func test_migrate_v4_to_v5_keeps_the_tool() -> void:
+	var defs: Defs = Defs.load_file()
+	var names: PackedStringArray = ["rusty_axe", "axe", "splitting_axe", "chainsaw"]
+	for old: int in 4:
+		var m: Dictionary = SaveCodec.migrate({"version": 4, "tool_level": old, "felled": 9.0})
+		assert_eq(_i(_g(m, "version")), GameState.SAVE_VERSION)
+		var lvl: int = _i(_g(m, "tool_level"))
+		assert_eq(defs.tools[lvl].id, names[old], "alte Stufe %d" % old)
+	for pair: Array in [
+		[-1, "rusty_axe"], [-5.5, "rusty_axe"], [99, "chainsaw"], [1e12, "chainsaw"]
+	]:
+		var mm: Dictionary = SaveCodec.migrate({"version": 4, "tool_level": pair[0]})
+		assert_eq(defs.tools[_i(_g(mm, "tool_level"))].id, pair[1] as String, str(pair[0]))
+	var none: Dictionary = SaveCodec.migrate({"version": 4, "felled": 9.0})
+	assert_false(none.has("tool_level"), "fehlt weiter: Neues-Spiel-Wert")
+	var junk: Dictionary = SaveCodec.migrate({"version": 4, "tool_level": "Axt"})
+	assert_eq(str(junk["tool_level"]), "Axt", "Unsinn bleibt (GameState fällt auf 0 zurück)")
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(
+		'{"version": 4, "tool_level": 3, "felled": 10}', defs
+	)
+	assert_true(r.ok, r.error)
+	assert_true(r.migrated)
+	assert_eq(defs.tools[r.state.tool_level].id, "chainsaw", "Motorsäge wird Kettensäge")
+	var fresh: GameState = GameState.new_game(defs)
+	assert_eq(fresh.tool_level, 0, "neues Spiel mit dem Zahnstocher")
+	assert_eq(fresh.capital, 0.0, "und ohne Startkapital")
 
 
 func test_decode_v0_save_text() -> void:
@@ -315,7 +344,7 @@ func test_decode_v0_save_text() -> void:
 	assert_true(s.has_upgrade("p1_m1"))
 	assert_true(s.has_upgrade("price"))
 	assert_false(s.has_upgrade("global"))
-	assert_eq(s.tool_level, 1)
+	assert_eq(s.tool_level, defs.tools.size() - 1, "verschoben und auf die Leiter begrenzt")
 	assert_eq(s.last_saved_unix, 1_790_000_000.0, "Speicherzeit aus v0 übernommen")
 	assert_eq(s.inspector_next_s, defs.inspector.interval_min_s, "v0 kannte keine Ereignisse")
 	assert_eq(s.resistance_next_s, defs.resistance.first_after_s)

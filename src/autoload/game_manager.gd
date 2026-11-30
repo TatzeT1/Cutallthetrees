@@ -12,7 +12,8 @@ extends Node
 ## Alle Signale unten (außer [signal session_started], [signal ticked] und [signal saved])
 ## entstehen aus genau einem Ereignistyp des Cores ([method dispatch_events]).
 ##
-## Startet NICHT von selbst: Die Hauptszene ruft [method ensure_started]. So laden
+## Startet NICHT von selbst: Das Hauptmenü ([App], M5.6b) ruft [method start_player_slot], eine
+## allein gestartete Spielszene [method ensure_started]. So laden
 ## GUT-Tests, der Balancing-Simulator und Werkzeuge (die das Autoload ebenfalls bekommen)
 ## nie den Spielstand des Spielers. Werkzeuge rufen [method start_new] mit persist = false.
 
@@ -141,8 +142,7 @@ func _process(_delta: float) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED:
-			save_now()
-			log_telemetry(TelemetryLog.EV_STOP)
+			shutdown()
 		NOTIFICATION_TRANSLATION_CHANGED:
 			number_format.set_locale(TranslationServer.get_locale())
 
@@ -173,6 +173,42 @@ func _ensure_installation_id() -> void:
 	installation_id = "p-" + Crypto.new().generate_random_bytes(6).hex_encode()
 	cfg.set_value("player", "id", installation_id)
 	cfg.save(settings_path)
+
+
+## Hauptmenü (M5.6b): Partie des Spielers auf Platz [param slot] laden bzw. dort neu beginnen
+## ([param fresh] = true überschreibt den Platz; die Warnung davor zeigt das Menü). Eine noch
+## laufende Partie des Spielers wird vorher gesichert. Liefert false bei ungültigem Platz.
+func start_player_slot(slot: int, fresh: bool) -> bool:
+	if not SaveSlots.is_valid(slot) or not _load_defs():
+		return false
+	if session != null and player_game:
+		save_now()
+	SaveManager.prepare_player_slots(settings_path)
+	_ensure_installation_id()
+	SaveManager.use_slot(slot)
+	SaveManager.remember_slot(settings_path)
+	if fresh:
+		SaveManager.slots.delete(slot)
+	_player_suspended = false
+	return start_from_save()
+
+
+## Zurück ins Hauptmenü (M5.6b): sichert die Partie des Spielers, schreibt das Telemetrie-Ende
+## und beendet die Partie (danach läuft keine Simulation mehr, siehe [method stop]).
+func leave_to_menu() -> void:
+	shutdown("menu")
+	stop()
+
+
+## Vor dem Beenden bzw. dem Wechsel ins Hauptmenü: sichern und das Telemetrie-Ende schreiben.
+func shutdown(reason: String = "") -> void:
+	save_now()
+	log_telemetry(TelemetryLog.EV_STOP, reason)
+
+
+## Spieldaten laden, falls noch nicht geschehen (Hauptmenü braucht sie für die Platz-Infos).
+func ensure_defs() -> bool:
+	return _load_defs()
 
 
 ## Wechselt auf Spielstand-Platz [param slot] (Konzept 0c.6): die laufende Partie wird gesichert,
