@@ -1,7 +1,8 @@
 class_name TitleScreen
 extends Control
-## Hauptmenü beim Start (M5.6b): Titelbild (`assets/ui/backgrounds/title_bg.jpg`, langsamer
-## Kameraschwenk), Schriftzug, sechs Knöpfe im Cartoon-Stil ([MenuStyle]):
+## Hauptmenü beim Start (M5.6b): Titelbild (eines von fünf aus `assets/ui/backgrounds/`, zufällig
+## gewählt, langsamer Kameraschwenk; der Ladebildschirm würfelt neu), Schriftzug, sechs Knöpfe
+## im Cartoon-Stil ([MenuStyle]):
 ## - Neues Spiel: Platz wählen ([SaveSlotsPanel] Ansicht NEW, warnt vor dem Überschreiben),
 ## - Spiel laden: Spielstand-Plätze mit Datum und Fortschritt (Ansicht LOAD, Löschen möglich),
 ## - Spiel beitreten: sichtbar, aber ausgegraut mit dem Hinweis „ab Koop-Update“ (Funktion M6.5),
@@ -15,7 +16,14 @@ extends Control
 signal start_requested(slot: int, fresh: bool)
 signal quit_requested
 
-const BG_PATH: String = "res://assets/ui/backgrounds/title_bg.jpg"
+## Hintergründe für Hauptmenü und Ladebildschirm; jede Anzeige wählt zufällig eines davon.
+const BG_PATHS: Array[String] = [
+	"res://assets/ui/backgrounds/title_bg.jpg",
+	"res://assets/ui/backgrounds/bg_night.jpg",
+	"res://assets/ui/backgrounds/bg_factory.jpg",
+	"res://assets/ui/backgrounds/bg_aerial.jpg",
+	"res://assets/ui/backgrounds/bg_boardroom.jpg",
+]
 const PANEL_WIDTH: float = 430.0
 ## Kameraschwenk über das Titelbild: Periode (s) und Zoom-Bereich.
 const PAN_PERIOD_S: float = 48.0
@@ -31,7 +39,11 @@ var pan_time: float = 0.0
 ## false: der Schwenk steht (Screenshots).
 var animate: bool = true
 
+## Index in [constant BG_PATHS] des gezeigten Hintergrunds.
+var bg_index: int = 0
+
 var _bg: TextureRect
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _title: Label
 var _tagline: Label
 var _menu_box: Control
@@ -49,7 +61,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_bg = TextureRect.new()
 	_bg.name = "Background"
-	_bg.texture = ToonTheme.ui_texture(BG_PATH)
+	_rng.randomize()
+	set_background(_rng.randi_range(0, BG_PATHS.size() - 1))
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -156,7 +169,19 @@ func subpage_open() -> bool:
 ## Zeigt „Akten werden angelegt …“, bis die Spielszene steht.
 func show_loading() -> void:
 	slots_panel.visible = false
+	set_background(random_other_background())
 	_loading.visible = true
+
+
+## Zeigt den Hintergrund [param index] aus [constant BG_PATHS] (Screenshots setzen ihn fest).
+func set_background(index: int) -> void:
+	bg_index = posmod(index, BG_PATHS.size())
+	_bg.texture = ToonTheme.ui_texture(BG_PATHS[bg_index])
+
+
+## Ein zufälliger Hintergrund, der nicht der gerade gezeigte ist.
+func random_other_background() -> int:
+	return posmod(bg_index + _rng.randi_range(1, BG_PATHS.size() - 1), BG_PATHS.size())
 
 
 func hide_loading() -> void:
@@ -219,12 +244,12 @@ func _build_title() -> void:
 	box.add_theme_constant_override("separation", -6)
 	box.anchor_left = 0.5
 	box.anchor_right = 0.5
-	box.offset_left = -520.0
-	box.offset_right = 520.0
+	box.offset_left = -620.0
+	box.offset_right = 620.0
 	box.offset_top = 34.0
 	box.offset_bottom = 230.0
 	add_child(box)
-	_title = MenuStyle.label(124, COLOR_TITLE, 700)
+	_title = MenuStyle.label(96, COLOR_TITLE, 700)
 	_title.name = "Title"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_color_override("font_outline_color", MenuStyle.COLOR_INK)

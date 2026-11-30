@@ -595,7 +595,7 @@ LICENSE_MUSIC_INTRO,"Musik von Kevin MacLeod (incompetech.com) unter Creative Co
 LICENSE_ENGINE_INTRO,Dieses Spiel wurde mit der Godot Engine (%s) erstellt. Godot steht unter der MIT-Lizenz:,This game was made with the Godot Engine (%s). Godot is licensed under the MIT license:
 LICENSE_THIRD_PARTY_INTRO,Die Godot Engine enthält Komponenten Dritter. Urheber und Lizenzen:,The Godot Engine contains third-party components. Copyright holders and licenses:
 LICENSE_OWN_TITLE,"Icons, prozedurale Modelle und Shader, synthetisierte Klänge (Klick, Tablet, Kasse, Erfolg, Gong)","Icons, procedural models and shaders, synthesised sounds (click, tablet, till, success, gong)"
-LICENSE_OWN_AUTHOR,KAHLSCHLAG-Projekt,CLEARCUT project
+LICENSE_OWN_AUTHOR,Projekt „Cut All the Trees“,Cut All the Trees project
 LICENSE_BACK,Zurück,Back
 LICENSE_UI_ART_TITLE,"Skill-Icons, HUD-Rahmen und Hintergründe","Skill icons, HUD frames and backgrounds"
 LICENSE_UI_ART_AUTHOR,"Projektinhaber, mit einem Bildgenerator erstellt","Project owner, made with an image generator"
@@ -764,7 +764,7 @@ PAUSE_MAIN_MENU,Zum Hauptmenü,Main menu
 PAUSE_QUIT,Beenden,Quit
 PAUSE_SAVED,"Abgeheftet in Geschäftsjahr %d, %02d:%02d Uhr.",Filed under fiscal year %d at %02d:%02d.
 PAUSE_SAVE_FAILED,Ablage fehlgeschlagen. Die Rechtsabteilung prüft.,Filing failed. Legal is looking into it.
-TITLE_GAME,KAHLSCHLAG,KAHLSCHLAG
+TITLE_GAME,CUT ALL THE TREES,CUT ALL THE TREES
 TITLE_TAGLINE,390 Milliarden Bäume. Ein Geschäftsmodell.,390 billion trees. One business plan.
 TITLE_NEW_GAME,Neues Spiel,New game
 TITLE_LOAD_GAME,Spiel laden,Load game
