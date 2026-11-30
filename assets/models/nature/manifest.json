@@ -1,0 +1,1548 @@
+{
+ "generated_by": "scripts/blender/jungle_kit.py",
+ "license": "CC0",
+ "palette": "jungle_palette (256x256, in jedes GLB eingebettet; leaf_*/bark_* = Farben der Regenwald-Baeume)",
+ "axes": "Koordinaten in Godot-Achsen (Y oben). Front der Modelle = Godot -Z (Blender +Y). Meter.",
+ "origin": "bottom_center (Ausnahmen stehen in note)",
+ "materials": {
+  "jungle_palette": "Palettentextur, UV je Flaeche auf Zellmitte (Nearest-Filter).",
+  "water_flow": "Wasserband/-flaeche: UV.x quer 0..1, UV.y waechst in Fliessrichtung, 2,5 m = 1,0; Fall-Segmente haben ganzzahlige V-Laengen (nahtlos stapelbar). Scroll: texture(tex, UV - vec2(0.0, TIME * speed)).",
+  "mist": "Nebel-Karte, Alpha-Blend, beidseitig, UV 0..1 je Quad."
+ },
+ "budgets": {
+  "rock": 600,
+  "cliff": 1500,
+  "deco": 400,
+  "giant": 4000,
+  "giant_mid": 1000,
+  "giant_far": 150,
+  "water_set": 1500
+ },
+ "models": {
+  "rock_boulder_a": {
+   "file": "rock_boulder_a.glb",
+   "category": "rock",
+   "tris": 80,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    0.46,
+    0.52,
+    0.54
+   ],
+   "min_xyz": [
+    -0.242,
+    -0.022,
+    -0.3
+   ],
+   "max_xyz": [
+    0.22,
+    0.498,
+    0.241
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "rock_boulder_a": {
+     "tris": 80,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Felsbrocken ca. 0.5 m"
+  },
+  "rock_boulder_b": {
+   "file": "rock_boulder_b.glb",
+   "category": "rock",
+   "tris": 80,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    1.03,
+    0.99,
+    1.03
+   ],
+   "min_xyz": [
+    -0.523,
+    -0.042,
+    -0.504
+   ],
+   "max_xyz": [
+    0.508,
+    0.952,
+    0.526
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "rock_boulder_b": {
+     "tris": 80,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Felsbrocken ca. 1.0 m"
+  },
+  "rock_boulder_c": {
+   "file": "rock_boulder_c.glb",
+   "category": "rock",
+   "tris": 320,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    1.6,
+    1.41,
+    1.56
+   ],
+   "min_xyz": [
+    -0.808,
+    -0.058,
+    -0.884
+   ],
+   "max_xyz": [
+    0.792,
+    1.354,
+    0.674
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "rock_boulder_c": {
+     "tris": 320,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Felsbrocken ca. 1.5 m"
+  },
+  "rock_boulder_d": {
+   "file": "rock_boulder_d.glb",
+   "category": "rock",
+   "tris": 400,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    2.61,
+    2.48,
+    2.2
+   ],
+   "min_xyz": [
+    -1.054,
+    -0.101,
+    -1.131
+   ],
+   "max_xyz": [
+    1.561,
+    2.38,
+    1.07
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "rock_boulder_d": {
+     "tris": 400,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Felsbrocken ca. 2.1 m"
+  },
+  "rock_boulder_e": {
+   "file": "rock_boulder_e.glb",
+   "category": "rock",
+   "tris": 400,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    3.21,
+    2.31,
+    3.13
+   ],
+   "min_xyz": [
+    -1.181,
+    -0.092,
+    -1.567
+   ],
+   "max_xyz": [
+    2.026,
+    2.218,
+    1.567
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "rock_boulder_e": {
+     "tris": 400,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Felsbrocken ca. 2.8 m"
+  },
+  "rock_boulder_f": {
+   "file": "rock_boulder_f.glb",
+   "category": "rock",
+   "tris": 400,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    4.02,
+    3.64,
+    3.97
+   ],
+   "min_xyz": [
+    -1.531,
+    -0.153,
+    -1.987
+   ],
+   "max_xyz": [
+    2.489,
+    3.492,
+    1.984
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "rock_boulder_f": {
+     "tris": 400,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Felsbrocken ca. 3.4 m"
+  },
+  "cliff_6": {
+   "file": "cliff_6.glb",
+   "category": "cliff",
+   "tris": 538,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    8.0,
+    7.07,
+    5.25
+   ],
+   "min_xyz": [
+    -4.0,
+    0.0,
+    -0.154
+   ],
+   "max_xyz": [
+    4.0,
+    7.074,
+    5.1
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "tile_left": [
+     -4,
+     0,
+     0
+    ],
+    "tile_right": [
+     4,
+     0,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "cliff_6": {
+     "tris": 538,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Klippe 8 m breit, 6 m hoch, Front +Y (Godot -Z), kachelbar entlang X"
+  },
+  "cliff_12": {
+   "file": "cliff_12.glb",
+   "category": "cliff",
+   "tris": 776,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    8.0,
+    13.09,
+    6.09
+   ],
+   "min_xyz": [
+    -4.0,
+    0.0,
+    -0.391
+   ],
+   "max_xyz": [
+    4.0,
+    13.091,
+    5.7
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "tile_left": [
+     -4,
+     0,
+     0
+    ],
+    "tile_right": [
+     4,
+     0,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "cliff_12": {
+     "tris": 776,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Klippe 8 m breit, 12 m hoch, Front +Y (Godot -Z), kachelbar entlang X"
+  },
+  "cliff_12_b": {
+   "file": "cliff_12_b.glb",
+   "category": "cliff",
+   "tris": 776,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    8.0,
+    13.11,
+    6.0
+   ],
+   "min_xyz": [
+    -4.0,
+    0.0,
+    -0.296
+   ],
+   "max_xyz": [
+    4.0,
+    13.106,
+    5.7
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "tile_left": [
+     -4,
+     0,
+     0
+    ],
+    "tile_right": [
+     4,
+     0,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "cliff_12_b": {
+     "tris": 776,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Klippe 8 m breit, 12 m hoch, Front +Y (Godot -Z), kachelbar entlang X"
+  },
+  "cliff_20": {
+   "file": "cliff_20.glb",
+   "category": "cliff",
+   "tris": 1150,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    8.0,
+    21.1,
+    6.9
+   ],
+   "min_xyz": [
+    -4.0,
+    0.0,
+    -0.404
+   ],
+   "max_xyz": [
+    4.0,
+    21.099,
+    6.5
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "tile_left": [
+     -4,
+     0,
+     0
+    ],
+    "tile_right": [
+     4,
+     0,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "cliff_20": {
+     "tris": 1150,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Klippe 8 m breit, 20 m hoch, Front +Y (Godot -Z), kachelbar entlang X"
+  },
+  "rock_arch_a": {
+   "file": "rock_arch_a.glb",
+   "category": "rock",
+   "tris": 340,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    12.22,
+    8.07,
+    4.62
+   ],
+   "min_xyz": [
+    -6.041,
+    -0.564,
+    -2.893
+   ],
+   "max_xyz": [
+    6.182,
+    7.51,
+    1.726
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "rock_arch_a": {
+     "tris": 340,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Felsbogen, Spannweite 8.0 m, Durchgang entlang Y"
+  },
+  "rock_arch_b": {
+   "file": "rock_arch_b.glb",
+   "category": "rock",
+   "tris": 436,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    20.21,
+    13.62,
+    6.33
+   ],
+   "min_xyz": [
+    -9.76,
+    -0.667,
+    -3.314
+   ],
+   "max_xyz": [
+    10.454,
+    12.954,
+    3.015
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "rock_arch_b": {
+     "tris": 436,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Felsbogen, Spannweite 14.0 m, Durchgang entlang Y"
+  },
+  "karst_needle_15": {
+   "file": "karst_needle_15.glb",
+   "category": "rock",
+   "tris": 476,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    9.93,
+    17.0,
+    9.48
+   ],
+   "min_xyz": [
+    -5.213,
+    -1.082,
+    -4.749
+   ],
+   "max_xyz": [
+    4.719,
+    15.917,
+    4.734
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "karst_needle_15": {
+     "tris": 476,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Karst-Felsnadel 15 m"
+  },
+  "karst_needle_25": {
+   "file": "karst_needle_25.glb",
+   "category": "rock",
+   "tris": 476,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    15.32,
+    26.99,
+    13.94
+   ],
+   "min_xyz": [
+    -7.845,
+    -0.698,
+    -7.177
+   ],
+   "max_xyz": [
+    7.474,
+    26.294,
+    6.766
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "karst_needle_25": {
+     "tris": 476,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Karst-Felsnadel 25 m"
+  },
+  "karst_needle_40": {
+   "file": "karst_needle_40.glb",
+   "category": "rock",
+   "tris": 496,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    18.48,
+    42.96,
+    18.28
+   ],
+   "min_xyz": [
+    -9.336,
+    -0.862,
+    -9.387
+   ],
+   "max_xyz": [
+    9.147,
+    42.094,
+    8.896
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "karst_needle_40": {
+     "tris": 496,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Karst-Felsnadel 40 m"
+  },
+  "waterfall_edge": {
+   "file": "waterfall_edge.glb",
+   "category": "water_set",
+   "tris": 696,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    8.0,
+    2.6,
+    6.45
+   ],
+   "min_xyz": [
+    -4.0,
+    0.0,
+    -0.45
+   ],
+   "max_xyz": [
+    4.0,
+    2.596,
+    6.0
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "water_top": [
+     0,
+     1.0,
+     6
+    ],
+    "water_bottom": [
+     0,
+     0,
+     -0.45
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "waterfall_edge": {
+     "tris": 632,
+     "material": "jungle_palette"
+    },
+    "waterfall_edge_water": {
+     "tris": 64,
+     "material": "water_flow"
+    }
+   },
+   "note": "Abbruchkante: Flussrinne (Zulauf von -Y/Godot +Z) kippt ueber die Kante. water_bottom auf water_top des obersten Fall-Segments setzen."
+  },
+  "waterfall_fall_5": {
+   "file": "waterfall_fall_5.glb",
+   "category": "water_set",
+   "tris": 650,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    8.0,
+    6.11,
+    6.28
+   ],
+   "min_xyz": [
+    -4.0,
+    -0.04,
+    -1.28
+   ],
+   "max_xyz": [
+    4.0,
+    6.069,
+    5.0
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "water_top": [
+     0,
+     5,
+     -0.45
+    ],
+    "water_bottom": [
+     0,
+     0,
+     -0.45
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "waterfall_fall_5": {
+     "tris": 610,
+     "material": "jungle_palette"
+    },
+    "waterfall_fall_5_water": {
+     "tris": 40,
+     "material": "water_flow"
+    }
+   },
+   "note": "Fall-Segment 5 m (8 m breit, kachelbar mit den Klippen, stapelbar: water_bottom des oberen auf water_top des unteren). Wasserband als eigenes Mesh, Material water_flow."
+  },
+  "waterfall_fall_10": {
+   "file": "waterfall_fall_10.glb",
+   "category": "water_set",
+   "tris": 928,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    8.0,
+    11.13,
+    6.67
+   ],
+   "min_xyz": [
+    -4.0,
+    -0.04,
+    -1.169
+   ],
+   "max_xyz": [
+    4.0,
+    11.088,
+    5.5
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "water_top": [
+     0,
+     10,
+     -0.45
+    ],
+    "water_bottom": [
+     0,
+     0,
+     -0.45
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "waterfall_fall_10": {
+     "tris": 848,
+     "material": "jungle_palette"
+    },
+    "waterfall_fall_10_water": {
+     "tris": 80,
+     "material": "water_flow"
+    }
+   },
+   "note": "Fall-Segment 10 m (8 m breit, kachelbar mit den Klippen, stapelbar: water_bottom des oberen auf water_top des unteren). Wasserband als eigenes Mesh, Material water_flow."
+  },
+  "waterfall_fall_20": {
+   "file": "waterfall_fall_20.glb",
+   "category": "water_set",
+   "tris": 1450,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    8.0,
+    21.14,
+    7.7
+   ],
+   "min_xyz": [
+    -4.0,
+    -0.04,
+    -1.197
+   ],
+   "max_xyz": [
+    4.0,
+    21.095,
+    6.5
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "water_top": [
+     0,
+     20,
+     -0.45
+    ],
+    "water_bottom": [
+     0,
+     0,
+     -0.45
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "waterfall_fall_20": {
+     "tris": 1290,
+     "material": "jungle_palette"
+    },
+    "waterfall_fall_20_water": {
+     "tris": 160,
+     "material": "water_flow"
+    }
+   },
+   "note": "Fall-Segment 20 m (8 m breit, kachelbar mit den Klippen, stapelbar: water_bottom des oberen auf water_top des unteren). Wasserband als eigenes Mesh, Material water_flow."
+  },
+  "waterfall_pool": {
+   "file": "waterfall_pool.glb",
+   "category": "water_set",
+   "tris": 1024,
+   "budget": 1500,
+   "ok": true,
+   "size_xyz": [
+    12.76,
+    2.48,
+    13.76
+   ],
+   "min_xyz": [
+    -6.169,
+    0.0,
+    -6.6
+   ],
+   "max_xyz": [
+    6.592,
+    2.479,
+    7.162
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "water_in": [
+     0,
+     0.45,
+     4.2
+    ],
+    "water_out": [
+     0,
+     0.42,
+     -6.6
+    ],
+    "water_level": [
+     0,
+     0.45,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "waterfall_pool": {
+     "tris": 1010,
+     "material": "jungle_palette"
+    },
+    "waterfall_pool_water": {
+     "tris": 14,
+     "material": "water_flow"
+    }
+   },
+   "note": "Gischt-Becken, Radius ~5,6 m. water_bottom des untersten Fall-Segments auf water_in setzen; Abfluss nach +Y (Godot -Z) bei water_out. Wasserflaeche als eigenes Mesh (water_flow)."
+  },
+  "mist_cards": {
+   "file": "mist_cards.glb",
+   "category": "deco",
+   "tris": 8,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    10.0,
+    5.0,
+    7.0
+   ],
+   "min_xyz": [
+    -5.0,
+    0.0,
+    -4.0
+   ],
+   "max_xyz": [
+    5.0,
+    5.0,
+    3.0
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "mist_cards": {
+     "tris": 8,
+     "material": "mist"
+    }
+   },
+   "note": "Nebel-Karten: 3 senkrechte, gekreuzte Quads + 1 liegendes, je UV 0..1, Material mist (Alpha-Blend, beidseitig). Am Fuss eines Wasserfalls platzieren; im Spiel gern durch einen Billboard-/Fade-Shader ersetzen."
+  },
+  "rapids_stones": {
+   "file": "rapids_stones.glb",
+   "category": "rock",
+   "tris": 545,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    5.88,
+    1.16,
+    4.08
+   ],
+   "min_xyz": [
+    -2.898,
+    0.0,
+    -2.18
+   ],
+   "max_xyz": [
+    2.977,
+    1.163,
+    1.895
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "water_level": [
+     0,
+     0.5,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "rapids_stones": {
+     "tris": 545,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Stromschnellen-Steine mit Gischtkragen und Kielwasser nach +Y (stromab = Godot -Z). Ursprung = Flussbett, Wasserspiegel bei water_level (0,5 m)."
+  },
+  "river_pebbles": {
+   "file": "river_pebbles.glb",
+   "category": "rock",
+   "tris": 520,
+   "budget": 600,
+   "ok": true,
+   "size_xyz": [
+    4.6,
+    0.3,
+    2.24
+   ],
+   "min_xyz": [
+    -2.166,
+    -0.051,
+    -1.25
+   ],
+   "max_xyz": [
+    2.432,
+    0.252,
+    0.989
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "river_pebbles": {
+     "tris": 520,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Flussufer-Kiesel, Streufeld ca. 5 x 2,6 m"
+  },
+  "log_bridge": {
+   "file": "log_bridge.glb",
+   "category": "deco",
+   "tris": 209,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    12.86,
+    3.55,
+    3.56
+   ],
+   "min_xyz": [
+    -6.745,
+    -1.222,
+    -1.776
+   ],
+   "max_xyz": [
+    6.11,
+    2.332,
+    1.783
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "walk_a": [
+     -5.4,
+     1.12,
+     0
+    ],
+    "walk_b": [
+     5.4,
+     0.86,
+     -0.05
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "log_bridge": {
+     "tris": 209,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Umgestuerzter Baumstamm als Bruecke, 12,7 m lang entlang X; begehbare Oberkante zwischen walk_a und walk_b."
+  },
+  "liana_curtain_4": {
+   "file": "liana_curtain_4.glb",
+   "category": "deco",
+   "tris": 228,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    3.74,
+    4.52,
+    1.04
+   ],
+   "min_xyz": [
+    -1.823,
+    0.0,
+    -0.639
+   ],
+   "max_xyz": [
+    1.914,
+    4.519,
+    0.404
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "hang_point": [
+     0,
+     4.396,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "liana_curtain_4": {
+     "tris": 228,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Lianen-Vorhang ~4 m. Ursprung unten mittig; zum Aufhaengen hang_point an den Ast setzen."
+  },
+  "liana_curtain_8": {
+   "file": "liana_curtain_8.glb",
+   "category": "deco",
+   "tris": 348,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    3.92,
+    8.01,
+    1.04
+   ],
+   "min_xyz": [
+    -1.823,
+    0.0,
+    -0.568
+   ],
+   "max_xyz": [
+    2.095,
+    8.011,
+    0.469
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "hang_point": [
+     0,
+     7.888,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "liana_curtain_8": {
+     "tris": 348,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Lianen-Vorhang ~8 m. Ursprung unten mittig; zum Aufhaengen hang_point an den Ast setzen."
+  },
+  "liana_curtain_14": {
+   "file": "liana_curtain_14.glb",
+   "category": "deco",
+   "tris": 354,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    3.73,
+    14.32,
+    1.05
+   ],
+   "min_xyz": [
+    -1.823,
+    0.0,
+    -0.591
+   ],
+   "max_xyz": [
+    1.902,
+    14.316,
+    0.462
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "hang_point": [
+     0,
+     14.193,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "liana_curtain_14": {
+     "tris": 354,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Lianen-Vorhang ~14 m. Ursprung unten mittig; zum Aufhaengen hang_point an den Ast setzen."
+  },
+  "strangler_fig": {
+   "file": "strangler_fig.glb",
+   "category": "deco",
+   "tris": 349,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    3.54,
+    11.05,
+    3.37
+   ],
+   "min_xyz": [
+    -1.678,
+    -0.572,
+    -1.577
+   ],
+   "max_xyz": [
+    1.86,
+    10.479,
+    1.794
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "strangler_fig": {
+     "tris": 349,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Wuergefeige: helles Wurzelnetz um einen alten Wirtsstamm, ~10 m"
+  },
+  "kapok_giant": {
+   "file": "kapok_giant.glb",
+   "category": "giant",
+   "tris": 3001,
+   "budget": 4000,
+   "ok": true,
+   "size_xyz": [
+    37.86,
+    54.26,
+    35.14
+   ],
+   "min_xyz": [
+    -18.559,
+    -0.2,
+    -17.741
+   ],
+   "max_xyz": [
+    19.298,
+    54.056,
+    17.399
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "kapok_giant": {
+     "tris": 3001,
+     "material": "jungle_palette"
+    }
+   },
+   "lods": {
+    "mid": "kapok_giant_mid.glb",
+    "far": "kapok_giant_far.glb"
+   },
+   "note": "Brettwurzel-Riesenbaum (Kapok-artig) ~54 m mit Schirmkrone ~38 m; LODs _mid/_far"
+  },
+  "kapok_giant_mid": {
+   "file": "kapok_giant_mid.glb",
+   "category": "giant_mid",
+   "tris": 860,
+   "budget": 1000,
+   "ok": true,
+   "size_xyz": [
+    36.98,
+    54.25,
+    35.37
+   ],
+   "min_xyz": [
+    -17.951,
+    -0.2,
+    -18.101
+   ],
+   "max_xyz": [
+    19.032,
+    54.052,
+    17.268
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "kapok_giant_mid": {
+     "tris": 860,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "LOD mittel von kapok_giant"
+  },
+  "kapok_giant_far": {
+   "file": "kapok_giant_far.glb",
+   "category": "giant_far",
+   "tris": 112,
+   "budget": 150,
+   "ok": true,
+   "size_xyz": [
+    40.05,
+    53.58,
+    32.94
+   ],
+   "min_xyz": [
+    -19.992,
+    -0.2,
+    -16.735
+   ],
+   "max_xyz": [
+    20.06,
+    53.385,
+    16.203
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "kapok_giant_far": {
+     "tris": 112,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "LOD fern von kapok_giant"
+  },
+  "heliconia": {
+   "file": "heliconia.glb",
+   "category": "deco",
+   "tris": 228,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    2.18,
+    1.81,
+    2.3
+   ],
+   "min_xyz": [
+    -0.939,
+    -0.007,
+    -1.136
+   ],
+   "max_xyz": [
+    1.242,
+    1.803,
+    1.169
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "heliconia": {
+     "tris": 228,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Helikonie mit Paddelblaettern und rot-gelben Zickzack-Bluetenstaenden, ~1,9 m"
+  },
+  "monstera_clump": {
+   "file": "monstera_clump.glb",
+   "category": "deco",
+   "tris": 294,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    3.09,
+    1.17,
+    3.01
+   ],
+   "min_xyz": [
+    -1.44,
+    -0.015,
+    -1.48
+   ],
+   "max_xyz": [
+    1.649,
+    1.153,
+    1.535
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "monstera_clump": {
+     "tris": 294,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Monstera-artige Riesenblaetter, Busch ~3 m breit"
+  },
+  "banana_plant": {
+   "file": "banana_plant.glb",
+   "category": "deco",
+   "tris": 269,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    3.84,
+    3.42,
+    4.0
+   ],
+   "min_xyz": [
+    -1.824,
+    -0.008,
+    -2.158
+   ],
+   "max_xyz": [
+    2.018,
+    3.408,
+    1.842
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "banana_plant": {
+     "tris": 269,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Bananen-artige Staude, ~3,5 m"
+  },
+  "bamboo_group": {
+   "file": "bamboo_group.glb",
+   "category": "deco",
+   "tris": 384,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    2.89,
+    9.51,
+    3.38
+   ],
+   "min_xyz": [
+    -1.588,
+    -0.053,
+    -1.585
+   ],
+   "max_xyz": [
+    1.301,
+    9.452,
+    1.79
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "bamboo_group": {
+     "tris": 384,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Bambusgruppe, 8 Halme bis ~9,5 m"
+  },
+  "moss_cushion": {
+   "file": "moss_cushion.glb",
+   "category": "deco",
+   "tris": 272,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    2.9,
+    0.54,
+    1.8
+   ],
+   "min_xyz": [
+    -1.337,
+    -0.02,
+    -0.946
+   ],
+   "max_xyz": [
+    1.562,
+    0.52,
+    0.858
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "moss_cushion": {
+     "tris": 272,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Moospolster, ~2,6 m"
+  },
+  "deadwood_mushrooms": {
+   "file": "deadwood_mushrooms.glb",
+   "category": "deco",
+   "tris": 202,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    3.24,
+    0.73,
+    1.51
+   ],
+   "min_xyz": [
+    -1.619,
+    -0.058,
+    -0.83
+   ],
+   "max_xyz": [
+    1.618,
+    0.675,
+    0.68
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "deadwood_mushrooms": {
+     "tris": 202,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Totholz mit Baumpilzen und kleinen Pilzen, 3,4 m"
+  },
+  "termite_mound": {
+   "file": "termite_mound.glb",
+   "category": "deco",
+   "tris": 338,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    2.39,
+    2.92,
+    2.18
+   ],
+   "min_xyz": [
+    -1.229,
+    -0.199,
+    -1.096
+   ],
+   "max_xyz": [
+    1.162,
+    2.725,
+    1.087
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "termite_mound": {
+     "tris": 338,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Termitenhuegel aus rotem Lehm, ~2,8 m"
+  },
+  "mangrove_roots": {
+   "file": "mangrove_roots.glb",
+   "category": "deco",
+   "tris": 246,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    4.73,
+    6.07,
+    4.12
+   ],
+   "min_xyz": [
+    -2.51,
+    -0.175,
+    -2.24
+   ],
+   "max_xyz": [
+    2.219,
+    5.899,
+    1.876
+   ],
+   "origin": "bottom_center",
+   "empties": {},
+   "actions": [],
+   "meshes": {
+    "mangrove_roots": {
+     "tris": 246,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Mangrove mit Stelzwurzeln fuers Ufer; z=0 = Schlamm/Wasserlinie"
+  },
+  "ara_branch": {
+   "file": "ara_branch.glb",
+   "category": "deco",
+   "tris": 305,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    1.36,
+    1.07,
+    0.37
+   ],
+   "min_xyz": [
+    -0.678,
+    0.0,
+    -0.204
+   ],
+   "max_xyz": [
+    0.678,
+    1.07,
+    0.163
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "perch": [
+     0,
+     0.55,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "ara_branch": {
+     "tris": 305,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Ara auf Aststueck (sitzt ruhig, ohne Animation). perch = Astmitte zum Andocken an Baum-Aeste."
+  },
+  "toucan_branch": {
+   "file": "toucan_branch.glb",
+   "category": "deco",
+   "tris": 315,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    1.19,
+    0.69,
+    0.48
+   ],
+   "min_xyz": [
+    -0.594,
+    0.0,
+    -0.345
+   ],
+   "max_xyz": [
+    0.594,
+    0.69,
+    0.13
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "perch": [
+     0,
+     0.22,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "toucan_branch": {
+     "tris": 315,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Tukan auf Aststueck (ruhend, ohne Animation). perch = Astmitte."
+  },
+  "sloth_hanging": {
+   "file": "sloth_hanging.glb",
+   "category": "deco",
+   "tris": 332,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    1.63,
+    0.65,
+    0.37
+   ],
+   "min_xyz": [
+    -0.815,
+    0.0,
+    -0.196
+   ],
+   "max_xyz": [
+    0.811,
+    0.65,
+    0.17
+   ],
+   "origin": "bottom_center",
+   "empties": {
+    "branch": [
+     0,
+     0.54,
+     0
+    ]
+   },
+   "actions": [],
+   "meshes": {
+    "sloth_hanging": {
+     "tris": 332,
+     "material": "jungle_palette"
+    }
+   },
+   "note": "Faultier haengt entspannt am Aststueck, Gesicht nach +Y (Godot -Z). branch = Astmitte."
+  }
+ }
+}
