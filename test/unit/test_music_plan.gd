@@ -112,3 +112,20 @@ func test_must_switch() -> void:
 	assert_true(MusicPlan.must_switch(MusicPlan.Context.DIALOG, early, "carefree"), "Dialog")
 	assert_false(MusicPlan.must_switch(MusicPlan.Context.DIALOG, early, "local_forecast"))
 	assert_true(MusicPlan.must_switch(MusicPlan.Context.ENDED, early, "carefree"), "Ende")
+
+
+## M5.6b: Im Hauptmenü (keine Partie) läuft Menümusik statt Stille; mit einer Partie zählt das
+## Menü-Flag nicht.
+func test_title_menu_music() -> void:
+	var s: AudioMix.Snapshot = AudioMix.Snapshot.new()
+	s.title_menu = true
+	assert_eq(MusicPlan.context_for(s), MusicPlan.Context.MENU)
+	var pool: PackedStringArray = MusicPlan.pool(MusicPlan.Context.MENU, MusicPlan.Phase.EARLY)
+	assert_eq(pool, MusicPlan.POOL_MENU)
+	for id: String in pool:
+		assert_true(MusicPlan.TRACKS.has(id), "%s bekannt" % id)
+	assert_gt(MusicPlan.level(MusicPlan.Context.MENU, 0.0), 0.0, "hörbar")
+	assert_eq(MusicPlan.gap_s(MusicPlan.Context.MENU, 0.0), 0.0, "ohne Pause")
+	assert_true(MusicPlan.must_switch(MusicPlan.Context.MENU, MusicPlan.Phase.EARLY, "wallpaper"))
+	s.running = true
+	assert_eq(MusicPlan.context_for(s), MusicPlan.Context.PLAY, "in der Partie normal")

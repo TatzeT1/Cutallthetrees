@@ -4,6 +4,11 @@ extends GutTest
 ## Wiederholungstest (gleiche Befehlsfolge zweimal = gleicher Zustands-Hash), Laden mitten im
 ## Lauf, zwei Spieler im selben Zustand, Ereignisse mit Takt und Nummer, Spiegel-Partie.
 
+## Leiter-Stufen (M5.6b): Die Schlag-Tests laufen mit der rostigen Axt (0,5 Bäume je Schlag),
+## mit dem Zahnstocher bräuchte ein Baum Hunderte Schläge.
+const RUSTY_AXE: int = 7
+const CHAINSAW: int = 10
+
 var defs: Defs
 
 
@@ -14,6 +19,7 @@ func before_all() -> void:
 func _session(p_seed: int = 77) -> GameSession:
 	var st: GameState = GameState.new_game(defs)
 	st.capital = 1.0e6
+	st.tool_level = RUSTY_AXE
 	return GameSession.new(defs, st, p_seed)
 
 
@@ -293,7 +299,7 @@ func test_two_players_in_the_same_state() -> void:
 
 func test_premium_wood_bonus_counts_per_felled_tree() -> void:
 	var s: GameSession = _session()
-	s.state.tool_level = 3
+	s.state.tool_level = CHAINSAW
 	var fs: ForestState = s.forest()
 	var k: Concession = s.concession()
 	var palm: int = defs.world.class_index("palm")

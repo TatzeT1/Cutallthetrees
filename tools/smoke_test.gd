@@ -1,7 +1,8 @@
 extends Node
-## Smoke-Test (Plan 4.2 Schritt 6, M2 Schritt 6): startet die echte Hauptszene headless
-## und spielt sie an. Jede Prüfung schreibt eine Zeile "SMOKE: ..."; Fehler stehen als
-## "SMOKE FEHLER: ..." im Log, der Exit-Code ist dann 1.
+## Smoke-Test (Plan 4.2 Schritt 6, M2 Schritt 6): startet das echte Spiel headless über das
+## Hauptmenü (M5.6b: `scenes/app.tscn`, Neues Spiel auf Platz 1) und spielt es an. Jede
+## Prüfung schreibt eine Zeile "SMOKE: ..."; Fehler stehen als "SMOKE FEHLER: ..." im Log, der
+## Exit-Code ist dann 1.
 ##
 ## Ablauf (Ergänzung M4 Teil B): nach dem Durchlauf bis P4 Wahrzeichen-Erfolg mit Toast und
 ## Ticker-Meldung, Quartalsbericht-Fenster (per OK geschlossen), Baumarten-Zähler.
@@ -11,7 +12,10 @@ extends Node
 ## dann das Nanobot-Finale live in der Hauptszene im Zeitraffer (Übertakten per Button und
 ## Linksklick, eine Notabschaltung), Endsequenz (Ausblenden, Stille) und Abschlussbericht,
 ## „Ebene betrachten“ und „Neue Partie“.
-## Ablauf: Spiel startet (mit eigenem Spielstand-Pfad, nie dem des Spielers) -> ca. 600
+## Ergänzung M5.6b ([SmokeMenu]): nach Telemetrie per Esc „Zum Hauptmenü“ (Szene frei, keine
+## hängenden Signalverbindungen), Neues Spiel warnt vor dem Überschreiben von Platz 1, neues
+## Spiel auf Platz 2, wieder ins Hauptmenü und Platz 1 laden (Fortschritt und Position).
+## Ablauf: Hauptmenü -> Neues Spiel (eigene Spielstand-Plätze, nie die des Spielers) -> ca. 600
 ## Frames -> hingehen und einen Baum in Reichweite fällen -> P1 in der Wachstumsstrategie
 ## kaufen (Tab, Klick auf den Knoten, Q-Schnellkauf; M5.5 Teil 5) -> Ticks in Echtzeit ->
 ## speichern -> laden (Spielerposition) -> Debug-Menü (F3,
@@ -26,7 +30,7 @@ extends Node
 ##
 ## Aufruf: godot --headless --audio-driver Dummy res://tools/smoke_test.tscn
 
-const MAIN: PackedScene = preload("res://scenes/main.tscn")
+const APP: PackedScene = preload("res://scenes/app.tscn")
 const SMOKE_DIR: String = "user://smoke"
 const WARMUP_FRAMES: int = 600
 ## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie).
@@ -35,7 +39,11 @@ const P4_MAX_S: float = 90.0 * 60.0
 const FULL_RUN_MAX_S: float = 6.0 * 3600.0
 const FINALE_TIME_SCALE: float = 20.0
 
+## Signalverbindungen von GameManager und AudioManager im Hauptmenü vor dem ersten Start
+## (setzt [SmokeMenu]).
+var menu_baseline: Array[int] = [0, 0]
 var _fails: int = 0
+var _app: App = null
 var _main: Node = null
 var _world: GameWorld = null
 ## Bestand P1 nach dem Kauf in der Wachstumsstrategie (Klick + Schnellkauf Q).
@@ -71,6 +79,7 @@ func _run() -> void:
 	_step_load(saved)
 	await _step_debug_menu()
 	_step_telemetry()
+	await SmokeMenu.new(self).roundtrip()
 	_step_playthrough()
 	await _step_satire()
 	await _checks().resistance(_main)
@@ -84,9 +93,12 @@ func _run() -> void:
 
 
 func _step_start() -> bool:
-	_main = MAIN.instantiate()
-	add_child(_main)
+	_app = APP.instantiate() as App
+	add_child(_app)
 	await get_tree().process_frame
+	if not await SmokeMenu.new(self).start_from_title():
+		return false
+	_main = _app.game
 	_world = _main.get_node("World") as GameWorld
 	if not _check(GameManager.is_running(), "Partie läuft nach dem Start"):
 		return false
@@ -130,8 +142,8 @@ func _step_pick() -> void:
 	var front_before: float = _world.renderer.felled_trees
 	var center: Vector3 = _world.renderer.streamer.local_of(target)
 	var standing_before: int = _world.renderer.streamer.standing_near(center, 25.0, 9999).size()
-	# K1 = 1/7 mittlerer Baum je Schlag; die Baumklasse (M5.5b Teil 3) bestimmt das Gewicht:
-	# genau ceil(7 · Gewicht) Schläge, vor dem letzten steht der Baum noch.
+	# Zahnstocher (M5.6b) = 1/255 mittlerer Baum je Schlag; die Baumklasse (M5.5b Teil 3)
+	# bestimmt das Gewicht: genau ceil(Gewicht / Anteil) Schläge, vor dem letzten steht er noch.
 	var exact: float = 1.0 / GameManager.session.strike_share(target)
 	var clicks: int = roundi(exact) if absf(exact - roundf(exact)) < 1e-6 else ceili(exact)
 	var counted: int = 0
@@ -171,9 +183,10 @@ func _step_pick() -> void:
 func _step_buy_p1() -> void:
 	var view: SkillTreeView = _main.find_child("SkillTree", true, false) as SkillTreeView
 	var st: GameState = GameManager.session.state
-	# Notfalls weiterklicken, bis P1 bezahlbar ist (Startkapital + Klicks reichen meist).
+	# Weiterklicken, bis P1 bezahlbar ist (M5.6b: 0 $ Startkapital, Zahnstocher und dann die
+	# nächsten Werkzeuge; ohne Ziel zählt der Klick wie im Simulator).
 	var guard: int = 0
-	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 200:
+	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 5000:
 		GameManager.submit(GameCommand.click())
 		guard += 1
 	_press_key(KEY_TAB)
@@ -243,16 +256,21 @@ func _step_tick() -> void:
 	)
 
 
-## M5: Einstellungsmenü per Esc, Regler wirken und werden gespeichert, Lizenz-Screen,
-## Fahrstuhlmusik solange das Menü offen ist.
+## M5: Einstellungsmenü (seit M5.6b über das Esc-Menü), Regler wirken und werden gespeichert,
+## Lizenz-Screen, Fahrstuhlmusik solange das Menü offen ist.
 func _step_settings_menu() -> void:
-	var menu: SettingsMenu = _main.find_child("SettingsMenu", true, false) as SettingsMenu
-	if not _check(menu != null, "Einstellungsmenü vorhanden"):
+	var pause: PauseMenu = _main.find_child("PauseMenu", true, false) as PauseMenu
+	if not _check(pause != null, "Esc-Menü vorhanden"):
 		return
-	_press_action(SettingsMenu.ACTION_TOGGLE)
+	var menu: SettingsMenu = pause.settings
+	_press_action(PauseMenu.ACTION_TOGGLE)
 	await get_tree().process_frame
-	_check(menu.is_open(), "Esc öffnet das Einstellungsmenü")
+	_check(pause.is_open(), "Esc öffnet das Esc-Menü")
 	_check(not _world.input_enabled, "Welt gesperrt, solange das Menü offen ist")
+	pause.button("Save").pressed.emit()
+	_check(pause.status_text() != "" and SaveManager.has_save(), "Esc-Menü: Speichern")
+	pause.button("Settings").pressed.emit()
+	_check(menu.is_open(), "Esc-Menü: Einstellungen öffnen")
 	AudioManager.update_mix(AudioManager.snapshot())
 	_check(AudioManager.music_track() == "local_forecast", "Fahrstuhlmusik im Menü")
 	var old_music: float = AudioManager.volume(AudioMix.VOL_MUSIC)
@@ -268,7 +286,7 @@ func _step_settings_menu() -> void:
 			filled += 1
 	_check(filled == LicenseScreen.TAB_KEYS.size(), "Lizenz-Screen: alle Reiter gefüllt")
 	_check(ls.text_for(LicenseScreen.Tab.MUSIC).contains("Kevin MacLeod"), "Pflichtnennung Musik")
-	_press_action(SettingsMenu.ACTION_TOGGLE)
+	_press_action(PauseMenu.ACTION_TOGGLE)
 	await get_tree().process_frame
 	_check(not ls.visible and menu.is_open(), "Esc schließt die Lizenzen, Menü bleibt")
 	# M5.5 Teil 6: Grafik „Niedrig“ wirkt sofort auf die Welt.
@@ -283,9 +301,12 @@ func _step_settings_menu() -> void:
 		),
 		"Grafik „Niedrig“: 240 m, kein Gras, keine Schatten"
 	)
-	_press_action(SettingsMenu.ACTION_TOGGLE)
+	_press_action(PauseMenu.ACTION_TOGGLE)
 	await get_tree().process_frame
-	_check(not menu.is_open() and _world.input_enabled, "Esc schließt das Menü")
+	_check(not menu.is_open() and pause.is_open(), "Esc schließt die Einstellungen")
+	_press_action(PauseMenu.ACTION_TOGGLE)
+	await get_tree().process_frame
+	_check(not pause.is_open() and _world.input_enabled, "Esc schließt das Esc-Menü")
 	var cfg: ConfigFile = ConfigFile.new()
 	var saved_ok: bool = cfg.load(AudioManager.settings_path) == OK
 	var saved_music: float = cfg.get_value("audio", "music", -1.0) as float if saved_ok else -1.0
@@ -441,8 +462,10 @@ func _step_free_world() -> void:
 	_check(not _world.use_tool() and st.capital == cap, "Schlag ohne Baum bringt 0 $")
 	var hud: Hud = _main.find_child("Hud", true, false) as Hud
 	_check(hud.hint_key() == "HINT_NO_TARGET", "Hinweis „Kein Bestand in Reichweite.“")
-	# Später im Spiel an die Front teleportieren und dort einen Baum fällen.
+	# Später im Spiel an die Front teleportieren und dort einen Baum fällen (mit der Axt wie
+	# zu dieser Zeit im Spiel, Werkzeug-Leiter M5.6b).
 	st.felled = 2.0e5
+	st.tool_level = 8
 	_world.sync(true)
 	_world.debug_action("teleport_front")
 	var fp: PackedFloat64Array = _world.player_world()
@@ -560,6 +583,13 @@ func _step_satire() -> void:
 	_check(played.report_quarter >= 2, "Durchlauf: Quartale abgeschlossen")
 	GameManager.start_new(false)
 	var st: GameState = GameManager.session.state
+	# M5.6b: Ein neues Spiel meldet zuerst das Startwerkzeug; danach die Warteschlange leeren,
+	# damit die Wahrzeichen-Meldung unten vorne steht.
+	var tk: NewsTicker = GameManager.session.ticker
+	var first_tool: String = GameManager.defs.tools[0].ticker_key
+	_check(tk.pending() > 0 and tk.next_key(0) == first_tool, "Ticker: Spruch zum Zahnstocher")
+	while tk.pending() > 0:
+		tk.next_key(0)
 	var toast: AchievementToast = (
 		_main.find_child("AchievementToast", true, false) as AchievementToast
 	)
@@ -837,22 +867,28 @@ func _end_sequence() -> void:
 # --- Hilfen ------------------------------------------------------------------------------
 
 
+## Eigene Spielstand-Plätze und Einstellungsdatei unter user://smoke (nie die des Spielers).
 func _prepare_dirs() -> void:
 	_remove_tree(SMOKE_DIR)
 	DirAccess.make_dir_recursive_absolute(SMOKE_DIR)
 	GameManager.stop()
-	SaveManager.use_path(SMOKE_DIR.path_join("savegame.json"))
+	SaveManager.slots = SaveSlots.new(SMOKE_DIR)
+	SaveManager.use_slot(1)
 	GameManager.telemetry_dir = SMOKE_DIR.path_join("telemetry")
 	GameManager.telemetry_enabled = true
+	GameManager.settings_path = SMOKE_DIR.path_join("settings.cfg")
 	AudioManager.settings_path = SMOKE_DIR.path_join("settings.cfg")
 
 
 func _cleanup() -> void:
-	if _main != null:
-		_main.queue_free()
+	if _app != null:
+		_app.queue_free()
 	GameManager.stop()
+	SaveManager.slots = SaveSlots.new("user://")
 	SaveManager.use_path(SaveManager.DEFAULT_PATH)
+	SaveManager.active_slot = 1
 	GameManager.telemetry_dir = TelemetryLog.DEFAULT_DIR
+	GameManager.settings_path = GameManager.SETTINGS_PATH
 	AudioManager.settings_path = GameManager.SETTINGS_PATH
 	_remove_tree(SMOKE_DIR)
 

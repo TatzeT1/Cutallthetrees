@@ -165,3 +165,10 @@ func test_ambience_from_local_forest_share() -> void:
 	snap.local_forest = -1.0
 	snap.progress = 1.0
 	assert_almost_eq(AudioMix.ambience_for(snap).x, 0.0, 1e-6, "unbekannt: Fortschritt zählt")
+
+
+## M5.6b: Das Hauptmenü zeigt den unberührten Regenwald im Titelbild: volles Ambiente ohne Partie.
+func test_ambience_in_title_menu() -> void:
+	var menu: AudioMix.Snapshot = AudioMix.Snapshot.new()
+	menu.title_menu = true
+	assert_eq(AudioMix.ambience_for(menu), Vector2(1.0, 1.0))
