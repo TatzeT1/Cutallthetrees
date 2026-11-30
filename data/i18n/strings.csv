@@ -886,3 +886,6 @@ HINT_LOGS_OVERFLOW,Zu viel Holz am Boden – der Subunternehmer übernimmt zum h
 HUD_CARRY_LOGS,Trage %s,Carrier %s
 HUD_CARRY_TRUCK,Pritsche %s,Truck bed %s
 HUD_CARRY_WORTH,≈ %s beim Händler,≈ %s at the trader
+BENCH_SCN_FACTORY_WALK,"zu Fuß durch das Werk (Vollausbau P9)",walking through the plant (fully built at P9)
+BENCH_SCN_FACTORY_MAX,"im Werk, Belastungstest (1.000 Bauteile, 600 Lose)","inside the plant, stress test (1,000 parts, 600 lots)"
+FACTORY_RANK_SIGN,1 Stamm = %s Bäume (Konzernstatistik),This log represents %s trees. Audited.

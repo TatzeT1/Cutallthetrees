@@ -2,3 +2,5 @@
 # Jede Zeile braucht einen Kommentar mit Begründung.
 # Beim allerersten Import existieren die aus strings.csv erzeugten .translation-Dateien noch nicht.
 res://data/i18n/strings\.[a-z]+\.translation
+# CI-Netz: Godot-Import meldet gelegentlich einen TLS-Fehler (Netzwerk, nicht das Projekt; CI 2026-11-30)
+^ERROR: TLS handshake error: -?[0-9]+$
