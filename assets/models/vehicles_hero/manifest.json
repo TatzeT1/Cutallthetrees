@@ -1,0 +1,1019 @@
+{
+ "generated_by": "scripts/blender/vehicles_hero.py",
+ "license": "CC0",
+ "coords": "Blender: x rechts, y vorn, z oben, Meter (Godot: x, z, -y)",
+ "camera": "Hero-Varianten fuer die Third-Person-Verfolgerkamera (35 Grad von hinten oben)",
+ "models": {
+  "bulldozer_hero": {
+   "base_id": "bulldozer",
+   "base_model": "assets/models/vehicles/bulldozer.glb",
+   "file": "bulldozer_hero.glb",
+   "far": "bulldozer_hero_far",
+   "tris": 4024,
+   "budget": 6000,
+   "size_xyz": [
+    3.7,
+    5.79,
+    3.33
+   ],
+   "min_xyz": [
+    -1.85,
+    -2.87,
+    -0.0
+   ],
+   "max_xyz": [
+    1.85,
+    2.93,
+    3.33
+   ],
+   "origin": "Bodenmitte (wie Basismodell), Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     -0.55,
+     -1.5,
+     3.22
+    ],
+    "driver_seat": [
+     0.0,
+     -1.15,
+     2.06
+    ],
+    "exhaust": [
+     0.42,
+     1.1,
+     2.9
+    ]
+   },
+   "empty_bones": {
+    "beacon": "hull",
+    "driver_seat": "hull",
+    "exhaust": "hull"
+   },
+   "actions": [
+    "BladeDown",
+    "bounce",
+    "Drive",
+    "Idle",
+    "Push"
+   ],
+   "new_actions": {
+    "bounce": "Federung (24 Frames, Loop, nur Fahrwerks-/Aufbau-Bone)"
+   },
+   "pivots": {
+    "root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "chassis": [
+     0.0,
+     0.0,
+     0.8
+    ],
+    "hull": [
+     0.0,
+     -0.4,
+     1.3
+    ],
+    "blade_pivot": [
+     0.0,
+     -0.3,
+     0.62
+    ],
+    "idler_l_pivot": [
+     -1.22,
+     1.3,
+     0.52
+    ],
+    "sprocket_l_pivot": [
+     -1.22,
+     -1.831,
+     0.52
+    ],
+    "tread_l_top_slide": [
+     -1.22,
+     -0.266,
+     0.98
+    ],
+    "tread_l_bot_slide": [
+     -1.22,
+     -0.266,
+     0.06
+    ],
+    "idler_r_pivot": [
+     1.22,
+     1.3,
+     0.52
+    ],
+    "sprocket_r_pivot": [
+     1.22,
+     -1.831,
+     0.52
+    ],
+    "tread_r_top_slide": [
+     1.22,
+     -0.266,
+     0.98
+    ],
+    "tread_r_bot_slide": [
+     1.22,
+     -0.266,
+     0.06
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 32,
+   "glass_alpha": 0.42,
+   "notes": {
+    "steer": "keine: Kettenfahrzeug lenkt ueber die Ketten (Joysticks statt Lenkrad)"
+   }
+  },
+  "bulldozer_hero_far": {
+   "base_id": "bulldozer",
+   "file": "bulldozer_hero_far.glb",
+   "tris": 600,
+   "budget": 600,
+   "size_xyz": [
+    3.6,
+    5.43,
+    2.79
+   ],
+   "min_xyz": [
+    -1.8,
+    -2.5,
+    0.3
+   ],
+   "max_xyz": [
+    1.8,
+    2.927,
+    3.09
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "bulldozer_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "forwarder_hero": {
+   "base_id": "forwarder",
+   "base_model": "assets/models/vehicles/forwarder.glb",
+   "file": "forwarder_hero.glb",
+   "far": "forwarder_hero_far",
+   "tris": 5160,
+   "budget": 6000,
+   "size_xyz": [
+    2.9,
+    8.11,
+    4.04
+   ],
+   "min_xyz": [
+    -1.45,
+    -4.02,
+    0.0
+   ],
+   "max_xyz": [
+    1.45,
+    4.09,
+    4.04
+   ],
+   "origin": "Bodenmitte (wie Basismodell), Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     -0.55,
+     1.2,
+     2.955
+    ],
+    "driver_seat": [
+     0.0,
+     1.62,
+     1.96
+    ],
+    "exhaust": [
+     0.45,
+     3.0,
+     2.62
+    ]
+   },
+   "empty_bones": {
+    "beacon": "chassis",
+    "driver_seat": "chassis",
+    "exhaust": "chassis"
+   },
+   "actions": [
+    "bounce",
+    "Drive",
+    "Idle",
+    "Load",
+    "load_logs",
+    "steer"
+   ],
+   "new_actions": {
+    "bounce": "Federung (24 Frames, Loop, nur Fahrwerks-/Aufbau-Bone)",
+    "steer": "Lenkeinschlag vorn: Frame 0 voll links, 12 geradeaus, 24 voll rechts (Zeit je Einschlag setzen); dreht auch das Lenkrad",
+    "load_logs": "Forwarder-Kran laedt einen Stamm in den Rungenkorb (120 Frames)"
+   },
+   "pivots": {
+    "root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "chassis": [
+     0.0,
+     -0.5,
+     0.9
+    ],
+    "front": [
+     0.0,
+     1.8,
+     1.2
+    ],
+    "slew": [
+     0.0,
+     0.45,
+     1.25
+    ],
+    "boom": [
+     0.0,
+     0.45,
+     2.6
+    ],
+    "stick": [
+     0.0,
+     -1.32,
+     3.907
+    ],
+    "grapple_hang": [
+     0.0,
+     -3.15,
+     3.1
+    ],
+    "rotator": [
+     0.0,
+     -3.15,
+     2.8
+    ],
+    "claw_l_pivot": [
+     -0.12,
+     -3.15,
+     2.55
+    ],
+    "claw_r_pivot": [
+     0.12,
+     -3.15,
+     2.55
+    ],
+    "log_carry": [
+     0.0,
+     -2.0,
+     1.64
+    ],
+    "steering_column": [
+     0.0,
+     2.06,
+     2.2
+    ],
+    "spin_ml": [
+     -1.12,
+     -1.45,
+     0.655
+    ],
+    "spin_mr": [
+     1.12,
+     -1.45,
+     0.655
+    ],
+    "spin_rl": [
+     -1.12,
+     -2.85,
+     0.655
+    ],
+    "spin_rr": [
+     1.12,
+     -2.85,
+     0.655
+    ],
+    "steer_fl": [
+     -1.12,
+     2.45,
+     0.655
+    ],
+    "spin_fl": [
+     -1.12,
+     2.45,
+     0.655
+    ],
+    "steer_fr": [
+     1.12,
+     2.45,
+     0.655
+    ],
+    "spin_fr": [
+     1.12,
+     2.45,
+     0.655
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 26,
+   "glass_alpha": 0.42,
+   "notes": {
+    "load_logs": "Kran greift den Stamm neben der Maschine und legt ihn in den Rungenkorb (120 Frames), Maschine federt beim Ablegen ein",
+    "steer": "Vorderraeder lenken (Knicklenkung vereinfacht)"
+   }
+  },
+  "forwarder_hero_far": {
+   "base_id": "forwarder",
+   "file": "forwarder_hero_far.glb",
+   "tris": 600,
+   "budget": 600,
+   "size_xyz": [
+    2.79,
+    7.95,
+    4.14
+   ],
+   "min_xyz": [
+    -1.395,
+    -3.9,
+    -0.116
+   ],
+   "max_xyz": [
+    1.395,
+    4.05,
+    4.025
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "forwarder_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "harvester_hero": {
+   "base_id": "harvester",
+   "base_model": "assets/models/machines/harvester.glb",
+   "file": "harvester_hero.glb",
+   "far": "harvester_hero_far",
+   "tris": 5984,
+   "budget": 6000,
+   "size_xyz": [
+    3.59,
+    9.39,
+    4.96
+   ],
+   "min_xyz": [
+    -1.56,
+    -3.87,
+    -0.05
+   ],
+   "max_xyz": [
+    2.03,
+    5.52,
+    4.91
+   ],
+   "origin": "Bodenmitte (wie Basismodell), Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     0.15,
+     1.5,
+     3.72
+    ],
+    "driver_seat": [
+     -0.35,
+     1.92,
+     2.62
+    ],
+    "exhaust": [
+     -0.75,
+     -1.35,
+     3.43
+    ],
+    "grapple": [
+     0.85,
+     5.001,
+     0.905
+    ],
+    "tree_target": [
+     2.4,
+     5.5,
+     1.0
+    ]
+   },
+   "empty_bones": {
+    "beacon": "body",
+    "driver_seat": "body",
+    "exhaust": "body",
+    "grapple": "head",
+    "tree_target": "root"
+   },
+   "actions": [
+    "bounce",
+    "Cut",
+    "Drive",
+    "Grab",
+    "grab_tree",
+    "Idle",
+    "Lift",
+    "Reach",
+    "steer"
+   ],
+   "new_actions": {
+    "bounce": "Federung (24 Frames, Loop, nur Fahrwerks-/Aufbau-Bone)",
+    "steer": "Lenkeinschlag vorn: Frame 0 voll links, 12 geradeaus, 24 voll rechts (Zeit je Einschlag setzen); dreht auch das Lenkrad",
+    "grab_tree": "Harvester-Kran: greifen, saegen, anheben, loslassen (150 Frames)"
+   },
+   "pivots": {
+    "root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "body": [
+     0.0,
+     0.0,
+     0.9
+    ],
+    "crane_base": [
+     0.85,
+     0.3,
+     1.78
+    ],
+    "boom": [
+     0.85,
+     0.3,
+     2.85
+    ],
+    "stick": [
+     0.85,
+     3.418,
+     4.65
+    ],
+    "head": [
+     0.85,
+     4.581,
+     1.455
+    ],
+    "claw_l": [
+     0.55,
+     4.901,
+     0.905
+    ],
+    "claw_r": [
+     1.15,
+     4.901,
+     0.905
+    ],
+    "saw": [
+     1.05,
+     4.461,
+     0.185
+    ],
+    "steering_column": [
+     -0.35,
+     2.55,
+     2.98
+    ],
+    "wheel_ml": [
+     -1.25,
+     1.68,
+     0.62
+    ],
+    "wheel_mr": [
+     1.25,
+     1.68,
+     0.62
+    ],
+    "wheel_rl": [
+     -1.25,
+     -2.75,
+     0.62
+    ],
+    "wheel_rr": [
+     1.25,
+     -2.75,
+     0.62
+    ],
+    "steer_fl": [
+     -1.25,
+     3.0,
+     0.62
+    ],
+    "wheel_fl": [
+     -1.25,
+     3.0,
+     0.62
+    ],
+    "steer_fr": [
+     1.25,
+     3.0,
+     0.62
+    ],
+    "wheel_fr": [
+     1.25,
+     3.0,
+     0.62
+    ]
+   },
+   "materials": {
+    "machine_palette": "OPAQUE",
+    "glass": "BLEND",
+    "machine_emissive": "OPAQUE"
+   },
+   "glass_faces": 24,
+   "glass_alpha": 0.42,
+   "notes": {
+    "grab_tree": "Kran schwenkt zum Baum (Empty tree_target), greift (Frame 58), saegt (66-82), hebt und kippt (98-118), laesst los (126), Ruhe (150)",
+    "grapple": "Greifpunkt zwischen den Greiferarmen (folgt dem Kranarm)",
+    "palette": "Harvester nutzt weiter die Maschinen-Palette (machine_palette)"
+   }
+  },
+  "harvester_hero_far": {
+   "base_id": "harvester",
+   "file": "harvester_hero_far.glb",
+   "tris": 596,
+   "budget": 600,
+   "size_xyz": [
+    3.12,
+    8.59,
+    4.91
+   ],
+   "min_xyz": [
+    -1.56,
+    -3.83,
+    -0.002
+   ],
+   "max_xyz": [
+    1.56,
+    4.757,
+    4.907
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "harvester_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "logging_truck_hero": {
+   "base_id": "logging_truck",
+   "base_model": "assets/models/vehicles/logging_truck.glb",
+   "file": "logging_truck_hero.glb",
+   "far": "logging_truck_hero_far",
+   "tris": 5740,
+   "budget": 6000,
+   "size_xyz": [
+    2.76,
+    14.3,
+    3.53
+   ],
+   "min_xyz": [
+    -1.38,
+    -7.09,
+    -0.0
+   ],
+   "max_xyz": [
+    1.38,
+    7.21,
+    3.53
+   ],
+   "origin": "Bodenmitte (wie Basismodell), Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     0.0,
+     3.75,
+     3.2
+    ],
+    "driver_seat": [
+     -0.5,
+     4.45,
+     1.86
+    ],
+    "exhaust": [
+     1.05,
+     3.32,
+     3.52
+    ]
+   },
+   "empty_bones": {
+    "beacon": "cab_pivot",
+    "driver_seat": "cab_pivot",
+    "exhaust": "cab_pivot"
+   },
+   "actions": [
+    "bounce",
+    "Drive",
+    "Idle",
+    "steer"
+   ],
+   "new_actions": {
+    "bounce": "Federung (24 Frames, Loop, nur Fahrwerks-/Aufbau-Bone)",
+    "steer": "Lenkeinschlag vorn: Frame 0 voll links, 12 geradeaus, 24 voll rechts (Zeit je Einschlag setzen); dreht auch das Lenkrad"
+   },
+   "pivots": {
+    "root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "chassis": [
+     0.0,
+     0.0,
+     1.2
+    ],
+    "cab_pivot": [
+     0.0,
+     4.4,
+     1.4
+    ],
+    "steering_column": [
+     -0.5,
+     4.98,
+     2.2
+    ],
+    "spin_d1l": [
+     -1.0,
+     2.7,
+     0.55
+    ],
+    "spin_d1r": [
+     1.0,
+     2.7,
+     0.55
+    ],
+    "spin_d2l": [
+     -1.0,
+     1.4,
+     0.55
+    ],
+    "spin_d2r": [
+     1.0,
+     1.4,
+     0.55
+    ],
+    "spin_t1l": [
+     -1.0,
+     -4.4,
+     0.55
+    ],
+    "spin_t1r": [
+     1.0,
+     -4.4,
+     0.55
+    ],
+    "spin_t2l": [
+     -1.0,
+     -5.7,
+     0.55
+    ],
+    "spin_t2r": [
+     1.0,
+     -5.7,
+     0.55
+    ],
+    "steer_fl": [
+     -1.0,
+     5.7,
+     0.55
+    ],
+    "spin_fl": [
+     -1.0,
+     5.7,
+     0.55
+    ],
+    "steer_fr": [
+     1.0,
+     5.7,
+     0.55
+    ],
+    "spin_fr": [
+     1.0,
+     5.7,
+     0.55
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 6,
+   "glass_alpha": 0.42,
+   "notes": {
+    "load_straps": "Spanngurte ueber der Ladung, zusammen mit \"load\" ein-/ausblenden",
+    "cab": "neu gebaut: Kabine oben als Glasvolumen mit Saeulen (gleiche Aussenmasse)"
+   }
+  },
+  "logging_truck_hero_far": {
+   "base_id": "logging_truck",
+   "file": "logging_truck_hero_far.glb",
+   "tris": 600,
+   "budget": 600,
+   "size_xyz": [
+    2.5,
+    14.09,
+    3.36
+   ],
+   "min_xyz": [
+    -1.25,
+    -7.086,
+    -0.214
+   ],
+   "max_xyz": [
+    1.25,
+    7.0,
+    3.145
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "logging_truck_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "pickup_hero": {
+   "base_id": "pickup",
+   "base_model": "assets/models/vehicles/pickup.glb",
+   "file": "pickup_hero.glb",
+   "far": "pickup_hero_far",
+   "tris": 4168,
+   "budget": 6000,
+   "size_xyz": [
+    2.14,
+    5.43,
+    2.61
+   ],
+   "min_xyz": [
+    -1.07,
+    -2.77,
+    0.0
+   ],
+   "max_xyz": [
+    1.07,
+    2.66,
+    2.61
+   ],
+   "origin": "Bodenmitte (wie Basismodell), Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     0.0,
+     -0.8,
+     2.26
+    ],
+    "driver_seat": [
+     -0.4,
+     -0.2,
+     1.08
+    ],
+    "exhaust": [
+     0.585,
+     -2.7,
+     0.435
+    ],
+    "log_slot_00": [
+     -0.6,
+     -1.55,
+     1.0
+    ],
+    "log_slot_01": [
+     -0.2,
+     -1.55,
+     1.0
+    ],
+    "log_slot_02": [
+     0.2,
+     -1.55,
+     1.0
+    ],
+    "log_slot_03": [
+     0.6,
+     -1.55,
+     1.0
+    ],
+    "log_slot_04": [
+     -0.6,
+     -1.55,
+     1.3
+    ],
+    "log_slot_05": [
+     -0.2,
+     -1.55,
+     1.3
+    ],
+    "log_slot_06": [
+     0.2,
+     -1.55,
+     1.3
+    ],
+    "log_slot_07": [
+     0.6,
+     -1.55,
+     1.3
+    ],
+    "log_slot_08": [
+     -0.6,
+     -1.55,
+     1.6
+    ],
+    "log_slot_09": [
+     -0.2,
+     -1.55,
+     1.6
+    ],
+    "log_slot_10": [
+     0.2,
+     -1.55,
+     1.6
+    ],
+    "log_slot_11": [
+     0.6,
+     -1.55,
+     1.6
+    ],
+    "log_slot_12": [
+     -0.6,
+     -1.55,
+     1.9
+    ],
+    "log_slot_13": [
+     -0.2,
+     -1.55,
+     1.9
+    ],
+    "log_slot_14": [
+     0.2,
+     -1.55,
+     1.9
+    ],
+    "log_slot_15": [
+     0.6,
+     -1.55,
+     1.9
+    ],
+    "log_slot_16": [
+     -0.6,
+     -1.55,
+     2.2
+    ],
+    "log_slot_17": [
+     -0.2,
+     -1.55,
+     2.2
+    ],
+    "log_slot_18": [
+     0.2,
+     -1.55,
+     2.2
+    ],
+    "log_slot_19": [
+     0.6,
+     -1.55,
+     2.2
+    ]
+   },
+   "empty_bones": {
+    "beacon": "chassis",
+    "driver_seat": "chassis",
+    "exhaust": "chassis",
+    "log_slot_00": "chassis",
+    "log_slot_01": "chassis",
+    "log_slot_02": "chassis",
+    "log_slot_03": "chassis",
+    "log_slot_04": "chassis",
+    "log_slot_05": "chassis",
+    "log_slot_06": "chassis",
+    "log_slot_07": "chassis",
+    "log_slot_08": "chassis",
+    "log_slot_09": "chassis",
+    "log_slot_10": "chassis",
+    "log_slot_11": "chassis",
+    "log_slot_12": "chassis",
+    "log_slot_13": "chassis",
+    "log_slot_14": "chassis",
+    "log_slot_15": "chassis",
+    "log_slot_16": "chassis",
+    "log_slot_17": "chassis",
+    "log_slot_18": "chassis",
+    "log_slot_19": "chassis"
+   },
+   "actions": [
+    "bounce",
+    "Drive",
+    "Idle",
+    "steer"
+   ],
+   "new_actions": {
+    "bounce": "Federung (24 Frames, Loop, nur Fahrwerks-/Aufbau-Bone)",
+    "steer": "Lenkeinschlag vorn: Frame 0 voll links, 12 geradeaus, 24 voll rechts (Zeit je Einschlag setzen); dreht auch das Lenkrad"
+   },
+   "pivots": {
+    "root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "chassis": [
+     0.0,
+     0.0,
+     0.9
+    ],
+    "steering_column": [
+     -0.4,
+     0.36,
+     1.5
+    ],
+    "steer_fl": [
+     -0.86,
+     1.6,
+     0.444
+    ],
+    "spin_fl": [
+     -0.86,
+     1.6,
+     0.444
+    ],
+    "steer_fr": [
+     0.86,
+     1.6,
+     0.444
+    ],
+    "spin_fr": [
+     0.86,
+     1.6,
+     0.444
+    ],
+    "spin_rl": [
+     -0.86,
+     -1.5,
+     0.444
+    ],
+    "spin_rr": [
+     0.86,
+     -1.5,
+     0.444
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 22,
+   "glass_alpha": 0.42,
+   "notes": {
+    "bed_straps": "Spanngurte ueber voller Ladung, mit der Pritsche ein-/ausblenden",
+    "log_slot_*": "Stamm-Slots wie FleetView (4 je Lage, 0,4 m quer, 0,3 m Lagenhoehe)"
+   }
+  },
+  "pickup_hero_far": {
+   "base_id": "pickup",
+   "file": "pickup_hero_far.glb",
+   "tris": 600,
+   "budget": 600,
+   "size_xyz": [
+    2.03,
+    5.37,
+    1.94
+   ],
+   "min_xyz": [
+    -1.02,
+    -2.71,
+    0.041
+   ],
+   "max_xyz": [
+    1.014,
+    2.66,
+    1.98
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "pickup_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}

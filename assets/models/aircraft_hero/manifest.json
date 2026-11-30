@@ -1,0 +1,343 @@
+{
+ "generated_by": "scripts/blender/vehicles_hero.py",
+ "license": "CC0",
+ "coords": "Blender: x rechts, y vorn, z oben, Meter (Godot: x, z, -y)",
+ "camera": "Hero-Varianten fuer die Third-Person-Verfolgerkamera (35 Grad von hinten oben)",
+ "models": {
+  "cargo_jet_hero": {
+   "base_id": "cargo_jet",
+   "base_model": "assets/models/aircraft/cargo_jet.glb",
+   "file": "cargo_jet_hero.glb",
+   "far": "cargo_jet_hero_far",
+   "tris": 5174,
+   "budget": 8000,
+   "size_xyz": [
+    40.51,
+    40.1,
+    13.76
+   ],
+   "min_xyz": [
+    -20.25,
+    -20.1,
+    0.0
+   ],
+   "max_xyz": [
+    20.25,
+    20.0,
+    13.76
+   ],
+   "origin": "Bodenmitte (wie Basismodell), Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     0.0,
+     12.0,
+     7.75
+    ],
+    "driver_seat": [
+     -0.72,
+     17.55,
+     4.82
+    ],
+    "copilot_seat": [
+     0.72,
+     17.55,
+     4.82
+    ],
+    "exhaust_l": [
+     -8.6,
+     -0.55,
+     5.55
+    ],
+    "exhaust_r": [
+     8.6,
+     -0.55,
+     5.55
+    ]
+   },
+   "empty_bones": {
+    "beacon": "b_root",
+    "driver_seat": "b_root",
+    "copilot_seat": "b_root",
+    "exhaust_l": "b_root",
+    "exhaust_r": "b_root"
+   },
+   "actions": [
+    "FanSpin",
+    "RampOpen"
+   ],
+   "new_actions": {},
+   "pivots": {
+    "b_root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "b_fan_left": [
+     -8.6,
+     5.0,
+     5.55
+    ],
+    "b_fan_right": [
+     8.6,
+     5.0,
+     5.55
+    ],
+    "b_ramp": [
+     0.0,
+     -8.0,
+     1.55
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 220,
+   "glass_alpha": 0.42,
+   "notes": {
+    "driver": "zwei Piloten mit Steuerhoernern (driver_seat links, copilot_seat rechts)"
+   }
+  },
+  "cargo_jet_hero_far": {
+   "base_id": "cargo_jet",
+   "file": "cargo_jet_hero_far.glb",
+   "tris": 524,
+   "budget": 600,
+   "size_xyz": [
+    40.03,
+    40.08,
+    13.13
+   ],
+   "min_xyz": [
+    -20.016,
+    -20.101,
+    0.633
+   ],
+   "max_xyz": [
+    20.016,
+    19.981,
+    13.76
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "cargo_jet_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "helicopter_hero": {
+   "base_id": "helicopter",
+   "base_model": "assets/models/aircraft/helicopter.glb",
+   "file": "helicopter_hero.glb",
+   "far": "helicopter_hero_far",
+   "tris": 2523,
+   "budget": 8000,
+   "size_xyz": [
+    11.3,
+    12.42,
+    4.15
+   ],
+   "min_xyz": [
+    -5.65,
+    -8.0,
+    0.02
+   ],
+   "max_xyz": [
+    5.65,
+    4.42,
+    4.16
+   ],
+   "origin": "Bodenmitte (wie Basismodell), Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     0.0,
+     -1.9,
+     3.575
+    ],
+    "driver_seat": [
+     0.42,
+     3.05,
+     1.2
+    ],
+    "exhaust": [
+     0.62,
+     -2.45,
+     3.31
+    ]
+   },
+   "empty_bones": {
+    "beacon": "b_root",
+    "driver_seat": "b_root",
+    "exhaust": "b_root"
+   },
+   "actions": [
+    "Idle",
+    "RotorSpin"
+   ],
+   "new_actions": {},
+   "pivots": {
+    "b_root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "b_rotor_main": [
+     0.0,
+     0.0,
+     3.85
+    ],
+    "b_rotor_tail": [
+     0.43,
+     -7.25,
+     3.0
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 36,
+   "glass_alpha": 0.42,
+   "notes": {
+    "driver": "Pilot rechts mit Steuerknueppel (cyclic) und Pitchhebel statt Lenkrad"
+   }
+  },
+  "helicopter_hero_far": {
+   "base_id": "helicopter",
+   "file": "helicopter_hero_far.glb",
+   "tris": 456,
+   "budget": 600,
+   "size_xyz": [
+    10.2,
+    12.78,
+    4.05
+   ],
+   "min_xyz": [
+    -5.1,
+    -8.326,
+    0.016
+   ],
+   "max_xyz": [
+    5.1,
+    4.449,
+    4.069
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "helicopter_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "small_plane_hero": {
+   "base_id": "small_plane",
+   "base_model": "assets/models/aircraft/small_plane.glb",
+   "file": "small_plane_hero.glb",
+   "far": "small_plane_hero_far",
+   "tris": 2462,
+   "budget": 8000,
+   "size_xyz": [
+    11.24,
+    9.51,
+    3.16
+   ],
+   "min_xyz": [
+    -5.62,
+    -4.5,
+    0.0
+   ],
+   "max_xyz": [
+    5.62,
+    5.01,
+    3.16
+   ],
+   "origin": "Bodenmitte (wie Basismodell), Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     0.0,
+     0.9,
+     2.752
+    ],
+    "driver_seat": [
+     -0.25,
+     1.45,
+     1.12
+    ],
+    "exhaust": [
+     0.5,
+     2.95,
+     0.97
+    ]
+   },
+   "empty_bones": {
+    "beacon": "b_root",
+    "driver_seat": "b_root",
+    "exhaust": "b_root"
+   },
+   "actions": [
+    "PropSpin"
+   ],
+   "new_actions": {},
+   "pivots": {
+    "b_root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "b_prop": [
+     0.0,
+     4.68,
+     1.55
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 14,
+   "glass_alpha": 0.42,
+   "notes": {
+    "driver": "Pilot links mit Steuerhorn"
+   }
+  },
+  "small_plane_hero_far": {
+   "base_id": "small_plane",
+   "file": "small_plane_hero_far.glb",
+   "tris": 576,
+   "budget": 600,
+   "size_xyz": [
+    11.04,
+    9.51,
+    3.12
+   ],
+   "min_xyz": [
+    -5.52,
+    -4.5,
+    -0.0
+   ],
+   "max_xyz": [
+    5.52,
+    5.012,
+    3.116
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "small_plane_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}
