@@ -27,7 +27,8 @@ Kollision (passend zu src/core/wall_boxes.gd): Empties `col_<name>` (Anzeige CUB
 gedreht; Location = Quadermitte, Scale = halbe Ausdehnung. In Godot also
 `WallBoxes.add(list, n.position.x, n.position.z, n.scale.x, n.scale.z, n.rotation.y)`.
 Das manifest.json listet dieselben Boxen zusaetzlich unter "col" (Godot-Koordinaten, fertig fuer
-WallBoxes) und begehbare Ebenen unter "walk" (Rechtecke mit Hoehe; Treppen mit z0 -> z1).
+WallBoxes) und begehbare Flaechen unter "walk" (gleiches Schema wie das Interior-Kit: Godot-Koordinaten,
+center [x, Hoehe, z], half [hx, hz], yaw, z0, z1, rise_dir [x, z] bei Rampen/Treppen; Kurven als Segmente).
 
 Gassen: Breite 4 m (x in [-2, 2]), Anschlusskante bei y = 0 auf z = 0, Stueck laeuft nach +Y.
 Empty `socket_out` = Lage und Drehung (rotation_z) der Folgekante. Kurven: Mittellinienradius 6 m,
@@ -212,10 +213,20 @@ class Rec:
     def add_col_c(self, name, c, half, yaw=0.0):
         self.col.append(('col_' + name, c[0], c[1], c[2], half[0], half[1], half[2], yaw))
 
-    def add_walk(self, name, rect, z0, z1=None, axis='y'):
-        d = {'name': name, 'rect_xy': [round(v, 3) for v in rect], 'z': round(z0, 3)}
-        if z1 is not None:
-            d.update({'z1': round(z1, 3), 'rises_along': axis})
+    def add_walk(self, name, rect, z0, z1=None, rise=(0.0, 1.0), yaw=0.0, center=None):
+        """Begehbare Flaeche (Schema wie interior-kit): rect = (x0, x1, y0, y1) in Blender-Koordinaten
+        (bei center != None: rect = (hx, hy) um center). Manifest in Godot-Koordinaten:
+        center [x, Hoehe, z], half [hx, hz], yaw, z0, z1, bei Rampen/Treppen rise_dir [x, z]."""
+        if center is None:
+            x0, x1, y0, y1 = rect
+            cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, abs(x1 - x0) / 2, abs(y1 - y0) / 2
+        else:
+            (cx, cy), (hx, hy) = center, rect
+        zz1 = z0 if z1 is None else z1
+        d = {'name': name, 'center': [round(cx, 3), round((z0 + zz1) / 2, 3), round(-cy, 3)],
+             'half': [round(hx, 3), round(hy, 3)], 'yaw': round(yaw, 4), 'z0': round(z0, 3), 'z1': round(zz1, 3)}
+        if z1 is not None and abs(z1 - z0) > 1e-6:
+            d['rise_dir'] = [round(rise[0], 4), round(-rise[1], 4)]
         self.walk.append(d)
 
 
@@ -1151,8 +1162,14 @@ def lane_mesh(rec, kind, L, ang=0.0, rise=0.0, seed=1):
     if kind == 'straight':
         rec.add_walk('lane', (-2, 2, 0, L), 0.0, rise if rise else None)
     else:
-        rec.walk.append({'name': 'lane', 'arc': {'radius': CURVE_R, 'deg': round(math.degrees(he), 2),
-                                                 'width': 4.0}, 'z': 0.0})
+        nw = max(2, math.ceil(L / 0.8))
+        for i in range(nw):
+            sa, sb = L * i / nw, L * (i + 1) / nw
+            xa, ya, _ = lane_eval(kind, L, ang, sa)
+            xb, yb, _ = lane_eval(kind, L, ang, sb)
+            hm = lane_eval(kind, L, ang, (sa + sb) / 2)[2]
+            rec.add_walk('lane_%02d' % (i + 1), (2.0, math.hypot(xb - xa, yb - ya) / 2 + 0.05), 0.0, yaw=hm,
+                         center=((xa + xb) / 2, (ya + yb) / 2))
 
 
 def lane_piece(name, kind, L, ang=0.0, rise=0.0, seed=1):
@@ -1679,7 +1696,7 @@ def townhall():
         rec.add_walk('tower_flight_%02d' % (k + 1),
                      (min(st0[0], st0[0] + dd[0] * Lf + wd[0] * FW), max(st0[0], st0[0] + dd[0] * Lf + wd[0] * FW),
                       min(st0[1], st0[1] + dd[1] * Lf + wd[1] * FW), max(st0[1], st0[1] + dd[1] * Lf + wd[1] * FW)),
-                     zc, zc + RISE * nst / (nst + 1), 'x' if dd[0] else 'y')
+                     zc, zc + RISE * nst / (nst + 1), rise=(dd[0], dd[1]))
     # Turmstube: Boden mit Treppenloch am -X-Lauf
     abox(mb, (ix0 + FW, ix1, iy0, iy1, ZT - 0.2, ZT), 'wood', 3, ())
     abox(mb, (ix0, ix0 + FW, iy0, iy0 + FW, ZT - 0.2, ZT), 'wood', 3, ())
@@ -1946,7 +1963,7 @@ def run(out_dir, prev_dir, do_export=True, do_preview=True):
              prop_flower_tub(), prop_planter_stone(), prop_woodpile(False), prop_woodpile(True), prop_bench_wood()]
 
     manifest = {'generated_by': 'scripts/blender/oldtown_kit.py', 'license': 'CC0',
-                'coords': 'Blender Z-up (x, y, z) fuer Masse/Empties; "col" und "walk" siehe Kopf des Generators',
+                'coords': 'Blender Z-up (x, y, z) fuer Masse/Empties; "col" und "walk" in Godot-Koordinaten',
                 'col_convention': ('Empty col_<name>: position = Quadermitte, scale = halbe Ausdehnung, nur '
                                    'rotation.y; manifest "col[].wallbox" = [cx, cz, hx, hz, yaw] in Godot-Koordinaten '
                                    'fuer WallBoxes.add()'),
