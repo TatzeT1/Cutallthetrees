@@ -102,6 +102,8 @@ var _shut_down: bool = false
 ## (GUT-Tests, Simulator und Werkzeuge ohne Hauptszene spielen keinen Ton).
 var _attached: bool = false
 var _owner_id: int = 0
+## true, solange das Hauptmenü angemeldet ist ([method attach_menu], M5.6b).
+var _menu: bool = false
 
 
 func _ready() -> void:
@@ -169,7 +171,20 @@ func attach(
 	_owner_id = scene.get_instance_id() if scene != null else 0
 	dialog_probe = p_dialog
 	height_probe = p_height
+	_menu = false
 	_attached = true
+
+
+## Meldet das Hauptmenü [param scene] an (M5.6b): Menümusik und Regenwald-Ambiente ohne Partie.
+func attach_menu(scene: Object) -> void:
+	attach(scene)
+	if _attached:
+		_menu = true
+
+
+## true, solange das Hauptmenü angemeldet ist.
+func is_menu() -> bool:
+	return _attached and _menu
 
 
 ## Meldet die Spielszene [param scene] ab (nur wenn sie noch angemeldet ist): alles
@@ -183,6 +198,7 @@ func detach(scene: Object) -> void:
 	height_probe = Callable()
 	forest_probe = Callable()
 	_attached = false
+	_menu = false
 	for child: Node in get_children():
 		_stop_voice(child)
 	_stop_at.clear()
@@ -402,6 +418,7 @@ func _on_game_finished() -> void:
 func snapshot() -> AudioMix.Snapshot:
 	var s: AudioMix.Snapshot = AudioMix.Snapshot.new()
 	s.running = GameManager.is_running()
+	s.title_menu = _menu
 	if dialog_probe.is_valid():
 		s.dialog_open = dialog_probe.call() as bool
 	if height_probe.is_valid():

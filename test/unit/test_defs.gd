@@ -39,9 +39,34 @@ func test_balance_json_is_valid() -> void:
 
 func test_balance_json_structure_matches_plan() -> void:
 	var defs: Defs = Defs.load_file()
-	assert_eq(defs.tools.size(), 4, "K1–K4")
-	assert_almost_eq(defs.tools[0].trees_per_click, 1.0 / 7.0, 1e-12, "K1: 7 Klicks pro Baum")
+	# M5.6b: Werkzeug-Leiter von ganz unten, Zahnstocher bis Kettensäge (Mid-Game).
+	var ids: PackedStringArray = []
+	for t: Defs.ToolDef in defs.tools:
+		ids.append(t.id)
+	assert_eq(
+		ids,
+		PackedStringArray(
+			[
+				"toothpick",
+				"craft_scissors",
+				"pocket_knife",
+				"bread_knife",
+				"pruning_shears",
+				"handsaw",
+				"hatchet",
+				"rusty_axe",
+				"axe",
+				"splitting_axe",
+				"chainsaw"
+			]
+		),
+		"Leiter aus PLAN M5.6b"
+	)
 	assert_eq(defs.tools[0].cost, 0.0)
+	assert_eq(defs.start_capital, 0.0, "Start mit 0 $ und dem Zahnstocher")
+	assert_ne(defs.tools[defs.tools.size() - 1].req_producer, "", "Kettensäge erst im Mid-Game")
+	for t: Defs.ToolDef in defs.tools:
+		assert_ne(t.ticker_key, "", "Ticker-Spruch für %s" % t.id)
 	assert_eq(defs.producers.size(), 10, "P1–P10")
 	var counts: Array[int] = []
 	for m: Defs.MilestoneDef in defs.milestones:
@@ -130,6 +155,8 @@ func test_referenced_keys() -> void:
 	assert_has(keys, "LM_AMAZON_NAME")
 	assert_has(keys, "REF_R2_NAME")
 	assert_has(keys, "TOOL_K3_DESC")
+	var real: PackedStringArray = Defs.load_file().referenced_keys()
+	assert_has(real, "TICKER_TOOL_CHAINSAW", "Ticker-Sprüche der Werkzeuge")
 
 
 # --- kaputte Daten --------------------------------------------------------------------
@@ -283,6 +310,33 @@ func test_tools_must_start_free_and_ascend() -> void:
 	)
 	_assert_error(defs, "das Startwerkzeug muss 0 kosten")
 	_assert_error(defs, "tools[2].cost: Kosten müssen aufsteigen")
+
+
+func test_tool_requirements_are_checked() -> void:
+	var defs: Defs = _defs_with(
+		func(d: Dictionary) -> void:
+			var tools: Array = d["tools"]
+			tools[0]["req_producer"] = "p1"
+			tools[0]["req_count"] = 1
+			tools[1]["req_producer"] = "p9"
+			tools[1]["req_count"] = 1
+			tools[2]["req_producer"] = "p1"
+	)
+	_assert_error(defs, "tools[0].req_producer: das Startwerkzeug hat keine Voraussetzung")
+	_assert_error(defs, "tools[1].req_producer: unbekannter Produzent 'p9'")
+	_assert_error(defs, "tools[2].req_count: mindestens 1 mit Voraussetzung")
+
+
+func test_tool_requirements_may_not_fall_back() -> void:
+	var defs: Defs = _defs_with(
+		func(d: Dictionary) -> void:
+			var tools: Array = d["tools"]
+			tools[1]["req_producer"] = "p2"
+			tools[1]["req_count"] = 1
+			tools[2]["req_producer"] = "p1"
+			tools[2]["req_count"] = 1
+	)
+	_assert_error(defs, "tools[2].req_producer: Voraussetzungen dürfen in der Leiter nicht sinken")
 
 
 func test_refinement_prices_must_ascend() -> void:

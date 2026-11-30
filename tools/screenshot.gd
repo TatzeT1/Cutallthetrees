@@ -9,11 +9,12 @@ extends Node
 ##     [--choice=<karte>:<option>] [--overview] \
 ##     [--event=inspector|bonus|<widerstand-id>] [--offline=<sekunden>] [--look=<gier>,<nick>] \
 ##     [--clicks=<n>] [--debug-menu] [--checkpoint=p3|p5|p10] [--pose=<x>,<z>,<h>,<gier>,<nick>] \
-##     [--fall=<s>] [--swing=<s>] [--animal=<s>] [--tool=<0..3>] [--stage=<1..9>:<0..100>] \
+##     [--fall=<s>] [--swing=<s>] [--animal=<s>] [--tool=<0..10>] [--stage=<1..9>:<0..100>] \
 ##     [--refinement=<stufe>] [--upgrades-below=<kosten>] [--ticker=<key>,<key>] \
 ##     [--toast=<wahrzeichen-id>] [--report=<quartal>] [--finale-heat=<0..1>]
 ##     [--finale-shutdown=<sekunden>] [--finish] [--end=silence|report|plain]
-##     [--menu=settings|saves|licenses:<reiter 0..4>|wheel|travel] [--batch=<datei>]
+##     [--menu=pause|settings|licenses:<reiter 0..4>|wheel|travel|title|title_new|title_load|
+##       title_settings|title_licenses] [--batch=<datei>]
 ##     [--vehicle=<id>] [--fleet=all] [--crew=<s>] [--watch=<art>[,<abstand>,<höhe>,<seite>]]
 ##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget]
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
@@ -43,7 +44,7 @@ extends Node
 ##   ist ein Überschreiten ein Fehler, den verify.sh als FAIL wertet).
 ## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten.
 ## --animal: ein fliehendes Tier losschicken und bei so vielen Sekunden anhalten.
-## --tool: Klick-Werkzeug (0 = stumpfe Axt … 3 = Motorsäge).
+## --tool: Klick-Werkzeug (Index der Werkzeug-Leiter, 0 = Zahnstocher … 10 = Kettensäge).
 ## --refinement: Veredelungsstufe (0 = Brennholz), z. B. für den Shop im späten Spiel.
 ## --upgrades-below: alle Upgrades bis zu diesem Preis gelten als gekauft (spätes Spiel).
 ## --ticker: diese Ticker-Meldungen zuerst zeigen (sonst feste Zufallsfolge, Seed 7).
@@ -58,8 +59,10 @@ extends Node
 ##   Übertakten wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
 ## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
 ##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
-## --menu: Einstellungsmenü (Esc) bzw. Lizenz-Screen mit diesem Reiter zeigen (M5); seit M5.5
-##   Teil 3 auch das Fahrzeug-Rad (wheel) und die Dienstreise (travel).
+## --menu: Esc-Menü (pause, M5.6b), Einstellungen bzw. Lizenz-Screen mit diesem Reiter zeigen
+##   (M5); seit M5.5 Teil 3 auch das Fahrzeug-Rad (wheel) und die Dienstreise (travel); mit
+##   --scene=res://scenes/app.tscn das Hauptmenü (title, title_new, title_load, title_settings,
+##   title_licenses; M5.6b) mit Beispiel-Spielständen.
 ## --vehicle: im Fahrzeug sitzen (M5.5 Teil 3): Es wird gegeben, an die Pose gestellt (Höhe =
 ##   Augenhöhe über Grund; Flügler in der Luft) und angehalten; Cockpitrahmen sichtbar.
 ## --fleet=all: alle Fahrzeuge besitzen (sie stehen am Basislager bzw. Flugfeld).
@@ -803,7 +806,8 @@ func _fell_tree_in_view(world: GameWorld) -> void:
 	if best == null:
 		return
 	world.step_to(best, 1.6)
-	for _i: int in 40:
+	# Bis zum Fall (M5.6b: mit dem Zahnstocher braucht ein Urwaldriese über 1.000 Schläge).
+	for _i: int in 2000:
 		world.use_tool()
 		if not world.renderer.streamer.is_standing(best):
 			break
@@ -861,13 +865,14 @@ func _setup_debug(inst: Node) -> void:
 	menu.press("skip_60")
 
 
-## Einstellungsmenü oder Lizenz-Screen öffnen (--menu=settings bzw. --menu=licenses:<reiter>).
+## Esc-Menü, Einstellungen oder Lizenz-Screen öffnen (--menu=pause|settings|licenses:<reiter>),
+## Fahrzeug-Rad bzw. Dienstreise (wheel|travel) oder im Hauptmenü (--scene=res://scenes/app.tscn)
+## eine Seite (title|title_new|title_load|title_settings|title_licenses).
 func _setup_menu(inst: Node) -> void:
 	if _menu == "":
 		return
-	var menu: SettingsMenu = inst.find_child("SettingsMenu", true, false) as SettingsMenu
-	if menu == null:
-		push_error("SCREENSHOT: Einstellungsmenü fehlt")
+	if _menu.begins_with("title"):
+		_setup_title(inst)
 		return
 	if _menu == "wheel" or _menu == "travel":
 		var main: Node = inst
@@ -876,23 +881,52 @@ func _setup_menu(inst: Node) -> void:
 		else:
 			(main.get("travel_menu") as FastTravelMenu).open()
 		return
+	var menu: PauseMenu = inst.find_child("PauseMenu", true, false) as PauseMenu
+	if menu == null:
+		push_error("SCREENSHOT: Esc-Menü fehlt")
+		return
 	menu.open()
-	if _menu == "saves":
-		# Spielstand-Plätze (Konzept 0c.6) mit festen Beispieldaten statt der echten Dateien.
-		menu.show_saves()
-		var infos: Array[SaveSlots.SlotInfo] = []
-		for i: int in SaveSlots.SLOT_COUNT:
-			var info: SaveSlots.SlotInfo = SaveSlots.SlotInfo.new()
-			info.slot = i + 1
-			info.used = i < 2
-			info.saved_unix = 1795000000.0 - 86400.0 * i
-			info.play_time_s = 5400.0 / float(i + 1)
-			info.felled = 2.4e7 / pow(40.0, i)
-			infos.append(info)
-		menu.save_slots.refresh(infos, 1)
+	if _menu == "pause":
+		return
+	menu.show_settings()
 	if _menu.begins_with("licenses"):
-		menu.show_licenses()
-		menu.license_screen.select_tab(_menu.get_slice(":", 1).to_int())
+		menu.settings.show_licenses()
+		menu.settings.license_screen.select_tab(_menu.get_slice(":", 1).to_int())
+
+
+## Hauptmenü (M5.6b) mit festen Beispiel-Spielständen statt der echten Dateien; der Schwenk über
+## das Titelbild steht. title_new zeigt die Warnung vor dem Überschreiben von Platz 1.
+func _setup_title(inst: Node) -> void:
+	var app: App = inst as App
+	if app == null or app.title == null:
+		push_error("SCREENSHOT: Hauptmenü fehlt (--scene=res://scenes/app.tscn?)")
+		return
+	var title: TitleScreen = app.title
+	title.animate = false
+	title.pan_time = 9.0
+	var infos: Array[SaveSlots.SlotInfo] = []
+	for i: int in SaveSlots.SLOT_COUNT:
+		var info: SaveSlots.SlotInfo = SaveSlots.SlotInfo.new()
+		info.slot = i + 1
+		info.used = i < 2
+		info.saved_unix = 1795000000.0 - 86400.0 * i
+		info.play_time_s = 5400.0 / float(i + 1)
+		info.felled = 2.4e7 / pow(40.0, i)
+		info.progress_log = WorldMood.progress_of(info.felled, GameManager.defs.target_trees)
+		info.tier = 5 - 4 * i
+		info.tool_level = 10 - 6 * i
+		infos.append(info)
+	title.set_infos(infos)
+	match _menu:
+		"title_new":
+			title.open_new_game()
+			title.slots_panel.main_button(1).pressed.emit()
+		"title_load":
+			title.open_load_game()
+		"title_settings":
+			title.open_settings()
+		"title_licenses":
+			title.open_licenses()
 
 
 ## Wachstumsstrategie öffnen (--tree) bzw. das Klemmbrett (--overview), nach dem Aufwärmen

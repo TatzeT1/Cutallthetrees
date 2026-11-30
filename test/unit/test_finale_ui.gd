@@ -129,7 +129,7 @@ func test_resistance_signal_on_pay() -> void:
 
 func test_end_sequence_after_last_tree() -> void:
 	var st: GameState = GameManager.session.state
-	st.felled = GameManager.defs.target_trees - 0.01
+	st.felled = GameManager.defs.target_trees - 0.001
 	GameManager.submit(GameCommand.click()).number("trees")
 	assert_true(GameManager.session.is_finished())
 	assert_eq(end_screen.phase(), EndScreen.Phase.FADING, "Endsequenz beginnt")
@@ -150,7 +150,7 @@ func test_end_sequence_after_last_tree() -> void:
 
 func test_view_plain_and_new_game() -> void:
 	var st: GameState = GameManager.session.state
-	st.felled = GameManager.defs.target_trees - 0.01
+	st.felled = GameManager.defs.target_trees - 0.001
 	GameManager.submit(GameCommand.click()).number("trees")
 	end_screen.show_report()
 	end_screen.view_button().pressed.emit()

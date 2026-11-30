@@ -72,6 +72,11 @@ class ToolDef:
 	var desc_key: String = ""
 	var cost: float = 0.0
 	var trees_per_click: float = 0.0
+	## Voraussetzung (M5.6b): erst ab so vielen gekauften Einheiten dieses Produzenten ("" = keine).
+	var req_producer: String = ""
+	var req_count: int = 0
+	## Ticker-Meldung beim Kauf ("" = keine).
+	var ticker_key: String = ""
 
 
 ## Produzent P1–P10.
@@ -571,13 +576,29 @@ func _parse_tier_texts(e: Dictionary, key: String, p: String) -> Array[TierTextD
 
 
 func _parse_tool(e: Dictionary, p: String) -> ToolDef:
-	_check_keys(e, ["id", "name_key", "desc_key", "cost", "trees_per_click"], p)
+	_check_keys(
+		e,
+		[
+			"id",
+			"name_key",
+			"desc_key",
+			"cost",
+			"trees_per_click",
+			"req_producer",
+			"req_count",
+			"ticker_key"
+		],
+		p
+	)
 	var t: ToolDef = ToolDef.new()
 	t.id = _req_id(e, p)
 	t.name_key = _req_key(e, "name_key", p)
 	t.desc_key = _req_key(e, "desc_key", p)
 	t.cost = _req_num(e, "cost", p)
 	t.trees_per_click = _req_num(e, "trees_per_click", p)
+	t.req_producer = _opt_str(e, "req_producer", p, "")
+	t.req_count = _opt_int(e, "req_count", p, 0)
+	t.ticker_key = _opt_key(e, "ticker_key", p)
 	return t
 
 
@@ -687,8 +708,8 @@ func _parse_choice(e: Dictionary, p: String) -> ChoiceDef:
 func _validate() -> void:
 	_positive(target_trees, "target_trees")
 	_at_least(start_capital, 0.0, "start.capital")
-	_validate_tools()
 	_validate_producers()
+	_validate_tools()
 	_validate_milestones()
 	var ids: Dictionary[String, String] = {}
 	for i: int in upgrades.size():
@@ -734,6 +755,19 @@ func _validate_tools() -> void:
 			_err(p + ".cost", "Kosten müssen aufsteigen (%s <= %s)" % [t.cost, tools[i - 1].cost])
 		if i > 0 and t.trees_per_click <= tools[i - 1].trees_per_click:
 			_err(p + ".trees_per_click", "muss stärker sein als das vorige Werkzeug")
+		if t.req_producer != "" and get_producer(t.req_producer) == null:
+			_err(p + ".req_producer", "unbekannter Produzent '%s'" % t.req_producer)
+		if i == 0 and t.req_producer != "":
+			_err(p + ".req_producer", "das Startwerkzeug hat keine Voraussetzung")
+		if t.req_producer != "" and t.req_count < 1:
+			_err(p + ".req_count", "mindestens 1 mit Voraussetzung")
+		if i > 0 and _tool_tier(t) < _tool_tier(tools[i - 1]):
+			_err(p + ".req_producer", "Voraussetzungen dürfen in der Leiter nicht sinken")
+
+
+## Stufe der Voraussetzung eines Werkzeugs (0 = keine, sonst Index des Produzenten + 1).
+func _tool_tier(t: ToolDef) -> int:
+	return producer_index(t.req_producer) + 1 if t.req_producer != "" else 0
 
 
 func _validate_producers() -> void:

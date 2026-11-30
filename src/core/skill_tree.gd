@@ -13,7 +13,8 @@ extends RefCounted
 ##   hängen als Weiche (zwei Knoten) am Produzenten ihrer Voraussetzung.
 ## - Effizienz: je Produzent ein Rang-Knoten mit allen Upgrades `pN_m<k>` (nach Preis
 ##   gekauft); übrige Upgrades eines Produzenten (Köhlerei, Lobby, Fabrik) als Abzweige.
-## - Fuhrpark & Werkzeug: die Werkzeug-Leiter K1–K4 als Rang-Knoten (mit Griff-Abzweig),
+## - Fuhrpark & Werkzeug: die Werkzeug-Leiter (M5.6b: Zahnstocher … Kettensäge) als
+##   Rang-Knoten je Stufe ihrer Voraussetzung (der erste mit Griff-Abzweig),
 ##   Fahrzeuge als große Knoten mit ihrem Fahrzeug-Werkzeug (`tool_upgrade`) als Abzweig,
 ##   übrige Klick-Upgrades als kleine Knoten.
 ## - Veredelung: die Produkte als Kette (Brennholz ist von Anfang an vorhanden).
@@ -43,7 +44,7 @@ const KIND_PRODUCER: String = "producer"
 ## Rang-Knoten: mehrere Upgrades, gekauft wird immer das nächste in Reihenfolge.
 const KIND_RANK: String = "rank"
 const KIND_UPGRADE: String = "upgrade"
-## Werkzeug-Leiter (K1–K4) als Rang-Knoten.
+## Werkzeug-Leiter als Rang-Knoten (einer je Stufe der Voraussetzung).
 const KIND_TOOL: String = "tool"
 const KIND_REFINEMENT: String = "refinement"
 const KIND_CHOICE_OPTION: String = "choice_option"
@@ -305,13 +306,22 @@ func _collect_efficiency(mains: Array, branches: Dictionary[String, Array]) -> v
 
 func _collect_fleet(mains: Array, branches: Dictionary[String, Array]) -> void:
 	var tools: SkillNode = null
-	if not defs.tools.is_empty():
-		var ids: PackedStringArray = []
-		for t: Defs.ToolDef in defs.tools:
-			ids.append(t.id)
-		tools = _make(TOOLS_ID, KIND_TOOL, PATH_FLEET, 0, ids)
-		tools.icon_ids = ["tool_axe"]
-		mains.append(tools)
+	# Werkzeug-Leiter (M5.6b): je Stufe der Voraussetzung ein Rang-Knoten; der erste heißt
+	# [constant TOOLS_ID] (Griff-Abzweig), die weiteren „tools_<produzent>“.
+	for i: int in defs.tools.size():
+		var t: Defs.ToolDef = defs.tools[i]
+		var tier: int = _tier_of(t.req_producer)
+		var last: SkillNode = mains.back() if not mains.is_empty() else null
+		if last != null and last.kind == KIND_TOOL and last.tier == tier:
+			last.refs.append(t.id)
+			continue
+		var id: String = TOOLS_ID if tools == null else TOOLS_ID + "_" + t.req_producer
+		var n: SkillNode = _make(id, KIND_TOOL, PATH_FLEET, tier, [t.id])
+		n.sort_cost = t.cost
+		n.icon_ids = ["tool_" + t.id, "tool_axe"]
+		mains.append(n)
+		if tools == null:
+			tools = n
 	var tool_of_vehicle: Dictionary[String, String] = {}
 	for v: DefsVehicles.VehicleDef in defs.vehicles:
 		var n: SkillNode = _make(v.id, KIND_VEHICLE, PATH_FLEET, _tier_of(v.req_producer), [v.id])
@@ -478,19 +488,40 @@ func _upgrade_status(n: SkillNode, fmt: NumberFormat) -> Status:
 func _tool_status(n: SkillNode, fmt: NumberFormat) -> Status:
 	var s: Status = Status.new()
 	s.max_level = n.refs.size()
-	s.level = clampi(state.tool_level + 1, 0, s.max_level)
+	var first: int = tool_index(n.refs[0])
+	var last: int = first + n.refs.size() - 1
+	s.level = clampi(state.tool_level - first + 1, 0, s.max_level)
 	var next: Defs.ToolDef = eco.next_tool(state)
-	var shown: Defs.ToolDef = next if next != null else defs.tools[defs.tools.size() - 1]
+	var next_i: int = state.tool_level + 1
+	var shown: Defs.ToolDef = defs.tools[clampi(next_i, first, last)]
 	s.name_key = shown.name_key
 	s.desc_key = shown.desc_key
 	s.effects = [_fx(ShopModel.FX_TOOL_KEY, fmt.number(shown.trees_per_click))]
-	if next == null:
+	if next == null or next_i > last:
 		s.state = State.OWNED
 		return s
-	s.next_id = next.id
-	s.cost = next.cost
+	s.next_id = shown.id
+	s.cost = shown.cost
+	_set_req(s, shown.req_producer, shown.req_count)
+	if next_i < first or not eco.is_tool_available(state):
+		s.state = State.LOCKED
+		return s
 	s.state = State.AFFORDABLE if next.cost <= state.capital else State.AVAILABLE
 	return s
+
+
+## Index des Werkzeugs [param id] in der Leiter (−1 = unbekannt).
+func tool_index(id: String) -> int:
+	for i: int in defs.tools.size():
+		if defs.tools[i].id == id:
+			return i
+	return -1
+
+
+## Ist das nächste Werkzeug der Leiter im Knoten [param n]?
+func _next_tool_in(n: SkillNode) -> bool:
+	var t: Defs.ToolDef = eco.next_tool(state)
+	return t != null and n.refs.has(t.id)
 
 
 func _refinement_status(n: SkillNode, fmt: NumberFormat) -> Status:
@@ -598,7 +629,9 @@ func invested(path: String) -> int:
 			KIND_PRODUCER:
 				total += state.get_bought(n.refs[0])
 			KIND_TOOL:
-				total += maxi(state.tool_level, 0)
+				for id: String in n.refs:
+					var i: int = tool_index(id)
+					total += 1 if i >= 1 and i <= state.tool_level else 0
 			KIND_REFINEMENT:
 				var i: int = -1
 				for k: int in defs.refinements.size():
@@ -656,7 +689,7 @@ func _buy_step(n: SkillNode, p: Purchase, mode: int) -> String:
 				tag = ShopModel.KIND_UPGRADE + ":" + next
 		KIND_TOOL:
 			var t: Defs.ToolDef = eco.next_tool(state)
-			if t != null and shop.buy_upgrade_row(ShopModel.KIND_TOOL, t.id):
+			if _next_tool_in(n) and shop.buy_upgrade_row(ShopModel.KIND_TOOL, t.id):
 				tag = ShopModel.KIND_TOOL + ":" + t.id
 		KIND_REFINEMENT:
 			if shop.buy_upgrade_row(ShopModel.KIND_REFINEMENT, n.refs[0]):
@@ -778,9 +811,10 @@ func _gain(n: SkillNode, base: float) -> float:
 					state.upgrades.erase(ref)
 					break
 		KIND_TOOL:
-			state.tool_level += 1
-			gain = _value() - base
-			state.tool_level -= 1
+			if _next_tool_in(n):
+				state.tool_level += 1
+				gain = _value() - base
+				state.tool_level -= 1
 		KIND_REFINEMENT:
 			state.refinement_level += 1
 			gain = _value() - base
