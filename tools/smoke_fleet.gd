@@ -64,6 +64,26 @@ func run() -> void:
 	var driven: float = rig.motion.pos.distance_to(p0)
 	_c(driven > 2.0, "W: gefahren (%.1f m)" % driven)
 	_c(AudioManager.engine_kind() == "motor", "Motorton am eigenen Fahrzeug")
+	var engine: AudioStreamPlayer = AudioManager.get_node("Engine") as AudioStreamPlayer
+	_c(engine.playing and engine.volume_db > -30.0, "Motor hörbar (%.0f dB)" % engine.volume_db)
+	# Playtest-Runde 2, Paket A: Verfolgerkamera hinter dem Pick-up, Fahrer sitzt; V wechselt
+	# ins Cockpit und zurück, H hupt.
+	var back: Vector3 = rig.camera().global_position - rig.vehicle.pos
+	_c(
+		rig.chase_on and rig.driven != null and back.dot(-rig.vehicle.forward()) > 3.0,
+		"Verfolgerkamera hinter dem Fahrzeug"
+	)
+	_c(rig.driven != null and rig.driven.figures.size() == 1, "Spielfigur am Fahrersitz")
+	smoke.call("_press_action", "toggle_view")
+	await smoke.get_tree().process_frame
+	_c(not rig.chase_on and rig.cockpit_name() != "", "V: Cockpit")
+	smoke.call("_press_action", "toggle_view")
+	await smoke.get_tree().process_frame
+	_c(rig.chase_on, "V: zurück zur Verfolgerkamera")
+	var horns: int = AudioManager.played_count(AudioCues.HORN)
+	smoke.call("_press_action", "horn")
+	await smoke.get_tree().process_frame
+	_c(AudioManager.played_count(AudioCues.HORN) > horns, "H: Hupe")
 	Input.action_press("jump")
 	for _i: int in 2000:
 		await smoke.get_tree().process_frame

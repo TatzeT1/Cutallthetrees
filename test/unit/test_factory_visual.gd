@@ -269,6 +269,42 @@ func test_dock_truck_cycle_follows_throughput() -> void:
 	assert_eq(bay[1], Vector2(0.0, 1.0), "Ladestelle vor der Rampe")
 
 
+func test_dock_truck_never_reaches_into_parts() -> void:
+	var l: FactoryLayout = _line(true)
+	var dock: int = _index(l, "dock", 8)
+	var lane: Vector2 = FactoryVisual.dock_lane(f, l, dock)
+	assert_eq(lane.x, 1.0, "freie Rampe: Lkw parkt")
+	assert_almost_eq(lane.y, FactoryVisual.TRUCK_APPROACH_M, EPS, "volle Anfahrt")
+	# Heck an der Rampe, nicht in ihr (vorher 3,7 m hinein).
+	var e: FactoryLayout.Entity = l.entities[dock]
+	var bay: PackedVector2Array = FactoryVisual.dock_bay(f.part("dock"), e)
+	var front_face: float = FactoryVisual.to_grid(FactoryVisual.pose(f.part("dock"), e).at).y + 1.0
+	var rear: float = bay[0].y - FactoryVisual.TRUCK_HALF_LEN
+	assert_almost_eq(rear - front_face, FactoryVisual.TRUCK_GAP, 1e-4, "Heck knapp vor der Rampe")
+	# Eine Säge vor der Rampe: kein Lkw (statt durch sie hindurch).
+	_put(l, "sawmill", 0, 12)
+	assert_eq(FactoryVisual.dock_lane(f, l, dock).x, 0.0, "versperrt: kein Lkw")
+	var l2: FactoryLayout = _line(true)
+	_put(l2, "sawmill", 0, 22)
+	var lane2: Vector2 = FactoryVisual.dock_lane(f, l2, _index(l2, "dock", 8))
+	assert_eq(lane2.x, 1.0)
+	assert_lt(lane2.y, FactoryVisual.TRUCK_APPROACH_M, "Anfahrt endet vor der Säge")
+
+
+func test_fence_opens_where_a_truck_lane_crosses() -> void:
+	var l: FactoryLayout = _line(true)
+	var openings: Array[Rect2] = FactoryVisual.fence_openings(f, l)
+	assert_eq(openings.size(), 1)
+	# Ein kleines Gelände (8 Felder): die Spur kreuzt den Nordzaun.
+	var plain: int = 0
+	var opened: int = 0
+	for s: Vector4 in FactoryVisual.fence(8):
+		plain += 1 if s.w > 0.5 else 0
+	for s: Vector4 in FactoryVisual.fence(8, openings):
+		opened += 1 if s.w > 0.5 else 0
+	assert_gt(opened, plain, "Ladetor im Zaun")
+
+
 func test_fence_surrounds_site_with_one_gate() -> void:
 	var fence: Array[Vector4] = FactoryVisual.fence(40)
 	assert_eq(fence.size(), 4 * 20, "80 m Kante, 4-m-Felder")
@@ -299,14 +335,36 @@ func test_truck_route_ends_at_intake() -> void:
 	var depots: PackedVector2Array = FactoryVisual.intake_points(f, l)
 	assert_eq(depots.size(), 1)
 	var intake: Vector2 = FactoryVisual.pose(f.part("intake"), l.entities[0]).at
-	assert_almost_eq(depots[0].distance_to(intake), 5.0, EPS, "3 m hinter der Rückseite")
+	assert_almost_eq(
+		depots[0].distance_to(intake),
+		2.0 + FactoryVisual.TRUCK_GAP + FactoryVisual.TRUCK_HALF_LEN,
+		EPS,
+		"Lkw-Mitte: Heck knapp hinter der Rückseite"
+	)
+	var exits: PackedVector2Array = FactoryVisual.intake_exits(f, l)
+	assert_eq(exits.size(), 1)
+	assert_gt(exits[0].distance_to(intake), depots[0].distance_to(intake) + 10.0, "Ausfahrt")
 	var gate: Vector2 = FactoryVisual.gate_point(40)
 	var route: PackedVector2Array = CrewPlan.truck_route(0.3, 600.0, depots, gate)
 	assert_eq(route.size(), 4)
 	assert_eq(route[0], depots[0], "Start an der Annahme")
 	assert_eq(route[1], gate, "über das Tor")
 	var start: Vector3 = CrewPlan.route_pose(route, 0.0, 0.0, true)
-	assert_almost_eq(Vector2(start.x, start.y).distance_to(depots[0]), CrewPlan.LANE_OFFSET, 1e-3)
+	assert_almost_eq(Vector2(start.x, start.y).distance_to(depots[0]), 0.0, 1e-3, "parkt mittig")
+	# Mit Wänden: die Strecke führt um die Maschinen herum durchs Tor.
+	var walls: PackedFloat32Array = FactoryVisual.walls(f, l, 40)
+	var nav: CrewNav = CrewNav.new(null, null)
+	nav.set_walls(walls)
+	var ok: Callable = nav.checker(CrewNav.profile_for(CrewPlan.Kind.TRUCK))
+	var routed: PackedVector2Array = CrewPlan.truck_route(0.3, 600.0, depots, gate, exits, ok)
+	assert_eq(routed[1], exits[0], "erst gerade hinaus")
+	var gate_i: int = routed.find(gate)
+	assert_gt(gate_i, 1, "durch das Tor")
+	for k: int in range(1, gate_i):
+		assert_true(
+			CrewRoute.line_clear(routed[k], routed[k + 1], ok, 0.3),
+			"kein Abschnitt durch Maschinen oder Zaun (%d)" % k
+		)
 	# Ohne Annahme: wie bisher zwischen Lager und Front (gleich road_pose).
 	var plain: PackedVector2Array = CrewPlan.truck_route(0.3, 600.0, PackedVector2Array(), gate)
 	for t: float in [0.0, 7.5, 33.0]:

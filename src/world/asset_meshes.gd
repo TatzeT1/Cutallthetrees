@@ -126,6 +126,7 @@ const BAKED_SHADER: String = (
 shader_type spatial;
 render_mode specular_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
+#include "res://src/world/shaders/chase_cut.gdshaderinc"
 varying vec3 v_tint;
 // Bezugsfarbe der Paletten-Tönung (M5.5b): tönbare Texel werden mit Instanzfarbe / tint_ref
 // multipliziert; Paket-Modelle (weiß gebackenes Laub) behalten 1.
@@ -176,6 +177,9 @@ void vertex() {
 	NORMAL = fall_normal(NORMAL, fp);
 }
 void fragment() {
+	if (chase_cut(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 #ifdef DIST_FADE
 	// Weiches Ausblenden nach Abstand (Dither), statt ganze Chunks hart abzuschneiden.
 	float fd = clamp((length(VERTEX) - fade_begin) / max(fade_end - fade_begin, 0.01), 0.0, 1.0);
@@ -197,6 +201,7 @@ const LEAF_SHADER: String = (
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
+#include "res://src/world/shaders/chase_cut.gdshaderinc"
 uniform sampler2D leaf_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform float alpha_cut = 0.5;
@@ -218,6 +223,9 @@ vec3 to_linear(vec3 c) {
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
 }
 void fragment() {
+	if (chase_cut(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 t = texture(leaf_texture, UV);
 	float l = dot(t.rgb, vec3(0.3, 0.59, 0.11));
 	float detail = clamp(mix(1.0, l / mean_luma, 0.75), 0.45, 1.5);
@@ -236,6 +244,7 @@ const BARK_SHADER: String = (
 shader_type spatial;
 render_mode specular_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
+#include "res://src/world/shaders/chase_cut.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform bool use_tex = false;
@@ -251,6 +260,9 @@ void vertex() {
 	NORMAL = fall_normal(NORMAL, fp);
 }
 void fragment() {
+	if (chase_cut(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 c = albedo.rgb;
 	if (use_tex) {
 		c *= texture(albedo_tex, UV).rgb;
@@ -362,8 +374,17 @@ static func toonify(root: Node) -> void:
 			continue
 		for s: int in mi.mesh.get_surface_count():
 			var src: StandardMaterial3D = mi.get_active_material(s) as StandardMaterial3D
-			if src != null:
+			# Glas (Alpha-Überblendung, Hero-Fahrzeuge) bleibt durchsichtig.
+			if src != null and not is_glass(src):
 				mi.set_surface_override_material(s, toon_scene_material(src))
+
+
+## Glas (Alpha-Überblendung, auch mit Tiefen-Vorpass) – bleibt beim Toonify unverändert.
+static func is_glass(src: BaseMaterial3D) -> bool:
+	return (
+		src.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
+		or src.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	)
 
 
 ## Toon-Material zu einem Paket-Material (zwischengespeichert).

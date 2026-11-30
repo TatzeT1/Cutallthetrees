@@ -65,6 +65,8 @@ var _lot_mm: Dictionary[String, MultiMeshInstance3D] = {}
 var _lot_len: Dictionary[String, float] = {}
 var _truck_mm: MultiMeshInstance3D = null
 var _docks: PackedInt32Array = []
+## Je Rampe: Vector2(Parkplatz frei, freie Anfahrt in m) ([method FactoryVisual.dock_lane]).
+var _lanes: PackedVector2Array = []
 var _walls: PackedFloat32Array = []
 var _sign: Node3D = null
 var _sign_label: Label3D = null
@@ -278,6 +280,7 @@ func _rebuild() -> void:
 	var beacons: Array[Transform3D] = []
 	var colors: Array[Color] = []
 	_docks.clear()
+	_lanes.clear()
 	for i: int in n:
 		_slot_key[i] = ""
 		var e: FactoryLayout.Entity = layout.entities[i]
@@ -314,6 +317,7 @@ func _rebuild() -> void:
 			colors.append(FactoryVisual.beacon_color(result.status[i]))
 		if m.kind == DefsFactory.KIND_SINK:
 			_docks.append(i)
+			_lanes.append(FactoryVisual.dock_lane(defs.factory, layout, i))
 	for k: String in near:
 		_near_mm[k] = _static_mm(_near_root, k, near[k])
 	for k: String in far:
@@ -323,6 +327,7 @@ func _rebuild() -> void:
 	_walls = FactoryVisual.walls(defs.factory, _visible_layout(), area)
 	if crews != null:
 		crews.truck_depots = intake_points()
+		crews.truck_exits = FactoryVisual.intake_exits(defs.factory, _visible_layout())
 		crews.truck_gate = FactoryVisual.gate_point(area)
 	_refresh = REFRESH_S
 
@@ -332,7 +337,9 @@ func _build_extras() -> void:
 	var fd: DefsFactory.FactoryDef = defs.factory
 	var fences: Array[Transform3D] = []
 	var gates: Array[Transform3D] = []
-	for f: Vector4 in FactoryVisual.fence(area):
+	for f: Vector4 in FactoryVisual.fence(
+		area, FactoryVisual.fence_openings(fd, _visible_layout())
+	):
 		if not _is_clear(Vector2(f.x, f.y)):
 			continue
 		var xf: Transform3D = Transform3D(Basis(Vector3.UP, f.z), Vector3(f.x, _y(f.x, f.y), f.y))
@@ -499,10 +506,14 @@ func _update_trucks() -> void:
 	var mm: MultiMesh = _truck_mm.multimesh
 	var k: int = 0
 	var fd: DefsFactory.FactoryDef = defs.factory
-	for i: int in _docks:
+	for n: int in _docks.size():
+		var i: int = _docks[n]
+		var lane: Vector2 = _lanes[n]
 		var d: float = FactoryVisual.truck_distance(_clock, result.in_flow[i], i)
-		if d < 0.0:
+		if d < 0.0 or lane.x < 0.5:
 			continue
+		# Nur so weit heranfahren, wie die Spur frei ist (sonst durch Maschinen hindurch).
+		d *= lane.y / FactoryVisual.TRUCK_APPROACH_M
 		var e: FactoryLayout.Entity = layout.entities[i]
 		var bay: PackedVector2Array = FactoryVisual.dock_bay(fd.part(e.type), e)
 		var g: Vector2 = bay[0] + bay[1] * d
