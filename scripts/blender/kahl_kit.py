@@ -190,8 +190,14 @@ def wheel(mb, center, radius, width, sides=12, tire='tire', hub='grey', axis='X'
     # Felgenscheiben (eingelassen)
     for s in (-1, 1):
         o = c + h * s * 1.0
+        n0 = len(mb.f)
         ring = K.add_tube(mb, [o, o - h * s * 0.25], [radius * 0.9, radius * 0.55], sides,
                           lambda k, i: C(tire, 0), ref_up=(0, 0, 1) if axis == 'X' else (1, 0, 0))
+        # Felgen-Mulde: add_tube orientiert vom Achsmittelpunkt weg, die sichtbare Seite der Mulde zeigt
+        # aber zur Achse/nach aussen -> umdrehen (sonst fehlt die Radflanke mit Rueckseiten-Culling).
+        for j in range(n0, len(mb.f)):
+            idx, cell, sm = mb.f[j]
+            mb.f[j] = (list(reversed(idx)), cell, sm)
         K.add_disc(mb, ring[-1], o - h * s * 0.25, c, [(0.55, C(hub, 3))], C(hub, 5))
 
 

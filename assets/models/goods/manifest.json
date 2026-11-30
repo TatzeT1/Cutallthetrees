@@ -68,6 +68,72 @@
     ]
    }
   },
+  "good_briquettes": {
+   "tris": 260,
+   "size_xyz": [
+    1.0,
+    0.8,
+    0.78
+   ],
+   "min_xyz": [
+    -0.5,
+    -0.4,
+    0.0
+   ],
+   "max_xyz": [
+    0.5,
+    0.4,
+    0.78
+   ],
+   "footprint": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_briquettes": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_charcoal": {
+   "tris": 398,
+   "size_xyz": [
+    0.65,
+    0.65,
+    0.65
+   ],
+   "min_xyz": [
+    -0.32,
+    -0.32,
+    0.0
+   ],
+   "max_xyz": [
+    0.32,
+    0.32,
+    0.65
+   ],
+   "footprint": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_charcoal": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "good_chips": {
    "tris": 238,
    "size_xyz": [
@@ -633,6 +699,39 @@
    "actions": [],
    "pivots": {
     "good_seedling": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "good_wood_oil": {
+   "tris": 400,
+   "size_xyz": [
+    1.2,
+    0.8,
+    0.9
+   ],
+   "min_xyz": [
+    -0.6,
+    -0.4,
+    0.0
+   ],
+   "max_xyz": [
+    0.6,
+    0.4,
+    0.9
+   ],
+   "footprint": [
+    -1.0,
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "good_wood_oil": [
      0.0,
      0.0,
      0.0

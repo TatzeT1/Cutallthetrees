@@ -29,6 +29,72 @@
     ]
    }
   },
+  "bear_log": {
+   "tris": 797,
+   "size_xyz": [
+    1.5,
+    0.8,
+    0.97
+   ],
+   "min_xyz": [
+    -0.75,
+    -0.4,
+    0.0
+   ],
+   "max_xyz": [
+    0.75,
+    0.4,
+    0.97
+   ],
+   "footprint": [
+    -0.75,
+    0.75,
+    -0.4,
+    0.4
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "bear_log": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "bull_stump": {
+   "tris": 813,
+   "size_xyz": [
+    1.5,
+    0.8,
+    1.27
+   ],
+   "min_xyz": [
+    -0.75,
+    -0.4,
+    0.0
+   ],
+   "max_xyz": [
+    0.75,
+    0.4,
+    1.27
+   ],
+   "footprint": [
+    -0.75,
+    0.75,
+    -0.4,
+    0.4
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "bull_stump": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "carbon_offset_tree": {
    "tris": 540,
    "size_xyz": [
@@ -290,6 +356,96 @@
      0.0,
      0.55,
      0.62
+    ]
+   }
+  },
+  "ticker_board": {
+   "tris": 506,
+   "size_xyz": [
+    4.0,
+    0.5,
+    3.48
+   ],
+   "min_xyz": [
+    -2.0,
+    -0.25,
+    0.0
+   ],
+   "max_xyz": [
+    2.0,
+    0.25,
+    3.48
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "ticker_board_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "display": [
+     0.0,
+     -0.019,
+     2.5
+    ]
+   }
+  },
+  "trading_terminal": {
+   "tris": 1218,
+   "size_xyz": [
+    2.0,
+    1.0,
+    1.1
+   ],
+   "min_xyz": [
+    -1.0,
+    -0.5,
+    -0.0
+   ],
+   "max_xyz": [
+    1.0,
+    0.5,
+    1.1
+   ],
+   "empties": {
+    "screen_center": [
+     0.0,
+     0.35,
+     0.94
+    ]
+   },
+   "actions": [
+    "idle",
+    "press_buy",
+    "press_sell",
+    "ring"
+   ],
+   "pivots": {
+    "trading_terminal_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "btn_buy": [
+     -0.3,
+     0.38,
+     0.775
+    ],
+    "btn_sell": [
+     0.3,
+     0.38,
+     0.775
+    ],
+    "bell": [
+     0.7,
+     -0.32,
+     1.065
+    ],
+    "chart": [
+     0.0,
+     0.024,
+     0.94
     ]
    }
   }
