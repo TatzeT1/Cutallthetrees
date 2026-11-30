@@ -747,7 +747,7 @@ func _setup_vehicle(world: GameWorld) -> void:
 	var st: GameState = GameManager.session.state
 	for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
 		if (_fleet_all or v.id == _vehicle) and not st.fleet_owned.has(v.id):
-			st.fleet_owned.append(v.id)
+			GameManager.submit(GameCommand.debug("give_vehicle", 0.0, v.id))
 	world.sync(true)
 	if _vehicle == "":
 		return
@@ -820,9 +820,7 @@ func _chop_tree_in_view(world: GameWorld) -> void:
 		push_error("SCREENSHOT: --chop: kein Baum vor der Kamera")
 		return
 	world.step_to(best, 1.6)
-	var left: int = ChopState.hits_left(
-		0.0, GameManager.session.eco.click_trees(GameManager.session.state)
-	)
+	var left: int = ChopState.hits_left(0.0, GameManager.session.strike_share(best))
 	for _i: int in mini(_chop_hits, maxi(left - 1, 0)):
 		world.use_tool()
 	if world.chop.progress() <= 0.0:

@@ -62,7 +62,9 @@ const MINUS: String = "−"
 var eco: Economy
 var defs: Defs
 var state: GameState
-## Aktuelle Kaufmenge: 1, 10 oder [constant Economy.BUY_MAX].
+## Angezeigte Kaufmenge: 1, 10 oder [constant Economy.BUY_MAX]. Reine Ansichtseinstellung
+## (Client-Zustand, `docs/MULTIPLAYER.md` R4): Sie bestimmt nur, welche Stückzahl und welcher
+## Preis in den Zeilen stehen; ein Kauf bekommt seine Menge als Argument (Befehl `buy_node`).
 var buy_mode: int = 1
 
 
@@ -227,14 +229,16 @@ func producer_row(producer_id: String) -> ProducerRow:
 	return _producer_row(p, eco.modifiers(state))
 
 
-## Kauft im aktuellen Kaufmodus. Gibt die gekaufte Stückzahl zurück (0 = nicht möglich).
-## ×10 kauft genau 10 oder nichts; ×Max kauft so viele wie bezahlbar.
-func buy_producer(producer_id: String) -> int:
+## Kauft im Kaufmodus [param mode] (0 = angezeigter Modus [member buy_mode]). Gibt die
+## gekaufte Stückzahl zurück (0 = nicht möglich). ×10 kauft genau 10 oder nichts; ×Max kauft so
+## viele wie bezahlbar.
+func buy_producer(producer_id: String, mode: int = 0) -> int:
 	if not is_open():
 		return 0
-	if buy_mode == Economy.BUY_MAX:
+	var m: int = mode if BUY_MODES.has(mode) else buy_mode
+	if m == Economy.BUY_MAX:
 		return eco.buy_producer_max(state, producer_id)
-	return buy_mode if eco.buy_producer(state, producer_id, buy_mode) else 0
+	return m if eco.buy_producer(state, producer_id, m) else 0
 
 
 func _producer_row(p: Defs.ProducerDef, m: Economy.Modifiers) -> ProducerRow:

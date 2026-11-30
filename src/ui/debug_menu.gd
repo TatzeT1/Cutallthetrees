@@ -158,12 +158,12 @@ func _refresh_if_open() -> void:
 
 
 func _on_money() -> void:
-	GameManager.debug_multiply_capital(10.0)
+	GameManager.submit(GameCommand.debug("money", 10.0))
 	_report(tr("DEBUG_DONE_MONEY") % GameManager.number_format.money(_capital()))
 
 
 func _on_skip(seconds: float) -> void:
-	GameManager.debug_skip(seconds)
+	GameManager.submit(GameCommand.debug("skip", seconds))
 	_report(tr("DEBUG_DONE_SKIP") % GameManager.number_format.duration(seconds))
 
 
@@ -173,7 +173,8 @@ func _on_scale(index: int) -> void:
 
 
 func _on_unlock_producer() -> void:
-	var id: String = GameManager.debug_unlock_producer()
+	var r: CommandResult = GameManager.submit(GameCommand.debug("unlock_producer"))
+	var id: String = GameEvent.text(r.data, "id") if r.ok else ""
 	if id == "":
 		_report(tr("DEBUG_DONE_NOTHING"))
 		return
@@ -182,7 +183,8 @@ func _on_unlock_producer() -> void:
 
 
 func _on_next_stage() -> void:
-	var stage: int = GameManager.debug_next_stage()
+	var r: CommandResult = GameManager.submit(GameCommand.debug("next_stage"))
+	var stage: int = int(GameEvent.number(r.data, "stage")) if r.ok else -1
 	if stage < 0:
 		_report(tr("DEBUG_DONE_NOTHING"))
 		return

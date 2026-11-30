@@ -98,10 +98,18 @@ func test_session_pushes_landmark_and_species_messages() -> void:
 	var st: GameState = GameState.new_game(defs)
 	var s: GameSession = GameSession.new(defs, st, 5)
 	st.felled = 2000.0
-	var reached: Array[Defs.LandmarkDef] = s.poll_landmarks()
+	var reached: Array[Dictionary] = _of(s.refresh(), GameEvent.LANDMARK)
 	assert_eq(reached.size(), 1, "Fußballfeld")
 	assert_eq(s.ticker.next_key(s.tier()), "LM_FOOTBALL_TICKER", "Wahrzeichen zuerst")
 	assert_eq(s.ticker.next_key(s.tier()), "TICKER_SPECIES_1", "dann die erste Baumart")
 	assert_eq(s.ticker.pending(), 0)
-	assert_eq(s.poll_landmarks().size(), 0, "nichts doppelt")
+	assert_eq(_of(s.refresh(), GameEvent.LANDMARK).size(), 0, "nichts doppelt")
 	assert_eq(s.ticker.pending(), 0, "Baumarten-Meldung nur einmal")
+
+
+func _of(events: Array[Dictionary], type: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e: Dictionary in events:
+		if GameEvent.type_of(e) == type:
+			out.append(e)
+	return out

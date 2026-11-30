@@ -69,6 +69,7 @@ var _intro_tree_opened: bool = false
 func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	world.click_feedback.connect(_on_click_feedback)
+	world.wood_felled.connect(_on_wood_felled)
 	world.inspector_feedback.connect(_on_inspector_feedback)
 	world.target_changed.connect(hud.set_target_active)
 	world.chop_progress_changed.connect(hud.set_chop_progress)
@@ -413,11 +414,7 @@ func quick_buy() -> bool:
 		return false
 	if tree_view.is_open:
 		return tree_view.buy_node(id)
-	var p: SkillTree.Purchase = tree.buy(id)
-	if p == null:
-		return false
-	GameManager.notify_purchased(p.tag, p.count)
-	return true
+	return GameManager.submit(GameCommand.buy_node(id, GameManager.session.shop.buy_mode)).ok
 
 
 ## Ereignis-Aktion (F): Widerstand beilegen, sonst den Umweltprüfer aus dem Fahrzeug per Funk
@@ -427,9 +424,9 @@ func event_action() -> bool:
 		return false
 	var e: GameSession.EventStatus = GameManager.session.events()
 	if e.has_resistance() and e.resistance_affordable:
-		return GameManager.pay_resistance()
+		return GameManager.submit(GameCommand.pay_resistance()).ok
 	if e.inspector_visible and world.rig.in_vehicle():
-		if GameManager.bribe_inspector():
+		if GameManager.submit(GameCommand.bribe()).ok:
 			_on_inspector_feedback(world.inspector.feedback_position())
 			return true
 	return false
@@ -635,6 +632,13 @@ func _on_click_feedback(world_pos: Vector3, money: float, trees: float) -> void:
 		floating.spawn(world_pos, "+" + fmt.money(money), ICON_CAPITAL, COLOR_MONEY)
 	else:
 		floating.spawn(world_pos, "+" + fmt.number(trees), ICON_TREE, COLOR_EVENT)
+
+
+## Ein Baum ist gefallen: Holzwert und Klasse (kompakte Welt, Konzept 0d.3).
+func _on_wood_felled(world_pos: Vector3, fm: float, class_key: String) -> void:
+	var fmt: NumberFormat = GameManager.number_format
+	var label: String = tr(class_key) if class_key != "" else ""
+	floating.spawn(world_pos, tr("WOOD_FELLED") % [fmt.number(fm), label], ICON_TREE, COLOR_EVENT)
 
 
 func _on_inspector_feedback(world_pos: Vector3) -> void:

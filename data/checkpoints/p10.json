@@ -38,6 +38,9 @@
 		"finale/start_s": "47f7b6b58be4bc40",
 		"fleet/office_angle": "0000000000000000",
 		"fleet/office_rho": "0000000000000000",
+		"inspector_at/x": "0000000000000000",
+		"inspector_at/yaw": "0000000000000000",
+		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0020ef47f8d73640",
 		"inspector_next_s": "00e4fd28a4966040",
 		"inspector_visible_s": "0000000000000000",
@@ -62,9 +65,10 @@
 		"landmark_times/warehouse": "0000000000f07e40",
 		"last_saved_unix": "0000000000000000",
 		"play_time_s": "47f7b6b50be5bc40",
-		"player/x": "0000000000000000",
-		"player/yaw": "0000000000000000",
-		"player/z": "0000000000000000",
+		"players/p-host/felled": "0000000000000000",
+		"players/p-host/x": "0000000000000000",
+		"players/p-host/yaw": "0000000000000000",
+		"players/p-host/z": "0000000000000000",
 		"produced/p10": "8056d35653ef973f",
 		"produced/p7": "bf9016a7a3e53140",
 		"report/base_earned": "8049581c947be042",
@@ -72,7 +76,10 @@
 		"report/prev_felled": "7cc2a680ae52f441",
 		"resistance_left_s": "0000000000000000",
 		"resistance_next_s": "5088dfc236e86840",
-		"total_earned": "8f210c765a2df442"
+		"total_earned": "8f210c765a2df442",
+		"vehicles/4/3": "0000004033b34e40",
+		"vehicles/5/3": "0000004033b34e40",
+		"vehicles/6/3": "0000004033b34e40"
 	},
 	"felled": 11808851650.7203,
 	"finale": {
@@ -93,12 +100,19 @@
 			"cargo_jet",
 			"space_glider",
 			"orbital_ferry"
-		],
-		"parked": {}
+		]
 	},
 	"hand_felled": {
-		"swaths": [],
-		"trees": []
+		"chunks": [],
+		"swaths": []
+	},
+	"host_player": "p-host",
+	"inspector_at": {
+		"count": 0,
+		"player": "",
+		"x": 0.0,
+		"yaw": 0.0,
+		"z": 0.0
 	},
 	"inspector_bonus_s": 22.843632217292907,
 	"inspector_next_s": 132.70753907764447,
@@ -126,11 +140,16 @@
 	},
 	"last_saved_unix": 0.0,
 	"play_time_s": 7397.045741496439,
-	"player": {
-		"vehicle": "",
-		"x": 0.0,
-		"yaw": 0.0,
-		"z": 0.0
+	"players": {
+		"p-host": {
+			"felled": 0.0,
+			"name": "",
+			"strikes": 0,
+			"vehicle": "",
+			"x": 0.0,
+			"yaw": 0.0,
+			"z": 0.0
+		}
 	},
 	"produced": {
 		"p10": 0.023373891996774976,
@@ -147,6 +166,13 @@
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
 	"resistance_next_s": 199.25668471964536,
+	"sim": {
+		"event_seq": 0,
+		"next_vehicle": 9,
+		"rng_seed": "4c48414b00000000",
+		"rng_state": "eec29d9784495516",
+		"tick": 0
+	},
 	"tool_level": 3,
 	"total_earned": 354960380314136.94,
 	"upgrades": [
@@ -190,5 +216,83 @@
 		"p8_m2",
 		"p9_m1"
 	],
-	"version": 2
+	"vehicles": [
+		[
+			"v1",
+			"pickup",
+			-16.0,
+			14.0,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v2",
+			"bulldozer",
+			-26.0,
+			14.0,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v3",
+			"harvester",
+			-36.0,
+			14.0,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v4",
+			"helicopter",
+			-66.0,
+			4.0,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v5",
+			"small_plane",
+			62.0,
+			61.400001525878906,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v6",
+			"cargo_jet",
+			104.0,
+			61.400001525878906,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v7",
+			"space_glider",
+			146.0,
+			61.400001525878906,
+			0.0,
+			"",
+			"p-host"
+		],
+		[
+			"v8",
+			"orbital_ferry",
+			-96.0,
+			4.0,
+			0.0,
+			"",
+			"p-host"
+		]
+	],
+	"version": 4,
+	"world": {
+		"expansions": 0,
+		"seed": 20261128
+	}
 }

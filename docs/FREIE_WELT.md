@@ -70,6 +70,8 @@ Der User: Die Welt ist zu riesig, zu viel Fläche und zu viele einzelne Bäume. 
 5. **Nachschub statt Endlosfläche:** zuerst Nachwachsen gerodeter Flächen („nachhaltige Forstwirtschaft“), später per Skill neue Konzessionsgebiete angrenzend („Konzessionsgebiet erweitert“). Kombination ist Standard, solange der User nichts anderes sagt.
 6. **Leistung:** weniger, dafür detailliertere Bäume (Blender-Modelle aus `claude/machines-harvester-drone`), damit die Fäll-Animation schön ist und nichts ruckelt.
 
+**Umsetzung (M5.5b Teil 3, 2026-11-28):** Konzessionsgebiet mit 280.000 Weltbäumen (rund 4 km², mittlerer Radius 1,13 km) in einem Talkessel mit Hügeln, einem durchgehenden, glatt mäandrierenden Fluss (0c.7), See, Tafelberg und Bergkranz mit Schneegipfeln; Konzernstatistik `src/core/concession.gd` (ein Weltbaum steht für N = max(1, gefällt / 49.800) Statistik-Bäume, am Ziel 7,8 Mio.); drei Rotationen mit Nachwuchs (Plantage) und Betriebsgelände ohne Nachwuchs; Baumklassen mit Festmetern (`balance.json` `world`); vorgebaute Werkssiedlung (`src/world/settlement.gd`); Konzessions-Erweiterung vorbereitet (`world.expansion_trees`, noch ohne Skill). Einzelheiten und Abweichungen: Änderungslog in `docs/PLAN.md`. Abschnitt 1.1–1.3 beschreibt noch die maßstabsgetreue Amazonas-Welt; Zahlen dort gelten für die Konzernstatistik, nicht mehr für die Fläche.
+
 ## 1. Welt-Grundlagen
 
 ### 1.1 Zahlen, die alles bestimmen

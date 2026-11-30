@@ -1151,6 +1151,15 @@
       "assets/ui/*"
      ],
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+     "title_key": "LICENSE_MODELS_TITLE",
+     "author_key": "LICENSE_MODELS_AUTHOR",
+     "license": "CC0 1.0",
+     "files": [
+      "assets/models/*"
+     ],
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
    ]
   }

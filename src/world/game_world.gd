@@ -4,14 +4,16 @@ extends Node3D
 ## [ForestRenderer], [PlayerRig] und den Umweltprüfer. Seit M5.5 Teil 1 eine **freie Welt**
 ## (Konzept `docs/FREIE_WELT.md`): keine festen Standorte und keine Aufstiegsfahrt mehr; der
 ## Spieler läuft frei, der Wald streamt um die Kamera, der Render-Ursprung gleitet mit.
-## Liest den Spielstand nur; Schläge laufen über [method GameManager.click] bzw.
-## [method GameManager.bribe_inspector] (keine Wirtschaftsformeln hier).
+## Liest den Spielstand nur; jede Änderung läuft als Befehl über [method GameManager.submit]
+## (M5.6, `docs/MULTIPLAYER.md` R2): Schlag (`strike` mit Zelle des Baums), Bestechung,
+## Körpermeldung (`body`, Weltkoordinaten), Fahrzeug-Befehle über [FleetControl].
 ##
 ## - **Fällen nur in Reichweite** (Konzept 3.1): Ziel ist der erste stehende Baum auf dem
 ##   Strahl durch die Bildmitte innerhalb der Werkzeug-Reichweite. Ohne Ziel kein Ertrag (nur
 ##   der Schwung). Linksklick = ein Schlag, Halten = [constant HOLD_RATE] Schläge/s, schnelles
-##   Klicken bis [constant MAX_CLICK_RATE]/s. Was ein Schlag fällt, führt [HandFelled]: genau
-##   der anvisierte Baum fällt, an der Front entsprechend weniger.
+##   Klicken bis [constant MAX_CLICK_RATE]/s. Was ein Schlag fällt, entscheidet der Core
+##   ([method GameSession.apply], [HandFelled]): genau der anvisierte Baum fällt, an der Front
+##   entsprechend weniger.
 ## - Nanobot-Finale: Linksklick übertaktet auch ohne Ziel (die Nanobots sind überall).
 ## - Fortschritt → Rodung (Muster minus von Hand gefällte Bäume), Fall-Animation der an der
 ##   Front gefallenen Bäume nahe der Kamera, Maschinen-Statisten, Stimmung, Umweltprüfer.
@@ -25,6 +27,8 @@ extends Node3D
 
 ## Ein Schlag hat etwas gefällt: Position, verdientes Geld, gefällte Bäume.
 signal click_feedback(world_pos: Vector3, money: float, trees: float)
+## Ein Baum ist gefallen (M5.5b Teil 3): Holzwert in Festmetern und Name-Key seiner Klasse.
+signal wood_felled(world_pos: Vector3, fm: float, class_key: String)
 ## Der Umweltprüfer wurde in der Welt angeklickt (bestochen).
 signal inspector_feedback(world_pos: Vector3)
 ## Im Fadenkreuz liegt ein fällbarer Baum bzw. der Umweltprüfer (oder nicht mehr).
@@ -45,8 +49,7 @@ const REACH_SAW: float = 3.5
 ## Halten: Schläge je Sekunde; schnelles Einzelklicken höchstens so oft.
 const HOLD_RATE: float = 4.0
 const MAX_CLICK_RATE: float = 8.0
-## Umweltprüfer: Abstand vor dem Spieler (m) und Reichweite der Bestechung.
-const INSPECTOR_DISTANCE: float = 11.0
+## Umweltprüfer: Reichweite der Bestechung (m); Ort und Abstand legt der Core fest.
 const INSPECTOR_REACH: float = 4.0
 ## Aufprall der an der Front gefallenen Bäume (Fall-Welle): Umkreis (m) und je Abgleich
 ## höchstens so viele Geräusche/Staubwolken.
@@ -188,8 +191,11 @@ func _sync_now(jump: bool) -> void:
 	_jump_pending = false
 	if _thresholds.is_empty():
 		_thresholds = session.defs.zoom_thresholds()
-	var f_pattern: float = _hand.pattern_felled(session.state.felled)
-	var rate: float = session.eco.trees_per_second(session.state)
+	var f_pattern: float = session.state.pattern_view(renderer.conc)
+	# Konzernstatistik (Konzept 0d.2): die Welt sieht nur rate / N Weltbäume je Sekunde.
+	var rate: float = renderer.conc.world_rate(
+		session.eco.trees_per_second(session.state), session.state.felled
+	)
 	var win: float = FallWave.window(rate, jumped or session.is_finished())
 	renderer.set_felled_trees(f_pattern, win, rate)
 	_wave_prev = f_pattern if jumped else _wave_now
@@ -197,11 +203,9 @@ func _sync_now(jump: bool) -> void:
 	_wave_since = 0.0
 	var finale_on: bool = session.finale().active
 	renderer.streamer.wave_style = FallWave.Style.DUST if finale_on else FallWave.Style.TILT
-	var view: ForestMapping.View = ForestMapping.compute(
-		session.state.felled, ForestRenderer.LAYOUT_SEED, _thresholds
-	)
+	var stage: int = ForestMapping.stage_for(session.state.felled, _thresholds)
 	shells.set_clear_radius(renderer.clear_radius)
-	_update_extras(session.state, view.stage)
+	_update_extras(session.state, stage)
 	var fresh: Array[ForestCells.TreeInfo] = renderer.streamer.take_felled()
 	if jumped:
 		effects.clear()
@@ -214,7 +218,7 @@ func _sync_now(jump: bool) -> void:
 	crews.update_plan(
 		session.state if not session.is_finished() else null,
 		rate,
-		renderer.clear_radius,
+		renderer.front_radius,
 		resistance
 	)
 	rig.set_tool_level(session.state.tool_level)
@@ -224,15 +228,20 @@ func _sync_now(jump: bool) -> void:
 		renderer.set_mood(mood)
 	_sync_inspector(session.events())
 	fleet.sync(session.state)
-	_store_player(session.state)
+	report_body()
 
 
-## Schreibt Spielerposition und Fahrzeug in den Spielstand (Autosave nimmt sie mit).
-func _store_player(st: GameState) -> void:
-	st.player_x = origin.world_x(rig.motion.pos)
-	st.player_z = origin.world_z(rig.motion.pos)
-	st.player_yaw = rig.yaw
-	fleet.store(st)
+## Meldet den eigenen Körper in Weltkoordinaten an den Core (Befehl `body`, im Fahrzeug mit
+## dessen Lage; [param jump] = true: Sprung `teleport`). Der Autosave nimmt ihn mit.
+func report_body(jump: bool = false) -> void:
+	if not GameManager.is_running():
+		return
+	var x: float = origin.world_x(rig.motion.pos)
+	var z: float = origin.world_z(rig.motion.pos)
+	if jump:
+		GameManager.submit(GameCommand.teleport(x, z, rig.yaw))
+	else:
+		GameManager.submit(GameCommand.body(x, z, rig.yaw, fleet.vehicle_pose()))
 
 
 # --- Bewegung, Ursprung, Teleport ---------------------------------------------------------
@@ -258,8 +267,7 @@ func teleport(wx: float, wz: float, yaw: float = 0.0) -> void:
 	renderer.flush()
 	crews.follow(rig.camera().global_position, wx, wz)
 	crews.reset()
-	if GameManager.is_running():
-		_store_player(GameManager.session.state)
+	report_body(true)
 
 
 ## Ein Platz knapp vor der Rodungsfront: [wx, wz, Blickrichtung] (Blick in den Wald). Die
@@ -284,7 +292,7 @@ func front_position(theta: float = 0.6) -> PackedFloat64Array:
 ## Platz vor der Front entlang der Richtung [param th]: [wx, wz, Blickrichtung, Abstand
 ## der Waldkante].
 func _front_along(th: float) -> PackedFloat64Array:
-	var rho: float = minf(renderer.clear_radius, renderer.pattern.max_effective_radius)
+	var rho: float = minf(renderer.front_radius, renderer.pattern.max_effective_radius)
 	var dir: Vector2 = Vector2(cos(th), sin(th))
 	var r: float = maxf(rho * 0.5, 2.0)
 	var r_max: float = maxf(rho * 3.0, 50.0)
@@ -325,8 +333,8 @@ func _front_usable(c: PackedFloat64Array) -> bool:
 	return true
 
 
-## Weit draußen im Wald (Debug, Zitter-Test): 1.000 km vom Ursprung in der Richtung mit dem
-## weitesten Waldumriss, höchstens 80 % des Umrisses.
+## Am Rand des Konzessionsgebiets (Debug „weit draußen“; kompakte Welt, M5.5b Teil 3): in der
+## Richtung mit dem weitesten Waldumriss, höchstens [param distance] m und 93 % des Umrisses.
 func far_position(distance: float = 1.0e6) -> PackedFloat64Array:
 	var best: float = 0.0
 	var best_r: float = 0.0
@@ -336,7 +344,7 @@ func far_position(distance: float = 1.0e6) -> PackedFloat64Array:
 		if orad > best_r:
 			best_r = orad
 			best = th
-	var d: float = minf(distance, best_r * 0.8)
+	var d: float = minf(distance, best_r * 0.93)
 	return PackedFloat64Array([cos(best) * d, sin(best) * d, best])
 
 
@@ -358,11 +366,7 @@ func debug_action(action: String) -> void:
 				fleet.exit_vehicle()
 			rig.set_flying(not rig.is_flying())
 		"give_vehicles":
-			if GameManager.is_running():
-				var st: GameState = GameManager.session.state
-				for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
-					if not st.fleet_owned.has(v.id):
-						st.fleet_owned.append(v.id)
+			GameManager.submit(GameCommand.debug("give_vehicles"))
 	sync(true)
 
 
@@ -432,7 +436,7 @@ func use_tool() -> bool:
 	var t_ins: float = inspector.hit_distance(from, dir) if inspector.visible else -1.0
 	var pick: ForestRenderer.Pick = renderer.pick(from, dir, reach())
 	if t_ins >= 0.0 and t_ins <= INSPECTOR_REACH and t_ins <= pick.distance:
-		if GameManager.bribe_inspector():
+		if GameManager.submit(GameCommand.bribe()).ok:
 			inspector_feedback.emit(inspector.feedback_position())
 			sync()
 			return true
@@ -442,51 +446,69 @@ func use_tool() -> bool:
 
 
 ## Ein Schlag auf den stehenden Baum [param tree] (Treffpunkt [param point], geschlagen von
-## [param from]) mit dem Werkzeug [param kind] (Geräusch): ein [method GameManager.click],
-## [HandFelled] trägt die gefällten Bäume ein (Kerbe, Kette oder Schneise).
+## [param from]) mit dem Werkzeug [param kind] (Geräusch): Befehl `strike` mit der Zelle des
+## Baums; der Core prüft (steht, in Reichweite), bucht den Ertrag und trägt die gefällten Bäume
+## ein (Kerbe, Kette oder Schneise). Die Welt zeigt nur das Ergebnis.
 func strike_tree(
 	tree: ForestCells.TreeInfo, from: Vector3, point: Vector3, kind: ToolSwing.Kind
 ) -> bool:
-	var state: GameState = GameManager.session.state
-	var capital_before: float = state.capital
-	var trees: float = GameManager.click()
-	if trees <= 0.0:
-		return false
-	strikes += 1
-	var strike: HandFelled.Strike = _hand.strike(
-		renderer.cells, tree, trees, renderer.streamer.is_standing, renderer.start_trees()
+	report_body()
+	var res: CommandResult = GameManager.submit(
+		GameCommand.strike(tree.gx, tree.gz, str(ToolSwing.Kind.keys()[kind]).to_lower())
 	)
+	if not res.ok:
+		return false
+	var trees: float = res.number("trees")
+	strikes += 1
+	var felled: Array[ForestCells.TreeInfo] = _resolve_cells(res.data.get("cells", []))
 	var base: Vector3 = renderer.streamer.local_of(tree)
-	var target_fell: bool = not strike.felled.is_empty()
-	if chop.on_hit(tree, from, strike.notch, trees, target_fell):
+	if chop.on_hit(tree, from, res.number("notch"), res.number("per_hit"), not felled.is_empty()):
 		AudioManager.play(AudioCues.TREE_CREAK, base + Vector3.UP * 2.0)
-	if strike.swath != null:
-		renderer.streamer.refresh_area(strike.swath.wx, strike.swath.wz, strike.swath.radius)
-	elif not strike.felled.is_empty():
-		renderer.streamer.refresh_trees(strike.felled)
+	var swath: PackedFloat64Array = HandFelled.numbers(res.data.get("swath", []), 3)
+	if not swath.is_empty():
+		renderer.streamer.refresh_area(swath[0], swath[1], swath[2])
+	elif not felled.is_empty():
+		renderer.streamer.refresh_trees(felled)
 	AudioManager.play_tool_hit(kind)
 	var toward: Vector3 = from - point
 	var flat: Vector3 = Vector3(toward.x, 0.0, toward.z).normalized()
 	effects.chips(base + flat * 0.45 + Vector3.UP * 1.1, toward)
 	rig.add_shake(SHAKE_CLICK)
-	_animate_hand(strike)
+	_animate_hand(felled)
 	sync()
-	click_feedback.emit(point + Vector3(0.0, 0.4, 0.0), state.capital - capital_before, trees)
+	click_feedback.emit(point + Vector3(0.0, 0.4, 0.0), res.number("earned"), trees)
+	if not felled.is_empty() and res.number("fm") > 0.0:
+		var cls: int = renderer.conc.world.class_index(str(res.data.get("class", "")))
+		var key: String = renderer.conc.world.tree_classes[cls].name_key if cls >= 0 else ""
+		wood_felled.emit(point + Vector3(0.0, 1.4, 0.0), res.number("fm"), key)
 	return true
 
 
-## Schlag ohne Baum: kein Ertrag (Konzept 3.1) – außer im Nanobot-Finale.
+## Bäume zu den Zellen [[gx, gz], …] aus einem Befehlsergebnis (mit Arten der Darstellung).
+func _resolve_cells(list: Variant) -> Array[ForestCells.TreeInfo]:
+	var out: Array[ForestCells.TreeInfo] = []
+	if typeof(list) != TYPE_ARRAY:
+		return out
+	for e: Variant in list as Array:
+		var c: PackedFloat64Array = HandFelled.numbers(e, 2)
+		if c.is_empty():
+			continue
+		var t: ForestCells.TreeInfo = renderer.cells.tree_at(int(c[0]), int(c[1]))
+		if t != null:
+			out.append(t)
+	return out
+
+
+## Schlag ohne Baum: kein Ertrag (Konzept 3.1) – außer im Nanobot-Finale (Befehl `click`).
 func strike_empty() -> bool:
 	var session: GameSession = GameManager.session
 	if session.finale().active:
-		var state: GameState = session.state
-		var capital_before: float = state.capital
-		var trees: float = GameManager.click()
-		if trees > 0.0:
+		var res: CommandResult = GameManager.submit(GameCommand.click())
+		if res.ok:
 			strikes += 1
 			sync()
 			var at: Vector3 = rig.camera().global_position + rig.forward() * 6.0
-			click_feedback.emit(at, state.capital - capital_before, trees)
+			click_feedback.emit(at, res.number("earned"), res.number("trees"))
 			return true
 	misses += 1
 	missed.emit()
@@ -542,10 +564,10 @@ func step_to(t: ForestCells.TreeInfo, dist: float = 1.8) -> void:
 	aim_at(t)
 
 
-func _animate_hand(strike: HandFelled.Strike) -> void:
+func _animate_hand(felled: Array[ForestCells.TreeInfo]) -> void:
 	var eye: Vector3 = rig.camera().global_position
 	var n: int = 0
-	for t: ForestCells.TreeInfo in strike.felled:
+	for t: ForestCells.TreeInfo in felled:
 		if n >= HAND_FALLS:
 			break
 		var pos: Vector3 = renderer.streamer.local_of(t)
@@ -566,7 +588,7 @@ func _animate_hand(strike: HandFelled.Strike) -> void:
 		):
 			n += 1
 	if n > 0:
-		animals.notice_felling(eye, rig.forward(), renderer.clear_radius + 1.2)
+		animals.notice_felling(eye, rig.forward(), renderer.front_radius + 1.2)
 
 
 ## An der Front gefallene Bäume kippen über die Fall-Welle im Shader; hier werden nur für die
@@ -591,7 +613,7 @@ func _schedule_impacts(fresh: Array[ForestCells.TreeInfo]) -> void:
 		_impacts.append([_clock + delay, at, clampf(h / 14.0, 0.3, 1.0)])
 		started += 1
 	if started > 0:
-		animals.notice_felling(eye, rig.forward(), renderer.clear_radius + 1.2)
+		animals.notice_felling(eye, rig.forward(), renderer.front_radius + 1.2)
 
 
 func _run_impacts() -> void:
@@ -655,7 +677,7 @@ func demo_felling() -> void:
 		)
 		effects.chips(pos + Vector3.UP, eye - pos)
 	if animals.alive_count() < 2:
-		animals.spawn(eye, fwd, renderer.clear_radius + 1.2)
+		animals.spawn(eye, fwd, renderer.front_radius + 1.2)
 
 
 func _on_fall_impact(pos: Vector3, strength: float) -> void:
@@ -761,17 +783,20 @@ func scale_info() -> Vector3:
 	return Vector3(1.0, mpp, renderer.tile_size(level))
 
 
+## Umweltprüfer an den Ort, den der Core beim Erscheinen festgelegt hat (Weltkoordinaten,
+## Bezugsspieler; `docs/MULTIPLAYER.md` Abschnitt 3 Punkt 8).
 func _sync_inspector(e: GameSession.EventStatus) -> void:
 	if rig.current_eye_height() > 30.0:
 		# In der Höhe wäre die Figur winzig; die HUD-Karte bleibt.
 		inspector.visible = false
 		return
-	if e.inspector_visible and not inspector.visible:
-		var angle: float = _rng.randf_range(-0.35, 0.35)
-		var dir: Vector3 = rig.forward().rotated(Vector3.UP, angle)
-		inspector.place(rig.motion.pos, dir, INSPECTOR_DISTANCE)
+	var st: GameState = GameManager.session.state
+	var on: bool = e.inspector_visible and st.inspector_player != ""
+	if on:
+		inspector.position = origin.to_local(st.inspector_x, 0.0, st.inspector_z)
 		inspector.position.y = renderer.ground_y(inspector.position)
-	inspector.visible = e.inspector_visible
+		inspector.rotation = Vector3(0.0, st.inspector_yaw, 0.0)
+	inspector.visible = on
 
 
 func _on_session_started(_offline: Simulation.OfflineResult) -> void:
@@ -786,15 +811,20 @@ func _adopt_state(st: GameState) -> void:
 	_hand = st.hand
 	renderer.hand = _hand
 	renderer.streamer.hand = _hand
-	renderer.set_felled_trees(_hand.pattern_felled(st.felled))
+	renderer.set_felled_trees(st.pattern_view(renderer.conc))
 	renderer.streamer.refresh_all()
-	var vehicle: String = st.player_vehicle
 	if rig.in_vehicle():
 		rig.exit_vehicle(rig.motion.pos, rig.yaw)
 	rig.motion.parachute = false
-	teleport(st.player_x, st.player_z, st.player_yaw)
-	st.player_vehicle = vehicle
-	fleet.adopt(st)
+	var me: PlayerState = st.player(GameManager.local_player())
+	if me == null:
+		me = st.host()
+	var seat: String = me.vehicle
+	var px: float = me.x
+	var pz: float = me.z
+	var pyaw: float = me.yaw
+	teleport(px, pz, pyaw)
+	fleet.adopt(st, seat)
 
 
 ## Lange Pause im Spiel: Der Überhang zählt als Sprung.

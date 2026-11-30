@@ -12,7 +12,8 @@ extends Control
 ##   Knöpfe): Hintergrundbild, Pfadlinien, Knoten, Rang-Pillen, Preis-Fähnchen, Schilder.
 ##
 ## Inhalt und Käufe kommen aus [member GameSession.tree] ([SkillTree]); Positionen aus
-## [SkillTreeLayout]. Nach einem Kauf meldet die Ansicht [method GameManager.notify_purchased].
+## [SkillTreeLayout]. Käufe laufen als Befehl `buy_node` über [method GameManager.submit]
+## (Kaufmodus als Argument).
 
 ## Ansicht geöffnet oder geschlossen.
 signal toggled(open: bool)
@@ -210,8 +211,8 @@ func buy_node(id: String) -> bool:
 	var t: SkillTree = _tree()
 	if t == null:
 		return false
-	var p: SkillTree.Purchase = t.buy(id)
-	if p == null:
+	var mode: int = GameManager.session.shop.buy_mode
+	if not GameManager.submit(GameCommand.buy_node(id, mode)).ok:
 		return false
 	_pop[id] = POP_S
 	if _layout != null and _layout.positions.has(id):
@@ -221,7 +222,6 @@ func buy_node(id: String) -> bool:
 			_coins.append(
 				[from + Vector2(randf_range(-14, 14), randf_range(-14, 14)), to, -0.06 * i]
 			)
-	GameManager.notify_purchased(p.tag, p.count)
 	return true
 
 
