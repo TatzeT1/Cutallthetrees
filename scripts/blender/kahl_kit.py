@@ -101,6 +101,22 @@ BIG_SINGLES = [
     ('ash', '9a9894'), ('label_red', 'c8322d'), ('label_gold', 'd8b04a'), ('schnapps', 'f3ecd2'),
     ('crate_yellow', 'f5c518'), ('cork', 'c49a6c'), ('rubber', '2b2b2e'), ('ice', 'd8f1fa'),
     ('flame', 'ffd23f'),
+    # Ergaenzt (Werk-Kit: Werk, Gueter, Strom, Gelaende, Gadgets, Kulisse). Nur ANHAENGEN.
+    ('blech', '5f7488'), ('blech_light', '8aa0b4'), ('blech_dark', '3e4d5c'), ('orange', 'ff7a1a'),
+    ('orange_dark', 'c85a0e'), ('gold', 'e3b23c'), ('gold_light', 'f7dc7a'), ('gold_dark', 'a87a1c'),
+    ('coal', '1e1e22'), ('coal_light', '3a3a40'), ('container_red', 'b5382f'), ('container_blue', '2f5d8a'),
+    ('container_green', '3f7d5a'), ('cardboard', 'c9a46c'), ('cardboard_dark', '9c7a48'), ('bark', '5b3a24'),
+    ('bark_light', '7a5236'), ('debarked', 'e8cf9a'), ('debarked_end', 'f2dfb4'), ('chips', 'dcb67c'),
+    ('pellet', 'a87a48'), ('sack', 'e9e2cf'), ('seal_red', 'b8202a'), ('doc', 'f3ead2'),
+    ('tarp_blue', '3c7fc0'), ('tarp_green', '4f8a4a'), ('plastic_green', '6cc04a'), ('plastic_dark', '3d8a35'),
+    ('pot_black', '26272b'), ('fence_grey', 'c3c8cc'), ('lacquer', '8a3b1c'), ('lacquer_shine', 'd07a42'),
+    ('steam', 'e8eef2'), ('soot', '2b2725'), ('brick', 'a94a32'), ('brick_dark', '7f3424'),
+    ('tower', 'c9c5bb'), ('tower_dark', 'a39f95'), ('insulator', 'e9e9e4'), ('solar', '233a66'),
+    ('sunset_orange', 'ff8c42'), ('sunset_pink', 'ff5e78'), ('sunset_purple', '6c4a9e'), ('sunset_yellow', 'ffd166'),
+    ('cake', 'f6e3c6'), ('cake_choc', '5a3420'), ('candle', 'ff4f6d'), ('chalk', '2e3b33'),
+    ('chalk_white', 'eef0ea'), ('screen', '1c2a33'), ('lcd', '7fe07a'), ('coffee', '4a2c1c'),
+    ('ribbon', 'd62828'), ('chain', '8f969c'), ('belt_rubber', '2a2b2e'), ('roller', 'b9c0c7'),
+    ('stripe_white', 'f4f4f0'), ('stripe_red', 'd8352a'), ('gas_blue', '7fb3d5'), ('oil', '24211e'),
 ]
 
 _MATS = {}
@@ -613,6 +629,11 @@ FONT5x7 = {
     '–': [".....", ".....", ".....", "#####", ".....", ".....", "....."],
     '!': ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
     ' ': [".....", ".....", ".....", ".....", ".....", ".....", "....."],
+    '*': [".....", "#.#.#", ".###.", "#####", ".###.", "#.#.#", "....."],
+    '%': ["##...", "##..#", "...#.", "..#..", ".#...", "#..##", "...##"],
+    '/': ["....#", "....#", "...#.", "..#..", ".#...", "#....", "#...."],
+    ':': [".....", ".##..", ".##..", ".....", ".##..", ".##..", "....."],
+    '+': [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."],
 }
 
 

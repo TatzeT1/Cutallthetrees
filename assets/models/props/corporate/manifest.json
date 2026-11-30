@@ -1,0 +1,297 @@
+{
+ "generated_by": "tools/blender/werk_*.py",
+ "license": "CC0",
+ "models": {
+  "pr_board": {
+   "tris": 1424,
+   "size_xyz": [
+    0.9,
+    0.5,
+    2.08
+   ],
+   "min_xyz": [
+    -0.45,
+    -0.3,
+    0.0
+   ],
+   "max_xyz": [
+    0.45,
+    0.2,
+    2.09
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "pr_board_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "award_trophy": {
+   "tris": 1196,
+   "size_xyz": [
+    0.35,
+    0.24,
+    0.62
+   ],
+   "min_xyz": [
+    -0.17,
+    -0.12,
+    0.0
+   ],
+   "max_xyz": [
+    0.17,
+    0.12,
+    0.62
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "award_trophy_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "coffee_machine": {
+   "tris": 1262,
+   "size_xyz": [
+    0.72,
+    0.55,
+    1.54
+   ],
+   "min_xyz": [
+    -0.36,
+    -0.28,
+    0.0
+   ],
+   "max_xyz": [
+    0.36,
+    0.28,
+    1.54
+   ],
+   "empties": {
+    "steam": [
+     0.28,
+     0.15,
+     0.86
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "coffee_machine_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "motivation_poster_a": {
+   "tris": 582,
+   "size_xyz": [
+    1.0,
+    0.02,
+    0.7
+   ],
+   "min_xyz": [
+    -0.5,
+    0.0,
+    0.0
+   ],
+   "max_xyz": [
+    0.5,
+    0.02,
+    0.7
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "poster_a": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "motivation_poster_b": {
+   "tris": 470,
+   "size_xyz": [
+    1.0,
+    0.02,
+    0.7
+   ],
+   "min_xyz": [
+    -0.5,
+    0.0,
+    0.0
+   ],
+   "max_xyz": [
+    0.5,
+    0.02,
+    0.7
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "poster_b": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "motivation_poster_c": {
+   "tris": 596,
+   "size_xyz": [
+    1.0,
+    0.02,
+    0.7
+   ],
+   "min_xyz": [
+    -0.5,
+    0.0,
+    0.0
+   ],
+   "max_xyz": [
+    0.5,
+    0.02,
+    0.7
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "poster_c": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "ribbon_cutting": {
+   "tris": 932,
+   "size_xyz": [
+    2.14,
+    0.89,
+    1.06
+   ],
+   "min_xyz": [
+    -1.07,
+    -0.17,
+    0.0
+   ],
+   "max_xyz": [
+    1.07,
+    0.72,
+    1.06
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "ribbon_cutting_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "ribbon": [
+     0.0,
+     0.0,
+     0.9
+    ],
+    "scissors": [
+     0.0,
+     0.55,
+     0.62
+    ]
+   }
+  },
+  "donation_check": {
+   "tris": 690,
+   "size_xyz": [
+    1.5,
+    0.86,
+    1.63
+   ],
+   "min_xyz": [
+    -0.75,
+    -0.57,
+    -0.01
+   ],
+   "max_xyz": [
+    0.75,
+    0.3,
+    1.63
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "donation_check_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "amount_field": [
+     -0.38,
+     0.235,
+     1.081
+    ]
+   }
+  },
+  "carbon_offset_tree": {
+   "tris": 540,
+   "size_xyz": [
+    0.82,
+    0.83,
+    1.77
+   ],
+   "min_xyz": [
+    -0.41,
+    -0.42,
+    0.0
+   ],
+   "max_xyz": [
+    0.41,
+    0.42,
+    1.77
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "carbon_offset_tree_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "quarterly_cake": {
+   "tris": 884,
+   "size_xyz": [
+    0.48,
+    0.48,
+    0.41
+   ],
+   "min_xyz": [
+    -0.24,
+    -0.24,
+    0.0
+   ],
+   "max_xyz": [
+    0.24,
+    0.24,
+    0.41
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "quarterly_cake_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}
