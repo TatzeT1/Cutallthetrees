@@ -22,7 +22,7 @@ const CORE_FORBIDDEN: Array[String] = [
 ]
 ## Typen, deren Instanzen zum Spielstand gehören (Felder dürfen außerhalb des Cores nur gelesen
 ## werden).
-const STATE_TYPES: String = "GameState|PlayerState|VehicleInstance|HandFelled"
+const STATE_TYPES: String = "GameState|PlayerState|VehicleInstance|HandFelled|FactoryLayout"
 ## Verändernde Methoden mit eindeutigem Namen (auf jedem Empfänger verboten).
 const MUTATORS: String = (
 	"click_inspector|start_resistance|buy_producer|buy_producer_max|buy_upgrade|"

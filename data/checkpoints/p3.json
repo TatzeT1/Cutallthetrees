@@ -4,9 +4,14 @@
 		"p2": 27,
 		"p3": 1
 	},
-	"capital": 949.7227506340158,
+	"bourse": {
+		"bets": [],
+		"rng_seed": "53524f4200000000",
+		"rng_state": "29ff21e673aae576"
+	},
+	"capital": 1708.4609983040373,
 	"checkpoint": {
-		"play_time_s": 1920.1000000000001,
+		"play_time_s": 1950.1000000000001,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p3"
@@ -14,15 +19,18 @@
 	"choices": {
 		"c1": "c1_certified"
 	},
-	"clicks": 7021,
+	"clicks": 7081,
 	"counters": {
 		"inspector_bribes": 10,
 		"resistances_faced": 0,
 		"resistances_paid": 0
 	},
 	"exact_bits": {
-		"capital": "17027c31c8ad8d40",
-		"felled": "da70866230d10b41",
+		"capital": "687df00fd8b19a40",
+		"factory/interim_s": "0000000000000000",
+		"factory/latch_s": "8097a85763142240",
+		"factory/spent": "95f6065ff8d5ac40",
+		"felled": "663ed45851fc0b41",
 		"finale/heat": "0000000000000000",
 		"finale/shutdown_s": "0000000000000000",
 		"finale/start_s": "000000000000f0bf",
@@ -32,26 +40,282 @@
 		"inspector_at/yaw": "0000000000000000",
 		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "44ffec4f23ff5340",
+		"inspector_next_s": "b7140ba037c94b40",
 		"inspector_visible_s": "0000000000000000",
 		"landmark_times/football": "bb4a7245be428040",
-		"landmark_times/golf_course": "13e1f26b135e9240",
-		"landmark_times/helgoland": "25aafffec8949840",
-		"landmark_times/warehouse": "0a52928d57d68d40",
+		"landmark_times/golf_course": "8aafd7ba87819240",
+		"landmark_times/helgoland": "30da00ca55d89840",
+		"landmark_times/warehouse": "98bd5e9722f08d40",
 		"last_saved_unix": "0000000000000000",
-		"play_time_s": "30da00ca55009e40",
+		"play_time_s": "ddc20bdb56789e40",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
-		"report/base_earned": "4bd346787a8c2841",
-		"report/base_felled": "8cea93246ff80541",
-		"report/prev_felled": "90aaf01ca89a0441",
+		"report/base_earned": "6b9ee2275ad02741",
+		"report/base_felled": "00effcd6ad6c0541",
+		"report/prev_felled": "04af59cfe60e0441",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "ec0f06cc721b8c40",
-		"total_earned": "ff66c6fba5ac2f41"
+		"resistance_next_s": "5ea25e8d51188c40",
+		"total_earned": "2c07216e69cf2f41"
 	},
-	"felled": 227878.04810798803,
+	"factory": {
+		"blueprints": [],
+		"cap": [
+			0.0,
+			160.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0
+		],
+		"entities": [
+			[
+				0,
+				30,
+				0,
+				"intake",
+				0,
+				"",
+				100
+			],
+			[
+				4,
+				30,
+				0,
+				"intake",
+				0,
+				"",
+				100
+			],
+			[
+				8,
+				30,
+				0,
+				"intake",
+				0,
+				"",
+				100
+			],
+			[
+				12,
+				30,
+				0,
+				"intake",
+				0,
+				"",
+				100
+			],
+			[
+				0,
+				32,
+				0,
+				"belt",
+				0,
+				"",
+				100
+			],
+			[
+				4,
+				32,
+				0,
+				"belt",
+				0,
+				"",
+				100
+			],
+			[
+				8,
+				32,
+				0,
+				"belt",
+				0,
+				"",
+				100
+			],
+			[
+				12,
+				32,
+				0,
+				"belt",
+				0,
+				"",
+				100
+			],
+			[
+				0,
+				33,
+				0,
+				"sawmill",
+				0,
+				"",
+				100
+			],
+			[
+				2,
+				33,
+				0,
+				"power_wood",
+				3,
+				"",
+				100
+			],
+			[
+				4,
+				33,
+				0,
+				"sawmill",
+				0,
+				"",
+				100
+			],
+			[
+				6,
+				33,
+				0,
+				"power_wood",
+				3,
+				"",
+				100
+			],
+			[
+				8,
+				33,
+				0,
+				"sawmill",
+				0,
+				"",
+				100
+			],
+			[
+				10,
+				33,
+				0,
+				"power_wood",
+				3,
+				"",
+				100
+			],
+			[
+				12,
+				33,
+				0,
+				"sawmill",
+				0,
+				"",
+				100
+			],
+			[
+				14,
+				33,
+				0,
+				"power_wood",
+				3,
+				"",
+				100
+			],
+			[
+				0,
+				35,
+				0,
+				"belt",
+				0,
+				"",
+				100
+			],
+			[
+				4,
+				35,
+				0,
+				"belt",
+				0,
+				"",
+				100
+			],
+			[
+				8,
+				35,
+				0,
+				"belt",
+				0,
+				"",
+				100
+			],
+			[
+				12,
+				35,
+				0,
+				"belt",
+				0,
+				"",
+				100
+			],
+			[
+				0,
+				36,
+				0,
+				"dock",
+				0,
+				"",
+				100
+			],
+			[
+				4,
+				36,
+				0,
+				"dock",
+				0,
+				"",
+				100
+			],
+			[
+				8,
+				36,
+				0,
+				"dock",
+				0,
+				"",
+				100
+			],
+			[
+				12,
+				36,
+				0,
+				"dock",
+				0,
+				"",
+				100
+			]
+		],
+		"foundations": [],
+		"free": {},
+		"grant": false,
+		"interim_s": 0.0,
+		"latch_s": 9.03982042248731,
+		"power": [
+			20.0,
+			80.0,
+			1.0
+		],
+		"spent": 3690.9851000000003,
+		"u": [
+			1.0,
+			1.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			0.0
+		]
+	},
+	"felled": 229258.16837357281,
 	"finale": {
 		"heat": 0.0,
 		"shutdown_s": 0.0,
@@ -69,6 +333,10 @@
 		"chunks": [],
 		"swaths": []
 	},
+	"hand_logs": {
+		"delivered": 0,
+		"world": []
+	},
 	"host_player": "p-host",
 	"inspector_at": {
 		"count": 0,
@@ -78,16 +346,16 @@
 		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 79.98653028625728,
+	"inspector_next_s": 55.57201004544316,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
 		"football": 520.3429058960968,
-		"golf_course": 1175.5189664792895,
-		"helgoland": 1573.1962852428053,
-		"warehouse": 954.7927504950796
+		"golf_course": 1184.3825486851588,
+		"helgoland": 1590.0837783940478,
+		"warehouse": 958.016890278016
 	},
 	"last_saved_unix": 0.0,
-	"play_time_s": 1920.0837783940478,
+	"play_time_s": 1950.0848199689565,
 	"players": {
 		"p-host": {
 			"felled": 0.0,
@@ -102,15 +370,15 @@
 	"produced": {},
 	"refinement_level": 1,
 	"report": {
-		"base_earned": 804413.2349153546,
-		"base_felled": 179981.89286025276,
-		"prev_felled": 168789.01413090946,
+		"base_earned": 780333.0779008394,
+		"base_felled": 175509.72997462004,
+		"prev_felled": 164316.85124527675,
 		"quarter": 2,
 		"rate_level": 0
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 899.431053206788,
+	"resistance_next_s": 899.0398204224873,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 2,
@@ -118,8 +386,9 @@
 		"rng_state": "eec29d9784495516",
 		"tick": 0
 	},
+	"terrain_edits": [],
 	"tool_level": 9,
-	"total_earned": 1037906.9917480646,
+	"total_earned": 1042356.7150957338,
 	"upgrades": [
 		"click_grip",
 		"p1_click",
@@ -142,7 +411,7 @@
 			"p-host"
 		]
 	],
-	"version": 5,
+	"version": 6,
 	"world": {
 		"expansions": 0,
 		"seed": 20261128

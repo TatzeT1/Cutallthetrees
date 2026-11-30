@@ -45,7 +45,7 @@ const STRIKE_AREA_SEARCH: float = 16.0
 const INSPECTOR_DISTANCE: float = 11.0
 const INSPECTOR_SPREAD: float = 0.35
 ## Ticker-Meldung beim Umzug des Feldbüros.
-const OFFICE_TICKER_KEY: String = "TICKER_FIELD_OFFICE_MOVED"
+const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
 ## Ticker der Forstwirtschaft (kompakte Welt, M5.5b Teil 3): Nachwuchs, Folge-, letzte Rotation.
 const FORESTRY_TICKER: String = "TICKER_FORESTRY_%d"
 
@@ -175,6 +175,11 @@ static func start(
 			s.ticker.push(p_defs.tools[0].ticker_key)
 		if is_finite(now_unix):
 			st.last_saved_unix = now_unix
+	# Bestandsschutz (Migration v5 -> v6): Musterwerke wurden beim Laden übergeben.
+	if st.factory.granted_now:
+		st.factory.granted_now = false
+		if p_defs.factory.grant_ticker_key != "":
+			s.ticker.push(p_defs.factory.grant_ticker_key)
 	return s
 
 
@@ -231,6 +236,12 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		_emit(
 			GameEvent.OFFLINE, {"seconds_away": gap, "seconds_counted": r.offline.seconds_counted}
 		)
+	if r.ticks > 0 and Factory.enabled(defs):
+		# Takt steht im Spielstand (factory.interim_s): Laden und Weiterspielen bleibt gleich.
+		state.factory.interim_left_s -= r.ticks * Simulation.TICK_DT
+		if state.factory.interim_left_s <= 1e-9:
+			state.factory.interim_left_s = defs.factory.latch_s
+			_interim_build()
 	if r.ticks > 0 or r.offline != null:
 		_after_change()
 	r.events = take_events()
@@ -245,6 +256,14 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 ## - `buy_node`: what, amount
 ## - `debug`: id bzw. stage (je Aktion)
 func apply(cmd: Dictionary) -> CommandResult:
+	var r: CommandResult = _execute(cmd)
+	r.events = take_events()
+	return r
+
+
+## Prüft und wendet [param cmd] an wie [method apply], holt aber keine Ereignisse ab (auch für
+## Befehle, die die Partie selbst absetzt, z. B. den Interim-Ausbau).
+func _execute(cmd: Dictionary) -> CommandResult:
 	if GameCommand.check(cmd) != "":
 		return CommandResult.fail(CommandResult.BAD_COMMAND)
 	var seq: int = int(GameEvent.number(cmd, "seq"))
@@ -265,7 +284,6 @@ func apply(cmd: Dictionary) -> CommandResult:
 		_dispatch(type, cmd, p, r)
 	if r.ok and type != GameCommand.BODY:
 		_after_change()
-	r.events = take_events()
 	return r
 
 
@@ -323,6 +341,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				)
 		GameCommand.DEBUG:
 			_cmd_debug(cmd, r)
+		_:
+			if GameCommand.FACTORY_TYPES.has(type):
+				_cmd_factory(type, cmd, p, r)
 	if not r.ok and r.reason == "":
 		r.reason = CommandResult.FINISHED if is_finished() else CommandResult.NOT_POSSIBLE
 
@@ -430,10 +451,16 @@ func _cmd_buy(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	var mode: int = GameCommand.arg_int(cmd, "mode", 1)
 	if not ShopModel.BUY_MODES.has(mode):
 		mode = 1
+	var level_before: int = state.refinement_level
 	var bought: SkillTree.Purchase = tree.buy(GameCommand.arg_str(cmd, "node"), mode)
 	if bought == null:
 		return
 	Fleet.ensure_instances(defs, state)
+	# Werk (M5.7): jede Kauf-Entscheidung ist eine Schichtmeldung; nach einer neuen Veredelung
+	# setzt der Interim-Ausbau (bis Teil 4) gleich das Musterwerk.
+	eco.factory_latch(state)
+	if state.refinement_level != level_before:
+		_interim_build()
 	r.ok = true
 	r.data = {"what": bought.tag, "amount": bought.count}
 	_emit(GameEvent.PURCHASED, {"player": p.id, "what": bought.tag, "amount": bought.count})
@@ -536,8 +563,52 @@ func _cmd_debug(cmd: Dictionary, r: CommandResult) -> void:
 		"stock_producers":
 			DebugTools.stock_producers(defs, state, text.to_int(), int(value))
 			r.ok = true
+		"factory_models":
+			r.ok = DebugTools.factory_models(defs, state) >= 0
+			Factory.refresh(defs, state)
+			eco.factory_latch(state)
+		"factory_clear":
+			DebugTools.factory_clear(state)
+			Factory.refresh(defs, state)
+			eco.factory_latch(state)
+			r.ok = true
 	if r.ok:
 		_emit(GameEvent.DEBUG, {"action": action})
+
+
+## Werks-Befehle (M5.7, [FactoryCommands]): Nach jeder Änderung rechnet der Fluss neu und es
+## folgt eine Schichtmeldung.
+func _cmd_factory(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
+	if is_finished():
+		r.reason = CommandResult.FINISHED
+		return
+	var why: String = FactoryCommands.run(defs, state, type, cmd, r.data)
+	r.ok = why == FactoryLayout.OK
+	r.reason = "" if r.ok else why
+	if r.ok:
+		_factory_changed(p.id, type)
+
+
+## Nach einer Werksänderung: Fluss neu, Schichtmeldung, Ereignis.
+func _factory_changed(pid: String, what: String) -> void:
+	Factory.refresh(defs, state)
+	eco.factory_latch(state)
+	_emit(GameEvent.FACTORY, {"player": pid, "what": what, "revision": state.factory.revision})
+
+
+## Interim-Ausbau bis Teil 4 (`docs/HOLZWIRTSCHAFT.md` 11, Schalter interim_autobuild): setzt das
+## fällige Musterwerk als normalen Befehl des Hosts über dieselbe Prüfung wie [method apply]
+## (kostet Geld wie gebaut; Ereignis FACTORY). Nur live; die Spiegel-Partie bekommt den Stand
+## mit dem Zustand des Hosts.
+func _interim_build() -> CommandResult:
+	if mirror or is_finished():
+		return null
+	var id: String = Factory.interim_target(defs, state)
+	if id == "":
+		return null
+	var cmd: Dictionary = GameCommand.factory_blueprint(id)
+	cmd["player"] = state.host_player
+	return _execute(cmd)
 
 
 ## Anteil eines Baums, den ein Schlag auf [param t] gerade wert ist (Konzernstatistik und
@@ -577,7 +648,7 @@ func take_events() -> Array[Dictionary]:
 ## über [method take_events] abholbar).
 func receive_events(list: Array[Dictionary]) -> void:
 	for e: Dictionary in list:
-		_ticker_for(e)
+		ticker.push_for_event(e)
 		_events.append(e)
 
 
@@ -589,57 +660,7 @@ func _emit(type: String, payload: Dictionary = {}) -> void:
 	e["tick"] = state.sim_tick
 	e["seq"] = state.event_seq
 	_events.append(e)
-	_ticker_for(e)
-
-
-## Vorrangmeldungen des Tickers aus einem Ereignis (Regel R9).
-func _ticker_for(e: Dictionary) -> void:
-	match GameEvent.type_of(e):
-		GameEvent.LANDMARK:
-			var lm: Defs.LandmarkDef = _landmark(GameEvent.text(e, "id"))
-			if lm != null:
-				ticker.push(lm.ticker_key)
-		GameEvent.SPECIES, GameEvent.RATE_NOTICE, GameEvent.FORESTRY:
-			for key: String in GameEvent.texts(e, "keys"):
-				ticker.push(key)
-		GameEvent.REPORT:
-			ticker.push(defs.quarterly.ticker_key)
-		GameEvent.RESISTANCE:
-			var old: Defs.ResistanceKindDef = defs.get_resistance_kind(GameEvent.text(e, "ended"))
-			if old != null and old.settled_ticker_key != "":
-				ticker.push(old.settled_ticker_key)
-			var cur: Defs.ResistanceKindDef = defs.get_resistance_kind(GameEvent.text(e, "started"))
-			if cur != null and cur.ticker_key != "":
-				ticker.push(cur.ticker_key)
-		GameEvent.FINALE_STARTED:
-			if defs.finale.start_ticker_key != "":
-				ticker.push(defs.finale.start_ticker_key)
-		GameEvent.FINALE_SHUTDOWN:
-			if defs.finale.shutdown_ticker_key != "":
-				ticker.push(defs.finale.shutdown_ticker_key)
-		GameEvent.OFFICE_MOVED:
-			ticker.push(OFFICE_TICKER_KEY)
-		GameEvent.PURCHASED:
-			# Werkzeug-Leiter (M5.6b): jede Stufe hat ihre eigene Meldung.
-			var what: String = GameEvent.text(e, "what")
-			if what.begins_with(ShopModel.KIND_TOOL + ":"):
-				var t: Defs.ToolDef = _tool(what.substr(ShopModel.KIND_TOOL.length() + 1))
-				if t != null and t.ticker_key != "":
-					ticker.push(t.ticker_key)
-
-
-func _tool(id: String) -> Defs.ToolDef:
-	for t: Defs.ToolDef in defs.tools:
-		if t.id == id:
-			return t
-	return null
-
-
-func _landmark(id: String) -> Defs.LandmarkDef:
-	for lm: Defs.LandmarkDef in defs.landmarks:
-		if lm.id == id:
-			return lm
-	return null
+	ticker.push_for_event(e)
 
 
 ## Nach jeder Zustandsänderung (Takt, Befehl): überholte Hand-Einträge entfernen, Feldbüro und
