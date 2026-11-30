@@ -1,4 +1,4 @@
-# CLAUDE.md – KAHLSCHLAG
+# CLAUDE.md – Cut All the Trees (früher KAHLSCHLAG)
 
 Satirisches 3D-Incremental-Game in Godot: Rode den Amazonas (390 Mrd. Bäume).
 **Die Quelle der Wahrheit ist `docs/PLAN.md`.** Lies ihn vor jeder Arbeit. Gearbeitet wird Meilenstein für Meilenstein (Abschnitt 5).

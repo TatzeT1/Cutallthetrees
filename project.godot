@@ -1,11 +1,14 @@
 ; Engine configuration file.
-; KAHLSCHLAG – Godot 4.7.2, Compatibility renderer.
+; Cut All the Trees (früher KAHLSCHLAG) – Godot 4.7.2, Compatibility renderer.
 
 config_version=5
 
 [application]
 
-config/name="KAHLSCHLAG"
+config/name="Cut All the Trees"
+; Spielstände bleiben im alten Ordner (Windows: %APPDATA%\\Godot\\app_userdata\\KAHLSCHLAG).
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/KAHLSCHLAG"
 config/version="0.0.1"
 run/main_scene="res://scenes/app.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

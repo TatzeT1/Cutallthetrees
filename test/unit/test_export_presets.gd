@@ -142,8 +142,8 @@ func test_presets_keep_ui_art() -> void:
 		SkillIcons.ICON_DIR + "p1.png",
 		SkillIcons.HUD_DIR + "capital.png",
 		SkillIcons.FALLBACK_DIR + "vehicle.svg",
-		TitleScreen.BG_PATH,
 	]
+	needed.append_array(PackedStringArray(TitleScreen.BG_PATHS))
 	for section: String in cfg.get_sections():
 		if section.ends_with(".options"):
 			continue

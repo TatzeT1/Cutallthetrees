@@ -1,4 +1,4 @@
-# KAHLSCHLAG – Projektplan (Arbeitstitel)
+# Cut All the Trees – Projektplan (früher Arbeitstitel KAHLSCHLAG)
 
 > Ein satirisches 3D-Incremental-Game: Rode den gesamten Amazonas-Regenwald – von der stumpfen Axt bis zu selbstreplizierenden Nanobots.
 
@@ -636,6 +636,7 @@ NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam 
   - **Validator:** höchstens 10 Veredelungen (Stufen der Preisformel, `u` hat feste Länge).
   - **Regeldaten von Waldbörse und Handholz** (`bourse`: Einsatzgrenze, Gewinnwahrscheinlichkeit, Abrechnungsdauer; `hand_logs`) kommen bewusst erst mit Teil 7 bzw. Teil 2 in `balance.json` und `defs_factory.gd`; Teil 1 legt nur die Spielstand-Blöcke an.
 
+- 2026-11-30 (Umbenennung): Das Spiel heißt jetzt **„Cut All the Trees“** (Wunsch des Users). Geändert sind nur sichtbare Namen: Titel (`TITLE_GAME`), Fenstername (`config/name`), Produktname im Windows-Export, Lizenz-Autor, README, CLAUDE.md und Planüberschrift. Dateinamen (`kahlschlag.exe`, Artefakte, Skripte) und das deutsche Wort „Kahlschlag“ in Satire-Texten bleiben. Damit alte Spielstände gefunden werden, zeigt `user://` per `config/use_custom_user_dir` weiter auf `Godot/app_userdata/KAHLSCHLAG` (unter Windows derselbe Ordner wie vorher; unter Linux jetzt `~/.local/share/Godot/…` statt `godot/…`). Hauptmenü und Ladebildschirm wählen zufällig einen von fünf Hintergründen (`title_bg` + vier neue Bilder des Users); Screenshots setzen Hintergrund 0 fest. Nach dem ersten Playtest (Hintergrund „wackelt“) zoomt das Titelbild nur noch sehr langsam auf die Bildmitte, ohne seitlichen Schwenk.
 ## Anhang A – Änderungen durch das Review (v1 → v2)
 Ein unabhängiger Review-Agent (Fable) hat v1 geprüft. Urteil: „Bereit mit Änderungen“. Eingearbeitet:
 - **K1** Pecorella-Werte kollidieren mit dem festen Ziel → getrennte Budgets für Baumrate (×7–8) und Preis (×2–4), neue Simulator-Asserts
