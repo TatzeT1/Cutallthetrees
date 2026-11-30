@@ -25,6 +25,16 @@ const LEAVE: String = "vehicle_leave"
 const PLACE: String = "vehicle_place"
 const JOIN: String = "join"
 const DEBUG: String = "debug"
+## Werk (M5.7 Holzwirtschaft Teil 1, `docs/HOLZWIRTSCHAFT.md` 9.2): Bauteil setzen, abreißen,
+## Bänder ziehen, Rezept/Schichtmodell einstellen, Musterwerk setzen. Felder sind ganzzahlig.
+const FACTORY_PLACE: String = "factory_place"
+const FACTORY_REMOVE: String = "factory_remove"
+const FACTORY_BELT: String = "factory_belt"
+const FACTORY_CONFIG: String = "factory_config"
+const FACTORY_BLUEPRINT: String = "factory_blueprint"
+const FACTORY_TYPES: PackedStringArray = [
+	FACTORY_PLACE, FACTORY_REMOVE, FACTORY_BELT, FACTORY_CONFIG, FACTORY_BLUEPRINT
+]
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -39,6 +49,11 @@ const TYPES: PackedStringArray = [
 	PLACE,
 	JOIN,
 	DEBUG,
+	FACTORY_PLACE,
+	FACTORY_REMOVE,
+	FACTORY_BELT,
+	FACTORY_CONFIG,
+	FACTORY_BLUEPRINT,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -50,7 +65,11 @@ const DEBUG_ACTIONS: PackedStringArray = [
 	"give_vehicles",
 	"set_felled",
 	"stock_producers",
+	"factory_models",
+	"factory_clear",
 ]
+## Größte Werks-Koordinate in Befehlen (Felder; das Gelände ist höchstens 128 Felder groß).
+const MAX_FACTORY_CELL: int = 4096
 ## Obergrenzen beim Prüfen (Schutz vor absurden Werten, wie beim Spielstand).
 const MAX_ARGS: int = 16
 const MAX_TEXT: int = 64
@@ -138,6 +157,61 @@ static func debug(action: String, value: float = 0.0, text: String = "") -> Dict
 	return make(DEBUG, {"action": action, "value": value, "text": text})
 
 
+## Bauteil [param type] auf Feld (x, y) der Ebene [param lvl] setzen, gedreht um rot × 90°, mit
+## Rezept (bei Bändern die Variante "", "l", "r").
+static func factory_place(
+	type: String, x: int, y: int, rot: int = 0, recipe: String = "", lvl: int = 0
+) -> Dictionary:
+	return make(
+		FACTORY_PLACE, {"type": type, "x": x, "y": y, "lvl": lvl, "rot": rot, "recipe": recipe}
+	)
+
+
+## Bauteil auf (x, y) abreißen.
+static func factory_remove(x: int, y: int, lvl: int = 0) -> Dictionary:
+	return factory_remove_rect(x, y, x, y, lvl)
+
+
+## Alle Bauteile im Rechteck (x0, y0) … (x1, y1) abreißen.
+static func factory_remove_rect(x0: int, y0: int, x1: int, y1: int, lvl: int = 0) -> Dictionary:
+	return make(FACTORY_REMOVE, {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "lvl": lvl})
+
+
+## Bänder als L-Pfad ziehen ([param corner] 0 = erst x, 1 = erst y); [param in_dir]/[param
+## out_dir] = Richtung in die erste bzw. aus der letzten Zelle (0 … 3 wie rot, −1 = Pfadrichtung).
+static func factory_belt(
+	x0: int, y0: int, x1: int, y1: int, corner: int = 0, lvl: int = 0, in_dir: int = -1,
+	out_dir: int = -1
+) -> Dictionary:
+	return make(
+		FACTORY_BELT,
+		{
+			"x0": x0,
+			"y0": y0,
+			"x1": x1,
+			"y1": y1,
+			"lvl": lvl,
+			"corner": corner,
+			"in_dir": in_dir,
+			"out_dir": out_dir,
+		}
+	)
+
+
+## Rezept und Schichtmodell (Prozent, 0 = unverändert) des Bauteils auf (x, y) einstellen.
+static func factory_config(
+	x: int, y: int, recipe: String, shift: int = 0, lvl: int = 0
+) -> Dictionary:
+	return make(
+		FACTORY_CONFIG, {"x": x, "y": y, "lvl": lvl, "recipe": recipe, "shift": shift}
+	)
+
+
+## Musterwerk [param id] ("model:<veredelung>:base|full") setzen, verschoben um (x, y), gedreht.
+static func factory_blueprint(id: String, x: int = 0, y: int = 0, rot: int = 0) -> Dictionary:
+	return make(FACTORY_BLUEPRINT, {"id": id, "x": x, "y": y, "lvl": 0, "rot": rot})
+
+
 ## Prüft Form und Typen eines Befehls (z. B. aus JSON). "" = in Ordnung, sonst der Grund.
 ## Prüft nicht, ob er im aktuellen Zustand ausführbar ist (das tut [method GameSession.apply]).
 static func check(cmd: Variant) -> String:
@@ -180,6 +254,14 @@ static func check(cmd: Variant) -> String:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):
 					return "bad_coord"
+	if FACTORY_TYPES.has(t as String):
+		for k: Variant in args:
+			var v: Variant = args[k]
+			if (
+				(typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT)
+				and not _is_factory_cell(v)
+			):
+				return "bad_cell"
 	return ""
 
 
@@ -235,6 +317,11 @@ static func _is_cell(v: Variant) -> bool:
 		return false
 	var f: float = v
 	return is_finite(f) and f == floorf(f) and absf(f) < float(MAX_CELL)
+
+
+static func _is_factory_cell(v: Variant) -> bool:
+	var f: float = v
+	return f == floorf(f) and absf(f) <= float(MAX_FACTORY_CELL)
 
 
 static func _is_coord(v: Variant) -> bool:

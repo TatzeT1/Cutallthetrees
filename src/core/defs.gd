@@ -58,6 +58,8 @@ var zoom_stages: Array[ZoomStageDef] = []
 var vehicles: Array[DefsVehicles.VehicleDef] = []
 ## Kompakte Welt (M5.5b Teil 3, optional; [DefsWorld]).
 var world: DefsWorld.WorldDef = DefsWorld.default_world()
+## Holzwirtschaft (M5.7, optional; [DefsFactory]): Güter, Rezepte, Bauteile, Musterwerke.
+var factory: DefsFactory.FactoryDef = DefsFactory.FactoryDef.new()
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
@@ -450,6 +452,11 @@ func _parse(data: Dictionary) -> void:
 			"quarterly",
 			"vehicles",
 			"world",
+			"items",
+			"recipes",
+			"machines",
+			"power_plants",
+			"factory",
 		],
 		""
 	)
@@ -497,6 +504,7 @@ func _parse(data: Dictionary) -> void:
 		_parse_quarterly(_req_dict(data, "quarterly", ""), "quarterly")
 	DefsVehicles.parse(self, _opt_list(data, "vehicles", ""))
 	DefsWorld.parse(self, data)
+	DefsFactory.parse(self, data)
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
 		var zp: String = "zoom_stages[%d]" % zoom_stages.size()
 		_check_keys(e, ["id", "trees"], zp)
@@ -736,6 +744,7 @@ func _validate() -> void:
 	_validate_quarterly()
 	DefsVehicles.validate(self)
 	DefsWorld.validate(self)
+	DefsFactory.validate(self)
 
 
 func _validate_tools() -> void:

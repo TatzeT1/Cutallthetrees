@@ -138,7 +138,7 @@ func tick(state: GameState, dt: float, mods: Economy.Modifiers = null) -> float:
 		segments += 1
 		var h: float = minf(left, time_to_next_event(state))
 		var used: float = _advance(state, flow(state, m), h, defs.target_trees)
-		_advance_events(state, used)
+		_advance_events(state, used, m)
 		state.play_time_s += used
 		left -= used
 		if used < h:
@@ -202,6 +202,9 @@ func time_to_next_event(state: GameState) -> float:
 	if state.nano_shutdown_s > 0.0:
 		t = minf(t, state.nano_shutdown_s)
 	t = minf(t, NanoFinale.time_to_band_drop(defs, state.nano_heat))
+	if defs.factory.enabled:
+		# Schichtmeldung des Werks (M5.7): Auslastung neu, Preis danach konstant bis zur nächsten.
+		t = minf(t, state.factory.latch_left_s)
 	return maxf(t, 0.0)
 
 
@@ -335,14 +338,11 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 	var cap: float = defs.target_trees - OFFLINE_MIN_REMAINING
 	# Der Bonus wirkt offline nicht: für die Fluss-Berechnung ausschalten.
 	state.inspector_bonus_s = 0.0
-	var h1: float = first_s * eff
-	var used1: float = _advance(state, flow(state), h1, cap)
-	r.stopped_before_end = used1 < h1
+	r.stopped_before_end = not _advance_offline(state, first_s, eff, cap)
 	_expire_timed_resistance(state, r.seconds_counted)
-	var h2: float = (r.seconds_counted - first_s) * eff
-	if not r.stopped_before_end and h2 > 0.0:
-		var used2: float = _advance(state, flow(state), h2, cap)
-		r.stopped_before_end = used2 < h2
+	var rest_s: float = r.seconds_counted - first_s
+	if not r.stopped_before_end and rest_s > 0.0:
+		r.stopped_before_end = not _advance_offline(state, rest_s, eff, cap)
 	state.inspector_bonus_s = bonus_left
 	r.felled = state.felled - felled_before
 	r.earned = state.total_earned - earned_before
@@ -351,6 +351,40 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 		if delta > 0.0:
 			r.produced[id] = delta
 	return r
+
+
+## Offline-Spanne von [param real_s] Sekunden mit Effizienz [param eff] (Produktion über
+## real_s · eff). Mit Werk (M5.7) in Abschnitten bis zur nächsten Schichtmeldung (10 s Echtzeit,
+## 2 h ≤ 720 Abschnitte): Die Auslastung folgt den Weltstämmen, gebaut wird offline nie. Gibt
+## false zurück, wenn kurz vor dem Ende angehalten wurde.
+func _advance_offline(state: GameState, real_s: float, eff: float, felled_cap: float) -> bool:
+	if not _factory_tracks(state):
+		var h: float = real_s * eff
+		return _advance(state, flow(state), h, felled_cap) >= h
+	var left: float = real_s
+	var segments: int = 0
+	while left > 1e-9 and segments < MAX_SEGMENTS:
+		segments += 1
+		if state.factory.latch_left_s <= 1e-9:
+			eco.factory_latch(state)
+		var chunk: float = minf(left, state.factory.latch_left_s)
+		var h: float = chunk * eff
+		var used: float = _advance(state, flow(state), h, felled_cap)
+		state.factory.latch_left_s -= chunk
+		left -= chunk
+		if used < h:
+			return false
+	return true
+
+
+## true, wenn die Schichtmeldung offline etwas ändern kann (Werk mit Kapazität oder Auslastung).
+func _factory_tracks(state: GameState) -> bool:
+	if not defs.factory.enabled:
+		return false
+	for k: int in range(1, state.factory.cap.size()):
+		if state.factory.cap[k] > 0.0 or state.factory.u[k] > 0.0:
+			return true
+	return false
 
 
 ## Lässt einen Widerstand mit Ablaufzeit (z. B. den Nachrichtenzyklus) um [param seconds]
@@ -420,7 +454,11 @@ func _time_to_reach(f: Flow, limit: float, h: float) -> float:
 	return hi
 
 
-func _advance_events(state: GameState, h: float) -> void:
+func _advance_events(state: GameState, h: float, mods: Economy.Modifiers = null) -> void:
+	if defs.factory.enabled:
+		state.factory.latch_left_s -= h
+		if state.factory.latch_left_s <= 1e-9:
+			eco.factory_latch(state, mods)
 	if state.inspector_bonus_s > 0.0:
 		state.inspector_bonus_s = maxf(state.inspector_bonus_s - h, 0.0)
 	if _inspector_unlocked(state):

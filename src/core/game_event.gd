@@ -48,6 +48,8 @@ const DEBUG: String = "debug"
 ## Forstwirtschaft der kompakten Welt (M5.5b Teil 3): Nachwuchs beginnt bzw. neue Rotation;
 ## stage, keys (Ticker-Meldungen).
 const FORESTRY: String = "forestry"
+## Werk geändert (M5.7): player, what (Befehlstyp bzw. "interim"/"grant"), revision.
+const FACTORY: String = "factory"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -70,6 +72,7 @@ const TYPES: PackedStringArray = [
 	JOINED,
 	DEBUG,
 	FORESTRY,
+	FACTORY,
 ]
 
 

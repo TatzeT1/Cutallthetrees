@@ -19,6 +19,9 @@ const MAX_BULK: int = 1_000_000
 
 var defs: Defs
 
+var _conc: Concession = null
+var _conc_exp: int = -1
+
 
 ## Aggregierte Multiplikatoren aus gekauften Upgrades und gewählten Optionen.
 ## Für Hot Paths (Simulator) einmal berechnen und an die Raten-Funktionen übergeben.
@@ -236,11 +239,44 @@ func trees_per_second(state: GameState, mods: Modifiers = null) -> float:
 	return total
 
 
-## Aktueller Preis pro Baum (Veredelungsstufe * Preis-Multiplikatoren).
+## Aktueller Preis pro Baum (Veredelungsstufe * Preis-Multiplikatoren). Mit Werk (M5.7) nur der
+## Anteil, den das Werk laut letzter Schichtmeldung verarbeitet ([method Factory.price]).
 func price_per_tree(state: GameState, mods: Modifiers = null) -> float:
 	var m: Modifiers = mods if mods != null else modifiers(state)
+	if defs.factory.enabled:
+		return Factory.price(defs, state, m.price_mult)
 	var level: int = clampi(state.refinement_level, 0, defs.refinements.size() - 1)
 	return defs.refinements[level].price_per_tree * m.price_mult
+
+
+## Automatische Baumrate ohne Ereignis-Faktoren (Bestechungs-Bonus, Widerstand): Grundlage der
+## Weltstämme des Werks (M5.7).
+func base_trees_per_second(state: GameState, mods: Modifiers = null) -> float:
+	var m: Modifiers = mods if mods != null else modifiers(state)
+	var total: float = 0.0
+	for p: Defs.ProducerDef in defs.producers:
+		total += producer_unit_rate(state, p.id, m) * units(state, p.id)
+	return total
+
+
+## Konzessionsgebiet des Spielstands (Konzernstatistik; zwischengespeichert).
+func concession(state: GameState) -> Concession:
+	if _conc == null or _conc_exp != state.concession_expansions:
+		_conc = Concession.from_defs(defs, state.concession_expansions)
+		_conc_exp = state.concession_expansions
+	return _conc
+
+
+## Weltstämme je Sekunde wS (M5.7): automatische Rate ohne Ereignisse und Klicks in Weltbäumen.
+func world_stems(state: GameState, mods: Modifiers = null) -> float:
+	return concession(state).world_rate(base_trees_per_second(state, mods), state.felled)
+
+
+## Schichtmeldung des Werks (M5.7): Auslastung je Stufe aus Kapazität und Weltstämmen.
+## Ohne Werk in den Spieldaten passiert nichts.
+func factory_latch(state: GameState, mods: Modifiers = null) -> void:
+	if defs.factory.enabled:
+		Factory.latch(defs, state, world_stems(state, mods))
 
 
 ## Einkommen pro Sekunde aus Produzenten (berücksichtigt Preisfaktoren wie bei P5).
@@ -422,6 +458,10 @@ func buy_next_refinement(state: GameState) -> bool:
 		return false
 	state.capital -= r.cost
 	state.refinement_level += 1
+	# Werk (M5.7): neue Werksnorm/Baureihe und neue Stufe sofort melden.
+	if defs.factory.enabled:
+		Factory.refresh(defs, state)
+		factory_latch(state)
 	return true
 
 

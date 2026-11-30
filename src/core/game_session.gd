@@ -85,6 +85,8 @@ var _events: Array[Dictionary] = []
 var _forest: ForestState = null
 var _concession: Concession = null
 var _concession_exp: int = -1
+## Spielzeit bis zur nächsten Prüfung des Interim-Ausbaus (M5.7, bis Teil 4).
+var _interim_left_s: float = 0.0
 
 
 ## Ergebnis eines [method advance]-Aufrufs.
@@ -175,6 +177,11 @@ static func start(
 			s.ticker.push(p_defs.tools[0].ticker_key)
 		if is_finite(now_unix):
 			st.last_saved_unix = now_unix
+	# Bestandsschutz (Migration v5 -> v6): Musterwerke wurden beim Laden übergeben.
+	if st.factory.granted_now:
+		st.factory.granted_now = false
+		if p_defs.factory.grant_ticker_key != "":
+			s.ticker.push(p_defs.factory.grant_ticker_key)
 	return s
 
 
@@ -231,6 +238,11 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		_emit(
 			GameEvent.OFFLINE, {"seconds_away": gap, "seconds_counted": r.offline.seconds_counted}
 		)
+	if r.ticks > 0:
+		_interim_left_s -= r.ticks * Simulation.TICK_DT
+		if _interim_left_s <= 0.0:
+			_interim_left_s = defs.factory.latch_s
+			_interim_build()
 	if r.ticks > 0 or r.offline != null:
 		_after_change()
 	r.events = take_events()
@@ -323,6 +335,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				)
 		GameCommand.DEBUG:
 			_cmd_debug(cmd, r)
+		_:
+			if GameCommand.FACTORY_TYPES.has(type):
+				_cmd_factory(type, cmd, p, r)
 	if not r.ok and r.reason == "":
 		r.reason = CommandResult.FINISHED if is_finished() else CommandResult.NOT_POSSIBLE
 
@@ -430,10 +445,16 @@ func _cmd_buy(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	var mode: int = GameCommand.arg_int(cmd, "mode", 1)
 	if not ShopModel.BUY_MODES.has(mode):
 		mode = 1
+	var level_before: int = state.refinement_level
 	var bought: SkillTree.Purchase = tree.buy(GameCommand.arg_str(cmd, "node"), mode)
 	if bought == null:
 		return
 	Fleet.ensure_instances(defs, state)
+	# Werk (M5.7): jede Kauf-Entscheidung ist eine Schichtmeldung; nach einer neuen Veredelung
+	# setzt der Interim-Ausbau (bis Teil 4) gleich das Musterwerk.
+	eco.factory_latch(state)
+	if state.refinement_level != level_before:
+		_interim_build()
 	r.ok = true
 	r.data = {"what": bought.tag, "amount": bought.count}
 	_emit(GameEvent.PURCHASED, {"player": p.id, "what": bought.tag, "amount": bought.count})
@@ -536,8 +557,115 @@ func _cmd_debug(cmd: Dictionary, r: CommandResult) -> void:
 		"stock_producers":
 			DebugTools.stock_producers(defs, state, text.to_int(), int(value))
 			r.ok = true
+		"factory_models":
+			r.ok = DebugTools.factory_models(defs, state) >= 0
+			Factory.refresh(defs, state)
+			eco.factory_latch(state)
+		"factory_clear":
+			DebugTools.factory_clear(state)
+			Factory.refresh(defs, state)
+			eco.factory_latch(state)
+			r.ok = true
 	if r.ok:
 		_emit(GameEvent.DEBUG, {"action": action})
+
+
+## Werks-Befehle (M5.7): setzen, abreißen, Bänder, Einstellungen, Musterwerk. Nach jeder
+## Änderung rechnet der Fluss neu und es folgt eine Schichtmeldung.
+func _cmd_factory(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
+	if is_finished():
+		r.reason = CommandResult.FINISHED
+		return
+	var why: String = Factory.DISABLED
+	var lvl: int = GameCommand.arg_int(cmd, "lvl")
+	match type:
+		GameCommand.FACTORY_PLACE:
+			var e: FactoryLayout.Entity = FactoryLayout.Entity.make(
+				GameCommand.arg_str(cmd, "type"),
+				GameCommand.arg_int(cmd, "x"),
+				GameCommand.arg_int(cmd, "y"),
+				GameCommand.arg_int(cmd, "rot"),
+				GameCommand.arg_str(cmd, "recipe"),
+				lvl
+			)
+			why = Factory.place(defs, state, e)
+		GameCommand.FACTORY_REMOVE:
+			var n: int = Factory.remove_rect(
+				defs,
+				state,
+				GameCommand.arg_int(cmd, "x0"),
+				GameCommand.arg_int(cmd, "y0"),
+				GameCommand.arg_int(cmd, "x1"),
+				GameCommand.arg_int(cmd, "y1"),
+				lvl
+			)
+			why = FactoryLayout.OK if n > 0 else Factory.NOT_FOUND
+			r.data = {"removed": n}
+		GameCommand.FACTORY_BELT:
+			var cells: Array[FactoryLayout.Entity] = Factory.belt_entities(
+				GameCommand.arg_int(cmd, "x0"),
+				GameCommand.arg_int(cmd, "y0"),
+				GameCommand.arg_int(cmd, "x1"),
+				GameCommand.arg_int(cmd, "y1"),
+				lvl,
+				GameCommand.arg_int(cmd, "corner"),
+				_dir_arg(cmd, "in_dir"),
+				_dir_arg(cmd, "out_dir")
+			)
+			why = Factory.place_cells(defs, state, cells) if not cells.is_empty() else "too_long"
+		GameCommand.FACTORY_CONFIG:
+			why = Factory.configure(
+				defs,
+				state,
+				GameCommand.arg_int(cmd, "x"),
+				GameCommand.arg_int(cmd, "y"),
+				lvl,
+				GameCommand.arg_str(cmd, "recipe"),
+				GameCommand.arg_int(cmd, "shift")
+			)
+		GameCommand.FACTORY_BLUEPRINT:
+			var cells: Array[FactoryLayout.Entity] = Factory.transform(
+				defs,
+				Factory.blueprint_cells(defs, GameCommand.arg_str(cmd, "id")),
+				GameCommand.arg_int(cmd, "x"),
+				GameCommand.arg_int(cmd, "y"),
+				GameCommand.arg_int(cmd, "rot")
+			)
+			why = Factory.place_cells(defs, state, cells) if not cells.is_empty() else Factory.NOT_FOUND
+	r.ok = why == FactoryLayout.OK
+	r.reason = "" if r.ok else why
+	if r.ok:
+		_factory_changed(p.id, type)
+
+
+func _dir_arg(cmd: Dictionary, key: String) -> Vector2i:
+	var d: int = GameCommand.arg_int(cmd, key, -1)
+	return FactoryLayout.rotate(Vector2i(0, 1), d) if d >= 0 and d <= 3 else Vector2i.ZERO
+
+
+## Nach einer Werksänderung: Fluss neu, Schichtmeldung, Ereignis.
+func _factory_changed(pid: String, what: String) -> void:
+	Factory.refresh(defs, state)
+	eco.factory_latch(state)
+	_emit(
+		GameEvent.FACTORY,
+		{"player": pid, "what": what, "revision": state.factory.revision}
+	)
+
+
+## Interim-Ausbau bis Teil 4 (`docs/HOLZWIRTSCHAFT.md` 11, Schalter interim_autobuild): setzt das
+## fällige Musterwerk als normalen Befehl des Hosts (kostet Geld wie gebaut). Nur live.
+func _interim_build() -> void:
+	if mirror or is_finished():
+		return
+	var id: String = Factory.interim_target(defs, state)
+	if id == "":
+		return
+	var cmd: Dictionary = GameCommand.factory_blueprint(id)
+	cmd["player"] = state.host_player
+	var p: PlayerState = state.host()
+	var r: CommandResult = CommandResult.new()
+	_cmd_factory(GameCommand.FACTORY_BLUEPRINT, cmd, p, r)
 
 
 ## Anteil eines Baums, den ein Schlag auf [param t] gerade wert ist (Konzernstatistik und

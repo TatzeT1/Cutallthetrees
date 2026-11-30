@@ -8,10 +8,12 @@ extends RefCounted
 ## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
 ## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 5
+const SAVE_VERSION: int = 6
 ## Startwert des Ereignis-Zufalls eines neuen Spiels (R5: nicht aus der Uhr; Zustand im
 ## Spielstand). Tools und Tests setzen eigene Seeds über [method reseed].
 const DEFAULT_RNG_SEED: int = 0x4B41484C
+## Startwert des eigenen Zufalls der Waldbörse-Wetten (M5.7 Teil 7; Datenmodell seit Teil 1).
+const DEFAULT_BOURSE_SEED: int = 0x424F5253
 ## Größter Betrag einer Spieler-Koordinate beim Laden (m; weit jenseits des Amazonas).
 const MAX_COORD: float = 1.0e7
 ## Obergrenze für Stückzahlen beim Laden (Schutz vor absurden Werten).
@@ -110,6 +112,14 @@ var hand: HandFelled = HandFelled.new()
 var fleet_owned: PackedStringArray = []
 var field_office_rho: float = 0.0
 var field_office_angle: float = 0.0
+## Holzwirtschaft (M5.7, Spielstand v6, `docs/HOLZWIRTSCHAFT.md` 9.3): das Werk (Layout,
+## Auslastung je Stufe, Ausgaben), Gelände-Deltas (Teil 6, roh), Handholz (Teil 2, roh) und die
+## Waldbörse-Wetten mit eigenem Zufall (Teil 7). Alles im Topf Konzern/Welt.
+var factory: FactoryLayout = FactoryLayout.new()
+var terrain_edits: Array = []
+var hand_logs: Dictionary = {"delivered": 0, "world": []}
+var bourse_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var bourse_bets: Array = []
 
 
 ## Neuer Spielstand mit den Startwerten aus den Defs.
@@ -122,11 +132,14 @@ static func new_game(defs: Defs, host_id: String = PlayerState.DEFAULT_ID) -> Ga
 	s.host_player = host_id if PlayerState.is_valid_id(host_id) else PlayerState.DEFAULT_ID
 	s.players.clear()
 	s.ensure_host()
+	if defs.factory.enabled:
+		s.factory.latch_left_s = defs.factory.latch_s
 	return s
 
 
 func _init() -> void:
 	rng.seed = DEFAULT_RNG_SEED
+	bourse_rng.seed = DEFAULT_BOURSE_SEED
 	ensure_host()
 
 
@@ -310,7 +323,28 @@ func to_dict() -> Dictionary:
 		},
 		"hand_felled": hand.to_dict(),
 		"fleet": _fleet_dict(),
+		"factory": _factory_dict(),
+		"terrain_edits": terrain_edits.duplicate(true),
+		"hand_logs": hand_logs.duplicate(true),
+		"bourse":
+		{
+			"rng_seed": _hex64(bourse_rng.seed),
+			"rng_state": _hex64(bourse_rng.state),
+			"bets": bourse_bets.duplicate(true),
+		},
 	}
+
+
+func _factory_dict() -> Dictionary:
+	var d: Dictionary = factory.to_dict()
+	var cap_out: Array = []
+	for v: float in factory.cap:
+		cap_out.append(v)
+	# Zwischenergebnis des Fluss-Rechners (für Kopien ohne Spieldaten; beim Laden mit Spieldaten
+	# neu gerechnet, [method Factory.sanitize]).
+	d["cap"] = cap_out
+	d["power"] = [factory.demand_mw, factory.supply_mw, factory.phi]
+	return d
 
 
 func _players_dict() -> Dictionary:
@@ -441,10 +475,42 @@ static func from_dict(d: Dictionary) -> GameState:
 		s.report_quarter = -1
 		s.rate_notice_level = -1
 	s.hand = HandFelled.from_dict(d.get("hand_felled", {}))
+	s._read_m57(d)
 	s._read_fleet(d)
 	s._read_players(d)
 	s._read_sim(d)
 	return s
+
+
+## Blöcke aus Spielstand v6 (M5.7): Werk, Gelände-Deltas, Handholz, Waldbörse.
+func _read_m57(d: Dictionary) -> void:
+	factory = FactoryLayout.from_dict(d.get("factory", {}))
+	var fd: Dictionary = _dict(d, "factory")
+	var cap_v: Variant = fd.get("cap", [])
+	if typeof(cap_v) == TYPE_ARRAY:
+		var ca: Array = cap_v
+		for k: int in mini(ca.size(), factory.cap.size()):
+			factory.cap[k] = _num({"v": ca[k]}, "v")
+	var pw: Variant = fd.get("power", [])
+	if typeof(pw) == TYPE_ARRAY and (pw as Array).size() == 3:
+		var pa: Array = pw
+		factory.demand_mw = _num({"v": pa[0]}, "v")
+		factory.supply_mw = _num({"v": pa[1]}, "v")
+		factory.phi = clampf(_num({"v": pa[2]}, "v"), 0.0, 1.0)
+	var te: Variant = d.get("terrain_edits", [])
+	terrain_edits = (te as Array).duplicate(true) if typeof(te) == TYPE_ARRAY else []
+	var hl: Dictionary = _dict(d, "hand_logs")
+	var world: Variant = hl.get("world", [])
+	hand_logs = {
+		"delivered": _int(hl, "delivered", 0),
+		"world": (world as Array).duplicate(true) if typeof(world) == TYPE_ARRAY else [],
+	}
+	var bo: Dictionary = _dict(d, "bourse")
+	bourse_rng.seed = _from_hex64(bo.get("rng_seed", ""), DEFAULT_BOURSE_SEED)
+	if typeof(bo.get("rng_state")) == TYPE_STRING:
+		bourse_rng.state = _from_hex64(bo["rng_state"], 0)
+	var bets: Variant = bo.get("bets", [])
+	bourse_bets = (bets as Array).duplicate(true) if typeof(bets) == TYPE_ARRAY else []
 
 
 func _read_players(d: Dictionary) -> void:
@@ -543,6 +609,7 @@ func sanitize(defs: Defs) -> void:
 				p.vehicle = ""
 			vehicles.erase(id)
 	Fleet.ensure_instances(defs, self)
+	Factory.sanitize(defs, self)
 
 
 static func _num(d: Dictionary, key: Variant) -> float:

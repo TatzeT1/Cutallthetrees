@@ -66,9 +66,10 @@ Bäume fällen (Klick/Automatik) → Holz verkaufen → Kapital ($) → Maschine
  Wahrzeichen, Ereignisse, Ticker  ←  Wald schrumpft sichtbar  ←  mehr Bäume/s
 ```
 - **Eine Hauptwährung**: Kapital. Einnahmen = Bäume × `preis_pro_baum`.
+- **Seit M5.7 (Holzwirtschaft, `docs/HOLZWIRTSCHAFT.md`):** Zwischen „fällen“ und „verkaufen“ steht das **Werk**. Bis zum Abholservice trägt der Spieler Stämme zum Händler; danach realisiert das Werk den Veredelungspreis: `Preis = Σ ΔP_k × (o_k + (1 − o_k) × u_k)` mit der Auslastung `u_k` je Stufe (Weltstämme/s aus der Konzernstatistik) und dem Fremdvergabe-Anteil `o_k` (0,7 bis P4, 0 ab P9). Strom für das Werk kommt aus dem eigenen Holz (Heizwerk → Diesel → Holzkohle/Presskohle → Holzöl → Pyrolysegas → Großblock); Überlast drosselt anteilig. Ohne Werk dauert ein Lauf > 40 h.
 - **Zwei getrennte Fortschrittsachsen** (Review K1):
   1. **Baumrate** (Bäume/s) – bestimmt den Fortschritt zum Ziel.
-  2. **Preis pro Baum** – steigt über die Veredelungskette: Brennholz → Bauholz → Tropenedelholz → Palmöl-Flächen → CO₂-Zertifikate „aus nachhaltiger Rodung“ → Biomasse-Derivate …
+  2. **Preis pro Baum** – steigt über die Veredelungskette: Brennholz → Bauholz → Tropenedelholz → Palmöl-Flächen → CO₂-Zertifikate „aus nachhaltiger Rodung“ → Biomasse-Derivate … (ab M5.7 nur so weit, wie das eigene Werk die Stufe verarbeitet)
   
   So kann das Einkommen stark wachsen, ohne dass der Wald zu früh leer ist.
 
@@ -108,7 +109,8 @@ Bäume fällen (Klick/Automatik) → Holz verkaufen → Kapital ($) → Maschine
 - **Der Wald ist nicht leer, bevor P10 freigeschaltet wird**
 - **Fortschritt beim Freischalten von P10: zwischen 2 % und 10 %**
 - Nach dem Freischalten von P10: ≤ 10 min bis 0 %
-- Gesamtzeit: 2–4 h für das Profil „aktiv“; die Profile „idle“ und „kauft ungeschickt“ dürfen es nicht in < 1,5 h schaffen und nie festhängen
+- Gesamtzeit: 2–4 h für das Profil „aktiv“ (Ziel bleibt ≈ 2 h, mit Werk ≈ 2 h 15 min); die Profile „idle“ und „kauft ungeschickt“ dürfen es nicht in < 1,5 h schaffen und nie festhängen
+- Seit M5.7 (Holzwirtschaft, Asserts F1–F10 in `docs/HOLZWIRTSCHAFT.md` 10.2): Auslastung der neuesten Werksstufe zeitgewichtet ≥ 0,90 (aktiv), Werksausgaben 3–12 % aller Ausgaben, Abholservice ≤ 12 min, Strom-Drosselung nie länger als 60 s am Stück (aktiv); das Profil **„werkmuffel“** (baut nie) braucht **> 40 h**
 
 ### 2.4 Den Fortschritt lebendig halten (Review K2)
 Rechnerisch steht der lineare Balken stundenlang bei ~0 %, und über 95 % fallen in den letzten 10 Minuten. Das ist **gewollt und Teil der Satire**, muss aber bewusst inszeniert werden:
@@ -135,7 +137,7 @@ Rechnerisch steht der lineare Balken stundenlang bei ~0 %, und über 95 % fallen
 
 **MVP (Pflicht):**
 - Klicken (mit Skalierung über die Bäume/s; seit M5.5 **Fällen nur in Reichweite**: Ziel im Fadenkreuz innerhalb der Werkzeug-Reichweite, ohne Ziel kein Ertrag, Halten = Dauerschlag), 10 Produzenten, Kaufen ×1/×10/×Max, Upgrades inkl. Entweder-oder
-- Veredelungskette ($/Baum)
+- Veredelungskette ($/Baum); seit M5.7 mit **Werk** (Maschinen, Förderbänder, Strom aus Holz, Ego-Bau, fünfter Skill-Pfad „Fabrik“; `docs/HOLZWIRTSCHAFT.md`)
 - **Ereignisse**:
   - „Umweltprüfer“ erscheint → anklicken = „Bestechung“ = zeitlich begrenzter Bonus (Belohnung für aktives Spiel)
   - Widerstand (Gerichtsstopp, Blockade): −50 % Produktion, bis bezahlt wird (Kapitalsenke und Satire)
@@ -147,7 +149,7 @@ Rechnerisch steht der lineare Balken stundenlang bei ~0 %, und über 95 % fallen
 - Lizenz-Screen im Spiel
 
 **Nach dem MVP:** Weitere Achievements, Synergien, NG+ „Neuer Wald“ (Kongo, Borneo, Taiga) mit Prestige, Steam/itch.io, Web-Export.
-**Bewusst weggelassen:** Mehrere Währungen, tiefe Skill-Bäume, PvP und getrennte Konten. **Koop für 2 bis 4 Spieler** kommt als eigener Meilenstein vor dem Release (Konzept: `docs/MULTIPLAYER.md`). (Seit M5.5 Teil 5 zeigt die „Wachstumsstrategie“ die vorhandenen Käufe als Skill-Pfade – eine neue Darstellung ohne neuen Inhalt; tiefe Skill-Bäume im Sinne zusätzlicher Spielsysteme gibt es weiter nicht.)
+**Bewusst weggelassen:** Mehrere Währungen, tiefe Skill-Bäume, PvP und getrennte Konten, Rohstoff-Fundstellen (Kohle und Öl entstehen in M5.7 aus Holz), Werks-Automatik (kein Werksleiter, der selbst ausbaut). **Koop für 2 bis 4 Spieler** kommt als eigener Meilenstein vor dem Release (Konzept: `docs/MULTIPLAYER.md`). (Seit M5.5 Teil 5 zeigt die „Wachstumsstrategie“ die vorhandenen Käufe als Skill-Pfade – eine neue Darstellung ohne neuen Inhalt; tiefe Skill-Bäume im Sinne zusätzlicher Spielsysteme gibt es weiter nicht.)
 
 ---
 
@@ -208,13 +210,13 @@ regenwald-incremental/
 ### 3.3 Daten, Spielstand & Offline (Review K4, W4)
 - **Statische Spieldaten** in `data/balance.json`: handgeschriebene `.tres` sind ohne Editor fehleranfällig und für Parameter-Sweeps unhandlich. Der Loader validiert das Schema beim Start und in Tests.
 - **Spielstand** als JSON in `user://savegame.json`:
-  - Feld `version` + Migrationsfunktionen (mit Test)
+  - Feld `version` + Migrationsfunktionen (mit Test); M5.7 hebt auf **v6** (Werk-Layout als ganzzahlige Zellenliste, Fundamente, Gelände-Deltas, Handholz, reservierter Block `bourse` mit eigenem RNG-Zustand für das Waldbörse-Glücksspiel); die Migration v5 → v6 übergibt alten Ständen das Musterwerk aller freigegebenen Stufen (Bestandsschutz)
   - atomar schreiben (Temp-Datei → umbenennen; **Verhalten unter Windows vor M1 prüfen**) und eine `.bak`-Kopie behalten
   - Autosave alle 30 s und beim Schließen (`NOTIFICATION_WM_CLOSE_REQUEST`)
 - **Offline-Fortschritt:**
   - `dt = clamp(jetzt − last_saved, 0, 2 h)`, Effizienz 50 %
   - **analytisch integriert** (geschlossene Formen inkl. P8→P7-Kette)
-  - **offline wird nie gekauft**
+  - **offline wird nie gekauft** (seit M5.7 auch nie gebaut oder gewettet; die Werks-Auslastung wird alle 10 s Spielzeit „gemeldet“ und ist eine Ereignisgrenze der Integration, 2 h offline ≤ 720 Abschnitte)
   - **Die Nanobot-Phase wird offline nicht simuliert**: Ist P10 aktiv, pausiert sie bis zur Rückkehr. Der letzte Baum fällt immer vor den Augen des Spielers.
 
 ### 3.4 Wald-Rendering (Review K3, W2, W8)
@@ -390,6 +392,30 @@ Befehls-Schicht (`GameSession.apply`, `GameManager.submit`) für alle vorhandene
 
 **Abnahme:** `verify.sh` grün; Simulator-Asserts für den Spielanfang (erster Baum mit dem Zahnstocher 40–90 s, erstes Upgrade nach ≤ 2 Bäumen, Kettensäge nicht vor ~30 % der Spielzeit); Smoke-Test startet über das Hauptmenü, wechselt per Esc ins Hauptmenü und lädt wieder; Screenshots Hauptmenü, Laden, Einstellungen, jedes Werkzeug in der Hand.
 
+### M5.7 – Holzwirtschaft: Werk, Strom, Bauen (8 Teile; Konzept: `docs/HOLZWIRTSCHAFT.md`, Fassung 2)
+Grund: User-Wünsche „Holz einsammeln und zum Händler bringen“, „Fabrik mit Maschinen und Förderbändern (Satisfactory als Vorbild)“, „Schränke, Stühle, Tische“, Strom von Holz bis Großblock; Industrie-Review Fassung 2 und User-Entscheidungen vom 2026-11-30 (Drosselung statt Sicherung, keine Fundstellen – Köhlerei/Presskohle/Pyrolyse aus Holz, ohne Werk > 40 h, kein Werksleiter, Baumschule und Waldbörse mit Glücksspiel). Je Teil eine Session; nichts aus späteren Teilen vorziehen außer Datenmodell-Vorsorge.
+1. **Werk-Kern, Strom-Kern und Balancing** (keine Grafik): `defs_factory.gd` (Güter, Rezepte, Maschinen, Kraftwerke, Musterwerke, Validator gegen `assets/models/*/manifest.json`), `factory_layout.gd`, `factory_flow.gd` (Gleichgewichts-Rechner, Strombilanz, anteilige Drosselung), `factory.gd` (Preisformel mit Fremdvergabe `o_k`, Weltstämme über `Concession`, Schichtmeldung alle 10 s, Kauf/Erstattung, Musterwerke), Befehle `factory_place/remove/belt/config/blueprint`, Spielstand v6 (alle Blöcke inkl. leerem `bourse`) mit Migration, Simulator (Profile bauen Musterwerke, Lauf „werkmuffel“, Asserts F1–F10), Checkpoints, `docs/BALANCING.md`; Übergangs-Schalter `factory.interim_autobuild` bis Teil 4.
+   **Abnahme:** alle alten und neuen Asserts grün oder begründet angepasst; aktiv ≈ 2 h 15 min (2–4 h); werkmuffel > 40 h; „alle u = 1 ⇒ alter Preis bitgleich“; Tests des Fluss-Rechners (`docs/HOLZWIRTSCHAFT.md` 6.2); Tick-Teilung und Offline; Migration v5 → v6; Validator gegen Manifeste; Determinismus (zweimal, Drehung, Laden, Digest); Abdeckung Core ≥ 90 %.
+2. **Handholz und Händler:** liegende Stämme, Trage 3/6/15, Pick-up 20, Händlerstand mit Waage, Abholservice, `hand_drop`.
+   **Abnahme:** Bot fällt, trägt, verkauft (Kapital + Gewicht × N × Preis × 1,25); 200er-Grenze ohne Verlust; Speichern/Laden; M5.6b-Asserts grün; Screenshots Stamm am Stumpf, volle Trage, Händler, Handkarren, Pick-up.
+3. **Werk in der Welt:** `factory_visual.gd` (zustandslose Lose, Los-Modell nach Konzernstatistik), `src/world/factory_view.gd` mit den Werk-Kit-Modellen, Bänder als MultiMesh, Rauch, Reststoff-Haufen, Rampen-Lkw, Losgrößen-Schild, Fernstufen; gebaut nur über Musterwerk/Debug.
+   **Abnahme:** Benchmarks `factory_walk`, `factory_max` in den Grenzen; Screenshots Musterwerk P2/P3/P4/P9 aus Ego-Sicht, Engpass, Reststoff-Haufen, Kraftwerk mit Rauch, Werk aus 300 m.
+4. **Ego-Bau und Fabrik-Pfad:** Bau-Modus (Ghost, Hotbar, Raster, Drehen, Band-L-Pfad, Abriss mit Erstattung, Pipette, E-Karte, clientseitiges Undo, Musterwerk-Knopf, eigene Blaupausen), fünfter Skill-Pfad „Fabrik“, HUD (Zahnrad am Preis-Chip, Netzlast, Engpass-Toast), Tutorial nach Bauholz; Übergangs-Schalter aus.
+   **Abnahme:** Smoke-Test baut per Befehlen Annahme → Band → Säge → Rampe + Heizwerk und der Preis steigt; Tests Zieh-Pfad, Ablehnungsgründe, Undo, Erstattung; Screenshots DE/EN 1280 × 720 und 1920 × 1080; **Playtest** 25 min ab Checkpoint P2.
+5. **Strom und Holz-Brennstoffe:** Kraftwerke bauen und befeuern, Netzlast-Anzeige und Netzleitstand, sichtbare Drosselung, Diesel per Tankwagen zum Tanklager, Köhlerei (Köhlerofen, Erdmeiler-Deko), Brikettpresse, Pyrolyse-Anlage mit Fackel, Gasometer, Fake-Solar.
+   **Abnahme:** Tests Drosselung, Fackel ohne Gasometer, Brennstoffbilanz; Bot baut Späne → Köhlerofen → Kohlekraftwerk und Pyrolyse → Öl + Gasometer → Gasturbine; Screenshots Heizwerk, Diesel mit Tankwagen, Köhlerei, Pyrolyse mit Fackel, Gasometer, Großblock aus der Luft, Netzlast 112 %, Fake-Solar.
+6. **Fundamente, Etagen, Planieren:** 4-m-Fundamente (Zoop), Rampen, Treppen, Geländer, Wände/Dach, Schürze am Hang, Bandrampe, Bandlift, Etagen im Rechner, Planieren mit dem Bulldozer nur im Betriebsgelände.
+   **Abnahme:** Gelände-Deltas Hin- und Rückweg, Plantage unberührt, Etagen-Fluss; Screenshots Fundamente mit Geländer, zweite Etage mit Lift, Hang mit Schürze, vorher/nachher Planieren; **Playtest** 20 min ab Checkpoint P5.
+7. **Späte Ketten, Waldbörse, Inhalt, Abnahme:** Ausgleichsbaumschule, Waldbörse mit Händlerpult und Glücksspiel (Befehl `bourse_bet`, eigener RNG im Spielstand, Erwartungswert negativ), Druck-Vorlagen, Finale-Verhalten, Texte, Telemetrie, CREDITS/Lizenz-Screen, Balancing-Feinschliff, kompletter Bot-Durchlauf mit Bauen.
+   **Abnahme:** `verify.sh` voll grün, alle Asserts grün; Wett-Tests (Erwartungswert < 0, Einsatz-Deckel, Wiederholung bitgleich, Koop-Digest); Ton-Regeln geprüft; Screenshots je Stufe und Händlerpult; **Playtest** 30 min ab Neustart + Checkpoints P5, P8.
+8. **Häuser und Siedlung** (danach, eigener Abschnitt): `docs/HOLZWIRTSCHAFT.md` 15.3/15.4 auf denselben Fundament-Befehlen; eigene Abnahme.
+
+Abhängigkeiten: 1 → 3 → 4 → 5 → 6 → 7; Teil 2 nach Teil 1 jederzeit. Kürzungsreihenfolge: Teil 6 zuerst nach hinten.
+
+### Ideen nach M5.7 (noch kein Meilenstein, eigener Plan folgt)
+- **Kasino** (User-Wunsch 2026-11-30): kleines Kasino-Gebäude mit Spielautomat und Roulette; deterministischer RNG im Spielstand nach dem Muster der Waldbörse (M5.7 Teil 7), alle Einsätze als Befehle über `GameSession.apply`, Simulator spielt nie. Erst nach M5.7 konzipieren, jetzt nichts davon bauen.
+- **Werksbrauerei, Brennerei, Werkskantine** (Änderungslog 2026-11-30, Planung): Gerste mit Asche als Dünger, Späne als Feuerung, Kantine als Senke; Schnittstellen sind in `docs/HOLZWIRTSCHAFT.md` 7.4 reserviert.
+
 ### M6 – Feinschliff, Englisch & Balancing (1–2 Sessions)
 1. ~~Tutorial-Hinweise (erste 2 min)~~ (vorgezogen in M5.5 Teil 6: drei Kontext-Hinweise laufen, fällen, Tab), Einstellungen vervollständigen (Konzept `docs/FREIE_WELT.md` 0b.6: Ausgabegerät, Fenster/Auflösung/VSync, Maus-Empfindlichkeit, Y-Achse, Sichtfeld, Tastenbelegung, Sprache, Textgröße), Barrierefreiheit (Schriftgröße, farbenblind-freundliche Farben)
 2. **Englische Texte neu schreiben** (nicht übersetzen); die Prüfung der Übersetzungs-Keys wird jetzt verpflichtend
@@ -418,7 +444,7 @@ Befehls-Schicht (`GameSession.apply`, `GameManager.submit`) für alle vorhandene
 ### Nach dem MVP
 NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam · Web-Export
 
-**Gesamt: ca. 28–33 Sessions bis zum Release** (15–18 nach der ursprünglichen Planung, dazu M5.5 mit sechs Sessions, M5.5b/M5.6 und M6.5 Koop mit sieben bis neun).
+**Gesamt: ca. 38–43 Sessions bis zum Release** (15–18 nach der ursprünglichen Planung, dazu M5.5 mit sechs Sessions, M5.5b/M5.6/M5.6b, M5.7 Holzwirtschaft mit acht Teilen und M6.5 Koop mit sieben bis neun).
 
 ---
 
@@ -439,6 +465,7 @@ NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam 
 | macOS-Build wird von Gatekeeper blockiert | „Best effort“, Anleitung (Rechtsklick → Öffnen) |
 | Godot-Versionswechsel (4.8) | Version in CI und `CLAUDE.md` festlegen |
 | Koop erzwingt Umbau, wenn die Regeln aus 3.2 nicht eingehalten werden | Quelltext-Tests in `verify.sh`, Punkt in jeder PR-Checkliste („neue Aktion = Befehl? neues Feld = welcher Topf? Welt-Änderung = Delta?“) |
+| Holzwirtschaft verschiebt das Pacing (aktiv zu langsam, werkmuffel zu schnell, Strom spät nicht aus Holz zu decken) | Teil 1 ohne Grafik nur für Kern und Balancing; Asserts F1–F10; Stellschrauben in `docs/HOLZWIRTSCHAFT.md` 10.3 |
 | Verbindungsaufbau über das Internet (NAT) | ENet direkt als Basis; Steam-Relay, sobald es eine Steam-Seite gibt; bis dahin Portfreigabe oder VPN-Overlay, ehrlich im Dialog beschrieben |
 
 ---
@@ -575,6 +602,16 @@ NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam 
   - **Migration v4→v5:** `tool_level` wird erst auf die alte Leiter 0..3 begrenzt, dann um 7 verschoben (negativ → rostige Axt statt Zahnstocher, zu groß → Kettensäge), wie es `GameState.sanitize` in v4 getan hätte.
   - Doku: `asset_map.json` nennt `src/world/ladder_tool_models.gd` als Ort der Platzhalter; Eintrag „Teil 2“ gegliedert. `export_presets.cfg` geprüft: in allen drei Presets nur `assets/ui/backgrounds/title_bg.*` aus dem Ausschluss entfernt (das Menü braucht das Bild).
 - 2026-11-30 (M5.6b Werkzeug-Leiter von ganz unten & Hauptmenü), Abschluss – Kits gemergt und echte Leiter-Werkzeuge eingebaut: `claude/feierabend-kit` und `claude/werk-kit` (inkl. Teil 2 und 3; Teil 3 baut pickup, logging_truck, forwarder, small_plane und cargo_jet mit Rad-Fix bei gleichen IDs, Maßen, Empties und Actions neu, sie ersetzen die bisherigen Dateien) per `--no-ff` gemergt; in `export_presets.cfg` sind alle neuen Modell-Ordner bis zu ihrem Einbau in M5.7/M6 ausgeschlossen (`tools/drinks`, `tools/gadgets`, `tools/hands`, `tools/smoking`, `props/*`, `trees/burnt`, `buildings/factory`, `factory`, `goods`, `yard`, `power`, `vehicles/tanker_truck*`; `build/*` war schon ausgeschlossen), nur `tools/ladder` wird exportiert (Test `test_export_presets` prüft beides). Die neun Modelle unter `assets/models/tools/ladder/` werden über die vorhandenen `held_tools`-Pfade automatisch geladen (IDs passen 1:1 zu `balance.json`); die bestehende Drehung aus `ToolModels.held_scene` (Front −Z → Griff +Y) passte ohne Anpassung, die Ruhelagen aus `LADDER_REST` ebenfalls. **Abweichungen:** (1) Die Kettensäge nutzt jetzt `tools/ladder/chainsaw.glb` (Aktionen `idle_running` beim Halten, `strike` beim Sägen, `inspect`) statt `tools/chainsaw.glb` (bleibt für `ToolModels.user_tool("saw")` und als Export erhalten); am Empty `exhaust` hängt eine kleine Abgasfahne (`ToolModels.exhaust_smoke`). Die Ruhedrehung der Säge (`SAW_ROTATION`) ist stärker zur Bildmitte gedreht, damit das Schwert sichtbar ist. Die Aktion `start` (Anwerfen) wird noch nicht genutzt (`held_tools` kennt nur idle/strike/inspect). (2) Das Empty `hit` der Modelle bleibt ungenutzt: Späne entstehen weiter am getroffenen Baum, nicht am Werkzeug. (3) Während des Begutachtens überspielt der Motor-Loop der Kettensäge die Aktion `inspect` nicht mehr. (4) Eigene Scheren-Modelle bewegen ihre Schneiden über die Aktion `strike`; die bewegliche Platzhalter-Hälfte (`Jaw`) gibt es nur noch im Rückfall, Tests entsprechend angepasst. Die Platzhalter in `src/world/ladder_tool_models.gd` bleiben als Rückfall, falls ein Modell fehlt.
+- 2026-11-30 (Planung, Industrie-Review + User-Entscheidungen): **Holzwirtschaft neu gefasst** (`docs/HOLZWIRTSCHAFT.md` Fassung 2: Abschnitte 0–11 und 14 ersetzt, 12, 13 und 15 fortgeschrieben). Grundlage ist das Industrie-Review Fassung 2 (doppelte Skalierung durch Losgröße, fehlender Strom, Löser passte nicht zu Mehrgut-Rezepten, Pflicht-Entscheidung widersprach dem Konzept, kein Bauinhalt ab P5) mit diesen **User-Entscheidungen**: (1) Stromüberlast drosselt alle Maschinen anteilig, keine Sicherung. (2) **Keine Kohle-/Öl-Fundstellen**: Holzkohle aus Holz/Hackschnitzeln im Köhlerofen (Asche als Nebenprodukt), Presskohle aus Holzkohle + Spänen, am Ende Holzöl und Pyrolysegas aus der Pyrolyse-Anlage (Gasometer), alles über den Skill-Pfad „Fabrik“; Kraftwerksreihe Holz → Diesel → Kohle → Öl → Gas → Großblock; Tagebau, Ölpumpe und Erkundung entfallen. (3) Ohne Werk dauert ein kompletter Lauf **> 40 h** (Simulator-Assert F6, Profil „werkmuffel“). (4) Unternehmensberatung/Werksleiter-Ausbau **gestrichen**. (5) Ausgleichsbaumschule und Waldbörse kommen; die Waldbörse wird zusätzlich ein **Glücksspiel** (Einsatz, deterministischer eigener RNG im Spielstand, Befehl über `GameSession`, Umsetzung M5.7 Teil 7, Datenmodell schon in Teil 1). (6) **Kasino** später, eigener Plan nach M5.7. **Plan:** 2.1 (Werk in der Kernschleife), 2.3 (Werks-Asserts, werkmuffel > 40 h, Ziel aktiv ≈ 2 h 15 min), 2.6 (Werk im Funktionsumfang; Fundstellen und Werks-Automatik bewusst weggelassen), 3.3 (Spielstand v6, offline nie bauen/wetten, Schichtmeldung als Ereignisgrenze), Abschnitt 5 neu **M5.7 mit acht Teilen** samt Abnahmen und „Ideen nach M5.7“ (Kasino, Brauerei), Gesamtzahl der Sessions, Risiko „Holzwirtschaft verschiebt das Pacing“.
+- 2026-11-28 (M5.7 Holzwirtschaft – Teil 1: Werk-Kern, Strom-Kern und Balancing): **Abweichungen vom Industrie-Review beim Einarbeiten der User-Entscheidungen** (Startwerte, geeicht wird im Simulator):
+  - **Brennstoffe nur aus Holz → Brennwert-Kette.** Ohne Fundstellen muss der Strom (≈ 1.000 MW bei P9) aus den Nebenprodukten kommen; je Stamm bleiben bei Vollausbau nur ≈ 0,35 Span-Äquivalent frei. Deshalb vervielfacht die Veredelung den Brennwert wie in Satisfactory (Blätter → Biomasse): Span 2 MW·s, Holzkohle 24 (aus 1,5 Spänen/Rinde oder 0,5 Stamm), Presskohle 40 (Holzkohle + 0,5 Späne), Holzöl 60 + Pyrolysegas 40 (aus 1 Holzkohle oder 4 Spänen). Der Großblock bekommt Wirkungsgrad ×1,5 (kompakt, aber brennstoffhungrig); Pyrolyse + Öl + Gas holen am meisten aus jedem Span, brauchen aber Fläche – das ist die späte Bau-Entscheidung.
+  - **Gasometer reinigt Rohgas:** Die Pyrolyse gibt `raw_gas` am Seitenausgang ab (ohne Abnehmer Fackel, blockiert nie); nur der Gasometer macht daraus `pyrogas` für die Gasturbine. So bleibt der Gasometer ein normales Rezept im Fluss-Rechner (keine Puffer, keine Sonderports).
+  - **Freischaltungen:** Köhlerei P4 (statt Probebohrung), Presskohle P5, Holzverflüssigung (Pyrolyse + Ölkraftwerk) P6 (statt Ölförderung P5; „am Ende“ der Brennstoffkette), Pyrolysegas-Verstromung P7 (statt Begleitgas), Großblock P8. Kraftwerkspreise als Anteil der Veredelungskosten der Phase (Öl/Gas wären mit den Review-Festpreisen bei P6/P7 bedeutungslos billig).
+  - **Rezepte angepasst:** Schürfrecht braucht 0,1 Holzkohle (statt 0,25 Kohle) und Artenpunkt 0,25 Setzlinge (statt 0,4), damit die Span-Bilanz bei Vollausbau mit Strom aus Holz aufgeht (Assert F2).
+  - **Fremdvergabe härter:** `o_k` = 0,7/0,7/0,7/0,4/0,15/0,04/0,01/0/0 (Review: … 0,5/0,3/0,1/0,05/0,05/0,05), damit „werkmuffel“ die 40 h statt 8 h verfehlt; ohne Werk bei P8 ≈ 4 % des Preises.
+  - **Diesel-Tanklager:** `fuel_bunker` wird mangels Fundstellen das Tanklager für den Diesel-Liefervertrag (Tankwagen am Empty `truck`, kein Band).
+  - **Übergang bis Teil 4:** Teil 1 bringt keinen Bau-Modus; ohne Werk wäre das Spiel bis Teil 4 nicht mehr vernünftig spielbar. Deshalb setzt die `GameSession` bei gesetztem Daten-Schalter `factory.interim_autobuild` nach jedem Veredelungskauf das Musterwerk als normalen Befehl (kostet Geld wie gebaut); in Teil 4 aus. Das ist kein Werksleiter (der bleibt gestrichen).
+  - **Datenmodell-Vorsorge:** Spielstand v6 enthält schon `bourse` (eigener RNG-Zustand, offene Wetten), `hand_logs` und `terrain_edits`, damit Teile 2, 6 und 7 keine weitere Version brauchen.
 
 ## Anhang A – Änderungen durch das Review (v1 → v2)
 Ein unabhängiger Review-Agent (Fable) hat v1 geprüft. Urteil: „Bereit mit Änderungen“. Eingearbeitet:
