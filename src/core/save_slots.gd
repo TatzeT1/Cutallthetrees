@@ -27,6 +27,13 @@ class SlotInfo:
 	var felled: float = 0.0
 	## Anteil 0..1 am Ziel (390 Mrd.).
 	var progress: float = 0.0
+	## Logarithmischer Fortschritt 0..1 ([method WorldMood.progress_of]) für die Leiste im
+	## Hauptmenü (der lineare Anteil bliebe bis spät im Spiel bei 0 %).
+	var progress_log: float = 0.0
+	## Höchste gekaufte Produzentenstufe 0..10 ([method Reporting.tier]).
+	var tier: int = 0
+	## Stufe der Werkzeug-Leiter (Index in balance.json `tools`).
+	var tool_level: int = 0
 	var finished: bool = false
 
 
@@ -86,8 +93,12 @@ func info(slot: int, defs: Defs) -> SlotInfo:
 	out.saved_unix = r.state.last_saved_unix
 	out.play_time_s = r.state.play_time_s
 	out.felled = r.state.felled
+	out.tool_level = r.state.tool_level
+	if defs != null:
+		out.tier = Reporting.tier(defs, r.state)
 	if defs != null and defs.target_trees > 0.0:
 		out.progress = clampf(r.state.felled / defs.target_trees, 0.0, 1.0)
+		out.progress_log = WorldMood.progress_of(r.state.felled, defs.target_trees)
 		out.finished = r.state.felled >= defs.target_trees
 	return out
 
@@ -103,3 +114,11 @@ func infos(defs: Defs) -> Array[SlotInfo]:
 func delete(slot: int) -> void:
 	if is_valid(slot):
 		store(slot).delete_all()
+
+
+## true, wenn mindestens ein Platz einen lesbaren Stand enthält (Hauptmenü: „Spiel laden“).
+static func any_used(list: Array[SlotInfo]) -> bool:
+	for i: SlotInfo in list:
+		if i != null and i.used:
+			return true
+	return false

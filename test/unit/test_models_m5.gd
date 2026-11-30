@@ -3,6 +3,9 @@ extends GutTest
 ## Fällkopf), Maschinen-Statisten im Diorama und die Paket-Erweiterungen der Asset-Schicht
 ## (Farben aus Paletten-Texturen, OBJ-Modelle).
 
+## Letzte Stufe der Werkzeug-Leiter (M5.6b): Kettensäge.
+const CHAINSAW_LEVEL: int = 10
+
 ## Dreiecksbudget eines Cockpitrahmens (prozedurale Teile + Paket-Modelle).
 const FRAME_BUDGET: int = 30000
 
@@ -93,10 +96,10 @@ func test_held_tool_tablet_presses_button() -> void:
 	tool.advance(ToolSwing.TABLET_DURATION * 0.5, 0.0, 0.0)
 	assert_true(tool.is_swinging())
 	# Stufe wechseln ändert nichts am Tablet, zurück zu Fuß kommt die Säge.
-	tool.set_level(3)
+	tool.set_level(CHAINSAW_LEVEL)
 	assert_eq(tool.kind, ToolSwing.Kind.TABLET)
 	tool.set_kind(ToolSwing.Kind.AXE)
-	assert_eq(tool.kind, ToolSwing.Kind.SAW, "Klick-Werkzeug 3 ist die Motorsäge")
+	assert_eq(tool.kind, ToolSwing.Kind.SAW, "letzte Leiter-Stufe ist die Kettensäge")
 	tool.set_kind(ToolSwing.Kind.HARVESTER)
 	assert_eq(tool.kind, ToolSwing.Kind.SAW, "Fällkopf gehört zum Rahmen")
 	# Vergrößerung mit der Nahebene.
@@ -134,11 +137,14 @@ func test_harvester_arm_swings_toward_the_tree() -> void:
 func test_rig_shows_tool_by_click_level() -> void:
 	var rig: PlayerRig = PlayerRig.new()
 	add_child_autofree(rig)
+	rig.set_tool_level(0)
+	assert_false(rig.held_tool().is_inspecting(), "Start und Laden ohne Begutachten")
 	rig.set_tool_level(1)
-	assert_true(rig.held_tool().visible, "zu Fuß: Axt")
+	assert_true(rig.held_tool().visible, "zu Fuß: Handwerkzeug")
 	assert_eq(rig.held_tool().kind, ToolSwing.Kind.AXE)
-	rig.set_tool_level(ToolSwing.SAW_LEVEL)
-	assert_eq(rig.held_tool().kind, ToolSwing.Kind.SAW, "K4: Motorsäge")
+	assert_true(rig.held_tool().is_inspecting(), "neues Werkzeug wird begutachtet")
+	rig.set_tool_level(CHAINSAW_LEVEL)
+	assert_eq(rig.held_tool().kind, ToolSwing.Kind.SAW, "Kettensäge")
 	rig.swing_tool()
 	assert_true(rig.is_tool_swinging())
 	rig.seek_tool_swing(0.1)
@@ -286,7 +292,7 @@ func test_rig_hides_tool_on_request() -> void:
 	assert_true(rig.held_tool().visible)
 	rig.set_tool_hidden(true)
 	assert_false(rig.held_tool().visible, "Endsequenz ohne Werkzeug")
-	rig.set_tool_level(3)
+	rig.set_tool_level(CHAINSAW_LEVEL)
 	assert_false(rig.held_tool().visible, "bleibt aus beim Werkzeugwechsel")
 	rig.set_tool_hidden(false)
 	assert_true(rig.held_tool().visible)

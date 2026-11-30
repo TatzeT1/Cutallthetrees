@@ -29,14 +29,39 @@ SHOP_FX_CLICK_RATE_PCT,Pro Klick zusätzlich %s der Bäume/s,Per click additiona
 SHOP_FX_EVENT_COST_MULT,Kosten für Widerstand %s,Resistance costs %s
 SHOP_FX_TOOL,Werkzeugleistung: %s Bäume pro Klick,Tool output: %s trees per click
 SHOP_FX_REFINEMENT,Erlös pro Baum: %s,Revenue per tree: %s
-TOOL_K1_NAME,Stumpfe Scheiß-Axt,Blunt Crap Axe
-TOOL_K1_DESC,"Sieben Schläge pro Baum. Der Griff wackelt, die Quartalsziele nicht.",Seven hits per tree. [EN placeholder]
-TOOL_K2_NAME,Rostige Axt,Rusty Axe
-TOOL_K2_DESC,"Gebraucht gekauft, abgeschrieben im selben Jahr.",Bought used. [EN placeholder]
-TOOL_K3_NAME,Stahlaxt,Steel Axe
-TOOL_K3_DESC,"Ergonomisch, effizient, garantiert ohne Bedenken.",Ergonomic. [EN placeholder]
-TOOL_K4_NAME,Motorsäge,Chainsaw
-TOOL_K4_DESC,Das Geräusch von Wachstum.,The sound of growth. [EN placeholder]
+TOOL_TOOTHPICK_NAME,Zahnstocher,Toothpick
+TOOL_TOOTHPICK_DESC,Aus der Kantine entliehen. Abschreibung über 40 Jahre.,Liberated from the staff canteen. Depreciated over 40 years.
+TOOL_CRAFT_SCISSORS_NAME,Bastelschere,Safety Scissors
+TOOL_CRAFT_SCISSORS_DESC,"Abgerundete Spitze, Qualitätsstufe 4. Klasse. Arbeitsschutz geht vor.","Rounded tip, primary-school grade. Safety first, trees second."
+TOOL_POCKET_KNIFE_NAME,Taschenmesser,Pocket Knife
+TOOL_POCKET_KNIFE_DESC,Mit Korkenzieher für die Eröffnungsfeier.,Comes with a corkscrew for the launch party.
+TOOL_BREAD_KNIFE_NAME,Brotmesser,Bread Knife
+TOOL_BREAD_KNIFE_DESC,Wellenschliff. Bewährt bei Baguette und Edelholz gleichermaßen.,Serrated. Equally effective on baguettes and hardwood.
+TOOL_PRUNING_SHEARS_NAME,Gartenschere,Pruning Shears
+TOOL_PRUNING_SHEARS_DESC,Für den Formschnitt. Die gewählte Form lautet: weg.,"Made for topiary. The chosen shape is ""gone""."
+TOOL_HANDSAW_NAME,Fuchsschwanz,Handsaw
+TOOL_HANDSAW_DESC,Reine Muskelkraft. Macht sich hervorragend im Nachhaltigkeitsbericht.,"Hand-powered, which looks great in the sustainability report."
+TOOL_HATCHET_NAME,Beil,Hatchet
+TOOL_HATCHET_DESC,"Kompakt, handlich, quartalsfähig.","Compact, handy, quarter-ready."
+TOOL_RUSTY_AXE_NAME,Rostige Axt,Rusty Axe
+TOOL_RUSTY_AXE_DESC,"Gebraucht gekauft, abgeschrieben im selben Jahr. Der Griff wackelt, die Quartalsziele nicht.","Bought second-hand, written off the same year. The handle wobbles; the targets don't."
+TOOL_AXE_NAME,Axt,Axe
+TOOL_AXE_DESC,"Ergonomisch, effizient, garantiert ohne Bedenken.","Ergonomic, efficient, guaranteed free of second thoughts."
+TOOL_SPLITTING_AXE_NAME,Spaltaxt,Splitting Axe
+TOOL_SPLITTING_AXE_DESC,"Spaltet Holz, Belegschaften und die öffentliche Meinung.","Splits logs, workforces and public opinion."
+TOOL_CHAINSAW_NAME,Kettensäge,Chainsaw
+TOOL_CHAINSAW_DESC,Das Geräusch von Wachstum.,The sound of growth.
+TICKER_TOOL_TOOTHPICK,"Konzern startet Rodungsprojekt mit schlanker Kostenstruktur: ein Zahnstocher, ein Mitarbeiter, keine Bedenken.","Clearing project launched with a lean cost base: one toothpick, one employee, zero concerns."
+TICKER_TOOL_CRAFT_SCISSORS,Vorstand bewilligt Investition in Schneidtechnik. Lieferant ist das Federmäppchen eines Praktikanten.,Board approves capital expenditure on cutting technology. Supplier: an intern's pencil case.
+TICKER_TOOL_POCKET_KNIFE,Beschaffung meldet Durchbruch: Die Klinge ist jetzt ausklappbar. Analysten sprechen von Disruption.,Procurement hails breakthrough: the blade now folds out. Analysts call it disruptive.
+TICKER_TOOL_BREAD_KNIFE,Kantine vermisst ihr Brotmesser. Die Geschäftsführung verweist auf eine strategische Umschichtung von Ressourcen.,Canteen reports missing bread knife. Management cites a strategic reallocation of resources.
+TICKER_TOOL_PRUNING_SHEARS,Unternehmen erweitert Kerngeschäft um Landschaftspflege. Die Landschaft soll danach sehr gepflegt und sehr flach sein.,"Company expands into landscaping. The landscape will be very well kept, and very flat."
+TICKER_TOOL_HANDSAW,Nachhaltigkeitsbericht aktualisiert: Gesägt wird jetzt zu 100 Prozent mit Muskelkraft. Fußnote 14 regelt den Rest.,Sustainability report updated: all cutting is now 100 percent muscle-powered. Footnote 14 covers the rest.
+TICKER_TOOL_HATCHET,Das Beil wird Standardausrüstung. Der Betriebsrat erhält eine Hochglanzbroschüre.,Hatchets rolled out as standard equipment. The works council receives a glossy brochure.
+TICKER_TOOL_RUSTY_AXE,Wiederverwendung statt Neukauf: Konzern feiert rostige Axt als Meilenstein der Kreislaufwirtschaft.,Company celebrates a reused rusty axe as a milestone of its circular economy strategy.
+TICKER_TOOL_AXE,"Endlich ein richtiges Werkzeug: Aktie steigt um 0,4 Prozent. Analysten loben die Rückbesinnung auf Kernkompetenzen.","Finally, a proper tool: shares up 0.4 percent. Analysts praise the renewed focus on core competencies."
+TICKER_TOOL_SPLITTING_AXE,"Spaltaxt eingeführt. Die Pressestelle betont, das Unternehmen stehe geschlossen zusammen, nur das Holz nicht.",Splitting axe introduced. The press office stresses that the company stands united. The wood does not.
+TICKER_TOOL_CHAINSAW,Vorstand genehmigt die Motorisierung der Führungsebene. Intern gilt die Kettensäge als Dienstwagen.,"Board approves motorisation of senior management. Internally, the chainsaw counts as a company car."
 PROD_P1_NAME,Tagelöhner,Day Laborer
 PROD_P1_DESC,Mindestlohn ist ein Vorschlag.,Minimum wage is a suggestion. [EN placeholder]
 PROD_P2_NAME,Kettensägen-Trupp,Chainsaw Crew
@@ -550,7 +575,6 @@ MENU_GFX_HIGH_NOTE,"Volle Sichtweite, Schatten, Gras. Empfohlen für Vorstandsre
 MENU_GFX_LOW,Niedrig,Low
 MENU_GFX_LOW_NOTE,"Kürzere Sichtweite, keine Schatten, kein Gras. Spart Strom, nicht Bäume.","Shorter view distance, no shadows, no grass. [EN placeholder]"
 MENU_LICENSES,Lizenzen & Mitwirkende,Licenses & credits
-MENU_RESUME,Zurück an die Arbeit,Back to work
 LICENSE_TITLE,Lizenzen & Mitwirkende,Licenses & credits
 LICENSE_INTRO,"Dieses Spiel verwendet Werke, die ihre Urheberinnen und Urheber frei zur Verfügung stellen. Vielen Dank.",This game uses works that their creators have made freely available. Thank you.
 LICENSE_TAB_ASSETS,Grafik & Geräusche,Art & sound
@@ -719,27 +743,55 @@ OVERVIEW_SPECIES,Baumarten,Tree species
 REPORT_READY,Quartalsbericht liegt vor.,Quarterly report available.
 REPORT_READY_DETAIL,Taste J. Lesen ist freiwillig.,Press J. Reading is optional. [EN placeholder]
 TOAST_NOTICE_CAPTION,Mitteilung der Geschäftsführung,Notice from management [EN placeholder]
-MENU_SAVES,Spielstände,Saves [EN placeholder]
-SLOT_TITLE,Spielstände (Aktenablage),Saves [EN placeholder]
-SLOT_NAME,Geschäftsjahr %d,Fiscal year %d [EN placeholder]
-SLOT_ACTIVE,(laufend),(current) [EN placeholder]
-SLOT_EMPTY,"Leer. Noch kein Wald verbucht.","Empty. [EN placeholder]"
-SLOT_CORRUPT,"Akte unleserlich. Kann gelöscht werden.","File unreadable. [EN placeholder]"
-SLOT_DETAIL,"%s · %s Bäume · Spielzeit %s","%s · %s trees · played %s [EN placeholder]"
+SLOT_TITLE,Spielstände (Aktenablage),Records archive
+SLOT_NAME,Geschäftsjahr %d,Fiscal year %d
+SLOT_EMPTY,Leer. Noch kein Wald verbucht.,Empty. No forest on the books yet.
+SLOT_CORRUPT,Akte unleserlich. Kann gelöscht werden.,File illegible. Shredding recommended.
+SLOT_DETAIL,%s · Spielzeit %s,%s · %s on the clock
 SLOT_LOAD,Laden,Load
-SLOT_START,Beginnen,Start [EN placeholder]
-SLOT_SAVE,Hier sichern,Save here [EN placeholder]
+SLOT_START,Hier beginnen,Start here
 SLOT_DELETE,Löschen,Delete
-SLOT_CONFIRM,Wirklich?,Sure? [EN placeholder]
-SLOT_NEW_GAME,Neues Spiel,New game
+SLOT_CONFIRM,Wirklich löschen?,Really shred?
 SLOT_BACK,Zurück,Back
-SLOT_DATE,"%02d.%02d.%d, %02d:%02d Uhr","%02d/%02d/%d %02d:%02d [EN placeholder]"
+SLOT_DATE,"%02d.%02d.%d, %02d:%02d Uhr","%02d/%02d/%d, %02d:%02d"
+MENU_BACK,Zurück,Back
+PAUSE_TITLE,Kaffeepause,Coffee break
+PAUSE_SUBTITLE,Die Produktion läuft während der Pause weiter. Wie vereinbart.,"Operations continue during your break, as per contract."
+PAUSE_RESUME,Weiterspielen,Back to it
+PAUSE_SAVE,Speichern,Save
+PAUSE_SETTINGS,Einstellungen,Settings
+PAUSE_MAIN_MENU,Zum Hauptmenü,Main menu
+PAUSE_QUIT,Beenden,Quit
+PAUSE_SAVED,"Abgeheftet in Geschäftsjahr %d, %02d:%02d Uhr.",Filed under fiscal year %d at %02d:%02d.
+PAUSE_SAVE_FAILED,Ablage fehlgeschlagen. Die Rechtsabteilung prüft.,Filing failed. Legal is looking into it.
+TITLE_GAME,KAHLSCHLAG,KAHLSCHLAG
+TITLE_TAGLINE,390 Milliarden Bäume. Ein Geschäftsmodell.,390 billion trees. One business plan.
+TITLE_NEW_GAME,Neues Spiel,New game
+TITLE_LOAD_GAME,Spiel laden,Load game
+TITLE_JOIN_GAME,Spiel beitreten,Join game
+TITLE_JOIN_SOON,ab Koop-Update,with co-op update
+TITLE_JOIN_TOOLTIP,Gemeinsam roden folgt mit dem Koop-Update. Synergien werden derzeit evaluiert.,Clearing together arrives with the co-op update. Synergies are under review.
+TITLE_SETTINGS,Einstellungen,Settings
+TITLE_LICENSES,Lizenzen,Licenses
+TITLE_QUIT,Beenden,Quit
+TITLE_FOOTER,Ein Unternehmen mit Verantwortung. Gegenüber den Anteilseignern.,A responsible company. Responsible to its shareholders.
+TITLE_VERSION,Version %s,Version %s
+TITLE_LOADING,Akten werden angelegt …,Preparing the paperwork …
+SLOT_TITLE_NEW,Neues Geschäftsjahr,New fiscal year
+SLOT_SUBTITLE_NEW,Platz wählen. Belegte Akten werden nach Rückfrage geschreddert.,Pick a slot. Occupied files are shredded after a confirmation.
+SLOT_SUBTITLE_LOAD,"Bisherige Geschäftsjahre, sauber abgeheftet.","Previous fiscal years, neatly filed."
+SLOT_FINISHED,(abgeschlossen),(closed)
+SLOT_OVERWRITE_CONFIRM,Überschreiben?,Overwrite?
+SLOT_OVERWRITE_WARN,Achtung: Dieser Stand wird ersetzt. Unwiderruflich.,Careful: this file gets replaced. No undo.
+SLOT_DELETE_WARN,"Noch ein Klick, und die Akte ist weg.",One more click and this file is history.
+SLOT_PROGRESS,%s Bäume · Stufe P%d · %s,%s trees · tier P%d · %s
+SLOT_PROGRESS_HAND,%s Bäume · Handarbeit · %s,%s trees · manual labour · %s
 TREE_CLASS_YOUNG,Jungbaum,Sapling
 TREE_CLASS_CANOPY,Kronenbaum,Canopy tree
 TREE_CLASS_EMERGENT,Urwaldriese,Emergent giant
 TREE_CLASS_PALM,Palme (Edelholz),Palm (premium timber)
 TREE_CLASS_BLOSSOM,Blütenbaum (Edelholz),Flowering tree (premium timber)
 WOOD_FELLED,+%s fm %s,+%s m³ %s
-TICKER_FORESTRY_1,"Nachhaltigkeitsbericht: Auf den gerodeten Flächen wächst Wald nach. Er wird zur Wiedervorlage gepflanzt.","Sustainability report: The cleared land is growing back. Scheduled for re-harvest."
-TICKER_FORESTRY_2,"Konzession vollständig bewirtschaftet. Die nächste Rotation beginnt im Nachwuchs.","Concession fully utilised. The next rotation starts on the regrowth."
-TICKER_FORESTRY_3,"Letzte Rotation: Nachpflanzen gilt ab sofort als Kostenstelle ohne Ertrag.","Final rotation: replanting is now classified as a cost centre without return."
+TICKER_FORESTRY_1,Nachhaltigkeitsbericht: Auf den gerodeten Flächen wächst Wald nach. Er wird zur Wiedervorlage gepflanzt.,Sustainability report: The cleared land is growing back. Scheduled for re-harvest.
+TICKER_FORESTRY_2,Konzession vollständig bewirtschaftet. Die nächste Rotation beginnt im Nachwuchs.,Concession fully utilised. The next rotation starts on the regrowth.
+TICKER_FORESTRY_3,Letzte Rotation: Nachpflanzen gilt ab sofort als Kostenstelle ohne Ertrag.,Final rotation: replanting is now classified as a cost centre without return.

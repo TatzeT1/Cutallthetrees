@@ -59,6 +59,8 @@ class Snapshot:
 	var finale_heat: float = 0.0
 	## Ein Dialog oder Menü ist offen (Quartalsbericht, Offline, Einstellungen, Lizenzen).
 	var dialog_open: bool = false
+	## Das Hauptmenü ist zu sehen (M5.6b, keine Partie): Menümusik und voller Regenwald.
+	var title_menu: bool = false
 	## Der Umweltprüfer ist zu sehen.
 	var inspector_visible: bool = false
 	## Produzentenstufe 0..10 ([method GameSession.tier]).
@@ -161,6 +163,8 @@ static func ambience_levels(forest_share: float, eye_height: float) -> Vector2:
 
 ## Ambiente-Pegel für eine Momentaufnahme (Endsequenz und ohne Partie: still).
 static func ambience_for(snap: Snapshot) -> Vector2:
+	if not snap.running and snap.title_menu:
+		return ambience_levels(1.0, snap.eye_height)
 	if not snap.running or snap.finished:
 		return Vector2.ZERO
 	var share: float = (

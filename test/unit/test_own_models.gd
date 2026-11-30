@@ -148,10 +148,24 @@ func test_held_tools_use_own_models() -> void:
 	var tool: HeldTool = HeldTool.new()
 	add_child_autofree(tool)
 	assert_eq(
-		tool.find_children("*", "AnimationPlayer", true, false).size(), 0, "Axt ohne Animation"
+		tool.find_children("*", "AnimationPlayer", true, false).size(),
+		0,
+		"Zahnstocher (Platzhalter) ohne Animation"
 	)
-	tool.set_level(3)
-	assert_eq(tool.find_children("*", "AnimationPlayer", true, false).size(), 1, "Motorsäge")
+	assert_false(tool.has_user_model())
+	tool.set_level(HeldTool.levels() - 1)
+	assert_eq(tool.find_children("*", "AnimationPlayer", true, false).size(), 1, "Kettensäge")
+	# M5.6b: Eigene Modelle kommen über asset_map.json `held_tools`; rostige Axt, Axt und
+	# Kettensäge sind vorhanden, die übrigen Stufen warten auf assets/models/tools/ladder/.
+	for h: AssetMap.HeldToolDef in AssetMap.shared().held_tools:
+		var scene: Node3D = ToolModels.held_scene(h)
+		if h.model.contains("/ladder/") and not ResourceLoader.exists(h.model):
+			assert_null(scene, "%s: Platzhalter, bis das Modell kommt" % h.tool)
+			assert_true(LadderToolModels.has(h.tool), "%s hat einen Platzhalter" % h.tool)
+		else:
+			assert_not_null(scene, h.tool)
+		if scene != null:
+			scene.free()
 
 
 func test_far_tiles_are_built_from_tree_far_models() -> void:
