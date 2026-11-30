@@ -4,7 +4,7 @@
     "Einheiten: Kosten und Preise in $, Raten in Bäumen pro Sekunde und Einheit, Zeiten in Sekunden.",
     "Kosten des k-ten Stücks (k ab 0, nur gekaufte zählen): base_cost * cost_growth^k.",
     "Texte nur als Übersetzungs-Keys (*_key), die Texte stehen in data/i18n/strings.csv.",
-    "Effekt-Typen: producer_mult, producer_price_mult, spawn_mult (target = Produzent), global_rate_mult, price_mult, click_mult, click_rate_pct (Anteil, 0.01 = 1 %), event_cost_mult.",
+    "Effekt-Typen: producer_mult, producer_price_mult, spawn_mult (target = Produzent), global_rate_mult, price_mult, click_mult, click_rate_pct (Anteil, 0.01 = 1 %), event_cost_mult, carry_stage (Trage-Stufe, Index in hand_logs.carry), log_service (Abholservice, Wert 1).",
     "Startkapital 0 $ (M5.6b): Man beginnt mit dem Zahnstocher und fällt die ersten Bäume selbst; erst dann reicht es für den ersten Tagelöhner (auch das Profil 'idle' fällt anfangs von Hand). P10 hat price_factor 0,02: Nanobots zerlegen Holz zu Staub (hält das Kapital im Finale klein).",
     "Erläuterung der Kurven, Budgets und Stellschrauben: docs/BALANCING.md. Werte mit tools/balance_sim.gd iteriert."
   ],
@@ -1023,6 +1023,48 @@
         {
           "type": "click_mult",
           "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "haul_strap",
+      "name_key": "UPG_HAUL_STRAP_NAME",
+      "desc_key": "UPG_HAUL_STRAP_DESC",
+      "cost": 25.0,
+      "req_producer": "",
+      "req_count": 0,
+      "effects": [
+        {
+          "type": "carry_stage",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "haul_cart",
+      "name_key": "UPG_HAUL_CART_NAME",
+      "desc_key": "UPG_HAUL_CART_DESC",
+      "cost": 150.0,
+      "req_producer": "p1",
+      "req_count": 4,
+      "effects": [
+        {
+          "type": "carry_stage",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "log_pickup",
+      "name_key": "UPG_LOG_PICKUP_NAME",
+      "desc_key": "UPG_LOG_PICKUP_DESC",
+      "cost": 250.0,
+      "req_producer": "p1",
+      "req_count": 10,
+      "effects": [
+        {
+          "type": "log_service",
+          "value": 1.0
         }
       ]
     }
@@ -3926,5 +3968,29 @@
         "refinement": "futures"
       }
     ]
+  },
+  "_hand_logs_doc": [
+    "Handholz (M5.7 Teil 2, docs/HOLZWIRTSCHAFT.md 7.3, 9.4): Jeder von Hand gefällte Weltbaum (ohne Schneise) hinterlässt einen Stamm am Stumpf.",
+    "Stammwert = Gewicht der Baumklasse × Edelholz-Faktor × N (Konzernstatistik) × Preis je Baum, beim Händler × hand_delivery_mult. Bis zum Abholservice (Effekt log_service) zahlt ein Schlag nichts.",
+    "carry: Trage je Stufe (Effekt carry_stage = Index), truck_bed: Pritsche des Fahrzeugs truck_model. world_cap: liegende Stämme; der nächste geht an den Subunternehmer (overflow_price_factor, mit Abholservice voll).",
+    "service_linger_s: so lange liegt ein Stamm, bis die Träger des Abholservice ihn holen (Wert × 1, schon bezahlte Stämme ohne Erlös). trader: Händlerstand (Weltmeter x, z), trader_radius: Abgabezone.",
+    "haul_duty: nur Simulator – Anteil der Schläge, der bis zum Abholservice für Laufwege zum Händler entfällt, je Trage-Stufe."
+  ],
+  "hand_logs": {
+    "world_cap": 200,
+    "pickup_radius": 2.0,
+    "carry": [3, 6, 15],
+    "truck_bed": 20,
+    "truck_model": "pickup",
+    "truck_radius": 5.0,
+    "hand_delivery_mult": 1.25,
+    "overflow_price_factor": 0.5,
+    "service_linger_s": 8.0,
+    "trader": [
+      6.0,
+      -3.5
+    ],
+    "trader_radius": 4.0,
+    "haul_duty": [0.2, 0.15, 0.1]
   }
 }

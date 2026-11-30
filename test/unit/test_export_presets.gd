@@ -177,6 +177,11 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		Settlement.DIR + "town_admin.glb",
 		Settlement.DIR + "road_straight_8m.glb",
 		Settlement.DIR + "prop_street_lamp.glb",
+		# M5.7 Teil 2b: Handholz (Stamm, Händlerstand, Trage, Handkarren).
+		HandLogView.LOG_MODEL,
+		HandLogView.TRADER_MODEL,
+		CarryView.CARRIER_MODEL,
+		CarryView.CART_MODEL,
 	]:
 		_with_dependencies(m, needed)
 	for section: String in cfg.get_sections():
@@ -190,6 +195,8 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 			"res://assets/models/build/house/house_wall.glb",
 			# Feierabend- und Werk-Kit: erst ab M5.7/M6 im Spiel.
 			"res://assets/models/factory/sawmill.glb",
+			"res://assets/models/goods/good_planks.glb",
+			"res://assets/models/yard/rank_sign.glb",
 			"res://assets/models/tools/drinks/beer_bottle_full.glb",
 			"res://assets/models/vehicles/tanker_truck.glb",
 			"res://assets/models/props/corporate/pr_board.glb",

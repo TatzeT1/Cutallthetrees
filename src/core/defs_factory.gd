@@ -91,6 +91,23 @@ const PART_KEYS: PackedStringArray = [
 	"diesel",
 ]
 const PHASE_KEYS: PackedStringArray = ["belt", "series", "area", "diesel", "shift_max"]
+const HAND_LOGS_KEYS: PackedStringArray = [
+	"world_cap",
+	"pickup_radius",
+	"carry",
+	"truck_bed",
+	"truck_model",
+	"truck_radius",
+	"hand_delivery_mult",
+	"overflow_price_factor",
+	"service_linger_s",
+	"trader",
+	"trader_radius",
+	"haul_duty",
+]
+## Obergrenzen für Handholz-Daten (Schutz vor absurden Werten; Spielstand und Befehle).
+const MAX_LOG_CAP: int = 10000
+const MAX_CARRY: int = 1000
 
 
 ## Ein Gut (Abschnitt 3.1). Mengen sind je Weltstamm normiert.
@@ -208,6 +225,43 @@ class BlueprintDef:
 	var groups: Array[Array] = []
 
 
+## Der Abschnitt "hand_logs" (M5.7 Teil 2, `docs/HOLZWIRTSCHAFT.md` 7.3, 9.4). Fehlt er, ist das
+## Handholz abgeschaltet ([member enabled] = false): Schläge zahlen sofort wie vor M5.7.
+class HandLogsDef:
+	extends RefCounted
+	var enabled: bool = false
+	## Liegende Stämme in der Welt (darüber: Subunternehmer).
+	var world_cap: int = 200
+	## Aufnehmen im Umkreis (m) um die Füße.
+	var pickup_radius: float = 2.0
+	## Trage je Stufe (Index = Effekt carry_stage), Pritsche des Fahrzeugs [member truck_model],
+	## Ladeumkreis um das Fahrzeug (m).
+	var carry: PackedInt32Array = [3]
+	var truck_bed: int = 20
+	var truck_model: String = ""
+	var truck_radius: float = 5.0
+	## Faktor beim Händler, Faktor für den Überlauf (ohne Abholservice), Liegezeit bis zum
+	## Abholservice (s).
+	var hand_delivery_mult: float = 1.25
+	var overflow_price_factor: float = 0.5
+	var service_linger_s: float = 8.0
+	## Händlerstand (Weltmeter) und Abgabezone (m).
+	var trader: Vector2 = Vector2.ZERO
+	var trader_radius: float = 4.0
+	## Nur Simulator: Anteil der Schläge, der für Laufwege entfällt, je Trage-Stufe.
+	var haul_duty: PackedFloat64Array = [0.0]
+
+	## Tragfähigkeit der Stufe [param stage] (begrenzt).
+	func capacity(stage: int) -> int:
+		return carry[clampi(stage, 0, carry.size() - 1)] if not carry.is_empty() else 0
+
+	## Laufweg-Anteil des Simulators bei Stufe [param stage] (begrenzt).
+	func duty(stage: int) -> float:
+		return (
+			haul_duty[clampi(stage, 0, haul_duty.size() - 1)] if not haul_duty.is_empty() else 0.0
+		)
+
+
 ## Der Abschnitt "factory" mit allen Listen.
 class FactoryDef:
 	extends RefCounted
@@ -285,8 +339,10 @@ class FactoryDef:
 # --- Parsen --------------------------------------------------------------------------------
 
 
-## Liest die Werks-Abschnitte aus [param data] in [member Defs.factory].
+## Liest die Werks-Abschnitte aus [param data] in [member Defs.factory] und das Handholz in
+## [member Defs.hand_logs].
 static func parse(d: Defs, data: Dictionary) -> void:
+	_parse_hand_logs(d, data)
 	var f: FactoryDef = FactoryDef.new()
 	d.factory = f
 	if not data.has("factory"):
@@ -352,6 +408,35 @@ static func parse(d: Defs, data: Dictionary) -> void:
 				b.groups.append(grp as Array)
 		f.blueprints.append(b)
 	f.reindex()
+
+
+static func _parse_hand_logs(d: Defs, data: Dictionary) -> void:
+	var h: HandLogsDef = HandLogsDef.new()
+	d.hand_logs = h
+	if not data.has("hand_logs"):
+		return
+	h.enabled = true
+	var p: String = "hand_logs"
+	var s: Dictionary = d._req_dict(data, p, "")
+	d._check_keys(s, HAND_LOGS_KEYS, p)
+	h.world_cap = d._req_int(s, "world_cap", p)
+	h.pickup_radius = d._req_num(s, "pickup_radius", p)
+	h.carry = PackedInt32Array()
+	for v: float in _num_list(d, s, "carry", p):
+		h.carry.append(int(v))
+	h.truck_bed = d._req_int(s, "truck_bed", p)
+	h.truck_model = d._opt_str(s, "truck_model", p, "")
+	h.truck_radius = d._opt_num(s, "truck_radius", p, h.truck_radius)
+	h.hand_delivery_mult = d._req_num(s, "hand_delivery_mult", p)
+	h.overflow_price_factor = d._req_num(s, "overflow_price_factor", p)
+	h.service_linger_s = d._req_num(s, "service_linger_s", p)
+	var pos: PackedFloat64Array = _num_list(d, s, "trader", p)
+	if pos.size() == 2:
+		h.trader = Vector2(pos[0], pos[1])
+	else:
+		d._err(p + ".trader", "braucht genau zwei Zahlen [x, z]")
+	h.trader_radius = d._req_num(s, "trader_radius", p)
+	h.haul_duty = _num_list(d, s, "haul_duty", p)
 
 
 static func _parse_item(d: Defs, e: Dictionary, p: String) -> ItemDef:
@@ -474,6 +559,7 @@ static func _num_list(d: Defs, e: Dictionary, key: String, p: String) -> PackedF
 
 ## Wertebereiche und Querverweise (nach dem Parsen aller Abschnitte).
 static func validate(d: Defs) -> void:
+	_validate_hand_logs(d)
 	var f: FactoryDef = d.factory
 	if not f.enabled:
 		return
@@ -484,6 +570,52 @@ static func validate(d: Defs) -> void:
 	_validate_parts(d, f, levels)
 	_validate_recipes(d, f, levels)
 	_validate_section(d, f, levels)
+
+
+## Handholz: Wertebereiche, Trage-Stufen aufsteigend, Pick-up existiert, Effekte der Knoten passen.
+static func _validate_hand_logs(d: Defs) -> void:
+	var h: HandLogsDef = d.hand_logs
+	var stages: int = h.carry.size()
+	for u: Defs.UpgradeDef in d.upgrades:
+		for fx: Defs.EffectDef in u.effects:
+			if fx.type == Defs.EFFECT_CARRY_STAGE:
+				var ok: bool = h.enabled and fx.value == floorf(fx.value)
+				if not ok or fx.value < 1.0 or fx.value > stages - 1:
+					d._err(
+						"upgrades.%s.effects" % u.id,
+						(
+							"carry_stage braucht eine ganze Stufe 1..%d in hand_logs.carry"
+							% (stages - 1)
+						)
+					)
+			elif fx.type == Defs.EFFECT_LOG_SERVICE and not h.enabled:
+				d._err("upgrades.%s.effects" % u.id, "log_service braucht den Abschnitt hand_logs")
+	if not h.enabled:
+		return
+	var p: String = "hand_logs"
+	d._in_range(float(h.world_cap), 1.0, float(MAX_LOG_CAP), p + ".world_cap")
+	d._in_range(h.pickup_radius, 0.1, 20.0, p + ".pickup_radius")
+	if stages == 0:
+		d._err(p + ".carry", "mindestens eine Trage-Stufe nötig")
+	for i: int in stages:
+		d._in_range(float(h.carry[i]), 1.0, float(MAX_CARRY), "%s.carry[%d]" % [p, i])
+		if i > 0 and h.carry[i] <= h.carry[i - 1]:
+			d._err("%s.carry[%d]" % [p, i], "Trage-Stufen müssen aufsteigen")
+	d._in_range(float(h.truck_bed), 1.0, float(MAX_CARRY), p + ".truck_bed")
+	if h.truck_model != "" and d.get_vehicle(h.truck_model) == null:
+		d._err(p + ".truck_model", "unbekanntes Fahrzeug '%s'" % h.truck_model)
+	d._in_range(h.truck_radius, 0.5, 50.0, p + ".truck_radius")
+	d._in_range(h.hand_delivery_mult, 1.0, 10.0, p + ".hand_delivery_mult")
+	d._in_range(h.overflow_price_factor, 0.0, 1.0, p + ".overflow_price_factor")
+	d._in_range(h.service_linger_s, 0.1, 600.0, p + ".service_linger_s")
+	d._in_range(absf(h.trader.x) + absf(h.trader.y), 0.0, 1.0e5, p + ".trader")
+	d._in_range(h.trader_radius, 0.5, 50.0, p + ".trader_radius")
+	if h.haul_duty.size() != stages:
+		d._err(p + ".haul_duty", "braucht einen Wert je Trage-Stufe (%d)" % stages)
+	for i: int in h.haul_duty.size():
+		d._in_range(h.haul_duty[i], 0.0, 0.95, "%s.haul_duty[%d]" % [p, i])
+		if i > 0 and h.haul_duty[i] > h.haul_duty[i - 1]:
+			d._err("%s.haul_duty[%d]" % [p, i], "größere Trage darf nicht mehr Laufwege kosten")
 
 
 static func _validate_items(d: Defs, f: FactoryDef) -> void:

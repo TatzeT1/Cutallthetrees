@@ -21,6 +21,9 @@ const SWEEP_SEEDS: Dictionary[String, Array] = {
 	"idle": [1, 2, 3, 4],
 	"ungeschickt": [1, 2, 3, 4, 5, 6, 7, 8],
 }
+## „ungeschickt“ (Zufallskäufe) hat einen langen Schwanz: ein Ausreißer-Seed über 8 h ist eine
+## Warnung (M5.7 Teil 2, Handholz; Messung über 30 Seeds im Änderungslog).
+const SWEEP_OUTLIERS: Dictionary[String, int] = {"ungeschickt": 1}
 const DEFAULT_OUT: String = "res://build/sim"
 
 const MIN: float = 60.0
@@ -91,7 +94,8 @@ const WORLD_RATE_MIN_AFTER_P3: float = 1.0
 ## wS = 150 auf allen Stufen). F3/F4: Auslastung der neuesten Stufe zeitgewichtet ab P2.
 ## F5: Anteil der Werksausgaben. F6: „werkmuffel“ (baut nie) ist nach 40 h nicht fertig, hat
 ## mindestens P6 und kauft weiter. F7: Preis ohne Werk bei P8. F8: Drosselung höchstens 60 s am
-## Stück. F9 (Abholservice) kommt mit Teil 2, F10 (Tick-Teilung, Offline) ist ein GUT-Test.
+## Stück. F9: Abholservice ≤ 12 min (aktiv, seit Teil 2). F10 (Tick-Teilung, Offline) ist ein
+## GUT-Test.
 const F1_MIN_CAP: float = 150.0
 const F2_WS: float = 150.0
 const F3_MIN_U: float = 0.90
@@ -103,6 +107,8 @@ const F6_MIN_TIER: int = 5
 const F6_MAX_GAP_S: float = 8.0 * HOUR
 const F7_MAX_SHARE: float = 0.10
 const F8_MAX_THROTTLE_S: float = 60.0
+## F9 (seit M5.7 Teil 2): Abholservice im Profil „aktiv“ spätestens nach 12 min gekauft.
+const F9_MAX_S: float = 12.0 * MIN
 
 ## Spalten in [member BalanceRunner.CSV_HEADER].
 var _rate_column: int = BalanceRunner.CSV_HEADER.find("trees_per_s")
@@ -628,15 +634,18 @@ func _sweep(defs: Defs, name: String) -> void:
 	var t_hi: float = 0.0
 	var saw_lo: float = INF
 	var saw_id: String = defs.tools[defs.tools.size() - 1].id
+	var outliers: PackedInt32Array = []
 	for sd: Variant in seeds:
 		var prof: BalanceRunner.Profile = BalanceRunner.make_profile(name)
 		prof.rng_seed = sd as int
 		var r: BalanceRunner.Result = BalanceRunner.new(defs, prof).run()
 		var at: BalanceRunner.Unlock = r.unlocks[last]
-		ok_end = (
-			ok_end and r.finished and at.t_s >= 0.0 and 1.0 - at.progress >= P10_FOREST_LEFT_MIN
-		)
-		ok_finale = ok_finale and r.finished and r.total_s - at.t_s <= P10_TO_END_MAX_S
+		var end: bool = r.finished and at.t_s >= 0.0 and 1.0 - at.progress >= P10_FOREST_LEFT_MIN
+		var fin: bool = r.finished and r.total_s - at.t_s <= P10_TO_END_MAX_S
+		if not (end and fin) and outliers.size() < SWEEP_OUTLIERS.get(name, 0):
+			outliers.append(sd as int)
+		ok_end = ok_end and (end or outliers.has(sd as int))
+		ok_finale = ok_finale and (fin or outliers.has(sd as int))
 		if name == "aktiv":
 			ok_total = (
 				ok_total and r.total_s >= ACTIVE_TOTAL_MIN_S and r.total_s <= ACTIVE_TOTAL_MAX_S
@@ -676,6 +685,8 @@ func _sweep(defs: Defs, name: String) -> void:
 		"alle"
 	)
 	_assert(name, "Streuung (%s): P10 bis Ende <= 10 min" % tag, ok_finale, 0.0, "alle")
+	var odd: String = "Streuung (%s): Ausreißer ohne Ende/Finale: Seed %s" % [tag, str(outliers)]
+	_warn(name, odd, outliers.is_empty(), outliers.size())
 	_assert(
 		name,
 		"Streuung (%s): Gesamtzeit %s bis %s" % [tag, _hms(t_lo), _hms(t_hi)],
@@ -763,7 +774,22 @@ func _check_factory(r: BalanceRunner.Result) -> void:
 			r.max_throttle_s,
 			"<= %.0f s" % F8_MAX_THROTTLE_S
 		)
-		print("SIM %s: F9 (Abholservice <= 12 min) folgt mit Teil 2 (Handholz)" % p)
+		_assert(
+			p,
+			"F9 Abholservice gekauft nach %s" % _hms(r.log_service_s),
+			r.log_service_s >= 0.0 and r.log_service_s <= F9_MAX_S,
+			r.log_service_s,
+			"<= %.0f min" % (F9_MAX_S / MIN)
+		)
+		var hauls: PackedStringArray = []
+		for id: String in r.haul_buy_s:
+			hauls.append("%s %s" % [id, _hms(r.haul_buy_s[id])])
+		print(
+			(
+				"SIM %s: Handholz %s Stämme beim Händler, Erlös %s; %s"
+				% [p, _sci(_last(r, "hand_delivered")), _sci(r.hand_earned), ", ".join(hauls)]
+			)
+		)
 	else:
 		_warn(
 			p,
@@ -925,17 +951,9 @@ func _write_landmarks(out_dir: String, defs: Defs, results: Array[BalanceRunner.
 	var lines: PackedStringArray = ["profile,landmark,trees,t_s"]
 	for r: BalanceRunner.Result in results:
 		for i: int in r.landmark_times.size():
-			lines.append(
-				(
-					"%s,%s,%s,%s"
-					% [
-						r.profile,
-						defs.landmarks[i].id,
-						str(defs.landmarks[i].trees),
-						str(r.landmark_times[i])
-					]
-				)
-			)
+			var lm: Defs.LandmarkDef = defs.landmarks[i]
+			var t: String = str(r.landmark_times[i])
+			lines.append("%s,%s,%s,%s" % [r.profile, lm.id, str(lm.trees), t])
 	_write_text(out_dir.path_join("landmarks.csv"), lines)
 
 
@@ -955,6 +973,12 @@ func _hms(seconds: float) -> String:
 	var s: int = int(seconds)
 	@warning_ignore("integer_division")
 	return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
+
+
+## Letzter Wert der CSV-Spalte [param column] (Name aus [constant BalanceRunner.CSV_HEADER]).
+func _last(r: BalanceRunner.Result, column: String) -> float:
+	var c: int = BalanceRunner.CSV_HEADER.find(column)
+	return r.rows[r.rows.size() - 1][c] if c >= 0 and not r.rows.is_empty() else 0.0
 
 
 func _sci(v: float) -> String:

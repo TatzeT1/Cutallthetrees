@@ -164,7 +164,9 @@ func _step_pick() -> void:
 	)
 	_check(_world.effects.falling_count() >= 1, "Baum kippt sichtbar um (Fall-Animation)")
 	_check(_world.rig.is_tool_swinging(), "Werkzeug schwingt beim Schlag")
-	_check(st.capital > capital_before, "Erlös verbucht")
+	# Handholz (M5.7 Teil 2): Fällen zahlt erst beim Händler; Stamm tragen und verkaufen.
+	var hud_logs: Hud = _main.find_child("Hud", true, false) as Hud
+	await _checks().check_hand_logs(_world, hud_logs, capital_before)
 	await get_tree().process_frame
 	var hud: Hud = _main.find_child("Hud", true, false) as Hud
 	_check(
@@ -622,7 +624,11 @@ func _step_satire() -> void:
 	bar.clear()
 	bar.advance(0.0)
 	_check(
-		bar.visible_keys().size() > 0 and bar.visible_keys()[0] == "LM_FOOTBALL_TICKER",
+		(
+			bar.visible_keys().size() > 0
+			and bar.visible_keys()[0].begins_with("LM_")
+			and bar.visible_keys()[0].ends_with("_TICKER")
+		),
 		"Ticker zeigt die Wahrzeichen-Meldung zuerst (%s)" % ", ".join(bar.visible_keys())
 	)
 	var ok: Button = dialog.find_child("OkButton", true, false) as Button

@@ -128,3 +128,63 @@ func resistance(main: Node) -> void:
 			% [paid_text, timed.id if timed != null else "-"]
 		)
 	)
+
+
+## Handholz (M5.7 Teil 2b): Der gerade gefällte Stamm liegt am Stumpf und landet ohne Taste auf
+## der Trage (sichtbar, HUD-Anzeige); am Händlerstand wird ohne Taste verkauft (Erlös, Waage
+## wiegt); der Stand und ein Gebäude der Siedlung sind Wände (Playtest-Rückmeldung 2026-11-30).
+## Danach steht der Spieler wieder am Ausgangsort.
+func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
+	var st: GameState = GameManager.session.state
+	var me: PlayerState = st.player(GameManager.local_player())
+	_check.call(st.capital == capital_before, "Fällen zahlt noch nichts (Stamm zum Händler)")
+	world.sync()
+	await _node.get_tree().process_frame
+	_check.call(me.logs.size() >= 1, "Stamm ohne Taste aufgenommen (Umkreis 2 m)")
+	_check.call(world.rig.carry_view.carrier_shown(), "Trage mit Stamm sichtbar")
+	hud.refresh_carry()
+	_check.call(hud.carry_text() != "", "Trage-Anzeige im HUD (%s)" % hud.carry_text())
+	var back: PackedFloat64Array = world.player_world()
+	var back_yaw: float = world.rig.yaw
+	var t: Vector2 = world.logs.trader_at
+	var front: Vector2 = (-t).normalized() if t.length() > 0.1 else Vector2(0.0, 1.0)
+	var at: Vector2 = t + front * 3.0
+	world.teleport(at.x, at.y, atan2(front.x, front.y))
+	world.sync()
+	await _node.get_tree().process_frame
+	_check.call(me.logs.is_empty(), "Stämme ohne Taste beim Händler abgegeben")
+	_check.call(st.capital > capital_before, "Erlös beim Händler verbucht")
+	_check.call(world.logs.sales >= 1 and world.logs.is_weighing(), "Waage wiegt beim Verkauf")
+	_check.call(not world.rig.carry_view.carrier_shown(), "Trage leer und ausgeblendet")
+	# Auf den Stand zu laufen: Er ist eine Wand.
+	await _walk_into(world, 60)
+	var pw: PackedFloat64Array = world.player_world()
+	var d: float = Vector2(pw[0], pw[1]).distance_to(t)
+	_check.call(d >= 1.0, "Händlerstand blockiert (%.2f m vor der Mitte)" % d)
+	var admin: Node3D = world.fleet_view.settlement.node_of("Admin")
+	if admin != null:
+		var box: AABB = VehicleModels.visible_bounds(admin)
+		var c3: Vector3 = admin.global_transform * box.get_center()
+		var f3: Vector3 = -admin.global_transform.basis.z
+		var f: Vector2 = Vector2(f3.x, f3.z).normalized()
+		var c: Vector2 = Vector2(world.origin.world_x(c3), world.origin.world_z(c3))
+		var start: Vector2 = c + f * (box.size.z * 0.5 + 3.0)
+		world.teleport(start.x, start.y, atan2(f.x, f.y))
+		await _walk_into(world, 120)
+		var q: PackedFloat64Array = world.player_world()
+		var along: float = (Vector2(q[0], q[1]) - c).dot(f)
+		_check.call(
+			along >= box.size.z * 0.5,
+			"Siedlungsgebäude blockiert (%.2f m, Hälfte %.2f m)" % [along, box.size.z * 0.5]
+		)
+	world.teleport(back[0], back[1], back_yaw)
+	_ok.call("Handholz: gefällt, getragen, verkauft (Kapital %.2f)" % st.capital)
+
+
+## Läuft [param frames] Bilder geradeaus (1/60 s je Bild).
+func _walk_into(world: GameWorld, frames: int) -> void:
+	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
+	it.move = Vector2(0.0, 1.0)
+	for _i: int in frames:
+		world.rig.move(it, 1.0 / 60.0)
+	await _node.get_tree().process_frame

@@ -18,6 +18,9 @@ const EFFECT_PRICE_MULT: String = "price_mult"
 const EFFECT_CLICK_MULT: String = "click_mult"
 const EFFECT_CLICK_RATE_PCT: String = "click_rate_pct"
 const EFFECT_EVENT_COST_MULT: String = "event_cost_mult"
+## Handholz (M5.7 Teil 2): Trage-Stufe (Wert = Index in `hand_logs.carry`) und Abholservice.
+const EFFECT_CARRY_STAGE: String = "carry_stage"
+const EFFECT_LOG_SERVICE: String = "log_service"
 ## Effekte mit Ziel-Produzent ("target").
 const TARGETED_EFFECTS: PackedStringArray = [
 	EFFECT_PRODUCER_MULT, EFFECT_PRODUCER_PRICE_MULT, EFFECT_SPAWN_MULT
@@ -29,6 +32,8 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_CLICK_MULT,
 	EFFECT_CLICK_RATE_PCT,
 	EFFECT_EVENT_COST_MULT,
+	EFFECT_CARRY_STAGE,
+	EFFECT_LOG_SERVICE,
 ]
 
 var schema_version: int = 0
@@ -60,6 +65,8 @@ var vehicles: Array[DefsVehicles.VehicleDef] = []
 var world: DefsWorld.WorldDef = DefsWorld.default_world()
 ## Holzwirtschaft (M5.7, optional; [DefsFactory]): Güter, Rezepte, Bauteile, Musterwerke.
 var factory: DefsFactory.FactoryDef = DefsFactory.FactoryDef.new()
+## Handholz (M5.7 Teil 2, optional; [DefsFactory]): Stämme, Trage, Händler, Abholservice.
+var hand_logs: DefsFactory.HandLogsDef = DefsFactory.HandLogsDef.new()
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
@@ -457,6 +464,7 @@ func _parse(data: Dictionary) -> void:
 			"machines",
 			"power_plants",
 			"factory",
+			"hand_logs",
 		],
 		""
 	)

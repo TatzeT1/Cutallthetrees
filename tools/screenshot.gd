@@ -16,7 +16,9 @@ extends Node
 ##     [--menu=pause|settings|licenses:<reiter 0..4>|wheel|travel|title|title_new|title_load|
 ##       title_settings|title_licenses] [--batch=<datei>]
 ##     [--vehicle=<id>] [--fleet=all] [--crew=<s>] [--watch=<art>[,<abstand>,<höhe>,<seite>]]
-##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget]
+##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget] [--hand=<art>[:<zahl>]]
+## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
+##   truck:<n>, wall:<gebäude>.
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
 ##   --checkpoint rückt es den Checkpoint auf diesen Wert vor.
 ## --stage: Maßstabsstufe (1-basiert) bei so viel Prozent sichtbar gefälltem Anteil
@@ -134,6 +136,7 @@ var _fleet_all: bool = false
 var _crew_s: float = -1.0
 var _watch: PackedStringArray = []
 var _crew_fall: float = -1.0
+var _hand: String = ""
 
 
 func _ready() -> void:
@@ -224,6 +227,7 @@ func _reset() -> void:
 	_crew_s = -1.0
 	_watch = []
 	_crew_fall = -1.0
+	_hand = ""
 
 
 func _parse_args(args: PackedStringArray) -> void:
@@ -271,6 +275,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_crew_s = arg.get_slice("=", 1).to_float()
 		elif arg.begins_with("--watch="):
 			_watch = arg.get_slice("=", 1).split(",")
+		elif arg.begins_with("--hand="):
+			_hand = arg.substr(7)
 		elif arg.begins_with("--crew-fall="):
 			_crew_fall = arg.get_slice("=", 1).to_float()
 		elif arg == "--fleet=all":
@@ -359,6 +365,7 @@ func _run() -> bool:
 		or _refinement >= 0
 		or _upgrades_below >= 0.0
 		or _choice != ""
+		or _hand != ""
 	):
 		var st: GameState = GameManager.session.state
 		st.felled = minf(_felled, GameManager.defs.target_trees)
@@ -375,6 +382,7 @@ func _run() -> bool:
 			st.capital = _capital
 		if _choice != "":
 			st.choices[_choice.get_slice(":", 0)] = _choice.get_slice(":", 1)
+		ScreenshotHand.prepare_state(_hand, st)
 		GameManager.start_with_state(st, false)
 	if _finish:
 		_play_to_end(GameManager.session)
@@ -629,6 +637,7 @@ func _setup_view(inst: Node) -> void:
 	var world: GameWorld = inst.find_child("World", true, false) as GameWorld
 	if world == null:
 		return
+	world.auto_logs = false
 	if inst.has_method("apply_quality"):
 		inst.call("apply_quality", GraphicsQuality.of(_quality))
 	if not _pose.is_empty():
@@ -657,6 +666,8 @@ func _setup_view(inst: Node) -> void:
 		world.rig.set_look(yaw, pitch if _pose.size() > i + 2 else world.rig.pitch)
 		world.renderer.flush()
 	_setup_vehicle(world)
+	if not ScreenshotHand.setup(_hand, world):
+		push_error("SCREENSHOT: --hand=%s fehlgeschlagen" % _hand)
 	if _has_look:
 		world.rig.set_look(deg_to_rad(_look.x), deg_to_rad(_look.y))
 

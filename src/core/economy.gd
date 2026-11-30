@@ -37,6 +37,9 @@ class Modifiers:
 	## Anteil der Bäume/s, der pro Klick zusätzlich gefällt wird (0.015 = 1,5 %).
 	var click_rate_pct: float = 0.0
 	var event_cost_mult: float = 1.0
+	## Handholz (M5.7 Teil 2): höchste gekaufte Trage-Stufe und Abholservice.
+	var carry_stage: int = 0
+	var log_service: bool = false
 
 
 func _init(p_defs: Defs) -> void:
@@ -313,14 +316,17 @@ func click_income(state: GameState, mods: Modifiers = null) -> float:
 
 ## Ein Klick: fällt Bäume (höchstens den Rest des Waldes) und verbucht das Geld.
 ## Gibt die gefällten Bäume zurück.
-func click(state: GameState, mods: Modifiers = null) -> float:
-	return click_many(state, 1, mods)
+func click(state: GameState, mods: Modifiers = null, paid: bool = true) -> float:
+	return click_many(state, 1, mods, paid)
 
 
 ## [param count] Klicks auf einmal (gleiches Ergebnis wie count × [method click], solange sich
 ## dazwischen nichts ändert). Für den Simulator und schnelle Klickfolgen. Gibt die gefällten
-## Bäume zurück; count <= 0 bewirkt nichts.
-func click_many(state: GameState, count: int, mods: Economy.Modifiers = null) -> float:
+## Bäume zurück; count <= 0 bewirkt nichts. [param paid] = false: Die Bäume fallen, Geld gibt es
+## erst für die Stämme beim Händler (Handholz bis zum Abholservice, M5.7 Teil 2, [HandLogs]).
+func click_many(
+	state: GameState, count: int, mods: Economy.Modifiers = null, paid: bool = true
+) -> float:
 	if count <= 0:
 		return 0.0
 	var m: Modifiers = mods if mods != null else modifiers(state)
@@ -328,7 +334,9 @@ func click_many(state: GameState, count: int, mods: Economy.Modifiers = null) ->
 	var full: float = click_trees(state, m) * count
 	var trees: float = minf(full, remaining)
 	# Am Waldrest gekappt: Geld anteilig zu den tatsächlich gefällten Bäumen.
-	var income: float = click_income(state, m) * count * (trees / full if full > 0.0 else 0.0)
+	var income: float = 0.0
+	if paid:
+		income = click_income(state, m) * count * (trees / full if full > 0.0 else 0.0)
 	# Spielende exakt bei gefällt == Ziel (keine Rundungsreste, kein Überschießen).
 	state.felled = defs.target_trees if trees >= remaining else state.felled + trees
 	state.capital += income
@@ -524,3 +532,7 @@ func _apply_effects(m: Modifiers, effects: Array[Defs.EffectDef]) -> void:
 				m.click_rate_pct += fx.value
 			Defs.EFFECT_EVENT_COST_MULT:
 				m.event_cost_mult *= fx.value
+			Defs.EFFECT_CARRY_STAGE:
+				m.carry_stage = maxi(m.carry_stage, int(fx.value))
+			Defs.EFFECT_LOG_SERVICE:
+				m.log_service = true

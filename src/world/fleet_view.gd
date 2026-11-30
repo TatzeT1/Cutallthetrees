@@ -36,6 +36,16 @@ const POLE_COLOR: Color = Color(0.3, 0.37, 0.56)
 ## Nach dem Aussteigen bzw. bei der Lieferung laufen Räder, Rotoren und Propeller so lange
 ## aus (s), dann die Ruhe-Animation ([method pulse]).
 const SPIN_DOWN_S: float = 4.0
+## Pick-up-Pritsche (M5.7 Teil 2): Ladefläche im Modell (Boden y, Mitte z), Stämme je Lage,
+## Abstand quer und Lagenhöhe, Größe der Stämme.
+const BED_FLOOR: float = 1.0
+const BED_CENTER_Z: float = 1.55
+const BED_PER_LAYER: int = 4
+const BED_SPACING: float = 0.4
+const BED_LAYER: float = 0.3
+const BED_LOG_SCALE: float = 0.7
+## Ohne Kollision (flach bzw. dünn): Landeplätze, Windsack (M5.7 Teil 2).
+const NO_WALLS: PackedStringArray = ["Helipad0", "Helipad1", "Windsock"]
 
 var origin: WorldOrigin = WorldOrigin.new()
 var terrain: Terrain = null
@@ -107,6 +117,8 @@ func sync(state: GameState, player: String) -> void:
 			_nodes[id] = n
 		var node: Node3D = _nodes[id]
 		node.set_meta("owner", inst.owner)
+		var owner_state: PlayerState = state.player(inst.owner)
+		_show_bed(node, owner_state.truck_logs.size() if owner_state != null else 0)
 		node.visible = inst.occupant == ""
 		node.position = _local(inst.x, inst.z)
 		node.rotation = Vector3(0.0, inst.yaw, 0.0)
@@ -115,6 +127,72 @@ func sync(state: GameState, player: String) -> void:
 			_nodes[id].queue_free()
 			_nodes.erase(id)
 			_running.erase(id)
+
+
+## Stämme auf der Pritsche eines Pick-ups (nur Modell mit Ladefläche, [member
+## DefsFactory.HandLogsDef.truck_model]).
+func _show_bed(node: Node3D, n: int) -> void:
+	var model: String = node.get_meta("model", "")
+	if defs == null or not defs.hand_logs.enabled or model != defs.hand_logs.truck_model:
+		return
+	var bed: MultiMeshInstance3D = node.get_node_or_null("BedLogs") as MultiMeshInstance3D
+	if bed == null:
+		if n <= 0 or HandLogView.log_mesh() == null:
+			return
+		bed = MultiMeshInstance3D.new()
+		bed.name = "BedLogs"
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = HandLogView.log_mesh()
+		mm.instance_count = defs.hand_logs.truck_bed
+		for k: int in mm.instance_count:
+			var layer: int = floori(k / float(BED_PER_LAYER))
+			var col: int = k % BED_PER_LAYER
+			var x: float = (float(col) - (BED_PER_LAYER - 1) * 0.5) * BED_SPACING
+			var at: Vector3 = Vector3(x, BED_FLOOR + layer * BED_LAYER, BED_CENTER_Z)
+			mm.set_instance_transform(
+				k, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * BED_LOG_SCALE), at)
+			)
+		bed.multimesh = mm
+		node.add_child(bed)
+	bed.multimesh.visible_instance_count = clampi(n, 0, bed.multimesh.instance_count)
+	bed.visible = n > 0
+
+
+## Stämme auf der Pritsche des Fahrzeugs [param node] (Tests).
+static func bed_logs(node: Node3D) -> int:
+	var bed: MultiMeshInstance3D = node.get_node_or_null("BedLogs") as MultiMeshInstance3D
+	return bed.multimesh.visible_instance_count if bed != null and bed.visible else 0
+
+
+## Wände für die Kollision (M5.7 Teil 2, [WallBoxes]): sichtbare Gebäude des Basislagers, die
+## Gebäude der Siedlung und die sichtbaren (geparkten) Fahrzeuge als Grundriss ihres Hüllquaders,
+## in den Koordinaten von [param ref] (der Welt-Knoten).
+func walls(ref: Node3D) -> PackedFloat32Array:
+	var out: PackedFloat32Array = []
+	var inv: Transform3D = ref.global_transform.affine_inverse()
+	for node_name: String in buildings.names():
+		if not NO_WALLS.has(node_name):
+			_wall_of(buildings.node_of(node_name), inv, out)
+	for node_name: String in settlement.building_names():
+		_wall_of(settlement.node_of(node_name), inv, out)
+	for iid: String in _nodes:
+		_wall_of(_nodes[iid], inv, out)
+	return out
+
+
+func _wall_of(n: Node3D, inv: Transform3D, out: PackedFloat32Array) -> void:
+	if n == null or not n.is_visible_in_tree():
+		return
+	if not n.has_meta("wall_box"):
+		n.set_meta("wall_box", VehicleModels.visible_bounds(n))
+	var box: AABB = n.get_meta("wall_box")
+	if box.size.x < 0.2 or box.size.z < 0.2:
+		return
+	var xf: Transform3D = inv * n.global_transform
+	var c: Vector3 = xf * box.get_center()
+	var bx: Vector3 = xf.basis.x
+	WallBoxes.add(out, c.x, c.z, box.size.x * 0.5, box.size.z * 0.5, atan2(-bx.z, bx.x))
 
 
 ## Abstellplatz des eigenen Fahrzeugs [param id] (Weltmeter x, z, Kurs): die Instanz im

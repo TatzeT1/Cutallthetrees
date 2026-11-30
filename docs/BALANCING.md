@@ -212,7 +212,7 @@ Veredelungskauf zählt für bauende Profile mit voller Auslastung der neuen Stuf
 | F6 | werkmuffel: nach 40 h nicht fertig, ≥ P6, keine Lücke ohne Kauf über 8 h | 40:01 h, P8, längste Lücke 7:20 h | > 40 h |
 | F7 | Preis ohne Werk bei P8 | 0,5 % | ≤ 10 % |
 | F8 | Drosselung am Stück (aktiv) | 0 s | ≤ 60 s |
-| F9 | Abholservice | – | Teil 2 (Handholz) |
+| F9 | Abholservice gekauft (aktiv, seit Teil 2) | 9:23 min | ≤ 12 min |
 | F10 | Tick-Teilung (60 s = 600 × 0,1 s) und Offline 2 h in Abschnitten | GUT-Test grün | bitgleich |
 
 **Wirkung auf das Pacing.** Spielende aktiv 2:16:35 statt 2:10:26 (+4,8 %, Ziel ≈ 2 h 15 min), alle
@@ -223,6 +223,38 @@ Besuch, 10–15 min Verzug je Stufe), ungeschickt 6:56 h (+1:29 h).
 **Stellschrauben (Reihenfolge):** `factory.outsourcing` (zuerst `o_3`, dann `o_1..2`), Waldbörse-
 `cost_frac` (bestimmt F5 und den Abstand P9 → P10), `FULL_CAPITAL_SHARE` im Simulator, Rezept-Raten,
 Brennwerte der Kette (F1/F2).
+
+## 2c. Handholz und Händler (M5.7 Teil 2)
+
+Konzept: `docs/HOLZWIRTSCHAFT.md` 7.3, 9.3. Code: `src/core/hand_logs.gd` (liegende Stämme, Wert,
+Überlauf, Abholservice, Spielstand), `src/core/hand_log_commands.gd` (Befehle `hand_pickup` und
+`hand_drop`, Umstellung des Schlags), Daten `balance.json` `hand_logs` und die Knoten `haul_strap`,
+`haul_cart`, `log_pickup`.
+
+**Regel.** Bis zum Abholservice zahlt ein Schlag nichts; jeder von Hand gefällte Weltbaum legt einen
+Stamm am Stumpf ab. Wert beim Händler `Gewicht × Edelholz-Faktor × N × Preis je Baum × 1,25`
+(N und Preis bei der Abgabe). Die Trage fasst 3 (Tragegurt 6, Handkarren 15), die Pritsche des
+Pick-ups 20. Höchstens 200 Stämme liegen; der nächste geht an den Subunternehmer (halber Wert, mit
+Abholservice voller Wert). Mit Abholservice zahlt der Schlag sofort wie bisher, die Träger holen
+liegende Stämme nach 8 s (alte, unbezahlte Stämme ×1, bezahlte ohne Erlös); wer selbst zum Händler
+trägt, bekommt den Aufschlag von 25 %.
+
+**Simulator.** Die Profile schlagen bis zum Abholservice mit `(1 − haul_duty)` der Schläge (Laufwege,
+erst ab dem ersten ganzen Baum) und bekommen das Klick-Einkommen × 1,25 (Abgabe beim Händler).
+Seit dem Review (M5.7 Teil 2) hält der Simulator den Erlös zurück, bis wieder ein ganzer Baum
+gefallen ist (vorher kein Stamm, nichts zu verkaufen); mit dem Abholservice wird der Rest frei. `haul_duty` je Trage-Stufe 0,20 / 0,15 / 0,10, geeicht gegen die
+M5.6b-Asserts (erster Baum 40–90 s, zweites Werkzeug nach ≤ 2 Bäumen, erster Kauf < 3 min); damit ist
+das Tragen gegenüber dem Abholservice etwa neutral (0,8 × 1,25 = 1,0) bis leicht besser (Handkarren
+1,125). Der Abholservice ist ein Komfort-Kauf wie ein Fahrzeug: gekauft, sobald er ≤ 20 % des
+Kapitals kostet, gierige Profile sparen darauf, wenn das Einkommen ihn binnen 120 s bezahlt. Preis
+250 $ statt 400 $ (Konzept), sonst lag das Profil „aktiv“ früh um ≈ 4 min Einkommen zurück.
+
+**Ergebnis (aktiv):** erster Baum 60 s, erster Kauf (Schere) nach 135 s und genau 2,00 Bäumen
+(Grenze ≤ 2: der Erlös des ersten Stamms reicht noch nicht für die Schere),
+Tragegurt 8:33, Abholservice 10:03 (F9 ≤ 12 min), ≈ 400 Stämme beim Händler; Spielende 2:18:52
+(Ziel ≈ 2 h 15 min), alle 96 Asserts grün. „ungeschickt“ hat bei Zufallskäufen einen langen
+Schwanz (30 Seeds: vorher 1, jetzt 3 Läufe über 8 h); die Streuung über 8 Seeds duldet deshalb
+einen Ausreißer als Warnung.
 
 ## 3. Spieler-Profile
 

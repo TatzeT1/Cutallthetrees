@@ -160,3 +160,54 @@ static func save_checkpoint(
 	f.store_string(checkpoint_text(state, now_unix, meta))
 	f.close()
 	return OK
+
+
+## Debug-Befehl (`debug`, Debug-Menü, Werkzeuge, Benchmark) auf [param state] der Partie anwenden;
+## Ergebnis in [param r] (ok, data). [param finished]: Der Wald ist leer (kein Zeitsprung mehr).
+static func run_command(
+	sim: Simulation, state: GameState, cmd: Dictionary, r: CommandResult, finished: bool
+) -> void:
+	var defs: Defs = sim.defs
+	var eco: Economy = sim.eco
+	var action: String = GameCommand.arg_str(cmd, "action")
+	var value: float = GameCommand.arg_float(cmd, "value")
+	var text: String = GameCommand.arg_str(cmd, "text")
+	match action:
+		"money":
+			DebugTools.multiply_capital(state, value if value > 0.0 else 10.0)
+			r.ok = true
+		"skip":
+			if not finished and value > 0.0:
+				var secs: float = minf(value, DebugTools.MAX_SKIP_S)
+				DebugTools.skip_time(sim, state, secs)
+				state.sim_tick += floori(secs / Simulation.TICK_DT + 1e-6)
+				r.ok = true
+		"unlock_producer":
+			var id: String = DebugTools.unlock_next_producer(defs, state)
+			r.ok = id != ""
+			r.data = {"id": id}
+		"next_stage":
+			var stage: int = DebugTools.jump_to_next_stage(state, defs.zoom_thresholds())
+			r.ok = stage >= 0
+			r.data = {"stage": stage}
+		"give_vehicle":
+			r.ok = defs.get_vehicle(text) != null
+			DebugTools.give_vehicle(defs, state, text)
+		"give_vehicles":
+			DebugTools.give_all_vehicles(defs, state)
+			r.ok = true
+		"set_felled":
+			DebugTools.set_felled(defs, state, value)
+			r.ok = true
+		"stock_producers":
+			DebugTools.stock_producers(defs, state, text.to_int(), int(value))
+			r.ok = true
+		"factory_models":
+			r.ok = DebugTools.factory_models(defs, state) >= 0
+			Factory.refresh(defs, state)
+			eco.factory_latch(state)
+		"factory_clear":
+			DebugTools.factory_clear(state)
+			Factory.refresh(defs, state)
+			eco.factory_latch(state)
+			r.ok = true

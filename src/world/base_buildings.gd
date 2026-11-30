@@ -86,6 +86,11 @@ func node_of(node_name: String) -> Node3D:
 	return _nodes.get(node_name, null) as Node3D
 
 
+## Alle Gebäude-Namen (Kollision, Tests).
+func names() -> PackedStringArray:
+	return PackedStringArray(_nodes.keys())
+
+
 ## Sichtbare Stapel im Holzlager (Tests).
 func piles_visible() -> int:
 	var yard: Node3D = node_of("LogYard")

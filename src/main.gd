@@ -82,6 +82,7 @@ func _ready() -> void:
 	world.click_feedback.connect(_on_click_feedback)
 	world.wood_felled.connect(_on_wood_felled)
 	world.inspector_feedback.connect(_on_inspector_feedback)
+	world.logs_feedback.connect(_on_logs_feedback)
 	world.target_changed.connect(hud.set_target_active)
 	world.chop_progress_changed.connect(hud.set_chop_progress)
 	world.scale_changed.connect(hud.show_scale)
@@ -603,6 +604,11 @@ func _update_compass() -> void:
 		break
 	var rho: float = minf(world.renderer.clear_radius, world.renderer.pattern.max_effective_radius)
 	targets[HudModel.MARK_FRONT] = CompassMath.front_point(player, rho)
+	var me: PlayerState = st.player(GameManager.local_player())
+	if me != null and GameManager.defs.hand_logs.enabled:
+		var service: bool = GameManager.session.eco.modifiers(st).log_service
+		if HudModel.trader_marker_wanted(me.logs.size(), me.truck_logs.size(), service):
+			targets[HudModel.MARK_TRADER] = GameManager.defs.hand_logs.trader
 	if world.inspector.visible:
 		var ip: Vector3 = world.inspector.feedback_position()
 		targets[HudModel.MARK_INSPECTOR] = Vector2(
@@ -650,6 +656,22 @@ func _on_wood_felled(world_pos: Vector3, fm: float, class_key: String) -> void:
 	var fmt: NumberFormat = GameManager.number_format
 	var label: String = tr(class_key) if class_key != "" else ""
 	floating.spawn(world_pos, tr("WOOD_FELLED") % [fmt.number(fm), label], ICON_TREE, COLOR_EVENT)
+
+
+## Handholz (M5.7 Teil 2): Verkauf zeigt den Erlös über dem Händlerstand, Aufheben die Zahl der
+## Stämme, Überlauf an den Subunternehmer einen kurzen Hinweis.
+func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector3) -> void:
+	var fmt: NumberFormat = GameManager.number_format
+	match what:
+		"sell":
+			floating.spawn(world_pos, "+" + fmt.money(money), ICON_CAPITAL, COLOR_MONEY)
+		"pickup":
+			floating.spawn(world_pos, tr("LOGS_PICKED_UP") % count, ICON_TREE, COLOR_EVENT)
+		"truck":
+			hud.flash_hint("HINT_LOGS_TRUCK")
+		"overflow":
+			hud.flash_hint("HINT_LOGS_OVERFLOW")
+	hud.refresh_carry()
 
 
 func _on_inspector_feedback(world_pos: Vector3) -> void:
