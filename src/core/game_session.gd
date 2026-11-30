@@ -41,9 +41,8 @@ const MAX_SIM_SCALE: float = 1000.0
 ## Gipfelhöhe und der Suchkreis der Flächenwerkzeuge dazu.
 const STRIKE_RANGE_FOOT: float = 8.0
 const STRIKE_AREA_SEARCH: float = 16.0
-## Umweltprüfer: Abstand vor dem Bezugsspieler (m) und größte Abweichung vom Blick (rad).
-const INSPECTOR_DISTANCE: float = 11.0
-const INSPECTOR_SPREAD: float = 0.35
+## Umweltprüfer: Abstand vor dem Bezugsspieler (m), siehe [method Simulation.place_inspector].
+const INSPECTOR_DISTANCE: float = Simulation.INSPECTOR_DISTANCE
 ## Ticker-Meldung beim Umzug des Feldbüros.
 const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
 ## Ticker der Forstwirtschaft (kompakte Welt, M5.5b Teil 3): Nachwuchs, Folge-, letzte Rotation.
@@ -166,6 +165,7 @@ static func start(
 	if loaded != null:
 		s.offline = s.sim.apply_offline(st, now_unix)
 		QuarterlyReport.exclude_offline(st, s.offline.felled, s.offline.earned)
+		s._service_logs(s.offline.seconds_counted > 0.0)
 		# Offline wird kurz vor dem Ende angehalten, ein Ende durch Offline gibt es nicht;
 		# ein geladener, schon beendeter Stand bleibt beendet.
 		s._finished_reported = s.sim.is_finished(st)
@@ -236,6 +236,8 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		_emit(
 			GameEvent.OFFLINE, {"seconds_away": gap, "seconds_counted": r.offline.seconds_counted}
 		)
+	if r.ticks > 0 or r.offline != null:
+		_service_logs(r.offline != null)
 	if r.ticks > 0 and Factory.enabled(defs):
 		# Takt steht im Spielstand (factory.interim_s): Laden und Weiterspielen bleibt gleich.
 		state.factory.interim_left_s -= r.ticks * Simulation.TICK_DT
@@ -253,8 +255,8 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 ## Zustand nur bei Erfolg. Nutzdaten je Typ in [member CommandResult.data]:
 ## - `strike`: trees, earned, cells ([[gx, gz], …]), swath ([x, z, r] oder []), notch
 ## - `click`: trees, earned
-## - `buy_node`: what, amount
-## - `debug`: id bzw. stage (je Aktion)
+## - `buy_node`: what, amount; `debug`: id bzw. stage (je Aktion)
+## - `hand_pickup`/`hand_drop`: what, count, earned, carried, truck ([HandLogCommands])
 func apply(cmd: Dictionary) -> CommandResult:
 	var r: CommandResult = _execute(cmd)
 	r.events = take_events()
@@ -341,6 +343,12 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				)
 		GameCommand.DEBUG:
 			_cmd_debug(cmd, r)
+		GameCommand.HAND_PICKUP, GameCommand.HAND_DROP:
+			if not is_finished():  # Nach dem Ende kein Verkauf mehr (Endstatistik, Digest).
+				r.reason = HandLogCommands.run(defs, eco, concession(), state, type, cmd, p, r.data)
+				r.ok = r.reason == ""
+				if r.ok:
+					_emit(GameEvent.HAND_LOGS, r.data.merged({"player": p.id}))
 		_:
 			if GameCommand.FACTORY_TYPES.has(type):
 				_cmd_factory(type, cmd, p, r)
@@ -373,13 +381,19 @@ func _cmd_strike(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	var ranks: Callable = fs.rank_check(state)
 	var weights: Callable = fs.weight_check(state)
 	var w0: float = weights.call(t)
-	var trees: float = eco.click(state)
+	var k: Concession = concession()
+	# Handholz (M5.7 Teil 2): bis zum Abholservice zahlt erst der Händler.
+	var m: Economy.Modifiers = eco.modifiers(state)
+	var full0: float = eco.click_trees(state, m)
+	var pay0: float = eco.click_income(state, m)
+	var hold: bool = HandLogCommands.deferred(defs, m, full0 / k.factor(state.felled))
+	var trees: float = eco.click(state, m, not hold)
 	if trees <= 0.0:
 		r.reason = CommandResult.NOT_POSSIBLE
 		return
 	# Konzernstatistik (Konzept 0d.2): ein Schlag ist trees / N Weltbäume wert (Ä).
-	var k: Concession = concession()
 	var eq: float = trees / k.factor(state.felled)
+	var n0: float = p.notch
 	var strike: HandFelled.Strike = state.hand.strike(cells, t, eq, standing, ranks, weights, p)
 	p.strikes += 1
 	var keys: Array = []
@@ -389,6 +403,7 @@ func _cmd_strike(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	# vor dem Schlag); die Klasse des Ziels zählt nur für das Ziel.
 	var premium: float = 0.0
 	var label: int = cls
+	var log_classes: PackedInt32Array = []
 	for i: int in strike.felled.size():
 		var ft: ForestCells.TreeInfo = strike.felled[i]
 		var rank_i: float = ranks.call(ft)
@@ -399,16 +414,37 @@ func _cmd_strike(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 			keys.append([ft.gx, ft.gz])
 			p.felled += 1.0
 			premium += (k.price_factor(ci) - 1.0) * strike.weights[i]
+			log_classes.append(ci)
 		fm += strike.weights[i] * k.mean_volume
 		wood += strike.weights[i]
 	var swath: Array = []
 	if strike.swath != null:
 		swath = [strike.swath.wx, strike.swath.wz, strike.swath.radius]
 		p.felled += wood
+		if hold:  # Schneise trotz Handholz (Grenzfall): zahlt wie ein Klick (am Waldrest anteilig).
+			HandLogCommands.credit(state, pay0 * trees / maxf(full0, 1e-9))
+	elif hold:  # Verfallene Kerbe (Zielwechsel, gekappter Rest) wird kein Stamm: gleich bezahlen.
+		var lost: float = HandLogCommands.lost_notch(n0, eq, strike, p)
+		HandLogCommands.credit(state, lost * HandLogCommands.unit(eco, k, state, m))
 	elif premium > 0.0:
-		var bonus: float = premium * k.factor(state.felled) * eco.price_per_tree(state)
-		state.capital += bonus
-		state.total_earned += bonus
+		HandLogCommands.credit(state, premium * HandLogCommands.unit(eco, k, state, m))
+	var ov0: int = state.hand_logs.overflow
+	var over: float = HandLogCommands.spawn(
+		defs,
+		k,
+		state,
+		strike.felled,
+		log_classes,
+		HandLogCommands.unit(eco, k, state, m),
+		not hold,
+		m.log_service
+	)
+	if state.hand_logs.overflow > ov0:
+		var n_over: int = state.hand_logs.overflow - ov0
+		_emit(
+			GameEvent.HAND_LOGS,
+			{"player": p.id, "what": "overflow", "count": n_over, "earned": over}
+		)
 	r.ok = true
 	r.data = {
 		"trees": trees,
@@ -426,6 +462,9 @@ func _cmd_strike(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 			else ""
 		),
 		"deltas": strike.deltas,
+		# Handholz: abgelegte Stämme (inkl. Überlauf) und ob der Schlag auf den Händler wartet.
+		"logs": log_classes.size() if defs.hand_logs.enabled else 0,
+		"deferred": hold,
 	}
 	_emit(GameEvent.CLICKED, {"player": p.id, "trees": trees, "earned": r.data["earned"]})
 	if not keys.is_empty() or not swath.is_empty():
@@ -531,47 +570,7 @@ func disconnect_player(pid: String) -> bool:
 
 func _cmd_debug(cmd: Dictionary, r: CommandResult) -> void:
 	var action: String = GameCommand.arg_str(cmd, "action")
-	var value: float = GameCommand.arg_float(cmd, "value")
-	var text: String = GameCommand.arg_str(cmd, "text")
-	match action:
-		"money":
-			DebugTools.multiply_capital(state, value if value > 0.0 else 10.0)
-			r.ok = true
-		"skip":
-			if not is_finished() and value > 0.0:
-				var secs: float = minf(value, DebugTools.MAX_SKIP_S)
-				DebugTools.skip_time(sim, state, secs)
-				state.sim_tick += floori(secs / Simulation.TICK_DT + 1e-6)
-				r.ok = true
-		"unlock_producer":
-			var id: String = DebugTools.unlock_next_producer(defs, state)
-			r.ok = id != ""
-			r.data = {"id": id}
-		"next_stage":
-			var stage: int = DebugTools.jump_to_next_stage(state, defs.zoom_thresholds())
-			r.ok = stage >= 0
-			r.data = {"stage": stage}
-		"give_vehicle":
-			r.ok = defs.get_vehicle(text) != null
-			DebugTools.give_vehicle(defs, state, text)
-		"give_vehicles":
-			DebugTools.give_all_vehicles(defs, state)
-			r.ok = true
-		"set_felled":
-			DebugTools.set_felled(defs, state, value)
-			r.ok = true
-		"stock_producers":
-			DebugTools.stock_producers(defs, state, text.to_int(), int(value))
-			r.ok = true
-		"factory_models":
-			r.ok = DebugTools.factory_models(defs, state) >= 0
-			Factory.refresh(defs, state)
-			eco.factory_latch(state)
-		"factory_clear":
-			DebugTools.factory_clear(state)
-			Factory.refresh(defs, state)
-			eco.factory_latch(state)
-			r.ok = true
+	DebugTools.run_command(sim, state, cmd, r, is_finished())
 	if r.ok:
 		_emit(GameEvent.DEBUG, {"action": action})
 
@@ -594,6 +593,19 @@ func _factory_changed(pid: String, what: String) -> void:
 	Factory.refresh(defs, state)
 	eco.factory_latch(state)
 	_emit(GameEvent.FACTORY, {"player": pid, "what": what, "revision": state.factory.revision})
+
+
+## Abholservice für liegende Stämme (Handholz, [HandLogCommands]); [param everything] nach einer
+## Offline-Pause. Meldet die Abholung als Ereignis.
+func _service_logs(everything: bool) -> void:
+	if mirror or is_finished():
+		return
+	var pay: HandLogs.Payout = HandLogCommands.service(defs, eco, concession(), state, everything)
+	if pay != null:
+		_emit(
+			GameEvent.HAND_LOGS,
+			{"player": "", "what": "service", "count": pay.count, "earned": pay.money}
+		)
 
 
 ## Interim-Ausbau bis Teil 4 (`docs/HOLZWIRTSCHAFT.md` 11, Schalter interim_autobuild): setzt das
@@ -688,35 +700,18 @@ func _office_possible() -> bool:
 	)
 
 
-## Umweltprüfer: Beim Erscheinen Ort und Bezugsspieler festlegen (reihum über die Spieler,
-## Abweichung vom Blick aus einem Hash von Welt-Seed und Auftritt, Regel R5).
+## Umweltprüfer platzieren ([method Simulation.place_inspector]) und melden.
 func _place_inspector() -> void:
-	if state.inspector_visible_s <= 0.0:
-		state.inspector_player = ""
-		return
-	if state.inspector_player != "":
-		return
-	var ids: PackedStringArray = PackedStringArray(state.players.keys())
-	ids.sort()
-	var p: PlayerState = state.players[ids[state.inspector_count % ids.size()]]
-	var h: int = ForestCells.hash32(state.world_seed ^ (state.inspector_count * 0x9E3779B1))
-	var a: float = (h / 4294967296.0 * 2.0 - 1.0) * INSPECTOR_SPREAD
-	var y: float = p.yaw + a
-	var fwd: Vector2 = Vector2(-sin(y), -cos(y))
-	state.inspector_x = p.x + fwd.x * INSPECTOR_DISTANCE
-	state.inspector_z = p.z + fwd.y * INSPECTOR_DISTANCE
-	state.inspector_yaw = atan2(fwd.x, fwd.y)
-	state.inspector_player = p.id
-	state.inspector_count += 1
-	_emit(
-		GameEvent.INSPECTOR_APPEARED,
-		{
-			"x": state.inspector_x,
-			"z": state.inspector_z,
-			"yaw": state.inspector_yaw,
-			"player": p.id,
-		}
-	)
+	if sim.place_inspector(state):
+		_emit(
+			GameEvent.INSPECTOR_APPEARED,
+			{
+				"x": state.inspector_x,
+				"z": state.inspector_z,
+				"yaw": state.inspector_yaw,
+				"player": state.inspector_player,
+			}
+		)
 
 
 ## Erkennt, was seit dem letzten Mal passiert ist, und meldet es als Ereignis (nur die

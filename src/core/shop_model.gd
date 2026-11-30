@@ -36,6 +36,8 @@ const FX_KEYS: Dictionary[String, String] = {
 	Defs.EFFECT_CLICK_MULT: "SHOP_FX_CLICK_MULT",
 	Defs.EFFECT_CLICK_RATE_PCT: "SHOP_FX_CLICK_RATE_PCT",
 	Defs.EFFECT_EVENT_COST_MULT: "SHOP_FX_EVENT_COST_MULT",
+	Defs.EFFECT_CARRY_STAGE: "SHOP_FX_CARRY_STAGE",
+	Defs.EFFECT_LOG_SERVICE: "SHOP_FX_LOG_SERVICE",
 }
 ## Art-Beschriftung der Upgrades: wird mit jeder zweiten Produzentenstufe „corporater“
 ## (Plan 2.5: „Die Upgrade-Texte werden mit der Zeit immer corporater“). Index = Stufe.
@@ -559,9 +561,13 @@ func describe_effect(fx: Defs.EffectDef, fmt: NumberFormat) -> EffectLine:
 	if Defs.TARGETED_EFFECTS.has(fx.type):
 		var p: Defs.ProducerDef = defs.get_producer(fx.target)
 		target_key = p.name_key if p != null else ""
-	return _line(
-		FX_KEYS.get(fx.type, "") as String, target_key, effect_value_text(fx.type, fx.value, fmt)
-	)
+	var value_text: String = effect_value_text(fx.type, fx.value, fmt)
+	# Handholz: Trage-Stufe als Stämme, Abholservice ohne Zahl.
+	if fx.type == Defs.EFFECT_CARRY_STAGE:
+		value_text = fmt.number(defs.hand_logs.capacity(int(fx.value)))
+	elif fx.type == Defs.EFFECT_LOG_SERVICE:
+		value_text = ""
+	return _line(FX_KEYS.get(fx.type, "") as String, target_key, value_text)
 
 
 ## Wert eines Effekts als Text: Multiplikatoren ab ×2 als Faktor („×3“), sonst als

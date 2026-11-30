@@ -20,6 +20,10 @@ extends Node3D
 ## - Fuhrpark (M5.5 Teil 3): [member fleet_view] zeigt abgestellte Fahrzeuge, Basislager und
 ##   Feldbüro, [member fleet] steuert Ein-/Aussteigen (E), Anfordern, Dienstreise und die
 ##   Fahrzeug-Werkzeuge.
+## - Handholz (M5.7 Teil 2): [member logs] zeigt liegende Stämme, Händlerstand und Träger,
+##   [member PlayerRig.carry_view] die Trage bzw. den Handkarren. Aufnehmen und Abgabe laufen ohne
+##   Taste nach jeder Körpermeldung ([method HandLogCommands.auto_command]), Taste G legt ab bzw.
+##   hebt auf. Gebäude, Händlerstand und geparkte Fahrzeuge sind Wände ([WallBoxes]).
 ## - Belegschaft (M5.5 Teil 4): [member crews] zeigt die arbeitenden Crews an der Front nahe
 ##   dem Spieler; an der Front gefallene Bäume kippen über die Fall-Welle im Shader
 ##   ([FallWave]), ihr Aufprall ist zu hören. Die Maschinen-Statisten ([member extras]) sind
@@ -37,6 +41,9 @@ signal target_changed(active: bool)
 signal missed
 ## Anteil bis zum Fall des Baums, an dem der Spieler hackt (0..1; Ring am Fadenkreuz, 3.2b).
 signal chop_progress_changed(progress: float)
+## Handholz (M5.7 Teil 2): Vorgang ([HandLogs], z. B. "sell", "pickup"), Stämme, Erlös und Ort
+## (lokal) für die schwebende Anzeige.
+signal logs_feedback(what: String, count: int, money: float, world_pos: Vector3)
 ## Maßstab aus der Höhe (Plan 3.4): Meter je Bildpunkt in der Bildmitte und Kachelgröße.
 ## [param shown] = false in Bodennähe.
 signal scale_changed(shown: bool, m_per_px: float, tile_m: float)
@@ -84,6 +91,10 @@ var extras: MachineExtrasView = null
 var fleet_view: FleetView = null
 var fleet: FleetControl = null
 var crews: CrewView = null
+## Handholz in der Welt (M5.7 Teil 2).
+var logs: HandLogView = null
+## false: keine Aufnahme/Abgabe ohne Taste (Screenshots stellen Zustände fest ein).
+var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
 var chop: ChopTarget = null
 ## Gleitender Render-Ursprung (geteilt mit Renderer, Statisten, Spielerposition).
@@ -113,6 +124,11 @@ var _wave_since: float = 0.0
 ## Geplante Aufprall-Geräusche der Welle: [Zeitpunkt (s), Ort lokal, Stärke].
 var _impacts: Array[Array] = []
 var _clock: float = 0.0
+## Wände (Gebäude, Händlerstand, geparkte Fahrzeuge) in lokalen Koordinaten, je Bild einmal.
+var _walls_cache: PackedFloat32Array = PackedFloat32Array()
+var _walls_frame: int = -1
+## Ort des letzten Ablegens mit der Taste (INF = keiner): dort hebt die Automatik nichts auf.
+var _drop_hold: Vector2 = Vector2.INF
 
 @onready var renderer: ForestRenderer = $ForestRenderer
 @onready var rig: PlayerRig = $PlayerRig
@@ -149,6 +165,9 @@ func _ready() -> void:
 	fleet.name = "FleetControl"
 	add_child(fleet)
 	fleet.setup(self)
+	logs = HandLogView.new()
+	add_child(logs)
+	logs.build(GameManager.defs, origin, renderer.terrain)
 	crews = CrewView.new()
 	add_child(crews)
 	crews.setup(origin, renderer.terrain, renderer.streamer, effects)
@@ -158,11 +177,13 @@ func _ready() -> void:
 	rig.set_ground(PlayerMotion.TerrainGround.new(renderer.terrain, origin))
 	rig.obstacle_source = renderer.streamer.obstacles
 	rig.vehicle_obstacle_source = _vehicle_obstacles
+	rig.wall_source = walls_near
 	rig.controls_enabled = input_enabled
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.offline_applied.connect(_on_offline_applied)
 	GameManager.debug_applied.connect(_on_debug_applied)
 	GameManager.ticked.connect(sync)
+	GameManager.hand_logs_changed.connect(_on_hand_logs)
 	GameManager.event_resolved.connect(sync)
 	GameManager.purchased.connect(sync)
 	look.capture(environment, get_node_or_null("Sun") as DirectionalLight3D)
@@ -229,6 +250,7 @@ func _sync_now(jump: bool) -> void:
 	_sync_inspector(session.events())
 	fleet.sync(session.state)
 	report_body()
+	_sync_logs(session)
 
 
 ## Meldet den eigenen Körper in Weltkoordinaten an den Core (Befehl `body`, im Fahrzeug mit
@@ -370,6 +392,84 @@ func debug_action(action: String) -> void:
 	sync(true)
 
 
+## Wände im Umkreis [param r] um [param center] (lokal) als [WallBoxes]-Liste: Gebäude des
+## Basislagers und der Siedlung, Händlerstand, geparkte Fahrzeuge (Playtest-Rückmeldung
+## 2026-11-30). Die Liste entsteht höchstens einmal je Bild.
+func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
+	var frame: int = Engine.get_process_frames()
+	if frame != _walls_frame:
+		_walls_frame = frame
+		_walls_cache = fleet_view.walls(self)
+		var tw: PackedFloat32Array = logs.trader_walls()
+		for i: int in WallBoxes.count(tw):
+			var o: int = i * WallBoxes.STRIDE
+			var c: Vector3 = origin.to_local(tw[o], 0.0, tw[o + 1])
+			tw[o] = c.x
+			tw[o + 1] = c.z
+		_walls_cache.append_array(tw)
+	return WallBoxes.near(_walls_cache, Vector2(center.x, center.z), r)
+
+
+# --- Handholz (M5.7 Teil 2) ---------------------------------------------------------------
+
+
+## Stämme, Trage und Pritsche aus dem Spielstand; danach Aufnahme/Abgabe ohne Taste.
+func _sync_logs(session: GameSession) -> void:
+	_show_logs(session)
+	var me: PlayerState = session.state.player(GameManager.local_player())
+	if me == null:
+		return
+	var at: Vector2 = Vector2(me.x, me.z)
+	if not HandLogCommands.drop_hold(session.defs, at, _drop_hold):
+		_drop_hold = Vector2.INF
+	if auto_logs and input_enabled and not rig.is_flying() and not session.is_finished():
+		var cmd: Dictionary = HandLogCommands.auto_command(
+			session.defs, session.eco, session.state, me, _drop_hold
+		)
+		if not cmd.is_empty():
+			GameManager.submit(cmd)
+
+
+## Liegende Stämme und eigene Trage zeigen.
+func _show_logs(session: GameSession) -> void:
+	logs.sync(session.state, renderer.conc, Vector2(player_world()[0], player_world()[1]))
+	var me: PlayerState = session.state.player(GameManager.local_player())
+	if me != null:
+		var stage: int = session.eco.modifiers(session.state).carry_stage
+		rig.carry_view.set_load(me.logs.size(), stage, not rig.in_vehicle())
+
+
+## Taste „Stämme“ (G): ablegen bzw. aufheben. true, wenn etwas passiert ist.
+func logs_key() -> bool:
+	if not GameManager.is_running() or GameManager.session.is_finished():
+		return false
+	report_body()
+	var session: GameSession = GameManager.session
+	var me: PlayerState = session.state.player(GameManager.local_player())
+	var cmd: Dictionary = HandLogCommands.key_command(session.defs, session.eco, session.state, me)
+	if cmd.is_empty() or not GameManager.submit(cmd).ok:
+		return false
+	if str(cmd.get("type", "")) == GameCommand.HAND_DROP:
+		# Abgelegt: hier nicht gleich wieder automatisch aufheben (erst nach ein paar Schritten).
+		_drop_hold = Vector2(me.x, me.z)
+	return true
+
+
+func _on_hand_logs(e: Dictionary) -> void:
+	if not GameManager.is_running():
+		return
+	var what: String = GameEvent.text(e, "what")
+	if GameEvent.text(e, "player") != GameManager.local_player() and what != "service":
+		return
+	var at: Vector3 = rig.motion.pos + Vector3.UP * 1.2 + rig.forward() * 1.5
+	if what == "sell":
+		logs.weigh()
+		at = origin.to_local(logs.trader_at.x, 0.0, logs.trader_at.y)
+		at.y = renderer.ground_y(at) + 2.4
+	logs_feedback.emit(what, int(GameEvent.number(e, "count")), GameEvent.number(e, "earned"), at)
+	_show_logs(GameManager.session)
+
+
 ## Hindernisse für Bodenfahrzeuge: Stämme und Felsen; mit arbeitendem Räumschild nur
 ## Felsen (die Bäume fällt das Schild).
 func _vehicle_obstacles(center: Vector3, r: float) -> PackedVector3Array:
@@ -393,6 +493,8 @@ func _shift_all(delta: Vector3) -> void:
 	renderer.shift_origin(delta)
 	extras.shift_origin(delta)
 	fleet_view.shift_origin(delta)
+	logs.shift_origin(delta)
+	_walls_frame = -1
 	crews.shift_origin(delta)
 	chop.shift_origin(delta)
 	inspector.position -= delta
@@ -732,6 +834,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		and event.is_action_pressed("interact", false, true)
 	):
 		fleet.interact()
+		get_viewport().set_input_as_handled()
+		return
+	if (
+		input_enabled
+		and InputMap.has_action("drop_logs")
+		and event.is_action_pressed("drop_logs", false, true)
+	):
+		logs_key()
 		get_viewport().set_input_as_handled()
 		return
 	var mb: InputEventMouseButton = event as InputEventMouseButton

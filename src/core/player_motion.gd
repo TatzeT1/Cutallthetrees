@@ -128,8 +128,14 @@ func depth_at(x: float, z: float) -> float:
 	return maxf(ground.water_level() - ground.height(x, z), 0.0)
 
 
-## Ein Bild weiterrechnen. [param obstacles]: je Hindernis Vector3(x, z, Radius).
-func step(intent: Intent, dt: float, obstacles: PackedVector3Array = PackedVector3Array()) -> void:
+## Ein Bild weiterrechnen. [param obstacles]: je Hindernis Vector3(x, z, Radius);
+## [param walls]: Gebäude und geparkte Fahrzeuge als Rechtecke ([WallBoxes], M5.7 Teil 2).
+func step(
+	intent: Intent,
+	dt: float,
+	obstacles: PackedVector3Array = PackedVector3Array(),
+	walls: PackedFloat32Array = PackedFloat32Array()
+) -> void:
 	if dt <= 0.0:
 		return
 	var n: int = clampi(ceili(dt / SUBSTEP - 1e-6), 1, MAX_STEPS)
@@ -146,6 +152,8 @@ func step(intent: Intent, dt: float, obstacles: PackedVector3Array = PackedVecto
 		else:
 			_substep(intent, wish, h)
 		_collide(obstacles)
+		if not walls.is_empty() and not flying:
+			_collide_walls(walls)
 	swimming = depth_at(pos.x, pos.z) > SWIM_DEPTH
 
 
@@ -280,6 +288,22 @@ func _collide(obstacles: PackedVector3Array) -> void:
 		if vn < 0.0:
 			vel.x -= vn * nx
 			vel.z -= vn * nz
+
+
+## Schiebt die Füße aus allen Wand-Rechtecken ([WallBoxes]) und nimmt die Geschwindigkeit in
+## die Wand weg (der Spieler gleitet an der Wand entlang).
+func _collide_walls(walls: PackedFloat32Array) -> void:
+	for i: int in WallBoxes.count(walls):
+		var push: Vector2 = WallBoxes.push_one(walls, i, Vector2(pos.x, pos.z), BODY_RADIUS)
+		if push == Vector2.ZERO:
+			continue
+		pos.x += push.x
+		pos.z += push.y
+		var n: Vector2 = push.normalized()
+		var vn: float = vel.x * n.x + vel.z * n.y
+		if vn < 0.0:
+			vel.x -= vn * n.x
+			vel.z -= vn * n.y
 
 
 ## Waagerechte Geschwindigkeit (m/s), z. B. fürs Wippen des Werkzeugs.

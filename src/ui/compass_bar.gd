@@ -15,6 +15,7 @@ const MARK_ICONS: Dictionary[String, String] = {
 	HudModel.MARK_VEHICLE: "skill:vehicle_pickup",
 	HudModel.MARK_FRONT: "hud:axe",
 	HudModel.MARK_INSPECTOR: "hud:search",
+	HudModel.MARK_TRADER: "hud:price_tag",
 }
 
 var heading: float = 0.0

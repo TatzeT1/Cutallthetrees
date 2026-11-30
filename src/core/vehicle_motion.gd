@@ -182,8 +182,14 @@ func can_land_at(x: float, z: float) -> bool:
 	return _slope_deg(x, z) <= HOVER_LAND_SLOPE_DEG
 
 
-## Ein Bild weiterrechnen. [param obstacles]: Stämme als Vector3(x, z, Radius) (nur drive).
-func step(intent: Intent, dt: float, obstacles: PackedVector3Array = PackedVector3Array()) -> void:
+## Ein Bild weiterrechnen. [param obstacles]: Stämme als Vector3(x, z, Radius) (nur drive);
+## [param walls]: Gebäude und geparkte Fahrzeuge als Rechtecke ([WallBoxes], nur drive).
+func step(
+	intent: Intent,
+	dt: float,
+	obstacles: PackedVector3Array = PackedVector3Array(),
+	walls: PackedFloat32Array = PackedFloat32Array()
+) -> void:
 	if dt <= 0.0:
 		return
 	var n: int = clampi(ceili(dt / SUBSTEP - 1e-6), 1, MAX_STEPS)
@@ -194,6 +200,8 @@ func step(intent: Intent, dt: float, obstacles: PackedVector3Array = PackedVecto
 			Mode.DRIVE:
 				_drive(intent, h)
 				_collide(obstacles)
+				if not walls.is_empty():
+					_collide_walls(walls)
 			Mode.HOVER:
 				_hover(intent, h)
 			Mode.WING:
@@ -317,6 +325,23 @@ func _wing(intent: Intent, h: float) -> void:
 		pos.y = maxf(pos.y, surf + SEAT_HEIGHT + WING_MIN_AGL * 0.5)
 	pos.y = minf(pos.y, surf + SEAT_HEIGHT + def.ceiling)
 	throttle = clampf(speed / maxf(vm, 1e-3), 0.0, 1.0)
+
+
+## Schiebt das Bodenfahrzeug aus allen Wand-Rechtecken ([WallBoxes]); Anstoßen bremst.
+func _collide_walls(walls: PackedFloat32Array) -> void:
+	var moved: bool = false
+	for i: int in WallBoxes.count(walls):
+		var push: Vector2 = WallBoxes.push_one(walls, i, Vector2(pos.x, pos.z), DRIVE_RADIUS)
+		if push == Vector2.ZERO:
+			continue
+		moved = true
+		pos.x += push.x
+		pos.z += push.y
+		var f: Vector3 = forward() * speed
+		if f.x * push.x + f.z * push.y < 0.0:
+			speed *= DRIVE_BONK
+	if moved:
+		pos.y = ground.height(pos.x, pos.z) + SEAT_HEIGHT
 
 
 ## Schiebt das Bodenfahrzeug aus allen Stamm-Kreisen; Anstoßen bremst.

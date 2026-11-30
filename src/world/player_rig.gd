@@ -47,6 +47,11 @@ var vehicle_id: String = ""
 var vehicle_obstacle_source: Callable = Callable()
 ## true: Das Fahrzeug steht still, auch der Autopilot ruht (Screenshots, Benchmark).
 var vehicle_frozen: bool = false
+## Liefert Wände (Gebäude, Händlerstand, geparkte Fahrzeuge) als [WallBoxes]-Liste in lokalen
+## Koordinaten: func(center: Vector3, radius: float) -> PackedFloat32Array (M5.7 Teil 2).
+var wall_source: Callable = Callable()
+## Getragene Stämme (Trage an der Kamera, Handkarren vor den Füßen; M5.7 Teil 2).
+var carry_view: CarryView = null
 
 var _body: Node3D
 var _head: Node3D
@@ -81,6 +86,9 @@ func _init() -> void:
 	_tool = CockpitFrames.build(CockpitFrames.Frame.TOOL) as HeldTool
 	_camera.add_child(_tool)
 	_tool.set_kind(ToolSwing.kind_for(0, HeldTool.foot_style(0)))
+	carry_view = CarryView.new()
+	_body.add_child(carry_view)
+	carry_view.build(_camera)
 	set_look(yaw, pitch)
 	_apply_view()
 
@@ -213,7 +221,11 @@ func move(intent: PlayerMotion.Intent, delta: float) -> void:
 		obstacles = obstacle_source.call(
 			motion.pos, OBSTACLE_RADIUS + motion.ground_speed() * delta
 		)
-	motion.step(intent, delta, obstacles)
+	var walls: PackedFloat32Array = PackedFloat32Array()
+	if wall_source.is_valid() and not motion.flying:
+		walls = wall_source.call(motion.pos, OBSTACLE_RADIUS + motion.ground_speed() * delta)
+	motion.step(intent, delta, obstacles, walls)
+	carry_view.animate(motion.ground_speed())
 	position = motion.pos
 	_apply_view()
 
@@ -370,7 +382,12 @@ func _drive_vehicle(intent: PlayerMotion.Intent, delta: float, autopilot: bool) 
 		obstacles = vehicle_obstacle_source.call(
 			vehicle.pos, VehicleMotion.DRIVE_RADIUS + 2.5 + absf(vehicle.speed) * delta
 		)
-	vehicle.step(vi, delta, obstacles)
+	var walls: PackedFloat32Array = PackedFloat32Array()
+	if vehicle.mode == VehicleMotion.Mode.DRIVE and wall_source.is_valid():
+		walls = wall_source.call(
+			vehicle.pos, VehicleMotion.DRIVE_RADIUS + 2.5 + absf(vehicle.speed) * delta
+		)
+	vehicle.step(vi, delta, obstacles, walls)
 	if vehicle.mode == VehicleMotion.Mode.DRIVE or autopilot:
 		# Der Kopf dreht mit dem Fahrzeug (Blick bleibt relativ zur Kabine).
 		set_look(yaw + wrapf(vehicle.heading - h0, -PI, PI), pitch)

@@ -30,6 +30,9 @@ const OFFLINE_MIN_REMAINING: float = 1.0
 const MAX_SEGMENTS: int = 100_000
 ## Schritte der Bisektion für den exakten Zeitpunkt des Spielendes.
 const BISECT_STEPS: int = 100
+## Umweltprüfer: Abstand vor dem Bezugsspieler (m) und größte Abweichung vom Blick (rad).
+const INSPECTOR_DISTANCE: float = 11.0
+const INSPECTOR_SPREAD: float = 0.35
 
 var defs: Defs
 var eco: Economy
@@ -222,6 +225,30 @@ func click_inspector(state: GameState) -> bool:
 ## true, wenn der Umweltprüfer gerade anklickbar ist.
 func is_inspector_visible(state: GameState) -> bool:
 	return state.inspector_visible_s > 0.0
+
+
+## Umweltprüfer: Beim Erscheinen Ort und Bezugsspieler festlegen (reihum über die Spieler,
+## Abweichung vom Blick aus einem Hash von Welt-Seed und Auftritt, Regel R5). true, wenn er
+## gerade neu platziert wurde (die Partie meldet das als Ereignis).
+func place_inspector(state: GameState) -> bool:
+	if state.inspector_visible_s <= 0.0:
+		state.inspector_player = ""
+		return false
+	if state.inspector_player != "" or state.players.is_empty():
+		return false
+	var ids: PackedStringArray = PackedStringArray(state.players.keys())
+	ids.sort()
+	var p: PlayerState = state.players[ids[state.inspector_count % ids.size()]]
+	var h: int = ForestCells.hash32(state.world_seed ^ (state.inspector_count * 0x9E3779B1))
+	var a: float = (h / 4294967296.0 * 2.0 - 1.0) * INSPECTOR_SPREAD
+	var y: float = p.yaw + a
+	var fwd: Vector2 = Vector2(-sin(y), -cos(y))
+	state.inspector_x = p.x + fwd.x * INSPECTOR_DISTANCE
+	state.inspector_z = p.z + fwd.y * INSPECTOR_DISTANCE
+	state.inspector_yaw = atan2(fwd.x, fwd.y)
+	state.inspector_player = p.id
+	state.inspector_count += 1
+	return true
 
 
 ## Startet einen Widerstand der Art [param kind_id] (Restzeit bei Arten, die sich von selbst

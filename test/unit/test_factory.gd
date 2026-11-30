@@ -288,7 +288,7 @@ func test_save_v6_roundtrip_keeps_factory_and_digest() -> void:
 	Factory.refresh(defs, s)
 	Economy.new(defs).factory_latch(s)
 	s.terrain_edits = [[1, 2, 3, "AAAA"]]
-	s.hand_logs["delivered"] = 5
+	s.hand_logs.delivered = 5
 	s.bourse_rng.randf()
 	var text: String = SaveCodec.serialize(s, T0)
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs, T0)
@@ -297,8 +297,7 @@ func test_save_v6_roundtrip_keeps_factory_and_digest() -> void:
 	assert_eq(back.state.factory.entities.size(), s.factory.entities.size())
 	assert_eq(back.state.factory.u, s.factory.u, "Auslastung bleibt (kein Neuberechnen beim Laden)")
 	assert_eq(back.state.bourse_rng.state, s.bourse_rng.state, "eigener RNG der Waldbörse")
-	var delivered: int = back.state.hand_logs["delivered"]
-	assert_eq(delivered, 5)
+	assert_eq(back.state.hand_logs.delivered, 5)
 	assert_eq(back.state.terrain_edits.size(), 1)
 	assert_eq(back.state.digest(), s.digest(), "Rundlauf bitgleich (Digest)")
 	assert_eq(back.state.copy().factory.cap, s.factory.cap, "Kopie ohne Spieldaten behält cap")

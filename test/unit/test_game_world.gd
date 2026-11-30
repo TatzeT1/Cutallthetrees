@@ -111,7 +111,12 @@ func test_last_strike_fells_exactly_the_target() -> void:
 	assert_gte(world.effects.falling_count(), 1, "kippt sichtbar um")
 	assert_signal_emit_count(world, "click_feedback", n)
 	assert_signal_emit_count(world, "wood_felled", 1)
-	assert_gt(st.capital, 0.0, "Holz verkauft")
+	# Handholz (M5.7 Teil 2): Geld erst beim Händler; der Stamm entsteht am Stumpf und liegt
+	# (in Reichweite) ohne Taste schon auf der Trage (Teil 2b).
+	assert_eq(st.capital, 0.0, "Fällen allein zahlt nichts")
+	assert_eq(st.hand_logs.world.size() + st.host().logs.size(), 1, "ein Stamm entstanden")
+	assert_eq(st.host().logs.size(), 1, "ohne Taste aufgenommen")
+	assert_true(world.rig.carry_view.carrier_shown(), "Trage sichtbar")
 
 
 func test_strike_without_target_earns_nothing() -> void:

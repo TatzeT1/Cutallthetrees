@@ -186,6 +186,14 @@ SUITE_STAGES=(
   "werkzeug_spaltaxt_ausholen|--felled=0 --tool=9 --swing=0.2 --pose=30,6,1.7,90,0"
   "werkzeug_kettensaege|--felled=0 --tool=10 --pose=30,6,1.7,90,0"
   "werkzeug_tablet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --swing=0.08 --pose=0,0,900,20,-27"
+  # M5.7 Teil 2b (Handholz und Händler): Stamm am Stumpf, volle Trage (Tragegurt), Händler beim
+  # Wiegen, Handkarren, Pick-up mit Pritsche; Kollision: zwei Sekunden auf eine Hauswand zu.
+  "handholz_stamm_stumpf|--felled=0 --hand=stump --pose=30,6,1.7,90,0"
+  "handholz_trage_voll|--felled=0 --hand=carry:6 --pose=0,0,1.7,200,-8"
+  "handholz_haendler|--felled=0 --hand=trader:1"
+  "handholz_handkarren|--felled=0 --hand=cart:15 --pose=0,0,1.7,200,-32"
+  "handholz_pickup|--felled=0 --hand=truck:20"
+  "kollision_gebaeude|--bought=p1:3 --hand=wall:Admin"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).
