@@ -109,7 +109,7 @@ func _hold(t: ForestCells.TreeInfo) -> void:
 func _update_notch(toward: Vector3) -> void:
 	var s: float = tree.scale
 	# Etwas größer als der Rechen-Radius: Das Nah-Modell ist am Fuß dicker (gut sichtbar).
-	var r: float = ForestCells.TRUNK_RADIUS * s * NOTCH_SCALE
+	var r: float = tree.trunk_radius() * NOTCH_SCALE
 	_notch.visible = chop.progress > 0.01
 	var yaw: float = atan2(toward.x, toward.z)
 	var depth: float = lerpf(0.25, 1.0, chop.progress)

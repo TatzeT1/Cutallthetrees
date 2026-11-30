@@ -63,6 +63,9 @@ var terrain: Terrain = null
 var seed_value: int = 0
 ## Je Baumart (Gewicht, Streckung min, Streckung max).
 var specs: Array[Vector3] = []
+## Stammdicke je Baumart als Faktor auf [constant TRUNK_RADIUS] (M5.5b: die eigenen Bäume haben
+## vom Jungbaum bis zum Urwaldriesen mit Brettwurzeln sehr verschiedene Stämme); leer = 1.
+var trunk_factors: PackedFloat32Array = PackedFloat32Array()
 var variant_count: int = 1
 var under_kinds: int = 1
 ## Bäume, die die Start-Lichtung ausmacht (zählen nicht als gefällt).
@@ -88,12 +91,18 @@ class TreeInfo:
 	var shade: float = 0.0
 	var bloom: float = 1.0
 	var rank: float = 0.0
+	## Stammdicke der Art (Faktor auf [constant ForestCells.TRUNK_RADIUS]).
+	var trunk: float = 1.0
 
 	func key() -> int:
 		return ForestCells.cell_key(gx, gz)
 
 	func height_scale() -> float:
 		return scale * stretch
+
+	## Stammradius (m) für Kollision, Picking und Kerbe.
+	func trunk_radius() -> float:
+		return ForestCells.TRUNK_RADIUS * scale * trunk
 
 	## Stammfuß relativ zum Bezugspunkt (ox, oz).
 	func local(ox: float, oz: float) -> Vector3:
@@ -308,6 +317,8 @@ func tree_at(gx: int, gz: int) -> TreeInfo:
 	t.stretch = clampf(lerpf(spec.y, spec.z, _u(h, 6)), 0.1, MAX_STRETCH)
 	t.shade = _u(h, 7)
 	t.bloom = _u(h, 8)
+	if t.variant < trunk_factors.size():
+		t.trunk = trunk_factors[t.variant]
 	return t
 
 
@@ -598,7 +609,7 @@ static func tree_hit_distance(tree: TreeInfo, base: Vector3, from: Vector3, dir:
 	var t_crown: float = _ray_ellipsoid(from, dir, center, radii)
 	if t_crown >= 0.0:
 		best = t_crown
-	var t_trunk: float = _ray_cylinder(from, dir, base, TRUNK_RADIUS * s, TRUNK_HEIGHT * h)
+	var t_trunk: float = _ray_cylinder(from, dir, base, tree.trunk_radius(), TRUNK_HEIGHT * h)
 	if t_trunk >= 0.0 and (best < 0.0 or t_trunk < best):
 		best = t_trunk
 	return best

@@ -1,26 +1,42 @@
 class_name VehicleModels
 extends RefCounted
-## Außenmodelle und Cockpitrahmen der Fahrzeuge (M5.5 Teil 3, Konzept 2.2 und 9): poly.pizza
-## (Pick-up, Hubschrauber, Kleinflugzeug, Frachtjet), Kenney Space Kit (Raumgleiter,
-## Orbitalfähre) und die vorhandenen Kenney-Maschinen (Bulldozer, Harvester), alle als
-## verschmolzene Meshes über die Rollen in data/asset_map.json ([AssetMeshes], ein Draw-Call
-## je Fahrzeug). Das Kleinflugzeug bekommt einen drehenden Propeller (prozedural,
-## [ToonMesh]). Der Hubschrauber behält den Rotor seines Modells (Konzept 0c.1: kein zweiter,
-## prozeduraler Rotor mehr; eigene Blender-Modelle mit animiertem Rotor liefert der User).
+## Außenmodelle und Cockpitrahmen der Fahrzeuge (M5.5 Teil 3, Konzept 2.2 und 9). Seit M5.5b
+## die eigenen Blender-Modelle des Users (`assets/models/vehicles|machines|aircraft|
+## spacecraft/`, Echtmaßstab in Metern, Nase nach −Z) als Szenen mit ihren Animationen: Räder
+## und Ketten (Drive), Hubschrauber mit genau **einem** Haupt- und Heckrotor aus dem Modell
+## (RotorSpin, Konzept 0c.1 – kein prozeduraler Zusatzrotor), Propeller (PropSpin), Triebwerke
+## (FanSpin, Thrust). Abgestellt laufen die Ruhe-Animationen (`animation` der Rolle, z. B.
+## Idle); [method run] schaltet auf die Bewegungs-Animation (Screenshots von außen).
 ##
 ## Die Modelle stehen mit dem Fuß auf y = 0, mittig, Nase nach −Z (Godot-Vorwärts).
 
 ## Rolle in data/asset_map.json je Fahrzeug.
 const ROLES: Dictionary[String, String] = {
 	"pickup": "vehicle_pickup",
-	"bulldozer": "extra_bulldozer",
-	"harvester": "extra_harvester",
+	"bulldozer": "vehicle_bulldozer",
+	"harvester": "vehicle_harvester",
 	"helicopter": "vehicle_helicopter",
 	"small_plane": "vehicle_small_plane",
 	"cargo_jet": "vehicle_cargo_jet",
 	"space_glider": "vehicle_space_glider",
 	"orbital_ferry": "vehicle_orbital_ferry",
 }
+## Animation in Fahrt bzw. im Flug je Fahrzeug ([method run]).
+const RUN_ANIMS: Dictionary[String, String] = {
+	"pickup": "Drive",
+	"bulldozer": "Drive",
+	"harvester": "Drive",
+	"helicopter": "RotorSpin",
+	"small_plane": "PropSpin",
+	"cargo_jet": "FanSpin",
+	"space_glider": "Thrust",
+	"orbital_ferry": "SolarRotate",
+}
+## Orbitalfähre: Das Modell zeigt die Fähre angedockt an ihrer Station; als Fahrzeug nur die
+## Fähre (Station und Sonnensegel aus, Fähre auf den Boden gesetzt).
+const FERRY_HIDE: PackedStringArray = ["station", "solar_1", "solar_2", "solar_3", "solar_4"]
+const FERRY_DROP: float = 6.84
+
 ## Cockpitrahmen je Fahrzeug (Konzept 9): Kabine, Kanzel, Hochdecker, Heckrampe, Bullauge,
 ## Kuppel.
 const FRAMES: Dictionary[String, CockpitFrames.Frame] = {
@@ -33,35 +49,86 @@ const FRAMES: Dictionary[String, CockpitFrames.Frame] = {
 	"space_glider": CockpitFrames.Frame.CAPSULE,
 	"orbital_ferry": CockpitFrames.Frame.STATION,
 }
-const ROTOR_COLOR: Color = Color(0.22, 0.24, 0.3)
-const HUB_COLOR: Color = Color(0.97, 0.44, 0.36)
 
 
-## Außenmodell des Fahrzeugs [param id] (Node3D mit Kind „Body“, beim Kleinflugzeug
-## zusätzlich „Rotor“ = Propeller). Unbekannte IDs liefern einen leeren Knoten.
+## Außenmodell des Fahrzeugs [param id] (Node3D mit Kind „Body“ = Szene des Modells samt
+## AnimationPlayer). Unbekannte IDs liefern einen leeren Knoten.
 static func build(id: String) -> Node3D:
 	var root: Node3D = Node3D.new()
 	root.name = "Vehicle_%s" % id
-	var mesh: ArrayMesh = AssetMeshes.mesh_for(ROLES.get(id, "") as String)
-	if mesh == null:
+	var r: AssetMap.Role = AssetMap.shared().role(ROLES.get(id, "") as String)
+	if r == null or not ResourceLoader.exists(r.model):
 		return root
-	var body: MeshInstance3D = MeshInstance3D.new()
+	var body: Node3D = (load(r.model) as PackedScene).instantiate() as Node3D
 	body.name = "Body"
-	body.mesh = mesh
-	var box: AABB = mesh.get_aabb()
-	# Die Front zeigt schon im Mesh nach −Z (yaw_deg der Rolle, Konzept 0c.4).
-	var center: Vector3 = box.position + box.size * 0.5
-	body.transform = Transform3D(Basis.IDENTITY, Vector3(-center.x, -box.position.y, -center.z))
+	AssetMeshes.toonify(body)
+	if id == "orbital_ferry":
+		for n: Node in body.find_children("*", "MeshInstance3D", true, false):
+			if FERRY_HIDE.has(n.name):
+				(n as Node3D).visible = false
+		body.position.y = -FERRY_DROP
+	body.rotation.y = deg_to_rad(r.yaw_deg)
 	root.add_child(body)
+	var box: AABB = visible_bounds(body)
 	root.set_meta("length", maxf(box.size.x, box.size.z))
-	root.set_meta("height", box.size.y)
-	match id:
-		"small_plane":
-			var nose: float = -maxf(box.size.x, box.size.z) * 0.47
-			root.add_child(
-				_rotor("Rotor", 0.95, Vector3(0.0, box.size.y * 0.42, nose), Vector3.FORWARD)
-			)
+	root.set_meta("height", box.end.y + body.position.y)
+	root.set_meta("idle_anim", r.animation)
+	var ap: AnimationPlayer = player_of(root)
+	if ap != null:
+		for anim_name: StringName in ap.get_animation_list():
+			ap.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+		if r.animation != "" and ap.has_animation(r.animation):
+			ap.play(r.animation)
 	return root
+
+
+## Bewegungs-Animation an ([param on]) bzw. zurück zur Ruhe-Animation der Rolle.
+static func run(root: Node3D, id: String, on: bool = true) -> void:
+	var ap: AnimationPlayer = player_of(root)
+	if ap == null:
+		return
+	var anim: String = (
+		RUN_ANIMS.get(id, "") as String if on else str(root.get_meta("idle_anim", ""))
+	)
+	if anim != "" and ap.has_animation(anim):
+		if ap.current_animation != anim:
+			ap.play(anim)
+	elif not on:
+		ap.stop()
+
+
+## AnimationPlayer des Modells (oder null).
+static func player_of(root: Node) -> AnimationPlayer:
+	var list: Array[Node] = root.find_children("*", "AnimationPlayer", true, false)
+	return list[0] as AnimationPlayer if not list.is_empty() else null
+
+
+## Hüllquader der sichtbaren Meshes unter [param root] in dessen Koordinaten (ohne dass die
+## Szene im Baum hängt).
+static func visible_bounds(root: Node3D) -> AABB:
+	var out: Array[AABB] = []
+	_bounds_walk(root, Transform3D.IDENTITY, out, true)
+	if out.is_empty():
+		return AABB()
+	var box: AABB = out[0]
+	for b: AABB in out:
+		box = box.merge(b)
+	return box
+
+
+static func _bounds_walk(n: Node, xf: Transform3D, out: Array[AABB], is_root: bool) -> void:
+	var t: Transform3D = xf
+	var n3: Node3D = n as Node3D
+	if n3 != null:
+		if not n3.visible:
+			return
+		if not is_root:
+			t = xf * n3.transform
+	var mi: MeshInstance3D = n as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		out.append(t * mi.mesh.get_aabb())
+	for c: Node in n.get_children():
+		_bounds_walk(c, t, out, false)
 
 
 ## Cockpitrahmen des Fahrzeugs [param id].
@@ -69,33 +136,6 @@ static func frame_of(id: String) -> CockpitFrames.Frame:
 	return FRAMES.get(id, CockpitFrames.Frame.CABIN) as CockpitFrames.Frame
 
 
-## Dreht Rotor bzw. Propeller um [param angle] (rad).
-static func spin(root: Node3D, angle: float) -> void:
-	var rotor: Node3D = root.get_node_or_null("Rotor") as Node3D
-	if rotor != null:
-		rotor.rotate_object_local(rotor.get_meta("axis", Vector3.UP) as Vector3, angle)
-
-
 ## Dreiecke eines Fahrzeugs (Leistungsbudget, Tests).
 static func triangle_count(root: Node) -> int:
 	return CockpitFrames.triangle_count(root)
-
-
-## Zwei gekreuzte Blätter mit Nabe (Rotor um [param axis]).
-static func _rotor(node_name: String, radius: float, at: Vector3, axis: Vector3) -> Node3D:
-	var m: ToonMesh = ToonMesh.new()
-	var a: Vector3 = axis.normalized()
-	var side: Vector3 = Vector3.RIGHT if absf(a.dot(Vector3.RIGHT)) < 0.9 else Vector3.FORWARD
-	var u: Vector3 = a.cross(side).normalized()
-	var v: Vector3 = a.cross(u).normalized()
-	var blade: Vector3 = Vector3(radius * 2.0, radius * 0.012 + 0.04, radius * 0.07)
-	m.box(Vector3.ZERO, blade, ROTOR_COLOR, Basis(u, a, v))
-	m.box(Vector3.ZERO, blade, ROTOR_COLOR, Basis(v, a, -u))
-	m.sphere(Vector3.ZERO, radius * 0.06 + 0.12, HUB_COLOR)
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = node_name
-	mi.mesh = m.commit()
-	mi.position = at
-	mi.set_meta("axis", a)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi

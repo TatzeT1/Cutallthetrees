@@ -1,6 +1,6 @@
 # Rendering – Messwerte (M3, M5, M5.5)
 
-Stand: 2026-11-29 (M3 Teil D, Nachmessungen M5 Teil A und Teil B; **seit M5.5 freie Welt: aktuelle Werte im Abschnitt „M5.5 Teil 6 – Abnahme“ unten** (Gesamtmessung aller Szenarien), die Tabellen je Aufstiegsstufe sind historisch). Quelle: Ego-Benchmark (`kahlschlag -- --benchmark`,
+Stand: 2026-11-29 (M3 Teil D, Nachmessungen M5 Teil A und Teil B; **seit M5.5 freie Welt: aktuelle Werte im Abschnitt „M5.5b Teil 1 – Eigene Modelle“ unten (davor „M5.5 Teil 6 – Abnahme“)** (Gesamtmessung aller Szenarien), die Tabellen je Aufstiegsstufe sind historisch). Quelle: Ego-Benchmark (`kahlschlag -- --benchmark`,
 `src/world/ego_benchmark.gd`, Szenarien in `src/world/benchmark_run.gd`).
 
 ## Wie gemessen wurde
@@ -480,6 +480,57 @@ Nachmessung unter Xvfb/llvmpipe nach der Fix-Runde (1 s je Szenario, Grafik „H
 
 Schlimmster Fall unverändert `foot_start` mit 2,75 Mio. (Grenze 3,0 Mio.); die Screenshot-Suite
 liegt bei höchstens 2,51 Mio. je Bild.
+
+## M5.5b Teil 1 – Eigene Modelle (Bäume mit LOD-Kette, Fuhrpark, Crews, Werkzeuge, Gebäude)
+
+Nachmessung unter Xvfb/llvmpipe (1600 × 900, 1 s je Szenario, Grafik „Hoch“ außer
+`foot_start_low`; Dreiecke inkl. Schatten = sichtbar + Schatten):
+
+| Szenario | Dreiecke sichtbar | Schatten | Summe | Draw-Calls |
+|---|---:|---:|---:|---:|
+| `foot_start` | 1,83 Mio. | 0,81 Mio. | **2,64 Mio.** (vorher 2,75) | 661 (vorher 380) |
+| `foot_clearing` | 1,49 Mio. | 0,45 Mio. | 1,94 Mio. | 631 |
+| `front_crews_p10` | 1,06 Mio. | 0,29 Mio. | 1,35 Mio. | 383 |
+| `harvester_front` | 1,50 Mio. | 0,39 Mio. | 1,89 Mio. | 481 |
+| `dozer_front` | 1,21 Mio. | 0,45 Mio. | 1,65 Mio. | 398 |
+| `heli_front_p10` | 1,01 Mio. | 0 | 1,01 Mio. | 215 |
+| `base_fleet` (alle Fahrzeuge, Gebäude) | 0,72 Mio. | 0,01 Mio. | 0,73 Mio. | 177 |
+| `fly_1500m` | 0,67 Mio. | 0 | 0,67 Mio. | 63 |
+| `orbit` | 0,10 Mio. | 0 | 0,10 Mio. | 12 |
+| `foot_start_low` | 1,73 Mio. | 0 | 1,73 Mio. | 377 |
+
+Screenshot-Suite (Schnellmodus): teuerstes Bild `faellen_stumpf` mit 2,64 Mio. Dreiecken inkl.
+Schatten (vorher höchstens 2,51 Mio.); **alle Bilder unter 3 Mio.**
+
+Woher die Zahlen kommen:
+
+| Teil | Dreiecke je Instanz | Hinweis |
+|---|---:|---|
+| Nah-Bäume (bis 28 m) | 300 (Palme) … 3.094 (Urwaldriese), meist ~2.000 | vorher Quaternius 3.200–4.100 |
+| Mittel-Bäume (bis 110 m) | 107–206 | dieselbe Silhouette wie nah |
+| Fern-Bäume (110–360 m) | 46–54, **je Art ein eigenes Modell** | vorher ein gemeinsamer Kenney-Baum (50–60); Jungbaum nur bis 170 m |
+| Baumgruppen-Kachel nah | 8 × 46 = 368 | aus den Fern-Kronen, vorher Kenney-Kronen ≈ 1.200 |
+| Baumgruppen-Kachel fern | 2 × 46 = 92 | vorher prozeduraler Hügel (42); kostet zu Fuß ~0,1 Mio. mehr |
+| Stumpf / Stamm | 130–135 / 190 | |
+| Fuhrpark-Fahrzeug | 1.800 (Hubschrauber) … 4.000 (Frachtjet, Orbitalfähre) | Szenen mit Animation, Echtmaßstab |
+| Crew-Harvester + Rückezug | 5.492 + 4.344 | Rückezug hängt starr am Harvester |
+| Holz-Lkw (nächste 4 als Szene) | 4.400 | übrige als MultiMesh (gebacken, mit Ladung) |
+| Gebäude Basislager | 232 (Windsack) … 2.080 (Holzlager) | 8 Gebäude zusammen ≈ 9.300 |
+| Ego-Werkzeug | 460–1.912 | Motorsäge mit Animation |
+
+**Draw-Calls (Abweichung):** Zu Fuß im Wald steigen sie von ~380 auf ~660, weil jede der sechs
+Baumarten jetzt ihr eigenes Fern-Modell hat (sechs statt einem Fern-MultiMesh je Chunk, dazu eine
+sechste Art). Das ist der Preis für eine LOD-Kette ohne Stilbruch (Konzept 0b.8). Alle Aufrufe sind
+instanzierte MultiMeshes mit einer Fläche und demselben Shader; auf der Ziel-Hardware ist das
+billiger als die frühere Dreieckszahl. Die bisherige Leitlinie „400 Draw-Calls“ gilt zu Fuß nicht
+mehr; Ausweg, falls der Playtest Ruckler zeigt: Fern-MultiMeshes von 2 × 2 Chunks zusammenfassen
+oder die Grafik-Stufe „Niedrig“ (377 Draw-Calls). Aus der Höhe (ab Hubschrauber) bleiben es ≤ 215.
+
+**LOD-Kette:** Nah-, Mittel- und Fern-Modell jeder Art kommen aus derselben Blender-Familie
+(Test `test_tree_lod_chain_shares_style_and_size`), werden gleich normiert und mit demselben
+Shader gezeichnet (Paletten-Farbe je Vertex, Paletten-Tönung, Toon-Licht, Wind, Fall-Welle). Die
+Fern-Kacheln sind aus denselben Fern-Kronen gebaut. Screenshot-Reihe `baeume_20m`, `baeume_60m`,
+`baeume_150m`, `baeume_400m` in `build/screenshots/`.
 
 ## Export (Windows)
 

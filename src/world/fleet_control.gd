@@ -59,7 +59,7 @@ func _defs() -> Defs:
 ## Fuhrpark und Feldbüro aus dem Spielstand in die Welt übernehmen (jedes Bild der Synchronisation).
 func sync(st: GameState) -> void:
 	_update_office(st)
-	world.fleet_view.update_base(world.renderer.clear_radius)
+	world.fleet_view.update_base(world.renderer.clear_radius, st.felled)
 	world.fleet_view.sync(st, world.rig.vehicle_id)
 
 

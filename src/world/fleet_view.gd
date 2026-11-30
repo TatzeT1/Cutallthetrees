@@ -1,7 +1,8 @@
 class_name FleetView
 extends Node3D
 ## Fuhrpark in der Welt (M5.5 Teil 3, Konzept 2.2 und 2.4): abgestellte Fahrzeuge, das
-## Basislager am Ursprung (Parkplatz, Flugfeld, Windsack, Schild) und das Feldbüro
+## Basislager am Ursprung (Parkplatz, Flugfeld, Schild; seit M5.5b die Gebäude-Modelle aus
+## [BaseBuildings] samt Landeplätzen und Windsack) und das Feldbüro
 ## (Container, Fahne, kleines Flugfeld) an der Rodungsfront. Liest den Spielstand nur;
 ## Ein-/Aussteigen und Bewegung führt [GameWorld] mit [VehicleMotion].
 ##
@@ -15,7 +16,6 @@ const PARK_HEADING: float = 0.0
 ## Landeplätze der Schweber (Hubschrauber, Orbitalfähre) neben dem Parkplatz.
 const HELIPAD_START: Vector2 = Vector2(-66.0, 4.0)
 const HELIPAD_SPACING: float = 30.0
-const HELIPAD_COLOR: Color = Color(1.0, 0.8, 0.26)
 ## Das Basislager erscheint erst, wenn die Rodung dort angekommen ist (Rodungsradius in m):
 ## Parkplatz ab [constant PAD_MIN_RHO], Flugfeld ab [constant RUNWAY_MIN_RHO]. Vorher stünden
 ## Bäume darauf (der Wald ist eine Funktion von „gefällt“, das Lager rodet nichts).
@@ -25,6 +25,8 @@ const RUNWAY_MIN_RHO: float = 160.0
 const BASE_RUNWAY: Vector2 = Vector2(62.0, -10.0)
 const RUNWAY_LENGTH: float = 170.0
 const RUNWAY_WIDTH: float = 18.0
+## Abstand der Flügler-Plätze quer zur Bahn (m).
+const WING_SPACING: float = 42.0
 const OFFICE_RUNWAY_LENGTH: float = 130.0
 ## Abstand (m), in dem ein Flügler am Flugfeld landen kann (Taste E).
 const LANDING_RANGE: float = 900.0
@@ -38,6 +40,9 @@ const POLE_COLOR: Color = Color(0.3, 0.37, 0.56)
 var origin: WorldOrigin = WorldOrigin.new()
 var terrain: Terrain = null
 var defs: Defs = null
+
+## Gebäude des Basislagers (eigene Modelle, M5.5b).
+var buildings: BaseBuildings = null
 
 var _nodes: Dictionary[String, Node3D] = {}
 var _base_root: Node3D = null
@@ -55,19 +60,25 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	add_child(_base_root)
 	_base_root.add_child(_runway_node(BASE_RUNWAY, 0.0, RUNWAY_LENGTH, Vector2.ZERO))
 	_base_root.add_child(_pad_node())
-	_base_root.add_child(_windsock(BASE_RUNWAY + Vector2(RUNWAY_WIDTH * 0.5 + 6.0, 70.0)))
+	# Eigene Gebäude-Modelle (M5.5b): Baubüro, Hangar, Tankstelle, Holzlager, Wachturm,
+	# Landeplätze und Windsack.
+	buildings = BaseBuildings.new()
+	buildings.name = "Buildings"
+	_base_root.add_child(buildings)
+	buildings.build(terrain, BASE_RUNWAY + Vector2(RUNWAY_WIDTH * 0.5 + 6.0, 70.0))
 	_place_root(_base_root, Vector2.ZERO)
 
 
-## Teile des Basislagers je nach Rodungsradius [param rho] zeigen.
-func update_base(rho: float) -> void:
+## Teile des Basislagers je nach Rodungsradius [param rho] zeigen; das Holzlager füllt sich
+## mit [param felled] gefällten Bäumen.
+func update_base(rho: float, felled: float = 0.0) -> void:
 	var pad: Node3D = _base_root.get_node_or_null("ParkingPad") as Node3D
 	if pad != null:
 		pad.visible = rho >= PAD_MIN_RHO
-	for n: String in ["Runway", "Windsock"]:
-		var node: Node3D = _base_root.get_node_or_null(n) as Node3D
-		if node != null:
-			node.visible = rho >= RUNWAY_MIN_RHO
+	var runway: Node3D = _base_root.get_node_or_null("Runway") as Node3D
+	if runway != null:
+		runway.visible = rho >= RUNWAY_MIN_RHO
+	buildings.update(rho, felled)
 
 
 ## Stellt die besessenen Fahrzeuge an ihre Plätze; [param occupied] (das Fahrzeug des
@@ -100,7 +111,16 @@ func parked_or_default(state: GameState, id: String) -> PackedFloat64Array:
 func home_slot(id: String) -> PackedFloat64Array:
 	var v: DefsVehicles.VehicleDef = defs.get_vehicle(id) if defs != null else null
 	if v != null and v.controller == "wing":
-		var start: Vector2 = BASE_RUNWAY + Vector2(0.0, RUNWAY_LENGTH * 0.42)
+		# Flügler nebeneinander (Echtmaßstab, M5.5b: der Frachtjet hat 40 m Spannweite): der
+		# erste am Anfang der Bahn, die übrigen daneben auf dem Vorfeld.
+		var w: int = 0
+		if defs != null:
+			for d: DefsVehicles.VehicleDef in defs.vehicles:
+				if d.id == id:
+					break
+				if d.controller == "wing":
+					w += 1
+		var start: Vector2 = BASE_RUNWAY + Vector2(WING_SPACING * float(w), RUNWAY_LENGTH * 0.42)
 		return PackedFloat64Array([start.x, start.y, 0.0])
 	var hover: bool = v != null and v.controller == "hover"
 	var i: int = 0
@@ -199,11 +219,12 @@ func shift_origin(delta: Vector3) -> void:
 		_place_root(_office_root, Vector2(_office.x, _office.y))
 
 
-## Rotor und Propeller abgestellter Fahrzeuge stehen still; das eigene Fahrzeug ist
-## unsichtbar (Cockpit). Für Screenshots von außen dreht [method spin_all] die Rotoren.
-func spin_all(angle: float) -> void:
-	for n: Node3D in _nodes.values():
-		VehicleModels.spin(n, angle)
+## Abgestellte Fahrzeuge zeigen ihre Ruhe-Animation; das eigene Fahrzeug ist unsichtbar
+## (Cockpit). Für Screenshots von außen schaltet [method run_all] auf die Bewegungs-
+## Animationen (Räder, Rotoren, Propeller, Triebwerke).
+func run_all(on: bool = true) -> void:
+	for id: String in _nodes:
+		VehicleModels.run(_nodes[id], id, on)
 
 
 func _local(wx: float, wz: float) -> Vector3:
@@ -270,13 +291,6 @@ func _pad_node() -> MeshInstance3D:
 	for i: int in 4:
 		var x: float = c.x - size.x * 0.5 + PARK_SPACING * (float(i) + 0.2)
 		m.box(_v(Vector2(x, c.y), 0.07), Vector3(0.3, 0.02, size.y * 0.8), RUNWAY_MARK)
-	for k: int in 2:
-		var hp: Vector2 = HELIPAD_START + Vector2(-HELIPAD_SPACING * float(k), 0.0)
-		m.box(_v(hp, 0.03), Vector3(22.0, 0.06, 22.0), PAD_COLOR)
-		m.ring(_v(hp, 0.0), Vector3.UP, 8.0, 0.35, HELIPAD_COLOR, 32, 4)
-		m.box(_v(hp + Vector2(-2.2, 0.0), 0.09), Vector3(0.9, 0.02, 6.0), RUNWAY_MARK)
-		m.box(_v(hp + Vector2(2.2, 0.0), 0.09), Vector3(0.9, 0.02, 6.0), RUNWAY_MARK)
-		m.box(_v(hp, 0.09), Vector3(4.4, 0.02, 0.9), RUNWAY_MARK)
 	var sign_at: Vector2 = c + Vector2(size.x * 0.5 + 2.0, -size.y * 0.5)
 	m.tube(_v(sign_at, 0.0), _v(sign_at, 2.6), 0.08, 0.08, 6, POLE_COLOR)
 	m.bevel_box(_v(sign_at, 2.9), Vector3(2.6, 1.0, 0.16), 0.08, SIGN_COLOR)
@@ -285,21 +299,6 @@ func _pad_node() -> MeshInstance3D:
 	mi.name = "ParkingPad"
 	mi.mesh = m.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
-
-
-## Windsack am Flugfeld (Mast mit rot-weißem Schlauch).
-func _windsock(at: Vector2) -> MeshInstance3D:
-	var m: ToonMesh = ToonMesh.new()
-	var base: Vector3 = _v(at, 0.0)
-	m.tube(base, base + Vector3(0.0, 6.0, 0.0), 0.09, 0.07, 6, POLE_COLOR)
-	for i: int in 4:
-		var col: Color = Color(0.97, 0.44, 0.36) if i % 2 == 0 else RUNWAY_MARK
-		var a: Vector3 = base + Vector3(0.2 + 0.7 * i, 5.8 - 0.08 * i, 0.0)
-		m.tube(a, a + Vector3(0.7, -0.08, 0.0), 0.42 - 0.06 * i, 0.36 - 0.06 * i, 8, col)
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = "Windsock"
-	mi.mesh = m.commit()
 	return mi
 
 

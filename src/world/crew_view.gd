@@ -89,7 +89,8 @@ var _laser_mm: MultiMeshInstance3D
 var _glitter: Array[CPUParticles3D] = []
 var _blockade_node: Node3D
 var _notch_mesh: ArrayMesh
-var _dozer_mesh: Mesh
+var _trucks: CrewMachines.Trucks
+var _dt_road: float = 0.0
 var _spokes: PackedFloat64Array = PackedFloat64Array()
 ## Nach [method reset]: Mitglieder an die (neu bestimmten) Stellen setzen.
 var _respawn: bool = false
@@ -145,7 +146,7 @@ func setup(
 	pattern = p_streamer.cells.pattern
 	_spokes = pattern.spoke_angles
 	_notch_mesh = CrewProps.notch_mesh()
-	_dozer_mesh = AssetMeshes.mesh_for("extra_bulldozer")
+	_trucks = CrewMachines.Trucks.new(self)
 	_truck_mm = CrewProps.make_mm(self, "Trucks", AssetMeshes.mesh_for("extra_timber_truck"), 12)
 	_convoy_mm = CrewProps.make_mm(self, "Convoy", AssetMeshes.mesh_for("extra_pickup"), 20)
 	_drone_mm = CrewProps.make_mm(self, "DronesFar", AssetMeshes.mesh_for("crew_drone"), 40)
@@ -298,7 +299,7 @@ func visible_triangles() -> int:
 		if mmi.visible:
 			var tris: int = AssetMeshes.triangle_count(mmi.multimesh.mesh)
 			total += tris * mmi.multimesh.visible_instance_count
-	return total
+	return total + _trucks.triangles()
 
 
 func _process(delta: float) -> void:
@@ -544,7 +545,7 @@ func _hold(t: ForestCells.TreeInfo, m: Member) -> Held:
 
 func _update_notch(h: Held, toward: Vector3) -> void:
 	var s: float = h.info.scale
-	var r: float = ForestCells.TRUNK_RADIUS * s
+	var r: float = h.info.trunk_radius()
 	h.notch.visible = h.progress > 0.01
 	var yaw: float = atan2(toward.x, toward.z)
 	var depth: float = lerpf(0.25, 1.0, h.progress)
@@ -710,24 +711,19 @@ func _place_vehicle(m: Member, dt: float) -> void:
 	m.node.transform = Transform3D(
 		tilt * b * Basis.from_scale(m.node.scale), _local(q.x, _ground(q), q.y)
 	)
+	# Eigene Modelle (M5.5b): Harvester mit Rückezug, Bulldozer mit Schild (0c.5).
+	var near: bool = m.dist < CrewMachines.ANIM_RANGE
 	if m.unit.kind == CrewPlan.Kind.HARVESTER:
-		var anim: String = "Idle"
-		match m.task.state:
-			CrewTask.State.WALK:
-				anim = "Drive"
-			CrewTask.State.SETUP:
-				anim = "Reach"
-			CrewTask.State.WORK:
-				anim = "Grab" if m.task.cycles == 0 else "Cut"
-			CrewTask.State.FELL:
-				anim = "Lift"
-		CrewFigures.play(m.node, anim)
-		if m.dist < CrewPlan.FIGURE_RANGE:
+		CrewMachines.animate_harvester(m.node, m.task.state, m.task.cycles, dt, near)
+	elif m.unit.kind == CrewPlan.Kind.BULLDOZER:
+		CrewFigures.play(m.node, CrewMachines.bulldozer_anim(m.task.state))
+		if near:
 			CrewFigures.advance(m.node, dt)
 
 
 ## Holz-Lkw (P4) und Kolonnen (P6) auf den zwei Hauptstraßen nächst dem Spieler.
-func _update_road(_dt: float) -> void:
+func _update_road(dt: float) -> void:
+	_dt_road = dt
 	var nt: int = 0
 	var nc: int = 0
 	for u: CrewPlan.Unit in units:
@@ -735,14 +731,22 @@ func _update_road(_dt: float) -> void:
 			nt += 1
 		elif u.kind == CrewPlan.Kind.CONVOY:
 			nc += 1
-	_fill_mm(_truck_mm, _road_transforms(nt, 0.0))
-	_fill_mm(_convoy_mm, _road_transforms(nc, 0.37))
+	var loaded: Array[bool] = []
+	var trucks: Array[Transform3D] = _road_transforms(nt, 0.0, loaded)
+	# Die nächsten Lkw als animierte Szenen (Räder, Ladung auf dem Rückweg), der Rest als
+	# MultiMesh (M5.5b).
+	var shown: int = _trucks.show(trucks, loaded, _dt_road)
+	_fill_mm(_truck_mm, trucks.slice(shown))
+	_fill_mm(_convoy_mm, _road_transforms(nc, 0.37, []))
 
 
-func _road_transforms(n: int, phase0: float) -> Array[Transform3D]:
+## Straßen-Fahrzeuge nach Entfernung zum Spieler (nächste zuerst); [param loaded] bekommt je
+## Eintrag, ob der Lkw auf dem Rückweg ist (beladen).
+func _road_transforms(n: int, phase0: float, loaded: Array[bool]) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	if n <= 0 or _spokes.is_empty() or not (rho > 0.0) or is_inf(rho):
 		return out
+	var dists: Array[float] = []
 	var spoke: float = CrewPlan.nearest_spoke(pattern, _player_w.x, _player_w.y)
 	for i: int in n:
 		var phase: float = fposmod(phase0 + float(i) / float(n), 1.0)
@@ -751,7 +755,13 @@ func _road_transforms(n: int, phase0: float) -> Array[Transform3D]:
 		if w.distance_to(_player_w) > CrewPlan.MACHINE_RANGE:
 			continue
 		var y: float = _ground(w)
-		out.append(Transform3D(Basis(Vector3.UP, pose.z), _local(w.x, y, w.y)))
+		var k: int = 0
+		var dd: float = w.distance_to(_player_w)
+		while k < dists.size() and dists[k] <= dd:
+			k += 1
+		dists.insert(k, dd)
+		out.insert(k, Transform3D(Basis(Vector3.UP, pose.z), _local(w.x, y, w.y)))
+		loaded.insert(k, i % 2 != 0)
 	return out
 
 
@@ -827,15 +837,14 @@ func _new_member(u: CrewPlan.Unit) -> Member:
 			m.node = CrewFigures.mech(u.index)
 		CrewPlan.Kind.HARVESTER:
 			m.node = CrewFigures.machine(CrewFigures.HARVESTER, 1.0, "extra_harvester")
+			CrewMachines.attach_forwarder(m.node)
 		CrewPlan.Kind.DRONE:
 			if u.index < DRONE_SCENES:
 				m.node = CrewFigures.machine(
 					CrewFigures.DRONE, CrewFigures.DRONE_SCALE, "crew_drone"
 				)
 		CrewPlan.Kind.BULLDOZER:
-			var mi: MeshInstance3D = MeshInstance3D.new()
-			mi.mesh = _dozer_mesh
-			m.node = mi
+			m.node = CrewFigures.machine(CrewMachines.BULLDOZER, 1.0, "extra_bulldozer")
 		_:
 			if CrewPlan.is_skeletal(u.kind):
 				m.node = CrewFigures.human(u.kind, m.variant)
@@ -879,7 +888,7 @@ func _obstacles_at(p: Vector2, kind: CrewPlan.Kind) -> PackedVector3Array:
 	for t: ForestCells.TreeInfo in streamer.cells.trees_in_radius(
 		p.x, p.y, OBSTACLE_RADIUS, standing
 	):
-		out.append(Vector3(t.wx, t.wz, PlayerMotion.trunk_radius(t.scale)))
+		out.append(Vector3(t.wx, t.wz, t.trunk_radius()))
 	return out
 
 

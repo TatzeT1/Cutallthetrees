@@ -2,15 +2,21 @@ class_name ClumpMeshes
 extends RefCounted
 ## Meshes der Baumgruppen-Kacheln (Plan 3.4 ab Stufe 3), Einheitskachel 1 × 1 (die Instanz
 ## skaliert auf die Kachelgröße):
-## - [method near_clump]: mehrere Kronen aus dem Kenney Nature Kit (Rollen `clump_crowns`
-##   der [AssetMap]) dicht an dicht, je Krone eine Laubfarbe der Regenwald-Palette, selten
-##   eine blühende Krone. Ein Mesh, eine Fläche, Vertex-Farben.
-## - [method far_clump]: Fern-Stufe als gewellter Kronendach-Hügel (prozedural, gleicher
-##   Low-Poly-Stil, ~40 Dreiecke), weil die Pakete keine Gruppen-Impostoren enthalten.
+## - [method near_clump]: mehrere Kronen aus den Fern-Modellen der eigenen Regenwald-Bäume
+##   (Rollen `clump_crowns` der [AssetMap], seit M5.5b; vorher Kenney Nature Kit) dicht an
+##   dicht, je Krone eine Laubfarbe (Paletten-Tönung, Blüten trägt die Blütenkrone). Ein
+##   Mesh, eine Fläche, Vertex-Farben.
+## - [method far_clump]: Fern-Stufe aus zwei Fern-Kronen derselben Bäume (seit M5.5b; vorher
+##   ein prozeduraler Hügel, der jetzt nur noch als Rückfall dient, [method hill_clump]).
 ## Höhen in Einheiten der Kachel: Kronen 0,55–1,0 (bei 24-m-Kacheln 13–24 m).
 
 const NEAR_CROWNS: int = 8
 const SEED: int = 7713
+## Kronen der Fern-Kachel (M5.5b): Rolle, Mitte x, Mitte z, Breite, Höhe (Kachel = 1).
+const FAR_CROWNS: Array[Array] = [
+	["clump_crown_b", 0.08, 0.1, 1.0, 1.25],
+	["clump_crown_a", -0.24, -0.22, 0.62, 1.05],
+]
 
 
 ## Kronen-Gruppe aus den Paket-Bäumen.
@@ -35,10 +41,27 @@ static func near_clump(map: AssetMap = null) -> ArrayMesh:
 		if crown == null:
 			continue
 		var tint: Color = m.leaf_tints[rng.randi() % m.leaf_tints.size()]
-		if rng.randf() < 0.12 and not m.bloom_tints.is_empty():
+		var palette_tint: bool = m.role(role_name).tint == "palette"
+		if palette_tint:
+			# Eigene Bäume (M5.5b): Faktor relativ zur Bezugsfarbe, Blüten trägt die Blütenkrone.
+			var k: float = 0.5  # wie TINT_STRENGTH im Shader
+			tint = Color(
+				lerpf(1.0, tint.r / m.tint_ref.r, k),
+				lerpf(1.0, tint.g / m.tint_ref.g, k),
+				lerpf(1.0, tint.b / m.tint_ref.b, k),
+				-1.0
+			)
+		elif rng.randf() < 0.12 and not m.bloom_tints.is_empty():
 			tint = m.bloom_tints[rng.randi() % m.bloom_tints.size()]
 		var h: float = rng.randf_range(0.55, 1.0)
-		var w: float = rng.randf_range(0.42, 0.58)
+		# Eigene Kronen (M5.5b) behalten ihr Seitenverhältnis (Rollenbreite = Breite/Höhe).
+		var w: float = (
+			h * rng.randf_range(0.6, 0.75) if palette_tint else rng.randf_range(0.42, 0.58)
+		)
+		if palette_tint:
+			# Kronenbreite höchstens wie früher (0,58 Kachel), damit die Kachel nicht über ihren
+			# Rand in die Einzelbaum-Zone ragt (Konzept 0c.10).
+			w = minf(w, 0.58 / maxf(m.role(role_name).width_m, 0.1))
 		var off: Vector2 = (
 			slots[i] + Vector2(rng.randf_range(-0.06, 0.06), rng.randf_range(-0.06, 0.06))
 		)
@@ -50,8 +73,49 @@ static func near_clump(map: AssetMap = null) -> ArrayMesh:
 	return _commit(verts, normals, colors, idx)
 
 
+## Fern-Stufe der Kacheln (M5.5b): zwei Kronen aus den Fern-Modellen der eigenen Bäume
+## ([constant FAR_CROWNS]: Rolle, Mitte x/z, Breite, Höhe; ~92 Dreiecke) dicht über der
+## Kachel, Stämme größtenteils unter dem Boden – dieselbe Formensprache wie die Fern-Bäume
+## davor statt des früheren Hügels. Fehlt eine Rolle (Tests mit Minimal-Karte), bleibt der
+## prozedurale Hügel ([method hill_clump]).
+static func far_clump(map: AssetMap = null) -> ArrayMesh:
+	var m: AssetMap = map if map != null else AssetMap.shared()
+	for spec: Array in FAR_CROWNS:
+		var rn: String = spec[0]
+		if not m.has_role(rn) or m.role(rn).tint != "palette":
+			return hill_clump(m.leaf_tints)
+	var verts: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var colors: PackedColorArray = PackedColorArray()
+	var idx: PackedInt32Array = PackedInt32Array()
+	var i: int = 0
+	for spec: Array in FAR_CROWNS:
+		var crown: ArrayMesh = AssetMeshes.mesh_for(str(spec[0]), m)
+		var aabb: AABB = crown.get_aabb()
+		var cx: float = spec[1]
+		var cz: float = spec[2]
+		var cw: float = spec[3]
+		var h: float = spec[4]
+		var k: float = cw / maxf(maxf(aabb.size.x, aabb.size.z), 1e-3)
+		# Krone beginnt bei ~55 % der Modellhöhe: so weit absenken, dass sie bei ~25 % der
+		# Kachelhöhe ansetzt.
+		var xf: Transform3D = Transform3D(
+			Basis(Vector3.UP, 1.3 * i).scaled(Vector3(k, h, k)), Vector3(cx, 0.25 - 0.55 * h, cz)
+		)
+		var tint: Color = m.leaf_tints[(i * 2 + 1) % m.leaf_tints.size()]
+		var f: Color = Color(
+			lerpf(1.0, tint.r / m.tint_ref.r, 0.5),
+			lerpf(1.0, tint.g / m.tint_ref.g, 0.5),
+			lerpf(1.0, tint.b / m.tint_ref.b, 0.5),
+			-1.0
+		)
+		_append(crown, xf, f, verts, normals, colors, idx)
+		i += 1
+	return _commit(verts, normals, colors, idx)
+
+
 ## Gewellter Kronendach-Hügel: 4 × 4 Gitter oben, Rand nach unten gezogen.
-static func far_clump(palette: Array[Color] = []) -> ArrayMesh:
+static func hill_clump(palette: Array[Color] = []) -> ArrayMesh:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = SEED + 1
 	var pal: Array[Color] = palette
@@ -146,6 +210,15 @@ static func _append(
 		verts.append(xf * pv[i])
 		normals.append((nb * pn[i]).normalized())
 		var c: Color = pc[i]
+		if tint.a < 0.0:
+			# Paletten-Tönung (Alpha −1): tönbare Texel (Vertex-Alpha 1) mal Faktor.
+			# Die Kachel-Instanz tönt das Laub zusätzlich leicht (Alpha bleibt).
+			var k: Color = c
+			if c.a > 0.5:
+				k = Color(minf(c.r * tint.r, 1.0), minf(c.g * tint.g, 1.0), minf(c.b * tint.b, 1.0))
+			k.a = c.a
+			colors.append(k)
+			continue
 		# Laub ist in der Rolle weiß gebacken und bekommt die Kronenfarbe; Holz bleibt.
 		colors.append(tint if c.r > 0.95 and c.g > 0.95 and c.b > 0.95 else c)
 	for i: int in pi:
