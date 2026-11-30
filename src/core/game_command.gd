@@ -74,6 +74,8 @@ const DEBUG_ACTIONS: PackedStringArray = [
 	"stock_producers",
 	"factory_models",
 	"factory_clear",
+	"factory_stress",
+	"factory_remove",
 ]
 ## Größte Werks-Koordinate in Befehlen (Felder; das Gelände ist höchstens 128 Felder groß).
 const MAX_FACTORY_CELL: int = 4096
