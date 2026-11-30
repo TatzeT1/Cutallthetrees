@@ -93,6 +93,8 @@ var fleet: FleetControl = null
 var crews: CrewView = null
 ## Handholz in der Welt (M5.7 Teil 2).
 var logs: HandLogView = null
+## Das Werk in der Welt (M5.7 Teil 3).
+var factory: FactoryView = null
 ## false: keine Aufnahme/Abgabe ohne Taste (Screenshots stellen Zustände fest ein).
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
@@ -171,6 +173,10 @@ func _ready() -> void:
 	crews = CrewView.new()
 	add_child(crews)
 	crews.setup(origin, renderer.terrain, renderer.streamer, effects)
+	factory = FactoryView.new()
+	add_child(factory)
+	factory.build(GameManager.defs, origin, renderer.terrain)
+	factory.crews = crews
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)
@@ -251,6 +257,7 @@ func _sync_now(jump: bool) -> void:
 	fleet.sync(session.state)
 	report_body()
 	_sync_logs(session)
+	factory.sync(session, renderer.pattern, renderer.clear_radius, renderer.conc)
 
 
 ## Meldet den eigenen Körper in Weltkoordinaten an den Core (Befehl `body`, im Fahrzeug mit
@@ -394,13 +401,14 @@ func debug_action(action: String) -> void:
 
 ## Wände im Umkreis [param r] um [param center] (lokal) als [WallBoxes]-Liste: Gebäude des
 ## Basislagers und der Siedlung, Händlerstand, geparkte Fahrzeuge (Playtest-Rückmeldung
-## 2026-11-30). Die Liste entsteht höchstens einmal je Bild.
+## 2026-11-30), Werks-Maschinen, Kraftwerke, Werkszaun (M5.7 Teil 3); einmal je Bild.
 func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 	var frame: int = Engine.get_process_frames()
 	if frame != _walls_frame:
 		_walls_frame = frame
 		_walls_cache = fleet_view.walls(self)
 		var tw: PackedFloat32Array = logs.trader_walls()
+		tw.append_array(factory.walls())
 		for i: int in WallBoxes.count(tw):
 			var o: int = i * WallBoxes.STRIDE
 			var c: Vector3 = origin.to_local(tw[o], 0.0, tw[o + 1])
@@ -494,6 +502,7 @@ func _shift_all(delta: Vector3) -> void:
 	extras.shift_origin(delta)
 	fleet_view.shift_origin(delta)
 	logs.shift_origin(delta)
+	factory.shift_origin(delta)
 	_walls_frame = -1
 	crews.shift_origin(delta)
 	chop.shift_origin(delta)

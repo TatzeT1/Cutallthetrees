@@ -285,6 +285,59 @@ static func road_pose(spoke: float, rho: float, t: float, phase: float, outbound
 	return Vector3(p.x, p.y, atan2(-heading_dir.x, -heading_dir.y))
 
 
+## Strecke der Holz-Lkw (M5.7 Teil 3, `docs/HOLZWIRTSCHAFT.md` 7.4) als Punktfolge (Welt-x/z):
+## Gibt es Holzannahmen ([param depots], [FactoryVisual.intake_points]), beginnt sie an der
+## Annahme, die dem Straßenanfang am nächsten liegt, und führt über das Werkstor [param gate] auf
+## die Hauptstraße [param spoke] bis zur Front; sonst wie [method road_pose] vom Lager zur Front.
+static func truck_route(
+	spoke: float, rho: float, depots: PackedVector2Array, gate: Vector2
+) -> PackedVector2Array:
+	var r0: float = maxf(rho * ROAD_FROM, ROAD_MIN_M)
+	var r1: float = maxf(minf(rho * ROAD_TO, r0 + ROAD_MAX_SPAN_M), r0 + 10.0)
+	var dir: Vector2 = Vector2(cos(spoke), sin(spoke))
+	var out: PackedVector2Array = []
+	if not depots.is_empty():
+		var start: Vector2 = dir * r0
+		var best: Vector2 = depots[0]
+		for d: Vector2 in depots:
+			if d.distance_squared_to(start) < best.distance_squared_to(start):
+				best = d
+		out.append(best)
+		out.append(gate)
+	out.append(dir * r0)
+	out.append(dir * r1)
+	return out
+
+
+## Lkw auf der Strecke [param route] ([method truck_route]) zur Zeit [param t]: Position (x, z)
+## und Kurs (rad, wie rotation.y). Pendelt mit [constant TRUCK_SPEED] vom ersten zum letzten
+## Punkt und zurück; [param phase] und [param outbound] wie bei [method road_pose].
+static func route_pose(
+	route: PackedVector2Array, t: float, phase: float, outbound: bool
+) -> Vector3:
+	if route.size() < 2:
+		return Vector3(route[0].x, route[0].y, 0.0) if route.size() == 1 else Vector3.ZERO
+	var total: float = 0.0
+	for k: int in route.size() - 1:
+		total += route[k].distance_to(route[k + 1])
+	total = maxf(total, 1.0)
+	var u: float = fposmod(t / (2.0 * total / TRUCK_SPEED) + phase, 1.0)
+	var going_out: bool = u < 0.5
+	var along: float = total * ((u * 2.0) if going_out else (2.0 - u * 2.0))
+	var k: int = 0
+	while k < route.size() - 2 and along > route[k].distance_to(route[k + 1]):
+		along -= route[k].distance_to(route[k + 1])
+		k += 1
+	var seg: Vector2 = route[k + 1] - route[k]
+	var dir: Vector2 = seg.normalized() if seg.length() > 1e-6 else Vector2(1.0, 0.0)
+	var side: Vector2 = (
+		Vector2(-dir.y, dir.x) * (LANE_OFFSET if going_out == outbound else -LANE_OFFSET)
+	)
+	var p: Vector2 = route[k] + dir * minf(along, seg.length()) + side
+	var heading_dir: Vector2 = dir if going_out else -dir
+	return Vector3(p.x, p.y, atan2(-heading_dir.x, -heading_dir.y))
+
+
 ## Hauptstraße (Winkel), die dem Spieler bei ([param px], [param pz]) am nächsten liegt.
 static func nearest_spoke(pattern: ClearingPattern, px: float, pz: float) -> float:
 	if pattern == null or pattern.spoke_angles.is_empty():

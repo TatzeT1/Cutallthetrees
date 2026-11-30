@@ -19,7 +19,7 @@ extends Node
 ##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget] [--hand=<art>[:<zahl>]] [--hit=<s>]
 ## --hit: einmal auf den Baum vor der Kamera schlagen, Treffer-Effekt bei <s> anhalten.
 ## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
-##   truck:<n>, wall:<gebäude>.
+##   truck:<n>, wall:<gebäude>; --werk=<art>: Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]).
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
 ##   --checkpoint rückt es den Checkpoint auf diesen Wert vor.
 ## --stage: Maßstabsstufe (1-basiert) bei so viel Prozent sichtbar gefälltem Anteil
@@ -280,6 +280,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_watch = arg.get_slice("=", 1).split(",")
 		elif arg.begins_with("--hand="):
 			_hand = arg.substr(7)
+		elif arg.begins_with("--werk="):
+			_hand = "werk:" + arg.substr(7)
 		elif arg.begins_with("--crew-fall="):
 			_crew_fall = arg.get_slice("=", 1).to_float()
 		elif arg == "--fleet=all":
