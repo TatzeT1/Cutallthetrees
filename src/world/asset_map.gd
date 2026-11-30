@@ -9,11 +9,12 @@ extends RefCounted
 ## - `palette`: Name -> "#RRGGBB"
 ## - `roles`: Name -> {model, mode (textured|baked|scene), height_m, width_m,
 ##   max_triangles, recolor?}; height_m/width_m sind für textured/baked Pflicht.
-## - `tree_variants`: [{id, near, mid, weight, stretch: [min, max], bloom}] (`bloom`: darf
+## - `tree_variants`: [{id, near, mid, far, weight, stretch: [min, max], bloom}] (`bloom`: darf
 ##   blühen, d. h. eine Blütenfarbe statt Laubfarbe bekommen; Standard false)
 ## - `leaf_tints`, `bloom_tints`: Palettennamen (Instanzfarben)
 ## - `stumps`: Rollen; `undergrowth`, `clump_crowns`: [{role, weight}]
 ## - `rocks` (optional, M5.5 Teil 2): Rollen der Steine – erst Felsbrocken, dann kleiner Stein
+## - Rollen optional mit `tint: "palette"` (M5.5b: grüne Paletten-Texel tönbar, nur baked)
 ## - Rollen optional mit `sway` (Wind, m an der Spitze) bzw. `animation` (nur `scene`)
 ## - `fleeing_animals`: [{role, weight, speed_mps}] (M3 Teil C, Szenen mit Animation)
 ## - `machine_extras`: [{id, producer, roles | procedural, stages: [von, bis] (1-basiert),
@@ -33,6 +34,7 @@ const ROLE_FIELDS: PackedStringArray = [
 	"sway",
 	"animation",
 	"yaw_deg",
+	"tint",
 ]
 const TOP_FIELDS: PackedStringArray = [
 	"version",
@@ -66,6 +68,9 @@ var undergrowth: Array[Weighted] = []
 var clump_crowns: Array[Weighted] = []
 var fleeing_animals: Array[Animal] = []
 var machine_extras: Array[MachineExtras.Kind] = []
+## Bezugsfarbe der Paletten-Tönung (M5.5b): Mittel der Laubfarben. Die Instanzfarbe wirkt als
+## Faktor Instanzfarbe / tint_ref auf die grünen Paletten-Texel.
+var tint_ref: Color = Color.WHITE
 
 
 ## Ein Modell mit Normierung.
@@ -87,6 +92,10 @@ class Role:
 	## (Godot-Vorwärts, Konzept Freie Welt 0c.4). Wird beim Backen eingerechnet bzw. bei
 	## Szenen-Rollen auf die Instanz gelegt, damit alle Nutzer dieselbe Konvention sehen.
 	var yaw_deg: float = 0.0
+	## Tönung (M5.5b, eigene Modelle mit Paletten-Textur): "palette" = grüne Texel der Palette
+	## (Laub, Moos, Lianen) nehmen die Instanzfarbe relativ zu [member AssetMap.tint_ref] an;
+	## "" = nur weiß umgefärbte Flächen sind tönbar (Paket-Modelle).
+	var tint: String = ""
 
 
 ## Baumart der Einzelbäume: Nah- und Mittel-Modell, Häufigkeit, Streckung in der Höhe.
@@ -95,6 +104,8 @@ class TreeVariant:
 	var id: String = ""
 	var near: String = ""
 	var mid: String = ""
+	## Fern-Modell derselben Art (M5.5b, gleiche Silhouette wie Nah/Mittel).
+	var far: String = ""
 	var weight: float = 1.0
 	var stretch_min: float = 1.0
 	var stretch_max: float = 1.0
@@ -194,6 +205,17 @@ func variant_weights() -> PackedFloat32Array:
 	return out
 
 
+## Mittelwert der Farben (weiß bei leerer Liste).
+static func mean_color(colors: Array[Color]) -> Color:
+	if colors.is_empty():
+		return Color.WHITE
+	var sum: Vector3 = Vector3.ZERO
+	for c: Color in colors:
+		sum += Vector3(c.r, c.g, c.b)
+	sum /= float(colors.size())
+	return Color(sum.x, sum.y, sum.z)
+
+
 static func weights_of(list: Array[Weighted]) -> PackedFloat32Array:
 	var out: PackedFloat32Array = []
 	for w: Weighted in list:
@@ -237,6 +259,7 @@ func _parse(data: Dictionary) -> void:
 		_err("roles", "fehlt oder ist leer")
 	_parse_variants(data.get("tree_variants", null))
 	leaf_tints = _colors(data.get("leaf_tints", null), "leaf_tints")
+	tint_ref = mean_color(leaf_tints)
 	bloom_tints = _colors(data.get("bloom_tints", null), "bloom_tints")
 	var st: Variant = data.get("stumps", null)
 	if st is Array and not (st as Array).is_empty():
@@ -286,6 +309,9 @@ func _parse_role(key: String, e: Dictionary) -> void:
 			r.yaw_deg = float(str(yaw).to_float())
 		else:
 			_err(p + ".yaw_deg", "muss eine Zahl sein")
+	r.tint = str(e.get("tint", ""))
+	if r.tint != "" and (r.tint != "palette" or r.mode != "baked"):
+		_err(p + ".tint", "nur 'palette' bei mode 'baked'")
 	r.animation = str(e.get("animation", ""))
 	if e.has("animation") and r.mode != "scene":
 		_err(p + ".animation", "nur bei mode 'scene'")
@@ -315,13 +341,15 @@ func _parse_variants(v: Variant) -> void:
 			_err(p, "muss ein Objekt sein")
 			continue
 		var d: Dictionary = e
-		_unknown(d, ["id", "near", "mid", "weight", "stretch", "bloom"], p)
+		_unknown(d, ["id", "near", "mid", "far", "weight", "stretch", "bloom"], p)
 		var tv: TreeVariant = TreeVariant.new()
 		tv.id = str(d.get("id", ""))
 		tv.near = str(d.get("near", ""))
 		tv.mid = str(d.get("mid", ""))
 		_require_role(tv.near, p + ".near")
 		_require_role(tv.mid, p + ".mid")
+		tv.far = str(d.get("far", ""))
+		_require_role(tv.far, p + ".far")
 		tv.weight = _num(d, "weight", p, true, 1.0)
 		var s: Variant = d.get("stretch", null)
 		if s is Array and (s as Array).size() == 2:

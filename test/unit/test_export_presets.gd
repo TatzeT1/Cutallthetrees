@@ -109,7 +109,11 @@ func test_presets_keep_crew_models() -> void:
 		CrewFigures.WORKER_FEMALE,
 		CrewFigures.SUIT_MALE,
 		CrewFigures.SUIT_FEMALE,
-		"res://assets/vendor/polypizza/drone_NateGazzard_CC-BY.glb",
+		CrewFigures.HARVESTER,
+		CrewFigures.DRONE,
+		CrewMachines.BULLDOZER,
+		CrewMachines.FORWARDER,
+		CrewMachines.LOGGING_TRUCK,
 	]
 	models.append_array(CrewFigures.MECHS)
 	for m: String in models:
@@ -147,5 +151,41 @@ func test_presets_keep_ui_art() -> void:
 			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
 		for unused: String in [
 			"res://assets/ui/factory_icons/item_log.png", "res://assets/ui/backgrounds/title_bg.jpg"
+		]:
+			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
+
+
+## M5.5b: Die eigenen Modelle des Users (Bäume, Fahrzeuge, Maschinen, Werkzeuge, Gebäude) sind im
+## Export, die noch ungenutzten Sets (Werkssiedlung, Bausets) und die ersetzten Paket-Modelle
+## (poly.pizza-Fahrzeuge, Kenney-/Quaternius-Bäume) nicht.
+func test_presets_keep_own_models_and_drop_replaced() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK)
+	var needed: Dictionary[String, bool] = {}
+	for m: String in [
+		ToolModels.AXE_BASIC,
+		ToolModels.AXE_STEEL,
+		ToolModels.CHAINSAW,
+		ToolModels.TABLET,
+		BaseBuildings.DIR + "log_yard.glb",
+		BaseBuildings.DIR + "garage_hangar.glb",
+		BaseBuildings.DIR + "windsock.glb",
+		"res://assets/models/trees/tree_emergent_far.glb",
+		"res://assets/models/aircraft/helicopter.glb",
+		"res://assets/models/spacecraft/orbital_shuttle.glb",
+	]:
+		_with_dependencies(m, needed)
+	for section: String in cfg.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var filters: PackedStringArray = _filters(cfg, section)
+		for path: String in needed:
+			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
+		for unused: String in [
+			"res://assets/models/town/town_admin.glb",
+			"res://assets/models/build/house/house_wall.glb",
+			"res://assets/vendor/polypizza/helicopter_PolyByGoogle_CC-BY.glb",
+			"res://assets/vendor/kenney_nature/tree_fat.glb",
+			"res://assets/vendor/quaternius_nature/CommonTree_5.gltf",
 		]:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])

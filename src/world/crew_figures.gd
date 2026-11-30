@@ -377,5 +377,5 @@ static func _log() -> Node3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	var mesh: Mesh = AssetMeshes.mesh_for("log")
 	mi.mesh = mesh
-	mi.scale = Vector3(0.45, 0.6, 0.6)
+	mi.scale = Vector3(0.23, 0.35, 0.35)
 	return mi

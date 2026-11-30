@@ -4,6 +4,7 @@
 /android/
 # Build output
 build/
+!assets/models/build/
 # OS / editor
 .DS_Store
 Thumbs.db

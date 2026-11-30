@@ -173,7 +173,7 @@ func build(
 	add_child(streamer)
 	_build_ground()
 	_tile_near_mesh = ClumpMeshes.near_clump(map)
-	_tile_far_mesh = ClumpMeshes.far_clump(map.leaf_tints)
+	_tile_far_mesh = ClumpMeshes.far_clump(map)
 	for level: int in TILE_LEVELS.size():
 		var spec: Vector2 = TILE_LEVELS[level]
 		tiles.append(ForestTiles.new(spec.x, pattern, seed_value + 101 * (level + 1), terrain))

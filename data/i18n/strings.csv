@@ -575,6 +575,8 @@ LICENSE_OWN_AUTHOR,KAHLSCHLAG-Projekt,CLEARCUT project
 LICENSE_BACK,Zurück,Back
 LICENSE_UI_ART_TITLE,"Skill-Icons, HUD-Rahmen und Hintergründe","Skill icons, HUD frames and backgrounds"
 LICENSE_UI_ART_AUTHOR,"Projektinhaber, mit einem Bildgenerator erstellt","Project owner, made with an image generator"
+LICENSE_MODELS_TITLE,"Bäume, Fahrzeuge, Fluggeräte, Maschinen, Gebäude und Werkzeuge (eigene Blender-Modelle)","Trees, vehicles, aircraft, machines, buildings and tools (own Blender models)"
+LICENSE_MODELS_AUTHOR,"Projektinhaber, prozedural in Blender erstellt","Project owner, made procedurally in Blender"
 HINT_NO_TARGET,Kein Bestand in Reichweite.,No inventory within reach.
 DEBUG_SEC_WORLD,Welt,World
 DEBUG_TELEPORT_BASE,Teleport: Basislager,Teleport: base camp
