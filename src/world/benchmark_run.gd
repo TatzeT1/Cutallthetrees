@@ -56,6 +56,9 @@ class Scenario:
 	var front: bool = false
 	## Grafik-Stufe ([GraphicsQuality], M5.5 Teil 6); sonst „Hoch“.
 	var quality: String = GraphicsQuality.HIGH
+	## Werk (M5.7 Teil 3, 9.6): "p9" = Musterwerke bis Stufe 9, "max" = Belastungstest
+	## ([method DebugTools.factory_stress]); der Standort ist dann die Mitte des Werks.
+	var factory: String = ""
 
 	static func make(
 		p_id: String, p_felled: float, p_pitch: float, p_lod: bool = true, p_height: float = 1.7
@@ -209,6 +212,14 @@ static func default_scenarios() -> Array[Scenario]:
 	low_front.spin_deg_per_s = 18.0
 	low_front.quality = GraphicsQuality.LOW
 	out.append(low_front)
+	# Werk (M5.7 Teil 3, HOLZWIRTSCHAFT 9.6): durch den Vollausbau P9 gehen, im Belastungstest
+	# (1.000 Zellen, 600 Lose) stehen und sich umsehen.
+	var walk: Scenario = Scenario.walking("factory_walk", 1.2e10, PlayerMotion.WALK_SPEED)
+	walk.factory = "p9"
+	out.append(walk)
+	var fmax: Scenario = Scenario.make("factory_max", 1.2e10, -6.0)
+	fmax.factory = "max"
+	out.append(fmax)
 	for pair: Array in [
 		["heli_front_p5", 1.0e7], ["heli_front_p8", 1.2e10], ["heli_front_p10", 3.0e11]
 	]:
