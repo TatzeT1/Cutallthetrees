@@ -22,6 +22,12 @@ extends RefCounted
 ##   max([constant PARACHUTE_SINK], Höhe · [constant PARACHUTE_RATE]) – aus großer Höhe also
 ##   schnell, kurz vor dem Boden sanft –, volle Lenkung mit [constant PARACHUTE_SPEED]; nach
 ##   der Landung ist der Schirm weg.
+## - Gebäude (Playtest-Runde 2, Paket W): begehbare Flächen ([member floors], [WallBoxes]:
+##   Böden, Treppenläufe als Rampen, Podeste, Turm-Plattform) tragen den Spieler; Stufen bis
+##   [constant STEP_HEIGHT] steigt er hinauf und hinab, höhere Kanten sind Wände. Wände mit
+##   Höhenangabe (Innenwände, Geländer, Möbel) blockieren nur, wenn sie den Körper zwischen
+##   Stufenhöhe und Kopf ([constant BODY_HEIGHT]) schneiden; Decken und Plattenunterseiten
+##   bremsen den Sprung.
 
 const GRAVITY: float = 12.0
 const JUMP_HEIGHT: float = 1.1
@@ -52,6 +58,13 @@ const SLOPE_EPS: float = 0.3
 const PARACHUTE_SINK: float = 6.0
 const PARACHUTE_RATE: float = 0.25
 const PARACHUTE_SPEED: float = 8.0
+## Gebäude: höchste Stufe (m), Körperhöhe bis zum Scheitel (m), Fußradius für die Standfläche
+## (m; überbrückt Fugen zwischen Treppenläufen) und Abstand zu Wänden mit Höhenangabe (m; Türen
+## sind 1,1 m breit, der Abstand zu Maschinen [constant WALL_RADIUS] passt nicht hindurch).
+const STEP_HEIGHT: float = 0.3
+const BODY_HEIGHT: float = 1.85
+const FOOT_RADIUS: float = 0.2
+const INTERIOR_RADIUS: float = 0.32
 
 ## Position der Füße.
 var pos: Vector3 = Vector3.ZERO
@@ -66,6 +79,11 @@ var ground: Ground = Ground.new()
 var swimming: bool = false
 ## Gezählte Sprünge (für Statistik/Erfolge später).
 var jumps: int = 0
+## Begehbare Flächen in der Nähe ([WallBoxes], Flächen-Liste; setzt [method step]).
+var floors: PackedFloat32Array = PackedFloat32Array()
+## true, solange der Spieler auf einer begehbaren Fläche statt auf dem Gelände steht.
+var on_floor_surface: bool = false
+var _walls: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Boden (Standard: eben, kein Wasser). Unterklassen liefern das Gelände.
@@ -78,6 +96,11 @@ class Ground:
 	## Wasserspiegel (−INF = kein Wasser).
 	func water_level() -> float:
 		return -INF
+
+	## Wasserspiegel an (x, z) (Paket W2: der Nebenfluss steigt in Stufen); Standard
+	## [method water_level].
+	func water_at(_x: float, _z: float) -> float:
+		return water_level()
 
 	func is_flat() -> bool:
 		return true
@@ -98,6 +121,9 @@ class TerrainGround:
 
 	func water_level() -> float:
 		return Terrain.WATER_LEVEL
+
+	func water_at(x: float, z: float) -> float:
+		return terrain.water_level_at(origin.x + x, origin.z + z)
 
 	func is_flat() -> bool:
 		return false
@@ -124,24 +150,37 @@ static func jump_speed() -> float:
 ## Standfläche an (x, z): Gelände, im tiefen Wasser die Schwimmlage.
 func floor_at(x: float, z: float) -> float:
 	var g: float = ground.height(x, z)
-	return maxf(g, ground.water_level() - SWIM_DEPTH)
+	return maxf(g, ground.water_at(x, z) - SWIM_DEPTH)
+
+
+## Standfläche an (x, z) inklusive begehbarer Flächen ([member floors]), deren Oberkante
+## höchstens [param max_y] ist (Stufe über den Füßen).
+func support_at(x: float, z: float, max_y: float) -> float:
+	var g: float = floor_at(x, z)
+	if floors.is_empty():
+		return g
+	return maxf(g, WallBoxes.support(floors, Vector2(x, z), FOOT_RADIUS, max_y))
 
 
 ## Wassertiefe an (x, z) (0 auf dem Trockenen).
 func depth_at(x: float, z: float) -> float:
-	return maxf(ground.water_level() - ground.height(x, z), 0.0)
+	return maxf(ground.water_at(x, z) - ground.height(x, z), 0.0)
 
 
 ## Ein Bild weiterrechnen. [param obstacles]: je Hindernis Vector3(x, z, Radius);
-## [param walls]: Gebäude und geparkte Fahrzeuge als Rechtecke ([WallBoxes], M5.7 Teil 2).
+## [param walls]: Gebäude und geparkte Fahrzeuge als Rechtecke ([WallBoxes], M5.7 Teil 2);
+## [param p_floors]: begehbare Flächen (Paket W).
 func step(
 	intent: Intent,
 	dt: float,
 	obstacles: PackedVector3Array = PackedVector3Array(),
-	walls: PackedFloat32Array = PackedFloat32Array()
+	walls: PackedFloat32Array = PackedFloat32Array(),
+	p_floors: PackedFloat32Array = PackedFloat32Array()
 ) -> void:
 	if dt <= 0.0:
 		return
+	floors = p_floors
+	_walls = walls
 	var n: int = clampi(ceili(dt / SUBSTEP - 1e-6), 1, MAX_STEPS)
 	var h: float = dt / float(n)
 	var wish: Vector3 = _wish_dir(intent)
@@ -156,7 +195,7 @@ func step(
 		else:
 			_substep(intent, wish, h)
 		_collide(obstacles)
-		if not walls.is_empty() and not flying:
+		if not flying and (not walls.is_empty() or not floors.is_empty()):
 			_collide_walls(walls)
 	swimming = depth_at(pos.x, pos.z) > SWIM_DEPTH
 
@@ -189,22 +228,48 @@ func _substep(intent: Intent, wish: Vector3, h: float) -> void:
 	var step_len: float = Vector2(vel.x, vel.z).length() * h
 	pos.x += vel.x * h
 	pos.z += vel.z * h
-	var floor_y: float = floor_at(pos.x, pos.z)
+	var terrain_y: float = floor_at(pos.x, pos.z)
+	var floor_y: float = support_at(pos.x, pos.z, pos.y + STEP_HEIGHT)
+	var surface: bool = floor_y > terrain_y
 	if on_ground:
-		# Fällt der Boden steiler ab als ein begehbarer Hang, hebt der Spieler ab.
-		if pos.y - floor_y > step_len * 1.2 + 0.02:
+		var drop: float = pos.y - floor_y
+		# Fällt der Boden steiler ab als ein begehbarer Hang, hebt der Spieler ab; an Kanten von
+		# Böden und Stufen (bis STEP_HEIGHT) steigt er hinab.
+		var stair: bool = (surface or on_floor_surface) and drop <= STEP_HEIGHT
+		if drop > step_len * 1.2 + 0.02 and not stair:
 			on_ground = false
 		else:
 			pos.y = floor_y
 			vel.y = 0.0
+			on_floor_surface = surface
 			return
 	# Exakte Parabel im Teilschritt.
+	var prev_y: float = pos.y
 	pos.y += vel.y * h - 0.5 * GRAVITY * h * h
 	vel.y -= GRAVITY * h
+	_limit_head()
+	# Standfläche mit derselben Stufen-Toleranz wie am Boden: Eine Rampe, die unter dem Sprung
+	# schneller steigt als die Füße (Wachturm, Sprint), trägt weiter, statt dass der Spieler in
+	# ihr versinkt und seitlich hinausgeschoben wird.
+	floor_y = support_at(pos.x, pos.z, maxf(pos.y, prev_y) + STEP_HEIGHT)
 	if pos.y <= floor_y:
 		pos.y = floor_y
+		# Steigend über einer Rampe bleibt der Sprung erhalten; am Gelände landet er wie bisher.
+		if vel.y <= 0.0 or floor_y <= terrain_y:
+			vel.y = 0.0
+			on_ground = true
+			on_floor_surface = floor_y > terrain_y
+
+
+## Decke: Der Kopf stößt an Unterkanten von Wänden mit Höhenangabe und von Flächen darüber.
+func _limit_head() -> void:
+	if vel.y <= 0.0 or (floors.is_empty() and _walls.is_empty()):
+		return
+	var p: Vector2 = Vector2(pos.x, pos.z)
+	var top: float = WallBoxes.ceiling(_walls, floors, p, BODY_RADIUS, pos.y + STEP_HEIGHT)
+	if pos.y + BODY_HEIGHT > top:
+		pos.y = top - BODY_HEIGHT
 		vel.y = 0.0
-		on_ground = true
 
 
 func _parachute_substep(wish: Vector3, h: float) -> void:
@@ -296,18 +361,34 @@ func _collide(obstacles: PackedVector3Array) -> void:
 
 ## Schiebt die Füße aus allen Wand-Rechtecken ([WallBoxes]) und nimmt die Geschwindigkeit in
 ## die Wand weg (der Spieler gleitet an der Wand entlang).
+## Wände mit Höhenangabe zählen nur, wenn sie den Körper zwischen Stufenhöhe und Scheitel
+## schneiden (Abstand [constant INTERIOR_RADIUS]); ebenso der massive Teil begehbarer Flächen,
+## die höher als eine Stufe liegen (Treppenwangen, Sockel, Plattformkanten).
 func _collide_walls(walls: PackedFloat32Array) -> void:
+	var y_lo: float = pos.y + STEP_HEIGHT
+	var y_hi: float = pos.y + BODY_HEIGHT
 	for i: int in WallBoxes.count(walls):
-		var push: Vector2 = WallBoxes.push_one(walls, i, Vector2(pos.x, pos.z), WALL_RADIUS)
-		if push == Vector2.ZERO:
+		var bounded: bool = WallBoxes.is_bounded(walls, i)
+		if bounded and not WallBoxes.overlaps_y(walls, i, y_lo, y_hi):
 			continue
-		pos.x += push.x
-		pos.z += push.y
-		var n: Vector2 = push.normalized()
-		var vn: float = vel.x * n.x + vel.z * n.y
-		if vn < 0.0:
-			vel.x -= vn * n.x
-			vel.z -= vn * n.y
+		var r: float = INTERIOR_RADIUS if bounded else WALL_RADIUS
+		_apply_push(WallBoxes.push_one(walls, i, Vector2(pos.x, pos.z), r))
+	for i: int in WallBoxes.floor_count(floors):
+		_apply_push(
+			WallBoxes.floor_push(floors, i, Vector2(pos.x, pos.z), INTERIOR_RADIUS, y_lo, y_hi)
+		)
+
+
+func _apply_push(push: Vector2) -> void:
+	if push == Vector2.ZERO:
+		return
+	pos.x += push.x
+	pos.z += push.y
+	var n: Vector2 = push.normalized()
+	var vn: float = vel.x * n.x + vel.z * n.y
+	if vn < 0.0:
+		vel.x -= vn * n.x
+		vel.z -= vn * n.y
 
 
 ## Waagerechte Geschwindigkeit (m/s), z. B. fürs Wippen des Werkzeugs.

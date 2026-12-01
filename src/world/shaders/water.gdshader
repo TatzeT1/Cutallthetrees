@@ -17,8 +17,12 @@ uniform vec3 col_sky : source_color = vec3(0.55, 0.9, 1.0);
 // 0 = klar, 1 = Schlamm (WorldMood.ground_state).
 uniform float mud = 0.0;
 uniform float earth_radius = 6371000.0;
+// Wasserband des Nebenflusses (Paket W2, JungleWater): Spiegel aus der Netzhöhe statt der
+// flachen Scheibe; UV.y wächst bachab (2,5 m = 1), COLOR.r = Schaum (Stromschnellen, Becken).
+uniform float ribbon = 0.0;
 
 varying vec3 world_pos;
+varying float v_level;
 
 float w_hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -36,7 +40,10 @@ float w_noise(vec2 p) {
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wp.y = terrain_water_level;
+	if (ribbon < 0.5) {
+		wp.y = terrain_water_level;
+	}
+	v_level = wp.y;
 	float dd = length(wp.xz - CAMERA_POSITION_WORLD.xz);
 	wp.y -= dd * dd / (2.0 * earth_radius);
 	world_pos = wp;
@@ -44,7 +51,7 @@ void vertex() {
 }
 
 void fragment() {
-	float depth = terrain_water_level - terrain_height(world_pos.xz);
+	float depth = v_level - terrain_height(world_pos.xz);
 	if (depth < 0.0) {
 		discard;
 	}
@@ -63,6 +70,15 @@ void fragment() {
 		float line = smoothstep(0.0, 0.06, band) * (1.0 - smoothstep(0.1, 0.18, band));
 		line *= smoothstep(0.45, 0.6, w_noise(lp / 11.0 - vec2(0.0, TIME * 0.03)));
 		c = mix(c, col_foam, line * 0.45 * wv);
+	}
+	if (ribbon > 0.5) {
+		// Fließende Schaumstreifen bachab, kräftiger in Stromschnellen und unter den Becken.
+		float fl = UV.y - TIME * 0.55;
+		float n2 = w_noise(vec2(UV.x * 5.0, fl * 1.4));
+		float streak = smoothstep(0.55, 0.75, n2) * (1.0 - smoothstep(60.0, 260.0, cam_d));
+		float n3 = w_noise(vec2(UV.x * 11.0 + 3.1, (UV.y - TIME * 0.8) * 3.0));
+		streak = max(streak, smoothstep(0.62, 0.8, n3) * (1.0 - smoothstep(20.0, 90.0, cam_d)) * 0.8);
+		c = mix(c, col_foam, clamp(streak * (0.55 + COLOR.r * 0.45) + COLOR.r * 0.35, 0.0, 0.92));
 	}
 	// Schaumrand am Ufer (mindestens ein paar Bildpunkte breit, sonst ausgeblendet).
 	float foam = 1.0 - smoothstep(0.04, 0.11, depth);

@@ -20,7 +20,7 @@ static func plant_ranks(
 ## Nachwuchs-Schicht ohne von Hand gefällte und von Crews gehaltene ([param held]) Bäume neu
 ## schreiben.
 static func rewrite(
-	s: ForestStreamer, view: ForestStreamer.ChunkView, held: Dictionary[int, bool]
+	s: ForestStreamer, view: ForestChunkView, held: Dictionary[int, bool]
 ) -> void:
 	if s.conc == null:
 		return
@@ -49,7 +49,7 @@ static func note_fresh(s: ForestStreamer, f0: float, f1: float) -> void:
 		return
 	var found: Array[ForestCells.TreeInfo] = []
 	var dist: Dictionary[int, float] = {}
-	for view: ForestStreamer.ChunkView in s._views.values():
+	for view: ForestChunkView in s._views.values():
 		var d: ForestCells.ChunkData = view.built.data
 		if d.count == 0 or d.ranks[d.count - 1] >= f1 or d.ranks[0] < f0:
 			continue

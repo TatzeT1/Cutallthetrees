@@ -188,6 +188,25 @@ SUITE_POSES=(
   "kompakt_nachwuchs_oben|--felled=1e6 --bought=p1:40,p2:20,p3:6 --pose=0,-150,60,0,-25"
   "kompakt_rotation2|--felled=2e7 --bought=p1:60,p2:40,p3:20,p4:8,p5:2 --pose=0,900,700,0,-30"
   "gelaende_boden_nah|--felled=6000 --bought=p1:20,p2:6 --pose=0,3,1.7,20,-40"
+  # Playtest-Runde 2, Paket W2 (Dschungel-Gelände): Nebenfluss mit Wasserfall-Set in der
+  # Schlucht zu Fuß, die Schlucht mit ihren Stufen aus dem Hubschrauber, Hügelketten, Riesenbäume
+  # über dem Kronendach, Karstnadel auf gerodeter Fläche.
+  "gelaende_nebenfluss_fall|--felled=3e5 --bought=p1:3 --pose=53,-782,1.7,8,6"
+  "gelaende_schlucht_heli|--felled=3e5 --bought=p1:3 --pose=40,-540,150,0,-24"
+  "gelaende_huegelketten|--felled=1e6 --bought=p1:3 --pose=-150,250,160,120,-12"
+  "gelaende_riesenbaum|--felled=6000 --bought=p1:3 --pose=-557,-760,70,0,-6"
+  "gelaende_karstnadel|--felled=1e6 --bought=p1:3 --pose=470,-490,30,-41,2"
+  # Playtest-Runde 2, Paket W3 (Fernwelt): Blick über den Bergkranz aus 60 m und 856 m, der große
+  # Fluss im Durchbruch nach außen, Bergland mit Flüssen aus dem Kleinflugzeug (1,5 und 5 km), der
+  # Horizont aus 30 km und der Erdrand aus dem Orbit (dunkler Himmel, runde Erde).
+  "fernwelt_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,200,-3"
+  "fernwelt_856m|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=-900,-900,856,225,-6"
+  "fernwelt_856m_gebirge|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=0,0,856,20,-8"
+  "fernwelt_fluss_durchbruch|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=-2600,-1400,500,240,-12"
+  "fernwelt_flugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,1500,200,-14"
+  "fernwelt_flugzeug_horizont|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-5"
+  "fernwelt_30km|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --pose=0,0,30000,20,-8"
+  "fernwelt_orbit|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry --pose=0,0,400000,20,-14"
 )
 
 # Weitere Ego-Zustände: M3 Teil C: Fall-Animation mit fliehendem Tier, Werkzeug-Schwung und
@@ -231,6 +250,22 @@ SUITE_STAGES=(
   "handholz_handkarren|--felled=0 --hand=cart:15 --pose=0,0,1.7,200,-32"
   "handholz_pickup|--felled=0 --hand=truck:20"
   "kollision_gebaeude|--bought=p1:3 --hand=wall:Admin"
+  # Playtest-Runde 2, Paket W1: begehbare Gebäude (innen, offene Tür) und der Wachturm (Treppe,
+  # Blick von der Plattform), dazu das Basislager mit den neuen Gebäuden von außen.
+  "gebaeude_innen_verwaltung|--bought=p1:3 --hand=inside:Admin"
+  "gebaeude_innen_kantine|--bought=p1:3 --hand=inside:Canteen"
+  "gebaeude_innen_haendler|--bought=p1:3 --hand=inside:Trader"
+  "gebaeude_innen_tankstelle|--bought=p1:3 --hand=inside:GasStation"
+  "gebaeude_innen_haus|--bought=p1:3 --hand=inside:HouseA1"
+  "gebaeude_innen_baubuero|--felled=3e5 --bought=p1:3 --hand=inside:SiteOffice"
+  "gebaeude_innen_halle|--felled=3e5 --bought=p1:3 --hand=inside:Hangar"
+  "gebaeude_innen_kasse|--felled=3e5 --bought=p1:3 --hand=inside:FuelStation"
+  "gebaeude_innen_platzwart|--felled=3e5 --bought=p1:3 --hand=inside:LogYard"
+  "gebaeude_tuer_verwaltung|--bought=p1:3 --hand=door:Admin"
+  "gebaeude_tuer_baubuero|--felled=3e5 --bought=p1:3 --hand=door:SiteOffice"
+  "turm_treppe|--felled=3e5 --bought=p1:3 --hand=tower:stairs"
+  "turm_blick|--felled=3e5 --bought=p1:3 --hand=tower:top"
+  "gebaeude_basislager|--felled=3e5 --bought=p1:3 --pose=-2,-60,9,160,-14"
   # Playtest-Runde 2, Paket A, Teil 3: Tasten-Hinweis neben dem Fadenkreuz am Baum, am Stamm, am
   # Händler mit voller Trage, am Pick-up (einsteigen bzw. umladen) und die Übergabe mitten im Flug.
   "interaktion_baum|--felled=0 --hand=look_tree --pose=30,6,1.7,90,0"

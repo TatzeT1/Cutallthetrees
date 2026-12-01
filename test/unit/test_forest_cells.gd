@@ -281,8 +281,11 @@ func test_nothing_floats_or_sinks_on_terrain() -> void:
 		if rk != null:
 			rocks += 1
 			assert_lt(absf(rk.wy - t.height(rk.wx, rk.wz)), 0.1, "Stein auf dem Boden")
-	assert_gt(trees, 9000, "fast überall Wald")
-	assert_between(rocks, 200, 420, "Steine selten (~3 % der Zellecken)")
+	# Paket W3: Die Fernwelt (Bergland, ferne Gebirgszüge über der Baumgrenze) nimmt einen Teil
+	# der ±113 km weg; im Spiel stehen Einzelbäume ohnehin nur im Konzessionsgebiet.
+	assert_gt(trees, 8300, "fast überall Wald")
+	# Paket W3: dazu Geröll an den steilen Hängen des Berglands der Fernwelt.
+	assert_between(rocks, 200, 800, "Steine selten (~3 % der Zellecken plus Geröll)")
 	# Chunk-Inhalt (Bäume = spätere Stümpfe, Unterholz, Steine) relativ zur Chunk-Mitte.
 	for key: Vector2i in [Vector2i(40, -7), Vector2i(-120, 300), Vector2i(2, 2)]:
 		var d: ForestCells.ChunkData = tc.chunk_data(key)

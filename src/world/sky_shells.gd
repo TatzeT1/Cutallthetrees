@@ -82,7 +82,7 @@ func apply(eye_height: float, space: float, sun_dir: Vector3) -> void:
 	if c > 0.0 or cloud_strength > 0.0:
 		cloud_strength = c
 		clouds.visible = c > 0.001
-		cloud_mat.set_shader_parameter("intensity", c)
+		cloud_mat.set_shader_parameter("intensity", c * Palette.cloud_opacity(eye_height))
 		cloud_mat.set_shader_parameter("sun_dir", dir)
 		if _ground_mat != null:
 			_ground_mat.set_shader_parameter("cloud_shadow", c)
