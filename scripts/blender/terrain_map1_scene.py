@@ -8,6 +8,7 @@ Licht wird nur fuer die Vorschau gesetzt, nichts davon wird ins Spiel exportiert
 import os
 import math
 import time
+import zlib
 
 import numpy as np
 import bpy
@@ -20,7 +21,7 @@ SRC_DIR = os.path.join(T.OUT_DIR, "source")
 RES = (1600, 900)
 SAMPLES = int(os.environ.get("MAP1_SAMPLES", "48"))
 VIEWS_ENV = os.environ.get("MAP1_VIEWS", "")
-HAZE = (0.92, 0.88, 0.80)
+HAZE = (0.96, 0.86, 0.68)
 
 
 def log(*a):
@@ -249,7 +250,7 @@ def terrain_albedo(G):
     nz = T.fbm(Xm, Zm, 35.0, 3, T.SEED + 900)
     nz2 = T.fbm(Xm, Zm, 220.0, 3, T.SEED + 901)
     pal = np.array([
-        [0.16, 0.30, 0.10], [0.20, 0.32, 0.14], [0.30, 0.36, 0.14], [0.14, 0.27, 0.13],
+        [0.06, 0.13, 0.04], [0.08, 0.15, 0.06], [0.20, 0.26, 0.10], [0.05, 0.12, 0.05],
         [0.40, 0.37, 0.32], [0.93, 0.95, 0.98], [0.86, 0.76, 0.52], [0.52, 0.42, 0.30],
         [0.58, 0.48, 0.32], [0.45, 0.40, 0.28]])
     col = pal[b]
@@ -311,7 +312,7 @@ def mat_terrain(alb_img, atmo):
     nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
     mixf = nt.nodes.new("ShaderNodeMath")
     mixf.operation = "MULTIPLY_ADD"
-    mixf.inputs[1].default_value = 0.6
+    mixf.inputs[1].default_value = 0.35
     nt.links.new(wave.outputs["Fac"], mixf.inputs[0])
     nt.links.new(nz.outputs["Fac"], mixf.inputs[2])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
@@ -334,7 +335,26 @@ def mat_terrain(alb_img, atmo):
     mr.inputs["From Max"].default_value = 0.6
     nt.links.new(nz2.outputs["Fac"], mr.inputs["Value"])
     nt.links.new(mr.outputs[0], moss.inputs["Factor"])
-    nt.links.new(ramp.outputs["Color"], moss.inputs["A"])
+    smap = nt.nodes.new("ShaderNodeMapping")
+    smap.inputs["Scale"].default_value = (0.09, 0.09, 0.006)
+    nt.links.new(tc.outputs["Object"], smap.inputs["Vector"])
+    snz = nt.nodes.new("ShaderNodeTexNoise")
+    snz.inputs["Scale"].default_value = 1.0
+    snz.inputs["Detail"].default_value = 4.0
+    nt.links.new(smap.outputs[0], snz.inputs["Vector"])
+    srr = nt.nodes.new("ShaderNodeMapRange")
+    srr.inputs["From Min"].default_value = 0.3
+    srr.inputs["From Max"].default_value = 0.7
+    srr.inputs["To Min"].default_value = 0.45
+    srr.inputs["To Max"].default_value = 1.25
+    nt.links.new(snz.outputs["Fac"], srr.inputs["Value"])
+    streak = nt.nodes.new("ShaderNodeMix")
+    streak.data_type = "RGBA"
+    streak.blend_type = "MULTIPLY"
+    streak.inputs["Factor"].default_value = 1.0
+    nt.links.new(ramp.outputs["Color"], streak.inputs["A"])
+    nt.links.new(srr.outputs[0], streak.inputs["B"])
+    nt.links.new(streak.outputs["Result"], moss.inputs["A"])
     moss.inputs["B"].default_value = (0.10, 0.20, 0.07, 1)
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
@@ -624,8 +644,8 @@ def tint_materials(o, atmo, var=0.2):
                 src = inp.links[0].from_socket
                 oi = nt.nodes.new("ShaderNodeObjectInfo")
                 rmp = nt.nodes.new("ShaderNodeMapRange")
-                rmp.inputs["To Min"].default_value = 0.5 - var * 0.8
-                rmp.inputs["To Max"].default_value = 0.5 + var
+                rmp.inputs["To Min"].default_value = 0.38 - var * 0.6
+                rmp.inputs["To Max"].default_value = 0.40 + var
                 nt.links.new(oi.outputs["Random"], rmp.inputs["Value"])
                 hsv = nt.nodes.new("ShaderNodeHueSaturation")
                 hue = nt.nodes.new("ShaderNodeMapRange")
@@ -634,7 +654,7 @@ def tint_materials(o, atmo, var=0.2):
                 nt.links.new(oi.outputs["Random"], hue.inputs["Value"])
                 nt.links.new(hue.outputs[0], hsv.inputs["Hue"])
                 nt.links.new(rmp.outputs[0], hsv.inputs["Value"])
-                hsv.inputs["Saturation"].default_value = 1.35
+                hsv.inputs["Saturation"].default_value = 1.5
                 nt.links.new(src, hsv.inputs["Color"])
                 nt.links.new(hsv.outputs["Color"], inp)
             b.inputs["Roughness"].default_value = 0.85
@@ -1002,6 +1022,16 @@ def build_props(G, c, atmo):
     place_glb(c, os.path.join(mdl, "oldtown", "oldtown_chapel.glb"), ch[0], ch[1],
               float(T.bilinear(H, g, ch[0], ch[1])) - 0.3, math.atan2(-vil["inland"][1], vil["inland"][0]) - math.pi * 0.5, cache)
     log("Dorf-Haeuser", len(placed))
+    # Felsnadeln: Karst-Modelle aus dem Dschungel-Kit auf die Gelaende-Nadeln setzen (wie spaeter im Spiel)
+    for sp in T.SPIRES:
+        name, sx, sz, R, Hs = sp
+        gref = float(f[name]["gref"])
+        model = "karst_needle_40.glb" if Hs >= 50 else "karst_needle_25.glb"
+        inst = place_glb(c, os.path.join(mdl, "nature", model), sx, sz, gref - 2.0, (zlib.crc32(name.encode()) % 628) / 100.0, cache)
+        hh = 42.96 if Hs >= 50 else 26.99
+        ww = 18.5 if Hs >= 50 else 15.3
+        sxy = (2.1 * R) / ww
+        inst.scale = (sxy, sxy, (Hs + 6.0) / hh)
     for o in cache.values():
         for slot in o.material_slots:
             if slot.material and not slot.material.get("_atmo"):
@@ -1035,11 +1065,11 @@ def setup_world(sun_elev=24.0, sun_az=70.0):
     except Exception:
         pass
     nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 0.24
+    bg.inputs["Strength"].default_value = 0.2
     sun_d = bpy.data.lights.new("map1_sun", "SUN")
     sun_d.energy = 6.0
     sun_d.angle = math.radians(1.2)
-    sun_d.color = (1.0, 0.86, 0.68)
+    sun_d.color = (1.0, 0.80, 0.58)
     sun = bpy.data.objects.new("map1_sun", sun_d)
     sc.collection.objects.link(sun)
     set_sun(sun, sky, sun_elev, sun_az)
@@ -1106,7 +1136,8 @@ def setup_render(sc):
             break
         except TypeError:
             continue
-    vs.exposure = 0.0
+    vs.exposure = 0.1
+    log("Farbraum", vs.view_transform, vs.look)
     sc.render.film_transparent = False
 
 
@@ -1145,7 +1176,7 @@ def views(G):
     boat = T.river_point(rv, vil["s"] - 120.0) - vil["inland"] * 12.0
     fall0 = f["tepui_streams"]["falls"][0]
     V = {}
-    V["steg_nord"] = dict(loc=bl(0.0, jz, eye), tgt=bl(-60.0, jz - 600.0, 25.0), lens=24.0, sun=(18.0, 160.0))
+    V["steg_nord"] = dict(loc=bl(0.0, jz, eye), tgt=bl(-330.0, -640.0, 40.0), lens=26.0, sun=(22.0, 200.0))
     V["steg_ost"] = dict(loc=bl(0.0, jz - 6.0, eye), tgt=bl(t0["c"][0], t0["c"][1] - 120.0, top0 * 0.6), lens=34.0, sun=(20.0, 150.0))
     V["steg_west"] = dict(loc=bl(0.0, jz, eye), tgt=bl(vc[0], vc[1], 8.0), lens=30.0, sun=(18.0, 120.0))
     V["steg_sued"] = dict(loc=bl(-2.0, jz, eye + 1.0), tgt=bl(10.0, 200.0, 10.0), lens=24.0, sun=(24.0, 100.0))
@@ -1153,7 +1184,7 @@ def views(G):
     V["aussichtsturm"] = dict(loc=bl(24.0, -18.0, 48.0), tgt=bl(800.0, -150.0, 70.0), lens=26.0, sun=(24.0, -100.0))
     V["heli_150"] = dict(loc=bl(260.0, -330.0, 150.0), tgt=bl(fall0["pool"]["c"][0] + 60.0, fall0["pool"]["c"][1] + 40.0, 120.0), lens=28.0, sun=(24.0, 140.0))
     V["flugzeug_800"] = dict(loc=bl(950.0, 2250.0, 850.0), tgt=bl(-600.0, -700.0, 120.0), lens=24.0, sun=(24.0, -40.0))
-    V["keyart"] = dict(loc=bl(-1150.0, -480.0, 420.0), tgt=bl(450.0, 170.0, 40.0), lens=32.0, sun=(22.0, -35.0))
+    V["keyart"] = dict(loc=bl(-1250.0, -620.0, 430.0), tgt=bl(380.0, 60.0, 40.0), lens=30.0, sun=(14.0, -20.0))
     V["draufsicht"] = dict(loc=bl(0.0, 0.0, 3000.0), tgt=bl(0.0, 0.0, 0.0), ortho=3400.0, sun=(55.0, 135.0))
     return V
 
@@ -1287,7 +1318,7 @@ def run(G, stages):
                     o.hide_render = name == "aussichtsturm"
             c_ov.hide_render = not top
             fb.hide_render = top
-            atmo.nodes["k_haze"].inputs[1].default_value = 0.00002 if top else (0.00009 if name not in ("flugzeug_800", "keyart") else 0.00007)
+            atmo.nodes["k_haze"].inputs[1].default_value = 0.00002 if top else (0.00009 if name not in ("flugzeug_800", "keyart") else 0.00005)
             atmo.nodes["k_fog"].inputs[1].default_value = 0.0
             fbm.inputs[1].default_value = 0.0 if name == "dorf_vom_fluss" else 0.004 if name not in ("flugzeug_800", "keyart", "heli_150") else 0.035
             sc.render.filepath = os.path.join(T.ART_DIR, "preview_map1_%s.png" % name)

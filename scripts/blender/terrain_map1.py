@@ -64,7 +64,7 @@ RIVER_DEPTH = (4.5, 8.0)          # Tiefe unter dem Wasserspiegel
 BAR_MAX = 120.0                   # Sandbank-Breite an engen Kurven (m)
 BAR_KAPPA = (0.0008, 0.0042)      # Kruemmung, ab der Sandbaenke wachsen (1/m)
 VALLEY_W_IN = 130.0               # Aue im Kessel (m neben dem Ufer)
-VALLEY_W_OUT = 260.0              # Durchbruchstal ausserhalb des Kessels
+VALLEY_W_OUT = 520.0              # Durchbruchstal ausserhalb des Kessels
 
 # Feste Spielflaechen (Welt x/z)
 CAMP_RECT = (-35.0, -25.0, 35.0, 25.0)            # Basislager-Lichtung 70 x 50 m, Hoehe 0
@@ -677,17 +677,18 @@ def tepui_profile(X, Z, t, gref):
     th = np.arctan2(dz, dx)
     rng = np.random.default_rng(SEED + t["seed"])
     wob = 1.0
-    flute = 0.0
-    for k in range(2, 48):
+    for k in range(2, 10):
         ph = rng.uniform(0, 6.283)
-        if k < 10:
-            wob = wob + (0.11 / k ** 1.05) * np.sin(k * th + ph)
-        else:
-            flute = flute + (0.008 / (k / 10.0) ** 0.7) * np.sin(k * th + ph) * rng.uniform(0.3, 1.0)
+        wob = wob + (0.15 / k ** 1.1) * rng.uniform(0.5, 1.0) * np.sin(k * th + ph)
     e = np.hypot(u / t["aspect"], v)
     rho0 = e - t["R"] * wob
-    rho = rho0 - t["R"] * flute * sm(40.0, 0.0, np.abs(rho0))
-    top = gref + t["top"] + 9.0 * fbm(X, Z, 160.0, 3, SEED + t["seed"] * 7) - 4.0 * sm(-60, 0, rho)
+    # Pfeiler und Buchten: Rauschen entlang der Kante (unregelmaessig, nicht periodisch)
+    rx = cx + t["R"] * np.cos(th)
+    rz = cz + t["R"] * np.sin(th)
+    flute = 11.0 * fbm(rx, rz, 70.0, 3, SEED + t["seed"] * 13) + 4.0 * fbm(rx, rz, 18.0, 2, SEED + t["seed"] * 17)
+    rho = rho0 - flute * sm(60.0, 0.0, np.abs(rho0))
+    tilt = 0.035 * (dx * math.cos(rot + 0.6) + dz * math.sin(rot + 0.6))
+    top = gref + t["top"] + tilt + 9.0 * fbm(X, Z, 160.0, 3, SEED + t["seed"] * 7) - 4.0 * sm(-60, 0, rho)
     foot = top - t["wall"]
     wallw = 7.0
     x = np.clip((rho - wallw) / t["talus"], 0, 1)
