@@ -101,6 +101,8 @@ var _grass: GrassField
 var _mist: WaterfallMist
 ## Nebenfluss mit Wasserfall-Set (Paket W2).
 var _jungle_water: JungleWater
+var _map_streams: MapStreams
+var _falls: WaterfallSheets
 ## Dschungel-Deko: Karstnadeln, Felsen, Riesenbäume, Lianen, Tiere (Paket W2).
 var _jungle_props: JunglePropsView
 var _built: bool = false
@@ -361,6 +363,8 @@ func follow_view(eye: Vector3, far: float, height: float) -> void:
 	_grass.follow(eye, height, origin)
 	_mist.follow(origin)
 	_jungle_water.follow(origin)
+	_map_streams.follow(origin)
+	_falls.follow(origin)
 	_jungle_props.follow(eye, origin, get_process_delta_time())
 	_cam_wx = origin.world_x(eye)
 	_cam_wz = origin.world_z(eye)
@@ -427,6 +431,7 @@ func set_mood(mood: WorldMood) -> void:
 	_ground_mat.set_shader_parameter("ground_fresh", mood.ground_fresh)
 	_ground_mat.set_shader_parameter("ground_old", mood.ground_old)
 	_water.set_mood(mood)
+	_map_streams.set_mood(mood)
 	if _jungle_water.water_material() != null:
 		_jungle_water.water_material().set_shader_parameter("mud", mood.ground_state)
 	_grass.set_mood(mood)
@@ -452,6 +457,10 @@ func grass() -> GrassField:
 
 func mist() -> WaterfallMist:
 	return _mist
+
+
+func map_streams() -> MapStreams:
+	return _map_streams
 
 
 func jungle_water() -> JungleWater:
@@ -860,6 +869,12 @@ func _build_ground() -> void:
 	_jungle_water = JungleWater.new()
 	add_child(_jungle_water)
 	_jungle_water.build(terrain, origin)
+	_map_streams = MapStreams.new()
+	add_child(_map_streams)
+	_map_streams.build(terrain, origin)
+	_falls = WaterfallSheets.new()
+	add_child(_falls)
+	_falls.build(terrain, origin)
 	_jungle_props = JunglePropsView.new()
 	add_child(_jungle_props)
 	_jungle_props.build(

@@ -140,7 +140,7 @@ SUITE_POSES=(
   "verfolger_orbitalfaehre|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry:tool:pitch=-25 --pose=0,0,8000,20,-25"
   # M5.5b: eigene Fahrzeug- und Gebäudemodelle von außen (Parkplatz, Flugfeld, Landeplatz).
   "fuhrpark_parkplatz|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-10,34,3.5,42,-8"
-  "fuhrpark_flugfeld|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,120,9,-35,-8"
+  "fuhrpark_flugfeld|--felled=2e6 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-130,238,9,70,-8"
   "fuhrpark_heli|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-60,30,4,30,-6"
   "basislager_fuhrpark|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=5,55,14,25,-24"
   "fahrzeug_rad|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --menu=wheel --pose=0,0,1.7,0,-60"
@@ -195,6 +195,12 @@ SUITE_POSES=(
   # Playtest-Runde 2, Paket W2 (Dschungel-Gelände): Nebenfluss mit Wasserfall-Set in der
   # Schlucht zu Fuß, die Schlucht mit ihren Stufen aus dem Hubschrauber, Hügelketten, Riesenbäume
   # über dem Kronendach, Karstnadel auf gerodeter Fläche.
+  # M5.13, dritter Schritt (Bildprüfung des Koordinators): Straßen der Karte aus der Höhe, die
+  # Piste auf dem ebenen Streifen westlich der Siedlung, die beiden Bäche der Karte aus 80 m.
+  "strassen_ueberblick|--felled=2e6 --bought=p1:3 --pose=0,40,560,180,-42"
+  "flugfeld_ansicht|--felled=2e6 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-95,260,40,40,-22"
+  "schlucht_nebenfluss_80m|--felled=3e5 --bought=p1:3 --pose=-230,-440,80,0,-35"
+  "schlucht_tepui_bach_80m|--felled=3e5 --bought=p1:3 --pose=556,100,55,0,-50"
   "gelaende_nebenfluss_fall|--felled=3e5 --bought=p1:3 --pose=-170,-690,12,31,-5"
   "gelaende_schlucht_heli|--felled=3e5 --bought=p1:3 --pose=-230,-500,100,0,-25"
   "gelaende_huegelketten|--felled=1e6 --bought=p1:3 --pose=-150,250,160,120,-12"

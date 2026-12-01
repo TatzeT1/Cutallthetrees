@@ -66,11 +66,14 @@ func route(v: CrewView, spoke: float) -> PackedVector2Array:
 		if not v.truck_depots.is_empty():
 			check = _checker(v, spoke)
 		_route = CrewPlan.truck_route(
-			spoke, v.rho, v.truck_depots, v.truck_gate, v.truck_exits, check
+			spoke, v.rho, v.truck_depots, v.truck_gate, v.truck_exits, check, _limit(v, spoke)
 		)
 	# Das Ende an der Front folgt dem Rodungsradius genau (die Suche nur in Stufen).
 	var r0: float = maxf(v.rho * CrewPlan.ROAD_FROM, CrewPlan.ROAD_MIN_M)
-	var r1: float = maxf(minf(v.rho * CrewPlan.ROAD_TO, r0 + CrewPlan.ROAD_MAX_SPAN_M), r0 + 10.0)
+	var r1: float = minf(
+		maxf(minf(v.rho * CrewPlan.ROAD_TO, r0 + CrewPlan.ROAD_MAX_SPAN_M), r0 + 10.0),
+		_limit(v, spoke)
+	)
 	_route[_route.size() - 1] = Vector2(cos(spoke), sin(spoke)) * r1
 	return _route
 
@@ -154,11 +157,24 @@ func _transforms(
 	return out
 
 
+## Länge der Straße [param spoke] (m): sie endet vor Fluss, Lagune und Berg (INF ohne Karte).
+func _limit(v: CrewView, spoke: float) -> float:
+	return v.pattern.road_length(spoke) if v.pattern != null else INF
+
+
 func _plain_route(v: CrewView, spoke: float) -> PackedVector2Array:
 	var key: String = "%.5f|%d" % [spoke, floori(v.rho)]
 	if key != _plain_key:
 		_plain_key = key
-		_plain = CrewPlan.truck_route(spoke, v.rho, PackedVector2Array(), Vector2.ZERO)
+		_plain = CrewPlan.truck_route(
+			spoke,
+			v.rho,
+			PackedVector2Array(),
+			Vector2.ZERO,
+			PackedVector2Array(),
+			Callable(),
+			_limit(v, spoke)
+		)
 	return _plain
 
 
@@ -166,6 +182,8 @@ func _plain_route(v: CrewView, spoke: float) -> PackedVector2Array:
 static func place_blockade(v: CrewView) -> void:
 	var spoke: float = CrewPlan.nearest_spoke(v.pattern, v._player_w.x, v._player_w.y)
 	var r: float = clampf(v._player_w.length(), v.rho * 0.35, v.rho * 1.1)
+	if v.pattern != null:
+		r = minf(r, v.pattern.road_length(spoke))
 	var w: Vector2 = Vector2(cos(spoke), sin(spoke)) * r
 	v._blockade_node.position = v._local(w.x, v._ground(w), w.y)
 	v._blockade_node.rotation.y = atan2(-cos(spoke), -sin(spoke))

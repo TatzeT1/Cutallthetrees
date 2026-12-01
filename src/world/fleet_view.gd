@@ -19,8 +19,9 @@ const PARK_SPACING: float = Fleet.PARK_SPACING
 ## Parkplatz ab [constant PAD_MIN_RHO], Flugfeld ab [constant RUNWAY_MIN_RHO]. Vorher stünden
 ## Bäume darauf (der Wald ist eine Funktion von „gefällt“, das Lager rodet nichts).
 const PAD_MIN_RHO: float = 55.0
-const RUNWAY_MIN_RHO: float = 160.0
-## Flugfeld am Basislager: Mitte der Bahn, Länge, Breite; gestartet wird nach −Z.
+const RUNWAY_MIN_RHO: float = 400.0
+## Flugfeld am Basislager: Mitte der Bahn, Länge, Breite; gestartet wird nach Westen (−X,
+## [constant Fleet.RUNWAY_HEADING]).
 const BASE_RUNWAY: Vector2 = Fleet.BASE_RUNWAY
 const RUNWAY_LENGTH: float = Fleet.RUNWAY_LENGTH
 const RUNWAY_WIDTH: float = Fleet.RUNWAY_HALF_WIDTH * 2.0
@@ -79,7 +80,9 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	_base_root = Node3D.new()
 	_base_root.name = "BaseCamp"
 	add_child(_base_root)
-	_base_root.add_child(_runway_node(BASE_RUNWAY, 0.0, RUNWAY_LENGTH, Vector2.ZERO))
+	_base_root.add_child(
+		_runway_node(BASE_RUNWAY, Fleet.RUNWAY_HEADING, RUNWAY_LENGTH, Vector2.ZERO)
+	)
 	_base_root.add_child(_pad_node())
 	# Eigene Gebäude-Modelle (M5.5b): Baubüro, Hangar, Tankstelle, Holzlager, Wachturm,
 	# Landeplätze und Windsack.

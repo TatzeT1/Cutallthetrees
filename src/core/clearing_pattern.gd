@@ -102,6 +102,15 @@ var _knot_log_rho: PackedFloat64Array = PackedFloat64Array()
 var _knot_felled: PackedFloat64Array = PackedFloat64Array()
 
 
+## Länge (m) der Hauptstraße mit dem Winkel [param spoke] ([member spoke_len]); INF, wenn keine
+## Straße diesen Winkel hat (Formel-Gelände: unbegrenzt).
+func road_length(spoke: float) -> float:
+	for k: int in spoke_angles.size():
+		if absf(wrapf(spoke_angles[k] - spoke, -PI, PI)) < 1e-6:
+			return spoke_len[k]
+	return INF
+
+
 ## Muster für [param p_seed] und das Ziel [param p_target] (Bäume im ganzen Wald). Die
 ## Flächen-Tabelle wird beim ersten Mal berechnet; [method shared] hält sie vor.
 func _init(p_seed: int = 0, p_target: float = 3.9e11) -> void:

@@ -141,10 +141,24 @@ func footprint_ok(px: float, pz: float, center: Vector2) -> bool:
 	if Waterfalls.blocks(terrain, px, pz, tile_size * 0.5):
 		return false
 	var e: float = tile_size * 0.45
-	for c: Vector2 in [Vector2(e, e), Vector2(-e, e), Vector2(e, -e), Vector2(-e, -e)]:
+	var h0: float = terrain.height(px, pz)
+	# Ecken und Kantenmitten: kein Wasser, keine Steilwand; und das Gelände fällt zu keinem Punkt
+	# steiler als ~45° ab (sonst hinge die Kachel an einer Tafelberg-Kante in der Luft).
+	for c: Vector2 in [
+		Vector2(e, e),
+		Vector2(-e, e),
+		Vector2(e, -e),
+		Vector2(-e, -e),
+		Vector2(e, 0.0),
+		Vector2(-e, 0.0),
+		Vector2(0.0, e),
+		Vector2(0.0, -e),
+	]:
 		var qx: float = px + c.x
 		var qz: float = pz + c.y
 		if not terrain.tree_allowed(qx, qz, terrain.sample(qx, qz)):
+			return false
+		if absf(terrain.height(qx, qz) - h0) > c.length() * 0.9:
 			return false
 	return true
 

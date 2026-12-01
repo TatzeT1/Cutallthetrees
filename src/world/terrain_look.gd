@@ -62,6 +62,9 @@ static func apply_masks(mat: ShaderMaterial, terrain: Terrain) -> void:
 	if mat == null or terrain == null or terrain.map == null:
 		return
 	mat.set_shader_parameter("terrain_masks", map_texture(terrain.map, "masks"))
+	# Die Fälle der Karte sind echte Netze ([WaterfallSheets]); der Boden malt nur die nasse Wand.
+	mat.set_shader_parameter("waterfall_sheet", 1.0)
+	mat.set_shader_parameter("map_stream_mesh", 1.0 if not terrain.map.streams.is_empty() else 0.0)
 	mat.set_shader_parameter("terrain_water_tex", map_texture(terrain.map, "water"))
 	var mesas: Array[Vector3] = []
 	for key: String in MESA_POINTS:

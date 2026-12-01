@@ -35,8 +35,15 @@ const PARK_SPACING: float = 10.0
 const PARK_HEADING: float = 0.0
 const HELIPAD_START: Vector2 = Vector2(-66.0, 4.0)
 const HELIPAD_SPACING: float = 30.0
-const BASE_RUNWAY: Vector2 = Vector2(62.0, -10.0)
-const RUNWAY_LENGTH: float = 170.0
+## Die Piste liegt auf dem ebenen Streifen der Karte („runway_reserve“, X −320…80, Z 200…220,
+## Höhe 0 ± 0,3 m), westlich der Werkssiedlung und der Straße „road_southwest“; gestartet wird
+## nach Westen (Kurs [constant RUNWAY_HEADING], Richtung −X).
+const BASE_RUNWAY: Vector2 = Vector2(-240.0, 210.0)
+const RUNWAY_LENGTH: float = 160.0
+const RUNWAY_HEADING: float = PI * 0.5
+## Startrichtung (−sin Kurs, −cos Kurs) und „rechts“ (cos Kurs, −sin Kurs) der Bahn.
+const RUNWAY_DIR: Vector2 = Vector2(-1.0, 0.0)
+const RUNWAY_RIGHT: Vector2 = Vector2(0.0, -1.0)
 const WING_SPACING: float = 42.0
 ## Weitere Spieler (Platz-Index 1..3) bekommen eigene Reihen, bemessen nach der Modellgröße:
 ## Flügler hintereinander entlang der Bahn ([constant WING_ROW], länger als der Frachtjet),
@@ -61,8 +68,8 @@ static func on_base_pad(wx: float, wz: float, margin: float = 0.0) -> bool:
 	):
 		return true
 	return (
-		absf(wx - BASE_RUNWAY.x) <= RUNWAY_HALF_WIDTH + margin
-		and absf(wz - BASE_RUNWAY.y) <= RUNWAY_LENGTH * 0.5 + margin
+		absf(wx - BASE_RUNWAY.x) <= RUNWAY_LENGTH * 0.5 + margin
+		and absf(wz - BASE_RUNWAY.y) <= RUNWAY_HALF_WIDTH + margin
 	)
 
 
@@ -111,9 +118,11 @@ static func home_slot(defs: Defs, id: String, slot: int = 0) -> PackedFloat64Arr
 				break
 			if d.controller == "wing":
 				w += 1
-		var start: Vector2 = BASE_RUNWAY + Vector2(WING_SPACING * float(w), RUNWAY_LENGTH * 0.42)
-		start.y -= WING_ROW * row
-		return PackedFloat64Array([start.x, start.y, 0.0])
+		var start: Vector2 = (
+			BASE_RUNWAY - RUNWAY_DIR * RUNWAY_LENGTH * 0.42 + RUNWAY_RIGHT * WING_SPACING * float(w)
+		)
+		start += RUNWAY_DIR * WING_ROW * row
+		return PackedFloat64Array([start.x, start.y, RUNWAY_HEADING])
 	var hover: bool = v != null and v.controller == "hover"
 	var i: int = 0
 	if defs != null:

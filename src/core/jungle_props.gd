@@ -142,6 +142,20 @@ const KINDS: Array[Dictionary] = [
 		"slope": 25.0
 	},
 ]
+## Biome der Blender-Karte (`TerrainMap.biome_at`: 0 Tiefland-, 1 Überschwemmungs-, 2 Palmsumpf-,
+## 3 Nebelwald, 4 Fels), in denen eine Art wächst (M5.13): Riesenbäume und Termitenhügel im
+## Tiefland, Bambus auch im Überschwemmungswald, Pilze und Moos in allen Waldbiomen, Findlinge
+## nicht im Sumpf. Arten ohne Eintrag wachsen überall (und ohne Karte gilt keine Regel).
+const BIOMES: Dictionary[String, PackedInt32Array] = {
+	"kapok_giant": [0],
+	"termite_mound": [0],
+	"bamboo_group": [0, 1],
+	"deadwood_mushrooms": [0, 1, 2, 3],
+	"moss_cushion": [0, 1, 2, 3],
+	"rock_boulder_d": [0, 3, 4],
+	"rock_boulder_e": [0, 3, 4],
+	"rock_boulder_f": [0, 3, 4],
+}
 ## Lianen je Riesenbaum (Vorhang 14 m unter der Krone, Krone ab ~44,5 m bei Radius 12–14 m).
 const GIANT_LIANAS: int = 2
 const LIANA_TOP: float = 44.6
@@ -267,6 +281,10 @@ func _spot_ok(kind: Dictionary, x: float, z: float, block: float, big: Array[Pro
 	var r: float = sqrt(x * x + z * z)
 	var range_r: Vector2 = kind["r"]
 	var ok: bool = r >= range_r.x and r <= range_r.y
+	if ok and _terrain.map != null:
+		var model: String = kind["model"]
+		if BIOMES.has(model) and not BIOMES[model].has(_terrain.map.biome_at(x, z)):
+			return false
 	ok = ok and free_at(_terrain, x, z, block + 4.0) and not _near_road(x, z, block + ROAD_GAP)
 	ok = ok and _terrain.slope_deg(x, z) <= _f(kind, "slope")
 	# Mit Blender-Karte gibt es keinen Formel-Tafelberg (die Neigung und die Wasserfälle genügen).
