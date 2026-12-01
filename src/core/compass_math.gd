@@ -60,3 +60,46 @@ static func front_point(player: Vector2, rho: float, fallback_angle: float = 0.6
 		player.normalized() if player.length() > 1.0 else Vector2.from_angle(fallback_angle)
 	)
 	return dir * maxf(rho, 0.0)
+
+
+## Verteilt Etiketten auf einer Zeile, damit sie sich nicht überdecken (Paket Q: Entfernungen
+## zweier Marken nebeneinander lagen übereinander). [param centers] sind die Wunsch-Mitten,
+## [param widths] die Breiten; Ergebnis: neue Mitten in derselben Reihenfolge mit mindestens
+## [param gap] Abstand und möglichst in [[param lo], [param hi]]. Jedes Etikett rückt so wenig
+## wie nötig; passt die Summe nicht in den Bereich, wird er gleichmäßig nach beiden Seiten
+## überschritten (dann bleibt nichts verdeckt).
+static func spread_labels(
+	centers: PackedFloat32Array, widths: PackedFloat32Array, lo: float, hi: float, gap: float
+) -> PackedFloat32Array:
+	var n: int = centers.size()
+	var out: PackedFloat32Array = centers.duplicate()
+	if n == 0 or widths.size() != n:
+		return out
+	var order: Array[int] = []
+	for i: int in n:
+		order.append(i)
+	order.sort_custom(
+		func(a: int, b: int) -> bool:
+			return centers[a] < centers[b] or (centers[a] == centers[b] and a < b)
+	)
+	var total: float = gap * (n - 1)
+	for w: float in widths:
+		total += w
+	if total > hi - lo:
+		var mid: float = (lo + hi) * 0.5
+		lo = mid - total * 0.5
+		hi = mid + total * 0.5
+	# Vorwärts: nach rechts schieben, was links überlappt (und den linken Rand achten).
+	var edge: float = lo
+	for i: int in order:
+		var half: float = widths[i] * 0.5
+		out[i] = maxf(out[i], edge + half)
+		edge = out[i] + half + gap
+	# Rückwärts: nach links schieben, was über den rechten Rand bzw. den rechten Nachbarn ragt.
+	edge = hi
+	for k: int in range(n - 1, -1, -1):
+		var i: int = order[k]
+		var half: float = widths[i] * 0.5
+		out[i] = minf(out[i], edge - half)
+		edge = out[i] - half - gap
+	return out

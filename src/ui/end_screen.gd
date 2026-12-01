@@ -39,6 +39,8 @@ var _subtitle: Label
 var _grid: GridContainer
 var _ach_title: Label
 var _ach_list: VBoxContainer
+var _ach_scroll: ScrollContainer
+var _ach_fade: TextureRect
 var _footer: Label
 var _view_button: Button
 var _new_button: Button
@@ -244,6 +246,45 @@ func _process(delta: float) -> void:
 			set_process(false)
 
 
+## Verlauf über dem unteren Rand der Erfolgsliste (Papierfarbe nach unten deckend).
+func _fade_strip() -> TextureRect:
+	var g: Gradient = Gradient.new()
+	g.set_color(0, Color(ToonTheme.COLOR_PAPER, 0.0))
+	g.set_color(1, ToonTheme.COLOR_PAPER)
+	var tex: GradientTexture2D = GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill_from = Vector2(0.5, 0.0)
+	tex.fill_to = Vector2(0.5, 1.0)
+	tex.width = 4
+	tex.height = 64
+	var r: TextureRect = TextureRect.new()
+	r.name = "ListFade"
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.anchor_left = 0.0
+	r.anchor_right = 1.0
+	r.anchor_top = 1.0
+	r.anchor_bottom = 1.0
+	r.offset_top = -44.0
+	r.offset_right = -14.0
+	return r
+
+
+## Verlauf nur, solange unter der Liste noch Einträge folgen.
+func _update_fade() -> void:
+	var bar: VScrollBar = _ach_scroll.get_v_scroll_bar()
+	_ach_fade.visible = (
+		bar.max_value - bar.page > 1.0 and bar.value < bar.max_value - bar.page - 1.0
+	)
+
+
+## true, solange der Verlauf am Listenende steht (Tests).
+func list_fade_shown() -> bool:
+	return _ach_fade.visible
+
+
 func _set_faded_alpha(a: float) -> void:
 	for item: CanvasItem in faded:
 		if is_instance_valid(item):
@@ -379,14 +420,24 @@ func _build_panel() -> void:
 	cols.add_child(right)
 	_ach_title = ToonTheme.label(15, ToonTheme.COLOR_ACCENT)
 	right.add_child(_ach_title)
+	# Paket Q (N7): Die Liste endete hart an der Kante; ein Verlauf zeigt jetzt, dass es weiter
+	# geht, und verschwindet am Ende der Liste.
+	var box: Control = Control.new()
+	box.custom_minimum_size = Vector2(0, 330)
+	right.add_child(box)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 330)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(scroll)
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.add_child(scroll)
+	_ach_scroll = scroll
 	_ach_list = VBoxContainer.new()
 	_ach_list.add_theme_constant_override("separation", 2)
 	_ach_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_ach_list)
+	_ach_fade = _fade_strip()
+	box.add_child(_ach_fade)
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _update_fade())
+	scroll.get_v_scroll_bar().changed.connect(_update_fade)
 	v.add_child(_rule())
 	_footer = ToonTheme.label(13, ToonTheme.COLOR_LOCKED, true)
 	v.add_child(_footer)

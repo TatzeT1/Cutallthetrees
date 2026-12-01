@@ -33,7 +33,7 @@ func start_from_title() -> bool:
 	var title: TitleScreen = app.title
 	_c(not GameManager.is_running(), "Hauptmenü: noch keine Partie")
 	_c(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Hauptmenü: Maus frei")
-	_c(title.button("Join").disabled, "Hauptmenü: Spiel beitreten ausgegraut")
+	_c(not title.button("Join").visible, "Hauptmenü: Spiel beitreten bis Koop ausgeblendet")
 	_c(title.button("Load").disabled, "Hauptmenü: nichts zu laden")
 	_c(AudioManager.is_menu(), "Ton: Hauptmenü angemeldet (Menümusik)")
 	var baseline: Array[int] = [connections(GameManager), connections(AudioManager)]

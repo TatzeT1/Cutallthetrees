@@ -71,29 +71,50 @@ func _connections(obj: Object) -> int:
 	return n
 
 
-func test_title_buttons_and_join_is_greyed_out() -> void:
+func test_title_buttons_and_join_is_hidden_until_coop() -> void:
 	var t: TitleScreen = _title()
-	for id: String in ["New", "Load", "Join", "Settings", "Licenses", "Quit"]:
+	for id: String in ["New", "Load", "Settings", "Licenses", "Quit"]:
 		assert_not_null(t.button(id), id)
 		assert_true(t.button(id).visible, "%s sichtbar" % id)
 		assert_false(t.button(id).text.begins_with("TITLE_"), "%s übersetzt" % id)
+	# Paket Q (M7): kein ausgegrauter Platzhalter mit Plakette im ersten Bild.
 	var join: Button = t.button("Join")
-	assert_true(join.disabled, "Spiel beitreten ausgegraut (Koop in M6.5)")
-	var badge: Label = join.find_child("JoinBadge", true, false) as Label
-	assert_eq(badge.text, "ab Koop-Update")
-	assert_ne(join.tooltip_text, "")
+	assert_not_null(join)
+	assert_false(join.visible, "Spiel beitreten bis zum Koop-Update (M6.5) ausgeblendet")
+	assert_true(join.disabled)
+	assert_null(join.find_child("JoinBadge", true, false), "keine schräge Plakette mehr")
 	assert_true(t.button("Load").disabled, "nichts zu laden")
 	assert_false(t.button("New").disabled)
 	assert_eq((t.find_child("Title", true, false) as Label).text, "CUT ALL THE TREES")
+
+
+## Paket Q (H3): Das Knopf-Panel schaute unter kürzeren Dialogen hervor; offen ist es jetzt aus.
+func test_menu_panel_hidden_while_subpage_open() -> void:
+	var t: TitleScreen = _title()
+	assert_true(t.menu_shown())
+	t.open_settings()
+	assert_false(t.menu_shown(), "unter den Einstellungen")
+	t.settings.close()
+	t._process(0.0)
+	assert_true(t.menu_shown(), "nach dem Schließen wieder da")
+	t.open_new_game()
+	assert_false(t.menu_shown(), "unter der Platzwahl")
+	t.slots_panel.close()
+	t._process(0.0)
+	assert_true(t.menu_shown())
+	t.open_licenses()
+	assert_false(t.menu_shown(), "unter den Lizenzen")
+	t.license_screen.close()
+	t._process(0.0)
+	assert_true(t.menu_shown())
+	t.show_loading()
+	assert_false(t.menu_shown(), "unter der Ladeanzeige")
 
 
 func test_title_texts_in_english() -> void:
 	TranslationServer.set_locale("en")
 	var t: TitleScreen = _title()
 	assert_eq(t.button("New").text, "New game")
-	assert_eq(
-		(t.button("Join").find_child("JoinBadge", true, false) as Label).text, tr("TITLE_JOIN_SOON")
-	)
 	for l: Node in t.find_children("*", "Label", true, false):
 		var text: String = (l as Label).text
 		assert_false(text.begins_with("TITLE_") or text.begins_with("SLOT_"), "Key: %s" % text)
