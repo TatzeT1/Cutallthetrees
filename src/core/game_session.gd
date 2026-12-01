@@ -49,6 +49,8 @@ const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
 const FORESTRY_TICKER: String = "TICKER_FORESTRY_%d"
 ## Ticker nach der Migration v6 -> v7 („Restrukturierung: Klick-Prämien ausbezahlt.“).
 const MIGRATION_TICKER_KEY: String = "TICKER_MIGRATION_V7"
+## Ticker nach der Umstellung des Werks F2 auf F3 ([MigrationFactory]).
+const MIGRATION_F3_TICKER_KEY: String = "TICKER_MIGRATION_F3"
 ## Grund: Fahrzeug nach dem Flachmann gesperrt.
 const CHAR_NO_VEHICLE: String = "no_vehicle"
 ## SP für den bestechenden Spieler (`docs/FORTSCHRITT.md` 8.3).
@@ -135,6 +137,7 @@ func _init(p_defs: Defs, p_state: GameState, p_seed: int = 0) -> void:
 	tree = SkillTree.new(shop, sim)
 	ticker = NewsTicker.new(defs, p_seed)
 	Fleet.ensure_instances(defs, state)
+	SessionFactory.attach(self)
 	# Ein bereits beendetes Spiel meldet sein Ende nicht noch einmal.
 	_finished_reported = sim.is_finished(state)
 	# Spielstände von vor M4 und Checkpoints: Erreichtes still nachtragen, damit beim Laden
@@ -190,6 +193,10 @@ static func start(
 	if st.progress.refund_now > 0.0:
 		st.progress.refund_now = 0.0
 		s.ticker.push(MIGRATION_TICKER_KEY)
+	# Fabrik F3: Das alte Werk wurde beim Laden zurückgebaut (Erstattung, Annahme, Lager).
+	if st.factory.f3_migrated:
+		st.factory.f3_migrated = false
+		s.ticker.push(MIGRATION_F3_TICKER_KEY)
 	# Bestandsschutz (Migration v5 -> v6): Musterwerke wurden beim Laden übergeben.
 	if st.factory.granted_now:
 		st.factory.granted_now = false
@@ -241,6 +248,8 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		_tick_acc = maxf(_tick_acc - r.ticks * Simulation.TICK_DT, 0.0)
 		r.felled = sim.tick(state, r.ticks * Simulation.TICK_DT)
 		_tick_characters(r.ticks)
+		for ev: Array in SessionFactory.tick(self, r.ticks):
+			_emit(ev[0] as String, ev[1] as Dictionary)
 		state.sim_tick += r.ticks
 	if gap > MAX_CATCHUP_S:
 		r.offline = sim.integrate_offline(state, gap - MAX_CATCHUP_S)
@@ -256,12 +265,7 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		)
 	if state.progress.piles.subcontracted_value > rush0 and r.offline == null and not mirror:
 		ticker.push(LogCommands.TICKER_RUSH)  # Notabholung (nur live)
-	if r.ticks > 0 and Factory.enabled(defs):
-		# Takt steht im Spielstand (factory.interim_s): Laden und Weiterspielen bleibt gleich.
-		state.factory.interim_left_s -= r.ticks * Simulation.TICK_DT
-		if state.factory.interim_left_s <= 1e-9:
-			state.factory.interim_left_s = defs.factory.latch_s
-			_interim_build()
+	SessionFactory.legacy_tick(self, r.ticks)
 	if r.ticks > 0 or r.offline != null:
 		_after_change()
 	r.events = take_events()
@@ -383,7 +387,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 					_emit(GameEvent.HAND_LOGS, r.data.merged({"player": p.id}))
 		_:
 			if GameCommand.FACTORY_TYPES.has(type):
-				_cmd_factory(type, cmd, p, r)
+				var out_f: Array[Array] = SessionFactory.command(self, type, cmd, p, r)
+				for ev: Array in out_f:
+					_emit(ev[0] as String, ev[1] as Dictionary)
 	if not r.ok and r.reason == "":
 		r.reason = CommandResult.FINISHED if is_finished() else CommandResult.NOT_POSSIBLE
 
@@ -426,7 +432,7 @@ func _cmd_buy(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	# setzt der Interim-Ausbau (bis Teil 4) gleich das Musterwerk.
 	eco.factory_latch(state)
 	if state.refinement_level != level_before:
-		_interim_build()
+		SessionFactory.interim_build(self)
 	r.ok = true
 	r.data = {"what": bought.tag, "amount": bought.count}
 	_emit(GameEvent.PURCHASED, {"player": p.id, "what": bought.tag, "amount": bought.count})
@@ -511,41 +517,6 @@ func _cmd_debug(cmd: Dictionary, r: CommandResult) -> void:
 	DebugTools.run_command(sim, state, cmd, r, is_finished())
 	if r.ok:
 		_emit(GameEvent.DEBUG, {"action": action})
-
-
-## Werks-Befehle (M5.7, [FactoryCommands]): Nach jeder Änderung rechnet der Fluss neu und es
-## folgt eine Schichtmeldung.
-func _cmd_factory(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
-	if is_finished():
-		r.reason = CommandResult.FINISHED
-		return
-	var why: String = FactoryCommands.run(defs, state, type, cmd, r.data)
-	r.ok = why == FactoryLayout.OK
-	r.reason = "" if r.ok else why
-	if r.ok:
-		_factory_changed(p.id, type)
-
-
-## Nach einer Werksänderung: Fluss neu, Schichtmeldung, Ereignis.
-func _factory_changed(pid: String, what: String) -> void:
-	Factory.refresh(defs, state)
-	eco.factory_latch(state)
-	_emit(GameEvent.FACTORY, {"player": pid, "what": what, "revision": state.factory.revision})
-
-
-## Interim-Ausbau bis Teil 4 (`docs/HOLZWIRTSCHAFT.md` 11, Schalter interim_autobuild): setzt das
-## fällige Musterwerk als normalen Befehl des Hosts über dieselbe Prüfung wie [method apply]
-## (kostet Geld wie gebaut; Ereignis FACTORY). Nur live; die Spiegel-Partie bekommt den Stand
-## mit dem Zustand des Hosts.
-func _interim_build() -> CommandResult:
-	if mirror or is_finished():
-		return null
-	var id: String = Factory.interim_target(defs, state)
-	if id == "":
-		return null
-	var cmd: Dictionary = GameCommand.factory_blueprint(id)
-	cmd["player"] = state.host_player
-	return _execute(cmd)
 
 
 ## h (Weltbäume je Treffer) des Spielers [param p]: Fahrzeug-Werkzeug im Fahrzeug, sonst das

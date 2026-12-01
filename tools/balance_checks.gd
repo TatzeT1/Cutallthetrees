@@ -98,7 +98,7 @@ var checks: int = 0
 var fails: int = 0
 var warns: int = 0
 var summary: PackedStringArray = ["profile,level,check,value,limit"]
-## Läufe mit `--factory3`: Asserts nur melden (Eichung der Fassung 3 folgt in Paket D).
+## Läufe mit der Fabrik F3 (Standard seit Paket D): Asserts nur melden, die Eichung folgt separat.
 var f3_soft: bool = false
 
 
@@ -111,7 +111,7 @@ func _init(p_defs: Defs) -> void:
 
 func ok(profile: String, text: String, good: bool, value: float, limit: String) -> void:
 	if f3_soft and not good:
-		warn(profile, "%s (Soll %s, F3-Eichung offen bis Paket D)" % [text, limit], good, value)
+		warn(profile, "%s (Soll %s, F3-Eichung offen)" % [text, limit], good, value)
 		return
 	checks += 1
 	if not good:

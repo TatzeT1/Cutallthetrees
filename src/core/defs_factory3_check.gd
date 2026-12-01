@@ -39,6 +39,15 @@ static func _settings(d: Defs, f: DefsFactory3.Factory3Def) -> void:
 		d._err(p + ".outsourcing", "braucht %d Werte" % DefsFactory3.STAGES)
 	for i: int in f.outsourcing.size():
 		d._in_range(f.outsourcing[i], 0.0, 1.0, "%s.outsourcing[%d]" % [p, i])
+	d._at_least(f.van_cost, 0.0, p + ".van_cost")
+	d._at_least(f.van_growth, 1.0, p + ".van_growth")
+	for u: String in f.unlocks:
+		var st: int = f.unlock_stage.get(u, -1)
+		if st < 0 or st >= DefsFactory3.STAGES:
+			d._err(p + ".unlock_stage", "Knoten '%s' braucht eine Stufe 0 bis 9" % u)
+	for u: String in f.unlock_stage:
+		if not f.unlocks.has(u):
+			d._err(p + ".unlock_stage", "Knoten '%s' fehlt in factory3.unlocks" % u)
 	var bp: String = p + ".build"
 	d._in_range(float(f.max_slope_cm), 0.0, 500.0, bp + ".max_slope_cm")
 	d._in_range(

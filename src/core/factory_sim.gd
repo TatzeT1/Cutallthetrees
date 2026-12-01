@@ -269,6 +269,28 @@ func take_from_store(id: int, good: String, qty: int) -> Dictionary:
 	return out
 
 
+## Teile im Lager/in der Station [param id] (0 bei anderen Teilen).
+func store_count(id: int) -> int:
+	var st: FactoryNodes.Store = _store(id)
+	return st.count if st != null else 0
+
+
+## Entnimmt bis zu [param n] Teile reihum über die Stapel (Lkw beladen) und hängt Gut-Index und
+## Etikett an die Listen; gibt die Zahl zurück.
+func take_codes(id: int, n: int, goods: PackedInt32Array, tags: PackedByteArray) -> int:
+	var st: FactoryNodes.Store = _store(id)
+	var k: int = 0
+	while st != null and k < n and st.count > 0:
+		var code: int = st.peek()
+		st.pop_picked(true)
+		goods.append(code & FactoryNodes.GOOD_MASK)
+		tags.append(code >> 12)
+		k += 1
+	if k > 0:
+		work[slot_of[id]] = 1
+	return k
+
+
 ## Verkaufsstation: ankommende Teile werden als Ereignis `sale` verkauft statt gelagert ("" = aus).
 func set_market(id: int, market: String) -> bool:
 	var st: FactoryNodes.Store = _store(id)

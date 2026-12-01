@@ -108,6 +108,10 @@ const SETTING_KEYS: PackedStringArray = [
 	"stage_price",
 	"outsourcing",
 	"interim_autobuild",
+	"active",
+	"van_cost",
+	"van_growth",
+	"unlock_stage",
 	"build",
 	"limits",
 ]
@@ -309,6 +313,13 @@ class Factory3Def:
 	var stage_price: PackedFloat64Array = []
 	var outsourcing: PackedFloat64Array = []
 	var interim_autobuild: bool = false
+	## Paket D: Fabrik F3 läuft im Spiel (true) statt des alten Werkspfads ([Factory]).
+	var active: bool = false
+	## Lieferwagen: Preis des ersten und Wachstum je weiterem (Abschnitt 4.4, Geldskala M5.8).
+	var van_cost: float = 375.0
+	var van_growth: float = 1.25
+	## Knoten-ID -> Veredelungsstufe, ab der er gilt (vorläufig, bis der Pfad "Fabrik" ihn liefert).
+	var unlock_stage: Dictionary[String, int] = {}
 	var max_slope_cm: int = 50
 	var max_slope_foundation_cm: int = 200
 	var foundation_cm: int = 100
@@ -375,6 +386,12 @@ class Factory3Def:
 			if m.id == id:
 				return m
 		return null
+
+	## Veredelungsstufe, ab der der Knoten [param node] gilt ("" = immer; unbekannt = nie).
+	func stage_of(node: String) -> int:
+		if node == "":
+			return 0
+		return unlock_stage.get(node, 99)
 
 	## Höhe der Ebene [param lvl] über dem Gelände in cm (0 = Boden, 1 = Fundament, danach je Etage).
 	func level_height_cm(lvl: int) -> int:
@@ -454,6 +471,12 @@ static func _parse_settings(d: Defs, f: Factory3Def, s: Dictionary, p: String) -
 	f.stage_price = _num_list(d, s, "stage_price", p)
 	f.outsourcing = _num_list(d, s, "outsourcing", p)
 	f.interim_autobuild = d._opt_bool(s, "interim_autobuild", p, false)
+	f.active = d._opt_bool(s, "active", p, false)
+	f.van_cost = d._opt_num(s, "van_cost", p, 375.0)
+	f.van_growth = d._opt_num(s, "van_growth", p, 1.25)
+	var us: Dictionary = d._req_dict(s, "unlock_stage", p)
+	for k: String in us:
+		f.unlock_stage[k] = d._req_int(us, k, p + ".unlock_stage")
 	var b: Dictionary = d._req_dict(s, "build", p)
 	var bp: String = p + ".build"
 	d._check_keys(b, BUILD_KEYS, bp)

@@ -12,6 +12,7 @@ var defs: Defs
 
 func before_all() -> void:
 	defs = Defs.load_file()
+	defs.factory3.active = false  # alter Werkspfad F2 (Paket D: F3 ist Standard)
 
 
 ## Spielstand mit Veredelung [param level], genug Geld und etwas Produktion.

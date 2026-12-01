@@ -1036,3 +1036,8 @@ HIRE_CRAWLER_NAME,Pflanz-Raupen anschaffen,Acquire Planting Crawlers
 HIRE_CRAWLER_DESC,"Reihe um Reihe, ohne Rückfragen.","Row after row, no follow-up questions."
 HIRE_HARVEST_NAME,Erntetrupps anheuern,Hire Harvest Crews
 HIRE_HARVEST_DESC,"Ernten, was Plantagenbewirtschaftung heißt.","Harvesting, a process also known as plantation management."
+TICKER_FACTORY_JAM,Durchsatzoptimierung: Ein Förderband hat sich zur Ruhe gesetzt.,Throughput review: a conveyor has entered early retirement.
+TICKER_FACTORY_NO_POWER,Leistungsreserve vorübergehend neu bewertet. Maschinen stehen im Dunkeln.,Power headroom temporarily reassessed. Machines are standing by in the dark.
+TICKER_FACTORY_SPILL,Reststoffe wurden einer neuen Bestimmung zugeführt. Sie liegen jetzt dort.,Residual material has been assigned a new purpose. It is lying there now.
+TICKER_FACTORY_FLARE,Prozessgas wird bedarfsgerecht entsorgt. Sichtbar aber verantwortungsvoll.,Process gas is disposed of as required. Visible but responsible.
+TICKER_MIGRATION_F3,Restrukturierung: Werk zurückgebaut. Die Halle steht noch. Irgendwo.,Restructuring: plant dismantled. The hall is still standing. Somewhere.

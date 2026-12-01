@@ -54,6 +54,9 @@ var _p1_bought: int = 1
 
 func _ready() -> void:
 	var started: int = Time.get_ticks_msec()
+	# Der Durchlauf-Bot baut kein Werk F3 (kommt mit dem Bau-Modus): alter Werkspfad (Paket D).
+	GameManager.ensure_defs()
+	GameManager.defs.factory3.active = false
 	await _run()
 	_cleanup()
 	print(

@@ -1,0 +1,120 @@
+class_name FactoryCarry
+extends RefCounted
+## Waren auf der Trage des Spielers (M5.9 Paket D; `docs/HOLZWIRTSCHAFT.md` 5.2): Waren aus dem
+## Lager holen (`factory_take`) und beim Händler verkaufen (`shop_sell`). Eine Ware zählt wie ein
+## Stamm für die Tragekapazität ([method HandLogCommands.capacity]). Reine Logik ohne Nodes.
+##
+## Auf der Trage steht je Gut `[Anzahl, Wert]`; der Wert ist die Summe V · B(Etikett) in Einheiten
+## von P₀ ohne Markt-Faktor (Finanzwaren zahlen beim Händler [member DefsFactory3.MarketDef.
+## finance_factor], Abschnitt 1.2). Bezahlt wird beim Verkauf: Wert · Geld je P₀-Einheit.
+
+## Reichweite zum Lager (m) zusätzlich zur halben Kantenlänge des Teils.
+const REACH_M: float = 3.0
+
+
+## Trage aus einem Spielstand-Eintrag (tolerant).
+static func read(v: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if typeof(v) != TYPE_DICTIONARY:
+		return out
+	for k: Variant in v as Dictionary:
+		var e: Variant = (v as Dictionary)[k]
+		if typeof(k) != TYPE_STRING or typeof(e) != TYPE_ARRAY or (e as Array).size() != 2:
+			continue
+		var n: int = FactoryMap.as_int((e as Array)[0])
+		var val: Variant = (e as Array)[1]
+		if n < 1 or n > DefsFactory.MAX_CARRY or typeof(val) not in [TYPE_INT, TYPE_FLOAT]:
+			continue
+		var f: float = val
+		if is_finite(f) and f >= 0.0:
+			out[k] = [n, f]
+	return out
+
+
+## Zahl der Waren auf der Trage.
+static func count(p: PlayerState) -> int:
+	var n: int = 0
+	for k: Variant in p.goods:
+		n += (p.goods[k] as Array)[0] as int
+	return n
+
+
+## Holt bis zu [param qty] Teile [param good] aus dem Lager [param id] auf die Trage von [param p].
+## Gibt "" zurück (Menge in `out["qty"]`) oder den Grund.
+static func take(
+	s: GameSession, p: PlayerState, id: int, good: String, qty: int, out: Dictionary
+) -> String:
+	var w: FactoryWorks = s.state.works
+	if w == null or p.vehicle != "":
+		return CommandResult.NOT_POSSIBLE
+	var part: FactoryMap.Part = w.map.part(id)
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	if part == null:
+		return FactoryWorks.NOT_FOUND
+	var pd: DefsFactory3.PartDef = fd.part(part.type)
+	if (
+		pd == null
+		or (pd.kind != DefsFactory3.KIND_STORAGE and pd.kind != DefsFactory3.KIND_STATION)
+	):
+		return FactoryWorks.NOT_FOUND
+	if fd.item(good) == null:
+		return FactoryWorks.NOT_FOUND
+	if not near(part, pd, p):
+		return CommandResult.OUT_OF_RANGE
+	var m: Economy.Modifiers = s.eco.modifiers(s.state)
+	var room: int = HandLogCommands.capacity(s.defs, m, s.state, p) - p.logs.size() - count(p)
+	var n: int = mini(qty, room)
+	if n <= 0:
+		return CommandResult.NOT_POSSIBLE
+	var got: Dictionary = w.sim.take_from_store(id, good, n)
+	var k: int = got["qty"] as int
+	if k <= 0:
+		return FactoryWorks.NOTHING
+	var tag: int = got["tag"] as int
+	var v: float = float(k) * fd.item(good).value * FactoryLogistics.tag_factor(fd, tag)
+	add(p, good, k, v)
+	out["good"] = good
+	out["qty"] = k
+	out["carried"] = count(p)
+	return ""
+
+
+## Legt [param qty] Waren mit dem Wert [param v] auf die Trage.
+static func add(p: PlayerState, good: String, qty: int, v: float) -> void:
+	var e: Array = p.goods.get(good, [0, 0.0])
+	p.goods[good] = [(e[0] as int) + qty, (e[1] as float) + v]
+
+
+static func near(part: FactoryMap.Part, pd: DefsFactory3.PartDef, p: PlayerState) -> bool:
+	var c: Vector2i = FactoryMap.center_m(pd, part)
+	var at: Vector2 = Vector2(float(c.x), float(c.y))
+	var edge: float = float(maxi(pd.size.x, pd.size.y)) * DefsFactory3.CELL_M * 0.5
+	return at.distance_to(Vector2(p.x, p.z)) <= edge + REACH_M
+
+
+## Verkauft alle Waren der Trage beim Händler (Spieler in der Händlerzone): gibt
+## `{"count", "earned"}` zurück, leer, wenn nichts verkauft wurde. Bucht das Geld.
+static func sell(s: GameSession, p: PlayerState) -> Dictionary:
+	if p.goods.is_empty() or not Factory.f3(s.defs):
+		return {}
+	var h: DefsFactory.HandLogsDef = s.defs.hand_logs
+	if Vector2(p.x, p.z).distance_to(h.trader) > h.trader_radius + HandLogs.SLACK_M:
+		return {}
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var mk: Economy.Modifiers = s.eco.modifiers(s.state)
+	var per: float = FactoryWorks.money_per_unit(s.defs, mk.price_mult)
+	var money: float = 0.0
+	var n: int = 0
+	var keys: Array = p.goods.keys()
+	keys.sort()
+	for g: Variant in keys:
+		var e: Array = p.goods[g]
+		var item: DefsFactory3.ItemDef = fd.item(g as String)
+		var factor: float = 1.0
+		if item != null and item.stage >= 4:
+			factor = fd.market(FactoryLogistics.MARKET_TRADER).finance_factor
+		money += (e[1] as float) * factor * per
+		n += e[0] as int
+	p.goods = {}
+	HandLogCommands.credit(s.state, money)
+	return {"count": n, "earned": money}

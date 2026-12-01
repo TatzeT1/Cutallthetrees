@@ -27,9 +27,22 @@ const MIN_WORLD_RATE: float = 1e-9
 const FULL_CAPITAL_SHARE: float = 0.2
 
 
-## true, wenn die Spieldaten ein Werk haben.
+## true, wenn der alte Werkspfad (F2) läuft: Spieldaten mit Werk und die Fabrik F3 nicht aktiv
+## (`factory3.settings.active`, Paket D). Mit F3 gibt es weder `u_k` noch Schichtmeldung noch
+## Interim-Ausbau; die Preisformel ist dann der Rohholzpreis mit Fremdvergabe ([method price_raw]).
 static func enabled(defs: Defs) -> bool:
-	return defs.factory.enabled
+	return defs.factory.enabled and not defs.factory3.active
+
+
+## true, wenn die Fabrik F3 läuft ([member DefsFactory3.Factory3Def.active]).
+static func f3(defs: Defs) -> bool:
+	return defs.factory3.enabled and defs.factory3.active
+
+
+## Rohholzpreis je Baum auf Stufe [param level] mit Fremdvergabe (Konzept 1.2, F3): `P_0 + Σ ΔP_k ·
+## o_k`, ohne Preis-Multiplikatoren (= [method price_without_factory]).
+static func price_raw(defs: Defs, level: int) -> float:
+	return price_without_factory(defs, level)
 
 
 ## Rahmen des Fluss-Rechners für den aktuellen Ausbaustand.

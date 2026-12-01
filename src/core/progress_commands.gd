@@ -37,9 +37,20 @@ static func run(
 				events.append([GameEvent.PURCHASED, {"player": p.id, "what": what, "amount": qty}])
 		GameCommand.SHOP_SELL:
 			var sell: Dictionary = GameCommand.hand_drop(HandLogs.WHERE_TRADER)
+			# Fabrik F3: Waren der Trage zahlen zuerst (E beim Händler verkauft alles).
+			var goods: Dictionary = FactoryCarry.sell(s, p)
 			r.reason = HandLogCommands.run(
 				defs, s.eco, s.concession(), state, GameCommand.HAND_DROP, sell, p, r.data
 			)
+			if not goods.is_empty():
+				if r.reason == HandLogs.NOTHING:
+					r.reason = ""
+					r.data = {"what": "sell", "count": 0, "earned": 0.0, "carried": p.logs.size()}
+				if r.reason == "":
+					r.data["count"] = (r.data.get("count", 0) as int) + (goods["count"] as int)
+					r.data["earned"] = (
+						(r.data.get("earned", 0.0) as float) + (goods["earned"] as float)
+					)
 			if r.reason == "":
 				events.append([GameEvent.HAND_LOGS, r.data.merged({"player": p.id})])
 		GameCommand.CONSUME:

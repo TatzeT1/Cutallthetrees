@@ -20,6 +20,9 @@ const DUST_ST: float = 1.0e-9
 var defs: Defs
 var eco: Economy
 
+## Ersatz-Annahme des Simulators (Werkzeuge); live nimmt [member GameState.works] an.
+var sink: IntakeSink = null
+
 var _h_cache: DefsProgress.HaulersDef = null
 var _h_add: float = 0.0
 var _f_cache: DefsProgress.ForestryDef = null
@@ -121,6 +124,13 @@ func hand_distance(state: GameState) -> float:
 	return state.progress.piles.hand_distance(defs.hand_logs.trader)
 
 
+## Annahmen des Werks (Fabrik F3), die jetzt Stämme nehmen können, oder null (kein Werk: die
+## Buchung bleibt bitgleich wie vor Paket D).
+func intake(state: GameState) -> IntakeSink:
+	var sk: IntakeSink = sink if sink != null else state.works
+	return sk if sk != null and sk.active() else null
+
+
 ## Abholer-Kapazität in Stämmen/s bei den Wegen des Zustands (INF mit unendlichem
 ## Disposition-Faktor). Front-Rückstand und Hand-Polter teilen sich die Abholer anteilig zum
 ## Bestand ([method LogPiles.capacity_mixed]); [param front_b] = Front-Rückstand (Stämme),
@@ -148,6 +158,8 @@ func capacity(state: GameState, m: Economy.Modifiers) -> float:
 func routes(state: GameState, m: Economy.Modifiers) -> bool:
 	if not hauling():
 		return false
+	if intake(state) != null:
+		return true
 	var piles: LogPiles = state.progress.piles
 	if is_inf(capacity(state, m)):
 		return piles.backlog_st > 0.0 or piles.backlog_value > 0.0 or piles.hand_count() > 0
@@ -204,7 +216,14 @@ func settle(
 	var v: float = income / price if price > 0.0 else 0.0
 	var prod: float = h.logs_per_tree * conc.world_rate(rate0, f0)
 	var step: LogPiles.Step = piles.advance(h, q, v, cap, t, prod, false)
-	var value: float = step.delivered_value + step.rush_value
+	var delivered: float = step.delivered_value
+	var sk: IntakeSink = intake(state)
+	if sk != null and delivered > 0.0:
+		# Fabrik F3: Die Annahmen nehmen anteilig zum freien Platz (Lose mit Etikett, bezahlt wird
+		# erst der Warenverkauf), der Rest geht als Rohholz an den Händler.
+		var front_st: float = step.delivered_st - float(step.hand_codes_delivered.size())
+		delivered *= 1.0 - sk.offer(front_st, delivered)
+	var value: float = delivered + step.rush_value
 	if piles.backlog_st < DUST_ST and piles.backlog_st + piles.backlog_value > 0.0:
 		value += piles.backlog_value
 		piles.backlog_st = 0.0

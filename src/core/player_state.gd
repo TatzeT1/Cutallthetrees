@@ -35,6 +35,9 @@ var felled: float = 0.0
 ## Pritsche des eigenen Pick-ups (Codes aus [method HandLogs.code]).
 var logs: PackedInt32Array = []
 var truck_logs: PackedInt32Array = []
+## Waren auf der Trage (M5.9 Paket D, `docs/HOLZWIRTSCHAFT.md` 5.2): Gut -> [Anzahl, Wert]; der Wert
+## ist die Summe V · B(Etikett) in Einheiten von P₀ ohne Markt-Faktor ([FactoryCarry]).
+var goods: Dictionary = {}
 ## Charakter (M5.8 Teil B1, `docs/FORTSCHRITT.md` 3 und 9.3, Topf Spieler, im Digest): Ausdauer
 ## in Milli-SP (−1 = voll), Erschöpfung, XP je Wert (Kraft, Ausdauer, Tempo), Buffs
 ## [id, ab_takt, bis_takt, stapel], Inventar der Verbrauchsgüter, benutztes Gym-Gerät,
@@ -86,6 +89,13 @@ func to_dict() -> Dictionary:
 		d["logs"] = Array(logs)
 	if not truck_logs.is_empty():
 		d["truck"] = Array(truck_logs)
+	if not goods.is_empty():
+		var gk: Array = goods.keys()
+		gk.sort()
+		var gout: Dictionary = {}
+		for k: Variant in gk:
+			gout[k] = (goods[k] as Array).duplicate()
+		d["goods"] = gout
 	if notch_key != -1 and notch > 0.0:
 		d["notch"] = [ForestCells.key_gx(notch_key), ForestCells.key_gz(notch_key), notch]
 	elif notch > 0.0:
@@ -184,6 +194,7 @@ static func from_dict(p_id: String, d: Variant) -> PlayerState:
 	p.felled = GameState._num(dict, "felled")
 	p.logs = HandLogs.codes_from(dict.get("logs", []), DefsFactory.MAX_CARRY)
 	p.truck_logs = HandLogs.codes_from(dict.get("truck", []), DefsFactory.MAX_CARRY)
+	p.goods = FactoryCarry.read(dict.get("goods", {}))
 	var ch: Variant = dict.get("char", {})
 	if typeof(ch) == TYPE_DICTIONARY:
 		p._read_char(ch as Dictionary)

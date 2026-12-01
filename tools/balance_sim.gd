@@ -12,7 +12,8 @@ extends SceneTree
 ##                         „normal“ mit Varianten, „nur Charakter“, „nur Automatik“; b = aktiv,
 ##                         idle, ungeschickt, werkmuffel mit Seed-Streuung)
 ##         [--no-sweep]  (ohne Seed-Streuung, schneller)
-##         [--factory3]  (Fabrik F3 statt des alten Werkspfads, Asserts W1–W4, W9–W11 als Warnung)
+##         [--legacy]  (alter Werkspfad F2 statt der Fabrik F3; F3 ist der Standard, ihre Asserts
+##                      sind bis zur Eichung Warnungen)
 ##         [--balance=PFAD]  (andere balance.json, z. B. für Parameter-Studien)
 
 const GROUP_A: PackedStringArray = [
@@ -34,7 +35,8 @@ func _init() -> void:
 			print("SIM FAIL balance.json: %s" % e)
 		quit(1)
 		return
-	BalanceRunner.use_factory3 = args.has("factory3")
+	if args.has("legacy"):
+		defs.factory3.active = false
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var names: PackedStringArray = BalanceProfiles.NAMES
 	var tag: String = ""
@@ -45,7 +47,7 @@ func _init() -> void:
 		names = [args["profile"]]
 		tag = "_" + args["profile"]
 	var c: BalanceChecks = BalanceChecks.new(defs)
-	c.f3_soft = args.has("factory3")
+	c.f3_soft = Factory.f3(defs)
 	if tag == "" or tag == "_a":
 		c.check_static()
 	var results: Dictionary[String, BalanceRunner.Result] = {}

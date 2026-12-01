@@ -92,6 +92,10 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.factory_config(0, 0, "", 100),
 		GameCommand.factory_blueprint("model:lumber:base"),
 		GameCommand.factory_remove(0, 0),
+		# Fabrik F3 (M5.9 Paket D): Teil-ID gibt es nicht; Ablehnung beidseitig gleich.
+		GameCommand.factory_insert(1),
+		GameCommand.factory_take(1, "planks", 1),
+		GameCommand.station_route(1, "trader", 1),
 		# Fortschritt (M5.8): Händler, Verbrauchsgut, Gym (ohne Abo abgelehnt, beidseitig gleich).
 		GameCommand.shop_buy("strap"),
 		GameCommand.shop_buy("beer", 2),

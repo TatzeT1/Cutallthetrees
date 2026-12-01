@@ -10,7 +10,7 @@ static func static_checks(
 	defs: Defs, f1_min: float, f2_ws: float, f7_max: float
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not defs.factory.enabled:
+	if not Factory.enabled(defs):
 		return out
 	var all: FactoryLayout = FactoryLayout.new()
 	var worst: float = INF
@@ -80,3 +80,67 @@ static func static_checks(
 		)
 	)
 	return out
+
+
+## Bau des alten Werks (F2) im Simulator: Musterwerke je Stufe ([param r] = Runner); gibt die
+## Wartezeit auf das Geld zurück (0 = nichts zu tun).
+static func build_old(r: BalanceRunner) -> float:
+	var defs: Defs = r.defs
+	var state: GameState = r.state
+	var profile: BalanceRunner.Profile = r.profile
+	if not Factory.enabled(defs):
+		return 0.0
+	var t: float = state.play_time_s
+	for k: int in range(1, state.refinement_level + 1):
+		if t - r._refined_at.get(k, 0.0) < profile.build_delay_s:
+			continue
+		var base: String = Factory.blueprint_id(defs, k, Factory.SIZE_BASE)
+		if base == "" or r._built.has(base):
+			continue
+		var cost: float = Factory.blueprint_cost(defs, state, base)
+		if cost <= 0.0:
+			r._built[base] = true
+			continue
+		if cost <= state.capital:
+			place_old(r, base, cost)
+			continue
+		var income: float = r._income()
+		return clampf(
+			(cost - state.capital) / income if income > 0.0 else profile.max_step_s,
+			BalanceRunner.MIN_STEP_S,
+			profile.max_step_s
+		)
+	for k: int in range(1, state.refinement_level + 1):
+		if t - r._refined_at.get(k, 0.0) < profile.build_delay_s:
+			continue
+		if not r._skip_full.has(k):
+			r._skip_full[k] = r.rng.randf() < profile.skip_full_prob
+		if r._skip_full[k]:
+			continue
+		var full: String = Factory.blueprint_id(defs, k, Factory.SIZE_FULL)
+		if full == "" or r._built.has(full):
+			continue
+		var cost: float = Factory.blueprint_cost(defs, state, full)
+		if cost <= 0.0:
+			r._built[full] = true
+		elif cost <= state.capital * BalanceRunner.FULL_CAPITAL_SHARE:
+			place_old(r, full, cost)
+	return 0.0
+
+
+static func place_old(r: BalanceRunner, id: String, cost: float) -> void:
+	var defs: Defs = r.defs
+	var state: GameState = r.state
+	var why: String = Factory.place_cells(defs, state, Factory.blueprint_cells(defs, id))
+	if why != FactoryLayout.OK:
+		push_error("BalanceRunner: Musterwerk %s: %s" % [id, why])
+		return
+	Factory.refresh(defs, state)
+	r.eco.factory_latch(state, r._mods)
+	r.result.factory_spend += cost
+	r.result.total_spend += cost
+	if r.result.unlock_s(defs.producers.size() - 1) < 0.0:
+		r.result.spend_before_p10 += cost
+		r.result.factory_spend_before_p10 += cost
+	if not r.result.build_s.has(id):
+		r.result.build_s[id] = state.play_time_s

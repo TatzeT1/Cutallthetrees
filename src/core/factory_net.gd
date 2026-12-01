@@ -186,6 +186,10 @@ func _invalidate(
 			continue
 		for b: int in s.belts:
 			_mark(b, dirty, work)
+		# Ein Link (Länge 0) hat keine Bandteile, die ihn wieder aufbauen: Sein Ausgangsknoten
+		# muss mit auf die Arbeitsliste (sonst fehlt der Link, wenn ein dritter Teil dazukommt).
+		if s.belts.is_empty() and s.from_id >= 0 and _info.has(s.from_id):
+			_mark(s.from_id, dirty, work)
 		_drop(sid, dropped_sig)
 
 

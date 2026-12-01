@@ -68,6 +68,8 @@ func test_finale_checkpoint_plays_to_the_end() -> void:
 
 
 func test_checkpoints_match_simulator() -> void:
+	# Die Checkpoints stammen vom alten Werkspfad F2; mit F3 werden sie mit der Eichung neu erzeugt.
+	defs.factory3.active = false
 	# Vergleich mit relativer Toleranz: Windows (MSVC) und Linux (glibc) runden pow/exp
 	# in der letzten Stelle verschieden, ganze Zahlen und Texte müssen exakt passen.
 	for id: String in DebugTools.BUILTIN:

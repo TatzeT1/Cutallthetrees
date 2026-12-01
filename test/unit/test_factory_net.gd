@@ -111,6 +111,22 @@ func test_direct_link_between_nodes() -> void:
 	assert_eq(net.segment_into(b, "in"), s)
 
 
+## Paket D: Kommt hinter einer Direktverbindung (Link) ein dritter Teil dazu, bleibt der Link
+## im inkrementellen Netz erhalten (Annahme → Säge → Lager einzeln gesetzt).
+func test_incremental_keeps_node_links_when_a_third_part_joins() -> void:
+	var net: FactoryNet = FactoryNet.new()
+	net._fd = fd
+	var ids: PackedInt32Array = PackedInt32Array()
+	for t: Array in [["intake", 0], ["sawmill", 2], ["storage_s", 4]]:
+		ids.append(_put(t[0] as String, 0, t[1] as int))
+		net.update(m, PackedInt32Array([ids[ids.size() - 1]]))
+	var full: FactoryNet = FactoryNet.build(fd, m)
+	assert_eq(net.segments.size(), 2, "zwei Links")
+	assert_eq(net.segments.size(), full.segments.size())
+	assert_not_null(net.segment_from(ids[0], "out_main"), "Annahme → Säge")
+	assert_not_null(net.segment_from(ids[1], "out_main"), "Säge → Lager")
+
+
 func test_belt_tier_change_splits_segment() -> void:
 	var ids: PackedInt32Array = _chain()
 	m.configure(fd, ids[2], "mk", 2)

@@ -10,6 +10,16 @@ func before_all() -> void:
 	defs = Defs.load_file()
 
 
+## Die Kurztests laufen auf dem alten Werkspfad (wie bis Paket D); die Fabrik F3 schalten nur
+## ihre eigenen Tests ein.
+func before_each() -> void:
+	defs.factory3.active = false
+
+
+func after_each() -> void:
+	defs.factory3.active = false
+
+
 func _short(profile_name: String, seconds: float) -> BalanceRunner.Result:
 	var p: BalanceRunner.Profile = BalanceRunner.make_profile(profile_name)
 	p.max_time_s = seconds
@@ -86,6 +96,7 @@ func test_haulers_are_hired_and_clock_advances() -> void:
 	assert_gt(r.haul.haul_spent, 0.0)
 	assert_gt(r.haul.backlog_time_s, 0.0, "Rückstand wird beobachtet")
 
+
 # --- Fabrik F3 im Simulator (M5.9 Teil 1, Paket C) -------------------------------------------
 
 
@@ -119,8 +130,8 @@ func test_f3_prices_scale_non_anchor_parts() -> void:
 	var f: BalanceFactory3 = _f3()
 	assert_almost_eq(f.unit_price("sawmill", 0), 56.0, 1e-9, "Maschinen am Anker unverändert")
 	assert_almost_eq(f.unit_price("intake", 0), 0.0, 1e-9, "erste Annahme gratis")
-	assert_almost_eq(f.unit_price("intake", 1), 1000.0 * BalanceFactory3.NON_ANCHOR_SCALE, 1e-9)
-	assert_almost_eq(f.unit_price("storage_s", 0), 40.0 * 0.25, 1e-9)
+	assert_almost_eq(f.unit_price("intake", 1), 250.0, 1e-9, "Geldskala steht in den Daten")
+	assert_almost_eq(f.unit_price("storage_s", 0), 10.0, 1e-9)
 
 
 func test_sim_modules_cells_and_saw_street() -> void:
@@ -149,16 +160,16 @@ func test_sim_modules_cells_and_saw_street() -> void:
 
 
 func test_f3_short_run_builds_and_reports() -> void:
-	BalanceRunner.use_factory3 = true
+	defs.factory3.active = true
 	var r: BalanceRunner.Result = _short("aktiv", 3.0 * 3600.0)
-	BalanceRunner.use_factory3 = false
+	defs.factory3.active = false
 	assert_false(r.f3.is_empty(), "Kennzahlen der Fabrik")
 	var spent: float = r.f3["spend"]
 	assert_gt(spent, 0.0, "Der Bot hat gebaut")
 	assert_gt((r.f3["build_times"] as PackedFloat64Array).size(), 0)
 	assert_gt(r.factory_spend, 0.0)
 	var old: BalanceRunner.Result = _short("aktiv", 600.0)
-	assert_true(old.f3.is_empty(), "alter Werkspfad bleibt Standard")
+	assert_true(old.f3.is_empty(), "alter Werkspfad: keine F3-Kennzahlen")
 
 
 func test_f3_checks_w_report_warnings_only() -> void:

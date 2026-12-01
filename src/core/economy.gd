@@ -252,9 +252,13 @@ func trees_per_second(state: GameState, mods: Modifiers = null) -> float:
 ## Anteil, den das Werk laut letzter Schichtmeldung verarbeitet ([method Factory.price]).
 func price_per_tree(state: GameState, mods: Modifiers = null) -> float:
 	var m: Modifiers = mods if mods != null else modifiers(state)
-	if defs.factory.enabled:
+	if Factory.enabled(defs):
 		return Factory.price(defs, state, m.price_mult)
 	var level: int = clampi(state.refinement_level, 0, defs.refinements.size() - 1)
+	if Factory.f3(defs):
+		# Fabrik F3: Händlerpreis ist nur der Rohholzpreis mit Fremdvergabe, das Werk zahlt über
+		# den Warenverkauf (HOLZWIRTSCHAFT 1.2).
+		return Factory.price_raw(defs, level) * m.price_mult
 	return defs.refinements[level].price_per_tree * m.price_mult
 
 
@@ -262,7 +266,7 @@ func price_per_tree(state: GameState, mods: Modifiers = null) -> float:
 ## wS = Konzessionsrate der automatischen Baumrate ohne Ereignis-Faktoren (Bestechungs-Bonus,
 ## Widerstand) und ohne Klicks. Ohne Werk in den Spieldaten passiert nichts.
 func factory_latch(state: GameState, mods: Modifiers = null) -> void:
-	if not defs.factory.enabled:
+	if not Factory.enabled(defs):
 		return
 	var m: Modifiers = mods if mods != null else modifiers(state)
 	var base: float = 0.0
@@ -449,7 +453,7 @@ func buy_next_refinement(state: GameState) -> bool:
 	state.capital -= r.cost
 	state.refinement_level += 1
 	# Werk (M5.7): neue Werksnorm/Baureihe und neue Stufe sofort melden.
-	if defs.factory.enabled:
+	if Factory.enabled(defs):
 		Factory.refresh(defs, state)
 		factory_latch(state)
 	return true

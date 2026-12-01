@@ -769,7 +769,7 @@ func _gain(n: SkillNode, base: float) -> float:
 			state.refinement_level += 1
 			var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
 			var u_before: float = state.factory.u[k]
-			if defs.factory.enabled:
+			if Factory.enabled(defs):
 				state.factory.u[k] = 1.0
 			gain = _value() - base
 			state.factory.u[k] = u_before

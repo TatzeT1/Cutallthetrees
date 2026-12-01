@@ -18,12 +18,9 @@ extends RefCounted
 ## Sägestraße liegt als konkrete Zelle vor und ist mit [FactoryPlan] geprüft; Strom wird als
 ## Kraftwerke + Brennstoffkette gerechnet (φ = 1), Diesel und Verteilerkästen fehlen.
 ##
-## Geldskala: `base_cost` in `factory3` ist unskaliert; Maschinen und Kraftwerke hängen an den
-## Produktlinien-Ankern (cost_frac · Linienpreis) und gelten unverändert, alle übrigen Teile
-## (Annahme, Lager, Station, Bänder, Lieferwagen) werden mit [constant NON_ANCHOR_SCALE] = 0,25
-## multipliziert (Geldmaßstab ÷4 aus M5.8).
+## Geldskala (Paket D): Die Kosten stehen fertig skaliert in `balance.json` (`factory3.parts`,
+## `van_cost`; Teile außer Maschinen und Kraftwerken sind dort ×0,25 des Konzept-Werts, M5.8).
 
-const NON_ANCHOR_SCALE: float = 0.25
 ## Güter in Reihenfolge Verbraucher vor Erzeuger (Bedarfsrechner); Rinde vor Entrinder, Asche
 ## direkt hinter Kohle.
 const ORDER: PackedStringArray = [
@@ -160,6 +157,8 @@ var ready_at: float = -1.0
 var pending_level: int = 0
 var last_build_s: float = -1.0
 var offline: bool = false
+## Ersatz der Annahmen ([BalanceIntake]): nimmt die Lieferung der Abholer wie live das Werk an.
+var intake: BalanceIntake = BalanceIntake.new()
 var _last_ws: float = 0.0
 var _diag: PackedFloat64Array = [0.0, 0.0, 0.0]
 var _trees: Dictionary[int, Need] = {}
@@ -194,6 +193,7 @@ func _init(p_runner: BalanceRunner) -> void:
 	runner = p_runner
 	defs = p_runner.defs
 	fd = defs.factory3
+	runner.sim.haul.sink = intake
 	var n: String = p_runner.profile.name
 	if n == "aktiv":
 		_ratio = 1.0
@@ -354,14 +354,10 @@ func plant_count(level: int, mw: float) -> int:
 
 
 ## Stückpreis des [param owned]-ten Teils vom Typ [param type] (Maschinen und Kraftwerke an den
-## Ankern unverändert, sonst mit [constant NON_ANCHOR_SCALE]).
+## Ankern unverändert, sonst wie im Spiel).
 func unit_price(type: String, owned: int) -> float:
 	var pd: DefsFactory3.PartDef = fd.part(type)
-	var scale: float = 1.0 if pd.is_machine() or pd.is_plant() else NON_ANCHOR_SCALE
-	var p: float = pd.base_cost * pow(pd.cost_growth, owned)
-	if pd.free_first:
-		p = 0.0 if owned <= 0 else pd.base_cost * pow(pd.cost_growth, owned - 1)
-	return p * scale
+	return FactoryWorks.unit_price(pd, owned)
 
 
 ## Kosten für den Übergang von [param have] auf [param want] (negativ = Erstattung).
@@ -399,7 +395,12 @@ func _types(
 
 
 func _ws() -> float:
-	return Factory.world_stems(runner.conc, runner._neutral_trees_per_s(), runner.state.felled)
+	return Factory.world_stems(
+		runner.conc,
+		runner._neutral_trees_per_s(),
+		runner.state.felled,
+		defs.progress.haulers.logs_per_tree
+	)
 
 
 ## Sekunden bis zur nächsten Entscheidung (0 = nichts zu tun). Wird bei jedem Besuch gerufen.
@@ -467,7 +468,7 @@ func _build(nd: Need, level: int, lots: float, t: float) -> float:
 		belts += added * SimModules.BELT_FIELDS_PER_MACHINE
 	cost += float(belts) * unit_price("belt", 0)
 	for v: int in range(vans, maxi(vans, want_vans)):
-		cost += 1500.0 * pow(1.25, v) * NON_ANCHOR_SCALE
+		cost += fd.van_cost * pow(fd.van_growth, v)
 	if cost < 0.0:
 		cost = 0.0
 	var st: GameState = runner.state
@@ -518,53 +519,65 @@ func busy(t: float) -> bool:
 # --- Wirkung auf die Wirtschaft ------------------------------------------------------------------
 
 
-## Setzt Kapazität je Stufe aus Auslastung und Überlauf (Brücke zum alten Preispfad).
+## Gleicht Annahmen und Kapazität mit dem Ausbau ab (Paket D: keine u_k mehr, der Zulauf läuft
+## über [member intake] wie live über [FactoryWorks]; das Werk zahlt über [method collect]).
 func apply() -> void:
-	var st: GameState = runner.state
-	var caps: PackedFloat64Array = st.factory.cap
-	for k: int in caps.size():
-		caps[k] = 0.0
 	var ws: float = _ws()
 	_last_ws = ws
-	if tree == null or offline or built_level < 1:
-		st.factory.cap = caps
-		st.factory.demand_mw = 0.0
-		st.factory.supply_mw = 0.0
-		st.factory.phi = 1.0
+	if tree == null or built_level < 1:
+		intake.on = false
 		return
+	intake.on = true
+	intake.cap_stems = float(intakes) * float(fd.intake_buffer) * float(fd.lot_stems)
 	var lv: int = clampi(built_level, 1, TOP.size() - 1)
-	var level: int = clampi(st.refinement_level, 1, TOP.size() - 1)
 	var nd: Need = unit_tree(lv)
 	var lots: float = ws / float(fd.lot_stems)
-	var cap: float = capacity(nd, machines)
-	cap_lots = cap
-	var done: float = minf(lots, cap)
-	var over: float = maxf(lots - cap, 0.0)
-	var raw: float = FactoryLogistics.raw_unit(fd, level)
-	var e_lot: float = nd.value / maxf(nd.logs, 1e-12)
-	var sale: float = (done * e_lot + over * raw) / maxf(lots, 1e-12)
-	var scale: float = defs.refinements[0].price_per_tree / maxf(fd.stage_price[0], 1e-12)
-	var raw_old: float = Factory.price_without_factory(defs, level)
-	var full_old: float = defs.refinements[level].price_per_tree
-	var u: float = clampf((sale * scale - raw_old) / maxf(full_old - raw_old, 1e-12), 0.0, 1.0)
-	_diag = PackedFloat64Array([u, lots, cap])
-	for k: int in range(1, mini(level, 8) + 1):
-		caps[k] = u * ws
-	st.factory.cap = caps
-	st.factory.demand_mw = nd.power_mw * done / maxf(nd.logs, 1e-12)
-	st.factory.supply_mw = st.factory.demand_mw
-	st.factory.phi = 1.0
+	cap_lots = capacity(nd, machines)
+	_diag = PackedFloat64Array([minf(lots, cap_lots) / maxf(lots, 1e-12), lots, cap_lots])
 
 
-## Offline-Pause: Das Werk steht (Abschnitt 5.6), die Kapazität fällt auf 0.
+## Offline-Pause: Das Werk steht (Abschnitt 5.6), die Annahme füllt sich weiter bis zur Grenze.
 func set_offline(on: bool) -> void:
 	offline = on
 	apply()
-	runner.eco.factory_latch(runner.state, runner._mods)
 
 
-## Pro Zeitschritt: Überlauf, Werksanteil und Lager-Auslastung festhalten; bei > 10 % Änderung
-## des Zulaufs neu rechnen (Ereignisgrenze wie die frühere Schichtmeldung).
+## Geld je verbrauchter Einheit Statistik-Wert: Verkaufswert je Los (P₀-Einheiten) mal Geld je
+## P₀-Einheit der Geldskala.
+func _money_per_value(m: Economy.Modifiers) -> float:
+	var nd: Need = unit_tree(clampi(built_level, 1, TOP.size() - 1))
+	return nd.value / maxf(nd.logs, 1e-12) * FactoryWorks.money_per_unit(defs, m.price_mult)
+
+
+## Nach dem Zeitschritt: Das Werk verbraucht den Puffer der Annahmen mit seiner Los-Kapazität und
+## verkauft die Waren (Erlös wie `sale` live); gibt den Erlös zurück und führt das 30-min-Fenster
+## des Werksanteils ([param auto_money] und [param hand_money] = übriges Einkommen).
+func collect(dt: float, auto_money: float, hand_money: float) -> float:
+	var money: float = 0.0
+	if tree != null and built_level >= 1 and not offline and intake.on:
+		var cons: float = intake.drain(cap_lots * float(fd.lot_stems), dt)
+		money = cons * _money_per_value(runner._mods)
+		runner.state.capital += money
+		runner.state.total_earned += money
+	_track_share(money, auto_money + hand_money + money)
+	return money
+
+
+## Zuwachs des Einkommens (je s) durch das Werk gegenüber dem Rohholzverkauf, für die Kaufbewertung.
+func income_delta(m: Economy.Modifiers) -> float:
+	if tree == null or built_level < 1 or offline:
+		return 0.0
+	var lots: float = _ws() / float(fd.lot_stems)
+	var frac: float = minf(1.0, cap_lots / maxf(lots, 1e-12))
+	var tps: float = (
+		runner.eco.trees_per_second(runner.state, m) * BalanceLogistics.efficiency(runner, m)
+	)
+	var price: float = runner.eco.price_per_tree(runner.state, m)
+	return maxf(tps * frac * (_money_per_value(m) - price), 0.0)
+
+
+## Pro Zeitschritt: Überlauf und Lager-Auslastung festhalten; bei > 10 % Änderung des Zulaufs neu
+## rechnen (Ereignisgrenze wie die frühere Schichtmeldung).
 func track(dt: float) -> void:
 	var ws: float = _ws()
 	if _last_ws <= 0.0 or absf(ws - _last_ws) > 0.1 * _last_ws:
@@ -577,7 +590,6 @@ func track(dt: float) -> void:
 		if runner.state.refinement_level >= HARBOR_LEVEL:
 			overflow_weighted += share * dt
 			overflow_time += dt
-	_track_share(dt)
 	var items_s: float = minf(lots, cap_lots) / maxf(tree.logs, 1e-12) * tree.items
 	var route_len: float = ROAD_HARBOR_M if built_level >= HARBOR_LEVEL else ROAD_TRADER_M
 	var van: FactoryLogistics.Route = FactoryLogistics.Route.make(
@@ -593,18 +605,12 @@ func track(dt: float) -> void:
 		van_short_s = 0.0
 
 
-## Werksanteil am Einkommen im 30-min-Fenster: Einkommen über dem Rohholzpreis / gesamt.
-func _track_share(dt: float) -> void:
+## Werksanteil am Einkommen im 30-min-Fenster: Erlös des Werks ([param fac]) / gesamt ([param all]).
+func _track_share(fac: float, all: float) -> void:
 	var st: GameState = runner.state
-	var lvl: int = st.refinement_level
-	var price: float = runner.eco.price_per_tree(st, runner._mods)
-	var base: float = Factory.price_without_factory(defs, lvl) * runner._mods.price_mult
-	var auto: float = runner.eco.income_per_second(st, runner._mods) * dt
-	var hand: float = runner._hand_income(runner._mods) * dt
-	var fac: float = auto * (1.0 - base / price) if price > 0.0 else 0.0
 	_share_win_fac += maxf(fac, 0.0)
-	_share_win_all += auto + hand
-	_share_level = lvl
+	_share_win_all += all
+	_share_level = st.refinement_level
 	if st.play_time_s >= _share_win_end:
 		var sh: float = _share_win_fac / maxf(_share_win_all, 1e-12)
 		share_log.append(

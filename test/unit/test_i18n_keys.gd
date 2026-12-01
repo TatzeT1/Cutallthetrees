@@ -13,7 +13,7 @@ const SWITCH_TOKENS: Dictionary[String, String] = {
 }
 ## Dynamisch zusammengesetzte Keys (Präfix + ID aus Code oder balance.json).
 const DYNAMIC_PREFIXES: PackedStringArray = [
-	"BENCH_SCN_", "MENU_GFX_", "LICENSE_SECTION_", "TICKER_FORESTRY_", "HIRE_"
+	"BENCH_SCN_", "MENU_GFX_", "LICENSE_SECTION_", "TICKER_FORESTRY_", "HIRE_", "TICKER_FACTORY_"
 ]
 
 
