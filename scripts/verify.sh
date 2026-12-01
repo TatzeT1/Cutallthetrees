@@ -21,7 +21,9 @@ GODOT="${GODOT:-godot}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
 VERIFY_FULL="${VERIFY_FULL:-0}"
 SHOTS="${SHOTS:-}"
-if [[ "$VERIFY_FULL" == "1" ]]; then SHOT_SIZES="1280x720,1920x1080"; SHOT_LOCALES="de,en"; else SHOT_SIZES="1280x720"; SHOT_LOCALES="de"; fi
+# Standardlauf: nur DE 1280x720; SHOT_SIZES/SHOT_LOCALES lassen sich setzen (z. B. für EN-Texte:
+# SHOT_LOCALES=de,en SHOT_SIZES=1280x720,1920x1080 SHOTS="hud_zu_fuss,…" scripts/verify.sh).
+if [[ "$VERIFY_FULL" == "1" ]]; then SHOT_SIZES="1280x720,1920x1080"; SHOT_LOCALES="de,en"; else SHOT_SIZES="${SHOT_SIZES:-1280x720}"; SHOT_LOCALES="${SHOT_LOCALES:-de}"; fi
 # shot_wanted <name>: passt der Name auf SHOTS (leer = alle)?
 shot_wanted() {
   [[ -z "$SHOTS" ]] && return 0
@@ -57,7 +59,7 @@ record() { # name status
 
 # Fehlerzeilen im Log suchen; erlaubte Muster (eine Regex pro Zeile) ignorieren.
 log_errors() { # logfile
-  local pat='SCRIPT ERROR|^ERROR:|USER ERROR|Parse Error|PARSE_CHECK: konnte|PARSE_CHECK: Skript|SPIKE_TEST FEHLER|SPIKE_PICK: FEHLER|SMOKE FEHLER|CHECKPOINT FEHLER|^WARNING: .*res://(src|scenes|tools|test)/|^WARNING: .*res://[A-Za-z0-9_]+\.(gd|tscn)'
+  local pat='SCRIPT ERROR|^ERROR:|USER ERROR|Parse Error|PARSE_CHECK: konnte|PARSE_CHECK: Skript|SPIKE_TEST FEHLER|SPIKE_PICK: FEHLER|SMOKE FEHLER|CHECKPOINT FEHLER|EXPORT_AUDIO FEHLER|^WARNING: .*res://(src|scenes|tools|test)/|^WARNING: .*res://[A-Za-z0-9_]+\.(gd|tscn)'
   if [[ -s "$ALLOWLIST" ]]; then
     grep -E "$pat" "$1" | grep -vEf <(grep -vE '^\s*(#|$)' "$ALLOWLIST") || true
   else
@@ -135,6 +137,10 @@ finish_bg() {
     fi
   done
 }
+# 6c. Export-Ton (Playtest-Runde 2, Paket A): Linux-Paket als ZIP exportieren und prüfen, dass
+#     alle Dateien des Motortons darin liegen (User 2026-11-30: „beim Fahren höre ich nichts“).
+EXPORT_CHECK="$ROOT/build/tmp/export_check.zip"
+EXPORT_AUDIO_CMD=(bash -c "rm -f '$EXPORT_CHECK' && mkdir -p '$ROOT/build/tmp' && '$GODOT' --headless --audio-driver Dummy --export-pack Linux '$EXPORT_CHECK' && '$GODOT' --headless --audio-driver Dummy -s res://tools/check_export_audio.gd -- '$EXPORT_CHECK'")
 if [[ "$VERIFY_FULL" == "1" ]]; then
 # 4. GUT-Tests
 run_step "4 GUT-Tests" "$LOG_DIR/4_gut.log" -- "$GODOT" --headless --audio-driver Dummy -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
@@ -173,6 +179,8 @@ if run_step "6b Ego-Benchmark (headless, Ablauf)" "$LOG_DIR/6b_bench.log" -- \
   fi
 fi
 grep -E '^BENCH(:|_FILE|_FACTORY)' "$LOG_DIR/6b_bench.log" | sed "s|$ROOT/||; s/^/    /"
+run_step "6c Export-Ton (Paket)" "$LOG_DIR/6c_export_audio.log" -- "${EXPORT_AUDIO_CMD[@]}"
+grep -E '^EXPORT_AUDIO: alle' "$LOG_DIR/6c_export_audio.log" | sed 's/^/    /'
 
 else
   mapfile -t GUT_FILES < <(find test -name 'test_*.gd' | sort)
@@ -191,10 +199,12 @@ else
   done
   [[ -f tools/balance_sim.gd ]] && run_bg "5 Balancing-Simulator" "$LOG_DIR/5_sim.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd
   [[ -f tools/smoke_test.tscn ]] && run_bg "6 Smoke-Test" "$LOG_DIR/6_smoke.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_test.tscn
+  run_bg "6c Export-Ton (Paket)" "$LOG_DIR/6c_export_audio.log" -- "${EXPORT_AUDIO_CMD[@]}"
   finish_bg
   for ((n = 0; n < GUT_SHARDS; n++)); do cat "$LOG_DIR/4_gut_$n.log"; done | awk '/^(Tests|Passing Tests|Failing Tests|Asserts) /{k=$0; sub(/[ \t]+[0-9]+[ \t]*$/, "", k); v[k]+=$NF} END {for (k in v) printf "    %-20s%d\n", k, v[k]}' | sort
   grep -E '^SIM' "$LOG_DIR/5_sim.log" | sed 's/^/    /'
   grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" | sed "s|$ROOT/||; s/^/    /"
+  grep -E '^EXPORT_AUDIO: alle' "$LOG_DIR/6c_export_audio.log" | sed 's/^/    /'
   record "6b Ego-Benchmark (Standardlauf; VERIFY_FULL=1 für den vollen Lauf)" SKIP
 fi
 

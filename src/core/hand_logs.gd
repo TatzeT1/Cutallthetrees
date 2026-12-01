@@ -171,6 +171,21 @@ func take_near(x: float, z: float, radius: float, room: int) -> PackedInt32Array
 	return out
 
 
+## Ort (Weltmeter) des Stamms, den [method take_near] mit (x, z) und [param radius] als nächsten
+## nähme (für die Darstellung, z. B. Flug zur Trage); INF, wenn keiner in Reichweite liegt.
+func nearest_pos(x: float, z: float, radius: float) -> Vector2:
+	var at: Vector2 = Vector2(x, z)
+	var r2: float = (radius + SLACK_M) * (radius + SLACK_M)
+	var best: Vector2 = Vector2.INF
+	var best_d: float = INF
+	for l: Log in world:
+		var d2: float = l.pos().distance_squared_to(at)
+		if d2 <= r2 and d2 < best_d:
+			best_d = d2
+			best = l.pos()
+	return best
+
+
 ## true, wenn im Umkreis [param radius] um (x, z) ein Stamm liegt (ohne Spielraum).
 func has_near(x: float, z: float, radius: float) -> bool:
 	var at: Vector2 = Vector2(x, z)

@@ -111,11 +111,22 @@ func test_last_strike_fells_exactly_the_target() -> void:
 	assert_gte(world.effects.falling_count(), 1, "kippt sichtbar um")
 	assert_signal_emit_count(world, "click_feedback", n)
 	assert_signal_emit_count(world, "wood_felled", 1)
-	# Handholz (M5.7 Teil 2): Geld erst beim Händler; der Stamm entsteht am Stumpf und liegt
-	# (in Reichweite) ohne Taste schon auf der Trage (Teil 2b).
+	# Handholz (M5.7 Teil 2): Geld erst beim Händler; der Stamm entsteht am Stumpf. Seit
+	# Playtest-Runde 2 (Paket A) bleibt er ohne Taste liegen; angeschaut hebt E ihn auf.
 	assert_eq(st.capital, 0.0, "Fällen allein zahlt nichts")
 	assert_eq(st.hand_logs.world.size() + st.host().logs.size(), 1, "ein Stamm entstanden")
-	assert_eq(st.host().logs.size(), 1, "ohne Taste aufgenommen")
+	world.sync()
+	assert_eq(st.host().logs.size(), 0, "ohne Taste nicht aufgenommen (Einstellung aus)")
+	var at: Vector2 = st.hand_logs.world[0].pos()
+	var aim: Vector3 = world.interact.log_point(at) - world.rig.camera().global_position
+	world.rig.set_look(atan2(-aim.x, -aim.z), atan2(aim.y, Vector2(aim.x, aim.z).length()))
+	world.interact.probe()
+	assert_eq(world.interact.prompt.action, Interaction.Action.PICKUP, "Hinweis „E – Aufheben“")
+	assert_true(world.interact.press(), "E hebt auf")
+	world.interact.release()
+	assert_eq(st.host().logs.size(), 1, "mit E aufgenommen")
+	assert_eq(world.interact.handover.incoming(), 1, "fliegt zur Trage")
+	await wait_seconds(SaleHandoverView.PICKUP_S + 0.1)
 	assert_true(world.rig.carry_view.carrier_shown(), "Trage sichtbar")
 
 

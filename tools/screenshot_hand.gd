@@ -10,6 +10,13 @@ extends RefCounted
 ## - `wall:<gebäude>`  vor einem Gebäude der Siedlung (z. B. Admin) zwei Sekunden auf die Wand
 ##   zu laufen; die Aufnahme zeigt, dass der Spieler davor stehen bleibt.
 ## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
+## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; die Aufnahme prüft den
+## Hinweis neben dem Fadenkreuz):
+## - `look_tree`       vor dem nächsten Baum, Fadenkreuz auf dem Stamm („Linksklick – Fällen“),
+## - `look_log`        einen Baum fällen, 1,6 m vor dem Stamm, Blick darauf („E – Aufheben“),
+## - `look_trader:<n>` n Stämme auf der Trage, vor dem Händlerstand („E – Stämme verkaufen“),
+## - `handover:<n>`    wie `look_trader`, E gedrückt, Übergabe angehalten mitten im Flug,
+## - `look_vehicle:<n>` vor dem eigenen Pick-up („E – Einsteigen“, mit n Stämmen „E – Umladen“).
 ## Aufnahme und Abgabe ohne Taste sind in Screenshots immer aus ([member GameWorld.auto_logs]).
 
 
@@ -21,7 +28,7 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	match kind:
 		"werk":
 			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
-		"carry":
+		"carry", "look_trader", "handover", "look_vehicle":
 			if n > 3:
 				st.upgrades["haul_strap"] = true
 			me.logs = _codes(n)
@@ -71,6 +78,16 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return _setup_wall(world, arg)
 		"werk":
 			return ScreenshotFactory.setup(arg, world)
+		"look_tree":
+			return _setup_look_tree(world)
+		"look_log":
+			if not _setup_stump(world):
+				return false
+			return _setup_look_log(world)
+		"look_trader", "handover":
+			return _setup_look_trader(world, kind == "handover")
+		"look_vehicle":
+			return _setup_look_vehicle(world, arg.to_int())
 		_:
 			push_error("SCREENSHOT: unbekanntes --hand=%s" % spec)
 			return false
@@ -79,19 +96,7 @@ static func setup(spec: String, world: GameWorld) -> bool:
 
 ## Fällt den nächsten Baum vor der Kamera und schaut aus 3,5 m auf Stumpf und Stamm.
 static func _setup_stump(world: GameWorld) -> bool:
-	var eye: Vector3 = world.rig.camera().global_position
-	var best: ForestCells.TreeInfo = null
-	var best_d: float = INF
-	for t: ForestCells.TreeInfo in world.renderer.streamer.standing_near(eye, 30.0, 300):
-		var d: Vector3 = world.renderer.streamer.local_of(t) - eye
-		var flat: float = Vector2(d.x, d.z).length()
-		if (
-			flat > 3.0
-			and flat < best_d
-			and Vector3(d.x, 0.0, d.z).normalized().dot(world.rig.forward()) > 0.8
-		):
-			best_d = flat
-			best = t
+	var best: ForestCells.TreeInfo = _tree_ahead(world)
 	if best == null:
 		push_error("SCREENSHOT: --hand=stump: kein Baum vor der Kamera")
 		return false
@@ -169,3 +174,117 @@ static func _look_at(world: GameWorld, wx: float, lift: float, wz: float) -> voi
 	target.y = world.renderer.ground_y(target) + lift
 	var d: Vector3 = target - cam
 	world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+
+
+## Vor dem nächsten Baum vor der Kamera, Fadenkreuz auf dem Stamm.
+static func _setup_look_tree(world: GameWorld) -> bool:
+	var best: ForestCells.TreeInfo = _tree_ahead(world)
+	if best == null:
+		push_error("SCREENSHOT: --hand=look_tree: kein Baum vor der Kamera")
+		return false
+	world.step_to(best, 1.9)
+	world.aim_at(best, 1.3)
+	return _expect(world, Interaction.Action.FELL, "look_tree")
+
+
+## Nach `stump`: 1,6 m vor den Stamm treten und ihn anschauen.
+static func _setup_look_log(world: GameWorld) -> bool:
+	var st: GameState = GameManager.session.state
+	var pw: PackedFloat64Array = world.player_world()
+	var at: Vector2 = st.hand_logs.nearest_pos(pw[0], pw[1], 8.0)
+	if not at.is_finite():
+		push_error("SCREENSHOT: --hand=look_log: kein Stamm")
+		return false
+	var away: Vector2 = (Vector2(pw[0], pw[1]) - at).normalized()
+	var stand: Vector2 = at + away * 1.6
+	world.teleport(stand.x, stand.y, world.rig.yaw)
+	var c: Vector3 = world.interact.log_point(at)
+	var d: Vector3 = c - world.rig.camera().global_position
+	world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+	world.sync(true)
+	return _expect(world, Interaction.Action.PICKUP, "look_log")
+
+
+## Vor dem Händlerstand (3 m, leicht seitlich), Blick auf die Waage; [param sell] = E drücken
+## und die Übergabe mitten im Flug anhalten.
+static func _setup_look_trader(world: GameWorld, sell: bool) -> bool:
+	var t: Vector2 = world.logs.trader_at
+	var front: Vector2 = (-t).normalized() if t.length() > 0.1 else Vector2(0.0, 1.0)
+	var at: Vector2 = t + front * 3.2 + Vector2(-front.y, front.x) * 0.9
+	world.teleport(at.x, at.y, 0.0)
+	world.sync(true)
+	_look_at(world, t.x, 0.9, t.y)
+	if not _expect(world, Interaction.Action.SELL, "look_trader"):
+		return false
+	if not sell:
+		return true
+	if not world.interact.press():
+		push_error("SCREENSHOT: --hand=handover: E verkauft nicht")
+		return false
+	var ho: SaleHandoverView = world.interact.handover
+	if ho.plan == null:
+		push_error("SCREENSHOT: --hand=handover: keine Übergabe")
+		return false
+	# Einen Schritt zurück, damit die ganze Kette im Bild ist, dann anhalten: der erste Stamm fast
+	# auf der Waage, der letzte gerade von der Trage.
+	var back: Vector2 = t + front * 4.4 + Vector2(-front.y, front.x) * 1.4
+	world.teleport(back.x, back.y, 0.0)
+	_look_at(world, t.x, 1.1, t.y)
+	ho.freeze_at(ho.plan.depart_at(2) + SaleHandover.FLIGHT_S * 0.15)
+	if ho.flying_count() < 1:
+		push_error("SCREENSHOT: --hand=handover: kein Stamm im Flug")
+		return false
+	return true
+
+
+## Eigener Pick-up knapp 4 m vor dem Spieler (quer), Blick auf die Pritsche.
+static func _setup_look_vehicle(world: GameWorld, n: int) -> bool:
+	var st: GameState = GameManager.session.state
+	if not st.fleet_owned.has("pickup"):
+		GameManager.submit(GameCommand.debug("give_vehicle", 0.0, "pickup"))
+	var pw: PackedFloat64Array = world.player_world()
+	var tx: float = pw[0] - 1.8
+	var tz: float = pw[1] - 3.4
+	if not GameManager.submit(GameCommand.place("pickup", tx, tz, PI * 0.5)).ok:
+		push_error("SCREENSHOT: --hand=look_vehicle: Pick-up nicht abstellbar")
+		return false
+	world.sync(true)
+	_look_at(world, tx + 1.2, 0.9, tz)
+	var want: Interaction.Action = (
+		Interaction.Action.LOAD_TRUCK if n > 0 else Interaction.Action.BOARD
+	)
+	return _expect(world, want, "look_vehicle")
+
+
+## Nächster Baum vor der Kamera (mehr als 3 m entfernt) oder null.
+static func _tree_ahead(world: GameWorld) -> ForestCells.TreeInfo:
+	var eye: Vector3 = world.rig.camera().global_position
+	var best: ForestCells.TreeInfo = null
+	var best_d: float = INF
+	for t: ForestCells.TreeInfo in world.renderer.streamer.standing_near(eye, 30.0, 300):
+		var d: Vector3 = world.renderer.streamer.local_of(t) - eye
+		var flat: float = Vector2(d.x, d.z).length()
+		if (
+			flat > 3.0
+			and flat < best_d
+			and Vector3(d.x, 0.0, d.z).normalized().dot(world.rig.forward()) > 0.8
+		):
+			best_d = flat
+			best = t
+	return best
+
+
+## Prüft den Hinweis neben dem Fadenkreuz (Aktion [param want]).
+static func _expect(world: GameWorld, want: Interaction.Action, what: String) -> bool:
+	world.interact.probe()
+	var got: Interaction.Prompt = world.interact.prompt
+	print("SCREENSHOT: --hand=%s: Hinweis %s" % [what, Interaction.Action.keys()[got.action]])
+	if got.action != want:
+		push_error(
+			(
+				"SCREENSHOT: --hand=%s: Hinweis %s statt %s"
+				% [what, Interaction.Action.keys()[got.action], Interaction.Action.keys()[want]]
+			)
+		)
+		return false
+	return true

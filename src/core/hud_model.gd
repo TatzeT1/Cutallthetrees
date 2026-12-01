@@ -121,7 +121,9 @@ static func intro_hint(s: Situation) -> Hint:
 		return _hint(h, "WASD", "HINT_CAP_INTRO_WALK")
 	if s.strikes == 0:
 		if s.target_in_reach:
-			return _hint(h, "LMB", "HINT_CAP_INTRO_FELL")
+			# „Linksklick – Fällen“ steht schon neben dem Fadenkreuz ([Interaction]); hier nur
+			# der Zusatz (Playtest-Runde 2, Paket A).
+			return _hint(h, "", "HINT_CAP_INTRO_HOLD")
 		return _hint(h, "", "HINT_CAP_INTRO_FIND")
 	if not s.tree_opened:
 		return _hint(h, "Tab", "HINT_CAP_INTRO_TREE")

@@ -232,13 +232,103 @@ func test_task_needs_minimum_work_and_holds_at_most_max_hold() -> void:
 		if task.fell_now:
 			fell_at = t
 	assert_gt(fell_at, p.min_cycles * p.cycle_s - 0.1, "nicht vor getaner Arbeit")
-	assert_lt(fell_at, p.max_hold_s + p.cycle_s + 0.5, "höchstens max_hold festgehalten")
-	# Weit weg und fällig: nach max_hold fällt er auch ohne die Crew.
-	var far: CrewTask = CrewTask.new(p, Vector2(200.0, 0.0))
+	assert_lt(
+		fell_at, p.setup_s + p.max_hold_s + p.cycle_s + 0.5, "höchstens max_hold festgehalten"
+	)
+	# Weit weg und fällig: Er fällt NICHT ohne die Crew (Playtest-Runde 2, A2), sie beeilt sich
+	# und fällt ihn erst am Standplatz.
+	var far: CrewTask = CrewTask.new(p, Vector2(60.0, 0.0))
 	far.assign(2, Vector2.ZERO)
 	var r: Dictionary = _run(far, p.max_hold_s + 0.5, true)
 	var fells: int = r["fells"]
-	assert_eq(fells, 1)
+	assert_eq(fells, 0, "kein Fall, solange die Einheit unterwegs ist")
+	assert_eq(far.state, CrewTask.State.WALK)
+	var fell_pos: Vector2 = Vector2.INF
+	for _i: int in 1200:
+		far.step(0.05, true, false, false, PackedVector3Array())
+		if far.fell_now:
+			fell_pos = far.pos
+			break
+	assert_ne(fell_pos.x, INF, "fällt nach getaner Arbeit")
+	assert_almost_eq(fell_pos.distance_to(Vector2.ZERO), p.stand_dist, 0.05, "am Baum gefällt")
+
+
+func test_machine_fells_only_at_the_tree_after_driving_its_route() -> void:
+	var p: CrewTask.Params = CrewTask.params_for(CrewPlan.Kind.HARVESTER)
+	assert_true(p.drives, "Harvester fährt")
+	var task: CrewTask = CrewTask.new(p, Vector2(0.0, 30.0))
+	task.heading = PI * 0.5
+	task.assign(7, Vector2(0.0, 0.0))
+	var stand: Vector2 = Vector2(0.0, p.stand_dist)
+	# Um ein Hindernis herum über einen Zwischenpunkt.
+	task.set_route(stand, PackedVector2Array([Vector2(12.0, 15.0), stand]))
+	var max_turn: float = 0.0
+	var last_h: float = task.heading
+	var near_wp: bool = false
+	var fell_at: Vector2 = Vector2.INF
+	for _i: int in 2000:
+		task.step(0.05, true, false, false, PackedVector3Array())
+		max_turn = maxf(max_turn, absf(wrapf(task.heading - last_h, -PI, PI)) / 0.05)
+		last_h = task.heading
+		near_wp = near_wp or task.pos.distance_to(Vector2(12.0, 15.0)) < 1.5
+		if task.fell_now:
+			fell_at = task.pos
+			break
+	assert_true(near_wp, "fährt den Umweg")
+	assert_lte(max_turn, p.turn_rate + 1e-3, "lenkt, statt sich auf der Stelle zu drehen")
+	assert_ne(fell_at.x, INF, "Baum gefallen")
+	assert_almost_eq(fell_at.distance_to(stand), 0.0, 0.05, "Fällzeitpunkt = Maschine am Ziel")
+
+
+func test_stuck_unit_ends_up_at_its_stand() -> void:
+	var p: CrewTask.Params = CrewTask.params_for(CrewPlan.Kind.LABORER)
+	var task: CrewTask = CrewTask.new(p, Vector2(0.0, 10.0))
+	task.assign(3, Vector2.ZERO)
+	# Eine Mauer aus Stämmen genau auf der Linie: nie schneller als die Grenze am Platz.
+	var wall: PackedVector3Array = PackedVector3Array()
+	for k: int in range(-30, 31):
+		wall.append(Vector3(float(k) * 0.3, 5.0, 0.4))
+	var t: float = 0.0
+	while task.state == CrewTask.State.WALK and t < 200.0:
+		task.step(0.1, false, false, false, wall)
+		t += 0.1
+	assert_ne(task.state, CrewTask.State.WALK, "nicht ewig festgefahren")
+	assert_lt(t, task.route_len / p.speed * CrewTask.STUCK_FACTOR + CrewTask.STUCK_EXTRA_S + 1.0)
+
+
+func test_sites_stay_until_the_player_is_far_away() -> void:
+	var rho: float = 600.0
+	var a: float = CrewPlan.anchor_for(300.0, 10.0)
+	assert_true(CrewPlan.keep_anchor(a, 300.0, 40.0, rho), "ein paar Meter: Stellen bleiben")
+	assert_false(CrewPlan.keep_anchor(a, -300.0, 10.0, rho), "andere Seite: neu verteilen")
+	assert_false(CrewPlan.keep_anchor(NAN, 300.0, 10.0, rho), "ohne Anker neu")
+	assert_eq(CrewPlan.anchor_for(0.0, 0.0), CrewPlan.VIEW_THETA)
+	var old: Array[Vector2] = [Vector2(0, 0), Vector2(50, 0), Vector2(-50, 0)]
+	var fresh: Array[Vector2] = [Vector2(-48, 2), Vector2(2, 1), Vector2(52, -1), Vector2(99, 9)]
+	var m: Array[Vector2] = CrewPlan.match_sites(old, fresh)
+	assert_eq(m[0], Vector2(2, 1), "Index bleibt an der nächsten Stelle")
+	assert_eq(m[1], Vector2(52, -1))
+	assert_eq(m[2], Vector2(-48, 2))
+	assert_eq(m[3], Vector2(99, 9), "übrige hinten an")
+	assert_eq(CrewPlan.match_sites([] as Array[Vector2], fresh), fresh)
+
+
+func test_claim_can_prefer_the_nearest_of_the_next_trees() -> void:
+	var f: float = 3000.0
+	var rho: float = pattern.clear_radius(f)
+	var site: Vector2 = CrewPlan.sites(pattern, terrain, rho, 0.0, -100.0)[0]
+	var taken: Dictionary[int, bool] = {}
+	var first: ForestCells.TreeInfo = CrewPlan.claim(cells, null, f, site.x, site.y, 40.0, taken)
+	var near: Vector2 = site + Vector2(30.0, 0.0)
+	var picked: ForestCells.TreeInfo = CrewPlan.claim(
+		cells, null, f, site.x, site.y, 40.0, taken, 4, near
+	)
+	assert_not_null(picked)
+	assert_lte(
+		Vector2(picked.wx, picked.wz).distance_to(near),
+		Vector2(first.wx, first.wz).distance_to(near) + 1e-6,
+		"unter den nächsten Bäumen der nächstgelegene"
+	)
 
 
 func test_task_idles_when_blocked_and_drops_lost_trees() -> void:

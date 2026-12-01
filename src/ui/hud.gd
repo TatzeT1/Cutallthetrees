@@ -8,7 +8,8 @@ extends Control
 ## - das Fadenkreuz,
 ## - unten rechts der Baum-Knopf (Tab, Zahl der bezahlbaren Knoten, Q mit empfohlenem Kauf),
 ##   daneben Klemmbrett (O) und Einstellungen (Esc).
-## Bei Anlass: Kontext-Hinweis unten Mitte, Maßstab ab 250 m. Ticker-Blase, Ereignis-Karten und
+## Bei Anlass: Tasten-Hinweis neben dem Fadenkreuz ([InteractPrompt], Playtest-Runde 2),
+## Kontext-Hinweis unten Mitte, Maßstab ab 250 m. Ticker-Blase, Ereignis-Karten und
 ## Toasts sind eigene Knoten der Hauptszene. Alles Weitere steht im Klemmbrett (O).
 ## Liest den Zustand über den GameManager; Zahlen aus dem Core.
 
@@ -30,6 +31,8 @@ var _carry_label: Label
 var _compass: CompassBar
 var _stump: StumpBar
 var _crosshair: Crosshair
+## Tasten-Hinweis neben dem Fadenkreuz (Playtest-Runde 2, Paket A).
+var _interact: InteractPrompt
 var _hint: KeyHint
 var _scale_bar: ScaleBar
 var _tree_button: PanelContainer
@@ -81,6 +84,9 @@ func _build() -> void:
 	_crosshair.name = "Crosshair"
 	_crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_crosshair)
+	_interact = InteractPrompt.new()
+	_interact.money_format = func(v: float) -> String: return GameManager.number_format.money(v)
+	add_child(_interact)
 	var fmt_money: Callable = func(v: float) -> String: return GameManager.number_format.money(v)
 	var top_left: VBoxContainer = VBoxContainer.new()
 	top_left.name = "CapitalBadge"
@@ -373,6 +379,17 @@ func compass() -> CompassBar:
 ## Kontext-Hinweis (Tasten-Kappe + Text) aus [HudModel.context_hint].
 func set_context(h: HudModel.Hint) -> void:
 	_hint.set_hint(h)
+
+
+## Tasten-Hinweis neben dem Fadenkreuz ([Interaction], Playtest-Runde 2).
+func set_interaction(p: Interaction.Prompt) -> void:
+	_interact.set_prompt(p)
+	_crosshair.interact_active = p != null and p.uses_e()
+
+
+## Text des Hinweises neben dem Fadenkreuz (Tests, Smoke-Test; leer = keiner).
+func interaction_text() -> String:
+	return _interact.current_text()
 
 
 ## Zeigt [param key] kurz als Meldung (z. B. Schlag ins Leere).

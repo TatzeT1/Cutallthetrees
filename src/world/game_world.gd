@@ -21,9 +21,11 @@ extends Node3D
 ##   Feldbüro, [member fleet] steuert Ein-/Aussteigen (E), Anfordern, Dienstreise und die
 ##   Fahrzeug-Werkzeuge.
 ## - Handholz (M5.7 Teil 2): [member logs] zeigt liegende Stämme, Händlerstand und Träger,
-##   [member PlayerRig.carry_view] die Trage bzw. den Handkarren. Aufnehmen und Abgabe laufen ohne
-##   Taste nach jeder Körpermeldung ([method HandLogCommands.auto_command]), Taste G legt ab bzw.
-##   hebt auf. Gebäude, Händlerstand und geparkte Fahrzeuge sind Wände ([WallBoxes]).
+##   [member PlayerRig.carry_view] die Trage bzw. den Handkarren. Gebäude, Händlerstand und
+##   geparkte Fahrzeuge sind Wände ([WallBoxes]).
+## - Interaktion per Blick und Taste (Playtest-Runde 2, Paket A): [member interact] zeigt, was im
+##   Fadenkreuz liegt, als Tasten-Hinweis und führt E aus (aufheben, verkaufen mit sichtbarer
+##   Übergabe, umladen, einsteigen); dort liegt auch die Handholz-Automatik und die Taste G.
 ## - Belegschaft (M5.5 Teil 4): [member crews] zeigt die arbeitenden Crews an der Front nahe
 ##   dem Spieler; an der Front gefallene Bäume kippen über die Fall-Welle im Shader
 ##   ([FallWave]), ihr Aufprall ist zu hören. Die Maschinen-Statisten ([member extras]) sind
@@ -95,7 +97,9 @@ var crews: CrewView = null
 var logs: HandLogView = null
 ## Das Werk in der Welt (M5.7 Teil 3).
 var factory: FactoryView = null
-## false: keine Aufnahme/Abgabe ohne Taste (Screenshots stellen Zustände fest ein).
+## Interaktion per Blick und Taste, Handholz-Automatik (Playtest-Runde 2, Paket A).
+var interact: InteractControl = null
+## false: keine Handholz-Automatik (Screenshots stellen Zustände fest ein).
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
 var chop: ChopTarget = null
@@ -129,8 +133,6 @@ var _clock: float = 0.0
 ## Wände (Gebäude, Händlerstand, geparkte Fahrzeuge) in lokalen Koordinaten, je Bild einmal.
 var _walls_cache: PackedFloat32Array = PackedFloat32Array()
 var _walls_frame: int = -1
-## Ort des letzten Ablegens mit der Taste (INF = keiner): dort hebt die Automatik nichts auf.
-var _drop_hold: Vector2 = Vector2.INF
 
 @onready var renderer: ForestRenderer = $ForestRenderer
 @onready var rig: PlayerRig = $PlayerRig
@@ -173,10 +175,14 @@ func _ready() -> void:
 	crews = CrewView.new()
 	add_child(crews)
 	crews.setup(origin, renderer.terrain, renderer.streamer, effects)
+	crews.wall_source = walls_near
 	factory = FactoryView.new()
 	add_child(factory)
 	factory.build(GameManager.defs, origin, renderer.terrain)
 	factory.crews = crews
+	interact = InteractControl.new()
+	add_child(interact)
+	interact.setup(self)
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)
@@ -189,7 +195,7 @@ func _ready() -> void:
 	GameManager.offline_applied.connect(_on_offline_applied)
 	GameManager.debug_applied.connect(_on_debug_applied)
 	GameManager.ticked.connect(sync)
-	GameManager.hand_logs_changed.connect(_on_hand_logs)
+	GameManager.hand_logs_changed.connect(interact.on_hand_logs)
 	GameManager.event_resolved.connect(sync)
 	GameManager.purchased.connect(sync)
 	look.capture(environment, get_node_or_null("Sun") as DirectionalLight3D)
@@ -256,7 +262,7 @@ func _sync_now(jump: bool) -> void:
 	_sync_inspector(session.events())
 	fleet.sync(session.state)
 	report_body()
-	_sync_logs(session)
+	interact.sync_logs(session)
 	factory.sync(session, renderer.pattern, renderer.clear_radius, renderer.conc)
 
 
@@ -421,61 +427,14 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 # --- Handholz (M5.7 Teil 2) ---------------------------------------------------------------
 
 
-## Stämme, Trage und Pritsche aus dem Spielstand; danach Aufnahme/Abgabe ohne Taste.
-func _sync_logs(session: GameSession) -> void:
-	_show_logs(session)
-	var me: PlayerState = session.state.player(GameManager.local_player())
-	if me == null:
-		return
-	var at: Vector2 = Vector2(me.x, me.z)
-	if not HandLogCommands.drop_hold(session.defs, at, _drop_hold):
-		_drop_hold = Vector2.INF
-	if auto_logs and input_enabled and not rig.is_flying() and not session.is_finished():
-		var cmd: Dictionary = HandLogCommands.auto_command(
-			session.defs, session.eco, session.state, me, _drop_hold
-		)
-		if not cmd.is_empty():
-			GameManager.submit(cmd)
+## Schwebende Anzeige zum Handholz melden ([signal logs_feedback]; ruft [InteractControl]).
+func emit_logs_feedback(what: String, count: int, money: float, at: Vector3) -> void:
+	logs_feedback.emit(what, count, money, at)
 
 
-## Liegende Stämme und eigene Trage zeigen.
-func _show_logs(session: GameSession) -> void:
-	logs.sync(session.state, renderer.conc, Vector2(player_world()[0], player_world()[1]))
-	var me: PlayerState = session.state.player(GameManager.local_player())
-	if me != null:
-		var stage: int = session.eco.modifiers(session.state).carry_stage
-		rig.carry_view.set_load(me.logs.size(), stage, not rig.in_vehicle())
-
-
-## Taste „Stämme“ (G): ablegen bzw. aufheben. true, wenn etwas passiert ist.
+## Taste „Stämme“ (G): ablegen bzw. aufheben ([method InteractControl.logs_key]).
 func logs_key() -> bool:
-	if not GameManager.is_running() or GameManager.session.is_finished():
-		return false
-	report_body()
-	var session: GameSession = GameManager.session
-	var me: PlayerState = session.state.player(GameManager.local_player())
-	var cmd: Dictionary = HandLogCommands.key_command(session.defs, session.eco, session.state, me)
-	if cmd.is_empty() or not GameManager.submit(cmd).ok:
-		return false
-	if str(cmd.get("type", "")) == GameCommand.HAND_DROP:
-		# Abgelegt: hier nicht gleich wieder automatisch aufheben (erst nach ein paar Schritten).
-		_drop_hold = Vector2(me.x, me.z)
-	return true
-
-
-func _on_hand_logs(e: Dictionary) -> void:
-	if not GameManager.is_running():
-		return
-	var what: String = GameEvent.text(e, "what")
-	if GameEvent.text(e, "player") != GameManager.local_player() and what != "service":
-		return
-	var at: Vector3 = rig.motion.pos + Vector3.UP * 1.2 + rig.forward() * 1.5
-	if what == "sell":
-		logs.weigh()
-		at = origin.to_local(logs.trader_at.x, 0.0, logs.trader_at.y)
-		at.y = renderer.ground_y(at) + 2.4
-	logs_feedback.emit(what, int(GameEvent.number(e, "count")), GameEvent.number(e, "earned"), at)
-	_show_logs(GameManager.session)
+	return interact.logs_key()
 
 
 ## Hindernisse für Bodenfahrzeuge: Stämme und Felsen; mit arbeitendem Räumschild nur
@@ -503,6 +462,7 @@ func _shift_all(delta: Vector3) -> void:
 	fleet_view.shift_origin(delta)
 	logs.shift_origin(delta)
 	factory.shift_origin(delta)
+	interact.handover.shift_origin(delta)
 	_walls_frame = -1
 	crews.shift_origin(delta)
 	chop.shift_origin(delta)
@@ -519,7 +479,7 @@ func _shift_all(delta: Vector3) -> void:
 ## Reichweite des Werkzeugs in der Hand (m); im Fahrzeug die des Fahrzeug-Werkzeugs.
 func reach() -> float:
 	if rig.in_vehicle():
-		return rig.vehicle.def.tool_reach
+		return rig.vehicle.def.tool_reach + fleet.aim_extra()
 	return REACH_SAW if rig.tool_kind() == ToolSwing.Kind.SAW else REACH_AXE
 
 
@@ -843,9 +803,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		and InputMap.has_action("interact")
 		and event.is_action_pressed("interact", false, true)
 	):
-		fleet.interact()
+		interact.press()
 		get_viewport().set_input_as_handled()
 		return
+	if InputMap.has_action("interact") and event.is_action_released("interact"):
+		interact.release()
 	if (
 		input_enabled
 		and InputMap.has_action("drop_logs")

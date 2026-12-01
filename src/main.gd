@@ -109,6 +109,8 @@ func _ready() -> void:
 	pause_menu.main_menu_requested.connect(request_main_menu)
 	pause_menu.quit_requested.connect(_on_quit_pressed)
 	settings_menu.quality_changed.connect(world.apply_quality)
+	settings_menu.play_changed.connect(apply_play)
+	world.interact.notice.connect(hud.flash_hint)
 	_build_fleet_ui()
 	_build_overview()
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
@@ -118,6 +120,7 @@ func _ready() -> void:
 		_start_benchmark(args)
 	else:
 		apply_quality(GraphicsQuality.load_from(AudioManager.settings_path))
+		apply_play(PlaySettings.load_from(AudioManager.settings_path))
 		GameManager.ensure_started()
 		if GameManager.is_running() and GameManager.session.wants_offline_dialog():
 			show_offline_dialog(GameManager.session.offline)
@@ -353,6 +356,12 @@ func apply_quality(q: GraphicsQuality) -> void:
 	world.apply_quality(q)
 
 
+## Spiel-Einstellungen (Playtest-Runde 2: „Automatisch aufheben“) auf Welt und Menü übertragen.
+func apply_play(p: PlaySettings) -> void:
+	settings_menu.set_play(p)
+	world.interact.settings = p
+
+
 func _on_overlay_toggled(_open: bool) -> void:
 	_intro_tree_opened = _intro_tree_opened or tree_view.is_open
 	# Der Baum deckt das ganze Bild ab: solange er offen ist, wird die 3D-Welt nicht gezeichnet
@@ -540,9 +549,10 @@ func _update_hints() -> void:
 	overview.controls_key = CONTROLS_KEYS.get(mode, "HUD_HINT_CONTROLS")
 	var s: HudModel.Situation = HudModel.Situation.new()
 	s.control_mode = mode
-	var near: String = world.fleet.nearby_vehicle() if world.input_enabled else ""
-	var v: DefsVehicles.VehicleDef = GameManager.defs.get_vehicle(near) if near != "" else null
-	s.near_vehicle_key = v.name_key if v != null else ""
+	# Einsteigen, Aufheben, Verkaufen … stehen neben dem Fadenkreuz ([Interaction], Playtest-
+	# Runde 2); unten bleiben Fahrzeug-, Ereignis- und Einführungs-Hinweise.
+	hud.set_interaction(world.interact.prompt if world.input_enabled else Interaction.Prompt.new())
+	s.near_vehicle_key = ""
 	if GameManager.is_running() and world.input_enabled:
 		var e: GameSession.EventStatus = GameManager.session.events()
 		s.inspector_visible = e.inspector_visible

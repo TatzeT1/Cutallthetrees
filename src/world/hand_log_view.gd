@@ -18,6 +18,11 @@ const CARRIER_RETURN_S: float = 6.0
 const CARRIER_RANGE: float = 90.0
 ## Grundriss des Händlerstands (m, halbe Breite/Tiefe) für die Kollision; Waage-Dauer (s).
 const STAND_HALF: Vector2 = Vector2(1.5, 1.0)
+## Liegender Stamm: Abstand der Mitte vom Stumpf (m), Grundwert plus Anteil der Größe.
+const LAY_GAP: float = 0.35
+const LAY_PER_SIZE: float = 0.25
+## Halbe Höhe (m) des Stands für den Blickstrahl.
+const STAND_HALF_H: float = 1.5
 
 static var _log_mesh: ArrayMesh = null
 
@@ -111,15 +116,11 @@ func sync(state: GameState, conc: Concession, player: Vector2) -> void:
 	var keys: Dictionary[int, Vector2] = {}
 	for i: int in n:
 		var l: HandLogs.Log = w[i]
-		var p: Vector2 = l.pos()
-		var cls: int = HandLogs.cls_of(l.code)
-		var s: float = (
-			clampf(pow(maxf(conc.weight(cls), 0.05), 1.0 / 3.0), 0.8, 1.8) if conc != null else 1.0
-		)
-		var yaw: float = float(posmod(l.x_cm * 7919 + l.z_cm * 104729, 6283)) * 0.001
-		var b: Basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s)
+		var s: float = log_size(conc, l.code)
+		var p: Vector2 = lay_pos(l.pos(), s)
+		var b: Basis = Basis(Vector3.UP, log_yaw(l.pos())).scaled(Vector3.ONE * s)
 		mm.set_instance_transform(i, Transform3D(b, Vector3(p.x, _y(p.x, p.y), p.y)))
-		keys[l.x_cm * 1000003 + l.z_cm] = p
+		keys[l.x_cm * 1000003 + l.z_cm] = l.pos()
 	mm.visible_instance_count = n
 	# Vom Abholservice geholte Stämme: ein Träger läuft mit dem Stamm zum Händler zurück.
 	if state.sim_tick != _last_tick:
@@ -132,6 +133,26 @@ func sync(state: GameState, conc: Concession, player: Vector2) -> void:
 		_last_tick = state.sim_tick
 		_tick_clock = 0.0
 	_last_keys = keys
+
+
+## Größe eines liegenden Stamms mit Code [param code] (nach dem Gewicht seiner Baumklasse).
+static func log_size(conc: Concession, code: int) -> float:
+	if conc == null:
+		return 1.0
+	var w: float = conc.weight(HandLogs.cls_of(code))
+	return clampf(pow(maxf(w, 0.05), 1.0 / 3.0), 0.8, 1.8)
+
+
+## Drehung (rad) eines liegenden Stamms am Ort [param p] (fest aus dem Ort, je Zentimeter).
+static func log_yaw(p: Vector2) -> float:
+	return float(posmod(roundi(p.x * 100.0) * 7919 + roundi(p.y * 100.0) * 104729, 6283)) * 0.001
+
+
+## Wo der Stamm vom Ort [param p] (Stumpf) sichtbar liegt: quer neben dem Stumpf statt darin
+## (Playtest-Runde 2: der Stamm steckte im Stumpf); [param size] = [method log_size].
+static func lay_pos(p: Vector2, size: float) -> Vector2:
+	var yaw: float = log_yaw(p)
+	return p + Vector2(cos(yaw), -sin(yaw)) * (LAY_GAP + LAY_PER_SIZE * size)
 
 
 ## Zahl der sichtbaren liegenden Stämme (Tests).
@@ -166,6 +187,38 @@ func hold_weigh(phase: float) -> void:
 	if ap != null and ap.current_animation == "weigh":
 		ap.seek(clampf(phase, 0.0, 1.0) * ap.current_animation_length, true)
 		ap.pause()
+
+
+## Abstand auf dem Blickstrahl (global, [param dir] normiert) bis zum Händlerstand; −1 ohne
+## Treffer oder ohne Stand (Interaktion per Blick, Playtest-Runde 2).
+func trader_hit(from: Vector3, dir: Vector3) -> float:
+	if stand == null:
+		return -1.0
+	var base: Vector3 = Vector3(trader_at.x, _y(trader_at.x, trader_at.y), trader_at.y)
+	var half: Vector3 = Vector3(STAND_HALF.x, STAND_HALF_H, STAND_HALF.y)
+	return Interaction.ray_box(to_local(from), dir, base, half, trader_yaw)
+
+
+## Globaler Punkt auf der Waagschale (Ziel der Übergabe); ohne Stand die Theke am Boden.
+func scale_global() -> Vector3:
+	var n: Node3D = stand.find_child("scale_load", true, false) as Node3D if stand != null else null
+	if n != null:
+		return n.global_position + Vector3.UP * 0.12
+	return to_global(Vector3(trader_at.x, _y(trader_at.x, trader_at.y) + 1.0, trader_at.y))
+
+
+## Globaler Punkt an der Theke (Start des Geldflugs).
+func counter_global() -> Vector3:
+	var n: Node3D = stand.find_child("counter", true, false) as Node3D if stand != null else null
+	if n != null:
+		return n.global_position + Vector3.UP * 0.2
+	return scale_global()
+
+
+## Stamm auf der Waagschale zeigen (Übergabe: ab der ersten Landung bis nach dem Wiegen).
+func set_scale_load(on: bool) -> void:
+	if _scale_log != null:
+		_scale_log.visible = on
 
 
 ## Kollision des Händlerstands: Rechteck in Weltkoordinaten ([WallBoxes]).

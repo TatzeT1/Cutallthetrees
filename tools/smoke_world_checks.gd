@@ -130,17 +130,41 @@ func resistance(main: Node) -> void:
 	)
 
 
-## Handholz (M5.7 Teil 2b): Der gerade gefällte Stamm liegt am Stumpf und landet ohne Taste auf
-## der Trage (sichtbar, HUD-Anzeige); am Händlerstand wird ohne Taste verkauft (Erlös, Waage
-## wiegt); der Stand und ein Gebäude der Siedlung sind Wände (Playtest-Rückmeldung 2026-11-30).
-## Danach steht der Spieler wieder am Ausgangsort.
+## Handholz (M5.7 Teil 2b; seit Playtest-Runde 2, Paket A, per Blick und Taste E): Der gerade
+## gefällte Stamm liegt am Stumpf und bleibt ohne Taste liegen (Automatik standardmäßig aus); der
+## Bot schaut ihn an, der Hinweis „E – Aufheben“ steht neben dem Fadenkreuz, E hebt ihn auf (er
+## fliegt sichtbar auf die Trage). Am Händlerstand verkauft erst E: Die Stämme fliegen auf die
+## Waage, die Waage wiegt, der Erlös erscheint. Danach sind der Stand und ein Gebäude der Siedlung
+## Wände (Playtest-Rückmeldung 2026-11-30); am Ende steht der Spieler wieder am Ausgangsort.
 func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 	var st: GameState = GameManager.session.state
 	var me: PlayerState = st.player(GameManager.local_player())
 	_check.call(st.capital == capital_before, "Fällen zahlt noch nichts (Stamm zum Händler)")
 	world.sync()
 	await _node.get_tree().process_frame
-	_check.call(me.logs.size() >= 1, "Stamm ohne Taste aufgenommen (Umkreis 2 m)")
+	_check.call(me.logs.is_empty(), "ohne Taste nichts aufgehoben (Automatik standardmäßig aus)")
+	var pw0: PackedFloat64Array = world.player_world()
+	var log_at: Vector2 = st.hand_logs.nearest_pos(pw0[0], pw0[1], 3.0)
+	if not _check.call(log_at.is_finite(), "Stamm am Stumpf in Reichweite") as bool:
+		return
+	var aim: Vector3 = world.interact.log_point(log_at) - world.rig.camera().global_position
+	world.rig.set_look(atan2(-aim.x, -aim.z), atan2(aim.y, Vector2(aim.x, aim.z).length()))
+	world.interact.probe()
+	_check.call(
+		world.interact.prompt.action == Interaction.Action.PICKUP,
+		"Fadenkreuz auf dem Stamm: Hinweis „E – Aufheben“"
+	)
+	await _node.get_tree().process_frame
+	await _node.get_tree().process_frame
+	var pick_text: String = hud.interaction_text()
+	_check.call(
+		pick_text.contains(tr("INTERACT_PICKUP")), "Hinweis neben dem Fadenkreuz („%s“)" % pick_text
+	)
+	_check.call(world.interact.press(), "E hebt den Stamm auf")
+	_check.call(me.logs.size() == 1, "Stamm auf der Trage (%d)" % me.logs.size())
+	_check.call(world.interact.handover.incoming() == 1, "Stamm fliegt sichtbar zur Trage")
+	await _node.get_tree().create_timer(SaleHandoverView.PICKUP_S + 0.15).timeout
+	world.interact.release()
 	_check.call(world.rig.carry_view.carrier_shown(), "Trage mit Stamm sichtbar")
 	hud.refresh_carry()
 	_check.call(hud.carry_text() != "", "Trage-Anzeige im HUD (%s)" % hud.carry_text())
@@ -152,9 +176,27 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 	world.teleport(at.x, at.y, atan2(front.x, front.y))
 	world.sync()
 	await _node.get_tree().process_frame
-	_check.call(me.logs.is_empty(), "Stämme ohne Taste beim Händler abgegeben")
+	_check.call(me.logs.size() == 1, "kein Verkauf ohne Taste (User 2026-11-30)")
+	_look_at(world, t.x, 1.0, t.y)
+	world.interact.probe()
+	await _node.get_tree().process_frame
+	await _node.get_tree().process_frame
+	var sell_text: String = hud.interaction_text()
+	_check.call(
+		world.interact.prompt.action == Interaction.Action.SELL and sell_text.contains("×"),
+		"Hinweis „E – Stämme verkaufen“ am Händler („%s“)" % sell_text
+	)
+	_check.call(world.interact.press(), "E verkauft")
+	_check.call(me.logs.is_empty(), "Stämme beim Händler abgegeben")
 	_check.call(st.capital > capital_before, "Erlös beim Händler verbucht")
-	_check.call(world.logs.sales >= 1 and world.logs.is_weighing(), "Waage wiegt beim Verkauf")
+	var ho: SaleHandoverView = world.interact.handover
+	await _node.get_tree().process_frame
+	_check.call(ho.active() and ho.flying_count() >= 1, "Stamm fliegt von der Trage zur Waage")
+	await (
+		_node.get_tree().create_timer(ho.plan.duration() + 0.2 if ho.plan != null else 0.1).timeout
+	)
+	_check.call(world.logs.sales >= 1, "Waage hat gewogen")
+	_check.call(not ho.active(), "Übergabe abgeschlossen (Geld ausgezahlt)")
 	_check.call(not world.rig.carry_view.carrier_shown(), "Trage leer und ausgeblendet")
 	# Auf den Stand zu laufen: Er ist eine Wand.
 	await _walk_into(world, 60)
@@ -179,6 +221,15 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 		)
 	world.teleport(back[0], back[1], back_yaw)
 	_ok.call("Handholz: gefällt, getragen, verkauft (Kapital %.2f)" % st.capital)
+
+
+## Blick der Kamera auf den Weltpunkt (x, Höhe über Grund, z).
+func _look_at(world: GameWorld, wx: float, lift: float, wz: float) -> void:
+	var cam: Vector3 = world.rig.camera().global_position
+	var target: Vector3 = world.origin.to_local(wx, 0.0, wz)
+	target.y = world.renderer.ground_y(target) + lift
+	var d: Vector3 = target - cam
+	world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
 
 
 ## Läuft [param frames] Bilder geradeaus (1/60 s je Bild).

@@ -35,10 +35,14 @@ SHOT_SIZES="${SHOT_SIZES:-1280x720,1920x1080}"
 SHOT_LOCALES="${SHOT_LOCALES:-de,en}"
 # M5.5-Fix-Runde (Zeitbudget ~25 min für den vollen Lauf): Alle Zustände entstehen in DE
 # 1280x720. Nur die textlastigen UI-Zustände (SHOT_EXTRA) kommen im vollen Lauf zusätzlich in DE
-# 1920x1080 und EN 1280x720 dazu (EN ist bis M6 Platzhalter; dort laufen Texte zuerst über).
+# 1920x1080 und EN 1280x720 dazu (in der kleinsten Größe laufen Texte zuerst über).
 SHOT_SKIP="${SHOT_SKIP:-de:1280x720,en:1920x1080}"
 SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht endstatistik
-  hauptmenue hauptmenue_neu hauptmenue_laden hauptmenue_einstellungen esc_menue)
+  hauptmenue hauptmenue_neu hauptmenue_laden hauptmenue_einstellungen esc_menue
+  ticker_spaet baum_weiche_vor erfolg_toast offline_dialog interaktion_haendler)
+# Playtest-Runde 2 (A4, der User spielt auf Englisch): Diese Zustände kommen zusätzlich in EN
+# 1920x1080 dazu – HUD, Ticker, Skill-Baum-Tooltip, Kennzahlen, Titelmenü, Händler-Hinweis.
+SHOT_EXTRA_EN_HD=(hud_zu_fuss ticker_spaet baum_tooltip kennzahlen hauptmenue interaktion_haendler)
 if ! declare -F shot_wanted >/dev/null; then
   shot_wanted() { return 0; }
 fi
@@ -120,6 +124,18 @@ SUITE_POSES=(
   "fahrzeug_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-24"
   "fahrzeug_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --pose=0,0,20000,20,-27"
   "fahrzeug_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider --pose=0,0,120000,20,-30"
+  # Playtest-Runde 2, Paket A: jedes Fahrzeug in der Verfolgerkamera (Hero-Modell, Spielfigur am
+  # Fahrersitz, Zielmarke des Werkzeugs), dazu der Pick-up von der Seite und das optionale Cockpit.
+  "verfolger_pickup|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:speed=9:steer=0.6:pitch=-13 --pose=6,48,1.7,25,-3"
+  "verfolger_pickup_seite|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:steer=-0.8:orbit=115:zoom=0.7:pitch=-10 --pose=6,48,1.7,25,-3"
+  "verfolger_pickup_cockpit|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:cockpit --pose=6,48,1.7,25,-3"
+  "verfolger_bulldozer|--felled=6e5 --bought=p1:60,p2:30,p3:15 --vehicle=bulldozer:tool:speed=3:pitch=-16 --pose=front"
+  "verfolger_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --vehicle=harvester:tool:pitch=-15 --pose=front"
+  "verfolger_hubschrauber|--felled=7e6 --bought=p1:80,p2:50,p3:25,p4:12,p5:6 --vehicle=helicopter:tool:speed=20:pitch=-22 --pose=0,0,40,20,-20"
+  "verfolger_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane:tool:turn=0.35:pitch=-18 --pose=0,0,600,20,-18"
+  "verfolger_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet:tool:turn=-0.2:pitch=-18 --pose=0,0,2500,20,-18"
+  "verfolger_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider:tool:pitch=-20 --pose=0,0,20000,20,-20"
+  "verfolger_orbitalfaehre|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry:tool:pitch=-25 --pose=0,0,8000,20,-25"
   # M5.5b: eigene Fahrzeug- und Gebäudemodelle von außen (Parkplatz, Flugfeld, Landeplatz).
   "fuhrpark_parkplatz|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-10,34,3.5,42,-8"
   "fuhrpark_flugfeld|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,120,9,-35,-8"
@@ -138,6 +154,12 @@ SUITE_POSES=(
   "crew_drohnen|--felled=2e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:20 --pose=front --crew=10 --watch=drone,45,28,1"
   "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
   "crew_finale|--checkpoint=p10 --finale-heat=0.5 --pose=front --crew=5 --watch=site,20,30,1"
+  # Playtest-Runde 2 (A2): Maschinen am Baum aus Bodennähe, aus 60 m und aus 300 m (Fernstufe statt
+  # Verschwinden), Tagelöhner am Hang (Füße auf dem Boden), Bulldozer am Baum.
+  "crew_bulldozer|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"
+  "crew_harvester_60m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,45,60,1"
+  "crew_luft_300m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,160,300,1"
+  "crew_hang|--felled=5e5 --bought=p1:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
   "crew_widerstand|--event=blockade --felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
   # M5.5 Teil 2 (Gelände), seit M5.5b Teil 3 kompakte Welt (Seed 20261128, Orte aus
   # tools/terrain_stats.gd): Hügel, zu Fuß am Hang, See mit Ufer, glatter Fluss von oben (0c.7),
@@ -200,6 +222,14 @@ SUITE_STAGES=(
   "handholz_handkarren|--felled=0 --hand=cart:15 --pose=0,0,1.7,200,-32"
   "handholz_pickup|--felled=0 --hand=truck:20"
   "kollision_gebaeude|--bought=p1:3 --hand=wall:Admin"
+  # Playtest-Runde 2, Paket A, Teil 3: Tasten-Hinweis neben dem Fadenkreuz am Baum, am Stamm, am
+  # Händler mit voller Trage, am Pick-up (einsteigen bzw. umladen) und die Übergabe mitten im Flug.
+  "interaktion_baum|--felled=0 --hand=look_tree --pose=30,6,1.7,90,0"
+  "interaktion_stamm|--felled=0 --hand=look_log --pose=30,6,1.7,90,0"
+  "interaktion_haendler|--felled=0 --hand=look_trader:3"
+  "interaktion_uebergabe|--felled=0 --hand=handover:3"
+  "interaktion_fahrzeug|--felled=0 --hand=look_vehicle"
+  "interaktion_umladen|--felled=0 --hand=look_vehicle:3"
   # M5.7 Teil 3 (Werk in der Welt, östlich des Basislagers): Musterwerke P2/P3/P4/P9 aus der
   # Ego-Sicht, Engpass mit gestautem Band (Rampe fehlt), Reststoff-Haufen (Heizwerk fehlt),
   # Kohlekraftwerk mit Rauch, das ganze Werk aus 300 m (Fern-Modelle).
@@ -210,6 +240,7 @@ SUITE_STAGES=(
   "werk_engpass|--felled=3e5 --bought=p1:3 --werk=jam"
   "werk_reststoff|--felled=3e5 --bought=p1:3 --werk=spill"
   "werk_kraftwerk_rauch|--felled=3e6 --bought=p1:3 --werk=plant"
+  "werk_rampen_lkw|--felled=3e6 --bought=p1:3 --werk=docks"
   "werk_300m|--felled=1.2e10 --bought=p1:3 --werk=far"
 )
 
@@ -253,12 +284,24 @@ for ((start = 0; start < ${#STATE_LINES[@]}; start += STATE_CHUNK)); do
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_zustaende_$part.log" | grep -v 'Zustand ' | sed 's/^/    /'
 done
 
-# Voller Lauf: textlastige Zustände zusätzlich in den übrigen Größen/Sprachen.
+# Voller Lauf: textlastige Zustände zusätzlich in den übrigen Größen/Sprachen (auch Ego-Zustände
+# wie der Händler-Hinweis aus SUITE_STAGES).
 if [[ "$SHOT_SIZES" == *,* || "$SHOT_LOCALES" == *,* ]]; then
   EXTRA_LINES=()
-  for e in "${STATE_LINES[@]}"; do
+  EN_HD_LINES=()
+  for e in "${STATE_LINES[@]}" "${POSE_LINES[@]}"; do
     for x in "${SHOT_EXTRA[@]}"; do [[ "${e%%|*}" == "$x" ]] && EXTRA_LINES+=("$e"); done
+    for x in "${SHOT_EXTRA_EN_HD[@]}"; do [[ "${e%%|*}" == "$x" ]] && EN_HD_LINES+=("$e"); done
   done
+  if [[ ${#EN_HD_LINES[@]} -gt 0 && "$SHOT_SIZES" == *1920x1080* && "$SHOT_LOCALES" == *en* ]]; then
+    EN_HD_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_en_hd.batch"
+    printf '%s\n' "${EN_HD_LINES[@]}" >"$EN_HD_BATCH"
+    run_step "7 Screenshots: UI-Zustände EN 1920x1080 (${#EN_HD_LINES[@]})" "$LOG_DIR/7_shots_en_hd.log" -- \
+      xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+      res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
+      --sizes=1920x1080 --locales=en --batch="$EN_HD_BATCH"
+    grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_en_hd.log" | grep -v 'Zustand ' | sed 's/^/    /'
+  fi
   if [[ ${#EXTRA_LINES[@]} -gt 0 ]]; then
     EXTRA_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_extra.batch"
     printf '%s\n' "${EXTRA_LINES[@]}" >"$EXTRA_BATCH"

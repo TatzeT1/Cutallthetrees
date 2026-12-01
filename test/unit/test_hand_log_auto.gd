@@ -1,7 +1,9 @@
 extends GutTest
-## M5.7 Teil 2b: Aufnehmen und Abgabe ohne Taste ([method HandLogCommands.auto_command]), Taste
-## „Stämme“ ([method HandLogCommands.key_command]), Trage-Anzeige und Händler-Marke im
-## [HudModel] sowie die Wand-Kollision ([WallBoxes], Playtest-Rückmeldung 2026-11-30).
+## M5.7 Teil 2b: Automatik ([method HandLogCommands.auto_command]), Taste „Stämme“
+## ([method HandLogCommands.key_command]), Trage-Anzeige und Händler-Marke im [HudModel] sowie die
+## Wand-Kollision ([WallBoxes], Playtest-Rückmeldung 2026-11-30). Seit Playtest-Runde 2 (Paket A)
+## verkauft und verlädt die Automatik nichts mehr (nur E, [Interaction]); Aufheben im
+## Vorbeigehen nur mit der Einstellung.
 
 var defs: Defs
 
@@ -18,8 +20,8 @@ func _session(service: bool = false) -> GameSession:
 	return GameSession.new(defs, st, 5)
 
 
-func _auto(s: GameSession) -> Dictionary:
-	return HandLogCommands.auto_command(defs, s.eco, s.state, s.state.host())
+func _auto(s: GameSession, walk: bool = true) -> Dictionary:
+	return HandLogCommands.auto_command(defs, s.eco, s.state, s.state.host(), Vector2.INF, walk)
 
 
 func _place(s: GameSession, x: float, z: float, n: int = 1) -> void:
@@ -29,26 +31,22 @@ func _place(s: GameSession, x: float, z: float, n: int = 1) -> void:
 		)
 
 
-func test_auto_picks_up_near_logs_and_sells_at_trader() -> void:
+func test_auto_pickup_only_with_setting_and_never_sells() -> void:
 	var s: GameSession = _session()
 	_place(s, 60.0, 0.0, 4)
 	assert_true(s.apply(GameCommand.teleport(80.0, 0.0, 0.0)).ok)
 	assert_true(_auto(s).is_empty(), "nichts in der Nähe")
 	assert_true(s.apply(GameCommand.body(60.5, 0.0, 0.0)).ok)
+	assert_true(_auto(s, false).is_empty(), "Standard: kein Aufheben im Vorbeigehen")
 	var cmd: Dictionary = _auto(s)
-	assert_eq(str(cmd.get("type", "")), GameCommand.HAND_PICKUP)
+	assert_eq(str(cmd.get("type", "")), GameCommand.HAND_PICKUP, "mit Einstellung")
 	assert_true(s.apply(cmd).ok)
 	assert_eq(s.state.host().logs.size(), 3)
 	assert_true(_auto(s).is_empty(), "Trage voll: kein weiterer Befehl")
 	var stand: Vector2 = defs.hand_logs.trader
 	assert_true(s.apply(GameCommand.body(stand.x + 2.0, stand.y, 0.0)).ok)
-	var sell: Dictionary = _auto(s)
-	assert_eq(str(sell.get("type", "")), GameCommand.HAND_DROP)
-	assert_eq(GameCommand.arg_str(sell, "where"), HandLogs.WHERE_TRADER)
-	var c0: float = s.state.capital
-	assert_true(s.apply(sell).ok)
-	assert_gt(s.state.capital, c0, "verkauft")
-	assert_true(_auto(s).is_empty(), "leer: nichts mehr zu tun")
+	assert_true(_auto(s).is_empty(), "kein Verkauf ohne Taste (User 2026-11-30)")
+	assert_eq(s.state.host().logs.size(), 3, "Trage bleibt voll")
 
 
 func test_key_drop_is_not_undone_by_auto_pickup() -> void:
@@ -88,7 +86,7 @@ func test_auto_skips_pickup_after_service_but_key_works() -> void:
 	assert_eq(s.state.hand_logs.world.size(), 2)
 
 
-func test_auto_loads_parked_truck_and_truck_picks_up() -> void:
+func test_no_auto_truck_load_but_truck_picks_up_while_driving() -> void:
 	var s: GameSession = _session()
 	_place(s, 70.0, 0.0, 3)
 	_place(s, 90.0, 0.0, 5)
@@ -97,14 +95,13 @@ func test_auto_loads_parked_truck_and_truck_picks_up() -> void:
 	assert_true(s.apply(GameCommand.teleport(70.2, 0.0, 0.0)).ok)
 	assert_true(s.apply(_auto(s)).ok)
 	assert_eq(s.state.host().logs.size(), 3)
-	var to_truck: Dictionary = _auto(s)
-	assert_eq(GameCommand.arg_str(to_truck, "where"), HandLogs.WHERE_TRUCK, "neben dem Pick-up")
-	assert_true(s.apply(to_truck).ok)
+	assert_true(_auto(s).is_empty(), "neben dem Pick-up: Umladen nur mit E")
+	assert_true(s.apply(GameCommand.hand_drop(HandLogs.WHERE_TRUCK)).ok)
 	assert_eq(s.state.host().truck_logs.size(), 3)
 	assert_true(s.apply(GameCommand.board("pickup")).ok)
 	var pose: PackedFloat64Array = [90.0, 0.0, 0.0]
 	assert_true(s.apply(GameCommand.body(90.0, 0.0, 0.0, pose)).ok)
-	var up: Dictionary = _auto(s)
+	var up: Dictionary = _auto(s, false)
 	assert_eq(str(up.get("type", "")), GameCommand.HAND_PICKUP, "Pritsche lädt im Vorbeifahren")
 	assert_true(s.apply(up).ok)
 	assert_eq(s.state.host().truck_logs.size(), 8)

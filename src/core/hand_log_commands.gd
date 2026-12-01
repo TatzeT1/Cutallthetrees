@@ -11,6 +11,10 @@ extends RefCounted
 ## um (truck). Mit Abholservice zahlt der Schlag sofort; liegende Stämme holen die Träger nach
 ## `service_linger_s` ([method service]).
 
+## Taste E auf einen Stamm (Playtest-Runde 2, Paket A): so weit (m) um den angeschauten Punkt
+## wird der Stamm gesucht.
+const AIM_RADIUS: float = 0.75
+
 
 ## Wert eines Ä-Stamms ($): Konzernstatistik N mal Preis je Baum (beides zum Zeitpunkt der
 ## Abrechnung).
@@ -101,30 +105,44 @@ static func run(
 	if type == GameCommand.HAND_PICKUP:
 		what = "pickup"
 		var got: PackedInt32Array
+		var limit: int = GameCommand.arg_int(cmd, "n", 0)
 		if in_truck:
+			var room_t: int = h.truck_bed - p.truck_logs.size()
 			got = state.hand_logs.take_near(
-				v.x, v.z, h.truck_radius, h.truck_bed - p.truck_logs.size()
+				v.x, v.z, h.truck_radius, mini(room_t, limit) if limit > 0 else room_t
 			)
 			p.truck_logs = p.truck_logs + got
 		else:
-			got = state.hand_logs.take_near(
-				p.x, p.z, h.pickup_radius, capacity(defs, m) - p.logs.size()
-			)
+			var room: int = capacity(defs, m) - p.logs.size()
+			if limit > 0:
+				room = mini(room, limit)
+			var aimed: Vector2 = _aimed(cmd)
+			if not aimed.is_finite():
+				got = state.hand_logs.take_near(p.x, p.z, h.pickup_radius, room)
+			elif aimed.distance_to(Vector2(p.x, p.z)) <= h.pickup_radius + HandLogs.SLACK_M:
+				# Der angeschaute Stamm (Taste E): der nächste am Blickpunkt.
+				got = state.hand_logs.take_near(aimed.x, aimed.y, AIM_RADIUS, room)
+			else:
+				why = HandLogs.TOO_FAR
 			p.logs = p.logs + got
 		count = got.size()
-		why = "" if count > 0 else HandLogs.NOTHING
+		if why == "":
+			why = "" if count > 0 else HandLogs.NOTHING
 	else:
 		var u: float = unit(eco, conc, state, m)
 		var where: String = GameCommand.arg_str(cmd, "where")
 		what = "sell" if where == HandLogs.WHERE_TRADER else where
 		match where:
 			HandLogs.WHERE_TRADER:
+				var carried_before: int = p.logs.size()
 				var pay: HandLogs.Payout = _sell(defs, conc, state, p, v if in_truck else null, u)
 				if pay == null:
 					why = HandLogs.TOO_FAR
 				else:
 					count = pay.count
 					money = pay.money
+					out["from_carry"] = carried_before - p.logs.size()
+					out["from_truck"] = count - (carried_before - p.logs.size())
 					why = "" if count > 0 else HandLogs.NOTHING
 			HandLogs.WHERE_GROUND:
 				var codes: PackedInt32Array = p.truck_logs if in_truck else p.logs
@@ -153,18 +171,25 @@ static func run(
 	return ""
 
 
-## Befehl, den die Welt für Spieler [param p] ohne Tastendruck schickt (Konzept 7.3:
-## „Aufnehmen und Abgabe ohne Taste“), oder ein leeres Dictionary:
-## - in der Händlerzone mit Stämmen auf Trage oder Pritsche des eigenen Pick-ups: verkaufen,
-## - im eigenen Pick-up neben liegenden Stämmen und mit Platz auf der Pritsche: aufladen,
-## - zu Fuß neben liegenden Stämmen mit Platz auf der Trage: aufheben (nur bis zum
-##   Abholservice; danach ist Tragen freiwillig und läuft über die Taste, [method key_command]),
-## - zu Fuß mit Stämmen neben dem eigenen, geparkten Pick-up mit Platz: auf die Pritsche.
+## Befehl, den die Welt für Spieler [param p] ohne Tastendruck schickt, oder ein leeres
+## Dictionary. Seit Playtest-Runde 2 (Paket A, User-Feedback 2026-11-30: „Stämme verschwinden
+## einfach aus der Trage“) verkauft und verlädt die Automatik nichts mehr; das geht nur mit der
+## Taste E und sichtbarer Übergabe ([Interaction]). Übrig bleiben:
+## - im eigenen Pick-up neben liegenden Stämmen und mit Platz auf der Pritsche: aufladen
+##   (Aufladen im Vorbeifahren gehört zum Fahrzeug),
+## - zu Fuß neben liegenden Stämmen mit Platz auf der Trage: aufheben, aber nur mit der
+##   Einstellung „Automatisch aufheben“ ([param walk_pickup], Standard aus) und nur bis zum
+##   Abholservice (danach ist Tragen freiwillig und läuft über die Taste).
 ## Die Abstände sind etwas enger als die Prüfung im Befehl, damit kein Befehl scheitert.
 ## [param blocked] = Ort, an dem der Spieler gerade mit der Taste abgelegt hat ([method drop_hold]):
 ## Dort hebt die Automatik nichts auf, bis er sich entfernt hat (sonst wäre Ablegen wirkungslos).
 static func auto_command(
-	defs: Defs, eco: Economy, state: GameState, p: PlayerState, blocked: Vector2 = Vector2.INF
+	defs: Defs,
+	eco: Economy,
+	state: GameState,
+	p: PlayerState,
+	blocked: Vector2 = Vector2.INF,
+	walk_pickup: bool = false
 ) -> Dictionary:
 	var h: DefsFactory.HandLogsDef = defs.hand_logs
 	if not h.enabled or p == null:
@@ -174,10 +199,6 @@ static func auto_command(
 	if v != null and not in_truck:
 		return {}
 	var at: Vector2 = Vector2(v.x, v.z) if in_truck else Vector2(p.x, p.z)
-	var zone: float = h.trader_radius + (h.truck_radius if in_truck else 0.0)
-	var cargo: bool = not p.logs.is_empty() or (in_truck and not p.truck_logs.is_empty())
-	if cargo and at.distance_to(h.trader) <= zone:
-		return GameCommand.hand_drop(HandLogs.WHERE_TRADER)
 	if in_truck:
 		if (
 			p.truck_logs.size() < h.truck_bed
@@ -185,16 +206,12 @@ static func auto_command(
 		):
 			return GameCommand.hand_pickup()
 		return {}
+	if not walk_pickup:
+		return {}
 	var m: Economy.Modifiers = eco.modifiers(state)
 	var room: bool = p.logs.size() < capacity(defs, m) and not drop_hold(defs, at, blocked)
 	if room and not m.log_service and state.hand_logs.has_near(at.x, at.y, h.pickup_radius):
 		return GameCommand.hand_pickup()
-	if not p.logs.is_empty() and p.truck_logs.size() < h.truck_bed:
-		var truck: VehicleInstance = null
-		if h.truck_model != "" and state.fleet_owned.has(h.truck_model):
-			truck = Fleet.instance_of(state, p.id, h.truck_model)
-		if truck != null and Vector2(truck.x, truck.z).distance_to(at) <= h.truck_radius:
-			return GameCommand.hand_drop(HandLogs.WHERE_TRUCK)
 	return {}
 
 
@@ -237,21 +254,70 @@ static func credit(state: GameState, money: float) -> void:
 		state.total_earned += money
 
 
+## Was ein Verkauf beim Händler jetzt brächte (ohne etwas zu ändern): Zahl der Stämme und Erlös
+## wie [method run] mit `where` = trader; null, wenn weder Spieler noch eigener Pick-up in der
+## Zone stehen (Tasten-Hinweis „E – Stämme verkaufen (3 × … $)“, [Interaction]).
+static func sale_preview(
+	defs: Defs, eco: Economy, conc: Concession, state: GameState, p: PlayerState
+) -> HandLogs.Payout:
+	if not defs.hand_logs.enabled or p == null:
+		return null
+	var v: VehicleInstance = state.vehicle(p.vehicle)
+	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var in_truck: bool = v != null and h.truck_model != "" and v.model == h.truck_model
+	if v != null and not in_truck:
+		return null
+	var probe: PlayerState = PlayerState.new()
+	probe.id = p.id
+	probe.x = p.x
+	probe.z = p.z
+	probe.logs = p.logs.duplicate()
+	probe.truck_logs = p.truck_logs.duplicate()
+	var near: Array[bool] = [false]
+	var codes: PackedInt32Array = _sale_codes(defs, state, probe, v if in_truck else null, near)
+	if not near[0]:
+		return null
+	var pay: HandLogs.Payout = HandLogs.Payout.new()
+	pay.count = codes.size()
+	var u: float = unit(eco, conc, state, eco.modifiers(state))
+	pay.money = HandLogs.value_of(conc, codes, u, h.hand_delivery_mult)
+	return pay
+
+
+## Angeschauter Stamm aus dem Befehl (Weltmeter) oder INF.
+static func _aimed(cmd: Dictionary) -> Vector2:
+	var a: Dictionary = cmd.get("args", {})
+	if not (a.has("x") and a.has("z")):
+		return Vector2.INF
+	return Vector2(GameCommand.arg_coord(cmd, "x"), GameCommand.arg_coord(cmd, "z"))
+
+
 ## Verkauf in der Händlerzone: Trage, wenn der Spieler (bzw. sein Pick-up, in dem er sitzt) in der
 ## Zone steht, dazu die Pritsche des eigenen Pick-ups, wenn er in der Zone parkt. null, wenn
 ## nichts davon in Reichweite ist.
 static func _sell(
 	defs: Defs, conc: Concession, state: GameState, p: PlayerState, seat: VehicleInstance, u: float
 ) -> HandLogs.Payout:
+	var near: Array[bool] = [false]
+	var codes: PackedInt32Array = _sale_codes(defs, state, p, seat, near)
+	if not near[0]:
+		return null
+	return state.hand_logs.sell(defs, conc, codes, u)
+
+
+## Codes, die ein Verkauf abnimmt (Trage bzw. Pritsche werden dabei geleert); [param near] bekommt
+## true, wenn Spieler oder Pick-up in der Zone stehen.
+static func _sale_codes(
+	defs: Defs, state: GameState, p: PlayerState, seat: VehicleInstance, near: Array[bool]
+) -> PackedInt32Array:
 	var h: DefsFactory.HandLogsDef = defs.hand_logs
 	var codes: PackedInt32Array = []
-	var near: bool = false
 	var at: Vector2 = Vector2(seat.x, seat.z) if seat != null else Vector2(p.x, p.z)
 	var reach: float = h.trader_radius + HandLogs.SLACK_M
 	if seat != null:
 		reach += h.truck_radius
 	if at.distance_to(h.trader) <= reach:
-		near = true
+		near[0] = true
 		codes.append_array(p.logs)
 		p.logs = PackedInt32Array()
 	var truck: VehicleInstance = seat
@@ -259,12 +325,10 @@ static func _sell(
 		truck = Fleet.instance_of(state, p.id, h.truck_model)
 	var truck_reach: float = h.trader_radius + h.truck_radius + HandLogs.SLACK_M
 	if truck != null and Vector2(truck.x, truck.z).distance_to(h.trader) <= truck_reach:
-		near = true
+		near[0] = true
 		codes.append_array(p.truck_logs)
 		p.truck_logs = PackedInt32Array()
-	if not near:
-		return null
-	return state.hand_logs.sell(defs, conc, codes, u)
+	return codes
 
 
 ## Trage auf die Pritsche des eigenen, geparkten Pick-ups umladen (so viel Platz ist).
