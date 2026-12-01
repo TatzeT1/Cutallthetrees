@@ -194,3 +194,28 @@ func test_achievement_list_empty_at_start() -> void:
 func defs_landmark_trees(id: String) -> float:
 	var lm: Defs.LandmarkDef = _landmark(id)
 	return lm.trees if lm != null else 0.0
+
+
+## Playtest-Runde 2 (A4): Keine Ticker-Meldung läuft in DE oder EN über drei Zeilen; lange
+## Meldungen bekommen die breite Blase, statt mit der vierten Zeile in die runden Ecken zu laufen.
+func test_ticker_messages_fit_the_bubble_in_both_languages() -> void:
+	var keys: PackedStringArray = []
+	var f: FileAccess = FileAccess.open("res://data/i18n/strings.csv", FileAccess.READ)
+	f.get_csv_line()
+	while not f.eof_reached():
+		var key: String = f.get_csv_line()[0]
+		if key.begins_with("TICKER_") or key.ends_with("_TICKER"):
+			keys.append(key)
+	assert_gt(keys.size(), 100, "plausible Anzahl Ticker-Meldungen")
+	var too_long: PackedStringArray = []
+	var most: int = 0
+	for locale: String in ["de", "en"]:
+		TranslationServer.set_locale(locale)
+		for key: String in keys:
+			var lines: int = ticker.line_count(tr(key))
+			most = maxi(most, lines)
+			if lines < 1 or lines > TickerBubble.MAX_LINES:
+				too_long.append("%s/%s: %d Zeilen" % [locale, key, lines])
+	TranslationServer.set_locale("de")
+	assert_eq(too_long, PackedStringArray(), "Ticker-Meldungen über drei Zeilen")
+	assert_eq(most, TickerBubble.MAX_LINES, "lange Meldungen füllen die Blase (Messung greift)")

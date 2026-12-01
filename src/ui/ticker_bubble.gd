@@ -9,6 +9,10 @@ extends Control
 
 const BUBBLE_PATH: String = "res://assets/ui/hud/speech_bubble.png"
 const WIDTH: float = 420.0
+## Breitere Blase für lange Meldungen, damit sie bei höchstens drei Zeilen bleiben (A4: lange
+## Ticker liefen bei 1280x720 auf vier Zeilen bis in die runden Ecken).
+const WIDE_WIDTH: float = 520.0
+const MAX_LINES: int = 3
 ## Pause zwischen zwei Meldungen (s).
 const GAP_S: float = 3.0
 const FADE_S: float = 0.35
@@ -46,9 +50,11 @@ func _init() -> void:
 		# Unterer Rand ab der Unterkante der cremefarbenen Fläche (y 141 von 211): Rahmen und
 		# Spitze bleiben ungedehnt, sonst wächst bei drei Zeilen der orange Rand mit.
 		sb.texture_margin_bottom = 70.0
-		sb.content_margin_left = 22.0
-		sb.content_margin_right = 30.0
-		sb.content_margin_top = 18.0
+		# Text innerhalb der cremefarbenen Fläche (x 28–245, y ab 22 von 277 × 211) mit Abstand
+		# zu den runden Ecken; vorher lag die erste bzw. vierte Zeile auf dem orangen Rand.
+		sb.content_margin_left = 34.0
+		sb.content_margin_right = 46.0
+		sb.content_margin_top = 24.0
 		sb.content_margin_bottom = 70.0
 		_bubble.add_theme_stylebox_override("panel", sb)
 	else:
@@ -56,7 +62,7 @@ func _init() -> void:
 	_row.add_child(_bubble)
 	_label = ToonTheme.label(17, ToonTheme.COLOR_INK, true, 600)
 	_label.name = "Text"
-	_label.custom_minimum_size = Vector2(WIDTH - 60.0, 46.0)
+	_label.custom_minimum_size = Vector2(WIDTH - 72.0, 46.0)
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_bubble.add_child(_label)
 	_radio = TextureRect.new()
@@ -165,23 +171,47 @@ func _layout() -> void:
 	# Blase bei drei Zeilen mitwächst (Review-Fund M5.5).
 	var font: Font = _label.get_theme_font("font")
 	var fs: int = _label.get_theme_font_size("font_size")
-	var w: float = _label.custom_minimum_size.x
 	var text_h: float = 46.0
+	var w: float = WIDTH - 72.0
 	if font != null and _label.text != "":
-		text_h = (
-			font
-			. get_multiline_string_size(
-				_label.text,
-				HORIZONTAL_ALIGNMENT_LEFT,
-				w,
-				fs,
-				-1,
-				TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-			)
-			. y
-		)
+		w = _fit_width(_label.text, font, fs)
+		text_h = _text_height(_label.text, font, fs, w)
+	_label.custom_minimum_size.x = w
 	_label.custom_minimum_size.y = maxf(46.0, ceilf(text_h) + 4.0)
 	_row.reset_size()
 	var ms: Vector2 = _row.get_combined_minimum_size()
 	_row.position = Vector2(0.0, size.y - ms.y)
 	_row.size = ms
+
+
+## Zeilen, die [param text] in der Blase belegt (normale bzw. breite Blase; Tests: kein Ticker
+## läuft in einer Sprache über [constant MAX_LINES] Zeilen).
+func line_count(text: String) -> int:
+	var font: Font = _label.get_theme_font("font")
+	var fs: int = _label.get_theme_font_size("font_size")
+	if font == null or text == "":
+		return 0
+	var h: float = _text_height(text, font, fs, _fit_width(text, font, fs))
+	return roundi(h / font.get_height(fs))
+
+
+func _fit_width(text: String, font: Font, fs: int) -> float:
+	var w: float = WIDTH - 72.0
+	if _text_height(text, font, fs, w) > font.get_height(fs) * MAX_LINES + 2.0:
+		w = WIDE_WIDTH - 72.0
+	return w
+
+
+func _text_height(text: String, font: Font, fs: int, w: float) -> float:
+	return (
+		font
+		. get_multiline_string_size(
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			w,
+			fs,
+			-1,
+			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+		)
+		. y
+	)

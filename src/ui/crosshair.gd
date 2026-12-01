@@ -31,6 +31,14 @@ var target_active: bool = false:
 			target_active = v
 			queue_redraw()
 
+## true, wenn im Fadenkreuz etwas liegt, das die Taste E bedient (Stamm, Händler, Fahrzeug;
+## Playtest-Runde 2): Ring wie bei einem Baum.
+var interact_active: bool = false:
+	set(v):
+		if v != interact_active:
+			interact_active = v
+			queue_redraw()
+
 ## Anteil bis zum Fall (0..1, 0 = kein Ring), setzt die Welt über das HUD.
 var progress: float = 0.0:
 	set(v):
@@ -76,7 +84,7 @@ func _draw() -> void:
 	for pass_i: int in 2:
 		var off: Vector2 = Vector2.ZERO
 		var w: float = WIDTH + (3.0 if pass_i == 0 else 0.0)
-		if not target_active:
+		if not target_active and not interact_active:
 			var ci: Color = COLOR_SHADOW if pass_i == 0 else COLOR_IDLE
 			draw_circle(c + off, IDLE_RADIUS + (1.5 if pass_i == 0 else 0.0), ci)
 			continue

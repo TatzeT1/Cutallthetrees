@@ -106,6 +106,19 @@ func set_load(n: int, p_stage: int, on_foot: bool = true) -> void:
 		_cart_logs[k].visible = k < n
 
 
+## Globale Lage des Platzes [param k] (0 = unterster Stamm) auf der Trage bzw. im Karren bei
+## Trage-Stufe [param p_stage] (Start bzw. Ziel der fliegenden Stämme, Playtest-Runde 2); ohne
+## Modell ein Punkt links vor der Kamera.
+func slot_global(k: int, p_stage: int) -> Vector3:
+	var list: Array[MeshInstance3D] = (
+		_cart_logs if p_stage >= 2 and _cart != null else _carrier_logs
+	)
+	if list.is_empty():
+		var cam: Node3D = _shoulder.get_parent() as Node3D if _shoulder != null else self
+		return cam.global_transform * Vector3(-0.5, -0.4, -0.8)
+	return list[clampi(k, 0, list.size() - 1)].global_position
+
+
 ## true, wenn die Trage bzw. der Karren zu sehen ist (Tests).
 func carrier_shown() -> bool:
 	return _shoulder != null and _shoulder.visible

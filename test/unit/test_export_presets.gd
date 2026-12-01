@@ -255,3 +255,56 @@ func test_presets_keep_factory_manifests() -> void:
 				include.contains("assets/models/%s/manifest.json" % dir),
 				"%s: Manifest %s im Export" % [section, dir]
 			)
+
+
+## Playtest-Runde 2, Paket A: Die genutzten Hero-Fahrzeuge und die Spielfigur sind samt
+## Paletten im Export; Fern-Varianten, Hero-Rückezug/-Holz-Lkw (Crews nutzen die Basismodelle)
+## und der Händler (kommt mit dem Shop) bleiben draußen.
+func test_presets_keep_hero_vehicles_and_character() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK)
+	var amap: AssetMap = AssetMap.load_file()
+	var needed: Dictionary[String, bool] = {}
+	for id: String in VehicleModels.ROLES:
+		var model: String = amap.role(VehicleModels.ROLES[id]).model
+		assert_string_contains(model, "_hero/", "%s: Hero-Modell" % id)
+		_with_dependencies(model, needed)
+	_with_dependencies(amap.role(VehicleModels.CHARACTER_ROLE).model, needed)
+	assert_true(needed.has("res://assets/models/character/player_build_palette.png"))
+	for section: String in cfg.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var filters: PackedStringArray = _filters(cfg, section)
+		for path: String in needed:
+			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
+		for unused: String in [
+			"res://assets/models/vehicles_hero/pickup_hero_far.glb",
+			"res://assets/models/aircraft_hero/cargo_jet_hero_far.glb",
+			"res://assets/models/spacecraft_hero/space_glider_hero_far.glb",
+			"res://assets/models/vehicles_hero/forwarder_hero.glb",
+			"res://assets/models/vehicles_hero/logging_truck_hero.glb",
+			"res://assets/models/merchant/merchant.glb",
+		]:
+			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
+
+
+## Playtest-Runde 2, Paket A (User: „beim Fahren höre ich nichts“): Jede Datei des Motortons
+## (Schichten aller Antriebe, Reifen, Wind, Hupe) ist im Export, lädt als Schleife und ist laut
+## genug. Gegenprobe am echten Paket: `scripts/verify.sh` exportiert es und prüft es mit
+## `tools/check_export_audio.gd`.
+func test_presets_keep_engine_audio() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK)
+	var paths: PackedStringArray = AudioCues.engine_paths()
+	assert_gte(paths.size(), 9, "Schichten, Reifen, Wind, Hupe")
+	for section: String in cfg.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var filters: PackedStringArray = _filters(cfg, section)
+		for path: String in paths:
+			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
+	for path: String in paths:
+		assert_true(ResourceLoader.exists(path), path)
+		if path.ends_with(".wav") and not path.ends_with("horn.wav"):
+			var w: AudioStreamWAV = load(path) as AudioStreamWAV
+			assert_ne(w.loop_mode, AudioStreamWAV.LOOP_DISABLED, "%s: im Import geloopt" % path)

@@ -1,0 +1,323 @@
+extends GutTest
+## Playtest-Runde 2, Paket A, Teil 3: Interaktion per Blick und Taste ([Interaction]), Aufheben
+## per E (`hand_pickup` mit Ziel und Anzahl), Verkaufs-Vorschau, Zeitplan der sichtbaren Übergabe
+## ([SaleHandover]) und die Einstellung „Automatisch aufheben“ ([PlaySettings]).
+
+var defs: Defs
+
+
+func before_all() -> void:
+	defs = Defs.load_file()
+
+
+func _session(service: bool = false) -> GameSession:
+	var st: GameState = GameState.new_game(defs)
+	st.capital = 1000.0
+	if service:
+		st.upgrades["log_pickup"] = true
+	return GameSession.new(defs, st, 5)
+
+
+func _place(s: GameSession, x: float, z: float, n: int = 1, cls: int = 1) -> void:
+	for i: int in n:
+		s.state.hand_logs.place(
+			defs, s.concession(), x + 0.05 * i, z, HandLogs.code(cls, false), 1.0, false
+		)
+
+
+func _resolve(s: GameSession, t: Interaction.Target, near: String = "") -> Interaction.Prompt:
+	return Interaction.resolve(defs, s.eco, s.concession(), s.state, s.state.host(), t, near)
+
+
+# --- Strahl-Geometrie ----------------------------------------------------------------------
+
+
+func test_ray_sphere() -> void:
+	var c: Vector3 = Vector3(0.0, 0.0, -5.0)
+	assert_almost_eq(Interaction.ray_sphere(Vector3.ZERO, Vector3.FORWARD, c, 1.0), 4.0, 1e-5)
+	assert_eq(Interaction.ray_sphere(Vector3.ZERO, Vector3.BACK, c, 1.0), -1.0, "dahinter")
+	assert_eq(Interaction.ray_sphere(Vector3.ZERO, Vector3.RIGHT, c, 1.0), -1.0, "daneben")
+	assert_eq(Interaction.ray_sphere(c, Vector3.FORWARD, c, 1.0), 0.0, "innen")
+
+
+func test_ray_box_rotated() -> void:
+	# Quader 4 × 2 m (halb 2 × 1), 3 m hoch, Unterkante y = 0, Mitte (0, 0, −10).
+	var center: Vector3 = Vector3(0.0, 0.0, -10.0)
+	var half: Vector3 = Vector3(2.0, 1.5, 1.0)
+	var eye: Vector3 = Vector3(0.0, 1.7, 0.0)
+	assert_almost_eq(Interaction.ray_box(eye, Vector3.FORWARD, center, half, 0.0), 9.0, 1e-4)
+	# 90° gedreht: die lange Seite liegt entlang z, die Vorderkante bei z = −8.
+	assert_almost_eq(Interaction.ray_box(eye, Vector3.FORWARD, center, half, PI * 0.5), 8.0, 1e-4)
+	var side: Vector3 = Vector3(1.5, 1.7, 0.0)
+	assert_eq(Interaction.ray_box(side, Vector3.FORWARD, center, half, PI * 0.5), -1.0)
+	assert_eq(Interaction.ray_box(Vector3(0.0, 4.0, 0.0), Vector3.FORWARD, center, half, 0.0), -1.0)
+	assert_eq(Interaction.ray_box(Vector3(0.0, 1.0, -10.0), Vector3.UP, center, half, 0.0), 0.0)
+
+
+func test_nearest_takes_closest_hit() -> void:
+	var cands: Array[Interaction.Target] = [
+		Interaction.Target.of(Interaction.Kind.TREE, 2.8),
+		Interaction.Target.of(Interaction.Kind.LOG, 1.9),
+		Interaction.Target.of(Interaction.Kind.BUILDING, 7.0),
+	]
+	assert_eq(Interaction.nearest(cands).kind, Interaction.Kind.LOG, "Stamm vor dem Baum")
+	assert_true(Interaction.nearest([] as Array[Interaction.Target]).is_none())
+
+
+func test_building_keys_and_machine_status() -> void:
+	assert_eq(Interaction.building_key("HouseA2"), "BLD_HOUSE")
+	assert_eq(Interaction.building_key("Admin"), "BLD_ADMIN")
+	assert_eq(Interaction.building_key("Helipad0"), "", "unbekannt: kein Name")
+	assert_eq(Interaction.machine_status_key(FactoryFlow.STATUS_RUNNING), "MACHINE_STATUS_RUNNING")
+	assert_eq(Interaction.machine_status_key(-1), "")
+	var csv: String = FileAccess.get_file_as_string("res://data/i18n/strings.csv")
+	for k: String in Interaction.BUILDING_KEYS.values():
+		assert_true(csv.contains("\n" + k + ","), "%s übersetzt" % k)
+
+
+# --- Hinweise ------------------------------------------------------------------------------
+
+
+func test_tree_and_inspector_prompts() -> void:
+	var s: GameSession = _session()
+	var p: Interaction.Prompt = _resolve(s, Interaction.Target.of(Interaction.Kind.TREE, 2.0))
+	assert_eq(p.action, Interaction.Action.FELL)
+	assert_eq(p.cap, Interaction.CAP_LMB)
+	assert_eq(p.key, "INTERACT_FELL")
+	assert_false(p.uses_e())
+	var q: Interaction.Prompt = _resolve(s, Interaction.Target.of(Interaction.Kind.INSPECTOR, 2.0))
+	assert_eq(q.action, Interaction.Action.BRIBE)
+	assert_true(_resolve(s, Interaction.Target.new()).is_empty(), "nichts angeschaut")
+
+
+func test_log_prompt_pickup_hold_more_and_full() -> void:
+	var s: GameSession = _session()
+	_place(s, 60.0, 0.0, 4)
+	assert_true(s.apply(GameCommand.teleport(60.5, 0.0, 0.0)).ok)
+	var t: Interaction.Target = Interaction.Target.of(Interaction.Kind.LOG, 2.0, Vector2(60.1, 0.0))
+	var p: Interaction.Prompt = _resolve(s, t)
+	assert_eq(p.action, Interaction.Action.PICKUP)
+	assert_eq(p.cap, Interaction.CAP_E)
+	assert_eq(p.more, 2, "Trage 3: einer plus zwei per Halten")
+	var cmd: Dictionary = Interaction.command(p, t)
+	assert_eq(GameCommand.check(cmd), "")
+	assert_true(s.apply(cmd).ok)
+	assert_eq(s.state.host().logs.size(), 1, "E nimmt genau einen Stamm")
+	assert_eq(s.state.hand_logs.world.size(), 3)
+	# Halten: weitere, einer je Schritt, bis die Trage voll ist.
+	for i: int in 2:
+		var hold: Dictionary = Interaction.hold_command(defs, s.eco, s.state, s.state.host())
+		assert_false(hold.is_empty(), "Halten Schritt %d" % i)
+		assert_true(s.apply(hold).ok)
+	assert_eq(s.state.host().logs.size(), 3)
+	assert_true(Interaction.hold_command(defs, s.eco, s.state, s.state.host()).is_empty(), "voll")
+	var full: Interaction.Prompt = _resolve(s, t)
+	assert_eq(full.action, Interaction.Action.CARRY_FULL)
+	assert_eq(full.cap, "", "keine Taste, nur Hinweis")
+	assert_eq([full.count, full.capacity], [3, 3])
+
+
+func test_pickup_takes_the_aimed_log() -> void:
+	var s: GameSession = _session()
+	_place(s, 60.0, 0.0, 1, 0)
+	_place(s, 61.6, 0.0, 1, 2)
+	assert_true(s.apply(GameCommand.teleport(60.8, 0.0, 0.0)).ok)
+	assert_true(s.apply(GameCommand.hand_pickup(1, 61.6, 0.0)).ok)
+	assert_eq(HandLogs.cls_of(s.state.host().logs[0]), 2, "der angeschaute, nicht der nächste")
+	assert_eq(s.state.hand_logs.world.size(), 1)
+	var far: CommandResult = s.apply(GameCommand.hand_pickup(1, 70.0, 0.0))
+	assert_eq(far.reason, HandLogs.TOO_FAR, "angeschaut, aber außer Reichweite des Spielers")
+
+
+## Blickpunkt knapp in Reichweite, der nächste Stamm daran knapp außerhalb: Der Befehl nimmt
+## nichts (Reichweite gilt für den Stamm selbst, nicht für den Blickpunkt plus Zielradius).
+func test_aimed_pickup_checks_reach_of_the_log_itself() -> void:
+	var s: GameSession = _session()
+	var reach: float = defs.hand_logs.pickup_radius + HandLogs.SLACK_M
+	_place(s, 60.0 + reach + 0.7, 0.0, 1, 2)
+	assert_true(s.apply(GameCommand.teleport(60.0, 0.0, 0.0)).ok)
+	var res: CommandResult = s.apply(GameCommand.hand_pickup(1, 60.0 + reach - 0.1, 0.0))
+	assert_eq(res.reason, HandLogs.TOO_FAR, "Stamm außer Reichweite des Spielers")
+	assert_eq(s.state.hand_logs.world.size(), 1, "bleibt liegen")
+	assert_eq(s.state.host().logs.size(), 0)
+	_place(s, 60.0 + reach - 0.2, 0.0, 1, 1)
+	assert_true(s.apply(GameCommand.hand_pickup(1, 60.0 + reach - 0.1, 0.0)).ok)
+	assert_eq(HandLogs.cls_of(s.state.host().logs[0]), 1, "der Stamm in Reichweite")
+	assert_eq(s.state.hand_logs.world.size(), 1, "der ferne bleibt liegen")
+
+
+func test_pickup_command_check() -> void:
+	assert_eq(GameCommand.check(GameCommand.hand_pickup()), "", "alte Form ohne Argumente")
+	assert_eq(GameCommand.check(GameCommand.hand_pickup(2, 1.0, 2.0)), "")
+	var bad: Dictionary = GameCommand.hand_pickup(1, 1.0, 2.0)
+	(bad["args"] as Dictionary).erase("z")
+	assert_eq(GameCommand.check(bad), "bad_coord")
+	var neg: Dictionary = GameCommand.hand_pickup(1)
+	neg["args"]["n"] = -3
+	assert_eq(GameCommand.check(neg), "bad_count")
+	var json: Variant = JSON.parse_string(JSON.stringify(GameCommand.hand_pickup(1, 1.5, -2.25)))
+	assert_eq(GameCommand.check(json), "", "übersteht JSON")
+
+
+func test_trader_prompt_sells_with_preview_and_no_auto() -> void:
+	var s: GameSession = _session()
+	_place(s, 60.0, 0.0, 3, 2)
+	assert_true(s.apply(GameCommand.teleport(60.2, 0.0, 0.0)).ok)
+	assert_true(s.apply(GameCommand.hand_pickup()).ok)
+	var tt: Interaction.Target = Interaction.Target.of(Interaction.Kind.TRADER, 3.0)
+	assert_eq(_resolve(s, tt).action, Interaction.Action.TRADER_EMPTY, "zu weit: kein Verkauf")
+	var stand: Vector2 = defs.hand_logs.trader
+	assert_true(s.apply(GameCommand.body(stand.x + 2.5, stand.y, 0.0)).ok)
+	var p: Interaction.Prompt = _resolve(s, tt)
+	assert_eq(p.action, Interaction.Action.SELL)
+	assert_eq(p.count, 3)
+	assert_gt(p.money, 0.0)
+	var c0: float = s.state.capital
+	var res: CommandResult = s.apply(Interaction.command(p, tt))
+	assert_true(res.ok)
+	assert_almost_eq(s.state.capital - c0, p.money, 1e-6, "Vorschau = Erlös")
+	assert_eq(int(res.number("from_carry")), 3, "Übergabe: drei Stämme von der Trage")
+	assert_eq(int(res.number("from_truck")), 0)
+	assert_eq(_resolve(s, tt).action, Interaction.Action.TRADER_EMPTY, "Trage leer")
+
+
+func test_sale_preview_includes_parked_truck_bed() -> void:
+	var s: GameSession = _session()
+	var stand: Vector2 = defs.hand_logs.trader
+	assert_true(s.apply(GameCommand.debug("give_vehicle", 0.0, "pickup")).ok)
+	assert_true(s.apply(GameCommand.place("pickup", stand.x + 5.0, stand.y, 0.0)).ok)
+	s.state.host().truck_logs = PackedInt32Array([HandLogs.code(1, false), HandLogs.code(1, false)])
+	s.state.host().logs = PackedInt32Array([HandLogs.code(0, false)])
+	assert_true(s.apply(GameCommand.body(stand.x + 2.0, stand.y, 0.0)).ok)
+	var pay: HandLogs.Payout = HandLogCommands.sale_preview(
+		defs, s.eco, s.concession(), s.state, s.state.host()
+	)
+	assert_eq(pay.count, 3)
+	assert_eq(s.state.host().truck_logs.size(), 2, "Vorschau ändert nichts")
+	var res: CommandResult = s.apply(GameCommand.hand_drop(HandLogs.WHERE_TRADER))
+	assert_eq([int(res.number("from_carry")), int(res.number("from_truck"))], [1, 2])
+	assert_almost_eq(res.number("earned"), pay.money, 1e-6)
+
+
+func test_vehicle_prompt_board_or_load() -> void:
+	var s: GameSession = _session()
+	var tv: Interaction.Target = Interaction.Target.of(Interaction.Kind.VEHICLE, 3.0)
+	tv.id = "pickup"
+	assert_true(_resolve(s, tv).is_empty(), "fremdes bzw. nicht besessenes Fahrzeug")
+	assert_true(s.apply(GameCommand.debug("give_vehicle", 0.0, "pickup")).ok)
+	assert_true(s.apply(GameCommand.place("pickup", 73.0, 0.0, 0.0)).ok)
+	assert_true(s.apply(GameCommand.teleport(70.5, 0.0, 0.0)).ok)
+	var p: Interaction.Prompt = _resolve(s, tv)
+	assert_eq(p.action, Interaction.Action.BOARD)
+	assert_eq(p.name_key, defs.get_vehicle("pickup").name_key)
+	assert_true(Interaction.command(p, tv).is_empty(), "Einsteigen baut die Welt, kein Befehl hier")
+	s.state.host().logs = PackedInt32Array([HandLogs.code(1, false), HandLogs.code(1, false)])
+	var load_p: Interaction.Prompt = _resolve(s, tv)
+	assert_eq(load_p.action, Interaction.Action.LOAD_TRUCK, "mit Stämmen: erst umladen")
+	assert_eq(load_p.count, 2)
+	assert_true(s.apply(Interaction.command(load_p, tv)).ok)
+	assert_eq(s.state.host().truck_logs.size(), 2)
+	assert_eq(_resolve(s, tv).action, Interaction.Action.BOARD, "danach einsteigen")
+	# Ohne Blickziel: das Fahrzeug in Reichweite als Ersatz.
+	var near: Interaction.Prompt = _resolve(s, Interaction.Target.new(), "pickup")
+	assert_eq(near.action, Interaction.Action.BOARD)
+
+
+func test_info_prompts_and_no_prompt_in_vehicle() -> void:
+	var s: GameSession = _session()
+	var tm: Interaction.Target = Interaction.Target.of(Interaction.Kind.MACHINE, 5.0)
+	tm.name_key = "PART_SAWMILL_NAME"
+	tm.status_key = "MACHINE_STATUS_RUNNING"
+	var p: Interaction.Prompt = _resolve(s, tm)
+	assert_eq(p.action, Interaction.Action.INFO)
+	assert_eq(p.key, "INTERACT_STATUS")
+	assert_eq(p.cap, "")
+	var tb: Interaction.Target = Interaction.Target.of(Interaction.Kind.BUILDING, 5.0)
+	tb.name_key = "BLD_CANTEEN"
+	assert_eq(_resolve(s, tb).key, "INTERACT_NAME")
+	assert_true(s.apply(GameCommand.debug("give_vehicle", 0.0, "bulldozer")).ok)
+	assert_true(s.apply(GameCommand.board("bulldozer")).ok)
+	var tree: Interaction.Target = Interaction.Target.of(Interaction.Kind.TREE, 2.0)
+	assert_true(_resolve(s, tree).is_empty(), "im Fahrzeug gelten die Fahrzeug-Hinweise")
+
+
+func test_prompt_same_as() -> void:
+	var a: Interaction.Prompt = Interaction.Prompt.new()
+	var b: Interaction.Prompt = Interaction.Prompt.new()
+	assert_true(a.same_as(b))
+	b.count = 2
+	assert_false(a.same_as(b))
+	assert_false(a.same_as(null))
+
+
+# --- Übergabe ------------------------------------------------------------------------------
+
+
+func test_handover_timeline() -> void:
+	var h: SaleHandover = SaleHandover.of(3, 0, 42.0)
+	assert_eq(h.count(), 3)
+	assert_eq(h.departed(0.0), 1, "der erste hebt sofort ab")
+	assert_eq(h.carry_left(0.0), 2)
+	assert_eq(h.landed(0.0), 0)
+	assert_eq(h.phase(0.1), SaleHandover.Phase.FLYING)
+	var second: float = h.depart_at(1) + 0.01
+	assert_eq(h.carry_left(second), 1, "der dritte liegt noch auf der Trage")
+	assert_almost_eq(h.flight(1, second), 0.01 / SaleHandover.FLIGHT_S, 1e-5)
+	assert_eq(h.landed(second), 0, "die Stämme fliegen als Kette")
+	assert_eq(h.landed(h.land_at(0) + 0.01), 1)
+	assert_eq(h.flight(2, 0.0), -1.0)
+	assert_eq(h.landed(h.last_landing()), 3)
+	assert_eq(h.carry_left(h.last_landing()), 0)
+	assert_eq(h.phase(h.last_landing() + 0.01), SaleHandover.Phase.WEIGHING)
+	assert_eq(h.phase(h.pay_at() + 0.01), SaleHandover.Phase.PAYING)
+	assert_eq(h.phase(h.duration()), SaleHandover.Phase.DONE)
+	assert_lt(h.coin_flight(0, h.pay_at() - 0.01), 0.0)
+	assert_gte(h.coin_flight(h.coins() - 1, h.duration()), 1.0 - 1e-5, "alle Münzen angekommen")
+
+
+func test_handover_long_train_is_capped_and_ordered() -> void:
+	var h: SaleHandover = SaleHandover.of(15, 20, 1.0)
+	assert_eq(h.count(), 35)
+	assert_lte(h.depart_at(34), SaleHandover.MAX_TRAIN_S + 1e-5, "Übergabe bleibt kurz")
+	assert_true(h.is_carry(14))
+	assert_false(h.is_carry(15), "danach die Pritsche")
+	var last: int = -1
+	for i: int in 60:
+		var n: int = h.departed(0.05 * i)
+		assert_gte(n, last, "monoton")
+		last = n
+	assert_eq(h.coins(), SaleHandover.MAX_COINS)
+	assert_eq(SaleHandover.of(0, 0, 0.0).landed(5.0), 0)
+
+
+func test_handover_arc() -> void:
+	var a: Vector3 = Vector3(0.0, 1.0, 0.0)
+	var b: Vector3 = Vector3(4.0, 0.5, 0.0)
+	assert_eq(SaleHandover.arc(a, b, 0.0), a)
+	assert_true(SaleHandover.arc(a, b, 1.0).is_equal_approx(b))
+	var top: Vector3 = SaleHandover.arc(a, b, 0.5)
+	assert_almost_eq(top.x, 2.0, 1e-5)
+	assert_gt(top.y, 1.0 + SaleHandover.ARC_BASE, "Bogen über der höheren Endhöhe")
+
+
+# --- Einstellung ---------------------------------------------------------------------------
+
+
+func test_play_settings_roundtrip() -> void:
+	var path: String = "user://test_play_settings.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	assert_false(PlaySettings.load_from(path).auto_pickup, "Standard: aus")
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("audio", "master", 0.5)
+	cfg.set_value(PlaySettings.SECTION, PlaySettings.KEY_AUTO_PICKUP, "ja")
+	cfg.save(path)
+	assert_false(PlaySettings.load_from(path).auto_pickup, "Unsinn ergibt den Standard")
+	var p: PlaySettings = PlaySettings.new()
+	p.auto_pickup = true
+	assert_eq(p.save_to(path), OK)
+	assert_true(PlaySettings.load_from(path).auto_pickup)
+	var back: ConfigFile = ConfigFile.new()
+	back.load(path)
+	var master: float = back.get_value("audio", "master", 0.0)
+	assert_eq(master, 0.5, "andere Abschnitte bleiben")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

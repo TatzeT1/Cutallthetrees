@@ -139,16 +139,28 @@ func place(
 
 ## Hebt die nächstgelegenen Stämme im Umkreis [param radius] um (x, z) auf, bis [param room]
 ## Plätze belegt sind. Gibt die Codes in Aufnahme-Reihenfolge zurück (nächster zuerst, bei
-## gleichem Abstand der ältere).
-func take_near(x: float, z: float, radius: float, room: int) -> PackedInt32Array:
+## gleichem Abstand der ältere). Mit [param reach_from] zählen nur Stämme, die höchstens
+## [param reach] + Spielraum von diesem Punkt (dem Spieler) entfernt liegen.
+func take_near(
+	x: float,
+	z: float,
+	radius: float,
+	room: int,
+	reach_from: Vector2 = Vector2.INF,
+	reach: float = 0.0
+) -> PackedInt32Array:
 	var out: PackedInt32Array = []
 	if room <= 0 or world.is_empty():
 		return out
 	var at: Vector2 = Vector2(x, z)
 	var r2: float = (radius + SLACK_M) * (radius + SLACK_M)
+	var limit: bool = reach_from.is_finite()
+	var reach2: float = (reach + SLACK_M) * (reach + SLACK_M)
 	var near: Array[Vector2] = []  # (Abstand², Index)
 	for i: int in world.size():
 		var d2: float = world[i].pos().distance_squared_to(at)
+		if limit and world[i].pos().distance_squared_to(reach_from) > reach2:
+			continue
 		if d2 <= r2:
 			near.append(Vector2(d2, i))
 	near.sort_custom(
@@ -169,6 +181,21 @@ func take_near(x: float, z: float, radius: float, room: int) -> PackedInt32Array
 			kept.append(world[i])
 	world = kept
 	return out
+
+
+## Ort (Weltmeter) des Stamms, den [method take_near] mit (x, z) und [param radius] als nächsten
+## nähme (für die Darstellung, z. B. Flug zur Trage); INF, wenn keiner in Reichweite liegt.
+func nearest_pos(x: float, z: float, radius: float) -> Vector2:
+	var at: Vector2 = Vector2(x, z)
+	var r2: float = (radius + SLACK_M) * (radius + SLACK_M)
+	var best: Vector2 = Vector2.INF
+	var best_d: float = INF
+	for l: Log in world:
+		var d2: float = l.pos().distance_squared_to(at)
+		if d2 <= r2 and d2 < best_d:
+			best_d = d2
+			best = l.pos()
+	return best
 
 
 ## true, wenn im Umkreis [param radius] um (x, z) ein Stamm liegt (ohne Spielraum).

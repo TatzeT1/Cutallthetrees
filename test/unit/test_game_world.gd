@@ -111,12 +111,55 @@ func test_last_strike_fells_exactly_the_target() -> void:
 	assert_gte(world.effects.falling_count(), 1, "kippt sichtbar um")
 	assert_signal_emit_count(world, "click_feedback", n)
 	assert_signal_emit_count(world, "wood_felled", 1)
-	# Handholz (M5.7 Teil 2): Geld erst beim Händler; der Stamm entsteht am Stumpf und liegt
-	# (in Reichweite) ohne Taste schon auf der Trage (Teil 2b).
+	# Handholz (M5.7 Teil 2): Geld erst beim Händler; der Stamm entsteht am Stumpf. Seit
+	# Playtest-Runde 2 (Paket A) bleibt er ohne Taste liegen; angeschaut hebt E ihn auf.
 	assert_eq(st.capital, 0.0, "Fällen allein zahlt nichts")
 	assert_eq(st.hand_logs.world.size() + st.host().logs.size(), 1, "ein Stamm entstanden")
-	assert_eq(st.host().logs.size(), 1, "ohne Taste aufgenommen")
+	world.sync()
+	assert_eq(st.host().logs.size(), 0, "ohne Taste nicht aufgenommen (Einstellung aus)")
+	var at: Vector2 = st.hand_logs.world[0].pos()
+	var aim: Vector3 = world.interact.log_point(at) - world.rig.camera().global_position
+	world.rig.set_look(atan2(-aim.x, -aim.z), atan2(aim.y, Vector2(aim.x, aim.z).length()))
+	world.interact.probe()
+	assert_eq(world.interact.prompt.action, Interaction.Action.PICKUP, "Hinweis „E – Aufheben“")
+	Input.action_press("interact")
+	assert_true(world.interact.press(), "E hebt auf")
+	assert_true(world.interact.is_holding(), "E gehalten")
+	world.interact.call("_process_hold", Interaction.HOLD_DELAY_S - 0.02)
+	assert_true(world.interact.is_holding(), "vor der Verzögerung kein Wiederholschritt")
+	world.interact.call("_process_hold", 0.04)
+	assert_false(world.interact.is_holding(), "nach HOLD_DELAY_S Schritt: nichts mehr da, Ende")
+	Input.action_release("interact")
+	world.interact.release()
+	assert_eq(st.host().logs.size(), 1, "mit E aufgenommen")
+	assert_eq(world.interact.handover.incoming(), 1, "fliegt zur Trage")
+	await wait_seconds(SaleHandoverView.PICKUP_S + 0.1)
 	assert_true(world.rig.carry_view.carrier_shown(), "Trage sichtbar")
+
+
+## Bleibt das Loslassen-Ereignis von E aus, endet das Halten trotzdem (Tastenzustand je Bild).
+func test_holding_e_ends_without_release_event() -> void:
+	world.interact.set("_holding", true)
+	Input.action_release("interact")
+	world.interact.call("_process_hold", 0.5)
+	assert_false(world.interact.is_holding(), "E nicht mehr gedrückt: Halten endet")
+
+
+## Die Sichtschneise der Verfolgerkamera ist global: Ein neues Rig löscht einen veralteten Wert,
+## ein Rig, das den Baum verlässt (Titel, Laden), räumt seinen eigenen ab.
+func test_chase_cut_does_not_outlive_the_rig() -> void:
+	var stale: Vector4 = Vector4(5.0, 0.0, 5.0, 12.0)
+	RenderingServer.global_shader_parameter_set("chase_eye", stale)
+	PlayerRig.chase_eye_written = stale
+	var rig: PlayerRig = PlayerRig.new()
+	add_child(rig)
+	assert_eq(PlayerRig.chase_eye_written.w, 0.0, "neues Rig löscht die alte Schneise")
+	rig.call("_set_chase_cut", Vector3.ONE, Vector3.ZERO, 10.0)
+	assert_eq(PlayerRig.chase_eye_written.w, 10.0, "Schneise gesetzt")
+	remove_child(rig)
+	assert_eq(PlayerRig.chase_eye_written.w, 0.0, "beim Verlassen des Baums gelöscht")
+	rig.free()
+	world.rig.camera().make_current()
 
 
 func test_strike_without_target_earns_nothing() -> void:
