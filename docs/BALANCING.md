@@ -130,7 +130,7 @@ bezahlbar nach ≤ 2 von Hand gefällten Bäumen (Ist 1,5), erster Kauf und erst
 
 ## 2b. Holzwirtschaft: Werk, Strom, Preis (M5.7 Teil 1)
 
-Konzept: `docs/HOLZWIRTSCHAFT.md` (Fassung 2). Code: `src/core/defs_factory.gd` (Daten, Validator,
+Konzept: `docs/archiv/HOLZWIRTSCHAFT_F2.md` (Fassung 2; Nachfolger `docs/HOLZWIRTSCHAFT.md` Fassung 3). Code: `src/core/defs_factory.gd` (Daten, Validator,
 Abgleich mit den Modell-Manifesten), `factory_layout.gd` (Zellen, Ports, Spielstand),
 `factory_flow.gd` (Gleichgewichts-Rechner, Strom), `factory.gd` (Preis, Schichtmeldung, Kosten,
 Musterwerke), `factory_commands.gd` (Befehle). Musterwerke: `tools/make_blueprints.gd` →
@@ -226,7 +226,7 @@ Brennwerte der Kette (F1/F2).
 
 ## 2c. Handholz und Händler (M5.7 Teil 2)
 
-Konzept: `docs/HOLZWIRTSCHAFT.md` 7.3, 9.3. Code: `src/core/hand_logs.gd` (liegende Stämme, Wert,
+Konzept: `docs/archiv/HOLZWIRTSCHAFT_F2.md` 7.3, 9.3. Code: `src/core/hand_logs.gd` (liegende Stämme, Wert,
 Überlauf, Abholservice, Spielstand), `src/core/hand_log_commands.gd` (Befehle `hand_pickup` und
 `hand_drop`, Umstellung des Schlags), Daten `balance.json` `hand_logs` und die Knoten `haul_strap`,
 `haul_cart`, `log_pickup`.

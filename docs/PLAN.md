@@ -2,7 +2,51 @@
 
 > Ein satirisches 3D-Incremental-Game: Rode den gesamten Amazonas-Regenwald – von der stumpfen Axt bis zu selbstreplizierenden Nanobots.
 
-Stand: 2026-11-28 · Status: **Planung v2 (Review eingearbeitet, wartet auf Freigabe durch den User)**
+Stand: 2026-11-28, zuletzt geändert 2026-12-01 (Vision und Neuordnung der Meilensteine) · Status: **Planung v2, in Umsetzung; maßgeblich für Ziele und Reihenfolge sind der Abschnitt „Vision“ und Abschnitt 5**
+
+---
+
+## Vision (Stand 2026-12-01)
+
+Verbindliche User-Entscheidungen aus den Fragerunden am 2026-11-30 (abends) und am 2026-12-01. Sie gehen allen älteren, anderslautenden Stellen dieses Plans vor (insbesondere Abschnitt 0, 2.3, 2.6 und den Annahmen 3 und 4). Umsetzung im Detail: `docs/HOLZWIRTSCHAFT.md` (Fassung 3, Abschnitt 17) und `docs/FORTSCHRITT.md` (Abschnitt 18); Reihenfolge der Umsetzung: Abschnitt 5.
+
+### Kamera, Ziel, Umfang
+- **Kamera:** zu Fuß Ego-Sicht, im Fahrzeug Third-Person-Verfolgerkamera.
+- **Spielende:** Finale (alle Bäume der Karte) **und Prestige-Neustart**. Mitgenommen werden dauerhafte Boni, Blaupausen und Kosmetik (Outfits, Lackierungen, Titel). Der Neustart findet auf einem neuen Kontinent bzw. Wald statt (z. B. Kongo, Borneo) mit anderen Gegebenheiten.
+- **Durchlauf-Länge: 20–40 Stunden** für einen normalen Spieler (Satisfactory-artig). Das bisherige Ziel „aktiv ≈ 2 h 15 min“ ist überholt; alle Simulator-Profile und Asserts werden neu geeicht. Neues Leitprofil im Simulator: **„normal“ ≈ 30 h**.
+- **Welt:** mehrere Karten, zwischen denen man reist (Flugzeug, Hafen); jede Karte kompakt und schön gestaltet.
+
+### Atmosphäre und Präsentation
+- **Tag-Nacht-Zyklus** (Lichter an Maschinen und Fahrzeugen), **Tropenregen und Gewitter**, Morgennebel, **Waldbrände** (M6).
+- **Grafik:** Low-Poly-Cartoon, aber hochwertiger: mehr Details, bessere Beleuchtung, Effekte, Wasser, Vegetation.
+- **Hardware:** Mittelklasse-Gaming-PC. Der Compatibility-Renderer ist damit keine Pflicht mehr; ein Wechsel auf **Forward+** (bessere Schatten, Licht, Partikel, Volumetrik) wird geprüft (M5.12). **Offen: User bestätigt Forward+.** Bis dahin bleibt `CLAUDE.md` unverändert und der Compatibility-Renderer gültig.
+- **Release:** noch offen.
+- **Audio:** dynamische Musik (ruhig beim Hacken, treibend beim Bauen und Fahren, Fahrstuhlmusik im Shop).
+- **Orientierung:** große Karte (Taste M) mit Fabriken, Lagern, Routen, Fronten und eigenen Markierungen, dazu eine Minimap im HUD.
+
+### Koop, Ton, Figuren, Gegenwind
+- **Koop ist wichtig, 2–4 Spieler** (gemeinsamer Konzern, eigener Charakter).
+- **Satire dunkler und zynischer:** bissiger, mehr Gegenwind (Proteste, Presse). Die Ton-Regeln aus `CLAUDE.md` gelten unverändert: Zielscheibe ist die Konzernlogik, keine realen Firmen oder Personen, keine Witze über Indigene oder Opfer, kein Moral-Text.
+- **Story:** nur kleine Sprüche der Figuren (Händler, Prüfer, Crews), keine Quests.
+- **Gegenwind:** Umweltprüfer und Proteste sowie **Tiere und Natur** (z. B. Affen klauen Werkzeug, umgestürzte Bäume blockieren Bänder), jeweils **verhinderbar mit Personal** (Sicherheitsdienst, PR-Abteilung, „Wildtier-Management“ …).
+- **Personal:** einstellen und **Gebieten bzw. Aufgaben zuweisen** (dieses Feld roden, diese Plantage pflegen, diese Annahme beliefern).
+
+### Fabrik (Details: `docs/HOLZWIRTSCHAFT.md` Fassung 3)
+Satisfactory-Logik: selbst bauen überall auf gerodeter Fläche, echte Teile auf Bändern, Splitter und Merger, Rezeptketten mit 5–10 Stufen, Annahme-Stationen und Einlegen von Hand, Lager sowie Lkw/Zug zum Händler bzw. Hafen, Strom im Umkreis ohne Leitungen, Freischalten über den Skilltree-Pfad „Fabrik“, einige hundert Maschinen, offline Stillstand, ab dem Midgame Pflicht.
+
+### Fortschritt (Details: `docs/FORTSCHRITT.md`)
+Charakter leveln (Kraft, Ausdauer, Tempo; Gym; Bier- und Rauch-Boosts), Skilltree ohne Sperren, **Freischalten über Skilltree-Pfade (Vorgänger + Preis) statt Umsatz-Stufen**; Konzernstufen sind nur ein satirischer Titel und **nirgends ein Gate**. Händler-Shop, Crew-Holz in Poltern mit Abholern, kein automatischer Nachwuchs (Stümpfe verrotten, gepflanzt wird von Hand, durch Gärtner oder Pflanz-Raupe), alles balanciert für 20–40 h.
+
+### Annahmen aus den offenen Fragen (Empfehlung, nicht widersprochen, 2026-12-01)
+Der User hat bisher keiner Empfehlung widersprochen; bis auf Widerruf gelten:
+- **Fortschritt (`docs/FORTSCHRITT.md` 17):** aktiv darf länger dauern; Paket B ist ein eigener Meilenstein (M5.8/M5.10); im Koop gehören Werkzeuge und Fahrzeuge dem Konzern, Charakter, Inventar und persönliche Ausrüstung dem Spieler; Rauchen ist sichtbar, ohne Marken und ohne Warntext; Erschöpfung verlangsamt (sperrt nicht).
+- **Fabrik (`docs/HOLZWIRTSCHAFT.md` 16):** Werk nach Prestige bzw. auf neuer Karte bei null, Blaupausen bleiben; keine Marktsättigung; gemischte Bänder mit Sortierweiche; alte Werke werden beim Laden erstattet; Zug-Gleise frei gebaut; Konzernstufen nirgends ein Gate; werkmuffel ≥ 3 × normal (> 90 h).
+
+### Folgen für diesen Plan
+- Spielzeit-Ziele in Abschnitt 0 und 2.3 („2–4 h“) sind überholt; maßgeblich sind die Profile in `docs/FORTSCHRITT.md` 12.2 und `docs/HOLZWIRTSCHAFT.md` 11.3.
+- „NG+ nach dem MVP“ (Annahme 3) wird zum Prestige-Neustart in M7.
+- Offline-Regel (Annahme 4) gilt weiter für Crews, Abholer und Plantage; das Werk steht offline still.
+- Die Meilensteine ab M5.8 sind neu geordnet (Abschnitt 5, Änderungslog 2026-12-01).
 
 ---
 
@@ -11,10 +55,10 @@ Stand: 2026-11-28 · Status: **Planung v2 (Review eingearbeitet, wartet auf Frei
 | Thema | Entscheidung |
 |---|---|
 | Engine | **Godot 4.7.2 (stable)**, GDScript mit statischer Typisierung |
-| Renderer | **Compatibility (OpenGL 3)** – läuft auf fast jedem PC, und Cloud-Screenshots sehen so aus wie beim User. Forward+ ist eine spätere Option. |
+| Renderer | **Compatibility (OpenGL 3)** – läuft auf fast jedem PC, und Cloud-Screenshots sehen so aus wie beim User. Wechsel auf Forward+ wird in M5.12 geprüft (Vision: Mittelklasse-PC); **offen: User bestätigt Forward+**. |
 | Grafikstil | Low-Poly-Diorama, bunt und „niedlich“ als bewusster Kontrast zum düsteren Thema |
 | Assets | Anfangs prozedurale Platzhalter, danach CC0-Pakete (Quaternius, KayKit, Kenney); per Skript in Blender erzeugte Modelle nur optional |
-| Ziel | **390 Milliarden Bäume** (realer Schätzwert für Amazonien), endlich, Spielzeit **2–4 h** |
+| Ziel | **390 Milliarden Bäume** (realer Schätzwert für Amazonien), endlich; Spielzeit ursprünglich 2–4 h, seit der Vision **20–40 h** (Leitprofil „normal“ ≈ 30 h), danach Prestige-Neustart auf neuer Karte |
 | Zahlen | `float` (64 bit) hinter einem Formatter; Kapital realistisch ≤ 1e15 |
 | Balancing-Daten | **`data/balance.json`** (eine Datei, wird von Hand und vom Simulator bearbeitet), beim Start in typisierte Def-Klassen geladen |
 | Tests | GUT (headless), Balancing-Simulator mit festen Bedingungen, Smoke-Tests, Xvfb-Screenshots |
@@ -24,8 +68,8 @@ Stand: 2026-11-28 · Status: **Planung v2 (Review eingearbeitet, wartet auf Frei
 ### Annahmen (vom User noch nicht bestätigt – bitte prüfen)
 1. **3D-Diorama** statt 2D.
 2. **Satirischer Ton** (Konzernsprache, News-Ticker, schwarzer Humor). Die Kritik steckt in der Mechanik, ohne Moralpredigt. Ton-Regeln siehe 2.5.
-3. **Endliches Spiel** mit Abspann bei 0 %. „Neuer Wald“ (NG+) erst nach dem MVP.
-4. **Hybrid**: anfangs aktiv, später überwiegend idle. Offline-Fortschritt **max. 2 h bei 50 % Effizienz**, die Nanobot-Phase läuft nur live.
+3. **Endliches Spiel** mit Abspann bei 0 %. „Neuer Wald“ (NG+) erst nach dem MVP. *(Überholt durch die Vision: Finale + Prestige-Neustart auf neuer Karte in M7.)*
+4. **Hybrid**: anfangs aktiv, später überwiegend idle. Offline-Fortschritt **max. 2 h bei 50 % Effizienz**, die Nanobot-Phase läuft nur live. *(Ergänzt durch die Vision: das Werk steht offline still.)*
 5. **Plattformen**: Windows zuerst, Linux nebenher, macOS „best effort“.
 6. **Sprache**: Deutsch zuerst, Englisch bis M4 als Platzhalter; alle Texte über Übersetzungs-Keys.
 
@@ -392,59 +436,119 @@ Befehls-Schicht (`GameSession.apply`, `GameManager.submit`) für alle vorhandene
 
 **Abnahme:** `verify.sh` grün; Simulator-Asserts für den Spielanfang (erster Baum mit dem Zahnstocher 40–90 s, erstes Upgrade nach ≤ 2 Bäumen, Kettensäge nicht vor ~30 % der Spielzeit); Smoke-Test startet über das Hauptmenü, wechselt per Esc ins Hauptmenü und lädt wieder; Screenshots Hauptmenü, Laden, Einstellungen, jedes Werkzeug in der Hand.
 
-### M5.7 – Holzwirtschaft: Werk, Strom, Bauen (8 Teile; Konzept: `docs/HOLZWIRTSCHAFT.md`, Fassung 2)
-Grund: User-Wünsche „Holz einsammeln und zum Händler bringen“, „Fabrik mit Maschinen und Förderbändern (Satisfactory als Vorbild)“, „Schränke, Stühle, Tische“, Strom von Holz bis Großblock; Industrie-Review Fassung 2 und User-Entscheidungen vom 2026-11-30 (Drosselung statt Sicherung, keine Fundstellen – Köhlerei/Presskohle/Pyrolyse aus Holz, ohne Werk > 40 h, kein Werksleiter, Baumschule und Waldbörse mit Glücksspiel). Je Teil eine Session; nichts aus späteren Teilen vorziehen außer Datenmodell-Vorsorge.
-1. **Werk-Kern, Strom-Kern und Balancing** (keine Grafik): `defs_factory.gd` (Güter, Rezepte, Maschinen, Kraftwerke, Musterwerke, Validator gegen `assets/models/*/manifest.json`), `factory_layout.gd`, `factory_flow.gd` (Gleichgewichts-Rechner, Strombilanz, anteilige Drosselung), `factory.gd` (Preisformel mit Fremdvergabe `o_k`, Weltstämme über `Concession`, Schichtmeldung alle 10 s, Kauf/Erstattung, Musterwerke), Befehle `factory_place/remove/belt/config/blueprint`, Spielstand v6 (alle Blöcke inkl. leerem `bourse`) mit Migration, Simulator (Profile bauen Musterwerke, Lauf „werkmuffel“, Asserts F1–F10), Checkpoints, `docs/BALANCING.md`; Übergangs-Schalter `factory.interim_autobuild` bis Teil 4.
-   **Abnahme:** alle alten und neuen Asserts grün oder begründet angepasst; aktiv ≈ 2 h 15 min (2–4 h); werkmuffel > 40 h; „alle u = 1 ⇒ alter Preis bitgleich“; Tests des Fluss-Rechners (`docs/HOLZWIRTSCHAFT.md` 6.2); Tick-Teilung und Offline; Migration v5 → v6; Validator gegen Manifeste; Determinismus (zweimal, Drehung, Laden, Digest); Abdeckung Core ≥ 90 %.
-2. **Handholz und Händler:** liegende Stämme, Trage 3/6/15, Pick-up 20, Händlerstand mit Waage, Abholservice, `hand_drop`.
-   **Abnahme:** Bot fällt, trägt, verkauft (Kapital + Gewicht × N × Preis × 1,25); 200er-Grenze ohne Verlust; Speichern/Laden; M5.6b-Asserts grün; Screenshots Stamm am Stumpf, volle Trage, Händler, Handkarren, Pick-up.
-3. **Werk in der Welt:** `factory_visual.gd` (zustandslose Lose, Los-Modell nach Konzernstatistik), `src/world/factory_view.gd` mit den Werk-Kit-Modellen, Bänder als MultiMesh, Rauch, Reststoff-Haufen, Rampen-Lkw, Losgrößen-Schild, Fernstufen; gebaut nur über Musterwerk/Debug.
-   **Abnahme:** Benchmarks `factory_walk`, `factory_max` in den Grenzen; Screenshots Musterwerk P2/P3/P4/P9 aus Ego-Sicht, Engpass, Reststoff-Haufen, Kraftwerk mit Rauch, Werk aus 300 m.
-4. **Ego-Bau und Fabrik-Pfad:** Bau-Modus (Ghost, Hotbar, Raster, Drehen, Band-L-Pfad, Abriss mit Erstattung, Pipette, E-Karte, clientseitiges Undo, Musterwerk-Knopf, eigene Blaupausen), fünfter Skill-Pfad „Fabrik“, HUD (Zahnrad am Preis-Chip, Netzlast, Engpass-Toast), Tutorial nach Bauholz; Übergangs-Schalter aus.
-   **Abnahme:** Smoke-Test baut per Befehlen Annahme → Band → Säge → Rampe + Heizwerk und der Preis steigt; Tests Zieh-Pfad, Ablehnungsgründe, Undo, Erstattung; Screenshots DE/EN 1280 × 720 und 1920 × 1080; **Playtest** 25 min ab Checkpoint P2.
-5. **Strom und Holz-Brennstoffe:** Kraftwerke bauen und befeuern, Netzlast-Anzeige und Netzleitstand, sichtbare Drosselung, Diesel per Tankwagen zum Tanklager, Köhlerei (Köhlerofen, Erdmeiler-Deko), Brikettpresse, Pyrolyse-Anlage mit Fackel, Gasometer, Fake-Solar.
-   **Abnahme:** Tests Drosselung, Fackel ohne Gasometer, Brennstoffbilanz; Bot baut Späne → Köhlerofen → Kohlekraftwerk und Pyrolyse → Öl + Gasometer → Gasturbine; Screenshots Heizwerk, Diesel mit Tankwagen, Köhlerei, Pyrolyse mit Fackel, Gasometer, Großblock aus der Luft, Netzlast 112 %, Fake-Solar.
-6. **Fundamente, Etagen, Planieren:** 4-m-Fundamente (Zoop), Rampen, Treppen, Geländer, Wände/Dach, Schürze am Hang, Bandrampe, Bandlift, Etagen im Rechner, Planieren mit dem Bulldozer nur im Betriebsgelände.
-   **Abnahme:** Gelände-Deltas Hin- und Rückweg, Plantage unberührt, Etagen-Fluss; Screenshots Fundamente mit Geländer, zweite Etage mit Lift, Hang mit Schürze, vorher/nachher Planieren; **Playtest** 20 min ab Checkpoint P5.
-7. **Späte Ketten, Waldbörse, Inhalt, Abnahme:** Ausgleichsbaumschule, Waldbörse mit Händlerpult und Glücksspiel (Befehl `bourse_bet`, eigener RNG im Spielstand, Erwartungswert negativ), Druck-Vorlagen, Finale-Verhalten, Texte, Telemetrie, CREDITS/Lizenz-Screen, Balancing-Feinschliff, kompletter Bot-Durchlauf mit Bauen.
-   **Abnahme:** `verify.sh` voll grün, alle Asserts grün; Wett-Tests (Erwartungswert < 0, Einsatz-Deckel, Wiederholung bitgleich, Koop-Digest); Ton-Regeln geprüft; Screenshots je Stufe und Händlerpult; **Playtest** 30 min ab Neustart + Checkpoints P5, P8.
-8. **Häuser und Siedlung** (danach, eigener Abschnitt): `docs/HOLZWIRTSCHAFT.md` 15.3/15.4 auf denselben Fundament-Befehlen; eigene Abnahme.
+### M5.7 – Holzwirtschaft nach Fassung 2: Teile 1–3 (abgeschlossen; Konzept: `docs/archiv/HOLZWIRTSCHAFT_F2.md`)
+Umgesetzt sind Teil 1 (Werk-Kern, Strom-Kern und Balancing), Teil 2 (Handholz und Händler) und Teil 3 (Werk in der Welt); Einzelheiten im Änderungslog. Die **Teile 4–8 nach Fassung 2** (Ego-Bau, Strom und Holz-Brennstoffe, Fundamente, späte Ketten, Häuser) **entfallen**; sie werden durch die Teile aus `docs/HOLZWIRTSCHAFT.md` Fassung 3 ersetzt (M5.9, M5.11, M5.13, M6). Bis M5.9 bleibt der Übergangs-Schalter `factory.interim_autobuild` aktiv.
 
-Abhängigkeiten: 1 → 3 → 4 → 5 → 6 → 7; Teil 2 nach Teil 1 jederzeit. Kürzungsreihenfolge: Teil 6 zuerst nach hinten.
+### Playtest-Runde 2 (abgeschlossen)
+- **Paket A** – Kamera, Crews, Sound, Interaktion, englische Texte: A1 Third-Person-Verfolgerkamera und Motorsound, A2 Crews und ihre Fahrzeuge, A3 Interaktion per Blick und Taste, A4 englische Texte neu geschrieben, Review-Nacharbeit.
+- **Paket Q** – Qualitäts-Befunde der Screenshot-Begehung: Q1 Oberfläche, Q2 Ego-Werkzeug mit Händen, Q3 Welt-Darstellung und Platzierung, Q4 Crews, Fahrzeuge, Effekte, Q5 Nacharbeit nach dem Review.
 
-### Ideen nach M5.7 (noch kein Meilenstein, eigener Plan folgt)
-- **Kasino** (User-Wunsch 2026-11-30): kleines Kasino-Gebäude mit Spielautomat und Roulette; deterministischer RNG im Spielstand nach dem Muster der Waldbörse (M5.7 Teil 7), alle Einsätze als Befehle über `GameSession.apply`, Simulator spielt nie. Erst nach M5.7 konzipieren, jetzt nichts davon bauen.
-- **Werksbrauerei, Brennerei, Werkskantine** (Änderungslog 2026-11-30, Planung): Gerste mit Asche als Dünger, Späne als Feuerung, Kantine als Senke; Schnittstellen sind in `docs/HOLZWIRTSCHAFT.md` 7.4 reserviert.
+### Reihenfolge ab M5.8 (Stand 2026-12-01)
 
-### M6 – Feinschliff, Englisch & Balancing (1–2 Sessions)
-1. ~~Tutorial-Hinweise (erste 2 min)~~ (vorgezogen in M5.5 Teil 6: drei Kontext-Hinweise laufen, fällen, Tab), Einstellungen vervollständigen (Konzept `docs/FREIE_WELT.md` 0b.6: Ausgabegerät, Fenster/Auflösung/VSync, Maus-Empfindlichkeit, Y-Achse, Sichtfeld, Tastenbelegung, Sprache, Textgröße), Barrierefreiheit (Schriftgröße, farbenblind-freundliche Farben)
-2. ~~**Englische Texte neu schreiben** (nicht übersetzen); die Prüfung der Übersetzungs-Keys wird jetzt verpflichtend~~ (vorgezogen in Playtest-Runde 2, Paket A, Teil 4/4: A4)
-3. Balancing-Feinschliff anhand der Telemetrie; dazu die **Konzessions-Erweiterung per Skill** (Konzept `docs/FREIE_WELT.md` 0d.5, in M5.5b vorbereitet: `world.expansion_trees`, `GameState.concession_expansions`, `Concession.world_trees`) samt Skill-Knoten, Simulator-Assert und stetiger Umrechnung beim Kauf
-4. Beschädigter Spielstand → Backup laden; Grenzfälle
+| Meilenstein | Inhalt | Konzept | Sessions |
+|---|---|---|---|
+| M5.8 | Fortschritt Kern | `docs/FORTSCHRITT.md` B1, B2 | 2 |
+| M5.9 | Fabrik F3: Item-Kern, Werk in der Welt, Bau-Modus | `docs/HOLZWIRTSCHAFT.md` 15, Teile 1–3 | 3 |
+| M5.10 | Händler, Shop, Ausdauer, Gym, Polter, Abholer, Pflanzen in der Welt | `docs/FORTSCHRITT.md` B3–B5 | 3 |
+| M5.11 | Fabrik-Ausbau (Logistik, Strom, Fundamente, späte Ketten) und Gesamtabnahme 20–40 h | `docs/HOLZWIRTSCHAFT.md` Teile 4–7, `docs/FORTSCHRITT.md` B6 | 5 |
+| M5.12 | Renderer-Prüfung Forward+ (Spike) – **offen: User bestätigt Forward+** | Vision | 1 |
+| M5.13 | Welt: begehbare Gebäude, Dschungel-Gelände, Fernwelt, Tag/Nacht/Regen, Altstadt | Vision, `docs/HOLZWIRTSCHAFT.md` 17.5 und Teil 9 | 5 |
+| M6 | Bier/Zigaretten sichtbar, Waldbrand, Gegenwind, Personal-Zuweisung, Karte M + Minimap, dynamische Musik, Feinschliff | `docs/FORTSCHRITT.md` 18, `docs/HOLZWIRTSCHAFT.md` 17.3, 17.4 (Teil 8) | 6 |
+| M6.5 | Koop für 2–4 Spieler | `docs/MULTIPLAYER.md`, `docs/HOLZWIRTSCHAFT.md` 17.6 | 7 |
+| M7 | Prestige und zweite Karte | `docs/FORTSCHRITT.md` 18.2/18.3, `docs/HOLZWIRTSCHAFT.md` 17.1/17.2 | 4 |
+| M8 | Release-Vorbereitung | – | 2 |
 
-**Abnahme:** Vollständiger Playtest (2–4 h) ohne Blocker-Bugs.
+Abhängigkeiten: M5.8 → M5.9 → M5.10 → M5.11; M5.12 jederzeit, aber vor M5.13; M5.13 → M6 → M6.5 → M7 → M8. M5.10 kann nach M5.8 auch parallel zu M5.9 laufen (nur B2 ist Voraussetzung). Kürzungsreihenfolge: Werksbahn (M5.11), Etagen über 2 (M5.11), Fernwelt (M5.13), Waldbrand (M6).
 
-### M6.5 – Koop (6–8 Sessions, nach M6, vor M7; Konzept: `docs/MULTIPLAYER.md`)
+### M5.8 – Fortschritt Kern (2 Sessions; Konzept: `docs/FORTSCHRITT.md` Teile B1, B2)
+1. **B1 Fortschritts-Kern und Charakter:** Konzernstufe nur als Titel (`company.gd`), Freischalten über Vorgänger + Preis in sechs Pfaden und im Shop, Weichen aufgelöst, Charakter mit Kraft/Ausdauer/Tempo, Ausdauer im Takt (Erschöpfung verlangsamt), XP, Boosts als Kern, Shop-Kern (`shop_catalog.gd`), Befehle `shop_buy`, `shop_sell`, `consume`, `gym`; **Spielstand v7** mit allen Blöcken (auch leere Werks-, Personal- und Störungsblöcke) und Migration; Simulator mit Leitprofil **„normal“ ≈ 30 h** und den Profilen „nur Charakter“, „nur Automatik“.
+2. **B2 Holzlogistik und Forst im Kern:** Polter, Abholer, Notabholung (geschlossene Form), eine Rodung, Stumpf-Verrottung, Plantage, Logistik- und Forst-Knoten mit Wirkung.
+
+**Abnahme:** `verify.sh` grün; Asserts G1–G13, G15 (`docs/FORTSCHRITT.md` 12.3) grün oder begründet; normal 20–40 h (Ziel ≈ 30 h), aktiv 15–25 h, werkmuffel > 90 h; Graph-Test „kein `req_rank`, keine Pfad-übergreifende Voraussetzung“; Migration v6 → v7 mit drei Ständen; Determinismus (zweimal, Laden, Digest); Abdeckung Core ≥ 90 %.
+
+### M5.9 – Fabrik F3: Kern und Bau-Modus (3 Sessions; Konzept: `docs/HOLZWIRTSCHAFT.md` Abschnitt 15, Teile 1–3)
+1. **Item-Kern, Strom-Kern, Ökonomie, Simulator** (keine Grafik): Item-Simulation mit 10-Hz-Takt (Bandsegmente, Maschinen, Weichen inkl. Sortierweiche, Lager, Annahme mit Losbildung), Strom im Umkreis, Lkw-Logistik im Kern, Planungsrechner, Befehle, v7-Werksblock je Karte, Migration mit Erstattung, Offline „Werk steht“, Asserts W1–W12.
+2. **Werk in der Welt:** Teile auf Bändern als MultiMesh, Nah/Fern je Bauteil, Statusleuchten, Rauch, Lkw auf Straßen, Lager-Füllstand.
+3. **Ego-Bau und Pfad „Fabrik“:** Bau-Modus (Ghost, Hotbar, Band-Ziehen mit Rampen/Liften, Abriss mit Erstattung, Pipette, Undo, Blaupausen), Pfad „Fabrik“ mit Produktlinien, Tutorial, HUD; `interim_autobuild` aus.
+
+**Abnahme:** je Teil laut `docs/HOLZWIRTSCHAFT.md` 15; W6 (Item-Sim gegen Planungsrechner ± 3 %), W7 (Takt ≤ 2,5 ms im Mittel), W8 (Determinismus); Smoke-Test baut Annahme → Säge → Lager + Heizwerk und verkauft; Screenshots (`SHOTS="werk_*"`) DE/EN; **Playtest** 30 min ab Checkpoint „Bauholz gekauft“.
+
+### M5.10 – Händler, Shop, Ausdauer, Gym, Polter, Abholer, Pflanzen (3 Sessions; Konzept: `docs/FORTSCHRITT.md` B3–B5)
+1. **B3 Händler, Shop und Ausdauer in der Welt:** Händler-Bude mit Figur, E-Interaktion (Verkauf, Shop mit vier Reitern), Ausdauer-/Level-/Titel-HUD, Erschöpfungs-Effekt, Outfits nach Titel. Bier, Zigaretten und Flachmann sind kaufbar und wirken; die Darstellung in der Ego-Hand folgt in M6.
+2. **B4 Gym und Charakter-Pfad:** Gym-Halle mit sechs Geräten (gym-kit), Satz-Anzeige, XP-Leiste, Zirkeltraining, Charakter-Pfad im Skilltree.
+3. **B5 Polter, Abholer, Verrotten, Pflanzen in der Welt:** Polter als MultiMesh, Abholer-Fahrten, Stumpf-Verrottung, Kahlfläche, Pflanzen von Hand, Gärtner, Pflanz-Raupe, Erntetrupps, Plantage mit Wachstum.
+
+**Abnahme:** je Teil laut `docs/FORTSCHRITT.md` 15; Smoke-Test kauft und verkauft am Tresen, trainiert an allen Geräten; Benchmarks `foot_start`, `front_p5`, `plantation_max` ≤ 3 Mio. Dreiecke inkl. Schatten; Screenshots Händler, Shop, Gym, Polter, Plantage; **Playtests** 20 min ab Neustart, 15 min ab P2, 20 min ab P5.
+
+### M5.11 – Fabrik-Ausbau und Gesamtabnahme (5 Sessions; Konzept: `docs/HOLZWIRTSCHAFT.md` Teile 4–7, `docs/FORTSCHRITT.md` B6)
+1. **Logistik und Verkauf in der Welt** (F3 Teil 4): Verladestation, Lkw-Routen, Händler-Bucht, Hafen mit Kai und Schiff, Tragen aus dem Lager.
+2. **Strom und Holz-Brennstoffe** (F3 Teil 5): alle Kraftwerke mit Radius, Drosselung sichtbar, Köhlerei, Brikettpresse, Pyrolyse mit Fackel, Gasometer, Großblock, Fake-Solar.
+3. **Fundamente, Etagen, Planieren** (F3 Teil 6).
+4. **Späte Ketten, Satire-Waren, Bahn** (F3 Teil 7): Biomasse-Derivat, Schürfrecht, Artenpunkte, Waldbörse mit Glücksspiel, Werksbahn mit frei gebauten Gleisen.
+5. **Gesamtabnahme** (FK B6): Balancing aller Profile mit Werk, Texte DE und EN, Ticker/Quartalsbericht/Erfolge, Durchlauf-Bot bis zum Spielende mit Bauen.
+
+**Abnahme:** `VERIFY_FULL=1` grün; alle Asserts G und W grün; normal 20–40 h, werkmuffel > 90 h; Wett-Tests (Erwartungswert < 0) und Zug-Determinismus; Ton-Regeln geprüft; Screenshots je neue Ware, Hafen, Kraftwerke, Fundamente; **Playtest** 30 min ab Neustart plus Checkpoints P5 und P8.
+
+### M5.12 – Renderer-Prüfung Forward+ (1 Session, Spike; offen: User bestätigt Forward+)
+Grund: Die Vision zielt auf Mittelklasse-Gaming-PCs und hochwertigere Beleuchtung (Tag/Nacht, Regen, Waldbrand). `CLAUDE.md` schreibt den Compatibility-Renderer vor; **diese Regel wird erst nach Bestätigung durch den User geändert.**
+1. Spike auf eigenem Branch: Projekt probeweise auf Forward+ umstellen, dieselben Screenshot-Zustände und Benchmarks (Ego-Start, Front P5, `factory_max`, nachts) mit beiden Renderern.
+2. Prüfen, ob Cloud-Screenshots unter Xvfb/Mesa mit Forward+ (Vulkan, Software-Rasterizer) zuverlässig laufen und ob die CI-Exporte unverändert funktionieren; Fallback für schwache PCs (Renderer-Auswahl in den Einstellungen).
+3. Bericht mit Vergleichsbildern, Dreiecks- und Draw-Call-Werten; fps-Messung beim User.
+
+**Abnahme:** Vergleichsbericht liegt vor, der User entscheidet. Erst nach seiner Bestätigung: Wechsel als eigener Commit, `CLAUDE.md` und Abschnitt 0/1.4 dieses Plans angepasst, Änderungslog-Eintrag. Ohne Bestätigung bleibt Compatibility.
+
+### M5.13 – Welt (5 Sessions; Vision, `docs/HOLZWIRTSCHAFT.md` 17.5 und Teil 9)
+1. **Begehbare Gebäude** mit dem Interior-Kit (`assets/models/interiors/`): Gebäude der Siedlung betreten (Verwaltung, Kantine, Tankstelle, Händler u. a.), Wachturm besteigen.
+2. **Dschungel-Gelände** mit dem Dschungel-Natur-Kit (`assets/models/nature/`): Felsen, Klippen und tropische Vegetation statt Flachland.
+3. **Fernwelt:** Horizont jenseits der Konzession (Berge, Flussläufe, Fern-Kacheln) ohne Stilbruch.
+4. **Tag/Nacht, Tropenregen, Gewitter, Morgennebel;** Lichter an Maschinen, Stationen und Fahrzeugen, Regen auf Bändern (F3 17.5).
+5. **Altstadt und Siedlung** mit dem Altstadt-Kit (`assets/models/oldtown/`), Häuser auf Fundament-Befehlen (F3 Teil 9).
+
+**Abnahme:** Screenshots je Teil (Tag, Nacht, Regen, innen/außen); Benchmarks zusätzlich nachts und bei Regen ≤ 3 Mio. Dreiecke inkl. Schatten und ≤ 400 Draw-Calls; Determinismus unberührt (Wetter aus RNG im Spielstand); **Playtest** 30 min mit einem Tag-Nacht-Wechsel.
+
+### M6 – Gegenwind, Personal, Orientierung, Atmosphäre (6 Sessions; Konzept: `docs/FORTSCHRITT.md` 18, `docs/HOLZWIRTSCHAFT.md` 17.3, 17.4)
+1. **Bier und Zigaretten sichtbar:** Trinken und Rauchen in der Ego-Hand (Rauch, leere Flasche), Nebenwirkungs-Effekte, ohne Marken und ohne Warntext (`docs/FORTSCHRITT.md` 3.6, Annahme 4).
+2. **Gegenwind:** Umweltprüfer, Proteste und Presse (dunklerer Ton), Tiere und Natur (Affen, umgestürzte Bäume auf Wegen und Bändern, Gewitter-Stromausfall), **Waldbrand**; alles aus RNG im Spielstand, nur live.
+3. **Personal einstellen und zuweisen:** Gebiete und Aufgaben (roden, Plantage pflegen, Annahme beliefern), Werks-Personal (Disponent, Instandhaltung, Werkschutz, Wildtier-Management, PR); Befehle `staff_assign`/`staff_unassign`.
+4. **Große Karte (M) und Minimap:** Fabriken, Lager, Routen, Fronten, eigene Markierungen; Zuweisen von Personal auf der Karte.
+5. **Dynamische Musik:** ruhig beim Hacken, treibend beim Bauen und Fahren, Fahrstuhlmusik im Shop.
+6. **Feinschliff (Rest des alten M6):** Einstellungen vervollständigen (Konzept `docs/FREIE_WELT.md` 0b.6), Barrierefreiheit, Konzessions-Erweiterung per Skill (`docs/FREIE_WELT.md` 0d.5), beschädigter Spielstand → Backup, Balancing anhand der Telemetrie. (Tutorial-Hinweise und englische Texte sind bereits vorgezogen erledigt.)
+
+**Abnahme:** Assert G16 (Verlust ohne Personal 5–15 %, mit Personal ≤ 3 %); Störungen deterministisch (Seed, Laden mitten im Ereignis, Koop-Digest); Ton-Regeln geprüft; Screenshots Rauchpause, Baum auf Band, Protest, Waldbrand, Karte M, Minimap; **Playtest** über 2 h ohne Blocker-Bugs.
+
+### M6.5 – Koop für 2–4 Spieler (6–8 Sessions; Konzept: `docs/MULTIPLAYER.md`, `docs/HOLZWIRTSCHAFT.md` 17.6)
 1. Netz-Kern ohne Netz (Codec, Host/Client-Automaten, Schleifen-Transport, Spiegel-Partie)
 2. Transport, Lobby, Beitritt (ENet, Koop-Probe mit zwei headless Instanzen in `verify.sh`)
 3. Mitspieler sichtbar (Avatare, Fahrzeuge, Interpolation)
-4. Die Welt gemeinsam verändern (Fällen, Stämme, Planieren, Fundamente, Werk)
-5. Koop-Regeln und Balancing (`coop` in `balance.json`, Simulator-Profile, Offline beim Host, Finale)
+4. Die Welt gemeinsam verändern (Fällen, Polter, Planieren, Fundamente, Werk, Personal)
+5. Koop-Regeln und Balancing (`coop` in `balance.json`, Simulator-Profile „koop2“/„koop4“: Durchlauf ≥ 0,4 × normal, Offline beim Host, Finale)
 6. Robustheit, Internet (Steam-Relay bzw. Entscheidung dazu), Abnahme
 
-**Abnahme:** je Teil laut `docs/MULTIPLAYER.md` Abschnitt 5; am Ende Dauerlauf mit vier Instanzen ohne Abweichung und Playtest über das Internet mit mindestens zwei Personen.
+**Abnahme:** je Teil laut `docs/MULTIPLAYER.md` Abschnitt 5; Dauerlauf mit vier Instanzen ohne Abweichung; Playtest über das Internet mit mindestens zwei Personen.
 
-### M7 – Release (1 Session)
+### M7 – Prestige und zweite Karte (4 Sessions; Konzept: `docs/FORTSCHRITT.md` 18.2/18.3, `docs/HOLZWIRTSCHAFT.md` 17.1/17.2)
+1. **Prestige-Neustart:** nach dem Finale Wahl der neuen Karte; mitgenommen werden dauerhafte Boni, Blaupausen und Kosmetik (Outfits, Lackierungen, Titel); Werk startet bei null mit Grundausstattung; Block `prestige` im Spielstand.
+2. **Mehrere Karten:** `maps.<karte>` live, Reisen per Flugzeug und Hafen, nur die Karte des Hosts wird simuliert, Hafen-Export zwischen eigenen Karten.
+3. **Zweite Karte** (z. B. Kongo oder Borneo): eigene Gestaltung, Baumklassen-Mischung, Zielzahl, Hafenlage.
+4. **Balancing des Prestige-Durchlaufs** (Simulator-Profil „normal, Prestige 1“), Erfolge, Texte DE/EN.
+
+**Abnahme:** Prestige-Rundlauf (Finale → neue Karte → Speichern/Laden → Digest gleich); Blaupausen auf der neuen Karte einsetzbar; Koop reist gemeinsam; Screenshots zweite Karte; **Playtest** 30 min ab Prestige-Neustart.
+
+### M8 – Release-Vorbereitung (2 Sessions; Release-Termin und -Plattform noch offen)
 1. App-Icon (Windows: rcedit über Wine in CI bzw. die eingebaute Lösung)
 2. Tag `v*` → GitHub Release mit Builds (mit Koop)
-3. Optional: Windows-Installer (Inno Setup), itch.io-Seite; vorher Namenskollisionen des Titels prüfen
+3. Optional: Windows-Installer (Inno Setup), itch.io- bzw. Steam-Seite; vorher Namenskollisionen des Titels prüfen
 
 **Abnahme:** Der User installiert die `.exe` auf einem frischen PC und spielt ohne Editor.
 
-### Nach dem MVP
-NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam · Web-Export
+### Ideen (noch kein Meilenstein, eigener Plan folgt)
+- **Kasino** (User-Wunsch 2026-11-30): kleines Kasino-Gebäude mit Spielautomat und Roulette; deterministischer RNG im Spielstand nach dem Muster der Waldbörse, alle Einsätze als Befehle über `GameSession.apply`, Simulator spielt nie.
+- **Werksbrauerei, Brennerei, Werkskantine** (Änderungslog 2026-11-30, Planung): Gerste mit Asche als Dünger, Späne als Feuerung, Kantine als Senke; Schnittstellen in `docs/archiv/HOLZWIRTSCHAFT_F2.md` 7.4 reserviert, in Fassung 3 neu zu prüfen.
 
-**Gesamt: ca. 38–43 Sessions bis zum Release** (15–18 nach der ursprünglichen Planung, dazu M5.5 mit sechs Sessions, M5.5b/M5.6/M5.6b, M5.7 Holzwirtschaft mit acht Teilen und M6.5 Koop mit sieben bis neun).
+### Nach dem Release
+Weitere Karten · Synergien · weitere Achievements · Steam · Web-Export
+
+**Gesamt ab M5.8: ca. 38 Sessions bis zum Release** (M5.8 2, M5.9 3, M5.10 3, M5.11 5, M5.12 1, M5.13 5, M6 6, M6.5 7, M7 4, M8 2).
 
 ---
 
@@ -466,6 +570,8 @@ NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam 
 | Godot-Versionswechsel (4.8) | Version in CI und `CLAUDE.md` festlegen |
 | Koop erzwingt Umbau, wenn die Regeln aus 3.2 nicht eingehalten werden | Quelltext-Tests in `verify.sh`, Punkt in jeder PR-Checkliste („neue Aktion = Befehl? neues Feld = welcher Topf? Welt-Änderung = Delta?“) |
 | Holzwirtschaft verschiebt das Pacing (aktiv zu langsam, werkmuffel zu schnell, Strom spät nicht aus Holz zu decken) | Teil 1 ohne Grafik nur für Kern und Balancing; Asserts F1–F10; Stellschrauben in `docs/HOLZWIRTSCHAFT.md` 10.3 |
+| Durchlauf 20–40 h zieht sich (Vision) | Leitprofil „normal“ im Simulator, neue Linie alle 1,5–3 h, Asserts zu Angebotslücken und Bauaufgaben (W11), Personal und Gegenwind als Zwischenaufgaben |
+| Forward+ läuft in der Cloud (Xvfb/Mesa) oder auf schwachen PCs schlecht | Eigener Spike M5.12 mit Vergleichsbildern und Benchmarks; Wechsel erst nach Bestätigung des Users; Compatibility als Fallback |
 | Verbindungsaufbau über das Internet (NAT) | ENet direkt als Basis; Steam-Relay, sobald es eine Steam-Seite gibt; bis dahin Portfreigabe oder VPN-Overlay, ehrlich im Dialog beschrieben |
 
 ---
@@ -480,6 +586,9 @@ NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam 
 7. Koop: Darf jeder Mitspieler kaufen und bauen, oder soll der Host das einschränken können? (Vorläufig: alle dürfen, der Host kann je Spieler einschränken.)
 8. Koop: Kommt das Spiel auf Steam? Davon hängt ab, ob Freunde ohne Portfreigabe zusammenfinden (Steam-Relay) oder ob ein anderer Weg nötig ist.
 9. Koop: Eigene Fahrzeug-Instanz je Spieler (Empfehlung) oder ein Exemplar je Modell, um das man sich abspricht? (Vorläufig: eigene Instanz.)
+10. **Renderer: offen, User bestätigt Forward+.** Nach dem Spike M5.12 entscheidet der User; erst dann werden `CLAUDE.md` und Abschnitt 0 angepasst.
+11. **Release:** Termin, Plattform (itch.io, Steam) und Preis noch offen (Vision).
+12. Annahmen aus den offenen Fragen beider Konzepte (Abschnitt „Vision“) bestätigen oder korrigieren.
 
 ---
 
@@ -662,6 +771,15 @@ NG+ „Neuer Wald“ mit Prestige · Synergien · weitere Achievements · Steam 
 - 2026-12-01 (Playtest-Runde 2, Paket Q: Qualitäts-Befunde der Screenshot-Begehung – Teil 3/4: Q3 Welt-Darstellung und Platzierung): Jeder Welt-Befund wurde vorab mit frischen Screenshots gegengeprüft (`build/qshots/q3_before/`); die Ursachen der Bodenstreifen wurden mit Diagnose-Bildern eingegrenzt (Ausgabe einzelner Shader-Größen). **Behoben:** (M1) **Helle Parallelstreifen und grüne „Glas-Säulen“ am Waldboden** um den Startpunkt: Ursache war nicht das Bodenbild, sondern das Rodungsmuster. Seine Wellen- und Straßenterme laufen in log(r); zur Mitte hin drängten sich die Zweigstraßen der Fischgräte zu Ringen und die Speichen zu Säulen, und der Randschatten der Start-Lichtung (in Bildpunkten gerechnet) zeichnete sie nach. Jetzt blenden Wellen und Straßen erst zwischen 40 und 160 m ein (`ClearingPattern.NEAR_FADE_START/END`, gleich im Boden-Shader, Uniform `near_fade`); innen ist die Lichtung ein glatter Kreis. Test: Gewinn = 1 bis 40 m in allen Richtungen, Rang wächst entlang jedes Strahls, außen bleibt die Fischgräte. (H5) **Wasserfall als Schachbrett:** Die alten Streifen je 260-m-Zelle waren nach Spalten und Höhenbändern gestückelt. Neu `src/core/waterfalls.gd`: drei feste Fälle auf Strahlen aus der Tafelberg-Mitte (Kante und Fuß werden entlang des Strahls im Gelände gesucht), im Boden-Shader oben ein Bach über das Plateau, die Wand hinab ein Fall mit weichen, nach unten fließenden Schlieren (Rauschen, in der Höhe gestreckt), ausgefranstem Rand, dunklerem Rand und weißer Gischt unten, am Fuß ein Becken mit Schaumringen; das Wasser leuchtet leicht aus sich heraus, damit die Wand-Dreiecke nicht als Facetten durchscheinen. Gischt und Nebel am Fuß: `src/world/waterfall_mist.gd` (je Fall 14 weiche, aufsteigende Nebelballen, ein MultiMesh, ein Draw-Call). Bach, Fall und Becken sind frei von Bäumen, Unterholz, Steinen und Kronendach-Kacheln (`Waterfalls.blocks` in `ForestCells.tree_at`/`rock_at` und `ForestTiles.footprint_ok`). Der Screenshot-Zustand `gelaende_tafelberg_wasserfall` steht jetzt am Fuß des dritten Falls und blickt die Wand hinauf; der alte Blick heißt `gelaende_tafelberg_wand`. Tests `test_waterfalls.gd`. (H6) **Scanline-Streifen auf fernen Bergen:** Es waren die Gesteinsbänder (alle 23 m Höhe), die im Bergkranz nur zu 80 % gedämpft waren und nach der Bodenfläche je Bildpunkt statt nach dem Bildabstand der Bänder ausblendeten. Jetzt gibt es im Bergkranz keine Bänder, am Tafelberg blenden sie aus, sobald zwei Bänder weniger als rund 20–50 Bildpunkte auseinanderliegen (Bildschirm-Ableitung der Höhe). (N6) **Sägezahnkante am Tafelberg-Fuß:** Die Felsgrenze folgt jetzt einer leicht verrauschten Neigung statt der Normale je Netzecke, die die Dreiecke nachzeichnete. (H7) **Stümpfe und Stämme in Gebäuden:** neue gemeinsame Sperrflächen-Liste `src/core/site_keepout.gd` (Grundrisse aller Basislager-Gebäude samt Fahnenmast des Baubüros, Landeplätze, Windsack, dazu Parkplatz, Flugfeld, Werksgelände, Siedlung). Stümpfe prüfen ihren Kreis, liegende Stämme ihre ganze Länge (Stichproben entlang des Stamms), Steine ihren Radius; die Aufstellung der Gebäude steht dafür im Core (`SiteKeepout.BUILDINGS`, `BaseBuildings` liest sie). Tests `test_site_keepout.gd`: kein sichtbarer Stumpf oder Stamm in 36 Chunks um das Lager und kein Stein in einer Sperrfläche (Sperrflächen ∩ Stumpf/Stamm = ∅), Mast und Containerwand frei, Grundrisse decken die Modelle. Nebenbei behoben: `BaseBuildings` maß den Hüllquader erst nach dem Verstecken des Knotens (leer), Gebäude erschienen dadurch, bevor die Rodung sie ganz umschloss; der Mindest-Rodungsradius kommt jetzt aus dem Grundriss. (M2) **Helle Parallel-Linien auf der Rodung („Debug-Raster“):** Die Rückegassen der Fischgräte sind keine hellen Striche mehr, sondern dunklere, aufgewühlte Erdbahnen mit Reifenspuren, leicht geschwungen, je Gasse etwas anders breit und am Ende auslaufend; die Hauptstraßen der Speichen bleiben helle Pisten. (M3) **Brettwurzeln als schwarze Keile:** Im Material der eigenen Bäume hellt die Rinde am Stammfuß (bis ~2,6 m) auf und leuchtet etwas aus sich heraus, damit die flachen Wurzelanläufe auf der Schattenseite nicht fast schwarz sind. (H11, Teilaspekt) **Moos-Kappen der Stümpfe:** neue Felder `demoss` (Palettenfarbe für grüne Moos-Texel) und `lift` (übrige Texel zur selben Farbe ziehen) in `asset_map.json` (Validator in `AssetMap`); alter und frischer Stumpf und der liegende Stamm tragen kein grünes Moos mehr, der alte Stumpf ist nicht mehr grau. Test in `test_asset_map.gd`. **Nicht geändert:** (N3) Die „schwarzen Sockel“ unter dem Nachwuchs sind die Stümpfe der gefällten Bäume, auf deren Platz die Setzlinge stehen; ein Versatz der Setzlinge würde Nah-Modell, Fällen und Zählung auseinanderziehen. Das gehört zu Paket B (Stümpfe verrotten, Nachwuchs). Wald-Stümpfe am wandernden Feldbüro (Container und Bahn ziehen mit ρ um) prüfen die Liste nicht, weil die Chunks dafür bei jedem Umzug neu gebaut werden müssten. **Abweichungen:** (a) Das Rodungsmuster ändert sich innerhalb von 160 m um den Start (glatter Kreis statt Fischgräte); die Ränge der Bäume dort verschieben sich leicht. Von Hand gefällte Bäume stehen im Spielstand als Zellen (Bitset je Chunk), nicht als Ränge; alte Spielstände bleiben gültig. (b) Die Wasserfälle sind Teil des Boden-Shaders plus Nebelballen, kein eigenes Wasser-Mesh; ihr Wasser ist nur optisch (Spieler und Fahrzeuge laufen hindurch). (c) H10 (Fernwelt), H11 (verrottende Stümpfe) und die übrigen Fahrzeug-, Crew- und Werk-Befunde (H8, H9, H12, M4, N1, N4, N9) sind nicht Teil von Q3.
 - 2026-12-01 (Playtest-Runde 2, Paket Q: Qualitäts-Befunde der Screenshot-Begehung – Teil 4/4: Q4 Crews, Fahrzeuge, Effekte): Jeder Befund wurde vorab mit frischen Screenshots gegengeprüft (`build/qshots/q4_before/`, Cockpit-Ansichten V mit eigenen Probe-Zuständen in `build/qshots/q4_ck/`), nachher `build/qshots/q4_after/`. **Behoben:** (H12) **Crew-Fahrzeuge und Figuren verkeilten sich** (P9-Front, Finale, Drohnen): Ursachen waren (1) Startpunkte aller Einheiten einer Stelle in einem 10 × 6 m großen Feld, (2) Platzbedarf am Standplatz als ein Kreis (Harvester 3,2 m, obwohl er mit Rückezug 15 m lang und L-förmig ist; Schreitroboter 2,2 m bei 7,5 m Höhe), (3) keinerlei Abstand während der Fahrt, (4) Figuren wichen nur Stämmen aus, (5) Holz-Lkw teilten sich je nach Nummer eine Spur mit dem Gegenverkehr und standen paarweise gleichzeitig am Wendepunkt. Neu reine Logik `src/core/crew_spacing.gd`: Grundriss je Art als Kette von Kreisen entlang des Kurses (an den Modellen vermessen: Harvester samt Rückezug links hinten, Bulldozer, Holz-Lkw, Kolonnen-Pick-up, Schreitroboter 3,4 m, Menschen 0,4 m; Drohnen belegen nichts), freier Standplatz für den ganzen Grundriss (Blick zum Baum) mit 0,6 m Luft und 5 m Abstand zur Fahrspur der Holz-Lkw (`fits`, über einen neuen optionalen Parameter von `CrewRoute.stand_point`), Trennen überlappender Körper (bewegliche teilen sich den Schub, Einheiten am Baum bleiben fest; verhakte L-Formen entlang der Verbindung der Mitten; nie auf unbefahrbaren Boden), Kolonne (`yield_scale`: Fahrzeuge und Schreitroboter bremsen vor Einheiten mit Vorrang, halten 2,5 m Abstand; neuer Wert `CrewTask.yield_scale`), Lkw-Abstand (`road_capacity`: höchstens so viele Lkw, dass auf einer Spur 26 m bleiben; `road_phase`: Phasen ohne Spiegelpaare). Welt: `src/world/crew_spread.gd` (Standplätze gegen die Grundrisse der anderen am Standplatz, Kolonnen-Tempo vor jedem Schritt, nach 2,5 s Warten Umweg um die stehenden Grundrisse, Trennen nach jedem Schritt, Verteilen beim Erscheinen und nach einem Sprung der Stelle mit 24 Durchgängen, Menschen gehen um Fahrzeug-Grundrisse herum); `CrewRoad` mit Rechtsverkehr je Fahrtrichtung, Ladung auf dem Rückweg, nahe Lkw als feste Körper. Tests `test_crew_spacing.gd` (Grundrisse, Standplatz frei für den ganzen Grundriss, Knäuel löst sich, Figur nicht in der Kette, Kolonne bremst, Lkw nie ineinander über einen ganzen Umlauf) und `test_crews_world.gd::test_crews_keep_their_distance_at_a_crowded_front` (P1–P8, nach 0, 6 und 20 s keine Überlappung über 0,35 m; ohne Trennen 4,2 m). (M4) **Billige Effekte:** neu `src/world/fire_fx.gd` mit einem Shader für Glutbett (verkohlt, glimmende pulsierende Risse), Flammenzungen (aufrecht zur Kamera, Tropfenform mit wanderndem Rauschen, drei Toon-Farbstufen, eigener Takt in Höhe, Breite und Neigung je Zunge), Funken (steigen spiralig auf, verlöschen) und Rauchschwaden (weich ausgefranst, steigen auf, wachsen, driften mit dem Wind, lösen sich auf, unten vom Feuer angeleuchtet, zwei Schattierungsstufen); alle Bewegung im Shader aus TIME, Abwechslung je Instanz über INSTANCE_ID, je Effekt eine Fläche und ein Draw-Call. Die Flammengruppen der Brandrodung stehen mit festem Versatz in Abstand, Tiefe, Größe und Drehung; je Stelle zwei Rauchsäulen. Die Rauchsäulen der Statisten (`MachineExtrasView.smoke_mesh`) nutzen dasselbe Mesh statt der gestapelten Kugeltürme. Laser (Orbitallaser, Drohnenstrahlen): eigener additiver Shader mit weichem Rand (Normale aus der Lage im Zylinder, nicht facettiert), schmalem hellem Kern, laufenden Energiebändern in Metern und pulsierendem Glutfleck; Drohnenstrahlen 0,32 statt 0,14 m breit. Nanobot-Schwarm: additive Funken mit Strahlenkranz statt halbtransparenter Quadrate, funkeln über die Lebenszeit, wirbeln (Tangentialbeschleunigung), blenden direkt vor der Kamera aus (ein naher Funke war ein großer heller Fleck). Werk-Rauch: größere, weiche, ausgefranste Flocken mit Mipmaps (vorher krümelige Tupfen), wachsen beim Aufsteigen, drehen sich. Tests `test_fire_fx.gd`, `test_models_m5.gd` angepasst. (H8) **Fahrzeuge in Bäumen und Maschinen, Kamera im Werk:** neu reine Logik `src/core/park_spot.gd` (Platz frei von Stämmen, Wand-Rechtecken und ungeeignetem Boden; Suche auf Ringen um den Wunschpunkt, zuerst geradeaus) mit Tests `test_park_spot.gd`; `FleetControl.free_spot` für das Anfordern (vorher prüfte es nur Wasser und Hang) und für das Einsteigen an der Spielerposition (Screenshots, Benchmark). Rampen-Lkw des Werks sind jetzt Wände (`FactoryView.walls`, auch während das Werk ausgeblendet ist). Der Spieler hält 0,7 m Abstand zu Wänden (`PlayerMotion.WALL_RADIUS`, an Stämme weiter 0,3 m), damit Hand und Werkzeug nicht in Maschinen und Lkw stecken; der Screenshot-Standort im Werk hält 3 m Abstand zu allen Werkswänden. (H9) **Schwarze Cockpit-Innenräume:** Die Cockpit-Ansicht V gibt es weiter. Rahmen und Teile nutzen jetzt `ToonMesh.material_cockpit()` (Grundhelligkeit über Emission, die eingebackene Schattierung der Vertex-Farben bleibt); der Laderaum des Frachtjets hat eine helle Decke. Vorher war die obere Bildhälfte im Frachtjet schwarz. **Leistung:** Feuer und Rauch je ein Draw-Call; Draw-Calls und Dreiecke nahezu unverändert (z. B. widerstand_klimagipfel 618 statt 615, werk_kraftwerk_rauch 372 statt 368, nanobot_finale 545 statt 526 durch die additiven Funken, crew_widerstand 471 statt 466); höchster Dreieckswert der betroffenen Zustände werk_p9 mit 2,44 Mio. Mehrere Zustände liegen wie schon vorher über 400 Draw-Calls. **Abweichungen:** (a) Die Trennung verschiebt bewegliche Einheiten um höchstens 1,5 m je Bild; beim Rangieren dürfen sich Grundrisse kurz bis 0,35 m nahekommen (Test-Toleranz). (b) Fahrzeuge der Crews weichen anderen Crews aus, nicht aber den Holz-Lkw auf ihrer Strecke (die fahren zeitgesteuert); Standplätze halten die Lkw-Spur frei. (c) Findet das Anfordern im dichten Wald keinen freien Platz (Ringe bis zum 5-fachen Abstand), steht das Fahrzeug wie bisher am Wunschpunkt; Bäume werden dafür nicht gefällt. (d) Die Flammen sind zylindrische Billboards; senkrecht von oben wirken sie schmal. (e) Die Sprites der Effekte werden innerhalb eines Effekts nicht nach Tiefe sortiert (weich genug, dass es nicht auffällt). (f) Nicht in Q4: M9/M10 (Welt-Paket) und M12 (begehbare Gebäude); H10 und H11 gehören zu späteren Paketen. N1, N2, N4, N9, N10 und N11 erledigt die Nacharbeit (Teil 5/5).
 - 2026-12-01 (Playtest-Runde 2, Paket Q: Qualitäts-Befunde der Screenshot-Begehung – Teil 5/5: Nacharbeit nach dem Review): Jeder Fund der unabhängigen Prüfung wurde nachgerechnet bzw. mit frischen Screenshots gegengeprüft; alle trafen zu. **Behoben:** (1) **Kolonne bremste zu früh** (`CrewSpacing.yield_scale`): Als Front galt der größte Radius des ganzen Grundrisses (Harvester samt Rückezug 13,2 m statt Fällkopf 5,75 m), und Einheiten hinter dem eigenen Standplatz bremsten mit; ein Fahrzeug blieb bis zum Notsprung stehen. Jetzt vordere Ausdehnung längs der Fahrt (`front_reach`), Breite nur des Rumpfs (`half_width`), neue Restweg-Angabe `rest` (Weglänge über die Wegpunkte bis zum Standplatz, `CrewSpread._rest_length`): Was erst hinter dem Ziel liegt (mit der Luft von `fits`), bremst nicht. Tests: Harvester fährt bei fester Einheit 12 m voraus weiter, Bulldozer erreicht einen Standplatz, den `fits` erlaubt, auch mit Block knapp dahinter. (2) **Unterholz im Wasser:** Der Busch einer Zelle liegt an einem eigenen Zufallspunkt und wird jetzt selbst gegen `Waterfalls.blocks` geprüft (`ForestCells.chunk_data`); `test_waterfalls` prüft auch die Unterholz-Punkte. (3) **Lkw-Spur ohne Lkw:** `CrewRoad.lane_route` wird nur gesetzt, wenn Holz-Lkw fahren; sonst fielen Standplätze an der Straßenspitze weg (Test in `test_crews_world`). (4) **Einsteigen an Ort und Stelle:** Findet `ParkSpot.find` keinen freien Platz, bleibt das Fahrzeug an der Spielerposition (`FleetControl.free_spot`, nur die Lieferung steht am Wunschpunkt vor dem Spieler). (5) **CREDITS:** voller Pfad `assets/models/tools/hands/hand_right.glb`. (N1) **Handkarren:** neu `src/world/cart_model.gd`: Räder 0,66 statt 0,58 m außen (sichtbare Lücke zur Bordwand), Achse im Mesh bis in die Naben verlängert, die schwarze Griffstange vor den Holmen entfällt (Dreiecke entfernt); Test `test_cart_model.gd`. (N4) **Rote „Fähnchen“ im Kronendach:** Es waren die Blüten des Mittel- und Fern-Modells der Blütenbäume (große rote und orange Dreiecke, von unten wie Wimpel). Neues Feld `unbloom` in `asset_map.json` (Palettenfarbe, Validator in `AssetMap`): Blüten-Texel (`AssetMeshes.is_bloom_color`: kräftig gesättigt, rot bis orange) werden tönbares Laub; das Nah-Modell blüht weiter. Test in `test_asset_map.gd`. (N9) **Förderband „im Nichts“:** Der Screenshot-Zustand `werk_engpass` zeigte nur die Bandmitte; der Bandanfang ist die Holzannahme. Jetzt Blick von der Seite (Annahme, Stau, Säge im Bild). Offene Bandenden (vor dem Ausgang kein Bauteil) bekommen einen Prellbock (`FactoryVisual.open_ends`, `FactoryView._buffer_stops`: Pfosten, gelb-schwarzer Balken, Puffer; ein Draw-Call). Lose werden so verkleinert, dass sie auch schräg gestaut höchstens 0,95 m breit über dem Gurt liegen (`FactoryVisual.lot_scale`, `LOT_MAX_W`, Stau-Drehung 0,12 statt 0,35 rad). Tests in `test_factory_visual.gd`. (N2) **Größenbruch beim Fällen:** Der liegende Baum wird beim Verschwinden „zerlegt“: Staubwolken an vier Stellen entlang des ganzen Stamms (`FallMotion.crosses_vanish`, `CUT_POINTS`) verdecken das Schrumpfen, übrig bleibt das tragbare Stammstück; Test in `test_fall_motion.gd`. (N10) Neuer Screenshot-Zustand `crew_figur_fuesse` (Nahaufnahme eines Tagelöhners bei der Arbeit, Blick auf die Füße; `--watch` mit fünftem Wert Blickhöhe); die Füße stehen auf dem Boden. **Befund-Abdeckung des Berichts:** behoben H1–H3, M5, M7, M8, N5, N7 (Teil 1); H4 (Teil 2); H5–H7, M1–M3, N6 (Teil 3); H8, H9, H12, M4 (Teil 4); N1, N2, N4, N9, N10 (Teil 5). Geprüft ohne Änderung: M11 und N8 (Teil 1); N11: Bäume fallen nur bei Kontakt (Paket A, `test_crews_world::test_tree_falls_when_work_is_done_and_the_simulation_says_so`, Zustände `crew_baumfall`, `crew_harvester`), Motorton im Smoke-Test (`smoke_fleet.gd`, „Motor hörbar“); der besteigbare Turm gehört zum Paket begehbare Gebäude. Verschoben: H10 und M9 (Fernwelt, Orbit-Himmel, Gelände aus der Höhe: Welt-Paket), M10 (Siedlung: Welt-Paket), M12 (Gebäude betretbar: Paket begehbare Gebäude), H11 und N3 (Stümpfe verrotten, Nachwuchs: Paket B; die Moos-Kappen sind seit Teil 3 behoben), M6 (Stilbruch Illustration gegen Low-Poly: Art-Direction-Entscheidung des Users, kein Fehler). **Abweichungen:** (a) Blütenbäume zeigen ihre Blüten nur noch im Nah-Modell; beim Wechsel auf das Mittel-Modell verschwinden die kleinen Blütentupfen (auf Mittel-Entfernung kaum ein Bildpunkt). (b) N2 ohne eigene Zerlege-Animation: Die Staubwolken überdecken das bestehende Schrumpfen; ein echtes Zerteilen in Abschnitte wäre ein Fall für ein späteres Asset-Paket. (c) Prellböcke nur im Nah-Bereich des Werks, nicht im Fern-Modell und ohne Kollision.
+- 2026-12-01 (Vision und Neuordnung): **Verbindliche User-Entscheidungen vom 2026-11-30/12-01 in die Doku übernommen**, nur Dokumentation, kein Code.
+  - **Neuer Abschnitt „Vision (Stand 2026-12-01)“** oben in diesem Plan: Ego-Sicht zu Fuß und Verfolgerkamera im Fahrzeug, Finale + Prestige-Neustart auf neuer Karte, **Durchlauf 20–40 h** (Leitprofil „normal“ ≈ 30 h; das Ziel „aktiv ≈ 2 h 15 min“ ist überholt), mehrere Karten, Tag/Nacht, Regen, Waldbrände, hochwertigere Low-Poly-Grafik, Mittelklasse-PC, dynamische Musik, Karte M + Minimap, Koop 2–4, dunklere Satire mit mehr Gegenwind (Ton-Regeln unverändert), nur kleine Sprüche statt Story, Gegenwind durch Tiere und Natur verhinderbar mit Personal, Personal mit Zuweisung zu Gebieten und Aufgaben. Abschnitt 0 und die Annahmen 3 und 4 tragen Verweise auf die Vision.
+  - **`docs/HOLZWIRTSCHAFT.md` ist jetzt Fassung 3** (Satisfactory-Logik mit Item-Simulation, Bauen überall, Warenverkauf, Strom im Umkreis, Werk ab Midgame Pflicht, offline Stillstand). Fassung 2 liegt unter `docs/archiv/HOLZWIRTSCHAFT_F2.md` (Referenz für die umgesetzten Teile 1–3 von M5.7); Verweise in `docs/BALANCING.md` und `docs/MULTIPLAYER.md` zeigen dorthin.
+  - **Neu `docs/FORTSCHRITT.md`** (Paket B, Fassung 2): Charakter, Ausdauer, Gym, Boosts, Händler-Shop, Polter und Abholer, Verrotten und Plantage. Gegenüber dem Scratch-Konzept korrigiert: **Konzernstufen sind nur ein satirischer Titel und nirgends ein Gate**; freigeschaltet wird über **Vorgänger + Preis** in Skilltree-Pfaden und Shop-Reihen; sechs statt sieben Pfade (Veredelung geht als Produktlinien im Pfad „Fabrik“ auf); Abholer liefern an die Annahmen des Werks; alle Zeitziele und Asserts auf „normal“ ≈ 30 h umgestellt; neuer Abschnitt 18 (Prestige, mehrere Karten, Personal mit Zuweisung, Gegenwind mit Assert G16).
+  - **Offene Fragen als Annahmen:** Der User hat keiner Empfehlung widersprochen; in beiden Konzepten gelten die Empfehlungen als „Annahme (Empfehlung, nicht widersprochen, 2026-12-01)“. Fortschritt: aktiv darf länger dauern, eigener Meilenstein, Koop-Besitz Konzern vs. Spieler, Rauchen sichtbar ohne Marken, Erschöpfung verlangsamt. Fabrik: Werk nach Prestige bei null (Blaupausen bleiben), keine Marktsättigung, gemischte Bänder mit Sortierweiche, alte Werke werden erstattet, Zug-Gleise frei gebaut, Konzernstufen nirgends ein Gate, werkmuffel ≥ 3 × normal (> 90 h).
+  - **Meilensteine neu geordnet (Abschnitt 5):** M5.7 Teile 1–3 und Playtest-Runde 2 (Pakete A und Q) sind abgeschlossen; **M5.7 Teile 4–8 nach Fassung 2 entfallen** und werden durch die Teile aus Fassung 3 ersetzt. Neue Reihenfolge: M5.8 Fortschritt Kern (FK B1/B2) → M5.9 Fabrik F3 Kern und Bau-Modus (F3 Teile 1–3) → M5.10 Händler/Shop/Ausdauer/Gym/Polter/Abholer/Pflanzen (FK B3–B5) → M5.11 Fabrik-Ausbau und Gesamtabnahme (F3 Teile 4–7, FK B6) → M5.12 Renderer-Prüfung Forward+ → M5.13 Welt (Interior-, Dschungel- und Altstadt-Kit, Fernwelt, Tag/Nacht/Regen) → M6 Gegenwind, Personal, Karte M, Minimap, dynamische Musik, Bier/Zigaretten sichtbar, Waldbrand, Feinschliff → M6.5 Koop 2–4 → M7 Prestige und zweite Karte → M8 Release-Vorbereitung (bisher M7 „Release“).
+  - **Abweichungen vom Reihenfolge-Vorschlag des Users, mit Begründung:** (1) Die Teile 4–7 von Fassung 3 (Logistik, Strom, Fundamente, späte Ketten) brauchen einen eigenen Meilenstein; sie sind als **M5.11** eingeschoben, die Welt rückt auf **M5.13**. Grund: Fassung 3 verlangt die Reihenfolge 1 → … → 7, und die Gesamtabnahme 20–40 h (FK B6) ist erst mit allen Ketten sinnvoll. (2) Die **Forward+-Prüfung ist ein eigener Spike-Meilenstein M5.12** vor der Welt, weil Tag/Nacht, Regen und Licht vom Renderer abhängen. (3) Die **sichtbare** Darstellung von Bier und Zigaretten (Ego-Hand, Rauch) wandert aus FK B3 nach M6; Kauf und Wirkung bleiben in M5.8/M5.10. (4) F3 Teil 8 wird geteilt: Personal und Störungen nach M6, Tag/Nacht und Regen im Werk nach M5.13.
+  - **Renderer: offen, User bestätigt Forward+.** `CLAUDE.md` bleibt unverändert (Compatibility), bis der User nach dem Spike M5.12 bestätigt.
+  - **`scripts/verify.sh`** (Standardlauf) nach den Doku-Änderungen: grün (Import, Parse, Linter, GUT 3/3, Simulator, Smoke-Test, Export-Ton); kein Test prüft Doku-Inhalte.
 
 ## Anhang A – Änderungen durch das Review (v1 → v2)
 Ein unabhängiger Review-Agent (Fable) hat v1 geprüft. Urteil: „Bereit mit Änderungen“. Eingearbeitet:
