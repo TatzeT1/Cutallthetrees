@@ -13,7 +13,7 @@
   "start": {
     "capital": 0.0
   },
-  "_tools_doc": "Werkzeug-Leiter (M5.6b, Plan 2.2): Zahnstocher bis Kettensäge. trees_per_click = Bäume (Holzwert-Mittel) je Schlag; req_producer/req_count = erst ab so vielen Einheiten dieses Produzenten kaufbar (Stufe im Skill-Pfad); ticker_key = Meldung beim Kauf (beim Startwerkzeug zu Beginn eines neuen Spiels). Herleitung: docs/BALANCING.md.",
+  "_tools_doc": "Werkzeug-Leiter (M5.6b, M5.8 docs/FORTSCHRITT.md 3.4): Zahnstocher bis Kettensäge, beim Händler (Shop). Gate = voriges Werkzeug + Preis (keine Produzenten-Voraussetzung mehr). trees_per_click = h, Weltbäume (Ä) je Treffer; ein Treffer zählt h · m · N^γ Statistik-Bäume (hand.stat_exponent γ, m = Charakter-Multiplikator). sp_cost = Ausdauer je Hieb zu Fuß, xp = Kraft-XP-Faktor je Treffer. Herleitung: docs/BALANCING.md 2d.",
   "tools": [
     {
       "id": "toothpick",
@@ -21,7 +21,9 @@
       "trees_per_click": 0.00392156862745098,
       "name_key": "TOOL_TOOTHPICK_NAME",
       "desc_key": "TOOL_TOOTHPICK_DESC",
-      "ticker_key": "TICKER_TOOL_TOOTHPICK"
+      "ticker_key": "TICKER_TOOL_TOOTHPICK",
+      "sp_cost": 0.6,
+      "xp": 0.5
     },
     {
       "id": "craft_scissors",
@@ -29,7 +31,9 @@
       "trees_per_click": 0.015,
       "name_key": "TOOL_CRAFT_SCISSORS_NAME",
       "desc_key": "TOOL_CRAFT_SCISSORS_DESC",
-      "ticker_key": "TICKER_TOOL_CRAFT_SCISSORS"
+      "ticker_key": "TICKER_TOOL_CRAFT_SCISSORS",
+      "sp_cost": 0.6,
+      "xp": 0.5
     },
     {
       "id": "pocket_knife",
@@ -37,7 +41,9 @@
       "trees_per_click": 0.035,
       "name_key": "TOOL_POCKET_KNIFE_NAME",
       "desc_key": "TOOL_POCKET_KNIFE_DESC",
-      "ticker_key": "TICKER_TOOL_POCKET_KNIFE"
+      "ticker_key": "TICKER_TOOL_POCKET_KNIFE",
+      "sp_cost": 0.6,
+      "xp": 0.5
     },
     {
       "id": "bread_knife",
@@ -45,77 +51,79 @@
       "trees_per_click": 0.07,
       "name_key": "TOOL_BREAD_KNIFE_NAME",
       "desc_key": "TOOL_BREAD_KNIFE_DESC",
-      "ticker_key": "TICKER_TOOL_BREAD_KNIFE"
+      "ticker_key": "TICKER_TOOL_BREAD_KNIFE",
+      "sp_cost": 0.7,
+      "xp": 0.5
     },
     {
       "id": "pruning_shears",
       "cost": 18.0,
       "trees_per_click": 0.12,
-      "req_producer": "p1",
-      "req_count": 2,
       "name_key": "TOOL_PRUNING_SHEARS_NAME",
       "desc_key": "TOOL_PRUNING_SHEARS_DESC",
-      "ticker_key": "TICKER_TOOL_PRUNING_SHEARS"
+      "ticker_key": "TICKER_TOOL_PRUNING_SHEARS",
+      "sp_cost": 0.7,
+      "xp": 0.5
     },
     {
       "id": "handsaw",
       "cost": 40.0,
       "trees_per_click": 0.2,
-      "req_producer": "p1",
-      "req_count": 4,
       "name_key": "TOOL_HANDSAW_NAME",
       "desc_key": "TOOL_HANDSAW_DESC",
-      "ticker_key": "TICKER_TOOL_HANDSAW"
+      "ticker_key": "TICKER_TOOL_HANDSAW",
+      "sp_cost": 0.8,
+      "xp": 0.5
     },
     {
       "id": "hatchet",
       "cost": 90.0,
       "trees_per_click": 0.33,
-      "req_producer": "p1",
-      "req_count": 6,
       "name_key": "TOOL_HATCHET_NAME",
       "desc_key": "TOOL_HATCHET_DESC",
-      "ticker_key": "TICKER_TOOL_HATCHET"
+      "ticker_key": "TICKER_TOOL_HATCHET",
+      "sp_cost": 1.0,
+      "xp": 1.0
     },
     {
       "id": "rusty_axe",
       "cost": 200.0,
       "trees_per_click": 0.5,
-      "req_producer": "p1",
-      "req_count": 10,
       "name_key": "TOOL_RUSTY_AXE_NAME",
       "desc_key": "TOOL_RUSTY_AXE_DESC",
-      "ticker_key": "TICKER_TOOL_RUSTY_AXE"
+      "ticker_key": "TICKER_TOOL_RUSTY_AXE",
+      "sp_cost": 1.2,
+      "xp": 1.0
     },
     {
       "id": "axe",
       "cost": 800.0,
-      "trees_per_click": 1.5,
-      "req_producer": "p1",
-      "req_count": 15,
+      "trees_per_click": 0.9,
       "name_key": "TOOL_AXE_NAME",
       "desc_key": "TOOL_AXE_DESC",
-      "ticker_key": "TICKER_TOOL_AXE"
+      "ticker_key": "TICKER_TOOL_AXE",
+      "sp_cost": 1.2,
+      "xp": 1.0
     },
     {
       "id": "splitting_axe",
       "cost": 7000.0,
-      "trees_per_click": 5.0,
-      "req_producer": "p2",
-      "req_count": 1,
+      "trees_per_click": 1.4,
       "name_key": "TOOL_SPLITTING_AXE_NAME",
       "desc_key": "TOOL_SPLITTING_AXE_DESC",
-      "ticker_key": "TICKER_TOOL_SPLITTING_AXE"
+      "ticker_key": "TICKER_TOOL_SPLITTING_AXE",
+      "sp_cost": 1.6,
+      "xp": 1.0
     },
     {
       "id": "chainsaw",
       "cost": 80000.0,
-      "trees_per_click": 15.0,
-      "req_producer": "p4",
-      "req_count": 1,
+      "trees_per_click": 2.5,
       "name_key": "TOOL_CHAINSAW_NAME",
       "desc_key": "TOOL_CHAINSAW_DESC",
-      "ticker_key": "TICKER_TOOL_CHAINSAW"
+      "ticker_key": "TICKER_TOOL_CHAINSAW",
+      "sp_cost": 0.8,
+      "xp": 0.6
     }
   ],
   "producers": [
@@ -123,9 +131,9 @@
       "id": "p1",
       "name_key": "PROD_P1_NAME",
       "desc_key": "PROD_P1_DESC",
-      "base_cost": 10.0,
+      "base_cost": 400.0,
       "cost_growth": 1.15,
-      "base_rate": 0.1
+      "base_rate": 0.05
     },
     {
       "id": "p2",
@@ -133,7 +141,7 @@
       "desc_key": "PROD_P2_DESC",
       "base_cost": 624.0,
       "cost_growth": 1.15,
-      "base_rate": 0.504
+      "base_rate": 0.35
     },
     {
       "id": "p3",
@@ -141,7 +149,7 @@
       "desc_key": "PROD_P3_DESC",
       "base_cost": 20700.0,
       "cost_growth": 1.15,
-      "base_rate": 3.09
+      "base_rate": 2.6
     },
     {
       "id": "p4",
@@ -243,7 +251,8 @@
           "target": "p1",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p1_m2",
@@ -258,7 +267,8 @@
           "target": "p1",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p1_m3",
@@ -273,7 +283,8 @@
           "target": "p1",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p1_m4",
@@ -288,21 +299,8 @@
           "target": "p1",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p1_click",
-      "name_key": "UPG_P1_CLICK_NAME",
-      "desc_key": "UPG_P1_CLICK_DESC",
-      "cost": 200.0,
-      "req_producer": "p1",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p2_m1",
@@ -317,7 +315,8 @@
           "target": "p2",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p2_m2",
@@ -332,7 +331,8 @@
           "target": "p2",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p2_m3",
@@ -347,7 +347,8 @@
           "target": "p2",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p2_m4",
@@ -362,21 +363,8 @@
           "target": "p2",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p2_click",
-      "name_key": "UPG_P2_CLICK_NAME",
-      "desc_key": "UPG_P2_CLICK_DESC",
-      "cost": 12500.0,
-      "req_producer": "p2",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p3_m1",
@@ -391,7 +379,8 @@
           "target": "p3",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p3_m2",
@@ -406,7 +395,8 @@
           "target": "p3",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p3_m3",
@@ -421,7 +411,8 @@
           "target": "p3",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p3_m4",
@@ -436,21 +427,8 @@
           "target": "p3",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p3_click",
-      "name_key": "UPG_P3_CLICK_NAME",
-      "desc_key": "UPG_P3_CLICK_DESC",
-      "cost": 415000.0,
-      "req_producer": "p3",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p4_m1",
@@ -465,7 +443,8 @@
           "target": "p4",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p4_m2",
@@ -480,7 +459,8 @@
           "target": "p4",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p4_m3",
@@ -495,7 +475,8 @@
           "target": "p4",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p4_m4",
@@ -510,21 +491,8 @@
           "target": "p4",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p4_click",
-      "name_key": "UPG_P4_CLICK_NAME",
-      "desc_key": "UPG_P4_CLICK_DESC",
-      "cost": 6970000.0,
-      "req_producer": "p4",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p5_m1",
@@ -539,7 +507,8 @@
           "target": "p5",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p5_m2",
@@ -554,7 +523,8 @@
           "target": "p5",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p5_m3",
@@ -569,7 +539,8 @@
           "target": "p5",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p5_m4",
@@ -584,21 +555,8 @@
           "target": "p5",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p5_click",
-      "name_key": "UPG_P5_CLICK_NAME",
-      "desc_key": "UPG_P5_CLICK_DESC",
-      "cost": 86800000.0,
-      "req_producer": "p5",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p5_charcoal",
@@ -613,7 +571,8 @@
           "target": "p5",
           "value": 1.6
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p6_m1",
@@ -628,7 +587,8 @@
           "target": "p6",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p6_m2",
@@ -643,7 +603,8 @@
           "target": "p6",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p6_m3",
@@ -658,7 +619,8 @@
           "target": "p6",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p6_m4",
@@ -673,21 +635,8 @@
           "target": "p6",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p6_click",
-      "name_key": "UPG_P6_CLICK_NAME",
-      "desc_key": "UPG_P6_CLICK_DESC",
-      "cost": 3560000000.0,
-      "req_producer": "p6",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p6_lobby1",
@@ -701,7 +650,8 @@
           "type": "event_cost_mult",
           "value": 0.75
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p6_lobby2",
@@ -715,7 +665,8 @@
           "type": "event_cost_mult",
           "value": 0.7
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p7_m1",
@@ -730,7 +681,8 @@
           "target": "p7",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p7_m2",
@@ -745,7 +697,8 @@
           "target": "p7",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p7_m3",
@@ -760,7 +713,8 @@
           "target": "p7",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p7_m4",
@@ -775,21 +729,8 @@
           "target": "p7",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p7_click",
-      "name_key": "UPG_P7_CLICK_NAME",
-      "desc_key": "UPG_P7_CLICK_DESC",
-      "cost": 38300000000.0,
-      "req_producer": "p7",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p8_m1",
@@ -804,7 +745,8 @@
           "target": "p8",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p8_m2",
@@ -819,7 +761,8 @@
           "target": "p8",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p8_m3",
@@ -834,7 +777,8 @@
           "target": "p8",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p8_m4",
@@ -849,21 +793,8 @@
           "target": "p8",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p8_click",
-      "name_key": "UPG_P8_CLICK_NAME",
-      "desc_key": "UPG_P8_CLICK_DESC",
-      "cost": 1360000000000.0,
-      "req_producer": "p8",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p8_factory",
@@ -878,7 +809,8 @@
           "target": "p8",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p9_m1",
@@ -893,7 +825,8 @@
           "target": "p9",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p9_m2",
@@ -908,7 +841,8 @@
           "target": "p9",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p9_m3",
@@ -923,7 +857,8 @@
           "target": "p9",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p9_m4",
@@ -937,21 +872,8 @@
           "type": "event_cost_mult",
           "value": 0.5
         }
-      ]
-    },
-    {
-      "id": "p9_click",
-      "name_key": "UPG_P9_CLICK_NAME",
-      "desc_key": "UPG_P9_CLICK_DESC",
-      "cost": 62000000000000.0,
-      "req_producer": "p9",
-      "req_count": 5,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p10_m1",
@@ -966,7 +888,8 @@
           "target": "p10",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p10_m2",
@@ -981,7 +904,8 @@
           "target": "p10",
           "value": 2.0
         }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "p10_m3",
@@ -996,77 +920,505 @@
           "target": "p10",
           "value": 2.0
         }
-      ]
-    },
-    {
-      "id": "p10_click",
-      "name_key": "UPG_P10_CLICK_NAME",
-      "desc_key": "UPG_P10_CLICK_DESC",
-      "cost": 100000000000000.0,
-      "req_producer": "p10",
-      "req_count": 1,
-      "effects": [
-        {
-          "type": "click_rate_pct",
-          "value": 0.01
-        }
-      ]
-    },
-    {
-      "id": "click_grip",
-      "name_key": "UPG_CLICK_GRIP_NAME",
-      "desc_key": "UPG_CLICK_GRIP_DESC",
-      "cost": 60.0,
-      "req_producer": "p1",
-      "req_count": 1,
-      "effects": [
-        {
-          "type": "click_mult",
-          "value": 2.0
-        }
-      ]
-    },
-    {
-      "id": "haul_strap",
-      "name_key": "UPG_HAUL_STRAP_NAME",
-      "desc_key": "UPG_HAUL_STRAP_DESC",
-      "cost": 25.0,
-      "req_producer": "",
-      "req_count": 0,
-      "effects": [
-        {
-          "type": "carry_stage",
-          "value": 1.0
-        }
-      ]
-    },
-    {
-      "id": "haul_cart",
-      "name_key": "UPG_HAUL_CART_NAME",
-      "desc_key": "UPG_HAUL_CART_DESC",
-      "cost": 150.0,
-      "req_producer": "p1",
-      "req_count": 4,
-      "effects": [
-        {
-          "type": "carry_stage",
-          "value": 2.0
-        }
-      ]
+      ],
+      "path": "efficiency"
     },
     {
       "id": "log_pickup",
       "name_key": "UPG_LOG_PICKUP_NAME",
       "desc_key": "UPG_LOG_PICKUP_DESC",
       "cost": 250.0,
-      "req_producer": "p1",
-      "req_count": 10,
       "effects": [
         {
           "type": "log_service",
           "value": 1.0
         }
+      ],
+      "path": "logistics"
+    },
+    {
+      "id": "c1_subcontractor",
+      "name_key": "CHOICE_C1_SUBCONTRACTOR_NAME",
+      "desc_key": "CHOICE_C1_SUBCONTRACTOR_DESC",
+      "cost": 5670.0,
+      "req_producer": "p2",
+      "req_count": 5,
+      "path": "workforce",
+      "effects": [
+        {
+          "type": "global_rate_mult",
+          "value": 1.25
+        }
       ]
+    },
+    {
+      "id": "c1_certified",
+      "name_key": "CHOICE_C1_CERTIFIED_NAME",
+      "desc_key": "CHOICE_C1_CERTIFIED_DESC",
+      "cost": 5670.0,
+      "req_producer": "p2",
+      "req_count": 5,
+      "path": "workforce",
+      "effects": [
+        {
+          "type": "price_mult",
+          "value": 1.25
+        }
+      ]
+    },
+    {
+      "id": "c2_fasttrack",
+      "name_key": "CHOICE_C2_FASTTRACK_NAME",
+      "desc_key": "CHOICE_C2_FASTTRACK_DESC",
+      "cost": 3480000.0,
+      "req_producer": "p4",
+      "req_count": 5,
+      "path": "workforce",
+      "effects": [
+        {
+          "type": "hit_mult",
+          "value": 1.2
+        }
+      ]
+    },
+    {
+      "id": "c2_automation",
+      "name_key": "CHOICE_C2_AUTOMATION_NAME",
+      "desc_key": "CHOICE_C2_AUTOMATION_DESC",
+      "cost": 3480000.0,
+      "req_producer": "p4",
+      "req_count": 5,
+      "path": "workforce",
+      "effects": [
+        {
+          "type": "global_rate_mult",
+          "value": 1.3
+        }
+      ]
+    },
+    {
+      "id": "c3_lobby",
+      "name_key": "CHOICE_C3_LOBBY_NAME",
+      "desc_key": "CHOICE_C3_LOBBY_DESC",
+      "cost": 1960000000.0,
+      "req_producer": "p6",
+      "req_count": 5,
+      "path": "workforce",
+      "effects": [
+        {
+          "type": "event_cost_mult",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "c3_greenwash",
+      "name_key": "CHOICE_C3_GREENWASH_NAME",
+      "desc_key": "CHOICE_C3_GREENWASH_DESC",
+      "cost": 1960000000.0,
+      "req_producer": "p6",
+      "req_count": 5,
+      "path": "workforce",
+      "effects": [
+        {
+          "type": "price_mult",
+          "value": 1.25
+        }
+      ]
+    },
+    {
+      "id": "c4_selfbuild",
+      "name_key": "CHOICE_C4_SELFBUILD_NAME",
+      "desc_key": "CHOICE_C4_SELFBUILD_DESC",
+      "cost": 2430000000000.0,
+      "req_producer": "p8",
+      "req_count": 5,
+      "path": "workforce",
+      "effects": [
+        {
+          "type": "spawn_mult",
+          "target": "p8",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "c4_exchange",
+      "name_key": "CHOICE_C4_EXCHANGE_NAME",
+      "desc_key": "CHOICE_C4_EXCHANGE_DESC",
+      "cost": 2430000000000.0,
+      "req_producer": "p8",
+      "req_count": 5,
+      "path": "workforce",
+      "effects": [
+        {
+          "type": "price_mult",
+          "value": 1.3
+        }
+      ]
+    },
+    {
+      "id": "skill_chop_1",
+      "name_key": "SKILL_CHOP_NAME",
+      "desc_key": "SKILL_CHOP_DESC",
+      "cost": 300.0,
+      "path": "character",
+      "effects": [
+        {
+          "type": "hit_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "skill_chop_2",
+      "name_key": "SKILL_CHOP_NAME",
+      "desc_key": "SKILL_CHOP_DESC",
+      "cost": 40000.0,
+      "path": "character",
+      "req": "skill_chop_1",
+      "effects": [
+        {
+          "type": "hit_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "skill_chop_3",
+      "name_key": "SKILL_CHOP_NAME",
+      "desc_key": "SKILL_CHOP_DESC",
+      "cost": 8000000.0,
+      "path": "character",
+      "req": "skill_chop_2",
+      "effects": [
+        {
+          "type": "hit_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "skill_chop_4",
+      "name_key": "SKILL_CHOP_NAME",
+      "desc_key": "SKILL_CHOP_DESC",
+      "cost": 3000000000.0,
+      "path": "character",
+      "req": "skill_chop_3",
+      "effects": [
+        {
+          "type": "hit_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "skill_chop_5",
+      "name_key": "SKILL_CHOP_NAME",
+      "desc_key": "SKILL_CHOP_DESC",
+      "cost": 1500000000000.0,
+      "path": "character",
+      "req": "skill_chop_4",
+      "effects": [
+        {
+          "type": "hit_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "skill_breath_1",
+      "name_key": "SKILL_BREATH_NAME",
+      "desc_key": "SKILL_BREATH_DESC",
+      "cost": 500.0,
+      "path": "character",
+      "effects": [
+        {
+          "type": "regen_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "skill_breath_2",
+      "name_key": "SKILL_BREATH_NAME",
+      "desc_key": "SKILL_BREATH_DESC",
+      "cost": 3000000.0,
+      "path": "character",
+      "req": "skill_breath_1",
+      "effects": [
+        {
+          "type": "regen_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "skill_breath_3",
+      "name_key": "SKILL_BREATH_NAME",
+      "desc_key": "SKILL_BREATH_DESC",
+      "cost": 8000000000.0,
+      "path": "character",
+      "req": "skill_breath_2",
+      "effects": [
+        {
+          "type": "regen_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "skill_run_1",
+      "name_key": "SKILL_RUN_NAME",
+      "desc_key": "SKILL_RUN_DESC",
+      "cost": 200.0,
+      "path": "character",
+      "effects": [
+        {
+          "type": "sprint_cost_mult",
+          "value": 0.85
+        },
+        {
+          "type": "move_mult",
+          "value": 1.05
+        }
+      ]
+    },
+    {
+      "id": "skill_run_2",
+      "name_key": "SKILL_RUN_NAME",
+      "desc_key": "SKILL_RUN_DESC",
+      "cost": 200000.0,
+      "path": "character",
+      "req": "skill_run_1",
+      "effects": [
+        {
+          "type": "sprint_cost_mult",
+          "value": 0.85
+        },
+        {
+          "type": "move_mult",
+          "value": 1.05
+        }
+      ]
+    },
+    {
+      "id": "skill_run_3",
+      "name_key": "SKILL_RUN_NAME",
+      "desc_key": "SKILL_RUN_DESC",
+      "cost": 600000000.0,
+      "path": "character",
+      "req": "skill_run_2",
+      "effects": [
+        {
+          "type": "sprint_cost_mult",
+          "value": 0.85
+        },
+        {
+          "type": "move_mult",
+          "value": 1.05
+        }
+      ]
+    },
+    {
+      "id": "skill_carry_1",
+      "name_key": "SKILL_CARRY_NAME",
+      "desc_key": "SKILL_CARRY_DESC",
+      "cost": 150.0,
+      "path": "character",
+      "effects": [
+        {
+          "type": "carry_add",
+          "value": 2.0
+        },
+        {
+          "type": "carry_cost_mult",
+          "value": 0.8
+        }
+      ]
+    },
+    {
+      "id": "skill_carry_2",
+      "name_key": "SKILL_CARRY_NAME",
+      "desc_key": "SKILL_CARRY_DESC",
+      "cost": 100000.0,
+      "path": "character",
+      "req": "skill_carry_1",
+      "effects": [
+        {
+          "type": "carry_add",
+          "value": 2.0
+        },
+        {
+          "type": "carry_cost_mult",
+          "value": 0.8
+        }
+      ]
+    },
+    {
+      "id": "skill_carry_3",
+      "name_key": "SKILL_CARRY_NAME",
+      "desc_key": "SKILL_CARRY_DESC",
+      "cost": 50000000.0,
+      "path": "character",
+      "req": "skill_carry_2",
+      "effects": [
+        {
+          "type": "carry_add",
+          "value": 2.0
+        },
+        {
+          "type": "carry_cost_mult",
+          "value": 0.8
+        }
+      ]
+    },
+    {
+      "id": "skill_rhythm_1",
+      "name_key": "SKILL_RHYTHM_NAME",
+      "desc_key": "SKILL_RHYTHM_DESC",
+      "cost": 2000.0,
+      "path": "character",
+      "effects": [
+        {
+          "type": "cadence_mult",
+          "value": 1.1
+        }
+      ]
+    },
+    {
+      "id": "skill_limit_1",
+      "name_key": "SKILL_LIMIT_NAME",
+      "desc_key": "SKILL_LIMIT_DESC",
+      "cost": 5000.0,
+      "path": "character",
+      "effects": [
+        {
+          "type": "level_cap_add",
+          "value": 5.0
+        }
+      ]
+    },
+    {
+      "id": "skill_limit_2",
+      "name_key": "SKILL_LIMIT_NAME",
+      "desc_key": "SKILL_LIMIT_DESC",
+      "cost": 20000000.0,
+      "path": "character",
+      "req": "skill_limit_1",
+      "effects": [
+        {
+          "type": "level_cap_add",
+          "value": 5.0
+        }
+      ]
+    },
+    {
+      "id": "skill_limit_3",
+      "name_key": "SKILL_LIMIT_NAME",
+      "desc_key": "SKILL_LIMIT_DESC",
+      "cost": 50000000000.0,
+      "path": "character",
+      "req": "skill_limit_2",
+      "effects": [
+        {
+          "type": "level_cap_add",
+          "value": 5.0
+        }
+      ]
+    },
+    {
+      "id": "skill_trainer_1",
+      "name_key": "SKILL_TRAINER_NAME",
+      "desc_key": "SKILL_TRAINER_DESC",
+      "cost": 20000.0,
+      "path": "character",
+      "effects": [
+        {
+          "type": "gym_xp_mult",
+          "value": 1.25
+        }
+      ]
+    },
+    {
+      "id": "skill_vehicle_1",
+      "name_key": "SKILL_VEHICLE_NAME",
+      "desc_key": "SKILL_VEHICLE_DESC",
+      "cost": 150000.0,
+      "path": "character",
+      "effects": [
+        {
+          "type": "vehicle_hit_mult",
+          "value": 1.2
+        }
+      ]
+    },
+    {
+      "id": "skill_vehicle_2",
+      "name_key": "SKILL_VEHICLE_NAME",
+      "desc_key": "SKILL_VEHICLE_DESC",
+      "cost": 2000000000.0,
+      "path": "character",
+      "req": "skill_vehicle_1",
+      "effects": [
+        {
+          "type": "vehicle_hit_mult",
+          "value": 1.2
+        }
+      ]
+    },
+    {
+      "id": "skill_vehicle_3",
+      "name_key": "SKILL_VEHICLE_NAME",
+      "desc_key": "SKILL_VEHICLE_DESC",
+      "cost": 4000000000000.0,
+      "path": "character",
+      "req": "skill_vehicle_2",
+      "effects": [
+        {
+          "type": "vehicle_hit_mult",
+          "value": 1.2
+        }
+      ]
+    },
+    {
+      "id": "dispatch_1",
+      "name_key": "LOG_DISPATCH_NAME",
+      "desc_key": "LOG_DISPATCH_DESC",
+      "cost": 2000.0,
+      "path": "logistics",
+      "placeholder": true,
+      "req": "log_pickup",
+      "effects": []
+    },
+    {
+      "id": "direct_marketing",
+      "name_key": "LOG_DIRECT_NAME",
+      "desc_key": "LOG_DIRECT_DESC",
+      "cost": 1000.0,
+      "path": "logistics",
+      "placeholder": true,
+      "req": "log_pickup",
+      "effects": []
+    },
+    {
+      "id": "hire_gardener",
+      "name_key": "FOREST_GARDENER_NAME",
+      "desc_key": "FOREST_GARDENER_DESC",
+      "cost": 400.0,
+      "path": "forestry",
+      "placeholder": true,
+      "effects": []
+    },
+    {
+      "id": "stump_grinder",
+      "name_key": "FOREST_GRINDER_NAME",
+      "desc_key": "FOREST_GRINDER_DESC",
+      "cost": 300000.0,
+      "path": "forestry",
+      "placeholder": true,
+      "req": "hire_gardener",
+      "effects": []
     }
   ],
   "refinements": [
@@ -1074,8 +1426,6 @@
       "id": "firewood",
       "cost": 0.0,
       "price_per_tree": 1.0,
-      "req_producer": "",
-      "req_count": 0,
       "name_key": "REF_FIREWOOD_NAME",
       "desc_key": "REF_FIREWOOD_DESC"
     },
@@ -1083,8 +1433,6 @@
       "id": "lumber",
       "cost": 1870.0,
       "price_per_tree": 3.25,
-      "req_producer": "p2",
-      "req_count": 1,
       "name_key": "REF_LUMBER_NAME",
       "desc_key": "REF_LUMBER_DESC"
     },
@@ -1092,8 +1440,6 @@
       "id": "tropical",
       "cost": 62300.0,
       "price_per_tree": 10.6,
-      "req_producer": "p3",
-      "req_count": 1,
       "name_key": "REF_TROPICAL_NAME",
       "desc_key": "REF_TROPICAL_DESC"
     },
@@ -1101,8 +1447,6 @@
       "id": "palmoil",
       "cost": 1040000.0,
       "price_per_tree": 34.3,
-      "req_producer": "p4",
-      "req_count": 1,
       "name_key": "REF_PALMOIL_NAME",
       "desc_key": "REF_PALMOIL_DESC"
     },
@@ -1110,8 +1454,6 @@
       "id": "co2",
       "cost": 13000000.0,
       "price_per_tree": 112.0,
-      "req_producer": "p5",
-      "req_count": 1,
       "name_key": "REF_CO2_NAME",
       "desc_key": "REF_CO2_DESC"
     },
@@ -1119,8 +1461,6 @@
       "id": "biomass",
       "cost": 532000000.0,
       "price_per_tree": 363.0,
-      "req_producer": "p6",
-      "req_count": 1,
       "name_key": "REF_BIOMASS_NAME",
       "desc_key": "REF_BIOMASS_DESC"
     },
@@ -1128,8 +1468,6 @@
       "id": "minerals",
       "cost": 5690000000.0,
       "price_per_tree": 1180.0,
-      "req_producer": "p7",
-      "req_count": 1,
       "name_key": "REF_MINERALS_NAME",
       "desc_key": "REF_MINERALS_DESC"
     },
@@ -1137,8 +1475,6 @@
       "id": "offsets",
       "cost": 211000000000.0,
       "price_per_tree": 3830.0,
-      "req_producer": "p8",
-      "req_count": 1,
       "name_key": "REF_OFFSETS_NAME",
       "desc_key": "REF_OFFSETS_DESC"
     },
@@ -1146,8 +1482,6 @@
       "id": "futures",
       "cost": 13900000000000.0,
       "price_per_tree": 12400.0,
-      "req_producer": "p9",
-      "req_count": 1,
       "name_key": "REF_FUTURES_NAME",
       "desc_key": "REF_FUTURES_DESC"
     },
@@ -1155,149 +1489,8 @@
       "id": "oxygen",
       "cost": 990000000000000.0,
       "price_per_tree": 40500.0,
-      "req_producer": "p10",
-      "req_count": 1,
       "name_key": "REF_OXYGEN_NAME",
       "desc_key": "REF_OXYGEN_DESC"
-    }
-  ],
-  "choices": [
-    {
-      "id": "c1",
-      "name_key": "CHOICE_C1_NAME",
-      "req_producer": "p2",
-      "req_count": 5,
-      "options": [
-        {
-          "id": "c1_subcontractor",
-          "name_key": "CHOICE_C1_SUBCONTRACTOR_NAME",
-          "desc_key": "CHOICE_C1_SUBCONTRACTOR_DESC",
-          "cost": 5670.0,
-          "effects": [
-            {
-              "type": "global_rate_mult",
-              "value": 1.5
-            },
-            {
-              "type": "price_mult",
-              "value": 0.8
-            }
-          ]
-        },
-        {
-          "id": "c1_certified",
-          "name_key": "CHOICE_C1_CERTIFIED_NAME",
-          "desc_key": "CHOICE_C1_CERTIFIED_DESC",
-          "cost": 5670.0,
-          "effects": [
-            {
-              "type": "price_mult",
-              "value": 1.5
-            },
-            {
-              "type": "global_rate_mult",
-              "value": 0.85
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "c2",
-      "name_key": "CHOICE_C2_NAME",
-      "req_producer": "p4",
-      "req_count": 5,
-      "options": [
-        {
-          "id": "c2_fasttrack",
-          "name_key": "CHOICE_C2_FASTTRACK_NAME",
-          "desc_key": "CHOICE_C2_FASTTRACK_DESC",
-          "cost": 3480000.0,
-          "effects": [
-            {
-              "type": "click_rate_pct",
-              "value": 0.04
-            }
-          ]
-        },
-        {
-          "id": "c2_automation",
-          "name_key": "CHOICE_C2_AUTOMATION_NAME",
-          "desc_key": "CHOICE_C2_AUTOMATION_DESC",
-          "cost": 3480000.0,
-          "effects": [
-            {
-              "type": "global_rate_mult",
-              "value": 1.3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "c3",
-      "name_key": "CHOICE_C3_NAME",
-      "req_producer": "p6",
-      "req_count": 5,
-      "options": [
-        {
-          "id": "c3_lobby",
-          "name_key": "CHOICE_C3_LOBBY_NAME",
-          "desc_key": "CHOICE_C3_LOBBY_DESC",
-          "cost": 1960000000.0,
-          "effects": [
-            {
-              "type": "event_cost_mult",
-              "value": 0.5
-            }
-          ]
-        },
-        {
-          "id": "c3_greenwash",
-          "name_key": "CHOICE_C3_GREENWASH_NAME",
-          "desc_key": "CHOICE_C3_GREENWASH_DESC",
-          "cost": 1960000000.0,
-          "effects": [
-            {
-              "type": "price_mult",
-              "value": 1.4
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "c4",
-      "name_key": "CHOICE_C4_NAME",
-      "req_producer": "p8",
-      "req_count": 5,
-      "options": [
-        {
-          "id": "c4_selfbuild",
-          "name_key": "CHOICE_C4_SELFBUILD_NAME",
-          "desc_key": "CHOICE_C4_SELFBUILD_DESC",
-          "cost": 2430000000000.0,
-          "effects": [
-            {
-              "type": "spawn_mult",
-              "target": "p8",
-              "value": 2.5
-            }
-          ]
-        },
-        {
-          "id": "c4_exchange",
-          "name_key": "CHOICE_C4_EXCHANGE_NAME",
-          "desc_key": "CHOICE_C4_EXCHANGE_DESC",
-          "cost": 2430000000000.0,
-          "effects": [
-            {
-              "type": "price_mult",
-              "value": 1.5
-            }
-          ]
-        }
-      ]
     }
   ],
   "events": {
@@ -2089,129 +2282,594 @@
       }
     ]
   },
-  "_vehicles_doc": "Fuhrpark (M5.5 Teil 3, docs/FREIE_WELT.md 2.2): Komfort-Käufe ohne eigenen Multiplikator, Kosten ~30 % des Grundpreises des freischaltenden Produzenten. controller: drive (Boden), hover (Schweber), wing (Flügler). Höchstgeschwindigkeit v_max(h) = speed_ground · (1 + h / speed_ref_height), h = Höhe über Grund (0 = unabhängig von der Höhe); ceiling = Gipfelhöhe über Grund (m, 0 = Bodenfahrzeug). tool/tool_reach: Fahrzeug-Werkzeug (blade = Schild, grapple = Fällkopf, hanging_saw = Hängesäge, drop = Abwurf, laser = Schneidelaser) und Reichweite in m; es arbeitet erst mit dem Klick-Upgrade tool_upgrade (dessen Zahlen unverändert bleiben).",
+  "_vehicles_doc": "Fuhrpark (M5.5 Teil 3, docs/FREIE_WELT.md 2.2): Komfort-Käufe ohne eigenen Multiplikator, Preise geeicht auf die Richtphase (docs/FORTSCHRITT.md 5.2). controller: drive (Boden), hover (Schweber), wing (Flügler). Höchstgeschwindigkeit v_max(h) = speed_ground · (1 + h / speed_ref_height), h = Höhe über Grund (0 = unabhängig von der Höhe); ceiling = Gipfelhöhe über Grund (m, 0 = Bodenfahrzeug). tool/tool_reach: Fahrzeug-Werkzeug (blade = Schild, grapple = Fällkopf, hanging_saw = Hängesäge, drop = Abwurf, laser = Schneidelaser) und Reichweite in m; es arbeitet ab Kauf mit tool_trees Weltbäumen (Ä) je Treffer (M5.8, docs/FORTSCHRITT.md 3.4). req = voriges Fahrzeug der Reihe (Gate Vorgänger + Preis, Händler-Shop).",
   "vehicles": [
     {
       "id": "pickup",
       "name_key": "VEH_PICKUP_NAME",
       "desc_key": "VEH_PICKUP_DESC",
       "cost": 180.0,
-      "req_producer": "p2",
-      "req_count": 1,
       "controller": "drive",
       "speed_ground": 30.0,
       "speed_ref_height": 0.0,
       "ceiling": 0.0,
       "tool": "none",
-      "tool_reach": 0.0,
-      "tool_upgrade": ""
+      "tool_reach": 0.0
     },
     {
       "id": "bulldozer",
       "name_key": "VEH_BULLDOZER_NAME",
       "desc_key": "VEH_BULLDOZER_DESC",
       "cost": 6000.0,
-      "req_producer": "p3",
-      "req_count": 1,
       "controller": "drive",
       "speed_ground": 6.0,
       "speed_ref_height": 0.0,
       "ceiling": 0.0,
       "tool": "blade",
       "tool_reach": 4.0,
-      "tool_upgrade": "p3_click"
+      "req": "pickup",
+      "tool_trees": 1.5
     },
     {
       "id": "harvester",
       "name_key": "VEH_HARVESTER_NAME",
       "desc_key": "VEH_HARVESTER_DESC",
       "cost": 90000.0,
-      "req_producer": "p4",
-      "req_count": 1,
       "controller": "drive",
       "speed_ground": 8.0,
       "speed_ref_height": 0.0,
       "ceiling": 0.0,
       "tool": "grapple",
       "tool_reach": 10.0,
-      "tool_upgrade": "p4_click"
+      "req": "bulldozer",
+      "tool_trees": 3.0
     },
     {
       "id": "helicopter",
       "name_key": "VEH_HELI_NAME",
       "desc_key": "VEH_HELI_DESC",
       "cost": 1200000.0,
-      "req_producer": "p5",
-      "req_count": 1,
       "controller": "hover",
       "speed_ground": 45.0,
       "speed_ref_height": 550.0,
       "ceiling": 800.0,
       "tool": "hanging_saw",
       "tool_reach": 60.0,
-      "tool_upgrade": "p5_click"
+      "req": "harvester",
+      "tool_trees": 4.0
     },
     {
       "id": "small_plane",
       "name_key": "VEH_PLANE_NAME",
       "desc_key": "VEH_PLANE_DESC",
       "cost": 50000000.0,
-      "req_producer": "p6",
-      "req_count": 1,
       "controller": "wing",
       "speed_ground": 90.0,
       "speed_ref_height": 1500.0,
       "ceiling": 5000.0,
       "tool": "drop",
       "tool_reach": 600.0,
-      "tool_upgrade": "p6_click"
+      "req": "helicopter",
+      "tool_trees": 5.0
     },
     {
       "id": "cargo_jet",
       "name_key": "VEH_JET_NAME",
       "desc_key": "VEH_JET_DESC",
       "cost": 600000000.0,
-      "req_producer": "p7",
-      "req_count": 1,
       "controller": "wing",
       "speed_ground": 250.0,
       "speed_ref_height": 2860.0,
       "ceiling": 20000.0,
       "tool": "drop",
       "tool_reach": 4000.0,
-      "tool_upgrade": "p7_click"
+      "req": "small_plane",
+      "tool_trees": 6.0
     },
     {
       "id": "space_glider",
       "name_key": "VEH_GLIDER_NAME",
       "desc_key": "VEH_GLIDER_DESC",
       "cost": 20000000000.0,
-      "req_producer": "p8",
-      "req_count": 1,
       "controller": "wing",
       "speed_ground": 600.0,
       "speed_ref_height": 7660.0,
       "ceiling": 120000.0,
       "tool": "drop",
       "tool_reach": 150000.0,
-      "tool_upgrade": "p8_click"
+      "req": "cargo_jet",
+      "tool_trees": 7.0
     },
     {
       "id": "orbital_ferry",
       "name_key": "VEH_ORBITAL_NAME",
       "desc_key": "VEH_ORBITAL_DESC",
       "cost": 900000000000.0,
-      "req_producer": "p9",
-      "req_count": 1,
       "controller": "hover",
       "speed_ground": 2000.0,
       "speed_ref_height": 32150.0,
       "ceiling": 450000.0,
       "tool": "laser",
       "tool_reach": 600000.0,
-      "tool_upgrade": "p9_click"
+      "req": "space_glider",
+      "tool_trees": 8.0
     }
   ],
+  "_progress_doc": [
+    "Fortschritt (M5.8 Teil B1, docs/FORTSCHRITT.md 2, 3, 5, 11): Konzernstufen sind nur ein Titel aus dem Lebensumsatz (kein Gate), Preisindex der Verbrauchsgüter = price_index^Stufe.",
+    "hand: Eigenleistung je Treffer h · m · N^stat_exponent Statistik-Bäume. character: Werte Kraft/Ausdauer/Tempo, XP-Kurve xp_base · xp_growth^L, Ausdauer (SP) und Erschöpfung.",
+    "shop: Ausrüstung beim Händler (req = Vorgänger in der Reihe, scope = company oder player). consumables: Verbrauchsgüter mit Buffs (buffs). gym: Geräte mit XP/s je Wert [Kraft, Ausdauer, Tempo] und SP/s.",
+    "Effekte gleichen Typs addieren sich: Faktor = 1 + Σ Stapel · (Wert − 1); carry_add und level_cap_add addieren den Wert."
+  ],
+  "company_ranks": [
+    {
+      "id": "k0",
+      "name_key": "RANK_K0_NAME",
+      "turnover": 0.0,
+      "outfit": "day_laborer"
+    },
+    {
+      "id": "k1",
+      "name_key": "RANK_K1_NAME",
+      "turnover": 600.0,
+      "outfit": "day_laborer",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k2",
+      "name_key": "RANK_K2_NAME",
+      "turnover": 9000.0,
+      "outfit": "day_laborer",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k3",
+      "name_key": "RANK_K3_NAME",
+      "turnover": 250000.0,
+      "outfit": "foreman",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k4",
+      "name_key": "RANK_K4_NAME",
+      "turnover": 4000000.0,
+      "outfit": "foreman",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k5",
+      "name_key": "RANK_K5_NAME",
+      "turnover": 50000000.0,
+      "outfit": "foreman",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k6",
+      "name_key": "RANK_K6_NAME",
+      "turnover": 1500000000.0,
+      "outfit": "manager",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k7",
+      "name_key": "RANK_K7_NAME",
+      "turnover": 20000000000.0,
+      "outfit": "manager",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k8",
+      "name_key": "RANK_K8_NAME",
+      "turnover": 600000000000.0,
+      "outfit": "manager",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k9",
+      "name_key": "RANK_K9_NAME",
+      "turnover": 25000000000000.0,
+      "outfit": "board",
+      "ticker_key": "TICKER_RANK_UP"
+    },
+    {
+      "id": "k10",
+      "name_key": "RANK_K10_NAME",
+      "turnover": 300000000000000.0,
+      "outfit": "board",
+      "ticker_key": "TICKER_RANK_UP"
+    }
+  ],
+  "hand": {
+    "stat_exponent": 0.85,
+    "carry_bonus_per_str_levels": 5
+  },
+  "character": {
+    "level_cap": 25,
+    "cap_max": 40,
+    "xp_base": 40.0,
+    "xp_growth": 1.15,
+    "gym_plateau_level": 25,
+    "gym_plateau_mult": 0.5,
+    "str": {
+      "hit_per_level": 0.05
+    },
+    "sta": {
+      "sp_base": 100.0,
+      "sp_per_level": 8.0,
+      "regen_base": 10.0,
+      "regen_per_level": 0.5,
+      "regen_delay_s": 1.0,
+      "walk_regen": 0.4
+    },
+    "spd": {
+      "move_per_level": 0.012,
+      "cadence_base": 4.0,
+      "cadence_per_level": 0.01,
+      "sprint_cost_per_level": 0.01
+    },
+    "costs": {
+      "sprint_sp_s": 10.0,
+      "carry_sp_s": 0.3,
+      "cart_sp_s": 0.1,
+      "plant_sp": 2.0
+    },
+    "exhausted": {
+      "until": 0.3,
+      "cadence": 0.35,
+      "walk": 0.8
+    },
+    "xp": {
+      "per_hit": 1.0,
+      "per_sp": 0.1,
+      "per_sprint_m": 0.12,
+      "per_carry_m": 0.05,
+      "per_plant": 1.0
+    }
+  },
+  "gym": [
+    {
+      "id": "bench",
+      "name_key": "GYM_BENCH_NAME",
+      "model": "gym/gym_bench_press",
+      "xp": [8.0, 0.0, 0.0],
+      "sp_s": 10.0
+    },
+    {
+      "id": "dumbbells",
+      "name_key": "GYM_DUMBBELLS_NAME",
+      "model": "gym/gym_dumbbell_rack",
+      "xp": [5.0, 2.0, 0.0],
+      "sp_s": 7.0
+    },
+    {
+      "id": "treadmill",
+      "name_key": "GYM_TREADMILL_NAME",
+      "model": "gym/gym_treadmill",
+      "xp": [0.0, 6.0, 3.0],
+      "sp_s": 9.0
+    },
+    {
+      "id": "pullup",
+      "name_key": "GYM_PULLUP_NAME",
+      "model": "gym/gym_pullup_bar",
+      "xp": [4.0, 4.0, 0.0],
+      "sp_s": 10.0
+    },
+    {
+      "id": "punching_bag",
+      "name_key": "GYM_PUNCHING_BAG_NAME",
+      "model": "gym/gym_punching_bag",
+      "xp": [2.0, 0.0, 7.0],
+      "sp_s": 9.0
+    },
+    {
+      "id": "chop_stump",
+      "name_key": "GYM_CHOP_STUMP_NAME",
+      "model": "gym/gym_chop_stump",
+      "xp": [3.0, 2.0, 2.0],
+      "sp_s": 8.0
+    }
+  ],
+  "shop": [
+    {
+      "id": "strap",
+      "name_key": "SHOP_STRAP_NAME",
+      "desc_key": "SHOP_STRAP_DESC",
+      "cost": 25.0,
+      "scope": "company",
+      "effects": [
+        {
+          "type": "carry_stage",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "gloves",
+      "name_key": "SHOP_GLOVES_NAME",
+      "desc_key": "SHOP_GLOVES_DESC",
+      "cost": 60.0,
+      "scope": "player",
+      "effects": [
+        {
+          "type": "hit_mult_foot",
+          "value": 1.5
+        }
+      ]
+    },
+    {
+      "id": "gym_pass",
+      "name_key": "SHOP_GYM_PASS_NAME",
+      "desc_key": "SHOP_GYM_PASS_DESC",
+      "cost": 50.0,
+      "scope": "company",
+      "effects": [
+        {
+          "type": "gym_access",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "hand_cart",
+      "name_key": "SHOP_HAND_CART_NAME",
+      "desc_key": "SHOP_HAND_CART_DESC",
+      "cost": 150.0,
+      "scope": "company",
+      "req": "strap",
+      "effects": [
+        {
+          "type": "carry_stage",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "safety_boots",
+      "name_key": "SHOP_SAFETY_BOOTS_NAME",
+      "desc_key": "SHOP_SAFETY_BOOTS_DESC",
+      "cost": 120.0,
+      "scope": "player",
+      "effects": [
+        {
+          "type": "move_mult",
+          "value": 1.1
+        },
+        {
+          "type": "sprint_cost_mult",
+          "value": 0.85
+        }
+      ]
+    },
+    {
+      "id": "shovel",
+      "name_key": "SHOP_SHOVEL_NAME",
+      "desc_key": "SHOP_SHOVEL_DESC",
+      "cost": 30.0,
+      "scope": "player",
+      "effects": [
+        {
+          "type": "plant_access",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "fitness_watch",
+      "name_key": "SHOP_FITNESS_WATCH_NAME",
+      "desc_key": "SHOP_FITNESS_WATCH_DESC",
+      "cost": 500.0,
+      "scope": "player",
+      "effects": [
+        {
+          "type": "xp_mult",
+          "value": 1.1
+        }
+      ]
+    },
+    {
+      "id": "planting_bag",
+      "name_key": "SHOP_PLANTING_BAG_NAME",
+      "desc_key": "SHOP_PLANTING_BAG_DESC",
+      "cost": 2000.0,
+      "scope": "player",
+      "req": "shovel",
+      "effects": [
+        {
+          "type": "plant_bag",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "ear_protection",
+      "name_key": "SHOP_EAR_PROTECTION_NAME",
+      "desc_key": "SHOP_EAR_PROTECTION_DESC",
+      "cost": 40000.0,
+      "scope": "player",
+      "req": "chainsaw",
+      "effects": [
+        {
+          "type": "sp_cost_mult",
+          "value": 0.8
+        }
+      ]
+    }
+  ],
+  "buffs": [
+    {
+      "id": "beer",
+      "name_key": "BUFF_BEER_NAME",
+      "max_stacks": 1,
+      "effects": [
+        {
+          "type": "regen_mult",
+          "value": 1.6
+        },
+        {
+          "type": "sp_max_mult",
+          "value": 1.2
+        },
+        {
+          "type": "move_mult",
+          "value": 0.9
+        }
+      ]
+    },
+    {
+      "id": "residual",
+      "name_key": "BUFF_RESIDUAL_NAME",
+      "max_stacks": 1,
+      "effects": [
+        {
+          "type": "vehicle_speed_mult",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": "hangover",
+      "name_key": "BUFF_HANGOVER_NAME",
+      "max_stacks": 1,
+      "effects": [
+        {
+          "type": "regen_mult",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": "smoke",
+      "name_key": "BUFF_SMOKE_NAME",
+      "max_stacks": 1,
+      "effects": [
+        {
+          "type": "cadence_mult",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "lung",
+      "name_key": "BUFF_LUNG_NAME",
+      "max_stacks": 6,
+      "effects": [
+        {
+          "type": "sp_max_mult",
+          "value": 0.96
+        },
+        {
+          "type": "sprint_cost_mult",
+          "value": 1.1
+        }
+      ]
+    },
+    {
+      "id": "flask",
+      "name_key": "BUFF_FLASK_NAME",
+      "max_stacks": 1,
+      "effects": [
+        {
+          "type": "hit_mult_foot",
+          "value": 1.2
+        }
+      ]
+    },
+    {
+      "id": "flask_after",
+      "name_key": "BUFF_FLASK_AFTER_NAME",
+      "max_stacks": 1,
+      "effects": [
+        {
+          "type": "move_mult",
+          "value": 0.7
+        },
+        {
+          "type": "no_vehicle",
+          "value": 1.0
+        }
+      ]
+    }
+  ],
+  "consumables": [
+    {
+      "id": "beer",
+      "name_key": "CONS_BEER_NAME",
+      "desc_key": "CONS_BEER_DESC",
+      "cost": 4.0,
+      "max_inv": 24,
+      "instant_sp": 0.0,
+      "buffs": [
+        {
+          "buff": "beer",
+          "duration_s": 180.0
+        }
+      ],
+      "stack_rules": [
+        {
+          "count": 3,
+          "window_s": 600.0,
+          "buff": "residual",
+          "duration_s": 300.0
+        },
+        {
+          "count": 5,
+          "window_s": 600.0,
+          "buff": "hangover",
+          "duration_s": 360.0
+        }
+      ]
+    },
+    {
+      "id": "cig",
+      "name_key": "CONS_CIG_NAME",
+      "desc_key": "CONS_CIG_DESC",
+      "cost": 6.0,
+      "max_inv": 40,
+      "instant_sp": 35.0,
+      "stand_only": true,
+      "buffs": [
+        {
+          "buff": "smoke",
+          "duration_s": 90.0
+        },
+        {
+          "buff": "lung",
+          "duration_s": 1200.0
+        }
+      ]
+    },
+    {
+      "id": "flask",
+      "name_key": "CONS_FLASK_NAME",
+      "desc_key": "CONS_FLASK_DESC",
+      "cost": 15.0,
+      "max_inv": 2,
+      "instant_sp": 100.0,
+      "buffs": [
+        {
+          "buff": "flask",
+          "duration_s": 60.0
+        },
+        {
+          "buff": "flask_after",
+          "duration_s": 120.0,
+          "delay_s": 60.0
+        }
+      ]
+    },
+    {
+      "id": "beer_crate",
+      "name_key": "CONS_BEER_CRATE_NAME",
+      "desc_key": "CONS_BEER_CRATE_DESC",
+      "cost": 70.0,
+      "bundle": {
+        "item": "beer",
+        "count": 20
+      }
+    }
+  ],
+  "consumable_price_index": 3.0,
   "_world_doc": "Kompakte Welt (M5.5b Teil 3, FREIE_WELT 0d): Konzessionsgebiet mit concession_trees Bäumen (Fläche bei 70.000 Bäumen/km²). Ein Weltbaum steht für N Statistik-Bäume (Konzernstatistik, N steigt mit dem Fortschritt). rotations = Rodungen bis zum Ende (Erstrodung plus Nachwuchs-Rotationen); Nachwuchs beginnt regrow_delay (Anteil einer Rodung) hinter der Front, wächst in regrow_growth und ist ab chop_min_growth fällbar; die ersten regrow_keep_trees Bäume um das Basislager (Betriebsgelände) wachsen nie nach. tree_classes: Holzwert in Festmetern, Anteil, Preisaufschlag (Edelholz). expansion_trees: vorbereitet für die Konzessions-Erweiterung per Skill (0 = aus; folgt in M6). log_yard_piles: Holzlager am Basislager, Stapel 1..3 ab diesen Anteilen des Weltfortschritts (gefällt in der Welt / alle Rotationen).",
   "world": {
     "concession_trees": 280000,
@@ -3986,10 +4644,7 @@
     "hand_delivery_mult": 1.25,
     "overflow_price_factor": 0.5,
     "service_linger_s": 8.0,
-    "trader": [
-      6.0,
-      -3.5
-    ],
+    "trader": [6.0, -3.5],
     "trader_radius": 4.0,
     "haul_duty": [0.2, 0.15, 0.1]
   }
