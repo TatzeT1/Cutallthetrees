@@ -441,10 +441,6 @@ func use_tool() -> bool:
 			"HINT_VEHICLE_TOOL_AUTO" if v.tool == "blade" else "HINT_VEHICLE_NO_TOOL_AT_ALL", ""
 		)
 		return false
-	if not Fleet.has_tool(st, v):
-		var u: Defs.UpgradeDef = _defs().get_upgrade(v.tool_upgrade)
-		notice.emit("HINT_VEHICLE_NO_TOOL", u.name_key if u != null else "")
-		return false
 	var r: Array[Vector3] = world.rig.ray(world.rig.aim_screen_position())
 	return _use_tool_on(vm, r[0], r[1].normalized())
 

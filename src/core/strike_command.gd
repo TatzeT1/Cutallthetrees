@@ -40,13 +40,20 @@ static func run(
 	var k: Concession = s.concession()
 	# Handholz (M5.7 Teil 2): bis zum Abholservice zahlt erst der Händler.
 	var m: Economy.Modifiers = eco.modifiers(state)
-	var full0: float = eco.click_trees(state, m)
-	var pay0: float = eco.click_income(state, m)
+	# Eigenleistung (M5.8, `docs/FORTSCHRITT.md` 3.5): h des Werkzeugs bzw. Fahrzeugs, m des
+	# Charakters; zu Fuß kostet der Hieb Ausdauer und bringt Kraft-XP.
+	var cm: Character.Mods = Character.mods(defs, state, p)
+	var hit: float = Character.hit_mult(defs, p, cm)
+	var h: float = s.hit_h(p)
+	var full0: float = eco.click_trees(state, m, hit, h)
+	var pay0: float = eco.click_income(state, m, hit, h)
 	var hold: bool = HandLogCommands.deferred(defs, m, full0 / k.factor(state.felled))
-	var trees: float = eco.click(state, m, not hold)
+	var trees: float = eco.click(state, m, not hold, hit, h)
 	if trees <= 0.0:
 		r.reason = CommandResult.NOT_POSSIBLE
 		return
+	if Character.on_strike(defs, state, p, cm) & Character.EXHAUSTED_NOW:
+		events.append([GameEvent.CHARACTER, {"player": p.id, "what": "exhausted", "item": ""}])
 	# Konzernstatistik (Konzept 0d.2): ein Schlag ist trees / N Weltbäume wert (Ä).
 	var eq: float = trees / k.factor(state.felled)
 	var n0: float = p.notch
