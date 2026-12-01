@@ -72,3 +72,99 @@ func test_clumsy_ignores_some_upgrades() -> void:
 	var r: BalanceRunner.Result = _short("ungeschickt", 1800.0)
 	assert_gt(r.purchases, 0)
 	assert_gt(r.clicks, 0)
+
+
+# --- Fabrik F3 im Simulator (M5.9 Teil 1, Paket C) -------------------------------------------
+
+
+func _f3() -> BalanceFactory3:
+	return BalanceFactory3.new(BalanceRunner.new(defs, BalanceRunner.make_profile("normal")))
+
+
+func test_f3_unit_tree_and_machine_counts() -> void:
+	var f: BalanceFactory3 = _f3()
+	var t1: BalanceFactory3.Need = f.unit_tree(1)
+	assert_almost_eq(t1.logs, 0.5, 1e-9, "1 Säge-Zyklus = 1 Los = 2 Bretter")
+	assert_almost_eq(t1.cycles["saw"], 0.5, 1e-9)
+	assert_almost_eq(t1.value / t1.logs, 3.3, 1e-6, "Wert je Los: Bretter und Späne")
+	var t3: BalanceFactory3.Need = f.unit_tree(3)
+	assert_true(t3.cycles.has("lease") and t3.cycles.has("paper") and t3.cycles.has("chip"))
+	assert_gt(t3.logs, 0.9, "Lose je Pacht inkl. Brennstoffkette")
+	assert_gt(t3.power_mw, 0.0)
+	var t8: BalanceFactory3.Need = f.unit_tree(8)
+	assert_true(t8.cycles.has("future") and t8.cycles.has("species") and t8.cycles.has("seedling"))
+	assert_gt(t8.logs, 7.0, "7,8 Holzanteil je Future")
+	var counts: Dictionary[String, int] = f.target_machines(t1, 4.0)
+	assert_gt(counts["saw"], 0)
+	assert_gte(
+		f.capacity(t1, counts), 4.0 * 0.85 - 1e-9, "Kapazität mindestens Ziel mal Verhältnis"
+	)
+	assert_gt(f.plant_count(1, 30.0), 1)
+	assert_eq(f.plant_count(1, 0.0), 1)
+
+
+func test_f3_prices_scale_non_anchor_parts() -> void:
+	var f: BalanceFactory3 = _f3()
+	assert_almost_eq(f.unit_price("sawmill", 0), 56.0, 1e-9, "Maschinen am Anker unverändert")
+	assert_almost_eq(f.unit_price("intake", 0), 0.0, 1e-9, "erste Annahme gratis")
+	assert_almost_eq(f.unit_price("intake", 1), 1000.0 * BalanceFactory3.NON_ANCHOR_SCALE, 1e-9)
+	assert_almost_eq(f.unit_price("storage_s", 0), 40.0 * 0.25, 1e-9)
+
+
+func test_sim_modules_cells_and_saw_street() -> void:
+	var cells: Array[Dictionary] = SimModules.cells(defs.factory3)
+	assert_eq(cells.size(), defs.factory3.recipes.size())
+	var first: Dictionary = cells[0]
+	var recipe: String = first["recipe"]
+	var ins: Dictionary = first["in"]
+	var log_in: float = ins["log"]
+	assert_eq(recipe, "saw")
+	assert_almost_eq(log_in, 0.5, 1e-9)
+	assert_eq(SimModules.rot_of(Vector2i(1, 0)), 3)
+	assert_eq(SimModules.rot_of(Vector2i(0, 1)), 0)
+	var bad: PackedStringArray = SimModules.check_saw_street(defs.factory3)
+	assert_eq(bad.size(), 0, "Sägestraße: %s" % ", ".join(bad))
+	var ids: PackedInt32Array = []
+	var map: FactoryMap = SimModules.saw_street(defs.factory3, ids)
+	assert_eq(ids.size(), 5)
+	var net: FactoryNet = FactoryNet.build(defs.factory3, map)
+	assert_gt(net.segments.size(), 6)
+	var on_disk: String = FileAccess.get_file_as_string("res://tools/data/sim_modules.json")
+	var same: bool = on_disk.replace("\r\n", "\n") == SimModules.file_text(defs.factory3)
+	assert_true(same, "JSON aktuell")
+	var again: FactoryMap = SimModules.saw_street(defs.factory3, PackedInt32Array())
+	assert_eq(again.to_dict(), map.to_dict(), "deterministisch")
+
+
+func test_f3_short_run_builds_and_reports() -> void:
+	BalanceRunner.use_factory3 = true
+	var r: BalanceRunner.Result = _short("aktiv", 3.0 * 3600.0)
+	BalanceRunner.use_factory3 = false
+	assert_false(r.f3.is_empty(), "Kennzahlen der Fabrik")
+	var spent: float = r.f3["spend"]
+	assert_gt(spent, 0.0, "Der Bot hat gebaut")
+	assert_gt((r.f3["build_times"] as PackedFloat64Array).size(), 0)
+	assert_gt(r.factory_spend, 0.0)
+	var old: BalanceRunner.Result = _short("aktiv", 600.0)
+	assert_true(old.f3.is_empty(), "alter Werkspfad bleibt Standard")
+
+
+func test_f3_checks_w_report_warnings_only() -> void:
+	var c: BalanceChecks = BalanceChecks.new(defs)
+	var r: BalanceRunner.Result = BalanceRunner.Result.new()
+	r.profile = "normal"
+	r.total_s = 72000.0
+	r.f3 = {
+		"build_total_s": 100.0,
+		"build_times": PackedFloat64Array([1000.0, 20000.0]),
+		"level_s": PackedFloat64Array([0.0, 100.0, 200.0, 300.0, 400.0, 500.0]),
+		"share_log": [PackedFloat64Array([9000.0, 5.0, 0.1])],
+	}
+	BalanceChecksW.check(c, r)
+	assert_eq(c.fails, 0, "W-Asserts sind zunächst Warnungen")
+	assert_gt(c.warns, 0)
+	r.profile = "aktiv"
+	r.f3["overflow_share"] = 0.5
+	BalanceChecksW.check(c, r)
+	assert_eq(c.fails, 0)
+	BalanceChecksW.check(c, BalanceRunner.Result.new())

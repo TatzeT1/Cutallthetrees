@@ -72,6 +72,9 @@ const CSV_HEADER: PackedStringArray = [
 	"factory_spend",
 ]
 
+## Fabrik F3 statt des alten Werkspfads (Schalter `--factory3`, bis Paket D integriert).
+static var use_factory3: bool = false
+
 var defs: Defs
 var eco: Economy
 var sim: Simulation
@@ -81,6 +84,7 @@ var result: Result
 var hand: BalanceHand
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var conc: Concession
+var f3: BalanceFactory3 = null
 
 var _mods: Economy.Modifiers
 var _ignored: Dictionary[String, bool] = {}
@@ -245,6 +249,8 @@ class Result:
 	var crews_bought: int = 0
 	var skill_spend: float = 0.0
 	var rows: Array[PackedFloat64Array] = []
+	## Kennzahlen der Fabrik F3 ([method BalanceFactory3.finish]), leer ohne `--factory3`.
+	var f3: Dictionary = {}
 
 	func unlock_s(tier: int) -> float:
 		return unlocks[tier].t_s if tier >= 0 and tier < unlocks.size() else -1.0
@@ -283,6 +289,8 @@ func run() -> Result:
 	state = GameState.new_game(defs)
 	result = Result.new()
 	result.profile = profile.name
+	if use_factory3 and defs.factory3.enabled:
+		f3 = BalanceFactory3.new(self)
 	hand = BalanceHand.new(defs, eco, state, profile)
 	for i: int in defs.producers.size():
 		var u: Unlock = Unlock.new()
@@ -337,6 +345,10 @@ func run() -> Result:
 		result.levels_end[i] = Character.level(defs, state.host(), i, cm)
 	_close_window()
 	_sample()
+	if f3 != null:
+		f3.finish(result)
+		f3.runner = null
+		f3 = null
 	return result
 
 
@@ -345,6 +357,8 @@ func run() -> Result:
 
 ## Klicks pro Sekunde des Profils jetzt (0 im Gym, nach dem Handstart bei idle/nur Automatik).
 func _cps() -> float:
+	if f3 != null and f3.busy(state.play_time_s):
+		return 0.0
 	if (
 		profile.hand_until_p1
 		and result.first_producer_s >= 0.0
@@ -375,7 +389,11 @@ func _hand_phase() -> bool:
 ## Sitzungs-Pause (Profil „normal“): offline nach der Offline-Regel, dann nächste Sitzung.
 func _pause() -> void:
 	var cap0: float = state.capital
+	if f3 != null:
+		f3.set_offline(true)
 	sim.integrate_offline(state, profile.pause_s)
+	if f3 != null:
+		f3.set_offline(false)
 	result.auto_income += state.capital - cap0
 	_session_end = state.play_time_s + profile.session_s
 	_mods = eco.modifiers(state)
@@ -903,6 +921,8 @@ func _sample() -> void:
 
 
 func _build_factory() -> float:
+	if f3 != null:
+		return f3.step() if profile.builds else 0.0
 	if not profile.builds or not defs.factory.enabled:
 		return 0.0
 	var t: float = state.play_time_s
@@ -960,6 +980,8 @@ func _place(id: String, cost: float) -> void:
 
 
 func _track_factory(dt: float) -> void:
+	if f3 != null:
+		f3.track(dt)
 	if not defs.factory.enabled or state.refinement_level < 1:
 		return
 	result.u_top_weighted += _u_top() * dt
