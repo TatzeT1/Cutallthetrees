@@ -6,7 +6,12 @@ extends RefCounted
 
 const LUMA_PATH: String = "res://assets/textures/ground/ground_luma.png"
 
+## Tafelberge der Karte (Punkt im Manifest → Radius in m des Sandstein-Fußes) für den Boden-Shader.
+const MESA_POINTS: Dictionary[String, float] = {"tepui_main": 340.0, "tepui_far": 300.0}
+
 static var _detail: Dictionary[int, ImageTexture] = {}
+## Texturen der Blender-Karte je [TerrainMap] (Höhen, Masken, Wasser); einmal je Prozess.
+static var _map_tex: Dictionary[int, ImageTexture] = {}
 
 
 ## Detailkachel als Textur (FORMAT_RF, ohne Mipmaps; der Shader liest mit texelFetch).
@@ -28,3 +33,40 @@ static func apply(mat: ShaderMaterial, terrain: Terrain) -> void:
 		mat.set_shader_parameter(key, params[key])
 	mat.set_shader_parameter("terrain_detail", detail_texture(terrain))
 	mat.set_shader_parameter("terrain_enabled", 1.0)
+	if terrain.map != null:
+		mat.set_shader_parameter("terrain_map_tex", map_texture(terrain.map, "height"))
+	else:
+		mat.set_shader_parameter("terrain_map_on", 0.0)
+
+
+## Textur der Karte: "height" (RF), "masks" und "water" (RGBA8, mit Mipmaps für die Ferne).
+static func map_texture(map: TerrainMap, kind: String) -> ImageTexture:
+	var key: int = map.get_instance_id() * 4 + ["height", "masks", "water"].find(kind)
+	if not _map_tex.has(key):
+		var img: Image
+		match kind:
+			"masks":
+				img = map.mask_image()
+				img.generate_mipmaps()
+			"water":
+				img = map.water_image()
+				img.generate_mipmaps()
+			_:
+				img = map.height_image()
+		_map_tex[key] = ImageTexture.create_from_image(img)
+	return _map_tex[key]
+
+
+## Masken des Bodens (Fels, Schlamm, Weg, Sand; Wasser) für `forest_ground.gdshader`.
+static func apply_masks(mat: ShaderMaterial, terrain: Terrain) -> void:
+	if mat == null or terrain == null or terrain.map == null:
+		return
+	mat.set_shader_parameter("terrain_masks", map_texture(terrain.map, "masks"))
+	mat.set_shader_parameter("terrain_water_tex", map_texture(terrain.map, "water"))
+	var mesas: Array[Vector3] = []
+	for key: String in MESA_POINTS:
+		var pt: Vector3 = terrain.map.points.get(key, Vector3.ZERO)
+		mesas.append(Vector3(pt.x, pt.z, MESA_POINTS[key]))
+	while mesas.size() < 2:
+		mesas.append(Vector3(0.0, 0.0, -1.0))
+	mat.set_shader_parameter("map_mesa", mesas)

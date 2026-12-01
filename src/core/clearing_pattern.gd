@@ -30,6 +30,10 @@ extends RefCounted
 ## Der Boden-Shader (ForestRenderer) rechnet dieselbe Formel auf der GPU; alle Parameter
 ## kommen über [method shader_params] von hier.
 
+## Länge (m) einer unbegrenzten Hauptstraße im Shader (Gleitkomma statt INF).
+const SPOKE_LEN_OPEN: float = 1.0e7
+## Auslauf (m) einer Hauptstraße vor ihrem Ende.
+const SPOKE_END_FADE: float = 80.0
 ## Bäume je m² (Plan 1.3).
 const DENSITY: float = 0.07
 const SPOKES: int = 5
@@ -86,6 +90,9 @@ var target_trees: float = 0.0
 var amazon_radius: float = 0.0
 var spoke_angles: PackedFloat64Array = PackedFloat64Array()
 var branch_phases: PackedFloat64Array = PackedFloat64Array()
+## Länge (m) jeder Hauptstraße: mit der Blender-Karte endet sie vor Fluss, Lagune und Tafelberg
+## ([method TerrainMap.road_limit]); sonst unbegrenzt (INF).
+var spoke_len: PackedFloat64Array = PackedFloat64Array()
 var wave_phases: PackedFloat64Array = PackedFloat64Array()
 ## Normierung des Umrisses (Mittel von o² = 1).
 var outline_norm: float = 1.0
@@ -106,9 +113,14 @@ func _init(p_seed: int = 0, p_target: float = 3.9e11) -> void:
 	# Die Grundrichtung der Ego-Kamera (−z, θ = −90°) liegt zwischen zwei Straßen, damit aus
 	# der Höhe beide schräg im Bild liegen statt eine genau in Blickrichtung.
 	var base: float = -PI * 0.5 + PI / SPOKES + rng.randf_range(-0.12, 0.12)
+	var fixed: PackedFloat64Array = map_spokes()
 	for k: int in SPOKES:
-		spoke_angles.append(wrapf(base + TAU * k / SPOKES + rng.randf_range(-0.15, 0.15), -PI, PI))
+		var angle: float = wrapf(base + TAU * k / SPOKES + rng.randf_range(-0.15, 0.15), -PI, PI)
+		if not fixed.is_empty():
+			angle = fixed[k]
+		spoke_angles.append(angle)
 		branch_phases.append(rng.randf() * BRANCH_STEP)
+		spoke_len.append(INF if fixed.is_empty() else TerrainMap.shared().road_limit(angle))
 	for w: int in WAVES.size():
 		wave_phases.append(rng.randf() * TAU)
 	var sum: float = 0.0
@@ -123,6 +135,9 @@ func _init(p_seed: int = 0, p_target: float = 3.9e11) -> void:
 ## [method _init]); das Gelände legt danach den Nebenfluss zwischen zwei Straßen
 ## ([Tributary], Playtest-Runde 2, Paket W2).
 static func spoke_angles_for(p_seed: int) -> PackedFloat64Array:
+	var fixed: PackedFloat64Array = map_spokes()
+	if not fixed.is_empty():
+		return fixed
 	var out: PackedFloat64Array = PackedFloat64Array()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(["clearing", p_seed])
@@ -133,9 +148,22 @@ static func spoke_angles_for(p_seed: int) -> PackedFloat64Array:
 	return out
 
 
+## Winkel der Hauptstraßen aus den Straßen-Korridoren der Blender-Karte (M5.13); leer, wenn das
+## Gelände aus der Formel kommt (Tests, fehlende Karte). Deterministisch: nur Manifest und
+## Höhenkarte.
+static func map_spokes() -> PackedFloat64Array:
+	if not Terrain.use_map:
+		return PackedFloat64Array()
+	var map: TerrainMap = TerrainMap.shared()
+	if map == null:
+		return PackedFloat64Array()
+	var out: PackedFloat64Array = map.road_spokes()
+	return out if out.size() == SPOKES else PackedFloat64Array()
+
+
 ## Gemeinsame Instanz je (seed, Ziel), damit die Tabelle nur einmal entsteht.
 static func shared(p_seed: int, p_target: float) -> ClearingPattern:
-	var key: String = "%d:%s" % [p_seed, p_target]
+	var key: String = "%d:%s:%d" % [p_seed, p_target, 0 if map_spokes().is_empty() else 1]
 	if not _cache.has(key):
 		_cache[key] = ClearingPattern.new(p_seed, p_target)
 	return _cache[key]
@@ -249,12 +277,15 @@ func shader_params() -> Dictionary:
 		waves.append_array(PackedFloat32Array([WAVES[w].x, WAVES[w].y, WAVES[w].z, wave_phases[w]]))
 	var spokes: PackedFloat32Array = PackedFloat32Array()
 	var phases: PackedFloat32Array = PackedFloat32Array()
+	var lengths: PackedFloat32Array = PackedFloat32Array()
 	for k: int in SPOKES:
 		spokes.append(spoke_angles[k])
 		phases.append(branch_phases[k])
+		lengths.append(minf(spoke_len[k], SPOKE_LEN_OPEN))
 	return {
 		"amazon_radius": amazon_radius,
 		"spoke_angles": spokes,
+		"spoke_len": lengths,
 		"branch_phases": phases,
 		"outline_coef": outline_coef,
 		"outline_norm": outline_norm,
@@ -288,13 +319,19 @@ func _road_gain(r: float, theta: float, k: int) -> float:
 	var best: float = SPOKE_GAIN * exp(-lam * lam)
 	var a: float = r * cos(d)
 	var lateral: float = absf(r * sd)
+	var open: float = 1.0
+	if spoke_len[k] < SPOKE_LEN_OPEN:
+		open = 1.0 - smoothstep(spoke_len[k] - SPOKE_END_FADE, spoke_len[k], a)
+		if open <= 0.0:
+			return 0.0
+		best *= open
 	if a > 1e-6:
 		var j: float = roundf((log(a) - branch_phases[k]) / BRANCH_STEP)
 		var s: float = exp(j * BRANCH_STEP + branch_phases[k])
 		var along: float = (a - s) / (s * BRANCH_HALF_WIDTH)
 		var reach: float = 1.0 - lateral / (s * BRANCH_LENGTH)
 		if reach > 0.0:
-			best = maxf(best, BRANCH_GAIN * exp(-along * along) * reach)
+			best = maxf(best, BRANCH_GAIN * exp(-along * along) * reach * open)
 	return best
 
 

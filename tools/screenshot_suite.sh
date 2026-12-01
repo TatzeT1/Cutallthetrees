@@ -165,26 +165,28 @@ SUITE_POSES=(
   "crew_figur_fuesse|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,2.6,1.7,1,0.3"
   "crew_hang|--felled=5e5 --bought=p1:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
   "crew_widerstand|--event=blockade --felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
+  # M5.13: Orte der Blender-Karte (assets/terrain/map1/manifest.json: Lagune, Tepui-Fälle, Schlucht,
+  # Felsnadeln, Lookout-Hügel); Yaw 0 = Norden, positiv = nach links.
   # M5.5 Teil 2 (Gelände), seit M5.5b Teil 3 kompakte Welt (Seed 20261128, Orte aus
   # tools/terrain_stats.gd): Hügel, zu Fuß am Hang, See mit Ufer, glatter Fluss von oben (0c.7),
   # Fluss durch Rodung und Wald, Tafelberg, Bergkranz mit Schneegipfeln aus dem Heli, Boden zu Fuß.
-  "gelaende_huegel|--felled=5e5 --bought=p1:3 --pose=-631,642,25,136,-3"
-  "gelaende_hang_zu_fuss|--felled=5e5 --bought=p1:3 --pose=-631,642,1.7,136,-7"
-  "gelaende_see|--felled=1.5e5 --bought=p1:20,p2:6 --pose=-559,-215,1.7,0,-2"
-  "gelaende_fluss_120m|--bought=p1:3 --pose=-200,-380,120,0,-60"
+  "gelaende_huegel|--felled=5e5 --bought=p1:3 --pose=-195,520,40,180,-8"
+  "gelaende_hang_zu_fuss|--felled=5e5 --bought=p1:3 --pose=-190,560,1.7,180,-7"
+  "gelaende_see|--bought=p1:20,p2:6 --pose=193,-450,150,0,-45"
+  "gelaende_fluss_120m|--bought=p1:3 --pose=0,100,120,0,-40"
   "gelaende_fluss_rodung|--felled=2e6 --bought=p1:3 --pose=0,300,600,0,-30"
   # Paket Q (H5): vom Fuß eines Wasserfalls (Waterfalls, dritter Fall) zur Wand hinauf, damit
   # Fall, Becken und Gischt im Bild sind (vorher lag kein Wasserfall im Bild).
-  "gelaende_tafelberg_wasserfall|--felled=6e5 --bought=p1:3 --pose=765,360,6,144,10"
-  "gelaende_tafelberg_wand|--felled=6e5 --bought=p1:3 --pose=560,320,40,180,-2"
-  "gelaende_gebirge_heli|--felled=6e5 --bought=p1:3 --pose=0,-700,600,0,-6"
+  "gelaende_tafelberg_wasserfall|--bought=p1:3 --pose=600,110,30,-135,22"
+  "gelaende_tafelberg_wand|--bought=p1:3 --pose=640,140,100,-150,10"
+  "gelaende_gebirge_heli|--felled=6e5 --bought=p1:3 --pose=0,-300,600,0,-12"
   # M5.5b Teil 3 (kompakte Welt, FREIE_WELT 0d): Überblick aus dem Hubschrauber, Fluss zu Fuß,
   # Werkssiedlung, Baumklassen (gefällter Urwaldriese mit Festmetern), nachwachsende Fläche zu
   # Fuß und von oben, zweite Rotation im Nachwuchs.
   "kompakt_heli_ueberblick|--felled=3e5 --bought=p1:40,p2:20,p3:6,p4:2 --vehicle=helicopter --pose=0,700,500,0,-28"
-  "kompakt_fluss|--felled=3e5 --bought=p1:3 --pose=101,-370,6,0,-6"
-  "kompakt_siedlung|--bought=p1:3 --pose=40,110,25,180,-20"
-  "kompakt_siedlung_strasse|--bought=p1:3 --pose=-20,206,1.7,-90,0"
+  "kompakt_fluss|--felled=3e5 --bought=p1:3 --pose=100,-30,4,0,-5"
+  "kompakt_siedlung|--bought=p1:3 --pose=0,120,60,180,-25"
+  "kompakt_siedlung_strasse|--bought=p1:3 --pose=-70,206,1.7,-90,0"
   "kompakt_baumklassen|--felled=3000 --bought=p1:3 --pose=0,0,9,0,-6"
   "kompakt_nachwuchs|--felled=1e6 --bought=p1:40,p2:20,p3:6 --pose=0,-300,1.7,0,2"
   "kompakt_nachwuchs_oben|--felled=1e6 --bought=p1:40,p2:20,p3:6 --pose=0,-150,60,0,-25"
@@ -193,11 +195,11 @@ SUITE_POSES=(
   # Playtest-Runde 2, Paket W2 (Dschungel-Gelände): Nebenfluss mit Wasserfall-Set in der
   # Schlucht zu Fuß, die Schlucht mit ihren Stufen aus dem Hubschrauber, Hügelketten, Riesenbäume
   # über dem Kronendach, Karstnadel auf gerodeter Fläche.
-  "gelaende_nebenfluss_fall|--felled=3e5 --bought=p1:3 --pose=53,-782,1.7,8,6"
-  "gelaende_schlucht_heli|--felled=3e5 --bought=p1:3 --pose=40,-540,150,0,-24"
+  "gelaende_nebenfluss_fall|--felled=3e5 --bought=p1:3 --pose=-170,-690,12,31,-5"
+  "gelaende_schlucht_heli|--felled=3e5 --bought=p1:3 --pose=-230,-500,100,0,-25"
   "gelaende_huegelketten|--felled=1e6 --bought=p1:3 --pose=-150,250,160,120,-12"
   "gelaende_riesenbaum|--felled=6000 --bought=p1:3 --pose=-557,-760,70,0,-6"
-  "gelaende_karstnadel|--felled=1e6 --bought=p1:3 --pose=470,-490,30,-41,2"
+  "gelaende_karstnadel|--felled=1e6 --bought=p1:3 --pose=-500,-560,30,27,8"
   # Playtest-Runde 2, Paket W3 (Fernwelt): Blick über den Bergkranz aus 60 m und 856 m, der große
   # Fluss im Durchbruch nach außen, Bergland mit Flüssen aus dem Kleinflugzeug (1,5 und 5 km), der
   # Horizont aus 30 km und der Erdrand aus dem Orbit (dunkler Himmel, runde Erde).

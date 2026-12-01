@@ -66,7 +66,8 @@ var placed: Array[Dictionary] = []
 func build(terrain: Terrain, p_origin: WorldOrigin) -> void:
 	name = "JungleWater"
 	origin = p_origin
-	if terrain == null:
+	if terrain == null or terrain.map != null:
+		# Mit Blender-Karte gibt es den Formel-Nebenfluss nicht (Gewässer-Mesh aus der Karte: Schritt 2).
 		visible = false
 		return
 	var trib: Tributary = terrain.trib

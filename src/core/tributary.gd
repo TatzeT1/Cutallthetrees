@@ -158,12 +158,17 @@ func _find_mouth(terrain: Terrain) -> float:
 	return MOUTH_SCAN.x
 
 
+## false beim leeren Bach (Gelände mit Blender-Karte): keine Fälle, kein Bett, nichts blockiert.
+func active() -> bool:
+	return not coef.is_empty()
+
+
 func a_mouth() -> float:
-	return coef[8]
+	return 0.0 if coef.is_empty() else coef[8]
 
 
 func a_source() -> float:
-	return coef[9]
+	return 0.0 if coef.is_empty() else coef[9]
 
 
 ## Bachmitte (Welt-x/z) bei Lage [param a] entlang der Achse.
@@ -324,6 +329,8 @@ func _near_fall(a: float) -> bool:
 
 ## Wasserspiegel am Weltpunkt: im Bachbett der Spiegel des Bachs, sonst NAN.
 func water_level_at(wx: float, wz: float) -> float:
+	if coef.is_empty():
+		return NAN
 	var fr: Vector3 = frame(wx, wz)
 	if channel_along(fr.x) <= 0.0 or absf(fr.y) > fr.z + BANK + 0.5:
 		return NAN
@@ -333,6 +340,8 @@ func water_level_at(wx: float, wz: float) -> float:
 ## true, wenn (wx, wz) in der Schlucht oder im Bachbett liegt (plus [param margin] m): dort
 ## stehen keine Bäume und keine Steine.
 func blocks(wx: float, wz: float, margin: float = 0.0) -> bool:
+	if coef.is_empty():
+		return false
 	var fr: Vector3 = frame(wx, wz)
 	if fr.x < coef[8] - 40.0 - margin or fr.x > coef[9] + 140.0 + margin:
 		return false
@@ -344,6 +353,8 @@ func blocks(wx: float, wz: float, margin: float = 0.0) -> bool:
 ## Die Wasserfälle bachauf (kurze Stufen), von der Mündung an.
 func falls() -> Array[Fall]:
 	var out: Array[Fall] = []
+	if coef.is_empty():
+		return out
 	for i: int in RISERS.size():
 		var o: int = i * 3
 		if risers[o + 1] - risers[o] > FALL_LENGTH_MAX:
@@ -361,6 +372,8 @@ func falls() -> Array[Fall]:
 ## Stromschnellen (lange Stufen): je Vector2(Beginn a, Ende a).
 func rapids() -> Array[Vector2]:
 	var out: Array[Vector2] = []
+	if coef.is_empty():
+		return out
 	for i: int in RISERS.size():
 		var o: int = i * 3
 		if risers[o + 1] - risers[o] > FALL_LENGTH_MAX:
@@ -376,6 +389,8 @@ static func smax(a: float, b: float, k: float) -> float:
 
 ## Uniforms für `terrain.gdshaderinc`.
 func shader_params() -> Dictionary:
+	if coef.is_empty():
+		return {}
 	return {
 		"terrain_trib_coef": coef,
 		"terrain_trib_risers": risers,
