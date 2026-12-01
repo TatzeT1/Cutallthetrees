@@ -342,6 +342,7 @@ class FactoryDef:
 ## Liest die Werks-Abschnitte aus [param data] in [member Defs.factory] und das Handholz in
 ## [member Defs.hand_logs].
 static func parse(d: Defs, data: Dictionary) -> void:
+	DefsFactory3.parse(d, data)
 	_parse_hand_logs(d, data)
 	var f: FactoryDef = FactoryDef.new()
 	d.factory = f
@@ -559,6 +560,7 @@ static func _num_list(d: Defs, e: Dictionary, key: String, p: String) -> PackedF
 
 ## Wertebereiche und Querverweise (nach dem Parsen aller Abschnitte).
 static func validate(d: Defs) -> void:
+	DefsFactory3.validate(d)
 	_validate_hand_logs(d)
 	var f: FactoryDef = d.factory
 	if not f.enabled:

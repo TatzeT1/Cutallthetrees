@@ -4647,5 +4647,1442 @@
     "trader": [6.0, -3.5],
     "trader_radius": 4.0,
     "haul_duty": [0.2, 0.15, 0.1]
+  },
+  "factory3": {
+    "_doc": ["Schema 3 der Werksdaten (M5.9 Teil 1, Paket A, docs/HOLZWIRTSCHAFT.md 2, 3, 4, 6, 9.8): läuft parallel zum Altbestand (items, recipes, machines, power_plants, factory), geladen von src/core/defs_factory3.gd.", "Mengen sind ganzzahlig (Teile je Zyklus); cycle_s × tick_hz muss ganzzahlig sein. Holzanteil wood und Wert V (value) je Gut; value_weight ist das Wertgewicht der Formel V = wood × Stufenpreis × Gewicht (nur für die Prüfung der Rollen sale und finance, ±30 %).", "Ports in Metern relativ zur Mitte der Grundfläche (Front +Y, 1 Feld = 2 m); port_dh_cm hebt/senkt einen Port gegenüber der Bauebene (Rampe +100, Lift +500). Brücke: zwei Spuren (lanes). manifest=false: Modell fehlt noch oder weicht ab (Blender-Liste 14), kein Manifest-Abgleich.", "power_kw in kW, fuel_mws in MW·s je Teil; Kraftwerke: radius_m, ash_every (1 Asche je n Teile, 0 = keine), efficiency_pct. unlocks listet die Knoten-IDs, bis der Pfad Fabrik (Teil 3) sie liefert."],
+    "settings": {
+      "tick_hz": 10,
+      "cell_units": 240,
+      "min_gap_u": 60,
+      "chunk_cells": 32,
+      "lot_stems": 12,
+      "tag_steps_per_octave": 8,
+      "intake_buffer": 200,
+      "shift_steps": [50, 100, 150, 200, 250],
+      "shift_power_exp": 1.6,
+      "diesel_contracts": [6, 15, 30],
+      "spill_radius_m": 50,
+      "stage_price": [1, 3.25, 10.6, 34.3, 112, 363, 1180, 3830, 12400, 40500],
+      "outsourcing": [0.0, 0.7, 0.7, 0.55, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "interim_autobuild": true,
+      "build": {
+        "max_slope_cm": 50,
+        "max_slope_foundation_cm": 200,
+        "foundation_cm": 100,
+        "storey_cm": 500,
+        "max_level": 4,
+        "max_belt_path": 64
+      },
+      "limits": {
+        "parts": 12000,
+        "machines": 600,
+        "items": 40000,
+        "nodes": 1500,
+        "stations": 16,
+        "trucks": 24,
+        "trains": 4,
+        "foundations": 3000,
+        "blueprints": 32,
+        "blueprint_parts": 256
+      }
+    },
+    "unlocks": ["lumber", "chipper", "tropical", "board", "palmoil", "charcoal", "briquettes", "co2", "biomass", "pyrolysis", "minerals", "pyrogas", "offsets", "futures", "belt_mk2", "belt_mk3", "belt_mk4", "splitter_overflow", "sorter", "storage_l", "trucks", "rail", "power_node", "diesel_1", "megablock", "harbor", "fake_solar", "oxygen", "foundation"],
+    "belts": [
+      {
+        "mk": 1,
+        "speed_u": 6,
+        "unlock": "lumber"
+      },
+      {
+        "mk": 2,
+        "speed_u": 12,
+        "unlock": "belt_mk2"
+      },
+      {
+        "mk": 3,
+        "speed_u": 24,
+        "unlock": "belt_mk3"
+      },
+      {
+        "mk": 4,
+        "speed_u": 48,
+        "unlock": "belt_mk4"
+      }
+    ],
+    "markets": [
+      {
+        "id": "trader",
+        "finance_factor": 0.5,
+        "takes_log": true
+      },
+      {
+        "id": "harbor",
+        "finance_factor": 1.0,
+        "takes_log": false,
+        "unlock": "harbor"
+      }
+    ],
+    "items": [
+      {
+        "id": "log",
+        "stage": 0,
+        "wood": 1.0,
+        "value": 0.0,
+        "role": "raw",
+        "fuel_mws": 150,
+        "model": "goods/good_log"
+      },
+      {
+        "id": "debarked",
+        "stage": 0,
+        "wood": 0.9,
+        "value": 1.0,
+        "role": "intermediate",
+        "model": "goods/good_debarked"
+      },
+      {
+        "id": "bark",
+        "stage": 0,
+        "wood": 0.1,
+        "value": 0.2,
+        "role": "intermediate",
+        "fuel_mws": 40,
+        "model": "goods/good_bark"
+      },
+      {
+        "id": "chips",
+        "stage": 0,
+        "wood": 0.25,
+        "value": 0.25,
+        "role": "intermediate",
+        "fuel_mws": 40,
+        "model": "goods/good_chips"
+      },
+      {
+        "id": "planks",
+        "stage": 1,
+        "wood": 0.3,
+        "value": 1.4,
+        "value_weight": 1.44,
+        "role": "sale",
+        "model": "goods/good_planks"
+      },
+      {
+        "id": "glue",
+        "stage": 1,
+        "wood": 0.1,
+        "value": 0.5,
+        "value_weight": 1.5,
+        "role": "intermediate",
+        "model": "goods/good_glue"
+      },
+      {
+        "id": "chair",
+        "stage": 1,
+        "wood": 0.7,
+        "value": 3.0,
+        "value_weight": 1.32,
+        "role": "sale",
+        "model": "goods/good_furniture_chair"
+      },
+      {
+        "id": "table",
+        "stage": 1,
+        "wood": 1.3,
+        "value": 6.0,
+        "value_weight": 1.42,
+        "role": "sale",
+        "model": "goods/good_furniture_table"
+      },
+      {
+        "id": "cabinet",
+        "stage": 1,
+        "wood": 2.1,
+        "value": 10.0,
+        "value_weight": 1.47,
+        "role": "sale",
+        "model": "goods/good_furniture_cabinet"
+      },
+      {
+        "id": "case",
+        "stage": 1,
+        "wood": 1.1,
+        "value": 5.0,
+        "value_weight": 1.4,
+        "role": "intermediate",
+        "model": "goods/good_case",
+        "manifest": false
+      },
+      {
+        "id": "fine_chair",
+        "stage": 2,
+        "wood": 0.7,
+        "value": 7.4,
+        "role": "sale",
+        "model": "goods/good_fine_furniture"
+      },
+      {
+        "id": "fine_table",
+        "stage": 2,
+        "wood": 1.3,
+        "value": 13.8,
+        "role": "sale",
+        "model": "goods/good_fine_furniture"
+      },
+      {
+        "id": "fine_cabinet",
+        "stage": 2,
+        "wood": 2.1,
+        "value": 26.0,
+        "role": "sale",
+        "model": "goods/good_fine_furniture"
+      },
+      {
+        "id": "fine_case",
+        "stage": 2,
+        "wood": 1.1,
+        "value": 12.0,
+        "role": "intermediate",
+        "model": "goods/good_fine_case",
+        "manifest": false
+      },
+      {
+        "id": "board",
+        "stage": 2,
+        "wood": 0.55,
+        "value": 2.5,
+        "role": "intermediate",
+        "model": "goods/good_particleboard",
+        "manifest": false
+      },
+      {
+        "id": "flatpack",
+        "stage": 2,
+        "wood": 1.65,
+        "value": 14.0,
+        "role": "sale",
+        "model": "goods/good_flatpack",
+        "manifest": false
+      },
+      {
+        "id": "paper",
+        "stage": 3,
+        "wood": 0.5,
+        "value": 7.0,
+        "role": "intermediate",
+        "model": "goods/good_paper"
+      },
+      {
+        "id": "lease",
+        "stage": 3,
+        "wood": 1.0,
+        "value": 34.0,
+        "role": "sale",
+        "model": "goods/good_securities"
+      },
+      {
+        "id": "charcoal",
+        "stage": 3,
+        "wood": 0.5,
+        "value": 2.0,
+        "role": "intermediate",
+        "fuel_mws": 300,
+        "model": "goods/good_charcoal"
+      },
+      {
+        "id": "ash",
+        "stage": 3,
+        "wood": 0.5,
+        "value": 0.1,
+        "role": "intermediate",
+        "model": "goods/good_ash"
+      },
+      {
+        "id": "briquettes",
+        "stage": 4,
+        "wood": 0.55,
+        "value": 3.0,
+        "role": "fuel",
+        "fuel_mws": 450,
+        "model": "goods/good_briquettes"
+      },
+      {
+        "id": "co2cert",
+        "stage": 4,
+        "wood": 1.5,
+        "value": 168.0,
+        "role": "finance",
+        "model": "goods/good_binder_co2",
+        "manifest": false
+      },
+      {
+        "id": "pellets",
+        "stage": 5,
+        "wood": 0.175,
+        "value": 3.0,
+        "role": "intermediate",
+        "fuel_mws": 120,
+        "model": "goods/good_pellets"
+      },
+      {
+        "id": "biomass",
+        "stage": 5,
+        "wood": 1.85,
+        "value": 670.0,
+        "role": "finance",
+        "model": "goods/good_biomass_deriv",
+        "manifest": false
+      },
+      {
+        "id": "wood_oil",
+        "stage": 5,
+        "wood": 0.75,
+        "value": 6.0,
+        "role": "fuel",
+        "fuel_mws": 900,
+        "model": "goods/good_wood_oil"
+      },
+      {
+        "id": "raw_gas",
+        "stage": 5,
+        "wood": 0.25,
+        "value": 0.0,
+        "role": "intermediate",
+        "model": "goods/good_gas_bottles"
+      },
+      {
+        "id": "pyrogas",
+        "stage": 6,
+        "wood": 0.25,
+        "value": 4.0,
+        "role": "fuel",
+        "fuel_mws": 600,
+        "model": "goods/good_gas_bottles"
+      },
+      {
+        "id": "mining_right",
+        "stage": 6,
+        "wood": 2.35,
+        "value": 2770.0,
+        "role": "finance",
+        "model": "goods/good_mining_deed",
+        "manifest": false
+      },
+      {
+        "id": "seedling",
+        "stage": 7,
+        "wood": 0.5,
+        "value": 20.0,
+        "role": "intermediate",
+        "model": "goods/good_seedling"
+      },
+      {
+        "id": "species_pt",
+        "stage": 7,
+        "wood": 3.35,
+        "value": 12800.0,
+        "role": "finance",
+        "model": "goods/good_species_crate",
+        "manifest": false
+      },
+      {
+        "id": "future",
+        "stage": 8,
+        "wood": 7.8,
+        "value": 97000.0,
+        "role": "finance",
+        "model": "goods/good_future"
+      }
+    ],
+    "recipes": [
+      {
+        "id": "saw",
+        "machine": "sawmill",
+        "cycle_s": 2.0,
+        "in": {
+          "log": 1
+        },
+        "out": {
+          "planks": 2
+        },
+        "side": {
+          "chips": 2
+        },
+        "side_sink": "spill",
+        "unlock": "lumber"
+      },
+      {
+        "id": "saw_round",
+        "machine": "sawmill",
+        "cycle_s": 2.0,
+        "in": {
+          "debarked": 1
+        },
+        "out": {
+          "planks": 3
+        },
+        "side": {
+          "chips": 1
+        },
+        "side_sink": "spill",
+        "unlock": "tropical"
+      },
+      {
+        "id": "chip",
+        "machine": "chipper",
+        "cycle_s": 2.0,
+        "in": {
+          "log": 1
+        },
+        "out": {
+          "chips": 4
+        },
+        "unlock": "chipper"
+      },
+      {
+        "id": "debark",
+        "machine": "debarker",
+        "cycle_s": 1.0,
+        "in": {
+          "log": 1
+        },
+        "out": {
+          "debarked": 1
+        },
+        "side": {
+          "bark": 1
+        },
+        "side_sink": "spill",
+        "unlock": "tropical"
+      },
+      {
+        "id": "glue",
+        "machine": "glue_kitchen",
+        "cycle_s": 2.0,
+        "in": {
+          "bark": 1
+        },
+        "out": {
+          "glue": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "chair",
+        "machine": "carpentry",
+        "cycle_s": 4.0,
+        "in": {
+          "planks": 2,
+          "glue": 1
+        },
+        "out": {
+          "chair": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "table",
+        "machine": "carpentry",
+        "cycle_s": 6.0,
+        "in": {
+          "planks": 4,
+          "glue": 1
+        },
+        "out": {
+          "table": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "cabinet",
+        "machine": "carpentry",
+        "cycle_s": 12.0,
+        "in": {
+          "planks": 6,
+          "glue": 3
+        },
+        "out": {
+          "cabinet": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "case",
+        "machine": "carpentry",
+        "cycle_s": 6.0,
+        "in": {
+          "planks": 3,
+          "glue": 2
+        },
+        "out": {
+          "case": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "flatpack",
+        "machine": "carpentry",
+        "cycle_s": 4.0,
+        "in": {
+          "board": 3
+        },
+        "out": {
+          "flatpack": 1
+        },
+        "unlock": "board"
+      },
+      {
+        "id": "board",
+        "machine": "board_press",
+        "cycle_s": 4.0,
+        "in": {
+          "chips": 4,
+          "glue": 1
+        },
+        "out": {
+          "board": 2
+        },
+        "unlock": "board"
+      },
+      {
+        "id": "lacquer_chair",
+        "machine": "paint",
+        "cycle_s": 3.0,
+        "in": {
+          "chair": 1
+        },
+        "out": {
+          "fine_chair": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "lacquer_table",
+        "machine": "paint",
+        "cycle_s": 3.0,
+        "in": {
+          "table": 1
+        },
+        "out": {
+          "fine_table": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "lacquer_cabinet",
+        "machine": "paint",
+        "cycle_s": 3.0,
+        "in": {
+          "cabinet": 1
+        },
+        "out": {
+          "fine_cabinet": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "lacquer_case",
+        "machine": "paint",
+        "cycle_s": 3.0,
+        "in": {
+          "case": 1
+        },
+        "out": {
+          "fine_case": 1
+        },
+        "unlock": "tropical"
+      },
+      {
+        "id": "paper",
+        "machine": "pulp",
+        "cycle_s": 2.0,
+        "in": {
+          "chips": 2
+        },
+        "out": {
+          "paper": 1
+        },
+        "unlock": "palmoil"
+      },
+      {
+        "id": "lease",
+        "machine": "print",
+        "cycle_s": 4.0,
+        "in": {
+          "paper": 2
+        },
+        "out": {
+          "lease": 1
+        },
+        "unlock": "palmoil"
+      },
+      {
+        "id": "kiln",
+        "machine": "charcoal_kiln",
+        "cycle_s": 6.0,
+        "in": {
+          "chips": 6
+        },
+        "out": {
+          "charcoal": 2
+        },
+        "side": {
+          "ash": 1
+        },
+        "side_sink": "spill",
+        "unlock": "charcoal"
+      },
+      {
+        "id": "kiln_bark",
+        "machine": "charcoal_kiln",
+        "cycle_s": 6.0,
+        "in": {
+          "bark": 6
+        },
+        "out": {
+          "charcoal": 2
+        },
+        "side": {
+          "ash": 1
+        },
+        "side_sink": "spill",
+        "unlock": "charcoal"
+      },
+      {
+        "id": "kiln_log",
+        "machine": "charcoal_kiln",
+        "cycle_s": 6.0,
+        "in": {
+          "log": 2
+        },
+        "out": {
+          "charcoal": 3
+        },
+        "side": {
+          "ash": 1
+        },
+        "side_sink": "spill",
+        "unlock": "charcoal"
+      },
+      {
+        "id": "co2",
+        "machine": "print",
+        "cycle_s": 4.0,
+        "in": {
+          "lease": 1,
+          "ash": 1
+        },
+        "out": {
+          "co2cert": 1
+        },
+        "unlock": "co2"
+      },
+      {
+        "id": "briquette",
+        "machine": "briquette_press",
+        "cycle_s": 3.0,
+        "in": {
+          "charcoal": 2,
+          "chips": 1
+        },
+        "out": {
+          "briquettes": 2
+        },
+        "unlock": "briquettes"
+      },
+      {
+        "id": "pellet",
+        "machine": "pellet",
+        "cycle_s": 2.0,
+        "in": {
+          "bark": 1,
+          "chips": 1
+        },
+        "out": {
+          "pellets": 2
+        },
+        "unlock": "biomass"
+      },
+      {
+        "id": "biomass",
+        "machine": "print",
+        "cycle_s": 6.0,
+        "in": {
+          "co2cert": 1,
+          "pellets": 2
+        },
+        "out": {
+          "biomass": 1
+        },
+        "unlock": "biomass"
+      },
+      {
+        "id": "pyro",
+        "machine": "pyrolysis_plant",
+        "cycle_s": 4.0,
+        "in": {
+          "charcoal": 2
+        },
+        "out": {
+          "wood_oil": 1
+        },
+        "side": {
+          "raw_gas": 1
+        },
+        "side_sink": "flare",
+        "unlock": "pyrolysis"
+      },
+      {
+        "id": "pyro_chips",
+        "machine": "pyrolysis_plant",
+        "cycle_s": 4.0,
+        "in": {
+          "chips": 8
+        },
+        "out": {
+          "wood_oil": 1
+        },
+        "side": {
+          "raw_gas": 1
+        },
+        "side_sink": "flare",
+        "unlock": "pyrolysis"
+      },
+      {
+        "id": "gas_clean",
+        "machine": "gas_holder",
+        "cycle_s": 2.0,
+        "in": {
+          "raw_gas": 1
+        },
+        "out": {
+          "pyrogas": 1
+        },
+        "unlock": "pyrogas"
+      },
+      {
+        "id": "mining",
+        "machine": "print",
+        "cycle_s": 6.0,
+        "in": {
+          "biomass": 1,
+          "charcoal": 1
+        },
+        "out": {
+          "mining_right": 1
+        },
+        "unlock": "minerals"
+      },
+      {
+        "id": "seedling",
+        "machine": "nursery",
+        "cycle_s": 3.0,
+        "in": {
+          "chips": 2
+        },
+        "out": {
+          "seedling": 1
+        },
+        "unlock": "offsets"
+      },
+      {
+        "id": "species",
+        "machine": "print",
+        "cycle_s": 6.0,
+        "in": {
+          "mining_right": 1,
+          "seedling": 2
+        },
+        "out": {
+          "species_pt": 1
+        },
+        "unlock": "offsets"
+      },
+      {
+        "id": "future",
+        "machine": "bourse",
+        "cycle_s": 8.0,
+        "in": {
+          "species_pt": 2,
+          "fine_case": 1
+        },
+        "out": {
+          "future": 1
+        },
+        "unlock": "futures"
+      }
+    ],
+    "parts": [
+      {
+        "id": "belt",
+        "kind": "belt",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [0, 1]
+        },
+        "unlock": "lumber",
+        "model": "factory/belt_straight",
+        "lanes": [["in", "out_main"]],
+        "len_u": 240,
+        "base_cost": 1.0,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "belt_curve_r",
+        "kind": "belt",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [1, 0]
+        },
+        "unlock": "lumber",
+        "model": "factory/belt_curve",
+        "lanes": [["in", "out_main"]],
+        "len_u": 240,
+        "base_cost": 1.0,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "belt_curve_l",
+        "kind": "belt",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [-1, 0]
+        },
+        "unlock": "lumber",
+        "model": "factory/belt_curve",
+        "lanes": [["in", "out_main"]],
+        "len_u": 240,
+        "base_cost": 1.0,
+        "cost_growth": 1.0,
+        "manifest": false
+      },
+      {
+        "id": "belt_ramp",
+        "kind": "belt",
+        "size": [1, 2],
+        "ports": {
+          "in": [0, -2],
+          "out_main": [0, 2]
+        },
+        "unlock": "lumber",
+        "model": "factory/belt_ramp",
+        "lanes": [["in", "out_main"]],
+        "len_u": 480,
+        "base_cost": 2.0,
+        "cost_growth": 1.0,
+        "port_dh_cm": {
+          "out_main": 100
+        }
+      },
+      {
+        "id": "belt_ramp_down",
+        "kind": "belt",
+        "size": [1, 2],
+        "ports": {
+          "in": [0, -2],
+          "out_main": [0, 2]
+        },
+        "unlock": "lumber",
+        "model": "factory/belt_ramp",
+        "lanes": [["in", "out_main"]],
+        "len_u": 480,
+        "base_cost": 2.0,
+        "cost_growth": 1.0,
+        "port_dh_cm": {
+          "in": 100
+        },
+        "manifest": false
+      },
+      {
+        "id": "belt_lift",
+        "kind": "belt",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [0, 1]
+        },
+        "unlock": "lumber",
+        "model": "factory/belt_lift",
+        "lanes": [["in", "out_main"]],
+        "len_u": 600,
+        "base_cost": 20.0,
+        "cost_growth": 1.0,
+        "levels": 2,
+        "port_dh_cm": {
+          "out_main": 500
+        }
+      },
+      {
+        "id": "belt_lift_down",
+        "kind": "belt",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [0, 1]
+        },
+        "unlock": "lumber",
+        "model": "factory/belt_lift",
+        "lanes": [["in", "out_main"]],
+        "len_u": 600,
+        "base_cost": 20.0,
+        "cost_growth": 1.0,
+        "levels": 2,
+        "port_dh_cm": {
+          "in": 500
+        },
+        "manifest": false
+      },
+      {
+        "id": "bridge",
+        "kind": "belt",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [0, 1],
+          "in_upper": [-1, 0],
+          "out_upper": [1, 0]
+        },
+        "unlock": "lumber",
+        "model": "factory/bridge",
+        "lanes": [["in", "out_main"], ["in_upper", "out_upper"]],
+        "len_u": 240,
+        "base_cost": 4.0,
+        "cost_growth": 1.0,
+        "port_dh_cm": {
+          "in_upper": 100,
+          "out_upper": 100
+        }
+      },
+      {
+        "id": "splitter",
+        "kind": "splitter",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [0, 1],
+          "out_left": [-1, 0],
+          "out_side": [1, 0]
+        },
+        "unlock": "lumber",
+        "model": "factory/splitter",
+        "group": "nodes",
+        "base_cost": 5.0,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "merger",
+        "kind": "merger",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "in_left": [-1, 0],
+          "in_side": [1, 0],
+          "out_main": [0, 1]
+        },
+        "unlock": "lumber",
+        "model": "factory/merger",
+        "group": "nodes",
+        "base_cost": 5.0,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "splitter_overflow",
+        "kind": "overflow",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [0, 1],
+          "out_left": [-1, 0],
+          "out_side": [1, 0]
+        },
+        "unlock": "splitter_overflow",
+        "model": "factory/splitter_overflow",
+        "group": "nodes",
+        "base_cost": 500.0,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "sorter",
+        "kind": "sorter",
+        "size": [1, 1],
+        "ports": {
+          "in": [0, -1],
+          "out_main": [0, 1],
+          "out_left": [-1, 0],
+          "out_side": [1, 0]
+        },
+        "unlock": "sorter",
+        "model": "factory/splitter",
+        "group": "nodes",
+        "base_cost": 5000.0,
+        "cost_growth": 1.0,
+        "manifest": false
+      },
+      {
+        "id": "intake",
+        "kind": "intake",
+        "size": [2, 2],
+        "ports": {
+          "out_main": [-1, 2],
+          "out_left": [-2, 1],
+          "out_side": [2, 1]
+        },
+        "unlock": "lumber",
+        "model": "factory/intake",
+        "group": "nodes",
+        "base_cost": 1000.0,
+        "cost_growth": 1.5,
+        "free_first": true,
+        "buffer": 200
+      },
+      {
+        "id": "storage_s",
+        "kind": "storage",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2]
+        },
+        "unlock": "lumber",
+        "model": "factory/storage_box",
+        "group": "nodes",
+        "base_cost": 40.0,
+        "cost_growth": 1.0,
+        "stacks": 24,
+        "stack_size": 50,
+        "manifest": false
+      },
+      {
+        "id": "storage_l",
+        "kind": "storage",
+        "size": [4, 4],
+        "ports": {
+          "in": [-1, -4],
+          "in_2": [-4, -1],
+          "out_main": [-1, 4],
+          "out_side": [4, -1]
+        },
+        "unlock": "storage_l",
+        "model": "factory/storage_hall",
+        "group": "nodes",
+        "base_cost": 20000.0,
+        "cost_growth": 1.0,
+        "stacks": 96,
+        "stack_size": 100,
+        "manifest": false
+      },
+      {
+        "id": "truck_station",
+        "kind": "station",
+        "size": [3, 2],
+        "ports": {
+          "in": [0, -2],
+          "out_main": [0, 2]
+        },
+        "unlock": "trucks",
+        "model": "factory/truck_station",
+        "group": "stations",
+        "base_cost": 1500.0,
+        "cost_growth": 1.0,
+        "buffer": 96,
+        "manifest": false
+      },
+      {
+        "id": "power_node",
+        "kind": "node",
+        "size": [1, 1],
+        "ports": {},
+        "unlock": "power_node",
+        "model": "power/transformer_box",
+        "base_cost": 2000.0,
+        "cost_growth": 1.0,
+        "radius_m": 30
+      },
+      {
+        "id": "fuel_bunker",
+        "kind": "tank",
+        "size": [2, 2],
+        "ports": {},
+        "unlock": "diesel_1",
+        "model": "power/fuel_bunker",
+        "base_cost": 500.0,
+        "cost_growth": 1.25
+      },
+      {
+        "id": "foundation",
+        "kind": "foundation",
+        "size": [2, 2],
+        "ports": {},
+        "unlock": "foundation",
+        "model": "factory/foundation",
+        "group": "foundations",
+        "base_cost": 10.0,
+        "cost_growth": 1.0,
+        "manifest": false
+      },
+      {
+        "id": "sawmill",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2],
+          "out_side": [2, 1]
+        },
+        "unlock": "lumber",
+        "model": "factory/sawmill",
+        "group": "machines",
+        "power_kw": 5000,
+        "base_cost": 56.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "chipper",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2]
+        },
+        "unlock": "chipper",
+        "model": "factory/chipper",
+        "group": "machines",
+        "power_kw": 8000,
+        "base_cost": 31000.0,
+        "cost_growth": 1.04,
+        "manifest": false
+      },
+      {
+        "id": "debarker",
+        "kind": "machine",
+        "size": [1, 2],
+        "ports": {
+          "in": [0, -2],
+          "out_main": [0, 2],
+          "out_side": [1, 1]
+        },
+        "unlock": "tropical",
+        "model": "factory/debarker",
+        "group": "machines",
+        "power_kw": 4000,
+        "base_cost": 1870.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "glue_kitchen",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2]
+        },
+        "unlock": "tropical",
+        "model": "factory/glue_kitchen",
+        "group": "machines",
+        "power_kw": 6000,
+        "base_cost": 1870.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "carpentry",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "in_2": [-2, -1],
+          "out_main": [-1, 2]
+        },
+        "unlock": "tropical",
+        "model": "factory/carpentry",
+        "group": "machines",
+        "power_kw": 6000,
+        "base_cost": 1870.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "paint",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2]
+        },
+        "unlock": "tropical",
+        "model": "factory/paint",
+        "group": "machines",
+        "power_kw": 8000,
+        "base_cost": 1870.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "board_press",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "in_2": [-2, -1],
+          "out_main": [-1, 2]
+        },
+        "unlock": "board",
+        "model": "factory/board_press",
+        "group": "machines",
+        "power_kw": 10000,
+        "base_cost": 4500.0,
+        "cost_growth": 1.04,
+        "manifest": false
+      },
+      {
+        "id": "pulp",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2]
+        },
+        "unlock": "palmoil",
+        "model": "factory/pulp",
+        "group": "machines",
+        "power_kw": 20000,
+        "base_cost": 31200.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "print",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "in_2": [-2, -1],
+          "out_main": [-1, 2]
+        },
+        "unlock": "palmoil",
+        "model": "factory/print",
+        "group": "machines",
+        "power_kw": 10000,
+        "base_cost": 31200.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "charcoal_kiln",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2],
+          "out_side": [2, 1]
+        },
+        "unlock": "charcoal",
+        "model": "power/charcoal_kiln",
+        "group": "machines",
+        "power_kw": 2000,
+        "base_cost": 31200.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "briquette_press",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "in_2": [-2, -1],
+          "out_main": [-1, 2]
+        },
+        "unlock": "briquettes",
+        "model": "power/briquette_press",
+        "group": "machines",
+        "power_kw": 6000,
+        "base_cost": 390000.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "pellet",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "in_2": [-2, -1],
+          "out_main": [-1, 2]
+        },
+        "unlock": "biomass",
+        "model": "factory/pellet",
+        "group": "machines",
+        "power_kw": 15000,
+        "base_cost": 53000000.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "pyrolysis_plant",
+        "kind": "machine",
+        "size": [3, 3],
+        "ports": {
+          "in": [0, -3],
+          "out_main": [0, 3],
+          "out_side": [3, 0]
+        },
+        "unlock": "pyrolysis",
+        "model": "power/pyrolysis_plant",
+        "group": "machines",
+        "power_kw": 20000,
+        "base_cost": 53000000.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "gas_holder",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2]
+        },
+        "unlock": "pyrogas",
+        "model": "power/gas_holder",
+        "group": "machines",
+        "power_kw": 2000,
+        "base_cost": 850000000.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "nursery",
+        "kind": "machine",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_main": [-1, 2]
+        },
+        "unlock": "offsets",
+        "model": "factory/nursery",
+        "group": "machines",
+        "power_kw": 6000,
+        "base_cost": 63000000000.0,
+        "cost_growth": 1.04
+      },
+      {
+        "id": "bourse",
+        "kind": "machine",
+        "size": [3, 3],
+        "ports": {
+          "in": [0, -3],
+          "in_2": [-3, 0],
+          "out_main": [0, 3]
+        },
+        "unlock": "futures",
+        "model": "factory/bourse",
+        "group": "machines",
+        "power_kw": 150000,
+        "base_cost": 13900000000000.0,
+        "cost_growth": 1.04,
+        "manifest": false
+      },
+      {
+        "id": "power_wood",
+        "kind": "plant",
+        "size": [2, 2],
+        "ports": {
+          "in": [-1, -2],
+          "out_side": [2, -1]
+        },
+        "unlock": "lumber",
+        "model": "power/power_wood",
+        "group": "machines",
+        "power_kw": 20000,
+        "radius_m": 40,
+        "fuels": ["chips", "bark", "pellets", "log"],
+        "ash_every": 10,
+        "base_cost": 40.0,
+        "cost_growth": 1.08
+      },
+      {
+        "id": "power_diesel",
+        "kind": "plant",
+        "size": [1, 2],
+        "ports": {},
+        "unlock": "diesel_1",
+        "model": "power/power_diesel",
+        "group": "machines",
+        "power_kw": 30000,
+        "radius_m": 60,
+        "fuels": [],
+        "ash_every": 0,
+        "base_cost": 3000.0,
+        "cost_growth": 1.08,
+        "diesel": true
+      },
+      {
+        "id": "power_coal",
+        "kind": "plant",
+        "size": [4, 3],
+        "ports": {
+          "in": [-1, -3],
+          "out_side": [4, 0]
+        },
+        "unlock": "charcoal",
+        "model": "power/power_coal",
+        "group": "machines",
+        "power_kw": 150000,
+        "radius_m": 120,
+        "fuels": ["charcoal", "briquettes"],
+        "ash_every": 5,
+        "base_cost": 52000.0,
+        "cost_growth": 1.08,
+        "manifest": false
+      },
+      {
+        "id": "power_oil",
+        "kind": "plant",
+        "size": [4, 3],
+        "ports": {
+          "in": [-1, -3]
+        },
+        "unlock": "pyrolysis",
+        "model": "power/power_oil",
+        "group": "machines",
+        "power_kw": 250000,
+        "radius_m": 150,
+        "fuels": ["wood_oil"],
+        "ash_every": 0,
+        "base_cost": 53000000.0,
+        "cost_growth": 1.08
+      },
+      {
+        "id": "power_gas",
+        "kind": "plant",
+        "size": [3, 3],
+        "ports": {
+          "in": [0, -3]
+        },
+        "unlock": "pyrogas",
+        "model": "power/power_gas",
+        "group": "machines",
+        "power_kw": 300000,
+        "radius_m": 150,
+        "fuels": ["pyrogas"],
+        "ash_every": 0,
+        "base_cost": 570000000.0,
+        "cost_growth": 1.08
+      },
+      {
+        "id": "power_megablock",
+        "kind": "plant",
+        "size": [6, 5],
+        "ports": {
+          "in": [-1, -5],
+          "out_side": [6, -2]
+        },
+        "unlock": "megablock",
+        "model": "power/power_megablock",
+        "group": "machines",
+        "power_kw": 1500000,
+        "radius_m": 400,
+        "fuels": ["briquettes", "charcoal"],
+        "ash_every": 4,
+        "base_cost": 53000000000.0,
+        "cost_growth": 1.08,
+        "efficiency_pct": 150,
+        "manifest": false
+      }
+    ]
   }
 }
