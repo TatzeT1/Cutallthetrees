@@ -6,7 +6,7 @@ extends RefCounted
 ## Passung „Blick von der Gipfelhöhe ↔ Stufenfläche“ und das Feldbüro mit Hysterese.
 ##
 ## Die Wirtschaft bleibt unangetastet: Fahrzeuge kosten nur Kapital und bringen keinen
-## Multiplikator; ihre Werkzeuge sind die vorhandenen Klick-Upgrades (`tool_upgrade`).
+## Multiplikator; ihre Werkzeuge arbeiten ab Kauf mit eigenem h (`tool_trees`, M5.8).
 
 ## Zu Fuß (Konzept 2.2): Reisetempo ohne Fahrzeug = Sprint.
 const WALK_SPEED: float = PlayerMotion.SPRINT_SPEED
@@ -66,10 +66,11 @@ static func on_base_pad(wx: float, wz: float, margin: float = 0.0) -> bool:
 	)
 
 
-## true, wenn das Fahrzeug [param id] freigeschaltet ist (Produzent gekauft).
+## true, wenn das Fahrzeug [param id] freigeschaltet ist (M5.8: voriges Fahrzeug der Reihe im
+## Besitz; Gate Vorgänger + Preis, `docs/FORTSCHRITT.md` 2).
 static func is_unlocked(defs: Defs, state: GameState, id: String) -> bool:
 	var v: DefsVehicles.VehicleDef = defs.get_vehicle(id)
-	return v != null and state.get_bought(v.req_producer) >= maxi(v.req_count, 1)
+	return v != null and (v.req == "" or owns(state, v.req))
 
 
 static func owns(state: GameState, id: String) -> bool:
@@ -222,15 +223,16 @@ static func approach_time(defs: Defs, state: GameState) -> float:
 	return front_radius(defs, state.felled) / fastest_speed(defs, state.fleet_owned)
 
 
-## true, wenn das Werkzeug des Fahrzeugs arbeitet (Klick-Upgrade gekauft).
+## true, wenn das Fahrzeug ein Werkzeug hat (M5.8: arbeitet ab Kauf). [param state] bleibt für
+## die Aufrufer der Welt erhalten.
 static func has_tool(state: GameState, v: DefsVehicles.VehicleDef) -> bool:
-	return v.tool != "none" and v.tool_upgrade != "" and state.has_upgrade(v.tool_upgrade)
+	return state != null and v.tool != "none" and v.tool_trees > 0.0
 
 
-## Stufe (Index in zoom_stages), deren Fläche zu einem Fahrzeug passt: die Stufe seines
-## freischaltenden Produzenten (P5 → Stufe 5).
+## Stufe (Index in zoom_stages), deren Fläche zu einem Fahrzeug passt: seine Stelle in der
+## Fahrzeug-Reihe + 1 (Pick-up → 1, Hubschrauber → 4, wie vor M5.8 die Stufe des Produzenten).
 static func stage_index(defs: Defs, v: DefsVehicles.VehicleDef) -> int:
-	return clampi(defs.producer_index(v.req_producer), 0, defs.zoom_stages.size() - 1)
+	return clampi(defs.vehicles.find(v) + 1, 0, defs.zoom_stages.size() - 1)
 
 
 ## Neigung (Grad, negativ = nach unten), bei der die Fläche der Stufe mit [param trees]

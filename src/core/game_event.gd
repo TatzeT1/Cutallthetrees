@@ -53,6 +53,10 @@ const FACTORY: String = "factory"
 ## Handholz (M5.7 Teil 2): Spieler, Vorgang (pickup, drop, truck, sell, service, overflow), Stämme
 ## und Erlös ($).
 const HAND_LOGS: String = "hand_logs"
+## Charakter (M5.8 Teil B1): player, what (exhausted, gym, gym_stop, consume), item.
+const CHARACTER: String = "character"
+## Titel (Konzernstufe) gestiegen: rank, key (Ticker-Meldung).
+const RANK: String = "rank"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -77,6 +81,8 @@ const TYPES: PackedStringArray = [
 	FORESTRY,
 	FACTORY,
 	HAND_LOGS,
+	CHARACTER,
+	RANK,
 ]
 
 
