@@ -1019,7 +1019,6 @@ MERCHANT_CAT_CONSUMABLE,Verbrauch,Consumables
 MERCHANT_REQ,Erst: %s,Requires: %s
 MERCHANT_STOCK,Bestand: %d von %d,In stock: %d of %d
 MERCHANT_RANK,Firmierung: %s,Registered as: %s
-MERCHANT_CHAR,Ausdauer %s/%s · Kraft %d · Ausdauer %d · Tempo %d,Stamina %s/%s · Strength %d · Endurance %d · Speed %d
 SHOP_FX_GARDENER_ACCESS,Gärtner anstellbar%s,Gardeners employable%s
 TICKER_MIGRATION_LOGISTICS,Logistik schlüsselfertig übergeben.,Logistics handed over turnkey. Keys not included.
 TICKER_MIGRATION_LEGACY,Altbestand in Plantagenbewirtschaftung überführt.,Legacy stock reclassified as plantation management.
@@ -1058,3 +1057,25 @@ GYM_VENDING_NAME,Getränkeautomat,Vending Machine
 GYM_VENDING_STATUS,Sortiment: eine Sorte,Selection: one flavour
 GYM_ASHTRAY_NAME,Aschenbecher,Ashtray
 GYM_ASHTRAY_STATUS,Betriebliche Konzentrationszone,Designated focus area
+SHOP_WIN_CLOSE,Schließen,Close
+SHOP_WIN_HINT_DRAG,Ziehen zum Drehen,Drag to rotate
+SHOP_WIN_CASH,Kasse: %s,Cash: %s
+SHOP_WIN_BUY,Kaufen,Buy
+SHOP_WIN_OWNED,Gekauft,Owned
+SHOP_WIN_LOCKED,Gesperrt,Locked
+SHOP_WIN_MISSING,Es fehlen noch %s.,Short by %s.
+SHOP_WIN_EMPTY,Regal leer. Nachschub wird gerade gerodet.,Shelf empty. Restocking is being cleared as we speak.
+SHOP_WIN_CMP_TOOL,Vergleich mit Ihrem Werkzeug,Compared with your tool
+SHOP_WIN_CMP_VEHICLE,Vergleich mit Ihrem Fuhrpark,Compared with your fleet
+SHOP_WIN_CMP_GEAR,Wirkung,Effect
+SHOP_CMP_MODEL,Modell,Model
+SHOP_CMP_TREES,Bäume je Hieb,Trees per strike
+SHOP_CMP_SP,Ausdauer je Hieb,Stamina per strike
+SHOP_CMP_SPEED,Höchsttempo,Top speed
+SHOP_CMP_CEILING,Gipfelhöhe,Ceiling
+SHOP_CMP_GROUND,Boden,Ground
+SHOP_CMP_TOOL_TREES,Bäume je Treffer (Gerät),Trees per hit (rig)
+SHOP_HELP_SELECT,Artikel wählen,select item
+SHOP_HELP_ROTATE,Vorschau drehen,rotate preview
+SHOP_HELP_CLOSE,Menü schließen,close menu
+SHOP_WIN_IN_USE,In Benutzung,In use

@@ -19,13 +19,13 @@ extends Node
 ##     [--watch=<art>[,<abstand>,<höhe>,<seite>,<blick>]]
 ##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget] [--hand=<art>[:<zahl>]] [--hit=<s>]
 ## --hit: einmal auf den Baum vor der Kamera schlagen, Treffer-Effekt bei <s> anhalten.
+## --shop=<reiter>[:<id>[:<gier°>]]: Shop-Fenster im Tab-Menü ([ScreenshotShop]).
 ## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
 ##   truck:<n>, wall:<gebäude>; --werk=<art>: Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]).
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
 ##   --checkpoint rückt es den Checkpoint auf diesen Wert vor.
-## --stage: Maßstabsstufe (1-basiert) bei so viel Prozent sichtbar gefälltem Anteil
-##   (0 = Stufenstart, 100 = knapp vor der nächsten Stufe; [method
-##   ForestMapping.felled_at_progress]); ersetzt --felled.
+## --stage: Maßstabsstufe (1-basiert) bei so viel Prozent gefälltem Anteil (0 = Stufenstart,
+##   100 = knapp vor der nächsten; [method ForestMapping.felled_at_progress]); ersetzt --felled.
 ## --bought / --capital: gekaufte Einheiten bzw. Kapital für Bilder mitten im Spiel.
 ## --tree: Wachstumsstrategie (Skill-Tree, M5.5 Teil 5) öffnen; hover:<knoten> zentriert den
 ##   Knoten und zeigt seine Tooltip-Karte (hover:recommended = die Empfehlung).
@@ -35,17 +35,14 @@ extends Node
 ## --offline: Dialog „Während du weg warst“ mit so vielen Sekunden Abwesenheit zeigen.
 ## --look: Blickrichtung der Ego-Kamera in Grad (Gieren, Nicken).
 ## --clicks: so oft in der Bildmitte klicken (Picking, schwebende Zahlen sichtbar).
-## --checkpoint: mit einem eingebauten Checkpoint-Spielstand beginnen (ohne Speichern).
-## --debug-menu: Debug-Menü öffnen (nur Debug-Build) und eine Aktion zeigen.
+## --checkpoint: mit eingebautem Checkpoint-Spielstand beginnen; --debug-menu: Debug-Menü + Aktion.
 ## --pose: Spieler in der freien Welt (M5.5): Weltkoordinate x, z (m), Augenhöhe h (m; über
 ##   1,7 m im Debug-Freiflug), Blick in Grad. Statt x,z geht „front“ (vor der Rodungsfront,
 ##   Blick in den Wald) bzw. „far“ (1.000 km draußen); fehlende Werte bleiben Standard.
-## --fall: den nächsten Baum vor der Kamera fällen und die Fall-Animation bei so vielen
-##   Sekunden anhalten (Späne und Staub inklusive).
+## --fall: nächsten Baum vor der Kamera fällen, Fall-Animation bei so vielen s anhalten.
 ## --chop: so oft auf den nächsten Baum vor der Kamera schlagen, ohne dass er fällt (Kerbe,
 ##   Fortschrittsring, Neigung vor dem letzten Hieb; Konzept 3.2b), Blick auf die Kerbe.
-## --no-budget: Dreiecksbudget (3 Mio. inkl. Schatten) für diesen Zustand nicht prüfen (sonst
-##   ist ein Überschreiten ein Fehler, den verify.sh als FAIL wertet).
+## --no-budget: Dreiecksbudget (3 Mio. inkl. Schatten) für diesen Zustand nicht prüfen (sonst FAIL).
 ## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten („i0.8“: Begutachten bei 0,8 s).
 ## --animal: ein fliehendes Tier losschicken und bei so vielen Sekunden anhalten.
 ## --tool: Klick-Werkzeug (Index der Werkzeug-Leiter, 0 = Zahnstocher … 10 = Kettensäge).
@@ -53,14 +50,13 @@ extends Node
 ## --upgrades-below: alle Upgrades bis zu diesem Preis gelten als gekauft (spätes Spiel).
 ## --ticker: diese Ticker-Meldungen zuerst zeigen (sonst feste Zufallsfolge, Seed 7).
 ## --toast: Erfolgs-Toast des Wahrzeichens zeigen (z. B. saarland). Mehrere IDs mit Komma:
-##   Kaskade wie im Finale (der neueste wird gezeigt, die übrigen als „Weitere Erfolge“).
-##   --toast=report zeigt den Hinweis „Quartalsbericht liegt vor – J“ (M5.5 Teil 5).
+##   Kaskade wie im Finale (neuester gezeigt, Rest als „Weitere Erfolge“); report = Hinweis J.
 ## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Kennzahlen aus dem Stand:
 ##   ein Viertel der gefällten Bäume im Quartal, ein Drittel davon im Vorquartal).
 ## --finale-heat: Wärmelast im Nanobot-Finale (braucht Nanobots, z. B. --checkpoint=p10).
 ## --finale-shutdown: Notabschaltung mit so vielen Sekunden Restzeit (Blitz am Bildrand).
-## --finish: das Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Finale mit
-##   Übertakten wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
+## --finish: Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Finale mit Übertakten
+##   wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
 ## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
 ##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
 ## --menu: Esc-Menü (pause, M5.6b), Einstellungen bzw. Lizenz-Screen mit diesem Reiter zeigen
@@ -75,10 +71,9 @@ extends Node
 ##   (die Simulation steht, Bäume fallen nur über --crew-fall).
 ## --watch: Kamera seitlich neben eine arbeitende Einheit der Art (laborer, sawyer, harvester,
 ##   bulldozer, drone, mech; site = Überblick über die erste Einsatzstelle) stellen, Blick auf
-##   sie und ihren Baum; Abstand (m), Augenhöhe (m),
-##   Seite (+1/−1), Blickhöhe (m; gesetzt = Blick auf die Einheit selbst, z. B. ihre Füße).
-## --crew-fall: den Baum der beobachteten Einheit fallen lassen und den Fall bei so vielen
-##   Sekunden anhalten („Baum im Fall neben einer Crew“).
+##   sie und ihren Baum; Abstand (m), Augenhöhe (m), Seite (+1/−1), Blickhöhe (m; gesetzt = Blick
+##   auf die Einheit selbst, z. B. ihre Füße).
+## --crew-fall: Baum der beobachteten Einheit fallen lassen, Fall bei so vielen s anhalten.
 ## --batch: mehrere Zustände in einem Lauf (M5.5 Teil 2, spart je Zustand den Start der
 ##   Engine): je Zeile „<name>|<argumente>“, Leerzeilen und „#“ werden übersprungen. --out ist
 ##   dann der Ordner, die Bilder heißen <out>/<name>_<sprache>_<breite>x<hoehe>.png; die übrigen
@@ -142,6 +137,7 @@ var _crew_s: float = -1.0
 var _watch: PackedStringArray = []
 var _crew_fall: float = -1.0
 var _hand: String = ""
+var _shop: String = ""
 
 
 func _ready() -> void:
@@ -283,6 +279,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_watch = arg.get_slice("=", 1).split(",")
 		elif arg.begins_with("--hand="):
 			_hand = arg.substr(7)
+		elif arg.begins_with("--shop="):
+			_shop = arg.substr(7)
 		elif arg.begins_with("--werk="):
 			_hand = "werk:" + arg.substr(7)
 		elif arg.begins_with("--crew-fall="):
@@ -425,7 +423,7 @@ func _run() -> bool:
 			for _i: int in WARMUP_FRAMES:
 				await get_tree().process_frame
 			_setup_tree(inst)
-			if _tree != "" or _overview:
+			if _tree != "" or _overview or _shop != "":
 				await get_tree().process_frame
 			await _do_clicks(inst)
 			if _setup_effects(inst):
@@ -970,6 +968,8 @@ func _setup_tree(inst: Node) -> void:
 		var board: ClipboardView = inst.find_child("ClipboardView", true, false) as ClipboardView
 		if board != null:
 			board.set_open(true)
+	if _shop != "":
+		ScreenshotShop.setup(inst, _shop)
 	if _tree == "":
 		return
 	var view: SkillTreeView = inst.find_child("SkillTree", true, false) as SkillTreeView

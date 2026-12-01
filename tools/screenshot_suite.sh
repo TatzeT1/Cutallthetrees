@@ -39,10 +39,12 @@ SHOT_LOCALES="${SHOT_LOCALES:-de,en}"
 SHOT_SKIP="${SHOT_SKIP:-de:1280x720,en:1920x1080}"
 SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht endstatistik
   hauptmenue hauptmenue_neu hauptmenue_laden hauptmenue_einstellungen esc_menue
-  ticker_spaet baum_weiche_vor erfolg_toast offline_dialog interaktion_haendler)
+  ticker_spaet baum_weiche_vor erfolg_toast offline_dialog interaktion_haendler
+  shop_werkzeuge shop_ausruestung shop_fahrzeuge shop_verbrauch)
 # Playtest-Runde 2 (A4, der User spielt auf Englisch): Diese Zustände kommen zusätzlich in EN
 # 1920x1080 dazu – HUD, Ticker, Skill-Baum-Tooltip, Kennzahlen, Titelmenü, Händler-Hinweis.
-SHOT_EXTRA_EN_HD=(hud_zu_fuss ticker_spaet baum_tooltip kennzahlen hauptmenue interaktion_haendler)
+SHOT_EXTRA_EN_HD=(hud_zu_fuss ticker_spaet baum_tooltip kennzahlen hauptmenue interaktion_haendler
+  shop_werkzeuge shop_fahrzeuge)
 if ! declare -F shot_wanted >/dev/null; then
   shot_wanted() { return 0; }
 fi
@@ -300,6 +302,14 @@ SUITE_STAGES=(
   "gym_hackstumpf|--felled=0 --hand=gym:use:chop_stump"
   "gym_ohne_abo|--felled=0 --hand=gym:pass"
   "charakter_pfad|--checkpoint=p5 --tree=hover:skill_chop --pose=0,0,1.7,0,-60"
+  # M5.10 (Shop-Fenster als Katalogseite im Tab-Menü): je Reiter; gesperrte und zu teure Artikel
+  # sind in Ausrüstung und Fahrzeugen zu sehen, die Vorschau steht auf 3/4-Ansicht.
+  "shop_werkzeuge|--capital=3000 --tool=4 --shop=tool --pose=0,0,1.7,0,-60"
+  "shop_ausruestung|--capital=40 --shop=gear:strap --pose=0,0,1.7,0,-60"
+  "shop_ausruestung_symbol|--capital=40 --shop=gear:fitness_watch --pose=0,0,1.7,0,-60"
+  "shop_fahrzeuge|--capital=100 --shop=vehicle:pickup --pose=0,0,1.7,0,-60"
+  "shop_fahrzeuge_gesperrt|--capital=100 --shop=vehicle:helicopter --pose=0,0,1.7,0,-60"
+  "shop_verbrauch|--capital=50 --shop=consumable:beer --pose=0,0,1.7,0,-60"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).
