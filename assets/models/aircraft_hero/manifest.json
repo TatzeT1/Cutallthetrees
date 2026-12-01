@@ -237,6 +237,268 @@
     ]
    }
   },
+  "seaplane_hero": {
+   "base_id": "seaplane",
+   "base_model": null,
+   "file": "seaplane_hero.glb",
+   "far": "seaplane_hero_far",
+   "tris": 2890,
+   "budget": 8000,
+   "size_xyz": [
+    14.64,
+    10.79,
+    4.78
+   ],
+   "min_xyz": [
+    -7.32,
+    -6.1,
+    0.0
+   ],
+   "max_xyz": [
+    7.32,
+    4.69,
+    4.78
+   ],
+   "origin": "Bodenmitte, Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     0.0,
+     -1.4,
+     3.432
+    ],
+    "driver_seat": [
+     -0.3,
+     1.75,
+     2.12
+    ],
+    "copilot_seat": [
+     0.3,
+     1.75,
+     2.12
+    ],
+    "exhaust": [
+     0.55,
+     3.0,
+     1.9
+    ]
+   },
+   "empty_bones": {
+    "beacon": "b_hull",
+    "driver_seat": "b_hull",
+    "copilot_seat": "b_hull",
+    "exhaust": "b_hull"
+   },
+   "actions": [
+    "Idle",
+    "PropSpin"
+   ],
+   "new_actions": {
+    "PropSpin": "Propeller dreht (24 Frames, Loop, nur b_prop)",
+    "Idle": "Wasserflugzeug: Schaukeln auf dem Wasser (48 Frames, nur b_hull); Skycrane: Rotoren im Leerlauf"
+   },
+   "pivots": {
+    "b_root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "b_hull": [
+     0.0,
+     0.0,
+     0.4
+    ],
+    "b_prop": [
+     0.0,
+     4.3,
+     2.45
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 14,
+   "glass_alpha": 0.42,
+   "notes": {
+    "driver": "Pilot links mit Steuerhorn; rechts leerer Copilotensitz (Empty copilot_seat)",
+    "water": "Kiel der Schwimmer auf z = 0; Wasserlinie bei Leergewicht ca. z = 0,35 m (Spielcode setzt das Modell entsprechend tiefer ins Wasser)",
+    "actions": "PropSpin keyt nur b_prop, Idle (Schaukeln auf dem Wasser) nur b_hull; beide lassen sich kombinieren"
+   }
+  },
+  "seaplane_hero_far": {
+   "base_id": "seaplane",
+   "file": "seaplane_hero_far.glb",
+   "tris": 592,
+   "budget": 600,
+   "size_xyz": [
+    14.44,
+    10.58,
+    4.74
+   ],
+   "min_xyz": [
+    -7.22,
+    -6.1,
+    -0.02
+   ],
+   "max_xyz": [
+    7.22,
+    4.482,
+    4.717
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "seaplane_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "skycrane_hero": {
+   "base_id": "skycrane",
+   "base_model": null,
+   "file": "skycrane_hero.glb",
+   "far": "skycrane_hero_far",
+   "tris": 4596,
+   "budget": 8000,
+   "size_xyz": [
+    22.4,
+    23.16,
+    8.52
+   ],
+   "min_xyz": [
+    -11.2,
+    -12.82,
+    0.0
+   ],
+   "max_xyz": [
+    11.2,
+    10.34,
+    8.52
+   ],
+   "origin": "Bodenmitte, Front +Y in Blender = -Z in Godot",
+   "empties": {
+    "beacon": [
+     0.0,
+     -2.6,
+     5.311
+    ],
+    "driver_seat": [
+     0.45,
+     8.2,
+     2.88
+    ],
+    "copilot_seat": [
+     -0.45,
+     8.2,
+     2.88
+    ],
+    "exhaust_l": [
+     -0.62,
+     -1.75,
+     5.3
+    ],
+    "exhaust_r": [
+     0.62,
+     -1.75,
+     5.3
+    ],
+    "cargo_hook": [
+     0.0,
+     0.62,
+     1.38
+    ]
+   },
+   "empty_bones": {
+    "beacon": "b_root",
+    "driver_seat": "b_root",
+    "copilot_seat": "b_root",
+    "exhaust_l": "b_root",
+    "exhaust_r": "b_root",
+    "cargo_hook": "b_hook"
+   },
+   "actions": [
+    "HookLower",
+    "Idle",
+    "RotorSpin"
+   ],
+   "new_actions": {
+    "RotorSpin": "Haupt- und Heckrotor im Flug (24 Frames, Loop, nur Rotor-Bones)",
+    "Idle": "Wasserflugzeug: Schaukeln auf dem Wasser (48 Frames, nur b_hull); Skycrane: Rotoren im Leerlauf",
+    "HookLower": "Lasthaken absenken (48 Frames, linear, nicht loopen)"
+   },
+   "pivots": {
+    "b_root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "b_rotor_main": [
+     0.0,
+     0.5,
+     6.2
+    ],
+    "b_rotor_tail": [
+     -0.42,
+     -10.9,
+     6.6
+    ],
+    "b_cable": [
+     0.0,
+     0.5,
+     3.18
+    ],
+    "b_hook": [
+     0.0,
+     0.5,
+     2.18
+    ]
+   },
+   "materials": {
+    "kit_mat": "OPAQUE",
+    "kit_mat_emit": "OPAQUE",
+    "glass": "BLEND"
+   },
+   "glass_faces": 49,
+   "glass_alpha": 0.42,
+   "notes": {
+    "driver": "Pilot rechts mit Steuerknueppel (cyclic) und Pitchhebel; links Copilot (leer), dahinter rueckwaertiger Windenfuehrer-Sitz",
+    "hook": "HookLower (48 Frames, linear): Haken senkt sich von 1,4 m ueber Grund um 12 m (Seil b_cable skaliert entlang Z, Haken b_hook verschiebt). Zwischenlaengen per Zeit setzen; keyt nur b_cable/b_hook und laesst sich mit RotorSpin/Idle kombinieren. Last am Empty cargo_hook anhaengen.",
+    "actions": "RotorSpin/Idle keyen nur die Rotoren"
+   }
+  },
+  "skycrane_hero_far": {
+   "base_id": "skycrane",
+   "file": "skycrane_hero_far.glb",
+   "tris": 600,
+   "budget": 600,
+   "size_xyz": [
+    21.0,
+    22.75,
+    8.24
+   ],
+   "min_xyz": [
+    -10.5,
+    -12.677,
+    0.05
+   ],
+   "max_xyz": [
+    10.5,
+    10.072,
+    8.294
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "skycrane_hero_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "small_plane_hero": {
    "base_id": "small_plane",
    "base_model": "assets/models/aircraft/small_plane.glb",
