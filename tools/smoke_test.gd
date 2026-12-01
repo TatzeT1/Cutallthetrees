@@ -853,7 +853,25 @@ func _end_sequence() -> void:
 	await get_tree().process_frame
 	_check(not GameManager.session.is_finished(), "Neue Partie beginnt")
 	_check(not screen.visible and hud.modulate.a > 0.99, "HUD nach „Neue Partie“ wieder da")
-	_check(_world.input_enabled, "Welt nimmt wieder Klicks an")
+	# Unter Parallel-Last (verify-Standardlauf) gibt die Welt die Eingabe ggf. erst ein
+	# paar Bilder später frei; höchstens 30 Bilder warten.
+	for _i: int in 30:
+		if _world.input_enabled:
+			break
+		await get_tree().process_frame
+	_check(
+		_world.input_enabled,
+		(
+			"Welt nimmt wieder Klicks an (offline %s, quartal %s, ende %s, pause %s, baum %s)"
+			% [
+				(_main.get("offline_dialog") as CanvasItem).visible,
+				(_main.get("quarterly_dialog") as CanvasItem).visible,
+				(_main.get("end_screen") as CanvasItem).visible,
+				(_main.get("pause_menu") as CanvasItem).visible,
+				_main.get("tree_view").get("is_open"),
+			]
+		)
+	)
 	_ok(
 		(
 			(
