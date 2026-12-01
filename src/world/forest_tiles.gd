@@ -137,6 +137,9 @@ func footprint_ok(px: float, pz: float, center: Vector2) -> bool:
 		return false
 	if terrain.river_distance(px, pz) < tile_size * 0.55:
 		return false
+	# Bach, Wasserfall und Becken am Tafelberg bleiben sichtbar (Paket Q, H5).
+	if Waterfalls.blocks(terrain, px, pz, tile_size * 0.5):
+		return false
 	var e: float = tile_size * 0.45
 	for c: Vector2 in [Vector2(e, e), Vector2(-e, e), Vector2(e, -e), Vector2(-e, -e)]:
 		var qx: float = px + c.x

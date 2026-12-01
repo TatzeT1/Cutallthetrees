@@ -113,6 +113,9 @@ func test_validator_accepts_minimal_and_rejects_errors() -> void:
 		"Tier Feld": func(d: Dictionary) -> void: d["fleeing_animals"][0]["fell"] = "braun",
 		"Tönung unbekannt": func(d: Dictionary) -> void: d["roles"]["t"]["tint"] = "bunt",
 		"Fern-Rolle fehlt": func(d: Dictionary) -> void: d["tree_variants"][0]["far"] = "x",
+		"Moos-Farbe fehlt": func(d: Dictionary) -> void: d["roles"]["t"]["demoss"] = "lila",
+		"Moos ohne baked": func(d: Dictionary) -> void: d["roles"]["a"]["demoss"] = "g",
+		"Aufhellen zu stark": func(d: Dictionary) -> void: d["roles"]["t"]["lift"] = 0.95,
 	}
 	for label: String in cases.keys():
 		var d: Dictionary = _valid_dict().duplicate(true)
@@ -261,3 +264,21 @@ func test_wind_and_animals() -> void:
 		var ap: AnimationPlayer = players[0] as AnimationPlayer
 		assert_true(ap.has_animation(r.animation), "%s: %s" % [a.role, r.animation])
 		root.free()
+
+
+## Paket Q (H11, Moos-Kappen): Stümpfe und liegende Stämme tragen keine grünen Moos-Kappen mehr
+## (aus der Ferne wirkten sie wie Steine oder Müllsäcke); die Farbe kommt aus `demoss`.
+func test_stumps_and_logs_have_no_moss_caps() -> void:
+	var d: Dictionary = _valid_dict().duplicate(true)
+	d["roles"]["t"]["demoss"] = "g"
+	d["roles"]["t"]["lift"] = 0.3
+	assert_true(AssetMap.from_dict(d).is_valid(), "demoss und lift sind erlaubt")
+	for role: String in ["stump_a", "stump_b", "log"]:
+		var r: AssetMap.Role = map.role(role)
+		assert_gt(r.demoss.a, 0.0, "%s hat eine Moos-Farbe" % role)
+		var colors: PackedColorArray = AssetMeshes.mesh_for(role, map).surface_get_arrays(0)[
+			Mesh.ARRAY_COLOR
+		]
+		assert_gt(colors.size(), 0)
+		for c: Color in colors:
+			assert_false(AssetMeshes.is_leaf_color(c), "%s ohne grünes Moos: %s" % [role, c])

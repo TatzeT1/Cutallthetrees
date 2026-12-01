@@ -102,3 +102,17 @@ func test_removed_in_release_build() -> void:
 	add_child(m)
 	await get_tree().process_frame
 	assert_false(is_instance_valid(m), "entfernt sich selbst")
+
+
+## Paket Q (N5): Bei 1280x720 bleibt das Menü im Bild (der Inhalt scrollt), Knopftexte brechen
+## um statt abgeschnitten zu werden.
+func test_fits_on_a_small_screen() -> void:
+	menu.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	menu.size = Vector2(1280, 720)
+	menu.set_open(true)
+	await get_tree().process_frame
+	var r: Rect2 = menu.panel_rect()
+	assert_lte(r.end.y, 720.0, "unten im Bild: %s" % r)
+	assert_lte(r.end.x, 1280.0)
+	for b: Button in menu.find_children("Button_*", "Button", true, false):
+		assert_false(b.clip_text, "%s abgeschnitten" % b.name)

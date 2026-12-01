@@ -54,3 +54,44 @@ func test_hit_and_portrait() -> void:
 	assert_true(p.portrait)
 	assert_almost_eq(p.positions["p3"].y, l.positions["p3"].x, 0.01, "Hochformat: getauscht")
 	assert_gt(p.min_gap(), SkillTreeLayout.MIN_GAP)
+
+
+## Paket Q (M5): Start-Ansicht ohne Knoten, die halb unter der festen Schilderleiste stecken.
+func test_edge_clear_shift_avoids_half_cut_nodes() -> void:
+	# Knoten 0 steckt halb unter der Leiste (Kante 60), Knoten 1 ist frei.
+	var lefts: PackedFloat32Array = [20.0, 200.0]
+	var rights: PackedFloat32Array = [80.0, 260.0]
+	var s: float = SkillTreeLayout.edge_clear_shift(lefts, rights, 60.0, 8.0, 120.0)
+	assert_almost_eq(s, -20.0, 0.01, "ganz unter die Leiste ist der kürzere Weg")
+	assert_eq(SkillTreeLayout._cut_count(lefts, rights, 60.0, 8.0, s), 0)
+	# Fast ganz sichtbar: lieber ein Stück nach rechts.
+	lefts = [56.0, 200.0]
+	rights = [116.0, 260.0]
+	s = SkillTreeLayout.edge_clear_shift(lefts, rights, 60.0, 8.0, 120.0)
+	assert_almost_eq(s, 12.0, 0.01)
+	# Nichts angeschnitten: keine Verschiebung.
+	lefts = [80.0, 200.0]
+	rights = [140.0, 260.0]
+	assert_eq(SkillTreeLayout.edge_clear_shift(lefts, rights, 60.0, 8.0, 120.0), 0.0)
+
+
+func test_edge_clear_shift_on_a_real_tree_column_grid() -> void:
+	var l: SkillTreeLayout = SkillTreeLayout.compute(tree)
+	var lefts: PackedFloat32Array = []
+	var rights: PackedFloat32Array = []
+	var zoom: float = 0.7
+	# Ansicht wie beim Öffnen: Spalten zufällig zur Kante verschoben.
+	for offset: float in [0.0, 23.0, 61.0, 97.0, 140.0]:
+		lefts.clear()
+		rights.clear()
+		for id: String in l.positions:
+			var x: float = (l.positions[id].x - 250.0) * zoom + offset
+			var half: float = maxf(l.radii[id], 46.0) * zoom
+			lefts.append(x - half)
+			rights.append(x + half)
+		var s: float = SkillTreeLayout.edge_clear_shift(lefts, rights, 62.0, 6.0, 140.0 * zoom)
+		var before: int = SkillTreeLayout._cut_count(lefts, rights, 62.0, 6.0, 0.0)
+		var after: int = SkillTreeLayout._cut_count(lefts, rights, 62.0, 6.0, s)
+		gut.p("Versatz %.0f: %d -> %d (%.1f px)" % [offset, before, after, s])
+		assert_lte(after, before, "Versatz %.0f" % offset)
+		assert_lte(after, 1, "höchstens ein Abzweig bleibt angeschnitten")

@@ -312,6 +312,9 @@ func tree_at(gx: int, gz: int) -> TreeInfo:
 		var ts: Vector2 = terrain.sample(wx, wz)
 		if not terrain.tree_allowed(wx, wz, ts):
 			return null
+		# Kein Baum im Bach, im Wasserfall oder im Becken (Paket Q, H5).
+		if Waterfalls.blocks(terrain, wx, wz, 1.5):
+			return null
 		wy = ts.x
 	var t: TreeInfo = TreeInfo.new()
 	t.gx = gx
@@ -391,10 +394,11 @@ func rock_at(gx: int, gz: int) -> RockInfo:
 	if (
 		r2 < CLEARING_RADIUS * CLEARING_RADIUS * 4.0
 		or Terrain.in_settlement(rk.wx, rk.wz, 4.0)
-		or Fleet.on_base_pad(rk.wx, rk.wz, 2.0)
-		or FactoryVisual.in_site(rk.wx, rk.wz, 2.0)
+		or SiteKeepout.blocked(rk.wx, rk.wz, 2.0)
+		or (terrain != null and Waterfalls.blocks(terrain, rk.wx, rk.wz, 1.0))
 	):
-		# Die Start-Lichtung, Siedlung, Parkplatz, Flugfeld und Werksgelände bleiben frei.
+		# Die Start-Lichtung, Siedlung, Gebäude, Parkplatz, Flugfeld, Werksgelände und die
+		# Wasserfälle samt Bach und Becken bleiben frei ([SiteKeepout], [Waterfalls]).
 		return null
 	rk.wy = ground_height(rk.wx, rk.wz)
 	if rk.wy < Terrain.WATER_LEVEL - ROCK_MAX_DEPTH:

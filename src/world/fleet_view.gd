@@ -84,7 +84,7 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 		buildings.pile_at = p_defs.world.log_yard_piles
 	buildings.name = "Buildings"
 	_base_root.add_child(buildings)
-	buildings.build(terrain, BASE_RUNWAY + Vector2(RUNWAY_WIDTH * 0.5 + 6.0, 70.0))
+	buildings.build(terrain)
 	# Vorgebaute Werkssiedlung der kompakten Welt (M5.5b Teil 3), immer da.
 	settlement = Settlement.new()
 	_base_root.add_child(settlement)
