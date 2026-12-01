@@ -304,13 +304,15 @@ static func chunk_center_z(key: Vector2i) -> float:
 	return (key.y + 0.5) * CHUNK_SIZE
 
 
-## Der Baum der Zelle (gx, gz) oder null (Start-Lichtung, außerhalb des Waldes).
-func tree_at(gx: int, gz: int) -> TreeInfo:
+## Der Baum der Zelle (gx, gz) oder null (Start-Lichtung, außerhalb des Waldes). Mit
+## [param min_rank] > 0 kommt null schon nach der Rang-Berechnung für Bäume mit kleinerem Rang
+## (gerodet; spart Gelände und Hindernisse, Paket P).
+func tree_at(gx: int, gz: int, min_rank: float = -1.0) -> TreeInfo:
 	var h: int = _cell_hash(gx, gz)
 	var wx: float = (gx + 0.5 + (_u(h, 1) * 2.0 - 1.0) * JITTER) * SPACING
 	var wz: float = (gz + 0.5 + (_u(h, 2) * 2.0 - 1.0) * JITTER) * SPACING
 	var rk: float = _rank_at(wx, wz)
-	if rk < 0.0:
+	if rk < 0.0 or rk < min_rank:
 		return null
 	var wy: float = 0.0
 	if terrain != null:
@@ -672,6 +674,27 @@ func trees_in_radius(wx: float, wz: float, radius: float, is_standing: Callable)
 			var da: float = dist[a.key()]
 			var db: float = dist[b.key()]
 			return da < db if da != db else a.key() < b.key()
+	)
+	return out
+
+
+## Bäume im Kreis (wx, wz, [param radius]) mit Rang ≥ [param min_rank], nach Rang aufsteigend
+## (bei gleichem Rang nach Schlüssel). Für [ClaimCache].
+func trees_ranked(wx: float, wz: float, radius: float, min_rank: float) -> Array[TreeInfo]:
+	var out: Array[TreeInfo] = []
+	var cell: Vector2i = cell_of(wx, wz)
+	var reach: int = ceili(radius / SPACING) + 1
+	var r2: float = radius * radius
+	for dz: int in range(-reach, reach + 1):
+		for dx: int in range(-reach, reach + 1):
+			var t: TreeInfo = tree_at(cell.x + dx, cell.y + dz, min_rank)
+			if t == null:
+				continue
+			if (t.wx - wx) * (t.wx - wx) + (t.wz - wz) * (t.wz - wz) <= r2:
+				out.append(t)
+	out.sort_custom(
+		func(a: TreeInfo, b: TreeInfo) -> bool:
+			return a.rank < b.rank if a.rank != b.rank else a.key() < b.key()
 	)
 	return out
 

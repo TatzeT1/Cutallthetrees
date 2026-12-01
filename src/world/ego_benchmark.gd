@@ -18,6 +18,9 @@ const DEFAULT_OUT: String = "user://benchmark"
 ## Höchstzahl erreicht (P10 bleibt aus, sonst begänne das Nanobot-Finale).
 const EXTRAS_STOCK: int = 1000
 const EXTRAS_PRODUCERS: int = 9
+## Bildzeit (ms), ab der ein Ruckler protokolliert wird, und Höchstzahl je Szenario.
+const HITCH_MS: float = 60.0
+const HITCH_LOG_MAX: int = 12
 
 var world: GameWorld
 var banner: Label
@@ -31,6 +34,7 @@ var _run: BenchmarkRun
 var _last_usec: int = 0
 var _finished: bool = false
 var _stream_prev: float = 0.0
+var _hitches: Dictionary[String, int] = {}
 
 
 ## Liest die Optionen aus den Startargumenten (nach `--`).
@@ -64,6 +68,32 @@ func _ready() -> void:
 	_last_usec = Time.get_ticks_usec()
 
 
+## Ruckler-Zuordnung (Paket P): Bilder über [constant HITCH_MS] (höchstens [constant
+## HITCH_LOG_MAX] je Szenario) mit Skriptzeit des Vorbilds und Streaming-Anteil. Liegt die
+## Skriptzeit weit unter der Bildzeit, wartet das Bild auf die GPU bzw. den Treiber (z. B.
+## Shader-Kompilierung); liegt sie darüber, ist es CPU-Arbeit im Hauptthread.
+func _log_hitch(frame_ms: float, stream_ms: float) -> void:
+	if frame_ms < HITCH_MS or _run == null or not _run.is_running() or _run.is_warming_up():
+		return
+	var key: String = _run.current().id
+	var n: int = _hitches.get(key, 0)
+	if n >= HITCH_LOG_MAX:
+		return
+	_hitches[key] = n + 1
+	print(
+		(
+			"BENCH_HITCH: %s t=%.2f frame_ms=%.1f script_ms=%.1f stream_ms=%.1f"
+			% [
+				key,
+				_run.scenario_time(),
+				frame_ms,
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+				stream_ms
+			]
+		)
+	)
+
+
 func _process(_delta: float) -> void:
 	if _finished or world == null:
 		return
@@ -84,6 +114,7 @@ func _process(_delta: float) -> void:
 	var stream_ms: float = maxf(stream_total - _stream_prev, 0.0)
 	_stream_prev = stream_total
 	var skeletons: int = world.crews.skeletons_visible if world.crews != null else 0
+	_log_hitch(frame_ms, stream_ms)
 	if _run.advance(
 		frame_ms, tris, draws, world.renderer.standing_count(), shadow_tris, stream_ms, skeletons
 	):

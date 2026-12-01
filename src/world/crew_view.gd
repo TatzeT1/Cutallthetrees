@@ -28,6 +28,8 @@ extends Node3D
 const SITE_STEP: float = 10.0
 ## Neue Ziele je Bild (verteilt die Suche über mehrere Bilder).
 const CLAIMS_PER_FRAME: int = 2
+## Pause (s) nach einer erfolglosen Baum-Suche, bevor dieselbe Einheit es wieder versucht.
+const CLAIM_RETRY_S: float = 0.4
 ## Ein unerreichbarer Baum (kein Standplatz, kein Weg) wird so lange (s) übergangen.
 const SKIP_S: float = 20.0
 ## Unter so vielen Bäumen mit den kleinsten Rängen wählen Maschinen bzw. Menschen den nächsten.
@@ -59,6 +61,14 @@ const SHAKE_KICK: float = 0.045
 const SHAKE_SPRING: float = 90.0
 const SHAKE_DAMP: float = 9.0
 const BARK_CUT: Color = Color(0.96, 0.84, 0.6)
+## Arbeitsbereich einer Einsatzstelle für die sichtbare Fall-Welle (m) und Zahl der Bereiche
+## (Shader-Globals `crew_zone_0..3`).
+const ZONE_RADIUS: float = 50.0
+const ZONE_COUNT: int = 4
+
+## Zuletzt gesetzte Arbeitsbereiche (x, z lokal, Radius, 0) für Tests (headless liefert der
+## RenderingServer nichts zurück).
+static var zones_written: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
 
 var origin: WorldOrigin = WorldOrigin.new()
 var terrain: Terrain = null
@@ -68,6 +78,8 @@ var pattern: ClearingPattern = null
 ## Einheiten (zuletzt geplant) und Einsatzstellen (Welt-x/z).
 var units: Array[CrewPlan.Unit] = []
 var sites: Array[Vector2] = []
+## Zwischenspeicher der Baum-Auswahl (Paket P, [ClaimCache]).
+var claim_cache: ClaimCache = ClaimCache.new()
 ## Widerstand aktiv: alle stehen herum.
 var blocked: bool = false
 var blockade: bool = false
@@ -144,6 +156,8 @@ class Member:
 	var shadow: bool = true
 	## Wartezeit (s) in der Kolonne ([CrewSpread]).
 	var wait: float = 0.0
+	## Frühester Zeitpunkt der nächsten Baum-Suche nach einem Fehlschlag (Paket P).
+	var retry_at: float = 0.0
 
 
 ## Ein beanspruchter Baum, den die Crew selbst zeichnet.
@@ -366,6 +380,7 @@ func _tick(dt: float) -> void:
 	nav.felled = f
 	_read_view()
 	var claims: int = 0
+	claim_cache.begin_frame()
 	var skeletal: Array[Member] = []
 	# Paket Q (H12): Kolonnen-Tempo vor dem Schritt, Überlappungen danach auflösen.
 	CrewSpread.before_step(self, dt)
@@ -384,9 +399,22 @@ func _tick(dt: float) -> void:
 	CrewEffects.update(self)
 	CrewPlace.audio(self)
 	_release_retired()
+	_publish_zones()
 	_blockade_node.visible = blockade and not sites.is_empty()
 	if _blockade_node.visible:
 		CrewRoad.place_blockade(self)
+
+
+## Arbeitsbereiche der Crews für die Fall-Welle (Paket P): Einzelbäume kippen sichtbar nur im
+## Umkreis [constant ZONE_RADIUS] einer Einsatzstelle (Shader `fall_zone`, lokale Koordinaten).
+func _publish_zones() -> void:
+	for i: int in ZONE_COUNT:
+		var z: Vector4 = Vector4.ZERO
+		if i < sites.size() and not units.is_empty():
+			var lp: Vector3 = _local(sites[i].x, 0.0, sites[i].y)
+			z = Vector4(lp.x, lp.z, ZONE_RADIUS, 0.0)
+		zones_written[i] = z
+		RenderingServer.global_shader_parameter_set("crew_zone_%d" % i, z)
 
 
 ## Sichtfeld und Bildhöhe der aktiven Kamera (Mindestgröße der Fernstufe).
@@ -409,7 +437,13 @@ func _step_member(m: Member, dt: float, f: float, may_claim: bool) -> int:
 	if m.pending_fall and m.held != null:
 		_fell(m)
 	if claims_trees:
-		if task.needs_target() and may_claim and not blocked and m.dist < CrewPlan.MACHINE_RANGE:
+		if (
+			task.needs_target()
+			and may_claim
+			and not blocked
+			and m.dist < CrewPlan.MACHINE_RANGE
+			and m.retry_at <= _time
+		):
 			claimed = 1
 			_claim(m, f)
 	else:
@@ -454,9 +488,12 @@ func _claim(m: Member, f: float) -> void:
 		CrewPlan.CLAIM_RADIUS,
 		_taken,
 		PICK_MACHINES if machine else PICK_HANDS,
-		m.task.pos
+		m.task.pos,
+		claim_cache
 	)
 	if t == null:
+		# Kein Baum (oder Liste noch nicht gebaut): erst nach einer Weile wieder suchen.
+		m.retry_at = _time + CLAIM_RETRY_S
 		return
 	var tree: Vector2 = Vector2(t.wx, t.wz)
 	var stand: Vector2 = tree

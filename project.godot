@@ -211,3 +211,19 @@ chase_target={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+crew_zone_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+crew_zone_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+crew_zone_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+crew_zone_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

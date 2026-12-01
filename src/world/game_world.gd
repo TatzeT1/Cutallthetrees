@@ -67,6 +67,18 @@ const FALLS_PER_SYNC: int = 3
 ## Maschinen-Statisten erst ab dieser Augenhöhe (m); darunter zeigen die Crews den Betrieb in
 ## Echtmaßstab (Playtest-Feedback 2, Konzept 0b.1).
 const EXTRAS_MIN_HEIGHT: float = 60.0
+## Statisten-Arten, die die Crews (CrewView) in jeder Höhe selbst zeigen: Fahrzeuge, Mechs und
+## Drohnen. Als Luftbild-Kulisse gab es sie nur ab [constant EXTRAS_MIN_HEIGHT] und sie
+## verschwanden beim Näherkommen (Paket P, Punkt 2), deshalb zeigt die Kulisse sie nicht mehr.
+const EXTRAS_CREW_COVERED: PackedStringArray = [
+	"pickups",
+	"saw_crews",
+	"timber_trucks",
+	"bulldozers",
+	"harvesters",
+	"drone_swarm",
+	"giant_mechs",
+]
 ## Von Hand gefällte Bäume: so viele kippen sichtbar (die übrigen einer Kette verschwinden).
 const HAND_FALLS: int = 4
 const SHAKE_CLICK: float = 0.16
@@ -677,6 +689,9 @@ func _update_extras(state: GameState, _progress_stage: int) -> void:
 	var counts: PackedInt32Array = MachineExtras.counts(extras.kinds, state, stage)
 	if h < EXTRAS_MIN_HEIGHT:
 		counts.fill(0)
+	for i: int in mini(counts.size(), extras.kinds.size()):
+		if EXTRAS_CREW_COVERED.has(extras.kinds[i].id):
+			counts[i] = 0
 	extras.update(counts, stage, renderer.clear_radius)
 
 

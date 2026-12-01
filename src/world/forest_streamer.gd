@@ -33,8 +33,9 @@ const APPLY_PER_FRAME: int = 2
 const CROWN_MARGIN: float = 11.0
 ## So viele zuletzt gefällte Bäume merkt sich der Streamer für Effekte.
 const FELLED_MEMORY: int = 64
-## Nah-Auswahl neu treffen, wenn sich die Kamera so weit bewegt hat (m).
-const NEAR_REFRESH_STEP: float = 1.0
+## Nah-Auswahl neu treffen, wenn sich die Kamera so weit bewegt hat (m). Jede Neuwahl schreibt die
+## Mittel-Puffer der betroffenen Chunks neu (Paket P: bei 1 m rund 3 ms je Bild beim Laufen).
+const NEAR_REFRESH_STEP: float = 2.5
 ## Lade-Mengen erst neu rechnen, wenn sich die Kamera so weit bewegt hat (m).
 const GRID_STEP: float = 4.0
 ## 12 Transform + 4 Farbe (weiß) + 4 Custom (Tönung), siehe [ForestRenderer].
