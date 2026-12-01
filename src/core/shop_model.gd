@@ -32,7 +32,15 @@ const FX_KEYS: Dictionary[String, String] = {
 	Defs.EFFECT_CLICK_MULT: "SHOP_FX_CLICK_MULT",
 	Defs.EFFECT_EVENT_COST_MULT: "SHOP_FX_EVENT_COST_MULT",
 	Defs.EFFECT_CARRY_STAGE: "SHOP_FX_CARRY_STAGE",
-	Defs.EFFECT_LOG_SERVICE: "SHOP_FX_LOG_SERVICE",
+	Defs.EFFECT_HAULER_ACCESS: "SHOP_FX_HAULER_ACCESS",
+	Defs.EFFECT_HAULER_MULT: "SHOP_FX_HAULER_MULT",
+	Defs.EFFECT_RUSH_AFTER_ADD: "SHOP_FX_RUSH_AFTER_ADD",
+	Defs.EFFECT_PLANT_GROWTH_MULT: "SHOP_FX_PLANT_GROWTH_MULT",
+	Defs.EFFECT_PLANTATION_PRICE_MULT: "SHOP_FX_PLANTATION_PRICE_MULT",
+	Defs.EFFECT_PLANTATION_AUTO: "SHOP_FX_PLANTATION_AUTO",
+	Defs.EFFECT_STUMP_GRINDER: "SHOP_FX_STUMP_GRINDER",
+	Defs.EFFECT_TRADER_MULT: "SHOP_FX_TRADER_MULT",
+	Defs.EFFECT_GARDENER_ACCESS: "SHOP_FX_GARDENER_ACCESS",
 	DefsProgress.FX_HIT_MULT: "SHOP_FX_HIT_MULT",
 	DefsProgress.FX_HIT_MULT_FOOT: "SHOP_FX_HIT_MULT_FOOT",
 	DefsProgress.FX_VEHICLE_HIT_MULT: "SHOP_FX_VEHICLE_HIT_MULT",
@@ -418,17 +426,19 @@ func describe_effect(fx: Defs.EffectDef, fmt: NumberFormat) -> EffectLine:
 		var p: Defs.ProducerDef = defs.get_producer(fx.target)
 		target_key = p.name_key if p != null else ""
 	var value_text: String = effect_value_text(fx.type, fx.value, fmt)
-	# Handholz: Trage-Stufe als Stämme, Abholservice ohne Zahl.
+	# Handholz: Trage-Stufe als Stämme.
 	if fx.type == Defs.EFFECT_CARRY_STAGE:
 		value_text = fmt.number(defs.hand_logs.capacity(int(fx.value)))
-	elif fx.type == Defs.EFFECT_LOG_SERVICE:
-		value_text = ""
 	return _line(FX_KEYS.get(fx.type, "") as String, target_key, value_text)
 
 
 ## Wert eines Effekts als Text: Multiplikatoren ab ×2 als Faktor („×3“), sonst als
 ## Prozent-Änderung („+50 %“, „−20 %“); Zuschläge (Stämme, Stufen) als „+n“, Schalter ohne Zahl.
 static func effect_value_text(fx_type: String, value: float, fmt: NumberFormat) -> String:
+	if fx_type in HaulMods.SWITCHES:
+		return ""
+	if fx_type == Defs.EFFECT_RUSH_AFTER_ADD:
+		return "+" + fmt.number(value / 60.0)
 	if fx_type in DefsProgress.ADDITIVE:
 		return (
 			"+" + fmt.number(value)

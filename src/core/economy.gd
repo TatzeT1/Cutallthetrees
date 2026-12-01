@@ -39,10 +39,13 @@ class Modifiers:
 	var price_mult: float = 1.0
 	var click_mult: float = 1.0
 	var event_cost_mult: float = 1.0
-	## Handholz (M5.7 Teil 2): höchste gekaufte Trage-Stufe (seit M5.8 Händler-Ausrüstung) und
-	## Abholservice.
+	## Handholz (M5.7 Teil 2): höchste gekaufte Trage-Stufe (seit M5.8 Händler-Ausrüstung).
 	var carry_stage: int = 0
+	## Veraltet (kein Effekt setzt es mehr; der Abholservice ist „Träger anheuern“, siehe
+	## [member HaulMods.hauler_access]). Bleibt, bis der Simulator es nicht mehr liest.
 	var log_service: bool = false
+	## Logistik und Forst (M5.8 B2).
+	var haul: HaulMods = HaulMods.new()
 
 
 func _init(p_defs: Defs) -> void:
@@ -265,7 +268,8 @@ func factory_latch(state: GameState, mods: Modifiers = null) -> void:
 	var base: float = 0.0
 	for p: Defs.ProducerDef in defs.producers:
 		base += producer_unit_rate(state, p.id, m) * units(state, p.id)
-	Factory.latch(defs, state, Factory.world_stems(concession(state), base, state.felled))
+	var lpt: float = defs.progress.haulers.logs_per_tree
+	Factory.latch(defs, state, Factory.world_stems(concession(state), base, state.felled, lpt))
 
 
 ## Konzessionsgebiet des Spielstands (zwischengespeichert, Konzernstatistik N).
@@ -524,5 +528,5 @@ func _apply_effects(m: Modifiers, effects: Array[Defs.EffectDef]) -> void:
 				m.event_cost_mult *= fx.value
 			Defs.EFFECT_CARRY_STAGE:
 				m.carry_stage = maxi(m.carry_stage, int(fx.value))
-			Defs.EFFECT_LOG_SERVICE:
-				m.log_service = true
+			_:
+				m.haul.add_effect(fx)

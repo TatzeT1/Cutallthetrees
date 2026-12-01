@@ -4,27 +4,22 @@ extends RefCounted
 ## (Konzernstufe), Händler-Besitz des Konzerns und die für spätere Teile reservierten Blöcke.
 ## Reine Daten, keine Logik außer (De-)Serialisierung (Topf Konzern/Welt).
 ##
-## Reserviert (in B1 leer angelegt und unverändert durchgereicht, damit Fortschritt und Werk
-## gemeinsam auf v7 heben, `docs/HOLZWIRTSCHAFT.md` 9.7): `haul` und `piles` (Holzlogistik,
-## B2), `forest` (Front-Zeitleiste, Verrotten, B2), `plantation` (B2), `staff` und
-## `disturbances` (Personal und Gegenwind, M6).
+## Seit B2 typisiert: `haul`/`piles` ([LogPiles]), `forest` (Front-Zeitleiste und Hand-Fällungen,
+## [FrontLog]) und `plantation` ([Plantation]); sie laufen beim Laden durch die typisierten
+## `from_dict` (damit der Rundlauf den Digest nicht ändert, JSON liest jede Zahl als float).
+## Weiterhin roh und leer: `staff` und `disturbances` (Personal und Gegenwind, M6).
 
-## Reservierte Blöcke und ihr leerer Anfangswert.
+## Weiterhin reservierte Blöcke (roh, M6) und ihr leerer Anfangswert.
 const RESERVED: Dictionary[String, Variant] = {
-	"haul":
-	{
-		"crews": {},
-		"backlog_st": 0.0,
-		"backlog_value": 0.0,
-		"delivered_st": 0.0,
-		"subcontracted_value": 0.0,
-	},
-	"piles": [],
-	"forest": {"front_log": [], "rot_hand": []},
-	"plantation": {"lots": [], "staff": {}, "auto": false, "planted": 0, "harvested": 0},
 	"staff": {},
 	"disturbances": {},
 }
+## Grenzen beim Laden (Schutz vor absurden Werten).
+const MAX_PILES: int = 256
+const MAX_PILE_CODES: int = 4096
+const MAX_LOTS: int = 4096
+const MAX_CREW: int = 1000
+const MAX_COORD_CM: float = 1.0e9
 
 ## Titel (Konzernstufe, sinkt nie).
 var rank: int = 0
@@ -35,7 +30,19 @@ var owned: PackedStringArray = []
 var migrated_from: int = 0
 ## Erstattung der Migration (zählt nicht zum Lebensumsatz; für den Ticker, nicht gespeichert).
 var refund_now: float = 0.0
-## Reservierte Blöcke (roh).
+## Holzlogistik (Block `haul` und `piles`): Rückstand, Abholer, Hand-Polter.
+var piles: LogPiles = LogPiles.new()
+## Plantage (Block `plantation`): Lose, Personal, Zähler.
+var plantation: Plantation = Plantation.new()
+## Front-Zeitleiste `[takt:int, c:float]` und Hand-Fällungen `[schlüssel:int, takt:int]`
+## (Block `forest`, [FrontLog]).
+var front_log: Array = []
+var rot_hand: Array = []
+## Ticker-Merker der Migration, nicht gespeichert: Logistik übergeben (Punkt 5), Altbestand in
+## die Plantage überführt (Punkt 7).
+var handover_now: bool = false
+var legacy_now: bool = false
+## Noch reservierte Blöcke (roh).
 var blocks: Dictionary = {}
 
 
@@ -59,9 +66,22 @@ func owns(id: String) -> bool:
 
 ## Felder für [method GameState.to_dict] (oberste Ebene).
 func to_dict() -> Dictionary:
+	var hp: Dictionary = piles.to_dict()
+	var hand: Variant = hp["hand_piles"]
+	hp.erase("hand_piles")
+	var fl: Array = []
+	for e: Array in front_log:
+		fl.append([e[0] as int, float(e[1] as float)])
+	var rh: Array = []
+	for e: Array in rot_hand:
+		rh.append([e[0] as int, e[1] as int])
 	var out: Dictionary = {
 		"company": {"rank": rank},
 		"progress": {"owned": Array(owned), "migrated_from": migrated_from},
+		"haul": hp,
+		"piles": hand,
+		"forest": {"front_log": fl, "rot_hand": rh},
+		"plantation": plantation.to_dict(),
 	}
 	for k: String in RESERVED:
 		out[k] = _copy(blocks[k])
@@ -81,25 +101,111 @@ static func from_dict(d: Dictionary) -> ProgressState:
 				s.owned.append(id)
 	s.migrated_from = GameState._int(pr, "migrated_from", 0)
 	s.refund_now = GameState._num(pr, "refund")
+	var haul: Dictionary = _clean_haul(GameState._dict(d, "haul"))
+	haul["hand_piles"] = _clean_piles(d.get("piles", []))
+	s.piles = LogPiles.from_dict(haul)
+	s.plantation = Plantation.from_dict(_clean_plantation(GameState._dict(d, "plantation")))
+	var fo: Dictionary = GameState._dict(d, "forest")
+	s.front_log = _clean_pairs(fo.get("front_log", []), true, FrontLog.MAX_ENTRIES)
+	s.rot_hand = _clean_pairs(fo.get("rot_hand", []), false, FrontLog.MAX_HAND)
 	for k: String in RESERVED:
 		var v: Variant = d.get(k, null)
 		if typeof(v) == typeof(RESERVED[k]):
-			s.blocks[k] = _like(RESERVED[k], v)
+			s.blocks[k] = GameState._ints(v)
 	return s
 
 
-## [param v] mit den Zahl-Typen der Vorlage [param tpl] (JSON liest jede Zahl als float; damit
-## der Rundlauf den Digest nicht ändert): Felder der Vorlage behalten float, alles Unbekannte
-## wird wie in [method GameState._ints] auf ganze Zahlen gebracht.
-static func _like(tpl: Variant, v: Variant) -> Variant:
-	if typeof(tpl) == TYPE_FLOAT and (typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT):
-		var f: float = v
-		return f
-	if typeof(tpl) == TYPE_DICTIONARY and typeof(v) == TYPE_DICTIONARY:
-		var t: Dictionary = tpl
-		var out: Dictionary = {}
-		for key: Variant in v as Dictionary:
-			var e: Variant = (v as Dictionary)[key]
-			out[key] = _like(t[key], e) if t.has(key) else GameState._ints(e)
+## Zahl aus [param v] (null, wenn keine endliche Zahl).
+static func _number(v: Variant) -> Variant:
+	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+		return null
+	var f: float = v
+	if not is_finite(f):
+		return null
+	return f
+
+
+static func _clean_haul(h: Dictionary) -> Dictionary:
+	var out: Dictionary = {"next_id": maxi(GameState._int(h, "next_id", 1), 1)}
+	for k: String in [
+		"backlog_st", "backlog_value", "delivered_st", "subcontracted_value", "hand_carry"
+	]:
+		out[k] = GameState._num(h, k)
+	var cr: Dictionary = {}
+	var raw: Variant = h.get("crews", {})
+	if typeof(raw) == TYPE_DICTIONARY:
+		for id: Variant in raw as Dictionary:
+			if typeof(id) == TYPE_STRING:
+				cr[id] = mini(GameState._int(raw as Dictionary, id, 0), MAX_CREW)
+	out["crews"] = cr
+	return out
+
+
+static func _clean_piles(raw: Variant) -> Array:
+	var out: Array = []
+	if typeof(raw) != TYPE_ARRAY:
 		return out
-	return GameState._ints(v)
+	for e: Variant in raw as Array:
+		if out.size() >= MAX_PILES:
+			break
+		var n: PackedFloat64Array = HandFelled.numbers(e, 3)
+		var a: Array = e if typeof(e) == TYPE_ARRAY else []
+		if (
+			n.is_empty()
+			or a.size() < 6
+			or typeof(a[3]) != TYPE_STRING
+			or typeof(a[4]) != TYPE_ARRAY
+		):
+			continue
+		var takt: Variant = _number(a[5])
+		if takt == null or absf(n[1]) > MAX_COORD_CM or absf(n[2]) > MAX_COORD_CM:
+			continue
+		var codes: Array = []
+		for c: Variant in a[4] as Array:
+			var cv: Variant = _number(c)
+			if cv != null and codes.size() < MAX_PILE_CODES:
+				codes.append(clampi(int(cv as float), 0, 511))
+		out.append([int(n[0]), int(n[1]), int(n[2]), a[3], codes, int(takt as float)])
+	return out
+
+
+static func _clean_pairs(raw: Variant, second_float: bool, limit: int) -> Array:
+	var out: Array = []
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	for e: Variant in raw as Array:
+		var n: PackedFloat64Array = HandFelled.numbers(e, 2)
+		if n.is_empty():
+			continue
+		out.append([int(n[0]), n[1]] if second_float else [int(n[0]), int(n[1])])
+	return out.slice(maxi(out.size() - limit, 0)) if out.size() > limit else out
+
+
+static func _clean_plantation(p: Dictionary) -> Dictionary:
+	var lots: Array = []
+	var raw: Variant = p.get("lots", [])
+	if typeof(raw) == TYPE_ARRAY:
+		for e: Variant in raw as Array:
+			var n: PackedFloat64Array = HandFelled.numbers(e, 3)
+			var a: Array = e if typeof(e) == TYPE_ARRAY else []
+			if n.is_empty() or a.size() < 5 or lots.size() >= MAX_LOTS:
+				continue
+			lots.append(
+				[int(n[0]), int(n[1]), int(n[2]), GameState._str(a[3]), GameState._str(a[4])]
+			)
+	var staff: Dictionary = {}
+	var rs: Variant = p.get("staff", {})
+	if typeof(rs) == TYPE_DICTIONARY:
+		for id: Variant in rs as Dictionary:
+			if typeof(id) == TYPE_STRING:
+				staff[id] = mini(GameState._int(rs as Dictionary, id, 0), MAX_CREW)
+	var raw_auto: Variant = p.get("auto", false)
+	var auto: bool = typeof(raw_auto) == TYPE_BOOL and raw_auto as bool
+	return {
+		"lots": lots,
+		"staff": staff,
+		"auto": auto,
+		"planted": GameState._int(p, "planted", 0),
+		"harvested": GameState._int(p, "harvested", 0),
+		"earned": GameState._num(p, "earned"),
+	}

@@ -55,8 +55,10 @@ func test_upgrade_requirements_are_reachable_counts() -> void:
 
 func test_upgrade_ids_follow_producer() -> void:
 	# Upgrades eines Produzenten heißen p<n>_…, damit Shop-Ausblick und Texte zusammenpassen.
+	# Knoten der Pfade (z. B. plantation_cycle im Forst, `req` = Vorgänger) gehören nicht dazu.
+	var producer_id: RegEx = RegEx.create_from_string("^p\\d+_")
 	for u: Defs.UpgradeDef in defs.upgrades:
-		if u.id.begins_with("p"):
+		if producer_id.search(u.id) != null:
 			assert_true(
 				u.id.begins_with(u.req_producer + "_"), "%s hängt an %s" % [u.id, u.req_producer]
 			)

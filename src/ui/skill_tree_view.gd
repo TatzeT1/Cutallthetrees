@@ -886,7 +886,7 @@ func _draw_labels(n: SkillTree.SkillNode, s: SkillTree.Status, c: Vector2, r: fl
 	match n.kind:
 		SkillTree.KIND_PRODUCER:
 			pill = "×" + fmt.compact(s.level) if s.level > 0 else ""
-		SkillTree.KIND_RANK:
+		SkillTree.KIND_RANK, SkillTree.KIND_HIRE:
 			pill = "%d/%d" % [s.level, s.max_level]
 		SkillTree.KIND_HQ:
 			pill = tr("TREE_HQ_NAME")

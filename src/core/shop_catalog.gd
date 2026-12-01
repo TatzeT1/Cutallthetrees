@@ -18,6 +18,9 @@ const NO_MONEY: String = "no_money"
 const INV_FULL: String = "inventory_full"
 ## Höchstmenge je Kauf.
 const MAX_QTY: int = 100
+## Setzling: Verbrauchsgut mit dynamischem Preis ([method sapling_price]), erst mit Schaufel oder
+## Forstabteilung käuflich; die Menge landet in `inv.sapling` ([constant LogCommands.SAPLING]).
+const SAPLING: String = LogCommands.SAPLING
 
 
 ## Ein Angebot im Shop.
@@ -102,8 +105,22 @@ static func price(defs: Defs, state: GameState, id: String) -> float:
 		DefsProgress.CAT_VEHICLE:
 			return defs.get_vehicle(id).cost
 		DefsProgress.CAT_CONSUMABLE:
+			if id == SAPLING and defs.progress.forestry.enabled:
+				return sapling_price(defs, state)
 			return defs.progress.consumable(id).cost * Company.price_index(defs, state)
 	return INF
+
+
+## Preis eines Setzlings: [member DefsProgress.ForestryDef.sapling_cost_frac] (5 %) des aktuellen
+## Werts eines vollen Plantagenbaums in Geld (`docs/FORTSCHRITT.md` 7).
+static func sapling_price(defs: Defs, state: GameState) -> float:
+	var f: DefsProgress.ForestryDef = defs.progress.forestry
+	var eco: Economy = Economy.new(defs)
+	var m: Economy.Modifiers = eco.modifiers(state)
+	var full: float = Plantation.full_value(
+		f, eco.concession(state).factor(state.felled), m.haul.plantation_price_mult
+	)
+	return Plantation.sapling_cost(f, full * eco.price_per_tree(state, m))
 
 
 ## Vorgänger des Artikels [param id] in seiner Reihe ("" = keiner).
@@ -141,8 +158,19 @@ static func is_unlocked(defs: Defs, state: GameState, p: PlayerState, id: String
 		return _tool_index(defs, id) <= state.tool_level + 1
 	if cat == "":
 		return false
+	if id == SAPLING:
+		return can_plant(defs, state, p)
 	var req: String = req_of(defs, state, id)
 	return req == "" or owns(defs, state, p, req)
+
+
+## Setzlinge kaufbar: Schaufel (Effekt `plant_access`) oder Forstabteilung (Knoten `hire_gardener`).
+static func can_plant(defs: Defs, state: GameState, p: PlayerState) -> bool:
+	if not defs.progress.forestry.enabled:
+		return false
+	if state.has_upgrade(SkillHire.GARDENER_NODE):
+		return true
+	return p != null and Character.mods(defs, state, p).f(DefsProgress.FX_PLANT_ACCESS) > 0.0
 
 
 ## Kauft [param qty] Stück von [param id] für Spieler [param p] (Befehl `shop_buy`). "" = ok,

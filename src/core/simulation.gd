@@ -37,6 +37,11 @@ const INSPECTOR_SPREAD: float = 0.35
 var defs: Defs
 var eco: Economy
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## Holzlogistik und Plantage ([HaulSim]).
+var haul: HaulSim
+## Uhr der laufenden Rechnung: Basis-Takt und bisher vergangene Spielzeit (s) in diesem Aufruf.
+var _clock0: int = 0
+var _clock_s: float = 0.0
 
 
 ## Ergebnis der Offline-Integration (für den Dialog „Während du weg warst“).
@@ -56,6 +61,10 @@ class OfflineResult:
 	var paused_live_only: bool = false
 	## true: Offline wurde bis kurz vor das Ende gerodet und dort angehalten.
 	var stopped_before_end: bool = false
+	## Abholer-Stämme, Wert der Notabholung (Statistik-Bäume) und Plantagenernte (Bäume).
+	var delivered_st: float = 0.0
+	var rush_value: float = 0.0
+	var harvested: int = 0
 
 
 ## Produktionsfluss in einem Abschnitt ohne Zustandswechsel (siehe Klassenbeschreibung).
@@ -92,6 +101,13 @@ class Flow:
 			total += rep_unit_income[j] * rep_integral(rep_n0[j], rep_cap[j], rep_doubling_s[j], t)
 		return total
 
+	## Baumrate (Statistik-Bäume/s) am Anfang des Abschnitts.
+	func rate_at_start() -> float:
+		var total: float = const_trees
+		for j: int in rep_index.size():
+			total += rep_unit_rate[j] * rep_n0[j]
+		return total
+
 	## Einheiten eines replizierenden Produzenten nach t Sekunden (mit Kappung).
 	static func rep_units(n0: float, cap: float, doubling_s: float, t: float) -> float:
 		if n0 <= 0.0 or n0 >= cap:
@@ -114,6 +130,7 @@ class Flow:
 func _init(p_defs: Defs, p_seed: int = 0) -> void:
 	defs = p_defs
 	eco = Economy.new(defs)
+	haul = HaulSim.new(defs, eco)
 	rng.seed = p_seed
 
 
@@ -137,10 +154,14 @@ func tick(state: GameState, dt: float, mods: Economy.Modifiers = null) -> float:
 	var before: float = state.felled
 	var left: float = dt
 	var segments: int = 0
+	_clock0 = state.sim_tick
+	_clock_s = 0.0
 	while left > 0.0 and not is_finished(state) and segments < MAX_SEGMENTS:
 		segments += 1
 		var h: float = minf(left, time_to_next_event(state))
-		var used: float = _advance(state, flow(state, m), h, defs.target_trees)
+		var fl: Flow = flow(state, m)
+		h = minf(h, haul.boundary(state, m, fl.trees_at, fl.rate_at_start(), h))
+		var used: float = _advance(state, fl, h, defs.target_trees, m)
 		_advance_events(state, used, m)
 		state.play_time_s += used
 		left -= used
@@ -355,9 +376,14 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 	r.effective_seconds = r.seconds_counted * eff
 	var felled_before: float = state.felled
 	var earned_before: float = state.total_earned
+	var delivered_before: float = state.progress.piles.delivered_st
+	var rush_before: float = state.progress.piles.subcontracted_value
+	var harvested_before: int = state.progress.plantation.harvested
 	var produced_before: Dictionary[String, float] = {}
 	for id: String in state.produced:
 		produced_before[id] = state.produced[id]
+	_clock0 = state.sim_tick
+	_clock_s = 0.0
 	# Teilspanne mit dem aktuellen Widerstand (bis zu seinem Ablauf), dann der Rest.
 	var first_s: float = r.seconds_counted
 	if state.resistance_kind != "" and state.resistance_left_s > 0.0:
@@ -371,8 +397,14 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 	if not r.stopped_before_end and rest_s > 0.0:
 		r.stopped_before_end = not _advance_offline(state, rest_s, eff, cap)
 	state.inspector_bonus_s = bonus_left
+	# Die Plantage altert mit: Die Spielzeit der Spanne geht in den Takt (sonst blieben Lose jung).
+	if state.progress.plantation.lots.size() > 0 or haul.forest_on(state):
+		state.sim_tick += floori(_clock_s / TICK_DT + 1e-6)
 	r.felled = state.felled - felled_before
 	r.earned = state.total_earned - earned_before
+	r.delivered_st = state.progress.piles.delivered_st - delivered_before
+	r.rush_value = state.progress.piles.subcontracted_value - rush_before
+	r.harvested = state.progress.plantation.harvested - harvested_before
 	for id: String in state.produced:
 		var delta: float = state.produced[id] - produced_before.get(id, 0.0)
 		if delta > 0.0:
@@ -382,9 +414,13 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 
 ## Offline-Spanne von [param real_s] Sekunden mit Effizienz [param eff] (Produktion über
 ## real_s · eff). Mit Werk (M5.7) in Abschnitten bis zur nächsten Schichtmeldung (10 s Echtzeit,
-## 2 h ≤ 720 Abschnitte): Die Auslastung folgt den Weltstämmen, gebaut wird offline nie. Gibt
+## 2 h ≤ 720 Abschnitte): Die Auslastung folgt den Weltstämmen, gebaut wird offline nie. Mit
+## Abholern oder Plantage ([HaulSim]) in Abschnitten bis zur nächsten Ereignisgrenze (Rückstand
+## leer, Notabholung, Schichtmeldung); Abholung und Wachstum laufen in Produktionszeit. Gibt
 ## false zurück, wenn kurz vor dem Ende angehalten wurde.
 func _advance_offline(state: GameState, real_s: float, eff: float, felled_cap: float) -> bool:
+	if haul.tracks(state):
+		return _advance_offline_haul(state, real_s, eff, felled_cap)
 	if not _factory_tracks(state):
 		var h: float = real_s * eff
 		return _advance(state, flow(state), h, felled_cap) >= h
@@ -399,6 +435,32 @@ func _advance_offline(state: GameState, real_s: float, eff: float, felled_cap: f
 		var used: float = _advance(state, flow(state), h, felled_cap)
 		state.factory.latch_left_s -= chunk
 		left -= chunk
+		if used < h:
+			return false
+	return true
+
+
+## Offline-Abschnitte mit Logistik: wie [method tick], Zeit mit Effizienz [param eff].
+func _advance_offline_haul(state: GameState, real_s: float, eff: float, felled_cap: float) -> bool:
+	if not eff > 0.0:
+		return true
+	var m: Economy.Modifiers = eco.modifiers(state)
+	var fac: bool = _factory_tracks(state)
+	var left: float = real_s * eff
+	var segments: int = 0
+	while left > 1e-9 and segments < MAX_SEGMENTS:
+		segments += 1
+		var h: float = left
+		if fac:
+			if state.factory.latch_left_s <= 1e-9:
+				eco.factory_latch(state)
+			h = minf(h, state.factory.latch_left_s * eff)
+		var fl: Flow = flow(state, m)
+		h = minf(h, haul.boundary(state, m, fl.trees_at, fl.rate_at_start(), h))
+		var used: float = _advance(state, fl, h, felled_cap, m)
+		if fac:
+			state.factory.latch_left_s -= used / eff
+		left -= used
 		if used < h:
 			return false
 	return true
@@ -439,7 +501,9 @@ func live_only_active(state: GameState) -> bool:
 ## Integriert [param f] über höchstens [param h] Sekunden, hält aber an, sobald gefällt den
 ## Wert [param felled_cap] erreicht (dann steht gefällt exakt darauf). Gibt die tatsächlich
 ## vergangene Zeit zurück.
-func _advance(state: GameState, f: Flow, h: float, felled_cap: float) -> float:
+func _advance(
+	state: GameState, f: Flow, h: float, felled_cap: float, mods: Economy.Modifiers = null
+) -> float:
 	if not h > 0.0:
 		return 0.0
 	var limit: float = felled_cap - state.felled
@@ -451,9 +515,11 @@ func _advance(state: GameState, f: Flow, h: float, felled_cap: float) -> float:
 	if hit:
 		t = _time_to_reach(f, limit, h)
 	var income: float = f.income_at(t)
+	var f0: float = state.felled
 	state.felled = felled_cap if hit else minf(state.felled + trees, felled_cap)
-	state.capital += income
-	state.total_earned += income
+	var pay: float = _book(state, f, mods, income, t, f0)
+	state.capital += pay
+	state.total_earned += pay
 	for j: int in f.spawn_target.size():
 		var id: String = defs.producers[f.spawn_target[j]].id
 		state.produced[id] = state.get_produced(id) + f.spawn_units_per_s[j] * t
@@ -464,6 +530,30 @@ func _advance(state: GameState, f: Flow, h: float, felled_cap: float) -> float:
 		if extra > 0.0:
 			state.produced[p.id] = extra
 	return t
+
+
+## Einnahmen eines Abschnitts (Logistik und Plantage, [HaulSim]) und Uhr. Ohne Abholer-Daten und
+## Plantage unverändert [param income] (bitgleich zum Stand vor B2).
+func _book(
+	state: GameState, f: Flow, mods: Economy.Modifiers, income: float, t: float, f0: float
+) -> float:
+	var forest: bool = haul.forest_on(state)
+	if not haul.active():
+		return income
+	var m: Economy.Modifiers = mods if mods != null else eco.modifiers(state)
+	var direct: float = 0.0
+	if forest:
+		direct = haul.plantation_step(state, m, t, _clock0, _clock_s)
+	var pay: float = income
+	if haul.routes(state, m):
+		var price: float = eco.price_per_tree(state, m)
+		pay = haul.settle(state, m, income, t, f.rate_at_start(), f0, price)
+	var tick0: int = _clock0 + floori(_clock_s / TICK_DT + 1e-6)
+	_clock_s += t
+	var tick1: int = _clock0 + floori(_clock_s / TICK_DT + 1e-6)
+	var conc: Concession = eco.concession(state)
+	haul.front_log(state, tick0, tick1, conc.world_felled(f0), conc.world_felled(state.felled))
+	return pay + direct
 
 
 ## Kleinstes t in (0, h] mit trees_at(t) >= limit (Bisektion; trees_at ist monoton).

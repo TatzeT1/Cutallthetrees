@@ -1,7 +1,7 @@
 extends GutTest
 ## Concession (src/core, M5.5b Teil 3, Konzept FREIE_WELT 0d): Konzernstatistik-Faktor,
-## Umkehrbarkeit, Rotationen mit Nachwuchs (reine Funktion von C), Sichtbarkeits-Bereiche je
-## Chunk, Baumklassen mit Holzwert, vorbereitete Konzessions-Erweiterung.
+## Umkehrbarkeit, eine Rodung ohne Nachwuchs (M5.8 B2, FORTSCHRITT 7.1), Baumklassen mit
+## Holzwert, vorbereitete Konzessions-Erweiterung.
 
 var defs: Defs
 var conc: Concession
@@ -15,7 +15,8 @@ func before_all() -> void:
 func test_balance_world_section_is_valid() -> void:
 	assert_true(defs.is_valid(), str(defs.errors))
 	assert_eq(defs.world.tree_classes.size(), 5, "Jungbaum, Kronenbaum, Riese, Palme, Blüte")
-	assert_eq(defs.world.plantation_class, "young")
+	assert_eq(defs.world.rotations, 1, "eine Rodung")
+	assert_eq(conc.rotations, 1)
 	assert_between(defs.world.concession_trees, 1.0e5, 1.0e6, "einige 100.000 Weltbäume")
 
 
@@ -43,51 +44,42 @@ func test_mapping_hits_target_and_is_monotonic() -> void:
 	assert_gt(conc.factor(defs.target_trees), 1.0e5, "spät steht ein Weltbaum für sehr viele")
 
 
+func test_knee_for_single_clearing() -> void:
+	# A * (1 + ln(F / A)) = P bei einer Rodung. Mit P = 280.000 - Start-Lichtung (14) ergibt sich
+	# A = 15.521 (die 14.935 der Spezifikation gelten für P = 270.000); A_alt / A_neu = 3,21.
+	assert_almost_eq(conc.knee, 15520.7, 1.0, "Knick A")
+	assert_almost_eq(conc.knee * (1.0 + log(defs.target_trees / conc.knee)), conc.pass_trees, 1.0)
+	assert_almost_eq(conc.total_world(), conc.pass_trees, 1e-9, "Ende = eine Rodung")
+
+
 func test_original_forest_only_ahead_of_first_rotation() -> void:
 	var p: float = conc.pass_trees
 	assert_true(conc.is_standing(p * 0.5, p * 0.4), "vor der Front steht Urwald")
 	assert_false(conc.is_standing(p * 0.39, p * 0.4), "hinter der Front gerodet")
-	assert_false(conc.is_plant(p * 0.39, p * 0.4), "Nachwuchs erst nach der Verzögerung")
+	assert_false(conc.is_plant(p * 0.39, p * 0.4), "kein Nachwuchs")
 	assert_eq(conc.original_threshold(p * 1.2), p * 2.0 + 1.0, "nach der Erstrodung kein Urwald")
 
 
-func test_plantation_cycle_is_pure_function() -> void:
+func test_no_regrowth_with_single_clearing() -> void:
 	var p: float = conc.pass_trees
-	var r: float = p * 0.2
-	assert_gt(r, conc.keep, "Testrang außerhalb des Betriebsgeländes")
-	assert_false(conc.is_plant(conc.keep * 0.5, p * 0.9), "Betriebsgelände wächst nie nach")
-	assert_lt(conc.plant_age(r, r + conc.delay * 0.5), 0.0, "noch Kahlschlag")
-	assert_almost_eq(conc.plant_age(r, r + conc.delay + 10.0), 10.0, 1e-6, "Sämling")
-	assert_false(conc.is_standing(r, r + conc.delay + 10.0), "Sämling nicht hiebsreif")
-	assert_true(conc.is_standing(r, r + conc.delay + conc.growth), "ausgewachsen")
-	assert_almost_eq(conc.growth_of(conc.growth * 2.0), 1.0, 1e-12)
-	# Die zweite Rotation rodet ihn bei P + r wieder, danach wächst er erneut nach.
-	assert_almost_eq(conc.next_clear(r, r + conc.delay + conc.growth), p + r, 1e-6)
-	assert_false(conc.is_plant(r, p + r + 1.0), "in Rotation 2 wieder gerodet")
-	assert_true(conc.is_plant(r, p + r + conc.delay + 1.0), "und wieder gepflanzt")
-	# In der letzten Rotation wird nicht mehr gepflanzt: am Ende ist alles gerodet.
-	var last: float = (conc.rotations - 1) * p
-	assert_false(conc.is_plant(r, last + r + conc.delay + 5.0), "letzte Rotation ohne Nachwuchs")
+	for r: float in [conc.keep * 0.5, p * 0.2, p * 0.9]:
+		for c: float in [0.0, p * 0.5, p, conc.total_world()]:
+			assert_lt(conc.plant_age(r, c), 0.0, "kein Nachwuchs bei r=%.0f c=%.0f" % [r, c])
+			assert_false(conc.is_plant(r, c))
+	assert_almost_eq(conc.growth_of(5.0), 1.0, 1e-12, "Wuchs-Hilfsfunktion bleibt")
 	for x: float in [0.0, p * 0.3, p * 0.99]:
 		assert_false(conc.is_standing(x, conc.total_world()), "Ende: nichts steht bei %s" % x)
 
 
-func test_plant_ranges_match_plant_age() -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 11
+func test_plant_ranges_are_empty() -> void:
 	var asc: PackedFloat64Array = PackedFloat64Array()
-	for i: int in 300:
-		var r: float = rng.randf() * conc.pass_trees
-		if conc.can_regrow(r):
-			asc.append(r)
-	asc.sort()
-	assert_lt(asc.size(), 300, "Betriebsgelände fehlt in der Nachwuchs-Schicht")
-	for k: int in 40:
-		var c: float = rng.randf() * conc.total_world() * 1.02
-		var v: Vector3i = conc.plant_ranges(asc, c)
-		for i: int in asc.size():
-			var shown: bool = i < v.x and not (i >= v.y and i < v.z)
-			assert_eq(shown, conc.is_plant(asc[i], c), "Instanz %d bei C = %.0f" % [i, c])
+	for i: int in 100:
+		asc.append(conc.keep + i * 100.0)
+	for c: float in [0.0, conc.pass_trees * 0.6, conc.total_world() * 1.5]:
+		assert_eq(conc.plant_ranges(asc, c), Vector3i.ZERO, "keine Nachwuchs-Instanzen")
+		assert_eq(conc.plant_bounds(c), Vector3(-1.0, -1.0, -1.0), "kein Nachwuchs-Boden")
+	assert_false(conc.can_regrow(conc.keep * 0.5), "Betriebsgelände")
+	assert_true(conc.can_regrow(conc.keep))
 
 
 func test_tree_classes_weights_and_volumes() -> void:
@@ -104,7 +96,6 @@ func test_tree_classes_weights_and_volumes() -> void:
 	assert_gt(conc.weight(giant), conc.weight(canopy), "Riese braucht länger")
 	assert_gt(conc.weight(canopy), conc.weight(young), "Jungbaum fällt schnell")
 	assert_gt(conc.price_factor(defs.world.class_index("blossom")), 1.0, "Edelholz")
-	assert_eq(conc.class_at(giant, conc.pass_trees * 1.5), young, "Nachwuchs ist Plantage")
 	assert_eq(conc.class_at(giant, conc.pass_trees * 0.5), giant)
 
 
@@ -128,7 +119,6 @@ func test_classes_in_world_follow_shares() -> void:
 func test_expansion_prepared() -> void:
 	var w: DefsWorld.WorldDef = DefsWorld.WorldDef.new()
 	w.tree_classes = defs.world.tree_classes
-	w.plantation_class = "young"
 	w.expansion_trees = 50000.0
 	var a: Concession = Concession.new(w, defs.target_trees, -1.0, 0)
 	var b: Concession = Concession.new(w, defs.target_trees, -1.0, 2)
@@ -148,19 +138,13 @@ func test_helpers_rotation_bounds_and_rates() -> void:
 	assert_almost_eq(conc.pattern_target(), defs.world.concession_trees, 1e-9)
 	assert_almost_eq(conc.world_rate(1000.0, 10.0), 1000.0, 1e-9, "früh Faktor 1")
 	assert_lt(conc.world_rate(1000.0, 1.0e9), 1.0, "spät wenige Weltbäume je Sekunde")
-	assert_eq(conc.rotation(p * 1.5), 1)
+	assert_eq(conc.rotation(p * 1.5), 0, "nur eine Rodung")
 	assert_eq(conc.rotation(conc.total_world() * 2.0), conc.rotations - 1, "am Ende die letzte")
 	assert_eq(Concession.count_at_most(PackedFloat64Array([1.0, 2.0, 2.0, 5.0]), 2.0), 3)
-	var b0: Vector3 = conc.plant_bounds(p * 0.1)
-	assert_eq(b0, Vector3(-1.0, -1.0, -1.0), "früh kein Nachwuchs")
-	var b1: Vector3 = conc.plant_bounds(p * 0.8)
-	assert_almost_eq(b1.x, p * 0.8 - conc.delay, 0.05, "Nachwuchs hinter der Front")
-	var b2: Vector3 = conc.plant_bounds(p * 1.4)
-	assert_almost_eq(b2.y, p * 0.4, 0.05, "Folgerotation: Front im Nachwuchs")
+	assert_eq(conc.plant_bounds(p * 0.8), Vector3(-1.0, -1.0, -1.0), "kein Nachwuchs")
 	assert_eq(conc.forestry_stage(0.0), 0)
-	assert_eq(conc.forestry_stage(conc.delay + 1.0), 1, "Nachwuchs wächst")
-	assert_eq(conc.forestry_stage(p * 1.2), 2, "zweite Rotation")
-	assert_eq(conc.forestry_stage(conc.total_world()), conc.rotations, "letzte Rotation")
+	assert_eq(conc.forestry_stage(p * 0.9), 0, "kein Nachwuchs-Abschnitt")
+	assert_eq(conc.forestry_stage(conc.total_world()), 0)
 	assert_between(conc.pick_class(0.0), 0, conc.shares.size() - 1)
 	assert_eq(conc.pick_class(0.999), conc.shares.size() - 1)
 
@@ -170,11 +154,9 @@ func test_defs_world_validation() -> void:
 	assert_eq(d.tree_classes.size(), 1, "ohne Abschnitt eine Klasse")
 	var bad: Defs = Defs.load_file()
 	bad.errors.clear()
-	bad.world.regrow_delay = 0.8
-	bad.world.regrow_growth = 0.5
-	bad.world.plantation_class = "eiche"
+	bad.world.rotations = 3
 	DefsWorld.validate(bad)
-	assert_gt(bad.errors.size(), 1, "Verzögerung + Wuchs und unbekannte Plantagen-Klasse")
+	assert_gt(bad.errors.size(), 0, "mehr als eine Rodung ist ungültig")
 
 
 func test_forest_state_front_ranks_and_weights() -> void:
@@ -193,9 +175,10 @@ func test_forest_state_front_ranks_and_weights() -> void:
 	var t: ForestCells.TreeInfo = fs.cells().nearest_tree(350.0, 350.0, 20.0, any)
 	var r: float = fs.rank_check(st).call(t)
 	var w: float = fs.weight_check(st).call(t)
-	assert_gt(r, conc.pass_trees * 0.99, "im Nachwuchs: Rodung erst in Rotation 2")
-	assert_eq(fs.class_of(st, t), conc.plantation_class, "Nachwuchs ist Plantage")
-	assert_almost_eq(w, conc.weight(conc.plantation_class), 1e-9)
+	var rel: float = t.rank - fs.start_trees()
+	assert_almost_eq(r, -1.0 if rel < fs.front(st) else rel, 1e-6, "gerodet: kein Nachwuchs")
+	assert_eq(fs.class_of(st, t), t.cls, "Urwald-Klasse")
+	assert_almost_eq(w, conc.weight(t.cls), 1e-9)
 	var rw: float = fs.resolve_weight().call(t, 10.0)
 	assert_almost_eq(rw, conc.weight(t.cls), 1e-9, "Rang in Rotation 0: Urwald-Klasse")
 

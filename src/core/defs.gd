@@ -17,9 +17,20 @@ const EFFECT_GLOBAL_RATE_MULT: String = "global_rate_mult"
 const EFFECT_PRICE_MULT: String = "price_mult"
 const EFFECT_CLICK_MULT: String = "click_mult"
 const EFFECT_EVENT_COST_MULT: String = "event_cost_mult"
-## Handholz (M5.7 Teil 2): Trage-Stufe (Wert = Index in `hand_logs.carry`) und Abholservice.
+## Handholz (M5.7 Teil 2): Trage-Stufe (Wert = Index in `hand_logs.carry`).
 const EFFECT_CARRY_STAGE: String = "carry_stage"
-const EFFECT_LOG_SERVICE: String = "log_service"
+## Logistik und Forst (M5.8 B2, [HaulMods]).
+const EFFECT_HAULER_MULT: String = "hauler_mult"
+const EFFECT_RUSH_AFTER_ADD: String = "rush_after_add"
+const EFFECT_PLANT_GROWTH_MULT: String = "plant_growth_mult"
+const EFFECT_PLANTATION_PRICE_MULT: String = "plantation_price_mult"
+const EFFECT_PLANTATION_AUTO: String = "plantation_auto"
+const EFFECT_STUMP_GRINDER: String = "stump_grinder"
+const EFFECT_TRADER_MULT: String = "trader_mult"
+## Schaltet das Anheuern von Trägern frei (Knoten `log_pickup`, [SkillHire]).
+const EFFECT_HAULER_ACCESS: String = "hauler_access"
+## Schaltet das Anheuern von Gärtnern (und des Forst-Personals) frei ([SkillHire]).
+const EFFECT_GARDENER_ACCESS: String = "gardener_access"
 ## Effekte mit Ziel-Produzent ("target").
 const TARGETED_EFFECTS: PackedStringArray = [
 	EFFECT_PRODUCER_MULT, EFFECT_PRODUCER_PRICE_MULT, EFFECT_SPAWN_MULT
@@ -31,7 +42,15 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_CLICK_MULT,
 	EFFECT_EVENT_COST_MULT,
 	EFFECT_CARRY_STAGE,
-	EFFECT_LOG_SERVICE,
+	EFFECT_HAULER_ACCESS,
+	EFFECT_HAULER_MULT,
+	EFFECT_RUSH_AFTER_ADD,
+	EFFECT_PLANT_GROWTH_MULT,
+	EFFECT_PLANTATION_PRICE_MULT,
+	EFFECT_PLANTATION_AUTO,
+	EFFECT_STUMP_GRINDER,
+	EFFECT_TRADER_MULT,
+	EFFECT_GARDENER_ACCESS,
 ]
 
 var schema_version: int = 0

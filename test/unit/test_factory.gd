@@ -81,7 +81,8 @@ func test_world_stems_use_concession_without_events() -> void:
 	s.factory.cap = PackedFloat64Array([0, 1e9, 1e9, 30.0, 0, 0, 0, 0, 0, 0])
 	var eco: Economy = Economy.new(defs)
 	var conc: Concession = Concession.from_defs(defs)
-	var ws: float = Factory.world_stems(conc, eco.trees_per_second(s), s.felled)
+	var lpt: float = defs.progress.haulers.logs_per_tree
+	var ws: float = Factory.world_stems(conc, eco.trees_per_second(s), s.felled, lpt)
 	assert_gt(ws, 0.0)
 	eco.factory_latch(s)
 	var u3: float = s.factory.u[3]

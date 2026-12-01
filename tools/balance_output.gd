@@ -56,7 +56,9 @@ static func report(defs: Defs, r: BalanceRunner.Result, seconds: float) -> void:
 
 ## Zeilen der Kurven-CSV eines Laufs.
 static func curves(r: BalanceRunner.Result) -> PackedStringArray:
-	var lines: PackedStringArray = [",".join(BalanceRunner.CSV_HEADER)]
+	var lines: PackedStringArray = [
+		",".join(BalanceRunner.CSV_HEADER + BalanceLogistics.CSV_COLUMNS)
+	]
 	for row: PackedFloat64Array in r.rows:
 		var cells: PackedStringArray = []
 		for v: float in row:

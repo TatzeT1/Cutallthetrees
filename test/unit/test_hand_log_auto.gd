@@ -12,11 +12,9 @@ func before_all() -> void:
 	defs = Defs.load_file()
 
 
-func _session(service: bool = false) -> GameSession:
+func _session() -> GameSession:
 	var st: GameState = GameState.new_game(defs)
 	st.capital = 1000.0
-	if service:
-		st.upgrades["log_pickup"] = true
 	return GameSession.new(defs, st, 5)
 
 
@@ -26,8 +24,13 @@ func _auto(s: GameSession, walk: bool = true) -> Dictionary:
 
 func _place(s: GameSession, x: float, z: float, n: int = 1) -> void:
 	for i: int in n:
-		s.state.hand_logs.place(
-			defs, s.concession(), x + 0.05 * i, z, HandLogs.code(1, false), 1.0, false
+		s.state.progress.piles.add_hand_log(
+			HandLogs.code(1, false),
+			HandLogs.to_cm(x + 0.05 * i),
+			HandLogs.to_cm(z),
+			LogPiles.ART_HAND,
+			s.state.sim_tick,
+			defs.progress.haulers
 		)
 
 
@@ -39,7 +42,7 @@ func test_auto_pickup_only_with_setting_and_never_sells() -> void:
 	assert_true(s.apply(GameCommand.body(60.5, 0.0, 0.0)).ok)
 	assert_true(_auto(s, false).is_empty(), "Standard: kein Aufheben im Vorbeigehen")
 	var cmd: Dictionary = _auto(s)
-	assert_eq(str(cmd.get("type", "")), GameCommand.HAND_PICKUP, "mit Einstellung")
+	assert_eq(str(cmd.get("type", "")), GameCommand.PILE_TAKE, "mit Einstellung")
 	assert_true(s.apply(cmd).ok)
 	assert_eq(s.state.host().logs.size(), 3)
 	assert_true(_auto(s).is_empty(), "Trage voll: kein weiterer Befehl")
@@ -50,46 +53,48 @@ func test_auto_pickup_only_with_setting_and_never_sells() -> void:
 
 
 func test_key_drop_is_not_undone_by_auto_pickup() -> void:
-	# Reviewer-Fund: vor dem Abholservice hob die Automatik Abgelegtes sofort wieder auf.
+	# Reviewer-Fund: Die Automatik hob Abgelegtes sofort wieder auf.
 	var s: GameSession = _session()
 	_place(s, 60.0, 0.0, 2)
 	assert_true(s.apply(GameCommand.teleport(60.3, 0.0, 0.0)).ok)
 	assert_true(s.apply(_auto(s)).ok, "Automatik hebt auf")
 	assert_eq(s.state.host().logs.size(), 2)
 	var drop: Dictionary = HandLogCommands.key_command(defs, s.eco, s.state, s.state.host())
-	assert_eq(str(drop.get("type", "")), GameCommand.HAND_DROP)
+	assert_eq(str(drop.get("type", "")), GameCommand.PILE_PUT)
 	assert_true(s.apply(drop).ok)
 	var at: Vector2 = Vector2(60.3, 0.0)
 	var blocked: Dictionary = HandLogCommands.auto_command(defs, s.eco, s.state, s.state.host(), at)
 	assert_true(blocked.is_empty(), "am Ablege-Ort keine Auto-Aufnahme")
-	var near: Vector2 = at + Vector2(defs.hand_logs.pickup_radius + HandLogs.SLACK_M - 0.1, 0.0)
+	var hold_m: float = LogCommands.pile_reach(defs) + HandLogs.SLACK_M
+	var near: Vector2 = at + Vector2(hold_m - 0.1, 0.0)
 	assert_true(HandLogCommands.drop_hold(defs, near, at), "Sperre gilt noch")
-	var far: Vector2 = at + Vector2(defs.hand_logs.pickup_radius + HandLogs.SLACK_M + 0.1, 0.0)
+	var far: Vector2 = at + Vector2(hold_m + 0.1, 0.0)
 	assert_false(HandLogCommands.drop_hold(defs, far, at), "weit genug weg: Sperre fällt")
 	assert_false(HandLogCommands.drop_hold(defs, at, Vector2.INF), "ohne Ablegen keine Sperre")
 	# Zurück an die Stämme (nachdem die Welt die Sperre gelöst hat): wieder automatisch.
-	assert_eq(str(_auto(s).get("type", "")), GameCommand.HAND_PICKUP)
+	assert_eq(str(_auto(s).get("type", "")), GameCommand.PILE_TAKE)
 
 
-func test_auto_skips_pickup_after_service_but_key_works() -> void:
-	var s: GameSession = _session(true)
+func test_key_takes_from_the_pile_then_puts_back() -> void:
+	var s: GameSession = _session()
 	_place(s, 60.0, 0.0, 2)
 	assert_true(s.apply(GameCommand.teleport(60.3, 0.0, 0.0)).ok)
-	assert_true(_auto(s).is_empty(), "nach dem Abholservice ist Tragen freiwillig")
 	var key: Dictionary = HandLogCommands.key_command(defs, s.eco, s.state, s.state.host())
-	assert_eq(str(key.get("type", "")), GameCommand.HAND_PICKUP)
+	assert_eq(str(key.get("type", "")), GameCommand.PILE_TAKE)
 	assert_true(s.apply(key).ok)
 	assert_eq(s.state.host().logs.size(), 2)
 	var drop: Dictionary = HandLogCommands.key_command(defs, s.eco, s.state, s.state.host())
-	assert_eq(GameCommand.arg_str(drop, "where"), HandLogs.WHERE_GROUND, "Taste legt ab")
+	assert_eq(str(drop.get("type", "")), GameCommand.PILE_PUT, "Taste legt in einen Polter ab")
 	assert_true(s.apply(drop).ok)
-	assert_eq(s.state.hand_logs.world.size(), 2)
+	assert_eq(s.state.progress.piles.hand_count(), 2)
+	assert_eq(s.state.hand_logs.world.size(), 0, "keine losen Stämme")
+	assert_true(HandLogCommands.key_command(defs, s.eco, s.state, null).is_empty())
 
 
 func test_no_auto_truck_load_but_truck_picks_up_while_driving() -> void:
 	var s: GameSession = _session()
 	_place(s, 70.0, 0.0, 3)
-	_place(s, 90.0, 0.0, 5)
+	_place(s, 120.0, 0.0, 5)
 	assert_true(s.apply(GameCommand.debug("give_vehicle", 0.0, "pickup")).ok)
 	assert_true(s.apply(GameCommand.place("pickup", 73.0, 0.0, 0.0)).ok)
 	assert_true(s.apply(GameCommand.teleport(70.2, 0.0, 0.0)).ok)
@@ -99,10 +104,10 @@ func test_no_auto_truck_load_but_truck_picks_up_while_driving() -> void:
 	assert_true(s.apply(GameCommand.hand_drop(HandLogs.WHERE_TRUCK)).ok)
 	assert_eq(s.state.host().truck_logs.size(), 3)
 	assert_true(s.apply(GameCommand.board("pickup")).ok)
-	var pose: PackedFloat64Array = [90.0, 0.0, 0.0]
-	assert_true(s.apply(GameCommand.body(90.0, 0.0, 0.0, pose)).ok)
+	var pose: PackedFloat64Array = [120.0, 0.0, 0.0]
+	assert_true(s.apply(GameCommand.body(120.0, 0.0, 0.0, pose)).ok)
 	var up: Dictionary = _auto(s, false)
-	assert_eq(str(up.get("type", "")), GameCommand.HAND_PICKUP, "Pritsche lädt im Vorbeifahren")
+	assert_eq(str(up.get("type", "")), GameCommand.PILE_TAKE, "Pritsche lädt im Vorbeifahren")
 	assert_true(s.apply(up).ok)
 	assert_eq(s.state.host().truck_logs.size(), 8)
 
@@ -120,7 +125,7 @@ func test_hud_carry_parts_and_trader_marker() -> void:
 	assert_eq(HudModel.carry_parts(0, 3, 0, 20).size(), 0)
 	assert_eq(HudModel.carry_parts(2, 3, 0, 20), PackedStringArray(["2/3"]))
 	assert_eq(HudModel.carry_parts(6, 6, 11, 20), PackedStringArray(["6/6", "11/20"]))
-	assert_true(HudModel.trader_marker_wanted(0, 0, false), "vor dem Abholservice immer")
+	assert_true(HudModel.trader_marker_wanted(0, 0, false), "ohne Abholer immer")
 	assert_false(HudModel.trader_marker_wanted(0, 0, true))
 	assert_true(HudModel.trader_marker_wanted(1, 0, true), "mit Ladung immer")
 	var targets: Dictionary[String, Vector2] = {HudModel.MARK_TRADER: Vector2(0.0, -10.0)}

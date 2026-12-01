@@ -52,6 +52,8 @@ const KIND_PRODUCER: String = "producer"
 const KIND_RANK: String = "rank"
 const KIND_UPGRADE: String = "upgrade"
 const KIND_REFINEMENT: String = "refinement"
+## Anheuern (Abholer, Forst-Personal): zählbar bis max_count, Preis wie Produzenten ([SkillHire]).
+const KIND_HIRE: String = "hire"
 
 const HQ_ID: String = "hq"
 ## Suffix der Rang-Knoten der Effizienz („p3_rank“).
@@ -98,6 +100,9 @@ class SkillNode:
 	var main: bool = true
 	var parent_id: String = ""
 	var refs: PackedStringArray = []
+	## Art-ID des Anheuer-Knotens ([constant KIND_HIRE]); `refs` bleibt dort leer (keine
+	## balance.json-Upgrade-ID).
+	var hire: String = ""
 	## Großer Knoten (Meilenstein: Produzent, Konzernzentrale).
 	var big: bool = false
 	## Icon-Kandidaten, der erste vorhandene gewinnt (dann der Platzhalter je Art).
@@ -200,6 +205,8 @@ func _build() -> void:
 	for p: String in [PATH_LOGISTICS, PATH_FORESTRY, PATH_CHARACTER]:
 		_collect_chains(p, lanes[p])
 	_collect_factory(lanes[PATH_FACTORY])
+	for p: String in [PATH_LOGISTICS, PATH_FORESTRY]:
+		_collect_hires(p, lanes[p])
 	for p: String in PATHS:
 		var mains: Array = lanes[p]
 		mains.sort_custom(_main_before)
@@ -344,6 +351,17 @@ func _collect_factory(mains: Array) -> void:
 		mains.append(n)
 
 
+func _collect_hires(path: String, mains: Array) -> void:
+	for k: SkillHire.Kind in SkillHire.kinds(defs, path):
+		var n: SkillNode = _make(
+			SkillHire.node_id(k.id), KIND_HIRE, path, _tier_of_cost(k.cost), []
+		)
+		n.hire = k.id
+		n.sort_cost = k.cost
+		n.icon_ids = [k.id, "path_" + path]
+		mains.append(n)
+
+
 func _branch(branches: Dictionary[String, Array], anchor: String, n: SkillNode) -> void:
 	if not branches.has(anchor):
 		branches[anchor] = []
@@ -395,6 +413,8 @@ func _parent_progress(n: SkillNode) -> bool:
 			return defs.refinements.find(_refinement(parent.refs[0])) <= state.refinement_level
 		KIND_PRODUCER:
 			return state.get_bought(parent.refs[0]) > 0
+		KIND_HIRE:
+			return SkillHire.count(state, _hire_kind(parent)) > 0
 	for ref: String in parent.refs:
 		if state.has_upgrade(ref):
 			return true
@@ -430,6 +450,8 @@ func _raw_status(n: SkillNode, fmt: NumberFormat) -> Status:
 			s = _upgrade_status(n, fmt)
 		KIND_REFINEMENT:
 			s = _refinement_status(n, fmt)
+		KIND_HIRE:
+			s = _hire_status(n)
 	return s if s != null else Status.new()
 
 
@@ -508,6 +530,44 @@ func _refinement_status(n: SkillNode, fmt: NumberFormat) -> Status:
 	return s
 
 
+func _hire_kind(n: SkillNode) -> SkillHire.Kind:
+	for k: SkillHire.Kind in SkillHire.kinds(defs, n.path):
+		if k.id == n.hire:
+			return k
+	return null
+
+
+func _hire_status(n: SkillNode) -> Status:
+	var s: Status = Status.new()
+	var k: SkillHire.Kind = _hire_kind(n)
+	s.max_level = k.max_count
+	s.level = SkillHire.count(state, k)
+	s.next_id = n.id
+	s.name_key = SkillHire.name_key(k.id)
+	s.desc_key = SkillHire.desc_key(k.id)
+	s.amount = SkillHire.amount(state, k, shop.buy_mode)
+	s.cost = SkillHire.price(state, k, s.amount)
+	if s.amount == 0:
+		s.state = State.OWNED
+		s.cost = 0.0
+	elif not SkillHire.unlocked(defs, state, k):
+		s.state = State.LOCKED
+		if k.req != "":
+			s.req_key = SkillHire.name_key(k.req)
+			s.req_count = 1
+			s.req_have = SkillHire.count(state, _hire_kind(node(SkillHire.node_id(k.req))))
+		else:
+			var gate: Defs.UpgradeDef = defs.get_upgrade(SkillHire.gate_node(k.path))
+			if gate != null:
+				s.req_key = gate.name_key
+				s.req_count = 1
+	elif s.cost <= state.capital:
+		s.state = State.AFFORDABLE
+	else:
+		s.state = State.AVAILABLE
+	return s
+
+
 func _set_req(s: Status, req_producer: String, req_count: int) -> void:
 	var p: Defs.ProducerDef = defs.get_producer(req_producer)
 	if p == null:
@@ -541,6 +601,8 @@ func invested(path: String) -> int:
 			KIND_REFINEMENT:
 				var i: int = defs.refinements.find(_refinement(n.refs[0]))
 				total += 1 if i >= 1 and i <= state.refinement_level else 0
+			KIND_HIRE:
+				total += SkillHire.count(state, _hire_kind(n))
 			_:
 				for id: String in n.refs:
 					total += 1 if state.has_upgrade(id) else 0
@@ -585,6 +647,12 @@ func _buy_step(n: SkillNode, p: Purchase, mode: int) -> String:
 		KIND_REFINEMENT:
 			if shop.buy_upgrade_row(ShopModel.KIND_REFINEMENT, n.refs[0]):
 				tag = ShopModel.KIND_REFINEMENT + ":" + n.refs[0]
+		KIND_HIRE:
+			var k: SkillHire.Kind = _hire_kind(n)
+			var amount: int = SkillHire.amount(state, k, mode if mode != 0 else shop.buy_mode)
+			if SkillHire.buy(defs, state, k, amount):
+				p.count = amount
+				tag = KIND_HIRE + ":" + k.id
 	return tag
 
 
@@ -617,6 +685,9 @@ func recommended(fmt: NumberFormat) -> String:
 		# (im Modus x10/xMax schon, wenn die Stückzahl des Modus fehlt).
 		var open_producer: bool = n.kind == KIND_PRODUCER and s.state == State.OWNED
 		if s.state != State.AVAILABLE and s.state != State.AFFORDABLE and not open_producer:
+			continue
+		# Anheuern: kein messbarer Einkommenszuwachs, nie empfohlen.
+		if n.kind == KIND_HIRE:
 			continue
 		# Produzenten: Preis einer Einheit, weil _gain den Zuwachs einer Einheit misst (der
 		# Status-Preis gilt für die Stückzahl des Kaufmodus x10/xMax).

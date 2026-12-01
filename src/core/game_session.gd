@@ -174,7 +174,6 @@ static func start(
 		QuarterlyReport.exclude_offline(st, s.offline.felled, s.offline.earned)
 		if s.offline.seconds_counted > 0.0:
 			s.rest_characters()
-		s._service_logs(s.offline.seconds_counted > 0.0)
 		# Offline wird kurz vor dem Ende angehalten, ein Ende durch Offline gibt es nicht;
 		# ein geladener, schon beendeter Stand bleibt beendet.
 		s._finished_reported = s.sim.is_finished(st)
@@ -184,6 +183,9 @@ static func start(
 			s.ticker.push(p_defs.tools[0].ticker_key)
 		if is_finite(now_unix):
 			st.last_saved_unix = now_unix
+	# Migration v6 -> v7 (M5.8): Abholer angeheuert, Altbestand in Plantagen überführt.
+	for key: String in LogCommands.migration_tickers(st):
+		s.ticker.push(key)
 	# Migration v6 -> v7 (M5.8): Klick-Prämien wurden erstattet.
 	if st.progress.refund_now > 0.0:
 		st.progress.refund_now = 0.0
@@ -221,6 +223,7 @@ func concession() -> Concession:
 ## letzten Aufruf (0 = unbekannt); eine lange Pause wird über die Offline-Regel abgerechnet.
 func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) -> AdvanceResult:
 	var r: AdvanceResult = AdvanceResult.new()
+	var rush0: float = state.progress.piles.subcontracted_value
 	var live: float = real_dt if real_dt > 0.0 and is_finite(real_dt) else 0.0
 	var gap: float = maxf(live, wall_gap_s if is_finite(wall_gap_s) else 0.0)
 	if live <= 0.0 and gap <= MAX_CATCHUP_S:
@@ -251,8 +254,8 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		_emit(
 			GameEvent.OFFLINE, {"seconds_away": gap, "seconds_counted": r.offline.seconds_counted}
 		)
-	if r.ticks > 0 or r.offline != null:
-		_service_logs(r.offline != null)
+	if state.progress.piles.subcontracted_value > rush0 and r.offline == null and not mirror:
+		ticker.push(LogCommands.TICKER_RUSH)  # Notabholung (nur live)
 	if r.ticks > 0 and Factory.enabled(defs):
 		# Takt steht im Spielstand (factory.interim_s): Laden und Weiterspielen bleibt gleich.
 		state.factory.interim_left_s -= r.ticks * Simulation.TICK_DT
@@ -271,7 +274,9 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 ## - `strike`: trees, earned, cells ([[gx, gz], …]), swath ([x, z, r] oder []), notch
 ## - `click`: trees, earned
 ## - `buy_node`: what, amount; `debug`: id bzw. stage (je Aktion)
-## - `hand_pickup`/`hand_drop`: what, count, earned, carried, truck ([HandLogCommands])
+## - `hand_drop`: what, count, earned, carried, truck ([HandLogCommands])
+## - `pile_take`/`pile_put`: what, count, carried, truck; `plant`: cx, cz, slot, saplings;
+##   `strike_plant`: cx, cz, slot ([LogCommands])
 func apply(cmd: Dictionary) -> CommandResult:
 	var r: CommandResult = _execute(cmd)
 	r.events = take_events()
@@ -365,7 +370,12 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			ProgressCommands.run(self, type, cmd, p, r, out)
 			for ev: Array in out:
 				_emit(ev[0] as String, ev[1] as Dictionary)
-		GameCommand.HAND_PICKUP, GameCommand.HAND_DROP:
+		GameCommand.PILE_TAKE, GameCommand.PILE_PUT, GameCommand.PLANT, GameCommand.STRIKE_PLANT:
+			var out_logs: Array[Array] = []
+			LogCommands.run(self, type, cmd, p, r, out_logs)
+			for ev: Array in out_logs:
+				_emit(ev[0] as String, ev[1] as Dictionary)
+		GameCommand.HAND_DROP:
 			if not is_finished():  # Nach dem Ende kein Verkauf mehr (Endstatistik, Digest).
 				r.reason = HandLogCommands.run(defs, eco, concession(), state, type, cmd, p, r.data)
 				r.ok = r.reason == ""
@@ -521,19 +531,6 @@ func _factory_changed(pid: String, what: String) -> void:
 	Factory.refresh(defs, state)
 	eco.factory_latch(state)
 	_emit(GameEvent.FACTORY, {"player": pid, "what": what, "revision": state.factory.revision})
-
-
-## Abholservice für liegende Stämme (Handholz, [HandLogCommands]); [param everything] nach einer
-## Offline-Pause. Meldet die Abholung als Ereignis.
-func _service_logs(everything: bool) -> void:
-	if mirror or is_finished():
-		return
-	var pay: HandLogs.Payout = HandLogCommands.service(defs, eco, concession(), state, everything)
-	if pay != null:
-		_emit(
-			GameEvent.HAND_LOGS,
-			{"player": "", "what": "service", "count": pay.count, "earned": pay.money}
-		)
 
 
 ## Interim-Ausbau bis Teil 4 (`docs/HOLZWIRTSCHAFT.md` 11, Schalter interim_autobuild): setzt das

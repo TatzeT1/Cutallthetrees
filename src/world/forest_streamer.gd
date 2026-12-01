@@ -348,14 +348,8 @@ func shift_origin(delta: Vector3) -> void:
 	_near_dirty = true
 
 
-## Art der Darstellung des Nachwuchses (Plantagen-Klasse; ohne Zuordnung die letzte Art).
+## Art der Darstellung des Nachwuchses (eine Rodung: kein Nachwuchs; die letzte Art).
 func plant_variant() -> int:
-	var cls: String = ""
-	if cells != null and cells.concession != null:
-		cls = cells.concession.world.plantation_class
-	for v: int in map.tree_variants.size():
-		if map.tree_variants[v].tree_class == cls and cls != "":
-			return v
 	return map.tree_variants.size() - 1
 
 

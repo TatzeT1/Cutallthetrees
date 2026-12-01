@@ -49,7 +49,11 @@ func test_active_start_is_quick_and_curves_are_monotone() -> void:
 	assert_true(r.tool_buy_s.has("craft_scissors"), "Kaufzeit je Werkzeug")
 	assert_almost_eq(r.total_s, 2400.0, 1.0, "bis zur Zeitgrenze gespielt")
 	assert_false(r.finished)
-	assert_eq(r.rows[0].size(), BalanceRunner.CSV_HEADER.size(), "Spalten wie Kopfzeile")
+	assert_eq(
+		r.rows[0].size(),
+		BalanceRunner.CSV_HEADER.size() + BalanceLogistics.CSV_COLUMNS.size(),
+		"Spalten wie Kopfzeile"
+	)
 	for k: int in range(1, r.rows.size()):
 		assert_true(r.rows[k][0] > r.rows[k - 1][0], "Zeit steigt")
 		assert_true(r.rows[k][2] >= r.rows[k - 1][2], "gefällt steigt")
@@ -72,3 +76,12 @@ func test_clumsy_ignores_some_upgrades() -> void:
 	var r: BalanceRunner.Result = _short("ungeschickt", 1800.0)
 	assert_gt(r.purchases, 0)
 	assert_gt(r.clicks, 0)
+
+
+func test_haulers_are_hired_and_clock_advances() -> void:
+	# M5.8 B2: Crews zahlen nur über Abholer; der Simulator heuert sie an und führt den Takt.
+	var r: BalanceRunner.Result = _short("normal", 3600.0)
+	assert_gt(r.haul.hires, 0, "Abholer angeheuert")
+	assert_true(r.haul.first_buy_s.has("carrier"), "erster Träger")
+	assert_gt(r.haul.haul_spent, 0.0)
+	assert_gt(r.haul.backlog_time_s, 0.0, "Rückstand wird beobachtet")

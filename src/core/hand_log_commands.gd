@@ -1,19 +1,16 @@
 class_name HandLogCommands
 extends RefCounted
-## Handholz-Befehle und -Regeln der Partie (M5.7 Holzwirtschaft Teil 2, [HandLogs]), ausgelagert
+## Handholz-Regeln der Partie (M5.7 Holzwirtschaft Teil 2, [HandLogs]; M5.8 B2: Polter), ausgelagert
 ## aus [GameSession] wie [FactoryCommands]. Reine Logik ohne Nodes; Geld wird hier gutgeschrieben,
 ## die Ereignisse sendet die Partie ([method GameSession.apply]).
 ##
-## Ablauf: Bis zum Abholservice zahlt ein Schlag nichts ([method deferred]); jeder von Hand
-## gefällte Weltbaum legt einen Stamm am Stumpf ab ([method spawn]). Der Spieler hebt Stämme im
-## Umkreis auf (`hand_pickup`; im Pick-up auf die Pritsche) und gibt sie in der Händlerzone ab
-## (`hand_drop` mit `where` = trader), legt sie ab (ground) oder lädt sie auf den eigenen Pick-up
-## um (truck). Mit Abholservice zahlt der Schlag sofort; liegende Stämme holen die Träger nach
-## `service_linger_s` ([method service]).
-
-## Taste E auf einen Stamm (Playtest-Runde 2, Paket A): so weit (m) um den angeschauten Punkt
-## wird der Stamm gesucht.
-const AIM_RADIUS: float = 0.75
+## Ablauf: Ein von Hand oder vom Fahrzeug gefällter Weltbaum (ohne Schneise) zahlt nichts
+## ([method deferred]), sondern legt einen Stamm in einen Hand-Polter ([method spawn],
+## [LogPiles]); die Abholer holen ihn dort ab (Simulationskern). Der Spieler nimmt Stämme mit
+## `pile_take` aus einem Polter auf (im Pick-up auf die Pritsche), legt sie mit `pile_put` ab
+## ([LogCommands]) und verkauft sie in der Händlerzone (`hand_drop` mit `where` = trader) oder lädt
+## sie auf den eigenen Pick-up um (truck). Den Abholservice und die losen Stämme der Welt gibt es
+## nicht mehr.
 
 
 ## Wert eines Ä-Stamms ($): Konzernstatistik N mal Preis je Baum (beides zum Zeitpunkt der
@@ -23,9 +20,12 @@ static func unit(eco: Economy, conc: Concession, state: GameState, m: Economy.Mo
 
 
 ## true, wenn ein Schlag mit [param eq] Ä (Weltbäumen) gerade nichts zahlt, weil sein Holz als
-## Stamm zum Händler muss (Handholz an, kein Abholservice, keine Schneise).
-static func deferred(defs: Defs, m: Economy.Modifiers, eq: float) -> bool:
-	return defs.hand_logs.enabled and not m.log_service and eq < HandFelled.SWATH_MIN_TREES
+## Stamm in einen Hand-Polter geht (Handholz und Polter an, keine Schneise); bezahlt wird erst
+## bei der Abholung bzw. beim Händler.
+static func deferred(defs: Defs, eq: float) -> bool:
+	return (
+		defs.hand_logs.enabled and defs.progress.haulers.enabled and eq < HandFelled.SWATH_MIN_TREES
+	)
 
 
 ## Tragfähigkeit der Trage mit den gekauften Stufen; mit Spieler [param p] zusätzlich sein
@@ -40,59 +40,35 @@ static func capacity(
 	return clampi(base + bonus, 0, DefsFactory.MAX_CARRY)
 
 
-## Legt für jeden gefällten Baum einer Hand-Fällung einen Stamm ab: [param trees] =
-## [ForestCells.TreeInfo], [param classes] = Klasse je Baum, [param paid] = der Schlag hat schon
-## gezahlt (Abholservice). Gibt die Gutschrift des Überlaufs zurück (schon verbucht).
-static func spawn(
-	defs: Defs,
-	conc: Concession,
-	state: GameState,
-	trees: Array,
-	classes: PackedInt32Array,
-	unit_value: float,
-	paid: bool,
-	has_service: bool
-) -> float:
-	if not defs.hand_logs.enabled:
-		return 0.0
-	var money: float = 0.0
-	for i: int in mini(trees.size(), classes.size()):
+## Legt für jeden gefällten Baum einer Hand-Fällung einen Stamm in einen Hand-Polter
+## ([LogPiles.add_hand_log], Art `hand`) und merkt die Fällung für die Verrottung
+## ([FrontLog.push_hand]): [param trees] = [ForestCells.TreeInfo], [param classes] = Klasse je
+## Baum. Gibt die Zahl der Stämme zurück.
+static func spawn(defs: Defs, state: GameState, trees: Array, classes: PackedInt32Array) -> int:
+	var h: DefsProgress.HaulersDef = defs.progress.haulers
+	if not defs.hand_logs.enabled or not h.enabled:
+		return 0
+	var piles: LogPiles = state.progress.piles
+	var n: int = mini(trees.size(), classes.size())
+	for i: int in n:
 		var t: ForestCells.TreeInfo = trees[i]
-		var c: int = HandLogs.code(classes[i], paid)
-		money += state.hand_logs.place(
-			defs, conc, t.wx, t.wz, c, unit_value, has_service, state.sim_tick
-		)
-	credit(state, money)
-	return money
+		var code: int = HandLogs.code(classes[i], false)
+		var x_cm: int = HandLogs.to_cm(t.wx)
+		var z_cm: int = HandLogs.to_cm(t.wz)
+		piles.add_hand_log(code, x_cm, z_cm, LogPiles.ART_HAND, state.sim_tick, h)
+		FrontLog.push_hand(state.progress.rot_hand, LogCommands.rot_key(t.gx, t.gz), state.sim_tick)
+	return n
 
 
-## Abholservice zum aktuellen Takt (bzw. alles nach einer Offline-Pause). Gibt die Abrechnung
-## zurück (schon verbucht) oder null, wenn nichts passiert ist.
-static func service(
-	defs: Defs, eco: Economy, conc: Concession, state: GameState, everything: bool
-) -> HandLogs.Payout:
-	if not defs.hand_logs.enabled or state.hand_logs.world.is_empty():
-		return null
-	var m: Economy.Modifiers = eco.modifiers(state)
-	if not m.log_service:
-		return null
-	var pay: HandLogs.Payout = state.hand_logs.collect_due(
-		defs, conc, state.sim_tick, unit(eco, conc, state, m), everything
-	)
-	if pay.count == 0:
-		return null
-	credit(state, pay.money)
-	return pay
-
-
-## Führt `hand_pickup` bzw. `hand_drop` für Spieler [param p] aus. Gibt "" bei Erfolg zurück,
-## sonst den Grund; [param out] bekommt count, earned, carried, truck und what (für das Ereignis).
+## Führt `hand_drop` (Verkauf beim Händler bzw. Umladen auf die Pritsche) für Spieler [param p]
+## aus. Gibt "" bei Erfolg zurück, sonst den Grund; [param out] bekommt count, earned, carried,
+## truck und what (für das Ereignis).
 static func run(
 	defs: Defs,
 	eco: Economy,
 	conc: Concession,
 	state: GameState,
-	type: String,
+	_type: String,
 	cmd: Dictionary,
 	p: PlayerState,
 	out: Dictionary
@@ -108,74 +84,28 @@ static func run(
 	var why: String = ""
 	var count: int = 0
 	var money: float = 0.0
-	var what: String = ""
-	if type == GameCommand.HAND_PICKUP:
-		what = "pickup"
-		var got: PackedInt32Array
-		var limit: int = GameCommand.arg_int(cmd, "n", 0)
-		if in_truck:
-			var room_t: int = h.truck_bed - p.truck_logs.size()
-			got = state.hand_logs.take_near(
-				v.x, v.z, h.truck_radius, mini(room_t, limit) if limit > 0 else room_t
+	var where: String = GameCommand.arg_str(cmd, "where")
+	var what: String = "sell" if where == HandLogs.WHERE_TRADER else where
+	match where:
+		HandLogs.WHERE_TRADER:
+			var carried_before: int = p.logs.size()
+			var pay: HandLogs.Payout = _sell(
+				defs, conc, state, p, v if in_truck else null, unit(eco, conc, state, m), m
 			)
-			p.truck_logs = p.truck_logs + got
-		else:
-			var room: int = capacity(defs, m, state, p) - p.logs.size()
-			if limit > 0:
-				room = mini(room, limit)
-			var aimed: Vector2 = _aimed(cmd)
-			if not aimed.is_finite():
-				got = state.hand_logs.take_near(p.x, p.z, h.pickup_radius, room)
-			elif aimed.distance_to(Vector2(p.x, p.z)) <= h.pickup_radius + HandLogs.SLACK_M:
-				# Der angeschaute Stamm (Taste E): der nächste am Blickpunkt, aber nur in
-				# Reichweite des Spielers (nicht Blickpunkt-Reichweite plus Zielradius).
-				var me: Vector2 = Vector2(p.x, p.z)
-				got = state.hand_logs.take_near(
-					aimed.x, aimed.y, AIM_RADIUS, room, me, h.pickup_radius
-				)
-				if (
-					got.is_empty()
-					and state.hand_logs.nearest_pos(aimed.x, aimed.y, AIM_RADIUS).is_finite()
-				):
-					why = HandLogs.TOO_FAR
-			else:
+			if pay == null:
 				why = HandLogs.TOO_FAR
-			p.logs = p.logs + got
-		count = got.size()
-		if why == "":
-			why = "" if count > 0 else HandLogs.NOTHING
-	else:
-		var u: float = unit(eco, conc, state, m)
-		var where: String = GameCommand.arg_str(cmd, "where")
-		what = "sell" if where == HandLogs.WHERE_TRADER else where
-		match where:
-			HandLogs.WHERE_TRADER:
-				var carried_before: int = p.logs.size()
-				var pay: HandLogs.Payout = _sell(defs, conc, state, p, v if in_truck else null, u)
-				if pay == null:
-					why = HandLogs.TOO_FAR
-				else:
-					count = pay.count
-					money = pay.money
-					out["from_carry"] = carried_before - p.logs.size()
-					out["from_truck"] = count - (carried_before - p.logs.size())
-					why = "" if count > 0 else HandLogs.NOTHING
-			HandLogs.WHERE_GROUND:
-				var codes: PackedInt32Array = p.truck_logs if in_truck else p.logs
-				count = codes.size()
-				var at: Vector2 = Vector2(v.x, v.z) if in_truck else Vector2(p.x, p.z)
-				money = state.hand_logs.put_down(
-					defs, conc, at.x, at.y, codes, u, m.log_service, state.sim_tick
-				)
-				if in_truck:
-					p.truck_logs = PackedInt32Array()
-				else:
-					p.logs = PackedInt32Array()
+			else:
+				count = pay.count
+				money = pay.money
+				out["from_carry"] = carried_before - p.logs.size()
+				out["from_truck"] = count - (carried_before - p.logs.size())
 				why = "" if count > 0 else HandLogs.NOTHING
-			HandLogs.WHERE_TRUCK:
-				var before: int = p.truck_logs.size()
-				why = _load_truck(defs, state, p, in_truck)
-				count = p.truck_logs.size() - before
+		HandLogs.WHERE_TRUCK:
+			var before: int = p.truck_logs.size()
+			why = _load_truck(defs, state, p, in_truck)
+			count = p.truck_logs.size() - before
+		_:
+			why = CommandResult.NOT_POSSIBLE
 	if why != "":
 		return why
 	credit(state, money)
@@ -191,11 +121,10 @@ static func run(
 ## Dictionary. Seit Playtest-Runde 2 (Paket A, User-Feedback 2026-11-30: „Stämme verschwinden
 ## einfach aus der Trage“) verkauft und verlädt die Automatik nichts mehr; das geht nur mit der
 ## Taste E und sichtbarer Übergabe ([Interaction]). Übrig bleiben:
-## - im eigenen Pick-up neben liegenden Stämmen und mit Platz auf der Pritsche: aufladen
+## - im eigenen Pick-up neben einem Polter und mit Platz auf der Pritsche: aufladen
 ##   (Aufladen im Vorbeifahren gehört zum Fahrzeug),
-## - zu Fuß neben liegenden Stämmen mit Platz auf der Trage: aufheben, aber nur mit der
-##   Einstellung „Automatisch aufheben“ ([param walk_pickup], Standard aus) und nur bis zum
-##   Abholservice (danach ist Tragen freiwillig und läuft über die Taste).
+## - zu Fuß neben einem Polter mit Platz auf der Trage: aufheben, aber nur mit der Einstellung
+##   „Automatisch aufheben“ ([param walk_pickup], Standard aus; wird mit M5.10 ein Skill).
 ## Die Abstände sind etwas enger als die Prüfung im Befehl, damit kein Befehl scheitert.
 ## [param blocked] = Ort, an dem der Spieler gerade mit der Taste abgelegt hat ([method drop_hold]):
 ## Dort hebt die Automatik nichts auf, bis er sich entfernt hat (sonst wäre Ablegen wirkungslos).
@@ -215,12 +144,13 @@ static func auto_command(
 	if v != null and not in_truck:
 		return {}
 	var at: Vector2 = Vector2(v.x, v.z) if in_truck else Vector2(p.x, p.z)
+	var piles: LogPiles = state.progress.piles
 	if in_truck:
 		if (
 			p.truck_logs.size() < h.truck_bed
-			and state.hand_logs.has_near(at.x, at.y, h.truck_radius)
+			and LogCommands.nearest_pile(piles, at, h.truck_radius) >= 0
 		):
-			return GameCommand.hand_pickup()
+			return GameCommand.pile_take()
 		return {}
 	if not walk_pickup:
 		return {}
@@ -228,24 +158,25 @@ static func auto_command(
 	var room: bool = (
 		p.logs.size() < capacity(defs, m, state, p) and not drop_hold(defs, at, blocked)
 	)
-	if room and not m.log_service and state.hand_logs.has_near(at.x, at.y, h.pickup_radius):
-		return GameCommand.hand_pickup()
+	if room and LogCommands.nearest_pile(piles, at, LogCommands.pile_reach(defs)) >= 0:
+		return GameCommand.pile_take()
 	return {}
 
 
-## Befehl der Taste „Stämme“ (G) zu Fuß: mit Stämmen auf der Trage ablegen, sonst aufheben
-## (auch nach dem Abholservice, für den Aufschlag beim Händler). Leer, wenn nichts zu tun ist.
+## Befehl der Taste „Stämme“ (G) zu Fuß: mit Stämmen auf der Trage ablegen (in einen Polter),
+## sonst aufheben. Leer, wenn nichts zu tun ist.
 static func key_command(defs: Defs, eco: Economy, state: GameState, p: PlayerState) -> Dictionary:
 	if not defs.hand_logs.enabled or p == null or p.vehicle != "":
 		return {}
 	if not p.logs.is_empty():
-		return GameCommand.hand_drop(HandLogs.WHERE_GROUND)
+		return GameCommand.pile_put()
 	var m: Economy.Modifiers = eco.modifiers(state)
+	var at: Vector2 = Vector2(p.x, p.z)
 	if (
 		capacity(defs, m, state, p) > 0
-		and state.hand_logs.has_near(p.x, p.z, defs.hand_logs.pickup_radius)
+		and LogCommands.nearest_pile(state.progress.piles, at, LogCommands.pile_reach(defs)) >= 0
 	):
-		return GameCommand.hand_pickup()
+		return GameCommand.pile_take()
 	return {}
 
 
@@ -254,7 +185,7 @@ static func key_command(defs: Defs, eco: Economy, state: GameState, p: PlayerSta
 static func drop_hold(defs: Defs, at: Vector2, blocked: Vector2) -> bool:
 	if not blocked.is_finite():
 		return false
-	return at.distance_to(blocked) <= defs.hand_logs.pickup_radius + HandLogs.SLACK_M
+	return at.distance_to(blocked) <= LogCommands.pile_reach(defs) + HandLogs.SLACK_M
 
 
 ## Ä einer Kerbe, die ein Schlag ohne Stamm verfallen lässt: Kerbe vorher [param n0] plus Schlag
@@ -300,30 +231,29 @@ static func sale_preview(
 		return null
 	var pay: HandLogs.Payout = HandLogs.Payout.new()
 	pay.count = codes.size()
-	var u: float = unit(eco, conc, state, eco.modifiers(state))
-	pay.money = HandLogs.value_of(conc, codes, u, h.hand_delivery_mult)
+	var m: Economy.Modifiers = eco.modifiers(state)
+	var u: float = unit(eco, conc, state, m)
+	pay.money = HandLogs.value_of(conc, codes, u, h.hand_delivery_mult * m.haul.trader_mult)
 	return pay
-
-
-## Angeschauter Stamm aus dem Befehl (Weltmeter) oder INF.
-static func _aimed(cmd: Dictionary) -> Vector2:
-	var a: Dictionary = cmd.get("args", {})
-	if not (a.has("x") and a.has("z")):
-		return Vector2.INF
-	return Vector2(GameCommand.arg_coord(cmd, "x"), GameCommand.arg_coord(cmd, "z"))
 
 
 ## Verkauf in der Händlerzone: Trage, wenn der Spieler (bzw. sein Pick-up, in dem er sitzt) in der
 ## Zone steht, dazu die Pritsche des eigenen Pick-ups, wenn er in der Zone parkt. null, wenn
 ## nichts davon in Reichweite ist.
 static func _sell(
-	defs: Defs, conc: Concession, state: GameState, p: PlayerState, seat: VehicleInstance, u: float
+	defs: Defs,
+	conc: Concession,
+	state: GameState,
+	p: PlayerState,
+	seat: VehicleInstance,
+	u: float,
+	m: Economy.Modifiers
 ) -> HandLogs.Payout:
 	var near: Array[bool] = [false]
 	var codes: PackedInt32Array = _sale_codes(defs, state, p, seat, near)
 	if not near[0]:
 		return null
-	return state.hand_logs.sell(defs, conc, codes, u)
+	return state.hand_logs.sell(defs, conc, codes, u, m.haul.trader_mult)
 
 
 ## Codes, die ein Verkauf abnimmt (Trage bzw. Pritsche werden dabei geleert); [param near] bekommt

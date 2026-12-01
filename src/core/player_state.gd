@@ -51,6 +51,8 @@ var consumed: Array = []
 var run: bool = false
 var exert_tick: int = -1000
 var move_tick: int = -1000
+## Takt des letzten Pflanzens von Hand (nur Laufzeit, [LogCommands]).
+var plant_tick: int = -1000
 
 
 static func create(p_id: String) -> PlayerState:

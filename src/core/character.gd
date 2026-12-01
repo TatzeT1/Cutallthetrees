@@ -445,7 +445,7 @@ static func consume(
 	defs: Defs, state: GameState, p: PlayerState, id: String, standing: bool
 ) -> String:
 	var c: DefsProgress.ConsumableDef = defs.progress.consumable(id)
-	if c == null or c.bundle_item != "" or p.inv.get(id, 0) < 1:
+	if c == null or not c.usable() or p.inv.get(id, 0) < 1:
 		return NO_ITEM
 	if c.stand_only and (not standing or p.vehicle != "" or p.gym != ""):
 		return NOT_STANDING

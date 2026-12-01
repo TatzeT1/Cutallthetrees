@@ -137,14 +137,13 @@ func test_new_game_states() -> void:
 	assert_eq(tree.status("p3", fmt).state, SkillTree.State.HIDDEN)
 	assert_eq(tree.status(SkillTree.HQ_ID, fmt).state, SkillTree.State.OWNED)
 	assert_eq(tree.status("firewood", fmt).state, SkillTree.State.OWNED, "Brennholz von Beginn")
-	# M5.8: Charakter-Fertigkeiten ohne Vorgänger sind sofort sichtbar (nur Preis), Platzhalter
-	# (Logistik/Forst bis Teil B2) als Umriss ohne Kauf.
+	# M5.8: Charakter-Fertigkeiten ohne Vorgänger sind sofort sichtbar (nur Preis).
 	var chop: SkillTree.Status = tree.status("skill_chop", fmt)
 	assert_eq(chop.state, SkillTree.State.AVAILABLE, "kein Gate, nur der Preis")
 	assert_eq(chop.max_level, 5)
-	var ph: SkillTree.Status = tree.status("hire_gardener", fmt)
-	assert_true(ph.placeholder)
-	assert_eq(ph.state, SkillTree.State.TEASER, "Platzhalter als Umriss")
+	var gate: SkillTree.Status = tree.status("hire_gardener", fmt)
+	assert_false(gate.placeholder, "hire_gardener ist kein Platzhalter mehr")
+	assert_eq(gate.state, SkillTree.State.AVAILABLE, "Forst-Einstieg ohne Vorgänger, nur der Preis")
 	assert_eq(tree.status("p1_rank", fmt).state, SkillTree.State.LOCKED, "erst 1 × P1")
 	assert_null(tree.status("unbekannt", fmt))
 
@@ -170,7 +169,7 @@ func test_state_transitions_on_purchase() -> void:
 	assert_eq(rank.req_count, 10)
 	assert_eq(tree.buy("skill_chop").tag, "upgrade:skill_chop_1")
 	assert_eq(tree.status("skill_chop", fmt).next_id, "skill_chop_2", "Rang 2 nach Rang 1")
-	assert_null(tree.buy("hire_gardener"), "Platzhalter nicht kaufbar")
+	assert_eq(tree.buy("hire_gardener").tag, "upgrade:hire_gardener", "Forst-Einstieg kaufbar")
 	state.capital = 0.0
 	assert_eq(tree.status("p1", fmt).state, SkillTree.State.OWNED, "Bestand, nicht bezahlbar")
 	assert_null(tree.buy("p2"), "zu teuer")
@@ -266,3 +265,97 @@ func test_bot_buys_through_the_tree_and_the_merchant() -> void:
 	assert_gt(bot.tree_purchases, 2, "Käufe über den Baum")
 	assert_gt(bot.purchases, bot.tree_purchases, "auch beim Händler gekauft")
 	assert_gt(session.state.tool_level, 3, "Werkzeuge beim Händler")
+
+
+# --- Anheuern (M5.8 B2, FORTSCHRITT 6.2/7.4) ---
+
+
+func _hire(id: String) -> SkillHire.Kind:
+	for path: String in [SkillTree.PATH_LOGISTICS, SkillTree.PATH_FORESTRY]:
+		for k: SkillHire.Kind in SkillHire.kinds(defs, path):
+			if k.id == id:
+				return k
+	return null
+
+
+func test_hire_nodes_exist_in_their_paths() -> void:
+	var c: SkillTree.SkillNode = tree.node(SkillHire.node_id("carrier"))
+	assert_eq(c.kind, SkillTree.KIND_HIRE)
+	assert_eq(c.path, SkillTree.PATH_LOGISTICS)
+	assert_true(c.refs.is_empty(), "keine balance.json-Upgrade-ID")
+	assert_eq(tree.node(SkillHire.node_id("gardener")).path, SkillTree.PATH_FORESTRY)
+	assert_eq(SkillHire.kinds(defs, SkillTree.PATH_FACTORY).size(), 0)
+	assert_ne(SkillHire.name_key("carrier"), SkillHire.desc_key("carrier"))
+
+
+func test_hire_gate_first_kind_needs_hire_node_next_needs_predecessor() -> void:
+	var carrier: SkillHire.Kind = _hire("carrier")
+	var forwarder: SkillHire.Kind = _hire("forwarder")
+	state.capital = 1.0e15
+	assert_false(SkillHire.unlocked(defs, state, carrier), "ohne Knoten log_pickup gesperrt")
+	assert_eq(tree.status(SkillHire.node_id("carrier"), fmt).state, SkillTree.State.TEASER)
+	assert_null(tree.buy(SkillHire.node_id("carrier"), 1))
+	state.bought["p1"] = 1
+	assert_false(SkillHire.unlocked(defs, state, carrier), "P1 allein genuegt nicht")
+	assert_not_null(tree.buy("log_pickup"), "Knoten Traeger anheuern kaufen")
+	assert_true(SkillHire.unlocked(defs, state, carrier))
+	assert_false(SkillHire.unlocked(defs, state, forwarder), "Rueckezug braucht Traeger")
+	assert_not_null(tree.buy(SkillHire.node_id("carrier"), 1))
+	assert_eq(SkillHire.count(state, carrier), 1)
+	assert_eq(state.progress.piles.crews["carrier"] as int, 1, "Zaehler in piles.crews")
+	assert_true(SkillHire.unlocked(defs, state, forwarder))
+	var gardener: SkillHire.Kind = _hire("gardener")
+	assert_false(SkillHire.unlocked(defs, state, gardener), "Gaertner brauchen hire_gardener")
+	assert_null(tree.buy(SkillHire.node_id("gardener"), 1))
+	assert_not_null(tree.buy("hire_gardener"), "Knoten hire_gardener kaufen")
+	assert_true(SkillHire.unlocked(defs, state, gardener))
+	assert_not_null(tree.buy(SkillHire.node_id("gardener"), 1))
+	assert_eq(state.progress.plantation.staff["gardener"] as int, 1, "Zaehler in plantation.staff")
+
+
+func test_hire_cost_is_geometric_like_producers() -> void:
+	var k: SkillHire.Kind = _hire("carrier")
+	state.upgrades["log_pickup"] = true
+	state.capital = 1.0e9
+	var expect: float = Economy.cost_of_n(k.cost, k.growth, 0, 3) + k.cost * pow(k.growth, 3)
+	var before: float = state.capital
+	assert_eq(SkillHire.price(state, k, 1), k.cost)
+	assert_true(SkillHire.buy(defs, state, k, 3))
+	assert_true(SkillHire.buy(defs, state, k, 1))
+	assert_almost_eq(before - state.capital, expect, 1e-6)
+	assert_eq(SkillHire.count(state, k), 4)
+
+
+func test_hire_modes_and_max() -> void:
+	var k: SkillHire.Kind = _hire("carrier")
+	state.upgrades["log_pickup"] = true
+	state.capital = 1.0e12
+	assert_eq(SkillHire.amount(state, k, 10), 10)
+	assert_eq(SkillHire.amount(state, k, Economy.BUY_MAX), k.max_count, "x Max begrenzt durch max")
+	assert_eq(tree.buy(SkillHire.node_id("carrier"), Economy.BUY_MAX).count, k.max_count)
+	assert_eq(SkillHire.count(state, k), k.max_count)
+	assert_eq(SkillHire.amount(state, k, 1), 0)
+	assert_false(SkillHire.buy(defs, state, k, 1), "ueber max nicht kaufbar")
+	var s: SkillTree.Status = tree.status(SkillHire.node_id("carrier"), fmt)
+	assert_eq(s.state, SkillTree.State.OWNED)
+	assert_eq(s.level, k.max_count)
+	assert_eq(tree.invested(SkillTree.PATH_LOGISTICS) >= k.max_count, true)
+	state.capital = 0.0
+	state.upgrades["log_pickup"] = true
+	var g: SkillHire.Kind = _hire("gardener")
+	state.upgrades["hire_gardener"] = true
+	assert_false(SkillHire.buy(defs, state, g, 1), "ohne Kapital nicht kaufbar")
+	assert_eq(SkillHire.amount(state, g, Economy.BUY_MAX), 1, "x Max zeigt mindestens 1")
+
+
+func test_hire_status_affordable_and_command() -> void:
+	var id: String = SkillHire.node_id("carrier")
+	state.upgrades["log_pickup"] = true
+	state.capital = 0.0
+	assert_eq(tree.status(id, fmt).state, SkillTree.State.AVAILABLE)
+	state.capital = 15.0
+	assert_eq(tree.status(id, fmt).state, SkillTree.State.AFFORDABLE)
+	assert_eq(tree.recommended(fmt) != id, true, "Anheuern wird nie empfohlen")
+	var gs: GameSession = GameSession.new(defs, state, 5)
+	assert_true(gs.apply(GameCommand.buy_node(id, 1)).ok, "Kauf ueber den Befehl buy_node")
+	assert_eq(gs.state.progress.piles.crews["carrier"] as int, 1)

@@ -11,8 +11,8 @@ extends RefCounted
 ## - Punkt 4: SP voll, Kraft-XP = 0,5 × Schläge (begrenzt in [method sanitize]).
 ## - Punkt 8: Werkzeug- und Fahrzeugbesitz bleiben (neue Werte aus balance.json).
 ## [method sanitize] erledigt mit Spieldaten Punkt 1 (Titel) und die XP-Grenze aus Punkt 4.
-## Punkte 5–7 (Logistik, Handholz-Polter, Wald) folgen mit Teil B2; Punkt 9 sind Checkpoints
-## und Tests.
+## Punkte 5–7 (Logistik, Handholz-Polter, Wald, Teil B2) erledigt [MigrationB2]; Punkt 9 sind
+## Checkpoints und Tests.
 
 ## Preise der Klick-Upgrades in balance.json v6 (eingefroren, für die Erstattung).
 const V6_CLICK_PRICES: Dictionary[String, float] = {
@@ -127,9 +127,32 @@ static func sanitize(defs: Defs, state: GameState) -> void:
 			if pd.buff(b[0] as String) != null:
 				buffs.append(b)
 		p.buffs = buffs
+	_clamp_hires(defs, state)
 	if state.progress.migrated_from == 6:
+		MigrationB2.run(defs, state)
 		state.progress.rank = Company.migrated_rank(defs, state)
 		var top: float = Character.xp_for_level(pd.character, XP_GIFT_LEVEL)
 		for p: PlayerState in state.players.values():
 			p.xp[DefsProgress.STAT_STR] = minf(p.xp[DefsProgress.STAT_STR], top)
 		state.progress.migrated_from = 0
+
+
+## Abholer und Forst-Personal: unbekannte Arten verwerfen, Zähler auf `max` begrenzen (nur wenn
+## die Spieldaten den Block kennen).
+static func _clamp_hires(defs: Defs, state: GameState) -> void:
+	var h: DefsProgress.HaulersDef = defs.progress.haulers
+	if h.enabled and not h.kinds.is_empty():
+		var crews: Dictionary = {}
+		for k: DefsProgress.HaulerKind in h.kinds:
+			var n: int = mini(state.progress.piles.crews.get(k.id, 0) as int, k.max_count)
+			if n > 0:
+				crews[k.id] = n
+		state.progress.piles.crews = crews
+	var f: DefsProgress.ForestryDef = defs.progress.forestry
+	if f.enabled and not f.kinds.is_empty():
+		var staff: Dictionary = {}
+		for k: DefsProgress.ForestryKind in f.kinds:
+			var n: int = mini(state.progress.plantation.staff.get(k.id, 0) as int, k.max_count)
+			if n > 0:
+				staff[k.id] = n
+		state.progress.plantation.staff = staff

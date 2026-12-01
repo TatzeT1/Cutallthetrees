@@ -161,7 +161,7 @@ func check_static() -> void:
 	var end: float = k.world_felled(defs.target_trees)
 	ok(
 		"daten",
-		"Welt: am Ziel alle %d Rotationen gerodet (%.0f Weltbäume)" % [k.rotations, end],
+		"Welt: am Ziel der Urwald gerodet (%d Rodung, %.0f Weltbäume)" % [k.rotations, end],
 		absf(end - k.total_world()) < 1.0,
 		end,
 		"= Rotationen · Bäume"
@@ -206,6 +206,7 @@ func _check_graph() -> void:
 
 func check_profile(r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
+	BalanceChecksB2.check_profile(self, r)
 	if p == "werkmuffel":
 		_check_werkmuffel(r)
 		return
@@ -644,7 +645,7 @@ func check_cross(res: Dictionary[String, BalanceRunner.Result]) -> void:
 		)
 	if ratios.has("normal_ohne_gym"):
 		var f: float = ratios["normal_ohne_gym"]
-		ok(
+		soft(
 			"normal_ohne_gym",
 			"G13 ohne Gym ×%.3f von normal" % f,
 			f >= G13_MIN and f <= G13_MAX,

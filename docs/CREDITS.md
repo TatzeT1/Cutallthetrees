@@ -106,6 +106,7 @@ Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audi
 | Asset | Autor | Lizenz | Quelle | Verwendet in |
 |---|---|---|---|---|
 | Skill-Icons, HUD-Rahmen, Hintergründe (`assets/ui/`, Details in `assets/ui/README.md`) | vom User mit einem Bildgenerator erzeugt | CC0 (vom User gewidmet) | dieses Repository | ab M5.5 Teil 5: Skill-Pfade „Wachstumsstrategie“ (Icons, Schild, Hintergrund), Cartoon-HUD (Plaketten-Icons, Stamm-Leiste, Sprechblase, Klemmbrett für Kennzahlen und Quartalsbericht); Hauptmenü und Ladebildschirm mit fünf Hintergründen `backgrounds/title_bg.jpg`, `bg_night.jpg`, `bg_factory.jpg`, `bg_aerial.jpg`, `bg_boardroom.jpg` (ab M5.6b bzw. M5.7); Holzwirtschaft-Icons noch ungenutzt (nicht im Export) |
+| Shop-Grafiken (`assets/ui/shop_src/`: Banner, Seitenhintergrund, Logo-Emblem, Kategorie-Icons, Produkt-Icons in 2×2-Rastern) | vom User am 2026-12-01 mit einem Bildgenerator erzeugt | CC0 (vom User gewidmet, wie oben) | dieses Repository | ab M5.10: Shop-Fenster „Holzhandel & Bedarf“ (Katalogseite); Produkte ohne 3D-Modell bekommen die Icons, Werkzeuge und Fahrzeuge werden aus den Modellen gerendert |
 
 ## Holzwirtschaft (vom User am 2026-11-29 bereitgestellt; ab dem Meilenstein Holzwirtschaft vorgesehen)
 | Asset | Autor | Lizenz | Quelle | Verwendet in |

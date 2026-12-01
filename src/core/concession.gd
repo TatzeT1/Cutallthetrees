@@ -27,7 +27,8 @@ var target: float = 3.9e11
 ## Bäume einer Rodung ohne Start-Lichtung (Ä).
 var pass_trees: float = 1.0
 var rotations: int = 1
-## Nachwuchs-Verzögerung und Wuchsdauer (Ä, in C gemessen).
+## Nachwuchs-Verzögerung und Wuchsdauer (Ä, in C gemessen); bei einer Rodung gibt es keinen
+## Nachwuchs, die Werte bleiben nur für die Darstellung (Shader-Parameter).
 var delay: float = 0.0
 var growth: float = 1.0
 var chop_min_growth: float = 0.0
@@ -41,7 +42,7 @@ var linear: float = 1.0
 var weights: PackedFloat32Array = PackedFloat32Array()
 var shares: PackedFloat32Array = PackedFloat32Array()
 var mean_volume: float = 1.0
-## Klasse des Nachwuchses.
+## Klasse des Nachwuchses (ohne Nachwuchs ungenutzt).
 var plantation_class: int = 0
 ## Konzessions-Erweiterungen (vorbereitet, Konzept 0d.5).
 var expansions: int = 0
@@ -61,9 +62,6 @@ func _init(
 	expansions = maxi(p_expansions, 0)
 	pass_trees = maxf(world_trees(world, expansions) - start, 1.0)
 	rotations = maxi(world.rotations, 1)
-	delay = world.regrow_delay * pass_trees
-	growth = maxf(world.regrow_growth * pass_trees, 1e-6)
-	chop_min_growth = world.chop_min_growth
 	keep = world.regrow_keep_trees
 	var total_vol: float = 0.0
 	var total_share: float = 0.0
@@ -74,7 +72,6 @@ func _init(
 	mean_volume = total_vol / total_share if total_share > 0.0 else 1.0
 	for c: DefsWorld.TreeClassDef in world.tree_classes:
 		weights.append(c.volume_m3 / mean_volume)
-	plantation_class = maxi(world.class_index(world.plantation_class), 0)
 	_solve_knee()
 
 
@@ -309,6 +306,8 @@ func class_at(cls: int, next: float) -> int:
 ## Abschnitt der Forstwirtschaft bei [param c]: 0 = Erstrodung ohne Nachwuchs, 1 = Nachwuchs
 ## wächst, 2 … = Folgerotation Nummer 2 … (Ticker-Meldungen).
 func forestry_stage(c: float) -> int:
+	if rotations <= 1:
+		return 0
 	if c >= pass_trees:
 		return rotation(c) + 1
 	return 1 if c >= delay else 0

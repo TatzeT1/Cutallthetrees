@@ -87,6 +87,8 @@ const TOP_KEYS: PackedStringArray = [
 	"buffs",
 	"consumables",
 	"consumable_price_index",
+	"haulers",
+	"forestry",
 ]
 
 
@@ -200,6 +202,108 @@ class ConsumableDef:
 	var bundle_item: String = ""
 	var bundle_count: int = 0
 
+	## Einnehmbar (Befehl `consume`): hat Wirkung. Der Setzling wird gepflanzt, nicht eingenommen.
+	func usable() -> bool:
+		return bundle_item == "" and (instant_sp > 0.0 or not buffs.is_empty())
+
+
+## Eine Abholer-Art (Träger, Rückezug, Lkw; FORTSCHRITT 6.1/6.2).
+class HaulerKind:
+	extends RefCounted
+	var id: String = ""
+	## Stämme je Fahrt.
+	var load_st: float = 1.0
+	## Fahrgeschwindigkeit (m/s), hin wie zurück.
+	var speed_mps: float = 1.3
+	## Auf- und Abladen je Fahrt (s).
+	var handle_s: float = 6.0
+	var cost: float = 0.0
+	var growth: float = 1.0
+	var max_count: int = 0
+	## Vorgänger derselben Reihe ("" = keiner).
+	var req: String = ""
+
+	## Zeit je befördertem Stamm (s) bei Entfernung [param d_m] (m): `(2 d / v + handle) / load`.
+	func log_time(d_m: float) -> float:
+		return (2.0 * maxf(d_m, 0.0) / speed_mps + handle_s) / load_st
+
+	## Leistung einer Einheit in Stämmen/s bei Entfernung [param d_m] (m).
+	func rate_at(d_m: float) -> float:
+		return 1.0 / log_time(d_m)
+
+	## Code-Defaults je Art (Träger, Rückezug, Lkw), wenn das JSON-Feld fehlt.
+	static func default_load(kind_id: String) -> float:
+		return 12.0 if kind_id == "forwarder" else (40.0 if kind_id == "truck" else 1.0)
+
+	static func default_speed(kind_id: String) -> float:
+		return 4.0 if kind_id == "forwarder" else (12.0 if kind_id == "truck" else 1.3)
+
+	static func default_handle(kind_id: String) -> float:
+		return 60.0 if kind_id == "forwarder" else (120.0 if kind_id == "truck" else 6.0)
+
+
+## Abholer und Polter (FORTSCHRITT 6). `enabled` = Block vorhanden (sonst Feature aus).
+class HaulersDef:
+	extends RefCounted
+	var enabled: bool = false
+	var logs_per_tree: float = 3.2
+	var rush_after_s: float = 600.0
+	var rush_after_yard_s: float = 1200.0
+	var rush_factor: float = 0.4
+	var pile_size: int = 60
+	var front_pile_every: float = 1500.0
+	var max_piles: int = 48
+	var skid_radius: float = 20.0
+	## Straßen-Umweg der Front-Strecke (Faktor auf die Luftlinie Basislager - Rodungsfront).
+	var road_factor: float = 1.3
+	var kinds: Array[HaulerKind] = []
+
+	func kind(id: String) -> HaulerKind:
+		for k: HaulerKind in kinds:
+			if k.id == id:
+				return k
+		return null
+
+
+## Eine Forst-Art (Gärtner, Pflanz-Raupe, Erntetrupp; FORTSCHRITT 7.4). Pflanzer haben
+## `plant_rate` > 0, Erntetrupps `harvest_rate` > 0 (Bäume/s je Einheit; die andere Rate ist 0).
+class ForestryKind:
+	extends RefCounted
+	var id: String = ""
+	var plant_rate: float = 0.0
+	var harvest_rate: float = 0.0
+	var cost: float = 0.0
+	var growth: float = 1.0
+	var max_count: int = 0
+	var req: String = ""
+
+
+## Kahlfläche, Verrotten, Pflanzen, Plantage (FORTSCHRITT 7). `enabled` = Block vorhanden.
+class ForestryDef:
+	extends RefCounted
+	var enabled: bool = false
+	var grid_m: float = 4.0
+	## Stumpf-Alter in s: Obergrenzen von frisch, morsch, zerfällt (danach Kahlfläche).
+	var rot_s: PackedFloat64Array = []
+	## Pflanzen-Alter in s: Ende Sämling, hiebsreif, voll.
+	var growth_s: PackedFloat64Array = []
+	## Erntewert als Anteil: [hiebsreif, voll].
+	var harvest_value: PackedFloat64Array = []
+	var tree_weight: float = 0.57
+	var price_factor: float = 0.8
+	var sapling_cost_frac: float = 0.05
+	var max_lots: int = 4096
+	var max_slope_deg: float = 25.0
+	var lot_merge_s: float = 60.0
+	var hand_plant_s: float = 2.5
+	var kinds: Array[ForestryKind] = []
+
+	func kind(id: String) -> ForestryKind:
+		for k: ForestryKind in kinds:
+			if k.id == id:
+				return k
+		return null
+
 
 ## Alle Fortschritts-Daten.
 class ProgressDef:
@@ -214,6 +318,8 @@ class ProgressDef:
 	var buffs: Array[BuffDef] = []
 	var consumables: Array[ConsumableDef] = []
 	var price_index: float = 1.0
+	var haulers: HaulersDef = HaulersDef.new()
+	var forestry: ForestryDef = ForestryDef.new()
 
 	func shop_item(id: String) -> ShopItemDef:
 		for s: ShopItemDef in shop:
@@ -297,6 +403,110 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	for e: Dictionary in d._opt_list(data, "consumables", ""):
 		pd.consumables.append(_parse_consumable(d, e, "consumables[%d]" % pd.consumables.size()))
 	pd.price_index = d._opt_num(data, "consumable_price_index", "", 1.0)
+	if data.has("haulers"):
+		_parse_haulers(d, d._req_dict(data, "haulers", ""), pd.haulers)
+	if data.has("forestry"):
+		_parse_forestry(d, d._req_dict(data, "forestry", ""), pd.forestry)
+
+
+static func _parse_haulers(d: Defs, e: Dictionary, h: HaulersDef) -> void:
+	var p: String = "haulers"
+	(
+		d
+		. _check_keys(
+			e,
+			[
+				"logs_per_tree",
+				"rush_after_s",
+				"rush_after_yard_s",
+				"rush_factor",
+				"pile_size",
+				"front_pile_every",
+				"max_piles",
+				"skid_radius",
+				"road_factor",
+				"kinds",
+			],
+			p
+		)
+	)
+	h.enabled = true
+	h.logs_per_tree = d._req_num(e, "logs_per_tree", p)
+	h.rush_after_s = d._req_num(e, "rush_after_s", p)
+	h.rush_after_yard_s = d._req_num(e, "rush_after_yard_s", p)
+	h.rush_factor = d._req_num(e, "rush_factor", p)
+	h.pile_size = d._req_int(e, "pile_size", p)
+	h.front_pile_every = d._req_num(e, "front_pile_every", p)
+	h.max_piles = d._req_int(e, "max_piles", p)
+	h.skid_radius = d._req_num(e, "skid_radius", p)
+	h.road_factor = d._opt_num(e, "road_factor", p, h.road_factor)
+	for k: Dictionary in d._opt_list(e, "kinds", p):
+		var kp: String = "haulers.kinds[%d]" % h.kinds.size()
+		# `rate_st` (alter Pauschalwert) wird nur noch toleriert und ignoriert.
+		d._check_keys(
+			k,
+			["id", "load_st", "speed_mps", "handle_s", "rate_st", "cost", "growth", "max", "req"],
+			kp
+		)
+		var hk: HaulerKind = HaulerKind.new()
+		hk.id = d._req_id(k, kp)
+		hk.load_st = d._opt_num(k, "load_st", kp, HaulerKind.default_load(hk.id))
+		hk.speed_mps = d._opt_num(k, "speed_mps", kp, HaulerKind.default_speed(hk.id))
+		hk.handle_s = d._opt_num(k, "handle_s", kp, HaulerKind.default_handle(hk.id))
+		hk.cost = d._req_num(k, "cost", kp)
+		hk.growth = d._req_num(k, "growth", kp)
+		hk.max_count = d._req_int(k, "max", kp)
+		hk.req = d._opt_str(k, "req", kp, "")
+		h.kinds.append(hk)
+
+
+static func _parse_forestry(d: Defs, e: Dictionary, f: ForestryDef) -> void:
+	var p: String = "forestry"
+	(
+		d
+		. _check_keys(
+			e,
+			[
+				"grid_m",
+				"rot_s",
+				"growth_s",
+				"harvest_value",
+				"tree_weight",
+				"price_factor",
+				"sapling_cost_frac",
+				"max_lots",
+				"max_slope_deg",
+				"lot_merge_s",
+				"hand_plant_s",
+				"kinds",
+			],
+			p
+		)
+	)
+	f.enabled = true
+	f.grid_m = d._req_num(e, "grid_m", p)
+	f.rot_s = _numbers(d, e, "rot_s", p, 3)
+	f.growth_s = _numbers(d, e, "growth_s", p, 3)
+	f.harvest_value = _numbers(d, e, "harvest_value", p, 2)
+	f.tree_weight = d._req_num(e, "tree_weight", p)
+	f.price_factor = d._req_num(e, "price_factor", p)
+	f.sapling_cost_frac = d._req_num(e, "sapling_cost_frac", p)
+	f.max_lots = d._req_int(e, "max_lots", p)
+	f.max_slope_deg = d._req_num(e, "max_slope_deg", p)
+	f.lot_merge_s = d._req_num(e, "lot_merge_s", p)
+	f.hand_plant_s = d._req_num(e, "hand_plant_s", p)
+	for k: Dictionary in d._opt_list(e, "kinds", p):
+		var kp: String = "forestry.kinds[%d]" % f.kinds.size()
+		d._check_keys(k, ["id", "plant_rate", "harvest_rate", "cost", "growth", "max", "req"], kp)
+		var fk: ForestryKind = ForestryKind.new()
+		fk.id = d._req_id(k, kp)
+		fk.plant_rate = d._opt_num(k, "plant_rate", kp, 0.0)
+		fk.harvest_rate = d._opt_num(k, "harvest_rate", kp, 0.0)
+		fk.cost = d._req_num(k, "cost", kp)
+		fk.growth = d._req_num(k, "growth", kp)
+		fk.max_count = d._req_int(k, "max", kp)
+		fk.req = d._opt_str(k, "req", kp, "")
+		f.kinds.append(fk)
 
 
 static func _parse_character(d: Defs, e: Dictionary, c: CharacterDef) -> void:
@@ -482,6 +692,90 @@ static func validate(d: Defs) -> void:
 	_validate_shop(d, pd)
 	_validate_consumables(d, pd)
 	d._at_least(pd.price_index, 1.0, "consumable_price_index")
+	_validate_haulers(d, pd.haulers)
+	_validate_forestry(d, pd.forestry)
+
+
+static func _validate_haulers(d: Defs, h: HaulersDef) -> void:
+	if not h.enabled:
+		return
+	var p: String = "haulers"
+	d._positive(h.logs_per_tree, p + ".logs_per_tree")
+	d._positive(h.rush_after_s, p + ".rush_after_s")
+	d._at_least(h.rush_after_yard_s, h.rush_after_s, p + ".rush_after_yard_s")
+	d._in_range(h.rush_factor, 0.0, 1.0, p + ".rush_factor")
+	if h.pile_size < 1:
+		d._err(p + ".pile_size", "mindestens 1")
+	d._positive(h.front_pile_every, p + ".front_pile_every")
+	if h.max_piles < 1:
+		d._err(p + ".max_piles", "mindestens 1")
+	d._positive(h.skid_radius, p + ".skid_radius")
+	d._at_least(h.road_factor, 1.0, p + ".road_factor")
+	if h.kinds.is_empty():
+		d._err(p + ".kinds", "mindestens eine Art nötig")
+	var ids: Dictionary[String, String] = {}
+	for i: int in h.kinds.size():
+		var k: HaulerKind = h.kinds[i]
+		var kp: String = "%s.kinds[%d]" % [p, i]
+		d._positive(k.load_st, kp + ".load_st")
+		d._positive(k.speed_mps, kp + ".speed_mps")
+		d._at_least(k.handle_s, 0.0, kp + ".handle_s")
+		d._positive(k.cost, kp + ".cost")
+		d._at_least(k.growth, 1.0, kp + ".growth")
+		if k.max_count < 1:
+			d._err(kp + ".max", "mindestens 1")
+		_check_req(d, k.req, ids, kp)
+		d._unique(k.id, kp, ids)
+
+
+static func _validate_forestry(d: Defs, f: ForestryDef) -> void:
+	if not f.enabled:
+		return
+	var p: String = "forestry"
+	d._positive(f.grid_m, p + ".grid_m")
+	_check_ascending(d, f.rot_s, p + ".rot_s")
+	_check_ascending(d, f.growth_s, p + ".growth_s")
+	_check_ascending(d, f.harvest_value, p + ".harvest_value")
+	for v: float in f.harvest_value:
+		d._in_range(v, 0.0, 1.0, p + ".harvest_value")
+	d._positive(f.tree_weight, p + ".tree_weight")
+	d._positive(f.price_factor, p + ".price_factor")
+	d._in_range(f.sapling_cost_frac, 0.0, 1.0, p + ".sapling_cost_frac")
+	if f.max_lots < 1:
+		d._err(p + ".max_lots", "mindestens 1")
+	d._in_range(f.max_slope_deg, 0.0, 90.0, p + ".max_slope_deg")
+	d._positive(f.lot_merge_s, p + ".lot_merge_s")
+	d._positive(f.hand_plant_s, p + ".hand_plant_s")
+	if f.kinds.is_empty():
+		d._err(p + ".kinds", "mindestens eine Art nötig")
+	var ids: Dictionary[String, String] = {}
+	for i: int in f.kinds.size():
+		var k: ForestryKind = f.kinds[i]
+		var kp: String = "%s.kinds[%d]" % [p, i]
+		d._at_least(k.plant_rate, 0.0, kp + ".plant_rate")
+		d._at_least(k.harvest_rate, 0.0, kp + ".harvest_rate")
+		if (k.plant_rate > 0.0) == (k.harvest_rate > 0.0):
+			d._err(kp, "genau eines von plant_rate und harvest_rate muss positiv sein")
+		d._positive(k.cost, kp + ".cost")
+		d._at_least(k.growth, 1.0, kp + ".growth")
+		if k.max_count < 1:
+			d._err(kp + ".max", "mindestens 1")
+		_check_req(d, k.req, ids, kp)
+		d._unique(k.id, kp, ids)
+
+
+## `req` muss auf eine vorher definierte Art derselben Reihe zeigen (kreisfrei, erreichbar).
+static func _check_req(d: Defs, req: String, ids: Dictionary[String, String], p: String) -> void:
+	if req != "" and not ids.has(req):
+		d._err(p + ".req", "unbekannter Vorgänger '%s' (vorher definiert?)" % req)
+
+
+## Positive, streng aufsteigende Zahlen (Zeit-Schwellen, Erntewerte).
+static func _check_ascending(d: Defs, v: PackedFloat64Array, p: String) -> void:
+	for i: int in v.size():
+		d._positive(v[i], p)
+		if i > 0 and v[i] <= v[i - 1]:
+			d._err(p, "muss streng aufsteigen")
 
 
 static func _validate_character(d: Defs, c: CharacterDef) -> void:

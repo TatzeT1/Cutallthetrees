@@ -837,12 +837,11 @@ PART_POWER_MEGABLOCK_NAME,Großblock,Mega power block
 PART_POWER_MEGABLOCK_DESC,Energiepartner des Waldes. Der Wald wurde nicht gefragt.,The forest's energy partner. The forest was not consulted.
 TICKER_FACTORY_GRANTED,Werk schlüsselfertig übergeben. Die Abnahme erfolgte in Ihrer Abwesenheit.,Plant handed over turnkey. Acceptance took place in your absence.
 SHOP_FX_CARRY_STAGE,Trage: %s Stämme,Load: %s logs
-SHOP_FX_LOG_SERVICE,Schläge sofort bezahlt%s,Strikes paid on the spot%s
-UPG_LOG_PICKUP_NAME,Abholservice,Pickup Service
-UPG_LOG_PICKUP_DESC,"Träger holen liegende Stämme ab, jeder Schlag wird sofort bezahlt. Wer selbst beim Händler abliefert, bekommt weiter 25 % Aufschlag.","Porters collect any log left lying around, and every strike pays at once. Hauling it to the trader yourself still earns a 25% premium. Initiative is appreciated."
+SHOP_FX_HAULER_ACCESS,Träger anstellbar%s,Porters employable%s
+UPG_LOG_PICKUP_NAME,Träger anheuern,Onboard Porters
+UPG_LOG_PICKUP_DESC,"Die Personalabteilung darf Träger einstellen. Eingestellt wird einzeln und gegen Rechnung, die Zuständigkeit gilt ab sofort.","Human Resources is now authorised to onboard porters. Each one is hired individually and invoiced accordingly; the mandate takes effect immediately."
 LOGS_PICKED_UP,Trage +%d,Carrier +%d
 HINT_LOGS_TRUCK,Stämme auf die Pritsche verladen. Der Pick-up trägt jetzt die Verantwortung.,Logs loaded onto the truck bed. The truck now carries the responsibility.
-HINT_LOGS_OVERFLOW,Zu viel Holz am Boden – der Subunternehmer übernimmt zum halben Preis.,Too much timber lying around – the subcontractor takes it at half price.
 HUD_CARRY_LOGS,Trage %s,Carrier %s
 HUD_CARRY_TRUCK,Pritsche %s,Truck bed %s
 HUD_CARRY_WORTH,≈ %s beim Händler,≈ %s at the trader
@@ -851,7 +850,7 @@ BENCH_SCN_FACTORY_MAX,"im Werk, Belastungstest (1.000 Bauteile, 600 Lose)","insi
 FACTORY_RANK_SIGN,1 Stamm = %s Bäume (Konzernstatistik),This log represents %s trees. Audited.
 INTERACT_FELL,Fällen,Fell
 INTERACT_BRIBE,Bestechen,Bribe
-INTERACT_PICKUP,Aufheben,Pick up
+INTERACT_PILE_TAKE,Aus dem Polter nehmen,Take from the pile
 INTERACT_HOLD_MORE,Halten: %d weitere,Hold for %d more
 INTERACT_CARRY_FULL,Trage voll (%d/%d),Carrier full (%d/%d)
 INTERACT_SELL,Stämme verkaufen (%d × %s),Sell logs (%d × %s)
@@ -914,6 +913,8 @@ CONS_BEER_CRATE_NAME,Kiste Kaltgetränk (20 Flaschen),Crate of Cold Ones (20 bot
 CONS_BEER_CRATE_DESC,Vorratshaltung ist Risikomanagement.,Stockpiling is just risk management with a bottle opener.
 CONS_CIG_NAME,Konzentrationshilfe,Focus Aid
 CONS_CIG_DESC,Konzentrationshilfe mit Filter. Rauchpause ist Arbeitszeit.,"Focus aid, filtered. Smoke breaks count as working hours, and vice versa."
+CONS_SAPLING_NAME,Setzling,Sapling
+CONS_SAPLING_DESC,"Pflanzgut zum Tagespreis. Die Bilanz wächst mit.","Planting stock at the daily rate. The balance sheet grows with it."
 CONS_FLASK_NAME,Flachmann „Betriebsklima“,Hip Flask “Morale”
 CONS_FLASK_DESC,Betriebsklima zum Mitnehmen.,"Workplace morale, available to go."
 GYM_BENCH_NAME,Hantelbank,Bench Press
@@ -957,13 +958,28 @@ SKILL_TRAINER_DESC,"Gym-XP +25 %. Schreit, damit Sie es nicht müssen.",Gym XP +
 SKILL_VEHICLE_NAME,Fahrzeugbeherrschung,Vehicle Mastery
 SKILL_VEHICLE_DESC,Fahrzeug-Werkzeug +20 % je Rang. Der Führerschein ist eine Formalie.,Vehicle tools +20% per rank. The licence is a formality.
 LOG_DISPATCH_NAME,Disposition,Dispatch
-LOG_DISPATCH_DESC,"Planstelle genehmigt, Besetzung folgt. Die Abholer wissen schon Bescheid.","Position approved, staffing to follow. The haulers have already been informed."
+LOG_DISPATCH_DESC,"Abholer arbeiten 25 % schneller. Die Taktung wurde angepasst, nicht die Menschen.","Haulers work 25% faster. The schedule was adjusted, not the people."
 LOG_DIRECT_NAME,Direktvermarktung,Direct Marketing
-LOG_DIRECT_DESC,Eigenes Holz direkt an den Händler. Die Konditionen werden noch verhandelt.,Your own timber straight to the trader. Terms are still being negotiated.
-FOREST_GARDENER_NAME,Gärtner anheuern,Hire Gardeners
-FOREST_GARDENER_DESC,"Aufforstungsfachkraft, Teilzeit. Pflanzt, was die Bilanz verlangt.","Reforestation specialist, part-time. Plants whatever the balance sheet requires."
+LOG_DIRECT_DESC,Eigenes Holz direkt an den Händler: 8 % mehr auf den Aufschlag (35 statt 25 Prozent). Die Konditionen sind verhandelt.,Your own timber straight to the trader: 8% more on the premium (35 instead of 25 percent). Terms have been negotiated.
+FOREST_GARDENER_NAME,Forstabteilung einrichten,Establish Forestry Division
+FOREST_GARDENER_DESC,"Ein Stempel, ein Briefkopf, eine Zuständigkeit. Gärtner dürfen jetzt angestellt werden.","A stamp, a letterhead, a mandate. Gardeners may now be employed."
 FOREST_GRINDER_NAME,Stubbenfräse,Stump Grinder
-FOREST_GRINDER_DESC,Stubben rückstandsfrei zurückgebaut. Natürlich.,Stumps dismantled without a trace. Naturally.
+FOREST_GRINDER_DESC,"Stubben rückstandsfrei zurückgebaut, Pflanzungen ohne Wartezeit. Natürlich.","Stumps dismantled without a trace, planting with no waiting period. Naturally."
+LOG_YARD_NAME,Holzplatz-Ordnung,Yard Regulations
+LOG_YARD_DESC,Notabholung setzt 10 Minuten später ein. Rückstand heißt jetzt Pufferbestand.,Rush pickup starts 10 minutes later. Backlog is now called buffer stock.
+FOREST_SEEDLING_NAME,Turbo-Setzling,Turbo Sapling
+FOREST_SEEDLING_DESC,Wuchszeiten 20 % kürzer. Die Biologie wurde auf Quartalstakt umgestellt.,Growth times 20% shorter. Biology has been moved to a quarterly cycle.
+FOREST_CERT_NAME,Zertifizierte Plantage,Certified Plantation
+FOREST_CERT_DESC,Plantagenpreis 20 % höher. Das Siegel stellt der Auftraggeber selbst aus.,Plantation price 20% higher. The seal is issued by the client itself.
+FOREST_CYCLE_NAME,Kreislaufwirtschaft,Circular Economy
+FOREST_CYCLE_DESC,"Geerntetes wird sofort nachgepflanzt, Setzlinge werden automatisch bezahlt. Der Kreislauf ist geschlossen, die Bücher auch.","Whatever is harvested is replanted at once, and saplings are paid for automatically. The loop is closed, and so are the books."
+SHOP_FX_HAULER_MULT,Abholer %s,Haulers %s
+SHOP_FX_RUSH_AFTER_ADD,Notabholung %s Min. später,Rush pickup %s min later
+SHOP_FX_PLANT_GROWTH_MULT,Wuchszeit %s,Growth time %s
+SHOP_FX_PLANTATION_PRICE_MULT,Plantagenpreis %s,Plantation price %s
+SHOP_FX_PLANTATION_AUTO,Plantage läuft von selbst%s,Plantation runs itself%s
+SHOP_FX_STUMP_GRINDER,Pflanzen ohne Wartezeit%s,Planting without waiting%s
+SHOP_FX_TRADER_MULT,Händler-Aufschlag %s,Trader premium %s
 TREE_PATH_LOGISTICS,Logistik,Logistics
 TREE_PATH_FORESTRY,Forst,Forestry
 TREE_PATH_FACTORY,Fabrik,Factory
@@ -1004,3 +1020,19 @@ MERCHANT_REQ,Erst: %s,Requires: %s
 MERCHANT_STOCK,Bestand: %d von %d,In stock: %d of %d
 MERCHANT_RANK,Firmierung: %s,Registered as: %s
 MERCHANT_CHAR,Ausdauer %s/%s · Kraft %d · Ausdauer %d · Tempo %d,Stamina %s/%s · Strength %d · Endurance %d · Speed %d
+SHOP_FX_GARDENER_ACCESS,Gärtner anstellbar%s,Gardeners employable%s
+TICKER_MIGRATION_LOGISTICS,Logistik schlüsselfertig übergeben.,Logistics handed over turnkey. Keys not included.
+TICKER_MIGRATION_LEGACY,Altbestand in Plantagenbewirtschaftung überführt.,Legacy stock reclassified as plantation management.
+TICKER_RUSH,Fremdlogistik hat übernommen. Konditionen marktüblich.,Third-party logistics has taken over. Terms customary for the market.
+HIRE_CARRIER_NAME,Träger anheuern,Hire Carriers
+HIRE_CARRIER_DESC,"Zwei Hände, ein Stamm, kein Betriebsrat.","Two hands, one log, no grievance procedure."
+HIRE_FORWARDER_NAME,Rückezüge anschaffen,Acquire Forwarders
+HIRE_FORWARDER_DESC,"Fördert Holz dorthin, wo es als Ware gilt.",Moves timber to wherever it starts counting as merchandise.
+HIRE_TRUCK_NAME,Lkw anschaffen,Acquire Trucks
+HIRE_TRUCK_DESC,Rollende Lagerhaltung.,Warehousing that has learned to drive.
+HIRE_GARDENER_NAME,Gärtner anheuern,Hire Gardeners
+HIRE_GARDENER_DESC,"Pflanzt, was die Bilanz verlangt.",Plants whatever the balance sheet calls for.
+HIRE_CRAWLER_NAME,Pflanz-Raupen anschaffen,Acquire Planting Crawlers
+HIRE_CRAWLER_DESC,"Reihe um Reihe, ohne Rückfragen.","Row after row, no follow-up questions."
+HIRE_HARVEST_NAME,Erntetrupps anheuern,Hire Harvest Crews
+HIRE_HARVEST_DESC,"Ernten, was Plantagenbewirtschaftung heißt.","Harvesting, a process also known as plantation management."

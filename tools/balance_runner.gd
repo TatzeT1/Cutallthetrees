@@ -21,8 +21,9 @@ const KIND_TOOL: int = 2
 const KIND_REFINEMENT: int = 3
 const KIND_VEHICLE: int = 4
 const KIND_GEAR: int = 5
+const KIND_HIRE: int = 6
 const KIND_NAMES: PackedStringArray = [
-	"producer", "upgrade", "tool", "refinement", "vehicle", "gear"
+	"producer", "upgrade", "tool", "refinement", "vehicle", "gear", "hire"
 ]
 
 ## Abstand der CSV-Stützstellen und größter Zeitschritt in Sekunden.
@@ -206,7 +207,7 @@ class Result:
 	var max_no_affordable_at_s: float = 0.0
 	var max_purchase_gap_s: float = 0.0
 	var purchases: int = 0
-	var purchases_by_kind: PackedInt32Array = [0, 0, 0, 0, 0, 0]
+	var purchases_by_kind: PackedInt32Array = [0, 0, 0, 0, 0, 0, 0]
 	var vehicle_buy_s: Dictionary[String, float] = {}
 	var landmark_times: PackedFloat64Array = []
 	var inspector_clicks: int = 0
@@ -214,8 +215,6 @@ class Result:
 	var clicks: int = 0
 	var finale_clicks: int = 0
 	var finale_shutdowns: int = 0
-	var regrow_start_s: float = -1.0
-	var first_rotation_s: float = -1.0
 	var max_world_rate: float = 0.0
 	var min_world_rate_after_p3: float = INF
 	var world_felled_end: float = 0.0
@@ -245,6 +244,8 @@ class Result:
 	var crews_bought: int = 0
 	var skill_spend: float = 0.0
 	var rows: Array[PackedFloat64Array] = []
+	## Abholer und Plantage (M5.8 B2): Zähler für G8 bis G10.
+	var haul: BalanceHaulStats = BalanceHaulStats.new()
 
 	func unlock_s(tier: int) -> float:
 		return unlocks[tier].t_s if tier >= 0 and tier < unlocks.size() else -1.0
@@ -399,6 +400,7 @@ func _advance(dt: float) -> void:
 	elif cps > 0.0 and not sim.is_finished(state):
 		hand_pay = _hand_work(cps, dt)
 	_account(dt, hand_pay, auto)
+	BalanceLogistics.track(self, dt)
 	if (
 		result.upgrade_affordable_trees < 0.0
 		and defs.tools.size() > 1
@@ -555,18 +557,18 @@ func _is_comfort(c: Candidate) -> bool:
 			return state.get_bought(c.id) == 0
 		KIND_UPGRADE:
 			var u: Defs.UpgradeDef = defs.get_upgrade(c.id)
-			return u.path == DefsProgress.PATH_CHARACTER or _is_service(c.id)
+			return (
+				u.path == DefsProgress.PATH_CHARACTER
+				or _is_service(c.id)
+				or BalanceForestry.is_gate(u)
+			)
+		KIND_HIRE:
+			return true
 	return false
 
 
 func _is_service(id: String) -> bool:
-	var u: Defs.UpgradeDef = defs.get_upgrade(id)
-	if u == null:
-		return false
-	for fx: Defs.EffectDef in u.effects:
-		if fx.type == Defs.EFFECT_LOG_SERVICE:
-			return true
-	return false
+	return id == SkillHire.HAULER_NODE
 
 
 func _buy_greedy() -> float:
@@ -635,6 +637,7 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 		for p: Defs.ProducerDef in defs.producers:
 			if eco.is_producer_unlocked(state, p.id):
 				out.append(_make(KIND_PRODUCER, p.id, eco.producer_cost(state, p.id, 1)))
+		out.append_array(BalanceLogistics.offers(self))
 	for u: Defs.UpgradeDef in defs.upgrades:
 		if not (include_ignored or not _ignored.has(u.id)):
 			continue
@@ -663,6 +666,8 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 func _wants_upgrade(u: Defs.UpgradeDef) -> bool:
 	if u.path == DefsProgress.PATH_CHARACTER:
 		return profile.buys_character
+	if u.path == DefsProgress.PATH_FORESTRY:
+		return BalanceForestry.wants(self)
 	if u.path in [DefsProgress.PATH_WORKFORCE, DefsProgress.PATH_EFFICIENCY]:
 		return profile.buys_crews
 	return true
@@ -710,10 +715,13 @@ func _buy(c: Candidate) -> void:
 				result.vehicle_buy_s[c.id] = t
 		KIND_REFINEMENT:
 			ok = eco.buy_next_refinement(state)
+		KIND_HIRE:
+			ok = BalanceLogistics.buy(self, c)
 	if not ok:
 		push_error("BalanceRunner: Kauf fehlgeschlagen: %s %s" % [KIND_NAMES[c.kind], c.id])
 		return
 	_mods = eco.modifiers(state)
+	BalanceLogistics.note_buy(self, c)
 	result.total_spend += c.cost
 	if result.unlock_s(defs.producers.size() - 1) < 0.0:
 		result.spend_before_p10 += c.cost
@@ -758,7 +766,9 @@ func _income(mods: Economy.Modifiers = null) -> float:
 	state.inspector_bonus_s = 0.0
 	state.resistance_kind = ""
 	var f: Simulation.Flow = sim.flow(state, m)
-	var v: float = f.income_at(VALUE_HORIZON_S) / VALUE_HORIZON_S
+	var v: float = BalanceLogistics.scaled_income(
+		self, f.income_at(VALUE_HORIZON_S) / VALUE_HORIZON_S, m
+	)
 	v += _hand_income(m)
 	state.inspector_bonus_s = bonus
 	state.resistance_kind = kind
@@ -856,10 +866,6 @@ func _sample() -> void:
 	var hand_inc: float = hand_tps * price
 	var rate: float = eco.trees_per_second(state, _mods) + hand_tps
 	var w_rate: float = conc.world_rate(rate, state.felled)
-	if result.regrow_start_s < 0.0 and conc.forestry_stage(c) >= 1:
-		result.regrow_start_s = state.play_time_s
-	if result.first_rotation_s < 0.0 and c >= conc.pass_trees:
-		result.first_rotation_s = state.play_time_s
 	if state.get_bought(last.id) <= 0:
 		var steady: float = conc.world_rate(_neutral_trees_per_s() + hand_tps, state.felled)
 		result.max_world_rate = maxf(result.max_world_rate, steady)
@@ -891,11 +897,14 @@ func _sample() -> void:
 		hand.gym_s,
 		c,
 		conc.factor(state.felled),
-		Factory.world_stems(conc, _neutral_trees_per_s(), state.felled),
+		Factory.world_stems(
+			conc, _neutral_trees_per_s(), state.felled, defs.progress.haulers.logs_per_tree
+		),
 		_u_top(),
 		state.factory.phi,
 		result.factory_spend,
 	]
+	row.append_array(BalanceLogistics.row(self))
 	result.rows.append(row)
 
 

@@ -92,15 +92,12 @@ const PART_KEYS: PackedStringArray = [
 ]
 const PHASE_KEYS: PackedStringArray = ["belt", "series", "area", "diesel", "shift_max"]
 const HAND_LOGS_KEYS: PackedStringArray = [
-	"world_cap",
 	"pickup_radius",
 	"carry",
 	"truck_bed",
 	"truck_model",
 	"truck_radius",
 	"hand_delivery_mult",
-	"overflow_price_factor",
-	"service_linger_s",
 	"trader",
 	"trader_radius",
 	"haul_duty",
@@ -230,8 +227,6 @@ class BlueprintDef:
 class HandLogsDef:
 	extends RefCounted
 	var enabled: bool = false
-	## Liegende Stämme in der Welt (darüber: Subunternehmer).
-	var world_cap: int = 200
 	## Aufnehmen im Umkreis (m) um die Füße.
 	var pickup_radius: float = 2.0
 	## Trage je Stufe (Index = Effekt carry_stage), Pritsche des Fahrzeugs [member truck_model],
@@ -243,8 +238,6 @@ class HandLogsDef:
 	## Faktor beim Händler, Faktor für den Überlauf (ohne Abholservice), Liegezeit bis zum
 	## Abholservice (s).
 	var hand_delivery_mult: float = 1.25
-	var overflow_price_factor: float = 0.5
-	var service_linger_s: float = 8.0
 	## Händlerstand (Weltmeter) und Abgabezone (m).
 	var trader: Vector2 = Vector2.ZERO
 	var trader_radius: float = 4.0
@@ -419,7 +412,6 @@ static func _parse_hand_logs(d: Defs, data: Dictionary) -> void:
 	var p: String = "hand_logs"
 	var s: Dictionary = d._req_dict(data, p, "")
 	d._check_keys(s, HAND_LOGS_KEYS, p)
-	h.world_cap = d._req_int(s, "world_cap", p)
 	h.pickup_radius = d._req_num(s, "pickup_radius", p)
 	h.carry = PackedInt32Array()
 	for v: float in _num_list(d, s, "carry", p):
@@ -428,8 +420,6 @@ static func _parse_hand_logs(d: Defs, data: Dictionary) -> void:
 	h.truck_model = d._opt_str(s, "truck_model", p, "")
 	h.truck_radius = d._opt_num(s, "truck_radius", p, h.truck_radius)
 	h.hand_delivery_mult = d._req_num(s, "hand_delivery_mult", p)
-	h.overflow_price_factor = d._req_num(s, "overflow_price_factor", p)
-	h.service_linger_s = d._req_num(s, "service_linger_s", p)
 	var pos: PackedFloat64Array = _num_list(d, s, "trader", p)
 	if pos.size() == 2:
 		h.trader = Vector2(pos[0], pos[1])
@@ -588,12 +578,9 @@ static func _validate_hand_logs(d: Defs) -> void:
 							% (stages - 1)
 						)
 					)
-			elif fx.type == Defs.EFFECT_LOG_SERVICE and not h.enabled:
-				d._err("upgrades.%s.effects" % u.id, "log_service braucht den Abschnitt hand_logs")
 	if not h.enabled:
 		return
 	var p: String = "hand_logs"
-	d._in_range(float(h.world_cap), 1.0, float(MAX_LOG_CAP), p + ".world_cap")
 	d._in_range(h.pickup_radius, 0.1, 20.0, p + ".pickup_radius")
 	if stages == 0:
 		d._err(p + ".carry", "mindestens eine Trage-Stufe nötig")
@@ -606,8 +593,6 @@ static func _validate_hand_logs(d: Defs) -> void:
 		d._err(p + ".truck_model", "unbekanntes Fahrzeug '%s'" % h.truck_model)
 	d._in_range(h.truck_radius, 0.5, 50.0, p + ".truck_radius")
 	d._in_range(h.hand_delivery_mult, 1.0, 10.0, p + ".hand_delivery_mult")
-	d._in_range(h.overflow_price_factor, 0.0, 1.0, p + ".overflow_price_factor")
-	d._in_range(h.service_linger_s, 0.1, 600.0, p + ".service_linger_s")
 	d._in_range(absf(h.trader.x) + absf(h.trader.y), 0.0, 1.0e5, p + ".trader")
 	d._in_range(h.trader_radius, 0.5, 50.0, p + ".trader_radius")
 	if h.haul_duty.size() != stages:

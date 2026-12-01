@@ -4,9 +4,16 @@ extends GutTest
 ## hat jeder Key auch einen eigenständigen englischen Text ohne Platzhalter-Markierung.
 
 const CSV_PATH: String = "res://data/i18n/strings.csv"
+## Schalter ohne Zahl: Wort, das die Beschreibung nennen muss.
+const SWITCH_TOKENS: Dictionary[String, String] = {
+	Defs.EFFECT_STUMP_GRINDER: "wartezeit",
+	Defs.EFFECT_PLANTATION_AUTO: "nachgepflanzt",
+	Defs.EFFECT_GARDENER_ACCESS: "gärtner",
+	Defs.EFFECT_HAULER_ACCESS: "träger",
+}
 ## Dynamisch zusammengesetzte Keys (Präfix + ID aus Code oder balance.json).
 const DYNAMIC_PREFIXES: PackedStringArray = [
-	"BENCH_SCN_", "MENU_GFX_", "LICENSE_SECTION_", "TICKER_FORESTRY_"
+	"BENCH_SCN_", "MENU_GFX_", "LICENSE_SECTION_", "TICKER_FORESTRY_", "HIRE_"
 ]
 
 
@@ -57,18 +64,25 @@ func test_keys_resolve_through_translation_server() -> void:
 
 ## Erwartete Textbausteine (klein geschrieben) für einen Effekt: Faktor 2 = „doppelt“,
 ## 0,5 = „hälfte“, sonst die Abweichung von 1 in Prozent (1,6 → „60 %“, 0,75 → „25 %“),
-## click_rate_pct direkt (0,01 → „1 %“), carry_stage als „6 stämme“, log_service als Aufschlag.
+## click_rate_pct direkt (0,01 → „1 %“), carry_stage als „6 stämme“.
 func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
-	# Handholz (M5.7 Teil 2): Trage-Stufe als Stammzahl, Abholservice nennt den Händler-Aufschlag.
+	# Handholz (M5.7 Teil 2): Trage-Stufe als Stammzahl.
 	if fx.type == Defs.EFFECT_CARRY_STAGE:
 		return "%d stämme" % defs.hand_logs.capacity(int(fx.value))
-	if fx.type == Defs.EFFECT_LOG_SERVICE:
-		return _pct((defs.hand_logs.hand_delivery_mult - 1.0) * 100.0)
-	# Charakter-Fertigkeiten (M5.8): Zuschläge als Anzahl.
-	if fx.type == DefsProgress.FX_CARRY_ADD:
-		return "%d stämme" % roundi(fx.value)
-	if fx.type == DefsProgress.FX_LEVEL_CAP_ADD:
-		return "%d stufen" % roundi(fx.value)
+	# Logistik und Forst (M5.8 B2): Schalter ohne Zahl, Notabholung in Minuten; Charakter (M5.8):
+	# Zuschläge als Anzahl.
+	if SWITCH_TOKENS.has(fx.type):
+		return SWITCH_TOKENS[fx.type]
+	var counted: Dictionary[String, String] = {
+		Defs.EFFECT_RUSH_AFTER_ADD: "%d minuten",
+		DefsProgress.FX_CARRY_ADD: "%d stämme",
+		DefsProgress.FX_LEVEL_CAP_ADD: "%d stufen",
+	}
+	if counted.has(fx.type):
+		var n: int = (
+			roundi(fx.value / 60.0) if fx.type == Defs.EFFECT_RUSH_AFTER_ADD else roundi(fx.value)
+		)
+		return counted[fx.type] % n
 	return _factor_token(fx.value)
 
 

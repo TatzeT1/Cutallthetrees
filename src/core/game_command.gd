@@ -35,11 +35,18 @@ const FACTORY_BLUEPRINT: String = "factory_blueprint"
 const FACTORY_TYPES: PackedStringArray = [
 	FACTORY_PLACE, FACTORY_REMOVE, FACTORY_BELT, FACTORY_CONFIG, FACTORY_BLUEPRINT
 ]
-## Handholz (M5.7 Teil 2, [HandLogs]): Stämme im Umkreis aufnehmen (auf die Trage bzw. im Pick-up
-## auf die Pritsche) und abgeben bzw. ablegen (`where` = trader, ground, truck). Der Ort ist die
-## zuletzt gemeldete Körper- bzw. Fahrzeuglage des Spielers.
-const HAND_PICKUP: String = "hand_pickup"
+## Handholz (M5.7 Teil 2, [HandLogs]): Stämme beim Händler abgeben (`where` = trader) bzw. auf die
+## Pritsche des eigenen Pick-ups umladen (truck). Der Ort ist die zuletzt gemeldete Körper- bzw.
+## Fahrzeuglage des Spielers.
 const HAND_DROP: String = "hand_drop"
+## Polter und Plantage (M5.8 B2, [LogCommands]): Stämme aus einem Hand-Polter nehmen bzw. dort
+## ablegen, Setzling pflanzen, hiebsreifen Plantagenbaum schlagen.
+const PILE_TAKE: String = "pile_take"
+const PILE_PUT: String = "pile_put"
+const PLANT: String = "plant"
+const STRIKE_PLANT: String = "strike_plant"
+## Größter Pflanzplatz-Index eines Chunks (15 × 15 Plätze).
+const MAX_SLOT: int = 224
 ## Fortschritt (M5.8 Teil B1, `docs/FORTSCHRITT.md` 9.2): Händler-Kauf, Verkauf der Ladung am
 ## Händler, Verbrauchsgut einnehmen, Gym-Gerät benutzen bzw. verlassen.
 const SHOP_BUY: String = "shop_buy"
@@ -65,8 +72,11 @@ const TYPES: PackedStringArray = [
 	FACTORY_BELT,
 	FACTORY_CONFIG,
 	FACTORY_BLUEPRINT,
-	HAND_PICKUP,
 	HAND_DROP,
+	PILE_TAKE,
+	PILE_PUT,
+	PLANT,
+	STRIKE_PLANT,
 	SHOP_BUY,
 	SHOP_SELL,
 	CONSUME,
@@ -242,21 +252,40 @@ static func factory_blueprint(id: String, x: int = 0, y: int = 0, rot: int = 0) 
 	return make(FACTORY_BLUEPRINT, {"id": id, "x": x, "y": y, "lvl": 0, "rot": rot})
 
 
-## Stämme im Umkreis aufnehmen (Trage bzw. Pritsche). [param n] > 0 begrenzt die Zahl (Taste E:
-## ein Stamm je Druck, Halten für mehrere; Playtest-Runde 2, Paket A); (x, z) = angeschauter Stamm
-## (Weltmeter): Dann wird der Stamm dort genommen statt des nächsten am Spieler.
-static func hand_pickup(n: int = 0, x: float = NAN, z: float = NAN) -> Dictionary:
+## Stämme aus einem Hand-Polter nehmen (Trage bzw. im Pick-up die Pritsche): [param pile] = ID des
+## Polters (−1 = der nächste in Reichweite), [param n] > 0 begrenzt die Zahl (Taste E: ein Stamm je
+## Druck, Halten für mehrere; 0 = so viele, wie Platz ist).
+static func pile_take(pile: int = -1, n: int = 0) -> Dictionary:
+	var a: Dictionary = {}
+	if pile >= 0:
+		a["pile"] = pile
+	if n > 0:
+		a["n"] = n
+	return make(PILE_TAKE, a)
+
+
+## Alle (bzw. [param n]) Stämme der Trage bzw. der Pritsche in einem Hand-Polter am eigenen Ort
+## ablegen.
+static func pile_put(n: int = 0) -> Dictionary:
 	var a: Dictionary = {}
 	if n > 0:
 		a["n"] = n
-	if is_finite(x) and is_finite(z):
-		a["x"] = x
-		a["z"] = z
-	return make(HAND_PICKUP, a)
+	return make(PILE_PUT, a)
 
 
-## Stämme abgeben: [param where] = "trader" (verkaufen), "ground" (ablegen) oder "truck" (auf
-## die Pritsche des eigenen Pick-ups umladen), siehe [constant HandLogs.WHERES].
+## Setzling aus dem Inventar auf Pflanzplatz [param slot] (0..224) des Chunks (cx, cz) pflanzen.
+static func plant(cx: int, cz: int, slot: int) -> Dictionary:
+	return make(PLANT, {"cx": cx, "cz": cz, "slot": slot})
+
+
+## Plantagenbaum auf Platz [param slot] des Chunks (cx, cz) schlagen (hiebsreif); der Ertrag
+## kommt als Hand-Polter-Stamm.
+static func strike_plant(cx: int, cz: int, slot: int) -> Dictionary:
+	return make(STRIKE_PLANT, {"cx": cx, "cz": cz, "slot": slot})
+
+
+## Stämme abgeben: [param where] = "trader" (verkaufen) oder "truck" (auf die Pritsche des
+## eigenen Pick-ups umladen), siehe [constant HandLogs.WHERES].
 static func hand_drop(where: String) -> Dictionary:
 	return make(HAND_DROP, {"where": where})
 
@@ -329,18 +358,22 @@ static func check(cmd: Variant) -> String:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):
 					return "bad_coord"
-		HAND_PICKUP:
-			if args.has("n"):
-				if not _is_count(args["n"]):
-					return "bad_count"
-				var nf: float = args["n"]
-				if nf > MAX_CLICKS:
-					return "bad_count"
-			if (
-				(args.has("x") or args.has("z"))
-				and not (_is_coord(args.get("x")) and _is_coord(args.get("z")))
-			):
-				return "bad_coord"
+		PILE_TAKE:
+			for k: String in ["pile", "n"]:
+				if args.has(k):
+					if not _is_count(args[k]):
+						return "bad_count"
+					var nf: float = args[k]
+					if nf > MAX_CELL:
+						return "bad_count"
+		PILE_PUT:
+			if args.has("n") and not _is_count(args["n"]):
+				return "bad_count"
+		PLANT, STRIKE_PLANT:
+			if not (_is_cell(args.get("cx")) and _is_cell(args.get("cz"))):
+				return "bad_cell"
+			if not _is_count(args.get("slot")) or (args["slot"] as float) > MAX_SLOT:
+				return "bad_cell"
 		HAND_DROP:
 			var w: Variant = args.get("where")
 			if typeof(w) != TYPE_STRING or not HandLogs.WHERES.has(w as String):

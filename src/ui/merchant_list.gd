@@ -148,7 +148,7 @@ func _row(o: ShopCatalog.Offer, fmt: NumberFormat) -> Control:
 	btn.pressed.connect(_buy.bind(o.id))
 	row.add_child(btn)
 	var single: DefsProgress.ConsumableDef = GameManager.defs.progress.consumable(o.id)
-	if single != null and single.bundle_item == "":
+	if single != null and single.usable():
 		var use: Button = ToonTheme.buy_button(90.0, ToonTheme.COLOR_PAPER)
 		use.name = "Use"
 		use.text = tr("MERCHANT_USE")
