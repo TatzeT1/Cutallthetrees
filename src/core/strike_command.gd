@@ -38,15 +38,23 @@ static func run(
 	var weights: Callable = fs.weight_check(state)
 	var w0: float = weights.call(t)
 	var k: Concession = s.concession()
-	# Handholz (M5.7 Teil 2): bis zum Abholservice zahlt erst der Händler.
+	# Handholz (M5.7 Teil 2, M5.8 B2): das Holz geht in einen Hand-Polter, bezahlt wird bei der
+	# Abholung bzw. beim Händler.
 	var m: Economy.Modifiers = eco.modifiers(state)
-	var full0: float = eco.click_trees(state, m)
-	var pay0: float = eco.click_income(state, m)
-	var hold: bool = HandLogCommands.deferred(defs, m, full0 / k.factor(state.felled))
-	var trees: float = eco.click(state, m, not hold)
+	# Eigenleistung (M5.8, `docs/FORTSCHRITT.md` 3.5): h des Werkzeugs bzw. Fahrzeugs, m des
+	# Charakters; zu Fuß kostet der Hieb Ausdauer und bringt Kraft-XP.
+	var cm: Character.Mods = Character.mods(defs, state, p)
+	var hit: float = Character.hit_mult(defs, p, cm)
+	var h: float = s.hit_h(p)
+	var full0: float = eco.click_trees(state, m, hit, h)
+	var pay0: float = eco.click_income(state, m, hit, h)
+	var hold: bool = HandLogCommands.deferred(defs, full0 / k.factor(state.felled))
+	var trees: float = eco.click(state, m, not hold, hit, h)
 	if trees <= 0.0:
 		r.reason = CommandResult.NOT_POSSIBLE
 		return
+	if Character.on_strike(defs, state, p, cm) & Character.EXHAUSTED_NOW:
+		events.append([GameEvent.CHARACTER, {"player": p.id, "what": "exhausted", "item": ""}])
 	# Konzernstatistik (Konzept 0d.2): ein Schlag ist trees / N Weltbäume wert (Ä).
 	var eq: float = trees / k.factor(state.felled)
 	var n0: float = p.notch
@@ -84,25 +92,7 @@ static func run(
 		HandLogCommands.credit(state, lost * HandLogCommands.unit(eco, k, state, m))
 	elif premium > 0.0:
 		HandLogCommands.credit(state, premium * HandLogCommands.unit(eco, k, state, m))
-	var ov0: int = state.hand_logs.overflow
-	var over: float = HandLogCommands.spawn(
-		defs,
-		k,
-		state,
-		strike.felled,
-		log_classes,
-		HandLogCommands.unit(eco, k, state, m),
-		not hold,
-		m.log_service
-	)
-	if state.hand_logs.overflow > ov0:
-		var n_over: int = state.hand_logs.overflow - ov0
-		events.append(
-			[
-				GameEvent.HAND_LOGS,
-				{"player": p.id, "what": "overflow", "count": n_over, "earned": over}
-			]
-		)
+	HandLogCommands.spawn(defs, state, strike.felled, log_classes)
 	r.ok = true
 	r.data = {
 		"trees": trees,

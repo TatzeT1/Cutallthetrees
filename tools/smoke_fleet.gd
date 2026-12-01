@@ -22,7 +22,7 @@ func _done(text: String) -> void:
 	smoke.call("_ok", text)
 
 
-## Fuhrpark (M5.5 Teil 3, Abnahme): Kauf über den Fuhrpark-Pfad der Wachstumsstrategie,
+## Fuhrpark (M5.5 Teil 3, Abnahme; seit M5.8 Kauf beim Händler, Befehl `shop_buy`),
 ## Ein-/Aussteigen per E, Fahren, Fahrzeug-Rad und Dienstreise per Taste, Motorton; Flug auf
 ## Gipfelhöhe – Fallschirm – zu Fuß – Baum fällen.
 func run() -> void:
@@ -30,21 +30,21 @@ func run() -> void:
 	await smoke.get_tree().process_frame
 	var st: GameState = GameManager.session.state
 	var rig: PlayerRig = world.rig
-	var view: SkillTreeView = main.find_child("SkillTree", true, false) as SkillTreeView
 	st.felled = 2.0e5
 	st.bought["p1"] = 20
 	st.bought["p2"] = 1
 	st.capital = 1000.0
 	world.sync(true)
-	smoke.call("_press_key", KEY_TAB)
+	# M5.8 (`docs/FORTSCHRITT.md` 5): Fahrzeuge stehen beim Händler, nicht mehr im Skilltree.
+	var offer: ShopCatalog.Offer = null
+	for o: ShopCatalog.Offer in ShopCatalog.offers(GameManager.session.defs, st, st.host()):
+		if o.id == "pickup":
+			offer = o
+	_c(offer != null and offer.affordable, "Händler: Pick-up kaufbar")
+	GameManager.submit(GameCommand.shop_buy("pickup"))
+	world.sync(true)
 	await smoke.get_tree().process_frame
-	view.refresh()
-	var s: SkillTree.Status = view.node_status("pickup")
-	_c(s != null and s.state == SkillTree.State.AFFORDABLE, "Fuhrpark-Pfad: Pick-up kaufbar")
-	view.buy_node("pickup")
-	_c(Fleet.owns(st, "pickup"), "Pick-up über die Wachstumsstrategie gekauft")
-	smoke.call("_press_key", KEY_TAB)
-	await smoke.get_tree().process_frame
+	_c(Fleet.owns(st, "pickup"), "Pick-up beim Händler gekauft")
 	# Neben den Pick-up treten und mit E einsteigen.
 	var node: Node3D = world.fleet_view.node_of("pickup")
 	if not _c(node != null, "Pick-up steht am Basislager"):

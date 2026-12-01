@@ -1,91 +1,163 @@
 {
 	"bought": {
-		"p1": 119,
+		"p1": 111,
 		"p10": 1,
-		"p2": 96,
-		"p3": 84,
-		"p4": 76,
-		"p5": 68,
-		"p6": 48,
-		"p7": 40,
-		"p8": 23,
-		"p9": 11
+		"p2": 121,
+		"p3": 109,
+		"p4": 85,
+		"p5": 71,
+		"p6": 58,
+		"p7": 42,
+		"p8": 30,
+		"p9": 20
 	},
 	"bourse": {
 		"bets": [],
 		"rng_seed": "53524f4200000000",
 		"rng_state": "29ff21e673aae576"
 	},
-	"capital": 1695309133102.2249,
+	"capital": 104668418565.55896,
 	"checkpoint": {
-		"play_time_s": 8087.0,
+		"play_time_s": 47090.100000000006,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p10"
 	},
-	"choices": {
-		"c1": "c1_certified",
-		"c2": "c2_automation",
-		"c3": "c3_greenwash",
-		"c4": "c4_exchange"
+	"clicks": 60587,
+	"company": {
+		"rank": 10
 	},
-	"clicks": 18881,
 	"counters": {
-		"inspector_bribes": 45,
-		"resistances_faced": 7,
-		"resistances_paid": 7
+		"inspector_bribes": 71,
+		"resistances_faced": 39,
+		"resistances_paid": 39
 	},
+	"disturbances": {},
 	"exact_bits": {
-		"capital": "99e352c784ab7842",
+		"capital": "188f0552b95e3842",
 		"factory/interim_s": "0000000000000000",
 		"factory/latch_s": "0000000000002340",
-		"factory/spent": "3f53420084bfa942",
-		"felled": "69c7d13398030842",
-		"finale/heat": "54e306271234ec3f",
+		"factory/spent": "c9c866ff83bfa942",
+		"felled": "2ff09293a61e1742",
+		"finale/heat": "53e306271234ec3f",
 		"finale/shutdown_s": "0000000000000000",
-		"finale/start_s": "e8cfd9388a96bf40",
+		"finale/start_s": "da699a5d32fee640",
 		"fleet/office_angle": "0000000000000000",
 		"fleet/office_rho": "0000000000000000",
+		"forest/front_log/0/1": "fc91fb8494690c41",
+		"forest/front_log/1/1": "71d5b8494c6b0c41",
+		"forest/front_log/10/1": "3e27c57f957d0c41",
+		"forest/front_log/11/1": "81822dad757f0c41",
+		"forest/front_log/12/1": "27b1844258810c41",
+		"forest/front_log/13/1": "f93654edd9830c41",
+		"forest/front_log/14/1": "f391923db8850c41",
+		"forest/front_log/15/1": "a8bdc6884d880c41",
+		"forest/front_log/16/1": "6473665ba38a0c41",
+		"forest/front_log/17/1": "eeca39b3b38c0c41",
+		"forest/front_log/18/1": "15a50a469a8e0c41",
+		"forest/front_log/19/1": "169940587f900c41",
+		"forest/front_log/2/1": "150c30f9446c0c41",
+		"forest/front_log/20/1": "0b47524a93930c41",
+		"forest/front_log/21/1": "b92e8e30a0950c41",
+		"forest/front_log/22/1": "e40b676704980c41",
+		"forest/front_log/23/1": "b6a6af40019a0c41",
+		"forest/front_log/24/1": "4a165ecfdd9b0c41",
+		"forest/front_log/25/1": "f2ce4f8b719e0c41",
+		"forest/front_log/26/1": "a7974d514aa00c41",
+		"forest/front_log/27/1": "e01e7b49c5a20c41",
+		"forest/front_log/28/1": "a80bd41a9ca40c41",
+		"forest/front_log/29/1": "0149735121a70c41",
+		"forest/front_log/3/1": "f24b7eabc96e0c41",
+		"forest/front_log/30/1": "f792be50f5a80c41",
+		"forest/front_log/31/1": "cc9a18e568ab0c41",
+		"forest/front_log/32/1": "c9a456a03aad0c41",
+		"forest/front_log/33/1": "69f463acbbaf0c41",
+		"forest/front_log/34/1": "df805e988bb10c41",
+		"forest/front_log/35/1": "1fdcee14fdb30c41",
+		"forest/front_log/36/1": "e5b309e0c8b50c41",
+		"forest/front_log/37/1": "60383a9a45b80c41",
+		"forest/front_log/38/1": "a05672b20eba0c41",
+		"forest/front_log/39/1": "380904217abc0c41",
+		"forest/front_log/4/1": "a771c9ffb9700c41",
+		"forest/front_log/40/1": "e065b49840be0c41",
+		"forest/front_log/41/1": "c854a43bb7c00c41",
+		"forest/front_log/42/1": "36b313117bc20c41",
+		"forest/front_log/43/1": "eaab8a82d8c40c41",
+		"forest/front_log/44/1": "cf010dcf99c60c41",
+		"forest/front_log/45/1": "c431b28d0ec90c41",
+		"forest/front_log/46/1": "1f425ed7ccca0c41",
+		"forest/front_log/47/1": "1a703820adcf0c41",
+		"forest/front_log/48/1": "be0f2fe5d5d40c41",
+		"forest/front_log/49/1": "0051870c2ad80c41",
+		"forest/front_log/5/1": "4ea703ee4e730c41",
+		"forest/front_log/50/1": "d8ec5181ddd90c41",
+		"forest/front_log/51/1": "18531cf030dc0c41",
+		"forest/front_log/52/1": "79acb519e2dd0c41",
+		"forest/front_log/53/1": "f8fe259a40e00c41",
+		"forest/front_log/54/1": "4006ce63efe10c41",
+		"forest/front_log/55/1": "6ff6f97c39e40c41",
+		"forest/front_log/56/1": "a3f923fae5e50c41",
+		"forest/front_log/57/1": "61c414183fe80c41",
+		"forest/front_log/58/1": "25c6e542e9e90c41",
+		"forest/front_log/59/1": "159490242eec0c41",
+		"forest/front_log/6/1": "0032c0bd3a750c41",
+		"forest/front_log/60/1": "baf3849ad6ed0c41",
+		"forest/front_log/61/1": "25f16ddb2df00c41",
+		"forest/front_log/62/1": "6b5d437ed3f10c41",
+		"forest/front_log/63/1": "d4acfc7013f40c41",
+		"forest/front_log/7/1": "28727cf0de770c41",
+		"forest/front_log/8/1": "b5881999c7790c41",
+		"forest/front_log/9/1": "bff14797b07b0c41",
 		"hand_logs/earned": "0000000000000000",
+		"haul/backlog_st": "0000000000000000",
+		"haul/backlog_value": "0000000000000000",
+		"haul/delivered_st": "8a2f2f1116082a41",
+		"haul/hand_carry": "0000000000000000",
+		"haul/subcontracted_value": "7c5e8e977583f440",
 		"inspector_at/x": "0000000000000000",
 		"inspector_at/yaw": "0000000000000000",
 		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "003b2b0e1ada3e40",
+		"inspector_next_s": "cd661563d4756540",
 		"inspector_visible_s": "0000000000000000",
-		"landmark_times/airport": "d83037dece95a640",
-		"landmark_times/bali": "fccc3981428db840",
-		"landmark_times/bavaria": "dc2cadd293febd40",
-		"landmark_times/belgium": "7e3f8728c6f2bb40",
-		"landmark_times/central_park": "d5cbc4be651aa040",
-		"landmark_times/fehmarn": "7d49e9b7461fb140",
-		"landmark_times/football": "3cd9737a17088240",
-		"landmark_times/gibraltar": "98e16a968a36a340",
-		"landmark_times/golf_course": "5b9db83888dd9340",
-		"landmark_times/helgoland": "26872980e33b9a40",
-		"landmark_times/hongkong": "3a4df10b138db540",
-		"landmark_times/ibiza": "5f0230412bfbb340",
-		"landmark_times/malta": "103286c20574b240",
-		"landmark_times/mine": "05b86dd48b32ac40",
-		"landmark_times/norderney": "0b31db62a462a940",
-		"landmark_times/saarland": "ff50a328623eb740",
-		"landmark_times/schleswig": "61c148d0bbc4ba40",
-		"landmark_times/sylt": "60203308c3a0af40",
-		"landmark_times/warehouse": "0000000000e08f40",
+		"landmark_times/airport": "3ff4801102e2cd40",
+		"landmark_times/bali": "6b70ee680620dc40",
+		"landmark_times/bavaria": "dedab4630483e340",
+		"landmark_times/belgium": "10c4752aa91fe140",
+		"landmark_times/central_park": "4edd06cece0bc940",
+		"landmark_times/fehmarn": "6c70ee6806ecd340",
+		"landmark_times/football": "f9a1078c10009e40",
+		"landmark_times/gibraltar": "3ff480110230cb40",
+		"landmark_times/golf_course": "bf32671be370c240",
+		"landmark_times/helgoland": "3ff480110280c640",
+		"landmark_times/hongkong": "209ec45ad22fd840",
+		"landmark_times/ibiza": "e3647d47e4d6d640",
+		"landmark_times/malta": "6c70ee680609d540",
+		"landmark_times/mine": "779a2aa15ba0d140",
+		"landmark_times/norderney": "bfb772f04156d040",
+		"landmark_times/saarland": "549a61cb09e3d940",
+		"landmark_times/schleswig": "f0cbb1c145abdf40",
+		"landmark_times/sylt": "6c70ee6806edd240",
+		"landmark_times/uk": "bd88b9a56463e640",
+		"landmark_times/warehouse": "84663be324b6b940",
 		"last_saved_unix": "0000000000000000",
-		"play_time_s": "e8cfd9380a97bf40",
+		"plantation/earned": "1e5da9cb9cc3d242",
+		"play_time_s": "da699a5d42fee640",
+		"players/p-host/char/xp/0": "cb372e16f757ef40",
+		"players/p-host/char/xp/1": "e259c3e8dc6ad640",
+		"players/p-host/char/xp/2": "08b0f88c0fabd340",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
 		"produced/p10": "8056d35653ef973f",
-		"produced/p7": "33b752db3d0b3440",
-		"report/base_earned": "ab84d3034b2eb042",
-		"report/base_felled": "a8769e16b341e141",
-		"report/prev_felled": "c3f48871c14fdc41",
+		"produced/p7": "22102aa624856f40",
+		"report/base_earned": "2c646003aecbf442",
+		"report/base_felled": "2211a20bbe091542",
+		"report/prev_felled": "e446353ac06df341",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "e622e3bae6c97440",
-		"total_earned": "4e8cb7019d4df442",
+		"resistance_next_s": "cd77e7adf0be6240",
+		"total_earned": "8590daaedc4af742",
 		"vehicles/4/3": "0000004033b34e40",
 		"vehicles/5/3": "0000004033b34e40",
 		"vehicles/6/3": "0000004033b34e40"
@@ -5228,7 +5300,7 @@
 			12368.0,
 			1.0
 		],
-		"spent": 14155172028713.623,
+		"spent": 14155172000612.393,
 		"u": [
 			1.0,
 			1.0,
@@ -5242,12 +5314,12 @@
 			1.0
 		]
 	},
-	"felled": 12892440186.222368,
+	"felled": 24824620260.734554,
 	"finale": {
-		"heat": 0.8813563120121253,
+		"heat": 0.8813563120121252,
 		"shutdown_s": 0.0,
 		"shutdowns": 0,
-		"start_s": 8086.539929974802
+		"start_s": 47089.57392616915
 	},
 	"fleet": {
 		"office_angle": 0.0,
@@ -5263,16 +5335,290 @@
 			"orbital_ferry"
 		]
 	},
+	"forest": {
+		"front_log": [
+			[
+				461350,
+				232754.56493295718
+			],
+			[
+				461500,
+				232809.53599707366
+			],
+			[
+				461650,
+				232840.621673674
+			],
+			[
+				461800,
+				232921.2087369855
+			],
+			[
+				461950,
+				232983.2498959426
+			],
+			[
+				462100,
+				233065.86621790606
+			],
+			[
+				462250,
+				233127.34265173972
+			],
+			[
+				462400,
+				233211.86742486176
+			],
+			[
+				462550,
+				233272.9497557335
+			],
+			[
+				462700,
+				233334.07386769165
+			],
+			[
+				462850,
+				233394.6873877588
+			],
+			[
+				463000,
+				233454.70955945927
+			],
+			[
+				463150,
+				233515.0324796524
+			],
+			[
+				463300,
+				233595.2408832831
+			],
+			[
+				463450,
+				233655.03006471656
+			],
+			[
+				463600,
+				233737.69178531808
+			],
+			[
+				463750,
+				233812.41962900304
+			],
+			[
+				463900,
+				233878.46251257457
+			],
+			[
+				464050,
+				233939.28419999094
+			],
+			[
+				464200,
+				233999.9180919609
+			],
+			[
+				464350,
+				234098.4112897444
+			],
+			[
+				464500,
+				234164.02370869162
+			],
+			[
+				464650,
+				234240.55048951425
+			],
+			[
+				464800,
+				234304.1565850281
+			],
+			[
+				464950,
+				234363.7262536756
+			],
+			[
+				465100,
+				234446.19302331615
+			],
+			[
+				465250,
+				234505.289698777
+			],
+			[
+				465400,
+				234584.66087936517
+			],
+			[
+				465550,
+				234643.51309975726
+			],
+			[
+				465700,
+				234724.16477067026
+			],
+			[
+				465850,
+				234782.6644259912
+			],
+			[
+				466000,
+				234861.11186333594
+			],
+			[
+				466150,
+				234919.32829025973
+			],
+			[
+				466300,
+				234999.4591750235
+			],
+			[
+				466450,
+				235057.44939900094
+			],
+			[
+				466600,
+				235135.635221214
+			],
+			[
+				466750,
+				235193.10939350646
+			],
+			[
+				466900,
+				235272.70030635875
+			],
+			[
+				467050,
+				235329.83713214565
+			],
+			[
+				467200,
+				235407.26612097933
+			],
+			[
+				467350,
+				235464.07456283178
+			],
+			[
+				467500,
+				235542.9041220306
+			],
+			[
+				467650,
+				235599.3833383561
+			],
+			[
+				467800,
+				235675.06374105747
+			],
+			[
+				467950,
+				235731.22609902776
+			],
+			[
+				468100,
+				235809.8191875351
+			],
+			[
+				468250,
+				235865.60516025216
+			],
+			[
+				468400,
+				236021.64073264675
+			],
+			[
+				468550,
+				236186.73690616892
+			],
+			[
+				468700,
+				236293.25611747056
+			],
+			[
+				468850,
+				236347.6881445411
+			],
+			[
+				469000,
+				236422.11724152486
+			],
+			[
+				469150,
+				236476.26255354637
+			],
+			[
+				469300,
+				236552.07526778406
+			],
+			[
+				469450,
+				236605.92373280413
+			],
+			[
+				469600,
+				236679.18602364088
+			],
+			[
+				469750,
+				236732.74713892964
+			],
+			[
+				469900,
+				236807.8867583601
+			],
+			[
+				470050,
+				236861.15766482163
+			],
+			[
+				470200,
+				236933.7678538865
+			],
+			[
+				470350,
+				236986.82544889842
+			],
+			[
+				470500,
+				237061.73214329142
+			],
+			[
+				470650,
+				237114.43665192588
+			],
+			[
+				470800,
+				237186.43016943953
+			]
+		],
+		"rot_hand": []
+	},
 	"hand_felled": {
 		"chunks": [],
 		"swaths": []
 	},
 	"hand_logs": {
 		"collected": 0,
-		"delivered": 396,
+		"delivered": 0,
 		"earned": 0.0,
 		"overflow": 0,
 		"world": []
+	},
+	"haul": {
+		"backlog_st": 0.0,
+		"backlog_value": 0.0,
+		"crews": {
+			"carrier": 60,
+			"forwarder": 60,
+			"truck": 48
+		},
+		"delivered_st": 853003.0335631233,
+		"hand_carry": 0.0,
+		"next_id": 1,
+		"subcontracted_value": 84023.34950100811
 	},
 	"host_player": "p-host",
 	"inspector_at": {
@@ -5283,33 +5629,183 @@
 		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 30.85196007304603,
+	"inspector_next_s": 171.68217615299218,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
-		"airport": 2890.9040391204,
-		"bali": 6285.2597843289805,
-		"bavaria": 7678.577433417751,
-		"belgium": 7154.7740559129725,
-		"central_park": 2061.1987210749453,
-		"fehmarn": 4383.276243763391,
-		"football": 577.0114640284223,
-		"gibraltar": 2459.2706788444884,
-		"golf_course": 1271.3830288740198,
-		"helgoland": 1678.9721685875643,
-		"hongkong": 5517.07440097938,
-		"ibiza": 5115.168963432864,
-		"malta": 4724.022499453757,
-		"mine": 3609.2731050765165,
-		"norderney": 3249.321066713082,
-		"saarland": 5950.383432585978,
-		"schleswig": 6852.733646914684,
-		"sylt": 4048.3809219338436,
-		"warehouse": 1020.0
+		"airport": 15300.016159171353,
+		"bali": 28800.10015450457,
+		"bavaria": 39960.1371711993,
+		"belgium": 35069.28643310827,
+		"central_park": 12823.615662439403,
+		"fehmarn": 20400.100154504573,
+		"football": 1920.0161591713534,
+		"gibraltar": 13920.016159171353,
+		"golf_course": 9441.774273776797,
+		"helgoland": 11520.016159171353,
+		"hongkong": 24767.28679004137,
+		"ibiza": 23387.566863392374,
+		"malta": 21540.100154504573,
+		"mine": 18049.431711817593,
+		"norderney": 16729.030300788345,
+		"saarland": 26508.15303840705,
+		"schleswig": 32429.089947175176,
+		"sylt": 19380.100154504573,
+		"uk": 45851.14523007113,
+		"warehouse": 6582.14409228566
 	},
 	"last_saved_unix": 0.0,
-	"play_time_s": 8087.039929974802,
+	"piles": [],
+	"plantation": {
+		"auto": false,
+		"earned": 82525434062196.47,
+		"harvested": 129276,
+		"lots": [
+			[
+				1000000,
+				574,
+				463525,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAwP///////////////wE="
+			],
+			[
+				1000000,
+				575,
+				464033,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				576,
+				464533,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				577,
+				464991,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				578,
+				465391,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				579,
+				465890,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				580,
+				466390,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				581,
+				466801,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				582,
+				467291,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				583,
+				467791,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				584,
+				468290,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				585,
+				468675,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				586,
+				469191,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				587,
+				469691,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				588,
+				470090,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				589,
+				470590,
+				"auto",
+				"////////////////////////////DwAAAAAAAAA="
+			]
+		],
+		"planted": 132697,
+		"staff": {
+			"gardener": 24,
+			"harvest": 5
+		}
+	},
+	"play_time_s": 47090.07392616915,
 	"players": {
 		"p-host": {
+			"char": {
+				"buffs": [],
+				"consumed": [],
+				"exert_tick": -1000,
+				"exhausted": false,
+				"gear": [
+					"gloves",
+					"shovel",
+					"safety_boots",
+					"fitness_watch",
+					"planting_bag",
+					"ear_protection"
+				],
+				"gym": "",
+				"inv": {},
+				"move_tick": -1000,
+				"run": false,
+				"sp": -1,
+				"xp": [
+					64191.72145758531,
+					22955.451706731583,
+					20140.242979213624
+				]
+			},
 			"felled": 0.0,
 			"name": "",
 			"strikes": 0,
@@ -5321,71 +5817,106 @@
 	},
 	"produced": {
 		"p10": 0.023373891996774976,
-		"p7": 20.04391260880875
+		"p7": 252.16072376456674
+	},
+	"progress": {
+		"migrated_from": 0,
+		"owned": [
+			"strap",
+			"gym_pass",
+			"hand_cart"
+		]
 	},
 	"refinement_level": 8,
 	"report": {
-		"base_earned": 17791013081988.668,
-		"base_felled": 2316146868.9519844,
-		"prev_felled": 1899955654.139939,
-		"quarter": 8,
+		"base_earned": 365840485975618.75,
+		"base_felled": 22589440744.51673,
+		"prev_felled": 5215355811.329807,
+		"quarter": 52,
 		"rate_level": 0
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 332.6188305733216,
+	"resistance_next_s": 149.96687979897106,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 9,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 0
+		"tick": 470900
 	},
+	"staff": {},
 	"terrain_edits": [],
 	"tool_level": 10,
-	"total_earned": 357177266763972.9,
+	"total_earned": 409764759447816.3,
 	"upgrades": [
-		"click_grip",
-		"haul_strap",
+		"c1_certified",
+		"c1_subcontractor",
+		"c2_automation",
+		"c2_fasttrack",
+		"c3_greenwash",
+		"c4_exchange",
+		"c4_selfbuild",
+		"cert_plantation_1",
+		"cert_plantation_2",
+		"dispatch_1",
+		"dispatch_2",
+		"hire_gardener",
 		"log_pickup",
-		"p1_click",
 		"p1_m1",
 		"p1_m2",
 		"p1_m3",
 		"p1_m4",
-		"p2_click",
 		"p2_m1",
 		"p2_m2",
 		"p2_m3",
 		"p2_m4",
-		"p3_click",
 		"p3_m1",
 		"p3_m2",
 		"p3_m3",
 		"p3_m4",
-		"p4_click",
 		"p4_m1",
 		"p4_m2",
 		"p4_m3",
 		"p4_m4",
 		"p5_charcoal",
-		"p5_click",
 		"p5_m1",
 		"p5_m2",
 		"p5_m3",
 		"p5_m4",
-		"p6_click",
 		"p6_m1",
 		"p6_m2",
 		"p6_m3",
-		"p7_click",
+		"p6_m4",
 		"p7_m1",
 		"p7_m2",
 		"p7_m3",
-		"p8_click",
+		"p8_factory",
 		"p8_m1",
 		"p8_m2",
-		"p9_m1"
+		"p9_m1",
+		"skill_breath_1",
+		"skill_breath_2",
+		"skill_breath_3",
+		"skill_carry_1",
+		"skill_carry_2",
+		"skill_carry_3",
+		"skill_chop_1",
+		"skill_chop_2",
+		"skill_chop_3",
+		"skill_chop_4",
+		"skill_chop_5",
+		"skill_limit_1",
+		"skill_limit_2",
+		"skill_limit_3",
+		"skill_rhythm_1",
+		"skill_run_1",
+		"skill_run_2",
+		"skill_run_3",
+		"skill_trainer_1",
+		"skill_vehicle_1",
+		"skill_vehicle_2",
+		"skill_vehicle_3"
 	],
 	"vehicles": [
 		[
@@ -5461,7 +5992,7 @@
 			"p-host"
 		]
 	],
-	"version": 6,
+	"version": 7,
 	"world": {
 		"expansions": 0,
 		"seed": 20261128

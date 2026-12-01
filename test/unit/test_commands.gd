@@ -69,7 +69,10 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.body(t.wx + 1.4, t.wz, 0.2),
 		GameCommand.strike(t.gx, t.gz, "axe"),
 		# Handholz (M5.7 Teil 2): nach einem Schlag liegt noch kein Stamm; Ablehnung beidseitig.
-		GameCommand.hand_pickup(),
+		GameCommand.pile_take(),
+		GameCommand.pile_put(),
+		GameCommand.plant(0, 0, 0),
+		GameCommand.strike_plant(0, 0, 0),
 		GameCommand.hand_drop("trader"),
 		GameCommand.click(),
 		GameCommand.buy_node(node, 1),
@@ -89,6 +92,12 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.factory_config(0, 0, "", 100),
 		GameCommand.factory_blueprint("model:lumber:base"),
 		GameCommand.factory_remove(0, 0),
+		# Fortschritt (M5.8): Händler, Verbrauchsgut, Gym (ohne Abo abgelehnt, beidseitig gleich).
+		GameCommand.shop_buy("strap"),
+		GameCommand.shop_buy("beer", 2),
+		GameCommand.consume("beer"),
+		GameCommand.shop_sell(),
+		GameCommand.gym("bench", true),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():
@@ -139,9 +148,9 @@ func test_strike_is_checked_by_the_core() -> void:
 			assert_true(_types(r.events).has(GameEvent.FELLED), "Welt-Delta als Ereignis")
 			break
 	assert_eq(felled_at, ceili(1.0 / per - 1e-9), "Kerbe: der Schlag, der einen Baum vollmacht")
-	# Handholz (M5.7 Teil 2): bis zum Abholservice zahlt erst der Händler für den Stamm.
+	# Handholz (M5.7 Teil 2, M5.8 B2): erst der Abholer bzw. der Händler zahlt für den Stamm.
 	assert_eq(s.state.capital, capital, "kein Ertrag beim Fällen")
-	assert_eq(s.state.hand_logs.world.size(), 1, "Stamm am Stumpf")
+	assert_eq(s.state.progress.piles.hand_count(), 1, "Stamm im Hand-Polter am Stumpf")
 	assert_gt(s.state.hand.total(), 0.0, "Gewicht des Baums als Hand-Fällung")
 	var again: CommandResult = s.apply(GameCommand.strike(t.gx, t.gz))
 	assert_eq(again.reason, CommandResult.NO_TREE, "gefällt steht nicht mehr")
@@ -311,8 +320,7 @@ func test_two_players_in_the_same_state() -> void:
 func test_premium_wood_bonus_counts_per_felled_tree() -> void:
 	var s: GameSession = _session()
 	s.state.tool_level = CHAINSAW
-	# Mit Abholservice zahlt der Schlag sofort (sonst erst der Händler, test_hand_logs.gd).
-	s.state.upgrades["log_pickup"] = true
+	# Seit M5.8 B2 zahlt kein Schlag sofort: der Edelholz-Aufschlag steckt im Wert der Stämme.
 	var fs: ForestState = s.forest()
 	var k: Concession = s.concession()
 	var palm: int = defs.world.class_index("palm")
@@ -332,10 +340,6 @@ func test_premium_wood_bonus_counts_per_felled_tree() -> void:
 	):
 		cls[t.key()] = fs.class_of(s.state, t)
 		wts[t.key()] = wcheck.call(t)
-	var clone: GameState = GameState.from_dict(s.state.to_dict())
-	var c0: float = clone.capital
-	s.eco.click(clone)
-	var base: float = clone.capital - c0
 	var r: CommandResult = s.apply(GameCommand.strike(target.gx, target.gz))
 	assert_true(r.ok)
 	var cells: Array = r.data.get("cells", [])
@@ -347,8 +351,19 @@ func test_premium_wood_bonus_counts_per_felled_tree() -> void:
 		var key: int = fs.cells().tree_at(int(c[0]), int(c[1])).key()
 		premium += (k.price_factor(cls[key]) - 1.0) * wts[key]
 		mixed = mixed or cls[key] != palm
-	var bonus: float = premium * k.factor(s.state.felled) * s.eco.price_per_tree(s.state)
-	assert_almost_eq(r.number("earned"), base + bonus, maxf(1e-6, base * 1e-9), "Aufschlag je Baum")
+	var unit: float = HandLogCommands.unit(s.eco, k, s.state, s.eco.modifiers(s.state))
+	var worth: float = 0.0
+	var expect: float = 0.0
+	for e: Array in s.state.progress.piles.hand_piles:
+		for code: int in e[4] as Array:
+			worth += HandLogs.value(k, code, unit, 1.0)
+	for e: Variant in cells:
+		var c: PackedFloat64Array = HandFelled.numbers(e, 2)
+		var key: int = fs.cells().tree_at(int(c[0]), int(c[1])).key()
+		expect += wts[key] * k.price_factor(cls[key]) * unit
+	assert_eq(r.number("earned"), 0.0, "Schlag zahlt nicht sofort")
+	assert_gt(premium, 0.0, "Edelholz in der Kette")
+	assert_almost_eq(worth, expect, maxf(1e-6, expect * 1e-9), "Aufschlag je Baum im Stamm")
 	if mixed:
 		assert_eq(str(r.data.get("class", "")), "", "gemischte Kette ohne Klassennamen")
 

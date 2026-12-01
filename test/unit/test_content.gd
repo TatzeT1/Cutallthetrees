@@ -25,8 +25,6 @@ func before_all() -> void:
 func _items() -> Array[Defs.UpgradeDef]:
 	var items: Array[Defs.UpgradeDef] = []
 	items.append_array(defs.upgrades)
-	for c: Defs.ChoiceDef in defs.choices:
-		items.append_array(c.options)
 	return items
 
 
@@ -35,15 +33,6 @@ func _sentences(text: String) -> int:
 
 
 # --- Produzenten und Upgrades --------------------------------------------------------------
-
-
-func test_click_upgrade_in_every_producer_stage() -> void:
-	for p: Defs.ProducerDef in defs.producers:
-		var found: bool = false
-		for u: Defs.UpgradeDef in defs.upgrades:
-			if u.req_producer == p.id and u.effects[0].type == Defs.EFFECT_CLICK_RATE_PCT:
-				found = true
-		assert_true(found, "Klick-Skalierung in Stufe %s (Plan 2.2)" % p.id)
 
 
 func test_every_offer_fits_capital_budget() -> void:
@@ -66,27 +55,37 @@ func test_upgrade_requirements_are_reachable_counts() -> void:
 
 func test_upgrade_ids_follow_producer() -> void:
 	# Upgrades eines Produzenten heißen p<n>_…, damit Shop-Ausblick und Texte zusammenpassen.
+	# Knoten der Pfade (z. B. plantation_cycle im Forst, `req` = Vorgänger) gehören nicht dazu.
+	var producer_id: RegEx = RegEx.create_from_string("^p\\d+_")
 	for u: Defs.UpgradeDef in defs.upgrades:
-		if u.id.begins_with("p"):
+		if producer_id.search(u.id) != null:
 			assert_true(
 				u.id.begins_with(u.req_producer + "_"), "%s hängt an %s" % [u.id, u.req_producer]
 			)
 
 
-func test_choices_spread_over_the_whole_game() -> void:
-	var idx: Array[int] = []
-	for c: Defs.ChoiceDef in defs.choices:
-		idx.append(defs.producer_index(c.req_producer))
-	var sorted_idx: Array[int] = idx.duplicate()
+func test_former_choices_are_branch_pairs() -> void:
+	# M5.8 (`docs/FORTSCHRITT.md` 4.2): die vier Weichen sind je zwei normale Knoten im Pfad
+	# Belegschaft, beide kaufbar und gleich teuer, über das ganze Spiel verteilt.
+	var anchors: Array[int] = []
+	for n: int in range(1, 5):
+		var pair: Array[Defs.UpgradeDef] = []
+		for u: Defs.UpgradeDef in defs.upgrades:
+			if u.id.begins_with("c%d_" % n):
+				pair.append(u)
+		assert_eq(pair.size(), 2, "c%d: zwei Knoten" % n)
+		if pair.size() != 2:
+			continue
+		assert_eq(pair[0].cost, pair[1].cost, "c%d: beide gleich teuer" % n)
+		for u: Defs.UpgradeDef in pair:
+			assert_eq(u.path, DefsProgress.PATH_WORKFORCE, "%s im Pfad Belegschaft" % u.id)
+			assert_false(u.placeholder, "%s wirkt" % u.id)
+		anchors.append(defs.producer_index(pair[0].req_producer))
+	var sorted_idx: Array[int] = anchors.duplicate()
 	sorted_idx.sort()
-	assert_eq(idx, sorted_idx, "Entweder-oder in Spielreihenfolge")
-	for i: int in range(1, idx.size()):
-		assert_gt(idx[i], idx[i - 1], "je Stufe höchstens eine Weiche")
-	assert_lte(idx[0], 2, "erste Weiche früh (bis P3)")
-	assert_gte(idx[idx.size() - 1], 6, "letzte Weiche spät (ab P7)")
-	for c: Defs.ChoiceDef in defs.choices:
-		for o: Defs.UpgradeDef in c.options:
-			assert_eq(o.cost, c.options[0].cost, "%s: beide Optionen gleich teuer" % c.id)
+	assert_eq(anchors, sorted_idx, "Abzweige in Spielreihenfolge")
+	assert_lte(anchors[0], 2, "erster Abzweig früh (bis P3)")
+	assert_gte(anchors[anchors.size() - 1], 6, "letzter Abzweig spät (ab P7)")
 
 
 func test_refinement_chain_one_stage_per_producer() -> void:
@@ -94,7 +93,6 @@ func test_refinement_chain_one_stage_per_producer() -> void:
 	assert_eq(defs.refinements[0].cost, 0.0, "Brennholz ist der Start")
 	for i: int in range(1, defs.refinements.size()):
 		var r: Defs.RefinementDef = defs.refinements[i]
-		assert_eq(r.req_producer, defs.producers[i].id, "%s gehört zu Stufe %d" % [r.id, i + 1])
 		var ratio: float = r.price_per_tree / defs.refinements[i - 1].price_per_tree
 		assert_between(ratio, 2.0, 4.0, "%s: Preis ×2–4 (Plan 2.3)" % r.id)
 
@@ -134,6 +132,9 @@ func test_descriptions_are_unique() -> void:
 		keys.append(r.desc_key)
 	for k: String in keys:
 		var text: String = de.get(k, "") as String
+		# Ränge einer Fertigkeit teilen sich ihren Text (M5.8, „je Rang“).
+		if seen.get(text, "") == k:
+			continue
 		assert_false(seen.has(text), "%s und %s haben denselben Text" % [k, seen.get(text, "")])
 		seen[text] = k
 

@@ -82,6 +82,8 @@ func test_last_strike_fells_exactly_the_target() -> void:
 	# Ein Baum mit Gewicht w fällt nach ceil(w / Bäume je Schlag) Schlägen (Baumklassen, M5.5b
 	# Teil 3). Seit M5.6b mit dem Brotmesser statt der Axt (der Zahnstocher bräuchte Hunderte).
 	GameManager.session.state.tool_level = 3
+	# Die Hauptszene lädt die Einstellungen des Spielers (user://): hier gilt der Standard (aus).
+	world.interact.settings = PlaySettings.new()
 	world.sync()
 	var tpc: float = GameManager.session.eco.click_trees(GameManager.session.state)
 	var t: ForestCells.TreeInfo = _approach_heavy()
@@ -111,13 +113,16 @@ func test_last_strike_fells_exactly_the_target() -> void:
 	assert_gte(world.effects.falling_count(), 1, "kippt sichtbar um")
 	assert_signal_emit_count(world, "click_feedback", n)
 	assert_signal_emit_count(world, "wood_felled", 1)
-	# Handholz (M5.7 Teil 2): Geld erst beim Händler; der Stamm entsteht am Stumpf. Seit
-	# Playtest-Runde 2 (Paket A) bleibt er ohne Taste liegen; angeschaut hebt E ihn auf.
+	# Handholz (M5.7 Teil 2, M5.8 B2): Geld erst beim Abholer bzw. Händler; der Stamm kommt in
+	# einen Hand-Polter am Stumpf. Er bleibt ohne Taste liegen; den Polter angeschaut, nimmt E ihn.
 	assert_eq(st.capital, 0.0, "Fällen allein zahlt nichts")
-	assert_eq(st.hand_logs.world.size() + st.host().logs.size(), 1, "ein Stamm entstanden")
+	assert_eq(st.progress.piles.hand_count() + st.host().logs.size(), 1, "ein Stamm entstanden")
 	world.sync()
 	assert_eq(st.host().logs.size(), 0, "ohne Taste nicht aufgenommen (Einstellung aus)")
-	var at: Vector2 = st.hand_logs.world[0].pos()
+	var pw: PackedFloat64Array = world.player_world()
+	var pile: int = LogCommands.nearest_pile(st.progress.piles, Vector2(pw[0], pw[1]), 8.0)
+	var at: Vector2 = LogCommands.pile_pos(st.progress.piles, pile)
+	assert_true(at.is_finite(), "Polter am Stumpf")
 	var aim: Vector3 = world.interact.log_point(at) - world.rig.camera().global_position
 	world.rig.set_look(atan2(-aim.x, -aim.z), atan2(aim.y, Vector2(aim.x, aim.z).length()))
 	world.interact.probe()
@@ -514,7 +519,7 @@ func test_scale_bar_from_height() -> void:
 	var bar: ScaleBar = main.find_child("ScaleBar", true, false) as ScaleBar
 	assert_gt(bar.bar_length(), 0.0)
 	var before: String = bar.unit_text()
-	TranslationServer.set_locale("en" if TranslationServer.get_locale() != "en" else "de")
+	TranslationServer.set_locale("de" if TranslationServer.get_locale().begins_with("en") else "en")
 	hud._notification(Control.NOTIFICATION_TRANSLATION_CHANGED)
 	assert_ne(bar.unit_text(), before, "Maßstab folgt der Sprache")
 	TranslationServer.set_locale("de")

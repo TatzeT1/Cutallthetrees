@@ -1,13 +1,13 @@
 class_name InteractControl
 extends Node
 ## Interaktion per Blick und Taste in der Welt (Playtest-Runde 2, Paket A, Teil 3; Regeln in
-## [Interaction]): Was im Fadenkreuz liegt (Baum, Umweltprüfer, liegender Stamm, Händlerstand,
+## [Interaction]): Was im Fadenkreuz liegt (Baum, Umweltprüfer, Hand-Polter, Händlerstand,
 ## eigenes Fahrzeug, Werks-Maschine, Gebäude), ergibt einen Tasten-Hinweis neben dem Fadenkreuz
-## ([member prompt]); die Taste E führt ihn aus: aufheben (Halten = mehrere), verkaufen mit
-## sichtbarer Übergabe ([SaleHandoverView]), auf die Pritsche umladen, einsteigen. Im Fahrzeug
-## bleibt E „Aussteigen“.
+## ([member prompt]); die Taste E führt ihn aus: aus dem Polter nehmen (Halten = mehrere),
+## verkaufen mit sichtbarer Übergabe ([SaleHandoverView]), auf die Pritsche umladen, einsteigen.
+## Im Fahrzeug bleibt E „Aussteigen“.
 ##
-## Dazu das Handholz der Welt (vorher in [GameWorld], Dateigrenze): Stämme, Trage und Pritsche
+## Dazu das Handholz der Welt (vorher in [GameWorld], Dateigrenze): Polter, Trage und Pritsche
 ## aus dem Spielstand, Automatik nach jeder Körpermeldung ([method HandLogCommands.auto_command];
 ## Aufheben im Vorbeigehen nur mit der Einstellung [member PlaySettings.auto_pickup]) und die
 ## Taste G. Alle Änderungen laufen als Befehle über [method GameManager.submit].
@@ -124,7 +124,7 @@ func find_target() -> Interaction.Target:
 	return Interaction.nearest(cands)
 
 
-## Liegende Stämme in Reichweite des Spielers, die der Strahl trifft.
+## Hand-Polter in Reichweite des Spielers, die der Strahl trifft (Ziel-ID = Polter-ID).
 func _log_targets(from: Vector3, dir: Vector3, cands: Array[Interaction.Target]) -> void:
 	var s: GameSession = GameManager.session
 	if not s.defs.hand_logs.enabled:
@@ -132,32 +132,30 @@ func _log_targets(from: Vector3, dir: Vector3, cands: Array[Interaction.Target])
 	var pw: PackedFloat64Array = world.player_world()
 	var me: Vector2 = Vector2(pw[0], pw[1])
 	var reach: float = Interaction.log_reach(s.defs)
-	for l: HandLogs.Log in s.state.hand_logs.world:
-		var p: Vector2 = l.pos()
+	for e: Array in s.state.progress.piles.hand_piles:
+		var p: Vector2 = LogCommands.pile_pos_of(e)
 		if p.distance_to(me) > reach:
 			continue
-		var c: Vector3 = _log_local(l)
-		var size: float = HandLogView.log_size(world.renderer.conc, l.code)
-		var t: float = Interaction.ray_sphere(from, dir, c, Interaction.LOG_RADIUS * size)
+		var t: float = Interaction.ray_sphere(from, dir, _pile_local(p), Interaction.LOG_RADIUS)
 		if t >= 0.0 and t <= Interaction.REACH_LOG:
-			cands.append(Interaction.Target.of(Interaction.Kind.LOG, t, p))
+			var tg: Interaction.Target = Interaction.Target.of(Interaction.Kind.LOG, t, p)
+			tg.id = str(e[0])
+			cands.append(tg)
 
 
-## Sichtbare Mitte (lokal) des liegenden Stamms am Weltort [param at] (Stumpf) oder INF
-## (Smoke-Test, Screenshots: Blick auf den Stamm).
+## Sichtbare Mitte (lokal) des Polters am Weltort [param at] oder INF (Smoke-Test, Screenshots:
+## Blick auf den Polter).
 func log_point(at: Vector2) -> Vector3:
-	for l: HandLogs.Log in GameManager.session.state.hand_logs.world:
-		if l.pos().distance_to(at) < 0.02:
-			return _log_local(l)
+	for e: Array in GameManager.session.state.progress.piles.hand_piles:
+		if LogCommands.pile_pos_of(e).distance_to(at) < 0.02:
+			return _pile_local(at)
 	return Vector3.INF
 
 
-## Sichtbare Mitte des liegenden Stamms [param l] (lokal), wie [HandLogView] ihn zeigt.
-func _log_local(l: HandLogs.Log) -> Vector3:
-	var size: float = HandLogView.log_size(world.renderer.conc, l.code)
-	var p: Vector2 = HandLogView.lay_pos(l.pos(), size)
-	var c: Vector3 = world.origin.to_local(p.x, 0.0, p.y)
-	c.y = world.renderer.ground_y(c) + Interaction.LOG_LIFT * size
+## Sichtbare Mitte des Polters am Weltort [param at] (lokal).
+func _pile_local(at: Vector2) -> Vector3:
+	var c: Vector3 = world.origin.to_local(at.x, 0.0, at.y)
+	c.y = world.renderer.ground_y(c) + Interaction.LOG_LIFT
 	return c
 
 
@@ -242,8 +240,8 @@ func _process_hold(delta: float) -> void:
 		_holding = hold_step()
 
 
-## Ein Schritt beim Halten von E: den nächsten Stamm am Spieler aufheben. false, wenn nichts
-## mehr geht (Trage voll, nichts in Reichweite).
+## Ein Schritt beim Halten von E: den nächsten Stamm aus dem Polter am Spieler nehmen. false, wenn
+## nichts mehr geht (Trage voll, nichts in Reichweite).
 func hold_step() -> bool:
 	var s: GameSession = GameManager.session
 	world.report_body()
@@ -251,28 +249,22 @@ func hold_step() -> bool:
 	return _pickup(Interaction.hold_command(s.defs, s.eco, s.state, me))
 
 
-## Schickt einen Aufnahme-Befehl; der Stamm fliegt sichtbar vom Boden auf die Trage.
+## Schickt einen Aufnahme-Befehl; der Stamm fliegt sichtbar vom Polter auf die Trage.
 func _pickup(cmd: Dictionary) -> bool:
 	if cmd.is_empty():
 		return false
 	world.report_body()
 	var s: GameSession = GameManager.session
 	var me: PlayerState = s.state.player(GameManager.local_player())
-	var h: DefsFactory.HandLogsDef = s.defs.hand_logs
-	var a: Dictionary = cmd.get("args", {})
-	var from: Vector2 = Vector2.INF
-	if a.has("x"):
-		var ax: float = a["x"]
-		var az: float = a["z"]
-		from = s.state.hand_logs.nearest_pos(ax, az, HandLogCommands.AIM_RADIUS)
-	else:
-		from = s.state.hand_logs.nearest_pos(me.x, me.z, h.pickup_radius)
-	var taken: HandLogs.Log = null
-	for l: HandLogs.Log in s.state.hand_logs.world:
-		if from.is_finite() and l.pos() == from:
-			taken = l
-			break
-	var at: Vector3 = _log_local(taken) if taken != null else Vector3.INF
+	var piles: LogPiles = s.state.progress.piles
+	var id: int = GameCommand.arg_int(cmd, "pile", -1)
+	var from: Vector2 = LogCommands.pile_pos(piles, id) if id >= 0 else Vector2.INF
+	if not from.is_finite():
+		var near: int = LogCommands.nearest_pile(
+			piles, Vector2(me.x, me.z), Interaction.log_reach(s.defs)
+		)
+		from = LogCommands.pile_pos(piles, near)
+	var at: Vector3 = _pile_local(from) if from.is_finite() else Vector3.INF
 	var slot: int = me.logs.size()
 	if not GameManager.submit(cmd).ok:
 		return false
@@ -329,7 +321,7 @@ func _show_carry(session: GameSession) -> void:
 	world.rig.carry_view.set_load(n, stage, not world.rig.in_vehicle())
 
 
-## Taste „Stämme“ (G): ablegen bzw. aufheben. true, wenn etwas passiert ist.
+## Taste „Stämme“ (G): in einen Polter ablegen bzw. aus ihm nehmen. true, wenn etwas passiert ist.
 func logs_key() -> bool:
 	if not GameManager.is_running() or GameManager.session.is_finished():
 		return false
@@ -339,7 +331,7 @@ func logs_key() -> bool:
 	var cmd: Dictionary = HandLogCommands.key_command(session.defs, session.eco, session.state, me)
 	if cmd.is_empty() or not GameManager.submit(cmd).ok:
 		return false
-	if str(cmd.get("type", "")) == GameCommand.HAND_DROP:
+	if str(cmd.get("type", "")) == GameCommand.PILE_PUT:
 		# Abgelegt: hier nicht gleich wieder automatisch aufheben (erst nach ein paar Schritten).
 		_drop_hold = Vector2(me.x, me.z)
 	return true

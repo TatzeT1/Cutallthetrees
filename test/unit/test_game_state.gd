@@ -16,7 +16,6 @@ func _filled_state() -> GameState:
 	s.bought = {"p1": 12, "p3": 1}
 	s.produced = {"p2": 3.75}
 	s.upgrades = {"p1_m1": true, "price": true}
-	s.choices = {"c1": "c1_b"}
 	s.inspector_bonus_s = 12.5
 	s.resistance_kind = "court"
 	s.inspector_next_s = 77.25
@@ -38,7 +37,8 @@ func _assert_same(a: GameState, b: GameState) -> void:
 	assert_eq(a.bought, b.bought)
 	assert_eq(a.produced, b.produced)
 	assert_eq(a.upgrades, b.upgrades)
-	assert_eq(a.choices, b.choices)
+	assert_eq(a.progress.rank, b.progress.rank)
+	assert_eq(a.progress.owned, b.progress.owned)
 	assert_eq(a.inspector_bonus_s, b.inspector_bonus_s)
 	assert_eq(a.resistance_kind, b.resistance_kind)
 	assert_eq(a.inspector_next_s, b.inspector_next_s)
@@ -76,6 +76,66 @@ func test_json_round_trip_keeps_full_precision() -> void:
 	assert_eq(typeof(b.bought["p1"]), TYPE_INT, "Stückzahlen bleiben ganzzahlig")
 
 
+func test_progress_blocks_roundtrip() -> void:
+	# Spielstand v7 (M5.8 B2): Titel, Besitz, typisierte Logistik-, Wald- und Plantagenblöcke.
+	var s: GameState = _filled_state()
+	s.ensure_host()
+	# Nur Blöcke prüfen: einfache Zahlen, damit die (nicht exakte) JSON-Ausgabe nichts rundet.
+	s.capital = 100.5
+	s.total_earned = 200.5
+	s.felled = 300.5
+	s.play_time_s = 400.5
+	s.inspector_bonus_s = 12.5
+	s.resistance_next_s = 412.125
+	s.inspector_next_s = 77.25
+	s.progress.rank = 3
+	s.progress.owned = PackedStringArray(["strap"])
+	var pr: ProgressState = s.progress
+	pr.piles.backlog_st = 412.0
+	pr.piles.backlog_value = 1834.25
+	pr.piles.hand_carry = 0.5
+	pr.piles.crews = {"carrier": 12, "forwarder": 3}
+	pr.piles.hand_piles = [[17, 1240, -880, "hand", [3, 259], 81230]]
+	pr.piles.next_id = 18
+	pr.front_log = [[81000, 41230.0], [81150, 41291.5]]
+	pr.rot_hand = [[123456789, 80990]]
+	pr.plantation.staff = {"gardener": 8}
+	pr.plantation.planted = 12
+	pr.plantation.earned = 9120.0
+	pr.plantation.lots = [[3, -2, 76000, "gardener", Plantation.bits_empty()]]
+	var d: Dictionary = s.to_dict()
+	for k: String in ["haul", "piles", "forest", "plantation", "staff", "disturbances"]:
+		assert_true(d.has(k), "Block %s angelegt" % k)
+	var back: GameState = GameState.from_dict(JSON.parse_string(JSON.stringify(d)) as Dictionary)
+	assert_eq(back.progress.rank, 3)
+	assert_eq(back.progress.owned, PackedStringArray(["strap"]))
+	assert_eq(back.progress.piles.backlog_st, 412.0)
+	assert_eq(back.progress.piles.crews, {"carrier": 12, "forwarder": 3})
+	assert_eq(back.progress.piles.hand_piles, [[17, 1240, -880, "hand", [3, 259], 81230]])
+	assert_eq(back.progress.front_log, [[81000, 41230.0], [81150, 41291.5]])
+	assert_eq(typeof((back.progress.front_log[0] as Array)[1]), TYPE_FLOAT, "Zahl bleibt float")
+	assert_eq(back.progress.rot_hand, [[123456789, 80990]])
+	assert_eq(back.progress.plantation.staff, {"gardener": 8})
+	assert_eq(back.progress.plantation.lots.size(), 1)
+	assert_eq(back.digest(), s.digest(), "Digest vor und nach Speichern/Laden gleich")
+
+
+func test_progress_blocks_tolerate_garbage() -> void:
+	var d: Dictionary = {
+		"haul": {"backlog_st": "x", "crews": {"carrier": "many", 5: 1}},
+		"piles": [[1, 2], "x", [1, 2, 3, "hand", "no", 4], [1, 2, 3, "hand", [1, "a"], 4]],
+		"forest": {"front_log": [[1], "x", [5, 6.5]], "rot_hand": 7},
+		"plantation": {"lots": [[1, 2], "x"], "staff": [], "auto": "yes"},
+	}
+	var s: GameState = GameState.from_dict(d)
+	assert_eq(s.progress.piles.backlog_st, 0.0)
+	assert_eq(s.progress.piles.hand_piles.size(), 1, "nur der gueltige Polter")
+	assert_eq(s.progress.front_log, [[5, 6.5]])
+	assert_true(s.progress.rot_hand.is_empty())
+	assert_true(s.progress.plantation.lots.is_empty())
+	assert_false(s.progress.plantation.auto)
+
+
 func test_to_dict_is_json_friendly() -> void:
 	var d: Dictionary = _filled_state().to_dict()
 	assert_eq(typeof(d["upgrades"]), TYPE_ARRAY)
@@ -107,7 +167,8 @@ func test_from_dict_tolerates_garbage() -> void:
 				"bought": {"p1": 2.0, "p2": -4, "p3": "x", "p4": 0},
 				"produced": [1, 2],
 				"upgrades": {"nicht": "liste"},
-				"choices": {"c1": 5, "c2": "c2_a"},
+				"company": {"rank": "hoch"},
+				"progress": {"owned": [3, "strap", "strap"]},
 				"resistance_kind": 7,
 			}
 		)
@@ -122,8 +183,8 @@ func test_from_dict_tolerates_garbage() -> void:
 	assert_eq(s.bought, exp_bought)
 	assert_eq(s.produced.size(), 0)
 	assert_eq(s.upgrades.size(), 0)
-	var exp_choices: Dictionary[String, String] = {"c2": "c2_a"}
-	assert_eq(s.choices, exp_choices)
+	assert_eq(s.progress.rank, 0, "Titel: Text statt Zahl")
+	assert_eq(s.progress.owned, PackedStringArray(["strap"]), "nur Texte, keine Doppel")
 	assert_eq(s.resistance_kind, "")
 
 
@@ -141,8 +202,6 @@ func test_sanitize_against_defs() -> void:
 	s.bought["alt"] = 3
 	s.produced["alt"] = 1.0
 	s.upgrades["abgeschafft"] = true
-	s.choices["c1"] = "c9_x"
-	s.choices["c9"] = "c9_a"
 	s.resistance_kind = "streik"
 	s.sanitize(defs)
 	assert_eq(s.tool_level, defs.tools.size() - 1)
@@ -152,7 +211,7 @@ func test_sanitize_against_defs() -> void:
 	assert_false(s.produced.has("alt"))
 	assert_false(s.upgrades.has("abgeschafft"))
 	assert_true(s.upgrades.has("p1_m1"), "gültige Upgrades bleiben")
-	assert_eq(s.choices.size(), 0, "ungültige Optionen und Paare entfernt")
+	assert_eq(s.progress.owned.size(), 0, "Händler-Artikel ohne Daten entfernt")
 	assert_eq(s.resistance_kind, "")
 	assert_eq(s.get_bought("p1"), 12)
 

@@ -16,7 +16,7 @@ extends RefCounted
 const REROUTE_AFTER_S: float = 2.5
 ## Durchgänge der Trennung je Bild bzw. beim Erscheinen.
 const ITERATIONS: int = 2
-const SPAWN_ITERATIONS: int = 24
+const SPAWN_ITERATIONS: int = 64
 
 
 ## true, wenn das Mitglied an seinem Baum steht und nicht verschoben wird.

@@ -48,7 +48,9 @@ func test_price_without_factory_uses_outsourcing() -> void:
 	var s: GameState = _state(2)
 	s.factory.u.fill(0.0)
 	s.factory.u[0] = 1.0
-	var p: Array[float] = [1.0, 3.25, 10.6]
+	var p: Array[float] = []
+	for i: int in 3:
+		p.append(defs.refinements[i].price_per_tree)
 	var o: PackedFloat64Array = defs.factory.outsourcing
 	var want: float = p[0] + (p[1] - p[0]) * o[1] + (p[2] - p[1]) * o[2]
 	assert_almost_eq(Factory.price(defs, s, 1.0), want, 1e-12)
@@ -79,7 +81,8 @@ func test_world_stems_use_concession_without_events() -> void:
 	s.factory.cap = PackedFloat64Array([0, 1e9, 1e9, 30.0, 0, 0, 0, 0, 0, 0])
 	var eco: Economy = Economy.new(defs)
 	var conc: Concession = Concession.from_defs(defs)
-	var ws: float = Factory.world_stems(conc, eco.trees_per_second(s), s.felled)
+	var lpt: float = defs.progress.haulers.logs_per_tree
+	var ws: float = Factory.world_stems(conc, eco.trees_per_second(s), s.felled, lpt)
 	assert_gt(ws, 0.0)
 	eco.factory_latch(s)
 	var u3: float = s.factory.u[3]
@@ -293,7 +296,7 @@ func test_save_v6_roundtrip_keeps_factory_and_digest() -> void:
 	var text: String = SaveCodec.serialize(s, T0)
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs, T0)
 	assert_true(back.ok, back.error)
-	assert_eq(back.state.version, 6)
+	assert_eq(back.state.version, GameState.SAVE_VERSION)
 	assert_eq(back.state.factory.entities.size(), s.factory.entities.size())
 	assert_eq(back.state.factory.u, s.factory.u, "Auslastung bleibt (kein Neuberechnen beim Laden)")
 	assert_eq(back.state.bourse_rng.state, s.bourse_rng.state, "eigener RNG der Waldbörse")

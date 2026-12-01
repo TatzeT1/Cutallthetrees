@@ -6,7 +6,7 @@ extends Node
 ##     --sizes=1280x720,1920x1080 --locales=de,en [--skip=en:1920x1080] [--quality=low] \
 ##     [--felled=5e6] \
 ##     [--bought=p1:25,p2:10] [--capital=1e5] [--tree=open|hover:<knoten>|hover:recommended] \
-##     [--choice=<karte>:<option>] [--overview] \
+##     [--upgrade=<id>] [--overview] \
 ##     [--event=inspector|bonus|<widerstand-id>] [--offline=<sekunden>] [--look=<gier>,<nick>] \
 ##     [--clicks=<n>] [--debug-menu] [--checkpoint=p3|p5|p10] [--pose=<x>,<z>,<h>,<gier>,<nick>] \
 ##     [--fall=<s>] [--swing=<s>] [--animal=<s>] [--tool=<0..10>] [--stage=<1..9>:<0..100>] \
@@ -29,7 +29,7 @@ extends Node
 ## --bought / --capital: gekaufte Einheiten bzw. Kapital für Bilder mitten im Spiel.
 ## --tree: Wachstumsstrategie (Skill-Tree, M5.5 Teil 5) öffnen; hover:<knoten> zentriert den
 ##   Knoten und zeigt seine Tooltip-Karte (hover:recommended = die Empfehlung).
-## --choice: eine Weiche schon entschieden (z. B. c1:c1_certified).
+## --upgrade: ein Upgrade schon gekauft (z. B. c1_certified; M5.8: früher --choice für Weichen).
 ## --overview: das Klemmbrett „Kennzahlen“ (O) öffnen.
 ## --event: Umweltprüfer sichtbar, Bonus aktiv oder Widerstand (z. B. court_stop) aktiv.
 ## --offline: Dialog „Während du weg warst“ mit so vielen Sekunden Abwesenheit zeigen.
@@ -263,7 +263,7 @@ func _parse_args(args: PackedStringArray) -> void:
 			_capital = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--tree="):
 			_tree = arg.get_slice("=", 1)
-		elif arg.begins_with("--choice="):
+		elif arg.begins_with("--upgrade="):
 			_choice = arg.get_slice("=", 1)
 		elif arg == "--overview":
 			_overview = true
@@ -392,7 +392,7 @@ func _run() -> bool:
 		if _capital >= 0.0:
 			st.capital = _capital
 		if _choice != "":
-			st.choices[_choice.get_slice(":", 0)] = _choice.get_slice(":", 1)
+			st.upgrades[_choice] = true
 		ScreenshotHand.prepare_state(_hand, st)
 		GameManager.start_with_state(st, false)
 	if _finish:

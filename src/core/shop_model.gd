@@ -2,8 +2,9 @@ class_name ShopModel
 extends RefCounted
 ## UI-unabhängige Shop-Schicht (Plan 2.6, M2 Schritt 2). Reine Logik ohne Nodes.
 ##
-## Bereitet Produzenten, Upgrades (inkl. Werkzeuge und Veredelung) und Entweder-oder-Karten
-## als einfache Zeilen-Objekte auf und führt Käufe aus. Alle Preise, Raten und Regeln kommen
+## Bereitet Produzenten, Upgrades und die Veredelung (Produktlinien) als einfache Zeilen-Objekte
+## auf und führt Käufe aus (M5.8: Werkzeuge, Ausrüstung und Fahrzeuge beim Händler,
+## [ShopCatalog]; keine Entweder-oder-Weichen mehr). Alle Preise, Raten und Regeln kommen
 ## aus [Economy]; hier wird nichts nachgerechnet, nur ausgewählt, sortiert und beschrieben.
 ## Texte liefert das Modell nur als Übersetzungs-Keys plus formatierte Zahlen; das
 ## Übersetzen übernimmt die UI (src/ui/shop_panel.gd).
@@ -12,19 +13,14 @@ extends RefCounted
 ## - Produzenten: alle freigeschalteten plus der erste gesperrte (als Ausblick).
 ## - Upgrades: alle kaufbaren; je Produzent zusätzlich das nächste noch gesperrte, sobald
 ##   der Produzent freigeschaltet ist. Gekaufte Upgrades verschwinden.
-## - Werkzeug und Veredelung: jeweils die nächste Stufe (gesperrt, falls die Voraussetzung
-##   fehlt).
-## - Entweder-oder: entschiedene Karten, offene Karten und die nächste noch gesperrte.
+## - Veredelung: die nächste Stufe der Kette.
 
 ## Kaufmengen in der Reihenfolge der Umschalter (×1, ×10, ×Max).
 const BUY_MODES: Array[int] = [1, 10, Economy.BUY_MAX]
 
 ## Art einer Upgrade-Zeile.
 const KIND_UPGRADE: String = "upgrade"
-const KIND_TOOL: String = "tool"
 const KIND_REFINEMENT: String = "refinement"
-## Fahrzeug des Fuhrparks (M5.5 Teil 3, eigener Reiter bis zum Skill-Tree in Teil 5).
-const KIND_VEHICLE: String = "vehicle"
 
 ## Übersetzungs-Keys der Effekt-Beschreibungen. Platzhalter: [Ziel-Name,] Wert.
 const FX_KEYS: Dictionary[String, String] = {
@@ -34,10 +30,36 @@ const FX_KEYS: Dictionary[String, String] = {
 	Defs.EFFECT_GLOBAL_RATE_MULT: "SHOP_FX_GLOBAL_RATE_MULT",
 	Defs.EFFECT_PRICE_MULT: "SHOP_FX_PRICE_MULT",
 	Defs.EFFECT_CLICK_MULT: "SHOP_FX_CLICK_MULT",
-	Defs.EFFECT_CLICK_RATE_PCT: "SHOP_FX_CLICK_RATE_PCT",
 	Defs.EFFECT_EVENT_COST_MULT: "SHOP_FX_EVENT_COST_MULT",
 	Defs.EFFECT_CARRY_STAGE: "SHOP_FX_CARRY_STAGE",
-	Defs.EFFECT_LOG_SERVICE: "SHOP_FX_LOG_SERVICE",
+	Defs.EFFECT_HAULER_ACCESS: "SHOP_FX_HAULER_ACCESS",
+	Defs.EFFECT_HAULER_MULT: "SHOP_FX_HAULER_MULT",
+	Defs.EFFECT_RUSH_AFTER_ADD: "SHOP_FX_RUSH_AFTER_ADD",
+	Defs.EFFECT_PLANT_GROWTH_MULT: "SHOP_FX_PLANT_GROWTH_MULT",
+	Defs.EFFECT_PLANTATION_PRICE_MULT: "SHOP_FX_PLANTATION_PRICE_MULT",
+	Defs.EFFECT_PLANTATION_AUTO: "SHOP_FX_PLANTATION_AUTO",
+	Defs.EFFECT_STUMP_GRINDER: "SHOP_FX_STUMP_GRINDER",
+	Defs.EFFECT_TRADER_MULT: "SHOP_FX_TRADER_MULT",
+	Defs.EFFECT_GARDENER_ACCESS: "SHOP_FX_GARDENER_ACCESS",
+	DefsProgress.FX_HIT_MULT: "SHOP_FX_HIT_MULT",
+	DefsProgress.FX_HIT_MULT_FOOT: "SHOP_FX_HIT_MULT_FOOT",
+	DefsProgress.FX_VEHICLE_HIT_MULT: "SHOP_FX_VEHICLE_HIT_MULT",
+	DefsProgress.FX_REGEN_MULT: "SHOP_FX_REGEN_MULT",
+	DefsProgress.FX_SP_MAX_MULT: "SHOP_FX_SP_MAX_MULT",
+	DefsProgress.FX_CADENCE_MULT: "SHOP_FX_CADENCE_MULT",
+	DefsProgress.FX_SPRINT_COST_MULT: "SHOP_FX_SPRINT_COST_MULT",
+	DefsProgress.FX_MOVE_MULT: "SHOP_FX_MOVE_MULT",
+	DefsProgress.FX_CARRY_ADD: "SHOP_FX_CARRY_ADD",
+	DefsProgress.FX_CARRY_COST_MULT: "SHOP_FX_CARRY_COST_MULT",
+	DefsProgress.FX_SP_COST_MULT: "SHOP_FX_SP_COST_MULT",
+	DefsProgress.FX_XP_MULT: "SHOP_FX_XP_MULT",
+	DefsProgress.FX_GYM_XP_MULT: "SHOP_FX_GYM_XP_MULT",
+	DefsProgress.FX_LEVEL_CAP_ADD: "SHOP_FX_LEVEL_CAP_ADD",
+	DefsProgress.FX_VEHICLE_SPEED_MULT: "SHOP_FX_VEHICLE_SPEED_MULT",
+	DefsProgress.FX_NO_VEHICLE: "SHOP_FX_NO_VEHICLE",
+	DefsProgress.FX_GYM_ACCESS: "SHOP_FX_GYM_ACCESS",
+	DefsProgress.FX_PLANT_ACCESS: "SHOP_FX_PLANT_ACCESS",
+	DefsProgress.FX_PLANT_BAG: "SHOP_FX_PLANT_BAG",
 }
 ## Art-Beschriftung der Upgrades: wird mit jeder zweiten Produzentenstufe „corporater“
 ## (Plan 2.5: „Die Upgrade-Texte werden mit der Zeit immer corporater“). Index = Stufe.
@@ -55,7 +77,6 @@ const FX_REFINEMENT_KEY: String = "SHOP_FX_REFINEMENT"
 const KIND_VEHICLE_KEY: String = "SHOP_KIND_VEHICLE"
 const FX_VEHICLE_SPEED_KEY: String = "SHOP_FX_VEHICLE_SPEED"
 const FX_VEHICLE_CEILING_KEY: String = "SHOP_FX_VEHICLE_CEILING"
-const FX_VEHICLE_TOOL_KEY: String = "SHOP_FX_VEHICLE_TOOL"
 ## Ab diesem Faktor wird ein Multiplikator als „×n“ statt als Prozent angezeigt.
 const FACTOR_DISPLAY_MIN: float = 2.0
 ## Echtes Minuszeichen für Prozent-Abzüge.
@@ -137,36 +158,6 @@ class UpgradeRow:
 	var req_count: int = 0
 	var req_have: int = 0
 	var effects: Array[EffectLine] = []
-
-
-## Eine Option einer Entweder-oder-Karte.
-class ChoiceOption:
-	extends RefCounted
-	var id: String = ""
-	var name_key: String = ""
-	var desc_key: String = ""
-	var cost: float = 0.0
-	var affordable: bool = false
-	## Diese Option wurde gewählt.
-	var chosen: bool = false
-	## Endgültig gesperrt, weil die andere gewählt wurde.
-	var locked: bool = false
-	var effects: Array[EffectLine] = []
-
-
-## Eine Entweder-oder-Karte (zwei Optionen, die Wahl ist endgültig).
-class ChoiceCard:
-	extends RefCounted
-	var id: String = ""
-	var name_key: String = ""
-	## Offen und Voraussetzung erfüllt: eine Option kann gewählt werden.
-	var available: bool = false
-	## Bereits entschieden.
-	var decided: bool = false
-	var req_key: String = ""
-	var req_count: int = 0
-	var req_have: int = 0
-	var options: Array[ChoiceOption] = []
 
 
 func _init(p_eco: Economy, p_state: GameState) -> void:
@@ -288,30 +279,29 @@ func _rate_gain(producer_id: String, amount: int, m: Economy.Modifiers) -> float
 	return maxf(after - before, 0.0)
 
 
-# --- Upgrades, Werkzeug, Veredelung ------------------------------------------------------
+# --- Upgrades und Veredelung -------------------------------------------------------------
 
 
-## Sichtbare Upgrade-Zeilen: kaufbare zuerst (nach Preis), dann gesperrte (nach Preis).
+## Sichtbare Upgrade-Zeilen: kaufbare zuerst (nach Preis), dann gesperrte (nach Preis). Je
+## Produzent ein Ausblick; Platzhalter-Knoten erscheinen nur im Skilltree.
 func upgrade_rows(fmt: NumberFormat) -> Array[UpgradeRow]:
 	var rows: Array[UpgradeRow] = []
-	var t: UpgradeRow = _tool_row(fmt)
-	if t != null:
-		rows.append(t)
 	var ref: UpgradeRow = _refinement_row(fmt)
 	if ref != null:
 		rows.append(ref)
 	var teaser_for: Dictionary[String, bool] = {}
 	for u: Defs.UpgradeDef in _upgrades_by_cost():
-		if state.has_upgrade(u.id):
+		if state.has_upgrade(u.id) or u.placeholder:
 			continue
 		var available: bool = eco.is_upgrade_available(state, u.id)
 		if not available:
-			# Nur ein Ausblick je Produzent, und erst wenn er freigeschaltet ist.
-			if teaser_for.has(u.req_producer):
+			# Nur ein Ausblick je Produzent bzw. Vorgänger-Reihe.
+			var key: String = u.req_producer if u.req_producer != "" else u.req
+			if teaser_for.has(key):
 				continue
-			if not eco.is_producer_unlocked(state, u.req_producer):
+			if u.req_producer != "" and not eco.is_producer_unlocked(state, u.req_producer):
 				continue
-			teaser_for[u.req_producer] = true
+			teaser_for[key] = true
 		rows.append(_upgrade_row(u, available, fmt))
 	rows.sort_custom(_row_before)
 	return rows
@@ -322,16 +312,11 @@ func buy_upgrade_row(kind: String, id: String) -> bool:
 	if not is_open():
 		return false
 	match kind:
-		KIND_TOOL:
-			var t: Defs.ToolDef = eco.next_tool(state)
-			return t != null and t.id == id and eco.buy_next_tool(state)
 		KIND_REFINEMENT:
 			var r: Defs.RefinementDef = eco.next_refinement(state)
 			return r != null and r.id == id and eco.buy_next_refinement(state)
 		KIND_UPGRADE:
 			return eco.buy_upgrade(state, id)
-		KIND_VEHICLE:
-			return Fleet.buy(defs, state, id)
 	return false
 
 
@@ -379,26 +364,6 @@ static func upgrade_tier(producer_index: int, producer_count: int) -> int:
 	return clampi(floori(float(producer_index * n) / float(producer_count)), 0, n - 1)
 
 
-func _tool_row(fmt: NumberFormat) -> UpgradeRow:
-	var t: Defs.ToolDef = eco.next_tool(state)
-	if t == null:
-		return null
-	var r: UpgradeRow = UpgradeRow.new()
-	r.kind = KIND_TOOL
-	r.kind_key = KIND_TOOL_KEY
-	r.step = state.tool_level + 2
-	r.steps = defs.tools.size()
-	r.id = t.id
-	r.name_key = t.name_key
-	r.desc_key = t.desc_key
-	r.cost = t.cost
-	r.available = eco.is_tool_available(state)
-	r.affordable = is_open() and r.available and t.cost <= state.capital
-	_set_req(r, t.req_producer, t.req_count)
-	r.effects = [_line(FX_TOOL_KEY, "", fmt.number(t.trees_per_click))]
-	return r
-
-
 func _refinement_row(fmt: NumberFormat) -> UpgradeRow:
 	var ref: Defs.RefinementDef = eco.next_refinement(state)
 	if ref == null:
@@ -414,7 +379,6 @@ func _refinement_row(fmt: NumberFormat) -> UpgradeRow:
 	r.cost = ref.cost
 	r.available = eco.is_refinement_available(state)
 	r.affordable = is_open() and r.available and ref.cost <= state.capital
-	_set_req(r, ref.req_producer, ref.req_count)
 	r.effects = [_line(FX_REFINEMENT_KEY, "", fmt.money(ref.price_per_tree))]
 	return r
 
@@ -428,65 +392,11 @@ func _set_req(r: UpgradeRow, req_producer: String, req_count: int) -> void:
 	r.req_have = state.get_bought(req_producer)
 
 
-# --- Entweder-oder -----------------------------------------------------------------------
-
-
-## Sichtbare Karten: offene zuerst, dann die nächste gesperrte, entschiedene zuletzt
-## (jeweils in Spielreihenfolge).
-func choice_cards(fmt: NumberFormat) -> Array[ChoiceCard]:
-	var open: Array[ChoiceCard] = []
-	var teaser: Array[ChoiceCard] = []
-	var decided: Array[ChoiceCard] = []
-	for c: Defs.ChoiceDef in defs.choices:
-		var card: ChoiceCard = _choice_card(c, fmt)
-		if card.decided:
-			decided.append(card)
-		elif card.available:
-			open.append(card)
-		elif teaser.is_empty():
-			teaser.append(card)
-	open.append_array(teaser)
-	open.append_array(decided)
-	return open
-
-
-## Wählt eine Option (bezahlt sie); die andere ist danach endgültig gesperrt.
-func choose(choice_id: String, option_id: String) -> bool:
-	if not is_open():
-		return false
-	return eco.buy_choice(state, choice_id, option_id)
-
-
-func _choice_card(c: Defs.ChoiceDef, fmt: NumberFormat) -> ChoiceCard:
-	var card: ChoiceCard = ChoiceCard.new()
-	card.id = c.id
-	card.name_key = c.name_key
-	card.decided = state.choices.has(c.id)
-	card.available = eco.is_choice_available(state, c.id)
-	var p: Defs.ProducerDef = defs.get_producer(c.req_producer)
-	if p != null:
-		card.req_key = p.name_key
-		card.req_count = c.req_count
-		card.req_have = state.get_bought(c.req_producer)
-	for o: Defs.UpgradeDef in c.options:
-		var opt: ChoiceOption = ChoiceOption.new()
-		opt.id = o.id
-		opt.name_key = o.name_key
-		opt.desc_key = o.desc_key
-		opt.cost = o.cost
-		opt.chosen = state.choices.get(c.id, "") == o.id
-		opt.locked = eco.is_choice_option_locked(state, c.id, o.id)
-		opt.affordable = is_open() and card.available and o.cost <= state.capital
-		opt.effects = describe_effects(o.effects, fmt)
-		card.options.append(opt)
-	return card
-
-
 # --- Zusammenfassung und Effekt-Texte ----------------------------------------------------
 
 
 ## Anzahl der Dinge, die gerade gekauft werden können (für das Abzeichen am eingeklappten
-## Shop). Produzenten zählen mit einer Einheit, Entweder-oder-Karten einmal.
+## Shop). Produzenten zählen mit einer Einheit.
 func affordable_count(fmt: NumberFormat) -> int:
 	if not is_open():
 		return 0
@@ -497,53 +407,7 @@ func affordable_count(fmt: NumberFormat) -> int:
 	for r: UpgradeRow in upgrade_rows(fmt):
 		if r.affordable:
 			n += 1
-	for card: ChoiceCard in choice_cards(fmt):
-		for o: ChoiceOption in card.options:
-			if o.affordable:
-				n += 1
-				break
-	for r: UpgradeRow in vehicle_rows(fmt):
-		if r.affordable:
-			n += 1
 	return n
-
-
-# --- Fuhrpark ----------------------------------------------------------------------------
-
-
-## Fuhrpark-Reiter: freigeschaltete, noch nicht gekaufte Fahrzeuge (nach Preis), dann das
-## nächste gesperrte als Ausblick. Gekaufte Fahrzeuge verschwinden (sie stehen im Fahrzeug-Rad).
-func vehicle_rows(fmt: NumberFormat) -> Array[UpgradeRow]:
-	var rows: Array[UpgradeRow] = []
-	for v: DefsVehicles.VehicleDef in Fleet.offers(defs, state):
-		rows.append(_vehicle_row(v, true, fmt))
-	var next: DefsVehicles.VehicleDef = Fleet.teaser(defs, state)
-	if next != null:
-		rows.append(_vehicle_row(next, false, fmt))
-	rows.sort_custom(_row_before)
-	return rows
-
-
-func _vehicle_row(v: DefsVehicles.VehicleDef, available: bool, fmt: NumberFormat) -> UpgradeRow:
-	var r: UpgradeRow = UpgradeRow.new()
-	r.kind = KIND_VEHICLE
-	r.kind_key = KIND_VEHICLE_KEY
-	r.step = defs.vehicles.find(v) + 1
-	r.steps = defs.vehicles.size()
-	r.id = v.id
-	r.name_key = v.name_key
-	r.desc_key = v.desc_key
-	r.cost = v.cost
-	r.available = available
-	r.affordable = is_open() and available and v.cost <= state.capital
-	_set_req(r, v.req_producer, maxi(v.req_count, 1))
-	r.effects = [_line(FX_VEHICLE_SPEED_KEY, "", fmt.number(roundf(Fleet.travel_speed(v))))]
-	if v.ceiling > 0.0:
-		r.effects.append(_line(FX_VEHICLE_CEILING_KEY, "", fmt.number(v.ceiling)))
-	var tool: Defs.UpgradeDef = defs.get_upgrade(v.tool_upgrade)
-	if tool != null:
-		r.effects.append(_line(FX_VEHICLE_TOOL_KEY, tool.name_key, ""))
-	return r
 
 
 ## Effekt-Zeilen für eine Liste von Effekten.
@@ -562,19 +426,25 @@ func describe_effect(fx: Defs.EffectDef, fmt: NumberFormat) -> EffectLine:
 		var p: Defs.ProducerDef = defs.get_producer(fx.target)
 		target_key = p.name_key if p != null else ""
 	var value_text: String = effect_value_text(fx.type, fx.value, fmt)
-	# Handholz: Trage-Stufe als Stämme, Abholservice ohne Zahl.
+	# Handholz: Trage-Stufe als Stämme.
 	if fx.type == Defs.EFFECT_CARRY_STAGE:
 		value_text = fmt.number(defs.hand_logs.capacity(int(fx.value)))
-	elif fx.type == Defs.EFFECT_LOG_SERVICE:
-		value_text = ""
 	return _line(FX_KEYS.get(fx.type, "") as String, target_key, value_text)
 
 
 ## Wert eines Effekts als Text: Multiplikatoren ab ×2 als Faktor („×3“), sonst als
-## Prozent-Änderung („+50 %“, „−20 %“); click_rate_pct als Prozent der Bäume/s („+1,5 %“).
+## Prozent-Änderung („+50 %“, „−20 %“); Zuschläge (Stämme, Stufen) als „+n“, Schalter ohne Zahl.
 static func effect_value_text(fx_type: String, value: float, fmt: NumberFormat) -> String:
-	if fx_type == Defs.EFFECT_CLICK_RATE_PCT:
-		return signed_percent(value * 100.0, fmt)
+	if fx_type in HaulMods.SWITCHES:
+		return ""
+	if fx_type == Defs.EFFECT_RUSH_AFTER_ADD:
+		return "+" + fmt.number(value / 60.0)
+	if fx_type in DefsProgress.ADDITIVE:
+		return (
+			"+" + fmt.number(value)
+			if fx_type in [DefsProgress.FX_CARRY_ADD, DefsProgress.FX_LEVEL_CAP_ADD]
+			else ""
+		)
 	if value >= FACTOR_DISPLAY_MIN:
 		return "×" + fmt.number(value)
 	return signed_percent((value - 1.0) * 100.0, fmt)

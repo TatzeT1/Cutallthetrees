@@ -13,12 +13,13 @@ func before_all() -> void:
 func test_new_game_reaches_p3() -> void:
 	var s: GameSession = GameSession.start(defs, null, 1.8e9, 7)
 	var bot: PlaythroughBot = PlaythroughBot.new(s)
-	bot.max_time_s = 50.0 * 60.0
-	assert_true(bot.play_until_bought("p3"), "P3 in 50 min Spielzeit")
+	# M5.8 (`docs/FORTSCHRITT.md` 1.2, Durchlauf ≈ 20 h): P1 nach ≈ 30 min, P3 nach 3–4 h.
+	bot.step_s = 5.0
+	bot.max_time_s = 5.0 * 3600.0
+	assert_true(bot.play_until_bought("p3"), "P3 in 5 h Spielzeit")
 	assert_true(bot.unlock_times.has("p2"))
-	# M5.6b: Start mit dem Zahnstocher und 0 $ (vorher 15 min mit der Axt in der Hand).
-	assert_lt(bot.unlock_times["p2"], 20.0 * 60.0, "P2 früh")
-	assert_lt(bot.longest_gap_s, 5.0 * 60.0, "nie lange ohne Kauf")
+	assert_lt(bot.unlock_times["p2"], 100.0 * 60.0, "P2 in den ersten 100 min")
+	assert_lt(bot.longest_gap_s, 20.0 * 60.0, "nie länger als 20 min ohne Kauf")
 	assert_gt(bot.inspector_bribes, 0, "Umweltprüfer taucht auf und ist bestechbar")
 	assert_gt(s.state.tool_level, 0, "Werkzeug verbessert")
 	assert_gt(s.eco.progress(s.state), 0.0)

@@ -256,6 +256,87 @@ Tragegurt 8:33, Abholservice 10:03 (F9 ≤ 12 min), ≈ 400 Stämme beim Händle
 Schwanz (30 Seeds: vorher 1, jetzt 3 Läufe über 8 h); die Streuung über 8 Seeds duldet deshalb
 einen Ausreißer als Warnung.
 
+## 2d. Fortschritt auf ≈ 20 h (M5.8 Teil B1)
+
+Grundlage `docs/FORTSCHRITT.md` 3, 4.5, 12. Alle Werte Stand 2026-12-01, Standardlauf des Simulators.
+
+- **Geldmaßstab:** alle Geldbeträge gemeinsam ×0,25 gegenüber dem Zwischenstand (Tempo unverändert, Kapital ≤ 1e15).
+- **Eigenleistung:** `hand.stat_exponent` γ = 0,87. Fahrzeug-Werkzeuge h = 0,6 (Bulldozer) … 3,2 (Orbitalfähre).
+- **Crews:** `base_rate` P1 0,05, P2 0,3, P3 1,1; `base_cost` P8 4,9e10, P9 1,56e12, P10 8,45e13 $.
+- **Ausdauer:** Regeneration 5,5 + 0,15 · L SP/s; `sp_cost` Beil 1,25 … Spaltaxt 2,5, Kettensäge 1,25.
+
+| Profil | Ende | P1 | P3 | P5 | P8 | P10 |
+|---|---|---|---|---|---|---|
+| normal | 17:41 | 0:33 | 3:34 | 6:41 | 11:39 | 17:36 |
+| aktiv | 13:58 | 0:31 | 2:36 | 4:34 | 8:10 | 13:53 |
+| ungeschickt | 35:14 | 0:37 | 5:49 | 8:10 | 21:22 | 35:04 |
+| nur Automatik | 21:33 | 0:19 | 6:18 | 7:54 | 12:46 | 21:28 |
+| nur Charakter | 24:41 | – | – | – | – | – |
+| idle | 56:27 | 0:19 | 10:03 | 18:15 | 34:07 | 56:17 |
+
+**Zielkonflikte (Warnung statt Assert, User-Entscheidung 2026-12-01):** idle ≤ 2 × normal und Kaufpause ≤ 3 h, W2 werkmuffel > 60 h, Untergrenzen G3/G4, G5, Streuung „ungeschickt“ ≤ 40 h. Begründung im Änderungslog von `docs/PLAN.md`; Neubewertung mit dem Werk F3 (M5.9) und in B6.
+
+## 2e. B2: Abholer, Plantage (M5.8 Teil B2)
+
+Grundlage `docs/FORTSCHRITT.md` 6, 7, 12. Stand 2026-12-01, Standardlauf des Simulators. Vorher lag der
+Rückstand dauerhaft an der Notabholungs-Grenze (Mittel 494 s Produktion), die Crews bekamen nur etwa 40 %.
+
+**Befund (kein Rechenfehler):** `HaulSim.front_distance` (Front-Radius aus `ClearingPattern.DENSITY` 0,07 mal
+`road_factor` 1,3: 80 m bei 700 Weltbäumen, 450 m bei 20.000, 1.450 m am Ende), die Einheiten (Weltstämme
+je Sekunde) und `hauler_mult` stimmen. Die Weltproduktion der Crews liegt bei 1–25 St/s. Ein Träger schafft bei
+450 m nur 0,003 St/s, 60 Träger decken also nur ≈ 0,2 St/s; Rückezüge zu 3 Mio. $ und Lkw zu 200 Mrd. $ waren
+im ersten Drittel unbezahlbar. Es fehlte kein Code, sondern bezahlbare Zwischenstufen.
+
+**Abholer (`haulers.kinds`):**
+
+| Art | Ladung | Tempo | Laden | Preis (1. Einheit) | Wachstum | Höchstzahl |
+|---|---|---|---|---|---|---|
+| Träger | 2 St | 1,5 m/s | 5 s | 15 $ (unverändert) | 1,06 | 60 |
+| Rückezug | 36 St (vorher 24) | 6 m/s (5) | 40 s (45) | 40 $ (3 Mio.) | 1,07 | 60 |
+| Lkw | 120 St | 20 m/s | 120 s | 200.000 $ (200 Mrd.) | 1,35 (1,08) | 48 |
+
+Weitere Knoten: `dispatch_2` 2 Mio. $ (vorher 5 Mio.). Der Lkw wird mit Wachstum 1,35 teuer: die 48. Einheit
+kostet ≈ 1e11 $ (G9 siehe unten). Normal kauft ihn ab ≈ 6 h, wenn die Rückezüge am Weg scheitern.
+
+**Eigenleistung und Crews (Nebenwirkung der voll bezahlten Crews):** `hand.stat_exponent` γ 0,75 (vorher 0,87);
+Crews `base_rate` P2 ×2 (0,6), P3 ×3 (3,3), P4 5,0 (Test „Rate steigt“), `base_cost` P3 ×0,8 (16.560 $); `splitting_axe.trees_per_click`
+1,0 (1,4); `sp_cost` Rostige Axt, Axt, Beil ×1,25 (G6). Plantage: `price_factor` 0,55 (0,8), Erntetrupp
+`harvest_rate` 1,2 (2,0). Ohne diese Anpassung lief normal in 14,9 h (G2) und das Hand/Crew-Verhältnis (G1:
+Kipppunkt, Eigenleistung bei P10) stimmte nicht mehr.
+
+| Profil | Ende | P1 | P3 | P5 | P8 | P10 |
+|---|---|---|---|---|---|---|
+| normal | 15:44 | 0:31 | 3:03 | 5:54 | 9:58 | 15:39 |
+| aktiv | 13:10 | 0:34 | 2:46 | 4:28 | 7:30 | 13:05 |
+| ungeschickt | 32:59 | 0:35 | 4:53 | 8:49 | 20:19 | 32:49 |
+| nur Automatik | 21:30 | 0:19 | 9:26 | 11:38 | 15:09 | 21:25 |
+| nur Charakter | 37:50 | – | – | – | – | – |
+| idle | 44:10 | 0:19 | 9:22 | 15:07 | 29:29 | 44:00 |
+| werkmuffel | 50:21 | 0:31 | 3:21 | 6:01 | 18:21 | – |
+
+**Abholer über die Zeit (normal, Kapazität gegen Crew-Produktion):** 1 h: Kapazität 0,1 St/s (Träger, vor dem
+ersten Rückezug) bei 2 St/s Produktion; ab 1,9 h 2,6 St/s (Rückezüge), 3–5 h 9–10 St/s, ab 7 h 22–24 St/s (Lkw),
+Ende 26 St/s; Verhältnis Kapazität/Produktion 1,2–2,3 (ab P8 3–9). Ausgaben für Abholer: 700 $ bis 2 h, 1,6e4 bis
+4 h, 8,8e5 bis 5,6 h, 5e7 bis 7,5 h, 2e10 gesamt.
+
+**G8–G10 (normal):** Rückstand Mittel 110 s, Spitze 606 s (Soll ≤ 120 / ≤ 600; die Spitze ist die
+Grenze selbst, der Rückstand liegt in 7 % der Zeit an ihr, vor allem 0,7–1,4 h und kurz nach neuen Crews).
+G9 0,0 % (Soll 2–10 %): **nicht erreichbar.** Bis P10 gehen 1,85e14 $ aus (P9/P10-Crews, Werk), die Abholer
+brauchen 2e10 $; für 2 % müssten es 4e12 $ sein, das hieße Lkw für das Hundertfache, ohne dass sie gebraucht werden.
+G10: Plantagenanteil P5 5 %, P6 9 %, P7 9 % (Soll Mitte 5–12 %), P8 23 %, P9 25 % (Soll spät 15–25 %), Deckel 40 % gehalten.
+
+**Offen (harter Assert):** G13 (`normal_ohne_gym` ×0,997 statt ×1,03–1,15): Die Eigenleistung macht nur noch ≈ 17 % des Einkommens aus, der Gym-Unterschied (2 Kraft-Stufen) verschwindet im Rauschen (≈ ±2 %); eine Suche über γ 0,75–0,82 und `str.hit_per_level` 0,05–0,12 fand keine Einstellung, die G13 und G1/G2/G6 zugleich erfüllt. Entscheidung des Users nötig (G13 als Warnung oder Eigenleistung/Gym neu gewichten, B6).
+
+**Zielkonflikte (nur Warnung):** G8-Spitze, G9, idle > 2 × normal (47:44 h gegen 40 h) und Kaufpause idle 3:44 h,
+werkmuffel (50:53 h, Werk kommt in M5.9), F3 normal 0,86, F5, nur Charakter Kapital > 1e15, Stufenabstand außerhalb 1–2 h.
+Ziel „normal ≈ 20 h“ wird mit 16 h (Fenster 15–28) knapp erreicht, aktiv 13,1 h (Fenster 8–14, Ziel ≈ 10 h)
+liegt am oberen Rand; beide lassen sich nicht gleichzeitig mit nur Charakter ≥ 1,5 × normal (hier 2,4 ×) und G1
+verschieben, weil alle Stellgrößen (γ, Crew-Raten, Abholer) dieselben Zeiten treiben. Die Simulation ist
+sehr empfindlich: schon eine Änderung der Rückezug-Preise von 40 auf 150 $ verschiebt normal um ≈ 2 h.
+
+**Simulator:** `tools/balance_checks_b2.gd` gibt zusätzlich Info-Zeilen (`SIM INFO`) mit G8–G10-Werten und
+dem Plantagenanteil je Phase aus, auch wenn die Warnungen bestanden sind.
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |

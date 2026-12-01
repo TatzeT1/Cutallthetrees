@@ -33,15 +33,32 @@ static func report(defs: Defs, r: BalanceRunner.Result, seconds: float) -> void:
 				% [r.profile, hms(r.total_s - p10_s), r.finale_clicks, r.finale_shutdowns]
 			)
 		)
-	var chosen: PackedStringArray = []
-	for c: Defs.ChoiceDef in defs.choices:
-		chosen.append("%s=%s" % [c.id, r.choices.get(c.id, "-")])
-	print("SIM %s: Entscheidungen %s" % [r.profile, ", ".join(chosen)])
+	var total: float = maxf(r.hand_income + r.auto_income, 1.0)
+	print(
+		(
+			(
+				"SIM %s: Hand %.0f %% des Einkommens, Kipppunkt %s, Duty %.2f, "
+				+ "Stufen K/A/T %s, Gym %s, Boosts %s, Fertigkeiten %s"
+			)
+			% [
+				r.profile,
+				r.hand_income / total * 100.0,
+				hms(r.tipping_s()),
+				r.duty_mean,
+				str(r.levels_end),
+				hms(r.gym_s),
+				sci(r.consumable_spend),
+				sci(r.skill_spend),
+			]
+		)
+	)
 
 
 ## Zeilen der Kurven-CSV eines Laufs.
 static func curves(r: BalanceRunner.Result) -> PackedStringArray:
-	var lines: PackedStringArray = [",".join(BalanceRunner.CSV_HEADER)]
+	var lines: PackedStringArray = [
+		",".join(BalanceRunner.CSV_HEADER + BalanceLogistics.CSV_COLUMNS)
+	]
 	for row: PackedFloat64Array in r.rows:
 		var cells: PackedStringArray = []
 		for v: float in row:

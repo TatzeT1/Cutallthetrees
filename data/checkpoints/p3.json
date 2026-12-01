@@ -1,7 +1,7 @@
 {
 	"bought": {
-		"p1": 58,
-		"p2": 27,
+		"p1": 4,
+		"p2": 11,
 		"p3": 1
 	},
 	"bourse": {
@@ -9,56 +9,129 @@
 		"rng_seed": "53524f4200000000",
 		"rng_state": "29ff21e673aae576"
 	},
-	"capital": 23421.2450018373,
+	"capital": 3104.435795300129,
 	"checkpoint": {
-		"play_time_s": 2055.1,
+		"play_time_s": 10020.0,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p3"
 	},
-	"choices": {
-		"c1": "c1_certified"
+	"clicks": 13075,
+	"company": {
+		"rank": 3
 	},
-	"clicks": 6799,
 	"counters": {
-		"inspector_bribes": 11,
+		"inspector_bribes": 14,
 		"resistances_faced": 0,
 		"resistances_paid": 0
 	},
+	"disturbances": {},
 	"exact_bits": {
-		"capital": "aa2f1cae4fdfd640",
+		"capital": "9cc38f20df40a840",
 		"factory/interim_s": "0000000000000000",
-		"factory/latch_s": "005ef502946f1840",
-		"factory/spent": "95f6065ff8d5ac40",
-		"felled": "52f1c694be8a0c41",
+		"factory/latch_s": "0024d9bf72d22040",
+		"factory/spent": "2aed0dbe10789140",
+		"felled": "b2bcd8cf908cec40",
 		"finale/heat": "0000000000000000",
 		"finale/shutdown_s": "0000000000000000",
 		"finale/start_s": "000000000000f0bf",
 		"fleet/office_angle": "0000000000000000",
 		"fleet/office_rho": "0000000000000000",
+		"forest/front_log/0/1": "93056dbd2daddb40",
+		"forest/front_log/1/1": "62bbb5d78fbddb40",
+		"forest/front_log/10/1": "9d0b8efc9caadc40",
+		"forest/front_log/11/1": "378ac5f1f8b9dc40",
+		"forest/front_log/12/1": "bcfbf920e9dbdc40",
+		"forest/front_log/13/1": "bcabed5e66fadc40",
+		"forest/front_log/14/1": "8ff17ebfc112dd40",
+		"forest/front_log/15/1": "cbab7da17a2add40",
+		"forest/front_log/16/1": "3aca20b49341dd40",
+		"forest/front_log/17/1": "43297766c15add40",
+		"forest/front_log/18/1": "40810baab472dd40",
+		"forest/front_log/19/1": "447622324888dd40",
+		"forest/front_log/2/1": "c608b90be9e3db40",
+		"forest/front_log/20/1": "3429c4aedea2dd40",
+		"forest/front_log/21/1": "7666dc8091badd40",
+		"forest/front_log/22/1": "340319692ccedd40",
+		"forest/front_log/23/1": "d65bd0c72b00de40",
+		"forest/front_log/24/1": "2ce97df83e30de40",
+		"forest/front_log/25/1": "a246577e574ede40",
+		"forest/front_log/26/1": "f33e7ce71e5cde40",
+		"forest/front_log/27/1": "075b167bdd69de40",
+		"forest/front_log/28/1": "16356648d891de40",
+		"forest/front_log/29/1": "66b2bd6902a1de40",
+		"forest/front_log/3/1": "536dfcdae9fbdb40",
+		"forest/front_log/30/1": "b5fafd7d1cb0de40",
+		"forest/front_log/31/1": "363c7c7d28dcde40",
+		"forest/front_log/32/1": "4c58c08186f8de40",
+		"forest/front_log/33/1": "d2e08134d10cdf40",
+		"forest/front_log/34/1": "0fc83f400a21df40",
+		"forest/front_log/35/1": "46f4dde71366df40",
+		"forest/front_log/36/1": "8449eddd4fa9df40",
+		"forest/front_log/37/1": "92c554fa00cfdf40",
+		"forest/front_log/38/1": "6b5be509a3fadf40",
+		"forest/front_log/39/1": "a91ac9ae2e09e040",
+		"forest/front_log/4/1": "549bf6a72e14dc40",
+		"forest/front_log/40/1": "954f2405ba1ce040",
+		"forest/front_log/41/1": "2b46d8048e2fe040",
+		"forest/front_log/42/1": "56a347ad3c3ce040",
+		"forest/front_log/43/1": "3adce226db48e040",
+		"forest/front_log/44/1": "dd79e7c6b361e040",
+		"forest/front_log/45/1": "2af213fbeb74e040",
+		"forest/front_log/46/1": "6e44aa7b2b81e040",
+		"forest/front_log/47/1": "36ccee08578de040",
+		"forest/front_log/48/1": "f2c1a20b90a4e040",
+		"forest/front_log/49/1": "264ce766c3b6e040",
+		"forest/front_log/5/1": "9ee293d98533dc40",
+		"forest/front_log/50/1": "c7cb8a2198c2e040",
+		"forest/front_log/51/1": "d343a9205fcee040",
+		"forest/front_log/52/1": "b783d4dd2ee6e040",
+		"forest/front_log/53/1": "20d5de8d79f8e040",
+		"forest/front_log/54/1": "4123fbb2e903e140",
+		"forest/front_log/55/1": "45a0a056480fe140",
+		"forest/front_log/56/1": "f8aa1a345d26e140",
+		"forest/front_log/57/1": "0c962af63938e140",
+		"forest/front_log/58/1": "2a3916b54b43e140",
+		"forest/front_log/59/1": "985267bf514ee140",
+		"forest/front_log/6/1": "0b892325204bdc40",
+		"forest/front_log/60/1": "9b74160e1068e140",
+		"forest/front_log/61/1": "4112302ff674e140",
+		"forest/front_log/62/1": "56db1660c781e140",
+		"forest/front_log/63/1": "24a2dc2b828ee140",
+		"forest/front_log/7/1": "d8ef39a9e55adc40",
+		"forest/front_log/8/1": "743868ff5079dc40",
+		"forest/front_log/9/1": "b5d5892c6b93dc40",
 		"hand_logs/earned": "0000000000000000",
+		"haul/backlog_st": "129510cebe00ba40",
+		"haul/backlog_value": "5d795c0b98c7ba40",
+		"haul/delivered_st": "58dcd4619b6be740",
+		"haul/hand_carry": "0000000000000000",
+		"haul/subcontracted_value": "0000000000000000",
 		"inspector_at/x": "0000000000000000",
 		"inspector_at/yaw": "0000000000000000",
 		"inspector_at/z": "0000000000000000",
-		"inspector_bonus_s": "00af7a01ca372640",
-		"inspector_next_s": "e0552f40cf5a5d40",
+		"inspector_bonus_s": "0000000000000000",
+		"inspector_next_s": "0000e1c9a472c73f",
 		"inspector_visible_s": "0000000000000000",
-		"landmark_times/football": "3cd9737a17088240",
-		"landmark_times/golf_course": "5b9db83888dd9340",
-		"landmark_times/helgoland": "26872980e33b9a40",
-		"landmark_times/warehouse": "0000000000e08f40",
+		"landmark_times/football": "f9a1078c10009e40",
+		"landmark_times/golf_course": "bf32671be370c240",
+		"landmark_times/warehouse": "84663be324b6b940",
 		"last_saved_unix": "0000000000000000",
-		"play_time_s": "2651c3f42d0ea040",
+		"plantation/earned": "0000000000000000",
+		"play_time_s": "3ff480110292c340",
+		"players/p-host/char/xp/0": "c124dbc1f9b7d140",
+		"players/p-host/char/xp/1": "a647845e6c44b940",
+		"players/p-host/char/xp/2": "3bb8aca9a8d0b640",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
-		"report/base_earned": "3515f557c1ae2341",
-		"report/base_felled": "5a0295f7620a0241",
-		"report/prev_felled": "86b1ae7bdb2e0141",
+		"report/base_earned": "e3e3f8982fd5f940",
+		"report/base_felled": "29bc641678b1ea40",
+		"report/prev_felled": "5e31eeaca3d0d340",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "bcea0528df008c40",
-		"total_earned": "3ff8c47f983d3041"
+		"resistance_next_s": "9064ffca49838a40",
+		"total_earned": "0223007d809bfb40"
 	},
 	"factory": {
 		"blueprints": [],
@@ -296,13 +369,13 @@
 		"free": {},
 		"grant": false,
 		"interim_s": 0.0,
-		"latch_s": 6.108963056779885,
+		"latch_s": 8.411031718498634,
 		"power": [
 			20.0,
 			80.0,
 			1.0
 		],
-		"spent": 3690.9851000000003,
+		"spent": 1118.0163500000003,
 		"u": [
 			1.0,
 			1.0,
@@ -316,7 +389,7 @@
 			0.0
 		]
 	},
-	"felled": 233815.822645078,
+	"felled": 58468.525371902986,
 	"finale": {
 		"heat": 0.0,
 		"shutdown_s": 0.0,
@@ -327,8 +400,270 @@
 		"office_angle": 0.0,
 		"office_rho": 0.0,
 		"owned": [
-			"pickup"
+			"pickup",
+			"bulldozer"
 		]
+	},
+	"forest": {
+		"front_log": [
+			[
+				90700,
+				28340.714686637348
+			],
+			[
+				90850,
+				28406.24754088687
+			],
+			[
+				91000,
+				28559.641340502327
+			],
+			[
+				91150,
+				28655.65399084736
+			],
+			[
+				91300,
+				28752.729001666725
+			],
+			[
+				91450,
+				28878.09140488749
+			],
+			[
+				91600,
+				28972.502266773063
+			],
+			[
+				91750,
+				29035.588453754637
+			],
+			[
+				91900,
+				29157.265588812952
+			],
+			[
+				92050,
+				29261.67459340925
+			],
+			[
+				92200,
+				29354.45291472563
+			],
+			[
+				92350,
+				29415.88975656984
+			],
+			[
+				92500,
+				29551.642637725672
+			],
+			[
+				92650,
+				29673.59954396983
+			],
+			[
+				92800,
+				29771.027312980554
+			],
+			[
+				92950,
+				29865.916106622473
+			],
+			[
+				93100,
+				29958.307869145858
+			],
+			[
+				93250,
+				30059.021878996176
+			],
+			[
+				93400,
+				30154.82287871954
+			],
+			[
+				93550,
+				30241.128059974188
+			],
+			[
+				93700,
+				30347.479416885602
+			],
+			[
+				93850,
+				30442.27349004751
+			],
+			[
+				94000,
+				30520.693914654854
+			],
+			[
+				94150,
+				30720.684070672687
+			],
+			[
+				94300,
+				30912.98391673823
+			],
+			[
+				94450,
+				31033.367086237886
+			],
+			[
+				94600,
+				31088.482878743624
+			],
+			[
+				94750,
+				31143.460637654203
+			],
+			[
+				94900,
+				31303.379418899385
+			],
+			[
+				95050,
+				31364.037703918664
+			],
+			[
+				95200,
+				31424.44518994792
+			],
+			[
+				95350,
+				31600.63265901451
+			],
+			[
+				95500,
+				31714.101669393756
+			],
+			[
+				95650,
+				31795.268829793502
+			],
+			[
+				95800,
+				31876.16017145669
+			],
+			[
+				95950,
+				32152.311027039097
+			],
+			[
+				96100,
+				32421.2479203432
+			],
+			[
+				96250,
+				32572.015279000225
+			],
+			[
+				96400,
+				32746.5474789994
+			],
+			[
+				96550,
+				32841.4588361283
+			],
+			[
+				96700,
+				32997.81312766593
+			],
+			[
+				96850,
+				33148.438091408774
+			],
+			[
+				97000,
+				33249.89615232374
+			],
+			[
+				97150,
+				33350.84849684728
+			],
+			[
+				97300,
+				33549.61803029825
+			],
+			[
+				97450,
+				33703.37439915941
+			],
+			[
+				97600,
+				33801.358845838215
+			],
+			[
+				97750,
+				33898.719840430116
+			],
+			[
+				97900,
+				34084.50142038231
+			],
+			[
+				98050,
+				34230.106311463096
+			],
+			[
+				98200,
+				34324.754094503405
+			],
+			[
+				98350,
+				34418.97273696181
+			],
+			[
+				98500,
+				34609.46457887388
+			],
+			[
+				98650,
+				34755.79856816889
+			],
+			[
+				98800,
+				34847.30309826742
+			],
+			[
+				98950,
+				34938.260574639346
+			],
+			[
+				99100,
+				35122.91261037247
+			],
+			[
+				99250,
+				35265.81129960352
+			],
+			[
+				99400,
+				35354.365855323456
+			],
+			[
+				99550,
+				35442.55461469776
+			],
+			[
+				99700,
+				35648.50171969199
+			],
+			[
+				99850,
+				35751.69326022687
+			],
+			[
+				100000,
+				35854.23047964896
+			],
+			[
+				100150,
+				35956.06785422962
+			]
+		],
+		"rot_hand": []
 	},
 	"hand_felled": {
 		"chunks": [],
@@ -336,10 +671,22 @@
 	},
 	"hand_logs": {
 		"collected": 0,
-		"delivered": 396,
+		"delivered": 0,
 		"earned": 0.0,
 		"overflow": 0,
 		"world": []
+	},
+	"haul": {
+		"backlog_st": 6656.745331798929,
+		"backlog_value": 6855.593923358564,
+		"crews": {
+			"carrier": 60,
+			"forwarder": 60
+		},
+		"delivered_st": 47964.85569232021,
+		"hand_carry": 0.0,
+		"next_id": 1,
+		"subcontracted_value": 0.0
 	},
 	"host_player": "p-host",
 	"inspector_at": {
@@ -349,19 +696,788 @@
 		"yaw": 0.0,
 		"z": 0.0
 	},
-	"inspector_bonus_s": 11.108963056779885,
-	"inspector_next_s": 117.41889958021738,
+	"inspector_bonus_s": 0.0,
+	"inspector_next_s": 0.1831861482369277,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
-		"football": 577.0114640284223,
-		"golf_course": 1271.3830288740198,
-		"helgoland": 1678.9721685875643,
-		"warehouse": 1020.0
+		"football": 1920.0161591713534,
+		"golf_course": 9441.774273776797,
+		"warehouse": 6582.14409228566
 	},
 	"last_saved_unix": 0.0,
-	"play_time_s": 2055.0897580181654,
+	"piles": [],
+	"plantation": {
+		"auto": false,
+		"earned": 0.0,
+		"harvested": 0,
+		"lots": [
+			[
+				1000000,
+				0,
+				32281,
+				"auto",
+				"/z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				32946,
+				"auto",
+				"AMD/AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				33581,
+				"auto",
+				"AAAA/P8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				34243,
+				"auto",
+				"AAAAAAD/HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				34943,
+				"auto",
+				"AAAAAAAA4P8HAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				35643,
+				"auto",
+				"AAAAAAAAAAD4/wEAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				36299,
+				"auto",
+				"AAAAAAAAAAAAAP4fAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				36916,
+				"auto",
+				"AAAAAAAAAAAAAADg/wEAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				37543,
+				"auto",
+				"AAAAAAAAAAAAAAAAAP4fAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				38152,
+				"auto",
+				"AAAAAAAAAAAAAAAAAADg/wcAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				38852,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAPj/AQAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				39552,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA/n8AAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				40199,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAID/DwAAAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				40852,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAA8P8BAAAAAAA="
+			],
+			[
+				1000000,
+				0,
+				41538,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+fwAAAAA="
+			],
+			[
+				1000000,
+				0,
+				42238,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgP8fAAA="
+			],
+			[
+				1000000,
+				0,
+				42938,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wE="
+			],
+			[
+				1000000,
+				1,
+				43538,
+				"auto",
+				"/z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				44238,
+				"auto",
+				"AMD/DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				44938,
+				"auto",
+				"AAAA8P8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				45599,
+				"auto",
+				"AAAAAAD8fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				46238,
+				"auto",
+				"AAAAAAAAgP8PAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				46938,
+				"auto",
+				"AAAAAAAAAADw/wMAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				47638,
+				"auto",
+				"AAAAAAAAAAAAAPz/AAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				48300,
+				"auto",
+				"AAAAAAAAAAAAAAAA/w8AAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				48938,
+				"auto",
+				"AAAAAAAAAAAAAAAAAPD/AwAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				49589,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA/D8AAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				50238,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAMD/DwAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				50938,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA8P8DAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				51599,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAD8fwAAAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				52238,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAgP8PAAAAAAA="
+			],
+			[
+				1000000,
+				1,
+				52938,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADw/wMAAAA="
+			],
+			[
+				1000000,
+				1,
+				53638,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz/AAA="
+			],
+			[
+				1000000,
+				1,
+				54300,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wE="
+			],
+			[
+				1000000,
+				2,
+				54738,
+				"auto",
+				"/x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				55438,
+				"auto",
+				"AOD/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				56138,
+				"auto",
+				"AAAA+P8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				56831,
+				"auto",
+				"AAAAAAD+fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				57503,
+				"auto",
+				"AAAAAAAAgP8DAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				58104,
+				"auto",
+				"AAAAAAAAAAD8PwAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				58710,
+				"auto",
+				"AAAAAAAAAAAAwP8HAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				59350,
+				"auto",
+				"AAAAAAAAAAAAAAD4/wEAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				59993,
+				"auto",
+				"AAAAAAAAAAAAAAAAAP4PAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				60595,
+				"auto",
+				"AAAAAAAAAAAAAAAAAADw/wAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				61199,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAP8/AAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				61872,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAADA/wcAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				62538,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAPh/AAAAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				63172,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAACA/wcAAAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				63774,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj/AAAAAAA="
+			],
+			[
+				1000000,
+				2,
+				64376,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/w8AAAA="
+			],
+			[
+				1000000,
+				2,
+				64992,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPD/AQA="
+			],
+			[
+				1000000,
+				2,
+				65666,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gE="
+			],
+			[
+				1000000,
+				3,
+				65999,
+				"auto",
+				"/x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				66696,
+				"auto",
+				"AOD/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				67364,
+				"auto",
+				"AAAA+P8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				68069,
+				"auto",
+				"AAAAAAD/PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				68769,
+				"auto",
+				"AAAAAAAAwP8PAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				69461,
+				"auto",
+				"AAAAAAAAAADw/wAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				70064,
+				"auto",
+				"AAAAAAAAAAAAAP8fAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				70727,
+				"auto",
+				"AAAAAAAAAAAAAADg/wcAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				71399,
+				"auto",
+				"AAAAAAAAAAAAAAAAAPh/AAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				72000,
+				"auto",
+				"AAAAAAAAAAAAAAAAAACA/x8AAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				72664,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAOD/AQAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				73305,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA/n8AAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				74005,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAID/HwAAAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				74705,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAA4P8HAAAAAAA="
+			],
+			[
+				1000000,
+				3,
+				75405,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4/wEAAAA="
+			],
+			[
+				1000000,
+				3,
+				76105,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP5/AAA="
+			],
+			[
+				1000000,
+				3,
+				76799,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/wE="
+			],
+			[
+				1000000,
+				4,
+				77305,
+				"auto",
+				"/z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				77999,
+				"auto",
+				"AMD/DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				78705,
+				"auto",
+				"AAAA8P8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				79405,
+				"auto",
+				"AAAAAAD8/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				80105,
+				"auto",
+				"AAAAAAAAAP8/AAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				80734,
+				"auto",
+				"AAAAAAAAAADA/wcAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				81434,
+				"auto",
+				"AAAAAAAAAAAAAPj/AQAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				82134,
+				"auto",
+				"AAAAAAAAAAAAAAAA/n8AAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				82785,
+				"auto",
+				"AAAAAAAAAAAAAAAAAID/BwAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				83399,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA+P8AAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				84058,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAD/HwAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				84758,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA4P8HAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				85458,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAD4/wAAAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				86110,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8fAAAAAAA="
+			],
+			[
+				1000000,
+				4,
+				86738,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wcAAAA="
+			],
+			[
+				1000000,
+				4,
+				87438,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj/AQA="
+			],
+			[
+				1000000,
+				4,
+				88138,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gE="
+			],
+			[
+				1000000,
+				5,
+				88489,
+				"auto",
+				"/x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				89179,
+				"auto",
+				"AOD/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				89794,
+				"auto",
+				"AAAA/j8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				90433,
+				"auto",
+				"AAAAAMD/AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				91047,
+				"auto",
+				"AAAAAAAA/P8AAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				91746,
+				"auto",
+				"AAAAAAAAAAD/HwAAAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				92369,
+				"auto",
+				"AAAAAAAAAAAA4P8DAAAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				92994,
+				"auto",
+				"AAAAAAAAAAAAAAD8PwAAAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				93600,
+				"auto",
+				"AAAAAAAAAAAAAAAAwP8HAAAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				94309,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAD4/wAAAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				94939,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAP8PAAAAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				95571,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAADw/wMAAAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				96271,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAPx/AAAAAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				96914,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAACA/x8AAAAAAAA="
+			],
+			[
+				1000000,
+				5,
+				97614,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD/BwAAAAA="
+			],
+			[
+				1000000,
+				5,
+				98314,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+P8BAAA="
+			],
+			[
+				1000000,
+				5,
+				98994,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+HwA="
+			],
+			[
+				1000000,
+				5,
+				99599,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AE="
+			],
+			[
+				1000000,
+				6,
+				99784,
+				"auto",
+				"/wMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+			]
+		],
+		"planted": 1360,
+		"staff": {
+			"gardener": 1
+		}
+	},
+	"play_time_s": 10020.016159171353,
 	"players": {
 		"p-host": {
+			"char": {
+				"buffs": [],
+				"consumed": [],
+				"exert_tick": -1000,
+				"exhausted": false,
+				"gear": [
+					"gloves",
+					"shovel",
+					"safety_boots",
+					"fitness_watch",
+					"planting_bag"
+				],
+				"gym": "",
+				"inv": {},
+				"move_tick": -1000,
+				"run": false,
+				"sp": -1,
+				"xp": [
+					18143.902457033055,
+					6468.423317210667,
+					5840.658839030245
+				]
+			},
 			"felled": 0.0,
 			"name": "",
 			"strikes": 0,
@@ -372,39 +1488,51 @@
 		}
 	},
 	"produced": {},
+	"progress": {
+		"migrated_from": 0,
+		"owned": [
+			"strap",
+			"gym_pass",
+			"hand_cart"
+		]
+	},
 	"refinement_level": 1,
 	"report": {
-		"base_earned": 644960.6717917087,
-		"base_felled": 147788.37088968122,
-		"prev_felled": 140763.43539179506,
-		"quarter": 2,
+		"base_earned": 105810.97484673517,
+		"base_felled": 54667.75273358107,
+		"prev_felled": 20290.557429836474,
+		"quarter": 11,
 		"rate_level": 0
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 896.1089630567799,
+	"resistance_next_s": 848.4110317184986,
 	"sim": {
 		"event_seq": 0,
-		"next_vehicle": 2,
+		"next_vehicle": 3,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 0
+		"tick": 100200
 	},
+	"staff": {},
 	"terrain_edits": [],
-	"tool_level": 9,
-	"total_earned": 1064344.4990992693,
+	"tool_level": 8,
+	"total_earned": 113080.03051770854,
 	"upgrades": [
-		"click_grip",
-		"haul_strap",
+		"c1_certified",
+		"c1_subcontractor",
+		"dispatch_1",
+		"hire_gardener",
 		"log_pickup",
-		"p1_click",
 		"p1_m1",
-		"p1_m2",
-		"p1_m3",
-		"p1_m4",
-		"p2_click",
 		"p2_m1",
-		"p2_m2"
+		"skill_breath_1",
+		"skill_carry_1",
+		"skill_chop_1",
+		"skill_limit_1",
+		"skill_rhythm_1",
+		"skill_run_1",
+		"skill_trainer_1"
 	],
 	"vehicles": [
 		[
@@ -415,9 +1543,18 @@
 			0.0,
 			"",
 			"p-host"
+		],
+		[
+			"v2",
+			"bulldozer",
+			-26.0,
+			14.0,
+			0.0,
+			"",
+			"p-host"
 		]
 	],
-	"version": 6,
+	"version": 7,
 	"world": {
 		"expansions": 0,
 		"seed": 20261128

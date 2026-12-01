@@ -53,9 +53,12 @@ static func refresh(defs: Defs, state: GameState) -> FactoryFlow.Result:
 
 
 ## Weltstämme je Sekunde wS: [param base_rate] Statistik-Bäume/s (automatisch, ohne Ereignisse
-## und Klicks) in Weltbäumen der Konzession.
-static func world_stems(conc: Concession, base_rate: float, felled: float) -> float:
-	return conc.world_rate(base_rate, felled)
+## und Klicks): Weltbäume der Konzession mal [param logs_per_tree] Stämme je Weltbaum
+## (`progress.haulers.logs_per_tree`, M5.8 B2).
+static func world_stems(
+	conc: Concession, base_rate: float, felled: float, logs_per_tree: float
+) -> float:
+	return conc.world_rate(base_rate, felled) * logs_per_tree
 
 
 ## Schichtmeldung: u_k = min(1, cap_k / wS) für k = 1 … 8, u_9 = u_8, u_0 = 1; die nächste

@@ -68,6 +68,8 @@ var _mode_buttons: Dictionary[int, Button] = {}
 var _rail_hover: String = ""
 
 var _card: SkillNodeCard
+## Provisorische Händler-Liste (M5.8, rechts über dem Baum, Knopf „Händler“ in der Kopfzeile).
+var _merchant: MerchantList
 var _capital: Label
 var _capital_icon: TextureRect
 var _title: Label
@@ -84,6 +86,14 @@ func _init() -> void:
 	_card = SkillNodeCard.new()
 	_card.visible = false
 	add_child(_card)
+	_merchant = MerchantList.new()
+	_merchant.visible = false
+	_merchant.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	_merchant.offset_left = -MerchantList.WIDTH - 16.0
+	_merchant.offset_right = -16.0
+	_merchant.offset_top = HEADER_H + 8.0
+	_merchant.offset_bottom = -FOOTER_H - 8.0
+	add_child(_merchant)
 
 
 func _ready() -> void:
@@ -137,6 +147,20 @@ func set_open(open: bool) -> void:
 
 func toggle() -> void:
 	set_open(not is_open)
+
+
+## Händler-Liste ein- bzw. ausblenden (provisorisch bis zur Händler-Bude, M5.10).
+func set_merchant_open(open: bool) -> void:
+	_merchant.visible = open
+	if open:
+		_merchant.refresh()
+	var mb: Button = find_child("Merchant", true, false) as Button
+	if mb != null:
+		mb.set_pressed_no_signal(open)
+
+
+func merchant() -> MerchantList:
+	return _merchant
 
 
 func _apply_open() -> void:
@@ -562,6 +586,11 @@ func _build_header() -> void:
 		b.pressed.connect(_set_buy_mode.bind(mode))
 		bar.add_child(b)
 		_mode_buttons[mode] = b
+	var mbtn: Button = ToonTheme.buy_button(0.0, ToonTheme.COLOR_PAPER)
+	mbtn.name = "Merchant"
+	mbtn.toggle_mode = true
+	mbtn.toggled.connect(set_merchant_open)
+	bar.add_child(mbtn)
 	var close: Button = ToonTheme.buy_button(0.0, ToonTheme.COLOR_CORAL)
 	close.name = "Close"
 	close.pressed.connect(set_open.bind(false))
@@ -597,6 +626,9 @@ func _retranslate() -> void:
 	for mode: int in _mode_buttons:
 		_mode_buttons[mode].text = tr(ShopModel.buy_mode_key(mode))
 		_mode_buttons[mode].tooltip_text = tr("SHOP_MODE_TOOLTIP")
+	var mb: Button = find_child("Merchant", true, false) as Button
+	if mb != null:
+		mb.text = tr("MERCHANT_TOGGLE")
 	var close: Button = find_child("Close", true, false) as Button
 	if close != null:
 		close.text = tr("TREE_CLOSE")
@@ -693,9 +725,7 @@ func _draw_link(n: SkillTree.SkillNode) -> void:
 	var pts: PackedVector2Array = _curve(a, b, n.main != _layout.portrait)
 	var s: SkillTree.Status = _status[n.id]
 	var col: Color = ToonTheme.path_color(n.path)
-	if s.state == SkillTree.State.CUT:
-		_dashed(pts, COLOR_GREY.darkened(0.2), 4.0 * zoom)
-	elif s.has_progress():
+	if s.has_progress():
 		draw_polyline(pts, ToonTheme.COLOR_INK, 22.0 * zoom, true)
 		draw_polyline(pts, col, 14.0 * zoom, true)
 		draw_polyline(pts, col.lightened(0.35), 4.0 * zoom, true)
@@ -781,9 +811,13 @@ static func path_icon(path: String) -> String:
 			return "path_workforce"
 		SkillTree.PATH_EFFICIENCY:
 			return "path_efficiency"
-		SkillTree.PATH_FLEET:
+		SkillTree.PATH_LOGISTICS:
 			return "path_fleet"
-	return "path_refinement"
+		SkillTree.PATH_FORESTRY:
+			return "path_choice"
+		SkillTree.PATH_CHARACTER:
+			return "path_tools"
+	return "path_factory"
 
 
 func _draw_node(n: SkillTree.SkillNode) -> void:
@@ -814,7 +848,7 @@ func _draw_node(n: SkillTree.SkillNode) -> void:
 			fill = ToonTheme.COLOR_PAPER if s.level == 0 else col.lightened(0.45)
 			ring = col.darkened(0.15)
 			ring_w = 6.0 * zoom
-		SkillTree.State.LOCKED, SkillTree.State.CUT:
+		SkillTree.State.LOCKED:
 			fill = COLOR_GREY if s.level == 0 else col.lightened(0.5)
 	if s.state == SkillTree.State.AFFORDABLE:
 		draw_circle(c, r + 12.0 * zoom, Color(col, 0.35 + 0.15 * sin(_time * 5.0)))
@@ -827,13 +861,9 @@ func _draw_node(n: SkillTree.SkillNode) -> void:
 	if tex != null:
 		var k: float = r * (1.5 if n.kind != SkillTree.KIND_HQ else 1.6)
 		var mod: Color = Color.WHITE
-		if s.state == SkillTree.State.LOCKED or s.state == SkillTree.State.CUT:
+		if s.state == SkillTree.State.LOCKED:
 			mod = Color(0.6, 0.6, 0.66, 0.9)
 		draw_texture_rect(tex, Rect2(c - Vector2(k, k) * 0.5, Vector2(k, k)), false, mod)
-	if s.state == SkillTree.State.CUT:
-		var d: Vector2 = Vector2(r, -r) * 0.75
-		draw_line(c - d, c + d, ToonTheme.COLOR_INK, 10.0 * zoom, true)
-		draw_line(c - d, c + d, ToonTheme.COLOR_BAD, 6.0 * zoom, true)
 	if s.state == SkillTree.State.LOCKED:
 		_draw_lock(c + Vector2(r * 0.7, r * 0.62), maxf(r * 0.34, 9.0))
 	if full:
@@ -856,7 +886,7 @@ func _draw_labels(n: SkillTree.SkillNode, s: SkillTree.Status, c: Vector2, r: fl
 	match n.kind:
 		SkillTree.KIND_PRODUCER:
 			pill = "×" + fmt.compact(s.level) if s.level > 0 else ""
-		SkillTree.KIND_RANK, SkillTree.KIND_TOOL:
+		SkillTree.KIND_RANK, SkillTree.KIND_HIRE:
 			pill = "%d/%d" % [s.level, s.max_level]
 		SkillTree.KIND_HQ:
 			pill = tr("TREE_HQ_NAME")

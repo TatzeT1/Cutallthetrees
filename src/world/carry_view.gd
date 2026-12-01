@@ -3,7 +3,9 @@ extends Node3D
 ## Was der Spieler trägt (M5.7 Holzwirtschaft Teil 2, [HandLogs]): in der Ego-Sicht die Trage
 ## (`assets/models/yard/back_carrier.glb`, drei Plätze, mit Tragegurt zwei Lagen) über der
 ## linken Schulter mit den Stämmen, ab dem Handkarren (`hand_cart.glb`, Animation „roll“) der
-## Karren vor dem Spieler mit bis zu 15 Stämmen. Sichtbar nur mit Stämmen und zu Fuß.
+## Karren mit bis zu 15 Stämmen, den der Spieler HINTER sich herzieht (Deichsel zu ihm hin; er
+## folgt mit Verzögerung auf dem Boden und zieht erst bei Bewegung nach). Sichtbar nur mit
+## Stämmen und zu Fuß.
 ##
 ## Der Knoten hängt am Körper des [PlayerRig] (Füße, dreht mit dem Kurs); die Trage hängt an der
 ## Kamera ([method build]).
@@ -16,8 +18,16 @@ const SHOULDER_ROT_DEG: Vector3 = Vector3(0.0, 70.0, 6.0)
 ## Stämme auf der Trage: Größe, Abstand der zweiten Lage (Tragegurt).
 const CARRIER_LOG_SCALE: float = 0.45
 const CARRIER_LAYER: float = 0.2
-## Karren: Abstand vor den Füßen (m), Stämme je Lage, Lagen-Abstand, Größe.
-const CART_AHEAD: float = 2.3
+## Karren: Abstand hinter den Füßen (m: Ziel, Min., Max.), Stämme je Lage, Lagen-Abstand, Größe.
+const CART_BEHIND: float = 1.6
+const CART_MIN_DIST: float = 1.25
+const CART_MAX_DIST: float = 2.4
+## Federstärke von Position und Zugrichtung (1/s); ab TRAIL_SPEED (m/s) zieht er nach.
+const CART_FOLLOW: float = 5.0
+const CART_TURN: float = 3.5
+const TRAIL_SPEED: float = 0.3
+## Springt der Spieler weiter weg (Teleport), setzt sich der Karren sofort hinter ihn.
+const CART_SNAP_DIST: float = 6.0
 const CART_PER_LAYER: int = 4
 const CART_LOG_SCALE: float = 0.42
 const CART_LAYER: float = 0.2
@@ -33,6 +43,11 @@ var _carrier: Node3D = null
 var _cart: Node3D = null
 var _carrier_logs: Array[MeshInstance3D] = []
 var _cart_logs: Array[MeshInstance3D] = []
+var _cart_wanted: bool = false
+var _cart_snap: bool = true
+## Richtung vom Spieler zum Karren (waagerecht, normiert) und dessen Lage im Rig-Raum.
+var _trail_dir: Vector2 = Vector2(0.0, 1.0)
+var _cart_pos: Vector3 = Vector3.ZERO
 
 
 ## Baut Trage (an [param camera]) und Karren (an diesem Knoten).
@@ -63,9 +78,9 @@ func build(camera: Camera3D) -> void:
 		# Paket Q (N1): Räder neben den Kasten, Griffstange weg.
 		CartModel.fix(_cart)
 		AssetMeshes.toonify(_cart)
-		# Griff (Modell −Z) zum Spieler.
-		_cart.rotation.y = PI
-		_cart.position = Vector3(0.0, 0.0, -CART_AHEAD)
+		# Griff (Modell −Z) zum Spieler; der Karren steht für sich im Raum (top_level) und
+		# folgt dem Spieler in [method _process].
+		_cart.top_level = true
 		add_child(_cart)
 		var load_node: Node3D = _cart.find_child("load", true, false) as Node3D
 		var base: Vector3 = load_node.position if load_node != null else Vector3(0.0, 0.65, 0.0)
@@ -102,6 +117,9 @@ func set_load(n: int, p_stage: int, on_foot: bool = true) -> void:
 		_shoulder.visible = carrier_on
 	for k: int in _carrier_logs.size():
 		_carrier_logs[k].visible = k < n
+	if cart_on and not _cart_wanted:
+		_cart_snap = true
+	_cart_wanted = cart_on
 	if _cart != null:
 		_cart.visible = cart_on
 	for k: int in _cart_logs.size():
@@ -141,3 +159,63 @@ func animate(speed: float) -> void:
 	if ap.has_animation(anim) and ap.current_animation != anim:
 		ap.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
 		ap.play(anim)
+
+
+## Setzt den Karren sofort hinter den Spieler (Screenshots, Tests).
+func snap_behind() -> void:
+	_cart_snap = true
+	_process(0.0)
+
+
+func _process(delta: float) -> void:
+	if _cart == null or not _cart_wanted:
+		return
+	var rig: PlayerRig = get_parent().get_parent() as PlayerRig if get_parent() != null else null
+	if rig == null:
+		return
+	# Im Freiflug oder Fahrzeug bleibt er unsichtbar.
+	var show_cart: bool = not rig.is_flying() and not rig.in_vehicle()
+	_cart.visible = show_cart
+	if not show_cart:
+		_cart_snap = true
+		return
+	_update_cart(rig, delta)
+
+
+## Zieht den Karren hinter dem Spieler her (Rig-Raum = Raum von [member PlayerRig.position]).
+func _update_cart(rig: PlayerRig, delta: float) -> void:
+	var player: Vector3 = rig.position
+	var p2: Vector2 = Vector2(player.x, player.z)
+	var vel: Vector3 = rig.motion.vel
+	var v2: Vector2 = Vector2(vel.x, vel.z)
+	var c2: Vector2 = Vector2(_cart_pos.x, _cart_pos.z)
+	if _cart_snap or c2.distance_to(p2) > CART_SNAP_DIST:
+		var fwd: Vector3 = rig.forward()
+		_trail_dir = Vector2(-fwd.x, -fwd.z)
+		c2 = p2 + _trail_dir * CART_BEHIND
+		_cart_snap = false
+	elif v2.length() > TRAIL_SPEED:
+		var back: Vector3 = -rig.forward()
+		var away: Vector2 = Vector2(back.x, back.z)
+		var d: Vector2 = _trail_dir.lerp(away, 1.0 - exp(-CART_TURN * delta))
+		if d.length() > 0.001:
+			_trail_dir = d.normalized()
+		var want: Vector2 = p2 + _trail_dir * CART_BEHIND
+		c2 = c2.lerp(want, 1.0 - exp(-CART_FOLLOW * delta))
+	# Abstand zum Spieler halten (kein Durchdringen, Deichsel bleibt in Reichweite).
+	var off: Vector2 = c2 - p2
+	var dist: float = off.length()
+	if dist < 0.001:
+		off = _trail_dir
+		dist = 1.0
+	c2 = p2 + off / dist * clampf(dist, CART_MIN_DIST, CART_MAX_DIST)
+	var to_player: Vector2 = (p2 - c2).normalized()
+	var gy: float = rig.motion.ground.height(c2.x, c2.y)
+	# Steht der Spieler auf einer Fläche (Gebäude), bleibt der Karren auf seiner Höhe.
+	if absf(gy - player.y) > 1.5:
+		gy = player.y
+	_cart_pos = Vector3(c2.x, gy, c2.y)
+	var cart_basis: Basis = Basis(Vector3.UP, atan2(-to_player.x, -to_player.y))
+	var parent: Node3D = rig.get_parent() as Node3D
+	var frame: Transform3D = parent.global_transform if parent != null else Transform3D.IDENTITY
+	_cart.global_transform = frame * Transform3D(cart_basis, _cart_pos)

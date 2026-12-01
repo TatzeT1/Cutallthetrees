@@ -84,6 +84,10 @@ var tool_covered: bool = false:
 			if _tool != null:
 				set_tool_hidden(_tool_hidden)
 
+## Sprint erlaubt (M5.8: erschöpft kein Sprint, [method Character.can_sprint]) und zuletzt
+## gesprintet (Sprint-Bit des Befehls `body`, kostet im Core Ausdauer).
+var sprint_allowed: bool = true
+var last_sprint: bool = false
 var _body: Node3D
 var _head: Node3D
 var _camera: Camera3D
@@ -303,7 +307,8 @@ func move(intent: PlayerMotion.Intent, delta: float) -> void:
 func read_intent() -> PlayerMotion.Intent:
 	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
 	it.move = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
-	it.sprint = Input.is_action_pressed("sprint")
+	it.sprint = Input.is_action_pressed("sprint") and sprint_allowed
+	last_sprint = it.sprint and it.move != Vector2.ZERO and vehicle == null
 	it.jump = Input.is_action_pressed("jump") and not motion.flying
 	var up: float = 1.0 if Input.is_action_pressed("jump") else 0.0
 	var down: float = 1.0 if Input.is_action_pressed("descend") else 0.0

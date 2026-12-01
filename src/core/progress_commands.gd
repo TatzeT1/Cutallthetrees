@@ -1,0 +1,60 @@
+class_name ProgressCommands
+extends RefCounted
+## Befehle des Fortschritts (M5.8 Teil B1, `docs/FORTSCHRITT.md` 9.2): `shop_buy`, `shop_sell`,
+## `consume`, `gym`. Ausgelagert aus [GameSession] (Dateigrenze, Muster wie [StrikeCommand]).
+## Ereignisse kommen als [Typ, Nutzlast] in [param events] zurück; die Partie meldet sie danach.
+##
+## Prüfungen im Host: Vorgänger, Geld, Inventargrenze ([ShopCatalog]); Inventar und Stehen
+## ([Character]); Gym-Abo und freies Gerät. Der Abstand zum Tresen bzw. zum Gerät wird erst
+## mit der Händler-Bude und der Gym-Halle in der Welt geprüft (Teil B3/B4); bis dahin kauft
+## die provisorische Shop-Liste im Tab-Menü aus der Ferne. Der Verkauf der Ladung (`shop_sell`)
+## prüft den Abstand zum Händler schon jetzt (wie `hand_drop` am Händler).
+
+
+static func run(
+	s: GameSession,
+	type: String,
+	cmd: Dictionary,
+	p: PlayerState,
+	r: CommandResult,
+	events: Array[Array]
+) -> void:
+	var state: GameState = s.state
+	var defs: Defs = s.defs
+	if s.is_finished():
+		r.reason = CommandResult.FINISHED
+		return
+	match type:
+		GameCommand.SHOP_BUY:
+			var item: String = GameCommand.arg_str(cmd, "item")
+			var qty: int = clampi(GameCommand.arg_int(cmd, "qty", 1), 1, ShopCatalog.MAX_QTY)
+			var cost: float = state.capital
+			r.reason = ShopCatalog.buy(defs, state, p, item, qty)
+			if r.reason == "":
+				Fleet.ensure_instances(defs, state)
+				var what: String = ShopCatalog.category(defs, item) + ":" + item
+				r.data = {"what": what, "amount": qty, "cost": cost - state.capital}
+				events.append([GameEvent.PURCHASED, {"player": p.id, "what": what, "amount": qty}])
+		GameCommand.SHOP_SELL:
+			var sell: Dictionary = GameCommand.hand_drop(HandLogs.WHERE_TRADER)
+			r.reason = HandLogCommands.run(
+				defs, s.eco, s.concession(), state, GameCommand.HAND_DROP, sell, p, r.data
+			)
+			if r.reason == "":
+				events.append([GameEvent.HAND_LOGS, r.data.merged({"player": p.id})])
+		GameCommand.CONSUME:
+			var item: String = GameCommand.arg_str(cmd, "item")
+			var standing: bool = state.sim_tick > p.move_tick + Character.MOVE_TICKS
+			r.reason = Character.consume(defs, state, p, item, standing)
+			if r.reason == "":
+				events.append(
+					[GameEvent.CHARACTER, {"player": p.id, "what": "consume", "item": item}]
+				)
+		GameCommand.GYM:
+			var device: String = GameCommand.arg_str(cmd, "device")
+			var on: bool = GameCommand.arg_bool(cmd, "on")
+			r.reason = Character.set_gym(defs, state, p, device, on)
+			if r.reason == "":
+				var what: String = "gym" if on else "gym_stop"
+				events.append([GameEvent.CHARACTER, {"player": p.id, "what": what, "item": device}])
+	r.ok = r.reason == ""

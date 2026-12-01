@@ -37,6 +37,10 @@ const PICK_HANDS: int = 2
 const WALL_RADIUS: float = 260.0
 ## Hindernisse (Stämme) um gehende Figuren alle … s neu.
 const OBSTACLE_REFRESH: float = 0.3
+## Startraster der Fahrzeuge: Spalten, Abstand der Spalten und Reihen (m).
+const VEHICLE_COLS: int = 5
+const VEHICLE_COL_M: float = 12.0
+const VEHICLE_ROW_M: float = 18.0
 const OBSTACLE_RADIUS: float = 3.5
 ## Drohnen: so viele als animierte Szene (die nächsten), Flughöhe über der Krone (m).
 const DRONE_SCENES: int = 8
@@ -887,7 +891,27 @@ func _new_member(u: CrewPlan.Unit) -> Member:
 func _spawn_point(u: CrewPlan.Unit) -> Vector2:
 	if sites.is_empty():
 		return _player_w
+	if CrewSpacing.SHAPES.has(u.kind):
+		return _vehicle_slot(u)
 	return _site_point(u, 4.0 + float(u.index % 4) * 2.0)
+
+
+## Fahrzeuge starten in einem gemeinsamen Raster hinter der Front (Reihen entlang der Front-
+## Normalen, Spalten seitlich), damit viele lange Fahrzeuge nicht im Haufen verklemmen (B2:
+## drei Einsatzstellen liegen enger beieinander als ein Fahrzeug-Raster je Stelle breit wäre).
+func _vehicle_slot(u: CrewPlan.Unit) -> Vector2:
+	var rank: int = 0
+	for o: CrewPlan.Unit in units:
+		if CrewSpacing.SHAPES.has(o.kind) and o.id() < u.id():
+			rank += 1
+	var c: Vector2 = Vector2.ZERO
+	for st: Vector2 in sites:
+		c += st / float(sites.size())
+	var dir: Vector2 = c.normalized() if c.length() > 1.0 else Vector2(0.0, -1.0)
+	var col: int = rank % VEHICLE_COLS
+	var back: float = 8.0 + floorf(float(rank) / float(VEHICLE_COLS)) * VEHICLE_ROW_M
+	var side: float = (float(col) - float(VEHICLE_COLS - 1) * 0.5) * VEHICLE_COL_M
+	return c - dir * back + dir.orthogonal() * side
 
 
 func _site_point(u: CrewPlan.Unit, back: float) -> Vector2:

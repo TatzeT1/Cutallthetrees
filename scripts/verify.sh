@@ -17,7 +17,18 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# Windows (Git Bash, lokaler PC des Users, ab 2026-12-01): kein Xvfb, Screenshots laufen in einem
+# echten Fenster auf der GPU; user:// liegt unter %APPDATA% statt XDG_DATA_HOME.
+IS_WINDOWS=0
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;; esac
+if [[ -z "${GODOT:-}" && $IS_WINDOWS -eq 1 ]] && ! command -v godot >/dev/null; then
+  for _g in "${LOCALAPPDATA:-}/Programs/Godot/Godot_v4.7.2-stable_win64_console.exe" "$ROOT/.godot_bin/Godot_v4.7.2-stable_win64_console.exe"; do
+    [[ -f "$_g" ]] && { GODOT="$_g"; break; }
+  done
+fi
 GODOT="${GODOT:-godot}"
+if [[ $IS_WINDOWS -eq 1 ]]; then DISPLAY_RUN=(); else DISPLAY_RUN=(xvfb-run -a -s "-screen 0 1920x1080x24"); fi
+have_display() { [[ $IS_WINDOWS -eq 1 ]] || command -v xvfb-run >/dev/null; }
 STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
 VERIFY_FULL="${VERIFY_FULL:-0}"
 SHOTS="${SHOTS:-}"
@@ -118,7 +129,7 @@ run_bg() {
   local name="$1" log="$2"; shift 3
   local xdg="$ROOT/build/tmp/xdg_${#BG_PIDS[@]}"
   rm -rf "$xdg"; mkdir -p "$xdg"
-  ( XDG_DATA_HOME="$xdg" timeout --kill-after=10 "$STEP_TIMEOUT" "$@" >"$log" 2>&1
+  ( export XDG_DATA_HOME="$xdg"; [[ $IS_WINDOWS -eq 1 ]] && export APPDATA="$(cygpath -w "$xdg")"; timeout --kill-after=10 "$STEP_TIMEOUT" "$@" >"$log" 2>&1
     code=$?; [[ $code -eq 124 ]] && echo "TIMEOUT nach ${STEP_TIMEOUT}s" >>"$log"; exit $code ) &
   BG_NAMES+=("$name"); BG_LOGS+=("$log"); BG_PIDS+=($!)
 }
@@ -213,15 +224,15 @@ if [[ $NO_SHOTS -eq 1 ]]; then
   record "7 Screenshots (--no-screenshots)" SKIP
 elif [[ "$VERIFY_FULL" != "1" && -z "$SHOTS" ]]; then
   record "7 Screenshots (Standardlauf; SHOTS=... oder VERIFY_FULL=1)" SKIP
-elif ! command -v xvfb-run >/dev/null; then
+elif ! have_display; then
   record "7 Screenshots (xvfb-run fehlt)" FAIL
 else
   [[ -z "$SHOTS" ]] && rm -f "$SHOT_DIR"/*.png
   # Startbild (neues Spiel) nur DE 1280x720; das HUD in allen Größen/Sprachen zeigt hud_zu_fuss.
   SHOT_ARGS=(--scene=res://scenes/main.tscn --out="$SHOT_DIR/main" --sizes=1280x720 --locales=de)
-  export LIBGL_ALWAYS_SOFTWARE=1
+  [[ $IS_WINDOWS -eq 1 ]] || export LIBGL_ALWAYS_SOFTWARE=1
   run_step "7 Screenshots" "$LOG_DIR/7_shots.log" -- \
-    xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
+    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots.log" | sed 's/^/    /'
   if [[ -f tools/screenshot_suite.sh ]]; then
     # shellcheck disable=SC1091
@@ -254,12 +265,12 @@ elif [[ -f "$SPIKE/project.godot" ]]; then
   rm -f "$SHOT_DIR"/spike_*.png
   if [[ $NO_SHOTS -eq 1 ]]; then
     record "8d Spike: Screenshots (--no-screenshots)" SKIP
-  elif ! command -v xvfb-run >/dev/null; then
+  elif ! have_display; then
     record "8d Spike: Screenshots (xvfb-run fehlt)" FAIL
   else
-    export LIBGL_ALWAYS_SOFTWARE=1
+    [[ $IS_WINDOWS -eq 1 ]] || export LIBGL_ALWAYS_SOFTWARE=1
     run_step "8d Spike: Screenshots + Picking" "$LOG_DIR/8d_spike_shots.log" -- \
-      xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path "$SPIKE" --rendering-driver opengl3 --audio-driver Dummy -- \
+      "${DISPLAY_RUN[@]}" "$GODOT" --path "$SPIKE" --rendering-driver opengl3 --audio-driver Dummy -- \
       --shots="$ROOT/$SHOT_DIR/spike_" --bench-seconds=0.3 --out="$SPIKE_OUT/xvfb"
     grep -E '^(SCREENSHOT|SPIKE_PICK)' "$LOG_DIR/8d_spike_shots.log" | sed "s|$ROOT/||; s/^/    /"
   fi

@@ -1,26 +1,22 @@
 class_name HandLogView
 extends Node3D
-## Handholz in der Welt (M5.7 Holzwirtschaft Teil 2, [HandLogs]): liegende Stämme am Stumpf als
-## ein MultiMesh (höchstens `world_cap` = 200 Instanzen, ein Draw-Call), der Händlerstand
-## (`assets/models/yard/trader_stand.glb`) mit Waage-Animation „weigh“ beim Verkauf und die
-## Träger des Abholservices (Belegschaft-Figuren mit Stamm), die liegende Stämme holen.
+## Handholz in der Welt (M5.7 Holzwirtschaft Teil 2, M5.8 B2): die Hand-Polter ([LogPiles]) als
+## einfache Stapel in einem MultiMesh (höchstens [constant SHOWN_PER_PILE] Stämme je Polter, ein
+## Draw-Call; die richtige Polter-Darstellung folgt in B5) und der Händlerstand
+## (`assets/models/yard/trader_stand.glb`) mit Waage-Animation „weigh“ beim Verkauf.
 ##
 ## Liest den Spielstand nur ([method sync]); Kinder tragen Weltkoordinaten relativ zum
 ## Weltursprung, der Wurzelknoten folgt dem gleitenden Render-Ursprung ([method shift_origin]).
 
 const LOG_MODEL: String = "res://assets/models/goods/good_log.glb"
 const TRADER_MODEL: String = "res://assets/models/yard/trader_stand.glb"
-## Träger des Abholservices: höchstens so viele Figuren, Laufweg zum Stamm höchstens so weit
-## (m), Rückweg mit Stamm (s), Sichtweite (m).
-const MAX_CARRIERS: int = 4
-const CARRIER_WALK_M: float = 14.0
-const CARRIER_RETURN_S: float = 6.0
-const CARRIER_RANGE: float = 90.0
 ## Grundriss des Händlerstands (m, halbe Breite/Tiefe) für die Kollision; Waage-Dauer (s).
 const STAND_HALF: Vector2 = Vector2(1.5, 1.0)
-## Liegender Stamm: Abstand der Mitte vom Stumpf (m), Grundwert plus Anteil der Größe.
-const LAY_GAP: float = 0.35
-const LAY_PER_SIZE: float = 0.25
+## Stapel (Platzhalter bis B5): sichtbare Stämme je Polter, Stämme je Lage, Abstand (m).
+const SHOWN_PER_PILE: int = 12
+const PER_LAYER: int = 4
+const PILE_STEP_M: float = 0.55
+const PILE_LAYER_M: float = 0.4
 ## Halbe Höhe (m) des Stands für den Blickstrahl.
 const STAND_HALF_H: float = 1.5
 
@@ -38,16 +34,6 @@ var sales: int = 0
 
 var _logs: MultiMeshInstance3D = null
 var _scale_log: MeshInstance3D = null
-var _carriers: Array[Node3D] = []
-## Rückwege: [Startzeit (s), von (Welt x/z), Figur-Index].
-var _returns: Array[Array] = []
-## Zuletzt gezeigte Stämme (Schlüssel x_cm/z_cm) für die Rückwege.
-var _last_keys: Dictionary[int, Vector2] = {}
-var _clock: float = 0.0
-var _tick_clock: float = 0.0
-var _last_tick: int = -1
-var _state: GameState = null
-var _player_world: Vector2 = Vector2.ZERO
 
 
 ## Gemeinsames Stamm-Mesh (Toon-Materialien, liegt längs Z, Fuß auf y = 0).
@@ -67,8 +53,10 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = log_mesh()
-	var cap: int = defs.hand_logs.world_cap if defs != null and defs.hand_logs.enabled else 0
-	mm.instance_count = maxi(cap, 1)
+	var piles: int = (
+		defs.progress.haulers.max_piles if defs != null and defs.hand_logs.enabled else 0
+	)
+	mm.instance_count = maxi(piles * SHOWN_PER_PILE, 1)
 	mm.visible_instance_count = 0
 	_logs.multimesh = mm
 	add_child(_logs)
@@ -103,36 +91,31 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	_place_root()
 
 
-## Überträgt die liegenden Stämme und den Abholservice aus [param state]; [param player] =
-## Weltlage des eigenen Spielers (Sichtweite der Träger).
-func sync(state: GameState, conc: Concession, player: Vector2) -> void:
-	_state = state
-	_player_world = player
+## Überträgt die Hand-Polter aus [param state] (Stapel aus höchstens [constant SHOWN_PER_PILE]
+## Stämmen). [param conc] gibt die Stammgrößen vor; [param _player] = Weltlage des eigenen Spielers
+## (Teil B5).
+func sync(state: GameState, conc: Concession, _player: Vector2) -> void:
 	if _logs == null or defs == null or not defs.hand_logs.enabled:
 		return
 	var mm: MultiMesh = _logs.multimesh
-	var w: Array[HandLogs.Log] = state.hand_logs.world
-	var n: int = mini(w.size(), mm.instance_count)
-	var keys: Dictionary[int, Vector2] = {}
-	for i: int in n:
-		var l: HandLogs.Log = w[i]
-		var s: float = log_size(conc, l.code)
-		var p: Vector2 = lay_pos(l.pos(), s)
-		var b: Basis = Basis(Vector3.UP, log_yaw(l.pos())).scaled(Vector3.ONE * s)
-		mm.set_instance_transform(i, Transform3D(b, Vector3(p.x, _y(p.x, p.y), p.y)))
-		keys[l.x_cm * 1000003 + l.z_cm] = l.pos()
+	var n: int = 0
+	for e: Array in state.progress.piles.hand_piles:
+		var codes: Array = e[4]
+		var pos: Vector2 = LogCommands.pile_pos_of(e)
+		var yaw: float = log_yaw(pos)
+		var along: Vector2 = Vector2(cos(yaw), -sin(yaw))
+		var across: Vector2 = Vector2(along.y, -along.x)
+		for i: int in mini(codes.size(), SHOWN_PER_PILE):
+			if n >= mm.instance_count:
+				break
+			var size: float = log_size(conc, codes[i] as int)
+			var col: float = float(i % PER_LAYER) - (PER_LAYER - 1) * 0.5
+			var p: Vector2 = pos + across * (col * PILE_STEP_M)
+			var y: float = _y(p.x, p.y) + floorf(float(i) / PER_LAYER) * PILE_LAYER_M
+			var b: Basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size)
+			mm.set_instance_transform(n, Transform3D(b, Vector3(p.x, y, p.y)))
+			n += 1
 	mm.visible_instance_count = n
-	# Vom Abholservice geholte Stämme: ein Träger läuft mit dem Stamm zum Händler zurück.
-	if state.sim_tick != _last_tick:
-		var service: bool = state.hand_logs.collected > 0 or _any_due(w)
-		for k: int in _last_keys:
-			if not keys.has(k) and service and _returns.size() < MAX_CARRIERS:
-				var from: Vector2 = _last_keys[k]
-				if from.distance_to(player) <= CARRIER_RANGE:
-					_returns.append([_clock, from])
-		_last_tick = state.sim_tick
-		_tick_clock = 0.0
-	_last_keys = keys
 
 
 ## Größe eines liegenden Stamms mit Code [param code] (nach dem Gewicht seiner Baumklasse).
@@ -146,13 +129,6 @@ static func log_size(conc: Concession, code: int) -> float:
 ## Drehung (rad) eines liegenden Stamms am Ort [param p] (fest aus dem Ort, je Zentimeter).
 static func log_yaw(p: Vector2) -> float:
 	return float(posmod(roundi(p.x * 100.0) * 7919 + roundi(p.y * 100.0) * 104729, 6283)) * 0.001
-
-
-## Wo der Stamm vom Ort [param p] (Stumpf) sichtbar liegt: quer neben dem Stumpf statt darin
-## (Playtest-Runde 2: der Stamm steckte im Stumpf); [param size] = [method log_size].
-static func lay_pos(p: Vector2, size: float) -> Vector2:
-	var yaw: float = log_yaw(p)
-	return p + Vector2(cos(yaw), -sin(yaw)) * (LAY_GAP + LAY_PER_SIZE * size)
 
 
 ## Zahl der sichtbaren liegenden Stämme (Tests).
@@ -229,88 +205,8 @@ func trader_walls() -> PackedFloat32Array:
 	return out
 
 
-## Zahl der sichtbaren Träger (Tests).
-func carriers_visible() -> int:
-	var n: int = 0
-	for c: Node3D in _carriers:
-		if c.visible:
-			n += 1
-	return n
-
-
 func shift_origin(_delta: Vector3) -> void:
 	_place_root()
-
-
-func _process(delta: float) -> void:
-	_clock += delta
-	_tick_clock += delta
-	if _state == null or defs == null or not defs.hand_logs.enabled:
-		return
-	_update_carriers(delta)
-
-
-## Träger: zu den nächsten eingeplanten Stämmen (Weg in der Liegezeit) und mit Stamm zurück.
-func _update_carriers(delta: float) -> void:
-	var jobs: Array[Array] = []  # [Ort, Ziel, mit Stamm]
-	var linger: float = float(HandLogs.linger_ticks(defs))
-	var now: float = float(_state.sim_tick) + _tick_clock / Simulation.TICK_DT
-	for l: HandLogs.Log in _state.hand_logs.world:
-		if jobs.size() >= MAX_CARRIERS:
-			break
-		if l.due <= 0:
-			continue
-		var target: Vector2 = l.pos()
-		if target.distance_to(_player_world) > CARRIER_RANGE:
-			continue
-		var u: float = clampf(1.0 - (float(l.due) - now) / maxf(linger, 1.0), 0.0, 1.0)
-		var dir: Vector2 = (trader_at - target).limit_length(CARRIER_WALK_M)
-		var start: Vector2 = target + dir
-		jobs.append([start.lerp(target, smoothstep(0.0, 1.0, u)), target, false])
-	var kept: Array[Array] = []
-	for r: Array in _returns:
-		var t: float = (_clock - (r[0] as float)) / CARRIER_RETURN_S
-		if t >= 1.0:
-			continue
-		kept.append(r)
-		if jobs.size() < MAX_CARRIERS:
-			var from: Vector2 = r[1]
-			var to: Vector2 = from + (trader_at - from).limit_length(CARRIER_WALK_M)
-			jobs.append([from.lerp(to, t), to, true])
-	_returns = kept
-	while _carriers.size() < jobs.size():
-		var fig: Node3D = CrewFigures.human(CrewPlan.Kind.CARRIER, _carriers.size())
-		if fig == null:
-			break
-		fig.name = "Carrier%d" % _carriers.size()
-		add_child(fig)
-		_carriers.append(fig)
-	for i: int in _carriers.size():
-		var fig: Node3D = _carriers[i]
-		fig.visible = i < jobs.size()
-		if not fig.visible:
-			continue
-		var at: Vector2 = jobs[i][0]
-		var to: Vector2 = jobs[i][1]
-		var carrying: bool = jobs[i][2]
-		var prev: Vector3 = fig.position
-		fig.position = Vector3(at.x, _y(at.x, at.y), at.y)
-		var d: Vector2 = to - at
-		if d.length() > 0.05:
-			fig.rotation.y = atan2(d.x, d.y)
-		var moving: bool = prev.distance_to(fig.position) > delta * 0.2
-		var lg: Node3D = fig.find_child("CarriedLog", true, false) as Node3D
-		if lg != null:
-			lg.visible = carrying
-		CrewFigures.play(fig, "Walk_Carry" if carrying else ("Walk" if moving else "Idle"))
-		CrewFigures.advance(fig, delta)
-
-
-func _any_due(w: Array[HandLogs.Log]) -> bool:
-	for l: HandLogs.Log in w:
-		if l.due > 0:
-			return true
-	return false
 
 
 func _on_anim_finished(anim: StringName) -> void:

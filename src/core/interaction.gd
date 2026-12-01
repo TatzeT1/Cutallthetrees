@@ -3,14 +3,15 @@ extends RefCounted
 ## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; User-Feedback 2026-11-30:
 ## „Kontext-Buttons beim Anschauen, Übergabe statt Verschwinden“). Reine Logik ohne Nodes.
 ##
-## Die Welt sucht entlang des Blickstrahls Kandidaten ([Target]: Baum, Umweltprüfer, liegender
-## Stamm, Händlerstand, eigenes Fahrzeug, Werks-Maschine, Gebäude) und misst den Abstand auf dem
+## Die Welt sucht entlang des Blickstrahls Kandidaten ([Target]: Baum, Umweltprüfer, Hand-Polter,
+## Händlerstand, eigenes Fahrzeug, Werks-Maschine, Gebäude) und misst den Abstand auf dem
 ## Strahl ([method ray_box], [method ray_sphere]). [method nearest] nimmt den nächsten Treffer,
 ## [method resolve] macht daraus den Tasten-Hinweis neben dem Fadenkreuz ([Prompt]: „Linksklick –
-## Fällen“, „E – Aufheben“, „E – Stämme verkaufen (3 × … $)“, „E – Einsteigen“, „E – Umladen“)
-## und [method command] den Befehl für [method GameSession.apply]. Halten von E hebt weitere
-## Stämme auf ([method hold_command]). Einsteigen ist kein Spielstand-Befehl allein (die Welt baut
-## dabei das Fahrzeug auf); es läuft weiter über die Fuhrpark-Steuerung.
+## Fällen“, „E – Aus dem Polter nehmen“, „E – Stämme verkaufen (3 × … $)“, „E – Einsteigen“,
+## „E – Umladen“) und [method command] den Befehl für [method GameSession.apply]. Halten von E
+## nimmt weitere Stämme aus dem Polter ([method hold_command]). Einsteigen ist kein
+## Spielstand-Befehl allein (die Welt baut dabei das Fahrzeug auf); es läuft weiter über die
+## Fuhrpark-Steuerung.
 
 enum Kind { NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING }
 enum Action { NONE, FELL, BRIBE, PICKUP, CARRY_FULL, SELL, TRADER_EMPTY, LOAD_TRUCK, BOARD, INFO }
@@ -18,15 +19,15 @@ enum Action { NONE, FELL, BRIBE, PICKUP, CARRY_FULL, SELL, TRADER_EMPTY, LOAD_TR
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
 const CAP_LMB: String = "LMB"
 const CAP_E: String = "E"
-## Reichweite der Taste E auf dem Blickstrahl ab Auge (m): Stamm, Händlerstand, Fahrzeug; dazu,
+## Reichweite der Taste E auf dem Blickstrahl ab Auge (m): Polter, Händlerstand, Fahrzeug; dazu,
 ## wie weit Namen von Maschinen und Gebäuden noch angezeigt werden.
 const REACH_LOG: float = 3.6
 const REACH_TRADER: float = 6.0
 const REACH_VEHICLE: float = 5.5
 const REACH_INFO: float = 9.0
-## Ein liegender Stamm gilt für den Blick als Kugel: Mitte so hoch über dem Boden, Radius (m).
-const LOG_LIFT: float = 0.22
-const LOG_RADIUS: float = 0.6
+## Ein Hand-Polter gilt für den Blick als Kugel: Mitte so hoch über dem Boden, Radius (m).
+const LOG_LIFT: float = 0.5
+const LOG_RADIUS: float = 1.3
 ## Halten von E: erster Wiederholschritt nach, dann alle (s).
 const HOLD_DELAY_S: float = 0.35
 const HOLD_PERIOD_S: float = 0.2
@@ -52,13 +53,13 @@ const BUILDING_KEYS: Dictionary[String, String] = {
 class Target:
 	extends RefCounted
 	var kind: Kind = Kind.NONE
-	## Fahrzeug-Modell, Bauteil-Typ oder Gebäude-Knoten.
+	## Fahrzeug-Modell, Bauteil-Typ, Gebäude-Knoten oder Polter-ID (als Text).
 	var id: String = ""
 	## Name-Key (Fahrzeug, Maschine, Gebäude).
 	var name_key: String = ""
 	## Abstand auf dem Blickstrahl (m).
 	var distance: float = INF
-	## Ort (Weltmeter x, z), z. B. der angeschaute Stamm.
+	## Ort (Weltmeter x, z), z. B. der angeschaute Polter.
 	var at: Vector2 = Vector2.ZERO
 	## Zustands-Key einer Maschine ("" = keiner).
 	var status_key: String = ""
@@ -191,10 +192,10 @@ static func machine_status_key(status: int) -> String:
 	return ""
 
 
-## Horizontale Reichweite (m) vom Spieler bis zu einem Stamm, den E aufheben darf (etwas enger als
-## die Prüfung im Befehl, damit kein Befehl scheitert).
+## Horizontale Reichweite (m) vom Spieler bis zu einem Polter, aus dem E nehmen darf (etwas enger
+## als die Prüfung im Befehl, damit kein Befehl scheitert).
 static func log_reach(defs: Defs) -> float:
-	return defs.hand_logs.pickup_radius + HandLogs.SLACK_M * 0.5
+	return LogCommands.pile_reach(defs) + HandLogs.SLACK_M * 0.5
 
 
 ## Der Hinweis zum Kandidaten [param t] für Spieler [param p] (zu Fuß; im Fahrzeug gibt es keinen,
@@ -222,14 +223,14 @@ static func resolve(
 			if not h.enabled:
 				return out
 			var m: Economy.Modifiers = eco.modifiers(state)
-			var cap: int = HandLogCommands.capacity(defs, m)
+			var cap: int = HandLogCommands.capacity(defs, m, state, p)
 			out.capacity = cap
 			out.count = p.logs.size()
 			if p.logs.size() >= cap:
 				return _with(out, Action.CARRY_FULL, "", "INTERACT_CARRY_FULL")
-			var near: int = _logs_near(state, p.x, p.z, h.pickup_radius)
-			out.more = clampi(mini(near, cap - p.logs.size()) - 1, 0, 99)
-			return _with(out, Action.PICKUP, CAP_E, "INTERACT_PICKUP")
+			var in_pile: int = LogCommands.pile_size(state.progress.piles, int(t.id))
+			out.more = clampi(mini(in_pile, cap - p.logs.size()) - 1, 0, 99)
+			return _with(out, Action.PICKUP, CAP_E, "INTERACT_PILE_TAKE")
 		Kind.TRADER:
 			var pay: HandLogs.Payout = HandLogCommands.sale_preview(defs, eco, conc, state, p)
 			out.name_key = "TRADER_NAME"
@@ -260,7 +261,7 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 		return {}
 	match pr.action:
 		Action.PICKUP:
-			return GameCommand.hand_pickup(1, t.at.x, t.at.y)
+			return GameCommand.pile_take(int(t.id) if t.id.is_valid_int() else -1, 1)
 		Action.SELL:
 			return GameCommand.hand_drop(HandLogs.WHERE_TRADER)
 		Action.LOAD_TRUCK:
@@ -268,17 +269,18 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 	return {}
 
 
-## Halten von E: nächster Stamm am Spieler (einer je Schritt) oder leer, wenn die Trage voll ist
-## bzw. keiner mehr in Reichweite liegt.
+## Halten von E: nächster Stamm aus dem nächsten Polter (einer je Schritt) oder leer, wenn die
+## Trage voll ist bzw. kein Polter mehr in Reichweite liegt.
 static func hold_command(defs: Defs, eco: Economy, state: GameState, p: PlayerState) -> Dictionary:
 	if not defs.hand_logs.enabled or p == null or p.vehicle != "":
 		return {}
 	var m: Economy.Modifiers = eco.modifiers(state)
-	if p.logs.size() >= HandLogCommands.capacity(defs, m):
+	if p.logs.size() >= HandLogCommands.capacity(defs, m, state, p):
 		return {}
-	if not state.hand_logs.has_near(p.x, p.z, defs.hand_logs.pickup_radius):
+	var at: Vector2 = Vector2(p.x, p.z)
+	if LogCommands.nearest_pile(state.progress.piles, at, log_reach(defs)) < 0:
 		return {}
-	return GameCommand.hand_pickup(1)
+	return GameCommand.pile_take(-1, 1)
 
 
 static func _vehicle(
@@ -301,15 +303,6 @@ static func _vehicle(
 			out.count = mini(room, p.logs.size())
 			return _with(out, Action.LOAD_TRUCK, CAP_E, "INTERACT_LOAD_TRUCK")
 	return _with(out, Action.BOARD, CAP_E, "INTERACT_BOARD")
-
-
-static func _logs_near(state: GameState, x: float, z: float, r: float) -> int:
-	var n: int = 0
-	var at: Vector2 = Vector2(x, z)
-	for l: HandLogs.Log in state.hand_logs.world:
-		if l.pos().distance_squared_to(at) <= r * r:
-			n += 1
-	return n
 
 
 static func _with(out: Prompt, action: Action, cap: String, key: String) -> Prompt:

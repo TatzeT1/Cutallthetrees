@@ -633,7 +633,7 @@ func _update_compass() -> void:
 	targets[HudModel.MARK_FRONT] = CompassMath.front_point(player, rho)
 	var me: PlayerState = st.player(GameManager.local_player())
 	if me != null and GameManager.defs.hand_logs.enabled:
-		var service: bool = GameManager.session.eco.modifiers(st).log_service
+		var service: bool = _has_carriers(st)
 		if HudModel.trader_marker_wanted(me.logs.size(), me.truck_logs.size(), service):
 			targets[HudModel.MARK_TRADER] = GameManager.defs.hand_logs.trader
 	if world.inspector.visible:
@@ -691,8 +691,16 @@ func _on_wood_felled(world_pos: Vector3, fm: float, class_key: String) -> void:
 	floating.spawn(world_pos, tr("WOOD_FELLED") % [fmt.number(fm), label], ICON_TREE, COLOR_EVENT)
 
 
+## Abholer angeheuert (nur dann ist Selbst-Tragen freiwillig, `docs/FORTSCHRITT.md` 6).
+func _has_carriers(st: GameState) -> bool:
+	for n: Variant in st.progress.piles.crews.values():
+		if (n as int) > 0:
+			return true
+	return false
+
+
 ## Handholz (M5.7 Teil 2): Verkauf zeigt den Erlös über dem Händlerstand, Aufheben die Zahl der
-## Stämme, Überlauf an den Subunternehmer einen kurzen Hinweis.
+## Stämme.
 func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector3) -> void:
 	var fmt: NumberFormat = GameManager.number_format
 	match what:
@@ -702,8 +710,6 @@ func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector
 			floating.spawn(world_pos, tr("LOGS_PICKED_UP") % count, ICON_TREE, COLOR_EVENT)
 		"truck":
 			hud.flash_hint("HINT_LOGS_TRUCK")
-		"overflow":
-			hud.flash_hint("HINT_LOGS_OVERFLOW")
 	hud.refresh_carry()
 
 

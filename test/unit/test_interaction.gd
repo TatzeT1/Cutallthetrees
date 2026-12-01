@@ -1,6 +1,6 @@
 extends GutTest
 ## Playtest-Runde 2, Paket A, Teil 3: Interaktion per Blick und Taste ([Interaction]), Aufheben
-## per E (`hand_pickup` mit Ziel und Anzahl), Verkaufs-Vorschau, Zeitplan der sichtbaren Übergabe
+## per E (`pile_take` mit Polter und Anzahl), Verkaufs-Vorschau, Zeitplan der sichtbaren Übergabe
 ## ([SaleHandover]) und die Einstellung „Automatisch aufheben“ ([PlaySettings]).
 
 var defs: Defs
@@ -10,19 +10,28 @@ func before_all() -> void:
 	defs = Defs.load_file()
 
 
-func _session(service: bool = false) -> GameSession:
+func _session() -> GameSession:
 	var st: GameState = GameState.new_game(defs)
 	st.capital = 1000.0
-	if service:
-		st.upgrades["log_pickup"] = true
 	return GameSession.new(defs, st, 5)
 
 
-func _place(s: GameSession, x: float, z: float, n: int = 1, cls: int = 1) -> void:
+## Legt [param n] Stämme der Klasse [param cls] in einen Polter der Art [param art] bei (x, z);
+## gibt die Polter-ID zurück (Polter verschiedener Art verschmelzen nicht).
+func _place(
+	s: GameSession, x: float, z: float, n: int = 1, cls: int = 1, art: String = LogPiles.ART_HAND
+) -> int:
+	var id: int = -1
 	for i: int in n:
-		s.state.hand_logs.place(
-			defs, s.concession(), x + 0.05 * i, z, HandLogs.code(cls, false), 1.0, false
+		id = s.state.progress.piles.add_hand_log(
+			HandLogs.code(cls, false),
+			HandLogs.to_cm(x + 0.05 * i),
+			HandLogs.to_cm(z),
+			art,
+			s.state.sim_tick,
+			defs.progress.haulers
 		)
+	return id
 
 
 func _resolve(s: GameSession, t: Interaction.Target, near: String = "") -> Interaction.Prompt:
@@ -92,9 +101,10 @@ func test_tree_and_inspector_prompts() -> void:
 
 func test_log_prompt_pickup_hold_more_and_full() -> void:
 	var s: GameSession = _session()
-	_place(s, 60.0, 0.0, 4)
+	var pile: int = _place(s, 60.0, 0.0, 4)
 	assert_true(s.apply(GameCommand.teleport(60.5, 0.0, 0.0)).ok)
 	var t: Interaction.Target = Interaction.Target.of(Interaction.Kind.LOG, 2.0, Vector2(60.1, 0.0))
+	t.id = str(pile)
 	var p: Interaction.Prompt = _resolve(s, t)
 	assert_eq(p.action, Interaction.Action.PICKUP)
 	assert_eq(p.cap, Interaction.CAP_E)
@@ -103,7 +113,7 @@ func test_log_prompt_pickup_hold_more_and_full() -> void:
 	assert_eq(GameCommand.check(cmd), "")
 	assert_true(s.apply(cmd).ok)
 	assert_eq(s.state.host().logs.size(), 1, "E nimmt genau einen Stamm")
-	assert_eq(s.state.hand_logs.world.size(), 3)
+	assert_eq(s.state.progress.piles.hand_count(), 3)
 	# Halten: weitere, einer je Schritt, bis die Trage voll ist.
 	for i: int in 2:
 		var hold: Dictionary = Interaction.hold_command(defs, s.eco, s.state, s.state.host())
@@ -117,53 +127,62 @@ func test_log_prompt_pickup_hold_more_and_full() -> void:
 	assert_eq([full.count, full.capacity], [3, 3])
 
 
-func test_pickup_takes_the_aimed_log() -> void:
+func test_pickup_takes_from_the_aimed_pile() -> void:
 	var s: GameSession = _session()
 	_place(s, 60.0, 0.0, 1, 0)
-	_place(s, 61.6, 0.0, 1, 2)
+	var aimed: int = _place(s, 61.6, 0.0, 1, 2, LogPiles.ART_PLANTATION)
+	var far: int = _place(s, 95.0, 0.0, 1, 3, LogPiles.ART_PLANTATION)
 	assert_true(s.apply(GameCommand.teleport(60.8, 0.0, 0.0)).ok)
-	assert_true(s.apply(GameCommand.hand_pickup(1, 61.6, 0.0)).ok)
+	assert_true(s.apply(GameCommand.pile_take(aimed, 1)).ok)
 	assert_eq(HandLogs.cls_of(s.state.host().logs[0]), 2, "der angeschaute, nicht der nächste")
-	assert_eq(s.state.hand_logs.world.size(), 1)
-	var far: CommandResult = s.apply(GameCommand.hand_pickup(1, 70.0, 0.0))
-	assert_eq(far.reason, HandLogs.TOO_FAR, "angeschaut, aber außer Reichweite des Spielers")
+	assert_eq(s.state.progress.piles.hand_count(), 2)
+	var res: CommandResult = s.apply(GameCommand.pile_take(far, 1))
+	assert_eq(res.reason, HandLogs.TOO_FAR, "angeschaut, aber außer Reichweite des Spielers")
+	assert_eq(s.apply(GameCommand.pile_take(999, 1)).reason, HandLogs.NOTHING, "unbekannter Polter")
 
 
-## Blickpunkt knapp in Reichweite, der nächste Stamm daran knapp außerhalb: Der Befehl nimmt
-## nichts (Reichweite gilt für den Stamm selbst, nicht für den Blickpunkt plus Zielradius).
-func test_aimed_pickup_checks_reach_of_the_log_itself() -> void:
+## Der Polter liegt knapp außerhalb der Reichweite: nichts wird genommen; knapp innerhalb geht es.
+func test_pile_pickup_checks_reach_of_the_pile_itself() -> void:
 	var s: GameSession = _session()
-	var reach: float = defs.hand_logs.pickup_radius + HandLogs.SLACK_M
-	_place(s, 60.0 + reach + 0.7, 0.0, 1, 2)
+	var reach: float = LogCommands.pile_reach(defs) + HandLogs.SLACK_M
+	var out: int = _place(s, 60.0 + reach + 0.3, 0.0, 1, 2)
 	assert_true(s.apply(GameCommand.teleport(60.0, 0.0, 0.0)).ok)
-	var res: CommandResult = s.apply(GameCommand.hand_pickup(1, 60.0 + reach - 0.1, 0.0))
-	assert_eq(res.reason, HandLogs.TOO_FAR, "Stamm außer Reichweite des Spielers")
-	assert_eq(s.state.hand_logs.world.size(), 1, "bleibt liegen")
+	assert_eq(s.apply(GameCommand.pile_take(out, 1)).reason, HandLogs.TOO_FAR)
+	assert_eq(
+		s.apply(GameCommand.pile_take(-1, 1)).reason, HandLogs.NOTHING, "keiner in Reichweite"
+	)
+	assert_eq(s.state.progress.piles.hand_count(), 1, "bleibt liegen")
 	assert_eq(s.state.host().logs.size(), 0)
-	_place(s, 60.0 + reach - 0.2, 0.0, 1, 1)
-	assert_true(s.apply(GameCommand.hand_pickup(1, 60.0 + reach - 0.1, 0.0)).ok)
-	assert_eq(HandLogs.cls_of(s.state.host().logs[0]), 1, "der Stamm in Reichweite")
-	assert_eq(s.state.hand_logs.world.size(), 1, "der ferne bleibt liegen")
+	var near: int = _place(s, 60.0 + reach - 0.2, 0.0, 1, 1, LogPiles.ART_PLANTATION)
+	assert_true(s.apply(GameCommand.pile_take(near, 1)).ok)
+	assert_eq(HandLogs.cls_of(s.state.host().logs[0]), 1, "der Polter in Reichweite")
+	assert_eq(s.state.progress.piles.hand_count(), 1, "der ferne bleibt liegen")
 
 
-func test_pickup_command_check() -> void:
-	assert_eq(GameCommand.check(GameCommand.hand_pickup()), "", "alte Form ohne Argumente")
-	assert_eq(GameCommand.check(GameCommand.hand_pickup(2, 1.0, 2.0)), "")
-	var bad: Dictionary = GameCommand.hand_pickup(1, 1.0, 2.0)
-	(bad["args"] as Dictionary).erase("z")
-	assert_eq(GameCommand.check(bad), "bad_coord")
-	var neg: Dictionary = GameCommand.hand_pickup(1)
+func test_pile_commands_check() -> void:
+	assert_eq(GameCommand.check(GameCommand.pile_take()), "", "ohne Argumente: nächster Polter")
+	assert_eq(GameCommand.check(GameCommand.pile_take(7, 2)), "")
+	var neg: Dictionary = GameCommand.pile_take(1, 1)
 	neg["args"]["n"] = -3
 	assert_eq(GameCommand.check(neg), "bad_count")
-	var json: Variant = JSON.parse_string(JSON.stringify(GameCommand.hand_pickup(1, 1.5, -2.25)))
+	var json: Variant = JSON.parse_string(JSON.stringify(GameCommand.pile_take(4, 1)))
 	assert_eq(GameCommand.check(json), "", "übersteht JSON")
+	assert_eq(GameCommand.check(GameCommand.pile_put()), "")
+	assert_eq(GameCommand.check(GameCommand.pile_put(2)), "")
+	assert_eq(GameCommand.check(GameCommand.plant(-3, 4, 224)), "")
+	assert_eq(GameCommand.check(GameCommand.plant(0, 0, 225)), "bad_cell", "Platz 0..224")
+	assert_eq(GameCommand.check(GameCommand.strike_plant(0, 0, -1)), "bad_cell")
+	assert_eq(GameCommand.check(GameCommand.strike_plant(1, 2, 3)), "")
+	var half: Dictionary = GameCommand.plant(1, 2, 3)
+	(half["args"] as Dictionary).erase("cz")
+	assert_eq(GameCommand.check(half), "bad_cell")
 
 
 func test_trader_prompt_sells_with_preview_and_no_auto() -> void:
 	var s: GameSession = _session()
 	_place(s, 60.0, 0.0, 3, 2)
 	assert_true(s.apply(GameCommand.teleport(60.2, 0.0, 0.0)).ok)
-	assert_true(s.apply(GameCommand.hand_pickup()).ok)
+	assert_true(s.apply(GameCommand.pile_take()).ok)
 	var tt: Interaction.Target = Interaction.Target.of(Interaction.Kind.TRADER, 3.0)
 	assert_eq(_resolve(s, tt).action, Interaction.Action.TRADER_EMPTY, "zu weit: kein Verkauf")
 	var stand: Vector2 = defs.hand_logs.trader

@@ -186,23 +186,26 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 	await _node.get_tree().process_frame
 	_check.call(me.logs.is_empty(), "ohne Taste nichts aufgehoben (Automatik standardmäßig aus)")
 	var pw0: PackedFloat64Array = world.player_world()
-	var log_at: Vector2 = st.hand_logs.nearest_pos(pw0[0], pw0[1], 3.0)
-	if not _check.call(log_at.is_finite(), "Stamm am Stumpf in Reichweite") as bool:
+	var piles: LogPiles = st.progress.piles
+	var near: int = LogCommands.nearest_pile(piles, Vector2(pw0[0], pw0[1]), 4.0)
+	var log_at: Vector2 = LogCommands.pile_pos(piles, near)
+	if not _check.call(log_at.is_finite(), "Polter am Stumpf in Reichweite") as bool:
 		return
 	var aim: Vector3 = world.interact.log_point(log_at) - world.rig.camera().global_position
 	world.rig.set_look(atan2(-aim.x, -aim.z), atan2(aim.y, Vector2(aim.x, aim.z).length()))
 	world.interact.probe()
 	_check.call(
 		world.interact.prompt.action == Interaction.Action.PICKUP,
-		"Fadenkreuz auf dem Stamm: Hinweis „E – Aufheben“"
+		"Fadenkreuz auf dem Polter: Hinweis „E – Aus dem Polter nehmen“"
 	)
 	await _node.get_tree().process_frame
 	await _node.get_tree().process_frame
 	var pick_text: String = hud.interaction_text()
 	_check.call(
-		pick_text.contains(tr("INTERACT_PICKUP")), "Hinweis neben dem Fadenkreuz („%s“)" % pick_text
+		pick_text.contains(tr("INTERACT_PILE_TAKE")),
+		"Hinweis neben dem Fadenkreuz („%s“)" % pick_text
 	)
-	_check.call(world.interact.press(), "E hebt den Stamm auf")
+	_check.call(world.interact.press(), "E nimmt einen Stamm aus dem Polter")
 	_check.call(me.logs.size() == 1, "Stamm auf der Trage (%d)" % me.logs.size())
 	_check.call(world.interact.handover.incoming() == 1, "Stamm fliegt sichtbar zur Trage")
 	await _node.get_tree().create_timer(SaleHandoverView.PICKUP_S + 0.15).timeout

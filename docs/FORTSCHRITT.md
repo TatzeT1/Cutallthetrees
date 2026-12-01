@@ -378,7 +378,7 @@ Preisregel: Rang r kostet bei Erscheinen ≈ 10–20 min Einkommen des Profils �
 1. **Crews** (P1–P10) fällen wie bisher (Rate R in Statistik-Bäumen/s, Front als Funktion von F). Ihr Holz entsteht als **Rückstand** `B` (Stämme) mit Wert `V` (Statistik-Bäume, bewertet beim Fällen) und liegt sichtbar in Front-Poltern.
 2. **Eigenes Holz** (Hand, Fahrzeug-Werkzeug, Plantagenernte von Hand) landet in **Hand-Poltern** (explizite Einträge mit Ort, Abschnitt 6.4).
 3. **Stämme:** Ein Weltbaum ergibt `logs_per_tree = 3,2` Stämme (Abschnitte). Der Wert stammt aus der Rechnung `A_alt / A_neu` = 47.893 / 14.935: Damit bleiben die Weltstämme/s des Werks (`wS`, 40–180 St/s) und alle Werks-Asserts F1–F10 zahlengleich, obwohl die Front jetzt nur einmal durch das Gebiet läuft.
-4. **Abholer** liefern mit Kapazität `H = (0,8 · Träger + 10 · Rückezüge + 32 · Lkw) · Disposition` St/s an die **Annahmen** des Werks, anteilig zum freien Platz (feste Reihenfolge nach ID), sonst an den Händler (Rohholz); zugewiesene Fahrer beliefern zuerst ihre Annahme (18.4, `docs/HOLZWIRTSCHAFT.md` 4.3, 17.3). Sie leeren Front- und Hand-Polter anteilig zum Bestand (deterministisch).
+4. **Abholer** haben echte Laufwege: Eine Einheit schafft `load_st / (2 · d / speed_mps + handle_s)` St/s, mit `d` = Front-Radius × `road_factor` (1,3, Straßen-Umweg). Träger: 2 St, 1,5 m/s, 5 s; Rückezug: 36 St, 6 m/s, 40 s (Abweichung B2, `docs/BALANCING.md` 2e); Lkw: 120 St, 20 m/s, 120 s. Die Kapazität `H = Σ Anzahl · Leistung(d) · Disposition` St/s (`LogPiles.capacity`, bei Front und Hand-Polter gemischt: `capacity_mixed`) liefert an die **Annahmen** des Werks, anteilig zum freien Platz (feste Reihenfolge nach ID), sonst an den Händler (Rohholz); zugewiesene Fahrer beliefern zuerst ihre Annahme (18.4, `docs/HOLZWIRTSCHAFT.md` 4.3, 17.3). Sie leeren Front- und Hand-Polter anteilig zum Bestand (deterministisch).
 5. **Bezahlt** wird bei Anlieferung am Händler: `geliefert (St) × V/B × Preis je Baum(jetzt)` als Rohholz. An einer Annahme wird nichts sofort bezahlt; die Annahme bildet Lose mit Etikett (Wert `V/B`), das Werk verdient über den **Warenverkauf** (`docs/HOLZWIRTSCHAFT.md` 1.2, 1.3). `u_k` aus Fassung 1 entfällt.
 6. **Eigenes Tragen:** Der Spieler nimmt mit E am Polter bis zu seiner Trage auf und liefert mit E beim Händler: × 1,25 (Direktvermarktung 1,35). Mit E an einer Annahme abgeladene Stämme gehen in die Losbildung.
 7. **Notabholung (Subunternehmer, nie festhängen):** Was über `10 min × Produktion` (Holzplatz-Ordnung: 20 min) im Rückstand liegt, holt der Subunternehmer sofort zu **40 %** des Werts, am Werk vorbei (Rohholz-Preis). Ticker: „Fremdlogistik hat übernommen. Konditionen marktüblich.“
@@ -388,10 +388,12 @@ Preisregel: Rang r kostet bei Erscheinen ≈ 10–20 min Einkommen des Profils �
 
 | Phase (Profil „normal“) | Produktion der Crews (St/s) | Abholer (Ziel ≥ 1,1 × Produktion) | Kosten-Anteil |
 |---|---|---|---|
-| P1 (0,5–1,7 h) | 0,3–4 | 2–6 Träger | – |
-| P2–P3 (1,7–5,7 h) | 5–60 | 8–20 Träger, 1–4 Rückezüge | – |
-| P4–P6 (5,7–12 h) | 40–70 | 4–8 Rückezüge, 1–2 Lkw | – |
-| P7–P10 (12–20 h) | 45–180 | 2–6 Lkw | gesamt 2–10 % der Ausgaben bis P10 (G9) |
+| P1 (0,5–1,7 h) | 0,3–4 | 2–9 Träger | – |
+| P2–P3 (1,7–5,7 h) | 5–60 | 9–60 Träger (bis etwa F 1.000), 1–5 Rückezüge | – |
+| P4–P6 (5,7–12 h) | 40–70 | 5–60 Rückezüge (bis etwa F 5.000–8.000) | – |
+| P7–P10 (12–20 h) | 45–180 | 17–45 Lkw | gesamt 2–10 % der Ausgaben bis P10 (G9) |
+
+Begründung (User-Playtest 2026-12-01): Mit echten Laufwegen schafft ein Träger nur Bruchteile eines Stamms pro Sekunde, die Weltproduktion ab dem Knie liegt bei rund 13 St/s; deshalb braucht es viele Einheiten (Träger bis 60, Rückezüge bis 60, Lkw bis 48) und einen flachen Preisanstieg (`growth` 1,05–1,08). Die Pauschalraten (0,8 / 10 / 32 St/s) entfallen. Abholer werden einzeln gekauft; der Knoten `log_pickup` („Träger anheuern“) schaltet nur den Kauf der Träger frei und bringt allein nichts.
 
 ### 6.3 Geschlossene Form (Offline, Simulator, Takt)
 

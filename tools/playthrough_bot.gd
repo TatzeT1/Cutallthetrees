@@ -3,13 +3,14 @@ extends RefCounted
 ## Spielt eine laufende [GameSession] headless über die echte Spiellogik (M2-Abnahme
 ## „spielbar von 100 % bis ca. P4“): Zeit über [method GameSession.advance] (10-Hz-Takt),
 ## alle Aktionen als Befehle über [method GameSession.apply] (M5.6, wie ein Spieler): Klicks
-## (`click`), Käufe ausschließlich über die Wachstumsstrategie der Partie (`buy_node`, derselbe
-## Kauf wie ein Klick auf einen Knoten im Skill-Tree, M5.5 Teil 5), Ereignisse über
+## (`click`), Käufe über die Wachstumsstrategie der Partie (`buy_node`, derselbe Kauf wie ein
+## Klick auf einen Knoten im Skill-Tree, M5.5 Teil 5) und beim Händler (`shop_buy`, M5.8),
+## Ereignisse über
 ## `bribe_inspector` und `pay_resistance`.
 ##
 ## Zwei Strategien (kein Balancing-Profil, siehe tools/balance_runner.gd dafür):
 ## - [constant CHEAPEST] (Standard, M2-Abnahme bis P4): kauft immer den günstigsten bezahlbaren
-##   Knoten (Produzent ×1, Rang, Werkzeug, Veredelung oder bei einer Weiche die erste Option).
+##   Knoten (Produzent ×1, Rang, Upgrade oder Veredelung).
 ## - [constant GREEDY] (kompletter Durchlauf bis zum Ende, M4): wählt das Angebot mit der
 ##   kleinsten Summe aus Wartezeit und Amortisationszeit (Kosten / Einkommenszuwachs) und spart
 ##   darauf, statt Kleinkram zu kaufen.
@@ -104,7 +105,7 @@ func step() -> void:
 		inspector_bribes += 1
 	if e.has_resistance() and e.resistance_affordable and _apply(GameCommand.pay_resistance()).ok:
 		resistances_paid += 1
-	_buy_vehicles()
+	_buy_shop()
 	if _build_factory():
 		pass  # spart auf einen Grundausbau des Werks
 	elif strategy == Strategy.GREEDY:
@@ -152,28 +153,33 @@ func _sink(events: Array[Dictionary]) -> void:
 		event_sink.call(events)
 
 
-## Fahrzeuge über den Baum kaufen, sobald sie höchstens 20 % des Kapitals kosten (wie der
-## Simulator, Konzept 4).
-func _buy_vehicles() -> void:
-	var st: Dictionary[String, SkillTree.Status] = tree.statuses(fmt, false)
-	for n: SkillTree.SkillNode in tree.nodes():
-		if n.kind != SkillTree.KIND_VEHICLE:
+## Händler (M5.8, `docs/FORTSCHRITT.md` 5): das nächste Werkzeug, sobald es bezahlbar ist;
+## Fahrzeuge und Ausrüstung, sobald sie höchstens 20 % des Kapitals kosten (wie der Simulator).
+## Verbrauchsgüter kauft der Bot nicht.
+func _buy_shop() -> void:
+	var st: GameState = session.state
+	for o: ShopCatalog.Offer in ShopCatalog.offers(session.defs, st, st.host()):
+		if not o.affordable or o.cat == DefsProgress.CAT_CONSUMABLE:
 			continue
-		var s: SkillTree.Status = st[n.id]
-		if s.state == SkillTree.State.AFFORDABLE and s.cost <= session.state.capital * 0.2:
-			if _buy_node(n.id):
-				vehicle_times[n.refs[0]] = session.state.play_time_s
+		if o.cat != DefsProgress.CAT_TOOL and o.cost > st.capital * 0.2:
+			continue
+		if not _apply(GameCommand.shop_buy(o.id)).ok:
+			continue
+		purchases += 1
+		_last_purchase_s = st.play_time_s
+		if o.cat == DefsProgress.CAT_VEHICLE:
+			vehicle_times[o.id] = st.play_time_s
 
 
-## Knoten, deren nächster Schritt gekauft werden kann (Voraussetzung erfüllt), ohne
-## Fahrzeuge (die kauft [method _buy_vehicles]) mit ihrem Status.
+## Knoten, deren nächster Schritt gekauft werden kann (Voraussetzung erfüllt), mit ihrem
+## Status.
 func _offers() -> Array[Array]:
 	var out: Array[Array] = []
 	var st: Dictionary[String, SkillTree.Status] = tree.statuses(fmt, false)
 	for n: SkillTree.SkillNode in tree.nodes():
-		if n.kind == SkillTree.KIND_VEHICLE:
-			continue
 		var s: SkillTree.Status = st[n.id]
+		if s.placeholder:
+			continue
 		if s.state == SkillTree.State.AVAILABLE or s.state == SkillTree.State.AFFORDABLE:
 			out.append([n, s])
 	return out
@@ -182,15 +188,9 @@ func _offers() -> Array[Array]:
 func _buy_cheapest() -> bool:
 	var best_cost: float = INF
 	var best: String = ""
-	var taken: Dictionary[String, bool] = {}
 	for o: Array in _offers():
 		var n: SkillTree.SkillNode = o[0]
 		var s: SkillTree.Status = o[1]
-		# Weiche: immer die erste Option.
-		if n.kind == SkillTree.KIND_CHOICE_OPTION:
-			if taken.has(n.choice_id):
-				continue
-			taken[n.choice_id] = true
 		if s.state == SkillTree.State.AFFORDABLE and s.cost < best_cost:
 			best_cost = s.cost
 			best = n.id

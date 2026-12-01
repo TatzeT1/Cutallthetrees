@@ -109,7 +109,7 @@ func test_part_costs() -> void:
 	assert_almost_eq(saw.base_cost, 0.03 * defs.refinements[1].cost, EPS, "Anteil an Bauholz")
 	var intake: DefsFactory.PartDef = defs.factory.part("intake")
 	assert_eq(Factory.unit_price(intake, 0), 0.0, "erste Annahme gratis")
-	assert_eq(Factory.unit_price(intake, 1), 1000.0)
+	assert_eq(Factory.unit_price(intake, 1), 250.0, "M5.8: Geldmaßstab ×0,25")
 	assert_almost_eq(Factory.unit_price(saw, 2), saw.base_cost * 1.21, EPS)
 	assert_true(saw.is_machine())
 	assert_true(defs.factory.part("power_coal").is_plant())
@@ -199,5 +199,7 @@ func test_f7_price_without_factory_at_p8() -> void:
 	var full: float = defs.refinements[7].price_per_tree
 	var share: float = Factory.price_without_factory(defs, 7) / full
 	assert_true(share <= F7_MAX_SHARE, "F7: ohne Werk %.1f %% des Preises bei P8" % (share * 100.0))
-	assert_almost_eq(Factory.price_without_factory(defs, 0), 1.0, EPS)
+	assert_almost_eq(
+		Factory.price_without_factory(defs, 0), defs.refinements[0].price_per_tree, EPS
+	)
 	assert_gt(Factory.price_without_factory(defs, 1) / defs.refinements[1].price_per_tree, 0.75)

@@ -64,7 +64,7 @@ func test_balance_json_structure_matches_plan() -> void:
 	)
 	assert_eq(defs.tools[0].cost, 0.0)
 	assert_eq(defs.start_capital, 0.0, "Start mit 0 $ und dem Zahnstocher")
-	assert_ne(defs.tools[defs.tools.size() - 1].req_producer, "", "Kettensäge erst im Mid-Game")
+	assert_gt(defs.tools[defs.tools.size() - 1].cost, 1.0e5, "Kettensäge erst im Mid-Game")
 	for t: Defs.ToolDef in defs.tools:
 		assert_ne(t.ticker_key, "", "Ticker-Spruch für %s" % t.id)
 	assert_eq(defs.producers.size(), 10, "P1–P10")
@@ -72,9 +72,6 @@ func test_balance_json_structure_matches_plan() -> void:
 	for m: Defs.MilestoneDef in defs.milestones:
 		counts.append(m.count)
 	assert_eq(counts, [10, 25, 50, 100] as Array[int], "Meilensteine 10/25/50/100")
-	assert_between(defs.choices.size(), 3, 4, "3–4 Entweder-oder-Paare")
-	for c: Defs.ChoiceDef in defs.choices:
-		assert_eq(c.options.size(), 2)
 	assert_eq(defs.offline.max_seconds, 7200.0, "Offline max. 2 h")
 	assert_eq(defs.offline.efficiency, 0.5, "Offline 50 %")
 	assert_gt(defs.refinements.size(), 5, "Veredelungskette")
@@ -118,16 +115,6 @@ func test_producer_ladder_is_monotonic() -> void:
 			assert_gt(b.base_rate, a.base_rate, "Rate steigt: %s" % b.id)
 
 
-func test_click_scaling_upgrade_per_producer_stage() -> void:
-	var defs: Defs = Defs.load_file()
-	var stages: Dictionary[String, bool] = {}
-	for u: Defs.UpgradeDef in defs.upgrades:
-		for fx: Defs.EffectDef in u.effects:
-			if fx.type == Defs.EFFECT_CLICK_RATE_PCT:
-				stages[u.req_producer] = true
-	assert_gte(stages.size(), 9, "Klick-Skalierung in (fast) jeder Produzentenstufe")
-
-
 func test_lookups() -> void:
 	var defs: Defs = Fixture.minimal_defs()
 	assert_eq(defs.errors, PackedStringArray())
@@ -135,8 +122,7 @@ func test_lookups() -> void:
 	assert_eq(defs.producer_index("nope"), -1)
 	assert_null(defs.get_producer("nope"))
 	assert_eq(defs.get_upgrade("lobby").cost, 400.0)
-	assert_null(defs.get_upgrade("c1_a"), "Optionen sind keine normalen Upgrades")
-	assert_eq(defs.get_choice("c1").options[1].id, "c1_b")
+	assert_eq(defs.get_upgrade("c1_b").path, DefsProgress.PATH_WORKFORCE, "frühere Weiche")
 	assert_eq(defs.get_resistance_kind("court").min_cost, 100.0)
 	assert_null(defs.get_resistance_kind("x"))
 	assert_eq(defs.start_capital, 5.0)
@@ -150,7 +136,7 @@ func test_referenced_keys() -> void:
 	var keys: PackedStringArray = defs.referenced_keys()
 	assert_has(keys, "PROD_P1_NAME")
 	assert_has(keys, "UPG_C1_A_DESC")
-	assert_has(keys, "CHOICE_C1_NAME")
+	assert_has(keys, "UPG_C1_A_NAME")
 	assert_has(keys, "EVENT_COURT_STOP_DESC")
 	assert_has(keys, "LM_AMAZON_NAME")
 	assert_has(keys, "REF_R2_NAME")
@@ -274,7 +260,7 @@ func test_spawn_mult_needs_spawning_producer() -> void:
 	var defs: Defs = _defs_with(
 		func(d: Dictionary) -> void:
 			var ups: Array = d["upgrades"]
-			var e: Dictionary = (ups[7]["effects"] as Array)[0]
+			var e: Dictionary = (ups[6]["effects"] as Array)[0]
 			e["target"] = "p1"
 	)
 	_assert_error(defs, "'p1' erzeugt keine Einheiten")
@@ -287,11 +273,38 @@ func test_unknown_requirement_producer() -> void:
 	_assert_error(defs, "upgrades[0].req_producer: unbekannter Produzent 'p42'")
 
 
-func test_choice_needs_exactly_two_options() -> void:
+func test_upgrade_paths_and_predecessors_are_checked() -> void:
+	# G12 (`docs/FORTSCHRITT.md` 2): req nur im eigenen Pfad und vorher definiert, eine
+	# Produzenten-Voraussetzung nur in Belegschaft/Effizienz, kein unbekannter Pfad.
 	var defs: Defs = _defs_with(
-		func(d: Dictionary) -> void: (_first(d, "choices")["options"] as Array).pop_back()
+		func(d: Dictionary) -> void:
+			var ups: Array = d["upgrades"]
+			ups[0]["path"] = "magic"
+			ups[1]["req"] = "c1_b"
+			ups[3]["path"] = "character"
+			ups[3]["req"] = "p1_m1"
+			ups[5]["path"] = "logistics"
 	)
-	_assert_error(defs, "choices[0].options: braucht genau 2 Optionen (hat 1)")
+	_assert_error(defs, "upgrades[0].path: unbekannter Pfad 'magic'")
+	_assert_error(defs, "upgrades[1].req: Vorgänger 'c1_b' fehlt oder steht später")
+	_assert_error(defs, "upgrades[3].req: Vorgänger 'p1_m1' liegt in einem anderen Pfad")
+	_assert_error(defs, "upgrades[5].req_producer: Produzenten-Voraussetzung nur in")
+
+
+func test_placeholder_nodes_have_no_effect() -> void:
+	var defs: Defs = _defs_with(
+		func(d: Dictionary) -> void:
+			var ups: Array = d["upgrades"]
+			ups[0]["placeholder"] = true
+			ups[1]["effects"] = []
+	)
+	_assert_error(defs, "upgrades[0].effects: Platzhalter-Knoten haben keine Wirkung")
+	_assert_error(defs, "upgrades[1].effects: mindestens ein Effekt nötig")
+
+
+func test_former_choices_section_is_rejected() -> void:
+	var defs: Defs = _defs_with(func(d: Dictionary) -> void: d["choices"] = [])
+	_assert_error(defs, "choices: unbekanntes Feld")
 
 
 func test_spawn_target_must_exist_and_not_be_self() -> void:
@@ -312,31 +325,12 @@ func test_tools_must_start_free_and_ascend() -> void:
 	_assert_error(defs, "tools[2].cost: Kosten müssen aufsteigen")
 
 
-func test_tool_requirements_are_checked() -> void:
+func test_tools_have_no_producer_requirement() -> void:
+	# M5.8: Werkzeug k setzt nur Werkzeug k−1 voraus (Shop-Reihe), kein Produzent mehr.
 	var defs: Defs = _defs_with(
-		func(d: Dictionary) -> void:
-			var tools: Array = d["tools"]
-			tools[0]["req_producer"] = "p1"
-			tools[0]["req_count"] = 1
-			tools[1]["req_producer"] = "p9"
-			tools[1]["req_count"] = 1
-			tools[2]["req_producer"] = "p1"
+		func(d: Dictionary) -> void: (d["tools"] as Array)[1]["req_producer"] = "p1"
 	)
-	_assert_error(defs, "tools[0].req_producer: das Startwerkzeug hat keine Voraussetzung")
-	_assert_error(defs, "tools[1].req_producer: unbekannter Produzent 'p9'")
-	_assert_error(defs, "tools[2].req_count: mindestens 1 mit Voraussetzung")
-
-
-func test_tool_requirements_may_not_fall_back() -> void:
-	var defs: Defs = _defs_with(
-		func(d: Dictionary) -> void:
-			var tools: Array = d["tools"]
-			tools[1]["req_producer"] = "p2"
-			tools[1]["req_count"] = 1
-			tools[2]["req_producer"] = "p1"
-			tools[2]["req_count"] = 1
-	)
-	_assert_error(defs, "tools[2].req_producer: Voraussetzungen dürfen in der Leiter nicht sinken")
+	_assert_error(defs, "tools[1].req_producer: unbekanntes Feld")
 
 
 func test_refinement_prices_must_ascend() -> void:

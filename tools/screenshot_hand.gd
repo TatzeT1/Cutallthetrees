@@ -4,7 +4,8 @@ extends RefCounted
 ## `tools/screenshot.gd` (Dateigrenze). Argument `--hand=<art>[:<zahl>]`:
 ## - `stump`     den nächsten Baum vor der Kamera fällen, Blick auf Stumpf und Stamm,
 ## - `carry:<n>`  n Stämme auf der Trage (n > 3 kauft den Tragegurt), Blick leicht nach unten,
-## - `cart:<n>`   Handkarren mit n Stämmen (kauft Tragegurt und Handkarren),
+## - `cart:<n>`   Handkarren mit n Stämmen (kauft Tragegurt und Handkarren), Blick über die
+##   Schulter auf die Karre hinter dem Spieler,
 ## - `trader`     vor dem Händlerstand, die Waage wiegt gerade (angehalten),
 ## - `truck:<n>`  eigener Pick-up mit n Stämmen auf der Pritsche, Blick von schräg hinten,
 ## - `wall:<gebäude>`  vor einem Gebäude der Siedlung (z. B. Admin) zwei Sekunden auf die Wand
@@ -32,14 +33,20 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
 		"carry", "look_trader", "handover", "look_vehicle":
 			if n > 3:
-				st.upgrades["haul_strap"] = true
+				_own(st, "strap")
 			me.logs = _codes(n)
 		"cart":
-			st.upgrades["haul_strap"] = true
-			st.upgrades["haul_cart"] = true
+			_own(st, "strap")
+			_own(st, "hand_cart")
 			me.logs = _codes(n)
 		"truck":
 			me.truck_logs = _codes(n)
+
+
+## Händler-Artikel [param id] gehört dem Konzern (Trage-Stufen).
+static func _own(st: GameState, id: String) -> void:
+	if not st.progress.owned.has(id):
+		st.progress.owned.append(id)
 
 
 static func _codes(n: int) -> PackedInt32Array:
@@ -62,6 +69,10 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			if kind == "cart" and not world.rig.carry_view.cart_shown():
 				push_error("SCREENSHOT: --hand=cart: Karren nicht sichtbar")
 				return false
+			if kind == "cart":
+				# Die Karre hängt hinter dem Spieler: Blick über die Schulter nach hinten unten.
+				world.rig.carry_view.snap_behind()
+				world.rig.set_look(world.rig.yaw + PI * 0.9, deg_to_rad(-28.0))
 			if kind == "carry" and not world.rig.carry_view.carrier_shown():
 				push_error("SCREENSHOT: --hand=carry: Trage nicht sichtbar")
 				return false
@@ -196,9 +207,10 @@ static func _setup_look_tree(world: GameWorld) -> bool:
 static func _setup_look_log(world: GameWorld) -> bool:
 	var st: GameState = GameManager.session.state
 	var pw: PackedFloat64Array = world.player_world()
-	var at: Vector2 = st.hand_logs.nearest_pos(pw[0], pw[1], 8.0)
+	var near: int = LogCommands.nearest_pile(st.progress.piles, Vector2(pw[0], pw[1]), 8.0)
+	var at: Vector2 = LogCommands.pile_pos(st.progress.piles, near)
 	if not at.is_finite():
-		push_error("SCREENSHOT: --hand=look_log: kein Stamm")
+		push_error("SCREENSHOT: --hand=look_log: kein Polter")
 		return false
 	var away: Vector2 = (Vector2(pw[0], pw[1]) - at).normalized()
 	var stand: Vector2 = at + away * 1.6
