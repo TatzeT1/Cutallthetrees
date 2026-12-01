@@ -29,39 +29,19 @@ static func minimal_dict() -> Dictionary:
 			_upgrade("p1_m2", 500.0, "p1", 10, [_fx("producer_mult", "p1", 3.0)]),
 			_upgrade("global", 1000.0, "p2", 1, [_fx("global_rate_mult", "", 1.5)]),
 			_upgrade("price", 200.0, "", 0, [_fx("price_mult", "", 2.0)]),
-			_upgrade("click_pct", 100.0, "p1", 5, [_fx("click_rate_pct", "", 0.015)]),
 			_upgrade("click_x", 30.0, "", 0, [_fx("click_mult", "", 2.0)]),
 			_upgrade("p2_price", 300.0, "p2", 1, [_fx("producer_price_mult", "p2", 1.6)]),
 			_upgrade("p3_spawn", 900.0, "p3", 1, [_fx("spawn_mult", "p3", 2.0)]),
 			_upgrade("lobby", 400.0, "p2", 2, [_fx("event_cost_mult", "", 0.5)]),
+			# Frühere Weiche c1 (M5.8: zwei normale Knoten im Pfad Belegschaft, beide kaufbar).
+			_branch("c1_a", 100.0, "p1", [_fx("global_rate_mult", "", 1.25)]),
+			_branch("c1_b", 100.0, "p1", [_fx("price_mult", "", 1.25)]),
 		],
 		"refinements":
 		[
-			_refinement("r0", 0.0, 1.0, "", 0),
-			_refinement("r1", 150.0, 3.0, "p1", 2),
-			_refinement("r2", 5000.0, 9.0, "p3", 1),
-		],
-		"choices":
-		[
-			{
-				"id": "c1",
-				"name_key": "CHOICE_C1_NAME",
-				"req_producer": "p1",
-				"req_count": 3,
-				"options":
-				[
-					_option(
-						"c1_a",
-						100.0,
-						[_fx("global_rate_mult", "", 1.5), _fx("price_mult", "", 0.8)]
-					),
-					_option(
-						"c1_b",
-						100.0,
-						[_fx("price_mult", "", 1.5), _fx("global_rate_mult", "", 0.85)]
-					),
-				],
-			},
+			_refinement("r0", 0.0, 1.0),
+			_refinement("r1", 150.0, 3.0),
+			_refinement("r2", 5000.0, 9.0),
 		],
 		"events":
 		{
@@ -212,6 +192,13 @@ static func _upgrade(
 	return d
 
 
+## Abzweig im Pfad Belegschaft (früher Weichen-Option), hängt an Produzent [param anchor].
+static func _branch(id: String, cost: float, anchor: String, effects: Array) -> Dictionary:
+	var d: Dictionary = _upgrade(id, cost, anchor, 1, effects)
+	d["path"] = "workforce"
+	return d
+
+
 static func _option(id: String, cost: float, effects: Array) -> Dictionary:
 	return {
 		"id": id,
@@ -222,15 +209,11 @@ static func _option(id: String, cost: float, effects: Array) -> Dictionary:
 	}
 
 
-static func _refinement(
-	id: String, cost: float, price: float, req: String, req_count: int
-) -> Dictionary:
+static func _refinement(id: String, cost: float, price: float) -> Dictionary:
 	return {
 		"id": id,
 		"name_key": "REF_%s_NAME" % id.to_upper(),
 		"desc_key": "REF_%s_DESC" % id.to_upper(),
 		"cost": cost,
 		"price_per_tree": price,
-		"req_producer": req,
-		"req_count": req_count,
 	}

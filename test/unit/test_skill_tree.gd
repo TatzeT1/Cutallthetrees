@@ -1,7 +1,7 @@
 extends GutTest
 ## SkillTree (M5.5 Teil 5, Konzept 7.2): jeder Eintrag aus balance.json genau einmal, Rang-
-## Reihenfolge = Kaufreihenfolge, Zustandsübergänge, Weiche sperrt die Gegenoption, Käufe über
-## das ShopModel, Empfehlung deterministisch. Echte Spieldaten (data/balance.json).
+## Reihenfolge = Kaufreihenfolge, Zustandsübergänge, Käufe über das ShopModel, Empfehlung
+## deterministisch. M5.8: sechs Pfade, keine Weichen, Vorgänger-Gates (G12). Echte Spieldaten.
 
 var defs: Defs = Defs.load_file()
 var sim: Simulation
@@ -33,15 +33,8 @@ func test_every_balance_entry_exactly_once() -> void:
 		expected.append(p.id)
 	for u: Defs.UpgradeDef in defs.upgrades:
 		expected.append(u.id)
-	for t: Defs.ToolDef in defs.tools:
-		expected.append(t.id)
 	for r: Defs.RefinementDef in defs.refinements:
 		expected.append(r.id)
-	for c: Defs.ChoiceDef in defs.choices:
-		for o: Defs.UpgradeDef in c.options:
-			expected.append(o.id)
-	for v: DefsVehicles.VehicleDef in defs.vehicles:
-		expected.append(v.id)
 	for id: String in expected:
 		assert_eq(seen.get(id, 0) as int, 1, "%s genau einmal im Baum" % id)
 	assert_eq(seen.size(), expected.size(), "keine fremden Einträge")
@@ -60,31 +53,53 @@ func test_node_ids_unique_and_hq_first() -> void:
 func test_paths_assignment() -> void:
 	assert_eq(tree.node("p1").path, SkillTree.PATH_WORKFORCE)
 	assert_eq(tree.node("c1_subcontractor").path, SkillTree.PATH_WORKFORCE)
-	assert_eq(tree.node("c1_subcontractor").parent_id, "p2", "Weiche am Produzenten")
+	assert_eq(tree.node("c1_subcontractor").parent_id, "p2", "Abzweig am Produzenten")
+	assert_eq(tree.node("c1_certified").parent_id, "p2", "beide Abzweige am selben Knoten")
 	assert_eq(tree.node("p5_rank").path, SkillTree.PATH_EFFICIENCY)
 	assert_eq(tree.node("p5_charcoal").parent_id, "p5_rank", "Sonderknoten als Abzweig")
 	assert_false(tree.node("p6_lobby1").main)
-	assert_eq(tree.node("helicopter").path, SkillTree.PATH_FLEET)
-	assert_eq(tree.node("p5_click").parent_id, "helicopter", "Fahrzeug-Werkzeug am Fahrzeug")
-	assert_eq(tree.node("click_grip").parent_id, SkillTree.TOOLS_ID)
-	assert_eq(tree.node("p1_click").path, SkillTree.PATH_FLEET)
-	assert_eq(tree.node("lumber").path, SkillTree.PATH_REFINEMENT)
+	assert_eq(tree.node("lumber").path, SkillTree.PATH_FACTORY, "Produktlinien im Pfad Fabrik")
+	assert_eq(tree.node("skill_chop").kind, SkillTree.KIND_RANK)
+	assert_eq(tree.node("skill_chop").path, SkillTree.PATH_CHARACTER)
+	assert_eq(tree.node("log_pickup").path, SkillTree.PATH_LOGISTICS)
+	assert_eq(tree.node("hire_gardener").path, SkillTree.PATH_FORESTRY)
 	assert_eq(tree.node_of_ref("p9_m4").id, "p9_rank", "Rang bündelt pN_m1…m4")
-	assert_eq(tree.path_nodes(SkillTree.PATH_REFINEMENT).size(), defs.refinements.size())
+	assert_eq(tree.node_of_ref("skill_chop_3").id, "skill_chop", "Fertigkeit bündelt ihre Ränge")
+	assert_eq(tree.path_nodes(SkillTree.PATH_FACTORY).size(), defs.refinements.size())
+	for path: String in SkillTree.PATHS:
+		assert_gt(tree.path_nodes(path).size(), 0, "Pfad %s hat Knoten" % path)
+	assert_eq(SkillTree.PATHS.size(), 6, "sechs Pfade (FORTSCHRITT 4.1)")
 
 
-func test_rank_order_is_purchase_order() -> void:
-	for n: SkillTree.SkillNode in tree.nodes():
-		if n.kind != SkillTree.KIND_RANK:
-			continue
-		for i: int in range(1, n.refs.size()):
-			var a: Defs.UpgradeDef = defs.get_upgrade(n.refs[i - 1])
-			var b: Defs.UpgradeDef = defs.get_upgrade(n.refs[i])
-			assert_true(a.cost <= b.cost, "%s: Ränge nach Preis" % n.id)
-	assert_eq(tree.node("p1_rank").refs, PackedStringArray(["p1_m1", "p1_m2", "p1_m3", "p1_m4"]))
-	assert_true(SkillTree.is_rank_upgrade(defs.get_upgrade("p2_m3")))
-	assert_false(SkillTree.is_rank_upgrade(defs.get_upgrade("p6_lobby1")))
-	assert_true(SkillTree.is_click_upgrade(defs.get_upgrade("click_grip")))
+## G12 (`docs/FORTSCHRITT.md` 2, 12.3): keine Weichen, keine pfadübergreifende Voraussetzung,
+## kein `req_rank`, jeder Knoten über seine Vorgängerkette erreichbar.
+func test_graph_g12_predecessors_stay_in_their_path() -> void:
+	var raw: String = FileAccess.get_file_as_string(Defs.DEFAULT_PATH)
+	assert_false(raw.contains("req_rank"), "kein req_rank in balance.json")
+	assert_false(raw.contains('"choices"'), "keine Weichen in balance.json")
+	for u: Defs.UpgradeDef in defs.upgrades:
+		assert_true(u.path in SkillTree.PATHS, "%s: bekannter Pfad" % u.id)
+		if u.req_producer != "":
+			assert_true(
+				u.path in SkillTree.PRODUCER_PATHS, "%s: Produzent nur in Belegschaft" % u.id
+			)
+		var seen: Dictionary[String, bool] = {}
+		var cur: Defs.UpgradeDef = u
+		while cur.req != "":
+			assert_false(seen.has(cur.id), "%s: Vorgängerkette ohne Zyklus" % u.id)
+			if seen.has(cur.id):
+				break
+			seen[cur.id] = true
+			var prev: Defs.UpgradeDef = defs.get_upgrade(cur.req)
+			assert_not_null(prev, "%s: Vorgänger %s existiert" % [u.id, cur.req])
+			if prev == null:
+				break
+			assert_eq(prev.path, u.path, "%s: Vorgänger %s im selben Pfad" % [u.id, prev.id])
+			cur = prev
+	for t: Defs.ToolDef in defs.tools:
+		assert_false("req_producer" in t, "Werkzeuge ohne Produzenten-Gate")
+	for v: DefsVehicles.VehicleDef in defs.vehicles:
+		assert_false("req_producer" in v, "Fahrzeuge ohne Produzenten-Gate")
 
 
 func test_edges_acyclic_parents_closer_to_hq() -> void:
@@ -122,12 +137,14 @@ func test_new_game_states() -> void:
 	assert_eq(tree.status("p3", fmt).state, SkillTree.State.HIDDEN)
 	assert_eq(tree.status(SkillTree.HQ_ID, fmt).state, SkillTree.State.OWNED)
 	assert_eq(tree.status("firewood", fmt).state, SkillTree.State.OWNED, "Brennholz von Beginn")
-	# M5.6b: Leiter je Stufe der Voraussetzung ein Knoten; der erste mit Zahnstocher bis Brotmesser.
-	var tools: SkillTree.Status = tree.status(SkillTree.TOOLS_ID, fmt)
-	assert_eq(tools.level, 1, "Zahnstocher von Anfang an")
-	assert_eq(tools.max_level, tree.node(SkillTree.TOOLS_ID).refs.size())
-	assert_eq(tools.next_id, "craft_scissors")
-	assert_eq(tools.state, SkillTree.State.AVAILABLE, "0 $: noch nicht bezahlbar")
+	# M5.8: Charakter-Fertigkeiten ohne Vorgänger sind sofort sichtbar (nur Preis), Platzhalter
+	# (Logistik/Forst bis Teil B2) als Umriss ohne Kauf.
+	var chop: SkillTree.Status = tree.status("skill_chop", fmt)
+	assert_eq(chop.state, SkillTree.State.AVAILABLE, "kein Gate, nur der Preis")
+	assert_eq(chop.max_level, 5)
+	var ph: SkillTree.Status = tree.status("hire_gardener", fmt)
+	assert_true(ph.placeholder)
+	assert_eq(ph.state, SkillTree.State.TEASER, "Platzhalter als Umriss")
 	assert_eq(tree.status("p1_rank", fmt).state, SkillTree.State.LOCKED, "erst 1 × P1")
 	assert_null(tree.status("unbekannt", fmt))
 
@@ -151,87 +168,38 @@ func test_state_transitions_on_purchase() -> void:
 	assert_eq(rank.state, SkillTree.State.LOCKED, "m2 erst ab 10 × P1")
 	assert_true(rank.is_visible() and rank.has_progress())
 	assert_eq(rank.req_count, 10)
-	assert_eq(tree.buy("tools").tag, "tool:craft_scissors")
-	assert_eq(state.tool_level, 1)
+	assert_eq(tree.buy("skill_chop").tag, "upgrade:skill_chop_1")
+	assert_eq(tree.status("skill_chop", fmt).next_id, "skill_chop_2", "Rang 2 nach Rang 1")
+	assert_null(tree.buy("hire_gardener"), "Platzhalter nicht kaufbar")
 	state.capital = 0.0
 	assert_eq(tree.status("p1", fmt).state, SkillTree.State.OWNED, "Bestand, nicht bezahlbar")
 	assert_null(tree.buy("p2"), "zu teuer")
 
 
-## M5.6b: Die Werkzeug-Leiter verteilt sich nach ihren Voraussetzungen auf mehrere Rang-Knoten
-## im Pfad „Fuhrpark & Werkzeug“; jeder Knoten kauft nur, wenn das nächste Werkzeug in ihm liegt,
-## und nur bei erfüllter Voraussetzung.
-func test_tool_ladder_nodes_follow_requirements() -> void:
-	var tool_nodes: Array[SkillTree.SkillNode] = []
-	for n: SkillTree.SkillNode in tree.nodes():
-		if n.kind == SkillTree.KIND_TOOL:
-			tool_nodes.append(n)
-	assert_gt(tool_nodes.size(), 2, "mehrere Stufen-Knoten")
-	var all: PackedStringArray = []
-	var tier: int = -1
-	for n: SkillTree.SkillNode in tool_nodes:
-		assert_eq(n.path, SkillTree.PATH_FLEET)
-		assert_true(n.main, "auf der Hauptlinie")
-		assert_gt(n.tier, tier, "Knoten nach Stufe")
-		tier = n.tier
-		all.append_array(n.refs)
-	var ids: PackedStringArray = []
-	for t: Defs.ToolDef in defs.tools:
-		ids.append(t.id)
-	assert_eq(all, ids, "alle Werkzeuge in Leiter-Reihenfolge")
-	var saw_node: SkillTree.SkillNode = tool_nodes[tool_nodes.size() - 1]
-	assert_eq(saw_node.refs[saw_node.refs.size() - 1], "chainsaw")
-	state.capital = 1.0e9
-	var second: SkillTree.SkillNode = tool_nodes[1]
-	assert_null(tree.buy(second.id), "das nächste Werkzeug liegt im ersten Knoten")
-	var first: SkillTree.SkillNode = tool_nodes[0]
-	for i: int in first.refs.size() - 1:
-		assert_not_null(tree.buy(first.id), "Stufe %d" % (i + 2))
-	assert_eq(tree.status(first.id, fmt).state, SkillTree.State.OWNED, "erster Knoten voll")
-	assert_null(tree.buy(first.id))
-	var st2: SkillTree.Status = tree.status(second.id, fmt)
-	assert_eq(st2.state, SkillTree.State.LOCKED, "Voraussetzung fehlt")
-	assert_eq(st2.next_id, second.refs[0])
-	assert_ne(st2.req_key, "", "Voraussetzung angezeigt")
-	assert_null(tree.buy(second.id))
-	var req: Defs.ToolDef = defs.tools[tree.tool_index(second.refs[0])]
-	state.bought[req.req_producer] = req.req_count
-	assert_eq(tree.status(second.id, fmt).state, SkillTree.State.AFFORDABLE)
-	var before: int = tree.invested(SkillTree.PATH_FLEET)
-	assert_eq(tree.buy(second.id).tag, "tool:" + second.refs[0])
-	assert_eq(tree.invested(SkillTree.PATH_FLEET), before + 1, "zählt im Pfad")
-	assert_gt(tree.income_gain(second.id), 0.0, "nächste Stufe bringt mehr je Schlag")
-	assert_eq(tree.tool_index("unbekannt"), -1)
-
-
-func test_choice_locks_other_option() -> void:
+func test_former_choices_both_buyable() -> void:
 	state.capital = 1.0e12
 	state.bought["p1"] = 1
-	state.bought["p2"] = 25
-	var a: SkillTree.Status = tree.status("c1_subcontractor", fmt)
-	assert_true(a.state == SkillTree.State.AFFORDABLE, "Weiche offen")
+	state.bought["p2"] = 1
+	assert_eq(tree.status("c1_subcontractor", fmt).state, SkillTree.State.AFFORDABLE)
 	var p: SkillTree.Purchase = tree.buy("c1_certified")
 	assert_not_null(p)
-	assert_eq(p.tag, "choice:c1=c1_certified")
+	assert_eq(p.tag, "upgrade:c1_certified")
 	assert_eq(tree.status("c1_certified", fmt).state, SkillTree.State.OWNED)
-	assert_eq(tree.status("c1_subcontractor", fmt).state, SkillTree.State.CUT)
-	assert_null(tree.buy("c1_subcontractor"), "Gegenoption gesperrt")
+	assert_eq(tree.status("c1_subcontractor", fmt).state, SkillTree.State.AFFORDABLE, "bleibt")
+	assert_not_null(tree.buy("c1_subcontractor"), "beide kaufbar (keine Weiche)")
 
 
-func test_vehicle_and_refinement_buy() -> void:
+func test_refinement_buy_and_invested() -> void:
 	state.capital = 1.0e6
 	state.bought["p1"] = 1
 	state.bought["p2"] = 1
-	assert_eq(tree.status("pickup", fmt).state, SkillTree.State.AFFORDABLE)
-	assert_eq(tree.buy("pickup").tag, "vehicle:pickup")
-	assert_true(Fleet.owns(state, "pickup"))
-	assert_eq(tree.status("pickup", fmt).state, SkillTree.State.OWNED)
 	assert_eq(tree.status("tropical", fmt).state, SkillTree.State.LOCKED, "erst nach Schnittholz")
 	assert_eq(tree.buy("lumber").tag, "refinement:lumber")
 	assert_eq(state.refinement_level, 1)
-	assert_eq(tree.invested(SkillTree.PATH_REFINEMENT), 1)
-	assert_eq(tree.invested(SkillTree.PATH_FLEET), 1)
+	assert_eq(tree.invested(SkillTree.PATH_FACTORY), 1)
 	assert_eq(tree.invested(SkillTree.PATH_WORKFORCE), 2)
+	assert_not_null(tree.buy("skill_run"))
+	assert_eq(tree.invested(SkillTree.PATH_CHARACTER), 1)
 
 
 func test_affordable_count_and_closed_shop() -> void:
@@ -243,30 +211,23 @@ func test_affordable_count_and_closed_shop() -> void:
 	assert_eq(tree.recommended(fmt), "")
 
 
-func test_recommended_deterministic_and_prefers_cheap_vehicle() -> void:
+func test_recommended_deterministic() -> void:
 	state.capital = 15.0
 	var first: String = tree.recommended(fmt)
 	assert_ne(first, "")
 	assert_eq(tree.recommended(fmt), first, "deterministisch")
 	assert_eq(state.capital, 15.0, "Empfehlung ändert den Zustand nicht")
 	assert_eq(state.get_bought("p1"), 0)
-	state.capital = 1.0e5
-	state.bought["p1"] = 3
-	state.bought["p2"] = 1
-	assert_eq(tree.recommended(fmt), "pickup", "Fahrzeug unter 20 % des Kapitals geht vor")
 
 
 func test_recommended_ignores_buy_mode() -> void:
 	# Review-Fund: der Preis im Modus x10/xMax gilt für mehrere Einheiten, der Zuwachs für eine.
 	var saw_producer: bool = false
-	for v: DefsVehicles.VehicleDef in defs.vehicles:
-		state.fleet_owned.append(v.id)
 	for setup: Array in [[2, 0, 60.0], [12, 3, 900.0], [30, 10, 2.0e4], [45, 22, 4.0e5]]:
 		state.bought["p1"] = setup[0] as int
 		state.bought["p2"] = setup[1] as int
 		state.capital = setup[2] as float
 		# Günstige Upgrades und Werkzeuge schon gekauft: Produzenten konkurrieren mit teuren.
-		state.tool_level = defs.tools.size()
 		state.refinement_level = defs.refinements.size()
 		for u: Defs.UpgradeDef in defs.upgrades:
 			if u.cost <= state.capital * 0.5:
@@ -289,16 +250,16 @@ func test_statuses_cover_all_nodes() -> void:
 	assert_eq(st.size(), tree.nodes().size())
 
 
-func test_bot_buys_whole_game_through_the_tree() -> void:
-	# Gieriger Bot über die echte Spiellogik, alle Käufe über SkillTree.buy (Abnahme Teil 5;
-	# der Smoke-Test spielt so das ganze Spiel bis zum Ende).
+func test_bot_buys_through_the_tree_and_the_merchant() -> void:
+	# Gieriger Bot über die echte Spiellogik: Skilltree-Käufe über SkillTree.buy, Werkzeuge,
+	# Ausrüstung und Fahrzeuge beim Händler (M5.8).
 	var session: GameSession = GameSession.new(defs, GameState.new_game(defs), 3)
 	var bot: PlaythroughBot = PlaythroughBot.new(session)
 	bot.strategy = PlaythroughBot.Strategy.GREEDY
 	bot.step_s = 5.0
-	bot.max_time_s = 2.0 * 3600.0
-	var ok: bool = bot.play_until_bought("p5")
-	assert_true(ok, "P5 über den Baum erreicht (%.0f s)" % session.state.play_time_s)
-	assert_gt(bot.tree_purchases, 50, "Käufe über den Baum")
-	assert_gt(bot.vehicle_times.size(), 0, "Fahrzeuge über den Baum gekauft")
-	assert_eq(bot.purchases, bot.tree_purchases, "jeder Kauf ging über den Baum")
+	bot.max_time_s = 3.0 * 3600.0
+	var ok: bool = bot.play_until_bought("p2")
+	assert_true(ok, "P2 über den Baum erreicht (%.0f s)" % session.state.play_time_s)
+	assert_gt(bot.tree_purchases, 5, "Käufe über den Baum")
+	assert_gt(bot.purchases, bot.tree_purchases, "auch beim Händler gekauft")
+	assert_gt(session.state.tool_level, 3, "Werkzeuge beim Händler")

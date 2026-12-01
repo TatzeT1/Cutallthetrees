@@ -89,6 +89,12 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.factory_config(0, 0, "", 100),
 		GameCommand.factory_blueprint("model:lumber:base"),
 		GameCommand.factory_remove(0, 0),
+		# Fortschritt (M5.8): Händler, Verbrauchsgut, Gym (ohne Abo abgelehnt, beidseitig gleich).
+		GameCommand.shop_buy("strap"),
+		GameCommand.shop_buy("beer", 2),
+		GameCommand.consume("beer"),
+		GameCommand.shop_sell(),
+		GameCommand.gym("bench", true),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

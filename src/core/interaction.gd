@@ -222,7 +222,7 @@ static func resolve(
 			if not h.enabled:
 				return out
 			var m: Economy.Modifiers = eco.modifiers(state)
-			var cap: int = HandLogCommands.capacity(defs, m)
+			var cap: int = HandLogCommands.capacity(defs, m, state, p)
 			out.capacity = cap
 			out.count = p.logs.size()
 			if p.logs.size() >= cap:
@@ -274,7 +274,7 @@ static func hold_command(defs: Defs, eco: Economy, state: GameState, p: PlayerSt
 	if not defs.hand_logs.enabled or p == null or p.vehicle != "":
 		return {}
 	var m: Economy.Modifiers = eco.modifiers(state)
-	if p.logs.size() >= HandLogCommands.capacity(defs, m):
+	if p.logs.size() >= HandLogCommands.capacity(defs, m, state, p):
 		return {}
 	if not state.hand_logs.has_near(p.x, p.z, defs.hand_logs.pickup_radius):
 		return {}

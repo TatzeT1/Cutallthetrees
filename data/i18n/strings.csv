@@ -24,7 +24,6 @@ SHOP_FX_SPAWN_MULT,%s: Erzeugung %s,%s: production %s
 SHOP_FX_GLOBAL_RATE_MULT,Alle Bäume/s %s,All trees/s %s
 SHOP_FX_PRICE_MULT,Erlös pro Baum %s,Revenue per tree %s
 SHOP_FX_CLICK_MULT,Werkzeugleistung %s,Tool output %s
-SHOP_FX_CLICK_RATE_PCT,Pro Klick zusätzlich %s der Bäume/s,Per click additionally %s of trees/s
 SHOP_FX_EVENT_COST_MULT,Kosten für Widerstand %s,Resistance costs %s
 SHOP_FX_TOOL,Werkzeugleistung: %s Bäume pro Klick,Tool output: %s trees per click
 SHOP_FX_REFINEMENT,Erlös pro Baum: %s,Revenue per tree: %s
@@ -89,8 +88,6 @@ UPG_P1_M3_NAME,Motivations-Workshop,Motivation Workshop
 UPG_P1_M3_DESC,Tagelöhner arbeiten doppelt so viel. Thema: Dankbarkeit.,Day laborers produce twice as much. Lunch was a slide deck.
 UPG_P1_M4_NAME,Mitarbeiter des Monats,Employee of the Month
 UPG_P1_M4_DESC,Tagelöhner arbeiten doppelt so viel. Preis: ein Foto an der Wand.,Day laborers produce twice as much. The prize: a photo on the wall.
-UPG_P1_CLICK_NAME,Vorarbeiter-Pfeife,Foreman's Whistle
-UPG_P1_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Wer pfeift, muss nicht mitarbeiten.",Each click also fells 1% of your current trees per second. Whoever holds the whistle doesn't hold an axe.
 UPG_P2_M1_NAME,Längere Schwerter,Longer Bars
 UPG_P2_M1_DESC,"Kettensägen-Trupps fällen doppelt so viel. Mehr Schwert pro Mitarbeiter, gleiches Gehalt pro Mitarbeiter.","Chainsaw crews fell twice as much. More bar per employee, same pay per employee."
 UPG_P2_M2_NAME,Gehörschutz weglassen,Skip the Earmuffs
@@ -99,8 +96,6 @@ UPG_P2_M3_NAME,Zwei-Takt-Schichtsystem,Two-Stroke Shifts
 UPG_P2_M3_DESC,"Kettensägen-Trupps fällen doppelt so viel. Zwei Schichten, ein Lohn. Die Rechnung geht auf.","Chainsaw crews fell twice as much. Two shifts, one wage. The spreadsheet approves."
 UPG_P2_M4_NAME,Akkordprämie,Piece-Rate Bonus
 UPG_P2_M4_DESC,Kettensägen-Trupps fällen doppelt so viel. Die Prämie wird nächstes Jahr ausgezahlt. Vermutlich.,Chainsaw crews fell twice as much. The bonus will be paid out next year. Probably.
-UPG_P2_CLICK_NAME,Vorführ-Säge,Demo Saw
-UPG_P2_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Die Säge ist unverkäuflich, der Wald nicht.",Each click also fells 1% of your current trees per second. The saw is not for sale. The forest is.
 UPG_P3_M1_NAME,Breitere Schaufel,Wider Blade
 UPG_P3_M1_DESC,"Bulldozer roden doppelt so viel. Breiter denken, breiter schieben.","Bulldozers clear twice as much. Think wider, push wider."
 UPG_P3_M2_NAME,Rückwärtsgang entfernt,Reverse Gear Removed
@@ -109,8 +104,6 @@ UPG_P3_M3_NAME,Kettenkoppelung,Chain Coupling
 UPG_P3_M3_DESC,Bulldozer roden doppelt so viel. Zwischen zwei Bulldozern passt eine Stahlkette und sonst nichts mehr.,Bulldozers clear twice as much. A steel chain fits between two bulldozers. Nothing else does.
 UPG_P3_M4_NAME,Wegebau-Offensive,Road Building Initiative
 UPG_P3_M4_DESC,Bulldozer roden doppelt so viel. Jede Straße ist eine Einladung.,Bulldozers clear twice as much. Every road is an invitation.
-UPG_P3_CLICK_NAME,Räumschild,Dozer Blade
-UPG_P3_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Im Bulldozer fällt das Schild, was es berührt. Berührungsängste gelten als überwunden.","Each click also fells 1% of your current trees per second. In the bulldozer, the blade fells whatever it touches. Hesitation has been retired."
 UPG_P4_M1_NAME,Greifer-Software 2.0,Grabber Software 2.0
 UPG_P4_M1_DESC,Harvester ernten doppelt so viel. Das Update installiert sich nachts und fragt nicht nach.,Harvesters harvest twice as much. The update installs overnight and doesn't ask.
 UPG_P4_M2_NAME,Nachtsicht-Kameras,Night Vision
@@ -119,8 +112,6 @@ UPG_P4_M3_NAME,Fernsteuerung aus der Zentrale,Remote Operation
 UPG_P4_M3_DESC,"Harvester ernten doppelt so viel. Bedient vom Großraumbüro, mit Blick auf eine Zimmerpalme.",Harvesters harvest twice as much. Operated from an open-plan office with a view of a potted palm.
 UPG_P4_M4_NAME,Wartungsintervall verlängert,Extended Maintenance Interval
 UPG_P4_M4_DESC,Harvester ernten doppelt so viel. Wartung ist ein Kostenfaktor.,Harvesters harvest twice as much. Maintenance is a cost factor.
-UPG_P4_CLICK_NAME,Fällkopf-Freigabe,Felling Head Clearance
-UPG_P4_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Im Harvester greift der Kranarm bis 10 m weit. Entastet, abgelegt, verbucht.","Each click also fells 1% of your current trees per second. In the harvester, the crane reaches up to 10 m. Delimbed, stacked, booked."
 UPG_P5_M1_NAME,Brandbeschleuniger in Großgebinden,Bulk Accelerant
 UPG_P5_M1_DESC,Brandrodung ist doppelt so schnell. Mengenrabatt ab der ersten Palette.,Burning is twice as fast. Volume discount from the first pallet.
 UPG_P5_M2_NAME,Trockenzeit-Kalender,Dry Season Planner
@@ -129,8 +120,6 @@ UPG_P5_M3_NAME,Rauchmelder deaktiviert,Smoke Detectors Disabled
 UPG_P5_M3_DESC,Brandrodung ist doppelt so schnell. Fehlalarme wurden als Hauptrisiko identifiziert.,Burning is twice as fast. False alarms were identified as the main risk.
 UPG_P5_M4_NAME,Feuer als Dienstleistung,Fire as a Service
 UPG_P5_M4_DESC,Brandrodung ist doppelt so schnell. Jetzt im Abo.,Burning is twice as fast. Now on a monthly plan.
-UPG_P5_CLICK_NAME,Hängesäge,Hanging Saw
-UPG_P5_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Im Hubschrauber unter 60 m Flughöhe. Die Geschäftsführung legt selbst Hand an. Aus sicherer Höhe.,"Each click also fells 1% of your current trees per second. From the helicopter, below 60 m. Senior management gets hands-on. From a safe height."
 UPG_P5_CHARCOAL_NAME,Holzkohle-Direktvermarktung,Charcoal Direct Sales
 UPG_P5_CHARCOAL_DESC,Brandrodung bringt 60 % mehr pro Baum. Grillsaison ist immer irgendwo.,Burning earns 60% more per tree. It's always barbecue season somewhere.
 UPG_P6_M1_NAME,Konzernverschachtelung,Corporate Nesting
@@ -141,8 +130,6 @@ UPG_P6_M3_NAME,Steueroptimierung,Tax Optimization
 UPG_P6_M3_DESC,Tochterfirmen roden doppelt so viel. Das gesparte Geld wird in Wald investiert. Also in weniger Wald.,Subsidiaries clear twice as much. The savings are reinvested in forest. In less of it.
 UPG_P6_M4_NAME,Börsengang,IPO
 UPG_P6_M4_DESC,Tochterfirmen roden doppelt so viel. Die Aktionäre wünschen Wachstum.,Subsidiaries clear twice as much. Shareholders would like growth.
-UPG_P6_CLICK_NAME,Drohnen-Abwurfbehälter,Drone Drop Pod
-UPG_P6_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Aus dem Kleinflugzeug bis 600 m voraus. Zustellung ohne Unterschrift.,"Each click also fells 1% of your current trees per second. From the small plane, up to 600 m ahead. No signature required on delivery."
 UPG_P6_LOBBY1_NAME,Parlamentarischer Abend,Parliamentary Evening
 UPG_P6_LOBBY1_DESC,Widerstand kostet 25 % weniger. Mit Häppchen.,Resistance costs 25% less. Canapés included.
 UPG_P6_LOBBY2_NAME,Gesetzentwurf aus eigener Feder,Self-Written Bill
@@ -155,8 +142,6 @@ UPG_P7_M3_NAME,Akkus aus Restholz,Scrap-Wood Batteries
 UPG_P7_M3_DESC,Laser-Drohnen fällen doppelt so viel. Kreislaufwirtschaft.,Laser drones fell twice as much. Powered by the problem they solve.
 UPG_P7_M4_NAME,Flugverbotszonen aufgehoben,No-Fly Zones Lifted
 UPG_P7_M4_DESC,Laser-Drohnen fällen doppelt so viel. Die Zonen gelten jetzt als Empfehlung mit Ermessensspielraum.,"Laser drones fell twice as much. The zones are now guidance, applied with discretion."
-UPG_P7_CLICK_NAME,Palettenabwurf,Pallet Drop
-UPG_P7_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Aus dem Frachtjet bis 4 km voraus. Lieferung frei Baumkrone.,"Each click also fells 1% of your current trees per second. From the cargo jet, up to 4 km ahead. Delivered straight to the canopy."
 UPG_P8_M1_NAME,Fließband-Erweiterung,Assembly Line Extension
 UPG_P8_M1_DESC,Roboterfabriken fällen doppelt so viel. Das Band endet jetzt direkt im Wald.,Robot factories fell twice as much. The assembly line now ends in the forest.
 UPG_P8_M2_NAME,Lichter aus,Lights Out
@@ -165,8 +150,6 @@ UPG_P8_M3_NAME,Roboter bauen Roboter,Robots Build Robots
 UPG_P8_M3_DESC,Roboterfabriken fällen doppelt so viel. Die Personalabteilung wurde ebenfalls automatisiert und hat sich selbst freigestellt.,"Robot factories fell twice as much. HR was automated as well, then made itself redundant."
 UPG_P8_M4_NAME,Qualitätskontrolle eingespart,Quality Control Saved
 UPG_P8_M4_DESC,Roboterfabriken fällen doppelt so viel. Fehler gelten ab sofort als Funktionen mit Rodungsanteil.,Robot factories fell twice as much. Bugs are now classed as features with a clearing component.
-UPG_P8_CLICK_NAME,Roboter-Landekapsel,Robot Landing Pod
-UPG_P8_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Aus dem Raumgleiter auf jeden Zielpunkt. Die Roboter landen, wo die Planung es vorsieht.","Each click also fells 1% of your current trees per second. From the space glider, onto any target. The robots land wherever planning says."
 UPG_P8_FACTORY_NAME,Drohnen-Sonderschicht,Drone Overtime
 UPG_P8_FACTORY_DESC,Roboterfabriken bauen doppelt so viele Laser-Drohnen. Überstunden zählen bei Maschinen nicht als Überstunden.,Robot factories build twice as many laser drones. Overtime doesn't count as overtime for machines.
 UPG_P9_M1_NAME,Größerer Spiegel,Bigger Mirror
@@ -177,18 +160,12 @@ UPG_P9_M3_NAME,Zweite Umlaufbahn,Second Orbit
 UPG_P9_M3_DESC,"Der Orbitallaser schneidet doppelt so viel. Wir denken nicht mehr in Quartalen, sondern in Umlaufbahnen.","The orbital laser cuts twice as much. We no longer think in quarters, but in orbits."
 UPG_P9_M4_NAME,Weltraumrecht kreativ ausgelegt,Creative Space Law
 UPG_P9_M4_DESC,"Widerstand kostet nur noch die Hälfte. Zuständig ist jetzt ein Gericht, das es noch nicht gibt.",Resistance costs half as much. Jurisdiction now lies with a court that does not yet exist.
-UPG_P9_CLICK_NAME,"Schneidelaser, Handsteuerung","Cutting Laser, Manual Mode"
-UPG_P9_CLICK_DESC,"Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Aus der Orbitalfähre. Der Vorstand zeigt auf die Karte, der Laser erledigt den Rest.",Each click also fells 1% of your current trees per second. From the orbital ferry. The board points at the map; the laser does the rest.
 UPG_P10_M1_NAME,Hungrigere Firmware,Hungrier Firmware
 UPG_P10_M1_DESC,Nanobots fressen doppelt so schnell. Das Update enthält Fehlerbehebungen und weniger Wald.,Nanobots eat twice as fast. This update includes bug fixes and less forest.
 UPG_P10_M2_NAME,Ethik-Modul deinstalliert,Ethics Module Uninstalled
 UPG_P10_M2_DESC,Nanobots fressen doppelt so schnell. Es hat ohnehin nur Speicher belegt.,Nanobots eat twice as fast. It was only taking up memory.
 UPG_P10_M3_NAME,Wachstumsziel: ja,Growth Target: Yes
 UPG_P10_M3_DESC,Nanobots fressen doppelt so schnell. Das Ziel wurde mit sich selbst abgestimmt und einstimmig angenommen.,Nanobots eat twice as fast. The target was agreed with itself and passed unanimously.
-UPG_P10_CLICK_NAME,Schwarm-Telemetrie,Swarm Telemetry
-UPG_P10_CLICK_DESC,Jeder Klick fällt zusätzlich 1 % der aktuellen Bäume pro Sekunde. Jeder Klick wird als Zustimmung gewertet.,Each click also fells 1% of your current trees per second. Every click is recorded as consent.
-UPG_CLICK_GRIP_NAME,Klebeband am Griff,Duct-Taped Handle
-UPG_CLICK_GRIP_DESC,Doppelte Werkzeugwirkung pro Klick. Arbeitsschutz nach Hausart.,"Tool output per click doubled. Workplace safety, the in-house way."
 REF_FIREWOOD_NAME,Brennholz,Firewood
 REF_FIREWOOD_DESC,"Ein Baum, ein Dollar. Ehrliche Arbeit.","One tree, one dollar. Honest work."
 REF_LUMBER_NAME,Bauholz,Lumber
@@ -209,26 +186,22 @@ REF_FUTURES_NAME,Regenwald-Futures,Rainforest Futures
 REF_FUTURES_DESC,Wir verkaufen heute die Bäume von morgen. Und übermorgen.,Selling tomorrow's trees today. And the day after's.
 REF_OXYGEN_NAME,Sauerstoff-Nutzungslizenzen,Oxygen Usage Licenses
 REF_OXYGEN_DESC,"Was knapp wird, bekommt endlich einen fairen Preis.",Whatever gets scarce finally gets a fair price.
-CHOICE_C1_NAME,Lieferkette,Supply Chain
 CHOICE_C1_SUBCONTRACTOR_NAME,Subunternehmer,Subcontractors
-CHOICE_C1_SUBCONTRACTOR_DESC,"+50 % Bäume pro Sekunde, −20 % pro Baum. Was die Subunternehmer tun, wissen wir offiziell nicht.","+50% trees per second, −20% per tree. What the subcontractors do is officially unknown to us."
+CHOICE_C1_SUBCONTRACTOR_DESC,"+25 % Bäume pro Sekunde. Was die Subunternehmer tun, wissen wir offiziell nicht.",+25% trees per second. What the subcontractors do is officially unknown to us.
 CHOICE_C1_CERTIFIED_NAME,Zertifiziertes Holz,Certified Timber
-CHOICE_C1_CERTIFIED_DESC,"+50 % pro Baum, −15 % Bäume pro Sekunde. Das Siegel haben wir selbst entworfen.","+50% per tree, −15% trees per second. We designed the label ourselves."
-CHOICE_C2_NAME,Betriebsmodell,Operating Model
+CHOICE_C1_CERTIFIED_DESC,+25 % pro Baum. Das Siegel haben wir selbst entworfen.,+25% per tree. We designed the label ourselves.
 CHOICE_C2_FASTTRACK_NAME,Chefsache,Top Priority
-CHOICE_C2_FASTTRACK_DESC,Jeder Klick fällt zusätzlich 4 % der aktuellen Bäume pro Sekunde. Die Geschäftsführung packt selbst mit an.,Each click also fells 4% of your current trees per second. Senior management rolls up its sleeves.
+CHOICE_C2_FASTTRACK_DESC,"Hieb +20 %, zu Fuß und im Fahrzeug. Die Geschäftsführung packt selbst mit an.","Strikes +20%, on foot and in vehicles. Senior management rolls up its sleeves."
 CHOICE_C2_AUTOMATION_NAME,Vollautomatisierung,Full Automation
 CHOICE_C2_AUTOMATION_DESC,+30 % Bäume pro Sekunde. Die Geschäftsführung packt nichts mehr an.,+30% trees per second. Senior management no longer touches anything.
-CHOICE_C3_NAME,Öffentlichkeitsarbeit,Public Relations
 CHOICE_C3_LOBBY_NAME,Lobbyoffensive,Lobbying Offensive
 CHOICE_C3_LOBBY_DESC,Widerstand kostet nur noch die Hälfte. Gesetze sind auch nur Verträge.,"Resistance costs half as much. Laws are just contracts, really."
 CHOICE_C3_GREENWASH_NAME,Greenwashing-Kampagne,Greenwashing Campaign
-CHOICE_C3_GREENWASH_DESC,+40 % pro Baum. Das Logo ist jetzt grün.,+40% per tree. The logo is green now.
-CHOICE_C4_NAME,Konzernstrategie 2040,Corporate Strategy 2040
+CHOICE_C3_GREENWASH_DESC,+25 % pro Baum. Das Logo ist jetzt grün.,+25% per tree. The logo is green now.
 CHOICE_C4_SELFBUILD_NAME,Drohnen-Eigenbau,In-House Drones
-CHOICE_C4_SELFBUILD_DESC,Roboterfabriken bauen 150 % mehr Laser-Drohnen. Die Fabrik ist ihr eigener bester Kunde.,Robot factories build 150% more laser drones. The factory is its own best customer.
+CHOICE_C4_SELFBUILD_DESC,Roboterfabriken bauen doppelt so viele Laser-Drohnen. Die Fabrik ist ihr eigener bester Kunde.,Robot factories build twice as many laser drones. The factory is its own best customer.
 CHOICE_C4_EXCHANGE_NAME,Eigene Rohstoffbörse,Own Commodity Exchange
-CHOICE_C4_EXCHANGE_DESC,+50 % pro Baum. Wir legen den Preis fest und sind sehr zufrieden damit.,"+50% per tree. We set the price, and we are very happy with it."
+CHOICE_C4_EXCHANGE_DESC,+30 % pro Baum. Wir legen den Preis fest und sind sehr zufrieden damit.,"+30% per tree. We set the price, and we are very happy with it."
 EVENT_INSPECTOR_NAME,Umweltprüfer,Environmental Inspector
 EVENT_INSPECTOR_DESC,Ein Umweltprüfer ist vor Ort. Ein Gespräch unter vier Augen beschleunigt das Verfahren.,An environmental inspector is on site. A private word could speed up the process.
 EVENT_COURT_STOP_NAME,Gerichtsstopp,Court Injunction
@@ -637,7 +610,6 @@ VEH_ORBITAL_DESC,Aus dieser Höhe sind keine Einzelfälle erkennbar.,Individual 
 SHOP_KIND_VEHICLE,Dienstfahrzeug,Company vehicle
 SHOP_FX_VEHICLE_SPEED,Bis %s m/s,Up to %s m/s
 SHOP_FX_VEHICLE_CEILING,Gipfelhöhe %s m,Ceiling %s m
-SHOP_FX_VEHICLE_TOOL,Werkzeug ab „%s“%s,Tool with “%s”%s
 HINT_BAIL_OUT,Vorzeitiges Verlassen des Luftfahrzeugs. Das Flugzeug fliegt selbstständig zurück.,Early exit from the aircraft. The plane flies itself back.
 HINT_LANDED_AIRFIELD,Landung am Flugfeld. Pünktlich wie geplant.,"Landed at the airfield. On schedule, as planned."
 HINT_LAND_FIRST,Aussteigen erst nach der Landung auf festem Boden.,You can only get out after landing on solid ground.
@@ -647,7 +619,6 @@ HINT_VEHICLE_AT_AIRFIELD,%s steht am Flugfeld bereit.,%s is waiting at the airfi
 HINT_VEHICLE_DELIVERED,%s wird bereitgestellt.,%s is being delivered.
 HINT_VEHICLE_TOOL_AUTO,Das Räumschild arbeitet beim Fahren von selbst.,The blade works on its own while you drive.
 HINT_VEHICLE_NO_TOOL_AT_ALL,Dieses Fahrzeug dient ausschließlich der Repräsentation.,This vehicle serves representational purposes only.
-HINT_VEHICLE_NO_TOOL,Kein Fahrzeug-Werkzeug. Freigabe über „%s“.,No vehicle tool. Unlocked by “%s”.
 HINT_SAW_TOO_HIGH,Hängesäge nur unter 60 m Flughöhe.,Hanging saw only works below 60 m.
 HINT_OUT_OF_RANGE,Zielpunkt außer Reichweite.,Target out of range.
 HUD_HINT_VEHICLE_DRIVE,Maus: Kamera  ·  Mausrad: Abstand  ·  W/S: Gas/Bremse  ·  A/D: lenken  ·  Leertaste: Handbremse  ·  Linksklick: Werkzeug  ·  H: Hupe  ·  V: Cockpit/Verfolger  ·  E: aussteigen  ·  Esc: Menü,Mouse: camera  ·  Wheel: distance  ·  W/S: gas/brake  ·  A/D: steer  ·  Space: handbrake  ·  Left click: tool  ·  H: horn  ·  V: cockpit/chase view  ·  E: get out  ·  Esc: menu
@@ -690,20 +661,16 @@ TREE_TITLE,Wachstumsstrategie,Growth strategy
 TREE_CLOSE,Zurück ins Gelände,Back to the field
 TREE_PATH_WORKFORCE,Belegschaft,Workforce
 TREE_PATH_EFFICIENCY,Effizienz,Efficiency
-TREE_PATH_FLEET,Fuhrpark & Werkzeug,Fleet & tools
-TREE_PATH_REFINEMENT,Veredelung,Refinement
 TREE_HQ_NAME,Konzernzentrale,Headquarters
 TREE_HQ_DESC,Hier wird Wachstum beschlossen. Von hier aus sieht man keinen Wald.,Growth is decided here. No forest is visible from this office.
 TREE_TEASER_NAME,Nächster Geschäftsbereich,Next business unit
 TREE_CARD_COST,Kosten: %s,Cost: %s
 TREE_CARD_OWNED,Im Bestand: %s,Owned: %s
 TREE_CARD_RANK,Rang %d von %d,Rank %d of %d
-TREE_CARD_CHOICE,Weichenstellung – die Wahl ist endgültig,Strategic decision – the choice is final
 TREE_ACTION_BUY,Klick: beschaffen,Click: procure
 TREE_ACTION_BUY_RECOMMENDED,Klick oder Q: beschaffen (empfohlen),Click or Q: procure (recommended)
 TREE_ACTION_SAVE,Kapital reicht noch nicht. Rücklagen werden gebildet.,Not enough capital yet. Reserves are being built.
 TREE_ACTION_OWNED,Umgesetzt. Erfolg wird extern bestätigt.,Implemented. Success confirmed externally.
-TREE_ACTION_CUT,Nicht weiterverfolgt. Die Entscheidung war alternativlos.,Not pursued. There was no alternative.
 TREE_ACTION_LOCKED,Noch nicht freigegeben.,Not approved yet.
 TREE_HELP_BUY,beschaffen,procure
 TREE_HELP_PAN,verschieben,pan
@@ -871,10 +838,6 @@ PART_POWER_MEGABLOCK_DESC,Energiepartner des Waldes. Der Wald wurde nicht gefrag
 TICKER_FACTORY_GRANTED,Werk schlüsselfertig übergeben. Die Abnahme erfolgte in Ihrer Abwesenheit.,Plant handed over turnkey. Acceptance took place in your absence.
 SHOP_FX_CARRY_STAGE,Trage: %s Stämme,Load: %s logs
 SHOP_FX_LOG_SERVICE,Schläge sofort bezahlt%s,Strikes paid on the spot%s
-UPG_HAUL_STRAP_NAME,Tragegurt,Carrying Strap
-UPG_HAUL_STRAP_DESC,6 Stämme statt drei. Ergonomie wurde mitgedacht und nicht mitbezahlt.,6 logs instead of three. Ergonomics were considered. Funding was not.
-UPG_HAUL_CART_NAME,Handkarren,Hand Cart
-UPG_HAUL_CART_DESC,15 Stämme pro Fuhre. Die Räder sind geleast.,15 logs per trip. The wheels are on a lease.
 UPG_LOG_PICKUP_NAME,Abholservice,Pickup Service
 UPG_LOG_PICKUP_DESC,"Träger holen liegende Stämme ab, jeder Schlag wird sofort bezahlt. Wer selbst beim Händler abliefert, bekommt weiter 25 % Aufschlag.","Porters collect any log left lying around, and every strike pays at once. Hauling it to the trader yourself still earns a 25% premium. Initiative is appreciated."
 LOGS_PICKED_UP,Trage +%d,Carrier +%d
@@ -924,3 +887,120 @@ MENU_ON,An,On
 MENU_OFF,Aus,Off
 MENU_AUTO_PICKUP_NOTE,"Aus: E hebt einen Stamm auf, Halten mehrere. An: im Vorbeigehen (bis zum Abholservice).","Off: E picks up a log, hold for several. On: collected as you walk past (until the pickup service)."
 HINT_CAP_INTRO_HOLD,Gedrückt halten spart Klicks.,Holding the button saves clicks.
+RANK_K0_NAME,Ich-AG,"Me, Inc."
+RANK_K1_NAME,Einzelunternehmen,Sole Proprietorship
+RANK_K2_NAME,GmbH in Gründung,Limited Company (Pending)
+RANK_K3_NAME,GmbH,Limited Company
+RANK_K4_NAME,Holding,Holding Company
+RANK_K5_NAME,AG,Public Company
+RANK_K6_NAME,Konzern,Corporation
+RANK_K7_NAME,Mischkonzern,Conglomerate
+RANK_K8_NAME,Weltmarktführer,Global Market Leader
+RANK_K9_NAME,Systemrelevant,Too Big to Fail
+RANK_K10_NAME,Alternativlos,There Is No Alternative
+TICKER_RANK_UP,Umfirmierung abgeschlossen. Die Verantwortung bleibt beim Vorgänger.,Rebranding complete. All liabilities remain with the previous entity.
+TICKER_MIGRATION_V7,Restrukturierung: Klick-Prämien ausbezahlt. Der Klick ist jetzt Charaktersache.,Restructuring: click bonuses paid out. Clicking is now a matter of personal character.
+CHAR_EXHAUSTED,Leistungsträger in Regenerationsphase.,High performer currently in a recovery phase. Please hold.
+BUFF_BEER_NAME,Kaltgetränk wirkt,Cold One Kicking In
+BUFF_RESIDUAL_NAME,Restalkohol: Fahrassistent aktiv,Residual Spirits: Driving Assist Engaged
+BUFF_HANGOVER_NAME,Betriebsausflug-Nachwirkung,Team-Building Aftermath
+BUFF_SMOKE_NAME,Konzentrationsphase,Focus Window
+BUFF_LUNG_NAME,Lungenvolumen vorübergehend ausgelagert,Lung Capacity Temporarily Outsourced
+BUFF_FLASK_NAME,Betriebsklima,Workplace Morale
+BUFF_FLASK_AFTER_NAME,Fahrdienst nicht verfügbar,Chauffeur Service Unavailable
+CONS_BEER_NAME,Kaltgetränk,Cold One
+CONS_BEER_DESC,Kaltgetränk. Isotonisch im weiteren Sinne.,"Isotonic, in the broader sense. Hydration is a team effort."
+CONS_BEER_CRATE_NAME,Kiste Kaltgetränk (20 Flaschen),Crate of Cold Ones (20 bottles)
+CONS_BEER_CRATE_DESC,Vorratshaltung ist Risikomanagement.,Stockpiling is just risk management with a bottle opener.
+CONS_CIG_NAME,Konzentrationshilfe,Focus Aid
+CONS_CIG_DESC,Konzentrationshilfe mit Filter. Rauchpause ist Arbeitszeit.,"Focus aid, filtered. Smoke breaks count as working hours, and vice versa."
+CONS_FLASK_NAME,Flachmann „Betriebsklima“,Hip Flask “Morale”
+CONS_FLASK_DESC,Betriebsklima zum Mitnehmen.,"Workplace morale, available to go."
+GYM_BENCH_NAME,Hantelbank,Bench Press
+GYM_DUMBBELLS_NAME,Kurzhanteln,Dumbbells
+GYM_TREADMILL_NAME,Laufband,Treadmill
+GYM_PULLUP_NAME,Klimmzugstange,Pull-up Bar
+GYM_PUNCHING_BAG_NAME,Boxsack,Punching Bag
+GYM_CHOP_STUMP_NAME,Trainings-Hackstumpf,Practice Stump
+SHOP_STRAP_NAME,Tragegurt,Carrying Strap
+SHOP_STRAP_DESC,Trägt 6 Stämme statt 3. Der Rücken wurde nicht gefragt.,Carries 6 logs instead of 3. Your spine was not consulted.
+SHOP_GLOVES_NAME,Arbeitshandschuhe,Work Gloves
+SHOP_GLOVES_DESC,Hieb zu Fuß +50 %. Griffig wie ein Vorstandsbeschluss.,On-foot strikes +50%. Grip as firm as a board resolution.
+SHOP_GYM_PASS_NAME,Gym-Abo „Betriebssport“,Gym Pass “Company Sports”
+SHOP_GYM_PASS_DESC,Betriebssport. Die Teilnahme ist freiwillig verpflichtend.,Company sports. Participation is voluntarily mandatory.
+SHOP_HAND_CART_NAME,Handkarren,Hand Cart
+SHOP_HAND_CART_DESC,"15 Stämme auf einmal, Tragen kostet kaum Ausdauer. Die Räder sind im Preis enthalten.","15 logs at once, and carrying barely costs stamina. Wheels included at no extra charge."
+SHOP_SAFETY_BOOTS_NAME,Sicherheitsschuhe,Safety Boots
+SHOP_SAFETY_BOOTS_DESC,"Tempo +10 %, Sprintkosten −15 %. Stahlkappe, Stahlwille.","Speed +10%, sprint cost −15%. Steel toes, steel resolve."
+SHOP_SHOVEL_NAME,Schaufel,Shovel
+SHOP_SHOVEL_DESC,Zum Pflanzen von Hand. Aufforstung beginnt mit einem guten Foto.,For planting by hand. Reforestation begins with a good photo op.
+SHOP_FITNESS_WATCH_NAME,Fitnessuhr „Leistungstracker“,Fitness Watch “Performance Tracker”
+SHOP_FITNESS_WATCH_DESC,XP +10 %. Misst alles und meldet es der Personalabteilung.,XP +10%. Measures everything and forwards it to HR.
+SHOP_PLANTING_BAG_NAME,Pflanztasche,Planting Bag
+SHOP_PLANTING_BAG_DESC,"Mehr Setzlinge, doppelt so schnell gepflanzt. Grün im Akkord.","More saplings, planted twice as fast. Green on piecework."
+SHOP_EAR_PROTECTION_NAME,Gehörschutz-Set,Ear Protection Kit
+SHOP_EAR_PROTECTION_DESC,Hiebe kosten 20 % weniger Ausdauer. Kritik dringt auch nicht mehr durch.,Strikes cost 20% less stamina. Also blocks out criticism.
+SKILL_CHOP_NAME,Hiebtechnik,Swing Technique
+SKILL_CHOP_DESC,"Hieb +15 % je Rang, zu Fuß und im Fahrzeug. Weiterbildung auf eigene Rechnung.","Strikes +15% per rank, on foot and in vehicles. Further training at your own expense."
+SKILL_BREATH_NAME,Atemtechnik,Breathing Technique
+SKILL_BREATH_DESC,"Regeneration +15 % je Rang. Einatmen, ausatmen, weitermachen.","Regeneration +15% per rank. Breathe in, breathe out, carry on."
+SKILL_RUN_NAME,Lauftechnik,Running Technique
+SKILL_RUN_DESC,Sprintkosten −15 % und Gehen +5 % je Rang. Mobilität ist eine Kernkompetenz.,Sprint cost −15% and walking +5% per rank. Mobility is a core competency.
+SKILL_CARRY_NAME,Tragetechnik,Lifting Technique
+SKILL_CARRY_DESC,"Trage +2 Stämme und Tragekosten −20 % je Rang. Aus den Knien, nicht aus der Bilanz.","Carry 2 more logs and carrying cost −20% per rank. Lift with your legs, not with the balance sheet."
+SKILL_RHYTHM_NAME,Arbeitsrhythmus,Work Rhythm
+SKILL_RHYTHM_DESC,Schlagtakt +10 %. Taktung ist Führung.,Swing rate +10%. Cadence is leadership.
+SKILL_LIMIT_NAME,Leistungsgrenze,Performance Ceiling
+SKILL_LIMIT_DESC,Obergrenze aller Werte +5 Stufen je Rang. Grenzen sind Verhandlungssache.,Level cap of every stat raised by 5 levels per rank. Limits are a matter of negotiation.
+SKILL_TRAINER_NAME,Personal Trainer,Personal Trainer
+SKILL_TRAINER_DESC,"Gym-XP +25 %. Schreit, damit Sie es nicht müssen.",Gym XP +25%. Does the yelling so you don't have to.
+SKILL_VEHICLE_NAME,Fahrzeugbeherrschung,Vehicle Mastery
+SKILL_VEHICLE_DESC,Fahrzeug-Werkzeug +20 % je Rang. Der Führerschein ist eine Formalie.,Vehicle tools +20% per rank. The licence is a formality.
+LOG_DISPATCH_NAME,Disposition,Dispatch
+LOG_DISPATCH_DESC,"Planstelle genehmigt, Besetzung folgt. Die Abholer wissen schon Bescheid.","Position approved, staffing to follow. The haulers have already been informed."
+LOG_DIRECT_NAME,Direktvermarktung,Direct Marketing
+LOG_DIRECT_DESC,Eigenes Holz direkt an den Händler. Die Konditionen werden noch verhandelt.,Your own timber straight to the trader. Terms are still being negotiated.
+FOREST_GARDENER_NAME,Gärtner anheuern,Hire Gardeners
+FOREST_GARDENER_DESC,"Aufforstungsfachkraft, Teilzeit. Pflanzt, was die Bilanz verlangt.","Reforestation specialist, part-time. Plants whatever the balance sheet requires."
+FOREST_GRINDER_NAME,Stubbenfräse,Stump Grinder
+FOREST_GRINDER_DESC,Stubben rückstandsfrei zurückgebaut. Natürlich.,Stumps dismantled without a trace. Naturally.
+TREE_PATH_LOGISTICS,Logistik,Logistics
+TREE_PATH_FORESTRY,Forst,Forestry
+TREE_PATH_FACTORY,Fabrik,Factory
+TREE_PATH_CHARACTER,Charakter,Character
+TREE_ACTION_PLACEHOLDER,In Planung. Die Abteilung steht schon im Organigramm.,In planning. The department already exists on the org chart.
+SHOP_FX_HIT_MULT,Hieb %s,Strikes %s
+SHOP_FX_HIT_MULT_FOOT,Hieb zu Fuß %s,On-foot strikes %s
+SHOP_FX_VEHICLE_HIT_MULT,Fahrzeug-Werkzeug %s,Vehicle tool %s
+SHOP_FX_REGEN_MULT,Regeneration %s,Regeneration %s
+SHOP_FX_SP_MAX_MULT,Ausdauer-Maximum %s,Max stamina %s
+SHOP_FX_CADENCE_MULT,Schlagtakt %s,Swing rate %s
+SHOP_FX_SPRINT_COST_MULT,Sprintkosten %s,Sprint cost %s
+SHOP_FX_MOVE_MULT,Tempo %s,Speed %s
+SHOP_FX_CARRY_ADD,Trage %s Stämme,Carry %s logs
+SHOP_FX_CARRY_COST_MULT,Tragekosten %s,Carrying cost %s
+SHOP_FX_SP_COST_MULT,Ausdauer je Hieb %s,Stamina per strike %s
+SHOP_FX_XP_MULT,Erfahrung %s,Experience %s
+SHOP_FX_GYM_XP_MULT,Gym-Erfahrung %s,Gym experience %s
+SHOP_FX_LEVEL_CAP_ADD,Stufen-Obergrenze %s,Level cap %s
+SHOP_FX_VEHICLE_SPEED_MULT,Fahrzeugtempo %s,Vehicle speed %s
+SHOP_FX_NO_VEHICLE,Kein Fahrzeug%s,No driving%s
+SHOP_FX_GYM_ACCESS,Gym nutzbar%s,Gym access%s
+SHOP_FX_PLANT_ACCESS,Pflanzen von Hand%s,Planting by hand%s
+SHOP_FX_PLANT_BAG,"Mehr Setzlinge, schneller gepflanzt%s","More saplings, faster planting%s"
+MERCHANT_TOGGLE,Händler,Trader
+MERCHANT_TITLE,Holzhandel & Bedarf Gebr. Ast,Ast Bros. Timber & Supplies
+MERCHANT_GREETING,"Holz rein, Geld raus. Fragen kosten extra.","Wood in, money out. Questions cost extra."
+MERCHANT_BROKE,Bei dem Kontostand empfehle ich das Zahnstocher-Sortiment.,"With that balance, may I suggest our toothpick range."
+MERCHANT_BUY_OK,"Gekauft. Umtausch ausgeschlossen, Reue ebenfalls.","Sold. No refunds, no regrets."
+MERCHANT_USE_OK,Eingenommen. Die Wirkung ist betrieblich bedingt.,Consumed. Any effects are strictly work-related.
+MERCHANT_USE_FAIL,"Gerade nicht. Erst hinstellen, dann genießen.","Not right now. Stand still first, then indulge."
+MERCHANT_USE,Einnehmen,Consume
+MERCHANT_CAT_TOOL,Werkzeuge,Tools
+MERCHANT_CAT_GEAR,Ausrüstung,Gear
+MERCHANT_CAT_VEHICLE,Fahrzeuge,Vehicles
+MERCHANT_CAT_CONSUMABLE,Verbrauch,Consumables
+MERCHANT_REQ,Erst: %s,Requires: %s
+MERCHANT_STOCK,Bestand: %d von %d,In stock: %d of %d
+MERCHANT_RANK,Firmierung: %s,Registered as: %s
+MERCHANT_CHAR,Ausdauer %s/%s · Kraft %d · Ausdauer %d · Tempo %d,Stamina %s/%s · Strength %d · Endurance %d · Speed %d

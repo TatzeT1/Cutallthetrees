@@ -28,9 +28,16 @@ static func deferred(defs: Defs, m: Economy.Modifiers, eq: float) -> bool:
 	return defs.hand_logs.enabled and not m.log_service and eq < HandFelled.SWATH_MIN_TREES
 
 
-## Tragfähigkeit der Trage mit den gekauften Stufen.
-static func capacity(defs: Defs, m: Economy.Modifiers) -> int:
-	return defs.hand_logs.capacity(m.carry_stage)
+## Tragfähigkeit der Trage mit den gekauften Stufen; mit Spieler [param p] zusätzlich sein
+## Charakter (Kraft je 5 Stufen +1, Tragetechnik, M5.8 `docs/FORTSCHRITT.md` 3.1, 4.3).
+static func capacity(
+	defs: Defs, m: Economy.Modifiers, state: GameState = null, p: PlayerState = null
+) -> int:
+	var base: int = defs.hand_logs.capacity(m.carry_stage)
+	if p == null or state == null or not defs.progress.enabled:
+		return base
+	var bonus: int = Character.carry_bonus(defs, p, Character.base_mods(defs, state, p))
+	return clampi(base + bonus, 0, DefsFactory.MAX_CARRY)
 
 
 ## Legt für jeden gefällten Baum einer Hand-Fällung einen Stamm ab: [param trees] =
@@ -113,7 +120,7 @@ static func run(
 			)
 			p.truck_logs = p.truck_logs + got
 		else:
-			var room: int = capacity(defs, m) - p.logs.size()
+			var room: int = capacity(defs, m, state, p) - p.logs.size()
 			if limit > 0:
 				room = mini(room, limit)
 			var aimed: Vector2 = _aimed(cmd)
@@ -218,7 +225,9 @@ static func auto_command(
 	if not walk_pickup:
 		return {}
 	var m: Economy.Modifiers = eco.modifiers(state)
-	var room: bool = p.logs.size() < capacity(defs, m) and not drop_hold(defs, at, blocked)
+	var room: bool = (
+		p.logs.size() < capacity(defs, m, state, p) and not drop_hold(defs, at, blocked)
+	)
 	if room and not m.log_service and state.hand_logs.has_near(at.x, at.y, h.pickup_radius):
 		return GameCommand.hand_pickup()
 	return {}
@@ -232,7 +241,10 @@ static func key_command(defs: Defs, eco: Economy, state: GameState, p: PlayerSta
 	if not p.logs.is_empty():
 		return GameCommand.hand_drop(HandLogs.WHERE_GROUND)
 	var m: Economy.Modifiers = eco.modifiers(state)
-	if capacity(defs, m) > 0 and state.hand_logs.has_near(p.x, p.z, defs.hand_logs.pickup_radius):
+	if (
+		capacity(defs, m, state, p) > 0
+		and state.hand_logs.has_near(p.x, p.z, defs.hand_logs.pickup_radius)
+	):
 		return GameCommand.hand_pickup()
 	return {}
 

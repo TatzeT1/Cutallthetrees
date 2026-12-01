@@ -28,8 +28,7 @@ func _state() -> GameState:
 	s.refinement_level = 1
 	s.bought = {"p1": 120, "p2": 7}
 	s.produced = {"p2": 1.0 / 3.0}
-	s.upgrades = {"p1_m1": true, "price": true}
-	s.choices = {"c1": "c1_a"}
+	s.upgrades = {"p1_m1": true, "price": true, "c1_a": true}
 	s.inspector_bonus_s = 0.1
 	s.resistance_kind = "court"
 	s.inspector_next_s = 33.3
@@ -258,7 +257,7 @@ func test_wrong_field_types_are_tolerated() -> void:
 	assert_eq(r.state.clicks, GameState.MAX_COUNT)
 	assert_true(r.state.bought.is_empty())
 	assert_true(r.state.upgrades.is_empty())
-	assert_true(r.state.choices.is_empty())
+	assert_false(r.state.upgrades.has("c1"), "frühere Weiche als Text: keine Option")
 	assert_eq(r.state.resistance_kind, "")
 
 

@@ -61,7 +61,7 @@ SUITE_STATES=(
   "baum_p5|--checkpoint=p5 --tree=open --pose=0,0,1.7,0,-60"
   "baum_p10|--checkpoint=p10 --tree=open --pose=0,0,1.7,0,-60"
   "baum_weiche_vor|--bought=p1:25,p2:6 --capital=9000 --tool=2 --tree=hover:c1_subcontractor --pose=0,0,1.7,0,-60"
-  "baum_weiche_nach|--bought=p1:25,p2:6 --capital=9000 --tool=2 --choice=c1:c1_certified --tree=hover:c1_subcontractor --pose=0,0,1.7,0,-60"
+  "baum_weiche_nach|--bought=p1:25,p2:6 --capital=30000 --tool=2 --upgrade=c1_certified --tree=hover:c1_subcontractor --pose=0,0,1.7,0,-60"
   "baum_tooltip|--checkpoint=p3 --tree=hover:recommended --pose=0,0,1.7,0,-60"
   "kennzahlen|--checkpoint=p3 --overview --pose=0,0,1.7,0,-60"
   "umweltpruefer|--event=inspector --bought=p1:3"

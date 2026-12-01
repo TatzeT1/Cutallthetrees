@@ -5,15 +5,7 @@ extends GutTest
 
 const Fixture := preload("res://test/helpers/defs_fixture.gd")
 
-var de: NumberFormat = NumberFormat.new("de")
 var _defs: Defs = Defs.load_file()
-
-
-func _ids(rows: Array[ShopModel.UpgradeRow]) -> PackedStringArray:
-	var out: PackedStringArray = []
-	for r: ShopModel.UpgradeRow in rows:
-		out.append(r.id)
-	return out
 
 
 func _vehicle(id: String) -> DefsVehicles.VehicleDef:
@@ -27,15 +19,13 @@ func _with_vehicle(mutate: Callable) -> Defs:
 		"name_key": "VEH_HELI_NAME",
 		"desc_key": "VEH_HELI_DESC",
 		"cost": 100.0,
-		"req_producer": "p2",
-		"req_count": 1,
 		"controller": "hover",
 		"speed_ground": 10.0,
 		"speed_ref_height": 100.0,
 		"ceiling": 300.0,
 		"tool": "hanging_saw",
 		"tool_reach": 60.0,
-		"tool_upgrade": "p1_m1",
+		"tool_trees": 4.0,
 	}
 	mutate.call(v)
 	d["vehicles"] = [v]
@@ -76,22 +66,27 @@ func test_balance_json_has_the_fleet_of_the_concept() -> void:
 	for i: int in ids.size():
 		var id: String = ids[i]
 		var v: DefsVehicles.VehicleDef = _vehicle(id)
-		assert_eq(v.req_producer, "p%d" % (i + 2), id)
+		# M5.8: Gate = voriges Fahrzeug der Reihe + Preis (`docs/FORTSCHRITT.md` 2).
+		assert_eq(v.req, ids[i - 1] if i > 0 else "", id)
+		if i > 0:
+			assert_gt(v.cost, _vehicle(ids[i - 1]).cost, "%s teurer als der Vorgänger" % id)
 		assert_eq(v.controller, ctl[i], id)
 		assert_eq(v.ceiling, ceilings[i], id)
-		# Konzept 2.2: Kosten ≈ 25–35 % des Grundpreises des freischaltenden Produzenten.
-		var base: float = _defs.get_producer(v.req_producer).base_cost
-		assert_between(v.cost / base, 0.25, 0.35, "%s kostet ~30 %% von %s" % [id, v.req_producer])
 		assert_true(_defs.referenced_keys().has(v.name_key))
 
 
-func test_tools_are_the_click_upgrades() -> void:
+func test_vehicle_tools_have_their_own_h() -> void:
+	# `docs/FORTSCHRITT.md` 3.4: Fahrzeug-Werkzeuge in Weltbäumen je Treffer, aufsteigend.
+	var last: float = 0.0
 	for v: DefsVehicles.VehicleDef in _defs.vehicles:
 		if v.id == "pickup":
 			assert_eq(v.tool, "none")
+			assert_eq(v.tool_trees, 0.0)
 			continue
-		var n: int = _defs.producer_index(v.req_producer) + 1
-		assert_eq(v.tool_upgrade, "p%d_click" % n, "%s: Werkzeug = Klick-Upgrade P%d" % [v.id, n])
+		assert_gt(v.tool_trees, last, "%s: h steigt" % v.id)
+		last = v.tool_trees
+	assert_eq(_vehicle("bulldozer").tool_trees, 1.5)
+	assert_eq(_vehicle("orbital_ferry").tool_trees, 8.0)
 
 
 func test_speeds_follow_the_concept_table() -> void:
@@ -118,8 +113,8 @@ func test_validator_rejects_bad_vehicles() -> void:
 		"controller": func(v: Dictionary) -> void: v["controller"] = "rocket",
 		"ceiling": func(v: Dictionary) -> void: v["ceiling"] = 0.0,
 		"tool": func(v: Dictionary) -> void: v["tool"] = "flamethrower",
-		"tool_upgrade": func(v: Dictionary) -> void: v["tool_upgrade"] = "nope",
-		"req_producer": func(v: Dictionary) -> void: v["req_producer"] = "",
+		"tool_trees": func(v: Dictionary) -> void: v["tool_trees"] = 0.0,
+		"das erste Fahrzeug hat keinen Vorgänger": func(v: Dictionary) -> void: v["req"] = "x",
 		"speed_ground": func(v: Dictionary) -> void: v["speed_ground"] = 0.0,
 		"unbekanntes Feld": func(v: Dictionary) -> void: v["wings"] = 2,
 	}
@@ -134,17 +129,16 @@ func test_validator_rejects_bad_vehicles() -> void:
 	)
 	assert_true(_has_error(ground, "Bodenfahrzeuge haben keine Gipfelhöhe"))
 	var no_tool: Defs = _with_vehicle(func(v: Dictionary) -> void: v["tool"] = "none")
-	assert_true(_has_error(no_tool, "ohne Werkzeug kein tool_upgrade"))
+	assert_true(_has_error(no_tool, "ohne Werkzeug kein tool_trees"))
 
 
 func test_unlock_buy_and_offers() -> void:
+	# M5.8: Das erste Fahrzeug ist sofort im Angebot, jedes weitere nach seinem Vorgänger.
 	var st: GameState = GameState.new_game(_defs)
-	assert_false(Fleet.is_unlocked(_defs, st, "pickup"))
-	assert_true(Fleet.offers(_defs, st).is_empty())
-	assert_eq(Fleet.teaser(_defs, st).id, "pickup", "Ausblick auf das erste Fahrzeug")
-	st.bought["p2"] = 1
 	assert_true(Fleet.is_unlocked(_defs, st, "pickup"))
+	assert_false(Fleet.is_unlocked(_defs, st, "bulldozer"))
 	assert_eq(Fleet.offers(_defs, st)[0].id, "pickup")
+	assert_eq(Fleet.teaser(_defs, st).id, "bulldozer", "Ausblick auf das nächste Fahrzeug")
 	st.capital = 100.0
 	assert_false(Fleet.buy(_defs, st, "pickup"), "zu teuer")
 	st.capital = 1000.0
@@ -154,7 +148,8 @@ func test_unlock_buy_and_offers() -> void:
 	assert_false(Fleet.buy(_defs, st, "pickup"), "nur einmal")
 	assert_false(Fleet.buy(_defs, st, "helicopter"), "gesperrt")
 	assert_false(Fleet.buy(_defs, st, "ufo"), "unbekannt")
-	assert_true(Fleet.offers(_defs, st).is_empty())
+	assert_true(Fleet.is_unlocked(_defs, st, "bulldozer"), "nach dem Pick-up")
+	assert_eq(Fleet.offers(_defs, st)[0].id, "bulldozer")
 
 
 func test_fleet_survives_the_save_and_sanitize() -> void:
@@ -243,13 +238,13 @@ func test_swath_area_matches_trees_per_density() -> void:
 	assert_almost_eq(HandFelled.radius_for(1.0e4), 213.0, 1.0)
 
 
-func test_tool_needs_its_click_upgrade() -> void:
+func test_vehicle_tool_works_from_purchase() -> void:
 	var st: GameState = GameState.new_game(_defs)
-	var heli: DefsVehicles.VehicleDef = _vehicle("helicopter")
-	assert_false(Fleet.has_tool(st, heli))
-	st.upgrades["p5_click"] = true
-	assert_true(Fleet.has_tool(st, heli))
+	assert_true(Fleet.has_tool(st, _vehicle("helicopter")), "M5.8: kein Freischalt-Upgrade")
 	assert_false(Fleet.has_tool(st, _vehicle("pickup")), "Pick-up hat kein Werkzeug")
+	assert_false(Fleet.has_tool(null, _vehicle("helicopter")))
+	assert_eq(Fleet.stage_index(_defs, _vehicle("pickup")), 1)
+	assert_eq(Fleet.stage_index(_defs, _vehicle("helicopter")), 4)
 
 
 func test_field_office_hysteresis() -> void:
@@ -266,30 +261,3 @@ func test_field_office_hysteresis() -> void:
 	var spokes: PackedFloat64Array = [0.0, 2.0, -2.5]
 	assert_eq(Fleet.office_angle(spokes, 1.8), 2.0, "nächste Hauptstraße")
 	assert_eq(Fleet.office_angle(spokes, 3.0), -2.5, "über ±π hinweg")
-
-
-## M5.5 Teil 3: Fuhrpark-Reiter mit den echten Daten (freigeschaltete Fahrzeuge nach Preis,
-## dann der Ausblick; Kauf über buy_upgrade_row; zählt als bezahlbares Angebot).
-func test_vehicle_rows_and_purchase() -> void:
-	var real: Defs = Defs.load_file()
-	var st: GameState = GameState.new_game(real)
-	var sm: ShopModel = ShopModel.new(Economy.new(real), st)
-	var rows: Array[ShopModel.UpgradeRow] = sm.vehicle_rows(de)
-	assert_eq(_ids(rows), PackedStringArray(["pickup"]), "nur der Ausblick")
-	assert_false(rows[0].available)
-	assert_eq(rows[0].req_key, "PROD_P2_NAME")
-	st.bought["p2"] = 1
-	st.bought["p3"] = 1
-	st.capital = 1000.0
-	rows = sm.vehicle_rows(de)
-	assert_eq(_ids(rows), PackedStringArray(["pickup", "bulldozer", "harvester"]))
-	assert_eq(rows[0].kind, ShopModel.KIND_VEHICLE)
-	assert_true(rows[0].affordable)
-	assert_false(rows[1].affordable, "Bulldozer zu teuer")
-	assert_eq(rows[1].effects.size(), 2, "Tempo und Werkzeug")
-	var before: int = sm.affordable_count(de)
-	assert_true(sm.buy_upgrade_row(ShopModel.KIND_VEHICLE, "pickup"))
-	assert_true(Fleet.owns(st, "pickup"))
-	assert_eq(sm.affordable_count(de), before - 1)
-	assert_false(_ids(sm.vehicle_rows(de)).has("pickup"), "gekauft verschwindet")
-	assert_false(sm.buy_upgrade_row(ShopModel.KIND_VEHICLE, "bulldozer"), "zu teuer")

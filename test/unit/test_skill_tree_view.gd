@@ -182,7 +182,7 @@ func test_icons_resolve_for_every_node() -> void:
 func _fake_node() -> SkillTree.SkillNode:
 	var n: SkillTree.SkillNode = SkillTree.SkillNode.new()
 	n.id = "neu"
-	n.kind = SkillTree.KIND_VEHICLE
+	n.kind = SkillTree.KIND_UPGRADE
 	n.icon_ids = ["gibt_es_nicht"]
 	return n
 

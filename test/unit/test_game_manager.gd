@@ -264,7 +264,7 @@ func test_load_checkpoint_never_overwrites_player_save() -> void:
 func test_checkpoint_keeps_unsaved_progress_and_credits_no_offline() -> void:
 	GameManager.start_from_save()
 	var st: GameState = GameManager.session.state
-	st.capital = 50.0
+	st.capital = 5000.0
 	assert_eq(GameManager.session.shop.buy_producer("p1"), 1, "Kauf seit dem Autosave")
 	var bought: int = st.get_bought("p1")
 	assert_true(GameManager.load_checkpoint(DebugTools.BUILTIN["p3"]))

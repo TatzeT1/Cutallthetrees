@@ -9,14 +9,13 @@ extends DefsReader
 const DEFAULT_PATH: String = "res://data/balance.json"
 const SCHEMA_VERSION: int = 1
 
-## Effekt-Typen (Upgrades und Entweder-oder-Optionen).
+## Effekt-Typen der Upgrades (dazu die Charakter-Effekte aus [DefsProgress]).
 const EFFECT_PRODUCER_MULT: String = "producer_mult"
 const EFFECT_PRODUCER_PRICE_MULT: String = "producer_price_mult"
 const EFFECT_SPAWN_MULT: String = "spawn_mult"
 const EFFECT_GLOBAL_RATE_MULT: String = "global_rate_mult"
 const EFFECT_PRICE_MULT: String = "price_mult"
 const EFFECT_CLICK_MULT: String = "click_mult"
-const EFFECT_CLICK_RATE_PCT: String = "click_rate_pct"
 const EFFECT_EVENT_COST_MULT: String = "event_cost_mult"
 ## Handholz (M5.7 Teil 2): Trage-Stufe (Wert = Index in `hand_logs.carry`) und Abholservice.
 const EFFECT_CARRY_STAGE: String = "carry_stage"
@@ -30,7 +29,6 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_GLOBAL_RATE_MULT,
 	EFFECT_PRICE_MULT,
 	EFFECT_CLICK_MULT,
-	EFFECT_CLICK_RATE_PCT,
 	EFFECT_EVENT_COST_MULT,
 	EFFECT_CARRY_STAGE,
 	EFFECT_LOG_SERVICE,
@@ -44,7 +42,6 @@ var producers: Array[ProducerDef] = []
 var milestones: Array[MilestoneDef] = []
 var upgrades: Array[UpgradeDef] = []
 var refinements: Array[RefinementDef] = []
-var choices: Array[ChoiceDef] = []
 var inspector: InspectorDef = InspectorDef.new()
 var resistance: ResistanceDef = ResistanceDef.new()
 ## Aktives Nanobot-Finale (optional).
@@ -67,10 +64,11 @@ var world: DefsWorld.WorldDef = DefsWorld.default_world()
 var factory: DefsFactory.FactoryDef = DefsFactory.FactoryDef.new()
 ## Handholz (M5.7 Teil 2, optional; [DefsFactory]): Stämme, Trage, Händler, Abholservice.
 var hand_logs: DefsFactory.HandLogsDef = DefsFactory.HandLogsDef.new()
+## Fortschritt (M5.8 Teil B1): Konzernstufen, Charakter, Gym, Händler, Verbrauchsgüter.
+var progress: DefsProgress.ProgressDef = DefsProgress.ProgressDef.new()
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
-var _choice_idx: Dictionary[String, int] = {}
 
 
 ## Klick-Werkzeug K1–K4.
@@ -80,10 +78,11 @@ class ToolDef:
 	var name_key: String = ""
 	var desc_key: String = ""
 	var cost: float = 0.0
+	## h: Weltbäume (Ä) je Treffer (M5.8, `docs/FORTSCHRITT.md` 3.4); Gate = voriges Werkzeug.
 	var trees_per_click: float = 0.0
-	## Voraussetzung (M5.6b): erst ab so vielen gekauften Einheiten dieses Produzenten ("" = keine).
-	var req_producer: String = ""
-	var req_count: int = 0
+	## Ausdauer je Hieb zu Fuß und Kraft-XP-Faktor je Treffer (M5.8).
+	var sp_cost: float = 0.0
+	var xp: float = 0.0
 	## Ticker-Meldung beim Kauf ("" = keine).
 	var ticker_key: String = ""
 
@@ -121,16 +120,22 @@ class EffectDef:
 	var value: float = 1.0
 
 
-## Kaufbares Upgrade (auch eine Option eines Entweder-oder-Paares).
+## Kaufbares Upgrade (Knoten des Skilltrees, M5.8: ohne Entweder-oder-Weichen).
 class UpgradeDef:
 	extends RefCounted
 	var id: String = ""
 	var name_key: String = ""
 	var desc_key: String = ""
 	var cost: float = 0.0
-	## Voraussetzung: mindestens req_count gekaufte Einheiten von req_producer.
+	## Voraussetzung: mindestens req_count gekaufte Einheiten von req_producer (nur Belegschaft
+	## und Effizienz) und/oder das Upgrade [member req] desselben Pfads (Vorgänger).
 	var req_producer: String = ""
 	var req_count: int = 0
+	var req: String = ""
+	## Pfad im Skilltree ([constant DefsProgress.PATHS]).
+	var path: String = DefsProgress.PATH_EFFICIENCY
+	## Platzhalter-Knoten ohne Wirkung (nicht kaufbar; Logistik und Forst bis M5.8 Teil B2).
+	var placeholder: bool = false
 	var effects: Array[EffectDef] = []
 
 
@@ -149,18 +154,6 @@ class RefinementDef:
 	var desc_key: String = ""
 	var cost: float = 0.0
 	var price_per_tree: float = 1.0
-	var req_producer: String = ""
-	var req_count: int = 0
-
-
-## Entweder-oder-Paar: genau zwei Optionen, die Wahl ist endgültig.
-class ChoiceDef:
-	extends RefCounted
-	var id: String = ""
-	var name_key: String = ""
-	var req_producer: String = ""
-	var req_count: int = 0
-	var options: Array[UpgradeDef] = []
 
 
 ## Umweltprüfer: klickbar, gibt einen zeitlich begrenzten Bonus.
@@ -400,16 +393,10 @@ func get_producer(id: String) -> ProducerDef:
 	return producers[i] if i >= 0 else null
 
 
-## Upgrade zur ID oder null (ohne Entweder-oder-Optionen).
+## Upgrade zur ID oder null.
 func get_upgrade(id: String) -> UpgradeDef:
 	var i: int = _upgrade_idx.get(id, -1)
 	return upgrades[i] if i >= 0 else null
-
-
-## Entweder-oder-Paar zur ID oder null.
-func get_choice(id: String) -> ChoiceDef:
-	var i: int = _choice_idx.get(id, -1)
-	return choices[i] if i >= 0 else null
 
 
 ## Fahrzeug zur ID oder null.
@@ -437,37 +424,39 @@ func referenced_keys() -> PackedStringArray:
 
 
 func _parse(data: Dictionary) -> void:
-	_check_keys(
-		data,
-		[
-			"schema_version",
-			"target_trees",
-			"start",
-			"tools",
-			"producers",
-			"milestones",
-			"upgrades",
-			"refinements",
-			"choices",
-			"events",
-			"finale",
-			"offline",
-			"landmarks",
-			"zoom_stages",
-			"reporting",
-			"ticker",
-			"quarterly",
-			"vehicles",
-			"world",
-			"items",
-			"recipes",
-			"machines",
-			"power_plants",
-			"factory",
-			"hand_logs",
-		],
-		""
+	var top: PackedStringArray = DefsProgress.TOP_KEYS.duplicate()
+	(
+		top
+		. append_array(
+			[
+				"schema_version",
+				"target_trees",
+				"start",
+				"tools",
+				"producers",
+				"milestones",
+				"upgrades",
+				"refinements",
+				"events",
+				"finale",
+				"offline",
+				"landmarks",
+				"zoom_stages",
+				"reporting",
+				"ticker",
+				"quarterly",
+				"vehicles",
+				"world",
+				"items",
+				"recipes",
+				"machines",
+				"power_plants",
+				"factory",
+				"hand_logs",
+			]
+		)
 	)
+	_check_keys(data, top, "")
 	schema_version = _req_int(data, "schema_version", "")
 	if errors.is_empty() and schema_version != SCHEMA_VERSION:
 		_err("schema_version", "erwartet %d, ist %d" % [SCHEMA_VERSION, schema_version])
@@ -485,8 +474,6 @@ func _parse(data: Dictionary) -> void:
 		upgrades.append(_parse_upgrade(e, "upgrades[%d]" % upgrades.size()))
 	for e: Dictionary in _req_list(data, "refinements", ""):
 		refinements.append(_parse_refinement(e, "refinements[%d]" % refinements.size()))
-	for e: Dictionary in _req_list(data, "choices", ""):
-		choices.append(_parse_choice(e, "choices[%d]" % choices.size()))
 	DefsEvents.parse_events(self, _req_dict(data, "events", ""))
 	if data.has("finale"):
 		DefsEvents.parse_finale(self, _req_dict(data, "finale", ""), "finale")
@@ -513,6 +500,7 @@ func _parse(data: Dictionary) -> void:
 	DefsVehicles.parse(self, _opt_list(data, "vehicles", ""))
 	DefsWorld.parse(self, data)
 	DefsFactory.parse(self, data)
+	DefsProgress.parse(self, data)
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
 		var zp: String = "zoom_stages[%d]" % zoom_stages.size()
 		_check_keys(e, ["id", "trees"], zp)
@@ -594,16 +582,7 @@ func _parse_tier_texts(e: Dictionary, key: String, p: String) -> Array[TierTextD
 func _parse_tool(e: Dictionary, p: String) -> ToolDef:
 	_check_keys(
 		e,
-		[
-			"id",
-			"name_key",
-			"desc_key",
-			"cost",
-			"trees_per_click",
-			"req_producer",
-			"req_count",
-			"ticker_key"
-		],
+		["id", "name_key", "desc_key", "cost", "trees_per_click", "sp_cost", "xp", "ticker_key"],
 		p
 	)
 	var t: ToolDef = ToolDef.new()
@@ -612,8 +591,8 @@ func _parse_tool(e: Dictionary, p: String) -> ToolDef:
 	t.desc_key = _req_key(e, "desc_key", p)
 	t.cost = _req_num(e, "cost", p)
 	t.trees_per_click = _req_num(e, "trees_per_click", p)
-	t.req_producer = _opt_str(e, "req_producer", p, "")
-	t.req_count = _opt_int(e, "req_count", p, 0)
+	t.sp_cost = _opt_num(e, "sp_cost", p, 0.0)
+	t.xp = _opt_num(e, "xp", p, 0.0)
 	t.ticker_key = _opt_key(e, "ticker_key", p)
 	return t
 
@@ -665,19 +644,40 @@ func _parse_milestone(e: Dictionary, p: String) -> MilestoneDef:
 	return m
 
 
-func _parse_upgrade(e: Dictionary, p: String, with_req: bool = true) -> UpgradeDef:
-	var allowed: PackedStringArray = ["id", "name_key", "desc_key", "cost", "effects"]
-	if with_req:
-		allowed.append_array(["req_producer", "req_count"])
-	_check_keys(e, allowed, p)
+func _parse_upgrade(e: Dictionary, p: String) -> UpgradeDef:
+	_check_keys(
+		e,
+		[
+			"id",
+			"name_key",
+			"desc_key",
+			"cost",
+			"effects",
+			"req_producer",
+			"req_count",
+			"req",
+			"path",
+			"placeholder"
+		],
+		p
+	)
 	var u: UpgradeDef = UpgradeDef.new()
 	u.id = _req_id(e, p)
 	u.name_key = _req_key(e, "name_key", p)
 	u.desc_key = _req_key(e, "desc_key", p)
 	u.cost = _req_num(e, "cost", p)
-	if with_req:
-		u.req_producer = _opt_str(e, "req_producer", p, "")
-		u.req_count = _opt_int(e, "req_count", p, 0)
+	u.req_producer = _opt_str(e, "req_producer", p, "")
+	u.req_count = _opt_int(e, "req_count", p, 0)
+	u.req = _opt_str(e, "req", p, "")
+	u.path = _opt_str(e, "path", p, DefsProgress.PATH_EFFICIENCY)
+	u.placeholder = _opt_bool(e, "placeholder", p, false)
+	u.effects = _parse_effects(e, p)
+	return u
+
+
+## Effektliste `effects` eines Eintrags (Upgrades, Ausrüstung, Buffs).
+func _parse_effects(e: Dictionary, p: String) -> Array[EffectDef]:
+	var out: Array[EffectDef] = []
 	var list: Array[Dictionary] = _req_list(e, "effects", p)
 	for i: int in list.size():
 		var ep: String = "%s.effects[%d]" % [p, i]
@@ -686,36 +686,19 @@ func _parse_upgrade(e: Dictionary, p: String, with_req: bool = true) -> UpgradeD
 		fx.type = _req_str(list[i], "type", ep)
 		fx.target = _opt_str(list[i], "target", ep, "")
 		fx.value = _req_num(list[i], "value", ep)
-		u.effects.append(fx)
-	return u
+		out.append(fx)
+	return out
 
 
 func _parse_refinement(e: Dictionary, p: String) -> RefinementDef:
-	_check_keys(
-		e, ["id", "name_key", "desc_key", "cost", "price_per_tree", "req_producer", "req_count"], p
-	)
+	_check_keys(e, ["id", "name_key", "desc_key", "cost", "price_per_tree"], p)
 	var r: RefinementDef = RefinementDef.new()
 	r.id = _req_id(e, p)
 	r.name_key = _req_key(e, "name_key", p)
 	r.desc_key = _req_key(e, "desc_key", p)
 	r.cost = _req_num(e, "cost", p)
 	r.price_per_tree = _req_num(e, "price_per_tree", p)
-	r.req_producer = _opt_str(e, "req_producer", p, "")
-	r.req_count = _opt_int(e, "req_count", p, 0)
 	return r
-
-
-func _parse_choice(e: Dictionary, p: String) -> ChoiceDef:
-	_check_keys(e, ["id", "name_key", "req_producer", "req_count", "options"], p)
-	var c: ChoiceDef = ChoiceDef.new()
-	c.id = _req_id(e, p)
-	c.name_key = _req_key(e, "name_key", p)
-	c.req_producer = _opt_str(e, "req_producer", p, "")
-	c.req_count = _opt_int(e, "req_count", p, 0)
-	var list: Array[Dictionary] = _req_list(e, "options", p)
-	for i: int in list.size():
-		c.options.append(_parse_upgrade(list[i], "%s.options[%d]" % [p, i], false))
-	return c
 
 
 # --- Validierung (Werte und Querverweise) ----------------------------------------
@@ -731,17 +714,8 @@ func _validate() -> void:
 	for i: int in upgrades.size():
 		_validate_upgrade(upgrades[i], "upgrades[%d]" % i, ids)
 		_upgrade_idx[upgrades[i].id] = i
+	DefsProgress.validate_upgrade_paths(self)
 	_validate_refinements()
-	for i: int in choices.size():
-		var c: ChoiceDef = choices[i]
-		var p: String = "choices[%d]" % i
-		_unique(c.id, p, ids)
-		_choice_idx[c.id] = i
-		_validate_req(c.req_producer, c.req_count, p)
-		if c.options.size() != 2:
-			_err(p + ".options", "braucht genau 2 Optionen (hat %d)" % c.options.size())
-		for j: int in c.options.size():
-			_validate_upgrade(c.options[j], "%s.options[%d]" % [p, j], ids)
 	DefsEvents.validate(self)
 	_in_range(offline.max_seconds, 0.0, 86400.0, "offline.max_seconds")
 	_in_range(offline.efficiency, 0.0, 1.0, "offline.efficiency")
@@ -753,6 +727,7 @@ func _validate() -> void:
 	DefsVehicles.validate(self)
 	DefsWorld.validate(self)
 	DefsFactory.validate(self)
+	DefsProgress.validate(self)
 
 
 func _validate_tools() -> void:
@@ -772,19 +747,8 @@ func _validate_tools() -> void:
 			_err(p + ".cost", "Kosten müssen aufsteigen (%s <= %s)" % [t.cost, tools[i - 1].cost])
 		if i > 0 and t.trees_per_click <= tools[i - 1].trees_per_click:
 			_err(p + ".trees_per_click", "muss stärker sein als das vorige Werkzeug")
-		if t.req_producer != "" and get_producer(t.req_producer) == null:
-			_err(p + ".req_producer", "unbekannter Produzent '%s'" % t.req_producer)
-		if i == 0 and t.req_producer != "":
-			_err(p + ".req_producer", "das Startwerkzeug hat keine Voraussetzung")
-		if t.req_producer != "" and t.req_count < 1:
-			_err(p + ".req_count", "mindestens 1 mit Voraussetzung")
-		if i > 0 and _tool_tier(t) < _tool_tier(tools[i - 1]):
-			_err(p + ".req_producer", "Voraussetzungen dürfen in der Leiter nicht sinken")
-
-
-## Stufe der Voraussetzung eines Werkzeugs (0 = keine, sonst Index des Produzenten + 1).
-func _tool_tier(t: ToolDef) -> int:
-	return producer_index(t.req_producer) + 1 if t.req_producer != "" else 0
+		_at_least(t.sp_cost, 0.0, p + ".sp_cost")
+		_at_least(t.xp, 0.0, p + ".xp")
 
 
 func _validate_producers() -> void:
@@ -839,8 +803,6 @@ func _validate_upgrade(u: UpgradeDef, p: String, ids: Dictionary[String, String]
 	_unique(u.id, p, ids)
 	_at_least(u.cost, 0.0, p + ".cost")
 	_validate_req(u.req_producer, u.req_count, p)
-	if u.effects.is_empty():
-		_err(p + ".effects", "mindestens ein Effekt nötig")
 	for j: int in u.effects.size():
 		var fx: EffectDef = u.effects[j]
 		var ep: String = "%s.effects[%d]" % [p, j]
@@ -850,15 +812,12 @@ func _validate_upgrade(u: UpgradeDef, p: String, ids: Dictionary[String, String]
 				_err(ep + ".target", "unbekannter Produzent '%s'" % fx.target)
 			elif fx.type == EFFECT_SPAWN_MULT and tp.spawns_producer == "":
 				_err(ep + ".target", "'%s' erzeugt keine Einheiten" % fx.target)
-		elif fx.type in GLOBAL_EFFECTS:
+		elif fx.type in GLOBAL_EFFECTS or fx.type in DefsProgress.CHAR_EFFECTS:
 			if fx.target != "":
 				_err(ep + ".target", "Effekt '%s' hat kein Ziel" % fx.type)
 		else:
 			_err(ep + ".type", "unbekannter Effekt-Typ '%s'" % fx.type)
-		if fx.type == EFFECT_CLICK_RATE_PCT:
-			_in_range(fx.value, 0.0, 10.0, ep + ".value")
-		else:
-			_positive(fx.value, ep + ".value")
+		_positive(fx.value, ep + ".value")
 
 
 func _validate_refinements() -> void:
@@ -872,9 +831,8 @@ func _validate_refinements() -> void:
 		_unique(r.id, p, ids)
 		_at_least(r.cost, 0.0, p + ".cost")
 		_positive(r.price_per_tree, p + ".price_per_tree")
-		_validate_req(r.req_producer, r.req_count, p)
-		if i == 0 and (r.cost != 0.0 or r.req_producer != ""):
-			_err(p, "die Startstufe muss 0 kosten und ohne Voraussetzung sein")
+		if i == 0 and r.cost != 0.0:
+			_err(p, "die Startstufe muss 0 kosten")
 		if i > 0 and r.price_per_tree <= refinements[i - 1].price_per_tree:
 			_err(p + ".price_per_tree", "Preise müssen aufsteigen")
 

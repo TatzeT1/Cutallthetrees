@@ -8,7 +8,7 @@ extends RefCounted
 ## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
 ## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 6
+const SAVE_VERSION: int = 7
 ## Startwert des Ereignis-Zufalls eines neuen Spiels (R5: nicht aus der Uhr; Zustand im
 ## Spielstand). Tools und Tests setzen eigene Seeds über [method reseed].
 const DEFAULT_RNG_SEED: int = 0x4B41484C
@@ -38,8 +38,6 @@ var bought: Dictionary[String, int] = {}
 var produced: Dictionary[String, float] = {}
 ## Gekaufte Upgrades (ID -> true).
 var upgrades: Dictionary[String, bool] = {}
-## Getroffene Entweder-oder-Entscheidungen (Choice-ID -> Options-ID).
-var choices: Dictionary[String, String] = {}
 ## Verbleibende Sekunden des Umweltprüfer-Bonus.
 var inspector_bonus_s: float = 0.0
 ## Aktiver Widerstand (Art-ID) oder "".
@@ -120,6 +118,9 @@ var terrain_edits: Array = []
 var hand_logs: HandLogs = HandLogs.new()
 var bourse_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var bourse_bets: Array = []
+## Fortschritt (M5.8 Teil B1, Spielstand v7, `docs/FORTSCHRITT.md` 10.1): Titel, Händler-Besitz
+## des Konzerns und reservierte Blöcke für Logistik, Forst, Personal und Gegenwind.
+var progress: ProgressState = ProgressState.new()
 
 
 ## Neuer Spielstand mit den Startwerten aus den Defs.
@@ -206,6 +207,12 @@ func digest() -> String:
 		pd.erase("x")
 		pd.erase("z")
 		pd.erase("yaw")
+		# Eingaben wie die Lage (M5.8): Sprint-Bit und Takt der letzten Bewegung. Ihre Wirkung
+		# (SP, XP) steht in den übrigen Charakter-Feldern.
+		var ch: Variant = pd.get("char", null)
+		if typeof(ch) == TYPE_DICTIONARY:
+			(ch as Dictionary).erase("run")
+			(ch as Dictionary).erase("move_tick")
 	var veh: Array = d["vehicles"]
 	for e: Variant in veh:
 		var a: Array = e
@@ -253,13 +260,10 @@ func to_dict() -> Dictionary:
 	var upgrades_out: Array = []
 	for k: String in ids:
 		upgrades_out.append(k)
-	var choices_out: Dictionary = {}
-	for k: String in choices:
-		choices_out[k] = choices[k]
 	var landmarks_out: Dictionary = {}
 	for k: String in landmark_times:
 		landmarks_out[k] = landmark_times[k]
-	return {
+	var out: Dictionary = {
 		"version": version,
 		"capital": capital,
 		"total_earned": total_earned,
@@ -271,7 +275,6 @@ func to_dict() -> Dictionary:
 		"bought": bought_out,
 		"produced": produced_out,
 		"upgrades": upgrades_out,
-		"choices": choices_out,
 		"inspector_bonus_s": inspector_bonus_s,
 		"resistance_kind": resistance_kind,
 		"inspector_next_s": inspector_next_s,
@@ -333,6 +336,8 @@ func to_dict() -> Dictionary:
 			"bets": bourse_bets.duplicate(true),
 		},
 	}
+	out.merge(progress.to_dict())
+	return out
 
 
 func _factory_dict() -> Dictionary:
@@ -450,11 +455,6 @@ static func from_dict(d: Dictionary) -> GameState:
 		for v: Variant in arr:
 			if typeof(v) == TYPE_STRING:
 				s.upgrades[str(v)] = true
-	var ch: Dictionary = _dict(d, "choices")
-	for k: Variant in ch:
-		var opt: String = _str(ch[k])
-		if opt != "":
-			s.choices[str(k)] = opt
 	var lt: Dictionary = _dict(d, "landmark_times")
 	for k: Variant in lt:
 		# Negative Zeiten stehen für „still nachgetragen, Zeitpunkt unbekannt“.
@@ -479,6 +479,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s._read_fleet(d)
 	s._read_players(d)
 	s._read_sim(d)
+	s.progress = ProgressState.from_dict(d)
 	return s
 
 
@@ -580,7 +581,8 @@ func _read_sim(d: Dictionary) -> void:
 
 
 ## Entfernt alles, was zu den aktuellen Spieldaten nicht passt (unbekannte IDs,
-## Indizes außerhalb des Bereichs, ungültige Entweder-oder-Optionen, Überfällung).
+## Indizes außerhalb des Bereichs, Überfällung) und erledigt offene Migrationsschritte, die
+## Spieldaten brauchen ([Migration7]).
 func sanitize(defs: Defs) -> void:
 	tool_level = clampi(tool_level, 0, maxi(defs.tools.size() - 1, 0))
 	refinement_level = clampi(refinement_level, 0, maxi(defs.refinements.size() - 1, 0))
@@ -594,14 +596,6 @@ func sanitize(defs: Defs) -> void:
 	for k: String in upgrades.keys():
 		if defs.get_upgrade(k) == null:
 			upgrades.erase(k)
-	for k: String in choices.keys():
-		var c: Defs.ChoiceDef = defs.get_choice(k)
-		var valid: bool = false
-		if c != null:
-			for o: Defs.UpgradeDef in c.options:
-				valid = valid or o.id == choices[k]
-		if not valid:
-			choices.erase(k)
 	if resistance_kind != "" and defs.get_resistance_kind(resistance_kind) == null:
 		resistance_kind = ""
 	if resistance_kind == "":
@@ -631,6 +625,7 @@ func sanitize(defs: Defs) -> void:
 	for p: PlayerState in players.values():
 		p.logs = HandLogs.sanitize_codes(p.logs, classes)
 		p.truck_logs = HandLogs.sanitize_codes(p.truck_logs, classes)
+	Migration7.sanitize(defs, self)
 
 
 static func _num(d: Dictionary, key: Variant) -> float:

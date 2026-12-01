@@ -16,10 +16,6 @@ static func collect(d: Defs) -> PackedStringArray:
 		keys.append_array([u.name_key, u.desc_key])
 	for r: Defs.RefinementDef in d.refinements:
 		keys.append_array([r.name_key, r.desc_key])
-	for c: Defs.ChoiceDef in d.choices:
-		keys.append(c.name_key)
-		for o: Defs.UpgradeDef in c.options:
-			keys.append_array([o.name_key, o.desc_key])
 	keys.append_array([d.inspector.name_key, d.inspector.desc_key])
 	for k: Defs.ResistanceKindDef in d.resistance.kinds:
 		keys.append_array([k.name_key, k.desc_key])
@@ -66,4 +62,17 @@ static func collect(d: Defs) -> PackedStringArray:
 			keys.append(m.desc_key)
 	if d.factory.grant_ticker_key != "":
 		keys.append(d.factory.grant_ticker_key)
+	var pd: DefsProgress.ProgressDef = d.progress
+	for r: DefsProgress.RankDef in pd.ranks:
+		keys.append(r.name_key)
+		if r.ticker_key != "":
+			keys.append(r.ticker_key)
+	for g: DefsProgress.GymDef in pd.gym:
+		keys.append(g.name_key)
+	for s: DefsProgress.ShopItemDef in pd.shop:
+		keys.append_array([s.name_key, s.desc_key])
+	for b: DefsProgress.BuffDef in pd.buffs:
+		keys.append(b.name_key)
+	for c: DefsProgress.ConsumableDef in pd.consumables:
+		keys.append_array([c.name_key, c.desc_key])
 	return keys

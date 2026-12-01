@@ -268,6 +268,8 @@ func _sync_now(jump: bool) -> void:
 		renderer.set_mood(mood)
 	_sync_inspector(session.events())
 	fleet.sync(session.state)
+	var me: PlayerState = session.state.player(GameManager.local_player())
+	rig.sprint_allowed = me == null or Character.can_sprint(me)
 	report_body()
 	interact.sync_logs(session)
 	factory.sync(session, renderer.pattern, renderer.clear_radius, renderer.conc)
@@ -283,7 +285,7 @@ func report_body(jump: bool = false) -> void:
 	if jump:
 		GameManager.submit(GameCommand.teleport(x, z, rig.yaw))
 	else:
-		GameManager.submit(GameCommand.body(x, z, rig.yaw, fleet.vehicle_pose()))
+		GameManager.submit(GameCommand.body(x, z, rig.yaw, fleet.vehicle_pose(), rig.last_sprint))
 
 
 # --- Bewegung, Ursprung, Teleport ---------------------------------------------------------
@@ -761,10 +763,24 @@ func _process_hold(delta: float) -> void:
 		_hold_acc = 0.0
 		return
 	_hold_acc += delta
-	var period: float = 1.0 / HOLD_RATE
+	var period: float = 1.0 / _hold_rate()
 	while _hold_acc >= period:
 		_hold_acc -= period
 		use_tool()
+
+
+## Schläge/s beim Halten: zu Fuß der Schlagtakt des Charakters (M5.8, erschöpft langsamer,
+## [method Character.cadence]), im Fahrzeug [constant HOLD_RATE].
+func _hold_rate() -> float:
+	if rig.in_vehicle() or not GameManager.is_running():
+		return HOLD_RATE
+	var s: GameSession = GameManager.session
+	var p: PlayerState = s.state.player(GameManager.local_player())
+	if p == null or not s.defs.progress.enabled:
+		return HOLD_RATE
+	return clampf(
+		Character.cadence(s.defs, p, Character.mods(s.defs, s.state, p)), 0.5, HOLD_RATE * 2.0
+	)
 
 
 func _unhandled_input(event: InputEvent) -> void:

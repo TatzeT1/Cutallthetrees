@@ -1,26 +1,32 @@
 extends GutTest
-## Werkzeug-Leiter von ganz unten (M5.6b): Voraussetzungen der Werkzeuge in der Wirtschaft
-## (Fixture-Daten mit Voraussetzung am dritten Werkzeug).
+## Werkzeug-Leiter von ganz unten (M5.6b, M5.8): Werkzeug k setzt nur Werkzeug k−1 voraus und
+## wird beim Händler gekauft ([ShopCatalog]); kein Produzent als Gate (`docs/FORTSCHRITT.md` 2).
 
 const Fixture := preload("res://test/helpers/defs_fixture.gd")
 
 
-## M5.6b: Werkzeuge mit Voraussetzung (Kettensäge erst im Mid-Game) sind erst danach kaufbar.
-func test_tool_requirement_gates_purchase() -> void:
-	var d: Dictionary = Fixture.minimal_dict()
-	(d["tools"] as Array)[2]["req_producer"] = "p2"
-	(d["tools"] as Array)[2]["req_count"] = 2
-	var gated: Defs = Defs.from_dict(d)
-	assert_eq(gated.errors, PackedStringArray())
-	var e: Economy = Economy.new(gated)
-	var st: GameState = GameState.new_game(gated)
+func test_tool_ladder_is_predecessor_plus_price() -> void:
+	var d: Defs = Fixture.minimal_defs()
+	var e: Economy = Economy.new(d)
+	var st: GameState = GameState.new_game(d)
 	st.capital = 1e9
 	assert_true(e.is_tool_available(st), "k2 ohne Voraussetzung")
+	assert_false(ShopCatalog.is_unlocked(d, st, st.host(), "k3"), "k3 erst nach k2")
+	assert_eq(ShopCatalog.buy(d, st, st.host(), "k3"), ShopCatalog.LOCKED)
 	assert_true(e.buy_next_tool(st))
-	assert_false(e.is_tool_available(st), "k3 braucht 2 × P2")
-	assert_false(e.buy_next_tool(st))
-	assert_eq(st.tool_level, 1)
-	st.bought["p2"] = 2
-	assert_true(e.is_tool_available(st))
-	assert_true(e.buy_next_tool(st))
+	assert_true(ShopCatalog.is_unlocked(d, st, st.host(), "k3"), "kein Produzent nötig")
+	assert_eq(ShopCatalog.buy(d, st, st.host(), "k3"), "")
+	assert_eq(st.tool_level, 2)
 	assert_false(e.is_tool_available(st), "Leiter zu Ende")
+	assert_false(e.buy_next_tool(st))
+
+
+func test_tool_too_expensive() -> void:
+	var d: Defs = Fixture.minimal_defs()
+	var e: Economy = Economy.new(d)
+	var st: GameState = GameState.new_game(d)
+	st.capital = 19.0
+	assert_false(e.buy_next_tool(st))
+	assert_eq(ShopCatalog.buy(d, st, st.host(), "k2"), ShopCatalog.NO_MONEY)
+	assert_eq(st.tool_level, 0)
+	assert_eq(st.capital, 19.0)

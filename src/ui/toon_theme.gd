@@ -29,8 +29,10 @@ const COLOR_ROW_CHOSEN: Color = Color(0.83, 0.94, 0.7, 1)
 ## Pfadfarben der Wachstumsstrategie (Konzept 7.1).
 const COLOR_WORKFORCE: Color = Color(0.42, 0.78, 0.28, 1)
 const COLOR_EFFICIENCY: Color = Color(1.0, 0.78, 0.2, 1)
-const COLOR_FLEET: Color = Color(0.2, 0.72, 0.68, 1)
-const COLOR_REFINEMENT: Color = Color(0.98, 0.46, 0.38, 1)
+const COLOR_LOGISTICS: Color = Color(0.86, 0.62, 0.26, 1)
+const COLOR_FORESTRY: Color = Color(0.2, 0.72, 0.42, 1)
+const COLOR_FACTORY: Color = Color(0.98, 0.46, 0.38, 1)
+const COLOR_CHARACTER: Color = Color(0.36, 0.7, 0.96, 1)
 const COLOR_HQ: Color = Color(0.56, 0.52, 0.92, 1)
 const COLOR_SUN: Color = MenuStyle.COLOR_SUN
 const COLOR_CORAL: Color = MenuStyle.COLOR_CORAL
@@ -54,10 +56,14 @@ static func path_color(path: String) -> Color:
 			return COLOR_WORKFORCE
 		SkillTree.PATH_EFFICIENCY:
 			return COLOR_EFFICIENCY
-		SkillTree.PATH_FLEET:
-			return COLOR_FLEET
-		SkillTree.PATH_REFINEMENT:
-			return COLOR_REFINEMENT
+		SkillTree.PATH_LOGISTICS:
+			return COLOR_LOGISTICS
+		SkillTree.PATH_FORESTRY:
+			return COLOR_FORESTRY
+		SkillTree.PATH_FACTORY:
+			return COLOR_FACTORY
+		SkillTree.PATH_CHARACTER:
+			return COLOR_CHARACTER
 	return COLOR_HQ
 
 

@@ -10,7 +10,11 @@ extends RefCounted
 ##
 ## Baumrate eines Produzenten = base_rate * Einheiten * Upgrade-Mult * Meilenstein-Mult
 ##   * globaler Mult * Ereignis-Mult. Einkommen = Bäume * $/Baum * Preisfaktor des Produzenten.
-## Klick = Werkzeug * Klick-Mult + click_rate_pct * Bäume/s.
+## Eigenleistung (M5.8, `docs/FORTSCHRITT.md` 3.5): ein Treffer zählt S = h · m · N(F)^γ
+## Statistik-Bäume (h = Weltbäume je Treffer des Werkzeugs bzw. Fahrzeugs, m = Hieb-Multiplikator
+## des Charakters × click_mult, N = Konzernstatistik-Faktor, γ = hand.stat_exponent).
+## Freischalten (M5.8): Vorgänger + Preis; Produzenten-Voraussetzungen nur in Belegschaft und
+## Effizienz, keine Weichen, die Konzernstufe ist nirgends ein Gate.
 
 ## Kaufmodus "Max" für [method bulk_amount].
 const BUY_MAX: int = -1
@@ -23,7 +27,7 @@ var _conc: Concession = null
 var _conc_exp: int = -1
 
 
-## Aggregierte Multiplikatoren aus gekauften Upgrades und gewählten Optionen.
+## Aggregierte Multiplikatoren aus gekauften Upgrades und der Ausrüstung des Konzerns.
 ## Für Hot Paths (Simulator) einmal berechnen und an die Raten-Funktionen übergeben.
 class Modifiers:
 	extends RefCounted
@@ -34,10 +38,9 @@ class Modifiers:
 	var global_rate_mult: float = 1.0
 	var price_mult: float = 1.0
 	var click_mult: float = 1.0
-	## Anteil der Bäume/s, der pro Klick zusätzlich gefällt wird (0.015 = 1,5 %).
-	var click_rate_pct: float = 0.0
 	var event_cost_mult: float = 1.0
-	## Handholz (M5.7 Teil 2): höchste gekaufte Trage-Stufe und Abholservice.
+	## Handholz (M5.7 Teil 2): höchste gekaufte Trage-Stufe (seit M5.8 Händler-Ausrüstung) und
+	## Abholservice.
 	var carry_stage: int = 0
 	var log_service: bool = false
 
@@ -152,7 +155,8 @@ func buy_producer_max(state: GameState, producer_id: String) -> int:
 # --- Multiplikatoren und Produktion ---------------------------------------------------
 
 
-## Aggregiert alle Effekte aus gekauften Upgrades und gewählten Entweder-oder-Optionen.
+## Aggregiert alle Effekte aus gekauften Upgrades und der Ausrüstung des Konzerns (Trage-Stufe);
+## Charakter-Effekte sammelt [method Character.mods].
 func modifiers(state: GameState) -> Modifiers:
 	var m: Modifiers = Modifiers.new()
 	var n: int = defs.producers.size()
@@ -165,11 +169,10 @@ func modifiers(state: GameState) -> Modifiers:
 	for u: Defs.UpgradeDef in defs.upgrades:
 		if state.has_upgrade(u.id):
 			_apply_effects(m, u.effects)
-	for c: Defs.ChoiceDef in defs.choices:
-		var chosen: String = state.choices.get(c.id, "")
-		for o: Defs.UpgradeDef in c.options:
-			if o.id == chosen:
-				_apply_effects(m, o.effects)
+	for id: String in state.progress.owned:
+		var item: DefsProgress.ShopItemDef = defs.progress.shop_item(id)
+		if item != null:
+			_apply_effects(m, item.effects)
 	return m
 
 
@@ -262,10 +265,20 @@ func factory_latch(state: GameState, mods: Modifiers = null) -> void:
 	var base: float = 0.0
 	for p: Defs.ProducerDef in defs.producers:
 		base += producer_unit_rate(state, p.id, m) * units(state, p.id)
+	Factory.latch(defs, state, Factory.world_stems(concession(state), base, state.felled))
+
+
+## Konzessionsgebiet des Spielstands (zwischengespeichert, Konzernstatistik N).
+func concession(state: GameState) -> Concession:
 	if _conc == null or _conc_exp != state.concession_expansions:
 		_conc = Concession.from_defs(defs, state.concession_expansions)
 		_conc_exp = state.concession_expansions
-	Factory.latch(defs, state, Factory.world_stems(_conc, base, state.felled))
+	return _conc
+
+
+## N(F)^γ: Statistik-Faktor der Eigenleistung (`docs/FORTSCHRITT.md` 3.5).
+func stat_factor(state: GameState) -> float:
+	return pow(concession(state).factor(state.felled), defs.progress.stat_exponent)
 
 
 ## Einkommen pro Sekunde aus Produzenten (berücksichtigt Preisfaktoren wie bei P5).
@@ -291,33 +304,36 @@ func spawn_rate(state: GameState, producer_id: String, mods: Modifiers = null) -
 # --- Klicken ---------------------------------------------------------------------------
 
 
-## Bäume pro Klick: Werkzeug * Klick-Mult + click_rate_pct * aktuelle Bäume/s.
-func click_trees(state: GameState, mods: Modifiers = null) -> float:
-	var m: Modifiers = mods if mods != null else modifiers(state)
-	var level: int = clampi(state.tool_level, 0, defs.tools.size() - 1)
-	return (
-		defs.tools[level].trees_per_click * m.click_mult
-		+ m.click_rate_pct * trees_per_second(state, m)
-	)
+## h des aktuellen Werkzeugs (Weltbäume je Treffer).
+func tool_h(state: GameState) -> float:
+	return defs.tools[clampi(state.tool_level, 0, defs.tools.size() - 1)].trees_per_click
 
 
-## Geld pro Klick (ohne Kappung am Waldrest). Der Werkzeug-Anteil wird zum aktuellen
-## Preis pro Baum verkauft, der Anteil aus click_rate_pct zum mittleren Preis der Produktion
-## (also mit den Preisfaktoren der Produzenten, z. B. P5 und P10). So umgehen Klicks den
-## niedrigen Preisfaktor der Nanobots nicht.
-func click_income(state: GameState, mods: Modifiers = null) -> float:
+## Statistik-Bäume pro Treffer: S = h · m · click_mult · N^γ (siehe Klassenbeschreibung).
+## [param hit] = Hieb-Multiplikator m des Charakters ([method Character.hit_mult]), [param h] =
+## Weltbäume je Treffer (−1 = aktuelles Werkzeug; Fahrzeuge geben ihr `tool_trees`).
+func click_trees(
+	state: GameState, mods: Modifiers = null, hit: float = 1.0, h: float = -1.0
+) -> float:
 	var m: Modifiers = mods if mods != null else modifiers(state)
-	var level: int = clampi(state.tool_level, 0, defs.tools.size() - 1)
-	return (
-		defs.tools[level].trees_per_click * m.click_mult * price_per_tree(state, m)
-		+ m.click_rate_pct * income_per_second(state, m)
-	)
+	var hh: float = h if h >= 0.0 else tool_h(state)
+	return hh * maxf(hit, 0.0) * m.click_mult * stat_factor(state)
+
+
+## Geld pro Treffer (ohne Kappung am Waldrest) zum aktuellen Preis pro Baum.
+func click_income(
+	state: GameState, mods: Modifiers = null, hit: float = 1.0, h: float = -1.0
+) -> float:
+	var m: Modifiers = mods if mods != null else modifiers(state)
+	return click_trees(state, m, hit, h) * price_per_tree(state, m)
 
 
 ## Ein Klick: fällt Bäume (höchstens den Rest des Waldes) und verbucht das Geld.
 ## Gibt die gefällten Bäume zurück.
-func click(state: GameState, mods: Modifiers = null, paid: bool = true) -> float:
-	return click_many(state, 1, mods, paid)
+func click(
+	state: GameState, mods: Modifiers = null, paid: bool = true, hit: float = 1.0, h: float = -1.0
+) -> float:
+	return click_many(state, 1, mods, paid, hit, h)
 
 
 ## [param count] Klicks auf einmal (gleiches Ergebnis wie count × [method click], solange sich
@@ -325,18 +341,23 @@ func click(state: GameState, mods: Modifiers = null, paid: bool = true) -> float
 ## Bäume zurück; count <= 0 bewirkt nichts. [param paid] = false: Die Bäume fallen, Geld gibt es
 ## erst für die Stämme beim Händler (Handholz bis zum Abholservice, M5.7 Teil 2, [HandLogs]).
 func click_many(
-	state: GameState, count: int, mods: Economy.Modifiers = null, paid: bool = true
+	state: GameState,
+	count: int,
+	mods: Economy.Modifiers = null,
+	paid: bool = true,
+	hit: float = 1.0,
+	h: float = -1.0
 ) -> float:
 	if count <= 0:
 		return 0.0
 	var m: Modifiers = mods if mods != null else modifiers(state)
 	var remaining: float = remaining_trees(state)
-	var full: float = click_trees(state, m) * count
+	var full: float = click_trees(state, m, hit, h) * count
 	var trees: float = minf(full, remaining)
 	# Am Waldrest gekappt: Geld anteilig zu den tatsächlich gefällten Bäumen.
 	var income: float = 0.0
 	if paid:
-		income = click_income(state, m) * count * (trees / full if full > 0.0 else 0.0)
+		income = trees * price_per_tree(state, m)
 	# Spielende exakt bei gefällt == Ziel (keine Rundungsreste, kein Überschießen).
 	state.felled = defs.target_trees if trees >= remaining else state.felled + trees
 	state.capital += income
@@ -345,15 +366,18 @@ func click_many(
 	return trees
 
 
-# --- Upgrades, Entweder-oder, Werkzeuge, Veredelung ------------------------------------------
+# --- Upgrades, Werkzeuge, Veredelung -------------------------------------------------------
 
 
-## Upgrade ist sichtbar/kaufbar (noch nicht gekauft, Voraussetzung erfüllt).
+## Upgrade ist kaufbar (noch nicht gekauft, kein Platzhalter, Vorgänger im Pfad gekauft und
+## gegebenenfalls genug Einheiten des eigenen Produzenten).
 func is_upgrade_available(state: GameState, upgrade_id: String) -> bool:
 	var u: Defs.UpgradeDef = defs.get_upgrade(upgrade_id)
 	return (
 		u != null
+		and not u.placeholder
 		and not state.has_upgrade(upgrade_id)
+		and (u.req == "" or state.has_upgrade(u.req))
 		and _req_met(state, u.req_producer, u.req_count)
 	)
 
@@ -370,47 +394,15 @@ func buy_upgrade(state: GameState, upgrade_id: String) -> bool:
 	return true
 
 
-## Entweder-oder-Paar ist noch offen und die Voraussetzung erfüllt.
-func is_choice_available(state: GameState, choice_id: String) -> bool:
-	var c: Defs.ChoiceDef = defs.get_choice(choice_id)
-	return (
-		c != null
-		and not state.choices.has(choice_id)
-		and _req_met(state, c.req_producer, c.req_count)
-	)
-
-
-## true, wenn die Option endgültig gesperrt ist (die andere wurde gewählt).
-func is_choice_option_locked(state: GameState, choice_id: String, option_id: String) -> bool:
-	var chosen: String = state.choices.get(choice_id, "")
-	return chosen != "" and chosen != option_id
-
-
-## Wählt eine Option eines Entweder-oder-Paares (bezahlt sie). Die andere ist danach gesperrt.
-func buy_choice(state: GameState, choice_id: String, option_id: String) -> bool:
-	if not is_choice_available(state, choice_id):
-		return false
-	var opt: Defs.UpgradeDef = null
-	for o: Defs.UpgradeDef in defs.get_choice(choice_id).options:
-		if o.id == option_id:
-			opt = o
-	if opt == null or opt.cost > state.capital:
-		return false
-	state.capital -= opt.cost
-	state.choices[choice_id] = option_id
-	return true
-
-
 ## Nächstes Klick-Werkzeug oder null, wenn das beste erreicht ist.
 func next_tool(state: GameState) -> Defs.ToolDef:
 	var i: int = state.tool_level + 1
 	return defs.tools[i] if i >= 1 and i < defs.tools.size() else null
 
 
-## Das nächste Werkzeug ist kaufbar, sobald das Geld reicht (Voraussetzung erfüllt, M5.6b).
+## Das nächste Werkzeug ist kaufbar, sobald das Geld reicht (M5.8: Vorgänger = voriges Werkzeug).
 func is_tool_available(state: GameState) -> bool:
-	var t: Defs.ToolDef = next_tool(state)
-	return t != null and _req_met(state, t.req_producer, t.req_count)
+	return next_tool(state) != null
 
 
 ## Kauft das nächste Werkzeug.
@@ -437,10 +429,10 @@ func next_refinement(state: GameState) -> Defs.RefinementDef:
 	return defs.refinements[i] if i >= 1 and i < defs.refinements.size() else null
 
 
-## Die nächste Veredelungsstufe existiert und ihre Voraussetzung ist erfüllt.
+## Die nächste Veredelungsstufe (Produktlinie im Pfad „Fabrik“) existiert; Vorgänger ist die
+## vorige Stufe der Kette (M5.8).
 func is_refinement_available(state: GameState) -> bool:
-	var r: Defs.RefinementDef = next_refinement(state)
-	return r != null and _req_met(state, r.req_producer, r.req_count)
+	return next_refinement(state) != null
 
 
 ## Kauft die nächste Veredelungsstufe.
@@ -528,8 +520,6 @@ func _apply_effects(m: Modifiers, effects: Array[Defs.EffectDef]) -> void:
 				m.price_mult *= fx.value
 			Defs.EFFECT_CLICK_MULT:
 				m.click_mult *= fx.value
-			Defs.EFFECT_CLICK_RATE_PCT:
-				m.click_rate_pct += fx.value
 			Defs.EFFECT_EVENT_COST_MULT:
 				m.event_cost_mult *= fx.value
 			Defs.EFFECT_CARRY_STAGE:
