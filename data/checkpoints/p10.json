@@ -5825,7 +5825,9 @@
 			"strap",
 			"gym_pass",
 			"hand_cart"
-		]
+		],
+		"stand": [],
+		"tree_unlocked": false
 	},
 	"refinement_level": 8,
 	"report": {

@@ -5,9 +5,8 @@ extends Control
 ## sofort wirken und beim Schließen gespeichert werden (AudioManager, user://settings.cfg),
 ## dazu der Lizenz-Screen ([LicenseScreen]). M5.5 Teil 6: Grafik-Stufe ([GraphicsQuality],
 ## Umschalt-Knopf, wirkt sofort über [signal quality_changed], gespeichert in Abschnitt
-## `[graphics]`). Playtest-Runde 2 (Paket A): Abschnitt „Spiel“ mit „Automatisch aufheben“
-## ([PlaySettings], Standard aus, Abschnitt `[gameplay]`). Weitere Einstellungen (Zahlenformat,
-## Sprache, Steuerung) ergänzt M6.
+## `[graphics]`). „Automatisch aufheben“ ist seit M5.10 B3 ein Charakter-Skill. Weitere
+## Einstellungen (Zahlenformat, Sprache, Steuerung) ergänzt M6.
 ##
 ## Seit M5.6b ist es eine Unterseite: Im Spiel öffnet es das Esc-Menü ([PauseMenu]), im
 ## Hauptmenü der Knopf „Einstellungen“ ([TitleScreen]). Esc schließt es (zuerst die Lizenzen);
@@ -17,9 +16,6 @@ signal opened
 signal closed
 ## Die Grafik-Stufe wurde umgeschaltet (die Hauptszene wendet sie auf die Welt an).
 signal quality_changed(quality: GraphicsQuality)
-## Spiel-Einstellungen geändert (die Hauptszene gibt sie an die Welt weiter).
-signal play_changed(play: PlaySettings)
-
 const ACTION_TOGGLE: String = "toggle_menu"
 const PANEL_WIDTH: float = 720.0
 ## Regler-ID → Übersetzungs-Key und Farbe der Füllung.
@@ -33,8 +29,6 @@ const ROWS: Array[Array] = [
 var license_screen: LicenseScreen = null
 ## Aktuelle Grafik-Stufe (die Hauptszene lädt sie beim Start, siehe [method set_quality]).
 var quality: GraphicsQuality = GraphicsQuality.new()
-## Aktuelle Spiel-Einstellungen (die Hauptszene lädt sie beim Start, [method set_play]).
-var play: PlaySettings = PlaySettings.new()
 
 var _panel: PanelContainer
 var _title: Label
@@ -52,11 +46,6 @@ var _gfx_title: Label
 var _gfx_label: Label
 var _gfx_button: Button
 var _gfx_note: Label
-var _play_dirty: bool = false
-var _play_title: Label
-var _pickup_label: Label
-var _pickup_button: Button
-var _pickup_note: Label
 
 
 func _init() -> void:
@@ -113,24 +102,6 @@ func _init() -> void:
 	_gfx_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gfx_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gfx.add_child(_gfx_note)
-	_play_title = MenuStyle.label(24, MenuStyle.COLOR_CORAL, 700)
-	v.add_child(_play_title)
-	var play_row: HBoxContainer = HBoxContainer.new()
-	play_row.add_theme_constant_override("separation", 16)
-	v.add_child(play_row)
-	_pickup_label = MenuStyle.label(21, MenuStyle.COLOR_INK, 600)
-	_pickup_label.custom_minimum_size = Vector2(230, 0)
-	play_row.add_child(_pickup_label)
-	_pickup_button = MenuStyle.button(200.0, MenuStyle.COLOR_TEAL, 20)
-	_pickup_button.name = "AutoPickupButton"
-	_pickup_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_pickup_button.pressed.connect(toggle_auto_pickup)
-	play_row.add_child(_pickup_button)
-	_pickup_note = MenuStyle.label(15, MenuStyle.COLOR_MUTED, 500)
-	_pickup_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_pickup_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pickup_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	play_row.add_child(_pickup_note)
 	var spacer: Control = Control.new()
 	spacer.custom_minimum_size = Vector2(0, 8)
 	v.add_child(spacer)
@@ -204,9 +175,6 @@ func close() -> void:
 	if _gfx_dirty:
 		_gfx_dirty = false
 		quality.save_to(AudioManager.settings_path)
-	if _play_dirty:
-		_play_dirty = false
-		play.save_to(AudioManager.settings_path)
 	closed.emit()
 
 
@@ -223,21 +191,6 @@ func cycle_quality() -> void:
 	_gfx_dirty = true
 	_fill_quality()
 	quality_changed.emit(quality)
-
-
-## Spiel-Einstellungen setzen, ohne zu speichern (Start der Hauptszene).
-func set_play(p: PlaySettings) -> void:
-	play = p if p != null else PlaySettings.new()
-	if is_node_ready():
-		_fill_play()
-
-
-## „Automatisch aufheben“ umschalten (Knopf): wirkt sofort, gespeichert beim Schließen.
-func toggle_auto_pickup() -> void:
-	play.auto_pickup = not play.auto_pickup
-	_play_dirty = true
-	_fill_play()
-	play_changed.emit(play)
 
 
 func show_licenses() -> void:
@@ -307,10 +260,6 @@ func _fill_texts() -> void:
 	_gfx_title.text = tr("MENU_SECTION_GFX")
 	_gfx_label.text = tr("MENU_GFX_QUALITY")
 	_fill_quality()
-	_play_title.text = tr("MENU_SECTION_GAMEPLAY")
-	_pickup_label.text = tr("MENU_AUTO_PICKUP")
-	_pickup_note.text = tr("MENU_AUTO_PICKUP_NOTE")
-	_fill_play()
 	_licenses_button.text = tr("MENU_LICENSES")
 	_resume_button.text = tr("MENU_BACK")
 	_sync_sliders()
@@ -319,7 +268,3 @@ func _fill_texts() -> void:
 func _fill_quality() -> void:
 	_gfx_button.text = tr(quality.name_key())
 	_gfx_note.text = tr(quality.name_key() + "_NOTE")
-
-
-func _fill_play() -> void:
-	_pickup_button.text = tr("MENU_ON" if play.auto_pickup else "MENU_OFF")

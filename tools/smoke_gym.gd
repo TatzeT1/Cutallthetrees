@@ -41,6 +41,7 @@ func run() -> void:
 		return
 	# Ohne Abo: Befehl abgelehnt, am Gerät steht „Abo erforderlich“.
 	_c(not GameManager.submit(GameCommand.gym("bench", true)).ok, "Gym: ohne Abo abgelehnt")
+	ShopAccess.to_counter(s.defs, st.host())
 	_c(GameManager.submit(GameCommand.shop_buy("gym_pass")).ok, "Gym: Abo beim Händler gekauft")
 	var me: PlayerState = st.host()
 	me.xp = PackedFloat64Array([250.0, 120.0, 90.0])

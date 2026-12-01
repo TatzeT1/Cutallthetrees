@@ -41,6 +41,7 @@ func run() -> void:
 		if o.id == "pickup":
 			offer = o
 	_c(offer != null and offer.affordable, "Händler: Pick-up kaufbar")
+	ShopAccess.to_counter(GameManager.session.defs, st.host())
 	GameManager.submit(GameCommand.shop_buy("pickup"))
 	world.sync(true)
 	await smoke.get_tree().process_frame

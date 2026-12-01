@@ -47,6 +47,8 @@ var vehicle_wheel: VehicleWheel = null
 var travel_menu: FastTravelMenu = null
 ## Klemmbrett „Kennzahlen“ (O), M5.5 Teil 5.
 var overview: ClipboardView = null
+## Shop-Fenster am Ladentresen (M5.10 B3).
+var shop_overlay: ShopOverlay = null
 ## Quartalsbericht, der wartet, bis der Offline-Dialog geschlossen ist.
 var _pending_report: QuarterlyReport = null
 ## Quartalsbericht, der als Toast angekündigt ist und auf J wartet (null = keiner).
@@ -88,7 +90,7 @@ func _ready() -> void:
 	world.scale_changed.connect(hud.show_scale)
 	world.missed.connect(_on_missed)
 	tree_view.toggled.connect(_on_overlay_toggled)
-	tree_view.can_open = _overlay_allowed
+	tree_view.can_open = _tree_allowed
 	var debug_menu: DebugMenu = get_node_or_null("UI/DebugMenu") as DebugMenu
 	if debug_menu != null:
 		debug_menu.world_requested.connect(world.debug_action)
@@ -110,10 +112,10 @@ func _ready() -> void:
 	pause_menu.main_menu_requested.connect(request_main_menu)
 	pause_menu.quit_requested.connect(_on_quit_pressed)
 	settings_menu.quality_changed.connect(world.apply_quality)
-	settings_menu.play_changed.connect(apply_play)
 	world.interact.notice.connect(hud.flash_hint)
 	_build_fleet_ui()
 	_build_overview()
+	_build_shop()
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
 	AudioManager.forest_probe = world.local_forest_share
 	if EgoBenchmark.requested(args):
@@ -121,7 +123,6 @@ func _ready() -> void:
 		_start_benchmark(args)
 	else:
 		apply_quality(GraphicsQuality.load_from(AudioManager.settings_path))
-		apply_play(PlaySettings.load_from(AudioManager.settings_path))
 		GameManager.ensure_started()
 		if GameManager.is_running() and GameManager.session.wants_offline_dialog():
 			show_offline_dialog(GameManager.session.offline)
@@ -314,6 +315,7 @@ func _on_dialog_closed() -> void:
 		and not overview.is_open
 		and not vehicle_wheel.visible
 		and not travel_menu.visible
+		and not shop_overlay.visible
 	)
 	_update_hints()
 
@@ -332,6 +334,7 @@ func _menu_allowed() -> bool:
 		and not quarterly_dialog.visible
 		and not tree_view.is_open
 		and not overview.is_open
+		and not shop_overlay.visible
 	)
 
 
@@ -354,6 +357,7 @@ func menu_covers_world() -> bool:
 		_any_dialog_open()
 		or overview.is_open
 		or tree_view.is_open
+		or shop_overlay.visible
 		or vehicle_wheel.visible
 		or travel_menu.visible
 		or (end_screen.visible and end_screen.phase() != EndScreen.Phase.VIEWING)
@@ -371,12 +375,6 @@ func _any_dialog_open() -> bool:
 func apply_quality(q: GraphicsQuality) -> void:
 	settings_menu.set_quality(q)
 	world.apply_quality(q)
-
-
-## Spiel-Einstellungen (Playtest-Runde 2: „Automatisch aufheben“) auf Welt und Menü übertragen.
-func apply_play(p: PlaySettings) -> void:
-	settings_menu.set_play(p)
-	world.interact.settings = p
 
 
 func _on_overlay_toggled(_open: bool) -> void:
@@ -399,8 +397,45 @@ func _build_overview() -> void:
 
 
 func _on_hud_tree_pressed() -> void:
-	if _overlay_allowed():
+	if _tree_allowed():
 		tree_view.set_open(true)
+
+
+## Skilltree (Tab): erst nach der Freischaltung (P1 war bezahlbar); davor eine kurze Meldung.
+func _tree_allowed() -> bool:
+	if not _overlay_allowed():
+		return false
+	if GameManager.session.state.progress.tree_unlocked:
+		return true
+	hud.flash_hint("HINT_TREE_LOCKED")
+	return false
+
+
+## Shop-Fenster am Tresen und der Händler-Reiter des Tab-Menüs (nur mit Bestell-Hotline).
+func _build_shop() -> void:
+	shop_overlay = ShopOverlay.new()
+	$UI.add_child(shop_overlay)
+	shop_overlay.can_open = _overlay_allowed
+	shop_overlay.opened.connect(_block_world)
+	shop_overlay.closed.connect(_on_dialog_closed)
+	shop_overlay.window.result.connect(world.logs.trade.on_shop_result)
+	world.interact.shop_requested.connect(shop_overlay.open)
+	tree_view.toggled.connect(_apply_shop_tab)
+	GameManager.purchased.connect(_apply_shop_tab)
+	$UI.move_child(pause_menu, -1)
+
+
+## „Händler“-Knopf des Tab-Menüs nur mit der Bestell-Hotline; ohne sie ist der Laden nur am
+## Tresen erreichbar.
+func _apply_shop_tab(_open: bool = true) -> void:
+	var mb: Button = tree_view.find_child("Merchant", true, false) as Button
+	if mb == null or not GameManager.is_running():
+		return
+	var s: GameSession = GameManager.session
+	var hot: bool = ShopAccess.hotline(s.defs, s.state, s.state.player(GameManager.local_player()))
+	mb.visible = hot
+	if not hot:
+		tree_view.set_merchant_open(false)
 
 
 func _on_hud_overview_pressed() -> void:
@@ -586,6 +621,18 @@ func _update_hints() -> void:
 		s.walked_m = _intro_walk()
 		s.strikes = world.strikes
 		s.tree_opened = _intro_tree_opened
+		s.tree_unlocked = GameManager.session.state.progress.tree_unlocked
+		var me_h: PlayerState = GameManager.session.state.player(GameManager.local_player())
+		s.stand_placeable = (
+			me_h != null
+			and (
+				Character.base_mods(GameManager.defs, GameManager.session.state, me_h).f(
+					DefsProgress.FX_MOBILE_STAND
+				)
+				> 0.0
+			)
+			and not ShopAccess.stand_pos(GameManager.session.state).is_finite()
+		)
 		s.target_in_reach = world.target_active()
 	var show_hint: bool = world.input_enabled and not world.gym.using()
 	hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
@@ -643,6 +690,11 @@ func _update_compass() -> void:
 		targets[HudModel.MARK_INSPECTOR] = Vector2(
 			world.origin.world_x(ip), world.origin.world_z(ip)
 		)
+	var sh: DefsProgress.ShopAccessDef = GameManager.defs.progress.shop_access
+	targets[HudModel.MARK_SHOP] = sh.counter
+	var stand_at: Vector2 = ShopAccess.stand_pos(st)
+	if stand_at.is_finite() and stand_at.distance_to(player) < sh.counter.distance_to(player):
+		targets[HudModel.MARK_SHOP] = stand_at
 	hud.update_compass(heading, player, targets, CompassMath.front_distance(player, rho), veh_icon)
 
 

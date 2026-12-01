@@ -53,6 +53,8 @@ const SHOP_BUY: String = "shop_buy"
 const SHOP_SELL: String = "shop_sell"
 const CONSUME: String = "consume"
 const GYM: String = "gym"
+## Mobilen Verkaufsstand aufstellen (M5.10 B3, [ShopAccess]): x, z in Weltmetern.
+const PLACE_STAND: String = "place_stand"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -81,6 +83,7 @@ const TYPES: PackedStringArray = [
 	SHOP_SELL,
 	CONSUME,
 	GYM,
+	PLACE_STAND,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -295,6 +298,11 @@ static func shop_buy(item: String, qty: int = 1) -> Dictionary:
 	return make(SHOP_BUY, {"item": item, "qty": qty})
 
 
+## Mobilen Verkaufsstand bei ([param x], [param z]) aufstellen.
+static func place_stand(x: float, z: float) -> Dictionary:
+	return make(PLACE_STAND, {"x": x, "z": z})
+
+
 ## Händler: Ladung (Trage, Karren, Pritsche) verkaufen.
 static func shop_sell() -> Dictionary:
 	return make(SHOP_SELL)
@@ -390,6 +398,10 @@ static func check(cmd: Variant) -> String:
 		GYM:
 			if typeof(args.get("device")) != TYPE_STRING:
 				return "bad_device"
+		PLACE_STAND:
+			for k: String in ["x", "z"]:
+				if not _is_coord(args.get(k)):
+					return "bad_coord"
 	if FACTORY_TYPES.has(t as String):
 		for k: Variant in args:
 			var v: Variant = args[k]

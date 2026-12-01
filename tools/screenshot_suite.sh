@@ -303,6 +303,14 @@ SUITE_STAGES=(
   "gym_boxsack|--felled=0 --hand=gym:use:punching_bag"
   "gym_hackstumpf|--felled=0 --hand=gym:use:chop_stump"
   "gym_ohne_abo|--felled=0 --hand=gym:pass"
+  "haendler_laden_aussen|--felled=0 --hand=trade:shop_outside"
+  "haendler_ankauf|--felled=0 --hand=trade:yard"
+  "haendler_tresen_offen|--felled=0 --capital=800 --shop=tool --hand=trade:counter"
+  "hud_erschoepft|--felled=0 --hand=trade:tired"
+  "tab_gesperrt|--felled=0 --hand=trade:locked"
+  "tab_ohne_haendler|--felled=0 --tree=open --hand=trade:tab"
+  "tab_mit_hotline|--felled=0 --tree=open --hand=trade:tab_hotline"
+  "haendler_stand|--felled=0 --hand=trade:stand"
   "charakter_pfad|--checkpoint=p5 --tree=hover:skill_chop --pose=0,0,1.7,0,-60"
   # M5.10 (Shop-Fenster als Katalogseite im Tab-Menü): je Reiter; gesperrte und zu teure Artikel
   # sind in Ausrüstung und Fahrzeugen zu sehen, die Vorschau steht auf 3/4-Ansicht.

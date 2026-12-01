@@ -88,6 +88,7 @@ func _run() -> void:
 	await _step_free_world()
 	await SmokeFleet.new(self).run()
 	await SmokeGym.new(self).run()
+	await SmokeTrader.new(self).run()
 	await _step_full_run()
 	_step_audio_summary()
 
@@ -175,8 +176,11 @@ func _step_pick() -> void:
 	await get_tree().process_frame
 	var hud: Hud = _main.find_child("Hud", true, false) as Hud
 	_check(
-		hud.hint_key() == tr("HINT_CAP_INTRO_TREE"),
-		"Einführung: nach dem ersten Baum der Hinweis auf Tab (%s)" % hud.hint_key()
+		hud.hint_key() == "" and not st.progress.tree_unlocked,
+		(
+			"Einführung: Tab bleibt bis P1 bezahlbar gesperrt, kein Hinweis darauf (%s)"
+			% hud.hint_key()
+		)
 	)
 	_check(AudioManager.played_count(AudioCues.AXE_HIT) > 0, "Ton: Axt-Treffer")
 	_ok(
@@ -250,6 +254,7 @@ func _step_buy_p1() -> void:
 func _buy_next_tool(st: GameState) -> void:
 	for o: ShopCatalog.Offer in ShopCatalog.offers(GameManager.session.defs, st, st.host()):
 		if o.cat == DefsProgress.CAT_TOOL and o.affordable:
+			ShopAccess.to_counter(GameManager.session.defs, st.host())
 			GameManager.submit(GameCommand.shop_buy(o.id))
 			return
 

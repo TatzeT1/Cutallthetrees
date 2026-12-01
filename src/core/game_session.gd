@@ -370,6 +370,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			ProgressCommands.run(self, type, cmd, p, r, out)
 			for ev: Array in out:
 				_emit(ev[0] as String, ev[1] as Dictionary)
+		GameCommand.PLACE_STAND:
+			var out_stand: Array[Array] = []
+			ProgressCommands.run(self, type, cmd, p, r, out_stand)
 		GameCommand.PILE_TAKE, GameCommand.PILE_PUT, GameCommand.PLANT, GameCommand.STRIKE_PLANT:
 			var out_logs: Array[Array] = []
 			LogCommands.run(self, type, cmd, p, r, out_logs)
@@ -679,6 +682,8 @@ func _place_inspector() -> void:
 func _detect() -> void:
 	for rk: int in Company.update(defs, state):
 		_emit(GameEvent.RANK, {"rank": rk, "key": Company.ticker_key(defs, rk)})
+	if ShopAccess.update_tree(shop, state):
+		_emit(GameEvent.UNLOCK, {"what": "tree", "key": "TICKER_TREE_UNLOCK"})
 	for lm: Defs.LandmarkDef in Achievements.collect_new(defs, state):
 		_emit(GameEvent.LANDMARK, {"id": lm.id})
 	var stage: int = concession().forestry_stage(concession().world_felled(state.felled))

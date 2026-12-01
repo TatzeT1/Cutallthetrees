@@ -98,6 +98,8 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.consume("beer"),
 		GameCommand.shop_sell(),
 		GameCommand.gym("bench", true),
+		# Mobiler Verkaufsstand (M5.10 B3): ohne Skill abgelehnt.
+		GameCommand.place_stand(2.0, 3.0),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

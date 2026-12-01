@@ -664,6 +664,10 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 
 
 func _wants_upgrade(u: Defs.UpgradeDef) -> bool:
+	# Reine Zugangs-/Komfort-Knoten (M5.10 B3: Aufheben im Vorbeigehen, Bestell-Hotline, Mobiler
+	# Stand) ändern das Einkommen nicht; der Simulator kauft sie nicht.
+	if ShopAccess.is_access_only(u):
+		return false
 	if u.path == DefsProgress.PATH_CHARACTER:
 		return profile.buys_character
 	if u.path == DefsProgress.PATH_FORESTRY:

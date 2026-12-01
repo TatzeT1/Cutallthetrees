@@ -158,12 +158,18 @@ func _sink(events: Array[Dictionary]) -> void:
 ## Verbrauchsgüter kauft der Bot nicht.
 func _buy_shop() -> void:
 	var st: GameState = session.state
+	var home: Vector2 = Vector2(st.host().x, st.host().z)
 	for o: ShopCatalog.Offer in ShopCatalog.offers(session.defs, st, st.host()):
 		if not o.affordable or o.cat == DefsProgress.CAT_CONSUMABLE:
 			continue
 		if o.cat != DefsProgress.CAT_TOOL and o.cost > st.capital * 0.2:
 			continue
-		if not _apply(GameCommand.shop_buy(o.id)).ok:
+		# Käufe nur am Tresen (M5.10 B3); danach steht der Bot wieder, wo er war.
+		ShopAccess.to_counter(session.defs, st.host())
+		var ok: bool = _apply(GameCommand.shop_buy(o.id)).ok
+		st.host().x = home.x
+		st.host().z = home.y
+		if not ok:
 			continue
 		purchases += 1
 		_last_purchase_s = st.play_time_s
@@ -179,6 +185,9 @@ func _offers() -> Array[Array]:
 	for n: SkillTree.SkillNode in tree.nodes():
 		var s: SkillTree.Status = st[n.id]
 		if s.placeholder:
+			continue
+		var up: Defs.UpgradeDef = session.defs.get_upgrade(n.id)
+		if up != null and ShopAccess.is_access_only(up):
 			continue
 		if s.state == SkillTree.State.AVAILABLE or s.state == SkillTree.State.AFFORDABLE:
 			out.append([n, s])

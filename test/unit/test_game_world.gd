@@ -82,8 +82,6 @@ func test_last_strike_fells_exactly_the_target() -> void:
 	# Ein Baum mit Gewicht w fällt nach ceil(w / Bäume je Schlag) Schlägen (Baumklassen, M5.5b
 	# Teil 3). Seit M5.6b mit dem Brotmesser statt der Axt (der Zahnstocher bräuchte Hunderte).
 	GameManager.session.state.tool_level = 3
-	# Die Hauptszene lädt die Einstellungen des Spielers (user://): hier gilt der Standard (aus).
-	world.interact.settings = PlaySettings.new()
 	world.sync()
 	var tpc: float = GameManager.session.eco.click_trees(GameManager.session.state)
 	var t: ForestCells.TreeInfo = _approach_heavy()

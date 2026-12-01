@@ -13,6 +13,8 @@ extends PanelContainer
 
 ## Wird ausgelöst, wenn der Spieler „Schließen“ drückt.
 signal closed
+## Ergebnis eines Kaufs oder Verbrauchs (die Händler-Figur reagiert darauf, M5.10 B3).
+signal result(ok: bool)
 
 const REFRESH_S: float = 0.25
 const TABS: Array[String] = [
@@ -372,7 +374,10 @@ func refresh() -> void:
 	var fmt: NumberFormat = GameManager.number_format
 	_cash.text = tr("SHOP_WIN_CASH") % fmt.money(st.capital)
 	_rank.text = tr("MERCHANT_RANK") % tr(Company.name_key(s.defs, Company.rank(s.defs, st)))
-	_offers = _with_tool_ladder(ShopCatalog.offers(s.defs, st, p), s.defs, st)
+	var markup: float = ShopAccess.markup(s.defs, ShopAccess.mode(s.defs, st, p))
+	_offers = _with_tool_ladder(ShopCatalog.offers(s.defs, st, p, markup), s.defs, st)
+	if markup > 0.0 and _note.text == tr("MERCHANT_GREETING"):
+		_note.text = tr("MERCHANT_HOTLINE_NOTE") % roundi(markup * 100.0)
 	var sig: String = category
 	for o: ShopCatalog.Offer in _offers:
 		sig += "|%s,%s,%s,%s,%d" % [o.id, o.owned, o.unlocked, o.affordable, o.count]
@@ -866,7 +871,11 @@ func _unit(v: float, unit: String, fmt: NumberFormat) -> String:
 ## Kauft ein Stück von [param id] (Befehl `shop_buy`). true bei Erfolg.
 func buy(id: String) -> bool:
 	var r: CommandResult = GameManager.submit(GameCommand.shop_buy(id))
-	_note.text = tr("MERCHANT_BUY_OK" if r.ok else "MERCHANT_BROKE")
+	var fail: String = (
+		"MERCHANT_NO_ACCESS" if r.reason == ShopAccess.NO_ACCESS else "MERCHANT_BROKE"
+	)
+	_note.text = tr("MERCHANT_BUY_OK" if r.ok else fail)
+	result.emit(r.ok)
 	_signature = ""
 	refresh()
 	return r.ok

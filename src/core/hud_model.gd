@@ -35,6 +35,8 @@ const MARK_FRONT: String = "front"
 const MARK_INSPECTOR: String = "inspector"
 ## Holzhändler (M5.7 Teil 2): Marke mit Entfernung, solange Handholz zählt.
 const MARK_TRADER: String = "trader"
+## Laden „Holzhandel & Bedarf Gebr. Ast“ bzw. Mobiler Verkaufsstand (M5.10 B3).
+const MARK_SHOP: String = "shop"
 
 
 ## Lage der Welt für die Kontext-Hinweise.
@@ -60,6 +62,10 @@ class Situation:
 	var walked_m: float = 0.0
 	var strikes: int = 0
 	var tree_opened: bool = false
+	## Skilltree im Tab-Menü freigeschaltet (M5.10 B3); vorher gibt es keinen Tab-Hinweis.
+	var tree_unlocked: bool = true
+	## Skill „Mobiler Verkaufsstand“ gekauft und noch kein Stand aufgestellt (Taste B).
+	var stand_placeable: bool = false
 
 
 ## Ein Kontext-Hinweis: Tasten-Kappe + Text-Key (+ optionaler Name-Key für %s).
@@ -107,6 +113,8 @@ static func context_hint(s: Situation) -> Hint:
 			return _hint(h, "E", "HINT_CAP_BAIL")
 	if s.report_pending:
 		return _hint(h, "J", "HINT_CAP_REPORT")
+	if s.stand_placeable and s.control_mode == "":
+		return _hint(h, "B", "HINT_PLACE_STAND")
 	return intro_hint(s)
 
 
@@ -125,7 +133,7 @@ static func intro_hint(s: Situation) -> Hint:
 			# der Zusatz (Playtest-Runde 2, Paket A).
 			return _hint(h, "", "HINT_CAP_INTRO_HOLD")
 		return _hint(h, "", "HINT_CAP_INTRO_FIND")
-	if not s.tree_opened:
+	if s.tree_unlocked and not s.tree_opened:
 		return _hint(h, "Tab", "HINT_CAP_INTRO_TREE")
 	return h
 
@@ -147,7 +155,7 @@ static func compass_markers(
 ) -> Array[Marker]:
 	var out: Array[Marker] = []
 	for id: String in [
-		MARK_FRONT, MARK_TRADER, MARK_BASE, MARK_OFFICE, MARK_VEHICLE, MARK_INSPECTOR
+		MARK_FRONT, MARK_TRADER, MARK_SHOP, MARK_BASE, MARK_OFFICE, MARK_VEHICLE, MARK_INSPECTOR
 	]:
 		if not targets.has(id):
 			continue
@@ -163,7 +171,7 @@ static func compass_markers(
 		var d: float = player.distance_to(t)
 		if id == MARK_FRONT and front_distance >= 0.0:
 			d = front_distance
-		if id == MARK_FRONT or id == MARK_TRADER or d >= 50.0:
+		if id == MARK_FRONT or id == MARK_TRADER or id == MARK_SHOP or d >= 50.0:
 			m.distance = d
 		out.append(m)
 	return out

@@ -937,6 +937,34 @@
       "path": "logistics"
     },
     {
+      "id": "order_hotline",
+      "name_key": "LOG_HOTLINE_NAME",
+      "desc_key": "LOG_HOTLINE_DESC",
+      "cost": 40000.0,
+      "path": "logistics",
+      "req": "log_pickup",
+      "effects": [
+        {
+          "type": "shop_hotline",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "mobile_stand",
+      "name_key": "LOG_STAND_NAME",
+      "desc_key": "LOG_STAND_DESC",
+      "cost": 400000000.0,
+      "path": "logistics",
+      "req": "order_hotline",
+      "effects": [
+        {
+          "type": "mobile_stand",
+          "value": 1.0
+        }
+      ]
+    },
+    {
       "id": "c1_subcontractor",
       "name_key": "CHOICE_C1_SUBCONTRACTOR_NAME",
       "desc_key": "CHOICE_C1_SUBCONTRACTOR_DESC",
@@ -1270,6 +1298,20 @@
         {
           "type": "carry_cost_mult",
           "value": 0.8
+        }
+      ]
+    },
+    {
+      "id": "skill_pickup_1",
+      "name_key": "SKILL_PICKUP_NAME",
+      "desc_key": "SKILL_PICKUP_DESC",
+      "cost": 2500.0,
+      "path": "character",
+      "req": "skill_carry_1",
+      "effects": [
+        {
+          "type": "auto_pickup",
+          "value": 1.0
         }
       ]
     },
@@ -4841,6 +4883,15 @@
         "refinement": "futures"
       }
     ]
+  },
+  "_shop_access_doc": "Zugang zum Laden (M5.10 B3, docs/FORTSCHRITT.md 5): Der Laden Gebr. Ast steht in der Start-Lichtung (site, yaw_deg; Kundenplatz 1,75 m vor dem Tresen), Käufe gehen im Umkreis radius (m) um den Kundenplatz, am Mobilen Verkaufsstand (Umkreis stand_radius, aufstellbar bis stand_reach vom Spieler) oder per Bestell-Hotline mit Aufschlag hotline_markup. Der Skilltree erscheint, sobald P1 bezahlbar ist.",
+  "shop_access": {
+    "site": [-5.0, -1.0],
+    "yaw_deg": -100.0,
+    "radius": 3.2,
+    "hotline_markup": 0.1,
+    "stand_radius": 3.2,
+    "stand_reach": 8.0
   },
   "_hand_logs_doc": [
     "Handholz (M5.7 Teil 2, docs/HOLZWIRTSCHAFT.md 7.3, 9.4): Jeder von Hand gefällte Weltbaum (ohne Schneise) hinterlässt einen Stamm am Stumpf.",

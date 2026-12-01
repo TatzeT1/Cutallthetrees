@@ -12,6 +12,8 @@ extends RefCounted
 ##   zu laufen; die Aufnahme zeigt, dass der Spieler davor stehen bleibt.
 ## - `inside:<gebäude>`, `door:<gebäude>`, `tower:stairs|top`  begehbare Gebäude und Wachturm
 ##   (Playtest-Runde 2, Paket W, [ScreenshotInterior]).
+## - `trade:<art>` Laden, Holzankauf, Tab-Sperre, erschöpftes HUD, Mobiler Stand (M5.10 Teil B3,
+##   [ScreenshotTrade]).
 ## - `gym:<art>`   Betriebssport-Halle: außen, Schnitt, Training am Gerät (M5.10 Teil B4,
 ##   [ScreenshotGym]; innen und Tür: `inside:Gym`, `door:Gym`).
 ## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
@@ -35,6 +37,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
 		"gym":
 			ScreenshotGym.prepare_state(spec.substr(4), st)
+		"trade":
+			ScreenshotTrade.prepare_state(spec.substr(6), st)
 		"carry", "look_trader", "handover", "look_vehicle":
 			if n > 3:
 				_own(st, "strap")
@@ -99,6 +103,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotInterior.setup(kind, arg, world)
 		"gym":
 			return ScreenshotGym.setup(spec.substr(4), world)
+		"trade":
+			return ScreenshotTrade.setup(spec.substr(6), world)
 		"look_tree":
 			return _setup_look_tree(world)
 		"look_log":

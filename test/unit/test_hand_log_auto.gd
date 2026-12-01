@@ -3,7 +3,7 @@ extends GutTest
 ## ([method HandLogCommands.key_command]), Trage-Anzeige und Händler-Marke im [HudModel] sowie die
 ## Wand-Kollision ([WallBoxes], Playtest-Rückmeldung 2026-11-30). Seit Playtest-Runde 2 (Paket A)
 ## verkauft und verlädt die Automatik nichts mehr (nur E, [Interaction]); Aufheben im
-## Vorbeigehen nur mit der Einstellung.
+## Vorbeigehen nur mit dem Charakter-Skill `auto_pickup` (M5.10 B3).
 
 var defs: Defs
 
@@ -34,7 +34,7 @@ func _place(s: GameSession, x: float, z: float, n: int = 1) -> void:
 		)
 
 
-func test_auto_pickup_only_with_setting_and_never_sells() -> void:
+func test_auto_pickup_only_with_skill_and_never_sells() -> void:
 	var s: GameSession = _session()
 	_place(s, 60.0, 0.0, 4)
 	assert_true(s.apply(GameCommand.teleport(80.0, 0.0, 0.0)).ok)
@@ -42,7 +42,7 @@ func test_auto_pickup_only_with_setting_and_never_sells() -> void:
 	assert_true(s.apply(GameCommand.body(60.5, 0.0, 0.0)).ok)
 	assert_true(_auto(s, false).is_empty(), "Standard: kein Aufheben im Vorbeigehen")
 	var cmd: Dictionary = _auto(s)
-	assert_eq(str(cmd.get("type", "")), GameCommand.PILE_TAKE, "mit Einstellung")
+	assert_eq(str(cmd.get("type", "")), GameCommand.PILE_TAKE, "mit Skill")
 	assert_true(s.apply(cmd).ok)
 	assert_eq(s.state.host().logs.size(), 3)
 	assert_true(_auto(s).is_empty(), "Trage voll: kein weiterer Befehl")
