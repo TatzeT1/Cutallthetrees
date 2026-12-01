@@ -147,59 +147,70 @@
     {
       "tool": "toothpick",
       "model": "res://assets/models/tools/ladder/toothpick.glb",
-      "motion": "poke"
+      "motion": "poke",
+      "grip": {"pose": "pinch", "curl": 45, "thumb": -10, "scale": 1.8},
     },
     {
       "tool": "craft_scissors",
       "model": "res://assets/models/tools/ladder/craft_scissors.glb",
-      "motion": "snip"
+      "motion": "snip",
+      "grip": {"pose": "fist", "curl": 40, "roll": 90, "thumb": 50},
     },
     {
       "tool": "pocket_knife",
       "model": "res://assets/models/tools/ladder/pocket_knife.glb",
-      "motion": "stab"
+      "motion": "stab",
+      "grip": {"pose": "fist", "curl": 40, "thumb": 50},
     },
     {
       "tool": "bread_knife",
       "model": "res://assets/models/tools/ladder/bread_knife.glb",
-      "motion": "slice"
+      "motion": "slice",
+      "grip": {"pose": "fist", "curl": 40, "thumb": 50},
     },
     {
       "tool": "pruning_shears",
       "model": "res://assets/models/tools/ladder/pruning_shears.glb",
-      "motion": "clip"
+      "motion": "clip",
+      "grip": {"pose": "fist", "curl": 40, "thumb": 50},
     },
     {
       "tool": "handsaw",
       "model": "res://assets/models/tools/ladder/handsaw.glb",
-      "motion": "saw_stroke"
+      "motion": "saw_stroke",
+      "grip": {"pose": "fist", "curl": 40, "thumb": 50},
     },
     {
       "tool": "hatchet",
       "model": "res://assets/models/tools/ladder/hatchet.glb",
-      "motion": "chop"
+      "motion": "chop",
+      "grip": {"pose": "fist", "curl": 40, "roll": 90, "thumb": 50},
     },
     {
       "tool": "rusty_axe",
       "model": "res://assets/models/tools/axe_basic.glb",
       "motion": "axe",
+      "grip": {"pose": "fist", "curl": 40, "slide": 0.12, "roll": 90, "thumb": 50},
       "tint": "rust",
       "wobble": true
     },
     {
       "tool": "axe",
       "model": "res://assets/models/tools/axe_steel.glb",
-      "motion": "axe"
+      "motion": "axe",
+      "grip": {"pose": "fist", "curl": 40, "slide": 0.12, "roll": 90, "thumb": 50},
     },
     {
       "tool": "splitting_axe",
       "model": "res://assets/models/tools/ladder/splitting_axe.glb",
-      "motion": "heavy"
+      "motion": "heavy",
+      "grip": {"pose": "fist", "curl": 40, "roll": 90, "thumb": 50},
     },
     {
       "tool": "chainsaw",
       "model": "res://assets/models/tools/ladder/chainsaw.glb",
       "motion": "motor",
+      "grip": {"pose": "fist", "curl": 40, "thumb": 50},
       "actions": {
         "idle": "idle_running",
         "strike": "strike",

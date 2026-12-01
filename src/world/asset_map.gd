@@ -29,7 +29,9 @@ extends RefCounted
 ##   Echtmaßstab); fehlt die Datei, baut [ToolModels] einen Platzhalter. `motion` ist die
 ##   Schlag-Bewegung ([method ToolSwing.style_named]); `actions` nennt die Animationen der Szene
 ##   (Standard idle/strike/inspect, fehlende werden übersprungen); `tint: "rust"` tönt rostrot,
-##   `wobble` lässt das Werkzeug nach dem Schlag schlackern.
+##   `wobble` lässt das Werkzeug nach dem Schlag schlackern. `grip` (Paket Q, H4) beschreibt,
+##   wie die Ego-Hand das Werkzeug hält: {pose: fist|pinch, curl, thumb, roll, slide, scale}
+##   ([HandGrip]).
 
 const DEFAULT_PATH: String = "res://data/asset_map.json"
 const SCHEMA_VERSION: int = 1
@@ -61,7 +63,9 @@ const TOP_FIELDS: PackedStringArray = [
 	"machine_extras",
 	"held_tools",
 ]
-const HELD_TOOL_FIELDS: PackedStringArray = ["tool", "model", "motion", "actions", "tint", "wobble"]
+const HELD_TOOL_FIELDS: PackedStringArray = [
+	"tool", "model", "motion", "actions", "tint", "wobble", "grip"
+]
 const HELD_TOOL_ACTIONS: PackedStringArray = ["idle", "strike", "inspect"]
 const HELD_TOOL_TINTS: PackedStringArray = ["", "rust"]
 ## Prozedurale Statisten (ohne Paket-Modell), siehe MachineExtrasView.
@@ -153,6 +157,8 @@ class HeldToolDef:
 	var actions: Dictionary[String, String] = {}
 	var tint: String = ""
 	var wobble: bool = false
+	## Griff der Ego-Hand (Paket Q, H4; `grip`, [HandGrip]).
+	var grip: HandGrip.Def = HandGrip.Def.new()
 
 
 ## Fliehendes Tier (M3 Teil C): Szenen-Rolle, Häufigkeit, Laufgeschwindigkeit (m/s).
@@ -605,6 +611,13 @@ func _parse_held_tools(raw: Variant) -> void:
 		_unknown(acts as Dictionary, HELD_TOOL_ACTIONS, q + ".actions")
 		for k: String in HELD_TOOL_ACTIONS:
 			h.actions[k] = str((acts as Dictionary).get(k, k))
+		var grip: Variant = d.get("grip", {})
+		if not (grip is Dictionary):
+			_err(q + ".grip", "muss ein Objekt sein")
+			grip = {}
+		var grip_errors: PackedStringArray = []
+		h.grip = HandGrip.parse(grip as Dictionary, q + ".grip", grip_errors)
+		errors.append_array(grip_errors)
 		held_tools.append(h)
 
 

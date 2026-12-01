@@ -220,6 +220,20 @@ static func inspect(t: float) -> Pose:
 	return p
 
 
+## Begutachten mit Hand (Paket Q, H4): Hand und Werkzeug bleiben unten rechts, das Werkzeug
+## kippt zur Bildmitte und dreht sich einmal im Handgelenk, damit Klinge bzw. Kopf im Bild
+## bleiben (das Anheben von [method inspect] schöbe lange Werkzeuge oben aus dem Bild).
+static func inspect_hand(t: float) -> Pose:
+	var p: Pose = Pose.new()
+	if t <= 0.0 or t >= INSPECT_DURATION:
+		return p
+	var u: float = t / INSPECT_DURATION
+	var lift: float = sin(clampf(u * 1.15, 0.0, 1.0) * PI)
+	p.offset = Vector3(-0.05, 0.0, 0.04) * lift
+	p.rotation = Vector3(0.12 * lift, sin(u * TAU) * 0.6 * lift, 0.5 * lift)
+	return p
+
+
 ## Wippen beim Gehen: [param phase] = zurückgelegter Weg (m), [param moving] 0..1
 ## (Gehgeschwindigkeit relativ), [param time] für das Atmen im Stand.
 static func bob(phase: float, moving: float, time: float) -> Vector3:
