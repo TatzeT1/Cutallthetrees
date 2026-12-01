@@ -8,7 +8,8 @@ extends Control
 ## - das Fadenkreuz,
 ## - unten rechts der Baum-Knopf (Tab, Zahl der bezahlbaren Knoten, Q mit empfohlenem Kauf),
 ##   daneben Klemmbrett (O) und Einstellungen (Esc).
-## Bei Anlass: Kontext-Hinweis unten Mitte, Maßstab ab 250 m. Ticker-Blase, Ereignis-Karten und
+## Bei Anlass: Tasten-Hinweis neben dem Fadenkreuz ([InteractPrompt], Playtest-Runde 2),
+## Kontext-Hinweis unten Mitte, Maßstab ab 250 m. Ticker-Blase, Ereignis-Karten und
 ## Toasts sind eigene Knoten der Hauptszene. Alles Weitere steht im Klemmbrett (O).
 ## Liest den Zustand über den GameManager; Zahlen aus dem Core.
 
@@ -24,9 +25,14 @@ const MARGIN: float = 14.0
 var _capital: HudBadge
 var _rate: HudBadge
 var _price: HudBadge
+## Trage-Anzeige (M5.7 Teil 2): Stämme auf Trage/Pritsche und ihr Wert beim Händler.
+var _carry: PanelContainer
+var _carry_label: Label
 var _compass: CompassBar
 var _stump: StumpBar
 var _crosshair: Crosshair
+## Tasten-Hinweis neben dem Fadenkreuz (Playtest-Runde 2, Paket A).
+var _interact: InteractPrompt
 var _hint: KeyHint
 var _scale_bar: ScaleBar
 var _tree_button: PanelContainer
@@ -78,6 +84,9 @@ func _build() -> void:
 	_crosshair.name = "Crosshair"
 	_crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_crosshair)
+	_interact = InteractPrompt.new()
+	_interact.money_format = func(v: float) -> String: return GameManager.number_format.money(v)
+	add_child(_interact)
 	var fmt_money: Callable = func(v: float) -> String: return GameManager.number_format.money(v)
 	var top_left: VBoxContainer = VBoxContainer.new()
 	top_left.name = "CapitalBadge"
@@ -105,6 +114,7 @@ func _build() -> void:
 	_price.formatter = fmt_money
 	chips.add_child(_price)
 	_unique(_price.value_label, "PriceValue")
+	_build_carry(top_left)
 	_compass = CompassBar.new()
 	add_child(_compass)
 	_compass.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -134,6 +144,71 @@ func _build() -> void:
 	_scale_bar.add_theme_stylebox_override("panel", ToonTheme.card(ToonTheme.COLOR_PAPER, 14))
 	add_child(_scale_bar)
 	_build_tree_button()
+
+
+## Trage-Chip unter den Chips (Teil der Kapital-Plakette, kein weiteres Dauer-Element).
+func _build_carry(parent: Control) -> void:
+	_carry = PanelContainer.new()
+	_carry.name = "CarryChip"
+	var style: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER, 14)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 2.0
+	style.content_margin_bottom = 3.0
+	_carry.add_theme_stylebox_override("panel", style)
+	_carry.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carry.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_carry.visible = false
+	parent.add_child(_carry)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carry.add_child(row)
+	var icon: TextureRect = TextureRect.new()
+	icon.texture = SkillIcons.named("ref_firewood")
+	icon.custom_minimum_size = Vector2(24, 24)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	_carry_label = ToonTheme.label(17, ToonTheme.COLOR_INK, false, 700)
+	row.add_child(_carry_label)
+	_unique(_carry_label, "CarryValue")
+
+
+## Trage-Anzeige aus dem Spielstand: „Trage 2/3 · Pritsche 5/20 · ≈ 120 $ beim Händler“.
+func refresh_carry() -> void:
+	if _carry == null or not GameManager.is_running():
+		return
+	var session: GameSession = GameManager.session
+	var me: PlayerState = session.state.player(GameManager.local_player())
+	if me == null or not session.defs.hand_logs.enabled:
+		_carry.visible = false
+		return
+	var m: Economy.Modifiers = session.eco.modifiers(session.state)
+	var cap: int = HandLogCommands.capacity(session.defs, m)
+	var parts: PackedStringArray = HudModel.carry_parts(
+		me.logs.size(), cap, me.truck_logs.size(), session.defs.hand_logs.truck_bed
+	)
+	_carry.visible = not parts.is_empty()
+	if parts.is_empty():
+		return
+	var words: PackedStringArray = []
+	if not me.logs.is_empty():
+		words.append(tr("HUD_CARRY_LOGS") % parts[0])
+	if not me.truck_logs.is_empty():
+		words.append(tr("HUD_CARRY_TRUCK") % parts[parts.size() - 1])
+	var conc: Concession = session.concession()
+	var u: float = HandLogCommands.unit(session.eco, conc, session.state, m)
+	var codes: PackedInt32Array = me.logs + me.truck_logs
+	var worth: float = HandLogs.value_of(conc, codes, u, session.defs.hand_logs.hand_delivery_mult)
+	words.append(tr("HUD_CARRY_WORTH") % GameManager.number_format.money(worth))
+	_carry_label.text = " · ".join(words)
+
+
+## Text der Trage-Anzeige ("" = ausgeblendet; Tests).
+func carry_text() -> String:
+	return _carry_label.text if _carry != null and _carry.visible else ""
 
 
 func _unique(n: Node, unique: String) -> void:
@@ -251,6 +326,7 @@ func refresh(instant: bool = false) -> void:
 	_stump.set_progress(v.log_fraction, next_trees, st.target)
 	if instant:
 		_tree_left = 0.0
+	refresh_carry()
 	_refresh_tree_button(fmt)
 
 
@@ -303,6 +379,17 @@ func compass() -> CompassBar:
 ## Kontext-Hinweis (Tasten-Kappe + Text) aus [HudModel.context_hint].
 func set_context(h: HudModel.Hint) -> void:
 	_hint.set_hint(h)
+
+
+## Tasten-Hinweis neben dem Fadenkreuz ([Interaction], Playtest-Runde 2).
+func set_interaction(p: Interaction.Prompt) -> void:
+	_interact.set_prompt(p)
+	_crosshair.interact_active = p != null and p.uses_e()
+
+
+## Text des Hinweises neben dem Fadenkreuz (Tests, Smoke-Test; leer = keiner).
+func interaction_text() -> String:
+	return _interact.current_text()
 
 
 ## Zeigt [param key] kurz als Meldung (z. B. Schlag ins Leere).

@@ -126,7 +126,10 @@ const BAKED_SHADER: String = (
 shader_type spatial;
 render_mode specular_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
+#include "res://src/world/shaders/chase_cut.gdshaderinc"
 varying vec3 v_tint;
+// Stammfuß der eigenen Bäume (Paket Q, M3): 1 am Boden, 0 ab ~2,6 m (Weltmaß).
+varying float v_base;
 // Bezugsfarbe der Paletten-Tönung (M5.5b): tönbare Texel werden mit Instanzfarbe / tint_ref
 // multipliziert; Paket-Modelle (weiß gebackenes Laub) behalten 1.
 uniform vec3 tint_ref = vec3(1.0);
@@ -160,6 +163,7 @@ void vertex() {
 		VERTEX = vec3(0.0);
 	}
 #endif
+
 #ifdef PLANT
 	float pa = plant_c - INSTANCE_CUSTOM.a - plant_delay;
 	float page = max(pa - floor(pa / plant_pass) * plant_pass, 0.0);
@@ -169,6 +173,11 @@ void vertex() {
 	// Paletten-Tönung nur halb so stark: die Palette trägt schon drei Grüntöne.
 	inst = tint_ref == vec3(1.0) ? inst : mix(vec3(1.0), inst, TINT_STRENGTH);
 	v_tint = mix(vec3(1.0), inst, COLOR.a);
+	// Brettwurzeln (Paket Q, M3): Die flachen Wurzelanläufe der eigenen Bäume lagen meist auf
+	// der Schattenseite und wirkten als fast schwarze Keile. Am Stammfuß hellt die Rinde auf und
+	// leuchtet etwas aus sich heraus (nur Holz, nur Modelle mit Paletten-Tönung).
+	float wy = VERTEX.y * length(MODEL_MATRIX[1].xyz);
+	v_base = tint_ref == vec3(1.0) ? 0.0 : (1.0 - smoothstep(0.2, 2.6, wy)) * (1.0 - COLOR.a);
 	float fp = fall_progress(INSTANCE_CUSTOM.a);
 	v_fall = fp;
 	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
@@ -176,6 +185,9 @@ void vertex() {
 	NORMAL = fall_normal(NORMAL, fp);
 }
 void fragment() {
+	if (chase_cut(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 #ifdef DIST_FADE
 	// Weiches Ausblenden nach Abstand (Dither), statt ganze Chunks hart abzuschneiden.
 	float fd = clamp((length(VERTEX) - fade_begin) / max(fade_end - fade_begin, 0.01), 0.0, 1.0);
@@ -184,7 +196,10 @@ void fragment() {
 		discard;
 	}
 #endif
-	ALBEDO = to_linear(fall_color(COLOR.rgb * v_tint));
+	vec3 base_col = COLOR.rgb * v_tint;
+	base_col = mix(base_col, min(base_col * 1.35 + vec3(0.04, 0.03, 0.02), vec3(1.0)), v_base * 0.7);
+	ALBEDO = to_linear(fall_color(base_col));
+	EMISSION = ALBEDO * 0.22 * v_base;
 	ROUGHNESS = 0.92;
 }
 """
@@ -197,6 +212,7 @@ const LEAF_SHADER: String = (
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
+#include "res://src/world/shaders/chase_cut.gdshaderinc"
 uniform sampler2D leaf_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform float alpha_cut = 0.5;
@@ -218,6 +234,9 @@ vec3 to_linear(vec3 c) {
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
 }
 void fragment() {
+	if (chase_cut(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 t = texture(leaf_texture, UV);
 	float l = dot(t.rgb, vec3(0.3, 0.59, 0.11));
 	float detail = clamp(mix(1.0, l / mean_luma, 0.75), 0.45, 1.5);
@@ -236,6 +255,7 @@ const BARK_SHADER: String = (
 shader_type spatial;
 render_mode specular_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
+#include "res://src/world/shaders/chase_cut.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform bool use_tex = false;
@@ -251,6 +271,9 @@ void vertex() {
 	NORMAL = fall_normal(NORMAL, fp);
 }
 void fragment() {
+	if (chase_cut(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 c = albedo.rgb;
 	if (use_tex) {
 		c *= texture(albedo_tex, UV).rgb;
@@ -362,8 +385,17 @@ static func toonify(root: Node) -> void:
 			continue
 		for s: int in mi.mesh.get_surface_count():
 			var src: StandardMaterial3D = mi.get_active_material(s) as StandardMaterial3D
-			if src != null:
+			# Glas (Alpha-Überblendung, Hero-Fahrzeuge) bleibt durchsichtig.
+			if src != null and not is_glass(src):
 				mi.set_surface_override_material(s, toon_scene_material(src))
+
+
+## Glas (Alpha-Überblendung, auch mit Tiefen-Vorpass) – bleibt beim Toonify unverändert.
+static func is_glass(src: BaseMaterial3D) -> bool:
+	return (
+		src.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
+		or src.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	)
 
 
 ## Toon-Material zu einem Paket-Material (zwischengespeichert).
@@ -435,6 +467,12 @@ static func baked_material(
 ## Rollen mit `tint: "palette"` (M5.5b).
 static func is_leaf_color(c: Color) -> bool:
 	return c.g > c.r * 1.1 and c.g > c.b * 1.15
+
+
+## true für rote und orange Blüten-Texel (Paket Q, N4): kräftig gesättigt, Farbton rot bis
+## orange (Rinde ist ähnlich im Ton, aber matt).
+static func is_bloom_color(c: Color) -> bool:
+	return c.s > 0.5 and (c.h < 0.14 or c.h > 0.9) and c.v > 0.35
 
 
 ## Material für Stümpfe und liegende Stämme (Konzept 0c.8): wie [method baked_material],
@@ -742,7 +780,7 @@ static func _baked(
 			for uv: Vector2 in uvs:
 				var c: Color = sample_palette(tex_img, uv) * col
 				c.a = 1.0 if by_palette and is_leaf_color(c) else col.a
-				colors.append(c)
+				colors.append(_demossed(c, r))
 		else:
 			for _i: int in pv.size():
 				colors.append(col)
@@ -762,6 +800,40 @@ static func _baked(
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mesh.surface_set_material(0, baked_material(r.sway, r.height_m, wave, tint_ref))
 	return mesh
+
+
+## Moos-Texel ([member AssetMap.Role.demoss]) umfärben, übrige zur selben Farbe (ohne
+## `demoss`: zu Weiß) ziehen ([member AssetMap.Role.lift]); die Helligkeit des Moos-Texels
+## bleibt als Abstufung erhalten.
+static func _demossed(c: Color, r: AssetMap.Role) -> Color:
+	var out: Color = c
+	if r.unbloom.a > 0.0 and is_bloom_color(c):
+		# Paket Q (N4): Blüte wird Laub (tönbar wie die übrigen Laub-Texel).
+		var lum: float = clampf(c.get_luminance() / 0.3, 0.8, 1.1)
+		var leaf_a: float = 1.0 if r.tint == "palette" else c.a
+		return Color(r.unbloom.r * lum, r.unbloom.g * lum, r.unbloom.b * lum, leaf_a)
+	if r.demoss.a > 0.0 and is_leaf_color(c):
+		var shade: float = clampf(c.get_luminance() / 0.45, 0.75, 1.15)
+		out = Color(r.demoss.r * shade, r.demoss.g * shade, r.demoss.b * shade, c.a)
+	elif r.lift > 0.0:
+		var target: Color = Color.WHITE
+		if r.demoss.a > 0.0:
+			target = Color(r.demoss.r, r.demoss.g, r.demoss.b)
+		out = Color(c.r, c.g, c.b).lerp(target, r.lift)
+		out.a = c.a
+	return out
+
+
+## Farbe eines Paket-Materials an [param uv]: Paletten-Texel mal Albedo, ohne Textur die
+## Albedo (für eigene Verschmelzungen, z. B. das Wasserfall-Set in [JungleWater]).
+static func surface_color(mat: Material, uv: Vector2) -> Color:
+	var sm: StandardMaterial3D = mat as StandardMaterial3D
+	var col: Color = sm.albedo_color if sm != null else Color.WHITE
+	var img: Image = _palette_image(mat)
+	if img != null:
+		col *= sample_palette(img, uv)
+	col.a = 0.0
+	return col
 
 
 ## Bild der Albedo-Textur eines Materials (dekomprimiert, zwischengespeichert); null ohne

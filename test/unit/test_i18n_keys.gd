@@ -1,6 +1,7 @@
 extends GutTest
 ## Übersetzungs-Keys (Plan 4.2 Schritt 4): Jeder in balance.json referenzierte Key muss
-## in data/i18n/strings.csv stehen und einen deutschen Text haben (EN darf bis M6 Platzhalter sein).
+## in data/i18n/strings.csv stehen und einen deutschen Text haben. Seit Playtest-Runde 2 (A4)
+## hat jeder Key auch einen eigenständigen englischen Text ohne Platzhalter-Markierung.
 
 const CSV_PATH: String = "res://data/i18n/strings.csv"
 ## Dynamisch zusammengesetzte Keys (Präfix + ID aus Code oder balance.json).
@@ -56,8 +57,13 @@ func test_keys_resolve_through_translation_server() -> void:
 
 ## Erwartete Textbausteine (klein geschrieben) für einen Effekt: Faktor 2 = „doppelt“,
 ## 0,5 = „hälfte“, sonst die Abweichung von 1 in Prozent (1,6 → „60 %“, 0,75 → „25 %“),
-## click_rate_pct direkt (0,01 → „1 %“).
-func _effect_token(fx: Defs.EffectDef) -> String:
+## click_rate_pct direkt (0,01 → „1 %“), carry_stage als „6 stämme“, log_service als Aufschlag.
+func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
+	# Handholz (M5.7 Teil 2): Trage-Stufe als Stammzahl, Abholservice nennt den Händler-Aufschlag.
+	if fx.type == Defs.EFFECT_CARRY_STAGE:
+		return "%d stämme" % defs.hand_logs.capacity(int(fx.value))
+	if fx.type == Defs.EFFECT_LOG_SERVICE:
+		return _pct((defs.hand_logs.hand_delivery_mult - 1.0) * 100.0)
 	if fx.type == "click_rate_pct":
 		return _pct(fx.value * 100.0)
 	if is_equal_approx(fx.value, 2.0):
@@ -92,7 +98,7 @@ func test_effect_numbers_in_descriptions_match_balance() -> void:
 		var text: String = rows[u.desc_key][1].replace(char(0xA0), " ").to_lower()
 		var expected: PackedStringArray = []
 		for fx: Defs.EffectDef in u.effects:
-			var token: String = _effect_token(fx)
+			var token: String = _effect_token(fx, defs)
 			expected.append(token)
 			assert_true(text.contains(token), "%s: „%s“ fehlt im Text: %s" % [u.id, token, text])
 		for m: RegExMatch in re.search_all(text):
@@ -173,3 +179,103 @@ func test_no_dead_keys() -> void:
 		if rx.search(blob) == null:
 			dead.append(key)
 	assert_eq(dead, PackedStringArray(), "tote Keys in strings.csv")
+
+
+## Playtest-Runde 2 (A4): Jede Zeile hat genau drei Spalten (ein ungeschütztes Komma verschiebt
+## sonst den Text in eine fremde Spalte), DE und EN sind nicht leer, und kein EN-Text trägt
+## noch eine Platzhalter-Markierung.
+func test_every_row_has_german_and_english_text() -> void:
+	var rows: Dictionary[String, PackedStringArray] = _read_csv()
+	assert_gt(rows.size(), 800, "plausible Anzahl Zeilen")
+	var bad: PackedStringArray = []
+	for key: String in rows:
+		var row: PackedStringArray = rows[key]
+		if row.size() != 3:
+			bad.append("%s: %d Spalten" % [key, row.size()])
+			continue
+		if row[1].strip_edges() == "":
+			bad.append("%s: DE leer" % key)
+		var en: String = row[2]
+		if en.strip_edges() == "":
+			bad.append("%s: EN leer" % key)
+		var low: String = en.to_lower()
+		if low.contains("placeholder") or low.contains("[en") or low.contains("todo"):
+			bad.append("%s: EN-Platzhalter: %s" % [key, en])
+	assert_eq(bad, PackedStringArray(), "Zeilen mit fehlendem oder Platzhalter-Text")
+
+
+func _format_specs(text: String) -> PackedStringArray:
+	var re: RegEx = RegEx.create_from_string("%(?:%|[-0-9.]*[sdfx])")
+	var out: PackedStringArray = []
+	for m: RegExMatch in re.search_all(text):
+		out.append(m.get_string())
+	out.sort()
+	return out
+
+
+## DE und EN nutzen dieselben Format-Platzhalter (%s, %d, %02d, %%): sonst bricht `tr(k) % args`
+## in einer Sprache mit einem Fehler ab oder zeigt Rohtext.
+func test_format_specifiers_match_between_languages() -> void:
+	var rows: Dictionary[String, PackedStringArray] = _read_csv()
+	var bad: PackedStringArray = []
+	for key: String in rows:
+		var row: PackedStringArray = rows[key]
+		if row.size() == 3 and _format_specs(row[1]) != _format_specs(row[2]):
+			bad.append("%s: %s / %s" % [key, _format_specs(row[1]), _format_specs(row[2])])
+	assert_eq(bad, PackedStringArray(), "abweichende Format-Platzhalter")
+
+
+## Die EN-Beschreibungen sind eigenständig formuliert, nennen aber dieselben Effektwerte wie DE:
+## jede Prozentzahl (mit Punkt statt Komma), „doppelt“ als twice/double, „Hälfte“ als half.
+func test_english_descriptions_name_the_same_effects() -> void:
+	var defs: Defs = Defs.load_file()
+	var rows: Dictionary[String, PackedStringArray] = _read_csv()
+	var items: Array[Defs.UpgradeDef] = []
+	items.append_array(defs.upgrades)
+	for c: Defs.ChoiceDef in defs.choices:
+		items.append_array(c.options)
+	var re_de: RegEx = RegEx.create_from_string("(\\d+(?:,\\d+)?)\\s%")
+	var re_en: RegEx = RegEx.create_from_string("(\\d+(?:\\.\\d+)?)\\s?%")
+	var checked: int = 0
+	for u: Defs.UpgradeDef in items:
+		if u.desc_key == "" or not rows.has(u.desc_key):
+			continue
+		var de: String = rows[u.desc_key][1].replace(char(0xA0), " ").to_lower()
+		var en: String = rows[u.desc_key][2].replace(char(0xA0), " ").to_lower()
+		var de_pct: PackedStringArray = []
+		for m: RegExMatch in re_de.search_all(de):
+			de_pct.append(m.get_string(1).replace(",", "."))
+		var en_pct: PackedStringArray = []
+		for m: RegExMatch in re_en.search_all(en):
+			en_pct.append(m.get_string(1))
+		de_pct.sort()
+		en_pct.sort()
+		assert_eq(en_pct, de_pct, "%s: Prozentwerte EN %s / DE %s" % [u.id, en_pct, de_pct])
+		if de.contains("doppelt"):
+			assert_true(
+				en.contains("twice") or en.contains("doubl"), "%s: EN nennt die Verdopplung" % u.id
+			)
+		if de.contains("hälfte"):
+			assert_true(en.contains("half"), "%s: EN nennt die Hälfte" % u.id)
+		checked += 1
+	assert_gt(checked, 50, "plausible Anzahl geprüfter Beschreibungen")
+
+
+## EN wird nicht übersetzt, sondern neu geschrieben: Längere Sätze dürfen nicht wortgleich mit DE
+## sein (Eigennamen wie „Schleswig-Holstein“ oder „Grande Nation“ sind kürzer als 20 Zeichen).
+func test_english_is_not_a_copy_of_german() -> void:
+	var rows: Dictionary[String, PackedStringArray] = _read_csv()
+	var same: PackedStringArray = []
+	for key: String in rows:
+		var row: PackedStringArray = rows[key]
+		if row.size() == 3 and row[1] == row[2] and row[1].length() >= 20:
+			same.append(key)
+	assert_eq(same, PackedStringArray(), "EN-Text wortgleich mit DE")
+
+
+func test_english_resolves_through_translation_server() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(tr("PROD_P1_NAME"), "Day Laborer")
+	assert_false(tr("TICKER_FIRE_02").to_lower().contains("placeholder"), "Ticker auf Englisch")
+	assert_ne(tr("TICKER_FIRE_02"), "TICKER_FIRE_02", "Key aufgelöst")
+	TranslationServer.set_locale("de")

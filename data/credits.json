@@ -1157,7 +1157,10 @@
      "author_key": "LICENSE_MODELS_AUTHOR",
      "license": "CC0 1.0",
      "files": [
-      "assets/models/*"
+      "assets/models/*",
+      "assets/models/nature/*",
+      "assets/models/character/*",
+      "assets/models/gym/*"
      ],
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     }

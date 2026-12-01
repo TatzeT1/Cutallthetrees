@@ -20,6 +20,11 @@ extends RefCounted
 ##   [constant RELIEF_RADIUS]) und die Werkssiedlung (Rechteck [constant PAD_CENTER] ±
 ##   [constant PAD_HALF], Übergang [constant PAD_MARGIN]) liegen auf Höhe 0. Fluss und See werden
 ##   nach dem Einebnen eingegraben, damit sie überall Wasser führen.
+## - **Hügelketten** (Playtest-Runde 2, Paket W2): [constant CHAIN_TERMS] gerundete Grat-Wellen
+##   ([constant CHAIN_WAVES], bis [constant CHAIN_AMP] m) außerhalb des Basislagers
+##   ([constant CHAIN_FROM]), nicht im Gebirge und nicht auf dem Tafelberg.
+## - **Nebenfluss** ([Tributary]): Höhenrücken mit Schlucht, Stromschnellen und Wasserfällen;
+##   sein Wasserspiegel steigt in Stufen ([method water_level_at]).
 ## Weltkoordinaten sind `float` (64 bit) als getrennte Skalare.
 
 const DETAIL_SIZE: int = 256
@@ -42,8 +47,9 @@ const TREE_MAX_SLOPE_DEG: float = 40.0
 ## Baumgrenze (m); darunter ab [constant CLOUD_FOREST] Bergnebelwald (kleinere Bäume).
 const TREE_LINE: float = 800.0
 const CLOUD_FOREST: float = 400.0
-## Schneegrenze (m) für den Shader (mit Rauschen).
-const SNOW_LINE: float = 820.0
+## Schneegrenze (m) für den Shader (mit Rauschen). Paket W3: 820 → 900 m, nur die höheren
+## Gipfel tragen Schnee (kein geschlossener Schneering).
+const SNOW_LINE: float = 900.0
 const FLAT_RADIUS: float = 120.0
 const RELIEF_RADIUS: float = 450.0
 ## Werkssiedlung: Mitte, halbe Kanten und Übergang (m).
@@ -93,6 +99,28 @@ const MOUNTAIN_PEAK: float = 1050.0
 const PLATEAU_LIFT: float = 140.0
 const RIDGE_TERMS: int = 4
 const RIDGE_WAVES: Vector2 = Vector2(900.0, 3000.0)
+## Gebirgszug statt Scherben (Paket W3): Grate leicht gerundet ([constant RIDGE_ROUND]), von einer
+## langen Welle verbogen (rad, Wellenlänge m) und abschnittsweise niedriger oder höher (Anteil
+## der Gratshöhe von, bis; Wellenlänge m) – Pässe und einzelne Schneegipfel statt eines
+## gleichmäßigen Schneerings.
+const RIDGE_ROUND: float = 0.015
+const RIDGE_WARP: Vector2 = Vector2(1.1, 2600.0)
+const RIDGE_MASS: Vector3 = Vector3(0.55, 1.15, 5200.0)
+## Der große Fluss bricht in einem Tal dieser Breite (m neben dem Ufer) durch den Bergkranz.
+const RIVER_GAP: float = 450.0
+## Seine Aue wird in der Fernwelt so viel breiter (m).
+const FAR_VALLEY_WIDEN: float = 900.0
+## Hügelketten: Zahl der Wellen, Wellenlängen (m), Höhe (m), Rundung der Grate, Einblendung
+## ab dem Basislager (Radius m, Breite m).
+const CHAIN_TERMS: int = 3
+const CHAIN_WAVES: Vector2 = Vector2(420.0, 950.0)
+const CHAIN_AMP: float = 42.0
+const CHAIN_ROUND: float = 0.08
+const CHAIN_FROM: Vector2 = Vector2(430.0, 320.0)
+## Verbiegung der Grate durch die Hügel (rad je m Hügelhöhe) und Wellenlänge (m) der Gruppierung
+## (Ketten-Höhe schwankt zwischen 35 und 100 %).
+const CHAIN_WARP: float = 0.14
+const CHAIN_GROUP: float = 1500.0
 const DEG: float = PI / 180.0
 
 static var _cache: Dictionary[int, Terrain] = {}
@@ -111,6 +139,14 @@ var mesa_coef: PackedFloat32Array = PackedFloat32Array()
 var ring_coef: PackedFloat32Array = PackedFloat32Array()
 ## Je Grat: kx, kz, Phase, Gewicht (Gewichte summieren zu 1).
 var ridge_coef: PackedFloat32Array = PackedFloat32Array()
+## Je Hügelkette: kx, kz, Phase, Gewicht (Gewichte summieren zu 1).
+var chain_coef: PackedFloat32Array = PackedFloat32Array()
+## Grate (Paket W3): Verbiegung kx, kz, Phase; Massiv kx, kz, Phase (float32).
+var ridge_shape: PackedFloat32Array = PackedFloat32Array()
+## Nebenfluss (Playtest-Runde 2, Paket W2).
+var trib: Tributary = null
+## Fernwelt hinter dem Bergkranz (Paket W3).
+var far: FarRelief = null
 ## Größte Detail-Auslenkung (m).
 var detail_amp: float = 0.0
 
@@ -165,6 +201,42 @@ func _init(p_seed: int = 0) -> void:
 	ring_coef = PackedFloat32Array([rng.randf() * TAU, rng.randf() * TAU])
 	_build_detail(rng)
 	_build_ridges(rng)
+	_build_chains()
+	_build_ridge_shape()
+	trib = Tributary.new(self, p_seed)
+	far = FarRelief.new(p_seed, ra)
+
+
+func _build_ridge_shape() -> void:
+	# Eigene Zufallsfolge: die übrigen Koeffizienten bleiben unverändert.
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash(["ridge_shape", seed_value])
+	for wave: float in [RIDGE_WARP.y, RIDGE_MASS.z]:
+		var a: float = rng.randf() * TAU
+		var k: float = TAU / wave
+		ridge_shape.append_array(PackedFloat32Array([cos(a) * k, sin(a) * k, rng.randf() * TAU]))
+
+
+func _build_chains() -> void:
+	# Eigene Zufallsfolge: die übrigen Koeffizienten bleiben wie vor Paket W2.
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash(["chains", seed_value])
+	var total: float = 0.0
+	var weights: PackedFloat32Array = PackedFloat32Array()
+	for i: int in CHAIN_TERMS:
+		weights.append(1.0 + 0.5 * float(i))
+		total += weights[i]
+	var a0: float = rng.randf() * TAU
+	for i: int in CHAIN_TERMS:
+		var a: float = a0 + PI * float(i) / float(CHAIN_TERMS) + rng.randf_range(-0.25, 0.25)
+		var t: float = float(i) / float(CHAIN_TERMS - 1)
+		var k: float = TAU / lerpf(CHAIN_WAVES.x, CHAIN_WAVES.y, t)
+		chain_coef.append_array(
+			PackedFloat32Array([cos(a) * k, sin(a) * k, rng.randf() * TAU, weights[i] / total])
+		)
+	var ga: float = rng.randf() * TAU
+	var gk: float = TAU / CHAIN_GROUP
+	chain_coef.append_array(PackedFloat32Array([cos(ga) * gk, sin(ga) * gk, rng.randf() * TAU]))
 
 
 func _build_ridges(rng: RandomNumberGenerator) -> void:
@@ -235,27 +307,45 @@ func height(wx: float, wz: float) -> float:
 func sample(wx: float, wz: float) -> Vector2:
 	var r: float = sqrt(wx * wx + wz * wz)
 	var d: float = detail_at(wx, wz)
-	var land: float = HILL_OFFSET + hills(wx, wz) + d
+	var hl: float = hills(wx, wz)
+	var land: float = HILL_OFFSET + hl + d
 	var steep: float = 0.0
 	var ring: float = ring_ratio(wx, wz, r)
 	var mnt: float = mountain_mask(ring)
+	var rv: Vector3 = river_frame(wx, wz)
+	var half: float = rv.z
+	var dist: float = absf(rv.y)
+	# Paket W3: Im Tal des großen Flusses weicht das Gebirge (Durchbruch statt Schlucht).
+	var mnt_v: float = mnt * river_gap(dist, half)
 	land += _smooth(RING_STEP.x, RING_STEP.y + 0.2, ring) * PLATEAU_LIFT
 	if mnt > 0.0:
-		land += mnt * (MOUNTAIN_BASE + MOUNTAIN_PEAK * ridges(wx, wz))
+		land += mnt_v * (MOUNTAIN_BASE + MOUNTAIN_PEAK * ridges(wx, wz))
 		steep = 1.0
+	var fr: float = FarRelief.blend(ring)
+	if fr > 0.0:
+		land += fr * far.relief(wx, wz, r)
+		steep = 1.0
+	if r > far.river_start * 0.8:
+		var fv: Vector2 = far.valleys(land, wx, wz)
+		land = fv.x
+		steep = maxf(steep, fv.y)
 	var m: float = mesa(wx, wz, d)
 	if m > 0.0:
 		land += m * MESA_HEIGHT
 		if m > 0.001 and m < 0.9999:
 			steep = 1.0
-	var rv: Vector3 = river_frame(wx, wz)
-	var half: float = rv.z
-	var dist: float = absf(rv.y)
-	var valley: float = 1.0 - _smooth(half + RIVER_BANK, half + RIVER_BANK + VALLEY_WIDTH, dist)
-	land = lerpf(land, VALLEY_FLOOR, valley * (1.0 - mnt))
+	land += chains(wx, wz, hl) * chain_mask(r, mnt, m)
+	var tf: Vector3 = trib.frame(wx, wz)
+	land = trib.lift(land, tf)
+	var vw: float = VALLEY_WIDTH + FAR_VALLEY_WIDEN * fr
+	var valley: float = 1.0 - _smooth(half + RIVER_BANK, half + RIVER_BANK + vw, dist)
+	land = lerpf(land, VALLEY_FLOOR, valley * (1.0 - mnt_v))
 	land *= 1.0 - flat_factor(wx, wz, r)
-	# Durch den Bergkranz schneidet der Fluss eine breitere Schlucht.
-	var channel: float = 1.0 - _smooth(half, half + RIVER_BANK * (1.0 + GORGE * mnt), dist)
+	var cut: Vector2 = trib.carve(land, tf)
+	land = cut.x
+	steep = maxf(steep, cut.y)
+	# Durch den Bergkranz schneidet der Fluss ein breiteres Bett.
+	var channel: float = 1.0 - _smooth(half, half + RIVER_BANK * (1.0 + GORGE * mnt_v), dist)
 	var h: float = lerpf(land, RIVER_BED, channel)
 	if channel > 0.002 and channel < 0.998:
 		steep = 1.0
@@ -265,6 +355,11 @@ func sample(wx: float, wz: float) -> Vector2:
 		if lake < 0.998:
 			steep = 1.0
 	return Vector2(h, steep)
+
+
+## Anteil des Gebirges neben dem großen Fluss (0 im Tal, 1 ab [constant RIVER_GAP] neben dem Ufer).
+static func river_gap(dist: float, half: float) -> float:
+	return _smooth(half + RIVER_BANK, half + RIVER_BANK + RIVER_GAP, dist)
 
 
 ## Anteil eben (0..1): Basislager und Werkssiedlung.
@@ -303,16 +398,49 @@ static func mountain_mask(ring: float) -> float:
 	return _smooth(RING_STEP.x, RING_STEP.y, ring) * (1.0 - _smooth(RING_STEP.z, RING_STEP.w, ring))
 
 
-## Grate (0 … 1): gewichtete Summe aus (1 − |sin|)², spitz an den Nulldurchgängen.
+## Grate (0 … [constant RIDGE_MASS].y): gewichtete Summe aus (1 − |sin|)², an den Nulldurchgängen
+## leicht gerundet, verbogen und abschnittsweise niedriger (Massiv, Paket W3).
 func ridges(wx: float, wz: float) -> float:
+	var q: PackedFloat32Array = ridge_shape
+	var warp: float = RIDGE_WARP.x * sin(q[0] * wx + q[1] * wz + q[2])
+	var norm: float = 1.0 - sqrt(RIDGE_ROUND)
 	var g: float = 0.0
 	for i: int in RIDGE_TERMS:
 		var o: int = i * 4
-		var v: float = (
-			1.0 - absf(sin(ridge_coef[o] * wx + ridge_coef[o + 1] * wz + ridge_coef[o + 2]))
+		var sv: float = sin(
+			(
+				ridge_coef[o] * wx
+				+ ridge_coef[o + 1] * wz
+				+ ridge_coef[o + 2]
+				+ warp * (1.0 - 0.25 * i)
+			)
 		)
+		var v: float = (1.0 - sqrt(sv * sv + RIDGE_ROUND)) / norm
 		g += ridge_coef[o + 3] * v * v
-	return g
+	var mass: float = 0.5 + 0.5 * sin(q[3] * wx + q[4] * wz + q[5])
+	return g * lerpf(RIDGE_MASS.x, RIDGE_MASS.y, mass)
+
+
+## Hügelketten (m, 0 … [constant CHAIN_AMP]): gewichtete Summe gerundeter Grate, von den Hügeln
+## ([param hl] = [method hills]) verbogen und in Gruppen höher und niedriger.
+func chains(wx: float, wz: float, hl: float) -> float:
+	var g: float = 0.0
+	var norm: float = 1.0 - sqrt(CHAIN_ROUND)
+	var warp: float = hl * CHAIN_WARP
+	for i: int in CHAIN_TERMS:
+		var o: int = i * 4
+		var ph: float = chain_coef[o] * wx + chain_coef[o + 1] * wz + chain_coef[o + 2]
+		var sv: float = sin(ph + warp * (1.0 - 0.6 * float(i)))
+		var v: float = (1.0 - sqrt(sv * sv + CHAIN_ROUND)) / norm
+		g += chain_coef[o + 3] * v * v
+	var o2: int = CHAIN_TERMS * 4
+	var grp: float = sin(chain_coef[o2] * wx + chain_coef[o2 + 1] * wz + chain_coef[o2 + 2])
+	return g * CHAIN_AMP * (0.675 + 0.325 * grp)
+
+
+## Anteil der Hügelketten (0 … 1): ab dem Basislager, nicht im Gebirge, nicht auf dem Tafelberg.
+static func chain_mask(r: float, mnt: float, m: float) -> float:
+	return _smooth(CHAIN_FROM.x, CHAIN_FROM.x + CHAIN_FROM.y, r) * (1.0 - mnt) * (1.0 - m)
 
 
 ## Summe der Hügel-Terme (m, ohne Anhebung).
@@ -361,6 +489,7 @@ func river_frame(wx: float, wz: float) -> Vector3:
 func river_channel(wx: float, wz: float) -> float:
 	var rv: Vector3 = river_frame(wx, wz)
 	var mnt: float = mountain_mask(ring_ratio(wx, wz, sqrt(wx * wx + wz * wz)))
+	mnt *= river_gap(absf(rv.y), rv.z)
 	return 1.0 - _smooth(rv.z, rv.z + RIVER_BANK * (1.0 + GORGE * mnt), absf(rv.y))
 
 
@@ -429,9 +558,16 @@ func slope_deg(wx: float, wz: float) -> float:
 	return atan(gradient(wx, wz).length()) / DEG
 
 
+## Wasserspiegel (m) am Weltpunkt: im Bett des Nebenflusses dessen Spiegel (Stufen), sonst
+## [constant WATER_LEVEL].
+func water_level_at(wx: float, wz: float) -> float:
+	var w: float = trib.water_level_at(wx, wz)
+	return WATER_LEVEL if is_nan(w) else w
+
+
 ## Wassertiefe (m, 0 auf dem Trockenen).
 func water_depth(wx: float, wz: float) -> float:
-	return maxf(WATER_LEVEL - height(wx, wz), 0.0)
+	return maxf(water_level_at(wx, wz) - height(wx, wz), 0.0)
 
 
 ## true, wenn am Punkt ein Baum stehen kann (nicht tiefer als [constant TREE_MAX_DEPTH] im
@@ -441,6 +577,8 @@ func tree_allowed(wx: float, wz: float, s: Vector2) -> bool:
 	if s.x < WATER_LEVEL - TREE_MAX_DEPTH or s.x > TREE_LINE:
 		return false
 	if in_settlement(wx, wz, 6.0):
+		return false
+	if trib.blocks(wx, wz):
 		return false
 	if s.y > 0.5:
 		return slope_deg(wx, wz) <= TREE_MAX_SLOPE_DEG
@@ -453,7 +591,15 @@ func max_height() -> float:
 	for a: float in hill_amp:
 		hs += a
 	return (
-		HILL_OFFSET + hs + detail_amp + MESA_HEIGHT + PLATEAU_LIFT + MOUNTAIN_BASE + MOUNTAIN_PEAK
+		HILL_OFFSET
+		+ hs
+		+ detail_amp
+		+ MESA_HEIGHT
+		+ PLATEAU_LIFT
+		+ MOUNTAIN_BASE
+		+ MOUNTAIN_PEAK * RIDGE_MASS.y
+		+ CHAIN_AMP
+		+ FarRelief.max_height()
 	)
 
 
@@ -504,6 +650,13 @@ func detail_image() -> Image:
 
 ## Uniforms für `terrain.gdshaderinc` (Namen wie dort; die Textur setzt die Welt).
 func shader_params() -> Dictionary:
+	var out: Dictionary = trib.shader_params()
+	out.merge(far.shader_params())
+	out.merge(_own_params())
+	return out
+
+
+func _own_params() -> Dictionary:
 	return {
 		"terrain_hill_coef": hill_coef,
 		"terrain_hill_amp": hill_amp,
@@ -526,4 +679,10 @@ func shader_params() -> Dictionary:
 		"terrain_gorge": GORGE,
 		"terrain_lifts": Vector2(MOUNTAIN_BASE, MOUNTAIN_PEAK),
 		"terrain_zones": Vector3(CLOUD_FOREST, TREE_LINE, SNOW_LINE),
+		"terrain_chain_coef": chain_coef,
+		"terrain_chain": Vector4(CHAIN_AMP, CHAIN_ROUND, CHAIN_FROM.x, CHAIN_FROM.y),
+		"terrain_chain_warp": CHAIN_WARP,
+		"terrain_ridge_shape": ridge_shape,
+		"terrain_ridge_extra": Vector4(RIDGE_ROUND, RIDGE_WARP.x, RIDGE_MASS.x, RIDGE_MASS.y),
+		"terrain_river_gap": Vector2(RIVER_GAP, FAR_VALLEY_WIDEN),
 	}

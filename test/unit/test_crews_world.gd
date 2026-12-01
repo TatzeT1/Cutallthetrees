@@ -115,6 +115,91 @@ func test_worst_case_respects_the_animation_budget() -> void:
 	assert_gt(crews.member_count(CrewPlan.Kind.HARVESTER), 0)
 
 
+func test_machines_work_at_their_tree_and_stay_visible_from_the_air() -> void:
+	_setup({"p1": 60, "p2": 30, "p3": 15, "p4": 6}, 1.5e5)
+	var crews: CrewView = world.crews
+	var sites: Array[Vector2] = crews.sites.duplicate()
+	crews.fast_forward(14.0)
+	for kind: CrewPlan.Kind in [CrewPlan.Kind.HARVESTER, CrewPlan.Kind.BULLDOZER]:
+		var w: Array[Vector2] = crews.working_member(kind)
+		if w.is_empty():
+			continue
+		assert_almost_eq(
+			w[0].distance_to(w[1]),
+			CrewTask.params_for(kind).stand_dist,
+			0.3,
+			"Maschine steht am Baum, den sie bearbeitet (%d)" % kind
+		)
+	assert_gt(crews.working_count(), 0)
+	# Ein paar Schritte weiter: die Einsatzstellen bleiben (keine Fahrt quer durch die Welt).
+	var p: Vector3 = world.rig.motion.pos
+	var px: float = world.origin.world_x(p)
+	var pz: float = world.origin.world_z(p)
+	crews.follow(world.rig.camera().global_position, px + 15.0, pz + 12.0)
+	crews._refresh_sites()
+	assert_eq(crews.sites, sites, "Stellen bleiben stehen")
+	# Aus 300 m Höhe: Figuren als Fernfiguren statt unsichtbar.
+	world.rig.set_flying(true)
+	world.rig.set_height(300.0)
+	world.sync()
+	crews.follow(world.rig.camera().global_position, px, pz)
+	crews.fast_forward(0.1)
+	assert_gt(crews.far_figures(), 0, "Figuren bleiben aus der Luft sichtbar")
+
+
+## Paket Q (H12): An der späten Front (P9, viele Maschinen, Schreitroboter, Figuren) steckt nach
+## dem Erscheinen und nach einer Weile Arbeit kein Grundriss in einem anderen; Figuren stehen nicht
+## in Ketten oder Rädern, Standplätze überlappen nicht.
+func test_crews_keep_their_distance_at_a_crowded_front() -> void:
+	var st: Dictionary[String, int] = {
+		"p1": 100, "p2": 90, "p3": 80, "p4": 70, "p5": 55, "p6": 40, "p7": 30, "p8": 15
+	}
+	_setup(st, 2.0e6)
+	var crews: CrewView = world.crews
+	for seconds: float in [0.05, 6.0, 20.0]:
+		crews.fast_forward(seconds)
+		var members: Array[CrewView.Member] = []
+		var list: Array[CrewSpacing.Body] = CrewSpread.bodies(crews, members)
+		assert_gt(list.size(), 8, "genug Einheiten am Boden")
+		var worst: float = -INF
+		var pair: String = ""
+		for i: int in list.size():
+			if members[i] == null:
+				continue
+			var a: PackedVector3Array = CrewSpacing.footprint(
+				list[i].kind, list[i].pos, list[i].heading
+			)
+			for j: int in range(i + 1, list.size()):
+				if members[j] == null:
+					continue
+				var b: PackedVector3Array = CrewSpacing.footprint(
+					list[j].kind, list[j].pos, list[j].heading
+				)
+				var o: float = CrewSpacing.overlap(a, b, 0.0)
+				if o > worst:
+					worst = o
+					pair = "%d/%d" % [list[i].kind, list[j].kind]
+		# Kleine Berührung beim Rangieren ist erlaubt, Ineinanderstecken nicht.
+		assert_lt(
+			worst, 0.35, "nach %.1f s: tiefste Überlappung %.2f m (%s)" % [seconds, worst, pair]
+		)
+
+
+## Paket Q (H12): Nur Holz-Lkw halten ihre Spur frei; ohne Lkw (hier nur Kolonnen) bleiben die
+## Standplätze an der Straßenspitze nutzbar.
+func test_lane_is_kept_free_only_while_trucks_drive() -> void:
+	_setup({"p1": 12, "p6": 40}, 2.0e5)
+	var crews: CrewView = world.crews
+	crews.fast_forward(0.2)
+	var convoys: int = 0
+	for u: CrewPlan.Unit in crews.units:
+		assert_ne(u.kind, CrewPlan.Kind.TRUCK, "keine Lkw")
+		if u.kind == CrewPlan.Kind.CONVOY:
+			convoys += 1
+	assert_gt(convoys, 0, "Kolonnen fahren")
+	assert_true(crews._road.lane_route.is_empty(), "ohne Lkw keine freigehaltene Spur")
+
+
 func test_machine_extras_only_from_altitude() -> void:
 	_setup({"p1": 40, "p2": 20, "p3": 8, "p4": 4}, 2.0e6)
 	assert_eq(world.extras.visible_count(), 0, "zu Fuß keine überhöhten Statisten")

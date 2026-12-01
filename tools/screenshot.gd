@@ -15,8 +15,12 @@ extends Node
 ##     [--finale-shutdown=<sekunden>] [--finish] [--end=silence|report|plain]
 ##     [--menu=pause|settings|licenses:<reiter 0..4>|wheel|travel|title|title_new|title_load|
 ##       title_settings|title_licenses] [--batch=<datei>]
-##     [--vehicle=<id>] [--fleet=all] [--crew=<s>] [--watch=<art>[,<abstand>,<höhe>,<seite>]]
-##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget]
+##     [--vehicle=<id>] [--fleet=all] [--crew=<s>]
+##     [--watch=<art>[,<abstand>,<höhe>,<seite>,<blick>]]
+##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget] [--hand=<art>[:<zahl>]] [--hit=<s>]
+## --hit: einmal auf den Baum vor der Kamera schlagen, Treffer-Effekt bei <s> anhalten.
+## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
+##   truck:<n>, wall:<gebäude>; --werk=<art>: Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]).
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
 ##   --checkpoint rückt es den Checkpoint auf diesen Wert vor.
 ## --stage: Maßstabsstufe (1-basiert) bei so viel Prozent sichtbar gefälltem Anteil
@@ -42,7 +46,7 @@ extends Node
 ##   Fortschrittsring, Neigung vor dem letzten Hieb; Konzept 3.2b), Blick auf die Kerbe.
 ## --no-budget: Dreiecksbudget (3 Mio. inkl. Schatten) für diesen Zustand nicht prüfen (sonst
 ##   ist ein Überschreiten ein Fehler, den verify.sh als FAIL wertet).
-## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten.
+## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten („i0.8“: Begutachten bei 0,8 s).
 ## --animal: ein fliehendes Tier losschicken und bei so vielen Sekunden anhalten.
 ## --tool: Klick-Werkzeug (Index der Werkzeug-Leiter, 0 = Zahnstocher … 10 = Kettensäge).
 ## --refinement: Veredelungsstufe (0 = Brennholz), z. B. für den Shop im späten Spiel.
@@ -64,14 +68,15 @@ extends Node
 ##   --scene=res://scenes/app.tscn das Hauptmenü (title, title_new, title_load, title_settings,
 ##   title_licenses; M5.6b) mit Beispiel-Spielständen.
 ## --vehicle: im Fahrzeug sitzen (M5.5 Teil 3): Es wird gegeben, an die Pose gestellt (Höhe =
-##   Augenhöhe über Grund; Flügler in der Luft) und angehalten; Cockpitrahmen sichtbar.
+##   Augenhöhe über Grund; Flügler in der Luft) und angehalten; Verfolgerkamera (Optionen nach
+##   der ID, z. B. `pickup:cockpit:steer=0.5`, siehe [ScreenshotVehicle]).
 ## --fleet=all: alle Fahrzeuge besitzen (sie stehen am Basislager bzw. Flugfeld).
 ## --crew: die Belegschaft (M5.5 Teil 4) so viele Sekunden arbeiten lassen und dann anhalten
 ##   (die Simulation steht, Bäume fallen nur über --crew-fall).
 ## --watch: Kamera seitlich neben eine arbeitende Einheit der Art (laborer, sawyer, harvester,
 ##   bulldozer, drone, mech; site = Überblick über die erste Einsatzstelle) stellen, Blick auf
 ##   sie und ihren Baum; Abstand (m), Augenhöhe (m),
-##   Seite (+1/−1).
+##   Seite (+1/−1), Blickhöhe (m; gesetzt = Blick auf die Einheit selbst, z. B. ihre Füße).
 ## --crew-fall: den Baum der beobachteten Einheit fallen lassen und den Fall bei so vielen
 ##   Sekunden anhalten („Baum im Fall neben einer Crew“).
 ## --batch: mehrere Zustände in einem Lauf (M5.5 Teil 2, spart je Zustand den Start der
@@ -112,8 +117,10 @@ var _checkpoint: String = ""
 var _pose: PackedStringArray = []
 var _fall_t: float = -1.0
 var _chop_hits: int = 0
+var _hit_t: float = -1.0
 var _no_budget: bool = false
 var _swing_t: float = -1.0
+var _inspect: bool = false
 var _animal_t: float = -1.0
 var _tool: int = -1
 var _refinement: int = -1
@@ -134,6 +141,7 @@ var _fleet_all: bool = false
 var _crew_s: float = -1.0
 var _watch: PackedStringArray = []
 var _crew_fall: float = -1.0
+var _hand: String = ""
 
 
 func _ready() -> void:
@@ -203,6 +211,7 @@ func _reset() -> void:
 	_pose = []
 	_fall_t = -1.0
 	_chop_hits = 0
+	_hit_t = -1.0
 	_no_budget = false
 	_swing_t = -1.0
 	_animal_t = -1.0
@@ -224,6 +233,7 @@ func _reset() -> void:
 	_crew_s = -1.0
 	_watch = []
 	_crew_fall = -1.0
+	_hand = ""
 
 
 func _parse_args(args: PackedStringArray) -> void:
@@ -266,11 +276,15 @@ func _parse_args(args: PackedStringArray) -> void:
 		elif arg.begins_with("--menu="):
 			_menu = arg.get_slice("=", 1)
 		elif arg.begins_with("--vehicle="):
-			_vehicle = arg.get_slice("=", 1)
+			_vehicle = arg.substr(10)
 		elif arg.begins_with("--crew="):
 			_crew_s = arg.get_slice("=", 1).to_float()
 		elif arg.begins_with("--watch="):
 			_watch = arg.get_slice("=", 1).split(",")
+		elif arg.begins_with("--hand="):
+			_hand = arg.substr(7)
+		elif arg.begins_with("--werk="):
+			_hand = "werk:" + arg.substr(7)
 		elif arg.begins_with("--crew-fall="):
 			_crew_fall = arg.get_slice("=", 1).to_float()
 		elif arg == "--fleet=all":
@@ -285,10 +299,13 @@ func _parse_args(args: PackedStringArray) -> void:
 			_no_budget = true
 		elif arg.begins_with("--chop="):
 			_chop_hits = maxi(arg.get_slice("=", 1).to_int(), 0)
+		elif arg.begins_with("--hit="):
+			_hit_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--fall="):
 			_fall_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--swing="):
-			_swing_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
+			_inspect = arg.get_slice("=", 1).begins_with("i")
+			_swing_t = maxf(arg.get_slice("=", 1).trim_prefix("i").to_float(), 0.0)
 		elif arg.begins_with("--animal="):
 			_animal_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--upgrades-below="):
@@ -359,6 +376,7 @@ func _run() -> bool:
 		or _refinement >= 0
 		or _upgrades_below >= 0.0
 		or _choice != ""
+		or _hand != ""
 	):
 		var st: GameState = GameManager.session.state
 		st.felled = minf(_felled, GameManager.defs.target_trees)
@@ -375,6 +393,7 @@ func _run() -> bool:
 			st.capital = _capital
 		if _choice != "":
 			st.choices[_choice.get_slice(":", 0)] = _choice.get_slice(":", 1)
+		ScreenshotHand.prepare_state(_hand, st)
 		GameManager.start_with_state(st, false)
 	if _finish:
 		_play_to_end(GameManager.session)
@@ -629,6 +648,7 @@ func _setup_view(inst: Node) -> void:
 	var world: GameWorld = inst.find_child("World", true, false) as GameWorld
 	if world == null:
 		return
+	world.auto_logs = false
 	if inst.has_method("apply_quality"):
 		inst.call("apply_quality", GraphicsQuality.of(_quality))
 	if not _pose.is_empty():
@@ -657,6 +677,8 @@ func _setup_view(inst: Node) -> void:
 		world.rig.set_look(yaw, pitch if _pose.size() > i + 2 else world.rig.pitch)
 		world.renderer.flush()
 	_setup_vehicle(world)
+	if not ScreenshotHand.setup(_hand, world):
+		push_error("SCREENSHOT: --hand=%s fehlgeschlagen" % _hand)
 	if _has_look:
 		world.rig.set_look(deg_to_rad(_look.x), deg_to_rad(_look.y))
 
@@ -726,7 +748,12 @@ func _setup_crew(inst: Node) -> void:
 			world.rig.set_height(eye)
 			world.sync(false)
 			var cam: Vector3 = world.rig.camera().global_position
-			var look_at: Vector3 = unit.lerp(tree, 0.6) + Vector3.UP * (1.5 if eye < 4.0 else 0.0)
+			var lift: float = (
+				_watch[4].to_float() if _watch.size() > 4 else (1.5 if eye < 4.0 else 0.0)
+			)
+			var look_at: Vector3 = (
+				unit.lerp(tree, 0.0 if _watch.size() > 4 else 0.6) + Vector3.UP * lift
+			)
 			var d: Vector3 = look_at - cam
 			world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
 			world.rig.set_tool_hidden(true)
@@ -748,8 +775,9 @@ func _setup_vehicle(world: GameWorld) -> void:
 	if _vehicle == "" and not _fleet_all:
 		return
 	var st: GameState = GameManager.session.state
+	var vid: String = ScreenshotVehicle.vehicle_id(_vehicle)
 	for v: DefsVehicles.VehicleDef in GameManager.defs.vehicles:
-		if (_fleet_all or v.id == _vehicle) and not st.fleet_owned.has(v.id):
+		if (_fleet_all or v.id == vid) and not st.fleet_owned.has(v.id):
 			GameManager.submit(GameCommand.debug("give_vehicle", 0.0, v.id))
 	world.sync(true)
 	if _fleet_all:
@@ -758,9 +786,10 @@ func _setup_vehicle(world: GameWorld) -> void:
 	if _vehicle == "":
 		return
 	var eye: float = world.rig.current_eye_height()
-	if not world.fleet.board_at_pose(_vehicle, eye):
+	if not world.fleet.board_at_pose(vid, eye):
 		push_error("SCREENSHOT: --vehicle=%s: Einsteigen fehlgeschlagen" % _vehicle)
 		return
+	ScreenshotVehicle.apply(world, _vehicle)
 	world.renderer.flush()
 
 
@@ -778,8 +807,12 @@ func _do_clicks(inst: Node) -> void:
 ## wenn etwas davon verlangt war.
 func _setup_effects(inst: Node) -> bool:
 	var world: GameWorld = inst.find_child("World", true, false) as GameWorld
-	if world == null or (_fall_t < 0.0 and _animal_t < 0.0 and _swing_t < 0.0 and _chop_hits <= 0):
+	var none: bool = _fall_t < 0.0 and _animal_t < 0.0 and _swing_t < 0.0 and _hit_t < 0.0
+	if world == null or (none and _chop_hits <= 0):
 		return false
+	if _hit_t >= 0.0:
+		ScreenshotHit.setup(world, _hit_t, _tree_in_view(world))
+		return true
 	if _chop_hits > 0:
 		_chop_tree_in_view(world)
 	if _fall_t >= 0.0:
@@ -795,7 +828,7 @@ func _setup_effects(inst: Node) -> bool:
 		world.animals.seek(_animal_t)
 		world.animals.process_mode = Node.PROCESS_MODE_DISABLED
 	if _swing_t >= 0.0:
-		world.rig.seek_tool_swing(_swing_t)
+		world.rig.seek_tool_swing(_swing_t, _inspect)
 	return true
 
 
@@ -904,6 +937,7 @@ func _setup_title(inst: Node) -> void:
 	var title: TitleScreen = app.title
 	title.animate = false
 	title.pan_time = 9.0
+	title.set_background(0)
 	var infos: Array[SaveSlots.SlotInfo] = []
 	for i: int in SaveSlots.SLOT_COUNT:
 		var info: SaveSlots.SlotInfo = SaveSlots.SlotInfo.new()

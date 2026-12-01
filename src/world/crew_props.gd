@@ -39,72 +39,61 @@ static func make_mm(parent: Node, node_name: String, mesh: Mesh, cap: int) -> Mu
 	return mmi
 
 
-## Keilförmige Kerbe (helles Holz), Einheitsgröße; Spitze nach innen (−Z), Öffnung nach +Z.
-static func notch_mesh() -> ArrayMesh:
-	var m: ToonMesh = ToonMesh.new()
-	var a: Vector3 = Vector3(-0.5, 0.0, 0.5)
-	var b: Vector3 = Vector3(0.5, 0.0, 0.5)
-	var c: Vector3 = Vector3(0.5, 0.0, -0.5)
-	var d: Vector3 = Vector3(-0.5, 0.0, -0.5)
-	var top_a: Vector3 = Vector3(-0.5, 0.6, 0.5)
-	var top_b: Vector3 = Vector3(0.5, 0.6, 0.5)
-	m.quad(a, b, c, d, CrewView.BARK_CUT)
-	m.quad(top_a, top_b, c, d, CrewView.BARK_CUT.darkened(0.12))
-	m.tri(a, top_a, d, CrewView.BARK_CUT.darkened(0.2))
-	m.tri(b, c, top_b, CrewView.BARK_CUT.darkened(0.2))
-	return m.commit()
-
-
-## Flamme im Cartoon-Stil (Einheit ~2 m): drei Zungen, innen gelb, außen orange; unbeleuchtet.
+## Flammengruppe der Brandrodung (Einheit ~2 m): Glutbett, flackernde Zungen, Funken
+## ([FireFx]; Paket Q, M4 – vorher drei starre Kegel, alle gleich).
 static func flame_mesh() -> ArrayMesh:
-	var m: ToonMesh = ToonMesh.new()
-	var outer: Color = Color(1.0, 0.45, 0.12)
-	var inner: Color = Color(1.0, 0.86, 0.3)
-	m.tube(Vector3.ZERO, Vector3(0.0, 2.2, 0.0), 0.8, 0.0, 7, outer)
-	m.tube(Vector3(0.45, 0.0, 0.2), Vector3(0.6, 1.5, 0.3), 0.5, 0.0, 6, outer)
-	m.tube(Vector3(-0.4, 0.0, -0.2), Vector3(-0.55, 1.6, -0.3), 0.5, 0.0, 6, outer)
-	m.tube(Vector3(0.0, 0.0, 0.25), Vector3(0.0, 1.3, 0.3), 0.45, 0.0, 6, inner)
-	var mesh: ArrayMesh = m.commit()
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mesh.surface_set_material(0, mat)
-	return mesh
+	return FireFx.flame_mesh()
 
 
-## Glitzernder Nanobot-Schwarm (P10) über der Front einer Stelle.
+## Glitzernder Nanobot-Schwarm (P10) über der Front einer Stelle: kleine, additiv leuchtende
+## Funken mit Strahlenkranz, die funkeln (Größe pulsiert über die Lebenszeit), wirbeln und
+## verlöschen (Paket Q, M4: vorher halbtransparente Quadrate).
 static func glitter(parent: Node, i: int) -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.name = "Nanobots%d" % i
-	p.amount = 140
-	p.lifetime = 1.6
+	p.amount = 220
+	p.lifetime = 2.2
 	p.emitting = false
 	p.visible = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(18.0, 4.0, 18.0)
 	p.direction = Vector3.UP
 	p.spread = 180.0
-	p.initial_velocity_min = 0.3
-	p.initial_velocity_max = 1.6
-	p.gravity = Vector3(0.0, -0.4, 0.0)
-	p.scale_amount_min = 0.12
-	p.scale_amount_max = 0.3
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 1.2
+	p.gravity = Vector3(0.0, 0.15, 0.0)
+	p.tangential_accel_min = 0.6
+	p.tangential_accel_max = 1.8
+	p.damping_min = 0.3
+	p.damping_max = 0.8
+	p.scale_amount_min = 0.18
+	p.scale_amount_max = 0.42
+	var twinkle: Curve = Curve.new()
+	for k: int in 9:
+		var x: float = float(k) / 8.0
+		twinkle.add_point(Vector2(x, 0.25 if k % 2 == 0 else 1.0))
+	p.scale_amount_curve = twinkle
+	p.preprocess = 1.5
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.5, 0.5)
+	quad.size = Vector2(0.6, 0.6)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# Partikel-Billboard behält die Partikel-Größe (BILLBOARD_ENABLED zeichnete jedes Teilchen als
-	# halbmetergroßes Quadrat, vor der Kamera als hellblaue Kachel; M5.5 Teil 6), Alpha blendet aus.
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.82, 0.95, 1.0)
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	# Direkt vor der Kamera ausblenden (ein naher Funke wäre sonst ein großer heller Fleck).
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	mat.distance_fade_min_distance = 2.0
+	mat.distance_fade_max_distance = 7.0
+	mat.albedo_texture = FireFx.sparkle_texture()
 	mat.vertex_color_use_as_albedo = true
 	quad.material = mat
 	p.mesh = quad
 	var ramp: Gradient = Gradient.new()
-	ramp.set_color(0, Color(0.7, 0.95, 1.0, 1.0))
-	ramp.set_color(1, Color(0.85, 0.85, 0.9, 0.0))
+	ramp.set_color(0, Color(0.55, 0.95, 1.0, 0.0))
+	ramp.set_color(1, Color(0.75, 0.85, 1.0, 0.0))
+	ramp.add_point(0.15, Color(0.75, 1.0, 1.0, 1.0))
+	ramp.add_point(0.7, Color(0.6, 0.9, 1.0, 0.85))
 	p.color_ramp = ramp
 	parent.add_child(p)
 	return p

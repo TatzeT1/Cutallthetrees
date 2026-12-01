@@ -18,11 +18,23 @@ extends Node3D
 ## - Ton: Axthiebe als 3D-Geräusch, Kettensägen und Motoren als 3D-Schleifen an den nächsten
 ##   arbeitenden Einheiten ([method AudioManager.set_crew_loops]).
 ## Positionen sind Welt-x/z ([CrewTask]); gezeichnet wird lokal zum [WorldOrigin].
+##
+## Playtest-Runde 2 (A2): Wege um Wald, Wasser und Gebäude ([CrewRoute], [CrewNav]), Standplatz
+## auf der gerodeten Seite und frei von anderen Einheiten, Einsatzstellen bleiben stehen, bis
+## der Spieler weit weg ist, Füße und Räder auf dem Gelände ([CrewPose]), Fernfiguren und
+## Mindestgröße statt Verschwinden ([CrewLod]); Lkw-Strecken siehe [CrewRoad].
 
 ## Spieler muss so weit (m) gelaufen sein, bis die Einsatzstellen neu bestimmt werden.
 const SITE_STEP: float = 10.0
 ## Neue Ziele je Bild (verteilt die Suche über mehrere Bilder).
 const CLAIMS_PER_FRAME: int = 2
+## Ein unerreichbarer Baum (kein Standplatz, kein Weg) wird so lange (s) übergangen.
+const SKIP_S: float = 20.0
+## Unter so vielen Bäumen mit den kleinsten Rängen wählen Maschinen bzw. Menschen den nächsten.
+const PICK_MACHINES: int = 4
+const PICK_HANDS: int = 2
+## Wände für die Wegsuche: Umkreis (m) um die Einsatzstellen bzw. das Werk.
+const WALL_RADIUS: float = 260.0
 ## Hindernisse (Stämme) um gehende Figuren alle … s neu.
 const OBSTACLE_REFRESH: float = 0.3
 const OBSTACLE_RADIUS: float = 3.5
@@ -60,6 +72,16 @@ var sites: Array[Vector2] = []
 var blocked: bool = false
 var blockade: bool = false
 var rho: float = 0.0
+## Holzannahmen des Werks und Werkstor (Welt-x/z, M5.7 Teil 3): Ziele der Holz-Lkw
+## ([method CrewPlan.truck_route]); leer = Pendeln vom Lager zur Front.
+var truck_depots: PackedVector2Array = PackedVector2Array()
+var truck_exits: PackedVector2Array = PackedVector2Array()
+var truck_gate: Vector2 = Vector2.ZERO
+## Wände (lokal) im Umkreis: `func(center: Vector3, r: float) -> PackedFloat32Array`
+## ([method GameWorld.walls_near]); ungültig = keine Wände.
+var wall_source: Callable = Callable()
+## Befahrbarkeit für die Wegsuche (Rodung, Wasser, Steigung, Wände).
+var nav: CrewNav = CrewNav.new()
 ## false: nichts bewegt sich (Screenshots halten so ein Bild an).
 var running: bool = true
 ## Statistik (Tests, Benchmark).
@@ -88,12 +110,18 @@ var _smoke_mm: MultiMeshInstance3D
 var _laser_mm: MultiMeshInstance3D
 var _glitter: Array[CPUParticles3D] = []
 var _blockade_node: Node3D
-var _notch_mesh: ArrayMesh
 var _trucks: CrewMachines.Trucks
-var _dt_road: float = 0.0
-var _spokes: PackedFloat64Array = PackedFloat64Array()
 ## Nach [method reset]: Mitglieder an die (neu bestimmten) Stellen setzen.
 var _respawn: bool = false
+## Anker (θ) der Einsatzstellen; NAN = neu bestimmen.
+var _anchor: float = NAN
+## Übergangene Bäume (Schlüssel → Zeit, ab der sie wieder zählen).
+var _skip: Dictionary[int, float] = {}
+var _lod: CrewLod
+var _road: CrewRoad
+## Senkrechtes Sichtfeld (Grad) und Bildhöhe (Pixel) für die Mindestgröße.
+var _fov: float = 75.0
+var _view_px: float = 720.0
 
 
 ## Ein Mitglied der Belegschaft (Einheit, Ablauf, Darstellung).
@@ -114,6 +142,8 @@ class Member:
 	## Geometrie der Figur (Schatten nur in der Nähe) und aktueller Schatten-Zustand.
 	var geoms: Array[GeometryInstance3D] = []
 	var shadow: bool = true
+	## Wartezeit (s) in der Kolonne ([CrewSpread]).
+	var wait: float = 0.0
 
 
 ## Ein beanspruchter Baum, den die Crew selbst zeichnet.
@@ -144,8 +174,9 @@ func setup(
 	streamer = p_streamer
 	effects = p_effects
 	pattern = p_streamer.cells.pattern
-	_spokes = pattern.spoke_angles
-	_notch_mesh = CrewProps.notch_mesh()
+	nav = CrewNav.new(pattern, p_terrain)
+	_lod = CrewLod.new(self)
+	_road = CrewRoad.new()
 	_trucks = CrewMachines.Trucks.new(self)
 	_truck_mm = CrewProps.make_mm(self, "Trucks", AssetMeshes.mesh_for("extra_timber_truck"), 12)
 	_convoy_mm = CrewProps.make_mm(self, "Convoy", AssetMeshes.mesh_for("extra_pickup"), 20)
@@ -177,6 +208,7 @@ func update_plan(state: GameState, rate: float, p_rho: float, resistance: String
 		_respawn = false
 		for m: Member in _members.values():
 			m.task.pos = _spawn_point(m.unit)
+		CrewSpread.spread_spawn(self)
 	if streamer != null:
 		var burn: Array[Vector2] = []
 		for u: CrewPlan.Unit in units:
@@ -199,7 +231,9 @@ func reset() -> void:
 		streamer.set_reserved(key, false)
 	_retired.clear()
 	_taken.clear()
+	_skip.clear()
 	_sites_at = Vector2(INF, INF)
+	_anchor = NAN
 	_respawn = true
 	for m: Member in _members.values():
 		m.task.drop()
@@ -257,12 +291,27 @@ func watch_point(kind: CrewPlan.Kind) -> Array[Vector3]:
 		var m: Member = _members[id]
 		if m.unit.kind == kind and m.held != null:
 			if kind == CrewPlan.Kind.DRONE:
-				out.append(_drone_transform(m).origin)
+				out.append(CrewPlace.drone_transform(self, m).origin)
 			else:
 				out.append(_local(m.task.pos.x, _ground(m.task.pos), m.task.pos.y))
 			out.append(_local(m.held.info.wx, m.held.info.wy, m.held.info.wz))
 			return out
 	return out
+
+
+## Lage (lokal) einer arbeitenden Einheit der Art [param kind] und ihr Abstand zum Baum (m),
+## für Tests: [Position, Stammfuß]; leer, wenn keine arbeitet.
+func working_member(kind: CrewPlan.Kind) -> Array[Vector2]:
+	for id: int in _order:
+		var m: Member = _members[id]
+		if m.unit.kind == kind and m.held != null and m.task.state == CrewTask.State.WORK:
+			return [m.task.pos, Vector2(m.held.info.wx, m.held.info.wz)]
+	return []
+
+
+## Zahl der Fernfiguren im letzten Bild (Tests, Screenshots).
+func far_figures() -> int:
+	return _lod.count()
 
 
 ## Spult alle Abläufe um [param seconds] in kleinen Schritten vor (Screenshots, Tests),
@@ -299,7 +348,7 @@ func visible_triangles() -> int:
 		if mmi.visible:
 			var tris: int = AssetMeshes.triangle_count(mmi.multimesh.mesh)
 			total += tris * mmi.multimesh.visible_instance_count
-	return total + _trucks.triangles()
+	return total + _trucks.triangles() + _lod.triangles()
 
 
 func _process(delta: float) -> void:
@@ -314,25 +363,42 @@ func _tick(dt: float) -> void:
 	if streamer == null:
 		return
 	var f: float = streamer.front_eff
+	nav.felled = f
+	_read_view()
 	var claims: int = 0
 	var skeletal: Array[Member] = []
+	# Paket Q (H12): Kolonnen-Tempo vor dem Schritt, Überlappungen danach auflösen.
+	CrewSpread.before_step(self, dt)
 	for id: int in _order:
 		var m: Member = _members[id]
-		m.dist = (
-			Vector2(m.task.pos.x - origin.x - _cam.x, m.task.pos.y - origin.z - _cam.z).length()
-		)
+		# Abstand zur Kamera in 3D (aus der Luft zählt die Höhe mit).
+		var lp: Vector3 = _local(m.task.pos.x, _ground(m.task.pos), m.task.pos.y)
+		m.dist = lp.distance_to(_cam)
 		if CrewPlan.is_skeletal(m.unit.kind):
 			skeletal.append(m)
 		claims += _step_member(m, dt, f, claims < CLAIMS_PER_FRAME)
+	CrewSpread.after_step(self)
 	_budget(skeletal, dt)
-	_place_machines(dt)
-	_update_road(dt)
+	CrewPlace.machines(self, dt)
+	_road.update(self, dt)
 	CrewEffects.update(self)
-	_update_audio()
+	CrewPlace.audio(self)
 	_release_retired()
 	_blockade_node.visible = blockade and not sites.is_empty()
 	if _blockade_node.visible:
-		_place_blockade()
+		CrewRoad.place_blockade(self)
+
+
+## Sichtfeld und Bildhöhe der aktiven Kamera (Mindestgröße der Fernstufe).
+func _read_view() -> void:
+	if not is_inside_tree():
+		return
+	var vp: Viewport = get_viewport()
+	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+	if cam != null:
+		_fov = cam.fov
+	if vp != null:
+		_view_px = maxf(vp.get_visible_rect().size.y, 1.0)
 
 
 ## Ein Mitglied einen Schritt weiter; gibt 1 zurück, wenn es einen Baum gesucht hat.
@@ -358,12 +424,14 @@ func _step_member(m: Member, dt: float, f: float, may_claim: bool) -> int:
 	if task.state == CrewTask.State.WALK and m.obstacle_age > OBSTACLE_REFRESH:
 		m.obstacle_age = 0.0
 		m.obstacles = _obstacles_at(task.pos, m.unit.kind)
+		if not CrewSpacing.SHAPES.has(m.unit.kind) and m.unit.kind != CrewPlan.Kind.DRONE:
+			# Menschen gehen um Fahrzeuge und Schreitroboter herum (Paket Q, H12).
+			m.obstacles.append_array(CrewSpread.vehicle_obstacles(self, task.pos, OBSTACLE_RADIUS))
 	task.step(dt, due, gone, blocked, m.obstacles)
 	if gone and m.held != null:
 		_release(m, false)
-	if blocked and m.held != null and due:
-		# Stehen alle herum, fällt der fällige Baum ohne sie (sonst stünde er ewig).
-		_fell(m)
+	# Widerstand: Der Baum bleibt stehen, bis die Crew weiterarbeitet (gefällt wird nur von
+	# der Einheit am Baum, Playtest-Runde 2, A2).
 	if task.hit_now:
 		_on_hit(m)
 	if task.fell_now and m.held != null:
@@ -374,18 +442,70 @@ func _step_member(m: Member, dt: float, f: float, may_claim: bool) -> int:
 func _claim(m: Member, f: float) -> void:
 	if sites.is_empty():
 		return
+	_expire_skips()
 	var site: Vector2 = sites[m.unit.site % sites.size()]
+	var machine: bool = m.task.params.drives or m.unit.kind == CrewPlan.Kind.MECH
 	var t: ForestCells.TreeInfo = CrewPlan.claim(
-		streamer.cells, streamer.hand, f, site.x, site.y, CrewPlan.CLAIM_RADIUS, _taken
+		streamer.cells,
+		streamer.hand,
+		f,
+		site.x,
+		site.y,
+		CrewPlan.CLAIM_RADIUS,
+		_taken,
+		PICK_MACHINES if machine else PICK_HANDS,
+		m.task.pos
 	)
 	if t == null:
 		return
+	var tree: Vector2 = Vector2(t.wx, t.wz)
+	var stand: Vector2 = tree
+	var path: PackedVector2Array = PackedVector2Array()
+	if m.unit.kind != CrewPlan.Kind.DRONE:
+		var prof: CrewNav.Profile = CrewNav.profile_for(m.unit.kind)
+		var ok: Callable = nav.checker(prof)
+		# Ganzer Grundriss frei von den anderen und der Lkw-Spur (Paket Q, H12).
+		var occ: PackedVector3Array = CrewSpread.occupied(self, m)
+		stand = CrewRoute.stand_point(
+			tree,
+			m.task.params.stand_dist,
+			m.task.pos,
+			ok,
+			occ,
+			0.0,
+			CrewSpread.fits(self, m, tree, occ)
+		)
+		if stand.x != INF:
+			path = CrewRoute.find(m.task.pos, stand, ok)
+		if stand.x == INF or path.is_empty():
+			# Unerreichbar (Wasser, Hang, Wand, kein Platz): eine Weile übergehen.
+			_taken[t.key()] = true
+			_skip[t.key()] = _time + SKIP_S
+			return
 	_taken[t.key()] = true
 	streamer.set_reserved(t.key(), true)
 	m.held = _hold(t, m)
-	m.task.assign(t.key(), Vector2(t.wx, t.wz))
+	m.task.assign(t.key(), tree)
+	if m.unit.kind != CrewPlan.Kind.DRONE:
+		m.task.set_route(stand, path)
 	if m.unit.kind == CrewPlan.Kind.LABORER and m.since_fell >= 3:
 		m.since_fell = 0
+
+
+## Übergangene Bäume wieder freigeben, deren Wartezeit um ist.
+func _expire_skips() -> void:
+	for key: int in _skip.keys():
+		if _skip[key] <= _time:
+			_skip.erase(key)
+			_taken.erase(key)
+
+
+## Weg einer folgenden Einheit (Einweiser, Träger, Anzugträger) zu [param stand].
+func _route_follower(m: Member, stand: Vector2) -> void:
+	var path: PackedVector2Array = CrewRoute.find(
+		m.task.pos, stand, nav.checker(CrewNav.profile_for(m.unit.kind))
+	)
+	m.task.set_route(stand, path)
 
 
 ## Einweiser, Träger und Anzugträger folgen dem Säger bzw. den Tagelöhnern ihrer Stelle.
@@ -404,7 +524,7 @@ func _follow_leader(m: Member) -> void:
 				var side: Vector2 = (tree - leader.task.pos).orthogonal().normalized()
 				var dist: float = 5.0 if m.unit.kind == CrewPlan.Kind.SPOTTER else 7.0
 				task.assign(-2, tree)
-				task.stand = tree + side * dist + (leader.task.pos - tree).normalized() * 2.0
+				_route_follower(m, tree + side * dist + (leader.task.pos - tree).normalized() * 2.0)
 		CrewPlan.Kind.CARRIER:
 			task.params.work_anim = CrewTask.Anim.IDLE
 			if task.state == CrewTask.State.WORK and task.time_in_state > 2.5:
@@ -416,7 +536,7 @@ func _follow_leader(m: Member) -> void:
 				else:
 					var tree2: Vector2 = Vector2(leader.held.info.wx, leader.held.info.wz)
 					task.assign(-2, tree2)
-					task.stand = tree2 + (leader.task.pos - tree2).normalized() * 3.5
+					_route_follower(m, tree2 + (leader.task.pos - tree2).normalized() * 3.5)
 		_:
 			pass
 
@@ -455,8 +575,10 @@ func _on_hit(m: Member) -> void:
 	if m.dist < CrewPlan.HALF_ANIM_RANGE and effects != null:
 		var at: Vector3 = base + dir * 0.45 + Vector3.UP * NOTCH_HEIGHT * h.info.scale
 		match m.unit.kind:
-			CrewPlan.Kind.LABORER, CrewPlan.Kind.SAWYER, CrewPlan.Kind.HARVESTER:
-				effects.chips(at, toward)
+			CrewPlan.Kind.LABORER:
+				effects.hit(at, toward, HitFx.profile(ToolSwing.Style.AXE), 1.0, false)
+			CrewPlan.Kind.SAWYER, CrewPlan.Kind.HARVESTER:
+				effects.hit(at, toward, HitFx.profile(ToolSwing.Style.SAW), 1.0, false)
 	if m.dist < HIT_SOUND_RANGE and m.unit.kind == CrewPlan.Kind.LABORER:
 		AudioManager.play(AudioCues.CREW_AXE, base + Vector3.UP)
 
@@ -535,8 +657,7 @@ func _hold(t: ForestCells.TreeInfo, m: Member) -> Held:
 	)
 	h.pivot.add_child(mmi)
 	h.notch = MeshInstance3D.new()
-	h.notch.mesh = _notch_mesh
-	h.notch.material_override = ToonMesh.material()
+	h.notch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	h.notch.visible = false
 	h.pivot.add_child(h.notch)
 	add_child(h.pivot)
@@ -544,27 +665,35 @@ func _hold(t: ForestCells.TreeInfo, m: Member) -> Held:
 
 
 func _update_notch(h: Held, toward: Vector3) -> void:
-	var s: float = h.info.scale
-	var r: float = h.info.trunk_radius()
+	# Dieselbe V-Kerbe wie beim Spieler ([NotchShape]) auf der Rinde des gehaltenen Modells.
 	h.notch.visible = h.progress > 0.01
-	var yaw: float = atan2(toward.x, toward.z)
-	var depth: float = lerpf(0.25, 1.0, h.progress)
-	h.notch.transform = Transform3D(
-		Basis(Vector3.UP, yaw).scaled(Vector3(r * 1.5, r * 1.2 * depth + 0.1, r * depth)),
-		toward * r * 0.55 + Vector3.UP * NOTCH_HEIGHT * s
+	if not h.notch.visible:
+		return
+	var fallback: float = h.info.trunk_radius() * ChopTarget.NOTCH_SCALE
+	h.notch.mesh = NotchShape.build(
+		h.mesh, h.basis, toward, NOTCH_HEIGHT * h.info.scale, h.progress, fallback
 	)
 
 
 func _budget(skeletal: Array[Member], dt: float) -> void:
 	skeletal.sort_custom(func(a: Member, b: Member) -> bool: return a.dist < b.dist)
 	var shown: int = 0
+	_lod.begin()
 	for m: Member in skeletal:
 		var stride: int = CrewPlan.anim_stride(m.dist, stop_motion)
-		var visible_now: bool = stride > 0 and shown < CrewPlan.SKELETON_BUDGET and m.node != null
 		if m.node == null:
 			continue
-		m.node.visible = visible_now
-		if not visible_now:
+		var tier: CrewPose.Tier = CrewPose.tier(
+			m.dist,
+			CrewPlan.FIGURE_RANGE if stride > 0 else -1.0,
+			CrewPlan.MACHINE_RANGE,
+			shown < CrewPlan.SKELETON_BUDGET
+		)
+		m.node.visible = tier == CrewPose.Tier.SKELETON
+		if tier == CrewPose.Tier.FAR:
+			# Fernfigur statt Verschwinden (aus der Luft, über dem Skelett-Budget).
+			_lod.add(m.unit.kind, _far_transform(m))
+		if not m.node.visible:
 			continue
 		shown += 1
 		var near_shadow: bool = m.dist < SHADOW_RANGE
@@ -582,6 +711,7 @@ func _budget(skeletal: Array[Member], dt: float) -> void:
 			_animate_figure(m, m.stride_acc)
 			m.stride_acc = 0.0
 	skeletons_visible = shown
+	_lod.commit()
 	for m: Member in _members.values():
 		if m.held != null:
 			_shake(m.held, dt)
@@ -589,8 +719,20 @@ func _budget(skeletal: Array[Member], dt: float) -> void:
 
 func _place_figure(m: Member) -> void:
 	var p: Vector2 = m.task.pos
-	m.node.position = _local(p.x, _ground(p), p.y)
+	# Am Hang steht der bergseitige Fuß höher als die Mitte (Playtest-Runde 2, A2).
+	m.node.position = _local(p.x, CrewPose.figure_y(_ground_fn(), p), p.y)
 	m.node.rotation = Vector3(0.0, m.task.heading + PI, 0.0)
+
+
+## Lage der Fernfigur: Fußpunkt, Kurs, Mindestgröße.
+func _far_transform(m: Member) -> Transform3D:
+	var p: Vector2 = m.task.pos
+	var tall: float = (
+		CrewFigures.MECH_HEIGHT if m.unit.kind == CrewPlan.Kind.MECH else CrewFigures.BODY_HEIGHT
+	)
+	var sc: float = CrewPose.min_scale(m.dist, tall, _fov, _view_px)
+	var b: Basis = Basis(Vector3.UP, m.task.heading).scaled(Vector3.ONE * sc)
+	return Transform3D(b, _local(p.x, _ground(p), p.y))
 
 
 func _animate_figure(m: Member, dt: float) -> void:
@@ -625,189 +767,57 @@ func _shake(h: Held, dt: float) -> void:
 	h.pivot.basis = Basis(h.axis, h.shake) if absf(h.shake) > 1e-5 else Basis.IDENTITY
 
 
-## Maschinen-Szenen (Harvester, nahe Drohnen, Bulldozer) und ferne Drohnen.
-func _place_machines(dt: float) -> void:
-	var drones: Array[Member] = []
-	var beams: Array[Transform3D] = []
-	for id: int in _order:
-		var m: Member = _members[id]
-		match m.unit.kind:
-			CrewPlan.Kind.HARVESTER, CrewPlan.Kind.BULLDOZER:
-				_place_vehicle(m, dt)
-			CrewPlan.Kind.DRONE:
-				drones.append(m)
-	drones.sort_custom(func(a: Member, b: Member) -> bool: return a.dist < b.dist)
-	var far: Array[Transform3D] = []
-	for i: int in drones.size():
-		var m: Member = drones[i]
-		var xf: Transform3D = _drone_transform(m)
-		var near: bool = i < DRONE_SCENES and m.dist < CrewPlan.FIGURE_RANGE * 1.5
-		if m.node != null:
-			m.node.visible = near
-			if near:
-				m.node.transform = Transform3D(
-					xf.basis.scaled(Vector3.ONE * CrewFigures.DRONE_SCALE), xf.origin
-				)
-				var working: bool = m.task.state == CrewTask.State.WORK
-				CrewFigures.play(
-					m.node,
-					(
-						"Fire"
-						if working
-						else ("Fly" if m.task.state == CrewTask.State.WALK else "Hover")
-					)
-				)
-				CrewFigures.advance(m.node, dt)
-		if not near and m.dist < CrewPlan.MACHINE_RANGE:
-			far.append(
-				Transform3D(xf.basis.scaled(Vector3.ONE * CrewFigures.DRONE_SCALE), xf.origin)
-			)
-		if (
-			m.task.state == CrewTask.State.WORK
-			and m.held != null
-			and m.dist < CrewPlan.MACHINE_RANGE
-		):
-			var top: Vector3 = (
-				m.held.pivot.position
-				+ Vector3.UP * (ForestCells.CROWN_CENTER_Y * m.held.info.height_scale())
-			)
-			var from: Vector3 = xf.origin + Vector3.UP * 0.4
-			beams.append(CrewProps.beam(from, top, 0.14))
-	_fill_mm(_drone_mm, far)
-	_fill_mm(_beam_mm, beams)
-
-
-func _drone_transform(m: Member) -> Transform3D:
-	var p: Vector2 = m.task.pos
-	var crown: float = ForestCells.TREE_HEIGHT * 1.35 + DRONE_HOVER
-	if m.held != null:
-		crown = ForestCells.TREE_HEIGHT * m.held.info.height_scale() + DRONE_HOVER
-	var bob: float = sin(_time * 2.3 + float(m.unit.index)) * 0.4
-	var y: float = _ground(p) + crown + bob
-	return Transform3D(Basis(Vector3.UP, m.task.heading), _local(p.x, y, p.y))
-
-
-func _place_vehicle(m: Member, dt: float) -> void:
-	if m.node == null:
-		return
-	var visible_now: bool = m.dist < CrewPlan.MACHINE_RANGE
-	m.node.visible = visible_now
-	if not visible_now:
-		return
-	var p: Vector2 = m.task.pos
-	var push: float = 0.0
-	if m.unit.kind == CrewPlan.Kind.BULLDOZER and m.task.state == CrewTask.State.WORK:
-		# Das Schild drückt: kleines Vor und Zurück im Takt.
-		push = sin(m.task.cycle_phase() * TAU) * 0.35
-	var fwd: Vector2 = Vector2(-sin(m.task.heading), -cos(m.task.heading))
-	var q: Vector2 = p + fwd * push
-	var n: Vector3 = terrain.normal(q.x, q.y) if terrain != null else Vector3.UP
-	var b: Basis = Basis(Vector3.UP, m.task.heading)
-	var tilt: Basis = (
-		Basis(Vector3.UP.cross(n).normalized(), Vector3.UP.angle_to(n))
-		if n.dot(Vector3.UP) < 0.999
-		else Basis.IDENTITY
-	)
-	m.node.transform = Transform3D(
-		tilt * b * Basis.from_scale(m.node.scale), _local(q.x, _ground(q), q.y)
-	)
-	# Eigene Modelle (M5.5b): Harvester mit Rückezug, Bulldozer mit Schild (0c.5).
-	var near: bool = m.dist < CrewMachines.ANIM_RANGE
-	if m.unit.kind == CrewPlan.Kind.HARVESTER:
-		CrewMachines.animate_harvester(m.node, m.task.state, m.task.cycles, dt, near)
-	elif m.unit.kind == CrewPlan.Kind.BULLDOZER:
-		CrewFigures.play(m.node, CrewMachines.bulldozer_anim(m.task.state))
-		if near:
-			CrewFigures.advance(m.node, dt)
-
-
-## Holz-Lkw (P4) und Kolonnen (P6) auf den zwei Hauptstraßen nächst dem Spieler.
-func _update_road(dt: float) -> void:
-	_dt_road = dt
-	var nt: int = 0
-	var nc: int = 0
-	for u: CrewPlan.Unit in units:
-		if u.kind == CrewPlan.Kind.TRUCK:
-			nt += 1
-		elif u.kind == CrewPlan.Kind.CONVOY:
-			nc += 1
-	var loaded: Array[bool] = []
-	var trucks: Array[Transform3D] = _road_transforms(nt, 0.0, loaded)
-	# Die nächsten Lkw als animierte Szenen (Räder, Ladung auf dem Rückweg), der Rest als
-	# MultiMesh (M5.5b).
-	var shown: int = _trucks.show(trucks, loaded, _dt_road)
-	_fill_mm(_truck_mm, trucks.slice(shown))
-	_fill_mm(_convoy_mm, _road_transforms(nc, 0.37, []))
-
-
-## Straßen-Fahrzeuge nach Entfernung zum Spieler (nächste zuerst); [param loaded] bekommt je
-## Eintrag, ob der Lkw auf dem Rückweg ist (beladen).
-func _road_transforms(n: int, phase0: float, loaded: Array[bool]) -> Array[Transform3D]:
-	var out: Array[Transform3D] = []
-	if n <= 0 or _spokes.is_empty() or not (rho > 0.0) or is_inf(rho):
-		return out
-	var dists: Array[float] = []
-	var spoke: float = CrewPlan.nearest_spoke(pattern, _player_w.x, _player_w.y)
-	for i: int in n:
-		var phase: float = fposmod(phase0 + float(i) / float(n), 1.0)
-		var pose: Vector3 = CrewPlan.road_pose(spoke, rho, _time, phase, i % 2 == 0)
-		var w: Vector2 = Vector2(pose.x, pose.y)
-		if w.distance_to(_player_w) > CrewPlan.MACHINE_RANGE:
-			continue
-		var y: float = _ground(w)
-		var k: int = 0
-		var dd: float = w.distance_to(_player_w)
-		while k < dists.size() and dists[k] <= dd:
-			k += 1
-		dists.insert(k, dd)
-		out.insert(k, Transform3D(Basis(Vector3.UP, pose.z), _local(w.x, y, w.y)))
-		loaded.insert(k, i % 2 != 0)
-	return out
-
-
-## 3D-Schleifen an den nächsten arbeitenden Kettensägen und Maschinen.
-func _update_audio() -> void:
-	var cands: Array[Array] = []
-	for m: Member in _members.values():
-		if m.dist > LOOP_RANGE or blocked:
-			continue
-		var kind: String = ""
-		match m.unit.kind:
-			CrewPlan.Kind.SAWYER:
-				kind = "saw" if m.task.state == CrewTask.State.WORK else ""
-			CrewPlan.Kind.HARVESTER:
-				kind = "buzz" if m.task.state == CrewTask.State.WORK else "motor"
-			CrewPlan.Kind.BULLDOZER:
-				kind = "motor"
-			CrewPlan.Kind.DRONE:
-				kind = "drone" if m.dist < 60.0 else ""
-		if kind != "":
-			cands.append(
-				[m.dist, kind, _local(m.task.pos.x, _ground(m.task.pos) + 1.0, m.task.pos.y)]
-			)
-	cands.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
-	var pos: Array[Vector3] = []
-	var kinds: PackedStringArray = PackedStringArray()
-	for c: Array in cands.slice(0, AudioManager.CREW_LOOPS):
-		kinds.append(c[1] as String)
-		pos.append(c[2] as Vector3)
-	AudioManager.set_crew_loops(pos, kinds)
-
-
 func _refresh_sites() -> void:
 	var moved: bool = _player_w.distance_to(_sites_at) > SITE_STEP
 	var grown: bool = _sites_rho <= 0.0 or absf(rho - _sites_rho) > maxf(_sites_rho * 0.02, 1.0)
 	if not moved and not grown:
 		return
 	_sites_at = _player_w
+	var keep: bool = CrewPlan.keep_anchor(_anchor, _player_w.x, _player_w.y, rho)
+	if keep and not grown:
+		return
 	_sites_rho = rho
-	sites = CrewPlan.sites(pattern, terrain, rho, _player_w.x, _player_w.y)
+	if not keep:
+		_anchor = CrewPlan.anchor_for(_player_w.x, _player_w.y)
+	var old: Array[Vector2] = sites.duplicate()
+	var fresh: Array[Vector2] = CrewPlan.sites(
+		pattern, terrain, rho, cos(_anchor) * 100.0, sin(_anchor) * 100.0
+	)
+	sites = CrewPlan.match_sites(old, fresh)
+	_update_walls()
+	# Stellen, die weit gesprungen sind: Ihre Crew wird versetzt statt quer durch die Welt zu
+	# fahren (Playtest-Runde 2, A2).
+	var jumped: bool = false
+	for m: Member in _members.values():
+		if sites.is_empty() or _respawn:
+			break
+		var site: Vector2 = sites[m.unit.site % sites.size()]
+		if m.task.pos.distance_to(site) > CrewPlan.CLAIM_RADIUS + CrewPlan.SITE_JUMP_M:
+			_release(m, true)
+			m.task.drop()
+			m.task.pos = _spawn_point(m.unit)
+			jumped = true
+	if jumped:
+		CrewSpread.spread_spawn(self)
+
+
+## Wände um die Einsatzstellen und das Werk (Welt-x/z) für die Wegsuche.
+func _update_walls() -> void:
+	if not wall_source.is_valid() or sites.is_empty():
+		nav.set_walls(PackedFloat32Array())
+		return
+	var c: Vector2 = Vector2.ZERO
+	for st: Vector2 in sites:
+		c += st / float(sites.size())
+	var local: PackedFloat32Array = wall_source.call(_local(c.x, 0.0, c.y), WALL_RADIUS)
+	nav.set_walls(CrewNav.shifted(local, origin.x, origin.z))
 
 
 ## Übernimmt die geplanten Einheiten: neue Mitglieder anlegen, entfallene abbauen.
 func _apply_units(p_units: Array[CrewPlan.Unit]) -> void:
 	units = p_units
 	var want: Dictionary[int, CrewPlan.Unit] = {}
+	var spawned: bool = false
 	for u: CrewPlan.Unit in p_units:
 		want[u.id()] = u
 	for id: int in _members.keys():
@@ -822,6 +832,7 @@ func _apply_units(p_units: Array[CrewPlan.Unit]) -> void:
 			_members[id].unit.site = want[id].site
 			continue
 		_members[id] = _new_member(want[id])
+		spawned = true
 	_order = _members.keys()
 	# Wer zuerst Bäume beansprucht: Maschinen höherer Stufen vor Handarbeit (kompakte Welt:
 	# an der kurzen Front reichen die Randbäume nicht für alle), sonst nach Nummer.
@@ -831,6 +842,8 @@ func _apply_units(p_units: Array[CrewPlan.Unit]) -> void:
 			var bb: int = CrewPlan.KINDS[_members[b].unit.kind]["band"] as int
 			return ba > bb if ba != bb else a < b
 	)
+	if spawned:
+		CrewSpread.spread_spawn(self)
 
 
 func _new_member(u: CrewPlan.Unit) -> Member:
@@ -903,6 +916,11 @@ func _ground(p: Vector2) -> float:
 	return terrain.height(p.x, p.y) if terrain != null else 0.0
 
 
+## Bodenhöhe als `func(x, z) -> float` für [CrewPose].
+func _ground_fn() -> Callable:
+	return terrain.height if terrain != null else func(_x: float, _z: float) -> float: return 0.0
+
+
 func _local(wx: float, y: float, wz: float) -> Vector3:
 	return Vector3(wx - origin.x, y, wz - origin.z)
 
@@ -914,12 +932,3 @@ func _fill_mm(mmi: MultiMeshInstance3D, xfs: Array[Transform3D]) -> void:
 		mm.set_instance_transform(i, xfs[i])
 	mm.visible_instance_count = n
 	mmi.visible = n > 0
-
-
-## Blockade auf die Hauptstraße stellen (jedes Bild, billig).
-func _place_blockade() -> void:
-	var spoke: float = CrewPlan.nearest_spoke(pattern, _player_w.x, _player_w.y)
-	var r: float = clampf(_player_w.length(), rho * 0.35, rho * 1.1)
-	var w: Vector2 = Vector2(cos(spoke), sin(spoke)) * r
-	_blockade_node.position = _local(w.x, _ground(w), w.y)
-	_blockade_node.rotation.y = atan2(-cos(spoke), -sin(spoke))

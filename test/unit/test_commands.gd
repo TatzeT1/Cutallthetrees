@@ -68,6 +68,9 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.teleport(t.wx + 1.5, t.wz, 0.3),
 		GameCommand.body(t.wx + 1.4, t.wz, 0.2),
 		GameCommand.strike(t.gx, t.gz, "axe"),
+		# Handholz (M5.7 Teil 2): nach einem Schlag liegt noch kein Stamm; Ablehnung beidseitig.
+		GameCommand.hand_pickup(),
+		GameCommand.hand_drop("trader"),
 		GameCommand.click(),
 		GameCommand.buy_node(node, 1),
 		GameCommand.debug("give_vehicle", 0.0, "pickup"),
@@ -80,6 +83,12 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.overclock(1),
 		GameCommand.bribe(),
 		GameCommand.pay_resistance(),
+		# Werk (M5.7): vor Bauholz gesperrt; Ablehnung gleich auf beiden Seiten.
+		GameCommand.factory_place("intake", 0, 0),
+		GameCommand.factory_belt(0, 2, 0, 4),
+		GameCommand.factory_config(0, 0, "", 100),
+		GameCommand.factory_blueprint("model:lumber:base"),
+		GameCommand.factory_remove(0, 0),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():
@@ -130,7 +139,9 @@ func test_strike_is_checked_by_the_core() -> void:
 			assert_true(_types(r.events).has(GameEvent.FELLED), "Welt-Delta als Ereignis")
 			break
 	assert_eq(felled_at, ceili(1.0 / per - 1e-9), "Kerbe: der Schlag, der einen Baum vollmacht")
-	assert_gt(s.state.capital, capital, "Ertrag gebucht")
+	# Handholz (M5.7 Teil 2): bis zum Abholservice zahlt erst der Händler für den Stamm.
+	assert_eq(s.state.capital, capital, "kein Ertrag beim Fällen")
+	assert_eq(s.state.hand_logs.world.size(), 1, "Stamm am Stumpf")
 	assert_gt(s.state.hand.total(), 0.0, "Gewicht des Baums als Hand-Fällung")
 	var again: CommandResult = s.apply(GameCommand.strike(t.gx, t.gz))
 	assert_eq(again.reason, CommandResult.NO_TREE, "gefällt steht nicht mehr")
@@ -300,6 +311,8 @@ func test_two_players_in_the_same_state() -> void:
 func test_premium_wood_bonus_counts_per_felled_tree() -> void:
 	var s: GameSession = _session()
 	s.state.tool_level = CHAINSAW
+	# Mit Abholservice zahlt der Schlag sofort (sonst erst der Händler, test_hand_logs.gd).
+	s.state.upgrades["log_pickup"] = true
 	var fs: ForestState = s.forest()
 	var k: Concession = s.concession()
 	var palm: int = defs.world.class_index("palm")

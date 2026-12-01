@@ -76,6 +76,12 @@ const SKELETAL: Array[Kind] = [
 const SITE_COUNT: int = 3
 const SITE_SPACING: float = 28.0
 const SITE_INSET: float = 4.0
+## Einsatzstellen bleiben, bis sich der Spieler so weit (m, entlang der Front) von ihnen
+## entfernt hat (Playtest-Runde 2, A2: vorher wanderten sie alle 10 m mit, und die Crews fuhren
+## quer durch die Welt hinterher). Springt eine Stelle weiter als [constant SITE_JUMP_M], wird ihre
+## Belegschaft dorthin versetzt statt zu fahren.
+const SITE_KEEP_M: float = 220.0
+const SITE_JUMP_M: float = 70.0
 ## Umkreis (m), in dem eine Einheit ihren nächsten Baum sucht, und Abstand der Rand-Prüfung.
 const CLAIM_RADIUS: float = 40.0
 const EDGE_CHECK: float = 3.5
@@ -94,8 +100,13 @@ const ROAD_FROM: float = 0.35
 const ROAD_TO: float = 1.5
 const ROAD_MIN_M: float = 25.0
 const ROAD_MAX_SPAN_M: float = 1400.0
-## Fahrspur neben der Straßenmitte (m).
+## Fahrspur neben der Straßenmitte (m); an den Enden der Strecke (Annahme, Wendepunkt) läuft
+## sie über so viele Meter auf die Mitte zu.
 const LANE_OFFSET: float = 2.2
+const LANE_FADE_M: float = 12.0
+## Wegsuche der Lkw zwischen Annahme, Tor und Straße: Rasterweite (m) und Suchgrenze.
+const TRUCK_ROUTE_CELL: float = 1.5
+const TRUCK_ROUTE_EXPAND: int = 14000
 ## Grundrichtung (θ, wie MachineExtras): Blick der Start-Kamera nach −Z.
 const VIEW_THETA: float = -PI * 0.5
 
@@ -220,6 +231,45 @@ static func sites(
 	return out
 
 
+## Richtung (θ) des Spielers bei ([param px], [param pz]) vom Ursprung; in der Mitte
+## [constant VIEW_THETA].
+static func anchor_for(px: float, pz: float) -> float:
+	return atan2(pz, px) if px * px + pz * pz > 1.0 else VIEW_THETA
+
+
+## true, wenn die Einsatzstellen am Anker [param anchor] (θ) bleiben dürfen: Der Spieler bei
+## ([param px], [param pz]) ist entlang der Front (Radius [param rho]) höchstens
+## [constant SITE_KEEP_M] davon entfernt. NAN = noch kein Anker.
+static func keep_anchor(anchor: float, px: float, pz: float, rho: float) -> bool:
+	if is_nan(anchor):
+		return false
+	var arc: float = absf(wrapf(anchor_for(px, pz) - anchor, -PI, PI)) * maxf(rho, 1.0)
+	return arc <= SITE_KEEP_M
+
+
+## Ordnet neue Einsatzstellen [param fresh] den bisherigen [param old] zu (gleicher Index =
+## nächste Stelle), damit eine Crew nach einer kleinen Verschiebung an ihrer Stelle bleibt.
+## Übrige neue Stellen hängen hinten an; fehlen welche, wird die Liste kürzer.
+static func match_sites(old: Array[Vector2], fresh: Array[Vector2]) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var used: Array[bool] = []
+	used.resize(fresh.size())
+	used.fill(false)
+	for o: Vector2 in old:
+		var best: int = -1
+		for j: int in fresh.size():
+			if not used[j] and (best < 0 or o.distance_to(fresh[j]) < o.distance_to(fresh[best])):
+				best = j
+		if best < 0:
+			break
+		used[best] = true
+		out.append(fresh[best])
+	for j: int in fresh.size():
+		if not used[j]:
+			out.append(fresh[j])
+	return out
+
+
 ## true, wenn hinter und neben [param p] gerodet ist (keine Waldtasche an einer Seitenstraße,
 ## in der die Crew zwischen stehenden Bäumen verschwände).
 static func _open_behind(pattern: ClearingPattern, p: Vector2, rho: float) -> bool:
@@ -235,6 +285,8 @@ static func _open_behind(pattern: ClearingPattern, p: Vector2, rho: float) -> bo
 ## [param wz]), der nicht in [param taken] (Zellen-Schlüssel) steht und am Waldrand liegt
 ## (3,5 m zur Stelle hin ist gerodet). Stehend = Rang ≥
 ## [param felled_eff] und nicht von Hand gefällt. null, wenn keiner da ist.
+## [param pick] > 1 (Playtest-Runde 2, A2): unter den [param pick] Bäumen mit den kleinsten
+## Rängen der, der [param near] am nächsten steht (Maschinen pendeln sonst die Front entlang).
 static func claim(
 	cells: ForestCells,
 	hand: HandFelled,
@@ -242,7 +294,9 @@ static func claim(
 	wx: float,
 	wz: float,
 	radius: float,
-	taken: Dictionary[int, bool]
+	taken: Dictionary[int, bool],
+	pick: int = 1,
+	near: Vector2 = Vector2(INF, INF)
 ) -> ForestCells.TreeInfo:
 	if cells == null:
 		return null
@@ -257,11 +311,28 @@ static func claim(
 		var at: Vector2 = Vector2(t.wx, t.wz)
 		var q: Vector2 = at + (center - at).normalized() * EDGE_CHECK
 		return cells.pattern.rank(q) < felled_eff
-	var best: ForestCells.TreeInfo = null
+	var best: Array[ForestCells.TreeInfo] = []
+	var n: int = maxi(pick, 1)
 	for t: ForestCells.TreeInfo in cells.trees_in_radius(wx, wz, radius, standing):
-		if best == null or t.rank < best.rank:
-			best = t
-	return best
+		var k: int = best.size()
+		while k > 0 and t.rank < best[k - 1].rank:
+			k -= 1
+		if k < n:
+			best.insert(k, t)
+			if best.size() > n:
+				best.resize(n)
+	if best.is_empty():
+		return null
+	if n == 1 or near.x == INF:
+		return best[0]
+	var out: ForestCells.TreeInfo = best[0]
+	for t: ForestCells.TreeInfo in best:
+		if (
+			Vector2(t.wx, t.wz).distance_squared_to(near)
+			< Vector2(out.wx, out.wz).distance_squared_to(near)
+		):
+			out = t
+	return out
 
 
 ## Lkw auf der Hauptstraße [param spoke] (Winkel θ): Position (x, z) und Kurs (rad, wie
@@ -281,6 +352,76 @@ static func road_pose(spoke: float, rho: float, t: float, phase: float, outbound
 		Vector2(-dir.y, dir.x) * (LANE_OFFSET if going_out == outbound else -LANE_OFFSET)
 	)
 	var p: Vector2 = dir * r + side
+	var heading_dir: Vector2 = dir if going_out else -dir
+	return Vector3(p.x, p.y, atan2(-heading_dir.x, -heading_dir.y))
+
+
+## Strecke der Holz-Lkw (M5.7 Teil 3, `docs/HOLZWIRTSCHAFT.md` 7.4) als Punktfolge (Welt-x/z):
+## Gibt es Holzannahmen ([param depots], [FactoryVisual.intake_points]), beginnt sie am Parkplatz
+## der Annahme, die dem Straßenanfang am nächsten liegt, fährt gerade zur Ausfahrt
+## ([param exits], gleiche Reihenfolge) und über das Werkstor [param gate] auf die Hauptstraße
+## [param spoke] bis zur Front; sonst wie [method road_pose] vom Lager zur Front.
+## [param passable] (`func(p: Vector2) -> bool`, z. B. [CrewNav]): Ausfahrt → Tor → Straße
+## führen dann um Maschinen, Zaun und Gebäude herum ([CrewRoute]); ohne gerade Linien.
+static func truck_route(
+	spoke: float,
+	rho: float,
+	depots: PackedVector2Array,
+	gate: Vector2,
+	exits: PackedVector2Array = PackedVector2Array(),
+	passable: Callable = Callable()
+) -> PackedVector2Array:
+	var r0: float = maxf(rho * ROAD_FROM, ROAD_MIN_M)
+	var r1: float = maxf(minf(rho * ROAD_TO, r0 + ROAD_MAX_SPAN_M), r0 + 10.0)
+	var dir: Vector2 = Vector2(cos(spoke), sin(spoke))
+	var out: PackedVector2Array = []
+	if not depots.is_empty():
+		var start: Vector2 = dir * r0
+		var best: int = 0
+		for k: int in depots.size():
+			if depots[k].distance_squared_to(start) < depots[best].distance_squared_to(start):
+				best = k
+		out.append(depots[best])
+		var at: Vector2 = depots[best]
+		if best < exits.size():
+			at = exits[best]
+			out.append(at)
+		for goal: Vector2 in [gate, dir * r0]:
+			var leg: PackedVector2Array = PackedVector2Array([goal])
+			if passable.is_valid():
+				leg = CrewRoute.find(at, goal, passable, TRUCK_ROUTE_CELL, TRUCK_ROUTE_EXPAND)
+				if leg.is_empty():
+					leg = PackedVector2Array([goal])
+			out.append_array(leg)
+			at = goal
+	else:
+		out.append(dir * r0)
+	if out[out.size() - 1].distance_to(dir * r0) > 1e-3:
+		out.append(dir * r0)
+	out.append(dir * r1)
+	return out
+
+
+## Lkw auf der Strecke [param route] ([method truck_route]) zur Zeit [param t]: Position (x, z)
+## und Kurs (rad, wie rotation.y). Pendelt mit [constant TRUCK_SPEED] vom ersten zum letzten
+## Punkt und zurück; [param phase] und [param outbound] wie bei [method road_pose]. Kurven
+## werden überblendet ([method CrewRoute.sample]); an beiden Enden läuft die Fahrspur auf die
+## Mitte zu (der Lkw parkt mittig an der Annahme).
+static func route_pose(
+	route: PackedVector2Array, t: float, phase: float, outbound: bool
+) -> Vector3:
+	if route.size() < 2:
+		return Vector3(route[0].x, route[0].y, 0.0) if route.size() == 1 else Vector3.ZERO
+	var total: float = maxf(CrewRoute.route_length(route), 1.0)
+	var u: float = fposmod(t / (2.0 * total / TRUCK_SPEED) + phase, 1.0)
+	var going_out: bool = u < 0.5
+	var along: float = total * ((u * 2.0) if going_out else (2.0 - u * 2.0))
+	var smp: Vector4 = CrewRoute.sample(route, along)
+	var dir: Vector2 = Vector2(smp.z, smp.w)
+	var fade: float = clampf(minf(along, total - along) / LANE_FADE_M, 0.0, 1.0)
+	var lane: float = LANE_OFFSET * smoothstep(0.0, 1.0, fade)
+	var side: Vector2 = Vector2(-dir.y, dir.x) * (lane if going_out == outbound else -lane)
+	var p: Vector2 = Vector2(smp.x, smp.y) + side
 	var heading_dir: Vector2 = dir if going_out else -dir
 	return Vector3(p.x, p.y, atan2(-heading_dir.x, -heading_dir.y))
 

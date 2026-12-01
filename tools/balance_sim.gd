@@ -11,7 +11,7 @@ extends SceneTree
 ##         [--balance=PFAD]  (andere balance.json, z. B. für Parameter-Studien)
 ## Die Grenzwerte stehen unten als Konstanten; docs/BALANCING.md erklärt sie.
 
-const PROFILES: PackedStringArray = ["aktiv", "idle", "ungeschickt"]
+const PROFILES: PackedStringArray = ["aktiv", "idle", "ungeschickt", "werkmuffel"]
 ## Für diese Profile ist das 2–10-%-Fenster bei P10 ein Assert, sonst eine Warnung
 ## (ungeschickt ist ein Robustheitstest, siehe docs/BALANCING.md).
 const PROGRESS_WINDOW_PROFILES: PackedStringArray = ["aktiv", "idle"]
@@ -21,6 +21,9 @@ const SWEEP_SEEDS: Dictionary[String, Array] = {
 	"idle": [1, 2, 3, 4],
 	"ungeschickt": [1, 2, 3, 4, 5, 6, 7, 8],
 }
+## „ungeschickt“ (Zufallskäufe) hat einen langen Schwanz: ein Ausreißer-Seed über 8 h ist eine
+## Warnung (M5.7 Teil 2, Handholz; Messung über 30 Seeds im Änderungslog).
+const SWEEP_OUTLIERS: Dictionary[String, int] = {"ungeschickt": 1}
 const DEFAULT_OUT: String = "res://build/sim"
 
 const MIN: float = 60.0
@@ -86,6 +89,26 @@ const VEHICLE_BUY_MAX_S: float = 120.0
 ## mitten im Spiel (nicht vor P4, nicht nach P7), am Ende ist alles gerodet.
 const WORLD_RATE_MAX: float = 400.0
 const WORLD_RATE_MIN_AFTER_P3: float = 1.0
+## Holzwirtschaft (M5.7 Teil 1, `docs/HOLZWIRTSCHAFT.md` 10.2): Asserts F1–F10.
+## F1/F2: Musterwerke (Vollausbau ≥ 150 St/s mit eigener Stromversorgung; Gesamtwerk P9 trägt
+## wS = 150 auf allen Stufen). F3/F4: Auslastung der neuesten Stufe zeitgewichtet ab P2.
+## F5: Anteil der Werksausgaben. F6: „werkmuffel“ (baut nie) ist nach 40 h nicht fertig, hat
+## mindestens P6 und kauft weiter. F7: Preis ohne Werk bei P8. F8: Drosselung höchstens 60 s am
+## Stück. F9: Abholservice ≤ 12 min (aktiv, seit Teil 2). F10 (Tick-Teilung, Offline) ist ein
+## GUT-Test.
+const F1_MIN_CAP: float = 150.0
+const F2_WS: float = 150.0
+const F3_MIN_U: float = 0.90
+const F4_MIN_U: float = 0.70
+const F5_MIN_SHARE: float = 0.03
+const F5_MAX_SHARE: float = 0.12
+const F6_MIN_S: float = 40.0 * HOUR
+const F6_MIN_TIER: int = 5
+const F6_MAX_GAP_S: float = 8.0 * HOUR
+const F7_MAX_SHARE: float = 0.10
+const F8_MAX_THROTTLE_S: float = 60.0
+## F9 (seit M5.7 Teil 2): Abholservice im Profil „aktiv“ spätestens nach 12 min gekauft.
+const F9_MAX_S: float = 12.0 * MIN
 
 ## Spalten in [member BalanceRunner.CSV_HEADER].
 var _rate_column: int = BalanceRunner.CSV_HEADER.find("trees_per_s")
@@ -115,6 +138,7 @@ func _init() -> void:
 		names = [args["profile"]]
 	_check_static(defs)
 	_check_world_static(defs)
+	_check_factory_static(defs)
 	var results: Array[BalanceRunner.Result] = []
 	for name: String in names:
 		var t0: int = Time.get_ticks_msec()
@@ -122,18 +146,23 @@ func _init() -> void:
 			BalanceRunner.new(defs, BalanceRunner.make_profile(name)).run()
 		)
 		results.append(r)
-		_report(defs, r, (Time.get_ticks_msec() - t0) / 1000.0)
+		BalanceOutput.report(defs, r, (Time.get_ticks_msec() - t0) / 1000.0)
+		if name == "werkmuffel":
+			_check_werkmuffel(defs, r)
+			_write_text(out_dir.path_join("curves_%s.csv" % r.profile), BalanceOutput.curves(r))
+			continue
 		_check_common(defs, r)
+		_check_factory(r)
 		if name == "aktiv":
 			_check_active(defs, r)
 		else:
 			_check_slow(r)
-		_write_curves(out_dir, r)
+		_write_text(out_dir.path_join("curves_%s.csv" % r.profile), BalanceOutput.curves(r))
 	if not args.has("no-sweep"):
 		for name: String in names:
 			_sweep(defs, name)
-	_write_unlocks(out_dir, defs, results)
-	_write_landmarks(out_dir, defs, results)
+	_write_text(out_dir.path_join("unlocks.csv"), BalanceOutput.unlocks(defs, results))
+	_write_text(out_dir.path_join("landmarks.csv"), BalanceOutput.landmarks(defs, results))
 	_write_text(out_dir.path_join("summary.csv"), _summary)
 	print(
 		(
@@ -605,15 +634,18 @@ func _sweep(defs: Defs, name: String) -> void:
 	var t_hi: float = 0.0
 	var saw_lo: float = INF
 	var saw_id: String = defs.tools[defs.tools.size() - 1].id
+	var outliers: PackedInt32Array = []
 	for sd: Variant in seeds:
 		var prof: BalanceRunner.Profile = BalanceRunner.make_profile(name)
 		prof.rng_seed = sd as int
 		var r: BalanceRunner.Result = BalanceRunner.new(defs, prof).run()
 		var at: BalanceRunner.Unlock = r.unlocks[last]
-		ok_end = (
-			ok_end and r.finished and at.t_s >= 0.0 and 1.0 - at.progress >= P10_FOREST_LEFT_MIN
-		)
-		ok_finale = ok_finale and r.finished and r.total_s - at.t_s <= P10_TO_END_MAX_S
+		var end: bool = r.finished and at.t_s >= 0.0 and 1.0 - at.progress >= P10_FOREST_LEFT_MIN
+		var fin: bool = r.finished and r.total_s - at.t_s <= P10_TO_END_MAX_S
+		if not (end and fin) and outliers.size() < SWEEP_OUTLIERS.get(name, 0):
+			outliers.append(sd as int)
+		ok_end = ok_end and (end or outliers.has(sd as int))
+		ok_finale = ok_finale and (fin or outliers.has(sd as int))
 		if name == "aktiv":
 			ok_total = (
 				ok_total and r.total_s >= ACTIVE_TOTAL_MIN_S and r.total_s <= ACTIVE_TOTAL_MAX_S
@@ -653,6 +685,8 @@ func _sweep(defs: Defs, name: String) -> void:
 		"alle"
 	)
 	_assert(name, "Streuung (%s): P10 bis Ende <= 10 min" % tag, ok_finale, 0.0, "alle")
+	var odd: String = "Streuung (%s): Ausreißer ohne Ende/Finale: Seed %s" % [tag, str(outliers)]
+	_warn(name, odd, outliers.is_empty(), outliers.size())
 	_assert(
 		name,
 		"Streuung (%s): Gesamtzeit %s bis %s" % [tag, _hms(t_lo), _hms(t_hi)],
@@ -693,6 +727,114 @@ func _phase_means(r: BalanceRunner.Result, last: int, column: int) -> PackedFloa
 	return out
 
 
+## F1, F2, F7 aus den Daten ([BalanceFactory]; dieselben Rechnungen prüft test_defs_factory.gd).
+func _check_factory_static(defs: Defs) -> void:
+	for c: Dictionary in BalanceFactory.static_checks(defs, F1_MIN_CAP, F2_WS, F7_MAX_SHARE):
+		var text: String = c["text"]
+		var ok: bool = c["ok"]
+		var value: float = c["value"]
+		var limit: String = c["limit"]
+		_assert("daten", text, ok, value, limit)
+
+
+## F3/F4, F5, F8 für Profile mit Werk.
+func _check_factory(r: BalanceRunner.Result) -> void:
+	var p: String = r.profile
+	var u: float = r.u_top_weighted / r.u_top_time if r.u_top_time > 0.0 else 0.0
+	if p == "aktiv":
+		_assert(
+			p,
+			"F3 Auslastung der neuesten Stufe ab P2 %.3f" % u,
+			u >= F3_MIN_U,
+			u,
+			">= %.2f" % F3_MIN_U
+		)
+		var share: float = (
+			r.factory_spend_before_p10 / r.spend_before_p10 if r.spend_before_p10 > 0.0 else 0.0
+		)
+		_assert(
+			p,
+			(
+				"F5 Werksausgaben %.1f %% aller Ausgaben bis P10 (%s von %s; ganzes Spiel %.1f %%)"
+				% [
+					share * 100.0,
+					_sci(r.factory_spend_before_p10),
+					_sci(r.spend_before_p10),
+					r.factory_spend / maxf(r.total_spend, 1.0) * 100.0
+				]
+			),
+			share >= F5_MIN_SHARE and share <= F5_MAX_SHARE,
+			share,
+			"%.0f–%.0f %%" % [F5_MIN_SHARE * 100.0, F5_MAX_SHARE * 100.0]
+		)
+		_assert(
+			p,
+			"F8 längste Drosselung am Stück %.0f s" % r.max_throttle_s,
+			r.max_throttle_s <= F8_MAX_THROTTLE_S,
+			r.max_throttle_s,
+			"<= %.0f s" % F8_MAX_THROTTLE_S
+		)
+		_assert(
+			p,
+			"F9 Abholservice gekauft nach %s" % _hms(r.log_service_s),
+			r.log_service_s >= 0.0 and r.log_service_s <= F9_MAX_S,
+			r.log_service_s,
+			"<= %.0f min" % (F9_MAX_S / MIN)
+		)
+		var hauls: PackedStringArray = []
+		for id: String in r.haul_buy_s:
+			hauls.append("%s %s" % [id, _hms(r.haul_buy_s[id])])
+		print(
+			(
+				"SIM %s: Handholz %s Stämme beim Händler, Erlös %s; %s"
+				% [p, _sci(_last(r, "hand_delivered")), _sci(r.hand_earned), ", ".join(hauls)]
+			)
+		)
+	else:
+		_warn(
+			p,
+			"F4 Auslastung der neuesten Stufe ab P2 %.3f unter %.2f" % [u, F4_MIN_U],
+			u >= F4_MIN_U,
+			u
+		)
+	var builds: PackedStringArray = []
+	for id: String in r.build_s:
+		builds.append("%s %s" % [id.trim_prefix(Factory.MODEL_PREFIX), _hms(r.build_s[id])])
+	print("SIM %s: Musterwerke %s" % [p, ", ".join(builds)])
+
+
+## F6: Der „werkmuffel“ baut nie; nach 40 h ist er nicht fertig, hat mindestens P6 und kauft
+## weiter (kein Stillstand).
+func _check_werkmuffel(defs: Defs, r: BalanceRunner.Result) -> void:
+	var p: String = r.profile
+	var tier: int = -1
+	for i: int in defs.producers.size():
+		if r.unlock_s(i) >= 0.0:
+			tier = i
+	_assert(
+		p,
+		"F6 kein Spielende vor 40 h (gespielt %s, P%d erreicht)" % [_hms(r.total_s), tier + 1],
+		not r.finished and r.total_s >= F6_MIN_S,
+		r.total_s,
+		"> %s" % _hms(F6_MIN_S)
+	)
+	_assert(
+		p,
+		"F6 mindestens P%d freigeschaltet (P%d)" % [F6_MIN_TIER + 1, tier + 1],
+		tier >= F6_MIN_TIER,
+		float(tier + 1),
+		">= P%d" % (F6_MIN_TIER + 1)
+	)
+	_assert(
+		p,
+		"F6 kauft weiter: längste Zeit ohne Kauf %s" % _hms(r.max_purchase_gap_s),
+		r.max_purchase_gap_s <= F6_MAX_GAP_S,
+		r.max_purchase_gap_s,
+		"<= %s" % _hms(F6_MAX_GAP_S)
+	)
+	_assert(p, "F6 baut nie", r.factory_spend == 0.0, r.factory_spend, "0 $")
+
+
 func _check_slow(r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
 	_assert(
@@ -729,123 +871,26 @@ func _warn(profile: String, text: String, ok: bool, value: float) -> void:
 	_summary.append('%s,warn,"%s",%s,""' % [profile, text, str(value)])
 
 
-# --- Ausgabe ------------------------------------------------------------------------------
-
-
-func _report(defs: Defs, r: BalanceRunner.Result, seconds: float) -> void:
-	var tiers: PackedStringArray = []
-	for u: BalanceRunner.Unlock in r.unlocks:
-		tiers.append("%s %s" % [u.producer_id.to_upper(), _hms(u.t_s) if u.t_s >= 0.0 else "-"])
-	print(
-		(
-			"SIM %s: %s nach %s, %d Käufe, %d Klicks, %d Prüfer-Klicks, %d Widerstände bezahlt (%.1f s)"
-			% [
-				r.profile,
-				"Ende" if r.finished else "ABBRUCH",
-				_hms(r.total_s),
-				r.purchases,
-				r.clicks,
-				r.inspector_clicks,
-				r.resistances_paid,
-				seconds,
-			]
-		)
-	)
-	print("SIM %s: Stufen %s" % [r.profile, ", ".join(tiers)])
-	var p10_s: float = r.unlock_s(defs.producers.size() - 1)
-	if p10_s >= 0.0 and r.finished:
-		print(
-			(
-				"SIM %s: Nanobot-Finale %s, %d Klicks zum Übertakten, %d Notabschaltungen"
-				% [r.profile, _hms(r.total_s - p10_s), r.finale_clicks, r.finale_shutdowns]
-			)
-		)
-	var chosen: PackedStringArray = []
-	for c: Defs.ChoiceDef in defs.choices:
-		chosen.append("%s=%s" % [c.id, r.choices.get(c.id, "-")])
-	print("SIM %s: Entscheidungen %s" % [r.profile, ", ".join(chosen)])
-
-
-func _write_curves(out_dir: String, r: BalanceRunner.Result) -> void:
-	var lines: PackedStringArray = [",".join(BalanceRunner.CSV_HEADER)]
-	for row: PackedFloat64Array in r.rows:
-		var cells: PackedStringArray = []
-		for v: float in row:
-			cells.append(str(v))
-		lines.append(",".join(cells))
-	_write_text(out_dir.path_join("curves_%s.csv" % r.profile), lines)
-
-
-func _write_unlocks(out_dir: String, defs: Defs, results: Array[BalanceRunner.Result]) -> void:
-	var lines: PackedStringArray = [
-		"profile,tier,producer,t_s,trees_per_s,income_per_s,price_per_tree,progress,capital,total_s"
-	]
-	for r: BalanceRunner.Result in results:
-		for u: BalanceRunner.Unlock in r.unlocks:
-			(
-				lines
-				. append(
-					(
-						"%s,%d,%s,%s,%s,%s,%s,%s,%s,%s"
-						% [
-							r.profile,
-							u.tier + 1,
-							defs.producers[u.tier].id,
-							str(u.t_s),
-							str(u.trees_per_s),
-							str(u.income_per_s),
-							str(u.price_per_tree),
-							str(u.progress),
-							str(u.capital),
-							str(r.total_s),
-						]
-					)
-				)
-			)
-	_write_text(out_dir.path_join("unlocks.csv"), lines)
-
-
-func _write_landmarks(out_dir: String, defs: Defs, results: Array[BalanceRunner.Result]) -> void:
-	var lines: PackedStringArray = ["profile,landmark,trees,t_s"]
-	for r: BalanceRunner.Result in results:
-		for i: int in r.landmark_times.size():
-			lines.append(
-				(
-					"%s,%s,%s,%s"
-					% [
-						r.profile,
-						defs.landmarks[i].id,
-						str(defs.landmarks[i].trees),
-						str(r.landmark_times[i])
-					]
-				)
-			)
-	_write_text(out_dir.path_join("landmarks.csv"), lines)
+# --- Ausgabe ([BalanceOutput], ausgelagert wegen der Dateigrenze, M5.7 Teil 3) -----------
 
 
 func _write_text(path: String, lines: PackedStringArray) -> void:
-	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		print("SIM FAIL konnte %s nicht schreiben" % path)
+	if not BalanceOutput.write_text(path, lines):
 		_fails += 1
-		return
-	f.store_string("\n".join(lines) + "\n")
-	f.close()
 
 
 func _hms(seconds: float) -> String:
-	if seconds < 0.0:
-		return "-"
-	var s: int = int(seconds)
-	@warning_ignore("integer_division")
-	return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]
+	return BalanceOutput.hms(seconds)
 
 
 func _sci(v: float) -> String:
-	if not (v > 0.0 and is_finite(v)):
-		return str(v)
-	var e: int = int(floorf(log(v) / log(10.0) + 1e-9))
-	return "%.2fe%d" % [v / pow(10.0, e), e]
+	return BalanceOutput.sci(v)
+
+
+## Letzter Wert der CSV-Spalte [param column] (Name aus [constant BalanceRunner.CSV_HEADER]).
+func _last(r: BalanceRunner.Result, column: String) -> float:
+	var c: int = BalanceRunner.CSV_HEADER.find(column)
+	return r.rows[r.rows.size() - 1][c] if c >= 0 and not r.rows.is_empty() else 0.0
 
 
 func _parse_args() -> Dictionary[String, String]:

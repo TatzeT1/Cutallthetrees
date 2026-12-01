@@ -35,6 +35,10 @@ const POP_S: float = 0.35
 const COIN_S: float = 0.65
 const COLOR_DIM: Color = Color(0.06, 0.08, 0.18, 0.56)
 const COLOR_GREY: Color = Color(0.74, 0.74, 0.78)
+## Breite eines Pfad-Schilds bei Zoom 1 (px).
+const SIGN_W: float = 230.0
+## Halbe Breite der Etiketten unter einem Knoten bei Zoom 1 (für den Leistenrand).
+const LABEL_HALF: float = 46.0
 
 ## true = geöffnet.
 var is_open: bool = false
@@ -60,6 +64,8 @@ var _press_pos: Vector2 = Vector2.ZERO
 var _pan_from: Vector2 = Vector2.ZERO
 var _refresh_left: float = 0.0
 var _mode_buttons: Dictionary[int, Button] = {}
+## Pfad unter der Maus in der Schilderleiste ("" = keiner).
+var _rail_hover: String = ""
 
 var _card: SkillNodeCard
 var _capital: Label
@@ -172,6 +178,7 @@ func reset_view() -> void:
 	else:
 		pan = Vector2(c.x - size.x * 0.2 / zoom, 0.0)
 	_clamp_pan()
+	_clear_rail_edge()
 	queue_redraw()
 
 
@@ -203,6 +210,7 @@ func focus_node(id: String) -> void:
 	else:
 		pan = p
 	_clamp_pan()
+	_clear_rail_edge()
 	queue_redraw()
 
 
@@ -284,6 +292,57 @@ func _clamp_pan() -> void:
 	pan = pan.clamp(b.position, b.end)
 
 
+## true, wenn die Pfad-Schilder links angeschnitten wären: dann steht die feste
+## Schilderleiste am Rand (nur Querformat; Paket Q, M5).
+func rail_active() -> bool:
+	if _layout == null or _layout.portrait or _layout.sign_positions.is_empty():
+		return false
+	var sx: float = to_screen(_layout.sign_positions[SkillTree.PATHS[0]]).x
+	return sx - SIGN_W * 0.5 * zoom < SkillTreeRail.WIDTH + 4.0
+
+
+func _rail_lanes() -> Dictionary[String, float]:
+	var lanes: Dictionary[String, float] = {}
+	for p: String in SkillTree.PATHS:
+		lanes[p] = to_screen(_layout.sign_positions[p]).y
+	return lanes
+
+
+## Rückt die Ansicht so, dass kein Knoten halb unter der Schilderleiste steckt.
+func _clear_rail_edge() -> void:
+	if not rail_active():
+		return
+	var lefts: PackedFloat32Array = []
+	var rights: PackedFloat32Array = []
+	for id: String in _layout.positions:
+		if not _visible(id):
+			continue
+		var x: float = to_screen(_layout.positions[id]).x
+		var half: float = maxf(_layout.radii[id], LABEL_HALF) * zoom
+		lefts.append(x - half)
+		rights.append(x + half)
+	var shift: float = SkillTreeLayout.edge_clear_shift(
+		lefts, rights, SkillTreeRail.WIDTH, 6.0, SkillTreeLayout.COLUMN_STEP * 0.6 * zoom
+	)
+	pan.x -= shift / zoom
+	_clamp_pan()
+
+
+## Knoten unter der Schilderleiste (Tests): Knoten, die teils unter ihr liegen.
+func nodes_cut_by_rail() -> PackedStringArray:
+	var out: PackedStringArray = []
+	if not rail_active():
+		return out
+	for id: String in _layout.positions:
+		if not _visible(id):
+			continue
+		var x: float = to_screen(_layout.positions[id]).x
+		var r: float = _layout.radii[id] * zoom
+		if x - r < SkillTreeRail.WIDTH and x + r > SkillTreeRail.WIDTH:
+			out.append(id)
+	return out
+
+
 # --- Eingabe -----------------------------------------------------------------------------
 
 
@@ -321,7 +380,7 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 				_press_pos = mb.position
 				_pan_from = pan
 			else:
-				if _pressed and not _dragging:
+				if _pressed and not _dragging and not _in_rail(mb.position):
 					var id: String = _hit(mb.position)
 					if id != "":
 						buy_node(id)
@@ -347,8 +406,16 @@ func _hit(screen: Vector2) -> String:
 	return _layout.hit(to_tree(screen), vis)
 
 
+func _in_rail(screen: Vector2) -> bool:
+	return rail_active() and screen.x <= SkillTreeRail.WIDTH
+
+
 func _update_hover(screen: Vector2) -> void:
-	var id: String = _hit(screen)
+	var rail_path: String = SkillTreeRail.hit(_rail_lanes(), screen) if _in_rail(screen) else ""
+	if rail_path != _rail_hover:
+		_rail_hover = rail_path
+		queue_redraw()
+	var id: String = "" if _in_rail(screen) else _hit(screen)
 	if id == hovered:
 		return
 	hovered = id
@@ -582,14 +649,20 @@ func _draw() -> void:
 	for n: SkillTree.SkillNode in t.nodes():
 		if n.parent_id != "":
 			_draw_link(n)
+	var rail: bool = rail_active()
 	var tabs: PackedStringArray = []
 	for p: String in SkillTree.PATHS:
-		if not _draw_sign(t, p):
+		if rail or not _draw_sign(t, p):
 			tabs.append(p)
 	for n: SkillTree.SkillNode in t.nodes():
 		_draw_node(n)
-	for p: String in tabs:
-		_draw_lane_tab(t, p, to_screen(_layout.sign_positions[p]).y)
+	if rail:
+		SkillTreeRail.draw(
+			self, t, _rail_lanes(), HEADER_H - 6.0, size.y - FOOTER_H + 2.0, _rail_hover
+		)
+	else:
+		for p: String in tabs:
+			SkillTreeRail.draw_tab(self, t, p, to_screen(_layout.sign_positions[p]).y, -14.0)
 	_draw_coins()
 
 
@@ -672,7 +745,7 @@ func _dashed(pts: PackedVector2Array, col: Color, width: float) -> void:
 func _draw_sign(t: SkillTree, path: String) -> bool:
 	var p: Vector2 = to_screen(_layout.sign_positions[path])
 	var tex: Texture2D = ToonTheme.ui_texture(SIGN_PATH)
-	var w: float = 230.0 * zoom
+	var w: float = SIGN_W * zoom
 	var h: float = 122.0 * zoom
 	var r: Rect2 = Rect2(p - Vector2(w * 0.5, h * 0.62), Vector2(w, h))
 	if r.end.x < 6.0:
@@ -682,7 +755,7 @@ func _draw_sign(t: SkillTree, path: String) -> bool:
 	else:
 		draw_style_box(ToonTheme.card(Color(0.85, 0.62, 0.36)), r)
 	var col: Color = ToonTheme.path_color(path)
-	var icon: Texture2D = SkillIcons.named(_path_icon(path))
+	var icon: Texture2D = SkillIcons.named(path_icon(path))
 	var ip: Vector2 = Vector2(r.position.x + 4.0 * zoom, r.position.y + h * 0.36)
 	if icon != null:
 		draw_texture_rect(icon, Rect2(ip, Vector2(44, 44) * zoom), false)
@@ -701,30 +774,8 @@ func _draw_sign(t: SkillTree, path: String) -> bool:
 	return true
 
 
-## Schild außerhalb des Bildes: kleines Etikett am linken Rand auf Höhe der Spur.
-func _draw_lane_tab(t: SkillTree, path: String, y: float) -> void:
-	var f: Font = ToonTheme.font(700)
-	var fs: int = 16
-	var text: String = "%s  %d" % [tr(SkillTree.PATH_KEYS[path]).to_upper(), t.invested(path)]
-	var ts: Vector2 = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	var rect: Rect2 = Rect2(Vector2(-14.0, y - 46.0), Vector2(ts.x + 66.0, 34.0))
-	var sb: StyleBoxFlat = ToonTheme.card(ToonTheme.path_color(path), 12)
-	draw_style_box(sb, rect)
-	var icon: Texture2D = SkillIcons.named(_path_icon(path))
-	if icon != null:
-		draw_texture_rect(icon, Rect2(Vector2(6.0, y - 47.0), Vector2(36, 36)), false)
-	draw_string(
-		f,
-		Vector2(46.0, y - 29.0 + f.get_ascent(fs) * 0.5),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		fs,
-		ToonTheme.COLOR_INK
-	)
-
-
-static func _path_icon(path: String) -> String:
+## Icon-Name des Pfad-Symbols (auch für [SkillTreeRail]).
+static func path_icon(path: String) -> String:
 	match path:
 		SkillTree.PATH_WORKFORCE:
 			return "path_workforce"

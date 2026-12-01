@@ -19,6 +19,9 @@ const MAX_BULK: int = 1_000_000
 
 var defs: Defs
 
+var _conc: Concession = null
+var _conc_exp: int = -1
+
 
 ## Aggregierte Multiplikatoren aus gekauften Upgrades und gewählten Optionen.
 ## Für Hot Paths (Simulator) einmal berechnen und an die Raten-Funktionen übergeben.
@@ -34,6 +37,9 @@ class Modifiers:
 	## Anteil der Bäume/s, der pro Klick zusätzlich gefällt wird (0.015 = 1,5 %).
 	var click_rate_pct: float = 0.0
 	var event_cost_mult: float = 1.0
+	## Handholz (M5.7 Teil 2): höchste gekaufte Trage-Stufe und Abholservice.
+	var carry_stage: int = 0
+	var log_service: bool = false
 
 
 func _init(p_defs: Defs) -> void:
@@ -236,11 +242,30 @@ func trees_per_second(state: GameState, mods: Modifiers = null) -> float:
 	return total
 
 
-## Aktueller Preis pro Baum (Veredelungsstufe * Preis-Multiplikatoren).
+## Aktueller Preis pro Baum (Veredelungsstufe * Preis-Multiplikatoren). Mit Werk (M5.7) nur der
+## Anteil, den das Werk laut letzter Schichtmeldung verarbeitet ([method Factory.price]).
 func price_per_tree(state: GameState, mods: Modifiers = null) -> float:
 	var m: Modifiers = mods if mods != null else modifiers(state)
+	if defs.factory.enabled:
+		return Factory.price(defs, state, m.price_mult)
 	var level: int = clampi(state.refinement_level, 0, defs.refinements.size() - 1)
 	return defs.refinements[level].price_per_tree * m.price_mult
+
+
+## Schichtmeldung des Werks (M5.7): Auslastung je Stufe aus Kapazität und Weltstämmen
+## wS = Konzessionsrate der automatischen Baumrate ohne Ereignis-Faktoren (Bestechungs-Bonus,
+## Widerstand) und ohne Klicks. Ohne Werk in den Spieldaten passiert nichts.
+func factory_latch(state: GameState, mods: Modifiers = null) -> void:
+	if not defs.factory.enabled:
+		return
+	var m: Modifiers = mods if mods != null else modifiers(state)
+	var base: float = 0.0
+	for p: Defs.ProducerDef in defs.producers:
+		base += producer_unit_rate(state, p.id, m) * units(state, p.id)
+	if _conc == null or _conc_exp != state.concession_expansions:
+		_conc = Concession.from_defs(defs, state.concession_expansions)
+		_conc_exp = state.concession_expansions
+	Factory.latch(defs, state, Factory.world_stems(_conc, base, state.felled))
 
 
 ## Einkommen pro Sekunde aus Produzenten (berücksichtigt Preisfaktoren wie bei P5).
@@ -291,14 +316,17 @@ func click_income(state: GameState, mods: Modifiers = null) -> float:
 
 ## Ein Klick: fällt Bäume (höchstens den Rest des Waldes) und verbucht das Geld.
 ## Gibt die gefällten Bäume zurück.
-func click(state: GameState, mods: Modifiers = null) -> float:
-	return click_many(state, 1, mods)
+func click(state: GameState, mods: Modifiers = null, paid: bool = true) -> float:
+	return click_many(state, 1, mods, paid)
 
 
 ## [param count] Klicks auf einmal (gleiches Ergebnis wie count × [method click], solange sich
 ## dazwischen nichts ändert). Für den Simulator und schnelle Klickfolgen. Gibt die gefällten
-## Bäume zurück; count <= 0 bewirkt nichts.
-func click_many(state: GameState, count: int, mods: Economy.Modifiers = null) -> float:
+## Bäume zurück; count <= 0 bewirkt nichts. [param paid] = false: Die Bäume fallen, Geld gibt es
+## erst für die Stämme beim Händler (Handholz bis zum Abholservice, M5.7 Teil 2, [HandLogs]).
+func click_many(
+	state: GameState, count: int, mods: Economy.Modifiers = null, paid: bool = true
+) -> float:
 	if count <= 0:
 		return 0.0
 	var m: Modifiers = mods if mods != null else modifiers(state)
@@ -306,7 +334,9 @@ func click_many(state: GameState, count: int, mods: Economy.Modifiers = null) ->
 	var full: float = click_trees(state, m) * count
 	var trees: float = minf(full, remaining)
 	# Am Waldrest gekappt: Geld anteilig zu den tatsächlich gefällten Bäumen.
-	var income: float = click_income(state, m) * count * (trees / full if full > 0.0 else 0.0)
+	var income: float = 0.0
+	if paid:
+		income = click_income(state, m) * count * (trees / full if full > 0.0 else 0.0)
 	# Spielende exakt bei gefällt == Ziel (keine Rundungsreste, kein Überschießen).
 	state.felled = defs.target_trees if trees >= remaining else state.felled + trees
 	state.capital += income
@@ -422,6 +452,10 @@ func buy_next_refinement(state: GameState) -> bool:
 		return false
 	state.capital -= r.cost
 	state.refinement_level += 1
+	# Werk (M5.7): neue Werksnorm/Baureihe und neue Stufe sofort melden.
+	if defs.factory.enabled:
+		Factory.refresh(defs, state)
+		factory_latch(state)
 	return true
 
 
@@ -498,3 +532,7 @@ func _apply_effects(m: Modifiers, effects: Array[Defs.EffectDef]) -> void:
 				m.click_rate_pct += fx.value
 			Defs.EFFECT_EVENT_COST_MULT:
 				m.event_cost_mult *= fx.value
+			Defs.EFFECT_CARRY_STAGE:
+				m.carry_stage = maxi(m.carry_stage, int(fx.value))
+			Defs.EFFECT_LOG_SERVICE:
+				m.log_service = true

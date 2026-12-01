@@ -25,14 +25,30 @@ uniform float dryness = 0.0;
 uniform vec4 free_park = vec4(0.0);
 uniform vec4 free_runway = vec4(0.0);
 uniform vec2 free_roads = vec2(0.0, 1.0e9);
+// Werksgelände (M5.7 Teil 3, FactoryVisual.in_site): Mitte xy, halbe Kanten zw.
+uniform vec4 free_factory = vec4(0.0);
+// Begehbare Gebäude (Playtest-Runde 2, Paket W): Grundstücke der Siedlung hinter den Gehwegen
+// (Tiefe in m) und die Grundrisse im Basislager (Mitte xy, halbe Kanten zw; Drehung cos/sin).
+uniform float free_lots = 0.0;
+uniform vec4 free_bldg[6];
+uniform vec2 free_bldg_rot[6];
 
 bool g_paved(vec2 w) {
 	if (all(lessThan(abs(w - free_park.xy), free_park.zw))
-			|| all(lessThan(abs(w - free_runway.xy), free_runway.zw))) {
+			|| all(lessThan(abs(w - free_runway.xy), free_runway.zw))
+			|| all(lessThan(abs(w - free_factory.xy), free_factory.zw))) {
 		return true;
 	}
+	for (int i = 0; i < 6; i++) {
+		vec2 d = w - free_bldg[i].xy;
+		vec2 c = free_bldg_rot[i];
+		vec2 l = vec2(d.x * c.x - d.y * c.y, d.x * c.y + d.y * c.x);
+		if (all(lessThan(abs(l), free_bldg[i].zw))) {
+			return true;
+		}
+	}
 	vec2 q = abs(w - terrain_pad.xy);
-	bool main_road = q.y < free_roads.x && q.x < terrain_pad.z;
+	bool main_road = q.y < free_roads.x + free_lots && q.x < terrain_pad.z;
 	bool cross_road = q.x < free_roads.x && w.y > free_roads.y
 		&& w.y < terrain_pad.y + terrain_pad.w;
 	return main_road || cross_road;
@@ -70,7 +86,7 @@ void vertex() {
 	s *= mix(0.5, 1.15, g_hash(wcell + 5.1));
 	s *= smoothstep(0.32, 0.5, clump);
 	float h = terrain_height(base);
-	if (h < terrain_water_level + 0.08 || h > terrain_zones.z - 150.0 || g_hash(wcell + 9.7) < 0.15
+	if (h < terrain_water_at(base + world_origin) + 0.08 || h > terrain_zones.z - 150.0 || g_hash(wcell + 9.7) < 0.15
 			|| g_paved(base + world_origin)) {
 		s = 0.0;
 	}

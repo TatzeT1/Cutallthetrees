@@ -290,6 +290,19 @@ func test_session_long_pause_emits_offline_applied() -> void:
 	assert_true(GameManager.session.wants_offline_dialog())
 
 
+func test_slow_world_rebuild_after_new_game_is_no_absence() -> void:
+	# Ein Empfänger von session_started braucht lange (Neuaufbau der Welt auf langsamem PC).
+	var stall: Callable = func(_o: Simulation.OfflineResult) -> void:
+		GameManager._last_wall -= 600.0
+	GameManager.session_started.connect(stall)
+	GameManager.start_new(false)
+	GameManager.session_started.disconnect(stall)
+	watch_signals(GameManager)
+	GameManager._process(0.0)
+	assert_signal_not_emitted(GameManager, "offline_applied")
+	assert_false(GameManager.session.wants_offline_dialog(), "kein Dialog nach neuer Partie")
+
+
 func test_save_checkpoint_roundtrip() -> void:
 	var path: String = "user://test_gm_checkpoint/slot.json"
 	GameManager.start_new(false)

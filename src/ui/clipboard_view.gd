@@ -181,9 +181,8 @@ func refresh() -> void:
 			"landmark",
 			"OVERVIEW_NEXT_LANDMARK",
 			(
-				tr(v.next_name_key)
-				+ "  ·  "
-				+ tr("HUD_TREES_TO_NEXT") % fmt.number(ceilf(v.trees_to_next))
+				tr("HUD_NEXT_LANDMARK_SHORT")
+				% [tr(v.next_name_key), fmt.number(ceilf(v.trees_to_next))]
 			)
 		)
 	_put_row(

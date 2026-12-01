@@ -40,6 +40,9 @@ var _space: float = -1.0
 var _stage_applied: float = -1.0
 var _mood_progress: float = -1.0
 var _heights: PackedFloat64Array = PackedFloat64Array()
+## Horizontfarbe des Himmels (Paket W3): Dunst vor der Fernebene und Himmel unter dem Horizont.
+var _haze: Color = Color(0.78, 0.95, 0.93)
+var _dip: float = -1.0
 
 
 ## Merkt sich die Sonne der Szene; [param environment] bekommt eine eigene Kopie der
@@ -85,6 +88,11 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	if absf(env.fog_density - density) > density * 1e-4:
 		env.fog_density = density
 	var st: float = Palette.stage_at_height(eye_height, _heights) if eye_height >= 0.0 else 0.0
+	# Kimmtiefe nur bei spürbarer Änderung (jede Änderung rechnet das Himmelslicht neu).
+	var dip: float = ViewEnvelope.horizon_dip(eye_height)
+	if _sky_mat != null and absf(dip - _dip) > maxf(_dip * 0.02, 2e-4):
+		_dip = dip
+		_sky_mat.set_shader_parameter("horizon_dip", dip)
 	if absf(space - _space) < 1e-4 and absf(st - _stage_applied) < 1e-3:
 		return
 	_space = space
@@ -106,19 +114,24 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 		return
 	var top: Color = look.sky_top.lerp(WorldMood.SMOG_COLOR, mood.haze * SKY_TOP_HAZE)
 	var horizon: Color = mood.tint_haze(look.sky_horizon)
-	# Aus der Höhe liegt der Erdrand unter der Waagerechten; dort zeigt der Himmel seine
-	# „Boden“-Farben, deshalb werden sie ebenfalls zum Weltraum überblendet.
+	# Paket W3: Unter dem (abgesenkten) Horizont zeigt der Himmel nur noch die Dunstfarbe – der
+	# Boden verschwindet vor der Fernebene in derselben Farbe, es gibt keine Kante und keinen
+	# dunklen Streifen zwischen Erdrand und Himmel mehr.
+	_haze = horizon.lerp(Palette.SPACE_HORIZON, space * 0.6)
 	_sky_mat.set_shader_parameter("sky_top", top.lerp(Palette.SPACE_TOP, space))
-	_sky_mat.set_shader_parameter("sky_horizon", horizon.lerp(Palette.SPACE_HORIZON, space * 0.6))
-	_sky_mat.set_shader_parameter("ground_horizon", horizon.lerp(Palette.SPACE_TOP, space))
-	_sky_mat.set_shader_parameter(
-		"ground_bottom", Palette.FOREST_FLOOR.lerp(Palette.SPACE_TOP, space)
-	)
+	_sky_mat.set_shader_parameter("sky_horizon", _haze)
+	_sky_mat.set_shader_parameter("ground_horizon", _haze)
+	_sky_mat.set_shader_parameter("ground_bottom", _haze.lerp(Palette.FOREST_FLOOR, 0.25))
 	_sky_mat.set_shader_parameter("space", space)
 	_sky_mat.set_shader_parameter("cloud_amount", 1.0 - Palette.cloud_amount(eye_height))
 	_sky_mat.set_shader_parameter("cloud_light", Palette.CLOUD_LIGHT)
 	_sky_mat.set_shader_parameter("cloud_shade", Palette.CLOUD_SHADE)
 	_sky_mat.set_shader_parameter("sun_color", mood.sun_color.lerp(Palette.SPACE_SUN, space))
+
+
+## Horizontfarbe des Himmels (Dunst vor der Fernebene, Paket W3).
+func haze_color() -> Color:
+	return _haze
 
 
 ## Schaltet die Sonnenschatten (nur in Bodennähe, Plan 3.4) und gleicht die Helligkeit

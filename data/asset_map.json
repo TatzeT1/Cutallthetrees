@@ -1,5 +1,5 @@
 {
-  "_doc": "Asset-Schicht (M3 Teil B): ordnet Rollen der Ego-Welt Modellen aus assets/vendor/ zu. Geladen und geprüft von src/world/asset_map.gd. mode 'textured' behält die Materialien des Pakets, Materialien mit recolor-Präfix (Laub) bekommen den Laub-Shader (Palettenfarbe x Instanzfarbe); 'baked' verschmilzt alle Flächen zu einer mit Vertex-Farben aus den Materialfarben (recolor: Material-Präfix -> Palettenfarbe, 'white' = tönbar per Instanzfarbe); 'scene' wird als ganze Szene eingehängt (Cockpitrahmen, Tiere mit 'animation'). 'sway' = Wind-Auslenkung der Spitze in m (M3 Teil C). fleeing_animals = Tiere, die am Waldrand fliehen (Rolle, Gewicht, speed_mps). height_m/width_m normieren das Modell (Ursprung bleibt am Fuß). max_triangles ist das Budget je Modell (Plan 3.4), ein GUT-Test misst nach. Seit M5.5b eigene Regenwald-Bäume (assets/models/trees/) mit near/mid/far je Art; tint 'palette' = grüne Paletten-Texel tönbar (Instanzfarbe / Mittel der leaf_tints).",
+  "_doc": "Asset-Schicht (M3 Teil B): ordnet Rollen der Ego-Welt Modellen aus assets/vendor/ zu. Geladen und geprüft von src/world/asset_map.gd. mode 'textured' behält die Materialien des Pakets, Materialien mit recolor-Präfix (Laub) bekommen den Laub-Shader (Palettenfarbe x Instanzfarbe); 'baked' verschmilzt alle Flächen zu einer mit Vertex-Farben aus den Materialfarben (recolor: Material-Präfix -> Palettenfarbe, 'white' = tönbar per Instanzfarbe); 'scene' wird als ganze Szene eingehängt (Cockpitrahmen, Tiere mit 'animation'). 'sway' = Wind-Auslenkung der Spitze in m (M3 Teil C). fleeing_animals = Tiere, die am Waldrand fliehen (Rolle, Gewicht, speed_mps). height_m/width_m normieren das Modell (Ursprung bleibt am Fuß). max_triangles ist das Budget je Modell (Plan 3.4), ein GUT-Test misst nach. Seit M5.5b eigene Regenwald-Bäume (assets/models/trees/) mit near/mid/far je Art; tint 'palette' = grüne Paletten-Texel tönbar (Instanzfarbe / Mittel der leaf_tints). Seit Paket Q (baked): 'demoss' (Palettenfarbe) färbt grüne Moos-Texel um, 'lift' (0 bis 0,8) zieht die übrigen Texel zur demoss-Farbe (ohne demoss: zu Weiß); 'unbloom' (Palettenfarbe) macht rote Blüten-Texel zu tönbarem Laub (Mittel- und Fern-Modell der Blütenbäume).",
   "version": 1,
   "palette": {
     "leaf_emerald": "#3c9c3f",
@@ -29,9 +29,9 @@
   "roles": {
     "rock_big": {"model": "res://assets/vendor/kenney_nature/stone_largeA.glb", "mode": "baked", "height_m": 0.8, "width_m": 1.5, "max_triangles": 120, "recolor": {"stone": "stone"}},
     "rock_small": {"model": "res://assets/vendor/kenney_nature/stone_smallC.glb", "mode": "baked", "height_m": 0.32, "width_m": 0.55, "max_triangles": 60, "recolor": {"stone": "stone"}},
-    "stump_a": {"model": "res://assets/models/trees/stump_fresh.glb", "mode": "baked", "height_m": 0.5, "width_m": 1.0, "max_triangles": 150},
-    "stump_b": {"model": "res://assets/models/trees/stump_old.glb", "mode": "baked", "height_m": 0.52, "width_m": 1.0, "max_triangles": 150},
-    "log": {"model": "res://assets/models/trees/log_cut.glb", "mode": "baked", "height_m": 0.91, "width_m": 7.0, "max_triangles": 210},
+    "stump_a": {"model": "res://assets/models/trees/stump_fresh.glb", "mode": "baked", "height_m": 0.5, "width_m": 1.0, "max_triangles": 150, "demoss": "stump_bark"},
+    "stump_b": {"model": "res://assets/models/trees/stump_old.glb", "mode": "baked", "height_m": 0.52, "width_m": 1.0, "max_triangles": 150, "demoss": "stump_bark", "lift": 0.4},
+    "log": {"model": "res://assets/models/trees/log_cut.glb", "mode": "baked", "height_m": 0.91, "width_m": 7.0, "max_triangles": 210, "demoss": "bark", "lift": 0.12},
     "bush": {"model": "res://assets/vendor/quaternius_nature/Bush_Common_Flowers.gltf", "mode": "textured", "height_m": 1.7, "width_m": 2.4, "sway": 0.1, "max_triangles": 1500, "recolor": {"Leaves": "white"}},
     "fern": {"model": "res://assets/vendor/quaternius_nature/Fern_1.gltf", "mode": "textured", "height_m": 1.3, "width_m": 3.2, "sway": 0.12, "max_triangles": 320, "recolor": {"Leaves": "white"}},
     "plant_big": {"model": "res://assets/vendor/quaternius_nature/Plant_1_Big.gltf", "mode": "textured", "height_m": 2.2, "width_m": 2.2, "sway": 0.1, "max_triangles": 400, "recolor": {"Leaves": "white"}},
@@ -64,12 +64,12 @@
     "extra_mech_a": {"model": "res://assets/vendor/quaternius_mechs/Stan.gltf", "yaw_deg": 180, "mode": "scene", "height_m": 14.0, "max_triangles": 6000, "animation": "Punch"},
     "extra_mech_b": {"model": "res://assets/vendor/quaternius_mechs/Mike.gltf", "yaw_deg": 180, "mode": "scene", "height_m": 12.0, "max_triangles": 6300, "animation": "Punch"},
     "palm_short": {"model": "res://assets/vendor/kenney_nature/tree_palmDetailedShort.glb", "mode": "baked", "height_m": 3.4, "width_m": 4.2, "sway": 0.18, "max_triangles": 360, "recolor": {"leafs": "white", "wood": "bark"}},
-    "vehicle_pickup": {"model": "res://assets/models/vehicles/pickup.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 3000, "animation": "Idle"},
-    "vehicle_helicopter": {"model": "res://assets/models/aircraft/helicopter.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 2000, "animation": "Idle"},
-    "vehicle_small_plane": {"model": "res://assets/models/aircraft/small_plane.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 2000},
-    "vehicle_cargo_jet": {"model": "res://assets/models/aircraft/cargo_jet.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 4200},
-    "vehicle_space_glider": {"model": "res://assets/models/spacecraft/space_glider.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 2100},
-    "vehicle_orbital_ferry": {"model": "res://assets/models/spacecraft/orbital_shuttle.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 4300},
+    "vehicle_pickup": {"model": "res://assets/models/vehicles_hero/pickup_hero.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 4300, "animation": "Idle"},
+    "vehicle_helicopter": {"model": "res://assets/models/aircraft_hero/helicopter_hero.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 2600, "animation": "Idle"},
+    "vehicle_small_plane": {"model": "res://assets/models/aircraft_hero/small_plane_hero.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 2550},
+    "vehicle_cargo_jet": {"model": "res://assets/models/aircraft_hero/cargo_jet_hero.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 5300},
+    "vehicle_space_glider": {"model": "res://assets/models/spacecraft_hero/space_glider_hero.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 2500},
+    "vehicle_orbital_ferry": {"model": "res://assets/models/spacecraft_hero/orbital_shuttle_hero.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 4800},
     "tree_emergent": {"model": "res://assets/models/trees/tree_emergent.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 16.32, "sway": 0.32, "max_triangles": 3413},
     "tree_emergent_mid": {"model": "res://assets/models/trees/tree_emergent_mid.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 16.1, "sway": 0.32, "max_triangles": 236},
     "tree_emergent_far": {"model": "res://assets/models/trees/tree_emergent_far.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 17.95, "sway": 0.32, "max_triangles": 60},
@@ -80,8 +80,8 @@
     "tree_canopy_b_mid": {"model": "res://assets/models/trees/tree_canopy_b_mid.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 13.85, "sway": 0.3, "max_triangles": 216},
     "tree_canopy_b_far": {"model": "res://assets/models/trees/tree_canopy_b_far.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 14.05, "sway": 0.3, "max_triangles": 60},
     "tree_blossom": {"model": "res://assets/models/trees/tree_blossom.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 7.32, "sway": 0.26, "max_triangles": 2386},
-    "tree_blossom_mid": {"model": "res://assets/models/trees/tree_blossom_mid.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 7.35, "sway": 0.26, "max_triangles": 219},
-    "tree_blossom_far": {"model": "res://assets/models/trees/tree_blossom_far.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 7.42, "sway": 0.26, "max_triangles": 60},
+    "tree_blossom_mid": {"model": "res://assets/models/trees/tree_blossom_mid.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 7.35, "sway": 0.26, "unbloom": "leaf_emerald", "max_triangles": 219},
+    "tree_blossom_far": {"model": "res://assets/models/trees/tree_blossom_far.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 7.42, "sway": 0.26, "unbloom": "leaf_emerald", "max_triangles": 60},
     "tree_palm": {"model": "res://assets/models/trees/tree_palm.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 8.95, "sway": 0.4, "max_triangles": 343},
     "tree_palm_mid": {"model": "res://assets/models/trees/tree_palm_mid.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 9.11, "sway": 0.4, "max_triangles": 127},
     "tree_palm_far": {"model": "res://assets/models/trees/tree_palm_far.glb", "mode": "baked", "tint": "palette", "height_m": 12.0, "width_m": 8.89, "sway": 0.4, "max_triangles": 69},
@@ -93,8 +93,30 @@
     "clump_crown_c": {"model": "res://assets/models/trees/tree_emergent_far.glb", "mode": "baked", "tint": "palette", "height_m": 1.0, "width_m": 0.78, "max_triangles": 60},
     "clump_blossom": {"model": "res://assets/models/trees/tree_blossom_far.glb", "mode": "baked", "tint": "palette", "height_m": 1.0, "width_m": 0.67, "max_triangles": 60},
     "clump_palm": {"model": "res://assets/models/trees/tree_palm_far.glb", "mode": "baked", "tint": "palette", "height_m": 1.0, "width_m": 0.82, "max_triangles": 60},
-    "vehicle_harvester": {"model": "res://assets/models/machines/harvester.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 5800, "animation": "Idle"},
-    "vehicle_bulldozer": {"model": "res://assets/models/vehicles/bulldozer.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 3500, "animation": "Idle"}
+    "jungle_karst_needle_15": {"model": "res://assets/models/nature/karst_needle_15.glb", "mode": "baked", "height_m": 15.917, "width_m": 9.93, "max_triangles": 476},
+    "jungle_karst_needle_25": {"model": "res://assets/models/nature/karst_needle_25.glb", "mode": "baked", "height_m": 26.294, "width_m": 15.32, "max_triangles": 476},
+    "jungle_karst_needle_40": {"model": "res://assets/models/nature/karst_needle_40.glb", "mode": "baked", "height_m": 42.094, "width_m": 18.48, "max_triangles": 496},
+    "jungle_rock_boulder_d": {"model": "res://assets/models/nature/rock_boulder_d.glb", "mode": "baked", "height_m": 2.38, "width_m": 2.61, "max_triangles": 400},
+    "jungle_rock_boulder_e": {"model": "res://assets/models/nature/rock_boulder_e.glb", "mode": "baked", "height_m": 2.218, "width_m": 3.21, "max_triangles": 400},
+    "jungle_rock_boulder_f": {"model": "res://assets/models/nature/rock_boulder_f.glb", "mode": "baked", "height_m": 3.492, "width_m": 4.02, "max_triangles": 400},
+    "jungle_termite_mound": {"model": "res://assets/models/nature/termite_mound.glb", "mode": "baked", "height_m": 2.725, "width_m": 2.39, "max_triangles": 338},
+    "jungle_deadwood_mushrooms": {"model": "res://assets/models/nature/deadwood_mushrooms.glb", "mode": "baked", "height_m": 0.675, "width_m": 3.24, "max_triangles": 202},
+    "jungle_moss_cushion": {"model": "res://assets/models/nature/moss_cushion.glb", "mode": "baked", "height_m": 0.52, "width_m": 2.9, "max_triangles": 272},
+    "jungle_kapok_giant": {"model": "res://assets/models/nature/kapok_giant.glb", "mode": "baked", "tint": "palette", "height_m": 54.056, "width_m": 37.86, "sway": 0.3, "max_triangles": 3001},
+    "jungle_kapok_giant_mid": {"model": "res://assets/models/nature/kapok_giant_mid.glb", "mode": "baked", "tint": "palette", "height_m": 54.052, "width_m": 36.98, "sway": 0.3, "max_triangles": 860},
+    "jungle_kapok_giant_far": {"model": "res://assets/models/nature/kapok_giant_far.glb", "mode": "baked", "tint": "palette", "height_m": 53.385, "width_m": 40.05, "sway": 0.3, "max_triangles": 112},
+    "jungle_liana_curtain_14": {"model": "res://assets/models/nature/liana_curtain_14.glb", "mode": "baked", "tint": "palette", "height_m": 14.316, "width_m": 3.73, "sway": 0.25, "max_triangles": 354},
+    "jungle_bamboo_group": {"model": "res://assets/models/nature/bamboo_group.glb", "mode": "baked", "tint": "palette", "height_m": 9.452, "width_m": 3.38, "sway": 0.25, "max_triangles": 384},
+    "jungle_toucan_branch": {"model": "res://assets/models/nature/toucan_branch.glb", "mode": "baked", "height_m": 0.69, "width_m": 1.19, "max_triangles": 315},
+    "jungle_ara_branch": {"model": "res://assets/models/nature/ara_branch.glb", "mode": "baked", "height_m": 1.07, "width_m": 1.36, "max_triangles": 305},
+    "jungle_monstera": {"model": "res://assets/models/nature/monstera_clump.glb", "mode": "baked", "height_m": 1.3, "width_m": 3.0, "sway": 0.08, "max_triangles": 294},
+    "jungle_heliconia": {"model": "res://assets/models/nature/heliconia.glb", "mode": "baked", "height_m": 1.8, "width_m": 2.3, "sway": 0.1, "max_triangles": 228},
+    "jungle_banana": {"model": "res://assets/models/nature/banana_plant.glb", "mode": "baked", "height_m": 3.4, "width_m": 4.0, "sway": 0.15, "max_triangles": 269},
+    "jungle_boulder_small": {"model": "res://assets/models/nature/rock_boulder_c.glb", "mode": "baked", "height_m": 1.0, "width_m": 1.6, "max_triangles": 320},
+    "jungle_pebble_stone": {"model": "res://assets/models/nature/rock_boulder_a.glb", "mode": "baked", "height_m": 0.36, "width_m": 0.55, "max_triangles": 80},
+    "vehicle_harvester": {"model": "res://assets/models/vehicles_hero/harvester_hero.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 6000, "animation": "Idle"},
+    "vehicle_bulldozer": {"model": "res://assets/models/vehicles_hero/bulldozer_hero.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 4100, "animation": "Idle"},
+    "player_character": {"model": "res://assets/models/character/player.glb", "yaw_deg": 0, "mode": "scene", "max_triangles": 9000, "animation": "sit_drive"}
   },
   "tree_variants": [
     {"id": "emergent", "near": "tree_emergent", "mid": "tree_emergent_mid", "far": "tree_emergent_far", "weight": 1.0, "stretch": [1.85, 2.0], "trunk": 2.5, "class": "emergent"},
@@ -109,12 +131,11 @@
   "stumps": ["stump_a", "stump_b"],
   "undergrowth": [
     {"role": "fern", "weight": 0.45},
-    {"role": "plant_big", "weight": 0.3},
-    {"role": "bush", "weight": 0.13},
-    {"role": "flower", "weight": 0.12},
-    {"role": "palm_short", "weight": 0.14}
+    {"role": "jungle_monstera", "weight": 0.3},
+    {"role": "jungle_banana", "weight": 0.13},
+    {"role": "jungle_heliconia", "weight": 0.26}
   ],
-  "rocks": ["rock_big", "rock_small"],
+  "rocks": ["jungle_boulder_small", "jungle_pebble_stone"],
   "fleeing_animals": [
     {"role": "animal_deer", "weight": 0.45, "speed_mps": 7.5},
     {"role": "animal_fox", "weight": 0.35, "speed_mps": 6.0},
@@ -146,59 +167,70 @@
     {
       "tool": "toothpick",
       "model": "res://assets/models/tools/ladder/toothpick.glb",
-      "motion": "poke"
+      "motion": "poke",
+      "grip": {"pose": "pinch", "curl": 45, "thumb": -10, "roll": 30, "slide": -0.05, "scale": 1.6}
     },
     {
       "tool": "craft_scissors",
       "model": "res://assets/models/tools/ladder/craft_scissors.glb",
-      "motion": "snip"
+      "motion": "snip",
+      "grip": {"pose": "fist", "curl": 40, "roll": 90, "thumb": -30}
     },
     {
       "tool": "pocket_knife",
       "model": "res://assets/models/tools/ladder/pocket_knife.glb",
-      "motion": "stab"
+      "motion": "stab",
+      "grip": {"pose": "fist", "curl": 40, "thumb": -30}
     },
     {
       "tool": "bread_knife",
       "model": "res://assets/models/tools/ladder/bread_knife.glb",
-      "motion": "slice"
+      "motion": "slice",
+      "grip": {"pose": "fist", "curl": 40, "thumb": -30}
     },
     {
       "tool": "pruning_shears",
       "model": "res://assets/models/tools/ladder/pruning_shears.glb",
-      "motion": "clip"
+      "motion": "clip",
+      "grip": {"pose": "fist", "curl": 40, "thumb": -30}
     },
     {
       "tool": "handsaw",
       "model": "res://assets/models/tools/ladder/handsaw.glb",
-      "motion": "saw_stroke"
+      "motion": "saw_stroke",
+      "grip": {"pose": "fist", "curl": 40, "thumb": -30}
     },
     {
       "tool": "hatchet",
       "model": "res://assets/models/tools/ladder/hatchet.glb",
-      "motion": "chop"
+      "motion": "chop",
+      "grip": {"pose": "fist", "curl": 40, "roll": 90, "thumb": -30}
     },
     {
       "tool": "rusty_axe",
       "model": "res://assets/models/tools/axe_basic.glb",
       "motion": "axe",
+      "grip": {"pose": "fist", "curl": 40, "slide": 0.12, "roll": 90, "thumb": -30},
       "tint": "rust",
       "wobble": true
     },
     {
       "tool": "axe",
       "model": "res://assets/models/tools/axe_steel.glb",
-      "motion": "axe"
+      "motion": "axe",
+      "grip": {"pose": "fist", "curl": 40, "slide": 0.12, "roll": 90, "thumb": -30}
     },
     {
       "tool": "splitting_axe",
       "model": "res://assets/models/tools/ladder/splitting_axe.glb",
-      "motion": "heavy"
+      "motion": "heavy",
+      "grip": {"pose": "fist", "curl": 40, "roll": 90, "thumb": -30}
     },
     {
       "tool": "chainsaw",
       "model": "res://assets/models/tools/ladder/chainsaw.glb",
       "motion": "motor",
+      "grip": {"pose": "fist", "curl": 40, "thumb": -30, "roll": 15},
       "actions": {
         "idle": "idle_running",
         "strike": "strike",

@@ -97,6 +97,12 @@ var _ground: MeshInstance3D
 var _clipmap: TerrainClipmap
 var _water: WaterSurface
 var _grass: GrassField
+## Gischt und Nebel am Fuß der Wasserfälle (Paket Q, H5).
+var _mist: WaterfallMist
+## Nebenfluss mit Wasserfall-Set (Paket W2).
+var _jungle_water: JungleWater
+## Dschungel-Deko: Karstnadeln, Felsen, Riesenbäume, Lianen, Tiere (Paket W2).
+var _jungle_props: JunglePropsView
 var _built: bool = false
 
 
@@ -184,6 +190,9 @@ func build(
 	conc = p_conc if p_conc != null else default_concession()
 	pattern = ClearingPattern.shared(seed_value, conc.pattern_target())
 	terrain = Terrain.shared(seed_value)
+	# Wasserfälle und Sperrflächen vor den Worker-Threads berechnen (statische Zwischenspeicher).
+	Waterfalls.of(terrain)
+	SiteKeepout.boxes()
 	cells = make_cells(map, seed_value, conc)
 	origin = p_origin if p_origin != null else WorldOrigin.new()
 	hand = p_hand if p_hand != null else HandFelled.new()
@@ -350,6 +359,9 @@ func follow_view(eye: Vector3, far: float, height: float) -> void:
 	_clipmap.follow(eye)
 	_water.follow(eye, far, height, origin)
 	_grass.follow(eye, height, origin)
+	_mist.follow(origin)
+	_jungle_water.follow(origin)
+	_jungle_props.follow(eye, origin, get_process_delta_time())
 	_cam_wx = origin.world_x(eye)
 	_cam_wz = origin.world_z(eye)
 	streamer.follow(eye, height)
@@ -399,6 +411,14 @@ func ground_material() -> ShaderMaterial:
 	return _ground_mat
 
 
+## Dunst vor der Fernebene (Paket W3): Anfang/Ende (m) und Horizontfarbe des Himmels.
+func set_haze(range_m: Vector2, color: Color) -> void:
+	if _ground_mat == null:
+		return
+	_ground_mat.set_shader_parameter("far_haze", range_m)
+	_ground_mat.set_shader_parameter("haze_color", color)
+
+
 ## Welt-Feedback ([WorldMood]): Bodenzustand und -farben der Rodung.
 func set_mood(mood: WorldMood) -> void:
 	if _ground_mat == null or mood == null:
@@ -407,6 +427,8 @@ func set_mood(mood: WorldMood) -> void:
 	_ground_mat.set_shader_parameter("ground_fresh", mood.ground_fresh)
 	_ground_mat.set_shader_parameter("ground_old", mood.ground_old)
 	_water.set_mood(mood)
+	if _jungle_water.water_material() != null:
+		_jungle_water.water_material().set_shader_parameter("mud", mood.ground_state)
 	_grass.set_mood(mood)
 
 
@@ -426,6 +448,18 @@ func water() -> WaterSurface:
 
 func grass() -> GrassField:
 	return _grass
+
+
+func mist() -> WaterfallMist:
+	return _mist
+
+
+func jungle_water() -> JungleWater:
+	return _jungle_water
+
+
+func jungle_props() -> JunglePropsView:
+	return _jungle_props
 
 
 ## Fern-LOD an/aus (Benchmark „ohne LOD“: alle Einzelbäume als Mittel-Modell, alle Kacheln
@@ -475,6 +509,8 @@ func _apply_felled() -> void:
 		return
 	var f_eff: float = felled_eff()
 	streamer.set_felled_eff(f_eff, fall_window, fall_rate)
+	if _jungle_props != null:
+		_jungle_props.set_felled_eff(streamer.felled_eff)
 	streamer.front_eff = conc.phase(felled_trees) + cells.start_trees
 	streamer.set_plant_c(felled_trees)
 	var start: float = cells.start_trees
@@ -795,8 +831,14 @@ func _build_ground() -> void:
 	_ground_mat.set_shader_parameter("toon_rim", Palette.GROUND_TOON_RIM)
 	_ground_mat.set_shader_parameter("col_shore", Palette.SHORE)
 	_ground_mat.set_shader_parameter("clip_half_cells", TerrainClipmap.CELLS * 0.5)
+	_ground_mat.set_shader_parameter(
+		"clip_morph", Vector2(ClipmapMorph.MORPH_FROM, ClipmapMorph.MORPH_TO)
+	)
 	_ground_mat.set_shader_parameter("ground_luma", load(TerrainLook.LUMA_PATH) as Texture2D)
 	TerrainLook.apply(_ground_mat, terrain)
+	var falls: Dictionary = Waterfalls.shader_params(Waterfalls.of(terrain))
+	for key: String in falls.keys():
+		_ground_mat.set_shader_parameter(key, falls[key])
 	ground.material_override = _ground_mat
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
@@ -811,6 +853,18 @@ func _build_ground() -> void:
 	_grass = GrassField.new()
 	add_child(_grass)
 	_grass.build(terrain)
+	_mist = WaterfallMist.new()
+	add_child(_mist)
+	_mist.build(terrain, origin)
+	_jungle_water = JungleWater.new()
+	add_child(_jungle_water)
+	_jungle_water.build(terrain, origin)
+	_jungle_props = JunglePropsView.new()
+	add_child(_jungle_props)
+	_jungle_props.build(
+		cells.jungle if cells.jungle != null else JungleProps.new(), cells, map, origin
+	)
+	_jungle_props.set_felled_eff(streamer.felled_eff)
 
 
 ## Kreisscheibe mit Radius 1 in der Ebene y = 0 (Normale +Y): Mittelpunkt, dann

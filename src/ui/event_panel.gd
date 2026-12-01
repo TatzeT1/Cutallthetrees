@@ -10,6 +10,8 @@ extends Control
 ## Liest den Zustand über [method GameSession.events]; Aktionen über den GameManager.
 
 const PANEL_WIDTH: float = 360.0
+## Abstand der Karten zum rechten Bildrand (px).
+const MARGIN_RIGHT: float = 14.0
 const ICON_INSPECTOR: Texture2D = preload("res://assets/icons/inspector.svg")
 const ICON_RESISTANCE: Texture2D = preload("res://assets/icons/resistance.svg")
 const ICON_CLOCK: Texture2D = preload("res://assets/icons/clock.svg")
@@ -72,9 +74,18 @@ func _notification(what: int) -> void:
 		refresh()
 
 
-## Ereignis-Karten rechts unter der Stamm-Leiste (Cartoon-HUD, M5.5 Teil 5).
+## Ereignis-Karten rechts unter der Stamm-Leiste (Cartoon-HUD, M5.5 Teil 5). Rechts bündig
+## nach der tatsächlichen Breite (Paket Q, H2: Zeilen ohne Umbruch dehnten die Karte über
+## [constant PANEL_WIDTH], Text und Kauf-Knopf ragten dann rechts aus dem Bild).
 func _place_box() -> void:
-	_box.position = Vector2(size.x - PANEL_WIDTH - 14.0, 128.0)
+	var w: float = maxf(PANEL_WIDTH, _box.get_combined_minimum_size().x)
+	_box.size = Vector2(w, 0.0)
+	_box.position = Vector2(size.x - w - MARGIN_RIGHT, 128.0)
+
+
+## Rechteck der Karten in Panel-Koordinaten (Tests: liegt ganz im Bild).
+func cards_rect() -> Rect2:
+	return Rect2(_box.position, _box.size)
 
 
 ## Karten aus dem aktuellen Zustand setzen.
@@ -131,6 +142,7 @@ func refresh() -> void:
 		_pay_button.disabled = not e.resistance_affordable
 		_pay_note.visible = not e.resistance_affordable
 		_pay_note.text = tr("EVENT_RESISTANCE_SHORT")
+	_place_box()
 
 
 ## Button „Bestechen“ (Tests).
@@ -228,6 +240,7 @@ func _title_row(parent: Container, icon: Texture2D, color: Color) -> Label:
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(tex)
 	var title: Label = ToonTheme.label(18, color, true)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(title)
 	parent.add_child(row)
 	return title
@@ -238,7 +251,7 @@ func _bar(fill: Color) -> ProgressBar:
 	bar.max_value = 1.0
 	bar.step = 0.0
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 12)
+	bar.custom_minimum_size = Vector2(60, 12)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -279,12 +292,14 @@ func _build_inspector() -> void:
 	clock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	clock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(clock)
-	_inspector_left = ToonTheme.label(14, ToonTheme.COLOR_MUTED)
+	_inspector_left = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true)
+	_inspector_left.size_flags_stretch_ratio = 2.2
 	row.add_child(_inspector_left)
 	_inspector_bar = _bar(ToonTheme.COLOR_ACCENT)
 	row.add_child(_inspector_bar)
 	v.add_child(row)
 	_bribe_button = ToonTheme.buy_button(200.0)
+	ToonTheme.wrap_button(_bribe_button)
 	_bribe_button.name = "BribeButton"
 	_bribe_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bribe_button.pressed.connect(_on_bribe)
@@ -318,12 +333,14 @@ func _build_resistance() -> void:
 	clock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	clock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_expire_row.add_child(clock)
-	_expire_label = ToonTheme.label(14, ToonTheme.COLOR_MUTED)
+	_expire_label = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true)
+	_expire_label.size_flags_stretch_ratio = 2.2
 	_expire_row.add_child(_expire_label)
 	_expire_bar = _bar(Color(1.0, 0.6, 0.5))
 	_expire_row.add_child(_expire_bar)
 	v.add_child(_expire_row)
 	_pay_button = ToonTheme.buy_button(200.0)
+	ToonTheme.wrap_button(_pay_button)
 	_pay_button.name = "PayButton"
 	_pay_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pay_button.pressed.connect(_on_pay)

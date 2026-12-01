@@ -31,6 +31,10 @@ var notch_key: int = -1
 ## Eigene Zähler (Endstatistik „Mitarbeiter“): Schläge mit Ziel und von Hand gefällte Bäume.
 var strikes: int = 0
 var felled: float = 0.0
+## Handholz (M5.7 Teil 2, [HandLogs]): Stämme auf der Trage bzw. dem Handkarren und auf der
+## Pritsche des eigenen Pick-ups (Codes aus [method HandLogs.code]).
+var logs: PackedInt32Array = []
+var truck_logs: PackedInt32Array = []
 
 
 static func create(p_id: String) -> PlayerState:
@@ -59,6 +63,10 @@ func to_dict() -> Dictionary:
 		"strikes": strikes,
 		"felled": felled,
 	}
+	if not logs.is_empty():
+		d["logs"] = Array(logs)
+	if not truck_logs.is_empty():
+		d["truck"] = Array(truck_logs)
 	if notch_key != -1 and notch > 0.0:
 		d["notch"] = [ForestCells.key_gx(notch_key), ForestCells.key_gz(notch_key), notch]
 	elif notch > 0.0:
@@ -80,6 +88,8 @@ static func from_dict(p_id: String, d: Variant) -> PlayerState:
 	p.vehicle = GameState._str(dict.get("vehicle", ""))
 	p.strikes = GameState._int(dict, "strikes", 0)
 	p.felled = GameState._num(dict, "felled")
+	p.logs = HandLogs.codes_from(dict.get("logs", []), DefsFactory.MAX_CARRY)
+	p.truck_logs = HandLogs.codes_from(dict.get("truck", []), DefsFactory.MAX_CARRY)
 	var nv: PackedFloat64Array = HandFelled.numbers(dict.get("notch", null), 3)
 	if not nv.is_empty():
 		p.notch_key = ForestCells.cell_key(int(nv[0]), int(nv[1]))

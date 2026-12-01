@@ -122,6 +122,40 @@ func test_recommended_focus_and_card() -> void:
 	assert_string_contains(texts, fmt.money(view.node_status("p1").cost))
 
 
+## Paket Q (M5): Weit fortgeschritten sind die Pfad-Schilder links aus dem Bild. Statt
+## angeschnittener Schilder steht dann die feste Leiste am Rand, keine Knoten stecken halb
+## darunter, und ein Klick in die Leiste kauft nichts.
+func test_rail_replaces_cut_signs_and_clears_its_edge() -> void:
+	var st: GameState = _state()
+	for p: String in ["p1", "p2", "p3", "p4", "p5", "p6", "p7"]:
+		st.bought[p] = 40
+	st.felled = 2.0e9
+	st.capital = 1.0e15
+	view.size = Vector2(1280, 720)
+	view.set_open(true)
+	assert_true(view.rail_active(), "Schilder wären angeschnitten: Leiste aktiv")
+	assert_eq(view.nodes_cut_by_rail(), PackedStringArray(), "kein Knoten halb unter der Leiste")
+	watch_signals(GameManager)
+	for y: float in [150.0, 300.0, 450.0, 600.0]:
+		var at: Vector2 = Vector2(SkillTreeRail.WIDTH * 0.5, y)
+		view._gui_input(_click(at, true))
+		view._gui_input(_click(at, false))
+	assert_signal_not_emitted(GameManager, "purchased", "Klick in die Leiste kauft nichts")
+	view.set_open(false)
+	GameManager.stop()
+	GameManager.start_new(false)
+	view.set_open(true)
+	assert_false(view.rail_active(), "am Anfang stehen die Schilder ganz im Bild")
+
+
+func _click(at: Vector2, pressed: bool) -> InputEventMouseButton:
+	var ev: InputEventMouseButton = InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.position = at
+	ev.pressed = pressed
+	return ev
+
+
 func test_buy_mode_buttons() -> void:
 	_state().capital = 1.0e6
 	view.set_open(true)

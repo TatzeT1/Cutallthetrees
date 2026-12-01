@@ -20,7 +20,8 @@ var tree: ForestCells.TreeInfo = null
 var _pivot: Node3D = null
 var _notch: MeshInstance3D = null
 var _axis: Vector3 = Vector3.RIGHT
-var _notch_mesh: ArrayMesh = null
+var _tree_mesh: Mesh = null
+var _tree_basis: Basis = Basis.IDENTITY
 
 
 func _init() -> void:
@@ -92,28 +93,26 @@ func _hold(t: ForestCells.TreeInfo) -> void:
 	_pivot = Node3D.new()
 	_pivot.name = "Held"
 	_pivot.position = streamer.local_of(t)
+	_tree_mesh = streamer.near_mesh_of(t)
+	_tree_basis = streamer.tree_basis(t)
 	var mmi: MultiMeshInstance3D = FellingEffects.tree_instance(
-		streamer.near_mesh_of(t), streamer.leaf_tint(t), streamer.tree_basis(t)
+		_tree_mesh, streamer.leaf_tint(t), _tree_basis
 	)
 	_pivot.add_child(mmi)
-	if _notch_mesh == null:
-		_notch_mesh = CrewProps.notch_mesh()
 	_notch = MeshInstance3D.new()
-	_notch.mesh = _notch_mesh
-	_notch.material_override = ToonMesh.material()
+	_notch.name = "Notch"
+	_notch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_notch.visible = false
 	_pivot.add_child(_notch)
 	add_child(_pivot)
 
 
 func _update_notch(toward: Vector3) -> void:
-	var s: float = tree.scale
-	# Etwas größer als der Rechen-Radius: Das Nah-Modell ist am Fuß dicker (gut sichtbar).
-	var r: float = tree.trunk_radius() * NOTCH_SCALE
+	# V-Kerbe auf der sichtbaren Rinde des Nah-Modells ([NotchShape]), Seite des Treffers.
 	_notch.visible = chop.progress > 0.01
-	var yaw: float = atan2(toward.x, toward.z)
-	var depth: float = lerpf(0.25, 1.0, chop.progress)
-	_notch.transform = Transform3D(
-		Basis(Vector3.UP, yaw).scaled(Vector3(r * 1.5, r * 1.2 * depth + 0.1, r * depth)),
-		toward * r * 0.4 + Vector3.UP * NOTCH_HEIGHT * s
+	if not _notch.visible:
+		return
+	var fallback: float = tree.trunk_radius() * NOTCH_SCALE
+	_notch.mesh = NotchShape.build(
+		_tree_mesh, _tree_basis, toward, NOTCH_HEIGHT * tree.scale, chop.progress, fallback
 	)

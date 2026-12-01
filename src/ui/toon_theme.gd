@@ -162,6 +162,12 @@ static func buy_button(min_width: float, bg: Color = COLOR_SUN) -> Button:
 	return b
 
 
+## Langer Knopftext bricht um, statt den Knopf (und seine Karte) zu verbreitern (Paket Q, H2).
+static func wrap_button(b: Button) -> void:
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size.x = minf(b.custom_minimum_size.x, 120.0)
+
+
 ## Knopf-Stil: Füllung [param bg], Kontur, harter Schatten; gedrückt rutscht er nach unten.
 static func style_button(b: Button, bg: Color = COLOR_SUN) -> void:
 	MenuStyle.style_button(b, bg)

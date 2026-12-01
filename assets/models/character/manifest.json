@@ -1,0 +1,691 @@
+{
+ "generated_by": "scripts/blender/character_kit.py",
+ "license": "CC0",
+ "model": "player.glb",
+ "coordinates": "Blender-Koordinaten (Z oben, Blick +Y, rechts +X); in Godot: (x, z, -y).",
+ "height_m": {
+  "body": 1.795,
+  "with_helmet": 1.862
+ },
+ "origin": "Boden, Mitte zwischen den Fuessen",
+ "fps": 24,
+ "root_motion": false,
+ "skeleton": {
+  "armature": "player",
+  "bones": [
+   {
+    "name": "root",
+    "parent": null,
+    "head": [
+     0,
+     0,
+     0
+    ],
+    "tail": [
+     0,
+     0.2,
+     0
+    ]
+   },
+   {
+    "name": "hips",
+    "parent": "root",
+    "head": [
+     0,
+     0,
+     0.95
+    ],
+    "tail": [
+     0,
+     0,
+     1.06
+    ]
+   },
+   {
+    "name": "spine",
+    "parent": "hips",
+    "head": [
+     0,
+     0,
+     1.06
+    ],
+    "tail": [
+     0,
+     0,
+     1.26
+    ]
+   },
+   {
+    "name": "chest",
+    "parent": "spine",
+    "head": [
+     0,
+     0,
+     1.26
+    ],
+    "tail": [
+     0,
+     0,
+     1.47
+    ]
+   },
+   {
+    "name": "neck",
+    "parent": "chest",
+    "head": [
+     0,
+     0,
+     1.47
+    ],
+    "tail": [
+     0,
+     0.01,
+     1.56
+    ]
+   },
+   {
+    "name": "head",
+    "parent": "neck",
+    "head": [
+     0,
+     0.01,
+     1.56
+    ],
+    "tail": [
+     0,
+     0.01,
+     1.78
+    ]
+   },
+   {
+    "name": "upperarm_r",
+    "parent": "chest",
+    "head": [
+     0.2,
+     -0.01,
+     1.42
+    ],
+    "tail": [
+     0.235,
+     -0.01,
+     1.15
+    ]
+   },
+   {
+    "name": "forearm_r",
+    "parent": "upperarm_r",
+    "head": [
+     0.235,
+     -0.01,
+     1.15
+    ],
+    "tail": [
+     0.25,
+     0.0,
+     0.91
+    ]
+   },
+   {
+    "name": "wrist_r",
+    "parent": "forearm_r",
+    "head": [
+     0.25,
+     0.0,
+     0.91
+    ],
+    "tail": [
+     0.25,
+     0.01,
+     0.8
+    ]
+   },
+   {
+    "name": "thigh_r",
+    "parent": "hips",
+    "head": [
+     0.1,
+     0.0,
+     0.93
+    ],
+    "tail": [
+     0.1,
+     0.01,
+     0.51
+    ]
+   },
+   {
+    "name": "shin_r",
+    "parent": "thigh_r",
+    "head": [
+     0.1,
+     0.01,
+     0.51
+    ],
+    "tail": [
+     0.1,
+     -0.01,
+     0.1
+    ]
+   },
+   {
+    "name": "foot_r",
+    "parent": "shin_r",
+    "head": [
+     0.1,
+     -0.01,
+     0.1
+    ],
+    "tail": [
+     0.1,
+     0.15,
+     0.03
+    ]
+   },
+   {
+    "name": "upperarm_l",
+    "parent": "chest",
+    "head": [
+     -0.2,
+     -0.01,
+     1.42
+    ],
+    "tail": [
+     -0.235,
+     -0.01,
+     1.15
+    ]
+   },
+   {
+    "name": "forearm_l",
+    "parent": "upperarm_l",
+    "head": [
+     -0.235,
+     -0.01,
+     1.15
+    ],
+    "tail": [
+     -0.25,
+     0.0,
+     0.91
+    ]
+   },
+   {
+    "name": "wrist_l",
+    "parent": "forearm_l",
+    "head": [
+     -0.25,
+     0.0,
+     0.91
+    ],
+    "tail": [
+     -0.25,
+     0.01,
+     0.8
+    ]
+   },
+   {
+    "name": "thigh_l",
+    "parent": "hips",
+    "head": [
+     -0.1,
+     0.0,
+     0.93
+    ],
+    "tail": [
+     -0.1,
+     0.01,
+     0.51
+    ]
+   },
+   {
+    "name": "shin_l",
+    "parent": "thigh_l",
+    "head": [
+     -0.1,
+     0.01,
+     0.51
+    ],
+    "tail": [
+     -0.1,
+     -0.01,
+     0.1
+    ]
+   },
+   {
+    "name": "foot_l",
+    "parent": "shin_l",
+    "head": [
+     -0.1,
+     -0.01,
+     0.1
+    ],
+    "tail": [
+     -0.1,
+     0.15,
+     0.03
+    ]
+   }
+  ],
+  "skinning": "starr je Koerperteil, an Ellbogen/Knien/Taille/Hals weich ueberblendet (max. 2 Bones)"
+ },
+ "outfits": {
+  "day_laborer": {
+   "name_de": "Tagelöhner",
+   "name_en": "Day Laborer",
+   "mesh": "outfit_day_laborer",
+   "tris": 1834,
+   "budget": 5000,
+   "ok": true,
+   "size_xyz": [
+    0.57,
+    0.31,
+    1.83
+   ],
+   "min_xyz": [
+    -0.29,
+    -0.12,
+    -0.0
+   ],
+   "max_xyz": [
+    0.29,
+    0.19,
+    1.83
+   ],
+   "description": "Gummistiefel, Unterhemd, geflickte Jeans, Bartstoppeln. Kein Helm (Kostenstelle offen)."
+  },
+  "foreman": {
+   "name_de": "Vorarbeiter",
+   "name_en": "Foreman",
+   "mesh": "outfit_foreman",
+   "tris": 2286,
+   "budget": 5000,
+   "ok": true,
+   "size_xyz": [
+    0.57,
+    0.36,
+    1.87
+   ],
+   "min_xyz": [
+    -0.29,
+    -0.15,
+    -0.0
+   ],
+   "max_xyz": [
+    0.29,
+    0.21,
+    1.87
+   ],
+   "description": "Warnweste mit Reflexstreifen, gelber Helm, Arbeitshandschuhe, Knieschoner, Schnurrbart."
+  },
+  "area_manager": {
+   "name_de": "Bereichsleiter",
+   "name_en": "Area Manager",
+   "mesh": "outfit_area_manager",
+   "tris": 2214,
+   "budget": 5000,
+   "ok": true,
+   "size_xyz": [
+    0.57,
+    0.36,
+    1.87
+   ],
+   "min_xyz": [
+    -0.29,
+    -0.15,
+    -0.0
+   ],
+   "max_xyz": [
+    0.29,
+    0.21,
+    1.87
+   ],
+   "description": "Hellblaues Hemd, rote Krawatte im offenen V der Warnweste, weißer Helm, Chinos, Halbschuhe."
+  },
+  "board_member": {
+   "name_de": "Vorstand",
+   "name_en": "Board Member",
+   "mesh": "outfit_board_member",
+   "tris": 2402,
+   "budget": 5000,
+   "ok": true,
+   "size_xyz": [
+    0.57,
+    0.37,
+    1.87
+   ],
+   "min_xyz": [
+    -0.29,
+    -0.15,
+    -0.0
+   ],
+   "max_xyz": [
+    0.29,
+    0.21,
+    1.87
+   ],
+   "description": "Dunkler Anzug mit Goldknöpfen und Einstecktuch, weißer Helm mit Goldrand, Siegelring, Golduhr."
+  }
+ },
+ "outfit_order": [
+  "day_laborer",
+  "foreman",
+  "area_manager",
+  "board_member"
+ ],
+ "outfit_usage": "Alle vier Meshes haengen am selben Skelett; genau eines sichtbar schalten.",
+ "empties": {
+  "hand_r": {
+   "bone": "wrist_r",
+   "pos": [
+    0.25,
+    0.012,
+    0.845
+   ],
+   "info": "Werkzeug rechte Hand (Faustmitte; +Y = Arbeitsende, +Z = Daumen)"
+  },
+  "hand_l": {
+   "bone": "wrist_l",
+   "pos": [
+    -0.25,
+    0.012,
+    0.845
+   ],
+   "info": "Werkzeug/zweiter Griff linke Hand (wie hand_r)"
+  },
+  "back": {
+   "bone": "chest",
+   "pos": [
+    0.0,
+    0.0,
+    1.47
+   ],
+   "info": "Trage (yard/back_carrier.glb, Ursprung = Schulterpunkt), +Y = Blickrichtung"
+  },
+  "eyes": {
+   "bone": "head",
+   "pos": [
+    0.0,
+    0.1,
+    1.68
+   ],
+   "info": "Augenhoehe/Kamera-Ziel (Ego-Kamera, Third-Person-Blickpunkt)"
+  }
+ },
+ "tool_hints": {
+  "chop_overhead": {
+   "hand_r": "tools/axe_basic.glb, tools/axe_steel.glb, tools/ladder/hatchet.glb, tools/ladder/splitting_axe.glb"
+  },
+  "chop_side": {
+   "hand_r": "Aexte wie oben"
+  },
+  "saw_hold": {
+   "hand_r": "tools/chainsaw.glb, tools/ladder/chainsaw.glb"
+  },
+  "carry_logs": {
+   "back": "yard/back_carrier.glb"
+  },
+  "push_cart": {
+   "between_hands": "yard/hand_cart.glb (Empty handle auf anchors.push_cart_hands)"
+  },
+  "small_tools": {
+   "hand_r": "tools/ladder/* (toothpick, pocket_knife, ... ) mit idle/chop_side"
+  }
+ },
+ "actions": {
+  "idle": {
+   "frames": [
+    1,
+    49
+   ],
+   "seconds": 2.0,
+   "loop": true,
+   "info": "Stehen, Atmen, Kopf schaut sich leicht um."
+  },
+  "walk": {
+   "frames": [
+    1,
+    25
+   ],
+   "seconds": 1.0,
+   "loop": true,
+   "info": "Gehen auf der Stelle; Schrittlaenge ca. 0,7 m.",
+   "speed_mps": 1.4
+  },
+  "run": {
+   "frames": [
+    1,
+    17
+   ],
+   "seconds": 0.667,
+   "loop": true,
+   "info": "Laufen auf der Stelle, Oberkoerper vorgeneigt.",
+   "speed_mps": 3.8
+  },
+  "jump": {
+   "frames": [
+    1,
+    29
+   ],
+   "seconds": 1.167,
+   "loop": false,
+   "info": "Absprung bei Frame 11, Scheitel 17, Landung 23. Hoehe setzt der Spielcode.",
+   "takeoff_frame": 11,
+   "land_frame": 23
+  },
+  "chop_overhead": {
+   "frames": [
+    1,
+    37
+   ],
+   "seconds": 1.5,
+   "loop": true,
+   "info": "Beidhaendiger Hieb von oben (Axt in hand_r, linke Hand fuehrt). Treffer bei Frame 21.",
+   "hit_frame": 21
+  },
+  "chop_side": {
+   "frames": [
+    1,
+    33
+   ],
+   "seconds": 1.333,
+   "loop": true,
+   "info": "Waagrechter Hieb von rechts nach links (Axt in hand_r). Treffer bei Frame 17.",
+   "hit_frame": 17
+  },
+  "saw_hold": {
+   "frames": [
+    1,
+    25
+   ],
+   "seconds": 1.0,
+   "loop": true,
+   "info": "Motorsaege auf Hueftehoehe, hinterer Griff in hand_r, vorderer bei hand_l; leichtes Vibrieren."
+  },
+  "carry_logs": {
+   "frames": [
+    1,
+    29
+   ],
+   "seconds": 1.167,
+   "loop": true,
+   "info": "Gehen mit der Trage (back_carrier am Empty back); Haende an den Schulterriemen.",
+   "speed_mps": 1.1
+  },
+  "push_cart": {
+   "frames": [
+    1,
+    25
+   ],
+   "seconds": 1.0,
+   "loop": true,
+   "info": "Schieben, vorgebeugt, Haende am Querholm (siehe anchors.push_cart_hands).",
+   "speed_mps": 1.2
+  },
+  "enter_vehicle": {
+   "frames": [
+    1,
+    40
+   ],
+   "seconds": 1.625,
+   "loop": false,
+   "info": "Einsteigen: Griff, Tritt, Hochziehen, Eindrehen; endet exakt in der sit_drive-Pose. Der Spielcode schiebt den Ursprung waehrend des Clips von der Tuer zum Sitz (anchors.seat_hips). Aussteigen = rueckwaerts."
+  },
+  "climb_ladder": {
+   "frames": [
+    1,
+    33
+   ],
+   "seconds": 1.333,
+   "loop": true,
+   "info": "Leiter hoch, diagonal Hand/Fuss im Wechsel; Leiter ca. 0,35 m vor dem Ursprung.",
+   "rise_per_cycle_m": 0.6
+  },
+  "climb_stairs": {
+   "frames": [
+    1,
+    29
+   ],
+   "seconds": 1.167,
+   "loop": true,
+   "info": "Treppe hoch, Stufenhoehe ca. 0,18 m.",
+   "rise_per_cycle_m": 0.36,
+   "forward_per_cycle_m": 0.56
+  },
+  "sit_drive": {
+   "frames": [
+    1,
+    49
+   ],
+   "seconds": 2.0,
+   "loop": true,
+   "info": "Sitzen am Lenkrad mit leichtem Lenken."
+  }
+ },
+ "anchors": {
+  "seat_hips": {
+   "value": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "info": "Hueftgelenk-Mitte in sit_drive (H-Punkt): Ursprung so setzen, dass dieser Punkt auf dem Sitz-H-Punkt des Fahrzeugs liegt; Sitzflaeche ca. 0,08 m darunter."
+  },
+  "drive_hands": {
+   "value": {
+    "hand_r": [
+     0.076,
+     0.458,
+     0.816
+    ],
+    "hand_l": [
+     -0.076,
+     0.458,
+     0.816
+    ]
+   },
+   "info": "Haende am Lenkrad in sit_drive (Frame 1)."
+  },
+  "push_cart_hands": {
+   "value": {
+    "hand_r": [
+     0.196,
+     0.529,
+     1.032
+    ],
+    "hand_l": [
+     -0.196,
+     0.529,
+     1.032
+    ]
+   },
+   "info": "Haende am Schiebegriff (push_cart, Frame 1); yard/hand_cart: Empty handle."
+  },
+  "carry_back": {
+   "value": {
+    "back": [
+     0.0,
+     0.085,
+     1.458
+    ]
+   },
+   "info": "Lage des Empties back beim Tragen (carry_logs, Frame 1)."
+  },
+  "ladder_hands_top": {
+   "value": {
+    "hand_r": [
+     0.182,
+     0.271,
+     1.926
+    ],
+    "hand_l": [
+     -0.128,
+     0.419,
+     1.79
+    ]
+   },
+   "info": "Haende an der Leiter (climb_ladder, Frame 9, rechte Hand oben)."
+  },
+  "idle_eyes": {
+   "value": {
+    "eyes": [
+     0.0,
+     0.113,
+     1.675
+    ]
+   },
+   "info": "Augenhoehe im Stand."
+  }
+ },
+ "palette": "build_palette (256x256, eingebettet)",
+ "glb": {
+  "animations": [
+   "carry_logs",
+   "chop_overhead",
+   "chop_side",
+   "climb_ladder",
+   "climb_stairs",
+   "enter_vehicle",
+   "idle",
+   "jump",
+   "push_cart",
+   "run",
+   "saw_hold",
+   "sit_drive",
+   "walk"
+  ],
+  "nodes": [
+   "eyes",
+   "head",
+   "neck",
+   "hand_l",
+   "wrist_l",
+   "forearm_l",
+   "upperarm_l",
+   "hand_r",
+   "wrist_r",
+   "forearm_r",
+   "upperarm_r",
+   "back",
+   "chest",
+   "spine",
+   "foot_l",
+   "shin_l",
+   "thigh_l",
+   "foot_r",
+   "shin_r",
+   "thigh_r",
+   "hips",
+   "root",
+   "outfit_area_manager",
+   "outfit_board_member",
+   "outfit_day_laborer",
+   "outfit_foreman",
+   "player"
+  ],
+  "images_embedded": true,
+  "materials": [
+   "kit_mat"
+  ],
+  "bytes": 1252388
+ }
+}

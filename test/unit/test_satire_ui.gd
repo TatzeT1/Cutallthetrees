@@ -194,3 +194,53 @@ func test_achievement_list_empty_at_start() -> void:
 func defs_landmark_trees(id: String) -> float:
 	var lm: Defs.LandmarkDef = _landmark(id)
 	return lm.trees if lm != null else 0.0
+
+
+## Playtest-Runde 2 (A4): Keine Ticker-Meldung läuft in DE oder EN über drei Zeilen; lange
+## Meldungen bekommen die breite Blase, statt mit der vierten Zeile in die runden Ecken zu laufen.
+func test_ticker_messages_fit_the_bubble_in_both_languages() -> void:
+	var keys: PackedStringArray = []
+	var f: FileAccess = FileAccess.open("res://data/i18n/strings.csv", FileAccess.READ)
+	f.get_csv_line()
+	while not f.eof_reached():
+		var key: String = f.get_csv_line()[0]
+		if key.begins_with("TICKER_") or key.ends_with("_TICKER"):
+			keys.append(key)
+	assert_gt(keys.size(), 100, "plausible Anzahl Ticker-Meldungen")
+	var too_long: PackedStringArray = []
+	var most: int = 0
+	for locale: String in ["de", "en"]:
+		TranslationServer.set_locale(locale)
+		for key: String in keys:
+			var lines: int = ticker.line_count(tr(key))
+			most = maxi(most, lines)
+			if lines < 1 or lines > TickerBubble.MAX_LINES:
+				too_long.append("%s/%s: %d Zeilen" % [locale, key, lines])
+	TranslationServer.set_locale("de")
+	assert_eq(too_long, PackedStringArray(), "Ticker-Meldungen über drei Zeilen")
+	assert_eq(most, TickerBubble.MAX_LINES, "lange Meldungen füllen die Blase (Messung greift)")
+
+
+## Paket Q (H1): Der Text liegt mit Rand in der cremefarbenen Fläche der Blase (Textur 277 × 211,
+## Creme x 28–249, y 22–141; Rahmen links, oben und rechts ungedehnt, unten 70 px).
+func test_ticker_text_stays_inside_the_cream_area() -> void:
+	GameManager.frozen = true
+	await wait_process_frames(2)
+	for key: String in [
+		"TICKER_RES_PRESS_START", "LM_SAARLAND_TICKER", "TICKER_FIELD_OFFICE_MOVED"
+	]:
+		for locale: String in ["de", "en"]:
+			TranslationServer.set_locale(locale)
+			ticker._label.text = tr(key)
+			ticker._layout()
+			await get_tree().process_frame
+			var r: Rect2 = ticker.text_rect_in_bubble()
+			var b: Vector2 = ticker.bubble_size()
+			var tag: String = "%s/%s" % [locale, key]
+			assert_gte(r.position.x, 28.0 + 12.0, "%s: links Abstand zum Rahmen" % tag)
+			assert_gte(r.position.y, 22.0 + 8.0, "%s: oben Abstand zum Rahmen" % tag)
+			assert_lte(r.end.x, b.x - 28.0 - 12.0, "%s: rechts Abstand zum Rahmen" % tag)
+			assert_lte(r.end.y, b.y - 70.0 - 8.0, "%s: unten über der Kante der Fläche" % tag)
+			assert_lte(ticker.line_count(tr(key)), TickerBubble.MAX_LINES, tag)
+	TranslationServer.set_locale("de")
+	GameManager.frozen = false

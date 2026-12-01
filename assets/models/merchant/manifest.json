@@ -1,0 +1,398 @@
+{
+ "generated_by": "scripts/blender/merchant_kit.py",
+ "license": "CC0",
+ "coords": "Werte in Blender-Koordinaten (Z oben, Front +Y); Godot = (x, z, -y). \"col\" bereits in Godot-Koordinaten (center, half = halbe Ausdehnung, yaw = rotation.y).",
+ "models": {
+  "merchant": {
+   "tris": 5924,
+   "size_xyz": [
+    1.14,
+    1.11,
+    1.76
+   ],
+   "min_xyz": [
+    -0.57,
+    -0.56,
+    -0.0
+   ],
+   "max_xyz": [
+    0.57,
+    0.55,
+    1.76
+   ],
+   "empties": {
+    "grip_r": [
+     0.45,
+     0.13,
+     0.58
+    ],
+    "head_top": [
+     0.0,
+     0.0,
+     1.72
+    ]
+   },
+   "actions": [
+    "idle",
+    "wave",
+    "talk",
+    "point_at_goods",
+    "weigh",
+    "take_logs",
+    "count_money",
+    "thumbs_up",
+    "shrug",
+    "sleep_standing"
+   ],
+   "pivots": {
+    "merchant_body": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "merchant_leg_r": [
+     0.14,
+     0.02,
+     0.45
+    ],
+    "merchant_leg_l": [
+     -0.14,
+     0.02,
+     0.45
+    ],
+    "merchant_head": [
+     0.0,
+     0.0,
+     1.08
+    ],
+    "merchant_jaw": [
+     0.0,
+     0.03,
+     1.2
+    ],
+    "merchant_hat": [
+     0.0,
+     -0.02,
+     1.47
+    ],
+    "merchant_arm_r": [
+     0.3,
+     0.0,
+     1.02
+    ],
+    "merchant_fore_r": [
+     0.42,
+     0.03,
+     0.83
+    ],
+    "merchant_arm_l": [
+     -0.3,
+     0.0,
+     1.02
+    ],
+    "merchant_fore_l": [
+     -0.43,
+     0.02,
+     0.83
+    ],
+    "merchant_hand_r": [
+     0.45,
+     0.1,
+     0.65
+    ],
+    "merchant_hand_l": [
+     -0.34,
+     0.3,
+     0.86
+    ],
+    "merchant_bills": [
+     -0.22,
+     0.42,
+     0.89
+    ],
+    "merchant_bubble": [
+     0.0,
+     0.32,
+     1.25
+    ]
+   },
+   "budget": 6000,
+   "notes": "Starre Teile an Bones. Alle Bones in Ruhe entlang +Y (Blender), Rotationen welt-ausgerichtet. Ursprung zwischen den Fuessen, Front +Y (Godot -Z). Kiefer-Bone jaw fuer talk. bills (Geldscheine) nur in count_money, bubble (Schlafblase) nur in sleep_standing sichtbar (sonst Scale 0,001; in der Ruhepose ohne Animation sichtbar -> idle abspielen). grip_r haengt an hand_r. Hoehe mit Hut ~1,72 m.",
+   "bones": [
+    "body",
+    "head",
+    "jaw",
+    "hat",
+    "bubble",
+    "arm_r",
+    "fore_r",
+    "hand_r",
+    "arm_l",
+    "fore_l",
+    "hand_l",
+    "bills",
+    "leg_r",
+    "leg_l"
+   ]
+  },
+  "merchant_shop": {
+   "tris": 4784,
+   "size_xyz": [
+    5.0,
+    3.52,
+    2.97
+   ],
+   "min_xyz": [
+    -2.5,
+    -1.86,
+    0.0
+   ],
+   "max_xyz": [
+    2.5,
+    1.66,
+    2.97
+   ],
+   "footprint": [
+    -2.55,
+    2.55,
+    -1.9000000000000001,
+    1.7999999999999998
+   ],
+   "empties": {
+    "merchant_spot": [
+     0.45,
+     -0.15,
+     0.0
+    ],
+    "customer_spot": [
+     0.0,
+     1.75,
+     0.0
+    ],
+    "scale_plate": [
+     1.3,
+     0.65,
+     1.175
+    ],
+    "counter_drop": [
+     -1.0,
+     0.62,
+     1.07
+    ],
+    "camera_shop": [
+     0.15,
+     4.4,
+     2.05
+    ]
+   },
+   "actions": [
+    "idle",
+    "open_till",
+    "ring",
+    "weigh"
+   ],
+   "pivots": {
+    "merchant_shop_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale_pan": [
+     1.3,
+     0.65,
+     1.13
+    ],
+    "scale_needle": [
+     1.3,
+     0.5,
+     1.53
+    ],
+    "till_drawer": [
+     0.05,
+     0.5,
+     1.1
+    ],
+    "till_flag": [
+     0.13,
+     0.37,
+     1.47
+    ],
+    "bell_dome": [
+     0.62,
+     0.8,
+     1.075
+    ],
+    "bell_plunger": [
+     0.62,
+     0.8,
+     1.145
+    ]
+   },
+   "col": [
+    {
+     "name": "col_counter",
+     "center": [
+      0.0,
+      0.5,
+      -0.67
+     ],
+     "half": [
+      2.46,
+      0.5,
+      0.4
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_back",
+     "center": [
+      0.0,
+      1.375,
+      1.8
+     ],
+     "half": [
+      2.46,
+      1.375,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_l",
+     "center": [
+      -2.4,
+      1.15,
+      0.715
+     ],
+     "half": [
+      0.06,
+      1.15,
+      1.085
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_wall_r",
+     "center": [
+      2.4,
+      1.15,
+      0.715
+     ],
+     "half": [
+      0.06,
+      1.15,
+      1.085
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_shelf",
+     "center": [
+      -0.7,
+      1.0,
+      1.55
+     ],
+     "half": [
+      1.4,
+      1.0,
+      0.2
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_freezer",
+     "center": [
+      -1.7,
+      0.45,
+      -1.35
+     ],
+     "half": [
+      0.5,
+      0.45,
+      0.3
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_brochure",
+     "center": [
+      1.85,
+      0.8,
+      -1.3
+     ],
+     "half": [
+      0.25,
+      0.8,
+      0.22
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_post_l",
+     "center": [
+      -2.4,
+      1.2,
+      -1.4
+     ],
+     "half": [
+      0.06,
+      1.2,
+      0.06
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "col_post_r",
+     "center": [
+      2.4,
+      1.2,
+      -1.4
+     ],
+     "half": [
+      0.06,
+      1.2,
+      0.06
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "budget": 5000,
+   "notes": "Haendler steht auf merchant_spot (Blick +Y = Godot -Z, auf dem 8-cm-Podest: Figur um 0,08 m anheben), Spieler auf customer_spot (Blick zur Theke). counter_drop = Ablage fuer Staemme (Gummimatte), scale_plate = Oberseite Waagteller. camera_shop: Kamera-Position; Godot-Camera3D mit global_transform des Nodes blickt entlang dessen -Z auf den Haendler. col_*: Empty (CUBE), Scale = halbe Ausdehnung, nur um Z gedreht; In Godot WallBoxes.add(pos.x, pos.z, scale.x, scale.z, rotation.y). Actions: open_till (Schublade zum Haendler, Faehnchen springt hoch), ring (Thekenglocke), weigh (Teller sinkt, Zeiger pendelt), idle.",
+   "bones": [
+    "scale_plate",
+    "scale_needle",
+    "till_drawer",
+    "till_flag",
+    "bell_dome",
+    "bell_plunger"
+   ]
+  },
+  "merchant_shop_far": {
+   "tris": 192,
+   "size_xyz": [
+    5.0,
+    3.51,
+    2.82
+   ],
+   "min_xyz": [
+    -2.5,
+    -1.86,
+    0.0
+   ],
+   "max_xyz": [
+    2.5,
+    1.65,
+    2.82
+   ],
+   "pivots": {
+    "merchant_shop_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "budget": 500,
+   "notes": "Fern-Variante ohne Rig und Empties."
+  }
+ }
+}

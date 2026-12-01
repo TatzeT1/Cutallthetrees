@@ -88,8 +88,8 @@ var stump_triangles: int = 0
 var chunks_built: int = 0
 var build_ms_main: float = 0.0
 
-var _views: Dictionary[Vector2i, ChunkView] = {}
-var _free: Array[ChunkView] = []
+var _views: Dictionary[Vector2i, ForestChunkView] = {}
+var _free: Array[ForestChunkView] = []
 var _pending: Dictionary[Vector2i, int] = {}  # Schlüssel -> Task-ID (−1 = synchron offen)
 var _results: Dictionary[Vector2i, ForestChunkBuilder.Built] = {}
 var _mutex: Mutex = Mutex.new()
@@ -123,49 +123,6 @@ var _built: bool = false
 var _dirty: Dictionary[Vector2i, bool] = {}
 ## Ränge (absteigend) je Nah-MultiMesh, für die Fall-Welle.
 var _near_ranks: Dictionary[MultiMeshInstance3D, PackedFloat64Array] = {}
-
-
-## Darstellung eines geladenen Chunks (Knoten werden wiederverwendet).
-class ChunkView:
-	extends RefCounted
-	var key: Vector2i = Vector2i.ZERO
-	var built: ForestChunkBuilder.Built
-	var mids: Array[MultiMeshInstance3D] = []
-	## Fern-Modell je Baumart (M5.5b, gleiche Silhouette wie Nah/Mittel).
-	var fars: Array[MultiMeshInstance3D] = []
-	var stumps: Array[MultiMeshInstance3D] = []
-	var logs: MultiMeshInstance3D
-	var unders: Array[MultiMeshInstance3D] = []
-	var rocks: Array[MultiMeshInstance3D] = []
-	## Nachwuchs-Schicht (Mittel- und Fern-Modell) und ihre Ränge (relativ, aufsteigend).
-	var plant_mid: MultiMeshInstance3D
-	var plant_far: MultiMeshInstance3D
-	var plant_asc: PackedFloat64Array = PackedFloat64Array()
-	## Geschriebene Ränge (absteigend) je Mittel- bzw. Fern-Gruppe.
-	var mid_ranks: Array[PackedFloat64Array] = []
-	var far_ranks: Array[PackedFloat64Array] = []
-	## Stumpf-Ränge (aufsteigend) und davor so viele von Hand gefällte (immer sichtbar).
-	var stump_ranks: Array[PackedFloat64Array] = []
-	var stump_hand: PackedInt32Array = PackedInt32Array()
-	var log_ranks: PackedFloat64Array = PackedFloat64Array()
-	var log_hand: int = 0
-	## true: Die Puffer enthalten Ausschlüsse (Hand, Nah) und müssen ggf. neu geschrieben
-	## werden, wenn diese sich ändern.
-	var custom: bool = false
-	## true: Die Shader-Werte der Fall-Welle sind gesetzt (zurücksetzen, wenn nichts mehr fällt).
-	var wave_on: bool = false
-
-	func all_nodes() -> Array[MultiMeshInstance3D]:
-		var out: Array[MultiMeshInstance3D] = []
-		out.append_array(mids)
-		out.append_array(fars)
-		out.append_array(stumps)
-		out.append(logs)
-		out.append_array(unders)
-		out.append_array(rocks)
-		out.append(plant_mid)
-		out.append(plant_far)
-		return out
 
 
 func _ready() -> void:
@@ -313,7 +270,7 @@ func set_felled_eff(f_eff: float, win: float = 0.0, rate: float = 0.0) -> void:
 	log_cutoff = log_cleanup.cutoff(now)
 	felled_eff = f
 	count_eff = thr
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		_update_counts(view)
 
 
@@ -357,7 +314,7 @@ func refresh_trees(trees: Array) -> void:
 
 
 func refresh_area(wx: float, wz: float, r: float) -> void:
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		var cx: float = ForestCells.chunk_center_x(view.key)
 		var cz: float = ForestCells.chunk_center_z(view.key)
 		var half: float = ForestCells.CHUNK_SIZE * 0.5 + r
@@ -368,7 +325,7 @@ func refresh_area(wx: float, wz: float, r: float) -> void:
 
 ## Alle Chunks neu schreiben (neue Partie, Laden).
 func refresh_all() -> void:
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		_rewrite(view)
 	_near_dirty = true
 
@@ -385,7 +342,7 @@ func clear_all() -> void:
 
 ## Der Render-Ursprung wurde um [param delta] verlagert: alle Knoten verschieben.
 func shift_origin(delta: Vector3) -> void:
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		_place(view)
 	_near_eye -= delta
 	_near_dirty = true
@@ -407,7 +364,7 @@ func set_plant_c(c: float) -> void:
 	if is_equal_approx(c, plant_c):
 		return
 	plant_c = c
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		_update_counts(view)
 
 
@@ -462,6 +419,13 @@ func obstacles(center: Vector3, r: float, include_trees: bool = true) -> PackedV
 	for rk: ForestCells.RockInfo in cells.rocks_in_radius(wx, wz, r):
 		if rk.radius() > 0.0:
 			out.append(Vector3(rk.wx - origin.x, rk.wz - origin.z, rk.radius()))
+	# Karstnadeln, Felsbrocken, Riesenbäume (Paket W2); Wald-Deko nur, solange sie steht.
+	if cells.jungle != null:
+		for i: int in cells.jungle.near(wx, wz, r):
+			var p: JungleProps.Prop = cells.jungle.props[i]
+			if p.forest and cells.rank_at(p.x, p.z) < felled_eff:
+				continue
+			out.append(Vector3(p.x - origin.x, p.z - origin.z, p.hit))
 	return out
 
 
@@ -479,7 +443,7 @@ func pending_chunks() -> int:
 ## Stehende Einzelbäume in allen geladenen Chunks.
 func standing_count() -> int:
 	var n: int = 0
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		var d: ForestCells.ChunkData = view.built.data
 		for i: int in d.count:
 			if d.ranks[i] < felled_eff:
@@ -492,7 +456,7 @@ func standing_count() -> int:
 ## Alle Bäume (stehend und gefällt) in geladenen Chunks.
 func tree_count() -> int:
 	var n: int = 0
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		n += view.built.data.count
 	return n
 
@@ -500,7 +464,7 @@ func tree_count() -> int:
 ## Sichtbare Stümpfe in geladenen Chunks (Summe der visible_instance_count).
 func visible_stumps() -> int:
 	var n: int = 0
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		for mmi: MultiMeshInstance3D in view.stumps:
 			n += mmi.multimesh.visible_instance_count if mmi.visible else 0
 	return n
@@ -509,7 +473,7 @@ func visible_stumps() -> int:
 ## Sichtbare Baum-Instanzen (Mittel-Modelle + Nah-Modelle).
 func visible_trees() -> int:
 	var n: int = 0
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		for mmi: MultiMeshInstance3D in view.mids:
 			n += mmi.multimesh.visible_instance_count if mmi.visible else 0
 	for mmi: MultiMeshInstance3D in _near + _near_outer:
@@ -566,7 +530,7 @@ func tree_basis(t: ForestCells.TreeInfo) -> Basis:
 
 func set_lod_enabled(enabled: bool) -> void:
 	lod_enabled = enabled
-	for view: ChunkView in _views.values():
+	for view: ForestChunkView in _views.values():
 		for mmi: MultiMeshInstance3D in view.mids:
 			mmi.visibility_range_end = LOD_DISTANCE if enabled else 0.0
 		_update_counts(view)
@@ -636,7 +600,7 @@ func _dist2(key: Vector2i) -> float:
 
 
 func _apply(key: Vector2i, b: ForestChunkBuilder.Built) -> void:
-	var view: ChunkView = _free.pop_back() if not _free.is_empty() else _new_view()
+	var view: ForestChunkView = _free.pop_back() if not _free.is_empty() else _new_view()
 	view.key = key
 	view.built = b
 	view.custom = false
@@ -684,7 +648,7 @@ func _unload(key: Vector2i) -> void:
 	_mutex.unlock()
 	if not _views.has(key):
 		return
-	var view: ChunkView = _views[key]
+	var view: ForestChunkView = _views[key]
 	_views.erase(key)
 	_near_sel.erase(key)
 	_near_dirty = true
@@ -698,8 +662,8 @@ func _unload(key: Vector2i) -> void:
 	_free.append(view)
 
 
-func _new_view() -> ChunkView:
-	var view: ChunkView = ChunkView.new()
+func _new_view() -> ForestChunkView:
+	var view: ForestChunkView = ForestChunkView.new()
 	var pre: String = "C%d_" % (_views.size() + _free.size())
 	var aabb: AABB = _chunk_aabb()
 	var flat: AABB = AABB(aabb.position, Vector3(aabb.size.x, 3.0, aabb.size.z))
@@ -754,7 +718,7 @@ func _new_view() -> ChunkView:
 
 
 ## Hüllquader aller Knoten des Chunks an seinen Höhenbereich anpassen (Gelände).
-func _fit_aabb(view: ChunkView) -> void:
+func _fit_aabb(view: ForestChunkView) -> void:
 	var d: ForestCells.ChunkData = view.built.data
 	var tall: AABB = _chunk_aabb()
 	var lo: float = d.y_min - 2.0
@@ -786,7 +750,7 @@ func _chunk_aabb() -> AABB:
 	return AABB(Vector3(-half, 0.0, -half), Vector3(2.0 * half, top, 2.0 * half))
 
 
-func _place(view: ChunkView) -> void:
+func _place(view: ForestChunkView) -> void:
 	var pos: Vector3 = origin.to_local(
 		ForestCells.chunk_center_x(view.key), 0.0, ForestCells.chunk_center_z(view.key)
 	)
@@ -812,15 +776,15 @@ static func _ranks(all: PackedFloat64Array, ids: PackedInt32Array) -> PackedFloa
 	return out
 
 
-func _wx(view: ChunkView, i: int) -> float:
+func _wx(view: ForestChunkView, i: int) -> float:
 	return ForestCells.chunk_center_x(view.key) + view.built.data.local[i].x
 
 
-func _wz(view: ChunkView, i: int) -> float:
+func _wz(view: ForestChunkView, i: int) -> float:
 	return ForestCells.chunk_center_z(view.key) + view.built.data.local[i].z
 
 
-func _chunk_has_hand(view: ChunkView) -> bool:
+func _chunk_has_hand(view: ForestChunkView) -> bool:
 	var d: ForestCells.ChunkData = view.built.data
 	if not reserved.is_empty():
 		for i: int in d.count:
@@ -840,14 +804,14 @@ func _chunk_has_hand(view: ChunkView) -> bool:
 
 
 ## visible_instance_count aller Listen aus der Rang-Schwelle.
-func _update_counts(view: ChunkView) -> void:
+func _update_counts(view: ForestChunkView) -> void:
 	ForestDebris.update_counts(self, view)
 
 
 ## Schreibt die Puffer eines Chunks mit den aktuellen Ausschlüssen neu: von Hand gefällte
 ## Bäume fehlen in Baum-Listen und stehen vorne in den Stumpf-Listen; Nah-Bäume fehlen in
 ## den Mittel-Modellen.
-func _rewrite(view: ChunkView, mids_only: bool = false) -> void:
+func _rewrite(view: ForestChunkView, mids_only: bool = false) -> void:
 	var b: ForestChunkBuilder.Built = view.built
 	var d: ForestCells.ChunkData = b.data
 	var near_ids: Dictionary[int, bool] = {}
@@ -925,7 +889,7 @@ func _refresh_near(eye: Vector3) -> void:
 		var ex: float = origin.world_x(eye)
 		var ez: float = origin.world_z(eye)
 		var total: int = 0
-		for view: ChunkView in _views.values():
+		for view: ForestChunkView in _views.values():
 			var cx: float = ForestCells.chunk_center_x(view.key)
 			var cz: float = ForestCells.chunk_center_z(view.key)
 			var half: float = ForestCells.CHUNK_SIZE * 0.5 + near_radius

@@ -1,605 +1,1040 @@
-# KAHLSCHLAG – Konzept „Holzwirtschaft“ (Arbeitstitel, Meilenstein M5.7: nach M5.5 „Freie Welt“, vor M6)
+# Cut All the Trees – Konzept „Holzwirtschaft“, Fassung 3 (Werk, Strom, Bauen – Satisfactory-Logik; Meilensteine M5.9 und M5.11, Personal und Störungen in M6)
 
-> ## User-Entscheidungen (2026-11-29, verbindlich – gehen allen anderslautenden Stellen dieses Dokuments vor)
-> 1. **Bauen direkt in der Ego-Sicht** (Satisfactory-artig), **nicht** per Tablet-Draufsicht: Bau-Modus (Taste B) blendet eine halbtransparente Vorschau („Ghost“) der gewählten Maschine bzw. des Bands vor dem Spieler ein, rastet auf das Werksraster ein, Drehen mit R, Setzen mit Linksklick, Abreißen mit Rechtsklick/X, Band-Ziehen per Halten von Punkt zu Punkt, Auswahlleiste (Hotbar 1–9) für Bauteile. Die Tablet-Abschnitte werden entsprechend umgedeutet (die Planer-Logik bleibt, nur die Bedienung ist Ego); „Musterwerk übernehmen“ bleibt als Knopf in der Hotbar. Mehraufwand ≈ eine Session ist akzeptiert. Tablet-Rahmen (Einzelbild 1) und Planer-Boden (Einzelbild 2) entfallen.
-> 2. **Eigener fünfter Skill-Pfad „Fabrik“** (eigene Farbe, z. B. Lavendel/Violett; Plakette `path_factory`). Alle Werks- und Logistik-Knoten (Trage, Handkarren, Abholservice, Losgröße, Werksgelände, Bänder, Werksleiter, Fernwartung, Maschinenstufen) gehören in diesen Pfad; „Veredelung“ bleibt bei den zehn Produkten.
-> 3. **Das Werk ist später essenziell: wer das Spiel durchspielen will, kommt ohne Werk nicht ans Ende.** Frühe Stufen (bis etwa P4) sind ohne Werk spielbar (Fremdvergabe-Anteil wie vorgeschlagen ~70 %); ab den späten Veredelungsstufen (etwa ab P5/P6) sinkt der ohne Werk realisierbare Anteil stark (Richtwert ≤ 10–20 %, bzw. die späten Produkte sind **nur** mit eigener Fertigungslinie verkaufbar), sodass ein Lauf ohne Werk nicht in vertretbarer Zeit endet. Simulator: der Lauf „werkmuffel“ wird umgedeutet zum Nachweis, dass er **nicht** bis zum Ende kommt (bzw. > 8 h braucht) – alle regulären Profile bauen das Werk (Musterwerk) und erfüllen die bisherigen Asserts.
+Fassung 3 (mit Nachtrag Vision 2026-11-30 abends, Spieldauer 2026-12-01 auf 10–40 h neu gefasst, Karten, Prestige, Personal, Gegenwind, Tag-Nacht) · Stand: 2026-11-30, ins Repo übernommen am 2026-12-01 · ersetzt Fassung 2 **vollständig** (archiviert unter [`docs/archiv/HOLZWIRTSCHAFT_F2.md`](archiv/HOLZWIRTSCHAFT_F2.md); dort stehen weiterhin die umgesetzten Teile 1–3 nach Fassung 2) (Abschnitt 15 „Planieren, Fundamente, Siedlungen“ und die Waldbörse-Wette aus 8.2 werden inhaltlich übernommen, siehe 6.6 und 13).
+Grundlage: verbindliche User-Entscheidungen vom 2026-11-30 (Kasten unten), `docs/archiv/HOLZWIRTSCHAFT_F2.md` (Fassung 2), `docs/PLAN.md` (2.x, 3.2, 3.3, 5, Änderungslog M5.7 Teil 1–3), `docs/MULTIPLAYER.md` (R1–R11, 4.1–4.8), `docs/BALANCING.md`, `data/balance.json` (Abschnitte `items`, `recipes`, `machines`, `power_plants`, `factory`, `refinements`), `src/core/factory*.gd`, `defs_factory.gd`, `src/world/factory_view.gd`, `factory_meshes.gd`, Manifeste `assets/models/{factory,goods,yard,power,build,props/corporate,vehicles}/manifest.json`, Fortschritts-Konzept „Paket B“ (`docs/FORTSCHRITT.md`, im Folgenden **FK**).
 
-Stand: 2026-11-29 · Grundlage: `CLAUDE.md`, `docs/PLAN.md` (2.x, 3.3, 5, Änderungslog), `docs/FREIE_WELT.md`, `docs/BALANCING.md`, `data/balance.json`, `src/core/economy.gd`, `game_session.gd`, `shop_model.gd`, `simulation.gd`, `game_state.gd`, `save_codec.gd`. Im Repo wurde nichts geändert.
+Beim Entwurf wurde nichts im Repo geändert; seit 2026-12-01 ist diese Fassung die gültige `docs/HOLZWIRTSCHAFT.md`. **Alle Zahlen sind Startwerte** (Überschlag gegen die Simulator-Kurven aus FK 1.1/6.2 und die Veredelungspreise in `balance.json`). Formeln und Regeln sind verbindlich, ihre Konstanten sind Stellschrauben (Abschnitt 11.4).
 
-Nicht geprüft: Alle Zahlen in diesem Dokument sind Startwerte aus Überschlagsrechnungen gegen die Tabellen in `docs/BALANCING.md`; kein Simulator-Lauf. Ob das Basislager im Gelände von M5.5 Teil 2 schon eben ist, habe ich nicht nachgesehen (Abschnitt 6.1). Die Paketinhalte der empfohlenen Downloads kenne ich nur aus der Erinnerung (Abschnitt 12).
+**Einordnung in den Plan (Stand 2026-12-01, `docs/PLAN.md` Abschnitt 5):** Die Teile 4–8 von M5.7 nach Fassung 2 entfallen und werden durch die Teile dieser Fassung ersetzt:
+
+| Teile dieser Fassung (Abschnitt 15) | Meilenstein |
+|---|---|
+| 1 Item-Kern, 2 Werk in der Welt, 3 Ego-Bau und Pfad „Fabrik“ | **M5.9** Fabrik F3 – Kern und Bau-Modus |
+| 4 Logistik, 5 Strom, 6 Fundamente, 7 späte Ketten | **M5.11** Fabrik-Ausbau |
+| 8 Werkspersonal und Störungen (17.3, 17.4) | **M6** Gegenwind und Personal |
+| 8 Tag-Nacht und Regen im Werk (17.5), 9 Häuser und Siedlung | **M5.13** Welt |
+| 17.1 Mehrere Karten, 17.2 Prestige | **M7** Prestige und zweite Karte (M5.9 legt nur das Datenmodell an) |
+| 17.6 Koop im Werk | **M6.5** Koop |
+
+> ## Verbindliche User-Entscheidungen (2026-11-30, gehen allen anderslautenden Stellen in PLAN, HOLZWIRTSCHAFT F2 und FK vor)
+>
+> 1. **Kein Musterwerk-Knopf.** Alles wird selbst gebaut; es gibt nur eigene Blaupausen (kopieren/einsetzen). Die Übergangs-Automatik `interim_autobuild` entfällt, sobald der Bau-Modus da ist.
+> 2. **Freischaltung über den Skilltree-Pfad „Fabrik“ mit Geld**, nicht über Umsatz-Konzernstufen. Konzernstufen sind höchstens ein satirischer Titel, **nirgends ein Gate** (FK wird korrigiert, Abschnitt 12).
+> 3. **Echte Einzelteile auf Bändern**, sichtbar fahrend; Splitter, Merger; Maschinen mit Rezepten A → C, A + B → D; Ketten müssen ausbalanciert werden; am Ende läuft alles automatisch.
+> 4. **Bauen überall auf gerodeter Fläche**, kein festes Werksgelände; Bänder frei durch die Welt; Raster + Fundamente; Bänder mit Kurven, Rampen, Liften.
+> 5. **Rohstoff-Eingang:** Annahme-Station (Abholer-Crews, Lkw oder Spieler liefern Stämme an); der Spieler legt Stämme per E von Hand aufs Band oder in eine Maschine. Keine automatische Fäll-Station.
+> 6. **Verkauf:** Waren ins Lager; Lkw/Zug bringen sie sichtbar zum Händler bzw. Hafen; der Spieler kann selbst aus dem Lager holen und beim Händler verkaufen.
+> 7. **Strom vereinfacht:** Kraftwerke versorgen alles im Umkreis, keine Leitungen. Brennstoff aus Holzresten; Köhlerei, Presskohle, Pyrolyse bleiben als Kette.
+> 8. **Produkte:** früh echte Holzwaren (Bretter, Möbel, Papier, Kohle …), spät Satire-Waren als greifbare Objekte (Aktenordner mit CO₂-Zertifikaten, Kisten „Artenpunkte“, Future-Koffer …). Satire nur auf die Konzernlogik, keine Marken.
+> 9. **Größe:** einige hundert Maschinen, Ketten mit 5–10 Stufen; flüssig auf normalen PCs (≤ 3 Mio. Dreiecke, ≤ 400 Draw-Calls).
+> 10. **Offline steht die Fabrik still.** Keine Offline-Produktion.
+> 11. **Werk ab Midgame Pflicht** (ohne Werk ≥ 3 × normal, > 60 h; neu gefasst 2026-12-01).
+> 12. **Koop:** alles über Befehle via `GameSession.apply`, deterministisch, Digest.
+>
+> **Nachtrag Vision (2026-11-30 abends, jetzt `docs/PLAN.md` Abschnitt „Vision (Stand 2026-12-01)“, ebenso verbindlich; Umsetzung im Werk: Abschnitt 17)**
+> 13. **Durchlauf 10–40 h** (Satisfactory-artig; neu gefasst 2026-12-01: gute Spieler ≈ 10 h, normal ≈ 20 h, schlecht geskillt bis 40 h) statt ≈ 2–3 h. Ketten, Preise, Freischaltungen und alle Simulator-Profile werden darauf ausgelegt; alle Zeitangaben dieser Fassung sind Stunden eines Durchlaufs von ≈ 20 h (Profil „normal“); alle Zahlen sind Startwerte.
+> 14. **Spielende = Finale + Prestige-Neustart** auf einer neuen Karte/einem neuen Kontinent; **Blaupausen bleiben erhalten** (dazu dauerhafte Boni, Kosmetik).
+> 15. **Mehrere Karten**, Reisen per Flugzeug/Hafen; **Fabriken je Karte**; der **Hafen** ist Verkaufs- und Exportpunkt.
+> 16. **Personal** wird eingestellt und Gebieten/Aufgaben zugewiesen (z. B. „diese Annahme beliefern“).
+> 17. **Gegenwind durch Tiere und Natur** (z. B. umgestürzte Bäume blockieren Bänder), verhinderbar mit Personal.
+> 18. **Tag-Nacht-Zyklus und Regen**; Maschinen und Fahrzeuge haben Lichter.
+> 19. **Mittelklasse-Gaming-PC**; Forward+ ist möglich (Wechsel wird geprüft, CLAUDE.md erst nach Bestätigung).
+> 20. **Koop für 2–4 Spieler ist wichtig.**
 
 ---
-
-> ## User-Entscheidung 2 (2026-11-29): Ketten etwas reicher (verbindlich)
-> Der User hat den Ausbau freigegeben („hört sich super an, wenn wir das gut grafisch hinkriegen“):
-> 1. **Drei Möbelrezepte statt „Möbel im Wechsel“:** Die Tischlerei wird pro Maschine auf ein Rezept eingestellt (Wahl per E an der Maschine bzw. in der Bau-Hotbar): **Stuhl** (wenig Bretter, schnell, günstig), **Tisch** (mittel), **Schrank** (viele Bretter, langsam, teuer). Jedes Rezept ist ein eigenes Gut (`chair`, `table`, `cabinet`) und geht einzeln in die Lackiererei (`fine_chair` usw. bzw. gemeinsames `fine_furniture` mit Mischpreis – Entscheidung im Teil 1 nach Balancing). Ziel: echte Entscheidung, wofür Kapazität genutzt wird; Simulator-Musterwerk nimmt einen festen Mix.
-> 2. **Zweite Zutat Leim:** Neue Maschine **Leimküche** (frei mit Tropenedelholz, P3): `bark` → `glue`. Dafür kommt der **Entrinder** schon mit P3 (statt P6): `log` → `debarked` + `bark`. Die **Tischlerei braucht Bretter + Leim** (zwei Eingänge, Rezeptverhältnis je Möbel, z. B. Schrank mehr Leim). Ab P6 konkurriert die **Pelletpresse** um die Rinde → Weichen-Entscheidung, wie viel Rinde in Leim vs. Pellets geht. Der Fluss-Löser wird dafür auf Rezepte mit mehreren Eingängen und geteilte Güter erweitert (lineares Programm bzw. iterativer Max-Fluss mit Verhältnis-Bedingung; weiterhin nur bei Layout-Änderung, < 5 ms, deterministisch, getestet).
-> 3. **Grafik ist Abnahmekriterium:** Maschinen, Bänder und Güter müssen gut aussehen und animiert sein (Kenney Factory Kit inkl. Förderbänder, Kenney/KayKit/Quaternius-Möbel als Produkte auf den Bändern, poly.pizza Sägewerk/Kreissäge/Gabelstapler, Icons in `assets/ui/factory_icons/`). Pflicht-Screenshots: Werk mit laufenden Bändern aus Ego-Sicht, Engpass-Anzeige, Bau-Vorschau (Ghost), Leimküche + Tischlerei mit zwei Zuläufen.
-> Neue Icons für `glue`/Leimküche liegen noch nicht vor (Platzhalter; ggf. Prompt an den User).
 
 ## 0. Kurzfassung
 
-| Wunsch des Users | Lösung |
+| Wunsch des Users | Lösung in Fassung 3 |
 |---|---|
-| Holz einsammeln und zum Händler bringen | **Handphase** (Minute 0 bis ca. 10): Jeder selbst gefällte Baum hinterlässt einen Stamm. Stämme werden im Vorbeigehen aufgenommen (Rückentrage, 5 Stück) und am **Holzhändler** im Basislager automatisch verkauft. Später Pick-up-Ladefläche (20 Stück) und das Upgrade **Abholservice**, das das Tragen freiwillig macht. |
-| Fabrik mit Maschinen und Förderbändern | **Das Werk** am Basislager: Raster 16 × 12 Felder, 7 Maschinentypen, Bänder, Weichen, Brücken, Verladerampe. Geplant wird in einer **Draufsicht auf dem Werksplaner-Tablet**, begangen und beobachtet wird das Ergebnis in der Ego-Sicht. |
-| Schränke, Stühle, Tische | Frühe Kette physisch: Stamm → Sägewerk → Bretter → Tischlerei → Möbel → Lackiererei → „Edelholzmöbel“. Späte Kette satirisch: Späne → Papiermühle → Druckerei → Pachtverträge, CO₂-Zertifikate, Futures, Sauerstofflizenzen. |
-| Skala bis 390 Mrd. Bäume | Auf den Bändern liegen **Lose**, keine einzelnen Stämme. Die **Losgröße** ist ein kaufbarer Rang (jeweils ×2). Das Layout bestimmt die Lose pro Sekunde, die Losgröße den absoluten Durchsatz. |
-| Simulator bleibt grün | Die zehn Veredelungspreise bleiben unverändert. Das Werk entscheidet nur, **welcher Anteil** dieses Preises realisiert wird (70 % ohne Werk, 100 % bei voller Auslastung). Mehr als 100 % gibt es nicht. |
+| Satisfactory-Fabrik mit echten Teilen | **Item-Simulation im Core** mit festem 10-Hz-Takt: jedes Teil ist ein Eintrag auf einem Bandsegment (Abstände statt Einzelphysik), Maschinen mit Eingangs- und Ausgangspuffern, ganzzahlige Rezepte mit Zykluszeit, Weichen, Überlauf- und Sortierweichen, Zusammenführungen, Lager (Abschnitte 3, 4, 9). |
+| Alles selbst bauen, überall | **Bau-Modus in der Ego-Sicht** auf einem **weltweiten 2-m-Raster**, überall auf Kahlfläche; Fundamente (4 m) für Hang und Etagen; Band-Ziehen mit Kurven, Rampen, Liften, Brücken; Abriss mit voller Erstattung; Blaupausen; Undo (Abschnitt 7). |
+| Ketten mit 5–10 Stufen, ausbalancieren | **29 Rezepte, 17 Maschinentypen, 6 Kraftwerke.** Längste Kette Stamm → … → Future-Koffer mit 8 Maschinenstufen; drei Zweige (Bretter/Möbel, Wertpapier-Rückgrat, Brennstoff) mit Nebenprodukten, die sich gegenseitig speisen (Abschnitt 2). |
+| Freischalten mit Geld | **Pfad „Fabrik“** mit 34 Knoten: die zehn bisherigen Veredelungen werden **Produktlinien** (gleiche IDs und Preise), dazu Logistik-, Strom- und Ausbau-Knoten; Gate = Vorgänger im Pfad + Preis (Abschnitt 8). |
+| Echte Waren, sichtbarer Verkauf | Waren in **Lager**; **Verladestation** belädt **Lkw** (ab Hafen auch **Zug**); Händler im Basislager und **Hafen** am See zahlen bei Ankunft; Tragen aus dem Lager geht immer (Abschnitt 5). |
+| Strom ohne Leitungen | **Versorgungsradius** je Kraftwerk (40 m bis 400 m), überlappende Kreise bilden ein Netz, anteilige Drosselung je Netz (Abschnitt 6). |
+| Skala bis 390 Mrd. Bäume | **Konzernstatistik auf dem Etikett:** jedes Teil trägt ein 8-bit-Etikett „Bäume je Los“; ein Stamm-Los = 12 Weltstämme; Wert beim Verkauf = Warenwert × Bäume des Etiketts × Preis-Multiplikator. Die Zahl der Teile bleibt baubar (25 bis ≈ 900 Lose/min), der Geldwert wächst mit (Abschnitt 1.3). |
+| Offline steht alles | Werk, Lkw und Züge stehen; gelieferte Stämme füllen die Annahme, der Rest geht als Rohholz an den Händler (Fremdvergabe-Preis, 50 % Offline-Effizienz) (Abschnitt 5.6). |
+| Werk ab Midgame Pflicht | Rohholz beim Händler bringt nur den **Fremdvergabe-Preis** (0 / 0,7 / 0,7 / 0,55 / 0 …, aus Teil 1 geeicht). Ab der CO₂-Linie bringt das Werk je Stamm ≥ 5 ×, ab Biomasse ≥ 17 × so viel; werkmuffel > 60 h (≥ 3 × normal) (Abschnitt 1.4). |
+| Flüssig, ≤ 3 Mio. Dreiecke, ≤ 400 Draw-Calls | Teile als **MultiMesh je Gut**, Instanz-LOD (voll < 25 m, Quader < 70 m, darüber keine Teile, nur laufendes Band); Maschinen als MultiMesh je Modell mit Nah/Fern-Partition; Item-Takt ≤ 2,5 ms bei 600 Maschinen und 40.000 Teilen (Abschnitt 9.7, 10). |
+| Koop (2–4 Spieler) | Werk läuft **im Gleichschritt**: Befehle tragen den Host-Takt, jeder Teilnehmer rechnet dieselbe ganzzahlige Item-Simulation; Werks-Digest alle 5 s, bei Abweichung kommt der Werksblock neu (Abschnitt 9.6). |
+| Durchlauf 10–40 h | Linien im Abstand von 1–2 h (Bauholz ≈ 1,7 h, Futures ≈ 16 h, Finale ≈ 18–20 h); Simulator eicht „normal“ auf ≈ 20 h, „aktiv“ auf ≈ 10 h (Abschnitte 11.3, 12.1). |
+| Mehrere Karten, Prestige | Werk **je Karte** (eigener Block im Spielstand), Hafen = Export zwischen Karten; Blaupausen sind Konzernbesitz über Karten und Prestige hinweg (17.1, 17.2). |
+| Personal, Gegenwind | **Werkspersonal** mit Zuweisung (Annahme beliefern, Störungsdienst, Werkschutz, Wildtier-Management); **Störungen** (umgestürzter Baum auf dem Band, Affen im Lager, Protest an der Verladestation) aus einem RNG im Spielstand, verhindert bzw. behoben durch Personal (17.3, 17.4). |
+| Tag-Nacht, Regen | Maschinen- und Fahrzeuglichter (emissiv + wenige echte Lichter), Regen nur optisch; kein Einfluss auf Raten (17.5). |
 
-**Die vier tragenden Entscheidungen**
+### 0.1 Fünf Leitideen
 
-1. **Die Veredelungskette wird nicht ersetzt, sondern bekommt eine Fabrik darunter.** `refinements` in `balance.json` bleibt Wert für Wert stehen (das ist das Rückgrat der 72 Asserts). Der Kauf einer Veredelungsstufe gibt wie heute den Preis frei und schaltet zusätzlich die passenden Maschinen frei. Was das Werk nicht schafft, geht in die „Fremdvergabe“ (70 % des Stufenwerts).
-2. **Das Werk ist ein Fluss-Löser, keine Item-Simulation.** `src/core` berechnet aus dem Layout je Veredelungsstufe eine Kapazität (maximaler Fluss). Die Stämme und Pakete auf den Bändern sind reine Darstellung dieses Flusses. Dadurch gibt es keine Lagerbestände im Geldkreislauf, die Offline-Rechnung bleibt geschlossen lösbar, und 600 bewegte Teile kosten keinen Simulationsschritt.
-3. **Physisch ist nur, was der Spieler selbst in die Hand nimmt.** Crews liefern von Anfang an abstrakt (die Lkw aus `docs/FREIE_WELT.md` 5.4 fahren sichtbar zur Holzannahme). Stämme entstehen nur bei Schlägen bis 20 Bäume; ab der „Schneise“ (FREIE_WELT 3.3) geht alles direkt in den Strom.
-4. **Niemand muss bauen.** Ein Knopf „Musterwerk übernehmen“ stellt je Stufe einen funktionierenden Standard-Bauplan hin. Wer selbst plant, braucht weniger Losgrößen-Ränge und spart damit Geld. Der Simulator spielt mit dem Musterwerk.
+1. **Jedes Teil ist echt, jede Zahl ist ganz.** Teile, Puffer, Fortschritt, Strom und Positionen sind Ganzzahlen im festen 10-Hz-Takt. Das macht die Simulation koop-fest, speicherbar und schnell, und was man sieht, ist was gerechnet wird.
+2. **Bänder sind Abstandslisten, nicht Körper.** Ein Bandsegment speichert nur seine Teile mit Lücken dazwischen; je Takt schrumpft höchstens eine Lücke. Ein volles, stehendes Band kostet nichts (Abschnitt 9.2).
+3. **Die Konzernstatistik steht auf dem Etikett.** Die Zahl der Teile bleibt im baubaren Bereich, der Wert jedes Teils wächst mit dem Spiel. Satire und Skalierung sind dasselbe: „1 Los = 12 Stämme = 75.858 Bäume (Konzernstatistik)“.
+4. **Jede neue Stufe verbraucht die alte.** Ab Papier hängt jede Ware an der vorigen (Pacht → CO₂-Ordner → Biomasse-Derivat → Schürfrecht → Artenpunkte → Future), und der Bretter-Zweig liefert am Ende die Tropenholz-Koffer. Alte Linien werden Zulieferer, nie Schrott.
+5. **Ein Rechner plant, einer läuft.** Der vorhandene Gleichgewichts-Rechner (`factory_flow.gd`) wird zum **Planungsrechner** (Soll-Raten, Engpass, Simulator, Testorakel); die Item-Simulation ist die Wahrheit im Spiel. Beide müssen auf allen Bot-Modulen auf ±3 % übereinstimmen (Assert W6).
 
----
+### 0.2 Was sich gegenüber Fassung 2 ändert
 
-## 1. Wie verhält sich Tragen zu Milliarden Bäumen?
-
-### 1.1 Drei Phasen
-
-| Phase | Zeit (Profil „aktiv“) | Was der Spieler tut | Wie das Geld fließt |
-|---|---|---|---|
-| **A Handphase** | 0 bis ca. 10 min (bis Abholservice) | fällen, Stämme im Vorbeigehen aufnehmen, zum Holzhändler laufen | Werkzeug-Anteil des Schlags wird erst **bei Abgabe** bezahlt, mit Aufschlag ×1,25 („Direktanlieferung“) |
-| **B Werksphase** | ca. 14 min (P2) bis ca. 60 min (P5) | Sägewerk, Möbellinie, Papierlinie bauen, Engpässe beheben; Stämme tragen ist freiwillig | alles sofort wie heute; der Preis je Baum hängt an der Auslastung des Werks |
-| **C Konzernphase** | ab ca. 60 min | Losgröße kaufen, gelegentlich umbauen, Werksleiter automatisiert | wie B; das Werk läuft überwiegend von selbst |
-
-Das passt zu FREIE_WELT 3.4: In den ersten zehn Minuten ist das Fällen von Hand die Hauptquelle, und genau dort trägt der Spieler Holz. Danach übernimmt die Belegschaft, und das Werk ist die neue aktive Beschäftigung zwischen zwei Produzentenstufen.
-
-### 1.2 Regeln der Handphase (`src/core/hand_logs.gd`)
-
-- **Stamm entsteht**, wenn ein Schlag des Spielers Bäume fällt und der Schlag höchstens 20 Bäume wert ist (dieselbe Grenze wie `HandFelled.SWATH_MIN_TREES`). Ein Baum = ein Stamm, er liegt am Stumpf (das liegende Stamm-Mesh aus FREIE_WELT 3.2b bleibt einfach liegen).
-- **Aufnehmen ohne Taste:** Stämme im Umkreis von 2 m wandern in die Rückentrage (Startkapazität 5). Mit voller Trage sinkt das Sprinttempo von 8,5 auf 7 m/s; gehen bleibt gleich schnell.
-- **Abgabe ohne Taste:** Betritt der Spieler die Zone des Holzhändlers (Radius 3 m, am Rand der Startlichtung, 10 m vom Startpunkt), wird die ganze Trage verkauft. Münzen fliegen zur Kapital-Plakette, Ton `cash.wav`.
-- **Preis bei Abgabe:** `Stämme × Economy.price_per_tree() × hand_delivery_mult` (1,25). Maßgeblich ist der Preis im Moment der Abgabe. Wer Stämme hortet und erst nach dem Kauf von „Bauholz“ liefert, bekommt mehr; bei höchstens 200 liegenden Stämmen ist das unschädlich und ein nettes Detail.
-- **Raten-Anteil des Schlags** (`click_rate_pct × Einkommen/s`) wird wie heute sofort bezahlt. Er steht für Holz, das die Belegschaft im selben Zug mitnimmt.
-- **Fortschritt** (`state.felled`) zählt weiter im Moment des Fällens. Nur das Geld des Werkzeug-Anteils wartet auf die Abgabe.
-- **Obergrenze:** 200 liegende Stämme. Der 201. löst den ältesten aus; der wird „vom Subunternehmer abgeholt“ und zum halben Preis gutgeschrieben. Es geht also nie Fortschritt verloren.
-- **Pick-up** (ab P2, 1.500 $ laut FREIE_WELT 2.2): Ladefläche 20 Stämme, lädt im Umkreis von 4 m um das stehende Fahrzeug, entlädt in der Händlerzone oder an der Holzannahme. Die Stämme liegen sichtbar auf der Pritsche (bis zu 20 Instanzen).
-- **Upgrade „Abholservice“** (`log_pickup`, ab P1 × 10, 400 $): Ab jetzt wird jeder Schlag wieder sofort und voll bezahlt (Faktor 1,0). Die Stämme bleiben 8 s liegen und werden dann von einer Tagelöhner-Figur weggetragen (`Walk_Carry`, FREIE_WELT 5.4). Hebt der Spieler in dieser Zeit selbst einen auf, bringt er beim Händler den Unterschied zum Aufschlag (0,25 × Preis). Tragen bleibt also möglich, ist aber keine Pflicht mehr.
-- **Upgrades „Tragegurt“** (`haul_strap`, 40 $, Trage 5 → 8) und **„Handkarren“** (`haul_cart`, ab P1 × 1, 250 $, Trage 8 → 15, sichtbarer Karren vor dem Spieler).
-
-Begründung für „ohne Taste“: Der Spieler hat in dieser Phase schon Zielen, Schlagen und Laufen. Ein vierter Handgriff je Stamm würde die ersten Minuten zäh machen; das Hinlaufen selbst ist die Mechanik.
-
-### 1.3 Wirkung auf die frühen Asserts
-
-Überschlag für „aktiv“: 5 Bäume mit K1 sind 35 Schläge, bei 5 Schlägen/s und Reichweiten-Faktor 0,85 etwa 8 s, dazu ein Gang zum Händler von etwa 6 s. Die erste Lieferung bringt nach etwa 14 s 6,25 $; mit den 10 $ Startkapital ist K2 (15 $) bezahlt. „Erster Kauf < 30 s“ und „erstes Werkzeug-Upgrade < 60 s“ sollten halten. Im Simulator bekommt das Profil einen Faktor `haul_duty` (aktiv 0,75, ungeschickt 0,6) auf den Werkzeug-Anteil, solange der Abholservice fehlt. 0,75 × 1,25 = 0,94: Die Handphase ist damit etwa 6 % schlechter als heute, der Abholservice holt das zurück. Reißt ein Assert doch, ist die erste Stellschraube `hand_delivery_mult` (bis 1,35), die zweite K2 von 15 $ auf 12 $ (dieselbe Reserve wie in FREIE_WELT Abschnitt 4).
-
----
-
-## 2. Wirtschaftsmodell
-
-### 2.1 Preis je Baum mit Werk
-
-Heute: `Preis = P[level] × price_mult`. Neu, mit den Stufenpreisen `P[0..9]` aus `refinements` (unverändert) und `P[-1] = 0`:
-
-```
-Preis = price_mult × Σ (k = 0 … level)  (P[k] − P[k−1]) × ( o + (1 − o) × u[k] )
-```
-
-- `u[k]` = Auslastung der Stufe k, zwischen 0 und 1: `min(1, Kapazität[k] × Losgröße / Zulauf)`.
-- `o` = `outsourcing_share` = 0,7 („Fremdvergabe“).
-- `u[0]` ist immer 1 (Brennholz braucht keine Maschine).
-- Sind alle `u[k] = 1`, ist der Preis exakt der heutige. Ganz ohne Werk sind es 70 % des heutigen.
-- Weil die Preise je Stufe um ×3,25 wachsen, trägt die jeweils neueste Stufe 69 % des Preises. Alte Linien werden von selbst unwichtig; niemand muss sechs Stufen gleichzeitig pflegen.
-
-**Zulauf** `S` = `Economy.trees_per_second()` (alle Produzenten, ohne Klicks). Im Nanobot-Finale explodiert `S`, die Auslastung fällt auf 0 und der Preis auf die 70 %. Das ist gewollt: Das Kapital im Finale soll klein bleiben (BALANCING 7), und die Dauer des Finales hängt nicht am Geld.
-
-**Warum keine Prämie über 100 %?** Das Profil „aktiv“ endet heute nach 2:05:02, die Untergrenze des Asserts ist 2:00:00. Jede Mechanik, die den aktiven Spieler um mehr als 4 % beschleunigt, reißt den Assert. Das Werk ist deshalb der Weg, den bestehenden Preis zu verdienen, und eine Kapitalsenke. Erwartung: „aktiv“ wird 3 bis 5 % langsamer (ca. 2:09 bis 2:12), „idle“ und „ungeschickt“ etwas mehr; alle bleiben in ihren Fenstern.
-
-### 2.2 Losgröße
-
-- Auf den Bändern liegen Lose. Ein Los enthält `L = 8 × 2^n` Bäume, `n` = Rang „Losgröße“ (`state.factory.lot_level`, Start 0).
-- Alle Maschinen- und Bandkapazitäten stehen in **Losen pro Sekunde** und hängen nur am Layout und an den Maschinenstufen. Der Kauf eines Rangs verdoppelt den Durchsatz des ganzen Werks, ohne dass etwas umgebaut wird.
-- Kosten von Rang n (n ≥ 1): `lot_cost_base × lot_cost_growth^n` mit 1.050 $ und 3,53. Herleitung: Das automatische Einkommen wächst über das ganze Spiel etwa mit `S^1,82` (57 $/s bei 57 Bäumen/s, 8,76e11 $/s bei 2,26e7 Bäumen/s; BALANCING 5). Eine Verdopplung von `S` bedeutet ×3,53 Einkommen. Mit 1.050 $ kostet jeder Rang etwa 15 s des Einkommens, bei dem er gebraucht wird.
-- Bedarf über das Spiel: von 64 Bäumen/s (Musterwerk Stufe 1 bei Rang 0) bis 2,26e7 Bäume/s sind es 18,4 Verdopplungen, also 18 bis 19 Käufe in etwa 105 Minuten, einer alle 5 bis 6 Minuten. Ein gutes Layout mit parallelen Linien spart 2 bis 3 Ränge.
-- Anzeige: „1 Los = 512 Stämme“. Das Modell eines Loses wächst mit dem Rang in fünf Schritten (ein Stamm, Bündel, Palette, Container, Containerstapel), damit die Skala sichtbar wird.
-
-### 2.3 Auslastung wird „gemeldet“ (Latch)
-
-Damit `Simulation.tick` für jedes `dt` exakt bleibt (BALANCING 2) und die Offline-Rechnung geschlossen lösbar ist, wird `u[k]` nicht stetig gerechnet, sondern festgehalten:
-
-- `state.factory.u` (Array mit 10 Werten) wird neu berechnet bei jedem Kauf, jeder Layout-Änderung und an jeder vollen 10. Sekunde der Spielzeit („Schichtmeldung“, `factory.latch_s = 10`).
-- `Simulation.time_to_next_event()` kennt die nächste Schichtmeldung als Ereignisgrenze. Zwischen zwei Grenzen ist der Preis konstant, alle heutigen geschlossenen Formen (auch P8 → P7) gelten unverändert.
-- Offline: 2 h sind höchstens 720 Abschnitte; das kostet Millisekunden. „Offline wird nie gekauft“ gilt auch für das Werk und den Werksleiter.
-- Test: Ein Tick über 60 s liefert dasselbe wie 600 Ticks über 0,1 s (bitgleich bis auf die vorhandene Toleranz).
-
-### 2.4 Kosten im Überblick
-
-| Posten | Kosten | Anmerkung |
+| Thema | Fassung 2 (umgesetzt in Teil 1–3) | Fassung 3 (verbindlich) |
 |---|---|---|
-| Bänder, Weichen, Brücken | 0 $ | Umbauen soll nichts kosten |
-| Maschine | Festpreis je Typ (Abschnitt 3.2) | etwa 15 bis 50 % des Grundpreises des Produzenten, der die Stufe freischaltet; später sind alte Maschinen praktisch gratis |
-| Abriss | volle Erstattung | kein Risiko beim Ausprobieren |
-| Maschinenstufe 2 bis 4 | Typpreis × 2,5 / 6 / 15, mal `2^lot_level × 0,2` Aufschlag | je Stufe ×1,5 Durchsatz; gezieltes Beheben eines Engpasses |
-| Losgröße | siehe 2.2 | die eigentliche Dauer-Senke |
-| Geländeerweiterung, Schnellband, Werksleiter, Fernwartung | Abschnitt 8 | einmalig |
-
-Summe über ein Spiel: grob 5 bis 8 % der Ausgaben. Neuer Assert dazu in Abschnitt 9.
+| Simulation | Gleichgewichts-Rechner, zustandslose Lose (Darstellung) | **Item-Simulation** (Teile, Puffer, Lager); Rechner nur noch Planung |
+| Einkommen | `Preis = Σ ΔP_k (o_k + (1 − o_k) u_k)`, Schichtmeldung | **Verkauf echter Waren** bei Ankunft am Markt; Rohholz zum Fremdvergabe-Preis |
+| Ort | festes Werksgelände 40/64/72 Felder östlich des Basislagers | **überall auf Kahlfläche**, weltweites 2-m-Raster |
+| Bauen | Musterwerk-Knopf, Interim-Ausbau | **nur selbst bauen + eigene Blaupausen**; Interim nur bis zum Bau-Modus (Teil 3) |
+| Freischaltung | Veredelung (`req_producer`), Fabrik-Knoten mit `pN × n` bzw. FK: Konzernstufe | **Pfad „Fabrik“: Vorgänger + Geld**; Veredelungen werden Produktlinien |
+| Bänder | Werksnorm global 60/120/240/480 Lose/s, ein Gut je Band | **Band Mk1–Mk4 je Band** 60/120/240/480 Teile/min, gemischte Bänder erlaubt, Sortierweiche |
+| Raten | Stämme/s (40–180 je Linie) | Teile/min (Satisfactory-Größenordnung) |
+| Strom | ein Netz je Werksgelände | **Versorgungsradius**, Netze aus überlappenden Kreisen |
+| Verkauf | Verladerampe als Senke | **Lager → Verladestation → Lkw/Zug → Händler/Hafen**, Tragen per E |
+| Offline | geschlossene Form mit Schichtmeldungen | **Werk steht**; Annahme füllt sich, Rest als Rohholz |
+| Baureihe II/III | Rate und MW ×2/×4 | **entfällt** (mehr Maschinen statt größerer); Schichtmodell bleibt |
 
 ---
 
-## 3. Das Werk
+## 1. Satisfactory-Abgleich und Ökonomie
 
-### 3.1 Güter
+### 1.1 Was übernommen wird, was bewusst anders ist
 
-Alle Mengen sind auf den Baum normiert: Aus einem Los Stämme wird ein Los jedes Folgeprodukts. Die angezeigte Stückzahl („1 Los = 4 Schränke“) ist reine Beschriftung (`display_per_tree`).
+| Satisfactory | Hier | Begründung |
+|---|---|---|
+| Teile fahren einzeln auf Bändern | **übernommen** | User-Entscheidung 3 |
+| Förderband Mk1–Mk6 (60–1.200/min) | **Mk1–Mk4** (60/120/240/480/min), je Band baubar, Austausch durch Überbauen | vier Stufen reichen für ≈ 900 Lose/min Eingang; Mk5/Mk6 sprengten die Darstellung |
+| Splitter, Merger, Smart/Programmable Splitter | **Weiche, Zusammenführung, Überlaufweiche, Sortierweiche** (Filter je Ausgang) | Kern des Verteil-Puzzles |
+| Gemischte Bänder | **erlaubt**; Maschinen nehmen an jedem Eingang jede Zutat ihres Rezepts; ein falsches Teil am Bandkopf blockiert | wie Satisfactory; die Sortierweiche löst es |
+| Konstrukteur/Assembler mit Rezepten, Nebenprodukte blockieren | **übernommen**, aber ein **unverbundener** Nebenausgang kippt auf den Reststoff-Haufen (verbunden und voll: blockiert) | Einstieg verzeiht, ausgebaute Linien müssen balanciert werden |
+| Alternativrezepte | **teilweise** (Säge aus Rundholz, Hacker, Köhlern aus Rinde/Stamm, Pyrolyse aus Spänen) | Entscheidungen um Späne und Rinde |
+| Übertakten mit Power Shards | **Schichtmodell** 50–250 % je Maschine, Leistung ∝ Takt^1,6, ohne Shards | Name „Übertakten“ gehört dem Nanobot-Finale |
+| Stromkabel, Masten, Sicherung | **Versorgungsradius**, keine Kabel, **Drosselung statt Sicherung** | User-Entscheidung 7 und F2-Entscheidung 6 |
+| Brennstoff-Veredelung erhöht den Brennwert | **übernommen** (Späne 40 → Holzkohle 300 → Presskohle 450 → Holzöl 900 MW·s) | Grund, die Brennstoffkette zu bauen |
+| Ressourcenknoten mit Minern | **verworfen**; einziger Rohstoff ist Holz über die **Annahme** | User-Entscheidung 5 |
+| Rohre und Flüssigkeiten | **verworfen**; Holzöl in Fässern, Gas in Flaschenbündeln, Leim im Eimer | ein Logistiksystem reicht |
+| Fundamente, Wände, Rampen, Treppen, Zoop | **übernommen** (4-m-Fundament-Set) | User-Entscheidung 4 |
+| Bau-Pistole, Ghost, Hotbar, Abriss mit Erstattung | **übernommen** | – |
+| Blaupausen-Designer | **vereinfacht:** Rechteck kopieren und einsetzen, 32 Plätze | kein eigener Editor-Raum |
+| Lager-Container | **übernommen** (Lager 24 Stapel, Lagerhalle 96 Stapel) | User-Entscheidung 6 |
+| Lkw, Züge, Drohnen | **Lkw und Zug** mit festen Routen Station → Markt; **keine Drohnen** | User-Entscheidung 6; kompakte Welt |
+| AWESOME Sink | **Händler und Hafen** zahlen Geld | das Spiel ist der Sink |
+| HUB-Meilensteine, MAM | **Pfad „Fabrik“** im Skilltree | User-Entscheidung 2 |
+| Fertigung mit Baumaterial | **verworfen**, Bauen kostet Geld | Idle-Ökonomie braucht den Geld-Sink |
+| Erkundung, Kampf | **verworfen** | – |
 
-| ID | Name (DE) | entsteht in | geht nach |
-|---|---|---|---|
-| `log` | Stamm | Holzannahme | Sägewerk, Entrinder, Verladerampe |
-| `debarked` | Rundholz | Entrinder | Sägewerk |
-| `bark` | Rinde | Entrinder | Pelletpresse |
-| `planks` | Bretter | Sägewerk | Tischlerei, Verladerampe |
-| `chips` | Späne | Sägewerk | Papiermühle |
-| `furniture` | Möbel (Stuhl, Tisch, Schrank im Wechsel) | Tischlerei | Lackiererei |
-| `fine_furniture` | Edelholzmöbel | Lackiererei | Verladerampe |
-| `pellets` | Pellets | Pelletpresse | Verladerampe |
-| `paper` | Papier | Papiermühle | Druckerei |
-| `securities` | Wertpapiere | Druckerei | Verladerampe |
+### 1.2 Einkommen: Waren statt Auslastung
 
-Jedes Gut hat genau einen Verbrauchertyp. Dadurch konkurrieren zwei Stufen nie um dasselbe Material, und jede Stufenkapazität ist ein einfaches Max-Fluss-Problem.
+```
+Erlös einer Ware  = V(Gut) × B(Etikett) × price_mult(jetzt) × Markt-Faktor
+V(Gut)            = Holzanteil(Gut) × Stufenpreis P_s × Wertgewicht   (Tabelle 2.2, aus balance.json)
+B(Etikett t)      = 2^(t / 8)  Statistik-Bäume, t = 0 … 255 (8 bit, Schritte ≈ 9 %)
+Rohholz (Händler) = B × price_mult × (P_0 + Σ_(k ≤ gekaufte Linie) ΔP_k · o_k)    # Fremdvergabe
+o_k               = [0, 0,7, 0,7, 0,55, 0, 0, 0, 0, 0, 0]                    # unverändert aus Teil 1
+```
 
-### 3.2 Bauteile
+- **Stufenpreise** P_0 … P_9 sind die `price_per_tree` der bisherigen Veredelungen (1 / 3,25 / 10,6 / 34,3 / 112 / 363 / 1.180 / 3.830 / 12.400 / 40.500). Sie bleiben die Anker der gesamten Wirtschaft; die Simulator-Asserts aus M1–M5.7 (×20–30 Einkommen je Stufe) gelten weiter.
+- **Holzanteil** = Stamm-Äquivalente in einer Einheit des Guts entlang seiner Hauptkette (Stamm 1, Späne 0,25, Bretter 0,3 …). Damit ist der Wert erhaltend: Wer ein Stamm-Los vollständig in Waren der Stufe k verwandelt, bekommt ≈ P_k je Baum, genau wie vorher bei u_k = 1.
+- **Markt-Faktor:** Händler 1,0 für Holzwaren (Stufe ≤ 3), 0,5 für Finanzwaren (Stufe ≥ 4, „Der Holzhändler nimmt Papiere nur gegen Abschlag“); Hafen 1,0 für alles. Keine Sättigung (Frage 2 in 15).
+- **Gezahlt wird bei Ankunft** am Markt (Lkw, Zug, Spieler), nie beim Herstellen. Der Simulator rechnet mit Lieferraten (11.1).
+- `u_k`, Schichtmeldung (`latch_s`) und `Factory.price()` entfallen; `Simulation.time_to_next_event()` verliert die Schichtmeldung als Grenze. Das Werk zahlt in diskreten Takten über die `GameSession`.
 
-| ID | Name | Fläche | Rezept | Lose/s (Stufe 1) | Preis | frei mit |
+### 1.3 Lose, Etiketten, Konzernstatistik
+
+- **Ein Stamm-Los** (das Teil, das aus der Annahme kommt) = `factory.lot_stems` = **12 Weltstämme**. Mit FK 6.2 (gelieferte Weltstämme D = 5 … 180 St/s) liefert die Annahme **25 … 900 Lose/min** (`5 · D`): früh reicht eine Säge, spät braucht man zwei Mk4-Bänder.
+- **Etikett:** Die Annahme kennt den Wert der gelieferten Stämme (FK 6.1 Regel 5: Statistik-Bäume je Stamm `V/B`). Beim Bilden eines Loses setzt sie `t = round(8 · log2(12 · V/B))` und trägt den Rundungsfehler als **Wertübertrag** ins nächste Los (deterministisch, nichts geht verloren).
+- **Von Hand eingelegte Stämme** (E am Band, an der Maschine) sind **Einzelstämme** mit eigenem Etikett (`12 ×` kleiner); am Band sichtbar als einzelner Stamm (`good_log`), Lose als Bündel (`lot_rank1–5` nach Etikett).
+- **Weitergabe:** Eine Maschine gibt jedem Ausgangsteil das Etikett der **ersten verbrauchten Einheit am Haupteingang** (Zutaten am zweiten Eingang zählen wertmäßig nur über V). Das Lager stapelt je Gut und führt je Stapel die **Summe der Bäume**; ausgelagerte Teile bekommen das mittlere Etikett mit Wertübertrag.
+- **Warum Etiketten?** Ohne sie lohnte Horten: N wächst über das Spiel um ×3 Mio., eine im Lager gehaltene Ware würde mit der Zeit wertvoller. Mit Etikett ist der Wert beim Fällen festgeschrieben, Lagern bringt nichts (nur Preis-Multiplikatoren wirken beim Verkauf).
+- Das **Losgrößen-Schild** steht an jeder Annahme: „1 Los = 12 Stämme = 75.858 Bäume (Konzernstatistik)“.
+
+### 1.4 Werk ist Pflicht (User-Entscheidung 11)
+
+Wert je Weltstamm in Vielfachen von P_0 = 1 (ohne `price_mult`), jeweils mit der neuesten gekauften Produktlinie:
+
+| Produktlinie | Bauholz | Tropenholz | Palmöl | CO₂ | Biomasse | Schürfrecht | Artenpunkte | Futures |
+|---|---|---|---|---|---|---|---|---|
+| Rohholz beim Händler | 2,58 | 7,72 | 20,8 | 20,8 | 20,8 | 20,8 | 20,8 | 20,8 |
+| Werk, neueste Ware (Tabelle 2.2) | 3,25 | 10,6 | 34,3 | 112 | 363 | 1.180 | 3.830 | 12.400 |
+| Anteil ohne Werk | 79 % | 73 % | 61 % | 19 % | 5,7 % | 1,8 % | 0,5 % | 0,2 % |
+
+- Das ist zahlengleich mit Fassung 2 bei `u = 0` bzw. `u = 1`; die Eichung „werkmuffel > 60 h“ aus Teil 1 bleibt gültig (Assert W2).
+- Bis Palmöl ist das Werk ein Zugewinn (+26 % bis +65 %), ab CO₂ eine Notwendigkeit, ab Biomasse unverzichtbar.
+- **Überlauf:** Liefern Abholer an eine volle Annahme, geht der Rest **sofort als Rohholz** an den Händler (Ticker „Rohholzüberschuss an den Fachhandel abgegeben. Zu Fachhandelskonditionen.“). Nichts hängt fest.
+
+### 1.5 Ausnutzbarkeit
+
+| Versuch | Ergebnis |
+|---|---|
+| Waren horten, bis N gestiegen ist | Etikett schreibt die Bäume beim Fällen fest; nur `price_mult` wirkt beim Verkauf (Kauf-Reihenfolge, gewollt) |
+| Bauen/Abreißen im Kreis | Abriss erstattet exakt den zuletzt gezahlten Stückpreis → 0 $ |
+| Teile beim Abriss verschwinden lassen | Inhalt geht ins nächste Lager (≤ 50 m) oder wird abgeschrieben; nie Geld |
+| Händler-Abschlag umgehen | erst mit Hafen; der Hafen ist ein Knoten (20 M$) und braucht Transport |
+| Stämme in den Köhlerofen statt zur Säge | erlaubt; kostet Bretter-Wert, liefert Asche und Kohle – eine Entscheidung |
+| Rohholz-Überlauf absichtlich | bringt den Fremdvergabe-Preis, also ab CO₂ ≤ 19 % |
+| Offline Annahme füllen, dann live verarbeiten | gewollt („Rückstau aus der Nacht“); Annahme fasst 200 Lose ≈ 1–8 min Eingang |
+| Koop: zwei Spieler setzen dieselbe Zelle | Host-Reihenfolge, der zweite Befehl wird mit Grund abgelehnt |
+
+---
+
+## 2. Güter, Rezepte, Kettengraph
+
+### 2.1 Rezepte (Schichtmodell 100 %)
+
+Zyklus in Sekunden; Raten in Teilen/min. Jede Maschine hat genau ein eingestelltes Rezept (E-Karte); Kraftwerke verbrennen automatisch jeden zugelassenen Brennstoff.
+
+| ID | Maschine | Zyklus | Eingang | Ausgang | Raten/min (Eingang → Ausgang) |
+|---|---|---|---|---|---|
+| `saw` | Sägewerk | 2 s | 1 Stamm | 2 Bretter + 2 Späne (Seite) | 30 → 60 + 60 |
+| `saw_round` | Sägewerk | 2 s | 1 Rundholz | 3 Bretter + 1 Späne (Seite) | 30 → 90 + 30 |
+| `chip` | Hacker | 2 s | 1 Stamm | 4 Späne | 30 → 120 |
+| `debark` | Entrinder | 1 s | 1 Stamm | 1 Rundholz + 1 Rinde (Seite) | 60 → 60 + 60 |
+| `glue` | Leimküche | 2 s | 1 Rinde | 1 Leim | 30 → 30 |
+| `chair` | Tischlerei | 4 s | 2 Bretter + 1 Leim | 1 Stuhl | 30 + 15 → 15 |
+| `table` | Tischlerei | 6 s | 4 Bretter + 1 Leim | 1 Tisch | 40 + 10 → 10 |
+| `cabinet` | Tischlerei | 12 s | 6 Bretter + 3 Leim | 1 Schrank | 30 + 15 → 5 |
+| `case` | Tischlerei | 6 s | 3 Bretter + 2 Leim | 1 Koffer (roh) | 30 + 20 → 10 |
+| `flatpack` | Tischlerei | 4 s | 3 Spanplatten | 1 Regal-Bausatz | 45 → 15 |
+| `board` | Plattenpresse | 4 s | 4 Späne + 1 Leim | 2 Spanplatten | 60 + 15 → 30 |
+| `lacquer` | Lackiererei | 3 s | 1 Stuhl/Tisch/Schrank/Koffer | 1 Edel-… gleichen Typs | 20 → 20 |
+| `paper` | Papiermühle | 2 s | 2 Späne | 1 Papier | 60 → 30 |
+| `lease` | Druckerei | 4 s | 2 Papier | 1 Pachtvertrag | 30 → 15 |
+| `kiln` | Köhlerofen | 6 s | 6 Späne | 2 Holzkohle + 1 Asche (Seite) | 60 → 20 + 10 |
+| `kiln_bark` | Köhlerofen | 6 s | 6 Rinde | 2 Holzkohle + 1 Asche (Seite) | 60 → 20 + 10 |
+| `kiln_log` | Köhlerofen | 6 s | 2 Stamm | 3 Holzkohle + 1 Asche (Seite) | 20 → 30 + 10 |
+| `co2` | Druckerei | 4 s | 1 Pachtvertrag + 1 Asche | 1 CO₂-Ordner | 15 + 15 → 15 |
+| `briquette` | Brikettpresse | 3 s | 2 Holzkohle + 1 Späne | 2 Presskohle | 40 + 20 → 40 |
+| `pellet` | Pelletpresse | 2 s | 1 Rinde + 1 Späne | 2 Pellets | 30 + 30 → 60 |
+| `biomass` | Druckerei | 6 s | 1 CO₂-Ordner + 2 Pellets | 1 Biomasse-Derivat | 10 + 20 → 10 |
+| `pyro` | Pyrolyse-Anlage | 4 s | 2 Holzkohle | 1 Holzöl + 1 Rohgas (Seite; unverbunden: Fackel) | 30 → 15 + 15 |
+| `pyro_chips` | Pyrolyse-Anlage | 4 s | 8 Späne | 1 Holzöl + 1 Rohgas (Seite) | 120 → 15 + 15 |
+| `gas_clean` | Gasometer | 2 s | 1 Rohgas | 1 Pyrolysegas | 30 → 30 |
+| `mining` | Druckerei | 6 s | 1 Biomasse-Derivat + 1 Holzkohle | 1 Schürfrecht-Urkunde | 10 + 10 → 10 |
+| `seedling` | Ausgleichsbaumschule | 3 s | 2 Späne | 1 Setzlingsschale | 40 → 20 |
+| `species` | Druckerei | 6 s | 1 Schürfrecht + 2 Setzlingsschalen | 1 Kiste Artenpunkte | 10 + 20 → 10 |
+| `future` | Waldbörse | 8 s | 2 Kisten Artenpunkte + 1 Edel-Koffer | 1 Future-Koffer | 15 + 7,5 → 7,5 |
+| `burn_*` | Kraftwerke | – | Brennstoff | Strom (+ Asche bei Holz/Kohle) | Tabelle 6.2 |
+
+Diesel ist kein Teil: Er kommt per Liefervertrag über den Tankwagen ins Tanklager (6.2).
+
+### 2.2 Güter und Werte (Startwerte)
+
+V = Holzanteil × P_Stufe × Wertgewicht; „Händler“ = Markt-Faktor beim Holzhändler. Modelle: vorhanden (`goods/…`) oder neu (N, Blender-Liste 14).
+
+| ID | Ware | Stufe | Holzanteil | V (je Baum im Etikett) | Händler | Verwendung | Brennwert MW·s | Modell |
+|---|---|---|---|---|---|---|---|---|
+| `log` | Stamm (Los) | 0 | 1,0 | Rohholz-Formel 1.2 | 1,0 | Säge, Hacker, Entrinder, Köhler, Heizwerk | 150 | `good_log`, `lot_rank1–5` |
+| `debarked` | Rundholz | 0 | 0,9 | 1,0 | 1,0 | Säge (`saw_round`) | – | `good_debarked` |
+| `bark` | Rinde | 0 | 0,1 | 0,2 | 1,0 | Leim, Pellets, Köhler, Heizwerk | 40 | `good_bark` |
+| `chips` | Späne | 0 | 0,25 | 0,25 | 1,0 | Papier, Köhler, Brikett, Pellets, Platten, Pyrolyse, Baumschule, Heizwerk | 40 | `good_chips` |
+| `planks` | Bretter | 1 | 0,3 | 1,4 | 1,0 | Tischlerei; **Verkauf** | – | `good_planks` |
+| `glue` | Leim (Eimer) | 1 | 0,1 | 0,5 | 1,0 | Tischlerei, Plattenpresse | – | `good_glue` |
+| `chair` / `table` / `cabinet` | Sitzlösung S-1 / Ablagefläche T-2 / Stauraum-Modul K-3 (roh) | 1 | 0,7 / 1,3 / 2,1 | 3 / 6 / 10 | 1,0 | Lackiererei; Verkauf | – | `good_furniture_*` |
+| `case` | Koffer (roh) | 1 | 1,1 | 5 | 1,0 | Lackiererei | – | N `good_case` |
+| `fine_chair` / `fine_table` / `fine_cabinet` | Edelholz-… | 2 | wie roh | 7,4 / 13,8 / 26 | 1,0 | **Verkauf** | – | `good_fine_furniture` |
+| `fine_case` | Tropenholz-Koffer | 2 | 1,1 | 12 | 1,0 | Waldbörse (Future) | – | N `good_fine_case` |
+| `board` | Spanplatte | 2 | 0,55 | 2,5 | 1,0 | Regal-Bausatz | – | N `good_particleboard` |
+| `flatpack` | Regal-Bausatz R-0 („Selbstmontage ist Teilhabe“) | 2 | 1,65 | 14 | 1,0 | **Verkauf** | – | N `good_flatpack` |
+| `paper` | Papier (Rolle) | 3 | 0,5 | 7 | 1,0 | Druckerei | – | `good_paper` |
+| `lease` | Pachtvertrag (Mappe, Siegel ocker) | 3 | 1,0 | 34 | 1,0 | CO₂-Ordner; Verkauf | – | `good_securities` |
+| `charcoal` | Holzkohle (Sack „Grillkohle“) | 3 | 0,5 | 2 | 1,0 | Kohlekraftwerk, Brikett, Pyrolyse, Schürfrecht, Großblock | 300 | `good_charcoal` |
+| `ash` | Asche (Big Bag) | 3 | 0,5 | 0,1 | 1,0 | CO₂-Ordner | – | `good_ash` |
+| `briquettes` | Presskohle | 4 | 0,55 | 3 | 1,0 | Kohlekraftwerk, Großblock | 450 | `good_briquettes` |
+| `co2cert` | **Aktenordner mit CO₂-Zertifikaten** | 4 | 1,5 | 168 | 0,5 | Biomasse-Derivat; Verkauf | – | N `good_binder_co2` |
+| `pellets` | Pellets (Sack) | 5 | 0,175 | 3 | 1,0 | Biomasse-Derivat, Heizwerk | 120 | `good_pellets` |
+| `biomass` | Biomasse-Derivat (Ordner mit Pellet-Probe, „physisch hinterlegt“) | 5 | 1,85 | 670 | 0,5 | Schürfrecht; Verkauf | – | N `good_biomass_deriv` |
+| `wood_oil` | Holzöl (Fass) | 5 | 0,75 | 6 | 1,0 | Ölkraftwerk | 900 | `good_wood_oil` |
+| `raw_gas` | Pyrolyse-Rohgas (Flaschenbündel, Kappen grau) | 5 | 0,25 | 0 | – | Gasometer; sonst Fackel | – | `good_gas_bottles` |
+| `pyrogas` | Pyrolysegas (Flaschenbündel, Kappen orange) | 6 | 0,25 | 4 | 1,0 | Gasturbine | 600 | `good_gas_bottles` |
+| `mining_right` | Schürfrecht-Urkunde (Rolle mit Wachssiegel) | 6 | 2,35 | 2.770 | 0,5 | Artenpunkte; Verkauf | – | N `good_mining_deed` |
+| `seedling` | Setzlingsschale (12 gleiche Setzlinge) | 7 | 0,5 | 20 | 1,0 | Artenpunkte | – | `good_seedling` |
+| `species_pt` | **Kiste „Artenpunkte“** | 7 | 3,35 | 12.800 | 0,5 | Future; Verkauf | – | N `good_species_crate` |
+| `future` | **Future-Koffer** („Wald, der noch steht“) | 8 | 7,8 | 97.000 (mit Knoten Sauerstofflizenz × 3,27) | 0,5 | **Verkauf** | – | `good_future` (prüfen) bzw. N `good_future_case` |
+
+- **Holzanteile** sind Herkunftsrechnung, keine Physik: Stamm 1 = 4 Späne (Hacker) = 2 Bretter + 2 Späne (Säge, 0,6 + 0,5 ≈ 1,1). Die Validator-Regel (9.8) prüft, dass V je Gut höchstens ±30 % vom Produkt „Holzanteil × P_Stufe“ abweicht.
+- **Unlackierte Möbel und Rohstoffe** sind verkäuflich, aber schwach (Ausstiegspunkt für Anfänger).
+- **Sauerstofflizenz** (Knoten `oxygen`, Finale-Phase) baut nichts, sondern legt jedem Future-Koffer eine Lizenz bei: V(future) × 40.500 / 12.400.
+
+### 2.3 Rezept-Graph
+
+```
+                            ┌──────────── Bretter-Zweig (Stufe 1–2) ───────────────────────────────┐
+Annahme ─ Stamm ─┬─ Sägewerk ── Bretter ──┬─ Tischlerei (Stuhl/Tisch/Schrank) ─ Lackiererei ─ Edelmöbel → Verkauf
+                 │      └─ Späne (Seite)  └─ Tischlerei (Koffer) ─ Lackiererei ─ Tropenholz-Koffer ─────────┐
+                 ├─ Entrinder ─ Rundholz ─ Sägewerk (3 Bretter + 1 Span)                                   │
+                 │      └─ Rinde ─┬─ Leimküche ─ Leim ─→ Tischlerei, Plattenpresse                          │
+                 │                ├─ Pelletpresse (+ Späne) ─ Pellets ──────────────────┐                   │
+                 │                └─ Köhlerofen / Heizwerk                              │                   │
+                 └─ Hacker ─ Späne ─┬─ Papiermühle ─ Papier ─ Druckerei ─ Pachtvertrag  │                   │
+                                    │                                    │ + Asche      │                   │
+                                    │                         Druckerei ─ CO₂-Ordner ─ + 2 Pellets          │
+                                    │                                    Druckerei ─ Biomasse-Derivat       │
+                                    │                                    + Holzkohle ─ Druckerei ─ Schürfrecht
+                                    │                                    + 2 Setzlinge ─ Druckerei ─ Kiste Artenpunkte
+                                    │                                    2 Kisten + Tropenholz-Koffer ─ Waldbörse ─ Future-Koffer → Hafen
+                                    ├─ Baumschule ─ Setzlingsschalen ─────────────────────↑
+                                    ├─ Plattenpresse (+ Leim) ─ Spanplatten ─ Tischlerei ─ Regal-Bausatz → Verkauf
+                                    └─ Köhlerofen ─ Holzkohle ─┬─ Kohlekraftwerk, Großblock (Strom, Asche)
+                                            └─ Asche ─→ CO₂    ├─ Brikettpresse (+ Späne) ─ Presskohle ─ Kohle/Großblock
+                                                               ├─ Pyrolyse ─ Holzöl ─ Ölkraftwerk
+                                                               │      └─ Rohgas ─ Gasometer ─ Pyrolysegas ─ Gasturbine
+                                                               └─ Druckerei (Schürfrecht)
+```
+
+- **Längste Kette** (Wertpapier-Rückgrat): Stamm → Hacker → Späne → Papiermühle → Papier → Druckerei (Pacht) → Druckerei (CO₂) → Druckerei (Biomasse) → Druckerei (Schürfrecht) → Druckerei (Artenpunkte) → Waldbörse = **9 Maschinenstufen**; Bretter-Zweig bis zur Waldbörse 5 Stufen; Brennstoffkette Span → Kohle → Presskohle/Öl/Gas 3–4 Stufen.
+- **Bedarf je Future-Koffer** (Startwerte): 30 Späne + 2 Rinde für zwei Kisten Artenpunkte (Pacht 8, Köhlerofen 12 → 2 Holzkohle + 2 Asche … davon 2 Kohle übrig als Brennstoff, Pellets 2, Setzlinge 8) plus ein Tropenholz-Koffer (3 Bretter + 2 Leim). Mit Hackern ≈ 8, mit Sägen ≈ 15 Stamm-Lose; die Säge liefert dabei 30 Bretter Überschuss für Möbel.
+- **Knappheiten nach Phase:** früh Späne im Überfluss (Heizwerk), ab Palmöl Späne knapp (Papier vs. Köhlerofen vs. Strom) → **Hacker**; ab Tropenholz Rinde knapp (Leim vs. Pellets vs. Brennstoff) → Entrinder-Verhältnis; ab Biomasse Holzkohle knapp (Strom, Schürfrecht, Pyrolyse) → Brennstoff-Entscheidung.
+- **Asche** kommt aus Köhlerofen, Heizwerk, Kohlekraftwerk und Großblock. Wer ganz auf Öl und Gas umstellt, hat keine Asche mehr für CO₂-Ordner. Pointe bleibt: „Für die Zertifikate brauchen wir die Kohle.“
+- **Tote Enden:** Rohgas ohne Gasometer → Fackel; Seitenausgänge ohne Band → Reststoff-Haufen (sichtbar, wächst, Teile verloren, Ticker „Reststoffe werden der Natur zurückgegeben.“).
+
+---
+
+## 3. Maschinen und Kraftwerke
+
+Raster 2 m (ein „Feld“), Größe in Feldern; Ports aus den Manifest-Empties (Front +Y, `in` hinten, `out_main` vorn, `out_side` rechts, `in_2` links hinten; Höhe 0,8 m). „Knoten“ = Freischalt-Knoten im Pfad Fabrik (Abschnitt 8). Preis = Grundpreis × 1,04^n (n = Zahl dieses Typs im Besitz; Kraftwerke 1,08^n), Abriss erstattet den zuletzt gezahlten Stückpreis.
+
+| ID | Name | Felder | Ports | Rezepte | Strom MW | Knoten | Grundpreis | Modell |
+|---|---|---|---|---|---|---|---|---|
+| `intake` | Holzannahme | 2 × 2 | out_main, out_left, out_side | Quelle (200 Lose Puffer) | 0 | `lumber` | 1. gratis, weitere 1.000 $ × 1,5^n | `factory/intake` |
+| `sawmill` | Sägewerk | 2 × 2 | in, out_main, out_side | saw, saw_round | 5 | `lumber` | 56 $ | `factory/sawmill` |
+| `chipper` | Hacker | 2 × 2 | in, out_main | chip | 8 | `chipper` | 31.000 $ | N `factory/chipper` |
+| `debarker` | Entrinder | 1 × 2 | in, out_main, out_side | debark | 4 | `tropical` | 1.870 $ | `factory/debarker` |
+| `glue_kitchen` | Leimküche | 2 × 2 | in, out_main | glue | 6 | `tropical` | 1.870 $ | `factory/glue_kitchen` |
+| `carpentry` | Tischlerei | 2 × 2 | in, in_2, out_main | chair, table, cabinet, case, flatpack | 6 | `tropical` | 1.870 $ | `factory/carpentry` |
+| `paint` | Lackiererei | 2 × 2 | in, out_main | lacquer | 8 | `tropical` | 1.870 $ | `factory/paint` |
+| `board_press` | Plattenpresse | 2 × 2 | in, in_2, out_main | board | 10 | `board` | 4.500 $ | N `factory/board_press` |
+| `pulp` | Papiermühle | 2 × 2 | in, out_main | paper | 20 | `palmoil` | 31.200 $ | `factory/pulp` |
+| `print` | Druckerei & Zertifizierung | 2 × 2 | in, in_2, out_main | lease, co2, biomass, mining, species (je Linie) | 10 | `palmoil` | 31.200 $ | `factory/print` |
+| `charcoal_kiln` | Köhlerofen | 2 × 2 | in, out_main, out_side (Asche) | kiln, kiln_bark, kiln_log | 2 | `charcoal` | 31.200 $ | `power/charcoal_kiln` |
+| `briquette_press` | Brikettpresse | 2 × 2 | in, in_2, out_main | briquette | 6 | `briquettes` | 390.000 $ | `power/briquette_press` |
+| `pellet` | Pelletpresse | 2 × 2 | in, in_2, out_main | pellet | 15 | `biomass` | 53 M$ | `factory/pellet` |
+| `pyrolysis_plant` | Pyrolyse-Anlage („Holzverflüssigung“) | 3 × 3 | in, out_main, out_side (Rohgas) | pyro, pyro_chips | 20 | `pyrolysis` | 53 M$ | `power/pyrolysis_plant` |
+| `gas_holder` | Gasometer | 2 × 2 | in, out_main | gas_clean | 2 | `pyrogas` | 850 M$ | `power/gas_holder` |
+| `nursery` | Ausgleichsbaumschule | 2 × 2 | in, out_main | seedling | 6 | `offsets` | 63 Mrd. $ | `factory/nursery` |
+| `bourse` | Waldbörse (Rechenzentrum) | 3 × 3 | in, **in_2 (neu)**, out_main | future | 150 | `futures` | 13,9 Bio. $ | `factory/bourse` (Update) |
+
+**Kraftwerke** (Details und Radius in Abschnitt 6.2): `power_wood` 2 × 2, `power_diesel` 1 × 2, `power_coal` 4 × 3, `power_oil` 4 × 3, `power_gas` 3 × 3, `power_megablock` 6 × 5; `fuel_bunker` (Tanklager) 2 × 2, kein Band.
+
+**Maschinen-Regeln:**
+- **Puffer:** je Zutat bis 2 Zyklen (mindestens 2 Teile), je Ausgang bis 2 Zyklen. Die Maschine startet einen Zyklus, wenn alle Zutaten da sind und alle **verbundenen** Ausgänge Platz haben; der Fortschritt läuft mit `φ × Schichtmodell`.
+- **Eingänge sind gleichwertig:** jede Zutat darf an `in` oder `in_2` ankommen (gemischte Bänder). Ein Teil, das die Maschine nicht braucht oder für das der Puffer voll ist, bleibt am Bandkopf stehen und blockiert (Status „falsches Teil am Eingang: Rinde“).
+- **Ausgänge:** Hauptausgang zuerst, dann Seite, höchstens ein Teil je Port und Takt. Unverbundener **Seiten**ausgang → Reststoff-Haufen bzw. Fackel; unverbundener **Haupt**ausgang → Puffer läuft voll, Status „Ausgang voll“.
+- **Schichtmodell** (E-Karte, ab Knoten): 50 / 100 / 150 / 200 / 250 %; Leistung ∝ s^1,6; Untertakten spart Strom.
+- **Status** (Leuchte auf jeder Maschine, Form + Farbe): läuft / fehlt Zutat / Ausgang voll / falsches Teil / gedrosselt / kein Strom.
+
+---
+
+## 4. Logistik-Bauteile
+
+### 4.1 Bänder
+
+| ID | Name | Teile/min | Tempo | Teilabstand | Knoten | Preis je Feld |
 |---|---|---|---|---|---|---|
-| `intake` | Holzannahme | 2 × 2 | Quelle für `log`; drei Ausgänge | unbegrenzt | 1. gratis, weitere 2.000 $ | Start |
-| `dock` | Verladerampe | 2 × 1 | Senke für alles | 16 | 100 $ | Start |
-| `belt` | Förderband | 1 × 1 | nimmt von hinten und von den Seiten, gibt nach vorn | 8 | 0 | Start |
-| `splitter` | Weiche | 1 × 1 | ein Eingang, bis zu drei Ausgänge, verteilt nach freier Kapazität | 8 | 0 | Start |
-| `bridge` | Bandbrücke | 1 × 1 | zwei Bänder kreuzen sich | 8 je Richtung | 0 | Start |
-| `sawmill` | Sägewerk | 2 × 2 | `log` oder `debarked` → `planks` + `chips` | 4 | 300 $ | Bauholz (P2) |
-| `carpentry` | Tischlerei | 2 × 2 | `planks` → `furniture` | 4 | 9.000 $ | Tropenedelholz (P3) |
-| `paint` | Lackiererei | 2 × 2 | `furniture` → `fine_furniture` | 4 | 12.000 $ | Tropenedelholz (P3) |
-| `pulp` | Papiermühle | 2 × 2 | `chips` → `paper` | 4 | 150.000 $ | Palmöl-Flächen (P4) |
-| `print` | Druckerei | 2 × 2 | `paper` → `securities` | 4 | 250.000 $ | Palmöl-Flächen (P4) |
-| `debarker` | Entrinder | 1 × 2 | `log` → `debarked` + `bark` | 8 | 2e7 $ | Biomasse (P6) |
-| `pellet` | Pelletpresse | 2 × 2 | `bark` → `pellets` | 4 | 5e7 $ | Biomasse (P6) |
+| `belt` Mk1 | Förderband | 60 | 0,5 m/s | 0,5 m | `lumber` | 1 $ |
+| `belt` Mk2 | Förderband II | 120 | 1 m/s | 0,5 m | `belt_mk2` | 1 $ |
+| `belt` Mk3 | Förderband III | 240 | 2 m/s | 0,5 m | `belt_mk3` | 1 $ |
+| `belt` Mk4 | Förderband IV | 480 | 4 m/s | 0,5 m | `belt_mk4` | 1 $ |
 
-Zwölf Bauteile, davon sieben Maschinen. Jede Maschine hat einen Eingang hinten und Ausgänge vorn (Hauptprodukt) und rechts (Nebenprodukt). **Nebenprodukte blockieren nie:** Ohne Abnehmer landen sie auf einem Haufen neben der Maschine („Reststoffe werden sachgerecht neben der Halle zwischengelagert“). Der Haufen ist zugleich der Hinweis, dass hier etwas zu holen wäre.
+- Varianten je Feld: gerade, Kurve links/rechts, **Rampe** (1 × 2 Felder, +1 m), **Lift** (1 × 1, +5 m bzw. −5 m), **Brücke** (Kreuzung zweier Bänder auf 0,8 m und 1,8 m). Bandstufe ist eine Eigenschaft je Feld; Überbauen mit höherer Stufe tauscht ohne Abriss, Teile bleiben liegen.
+- Optisch: gleiche Modelle, **Farbstreifen** je Stufe (grau, ocker, türkis, koralle) und Scroll-Tempo im Shader. Bänder über 1 m Höhe bekommen automatisch Stützen (`belt_support`, neu).
+- **Länge** ist frei; ein Band ist im Core eine Kette von Feldern, die zu Segmenten zusammengefasst wird (9.2).
 
-### 3.3 Veredelungsstufe → Werk
+### 4.2 Verteiler
 
-| k | Veredelung (unverändert) | Auslastung `u[k]` misst | Neuer Bau nötig? | Satire-Dreh (Text wird in Teil 5 neu geschrieben) |
+| ID | Name | Felder | Ports | Regel | Knoten | Preis |
+|---|---|---|---|---|---|---|
+| `splitter` | Weiche | 1 × 1 | in, out_left, out_main, out_side | Reihum über die Ausgänge, die jetzt annehmen (feste Reihenfolge links → geradeaus → rechts); der Zeiger rückt nur bei Erfolg vor | `lumber` | 5 $ |
+| `merger` | Zusammenführung | 1 × 1 | in_left, in, in_side, out_main | Reihum über die Eingänge mit bereitem Teil; Zeiger bleibt im Spielstand | `lumber` | 5 $ |
+| `splitter_overflow` | Überlaufweiche | 1 × 1 | wie Weiche | geradeaus zuerst; nur wenn geradeaus blockiert, reihum links/rechts | `splitter_overflow` | 500 $ |
+| `sorter` | Sortierweiche | 1 × 1 | wie Weiche | je Ausgang ein Filter (bis 4 Güter, „Rest“ oder „Überlauf“); passendes Teil geht reihum an passende Ausgänge; kein passender Ausgang frei → wartet bzw. „Überlauf“ | `sorter` | 5.000 $ |
+
+Je Verteiler höchstens **ein Teil je Takt** (10/s ≥ Mk4 8/s).
+
+### 4.3 Lager, Annahme, Stationen
+
+| ID | Name | Felder | Ports | Inhalt | Knoten | Preis | Modell |
+|---|---|---|---|---|---|---|---|
+| `intake` | Holzannahme | 2 × 2 | 3 Ausgänge | 200 Lose, Ziel der Abholer und des Spielers (E: Stämme abladen) | `lumber` | 3.1 | `factory/intake` |
+| `storage_s` | Lager | 2 × 2 | in, out_main | 24 Stapel à 50 Teile, je Stapel ein Gut + Baumsumme | `lumber` | 40 $ | N `factory/storage_box` |
+| `storage_l` | Lagerhalle | 4 × 4 | in, in_2, out_main, out_side | 96 Stapel à 100 | `storage_l` | 20.000 $ | N `factory/storage_hall` |
+| `truck_station` | Verladestation (Lkw) | 3 × 2 | in, out_main (Durchlauf) | 2 Lkw-Ladungen Puffer (96 Teile); belädt/entlädt | `trucks` | 1.500 $ | N `factory/truck_station` (ersetzt `dock`) |
+| `rail_station` | Bahnhof | 12 × 3 | in, in_2, out_main | 4 Wagenladungen (384) | `rail` | 30 M$ | N `rail/rail_station` |
+| `rail` | Gleis | 8-m-Stücke (4 × 4 Felder): gerade, Kurve R 16 m, Prellbock | – | – | `rail` | 1.000 $ je Stück | N `rail/*` |
+| `power_node` | Verteilerkasten | 1 × 1 | – | erweitert ein Stromnetz um 30 m (6.1) | `power_node` | 2.000 $ | `power/transformer_box` |
+
+- **Annahme:** Abholer (FK 6.1) liefern an **alle** Annahmen anteilig zum freien Platz (feste Reihenfolge nach ID bei Gleichstand). Die Annahme bildet Lose (1.3) und gibt sie reihum an verbundene Ausgänge. Der Spieler lädt mit E seine Trage an der Annahme ab (Stämme werden Teil der Losbildung) oder legt mit E **einen Stamm direkt** auf ein Band oder in eine Maschine (Halten: 2 je s).
+- **Lager:** nimmt jedes Gut; gibt über `out_main` reihum je Stapel aus (wie Satisfactory). Mit E: Inhalt sehen, **Waren auf die Trage nehmen** (Tragekapazität aus FK: 3 / 6 / 15 / Pick-up 20; Waren zählen je 1).
+- **Verladestation:** belädt einen wartenden Lkw ihrer Route, sobald ≥ 1 Teil im Puffer und der Lkw da ist (Ladezeit 0,1 s je Teil); Abfahrt bei voller Ladung oder nach 30 s Wartezeit mit mindestens einem Teil. Am **Ziel** (Händler-Bucht, Hafenkai oder eine zweite Verladestation als Entladestelle) wird entladen und bezahlt bzw. auf ein Band gegeben.
+
+### 4.4 Lkw- und Zug-Routen
+
+| Fahrzeug | Ladung | Tempo | Kauf | Modell |
 |---|---|---|---|---|
-| 0 | Brennholz | immer 1 | nein | Der Händler nimmt alles. |
-| 1 | Bauholz | erzeugte `planks` / Zulauf | Sägewerk | |
-| 2 | Tropenedelholz | erzeugte `fine_furniture` / Zulauf | Tischlerei, Lackiererei | Edelholz ist eine Frage der Lackierung. Möbel gehen an „FLACHPACK – Wohnen zum Selbstaufbau“: Die Endmontage übernimmt der Kunde, unbezahlt. |
-| 3 | Palmöl-Flächen | erzeugte `securities` / Zulauf | Papiermühle, Druckerei | Druckvorlage „Pachtvertrag“. Das Papier stammt aus dem Wald, über dessen Fläche es verfügt. |
-| 4 | CO₂-Zertifikate | wie 3 | nein, neue Druckvorlage | „Zertifikate aus 100 % Regenwald.“ |
-| 5 | Biomasse | erzeugte `pellets` / Zulauf | Entrinder, Pelletpresse | „Klimaneutral, weil nachwachsend. Rechnerisch.“ |
-| 6 | Bodenschatzrechte | wie 3 | nein, Druckvorlage „Schürfrecht“ | |
-| 7 | Biodiversitätspunkte | wie 3 | nein, Druckvorlage | Jede eingestellte Art ein Punkt. |
-| 8 | Regenwald-Futures | wie 3 | nein, Druckvorlage | Lieferbar, solange Vorrat reicht. |
-| 9 | Sauerstofflizenzen | wie 3 | nein, Druckvorlage | |
+| Lieferwagen | 48 Teile | 14 m/s Straße, 6 m/s Gelände | Knoten `trucks` (Rang-Knoten „Lieferwagen anschaffen“): 1.500 $ × 1,25^n, höchstens 24 | N `vehicles/box_truck` |
+| Werkszug: Lok + 1–4 Wagen | 96 je Wagen | 20 m/s | Knoten `rail`: Lok 50 M$, Wagen 10 M$ (je höchstens 4 Züge) | N `vehicles/locomotive`, `freight_wagon` |
 
-Die Druckerei druckt alle freigegebenen Vorlagen im Sammeldruck; es gibt keine Rezeptwahl. Das Modell auf dem Band zeigt die jeweils neueste Vorlage (Siegelfarbe wechselt).
-
-**Begründung für diesen Zuschnitt**
-
-- Die ersten 40 Minuten (P2 bis P4) bringen drei echte Bauaufgaben in wachsender Größe: eine Maschine, dann eine Linie aus zwei Maschinen, dann ein Nebenstrom, der abgezweigt werden muss. Das ist die Zeit, in der der Spieler am Boden ist und im Basislager vorbeikommt.
-- Ab P5 kommt alle 11 bis 14 Minuten eine neue Stufe, und der Spieler fliegt. Ein Zwang zum Umbau je Stufe würde ihn dauernd ins Lager zurückholen. Deshalb sind fünf der sechs späten Stufen nur eine neue Druckvorlage; die Biomasse-Stufe (P6) ist der eine späte Umbau.
-- Die Pointe steckt in der Mechanik: Am Ende sind die Möbel für 1 % des Preises verantwortlich, und der Konzern verdient mit bedrucktem Sägemehl. Kein Text muss das erklären.
-- Die vorhandenen Texte, Icons (`ref_<id>.png`) und Preise der Veredelungskette bleiben nutzbar.
-
-### 3.4 Fluss-Löser (`src/core/factory_flow.gd`)
-
-- Eingabe: `FactoryLayout` (Zellen), `Defs`, Bandstufe. Ausgabe `Result`: `stage_cap` (Lose/s je Veredelungsstufe), `cell_flow` (Lose/s je Zelle und Gut bei Sättigung), `bottlenecks` (Zellen im minimalen Schnitt je Stufe), `spill` (Maschinen mit unverbundenem Ausgang), `warnings` (Band ins Leere, Maschine ohne Eingang).
-- Verfahren: Aus dem Raster wird ein gerichteter Graph mit Knotenkapazitäten. Je Zielgut ein Max-Fluss (Edmonds-Karp) von allen Holzannahmen zu allen Maschinen, die das Gut erzeugen; gezählt wird nur Fluss, der eine Verladerampe oder einen Verbraucher erreicht (Hauptprodukte stauen zurück, Nebenprodukte nicht). Bei höchstens 384 Zellen und 5 Zielgütern dauert das unter 1 ms.
-- Gerechnet wird nur bei Layout-Änderung, Stufenkauf oder Laden; das Ergebnis liegt im Cache der `GameSession`.
-- `u[k] = min(1, stage_cap[k] × L / S)`.
-- Für die Darstellung bei kleinerem Zulauf wird `cell_flow` mit `min(1, S / (stage_cap × L))` skaliert.
-
-Tests (`test/unit/test_factory_flow.gd`): leeres Raster → alle Kapazitäten 0; eine Linie Annahme → Sägewerk → Rampe → 4 Lose/s; zwei Sägewerke hinter einer Weiche → 8; drei → 8 (Band begrenzt), mit zweitem Ausgang der Annahme → 12; Schleife aus Bändern → kein Absturz, Kapazität 0; Nebenprodukt ohne Abnehmer blockiert nicht; Hauptprodukt ohne Rampe → 0 und Warnung; Engpass ist die erwartete Zelle; Drehung des ganzen Layouts um 90° ändert das Ergebnis nicht; Determinismus.
-
-### 3.5 Engpässe sichtbar machen
-
-- **In der Welt:** Über der Engpass-Maschine dreht sich ein orangefarbenes Zahnrad-Schild; auf dem Band davor liegen die Lose dicht an dicht, dahinter mit Lücken. Der Polter an der Holzannahme wächst mit `1 − u` der neuesten Stufe. Maschinen laufen mit Animationstempo = Auslastung; eine unterforderte Maschine steht sichtbar still.
-- **Auf dem Tablet:** je freigegebener Stufe ein Balken „Bretter 64 %“, daneben das Icon der Engpass-Zelle; ein Klick springt hin. Zellenfarbe: grün (unter 80 % ausgelastet), ocker (bis 99 %), koralle (begrenzend).
-- **Im HUD:** kein neues Dauer-Element (FREIE_WELT 8.1: höchstens sechs). Der vorhandene Chip „Preis je Baum“ bekommt ein kleines Zahnrad, sobald die neueste Stufe unter 90 % liegt. Fällt sie zum ersten Mal unter 70 %, kommt ein Toast: „Optimierungspotenzial im Werk – B“.
+- **Lkw-Route** = (Start-Station, Ziel, Zahl der Lkw), eingestellt an der E-Karte der Station. Der Weg ist **im Core** eine feste Polylinie: vom Stationsplatz auf kürzestem Weg zur nächsten Straße (vorhandenes Straßennetz der Werkssiedlung und Hauptstraßen aus `CrewPlan.truck_route`), dann über das Straßennetz zum Ziel (Dijkstra über die Straßengraph-Knoten, Kosten = Länge, Gleichstand nach Knoten-ID). Fahrzeit = Länge / Tempo, ganzzahlig in Takten. Ein Lkw ist im Core nur `(Phase, Rest-Takte, Ladung)`; die Darstellung interpoliert auf der Polylinie.
+- **Zug:** fährt zwischen zwei Bahnhöfen über gebaute Gleise (Graph der Gleisstücke, Weg wie oben); ein Gleisabschnitt trägt höchstens einen Zug (Blockabschnitte = Gleisstücke zwischen Bahnhöfen und Weichen, Reservierung in fester Reihenfolge). Am **Hafen** steht ein vorgebauter Hafenbahnhof.
+- **Keine Kollision, kein Stau** zwischen Fahrzeugen (Darstellung staffelt Abstände). Lkw stehen offline still.
 
 ---
 
-## 4. Bauen: Draufsicht-Tablet, Begehen in der Ego-Sicht
+## 5. Verkauf, Märkte, Spieler-Logistik
 
-**Entscheidung: Geplant wird auf dem „Werksplaner“, einem Tablet mit Draufsicht auf das Raster. Kein Ghost-Bau in der Ego-Sicht.**
+### 5.1 Märkte
 
-Gründe:
-- Bänder zieht man über viele Felder. In der Ego-Sicht mit gefangener Maus heißt das zielen, laufen, umschauen; in der Draufsicht ist es eine Mausbewegung. Das ist der Unterschied zwischen „mal eben umbauen“ und Arbeit.
-- Das Projekt hat das Muster schon: Tab öffnet die Wachstumsstrategie, die Maus ist frei, das Spiel läuft weiter, gezeichnet wird in einer `_draw`-Fläche (FREIE_WELT 7.3). Der Planer ist dieselbe Art Overlay.
-- Die Planer-Logik (`FactoryPlanner`) ist node-frei testbar; der Smoke-Test kann per Bot bauen.
-- Der Einwand „keine Karte von oben“ (FREIE_WELT 2.4) betraf die Orientierung in der Welt. Hier ist es ein Bauplan in der Hand der Spielfigur: Die Welt bleibt rund um das Tablet sichtbar, und das Ergebnis steht danach als begehbares 3D-Werk da. Das soll der User trotzdem bestätigen (offene Frage 1).
+| Markt | Ort | ab | nimmt | Faktor | Anlieferung |
+|---|---|---|---|---|---|
+| **Holzhändler** | Basislager (FK 5: Händlerfigur `merchant` an `merchant_shop`), neue Warenannahme-Bucht daneben | Start | alles | Holzwaren 1,0; Finanzwaren (Stufe ≥ 4) 0,5; Rohholz zum Fremdvergabe-Preis | Spieler (E), Lkw, Abholer-Überlauf |
+| **Hafen** („Überseekai“) | Seeufer, vorgebaut, erscheint mit dem Knoten | Knoten `harbor` (nach `co2`) | alles außer Rohholz | 1,0 | Lkw, Zug, Spieler |
 
-**Bedienung**
+- Beim Händler zahlt **E** die ganze Trage (FK `shop_sell`, erweitert um Waren). Waren bringen keinen Direktvermarktungs-Aufschlag; Stämme behalten ×1,25/×1,35 aus FK.
+- **Nachfrage:** keine Sättigung, keine Preisschwankung (Empfehlung, Frage 2). Die Wahl zwischen Händler und Hafen ist eine Transport-, keine Preisfrage.
+- Erlös-Ereignis `SALE {markt, gut, menge, erlös}` für HUD, Ticker und Quartalsbericht („Absatz Finanzprodukte: +412 % – getragen von physischer Hinterlegung“).
 
-| Eingabe | Wirkung |
-|---|---|
-| **B** (neue Aktion `toggle_planner`) | Planer öffnen und schließen. Geht auf dem Werksgelände und im Umkreis von 60 m; mit „Fernwartung“ überall. Im Flug hält der Autopilot. |
-| Linksklick auf Palette (unten) oder Tasten 1 bis 9 | Bauteil wählen |
-| Linksklick ins Raster | setzen; **Ziehen** legt Bänder als Linie, Ecken entstehen von selbst |
-| **R** oder Mausrad | drehen (90°) |
-| Rechtsklick, Rechts-Ziehen | abreißen (einzeln, Rechteck) |
-| Mittelklick oder Q | Pipette: Bauteil unter dem Zeiger übernehmen |
-| Linksklick auf Maschine | Karte: Auslastung, Rezept, „Stufe erhöhen“, drehen, abreißen |
-| Strg+Z | letzten Schritt rückgängig (20 Schritte) |
-| Knopf „Musterwerk“ | Standard-Bauplan für alle freigegebenen Stufen; fragt nach, bevor er Vorhandenes ersetzt |
-| WASD, Mausrad mit Strg | verschieben, zoomen |
+### 5.2 Ohne Lkw: Tragen
 
-- Änderungen wirken sofort (kein Bau-Timer). In der Welt „ploppen“ neue Bauteile mit der Skalierung 0 → 1,15 → 1.
-- Ungültige Plätze (belegt, außerhalb, zu teuer) zeigt der Zeiger in Koralle mit einem Icon für den Grund.
-- **In der Ego-Sicht** bleibt ein Schnelleingriff: Maschine ansehen und **E** öffnet dieselbe Karte wie im Planer. Stämme aus der Trage kann man direkt an der Holzannahme abgeben. Mehr nicht.
-- **Musterwerk** (`factory.blueprints` in `balance.json`): je Veredelungsstufe eine Liste von Zellen. Es ist absichtlich brav: eine Linie je Stufe, 8 Lose/s. Ein eigenes Layout mit drei Ausgängen der Annahme und parallelen Maschinen schafft 16 bis 24 Lose/s auf derselben Fläche.
+Bis zum Knoten `trucks` (≈ 30 min Spielzeit nach dem ersten Sägewerk) holt der Spieler Bretter selbst aus dem Lager (E) und trägt sie zum Händler; mit Pick-up 20 Teile. Das ist der bewusst handgemachte Einstieg (FK-Leitidee „anfangs viel selbst“) und bleibt später der Weg für Einzelstücke.
 
-Zugänglichkeit: alles per Maus allein bedienbar; alle Zustände haben Form und Icon, nicht nur Farbe (M6 Punkt 1); die Rastergröße folgt der UI-Skalierung.
+### 5.3 Lager-Logik im Überblick
+
+`Annahme → Bänder/Maschinen → Lager → Verladestation → Lkw/Zug → Markt`. Lager sind Puffer gegen Schwankungen (Lkw-Takt, Abholer-Schübe). Ein **volles Lager** blockiert seinen Eingang, die Kette staut sich zurück bis zur Annahme, die dann als Rohholz überläuft: Fehler sind sichtbar und kosten Geld, verlieren aber nichts Gekauftes.
+
+### 5.4 Werksanteil am Einkommen (Zielwerte, Profil „normal“, Durchlauf ≈ 20 h)
+
+| Phase (Linie) | erwartet | Werksanteil am Einkommen |
+|---|---|---|
+| Bauholz | 1,7–3,7 h | 10–40 % (Hand und Rohholz dominieren) |
+| Tropenholz | 3,7–5,7 h | 30–50 % |
+| Palmöl | 5,7–7,7 h | ≥ 50 % |
+| CO₂ | 7,7–10 h | ≥ 70 % |
+| Biomasse und später | ab 10 h | ≥ 80 % (Rest: Hand, Plantage) |
+
+### 5.5 Erlös-Zahlen (Beispiel)
+
+Stunde 8, CO₂-Linie, N ≈ 30, Stamm-Los = 12 × N / 3,2 ≈ 112 Bäume (t = 54): ein Aktenordner mit CO₂-Zertifikaten bringt am Hafen 168 × 112 × `price_mult` ≈ 18.800 $ (bei `price_mult` = 1), beim Händler die Hälfte. Bei 15 Ordnern/min aus einer Druckerei sind das 4.700 $/s – die Größenordnung, die FK 1.1 für den Beginn der CO₂-Phase vorsieht (0,3–0,5 M$/s gesamt bei 40–60 Druck- und Papiermaschinen; die Zeitachse wird im Simulator auf ≈ 20 h gestreckt).
+
+### 5.6 Offline
+
+- **Werk, Lkw, Züge stehen** (User-Entscheidung 10). Kein Teil bewegt sich, keine Maschine arbeitet, kein Kraftwerk verbrennt.
+- **Abholer** liefern weiter (FK 9.4) an die Annahmen bis 200 Lose je Annahme; der Rest geht als **Rohholz** an den Händler (Offline-Effizienz 50 % wie bisher). Die geschlossene Form aus FK 6.3 bleibt unverändert, nur ihr Ziel ist „Annahme bis voll, dann Händler“.
+- Dialog „Während du weg warst“: „Werk: Stillstand (Betriebsruhe). Annahme: 200 Lose im Rückstau. Rohholz fremdvergeben: 3,2 M$.“
+- Die Item-Simulation braucht damit **keine** geschlossene Form; `Simulation` integriert nur noch Crews, Abholer und Wald.
 
 ---
 
-## 5. Architektur
+## 6. Strom im Umkreis
 
-### 5.1 Neue Dateien in `src/core/` (alle `RefCounted`, node-frei)
+### 6.1 Netze ohne Leitungen
 
-| Datei | Inhalt |
+- Jedes Kraftwerk versorgt alles, dessen **Mittelpunkt** im Radius liegt (2D, Höhe egal). **Verteilerkästen** (`power_node`) im Radius eines Netzes erweitern es um 30 m (Kette erlaubt, „Fernversorgung per Konzernbeschluss“).
+- **Netz** = Zusammenhangskomponente der Kreise von Kraftwerken und Verteilerkästen, die sich überlappen. Neu berechnet nur bei Bauänderungen (Union-Find über die sortierte ID-Liste, deterministisch).
+- Je Netz und Takt: Bedarf `D = Σ Nennleistung der Maschinen, die arbeiten wollen` (Schichtmodell^1,6), Angebot `A = Σ Leistung der Kraftwerke mit Brennstoff im Puffer`, **φ = min(1, A / D)** (Festkomma 1/1024). Alle Maschinen des Netzes laufen mit φ (Statusleuchte blau, Chip „Netz Säge-Ost: 112 % – drosselt auf 89 %“). Last `L = min(1, D / A)`; Kraftwerke verbrennen anteilig zu L.
+- Maschinen außerhalb jedes Netzes: Status „kein Strom“. Der Bau-Modus zeigt die Kreise (Netzfarbe je Netz).
+- Rechenkosten: D und A sind Summen über Listen je Netz, φ wirkt mit dem Wert des **vorigen** Takts (keine Schleife im Takt).
+
+### 6.2 Kraftwerke
+
+Brennwert in MW·s je Teil; Verbrauch bei Volllast = MW / Brennwert. Asche nur aus Holz und Kohle.
+
+| ID | Name | Felder | MW | Radius | Brennstoff (Volllast) | Asche | Knoten | Grundpreis |
+|---|---|---|---|---|---|---|---|---|
+| `power_wood` | Heizwerk „100 % Holz aus der Region“ | 2 × 2 | 20 | 40 m | Späne/Rinde 30/min, Pellets 10/min, Stamm 8/min | 1 je 10 Teile | `lumber` | 40 $ |
+| `power_diesel` | Diesel-Aggregat | 1 × 2 | 30 | 60 m | Diesel aus dem Tanklager (Vertrag) | – | `diesel_1` | 3.000 $ |
+| `power_coal` | Kohlekraftwerk „Brückentechnologie seit 1890“ | 4 × 3 | 150 | 120 m | Holzkohle 30/min oder Presskohle 20/min | 1 je 5 Teile | `charcoal` | 52.000 $ |
+| `power_oil` | Ölkraftwerk | 4 × 3 | 250 | 150 m | Holzöl 16,7/min | – | `pyrolysis` | 53 M$ |
+| `power_gas` | Gasturbine „Übergangsweise sauber“ | 3 × 3 | 300 | 150 m | Pyrolysegas 30/min | – | `pyrogas` | 570 M$ |
+| `power_megablock` | Großblock „Energiepartner des Waldes“ | 6 × 5 | 1.500 | 400 m | Presskohle 133/min oder Holzkohle 200/min (Wirkungsgrad × 1,5) | 1 je 4 Teile | `megablock` | 53 Mrd. $ |
+
+- **Diesel:** Liefervertrag I / II / III (Knoten) = 6 / 15 / 30 Aggregate gleichzeitig mit Volllast; der Tankwagen (`tanker_truck`) pendelt sichtbar Tankstelle → Tanklager. Kein Band, kein Brennstoff aus Holz – kompakt, aber gedeckelt.
+- **Fake-Solar** (`solar_panel_fake`, Knoten `fake_solar` 1 $): +0,0003 MW tagsüber, Radius 2 m, Erfolg „Energiewende“. Keine weitere Wirkung.
+- **Brennstoff-Logik:** Heizwerk ist gratis, verheizt aber Späne, die ab Palmöl fehlen; Kohle liefert Asche; Presskohle ist dichter; Öl und Gas holen aus jedem Span das Meiste heraus (Span 40 → über Kohle und Pyrolyse 2,5 × mehr), bringen aber keine Asche; der Großblock ist kompakt mit riesigem Radius, frisst aber Presskohle.
+
+### 6.3 Strombedarf je Phase (Richtwert Profil „normal“)
+
+| Linie | typischer Ausbau (zusätzlich) | Summe MW | gedeckt durch | Brennstoffbilanz |
+|---|---|---|---|---|
+| Bauholz | 1–3 Sägen | 5–15 | 1 Heizwerk | 30 Späne/min von 60–180 |
+| Tropenholz | Entrinder 2, Sägen 6, Leim 2, Tischlerei 4, Lack 2 | 60–100 | 3–5 Heizwerke oder 2–3 Diesel | Späne frei, Rinde knapp |
+| Palmöl | Hacker 3, Papier 8, Druck 4, Köhler 3 | 250–350 | 2 Kohlekraftwerke | 60 Holzkohle/min aus 180 Spänen |
+| CO₂ | Druck 4, Brikettpresse 2 | 350–450 | 3 Kohle oder 2 Kohle + Diesel | Asche aus Köhler und Kohle |
+| Biomasse | Pellet 4, Druck 6, Pyrolyse 2 | 550–750 | 2 Kohle + 1–2 Öl | Rinde knapp |
+| Schürfrecht | Druck 4, Gasometer 1 | 800–1.100 | + 1 Gasturbine | Holzkohle knapp |
+| Artenpunkte | Baumschule 6, Druck 6 | 1.500–2.000 | Großblock | Späne knapp (Hacker!) |
+| Futures | Waldbörse 4–8 (je 150) | 2.500–3.500 | 2 Großblöcke oder Öl + Gas | ≈ 25 % der Stämme als Brennstoff |
+
+Assert W5: φ < 1 nie länger als 60 s am Stück (aktiv, Bot).
+
+---
+
+## 7. Bau-Mechanik in der Ego-Sicht
+
+### 7.1 Raster, Bauland, Höhe
+
+- **Weltraster 2 m**, Ursprung Welt (0, 0); Feld (cx, cz) = ⌊x/2⌋, ⌊z/2⌋. Gilt überall, auch über Chunk-Grenzen.
+- **Bauland:** Feld ist Kahlfläche (alle Urwald-Zellen im Umkreis 1,5 m gefallen, Stümpfe mindestens „morsch“ nach FK 7.2 oder vom Bulldozer geräumt), kein Wasser, kein Plantagen-Los (FK 7.3), keine Straße, kein Gebäude der Siedlung. Das **Betriebsgelände** ist von Anfang an Bauland. Pflanzen auf Werksfeldern ist verboten (Gegenregel in FK 7.3).
+- **Höhe:** Bauteile stehen auf Ebene 0 (Gelände), wenn der Höhenunterschied unter der Grundfläche ≤ 0,5 m ist (sonst Ghost koralle: „Gelände zu uneben – Fundament oder Bulldozer“). Bandhöhe = Geländehöhe am Feldmittelpunkt + 0,8 m; Steigungen bis 15° gleichen Bänder sichtbar aus, darüber Rampe.
+- **Fundamente** (4 m = 2 × 2 Felder, an geraden Feldkoordinaten): Oberkante +1 m (Ebene 1), gestapelt mit Stützen/Wänden je 5 m (**Etagen**, höchstens 4), Schürze am Hang bis 2 m. Auf einem Fundament steht alles eben. Preis 10 $ je Platte.
+
+### 7.2 Bedienung
+
+| Taste | Wirkung |
 |---|---|
-| `defs_factory.gd` | Loader und Validator für `items`, `machines`, `factory`, `hand_logs` (ausgelagert wie `defs_events.gd`, weil `defs.gd` schon 34 KB hat) |
-| `factory_layout.gd` | `FactoryLayout`: Raster, `Cell(x, y, type, rot, level)`; `can_place`, `place`, `remove`, `rotate`, `footprint`, `to_dict` / `from_dict`, `sanitize(defs)` |
-| `factory_flow.gd` | Fluss-Löser (3.4) |
-| `factory.gd` | `Factory`: Auslastungen, Preisformel (2.1), Latch (2.3), Kosten und Käufe (`buy_machine`, `sell_machine`, `level_up`, `buy_lot`, `apply_blueprint`), Werksleiter-Regel |
-| `factory_planner.gd` | Zustand des Planers: gewähltes Bauteil, Drehung, Zieh-Pfad für Bänder (L-förmig, Ecken automatisch), Undo-Stapel, Gründe für „geht nicht“ |
-| `factory_visual.gd` | zustandslose Darstellung: aus `cell_flow` und der Zeit die Positionen der sichtbaren Lose (5.3), Los-Modell je Rang, Animationstempo je Maschine |
-| `hand_logs.gd` | `HandLogs`: liegende Stämme, Trage, Pritsche, Aufnehmen, Abgabe, Obergrenze, Abholservice |
+| **B** | Bau-Modus an/aus (Klemmbrett in der Hand); Overlay: Raster um den Spieler (24 m), Stromkreise, Flussrichtung, Status |
+| **1–9**, Mausrad | Hotbar-Gruppen: Logistik, Holz, Möbel, Papier, Brennstoff, Strom, Lager/Stationen, Fundamente, Blaupausen; Mausrad blättert in der Gruppe |
+| **R** / Shift+R | drehen um 90° (bzw. zurück) |
+| **Linksklick** | setzen; **Halten + Ziehen**: Band als Pfad, Fundamente als Fläche („Zoop“, ≤ 16 × 16), Maschinen in Reihe (≤ 16, Abstand = Größe + 0/1/2 Felder per Mausrad) |
+| **Rechtsklick / X** | Abriss-Modus; Klick reißt ab, Halten zieht ein Rechteck |
+| **Q** | Pipette: Typ, Drehung, Rezept, Bandstufe übernehmen |
+| **E** an Bauteil | Karte: Rezept, Schichtmodell, Filter, Puffer, Ist-Rate (letzte 60 s), Soll-Rate (Planungsrechner), Strom, Abriss; an Station: Route und Lkw-Zahl |
+| **Strg+C / Strg+V** | Blaupause aus Rechteck / einsetzen |
+| **Strg+Z** | rückgängig (20 Schritte, clientseitig) |
+| **Tab** | Skilltree (unverändert) |
 
-### 5.2 Änderungen an Bestehendem
+Texte nur über Keys; alles hat Form + Icon, nicht nur Farbe.
 
-- `economy.gd`: `price_per_tree()` ruft `Factory.price_factor_sum(state)` (Formel 2.1, liest nur `state.factory.u`); `click_many()` bekommt den Schalter, ob der Werkzeug-Anteil sofort bezahlt wird; neu `fell_by_hand()` gibt Bäume und Stämme zurück. `Modifiers` bekommt nichts Neues.
-- `simulation.gd`: Schichtmeldung als Ereignisgrenze; `integrate_offline` läuft über dieselben Grenzen.
-- `game_session.gd`: besitzt `factory: Factory` und `hand_logs: HandLogs`; `poll_factory()` liefert neue Engpass-Meldungen für Toast und Ticker.
-- `shop_model.gd` und `skill_tree.gd` (aus M5.5 Teil 5): neue Knotenart `factory_upgrade` und der Rang-Knoten „Losgröße“; `recommended()` bewertet Losgröße über den Einkommenszuwachs wie jeden anderen Kauf.
-- `crew_plan.gd` (M5.5 Teil 4): Ziel der Holz-Lkw ist die Zelle der Holzannahme; abfahrende Händler-Lkw starten an der Verladerampe.
-- `fleet.gd` (M5.5 Teil 3): Pick-up bekommt `bed_capacity`.
-- `telemetry_log.gd`: Spalten `u_top`, `lot_level`, `factory_spend`, `hand_delivered`.
-- `debug_tools.gd`: „Musterwerk setzen“, „Losgröße +1“, „Werk leeren“.
+### 7.3 Ghost und Einrasten
 
-### 5.3 Darstellung und Leistung
+- Der Ghost folgt dem Fadenkreuz (Strahl gegen Gelände/Fundamente, ≤ 30 m), rastet aufs Raster und **dreht sich automatisch**, wenn ein Port innerhalb eines Felds auf einen freien Port passt (Eingang auf Ausgang, entgegengesetzte Normale). Gültig: türkis mit Port-Pfeilen; ungültig: koralle mit Grund-Icon (belegt, kein Bauland, uneben, Grenze, gesperrt, zu teuer).
+- Der Preis steht am Ghost („56 $ – Säge Nr. 7“).
 
-| Posten | Technik | Obergrenze | Dreiecke |
+### 7.4 Bänder ziehen
+
+- Start an einem Port oder freien Feld, Ziel per Fadenkreuz. Weg = **L-Pfad** (Ecke wechselt mit Strg) auf gleicher Höhe; ändert sich die Höhe zum Ziel (Port auf Fundament, Mausrad hebt/senkt um 1 m), setzt der Pfad **Rampen** automatisch ein (je 1 m eine Rampe), bei ≥ 5 m einen **Lift**. Kreuzt der Pfad ein Band, wird eine **Brücke** eingesetzt.
+- Höchstens 64 Felder je Zug; Bandstufe = die höchste freigeschaltete oder die per Pipette gewählte.
+- Ein Band, das an einem Port endet, verbindet sich; zwei Bänder Stirn an Stirn verbinden sich zu einem.
+
+### 7.5 Abriss
+
+- Volle Erstattung (zuletzt gezahlter Stückpreis), symmetrisch zum Kauf. Fundamente nur, wenn nichts darauf steht.
+- **Inhalt** (Puffer, Teile auf Bändern) geht ins **nächste Lager im Umkreis von 50 m** mit Platz (Abstand, dann ID); sonst abgeschrieben (Ticker „Bestandsbereinigung: 41 Teile abgeschrieben. Steuerlich wirksam.“).
+
+### 7.6 Blaupausen
+
+- Rechteck bis 32 × 32 Felder und 256 Teile (inkl. Fundamente, Rezepte, Filter, Bandstufe; ohne Inhalt); Name; **32 Plätze**, gehören dem Konzern (im Koop geteilt).
+- Einsetzen: Ghost der ganzen Blaupause, drehbar; Kosten = Summe der Stückpreise in Einfügereihenfolge (Wachstum 1,04^n läuft mit). Ganz oder gar nicht; Ablehnung mit dem ersten Grund und der Zelle.
+- Kein Musterwerk, keine vorgefertigten Blaupausen im Spiel (User-Entscheidung 1). Der Simulator-Bot nutzt eigene Module (11.2), die nicht im Spiel erscheinen.
+
+### 7.7 Undo
+
+Der Client merkt sich zu seinen letzten 20 Bau-Befehlen die **Gegenbefehle** (setzen ↔ abreißen mit gleicher Drehung/Rezept; Blaupause ↔ Rechteck-Abriss der gesetzten IDs). Der Host lehnt einen Gegenbefehl ab, wenn sich ein Teil inzwischen geändert hat (Revision je Teil).
+
+### 7.8 Tutorial nach dem Kauf „Bauholz“
+
+Drei Schritte mit Markern in der Welt: (1) Annahme am Basislager setzen (gratis), (2) Sägewerk + Band, Späne-Ausgang an ein Heizwerk, (3) Bretter in ein Lager, mit E holen und beim Händler verkaufen. Toast „Optimierungspotenzial – E an der Maschine“ beim ersten Stau.
+
+---
+
+## 8. Skilltree-Pfad „Fabrik“
+
+### 8.1 Regeln
+
+- **Gate = Vorgänger im Pfad + Geld.** Keine Konzernstufe, kein Produzent, kein anderer Pfad (User-Entscheidung 2, FK G12 sinngemäß).
+- Die zehn **Veredelungen werden Produktlinien** dieses Pfads (IDs `lumber` … `oxygen` und Preise unverändert, Spielstand-kompatibel); der bisherige Pfad „Veredelung“ entfällt als eigener Pfad. Eine Produktlinie hebt zugleich den **Rohholzpreis** beim Händler (Fremdvergabe, 1.2) – so bleibt auch „werkmuffel“ spielbar und die Teil-1-Eichung gültig.
+- Preise: Produktlinien als Anker wie bisher (relative Abstände bleiben); übrige Knoten ≈ 10–30 min Einkommen zur erwarteten Zeit. Mit dem 10–40-h-Durchlauf (Entscheidung 13) wächst das Einkommen langsamer (je Linie weiter ×20–30, aber über 1–2 h statt 15 min); alle Beträge werden im Simulator neu geeicht, die Spalte „erwartet“ ist das Ziel der Eichung.
+
+### 8.2 Knoten
+
+| # | Knoten | ID | Vorgänger | Preis | Wirkung | erwartet (Normalspieler, Durchlauf ≈ 20 h) |
+|---|---|---|---|---|---|---|
+| 1 | **Bauholz-Linie** | `lumber` | – | 1.870 $ | Bau-Modus; Annahme, Sägewerk, Band Mk1, Weiche, Zusammenführung, Lager, Heizwerk | 1,6–2,1 h |
+| 2 | Lieferwagen | `trucks` | lumber | 3.000 $ | Verladestation, Rang-Knoten „Lieferwagen anschaffen“ | 2–2,7 h |
+| 3 | Betonwerk | `foundations` | lumber | 8.000 $ | Fundamente, Rampen, Treppen, Geländer, Bandrampe | 2,4–3,3 h |
+| 4 | Förderband II | `belt_mk2` | lumber | 25.000 $ | Mk2, Bandbrücke | 2,9–4 h |
+| 5 | **Tropenholz-Linie** | `tropical` | lumber | 62.300 $ | Entrinder, Leimküche, Tischlerei, Lackiererei, `saw_round` | 3,7–4,3 h |
+| 6 | Überlaufweiche | `splitter_overflow` | belt_mk2 | 5.000 $ | – | 3,7–4,7 h |
+| 7 | Diesel-Liefervertrag I / II / III | `diesel_1..3` | tropical / diesel_1 / diesel_2 | 15.000 $ / 300.000 $ / 5 M$ | Tanklager, Diesel-Aggregat; 6 / 15 / 30 Aggregate | 4 / 6 / 8 h |
+| 8 | Blaupausen | `blueprints` | tropical | 100.000 $ | Kopieren/Einsetzen, 32 Plätze | 4,3–5,1 h |
+| 9 | Spanplatte | `board` | tropical | 150.000 $ | Plattenpresse, Regal-Bausatz | 4,5–5,3 h |
+| 10 | Schichtmodell 150 % | `shift_150` | tropical | 60.000 $ | 50–150 % | 4,5–5,3 h |
+| 11 | Lagerhalle | `storage_l` | trucks | 200.000 $ | Lagerhalle | 4,7–6 h |
+| 12 | **Palmöl-Linie** (Papier und Pacht) | `palmoil` | tropical | 1,04 M$ | Papiermühle, Druckerei (Pacht) | 5,6–6,1 h |
+| 13 | Köhlerei | `charcoal` | palmoil | 400.000 $ | Köhlerofen, Kohlekraftwerk, Erdmeiler-Deko | 5,9–6,7 h |
+| 14 | Hacker | `chipper` | palmoil | 600.000 $ | Hacker | 6–6,9 h |
+| 15 | Verteilerkasten | `power_node` | charcoal | 2 M$ | Netz-Erweiterung | 6,4–7,3 h |
+| 16 | Sortierweiche | `sorter` | splitter_overflow | 3 M$ | Sortierweiche | 6,7–7,7 h |
+| 17 | Förderband III | `belt_mk3` | belt_mk2 | 15 M$ | Mk3 | 7,5–8,3 h |
+| 18 | **CO₂-Linie** | `co2` | palmoil | 13 M$ | Druck-Rezept CO₂-Ordner | 7,7–8,3 h |
+| 19 | Presskohle | `briquettes` | charcoal | 8 M$ | Brikettpresse | 8–8,8 h |
+| 20 | Hafenanschluss | `harbor` | co2 | 20 M$ | Hafen erscheint, Lkw-Ziel Hafen | 8–9,1 h |
+| 21 | Etagenbau | `floors` | foundations | 5 M$ | Bandlift, Stützen, bis 4 Etagen | 8,3–9,3 h |
+| 22 | Schichtmodell 200 % | `shift_200` | shift_150 | 30 M$ | bis 200 % | 8,7–10 h |
+| 23 | **Biomasse-Linie** | `biomass` | co2 | 532 M$ | Pelletpresse, Druck-Rezept Biomasse-Derivat | 10–10,7 h |
+| 24 | Holzverflüssigung | `pyrolysis` | briquettes | 120 M$ | Pyrolyse-Anlage, Ölkraftwerk | 10,1–11,2 h |
+| 25 | Nachhaltigkeitsoffensive | `fake_solar` | biomass | 1 $ | Fake-Solar | 10,1 h |
+| 26 | Werksbahn | `rail` | harbor | 300 M$ | Gleise, Bahnhof, Lok, Wagen, Hafenbahnhof | 10,7–12 h |
+| 27 | **Schürfrecht-Linie** | `minerals` | biomass | 5,69 Mrd. $ | Druck-Rezept Schürfrecht | 12–12,5 h |
+| 28 | Pyrolysegas-Verstromung | `pyrogas` | pyrolysis | 2 Mrd. $ | Gasometer, Gasturbine | 12–13,1 h |
+| 29 | Förderband IV | `belt_mk4` | belt_mk3 | 5 Mrd. $ | Mk4 | 12,3–13,3 h |
+| 30 | Schichtmodell 24/7 | `shift_250` | shift_200 | 6 Mrd. $ | bis 250 % | 12,7–13,6 h |
+| 31 | **Artenpunkte-Linie** | `offsets` | minerals | 211 Mrd. $ | Baumschule, Druck-Rezept Artenpunkte | 14–14,7 h |
+| 32 | Großblock | `megablock` | pyrogas | 200 Mrd. $ | Großblock | 14–15,3 h |
+| 33 | **Futures-Linie** | `futures` | offsets | 13,9 Bio. $ | Waldbörse (Glücksspiel 13.3) | 16–16,7 h |
+| 34 | **Sauerstofflizenz** | `oxygen` | futures | 990 Bio. $ | Future-Wert × 3,27; nichts zu bauen | 18,4 h |
+
+Gestrichen gegenüber F2: Werksnorm I–IV als globale Stufe (jetzt Bandstufen je Band), Werksgelände II/III, Baureihe II/III, Fernwartung (Einstellungen nur vor Ort; die E-Karte ist ohnehin am Bauteil), Musterwerk.
+
+---
+
+## 9. Architektur
+
+### 9.1 Dateien in `src/core/` (alle `RefCounted`, node-frei, deterministisch)
+
+| Datei | Inhalt | Herkunft | Teil |
 |---|---|---|---|
-| Bänder, Weichen, Brücken | 3 MultiMeshes (gerade, Kurve, Weiche), Laufrichtung über UV-Scroll im Shader | 384 Instanzen | ca. 60 je Stück, höchstens 25.000 |
-| Lose auf Bändern | 1 MultiMesh je Gut (10), Positionen je Frame aus `FactoryVisual` | **zusammen 600**, je Bandzelle höchstens 3 | ca. 40 je Stück, höchstens 24.000 |
-| Maschinen | einzelne Szenen, höchstens zwei bewegte Teile je Maschine (Sägeblatt, Presse, Walze), kein Skelett | 40 | ca. 1.500 je Stück, höchstens 60.000 |
-| Haufen, Polter, Lkw an der Rampe | MultiMesh | 60 | höchstens 15.000 |
-| **Summe mit Schattenpass (×2)** | | | **höchstens 0,25 Mio.** |
+| `defs_factory.gd` | Schema 3: Güter (V, Holzanteil, Stufe, Brennwert, Modell), Rezepte (Zyklus in Takten, ganzzahlige Mengen), Bauteile (Größe, Ports, Strom, Radius, Puffer), Bänder Mk1–4, Märkte, Validator inkl. Manifeste | erweitert | 1 |
+| `factory_layout.gd` | Teile mit **ID**, Weltfeld, Ebene, Drehung, Rezept, Bandstufe, Filter, Schicht; Fundamente; Chunk-Index (32 × 32 Felder); `can_place` mit Grund; `to_dict`/`from_dict`/`sanitize` | erweitert (Weltraster statt Gelände) | 1 |
+| `factory_net.gd` | baut aus dem Layout den **Graphen**: Knoten (Maschinen, Verteiler, Lager, Stationen, Kraftwerke), Bandsegmente; inkrementell je Änderung (nur betroffene Segmente neu) | neu | 1 |
+| `factory_sim.gd` | **Item-Simulation**: `tick()` mit Segmenten, Knoten, Maschinen, Lagern, Stationen; Ereignisse | neu | 1 |
+| `factory_power.gd` | Netze aus Radien (Union-Find), D/A/φ je Netz, Brennstoffpuffer, Asche | neu (Teile von `factory_flow.gd`) | 1 |
+| `factory_logistics.gd` | Lkw/Zug-Fahrpläne, Straßen- und Gleisgraph, Märkte, Erlös, Rohholz-Überlauf, Etiketten | neu | 1 (Zug: 7) |
+| `factory_plan.gd` | **Planungsrechner** = `factory_flow.gd` umgebaut: Teile/min statt St/s, begrenzte Quellen (Annahme-Zulauf), Lager als Senke, Sortierweiche, Schichtmodell; Soll-Raten, Engpass, Simulator-Ersatzmodell, Testorakel | umgebaut | 1 |
+| `factory.gd` | Kosten/Erstattung, Blaupausen (`transform`, Einsetzen), Abriss-Inhalt ins Lager; **ohne** Preisformel, Latch, Musterwerke, Bestandsschutz | gekürzt | 1 |
+| `factory_build.gd` | Ghost-Gültigkeit, Auto-Rotation, Pfad mit Rampen/Liften/Brücken, Reihen-Zoop, Gegenbefehle | neu | 3 |
+| `factory_commands.gd` | alle Werks-Befehle (9.5) | erweitert | 1/3 |
+| `factory_visual.gd` | Lagen im Weltraster, Teil-Positionen aus Segmenten (interpoliert), Instanz-LOD, Statusleuchten, Rauch, Haufen | umgebaut | 2 |
+| `terrain_edits.gd`, `bourse.gd` | wie F2 (Planieren, Glücksspiel) | übernommen | 6 / 7 |
 
-- Das passt in die Reserve von 0,4 Mio. aus FREIE_WELT 11 (Ziel 2,6 von 3,0 Mio.). Am Basislager steht nach der 14. Minute ohnehin kein Wald mehr, das Baum-Budget ist dort weitgehend frei.
-- **Lose sind zustandslos:** Position eines Loses auf einer Bandzelle = `fract(t × Bandtempo + i / n)` mit `n = round(3 × Fluss / Kapazität)`. Es gibt keine Liste bewegter Objekte, nichts zu speichern, und nach dem Laden sieht es sofort richtig aus.
-- **Stufen nach Entfernung:** über 80 m keine Lose, über 300 m Maschinen ohne bewegte Teile, über 1,5 km nur noch ein gemeinsames Hallen-Mesh. Ab dem Hubschrauber sieht man das Werk als Gebäudegruppe mit Rauchfahne.
-- Draw-Calls: höchstens 60 zusätzlich (Grenze 400 aus FREIE_WELT 11).
-- Neue Benchmark-Szenarien: `factory_walk` (Gang durchs volle Musterwerk, alle Stufen), `factory_max` (384 Zellen belegt, 600 Lose), `planner_open`.
-- Ton: höchstens 6 gleichzeitige 3D-Schleifen (die nächsten Maschinen), Rest stumm. Vorhanden sind `sfx/buzzsaw_springspring.ogg`, `sfx/loops_rubberduck/machine_01…11.ogg`, `rolling.ogg` (Band), `saw.ogg`, `pump_*.ogg`.
+Änderungen an Bestehendem: `economy.gd` (Rohholzpreis mit Fremdvergabe; `price_per_tree()` ohne Werk), `simulation.gd` (keine Schichtmeldung; Abholer-Ziel Annahme), `game_session.gd` (besitzt `FactorySim`, tickt sie im 10-Hz-Takt, bucht Erlöse), `game_state.gd` (v7), `skill_tree.gd`/`skill_tree_layout.gd` (Pfad Fabrik mit Produktlinien), `telemetry_log.gd`, `debug_tools.gd` („Werk leeren“, „Bot-Modul setzen“).
 
----
+### 9.2 Bänder als Segmente mit Abständen
 
-## 6. Welt, Crews, Fahrzeuge, HUD
+**Einheiten:** 1 Feld = 2 m = **240 Einheiten** (1 E ≈ 8,3 mm). Mindestabstand S = 60 E (0,5 m). Tempo je Takt (10 Hz): Mk1 6, Mk2 12, Mk3 24, Mk4 48 E. Damit ist v < S: **höchstens ein Teil verlässt ein Segment je Takt**.
 
-### 6.1 Werksgelände
-- Lage: östlich des Basislagers, Rastermitte bei (40 m, 0 m), Feldgröße 2 m, Start 16 × 12 Felder (32 × 24 m). Ausbau auf 20 × 14 und 24 × 16.
-- Die Fläche muss eben sein: `Terrain` braucht eine Planierung im Umkreis von 45 m um die Rastermitte (weicher Rand über 15 m). **Vor Teil 3 prüfen**, ob das Basislager aus M5.5 Teil 2 das schon leistet.
-- Zu Spielbeginn stehen dort Bäume. Die Fläche ist spätestens gerodet, wenn das Sägewerk freigeschaltet wird (P2: über 40.000 gefällte Bäume, Rodungsradius über 400 m). Bis dahin stehen nur der Holzhändler und die Holzannahme in der Startlichtung; die Holzannahme zieht beim ersten Öffnen des Planers auf das Raster um.
-- Das Gelände hat einen Bauzaun, ein Werkstor zur Hauptstraße und ein Schild mit dem aktuellen Rang der Losgröße.
+**Segment** = maximale Kette von Bandfeldern gleicher Stufe ohne Verzweigung zwischen zwei Knoten (Maschine, Verteiler, Lager, Station oder offenes Ende). Gespeichert als Struktur von Feldern (SoA) im `FactorySim`:
 
-### 6.2 Holzhändler
-- Stand mit Waage und Figur (`Casual_Male` aus `quaternius_characters`), 10 m östlich des Startpunkts. Kompass-Marke „Händler“ nur in der Handphase.
-- Mit dem ersten Sägewerk wird der Stand zur „Warenannahme“ des Werks; die Figur bleibt. Der Händler hat keine Pointe auf seine Kosten.
+```
+seg_len   : PackedInt32Array   # Länge in E (Summe der Felder; Rampe 2 Felder, Lift 5 m = 600 E)
+seg_speed : PackedInt32Array   # E je Takt
+seg_to    : PackedInt32Array   # Zielknoten und Port (oder −1)
+seg_items : Array[PackedInt32Array]  # Teile vom Kopf (Ausgang) zum Ende: Code = Gut (12 bit) | Etikett << 12 (8 bit)
+seg_gaps  : Array[PackedInt32Array]  # freie Lücke VOR jedem Teil über S hinaus (Kopf: Abstand zum Segmentende)
+seg_tail  : PackedInt32Array   # freie Länge am Segment-Anfang (zum Einfügen)
+seg_act   : PackedInt32Array   # Index des ersten Teils mit Lücke > 0 (alles davor ist gestaut)
+seg_sleep : PackedByteArray    # 1 = nichts zu tun, bis ein Nachbar weckt
+```
 
-### 6.3 Crews und Lkw
-- Holz-Lkw (FREIE_WELT 5.4, P4 und P6) fahren Front → Hauptstraße → Werkstor → Holzannahme, kippen ab (2 s), fahren zurück. Anzahl wie dort geregelt; nichts davon ist balancing-relevant.
-- An der Verladerampe steht immer ein Lkw (`kenney_car/truck-flat.glb` oder `delivery-flat.glb`), der alle `8 / Durchsatz` Sekunden (begrenzt auf 4 bis 20 s) abfährt und ersetzt wird.
-- Tagelöhner tragen mit dem Abholservice die Stämme des Spielers weg (1.2).
-- Bei einem Widerstand (Blockade, Lieferketten-Prüfung) stehen die Bänder still. Das ist nur Darstellung: Der Ereignis-Faktor wirkt schon auf die Baumrate und darf nicht doppelt zählen.
+**Takt eines Segments** (Factorio-Prinzip, O(1) im Normalfall):
+1. Ist `seg_act` gültig, wird **nur dessen Lücke** um v verkleinert; reicht sie nicht, wird sie 0 und der Rest wirkt auf die nächste Lücke dahinter (höchstens so viele Schritte, wie Lücken in v passen, also 1 bei Mk1–Mk3, ≤ 2 bei Mk4). Alle Teile hinter der Lücke wandern damit implizit mit; `seg_tail` wächst um die bewegte Strecke.
+2. Steht das Kopfteil am Ende (Lücke 0) und nimmt der Zielknoten es an, wird es entfernt; seine Restbewegung geht an die neue Kopflücke.
+3. Ein Knoten fügt am Segmentanfang ein, wenn `seg_tail ≥ S`.
+4. Volles, gestautes Segment oder leeres Segment ohne Zufluss → `seg_sleep = 1`; geweckt durch „Ziel nimmt an“ bzw. „Einfügen“.
 
-### 6.4 HUD (Ergänzung zu FREIE_WELT 8.2)
-- Trage-Anzeige: Stamm-Icon mit „3/5“ rechts unter dem Fadenkreuz, nur sichtbar, solange etwas getragen wird oder Stämme in 10 m Umkreis liegen.
-- Kontext-Hinweise: „B Werksplaner“ auf dem Gelände, „E Maschine“ vor einer Maschine.
-- Zahnrad am Preis-Chip und Engpass-Toast (3.5).
-- Klemmbrett-Reiter „Kennzahlen“: Auslastung je Stufe, Losgröße, Anteil Fremdvergabe, von Hand geliefertes Holz.
-- Quartalsbericht: eine Zeile „Wertschöpfungstiefe 83 %“ (Mittel der Auslastung der neuesten Stufe im Quartal).
+Kein Teil hat eine eigene Position im Speicher; die Darstellung rechnet Positionen aus Kopfabstand + Lücken (9.7).
 
----
+### 9.3 Knoten, Maschinen, Lager
 
-## 7. Daten
+- **Maschine:** `rec` (Rezept-Index), `prog` (Festkomma: Takte × 1024), `inb` (PackedInt32Array je Zutat), `outb` (je Ausgang), `tag_main` (Etikett der laufenden Charge), `shift`, `net`. Takt: Zutaten aus den Kopfteilen der Eingangssegmente ziehen (je Port höchstens ein Teil), dann `prog += 1024 · φ_net · shift/100`, bei `prog ≥ Zyklus·1024` Ausgaben in `outb`, dann `outb` auf die Ausgangssegmente schieben.
+- **Weiche / Überlaufweiche / Sortierweiche / Zusammenführung:** 1-Teil-Puffer + Zeiger (`ptr`), Regeln 4.2.
+- **Lager:** Stapel als Paare (Gut, Anzahl, Baumsumme als 64-bit-Ganzzahl in Hundertstel-Bäumen), Ausgabe reihum über Stapel; Etikett = round(8 · log2(Summe/Anzahl)) mit Wertübertrag je Stapel.
+- **Annahme:** Zulauf-Zähler in Weltstämmen (Festkomma 1/1000) + Wertsumme; bildet Lose, Puffer 200, Ausgabe reihum.
+- **Stationen, Lkw, Züge:** Puffer wie Lager; Fahrzeuge `(Route, Phase, Rest-Takte, Ladung[])`.
 
-### 7.1 `data/balance.json` (neue Abschnitte; `refinements` bekommt nur zwei Felder dazu)
+### 9.4 Reihenfolge im Takt und Determinismus
+
+```
+FactorySim.tick():                      # 10 Hz, aus GameSession, nie offline
+  1. Netze: φ aus D/A des vorigen Takts; Kraftwerke ziehen Brennstoff, verbrennen nach Last
+  2. Maschinen in ID-Reihenfolge: Eingänge ziehen, Fortschritt, Ausgänge schieben
+  3. Knoten (Verteiler, Lager, Annahme, Stationen) in ID-Reihenfolge: ziehen, schieben
+  4. Segmente in ID-Reihenfolge (nur wache): bewegen
+  5. Fahrzeuge in ID-Reihenfolge: fahren, be-/entladen, Erlös als Ereignis
+  6. Ereignisse sammeln (SALE, JAM, NO_POWER, SPILL, FLARE)
+```
+
+- **Nur Ganzzahlen** (Positionen, Mengen, Fortschritt, φ in 1/1024, Energie in kJ, Baumsummen in 1/100). Gleitkomma nur beim Erlös in Dollar (wie die übrige Wirtschaft, einmal je Verkauf, Host-Wert).
+- IDs: fortlaufender Zähler im Spielstand (`next_id`), nie wiederverwendet; alle Schleifen über sortierte Arrays, keine Dictionary-Iteration.
+- Kein Zufall im Werk.
+- **Befehle** wirken zu Beginn des nächsten Takts (vor Schritt 1), in Eingangsreihenfolge des Hosts.
+
+### 9.5 Befehle (`GameCommand`, alle über `GameSession.apply`, flache Argumente ≤ 16)
+
+| Befehl | Argumente | Prüfung im Host | Teil |
+|---|---|---|---|
+| `factory_place` | `type, cx, cz, lvl, rot, recipe, mk` | Knoten, Bauland, Höhe, frei, Grenzen, Geld | 1 |
+| `factory_belt` | `cx0, cz0, l0, cx1, cz1, l1, corner, mk` | Pfad ≤ 64, wie oben | 1 |
+| `factory_row` | `type, cx, cz, lvl, rot, n, gap, recipe` | Reihe ≤ 16 | 3 |
+| `factory_remove` | `id` bzw. `cx0, cz0, cx1, cz1, lvl` | über Teile, nicht Fläche | 1 |
+| `factory_config` | `id, recipe?, shift?, filter_port?, filter?` | Knoten des Rezepts | 1 |
+| `factory_insert` | `player, id` | Abstand ≤ 2,5 m, Stamm/Ware auf der Trage, Annahme/Band/Maschine nimmt an | 1 |
+| `factory_take` | `player, id, good, qty` | Abstand, Tragekapazität | 1 |
+| `station_route` | `id, target, trucks` | Ziel erreichbar | 1 |
+| `blueprint_save` | `cx0, cz0, cx1, cz1, lvl, slot, name` | Grenzen | 3 |
+| `blueprint_paste` | `slot, cx, cz, lvl, rot` | alle Teile gültig, Summe bezahlbar | 3 |
+| `foundation` | `cx0, cz0, cx1, cz1, lvl, remove` | wie F2 | 6 |
+| `terrain_level` | `cx0, cz0, cx1, cz1, h_cm` | nur Betriebsgelände/Kahlfläche | 6 |
+| `rail_place` / `train_config` | `piece, cx, cz, rot` / `id, from, to, wagons` | Gleisgraph | 7 |
+| `bourse_bet` | `stake, side` | wie F2 8.2 | 7 |
+
+Käufe weiter über `buy_node`; Lieferwagen und Züge über Rang-Knoten bzw. `buy_node`.
+
+### 9.6 Koop: Gleichschritt, Digest
+
+- Das Wirtschafts-Abbild (2 Hz) bleibt klein: Kapital, Zähler, **kein** Werksinhalt. Das Werk läuft auf jedem Teilnehmer **im Gleichschritt**: Der Host verteilt jeden angenommenen Werks-Befehl mit seinem Takt (zuverlässig, geordnet); Clients wenden ihn im selben Takt an. Erlöse bucht nur der Host (Kapital kommt mit dem Abbild).
+- Clients laufen ≤ 3 Takte hinter dem Host (Puffer gegen Jitter); erreicht ein Client einen Takt ohne bestätigte Befehle, wartet seine Werks-Simulation (der Rest des Spiels läuft weiter).
+- **Digest** (MULTIPLAYER 4.8) bekommt einen Teil-Hash **Werk**: SHA-256 über Layout (exakt), Maschinenzustände, Knoten-Zeiger, Segment-Arrays, Fahrzeuge, Lager. Alle 5 s `(Takt, Werks-Digest)`; bei Abweichung schickt der Host den **Werksblock** (Spielstand-Format, komprimiert ≈ 30–120 kB) mit Takt, der Client übernimmt ihn bitgleich.
+- **Beitritt:** Werksblock ist Teil des Schnappschusses.
+- Bandbreite: Werks-Befehle sind selten (< 0,2 kB/s); nichts skaliert mit der Produktionsrate (MULTIPLAYER 4.7 bleibt gültig).
+
+### 9.7 Spielstand v7 (gemeinsam mit FK)
+
+**Versionsregel:** FK und F3 heben gemeinsam auf **v7**. Wer zuerst umgesetzt wird, legt v7 an und legt den Block des anderen leer an; der zweite füllt ihn ohne neue Version (tolerantes Laden: fehlender oder leerer Block = Standard).
 
 ```json
-"refinements": [
-  {"id": "firewood", "cost": 0.0, "price_per_tree": 1.0, "stage_item": "", "unlocks": []},
-  {"id": "lumber", "cost": 1870.0, "price_per_tree": 3.25, "stage_item": "planks", "unlocks": ["sawmill"]},
-  {"id": "tropical", "stage_item": "fine_furniture", "unlocks": ["carpentry", "paint"]},
-  {"id": "palmoil", "stage_item": "securities", "unlocks": ["pulp", "print"]},
-  {"id": "co2", "stage_item": "securities", "unlocks": []},
-  {"id": "biomass", "stage_item": "pellets", "unlocks": ["debarker", "pellet"]}
-],
+"factory": {
+  "rev": 1834, "next_id": 9120,
+  "parts": [[17, "sawmill", 412, -88, 0, 1, "saw", 1, 100], [18, "belt", 413, -88, 0, 1, "", 2, 0]],
+  "foundations": [[0, 410, -92, 417, -85]],
+  "machines": [[17, 18432, [1], [0, 2], 61]],
+  "nodes": [[23, 2, 0, 0]],
+  "belts": [[18, "base64(int32 Paare: Abstand ab Feldende in E, Code)"]],
+  "stores": [[30, [["planks", 412, 4630012], ["chairs", 9, 118003]]]],
+  "intakes": [[9, 12340, 3180.25, 141, 27]],
+  "stations": [[40, "harbor", 3, 52]],
+  "vehicles": [[41, 40, 2, 133, ["planks|54", 48]]],
+  "plants": [[50, 7, 0, 12]],
+  "spill": [[17, 210]],
+  "blueprints": [{"name": "Sägestraße", "parts": [[0, 0, 0, "sawmill", 1, "saw", 1, 100]]}],
+  "spent": 51230.0, "free": {}
+},
+"bourse": {"…": "wie v6"}, "terrain_edits": ["…wie v6"]
+```
+
+- `parts`: `[id, typ, cx, cz, lvl, rot, rezept, mk, schicht]`; Teile-Inhalte je Bauteil (nicht je Segment), damit Segmentgrenzen keine Rolle spielen. Laden baut Netz und Segmente neu.
+- Laden tolerant: unbekannte Typen, Überlappung, kein Bauland, über Grenzen → verworfen und erstattet (≤ `spent`); unbekannte Güter → verworfen.
+- **Migration v6 → v7 (Werk):** Das alte Werk (Gelände-Raster, Musterwerke, Gleichgewichts-Rezepte) passt nicht zur neuen Logik. Alle Teile werden **erstattet** (bis `spent`, geschenkte Stücke aus `free` nicht), dazu bekommt der Spielstand **eine gratis Annahme und ein gratis Lager** an der alten Annahme-Stelle (Feld = 44 + x, 20 − y) und ein Paket Bau-Gutschrift in Höhe von 10 % der Erstattung. Gekaufte Veredelungen werden zu gekauften Produktlinien; F2-Fabrik-Knoten mit Entsprechung (Mk2…Mk4 ↔ Werksnorm II–IV, Köhlerei, Presskohle, Holzverflüssigung, Pyrolysegas, Großblock, Diesel I–III, Schichtmodelle, Betonwerk, Etagenbau, Überlaufweiche, Blaupausen) gelten als gekauft; Werksgelände, Baureihe und Fernwartung werden zum Kaufpreis erstattet. Ticker: „Restrukturierung: Werk zurückgebaut. Die Halle steht noch. Irgendwo.“ Test je Punkt (Checkpoints p3/p5/p10 aus dem Simulator neu).
+
+### 9.8 `balance.json` – Schema-Skizze (Version 3 der Werks-Abschnitte)
+
+```json
 "items": [
-  {"id": "log", "name_key": "ITEM_LOG_NAME", "display_per_tree": 1.0},
-  {"id": "planks", "name_key": "ITEM_PLANKS_NAME", "display_per_tree": 6.0}
+  {"id": "chips", "name_key": "ITEM_CHIPS_NAME", "stage": 0, "wood": 0.25, "value": 0.25, "fuel_mws": 40, "model": "goods/good_chips"},
+  {"id": "co2cert", "stage": 4, "wood": 1.5, "value": 168.0, "finance": true, "model": "goods/good_binder_co2"}
+],
+"recipes": [
+  {"id": "saw", "machine": "sawmill", "cycle_s": 2.0, "in": {"log": 1}, "out": {"planks": 2}, "side": {"chips": 2}, "unlock": "lumber"},
+  {"id": "co2", "machine": "print", "cycle_s": 4.0, "in": {"lease": 1, "ash": 1}, "out": {"co2cert": 1}, "unlock": "co2"},
+  {"id": "pyro", "machine": "pyrolysis_plant", "cycle_s": 4.0, "in": {"charcoal": 2}, "out": {"wood_oil": 1}, "side": {"raw_gas": 1}, "side_sink": "flare", "unlock": "pyrolysis"}
 ],
 "machines": [
-  {"id": "sawmill", "name_key": "MACH_SAWMILL_NAME", "desc_key": "MACH_SAWMILL_DESC",
-   "size": [2, 2], "cost": 300.0, "lots_per_s": 4.0,
-   "inputs": ["log", "debarked"], "output": "planks", "byproduct": "chips"},
-  {"id": "belt", "size": [1, 1], "cost": 0.0, "lots_per_s": 8.0, "kind": "belt"}
+  {"id": "sawmill", "size": [2, 2], "ports": {"in": [0, -2], "out_main": [0, 2], "out_side": [2, 1]}, "power_mw": 5.0,
+   "base_cost": 56.0, "cost_growth": 1.04, "unlock": "lumber", "model": "factory/sawmill"},
+  {"id": "storage_s", "kind": "storage", "size": [2, 2], "stacks": 24, "stack": 50, "base_cost": 40.0, "unlock": "lumber"}
 ],
-"factory": {
-  "outsourcing_share": 0.7,
-  "latch_s": 10.0,
-  "lot_base_trees": 8.0, "lot_cost_base": 1050.0, "lot_cost_growth": 3.53, "lot_max_level": 30,
-  "level_speed_mult": 1.5, "level_cost_mult": [1.0, 2.5, 6.0, 15.0], "level_lot_surcharge": 0.2,
-  "areas": [{"w": 16, "h": 12}, {"w": 20, "h": 14}, {"w": 24, "h": 16}],
-  "belt_levels": [8.0, 16.0, 32.0],
-  "max_cells": 384,
-  "blueprints": [{"refinement": "lumber", "cells": [[2, 5, "intake", 0, 1], [4, 5, "belt", 0, 1]]}]
-},
-"hand_logs": {
-  "max_per_strike": 20, "world_cap": 200, "pickup_radius": 2.0, "carry_base": 5,
-  "truck_bed": 20, "hand_delivery_mult": 1.25, "overflow_price_factor": 0.5, "service_linger_s": 8.0
-}
+"belts": [{"mk": 1, "speed_u": 6, "unlock": "lumber"}, {"mk": 2, "speed_u": 12, "unlock": "belt_mk2"}, {"mk": 3, "speed_u": 24, "unlock": "belt_mk3"}, {"mk": 4, "speed_u": 48, "unlock": "belt_mk4"}],
+"power_plants": [{"id": "power_coal", "mw": 150.0, "radius_m": 120.0, "fuels": ["charcoal", "briquettes"], "ash_every": 5, "base_cost": 52000.0, "cost_growth": 1.08, "unlock": "charcoal"}],
+"markets": [{"id": "trader", "finance_factor": 0.5}, {"id": "harbor", "finance_factor": 1.0, "unlock": "harbor"}],
+"factory": {"outsourcing": [0.0, 0.7, 0.7, 0.55, 0, 0, 0, 0, 0, 0], "lot_stems": 12, "tag_steps_per_octave": 8,
+            "cell_units": 240, "min_gap_u": 60, "tick_hz": 10, "intake_buffer": 200, "shift_steps": [50, 100, 150, 200, 250],
+            "shift_power_exp": 1.6, "diesel_contracts": [6, 15, 30],
+            "limits": {"parts": 12000, "machines": 600, "items": 40000, "nodes": 1500, "stations": 16, "trucks": 24, "trains": 4,
+                       "foundations": 3000, "blueprints": 32, "blueprint_parts": 256},
+            "spill_radius_m": 50, "interim_autobuild": true}
 ```
 
-Die einmaligen Werks-Upgrades (Abschnitt 8) stehen als normale Einträge in `upgrades` mit neuen Effekt-Typen `carry_add`, `log_service`, `factory_area`, `belt_level`, `factory_auto`, `planner_remote`. Der Validator prüft: jedes `stage_item` wird von einer Maschine erzeugt; jedes Gut hat höchstens einen Verbrauchertyp; jede Maschine in `unlocks` existiert; jedes Musterwerk ist platzierbar und erreicht für seine Stufe mindestens 8 Lose/s (Test über den Fluss-Löser).
+**Validator** (Teil 1): jedes Gut eines Rezepts existiert; jedes Stufengut hat ein Rezept; Mengen ganzzahlig ≥ 1; Zyklus × 10 ganzzahlig; V innerhalb ±30 % von `wood × P_stage` (Finanzwaren und Brennstoffe ausgenommen, weil Zwischenware); Maschinen mit zwei Zutaten haben `in_2`; Ports passen zu den Manifest-Empties (wie F2 9.5); Knoten aller `unlock` existieren im Pfad Fabrik; jede Kraftwerks-Brennstoffliste hat Brennwert; `outsourcing` 10 Werte; Bot-Module (11.2) erreichen ihre Soll-Rate im Planungsrechner.
 
-### 7.2 Spielstand
+### 9.9 Kosten pro Takt und Grenzen
 
-Version: **die nächste freie nach M5.5** (heute steht `SAVE_VERSION = 2` im Working Tree; die Teile 3 bis 5 von M5.5 können weitere verbrauchen). Hier „vN+1“ genannt.
-
-```json
-"factory": {
-  "lot_level": 3, "area_level": 0, "belt_level": 0,
-  "cells": [[2, 5, "intake", 0, 1], [4, 5, "belt", 0, 1], [5, 4, "sawmill", 0, 2]],
-  "u": [1.0, 0.82, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-  "spent": 18400.0
-},
-"hand_logs": {
-  "carried": 3, "truck": 0, "delivered": 212,
-  "world": [[12.5, -3.0], [14.1, -2.2]]
-}
-```
-
-- Zelle = `[x, y, typ, drehung 0–3, stufe 1–4]`. Laden ist tolerant wie überall: unbekannter Typ, Überlappung, außerhalb der Fläche oder mehr als 384 Zellen → Zelle wird verworfen und ihr Preis gutgeschrieben; `u` wird nach dem Laden ohnehin neu gerechnet (gespeichert ist es nur für die Offline-Abrechnung vor dem ersten Tick).
-- `world` höchstens 200 Einträge, Koordinaten über `GameState._signed` begrenzt.
-- **Migration vN → vN+1 (`_migrate_vN_to_vN1`): Bestandsschutz.** Ein alter Spielstand mit `refinement_level ≥ 1` würde sonst auf 70 % Preis fallen. Die Migration legt deshalb das Musterwerk für alle freigegebenen Stufen an und setzt `lot_level` so, dass die neueste Stufe bei der gespeicherten Baumrate voll ausgelastet ist; nichts wird berechnet. Einmalige Ticker-Meldung: „Werk schlüsselfertig übergeben. Die Abnahme erfolgte in Ihrer Abwesenheit.“ Weil die Migration `Defs` braucht (Musterwerk), setzt sie nur die Marke `"factory": {"grant": true}`; aufgelöst wird sie in `GameState.sanitize(defs)`.
-- Tests: Hin- und Rückweg bitgleich; Migration von v1 und v2; kaputte Zellen; Bestandsschutz ergibt `u = 1` für die neueste Stufe.
-- Die Checkpoints `data/checkpoints/p3.json`, `p5.json`, `p10.json` werden aus dem Simulator neu erzeugt.
-
----
-
-## 8. Skill-Pfade
-
-**Entscheidung: kein fünfter Pfad. Der Pfad „Veredelung“ (koralle) wird zu „Veredelung & Werk“.** Die zehn Produkte bleiben die großen Knoten; die Werks-Käufe hängen als kleine Knoten und kurze Abzweige dazwischen. Gründe: Das Vier-Pfad-Bild mit Hintergrund und Plaketten ist gerade erst (dritte Runde) abgenommen; die Werks-Käufe gehören inhaltlich genau zu den Produkten; der Pfad Veredelung ist mit zehn Knoten bisher der kürzeste. Ein Plaketten-Icon `path_factory` wird trotzdem mit erzeugt (Abschnitt 12.3), falls der User lieber einen eigenen Pfad will (offene Frage 2).
-
-| Knoten | ID | frei ab | Kosten | Wirkung |
-|---|---|---|---|---|
-| Tragegurt | `haul_strap` | Start | 40 $ | Trage 5 → 8 |
-| Handkarren | `haul_cart` | P1 × 1 | 250 $ | Trage 8 → 15 |
-| Abholservice | `log_pickup` | P1 × 10 | 400 $ | Schläge werden sofort bezahlt (1.2) |
-| **Losgröße** (Rang-Knoten „x/30“) | `lot` | Bauholz | 1.050 $ × 3,53^n | Durchsatz des Werks ×2 |
-| Werksgelände II / III | `area_2`, `area_3` | P4 / P7 | 400.000 $ / 2 Mrd. $ | Raster 20 × 14 / 24 × 16 |
-| Schnellband / Turboband | `belt_fast`, `belt_turbo` | P4 / P7 | 500.000 $ / 3 Mrd. $ | alle Bänder 16 / 32 Lose/s, ohne Umbau |
-| Werksleiter | `plant_manager` | P5 × 1 | 5 Mio. $ | kauft Losgröße selbst, wenn die neueste Stufe unter 90 % liegt und der Rang höchstens 10 % des Kapitals kostet (nur live) |
-| Fernwartung | `planner_remote` | P5 × 1 | 2 Mio. $ | Planer überall |
-
-Maschinen und Maschinenstufen kauft man im Planer, nicht im Skill-Bild. Im Pfad „Fuhrpark & Werkzeug“ zeigt der Pick-up-Knoten zusätzlich „Ladefläche 20“.
-
----
-
-## 9. Simulator und Asserts
-
-Änderungen in `tools/balance_runner.gd` und `tools/balance_sim.gd`:
-
-| Änderung | Wirkung |
-|---|---|
-| Faktor `haul_duty` auf den Werkzeug-Anteil bis zum Abholservice (aktiv 0,75; ungeschickt 0,6), mal `hand_delivery_mult` | Handphase ca. 6 % schwächer (1.3) |
-| Abholservice, Tragegurt, Handkarren: Kauf nach Regel (sobald Kosten ≤ 20 % des Kapitals), nicht nach Nutzen | wie die Fahrzeugkäufe in FREIE_WELT Abschnitt 4 |
-| Nach jedem Veredelungskauf: Musterwerk der Stufe (aktiv sofort; idle und ungeschickt beim nächsten Besuch; ungeschickt lässt mit 30 % Wahrscheinlichkeit eine Stufe aus) | Maschinenkosten als Senke |
-| Losgröße ist ein normales Angebot für den gierigen Käufer (Einkommenszuwachs über `Economy.income_per_second`) | hält `u` von selbst nahe 1 |
-| Der Werksleiter wird gekauft, wenn bezahlbar; seine Regel läuft im Simulator mit | „idle“ hängt nicht am Werk |
-
-**Bestehende Asserts:** bleiben alle. Erwartete Verschiebungen: Gesamtzeit „aktiv“ +3 bis 5 %; Stufenabstände je +0,3 bis 0,6 min (P5 liegt heute mit 18,0 min am nächsten an der Grenze von 20 min und ist der Wert, den Teil 1 als Erstes ansehen muss); „Einkommen ×20–30 je Stufe“ unverändert, solange „aktiv“ `u ≈ 1` hält; „nie länger als 3 min ohne Angebot“ wird leichter, weil Losgröße und Maschinen als Angebot zählen.
-
-**Neue Asserts**
-
-| Assert | Gilt für | Grenze |
-|---|---|---|
-| Auslastung der neuesten Stufe, zeitgewichtet ab P2 | aktiv | ≥ 0,90 |
-| dieselbe | idle, ungeschickt (Warnung) | ≥ 0,70 |
-| Ausgaben für das Werk / alle Ausgaben | aktiv | 3 bis 12 % |
-| Losgröße-Käufe bis P10 | aktiv | 14 bis 24 |
-| Variante „werkmuffel“ (aktiv, kauft nie etwas fürs Werk) | eigener Lauf | endet in unter 4 h, Finale ≤ 10 min, hängt nie fest |
-| Jedes Musterwerk erreicht ≥ 8 Lose/s für seine Stufe | Daten | über den Fluss-Löser |
-| Handphase: Zeit bis zum Abholservice | aktiv | ≤ 12 min |
-
-**Stellschrauben, falls etwas reißt** (in dieser Reihenfolge): `outsourcing_share` 0,7 → 0,8; `lot_cost_base` 1.050 → 700; `hand_delivery_mult` 1,25 → 1,35; erst danach Produzenten- oder Veredelungswerte. Jede Änderung an Werten kommt mit Begründung ins Änderungslog und nach `docs/BALANCING.md`.
-
----
-
-## 10. Ton und Texte
-
-Zielscheibe ist die Konzernsprache. Kein reales Möbelhaus, auch keine erkennbare Anspielung: keine pseudo-skandinavischen Produktnamen, kein blau-gelbes Logo. Die Möbel heißen wie in einer Stückliste. Keine Figur stellt Betroffene dar; Händler und Träger sind Statisten.
-
-| Key | Text (DE; EN wird in M6 neu geschrieben) |
-|---|---|
-| `FACTORY_TITLE` | Werksplaner |
-| `HAND_TRADER_NAME` | Holzannahme. Bar auf die Hand. |
-| `UPG_LOG_PICKUP_DESC` | Tagelöhner tragen Ihr Holz. Wegezeit ist keine Arbeitszeit. |
-| `FACTORY_OUTSOURCING` | Fremdvergabe: Der Dienstleister behält 30 %. Er gehört dem Dienstleister. |
-| `FACTORY_BOTTLENECK_TOAST` | Optimierungspotenzial im Werk identifiziert. |
-| `FACTORY_SPILL` | Reststoffe werden sachgerecht neben der Halle zwischengelagert. |
-| `MACH_PAINT_DESC` | Edelholz ist eine Frage der Oberfläche. |
-| `MACH_CARPENTRY_DESC` | Fertigt Sitzlösung S-1, Ablagefläche T-2 und Stauraum-Modul K-3. |
-| `ITEM_FINE_FURNITURE_DESC` | Wohnen zum Selbstaufbau. Die Endmontage übernimmt der Kunde, unbezahlt. |
-| `MACH_PRINT_DESC` | Zertifikate aus 100 % Regenwald. |
-| `MACH_PELLET_DESC` | Klimaneutral, weil nachwachsend. Rechnerisch. |
-| `UPG_LOT_DESC` | Größere Lose. Der einzelne Stamm verliert an Bedeutung. |
-| `UPG_PLANT_MANAGER_DESC` | Trifft Investitionsentscheidungen. Sie unterschreiben. |
-| `BLUEPRINT_BUTTON` | Musterwerk übernehmen (Best Practice) |
-| `TICKER_FACTORY_01` | Konzern lobt eigene Wertschöpfungstiefe. |
-| `TICKER_FACTORY_02` | Neue Möbelserie ausverkauft. Aufbauanleitung folgt. |
-| `QR_FACTORY_LINE` | Wertschöpfungstiefe: {0} %. Der Rest wurde ausgelagert. |
-| `ACH_ALL_FURNITURE` | Vollsortiment: Stuhl, Tisch, Schrank. |
-| `ACH_SPILL` | Zwischenlager: 10 Minuten Reststoffe neben der Halle. |
-
-Die Effektwerte in Beschreibungen prüft der vorhandene Test in `test_i18n_keys.gd` gegen `balance.json` („behält 30 %“ gegen `outsourcing_share`).
-
----
-
-## 11. Aufteilung in fünf Teile (je eine Session, nacheinander)
-
-Vor jedem Commit `scripts/verify.sh` grün; je Teil ein PR mit Checkliste und Playtest-Fragen; Abweichungen ins Änderungslog von `docs/PLAN.md`. Vor Teil 1 kommt dieses Konzept als `docs/HOLZWIRTSCHAFT.md` ins Repo, und der Meilenstein wird in PLAN Abschnitt 5 eingetragen (2.1 Kernschleife, 2.6 „bewusst weggelassen“ und 3.3 anpassen).
-
-### Teil 1 – Kern und Balancing (keine Grafik)
-- `defs_factory.gd`, `factory_layout.gd`, `factory_flow.gd`, `factory.gd`; Daten in `balance.json` samt Musterwerken; Preisformel in `Economy`; Schichtmeldung in `Simulation`; Spielstand vN+1 mit Migration und Bestandsschutz; Simulator-Käufer und neue Asserts; Checkpoints neu; `docs/BALANCING.md` nachgeführt.
-- Im Spiel sichtbar ist nur: Der Preis hängt am Werk, und das Debug-Menü kann das Musterwerk setzen.
-- **Abnahme:** alle alten und neuen Asserts grün (oder begründet angepasst und dokumentiert); Tests zu Fluss-Löser, Layout, Preisformel (alle `u = 1` ergibt bitgleich den alten Preis), Tick-Teilung, Offline, Migration; Abdeckung der öffentlichen Core-Funktionen weiter ≥ 90 %.
-
-### Teil 2 – Handholz und Händler
-- `hand_logs.gd`; `Economy.fell_by_hand`; in der Welt: liegende Stämme (MultiMesh), Aufnehmen, Trage am Rücken, Händlerstand mit Figur, Abgabe-Effekt, Pick-up-Pritsche, Träger des Abholservice; Upgrades Tragegurt, Handkarren, Abholservice; Trage-Anzeige und Kompass-Marke; Simulator-Faktor `haul_duty`.
-- **Abnahme:** Bot-Test: fünf Bäume fällen, zum Händler laufen, Kapital steigt um 5 × Preis × 1,25; Obergrenze 200 ohne Verlust; Speichern und Laden mit liegenden Stämmen; Schneise erzeugt keine Stämme. Screenshots: Stämme an Stümpfen, volle Trage, Händler bei der Abgabe, beladener Pick-up. Die Asserts „erster Kauf“ und „erstes Werkzeug“ sind grün.
-
-### Teil 3 – Das Werk in der Welt
-- Planierung, Zaun und Tor; `factory_visual.gd`; `src/world/factory_view.gd` (Bänder, Lose, Maschinen mit bewegten Teilen, Haufen, Polter, Rampen-Lkw), Entfernungsstufen; Engpass-Schild; 3D-Ton; Lkw-Ziel in `crew_plan.gd`; E-Karte an der Maschine (Stufe erhöhen); Benchmarks `factory_walk` und `factory_max`.
-- Gebaut wird in diesem Teil nur über das Musterwerk (Debug-Menü und ein vorläufiger Knopf an der Holzannahme).
-- **Abnahme:** Dreiecke und Draw-Calls in den Grenzen aus 5.3 (Test auf der Benchmark-CSV); 600 Lose sichtbar in Bewegung; Engpass in der Welt erkennbar. Screenshots: Musterwerk der Stufen 1, 2, 3 und 5 aus der Ego-Sicht, Engpass mit gestautem Band, Reststoff-Haufen, Werk aus 300 m Höhe.
-
-### Teil 4 – Werksplaner
-- `factory_planner.gd`; `src/ui/factory_planner_view.gd` (eine `_draw`-Fläche) und `scenes/ui/factory_planner.tscn`; Palette, Ziehen, Drehen, Abreißen, Pipette, Undo, Maschinenkarte, Musterwerk-Knopf, Auslastungsbalken; Aktion `toggle_planner`; Knoten im Skill-Pfad (Losgröße, Gelände, Bänder, Werksleiter, Fernwartung); HUD-Zahnrad und Toast; erste Tutorial-Hinweise („B: Sägewerk aufstellen“ nach dem Kauf von Bauholz).
-- **Abnahme:** Der Smoke-Test baut per Bot Annahme → Band → Sägewerk → Band → Rampe, und der Preis steigt; Tests zu Zieh-Pfad, Undo, Ablehnungsgründen; alles mit der Maus allein bedienbar. Screenshots in DE und EN bei 1280 × 720 und 1920 × 1080: leerer Planer, Musterwerk, Engpass-Ansicht, Maschinenkarte. **Playtest:** 20 Minuten ab Checkpoint P2.
-
-### Teil 5 – Inhalt, Feinschliff, Abnahme
-- Texte neu schreiben (Veredelung, Maschinen, Ticker, Quartalsbericht, Erfolge); Druckvorlagen als Modellwechsel; Los-Modelle je Rang; Werk im Finale (Annahme überlastet, Bänder verstauben); Telemetrie-Spalten; `docs/CREDITS.md` und Lizenz-Screen; Balancing-Feinschliff mit den Stellschrauben aus 9; kompletter Bot-Durchlauf mit Werk.
-- **Abnahme:** `verify.sh` vollständig grün; alle Asserts grün; Ton-Regeln geprüft (keine Marke, kein Moral-Text); **Playtest:** 30 Minuten ab Neustart, dazu die Checkpoints P5 und P8.
-
-Teil 2 hängt nicht an Teil 3 und 4. Wenn der Meilenstein gekürzt werden muss, ist die Reihenfolge 1 → 3 → 4 → 5 ohne Handholz spielbar, und 1 → 2 allein liefert schon „einsammeln und verkaufen“.
-
----
-
-## 12. Assets
-
-### 12.1 Im Repo vorhanden und verwendbar
-
-| Zweck | Datei |
-|---|---|
-| Stamm (liegend, getragen, auf dem Band) | `kenney_nature/log.glb`, `log_large.glb`; `kenney_survival_kit/tree-log.glb`, `tree-log-small.glb` |
-| Polter | `kenney_nature/log_stack.glb`, `log_stackLarge.glb` |
-| Bretter, Holzbündel | `kenney_survival_kit/resource-planks.glb`, `resource-wood.glb` |
-| Kisten, Fässer (Lose, Pellets, Verpackung) | `kenney_survival_kit/box.glb`, `box-large.glb`, `box-open.glb`, `barrel.glb`, `chest.glb`; `quaternius_medieval/Prop_Crate.gltf`; `kenney_car/box.glb`; `quaternius_space/Pickup_Crate.gltf` |
-| Werkbänke (Kern der Tischlerei) | `kenney_survival_kit/workbench.glb`, `workbench-anvil.glb`, `workbench-grind.glb` |
-| Hallen, Dächer, Wände | `kenney_survival_kit/structure-metal*.glb`, `structure-roof.glb`, `metal-panel*.glb`; `quaternius_farm/OpenBarn.obj`, `SmallBarn.obj`, `Silo.obj` (Pelletsilo), `WaterTower.obj` |
-| Maschinenteile | `kenney_space_kit/machine_generator.glb`, `machine_generatorLarge.glb`, `machine_barrel*.glb`, `pipe_*.glb`, `chimney.glb`, `chimney_detailed.glb` |
-| Büro für die Druckerei | `kenney_space_kit/desk_computer*.glb`, `desk_chair*.glb` |
-| Händlerstand | `kenney_survival_kit/tent-canvas-half.glb`, `structure-canvas.glb`, `signpost.glb`; `kenney_nature/sign.glb` |
-| Zaun und Tor | `kenney_survival_kit/fence.glb`, `fence-doorway.glb`; `kenney_nature/fence_gate.glb` |
-| Handkarren | `quaternius_medieval/Prop_Wagon.gltf` |
-| Lkw | `kenney_car/truck-flat.glb`, `truck.glb`, `delivery-flat.glb`; `polypizza/truck_Quaternius_CC0.glb`, `pickup-truck_Quaternius_CC0.glb`, `dump-truck_jeremy_CC-BY.glb` |
-| Figuren | `quaternius_characters/Casual_Male.gltf` (Händler), `Worker_Male` / `Worker_Female` (Träger), `Suit_Male` (Werksleiter) |
-| Säge-Detail | `polypizza/hand-saw_CreativeTrio_CC0.glb`; Sägeblatt und Walzen aus `ToonMesh` |
-| Ton | `sfx/buzzsaw_springspring.ogg`, `sfx/loops_rubberduck/machine_01…11.ogg`, `rolling.ogg`, `saw.ogg`, `pump_01/02.ogg`, `alarm_*.ogg`, `sfx/gen/cash.wav`, `ui_click.wav`, `ui_tap.wav`, `success.wav` |
-| UI | `assets/ui/skill_icons/ref_<id>.png` (zehn Produkte), `p8_factory.png`, `efficiency.png`, `rank_up.png`, `upgrade_up.png`, `cycle.png`, `speed.png`, `locked.png`; `assets/ui/hud/plaque.png`, `signboard.png`, `round_button.png`, `speech_bubble.png`, `node_*.png` |
-
-### 12.2 Fehlt – bitte herunterladen
-
-| Paket | Wofür | Lizenz | Sicherheit |
+| Posten | Zahl (Grenze) | Arbeit je Takt | Schätzung GDScript |
 |---|---|---|---|
-| **Kenney – Conveyor Kit** (kenney.nl/assets/conveyor-kit) | Förderbänder gerade, Kurve, Weiche; Kisten; Roboterarme; Scanner-Tore (als Lackiererei brauchbar) | CC0 | sicher |
-| **Kenney – Furniture Kit** (kenney.nl/assets/furniture-kit) | Stuhl, Tisch, Schrank, Regal, Kartons als Güter auf dem Band | CC0 | sicher |
-| **Kenney – City Kit (Industrial)** (kenney.nl/assets/city-kit-industrial) | Fabrikhallen, Schornsteine, Tanks für die Maschinengehäuse und die Fernansicht | CC0 | sicher |
-| **Kenney – Fantasy Town Kit** (kenney.nl/assets/fantasy-town-kit) | Marktstand für den Holzhändler, Karren | CC0 | sicher, dass es das Paket gibt; Stand-Modelle bitte kurz prüfen |
-| **Kenney – Impact Sounds** (kenney.nl/assets/impact-sounds) | Holz-Aufschläge für Aufnehmen, Ablegen, Bauen | CC0 | sicher |
-| **Kenney – Interface Sounds** (kenney.nl/assets/interface-sounds) | Planer: setzen, drehen, abreißen, Fehler | CC0 | sicher |
-| **Kenney – Input Prompts** (kenney.nl/assets/input-prompts) | Tasten-Kappen B, R, Q, Maustasten für Hinweise im Planer | CC0 | sicher |
-| KayKit – Furniture Bits (kaylousberg.itch.io) | Alternative Möbel im KayKit-Stil, passend zu `kaykit_forest` | CC0 | **prüfen** (Name und Lizenz) |
-| KayKit – Resource Bits (kaylousberg.itch.io) | Stämme, Bretter, Stapel in mehreren Größen (Los-Modelle je Rang) | CC0 | **prüfen** |
-| KayKit – City Builder Bits (kaylousberg.itch.io) | Industriegebäude, Lagerhallen | CC0 | **prüfen** |
-| Quaternius – Furniture Pack (quaternius.com) | weitere Möbel | CC0 | **prüfen** |
-| Einzelgeräusche von freesound.org, nur CC0 filtern | Druckmaschine oder Nadeldrucker (Schleife), Stempel, Sprühlack-Zischen, Hydraulikpresse, Rückfahr-Piepen eines Lkw, Papierrascheln | CC0 | Dateien einzeln prüfen |
+| Maschinen + Kraftwerke | ≤ 600 | ≈ 40 Ops | 0,6 ms |
+| Verteiler, Lager, Annahmen, Stationen | ≤ 1.500 | ≈ 15 Ops, nur wenn Kopfteil bereit | 0,3 ms |
+| Bandsegmente | ≤ 3.000 (≈ 12.000 Bandfelder) | wache ≈ 60 %, je ≈ 12 Ops | 0,7 ms |
+| Teile | ≤ 40.000 | keine Arbeit je Teil | – |
+| Fahrzeuge | ≤ 24 Lkw, 4 Züge | ≈ 10 Ops | < 0,05 ms |
+| Netze | ≤ 32 | Summen | < 0,05 ms |
+| **Summe** | | | **≈ 1,7 ms je Takt, Ziel ≤ 2,5 ms Mittel, ≤ 6 ms Spitze** (= ≤ 2,5 % CPU bei 10 Hz) |
 
-Mindestumfang, wenn nur drei Pakete geladen werden sollen: Conveyor Kit, Furniture Kit, Impact Sounds. Alles andere lässt sich aus dem Vorhandenen und `ToonMesh` bauen. Jedes neue Paket kommt beim Einchecken sofort nach `docs/CREDITS.md` (`CLAUDE.md`).
-
-Selbst zu bauen (kein Download): Papierrolle, Wertpapier-Bündel mit Siegel, Pelletsack, Rindenhaufen, Spänehaufen, Engpass-Schild, Rückentrage. Das sind einfache Formen aus `src/world/toon_mesh.gd`.
-
-### 12.3 Bildgenerator-Prompts (zum Kopieren)
-
-Zerschneiden und Freistellen wie bei den vorhandenen Icons; Ablage unter `assets/ui/factory_icons/<id>.png` (höchstens 256 px, RGBA), Eintrag in `assets/ui/README.md`.
-
-**Blatt A – Güter (16 Icons).** Dateinamen zeilenweise: `item_log`, `item_debarked`, `item_bark`, `item_planks` / `item_chips`, `item_chair`, `item_table`, `item_cabinet` / `item_fine_furniture`, `item_flatpack`, `item_pellets`, `item_paper` / `item_securities`, `item_pallet`, `item_firewood`, `item_container`.
-
-```
-A sprite sheet of 16 playful cartoon game icons arranged in a clean 4x4 grid, each icon centered in its own cell with generous empty space around it, all the same size. Style: chunky rounded shapes, thick dark navy outlines (#1f2a44), soft cel shading with one highlight and one shadow tone, friendly mobile game look. Color palette: leaf green #4caf50, turquoise #2ec4b6, coral #ff6b5a, warm ochre #f4a259, cream #fff3d6, plus warm wood browns. Transparent background, no text, no letters, no numbers, no logos, no frames, no drop shadows on the background.
-Row 1: a single tree log with bark and visible growth rings; a smooth debarked pale log; a small pile of curled bark pieces; a neat stack of wooden planks.
-Row 2: a small heap of sawdust and wood chips; a simple wooden chair; a simple wooden table; a tall wooden cabinet with two doors.
-Row 3: a glossy dark red lacquered cabinet with a sparkle highlight; a flat cardboard furniture box tied with string; a paper sack overflowing with small wood pellets; a large roll of cream paper.
-Row 4: a bundle of cream certificates tied with a ribbon and a round coral wax seal; a wooden pallet stacked with cardboard boxes; a bundle of split firewood tied with rope; a turquoise shipping container.
-```
-
-**Blatt B – Maschinen und Bauteile (16 Icons).** Dateinamen: `mach_intake`, `mach_sawmill`, `mach_carpentry`, `mach_paint` / `mach_pulp`, `mach_print`, `mach_debarker`, `mach_pellet` / `mach_dock`, `trader`, `belt_straight`, `belt_curve` / `belt_splitter`, `belt_bridge`, `spill_pile`, `path_factory`.
-
-```
-A sprite sheet of 16 playful cartoon game icons arranged in a clean 4x4 grid, each icon centered in its own cell with generous empty space around it, all the same size. Style: chunky rounded shapes, thick dark navy outlines (#1f2a44), soft cel shading with one highlight and one shadow tone, friendly mobile game look, slight three-quarter view. Color palette: leaf green #4caf50, turquoise #2ec4b6, coral #ff6b5a, warm ochre #f4a259, cream #fff3d6, plus warm wood browns and light grey metal. Transparent background, no text, no letters, no numbers, no logos, no frames, no drop shadows on the background.
-Row 1: a log weighing station with a big scale and a pile of logs; a sawmill machine with a large circular saw blade cutting a log; a carpentry workbench with a hammer, a saw and a half-built chair; a paint spray booth with a spray gun and a glossy cabinet.
-Row 2: a paper mill with two big rollers and a vat; a printing press pushing out a stack of certificates; a debarking drum machine peeling a log; a pellet press with a funnel and small pellets falling out.
-Row 3: a loading dock with a ramp and the open back of a delivery truck; a small market stall with a striped awning, a scale and stacked logs; a straight piece of conveyor belt with one box on it; a curved piece of conveyor belt.
-Row 4: a conveyor belt junction splitting into three directions with small arrows; a small conveyor bridge crossing over another conveyor; a messy pile of sawdust and bark next to a wall; a round badge showing a little factory building with a chimney and a gear.
-```
-
-**Blatt C – Werkzeuge des Planers und Werks-Upgrades (16 Icons).** Dateinamen: `tool_build`, `tool_rotate`, `tool_demolish`, `tool_pipette` / `tool_blueprint`, `tool_undo`, `warn_bottleneck`, `gauge_utilization` / `upg_lot`, `upg_machine_level`, `upg_belt_fast`, `upg_area` / `upg_plant_manager`, `upg_remote`, `upg_haul`, `upg_log_pickup`.
-
-```
-A sprite sheet of 16 playful cartoon game icons arranged in a clean 4x4 grid, each icon centered in its own cell with generous empty space around it, all the same size. Style: chunky rounded shapes, thick dark navy outlines (#1f2a44), soft cel shading with one highlight and one shadow tone, friendly mobile game look. Color palette: leaf green #4caf50, turquoise #2ec4b6, coral #ff6b5a, warm ochre #f4a259, cream #fff3d6. Transparent background, no text, no letters, no numbers, no logos, no frames, no drop shadows on the background.
-Row 1: a hammer crossed over a rolled blueprint; two curved arrows forming a rotation circle; a coral wrecking ball smashing a small crate; an eyedropper pipette.
-Row 2: a blue blueprint sheet showing a tiny factory floor plan with a green check mark; a single curved arrow pointing back to the left; an ochre gear inside a warning triangle; a round gauge dial with a needle in the green zone.
-Row 3: a stack of three crates growing in size with an upward arrow; a gear with an upward arrow; a conveyor belt with speed lines and a box flying along; a fenced plot of land with four arrows pointing outward.
-Row 4: a friendly manager in a suit wearing a hard hat and holding a clipboard; a tablet computer showing a tiny factory with a wireless signal symbol; a wooden backpack frame loaded with three logs; a cheerful worker in a green cap carrying a log on the shoulder.
-```
-
-**Einzelbild 1 – Tablet-Rahmen** (`assets/ui/hud/tablet_frame.png`, als NinePatch):
-
-```
-A single playful cartoon game UI frame: a rugged construction-site tablet seen straight from the front, landscape format, chunky rounded corners, thick dark navy outline (#1f2a44), warm ochre (#f4a259) rubber bumper with turquoise (#2ec4b6) corner protectors, one round button on the right edge, a completely empty flat cream (#fff3d6) screen filling most of the image. Soft cel shading, friendly mobile game look. Transparent background around the tablet, no text, no letters, no icons on the screen, no reflections, perfectly symmetrical so it can be stretched.
-```
-
-**Einzelbild 2 – Rasterboden des Planers** (`assets/ui/backgrounds/planner_ground.jpg`, kachelbar):
-
-```
-A seamless tileable top-down cartoon texture of flattened light beige dirt on a construction site, very subtle soft cel shading, a few tiny pebbles and faint tyre marks, low contrast so that icons placed on top stay readable, warm cream and ochre tones (#fff3d6, #f4a259 at low saturation), no grid lines, no objects, no text, square format, edges tile perfectly.
-```
+- Netz-Neubau bei einer Bauänderung: nur betroffene Segmente und Netze, ≤ 5 ms; Blaupause mit 256 Teilen ≤ 20 ms.
+- Benchmark `factory_sim_max` (headless, Teil 1): 600 Maschinen, 12.000 Bandfelder, 40.000 Teile, 10.000 Takte; Messung Mittel und 99. Perzentil. Liegt das Mittel über 2,5 ms: zuerst längere Segmente (Bandfelder gleicher Stufe zusammenfassen), dann Schlaf-Heuristik schärfen, dann Grenzen senken (Maschinen 450).
+- **Spieler-Grenzen** sichtbar am Ghost („Konzernvorgabe: höchstens 600 Maschinen“).
 
 ---
 
-## 13. Risiken
+## 10. Darstellung
+
+### 10.1 Teile auf Bändern
+
+- **MultiMesh je Gut** (und je Los-Rang bei Stämmen), Modelle aus `assets/models/goods/` auf **0,45** skaliert (ein 0,95-m-Gut wird ≈ 0,43 m, passt in 0,5 m Abstand).
+- Positionen jedes Frame aus den Segmenten: Kopfabstand + Lücken entlang der Bandpfade (gerade, Viertelkreis, Rampe, Lift), **interpoliert** zwischen zwei Takten (`α` = Taktanteil; bewegliche Teile + v·α, gestaute nicht).
+- **Instanz-LOD:** Spieler-Abstand < 25 m volles Modell; 25–70 m Ersatz-Quader (12 Dreiecke, Farbe des Guts, ein MultiMesh für alle Güter); > 70 m keine Teile, nur das laufende Band. Aktualisierung: < 25 m jedes Frame, 25–70 m mit 10 Hz. Höchstens 2.500 volle und 6.000 Quader-Teile; Auswahl nach Segment-Abstand (Segmente kennen ihre Bounding-Box).
+- Puffer in Maschinen sind nicht sichtbar; Lager zeigen Füllstand (Empty `fill`), Annahme zeigt Stammstapel.
+
+### 10.2 Bauteile
+
+- Weiter **MultiMesh je Modell mit einer Fläche je Material** (`factory_meshes.gd` unverändert), aber mit **Nah/Fern-Partition je Instanz** statt „ganzes Werk fern ab 300 m“: Teile > 150 m vom Spieler wandern ins `_far`-MultiMesh; neu einsortiert alle 0,5 s, wenn sich der Spieler > 16 m bewegt hat.
+- Höchstens 12 nächste arbeitende Maschinen (≤ 45 m) als animierte Szenen (wie Teil 3).
+- Rauch/Fackel: höchstens 12 Partikelsysteme (nächste zuerst; Großblock und Kohle bis 300 m).
+- Stromkreise im Bau-Modus: ein Decal-Ring je Netz-Kraftwerk (Shader), Farbe je Netz.
+- Lkw/Züge: MultiMesh je Modell, Pose aus der Polylinie (Core liefert Weg + Fortschritt).
+
+### 10.3 Budget (Ziel: ≤ 3 Mio. Dreiecke inkl. Schatten, ≤ 400 Draw-Calls)
+
+| Posten | Dreiecke (sichtbar, schlimmster Fall) | Draw-Calls |
+|---|---|---|
+| Maschinen nah (≤ 150 m, ≈ 200 sichtbar × 2.300) | 0,46 Mio. | ≈ 60 (≈ 30 Modelle × 2 Flächen) |
+| Maschinen fern (`_far`, ≈ 400 × 100) | 0,04 Mio. | ≈ 30 |
+| Bänder (≈ 3.000 Felder sichtbar × 280, fern 24) | 0,6 Mio. | ≈ 16 |
+| Teile voll (2.500 × ≈ 300) | 0,75 Mio. | ≈ 35 (Güter) |
+| Teile Quader (6.000 × 12) | 0,07 Mio. | 1 |
+| Fundamente (3.000 × 200, Schürze nur am Rand) | 0,3 Mio. | 8 |
+| Lkw, Züge, Hafen, Stationen | 0,1 Mio. | ≈ 20 |
+| Schatten (nur Maschinen und Fundamente nah) | ≈ 0,5 Mio. | ≈ 70 |
+| **Summe Werk** | **≈ 2,8 Mio.** | **≈ 240** (Rest des Spiels ≈ 120) |
+
+Bänder, Teile und Lager-Inhalte werfen keine Schatten. Benchmarks: `factory_walk` (Spieler läuft durch ein Werk mit 300 Maschinen), `factory_max` (600 Maschinen, 40.000 Teile), `build_mode` (Ghost + Overlay + Kreise).
+
+---
+
+## 11. Simulator und Bot
+
+### 11.1 Ersatzmodell statt Item-Takt
+
+- Der Balancing-Simulator macht große Zeitschritte; 10-Hz-Item-Takte über 3 h × viele Profile wären zu teuer. Er rechnet das Werk mit dem **Planungsrechner** (`factory_plan.gd`): Lieferraten je Gut und Markt, Brennstoff, φ – neu berechnet bei jeder Werksänderung, jedem Knotenkauf und wenn sich der Annahme-Zulauf um > 10 % ändert (Ereignisgrenze wie die frühere Schichtmeldung). Zwischen den Grenzen ist das Werkseinkommen konstant.
+- **Testorakel (Assert W6):** Für jedes Bot-Modul und für das Gesamtwerk des Bots bei Futures läuft in einem GUT-Test die echte Item-Simulation 6.000 Takte (Einschwingen 1.200, Messung 4.800); gemessene Lieferraten = Planungsrechner ± 3 %. So bleibt der Simulator ehrlich.
+- Der Durchlauf-Bot des Smoke-Tests (`tools/playthrough_bot.gd`) baut mit echten Befehlen und läuft mit der echten Item-Simulation.
+
+### 11.2 Bot-Module
+
+- `tools/make_sim_modules.gd` erzeugt aus `balance.json` **Module** (nicht Teil des Spiels, nicht in `balance.json`, Ausgabe `tools/data/sim_modules.json`): je Rezept eine **Zelle** im Sollverhältnis (z. B. „Sägestraße“: Annahme-Abzweig → 2 Sägen → Bretter-Band + Späne-Band; „Papierblock“: 4 Papiermühlen → 2 Druckereien; „Köhlerblock“: 3 Köhler → Kohle 1 + Asche-Band) mit Breitensuche-Router für Bänder (Code aus `tools/make_blueprints.gd`), geprüft mit Item-Sim und Planungsrechner.
+- **Planer des Bots** (deterministisch): Er kennt die freigeschalteten Rezepte und den Annahme-Zulauf R (Prognose 15 min). Ein kleiner **ganzzahliger Bedarfsrechner** (rückwärts von der neuesten Ware über den Rezeptgraphen, Nebenprodukte zuerst in Zutaten, Rest in Brennstoff) liefert Maschinenzahlen; daraus Module, Kraftwerke (Strom + 15 % Reserve), Lager, Stationen und Lkw (Ladung/Rundfahrt). Module werden auf freiem Bauland nahe der Annahme in Reihen gesetzt, an einen Hauptstrang angeschlossen (Bänder im Modell nur als Längenzähler, Kosten 1 $ je Feld).
+- **Bauzeit** zählt als Spielerzeit ohne Hand-Einkommen (FK-Hand-Anteil): 12 s je Maschine, 2 s je Bandfeld/10, Blaupause 25 % davon; „aktiv“ nutzt ab dem Knoten Blaupausen für Wiederholungen.
+
+### 11.3 Profile und Ziel-Spielzeiten
+
+| Profil | Bauverhalten | Ziel |
+|---|---|---|
+| **normal** (neu, Leitprofil) | baut die neue Linie binnen 20 min Spielzeit nach dem Knotenkauf, Verhältnisse zu 85 %, spielt 2-h-Sitzungen mit Pausen (offline: Werk steht), Bauzeit voll angerechnet | Spielende **≈ 20 h** (Fenster 15–28 h) |
+| **aktiv** | baut binnen 5 min, Bedarfsrechner voll; Lkw ≥ 1,2 × Bedarf; spielt am Stück | **≈ 10 h** (Fenster 8–14 h), nie unter 7 h |
+| **idle** | baut beim Besuch (alle 1–2 h), nur ganze Module | ≤ 2 × normal, nie festhängen |
+| **ungeschickt** | 2 h Verzug, Verhältnisse zu 70 % (Planer rundet ab), 30 % Ausbauten ausgelassen, Lkw knapp, kein Personal | **≤ 40 h**, nie festhängen |
+| **werkmuffel** | baut nie, kauft Produktlinien (Rohholzpreis) | ≥ 3 × „normal“, also **> 60 h** (W2) |
+| **nur Charakter** (FK) | baut wie normal, kauft nie Fäll-Crews | endet, 1,5–3 × normal (FK G3 umgeeicht) |
+| **nur Automatik** (FK) | wie normal, ohne Charakter-Pfad | endet, 1–2,5 × normal (FK G4 umgeeicht) |
+
+### 11.4 Asserts W1–W12 (ersetzen F1–F10)
+
+| # | Assert | gilt für | Grenze |
+|---|---|---|---|
+| W1 | Werksanteil am Einkommen (30-min-Mittel) | normal | ≥ 50 % ab Palmöl + 40 min, ≥ 80 % ab Biomasse + 40 min |
+| W2 | werkmuffel: kein Spielende vor 3 × normal (≥ 60 h), mindestens Biomasse gekauft, keine Lücke ohne Kauf > 8 h (Abbruch bei 90 h, Simulator mit 10-min-Schritten) | eigener Lauf | > 60 h |
+| W3 | Werksausgaben (Bauteile + Fabrik-Knoten ohne Produktlinien) / alle Ausgaben bis P10 | aktiv | 3–12 % |
+| W4 | Bauzeit-Anteil an der Spielzeit | normal | 25–50 % (Satisfactory-Gefühl, aber Fällen bleibt) |
+| W5 | φ < 1 länger als 60 s am Stück | aktiv | nie |
+| W6 | Item-Sim gegen Planungsrechner (alle Module, Gesamtwerk Futures) | Test | ± 3 % |
+| W7 | Item-Takt `factory_sim_max` | Benchmark | Mittel ≤ 2,5 ms, 99. Perzentil ≤ 6 ms |
+| W8 | Determinismus: zweimal rechnen, Speichern/Laden mitten im Takt, Drehung + Verschiebung eines Werks, Koop-Spiegel mit verzögerten Befehlen → gleicher Werks-Digest | Test | bitgleich |
+| W9 | Rohholz-Überlauf an Lieferungen ab CO₂ | aktiv | ≤ 20 % |
+| W10 | Kein Lager länger als 5 min voll | aktiv | – |
+| W11 | Abstand zwischen zwei Bauaufgaben (neue Linie, Strom, Ausbau wegen Zulauf) | normal | ≤ 60 min, keine im Finale |
+| W12 | Offline: Werk unverändert (Digest), Annahme ≤ 200, Rest als Rohholz zu 50 % | Test | exakt |
+| bestehend (umgeeicht) | Gesamtzeit normal ≈ 20 h (Fenster 15–28 h), aktiv ≈ 10 h, neue Produzentenstufe alle 1–2 h, Einkommen ×20–30 je Stufe, Finale ≤ 30 min, alle FK-Asserts G1–G15 (G14 entfällt, ersetzt durch W1–W12) | wie bisher | – |
+
+### 11.5 Stellschrauben (Reihenfolge)
+
+1. Werte V der neuesten Ware je Linie (±30 %-Band); 2. `lot_stems` (10–16) für Maschinenzahl und Teile; 3. Zykluszeiten der Engpass-Maschinen; 4. `outsourcing[1..3]` für das frühe Spiel, `[5..7]` für W2; 5. Stückpreise und `cost_growth` (1,03–1,08) für W3; 6. Bauzeit-Faktoren im Bot für W4; 7. Brennwerte für W5. Jede Änderung ins Änderungslog und nach `docs/BALANCING.md` (neuer Abschnitt 2e).
+
+---
+
+## 12. Einbettung in den Spielverlauf mit Paket B (und Korrekturen an FK)
+
+### 12.1 Zeitplan (Profil „normal“, Durchlauf ≈ 20 h, Zielwerte, alle Zahlen Startwerte; Annahme-Zulauf nach FK 6.2 mit 12 Weltstämmen je Los)
+
+| Stunde | Ereignis | Annahme (Lose/min) | Werk (Maschinen gesamt) | Strom | Spielgefühl |
+|---|---|---|---|---|---|
+| 0–1,7 | Handphase (FK): fällen, tragen, Händler, Gym, Polter, erste Abholer und erstes Personal | – | – | – | 100 % Hand, Charakter leveln |
+| 1,7–2,7 | **Bauholz-Linie**: Tutorial, Annahme, 1–3 Sägen, Heizwerk, Lager, Bretter tragen; Lieferwagen | 25–60 | 4–12 | 5–20 MW | erstes Band, erstes Geld aus Brettern |
+| 2,7–3,7 | Betonwerk, Mk2, erste Fundamente | 40–120 | 12–20 | 20–40 | Lkw fahren sichtbar zum Händler |
+| 3,7–5,7 | **Tropenholz**: Entrinder, Leim, Tischlerei, Lack, Diesel; Blaupausen; Spanplatte | 100–300 | 20–45 | 60–120 | erste Balancier-Rätsel (Leim/Bretter), erste Störungen (umgestürzte Bäume) |
+| 5,7–7,7 | **Palmöl**: Papier, Pacht; Köhlerei + Kohlekraftwerk, Hacker; Störungsdienst | 200–350 | 45–80 | 250–400 | Späne werden knapp, erste Nachtschicht mit Lichtern |
+| 7,7–10 | **CO₂**: Asche-Zutat; Presskohle, Hafen, Mk3, Etagen | 250–350 | 80–120 | 350–500 | **Werk ab hier Pflicht** (Rohholz 19 %) |
+| 10–12 | **Biomasse**: Pellets, Derivat; Pyrolyse + Öl; Werksbahn | 250–400 | 120–170 | 550–800 | Rinde knapp, erste Züge |
+| 12–14 | **Schürfrecht**: Holzkohle-Zutat; Gasometer + Gasturbine, Mk4 | 300–500 | 170–240 | 800–1.200 | Werkschutz gegen Proteste |
+| 14–16 | **Artenpunkte**: Baumschule; Großblock | 500–700 | 240–330 | 1.500–2.200 | „Kisten voller Arten“ |
+| 16–18 | **Futures**: Waldbörse, Tropenholz-Koffer, Glücksspiel | 700–900 | 330–450 | 2.500–3.500 | Endausbau läuft allein |
+| 18–20 | P10-Finale, Sauerstofflizenz (Knoten, nichts zu bauen), danach **Prestige-Neustart** auf neuer Karte (17.2) | – | – | – | Werk läuft, Nanobots fressen |
+
+- **Zeit zwischen den Linien** (1–2 h) füllen: Ausbau mit steigendem Annahme-Zulauf, Strom-Umbau (nächster Kraftwerkstyp), Logistik (Lkw → Zug → Hafen), Störungen und Personal, Fundamente/Etagen, Charakter und Forst aus FK. Assert W11 hält die Lücken ≤ 60 min.
+- **Grenze je Karte** 600 Maschinen (9.9). Der 10–40-h-Durchlauf bleibt damit auf einer Karte darstellbar; mehr Werk entsteht auf weiteren Karten (17.1).
+- **„Am Ende läuft alles automatisch“:** Ab Futures ist kein Handgriff mehr nötig; Abholer → Annahme → Werk → Lkw/Zug → Hafen; Personal räumt Störungen. Der Spieler ist frei fürs Finale.
+- **Ohne Werk** (werkmuffel): bis Palmöl spielbar (61 %), danach wird jede Stufe 5–2.000 × langsamer → > 60 h (≥ 3 × normal).
+
+### 12.2 Korrekturen am Fortschritts-Konzept (Paket B)
+
+| FK-Stelle | bisher | korrigiert (verbindlich durch User-Entscheidung 2) |
+|---|---|---|
+| 0, 1.2, 2 | Konzernstufen K0–K10 schalten alles frei (`req_rank`) | **Konzernstufe ist nur Titel**: Firmenschild, HUD-Plakette, Outfit, Ticker, Quartalsbericht. **Kein Gate.** |
+| 2 (Gates) | `req_rank` für Werkzeuge, Fahrzeuge, Produzenten, Veredelung, Fabrik, Ereignisse | Gates = **Preis + Vorgänger im selben Pfad bzw. in derselben Shop-Reihe**: Werkzeug k setzt Werkzeug k−1 voraus, Fahrzeug k Fahrzeug k−1, Produzent P_k setzt P_(k−1) voraus (alte Regel, Pfad Belegschaft), Charakter-Ränge ihren Vorgänger; Ereignisse hängen am Besitz des auslösenden Produzenten (wie vor FK). Pacing kommt aus den Preisen; FK-Zeitpunkte (z. B. erster Tagelöhner ≈ 12 min) werden über Preise geeicht (Stellschraube: P1-Grundpreis 10 $ → ≈ 300–500 $). |
+| 4.1 Pfade | 7 Pfade, Veredelung eigener Pfad | **6 Pfade**: Belegschaft, Effizienz, Logistik, Forst, **Fabrik (mit den Produktlinien)**, Charakter |
+| 6.1 Regel 4/5 | Abholer liefern an Händler bzw. Holzannahme; Werk mit `u_k = cap/D` | Abholer liefern an die **Annahmen** (anteilig zum freien Platz), sonst an den Händler (Rohholz). `u_k` entfällt; das Werk zahlt über Warenverkauf (1.2) |
+| 8.1 | „Preisformel unverändert, D statt wS“; Musterwerke, Interim | ersetzt durch diese Fassung; Interim nur bis F3-Teil 3 |
+| 9.4 Offline | Werk wird geschlossen mitgerechnet | **Werk steht** (5.6) |
+| 12.2 „nur Charakter“ | „Fabrik (Musterwerke) erlaubt“ | baut mit Bot-Modulen wie aktiv |
+| 12.3 G14 | „F1–F10 unverändert grün“ | ersetzt durch W1–W12 |
+| 1.1 Spieldauer | aktiv ≈ 2:40 | **10–40 h** (Vision, neu gefasst 2026-12-01; normal ≈ 20 h); alle FK-Zeitpunkte und Asserts G1–G15 werden auf Stunden umgeeicht |
+| 10 Spielstand | v7 | gemeinsames v7 (9.7) |
+
+---
+
+## 13. Weiterverwendung aus M5.7 Teil 1–3
+
+| Datei / Asset | Stand | Fassung 3 |
+|---|---|---|
+| `src/core/factory_flow.gd` | Gleichgewichts-Rechner + Strom | **umgebaut zu `factory_plan.gd`** (Planungsrechner): `waterfill`, Weichen-Semantik, Topo-Reihenfolge, Strom-Fixpunkt bleiben; neu: Teile/min, begrenzte Quellen, Lager, Sortierweiche, Netze je Radius; `stage_cap`/`u` entfallen |
+| `src/core/factory_layout.gd` | Gelände-Raster, Entity ohne ID | **erweitert**: IDs, Weltraster, Chunk-Index, Bandstufe, Filter; Port-Geometrie (`rotate`, `ports_of`, `l_path`) bleibt |
+| `src/core/factory.gd` | Preisformel, Latch, Musterwerke, Interim, Bestandsschutz | **gekürzt**: Stückpreise, Erstattung, `transform`, Blaupausen-Einsetzen bleiben; Preisformel/Latch/Musterwerk/`grant` raus; Interim nutzt bis Teil 3 die Bot-Module |
+| `src/core/factory_commands.gd` | 5 Befehle | erweitert (9.5) |
+| `src/core/defs_factory.gd` | Schema 2, Manifest-Prüfung | Schema 3; `check_manifests`, `normal_of`, Port-Prüfung bleiben |
+| `src/core/factory_visual.gd` | zustandslose Lose, Gelände-Lage, Zaun, Schild | **umgebaut**: `pose`/`yaw_of`/`to_world` aufs Weltraster; `anim_speed`, `beacon_color`, `smokes`, `pile_size`, `pile_at` bleiben; `lots`/`lot_offset` → Teile aus Segmenten; Zaun, Tor, Gelände-Rechteck, `SITE_ORIGIN` entfallen |
+| `src/world/factory_view.gd` | MultiMesh je Modell, Fernstufe ganzes Werk, Lose | **umgebaut**: Bau- und Animations-Teile bleiben; Nah/Fern je Instanz; Teile-MultiMeshes aus der Sim; Zaun, Losgrößen-Schild am Tor → Schild an jeder Annahme |
+| `src/world/factory_meshes.gd` | Meshes, Bandgummi-Shader | **unverändert**, plus Farbstreifen-Parameter je Bandstufe |
+| `src/core/hand_logs.gd` | liegende Stämme | in FK bereits durch Polter ersetzt; `factory_insert` liest die Trage aus `PlayerState` |
+| `tools/make_blueprints.gd`, `splice_blueprints.py` | Musterwerke | → `tools/make_sim_modules.gd` (Router wiederverwendet), `splice` entfällt |
+| `tools/factory_site.gd` | Gelände-Vermessung | entfällt (Bauland-Prüfung im Core) |
+| `balance.json` `factory.blueprints`, `phases`, `stage_items`, `latch_s`, `areas` | – | entfallen |
+| Modelle `factory/*`, `power/*`, `goods/*`, `yard/*`, `build/*` | vorhanden | **alle weiter genutzt**; `dock` → Verladestation (bis das neue Modell kommt), `factory_hall_far`, `site_fence_*`, `coal_mine`, `oil_pump`, `node_marker`, `good_coal`, `good_oil_barrel` bleiben ungenutzt im Repo |
+| Benchmarks `factory_walk`, `factory_max`, Screenshot-Zustände `werk_*` | vorhanden | neu aufgesetzt mit Bot-Werken |
+
+---
+
+## 14. Fehlende Modelle (Blender-Prompts)
+
+Für alle gilt (wie die vorhandenen Werk-Kits): **Echtmaßstab, Front +Y, Ursprung unten mittig, Grundfläche im 2-m-Raster, Ports als Empties auf 0,8 m Höhe (Name = Port), 256×256-Bau-Palette aus `tools/blender/werk_common.py`, Actions `work`/`idle` wo es sich bewegt, `_far`-Variante ≤ 150 Dreiecke, Eintrag in `manifest.json`, CC0, Eintrag in `docs/CREDITS.md`.** Dreiecks-Budget in Klammern.
+
+| # | Datei | Prompt (Kurzfassung zum Kopieren) |
+|---|---|---|
+| 1 | `factory/chipper.glb` (≤ 2.500) | Stationärer Holzhacker, 4 × 4 m: Einzugstrichter hinten mit Walzen, grüne Haube mit Warnstreifen, Auswurfrohr nach vorn über ein kurzes Band. Empties `in` (0, −2, 0,8), `out_main` (0, 2, 0,8), `chips_fx` am Rohr. Action `work`: Walzen drehen, Haube vibriert. |
+| 2 | `factory/board_press.glb` (≤ 2.500) | Plattenpresse 4 × 4 m: hydraulischer Pressrahmen mit vier Säulen, Leimeimer-Trichter links hinten (`in_2` bei (−2, −1, 0,8)), Plattenstapel-Ausgabe vorn. Action `work`: Pressplatte senkt und hebt sich. |
+| 3 | `factory/sorter.glb` (≤ 500) | Sortierweiche 2 × 2 m wie `splitter`, zusätzlich drei kleine Klappen-Tore und ein Display-Rahmen über jedem Ausgang (Empties `filter_left`, `filter_main`, `filter_side` für Icon-Sprites). Ports `in`, `out_left`, `out_main`, `out_side`. |
+| 4 | `factory/storage_box.glb` (≤ 1.500) | Lager-Container 4 × 4 m, Stahl mit Holzverschalung, Deckel mit Füllstandsanzeige (Empty `fill`, 0 … 1,8 m), Ports `in` hinten, `out_main` vorn. Action `open` (Deckel). |
+| 5 | `factory/storage_hall.glb` (≤ 3.500) | Lagerhalle 8 × 8 m, Pultdach, Rolltor vorn, Regale innen sichtbar durchs Tor, vier Ports (`in`, `in_2`, `out_main`, `out_side`). Action `open` (Rolltor). |
+| 6 | `factory/truck_station.glb` (≤ 3.000) | Verladestation 6 × 4 m: überdachte Laderampe mit Rollenbahn, Ampel, Stellplatz-Markierung; Empties `in`, `out_main`, `truck` (Stellpose des Lkw, Heck zur Rampe), `load_point`. Actions `work` (Rollen), `idle`. |
+| 7 | `vehicles/box_truck.glb` (≤ 2.500) | 7,5-t-Koffer-Lkw, Kastenaufbau mit Konzern-Farbstreifen ohne Logo, Hecktüren; Empties `cargo`, `wheel_*`; Actions `drive`, `idle`, `open`. |
+| 8 | `logistics/market_bay.glb` (≤ 2.000) | Warenannahme-Bucht neben `merchant_shop`, 6 × 4 m: Rampe mit Waage, Rollenbahn ins Lager des Händlers, Schild-Rahmen ohne Text; Empties `truck`, `counter`. Action `weigh`. |
+| 9 | `logistics/harbor_quay.glb` (≤ 6.000) | Hafenkai 24 × 12 m am Seeufer: Holzbohlen-Kai auf Pfählen, kleine Lagerhalle, Portalkran (Action `lift`), Gleisende; Empties `truck`, `rail_end`, `ship`, `crane_hook`. |
+| 10 | `logistics/cargo_ship.glb` (≤ 3.000) | Kleiner Fluss-Frachter 30 m mit Containerstapeln aus Holzkisten, Brücke achtern; Actions `bob`, `idle`; liegt am Empty `ship`. |
+| 11 | `rail/rail_straight_8m.glb`, `rail_curve_r16.glb`, `rail_buffer.glb` (≤ 400 je) | Normalspur auf Holzschwellen und Schotterbett, 8-m-Stück bzw. Viertelkreis R 16 m bzw. Prellbock; Empties `a`, `b` an den Enden (Gleismitte, Höhe 0,2 m). |
+| 12 | `rail/rail_station.glb` (≤ 4.000) | Güterbahnhof 24 × 6 m: Ladebühne mit Band-Trichtern, Vordach, Lampen; Empties `in`, `in_2`, `out_main`, `train_stop`. |
+| 13 | `vehicles/locomotive.glb`, `vehicles/freight_wagon.glb` (≤ 3.000 / ≤ 1.500) | Rangier-Diesellok mit Mittelführerhaus in Konzernfarben ohne Logo; gedeckter Güterwagen mit Schiebetür; Kupplungs-Empties `front`, `back`; Actions `drive`, `idle`, `open` (Wagen). |
+| 14 | `factory/belt_support.glb` (≤ 150) | Bandstütze aus zwei Stahlprofilen mit Fußplatte, 1 m hoch, vertikal skalierbar (Ursprung unten). |
+| 15 | `factory/bourse.glb` (Update) | zusätzliches Empty `in_2` bei (−3, −2, 0,8) mit Koffer-Annahme-Klappe. |
+| 16 | `goods/good_case.glb`, `good_fine_case.glb` (≤ 400) | Aktenkoffer aus hellem Holz bzw. dunkel lackiertem Tropenholz mit Messingbeschlägen, 0,5 × 0,35 × 0,12 m (Güter-Konvention ≈ 0,95 m Kante wie die übrigen `good_*`). |
+| 17 | `goods/good_particleboard.glb`, `good_flatpack.glb` (≤ 400) | Stapel Spanplatten mit Kantenmuster; flacher Karton mit Schraubenbeutel und Piktogramm-Fläche ohne Text. |
+| 18 | `goods/good_binder_co2.glb` (≤ 400) | **Aktenordner** (drei nebeneinander, Rückenschild-Fläche in Grün mit rundem Siegel und Wolken-Piktogramm, kein Text). |
+| 19 | `goods/good_biomass_deriv.glb` (≤ 400) | Ordner mit angeklebtem Pellet-Probebeutel („physisch hinterlegt“), Siegel ocker-grün. |
+| 20 | `goods/good_mining_deed.glb` (≤ 400) | Urkundenrolle mit rotem Wachssiegel und Kordel, in einem Köcher aus Holz. |
+| 21 | `goods/good_species_crate.glb` (≤ 400) | Holzkiste mit Deckel halb offen; innen Holzchips mit eingebrannten Tier-Silhouetten (generisch: Vogel, Frosch, Käfer), Siegel türkis. |
+| 22 | `goods/good_future_case.glb` (≤ 400) | Tropenholz-Koffer mit Pfeil-nach-oben-Prägung und Banderole; nur falls `good_future` nicht schon ein Koffer ist (vorher prüfen). |
+| 23 | Icons Blatt E (16) | `item_case`, `item_fine_case`, `item_board`, `item_flatpack`, `item_binder_co2`, `item_biomass`, `item_deed`, `item_species_crate` / `mach_chipper`, `mach_board_press`, `mach_sorter`, `mach_storage`, `mach_truck_station`, `mach_rail_station`, `icon_harbor`, `icon_power_radius` – im Stil von Blatt D (F2 12.2: dicke Navy-Konturen #1f2a44, Palette #4caf50/#2ec4b6/#ff6b5a/#f4a259/#fff3d6, transparenter Hintergrund, kein Text). |
+
+---
+
+## 15. Aufteilung in acht Teile (je eine Session, nacheinander; Teil 9 danach)
+
+Zuordnung zu den Meilensteinen: siehe Tabelle „Einordnung in den Plan“ im Kopf dieser Datei.
+
+Vor jedem Commit `scripts/verify.sh` (Standardlauf) grün, bei visueller Arbeit mit `SHOTS=`; Abnahme-Lauf je Teil `VERIFY_FULL=1`. Je Teil ein PR mit Checkliste und Playtest-Fragen; Abweichungen ins Änderungslog. Nichts aus späteren Teilen vorziehen außer Datenmodell-Vorsorge.
+
+| Teil | Inhalt | Abnahme |
+|---|---|---|
+| **1 – Item-Kern, Strom-Kern, Ökonomie, Simulator** (keine Grafik) | (Doku als Fassung 3 und PLAN-Neuordnung: erledigt am 2026-12-01.) `defs_factory.gd` Schema 3 + Validator; `factory_layout.gd` (Weltraster, IDs); `factory_net.gd`; `factory_sim.gd` (Segmente, Maschinen, Verteiler inkl. Sortierweiche, Lager, Annahme mit Losbildung und Etikett, Reststoff, Fackel); `factory_power.gd` (Radius-Netze, φ, Brennstoff, Asche, Diesel-Vertrag); `factory_logistics.gd` (Stationen, Lkw-Fahrplan auf dem Straßengraph, Märkte, Erlös, Rohholz-Überlauf); `factory_plan.gd`; Befehle aus 9.5 (Teil-1-Spalte); Spielstand v7-Block **je Karte** (`maps.<karte>.factory`, 17.1) mit leerem Personal- und Störungsblock (17.3/17.4) + Migration (Erstattung); Offline „Werk steht“; Bot-Module + Bot-Planer; Simulator auf Planungsrechner; Asserts W1–W12; Interim baut Bot-Module bis Teil 3 | Tests: Segment-Bewegung (Mk1–Mk4, Stau, Schlaf/Wecken), Weichen-Reihum, Überlauf, Sortierfilter, Zusammenführung, Maschine mit zwei Zutaten, falsches Teil blockiert, Nebenausgang unverbunden → Haufen, Etikett und Wertübertrag (kein Wertverlust über 10.000 Lose), Lager-Baumsumme, Radius-Netze und φ, Offline W12, Determinismus W8, Migration v6 → v7, Validator gegen Manifeste; W6 grün; `factory_sim_max` W7; Simulator: normal ≈ 20 h (15–28 h), aktiv ≈ 10 h, werkmuffel > 60 h, alle bestehenden Asserts; Abdeckung Core ≥ 90 % |
+| **2 – Werk in der Welt** | `factory_visual.gd`/`factory_view.gd` umgebaut: Weltraster, Teile-MultiMesh je Gut mit Interpolation und Instanz-LOD, Nah/Fern je Bauteil, Statusleuchten, Rauch/Fackel, Reststoff-Haufen, Lkw auf Straßen, Losgrößen-Schild an der Annahme, Lager-Füllstand, Bandstufen-Streifen | Benchmarks `factory_walk`, `factory_max`, W7 in der Welt; Screenshots (`SHOTS="werk_*"`): Sägestraße mit fahrenden Brettern, Stau vor voller Maschine, gemischtes Band, Lkw an der Station, Werk aus 150 m und 400 m |
+| **3 – Ego-Bau und Pfad „Fabrik“** | `factory_build.gd`, Bau-Modus (Ghost, Auto-Rotation, Hotbar, Band-Ziehen mit Rampen/Liften/Brücken, Reihen-Zoop, Abriss mit Inhalt ins Lager, Pipette, E-Karte mit Ist/Soll, Undo, Blaupausen), Pfad „Fabrik“ mit allen Knoten (8.2) im Skilltree, Produktlinien statt Veredelungspfad, Tutorial, HUD (Werks-Einkommen, Netz-Chips); **`interim_autobuild` aus**; FK-Korrektur „Konzernstufe nur Titel“ in `skill_tree.gd`, falls FK schon umgesetzt | Smoke-Test baut per Befehlen Annahme → Säge → Lager + Heizwerk, holt Bretter (E), verkauft beim Händler, Kapital steigt; Tests Ghost-Gründe, Pfad, Auto-Rampe, Undo-Gegenbefehle, Erstattung symmetrisch, Blaupause rotiert; Screenshots DE/EN 1280 × 720 und 1920 × 1080: Ghost gültig/ungültig, Band-Ziehen, E-Karte, Pfad Fabrik. **Playtest:** 30 min ab Checkpoint „Bauholz gekauft“ |
+| **4 – Logistik und Verkauf in der Welt** | Verladestation mit Lkw-Routen-Karte, Lieferwagen sichtbar, Händler-Bucht, Hafen mit Kai und Schiff, Tragen aus dem Lager, Annahme-Handablage, Abholer-Lkw zur Annahme, Erlös-Ereignisse im HUD/Ticker/Quartalsbericht, Offline-Dialog | Tests Route/Fahrzeit, Bezahlung bei Ankunft, Händler-Abschlag; Bot: Lager → Lkw → Hafen; Screenshots Lkw beim Entladen, Hafen, Spieler mit Waren auf der Trage. **Playtest:** 20 min ab Checkpoint P4 |
+| **5 – Strom und Holz-Brennstoffe** | alle Kraftwerke mit Radius-Kreisen, Netz-Chips, Drosselung sichtbar, Diesel-Tankwagen, Köhlerei mit Glut und Erdmeiler, Brikettpresse, Pyrolyse mit Fackel, Gasometer mit Glocke, Großblock, Verteilerkasten, Fake-Solar | Tests Netze bei Bau/Abriss, Fackel, Asche-Bilanz; Bot baut die Brennstoffkette; Screenshots Heizwerk mit Spänen, Kohle mit Rauch, Fackel, Gasometer, Großblock aus der Luft, Kreise im Bau-Modus, gedrosseltes Netz |
+| **6 – Fundamente, Etagen, Planieren** | wie F2 Teil 6: Fundamente (Zoop), Schürze, Rampen, Treppen, Geländer, Wände, Etagen bis 4 mit Liften und Stützen, Planieren mit dem Bulldozer (Kahlfläche/Betriebsgelände), Befehle `foundation`, `terrain_level` | Tests Gelände-Deltas, Plantage unberührt, Etagen-Fluss; Screenshots Werk am Hang auf Fundamenten, zweite Etage mit Lift, vorher/nachher Planieren. **Playtest:** 20 min ab Checkpoint P5 |
+| **7 – Späte Ketten, Satire-Waren, Bahn, Abnahme** | Biomasse-Derivat, Schürfrecht, Artenpunkte, Waldbörse mit Koffer-Zutat und Glücksspiel (`bourse.gd`, F2 8.2 unverändert), Werksbahn (Gleise, Bahnhof, Zug, Hafenbahnhof), Texte (Ticker, Quartalsbericht, Erfolge), Telemetrie, CREDITS, Feinschliff Balancing, kompletter Bot-Durchlauf mit Bauen | `VERIFY_FULL=1` grün; alle Asserts; Wett-Tests; Zug-Determinismus; Ton-Regeln; Screenshots je neue Ware auf dem Band, Waldbörse, Zug am Hafen. **Playtest:** 30 min ab Neustart + Checkpoints P5, P8 |
+| **8 – Werkspersonal, Störungen, Tag-Nacht im Werk** | Abschnitt 17.3–17.5: Personal einstellen und zuweisen (Annahme beliefern, Störungsdienst, Werkschutz, Wildtier-Management, Lkw-Disposition), Störungen aus dem Werks-RNG (umgestürzter Baum auf Band, Affen im Lager, Protest an der Verladestation, Gewitter-Stromausfall), Maschinen- und Fahrzeuglichter, Regen auf Bändern; HUD-Meldungen und Ticker | Tests: Störungsrate deterministisch (Seed, Laden mitten im Ereignis), Personal senkt Rate wie spezifiziert, Räumen per E und per Störungsdienst, Koop-Digest; Bot: Werk mit und ohne Personal (Verlust ≤ 3 % bzw. 8–15 %); Screenshots Baum auf Band, Werk bei Nacht mit Lichtern, Regen; Benchmark nachts (Lichter-Budget). **Playtest:** eine Nacht-und-Regen-Runde 30 min ab Checkpoint P6 |
+| **9 (danach) – Häuser und Siedlung** | F2 15.3/15.4/15.6 auf denselben Fundament-Befehlen | eigene Abnahme |
+
+Abhängigkeiten: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Teil 8 kann nach Teil 4 vorgezogen werden). **Mehrere Karten und Prestige** sind ein eigener Meilenstein (M7); M5.9 legt nur das Datenmodell an (17.1, 17.2). FK B1/B2 (Konzernstufen-Korrektur, Polter, Abholer) kommt **vor Teil 1** (Meilenstein M5.8); ohne FK nimmt Teil 1 als Zulauf die Crew-Weltstämme (bisheriges wS). Kürzungsreihenfolge: Werksbahn (Teil 7) → Etagen über 2 (Teil 6) → Spanplatte/Regal → Sortierweiche nach hinten.
+
+### 15.1 Risiken
 
 | Risiko | Gegenmaßnahme |
 |---|---|
-| Gesamtzeit „aktiv“ oder der Stufenabstand vor P5 rutscht aus dem Fenster | Teil 1 hat keine Grafik und nur diese Aufgabe; Stellschrauben in 9 |
-| Das Werk fühlt sich als Strafe an („ohne Bauen nur 70 %“) | Musterwerk mit einem Klick; Anzeige immer als Zugewinn („Bretter +18 %“), nie als Abzug; Playtest-Frage in Teil 4 |
-| Tragen nervt nach drei Minuten | Abholservice früh und billig; Aufnehmen und Abgabe ohne Taste; Playtest-Frage in Teil 2 |
-| Der Planer bricht die Ego-Regel des Users | offene Frage 1; Ausweichlösung wäre Ghost-Bau in der Ego-Sicht auf derselben `FactoryPlanner`-Logik (eine Session mehr) |
-| Späte Stufen sind langweilig (nur Losgröße kaufen) | gewollt: Der Spieler fliegt dann; Werksleiter automatisiert; der Umbau bei P6 und zwei Geländeausbauten setzen Akzente |
-| Meilenstein wächst (fünf Sessions vor M6) | Teil 2 und die Teile 3/4 sind trennbar (Abschnitt 11) |
+| Item-Takt in GDScript zu langsam | Segment-Schlaf, lange Segmente, Benchmark W7 in Teil 1; Grenze Maschinen 450 als Rückfall |
+| 10–40 h ziehen sich ohne neue Aufgaben | Linien alle 1–2 h, dazwischen Ausbau (steigender Zulauf), Strom, Logistik, Störungen; W11 als Assert |
+| Planungsrechner und Item-Sim laufen auseinander | W6 auf allen Modulen; im Spiel ist die Item-Sim maßgeblich |
+| Koop-Desync im Werk | Ganzzahl-Sim, feste Reihenfolge, Werks-Digest + Block-Neusendung |
+| Werk fühlt sich als Strafe an | Anzeige als Zugewinn („Werk: +2.400 % je Stamm“), Rohholz-Überlauf statt Stillstand, Tutorial |
+| Spieler verliert den Überblick bei 300 Maschinen | E-Karte mit Soll/Ist, Engpass-Toast aus dem Planungsrechner, Status-Overlay, Statistik-Fenster „Werk“ |
+| Teil 1 sehr groß | Zug und späte Rezepte sind Daten; Zug-Logik erst in Teil 7 |
 
 ---
 
-## 14. Offene Fragen an den User
+## 16. Offene Fragen an den User – Annahmen
 
-1. **Bauen in der Draufsicht auf einem Tablet: in Ordnung, obwohl das Spiel sonst immer in der Ego-Sicht bleibt?** Das Werk selbst steht in der Welt und ist begehbar; nur das Planen wäre von oben. Die Alternative (Ghost-Vorschau aus der Ego-Sicht) ist fummeliger und kostet etwa eine Session mehr.
-2. **Eigener fünfter Skill-Pfad „Fabrik“ oder Einbau in „Veredelung & Werk“?** Vorgeschlagen ist der Einbau, damit das Vier-Pfad-Bild bleibt.
-3. **Darf das Werk Pflicht sein?** Vorgeschlagen: Ohne Werk bekommt man 70 % des Preises, mit Musterwerk (ein Klick) nahezu 100 %. Die Alternative wäre ein reiner Bonus obendrauf; dann müssten die Veredelungspreise gesenkt und das Spiel neu balanciert werden.
+Der User hat am 2026-12-01 alle sieben Annahmen bestätigt („Passt alles so“). Sie gelten jeweils als **bestätigt vom User 2026-12-01**.
 
+1. **Werk auf weiteren Karten:** Startet das Werk nach Prestige bzw. auf einer zweiten Karte bei null, oder dürfen Bauteile „umziehen“ (Erstattung 50 %)?
+   **Bestätigt vom User 2026-12-01:** Das Werk startet bei null; **Blaupausen bleiben** (dazu dauerhafte Boni und eine gratis Grundausstattung: Annahme, Lager, 2 Sägen, Heizwerk). Das ist der Reiz des Neustarts, und Blaupausen machen den Wiederaufbau schnell.
+2. **Nachfrage:** Sollen Märkte sättigen (zu viel von einer Ware drückt den Preis)?
+   **Bestätigt vom User 2026-12-01:** **keine Marktsättigung**; nur der Händler-Abschlag für Finanzwaren und der Hafen als Ausweg. Die Balance kommt aus den Rezepten.
+3. **Gemischte Bänder:** Satisfactory-artig erlaubt, oder „ein Band, ein Gut“?
+   **Bestätigt vom User 2026-12-01:** **gemischte Bänder erlaubt**, jede Zutat an jedem Eingang, ein falsches Teil blockiert, **Sortierweiche** ab Palmöl.
+4. **Alte Spielstände:** Altes Werk beim Laden erstatten oder umbauen?
+   **Bestätigt vom User 2026-12-01:** **erstatten** (plus gratis Annahme und Lager); Rezepte und Raten passen nicht mehr.
+5. **Zug:** Frei gebaute Gleise im 8-m-Raster oder eine vorgegebene Werksbahn-Trasse?
+   **Bestätigt vom User 2026-12-01:** **Gleise frei gebaut** (Teil 7), als Erstes zu kürzen, falls der Meilenstein zu groß wird.
+6. **Konzernstufen-Korrektur global:** Gilt „nur Titel, kein Gate“ für alle Pfade und den Shop (Gates = Preis + Vorgänger), und geht der Veredelungspfad im Pfad „Fabrik“ auf?
+   **Bestätigt vom User 2026-12-01:** ja zu beidem. **Konzernstufen sind nirgends ein Gate**; jede Freischaltung bleibt eine Geld-Entscheidung, Veredelungen werden Produktlinien im Pfad „Fabrik“ (umgesetzt in `docs/FORTSCHRITT.md` Abschnitt 2).
+7. **Werkmuffel:** Wie lange darf ein Spieler ohne Werk brauchen?
+   **Bestätigt vom User 2026-12-01:** **werkmuffel ≥ 3 × normal (> 60 h)** bei normal ≈ 20 h, zugleich über der früheren User-Vorgabe „> 40 h“ (Assert W2).
 
-## 15. User-Entscheidung 3: Planieren, Fundamente, eigene Bauten, Siedlungen (2026-11-29, verbindlich)
+---
 
-1. **Boden planieren:** Gerodete Flächen lassen sich in der Ego-Sicht einebnen und säubern (Stümpfe roden, Steine weg, Gelände auf eine Höhe ziehen). Das Werkzeug ist ein Planierraupe/Bagger oder ein Bau-Modus; der Geländechunk speichert die geänderten Höhen (Deltas im Spielstand-JSON, nur bearbeitete Zellen).
-2. **Fundamente/Plattformen:** Satisfactory-artige Fundamentplatten im Raster (z. B. 4 m), stapelbar, mit Rampen, Treppen, Geländern und Wänden. Maschinen und Förderbänder rasten auf Fundamenten ein. Das Werk soll damit sauber und schön aussehen.
-3. **Eigene Gebäude:** modulare Haus-Teile (Wand, Fenster, Tür, Dach, Ecke) auf Fundamenten; rein kosmetisch oder mit kleinem Bonus (z. B. Crew-Unterkunft).
-4. **Vorgebaute Siedlungen:** kleine Firmensiedlungen/Orte in der kompakten Welt (Satire: „Werkssiedlung“, Kantine, Verwaltung, Tankstelle). Händler und Aufträge sitzen dort.
-5. **Einordnung:** Planieren und Fundamente gehören in den Meilenstein Holzwirtschaft (Teil Werk-Bau); Häuser und Siedlungen als eigener Teil danach. Modelle kommen per Blender-Prompt vom User (Konventionen wie bei V1–V5: Echtmaßstab, Front +Y, eine Paletten-Textur).
+## 17. Vision-Ergänzungen im Werk (Entscheidungen 13–20)
+
+### 17.1 Mehrere Karten
+
+- **Werk je Karte:** Jede Karte (Amazonas, später Kongo, Borneo …) hat ihren eigenen Werksblock (`maps.<karte>.factory`), eigene Annahmen, Netze, Märkte. Simuliert wird **nur die Karte, auf der der Host gerade ist**; die anderen stehen still wie offline (Entscheidung 10 gilt sinngemäß: „Betriebsruhe in Abwesenheit“). Im Koop sind alle Spieler auf derselben Karte (Reisen ist ein Host-Befehl mit Abstimmung, „Dienstreise“).
+- **Hafen als Export:** Am Hafen kann man zusätzlich zum Verkauf **exportieren**: Waren gehen per Schiff in das **Hafenlager einer anderen eigenen Karte** (Fahrzeit 10 min Spielzeit, läuft nur, solange irgendeine Karte live ist). So kann ein spätes Werk Zwischenwaren (z. B. Tropenholz-Koffer) von einer Karte beziehen, deren Wald andere Stärken hat. Ab der zweiten Karte ist der Hafen gratis vorgebaut.
+- **Karteneigenschaften** (Daten, eigener Meilenstein): Baumklassen-Mischung (mehr Rinde, mehr Späne), Hafenlage, Straßen, Startpunkt; das Werk liest nur `world`-Daten der Karte, keine Sonderregeln im Werk.
+- **Grenzen gelten je Karte** (600 Maschinen, 40.000 Teile), damit die Leistung bei mehreren Karten gleich bleibt.
+
+### 17.2 Prestige-Neustart
+
+- Am Spielende (Finale) wählt der Konzern eine neue Karte. **Mitgenommen:** alle **Blaupausen** (Konzernbesitz, Format kartenunabhängig, weil relative Zellen), dauerhafte Boni (eigener Plan), Kosmetik. **Nicht mitgenommen:** Werk, Geld, Fabrik-Knoten (der Pfad beginnt neu, Preise je Karte mit Prestige-Faktor).
+- Werks-Bonus des Prestiges (Vorschlag): „Konzernerfahrung“ – je Prestige −10 % auf Stückpreise und eine gratis Grundausstattung (Frage 1 in 16).
+- Spielstand: `prestige: {"level": 1, "blueprints": [...], "maps_done": ["amazon"]}`; Blaupausen wandern beim Neustart aus `maps.<alt>.factory.blueprints` dorthin (ab M5.9 liegen sie schon konzernweit in `factory_global.blueprints`, nicht in der Karte).
+
+### 17.3 Werkspersonal (Zuweisung zu Gebieten und Aufgaben)
+
+Personal ist Konzernbesitz, wird im Pfad „Logistik“ (FK) bzw. „Fabrik“ als Rang-Knoten **eingestellt** und dann per E-Karte oder Karte (M) **zugewiesen**. Eine Zuweisung ist `(Personal-ID, Aufgabe, Ziel)`; Ziel ist ein Bauteil (ID) oder ein Gebiet (Rechteck im 2-m-Raster, ≤ 64 × 64 Felder).
+
+| Rolle | Aufgabe | Wirkung | Knoten | erwartet |
+|---|---|---|---|---|
+| Fahrer (Abholer, FK) | „diese Annahme beliefern“ | Abholer-Kapazität geht zuerst an diese Annahme statt anteilig | `Logistik` (FK) | ab 1,7 h |
+| Disponent | „diese Station“ | Lkw fahren voll statt nach 30 s; +15 % Lkw-Durchsatz der Station | `dispatcher` (Fabrik, 50 k$) | ab 2,7 h |
+| Störungsdienst („Instandhaltung“) | Gebiet | räumt Störungen im Gebiet nach 20 s automatisch; Rate −50 % für umgestürzte Bäume (Rückschnitt) | `maintenance` (Fabrik, 300 k$) | ab 4 h |
+| Werkschutz | Gebiet oder Station | verhindert Proteste an Stationen/Annahmen im Gebiet (−80 %) | `security` (Fabrik, 20 M$) | ab 8 h |
+| Wildtier-Management | Gebiet | verhindert Tier-Störungen im Gebiet (−80 %), „Vergrämung nach Vorschrift“ | `wildlife` (Fabrik, 5 M$) | ab 6 h |
+| PR-Abteilung | Konzern | Proteste seltener (−30 % konzernweit), Pressemeldungen im Ticker | Effizienz-Pfad | ab 8 h |
+
+- Personal ist im Werk **Darstellung + Regel**: Figuren (Crew-Outfits) gehen im Gebiet Streife bzw. stehen an der Station; die Wirkung rechnet der Core über Zuweisungen, nicht über Figuren-Positionen (deterministisch, kein Pfadfinden im Core).
+- Befehle: `staff_assign {staff_id, task, target_id | cx0, cz0, cx1, cz1}`, `staff_unassign {staff_id}`. Spielstand: `maps.<karte>.staff: [[id, rolle, aufgabe, ziel…]]`.
+
+### 17.4 Gegenwind: Störungen durch Natur und Tiere
+
+Störungen entstehen nur, **während das Werk läuft** (live), aus einem eigenen RNG im Spielstand (`maps.<karte>.factory.incident_rng`, hex64 wie `simulation.rng_state`), gezogen einmal je 60 s Spielzeit in fester Reihenfolge. Rate wächst mit der Werksgröße, sinkt mit Personal.
+
+| Störung | Auslöser | Wirkung | Beheben | Vorbeugen |
+|---|---|---|---|---|
+| **Umgestürzter Baum auf dem Band** | Bandfeld ≤ 12 m neben stehendem Wald (Urwald oder Plantage) | Bandfeld blockiert (Segment steht), Stamm liegt sichtbar quer | Spieler mit Werkzeug: 3 Treffer (Stamm geht in die Trage!) bzw. Störungsdienst nach 20 s | Abstand zum Waldrand, Störungsdienst (−50 %), Rodung des Randstreifens |
+| **Affen im Lager** | Lager ≤ 30 m neben Wald | 5–20 Teile eines Stapels weg („Schwund“), Affe sichtbar mit Kiste | – (Verlust) | Wildtier-Management (−80 %), Lagerhalle (geschlossen, −50 %) |
+| **Tiere auf der Zufahrt** | Lkw-Route quert Waldrand | Lkw wartet 30–90 s | hupen (automatisch) | Wildtier-Management |
+| **Protest an Station/Annahme** | ab CO₂-Linie, Häufigkeit mit Werksgröße | Station/Annahme 3 min gesperrt, Transparente | Werkschutz räumt nach 30 s oder Zahlung (Widerstands-Regel wie bisher) | Werkschutz (−80 %), PR (−30 %) |
+| **Gewitter-Stromausfall** | Gewitter (17.5) | ein zufälliges Netz φ = 0 für 20 s | – | Verteilerkasten-Redundanz (zweites Kraftwerk im Netz halbiert die Dauer) |
+
+- **Zielwerte** (Simulator, Profil „normal“): ohne vorbeugendes Personal kosten Störungen ab der Palmöl-Phase 8–15 % des Werks-Durchsatzes, mit passendem Personal ≤ 3 % (Teil-8-Assert). Ton: „Natürliche Betriebsstörung. Die Natur wurde informiert.“ – Tiere sind nie Opfer einer Pointe, die Pointe ist die Konzernsprache.
+- Im Planungsrechner (Simulator) wirken Störungen als **erwarteter Durchsatzabzug** je Linie; in der Item-Simulation als echte Ereignisse (blockiertes Segment = `seg_blocked`-Flag, Lager-Abzug).
+- Koop: Ereignisse kommen aus dem gemeinsamen RNG im Gleichschritt; Beheben ist ein Befehl `incident_clear {id}` (Abstand ≤ 3 m).
+
+### 17.5 Tag-Nacht, Regen, Licht
+
+- **Keine Spielwirkung** von Tageszeit und Regen auf Raten (das Werk ist Konzernlogik: „Wir arbeiten wetterunabhängig.“); Ausnahme: Gewitter-Störung (17.4) und Fake-Solar (nachts 0).
+- **Lichter:** Jede Maschine, Station und Annahme hat emissive Lampen (Material-Parameter, kostet nichts) und Statusleuchten, die nachts strahlen; **echte Lichtquellen** nur für die nächsten 24 Bauteile und Fahrzeug-Scheinwerfer (≤ 8) – bei Forward+ (Entscheidung 19) als OmniLight ohne Schatten, im Compatibility-Renderer 8 Lichter. Hallenstrahler (`flood_light`, neues kleines Modell, Deko 50 $) für eigene Beleuchtung.
+- **Regen:** nasse Materialien (Glanz-Parameter), Tropfen-Partikel nur um den Spieler, Pfützen-Decals auf Fundamenten; Bänder spritzen (Partikel nur < 20 m).
+- **Leistung:** Das Budget 10.3 bleibt; Forward+ verbessert Schatten und Licht, die Dreiecks- und Draw-Call-Grenzen gelten weiter (Benchmark zusätzlich nachts und bei Regen).
+
+### 17.6 Koop 2–4 Spieler im Werk
+
+- Bauen, Abreißen, Einstellen und Zuweisen sind Befehle (9.5, 17.3); jeder Spieler hat seinen eigenen Bau-Modus, Ghosts anderer sind als Teil der Körpermeldung sichtbar (MULTIPLAYER 4.3).
+- Das Undo jedes Spielers betrifft nur seine Befehle; ein Gegenbefehl auf ein inzwischen von einem anderen geändertes Teil wird abgelehnt.
+- Tragen, Einlegen per E, Beheben von Störungen: je Spieler; Waren auf der Trage gehören dem Spieler, ihr Erlös dem Konzern.
+- Simulator-Profile „koop2“/„koop4“ (MULTIPLAYER 4.6) bauen mit zwei bzw. vier parallelen Bau-Zeitbudgets: Durchlauf ≥ 0,4 × normal, alle W-Asserts bleiben gültig.

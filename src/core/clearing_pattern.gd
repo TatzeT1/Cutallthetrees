@@ -63,6 +63,12 @@ const OUTLINE_MAX: float = 0.117
 ## gilt nur noch der Umriss.
 const DETAIL_FADE_START: float = 0.3
 const DETAIL_FADE_END: float = 0.85
+## Wellen und Straßen blenden erst zwischen diesen Radien (m) ein (Paket Q, M1): Ihre Terme
+## laufen in log(r); zur Mitte hin drängten sich die Zweigstraßen zu Ringen und die Speichen zu
+## Säulen, die der Boden-Shader als helle Streifen und grüne „Glas-Säulen“ um den Startpunkt
+## zeichnete. Innen ist die Lichtung deshalb ein glatter Kreis.
+const NEAR_FADE_START: float = 40.0
+const NEAR_FADE_END: float = 160.0
 ## Der Umriss blendet zwischen diesen Anteilen von R_A ein (logarithmisch).
 const OUTLINE_BLEND_START: float = 0.004
 const OUTLINE_BLEND_END: float = 0.4
@@ -113,6 +119,20 @@ func _init(p_seed: int = 0, p_target: float = 3.9e11) -> void:
 	_build_table()
 
 
+## Winkel der Hauptstraßen für [param p_seed] ohne die Flächen-Tabelle (gleiche Zufallsfolge wie
+## [method _init]); das Gelände legt danach den Nebenfluss zwischen zwei Straßen
+## ([Tributary], Playtest-Runde 2, Paket W2).
+static func spoke_angles_for(p_seed: int) -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash(["clearing", p_seed])
+	var base: float = -PI * 0.5 + PI / SPOKES + rng.randf_range(-0.12, 0.12)
+	for k: int in SPOKES:
+		out.append(wrapf(base + TAU * k / SPOKES + rng.randf_range(-0.15, 0.15), -PI, PI))
+		rng.randf()
+	return out
+
+
 ## Gemeinsame Instanz je (seed, Ziel), damit die Tabelle nur einmal entsteht.
 static func shared(p_seed: int, p_target: float) -> ClearingPattern:
 	var key: String = "%d:%s" % [p_seed, p_target]
@@ -152,7 +172,10 @@ func effective_radius(p: Vector2) -> float:
 func gain(r: float, theta: float) -> float:
 	var ra: float = amazon_radius
 	var u: float = log(maxf(r, 1e-6))
-	var detail: float = 1.0 - smoothstep(DETAIL_FADE_START * ra, DETAIL_FADE_END * ra, r)
+	var detail: float = (
+		(1.0 - smoothstep(DETAIL_FADE_START * ra, DETAIL_FADE_END * ra, r))
+		* smoothstep(NEAR_FADE_START, NEAR_FADE_END, r)
+	)
 	var lo: float = log(OUTLINE_BLEND_START * ra)
 	var hi: float = log(OUTLINE_BLEND_END * ra)
 	var blend: float = smoothstep(0.0, 1.0, (u - lo) / (hi - lo))
@@ -243,6 +266,7 @@ func shader_params() -> Dictionary:
 		"branch_half_width": BRANCH_HALF_WIDTH,
 		"branch_length": BRANCH_LENGTH,
 		"detail_fade": Vector2(DETAIL_FADE_START, DETAIL_FADE_END),
+		"near_fade": Vector2(NEAR_FADE_START, NEAR_FADE_END),
 		"outline_blend": Vector2(OUTLINE_BLEND_START, OUTLINE_BLEND_END),
 	}
 

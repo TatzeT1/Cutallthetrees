@@ -57,7 +57,17 @@ const CSV_HEADER: PackedStringArray = [
 	"world_factor",
 	"world_rotation",
 	"world_trees_per_s",
+	"wS",
+	"u_top",
+	"u_mean",
+	"power_d",
+	"power_a",
+	"phi",
+	"factory_spend",
+	"hand_delivered",
 ]
+## Werk (M5.7): Vollausbau, sobald er höchstens diesen Anteil des Kapitals kostet.
+const FULL_CAPITAL_SHARE: float = 0.2
 
 var defs: Defs
 var eco: Economy
@@ -75,6 +85,16 @@ var _click_acc: float = 0.0
 var _next_landmark: int = 0
 var _last_purchase_s: float = 0.0
 var _last_affordable_s: float = 0.0
+## Werk: Spielzeit des Veredelungskaufs je Stufe, ausgelassene Vollausbauten, laufende Drosselung.
+var _refined_at: Dictionary[int, float] = {}
+var _skip_full: Dictionary[int, bool] = {}
+## Musterwerk-IDs, die vollständig stehen (spart das Nachrechnen bei jedem Besuch).
+var _built: Dictionary[String, bool] = {}
+var _throttle_s: float = 0.0
+## Handholz (M5.7 Teil 2): von Hand gefällte Weltbäume, deren Stämme zum Händler gingen.
+var _hand_world: float = 0.0
+## Handholz: Erlös der Schläge seit dem letzten ganzen Baum (noch kein Stamm, nichts verkauft).
+var _held_pay: float = 0.0
 
 
 ## Einstellungen eines Spieler-Profils.
@@ -127,6 +147,12 @@ class Profile:
 	## Lauf direkt nach dem ersten Kauf dieser Produzentenstufe beenden (0-basiert,
 	## -1 = bis zum Ende). Für die Checkpoint-Spielstände (tools/make_checkpoints.gd).
 	var stop_after_tier: int = -1
+	## Werk (M5.7, `docs/HOLZWIRTSCHAFT.md` 10.1): baut Musterwerke (false = „werkmuffel“),
+	## erst so lange nach dem Kauf der Veredelung, und lässt mit dieser Wahrscheinlichkeit den
+	## Vollausbau einer Stufe aus („ungeschickt“).
+	var builds: bool = true
+	var build_delay_s: float = 0.0
+	var skip_full_prob: float = 0.0
 
 
 ## Ein mögliches Angebot im Shop.
@@ -210,6 +236,22 @@ class Result:
 	var max_world_rate: float = 0.0
 	var min_world_rate_after_p3: float = INF
 	var world_felled_end: float = 0.0
+	## Werk (M5.7): Ausgaben für Bauteile und insgesamt, zeitgewichtete Auslastung der neuesten
+	## Stufe ab P2 (Summe u·dt und Summe dt), längste Drosselung am Stück, Bauzeiten je Stufe.
+	var factory_spend: float = 0.0
+	var total_spend: float = 0.0
+	## Ausgaben bis zum Freischalten von P10 (im Finale wird nicht gebaut; F5).
+	var spend_before_p10: float = 0.0
+	var factory_spend_before_p10: float = 0.0
+	var u_top_weighted: float = 0.0
+	var u_top_time: float = 0.0
+	var max_throttle_s: float = 0.0
+	var build_s: Dictionary[String, float] = {}
+	## Handholz (M5.7 Teil 2): Kauf des Abholservice (s, −1 = nie; F9), Erlös aus Stämmen beim
+	## Händler und Zeitpunkte der Trage-Stufen (Knoten-ID -> s).
+	var log_service_s: float = -1.0
+	var hand_earned: float = 0.0
+	var haul_buy_s: Dictionary[String, float] = {}
 	var choices: Dictionary[String, String] = {}
 	var rows: Array[PackedFloat64Array] = []
 
@@ -227,60 +269,10 @@ func _init(p_defs: Defs, p_profile: Profile) -> void:
 	rng.seed = profile.rng_seed * 7919 + 17
 
 
-## Vordefinierte Profile (Plan 2.3).
+## Vordefinierte Profile (Plan 2.3; Werte in [BalanceProfiles], ausgelagert wegen der
+## Dateigrenze, M5.7 Teil 3).
 static func make_profile(name: String) -> Profile:
-	var p: Profile = Profile.new()
-	p.name = name
-	match name:
-		"aktiv":
-			# Klickt anfangs 5/s, ab 20 min nur noch 2/s; ist ständig da, reagiert binnen 5 s
-			# auf Ereignisse und kauft gierig nach Nutzen/Kosten.
-			p.clicks_early = 5.0
-			p.clicks_late = 2.0
-			p.click_duty_early = 0.85
-			p.click_duty_late = 1.0
-			p.early_s = 20.0 * 60.0
-			p.max_step_s = 5.0
-			p.inspector_click_prob = 1.0
-			# Im Finale: hält die Wärmelast knapp unter der Notabschaltung (oberstes Band).
-			p.finale_target_heat = 0.98
-			p.rng_seed = 11
-		"idle":
-			# Online-Idle: Das Spiel läuft, der Spieler schaut alle 10–15 min vorbei, kauft
-			# gierig und bezahlt Widerstände; ignoriert den Umweltprüfer. Klickt nur zu Beginn
-			# (M5.6b, Startkapital 0): Bis zum ersten Tagelöhner fällt er mit 4 Schlägen/s von
-			# Hand und kauft dabei Werkzeuge, danach nie wieder.
-			p.hand_clicks = 4.0
-			p.click_duty_early = 0.85
-			p.check_min_s = 600.0
-			p.check_max_s = 900.0
-			p.rng_seed = 23
-		"ungeschickt":
-			# Klickt anfangs 2/s, später 0,5/s; schaut alle 20–40 s vorbei und kauft dann bis zu
-			# 3 Dinge: meist gierig, aber 30 % der Upgrades beachtet es nie; 40 % der Käufe sind
-			# Spontankäufe (zufällig oder das teuerste Bezahlbare). Jeden zweiten Umweltprüfer
-			# übersieht es.
-			p.clicks_early = 2.0
-			p.clicks_late = 0.5
-			p.click_duty_early = 0.7
-			p.click_duty_late = 1.0
-			p.early_s = 15.0 * 60.0
-			p.check_min_s = 20.0
-			p.check_max_s = 40.0
-			p.greedy = false
-			p.inspector_click_prob = 0.5
-			p.ignore_upgrade_prob = 0.3
-			p.impulse_prob = 0.4
-			p.expensive_prob = 0.5
-			p.max_buys_per_check = 3
-			# Im Finale: klickt bei jedem Besuch 12–22-mal auf einmal und überhitzt dabei
-			# manchmal (Notabschaltung).
-			p.finale_burst_min = 12
-			p.finale_burst_max = 22
-			p.rng_seed = 37
-		_:
-			push_error("BalanceRunner: unbekanntes Profil %s" % name)
-	return p
+	return BalanceProfiles.make(name)
 
 
 ## Spielt bis zum Spielende oder [member Profile.max_time_s] und gibt das Ergebnis zurück.
@@ -331,16 +323,32 @@ func run() -> Result:
 # --- Zeit -------------------------------------------------------------------------------
 
 
-## Klicks mit Ziel pro Sekunde (Klickrate × Anteil in Reichweite).
-func _clicks_per_s() -> float:
+## Klicks mit Ziel pro Sekunde (Klickrate × Anteil in Reichweite). Bis zum Abholservice
+## entfällt zusätzlich der Laufweg-Anteil `hand_logs.haul_duty` der Trage-Stufe (M5.7 Teil 2).
+func _clicks_per_s(mods: Economy.Modifiers = null) -> float:
+	var m: Economy.Modifiers = mods if mods != null else _mods
+	var haul: float = 1.0 - defs.hand_logs.duty(m.carry_stage) if _hauling(m) else 1.0
 	if _hand_phase():
-		return profile.hand_clicks * profile.click_duty_early
-	var walking: bool = eco.click_trees(state, _mods) < 1.0
+		return profile.hand_clicks * profile.click_duty_early * haul
+	var walking: bool = eco.click_trees(state, m) < 1.0
 	var duty: float = profile.click_duty_early if walking else profile.click_duty_late
 	var cps: float = (
 		profile.clicks_early if state.play_time_s < profile.early_s else profile.clicks_late
 	)
-	return cps * duty
+	return cps * duty * haul
+
+
+## Handholz (M5.7 Teil 2): Bis zum Abholservice zahlt der Händler für die Stämme (×
+## `hand_delivery_mult`), dafür kosten die Wege Schläge ([method _clicks_per_s]).
+## Laufwege fallen erst an, wenn Stämme liegen (ab dem ersten ganzen Baum); den Erlös der
+## Schläge hält [method _advance] zurück, bis wieder ein ganzer Baum (Stamm) gefallen ist.
+func _hauling(m: Economy.Modifiers) -> bool:
+	return defs.hand_logs.enabled and not m.log_service and result.hand_trees >= 1.0
+
+
+## Faktor auf das Klick-Einkommen (Händler-Aufschlag bis zum Abholservice).
+func _click_pay_mult(m: Economy.Modifiers) -> float:
+	return defs.hand_logs.hand_delivery_mult if _hauling(m) else 1.0
 
 
 ## Handstart des Profils (siehe [member Profile.hand_clicks]): noch kein Produzent gekauft.
@@ -356,13 +364,32 @@ func _advance(dt: float) -> void:
 		var target: float = profile.finale_target_heat
 		_finale_clicks(NanoFinale.clicks_to_reach(defs, state.nano_heat, target))
 		cps = 0.0
+	_track_factory(dt)
 	sim.tick(state, dt, _mods)
 	if cps > 0.0 and not sim.is_finished(state):
 		_click_acc += cps * dt
 		var n: int = int(_click_acc)
 		_click_acc -= n
 		var before: float = result.hand_trees
-		result.hand_trees += eco.click_many(state, n, _mods)
+		var cap0: float = state.capital
+		var pre: bool = defs.hand_logs.enabled and not _mods.log_service
+		var pay: float = eco.click_income(state, _mods) * n if pre else 0.0
+		var felled: float = eco.click_many(state, n, _mods, not pre)
+		result.hand_trees += felled
+		# Bis zum Abholservice zahlt erst der ganze Baum (Stamm beim Händler, × Aufschlag unten);
+		# mit dem Abholservice holen die Träger den Rest.
+		_held_pay += pay
+		if not pre or floorf(result.hand_trees) > floorf(before):
+			HandLogCommands.credit(state, _held_pay)
+			_held_pay = 0.0
+		if _hauling(_mods) and n > 0:
+			# Stämme beim Händler: Erlös des Schlags × Aufschlag, gezählt in Weltbäumen.
+			var bonus: float = (state.capital - cap0) * (defs.hand_logs.hand_delivery_mult - 1.0)
+			state.capital += bonus
+			state.total_earned += bonus
+			result.hand_earned += state.capital - cap0
+			_hand_world += felled / conc.factor(state.felled)
+			state.hand_logs.delivered = int(_hand_world)
 		if before < 1.0 and result.hand_trees >= 1.0:
 			# Zeitpunkt des ersten ganzen Baums innerhalb des Schritts (gleichmäßige Klicks).
 			var frac: float = (1.0 - before) / (result.hand_trees - before)
@@ -427,7 +454,13 @@ func _visit() -> float:
 			result.resistances_paid += 1
 		else:
 			return profile.max_step_s  # erst sparen, dann weiter einkaufen
+	var building: float = _build_factory()
+	if building > 0.0:
+		return building
 	var saving: float = _buy_vehicles()
+	if saving > 0.0:
+		return saving
+	saving = _buy_log_service()
 	if saving > 0.0:
 		return saving
 	if profile.greedy:
@@ -452,6 +485,35 @@ func _buy_vehicles() -> float:
 		if income > 0.0 and (v.cost - state.capital) / income <= VEHICLE_SAVE_S:
 			return clampf((v.cost - state.capital) / income, MIN_STEP_S, profile.max_step_s)
 	return 0.0
+
+
+## Abholservice (M5.7 Teil 2, F9): ein Komfort-Kauf wie ein Fahrzeug (Regel der Fabrik-Knoten,
+## `docs/HOLZWIRTSCHAFT.md` 10.1): gekauft, sobald er höchstens [constant VEHICLE_CAPITAL_SHARE]
+## des Kapitals kostet; gierige Profile sparen darauf, wenn das Einkommen ihn binnen
+## [constant VEHICLE_SAVE_S] s bezahlt. Gibt dann die Wartezeit zurück, sonst 0.
+func _buy_log_service() -> float:
+	for u: Defs.UpgradeDef in defs.upgrades:
+		if not _is_service(u) or _ignored.has(u.id) or not eco.is_upgrade_available(state, u.id):
+			continue
+		if (
+			u.cost <= state.capital * VEHICLE_CAPITAL_SHARE
+			or (profile.greedy and u.cost <= state.capital)
+		):
+			_buy(_make(KIND_UPGRADE, u.id, "", u.cost))
+			continue
+		if not profile.greedy:
+			continue
+		var income: float = _income()
+		if income > 0.0 and (u.cost - state.capital) / income <= VEHICLE_SAVE_S:
+			return clampf((u.cost - state.capital) / income, MIN_STEP_S, profile.max_step_s)
+	return 0.0
+
+
+static func _is_service(u: Defs.UpgradeDef) -> bool:
+	for fx: Defs.EffectDef in u.effects:
+		if fx.type == Defs.EFFECT_LOG_SERVICE:
+			return true
+	return false
 
 
 func _buy_greedy() -> float:
@@ -563,6 +625,10 @@ func _buy(c: Candidate) -> void:
 				result.first_producer_s = t
 		KIND_UPGRADE:
 			ok = eco.buy_upgrade(state, c.id)
+			if ok and c.id.begins_with("haul_"):
+				result.haul_buy_s[c.id] = t
+			if ok and result.log_service_s < 0.0 and _is_service(defs.get_upgrade(c.id)):
+				result.log_service_s = t
 		KIND_CHOICE:
 			ok = eco.buy_choice(state, c.id, c.option)
 		KIND_TOOL:
@@ -581,6 +647,13 @@ func _buy(c: Candidate) -> void:
 		push_error("BalanceRunner: Kauf fehlgeschlagen: %s %s" % [KIND_NAMES[c.kind], c.id])
 		return
 	_mods = eco.modifiers(state)
+	result.total_spend += c.cost
+	if result.unlock_s(defs.producers.size() - 1) < 0.0:
+		result.spend_before_p10 += c.cost
+	if c.kind == KIND_REFINEMENT:
+		_refined_at[state.refinement_level] = t
+	# Werk (M5.7): jeder Kauf ist eine Schichtmeldung.
+	eco.factory_latch(state, _mods)
 	result.purchases += 1
 	result.purchases_by_kind[c.kind] += 1
 	if result.first_purchase_s < 0.0:
@@ -614,7 +687,7 @@ func _income(mods: Economy.Modifiers = null) -> float:
 	state.resistance_kind = ""
 	var f: Simulation.Flow = sim.flow(state, m)
 	var v: float = f.income_at(VALUE_HORIZON_S) / VALUE_HORIZON_S
-	v += _clicks_per_s() * eco.click_income(state, m)
+	v += _clicks_per_s(m) * eco.click_income(state, m) * _click_pay_mult(m)
 	state.inspector_bonus_s = bonus
 	state.resistance_kind = kind
 	return v
@@ -679,7 +752,13 @@ func _gain(c: Candidate, base: float) -> float:
 			state.tool_level -= 1
 		KIND_REFINEMENT:
 			state.refinement_level += 1
+			# Wer baut, rechnet mit dem Musterwerk der neuen Stufe (volle Auslastung).
+			var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
+			var u_before: float = state.factory.u[k]
+			if profile.builds and defs.factory.enabled:
+				state.factory.u[k] = 1.0
 			after = _income()
+			state.factory.u[k] = u_before
 			state.refinement_level -= 1
 		KIND_VEHICLE:
 			after = base
@@ -702,6 +781,7 @@ func _sample() -> void:
 		result.start_rate = _neutral_trees_per_s()
 		result.start_income = _neutral_income_per_s()
 	var cps: float = _clicks_per_s()
+	var pay: float = _click_pay_mult(_mods)
 	var price: float = eco.price_per_tree(state, _mods)
 	var click_tps: float = cps * eco.click_trees(state, _mods)
 	var tier: int = 0
@@ -735,7 +815,7 @@ func _sample() -> void:
 		click_tps,
 		price,
 		state.capital,
-		eco.income_per_second(state, _mods) + cps * eco.click_income(state, _mods),
+		eco.income_per_second(state, _mods) + cps * eco.click_income(state, _mods) * pay,
 		float(result.purchases),
 		float(tier),
 		eco.units(state, last.id),
@@ -744,5 +824,109 @@ func _sample() -> void:
 		conc.factor(state.felled),
 		float(conc.rotation(c)),
 		w_rate,
+		Factory.world_stems(conc, _neutral_trees_per_s(), state.felled),
+		_u_top(),
+		_u_mean(),
+		state.factory.demand_mw,
+		state.factory.supply_mw,
+		state.factory.phi,
+		result.factory_spend,
+		_hand_delivered(),
 	]
 	result.rows.append(row)
+
+
+# --- Werk (M5.7) ----------------------------------------------------------------------------
+
+
+## Musterwerke bauen (`docs/HOLZWIRTSCHAFT.md` 10.1): je Stufe zuerst den Grundausbau (spart
+## darauf, ohne anderes zu kaufen), den Vollausbau, sobald er höchstens 20 % des Kapitals
+## kostet. Gibt die Wartezeit zurück, solange auf einen Grundausbau gespart wird, sonst 0.
+func _build_factory() -> float:
+	if not profile.builds or not defs.factory.enabled:
+		return 0.0
+	var t: float = state.play_time_s
+	for k: int in range(1, state.refinement_level + 1):
+		if t - _refined_at.get(k, 0.0) < profile.build_delay_s:
+			continue
+		var base: String = Factory.blueprint_id(defs, k, Factory.SIZE_BASE)
+		if base == "" or _built.has(base):
+			continue
+		var cost: float = Factory.blueprint_cost(defs, state, base)
+		if cost <= 0.0:
+			_built[base] = true
+			continue
+		if cost <= state.capital:
+			_place(base, cost)
+			continue
+		var income: float = _income()
+		return clampf(
+			(cost - state.capital) / income if income > 0.0 else profile.max_step_s,
+			MIN_STEP_S,
+			profile.max_step_s
+		)
+	for k: int in range(1, state.refinement_level + 1):
+		if t - _refined_at.get(k, 0.0) < profile.build_delay_s:
+			continue
+		if not _skip_full.has(k):
+			_skip_full[k] = rng.randf() < profile.skip_full_prob
+		if _skip_full[k]:
+			continue
+		var full: String = Factory.blueprint_id(defs, k, Factory.SIZE_FULL)
+		if full == "" or _built.has(full):
+			continue
+		var cost: float = Factory.blueprint_cost(defs, state, full)
+		if cost <= 0.0:
+			_built[full] = true
+		elif cost <= state.capital * FULL_CAPITAL_SHARE:
+			_place(full, cost)
+	return 0.0
+
+
+func _place(id: String, cost: float) -> void:
+	var why: String = Factory.place_cells(defs, state, Factory.blueprint_cells(defs, id))
+	if why != FactoryLayout.OK:
+		push_error("BalanceRunner: Musterwerk %s: %s" % [id, why])
+		return
+	Factory.refresh(defs, state)
+	eco.factory_latch(state, _mods)
+	result.factory_spend += cost
+	result.total_spend += cost
+	if result.unlock_s(defs.producers.size() - 1) < 0.0:
+		result.spend_before_p10 += cost
+		result.factory_spend_before_p10 += cost
+	if not result.build_s.has(id):
+		result.build_s[id] = state.play_time_s
+
+
+## Auslastung der neuesten Stufe (zeitgewichtet ab P2) und Drosselung am Stück.
+func _track_factory(dt: float) -> void:
+	if not defs.factory.enabled or state.refinement_level < 1:
+		return
+	result.u_top_weighted += _u_top() * dt
+	result.u_top_time += dt
+	if state.factory.phi < 1.0 - 1e-9 and state.factory.demand_mw > 0.0:
+		_throttle_s += dt
+		result.max_throttle_s = maxf(result.max_throttle_s, _throttle_s)
+	else:
+		_throttle_s = 0.0
+
+
+## Von Hand zum Händler gebrachte Stämme (Weltbäume bis zum Abholservice, M5.7 Teil 2).
+func _hand_delivered() -> float:
+	return float(state.hand_logs.delivered)
+
+
+func _u_top() -> float:
+	var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
+	return state.factory.u[k]
+
+
+func _u_mean() -> float:
+	var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
+	if k <= 0:
+		return 1.0
+	var sum: float = 0.0
+	for i: int in range(1, k + 1):
+		sum += state.factory.u[i]
+	return sum / k

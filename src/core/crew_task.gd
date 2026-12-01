@@ -7,8 +7,15 @@ extends RefCounted
 ## Der Baum fällt **genau dann, wenn die Arbeit erledigt ist**: frühestens nach
 ## [member Params.min_cycles] Zyklen und erst, wenn die Simulation ihn gefällt hat
 ## ([param due] in [method step]). Ist er schon fällig, bevor die Crew fertig ist, hält die
-## Darstellung ihn stehend fest, höchstens [member Params.max_hold_s] Sekunden (dann fällt er
-## nach dem laufenden Hieb). So folgt die Crew der Simulation und steuert sie nicht.
+## Darstellung ihn stehend fest, höchstens [member Params.max_hold_s] Sekunden ab Arbeitsbeginn
+## (dann fällt er nach dem laufenden Hieb). So folgt die Crew der Simulation und steuert sie
+## nicht. Playtest-Runde 2 (A2): Gefällt wird **nur am Baum** (Zustand WORK). Ist der Baum
+## fällig, während die Einheit noch unterwegs ist, beeilt sie sich ([constant HURRY]); hängt sie
+## fest, steht sie nach [method _stuck_limit] Sekunden am Standplatz.
+##
+## Wege: [method set_route] gibt Wegpunkte vor (aus [CrewRoute], um Wald, Wasser und Gebäude
+## herum). Fahrzeuge ([member Params.drives]) fahren in Fahrtrichtung, lenken mit
+## [member Params.turn_rate] und bremsen in engen Kurven; Menschen gehen und weichen Stämmen aus.
 ## Weltkoordinaten x/z als Vector2 (64-bit-Floats sind hier nicht nötig: Crews arbeiten in
 ## der Nähe des Spielers; die Darstellung rechnet lokal um).
 
@@ -22,8 +29,17 @@ const FELL_S: float = 1.6
 const ARRIVE_EPS: float = 0.15
 const AVOID_MARGIN: float = 0.55
 const LOOKAHEAD: float = 2.2
-## Wendegeschwindigkeit (rad/s).
+## Wendegeschwindigkeit (rad/s) der Fußgänger.
 const TURN_RATE: float = 5.0
+## Zwischenpunkte eines Wegs gelten in diesem Abstand (m) als erreicht.
+const WAYPOINT_EPS: float = 0.8
+## Fahrzeuge: ab diesem Abstand (m) zum Standplatz rollen sie direkt hinein.
+const DOCK_DIST: float = 1.2
+## Tempo-Faktor, wenn der Zielbaum schon fällig ist und die Einheit noch unterwegs.
+const HURRY: float = 2.2
+## Festgefahren: nach so viel mehr Zeit als nötig (Faktor und Zuschlag in s) steht sie am Platz.
+const STUCK_FACTOR: float = 2.5
+const STUCK_EXTRA_S: float = 8.0
 
 var params: Params = Params.new()
 var state: State = State.IDLE
@@ -36,6 +52,13 @@ var target_key: int = -1
 var has_target: bool = false
 var target_pos: Vector2 = Vector2.ZERO
 var stand: Vector2 = Vector2.ZERO
+## Wegpunkte bis zum Standplatz (leer = gerade Linie) und der nächste anzufahrende.
+var path: PackedVector2Array = PackedVector2Array()
+var path_i: int = 0
+## Länge des Wegs beim Losgehen (m), für die Festgefahren-Prüfung.
+var route_len: float = 0.0
+## Fahrtempo (m/s) im letzten Schritt (Räder, Ketten, Schritt-Animation).
+var speed_now: float = 0.0
 ## Abgeschlossene Arbeitszyklen am aktuellen Baum, Zeit im Zustand, seit wann fällig.
 var cycles: int = 0
 var time_in_state: float = 0.0
@@ -45,6 +68,9 @@ var hit_now: bool = false
 var fell_now: bool = false
 ## Gefällte Bäume insgesamt (Statistik, Tests).
 var felled: int = 0
+## Tempo-Faktor (0..1) der Kolonne für den nächsten Schritt ([method CrewSpacing.yield_scale]):
+## Die Darstellung setzt ihn, wenn vor der Einheit eine andere mit Vorrang steht (Paket Q, H12).
+var yield_scale: float = 1.0
 
 
 ## Kennwerte eines Ablaufs je Art.
@@ -63,6 +89,9 @@ class Params:
 	var rest_s: float = 0.8
 	## Animation während der Arbeit (Einweiser zeigen, statt zu hacken).
 	var work_anim: Anim = Anim.WORK
+	## Fahrzeug: fährt in Fahrtrichtung und lenkt mit [member turn_rate] (rad/s).
+	var drives: bool = false
+	var turn_rate: float = TURN_RATE
 
 
 ## Kennwerte für [param kind] ([enum CrewPlan.Kind]).
@@ -85,12 +114,16 @@ static func params_for(kind: CrewPlan.Kind) -> Params:
 			p.cycle_s = 1.2
 			p.min_cycles = 2
 			p.setup_s = 0.6
+			p.drives = true
+			p.turn_rate = 1.1
 		CrewPlan.Kind.HARVESTER:
 			p.speed = 2.6
 			p.stand_dist = 5.5
 			p.cycle_s = 1.1
 			p.min_cycles = 3
 			p.setup_s = 0.8
+			p.drives = true
+			p.turn_rate = 0.9
 		CrewPlan.Kind.DRONE:
 			p.speed = 9.0
 			p.stand_dist = 0.0
@@ -129,9 +162,21 @@ func assign(key: int, at: Vector2) -> void:
 	if away.length_squared() < 1e-6:
 		away = Vector2(0.0, 1.0)
 	stand = at + away.normalized() * params.stand_dist
+	path = PackedVector2Array()
+	path_i = 0
+	route_len = pos.distance_to(stand)
 	cycles = 0
 	due_for = -1.0
 	_enter(State.WALK)
+
+
+## Standplatz [param p_stand] und Weg dorthin ([param p_path]: Wegpunkte ohne den Start, leer =
+## gerade Linie) nach [method assign] setzen.
+func set_route(p_stand: Vector2, p_path: PackedVector2Array) -> void:
+	stand = p_stand
+	path = p_path
+	path_i = 0
+	route_len = CrewRoute.length(pos, path) if not path.is_empty() else pos.distance_to(stand)
 
 
 ## Ziel aufgeben (z. B. vom Spieler gefällt, Einheit abgezogen).
@@ -168,15 +213,21 @@ func step(dt: float, due: bool, gone: bool, blocked: bool, obstacles: PackedVect
 	if due and has_target:
 		due_for = maxf(due_for, 0.0) + dt
 	time_in_state += dt
+	speed_now = 0.0
 	match state:
 		State.WALK:
 			_walk(dt, obstacles)
-			if due_for > params.max_hold_s:
-				_fell()
+			if state == State.WALK and time_in_state > _stuck_limit():
+				# Festgefahren: am Standplatz weitermachen (nie ohne die Einheit fällen).
+				pos = stand
+				_enter(State.SETUP)
 		State.SETUP:
 			_face(target_pos, dt)
 			if time_in_state >= params.setup_s:
 				_enter(State.WORK)
+				# Die Haltezeit eines fälligen Baums zählt erst ab Arbeitsbeginn.
+				if due_for > 0.0:
+					due_for = 0.0
 		State.WORK:
 			_face(target_pos, dt)
 			_work(dt)
@@ -229,17 +280,55 @@ func _fell() -> void:
 
 
 func _walk(dt: float, obstacles: PackedVector3Array) -> void:
-	var to: Vector2 = stand - pos
+	var goal: Vector2 = stand
+	var last: bool = true
+	while path_i < path.size():
+		goal = path[path_i]
+		last = path_i == path.size() - 1
+		if last or pos.distance_to(goal) > WAYPOINT_EPS:
+			break
+		path_i += 1
+	if path_i >= path.size():
+		goal = stand
+		last = true
+	var to: Vector2 = goal - pos
 	var dist: float = to.length()
-	if dist <= ARRIVE_EPS:
+	if last and dist <= ARRIVE_EPS:
 		pos = stand
 		_enter(State.SETUP)
 		return
-	var dir: Vector2 = to / dist
-	dir = steer(pos, dir, obstacles, target_pos)
-	var stepv: float = minf(params.speed * dt, dist)
+	var speed: float = params.speed * (HURRY if due_for > params.max_hold_s * 0.5 else 1.0)
+	speed *= clampf(yield_scale, 0.0, 1.0)
+	var dir: Vector2 = to / maxf(dist, 1e-6)
+	if params.drives and not (last and dist < DOCK_DIST):
+		_drive(dir, minf(speed * dt, dist), dt)
+		return
+	if not params.drives:
+		dir = steer(pos, dir, obstacles, target_pos)
+	var stepv: float = minf(speed * dt, dist)
 	pos += dir * stepv
+	speed_now = stepv / dt
+	if params.drives or stepv <= 0.0:
+		return
 	_face(pos + dir, dt)
+
+
+## Fahrzeug: in Fahrtrichtung, lenkt zur Richtung [param dir] und bremst, solange es quer
+## steht (Kettenfahrzeuge drehen dabei fast auf der Stelle).
+func _drive(dir: Vector2, max_step: float, dt: float) -> void:
+	var want: float = atan2(-dir.x, -dir.y)
+	var diff: float = wrapf(want - heading, -PI, PI)
+	var turn: float = params.turn_rate * dt
+	heading = wrapf(heading + clampf(diff, -turn, turn), -PI, PI)
+	var align: float = clampf(cos(diff), 0.0, 1.0)
+	var stepv: float = max_step * align * align
+	pos += Vector2(-sin(heading), -cos(heading)) * stepv
+	speed_now = stepv / dt
+
+
+## So lange (s) darf ein Weg dauern, bevor die Einheit als festgefahren gilt.
+func _stuck_limit() -> float:
+	return route_len / maxf(params.speed, 0.1) * STUCK_FACTOR + STUCK_EXTRA_S
 
 
 ## Richtung [param dir] von [param from] aus, an Stämmen vorbei (der Zielbaum
@@ -270,4 +359,4 @@ func _face(at: Vector2, dt: float) -> void:
 		return
 	var want: float = atan2(-d.x, -d.y)
 	var diff: float = wrapf(want - heading, -PI, PI)
-	heading += clampf(diff, -TURN_RATE * dt, TURN_RATE * dt)
+	heading += clampf(diff, -params.turn_rate * dt, params.turn_rate * dt)

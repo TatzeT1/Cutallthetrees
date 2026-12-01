@@ -107,7 +107,7 @@ Der Core kennt eine Menge von Spielern (`PlayerState`, Schlüssel = Spieler-ID).
 
 | Topf | Inhalt | Wo | Im Spielstand | Im Netz |
 |---|---|---|---|---|
-| **Konzern/Welt** (geteilt) | Kapital, Fortschritt, Produzenten, Upgrades, Weichen, Werkzeugstufe, Veredelung, Fuhrpark-Besitz, Fahrzeug-Instanzen, Werk (Layout, Losgröße), von Hand gefällte Bäume, Schneisen, liegende Stämme, planierter Boden, Fundamente, Bauten, Ereignis-Timer samt Ort, Finale, Wahrzeichen, Quartale, Zufallszustand, Feldbüro | `GameState` | ja | Host an alle |
+| **Konzern/Welt** (geteilt) | Kapital, Fortschritt, Produzenten, Upgrades, Weichen, Werkzeugstufe, Veredelung, Fuhrpark-Besitz, Fahrzeug-Instanzen, Werk (Layout, Werksnorm, Blaupausen; seit M5.7 ohne Losgröße), Waldbörse-Wetten samt RNG, von Hand gefällte Bäume, Schneisen, liegende Stämme, planierter Boden, Fundamente, Bauten, Ereignis-Timer samt Ort, Finale, Wahrzeichen, Quartale, Zufallszustand, Feldbüro | `GameState` | ja | Host an alle |
 | **Spieler** | ID, Anzeigename, Position, Blick, Sitzplatz, Rückentrage, angefangene Kerbe, eigene Zähler (Schläge, selbst gefällt) | `PlayerState` in `GameState.players` | ja | eigener Körper: Client an Host; alles andere: Host an alle |
 | **Client** | Kaufmodus, offene Menüs, Sprache, Lautstärken, gleitender Ursprung, Füllmeldungen des Tickers, Partikel, Kamera-Wackler, Telemetrie | Nodes bzw. `settings.cfg` | nein | nie |
 
@@ -165,7 +165,7 @@ Der Spielstand hat einen Block `players` (Schlüssel = Spieler-ID) und das Feld 
 "players": {
   "p-4f2a9c": {
     "name": "", "x": 12.5, "z": -3.0, "yaw": 0.6, "vehicle": "",
-    "carried": 3, "notch": [41, -7, 0.43], "strikes": 812, "felled": 131
+    "logs": [1, 1, 258], "truck": [], "notch": [41, -7, 0.43], "strikes": 812, "felled": 131
   }
 },
 "vehicles": [["v1", "pickup", 40.0, 12.0, 1.57, ""]],
@@ -173,6 +173,7 @@ Der Spielstand hat einen Block `players` (Schlüssel = Spieler-ID) und das Feld 
 "sim": {"tick": 184220, "rng_state": "9f3c…", "rng_seed": "0000…"}
 ```
 
+- Handholz (M5.7 Teil 2): `logs` ist die Trage, `truck` die Pritsche des eigenen Pick-ups, jeweils als Liste von Stamm-Codes (Klasse + 256 × bezahlt, im Beispiel zwei unbezahlte Stämme der Klasse 1 und ein bezahlter der Klasse 2); liegende Stämme stehen im geteilten Block `hand_logs` (`docs/archiv/HOLZWIRTSCHAFT_F2.md` Abschnitt 9.3).
 - Die Migration hebt den heutigen Block `player` in `players[<eigene ID>]` und `fleet.parked` in `vehicles`. Sie wird mit der nächsten ohnehin fälligen Versionsanhebung zusammengelegt (Slots aus FREIE_WELT 0c.6 bzw. Holzwirtschaft „vN+1“), damit es nur eine Migration gibt.
 - Aufwand jetzt: Teil von R3 und R5 (zusammen eine halbe bis ganze Session einschließlich Checkpoints). Umbau später: gleiche Arbeit, aber mit mehr Feldern und mehr ausgelieferten Spielständen.
 

@@ -41,11 +41,10 @@ const MAX_SIM_SCALE: float = 1000.0
 ## Gipfelhöhe und der Suchkreis der Flächenwerkzeuge dazu.
 const STRIKE_RANGE_FOOT: float = 8.0
 const STRIKE_AREA_SEARCH: float = 16.0
-## Umweltprüfer: Abstand vor dem Bezugsspieler (m) und größte Abweichung vom Blick (rad).
-const INSPECTOR_DISTANCE: float = 11.0
-const INSPECTOR_SPREAD: float = 0.35
+## Umweltprüfer: Abstand vor dem Bezugsspieler (m), siehe [method Simulation.place_inspector].
+const INSPECTOR_DISTANCE: float = Simulation.INSPECTOR_DISTANCE
 ## Ticker-Meldung beim Umzug des Feldbüros.
-const OFFICE_TICKER_KEY: String = "TICKER_FIELD_OFFICE_MOVED"
+const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
 ## Ticker der Forstwirtschaft (kompakte Welt, M5.5b Teil 3): Nachwuchs, Folge-, letzte Rotation.
 const FORESTRY_TICKER: String = "TICKER_FORESTRY_%d"
 
@@ -166,6 +165,7 @@ static func start(
 	if loaded != null:
 		s.offline = s.sim.apply_offline(st, now_unix)
 		QuarterlyReport.exclude_offline(st, s.offline.felled, s.offline.earned)
+		s._service_logs(s.offline.seconds_counted > 0.0)
 		# Offline wird kurz vor dem Ende angehalten, ein Ende durch Offline gibt es nicht;
 		# ein geladener, schon beendeter Stand bleibt beendet.
 		s._finished_reported = s.sim.is_finished(st)
@@ -175,6 +175,11 @@ static func start(
 			s.ticker.push(p_defs.tools[0].ticker_key)
 		if is_finite(now_unix):
 			st.last_saved_unix = now_unix
+	# Bestandsschutz (Migration v5 -> v6): Musterwerke wurden beim Laden übergeben.
+	if st.factory.granted_now:
+		st.factory.granted_now = false
+		if p_defs.factory.grant_ticker_key != "":
+			s.ticker.push(p_defs.factory.grant_ticker_key)
 	return s
 
 
@@ -232,6 +237,14 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 			GameEvent.OFFLINE, {"seconds_away": gap, "seconds_counted": r.offline.seconds_counted}
 		)
 	if r.ticks > 0 or r.offline != null:
+		_service_logs(r.offline != null)
+	if r.ticks > 0 and Factory.enabled(defs):
+		# Takt steht im Spielstand (factory.interim_s): Laden und Weiterspielen bleibt gleich.
+		state.factory.interim_left_s -= r.ticks * Simulation.TICK_DT
+		if state.factory.interim_left_s <= 1e-9:
+			state.factory.interim_left_s = defs.factory.latch_s
+			_interim_build()
+	if r.ticks > 0 or r.offline != null:
 		_after_change()
 	r.events = take_events()
 	return r
@@ -242,9 +255,17 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 ## Zustand nur bei Erfolg. Nutzdaten je Typ in [member CommandResult.data]:
 ## - `strike`: trees, earned, cells ([[gx, gz], …]), swath ([x, z, r] oder []), notch
 ## - `click`: trees, earned
-## - `buy_node`: what, amount
-## - `debug`: id bzw. stage (je Aktion)
+## - `buy_node`: what, amount; `debug`: id bzw. stage (je Aktion)
+## - `hand_pickup`/`hand_drop`: what, count, earned, carried, truck ([HandLogCommands])
 func apply(cmd: Dictionary) -> CommandResult:
+	var r: CommandResult = _execute(cmd)
+	r.events = take_events()
+	return r
+
+
+## Prüft und wendet [param cmd] an wie [method apply], holt aber keine Ereignisse ab (auch für
+## Befehle, die die Partie selbst absetzt, z. B. den Interim-Ausbau).
+func _execute(cmd: Dictionary) -> CommandResult:
 	if GameCommand.check(cmd) != "":
 		return CommandResult.fail(CommandResult.BAD_COMMAND)
 	var seq: int = int(GameEvent.number(cmd, "seq"))
@@ -265,7 +286,6 @@ func apply(cmd: Dictionary) -> CommandResult:
 		_dispatch(type, cmd, p, r)
 	if r.ok and type != GameCommand.BODY:
 		_after_change()
-	r.events = take_events()
 	return r
 
 
@@ -323,96 +343,26 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				)
 		GameCommand.DEBUG:
 			_cmd_debug(cmd, r)
+		GameCommand.HAND_PICKUP, GameCommand.HAND_DROP:
+			if not is_finished():  # Nach dem Ende kein Verkauf mehr (Endstatistik, Digest).
+				r.reason = HandLogCommands.run(defs, eco, concession(), state, type, cmd, p, r.data)
+				r.ok = r.reason == ""
+				if r.ok:
+					_emit(GameEvent.HAND_LOGS, r.data.merged({"player": p.id}))
+		_:
+			if GameCommand.FACTORY_TYPES.has(type):
+				_cmd_factory(type, cmd, p, r)
 	if not r.ok and r.reason == "":
 		r.reason = CommandResult.FINISHED if is_finished() else CommandResult.NOT_POSSIBLE
 
 
 func _cmd_strike(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
-	if is_finished():
-		r.reason = CommandResult.FINISHED
-		return
-	var fs: ForestState = forest()
-	var cells: ForestCells = fs.cells()
-	var t: ForestCells.TreeInfo = cells.tree_at(
-		GameCommand.arg_int(cmd, "gx"), GameCommand.arg_int(cmd, "gz")
-	)
-	if not fs.is_standing(state, t):
-		r.reason = CommandResult.NO_TREE
-		return
-	var ref: Vector2 = Vector2(p.x, p.z)
-	var v: VehicleInstance = state.vehicle(p.vehicle)
-	if v != null:
-		ref = Vector2(v.x, v.z)
-	if ref.distance_to(Vector2(t.wx, t.wz)) > strike_range(p):
-		r.reason = CommandResult.OUT_OF_RANGE
-		return
-	var capital_before: float = state.capital
-	var cls: int = fs.class_of(state, t)
-	var standing: Callable = fs.standing_check(state)
-	var ranks: Callable = fs.rank_check(state)
-	var weights: Callable = fs.weight_check(state)
-	var w0: float = weights.call(t)
-	var trees: float = eco.click(state)
-	if trees <= 0.0:
-		r.reason = CommandResult.NOT_POSSIBLE
-		return
-	# Konzernstatistik (Konzept 0d.2): ein Schlag ist trees / N Weltbäume wert (Ä).
-	var k: Concession = concession()
-	var eq: float = trees / k.factor(state.felled)
-	var strike: HandFelled.Strike = state.hand.strike(cells, t, eq, standing, ranks, weights, p)
-	p.strikes += 1
-	var keys: Array = []
-	var fm: float = 0.0
-	var wood: float = 0.0
-	# Edelholz (Palme, Blüte): Aufschlag je gefallenem Baum nach dessen eigener Klasse (Rang
-	# vor dem Schlag); die Klasse des Ziels zählt nur für das Ziel.
-	var premium: float = 0.0
-	var label: int = cls
-	for i: int in strike.felled.size():
-		var ft: ForestCells.TreeInfo = strike.felled[i]
-		var rank_i: float = ranks.call(ft)
-		var ci: int = k.class_at(ft.cls, rank_i)
-		if ci != cls:
-			label = -1
-		if strike.swath == null:
-			keys.append([ft.gx, ft.gz])
-			p.felled += 1.0
-			premium += (k.price_factor(ci) - 1.0) * strike.weights[i]
-		fm += strike.weights[i] * k.mean_volume
-		wood += strike.weights[i]
-	var swath: Array = []
-	if strike.swath != null:
-		swath = [strike.swath.wx, strike.swath.wz, strike.swath.radius]
-		p.felled += wood
-	elif premium > 0.0:
-		var bonus: float = premium * k.factor(state.felled) * eco.price_per_tree(state)
-		state.capital += bonus
-		state.total_earned += bonus
-	r.ok = true
-	r.data = {
-		"trees": trees,
-		"earned": state.capital - capital_before,
-		"cells": keys,
-		"swath": swath,
-		"notch": strike.notch,
-		"per_hit": eq / maxf(w0, 1e-9),
-		"fm": fm,
-		# Klasse der gefallenen Bäume ("" bei gemischter Kette oder ohne Fällung).
-		"class":
-		(
-			k.world.tree_classes[label].id
-			if label >= 0 and label < k.world.tree_classes.size() and wood > 0.0
-			else ""
-		),
-		"deltas": strike.deltas,
-	}
-	_emit(GameEvent.CLICKED, {"player": p.id, "trees": trees, "earned": r.data["earned"]})
-	if not keys.is_empty() or not swath.is_empty():
-		_emit(
-			GameEvent.FELLED,
-			{"player": p.id, "cells": keys, "swath": swath, "fm": fm, "deltas": strike.deltas}
-		)
-	_heat(1)
+	var out: Array[Array] = []
+	StrikeCommand.run(self, cmd, p, r, out)
+	for ev: Array in out:
+		_emit(ev[0] as String, ev[1] as Dictionary)
+	if r.ok:
+		_heat(1)
 
 
 func _cmd_click(p: PlayerState, r: CommandResult) -> void:
@@ -430,10 +380,16 @@ func _cmd_buy(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	var mode: int = GameCommand.arg_int(cmd, "mode", 1)
 	if not ShopModel.BUY_MODES.has(mode):
 		mode = 1
+	var level_before: int = state.refinement_level
 	var bought: SkillTree.Purchase = tree.buy(GameCommand.arg_str(cmd, "node"), mode)
 	if bought == null:
 		return
 	Fleet.ensure_instances(defs, state)
+	# Werk (M5.7): jede Kauf-Entscheidung ist eine Schichtmeldung; nach einer neuen Veredelung
+	# setzt der Interim-Ausbau (bis Teil 4) gleich das Musterwerk.
+	eco.factory_latch(state)
+	if state.refinement_level != level_before:
+		_interim_build()
 	r.ok = true
 	r.data = {"what": bought.tag, "amount": bought.count}
 	_emit(GameEvent.PURCHASED, {"player": p.id, "what": bought.tag, "amount": bought.count})
@@ -504,40 +460,57 @@ func disconnect_player(pid: String) -> bool:
 
 func _cmd_debug(cmd: Dictionary, r: CommandResult) -> void:
 	var action: String = GameCommand.arg_str(cmd, "action")
-	var value: float = GameCommand.arg_float(cmd, "value")
-	var text: String = GameCommand.arg_str(cmd, "text")
-	match action:
-		"money":
-			DebugTools.multiply_capital(state, value if value > 0.0 else 10.0)
-			r.ok = true
-		"skip":
-			if not is_finished() and value > 0.0:
-				var secs: float = minf(value, DebugTools.MAX_SKIP_S)
-				DebugTools.skip_time(sim, state, secs)
-				state.sim_tick += floori(secs / Simulation.TICK_DT + 1e-6)
-				r.ok = true
-		"unlock_producer":
-			var id: String = DebugTools.unlock_next_producer(defs, state)
-			r.ok = id != ""
-			r.data = {"id": id}
-		"next_stage":
-			var stage: int = DebugTools.jump_to_next_stage(state, defs.zoom_thresholds())
-			r.ok = stage >= 0
-			r.data = {"stage": stage}
-		"give_vehicle":
-			r.ok = defs.get_vehicle(text) != null
-			DebugTools.give_vehicle(defs, state, text)
-		"give_vehicles":
-			DebugTools.give_all_vehicles(defs, state)
-			r.ok = true
-		"set_felled":
-			DebugTools.set_felled(defs, state, value)
-			r.ok = true
-		"stock_producers":
-			DebugTools.stock_producers(defs, state, text.to_int(), int(value))
-			r.ok = true
+	DebugTools.run_command(sim, state, cmd, r, is_finished())
 	if r.ok:
 		_emit(GameEvent.DEBUG, {"action": action})
+
+
+## Werks-Befehle (M5.7, [FactoryCommands]): Nach jeder Änderung rechnet der Fluss neu und es
+## folgt eine Schichtmeldung.
+func _cmd_factory(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
+	if is_finished():
+		r.reason = CommandResult.FINISHED
+		return
+	var why: String = FactoryCommands.run(defs, state, type, cmd, r.data)
+	r.ok = why == FactoryLayout.OK
+	r.reason = "" if r.ok else why
+	if r.ok:
+		_factory_changed(p.id, type)
+
+
+## Nach einer Werksänderung: Fluss neu, Schichtmeldung, Ereignis.
+func _factory_changed(pid: String, what: String) -> void:
+	Factory.refresh(defs, state)
+	eco.factory_latch(state)
+	_emit(GameEvent.FACTORY, {"player": pid, "what": what, "revision": state.factory.revision})
+
+
+## Abholservice für liegende Stämme (Handholz, [HandLogCommands]); [param everything] nach einer
+## Offline-Pause. Meldet die Abholung als Ereignis.
+func _service_logs(everything: bool) -> void:
+	if mirror or is_finished():
+		return
+	var pay: HandLogs.Payout = HandLogCommands.service(defs, eco, concession(), state, everything)
+	if pay != null:
+		_emit(
+			GameEvent.HAND_LOGS,
+			{"player": "", "what": "service", "count": pay.count, "earned": pay.money}
+		)
+
+
+## Interim-Ausbau bis Teil 4 (`docs/HOLZWIRTSCHAFT.md` 11, Schalter interim_autobuild): setzt das
+## fällige Musterwerk als normalen Befehl des Hosts über dieselbe Prüfung wie [method apply]
+## (kostet Geld wie gebaut; Ereignis FACTORY). Nur live; die Spiegel-Partie bekommt den Stand
+## mit dem Zustand des Hosts.
+func _interim_build() -> CommandResult:
+	if mirror or is_finished():
+		return null
+	var id: String = Factory.interim_target(defs, state)
+	if id == "":
+		return null
+	var cmd: Dictionary = GameCommand.factory_blueprint(id)
+	cmd["player"] = state.host_player
+	return _execute(cmd)
 
 
 ## Anteil eines Baums, den ein Schlag auf [param t] gerade wert ist (Konzernstatistik und
@@ -577,7 +550,7 @@ func take_events() -> Array[Dictionary]:
 ## über [method take_events] abholbar).
 func receive_events(list: Array[Dictionary]) -> void:
 	for e: Dictionary in list:
-		_ticker_for(e)
+		ticker.push_for_event(e)
 		_events.append(e)
 
 
@@ -589,57 +562,7 @@ func _emit(type: String, payload: Dictionary = {}) -> void:
 	e["tick"] = state.sim_tick
 	e["seq"] = state.event_seq
 	_events.append(e)
-	_ticker_for(e)
-
-
-## Vorrangmeldungen des Tickers aus einem Ereignis (Regel R9).
-func _ticker_for(e: Dictionary) -> void:
-	match GameEvent.type_of(e):
-		GameEvent.LANDMARK:
-			var lm: Defs.LandmarkDef = _landmark(GameEvent.text(e, "id"))
-			if lm != null:
-				ticker.push(lm.ticker_key)
-		GameEvent.SPECIES, GameEvent.RATE_NOTICE, GameEvent.FORESTRY:
-			for key: String in GameEvent.texts(e, "keys"):
-				ticker.push(key)
-		GameEvent.REPORT:
-			ticker.push(defs.quarterly.ticker_key)
-		GameEvent.RESISTANCE:
-			var old: Defs.ResistanceKindDef = defs.get_resistance_kind(GameEvent.text(e, "ended"))
-			if old != null and old.settled_ticker_key != "":
-				ticker.push(old.settled_ticker_key)
-			var cur: Defs.ResistanceKindDef = defs.get_resistance_kind(GameEvent.text(e, "started"))
-			if cur != null and cur.ticker_key != "":
-				ticker.push(cur.ticker_key)
-		GameEvent.FINALE_STARTED:
-			if defs.finale.start_ticker_key != "":
-				ticker.push(defs.finale.start_ticker_key)
-		GameEvent.FINALE_SHUTDOWN:
-			if defs.finale.shutdown_ticker_key != "":
-				ticker.push(defs.finale.shutdown_ticker_key)
-		GameEvent.OFFICE_MOVED:
-			ticker.push(OFFICE_TICKER_KEY)
-		GameEvent.PURCHASED:
-			# Werkzeug-Leiter (M5.6b): jede Stufe hat ihre eigene Meldung.
-			var what: String = GameEvent.text(e, "what")
-			if what.begins_with(ShopModel.KIND_TOOL + ":"):
-				var t: Defs.ToolDef = _tool(what.substr(ShopModel.KIND_TOOL.length() + 1))
-				if t != null and t.ticker_key != "":
-					ticker.push(t.ticker_key)
-
-
-func _tool(id: String) -> Defs.ToolDef:
-	for t: Defs.ToolDef in defs.tools:
-		if t.id == id:
-			return t
-	return null
-
-
-func _landmark(id: String) -> Defs.LandmarkDef:
-	for lm: Defs.LandmarkDef in defs.landmarks:
-		if lm.id == id:
-			return lm
-	return null
+	ticker.push_for_event(e)
 
 
 ## Nach jeder Zustandsänderung (Takt, Befehl): überholte Hand-Einträge entfernen, Feldbüro und
@@ -667,35 +590,18 @@ func _office_possible() -> bool:
 	)
 
 
-## Umweltprüfer: Beim Erscheinen Ort und Bezugsspieler festlegen (reihum über die Spieler,
-## Abweichung vom Blick aus einem Hash von Welt-Seed und Auftritt, Regel R5).
+## Umweltprüfer platzieren ([method Simulation.place_inspector]) und melden.
 func _place_inspector() -> void:
-	if state.inspector_visible_s <= 0.0:
-		state.inspector_player = ""
-		return
-	if state.inspector_player != "":
-		return
-	var ids: PackedStringArray = PackedStringArray(state.players.keys())
-	ids.sort()
-	var p: PlayerState = state.players[ids[state.inspector_count % ids.size()]]
-	var h: int = ForestCells.hash32(state.world_seed ^ (state.inspector_count * 0x9E3779B1))
-	var a: float = (h / 4294967296.0 * 2.0 - 1.0) * INSPECTOR_SPREAD
-	var y: float = p.yaw + a
-	var fwd: Vector2 = Vector2(-sin(y), -cos(y))
-	state.inspector_x = p.x + fwd.x * INSPECTOR_DISTANCE
-	state.inspector_z = p.z + fwd.y * INSPECTOR_DISTANCE
-	state.inspector_yaw = atan2(fwd.x, fwd.y)
-	state.inspector_player = p.id
-	state.inspector_count += 1
-	_emit(
-		GameEvent.INSPECTOR_APPEARED,
-		{
-			"x": state.inspector_x,
-			"z": state.inspector_z,
-			"yaw": state.inspector_yaw,
-			"player": p.id,
-		}
-	)
+	if sim.place_inspector(state):
+		_emit(
+			GameEvent.INSPECTOR_APPEARED,
+			{
+				"x": state.inspector_x,
+				"z": state.inspector_z,
+				"yaw": state.inspector_yaw,
+				"player": state.inspector_player,
+			}
+		)
 
 
 ## Erkennt, was seit dem letzten Mal passiert ist, und meldet es als Ereignis (nur die

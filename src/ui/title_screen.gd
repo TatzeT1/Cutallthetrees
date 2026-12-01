@@ -1,13 +1,16 @@
 class_name TitleScreen
 extends Control
-## Hauptmenü beim Start (M5.6b): Titelbild (`assets/ui/backgrounds/title_bg.jpg`, langsamer
-## Kameraschwenk), Schriftzug, sechs Knöpfe im Cartoon-Stil ([MenuStyle]):
+## Hauptmenü beim Start (M5.6b): Titelbild (eines von fünf aus `assets/ui/backgrounds/`, zufällig
+## gewählt, sehr langsamer zentrierter Zoom; der Ladebildschirm würfelt neu), Schriftzug, sechs
+## Knöpfe im Cartoon-Stil ([MenuStyle]):
 ## - Neues Spiel: Platz wählen ([SaveSlotsPanel] Ansicht NEW, warnt vor dem Überschreiben),
 ## - Spiel laden: Spielstand-Plätze mit Datum und Fortschritt (Ansicht LOAD, Löschen möglich),
-## - Spiel beitreten: sichtbar, aber ausgegraut mit dem Hinweis „ab Koop-Update“ (Funktion M6.5),
+## - Spiel beitreten: bis zum Koop-Update (M6.5) ausgeblendet,
 ## - Einstellungen: dasselbe [SettingsMenu] wie im Spiel (Ton, Grafik, Lizenzen),
 ## - Lizenzen: der [LicenseScreen],
 ## - Beenden.
+## Solange eine Unterseite offen ist, ist das Knopf-Panel ausgeblendet (sonst schaute es unter
+## kürzeren Dialogen hervor, Paket Q H3).
 ## Das Menü startet selbst keine Partie, sondern meldet [signal start_requested]; die Wurzel-Szene
 ## ([App]) ruft den GameManager und wechselt in die Spielszene. Musik und Regenwald-Ambiente
 ## laufen über [method AudioManager.attach_menu].
@@ -15,12 +18,20 @@ extends Control
 signal start_requested(slot: int, fresh: bool)
 signal quit_requested
 
-const BG_PATH: String = "res://assets/ui/backgrounds/title_bg.jpg"
+## Hintergründe für Hauptmenü und Ladebildschirm; jede Anzeige wählt zufällig eines davon.
+const BG_PATHS: Array[String] = [
+	"res://assets/ui/backgrounds/title_bg.jpg",
+	"res://assets/ui/backgrounds/bg_night.jpg",
+	"res://assets/ui/backgrounds/bg_factory.jpg",
+	"res://assets/ui/backgrounds/bg_aerial.jpg",
+	"res://assets/ui/backgrounds/bg_boardroom.jpg",
+]
 const PANEL_WIDTH: float = 430.0
-## Kameraschwenk über das Titelbild: Periode (s) und Zoom-Bereich.
-const PAN_PERIOD_S: float = 48.0
-const ZOOM_MIN: float = 1.04
-const ZOOM_MAX: float = 1.12
+## Ruhiger Zoom auf die Bildmitte (Playtest 2026-11-30: der seitliche Schwenk wirkte wackelig):
+## Periode (s) und Zoom-Bereich.
+const PAN_PERIOD_S: float = 120.0
+const ZOOM_MIN: float = 1.02
+const ZOOM_MAX: float = 1.06
 const COLOR_TITLE: Color = Color(1.0, 0.84, 0.3)
 
 var settings: SettingsMenu = null
@@ -31,12 +42,15 @@ var pan_time: float = 0.0
 ## false: der Schwenk steht (Screenshots).
 var animate: bool = true
 
+## Index in [constant BG_PATHS] des gezeigten Hintergrunds.
+var bg_index: int = 0
+
 var _bg: TextureRect
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _title: Label
 var _tagline: Label
 var _menu_box: Control
 var _buttons: Dictionary[String, Button] = {}
-var _join_badge: Label
 var _footer: Label
 var _version: Label
 var _loading: Control
@@ -49,7 +63,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_bg = TextureRect.new()
 	_bg.name = "Background"
-	_bg.texture = ToonTheme.ui_texture(BG_PATH)
+	_rng.randomize()
+	set_background(_rng.randi_range(0, BG_PATHS.size() - 1))
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,6 +106,7 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_sync_menu()
 	if animate:
 		pan_time += delta
 		_layout_bg()
@@ -133,19 +149,23 @@ func set_infos(list: Array[SaveSlots.SlotInfo]) -> void:
 func open_new_game() -> void:
 	slots_panel.refresh(_infos)
 	slots_panel.open(SaveSlotsPanel.Mode.NEW)
+	_sync_menu()
 
 
 func open_load_game() -> void:
 	slots_panel.refresh(_infos)
 	slots_panel.open(SaveSlotsPanel.Mode.LOAD)
+	_sync_menu()
 
 
 func open_settings() -> void:
 	settings.open()
+	_sync_menu()
 
 
 func open_licenses() -> void:
 	license_screen.open()
+	_sync_menu()
 
 
 ## true, solange eine Unterseite (Plätze, Einstellungen, Lizenzen) offen ist.
@@ -153,10 +173,32 @@ func subpage_open() -> bool:
 	return slots_panel.visible or settings.visible or license_screen.visible
 
 
+## true, solange das Knopf-Panel zu sehen ist (nicht unter Unterseiten und Ladeanzeige).
+func menu_shown() -> bool:
+	return _menu_box.visible
+
+
+func _sync_menu() -> void:
+	_menu_box.visible = not subpage_open() and not _loading.visible
+
+
 ## Zeigt „Akten werden angelegt …“, bis die Spielszene steht.
 func show_loading() -> void:
 	slots_panel.visible = false
+	set_background(random_other_background())
 	_loading.visible = true
+	_sync_menu()
+
+
+## Zeigt den Hintergrund [param index] aus [constant BG_PATHS] (Screenshots setzen ihn fest).
+func set_background(index: int) -> void:
+	bg_index = posmod(index, BG_PATHS.size())
+	_bg.texture = ToonTheme.ui_texture(BG_PATHS[bg_index])
+
+
+## Ein zufälliger Hintergrund, der nicht der gerade gezeigte ist.
+func random_other_background() -> int:
+	return posmod(bg_index + _rng.randi_range(1, BG_PATHS.size() - 1), BG_PATHS.size())
 
 
 func hide_loading() -> void:
@@ -219,12 +261,12 @@ func _build_title() -> void:
 	box.add_theme_constant_override("separation", -6)
 	box.anchor_left = 0.5
 	box.anchor_right = 0.5
-	box.offset_left = -520.0
-	box.offset_right = 520.0
+	box.offset_left = -620.0
+	box.offset_right = 620.0
 	box.offset_top = 34.0
 	box.offset_bottom = 230.0
 	add_child(box)
-	_title = MenuStyle.label(124, COLOR_TITLE, 700)
+	_title = MenuStyle.label(96, COLOR_TITLE, 700)
 	_title.name = "Title"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_color_override("font_outline_color", MenuStyle.COLOR_INK)
@@ -292,27 +334,11 @@ func _build_menu() -> void:
 			b.pressed.connect(action)
 		v.add_child(b)
 		_buttons[spec[0] as String] = b
-	# Koop folgt in M6.5: Knopf sichtbar, ausgegraut, mit Plakette „ab Koop-Update“.
+	# Koop folgt in M6.5. Bis dahin ist der Knopf ausgeblendet (Paket Q, M7: ein ausgegrauter
+	# Knopf mit schräger Plakette wirkte im ersten Bild wie ein unfertiger Platzhalter).
 	var join: Button = _buttons["Join"]
 	join.disabled = true
-	join.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN
-	_join_badge = MenuStyle.label(15, MenuStyle.COLOR_INK, 700)
-	_join_badge.name = "JoinBadge"
-	var badge_style: StyleBoxFlat = MenuStyle.button_box(MenuStyle.COLOR_SUN, 0)
-	badge_style.set_corner_radius_all(10)
-	badge_style.content_margin_left = 8.0
-	badge_style.content_margin_right = 8.0
-	badge_style.content_margin_top = 1.0
-	badge_style.content_margin_bottom = 2.0
-	_join_badge.add_theme_stylebox_override("normal", badge_style)
-	_join_badge.anchor_left = 1.0
-	_join_badge.anchor_right = 1.0
-	_join_badge.anchor_top = 0.0
-	_join_badge.offset_top = -12.0
-	_join_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_join_badge.offset_right = 10.0
-	_join_badge.rotation_degrees = 4.0
-	join.add_child(_join_badge)
+	join.visible = false
 
 
 func _build_footer() -> void:
@@ -365,13 +391,13 @@ func _build_loading() -> void:
 	panel.add_child(_loading_label)
 
 
-## Kameraschwenk: langsames Zoomen und Gleiten über das Bild (Ken-Burns), ohne Ränder.
+## Ruhiger Zoom auf die Bildmitte (Ken-Burns ohne seitliches Gleiten), ohne Ränder.
 func _layout_bg() -> void:
 	var t: float = TAU * pan_time / PAN_PERIOD_S
 	var zoom: float = lerpf(ZOOM_MIN, ZOOM_MAX, 0.5 - 0.5 * cos(t))
 	var extra: Vector2 = size * (zoom - 1.0)
 	_bg.size = size * zoom
-	_bg.position = -extra * Vector2(0.5 + 0.45 * sin(t * 0.5), 0.5 + 0.3 * sin(t))
+	_bg.position = -extra * 0.5
 
 
 func _fill_texts() -> void:
@@ -384,7 +410,6 @@ func _fill_texts() -> void:
 	_buttons["Settings"].text = tr("TITLE_SETTINGS")
 	_buttons["Licenses"].text = tr("TITLE_LICENSES")
 	_buttons["Quit"].text = tr("TITLE_QUIT")
-	_join_badge.text = tr("TITLE_JOIN_SOON")
 	_footer.text = tr("TITLE_FOOTER")
 	_version.text = (
 		tr("TITLE_VERSION") % str(ProjectSettings.get_setting("application/config/version"))

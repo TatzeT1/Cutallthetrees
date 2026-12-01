@@ -36,6 +36,16 @@ const POLE_COLOR: Color = Color(0.3, 0.37, 0.56)
 ## Nach dem Aussteigen bzw. bei der Lieferung laufen Räder, Rotoren und Propeller so lange
 ## aus (s), dann die Ruhe-Animation ([method pulse]).
 const SPIN_DOWN_S: float = 4.0
+## Pick-up-Pritsche (M5.7 Teil 2): Ladefläche im Modell (Boden y, Mitte z), Stämme je Lage,
+## Abstand quer und Lagenhöhe, Größe der Stämme.
+const BED_FLOOR: float = 1.0
+const BED_CENTER_Z: float = 1.55
+const BED_PER_LAYER: int = 4
+const BED_SPACING: float = 0.4
+const BED_LAYER: float = 0.3
+const BED_LOG_SCALE: float = 0.7
+## Ohne Kollision (flach bzw. dünn): Landeplätze, Windsack (M5.7 Teil 2).
+const NO_WALLS: PackedStringArray = ["Helipad0", "Helipad1", "Windsock"]
 
 var origin: WorldOrigin = WorldOrigin.new()
 var terrain: Terrain = null
@@ -54,6 +64,10 @@ var _base_root: Node3D = null
 var _office_root: Node3D = null
 ## Feldbüro: Weltmeter (x, z) und Richtung der Bahn (rad); NAN = keins.
 var _office: Vector3 = Vector3(NAN, NAN, 0.0)
+## Zwischenspeicher der Innenwände und Flächen (Weltkoordinaten) für [method player_lists].
+var _interior_key: String = "-"
+var _interior_walls: PackedFloat32Array = []
+var _interior_floors: PackedFloat32Array = []
 ## Instanz-ID -> Restzeit (s) der Bewegungs-Animation nach [method pulse].
 var _running: Dictionary[String, float] = {}
 
@@ -74,7 +88,7 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 		buildings.pile_at = p_defs.world.log_yard_piles
 	buildings.name = "Buildings"
 	_base_root.add_child(buildings)
-	buildings.build(terrain, BASE_RUNWAY + Vector2(RUNWAY_WIDTH * 0.5 + 6.0, 70.0))
+	buildings.build(terrain)
 	# Vorgebaute Werkssiedlung der kompakten Welt (M5.5b Teil 3), immer da.
 	settlement = Settlement.new()
 	_base_root.add_child(settlement)
@@ -107,6 +121,8 @@ func sync(state: GameState, player: String) -> void:
 			_nodes[id] = n
 		var node: Node3D = _nodes[id]
 		node.set_meta("owner", inst.owner)
+		var owner_state: PlayerState = state.player(inst.owner)
+		_show_bed(node, owner_state.truck_logs.size() if owner_state != null else 0)
 		node.visible = inst.occupant == ""
 		node.position = _local(inst.x, inst.z)
 		node.rotation = Vector3(0.0, inst.yaw, 0.0)
@@ -115,6 +131,165 @@ func sync(state: GameState, player: String) -> void:
 			_nodes[id].queue_free()
 			_nodes.erase(id)
 			_running.erase(id)
+
+
+## Stämme auf der Pritsche eines Pick-ups (nur Modell mit Ladefläche, [member
+## DefsFactory.HandLogsDef.truck_model]).
+func _show_bed(node: Node3D, n: int) -> void:
+	var model: String = node.get_meta("model", "")
+	if defs == null or not defs.hand_logs.enabled or model != defs.hand_logs.truck_model:
+		return
+	var bed: MultiMeshInstance3D = node.get_node_or_null("BedLogs") as MultiMeshInstance3D
+	if bed == null:
+		if n <= 0 or HandLogView.log_mesh() == null:
+			return
+		bed = MultiMeshInstance3D.new()
+		bed.name = "BedLogs"
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = HandLogView.log_mesh()
+		mm.instance_count = defs.hand_logs.truck_bed
+		for k: int in mm.instance_count:
+			var layer: int = floori(k / float(BED_PER_LAYER))
+			var col: int = k % BED_PER_LAYER
+			var x: float = (float(col) - (BED_PER_LAYER - 1) * 0.5) * BED_SPACING
+			var at: Vector3 = Vector3(x, BED_FLOOR + layer * BED_LAYER, BED_CENTER_Z)
+			mm.set_instance_transform(
+				k, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * BED_LOG_SCALE), at)
+			)
+		bed.multimesh = mm
+		node.add_child(bed)
+	bed.multimesh.visible_instance_count = clampi(n, 0, bed.multimesh.instance_count)
+	bed.visible = n > 0
+
+
+## Stämme auf der Pritsche des Fahrzeugs [param node] (Tests).
+static func bed_logs(node: Node3D) -> int:
+	var bed: MultiMeshInstance3D = node.get_node_or_null("BedLogs") as MultiMeshInstance3D
+	return bed.multimesh.visible_instance_count if bed != null and bed.visible else 0
+
+
+## Wände für die Kollision (M5.7 Teil 2, [WallBoxes]): sichtbare Gebäude des Basislagers, die
+## Gebäude der Siedlung und die sichtbaren (geparkten) Fahrzeuge als Grundriss ihres Hüllquaders,
+## in den Koordinaten von [param ref] (der Welt-Knoten). Crews, Fahrzeuge und die
+## Verfolgerkamera meiden so die ganzen Gebäude samt Innenräumen. Mit [param walkable] = false
+## fehlen die begehbaren Gebäude (Paket W): Für den Spieler zu Fuß gelten dort die Innenwände
+## und Flächen aus [method player_lists].
+func walls(ref: Node3D, walkable: bool = true) -> PackedFloat32Array:
+	var out: PackedFloat32Array = []
+	var inv: Transform3D = ref.global_transform.affine_inverse()
+	for node_name: String in buildings.names():
+		if not NO_WALLS.has(node_name) and (walkable or not buildings.is_walkable(node_name)):
+			_wall_of(buildings.node_of(node_name), inv, out)
+	for node_name: String in settlement.building_names():
+		if walkable or not settlement.is_walkable(node_name):
+			_wall_of(settlement.node_of(node_name), inv, out)
+	for iid: String in _nodes:
+		_wall_of(_nodes[iid], inv, out)
+	return out
+
+
+## Schlüssel der sichtbaren begehbaren Gebäude im Basislager (ändert sich mit der Rodung).
+func interior_key() -> String:
+	var key: String = ""
+	for node_name: String in buildings.names():
+		if buildings.is_walkable(node_name) and buildings.node_of(node_name).visible:
+			key += node_name
+	return key
+
+
+## Innenwände (mit Höhe) und begehbare Flächen der begehbaren Gebäude in lokalen
+## Render-Koordinaten an [param p_walls] und [param p_floors] anhängen (Paket W). Die Listen in
+## Weltkoordinaten werden zwischengespeichert, bis sich die Sichtbarkeit im Basislager ändert.
+func player_lists(p_walls: PackedFloat32Array, p_floors: PackedFloat32Array) -> void:
+	var key: String = interior_key()
+	if key != _interior_key or _interior_walls.is_empty():
+		_interior_key = key
+		_interior_walls = PackedFloat32Array()
+		_interior_floors = PackedFloat32Array()
+		buildings.interior_lists(_interior_walls, _interior_floors)
+		settlement.interior_lists(_interior_walls, _interior_floors)
+	p_walls.append_array(WallBoxes.shifted(_interior_walls, WallBoxes.STRIDE, -origin.x, -origin.z))
+	p_floors.append_array(
+		WallBoxes.shifted(_interior_floors, WallBoxes.FLOOR_STRIDE, -origin.x, -origin.z)
+	)
+
+
+func _wall_of(n: Node3D, inv: Transform3D, out: PackedFloat32Array) -> void:
+	if n == null or not n.is_visible_in_tree():
+		return
+	if not n.has_meta("wall_box"):
+		n.set_meta("wall_box", VehicleModels.visible_bounds(n))
+	var box: AABB = n.get_meta("wall_box")
+	if box.size.x < 0.2 or box.size.z < 0.2:
+		return
+	var xf: Transform3D = inv * n.global_transform
+	var c: Vector3 = xf * box.get_center()
+	var bx: Vector3 = xf.basis.x
+	WallBoxes.add(out, c.x, c.z, box.size.x * 0.5, box.size.z * 0.5, atan2(-bx.z, bx.x))
+
+
+## Eigenes, sichtbares Fahrzeug auf dem Blickstrahl (global, [param dir] normiert) bis
+## [param max_t] m: [Modell-ID, Abstand] oder [] (Interaktion per Blick, Playtest-Runde 2).
+func pick_vehicle(from: Vector3, dir: Vector3, max_t: float) -> Array:
+	var best: Array = []
+	for iid: String in _nodes:
+		var n: Node3D = _nodes[iid]
+		if not n.visible or n.get_meta("owner", "") != _player:
+			continue
+		var t: float = ray_node(n, from, dir)
+		if t >= 0.0 and t <= max_t and (best.is_empty() or t < (best[1] as float)):
+			best = [str(n.get_meta("model", "")), t]
+	return best
+
+
+## Sichtbares Gebäude (Basislager, Siedlung) auf dem Blickstrahl bis [param max_t] m:
+## [Knoten-Name, Abstand] oder [].
+func pick_building(from: Vector3, dir: Vector3, max_t: float) -> Array:
+	var best: Array = []
+	var nodes: Array[Node3D] = []
+	var names: PackedStringArray = []
+	for node_name: String in buildings.names():
+		if not NO_WALLS.has(node_name):
+			nodes.append(buildings.node_of(node_name))
+			names.append(node_name)
+	for node_name: String in settlement.building_names():
+		nodes.append(settlement.node_of(node_name))
+		names.append(node_name)
+	for k: int in nodes.size():
+		var n: Node3D = nodes[k]
+		if n == null or not n.is_visible_in_tree():
+			continue
+		# Im begehbaren Gebäude (Paket W) steht kein Name im Fadenkreuz: Man sieht ja, wo man ist.
+		var walkable: bool = buildings.is_walkable(names[k]) or settlement.is_walkable(names[k])
+		if walkable and _inside(n, from):
+			continue
+		var t: float = ray_node(n, from, dir)
+		if t >= 0.0 and t <= max_t and (best.is_empty() or t < (best[1] as float)):
+			best = [names[k], t]
+	return best
+
+
+func _inside(n: Node3D, p: Vector3) -> bool:
+	if not n.has_meta("wall_box"):
+		n.set_meta("wall_box", VehicleModels.visible_bounds(n))
+	var box: AABB = n.get_meta("wall_box")
+	return box.has_point(n.global_transform.affine_inverse() * p)
+
+
+## Abstand auf dem Strahl bis zur sichtbaren Hülle von [param n] (lokaler Quader, wie die
+## Kollision); −1 ohne Treffer.
+static func ray_node(n: Node3D, from: Vector3, dir: Vector3) -> float:
+	if not n.has_meta("wall_box"):
+		n.set_meta("wall_box", VehicleModels.visible_bounds(n))
+	var box: AABB = n.get_meta("wall_box")
+	if box.size.x < 0.2 or box.size.z < 0.2:
+		return -1.0
+	var inv: Transform3D = n.global_transform.affine_inverse()
+	var hit: Variant = box.intersects_ray(inv * from, inv.basis * dir)
+	if hit == null:
+		return -1.0 if not box.has_point(inv * from) else 0.0
+	return (n.global_transform * (hit as Vector3)).distance_to(from)
 
 
 ## Abstellplatz des eigenen Fahrzeugs [param id] (Weltmeter x, z, Kurs): die Instanz im

@@ -82,6 +82,7 @@ func _ready() -> void:
 	world.click_feedback.connect(_on_click_feedback)
 	world.wood_felled.connect(_on_wood_felled)
 	world.inspector_feedback.connect(_on_inspector_feedback)
+	world.logs_feedback.connect(_on_logs_feedback)
 	world.target_changed.connect(hud.set_target_active)
 	world.chop_progress_changed.connect(hud.set_chop_progress)
 	world.scale_changed.connect(hud.show_scale)
@@ -108,6 +109,8 @@ func _ready() -> void:
 	pause_menu.main_menu_requested.connect(request_main_menu)
 	pause_menu.quit_requested.connect(_on_quit_pressed)
 	settings_menu.quality_changed.connect(world.apply_quality)
+	settings_menu.play_changed.connect(apply_play)
+	world.interact.notice.connect(hud.flash_hint)
 	_build_fleet_ui()
 	_build_overview()
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
@@ -117,6 +120,7 @@ func _ready() -> void:
 		_start_benchmark(args)
 	else:
 		apply_quality(GraphicsQuality.load_from(AudioManager.settings_path))
+		apply_play(PlaySettings.load_from(AudioManager.settings_path))
 		GameManager.ensure_started()
 		if GameManager.is_running() and GameManager.session.wants_offline_dialog():
 			show_offline_dialog(GameManager.session.offline)
@@ -163,6 +167,9 @@ func _start_benchmark(args: PackedStringArray) -> void:
 func _on_session_started(offline: Simulation.OfflineResult) -> void:
 	if benchmark == null and GameManager.session.wants_offline_dialog():
 		show_offline_dialog(offline)
+	elif offline_dialog.visible:
+		# Ein Dialog der vorigen Partie (z. B. aus dem Finale) gilt nicht für die neue.
+		offline_dialog.close()
 	_show_end_if_finished()
 
 
@@ -339,6 +346,19 @@ func _overlay_allowed() -> bool:
 	)
 
 
+## true, solange ein Menü oder Dialog über der Welt liegt: Dann ist das Ego-Werkzeug aus
+## (Paket Q, M8: die Axt ragte neben dem Klemmbrett ins Bild).
+func menu_covers_world() -> bool:
+	return (
+		_any_dialog_open()
+		or overview.is_open
+		or tree_view.is_open
+		or vehicle_wheel.visible
+		or travel_menu.visible
+		or (end_screen.visible and end_screen.phase() != EndScreen.Phase.VIEWING)
+	)
+
+
 ## Für die Musik (Fahrstuhlmusik in Dialogen und Menüs).
 func _any_dialog_open() -> bool:
 	return offline_dialog.visible or quarterly_dialog.visible or pause_menu.visible
@@ -350,6 +370,12 @@ func _any_dialog_open() -> bool:
 func apply_quality(q: GraphicsQuality) -> void:
 	settings_menu.set_quality(q)
 	world.apply_quality(q)
+
+
+## Spiel-Einstellungen (Playtest-Runde 2: „Automatisch aufheben“) auf Welt und Menü übertragen.
+func apply_play(p: PlaySettings) -> void:
+	settings_menu.set_play(p)
+	world.interact.settings = p
 
 
 func _on_overlay_toggled(_open: bool) -> void:
@@ -449,6 +475,7 @@ func _on_missed() -> void:
 
 func _process(delta: float) -> void:
 	_update_mouse()
+	world.rig.tool_covered = menu_covers_world()
 	_update_hints()
 	_compass_frame += 1
 	if _compass_frame % 2 == 0:
@@ -539,9 +566,10 @@ func _update_hints() -> void:
 	overview.controls_key = CONTROLS_KEYS.get(mode, "HUD_HINT_CONTROLS")
 	var s: HudModel.Situation = HudModel.Situation.new()
 	s.control_mode = mode
-	var near: String = world.fleet.nearby_vehicle() if world.input_enabled else ""
-	var v: DefsVehicles.VehicleDef = GameManager.defs.get_vehicle(near) if near != "" else null
-	s.near_vehicle_key = v.name_key if v != null else ""
+	# Einsteigen, Aufheben, Verkaufen … stehen neben dem Fadenkreuz ([Interaction], Playtest-
+	# Runde 2); unten bleiben Fahrzeug-, Ereignis- und Einführungs-Hinweise.
+	hud.set_interaction(world.interact.prompt if world.input_enabled else Interaction.Prompt.new())
+	s.near_vehicle_key = ""
 	if GameManager.is_running() and world.input_enabled:
 		var e: GameSession.EventStatus = GameManager.session.events()
 		s.inspector_visible = e.inspector_visible
@@ -603,6 +631,11 @@ func _update_compass() -> void:
 		break
 	var rho: float = minf(world.renderer.clear_radius, world.renderer.pattern.max_effective_radius)
 	targets[HudModel.MARK_FRONT] = CompassMath.front_point(player, rho)
+	var me: PlayerState = st.player(GameManager.local_player())
+	if me != null and GameManager.defs.hand_logs.enabled:
+		var service: bool = GameManager.session.eco.modifiers(st).log_service
+		if HudModel.trader_marker_wanted(me.logs.size(), me.truck_logs.size(), service):
+			targets[HudModel.MARK_TRADER] = GameManager.defs.hand_logs.trader
 	if world.inspector.visible:
 		var ip: Vector3 = world.inspector.feedback_position()
 		targets[HudModel.MARK_INSPECTOR] = Vector2(
@@ -638,11 +671,17 @@ func wants_captured_mouse() -> bool:
 
 func _on_click_feedback(world_pos: Vector3, money: float, trees: float) -> void:
 	hud.pulse_crosshair()
-	var fmt: NumberFormat = GameManager.number_format
-	if money > 0.0:
-		floating.spawn(world_pos, "+" + fmt.money(money), ICON_CAPITAL, COLOR_MONEY)
-	else:
-		floating.spawn(world_pos, "+" + fmt.number(trees), ICON_TREE, COLOR_EVENT)
+	# Nur Zahlen über der Anzeigeschwelle schweben (keine Kerben-Bruchteile wie „+0,00392“).
+	var text: String = GameManager.number_format.click_gain(money, trees)
+	if text == "":
+		return
+	var is_money: bool = money >= NumberFormat.FLOAT_MIN_MONEY
+	floating.spawn(
+		world_pos,
+		text,
+		ICON_CAPITAL if is_money else ICON_TREE,
+		COLOR_MONEY if is_money else COLOR_EVENT
+	)
 
 
 ## Ein Baum ist gefallen: Holzwert und Klasse (kompakte Welt, Konzept 0d.3).
@@ -650,6 +689,22 @@ func _on_wood_felled(world_pos: Vector3, fm: float, class_key: String) -> void:
 	var fmt: NumberFormat = GameManager.number_format
 	var label: String = tr(class_key) if class_key != "" else ""
 	floating.spawn(world_pos, tr("WOOD_FELLED") % [fmt.number(fm), label], ICON_TREE, COLOR_EVENT)
+
+
+## Handholz (M5.7 Teil 2): Verkauf zeigt den Erlös über dem Händlerstand, Aufheben die Zahl der
+## Stämme, Überlauf an den Subunternehmer einen kurzen Hinweis.
+func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector3) -> void:
+	var fmt: NumberFormat = GameManager.number_format
+	match what:
+		"sell":
+			floating.spawn(world_pos, "+" + fmt.money(money), ICON_CAPITAL, COLOR_MONEY)
+		"pickup":
+			floating.spawn(world_pos, tr("LOGS_PICKED_UP") % count, ICON_TREE, COLOR_EVENT)
+		"truck":
+			hud.flash_hint("HINT_LOGS_TRUCK")
+		"overflow":
+			hud.flash_hint("HINT_LOGS_OVERFLOW")
+	hud.refresh_carry()
 
 
 func _on_inspector_feedback(world_pos: Vector3) -> void:

@@ -19,24 +19,33 @@ static func update(v: CrewView) -> void:
 		var tangent: Vector2 = dir.orthogonal()
 		match u.kind:
 			CrewPlan.Kind.BURN:
+				# Paket Q (M4): Flackern rechnet der Shader ([FireFx]); hier nur Lage mit
+				# Abwechslung (Abstand, Tiefe, Größe, Drehung je Flamme), zwei Rauchsäulen.
 				for k: int in CrewView.FLAMES_PER_SITE:
+					var h: float = _jitter(u.site * 31 + k)
 					var along: float = (
 						(float(k) / float(CrewView.FLAMES_PER_SITE - 1) - 0.5) * CrewView.FLAME_SPAN
+						+ (h - 0.5) * 2.2
 					)
-					var w: Vector2 = site + tangent * along + dir * (CrewPlan.SITE_INSET + 1.5)
-					var flick: float = 0.8 + 0.35 * sin(v._time * 9.0 + float(k) * 1.7)
-					var sc: Vector3 = Vector3(1.0, flick, 1.0) * (0.9 + 0.25 * float(k % 3))
+					var depth: float = CrewPlan.SITE_INSET + 1.0 + _jitter(k * 7 + 3) * 2.2
+					var w: Vector2 = site + tangent * along + dir * depth
+					var sc: float = 0.75 + 0.6 * _jitter(k * 13 + u.site)
 					flames.append(
 						Transform3D(
-							Basis(Vector3.UP, float(k)).scaled(sc), v._local(w.x, v._ground(w), w.y)
+							Basis(Vector3.UP, h * TAU).scaled(Vector3.ONE * sc),
+							v._local(w.x, v._ground(w), w.y)
 						)
 					)
-				var sw: Vector2 = site + dir * 10.0
-				smoke.append(
-					Transform3D(
-						Basis.from_scale(Vector3.ONE * 0.45), v._local(sw.x, v._ground(sw), sw.y)
+				for k: int in 2:
+					var sw: Vector2 = (
+						site + dir * (9.0 + 3.0 * float(k)) + tangent * (float(k) - 0.5) * 16.0
 					)
-				)
+					smoke.append(
+						Transform3D(
+							Basis.from_scale(Vector3.ONE * (0.42 + 0.14 * float(k))),
+							v._local(sw.x, v._ground(sw), sw.y)
+						)
+					)
 			CrewPlan.Kind.LASER:
 				var wander: float = (
 					sin(v._time * 0.35 + float(u.index) * 2.1) * CrewView.LASER_WANDER
@@ -64,3 +73,9 @@ static func update(v: CrewView) -> void:
 			var d: Vector2 = s.normalized() if s.length() > 1.0 else Vector2(0.0, -1.0)
 			var g: Vector2 = s + d * 9.0
 			v._glitter[i].position = v._local(g.x, v._ground(g) + 3.0, g.y)
+
+
+## Fester Zufallswert (0..1) zu [param k] (gleiche Flamme, gleicher Platz in jedem Bild).
+static func _jitter(k: int) -> float:
+	var h: float = sin(float(k) * 12.9898 + 78.233) * 43758.5453
+	return h - floorf(h)

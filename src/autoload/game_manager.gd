@@ -48,6 +48,8 @@ signal game_finished
 signal world_changed(event: Dictionary)
 ## Ein Spieler ist ein- oder ausgestiegen ([param player], Instanz-ID [param vehicle]).
 signal seat_changed(player: String, vehicle: String)
+## Handholz (M5.7 Teil 2): Ereignis `hand_logs` (player, what, count, earned, carried, truck).
+signal hand_logs_changed(event: Dictionary)
 ## Ein Speichervorgang ist abgeschlossen.
 signal saved(error: Error)
 ## Eine Debug-Aktion hat den Spielstand verändert ([param action] = Kurzname).
@@ -71,6 +73,7 @@ const SIGNAL_OF_EVENT: Dictionary[String, String] = {
 	GameEvent.DEBUG: "debug_applied",
 	GameEvent.FELLED: "world_changed",
 	GameEvent.SEAT: "seat_changed",
+	GameEvent.HAND_LOGS: "hand_logs_changed",
 }
 
 var defs: Defs = null
@@ -275,6 +278,7 @@ func start_with_state(state: GameState, p_persist: bool) -> bool:
 	_resume_clock()
 	_start_telemetry("state")
 	session_started.emit(session.offline)
+	_resume_clock()
 	return true
 
 
@@ -390,6 +394,8 @@ func dispatch_events(events: Array[Dictionary]) -> bool:
 				ticked.emit()
 			GameEvent.FELLED:
 				world_changed.emit(e)
+			GameEvent.HAND_LOGS:
+				hand_logs_changed.emit(e)
 			GameEvent.SEAT:
 				seat_changed.emit(GameEvent.text(e, "player"), GameEvent.text(e, "vehicle"))
 	return finished
@@ -510,6 +516,9 @@ func _begin(loaded: GameState, p_persist: bool) -> void:
 		)
 	save_now()
 	session_started.emit(session.offline)
+	# Der Neuaufbau der Welt nach session_started kann dauern (langsamer PC, Last); diese Zeit
+	# ist keine Abwesenheit und darf beim nächsten Bild keinen Offline-Dialog auslösen.
+	_resume_clock()
 
 
 func _landmark(id: String) -> Defs.LandmarkDef:

@@ -33,6 +33,8 @@ const MARK_OFFICE: String = "office"
 const MARK_VEHICLE: String = "vehicle"
 const MARK_FRONT: String = "front"
 const MARK_INSPECTOR: String = "inspector"
+## Holzhändler (M5.7 Teil 2): Marke mit Entfernung, solange Handholz zählt.
+const MARK_TRADER: String = "trader"
 
 
 ## Lage der Welt für die Kontext-Hinweise.
@@ -119,7 +121,9 @@ static func intro_hint(s: Situation) -> Hint:
 		return _hint(h, "WASD", "HINT_CAP_INTRO_WALK")
 	if s.strikes == 0:
 		if s.target_in_reach:
-			return _hint(h, "LMB", "HINT_CAP_INTRO_FELL")
+			# „Linksklick – Fällen“ steht schon neben dem Fadenkreuz ([Interaction]); hier nur
+			# der Zusatz (Playtest-Runde 2, Paket A).
+			return _hint(h, "", "HINT_CAP_INTRO_HOLD")
 		return _hint(h, "", "HINT_CAP_INTRO_FIND")
 	if not s.tree_opened:
 		return _hint(h, "Tab", "HINT_CAP_INTRO_TREE")
@@ -142,7 +146,9 @@ static func compass_markers(
 	front_distance: float = -1.0
 ) -> Array[Marker]:
 	var out: Array[Marker] = []
-	for id: String in [MARK_FRONT, MARK_BASE, MARK_OFFICE, MARK_VEHICLE, MARK_INSPECTOR]:
+	for id: String in [
+		MARK_FRONT, MARK_TRADER, MARK_BASE, MARK_OFFICE, MARK_VEHICLE, MARK_INSPECTOR
+	]:
 		if not targets.has(id):
 			continue
 		var t: Vector2 = targets[id]
@@ -157,9 +163,26 @@ static func compass_markers(
 		var d: float = player.distance_to(t)
 		if id == MARK_FRONT and front_distance >= 0.0:
 			d = front_distance
-		if id == MARK_FRONT or d >= 50.0:
+		if id == MARK_FRONT or id == MARK_TRADER or d >= 50.0:
 			m.distance = d
 		out.append(m)
+	return out
+
+
+## Kompass-Marke zum Händler (M5.7 Teil 2): mit Stämmen auf Trage oder Pritsche immer, ohne
+## Ladung nur bis zum Abholservice (danach ist Tragen freiwillig).
+static func trader_marker_wanted(carried: int, truck: int, service: bool) -> bool:
+	return carried > 0 or truck > 0 or not service
+
+
+## Trage-Anzeige (M5.7 Teil 2): sichtbar, sobald Stämme auf Trage oder Pritsche liegen.
+## Text-Teile: Stämme/Kapazität der Trage und (falls beladen) der Pritsche.
+static func carry_parts(carried: int, capacity: int, truck: int, bed: int) -> PackedStringArray:
+	var out: PackedStringArray = []
+	if carried > 0:
+		out.append("%d/%d" % [carried, capacity])
+	if truck > 0:
+		out.append("%d/%d" % [truck, bed])
 	return out
 
 

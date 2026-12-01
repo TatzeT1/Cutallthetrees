@@ -112,6 +112,10 @@ func test_clouds_and_atmosphere_by_altitude() -> void:
 	assert_eq(Palette.cloud_amount(plane), 0.0, "Kleinflugzeug fliegt unter der Schicht")
 	assert_eq(Palette.cloud_amount(cargo), 1.0, "Frachtflugzeug: über den Wolken")
 	assert_eq(Palette.cloud_amount(NAN), 0.0)
+	# Paket W3: aus dem Orbit durchscheinender (keine großen weißen Flächen), darunter voll.
+	assert_eq(Palette.cloud_opacity(cargo), 1.0)
+	assert_almost_eq(Palette.cloud_opacity(400000.0), Palette.CLOUD_HIGH_FADE.z, 1e-6)
+	assert_lt(Palette.CLOUD_COVER, 0.35, "lockere Bewölkung")
 	assert_gt(cargo, SkyShells.CLOUD_HEIGHT, "Kamera liegt über der Wolkenschicht")
 	assert_eq(Palette.atmosphere_glow(0.0), 0.0)
 	assert_eq(Palette.atmosphere_glow(1.0), 1.0)

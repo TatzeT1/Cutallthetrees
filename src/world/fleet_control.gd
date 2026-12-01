@@ -3,7 +3,10 @@ extends Node
 ## Fuhrpark-Steuerung der Welt (M5.5 Teil 3, Konzept `docs/FREIE_WELT.md` 2.1–2.4, 3.2): Ein-
 ## und Aussteigen (E), Landung am Flugfeld bzw. Absprung mit Fallschirm, Fahrzeug anfordern
 ## (Fahrzeug-Rad, R), Dienstreise (T) zum Basislager oder Feldbüro, Feldbüro mit Hysterese,
-## Fahrzeug-Werkzeuge (Schild, Fällkopf, Hängesäge, Abwurf, Laser) und der Motorton.
+## Fahrzeug-Werkzeuge (Schild, Fällkopf, Hängesäge, Abwurf, Laser) und der Motorton. Seit
+## Playtest-Runde 2 (Paket A) zielen die Werkzeuge aus der Verfolgerkamera: Reichweite ab dem
+## Fahrzeug ([VehicleAim]), Zielmarke am Boden ([AimMarker]); dazu Hupe (H) und die
+## Sichtwahl Verfolger/Cockpit (V).
 ## Ausgelagert aus [GameWorld] (gdlint: höchstens 1.000 Zeilen je Datei); greift auf deren
 ## Renderer, Rig, Ursprung und Hand-Fällungen zu. Seit M5.6 schreibt sie nie in den Spielstand:
 ## Sitzplatz und Abstellplatz laufen als Befehle (`vehicle_board`, `vehicle_leave`,
@@ -21,13 +24,19 @@ const DELIVERY_S: float = 2.0
 const DELIVERY_DISTANCE: float = 9.0
 ## Schild des Bulldozers: Schläge je Sekunde höchstens, Mitte und Halbbreite vor dem Fahrzeug.
 const BLADE_RATE: float = 4.0
-const BLADE_AHEAD: float = 3.4
-const BLADE_HALF_WIDTH: float = 2.0
+const BLADE_AHEAD: float = VehicleAim.BLADE_AHEAD
+const BLADE_HALF_WIDTH: float = VehicleAim.BLADE_HALF_WIDTH
 const BLADE_MIN_SPEED: float = 1.0
 ## Abwurf und Laser: so weit um den Zielpunkt wird ein stehender Baum gesucht (m).
-const AREA_SEARCH: float = 16.0
+const AREA_SEARCH: float = VehicleAim.AREA_SEARCH
 ## Hängesäge: Kreis unter dem Hubschrauber (m).
-const SAW_CIRCLE: float = 15.0
+const SAW_CIRCLE: float = VehicleAim.SAW_CIRCLE
+## Abwurf/Laser: so weit (m) wird der Strahl gegen das Gelände geprüft, darüber gegen die
+## gekrümmte Bodenfläche ([method ForestRenderer.ground_hit_distance]).
+const TERRAIN_AIM_RANGE: float = 4000.0
+## Input-Aktionen (project.godot): Hupe, Sichtwahl.
+const ACTION_HORN: String = "horn"
+const ACTION_VIEW: String = "toggle_view"
 ## Feldbüro: Suche nach trockenem, flachem Boden entlang der Hauptstraße (Schritte à m).
 const OFFICE_SEARCH_STEPS: int = 16
 const OFFICE_SEARCH_STEP: float = 18.0
@@ -35,6 +44,8 @@ const OFFICE_SEARCH_STEP: float = 18.0
 const EXIT_SIDE: float = 3.2
 
 var world: GameWorld = null
+## Zielmarke am Boden (Verfolgersicht, Fahrzeug-Werkzeug).
+var marker: AimMarker = null
 ## Fahrzeug, das gerade geliefert wird ("" = keins), und die Restzeit.
 var delivering: String = ""
 var _delivery_left: float = 0.0
@@ -46,6 +57,8 @@ var _office_spot_cache: Vector2 = Vector2.ZERO
 
 func setup(p_world: GameWorld) -> void:
 	world = p_world
+	marker = AimMarker.new()
+	world.add_child(marker)
 
 
 func _state() -> GameState:
@@ -160,6 +173,12 @@ func board_at_pose(id: String, eye_height: float) -> bool:
 	if not board(id):
 		return false
 	var vm: VehicleMotion = world.rig.vehicle
+	if vm.mode == VehicleMotion.Mode.DRIVE:
+		# Paket Q (H8): Bodenfahrzeuge auf den nächsten freien Platz (nicht in einen Stamm).
+		var spot: Vector3 = free_spot(
+			id, local, Vector3(-sin(yaw), 0.0, -cos(yaw)), 1.5, null, true
+		)
+		local = Vector3(spot.x, local.y, spot.z)
 	vm.park(local.x, local.z, yaw)
 	if vm.mode != VehicleMotion.Mode.DRIVE and eye_height > ViewEnvelope.EYE_HEIGHT + 0.5:
 		vm.pos.y = vm.surface_at(local.x, local.z) + eye_height - ViewEnvelope.EYE_HEIGHT
@@ -287,18 +306,59 @@ func _deliver() -> void:
 	var v: DefsVehicles.VehicleDef = _defs().get_vehicle(id)
 	var test: VehicleMotion = VehicleMotion.new(v, world.rig.motion.ground)
 	var fwd: Vector3 = world.rig.forward()
-	var right: Vector3 = Vector3(-fwd.z, 0.0, fwd.x)
-	var best: Vector3 = world.rig.motion.pos + fwd * DELIVERY_DISTANCE
-	for off: Vector3 in [fwd, right, -right, -fwd, fwd * 1.6, right * 1.6, -right * 1.6]:
-		var c: Vector3 = world.rig.motion.pos + off * DELIVERY_DISTANCE
-		if test.can_land_at(c.x, c.z):
-			best = c
-			break
+	# Paket Q (H8): frei von Stämmen, Gebäuden, Maschinen und anderen Fahrzeugen, sonst stand
+	# das Fahrzeug mitten in einem Baum oder einer Maschine.
+	var best: Vector3 = free_spot(id, world.rig.motion.pos, fwd, DELIVERY_DISTANCE, test)
 	GameManager.submit(
 		GameCommand.place(id, world.origin.world_x(best), world.origin.world_z(best), world.rig.yaw)
 	)
 	world.fleet_view.sync(st, GameManager.local_player())
 	world.fleet_view.pulse(id)
+
+
+## Freier Platz (lokal) für das Fahrzeug [param id] nahe [param from] in Richtung [param fwd]
+## im Abstand [param dist] ([ParkSpot]); ohne freien Platz der Wunschpunkt. [param test]
+## (optional): Bodenprüfung ([method VehicleMotion.can_land_at]); [param try_from]: zuerst
+## [param from] selbst, und ohne freien Platz bleibt es dort (Einsteigen an Ort und Stelle).
+func free_spot(
+	id: String,
+	from: Vector3,
+	fwd: Vector3,
+	dist: float,
+	test: VehicleMotion = null,
+	try_from: bool = false
+) -> Vector3:
+	var radius: float = VehicleMotion.DRIVE_RADIUS
+	var node: Node3D = world.fleet_view.node_of(id)
+	if node != null:
+		radius = maxf(radius, minf((node.get_meta("length", 3.0) as float) * 0.42, 5.0))
+	var streamer: ForestStreamer = world.renderer.streamer
+	var origin: WorldOrigin = world.origin
+	var trunks_at: Callable = func(q: Vector2, r: float) -> PackedVector3Array:
+		var out: PackedVector3Array = PackedVector3Array()
+		var c: Vector3 = Vector3(q.x, 0.0, q.y)
+		for t: ForestCells.TreeInfo in world.renderer.cells.trees_in_radius(
+			origin.world_x(c), origin.world_z(c), r, streamer.is_standing
+		):
+			var l: Vector3 = streamer.local_of(t)
+			out.append(Vector3(l.x, l.z, t.trunk_radius()))
+		return out
+	var ground_ok: Callable = Callable()
+	if test != null:
+		ground_ok = func(q: Vector2) -> bool: return test.can_land_at(q.x, q.y)
+	var walls: PackedFloat32Array = world.walls_near(from, dist * 6.0 + radius)
+	var f2: Vector2 = Vector2(fwd.x, fwd.z)
+	var p: Vector2 = ParkSpot.find(
+		Vector2(from.x, from.z), f2, dist, radius, trunks_at, walls, ground_ok, try_from
+	)
+	if p.x == INF:
+		# Kein freier Platz: Einsteigen an Ort und Stelle bleibt an [param from], die Lieferung
+		# steht am Wunschpunkt vor dem Spieler.
+		if try_from:
+			return Vector3(from.x, 0.0, from.z)
+		var ahead: Vector3 = from + fwd * dist
+		return Vector3(ahead.x, 0.0, ahead.z)
+	return Vector3(p.x, 0.0, p.y)
 
 
 ## Dienstreise (T): "base" oder "office". Nicht im Flug; aus einem Bodenfahrzeug steigt der
@@ -389,26 +449,47 @@ func use_tool() -> bool:
 	return _use_tool_on(vm, r[0], r[1].normalized())
 
 
+## Zusätzliche Strahl-Länge, weil die Verfolgerkamera hinter dem Fahrzeug steht (m).
+func aim_extra() -> float:
+	return world.rig.chase.distance + 2.0 if world.rig.chase_on else 0.0
+
+
 func _use_tool_on(vm: VehicleMotion, from: Vector3, dir: Vector3) -> bool:
 	var v: DefsVehicles.VehicleDef = vm.def
 	if v.tool == "grapple":
 		world.rig.swing_vehicle_tool()
-		var pick: ForestRenderer.Pick = world.renderer.pick(from, dir, v.tool_reach)
-		if pick.kind != ForestRenderer.PickKind.TREE:
+		var pick: ForestRenderer.Pick = world.renderer.pick(from, dir, v.tool_reach + aim_extra())
+		if (
+			pick.kind != ForestRenderer.PickKind.TREE
+			or not VehicleAim.in_reach(v.tool, v.tool_reach, vm.pos, 0.0, pick.point)
+		):
 			return world.strike_empty()
-		return world.strike_tree(pick.tree, from, pick.point, ToolSwing.Kind.HARVESTER)
+		return world.strike_tree(pick.tree, vm.pos, pick.point, ToolSwing.Kind.HARVESTER)
 	if v.tool == "hanging_saw":
 		if vm.height_agl() > v.tool_reach:
 			notice.emit("HINT_SAW_TOO_HIGH", "")
 			return false
 		return _strike_area(world.origin.world_x(vm.pos), world.origin.world_z(vm.pos), SAW_CIRCLE)
 	world.rig.swing_tool()
-	var d: float = ForestRenderer.ground_hit_distance(from, dir)
-	if d <= 0.0 or d > v.tool_reach + vm.height_agl():
+	var at: Vector3 = aim_ground(vm, from, dir)
+	if not VehicleAim.in_reach(v.tool, v.tool_reach, vm.pos, vm.height_agl(), at):
 		notice.emit("HINT_OUT_OF_RANGE", "")
 		return false
-	var at: Vector3 = from + dir * d
 	return _strike_area(world.origin.world_x(at), world.origin.world_z(at), AREA_SEARCH)
+
+
+## Treffpunkt des Strahls am Boden (Gelände bzw. Wasser; weit weg die gekrümmte Bodenfläche);
+## NAN, wenn er den Boden nicht trifft.
+func aim_ground(vm: VehicleMotion, from: Vector3, dir: Vector3) -> Vector3:
+	var reach: float = vm.def.tool_reach + vm.height_agl() + aim_extra()
+	var d: float = VehicleAim.ray_surface_hit(
+		from, dir, minf(reach, TERRAIN_AIM_RANGE), vm.surface_at
+	)
+	if d < 0.0:
+		d = ForestRenderer.ground_hit_distance(from, dir)
+	if d < 0.0:
+		return Vector3(NAN, NAN, NAN)
+	return from + dir * d
 
 
 ## Schlag auf den stehenden Baum nächst (wx, wz) im Umkreis [param search] (Schneise ab
@@ -474,9 +555,67 @@ func _process(delta: float) -> void:
 	_process_blade(delta)
 	var vm: VehicleMotion = world.rig.vehicle
 	if vm != null:
-		AudioManager.set_engine(AudioCues.engine_for(world.rig.vehicle_id), vm.throttle)
+		AudioManager.set_engine(
+			AudioCues.engine_for(world.rig.vehicle_id),
+			vm.gas,
+			vm.throttle,
+			vm.ground_speed(),
+			vm.is_landed()
+		)
 	else:
 		AudioManager.set_engine("", 0.0)
+	update_marker()
+
+
+## Zielmarke des Fahrzeug-Werkzeugs (nur Verfolgersicht, nur mit gekauftem Werkzeug).
+func update_marker() -> void:
+	var vm: VehicleMotion = world.rig.vehicle
+	var st: GameState = _state()
+	var m: VehicleAim.Marker = VehicleAim.Marker.new()
+	if (
+		vm != null
+		and st != null
+		and world.rig.chase_on
+		and world.input_enabled
+		and Fleet.has_tool(st, vm.def)
+	):
+		var r: Array[Vector3] = world.rig.ray(world.rig.aim_screen_position())
+		var from: Vector3 = r[0]
+		var dir: Vector3 = r[1].normalized()
+		var hit: Vector3 = Vector3(NAN, NAN, NAN)
+		if vm.def.tool == "grapple":
+			var pick: ForestRenderer.Pick = world.renderer.pick(
+				from, dir, vm.def.tool_reach + aim_extra()
+			)
+			if pick.kind == ForestRenderer.PickKind.TREE:
+				hit = Vector3(pick.point.x, vm.surface_at(pick.point.x, pick.point.z), pick.point.z)
+			else:
+				hit = aim_ground(vm, from, dir)
+		elif vm.def.tool == "drop" or vm.def.tool == "laser":
+			hit = aim_ground(vm, from, dir)
+		var cam_d: float = from.distance_to(hit) if not is_nan(hit.x) else 0.0
+		m = VehicleAim.marker(
+			vm.def.tool,
+			vm.def.tool_reach,
+			vm.pos,
+			vm.heading,
+			vm.height_agl(),
+			hit,
+			vm.surface_at(vm.pos.x, vm.pos.z),
+			cam_d
+		)
+	marker.show_marker(m, vm.heading if vm != null else 0.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if world == null or not world.input_enabled or not world.rig.in_vehicle():
+		return
+	if InputMap.has_action(ACTION_HORN) and event.is_action_pressed(ACTION_HORN, false, true):
+		AudioManager.horn()
+		get_viewport().set_input_as_handled()
+	elif InputMap.has_action(ACTION_VIEW) and event.is_action_pressed(ACTION_VIEW, false, true):
+		world.rig.toggle_view()
+		get_viewport().set_input_as_handled()
 
 
 ## Steuerungsart für die Hinweiszeile: "walk", "parachute", "drive", "hover" oder "wing".

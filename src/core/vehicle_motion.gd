@@ -54,6 +54,8 @@ const WING_LOOKAHEAD_S: float = 4.0
 const WING_AUTOPILOT_TURN: float = 0.18
 ## Abstand der Hang-Prüfung (m).
 const SLOPE_EPS: float = 0.8
+## Lenkeinschlag folgt der Eingabe (je Sekunde).
+const STEER_RATE: float = 4.0
 
 var def: DefsVehicles.VehicleDef
 var mode: Mode = Mode.DRIVE
@@ -72,6 +74,14 @@ var takeoff_left: float = 0.0
 var blocked: bool = false
 ## Leistung 0..1 (Motorton).
 var throttle: float = 0.0
+## Gaspedal bzw. Schubhebel 0..1 des letzten Bildes (Motorton, Playtest-Runde 2 Paket A).
+var gas: float = 0.0
+## Lenkeinschlag −1 (links) … +1 (rechts), geglättet (Räder und Lenkrad im Modell).
+var steer: float = 0.0
+## Drehrate des Kurses (rad/s, positiv = links) und Steigrate (m/s) des letzten Bildes
+## (Schräglage und Nicken des Modells in der Verfolgersicht).
+var turn_rate: float = 0.0
+var climb_rate: float = 0.0
 
 
 ## Eingabe eines Bildes.
@@ -118,6 +128,10 @@ func park(x: float, z: float, p_heading: float) -> void:
 	takeoff_left = 0.0
 	blocked = false
 	throttle = 0.0
+	gas = 0.0
+	steer = 0.0
+	turn_rate = 0.0
+	climb_rate = 0.0
 
 
 ## Startautomatik der Flügler (beim Einsteigen am Flugfeld).
@@ -131,7 +145,7 @@ func start_takeoff() -> void:
 
 ## Oberfläche an (x, z): Gelände, über Wasser der Wasserspiegel.
 func surface_at(x: float, z: float) -> float:
-	return maxf(ground.height(x, z), ground.water_level())
+	return maxf(ground.height(x, z), ground.water_at(x, z))
 
 
 ## Höhe der Sitzfläche über der Oberfläche (m).
@@ -177,42 +191,59 @@ func can_exit() -> bool:
 
 ## Schweber dürfen hier landen (flach, trocken).
 func can_land_at(x: float, z: float) -> bool:
-	if ground.water_level() - ground.height(x, z) > 0.05:
+	if ground.water_at(x, z) - ground.height(x, z) > 0.05:
 		return false
 	return _slope_deg(x, z) <= HOVER_LAND_SLOPE_DEG
 
 
-## Ein Bild weiterrechnen. [param obstacles]: Stämme als Vector3(x, z, Radius) (nur drive).
-func step(intent: Intent, dt: float, obstacles: PackedVector3Array = PackedVector3Array()) -> void:
+## Ein Bild weiterrechnen. [param obstacles]: Stämme als Vector3(x, z, Radius) (nur drive);
+## [param walls]: Gebäude und geparkte Fahrzeuge als Rechtecke ([WallBoxes], nur drive).
+func step(
+	intent: Intent,
+	dt: float,
+	obstacles: PackedVector3Array = PackedVector3Array(),
+	walls: PackedFloat32Array = PackedFloat32Array()
+) -> void:
 	if dt <= 0.0:
 		return
 	var n: int = clampi(ceili(dt / SUBSTEP - 1e-6), 1, MAX_STEPS)
 	var h: float = dt / float(n)
 	blocked = false
+	var h0: float = heading
+	var y0: float = pos.y
 	for _i: int in n:
 		match mode:
 			Mode.DRIVE:
 				_drive(intent, h)
 				_collide(obstacles)
+				if not walls.is_empty():
+					_collide_walls(walls)
 			Mode.HOVER:
 				_hover(intent, h)
 			Mode.WING:
 				_wing(intent, h)
+	turn_rate = wrapf(heading - h0, -PI, PI) / dt
+	climb_rate = (pos.y - y0) / dt
 
 
 func _drive(intent: Intent, h: float) -> void:
 	var vm: float = v_max()
 	var cmd: float = 0.0 if intent.autopilot else clampf(intent.move.y, -1.0, 1.0)
+	gas = 0.0
 	if intent.brake or intent.autopilot:
 		speed = move_toward(speed, 0.0, DRIVE_BRAKE * h)
 	elif cmd != 0.0:
 		var target: float = cmd * vm * (1.0 if cmd > 0.0 else DRIVE_REVERSE)
 		var against: bool = signf(target) != signf(speed) and absf(speed) > 0.5
 		speed = move_toward(speed, target, (DRIVE_BRAKE if against else DRIVE_ACCEL) * h)
+		gas = 0.0 if against else absf(cmd)
 	else:
 		speed = move_toward(speed, 0.0, DRIVE_DRAG * h)
-	var steer: float = 0.0 if intent.autopilot else clampf(intent.move.x, -1.0, 1.0)
-	heading = wrapf(heading - steer * DRIVE_TURN_RATE * clampf(speed / 4.0, -1.0, 1.0) * h, -PI, PI)
+	var steer_in: float = 0.0 if intent.autopilot else clampf(intent.move.x, -1.0, 1.0)
+	steer = move_toward(steer, steer_in, STEER_RATE * h)
+	heading = wrapf(
+		heading - steer_in * DRIVE_TURN_RATE * clampf(speed / 4.0, -1.0, 1.0) * h, -PI, PI
+	)
 	throttle = clampf(absf(speed) / maxf(vm, 1e-3), 0.0, 1.0)
 	var nx: float = pos.x + forward().x * speed * h
 	var nz: float = pos.z + forward().z * speed * h
@@ -228,7 +259,7 @@ func _drive(intent: Intent, h: float) -> void:
 ## Befahrbar: nicht zu tief im Wasser, nicht steiler als erlaubt (steht das Fahrzeug schon
 ## an einem steilen Fleck, darf es auf flacheren Boden weiter).
 func _drivable(x: float, z: float) -> bool:
-	if ground.water_level() - ground.height(x, z) > DRIVE_MAX_DEPTH:
+	if ground.water_at(x, z) - ground.height(x, z) > DRIVE_MAX_DEPTH:
 		return false
 	if ground.is_flat():
 		return true
@@ -270,12 +301,17 @@ func _hover(intent: Intent, h: float) -> void:
 	throttle = clampf(0.35 + 0.65 * vel.length() / maxf(vm, 1e-3), 0.0, 1.0)
 	if is_landed() and vel.length() < 0.5:
 		throttle = 0.25
+	gas = 0.0
+	if not intent.autopilot:
+		gas = clampf(intent.move.length() + absf(intent.vertical), 0.0, 1.0)
+	gas = maxf(gas, throttle * 0.6)
 
 
 func _wing(intent: Intent, h: float) -> void:
 	if not airborne:
 		speed = 0.0
 		throttle = 0.15
+		gas = 0.0
 		return
 	var agl: float = maxf(height_agl(), 0.0)
 	var vm: float = Fleet.v_max(def, agl)
@@ -288,6 +324,7 @@ func _wing(intent: Intent, h: float) -> void:
 		pos.y = move_toward(pos.y, goal, (WING_MIN_AGL + 40.0) / WING_TAKEOFF_S * h)
 		pos += forward() * speed * h
 		throttle = 1.0
+		gas = 1.0
 		return
 	var boost: float = WING_BOOST if intent.boost else 1.0
 	var vmin: float = WING_MIN_SPEED_FRAC * vm
@@ -317,6 +354,26 @@ func _wing(intent: Intent, h: float) -> void:
 		pos.y = maxf(pos.y, surf + SEAT_HEIGHT + WING_MIN_AGL * 0.5)
 	pos.y = minf(pos.y, surf + SEAT_HEIGHT + def.ceiling)
 	throttle = clampf(speed / maxf(vm, 1e-3), 0.0, 1.0)
+	gas = throttle
+	if not intent.autopilot and intent.move.y > 0.0:
+		gas = 1.0
+
+
+## Schiebt das Bodenfahrzeug aus allen Wand-Rechtecken ([WallBoxes]); Anstoßen bremst.
+func _collide_walls(walls: PackedFloat32Array) -> void:
+	var moved: bool = false
+	for i: int in WallBoxes.count(walls):
+		var push: Vector2 = WallBoxes.push_one(walls, i, Vector2(pos.x, pos.z), DRIVE_RADIUS)
+		if push == Vector2.ZERO:
+			continue
+		moved = true
+		pos.x += push.x
+		pos.z += push.y
+		var f: Vector3 = forward() * speed
+		if f.x * push.x + f.z * push.y < 0.0:
+			speed *= DRIVE_BONK
+	if moved:
+		pos.y = ground.height(pos.x, pos.z) + SEAT_HEIGHT
 
 
 ## Schiebt das Bodenfahrzeug aus allen Stamm-Kreisen; Anstoßen bremst.

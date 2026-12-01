@@ -3,7 +3,7 @@ extends RefCounted
 ## Fall-Welle der Einzelbäume (M5.5 Teil 4, Konzept 5.3) für den [ForestStreamer]: setzt je
 ## MultiMesh die Shader-Werte ([method FallWave.params], [method AssetMeshes.apply_fall]),
 ## solange darin ein Baum fällt, und setzt sie danach einmal zurück. Kein Zustand außer dem
-## Merker [member ForestStreamer.ChunkView.wave_on] je Chunk.
+## Merker [member ForestChunkView.wave_on] je Chunk.
 
 
 ## Alle geladenen Chunks [param views] und Nah-MultiMeshes ([param near_ranks]: MultiMesh ->
@@ -15,7 +15,7 @@ static func update(
 	f_disp: float
 ) -> void:
 	var w: float = s.fall_window
-	for view: ForestStreamer.ChunkView in views:
+	for view: ForestChunkView in views:
 		var on: bool = false
 		if w > 0.0:
 			for fr: PackedFloat64Array in view.far_ranks:
@@ -42,7 +42,7 @@ static func apply(
 
 
 ## Welle eines Chunks abschalten (Entladen).
-static func reset(view: ForestStreamer.ChunkView) -> void:
+static func reset(view: ForestChunkView) -> void:
 	for mmi: MultiMeshInstance3D in view.mids:
 		AssetMeshes.apply_fall(mmi, Vector4.ZERO)
 	for mmi: MultiMeshInstance3D in view.fars:

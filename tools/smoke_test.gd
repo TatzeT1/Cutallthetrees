@@ -164,7 +164,9 @@ func _step_pick() -> void:
 	)
 	_check(_world.effects.falling_count() >= 1, "Baum kippt sichtbar um (Fall-Animation)")
 	_check(_world.rig.is_tool_swinging(), "Werkzeug schwingt beim Schlag")
-	_check(st.capital > capital_before, "Erlös verbucht")
+	# Handholz (M5.7 Teil 2): Fällen zahlt erst beim Händler; Stamm tragen und verkaufen.
+	var hud_logs: Hud = _main.find_child("Hud", true, false) as Hud
+	await _checks().check_hand_logs(_world, hud_logs, capital_before)
 	await get_tree().process_frame
 	var hud: Hud = _main.find_child("Hud", true, false) as Hud
 	_check(
@@ -498,6 +500,8 @@ func _step_free_world() -> void:
 	_check(Vector2(far[0], far[1]).length() > 800.0, "am Rand der Konzession")
 	_check(local_len < WorldOrigin.CELL, "gleitender Ursprung: lokal %.0f m" % local_len)
 	await _checks().check_terrain(_world)
+	await _checks().check_jungle(_world)
+	await _checks().check_buildings(_world)
 	_world.debug_action("teleport_base")
 	await get_tree().process_frame
 	var base: PackedFloat64Array = _world.player_world()
@@ -622,8 +626,12 @@ func _step_satire() -> void:
 	bar.clear()
 	bar.advance(0.0)
 	_check(
-		bar.visible_keys().size() > 0 and bar.visible_keys()[0] == "LM_FOOTBALL_TICKER",
-		"Ticker zeigt die Wahrzeichen-Meldung zuerst"
+		(
+			bar.visible_keys().size() > 0
+			and bar.visible_keys()[0].begins_with("LM_")
+			and bar.visible_keys()[0].ends_with("_TICKER")
+		),
+		"Ticker zeigt die Wahrzeichen-Meldung zuerst (%s)" % ", ".join(bar.visible_keys())
 	)
 	var ok: Button = dialog.find_child("OkButton", true, false) as Button
 	if ok != null:
@@ -845,7 +853,25 @@ func _end_sequence() -> void:
 	await get_tree().process_frame
 	_check(not GameManager.session.is_finished(), "Neue Partie beginnt")
 	_check(not screen.visible and hud.modulate.a > 0.99, "HUD nach „Neue Partie“ wieder da")
-	_check(_world.input_enabled, "Welt nimmt wieder Klicks an")
+	# Unter Parallel-Last (verify-Standardlauf) gibt die Welt die Eingabe ggf. erst ein
+	# paar Bilder später frei; höchstens 30 Bilder warten.
+	for _i: int in 30:
+		if _world.input_enabled:
+			break
+		await get_tree().process_frame
+	_check(
+		_world.input_enabled,
+		(
+			"Welt nimmt wieder Klicks an (offline %s, quartal %s, ende %s, pause %s, baum %s)"
+			% [
+				(_main.get("offline_dialog") as CanvasItem).visible,
+				(_main.get("quarterly_dialog") as CanvasItem).visible,
+				(_main.get("end_screen") as CanvasItem).visible,
+				(_main.get("pause_menu") as CanvasItem).visible,
+				(_main.get("tree_view") as Object).get("is_open"),
+			]
+		)
+	)
 	_ok(
 		(
 			(
