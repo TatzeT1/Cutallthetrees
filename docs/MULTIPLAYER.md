@@ -173,7 +173,7 @@ Der Spielstand hat einen Block `players` (Schlüssel = Spieler-ID) und das Feld 
 "sim": {"tick": 184220, "rng_state": "9f3c…", "rng_seed": "0000…"}
 ```
 
-- Handholz (M5.7 Teil 2): `logs` ist die Trage, `truck` die Pritsche des eigenen Pick-ups, jeweils als Liste von Stamm-Codes (Klasse + 256 × bezahlt, im Beispiel zwei unbezahlte Stämme der Klasse 1 und ein bezahlter der Klasse 2); liegende Stämme stehen im geteilten Block `hand_logs` (`docs/HOLZWIRTSCHAFT.md` Abschnitt 9.3).
+- Handholz (M5.7 Teil 2): `logs` ist die Trage, `truck` die Pritsche des eigenen Pick-ups, jeweils als Liste von Stamm-Codes (Klasse + 256 × bezahlt, im Beispiel zwei unbezahlte Stämme der Klasse 1 und ein bezahlter der Klasse 2); liegende Stämme stehen im geteilten Block `hand_logs` (`docs/archiv/HOLZWIRTSCHAFT_F2.md` Abschnitt 9.3).
 - Die Migration hebt den heutigen Block `player` in `players[<eigene ID>]` und `fleet.parked` in `vehicles`. Sie wird mit der nächsten ohnehin fälligen Versionsanhebung zusammengelegt (Slots aus FREIE_WELT 0c.6 bzw. Holzwirtschaft „vN+1“), damit es nur eine Migration gibt.
 - Aufwand jetzt: Teil von R3 und R5 (zusammen eine halbe bis ganze Session einschließlich Checkpoints). Umbau später: gleiche Arbeit, aber mit mehr Feldern und mehr ausgelieferten Spielständen.
 
