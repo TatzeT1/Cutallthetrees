@@ -43,6 +43,9 @@ var pitch: float = deg_to_rad(-4.0)
 var motion: PlayerMotion = PlayerMotion.new()
 ## false: keine Bewegung und kein Umsehen (Dialoge, Menüs, Endsequenz).
 var controls_enabled: bool = true
+## true: der Spieler steht an einem Gym-Gerät (M5.10 Teil B4): keine Bewegung, kein Blick; die
+## Kamera der Übung ersetzt die Ego-Kamera ([GymControl]).
+var station_lock: bool = false
 ## true: Das Werkzeug bleibt in seiner Pose stehen (Screenshots).
 var freeze_tool: bool = false
 ## Liefert Stamm-Hindernisse: func(center: Vector3, radius: float) -> PackedVector3Array.
@@ -318,7 +321,7 @@ func read_intent() -> PlayerMotion.Intent:
 
 func _process(delta: float) -> void:
 	_sync_orbit()
-	if controls_enabled:
+	if controls_enabled and not station_lock:
 		move(read_intent(), delta)
 	elif vehicle != null:
 		_drive_vehicle(PlayerMotion.Intent.new(), delta, true)
@@ -327,7 +330,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not controls_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if not controls_enabled or station_lock or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	var mb: InputEventMouseButton = event as InputEventMouseButton
 	if mb != null and chase_on:

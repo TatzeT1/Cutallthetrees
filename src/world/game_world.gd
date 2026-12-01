@@ -99,6 +99,8 @@ var logs: HandLogView = null
 var factory: FactoryView = null
 ## Interaktion per Blick und Taste, Handholz-Automatik (Playtest-Runde 2, Paket A).
 var interact: InteractControl = null
+## Training an den Gym-Geräten (M5.10 Teil B4).
+var gym: GymControl = null
 ## false: keine Handholz-Automatik (Screenshots stellen Zustände fest ein).
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
@@ -188,6 +190,10 @@ func _ready() -> void:
 	interact = InteractControl.new()
 	add_child(interact)
 	interact.setup(self)
+	gym = GymControl.new()
+	add_child(gym)
+	gym.setup(self)
+	gym.notice.connect(func(key: String) -> void: interact.notice.emit(key))
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)
@@ -467,7 +473,7 @@ func inspector_in_reach() -> bool:
 ## Ein Schlag mit dem Werkzeug auf das Ziel im Fadenkreuz. true, wenn etwas gefällt bzw.
 ## der Umweltprüfer bestochen wurde (oder im Finale übertaktet).
 func use_tool() -> bool:
-	if not GameManager.is_running() or GameManager.session.is_finished():
+	if not GameManager.is_running() or GameManager.session.is_finished() or rig.station_lock:
 		return false
 	_last_strike_ms = Time.get_ticks_msec()
 	if rig.in_vehicle():
@@ -759,7 +765,7 @@ func _process(delta: float) -> void:
 
 
 func _process_hold(delta: float) -> void:
-	if not _holding or not input_enabled:
+	if not _holding or not input_enabled or rig.station_lock:
 		_hold_acc = 0.0
 		return
 	_hold_acc += delta
@@ -808,7 +814,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not mb.pressed:
 		_holding = false
 		return
-	if not input_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if not input_enabled or rig.station_lock or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	_holding = true
 	_hold_acc = 0.0

@@ -286,6 +286,20 @@ SUITE_STAGES=(
   "werk_kraftwerk_rauch|--felled=3e6 --bought=p1:3 --werk=plant"
   "werk_rampen_lkw|--felled=3e6 --bought=p1:3 --werk=docks"
   "werk_300m|--felled=1.2e10 --bought=p1:3 --werk=far"
+  # M5.10 Teil B4 (Gym und Charakter-Pfad): Halle außen, Tür, innen, Schnitt von oben, jedes der
+  # sechs Geräte in Benutzung (Kamera camera_use, Satz-Anzeige, XP-Leisten), ohne Abo, Pfad.
+  "gym_aussen|--felled=0 --hand=gym:outside"
+  "gym_tuer|--felled=0 --hand=gym:door"
+  "gym_innen|--felled=0 --hand=gym:inside"
+  "gym_schnitt|--felled=0 --hand=gym:cutaway"
+  "gym_hantelbank|--felled=0 --hand=gym:use:bench"
+  "gym_kurzhanteln|--felled=0 --hand=gym:use:dumbbells"
+  "gym_laufband|--felled=0 --hand=gym:use:treadmill"
+  "gym_klimmzug|--felled=0 --hand=gym:use:pullup"
+  "gym_boxsack|--felled=0 --hand=gym:use:punching_bag"
+  "gym_hackstumpf|--felled=0 --hand=gym:use:chop_stump"
+  "gym_ohne_abo|--felled=0 --hand=gym:pass"
+  "charakter_pfad|--checkpoint=p5 --tree=hover:skill_chop --pose=0,0,1.7,0,-60"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).

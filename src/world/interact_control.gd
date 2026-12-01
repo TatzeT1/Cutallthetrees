@@ -97,6 +97,9 @@ func find_target() -> Interaction.Target:
 			cands.append(Interaction.Target.of(Interaction.Kind.INSPECTOR, t_ins))
 	_log_targets(from, dir, cands)
 	_trader_target(from, dir, cands)
+	var gt: Interaction.Target = world.gym.target_at(from, dir) if world.gym != null else null
+	if gt != null:
+		cands.append(gt)
 	var veh: Array = world.fleet_view.pick_vehicle(from, dir, Interaction.REACH_VEHICLE)
 	if not veh.is_empty():
 		var tv: Interaction.Target = Interaction.Target.of(
@@ -186,6 +189,10 @@ func _trader_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target
 ## Aufheben nimmt weitere), ohne Hinweis das nächste Fahrzeug in Reichweite. true, wenn etwas
 ## passiert ist.
 func press() -> bool:
+	# Am Gym-Gerät beendet E die Einheit (M5.10 Teil B4).
+	if world.gym != null and world.gym.using():
+		world.gym.stop(true)
+		return true
 	var on_foot: bool = not world.rig.in_vehicle() and not world.rig.motion.parachute
 	if not on_foot or not GameManager.is_running() or GameManager.session.is_finished():
 		return world.fleet.interact()
@@ -207,6 +214,9 @@ func press() -> bool:
 		Interaction.Action.SELL, Interaction.Action.LOAD_TRUCK:
 			world.report_body()
 			ok = GameManager.submit(Interaction.command(prompt, target)).ok
+			probe()
+		Interaction.Action.GYM_USE:
+			ok = world.gym.start(target.id)
 			probe()
 		Interaction.Action.CARRY_FULL:
 			notice.emit("INTERACT_HINT_FULL")

@@ -270,7 +270,7 @@ func check_buildings(world: GameWorld) -> void:
 	var back: PackedFloat64Array = world.player_world()
 	var back_yaw: float = world.rig.yaw
 	var n_models: int = InteriorLayout.shared().models.size()
-	_check.call(n_models == 12, "Interior-Manifest geladen (%d Modelle)" % n_models)
+	_check.call(n_models == 13, "Interior-Manifest und Gym-Halle geladen (%d Modelle)" % n_models)
 	# Die Gebäude des Basislagers stehen erst auf gerodeter Fläche: für die Prüfung zeigen.
 	world.fleet_view.buildings.update(1000.0, 0.0)
 	_check.call(ScreenshotInterior.setup("inside", "Admin", world), "in die Verwaltung gegangen")
