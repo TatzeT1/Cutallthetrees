@@ -377,7 +377,7 @@ func is_upgrade_available(state: GameState, upgrade_id: String) -> bool:
 		u != null
 		and not u.placeholder
 		and not state.has_upgrade(upgrade_id)
-		and (u.req == "" or state.has_upgrade(u.req))
+		and _req_done(state, u.req)
 		and _req_met(state, u.req_producer, u.req_count)
 	)
 
@@ -496,6 +496,16 @@ func forest_remaining_fraction(state: GameState) -> float:
 
 
 # --- intern ------------------------------------------------------------------------------
+
+
+## Vorgänger gekauft? Im Pfad Fabrik darf es auch eine Produktlinie (Veredelung) sein.
+func _req_done(state: GameState, req: String) -> bool:
+	if req == "" or state.has_upgrade(req):
+		return true
+	for i: int in range(1, mini(state.refinement_level + 1, defs.refinements.size())):
+		if defs.refinements[i].id == req:
+			return true
+	return false
 
 
 func _req_met(state: GameState, req_producer: String, req_count: int) -> bool:

@@ -56,7 +56,7 @@ func test_upgrade_requirements_are_reachable_counts() -> void:
 func test_upgrade_ids_follow_producer() -> void:
 	# Upgrades eines Produzenten heißen p<n>_…, damit Shop-Ausblick und Texte zusammenpassen.
 	for u: Defs.UpgradeDef in defs.upgrades:
-		if u.id.begins_with("p"):
+		if u.id.begins_with("p") and u.path != DefsProgress.PATH_FACTORY:
 			assert_true(
 				u.id.begins_with(u.req_producer + "_"), "%s hängt an %s" % [u.id, u.req_producer]
 			)

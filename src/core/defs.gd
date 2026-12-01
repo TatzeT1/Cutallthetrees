@@ -815,6 +815,8 @@ func _validate_upgrade(u: UpgradeDef, p: String, ids: Dictionary[String, String]
 				_err(ep + ".target", "unbekannter Produzent '%s'" % fx.target)
 			elif fx.type == EFFECT_SPAWN_MULT and tp.spawns_producer == "":
 				_err(ep + ".target", "'%s' erzeugt keine Einheiten" % fx.target)
+		elif fx.type == DefsProgress.FX_FACTORY_UNLOCK:
+			pass
 		elif fx.type in GLOBAL_EFFECTS or fx.type in DefsProgress.CHAR_EFFECTS:
 			if fx.target != "":
 				_err(ep + ".target", "Effekt '%s' hat kein Ziel" % fx.type)

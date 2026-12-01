@@ -176,6 +176,14 @@ func check_static() -> void:
 	_check_graph()
 
 
+## Ist [param id] eine Produktlinie (Veredelung ab Stufe 1)? Sie darf Vorgänger im Pfad Fabrik sein.
+func _is_line(id: String) -> bool:
+	for i: int in range(1, defs.refinements.size()):
+		if defs.refinements[i].id == id:
+			return true
+	return false
+
+
 ## G12: keine Weichen, keine pfadübergreifende Voraussetzung, kein `req_rank`, jeder Knoten über
 ## seine Vorgängerkette erreichbar; Shop-Reihen nur mit Vorgängern im Shop.
 func _check_graph() -> void:
@@ -187,6 +195,9 @@ func _check_graph() -> void:
 		var seen: Dictionary[String, bool] = {}
 		var cur: Defs.UpgradeDef = u
 		while cur != null and cur.req != "":
+			var line_req: bool = u.path == DefsProgress.PATH_FACTORY and _is_line(cur.req)
+			if line_req:
+				break
 			if seen.has(cur.id) or path_of.get(cur.req, "") != u.path:
 				bad.append(u.id)
 				break

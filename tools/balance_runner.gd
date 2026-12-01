@@ -298,7 +298,7 @@ func run() -> Result:
 		u.producer_id = defs.producers[i].id
 		result.unlocks.append(u)
 	for u: Defs.UpgradeDef in defs.upgrades:
-		if rng.randf() < profile.ignore_upgrade_prob:
+		if u.path != DefsProgress.PATH_FACTORY and rng.randf() < profile.ignore_upgrade_prob:
 			_ignored[u.id] = true
 	_mods = eco.modifiers(state)
 	if profile.session_s > 0.0:
@@ -683,7 +683,7 @@ func _wants_upgrade(u: Defs.UpgradeDef) -> bool:
 		return profile.buys_character
 	if u.path in [DefsProgress.PATH_WORKFORCE, DefsProgress.PATH_EFFICIENCY]:
 		return profile.buys_crews
-	return true
+	return u.path != DefsProgress.PATH_FACTORY
 
 
 func _make(kind: int, id: String, cost: float) -> Candidate:

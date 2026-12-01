@@ -64,6 +64,9 @@ func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
 		return "%d stämme" % defs.hand_logs.capacity(int(fx.value))
 	if fx.type == Defs.EFFECT_LOG_SERVICE:
 		return _pct((defs.hand_logs.hand_delivery_mult - 1.0) * 100.0)
+	# Fabrik-Pfad: Freischaltung ohne Zahl.
+	if fx.type == DefsProgress.FX_FACTORY_UNLOCK:
+		return ""
 	# Charakter-Fertigkeiten (M5.8): Zuschläge als Anzahl.
 	if fx.type == DefsProgress.FX_CARRY_ADD:
 		return "%d stämme" % roundi(fx.value)
@@ -105,7 +108,10 @@ func test_effect_numbers_in_descriptions_match_balance() -> void:
 		for fx: Defs.EffectDef in u.effects:
 			var token: String = _effect_token(fx, defs)
 			expected.append(token)
-			assert_true(text.contains(token), "%s: „%s“ fehlt im Text: %s" % [u.id, token, text])
+			assert_true(
+				token == "" or text.contains(token),
+				"%s: „%s“ fehlt im Text: %s" % [u.id, token, text]
+			)
 		for m: RegExMatch in re.search_all(text):
 			var found: String = m.get_string(1) + " %"
 			assert_true(found in expected, "%s: „%s“ passt zu keinem Effekt" % [u.id, found])

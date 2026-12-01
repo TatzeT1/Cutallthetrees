@@ -13,7 +13,10 @@ extends RefCounted
 ##   Produzenten (Köhlerei, Lobby, Fabrik) als Abzweige.
 ## - Logistik, Forst, Charakter: Ketten über `req` (Rang r setzt r−1 voraus) als Rang-Knoten,
 ##   einzelne Knoten ohne Kette als kleine Knoten; Platzhalter (B1) sind sichtbar, nicht kaufbar.
-## - Fabrik: die Produktlinien (frühere Veredelung) als Kette (Brennholz von Anfang an).
+## - Fabrik (M5.9 Teil 3, `docs/HOLZWIRTSCHAFT.md` 8): 34 Knoten, die neun Produktlinien (frühere
+##   Veredelung, Brennholz ist die Startstufe ohne Knoten) als Hauptkette, alle übrigen Knoten
+##   (Upgrades mit `path: "factory"` und dem Effekt `factory_unlock`) als Abzweige an ihrem
+##   Vorgänger (`req`, auch Abzweige von Abzweigen); Gate = Vorgänger + Geld.
 ## Werkzeuge, Ausrüstung und Fahrzeuge stehen beim Händler ([ShopCatalog]).
 ##
 ## Freischalten (FORTSCHRITT 2): Vorgänger + Preis, keine Weichen, kein Gate über die
@@ -60,6 +63,36 @@ const RANK_SUFFIX: String = "_rank"
 const RANK_PATTERN: String = "^%s_m\\d+$"
 ## Rang-Ketten der übrigen Pfade: `<name>_<zahl>` (Knoten-ID ohne Zahl).
 const CHAIN_PATTERN: String = "^(.+)_\\d+$"
+## Rang-Ketten im Pfad Fabrik: einstellige Zahl (`diesel_1` … `diesel_3`); `shift_150` ist keine.
+const FACTORY_CHAIN_PATTERN: String = "^(.+)_[1-9]$"
+## Platzhalter-Icons der Fabrik-Knoten aus `assets/ui/skill_icons`, bis eigene Icons vorliegen.
+const FACTORY_ICON_FALLBACK: Dictionary[String, String] = {
+	"trucks": "path_fleet",
+	"foundations": "scale_alt",
+	"belt_mk2": "speed",
+	"belt_mk3": "speed",
+	"belt_mk4": "speed",
+	"splitter_overflow": "cycle",
+	"sorter": "cycle",
+	"diesel": "rank_up",
+	"blueprints": "briefcase_alt",
+	"board": "p8_factory",
+	"shift_150": "stopwatch",
+	"shift_200": "stopwatch",
+	"shift_250": "stopwatch",
+	"storage_l": "briefcase_alt",
+	"charcoal": "p5_charcoal",
+	"chipper": "path_tools",
+	"power_node": "upgrade_up",
+	"briquettes": "p5_charcoal",
+	"harbor": "path_fleet",
+	"floors": "growth",
+	"pyrolysis": "efficiency",
+	"fake_solar": "income",
+	"rail": "path_fleet",
+	"pyrogas": "efficiency",
+	"megablock": "p8_factory",
+}
 
 ## Empfehlung: angenommene Klicks pro Sekunde für den Wert eines Werkzeugs.
 const ASSUMED_CLICKS_PER_S: float = 4.0
@@ -199,7 +232,7 @@ func _build() -> void:
 	_collect_efficiency(lanes[PATH_EFFICIENCY], branches)
 	for p: String in [PATH_LOGISTICS, PATH_FORESTRY, PATH_CHARACTER]:
 		_collect_chains(p, lanes[p])
-	_collect_factory(lanes[PATH_FACTORY])
+	_collect_factory(lanes[PATH_FACTORY], branches)
 	for p: String in PATHS:
 		var mains: Array = lanes[p]
 		mains.sort_custom(_main_before)
@@ -208,12 +241,18 @@ func _build() -> void:
 			m.parent_id = prev
 			prev = m.id
 			_add(m)
-			var list: Array = branches.get(m.id, [])
-			list.sort_custom(_main_before)
-			for b: SkillNode in list:
-				b.parent_id = m.id
-				b.main = false
-				_add(b)
+			_add_branches(m.id, branches)
+
+
+## Hängt die Abzweige von [param anchor] samt ihren Abzweigen (Tiefensuche, Vorgänger zuerst) an.
+func _add_branches(anchor: String, branches: Dictionary[String, Array]) -> void:
+	var list: Array = branches.get(anchor, [])
+	list.sort_custom(_main_before)
+	for b: SkillNode in list:
+		b.parent_id = anchor
+		b.main = false
+		_add(b)
+		_add_branches(b.id, branches)
 
 
 func _add(n: SkillNode) -> void:
@@ -336,12 +375,36 @@ func _collect_chains(path: String, mains: Array) -> void:
 		mains.append(n)
 
 
-func _collect_factory(mains: Array) -> void:
-	for r: Defs.RefinementDef in defs.refinements:
+func _collect_factory(mains: Array, branches: Dictionary[String, Array]) -> void:
+	for i: int in range(1, defs.refinements.size()):
+		var r: Defs.RefinementDef = defs.refinements[i]
 		var n: SkillNode = _make(r.id, KIND_REFINEMENT, PATH_FACTORY, _tier_of_cost(r.cost), [r.id])
 		n.sort_cost = r.cost
 		n.icon_ids = ["ref_" + r.id, "path_refinement"]
 		mains.append(n)
+	var re: RegEx = RegEx.create_from_string(FACTORY_CHAIN_PATTERN)
+	var chains: Dictionary[String, SkillNode] = {}
+	var node_of: Dictionary[String, String] = {}
+	for u: Defs.UpgradeDef in defs.upgrades:
+		if u.path != PATH_FACTORY:
+			continue
+		var m: RegExMatch = re.search(u.id)
+		var chain: String = m.get_string(1) if m != null else ""
+		var tail: SkillNode = chains.get(chain, null) if chain != "" else null
+		if tail != null and tail.refs[tail.refs.size() - 1] == u.req:
+			tail.refs.append(u.id)
+			node_of[u.id] = tail.id
+			continue
+		var kind: String = KIND_RANK if chain != "" else KIND_UPGRADE
+		var id: String = chain if chain != "" and not has_node(chain) else u.id
+		var n: SkillNode = _make(id, kind, PATH_FACTORY, _tier_of_cost(u.cost), [u.id])
+		n.sort_cost = u.cost
+		n.icon_ids = [id, FACTORY_ICON_FALLBACK.get(id, ""), "path_factory"]
+		node_of[u.id] = id
+		if chain != "":
+			chains[chain] = n
+		var anchor: String = node_of.get(u.req, u.req)
+		_branch(branches, anchor, n)
 
 
 func _branch(branches: Dictionary[String, Array], anchor: String, n: SkillNode) -> void:
