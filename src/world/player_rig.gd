@@ -259,6 +259,8 @@ func is_flying() -> bool:
 ## Debug „Freiflug“ an/aus; beim Ausschalten fällt der Spieler zurück auf den Boden.
 func set_flying(on: bool) -> void:
 	motion.flying = on
+	if _tool != null:
+		set_tool_hidden(_tool_hidden)
 	if not on:
 		motion.on_ground = motion.pos.y <= motion.floor_at(motion.pos.x, motion.pos.z) + 1e-3
 		motion.vel = Vector3.ZERO
@@ -657,7 +659,7 @@ func set_tool_hidden(hidden: bool) -> void:
 
 
 func _tool_off() -> bool:
-	return _tool_hidden or tool_covered
+	return _tool_hidden or tool_covered or motion.flying
 
 
 ## Nach dem Aussteigen wieder das Werkzeug zu Fuß der aktuellen Klick-Stufe.

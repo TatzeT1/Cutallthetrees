@@ -422,7 +422,7 @@ BENCH_SCN_FOOT_CANOPY,"zu Fuß, Blick ins Kronendach","on foot, looking into the
 BENCH_SCN_FOOT_CLEARING,"zu Fuß, Lichtung zur Hälfte gerodet","on foot, clearing half done"
 BENCH_SCN_FOOT_NO_LOD,"zu Fuß, ohne LOD (Belastungstest)","on foot, no LOD (stress test)"
 BENCH_SCN_FOOT_FELLING,"zu Fuß, fallende Bäume, Späne und Tiere","on foot, falling trees, chips and animals"
-DEBUG_TITLE,Debug-Menü (F3),Debug menu (F3)
+DEBUG_TITLE,Debug-Menü (F4),Debug menu (F4)
 DEBUG_INFO,Partie: %s · Spielzeit %s · Stufe P%s · Maßstabsstufe %s,Game: %s · play time %s · tier P%s · scale stage %s
 DEBUG_SOURCE_SAVE,Spielstand,save game
 DEBUG_SOURCE_SLOT,Debug-Slot,debug slot
@@ -1004,3 +1004,4 @@ MERCHANT_REQ,Erst: %s,Requires: %s
 MERCHANT_STOCK,Bestand: %d von %d,In stock: %d of %d
 MERCHANT_RANK,Firmierung: %s,Registered as: %s
 MERCHANT_CHAR,Ausdauer %s/%s · Kraft %d · Ausdauer %d · Tempo %d,Stamina %s/%s · Strength %d · Endurance %d · Speed %d
+FPS_OVERLAY,%d FPS | %.1f ms | %d Draw Calls | %s Dreiecke,%d FPS | %.1f ms | %d draw calls | %s triangles

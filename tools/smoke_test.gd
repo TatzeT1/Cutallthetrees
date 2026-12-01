@@ -18,7 +18,7 @@ extends Node
 ## Ablauf: Hauptmenü -> Neues Spiel (eigene Spielstand-Plätze, nie die des Spielers) -> ca. 600
 ## Frames -> hingehen und einen Baum in Reichweite fällen -> P1 in der Wachstumsstrategie
 ## kaufen (Tab, Klick auf den Knoten, Q-Schnellkauf; M5.5 Teil 5) -> Ticks in Echtzeit ->
-## speichern -> laden (Spielerposition) -> Debug-Menü (F3,
+## speichern -> laden (Spielerposition) -> Debug-Menü (F4,
 ## Geld, Vorspulen, Maßstabsstufe, Checkpoint P3, zurück zum Spielstand) -> Telemetrie-CSV
 ## prüfen -> Durchlauf bis P4 über die echte Spiellogik ([PlaythroughBot]) -> Satire,
 ## Widerstände -> freie Welt (M5.5 Teil 1: Laufen, Springen, Schlag ins Leere, Teleport an
@@ -396,12 +396,12 @@ func _step_debug_menu() -> void:
 	if not _check(menu != null, "Debug-Menü vorhanden (Debug-Build)"):
 		return
 	var ev: InputEventKey = InputEventKey.new()
-	ev.physical_keycode = KEY_F3
-	ev.keycode = KEY_F3
+	ev.physical_keycode = KEY_F4
+	ev.keycode = KEY_F4
 	ev.pressed = true
 	get_viewport().push_input(ev)
 	await get_tree().process_frame
-	_check(menu.is_open(), "F3 öffnet das Debug-Menü")
+	_check(menu.is_open(), "F4 öffnet das Debug-Menü")
 	var st: GameState = GameManager.session.state
 	var cap: float = st.capital
 	menu.press("money")

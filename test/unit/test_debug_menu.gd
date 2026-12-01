@@ -1,5 +1,5 @@
 extends GutTest
-## Debug-Menü (M2 Teil D, scenes/ui/debug_menu.tscn): F3, Aktionen über den GameManager,
+## Debug-Menü (M2 Teil D, scenes/ui/debug_menu.tscn): F4, Aktionen über den GameManager,
 ## Checkpoint laden, Texte übersetzt, in Release-Builds nicht vorhanden.
 
 const SCENE: PackedScene = preload("res://scenes/ui/debug_menu.tscn")
@@ -31,12 +31,12 @@ func test_available_in_debug_build_and_closed_by_default() -> void:
 	assert_false(menu.is_open())
 
 
-func test_f3_toggles() -> void:
+func test_f4_toggles() -> void:
 	var ev: InputEventKey = InputEventKey.new()
-	ev.physical_keycode = KEY_F3
-	ev.keycode = KEY_F3
+	ev.physical_keycode = KEY_F4
+	ev.keycode = KEY_F4
 	ev.pressed = true
-	assert_true(ev.is_action_pressed("toggle_debug"), "F3 ist toggle_debug")
+	assert_true(ev.is_action_pressed("toggle_debug"), "F4 ist toggle_debug")
 	menu._unhandled_key_input(ev)
 	assert_true(menu.is_open())
 	menu._unhandled_key_input(ev)
@@ -93,7 +93,7 @@ func test_texts_are_translated() -> void:
 		assert_false(text.begins_with("DEBUG_"), "übersetzt: %s" % text)
 		assert_ne(text, "")
 	var title: Label = menu.find_children("*", "Label", true, false)[0] as Label
-	assert_eq(title.text, "Debug-Menü (F3)")
+	assert_eq(title.text, "Debug-Menü (F4)")
 
 
 func test_removed_in_release_build() -> void:

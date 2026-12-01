@@ -775,3 +775,13 @@ func test_settlement_is_built_and_treeless() -> void:
 	assert_almost_eq(
 		WallBoxes.support(world.floors_near(inside, 4.0), at, 0.2, 1.0), inside.y, 0.01, "Boden"
 	)
+
+
+## Paket P: Im Freiflug ist die Ego-Hand (Werkzeug) unsichtbar, beim Landen wieder da.
+func test_tool_hidden_while_flying() -> void:
+	var rig: PlayerRig = world.rig
+	assert_true(rig.held_tool().visible, "zu Fuß sichtbar")
+	rig.set_flying(true)
+	assert_false(rig.held_tool().visible, "im Freiflug unsichtbar")
+	rig.set_flying(false)
+	assert_true(rig.held_tool().visible, "nach dem Landen wieder sichtbar")
