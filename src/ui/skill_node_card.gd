@@ -113,15 +113,15 @@ static func level_text(n: SkillTree.SkillNode, s: SkillTree.Status, fmt: NumberF
 	match n.kind:
 		SkillTree.KIND_PRODUCER:
 			return TranslationServer.translate("TREE_CARD_OWNED") % fmt.integer(s.level)
-		SkillTree.KIND_RANK, SkillTree.KIND_TOOL:
+		SkillTree.KIND_RANK:
 			return TranslationServer.translate("TREE_CARD_RANK") % [s.level, s.max_level]
-		SkillTree.KIND_CHOICE_OPTION:
-			return TranslationServer.translate("TREE_CARD_CHOICE")
 	return ""
 
 
 ## Was ein Klick gerade tut (Übersetzungs-Key).
 static func action_key(s: SkillTree.Status, recommended: bool) -> String:
+	if s.placeholder and s.state != SkillTree.State.OWNED:
+		return "TREE_ACTION_PLACEHOLDER"
 	match s.state:
 		SkillTree.State.AFFORDABLE:
 			return "TREE_ACTION_BUY_RECOMMENDED" if recommended else "TREE_ACTION_BUY"
@@ -129,6 +129,4 @@ static func action_key(s: SkillTree.Status, recommended: bool) -> String:
 			return "TREE_ACTION_SAVE"
 		SkillTree.State.OWNED:
 			return "TREE_ACTION_OWNED"
-		SkillTree.State.CUT:
-			return "TREE_ACTION_CUT"
 	return "TREE_ACTION_LOCKED"

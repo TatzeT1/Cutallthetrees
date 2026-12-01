@@ -17,6 +17,8 @@ const MAX_QUEUE: int = 8
 
 ## Ticker-Meldung beim Umzug des Feldbüros.
 const OFFICE_TICKER_KEY: String = "TICKER_FIELD_OFFICE_MOVED"
+## Ticker-Meldung bei Erschöpfung (M5.8, `docs/FORTSCHRITT.md` 3.2).
+const EXHAUSTED_TICKER_KEY: String = "CHAR_EXHAUSTED"
 
 var _defs: Defs
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -125,10 +127,17 @@ func push_for_event(e: Dictionary) -> void:
 		GameEvent.PURCHASED:
 			# Werkzeug-Leiter (M5.6b): jede Stufe hat ihre eigene Meldung.
 			var what: String = GameEvent.text(e, "what")
-			if what.begins_with(ShopModel.KIND_TOOL + ":"):
-				var t: Defs.ToolDef = _tool(what.substr(ShopModel.KIND_TOOL.length() + 1))
+			if what.begins_with(DefsProgress.CAT_TOOL + ":"):
+				var t: Defs.ToolDef = _tool(what.substr(DefsProgress.CAT_TOOL.length() + 1))
 				if t != null and t.ticker_key != "":
 					push(t.ticker_key)
+		GameEvent.RANK:
+			var rk: String = GameEvent.text(e, "key")
+			if rk != "":
+				push(rk)
+		GameEvent.CHARACTER:
+			if GameEvent.text(e, "what") == "exhausted":
+				push(EXHAUSTED_TICKER_KEY)
 
 
 func _tool(id: String) -> Defs.ToolDef:

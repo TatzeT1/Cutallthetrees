@@ -273,10 +273,9 @@ func test_click_strength() -> void:
 	s.upgrades["click_x"] = true
 	assert_almost_eq(eco.click_trees(s), 2.0, EPS, "Klick x2")
 	s.bought["p1"] = 200
-	s.upgrades["click_pct"] = true
-	# Bäume/s: 0.5 * 200 * 6 (Meilensteine) = 600 ; 1.5 % davon = 9
+	# M5.8: Die Rate der Crews zählt nicht mehr zum Klick.
 	assert_almost_eq(eco.trees_per_second(s), 600.0, EPS)
-	assert_almost_eq(eco.click_trees(s), 11.0, EPS)
+	assert_almost_eq(eco.click_trees(s), 2.0, EPS)
 
 
 func test_click_applies_trees_and_money() -> void:
@@ -290,23 +289,24 @@ func test_click_applies_trees_and_money() -> void:
 	assert_eq(s.clicks, 1)
 
 
-func test_click_income_uses_producer_price_factors_and_cap() -> void:
-	# Werkzeug-Anteil zum vollen Preis, Raten-Anteil zum mittleren Preis der Produktion:
-	# p2 hat Preisfaktor 0,5, damit kann ein Klick diesen Faktor nicht umgehen.
+func test_click_formula_h_times_m_and_cap() -> void:
+	# M5.8 (`docs/FORTSCHRITT.md` 3.5): S = h · m · click_mult · N^γ, verkauft zum Preis pro
+	# Baum; die Rate der Crews zählt nicht mehr zum Klick (kein click_rate_pct).
 	s.refinement_level = 1
 	s.bought["p2"] = 10
-	s.upgrades["click_pct"] = true
 	var m: Economy.Modifiers = eco.modifiers(s)
-	var tool_part: float = eco.click_trees(s, m) - m.click_rate_pct * eco.trees_per_second(s, m)
-	var expected: float = (
-		tool_part * eco.price_per_tree(s, m) + m.click_rate_pct * eco.income_per_second(s, m)
-	)
-	assert_gt(m.click_rate_pct, 0.0)
-	assert_almost_eq(eco.click_income(s), expected, EPS)
-	assert_lt(eco.click_income(s), eco.click_trees(s) * eco.price_per_tree(s))
+	assert_almost_eq(eco.click_trees(s, m), 0.25, EPS, "Werkzeug k1, m = 1, N = 1")
+	assert_almost_eq(eco.click_trees(s, m, 2.0), 0.5, EPS, "Hieb-Multiplikator m")
+	assert_almost_eq(eco.click_trees(s, m, 2.0, 3.0), 6.0, EPS, "eigenes h (Fahrzeug)")
+	assert_almost_eq(eco.click_trees(s, m, -1.0), 0.0, EPS, "m nie negativ")
+	var expected: float = 0.5 * eco.price_per_tree(s, m)
+	assert_almost_eq(eco.click_income(s, m, 2.0), expected, EPS)
 	var before: float = s.capital
-	eco.click(s)
+	eco.click(s, m, true, 2.0)
 	assert_almost_eq(s.capital - before, expected, EPS)
+	before = s.capital
+	assert_almost_eq(eco.click(s, m, false, 2.0), 0.5, EPS, "unbezahlt fällt trotzdem")
+	assert_eq(s.capital, before, "unbezahlt: kein Geld (Handholz)")
 	# Am Waldrest gekappt: Geld nur anteilig zu den gefällten Bäumen.
 	var full: float = eco.click_trees(s)
 	s.felled += eco.remaining_trees(s) - full * 0.25
@@ -315,6 +315,18 @@ func test_click_income_uses_producer_price_factors_and_cap() -> void:
 	assert_almost_eq(eco.click(s), full * 0.25, 1e-6)
 	assert_almost_eq(s.capital - before, per_click * 0.25, 1e-6)
 	assert_eq(s.felled, defs.target_trees, "Spielende exakt")
+
+
+func test_stat_factor_uses_exponent() -> void:
+	var real: Defs = Defs.load_file()
+	var e: Economy = Economy.new(real)
+	var st: GameState = GameState.new_game(real)
+	assert_almost_eq(e.stat_factor(st), 1.0, EPS, "vor dem Knick N = 1")
+	st.felled = 1.0e9
+	var n: float = Concession.from_defs(real).factor(st.felled)
+	assert_gt(n, 1.0)
+	assert_almost_eq(e.stat_factor(st), pow(n, real.progress.stat_exponent), n * 1e-12)
+	assert_lt(e.stat_factor(st), n, "γ < 1: die Hand wächst langsamer als die Statistik")
 
 
 func test_click_many_equals_repeated_clicks() -> void:
@@ -369,37 +381,39 @@ func test_upgrade_too_expensive() -> void:
 	assert_false(s.has_upgrade("price"))
 
 
-func test_choice_locks_other_option() -> void:
+func test_former_choice_options_are_both_buyable() -> void:
+	# M5.8 (`docs/FORTSCHRITT.md` 4.2): keine Weichen mehr, beide Knoten kaufbar, keine Malusse.
 	s.capital = 1000.0
-	assert_false(eco.is_choice_available(s, "c1"), "braucht 3x p1")
-	s.bought["p1"] = 3
-	assert_true(eco.is_choice_available(s, "c1"))
-	assert_false(eco.buy_choice(s, "c1", "falsch"), "unbekannte Option")
-	assert_true(eco.buy_choice(s, "c1", "c1_a"))
-	assert_eq(s.capital, 900.0)
-	assert_eq(s.choices["c1"], "c1_a")
-	assert_true(eco.is_choice_option_locked(s, "c1", "c1_b"))
-	assert_false(eco.is_choice_option_locked(s, "c1", "c1_a"))
-	assert_false(eco.buy_choice(s, "c1", "c1_b"), "Wahl ist endgültig")
-	assert_false(eco.is_choice_available(s, "c1"))
-	assert_eq(s.capital, 900.0)
+	assert_false(eco.is_upgrade_available(s, "c1_a"), "hängt an P1")
+	s.bought["p1"] = 1
+	assert_true(eco.buy_upgrade(s, "c1_a"))
+	assert_true(eco.is_upgrade_available(s, "c1_b"), "die andere bleibt kaufbar")
+	assert_true(eco.buy_upgrade(s, "c1_b"))
+	assert_eq(s.capital, 800.0)
+	assert_almost_eq(eco.trees_per_second(s), 0.5 * 1.25, EPS, "Rate ×1,25")
+	assert_almost_eq(eco.price_per_tree(s), 1.25, EPS, "Preis ×1,25")
 
 
-func test_choice_effects_apply_both_ways() -> void:
-	s.bought["p1"] = 4
-	s.choices["c1"] = "c1_a"  # Rate x1.5, Preis x0.8
-	assert_almost_eq(eco.trees_per_second(s), 0.5 * 4 * 1.5, EPS)
-	assert_almost_eq(eco.price_per_tree(s), 0.8, EPS)
-	s.choices["c1"] = "c1_b"  # Preis x1.5, Rate x0.85
-	assert_almost_eq(eco.trees_per_second(s), 0.5 * 4 * 0.85, EPS)
-	assert_almost_eq(eco.price_per_tree(s), 1.5, EPS)
-
-
-func test_choice_too_expensive() -> void:
-	s.bought["p1"] = 3
-	s.capital = 99.0
-	assert_false(eco.buy_choice(s, "c1", "c1_a"))
-	assert_false(s.choices.has("c1"))
+func test_upgrade_predecessor_and_placeholder() -> void:
+	var d: Dictionary = Fixture.minimal_dict()
+	var ups: Array = d["upgrades"]
+	ups.append({"id": "sk1", "name_key": "UPG_SK1_NAME", "desc_key": "UPG_SK1_DESC", "cost": 1.0,
+		"path": "character", "effects": [{"type": "hit_mult", "value": 1.15}]})
+	ups.append({"id": "sk2", "name_key": "UPG_SK2_NAME", "desc_key": "UPG_SK2_DESC", "cost": 1.0,
+		"path": "character", "req": "sk1", "effects": [{"type": "hit_mult", "value": 1.15}]})
+	ups.append({"id": "ph", "name_key": "UPG_PH_NAME", "desc_key": "UPG_PH_DESC", "cost": 1.0,
+		"path": "forestry", "placeholder": true})
+	var dd: Defs = Defs.from_dict(d)
+	assert_true(dd.is_valid(), str(dd.errors))
+	var e: Economy = Economy.new(dd)
+	var st: GameState = GameState.new_game(dd)
+	st.capital = 10.0
+	assert_false(e.is_upgrade_available(st, "sk2"), "Vorgänger fehlt")
+	assert_false(e.buy_upgrade(st, "sk2"))
+	assert_true(e.buy_upgrade(st, "sk1"))
+	assert_true(e.buy_upgrade(st, "sk2"), "Rang 2 nach Rang 1")
+	assert_false(e.is_upgrade_available(st, "ph"), "Platzhalter nie kaufbar")
+	assert_almost_eq(st.capital, 8.0, EPS)
 
 
 func test_tools_progression() -> void:
@@ -488,4 +502,4 @@ func test_real_data_all_upgrades_multiply() -> void:
 	assert_almost_eq(m.producer_mult[0], 16.0, EPS, "P1: 4 x2")
 	assert_almost_eq(m.producer_mult[9], 8.0, EPS, "P10: 3 x2")
 	assert_lt(m.event_cost_mult, 1.0, "Lobby")
-	assert_almost_eq(m.click_rate_pct, 0.10, EPS, "10 Klick-Upgrades à 1 % (eines je Stufe)")
+	assert_almost_eq(m.click_mult, 1.0, EPS, "keine Klick-Upgrades mehr (Charakter statt Rate)")

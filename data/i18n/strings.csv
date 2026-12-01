@@ -647,7 +647,6 @@ HINT_VEHICLE_AT_AIRFIELD,%s steht am Flugfeld bereit.,%s is waiting at the airfi
 HINT_VEHICLE_DELIVERED,%s wird bereitgestellt.,%s is being delivered.
 HINT_VEHICLE_TOOL_AUTO,Das Räumschild arbeitet beim Fahren von selbst.,The blade works on its own while you drive.
 HINT_VEHICLE_NO_TOOL_AT_ALL,Dieses Fahrzeug dient ausschließlich der Repräsentation.,This vehicle serves representational purposes only.
-HINT_VEHICLE_NO_TOOL,Kein Fahrzeug-Werkzeug. Freigabe über „%s“.,No vehicle tool. Unlocked by “%s”.
 HINT_SAW_TOO_HIGH,Hängesäge nur unter 60 m Flughöhe.,Hanging saw only works below 60 m.
 HINT_OUT_OF_RANGE,Zielpunkt außer Reichweite.,Target out of range.
 HUD_HINT_VEHICLE_DRIVE,Maus: Kamera  ·  Mausrad: Abstand  ·  W/S: Gas/Bremse  ·  A/D: lenken  ·  Leertaste: Handbremse  ·  Linksklick: Werkzeug  ·  H: Hupe  ·  V: Cockpit/Verfolger  ·  E: aussteigen  ·  Esc: Menü,Mouse: camera  ·  Wheel: distance  ·  W/S: gas/brake  ·  A/D: steer  ·  Space: handbrake  ·  Left click: tool  ·  H: horn  ·  V: cockpit/chase view  ·  E: get out  ·  Esc: menu
@@ -698,12 +697,10 @@ TREE_TEASER_NAME,Nächster Geschäftsbereich,Next business unit
 TREE_CARD_COST,Kosten: %s,Cost: %s
 TREE_CARD_OWNED,Im Bestand: %s,Owned: %s
 TREE_CARD_RANK,Rang %d von %d,Rank %d of %d
-TREE_CARD_CHOICE,Weichenstellung – die Wahl ist endgültig,Strategic decision – the choice is final
 TREE_ACTION_BUY,Klick: beschaffen,Click: procure
 TREE_ACTION_BUY_RECOMMENDED,Klick oder Q: beschaffen (empfohlen),Click or Q: procure (recommended)
 TREE_ACTION_SAVE,Kapital reicht noch nicht. Rücklagen werden gebildet.,Not enough capital yet. Reserves are being built.
 TREE_ACTION_OWNED,Umgesetzt. Erfolg wird extern bestätigt.,Implemented. Success confirmed externally.
-TREE_ACTION_CUT,Nicht weiterverfolgt. Die Entscheidung war alternativlos.,Not pursued. There was no alternative.
 TREE_ACTION_LOCKED,Noch nicht freigegeben.,Not approved yet.
 TREE_HELP_BUY,beschaffen,procure
 TREE_HELP_PAN,verschieben,pan

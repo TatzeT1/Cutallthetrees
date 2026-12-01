@@ -21,7 +21,8 @@ func test_every_node_has_a_place_without_overlap() -> void:
 
 func test_lanes_and_columns() -> void:
 	var l: SkillTreeLayout = SkillTreeLayout.compute(tree)
-	assert_lt(l.lane_y[SkillTree.PATH_WORKFORCE], l.lane_y[SkillTree.PATH_REFINEMENT])
+	assert_lt(l.lane_y[SkillTree.PATH_WORKFORCE], l.lane_y[SkillTree.PATH_FACTORY])
+	assert_lt(l.lane_y[SkillTree.PATH_FACTORY], l.lane_y[SkillTree.PATH_CHARACTER])
 	for n: SkillTree.SkillNode in tree.nodes():
 		if n.main and n.kind != SkillTree.KIND_HQ:
 			var dy: float = absf(l.positions[n.id].y - l.lane_y[n.path])
@@ -31,7 +32,8 @@ func test_lanes_and_columns() -> void:
 	assert_almost_eq(l.positions["p3"].x, l.positions["tropical"].x, 0.01)
 	assert_lt(l.positions["p2"].x, l.positions["p3"].x, "Stufen von links nach rechts")
 	assert_almost_eq(l.tier_center(3).x, l.positions["p3"].x, SkillTreeLayout.COLUMN_STEP)
-	assert_true(l.sign_positions.has(SkillTree.PATH_FLEET))
+	for path: String in SkillTree.PATHS:
+		assert_true(l.sign_positions.has(path), "Schild für Pfad %s" % path)
 
 
 func test_branches_hang_off_their_node() -> void:
@@ -42,7 +44,6 @@ func test_branches_hang_off_their_node() -> void:
 	assert_lt(a.y, anchor.y, "obere Spur: Weiche nach oben")
 	assert_almost_eq(a.y, b.y, 0.01, "beide Optionen nebeneinander")
 	assert_almost_eq((a.x + b.x) * 0.5, anchor.x, 0.01)
-	assert_gt(l.positions["p5_click"].y, l.positions["helicopter"].y, "untere Spur: nach unten")
 
 
 func test_hit_and_portrait() -> void:
