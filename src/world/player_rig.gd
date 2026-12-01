@@ -60,6 +60,11 @@ var vehicle_frozen: bool = false
 ## Liefert Wände (Gebäude, Händlerstand, geparkte Fahrzeuge) als [WallBoxes]-Liste in lokalen
 ## Koordinaten: func(center: Vector3, radius: float) -> PackedFloat32Array (M5.7 Teil 2).
 var wall_source: Callable = Callable()
+## Zu Fuß (Paket W): Wände mit Innenwänden der begehbaren Gebäude und begehbare Flächen
+## ([WallBoxes]); gleiche Signatur wie [member wall_source]. Ungültig = [member wall_source]
+## bzw. keine Flächen.
+var body_wall_source: Callable = Callable()
+var floor_source: Callable = Callable()
 ## Getragene Stämme (Trage an der Kamera, Handkarren vor den Füßen; M5.7 Teil 2).
 var carry_view: CarryView = null
 ## Verfolgerkamera (Playtest-Runde 2, Paket A): Logik, gewünschte Sicht (true = Verfolger,
@@ -147,8 +152,18 @@ func camera() -> Camera3D:
 
 ## Setzt die Füße (lokal, x/z) und Blickrichtung (rad). Zu Fuß steht der Spieler auf dem Boden
 ## (bzw. schwimmt); im Freiflug bleibt die Höhe [param local_pos].y, mindestens Bodenhöhe.
+## Begehbare Flächen (Paket W): Der Spieler steht auf der höchsten Fläche, die höchstens
+## [constant InteriorLayout.PLINTH_MAX] über [param local_pos].y bzw. dem Gelände liegt (Hausboden,
+## Podest; y = Plattformhöhe stellt ihn auf den Turm, y = 0 unter den Turm).
 func place(local_pos: Vector3, p_yaw: float, p_pitch: float = deg_to_rad(-4.0)) -> void:
-	var floor_y: float = motion.floor_at(local_pos.x, local_pos.z)
+	motion.floors = PackedFloat32Array()
+	if floor_source.is_valid():
+		motion.floors = floor_source.call(local_pos, 2.0)
+	var reach: float = maxf(local_pos.y, motion.floor_at(local_pos.x, local_pos.z))
+	var floor_y: float = motion.support_at(
+		local_pos.x, local_pos.z, reach + InteriorLayout.PLINTH_MAX
+	)
+	motion.on_floor_surface = floor_y > motion.floor_at(local_pos.x, local_pos.z)
 	var y: float = maxf(local_pos.y, floor_y) if motion.flying else floor_y
 	motion.pos = Vector3(local_pos.x, y, local_pos.z)
 	motion.vel = Vector3.ZERO
@@ -270,9 +285,15 @@ func move(intent: PlayerMotion.Intent, delta: float) -> void:
 			motion.pos, OBSTACLE_RADIUS + motion.ground_speed() * delta
 		)
 	var walls: PackedFloat32Array = PackedFloat32Array()
-	if wall_source.is_valid() and not motion.flying:
-		walls = wall_source.call(motion.pos, OBSTACLE_RADIUS + motion.ground_speed() * delta)
-	motion.step(intent, delta, obstacles, walls)
+	var floors: PackedFloat32Array = PackedFloat32Array()
+	var reach: float = OBSTACLE_RADIUS + motion.ground_speed() * delta
+	if not motion.flying:
+		var src: Callable = body_wall_source if body_wall_source.is_valid() else wall_source
+		if src.is_valid():
+			walls = src.call(motion.pos, reach)
+		if floor_source.is_valid():
+			floors = floor_source.call(motion.pos, reach)
+	motion.step(intent, delta, obstacles, walls, floors)
 	carry_view.animate(motion.ground_speed())
 	position = motion.pos
 	_apply_view()

@@ -163,6 +163,7 @@ void vertex() {
 		VERTEX = vec3(0.0);
 	}
 #endif
+
 #ifdef PLANT
 	float pa = plant_c - INSTANCE_CUSTOM.a - plant_delay;
 	float page = max(pa - floor(pa / plant_pass) * plant_pass, 0.0);
@@ -821,6 +822,18 @@ static func _demossed(c: Color, r: AssetMap.Role) -> Color:
 		out = Color(c.r, c.g, c.b).lerp(target, r.lift)
 		out.a = c.a
 	return out
+
+
+## Farbe eines Paket-Materials an [param uv]: Paletten-Texel mal Albedo, ohne Textur die
+## Albedo (für eigene Verschmelzungen, z. B. das Wasserfall-Set in [JungleWater]).
+static func surface_color(mat: Material, uv: Vector2) -> Color:
+	var sm: StandardMaterial3D = mat as StandardMaterial3D
+	var col: Color = sm.albedo_color if sm != null else Color.WHITE
+	var img: Image = _palette_image(mat)
+	if img != null:
+		col *= sample_palette(img, uv)
+	col.a = 0.0
+	return col
 
 
 ## Bild der Albedo-Textur eines Materials (dekomprimiert, zwischengespeichert); null ohne

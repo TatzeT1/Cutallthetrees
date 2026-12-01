@@ -198,6 +198,9 @@ func test_shader_params_match_include_uniforms() -> void:
 		"terrain_mesa_coef": 4,
 		"terrain_ring_coef": 2,
 		"terrain_ridge_coef": Terrain.RIDGE_TERMS * 4,
+		"terrain_chain_coef": Terrain.CHAIN_TERMS * 4 + 3,
+		"terrain_trib_coef": 10,
+		"terrain_trib_risers": Tributary.RISERS.size() * 3,
 	}
 	for key: String in params.keys():
 		assert_true(src.contains("uniform ") and src.contains(" " + key), "%s im Shader" % key)
@@ -208,6 +211,8 @@ func test_shader_params_match_include_uniforms() -> void:
 	# Die Schleifen im Shader laufen über dieselben Anzahlen wie die CPU.
 	assert_true(src.contains("i < %d" % Terrain.HILL_TERMS), "Hügel-Terme")
 	assert_true(src.contains("i < %d" % Terrain.RIDGE_TERMS), "Grate")
+	assert_true(src.contains("i < %d" % Terrain.CHAIN_TERMS), "Hügelketten")
+	assert_true(src.contains("i < %d" % Tributary.RISERS.size()), "Stufen des Nebenflusses")
 	assert_true(src.contains("& ivec2(%d)" % (Terrain.DETAIL_SIZE - 1)), "Kachelgröße")
 	assert_true(src.contains("lp / %.1f" % Terrain.DETAIL_TEXEL), "Texelweite")
 
@@ -252,3 +257,45 @@ func test_shape_functions() -> void:
 	assert_eq(Terrain.lake_mask(Terrain.LAKE_ALONG + 500.0, 0.0), 0.0)
 	var g: Vector2 = t.gradient(0.0, 0.0)
 	assert_almost_eq(g.length(), 0.0, 1e-6, "Basislager ohne Gefälle")
+
+
+## Paket W2: Hügelketten außerhalb des Basislagers, nie steiler als die Baumgrenze erlaubt
+## (außerhalb der Steilzonen prüft tree_allowed die Neigung nicht), echtes Relief im Kessel.
+func test_chains_give_relief_without_cliffs() -> void:
+	assert_eq(Terrain.chain_mask(Terrain.CHAIN_FROM.x - 1.0, 0.0, 0.0), 0.0, "Basislager ohne")
+	assert_almost_eq(Terrain.chain_mask(2000.0, 0.0, 0.0), 1.0, 1e-9)
+	assert_eq(Terrain.chain_mask(2000.0, 1.0, 0.0), 0.0, "nicht im Gebirge")
+	assert_eq(Terrain.chain_mask(2000.0, 0.0, 1.0), 0.0, "nicht auf dem Tafelberg")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 21
+	var lo: float = INF
+	var hi: float = -INF
+	for _i: int in 3000:
+		var a: float = rng.randf() * TAU
+		var r: float = rng.randf_range(600.0, 1150.0)
+		var x: float = cos(a) * r
+		var z: float = sin(a) * r
+		var c: float = t.chains(x, z, t.hills(x, z))
+		assert_between(c, 0.0, Terrain.CHAIN_AMP + 1e-6)
+		var s: Vector2 = t.sample(x, z)
+		if s.y < 0.5:
+			assert_lte(t.slope_deg(x, z), Terrain.TREE_MAX_SLOPE_DEG, "flach genug für Bäume")
+		if t.water_depth(x, z) == 0.0 and t.mesa(x, z, 0.0) == 0.0:
+			lo = minf(lo, s.x)
+			hi = maxf(hi, s.x)
+	assert_gt(hi - lo, 45.0, "Relief im Kessel (%.0f m)" % (hi - lo))
+
+
+## Paket W2: Wasserspiegel je Ort (Nebenfluss in Stufen), Spieler und Fahrzeuge nutzen ihn.
+func test_water_level_follows_tributary() -> void:
+	var f: Tributary.Fall = t.trib.falls()[2]
+	var up: Vector2 = t.trib.point(f.a + 20.0)
+	assert_almost_eq(t.water_level_at(up.x, up.y), f.top, 0.05)
+	assert_gt(t.water_depth(up.x, up.y), 1.0)
+	var g: PlayerMotion.TerrainGround = PlayerMotion.TerrainGround.new(t, WorldOrigin.new())
+	assert_almost_eq(g.water_at(up.x, up.y), f.top, 0.05, "Spieler sieht den Bach")
+	var m: PlayerMotion = PlayerMotion.new()
+	m.ground = g
+	assert_gt(m.depth_at(up.x, up.y), 1.0, "im Bach: Wasser")
+	assert_almost_eq(m.floor_at(up.x, up.y), f.top - PlayerMotion.SWIM_DEPTH, 0.06, "schwimmen")
+	assert_eq(t.water_level_at(0.0, 0.0), Terrain.WATER_LEVEL)

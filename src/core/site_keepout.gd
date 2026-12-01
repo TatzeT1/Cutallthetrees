@@ -16,18 +16,42 @@ extends RefCounted
 
 ## Windsack am Flugfeld (Welt-x/z): neben der Bahn, 70 m vom Bahnmittelpunkt.
 const WINDSOCK: Vector2 = Fleet.BASE_RUNWAY + Vector2(Fleet.RUNWAY_HALF_WIDTH + 6.0, 70.0)
-## Name, Modell (`assets/models/buildings/`), Welt-x, Welt-z, Drehung (Grad), Animation beim
-## Erscheinen ("" = keine), Mitte des Grundrisses im Modell (x, z) und halbe Kanten (x, z) in m.
-## Die Grundrisse sind die Hüllquader der Modelle (Test `test_site_keepout.gd` misst nach).
+## Name, Modell (Pfad unter `assets/models/` ohne `.glb`), Welt-x, Welt-z, Drehung (Grad),
+## Animation beim Erscheinen ("" = keine), Mitte des Grundrisses im Modell (x, z) und halbe
+## Kanten (x, z) in m. Die Grundrisse sind die Hüllquader der Modelle (Test
+## `test_site_keepout.gd` misst nach). Seit Playtest-Runde 2, Paket W stehen die begehbaren
+## Varianten des Interior-Kits (`interiors/*_open`, Wachturm mit Treppenturm `watchtower_climb`).
 const BUILDINGS: Array[Array] = [
-	["SiteOffice", "site_office", -6.0, -14.0, 0.0, "", 1.04, -0.44, 4.04, 2.14],
-	["FuelStation", "fuel_station", 4.0, 20.0, 90.0, "", 0.0, -0.02, 2.0, 1.42],
-	["Watchtower", "watchtower", 14.0, -26.0, 20.0, "", 0.0, -0.4, 2.25, 2.65],
-	["LogYard", "log_yard", 24.0, 34.0, 0.0, "", 0.0, -1.43, 12.49, 8.92],
-	["Hangar", "garage_hangar", -40.0, -24.0, 180.0, "DoorOpen", 0.0, -0.05, 10.66, 8.0],
-	["Helipad0", "helipad", -66.0, 4.0, 0.0, "", 0.0, 0.0, 7.93, 7.93],
-	["Helipad1", "helipad", -96.0, 4.0, 0.0, "", 0.0, 0.0, 7.93, 7.93],
-	["Windsock", "windsock", WINDSOCK.x, WINDSOCK.y, 0.0, "Flutter", 0.74, 0.0, 1.04, 0.32],
+	["SiteOffice", "interiors/site_office_open", -6.0, -14.0, 0.0, "", 1.04, -0.44, 4.04, 2.14],
+	["FuelStation", "interiors/fuel_station_open", 4.0, 20.0, 90.0, "", -1.81, -0.24, 3.81, 1.74],
+	["Watchtower", "interiors/watchtower_climb", 14.0, -26.0, 20.0, "", 0.0, -2.3, 2.25, 4.55],
+	["LogYard", "interiors/log_yard_open", 24.0, 34.0, 0.0, "", 0.0, -1.43, 12.49, 8.92],
+	[
+		"Hangar",
+		"interiors/garage_hangar_open",
+		-40.0,
+		-24.0,
+		180.0,
+		"DoorOpen",
+		0.0,
+		-0.05,
+		10.66,
+		8.0
+	],
+	["Helipad0", "buildings/helipad", -66.0, 4.0, 0.0, "", 0.0, 0.0, 7.93, 7.93],
+	["Helipad1", "buildings/helipad", -96.0, 4.0, 0.0, "", 0.0, 0.0, 7.93, 7.93],
+	[
+		"Windsock",
+		"buildings/windsock",
+		WINDSOCK.x,
+		WINDSOCK.y,
+		0.0,
+		"Flutter",
+		0.74,
+		0.0,
+		1.04,
+		0.32
+	],
 ]
 ## Abstand (m), den Stümpfe, Stämme und Steine zusätzlich zu ihrem Radius halten.
 const MARGIN: float = 0.6
