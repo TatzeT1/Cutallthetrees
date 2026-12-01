@@ -278,6 +278,7 @@ func start_with_state(state: GameState, p_persist: bool) -> bool:
 	_resume_clock()
 	_start_telemetry("state")
 	session_started.emit(session.offline)
+	_resume_clock()
 	return true
 
 
@@ -515,6 +516,9 @@ func _begin(loaded: GameState, p_persist: bool) -> void:
 		)
 	save_now()
 	session_started.emit(session.offline)
+	# Der Neuaufbau der Welt nach session_started kann dauern (langsamer PC, Last); diese Zeit
+	# ist keine Abwesenheit und darf beim nächsten Bild keinen Offline-Dialog auslösen.
+	_resume_clock()
 
 
 func _landmark(id: String) -> Defs.LandmarkDef:

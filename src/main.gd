@@ -167,6 +167,9 @@ func _start_benchmark(args: PackedStringArray) -> void:
 func _on_session_started(offline: Simulation.OfflineResult) -> void:
 	if benchmark == null and GameManager.session.wants_offline_dialog():
 		show_offline_dialog(offline)
+	elif offline_dialog.visible:
+		# Ein Dialog der vorigen Partie (z. B. aus dem Finale) gilt nicht für die neue.
+		offline_dialog.close()
 	_show_end_if_finished()
 
 
