@@ -209,3 +209,33 @@ static func _material(src: Material, scroll: float) -> Material:
 			_scroll_mats[key] = mat
 		return _scroll_mats[key]
 	return AssetMeshes.toon_scene_material(std)
+
+
+## Mittlere Farbe des Modells "ordner/id" (Ersatz-Quader, Füllstand); grau, wenn es fehlt.
+static func color_of(model: String) -> Color:
+	if not exists(model):
+		return Color(0.6, 0.55, 0.5)
+	return _mean_color(path_of(model))
+
+
+## Ersatz-Quader für ein fehlendes Modell (Blender-Liste 14): [param size] (m, x/y/z) mit dem
+## Ursprung unten mittig, Toon-Material in [param color]. Wird je Schlüssel einmal gebaut.
+static func placeholder(key: String, size: Vector3, color: Color) -> ArrayMesh:
+	var k: String = "%s|placeholder" % key
+	if _meshes.has(k):
+		return _meshes[k]
+	var cube: BoxMesh = BoxMesh.new()
+	cube.size = size
+	var arrays: Array = cube.get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i: int in verts.size():
+		verts[i] += Vector3(0.0, size.y * 0.5, 0.0)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var out: ArrayMesh = ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = color
+	out.surface_set_material(0, AssetMeshes.toon_scene_material(mat))
+	_proxy_mats.append(mat)
+	_meshes[k] = out
+	return out

@@ -159,40 +159,15 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 ## Werk-Szenarien (M5.7 Teil 3): Werk setzen, in die Mitte (Laufen: ans Westtor) stellen und
 ## die Kennzahlen der Werksansicht ausgeben (der Dummy-Renderer zählt keine Dreiecke).
 func _apply_factory(sc: BenchmarkRun.Scenario) -> void:
+	GameManager.submit(GameCommand.debug("factory_clear"))
 	if sc.factory == "":
-		GameManager.submit(GameCommand.debug("factory_clear"))
+		FactoryBench.clear(world)
 		return
-	if sc.factory == "max":
-		GameManager.submit(GameCommand.debug("factory_stress"))
-	else:
-		GameManager.submit(GameCommand.debug("factory_models", 8.0))
-	var st: GameState = GameManager.session.state
-	var area: int = Factory.area(GameManager.defs, st)
-	var c: Vector2 = FactoryVisual.center_of(GameManager.defs.factory, st.factory, area)
-	if sc.speed > 0.0:
-		c = FactoryVisual.gate_point(area) + Vector2(8.0, 0.0)
+	var kind: String = "max" if sc.factory == "max" else "walk"
+	var c: Vector2 = FactoryBench.attach(world, kind, sc.speed > 0.0)
 	world.teleport(c.x, c.y, 0.0)
 	world.sync(true)
-	world.factory.fast_forward(1.0)
-	var s: Dictionary = world.factory.stats()
-	print(
-		(
-			(
-				"BENCH_FACTORY: %s Bauteile %d, Dreiecke %d (Schatten %d), Flächen %d, Lose %d, "
-				+ "Szenen %d, Rauch %d"
-			)
-			% [
-				sc.id,
-				s["entities"],
-				s["tris"],
-				s["shadow"],
-				s["draws"],
-				s["lots"],
-				s["scenes"],
-				s["smoke"]
-			]
-		)
-	)
+	FactoryBench.report(world, sc.id)
 
 
 func _finish() -> void:
