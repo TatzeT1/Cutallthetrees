@@ -14,6 +14,8 @@ extends RefCounted
 
 ## Spalte der Stau-Linie (Felder; das P2-Musterwerk liegt bei x 0 … 14, y 30 … 36).
 const JAM_X: int = 20
+## Mindestabstand (m) des Kamera-Standorts zu Wänden (Paket Q, H8).
+const CLEAR_M: float = 3.0
 ## Phase -> Veredelungsstufe.
 const LEVELS: Dictionary[String, int] = {
 	"p2": 1, "p3": 2, "p4": 3, "p9": 8, "jam": 1, "spill": 1, "plant": 3, "far": 8, "docks": 3
@@ -51,16 +53,18 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	if fv.layout == null or fv.shown_count() <= 0:
 		push_error("SCREENSHOT: --werk=%s: kein Werk sichtbar" % spec)
 		return false
+	# Einmal rechnen, damit die Rampen-Lkw als Wände für die Standortwahl bekannt sind.
+	fv.fast_forward(0.05)
 	var defs: Defs = GameManager.defs
 	var fd: DefsFactory.FactoryDef = defs.factory
 	var target: Vector2 = Vector2.ZERO
 	match spec:
 		"p2", "p3", "p4":
 			target = _blueprint_center(defs, LEVELS[spec])
-			_view(world, _spot(fv, target, [16.0, 20.0, 12.0, 26.0]), target, 1.7, 1.2)
+			_view(world, _spot(world, fv, target, [16.0, 20.0, 12.0, 26.0]), target, 1.7, 1.2)
 		"p9":
 			target = FactoryVisual.center_of(fd, fv.layout, fv.area)
-			_view(world, _spot(fv, target, [30.0, 22.0, 40.0, 16.0]), target, 1.7, 2.0)
+			_view(world, _spot(world, fv, target, [30.0, 22.0, 40.0, 16.0]), target, 1.7, 2.0)
 		"jam":
 			var spots: Array[Vector3] = FactoryVisual.bottlenecks(fd, fv.layout, fv.result, 8)
 			if spots.is_empty():
@@ -68,7 +72,9 @@ static func setup(spec: String, world: GameWorld) -> bool:
 				return false
 			var belt: Vector2 = FactoryVisual.to_world(JAM_X * 2.0 + 1.0, 18.0)
 			target = Vector2(spots[0].x, spots[0].y)
-			_view(world, belt + Vector2(7.0, 3.0), belt + Vector2(0.0, -3.0), 1.7, 0.6)
+			# Paket Q (N9): von der Seite, damit Annahme (Bandanfang), Stau, Säge und der
+			# Prellbock am offenen Ende im Bild sind (vorher lief das Band links aus dem Bild).
+			_view(world, belt + Vector2(12.0, 1.0), belt + Vector2(0.0, -1.5), 1.7, 0.6)
 		"spill":
 			var i: int = _first(fv, func(k: int) -> bool: return fv.result.side_spill[k] > 1e-9)
 			if i < 0:
@@ -77,7 +83,7 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			target = FactoryVisual.pile_at(
 				fd.part(fv.layout.entities[i].type), fv.layout.entities[i]
 			)
-			_view(world, _spot(fv, target, [7.0, 9.0, 5.0, 12.0]), target, 1.7, 0.4)
+			_view(world, _spot(world, fv, target, [7.0, 9.0, 5.0, 12.0]), target, 1.7, 0.4)
 		"plant":
 			var i: int = _first(
 				fv, func(k: int) -> bool: return fv.layout.entities[k].type == "power_coal"
@@ -86,7 +92,7 @@ static func setup(spec: String, world: GameWorld) -> bool:
 				push_error("SCREENSHOT: --werk=plant: kein Kohlekraftwerk")
 				return false
 			target = _center(fv, i)
-			_view(world, _spot(fv, target, [36.0, 42.0, 30.0, 48.0]), target, 1.7, 12.0)
+			_view(world, _spot(world, fv, target, [36.0, 42.0, 30.0, 48.0]), target, 1.7, 12.0)
 		"docks":
 			var d: int = _first(
 				fv, func(k: int) -> bool: return fv.layout.entities[k].type == "dock"
@@ -122,15 +128,17 @@ static func _blueprint_center(defs: Defs, level: int) -> Vector2:
 
 ## Freier Standort für die Kamera im Abstand [param radii] (m, in dieser Reihenfolge) um
 ## [param target]: auf dem Gelände, nicht in einem Bauteil, mit 2 m Luft (16 Richtungen, zuerst
-## aus Südwesten, damit die Sonne von hinten kommt).
-static func _spot(fv: FactoryView, target: Vector2, radii: Array) -> Vector2:
+## aus Südwesten, damit die Sonne von hinten kommt). Paket Q (H8): auch mit
+## [constant CLEAR_M] Abstand zu allen Wänden der Welt (Maschinen samt Überstand, Rampen-Lkw,
+## Gebäude), sonst steckten Hand und Werkzeug in der Holzannahme oder einem Lkw.
+static func _spot(world: GameWorld, fv: FactoryView, target: Vector2, radii: Array) -> Vector2:
 	var fd: DefsFactory.FactoryDef = GameManager.defs.factory
 	var site: Rect2 = FactoryVisual.site_rect(fv.area).grow(-3.0)
 	for r: float in radii:
 		for k: int in 16:
 			var a: float = PI * 0.75 + TAU * float(k) / 16.0 * (1.0 if k % 2 == 0 else -1.0)
 			var p: Vector2 = target + Vector2(cos(a), -sin(a)) * r
-			if site.has_point(p) and _free(fv, fd, p):
+			if site.has_point(p) and _free(fv, fd, p) and _clear_of_walls(world, p):
 				return p
 	var r0: float = radii[0]
 	return target + Vector2(-r0, r0)
@@ -142,6 +150,16 @@ static func _free(fv: FactoryView, fd: DefsFactory.FactoryDef, p: Vector2) -> bo
 		for dx: int in range(-1, 2):
 			if fv.layout.index_at(fd, floori(g.x) + dx, floori(g.y) + dy) >= 0:
 				return false
+	return true
+
+
+static func _clear_of_walls(world: GameWorld, p: Vector2) -> bool:
+	# Wände des Werks direkt (Welt-x/z): der Zwischenspeicher von GameWorld.walls_near stammt evtl.
+	# aus demselben Bild vor dem Aufbau des Werks.
+	var walls: PackedFloat32Array = world.factory.walls()
+	for i: int in WallBoxes.count(walls):
+		if WallBoxes.push_one(walls, i, p, CLEAR_M) != Vector2.ZERO:
+			return false
 	return true
 
 

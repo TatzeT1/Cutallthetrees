@@ -40,6 +40,12 @@ uniform vec3 col_alpine : source_color = vec3(0.62, 0.74, 0.44);
 uniform vec3 col_cloud_forest : source_color = vec3(0.16, 0.48, 0.42);
 uniform vec3 col_waterfall : source_color = vec3(0.72, 0.93, 1.0);
 uniform vec3 col_lake : source_color = vec3(0.1, 0.48, 0.86);
+// Wasserfälle am Tafelberg (Paket Q, H5; Waterfalls.shader_params): je Fall Strahl aus der
+// Tafelberg-Mitte (Richtung x, z, Abstand der Kante, des Fußes) und (halbe Breite, Fuß-Höhe,
+// Kanten-Höhe, aktiv); dazu halbe Breite und Länge des Bachs oben, Radius des Beckens.
+uniform vec4 waterfall_ray[4];
+uniform vec4 waterfall_info[4];
+uniform vec3 waterfall_shape = vec3(2.6, 55.0, 13.0);
 
 uniform float amazon_radius = 1331706.0;
 uniform float spoke_angles[5];
@@ -54,6 +60,8 @@ uniform float branch_gain = 0.55;
 uniform float branch_half_width = 0.014;
 uniform float branch_length = 0.24;
 uniform vec2 detail_fade = vec2(0.3, 0.85);
+// Wellen und Straßen erst ab diesen Radien (m), innen ein glatter Kreis (ClearingPattern).
+uniform vec2 near_fade = vec2(40.0, 160.0);
 uniform vec2 outline_blend = vec2(0.004, 0.4);
 // Rodungsradius ρ(gefällt + Start-Lichtung) in Metern.
 uniform float clear_radius = 8.0;
@@ -213,7 +221,8 @@ float road_gain(float r, float th, int k) {
 float gain_f(float r, float th) {
 	float ra = amazon_radius;
 	float u = log(max(r, 1e-6));
-	float detail = 1.0 - smoothstep(detail_fade.x * ra, detail_fade.y * ra, r);
+	float detail = (1.0 - smoothstep(detail_fade.x * ra, detail_fade.y * ra, r))
+		* smoothstep(near_fade.x, near_fade.y, r);
 	float lo = log(outline_blend.x * ra);
 	float hi = log(outline_blend.y * ra);
 	float blend = smoothstep(0.0, 1.0, (u - lo) / (hi - lo));
@@ -251,10 +260,13 @@ vec3 road_profile(float dist, float w, float px) {
 }
 
 // Erdstraßen auf gerodetem Land (ab ~250 m Rodungsradius, also ab Stufe 3): Hauptstraßen
-// entlang der Speichen (9 m), Seitenstraßen der Fischgräte (6 m); aus jeder Höhe als feine
-// helle Linie lesbar, aus der Nähe mit Randstreifen und Fahrspuren.
-vec3 roads(float r, float th, float px, float q) {
-	vec3 m = vec3(0.0);
+// entlang der Speichen (9 m) als helle Pisten; x = Fahrbahn, y = dunklerer Randstreifen,
+// z = Fahrspuren, w = Rückegassen der Fischgräte. Die Rückegassen (Paket Q, M2) sind keine
+// hellen Striche mehr (aus der Höhe wirkten sie wie ein Debug-Raster), sondern dunklere,
+// aufgewühlte Erdbahnen mit zwei Reifenspuren: leicht geschwungen, am Ende auslaufend, je
+// Gasse etwas anders breit.
+vec4 roads(float r, float th, float px, float q) {
+	vec4 m = vec4(0.0);
 	for (int k = 0; k < 5; k++) {
 		float d = mod(th - spoke_angles[k] + PI, TAU) - PI;
 		if (abs(d) >= PI * 0.5) {
@@ -262,14 +274,22 @@ vec3 roads(float r, float th, float px, float q) {
 		}
 		float lateral = abs(r * sin(d));
 		float a = r * cos(d);
-		m = max(m, road_profile(lateral, 9.0, px));
+		m.xyz = max(m.xyz, road_profile(lateral, 9.0, px));
 		if (a > 1.0) {
 			float j = round((log(a) - branch_phases[k]) / branch_step);
 			float sj = exp(j * branch_step + branch_phases[k]);
+			float reach = sj * branch_length;
 			// Seitenstraßen nur im äußeren Teil der Rodung (innen ist alles Fläche); hinter der
 			// Front bleiben sie als Pisten sichtbar, damit die Fischgräte lesbar ist.
-			if (lateral < sj * branch_length && q > 0.3) {
-				m = max(m, road_profile(abs(a - sj), 6.0, px) * 0.9 * smoothstep(0.3, 0.6, q));
+			if (lateral < reach && q > 0.3) {
+				float seed = j * 7.13 + float(k) * 3.7;
+				float bend = (vnoise(vec2(lateral / 55.0, seed)) - 0.5) * 14.0;
+				float w = 6.0 * mix(0.8, 1.2, hash12(vec2(seed, 1.0)));
+				w *= 1.0 - 0.45 * smoothstep(0.55, 1.0, lateral / reach);
+				vec3 trail = road_profile(abs(a + bend - sj), w, px);
+				float fade = smoothstep(0.3, 0.6, q) * (1.0 - smoothstep(0.8, 1.0, lateral / reach));
+				m.w = max(m.w, trail.x * fade * 0.8);
+				m.z = max(m.z, trail.z * fade);
 			}
 		}
 	}
@@ -444,6 +464,72 @@ vec3 plantation(vec2 p, float px, vec3 bare, float grow) {
 	return mix(bare * 0.92, leaf, m);
 }
 
+// Wasserfälle (Paket Q, H5): rgb = Farbe, a = Deckung. Statt Kacheln aus Spalten und
+// Höhenbändern (wirkte wie eine fehlende Textur) fließen lange, weiche Schlieren senkrecht nach
+// unten (Rauschen, in der Höhe gestreckt, mit der Zeit verschoben); der Rand franst leicht aus,
+// unten wird es weiß (Gischt), das Becken zeigt Schaumringe. Kleiner als ein paar Bildpunkte:
+// die mittlere Farbe statt flimmernder Streifen.
+vec4 waterfalls(vec2 p, float px, float gh) {
+	vec2 mc = vec2(terrain_mesa_coef[0], terrain_mesa_coef[1]);
+	vec2 d = p - mc;
+	float soft = max(px, 0.35);
+	vec4 res = vec4(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec4 ray = waterfall_ray[i];
+		vec4 info = waterfall_info[i];
+		if (info.w < 0.5) {
+			continue;
+		}
+		float fi = float(i) * 17.3;
+		float along = dot(d, ray.xy);
+		float lat = dot(d, vec2(-ray.y, ray.x));
+		vec2 foot = mc + ray.xy * ray.w;
+		float to_foot = length(p - foot);
+		float pool_r = waterfall_shape.z;
+		if (along < ray.z - waterfall_shape.y - 4.0 || along > ray.w + pool_r + 4.0 || abs(lat) > pool_r + 4.0) {
+			continue;
+		}
+		float drop = clamp((info.z - gh) / max(info.z - info.y, 1.0), 0.0, 1.0);
+		vec3 c;
+		float m;
+		if (along < ray.z) {
+			// Bach auf dem Plateau: schmal, Wellen laufen zur Kante.
+			float hw = waterfall_shape.x * mix(0.6, 1.0, smoothstep(ray.z - waterfall_shape.y, ray.z, along));
+			hw += (vnoise(vec2(along * 0.08, fi)) - 0.5) * 1.2;
+			m = 1.0 - smoothstep(hw - soft, hw + soft, abs(lat));
+			m *= smoothstep(ray.z - waterfall_shape.y, ray.z - waterfall_shape.y + 8.0, along);
+			float rip = vnoise(vec2(lat / 1.1 + fi, (along - TIME * 5.0) / 2.6));
+			c = mix(mix(col_river, col_lake, 0.35), col_waterfall, smoothstep(0.55, 0.75, rip) * lod_vis(px, 1.2) * 0.8);
+		} else {
+			// Fall: unten breiter, Rand franst aus, Schlieren fließen nach unten.
+			float hw = info.x * mix(0.75, 1.3, drop);
+			hw += (vnoise(vec2(gh * 0.09 + TIME * 1.3, fi)) - 0.5) * 1.6;
+			m = 1.0 - smoothstep(hw - soft, hw + soft, abs(lat));
+			float n = vnoise(vec2(lat / 1.7 + fi, (gh + TIME * 11.0) / 9.0)) * 0.65
+				+ vnoise(vec2(lat / 0.8 - fi, (gh + TIME * 16.0) / 4.0)) * 0.35;
+			float streak = mix(0.5, smoothstep(0.42, 0.68, n), lod_vis(px, 1.6));
+			c = mix(col_waterfall * 0.86, vec3(1.0), 0.25 + streak * 0.6);
+			// Ränder etwas dunkler (Wasservorhang), unten weiß (Gischt).
+			c = mix(c, col_waterfall * 0.78, smoothstep(0.55, 1.0, abs(lat) / max(hw, 0.1)) * 0.6);
+			c = mix(c, vec3(1.0), (1.0 - smoothstep(0.0, 14.0, gh - info.y)) * 0.75);
+		}
+		// Becken am Fuß: Schaumringe laufen vom Aufprall nach außen.
+		float pool = 1.0 - smoothstep(pool_r - soft * 2.0, pool_r + soft * 2.0, to_foot + (vnoise(vec2(atan(p.y - foot.y, p.x - foot.x) * 2.0, fi)) - 0.5) * 3.0);
+		if (pool > 0.0) {
+			float ring = vnoise(vec2((to_foot - TIME * 2.2) / 2.2, atan(p.y - foot.y, p.x - foot.x) * 1.6 + fi));
+			vec3 pc = mix(mix(col_river, col_lake, 0.5), col_waterfall, smoothstep(0.55, 0.72, ring) * lod_vis(px, 1.5));
+			pc = mix(pc, vec3(1.0), (1.0 - smoothstep(info.x * 0.6, info.x * 1.6, to_foot)) * 0.85);
+			// Wo der Fall ins Becken trifft, bleibt er sichtbar (Gischt), sonst Becken.
+			c = mix(c, pc, pool * (1.0 - m * 0.4));
+			m = max(m, pool);
+		}
+		if (m > res.a) {
+			res = vec4(c, m);
+		}
+	}
+	return res;
+}
+
 float river_mask(float dist, float width, float px) {
 	return line_mask(dist, width, px);
 }
@@ -512,6 +598,8 @@ void fragment() {
 	float cam_d = length(VERTEX);
 	float px_ang = length(fwidth(VERTEX / cam_d));
 	float px = max(cam_d * px_ang / max(abs(dot(VERTEX / cam_d, NORMAL)), 0.03), 1e-4);
+	// Höhenänderung je Bildpunkt (für die Gesteinsbänder; außerhalb aller Verzweigungen).
+	float gh_px = fwidth(ground_h);
 	float r = length(p);
 	float th = atan(p.y, p.x);
 	float orad = amazon_radius * outline_f(th);
@@ -527,6 +615,7 @@ void fragment() {
 		lum = mix(vec4(1.0), lum, tex_vis);
 	}
 	vec3 col;
+	vec3 water_glow = vec3(0.0);
 	if (r >= orad) {
 		col = outside(p, th, r - orad, px);
 	} else {
@@ -546,11 +635,15 @@ void fragment() {
 		forest *= mix(0.66, 1.0, smoothstep(2.0, 25.0, px));
 		float dist_m = max(clear_radius - eff, 0.0) * g;
 		vec3 bare = cleared_ground(p, px, q, dist_m, cam_d, lum.gb);
-		vec3 rd = roads(r, th, px, q) * (1.0 - smoothstep(0.85, 1.0, q))
+		vec4 rd = roads(r, th, px, q) * (1.0 - smoothstep(0.85, 1.0, q))
 			* smoothstep(250.0, 600.0, clear_radius);
 		bare = mix(bare, bare * 0.78, rd.y);
 		bare = mix(bare, col_road, rd.x * 0.85);
-		bare = mix(bare, col_soil * 0.95, rd.z * 0.6);
+		// Rückegassen: aufgewühlte, dunklere Erde (mit Bodenzustand rötlicher), mit Krümeln.
+		vec3 trail_col = mix(col_soil, col_soil_red, smoothstep(0.2, 0.6, ground_state)) * 0.82;
+		trail_col *= mix(0.92, 1.06, aastep(0.5, lnoise(p + 9.1, 3.0, px), 0.1));
+		bare = mix(bare, trail_col, rd.w);
+		bare = mix(bare, col_soil * 0.7, rd.z * 0.5);
 		float pl = 0.0;
 		float grow = 0.0;
 		if (plant_radii.x >= 0.0 && eff <= plant_radii.x && eff > plant_keep) {
@@ -580,7 +673,10 @@ void fragment() {
 	}
 	// Höhenstufen (Nachtrag 6.1b): Bergnebelwald dunkler und bläulich, über der Baumgrenze
 	// Hochgras mit Felsflecken, darüber Schnee (weiß-bläulich, nicht an Steilwänden).
-	float steep = clip_mode > 0.5 ? 1.0 - smoothstep(0.74, 0.82, wn.y) : 0.0;
+	// Fels ab etwa 35° Neigung. Die Grenze ist leicht verrauscht (Paket Q, N6): Mit der
+	// Normale je Netz-Ecke zeichnete sie am Fuß des Tafelbergs die Dreiecke als Sägezahn nach.
+	float steep_n = wn.y + (vnoise(p / 7.0) - 0.5) * 0.14 + (vnoise(p / 23.0) - 0.5) * 0.1;
+	float steep = clip_mode > 0.5 ? 1.0 - smoothstep(0.7, 0.86, steep_n) : 0.0;
 	if (clip_mode > 0.5 && ground_h > terrain_zones.x - 50.0) {
 		float zn = vnoise(p / 700.0) - 0.5;
 		float cloud = smoothstep(terrain_zones.x, terrain_zones.y, ground_h);
@@ -605,11 +701,15 @@ void fragment() {
 					+ texture(ground_luma, world_pos.xy / 8.0).a * bw.z;
 				rl = mix(1.0, luma_steps(t3), 1.0 - smoothstep(150.0, 400.0, cam_d));
 			}
-			// Waagerechte Gesteinsbänder, ausgeblendet, sobald sie kleiner als ein paar Bildpunkte sind.
-			// Bergkranz grau (Gebirgsfels), Tafelberg und Ufer Sandstein (kompakte Welt).
+			// Waagerechte Gesteinsbänder nur am Tafelberg und an Ufern (Sandstein), im Bergkranz
+			// keine (Paket Q, H6: aus der Ferne lagen sie als feine Zeilen wie auf einem Röhren-
+			// monitor über allen Bergen). Sie blenden aus, sobald zwei Bänder auf dem Bildschirm
+			// weniger als rund 20 bis 50 Bildpunkte auseinanderliegen (Bildschirm-Ableitung der Höhe).
 			float mgray = smoothstep(0.02, 0.2, terrain_mountain_mask(terrain_ring_ratio(p, length(p))));
-			float band = aastep(0.5, fract(ground_h / 23.0 + vnoise(p / 90.0) * 0.35), 0.03);
-			band = mix(0.5, band, lod_vis(px, 23.0) * (1.0 - mgray * 0.8));
+			float band_ph = ground_h / 23.0 + vnoise(p / 90.0) * 0.35;
+			float band_px = max(gh_px / 23.0, px / 23.0);
+			float band = aastep(0.5, fract(band_ph), clamp(band_px * 1.5, 0.03, 0.25));
+			band = mix(0.5, band, (1.0 - smoothstep(0.02, 0.05, band_px)) * (1.0 - mgray));
 			vec3 stone = mix(col_cliff, col_mountain_rock, max(mgray, smoothstep(600.0, 900.0, ground_h)));
 			vec3 rock = stone * mix(0.84, 1.06, band) * rl;
 			// Gebirge: Felsflecken statt Bändern, Schnee auch an steilen Graten.
@@ -617,23 +717,14 @@ void fragment() {
 			float msnow = smoothstep(terrain_zones.z - 60.0, terrain_zones.z + 60.0,
 				ground_h + (vnoise(p / 300.0) - 0.5) * 300.0) * mgray;
 			rock = mix(rock, col_snow * 0.97, msnow * 0.9);
-			// Wasserfälle an Tafelberg-Wänden: senkrechte, fließende Streifen auf einer Linie je
-			// 260-m-Zelle (stilisiert wie im Guayana-Hochland).
-			if (ground_h > 60.0 && ground_h < 800.0 && terrain_mesa(p, 0.0) > 0.02) {
-				vec2 fc = floor(p / 260.0);
-				if (hash12(fc + 71.0) < 0.45) {
-					vec2 c = (fc + 0.5 + (hash22(fc) - 0.5) * 0.5) * 260.0;
-					vec2 fd = normalize(hash22(fc + 5.0) - 0.5);
-					float dl = abs(dot(p - c, vec2(-fd.y, fd.x)));
-					float fall = 1.0 - smoothstep(9.0, 11.0 + px, dl);
-					float streak = fract(ground_h / 9.0 + TIME * 0.9 + hash12(vec2(floor(dl * 0.4), fc.x)) * 0.7);
-					vec3 wcol = mix(col_waterfall, vec3(1.0), smoothstep(0.45, 0.7, streak) * lod_vis(px, 6.0));
-					wcol = mix(wcol, vec3(1.0), 1.0 - smoothstep(0.0, 4.0, dl) * 0.6);
-					rock = mix(rock, wcol, fall);
-				}
-			}
 			col = mix(col, rock, steep);
 		}
+		// Wasserfälle: Bach über das Plateau, Fall die Wand hinab, Becken mit Gischt am Fuß.
+		vec4 wf = waterfalls(p, px, ground_h);
+		col = mix(col, wf.rgb, wf.a);
+		// Wasser leuchtet etwas aus sich heraus, damit die Licht- und Schattenseiten der
+		// Wand-Dreiecke nicht als Facetten durch den Fall scheinen.
+		water_glow = wf.rgb * wf.a * 0.3;
 		// Feuchter, dunkler Uferstreifen am Wasserspiegel (auch auf gerodeter Fläche: Schlamm).
 		// Nur aus der Nähe: weiter weg liegt das gröbere Netz über dem echten Ufer.
 		float shore = 1.0 - smoothstep(0.1, 0.5, ground_h - terrain_water_level);
@@ -669,5 +760,6 @@ void fragment() {
 		col = mix(col, limb_color, pow(graze, 3.0) * 0.75 * limb_haze);
 	}
 	ALBEDO = col;
+	EMISSION = water_glow;
 	ROUGHNESS = 1.0;
 }

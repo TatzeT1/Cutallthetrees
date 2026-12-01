@@ -24,6 +24,8 @@ const LYING: float = PI * 0.5
 ## Größe des Hüpfers: Neigung zurück (rad) und Anheben des Fußes (m bei Baumgröße 1).
 const BOUNCE_TILT: float = 0.2
 const BOUNCE_LIFT: float = 0.35
+## Stellen (Anteil der Baumhöhe vom Fuß) der Staubwolken beim Zerlegen (Paket Q, N2).
+const CUT_POINTS: PackedFloat32Array = [0.2, 0.42, 0.64, 0.86]
 
 
 ## Zustand zu einem Zeitpunkt.
@@ -88,3 +90,11 @@ static func is_done(t: float) -> bool:
 ## Kamera-Wackler genau einmal).
 static func crosses_impact(t0: float, t1: float) -> bool:
 	return t0 < IMPACT and t1 >= IMPACT
+
+
+## Paket Q (N2: „ein 40-m-Baum wird zu einem kurzen Stammstück“): true, wenn zwischen
+## [param t0] und [param t1] (s) das Verschwinden beginnt. Dann wird der liegende Baum
+## „zerlegt“: Staub entlang des ganzen Stamms ([constant CUT_POINTS]) verdeckt das Schrumpfen,
+## übrig bleibt das tragbare Stammstück.
+static func crosses_vanish(t0: float, t1: float) -> bool:
+	return t0 < VANISH_START and t1 >= VANISH_START

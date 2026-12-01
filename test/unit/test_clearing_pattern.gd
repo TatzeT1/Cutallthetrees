@@ -182,3 +182,29 @@ func test_forest_mapping_exposes_clear_radius() -> void:
 	assert_almost_eq(v.clear_radius, cp.clear_radius(5000.0), 1e-9)
 	assert_eq(ForestMapping.clear_radius(-1.0, SEED, TARGET), 0.0)
 	assert_eq(ForestMapping.clear_radius(TARGET, SEED, TARGET), INF)
+
+
+## Paket Q (M1): Innerhalb von [constant ClearingPattern.NEAR_FADE_START] m ist die Lichtung ein
+## glatter Kreis. Vorher drängten sich die log(r)-Terme der Zweigstraßen und Wellen zur Mitte
+## hin zu Ringen und die Speichen zu Säulen; der Boden-Shader zeichnete sie als helle Streifen
+## und grüne „Glas-Säulen“ um den Startpunkt.
+func test_start_clearing_is_a_smooth_circle() -> void:
+	for i: int in 72:
+		var th: float = TAU * i / 72.0
+		for r: float in [0.5, 2.0, 5.0, 12.0, 25.0, ClearingPattern.NEAR_FADE_START]:
+			assert_almost_eq(cp.gain(r, th), 1.0, 1e-9, "Kreis bei r=%s, θ=%s" % [r, th])
+	# Weiter draußen wirken Straßen und Wellen wie bisher.
+	var spread: float = 0.0
+	for i: int in 360:
+		spread = maxf(
+			spread, absf(cp.gain(ClearingPattern.NEAR_FADE_END * 3.0, TAU * i / 360.0) - 1.0)
+		)
+	assert_gt(spread, 0.05, "außerhalb der Mitte bleibt die Fischgräte")
+	# Der Rang steigt entlang jedes Strahls glatt mit dem Abstand (keine Ringe).
+	for i: int in 12:
+		var dir: Vector2 = Vector2.from_angle(TAU * i / 12.0)
+		var last: float = -1.0
+		for k: int in range(1, 60):
+			var rk: float = cp.rank(dir * float(k))
+			assert_gt(rk, last, "Rang wächst nach außen")
+			last = rk

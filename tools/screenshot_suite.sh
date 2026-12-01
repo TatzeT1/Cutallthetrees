@@ -159,6 +159,8 @@ SUITE_POSES=(
   "crew_bulldozer|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"
   "crew_harvester_60m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,45,60,1"
   "crew_luft_300m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,160,300,1"
+  # Paket Q (N10): Nahaufnahme einer Figur bei der Arbeit, Blick auf die Füße (stehen auf dem Boden).
+  "crew_figur_fuesse|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,2.6,1.7,1,0.3"
   "crew_hang|--felled=5e5 --bought=p1:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
   "crew_widerstand|--event=blockade --felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
   # M5.5 Teil 2 (Gelände), seit M5.5b Teil 3 kompakte Welt (Seed 20261128, Orte aus
@@ -169,7 +171,10 @@ SUITE_POSES=(
   "gelaende_see|--felled=1.5e5 --bought=p1:20,p2:6 --pose=-559,-215,1.7,0,-2"
   "gelaende_fluss_120m|--bought=p1:3 --pose=-200,-380,120,0,-60"
   "gelaende_fluss_rodung|--felled=2e6 --bought=p1:3 --pose=0,300,600,0,-30"
-  "gelaende_tafelberg_wasserfall|--felled=6e5 --bought=p1:3 --pose=560,320,40,180,-2"
+  # Paket Q (H5): vom Fuß eines Wasserfalls (Waterfalls, dritter Fall) zur Wand hinauf, damit
+  # Fall, Becken und Gischt im Bild sind (vorher lag kein Wasserfall im Bild).
+  "gelaende_tafelberg_wasserfall|--felled=6e5 --bought=p1:3 --pose=765,360,6,144,10"
+  "gelaende_tafelberg_wand|--felled=6e5 --bought=p1:3 --pose=560,320,40,180,-2"
   "gelaende_gebirge_heli|--felled=6e5 --bought=p1:3 --pose=0,-700,600,0,-6"
   # M5.5b Teil 3 (kompakte Welt, FREIE_WELT 0d): Überblick aus dem Hubschrauber, Fluss zu Fuß,
   # Werkssiedlung, Baumklassen (gefällter Urwaldriese mit Festmetern), nachwachsende Fläche zu
@@ -195,6 +200,10 @@ SUITE_STAGES=(
   # M5.6b Werkzeug-Leiter: jedes Werkzeug in der Hand (Index wie balance.json), dazu Schlag-
   # Momente der Schere (Klinge offen), des Brotmessers, des Beils, der Spaltaxt und der Axt.
   "werkzeug_zahnstocher|--felled=0 --tool=0 --pose=30,6,1.7,90,0"
+  # Paket Q (H4): Ego-Hand – Zahnstocher beim Stochern, Begutachten nach dem Kauf, Spaltaxt im Schlag.
+  "werkzeug_zahnstocher_stochern|--felled=0 --tool=0 --swing=0.07 --pose=30,6,1.7,90,0"
+  "werkzeug_axt_begutachten|--felled=0 --tool=8 --swing=i0.6 --pose=30,6,1.7,90,0"
+  "werkzeug_spaltaxt_schlag|--felled=0 --tool=9 --swing=0.36 --pose=30,6,1.7,90,0"
   "werkzeug_bastelschere|--felled=0 --tool=1 --pose=30,6,1.7,90,0"
   "werkzeug_bastelschere_schnitt|--felled=0 --tool=1 --swing=0.1 --pose=30,6,1.7,90,0"
   "werkzeug_taschenmesser|--felled=0 --tool=2 --pose=30,6,1.7,90,0"
@@ -265,7 +274,9 @@ mapfile -t STATE_LINES < <(shot_filter "${SUITE_STATES[@]}")
 if [[ ${#POSE_LINES[@]} -gt 0 ]]; then
   POSE_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_posen.batch"
   printf '%s\n' "${POSE_LINES[@]}" >"$POSE_BATCH"
-  run_step "7 Screenshots: Posen und Ego-Zustände (${#POSE_LINES[@]})" "$LOG_DIR/7_shots_posen.log" -- \
+  # Zeitlimit wächst mit der Zahl der Zustände (CI 2026-12-01: 103 Zustände > 900 s).
+  POSE_TIMEOUT=$((${#POSE_LINES[@]} * 15 > STEP_TIMEOUT ? ${#POSE_LINES[@]} * 15 : STEP_TIMEOUT))
+  STEP_TIMEOUT="$POSE_TIMEOUT" run_step "7 Screenshots: Posen und Ego-Zustände (${#POSE_LINES[@]})" "$LOG_DIR/7_shots_posen.log" -- \
     xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
     res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
     --sizes=1280x720 --locales=de --batch="$POSE_BATCH"

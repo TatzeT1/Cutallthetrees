@@ -18,17 +18,20 @@ shader_type spatial;
 render_mode specular_disabled, cull_disabled, fog_disabled, shadows_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
 uniform float brightness = 1.0;
+uniform float fill = 0.0;
 vec3 to_linear(vec3 c) {
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
 }
 void fragment() {
 	ALBEDO = to_linear(COLOR.rgb) * brightness;
+	EMISSION = ALBEDO * fill;
 	ROUGHNESS = 0.8;
 }
 """
 
 static var _material: ShaderMaterial = null
 static var _bright: ShaderMaterial = null
+static var _cockpit: ShaderMaterial = null
 
 var st: SurfaceTool = SurfaceTool.new()
 var _count: int = 0
@@ -59,6 +62,17 @@ static func material_bright() -> ShaderMaterial:
 		_bright = material().duplicate() as ShaderMaterial
 		_bright.set_shader_parameter("brightness", 1.45)
 	return _bright
+
+
+## Wie [method material], mit Grundhelligkeit für Innenräume (Cockpit, Laderaum; Paket Q,
+## H9): Flächen, die von der Sonne weg zeigen (Decke, Rückwand), werden nicht mehr fast
+## schwarz, die eingebackene Schattierung der Vertex-Farben bleibt sichtbar.
+static func material_cockpit() -> ShaderMaterial:
+	if _cockpit == null:
+		_cockpit = material().duplicate() as ShaderMaterial
+		_cockpit.set_shader_parameter("brightness", 0.4)
+		_cockpit.set_shader_parameter("fill", 2.1)
+	return _cockpit
 
 
 ## Anzahl der bisher angelegten Dreiecke.

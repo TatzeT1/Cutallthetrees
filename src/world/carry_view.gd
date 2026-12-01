@@ -60,6 +60,8 @@ func build(camera: Camera3D) -> void:
 	if ResourceLoader.exists(CART_MODEL):
 		_cart = (load(CART_MODEL) as PackedScene).instantiate() as Node3D
 		_cart.name = "HandCart"
+		# Paket Q (N1): Räder neben den Kasten, Griffstange weg.
+		CartModel.fix(_cart)
 		AssetMeshes.toonify(_cart)
 		# Griff (Modell −Z) zum Spieler.
 		_cart.rotation.y = PI

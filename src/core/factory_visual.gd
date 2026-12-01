@@ -45,6 +45,11 @@ const SMOKE_FAR_MODELS: PackedStringArray = ["power/power_megablock", "power/pow
 const LOT_RANK_LIMITS: PackedFloat64Array = [10.0, 100.0, 1000.0, 100000.0]
 ## Längste Los-Länge auf dem Band (m); größere Los-Modelle werden verkleinert.
 const LOT_MAX_LEN: float = 1.8
+## Breiteste Los-Breite quer zum Band (m, Gurt ohne Seitenholme; Paket Q, N9: Stämme ragten
+## über das Band). Gilt auch für das schräg obenauf liegende Stau-Los.
+const LOT_MAX_W: float = 0.95
+## Drehung (rad) des Stau-Loses obenauf gegen das untere.
+const JAM_TWIST: float = 0.12
 ## Zaun: Feldlänge (m) und Tor in der Mitte der Westseite (zum Basislager).
 const FENCE_SEG_M: float = 4.0
 ## Rampen-Lkw: Ladung je Fahrt (Einheiten) und Grenzen des Takts (s).
@@ -184,6 +189,18 @@ static func lot_model(fd: DefsFactory.FactoryDef, good: String, rank: int) -> St
 		return "goods/lot_rank%d" % clampi(rank, 1, LOT_RANK_LIMITS.size() + 1)
 	var it: DefsFactory.ItemDef = fd.item(good)
 	return it.model if it != null and it.belt else ""
+
+
+## Maßstab (≤ 1) eines Los-Modells der Länge [param len_m] (längs zum Band) und Breite
+## [param width_m] (quer), damit es höchstens [constant LOT_MAX_LEN] lang ist und, um
+## [param twist] (rad) gedreht, höchstens [constant LOT_MAX_W] breit über dem Gurt liegt.
+static func lot_scale(len_m: float, width_m: float, twist: float = 0.0) -> float:
+	var s: float = minf(1.0, LOT_MAX_LEN / maxf(len_m, 0.1))
+	var a: float = absf(twist)
+	var across: float = maxf(width_m, 0.0) * cos(a) + maxf(len_m, 0.0) * sin(a)
+	if across > 1e-6:
+		s = minf(s, LOT_MAX_W / across)
+	return s
 
 
 ## Modell-Name eines Bandes: gerade oder Kurve.
@@ -346,7 +363,7 @@ static func lots(
 				# Stau: ein zweites Los liegt schräg obenauf.
 				var top: Lot = Lot.new()
 				top.at = lot.at
-				top.yaw = lot.yaw + 0.35
+				top.yaw = lot.yaw + JAM_TWIST
 				top.good = model
 				top.entity = i
 				top.level = 1
@@ -596,6 +613,38 @@ static func bottlenecks(
 				var side: Vector2 = Vector2(FactoryLayout.rotate(Vector2i(1, 0), e.rot))
 				var g: Vector2 = to_grid(p.at) + side * 1.6
 				out.append(Vector3(to_world(g.x, g.y).x, to_world(g.x, g.y).y, p.yaw))
+	return out
+
+
+## Offene Bandenden (Paket Q, N9: „Förderband endet im Nichts“): je Band, vor dessen Ausgang
+## kein Bauteil steht, der Punkt am Bandende (Welt-x, Welt-z) und der Kurs in Laufrichtung
+## (wie rotation.y); dort steht ein Prellbock. Höchstens [param cap] Stück; mit [param mask]
+## (je Bauteil, 0 = noch nicht sichtbar) nur sichtbare Bänder.
+static func open_ends(
+	fd: DefsFactory.FactoryDef,
+	layout: FactoryLayout,
+	cap: int,
+	mask: PackedByteArray = PackedByteArray()
+) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i: int in layout.entities.size():
+		if out.size() >= cap:
+			break
+		if i < mask.size() and mask[i] == 0:
+			continue
+		var e: FactoryLayout.Entity = layout.entities[i]
+		var m: DefsFactory.PartDef = fd.part(e.type)
+		if m == null or m.kind != DefsFactory.KIND_BELT:
+			continue
+		for port: FactoryLayout.Port in FactoryLayout.ports_of(m, e):
+			if port.name != "out_main":
+				continue
+			var n: Vector2 = Vector2(port.normal)
+			var ahead: Vector2 = Vector2(port.pos.x, port.pos.y) + n * 0.5
+			if layout.index_at(fd, floori(ahead.x / CELL_M), floori(ahead.y / CELL_M)) >= 0:
+				continue
+			var w: Vector2 = to_world(port.pos.x, port.pos.y)
+			out.append(Vector3(w.x, w.y, atan2(-n.x, n.y)))
 	return out
 
 

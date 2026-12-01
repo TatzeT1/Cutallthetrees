@@ -15,7 +15,8 @@ extends Node
 ##     [--finale-shutdown=<sekunden>] [--finish] [--end=silence|report|plain]
 ##     [--menu=pause|settings|licenses:<reiter 0..4>|wheel|travel|title|title_new|title_load|
 ##       title_settings|title_licenses] [--batch=<datei>]
-##     [--vehicle=<id>] [--fleet=all] [--crew=<s>] [--watch=<art>[,<abstand>,<höhe>,<seite>]]
+##     [--vehicle=<id>] [--fleet=all] [--crew=<s>]
+##     [--watch=<art>[,<abstand>,<höhe>,<seite>,<blick>]]
 ##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget] [--hand=<art>[:<zahl>]] [--hit=<s>]
 ## --hit: einmal auf den Baum vor der Kamera schlagen, Treffer-Effekt bei <s> anhalten.
 ## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
@@ -45,7 +46,7 @@ extends Node
 ##   Fortschrittsring, Neigung vor dem letzten Hieb; Konzept 3.2b), Blick auf die Kerbe.
 ## --no-budget: Dreiecksbudget (3 Mio. inkl. Schatten) für diesen Zustand nicht prüfen (sonst
 ##   ist ein Überschreiten ein Fehler, den verify.sh als FAIL wertet).
-## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten.
+## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten („i0.8“: Begutachten bei 0,8 s).
 ## --animal: ein fliehendes Tier losschicken und bei so vielen Sekunden anhalten.
 ## --tool: Klick-Werkzeug (Index der Werkzeug-Leiter, 0 = Zahnstocher … 10 = Kettensäge).
 ## --refinement: Veredelungsstufe (0 = Brennholz), z. B. für den Shop im späten Spiel.
@@ -75,7 +76,7 @@ extends Node
 ## --watch: Kamera seitlich neben eine arbeitende Einheit der Art (laborer, sawyer, harvester,
 ##   bulldozer, drone, mech; site = Überblick über die erste Einsatzstelle) stellen, Blick auf
 ##   sie und ihren Baum; Abstand (m), Augenhöhe (m),
-##   Seite (+1/−1).
+##   Seite (+1/−1), Blickhöhe (m; gesetzt = Blick auf die Einheit selbst, z. B. ihre Füße).
 ## --crew-fall: den Baum der beobachteten Einheit fallen lassen und den Fall bei so vielen
 ##   Sekunden anhalten („Baum im Fall neben einer Crew“).
 ## --batch: mehrere Zustände in einem Lauf (M5.5 Teil 2, spart je Zustand den Start der
@@ -119,6 +120,7 @@ var _chop_hits: int = 0
 var _hit_t: float = -1.0
 var _no_budget: bool = false
 var _swing_t: float = -1.0
+var _inspect: bool = false
 var _animal_t: float = -1.0
 var _tool: int = -1
 var _refinement: int = -1
@@ -302,7 +304,8 @@ func _parse_args(args: PackedStringArray) -> void:
 		elif arg.begins_with("--fall="):
 			_fall_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--swing="):
-			_swing_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
+			_inspect = arg.get_slice("=", 1).begins_with("i")
+			_swing_t = maxf(arg.get_slice("=", 1).trim_prefix("i").to_float(), 0.0)
 		elif arg.begins_with("--animal="):
 			_animal_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--upgrades-below="):
@@ -745,7 +748,12 @@ func _setup_crew(inst: Node) -> void:
 			world.rig.set_height(eye)
 			world.sync(false)
 			var cam: Vector3 = world.rig.camera().global_position
-			var look_at: Vector3 = unit.lerp(tree, 0.6) + Vector3.UP * (1.5 if eye < 4.0 else 0.0)
+			var lift: float = (
+				_watch[4].to_float() if _watch.size() > 4 else (1.5 if eye < 4.0 else 0.0)
+			)
+			var look_at: Vector3 = (
+				unit.lerp(tree, 0.0 if _watch.size() > 4 else 0.6) + Vector3.UP * lift
+			)
 			var d: Vector3 = look_at - cam
 			world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
 			world.rig.set_tool_hidden(true)
@@ -820,7 +828,7 @@ func _setup_effects(inst: Node) -> bool:
 		world.animals.seek(_animal_t)
 		world.animals.process_mode = Node.PROCESS_MODE_DISABLED
 	if _swing_t >= 0.0:
-		world.rig.seek_tool_swing(_swing_t)
+		world.rig.seek_tool_swing(_swing_t, _inspect)
 	return true
 
 

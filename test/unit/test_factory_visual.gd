@@ -212,6 +212,24 @@ func test_running_line_has_no_jam() -> void:
 	assert_eq(FactoryVisual.bottlenecks(f, l, r, 8).size(), 0)
 
 
+## Paket Q (N9): Ein Band, vor dessen Ausgang nichts steht, bekommt am Ende einen Prellbock;
+## mit Rampe nicht. Lose liegen nie breiter als der Gurt, auch schräg gestaut.
+func test_open_belt_end_gets_a_buffer_stop_and_lots_fit_the_belt() -> void:
+	var open: Array[Vector3] = FactoryVisual.open_ends(f, _line(false), 8)
+	assert_eq(open.size(), 1, "ein offenes Ende hinter der Säge")
+	var end: Vector2 = FactoryVisual.to_world(1.0, 16.0)
+	assert_almost_eq(Vector2(open[0].x, open[0].y).distance_to(end), 0.0, 0.01, "am Bandende")
+	assert_almost_eq(open[0].z, 0.0, 0.001, "Kurs in Laufrichtung (Raster +y = Welt −z)")
+	assert_eq(FactoryVisual.open_ends(f, _line(true), 8).size(), 0, "mit Rampe kein Prellbock")
+	for dims: Vector2 in [Vector2(1.8, 0.64), Vector2(1.78, 1.2), Vector2(6.1, 2.44)]:
+		for twist: float in [0.0, FactoryVisual.JAM_TWIST]:
+			var s: float = FactoryVisual.lot_scale(dims.x, dims.y, twist)
+			var across: float = (dims.y * cos(twist) + dims.x * sin(twist)) * s
+			assert_lte(across, FactoryVisual.LOT_MAX_W + 1e-4, "Los %s quer im Gurt" % dims)
+			assert_lte(dims.x * s, FactoryVisual.LOT_MAX_LEN + 1e-4)
+	assert_eq(FactoryVisual.lot_scale(0.5, 0.3), 1.0, "kleine Lose bleiben")
+
+
 func test_side_spill_feeds_residue_pile() -> void:
 	var l: FactoryLayout = _line(true)
 	var r: FactoryFlow.Result = FactoryFlow.solve(f, l, _ctx())

@@ -343,6 +343,19 @@ func _overlay_allowed() -> bool:
 	)
 
 
+## true, solange ein Menü oder Dialog über der Welt liegt: Dann ist das Ego-Werkzeug aus
+## (Paket Q, M8: die Axt ragte neben dem Klemmbrett ins Bild).
+func menu_covers_world() -> bool:
+	return (
+		_any_dialog_open()
+		or overview.is_open
+		or tree_view.is_open
+		or vehicle_wheel.visible
+		or travel_menu.visible
+		or (end_screen.visible and end_screen.phase() != EndScreen.Phase.VIEWING)
+	)
+
+
 ## Für die Musik (Fahrstuhlmusik in Dialogen und Menüs).
 func _any_dialog_open() -> bool:
 	return offline_dialog.visible or quarterly_dialog.visible or pause_menu.visible
@@ -459,6 +472,7 @@ func _on_missed() -> void:
 
 func _process(delta: float) -> void:
 	_update_mouse()
+	world.rig.tool_covered = menu_covers_world()
 	_update_hints()
 	_compass_frame += 1
 	if _compass_frame % 2 == 0:

@@ -68,6 +68,9 @@ var hit_now: bool = false
 var fell_now: bool = false
 ## Gefällte Bäume insgesamt (Statistik, Tests).
 var felled: int = 0
+## Tempo-Faktor (0..1) der Kolonne für den nächsten Schritt ([method CrewSpacing.yield_scale]):
+## Die Darstellung setzt ihn, wenn vor der Einheit eine andere mit Vorrang steht (Paket Q, H12).
+var yield_scale: float = 1.0
 
 
 ## Kennwerte eines Ablaufs je Art.
@@ -295,6 +298,7 @@ func _walk(dt: float, obstacles: PackedVector3Array) -> void:
 		_enter(State.SETUP)
 		return
 	var speed: float = params.speed * (HURRY if due_for > params.max_hold_s * 0.5 else 1.0)
+	speed *= clampf(yield_scale, 0.0, 1.0)
 	var dir: Vector2 = to / maxf(dist, 1e-6)
 	if params.drives and not (last and dist < DOCK_DIST):
 		_drive(dir, minf(speed * dt, dist), dt)
@@ -304,7 +308,7 @@ func _walk(dt: float, obstacles: PackedVector3Array) -> void:
 	var stepv: float = minf(speed * dt, dist)
 	pos += dir * stepv
 	speed_now = stepv / dt
-	if params.drives:
+	if params.drives or stepv <= 0.0:
 		return
 	_face(pos + dir, dt)
 

@@ -66,3 +66,14 @@ func test_crosses_impact_once() -> void:
 	assert_true(FallMotion.crosses_impact(0.9, 1.05))
 	assert_false(FallMotion.crosses_impact(1.0, 1.1), "schon vorbei")
 	assert_false(FallMotion.crosses_impact(0.2, 0.3))
+
+
+## Paket Q (N2): Das Zerlegen beginnt genau einmal, wenn der Baum zu schrumpfen beginnt.
+func test_crosses_vanish_once() -> void:
+	var t: float = FallMotion.VANISH_START
+	assert_true(FallMotion.crosses_vanish(t - 0.05, t + 0.01))
+	assert_false(FallMotion.crosses_vanish(t, t + 0.1), "schon vorbei")
+	assert_false(FallMotion.crosses_vanish(0.0, t - 0.01), "noch nicht")
+	assert_eq(FallMotion.pose(t).size, 1.0, "beim Zerlegen liegt der Baum noch in voller Größe")
+	for k: float in FallMotion.CUT_POINTS:
+		assert_true(k > 0.0 and k < 1.0, "Staub auf dem Stamm")

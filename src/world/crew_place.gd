@@ -54,7 +54,7 @@ static func machines(v: CrewView, dt: float) -> void:
 				+ Vector3.UP * (ForestCells.CROWN_CENTER_Y * m.held.info.height_scale())
 			)
 			var from: Vector3 = xf.origin + Vector3.UP * 0.4
-			beams.append(CrewProps.beam(from, top, 0.14))
+			beams.append(CrewProps.beam(from, top, 0.32))
 	v._fill_mm(v._drone_mm, far)
 	v._fill_mm(v._beam_mm, beams)
 

@@ -22,7 +22,7 @@ const MAX_FALLING: int = 12
 ## Aufprallpunkt der Krone als Anteil der Baumhöhe (vom Fuß in Fallrichtung).
 const IMPACT_REACH: float = 0.55
 const CHIP_POOL: int = 6
-const DUST_POOL: int = 6
+const DUST_POOL: int = 8
 const CHIP_COLORS: PackedColorArray = [
 	Color(0.93, 0.8, 0.56), Color(0.8, 0.6, 0.36), Color(0.56, 0.37, 0.22)
 ]
@@ -324,6 +324,11 @@ func _process(delta: float) -> void:
 			var mid: Vector3 = f.base + f.direction * f.height * IMPACT_REACH
 			dust(mid, clampf(f.height / 10.0, 0.6, 1.6))
 			impact.emit(mid, clampf(f.height / 14.0, 0.3, 1.0))
+		if FallMotion.crosses_vanish(t0, f.t):
+			# Paket Q (N2): Zerlegen statt bloßem Schrumpfen, Staub entlang des Stamms.
+			var puff: float = clampf(f.height / 16.0, 0.6, 1.3)
+			for k: float in FallMotion.CUT_POINTS:
+				dust(f.base + f.direction * f.height * k + Vector3.UP * 0.4, puff)
 		if FallMotion.is_done(f.t):
 			done.append(f)
 		else:

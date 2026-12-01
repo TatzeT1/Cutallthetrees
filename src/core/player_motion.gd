@@ -31,6 +31,10 @@ const AIR_CONTROL: float = 0.4
 ## Beschleunigung am Boden (m/s²) – kurz, damit es direkt wirkt, aber nicht ruckt.
 const GROUND_ACCEL: float = 40.0
 const BODY_RADIUS: float = 0.3
+## Abstand (m) zu Wänden (Gebäude, Maschinen, geparkte Fahrzeuge; Paket Q, H8): größer als der
+## Körper, damit Hand und Werkzeug vor der Kamera nicht in Maschinen und Lkw stecken. An Stämme
+## kommt der Spieler weiter nah heran (er muss sie fällen können).
+const WALL_RADIUS: float = 0.7
 const SUBSTEP: float = 1.0 / 240.0
 ## Freiflug: Grundgeschwindigkeit und Zuwachs je Meter Höhe.
 const FLY_SPEED: float = 30.0
@@ -294,7 +298,7 @@ func _collide(obstacles: PackedVector3Array) -> void:
 ## die Wand weg (der Spieler gleitet an der Wand entlang).
 func _collide_walls(walls: PackedFloat32Array) -> void:
 	for i: int in WallBoxes.count(walls):
-		var push: Vector2 = WallBoxes.push_one(walls, i, Vector2(pos.x, pos.z), BODY_RADIUS)
+		var push: Vector2 = WallBoxes.push_one(walls, i, Vector2(pos.x, pos.z), WALL_RADIUS)
 		if push == Vector2.ZERO:
 			continue
 		pos.x += push.x
