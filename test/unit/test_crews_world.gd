@@ -55,6 +55,11 @@ func test_laborers_work_on_the_next_trees_of_the_front() -> void:
 		assert_gte(t.rank, s.felled_eff, "stehender Baum")
 		assert_lt(Vector2(t.wx, t.wz).length(), world.renderer.clear_radius + 60.0, "an der Front")
 	assert_lte(crews.skeletons_visible, CrewPlan.SKELETON_BUDGET)
+	# Paket P: Die Fall-Welle kippt Bäume nur im Arbeitsbereich der Einsatzstellen.
+	crews.fast_forward(0.2)
+	for i: int in crews.sites.size():
+		assert_eq(CrewView.zones_written[i].z, CrewView.ZONE_RADIUS, "Arbeitsbereich %d" % i)
+	assert_eq(crews.claim_cache.total_rebuilds > 0, true, "Baum-Auswahl über den Zwischenspeicher")
 
 
 func test_tree_falls_when_work_is_done_and_the_simulation_says_so() -> void:
@@ -201,12 +206,16 @@ func test_lane_is_kept_free_only_while_trucks_drive() -> void:
 
 
 func test_machine_extras_only_from_altitude() -> void:
-	_setup({"p1": 40, "p2": 20, "p3": 8, "p4": 4}, 2.0e6)
+	_setup({"p1": 40, "p2": 20, "p3": 8, "p4": 4, "p5": 10, "p6": 10}, 2.0e6)
 	assert_eq(world.extras.visible_count(), 0, "zu Fuß keine überhöhten Statisten")
 	world.rig.set_flying(true)
 	world.rig.set_height(800.0)
 	world.sync()
 	assert_gt(world.extras.visible_count(), 0, "aus der Höhe als Kulisse")
+	# Paket P: Fahrzeuge zeigen die Crews in jeder Höhe, nicht die Luftbild-Kulisse.
+	for i: int in world.extras.kinds.size():
+		if GameWorld.EXTRAS_CREW_COVERED.has(world.extras.kinds[i].id):
+			assert_eq(world.extras.shown[i], 0, "%s nur über die Crews" % world.extras.kinds[i].id)
 
 
 func test_ambience_follows_local_forest() -> void:

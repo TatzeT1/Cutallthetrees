@@ -22,6 +22,12 @@ const BODY_RANGE: float = 300.0
 var near_bodies: PackedVector3Array = PackedVector3Array()
 var lane_route: PackedVector2Array = PackedVector2Array()
 
+## Umlaufphase (Umläufe seit Start) der Holz-Lkw bzw. Kolonnen. Sie wächst mit der Zeit und nicht
+## aus der absoluten Zeit geteilt durch die Streckenlänge: Die Strecke wächst mit dem Rodungsradius,
+## und ein Teilen der Gesamtzeit hätte alle Lkw bei jeder Längenänderung über die Karte springen
+## lassen („Lkw buggen“, Paket P).
+var _cycle_trucks: float = 0.0
+var _cycle_convoy: float = 0.0
 var _key: String = ""
 var _route: PackedVector2Array = PackedVector2Array()
 var _plain_key: String = ""
@@ -40,12 +46,12 @@ func update(v: CrewView, dt: float) -> void:
 	near_bodies = PackedVector3Array()
 	lane_route = PackedVector2Array()
 	var loaded: Array[bool] = []
-	var trucks: Array[Transform3D] = _transforms(v, nt, 0.0, loaded)
+	var trucks: Array[Transform3D] = _transforms(v, nt, 0.0, loaded, dt)
 	# Die nächsten Lkw als animierte Szenen (Räder, Ladung auf dem Rückweg), der Rest als
 	# MultiMesh (M5.5b).
 	var shown: int = v._trucks.show(trucks, loaded, dt)
 	v._fill_mm(v._truck_mm, trucks.slice(shown))
-	v._fill_mm(v._convoy_mm, _transforms(v, nc, 0.37, []))
+	v._fill_mm(v._convoy_mm, _transforms(v, nc, 0.37, [], dt))
 
 
 ## Strecke der Holz-Lkw (Welt-x/z); zwischengespeichert.
@@ -89,7 +95,9 @@ func _checker(v: CrewView, spoke: float) -> Callable:
 
 ## Straßen-Fahrzeuge nach Entfernung zum Spieler (nächste zuerst); [param loaded] bekommt je
 ## Eintrag, ob der Lkw auf dem Rückweg ist (beladen).
-func _transforms(v: CrewView, n: int, phase0: float, loaded: Array[bool]) -> Array[Transform3D]:
+func _transforms(
+	v: CrewView, n: int, phase0: float, loaded: Array[bool], dt: float
+) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	if n <= 0 or v.pattern == null or v.pattern.spoke_angles.is_empty():
 		return out
@@ -110,16 +118,24 @@ func _transforms(v: CrewView, n: int, phase0: float, loaded: Array[bool]) -> Arr
 	if lane_route.is_empty() and count > 0 and phase0 == 0.0:
 		lane_route = rt
 	var period: float = 2.0 * total / CrewPlan.TRUCK_SPEED
+	var cycle: float = 0.0
+	if phase0 == 0.0:
+		_cycle_trucks += dt / period
+		cycle = _cycle_trucks
+	else:
+		_cycle_convoy += dt / period
+		cycle = _cycle_convoy
+	var clock: float = cycle * period
 	for i: int in count:
 		var phase: float = CrewSpacing.road_phase(i, count, phase0)
-		var pose: Vector3 = CrewPlan.route_pose(rt, v._time, phase, true)
+		var pose: Vector3 = CrewPlan.route_pose(rt, clock, phase, true)
 		var w: Vector2 = Vector2(pose.x, pose.y)
 		var dd: float = w.distance_to(v._player_w)
 		if dd > CrewPlan.MACHINE_RANGE:
 			continue
 		if dd < BODY_RANGE:
 			near_bodies.append(Vector3(w.x, w.y, pose.z))
-		var returning: bool = fposmod(v._time / period + phase, 1.0) >= 0.5
+		var returning: bool = fposmod(cycle + phase, 1.0) >= 0.5
 		var xf: Transform3D = Transform3D(
 			Basis(Vector3.UP, pose.z), v._local(w.x, v._ground(w), w.y)
 		)

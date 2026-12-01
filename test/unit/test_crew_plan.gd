@@ -331,6 +331,48 @@ func test_claim_can_prefer_the_nearest_of_the_next_trees() -> void:
 	)
 
 
+func test_claim_cache_gives_the_same_trees_and_builds_once() -> void:
+	var f: float = pattern.felled_at_radius(60.0) + cells.start_trees
+	var site: Vector2 = CrewPlan.sites(pattern, terrain, 60.0, 0.0, -50.0)[0]
+	var cache: ClaimCache = ClaimCache.new()
+	var taken: Dictionary[int, bool] = {}
+	var hand: HandFelled = HandFelled.new()
+	for round_i: int in 5:
+		for pick: int in [1, 4]:
+			var plain: ForestCells.TreeInfo = CrewPlan.claim(
+				cells, hand, f, site.x, site.y, 40.0, taken, pick, site
+			)
+			var cached: ForestCells.TreeInfo = CrewPlan.claim(
+				cells, hand, f, site.x, site.y, 40.0, taken, pick, site, cache
+			)
+			assert_not_null(cached)
+			assert_eq(cached.key(), plain.key(), "gleicher Baum wie ohne Zwischenspeicher")
+		taken[CrewPlan.claim(cells, hand, f, site.x, site.y, 40.0, taken).key()] = true
+	assert_eq(cache.total_rebuilds, 1, "die Liste der Stelle wird nur einmal gebaut")
+	cache.begin_frame()
+	var far_site: Vector2 = site + Vector2(200.0, 0.0)
+	var none: Array[ForestCells.TreeInfo] = cache.pick(
+		cells,
+		far_site.x,
+		far_site.y,
+		40.0,
+		f,
+		2,
+		func(_t: ForestCells.TreeInfo) -> bool: return true
+	)
+	cache.pick(
+		cells,
+		site.x + 100.0,
+		site.y,
+		40.0,
+		f,
+		2,
+		func(_t: ForestCells.TreeInfo) -> bool: return true
+	)
+	assert_lte(cache.rebuilds, 1, "höchstens eine neue Liste je Bild")
+	assert_not_null(none)
+
+
 func test_task_idles_when_blocked_and_drops_lost_trees() -> void:
 	var task: CrewTask = CrewTask.new(CrewTask.params_for(CrewPlan.Kind.SAWYER), Vector2(6.0, 0.0))
 	task.assign(5, Vector2.ZERO)

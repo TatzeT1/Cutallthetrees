@@ -54,6 +54,23 @@ const FALL_CODE: String = """
 varying float v_fall;
 #ifdef FALL_WAVE
 uniform vec4 fall_param = vec4(0.0);
+global uniform vec4 crew_zone_0;
+global uniform vec4 crew_zone_1;
+global uniform vec4 crew_zone_2;
+global uniform vec4 crew_zone_3;
+float fall_near(vec4 z, vec3 p) {
+	return z.z > 0.0 && distance(z.xy, p.xz) < z.z ? 1.0 : 0.0;
+}
+// Paket P: Ein Einzelbaum kippt nur im Arbeitsbereich einer Crew; sonst verschwindet er
+// ohne Animation, sobald die Welle seinen Rang erreicht (Kacheln, w > 0.5, sinken wie bisher).
+float fall_zone(float prog, vec3 p) {
+	if (prog <= 0.0 || fall_param.w > 0.5 || fall_param.z > 1.5) {
+		return prog;
+	}
+	float n = fall_near(crew_zone_0, p) + fall_near(crew_zone_1, p) + fall_near(crew_zone_2, p)
+		+ fall_near(crew_zone_3, p);
+	return n > 0.0 ? prog : 1.0;
+}
 float fall_progress(float v) {
 	return fall_param.y > 0.0 ? clamp((fall_param.x - v) / fall_param.y, 0.0, 1.0) : 0.0;
 }
@@ -104,6 +121,9 @@ vec3 fall_color(vec3 col) {
 	return col;
 }
 #else
+float fall_zone(float prog, vec3 p) {
+	return prog;
+}
 float fall_progress(float v) {
 	return 0.0;
 }
@@ -178,7 +198,7 @@ void vertex() {
 	// leuchtet etwas aus sich heraus (nur Holz, nur Modelle mit Paletten-Tönung).
 	float wy = VERTEX.y * length(MODEL_MATRIX[1].xyz);
 	v_base = tint_ref == vec3(1.0) ? 0.0 : (1.0 - smoothstep(0.2, 2.6, wy)) * (1.0 - COLOR.a);
-	float fp = fall_progress(INSTANCE_CUSTOM.a);
+	float fp = fall_zone(fall_progress(INSTANCE_CUSTOM.a), MODEL_MATRIX[3].xyz);
 	v_fall = fp;
 	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
 	VERTEX = fall_vertex(VERTEX, fp, MODEL_MATRIX);
@@ -224,7 +244,7 @@ varying vec3 v_tint;
 	+ """
 void vertex() {
 	v_tint = INSTANCE_CUSTOM.rgb;
-	float fp = fall_progress(INSTANCE_CUSTOM.a);
+	float fp = fall_zone(fall_progress(INSTANCE_CUSTOM.a), MODEL_MATRIX[3].xyz);
 	v_fall = fp;
 	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
 	VERTEX = fall_vertex(VERTEX, fp, MODEL_MATRIX);
@@ -264,7 +284,7 @@ uniform bool use_tex = false;
 	+ FALL_CODE
 	+ """
 void vertex() {
-	float fp = fall_progress(INSTANCE_CUSTOM.a);
+	float fp = fall_zone(fall_progress(INSTANCE_CUSTOM.a), MODEL_MATRIX[3].xyz);
 	v_fall = fp;
 	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
 	VERTEX = fall_vertex(VERTEX, fp, MODEL_MATRIX);
