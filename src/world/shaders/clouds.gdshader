@@ -42,8 +42,10 @@ void fragment() {
 	vec2 off = normalize(sun_dir.xz + vec2(1e-4)) * cloud_scale * 0.06;
 	float toward = cloud_field(p + off, px);
 	float lit = 1.0 - smoothstep(0.02, 0.1, toward - d);
-	// Innen heller (dicker Kern), am Rand ein feiner dunklerer Saum.
-	vec3 col = mix(cloud_shade, cloud_light, lit);
+	// Paket W3 (statt flacher weißer Flächen): dicker Kern hell, dünner Rand kühl und
+	// durchscheinend – so wirken die Wolken aus der Höhe wie Ballen, nicht wie Schneefelder.
+	float core = smoothstep(0.5, 0.74, d);
+	vec3 col = mix(cloud_shade, cloud_light, lit * (0.4 + 0.6 * core));
 	float rim = 1.0 - smoothstep(0.5 + edge_w, 0.5 + edge_w * 4.0 + 0.02, d);
 	col = mix(col, cloud_shade * 0.92, rim * 0.5);
 	// Am Erdrand (streifender Blick) im Atmosphären-Dunst.
@@ -53,5 +55,5 @@ void fragment() {
 	float graze = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 4.0);
 	col = mix(col, limb_color, graze * 0.6);
 	ALBEDO = col;
-	ALPHA = a * intensity * mix(0.95, 0.5, graze);
+	ALPHA = a * intensity * mix(0.95, 0.5, graze) * mix(0.62, 1.0, core);
 }

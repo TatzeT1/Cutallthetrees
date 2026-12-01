@@ -48,3 +48,19 @@ func test_shadows_and_tree_radius_by_height() -> void:
 	assert_eq(ViewEnvelope.trees_radius(250.0), 0.0)
 	assert_eq(ViewEnvelope.trees_radius(5000.0), 0.0)
 	assert_eq(ViewEnvelope.at(0.5).near, ViewEnvelope.at(1.7).near, "unterhalb geklemmt")
+
+
+## Paket W3: Kimmtiefe und Horizontabstand der Erdkugel; Dunst vor der Fernebene.
+func test_horizon_dip_and_haze() -> void:
+	assert_almost_eq(ViewEnvelope.horizon_dip(0.0), 0.0, 1e-9)
+	assert_almost_eq(rad_to_deg(ViewEnvelope.horizon_dip(400000.0)), 19.8, 0.2, "Orbit ~20°")
+	assert_almost_eq(ViewEnvelope.horizon_distance(5000.0), 252000.0, 1000.0, "5 km: 252 km")
+	assert_almost_eq(ViewEnvelope.horizon_distance(1.7), 4650.0, 10.0, "zu Fuß 4,6 km")
+	var prev: float = -1.0
+	for h: float in [1.7, 60.0, 856.0, 5000.0, 120000.0]:
+		var d: float = ViewEnvelope.horizon_dip(h)
+		assert_gt(d, prev, "steigt mit der Höhe")
+		prev = d
+	var hz: Vector2 = ViewEnvelope.far_haze(1000.0)
+	assert_lt(hz.x, hz.y)
+	assert_lt(hz.y, 1000.0, "voll vor der Fernebene")

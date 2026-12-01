@@ -79,6 +79,8 @@ var class_variants: Array[PackedInt32Array] = []
 var under_kinds: int = 1
 ## Bäume, die die Start-Lichtung ausmacht (zählen nicht als gefällt).
 var start_trees: float = 0.0
+## Dschungel-Deko (Paket W2): wo sie steht, wächst kein Baum, liegt kein Stein.
+var jungle: JungleProps = null
 var _weights: PackedFloat32Array = PackedFloat32Array()
 var _under_weights: PackedFloat32Array = PackedFloat32Array()
 
@@ -226,6 +228,9 @@ func _init(
 		_under_weights.append(1.0)
 	under_kinds = _under_weights.size()
 	start_trees = ClearingPattern.DENSITY * PI * CLEARING_RADIUS * CLEARING_RADIUS
+	if terrain != null:
+		# Vor den Worker-Threads berechnen (statischer Zwischenspeicher je Seed).
+		jungle = JungleProps.of(terrain)
 
 
 # --- Hash -------------------------------------------------------------------------------
@@ -315,6 +320,9 @@ func tree_at(gx: int, gz: int) -> TreeInfo:
 		# Kein Baum im Bach, im Wasserfall oder im Becken (Paket Q, H5).
 		if Waterfalls.blocks(terrain, wx, wz, 1.5):
 			return null
+		# Keiner in Karstnadeln, Felsbrocken und unter Riesenbäumen (Paket W2).
+		if jungle.blocks(wx, wz):
+			return null
 		wy = ts.x
 	var t: TreeInfo = TreeInfo.new()
 	t.gx = gx
@@ -396,6 +404,8 @@ func rock_at(gx: int, gz: int) -> RockInfo:
 		or Terrain.in_settlement(rk.wx, rk.wz, 4.0)
 		or SiteKeepout.blocked(rk.wx, rk.wz, 2.0)
 		or (terrain != null and Waterfalls.blocks(terrain, rk.wx, rk.wz, 1.0))
+		or (terrain != null and terrain.trib.blocks(rk.wx, rk.wz, 1.0))
+		or (jungle != null and jungle.blocks(rk.wx, rk.wz, 0.5))
 	):
 		# Die Start-Lichtung, Siedlung, Gebäude, Parkplatz, Flugfeld, Werksgelände und die
 		# Wasserfälle samt Bach und Becken bleiben frei ([SiteKeepout], [Waterfalls]).
@@ -441,6 +451,11 @@ func rocks_in_radius(wx: float, wz: float, radius: float) -> Array[RockInfo]:
 	return out
 
 
+## Rang an einer Weltposition wie ein Baum dort (−1: nie Wald); für die Wald-Deko (Paket W2).
+func rank_at(wx: float, wz: float) -> float:
+	return _rank_at(wx, wz)
+
+
 ## Rang an einer Weltposition; −1, wenn dort nie ein Baum steht (Lichtung, Umriss).
 func _rank_at(wx: float, wz: float) -> float:
 	if pattern == null:
@@ -481,6 +496,10 @@ func chunk_data(key: Vector2i) -> ChunkData:
 				continue
 			# Der Busch liegt bis zu ~4 m neben seinem Baum: eigens gegen Bach und Becken prüfen.
 			if terrain != null and Waterfalls.blocks(terrain, ux, uz, 0.5):
+				continue
+			if terrain != null and terrain.trib.blocks(ux, uz, 0.5):
+				continue
+			if jungle != null and jungle.blocks(ux, uz, 0.3):
 				continue
 			(
 				under

@@ -6,8 +6,14 @@ extends Node3D
 ## Windsack (flattert). Ein Gebäude erscheint erst, wenn die Rodung es ganz umschließt (der
 ## Wald ist eine Funktion von „gefällt“, das Lager rodet nichts). Kinder tragen Weltkoordinaten
 ## relativ zum Basislager-Ursprung (0, 0); [FleetView] verschiebt den Wurzelknoten.
+##
+## Seit Playtest-Runde 2, Paket W stehen Baubüro, Halle, Tankstelle (mit Kassenhaus), Holzlager
+## (mit Platzwart-Hütte) und Wachturm (mit Treppenturm) als begehbare Varianten des
+## Interior-Kits ([InteriorLayout], [BuildingMesh]): Türen offen, Innenräume eingerichtet und
+## beleuchtet, Kollision aus den Quadern und begehbaren Flächen des Manifests
+## ([method interior_lists]).
 
-const DIR: String = "res://assets/models/buildings/"
+const DIR: String = "res://assets/models/"
 ## Aufstellung (Name, Modell, Welt-x, Welt-z, Drehung, Animation, Grundriss) steht seit
 ## Paket Q (H7) im Core: [constant SiteKeepout.BUILDINGS], damit Stümpfe, Stämme und Steine
 ## dieselben Grundrisse aussparen.
@@ -21,6 +27,8 @@ var pile_at: PackedFloat64Array = DefsWorld.WorldDef.new().log_yard_piles
 var _nodes: Dictionary[String, Node3D] = {}
 ## Radius (m) je Gebäude: Entfernung vom Ursprung plus halbe Diagonale.
 var _need: Dictionary[String, float] = {}
+## Begehbare Gebäude: Name -> Modell im Interior-Kit.
+var _interior: Dictionary[String, String] = {}
 
 
 ## Lädt die Modelle (Lage aus [constant SiteKeepout.BUILDINGS], Windsack am Flugfeld).
@@ -28,10 +36,9 @@ func build(p_terrain: Terrain) -> void:
 	terrain = p_terrain
 	for e: Array in SiteKeepout.BUILDINGS:
 		var node_name: String = e[0]
-		var path: String = DIR + str(e[1]) + ".glb"
-		if not ResourceLoader.exists(path):
+		var n: Node3D = _instantiate(str(e[1]))
+		if n == null:
 			continue
-		var n: Node3D = (load(path) as PackedScene).instantiate() as Node3D
 		n.name = node_name
 		AssetMeshes.toonify(n)
 		var wx: float = e[2]
@@ -44,6 +51,8 @@ func build(p_terrain: Terrain) -> void:
 		n.set_meta("anim", str(e[5]))
 		add_child(n)
 		_nodes[node_name] = n
+		if InteriorLayout.shared().has(str(e[1]).get_file()):
+			_interior[node_name] = str(e[1]).get_file()
 		# Grundriss aus dem Core (vorher der Hüllquader des schon versteckten Knotens, der
 		# leer blieb: Gebäude erschienen, bevor die Rodung sie ganz umschloss).
 		var fp: PackedFloat32Array = SiteKeepout.footprint(node_name)
@@ -73,6 +82,53 @@ func update(rho: float, progress: float) -> void:
 			var pile: Node3D = yard.find_child("pile_%d" % (k + 1), true, false) as Node3D
 			if pile != null:
 				pile.visible = k < pile_at.size() and progress >= pile_at[k]
+
+
+## Lädt ein Modell (Pfad unter [constant DIR] ohne `.glb`); begehbare Modelle verschmolzen mit
+## Fern-Stufe und Lampen.
+func _instantiate(model: String) -> Node3D:
+	var path: String = DIR + model + ".glb"
+	var layout: InteriorLayout.Model = InteriorLayout.shared().model(model.get_file())
+	if layout == null:
+		if not ResourceLoader.exists(path):
+			return null
+		return (load(path) as PackedScene).instantiate() as Node3D
+	var far: String = (
+		path.get_base_dir().path_join(layout.far_file) if layout.far_file != "" else ""
+	)
+	var inner: AABB = InteriorLayout.shared().inner_box(model.get_file())
+	var n: Node3D = BuildingMesh.instantiate(path, far, PackedStringArray(["door"]), inner)
+	if n != null:
+		BuildingMesh.add_lights(n, layout.lights)
+	return n
+
+
+## Wände mit Höhenangabe und begehbare Flächen der sichtbaren begehbaren Gebäude ([WallBoxes],
+## Welt-x/z relativ zum Basislager-Ursprung, y wie die Knoten) an [param walls] und
+## [param floors] anhängen.
+func interior_lists(walls: PackedFloat32Array, floors: PackedFloat32Array) -> void:
+	for node_name: String in _interior:
+		var n: Node3D = _nodes[node_name]
+		if n.visible:
+			InteriorLayout.shared().place(
+				_interior[node_name],
+				n.position.x,
+				n.position.y,
+				n.position.z,
+				n.rotation.y,
+				walls,
+				floors
+			)
+
+
+## true, wenn [param node_name] begehbar ist (Interior-Kit).
+func is_walkable(node_name: String) -> bool:
+	return _interior.has(node_name)
+
+
+## Modell im Interior-Kit des Gebäudes [param node_name] ("" = nicht begehbar).
+func interior_model(node_name: String) -> String:
+	return _interior.get(node_name, "")
 
 
 ## Gebäude [param node_name] (oder null).

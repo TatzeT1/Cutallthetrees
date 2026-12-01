@@ -145,7 +145,7 @@ func start_takeoff() -> void:
 
 ## Oberfläche an (x, z): Gelände, über Wasser der Wasserspiegel.
 func surface_at(x: float, z: float) -> float:
-	return maxf(ground.height(x, z), ground.water_level())
+	return maxf(ground.height(x, z), ground.water_at(x, z))
 
 
 ## Höhe der Sitzfläche über der Oberfläche (m).
@@ -191,7 +191,7 @@ func can_exit() -> bool:
 
 ## Schweber dürfen hier landen (flach, trocken).
 func can_land_at(x: float, z: float) -> bool:
-	if ground.water_level() - ground.height(x, z) > 0.05:
+	if ground.water_at(x, z) - ground.height(x, z) > 0.05:
 		return false
 	return _slope_deg(x, z) <= HOVER_LAND_SLOPE_DEG
 
@@ -259,7 +259,7 @@ func _drive(intent: Intent, h: float) -> void:
 ## Befahrbar: nicht zu tief im Wasser, nicht steiler als erlaubt (steht das Fahrzeug schon
 ## an einem steilen Fleck, darf es auf flacheren Boden weiter).
 func _drivable(x: float, z: float) -> bool:
-	if ground.water_level() - ground.height(x, z) > DRIVE_MAX_DEPTH:
+	if ground.water_at(x, z) - ground.height(x, z) > DRIVE_MAX_DEPTH:
 		return false
 	if ground.is_flat():
 		return true
