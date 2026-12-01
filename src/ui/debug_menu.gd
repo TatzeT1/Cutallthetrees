@@ -26,7 +26,9 @@ const WORLD_KEYS: PackedStringArray = [
 	"DEBUG_GIVE_VEHICLES",
 ]
 const PANEL_POS: Vector2 = Vector2(384.0, 126.0)
-const PANEL_WIDTH: float = 440.0
+const PANEL_WIDTH: float = 500.0
+## Abstand des Menüs zum unteren Bildrand (px).
+const BOTTOM_GAP: float = 16.0
 const SKIP_STEPS: Array[float] = [60.0, 600.0, 3600.0]
 const SKIP_KEYS: PackedStringArray = ["DEBUG_SKIP_1MIN", "DEBUG_SKIP_10MIN", "DEBUG_SKIP_1H"]
 const TIME_SCALES: Array[float] = [1.0, 10.0, 100.0]
@@ -38,6 +40,8 @@ var available: bool = OS.is_debug_build()
 var slot_path: String = DebugTools.USER_SLOT_PATH
 
 var _panel: PanelContainer
+var _scroll: ScrollContainer
+var _content: VBoxContainer
 var _title: Label
 var _info: Label
 var _status: Label
@@ -61,6 +65,8 @@ func _ready() -> void:
 	if not available:
 		queue_free()
 		return
+	resized.connect(_fit_panel)
+	_fit_panel()
 	GameManager.ticked.connect(_refresh_if_open)
 	GameManager.session_started.connect(func(_o: Simulation.OfflineResult) -> void: refresh())
 
@@ -87,6 +93,25 @@ func set_open(open: bool) -> void:
 	visible = open
 	if open:
 		refresh()
+		_fit_panel()
+
+
+## Höhe des Menüs: so hoch wie der Inhalt, höchstens bis kurz über den unteren Bildrand
+## (dann scrollt der Inhalt).
+func _fit_panel() -> void:
+	if _scroll == null or size.y <= 0.0:
+		return
+	var room: float = size.y - PANEL_POS.y - BOTTOM_GAP - 24.0
+	var want: float = _content.get_combined_minimum_size().y
+	_scroll.custom_minimum_size = Vector2(
+		PANEL_WIDTH - 32.0, clampf(want, 120.0, maxf(room, 120.0))
+	)
+	_panel.reset_size()
+
+
+## Rechteck des Menüs (Tests: liegt ganz im Bild).
+func panel_rect() -> Rect2:
+	return Rect2(_panel.position, _panel.size)
 
 
 func is_open() -> bool:
@@ -265,9 +290,16 @@ func _build() -> void:
 	_panel.position = PANEL_POS
 	_panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	add_child(_panel)
+	# Paket Q (N5): Bei 720 px Höhe lief das Menü unten aus dem Bild; jetzt scrollt es.
+	_scroll = ScrollContainer.new()
+	_scroll.name = "Scroll"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_panel.add_child(_scroll)
 	var v: VBoxContainer = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 7)
-	_panel.add_child(v)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(v)
+	_content = v
 	_title = ToonTheme.label(20, ACCENT)
 	v.add_child(_title)
 	_info = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true)
@@ -351,7 +383,9 @@ func _add_button(parent: HBoxContainer, action: String, handler: Callable) -> vo
 	var b: Button = ToonTheme.buy_button(0.0)
 	b.name = "Button_" + action
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.clip_text = true
+	b.add_theme_font_size_override("font_size", 15)
+	ToonTheme.wrap_button(b)
+	b.custom_minimum_size.x = 0.0
 	b.pressed.connect(handler)
 	parent.add_child(b)
 	_buttons[action] = b

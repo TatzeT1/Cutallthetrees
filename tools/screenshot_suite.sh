@@ -195,6 +195,10 @@ SUITE_STAGES=(
   # M5.6b Werkzeug-Leiter: jedes Werkzeug in der Hand (Index wie balance.json), dazu Schlag-
   # Momente der Schere (Klinge offen), des Brotmessers, des Beils, der Spaltaxt und der Axt.
   "werkzeug_zahnstocher|--felled=0 --tool=0 --pose=30,6,1.7,90,0"
+  # Paket Q (H4): Ego-Hand – Zahnstocher beim Stochern, Begutachten nach dem Kauf, Spaltaxt im Schlag.
+  "werkzeug_zahnstocher_stochern|--felled=0 --tool=0 --swing=0.07 --pose=30,6,1.7,90,0"
+  "werkzeug_axt_begutachten|--felled=0 --tool=8 --swing=i0.6 --pose=30,6,1.7,90,0"
+  "werkzeug_spaltaxt_schlag|--felled=0 --tool=9 --swing=0.36 --pose=30,6,1.7,90,0"
   "werkzeug_bastelschere|--felled=0 --tool=1 --pose=30,6,1.7,90,0"
   "werkzeug_bastelschere_schnitt|--felled=0 --tool=1 --swing=0.1 --pose=30,6,1.7,90,0"
   "werkzeug_taschenmesser|--felled=0 --tool=2 --pose=30,6,1.7,90,0"

@@ -45,7 +45,7 @@ extends Node
 ##   Fortschrittsring, Neigung vor dem letzten Hieb; Konzept 3.2b), Blick auf die Kerbe.
 ## --no-budget: Dreiecksbudget (3 Mio. inkl. Schatten) für diesen Zustand nicht prüfen (sonst
 ##   ist ein Überschreiten ein Fehler, den verify.sh als FAIL wertet).
-## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten.
+## --swing: Werkzeug-Schwung bei so vielen Sekunden anhalten („i0.8“: Begutachten bei 0,8 s).
 ## --animal: ein fliehendes Tier losschicken und bei so vielen Sekunden anhalten.
 ## --tool: Klick-Werkzeug (Index der Werkzeug-Leiter, 0 = Zahnstocher … 10 = Kettensäge).
 ## --refinement: Veredelungsstufe (0 = Brennholz), z. B. für den Shop im späten Spiel.
@@ -119,6 +119,7 @@ var _chop_hits: int = 0
 var _hit_t: float = -1.0
 var _no_budget: bool = false
 var _swing_t: float = -1.0
+var _inspect: bool = false
 var _animal_t: float = -1.0
 var _tool: int = -1
 var _refinement: int = -1
@@ -302,7 +303,8 @@ func _parse_args(args: PackedStringArray) -> void:
 		elif arg.begins_with("--fall="):
 			_fall_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--swing="):
-			_swing_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
+			_inspect = arg.get_slice("=", 1).begins_with("i")
+			_swing_t = maxf(arg.get_slice("=", 1).trim_prefix("i").to_float(), 0.0)
 		elif arg.begins_with("--animal="):
 			_animal_t = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg.begins_with("--upgrades-below="):
@@ -820,7 +822,7 @@ func _setup_effects(inst: Node) -> bool:
 		world.animals.seek(_animal_t)
 		world.animals.process_mode = Node.PROCESS_MODE_DISABLED
 	if _swing_t >= 0.0:
-		world.rig.seek_tool_swing(_swing_t)
+		world.rig.seek_tool_swing(_swing_t, _inspect)
 	return true
 
 

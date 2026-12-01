@@ -65,6 +65,7 @@ func _init() -> void:
 	_units = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true)
 	v.add_child(_units)
 	_button = ToonTheme.buy_button(200.0)
+	ToonTheme.wrap_button(_button)
 	_button.name = "OverclockButton"
 	_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button.pressed.connect(_on_overclock)
