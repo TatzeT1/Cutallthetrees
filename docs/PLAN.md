@@ -13,13 +13,13 @@ Verbindliche User-Entscheidungen aus den Fragerunden am 2026-11-30 (abends) und 
 ### Kamera, Ziel, Umfang
 - **Kamera:** zu Fuß Ego-Sicht, im Fahrzeug Third-Person-Verfolgerkamera.
 - **Spielende:** Finale (alle Bäume der Karte) **und Prestige-Neustart**. Mitgenommen werden dauerhafte Boni, Blaupausen und Kosmetik (Outfits, Lackierungen, Titel). Der Neustart findet auf einem neuen Kontinent bzw. Wald statt (z. B. Kongo, Borneo) mit anderen Gegebenheiten.
-- **Durchlauf-Länge: 20–40 Stunden** für einen normalen Spieler (Satisfactory-artig). Das bisherige Ziel „aktiv ≈ 2 h 15 min“ ist überholt; alle Simulator-Profile und Asserts werden neu geeicht. Neues Leitprofil im Simulator: **„normal“ ≈ 30 h**.
+- **Durchlauf-Länge: 10–40 Stunden** (Satisfactory-artig; User-Entscheidung 2026-12-01): gute Spieler mit klugem Skillen ≈ 10 h, normale Spieler ≈ 20 h, schlecht geskillt oder gespielt bis 40 h. Das bisherige Ziel „aktiv ≈ 2 h 15 min“ ist überholt; alle Simulator-Profile und Asserts werden neu geeicht. Simulator-Profile: Leitprofil **„normal“ ≈ 20 h** (Fenster 15–28 h), „aktiv“ (optimal) ≈ 10 h (Fenster 8–14 h, nie unter 7 h), „ungeschickt“ ≤ 40 h, „nur Charakter“ 1,5–3 × normal, „werkmuffel“ ≥ 3 × normal (> 60 h). Alle Zahlen sind Startwerte und werden im Simulator geeicht.
 - **Welt:** mehrere Karten, zwischen denen man reist (Flugzeug, Hafen); jede Karte kompakt und schön gestaltet.
 
 ### Atmosphäre und Präsentation
 - **Tag-Nacht-Zyklus** (Lichter an Maschinen und Fahrzeugen), **Tropenregen und Gewitter**, Morgennebel, **Waldbrände** (M6).
 - **Grafik:** Low-Poly-Cartoon, aber hochwertiger: mehr Details, bessere Beleuchtung, Effekte, Wasser, Vegetation.
-- **Hardware:** Mittelklasse-Gaming-PC. Der Compatibility-Renderer ist damit keine Pflicht mehr; ein Wechsel auf **Forward+** (bessere Schatten, Licht, Partikel, Volumetrik) wird geprüft (M5.12). **Offen: User bestätigt Forward+.** Bis dahin bleibt `CLAUDE.md` unverändert und der Compatibility-Renderer gültig.
+- **Hardware:** Mittelklasse-Gaming-PC. Der Compatibility-Renderer ist damit keine Pflicht mehr; ein Wechsel auf **Forward+** (bessere Schatten, Licht, Partikel, Volumetrik) ist **vom User bestätigt (2026-12-01)**; M5.12 bleibt ein Spike vor dem Umstieg. Bis der Spike erfolgreich war, bleibt `CLAUDE.md` unverändert und der Compatibility-Renderer gültig; die Renderer-Zeile in `CLAUDE.md` wird erst nach erfolgreichem Spike angepasst.
 - **Release:** noch offen.
 - **Audio:** dynamische Musik (ruhig beim Hacken, treibend beim Bauen und Fahren, Fahrstuhlmusik im Shop).
 - **Orientierung:** große Karte (Taste M) mit Fabriken, Lagern, Routen, Fronten und eigenen Markierungen, dazu eine Minimap im HUD.
@@ -37,10 +37,10 @@ Satisfactory-Logik: selbst bauen überall auf gerodeter Fläche, echte Teile auf
 ### Fortschritt (Details: `docs/FORTSCHRITT.md`)
 Charakter leveln (Kraft, Ausdauer, Tempo; Gym; Bier- und Rauch-Boosts), Skilltree ohne Sperren, **Freischalten über Skilltree-Pfade (Vorgänger + Preis) statt Umsatz-Stufen**; Konzernstufen sind nur ein satirischer Titel und **nirgends ein Gate**. Händler-Shop, Crew-Holz in Poltern mit Abholern, kein automatischer Nachwuchs (Stümpfe verrotten, gepflanzt wird von Hand, durch Gärtner oder Pflanz-Raupe), alles balanciert für 20–40 h.
 
-### Annahmen aus den offenen Fragen (Empfehlung, nicht widersprochen, 2026-12-01)
-Der User hat bisher keiner Empfehlung widersprochen; bis auf Widerruf gelten:
+### Annahmen aus den offenen Fragen (bestätigt vom User 2026-12-01)
+Der User hat alle diese Annahmen am 2026-12-01 bestätigt („Passt alles so“); sie gelten:
 - **Fortschritt (`docs/FORTSCHRITT.md` 17):** aktiv darf länger dauern; Paket B ist ein eigener Meilenstein (M5.8/M5.10); im Koop gehören Werkzeuge und Fahrzeuge dem Konzern, Charakter, Inventar und persönliche Ausrüstung dem Spieler; Rauchen ist sichtbar, ohne Marken und ohne Warntext; Erschöpfung verlangsamt (sperrt nicht).
-- **Fabrik (`docs/HOLZWIRTSCHAFT.md` 16):** Werk nach Prestige bzw. auf neuer Karte bei null, Blaupausen bleiben; keine Marktsättigung; gemischte Bänder mit Sortierweiche; alte Werke werden beim Laden erstattet; Zug-Gleise frei gebaut; Konzernstufen nirgends ein Gate; werkmuffel ≥ 3 × normal (> 90 h).
+- **Fabrik (`docs/HOLZWIRTSCHAFT.md` 16):** Werk nach Prestige bzw. auf neuer Karte bei null, Blaupausen bleiben; keine Marktsättigung; gemischte Bänder mit Sortierweiche; alte Werke werden beim Laden erstattet; Zug-Gleise frei gebaut; Konzernstufen nirgends ein Gate; werkmuffel ≥ 3 × normal (> 60 h).
 
 ### Folgen für diesen Plan
 - Spielzeit-Ziele in Abschnitt 0 und 2.3 („2–4 h“) sind überholt; maßgeblich sind die Profile in `docs/FORTSCHRITT.md` 12.2 und `docs/HOLZWIRTSCHAFT.md` 11.3.
@@ -55,10 +55,10 @@ Der User hat bisher keiner Empfehlung widersprochen; bis auf Widerruf gelten:
 | Thema | Entscheidung |
 |---|---|
 | Engine | **Godot 4.7.2 (stable)**, GDScript mit statischer Typisierung |
-| Renderer | **Compatibility (OpenGL 3)** – läuft auf fast jedem PC, und Cloud-Screenshots sehen so aus wie beim User. Wechsel auf Forward+ wird in M5.12 geprüft (Vision: Mittelklasse-PC); **offen: User bestätigt Forward+**. |
+| Renderer | **Compatibility (OpenGL 3)** – läuft auf fast jedem PC, und Cloud-Screenshots sehen so aus wie beim User. Der Umstieg auf Forward+ ist **vom User bestätigt (2026-12-01)** (Vision: Mittelklasse-PC); M5.12 ist der Spike davor, die Renderer-Zeile in `CLAUDE.md` wird erst nach erfolgreichem Spike angepasst. |
 | Grafikstil | Low-Poly-Diorama, bunt und „niedlich“ als bewusster Kontrast zum düsteren Thema |
 | Assets | Anfangs prozedurale Platzhalter, danach CC0-Pakete (Quaternius, KayKit, Kenney); per Skript in Blender erzeugte Modelle nur optional |
-| Ziel | **390 Milliarden Bäume** (realer Schätzwert für Amazonien), endlich; Spielzeit ursprünglich 2–4 h, seit der Vision **20–40 h** (Leitprofil „normal“ ≈ 30 h), danach Prestige-Neustart auf neuer Karte |
+| Ziel | **390 Milliarden Bäume** (realer Schätzwert für Amazonien), endlich; Spielzeit ursprünglich 2–4 h, seit der Vision **10–40 h** (gute Spieler ≈ 10 h, Leitprofil „normal“ ≈ 20 h), danach Prestige-Neustart auf neuer Karte |
 | Zahlen | `float` (64 bit) hinter einem Formatter; Kapital realistisch ≤ 1e15 |
 | Balancing-Daten | **`data/balance.json`** (eine Datei, wird von Hand und vom Simulator bearbeitet), beim Start in typisierte Def-Klassen geladen |
 | Tests | GUT (headless), Balancing-Simulator mit festen Bedingungen, Smoke-Tests, Xvfb-Screenshots |
@@ -110,7 +110,7 @@ Bäume fällen (Klick/Automatik) → Holz verkaufen → Kapital ($) → Maschine
  Wahrzeichen, Ereignisse, Ticker  ←  Wald schrumpft sichtbar  ←  mehr Bäume/s
 ```
 - **Eine Hauptwährung**: Kapital. Einnahmen = Bäume × `preis_pro_baum`.
-- **Seit M5.7 (Holzwirtschaft, `docs/HOLZWIRTSCHAFT.md`):** Zwischen „fällen“ und „verkaufen“ steht das **Werk**. Bis zum Abholservice trägt der Spieler Stämme zum Händler; danach realisiert das Werk den Veredelungspreis: `Preis = Σ ΔP_k × (o_k + (1 − o_k) × u_k)` mit der Auslastung `u_k` je Stufe (Weltstämme/s aus der Konzernstatistik) und dem Fremdvergabe-Anteil `o_k` (geeicht: 0 / 0,7 / 0,7 / 0,55 / 0 … für Stufe 0 … 9, siehe Änderungslog 2026-11-28 Teil 1). Strom für das Werk kommt aus dem eigenen Holz (Heizwerk → Diesel → Holzkohle/Presskohle → Holzöl → Pyrolysegas → Großblock); Überlast drosselt anteilig. Ohne Werk dauert ein Lauf > 40 h.
+- **Seit M5.7 (Holzwirtschaft, `docs/HOLZWIRTSCHAFT.md`):** Zwischen „fällen“ und „verkaufen“ steht das **Werk**. Bis zum Abholservice trägt der Spieler Stämme zum Händler; danach realisiert das Werk den Veredelungspreis: `Preis = Σ ΔP_k × (o_k + (1 − o_k) × u_k)` mit der Auslastung `u_k` je Stufe (Weltstämme/s aus der Konzernstatistik) und dem Fremdvergabe-Anteil `o_k` (geeicht: 0 / 0,7 / 0,7 / 0,55 / 0 … für Stufe 0 … 9, siehe Änderungslog 2026-11-28 Teil 1). Strom für das Werk kommt aus dem eigenen Holz (Heizwerk → Diesel → Holzkohle/Presskohle → Holzöl → Pyrolysegas → Großblock); Überlast drosselt anteilig. Ohne Werk dauert ein Lauf > 60 h (werkmuffel ≥ 3 × normal, Stand 2026-12-01).
 - **Zwei getrennte Fortschrittsachsen** (Review K1):
   1. **Baumrate** (Bäume/s) – bestimmt den Fortschritt zum Ziel.
   2. **Preis pro Baum** – steigt über die Veredelungskette: Brennholz → Bauholz → Tropenedelholz → Palmöl-Flächen → CO₂-Zertifikate „aus nachhaltiger Rodung“ → Biomasse-Derivate … (ab M5.7 nur so weit, wie das eigene Werk die Stufe verarbeitet)
@@ -154,7 +154,7 @@ Bäume fällen (Klick/Automatik) → Holz verkaufen → Kapital ($) → Maschine
 - **Fortschritt beim Freischalten von P10: zwischen 2 % und 10 %**
 - Nach dem Freischalten von P10: ≤ 10 min bis 0 %
 - Gesamtzeit: 2–4 h für das Profil „aktiv“ (Ziel bleibt ≈ 2 h, mit Werk ≈ 2 h 15 min); die Profile „idle“ und „kauft ungeschickt“ dürfen es nicht in < 1,5 h schaffen und nie festhängen
-- Seit M5.7 (Holzwirtschaft, Asserts F1–F10 in `docs/HOLZWIRTSCHAFT.md` 10.2): Auslastung der neuesten Werksstufe zeitgewichtet ≥ 0,90 (aktiv), Werksausgaben 3–12 % aller Ausgaben, Abholservice ≤ 12 min (F9, erst ab Teil 2 aktiv), Strom-Drosselung nie länger als 60 s am Stück (aktiv); das Profil **„werkmuffel“** (baut nie) braucht **> 40 h**
+- Seit M5.7 (Holzwirtschaft, Asserts F1–F10 in `docs/HOLZWIRTSCHAFT.md` 10.2): Auslastung der neuesten Werksstufe zeitgewichtet ≥ 0,90 (aktiv), Werksausgaben 3–12 % aller Ausgaben, Abholservice ≤ 12 min (F9, erst ab Teil 2 aktiv), Strom-Drosselung nie länger als 60 s am Stück (aktiv); das Profil **„werkmuffel“** (baut nie) braucht **> 60 h** (≥ 3 × normal, Stand 2026-12-01)
 
 ### 2.4 Den Fortschritt lebendig halten (Review K2)
 Rechnerisch steht der lineare Balken stundenlang bei ~0 %, und über 95 % fallen in den letzten 10 Minuten. Das ist **gewollt und Teil der Satire**, muss aber bewusst inszeniert werden:
@@ -451,8 +451,8 @@ Umgesetzt sind Teil 1 (Werk-Kern, Strom-Kern und Balancing), Teil 2 (Handholz un
 | M5.8 | Fortschritt Kern | `docs/FORTSCHRITT.md` B1, B2 | 2 |
 | M5.9 | Fabrik F3: Item-Kern, Werk in der Welt, Bau-Modus | `docs/HOLZWIRTSCHAFT.md` 15, Teile 1–3 | 3 |
 | M5.10 | Händler, Shop, Ausdauer, Gym, Polter, Abholer, Pflanzen in der Welt | `docs/FORTSCHRITT.md` B3–B5 | 3 |
-| M5.11 | Fabrik-Ausbau (Logistik, Strom, Fundamente, späte Ketten) und Gesamtabnahme 20–40 h | `docs/HOLZWIRTSCHAFT.md` Teile 4–7, `docs/FORTSCHRITT.md` B6 | 5 |
-| M5.12 | Renderer-Prüfung Forward+ (Spike) – **offen: User bestätigt Forward+**; Draw-Calls zu Fuß auf ≤ 400 | Vision | 1 |
+| M5.11 | Fabrik-Ausbau (Logistik, Strom, Fundamente, späte Ketten) und Gesamtabnahme 10–40 h | `docs/HOLZWIRTSCHAFT.md` Teile 4–7, `docs/FORTSCHRITT.md` B6 | 5 |
+| M5.12 | Renderer-Prüfung Forward+ (Spike) – **Forward+ bestätigt (2026-12-01), Umstieg erst nach erfolgreichem Spike**; Draw-Calls zu Fuß auf ≤ 400 | Vision | 1 |
 | M5.13 | Welt: begehbare Gebäude, Dschungel-Gelände, Fernwelt, Tag/Nacht/Regen, Altstadt | Vision, `docs/HOLZWIRTSCHAFT.md` 17.5 und Teil 9 | 5 |
 | M6 | Bier/Zigaretten sichtbar, Waldbrand, Gegenwind, Personal-Zuweisung, Karte M + Minimap, dynamische Musik, Feinschliff | `docs/FORTSCHRITT.md` 18, `docs/HOLZWIRTSCHAFT.md` 17.3, 17.4 (Teil 8) | 6 |
 | M6.5 | Koop für 2–4 Spieler | `docs/MULTIPLAYER.md`, `docs/HOLZWIRTSCHAFT.md` 17.6 | 7 |
@@ -462,10 +462,10 @@ Umgesetzt sind Teil 1 (Werk-Kern, Strom-Kern und Balancing), Teil 2 (Handholz un
 Abhängigkeiten: M5.8 → M5.9 → M5.10 → M5.11; M5.12 jederzeit, aber vor M5.13; M5.13 → M6 → M6.5 → M7 → M8. M5.10 kann nach M5.8 auch parallel zu M5.9 laufen (nur B2 ist Voraussetzung). Kürzungsreihenfolge: Werksbahn (M5.11), Etagen über 2 (M5.11), Fernwelt (M5.13), Waldbrand (M6).
 
 ### M5.8 – Fortschritt Kern (2 Sessions; Konzept: `docs/FORTSCHRITT.md` Teile B1, B2)
-1. **B1 Fortschritts-Kern und Charakter:** Konzernstufe nur als Titel (`company.gd`), Freischalten über Vorgänger + Preis in sechs Pfaden und im Shop, Weichen aufgelöst, Charakter mit Kraft/Ausdauer/Tempo, Ausdauer im Takt (Erschöpfung verlangsamt), XP, Boosts als Kern, Shop-Kern (`shop_catalog.gd`), Befehle `shop_buy`, `shop_sell`, `consume`, `gym`; **Spielstand v7** mit allen Blöcken (auch leere Werks-, Personal- und Störungsblöcke) und Migration; Simulator mit Leitprofil **„normal“ ≈ 30 h** und den Profilen „nur Charakter“, „nur Automatik“.
+1. **B1 Fortschritts-Kern und Charakter:** Konzernstufe nur als Titel (`company.gd`), Freischalten über Vorgänger + Preis in sechs Pfaden und im Shop, Weichen aufgelöst, Charakter mit Kraft/Ausdauer/Tempo, Ausdauer im Takt (Erschöpfung verlangsamt), XP, Boosts als Kern, Shop-Kern (`shop_catalog.gd`), Befehle `shop_buy`, `shop_sell`, `consume`, `gym`; **Spielstand v7** mit allen Blöcken (auch leere Werks-, Personal- und Störungsblöcke) und Migration; Simulator mit Leitprofil **„normal“ ≈ 20 h** (Stand 2026-12-01) und den Profilen „nur Charakter“, „nur Automatik“.
 2. **B2 Holzlogistik und Forst im Kern:** Polter, Abholer, Notabholung (geschlossene Form), eine Rodung, Stumpf-Verrottung, Plantage, Logistik- und Forst-Knoten mit Wirkung.
 
-**Abnahme:** `verify.sh` grün; Asserts G1–G13, G15 (`docs/FORTSCHRITT.md` 12.3) grün oder begründet; normal 20–40 h (Ziel ≈ 30 h), aktiv 15–25 h, werkmuffel > 90 h; Graph-Test „kein `req_rank`, keine Pfad-übergreifende Voraussetzung“; Migration v6 → v7 mit drei Ständen; Determinismus (zweimal, Laden, Digest); Abdeckung Core ≥ 90 %.
+**Abnahme:** `verify.sh` grün; Asserts G1–G13, G15 (`docs/FORTSCHRITT.md` 12.3) grün oder begründet; normal ≈ 20 h (Fenster 15–28 h), aktiv ≈ 10 h (Fenster 8–14 h, nie unter 7 h), ungeschickt ≤ 40 h, werkmuffel > 60 h; Graph-Test „kein `req_rank`, keine Pfad-übergreifende Voraussetzung“; Migration v6 → v7 mit drei Ständen; Determinismus (zweimal, Laden, Digest); Abdeckung Core ≥ 90 %.
 
 ### M5.9 – Fabrik F3: Kern und Bau-Modus (3 Sessions; Konzept: `docs/HOLZWIRTSCHAFT.md` Abschnitt 15, Teile 1–3)
 1. **Item-Kern, Strom-Kern, Ökonomie, Simulator** (keine Grafik): Item-Simulation mit 10-Hz-Takt (Bandsegmente, Maschinen, Weichen inkl. Sortierweiche, Lager, Annahme mit Losbildung), Strom im Umkreis, Lkw-Logistik im Kern, Planungsrechner, Befehle, v7-Werksblock je Karte, Migration mit Erstattung, Offline „Werk steht“, Asserts W1–W12.
@@ -488,10 +488,10 @@ Abhängigkeiten: M5.8 → M5.9 → M5.10 → M5.11; M5.12 jederzeit, aber vor M5
 4. **Späte Ketten, Satire-Waren, Bahn** (F3 Teil 7): Biomasse-Derivat, Schürfrecht, Artenpunkte, Waldbörse mit Glücksspiel, Werksbahn mit frei gebauten Gleisen.
 5. **Gesamtabnahme** (FK B6): Balancing aller Profile mit Werk, Texte DE und EN, Ticker/Quartalsbericht/Erfolge, Durchlauf-Bot bis zum Spielende mit Bauen.
 
-**Abnahme:** `VERIFY_FULL=1` grün; alle Asserts G und W grün; normal 20–40 h, werkmuffel > 90 h; Wett-Tests (Erwartungswert < 0) und Zug-Determinismus; Ton-Regeln geprüft; Screenshots je neue Ware, Hafen, Kraftwerke, Fundamente; **Playtest** 30 min ab Neustart plus Checkpoints P5 und P8.
+**Abnahme:** `VERIFY_FULL=1` grün; alle Asserts G und W grün; normal ≈ 20 h (Fenster 15–28 h), aktiv ≈ 10 h (Fenster 8–14 h, nie unter 7 h), ungeschickt ≤ 40 h, werkmuffel > 60 h; Wett-Tests (Erwartungswert < 0) und Zug-Determinismus; Ton-Regeln geprüft; Screenshots je neue Ware, Hafen, Kraftwerke, Fundamente; **Playtest** 30 min ab Neustart plus Checkpoints P5 und P8.
 
-### M5.12 – Renderer-Prüfung Forward+ (1 Session, Spike; offen: User bestätigt Forward+)
-Grund: Die Vision zielt auf Mittelklasse-Gaming-PCs und hochwertigere Beleuchtung (Tag/Nacht, Regen, Waldbrand). `CLAUDE.md` schreibt den Compatibility-Renderer vor; **diese Regel wird erst nach Bestätigung durch den User geändert.**
+### M5.12 – Renderer-Prüfung Forward+ (1 Session, Spike; Forward+ bestätigt 2026-12-01, Umstieg erst nach erfolgreichem Spike)
+Grund: Die Vision zielt auf Mittelklasse-Gaming-PCs und hochwertigere Beleuchtung (Tag/Nacht, Regen, Waldbrand). `CLAUDE.md` schreibt den Compatibility-Renderer vor; **Forward+ ist vom User bestätigt (2026-12-01); die Renderer-Zeile in `CLAUDE.md` wird erst nach erfolgreichem Spike angepasst, bis dahin gilt Compatibility.**
 1. Spike auf eigenem Branch: Projekt probeweise auf Forward+ umstellen, dieselben Screenshot-Zustände und Benchmarks (Ego-Start, Front P5, `factory_max`, nachts) mit beiden Renderern.
 2. Prüfen, ob Cloud-Screenshots unter Xvfb/Mesa mit Forward+ (Vulkan, Software-Rasterizer) zuverlässig laufen und ob die CI-Exporte unverändert funktionieren; Fallback für schwache PCs (Renderer-Auswahl in den Einstellungen).
 3. Bericht mit Vergleichsbildern, Dreiecks- und Draw-Call-Werten; fps-Messung beim User.
@@ -572,8 +572,8 @@ Weitere Karten · Synergien · weitere Achievements · Steam · Web-Export
 | Godot-Versionswechsel (4.8) | Version in CI und `CLAUDE.md` festlegen |
 | Koop erzwingt Umbau, wenn die Regeln aus 3.2 nicht eingehalten werden | Quelltext-Tests in `verify.sh`, Punkt in jeder PR-Checkliste („neue Aktion = Befehl? neues Feld = welcher Topf? Welt-Änderung = Delta?“) |
 | Holzwirtschaft verschiebt das Pacing (aktiv zu langsam, werkmuffel zu schnell, Strom spät nicht aus Holz zu decken) | Teil 1 ohne Grafik nur für Kern und Balancing; Asserts F1–F10; Stellschrauben in `docs/HOLZWIRTSCHAFT.md` 10.3 |
-| Durchlauf 20–40 h zieht sich (Vision) | Leitprofil „normal“ im Simulator, neue Linie alle 1,5–3 h, Asserts zu Angebotslücken und Bauaufgaben (W11), Personal und Gegenwind als Zwischenaufgaben |
-| Forward+ läuft in der Cloud (Xvfb/Mesa) oder auf schwachen PCs schlecht | Eigener Spike M5.12 mit Vergleichsbildern und Benchmarks; Wechsel erst nach Bestätigung des Users; Compatibility als Fallback |
+| Durchlauf 10–40 h zieht sich (Vision) | Leitprofil „normal“ im Simulator, neue Linie alle 1–2 h, Asserts zu Angebotslücken und Bauaufgaben (W11), Personal und Gegenwind als Zwischenaufgaben |
+| Forward+ läuft in der Cloud (Xvfb/Mesa) oder auf schwachen PCs schlecht | Eigener Spike M5.12 mit Vergleichsbildern und Benchmarks; Umstieg (vom User bestätigt) erst nach erfolgreichem Spike; Compatibility als Fallback |
 | Verbindungsaufbau über das Internet (NAT) | ENet direkt als Basis; Steam-Relay, sobald es eine Steam-Seite gibt; bis dahin Portfreigabe oder VPN-Overlay, ehrlich im Dialog beschrieben |
 
 ---
@@ -588,9 +588,9 @@ Weitere Karten · Synergien · weitere Achievements · Steam · Web-Export
 7. Koop: Darf jeder Mitspieler kaufen und bauen, oder soll der Host das einschränken können? (Vorläufig: alle dürfen, der Host kann je Spieler einschränken.)
 8. Koop: Kommt das Spiel auf Steam? Davon hängt ab, ob Freunde ohne Portfreigabe zusammenfinden (Steam-Relay) oder ob ein anderer Weg nötig ist.
 9. Koop: Eigene Fahrzeug-Instanz je Spieler (Empfehlung) oder ein Exemplar je Modell, um das man sich abspricht? (Vorläufig: eigene Instanz.)
-10. **Renderer: offen, User bestätigt Forward+.** Nach dem Spike M5.12 entscheidet der User; erst dann werden `CLAUDE.md` und Abschnitt 0 angepasst.
+10. **Renderer: Forward+ ist bestätigt (2026-12-01).** Nach erfolgreichem Spike M5.12 werden `CLAUDE.md` und Abschnitt 0 angepasst; bis dahin gilt Compatibility.
 11. **Release:** Termin, Plattform (itch.io, Steam) und Preis noch offen (Vision).
-12. Annahmen aus den offenen Fragen beider Konzepte (Abschnitt „Vision“) bestätigen oder korrigieren.
+12. Annahmen aus den offenen Fragen beider Konzepte (Abschnitt „Vision“) **bestätigt vom User 2026-12-01.**
 
 ---
 
@@ -824,6 +824,11 @@ Weitere Karten · Synergien · weitere Achievements · Steam · Web-Export
   - **Behoben: Doku.** Überschrift „Pakete A, Q und W abgeschlossen“; die zurückgestellten Teile des Dschungel-Kits (Felsbögen, Baumstamm-Brücke, Würgefeige, Mangrove, Faultier) stehen jetzt in M5.13 Punkt 2 und 5.
   - **Draw-Calls (nicht in diesem Paket gesenkt, mit Begründung):** Messung unter Xvfb, 1600 × 900, `foot_start`: Stand 9162b5d **vor Paket W** 553, 565 und 601 Draw-Calls (drei Läufe), **nach Paket W** 534 (W2), 548 (W3) und 530 (nach dieser Nacharbeit). Paket W hat den Wert damit nicht messbar erhöht; die Einzelmessung schwankt um ±20 bis ±50, mehr als die +16 der neuen Knoten. Die Senkung auf ≤ 400 braucht ein Zusammenlegen der Deko-Ebenen über Modelle hinweg (gemeinsamer Atlas und Material) und gemeinsame Gebäude-Materialien – ein Umbau der Darstellung, der mit dem Renderer-Spike abgestimmt werden muss. Er steht jetzt als **M5.12 Punkt 4** mit diesen Ausgangswerten im Plan, damit die Überschreitung kein Dauerzustand wird.
   - **Spielstand und Koop:** unverändert (v6); Bewegung bleibt reine, bildraten-unabhängige Logik, Gelände und Deko bleiben deterministisch aus dem Seed.
+- 2026-12-01 (Spieldauer 10–40 h, Annahmen und Forward+ bestätigt): **User-Entscheidung „Passt alles so“, nur Dokumentation, kein Code, `CLAUDE.md` unverändert.**
+  - **Annahmen bestätigt:** Alle Annahmen in `docs/FORTSCHRITT.md` Abschnitt 17 (5 Stück) und `docs/HOLZWIRTSCHAFT.md` Abschnitt 16 (7 Stück) sowie die Annahmen der Vision gelten als „bestätigt vom User 2026-12-01“ (vorher „Empfehlung, nicht widersprochen“).
+  - **Forward+ bestätigt:** Vision, Abschnitt 0 (Renderer), M5.12 und die offenen Entscheidungen (Punkt 10, 12) tragen die Bestätigung ein. **M5.12 bleibt ein Spike vor dem Umstieg;** die Renderer-Zeile in `CLAUDE.md` (Compatibility) wird bewusst erst nach erfolgreichem Spike angepasst.
+  - **Spieldauer neu: 10–40 h statt 20–40 h** (Abweichung vom Änderungslog 2026-12-01 „Vision und Neuordnung“, der ältere Eintrag bleibt unverändert). Gute Spieler mit klugem Skillen ≈ 10 h, normal ≈ 20 h, schlecht geskillt oder gespielt bis 40 h. Simulator-Profile: „aktiv“ (optimal) ≈ 10 h (Fenster 8–14 h, nie unter 7 h), Leitprofil „normal“ ≈ 20 h (Fenster 15–28 h), „ungeschickt“ ≤ 40 h, „nur Charakter“ 1,5–3 × normal, „werkmuffel“ ≥ 3 × normal (> 60 h, vorher > 90 h).
+  - **Zeitachse proportional von 30 h auf 20 h gestaucht (Faktor 2/3, gerundet):** Phasen- und Freischaltplan in `docs/FORTSCHRITT.md` 1 (z. B. erster Tagelöhner ≈ 30 min statt 45 min, Kipppunkt 2,7–4,7 h, Finale ≈ 18–20 h), Werks-Zeitplan und Spalte „erwartet“ in `docs/HOLZWIRTSCHAFT.md` 8.2, 5.4, 12.1, neue Produzentenstufe alle 1–2 h (vorher 1,5–3 h), Bauaufgaben-Abstand W11 ≤ 60 min (vorher 90 min), Asserts G1, G2, G7 und W1, W2, W11 sowie die Profil-Tabellen (FORTSCHRITT 12.2, HOLZWIRTSCHAFT 11.3). **Alle Zahlen sind Startwerte;** die Preise, Schwellen und XP-Werte werden in M5.8 bis M5.11 im Simulator gegen die neuen Fenster geeicht.
 
 ## Anhang A – Änderungen durch das Review (v1 → v2)
 Ein unabhängiger Review-Agent (Fable) hat v1 geprüft. Urteil: „Bereit mit Änderungen“. Eingearbeitet:

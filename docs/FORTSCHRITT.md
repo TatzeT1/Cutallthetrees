@@ -2,7 +2,7 @@
 
 Fassung 2 · Stand: 2026-12-01 (Fassung 1 vom 2026-11-30 als Scratch-Konzept „Paket B“, jetzt korrigiert nach `docs/HOLZWIRTSCHAFT.md` Fassung 3, Abschnitt 12.2, und nach der Vision in `docs/PLAN.md`) · Meilensteine: **M5.8** (B1, B2), **M5.10** (B3–B5), **M5.11** (B6), Vision-Teile in **M6** und **M7** · Grundlage: User-Feedback vom 2026-11-30 (sieben Punkte, verbindlich), `docs/PLAN.md` (2.x, 3.2, 3.3, 5, Änderungslog bis M5.7 Teil 3), `docs/HOLZWIRTSCHAFT.md` (damals Fassung 2, heute `docs/archiv/HOLZWIRTSCHAFT_F2.md`; maßgeblich ist jetzt Fassung 3), `docs/BALANCING.md` (Stand M5.7 Teil 2), `data/balance.json`, `src/core/` (`SAVE_VERSION = 6`: `skill_tree.gd`, `economy.gd`, `concession.gd`, `forest_state.gd`, `hand_logs.gd`, `player_state.gd`, `player_motion.gd`, `game_command.gd`), `tools/balance_sim.gd`, `balance_runner.gd`, `balance_profiles.gd`, Simulator-CSV `build/sim/curves_aktiv.csv` (Stand M5.7 Teil 2), Manifeste `assets/models/{gym,merchant,vehicles,yard,trees,tools/*}`.
 
-Beim Entwurf wurde nichts im Repo geändert. **Alle Zahlen sind Startwerte** aus Überschlagsrechnungen gegen die Simulator-CSV des Stands M5.7 Teil 2 (Durchlauf ≈ 2–3 h); mit dem Wechsel auf einen Durchlauf von ≈ 30 h (Vision) werden **alle Preise, Schwellen und XP-Werte** in Teil B1/B2 neu geeicht gegen die Asserts aus Abschnitt 12. Wo eine Formel steht, ist sie verbindlich, die Konstanten darin sind Stellschrauben.
+Beim Entwurf wurde nichts im Repo geändert. **Alle Zahlen sind Startwerte** aus Überschlagsrechnungen gegen die Simulator-CSV des Stands M5.7 Teil 2 (Durchlauf ≈ 2–3 h); mit dem Wechsel auf einen Durchlauf von ≈ 20 h (Vision, Stand 2026-12-01: 10–40 h) werden **alle Preise, Schwellen und XP-Werte** in Teil B1/B2 neu geeicht gegen die Asserts aus Abschnitt 12. Wo eine Formel steht, ist sie verbindlich, die Konstanten darin sind Stellschrauben.
 
 > ## Verbindliche User-Entscheidungen (2026-11-30, gehen allen anderslautenden Stellen in PLAN, FREIE_WELT und HOLZWIRTSCHAFT vor)
 >
@@ -21,7 +21,7 @@ Beim Entwurf wurde nichts im Repo geändert. **Alle Zahlen sind Startwerte** aus
 > - **V1 – Konzernstufen sind nur ein satirischer Titel, nirgends ein Gate.** Die Stufe K0–K10 aus dem Lebensumsatz bleibt sichtbar (Firmenschild, HUD-Plakette, Outfit, Ticker, Quartalsbericht, Preisindex der Verbrauchsgüter), prüft aber keine Freischaltung (Abschnitt 2).
 > - **V2 – Freischalten über Skilltree-Pfade und Shop-Reihen: Vorgänger + Preis.** Werkzeug k setzt Werkzeug k−1 voraus, Fahrzeug k Fahrzeug k−1, P_k setzt P_(k−1) voraus, Rang r setzt Rang r−1 voraus; das Pacing kommt aus den Preisen (Abschnitt 2).
 > - **V3 – Sechs Pfade statt sieben:** Die Veredelung geht als **Produktlinien** im Pfad „Fabrik“ auf (Abschnitt 4.1, `docs/HOLZWIRTSCHAFT.md` 8).
-> - **V4 – Durchlauf 20–40 h** für einen normalen Spieler; neues Leitprofil **„normal“ ≈ 30 h**, „aktiv“ 15–25 h (Abschnitte 1, 12).
+> - **V4 – Durchlauf 10–40 h** (neu gefasst 2026-12-01): gute Spieler ≈ 10 h, normal ≈ 20 h, schlecht geskillt bis 40 h; Leitprofil **„normal“ ≈ 20 h** (Fenster 15–28 h), „aktiv“ ≈ 10 h (Fenster 8–14 h, nie unter 7 h) (Abschnitte 1, 12).
 > - **V5 – Werk nach Fassung 3:** Abholer liefern an die **Annahmen** (anteilig zum freien Platz), sonst an den Händler; `u_k` entfällt, das Werk zahlt über Warenverkauf; **offline steht das Werk** (Abschnitte 6.1, 8.1, 9.4).
 > - **V6 – Prestige und mehrere Karten:** Finale + Prestige-Neustart auf neuer Karte, mitgenommen werden dauerhafte Boni, Blaupausen und Kosmetik (Abschnitt 18).
 > - **V7 – Personal mit Zuweisung** zu Gebieten und Aufgaben; **Gegenwind** durch Proteste, Presse, Tiere und Natur, verhinderbar mit Personal (Abschnitt 18).
@@ -35,14 +35,14 @@ Beim Entwurf wurde nichts im Repo geändert. **Alle Zahlen sind Startwerte** aus
 
 | Wunsch des Users | Lösung |
 |---|---|
-| Automatisierung zu früh und zu stark | Freigeschaltet wird über **Vorgänger + Preis** in Skilltree-Pfaden und Shop-Reihen; die Preise sind so geeicht, dass der erste Tagelöhner bei Profil „normal“ nach ≈ 45 min erschwinglich wird. P1–P3 sind schwächer; Crew-Holz braucht Abholer. **Kipppunkt** (Crews verdienen mehr als die eigene Hand) bei 4–7 h. Die **Konzernstufe** K0–K10 aus dem Lebensumsatz ist nur ein satirischer Titel (Abschnitte 1, 2). |
+| Automatisierung zu früh und zu stark | Freigeschaltet wird über **Vorgänger + Preis** in Skilltree-Pfaden und Shop-Reihen; die Preise sind so geeicht, dass der erste Tagelöhner bei Profil „normal“ nach ≈ 30 min erschwinglich wird. P1–P3 sind schwächer; Crew-Holz braucht Abholer. **Kipppunkt** (Crews verdienen mehr als die eigene Hand) bei 2,7–4,7 h. Die **Konzernstufe** K0–K10 aus dem Lebensumsatz ist nur ein satirischer Titel (Abschnitte 1, 2). |
 | Skilltree kappt nichts | Die vier Entweder-oder-Paare werden je zwei normale Knoten (beide kaufbar, ohne Malus). Keine Voraussetzung zeigt mehr auf einen anderen Pfad: Werkzeuge, Fahrzeuge, Produktlinien (Fabrik) und Fertigkeiten hängen nur am eigenen Vorgänger und am Preis (Abschnitte 2, 4). |
 | Nur Charakter muss gehen | Die Eigenleistung skaliert mit der Konzernstatistik: ein Schlag zählt `h × m × N^0,85` Statistik-Bäume. Profil **„nur Charakter“** (kauft nie eine Fäll-Crew) endet nach 1,5–3 × „normal“ (Assert G3). |
 | Ausdauer, Leveln, Gym, Bier, Rauchen | Drei Werte **Kraft, Ausdauer, Tempo** (Stufe 0–25, mit Fertigkeiten bis 40), Ausdauerpunkte (SP) für Hieb, Sprint, Tragen; XP aus Arbeit und aus sechs Gym-Übungen; Bier, Zigaretten und Flachmann als Boosts mit Nebenwirkungen in Konzernsprache (Abschnitt 3). |
 | Polter und Abholer | Hand- und Crew-Holz liegt nur in **Poltern**; Geld bei Anlieferung. Abholer **Träger 0,8 / Rückezug 10 / Holz-Lkw 32 Stämme/s**; Rückstand über 10 min Produktion holt der Subunternehmer zu 40 % (nie festhängen). Das Werk rechnet mit der **gelieferten** Menge (Abschnitt 6). |
 | Kahlflächen, Verrotten, Pflanzen | `world.rotations = 1`, kein Nachwuchs mehr. Stümpfe: frisch 0–4 min, morsch 4–9, zerfallen 9–12, danach weg. **Plantage** in Losen je Chunk (Reih und Glied, 4-m-Raster), hiebsreif nach 12 min, voll nach 20 min; Plantagenholz zählt **nicht** zu den 390 Mrd. (Abschnitt 7). |
 | Händler-Shop | Händlerfigur `merchant` an der Bude `merchant_shop` im Basislager; E öffnet den Shop, E verkauft die Ladung. Sortiment: 13 Werkzeuge, 8 Ausrüstungen, 10 Fahrzeuge, 5 Verbrauchsgüter (Abschnitt 5). |
-| Balanciert, Koop, Migration | Leitprofil **„normal“ ≈ 30 h**, neue Profile „nur Charakter“ und „nur Automatik“, Asserts G1–G15, Spielstand **v7** mit Bestandsschutz (Abschnitte 10, 12). Sechs Teile B1–B6 (Abschnitt 15). |
+| Balanciert, Koop, Migration | Leitprofil **„normal“ ≈ 20 h**, neue Profile „nur Charakter“ und „nur Automatik“, Asserts G1–G15, Spielstand **v7** mit Bestandsschutz (Abschnitte 10, 12). Sechs Teile B1–B6 (Abschnitt 15). |
 | Vision: Prestige, Karten, Personal, Gegenwind | Prestige-Neustart mit dauerhaften Boni, Blaupausen und Kosmetik; mehrere Karten; Personal wird Gebieten und Aufgaben zugewiesen; Proteste, Presse, Tiere und Natur stören, Personal verhindert es (Abschnitt 18). |
 
 ### 0.1 Fünf Leitideen
@@ -65,25 +65,25 @@ Beim Entwurf wurde nichts im Repo geändert. **Alle Zahlen sind Startwerte** aus
 | Handholz | einzelne Stämme (bis 200), Abholservice nach 8 s | Hand-Polter, Abholer, E am Händler (+25 %) |
 | Wald | drei Rotationen mit automatischem Nachwuchs | eine Rodung, Kahlfläche, Plantage nur durch Pflanzen |
 | Ausdauer | keine (Dauerschlag 4/s, Sprint unbegrenzt) | SP, Erschöpfung, Regeneration, Leveln |
-| Spieldauer | aktiv ≈ 2 h 15 min | **normal ≈ 30 h** (Fenster 20–40 h), aktiv 15–25 h (Vision) |
+| Spieldauer | aktiv ≈ 2 h 15 min | **normal ≈ 20 h** (Fenster 15–28 h), aktiv ≈ 10 h (Fenster 8–14 h), Gesamtfenster 10–40 h (Vision, 2026-12-01) |
 
 ---
 
-## 1. Spielgefühl je Phase (Profil „normal“, Durchlauf ≈ 30 h, Zielwerte)
+## 1. Spielgefühl je Phase (Profil „normal“, Durchlauf ≈ 20 h, Zielwerte)
 
-Fassung 1 rechnete mit einem Durchlauf von ≈ 2 h 40 min (Profil „aktiv“). Seit der Vision gilt ein Durchlauf von **20–40 h** für einen normalen Spieler; Leitprofil ist **„normal“ ≈ 30 h** (`docs/HOLZWIRTSCHAFT.md` 11.3 und 12.1). Die Phasen unten sind auf diese Zeitachse gestreckt; die Werkslinien liegen zeitgleich mit dem Werks-Zeitplan in `docs/HOLZWIRTSCHAFT.md` 12.1.
+Fassung 1 rechnete mit einem Durchlauf von ≈ 2 h 40 min (Profil „aktiv“). Seit der Vision gilt ein Durchlauf von **10–40 h** (gute Spieler ≈ 10 h, normal ≈ 20 h, schlecht geskillt bis 40 h); Leitprofil ist **„normal“ ≈ 20 h** (`docs/HOLZWIRTSCHAFT.md` 11.3 und 12.1). Die Phasen unten sind auf diese Zeitachse proportional gestaucht (Faktor 2/3 gegenüber dem Stand von 30 h, gerundet; alle Zeitpunkte sind Startwerte); die Werkslinien liegen zeitgleich mit dem Werks-Zeitplan in `docs/HOLZWIRTSCHAFT.md` 12.1.
 
 ### 1.1 Phasen
 
 | Phase | Zeit (h) | Titel (typisch) | Was der Spieler tut | Charakter K/A/T | Anteil Eigenleistung |
 |---|---|---|---|---|---|
-| **Erste Stunde** | 0–1 | K0 „Ich-AG“ → K1 | Zahnstocher (erster Baum 60–75 s), Stämme zum Händler tragen, Werkzeug-Leiter bis Rostige Axt und Axt, Tragegurt, Arbeitshandschuhe, Gym-Abo, erste Kaltgetränke; erste Erschöpfung nach ≈ 40 s Dauerschlag; erster Tagelöhner und erste Träger bei ≈ 45 min | 6 / 5 / 3 | 100 % bis zum ersten Tagelöhner |
-| **Handphase** | 1–2,5 | K1–K2 | Handkarren, Schaufel und die ersten Setzlinge von Hand, regelmäßig Gym, Pick-up, Spaltaxt, mehr Träger, erstes Personal | 12 / 10 / 6 | ≥ 60 % bei 2 h |
-| **Erstes Werk** | 2,5–8,5 | K2–K4 | Pfad „Fabrik“: Bauholz-Linie, Betonwerk, Tropenholz (Werks-Zeitplan); P2/P3, Gärtner, Rückezug, Bulldozer, Kettensägen-Trupps; Kipppunkt | 16 / 13 / 9 | ≥ 45 % bei 4 h; **Kipppunkt 4–7 h** |
-| **Midgame** | 8,5–18 | K4–K7 | Kettensäge (nicht vor 30 % der Spielzeit, ≈ 9–10 h), Palmöl, CO₂ (ab hier ist das Werk Pflicht), Biomasse; Harvester, Hubschrauber, Holz-Lkw, Pflanz-Raupe, Raupen-Kolonne, Erntetrupps; Personal gegen Störungen | 20 / 17 / 13 | 45 % → 25 % |
-| **Endgame** | 18–30 | K7–K10 | Schürfrecht, Artenpunkte, Futures; Kleinflugzeug, Frachtjet, Raumgleiter, Orbitalfähre, Plantagen-Vollautomatik, Waldbörse; P10-Finale ≤ 30 min; danach **Prestige-Neustart** (Abschnitt 18.2) | 25 / 22 / 18 | 25 % → 8–25 % bei P10 |
+| **Erste Phase** (≈ erste 40 min) | 0–0,7 | K0 „Ich-AG“ → K1 | Zahnstocher (erster Baum 60–75 s), Stämme zum Händler tragen, Werkzeug-Leiter bis Rostige Axt und Axt, Tragegurt, Arbeitshandschuhe, Gym-Abo, erste Kaltgetränke; erste Erschöpfung nach ≈ 40 s Dauerschlag; erster Tagelöhner und erste Träger bei ≈ 30 min | 6 / 5 / 3 | 100 % bis zum ersten Tagelöhner |
+| **Handphase** | 0,7–1,7 | K1–K2 | Handkarren, Schaufel und die ersten Setzlinge von Hand, regelmäßig Gym, Pick-up, Spaltaxt, mehr Träger, erstes Personal | 12 / 10 / 6 | ≥ 60 % bei 1,3 h |
+| **Erstes Werk** | 1,7–5,7 | K2–K4 | Pfad „Fabrik“: Bauholz-Linie, Betonwerk, Tropenholz (Werks-Zeitplan); P2/P3, Gärtner, Rückezug, Bulldozer, Kettensägen-Trupps; Kipppunkt | 16 / 13 / 9 | ≥ 45 % bei 2,7 h; **Kipppunkt 2,7–4,7 h** |
+| **Midgame** | 5,7–12 | K4–K7 | Kettensäge (nicht vor 30 % der Spielzeit, ≈ 6–6,5 h), Palmöl, CO₂ (ab hier ist das Werk Pflicht), Biomasse; Harvester, Hubschrauber, Holz-Lkw, Pflanz-Raupe, Raupen-Kolonne, Erntetrupps; Personal gegen Störungen | 20 / 17 / 13 | 45 % → 25 % |
+| **Endgame** | 12–20 | K7–K10 | Schürfrecht, Artenpunkte, Futures; Kleinflugzeug, Frachtjet, Raumgleiter, Orbitalfähre, Plantagen-Vollautomatik, Waldbörse; P10-Finale ≤ 30 min; danach **Prestige-Neustart** (Abschnitt 18.2) | 25 / 22 / 18 | 25 % → 8–25 % bei P10 |
 
-**Nur Charakter** (kauft nie eine Fäll-Crew): gleiche erste Stunde, danach steigt der Charakter bis 40 / 35 / 30; das Spiel endet nach **1,5–3 × „normal“** mit Orbitalfähre und Laser. **Nur Automatik** (kein Gym, keine Boosts, keine Fertigkeiten, klickt nur bis zum ersten Tagelöhner): endet nach **1,25–2,5 × „normal“**. **Normal** ist höchstens 0,8 × so lang wie beide (G5): Die Mischung lohnt sich. **Aktiv** liegt bei 15–25 h, nie unter 12 h.
+**Nur Charakter** (kauft nie eine Fäll-Crew): gleiche erste Stunde, danach steigt der Charakter bis 40 / 35 / 30; das Spiel endet nach **1,5–3 × „normal“** mit Orbitalfähre und Laser. **Nur Automatik** (kein Gym, keine Boosts, keine Fertigkeiten, klickt nur bis zum ersten Tagelöhner): endet nach **1,25–2,5 × „normal“**. **Normal** ist höchstens 0,8 × so lang wie beide (G5): Die Mischung lohnt sich. **Aktiv** (optimal) liegt bei ≈ 10 h (Fenster 8–14 h), nie unter 7 h.
 
 Die Charakter-Werte sind Zielwerte; die XP-Kurve (3.1) wird in B1 so umgeeicht, dass die Obergrenze 25 bei „normal“ erst im Endgame erreicht wird (Stellschrauben `xp_base`, `xp_growth`).
 
@@ -94,19 +94,19 @@ Die Konzernstufe ist ein **Titel** aus dem Lebensumsatz; sie schaltet nichts fre
 | Titel | Name | Lebensumsatz (Startwert) | normal (h) | in dieser Phase erschwinglich (Auswahl) |
 |---|---|---|---|---|
 | K0 | Ich-AG | 0 $ | 0:00 | Zahnstocher … Rostige Axt, Tragegurt, Arbeitshandschuhe, Gym-Abo, Kaltgetränk |
-| K1 | Einzelunternehmen | 600 $ | 0:45 | P1, Träger, Axt, Handkarren, Sicherheitsschuhe, Schaufel, Setzlinge, Zigaretten, Fitnessuhr, Fertigkeiten Rang 1 |
-| K2 | GmbH in Gründung | 9.000 $ | 2:30 | P2, Bauholz-Linie (Pfad „Fabrik“), Spaltaxt, Pick-up, Gärtner, Pflanztasche, Disposition I, Leistungsgrenze I |
-| K3 | GmbH | 250.000 $ | 5:30 | P3, Tropenholz-Linie, Bulldozer, Rückezug, Flachmann, Personal Trainer, Fertigkeiten Rang 2 |
-| K4 | Holding | 4 M$ | 8:30 | P4, Palmöl-Linie, Kettensäge, Harvester, Gehörschutz, Stubbenfräse, Turbo-Setzling I |
-| K5 | AG | 50 M$ | 11:30 | P5, CO₂-Linie, Hubschrauber, Holz-Lkw, Pflanz-Raupe, Raupen-Kolonne, Fertigkeiten Rang 3 |
-| K6 | Konzern | 1,5 Mrd. $ | 15:00 | P6, Biomasse-Linie, Kleinflugzeug, Erntetrupp, Profi-Kettensäge |
-| K7 | Mischkonzern | 20 Mrd. $ | 18:00 | P7, Schürfrecht-Linie, Frachtjet, Fertigkeiten Rang 4 |
-| K8 | Weltmarktführer | 600 Mrd. $ | 21:00 | P8, Artenpunkte-Linie, Raumgleiter, Plantagen-Vollautomatik |
-| K9 | Systemrelevant | 25 Bio. $ | 24:00 | P9, Futures-Linie, Orbitalfähre, Goldene Kettensäge, Fertigkeiten Rang 5 |
-| K10 | Alternativlos | 300 Bio. $ | 27:00 | P10, Sauerstofflizenz; Finale, danach Prestige |
+| K1 | Einzelunternehmen | 600 $ | 0:30 | P1, Träger, Axt, Handkarren, Sicherheitsschuhe, Schaufel, Setzlinge, Zigaretten, Fitnessuhr, Fertigkeiten Rang 1 |
+| K2 | GmbH in Gründung | 9.000 $ | 1:40 | P2, Bauholz-Linie (Pfad „Fabrik“), Spaltaxt, Pick-up, Gärtner, Pflanztasche, Disposition I, Leistungsgrenze I |
+| K3 | GmbH | 250.000 $ | 3:40 | P3, Tropenholz-Linie, Bulldozer, Rückezug, Flachmann, Personal Trainer, Fertigkeiten Rang 2 |
+| K4 | Holding | 4 M$ | 5:40 | P4, Palmöl-Linie, Kettensäge, Harvester, Gehörschutz, Stubbenfräse, Turbo-Setzling I |
+| K5 | AG | 50 M$ | 7:40 | P5, CO₂-Linie, Hubschrauber, Holz-Lkw, Pflanz-Raupe, Raupen-Kolonne, Fertigkeiten Rang 3 |
+| K6 | Konzern | 1,5 Mrd. $ | 10:00 | P6, Biomasse-Linie, Kleinflugzeug, Erntetrupp, Profi-Kettensäge |
+| K7 | Mischkonzern | 20 Mrd. $ | 12:00 | P7, Schürfrecht-Linie, Frachtjet, Fertigkeiten Rang 4 |
+| K8 | Weltmarktführer | 600 Mrd. $ | 14:00 | P8, Artenpunkte-Linie, Raumgleiter, Plantagen-Vollautomatik |
+| K9 | Systemrelevant | 25 Bio. $ | 16:00 | P9, Futures-Linie, Orbitalfähre, Goldene Kettensäge, Fertigkeiten Rang 5 |
+| K10 | Alternativlos | 300 Bio. $ | 18:00 | P10, Sauerstofflizenz; Finale, danach Prestige |
 
 - **Lebensumsatz** = `GameState.total_earned` (alle gutgeschriebenen Erlöse, auch Notabholung und Händler-Aufschlag; Waldbörse-Gewinne zählen **nicht**). Der Titel sinkt nie (`company.rank` im Spielstand).
-- **Eich-Regel:** Der Preis jedes Artikels der rechten Spalte ist so gesetzt, dass Profil „normal“ ihn 0–15 min vor dem Zeitpunkt der Tabelle bezahlen kann. Neue Produzentenstufe alle 1,5–3 h (bestehender Assert, umgeeicht). Die Titel-Schwellen werden so gelegt, dass der Titel ungefähr zur Phase passt (reine Darstellung).
+- **Eich-Regel:** Der Preis jedes Artikels der rechten Spalte ist so gesetzt, dass Profil „normal“ ihn 0–15 min vor dem Zeitpunkt der Tabelle bezahlen kann. Neue Produzentenstufe alle 1–2 h (bestehender Assert, umgeeicht). Die Titel-Schwellen werden so gelegt, dass der Titel ungefähr zur Phase passt (reine Darstellung).
 - Der Titel ist sichtbar: Firmenschild am Basislager, Plakette im HUD, Outfit der Spielfigur (`character/player.glb`): K0–K2 Tagelöhner, K3–K5 Vorarbeiter, K6–K8 Bereichsleiter, K9–K10 Vorstand.
 
 ---
@@ -123,7 +123,7 @@ Fassung 1 machte die Konzernstufe zum einzigen Schalter (`req_rank`). Das ist du
   - **Logistik, Forst, Charakter:** Rang r setzt Rang r−1 voraus; der erste Knoten jeder Reihe hat keinen Vorgänger.
   - **Fabrik:** Vorgänger im Pfad + Geld nach `docs/HOLZWIRTSCHAFT.md` 8.1/8.2; die früheren Veredelungen sind dort **Produktlinien**.
   - **Ereignisse** hängen am Besitz des auslösenden Produzenten (Umweltprüfer ab P1, Widerstand ab P3), wie vor Fassung 1.
-- **Pacing aus den Preisen:** Die Zielzeitpunkte aus 1.2 werden über Preise geeicht (Beispiel: P1-Grundpreis 10 $ → ≈ 300–500 $, damit der erste Tagelöhner nach ≈ 45 min kommt).
+- **Pacing aus den Preisen:** Die Zielzeitpunkte aus 1.2 werden über Preise geeicht (Beispiel: P1-Grundpreis 10 $ → ≈ 300–500 $, damit der erste Tagelöhner nach ≈ 30 min kommt).
 - **Sichtbarkeit im Skilltree:** Knoten mit gekauftem Vorgänger sind sichtbar und kaufbar; der jeweils nächste Knoten jeder Reihe erscheint als Umriss mit Preis; `frontier_tier()` bleibt „höchster gekaufter Produzent + 1“.
 - **Validator-Test (G12):** Keine Voraussetzung zeigt auf einen anderen Pfad, auf einen Produzenten außerhalb von Belegschaft/Effizienz oder auf eine Konzernstufe; jeder Knoten ist über seine Vorgängerkette erreichbar.
 
@@ -174,12 +174,12 @@ Fassung 1 machte die Konzernstufe zum einzigen Schalter (`req_rank`). Das ist du
 | Trainings-Hackstumpf | `gym_chop_stump` / `chop_training` | 3 | 2 | 2 | 8 |
 
 - **Zirkeltraining:** Wechsel des Geräts binnen 60 s → +20 % XP auf den nächsten Satz. Fitnessuhr +10 %, Personal Trainer +25 %.
-- Faustregel: Gym bringt je Minute etwa 3–5-mal so viel XP wie Hacken, kostet aber Zeit ohne Holz. Profil „normal“ trainiert in den ersten 3 h alle 15 min 90 s, danach alle 30 min 60 s; ein Lauf „normal ohne Gym“ ist 3–15 % langsamer (G13).
+- Faustregel: Gym bringt je Minute etwa 3–5-mal so viel XP wie Hacken, kostet aber Zeit ohne Holz. Profil „normal“ trainiert in den ersten 2 h alle 15 min 90 s, danach alle 30 min 60 s; ein Lauf „normal ohne Gym“ ist 3–15 % langsamer (G13).
 - Getränkeautomat (`vending_use`) und Aschenbecher (`ashtray_use`) der Halle verkaufen Kaltgetränk und Zigaretten zum Shop-Preis.
 
 ### 3.4 Werkzeuge in Weltbäumen
 
-Die Werkzeug-Leiter bleibt (Modelle, Ticker), die Werte sind jetzt **Weltbäume (Ä) je Treffer** `h`. Jedes Werkzeug setzt das vorige der Tabelle voraus (Abschnitt 2); die Preise sind Startwerte für den alten 2,5-h-Durchlauf und werden in B1 auf ≈ 30 h gestreckt. Bis zum Knick der Konzernstatistik (N = 1) ist das zahlengleich mit dem M5.6b-Stand; ab der Axt sind sie gesenkt, weil N^0,85 die Hand später trägt.
+Die Werkzeug-Leiter bleibt (Modelle, Ticker), die Werte sind jetzt **Weltbäume (Ä) je Treffer** `h`. Jedes Werkzeug setzt das vorige der Tabelle voraus (Abschnitt 2); die Preise sind Startwerte für den alten 2,5-h-Durchlauf und werden in B1 auf ≈ 20 h gestreckt. Bis zum Knick der Konzernstatistik (N = 1) ist das zahlengleich mit dem M5.6b-Stand; ab der Axt sind sie gesenkt, weil N^0,85 die Hand später trägt.
 
 | Werkzeug | Preis | Richtphase | h (Ä/Treffer) | sp_cost | xp | bisher (Statistik-Bäume) |
 |---|---|---|---|---|---|---|
@@ -225,7 +225,7 @@ N(F)                        = Concession.factor(F) (≥ 1, neu mit einer Rodung:
 H / R ≈ 800 · s · h · m · A^(−γ) · F^(γ−1)
 ```
 
-Mit γ = 1 wäre H/R über das ganze Spiel konstant (die Hand verlöre nie an Gewicht, oder sie wäre von Anfang an bedeutungslos). Mit γ = 0,85 fällt H/R von F = 1e6 bis 1e10 um den Faktor 4: bei 45 min (F ≈ 7e5, s · h · m ≈ 27) ≈ 0,8 → 45 % Anteil; bei P10 (F ≈ 1e10, s = 2, h · m ≈ 15) ≈ 0,2 → 17 %. **„Nur Charakter“** wächst dann polynomial statt exponentiell: `t ≈ F^(1−γ) · A^γ / ((1 − γ) · s · h · m)` ≈ 1,2e6 / (s · h · m) Sekunden ab dem Knick; mit s · h · m ≈ 60 (Fähre, Fertigkeiten, L 40) ≈ 5,6 h plus ≈ 45 min Handphase. Stellschrauben in dieser Reihenfolge: γ (0,80–0,90), h der Fahrzeuge, Hiebtechnik-Schritt.
+Mit γ = 1 wäre H/R über das ganze Spiel konstant (die Hand verlöre nie an Gewicht, oder sie wäre von Anfang an bedeutungslos). Mit γ = 0,85 fällt H/R von F = 1e6 bis 1e10 um den Faktor 4: bei 30 min (F ≈ 7e5, s · h · m ≈ 27) ≈ 0,8 → 45 % Anteil; bei P10 (F ≈ 1e10, s = 2, h · m ≈ 15) ≈ 0,2 → 17 %. **„Nur Charakter“** wächst dann polynomial statt exponentiell: `t ≈ F^(1−γ) · A^γ / ((1 − γ) · s · h · m)` ≈ 1,2e6 / (s · h · m) Sekunden ab dem Knick; mit s · h · m ≈ 60 (Fähre, Fertigkeiten, L 40) ≈ 5,6 h plus ≈ 30 min Handphase. Stellschrauben in dieser Reihenfolge: γ (0,80–0,90), h der Fahrzeuge, Hiebtechnik-Schritt.
 
 **Bezahlt wird die Eigenleistung beim Händler oder durch Abholer** (Abschnitt 6), bewertet mit N zum Zeitpunkt des Fällens und dem Preis bei Anlieferung.
 
@@ -388,10 +388,10 @@ Preisregel: Rang r kostet bei Erscheinen ≈ 10–20 min Einkommen des Profils �
 
 | Phase (Profil „normal“) | Produktion der Crews (St/s) | Abholer (Ziel ≥ 1,1 × Produktion) | Kosten-Anteil |
 |---|---|---|---|
-| P1 (0,75–2,5 h) | 0,3–4 | 2–6 Träger | – |
-| P2–P3 (2,5–8,5 h) | 5–60 | 8–20 Träger, 1–4 Rückezüge | – |
-| P4–P6 (8,5–18 h) | 40–70 | 4–8 Rückezüge, 1–2 Lkw | – |
-| P7–P10 (18–30 h) | 45–180 | 2–6 Lkw | gesamt 2–10 % der Ausgaben bis P10 (G9) |
+| P1 (0,5–1,7 h) | 0,3–4 | 2–6 Träger | – |
+| P2–P3 (1,7–5,7 h) | 5–60 | 8–20 Träger, 1–4 Rückezüge | – |
+| P4–P6 (5,7–12 h) | 40–70 | 4–8 Rückezüge, 1–2 Lkw | – |
+| P7–P10 (12–20 h) | 45–180 | 2–6 Lkw | gesamt 2–10 % der Ausgaben bis P10 (G9) |
 
 ### 6.3 Geschlossene Form (Offline, Simulator, Takt)
 
@@ -464,7 +464,7 @@ Fassung 1 bezog sich auf das Werk nach Holzwirtschaft Fassung 2 (Preisformel mit
 - **M5.7 Teil 3 (Werk in der Welt, umgesetzt):** Holz-Lkw zur Holzannahme sind jetzt die angeheuerten Abholer-Lkw (Anzahl statt ∝ wS).
 - **Pfad „Fabrik“:** Vorgänger + Geld (Abschnitt 2), keine Konzernstufe.
 - **Ausgleichsbaumschule (Fabrik F3 Teil 7):** Mit gebauter Baumschule pflanzt die Vollautomatik ohne Setzlingskauf (einzige Kopplung Werk ↔ Forst, optional).
-- **Werkmuffel** bleibt über max(40 h, 3 × normal), also **> 90 h** (Assert W2); er baut nie, kauft aber Abholer und pflanzt wie „normal“.
+- **Werkmuffel** bleibt über 3 × normal, also **> 60 h** (Assert W2); er baut nie, kauft aber Abholer und pflanzt wie „normal“.
 
 ### 8.2 Fahrzeuge
 
@@ -601,7 +601,7 @@ Versionsregel: Fortschritt und Werk heben **gemeinsam** auf v7 (`docs/HOLZWIRTSC
 - **Hand im Simulator:** Treffer/s = Profil-Klicks × Duty (3.2, mit Buffs) × Tempo-Faktor; Laufwege zum Händler über Trage-Modell (Trage voll → Hin- und Rückweg mit Gehtempo, Strecke aus Front-Radius), ab dem ersten Träger nur noch, wenn sich der Aufschlag lohnt.
 - **XP und Gym** nach Profil-Plan; **Boosts** nach Profil-Regel; **Abholer** nach Regel „Kapazität ≥ 1,1 × Produktion, sonst nächster Abholer, wenn bezahlbar“ (aktiv), beim Besuch (idle).
 - **Plantage** als Aggregat (Lose in Takt-Buckets von 30 s), Gärtner/Raupen/Erntetrupps gierig mit 1.800-s-Horizont.
-- Laufzeit: Durchläufe von 20–90 h; „normal“, „aktiv“ und „idle“ mit 30-s-Schritten, „nur Charakter“, „nur Automatik“ und „werkmuffel“ mit 60-s- bzw. 10-min-Schritten; Abbruch „nur Charakter“ bei 3 × normal + 1 min, „nur Automatik“ bei 2,5 × normal + 1 min, „werkmuffel“ bei 120 h. Ziel: Simulator-Schritt im Standardlauf von `verify.sh` weiter ≤ 4 min (Profile auf parallele Prozesse verteilen, wie GUT; Langläufer notfalls nur in `VERIFY_FULL=1`).
+- Laufzeit: Durchläufe von 10–90 h; „normal“, „aktiv“ und „idle“ mit 30-s-Schritten, „nur Charakter“, „nur Automatik“ und „werkmuffel“ mit 60-s- bzw. 10-min-Schritten; Abbruch „nur Charakter“ bei 3 × normal + 1 min, „nur Automatik“ bei 2,5 × normal + 1 min, „werkmuffel“ bei 90 h. Ziel: Simulator-Schritt im Standardlauf von `verify.sh` weiter ≤ 4 min (Profile auf parallele Prozesse verteilen, wie GUT; Langläufer notfalls nur in `VERIFY_FULL=1`).
 - CSV-Spalten neu: `rank` (Titel), `hand_income`, `auto_income`, `plant_income`, `hand_share`, `duty`, `sp`, `lvl_str`, `lvl_sta`, `lvl_spd`, `backlog_st`, `haul_cap`, `delivered_st`, `rush_value`, `plant_stock`, `plant_mature`, `consumable_spend`, `gym_s`.
 
 ### 12.2 Profile
@@ -610,28 +610,28 @@ Leitprofil ist **„normal“** (Vision, `docs/HOLZWIRTSCHAFT.md` 11.3). Bauverh
 
 | Profil | Klicks | Charakter | Kaufverhalten | Ziel-Spielzeit |
 |---|---|---|---|---|
-| **normal** (neu, Leitprofil) | 4/s in der ersten Stunde, danach 1,5/s, Duty aus Ausdauer; spielt 2-h-Sitzungen mit Pausen (offline) | Gym 90 s alle 15 min (erste 3 h), danach 60 s alle 30 min; Bier, wenn Wirkung abgelaufen und ≤ 1 % Kapital | kauft binnen 20 min nach Erschwinglichkeit, Abholer ≥ 1,1 × Produktion, Forst mit 1.800-s-Horizont | **≈ 30 h** (20–40 h) |
-| **aktiv** | 5/s in der ersten Stunde, danach 2/s | Gym 90 s alle 10 min (erste 3 h), danach 60 s alle 20 min; Bier wie normal; Zigarette bei SP < 20 % | gierig, spielt am Stück | 15–25 h, nie unter 12 h |
+| **normal** (neu, Leitprofil) | 4/s in der ersten Stunde, danach 1,5/s, Duty aus Ausdauer; spielt 2-h-Sitzungen mit Pausen (offline) | Gym 90 s alle 15 min (erste 2 h), danach 60 s alle 30 min; Bier, wenn Wirkung abgelaufen und ≤ 1 % Kapital | kauft binnen 20 min nach Erschwinglichkeit, Abholer ≥ 1,1 × Produktion, Forst mit 1.800-s-Horizont | **≈ 20 h** (Fenster 15–28 h) |
+| **aktiv** | 5/s in der ersten Stunde, danach 2/s | Gym 90 s alle 10 min (erste 2 h), danach 60 s alle 20 min; Bier wie normal; Zigarette bei SP < 20 % | gierig, spielt am Stück | **≈ 10 h** (Fenster 8–14 h), nie unter 7 h |
 | **idle** | 4/s bis zum ersten Tagelöhner, danach nie | kein Gym, keine Boosts | beim Besuch alle 1–2 h, Abholer zuerst | ≤ 2 × normal, nie festhängen |
-| **ungeschickt** | 2/s → 0,5/s | Gym unregelmäßig; trinkt 4 Bier am Stück (Restalkohol, Nachwirkung), raucht | 40 % Spontankäufe, Abholer mit Verzug, kein Personal | ≤ 2,5 × normal, nie festhängen |
-| **werkmuffel** | wie normal | wie normal | wie normal, baut nie | > max(40 h, 3 × normal), also > 90 h (W2) |
+| **ungeschickt** | 2/s → 0,5/s | Gym unregelmäßig; trinkt 4 Bier am Stück (Restalkohol, Nachwirkung), raucht | 40 % Spontankäufe, Abholer mit Verzug, kein Personal | **≤ 40 h**, nie festhängen |
+| **werkmuffel** | wie normal | wie normal | wie normal, baut nie | ≥ 3 × normal, also **> 60 h** (W2) |
 | **nur Charakter** | 5/s in der ersten Stunde, danach 4/s (Fahrzeug) | Gym 3 min alle 12 min bis zu den Obergrenzen, alle Fertigkeiten, Boosts wie aktiv | kauft **nie** Belegschaft, Effizienz oder Forst-Crews; Shop, Logistik, Fabrik (Bot-Module wie normal) erlaubt | 1,5–3 × normal |
 | **nur Automatik** | 4/s bis zum ersten Tagelöhner, danach nie | kein Gym, keine Boosts, keine Fertigkeiten | ständig anwesend, gierig, alles außer Charakter-Pfad und Verbrauchsgütern | 1,25–2,5 × normal |
 | Varianten | „normal ohne Gym“, „normal ohne Boosts“ (je ein Lauf, für G11/G13) | | | |
 
 ### 12.3 Asserts
 
-Alle Zeitgrenzen sind auf den Durchlauf von ≈ 30 h umgestellt (Fassung 1: Minuten bei „aktiv“ ≈ 2:40).
+Alle Zeitgrenzen sind auf den Durchlauf von ≈ 20 h umgestellt (Stand 2026-12-01, alle Zahlen Startwerte) (Fassung 1: Minuten bei „aktiv“ ≈ 2:40).
 
 | # | Assert | gilt für | Grenze |
 |---|---|---|---|
-| G1 | Anteil Eigenleistung am Einkommen (30-min-Mittel) | normal | 100 % bis zum ersten Tagelöhner; ≥ 60 % bei 2 h; ≥ 45 % bei 4 h; **Kipppunkt** (Crews ≥ Hand) bei 4–7 h; bei P10 5–25 % |
-| G2 | Gesamtzeit | normal / aktiv + Streuung | normal 20–40 h (Ziel ≈ 30 h); aktiv 15–25 h, nie unter 12 h |
+| G1 | Anteil Eigenleistung am Einkommen (30-min-Mittel) | normal | 100 % bis zum ersten Tagelöhner; ≥ 60 % bei 1,3 h; ≥ 45 % bei 2,7 h; **Kipppunkt** (Crews ≥ Hand) bei 2,7–4,7 h; bei P10 5–25 % |
+| G2 | Gesamtzeit | normal / aktiv + Streuung | normal ≈ 20 h (Fenster 15–28 h); aktiv ≈ 10 h (Fenster 8–14 h), nie unter 7 h; ungeschickt ≤ 40 h |
 | G3 | **nur Charakter**: Spielende, kein Fäll-Crew-Kauf (Selbsttest), keine Lücke ohne Kauf > 3 h | eigener Lauf | 1,5–3 × normal |
 | G4 | **nur Automatik**: Spielende, nie festgehangen | eigener Lauf | 1,25–2,5 × normal |
 | G5 | Mischung lohnt | normal vs. G3/G4 | normal ≤ 0,8 × beide |
 | G6 | Ausdauer spürbar, aber nicht lähmend: Duty im Mittel; Erschöpfungen in den ersten 30 min; Zeitanteil erschöpft | normal | 0,65–0,85; ≥ 3; ≤ 25 % |
-| G7 | Charakter-Stufen | normal / nur Charakter | normal: Kraft ≥ 8 bei 2 h, ≥ 15 bei P5, ≤ 30 am Ende; nur Charakter: ein Wert erreicht 40 |
+| G7 | Charakter-Stufen | normal / nur Charakter | normal: Kraft ≥ 8 bei 1,3 h, ≥ 15 bei P5, ≤ 30 am Ende; nur Charakter: ein Wert erreicht 40 |
 | G8 | Polter-Rückstand (zeitgewichtet, in Sekunden Produktion) | normal / idle | normal ≤ 120 s, nie > 600 s; idle: Einkommen nie 0 länger als 2 h nach dem ersten Tagelöhner |
 | G9 | Logistik-Ausgaben / alle Ausgaben bis P10 | normal | 2–10 % |
 | G10 | Plantagen-Anteil am Einkommen (P5 bis P10, Mittel) | normal | 10–30 %, keine Phase > 40 % |
@@ -642,7 +642,7 @@ Alle Zeitgrenzen sind auf den Durchlauf von ≈ 30 h umgestellt (Fassung 1: Minu
 | G15 | Wald: ohne Pflanzen kein Baum hinter der Front (Test); Plantagenernte ändert F nicht (Test); Spielende genau bei F = Ziel; Stumpf-Zustand aus Zeitleiste reproduzierbar (Test) | Test | – |
 | G16 (neu) | Gegenwind: Verlust durch Störungen ohne vorbeugendes Personal / mit passendem Personal (18.5) | normal | 5–15 % / ≤ 3 % |
 
-**Bestehende Asserts, angepasst:** erster Baum 40–90 s (bleibt), Bastelschere nach ≤ 2 Bäumen (bleibt), erster Kauf < 3 min (bleibt), Kettensäge ≥ 30 % der Spielzeit (bleibt), in der ersten Stunde nie > 3 min und danach nie > 20 min ohne kaufbares Angebot (Shop zählt mit; Bauaufgaben zählen nach W11), neue Produzentenstufe alle 1,5–3 h (statt 10–20 min), P10 2–10 %, Finale ≤ 30 min (statt ≤ 10 min), Kapital ≤ 1e15 (bleibt), Start-Rate 60 s nach dem ersten Produzenten **0,02–0,4**, Baumrate je Stufe **×7–9,5**, Einkommen je Stufe ×20–30 (Hand + Crews + Plantage + Werk), Abholservice F9 → „erster Träger ≤ 10 min nach dem ersten Tagelöhner“, `haul_duty` entfällt.
+**Bestehende Asserts, angepasst:** erster Baum 40–90 s (bleibt), Bastelschere nach ≤ 2 Bäumen (bleibt), erster Kauf < 3 min (bleibt), Kettensäge ≥ 30 % der Spielzeit (bleibt), in der ersten Stunde nie > 3 min und danach nie > 20 min ohne kaufbares Angebot (Shop zählt mit; Bauaufgaben zählen nach W11), neue Produzentenstufe alle 1–2 h (statt 10–20 min), P10 2–10 %, Finale ≤ 30 min (statt ≤ 10 min), Kapital ≤ 1e15 (bleibt), Start-Rate 60 s nach dem ersten Produzenten **0,02–0,4**, Baumrate je Stufe **×7–9,5**, Einkommen je Stufe ×20–30 (Hand + Crews + Plantage + Werk), Abholservice F9 → „erster Träger ≤ 10 min nach dem ersten Tagelöhner“, `haul_duty` entfällt.
 
 ### 12.4 Stellschrauben (Reihenfolge)
 
@@ -704,8 +704,8 @@ Vor jedem Commit `scripts/verify.sh` grün (Standardlauf; bei Teilen mit Bildern
 
 | Teil | Inhalt | Abnahme |
 |---|---|---|
-| **B1 – Fortschritts-Kern und Charakter** (kaum Grafik) | `company.gd` (Titel), `character.gd`, `defs_progress.gd`, `shop_catalog.gd`; **Vorgänger-Gates** überall, Konzernstufe nur Titel; Weichen aufgelöst; Skilltree mit **sechs** Pfaden (Logistik und Forst zunächst mit Platzhalter-Knoten ohne Wirkung; Fabrik mit den Produktlinien, Werks-Knoten folgen in M5.9); Klickformel `h · m · N^γ`; Ausdauer im Takt (`body.run`), Erschöpfung (verlangsamt), XP, Buffs; Befehle `shop_buy`, `shop_sell`, `consume`, `gym` (Kern); provisorische Shop-Liste im Tab-Menü; **Spielstand v7 mit allen Blöcken** (Werks-, Personal- und Störungsblöcke leer) und Migration (Punkte 1–4, 8, 9); Simulator: Profil „normal“, „nur Charakter“, „nur Automatik“, Varianten, Asserts G1–G7, G11–G13, alle Zeitziele auf ≈ 30 h; Checkpoints; `docs/BALANCING.md` 2d | alle Asserts grün oder begründet; normal 20–40 h (Ziel ≈ 30 h), aktiv 15–25 h; nur Charakter 1,5–3 × normal; Migration v6 → v7 (drei Stände); Determinismus (zweimal, Laden, Digest); Abdeckung Core ≥ 90 %; Graph-Test G12 (kein `req_rank`) |
-| **B2 – Holzlogistik und Forst im Kern** | `log_piles.gd` (Rückstand, Hand-Polter, Abholer, Notabholung, geschlossene Form), `front_log.gd`, `plantation.gd`; `concession.gd` eine Rodung + `logs_per_tree`; Abholer liefern an Annahmen (sobald das Werk F3 sie hat) bzw. an den Händler; Befehle `pile_take/put`, `plant`, `strike_plant`; Logistik- und Forst-Knoten mit Wirkung; Migration Punkte 5–7; Simulator mit Plantage, Asserts G8–G10, G15 | „Abholer unendlich ⇒ Rohholz-Einkommen ohne Logistik bitgleich“; Offline 2 h mit Rückstand und Plantage; Bisektion deterministisch; Werks-Asserts des umgesetzten Stands grün (bis M5.9 F1–F10); werkmuffel > 90 h; Gesamt-Balancing aller Profile |
+| **B1 – Fortschritts-Kern und Charakter** (kaum Grafik) | `company.gd` (Titel), `character.gd`, `defs_progress.gd`, `shop_catalog.gd`; **Vorgänger-Gates** überall, Konzernstufe nur Titel; Weichen aufgelöst; Skilltree mit **sechs** Pfaden (Logistik und Forst zunächst mit Platzhalter-Knoten ohne Wirkung; Fabrik mit den Produktlinien, Werks-Knoten folgen in M5.9); Klickformel `h · m · N^γ`; Ausdauer im Takt (`body.run`), Erschöpfung (verlangsamt), XP, Buffs; Befehle `shop_buy`, `shop_sell`, `consume`, `gym` (Kern); provisorische Shop-Liste im Tab-Menü; **Spielstand v7 mit allen Blöcken** (Werks-, Personal- und Störungsblöcke leer) und Migration (Punkte 1–4, 8, 9); Simulator: Profil „normal“, „nur Charakter“, „nur Automatik“, Varianten, Asserts G1–G7, G11–G13, alle Zeitziele auf ≈ 20 h (Startwerte); Checkpoints; `docs/BALANCING.md` 2d | alle Asserts grün oder begründet; normal ≈ 20 h (Fenster 15–28 h), aktiv ≈ 10 h (Fenster 8–14 h, nie unter 7 h), ungeschickt ≤ 40 h; nur Charakter 1,5–3 × normal; Migration v6 → v7 (drei Stände); Determinismus (zweimal, Laden, Digest); Abdeckung Core ≥ 90 %; Graph-Test G12 (kein `req_rank`) |
+| **B2 – Holzlogistik und Forst im Kern** | `log_piles.gd` (Rückstand, Hand-Polter, Abholer, Notabholung, geschlossene Form), `front_log.gd`, `plantation.gd`; `concession.gd` eine Rodung + `logs_per_tree`; Abholer liefern an Annahmen (sobald das Werk F3 sie hat) bzw. an den Händler; Befehle `pile_take/put`, `plant`, `strike_plant`; Logistik- und Forst-Knoten mit Wirkung; Migration Punkte 5–7; Simulator mit Plantage, Asserts G8–G10, G15 | „Abholer unendlich ⇒ Rohholz-Einkommen ohne Logistik bitgleich“; Offline 2 h mit Rückstand und Plantage; Bisektion deterministisch; Werks-Asserts des umgesetzten Stands grün (bis M5.9 F1–F10); werkmuffel > 60 h; Gesamt-Balancing aller Profile |
 | **B3 – Händler, Shop und Ausdauer in der Welt** | Händler-Bude und Figur mit Actions, E-Interaktion (Verkauf, Shop), Shop-Fenster mit vier Reitern, Ausdauer-/Level-/Titel-HUD, Sprint und Tragen kosten sichtbar, Erschöpfungs-Effekt, Outfits nach Titel; Bier/Zigarette/Flachmann kaufbar und wirksam (Darstellung in der Ego-Hand folgt in M6) | Smoke-Test kauft und verkauft per Befehl am Tresen; Screenshots DE 1280 × 720: Händler (wave, weigh, count_money), Shop je Reiter, HUD erschöpft; **Playtest** 20 min ab Neustart |
 | **B4 – Gym und Charakter-Pfad** | Gym-Halle in der Werkssiedlung (Front/Dach ausblenden innen), sechs Geräte mit `camera_use` und Geräte-Actions, Satz-Anzeige, XP-Leiste, Zirkeltraining, Getränkeautomat und Aschenbecher, Charakter-Pfad im Skilltree mit Icons | Bot trainiert an allen sechs Geräten (Befehle), XP und Stufe steigen wie die Formel; Screenshots: Halle außen/innen, jedes Gerät in Benutzung, Charakter-Pfad; **Playtest** 15 min ab Checkpoint P2 |
 | **B5 – Polter, Abholer, Verrotten, Pflanzen in der Welt** | Polter-MultiMesh (Front und Hand), Rücken der gefällten Stämme, Träger/Rückezug/Lkw-Fahrten, Stumpf-Verrottung, Kahlflächen-Boden ohne Nachwuchs-Schicht, Pflanzen von Hand, Gärtner, Pflanz-Raupe (fahrbar), Raupen-Kolonne, Erntetrupps, Plantagen-Darstellung mit Wachstum | Benchmarks `foot_start`, `front_p5`, `plantation_max` ≤ 3 Mio. Dreiecke inkl. Schatten; Screenshots: Front-Polter mit Träger, Hand-Polter, Rückezug lädt, Lkw-Kolonne, Stumpf frisch/morsch/zerfallen, Kahlfläche, Hand-Pflanzung, Raupe in Fahrt, Plantage 4/12/20 min, Plantage aus 300 m; **Playtest** 20 min ab Checkpoint P5 |
@@ -721,7 +721,7 @@ Abhängigkeiten: B1 → B2 → B3 → B4; B5 nach B2 (parallel zu B3/B4 möglich
 
 | Risiko | Gegenmaßnahme |
 |---|---|
-| Handphase bis zum ersten Tagelöhner (≈ 45 min) fühlt sich zäh an | Acht Werkzeuge, Händler, Gym und Bier in der ersten halben Stunde; Assert „nie > 3 min ohne kaufbares Angebot“ zählt den Shop mit; Playtest-Frage B3 |
+| Handphase bis zum ersten Tagelöhner (≈ 30 min) fühlt sich zäh an | Acht Werkzeuge, Händler, Gym und Bier in der ersten halben Stunde; Assert „nie > 3 min ohne kaufbares Angebot“ zählt den Shop mit; Playtest-Frage B3 |
 | Ausdauer nervt („ich will nur hacken“) | Duty-Fenster 0,65–0,85 (G6), Erschöpfung verlangsamt statt sperrt, Regeneration im Stehen schnell, Bier billig |
 | γ-Formel macht die Hand spät zu stark oder zu schwach | G1 mit Fenster bei P10; Stellschraube γ zuerst; Fahrzeug-h getrennt einstellbar |
 | „Nur Charakter“ dauert > 3 × normal | γ ↑, Leistungsgrenze früher, Fahrzeugbeherrschung stärker; G3 hält es fest |
@@ -731,25 +731,25 @@ Abhängigkeiten: B1 → B2 → B3 → B4; B5 nach B2 (parallel zu B3/B4 möglich
 | Simulator-Laufzeit sprengt den Standardlauf | 30-s-Schritte für die Langläufer, Profile auf zwei Prozesse, Seed-Streuung nur für aktiv/idle/ungeschickt |
 | Rauchen/Trinken als Ton-Problem | Nur Firmensprache, keine Marken, keine Gesundheits-Pointe, keine Pflicht (G11); Annahme 4 |
 | Meilenstein wächst | B5 und B4 sind trennbar; Kürzungsliste oben |
-| 30 h ziehen sich | Linien alle 1,5–3 h, Personal, Gegenwind und Ausbau dazwischen; Asserts zu Angebotslücken und W11 |
+| 20 h ziehen sich (Fenster bis 40 h) | Linien alle 1–2 h, Personal, Gegenwind und Ausbau dazwischen; Asserts zu Angebotslücken und W11 |
 | Gegenwind wirkt als Strafe | immer verhinderbar mit Personal, Zielwerte G16, Meldungen in Konzernsprache statt Warnton |
 
 ---
 
 ## 17. Offene Fragen an den User – Annahmen
 
-Der User hat bis 2026-12-01 keiner Empfehlung widersprochen. Bis auf Widerruf gilt deshalb jeweils die Empfehlung als **Annahme (Empfehlung, nicht widersprochen, 2026-12-01)**.
+Der User hat am 2026-12-01 alle fünf Annahmen bestätigt („Passt alles so“). Sie gelten jeweils als **bestätigt vom User 2026-12-01**.
 
 1. **Spieldauer:** Handphase, Gym und Logistik verlängern den Durchlauf. Ist das in Ordnung?
-   **Annahme (Empfehlung, nicht widersprochen, 2026-12-01):** **ja, aktiv darf länger dauern.** Durch die Vision ist die Frage ohnehin neu beantwortet: normal ≈ 30 h (20–40 h), aktiv 15–25 h.
+   **Bestätigt vom User 2026-12-01:** **ja, aktiv darf länger dauern.** Durch die Vision ist die Frage ohnehin neu beantwortet: normal ≈ 20 h, aktiv ≈ 10 h, schlecht geskillt bis 40 h (Gesamtfenster 10–40 h).
 2. **Reihenfolge:** Paket B als eigener Meilenstein vor dem Fabrik-Pfad?
-   **Annahme (Empfehlung, nicht widersprochen, 2026-12-01):** **eigener Meilenstein.** B1/B2 bilden M5.8 vor der Fabrik F3 (M5.9), damit der Pfad „Fabrik“ nicht zweimal umgebaut wird; B3–B5 bilden M5.10.
+   **Bestätigt vom User 2026-12-01:** **eigener Meilenstein.** B1/B2 bilden M5.8 vor der Fabrik F3 (M5.9), damit der Pfad „Fabrik“ nicht zweimal umgebaut wird; B3–B5 bilden M5.10.
 3. **Koop – Besitz:** Werkzeuge und Fahrzeuge gehören dem Konzern, Charakter, Inventar und persönliche Ausrüstung je Spieler?
-   **Annahme (Empfehlung, nicht widersprochen, 2026-12-01):** **ja, Konzern vs. Spieler** wie in 9.3: Werkzeugstufe und Fahrzeuge sind Konzernbesitz (alle nutzen dieselbe Stufe); Charakter, SP, XP, Buffs, Inventar und persönliche Ausrüstung (Handschuhe, Schuhe, Schaufel, Fitnessuhr) gehören dem Spieler.
+   **Bestätigt vom User 2026-12-01:** **ja, Konzern vs. Spieler** wie in 9.3: Werkzeugstufe und Fahrzeuge sind Konzernbesitz (alle nutzen dieselbe Stufe); Charakter, SP, XP, Buffs, Inventar und persönliche Ausrüstung (Handschuhe, Schuhe, Schaufel, Fitnessuhr) gehören dem Spieler.
 4. **Rauchen sichtbar:** Zigarette in der Ego-Hand mit Rauch, Rauchpause nur im Stehen, nie in Fahrzeugen oder am Gerät?
-   **Annahme (Empfehlung, nicht widersprochen, 2026-12-01):** **ja, sichtbar, ohne Marken** und ohne Warntext (Darstellung in M6).
+   **Bestätigt vom User 2026-12-01:** **ja, sichtbar, ohne Marken** und ohne Warntext (Darstellung in M6).
 5. **Erschöpfung:** Bei 0 Ausdauer Hacken verlangsamen oder sperren?
-   **Annahme (Empfehlung, nicht widersprochen, 2026-12-01):** **verlangsamen** (Schlagtakt × 0,35, bis 30 % erreicht sind); Sperren wirkt im Dauerklick wie ein Fehler.
+   **Bestätigt vom User 2026-12-01:** **verlangsamen** (Schlagtakt × 0,35, bis 30 % erreicht sind); Sperren wirkt im Dauerklick wie ein Fehler.
 
 ---
 
@@ -759,7 +759,7 @@ Grundlage: `docs/PLAN.md`, Abschnitt „Vision (Stand 2026-12-01)“. Im Werk ge
 
 ### 18.1 Spieldauer und Pacing
 
-- **Durchlauf 20–40 h** für einen normalen Spieler, Leitprofil „normal“ ≈ 30 h (Abschnitte 1, 12). Der Satisfactory-artige Bauanteil (W4: 25–50 % der Spielzeit) und die Handphase füllen die Zeit; neue Produzentenstufen kommen alle 1,5–3 h, dazwischen liegen Ausbau, Logistik, Personal und Gegenwind.
+- **Durchlauf 10–40 h** (gute Spieler ≈ 10 h, normal ≈ 20 h, schlecht geskillt bis 40 h), Leitprofil „normal“ ≈ 20 h (Abschnitte 1, 12). Der Satisfactory-artige Bauanteil (W4: 25–50 % der Spielzeit) und die Handphase füllen die Zeit; neue Produzentenstufen kommen alle 1–2 h, dazwischen liegen Ausbau, Logistik, Personal und Gegenwind.
 - Kein „toter“ Abschnitt: In der ersten Stunde höchstens 3 min, danach höchstens 20 min ohne kaufbares Angebot; Bauaufgaben höchstens 90 min auseinander (W11).
 - Offline: Crews, Abholer und Plantage laufen wie in 9.4 weiter, das Werk steht.
 
@@ -818,7 +818,7 @@ Keine Quests; nur **kleine Sprüche** der Figuren (Händler, Prüfer, Crews, Per
 
 | Inhalt | Meilenstein |
 |---|---|
-| Zeitziele ≈ 30 h, Profil „normal“, Asserts | M5.8 (Kern), Feinschliff in M5.11 |
+| Zeitziele ≈ 20 h, Profil „normal“, Asserts | M5.8 (Kern), Feinschliff in M5.11 |
 | Personal-Zuweisung, Gegenwind, G16, Waldbrand, sichtbares Trinken/Rauchen | M6 |
 | Tag-Nacht, Regen, Gewitter | M5.13 |
 | Prestige, mehrere Karten | M7 |
