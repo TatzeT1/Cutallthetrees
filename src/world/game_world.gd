@@ -133,6 +133,11 @@ var _clock: float = 0.0
 ## Wände (Gebäude, Händlerstand, geparkte Fahrzeuge) in lokalen Koordinaten, je Bild einmal.
 var _walls_cache: PackedFloat32Array = PackedFloat32Array()
 var _walls_frame: int = -1
+var _body_walls: PackedFloat32Array = PackedFloat32Array()
+var _body_floors: PackedFloat32Array = PackedFloat32Array()
+var _body_frame: int = -1
+var _walls_own: int = 0
+var _body_key: String = ""
 
 @onready var renderer: ForestRenderer = $ForestRenderer
 @onready var rig: PlayerRig = $PlayerRig
@@ -190,6 +195,8 @@ func _ready() -> void:
 	rig.obstacle_source = renderer.streamer.obstacles
 	rig.vehicle_obstacle_source = _vehicle_obstacles
 	rig.wall_source = walls_near
+	rig.body_wall_source = body_walls_near
+	rig.floor_source = floors_near
 	rig.controls_enabled = input_enabled
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.offline_applied.connect(_on_offline_applied)
@@ -413,6 +420,7 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 	if frame != _walls_frame:
 		_walls_frame = frame
 		_walls_cache = fleet_view.walls(self)
+		_walls_own = WallBoxes.count(_walls_cache)
 		var tw: PackedFloat32Array = logs.trader_walls()
 		tw.append_array(factory.walls())
 		for i: int in WallBoxes.count(tw):
@@ -422,6 +430,34 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 			tw[o + 1] = c.z
 		_walls_cache.append_array(tw)
 	return WallBoxes.near(_walls_cache, Vector2(center.x, center.z), r)
+
+
+## Wände für den Spieler zu Fuß (Paket W): wie [method walls_near], aber begehbare Gebäude mit
+## ihren Innenwänden (mit Höhe) statt des Grundrisses; [method floors_near] liefert die
+## begehbaren Flächen (Böden, Treppen, Turm-Plattform).
+func body_walls_near(center: Vector3, r: float) -> PackedFloat32Array:
+	_update_body_lists()
+	return WallBoxes.near(_body_walls, Vector2(center.x, center.z), r)
+
+
+func floors_near(center: Vector3, r: float) -> PackedFloat32Array:
+	_update_body_lists()
+	return WallBoxes.near_floors(_body_floors, Vector2(center.x, center.z), r)
+
+
+func _update_body_lists() -> void:
+	var frame: int = Engine.get_process_frames()
+	var key: String = fleet_view.interior_key()
+	if frame == _body_frame and key == _body_key:
+		return
+	walls_near(Vector3.ZERO, 0.0)
+	_body_frame = frame
+	_body_key = key
+	_body_walls = fleet_view.walls(self, false)
+	_body_floors = PackedFloat32Array()
+	fleet_view.player_lists(_body_walls, _body_floors)
+	# Händlerstand, Werk und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
+	_body_walls.append_array(_walls_cache.slice(_walls_own * WallBoxes.STRIDE))
 
 
 # --- Handholz (M5.7 Teil 2) ---------------------------------------------------------------
@@ -464,6 +500,7 @@ func _shift_all(delta: Vector3) -> void:
 	factory.shift_origin(delta)
 	interact.handover.shift_origin(delta)
 	_walls_frame = -1
+	_body_frame = -1
 	crews.shift_origin(delta)
 	chop.shift_origin(delta)
 	inspector.position -= delta

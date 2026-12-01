@@ -16,10 +16,16 @@ uniform float toon_rim = 0.18;
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
-	// Leicht „umwickelt“: die Lichtgrenze liegt etwas hinter der Kante (weiche Cartoon-Formen).
-	float lit = smoothstep(-0.05, -0.05 + toon_softness, ndl) * ATTENUATION;
-	vec3 shade = toon_shadow_tint * toon_shadow_level * toon_lit;
-	vec3 band = mix(shade, vec3(toon_lit), lit);
-	float rim = pow(clamp(1.0 - dot(NORMAL, VIEW), 0.0, 1.0), 4.0) * lit * toon_rim;
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * (band + vec3(rim));
+	// Lampen in Innenräumen (Playtest-Runde 2, Paket W): weiches Lambert mit Abfall, ohne
+	// Schattenstufe (die gälte sonst bis zur Reichweitengrenze und zeichnete eine harte Kugel).
+	if (!LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * clamp(ndl * 0.6 + 0.4, 0.0, 1.0);
+	} else {
+		// Leicht „umwickelt“: die Lichtgrenze liegt etwas hinter der Kante (weiche Cartoon-Formen).
+		float lit = smoothstep(-0.05, -0.05 + toon_softness, ndl) * ATTENUATION;
+		vec3 shade = toon_shadow_tint * toon_shadow_level * toon_lit;
+		vec3 band = mix(shade, vec3(toon_lit), lit);
+		float rim = pow(clamp(1.0 - dot(NORMAL, VIEW), 0.0, 1.0), 4.0) * lit * toon_rim;
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * (band + vec3(rim));
+	}
 }

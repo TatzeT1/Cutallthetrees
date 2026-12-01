@@ -203,24 +203,67 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 	var pw: PackedFloat64Array = world.player_world()
 	var d: float = Vector2(pw[0], pw[1]).distance_to(t)
 	_check.call(d >= 1.0, "Händlerstand blockiert (%.2f m vor der Mitte)" % d)
-	var admin: Node3D = world.fleet_view.settlement.node_of("Admin")
-	if admin != null:
-		var box: AABB = VehicleModels.visible_bounds(admin)
-		var c3: Vector3 = admin.global_transform * box.get_center()
-		var f3: Vector3 = -admin.global_transform.basis.z
-		var f: Vector2 = Vector2(f3.x, f3.z).normalized()
-		var c: Vector2 = Vector2(world.origin.world_x(c3), world.origin.world_z(c3))
-		var start: Vector2 = c + f * (box.size.z * 0.5 + 3.0)
-		world.teleport(start.x, start.y, atan2(f.x, f.y))
-		await _walk_into(world, 120)
+	# Seit Paket W sind die Gebäude begehbar: neben der Tür bleibt die Wand eine Wand.
+	var adm: Array = ScreenshotInterior.building(world, "Admin")
+	if _check.call(not adm.is_empty(), "Verwaltung begehbar") as bool:
+		var m: InteriorLayout.Model = InteriorLayout.shared().model(str(adm[1]))
+		var a_at: Vector2 = ScreenshotInterior.at_of(adm)
+		var yaw: float = ScreenshotInterior.yaw_of(adm)
+		var side: float = m.door.x + m.door_width * 0.5 + 2.5
+		var start: Vector2 = InteriorLayout.to_world(Vector2(side, m.door.z - 4.0), a_at, yaw)
+		var goal: Vector2 = InteriorLayout.to_world(Vector2(side, m.door.z + 3.0), a_at, yaw)
+		world.teleport(start.x, start.y, 0.0)
+		ScreenshotInterior.walk_to(world, goal, 150)
 		var q: PackedFloat64Array = world.player_world()
-		var along: float = (Vector2(q[0], q[1]) - c).dot(f)
-		_check.call(
-			along >= box.size.z * 0.5,
-			"Siedlungsgebäude blockiert (%.2f m, Hälfte %.2f m)" % [along, box.size.z * 0.5]
-		)
+		var lz: float = InteriorLayout.to_model(Vector2(q[0], q[1]), a_at, yaw).y
+		_check.call(lz < m.door.z - 0.2, "Siedlungswand blockiert (%.2f m davor)" % (m.door.z - lz))
 	world.teleport(back[0], back[1], back_yaw)
 	_ok.call("Handholz: gefällt, getragen, verkauft (Kapital %.2f)" % st.capital)
+
+
+## Begehbare Gebäude (Playtest-Runde 2, Paket W1): Der Bot geht durch die Tür in die Verwaltung
+## (steht auf dem Boden innen) und in das Baubüro, dann die vier Treppenläufe des Wachturms hinauf
+## auf die Plattform und läuft dort gegen das Geländer (fällt nicht hinunter).
+func check_buildings(world: GameWorld) -> void:
+	var back: PackedFloat64Array = world.player_world()
+	var back_yaw: float = world.rig.yaw
+	# Die Gebäude des Basislagers stehen erst auf gerodeter Fläche: für die Prüfung zeigen.
+	world.fleet_view.buildings.update(1000.0, 0.0)
+	_check.call(ScreenshotInterior.setup("inside", "Admin", world), "in die Verwaltung gegangen")
+	var adm: Array = ScreenshotInterior.building(world, "Admin")
+	if not adm.is_empty():
+		var m: InteriorLayout.Model = InteriorLayout.shared().model(str(adm[1]))
+		var pw: PackedFloat64Array = world.player_world()
+		var lz: float = (
+			InteriorLayout
+			. to_model(
+				Vector2(pw[0], pw[1]),
+				ScreenshotInterior.at_of(adm),
+				ScreenshotInterior.yaw_of(adm),
+			)
+			. y
+		)
+		_check.call(lz > m.door.z, "hinter der Türflucht (innen, %.2f m)" % (lz - m.door.z))
+	_check.call(ScreenshotInterior.setup("inside", "SiteOffice", world), "ins Baubüro gegangen")
+	_check.call(ScreenshotInterior.setup("tower", "top", world), "Wachturm hinaufgestiegen")
+	var tower: Array = ScreenshotInterior.building(world, "Watchtower")
+	if not tower.is_empty():
+		var top: float = ScreenshotInterior.base_of(tower) + 9.26
+		var rig: PlayerRig = world.rig
+		_check.call(
+			absf(rig.motion.pos.y - top) < 0.05, "auf der Plattform (%.2f m)" % rig.motion.pos.y
+		)
+		# Gegen das Geländer laufen: Die Füße bleiben auf der Plattform.
+		var away: Vector2 = InteriorLayout.to_world(
+			Vector2(0.0, 5.0), ScreenshotInterior.at_of(tower), ScreenshotInterior.yaw_of(tower)
+		)
+		ScreenshotInterior.walk_to(world, away, 120)
+		for _i: int in 30:
+			rig.move(PlayerMotion.Intent.new(), 1.0 / 60.0)
+		_check.call(absf(rig.motion.pos.y - top) < 0.05, "Geländer hält")
+	world.teleport(back[0], back[1], back_yaw)
+	await _node.get_tree().process_frame
+	_ok.call("Gebäude: Verwaltung und Baubüro betreten, Wachturm bestiegen")
 
 
 ## Blick der Kamera auf den Weltpunkt (x, Höhe über Grund, z).
