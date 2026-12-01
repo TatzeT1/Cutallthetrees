@@ -27,7 +27,7 @@ static func log_material() -> ShaderMaterial:
 
 
 ## Sichtbare Anzahlen eines Chunks aus den Schwellen des Streamers [param s].
-static func update_counts(s: ForestStreamer, view: ForestStreamer.ChunkView) -> void:
+static func update_counts(s: ForestStreamer, view: ForestChunkView) -> void:
 	var f: float = s.felled_eff
 	# Bäume bleiben bis zur Zähl-Schwelle sichtbar (Fall-Welle), Stümpfe ab dem Fallbeginn,
 	# liegende Stämme, sobald der Baum liegt.
@@ -67,7 +67,7 @@ static func update_counts(s: ForestStreamer, view: ForestStreamer.ChunkView) -> 
 
 ## Nachwuchs (M5.5b Teil 3): erste n Instanzen ohne das Fenster der frisch gerodeten, Wuchs im
 ## Shader aus dem Stand der Front.
-static func update_plants(s: ForestStreamer, view: ForestStreamer.ChunkView) -> void:
+static func update_plants(s: ForestStreamer, view: ForestChunkView) -> void:
 	var k: Concession = s.conc
 	var v: Vector3i = Vector3i.ZERO
 	if k != null:

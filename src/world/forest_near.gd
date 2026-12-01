@@ -19,7 +19,7 @@ static func fill_all(s: ForestStreamer, eye: Vector3, picked: Array[Vector3i]) -
 		var inner_ids: Array[Vector3i] = []
 		var outer_ids: Array[Vector3i] = []
 		for p: Vector3i in picked:
-			var view: ForestStreamer.ChunkView = s._views[Vector2i(p.y, p.z)]
+			var view: ForestChunkView = s._views[Vector2i(p.y, p.z)]
 			var d: ForestCells.ChunkData = view.built.data
 			if d.variants[p.x] != v:
 				continue
@@ -41,13 +41,13 @@ static func _fill(
 	var o: int = 0
 	# Nach Rang absteigend, damit die Fall-Welle die Listenplätze nutzen kann.
 	var sorted: Array[Vector3i] = ids.duplicate()
-	var views: Dictionary[Vector2i, ForestStreamer.ChunkView] = s._views
+	var views: Dictionary[Vector2i, ForestChunkView] = s._views
 	var rk: Callable = func(p: Vector3i) -> float:
 		return views[Vector2i(p.y, p.z)].built.data.ranks[p.x]
 	sorted.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return rk.call(a) > rk.call(b))
 	var ranks: PackedFloat64Array = PackedFloat64Array()
 	for p: Vector3i in sorted:
-		var view: ForestStreamer.ChunkView = views[Vector2i(p.y, p.z)]
+		var view: ForestChunkView = views[Vector2i(p.y, p.z)]
 		var d: ForestCells.ChunkData = view.built.data
 		var i: int = p.x
 		var sc: float = d.scales[i]

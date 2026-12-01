@@ -50,37 +50,51 @@ var puffs: PackedVector3Array = PackedVector3Array()
 
 ## Baut die Ballen für die Fälle von [param terrain] (ohne Gelände: unsichtbar).
 func build(terrain: Terrain, p_origin: WorldOrigin) -> void:
+	var feet: Array[Vector3] = []
+	var dirs: Array[Vector2] = []
+	for f: Waterfalls.Fall in Waterfalls.of(terrain):
+		feet.append(f.foot)
+		dirs.append(f.dir)
+	build_feet(feet, dirs, 1.0, p_origin)
+
+
+## Baut die Ballen an den Füßen [param feet] (Welt, y = Wasser) mit der Richtung vom Fall weg
+## [param dirs]; [param size] skaliert Reichweite, Größe und Steighöhe (Paket W2: kleinere Fälle
+## des Nebenflusses).
+func build_feet(
+	feet: Array[Vector3], dirs: Array[Vector2], size: float, p_origin: WorldOrigin
+) -> void:
 	origin = p_origin
 	name = "WaterfallMist"
-	var falls: Array[Waterfalls.Fall] = Waterfalls.of(terrain)
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE
 	mm.mesh = quad
-	mm.instance_count = falls.size() * (PUFFS + SPRAY)
+	mm.instance_count = feet.size() * (PUFFS + SPRAY)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 20261201
 	var i: int = 0
-	for f: Waterfalls.Fall in falls:
-		var side: Vector2 = Vector2(-f.dir.y, f.dir.x)
+	for n: int in feet.size():
+		var foot: Vector3 = feet[n]
+		var dir: Vector2 = dirs[n]
+		var side: Vector2 = Vector2(-dir.y, dir.x)
 		for k: int in PUFFS + SPRAY:
 			var spray: bool = k >= PUFFS
-			var reach: float = Waterfalls.POOL_RADIUS * (0.35 if spray else 0.8)
+			var reach: float = Waterfalls.POOL_RADIUS * (0.35 if spray else 0.8) * size
 			var off: Vector2 = (
-				side * rng.randf_range(-1.0, 1.0) * reach
-				+ f.dir * rng.randf_range(-0.6, 0.6) * reach
+				side * rng.randf_range(-1.0, 1.0) * reach + dir * rng.randf_range(-0.6, 0.6) * reach
 			)
 			# Die Gischt liegt dort, wo der Fall auf das Becken trifft (Wandseite des Beckens).
-			var at: Vector2 = Vector2(f.foot.x, f.foot.z) + off - f.dir * (4.0 if spray else 0.0)
-			var y: float = f.foot.y + (1.0 if spray else 2.5)
+			var at: Vector2 = Vector2(foot.x, foot.z) + off - dir * (4.0 if spray else 0.0) * size
+			var y: float = foot.y + (1.0 if spray else 2.5) * size
 			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(at.x, y, at.y)))
 			puffs.append(Vector3(at.x, y, at.y))
-			var size: float = rng.randf_range(5.0, 8.0) if spray else rng.randf_range(10.0, 17.0)
+			var sz: float = rng.randf_range(5.0, 8.0) if spray else rng.randf_range(10.0, 17.0)
 			var rise: float = rng.randf_range(4.0, 8.0) if spray else rng.randf_range(10.0, 22.0)
 			var alpha: float = 0.75 if spray else 0.5
-			mm.set_instance_custom_data(i, Color(rng.randf(), size, rise, alpha))
+			mm.set_instance_custom_data(i, Color(rng.randf(), sz * size, rise * size, alpha))
 			i += 1
 	multimesh = mm
 	if _shader == null:
@@ -91,15 +105,15 @@ func build(terrain: Terrain, p_origin: WorldOrigin) -> void:
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visibility_range_end = RANGE
-	if not falls.is_empty():
-		var lo: Vector3 = falls[0].foot
+	if not feet.is_empty():
+		var lo: Vector3 = feet[0]
 		var hi: Vector3 = lo
-		for f: Waterfalls.Fall in falls:
-			lo = lo.min(f.foot)
-			hi = hi.max(f.foot)
+		for f: Vector3 in feet:
+			lo = lo.min(f)
+			hi = hi.max(f)
 		var pad: Vector3 = Vector3(40.0, 40.0, 40.0)
 		custom_aabb = AABB(lo - pad, hi - lo + pad * 2.0)
-	visible = not falls.is_empty()
+	visible = not feet.is_empty()
 
 
 ## Folgt dem Render-Ursprung (Weltkoordinaten der Instanzen relativ zu (0, 0)).

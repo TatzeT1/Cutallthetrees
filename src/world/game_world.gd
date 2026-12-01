@@ -133,6 +133,11 @@ var _clock: float = 0.0
 ## Wände (Gebäude, Händlerstand, geparkte Fahrzeuge) in lokalen Koordinaten, je Bild einmal.
 var _walls_cache: PackedFloat32Array = PackedFloat32Array()
 var _walls_frame: int = -1
+var _body_walls: PackedFloat32Array = PackedFloat32Array()
+var _body_floors: PackedFloat32Array = PackedFloat32Array()
+var _body_frame: int = -1
+var _walls_own: int = 0
+var _body_key: String = ""
 
 @onready var renderer: ForestRenderer = $ForestRenderer
 @onready var rig: PlayerRig = $PlayerRig
@@ -190,6 +195,8 @@ func _ready() -> void:
 	rig.obstacle_source = renderer.streamer.obstacles
 	rig.vehicle_obstacle_source = _vehicle_obstacles
 	rig.wall_source = walls_near
+	rig.body_wall_source = body_walls_near
+	rig.floor_source = floors_near
 	rig.controls_enabled = input_enabled
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.offline_applied.connect(_on_offline_applied)
@@ -305,82 +312,15 @@ func teleport(wx: float, wz: float, yaw: float = 0.0) -> void:
 	report_body(true)
 
 
-## Ein Platz knapp vor der Rodungsfront: [wx, wz, Blickrichtung] (Blick in den Wald). Die
-## Richtung folgt dem Spieler (vom Ursprung aus gesehen), am Ursprung [param theta]. Steht dort
-## Wasser oder ein Steilhang (Gelände, M5.5 Teil 2), wird die Richtung leicht gedreht.
+## Ein Platz knapp vor der Rodungsfront: [wx, wz, Blickrichtung] (Blick in den Wald); siehe
+## [method FrontSpots.front_position].
 func front_position(theta: float = 0.6) -> PackedFloat64Array:
-	var pw: PackedFloat64Array = player_world()
-	var th: float = theta
-	if pw[0] * pw[0] + pw[1] * pw[1] > 100.0:
-		th = atan2(pw[1], pw[0])
-	var first: PackedFloat64Array = PackedFloat64Array()
-	for i: int in 24:
-		var off: float = 0.07 * ceilf(i * 0.5) * (1.0 if i % 2 == 0 else -1.0)
-		var cand: PackedFloat64Array = _front_along(th + off)
-		if first.is_empty():
-			first = cand
-		if _front_usable(cand):
-			return cand
-	return first
+	return FrontSpots.front_position(renderer, player_world(), theta)
 
 
-## Platz vor der Front entlang der Richtung [param th]: [wx, wz, Blickrichtung, Abstand
-## der Waldkante].
-func _front_along(th: float) -> PackedFloat64Array:
-	var rho: float = minf(renderer.front_radius, renderer.pattern.max_effective_radius)
-	var dir: Vector2 = Vector2(cos(th), sin(th))
-	var r: float = maxf(rho * 0.5, 2.0)
-	var r_max: float = maxf(rho * 3.0, 50.0)
-	var step: float = maxf(rho * 0.01, ForestCells.SPACING * 0.5)
-	var prev: float = r
-	while r < r_max:
-		var p: Vector2 = dir * r
-		if renderer.is_forest_at(p.x, p.y):
-			break
-		prev = r
-		r += step
-	# Feiner nachsuchen (Halbierung zwischen dem letzten freien und dem ersten Waldpunkt).
-	for _i: int in 24:
-		if r - prev <= ForestCells.SPACING * 0.25:
-			break
-		var mid: float = (prev + r) * 0.5
-		var q: Vector2 = dir * mid
-		if renderer.is_forest_at(q.x, q.y):
-			r = mid
-		else:
-			prev = mid
-	var stand: float = maxf(r - 5.0, 0.0)
-	var yaw: float = atan2(-dir.x, -dir.y)
-	return PackedFloat64Array([dir.x * stand, dir.y * stand, yaw, r])
-
-
-## true, wenn am Platz trockener, flacher Boden ist und an der Waldkante Bäume stehen können.
-func _front_usable(c: PackedFloat64Array) -> bool:
-	var t: Terrain = renderer.terrain
-	if t.water_depth(c[0], c[1]) > 0.05 or t.slope_deg(c[0], c[1]) > 25.0:
-		return false
-	var dist: float = Vector2(c[0], c[1]).length()
-	var dir: Vector2 = Vector2(c[0], c[1]) / dist if dist > 1e-3 else Vector2(1.0, 0.0)
-	for k: int in 3:
-		var p: Vector2 = dir * (c[3] + 2.0 + 4.0 * k)
-		if not t.tree_allowed(p.x, p.y, t.sample(p.x, p.y)):
-			return false
-	return true
-
-
-## Am Rand des Konzessionsgebiets (Debug „weit draußen“; kompakte Welt, M5.5b Teil 3): in der
-## Richtung mit dem weitesten Waldumriss, höchstens [param distance] m und 93 % des Umrisses.
+## Am Rand des Konzessionsgebiets (Debug „weit draußen“); siehe [method FrontSpots.far_position].
 func far_position(distance: float = 1.0e6) -> PackedFloat64Array:
-	var best: float = 0.0
-	var best_r: float = 0.0
-	for i: int in 72:
-		var th: float = TAU * float(i) / 72.0
-		var orad: float = renderer.pattern.outline_radius(th)
-		if orad > best_r:
-			best_r = orad
-			best = th
-	var d: float = minf(distance, best_r * 0.93)
-	return PackedFloat64Array([cos(best) * d, sin(best) * d, best])
+	return FrontSpots.far_position(renderer, distance)
 
 
 ## Debug-Aktion aus dem Debug-Menü.
@@ -413,6 +353,7 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 	if frame != _walls_frame:
 		_walls_frame = frame
 		_walls_cache = fleet_view.walls(self)
+		_walls_own = WallBoxes.count(_walls_cache)
 		var tw: PackedFloat32Array = logs.trader_walls()
 		tw.append_array(factory.walls())
 		for i: int in WallBoxes.count(tw):
@@ -422,6 +363,34 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 			tw[o + 1] = c.z
 		_walls_cache.append_array(tw)
 	return WallBoxes.near(_walls_cache, Vector2(center.x, center.z), r)
+
+
+## Wände für den Spieler zu Fuß (Paket W): wie [method walls_near], aber begehbare Gebäude mit
+## ihren Innenwänden (mit Höhe) statt des Grundrisses; [method floors_near] liefert die
+## begehbaren Flächen (Böden, Treppen, Turm-Plattform).
+func body_walls_near(center: Vector3, r: float) -> PackedFloat32Array:
+	_update_body_lists()
+	return WallBoxes.near(_body_walls, Vector2(center.x, center.z), r)
+
+
+func floors_near(center: Vector3, r: float) -> PackedFloat32Array:
+	_update_body_lists()
+	return WallBoxes.near_floors(_body_floors, Vector2(center.x, center.z), r)
+
+
+func _update_body_lists() -> void:
+	var frame: int = Engine.get_process_frames()
+	var key: String = fleet_view.interior_key()
+	if frame == _body_frame and key == _body_key:
+		return
+	walls_near(Vector3.ZERO, 0.0)
+	_body_frame = frame
+	_body_key = key
+	_body_walls = fleet_view.walls(self, false)
+	_body_floors = PackedFloat32Array()
+	fleet_view.player_lists(_body_walls, _body_floors)
+	# Händlerstand, Werk und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
+	_body_walls.append_array(_walls_cache.slice(_walls_own * WallBoxes.STRIDE))
 
 
 # --- Handholz (M5.7 Teil 2) ---------------------------------------------------------------
@@ -464,6 +433,7 @@ func _shift_all(delta: Vector3) -> void:
 	factory.shift_origin(delta)
 	interact.handover.shift_origin(delta)
 	_walls_frame = -1
+	_body_frame = -1
 	crews.shift_origin(delta)
 	chop.shift_origin(delta)
 	inspector.position -= delta
@@ -946,6 +916,7 @@ func _apply_view() -> void:
 	if sun != null and sun.shadow_enabled != shadows:
 		look.set_shadows(shadows)
 	look.apply(v.fog_density, v.space, v.height)
+	renderer.set_haze(ViewEnvelope.far_haze(cam.far), look.haze_color())
 	shells.follow(eye, renderer.ground_half_size())
 	var sun_dir: Vector3 = sun.global_transform.basis.z if sun != null else Vector3.UP
 	shells.apply(v.height, v.space, sun_dir)

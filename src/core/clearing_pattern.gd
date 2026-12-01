@@ -119,6 +119,20 @@ func _init(p_seed: int = 0, p_target: float = 3.9e11) -> void:
 	_build_table()
 
 
+## Winkel der Hauptstraßen für [param p_seed] ohne die Flächen-Tabelle (gleiche Zufallsfolge wie
+## [method _init]); das Gelände legt danach den Nebenfluss zwischen zwei Straßen
+## ([Tributary], Playtest-Runde 2, Paket W2).
+static func spoke_angles_for(p_seed: int) -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash(["clearing", p_seed])
+	var base: float = -PI * 0.5 + PI / SPOKES + rng.randf_range(-0.12, 0.12)
+	for k: int in SPOKES:
+		out.append(wrapf(base + TAU * k / SPOKES + rng.randf_range(-0.15, 0.15), -PI, PI))
+		rng.randf()
+	return out
+
+
 ## Gemeinsame Instanz je (seed, Ziel), damit die Tabelle nur einmal entsteht.
 static func shared(p_seed: int, p_target: float) -> ClearingPattern:
 	var key: String = "%d:%s" % [p_seed, p_target]

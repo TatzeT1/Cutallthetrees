@@ -10,12 +10,19 @@ extends Node3D
 ## Straßenkacheln, Laternen und Kleinteile sind je Modell ein MultiMesh (wenige Draw-Calls);
 ## die Gebäude sind eigene Knoten. Kinder tragen Weltkoordinaten; [FleetView] bzw. die Welt
 ## verschieben den Wurzelknoten mit dem Render-Ursprung.
+##
+## Seit Playtest-Runde 2, Paket W stehen die Gebäude als begehbare Varianten des Interior-Kits
+## (`assets/models/interiors/<modell>_open`, [InteriorLayout], [BuildingMesh]): Türen offen,
+## Innenräume eingerichtet und beleuchtet; die Werbetafel bleibt das Original.
 
 const DIR: String = "res://assets/models/town/"
+const INTERIOR_DIR: String = "res://assets/models/interiors/"
 ## Straßenbreite (Kachel) und Gehweg bis zur Hausfront (m).
 const ROAD: float = 8.0
 const SIDEWALK: float = 4.0
 const GAP: float = 5.0
+## Tiefe der Grundstücke hinter dem Gehweg (m; tiefstes Gebäude 18 m), ohne Gras (Paket W).
+const LOT_DEPTH: float = 19.0
 ## Gebäude je Straßenseite und Abschnitt (west/ost der Querstraße): Name, Modell.
 const NORTH_WEST: Array[Array] = [["Admin", "town_admin"], ["Canteen", "town_canteen"]]
 const NORTH_EAST: Array[Array] = [["Trader", "town_trader"], ["GasStation", "town_gas_station"]]
@@ -33,6 +40,8 @@ const SOUTH_EAST: Array[Array] = [
 
 var terrain: Terrain = null
 var _nodes: Dictionary[String, Node3D] = {}
+## Begehbare Gebäude: Name -> Modell im Interior-Kit.
+var _interior: Dictionary[String, String] = {}
 var _tiles: Dictionary[String, Array] = {}  # Modell -> [Transform3D, …]
 var _multis: Array[MultiMeshInstance3D] = []
 
@@ -120,13 +129,49 @@ func _building(node_name: String, model: String, wx: float, wz: float, yaw: floa
 	n.rotation.y = yaw
 	add_child(n)
 	_nodes[node_name] = n
+	var open: String = model + "_open"
+	if InteriorLayout.shared().has(open):
+		_interior[node_name] = open
+		BuildingMesh.add_lights(n, InteriorLayout.shared().model(open).lights)
 
 
+## Lädt ein Gebäude: die begehbare Variante, falls das Interior-Kit sie hat, sonst das Original.
 func _load(model: String) -> Node3D:
+	var layout: InteriorLayout.Model = InteriorLayout.shared().model(model + "_open")
+	if layout != null:
+		var far: String = INTERIOR_DIR + layout.far_file if layout.far_file != "" else ""
+		var inner: AABB = InteriorLayout.shared().inner_box(model + "_open")
+		return BuildingMesh.instantiate(INTERIOR_DIR + layout.file, far, PackedStringArray(), inner)
 	var path: String = DIR + model + ".glb"
 	if not ResourceLoader.exists(path):
 		return null
 	return (load(path) as PackedScene).instantiate() as Node3D
+
+
+## Wände mit Höhenangabe und begehbare Flächen der begehbaren Gebäude ([WallBoxes], Welt-x/z)
+## an [param walls] und [param floors] anhängen.
+func interior_lists(walls: PackedFloat32Array, floors: PackedFloat32Array) -> void:
+	for node_name: String in _interior:
+		var n: Node3D = _nodes[node_name]
+		InteriorLayout.shared().place(
+			_interior[node_name],
+			n.position.x,
+			n.position.y,
+			n.position.z,
+			n.rotation.y,
+			walls,
+			floors
+		)
+
+
+## true, wenn [param node_name] begehbar ist (Interior-Kit).
+func is_walkable(node_name: String) -> bool:
+	return _interior.has(node_name)
+
+
+## Modell im Interior-Kit des Gebäudes [param node_name] ("" = nicht begehbar).
+func interior_model(node_name: String) -> String:
+	return _interior.get(node_name, "")
 
 
 func _tile(model: String, wx: float, wz: float, yaw: float) -> void:

@@ -57,6 +57,8 @@ const CLIFF: Color = Color(0.86, 0.56, 0.4)
 ## Höhenstufen (Nachtrag 6.1b): Gebirgsfels (grau-violett), Hochgras über der Baumgrenze,
 ## Bergnebelwald (bläuliches Grün), Wasserfall.
 const MOUNTAIN_ROCK: Color = Color(0.6, 0.58, 0.66)
+## Kalkstein der Schlucht des Nebenflusses (Paket W2), passend zum Dschungel-Kit.
+const RAVINE_ROCK: Color = Color(0.37, 0.41, 0.34)
 const ALPINE: Color = Color(0.62, 0.74, 0.44)
 const CLOUD_FOREST: Color = Color(0.16, 0.48, 0.42)
 const WATERFALL: Color = Color(0.72, 0.93, 1.0)
@@ -95,11 +97,14 @@ const SUN_HAZE: Color = Color(1.0, 0.8, 0.58)
 
 ## Wolken: Bedeckung 0..1 und Zellgröße (m); eingeblendet zwischen diesen Augenhöhen (m),
 ## also ab dem Frachtflugzeug (5 km, Wolkenschicht in 2,6 km) – darunter lägen sie über der
-## Kamera und verdeckten nur den Himmel.
-const CLOUD_COVER: float = 0.42
+## Kamera und verdeckten nur den Himmel. Paket W3: Bedeckung 0,42 → 0,28 (aus der Höhe lagen
+## große weiße Flächen wie Schneefelder über dem Wald).
+const CLOUD_COVER: float = 0.28
 const CLOUD_SCALE: float = 20000.0
 const CLOUD_FADE_FROM: float = 3200.0
 const CLOUD_FADE_TO: float = 4800.0
+## Wolken aus großer Höhe durchscheinender (Paket W3): von, bis (m), Deckkraft oben.
+const CLOUD_HIGH_FADE: Vector3 = Vector3(25000.0, 150000.0, 0.55)
 
 ## Himmel, Nebel und Licht der neun Standorte (Index = Aufstiegsstufe 0..8):
 ## [Himmel oben, Horizont, Nebel, Faktor Sonnenenergie, Energie Umgebungslicht].
@@ -187,6 +192,16 @@ static func cloud_amount(eye_height: float) -> float:
 	return smoothstep(CLOUD_FADE_FROM, CLOUD_FADE_TO, eye_height)
 
 
+## Deckkraft der Wolkenschicht aus großer Höhe (Paket W3): Ab dem Raumgleiter werden die Wolken
+## durchscheinender – aus dem Orbit lagen sie sonst wie große weiße Flächen auf dem Wald.
+static func cloud_opacity(eye_height: float) -> float:
+	if not is_finite(eye_height):
+		return 1.0
+	return lerpf(
+		1.0, CLOUD_HIGH_FADE.z, smoothstep(CLOUD_HIGH_FADE.x, CLOUD_HIGH_FADE.y, eye_height)
+	)
+
+
 ## Stärke des Atmosphärensaums 0..1 beim Weltraum-Anteil [param space] (M3: ab der Kapsel).
 static func atmosphere_glow(space: float) -> float:
 	return smoothstep(0.5, 0.95, space) if is_finite(space) else 0.0
@@ -228,6 +243,7 @@ static func swatches() -> Dictionary[String, Color]:
 		"shore": SHORE,
 		"cliff": CLIFF,
 		"mountain_rock": MOUNTAIN_ROCK,
+		"ravine_rock": RAVINE_ROCK,
 		"alpine": ALPINE,
 		"cloud_forest": CLOUD_FOREST,
 		"waterfall": WATERFALL,
@@ -274,6 +290,7 @@ static func ground_shader_params() -> Dictionary[String, Color]:
 		"col_shore": SHORE,
 		"col_cliff": CLIFF,
 		"col_mountain_rock": MOUNTAIN_ROCK,
+		"col_ravine_rock": RAVINE_ROCK,
 		"col_alpine": ALPINE,
 		"col_cloud_forest": CLOUD_FOREST,
 		"col_waterfall": WATERFALL,

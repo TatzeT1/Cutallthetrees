@@ -48,6 +48,18 @@ func build(terrain: Terrain) -> void:
 		"free_roads",
 		Vector2(Settlement.ROAD * 0.5 + Settlement.SIDEWALK + 0.5, Terrain.ACCESS_FROM - 2.0)
 	)
+	# Begehbare Gebäude (Paket W): kein Gras auf den Grundstücken der Siedlung und in den
+	# Grundrissen des Basislagers (es stäche sonst durch die Böden).
+	grass_material.set_shader_parameter("free_lots", Settlement.LOT_DEPTH)
+	var boxes: PackedFloat32Array = SiteKeepout.boxes()
+	var rects: Array[Vector4] = []
+	var rots: PackedVector2Array = []
+	for i: int in mini(WallBoxes.count(boxes), 6):
+		var o: int = i * WallBoxes.STRIDE
+		rects.append(Vector4(boxes[o], boxes[o + 1], boxes[o + 2] + 0.3, boxes[o + 3] + 0.3))
+		rots.append(Vector2(boxes[o + 4], boxes[o + 5]))
+	grass_material.set_shader_parameter("free_bldg", rects)
+	grass_material.set_shader_parameter("free_bldg_rot", rots)
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = tuft_mesh()

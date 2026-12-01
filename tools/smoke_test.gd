@@ -500,6 +500,8 @@ func _step_free_world() -> void:
 	_check(Vector2(far[0], far[1]).length() > 800.0, "am Rand der Konzession")
 	_check(local_len < WorldOrigin.CELL, "gleitender Ursprung: lokal %.0f m" % local_len)
 	await _checks().check_terrain(_world)
+	await _checks().check_jungle(_world)
+	await _checks().check_buildings(_world)
 	_world.debug_action("teleport_base")
 	await get_tree().process_frame
 	var base: PackedFloat64Array = _world.player_world()
