@@ -431,6 +431,24 @@ func test_event_panel_inspector_bonus_and_resistance() -> void:
 	assert_false(panel.is_resistance_shown())
 
 
+## Paket Q (M8): Unter Klemmbrett und Esc-Menü ist das Ego-Werkzeug aus, danach wieder da.
+func test_menus_hide_the_held_tool() -> void:
+	var tool: HeldTool = world.rig.held_tool()
+	var overview: ClipboardView = main.get("overview") as ClipboardView
+	main.call("_process", 0.016)
+	assert_true(tool.visible, "zu Fuß in der Hand")
+	overview.set_open(true)
+	main.call("_process", 0.016)
+	assert_false(tool.visible, "unter dem Klemmbrett aus")
+	overview.set_open(false)
+	main.call("_process", 0.016)
+	assert_true(tool.visible, "danach wieder in der Hand")
+	world.rig.set_tool_hidden(true)
+	main.call("_process", 0.016)
+	assert_false(tool.visible, "Endsequenz bleibt aus")
+	world.rig.set_tool_hidden(false)
+
+
 func test_dialogs_and_shop_free_the_mouse() -> void:
 	var dialog: OfflineDialog = main.get_node("UI/OfflineDialog") as OfflineDialog
 	assert_false(dialog.visible, "neues Spiel: kein Dialog")

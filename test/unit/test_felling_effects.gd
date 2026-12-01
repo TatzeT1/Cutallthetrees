@@ -229,8 +229,9 @@ func test_held_tool_levels_swing_and_wobble() -> void:
 	tool.advance(ToolSwing.INSPECT_DURATION, 0.0, 0.0)
 	tool.set_level(99)
 	assert_eq(tool.level, HeldTool.levels() - 1, "begrenzt")
+	var rest_z: float = tool.rest_transform().origin.z
 	tool.seek_swing(ToolSwing.SAW_DURATION * 0.5)
-	assert_lt(tool.position.z, HeldTool.SAW_POSITION.z, "Säge drückt nach vorn")
+	assert_lt(tool.position.z, rest_z, "Säge drückt nach vorn")
 
 
 ## M5.6b: jede Leiter-Stufe hat ihr Ego-Werkzeug (Platzhalter oder eigenes Modell) und ihre

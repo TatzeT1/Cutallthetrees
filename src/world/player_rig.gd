@@ -70,6 +70,15 @@ var chase_view: bool = true
 var chase_on: bool = false
 var driven: DrivenVehicle = null
 
+## Werkzeug unter Menüs und Dialogen ausblenden (Paket Q, M8: die Axt ragte neben dem
+## Klemmbrett ins Bild); unabhängig von [method set_tool_hidden].
+var tool_covered: bool = false:
+	set(v):
+		if v != tool_covered:
+			tool_covered = v
+			if _tool != null:
+				set_tool_hidden(_tool_hidden)
+
 var _body: Node3D
 var _head: Node3D
 var _camera: Camera3D
@@ -410,7 +419,7 @@ func _apply_vehicle_view(p_yaw: float) -> void:
 		set_look(p_yaw, deg_to_rad(ChaseCam.PITCH_DEFAULT_DEG))
 	else:
 		_reset_camera()
-		_tool.visible = _vehicle_tablet and not _tool_hidden
+		_tool.visible = _vehicle_tablet and not _tool_off()
 		_frame = CockpitFrames.build(VehicleModels.frame_of(vehicle_id))
 		_frame.name = "Cockpit"
 		_camera.add_child(_frame)
@@ -618,7 +627,11 @@ func tool_style() -> ToolSwing.Style:
 ## Werkzeug ausblenden (Endsequenz).
 func set_tool_hidden(hidden: bool) -> void:
 	_tool_hidden = hidden
-	_tool.visible = not hidden and (vehicle == null or (_vehicle_tablet and not chase_on))
+	_tool.visible = not _tool_off() and (vehicle == null or (_vehicle_tablet and not chase_on))
+
+
+func _tool_off() -> bool:
+	return _tool_hidden or tool_covered
 
 
 ## Nach dem Aussteigen wieder das Werkzeug zu Fuß der aktuellen Klick-Stufe.
@@ -626,7 +639,7 @@ func _restore_foot_tool() -> void:
 	if _vehicle_tablet:
 		_vehicle_tablet = false
 		_tool.set_kind(tool_kind())
-	_tool.visible = not _tool_hidden
+	_tool.visible = not _tool_off()
 
 
 func swing_tool() -> void:
@@ -635,9 +648,11 @@ func swing_tool() -> void:
 
 
 ## Schwung auf [param t] s setzen und dort anhalten (Screenshots).
-func seek_tool_swing(t: float) -> void:
+func seek_tool_swing(t: float, inspect: bool = false) -> void:
 	freeze_tool = true
-	if _tool.visible:
+	if _tool.visible and inspect:
+		_tool.seek_inspect(t)
+	elif _tool.visible:
 		_tool.seek_swing(t)
 
 

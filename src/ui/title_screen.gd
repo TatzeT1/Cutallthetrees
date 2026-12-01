@@ -5,10 +5,12 @@ extends Control
 ## Knöpfe im Cartoon-Stil ([MenuStyle]):
 ## - Neues Spiel: Platz wählen ([SaveSlotsPanel] Ansicht NEW, warnt vor dem Überschreiben),
 ## - Spiel laden: Spielstand-Plätze mit Datum und Fortschritt (Ansicht LOAD, Löschen möglich),
-## - Spiel beitreten: sichtbar, aber ausgegraut mit dem Hinweis „ab Koop-Update“ (Funktion M6.5),
+## - Spiel beitreten: bis zum Koop-Update (M6.5) ausgeblendet,
 ## - Einstellungen: dasselbe [SettingsMenu] wie im Spiel (Ton, Grafik, Lizenzen),
 ## - Lizenzen: der [LicenseScreen],
 ## - Beenden.
+## Solange eine Unterseite offen ist, ist das Knopf-Panel ausgeblendet (sonst schaute es unter
+## kürzeren Dialogen hervor, Paket Q H3).
 ## Das Menü startet selbst keine Partie, sondern meldet [signal start_requested]; die Wurzel-Szene
 ## ([App]) ruft den GameManager und wechselt in die Spielszene. Musik und Regenwald-Ambiente
 ## laufen über [method AudioManager.attach_menu].
@@ -49,7 +51,6 @@ var _title: Label
 var _tagline: Label
 var _menu_box: Control
 var _buttons: Dictionary[String, Button] = {}
-var _join_badge: Label
 var _footer: Label
 var _version: Label
 var _loading: Control
@@ -105,6 +106,7 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_sync_menu()
 	if animate:
 		pan_time += delta
 		_layout_bg()
@@ -147,19 +149,23 @@ func set_infos(list: Array[SaveSlots.SlotInfo]) -> void:
 func open_new_game() -> void:
 	slots_panel.refresh(_infos)
 	slots_panel.open(SaveSlotsPanel.Mode.NEW)
+	_sync_menu()
 
 
 func open_load_game() -> void:
 	slots_panel.refresh(_infos)
 	slots_panel.open(SaveSlotsPanel.Mode.LOAD)
+	_sync_menu()
 
 
 func open_settings() -> void:
 	settings.open()
+	_sync_menu()
 
 
 func open_licenses() -> void:
 	license_screen.open()
+	_sync_menu()
 
 
 ## true, solange eine Unterseite (Plätze, Einstellungen, Lizenzen) offen ist.
@@ -167,11 +173,21 @@ func subpage_open() -> bool:
 	return slots_panel.visible or settings.visible or license_screen.visible
 
 
+## true, solange das Knopf-Panel zu sehen ist (nicht unter Unterseiten und Ladeanzeige).
+func menu_shown() -> bool:
+	return _menu_box.visible
+
+
+func _sync_menu() -> void:
+	_menu_box.visible = not subpage_open() and not _loading.visible
+
+
 ## Zeigt „Akten werden angelegt …“, bis die Spielszene steht.
 func show_loading() -> void:
 	slots_panel.visible = false
 	set_background(random_other_background())
 	_loading.visible = true
+	_sync_menu()
 
 
 ## Zeigt den Hintergrund [param index] aus [constant BG_PATHS] (Screenshots setzen ihn fest).
@@ -318,27 +334,11 @@ func _build_menu() -> void:
 			b.pressed.connect(action)
 		v.add_child(b)
 		_buttons[spec[0] as String] = b
-	# Koop folgt in M6.5: Knopf sichtbar, ausgegraut, mit Plakette „ab Koop-Update“.
+	# Koop folgt in M6.5. Bis dahin ist der Knopf ausgeblendet (Paket Q, M7: ein ausgegrauter
+	# Knopf mit schräger Plakette wirkte im ersten Bild wie ein unfertiger Platzhalter).
 	var join: Button = _buttons["Join"]
 	join.disabled = true
-	join.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN
-	_join_badge = MenuStyle.label(15, MenuStyle.COLOR_INK, 700)
-	_join_badge.name = "JoinBadge"
-	var badge_style: StyleBoxFlat = MenuStyle.button_box(MenuStyle.COLOR_SUN, 0)
-	badge_style.set_corner_radius_all(10)
-	badge_style.content_margin_left = 8.0
-	badge_style.content_margin_right = 8.0
-	badge_style.content_margin_top = 1.0
-	badge_style.content_margin_bottom = 2.0
-	_join_badge.add_theme_stylebox_override("normal", badge_style)
-	_join_badge.anchor_left = 1.0
-	_join_badge.anchor_right = 1.0
-	_join_badge.anchor_top = 0.0
-	_join_badge.offset_top = -12.0
-	_join_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_join_badge.offset_right = 10.0
-	_join_badge.rotation_degrees = 4.0
-	join.add_child(_join_badge)
+	join.visible = false
 
 
 func _build_footer() -> void:
@@ -410,7 +410,6 @@ func _fill_texts() -> void:
 	_buttons["Settings"].text = tr("TITLE_SETTINGS")
 	_buttons["Licenses"].text = tr("TITLE_LICENSES")
 	_buttons["Quit"].text = tr("TITLE_QUIT")
-	_join_badge.text = tr("TITLE_JOIN_SOON")
 	_footer.text = tr("TITLE_FOOTER")
 	_version.text = (
 		tr("TITLE_VERSION") % str(ProjectSettings.get_setting("application/config/version"))

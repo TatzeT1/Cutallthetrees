@@ -173,3 +173,39 @@ func min_gap() -> float:
 			var d: float = positions[ids[i]].distance_to(positions[ids[j]])
 			g = minf(g, d - radii[ids[i]] - radii[ids[j]])
 	return g
+
+
+## Verschiebung (Bildpunkte, positiv = Inhalt nach rechts), nach der kein Knoten mehr an der
+## Kante [param edge] der festen Schilderleiste angeschnitten ist (Paket Q, M5: Knoten standen
+## halb im linken Bildrand). Je Knoten [param lefts]/[param rights] = linke/rechte Kante auf dem
+## Bildschirm (inkl. Etiketten); „angeschnitten“ heißt: teils unter der Leiste oder näher als
+## [param pad] daran. Gewählt wird der kleinste Betrag bis [param max_shift] (Knoten ganz zeigen
+## oder ganz unter die Leiste schieben); geht es nicht ohne Anschnitt, die Lage mit den wenigsten.
+static func edge_clear_shift(
+	lefts: PackedFloat32Array, rights: PackedFloat32Array, edge: float, pad: float, max_shift: float
+) -> float:
+	var candidates: PackedFloat32Array = [0.0]
+	for i: int in lefts.size():
+		candidates.append(edge + pad - lefts[i])
+		candidates.append(edge - rights[i])
+	var best: float = 0.0
+	var best_cut: int = _cut_count(lefts, rights, edge, pad, 0.0)
+	for s: float in candidates:
+		if absf(s) > max_shift:
+			continue
+		var cut: int = _cut_count(lefts, rights, edge, pad, s)
+		if cut < best_cut or (cut == best_cut and absf(s) < absf(best)):
+			best = s
+			best_cut = cut
+	return best
+
+
+## Anzahl Knoten, die nach der Verschiebung [param s] an der Kante angeschnitten sind.
+static func _cut_count(
+	lefts: PackedFloat32Array, rights: PackedFloat32Array, edge: float, pad: float, s: float
+) -> int:
+	var n: int = 0
+	for i: int in lefts.size():
+		if lefts[i] + s < edge + pad - 1e-3 and rights[i] + s > edge + 1e-3:
+			n += 1
+	return n

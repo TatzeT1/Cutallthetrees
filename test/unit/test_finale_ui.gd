@@ -180,3 +180,26 @@ func test_loading_finished_game_shows_report_directly() -> void:
 	assert_true(end_screen.is_report_shown(), "Bericht ohne erneute Sequenz")
 	assert_false(world.input_enabled)
 	assert_string_contains(end_screen.text(), GameManager.number_format.duration(8000.0))
+
+
+## Paket Q (N7): Die lange Erfolgsliste endet nicht hart an der Kante, sondern mit einem
+## Verlauf, solange noch Einträge folgen; ganz unten ist er weg.
+func test_end_report_list_fades_while_more_follows() -> void:
+	main.queue_free()
+	await get_tree().process_frame
+	var st: GameState = GameState.new_game(GameManager.defs)
+	st.felled = GameManager.defs.target_trees
+	st.play_time_s = 8000.0
+	for lm: Defs.LandmarkDef in GameManager.defs.landmarks:
+		st.landmark_times[lm.id] = 100.0
+	GameManager.start_with_state(st, false)
+	await _instantiate()
+	end_screen.size = Vector2(1280, 720)
+	await wait_process_frames(3)
+	var scroll: ScrollContainer = end_screen._ach_scroll
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	assert_gt(bar.max_value - bar.page, 1.0, "25 Erfolge passen nicht ohne Scrollen")
+	assert_true(end_screen.list_fade_shown(), "Verlauf am unteren Rand")
+	scroll.scroll_vertical = int(bar.max_value)
+	await wait_process_frames(2)
+	assert_false(end_screen.list_fade_shown(), "am Listenende kein Verlauf")
