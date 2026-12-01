@@ -139,6 +139,39 @@ func test_base_buildings_appear_with_clearing_and_fill_log_yard() -> void:
 	assert_lt(b.needed_radius("SiteOffice"), b.needed_radius("Hangar"), "näher am Ursprung")
 
 
+## Paket W1: Die Gebäude des Basislagers stehen als begehbare Varianten (Interior-Kit), je Gebäude
+## wenige Draw-Calls (verschmolzen je Material, Fern-Stufe dahinter), mit Lampen; Innenwände und
+## Flächen gibt es nur für sichtbare Gebäude.
+func test_base_buildings_are_walkable_and_merged() -> void:
+	var b: BaseBuildings = BaseBuildings.new()
+	add_child_autofree(b)
+	b.build(null)
+	for n: String in ["SiteOffice", "Hangar", "FuelStation", "LogYard", "Watchtower"]:
+		assert_true(b.is_walkable(n), "%s begehbar" % n)
+		var node: Node3D = b.node_of(n)
+		assert_lte(BuildingMesh.surfaces(node), 4, "%s: wenige Flächen (Draw-Calls)" % n)
+		assert_not_null(node.get_node_or_null("Far"), "%s: Fern-Stufe" % n)
+		if n != "Watchtower":
+			assert_gt(node.find_children("Lamp*", "OmniLight3D", true, false).size(), 0, n)
+	assert_false(b.is_walkable("Helipad0"))
+	assert_eq(b.interior_model("Watchtower"), "watchtower_climb")
+	var hangar: Node3D = b.node_of("Hangar")
+	assert_eq(hangar.find_children("*", "AnimationPlayer", true, false).size(), 1, "Tor animiert")
+	var walls: PackedFloat32Array = []
+	var floors: PackedFloat32Array = []
+	b.update(10.0, 0.0)
+	b.interior_lists(walls, floors)
+	assert_eq(floors.size(), 0, "im Wald noch keine Flächen")
+	b.update(1000.0, 0.0)
+	b.interior_lists(walls, floors)
+	assert_gt(WallBoxes.count(walls), 40, "Innenwände")
+	assert_gt(WallBoxes.floor_count(floors), 10, "Böden, Treppen, Plattform")
+	# Die Turm-Plattform liegt 9,26 m über dem Turmfuß.
+	var t: Node3D = b.node_of("Watchtower")
+	var top: float = WallBoxes.support(floors, Vector2(t.position.x, t.position.z), 0.2, 20.0)
+	assert_almost_eq(top, t.position.y + 9.26, 0.01)
+
+
 func test_held_tools_use_own_models() -> void:
 	for kind: String in ["axe", "saw", "tablet"]:
 		var m: Node3D = ToolModels.user_tool(kind, 0)

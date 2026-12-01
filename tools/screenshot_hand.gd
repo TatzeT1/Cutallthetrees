@@ -9,6 +9,8 @@ extends RefCounted
 ## - `truck:<n>`  eigener Pick-up mit n Stämmen auf der Pritsche, Blick von schräg hinten,
 ## - `wall:<gebäude>`  vor einem Gebäude der Siedlung (z. B. Admin) zwei Sekunden auf die Wand
 ##   zu laufen; die Aufnahme zeigt, dass der Spieler davor stehen bleibt.
+## - `inside:<gebäude>`, `door:<gebäude>`, `tower:stairs|top`  begehbare Gebäude und Wachturm
+##   (Playtest-Runde 2, Paket W, [ScreenshotInterior]).
 ## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
 ## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; die Aufnahme prüft den
 ## Hinweis neben dem Fadenkreuz):
@@ -78,6 +80,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return _setup_wall(world, arg)
 		"werk":
 			return ScreenshotFactory.setup(arg, world)
+		"inside", "door", "tower":
+			return ScreenshotInterior.setup(kind, arg, world)
 		"look_tree":
 			return _setup_look_tree(world)
 		"look_log":
@@ -141,29 +145,30 @@ static func _setup_truck(world: GameWorld) -> bool:
 
 
 static func _setup_wall(world: GameWorld, building: String) -> bool:
-	var n: Node3D = world.fleet_view.settlement.node_of(building)
-	if n == null:
+	# Seit Paket W sind die Gebäude begehbar: Der Spieler läuft neben der Tür auf die Wand zu.
+	var b: Array = ScreenshotInterior.building(world, building)
+	if b.is_empty():
 		push_error("SCREENSHOT: --hand=wall: Gebäude %s fehlt" % building)
 		return false
-	var box: AABB = VehicleModels.visible_bounds(n)
-	var center: Vector3 = n.global_transform * box.get_center()
-	var front3: Vector3 = -n.global_transform.basis.z
-	var front: Vector2 = Vector2(front3.x, front3.z).normalized()
-	var half: float = box.size.z * 0.5
-	var cw: Vector2 = Vector2(world.origin.world_x(center), world.origin.world_z(center))
-	var start: Vector2 = cw + front * (half + 4.0)
-	world.teleport(start.x, start.y, atan2(front.x, front.y))
-	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
-	it.move = Vector2(0.0, 1.0)
-	for _i: int in 120:
-		world.rig.move(it, 1.0 / 60.0)
+	var m: InteriorLayout.Model = InteriorLayout.shared().model(str(b[1]))
+	var at: Vector2 = ScreenshotInterior.at_of(b)
+	var yaw: float = ScreenshotInterior.yaw_of(b)
+	var side: float = m.door.x + m.door_width * 0.5 + 2.5
+	var start: Vector2 = InteriorLayout.to_world(Vector2(side, m.door.z - 4.0), at, yaw)
+	var goal: Vector2 = InteriorLayout.to_world(Vector2(side, m.door.z + 3.0), at, yaw)
+	world.teleport(start.x, start.y, 0.0)
+	ScreenshotInterior.walk_to(world, goal, 150)
 	var pw: PackedFloat64Array = world.player_world()
-	var along: float = (Vector2(pw[0], pw[1]) - cw).dot(front)
-	print("SCREENSHOT: --hand=wall: %.2f m vor der Mitte (Hälfte %.2f m)" % [along, half])
-	if along < half:
+	var lz: float = InteriorLayout.to_model(Vector2(pw[0], pw[1]), at, yaw).y
+	print("SCREENSHOT: --hand=wall: %.2f m vor der Wandflucht" % (m.door.z - lz))
+	if lz > m.door.z - 0.2:
 		push_error("SCREENSHOT: --hand=wall: Spieler steckt im Gebäude %s" % building)
 		return false
-	world.rig.set_look(world.rig.yaw, deg_to_rad(4.0))
+	# Für das Bild einen Schritt zurück, Blick senkrecht auf die Wand mit der offenen Tür daneben.
+	var back: Vector2 = InteriorLayout.to_world(Vector2(side - 1.2, m.door.z - 2.2), at, yaw)
+	ScreenshotInterior.walk_to(world, back, 200)
+	var d: Vector2 = InteriorLayout.to_world(Vector2(0.0, 1.0), Vector2.ZERO, yaw)
+	world.rig.set_look(atan2(-d.x, -d.y) + 0.25, deg_to_rad(2.0))
 	return true
 
 

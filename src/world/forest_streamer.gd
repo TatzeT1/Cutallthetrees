@@ -462,6 +462,13 @@ func obstacles(center: Vector3, r: float, include_trees: bool = true) -> PackedV
 	for rk: ForestCells.RockInfo in cells.rocks_in_radius(wx, wz, r):
 		if rk.radius() > 0.0:
 			out.append(Vector3(rk.wx - origin.x, rk.wz - origin.z, rk.radius()))
+	# Karstnadeln, Felsbrocken, Riesenbäume (Paket W2); Wald-Deko nur, solange sie steht.
+	if cells.jungle != null:
+		for i: int in cells.jungle.near(wx, wz, r):
+			var p: JungleProps.Prop = cells.jungle.props[i]
+			if p.forest and cells.rank_at(p.x, p.z) < felled_eff:
+				continue
+			out.append(Vector3(p.x - origin.x, p.z - origin.z, p.hit))
 	return out
 
 

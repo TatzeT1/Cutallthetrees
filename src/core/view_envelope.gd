@@ -142,6 +142,32 @@ static func stage_of(height: float) -> float:
 	return float(n - 1)
 
 
+## Erdradius (m) für Horizont-Rechnungen (wie [code]ForestRenderer.EARTH_RADIUS[/code]).
+const EARTH_RADIUS: float = 6371000.0
+## Dunst vor der Fernebene (Paket W3): beginnt bei diesem Anteil der Fernebene, deckt bei
+## [constant HAZE_TO].
+const HAZE_FROM: float = 0.5
+const HAZE_TO: float = 0.97
+
+
+## Kimmtiefe (rad): So weit liegt der Horizont der Erdkugel aus der Augenhöhe [param height] (m)
+## unter der Waagerechten (Paket W3: Himmel und Dunst beginnen dort, nicht bei 0°).
+static func horizon_dip(height: float) -> float:
+	var h: float = maxf(height, 0.0)
+	return acos(EARTH_RADIUS / (EARTH_RADIUS + h))
+
+
+## Abstand (m) zum Horizont der Erdkugel aus der Augenhöhe [param height] (m).
+static func horizon_distance(height: float) -> float:
+	var h: float = maxf(height, 0.0)
+	return sqrt(h * (2.0 * EARTH_RADIUS + h))
+
+
+## Dunst vor der Fernebene [param far] (m): (Anfang, Ende) als Abstand zur Kamera.
+static func far_haze(far: float) -> Vector2:
+	return Vector2(far * HAZE_FROM, far * HAZE_TO)
+
+
 static func _log_lerp(a: float, b: float, t: float) -> float:
 	if a <= 0.0 or b <= 0.0:
 		return lerpf(a, b, t)

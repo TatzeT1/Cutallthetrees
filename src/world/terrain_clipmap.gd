@@ -9,11 +9,14 @@ extends Node3D
 ## Kante des gröberen Rings liegt (keine Risse). Die Netze tragen UV.x = 1 (Clipmap-Modus des
 ## Boden-Shaders). Alles in lokalen Render-Koordinaten.
 
-const LEVELS: int = 14
+## Paket W3: 15 statt 14 Ringe (gut 1.000 km statt 524 km), damit aus der Höhe kein Rand des
+## Netzes im Bild liegt; die Höhe überblendet im äußeren Teil jedes Rings zum gröberen
+## ([ClipmapMorph], kein Springen der Berge beim Bewegen).
+const LEVELS: int = 15
 const CELLS: int = 64
 const BASE_CELL: float = 2.0
 ## Hüllquader in y (m): Gelände plus Erdkrümmung am Außenrand.
-const AABB_BOTTOM: float = -26000.0
+const AABB_BOTTOM: float = -200000.0
 const AABB_TOP: float = 3600.0
 
 static var _meshes: Dictionary[int, ArrayMesh] = {}
