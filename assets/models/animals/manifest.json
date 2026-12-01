@@ -248,28 +248,28 @@
   },
   "termite": {
    "file": "termite.glb",
-   "tris": 2680,
-   "budget": 3000,
+   "tris": 2160,
+   "budget": 2200,
    "ok": true,
    "size_xyz": [
-    0.673,
-    0.702,
-    0.105
+    0.595,
+    0.691,
+    0.116
    ],
    "min_xyz": [
-    -0.332,
-    -0.389,
+    -0.294,
+    -0.403,
     0.001
    ],
    "max_xyz": [
-    0.341,
-    0.313,
-    0.106
+    0.302,
+    0.288,
+    0.117
    ],
    "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
    "description": "Termiten-Trupp: fuenf Termiten in Keilformation, Blick +Y.",
-   "scale_note": "Stark ueberzeichnet (je Termite ca. 0,28 m statt 1 cm), damit der Trupp im Spiel lesbar ist.",
-   "equipment": "Je Termite Warnweste (Signalorange, Reflexstreifen) und Namensschild an beiden Flanken; gelbe Helme, Vorarbeiter (t0, vorn) mit weissem Helm und Goldlogo.",
+   "scale_note": "Stark ueberzeichnet (je Termite ca. 0,27 m statt 1 cm), damit der Trupp im Spiel lesbar ist.",
+   "equipment": "Je Termite eine Warnweste als oranges Band mit Reflexstreifen um die Brust; Vorarbeiter (t0, vorn) mit weissem Helm und Namensschild; t2 und t4 tragen einen Holzspan im Maul.",
    "armature": "termite",
    "mesh": "termite_mesh",
    "bones": [
@@ -321,8 +321,8 @@
      "bone": "t0_head",
      "pos": [
       0.0,
-      0.292,
-      0.046
+      0.288,
+      0.044
      ],
      "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
     },
@@ -330,8 +330,8 @@
      "bone": "root",
      "pos": [
       -0.0,
-      0.288,
-      0.01
+      0.284,
+      0.002
      ],
      "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
     }

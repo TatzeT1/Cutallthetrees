@@ -213,34 +213,39 @@ TERMITES = [  # (x, y, Gierwinkel, Vorarbeiter?)
     (0.0, 0.16, 0.0, True), (-0.22, 0.05, 0.22, False), (0.23, 0.04, -0.2, False),
     (-0.12, -0.24, 0.12, False), (0.13, -0.26, -0.1, False),
 ]
-T_LEGS = [(0.042, 0.02), (0.025, 0.0), (0.008, -0.022)]  # (y Ansatz, y-Versatz Fuss)
+T_LEGS = [(0.014, 0.018), (0.0, 0.0), (-0.014, -0.02)]  # (y Ansatz an der Brust, y-Versatz Fuss)
 T_PHASE = [0.0, 0.37, 0.71, 0.18, 0.55]
+T_CHIP = (2, 4)  # diese Termiten tragen einen Holzspan im Maul
 
 
 def termite_parts(i, foreman):
+    """Arbeiter-Termite: heller, deutlich gegliederter Koerper (Kopf - Brust - Hinterleib), grosser Kopf mit
+    dunklen Mandibeln und geknickten Fuehlern, sechs kurze Beine an der Brust, Warnweste als Band um die Brust."""
     body, head = K.MB(), K.MB()
     legs = {}
-    # Hinterleib (hell), Brust, Kopf (rostbraun, Soldaten-Termite)
-    ell(body, (0, -0.06, 0.05), (0.045, 0.07, 0.04), lambda n: C('cream', 3 + (1 if n.z > 0.5 else 0)
-                                                                 - (1 if n.z < -0.5 else 0)))
-    for y in (-0.085, -0.05):  # Segmentringe
-        tube(body, [(0, y - 0.004, 0.05), (0, y + 0.004, 0.05)], [0.041, 0.041], 5, 'wood_light', 2, cap=False)
-    ell(body, (0, 0.025, 0.055), (0.03, 0.035, 0.03), 'wood_light', sub=0)
-    vest(body, (0, -0.03, 0.055), (0, 0.052, 0.055), [0.047, 0.042, 0.037], sides=6, stripes=(0.45,), sw=0.16)
+    ell(body, (0, -0.078, 0.05), (0.04, 0.066, 0.036),
+        lambda n: C('cream', 3 + (1 if n.z > 0.5 else 0) - (1 if n.z < -0.5 else 0)))
+    tube(body, [(0, -0.07, 0.05), (0, -0.062, 0.05)], [0.039, 0.039], 6, 'cream', 1, cap=False)  # Segmentfuge
+    ell(body, (0, 0.0, 0.05), (0.022, 0.03, 0.022), 'cream', sub=0)                              # Brust
+    vest(body, (0, -0.017, 0.05), (0, 0.017, 0.05), [0.026, 0.026], sides=6, stripes=(0.5,), sw=0.3)
+    if foreman:
+        name_tag(body, (-0.027, 0.0, 0.052), (-1, 0, 0), (0, 0, 1), 0.02, 0.014, logo='gold', small=True)
+    ell(head, (0, 0.056, 0.058), (0.034, 0.036, 0.03), lambda n: C('wood_light', 4 if n.z > 0.4 else 3))
     for s in (-1, 1):
-        name_tag(body, (s * 0.04, 0.03, 0.057), (s, 0, 0), (0, 0, 1), 0.024, 0.016,
-                 logo='gold' if foreman else 'red', small=True)
-    ell(head, (0, 0.075, 0.06), (0.03, 0.034, 0.026), 'rust', sub=1)
-    for s in (-1, 1):
-        KK.cyl(head, (s * 0.012, 0.1, 0.052), (-s * 0.002, 0.13, 0.046), 0.006, 3, 'wood_dark', r2=0.002)
-        tube(head, [(s * 0.014, 0.098, 0.068), (s * 0.03, 0.12, 0.095), (s * 0.046, 0.152, 0.09)],
-             [0.003, 0.003, 0.002], 3, 'wood_dark', 1)
-    helmet(head, (0, 0.072, 0.08), 0.028, 0.022, 'white' if foreman else 'signal', sides=6)
+        tube(head, [(s * 0.016, 0.084, 0.048), (s * 0.019, 0.108, 0.045), (s * 0.004, 0.126, 0.044)],
+             [0.007, 0.005, 0.003], 4, 'wood_dark', 2)
+        tube(head, [(s * 0.017, 0.078, 0.076), (s * 0.03, 0.084, 0.108), (s * 0.046, 0.122, 0.114)],
+             [0.0035, 0.0035, 0.0028], 3, 'wood_dark', 3)
+    if foreman:
+        helmet(head, (0, 0.054, 0.08), 0.03, 0.022, 'white', sides=6)
+    if i in T_CHIP:
+        M = Matrix.Translation((0.004, 0.124, 0.045)) @ Matrix.Rotation(0.5, 4, 'Z')
+        KK.box_m(head, M, (0.045, 0.014, 0.008), 'wood_light', 5, bevel=0.0)
     for j, (y, dy) in enumerate(T_LEGS):
         for side, s in (('l', -1), ('r', 1)):
             m = K.MB()
-            tube(m, [(s * 0.022, y, 0.046), (s * 0.07, y + dy * 0.6, 0.068), (s * 0.095, y + dy * 1.6, 0.003)],
-                 [0.0055, 0.0055, 0.004], 3, 'wood_dark', 2)
+            tube(m, [(s * 0.016, y, 0.044), (s * 0.04, y + dy, 0.06), (s * 0.054, y + dy * 1.6, 0.002)],
+                 [0.005, 0.0045, 0.0035], 3, 'cream', 1)
             legs['leg%d%s' % (j, side)] = m
     return body, head, legs
 
@@ -253,15 +258,15 @@ def build_termite():
         fwd = R @ Vector((0, 1, 0))
         body, head, legs = termite_parts(i, foreman)
         p = 't%d_' % i
-        rig.bone(p + 'body', M @ Vector((0, 0.0, 0.055)), 'root', fwd, 0.03)
-        rig.bone(p + 'head', M @ Vector((0, 0.052, 0.06)), p + 'body', fwd, 0.03)
+        rig.bone(p + 'body', M @ Vector((0, 0.0, 0.05)), 'root', fwd, 0.03)
+        rig.bone(p + 'head', M @ Vector((0, 0.03, 0.055)), p + 'body', fwd, 0.03)
         rig.add(p + 'body', xf(body, M))
         rig.add(p + 'head', xf(head, M))
         for ln, m in legs.items():
             j, side = int(ln[3]), ln[4]
             y = T_LEGS[j][0]
             s = -1 if side == 'l' else 1
-            rig.bone(p + ln, M @ Vector((s * 0.022, y, 0.046)), p + 'body', fwd, 0.02)
+            rig.bone(p + ln, M @ Vector((s * 0.016, y, 0.044)), p + 'body', fwd, 0.02)
             rig.add(p + ln, xf(m, M))
     arm, obj = rig.build()
 
@@ -306,7 +311,7 @@ def build_termite():
     acts = [loop_act(arm, 'idle', 48, idle), loop_act(arm, 'walk', 24, walk), loop_act(arm, 'work', 24, work)]
     M0 = Matrix.Translation(TERMITES[0][:2] + (0,))
     KK.rest_pose(arm)
-    mouth = KK.empty('mouth', M0 @ Vector((0, 0.132, 0.046)), arm, 't0_head')
+    mouth = KK.empty('mouth', M0 @ Vector((0, 0.128, 0.044)), arm, 't0_head')
     return dict(arm=arm, mesh=obj, acts=acts, mouth=mouth, hit=('work', 4), trunk_r=0.3,
                 actions={
                     'idle': dict(loop=True, info='Trupp steht, Koepfe schauen sich versetzt um.'),
@@ -314,9 +319,9 @@ def build_termite():
                     'work': dict(loop=True, hit_frames=[4, 16],
                                  info='Alle nagen versetzt am Stamm vor dem Trupp (Vorarbeiter t0: Biss bei 4 und 16).'),
                 },
-                equipment='Je Termite Warnweste (Signalorange, Reflexstreifen) und Namensschild an beiden Flanken; '
-                          'gelbe Helme, Vorarbeiter (t0, vorn) mit weissem Helm und Goldlogo.',
-                scale_note='Stark ueberzeichnet (je Termite ca. 0,28 m statt 1 cm), damit der Trupp im Spiel lesbar ist.',
+                equipment='Je Termite eine Warnweste als oranges Band mit Reflexstreifen um die Brust; Vorarbeiter '
+                          '(t0, vorn) mit weissem Helm und Namensschild; t2 und t4 tragen einen Holzspan im Maul.',
+                scale_note='Stark ueberzeichnet (je Termite ca. 0,27 m statt 1 cm), damit der Trupp im Spiel lesbar ist.',
                 description='Termiten-Trupp: fuenf Termiten in Keilformation, Blick +Y.')
 
 
@@ -605,7 +610,7 @@ def build_beaver():
                 description='Biber (dunkelbraun, orange Nagezaehne, schuppige Kelle), Blick +Y.')
 
 
-ANIMALS = [('termite', build_termite, 3000), ('woodpecker', build_woodpecker, 2000),
+ANIMALS = [('termite', build_termite, 2200), ('woodpecker', build_woodpecker, 2000),
            ('squirrel', build_squirrel, 2000), ('beaver', build_beaver, 3000)]
 
 

@@ -2,6 +2,106 @@
  "generated_by": "tools/blender/werk_*.py",
  "license": "CC0",
  "models": {
+  "delivery_van": {
+   "tris": 680,
+   "size_xyz": [
+    2.32,
+    5.55,
+    2.59
+   ],
+   "min_xyz": [
+    -1.16,
+    -2.78,
+    0.01
+   ],
+   "max_xyz": [
+    1.16,
+    2.77,
+    2.6
+   ],
+   "footprint": [
+    -1.2,
+    1.2,
+    -2.8,
+    2.8
+   ],
+   "empties": {
+    "cargo_door": [
+     0.0,
+     -2.8,
+     1.0
+    ],
+    "driver_seat": [
+     -0.45,
+     1.2,
+     1.05
+    ]
+   },
+   "actions": [
+    "drive",
+    "idle"
+   ],
+   "pivots": {
+    "delivery_van_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "wheel_f_l": [
+     -0.88,
+     1.75,
+     0.36
+    ],
+    "wheel_f_r": [
+     0.88,
+     1.75,
+     0.36
+    ],
+    "wheel_r_l": [
+     -0.88,
+     -1.55,
+     0.36
+    ],
+    "wheel_r_r": [
+     0.88,
+     -1.55,
+     0.36
+    ]
+   }
+  },
+  "delivery_van_far": {
+   "tris": 120,
+   "size_xyz": [
+    2.11,
+    5.38,
+    2.6
+   ],
+   "min_xyz": [
+    -1.05,
+    -2.7,
+    0.0
+   ],
+   "max_xyz": [
+    1.05,
+    2.67,
+    2.6
+   ],
+   "footprint": [
+    -1.2,
+    1.2,
+    -2.8,
+    2.8
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "delivery_van_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "tanker_truck": {
    "tris": 1784,
    "size_xyz": [
