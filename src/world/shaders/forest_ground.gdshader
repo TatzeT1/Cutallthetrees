@@ -60,6 +60,8 @@ uniform vec3 waterfall_shape = vec3(2.6, 55.0, 13.0);
 
 uniform float amazon_radius = 1331706.0;
 uniform float spoke_angles[5];
+// Länge jeder Hauptstraße (m; ClearingPattern.spoke_len): mit der Karte endet sie vor Fluss und Tepui.
+uniform float spoke_len[5];
 uniform float branch_phases[5];
 uniform float outline_coef[15];
 uniform float outline_norm = 1.0;
@@ -108,6 +110,9 @@ uniform vec3 limb_color : source_color = vec3(0.45, 0.72, 1.0);
 
 // Palette (Palette.ground_shader_params()).
 uniform vec3 col_floor : source_color = vec3(0.26, 0.45, 0.17);
+// Lehm der Kahlfläche: feucht (frisch) und trocken (alt).
+uniform vec3 col_loam_wet : source_color = vec3(0.55, 0.38, 0.25);
+uniform vec3 col_loam_dry : source_color = vec3(0.77, 0.6, 0.4);
 uniform vec3 col_soil : source_color = vec3(0.86, 0.53, 0.26);
 uniform vec3 col_soil_red : source_color = vec3(0.82, 0.36, 0.22);
 uniform vec3 col_pasture : source_color = vec3(0.72, 0.87, 0.35);
@@ -221,13 +226,15 @@ float road_gain(float r, float th, int k) {
 	float best = spoke_gain * exp(-lam * lam);
 	float a = r * cos(d);
 	float lateral = abs(r * sd);
+	float open = 1.0 - smoothstep(spoke_len[k] - 80.0, spoke_len[k], a);
+	best *= open;
 	if (a > 1e-6) {
 		float j = round((log(a) - branch_phases[k]) / branch_step);
 		float s = exp(j * branch_step + branch_phases[k]);
 		float along = (a - s) / (s * branch_half_width);
 		float reach = 1.0 - lateral / (s * branch_length);
 		if (reach > 0.0) {
-			best = max(best, branch_gain * exp(-along * along) * reach);
+			best = max(best, branch_gain * exp(-along * along) * reach * open);
 		}
 	}
 	return best;
@@ -418,28 +425,35 @@ vec3 fields(vec2 p, float px) {
 	return col;
 }
 
-// Gerodeter Boden: Farbe nach Bodenzustand (frisch an der Front, älter innen) in klaren
-// Stufen, Erdflecken als Kleckse, Stümpfe auf dem Baumraster, weit hinter der Front das
-// Patchwork der Folgenutzung, das mit dem Zustand zum Sand hin ausbleicht.
+// Gerodeter Boden (FORTSCHRITT 7.1: Kahlfläche, Erde und Lehm mit Fahrspuren, kein Grün): frisch
+// dunkler, feuchter Lehm, mit dem Alter und dem Bodenzustand trockener und heller; nur weiche,
+// großräumige Helligkeitsunterschiede (keine Kleckse), dazu lange Reifenspuren-Paare aus der Nähe.
+// Stümpfe auf dem Baumraster, weit hinter der Front das Patchwork der Folgenutzung (nur ohne Karte).
 vec3 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d, vec2 lum) {
 	float big = lnoise(p + 5.0, 160.0, px);
 	// Alter: innen (q klein) bzw. weit hinter der Front älter als an der Front.
 	float age = max(smoothstep(0.0, 0.65, 1.0 - q), smoothstep(40.0, 900.0, depth_m) * 0.7);
-	age = clamp(age + (big - 0.5) * 0.4, 0.0, 1.0);
-	// Drei Stufen statt Verlauf (Cartoon): frisch, mittel, alt.
-	float age_steps = aastep(0.33, age, 0.04) * 0.5 + aastep(0.66, age, 0.04) * 0.5;
-	// Frische Rodung mit Gras-, ältere mit Trockenboden-Helligkeit (Foto, gestuft).
-	vec3 base = mix(ground_fresh * lum.x, ground_old * lum.y, age_steps);
-	// Erdflecken (Fahrspuren, aufgewühlter Boden) als klare Kleckse: im frischen Zustand
-	// erdig-orange, später rot; je trockener, desto größer.
-	float dirt_amt = mix(0.12, 0.45, ground_state);
-	float dn = lnoise(p + 2.3, 7.0, px) * 0.55 + big * 0.45;
-	float dirt = aastep(0.68 - dirt_amt * 0.3, dn, clamp(px / 7.0 * 0.5, 0.02, 0.2)) * lod_vis(px, 25.0);
-	vec3 dirt_col = mix(col_soil, col_soil_red, smoothstep(0.2, 0.6, ground_state));
-	vec3 soil = mix(base, dirt_col, dirt * 0.6);
-	// Großflächige Schläge unterschiedlichen Alters (km): heller und dunkler in zwei Stufen.
-	float patches = lnoise(p + 3.7, 1800.0, px) * 0.55 + lnoise(p - 1.3, 9000.0, px) * 0.45;
-	soil *= mix(0.94, 1.06, aastep(0.55, patches, clamp(px / 1800.0, 0.02, 0.12)));
+	age = clamp(age + (big - 0.5) * 0.25, 0.0, 1.0);
+	float dry = smoothstep(0.0, 1.0, clamp(age * 0.65 + ground_state * 0.45, 0.0, 1.0));
+	vec3 base = mix(col_loam_wet, col_loam_dry, dry) * mix(lum.x, lum.y, 0.6);
+	// Weiche Unterschiede: feuchtere, dunklere und trockenere, rötlichere Lehmschläge.
+	float soft = lnoise(p + 2.3, 90.0, px) * 0.5 + lnoise(p - 6.1, 700.0, px) * 0.5;
+	base *= mix(0.92, 1.07, smoothstep(0.25, 0.75, soft));
+	base = mix(base, base * vec3(1.06, 0.93, 0.86), smoothstep(0.45, 0.8, lnoise(p + 8.8, 1500.0, px)) * 0.6);
+	vec3 soil = base;
+	// Fahrspuren: Reifenspuren-Paare in langen, leicht geschwungenen Bahnen (Rückefahrzeuge).
+	float rut_vis = lod_vis(px, 1.1) * (1.0 - smoothstep(60.0, 260.0, cam_d));
+	if (rut_vis > 0.001) {
+		vec2 rp = p + (vec2(vnoise(p / 160.0), vnoise(p / 160.0 + 7.7)) - 0.5) * 90.0;
+		vec2 rd = vec2(0.87, 0.5);
+		float cell = dot(rp, vec2(-rd.y, rd.x)) / 15.0;
+		float lane = floor(cell);
+		float present = step(0.5, hash12(vec2(lane, 3.1)));
+		float seg = smoothstep(0.3, 0.5, vnoise(vec2(dot(rp, rd) / 70.0, lane * 1.7)));
+		float fx = (fract(cell) - 0.5) * 15.0;
+		float rut = line_mask(abs(abs(fx) - 0.95), 0.55, px) * present * seg * rut_vis;
+		soil = mix(soil, soil * vec3(0.6, 0.55, 0.5), rut * 0.75);
+	}
 	// Stümpfe auf dem Baumraster (3,8 m), solange sie größer als ein Bildpunkt sind; erst
 	// jenseits der 3D-Stümpfe (ForestRenderer.STUMP_RANGE = 150 m).
 	float sv = lod_vis(px, 3.78) * smoothstep(120.0, 150.0, cam_d);
@@ -458,7 +472,7 @@ vec3 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d, vec2 
 	field = mix(field, ground_old, smoothstep(0.45, 1.0, ground_state) * 0.4);
 	// Folgenutzung erst weit hinter der Front (ab ~1,5–5 km), vorne frischer Kahlschlag.
 	float later = (1.0 - smoothstep(0.35, 0.75, q)) * smoothstep(1500.0, 5000.0, depth_m);
-	return mix(soil, field, later * 0.8);
+	return mix(soil, field, later * 0.8 * (1.0 - terrain_map_on));
 }
 
 // Außerhalb des Konzessionsgebiets (kompakte Welt, M5.5b Teil 3): Fernwald der
@@ -489,7 +503,7 @@ vec3 plantation(vec2 p, float px, vec3 bare, float grow) {
 	float crown = 1.0 - smoothstep(r - w, r + w, length(cell));
 	float cover = clamp(PI * r * r / 14.0, 0.0, 1.0);
 	float m = mix(cover, crown, lod_vis(px, 3.5));
-	vec3 leaf = mix(col_leaf_light, col_pasture, 0.35) * mix(0.9, 1.06, aastep(0.5, lnoise(p, 40.0, px), 0.1));
+	vec3 leaf = mix(col_leaf_light, col_pasture, 0.35) * mix(0.94, 1.04, smoothstep(0.3, 0.7, lnoise(p, 60.0, px)));
 	return mix(bare * 0.92, leaf, m);
 }
 
@@ -563,37 +577,50 @@ float river_mask(float dist, float width, float px) {
 	return line_mask(dist, width, px);
 }
 
-// Sandstein der Karte: gedämpfter als der Tafelberg der Formel (Zielbild: braun statt lachsfarben).
-vec3 map_cliff() {
-	return mix(col_cliff, col_mountain_rock * 0.9, 0.38);
+// Tafelberge der Karte (TerrainLook.apply_masks): Mitte x, z und Radius (m) je Berg.
+uniform vec3 map_mesa[2];
+
+// Gestein der Karte: am Tafelberg warmer Sandstein, sonst graubrauner Dschungelfels mit Grünstich
+// (passend zu den Karst-Modellen des Dschungel-Kits).
+vec3 map_cliff(vec2 p) {
+	float m = 0.0;
+	for (int i = 0; i < 2; i++) {
+		m = max(m, 1.0 - smoothstep(map_mesa[i].z, map_mesa[i].z + 160.0, length(p - map_mesa[i].xy)));
+	}
+	vec3 sandstone = vec3(0.7, 0.5, 0.34);
+	vec3 jungle = mix(vec3(0.5, 0.46, 0.4), col_leaf_deep, 0.18);
+	return mix(jungle, sandstone, m);
 }
 
 // Boden der Blender-Karte (M5.13): Masken über der Waldfarbe – Fels und Steilwand, Schlamm und
 // Ufer, Wege und Plätze (zu Spielbeginn baumfrei), Sandbänke, flache Bäche (Fließgewässer über
-// dem Hauptspiegel). Alles aus dem 4-m-Raster, mit Rauschen am Rand.
+// dem Hauptspiegel). Alles aus dem 4-m-Raster; die Ränder laufen weich (breite Schwellen, glattes
+// Rauschen über Dutzende Meter) statt als Bildpunkt-Raster.
 vec3 map_surface(vec3 col, vec2 p, float px, float gh, vec3 wn, float cam_d) {
 	float full = 2.0 * terrain_map_info.z;
 	float px_n = full / 4.0 + 1.0;
 	vec2 uv = (p + vec2(terrain_map_info.z)) / full * ((px_n - 1.0) / px_n) + vec2(0.5 / px_n);
 	vec4 m = texture(terrain_masks, uv);
 	vec4 w = texture(terrain_water_tex, uv);
-	float nz = vnoise(p / 3.0) - 0.5;
-	float fine = vnoise(p / 0.9) - 0.5;
-	// Sand und Kies: helle Bänke, am Rand ausgefranst.
-	float sand = smoothstep(0.35, 0.6, m.a + nz * 0.25);
-	col = mix(col, col_sand * mix(0.93, 1.04, step(0.0, fine)), sand * 0.95);
-	// Schlamm, Sumpf und Ufer: dunkel und feucht.
-	float mud = smoothstep(0.3, 0.6, m.g + nz * 0.3);
-	col = mix(col, mix(col_soil * 0.55, col_shore, 0.4) * mix(0.9, 1.05, step(0.0, fine)), mud * 0.85);
+	float nz = (vnoise(p / 14.0) - 0.5) * 0.3;
+	float fine = mix(0.95, 1.05, vnoise(p / 2.2));
+	// Sand und Kies: helle Bänke.
+	float sand = smoothstep(0.3, 0.7, m.a + nz);
+	col = mix(col, col_sand * fine, sand * 0.95);
+	// Schlamm, Sumpf und Ufer: dunkle, feuchte Erde mit Olivton (Sumpfboden, keine braunen Flecken).
+	float mud = smoothstep(0.3, 0.8, m.g + nz);
+	vec3 mud_col = mix(col_soil * 0.5, col_leaf_deep * 0.55, 0.45) * fine;
+	col = mix(col, mud_col, mud * 0.7);
 	// Weg, Gasse, Platz: festgetretene Erde.
-	float path = smoothstep(0.4, 0.62, m.b + nz * 0.2);
-	col = mix(col, col_trail * mix(0.92, 1.05, step(0.0, fine)), path * 0.92);
-	// Fels und Steilwand aus der Karte (Bänder wie an den Wänden).
-	float rock = smoothstep(0.35, 0.65, m.r + nz * 0.25);
-	float band = aastep(0.5, fract(gh / 9.0 + nz * 0.6), clamp(px / 9.0, 0.03, 0.3));
-	band = mix(band, 0.5, smoothstep(250.0, 900.0, cam_d));
-	vec3 rc = mix(map_cliff(), col_mountain_rock, smoothstep(450.0, 900.0, gh)) * mix(0.84, 1.04, band);
-	col = mix(col, rc, rock * (1.0 - smoothstep(0.8, 0.95, wn.y) * 0.65));
+	float path = smoothstep(0.35, 0.7, m.b + nz * 0.6);
+	col = mix(col, col_trail * fine, path * 0.92);
+	// Fels nur an wirklich steilen Stellen (ab etwa 40°), dort wo die Karte Fels sagt; der Übergang
+	// ist breit, damit am Hang keine Flecken entstehen.
+	float rock = smoothstep(0.45, 0.85, m.r + nz * 0.5) * (1.0 - smoothstep(0.62, 0.8, wn.y));
+	float band = aastep(0.5, fract(gh / 9.0), clamp(px / 9.0, 0.03, 0.3));
+	band = mix(band, 0.5, smoothstep(40.0, 100.0, cam_d));
+	vec3 rc = mix(map_cliff(p), col_mountain_rock, smoothstep(450.0, 900.0, gh)) * mix(0.9, 1.04, band);
+	col = mix(col, rc, rock);
 	// Bäche und Tümpel über dem Hauptspiegel (noch ohne Wasserspiegel-Netz): Wasserfarbe auf dem Bett.
 	float stream = smoothstep(0.25, 0.55, w.g) * smoothstep(0.004, 0.02, w.r) * step(terrain_water_level + 0.3, gh)
 		* smoothstep(0.8, 0.93, wn.y);
@@ -689,6 +716,24 @@ void fragment() {
 	float orad = amazon_radius * outline_f(th);
 	// Bodenbild (lokale Koordinaten: die Kachelweiten teilen das Ursprungsraster 2.048 m).
 	vec3 wn = normalize(world_nrm);
+	// Höhe und Normale je Bildpunkt aus der Höhenkarte (M5.13): Die Netz-Dreiecke (bis 32 m Zelle)
+	// zeichneten Gesteinsbänder und Steilhang-Grenze an den Wänden als Zickzack nach. Aus der
+	// Karte sind die Höhenlinien glatt; weit weg (grobes Netz, kleine Bildpunkte) bleibt das Netz.
+	float gh = ground_h;
+	if (clip_mode > 0.5 && terrain_map_on > 0.5 && cam_d < 1800.0) {
+		float te = max(2.0, min(cam_d / 120.0, 8.0) * 2.0);
+		vec2 tp = world_pos.xz;
+		gh = terrain_height(tp);
+		float thx = terrain_height(tp + vec2(te, 0.0)) - terrain_height(tp - vec2(te, 0.0));
+		float thz = terrain_height(tp + vec2(0.0, te)) - terrain_height(tp - vec2(0.0, te));
+		vec3 tn = normalize(vec3(-thx, 2.0 * te, -thz));
+		float tmix = 1.0 - smoothstep(900.0, 1800.0, cam_d);
+		gh = mix(ground_h, gh, tmix);
+		wn = normalize(mix(wn, tn, tmix));
+		// Auch das Licht rechnet mit der Karten-Normale (sonst Zickzack der Netz-Dreiecke an Wänden).
+		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	}
+	gh_px = fwidth(gh);
 	float tex_vis = clip_mode > 0.5 ? 1.0 - smoothstep(luma_fade.x, luma_fade.y, cam_d) : 0.0;
 	vec4 lum = vec4(1.0);
 	if (tex_vis > 0.001) {
@@ -768,7 +813,7 @@ void fragment() {
 		// Paket W3: Hinter dem Bergkranz (Bergland, Täler) kräftiger, damit das Relief auch aus
 		// dem Flugzeug lesbar ist.
 		float far_k = terrain_map_on > 0.5
-			? smoothstep(250.0, 800.0, ground_h)
+			? smoothstep(250.0, 800.0, gh)
 			: smoothstep(terrain_far.x - 0.3, terrain_far.y, terrain_ring_ratio(p, length(p)));
 		col *= 1.0 + clamp(tilt * mix(0.75, 1.3, far_k), mix(-0.22, -0.34, far_k), mix(0.1, 0.16, far_k));
 	}
@@ -782,14 +827,14 @@ void fragment() {
 			: smoothstep(0.02, 0.3, terrain_mountain_mask(terrain_ring_ratio(p, length(p))));
 	}
 	float steep = clip_mode > 0.5 ? 1.0 - smoothstep(mix(0.7, 0.58, mtn_zone), mix(0.86, 0.74, mtn_zone), steep_n) : 0.0;
-	if (clip_mode > 0.5 && ground_h > terrain_zones.x - 50.0) {
+	if (clip_mode > 0.5 && gh > terrain_zones.x - 50.0) {
 		float zn = vnoise(p / 700.0) - 0.5;
-		float cloud = smoothstep(terrain_zones.x, terrain_zones.y, ground_h);
+		float cloud = smoothstep(terrain_zones.x, terrain_zones.y, gh);
 		col = mix(col, mix(col * 0.82, col_cloud_forest, 0.35), cloud * 0.7);
-		float alpine = smoothstep(terrain_zones.y - 120.0, terrain_zones.y + 120.0, ground_h + zn * 160.0);
+		float alpine = smoothstep(terrain_zones.y - 120.0, terrain_zones.y + 120.0, gh + zn * 160.0);
 		vec3 alp = mix(col_alpine, col_mountain_rock, aastep(0.62, lnoise(p, 160.0, px), 0.05) * 0.8);
 		col = mix(col, alp, alpine);
-		float snow = smoothstep(terrain_zones.z - 70.0, terrain_zones.z + 70.0, ground_h + zn * 240.0);
+		float snow = smoothstep(terrain_zones.z - 70.0, terrain_zones.z + 70.0, gh + zn * 240.0);
 		vec3 snow_col = mix(col_snow, col_snow * vec3(0.84, 0.9, 1.0), aastep(0.55, lnoise(p, 90.0, px), 0.05));
 		col = mix(col, snow_col, snow * (1.0 - steep * 0.85));
 	}
@@ -804,14 +849,14 @@ void fragment() {
 				float t3 = texture(ground_luma, world_pos.zy / 8.0).a * bw.x
 					+ texture(ground_luma, world_pos.xz / 8.0).a * bw.y
 					+ texture(ground_luma, world_pos.xy / 8.0).a * bw.z;
-				rl = mix(1.0, luma_steps(t3), 1.0 - smoothstep(150.0, 400.0, cam_d));
+				rl = mix(1.0, luma_steps(t3), 1.0 - (terrain_map_on > 0.5 ? smoothstep(30.0, 110.0, cam_d) : smoothstep(150.0, 400.0, cam_d)));
 			}
 			// Waagerechte Gesteinsbänder nur am Tafelberg und an Ufern (Sandstein), im Bergkranz
 			// keine (Paket Q, H6: aus der Ferne lagen sie als feine Zeilen wie auf einem Röhren-
 			// monitor über allen Bergen). Sie blenden aus, sobald zwei Bänder auf dem Bildschirm
 			// weniger als rund 20 bis 50 Bildpunkte auseinanderliegen (Bildschirm-Ableitung der Höhe).
 			float mgray = terrain_map_on > 0.5
-				? smoothstep(500.0, 800.0, ground_h)
+				? smoothstep(500.0, 800.0, gh)
 				: smoothstep(0.02, 0.2, terrain_mountain_mask(terrain_ring_ratio(p, length(p))));
 			// Schlucht des Nebenflusses (Paket W2): grauer Kalkstein wie die Klippen des Kits.
 			float ravine = 0.0;
@@ -822,29 +867,37 @@ void fragment() {
 				ravine = tra * (1.0 - smoothstep(terrain_trib_ravine.x + terrain_trib_ravine.y + 2.0,
 					terrain_trib_ravine.x + terrain_trib_ravine.y + 14.0, abs(tfr.y)));
 			}
-			float band_ph = ground_h / 23.0 + vnoise(p / 90.0) * 0.35;
+			float band_ph = gh / 23.0 + vnoise(p / 90.0) * 0.35;
 			float band_px = max(gh_px / 23.0, px / 23.0);
 			float band = aastep(0.5, fract(band_ph), clamp(band_px * 1.5, 0.03, 0.25));
 			band = mix(0.5, band, (1.0 - smoothstep(0.02, 0.05, band_px)) * (1.0 - mgray));
 			if (terrain_map_on > 0.5) {
 				// Karte: Bänder nur aus der Nähe (aus der Ferne flimmerten sie als feine Zeilen).
-				band = mix(0.5, band, 1.0 - smoothstep(250.0, 900.0, cam_d));
+				// Die Netzzellen (bis 32 m) zeichnen Höhenlinien als Zickzack: Bänder nur dort, wo die
+				// Zelle klein gegen das Band ist (bis etwa 80 m Abstand).
+				band = mix(0.5, band, 1.0 - smoothstep(40.0, 100.0, cam_d));
 			}
-			vec3 stone = mix(terrain_map_on > 0.5 ? map_cliff() : col_cliff, col_mountain_rock, max(mgray, smoothstep(600.0, 900.0, ground_h)));
+			vec3 stone = mix(terrain_map_on > 0.5 ? map_cliff(p) : col_cliff, col_mountain_rock, max(mgray, smoothstep(600.0, 900.0, gh)));
 			stone = mix(stone, col_ravine_rock, ravine);
 			vec3 rock = stone * mix(0.84, 1.06, band) * rl;
 			// Gebirge: Felsflecken statt Bändern, Schnee auch an steilen Graten.
 			rock *= mix(1.0, mix(0.88, 1.08, aastep(0.5, lnoise(p, 140.0, px), 0.1)), mgray);
+			if (terrain_map_on > 0.5) {
+				// Karte: weiche, hohe Mineralstreifen (Sandstein läuft senkrecht aus) über große Höhen-
+				// stufen statt feiner Höhenlinien.
+				float strk = vnoise(vec2((p.x + p.y) / 22.0, gh / 140.0)) * 0.6 + vnoise(vec2((p.x - p.y) / 9.0, gh / 90.0 + 4.0)) * 0.4;
+				rock *= mix(0.86, 1.08, smoothstep(0.3, 0.7, strk));
+			}
 			float msnow = smoothstep(terrain_zones.z - 60.0, terrain_zones.z + 60.0,
-				ground_h + (vnoise(p / 300.0) - 0.5) * 300.0) * mgray;
+				gh + (vnoise(p / 300.0) - 0.5) * 300.0) * mgray;
 			rock = mix(rock, col_snow * 0.97, msnow * 0.9);
 			col = mix(col, rock, steep);
 		}
 		if (terrain_map_on > 0.5) {
-			col = map_surface(col, p, px, ground_h, wn, cam_d);
+			col = map_surface(col, p, px, gh, wn, cam_d);
 		}
 		// Wasserfälle: Bach über das Plateau, Fall die Wand hinab, Becken mit Gischt am Fuß.
-		vec4 wf = waterfalls(p, px, ground_h);
+		vec4 wf = waterfalls(p, px, gh);
 		col = mix(col, wf.rgb, wf.a);
 		// Wasser leuchtet etwas aus sich heraus, damit die Licht- und Schattenseiten der
 		// Wand-Dreiecke nicht als Facetten durch den Fall scheinen.
@@ -887,8 +940,8 @@ void fragment() {
 	if (cloud_shadow > 0.001) {
 		vec2 sp = p + sun_dir.xz / max(sun_dir.y, 0.2) * cloud_height;
 		float d = cloud_field(sp, px);
-		float sh = aastep(0.5, d, clamp(fwidth(d) * 0.8, 0.002, 0.2));
-		col = mix(col, col * toon_shadow_tint * 0.85, sh * 0.4 * cloud_shadow);
+		float sh = aastep(0.5, d, clamp(fwidth(d) * 0.8, 0.12, 0.3));
+		col = mix(col, col * toon_shadow_tint * 0.88, sh * 0.28 * cloud_shadow);
 	}
 	// Atmosphären-Dunst am Erdrand: je flacher der Blick, desto blauer (Cartoon-Erdkugel).
 	if (limb_haze > 0.001) {

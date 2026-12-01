@@ -2877,7 +2877,7 @@
     "regrow_delay": 0.3,
     "regrow_growth": 0.25,
     "chop_min_growth": 0.35,
-    "regrow_keep_trees": 12000,
+    "regrow_keep_trees": 36000,
     "plantation_class": "young",
     "expansion_trees": 0,
     "log_yard_piles": [0.02, 0.2, 0.6],

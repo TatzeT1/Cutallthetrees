@@ -21,6 +21,7 @@ func build(terrain: Terrain) -> void:
 	grass_material = ShaderMaterial.new()
 	grass_material.shader = load(SHADER_PATH) as Shader
 	TerrainLook.apply(grass_material, terrain)
+	TerrainLook.apply_masks(grass_material, terrain)
 	var colors: Dictionary[String, Color] = Palette.grass_shader_params()
 	for key: String in colors.keys():
 		grass_material.set_shader_parameter(key, colors[key])

@@ -219,3 +219,27 @@ func test_reset_shared_reloads_the_map() -> void:
 	assert_not_null(again)
 	assert_ne(again.get_instance_id(), first.get_instance_id(), "neu geladen")
 	assert_eq(again.height_at(10.0, 10.0), first.height_at(10.0, 10.0), "gleiche Daten")
+
+
+func test_main_roads_follow_the_map_corridors_and_stop_before_water_and_tepui() -> void:
+	var map: TerrainMap = TerrainMap.shared()
+	assert_not_null(map)
+	var spokes: PackedFloat64Array = map.road_spokes()
+	assert_eq(spokes.size(), ClearingPattern.SPOKES)
+	assert_eq(
+		ClearingPattern.spoke_angles_for(SEED), spokes, "Muster und Gelände: dieselben Straßen"
+	)
+	var pattern: ClearingPattern = ClearingPattern.new(SEED, 3.9e9)
+	assert_eq(pattern.spoke_angles, spokes)
+	for k: int in spokes.size():
+		var theta: float = spokes[k]
+		assert_gt(sin(theta), 0.0, "alle Straßen führen nach Süden, vom Fluss weg")
+		var limit: float = pattern.spoke_len[k]
+		assert_gt(limit, 400.0, "Straße %d ist lang genug" % k)
+		# Auf der freien Strecke liegt weder Wasser noch Berg.
+		var d: float = 60.0
+		while d < limit:
+			var h: float = map.height_at(cos(theta) * d, sin(theta) * d)
+			assert_gt(h, map.water_level - 0.2, "kein Wasser auf Straße %d bei %.0f m" % [k, d])
+			assert_lt(h, TerrainMap.ROAD_MAX_HEIGHT, "kein Berg auf Straße %d bei %.0f m" % [k, d])
+			d += 40.0

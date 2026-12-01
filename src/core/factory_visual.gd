@@ -16,8 +16,10 @@ extends RefCounted
 ## entlang des Bandwegs; aufeinanderfolgende Bänder mit gleichem Fluss passen damit ohne
 ## Sprung aneinander. Ein gestautes Band zeigt volle, stehende Lose.
 
-## Südwest-Ecke des Werksrasters in Weltmetern (x, z).
-const SITE_ORIGIN: Vector2 = Vector2(88.0, 40.0)
+## Südwest-Ecke des Werksrasters in Weltmetern (x, z). Seit M5.13 (Gelände aus Blender) die
+## Südwest-Ecke des Baulands der Karte (X 80…240 / Z 30…190, eben, `manifest.json` `factory_site`):
+## das Raster wächst von Z 190 nach Norden bis Z 46 und liegt damit nicht mehr im Hauptfluss.
+const SITE_ORIGIN: Vector2 = Vector2(88.0, 190.0)
 ## Kantenlänge eines Felds (m).
 const CELL_M: float = 2.0
 ## Kante des größten Werksgeländes (m; `balance.json` factory.phases.area höchstens 72 Felder,

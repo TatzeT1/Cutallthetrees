@@ -91,8 +91,8 @@ func test_nav_keeps_vehicles_out_of_forest_water_and_walls() -> void:
 	var rho: float = pattern.clear_radius(3000.0)
 	var machine: CrewNav.Profile = CrewNav.profile_for(CrewPlan.Kind.HARVESTER)
 	var human: CrewNav.Profile = CrewNav.profile_for(CrewPlan.Kind.LABORER)
-	var inside: Vector2 = MachineExtras.front_point(pattern, 0.4, rho * 0.6)
-	var forest: Vector2 = MachineExtras.front_point(pattern, 0.4, rho * 1.4)
+	var inside: Vector2 = MachineExtras.front_point(pattern, 2.2, rho * 0.6)
+	var forest: Vector2 = MachineExtras.front_point(pattern, 2.2, rho * 1.4)
 	assert_true(nav.passable(inside, machine), "gerodet: befahrbar")
 	assert_false(nav.passable(forest, machine), "Wald: Fahrzeuge nicht")
 	assert_true(

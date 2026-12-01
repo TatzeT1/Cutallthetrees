@@ -183,8 +183,8 @@ SUITE_POSES=(
   # Fuß und von oben, zweite Rotation im Nachwuchs.
   "kompakt_heli_ueberblick|--felled=3e5 --bought=p1:40,p2:20,p3:6,p4:2 --vehicle=helicopter --pose=0,700,500,0,-28"
   "kompakt_fluss|--felled=3e5 --bought=p1:3 --pose=100,-30,4,0,-5"
-  "kompakt_siedlung|--bought=p1:3 --pose=40,110,25,180,-20"
-  "kompakt_siedlung_strasse|--bought=p1:3 --pose=-20,206,1.7,-90,0"
+  "kompakt_siedlung|--bought=p1:3 --pose=0,120,60,180,-25"
+  "kompakt_siedlung_strasse|--bought=p1:3 --pose=-70,206,1.7,-90,0"
   "kompakt_baumklassen|--felled=3000 --bought=p1:3 --pose=0,0,9,0,-6"
   "kompakt_nachwuchs|--felled=1e6 --bought=p1:40,p2:20,p3:6 --pose=0,-300,1.7,0,2"
   "kompakt_nachwuchs_oben|--felled=1e6 --bought=p1:40,p2:20,p3:6 --pose=0,-150,60,0,-25"

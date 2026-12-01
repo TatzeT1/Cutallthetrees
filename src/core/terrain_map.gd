@@ -39,6 +39,13 @@ const MASK_SAND: int = 3
 const STEEP_GRADE: float = 0.5
 ## Raster (m) des Ufer-Abstandsfelds.
 const SHORE_TEXEL: float = 16.0
+## Suche nach der freien Strecke einer Hauptstraße ([method road_limit]): Beginn, Ende, Schritt (m),
+## Höhe (m), ab der Berg oder Tafelberg im Weg ist, und Saum vor dem Hindernis (m).
+const ROAD_SCAN_FROM: float = 60.0
+const ROAD_SCAN_TO: float = 4000.0
+const ROAD_SCAN_STEP: float = 8.0
+const ROAD_MAX_HEIGHT: float = 150.0
+const ROAD_EDGE_MARGIN: float = 30.0
 
 static var _shared: TerrainMap = null
 static var _shared_tried: bool = false
@@ -63,6 +70,9 @@ var biome: PackedByteArray = PackedByteArray()
 var falls: Array[Dictionary] = []
 ## Wichtige Punkte (Manifest): Name → Vector3 (x, y, z).
 var points: Dictionary[String, Vector3] = {}
+## Hauptstraßen-Korridore (Manifest `roads` mit `reserve`): Endpunkt der Polylinie (x, z), in
+## Manifest-Reihenfolge; daraus [method road_spokes].
+var road_ends: PackedVector2Array = PackedVector2Array()
 ## Vorzeichenbehafteter Abstand (m) zum Ufer (negativ im Wasser), [constant SHORE_TEXEL]-Raster.
 var shore: PackedFloat32Array = PackedFloat32Array()
 var shore_n: int = 0
@@ -146,6 +156,13 @@ func read_manifest(man: Dictionary) -> void:
 		var p: Dictionary = pts[key] as Dictionary
 		if p.has("x") and p.has("z"):
 			points[str(key)] = _vec3(p)
+	var roads: Dictionary = man.get("roads", {}) as Dictionary
+	for key: Variant in roads.keys():
+		var road: Dictionary = roads[key] as Dictionary
+		var line: Array = road.get("polyline", []) as Array
+		if road.get("reserve", false) == true and line.size() >= 2:
+			var last_pt: Array = line[line.size() - 1] as Array
+			road_ends.append(Vector2(_num(last_pt[0]), _num(last_pt[1])))
 	for v: Variant in man.get("waterfalls", []) as Array:
 		var f: Dictionary = v as Dictionary
 		var entry: Dictionary = {
@@ -206,6 +223,48 @@ func sample(wx: float, wz: float) -> Vector2:
 	)
 	var steep: float = 1.0 if drop > STEEP_GRADE * texel else 0.0
 	return Vector2(a + (b - a) * fz, steep)
+
+
+# --- Hauptstraßen ---------------------------------------------------------------------------
+
+
+## Winkel (rad, atan2(z, x) vom Ursprung) der fünf Hauptstraßen: die vier Straßen-Korridore der
+## Karte (Ursprung → Endpunkt, aufsteigend sortiert) und als fünfte die Mitte der größten Lücke
+## zwischen ihnen. Leer ohne Straßen im Manifest (dann gilt das Zufallsmuster der Formel).
+func road_spokes() -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	if road_ends.size() < 2:
+		return out
+	var angles: Array[float] = []
+	for e: Vector2 in road_ends:
+		angles.append(atan2(e.y, e.x))
+	angles.sort()
+	var gap_from: float = 0.0
+	var gap_best: float = -1.0
+	for i: int in angles.size() - 1:
+		var gap: float = angles[i + 1] - angles[i]
+		if gap > gap_best:
+			gap_best = gap
+			gap_from = angles[i]
+	angles.append(gap_from + gap_best * 0.5)
+	angles.sort()
+	for a: float in angles:
+		out.append(a)
+	return out
+
+
+## Länge (m) der freien Strecke vom Ursprung in Richtung [param theta]: bis zum ersten Wasser
+## (Fluss, Lagune) oder Berg/Tafelberg (über [constant ROAD_MAX_HEIGHT]); abzüglich eines Ufersaums.
+## Dahinter gibt es keine Hauptstraße (sie würde Fluss und Tepui queren).
+func road_limit(theta: float) -> float:
+	var dir: Vector2 = Vector2(cos(theta), sin(theta))
+	var d: float = ROAD_SCAN_FROM
+	while d < ROAD_SCAN_TO:
+		var h: float = height_at(dir.x * d, dir.y * d)
+		if h < water_level - 0.2 or h > ROAD_MAX_HEIGHT:
+			return maxf(d - ROAD_EDGE_MARGIN, ROAD_SCAN_FROM)
+		d += ROAD_SCAN_STEP
+	return ROAD_SCAN_TO
 
 
 # --- Masken ---------------------------------------------------------------------------------
