@@ -13,6 +13,14 @@ const RHO_STEP: float = 40.0
 const TILT_RANGE: float = 400.0
 ## Achsabstand und Spurweite (m) der Lkw für die Lage am Hang.
 const TRUCK_AXLES: Vector2 = Vector2(9.5, 2.2)
+## Lkw bis zu dieser Entfernung (m) vom Spieler zählen als feste Körper für die Crews
+## ([CrewSpread], Paket Q, H12).
+const BODY_RANGE: float = 300.0
+
+## Lage (x, z, Kurs) der nahen Lkw und Kolonnen-Fahrzeuge im letzten Bild (Welt) und die Strecke,
+## deren Fahrspur die Crews für ihre Standplätze freihalten (leer = keine Lkw).
+var near_bodies: PackedVector3Array = PackedVector3Array()
+var lane_route: PackedVector2Array = PackedVector2Array()
 
 var _key: String = ""
 var _route: PackedVector2Array = PackedVector2Array()
@@ -29,6 +37,8 @@ func update(v: CrewView, dt: float) -> void:
 			nt += 1
 		elif u.kind == CrewPlan.Kind.CONVOY:
 			nc += 1
+	near_bodies = PackedVector3Array()
+	lane_route = PackedVector2Array()
 	var loaded: Array[bool] = []
 	var trucks: Array[Transform3D] = _transforms(v, nt, 0.0, loaded)
 	# Die nächsten Lkw als animierte Szenen (Räder, Ladung auf dem Rückweg), der Rest als
@@ -90,13 +100,26 @@ func _transforms(v: CrewView, n: int, phase0: float, loaded: Array[bool]) -> Arr
 	# Holz-Lkw (nicht die Kolonnen) fahren zur Holzannahme, sobald das Werk eine hat.
 	var rt: PackedVector2Array = route(v, spoke) if phase0 == 0.0 else _plain_route(v, spoke)
 	var ground: Callable = v._ground_fn()
-	for i: int in n:
-		var phase: float = fposmod(phase0 + float(i) / float(n), 1.0)
-		var pose: Vector3 = CrewPlan.route_pose(rt, v._time, phase, i % 2 == 0)
+	# Paket Q (H12): Rechtsverkehr je Fahrtrichtung (vorher teilten sich Hin- und Rückweg je nach
+	# Nummer eine Spur und fuhren ineinander), Phasen ohne Spiegelpaare (keine zwei Lkw zugleich
+	# am Wendepunkt) und höchstens so viele Lkw, dass auf einer Spur [constant
+	# CrewSpacing.ROAD_GAP] Abstand bleibt.
+	var total: float = maxf(CrewRoute.route_length(rt), 1.0)
+	var count: int = CrewSpacing.road_capacity(total, n)
+	# Nur die Holz-Lkw halten ihre Spur frei (ohne Lkw bleiben die Standplätze an der Spitze).
+	if lane_route.is_empty() and count > 0 and phase0 == 0.0:
+		lane_route = rt
+	var period: float = 2.0 * total / CrewPlan.TRUCK_SPEED
+	for i: int in count:
+		var phase: float = CrewSpacing.road_phase(i, count, phase0)
+		var pose: Vector3 = CrewPlan.route_pose(rt, v._time, phase, true)
 		var w: Vector2 = Vector2(pose.x, pose.y)
 		var dd: float = w.distance_to(v._player_w)
 		if dd > CrewPlan.MACHINE_RANGE:
 			continue
+		if dd < BODY_RANGE:
+			near_bodies.append(Vector3(w.x, w.y, pose.z))
+		var returning: bool = fposmod(v._time / period + phase, 1.0) >= 0.5
 		var xf: Transform3D = Transform3D(
 			Basis(Vector3.UP, pose.z), v._local(w.x, v._ground(w), w.y)
 		)
@@ -110,7 +133,8 @@ func _transforms(v: CrewView, n: int, phase0: float, loaded: Array[bool]) -> Arr
 			k += 1
 		dists.insert(k, dd)
 		out.insert(k, xf)
-		loaded.insert(k, i % 2 != 0)
+		# Auf dem Rückweg von der Front zur Annahme beladen.
+		loaded.insert(k, returning)
 	return out
 
 

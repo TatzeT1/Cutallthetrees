@@ -308,3 +308,24 @@ func test_presets_keep_engine_audio() -> void:
 		if path.ends_with(".wav") and not path.ends_with("horn.wav"):
 			var w: AudioStreamWAV = load(path) as AudioStreamWAV
 			assert_ne(w.loop_mode, AudioStreamWAV.LOOP_DISABLED, "%s: im Import geloopt" % path)
+
+
+## Playtest-Runde 2, Paket Q (H4): Die Ego-Hand (Feierabend-Set) hält die Ego-Werkzeuge und ist
+## samt Palette in jedem Export; die übrigen Teile des Sets bleiben bis zu ihrem Einbau draußen.
+func test_presets_keep_ego_hand() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(PRESETS), OK)
+	var needed: Dictionary[String, bool] = {}
+	_with_dependencies(ToolHand.MODEL, needed)
+	assert_true(needed.has("res://assets/models/tools/hands/hand_right_build_palette.png"))
+	for section: String in cfg.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var filters: PackedStringArray = _filters(cfg, section)
+		for path: String in needed:
+			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
+		for unused: String in [
+			"res://assets/models/tools/drinks/beer_bottle_full.glb",
+			"res://assets/models/tools/smoking/cigarette.glb",
+		]:
+			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])

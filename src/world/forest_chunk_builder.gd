@@ -176,18 +176,22 @@ func stump_buffer(
 		var s: float = d.scales[i]
 		var yaw: float = d.yaws[i]
 		var p: Vector3 = d.local[i]
-		if (
-			Fleet.on_base_pad(p.x + cx, p.z + cz, 1.0)
-			or FactoryVisual.in_site(p.x + cx, p.z + cz, 1.0)
-		):
-			# Parkplatz, Flugfeld und Werksgelände sind befestigt: dort bleibt kein Stumpf.
+		var fall: Vector3 = FallWave.fall_direction(yaw)
+		# Sperrflächen (Paket Q, H7): Auf befestigten Flächen, in Gebäuden, am Fahnenmast und
+		# unter dem Windsack bleibt kein Stumpf; ein Stamm, der dorthin ragen würde, ist schon
+		# abtransportiert ([SiteKeepout]).
+		var blocked: bool = (
+			SiteKeepout.log_blocked(p.x + cx, p.z + cz, Vector2(fall.x, fall.z), s)
+			if logs
+			else SiteKeepout.stump_blocked(p.x + cx, p.z + cz, s)
+		)
+		if blocked:
 			s = 0.0
 		var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(s, s * 0.9, s))
 		if logs:
 			# Der Stamm liegt dort, wohin die Fall-Welle den Baum kippt ([method
 			# FallWave.fall_direction], Modell-+X).
-			var fall: Vector3 = FallWave.fall_direction(yaw)
-			p += fall * 4.0 * s
+			p += fall * SiteKeepout.LOG_OFFSET * s
 			basis = Basis(Vector3.UP, yaw).scaled(Vector3(s, s * 0.8, s))
 		ForestRenderer.put(buf, o, basis, p, Color.WHITE)
 		o += FLOATS_T

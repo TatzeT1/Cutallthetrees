@@ -97,6 +97,8 @@ var _ground: MeshInstance3D
 var _clipmap: TerrainClipmap
 var _water: WaterSurface
 var _grass: GrassField
+## Gischt und Nebel am Fuß der Wasserfälle (Paket Q, H5).
+var _mist: WaterfallMist
 var _built: bool = false
 
 
@@ -184,6 +186,9 @@ func build(
 	conc = p_conc if p_conc != null else default_concession()
 	pattern = ClearingPattern.shared(seed_value, conc.pattern_target())
 	terrain = Terrain.shared(seed_value)
+	# Wasserfälle und Sperrflächen vor den Worker-Threads berechnen (statische Zwischenspeicher).
+	Waterfalls.of(terrain)
+	SiteKeepout.boxes()
 	cells = make_cells(map, seed_value, conc)
 	origin = p_origin if p_origin != null else WorldOrigin.new()
 	hand = p_hand if p_hand != null else HandFelled.new()
@@ -350,6 +355,7 @@ func follow_view(eye: Vector3, far: float, height: float) -> void:
 	_clipmap.follow(eye)
 	_water.follow(eye, far, height, origin)
 	_grass.follow(eye, height, origin)
+	_mist.follow(origin)
 	_cam_wx = origin.world_x(eye)
 	_cam_wz = origin.world_z(eye)
 	streamer.follow(eye, height)
@@ -426,6 +432,10 @@ func water() -> WaterSurface:
 
 func grass() -> GrassField:
 	return _grass
+
+
+func mist() -> WaterfallMist:
+	return _mist
 
 
 ## Fern-LOD an/aus (Benchmark „ohne LOD“: alle Einzelbäume als Mittel-Modell, alle Kacheln
@@ -797,6 +807,9 @@ func _build_ground() -> void:
 	_ground_mat.set_shader_parameter("clip_half_cells", TerrainClipmap.CELLS * 0.5)
 	_ground_mat.set_shader_parameter("ground_luma", load(TerrainLook.LUMA_PATH) as Texture2D)
 	TerrainLook.apply(_ground_mat, terrain)
+	var falls: Dictionary = Waterfalls.shader_params(Waterfalls.of(terrain))
+	for key: String in falls.keys():
+		_ground_mat.set_shader_parameter(key, falls[key])
 	ground.material_override = _ground_mat
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
@@ -811,6 +824,9 @@ func _build_ground() -> void:
 	_grass = GrassField.new()
 	add_child(_grass)
 	_grass.build(terrain)
+	_mist = WaterfallMist.new()
+	add_child(_mist)
+	_mist.build(terrain, origin)
 
 
 ## Kreisscheibe mit Radius 1 in der Ebene y = 0 (Normale +Y): Mittelpunkt, dann

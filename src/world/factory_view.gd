@@ -70,6 +70,8 @@ var _docks: PackedInt32Array = []
 ## Je Rampe: Vector2(Parkplatz frei, freie Anfahrt in m) ([method FactoryVisual.dock_lane]).
 var _lanes: PackedVector2Array = []
 var _walls: PackedFloat32Array = []
+## Rampen-Lkw als Wände (Welt-x/z, Paket Q, H8: man lief in sie hinein, die Kamera steckte darin).
+var _truck_walls: PackedFloat32Array = []
 var _sign: Node3D = null
 var _sign_label: Label3D = null
 ## Animierte Szenen je Bauteil-Index und freie Szenen je Modell.
@@ -93,7 +95,9 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	_far_root = _child("Far")
 	_fx_root = _child("Effects")
 	_far_root.visible = false
-	_smoke_ramp = _ramp(Color(0.42, 0.42, 0.45, 0.85), Color(0.72, 0.72, 0.75, 0.0))
+	_smoke_ramp = _ramp(Color(0.5, 0.5, 0.53, 0.0), Color(0.86, 0.86, 0.88, 0.0))
+	_smoke_ramp.add_point(0.08, Color(0.5, 0.5, 0.53, 0.9))
+	_smoke_ramp.add_point(0.55, Color(0.72, 0.72, 0.75, 0.6))
 	_flare_ramp = _ramp(Color(1.0, 0.6, 0.15, 0.95), Color(0.9, 0.25, 0.05, 0.0))
 	for i: int in FactoryVisual.MAX_SMOKE:
 		_smoke.append(_make_smoke(i))
@@ -135,7 +139,11 @@ func sync(
 
 ## Wände ([WallBoxes], Welt-x/z) der sichtbaren Maschinen, Kraftwerke und des Zauns.
 func walls() -> PackedFloat32Array:
-	return _walls
+	if _truck_walls.is_empty():
+		return _walls
+	var out: PackedFloat32Array = _walls.duplicate()
+	out.append_array(_truck_walls)
+	return out
 
 
 ## Bauteil (ohne Bänder und Weichen) auf dem Blickstrahl (global, [param dir] normiert) bis
@@ -255,6 +263,8 @@ func _update(delta: float) -> void:
 	)
 	var dist: float = _eye.distance_to(near_pt)
 	visible = area > 0 and dist < HIDE_RANGE
+	# Rampen-Lkw auch unsichtbar weiterrechnen: Sie sind Wände (Kollision, Standortwahl).
+	_update_trucks()
 	if not visible:
 		return
 	var want_far: bool = dist > FactoryVisual.FAR_RANGE
@@ -264,7 +274,6 @@ func _update(delta: float) -> void:
 		_far_root.visible = far_mode
 		_refresh = REFRESH_S
 	_update_lots(dist)
-	_update_trucks()
 	_refresh += delta
 	if _refresh >= REFRESH_S:
 		_refresh = 0.0
@@ -287,6 +296,7 @@ func _rebuild() -> void:
 	_animated.clear()
 	_pool.clear()
 	_truck_mm = null
+	_truck_walls.clear()
 	_sign = null
 	_sign_label = null
 	var fd: DefsFactory.FactoryDef = defs.factory
@@ -537,6 +547,7 @@ func _update_trucks() -> void:
 	var mm: MultiMesh = _truck_mm.multimesh
 	var k: int = 0
 	var fd: DefsFactory.FactoryDef = defs.factory
+	_truck_walls.clear()
 	for n: int in _docks.size():
 		var i: int = _docks[n]
 		var lane: Vector2 = _lanes[n]
@@ -550,6 +561,14 @@ func _update_trucks() -> void:
 		var g: Vector2 = bay[0] + bay[1] * d
 		var w: Vector2 = FactoryVisual.to_world(g.x, g.y)
 		var yaw: float = atan2(-bay[1].x, bay[1].y)
+		WallBoxes.add(
+			_truck_walls,
+			w.x,
+			w.y,
+			FactoryVisual.TRUCK_HALF_WIDTH,
+			FactoryVisual.TRUCK_HALF_LEN,
+			yaw
+		)
 		mm.set_instance_transform(
 			k, Transform3D(Basis(Vector3.UP, yaw), Vector3(w.x, _y(w.x, w.y), w.y))
 		)
@@ -675,10 +694,11 @@ func _update_smoke() -> void:
 		var xf: Transform3D = _slot_xf[i]
 		p.position = xf * local
 		p.color_ramp = _flare_ramp if flare_on else _smoke_ramp
-		p.lifetime = 0.9 if flare_on else 5.0
-		p.initial_velocity_min = 1.0 if flare_on else 1.6
-		p.initial_velocity_max = 2.0 if flare_on else 2.6
-		p.scale_amount_max = 1.2 if flare_on else 4.5
+		p.lifetime = 0.9 if flare_on else 7.0
+		p.initial_velocity_min = 1.0 if flare_on else 1.8
+		p.initial_velocity_max = 2.0 if flare_on else 2.8
+		p.scale_amount_min = 0.8 if flare_on else 14.0
+		p.scale_amount_max = 1.2 if flare_on else 24.0
 		p.visible = true
 		p.emitting = true
 		p.speed_scale = 1.0 if running else 0.0
@@ -752,8 +772,10 @@ static func _beacon_material() -> StandardMaterial3D:
 func _make_smoke(i: int) -> CPUParticles3D:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.name = "Smoke%d" % i
-	p.amount = 18
-	p.lifetime = 5.0
+	# Paket Q (M4): größere, weiche und ausgefranste Schwaden, die beim Aufsteigen wachsen,
+	# sich drehen und auflösen (vorher kleine runde Tupfen in einer Reihe).
+	p.amount = 30
+	p.lifetime = 7.0
 	p.emitting = false
 	p.visible = false
 	p.direction = Vector3.UP
@@ -761,10 +783,20 @@ func _make_smoke(i: int) -> CPUParticles3D:
 	p.gravity = Vector3(0.6, 0.35, 0.0)
 	p.initial_velocity_min = 1.6
 	p.initial_velocity_max = 2.6
-	p.scale_amount_min = 1.5
-	p.scale_amount_max = 4.5
+	p.scale_amount_min = 14.0
+	p.scale_amount_max = 24.0
+	var grow: Curve = Curve.new()
+	grow.add_point(Vector2(0.0, 0.3))
+	grow.add_point(Vector2(1.0, 1.0))
+	p.scale_amount_curve = grow
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.angular_velocity_min = -12.0
+	p.angular_velocity_max = 12.0
+	p.damping_min = 0.1
+	p.damping_max = 0.25
 	# Beim Einschalten gleich eine ganze Säule (Screenshots, Ankunft am Werk).
-	p.preprocess = 4.0
+	p.preprocess = 6.0
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(1.0, 1.0)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
@@ -772,27 +804,12 @@ func _make_smoke(i: int) -> CPUParticles3D:
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.vertex_color_use_as_albedo = true
-	mat.albedo_texture = _puff_texture()
+	mat.albedo_texture = FireFx.puff_texture()
 	quad.material = mat
 	p.mesh = quad
 	p.color_ramp = _smoke_ramp
 	_fx_root.add_child(p)
 	return p
-
-
-## Weiche, runde Rauchflocke (radialer Verlauf, innen deckend, außen durchsichtig).
-static func _puff_texture() -> GradientTexture2D:
-	var g: Gradient = Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
-	var t: GradientTexture2D = GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	t.width = 64
-	t.height = 64
-	return t
 
 
 static func _ramp(a: Color, b: Color) -> Gradient:

@@ -123,7 +123,7 @@ func test_trucks_show_load_on_the_way_back() -> void:
 func test_base_buildings_appear_with_clearing_and_fill_log_yard() -> void:
 	var b: BaseBuildings = BaseBuildings.new()
 	add_child_autofree(b)
-	b.build(null, Vector2(80.0, 60.0))
+	b.build(null)
 	for n: String in ["SiteOffice", "Hangar", "FuelStation", "LogYard", "Watchtower", "Windsock"]:
 		assert_not_null(b.node_of(n), n)
 	b.update(10.0, 0.0)

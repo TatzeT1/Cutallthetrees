@@ -79,14 +79,16 @@ static func length(from: Vector2, path: PackedVector2Array) -> float:
 ## Standplatz im Abstand [param dist] um den Stamm [param tree]: befahrbar
 ## ([param passable]), mit Abstand zu belegten Kreisen [param occupied] (x, z, Radius) von
 ## mindestens deren Radius plus [param clearance], und am nächsten an [param prefer].
-## Vector2(INF, INF), wenn es keinen gibt.
+## [param fits] (`func(stand: Vector2) -> bool`, optional; Paket Q, H12): zusätzliche Prüfung
+## des ganzen Grundrisses ([method CrewSpacing.fits]). Vector2(INF, INF), wenn es keinen gibt.
 static func stand_point(
 	tree: Vector2,
 	dist: float,
 	prefer: Vector2,
 	passable: Callable,
 	occupied: PackedVector3Array,
-	clearance: float
+	clearance: float,
+	fits: Callable = Callable()
 ) -> Vector2:
 	var best: Vector2 = Vector2(INF, INF)
 	var best_d: float = INF
@@ -102,6 +104,8 @@ static func stand_point(
 			if c.distance_to(Vector2(o.x, o.y)) < o.z + clearance:
 				free = false
 				break
+		if free and fits.is_valid():
+			free = fits.call(c) as bool
 		if free:
 			best = c
 			best_d = score

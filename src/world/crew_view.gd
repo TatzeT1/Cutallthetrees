@@ -142,6 +142,8 @@ class Member:
 	## Geometrie der Figur (Schatten nur in der Nähe) und aktueller Schatten-Zustand.
 	var geoms: Array[GeometryInstance3D] = []
 	var shadow: bool = true
+	## Wartezeit (s) in der Kolonne ([CrewSpread]).
+	var wait: float = 0.0
 
 
 ## Ein beanspruchter Baum, den die Crew selbst zeichnet.
@@ -206,6 +208,7 @@ func update_plan(state: GameState, rate: float, p_rho: float, resistance: String
 		_respawn = false
 		for m: Member in _members.values():
 			m.task.pos = _spawn_point(m.unit)
+		CrewSpread.spread_spawn(self)
 	if streamer != null:
 		var burn: Array[Vector2] = []
 		for u: CrewPlan.Unit in units:
@@ -364,6 +367,8 @@ func _tick(dt: float) -> void:
 	_read_view()
 	var claims: int = 0
 	var skeletal: Array[Member] = []
+	# Paket Q (H12): Kolonnen-Tempo vor dem Schritt, Überlappungen danach auflösen.
+	CrewSpread.before_step(self, dt)
 	for id: int in _order:
 		var m: Member = _members[id]
 		# Abstand zur Kamera in 3D (aus der Luft zählt die Höhe mit).
@@ -372,6 +377,7 @@ func _tick(dt: float) -> void:
 		if CrewPlan.is_skeletal(m.unit.kind):
 			skeletal.append(m)
 		claims += _step_member(m, dt, f, claims < CLAIMS_PER_FRAME)
+	CrewSpread.after_step(self)
 	_budget(skeletal, dt)
 	CrewPlace.machines(self, dt)
 	_road.update(self, dt)
@@ -418,6 +424,9 @@ func _step_member(m: Member, dt: float, f: float, may_claim: bool) -> int:
 	if task.state == CrewTask.State.WALK and m.obstacle_age > OBSTACLE_REFRESH:
 		m.obstacle_age = 0.0
 		m.obstacles = _obstacles_at(task.pos, m.unit.kind)
+		if not CrewSpacing.SHAPES.has(m.unit.kind) and m.unit.kind != CrewPlan.Kind.DRONE:
+			# Menschen gehen um Fahrzeuge und Schreitroboter herum (Paket Q, H12).
+			m.obstacles.append_array(CrewSpread.vehicle_obstacles(self, task.pos, OBSTACLE_RADIUS))
 	task.step(dt, due, gone, blocked, m.obstacles)
 	if gone and m.held != null:
 		_release(m, false)
@@ -455,8 +464,16 @@ func _claim(m: Member, f: float) -> void:
 	if m.unit.kind != CrewPlan.Kind.DRONE:
 		var prof: CrewNav.Profile = CrewNav.profile_for(m.unit.kind)
 		var ok: Callable = nav.checker(prof)
+		# Ganzer Grundriss frei von den anderen und der Lkw-Spur (Paket Q, H12).
+		var occ: PackedVector3Array = CrewSpread.occupied(self, m)
 		stand = CrewRoute.stand_point(
-			tree, m.task.params.stand_dist, m.task.pos, ok, _occupied(m), _radius(m.unit.kind)
+			tree,
+			m.task.params.stand_dist,
+			m.task.pos,
+			ok,
+			occ,
+			0.0,
+			CrewSpread.fits(self, m, tree, occ)
 		)
 		if stand.x != INF:
 			path = CrewRoute.find(m.task.pos, stand, ok)
@@ -481,39 +498,6 @@ func _expire_skips() -> void:
 		if _skip[key] <= _time:
 			_skip.erase(key)
 			_taken.erase(key)
-
-
-## Platzbedarf (m, Radius) einer Einheit der Art [param kind] am Standplatz.
-static func _radius(kind: CrewPlan.Kind) -> float:
-	match kind:
-		CrewPlan.Kind.HARVESTER:
-			return 3.2
-		CrewPlan.Kind.BULLDOZER:
-			return 2.6
-		CrewPlan.Kind.MECH:
-			return 2.2
-	return 0.45
-
-
-## Belegte Kreise (x, z, Radius) der anderen Einheiten: Standplatz, wenn sie einen Baum haben,
-## sonst ihre Lage.
-func _occupied(me: Member) -> PackedVector3Array:
-	var out: PackedVector3Array = PackedVector3Array()
-	for m: Member in _members.values():
-		if m == me or m.unit.kind == CrewPlan.Kind.DRONE:
-			continue
-		var at: Vector2 = m.task.stand if m.task.has_target else m.task.pos
-		out.append(Vector3(at.x, at.y, _radius(m.unit.kind)))
-		if m.unit.kind == CrewPlan.Kind.HARVESTER and m.task.has_target:
-			# Der Rückezug fährt links hinter dem Harvester mit.
-			var fwd: Vector2 = (m.task.target_pos - at).normalized()
-			var fw: Vector2 = (
-				at
-				+ Vector2(-fwd.y, fwd.x) * CrewMachines.FORWARDER_OFFSET.x
-				- fwd * CrewMachines.FORWARDER_OFFSET.z
-			)
-			out.append(Vector3(fw.x, fw.y, 2.6))
-	return out
 
 
 ## Weg einer folgenden Einheit (Einweiser, Träger, Anzugträger) zu [param stand].
@@ -803,6 +787,7 @@ func _refresh_sites() -> void:
 	_update_walls()
 	# Stellen, die weit gesprungen sind: Ihre Crew wird versetzt statt quer durch die Welt zu
 	# fahren (Playtest-Runde 2, A2).
+	var jumped: bool = false
 	for m: Member in _members.values():
 		if sites.is_empty() or _respawn:
 			break
@@ -811,6 +796,9 @@ func _refresh_sites() -> void:
 			_release(m, true)
 			m.task.drop()
 			m.task.pos = _spawn_point(m.unit)
+			jumped = true
+	if jumped:
+		CrewSpread.spread_spawn(self)
 
 
 ## Wände um die Einsatzstellen und das Werk (Welt-x/z) für die Wegsuche.
@@ -829,6 +817,7 @@ func _update_walls() -> void:
 func _apply_units(p_units: Array[CrewPlan.Unit]) -> void:
 	units = p_units
 	var want: Dictionary[int, CrewPlan.Unit] = {}
+	var spawned: bool = false
 	for u: CrewPlan.Unit in p_units:
 		want[u.id()] = u
 	for id: int in _members.keys():
@@ -843,6 +832,7 @@ func _apply_units(p_units: Array[CrewPlan.Unit]) -> void:
 			_members[id].unit.site = want[id].site
 			continue
 		_members[id] = _new_member(want[id])
+		spawned = true
 	_order = _members.keys()
 	# Wer zuerst Bäume beansprucht: Maschinen höherer Stufen vor Handarbeit (kompakte Welt:
 	# an der kurzen Front reichen die Randbäume nicht für alle), sonst nach Nummer.
@@ -852,6 +842,8 @@ func _apply_units(p_units: Array[CrewPlan.Unit]) -> void:
 			var bb: int = CrewPlan.KINDS[_members[b].unit.kind]["band"] as int
 			return ba > bb if ba != bb else a < b
 	)
+	if spawned:
+		CrewSpread.spread_spawn(self)
 
 
 func _new_member(u: CrewPlan.Unit) -> Member:

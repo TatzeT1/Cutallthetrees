@@ -128,6 +128,8 @@ render_mode specular_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
 #include "res://src/world/shaders/chase_cut.gdshaderinc"
 varying vec3 v_tint;
+// Stammfuß der eigenen Bäume (Paket Q, M3): 1 am Boden, 0 ab ~2,6 m (Weltmaß).
+varying float v_base;
 // Bezugsfarbe der Paletten-Tönung (M5.5b): tönbare Texel werden mit Instanzfarbe / tint_ref
 // multipliziert; Paket-Modelle (weiß gebackenes Laub) behalten 1.
 uniform vec3 tint_ref = vec3(1.0);
@@ -170,6 +172,11 @@ void vertex() {
 	// Paletten-Tönung nur halb so stark: die Palette trägt schon drei Grüntöne.
 	inst = tint_ref == vec3(1.0) ? inst : mix(vec3(1.0), inst, TINT_STRENGTH);
 	v_tint = mix(vec3(1.0), inst, COLOR.a);
+	// Brettwurzeln (Paket Q, M3): Die flachen Wurzelanläufe der eigenen Bäume lagen meist auf
+	// der Schattenseite und wirkten als fast schwarze Keile. Am Stammfuß hellt die Rinde auf und
+	// leuchtet etwas aus sich heraus (nur Holz, nur Modelle mit Paletten-Tönung).
+	float wy = VERTEX.y * length(MODEL_MATRIX[1].xyz);
+	v_base = tint_ref == vec3(1.0) ? 0.0 : (1.0 - smoothstep(0.2, 2.6, wy)) * (1.0 - COLOR.a);
 	float fp = fall_progress(INSTANCE_CUSTOM.a);
 	v_fall = fp;
 	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
@@ -188,7 +195,10 @@ void fragment() {
 		discard;
 	}
 #endif
-	ALBEDO = to_linear(fall_color(COLOR.rgb * v_tint));
+	vec3 base_col = COLOR.rgb * v_tint;
+	base_col = mix(base_col, min(base_col * 1.35 + vec3(0.04, 0.03, 0.02), vec3(1.0)), v_base * 0.7);
+	ALBEDO = to_linear(fall_color(base_col));
+	EMISSION = ALBEDO * 0.22 * v_base;
 	ROUGHNESS = 0.92;
 }
 """
@@ -763,7 +773,7 @@ static func _baked(
 			for uv: Vector2 in uvs:
 				var c: Color = sample_palette(tex_img, uv) * col
 				c.a = 1.0 if by_palette and is_leaf_color(c) else col.a
-				colors.append(c)
+				colors.append(_demossed(c, r))
 		else:
 			for _i: int in pv.size():
 				colors.append(col)
@@ -783,6 +793,23 @@ static func _baked(
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mesh.surface_set_material(0, baked_material(r.sway, r.height_m, wave, tint_ref))
 	return mesh
+
+
+## Moos-Texel ([member AssetMap.Role.demoss]) umfärben, übrige zur selben Farbe (ohne
+## `demoss`: zu Weiß) ziehen ([member AssetMap.Role.lift]); die Helligkeit des Moos-Texels
+## bleibt als Abstufung erhalten.
+static func _demossed(c: Color, r: AssetMap.Role) -> Color:
+	var out: Color = c
+	if r.demoss.a > 0.0 and is_leaf_color(c):
+		var shade: float = clampf(c.get_luminance() / 0.45, 0.75, 1.15)
+		out = Color(r.demoss.r * shade, r.demoss.g * shade, r.demoss.b * shade, c.a)
+	elif r.lift > 0.0:
+		var target: Color = Color.WHITE
+		if r.demoss.a > 0.0:
+			target = Color(r.demoss.r, r.demoss.g, r.demoss.b)
+		out = Color(c.r, c.g, c.b).lerp(target, r.lift)
+		out.a = c.a
+	return out
 
 
 ## Bild der Albedo-Textur eines Materials (dekomprimiert, zwischengespeichert); null ohne

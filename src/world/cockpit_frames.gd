@@ -324,7 +324,8 @@ static func _cargo() -> Node3D:
 		m.bevel_box(
 			Vector3((hx - 0.12) * sx, 0.18, edge + 2.0), Vector3(0.05, 0.05, 3.8), 0.015, AMBER
 		)
-	m.bevel_box(Vector3(0.0, 0.26, edge + 2.0), Vector3(hx * 2.0, 0.07, 4.0), 0.02, NAVY_DARK)
+	# Decke hell (Creme), damit der Laderaum nicht als schwarzes Loch wirkt.
+	m.bevel_box(Vector3(0.0, 0.26, edge + 2.0), Vector3(hx * 2.0, 0.07, 4.0), 0.02, CREAM)
 	m.bevel_box(Vector3(0.0, 0.2, edge), Vector3(hx * 2.0 + 0.12, 0.14, 0.14), 0.05, NAVY)
 	m.bevel_box(Vector3(0.0, -1.68, edge + 2.0), Vector3(hx * 2.0, 0.07, 4.0), 0.02, NAVY_DARK)
 	# Rampenkante: Winkel abwechselnd Creme und Koralle.
@@ -604,7 +605,7 @@ static func _part(
 		push_warning("CockpitFrames: Rolle fehlt: %s" % role_name)
 		return null
 	var mi: MeshInstance3D = _add(parent, mesh, role_name)
-	mi.material_override = ToonMesh.material_bright() if bright else ToonMesh.material()
+	mi.material_override = ToonMesh.material_bright() if bright else ToonMesh.material_cockpit()
 	mi.position = pos
 	mi.rotation = Vector3(deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z))
 	mi.scale = Vector3.ONE * scale_factor
@@ -649,6 +650,8 @@ static func _add(parent: Node3D, mesh: Mesh, node_name: String) -> MeshInstance3
 	var inst: MeshInstance3D = MeshInstance3D.new()
 	inst.name = node_name
 	inst.mesh = mesh
+	# Innenräume mit Grundhelligkeit (Paket Q, H9: Laderaum und Stationsfenster waren schwarz).
+	inst.material_override = ToonMesh.material_cockpit()
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(inst)
 	return inst

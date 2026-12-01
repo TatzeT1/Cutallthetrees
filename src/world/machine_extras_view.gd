@@ -27,6 +27,47 @@ const RHO_EPS: float = 0.03
 const FLOATS: int = 20
 ## Ab so viel Kamerabewegung (m) werden Lage und Krümmung neu gesetzt.
 const CAMERA_STEP: float = 60.0
+## Strahl-Shader: Kern, weicher Rand (Normale aus der Lage im Zylinder, glatt statt facettiert),
+## laufende Energiebänder (in Metern, damit kurze Drohnenstrahlen und lange Orbitallaser gleich
+## aussehen), pulsierender Glutfleck am Boden.
+const BEAM_SHADER: String = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+
+uniform vec3 beam_color : source_color = vec3(1.0, 0.16, 0.42);
+
+varying vec3 v_n;
+varying float v_disc;
+varying float v_r;
+varying float v_m;
+
+void vertex() {
+	v_n = (MODELVIEW_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
+	v_disc = COLOR.g > 0.7 ? 1.0 : 0.0;
+	v_r = length(VERTEX.xz);
+	v_m = VERTEX.y * length(MODEL_MATRIX[1].xyz);
+}
+
+void fragment() {
+	float flick = 0.88 + 0.12 * sin(TIME * 31.0);
+	if (v_disc > 0.5) {
+		float g = 1.0 - smoothstep(0.0, 2.2, v_r);
+		float ring = smoothstep(0.08, 0.0, abs(fract(v_r * 0.6 - TIME * 1.5) - 0.5) - 0.38);
+		vec3 hot = mix(beam_color, vec3(1.0, 0.86, 0.6), g) * g * 1.3;
+		ALBEDO = (hot + beam_color * ring * 0.25 * g) * flick;
+	} else {
+		float rim = abs(dot(normalize(v_n), VIEW));
+		float core = smoothstep(0.82, 0.98, rim);
+		float glow = pow(rim, 1.6);
+		float band = smoothstep(0.35, 0.5, abs(fract(v_m / 9.0 - TIME * 2.5) - 0.5));
+		vec3 body = beam_color * glow * (0.85 + 0.35 * band);
+		ALBEDO = (body + vec3(1.0, 0.8, 0.9) * core * 0.4) * flick;
+	}
+	ALPHA = 1.0;
+}
+"""
+
+static var _beam_mat: ShaderMaterial = null
 
 var kinds: Array[MachineExtras.Kind] = []
 var pattern: ClearingPattern = null
@@ -275,59 +316,30 @@ func _procedural_mesh(kind_name: String) -> ArrayMesh:
 	return _smoke_mesh
 
 
-## Rauchsäule im Cartoon-Stil (Einheitsgröße: 60 m hoch): Glut am Fuß, darüber Wolken-
-## Tupfen, die nach oben breiter und heller werden und mit dem Wind abdriften.
+## Rauchsäule (Einheitsgröße: 60 m hoch): Feuer am Fuß, darüber aufsteigende, weiche
+## Rauchschwaden, die abdriften und sich auflösen ([FireFx]; Paket Q, M4 – vorher gestapelte
+## Kugeltürme, alle gleich).
 static func smoke_mesh() -> ArrayMesh:
-	var m: ToonMesh = ToonMesh.new()
-	m.sphere(Vector3(0, 1.5, 0), 4.5, Color(1.0, 0.55, 0.22), 8, 4, Vector3(1.0, 0.45, 1.0))
-	m.sphere(Vector3(1.5, 2.5, 1.0), 3.0, Color(1.0, 0.78, 0.3), 6, 4, Vector3(1.0, 0.6, 1.0))
-	var greys: Array[Color] = [
-		Color(0.52, 0.5, 0.56),
-		Color(0.62, 0.6, 0.66),
-		Color(0.72, 0.71, 0.76),
-		Color(0.8, 0.8, 0.84),
-		Color(0.87, 0.87, 0.9),
-		Color(0.92, 0.92, 0.95),
-	]
-	for i: int in greys.size():
-		var t: float = float(i) / float(greys.size() - 1)
-		var c: Vector3 = Vector3(t * t * 14.0, 6.0 + t * 50.0, t * 4.0)
-		var rad: float = 4.0 + t * 9.0
-		m.sphere(c, rad, greys[i], 10, 6, Vector3(1.0, 0.82, 1.0))
-		m.sphere(c + Vector3(rad * 0.6, -rad * 0.2, rad * 0.3), rad * 0.62, greys[i], 8, 5)
-		m.sphere(c + Vector3(-rad * 0.5, -rad * 0.25, -rad * 0.4), rad * 0.55, greys[i], 8, 5)
-	var mesh: ArrayMesh = m.commit()
-	mesh.surface_set_material(0, AssetMeshes.baked_material())
-	_clear_tint(mesh)
-	return mesh
+	return FireFx.smoke_mesh()
 
 
 ## Laserstrahl (Einheitszylinder: Durchmesser 1, Länge 1 nach oben) mit Glutfleck am Boden;
-## unbeleuchtet, damit er leuchtet.
+## leuchtet additiv mit weißem Kern, weichem Rand und laufenden Energiebändern (Paket Q, M4:
+## vorher eine flache pinke Röhre).
 static func laser_mesh() -> ArrayMesh:
 	var m: ToonMesh = ToonMesh.new()
 	m.tube(Vector3.ZERO, Vector3(0, 1, 0), 0.5, 0.5, 12, Color(1.0, 0.36, 0.5), false)
 	m.tube(Vector3(0, -0.00001, 0), Vector3(0, 0.0001, 0), 2.2, 1.6, 16, Color(1.0, 0.82, 0.5))
 	var mesh: ArrayMesh = m.commit()
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh.surface_set_material(0, mat)
+	mesh.surface_set_material(0, beam_material())
 	return mesh
 
 
-## Vertex-Alpha auf 0: Die Fläche nimmt im Baked-Shader keine Instanzfarbe an.
-static func _clear_tint(mesh: ArrayMesh) -> void:
-	var arrays: Array = mesh.surface_get_arrays(0)
-	var cols: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	for i: int in cols.size():
-		var c: Color = cols[i]
-		c.a = 0.0
-		cols[i] = c
-	arrays[Mesh.ARRAY_COLOR] = cols
-	var mat: Material = mesh.surface_get_material(0)
-	mesh.clear_surfaces()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, mat)
+## Material der Strahlen (Orbitallaser, Drohnenlaser), einmal erzeugt.
+static func beam_material() -> ShaderMaterial:
+	if _beam_mat == null:
+		var sh: Shader = Shader.new()
+		sh.code = BEAM_SHADER
+		_beam_mat = ShaderMaterial.new()
+		_beam_mat.shader = sh
+	return _beam_mat

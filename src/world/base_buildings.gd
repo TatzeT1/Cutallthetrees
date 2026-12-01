@@ -8,16 +8,9 @@ extends Node3D
 ## relativ zum Basislager-Ursprung (0, 0); [FleetView] verschiebt den Wurzelknoten.
 
 const DIR: String = "res://assets/models/buildings/"
-## Name, Modell, Welt-x, Welt-z, Drehung (Grad), Animation beim Erscheinen ("" = keine).
-const LAYOUT: Array[Array] = [
-	["SiteOffice", "site_office", -6.0, -14.0, 0.0, ""],
-	["FuelStation", "fuel_station", 4.0, 20.0, 90.0, ""],
-	["Watchtower", "watchtower", 14.0, -26.0, 20.0, ""],
-	["LogYard", "log_yard", 24.0, 34.0, 0.0, ""],
-	["Hangar", "garage_hangar", -40.0, -24.0, 180.0, "DoorOpen"],
-	["Helipad0", "helipad", -66.0, 4.0, 0.0, ""],
-	["Helipad1", "helipad", -96.0, 4.0, 0.0, ""],
-]
+## Aufstellung (Name, Modell, Welt-x, Welt-z, Drehung, Animation, Grundriss) steht seit
+## Paket Q (H7) im Core: [constant SiteKeepout.BUILDINGS], damit Stümpfe, Stämme und Steine
+## dieselben Grundrisse aussparen.
 ## Abstand (m) zwischen Gebäuderand und Waldrand, bevor das Gebäude erscheint.
 const CLEAR_MARGIN: float = 4.0
 
@@ -30,12 +23,10 @@ var _nodes: Dictionary[String, Node3D] = {}
 var _need: Dictionary[String, float] = {}
 
 
-## Lädt die Modelle; [param windsock_at]: Lage des Windsacks am Flugfeld (Welt-x/z).
-func build(p_terrain: Terrain, windsock_at: Vector2) -> void:
+## Lädt die Modelle (Lage aus [constant SiteKeepout.BUILDINGS], Windsack am Flugfeld).
+func build(p_terrain: Terrain) -> void:
 	terrain = p_terrain
-	var layout: Array[Array] = LAYOUT.duplicate()
-	layout.append(["Windsock", "windsock", windsock_at.x, windsock_at.y, 0.0, "Flutter"])
-	for e: Array in layout:
+	for e: Array in SiteKeepout.BUILDINGS:
 		var node_name: String = e[0]
 		var path: String = DIR + str(e[1]) + ".glb"
 		if not ResourceLoader.exists(path):
@@ -53,9 +44,12 @@ func build(p_terrain: Terrain, windsock_at: Vector2) -> void:
 		n.set_meta("anim", str(e[5]))
 		add_child(n)
 		_nodes[node_name] = n
-		var box: AABB = VehicleModels.visible_bounds(n)
-		var half: float = Vector2(box.size.x, box.size.z).length() * 0.5
-		_need[node_name] = Vector2(wx, wz).length() + half + CLEAR_MARGIN
+		# Grundriss aus dem Core (vorher der Hüllquader des schon versteckten Knotens, der
+		# leer blieb: Gebäude erschienen, bevor die Rodung sie ganz umschloss).
+		var fp: PackedFloat32Array = SiteKeepout.footprint(node_name)
+		_need[node_name] = (
+			Vector2(fp[0], fp[1]).length() + Vector2(fp[2], fp[3]).length() + CLEAR_MARGIN
+		)
 		for ap: Node in n.find_children("*", "AnimationPlayer", true, false):
 			for anim_name: StringName in (ap as AnimationPlayer).get_animation_list():
 				var a: Animation = (ap as AnimationPlayer).get_animation(anim_name)

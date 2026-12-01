@@ -166,7 +166,7 @@ func test_player_cannot_walk_through_wall() -> void:
 	it.move = Vector2(0.0, 1.0)  # vorwärts = −Z, auf die Wand zu
 	for _i: int in 120:
 		m.step(it, 1.0 / 60.0, PackedVector3Array(), w)
-	assert_almost_eq(m.pos.z, 1.0 + PlayerMotion.BODY_RADIUS, 1e-3, "steht vor der Wand")
+	assert_almost_eq(m.pos.z, 1.0 + PlayerMotion.WALL_RADIUS, 1e-3, "steht vor der Wand")
 	assert_almost_eq(m.vel.z, 0.0, 1e-3, "kein Schub in die Wand")
 
 
