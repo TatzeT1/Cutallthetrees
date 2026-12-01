@@ -41,6 +41,10 @@ const FX_NO_VEHICLE: String = "no_vehicle"
 const FX_GYM_ACCESS: String = "gym_access"
 const FX_PLANT_ACCESS: String = "plant_access"
 const FX_PLANT_BAG: String = "plant_bag"
+## Charakter-Skill „Automatisch aufheben“, Bestell-Hotline und Mobiler Verkaufsstand (M5.10 B3).
+const FX_AUTO_PICKUP: String = "auto_pickup"
+const FX_SHOP_HOTLINE: String = "shop_hotline"
+const FX_MOBILE_STAND: String = "mobile_stand"
 const CHAR_EFFECTS: PackedStringArray = [
 	FX_HIT_MULT,
 	FX_HIT_MULT_FOOT,
@@ -61,9 +65,20 @@ const CHAR_EFFECTS: PackedStringArray = [
 	FX_GYM_ACCESS,
 	FX_PLANT_ACCESS,
 	FX_PLANT_BAG,
+	FX_AUTO_PICKUP,
+	FX_SHOP_HOTLINE,
+	FX_MOBILE_STAND,
 ]
 const ADDITIVE: PackedStringArray = [
-	FX_CARRY_ADD, FX_LEVEL_CAP_ADD, FX_NO_VEHICLE, FX_GYM_ACCESS, FX_PLANT_ACCESS, FX_PLANT_BAG
+	FX_CARRY_ADD,
+	FX_LEVEL_CAP_ADD,
+	FX_NO_VEHICLE,
+	FX_GYM_ACCESS,
+	FX_PLANT_ACCESS,
+	FX_PLANT_BAG,
+	FX_AUTO_PICKUP,
+	FX_SHOP_HOTLINE,
+	FX_MOBILE_STAND,
 ]
 ## Shop-Kategorien (Reiter des Händlers, FORTSCHRITT 5.1).
 const CAT_TOOL: String = "tool"
@@ -89,6 +104,7 @@ const TOP_KEYS: PackedStringArray = [
 	"consumable_price_index",
 	"haulers",
 	"forestry",
+	"shop_access",
 ]
 
 
@@ -305,6 +321,29 @@ class ForestryDef:
 		return null
 
 
+## Zugang zum Laden (M5.10 B3): Tresen in der Welt, Reichweite, Aufschlag der Bestell-Hotline,
+## Reichweite des Mobilen Verkaufsstands.
+class ShopAccessDef:
+	extends RefCounted
+	## Platz des Kunden im Modell `merchant_shop` (m vor der Mitte, Godot −z).
+	const CUSTOMER_Z: float = -1.75
+
+	## Ort (Welt-x/z) und Drehung (rad, wie `rotation.y`) des Ladens.
+	var site: Vector2 = Vector2(-5.0, -1.0)
+	var yaw: float = 0.0
+	## Kundenplatz vor dem Tresen (aus Ort und Drehung, [constant CUSTOMER_Z]).
+	var counter: Vector2 = Vector2(-5.0, 0.0)
+	var radius: float = 4.5
+	var hotline_markup: float = 0.1
+	var stand_radius: float = 4.0
+	var stand_reach: float = 8.0
+
+	func set_site(p_site: Vector2, p_yaw: float) -> void:
+		site = p_site
+		yaw = p_yaw
+		counter = p_site + Vector2(sin(p_yaw), cos(p_yaw)) * CUSTOMER_Z
+
+
 ## Alle Fortschritts-Daten.
 class ProgressDef:
 	extends RefCounted
@@ -320,6 +359,7 @@ class ProgressDef:
 	var price_index: float = 1.0
 	var haulers: HaulersDef = HaulersDef.new()
 	var forestry: ForestryDef = ForestryDef.new()
+	var shop_access: ShopAccessDef = ShopAccessDef.new()
 
 	func shop_item(id: String) -> ShopItemDef:
 		for s: ShopItemDef in shop:
@@ -407,6 +447,29 @@ static func parse(d: Defs, data: Dictionary) -> void:
 		_parse_haulers(d, d._req_dict(data, "haulers", ""), pd.haulers)
 	if data.has("forestry"):
 		_parse_forestry(d, d._req_dict(data, "forestry", ""), pd.forestry)
+	if data.has("shop_access"):
+		_parse_shop_access(d, d._req_dict(data, "shop_access", ""), pd.shop_access)
+
+
+static func _parse_shop_access(d: Defs, e: Dictionary, a: ShopAccessDef) -> void:
+	var p: String = "shop_access"
+	d._check_keys(
+		e, ["site", "yaw_deg", "radius", "hotline_markup", "stand_radius", "stand_reach"], p
+	)
+	var c: Variant = e.get("site", null)
+	if typeof(c) != TYPE_ARRAY or (c as Array).size() != 2:
+		d._err(p + ".site", "[x, z] erwartet")
+	else:
+		var sx: float = (c as Array)[0] as float
+		var sz: float = (c as Array)[1] as float
+		a.set_site(Vector2(sx, sz), deg_to_rad(d._req_num(e, "yaw_deg", p)))
+	a.radius = d._req_num(e, "radius", p)
+	a.hotline_markup = d._req_num(e, "hotline_markup", p)
+	a.stand_radius = d._req_num(e, "stand_radius", p)
+	a.stand_reach = d._req_num(e, "stand_reach", p)
+	d._positive(a.radius, p + ".radius")
+	d._positive(a.stand_radius, p + ".stand_radius")
+	d._at_least(a.hotline_markup, 0.0, p + ".hotline_markup")
 
 
 static func _parse_haulers(d: Defs, e: Dictionary, h: HaulersDef) -> void:

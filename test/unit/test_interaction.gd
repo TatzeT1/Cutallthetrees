@@ -1,7 +1,7 @@
 extends GutTest
 ## Playtest-Runde 2, Paket A, Teil 3: Interaktion per Blick und Taste ([Interaction]), Aufheben
 ## per E (`pile_take` mit Polter und Anzahl), Verkaufs-Vorschau, Zeitplan der sichtbaren Übergabe
-## ([SaleHandover]) und die Einstellung „Automatisch aufheben“ ([PlaySettings]).
+## ([SaleHandover]).
 
 var defs: Defs
 
@@ -317,26 +317,3 @@ func test_handover_arc() -> void:
 	var top: Vector3 = SaleHandover.arc(a, b, 0.5)
 	assert_almost_eq(top.x, 2.0, 1e-5)
 	assert_gt(top.y, 1.0 + SaleHandover.ARC_BASE, "Bogen über der höheren Endhöhe")
-
-
-# --- Einstellung ---------------------------------------------------------------------------
-
-
-func test_play_settings_roundtrip() -> void:
-	var path: String = "user://test_play_settings.cfg"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	assert_false(PlaySettings.load_from(path).auto_pickup, "Standard: aus")
-	var cfg: ConfigFile = ConfigFile.new()
-	cfg.set_value("audio", "master", 0.5)
-	cfg.set_value(PlaySettings.SECTION, PlaySettings.KEY_AUTO_PICKUP, "ja")
-	cfg.save(path)
-	assert_false(PlaySettings.load_from(path).auto_pickup, "Unsinn ergibt den Standard")
-	var p: PlaySettings = PlaySettings.new()
-	p.auto_pickup = true
-	assert_eq(p.save_to(path), OK)
-	assert_true(PlaySettings.load_from(path).auto_pickup)
-	var back: ConfigFile = ConfigFile.new()
-	back.load(path)
-	var master: float = back.get_value("audio", "master", 0.0)
-	assert_eq(master, 0.5, "andere Abschnitte bleiben")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

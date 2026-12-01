@@ -135,6 +135,8 @@ func push_for_event(e: Dictionary) -> void:
 			var rk: String = GameEvent.text(e, "key")
 			if rk != "":
 				push(rk)
+		GameEvent.UNLOCK:
+			push(GameEvent.text(e, "key"))
 		GameEvent.CHARACTER:
 			if GameEvent.text(e, "what") == "exhausted":
 				push(EXHAUSTED_TICKER_KEY)

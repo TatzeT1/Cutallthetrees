@@ -57,6 +57,8 @@ const HAND_LOGS: String = "hand_logs"
 const CHARACTER: String = "character"
 ## Titel (Konzernstufe) gestiegen: rank, key (Ticker-Meldung).
 const RANK: String = "rank"
+## Menü freigeschaltet (M5.10 B3): what ("tree"), key (Ticker-Meldung).
+const UNLOCK: String = "unlock"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -83,6 +85,7 @@ const TYPES: PackedStringArray = [
 	HAND_LOGS,
 	CHARACTER,
 	RANK,
+	UNLOCK,
 ]
 
 

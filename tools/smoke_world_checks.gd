@@ -145,6 +145,8 @@ func resistance(main: Node) -> void:
 	_check.call(
 		kind != null and first_key == kind.ticker_key, "Ticker meldet den Widerstand zuerst"
 	)
+	# Skilltree schon frei, damit dessen Konzern-Meldung die Ticker-Reihenfolge nicht stört.
+	st.progress.tree_unlocked = true
 	st.capital = 1e9
 	panel.refresh()
 	panel.pay_button().pressed.emit()

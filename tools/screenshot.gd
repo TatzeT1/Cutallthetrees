@@ -230,6 +230,7 @@ func _reset() -> void:
 	_watch = []
 	_crew_fall = -1.0
 	_hand = ""
+	_shop = ""
 
 
 func _parse_args(args: PackedStringArray) -> void:

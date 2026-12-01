@@ -43,7 +43,18 @@ class Offer:
 
 ## Alle Angebote in Reiter-Reihenfolge (Werkzeuge, Ausrüstung, Fahrzeuge, Verbrauch) für den
 ## Spieler [param p]: bei Werkzeugen nur das nächste der Leiter.
-static func offers(defs: Defs, state: GameState, p: PlayerState) -> Array[Offer]:
+static func offers(
+	defs: Defs, state: GameState, p: PlayerState, markup: float = 0.0
+) -> Array[Offer]:
+	var out: Array[Offer] = _offers(defs, state, p)
+	if markup > 0.0:
+		for o: Offer in out:
+			o.cost *= 1.0 + markup
+			o.affordable = o.unlocked and not o.owned and o.cost <= state.capital
+	return out
+
+
+static func _offers(defs: Defs, state: GameState, p: PlayerState) -> Array[Offer]:
 	var out: Array[Offer] = []
 	var next: int = state.tool_level + 1
 	if next < defs.tools.size():

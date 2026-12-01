@@ -880,11 +880,6 @@ BLD_GAS_STATION,Tankstelle,Gas station
 BLD_HOUSE,Werkswohnung,Company housing
 BLD_WATER_TOWER,Wasserturm,Water tower
 BLD_BILLBOARD,Werbetafel,Billboard
-MENU_SECTION_GAMEPLAY,Spiel,Gameplay
-MENU_AUTO_PICKUP,Automatisch aufheben,Auto pick-up
-MENU_ON,An,On
-MENU_OFF,Aus,Off
-MENU_AUTO_PICKUP_NOTE,"Aus: E hebt einen Stamm auf, Halten mehrere. An: im Vorbeigehen (bis zum Abholservice).","Off: E picks up a log, hold for several. On: collected as you walk past (until the pickup service)."
 HINT_CAP_INTRO_HOLD,Gedrückt halten spart Klicks.,Holding the button saves clicks.
 RANK_K0_NAME,Ich-AG,"Me, Inc."
 RANK_K1_NAME,Einzelunternehmen,Sole Proprietorship
@@ -1079,3 +1074,26 @@ SHOP_HELP_SELECT,Artikel wählen,select item
 SHOP_HELP_ROTATE,Vorschau drehen,rotate preview
 SHOP_HELP_CLOSE,Menü schließen,close menu
 SHOP_WIN_IN_USE,In Benutzung,In use
+TICKER_TREE_UNLOCK,Konzernmitteilung: Die Abteilung Wachstumsstrategie ist ab sofort besetzt. Rückfragen beantwortet sie selbst.,Corporate notice: The Growth Strategy department is now staffed. It will answer its own enquiries.
+HINT_TREE_LOCKED,"Wachstumsstrategie noch nicht eingerichtet. Erst Holz, dann Strategie.","Growth Strategy not yet established. Timber first, strategy second."
+HINT_TREE_UNLOCKED,Wachstumsstrategie eingerichtet. Tab öffnet sie.,Growth Strategy established. Tab opens it.
+SHOP_STAND_NAME,Mobiler Verkaufsstand,Mobile sales stand
+INTERACT_SHOP,Einkaufen: %s,Shop: %s
+INTERACT_STAND_PLACED,Verkaufsstand aufgestellt. Gilt als Betriebsstätte.,Sales stand set up. Counts as a place of business.
+INTERACT_STAND_FAIL,Standort nicht genehmigungsfähig.,Location not approvable.
+HINT_PLACE_STAND,Verkaufsstand aufstellen,Set up sales stand
+MERCHANT_HOTLINE_NOTE,Bestellung per Hotline: Lieferaufschlag %d %%.,Phone order: delivery surcharge %d%%.
+MERCHANT_NO_ACCESS,Verkauf nur am Tresen. Die Hotline ist nicht gebucht.,Over the counter only. The hotline has not been booked.
+LOG_HOTLINE_NAME,Bestell-Hotline,Order Hotline
+LOG_HOTLINE_DESC,"Bestellungen aus der Ferne, Lieferung gegen Aufschlag. Der Laden erscheint im Tab-Menü; die Warteschleife ist im Preis enthalten.","Remote orders, delivered for a surcharge. The shop appears in the Tab menu; the hold music is included in the price."
+LOG_STAND_NAME,Mobiler Verkaufsstand,Mobile Sales Stand
+LOG_STAND_DESC,"Ein Verkaufsstand, den man selbst aufstellt (Taste B). Wo er steht, gilt er als Laden. Die Genehmigung liegt sinngemäß vor.","A sales stand you set up yourself (B key). Wherever it stands counts as the shop. The permit is on file, in spirit."
+SKILL_PICKUP_NAME,Aufklaubtechnik,Scavenging Technique
+SKILL_PICKUP_DESC,Stämme werden im Vorbeigehen aufgenommen. Das Bücken gilt als Teil des Gehens.,Logs are picked up while walking past. Bending over counts as part of walking.
+SHOP_FX_AUTO_PICKUP,Aufheben im Vorbeigehen%s,Pick-up on the move%s
+SHOP_FX_SHOP_HOTLINE,Shop im Tab-Menü%s,Shop in the Tab menu%s
+SHOP_FX_MOBILE_STAND,Verkaufsstand aufstellbar%s,Sales stand placeable%s
+BODY_HEAD,Stufe %d · %s,Level %d · %s
+BODY_EXHAUSTED,Erschöpft,Exhausted
+BODY_SPRINT,Sprint −%s SP/s,Sprint −%s SP/s
+BODY_CARRY,Tragen −%s SP/s,Carrying −%s SP/s

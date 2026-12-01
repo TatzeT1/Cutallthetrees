@@ -35,6 +35,11 @@ var _crosshair: Crosshair
 var _interact: InteractPrompt
 ## Satz-Anzeige und XP-Leisten während des Trainings (M5.10 Teil B4).
 var _gym: GymPanel
+## Körper-Anzeige (Stufe, Titel, Ausdauer, Kosten) und Erschöpfungs-Rand (M5.10 B3).
+var _body: BodyHud
+var _growth_btn: Button
+var _tree_seen: bool = false
+var _tree_seen_ready: bool = false
 var _hint: KeyHint
 var _scale_bar: ScaleBar
 var _tree_button: PanelContainer
@@ -119,6 +124,10 @@ func _build() -> void:
 	chips.add_child(_price)
 	_unique(_price.value_label, "PriceValue")
 	_build_carry(top_left)
+	_body = BodyHud.new()
+	top_left.add_child(_body)
+	add_child(_body.vignette)
+	move_child(_body.vignette, 0)
 	_compass = CompassBar.new()
 	add_child(_compass)
 	_compass.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -240,6 +249,7 @@ func _build_tree_button() -> void:
 	(row.get_node("OverviewButton") as Button).pressed.connect(overview_pressed.emit)
 	var tree_btn: Button = _icon_button("GrowthButton", SkillIcons.named("growth"), "Tab", 46.0)
 	tree_btn.pressed.connect(tree_pressed.emit)
+	_growth_btn = tree_btn
 	row.add_child(tree_btn)
 	_count_badge = PanelContainer.new()
 	_count_badge.name = "CountBadge"
@@ -331,7 +341,36 @@ func refresh(instant: bool = false) -> void:
 	if instant:
 		_tree_left = 0.0
 	refresh_carry()
+	refresh_body()
+	_apply_tree_lock(session.state.progress.tree_unlocked)
 	_refresh_tree_button(fmt)
+
+
+## Körper-Anzeige aus dem Spielstand (nur zu Fuß).
+func refresh_body() -> void:
+	var s: GameSession = GameManager.session
+	var me: PlayerState = s.state.player(GameManager.local_player())
+	if me == null or me.vehicle != "" or not s.defs.progress.enabled:
+		_body.show_readout(null)
+		return
+	_body.show_readout(BodyReadout.of(s.defs, s.state, me, me.run))
+
+
+func body_hud() -> BodyHud:
+	return _body
+
+
+## Tab-Knopf und Schnellkauf erst, wenn der Skilltree freigeschaltet ist (M5.10 B3); beim
+## Freischalten kommt eine kurze Konzern-Meldung.
+func _apply_tree_lock(unlocked: bool) -> void:
+	_growth_btn.visible = unlocked
+	if not unlocked:
+		_rec_box.visible = false
+	if unlocked and not _tree_seen:
+		if _tree_seen_ready:
+			flash_hint("HINT_TREE_UNLOCKED")
+	_tree_seen = unlocked
+	_tree_seen_ready = true
 
 
 func _refresh_tree_button(fmt: NumberFormat) -> void:
@@ -343,7 +382,7 @@ func _refresh_tree_button(fmt: NumberFormat) -> void:
 	_tree_count.text = str(n)
 	_count_badge.visible = n > 0
 	var rec: String = tree.recommended(fmt)
-	_rec_box.visible = rec != ""
+	_rec_box.visible = rec != "" and _tree_seen
 	if rec == "":
 		return
 	if rec != _last_rec:
@@ -461,7 +500,13 @@ func permanent_elements() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for c: Node in get_children():
 		var ctl: Control = c as Control
-		if ctl != null and ctl.visible and ctl != _hint and ctl != _scale_bar:
+		if (
+			ctl != null
+			and ctl.visible
+			and ctl != _hint
+			and ctl != _scale_bar
+			and ctl != _body.vignette
+		):
 			out.append(ctl.name)
 	return out
 
@@ -473,6 +518,7 @@ func achievements_text() -> String:
 
 func _on_session_started(_offline: Simulation.OfflineResult) -> void:
 	_last_rec = "?"
+	_tree_seen_ready = false
 	refresh(true)
 
 

@@ -9,6 +9,8 @@ var win: ShopWindow
 func before_each() -> void:
 	GameManager.stop()
 	GameManager.start_new(false)
+	# Käufe gehen nur am Tresen des Ladens (M5.10 B3).
+	ShopAccess.to_counter(GameManager.defs, _state().host())
 	win = ShopWindow.new()
 	add_child_autofree(win)
 	win.size = Vector2(1500, 740)

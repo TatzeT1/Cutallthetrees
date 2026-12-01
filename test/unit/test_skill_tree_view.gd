@@ -192,6 +192,8 @@ func _fake_node() -> SkillTree.SkillNode:
 
 
 func test_hud_permanent_elements_and_count_up() -> void:
+	# Skilltree schon frei, damit die Meldung „eingerichtet“ den Hinweis unten nicht überlagert.
+	_state().progress.tree_unlocked = true
 	var hud: Hud = (load("res://scenes/ui/hud.tscn") as PackedScene).instantiate() as Hud
 	add_child_autofree(hud)
 	await wait_process_frames(2)

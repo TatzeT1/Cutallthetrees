@@ -13,9 +13,20 @@ extends RefCounted
 ## Spielstand-Befehl allein (die Welt baut dabei das Fahrzeug auf); es läuft weiter über die
 ## Fuhrpark-Steuerung.
 
-enum Kind { NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING, GYM_DEVICE }
+enum Kind { NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING, GYM_DEVICE, SHOP }
 enum Action {
-	NONE, FELL, BRIBE, PICKUP, CARRY_FULL, SELL, TRADER_EMPTY, LOAD_TRUCK, BOARD, INFO, GYM_USE
+	NONE,
+	FELL,
+	BRIBE,
+	PICKUP,
+	CARRY_FULL,
+	SELL,
+	TRADER_EMPTY,
+	LOAD_TRUCK,
+	BOARD,
+	INFO,
+	GYM_USE,
+	SHOP_OPEN,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -248,6 +259,13 @@ static func resolve(
 			return _vehicle(defs, state, p, t.id, out)
 		Kind.GYM_DEVICE:
 			return _gym_device(defs, state, p, t, out)
+		Kind.SHOP:
+			# Laden bzw. Mobiler Verkaufsstand: E nur in Kundennähe, sonst der Name.
+			out.name_key = t.name_key
+			var access: ShopAccess.Mode = ShopAccess.mode(defs, state, p)
+			if access == ShopAccess.Mode.COUNTER or access == ShopAccess.Mode.STAND:
+				return _with(out, Action.SHOP_OPEN, CAP_E, "INTERACT_SHOP")
+			return _with(out, Action.INFO, "", "INTERACT_NAME")
 		Kind.MACHINE, Kind.BUILDING:
 			if t.name_key == "":
 				return out

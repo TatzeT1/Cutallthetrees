@@ -29,6 +29,8 @@ var defs: Defs = null
 var stand: Node3D = null
 var trader_at: Vector2 = Vector2.ZERO
 var trader_yaw: float = 0.0
+## Laden, Händler-Figuren und Mobiler Stand (M5.10 B3, Kind dieses Knotens).
+var trade: TradeSite = null
 ## Verkäufe, seit die Ansicht steht (Tests, Screenshots).
 var sales: int = 0
 
@@ -202,6 +204,8 @@ func trader_walls() -> PackedFloat32Array:
 	var out: PackedFloat32Array = []
 	if stand != null:
 		WallBoxes.add(out, trader_at.x, trader_at.y, STAND_HALF.x, STAND_HALF.y, trader_yaw)
+	if trade != null:
+		out.append_array(trade.walls())
 	return out
 
 

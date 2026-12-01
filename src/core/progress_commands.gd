@@ -5,10 +5,9 @@ extends RefCounted
 ## Ereignisse kommen als [Typ, Nutzlast] in [param events] zurück; die Partie meldet sie danach.
 ##
 ## Prüfungen im Host: Vorgänger, Geld, Inventargrenze ([ShopCatalog]); Inventar und Stehen
-## ([Character]); Gym-Abo und freies Gerät. Der Abstand zum Tresen bzw. zum Gerät wird erst
-## mit der Händler-Bude und der Gym-Halle in der Welt geprüft (Teil B3/B4); bis dahin kauft
-## die provisorische Shop-Liste im Tab-Menü aus der Ferne. Der Verkauf der Ladung (`shop_sell`)
-## prüft den Abstand zum Händler schon jetzt (wie `hand_drop` am Händler).
+## ([Character]); Gym-Abo und freies Gerät. Käufe gehen nur am Tresen, am Mobilen Verkaufsstand
+## oder per Bestell-Hotline mit Aufschlag ([ShopAccess], M5.10 B3). Der Verkauf der Ladung
+## (`shop_sell`) prüft den Abstand zum Holzankauf (wie `hand_drop` am Händler).
 
 
 static func run(
@@ -29,8 +28,20 @@ static func run(
 			var item: String = GameCommand.arg_str(cmd, "item")
 			var qty: int = clampi(GameCommand.arg_int(cmd, "qty", 1), 1, ShopCatalog.MAX_QTY)
 			var cost: float = state.capital
-			r.reason = ShopCatalog.buy(defs, state, p, item, qty)
+			var access: ShopAccess.Mode = ShopAccess.mode(defs, state, p)
+			var markup: float = ShopAccess.markup(defs, access)
+			if access == ShopAccess.Mode.NONE:
+				r.reason = ShopAccess.NO_ACCESS
+			elif (
+				markup > 0.0
+				and ShopCatalog.price(defs, state, item) * qty * (1.0 + markup) > state.capital
+			):
+				r.reason = ShopCatalog.NO_MONEY
+			else:
+				r.reason = ShopCatalog.buy(defs, state, p, item, qty)
 			if r.reason == "":
+				# Lieferaufschlag der Bestell-Hotline (vorab geprüft: das Geld reicht).
+				state.capital -= (cost - state.capital) * markup
 				Fleet.ensure_instances(defs, state)
 				var what: String = ShopCatalog.category(defs, item) + ":" + item
 				r.data = {"what": what, "amount": qty, "cost": cost - state.capital}
@@ -42,6 +53,10 @@ static func run(
 			)
 			if r.reason == "":
 				events.append([GameEvent.HAND_LOGS, r.data.merged({"player": p.id})])
+		GameCommand.PLACE_STAND:
+			r.reason = ShopAccess.place_stand(
+				defs, state, p, GameCommand.arg_coord(cmd, "x"), GameCommand.arg_coord(cmd, "z")
+			)
 		GameCommand.CONSUME:
 			var item: String = GameCommand.arg_str(cmd, "item")
 			var standing: bool = state.sim_tick > p.move_tick + Character.MOVE_TICKS

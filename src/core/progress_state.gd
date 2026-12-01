@@ -28,6 +28,10 @@ var owned: PackedStringArray = []
 ## Spielstand-Version, aus der migriert wurde und deren Schritte noch Spieldaten brauchen
 ## (0 = nichts offen; [method GameState.sanitize] erledigt sie, [Migration7]).
 var migrated_from: int = 0
+## Skilltree im Tab-Menü freigeschaltet (sobald P1 bezahlbar war; M5.10 B3, bleibt dauerhaft).
+var tree_unlocked: bool = false
+## Mobiler Verkaufsstand in der Welt: [x, z] in cm (leer = keiner aufgestellt).
+var stand_cm: PackedInt32Array = []
 ## Erstattung der Migration (zählt nicht zum Lebensumsatz; für den Ticker, nicht gespeichert).
 var refund_now: float = 0.0
 ## Holzlogistik (Block `haul` und `piles`): Rückstand, Abholer, Hand-Polter.
@@ -77,7 +81,13 @@ func to_dict() -> Dictionary:
 		rh.append([e[0] as int, e[1] as int])
 	var out: Dictionary = {
 		"company": {"rank": rank},
-		"progress": {"owned": Array(owned), "migrated_from": migrated_from},
+		"progress":
+		{
+			"owned": Array(owned),
+			"migrated_from": migrated_from,
+			"tree_unlocked": tree_unlocked,
+			"stand": Array(stand_cm),
+		},
 		"haul": hp,
 		"piles": hand,
 		"forest": {"front_log": fl, "rot_hand": rh},
@@ -100,6 +110,18 @@ static func from_dict(d: Dictionary) -> ProgressState:
 			if id != "" and not s.owned.has(id) and s.owned.size() < 256:
 				s.owned.append(id)
 	s.migrated_from = GameState._int(pr, "migrated_from", 0)
+	s.tree_unlocked = pr.get("tree_unlocked", false) == true
+	var st: Variant = pr.get("stand", [])
+	if typeof(st) == TYPE_ARRAY and (st as Array).size() == 2:
+		var sx: Variant = _number((st as Array)[0])
+		var sz: Variant = _number((st as Array)[1])
+		if (
+			sx != null
+			and sz != null
+			and absf(sx as float) <= MAX_COORD_CM
+			and absf(sz as float) <= MAX_COORD_CM
+		):
+			s.stand_cm = PackedInt32Array([int(sx as float), int(sz as float)])
 	s.refund_now = GameState._num(pr, "refund")
 	var haul: Dictionary = _clean_haul(GameState._dict(d, "haul"))
 	haul["hand_piles"] = _clean_piles(d.get("piles", []))

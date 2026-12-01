@@ -180,6 +180,8 @@ func test_session_ticker_on_start_and_end() -> void:
 	session.sim.start_resistance(s, "court")
 	assert_eq(_change(session.refresh()), PackedStringArray(["court", ""]))
 	assert_eq(session.ticker.next_key(0), "TICKER_RES_COURT_START")
+	# Skilltree schon frei, damit dessen Konzern-Meldung die Ticker-Reihenfolge nicht stört.
+	s.progress.tree_unlocked = true
 	s.capital = 1e6
 	var r: CommandResult = session.apply(GameCommand.pay_resistance())
 	assert_true(r.ok)

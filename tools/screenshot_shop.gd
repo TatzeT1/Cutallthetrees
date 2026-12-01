@@ -1,21 +1,19 @@
 class_name ScreenshotShop
 extends RefCounted
 ## Screenshot-Zustand für das Shop-Fenster (M5.10), ausgelagert aus `tools/screenshot.gd`
-## (Dateigrenze). Argument `--shop=<reiter>[:<id>[:<gier>]]`: Tab-Menü öffnen, Händler-Fenster
-## zeigen, Reiter `tool|gear|vehicle|consumable` wählen, optional einen Artikel (sonst der erste)
-## und die Drehung der Vorschau in Grad. Die Eigendrehung steht während der Aufnahme. Kapital
-## und Fortschritt kommen aus `--capital`, `--bought`, `--tool`.
+## (Dateigrenze). Argument `--shop=<reiter>[:<id>[:<gier>]]`: das Shop-Fenster am Tresen
+## ([ShopOverlay], seit M5.10 B3) öffnen, Reiter `tool|gear|vehicle|consumable` wählen, optional
+## einen Artikel (sonst der erste) und die Drehung der Vorschau in Grad. Die Eigendrehung steht
+## während der Aufnahme. Kapital und Fortschritt kommen aus `--capital`, `--bought`, `--tool`.
 
 
 ## Öffnet das Fenster in [param inst] (Hauptszene) nach [param spec]; false bei einem Fehler.
 static func setup(inst: Node, spec: String) -> bool:
-	var view: SkillTreeView = inst.find_child("SkillTree", true, false) as SkillTreeView
-	if view == null:
-		push_error("SCREENSHOT: --shop=%s: Tab-Menü fehlt" % spec)
+	var overlay: ShopOverlay = inst.get("shop_overlay") as ShopOverlay
+	if overlay == null or not overlay.open():
+		push_error("SCREENSHOT: --shop=%s: Shop-Fenster lässt sich nicht öffnen" % spec)
 		return false
-	view.set_open(true)
-	view.set_merchant_open(true)
-	var win: ShopWindow = view.merchant()
+	var win: ShopWindow = overlay.window
 	win.set_category(spec.get_slice(":", 0))
 	var id: String = spec.get_slice(":", 1) if spec.contains(":") else ""
 	if id != "":

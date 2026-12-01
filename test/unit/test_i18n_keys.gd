@@ -10,6 +10,9 @@ const SWITCH_TOKENS: Dictionary[String, String] = {
 	Defs.EFFECT_PLANTATION_AUTO: "nachgepflanzt",
 	Defs.EFFECT_GARDENER_ACCESS: "gärtner",
 	Defs.EFFECT_HAULER_ACCESS: "träger",
+	DefsProgress.FX_AUTO_PICKUP: "aufgenommen",
+	DefsProgress.FX_SHOP_HOTLINE: "bestellungen",
+	DefsProgress.FX_MOBILE_STAND: "verkaufsstand",
 }
 ## Dynamisch zusammengesetzte Keys (Präfix + ID aus Code oder balance.json).
 const DYNAMIC_PREFIXES: PackedStringArray = [

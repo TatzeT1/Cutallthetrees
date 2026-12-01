@@ -9,11 +9,13 @@ extends Node
 ##
 ## Dazu das Handholz der Welt (vorher in [GameWorld], Dateigrenze): Polter, Trage und Pritsche
 ## aus dem Spielstand, Automatik nach jeder Körpermeldung ([method HandLogCommands.auto_command];
-## Aufheben im Vorbeigehen nur mit der Einstellung [member PlaySettings.auto_pickup]) und die
+## Aufheben im Vorbeigehen nur mit dem Skill `auto_pickup`) und die
 ## Taste G. Alle Änderungen laufen als Befehle über [method GameManager.submit].
 
 ## Kurze Meldung ohne Taste (Übersetzungs-Key), z. B. „Trage voll“.
 signal notice(key: String)
+## E am Ladentresen bzw. Mobilen Stand: das Shop-Fenster soll aufgehen (Hauptszene).
+signal shop_requested
 
 ## Abstand der Blickprüfung (s).
 const PROBE_INTERVAL: float = 0.05
@@ -22,8 +24,6 @@ const BED_BACK: float = 1.6
 const BED_UP: float = 1.3
 
 var world: GameWorld = null
-## Spiel-Einstellungen (Aufheben im Vorbeigehen); die Hauptszene lädt sie.
-var settings: PlaySettings = PlaySettings.new()
 ## Angeschauter Kandidat und Hinweis (Stand der letzten Prüfung).
 var target: Interaction.Target = Interaction.Target.new()
 var prompt: Interaction.Prompt = Interaction.Prompt.new()
@@ -97,6 +97,9 @@ func find_target() -> Interaction.Target:
 			cands.append(Interaction.Target.of(Interaction.Kind.INSPECTOR, t_ins))
 	_log_targets(from, dir, cands)
 	_trader_target(from, dir, cands)
+	var st: Interaction.Target = world.logs.trade.target_at(from, dir) if world.logs.trade else null
+	if st != null and st.distance <= Interaction.REACH_INFO:
+		cands.append(st)
 	var gt: Interaction.Target = world.gym.target_at(from, dir) if world.gym != null else null
 	if gt != null:
 		cands.append(gt)
@@ -216,6 +219,9 @@ func press() -> bool:
 		Interaction.Action.GYM_USE:
 			ok = world.gym.start(target.id)
 			probe()
+		Interaction.Action.SHOP_OPEN:
+			shop_requested.emit()
+			ok = true
 		Interaction.Action.CARRY_FULL:
 			notice.emit("INTERACT_HINT_FULL")
 		_:
@@ -305,8 +311,12 @@ func sync_logs(session: GameSession) -> void:
 		and not world.rig.is_flying()
 		and not session.is_finished()
 	):
+		var skill: bool = (
+			Character.base_mods(session.defs, session.state, me).f(DefsProgress.FX_AUTO_PICKUP)
+			> 0.0
+		)
 		var cmd: Dictionary = HandLogCommands.auto_command(
-			session.defs, session.eco, session.state, me, _drop_hold, settings.auto_pickup
+			session.defs, session.eco, session.state, me, _drop_hold, skill
 		)
 		if not cmd.is_empty():
 			GameManager.submit(cmd)
