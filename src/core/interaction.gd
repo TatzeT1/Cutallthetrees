@@ -13,8 +13,10 @@ extends RefCounted
 ## Spielstand-Befehl allein (die Welt baut dabei das Fahrzeug auf); es läuft weiter über die
 ## Fuhrpark-Steuerung.
 
-enum Kind { NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING }
-enum Action { NONE, FELL, BRIBE, PICKUP, CARRY_FULL, SELL, TRADER_EMPTY, LOAD_TRUCK, BOARD, INFO }
+enum Kind { NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING, GYM_DEVICE }
+enum Action {
+	NONE, FELL, BRIBE, PICKUP, CARRY_FULL, SELL, TRADER_EMPTY, LOAD_TRUCK, BOARD, INFO, GYM_USE
+}
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
 const CAP_LMB: String = "LMB"
@@ -28,6 +30,8 @@ const REACH_INFO: float = 9.0
 ## Ein Hand-Polter gilt für den Blick als Kugel: Mitte so hoch über dem Boden, Radius (m).
 const LOG_LIFT: float = 0.5
 const LOG_RADIUS: float = 1.3
+## Gym-Geräte (E am Gerät): so weit darf der Blick reichen (m).
+const REACH_GYM: float = 3.2
 ## Halten von E: erster Wiederholschritt nach, dann alle (s).
 const HOLD_DELAY_S: float = 0.35
 const HOLD_PERIOD_S: float = 0.2
@@ -46,6 +50,7 @@ const BUILDING_KEYS: Dictionary[String, String] = {
 	"House": "BLD_HOUSE",
 	"WaterTower": "BLD_WATER_TOWER",
 	"Billboard": "BLD_BILLBOARD",
+	"Gym": "BLD_GYM",
 }
 
 
@@ -241,6 +246,8 @@ static func resolve(
 			return _with(out, Action.SELL, CAP_E, "INTERACT_SELL")
 		Kind.VEHICLE:
 			return _vehicle(defs, state, p, t.id, out)
+		Kind.GYM_DEVICE:
+			return _gym_device(defs, state, p, t, out)
 		Kind.MACHINE, Kind.BUILDING:
 			if t.name_key == "":
 				return out
@@ -266,6 +273,8 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 			return GameCommand.hand_drop(HandLogs.WHERE_TRADER)
 		Action.LOAD_TRUCK:
 			return GameCommand.hand_drop(HandLogs.WHERE_TRUCK)
+		Action.GYM_USE:
+			return GameCommand.gym(t.id, true)
 	return {}
 
 
@@ -281,6 +290,32 @@ static func hold_command(defs: Defs, eco: Economy, state: GameState, p: PlayerSt
 	if LogCommands.nearest_pile(state.progress.piles, at, log_reach(defs)) < 0:
 		return {}
 	return GameCommand.pile_take(-1, 1)
+
+
+## Gym-Gerät: „E – Trainieren: …“, sonst der Name mit dem Grund (Abo fehlt, belegt, erschöpft).
+static func _gym_device(
+	defs: Defs, state: GameState, p: PlayerState, t: Target, out: Prompt
+) -> Prompt:
+	var g: DefsProgress.GymDef = defs.progress.gym_device(t.id)
+	if g == null:
+		return out
+	out.name_key = g.name_key
+	out.status_key = gym_status_key(defs, state, p, t.id)
+	if out.status_key != "":
+		return _with(out, Action.INFO, "", "INTERACT_STATUS")
+	return _with(out, Action.GYM_USE, CAP_E, "INTERACT_GYM")
+
+
+## Zustands-Key, warum Gerät [param device] für [param p] gerade nicht geht ("" = frei).
+static func gym_status_key(defs: Defs, state: GameState, p: PlayerState, device: String) -> String:
+	if Character.base_mods(defs, state, p).f(DefsProgress.FX_GYM_ACCESS) <= 0.0:
+		return "GYM_STATUS_NO_PASS"
+	for other: PlayerState in state.players.values():
+		if other != p and other.gym == device:
+			return "GYM_STATUS_BUSY"
+	if p.exhausted:
+		return "GYM_STATUS_TIRED"
+	return ""
 
 
 static func _vehicle(

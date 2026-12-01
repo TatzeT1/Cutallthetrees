@@ -1037,3 +1037,24 @@ HIRE_CRAWLER_DESC,"Reihe um Reihe, ohne Rückfragen.","Row after row, no follow-
 HIRE_HARVEST_NAME,Erntetrupps anheuern,Hire Harvest Crews
 HIRE_HARVEST_DESC,"Ernten, was Plantagenbewirtschaftung heißt.","Harvesting, a process also known as plantation management."
 FPS_OVERLAY,%d FPS | %.1f ms | %d Draw Calls | %s Dreiecke,%d FPS | %.1f ms | %d draw calls | %s triangles
+BLD_GYM,Betriebssport-Halle,Company Sports Hall
+INTERACT_GYM,Trainieren: %s,Train: %s
+GYM_STATUS_NO_PASS,Abo erforderlich,Pass required
+GYM_STATUS_BUSY,Belegt,In use
+GYM_STATUS_TIRED,Regeneration läuft,Recovery in progress
+GYM_STAT_STR,Kraft,Strength
+GYM_STAT_STA,Ausdauer,Endurance
+GYM_STAT_SPD,Tempo,Speed
+GYM_PANEL_SET,Satz %d,Set %d
+GYM_PANEL_SET_TIME,%d / %d s,%d / %d s
+GYM_PANEL_LEVEL,Stufe %d,Level %d
+GYM_PANEL_LEAVE,Beenden,Finish
+GYM_PANEL_SP,Kondition,Stamina
+GYM_NOTICE_NO_PASS,Ohne Gym-Abo kein Betriebssport. Erhältlich im Konzernladen.,"No pass, no pull-ups. Available at the company store."
+GYM_NOTICE_BUSY,Gerät belegt. Bitte Wartenummer ziehen.,Station occupied. Please take a number.
+GYM_NOTICE_TIRED,Erschöpft. Regeneration ist keine Freizeit.,Exhausted. Recovery is not leisure time.
+GYM_NOTICE_DONE,Einheit beendet. Nicht abrechenbar.,Session over. Non-billable.
+GYM_VENDING_NAME,Getränkeautomat,Vending Machine
+GYM_VENDING_STATUS,Sortiment: eine Sorte,Selection: one flavour
+GYM_ASHTRAY_NAME,Aschenbecher,Ashtray
+GYM_ASHTRAY_STATUS,Betriebliche Konzentrationszone,Designated focus area

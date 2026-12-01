@@ -33,6 +33,8 @@ var _stump: StumpBar
 var _crosshair: Crosshair
 ## Tasten-Hinweis neben dem Fadenkreuz (Playtest-Runde 2, Paket A).
 var _interact: InteractPrompt
+## Satz-Anzeige und XP-Leisten während des Trainings (M5.10 Teil B4).
+var _gym: GymPanel
 var _hint: KeyHint
 var _scale_bar: ScaleBar
 var _tree_button: PanelContainer
@@ -87,6 +89,8 @@ func _build() -> void:
 	_interact = InteractPrompt.new()
 	_interact.money_format = func(v: float) -> String: return GameManager.number_format.money(v)
 	add_child(_interact)
+	_gym = GymPanel.new()
+	add_child(_gym)
 	var fmt_money: Callable = func(v: float) -> String: return GameManager.number_format.money(v)
 	var top_left: VBoxContainer = VBoxContainer.new()
 	top_left.name = "CapitalBadge"
@@ -385,6 +389,11 @@ func set_context(h: HudModel.Hint) -> void:
 func set_interaction(p: Interaction.Prompt) -> void:
 	_interact.set_prompt(p)
 	_crosshair.interact_active = p != null and p.uses_e()
+
+
+## Anzeige des Gym-Trainings (Tests, Smoke-Test).
+func gym_panel() -> GymPanel:
+	return _gym
 
 
 ## Text des Hinweises neben dem Fadenkreuz (Tests, Smoke-Test; leer = keiner).

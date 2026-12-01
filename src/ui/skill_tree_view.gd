@@ -816,7 +816,7 @@ static func path_icon(path: String) -> String:
 		SkillTree.PATH_FORESTRY:
 			return "path_choice"
 		SkillTree.PATH_CHARACTER:
-			return "path_tools"
+			return "path_character"
 	return "path_factory"
 
 

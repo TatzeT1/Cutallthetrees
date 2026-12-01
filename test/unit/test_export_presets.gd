@@ -188,11 +188,15 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		_with_dependencies(m, needed)
 	# Playtest-Runde 2, Paket W: alle begehbaren Gebäude des Interior-Kits samt Fern-Stufe.
 	var lay: InteriorLayout = InteriorLayout.shared()
-	assert_eq(lay.models.size(), 12, "Interior-Kit geladen")
+	assert_eq(lay.models.size(), 13, "Interior-Kit und Gym-Halle geladen")
 	for key: String in lay.models:
 		var im: InteriorLayout.Model = lay.models[key]
-		_with_dependencies(Settlement.INTERIOR_DIR + im.file, needed)
-		_with_dependencies(Settlement.INTERIOR_DIR + im.far_file, needed)
+		var dir: String = im.dir if im.dir != "" else Settlement.INTERIOR_DIR
+		_with_dependencies(dir + im.file, needed)
+		_with_dependencies(dir + im.far_file, needed)
+	# M5.10 Teil B4: die sechs Gym-Geräte.
+	for key: String in GymLayout.shared().by_model:
+		_with_dependencies(GymLayout.DIR + key + ".glb", needed)
 	# Paket W2: das Wasserfall-Set am Nebenfluss (Kante, Fälle, Becken, Klippen, Lianen, Steine).
 	var trib: Tributary = Terrain.shared(ForestRenderer.LAYOUT_SEED).trib
 	var kit_models: Dictionary[String, bool] = {}
@@ -209,6 +213,7 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
 		var include: String = str(cfg.get_value(section, "include_filter", ""))
 		assert_true(include.contains(InteriorLayout.MANIFEST.trim_prefix("res://")), "Manifest")
+		assert_true(include.contains(GymLayout.MANIFEST.trim_prefix("res://")), "Gym-Manifest")
 		for unused: String in [
 			"res://assets/models/town/road_curve_8m.glb",
 			# Paket W: die geschlossenen Originale sind durch das Interior-Kit ersetzt.

@@ -64,6 +64,8 @@ class Model:
 	var box_max: Vector2 = Vector2.ZERO
 	var file: String = ""
 	var far_file: String = ""
+	## Ordner der Dateien ("" = Interior-Kit; die Gym-Halle liegt in `assets/models/gym/`).
+	var dir: String = ""
 
 
 ## Gemeinsame Instanz aus [constant MANIFEST] (einmal geladen).
@@ -82,6 +84,8 @@ static func shared() -> InteriorLayout:
 			push_error("InteriorLayout: %s ist kein gültiges JSON-Objekt" % MANIFEST)
 		if _shared.models.is_empty():
 			push_error("InteriorLayout: %s enthält keine Modelle" % MANIFEST)
+		# Die Gym-Halle (M5.10 Teil B4) hat ein eigenes Manifest.
+		GymLayout.register(_shared)
 	return _shared
 
 
@@ -106,6 +110,7 @@ func _model(model_name: String, m: Dictionary) -> Model:
 	out.name = model_name
 	out.file = str(m.get("file", ""))
 	out.far_file = str(m.get("far_glb", ""))
+	out.dir = str(m.get("dir", ""))
 	out.floor_y = _f(m.get("floor_z", 0.0))
 	out.ceiling_y = _f(m.get("ceiling_z", 0.0))
 	for c: Variant in m.get("col", []) as Array:

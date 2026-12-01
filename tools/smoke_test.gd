@@ -87,6 +87,7 @@ func _run() -> void:
 	await _checks().resistance(_main)
 	await _step_free_world()
 	await SmokeFleet.new(self).run()
+	await SmokeGym.new(self).run()
 	await _step_full_run()
 	_step_audio_summary()
 
