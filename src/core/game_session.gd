@@ -47,12 +47,19 @@ const INSPECTOR_DISTANCE: float = Simulation.INSPECTOR_DISTANCE
 const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
 ## Ticker der Forstwirtschaft (kompakte Welt, M5.5b Teil 3): Nachwuchs, Folge-, letzte Rotation.
 const FORESTRY_TICKER: String = "TICKER_FORESTRY_%d"
+## Ticker nach der Migration v6 -> v7 („Restrukturierung: Klick-Prämien ausbezahlt.“).
+const MIGRATION_TICKER_KEY: String = "TICKER_MIGRATION_V7"
+## Grund: Fahrzeug nach dem Flachmann gesperrt.
+const CHAR_NO_VEHICLE: String = "no_vehicle"
+## SP für den bestechenden Spieler (`docs/FORTSCHRITT.md` 8.3).
+const BRIBE_SP: float = 50.0
 
 var defs: Defs
 var sim: Simulation
 var eco: Economy
 var state: GameState
-## Shop-Modell auf demselben Spielstand (Produzenten, Upgrades, Entweder-oder).
+## Shop-Modell auf demselben Spielstand (Produzenten, Upgrades, Veredelung; der Händler ist
+## [ShopCatalog]).
 var shop: ShopModel
 ## Wachstumsstrategie (Skill-Tree, M5.5 Teil 5): Knoten und Käufe über [member shop].
 var tree: SkillTree
@@ -165,6 +172,8 @@ static func start(
 	if loaded != null:
 		s.offline = s.sim.apply_offline(st, now_unix)
 		QuarterlyReport.exclude_offline(st, s.offline.felled, s.offline.earned)
+		if s.offline.seconds_counted > 0.0:
+			s.rest_characters()
 		s._service_logs(s.offline.seconds_counted > 0.0)
 		# Offline wird kurz vor dem Ende angehalten, ein Ende durch Offline gibt es nicht;
 		# ein geladener, schon beendeter Stand bleibt beendet.
@@ -175,6 +184,10 @@ static func start(
 			s.ticker.push(p_defs.tools[0].ticker_key)
 		if is_finite(now_unix):
 			st.last_saved_unix = now_unix
+	# Migration v6 -> v7 (M5.8): Klick-Prämien wurden erstattet.
+	if st.progress.refund_now > 0.0:
+		st.progress.refund_now = 0.0
+		s.ticker.push(MIGRATION_TICKER_KEY)
 	# Bestandsschutz (Migration v5 -> v6): Musterwerke wurden beim Laden übergeben.
 	if st.factory.granted_now:
 		st.factory.granted_now = false
@@ -224,12 +237,14 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 	if r.ticks > 0:
 		_tick_acc = maxf(_tick_acc - r.ticks * Simulation.TICK_DT, 0.0)
 		r.felled = sim.tick(state, r.ticks * Simulation.TICK_DT)
+		_tick_characters(r.ticks)
 		state.sim_tick += r.ticks
 	if gap > MAX_CATCHUP_S:
 		r.offline = sim.integrate_offline(state, gap - MAX_CATCHUP_S)
 		QuarterlyReport.exclude_offline(state, r.offline.felled, r.offline.earned)
 		r.offline.seconds_away = gap
 		offline = r.offline
+		rest_characters()
 		resumed = true
 		# Nach der Abrechnung gleich speichern, damit die Pause nicht doppelt zählt.
 		r.autosave_due = true
@@ -304,6 +319,8 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 		GameCommand.BRIBE:
 			r.ok = bribe_inspector()
 			if r.ok:
+				# „Gesprächsbereitschaft wirkt belebend.“ (FORTSCHRITT 8.3)
+				Character.add_sp(defs, p, Character.mods(defs, state, p), BRIBE_SP)
 				state.inspector_player = ""
 				_emit(GameEvent.RESOLVED, {"player": p.id, "what": "inspector", "kind": ""})
 		GameCommand.PAY_RESISTANCE:
@@ -343,6 +360,11 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				)
 		GameCommand.DEBUG:
 			_cmd_debug(cmd, r)
+		GameCommand.SHOP_BUY, GameCommand.SHOP_SELL, GameCommand.CONSUME, GameCommand.GYM:
+			var out: Array[Array] = []
+			ProgressCommands.run(self, type, cmd, p, r, out)
+			for ev: Array in out:
+				_emit(ev[0] as String, ev[1] as Dictionary)
 		GameCommand.HAND_PICKUP, GameCommand.HAND_DROP:
 			if not is_finished():  # Nach dem Ende kein Verkauf mehr (Endstatistik, Digest).
 				r.reason = HandLogCommands.run(defs, eco, concession(), state, type, cmd, p, r.data)
@@ -367,7 +389,12 @@ func _cmd_strike(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 
 func _cmd_click(p: PlayerState, r: CommandResult) -> void:
 	var capital_before: float = state.capital
-	var trees: float = click()
+	if is_finished():
+		return
+	var cm: Character.Mods = Character.mods(defs, state, p)
+	var trees: float = eco.click(state, null, true, Character.hit_mult(defs, p, cm), hit_h(p))
+	if trees > 0.0 and Character.on_strike(defs, state, p, cm) & Character.EXHAUSTED_NOW:
+		_emit(GameEvent.CHARACTER, {"player": p.id, "what": "exhausted", "item": ""})
 	if trees <= 0.0:
 		return
 	r.ok = true
@@ -396,8 +423,14 @@ func _cmd_buy(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 
 
 func _cmd_body(cmd: Dictionary, p: PlayerState) -> void:
-	p.x = GameCommand.arg_coord(cmd, "x")
-	p.z = GameCommand.arg_coord(cmd, "z")
+	var nx: float = GameCommand.arg_coord(cmd, "x")
+	var nz: float = GameCommand.arg_coord(cmd, "z")
+	if cmd["type"] == GameCommand.BODY and defs.progress.enabled:
+		var dist: float = Vector2(nx - p.x, nz - p.z).length()
+		var cm: Character.Mods = Character.mods(defs, state, p)
+		Character.on_move(defs, p, cm, dist, GameCommand.arg_bool(cmd, "run"), state.sim_tick)
+	p.x = nx
+	p.z = nz
 	p.yaw = GameCommand.arg_angle(cmd, "yaw")
 	var v: VehicleInstance = state.vehicle(p.vehicle)
 	if v != null and GameCommand.has_vehicle_pose(cmd):
@@ -416,6 +449,11 @@ func _cmd_board(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	# stehen ohnehin beim Spieler, und ein Sitzplatz verschafft keinen Ertrag.
 	if p.vehicle != "" and p.vehicle != v.id:
 		return
+	# Flachmann-Nachwirkung: „Fahrdienst nicht verfügbar“ (FORTSCHRITT 3.6).
+	if not Character.may_drive(Character.mods(defs, state, p)):
+		r.reason = CHAR_NO_VEHICLE
+		return
+	p.gym = ""
 	v.occupant = p.id
 	p.vehicle = v.id
 	r.ok = true
@@ -513,10 +551,44 @@ func _interim_build() -> CommandResult:
 	return _execute(cmd)
 
 
+## h (Weltbäume je Treffer) des Spielers [param p]: Fahrzeug-Werkzeug im Fahrzeug, sonst das
+## aktuelle Werkzeug (M5.8, `docs/FORTSCHRITT.md` 3.4).
+func hit_h(p: PlayerState) -> float:
+	var v: VehicleInstance = state.vehicle(p.vehicle) if p != null else null
+	if v != null:
+		var def: DefsVehicles.VehicleDef = defs.get_vehicle(v.model)
+		if def != null and def.tool_trees > 0.0:
+			return def.tool_trees
+	return eco.tool_h(state)
+
+
+## Statistik-Bäume je Treffer des Spielers [param p] (Host, wenn null).
+func click_trees_of(p: PlayerState = null) -> float:
+	var pl: PlayerState = p if p != null else state.host()
+	var m: float = Character.hit_mult(defs, pl, Character.mods(defs, state, pl))
+	return eco.click_trees(state, null, m, hit_h(pl))
+
+
+## Charaktere aller Spieler um [param ticks] Takte ab [member GameState.sim_tick] vorrücken
+## (Ausdauer, Gym, Buffs) und Erschöpfung bzw. Gym-Ende melden.
+func _tick_characters(ticks: int) -> void:
+	if not defs.progress.enabled:
+		return
+	var ids: PackedStringArray = PackedStringArray(state.players.keys())
+	ids.sort()
+	for id: String in ids:
+		var p: PlayerState = state.players[id]
+		var bits: int = Character.tick(defs, state, p, state.sim_tick, ticks)
+		if bits & Character.EXHAUSTED_NOW:
+			_emit(GameEvent.CHARACTER, {"player": id, "what": "exhausted", "item": ""})
+		if bits & Character.GYM_STOPPED:
+			_emit(GameEvent.CHARACTER, {"player": id, "what": "gym_stop", "item": ""})
+
+
 ## Anteil eines Baums, den ein Schlag auf [param t] gerade wert ist (Konzernstatistik und
 ## Baumklasse; Fortschrittsring, Hiebe bis zum Fall).
 func strike_share(t: ForestCells.TreeInfo) -> float:
-	var eq: float = eco.click_trees(state) / concession().factor(state.felled)
+	var eq: float = click_trees_of() / concession().factor(state.felled)
 	var w: float = forest().weight_check(state).call(t)
 	return eq / maxf(w, 1e-9)
 
@@ -608,6 +680,8 @@ func _place_inspector() -> void:
 ## maßgebliche Partie; ändert dabei die Buchhaltung im Zustand: erreichte Wahrzeichen,
 ## abgeschlossene Quartale, gemeldete Raten-Schwellen).
 func _detect() -> void:
+	for rk: int in Company.update(defs, state):
+		_emit(GameEvent.RANK, {"rank": rk, "key": Company.ticker_key(defs, rk)})
 	for lm: Defs.LandmarkDef in Achievements.collect_new(defs, state):
 		_emit(GameEvent.LANDMARK, {"id": lm.id})
 	var stage: int = concession().forestry_stage(concession().world_felled(state.felled))
@@ -675,13 +749,27 @@ func seconds_since_save() -> float:
 	return _autosave_acc
 
 
-## Ein Klick mit dem Werkzeug (Baum fällen), Wirtschaft allein: Gibt die gefällten Bäume
-## zurück; nach dem Ende bewirkt er nichts. Spieler klicken über die Befehle `strike` bzw.
-## `click` ([method apply]); direkt rufen nur Werkzeuge und Tests.
+## Ein Klick mit dem Werkzeug (Baum fällen), Wirtschaft allein, mit dem Charakter des Hosts
+## (ohne Ausdauer): Gibt die gefällten Bäume zurück; nach dem Ende bewirkt er nichts. Spieler
+## klicken über die Befehle `strike` bzw. `click` ([method apply]); direkt rufen nur Werkzeuge
+## und Tests.
 func click() -> float:
 	if is_finished():
 		return 0.0
-	return eco.click(state)
+	var h: PlayerState = state.host()
+	var m: float = Character.hit_mult(defs, h, Character.mods(defs, state, h))
+	return eco.click(state, null, true, m, hit_h(h))
+
+
+## Nach einer Offline-Pause (`docs/FORTSCHRITT.md` 9.4): SP voll, Buffs abgelaufen, niemand am
+## Gerät.
+func rest_characters() -> void:
+	for p: PlayerState in state.players.values():
+		p.sp = -1
+		p.exhausted = false
+		p.buffs = []
+		p.gym = ""
+		p.run = false
 
 
 ## Klicks heizen die Nanobot-Replikation an (aktives Finale). true, wenn dabei die
@@ -785,7 +873,7 @@ func stats() -> Stats:
 	s.trees_per_second = eco.trees_per_second(state, m)
 	s.price_per_tree = eco.price_per_tree(state, m)
 	s.income_per_second = eco.income_per_second(state, m)
-	s.click_trees = eco.click_trees(state, m)
+	s.click_trees = click_trees_of()
 	var ref: Defs.RefinementDef = eco.current_refinement(state)
 	s.product_name_key = ref.name_key if ref != null else ""
 	s.species_lost = Reporting.species_lost(defs, state.felled)

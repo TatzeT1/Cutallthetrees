@@ -50,7 +50,8 @@ func test_tab_opens_and_closes() -> void:
 
 
 func test_nodes_and_buy_by_click() -> void:
-	_state().capital = 1000.0
+	# P1 (800 $) und danach P2 (≈ 2.500 $) bezahlbar.
+	_state().capital = 4000.0
 	view.set_open(true)
 	assert_not_null(view.layout())
 	var s: SkillTree.Status = view.node_status("p1")
@@ -110,7 +111,10 @@ func test_recommended_focus_and_card() -> void:
 	var rec: String = view.recommended_node()
 	assert_ne(rec, "")
 	view.focus_recommended()
-	assert_almost_eq(view.node_screen_position(rec).x, view.size.x * 0.5, 1.0, "Empfehlung mittig")
+	# Mittig, höchstens um die Ausweichstrecke der Schilderleiste versetzt (M5.8: mit sechs Pfaden
+	# liegt am Start oft ein Knoten unter der Leiste, die Ansicht weicht dann nach rechts aus).
+	var tol: float = SkillTreeLayout.COLUMN_STEP * 0.6 * view.zoom + 1.0
+	assert_almost_eq(view.node_screen_position(rec).x, view.size.x * 0.5, tol, "Empfehlung mittig")
 	view.hover_node("p1")
 	var card: SkillNodeCard = view.find_child("NodeCard", true, false) as SkillNodeCard
 	assert_true(card.visible)
@@ -182,7 +186,7 @@ func test_icons_resolve_for_every_node() -> void:
 func _fake_node() -> SkillTree.SkillNode:
 	var n: SkillTree.SkillNode = SkillTree.SkillNode.new()
 	n.id = "neu"
-	n.kind = SkillTree.KIND_VEHICLE
+	n.kind = SkillTree.KIND_UPGRADE
 	n.icon_ids = ["gibt_es_nicht"]
 	return n
 

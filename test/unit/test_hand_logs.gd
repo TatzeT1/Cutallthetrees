@@ -61,8 +61,10 @@ func test_balance_has_hand_logs_section() -> void:
 	assert_eq(h.capacity(0), 3)
 	assert_eq(h.capacity(9), 15, "begrenzt auf die letzte Stufe")
 	assert_not_null(defs.get_vehicle(h.truck_model), "Pick-up existiert")
-	for id: String in ["haul_strap", "haul_cart", "log_pickup"]:
-		assert_not_null(defs.get_upgrade(id), id)
+	assert_not_null(defs.get_upgrade("log_pickup"), "Abholservice im Pfad Logistik")
+	# M5.8: Tragegurt und Handkarren sind Händler-Artikel (Konzernbesitz).
+	for id: String in ["strap", "hand_cart"]:
+		assert_not_null(defs.progress.shop_item(id), id)
 
 
 func test_validator_rejects_bad_hand_logs() -> void:
@@ -199,10 +201,10 @@ func test_carry_stages_limit_pickup() -> void:
 	assert_true(s.apply(GameCommand.hand_pickup()).ok)
 	assert_eq(s.state.host().logs.size(), 3, "Trage 3")
 	assert_eq(s.apply(GameCommand.hand_pickup()).reason, HandLogs.NOTHING, "voll")
-	s.state.upgrades["haul_strap"] = true
+	s.state.progress.owned.append("strap")
 	assert_true(s.apply(GameCommand.hand_pickup()).ok)
 	assert_eq(s.state.host().logs.size(), 6, "Tragegurt 6")
-	s.state.upgrades["haul_cart"] = true
+	s.state.progress.owned.append("hand_cart")
 	assert_true(s.apply(GameCommand.hand_pickup()).ok)
 	assert_eq(s.state.host().logs.size(), 15, "Handkarren 15")
 	# Ablegen am Boden: alles wieder in der Welt.
@@ -442,10 +444,7 @@ func test_hand_logs_off_without_section_pays_on_strike() -> void:
 	raw.erase("hand_logs")
 	var keep: Array = []
 	for u: Variant in raw["upgrades"]:
-		if (
-			not str((u as Dictionary)["id"]).begins_with("haul_")
-			and (u as Dictionary)["id"] != "log_pickup"
-		):
+		if not (str((u as Dictionary)["id"]) in ["log_pickup", "dispatch_1", "direct_marketing"]):
 			keep.append(u)
 	raw["upgrades"] = keep
 	var d: Defs = Defs.from_dict(raw)

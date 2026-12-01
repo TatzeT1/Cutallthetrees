@@ -64,13 +64,20 @@ func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
 		return "%d stämme" % defs.hand_logs.capacity(int(fx.value))
 	if fx.type == Defs.EFFECT_LOG_SERVICE:
 		return _pct((defs.hand_logs.hand_delivery_mult - 1.0) * 100.0)
-	if fx.type == "click_rate_pct":
-		return _pct(fx.value * 100.0)
-	if is_equal_approx(fx.value, 2.0):
+	# Charakter-Fertigkeiten (M5.8): Zuschläge als Anzahl.
+	if fx.type == DefsProgress.FX_CARRY_ADD:
+		return "%d stämme" % roundi(fx.value)
+	if fx.type == DefsProgress.FX_LEVEL_CAP_ADD:
+		return "%d stufen" % roundi(fx.value)
+	return _factor_token(fx.value)
+
+
+func _factor_token(v: float) -> String:
+	if is_equal_approx(v, 2.0):
 		return "doppelt"
-	if is_equal_approx(fx.value, 0.5):
+	if is_equal_approx(v, 0.5):
 		return "hälfte"
-	return _pct(absf(fx.value - 1.0) * 100.0)
+	return _pct(absf(v - 1.0) * 100.0)
 
 
 func _pct(x: float) -> String:
@@ -87,8 +94,6 @@ func test_effect_numbers_in_descriptions_match_balance() -> void:
 	var rows: Dictionary[String, PackedStringArray] = _read_csv()
 	var items: Array[Defs.UpgradeDef] = []
 	items.append_array(defs.upgrades)
-	for c: Defs.ChoiceDef in defs.choices:
-		items.append_array(c.options)
 	var re: RegEx = RegEx.create_from_string("(\\d+(?:,\\d+)?)\\s%")
 	var checked: int = 0
 	for u: Defs.UpgradeDef in items:
@@ -232,8 +237,6 @@ func test_english_descriptions_name_the_same_effects() -> void:
 	var rows: Dictionary[String, PackedStringArray] = _read_csv()
 	var items: Array[Defs.UpgradeDef] = []
 	items.append_array(defs.upgrades)
-	for c: Defs.ChoiceDef in defs.choices:
-		items.append_array(c.options)
 	var re_de: RegEx = RegEx.create_from_string("(\\d+(?:,\\d+)?)\\s%")
 	var re_en: RegEx = RegEx.create_from_string("(\\d+(?:\\.\\d+)?)\\s?%")
 	var checked: int = 0

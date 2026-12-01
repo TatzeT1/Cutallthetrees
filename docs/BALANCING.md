@@ -256,6 +256,26 @@ Tragegurt 8:33, Abholservice 10:03 (F9 ≤ 12 min), ≈ 400 Stämme beim Händle
 Schwanz (30 Seeds: vorher 1, jetzt 3 Läufe über 8 h); die Streuung über 8 Seeds duldet deshalb
 einen Ausreißer als Warnung.
 
+## 2d. Fortschritt auf ≈ 20 h (M5.8 Teil B1)
+
+Grundlage `docs/FORTSCHRITT.md` 3, 4.5, 12. Alle Werte Stand 2026-12-01, Standardlauf des Simulators.
+
+- **Geldmaßstab:** alle Geldbeträge gemeinsam ×0,25 gegenüber dem Zwischenstand (Tempo unverändert, Kapital ≤ 1e15).
+- **Eigenleistung:** `hand.stat_exponent` γ = 0,87. Fahrzeug-Werkzeuge h = 0,6 (Bulldozer) … 3,2 (Orbitalfähre).
+- **Crews:** `base_rate` P1 0,05, P2 0,3, P3 1,1; `base_cost` P8 4,9e10, P9 1,56e12, P10 8,45e13 $.
+- **Ausdauer:** Regeneration 5,5 + 0,15 · L SP/s; `sp_cost` Beil 1,25 … Spaltaxt 2,5, Kettensäge 1,25.
+
+| Profil | Ende | P1 | P3 | P5 | P8 | P10 |
+|---|---|---|---|---|---|---|
+| normal | 17:41 | 0:33 | 3:34 | 6:41 | 11:39 | 17:36 |
+| aktiv | 13:58 | 0:31 | 2:36 | 4:34 | 8:10 | 13:53 |
+| ungeschickt | 35:14 | 0:37 | 5:49 | 8:10 | 21:22 | 35:04 |
+| nur Automatik | 21:33 | 0:19 | 6:18 | 7:54 | 12:46 | 21:28 |
+| nur Charakter | 24:41 | – | – | – | – | – |
+| idle | 56:27 | 0:19 | 10:03 | 18:15 | 34:07 | 56:17 |
+
+**Zielkonflikte (Warnung statt Assert, User-Entscheidung 2026-12-01):** idle ≤ 2 × normal und Kaufpause ≤ 3 h, W2 werkmuffel > 60 h, Untergrenzen G3/G4, G5, Streuung „ungeschickt“ ≤ 40 h. Begründung im Änderungslog von `docs/PLAN.md`; Neubewertung mit dem Werk F3 (M5.9) und in B6.
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |

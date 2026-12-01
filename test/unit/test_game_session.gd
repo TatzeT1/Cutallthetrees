@@ -372,7 +372,7 @@ func test_tool_tickers_on_new_game_and_purchase() -> void:
 	var s: GameSession = GameSession.start(real, null, NOW, 3)
 	assert_eq(s.ticker.next_key(0), real.tools[0].ticker_key, "Zahnstocher-Meldung zu Beginn")
 	s.state.capital = 100.0
-	var r: CommandResult = s.apply(GameCommand.buy_node(SkillTree.TOOLS_ID, 1))
+	var r: CommandResult = s.apply(GameCommand.shop_buy(real.tools[1].id))
 	assert_true(r.ok, "Bastelschere gekauft")
 	assert_eq(s.ticker.next_key(0), real.tools[1].ticker_key, "Meldung der neuen Stufe")
 	var loaded: GameSession = GameSession.start(real, s.state, NOW, 3)

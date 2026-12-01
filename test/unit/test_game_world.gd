@@ -514,7 +514,7 @@ func test_scale_bar_from_height() -> void:
 	var bar: ScaleBar = main.find_child("ScaleBar", true, false) as ScaleBar
 	assert_gt(bar.bar_length(), 0.0)
 	var before: String = bar.unit_text()
-	TranslationServer.set_locale("en" if TranslationServer.get_locale() != "en" else "de")
+	TranslationServer.set_locale("de" if TranslationServer.get_locale().begins_with("en") else "en")
 	hud._notification(Control.NOTIFICATION_TRANSLATION_CHANGED)
 	assert_ne(bar.unit_text(), before, "Maßstab folgt der Sprache")
 	TranslationServer.set_locale("de")

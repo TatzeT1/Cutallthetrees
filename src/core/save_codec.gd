@@ -274,6 +274,7 @@ static func migrations() -> Dictionary[int, Callable]:
 		3: _migrate_v3_to_v4,
 		4: _migrate_v4_to_v5,
 		5: _migrate_v5_to_v6,
+		6: Migration7.migrate_v6,
 	}
 
 

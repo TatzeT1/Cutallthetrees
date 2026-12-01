@@ -1,7 +1,8 @@
 extends GutTest
 ## ShopModel (M2 Teil B): UI-unabhängige Shop-Schicht über Economy. Fixture-Daten:
 ## p1 10 $ (×1,5), p2 100 $ (×1,2, Preisfaktor 0,5), p3 1000 $ (erzeugt p2),
-## Meilensteine 10 (×2) und 25 (×3), Werkzeuge k1–k3, Veredelung r0–r2, Karte c1 (p1 ≥ 3).
+## Meilensteine 10 (×2) und 25 (×3), Werkzeuge k1–k3, Veredelung r0–r2, Abzweige c1_a/c1_b
+## (frühere Weiche, M5.8). Werkzeuge kauft der Händler ([ShopCatalog]), nicht der ShopModel.
 
 const Fixture := preload("res://test/helpers/defs_fixture.gd")
 const EPS: float = 1e-9
@@ -209,13 +210,11 @@ func test_buy_locked_producer_fails() -> void:
 
 func test_upgrade_rows_new_game() -> void:
 	var rows: Array[ShopModel.UpgradeRow] = shop.upgrade_rows(de)
-	# Kaufbar (nach Preis): Werkzeug k2 20 $, click_x 30 $, price 200 $.
-	# Gesperrt (nach Preis): p1_m1 50 $ (Ausblick p1), Veredelung r1 150 $ (p1 ≥ 2).
-	assert_eq(_ids_upgrades(rows), PackedStringArray(["k2", "click_x", "price", "p1_m1", "r1"]))
-	var tool: ShopModel.UpgradeRow = rows[0]
-	assert_eq(tool.kind, ShopModel.KIND_TOOL)
-	assert_true(tool.available)
-	assert_false(tool.affordable, "5 $ < 20 $")
+	# Kaufbar (nach Preis): click_x 30 $, Veredelung r1 150 $ (Vorgänger r0), price 200 $.
+	# Gesperrt: p1_m1 50 $ als einziger Ausblick für p1 (die Abzweige c1 warten dahinter).
+	assert_eq(_ids_upgrades(rows), PackedStringArray(["click_x", "r1", "price", "p1_m1"]))
+	assert_true(rows[0].available)
+	assert_false(rows[0].affordable, "5 $ < 30 $")
 	var teaser: ShopModel.UpgradeRow = _find_upgrade(rows, "p1_m1")
 	assert_false(teaser.available)
 	assert_eq(teaser.req_key, "PROD_P1_NAME")
@@ -223,8 +222,7 @@ func test_upgrade_rows_new_game() -> void:
 	assert_eq(teaser.req_have, 0)
 	var ref: ShopModel.UpgradeRow = _find_upgrade(rows, "r1")
 	assert_eq(ref.kind, ShopModel.KIND_REFINEMENT)
-	assert_false(ref.available)
-	assert_eq(ref.req_count, 2)
+	assert_true(ref.available, "M5.8: Produktlinie hängt nur an ihrer Vorgängerin")
 
 
 func test_upgrade_rows_only_one_teaser_per_producer() -> void:
@@ -232,11 +230,34 @@ func test_upgrade_rows_only_one_teaser_per_producer() -> void:
 	state.capital = 10_000.0
 	var ids: PackedStringArray = _ids_upgrades(shop.upgrade_rows(de))
 	assert_true(ids.has("p1_m1"), "jetzt kaufbar")
-	assert_true(ids.has("click_pct"), "nächster Ausblick für p1 (5 Stück, 100 $)")
-	assert_false(ids.has("p1_m2"), "nur ein Ausblick je Produzent")
+	assert_true(ids.has("c1_a") and ids.has("c1_b"), "beide früheren Weichen-Optionen kaufbar")
+	assert_true(ids.has("p1_m2"), "nächster Ausblick für p1 (10 Stück)")
 	assert_true(ids.has("p2_price"), "p2 ist freigeschaltet: billigster Ausblick")
 	assert_false(ids.has("global"), "zweiter p2-Ausblick versteckt")
 	assert_false(ids.has("p3_spawn"), "p3 noch gesperrt: kein Ausblick")
+
+
+func test_placeholder_nodes_are_not_offered() -> void:
+	var d: Dictionary = Fixture.minimal_dict()
+	(
+		(d["upgrades"] as Array)
+		. append(
+			{
+				"id": "ph",
+				"name_key": "UPG_PH_NAME",
+				"desc_key": "UPG_PH_DESC",
+				"cost": 1.0,
+				"path": "forestry",
+				"placeholder": true,
+				"effects": [],
+			}
+		)
+	)
+	var d2: Defs = Defs.from_dict(d)
+	assert_eq(d2.errors, PackedStringArray())
+	var m: ShopModel = ShopModel.new(Economy.new(d2), GameState.new_game(d2))
+	assert_false(_ids_upgrades(m.upgrade_rows(de)).has("ph"))
+	assert_false(m.buy_upgrade_row(ShopModel.KIND_UPGRADE, "ph"))
 
 
 func test_upgrade_row_values() -> void:
@@ -265,122 +286,32 @@ func test_bought_upgrade_disappears() -> void:
 	assert_false(shop.buy_upgrade_row(ShopModel.KIND_UPGRADE, "p1_m1"), "nicht doppelt")
 
 
-func test_buy_tool_and_refinement_rows() -> void:
-	state.capital = 1000.0
-	state.bought["p1"] = 2
-	assert_false(shop.buy_upgrade_row(ShopModel.KIND_TOOL, "k3"), "nur das nächste Werkzeug")
-	assert_true(shop.buy_upgrade_row(ShopModel.KIND_TOOL, "k2"))
-	assert_eq(state.tool_level, 1)
-	assert_true(shop.buy_upgrade_row(ShopModel.KIND_TOOL, "k3"))
-	assert_eq(state.tool_level, 2)
-	var ids: PackedStringArray = _ids_upgrades(shop.upgrade_rows(de))
-	assert_false(ids.has("k2") or ids.has("k3"), "kein Werkzeug mehr übrig")
-	assert_false(shop.buy_upgrade_row(ShopModel.KIND_TOOL, "k3"))
+func test_buy_refinement_rows() -> void:
 	state.capital = 1000.0
 	assert_false(shop.buy_upgrade_row(ShopModel.KIND_REFINEMENT, "r2"), "erst r1")
 	assert_true(shop.buy_upgrade_row(ShopModel.KIND_REFINEMENT, "r1"))
 	assert_eq(state.refinement_level, 1)
 	var r2: ShopModel.UpgradeRow = _find_upgrade(shop.upgrade_rows(de), "r2")
-	assert_false(r2.available, "r2 braucht p3")
-	assert_eq(r2.req_key, "PROD_P3_NAME")
+	assert_true(r2.available, "Vorgänger r1 gekauft")
+	assert_false(r2.affordable, "5.000 $ > 850 $")
 	assert_false(shop.buy_upgrade_row("unbekannt", "r2"))
+	assert_false(shop.buy_upgrade_row(ShopModel.KIND_REFINEMENT, "r2"), "zu teuer")
 
 
-func test_tool_and_refinement_effect_lines() -> void:
-	var rows: Array[ShopModel.UpgradeRow] = shop.upgrade_rows(de)
-	var tool: ShopModel.UpgradeRow = _find_upgrade(rows, "k2")
-	assert_eq(tool.effects[0].key, ShopModel.FX_TOOL_KEY)
-	assert_eq(tool.effects[0].value_text, "1")
-	var ref: ShopModel.UpgradeRow = _find_upgrade(rows, "r1")
+func test_refinement_effect_line() -> void:
+	var ref: ShopModel.UpgradeRow = _find_upgrade(shop.upgrade_rows(de), "r1")
 	assert_eq(ref.effects[0].key, ShopModel.FX_REFINEMENT_KEY)
 	assert_eq(ref.effects[0].value_text, de.money(3.0))
 
 
-# --- Entweder-oder -------------------------------------------------------------------------
-
-
-func test_choice_card_locked_teaser() -> void:
-	var cards: Array[ShopModel.ChoiceCard] = shop.choice_cards(de)
-	assert_eq(cards.size(), 1)
-	var c: ShopModel.ChoiceCard = cards[0]
-	assert_eq(c.id, "c1")
-	assert_eq(c.name_key, "CHOICE_C1_NAME")
-	assert_false(c.available)
-	assert_false(c.decided)
-	assert_eq(c.req_key, "PROD_P1_NAME")
-	assert_eq(c.req_count, 3)
-	assert_eq(c.options.size(), 2)
-	for o: ShopModel.ChoiceOption in c.options:
-		assert_false(o.affordable)
-		assert_false(o.locked)
-		assert_false(o.chosen)
-
-
-func test_choose_locks_other_option() -> void:
-	state.bought["p1"] = 3
-	state.capital = 1000.0
-	var c: ShopModel.ChoiceCard = shop.choice_cards(de)[0]
-	assert_true(c.available)
-	assert_true(c.options[0].affordable)
-	assert_true(shop.choose("c1", "c1_a"))
-	assert_almost_eq(state.capital, 900.0, EPS)
-	c = shop.choice_cards(de)[0]
-	assert_true(c.decided)
-	assert_false(c.available)
-	assert_true(c.options[0].chosen)
-	assert_false(c.options[0].locked)
-	assert_true(c.options[1].locked, "die andere Option ist endgültig gesperrt")
-	assert_false(c.options[1].affordable)
-	assert_false(shop.choose("c1", "c1_b"), "keine zweite Wahl")
-	assert_almost_eq(state.capital, 900.0, EPS)
-
-
-func test_choice_order_open_teaser_decided() -> void:
-	var d: Dictionary = Fixture.minimal_dict()
-	var choices: Array = d["choices"]
-	for id: String in ["c2", "c3"]:
-		var c: Dictionary = (choices[0] as Dictionary).duplicate(true)
-		c["id"] = id
-		c["req_count"] = 1 if id == "c2" else 50
-		for o: Dictionary in c["options"]:
-			o["id"] = id + "_" + str(o["id"]).get_slice("_", 1)
-		choices.append(c)
-	var d2: Defs = Defs.from_dict(d)
-	assert_eq(d2.errors, PackedStringArray())
-	var st: GameState = GameState.new_game(d2)
-	st.bought["p1"] = 3
-	st.capital = 1000.0
-	var m: ShopModel = ShopModel.new(Economy.new(d2), st)
-	assert_true(m.choose("c1", "c1_a"))
-	var order: PackedStringArray = []
-	for c: ShopModel.ChoiceCard in m.choice_cards(de):
-		order.append(c.id)
-	assert_eq(order, PackedStringArray(["c2", "c3", "c1"]), "offen, Ausblick, entschieden")
-
-
-func test_choose_fails_without_money_or_requirement() -> void:
-	state.capital = 1000.0
-	assert_false(shop.choose("c1", "c1_a"), "Voraussetzung fehlt")
-	state.bought["p1"] = 3
-	state.capital = 50.0
-	assert_false(shop.choose("c1", "c1_a"), "zu teuer")
-	state.capital = 1000.0
-	assert_false(shop.choose("c1", "gibt_es_nicht"))
-	assert_true(state.choices.is_empty())
-
-
-func test_choice_option_effects() -> void:
-	var c: ShopModel.ChoiceCard = shop.choice_cards(de)[0]
-	var a: ShopModel.ChoiceOption = c.options[0]
-	assert_eq(a.id, "c1_a")
+func test_former_choice_options_have_their_own_effects() -> void:
+	state.bought["p1"] = 1
+	var a: ShopModel.UpgradeRow = _find_upgrade(shop.upgrade_rows(de), "c1_a")
 	assert_eq(a.name_key, "UPG_C1_A_NAME")
-	assert_eq(a.desc_key, "UPG_C1_A_DESC")
 	assert_almost_eq(a.cost, 100.0, EPS)
-	assert_eq(a.effects.size(), 2)
+	assert_eq(a.effects.size(), 1)
 	assert_eq(a.effects[0].key, "SHOP_FX_GLOBAL_RATE_MULT")
-	assert_eq(a.effects[0].target_key, "")
-	assert_eq(a.effects[0].value_text, "+50" + NBSP + "%")
-	assert_eq(a.effects[1].value_text, "−20" + NBSP + "%")
+	assert_eq(a.effects[0].value_text, "+25" + NBSP + "%")
 
 
 # --- Effekt-Texte --------------------------------------------------------------------------
@@ -394,9 +325,10 @@ func test_effect_value_text() -> void:
 	assert_eq(ShopModel.effect_value_text(mult, 1.5, en), "+50%")
 	assert_eq(ShopModel.effect_value_text(mult, 0.85, de), "−15" + NBSP + "%")
 	assert_eq(ShopModel.effect_value_text(Defs.EFFECT_EVENT_COST_MULT, 0.5, en), "−50%")
-	var pct: String = Defs.EFFECT_CLICK_RATE_PCT
-	assert_eq(ShopModel.effect_value_text(pct, 0.015, de), "+1,5" + NBSP + "%")
-	assert_eq(ShopModel.effect_value_text(pct, 0.015, en), "+1.5%")
+	assert_eq(ShopModel.effect_value_text(DefsProgress.FX_CARRY_ADD, 2.0, de), "+2")
+	assert_eq(ShopModel.effect_value_text(DefsProgress.FX_LEVEL_CAP_ADD, 5.0, en), "+5")
+	assert_eq(ShopModel.effect_value_text(DefsProgress.FX_GYM_ACCESS, 1.0, de), "", "Schalter")
+	assert_eq(ShopModel.effect_value_text(DefsProgress.FX_HIT_MULT, 1.15, de), "+15" + NBSP + "%")
 
 
 func test_signed_percent_rounds_float_noise() -> void:
@@ -427,7 +359,7 @@ func test_effect_keys_exist_in_strings_csv() -> void:
 	var csv: String = FileAccess.get_file_as_string("res://data/i18n/strings.csv")
 	var keys: Array[String] = []
 	keys.assign(ShopModel.FX_KEYS.values())
-	keys.append_array([ShopModel.FX_TOOL_KEY, ShopModel.FX_REFINEMENT_KEY])
+	keys.append(ShopModel.FX_REFINEMENT_KEY)
 	for mode: int in ShopModel.BUY_MODES:
 		keys.append(ShopModel.buy_mode_key(mode))
 	for k: String in keys:
@@ -440,8 +372,7 @@ func test_effect_keys_exist_in_strings_csv() -> void:
 func test_affordable_count() -> void:
 	state.bought["p1"] = 3
 	state.capital = 1000.0
-	# Produzenten: p1, p2 (p3 gesperrt) = 2. Upgrades: k2, r1, click_x, p1_m1, price = 5.
-	# Entweder-oder c1 = 1.
+	# Produzenten: p1, p2 (p3 gesperrt) = 2. Upgrades: r1, click_x, p1_m1, price, c1_a, c1_b = 6.
 	assert_eq(shop.affordable_count(de), 8)
 	state.capital = 0.0
 	assert_eq(shop.affordable_count(de), 0)
@@ -456,8 +387,7 @@ func test_closed_after_forest_is_gone() -> void:
 	assert_eq(shop.affordable_count(de), 0)
 	assert_false(shop.producer_row("p1").affordable)
 	assert_eq(shop.buy_producer("p1"), 0)
-	assert_false(shop.buy_upgrade_row(ShopModel.KIND_TOOL, "k2"))
-	assert_false(shop.choose("c1", "c1_a"))
+	assert_false(shop.buy_upgrade_row(ShopModel.KIND_UPGRADE, "c1_a"))
 	assert_eq(state.get_bought("p1"), 3)
 
 
@@ -488,12 +418,7 @@ func test_real_balance_all_keys_translated() -> void:
 		keys.append_array([r.name_key, r.desc_key])
 		for l: ShopModel.EffectLine in r.effects:
 			keys.append(l.key)
-	for c: ShopModel.ChoiceCard in m.choice_cards(de):
-		keys.append(c.name_key)
-		for o: ShopModel.ChoiceOption in c.options:
-			keys.append_array([o.name_key, o.desc_key])
 	assert_eq(m.producer_rows().size(), real.producers.size())
-	assert_gt(m.choice_cards(de).size(), 0)
 	TranslationServer.set_locale("de")
 	for k: String in keys:
 		assert_ne(tr(k), k, "übersetzt: %s" % k)
@@ -540,20 +465,12 @@ func test_real_balance_kind_keys_escalate() -> void:
 		assert_true(csv.contains("\n" + k + ","), "Key %s in strings.csv" % k)
 
 
-func test_tool_and_refinement_rows_show_ladder_position() -> void:
-	state.bought["p1"] = 1
-	var rows: Array[ShopModel.UpgradeRow] = shop.upgrade_rows(de)
-	var tool: ShopModel.UpgradeRow = _find_upgrade(rows, "k2")
-	assert_eq(tool.kind_key, ShopModel.KIND_TOOL_KEY)
-	assert_eq([tool.step, tool.steps], [2, defs.tools.size()], "nächstes Werkzeug = Stufe 2")
-	var ref: ShopModel.UpgradeRow = _find_upgrade(rows, defs.refinements[1].id)
+func test_refinement_row_shows_ladder_position() -> void:
+	var ref: ShopModel.UpgradeRow = _find_upgrade(shop.upgrade_rows(de), defs.refinements[1].id)
 	assert_eq(ref.kind_key, ShopModel.KIND_REFINEMENT_KEY)
 	assert_eq([ref.step, ref.steps], [2, defs.refinements.size()])
-	state.tool_level = 1
 	state.refinement_level = 1
-	rows = shop.upgrade_rows(de)
-	assert_eq(_find_upgrade(rows, defs.tools[2].id).step, 3)
-	assert_eq(_find_upgrade(rows, defs.refinements[2].id).step, 3)
+	assert_eq(_find_upgrade(shop.upgrade_rows(de), defs.refinements[2].id).step, 3)
 
 
 func test_producer_row_replication_and_live_only() -> void:

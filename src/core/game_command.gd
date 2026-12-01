@@ -40,6 +40,12 @@ const FACTORY_TYPES: PackedStringArray = [
 ## zuletzt gemeldete Körper- bzw. Fahrzeuglage des Spielers.
 const HAND_PICKUP: String = "hand_pickup"
 const HAND_DROP: String = "hand_drop"
+## Fortschritt (M5.8 Teil B1, `docs/FORTSCHRITT.md` 9.2): Händler-Kauf, Verkauf der Ladung am
+## Händler, Verbrauchsgut einnehmen, Gym-Gerät benutzen bzw. verlassen.
+const SHOP_BUY: String = "shop_buy"
+const SHOP_SELL: String = "shop_sell"
+const CONSUME: String = "consume"
+const GYM: String = "gym"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -61,6 +67,10 @@ const TYPES: PackedStringArray = [
 	FACTORY_BLUEPRINT,
 	HAND_PICKUP,
 	HAND_DROP,
+	SHOP_BUY,
+	SHOP_SELL,
+	CONSUME,
+	GYM,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -124,11 +134,18 @@ static func buy_node(node: String, mode: int = 1) -> Dictionary:
 
 
 ## Körper melden (Weltmeter, Blick); im Fahrzeug zusätzlich dessen Lage
-## ([param vehicle_pose] = [x, z, Kurs] oder leer).
+## ([param vehicle_pose] = [x, z, Kurs] oder leer). [param run] = Sprint gemeldet (M5.8: kostet
+## Ausdauer im Takt des Hosts).
 static func body(
-	x: float, z: float, yaw: float, vehicle_pose: PackedFloat64Array = PackedFloat64Array()
+	x: float,
+	z: float,
+	yaw: float,
+	vehicle_pose: PackedFloat64Array = PackedFloat64Array(),
+	run: bool = false
 ) -> Dictionary:
 	var args: Dictionary = {"x": x, "z": z, "yaw": yaw}
+	if run:
+		args["run"] = true
 	if vehicle_pose.size() == 3:
 		args["vx"] = vehicle_pose[0]
 		args["vz"] = vehicle_pose[1]
@@ -244,6 +261,32 @@ static func hand_drop(where: String) -> Dictionary:
 	return make(HAND_DROP, {"where": where})
 
 
+## Händler: [param qty] Stück von [param item] kaufen.
+static func shop_buy(item: String, qty: int = 1) -> Dictionary:
+	return make(SHOP_BUY, {"item": item, "qty": qty})
+
+
+## Händler: Ladung (Trage, Karren, Pritsche) verkaufen.
+static func shop_sell() -> Dictionary:
+	return make(SHOP_SELL)
+
+
+## Verbrauchsgut [param item] aus dem Inventar einnehmen.
+static func consume(item: String) -> Dictionary:
+	return make(CONSUME, {"item": item})
+
+
+## Gym-Gerät [param device] benutzen ([param on] = true) bzw. verlassen.
+static func gym(device: String, on: bool = true) -> Dictionary:
+	return make(GYM, {"device": device, "on": on})
+
+
+## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).
+static func arg_bool(cmd: Dictionary, key: String) -> bool:
+	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, false)
+	return typeof(v) == TYPE_BOOL and v as bool
+
+
 ## Prüft Form und Typen eines Befehls (z. B. aus JSON). "" = in Ordnung, sonst der Grund.
 ## Prüft nicht, ob er im aktuellen Zustand ausführbar ist (das tut [method GameSession.apply]).
 static func check(cmd: Variant) -> String:
@@ -302,6 +345,18 @@ static func check(cmd: Variant) -> String:
 			var w: Variant = args.get("where")
 			if typeof(w) != TYPE_STRING or not HandLogs.WHERES.has(w as String):
 				return "bad_where"
+		SHOP_BUY, CONSUME:
+			if typeof(args.get("item")) != TYPE_STRING:
+				return "bad_item"
+			if args.has("qty"):
+				if not _is_count(args["qty"]):
+					return "bad_count"
+				var qf: float = args["qty"]
+				if qf > MAX_CLICKS:
+					return "bad_count"
+		GYM:
+			if typeof(args.get("device")) != TYPE_STRING:
+				return "bad_device"
 	if FACTORY_TYPES.has(t as String):
 		for k: Variant in args:
 			var v: Variant = args[k]

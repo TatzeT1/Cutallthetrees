@@ -49,7 +49,9 @@ func test_checkpoint_is_playable() -> void:
 	assert_gt(st.felled, before, "produziert weiter")
 	assert_false(s.is_finished())
 	var bot: PlaythroughBot = PlaythroughBot.new(s)
-	bot.max_time_s = st.play_time_s + 3600.0
+	# M5.8: P3 → P4 dauert bei ≈ 20 h Durchlauf rund 1,5 h.
+	bot.step_s = 5.0
+	bot.max_time_s = st.play_time_s + 4.0 * 3600.0
 	assert_true(bot.play_until_bought("p4"), "von P3 aus geht es weiter bis P4")
 
 

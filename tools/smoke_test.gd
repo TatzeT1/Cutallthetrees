@@ -33,10 +33,12 @@ extends Node
 const APP: PackedScene = preload("res://scenes/app.tscn")
 const SMOKE_DIR: String = "user://smoke"
 const WARMUP_FRAMES: int = 600
-## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie).
-const P4_MAX_S: float = 90.0 * 60.0
-## Kompletter Durchlauf: Abbruch nach so viel Spielzeit; Zeitraffer im Finale.
-const FULL_RUN_MAX_S: float = 6.0 * 3600.0
+## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie; seit
+## M5.8 auf den Durchlauf von ≈ 20 h umgestellt, `docs/FORTSCHRITT.md` 1.2: P4 ≈ 5–6 h).
+const P4_MAX_S: float = 7.0 * 3600.0
+## Kompletter Durchlauf: Abbruch nach so viel Spielzeit (seit M5.8 ≈ 14–18 h erwartet);
+## Zeitraffer im Finale.
+const FULL_RUN_MAX_S: float = 24.0 * 3600.0
 const FINALE_TIME_SCALE: float = 20.0
 
 ## Signalverbindungen von GameManager und AudioManager im Hauptmenü vor dem ersten Start
@@ -187,10 +189,14 @@ func _step_buy_p1() -> void:
 	var st: GameState = GameManager.session.state
 	# Weiterklicken, bis P1 bezahlbar ist (M5.6b: 0 $ Startkapital, Zahnstocher und dann die
 	# nächsten Werkzeuge; ohne Ziel zählt der Klick wie im Simulator).
+	# M5.8: P1 kostet jetzt einige hundert $; der Weg dahin führt wie beim Spieler über die
+	# Werkzeug-Leiter des Händlers (Befehl `shop_buy`, sobald das nächste Werkzeug bezahlbar ist).
 	var guard: int = 0
-	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 5000:
+	while GameManager.session.shop.producer_row("p1").cost > st.capital and guard < 20000:
 		GameManager.submit(GameCommand.click())
 		guard += 1
+		if guard % 25 == 0:
+			_buy_next_tool(st)
 	_press_key(KEY_TAB)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -213,8 +219,8 @@ func _step_buy_p1() -> void:
 		await get_tree().process_frame
 	_check(st.get_bought("p1") == 1, "Klick auf den Knoten kauft P1")
 	_check(AudioManager.played_count(AudioCues.BUY) > 0, "Ton: Kasse beim Kauf")
-	# Schnellkauf Q: die Empfehlung (genug Kapital geben).
-	st.capital += 500.0
+	# Schnellkauf Q: die Empfehlung (genug Kapital geben; M5.8: auch für Werk-Linien wie Schnittholz).
+	st.capital += 1.0e6
 	view.refresh()
 	var rec: String = view.recommended_node()
 	var before: int = GameManager.session.tree.invested(GameManager.session.tree.node(rec).path)
@@ -235,6 +241,14 @@ func _step_buy_p1() -> void:
 			% [st.get_bought("p1"), rec]
 		)
 	)
+
+
+## Kauft das nächste Werkzeug beim Händler, falls es bezahlbar ist (Befehl `shop_buy`).
+func _buy_next_tool(st: GameState) -> void:
+	for o: ShopCatalog.Offer in ShopCatalog.offers(GameManager.session.defs, st, st.host()):
+		if o.cat == DefsProgress.CAT_TOOL and o.affordable:
+			GameManager.submit(GameCommand.shop_buy(o.id))
+			return
 
 
 func _step_tick() -> void:
@@ -541,6 +555,7 @@ func _step_playthrough() -> void:
 	GameManager.start_new(false)
 	var bot: PlaythroughBot = PlaythroughBot.new(GameManager.session)
 	bot.max_time_s = P4_MAX_S
+	bot.step_s = 5.0
 	var steps: Array[int] = [0]
 	bot.on_step = func() -> void:
 		steps[0] += 1

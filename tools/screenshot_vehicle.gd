@@ -49,7 +49,5 @@ static func apply(world: GameWorld, spec: String) -> void:
 			"pitch":
 				rig.set_look(rig.yaw, deg_to_rad(v))
 			"tool":
-				var u: String = vm.def.tool_upgrade
-				if u != "":
-					GameManager.session.state.upgrades[u] = true
+				pass  # M5.8: Fahrzeug-Werkzeuge arbeiten ab Kauf (kein Freischalt-Upgrade mehr).
 	rig.update_vehicle_view(0.0)

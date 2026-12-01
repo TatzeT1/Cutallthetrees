@@ -87,6 +87,10 @@ func test_no_real_companies_in_satire_texts() -> void:
 	]
 	var keys: PackedStringArray = defs.referenced_keys()
 	for k: String in keys:
+		# Konzernstufen (M5.8, `docs/FORTSCHRITT.md` 13) sind nackte Rechtsformen als Titel
+		# („GmbH in Gründung“), kein Firmenname.
+		if k.begins_with("RANK_K"):
+			continue
 		var text: String = de.get(k, "") as String
 		for b: String in banned:
 			assert_false(text.contains(b), "%s enthält „%s“" % [k, b])

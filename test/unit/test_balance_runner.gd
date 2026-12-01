@@ -21,7 +21,8 @@ func test_profiles_exist_and_differ() -> void:
 	var i: BalanceRunner.Profile = BalanceRunner.make_profile("idle")
 	var u: BalanceRunner.Profile = BalanceRunner.make_profile("ungeschickt")
 	assert_gt(a.clicks_early, 0.0, "aktiv klickt")
-	assert_eq(i.clicks_early, 0.0, "idle klickt nie")
+	# M5.8 (FORTSCHRITT 12.2): idle fällt bis zum ersten Tagelöhner von Hand, danach nur bei Besuchen.
+	assert_true(i.hand_until_p1, "idle klickt nur bis zum ersten Tagelöhner")
 	assert_gt(i.check_min_s, 0.0, "idle schaut nur ab und zu vorbei")
 	assert_false(u.greedy, "ungeschickt kauft nicht rein gierig")
 	assert_gt(u.ignore_upgrade_prob, 0.0)
@@ -37,7 +38,8 @@ func test_same_seed_same_result() -> void:
 
 
 func test_active_start_is_quick_and_curves_are_monotone() -> void:
-	var r: BalanceRunner.Result = _short("aktiv", 900.0)
+	# M5.8: der erste Tagelöhner kommt nach ≈ 31 min, die Startrate 60 s danach.
+	var r: BalanceRunner.Result = _short("aktiv", 2400.0)
 	# M5.6b: Start mit dem Zahnstocher und 0 $: erster Baum nach rund einer Minute, das erste
 	# Werkzeug-Upgrade ist der erste Kauf und nach höchstens zwei Bäumen bezahlbar.
 	assert_between(r.first_tree_s, 40.0, 90.0, "erster Baum")
@@ -45,7 +47,7 @@ func test_active_start_is_quick_and_curves_are_monotone() -> void:
 	assert_between(r.first_purchase_s, 0.0, 180.0, "erster Kauf")
 	assert_eq(r.first_tool_s, r.first_purchase_s, "das erste Werkzeug ist der erste Kauf")
 	assert_true(r.tool_buy_s.has("craft_scissors"), "Kaufzeit je Werkzeug")
-	assert_almost_eq(r.total_s, 900.0, 1.0, "bis zur Zeitgrenze gespielt")
+	assert_almost_eq(r.total_s, 2400.0, 1.0, "bis zur Zeitgrenze gespielt")
 	assert_false(r.finished)
 	assert_eq(r.rows[0].size(), BalanceRunner.CSV_HEADER.size(), "Spalten wie Kopfzeile")
 	for k: int in range(1, r.rows.size()):
