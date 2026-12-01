@@ -113,6 +113,12 @@ func test_diesel_contract() -> void:
 	rig.run(10)
 	assert_eq(sim.status_of(m), "no_power", "ohne Vertrag kein Diesel")
 	sim.set_diesel_level(1)
+	var off: int = 0
+	for pi: int in sim.power.plant_count():
+		off += sim.power.pl_don[pi]
+	assert_eq(off, 0, "Vertrag ohne Tanklager: kein Diesel")
+	var bunker: int = rig.put("fuel_bunker", 20, 6)
+	rig.update(PackedInt32Array([bunker]))
 	assert_eq(sim.power.diesel_level(), 1)
 	var on: int = 0
 	for pi: int in sim.power.plant_count():

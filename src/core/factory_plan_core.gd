@@ -49,6 +49,9 @@ var _gen: PackedFloat64Array = []
 var _diesel_ok: PackedByteArray = []
 ## Annahmen: Zuteilung je Knoten (Lose/s).
 var _intake_take: PackedFloat64Array = []
+## Angebote der ersten, optimistischen Vorwärtsrechnung (ohne Rückstau): Grundlage der Anteile
+## an Zusammenführungen ([method _share_merger]).
+var _pot: Array[Dictionary] = []
 ## Zyklen je s je Maschine beim letzten Vorwärtslauf (Knotenindex).
 var _cycle_now: PackedFloat64Array = []
 
@@ -350,6 +353,7 @@ func _iterate() -> int:
 		_s[e] = 1.0
 		_lim[e] = 0
 	_forward_pass()
+	_pot = _off.duplicate(true)
 	var prev: PackedFloat64Array = _signature()
 	for it: int in MAX_ITER:
 		for i: int in range(_topo.size() - 1, -1, -1):
@@ -765,8 +769,43 @@ func _bwd_route(n: int) -> void:
 				(_acc[with_g[k]] as Dictionary)[g] = split[k]
 			else:
 				(_acc[with_g[k]] as Dictionary)[g] = room[g]
+	if d.kind == DefsFactory3.KIND_MERGER and edges.size() > 1 and _out_e[n].has("out_main"):
+		_share_merger(n, edges, room)
 	for e: int in edges:
 		_rescale(e)
+
+
+## Zusammenführung: Die Eingänge teilen sich das eine Ausgangsband (Kapazität und Aufnahme
+## insgesamt, nicht je Gut): gleiche Anteile mit Überlauf an Eingänge, die weniger anbieten
+## (wie das Reihum der Item-Simulation); passt alles hinein, bekommt jede Kante den Rest als Luft
+## (nie unter ihr Angebot gedrückt). Grundlage sind die optimistischen Angebote vor dem Rückstau
+## ([member _pot]), nicht die gedrosselten: sonst schwingt die Rechnung oder rutscht ab.
+## Jede Kante wird auf ihren Anteil gedrosselt, ihre Zusammensetzung bleibt.
+func _share_merger(n: int, edges: PackedInt32Array, room: Dictionary) -> void:
+	var total_room: float = 0.0
+	for g: int in room:
+		total_room += room[g] as float
+	total_room = minf(total_room, _cap[_out_e[n]["out_main"]])
+	var offers: PackedFloat64Array = []
+	for e: int in edges:
+		offers.append(_total(_pot[e]))
+	var all_offered: float = 0.0
+	for w: float in offers:
+		all_offered += w
+	var shares: PackedFloat64Array = []
+	if all_offered <= total_room + EPS:
+		for w: float in offers:
+			shares.append(maxf(total_room - (all_offered - w), 0.0))
+	else:
+		shares = waterfill(total_room, offers)
+	for i: int in edges.size():
+		if offers[i] <= EPS:
+			continue
+		var e: int = edges[i]
+		var acc: Dictionary = _acc[e]
+		for g: int in _pot[e]:
+			var want: float = (_pot[e][g] as float) * shares[i] / offers[i]
+			acc[g] = minf(acc.get(g, UNLIMITED) as float, want)
 
 
 ## Wie viel von Gut [param g] der Knoten insgesamt an seine Ausgänge abgeben kann.

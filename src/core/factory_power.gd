@@ -54,6 +54,8 @@ var _nets: Array[PowerNet] = []
 var _net_plants: Array[PackedInt32Array] = []
 var _plant_idx: Dictionary[int, int] = {}
 var _diesel_level: int = 0
+## Gibt es ein Tanklager? Ohne läuft kein Diesel-Aggregat (6.2), auch mit Liefervertrag.
+var _has_tank: bool = false
 
 
 func _init(fd: DefsFactory3.Factory3Def) -> void:
@@ -95,7 +97,7 @@ func diesel_level() -> int:
 
 func _apply_diesel() -> void:
 	var allowed: int = 0
-	if _diesel_level > 0:
+	if _diesel_level > 0 and _has_tank:
 		allowed = _fd.diesel_contracts[_diesel_level - 1]
 	var n: int = 0
 	for pi: int in pl_id.size():
@@ -137,11 +139,14 @@ func rebuild(map: FactoryMap) -> void:
 	var mach_id: PackedInt32Array = []
 	var mach_x: PackedInt32Array = []
 	var mach_z: PackedInt32Array = []
+	_has_tank = false
 	for p: FactoryMap.Part in map.parts_sorted():
 		var def: DefsFactory3.PartDef = _fd.part(p.type)
 		if def == null:
 			continue
 		var c: Vector2i = FactoryMap.center_m(def, p)
+		if def.kind == DefsFactory3.KIND_TANK:
+			_has_tank = true
 		if def.is_plant():
 			var pi: int = pl_id.size()
 			_plant_idx[p.id] = pi
