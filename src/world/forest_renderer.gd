@@ -836,6 +836,7 @@ func _build_ground() -> void:
 	)
 	_ground_mat.set_shader_parameter("ground_luma", load(TerrainLook.LUMA_PATH) as Texture2D)
 	TerrainLook.apply(_ground_mat, terrain)
+	TerrainLook.apply_masks(_ground_mat, terrain)
 	var falls: Dictionary = Waterfalls.shader_params(Waterfalls.of(terrain))
 	for key: String in falls.keys():
 		_ground_mat.set_shader_parameter(key, falls[key])

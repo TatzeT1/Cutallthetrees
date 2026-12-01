@@ -34,6 +34,12 @@ uniform sampler2D ground_luma : filter_linear_mipmap, repeat_enable;
 // Bodenbild bis zu diesem Abstand (m), danach ausgeblendet (x = Beginn, y = Ende).
 uniform vec2 luma_fade = vec2(40.0, 80.0);
 uniform vec3 col_shore : source_color = vec3(0.36, 0.3, 0.2);
+// Blender-Karte (M5.13, TerrainLook.apply_masks): R Fels, G Schlamm, B Weg/Platz, A Sand (masks) und
+// R Wassertiefe, G Fließgewässer (water), beide 4 m/px über die ganze Karte.
+uniform sampler2D terrain_masks : filter_linear_mipmap;
+uniform sampler2D terrain_water_tex : filter_linear_mipmap;
+uniform vec3 col_sand : source_color = vec3(0.86, 0.78, 0.58);
+uniform vec3 col_trail : source_color = vec3(0.62, 0.46, 0.3);
 uniform vec3 col_cliff : source_color = vec3(0.86, 0.56, 0.4);
 // Höhenstufen (Nachtrag 6.1b): Gebirgsfels, Hochgras über der Baumgrenze, Bergnebelwald-Ton,
 // Wasserfall; Schnee ist col_snow, Seen col_lake.
@@ -44,11 +50,12 @@ uniform vec3 col_alpine : source_color = vec3(0.62, 0.74, 0.44);
 uniform vec3 col_cloud_forest : source_color = vec3(0.16, 0.48, 0.42);
 uniform vec3 col_waterfall : source_color = vec3(0.72, 0.93, 1.0);
 uniform vec3 col_lake : source_color = vec3(0.1, 0.48, 0.86);
-// Wasserfälle am Tafelberg (Paket Q, H5; Waterfalls.shader_params): je Fall Strahl aus der
-// Tafelberg-Mitte (Richtung x, z, Abstand der Kante, des Fußes) und (halbe Breite, Fuß-Höhe,
+// Wasserfälle am Tafelberg (Paket Q, H5; Waterfalls.shader_params): je Fall Strahl aus einer
+// Mitte (waterfall_center; Richtung x, z, Abstand der Kante, des Fußes) und (halbe Breite, Fuß-Höhe,
 // Kanten-Höhe, aktiv); dazu halbe Breite und Länge des Bachs oben, Radius des Beckens.
-uniform vec4 waterfall_ray[4];
-uniform vec4 waterfall_info[4];
+uniform vec4 waterfall_ray[5];
+uniform vec4 waterfall_info[5];
+uniform vec2 waterfall_center[5];
 uniform vec3 waterfall_shape = vec3(2.6, 55.0, 13.0);
 
 uniform float amazon_radius = 1331706.0;
@@ -492,16 +499,16 @@ vec3 plantation(vec2 p, float px, vec3 bare, float grow) {
 // unten wird es weiß (Gischt), das Becken zeigt Schaumringe. Kleiner als ein paar Bildpunkte:
 // die mittlere Farbe statt flimmernder Streifen.
 vec4 waterfalls(vec2 p, float px, float gh) {
-	vec2 mc = vec2(terrain_mesa_coef[0], terrain_mesa_coef[1]);
-	vec2 d = p - mc;
 	float soft = max(px, 0.35);
 	vec4 res = vec4(0.0);
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 5; i++) {
 		vec4 ray = waterfall_ray[i];
 		vec4 info = waterfall_info[i];
 		if (info.w < 0.5) {
 			continue;
 		}
+		vec2 mc = waterfall_center[i];
+		vec2 d = p - mc;
 		float fi = float(i) * 17.3;
 		float along = dot(d, ray.xy);
 		float lat = dot(d, vec2(-ray.y, ray.x));
@@ -554,6 +561,44 @@ vec4 waterfalls(vec2 p, float px, float gh) {
 
 float river_mask(float dist, float width, float px) {
 	return line_mask(dist, width, px);
+}
+
+// Sandstein der Karte: gedämpfter als der Tafelberg der Formel (Zielbild: braun statt lachsfarben).
+vec3 map_cliff() {
+	return mix(col_cliff, col_mountain_rock * 0.9, 0.38);
+}
+
+// Boden der Blender-Karte (M5.13): Masken über der Waldfarbe – Fels und Steilwand, Schlamm und
+// Ufer, Wege und Plätze (zu Spielbeginn baumfrei), Sandbänke, flache Bäche (Fließgewässer über
+// dem Hauptspiegel). Alles aus dem 4-m-Raster, mit Rauschen am Rand.
+vec3 map_surface(vec3 col, vec2 p, float px, float gh, vec3 wn, float cam_d) {
+	float full = 2.0 * terrain_map_info.z;
+	float px_n = full / 4.0 + 1.0;
+	vec2 uv = (p + vec2(terrain_map_info.z)) / full * ((px_n - 1.0) / px_n) + vec2(0.5 / px_n);
+	vec4 m = texture(terrain_masks, uv);
+	vec4 w = texture(terrain_water_tex, uv);
+	float nz = vnoise(p / 3.0) - 0.5;
+	float fine = vnoise(p / 0.9) - 0.5;
+	// Sand und Kies: helle Bänke, am Rand ausgefranst.
+	float sand = smoothstep(0.35, 0.6, m.a + nz * 0.25);
+	col = mix(col, col_sand * mix(0.93, 1.04, step(0.0, fine)), sand * 0.95);
+	// Schlamm, Sumpf und Ufer: dunkel und feucht.
+	float mud = smoothstep(0.3, 0.6, m.g + nz * 0.3);
+	col = mix(col, mix(col_soil * 0.55, col_shore, 0.4) * mix(0.9, 1.05, step(0.0, fine)), mud * 0.85);
+	// Weg, Gasse, Platz: festgetretene Erde.
+	float path = smoothstep(0.4, 0.62, m.b + nz * 0.2);
+	col = mix(col, col_trail * mix(0.92, 1.05, step(0.0, fine)), path * 0.92);
+	// Fels und Steilwand aus der Karte (Bänder wie an den Wänden).
+	float rock = smoothstep(0.35, 0.65, m.r + nz * 0.25);
+	float band = aastep(0.5, fract(gh / 9.0 + nz * 0.6), clamp(px / 9.0, 0.03, 0.3));
+	band = mix(band, 0.5, smoothstep(250.0, 900.0, cam_d));
+	vec3 rc = mix(map_cliff(), col_mountain_rock, smoothstep(450.0, 900.0, gh)) * mix(0.84, 1.04, band);
+	col = mix(col, rc, rock * (1.0 - smoothstep(0.8, 0.95, wn.y) * 0.65));
+	// Bäche und Tümpel über dem Hauptspiegel (noch ohne Wasserspiegel-Netz): Wasserfarbe auf dem Bett.
+	float stream = smoothstep(0.25, 0.55, w.g) * smoothstep(0.004, 0.02, w.r) * step(terrain_water_level + 0.3, gh)
+		* smoothstep(0.8, 0.93, wn.y);
+	col = mix(col, mix(col_river, col_lake, 0.45), stream * 0.9);
+	return col;
 }
 
 void vertex() {
@@ -617,8 +662,13 @@ void fragment() {
 	// Glattes Ufer (Konzept 0c.7): Nahe am Wasserspiegel entscheidet die Höhe je Bildpunkt statt
 	// der Netz-Dreiecke. Liegt sie unter Wasser, fällt der Boden weg und der Wasserspiegel (der
 	// seinerseits über Land verworfen wird) zeigt die Uferlinie als glatte Kurve.
-	if (clip_mode > 0.5 && terrain_enabled > 0.5 && abs(ground_h - terrain_water_level) < 2.5) {
-		if (terrain_height(world_pos.xz) < terrain_water_level) {
+	// Karte (M5.13): Die Netzzellen sind gröber als das 2-m-Höhenraster, die Ufer liegen weiter
+	// vom Netzwert entfernt; das Band ist breiter, und die Wasser-/Uferfarbe folgt der genauen Höhe.
+	float shore_h = ground_h;
+	float shore_band = terrain_map_on > 0.5 ? 9.0 : 2.5;
+	if (clip_mode > 0.5 && terrain_enabled > 0.5 && abs(ground_h - terrain_water_level) < shore_band) {
+		shore_h = terrain_height(world_pos.xz);
+		if (shore_h < terrain_water_level) {
 			discard;
 		}
 	}
@@ -717,12 +767,20 @@ void fragment() {
 		float tilt = dot(wn, sd) - sd.y;
 		// Paket W3: Hinter dem Bergkranz (Bergland, Täler) kräftiger, damit das Relief auch aus
 		// dem Flugzeug lesbar ist.
-		float far_k = smoothstep(terrain_far.x - 0.3, terrain_far.y, terrain_ring_ratio(p, length(p)));
+		float far_k = terrain_map_on > 0.5
+			? smoothstep(250.0, 800.0, ground_h)
+			: smoothstep(terrain_far.x - 0.3, terrain_far.y, terrain_ring_ratio(p, length(p)));
 		col *= 1.0 + clamp(tilt * mix(0.75, 1.3, far_k), mix(-0.22, -0.34, far_k), mix(0.1, 0.16, far_k));
 	}
 	float steep_n = wn.y + (vnoise(p / 7.0) - 0.5) * 0.14 + (vnoise(p / 23.0) - 0.5) * 0.1;
 	// Paket W3: Im Gebirge (Dschungel-Bergland) bleibt Wald bis etwa 45°, erst steiler Fels.
-	float mtn_zone = clip_mode > 0.5 ? smoothstep(0.02, 0.3, terrain_mountain_mask(terrain_ring_ratio(p, length(p)))) : 0.0;
+	float mtn_zone = 0.0;
+	if (clip_mode > 0.5) {
+		// Karte: Bewachsene Berghänge halten Wald bis etwa 45° wie der Bergkranz der Formel.
+		mtn_zone = terrain_map_on > 0.5
+			? 1.0
+			: smoothstep(0.02, 0.3, terrain_mountain_mask(terrain_ring_ratio(p, length(p))));
+	}
 	float steep = clip_mode > 0.5 ? 1.0 - smoothstep(mix(0.7, 0.58, mtn_zone), mix(0.86, 0.74, mtn_zone), steep_n) : 0.0;
 	if (clip_mode > 0.5 && ground_h > terrain_zones.x - 50.0) {
 		float zn = vnoise(p / 700.0) - 0.5;
@@ -752,18 +810,27 @@ void fragment() {
 			// keine (Paket Q, H6: aus der Ferne lagen sie als feine Zeilen wie auf einem Röhren-
 			// monitor über allen Bergen). Sie blenden aus, sobald zwei Bänder auf dem Bildschirm
 			// weniger als rund 20 bis 50 Bildpunkte auseinanderliegen (Bildschirm-Ableitung der Höhe).
-			float mgray = smoothstep(0.02, 0.2, terrain_mountain_mask(terrain_ring_ratio(p, length(p))));
+			float mgray = terrain_map_on > 0.5
+				? smoothstep(500.0, 800.0, ground_h)
+				: smoothstep(0.02, 0.2, terrain_mountain_mask(terrain_ring_ratio(p, length(p))));
 			// Schlucht des Nebenflusses (Paket W2): grauer Kalkstein wie die Klippen des Kits.
-			vec3 tfr = terrain_trib_frame(p);
-			float tra = smoothstep(terrain_trib_coef[8] - 40.0, terrain_trib_coef[8] + 60.0, tfr.x)
-				* (1.0 - smoothstep(terrain_trib_coef[9] + 80.0, terrain_trib_coef[9] + 140.0, tfr.x));
-			float ravine = tra * (1.0 - smoothstep(terrain_trib_ravine.x + terrain_trib_ravine.y + 2.0,
-				terrain_trib_ravine.x + terrain_trib_ravine.y + 14.0, abs(tfr.y)));
+			float ravine = 0.0;
+			if (terrain_map_on < 0.5) {
+				vec3 tfr = terrain_trib_frame(p);
+				float tra = smoothstep(terrain_trib_coef[8] - 40.0, terrain_trib_coef[8] + 60.0, tfr.x)
+					* (1.0 - smoothstep(terrain_trib_coef[9] + 80.0, terrain_trib_coef[9] + 140.0, tfr.x));
+				ravine = tra * (1.0 - smoothstep(terrain_trib_ravine.x + terrain_trib_ravine.y + 2.0,
+					terrain_trib_ravine.x + terrain_trib_ravine.y + 14.0, abs(tfr.y)));
+			}
 			float band_ph = ground_h / 23.0 + vnoise(p / 90.0) * 0.35;
 			float band_px = max(gh_px / 23.0, px / 23.0);
 			float band = aastep(0.5, fract(band_ph), clamp(band_px * 1.5, 0.03, 0.25));
 			band = mix(0.5, band, (1.0 - smoothstep(0.02, 0.05, band_px)) * (1.0 - mgray));
-			vec3 stone = mix(col_cliff, col_mountain_rock, max(mgray, smoothstep(600.0, 900.0, ground_h)));
+			if (terrain_map_on > 0.5) {
+				// Karte: Bänder nur aus der Nähe (aus der Ferne flimmerten sie als feine Zeilen).
+				band = mix(0.5, band, 1.0 - smoothstep(250.0, 900.0, cam_d));
+			}
+			vec3 stone = mix(terrain_map_on > 0.5 ? map_cliff() : col_cliff, col_mountain_rock, max(mgray, smoothstep(600.0, 900.0, ground_h)));
 			stone = mix(stone, col_ravine_rock, ravine);
 			vec3 rock = stone * mix(0.84, 1.06, band) * rl;
 			// Gebirge: Felsflecken statt Bändern, Schnee auch an steilen Graten.
@@ -773,6 +840,9 @@ void fragment() {
 			rock = mix(rock, col_snow * 0.97, msnow * 0.9);
 			col = mix(col, rock, steep);
 		}
+		if (terrain_map_on > 0.5) {
+			col = map_surface(col, p, px, ground_h, wn, cam_d);
+		}
 		// Wasserfälle: Bach über das Plateau, Fall die Wand hinab, Becken mit Gischt am Fuß.
 		vec4 wf = waterfalls(p, px, ground_h);
 		col = mix(col, wf.rgb, wf.a);
@@ -781,26 +851,30 @@ void fragment() {
 		water_glow = wf.rgb * wf.a * 0.3;
 		// Feuchter, dunkler Uferstreifen am Wasserspiegel (auch auf gerodeter Fläche: Schlamm).
 		// Nur aus der Nähe: weiter weg liegt das gröbere Netz über dem echten Ufer.
-		float shore = 1.0 - smoothstep(0.1, 0.5, ground_h - terrain_water_level);
-		shore *= step(-1.5, ground_h - terrain_water_level) * (1.0 - smoothstep(600.0, 1500.0, cam_d));
+		float shore = 1.0 - smoothstep(0.1, 0.5, shore_h - terrain_water_level);
+		shore *= step(-1.5, shore_h - terrain_water_level) * (1.0 - smoothstep(600.0, 1500.0, cam_d));
 		col = mix(col, mix(col * 0.78, col_shore, 0.3), shore);
 	}
 	// Wasser aus jeder Entfernung (Nachtrag 6.1b): Seen nach der Netzhöhe, Flussarme analytisch
 	// (unabhängig von Rodung, Kacheln und Ebene). Aus der Nähe liegt der Wasserspiegel darüber.
 	if (terrain_enabled > 0.5) {
-		float lake = clip_mode > 0.5 ? 1.0 - smoothstep(terrain_water_level - 0.4, terrain_water_level + 0.05, ground_h) : 0.0;
-		float edge = terrain_river_edge_at(world_pos.xz);
+		float lake = clip_mode > 0.5 ? 1.0 - smoothstep(terrain_water_level - 0.4, terrain_water_level + 0.05, shore_h) : 0.0;
+		bool formula = terrain_map_on < 0.5;
+		float edge = formula ? terrain_river_edge_at(world_pos.xz) : 1.0e5;
 		// Linie mit mindestens einem Bildpunkt Breite (mittlere Flussbreite 28 m), aus großer Höhe
 		// schwächer, damit das Flussnetz nicht als Gitter aufdrängt.
 		float river = line_mask(max(edge + 14.0, 0.0), 28.0, px) * clamp(150.0 / px, 0.0, 1.0);
 		// Nebenfluss (Paket W2) aus der Ferne; aus der Nähe liegt sein Wasserband darüber.
-		vec3 tf = terrain_trib_frame(p);
-		float tch = smoothstep(terrain_trib_coef[8] - 30.0, terrain_trib_coef[8], tf.x)
-			* (1.0 - smoothstep(terrain_trib_coef[9] - 5.0, terrain_trib_coef[9] + 5.0, tf.x));
-		float trib = tch > 0.0 ? line_mask(abs(tf.y), 2.0 * tf.z, px) * tch * clamp(60.0 / px, 0.0, 1.0) : 0.0;
+		float trib = 0.0;
+		if (formula) {
+			vec3 tf = terrain_trib_frame(p);
+			float tch = smoothstep(terrain_trib_coef[8] - 30.0, terrain_trib_coef[8], tf.x)
+				* (1.0 - smoothstep(terrain_trib_coef[9] - 5.0, terrain_trib_coef[9] + 5.0, tf.x));
+			trib = tch > 0.0 ? line_mask(abs(tf.y), 2.0 * tf.z, px) * tch * clamp(60.0 / px, 0.0, 1.0) : 0.0;
+		}
 		// Flüsse der Fernwelt (Paket W3): im Talboden gemalt (Fernkulisse ohne Wasserspiegel).
 		float far_rv = 0.0;
-		if (dot(p, p) > terrain_far_river.x * terrain_far_river.x * 0.8) {
+		if (formula && dot(p, p) > terrain_far_river.x * terrain_far_river.x * 0.8) {
 			vec2 fn = terrain_far_river_near(p);
 			far_rv = line_mask(fn.x, 2.0 * fn.y, px) * clamp(400.0 / px, 0.0, 1.0);
 		}

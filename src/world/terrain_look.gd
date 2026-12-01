@@ -7,6 +7,8 @@ extends RefCounted
 const LUMA_PATH: String = "res://assets/textures/ground/ground_luma.png"
 
 static var _detail: Dictionary[int, ImageTexture] = {}
+## Texturen der Blender-Karte je [TerrainMap] (Höhen, Masken, Wasser); einmal je Prozess.
+static var _map_tex: Dictionary[int, ImageTexture] = {}
 
 
 ## Detailkachel als Textur (FORMAT_RF, ohne Mipmaps; der Shader liest mit texelFetch).
@@ -28,3 +30,33 @@ static func apply(mat: ShaderMaterial, terrain: Terrain) -> void:
 		mat.set_shader_parameter(key, params[key])
 	mat.set_shader_parameter("terrain_detail", detail_texture(terrain))
 	mat.set_shader_parameter("terrain_enabled", 1.0)
+	if terrain.map != null:
+		mat.set_shader_parameter("terrain_map_tex", map_texture(terrain.map, "height"))
+	else:
+		mat.set_shader_parameter("terrain_map_on", 0.0)
+
+
+## Textur der Karte: "height" (RF), "masks" und "water" (RGBA8, mit Mipmaps für die Ferne).
+static func map_texture(map: TerrainMap, kind: String) -> ImageTexture:
+	var key: int = map.get_instance_id() * 4 + ["height", "masks", "water"].find(kind)
+	if not _map_tex.has(key):
+		var img: Image
+		match kind:
+			"masks":
+				img = map.mask_image()
+				img.generate_mipmaps()
+			"water":
+				img = map.water_image()
+				img.generate_mipmaps()
+			_:
+				img = map.height_image()
+		_map_tex[key] = ImageTexture.create_from_image(img)
+	return _map_tex[key]
+
+
+## Masken des Bodens (Fels, Schlamm, Weg, Sand; Wasser) für `forest_ground.gdshader`.
+static func apply_masks(mat: ShaderMaterial, terrain: Terrain) -> void:
+	if mat == null or terrain == null or terrain.map == null:
+		return
+	mat.set_shader_parameter("terrain_masks", map_texture(terrain.map, "masks"))
+	mat.set_shader_parameter("terrain_water_tex", map_texture(terrain.map, "water"))

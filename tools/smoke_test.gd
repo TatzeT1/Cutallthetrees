@@ -114,7 +114,9 @@ func _step_start() -> bool:
 	)
 	_check(_main.call("wants_captured_mouse") as bool, "Maus gefangen (Umsehen ohne Taste)")
 	_check(AudioManager.is_attached(), "Ton: Hauptszene beim AudioManager angemeldet")
-	_check(AudioManager.ambience_target().x > 0.9, "Ton: voller Regenwald zu Beginn")
+	# Mit der Blender-Karte liegt der Hauptfluss 55 m neben dem Lager (im 150-m-Umkreis Wasser).
+	var forest_min: float = 0.5 if _world.renderer.terrain.map != null else 0.9
+	_check(AudioManager.ambience_target().x > forest_min, "Ton: voller Regenwald zu Beginn")
 	_check(AudioManager.music_track() != "", "Ton: Musik läuft")
 	var hud: Hud = _main.find_child("Hud", true, false) as Hud
 	_check(

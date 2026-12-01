@@ -14,6 +14,12 @@ uniform vec2 world_origin = vec2(0.0);
 uniform sampler2D terrain_detail : filter_nearest, repeat_enable;
 // 0 = flacher Boden (Höhe 0), 1 = Gelände.
 uniform float terrain_enabled = 0.0;
+// Blender-Karte (M5.13, TerrainMap): Höhenraster (FORMAT_RF, n × n) mit texelFetch gelesen und von
+// Hand bilinear interpoliert (gleiche Rechenreihenfolge wie TerrainMap.height_at); Info = (n, Texel
+// in m, halbe Kantenlänge in m). terrain_map_on = 0: Formel-Gelände (Rückfall ohne Karte).
+uniform float terrain_map_on = 0.0;
+uniform vec3 terrain_map_info = vec3(4097.0, 2.0, 4096.0);
+uniform sampler2D terrain_map_tex : filter_nearest;
 uniform float terrain_hill_coef[30];
 uniform float terrain_hill_amp[5];
 uniform float terrain_river_coef[11];
@@ -348,6 +354,9 @@ float terrain_trib_carve(float h, vec3 tf) {
 
 // Wasserspiegel am Weltpunkt: im Bachbett der Spiegel des Bachs, sonst der allgemeine.
 float terrain_water_at(vec2 w) {
+	if (terrain_map_on > 0.5) {
+		return terrain_water_level;
+	}
 	vec3 tf = terrain_trib_frame(w);
 	float am = terrain_trib_coef[8];
 	float asrc = terrain_trib_coef[9];
@@ -377,10 +386,28 @@ float terrain_river_edge_at(vec2 lp) {
 	return abs(rv.y) - rv.z;
 }
 
+// Höhe der Blender-Karte an der Weltposition w (außerhalb: Randwert).
+float terrain_map_height(vec2 w) {
+	float last = terrain_map_info.x - 1.0;
+	vec2 uv = clamp((w + vec2(terrain_map_info.z)) / terrain_map_info.y, vec2(0.0), vec2(last));
+	ivec2 i0 = min(ivec2(floor(uv)), ivec2(int(last) - 1));
+	vec2 f = uv - vec2(i0);
+	float h00 = texelFetch(terrain_map_tex, i0, 0).r;
+	float h10 = texelFetch(terrain_map_tex, i0 + ivec2(1, 0), 0).r;
+	float h01 = texelFetch(terrain_map_tex, i0 + ivec2(0, 1), 0).r;
+	float h11 = texelFetch(terrain_map_tex, i0 + ivec2(1, 1), 0).r;
+	float a = h00 + (h10 - h00) * f.x;
+	float b = h01 + (h11 - h01) * f.x;
+	return a + (b - a) * f.y;
+}
+
 // Geländehöhe (m) an der lokalen Position lp (x, z). Wie Terrain.sample().x.
 float terrain_height(vec2 lp) {
 	if (terrain_enabled < 0.5) {
 		return 0.0;
+	}
+	if (terrain_map_on > 0.5) {
+		return terrain_map_height(lp + world_origin);
 	}
 	vec2 w = lp + world_origin;
 	float r = length(w);
