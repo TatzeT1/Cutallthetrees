@@ -224,3 +224,20 @@ func test_ambience_follows_local_forest() -> void:
 	_setup({"p1": 10}, 2.0e5)
 	world.teleport(0.0, 0.0, 0.0)
 	assert_lt(world.local_forest_share(), 0.2, "mitten in der Rodung kaum Wald")
+
+
+func test_first_laborer_works_within_ten_seconds_after_purchase() -> void:
+	# Perf-Runde (Playtest): Nach dem Kauf von P1 am Spielbeginn standen die Tagelöhner
+	# untätig in der Mitte. Ursache: Der erste Wald liegt weit hinter der Start-Lichtung, der
+	# Randbaum-Test (3,5 m hinter dem Baum gerodet) fand keinen Baum, und der Weg dorthin dauerte
+	# bei 1,6 m/s rund 20 s.
+	var st: GameState = GameManager.session.state
+	st.bought["p1"] = 1
+	world.sync(true)
+	var crews: CrewView = world.crews
+	assert_gt(crews.member_count(CrewPlan.Kind.LABORER), 0, "Tagelöhner da")
+	crews.fast_forward(1.0)
+	assert_gt(crews.held_count(), 0, "Baum innerhalb von 1 s beansprucht")
+	crews.fast_forward(9.0)
+	assert_gt(crews.working_count(), 0, "nach 10 s arbeitet die Crew an einem Baum")
+	assert_gt(crews.hits, 0, "sichtbare Hiebe")

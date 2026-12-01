@@ -584,6 +584,7 @@ BENCH_SCN_STREAM_2KM,2 km in 10 s durch den Wald (Streaming),2 km in 10 s throug
 BENCH_SCN_FLY_60M,"Freiflug 60 m, Waldrand nah (Baumgruppen)","free flight 60 m, forest edge close (tree groups)"
 BENCH_SCN_FLY_60M_NO_LOD,"Freiflug 60 m, ohne LOD (Belastungstest)","free flight 60 m, no LOD (stress test)"
 BENCH_SCN_FLY_300M,Freiflug 300 m,free flight 300 m
+BENCH_SCN_CLIMB_300M,Aufstieg auf 300 m in 5 s,climb to 300 m in 5 s
 BENCH_SCN_FLY_1500M,"Freiflug 1,5 km",free flight 1.5 km
 BENCH_SCN_FLY_5KM,Freiflug 5 km,free flight 5 km
 BENCH_SCN_FLY_20KM,Freiflug 20 km,free flight 20 km

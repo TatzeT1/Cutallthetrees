@@ -30,6 +30,19 @@ const UNDERGROWTH_RANGE: float = 55.0
 ## Steine (M5.5 Teil 2): Sichtweite (m).
 const ROCK_RANGE: float = 170.0
 const APPLY_PER_FRAME: int = 2
+## Zeitbudget (µs) je Bild für die Übernahme fertiger Chunks (Perf-Runde): der erste Chunk wird
+## immer übernommen, weitere nur, solange das Budget reicht.
+const APPLY_BUDGET_US: int = 3000
+## Zeitbudget (µs) je Bild für das Neuschreiben von Chunks nach Crew-Reservierungen.
+const DIRTY_BUDGET_US: int = 3000
+## Bewegt sich die Kamera seit der letzten Nah-Auswahl weiter als so viel (m), ist sie schnell
+## (Fahrzeug, Flug): die Nah-Auswahl läuft dann höchstens alle [constant NEAR_FAST_GAP_MS].
+const NEAR_FAST_DIST: float = 20.0
+const NEAR_FAST_GAP_MS: int = 150
+## Über dieser Kamerageschwindigkeit (m/s) ruht die Nah-Auswahl.
+const NEAR_MAX_SPEED: float = 40.0
+## Blickrichtungs-Zuschlag (m) bei der Reihenfolge fertiger Chunks: Chunks voraus kommen zuerst.
+const LEAD_BIAS_M: float = 60.0
 ## Halbe Kronenbreite des breitesten Baums (Urwaldriese, 16,3 m × 1,3), damit der Hüllquader
 ## eines Chunks keine Krone abschneidet (M5.5b, eigene Bäume).
 const CROWN_MARGIN: float = 11.0
@@ -115,6 +128,14 @@ var _plant_far_mesh: Mesh
 var _near_eye: Vector3 = Vector3(INF, INF, INF)
 var _near_sel: Dictionary[Vector2i, PackedInt32Array] = {}
 var _near_dirty: bool = true
+var _near_after_ms: int = 0
+## Verworfene Aufträge (Chunk wurde vor der Fertigstellung entladen): werden abgeholt, sobald
+## sie fertig sind, statt den Hauptthread warten zu lassen.
+var _abandoned: Array[int] = []
+var _lead: Vector2 = Vector2.ZERO
+## Geglättete Kamerageschwindigkeit (m/s, waagerecht).
+var _speed: float = 0.0
+var _prev_cam: Vector2 = Vector2(INF, INF)
 var _cam_wx: float = 0.0
 var _cam_wz: float = 0.0
 var _cam_h: float = 1.7
@@ -217,21 +238,46 @@ func follow(eye: Vector3, height: float) -> void:
 	_cam_wx = origin.world_x(eye)
 	_cam_wz = origin.world_z(eye)
 	_cam_h = height
+	var here: Vector2 = Vector2(_cam_wx, _cam_wz)
+	if is_finite(_prev_cam.x):
+		var step: Vector2 = here - _prev_cam
+		# Bewegungsrichtung geglättet (Zuschlag für Chunks voraus).
+		_lead = _lead.lerp(step.normalized() if step.length() > 0.05 else Vector2.ZERO, 0.2)
+		_speed = lerpf(_speed, step.length() / maxf(get_process_delta_time(), 1e-3), 0.3)
+	_prev_cam = here
 	radius = ViewEnvelope.trees_radius(height) * radius_scale
 	var at: Vector2 = Vector2(_cam_wx, _cam_wz)
 	if at.distance_to(_grid_at) > GRID_STEP or not is_equal_approx(radius, _grid_r):
 		_grid_at = at
 		_grid_r = radius
+		var tg: int = FrameProf.begin()
 		var delta: StreamGrid.Delta = grid.update(_cam_wx, _cam_wz, load_radius())
 		for key: Vector2i in delta.unload:
 			_unload(key)
 		for key: Vector2i in delta.loads:
 			_request(key)
-	_collect(APPLY_PER_FRAME)
+		FrameProf.end("s.grid", tg)
+	var t0: int = FrameProf.begin()
+	_reap_abandoned()
+	_collect(APPLY_PER_FRAME, APPLY_BUDGET_US)
+	FrameProf.end("s.collect", t0)
+	t0 = FrameProf.begin()
 	_flush_dirty()
+	FrameProf.end("s.dirty", t0)
+	t0 = FrameProf.begin()
 	far.process()
-	if _near_dirty or eye.distance_to(_near_eye) > NEAR_REFRESH_STEP:
-		_refresh_near(eye)
+	FrameProf.end("s.far", t0)
+	var moved: float = eye.distance_to(_near_eye)
+	if _near_dirty or moved > NEAR_REFRESH_STEP:
+		var now_ms: int = Time.get_ticks_msec()
+		# Schnelle Fahrt/Flug: Nah-Bäume zahlen sich nicht aus (50 ms und mehr je Auswahl); die
+		# alten bleiben stehen, bei Tempoabnahme folgt eine Auswahl.
+		var too_fast: bool = _speed > NEAR_MAX_SPEED
+		if not too_fast and (moved <= NEAR_FAST_DIST or now_ms >= _near_after_ms):
+			t0 = FrameProf.begin()
+			_refresh_near(eye)
+			FrameProf.end("s.near", t0)
+			_near_after_ms = now_ms + NEAR_FAST_GAP_MS
 
 
 ## Radius, bis zu dem Chunks geladen werden (nächster Punkt), siehe [member radius].
@@ -249,7 +295,7 @@ func flush() -> void:
 			_store(key, _builder.build(key))
 		_pending.erase(key)
 	_collect(1 << 30)
-	_flush_dirty()
+	_flush_dirty(true)
 	far.flush()
 	_near_dirty = true
 	_refresh_near(_near_eye if is_finite(_near_eye.x) else Vector3(0.0, 1.7, 0.0))
@@ -300,14 +346,17 @@ func set_reserved(key: int, on: bool) -> void:
 	_dirty[ForestCells.chunk_of_cell(ForestCells.key_gx(key), ForestCells.key_gz(key))] = true
 
 
-func _flush_dirty() -> void:
+func _flush_dirty(flushing: bool = false) -> void:
 	if _dirty.is_empty():
 		return
+	var t0: int = Time.get_ticks_usec()
 	for key: Vector2i in _dirty.keys():
 		if _views.has(key):
 			_rewrite(_views[key])
-	_dirty.clear()
-	_near_dirty = true
+		_dirty.erase(key)
+		_near_dirty = true
+		if not flushing and Time.get_ticks_usec() - t0 > DIRTY_BUDGET_US:
+			break
 
 
 ## Von Hand gefällte Bäume ([ForestCells.TreeInfo]) bzw. eine Schneise: betroffene Chunks neu
@@ -566,8 +615,9 @@ func _store(key: Vector2i, b: ForestChunkBuilder.Built) -> void:
 	_mutex.unlock()
 
 
-## Übernimmt bis zu [param limit] fertige Chunks (nächste zuerst).
-func _collect(limit: int) -> void:
+## Übernimmt bis zu [param limit] fertige Chunks (voraus und nah zuerst); ab dem zweiten nur,
+## solange [param budget_us] Mikrosekunden nicht verbraucht sind (0 = unbegrenzt).
+func _collect(limit: int, budget_us: int = 0) -> void:
 	for key: Vector2i in _pending.keys():
 		var id: int = _pending[key]
 		if id >= 0 and WorkerThreadPool.is_task_completed(id):
@@ -581,11 +631,13 @@ func _collect(limit: int) -> void:
 	_mutex.unlock()
 	if done.is_empty():
 		return
-	done.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _dist2(a) < _dist2(b))
+	done.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _prio(a) < _prio(b))
 	var applied: int = 0
 	var t0: int = Time.get_ticks_usec()
 	for key: Vector2i in done:
 		if applied >= limit:
+			break
+		if applied > 0 and budget_us > 0 and Time.get_ticks_usec() - t0 > budget_us:
 			break
 		_mutex.lock()
 		var b: ForestChunkBuilder.Built = _results[key]
@@ -596,6 +648,37 @@ func _collect(limit: int) -> void:
 		_apply(key, b)
 		applied += 1
 	build_ms_main += (Time.get_ticks_usec() - t0) / 1000.0
+
+
+## Holt Aufträge ab, die nach dem Entladen ihres Chunks fertig geworden sind.
+func _reap_abandoned() -> void:
+	var i: int = _abandoned.size() - 1
+	while i >= 0:
+		if WorkerThreadPool.is_task_completed(_abandoned[i]):
+			WorkerThreadPool.wait_for_task_completion(_abandoned[i])
+			_abandoned.remove_at(i)
+		i -= 1
+
+
+## Reihenfolge fertiger Chunks: Abstand, in Blickrichtung (Bewegung) verkürzt.
+func _prio(key: Vector2i) -> float:
+	var dx: float = ForestCells.chunk_center_x(key) - _cam_wx
+	var dz: float = ForestCells.chunk_center_z(key) - _cam_wz
+	return (
+		sqrt(dx * dx + dz * dz)
+		- LEAD_BIAS_M * (dx * _lead.x + dz * _lead.y) / maxf(sqrt(dx * dx + dz * dz), 1.0)
+	)
+
+
+## true, wenn der Chunk [param key] in Reichweite der Nah-Modelle um die Kamera liegt.
+func _near_relevant(key: Vector2i) -> bool:
+	if _cam_h >= near_radius:
+		return false
+	var half: float = ForestCells.CHUNK_SIZE * 0.5 + near_radius
+	return (
+		absf(ForestCells.chunk_center_x(key) - _cam_wx) <= half
+		and absf(ForestCells.chunk_center_z(key) - _cam_wz) <= half
+	)
 
 
 func _dist2(key: Vector2i) -> float:
@@ -639,14 +722,16 @@ func _apply(key: Vector2i, b: ForestChunkBuilder.Built) -> void:
 		_rewrite(view)
 	else:
 		_update_counts(view)
-	_near_dirty = true
+	_near_dirty = _near_dirty or _near_relevant(key)
 
 
 func _unload(key: Vector2i) -> void:
 	if _pending.has(key):
 		var id: int = _pending[key]
 		if id >= 0:
-			WorkerThreadPool.wait_for_task_completion(id)
+			# Nicht warten (Perf-Runde: bis zu 500 ms im Hauptthread); ein später fertiges
+			# Ergebnis verwirft [method _collect], weil der Chunk dann nicht mehr geladen ist.
+			_abandoned.append(id)
 		_pending.erase(key)
 	_mutex.lock()
 	_results.erase(key)
@@ -656,7 +741,7 @@ func _unload(key: Vector2i) -> void:
 	var view: ForestChunkView = _views[key]
 	_views.erase(key)
 	_near_sel.erase(key)
-	_near_dirty = true
+	_near_dirty = _near_dirty or _near_relevant(key)
 	for mmi: MultiMeshInstance3D in view.all_nodes():
 		mmi.visible = false
 		mmi.multimesh.visible_instance_count = 0
@@ -871,52 +956,7 @@ func _rewrite(view: ForestChunkView, mids_only: bool = false) -> void:
 
 ## Nah-Modelle: stehende Bäume bis [member near_radius] um die Kamera.
 func _refresh_near(eye: Vector3) -> void:
-	_near_eye = eye
-	_near_dirty = false
-	var sel: Dictionary[Vector2i, PackedInt32Array] = {}
-	var picked: Array[Vector3i] = []  # (Index, Chunk x, Chunk z)
-	_near_min_rank = INF
-	if _cam_h < near_radius and lod_enabled:
-		var r2: float = near_radius * near_radius
-		var ex: float = origin.world_x(eye)
-		var ez: float = origin.world_z(eye)
-		var total: int = 0
-		for view: ForestChunkView in _views.values():
-			var cx: float = ForestCells.chunk_center_x(view.key)
-			var cz: float = ForestCells.chunk_center_z(view.key)
-			var half: float = ForestCells.CHUNK_SIZE * 0.5 + near_radius
-			if absf(cx - ex) > half or absf(cz - ez) > half:
-				continue
-			var d: ForestCells.ChunkData = view.built.data
-			var ids: PackedInt32Array = PackedInt32Array()
-			for i: int in d.count:
-				if d.ranks[i] < count_eff:
-					break
-				if reserved.has(d.keys[i]):
-					continue
-				var dx: float = cx + d.local[i].x - ex
-				var dz: float = cz + d.local[i].z - ez
-				if dx * dx + dz * dz > r2:
-					continue
-				if hand.is_felled(d.keys[i], cx + d.local[i].x, cz + d.local[i].z):
-					continue
-				if total >= NEAR_CAPACITY:
-					break
-				ids.append(i)
-				total += 1
-				picked.append(Vector3i(i, view.key.x, view.key.y))
-				_near_min_rank = minf(_near_min_rank, d.ranks[i])
-			if not ids.is_empty():
-				sel[view.key] = ids
-	var old: Dictionary[Vector2i, PackedInt32Array] = _near_sel
-	_near_sel = sel
-	for key: Vector2i in old.keys():
-		if _views.has(key) and (not sel.has(key) or sel[key] != old[key]):
-			_rewrite(_views[key], true)
-	for key: Vector2i in sel.keys():
-		if not old.has(key) or old[key] != sel[key]:
-			_rewrite(_views[key], true)
-	ForestNear.fill_all(self, eye, picked)
+	ForestNear.refresh(self, eye)
 
 
 func _make_mmi(node_name: String, mesh: Mesh, aabb: AABB = AABB()) -> MultiMeshInstance3D:
@@ -939,6 +979,9 @@ func _make_mmi(node_name: String, mesh: Mesh, aabb: AABB = AABB()) -> MultiMeshI
 
 
 func _exit_tree() -> void:
+	for id: int in _abandoned:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_abandoned.clear()
 	for key: Vector2i in _pending.keys():
 		var id: int = _pending[key]
 		if id >= 0:

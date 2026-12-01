@@ -30,6 +30,7 @@ const SITE_STEP: float = 10.0
 const CLAIMS_PER_FRAME: int = 2
 ## Pause (s) nach einer erfolglosen Baum-Suche, bevor dieselbe Einheit es wieder versucht.
 const CLAIM_RETRY_S: float = 0.4
+const FRESH_WALK_M: float = 6.0  # neue Crews starten so weit (m) vor dem ersten Baum
 ## Ein unerreichbarer Baum (kein Standplatz, kein Weg) wird so lange (s) übergangen.
 const SKIP_S: float = 20.0
 ## Unter so vielen Bäumen mit den kleinsten Rängen wählen Maschinen bzw. Menschen den nächsten.
@@ -162,6 +163,7 @@ class Member:
 	var wait: float = 0.0
 	## Frühester Zeitpunkt der nächsten Baum-Suche nach einem Fehlschlag (Paket P).
 	var retry_at: float = 0.0
+	var fresh: bool = true  # bis zur ersten erfolgreichen Baum-Suche
 
 
 ## Ein beanspruchter Baum, den die Crew selbst zeichnet.
@@ -516,6 +518,8 @@ func _claim(m: Member, f: float) -> void:
 			0.0,
 			CrewSpread.fits(self, m, tree, occ)
 		)
+		if stand.x != INF and m.fresh and not CrewSpacing.SHAPES.has(m.unit.kind):
+			m.task.pos = CrewRoute.start_near(m.task.pos, stand, ok, FRESH_WALK_M)
 		if stand.x != INF:
 			path = CrewRoute.find(m.task.pos, stand, ok)
 		if stand.x == INF or path.is_empty():
@@ -524,6 +528,7 @@ func _claim(m: Member, f: float) -> void:
 			_skip[t.key()] = _time + SKIP_S
 			return
 	_taken[t.key()] = true
+	m.fresh = false
 	streamer.set_reserved(t.key(), true)
 	m.held = _hold(t, m)
 	m.task.assign(t.key(), tree)

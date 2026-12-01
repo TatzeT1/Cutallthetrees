@@ -19,7 +19,8 @@ const DEFAULT_OUT: String = "user://benchmark"
 const EXTRAS_STOCK: int = 1000
 const EXTRAS_PRODUCERS: int = 9
 ## Bildzeit (ms), ab der ein Ruckler protokolliert wird, und Höchstzahl je Szenario.
-const HITCH_MS: float = 60.0
+const HITCH_MS: float = 33.0
+const HITCH_BIG_MS: float = 60.0
 const HITCH_LOG_MAX: int = 12
 
 var world: GameWorld
@@ -35,6 +36,9 @@ var _last_usec: int = 0
 var _finished: bool = false
 var _stream_prev: float = 0.0
 var _hitches: Dictionary[String, int] = {}
+## Je Szenario: Bilder über [constant HITCH_MS] und über [constant HITCH_BIG_MS] (Messzeit).
+var _over33: Dictionary[String, int] = {}
+var _over60: Dictionary[String, int] = {}
 
 
 ## Liest die Optionen aus den Startargumenten (nach `--`).
@@ -57,6 +61,7 @@ static func requested(args: PackedStringArray) -> bool:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	FrameProf.enabled = true
 	# Die Spielzeit steht, damit der Produzentenbestand der Statisten (M5) den Fortschritt
 	# nicht verschiebt.
 	GameManager.frozen = true
@@ -72,23 +77,27 @@ func _ready() -> void:
 ## HITCH_LOG_MAX] je Szenario) mit Skriptzeit des Vorbilds und Streaming-Anteil. Liegt die
 ## Skriptzeit weit unter der Bildzeit, wartet das Bild auf die GPU bzw. den Treiber (z. B.
 ## Shader-Kompilierung); liegt sie darüber, ist es CPU-Arbeit im Hauptthread.
-func _log_hitch(frame_ms: float, stream_ms: float) -> void:
+func _log_hitch(frame_ms: float, stream_ms: float, prof: String) -> void:
 	if frame_ms < HITCH_MS or _run == null or not _run.is_running() or _run.is_warming_up():
 		return
 	var key: String = _run.current().id
+	_over33[key] = _over33.get(key, 0) + 1
+	if frame_ms >= HITCH_BIG_MS:
+		_over60[key] = _over60.get(key, 0) + 1
 	var n: int = _hitches.get(key, 0)
 	if n >= HITCH_LOG_MAX:
 		return
 	_hitches[key] = n + 1
 	print(
 		(
-			"BENCH_HITCH: %s t=%.2f frame_ms=%.1f script_ms=%.1f stream_ms=%.1f"
+			"BENCH_HITCH: %s t=%.2f frame_ms=%.1f script_ms=%.1f stream_ms=%.1f | %s"
 			% [
 				key,
 				_run.scenario_time(),
 				frame_ms,
 				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
-				stream_ms
+				stream_ms,
+				prof
 			]
 		)
 	)
@@ -97,6 +106,7 @@ func _log_hitch(frame_ms: float, stream_ms: float) -> void:
 func _process(_delta: float) -> void:
 	if _finished or world == null:
 		return
+	var prof_prev: String = FrameProf.take(1.0)
 	var now: int = Time.get_ticks_usec()
 	var frame_ms: float = float(now - _last_usec) / 1000.0
 	_last_usec = now
@@ -114,7 +124,7 @@ func _process(_delta: float) -> void:
 	var stream_ms: float = maxf(stream_total - _stream_prev, 0.0)
 	_stream_prev = stream_total
 	var skeletons: int = world.crews.skeletons_visible if world.crews != null else 0
-	_log_hitch(frame_ms, stream_ms)
+	_log_hitch(frame_ms, stream_ms, prof_prev)
 	if _run.advance(
 		frame_ms, tris, draws, world.renderer.standing_count(), shadow_tris, stream_ms, skeletons
 	):
@@ -137,6 +147,9 @@ func _process(_delta: float) -> void:
 		world.rig.place(p, -PI * 0.5, deg_to_rad(sc.pitch_deg))
 	else:
 		world.rig.set_look(deg_to_rad(sc.spin_deg_per_s * t), deg_to_rad(sc.pitch_deg))
+	if sc.climb_to > 0.0:
+		var k: float = clampf(t / sc.climb_s, 0.0, 1.0)
+		world.rig.set_height(lerpf(sc.height, sc.climb_to, k))
 	if banner != null:
 		banner.text = (
 			tr("BENCH_RUNNING")
@@ -157,7 +170,7 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 		GameCommand.debug("stock_producers", float(EXTRAS_STOCK), str(EXTRAS_PRODUCERS))
 	)
 	world.apply_quality(GraphicsQuality.of(sc.quality))
-	world.rig.set_flying(sc.height > ViewEnvelope.EYE_HEIGHT + 0.01)
+	world.rig.set_flying(sc.height > ViewEnvelope.EYE_HEIGHT + 0.01 or sc.climb_to > 0.0)
 	world.teleport(sc.wx, sc.wz, 0.0)
 	world.rig.set_height(sc.height)
 	world.renderer.set_lod_enabled(sc.lod)
@@ -254,6 +267,12 @@ func _finish() -> void:
 	_write(abs_dir.path_join("benchmark_latest.csv"), csv)
 	_write(abs_dir.path_join("benchmark_latest.txt"), text)
 	for r: BenchmarkRun.Result in _run.results:
+		print(
+			(
+				"BENCH_OVER: %s over33=%d over60=%d"
+				% [r.id, _over33.get(r.id, 0), _over60.get(r.id, 0)]
+			)
+		)
 		print(
 			(
 				(

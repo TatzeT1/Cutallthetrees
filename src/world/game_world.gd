@@ -755,13 +755,17 @@ func _on_fall_impact(pos: Vector3, strength: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0: int = FrameProf.begin()
 	_maybe_rebase()
+	FrameProf.end("rebase", t0)
 	_apply_view()
 	_clock += delta
 	_wave_since += delta
+	t0 = FrameProf.begin()
 	renderer.update_wave(
 		FallWave.display_felled(_wave_prev, _wave_now, _wave_since, Simulation.TICK_DT)
 	)
+	FrameProf.end("wave", t0)
 	_run_impacts()
 	_process_hold(delta)
 	chop.update(delta, rig.motion.pos, reach())
@@ -944,10 +948,17 @@ func _apply_view() -> void:
 	var cam: Camera3D = rig.camera()
 	var v: ViewEnvelope.View = rig.view()
 	var eye: Vector3 = cam.global_position if cam.is_inside_tree() else rig.motion.pos
+	var t0: int = FrameProf.begin()
 	renderer.follow_view(eye, cam.far, v.height)
+	FrameProf.end("follow_view", t0)
+	t0 = FrameProf.begin()
 	extras.follow(eye)
+	FrameProf.end("extras", t0)
+	t0 = FrameProf.begin()
 	if crews != null:
 		crews.follow(eye, origin.world_x(rig.motion.pos), origin.world_z(rig.motion.pos))
+	FrameProf.end("crews", t0)
+	t0 = FrameProf.begin()
 	var sun: DirectionalLight3D = look.sun
 	var shadows: bool = v.shadows and quality.shadows()
 	if sun != null and sun.shadow_enabled != shadows:
@@ -957,3 +968,4 @@ func _apply_view() -> void:
 	shells.follow(eye, renderer.ground_half_size())
 	var sun_dir: Vector3 = sun.global_transform.basis.z if sun != null else Vector3.UP
 	shells.apply(v.height, v.space, sun_dir)
+	FrameProf.end("look_shells", t0)
