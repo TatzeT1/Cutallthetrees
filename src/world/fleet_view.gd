@@ -64,6 +64,10 @@ var _base_root: Node3D = null
 var _office_root: Node3D = null
 ## Feldbüro: Weltmeter (x, z) und Richtung der Bahn (rad); NAN = keins.
 var _office: Vector3 = Vector3(NAN, NAN, 0.0)
+## Zwischenspeicher der Innenwände und Flächen (Weltkoordinaten) für [method player_lists].
+var _interior_key: String = "-"
+var _interior_walls: PackedFloat32Array = []
+var _interior_floors: PackedFloat32Array = []
 ## Instanz-ID -> Restzeit (s) der Bewegungs-Animation nach [method pulse].
 var _running: Dictionary[String, float] = {}
 
@@ -167,18 +171,48 @@ static func bed_logs(node: Node3D) -> int:
 
 ## Wände für die Kollision (M5.7 Teil 2, [WallBoxes]): sichtbare Gebäude des Basislagers, die
 ## Gebäude der Siedlung und die sichtbaren (geparkten) Fahrzeuge als Grundriss ihres Hüllquaders,
-## in den Koordinaten von [param ref] (der Welt-Knoten).
-func walls(ref: Node3D) -> PackedFloat32Array:
+## in den Koordinaten von [param ref] (der Welt-Knoten). Crews, Fahrzeuge und die
+## Verfolgerkamera meiden so die ganzen Gebäude samt Innenräumen. Mit [param walkable] = false
+## fehlen die begehbaren Gebäude (Paket W): Für den Spieler zu Fuß gelten dort die Innenwände
+## und Flächen aus [method player_lists].
+func walls(ref: Node3D, walkable: bool = true) -> PackedFloat32Array:
 	var out: PackedFloat32Array = []
 	var inv: Transform3D = ref.global_transform.affine_inverse()
 	for node_name: String in buildings.names():
-		if not NO_WALLS.has(node_name):
+		if not NO_WALLS.has(node_name) and (walkable or not buildings.is_walkable(node_name)):
 			_wall_of(buildings.node_of(node_name), inv, out)
 	for node_name: String in settlement.building_names():
-		_wall_of(settlement.node_of(node_name), inv, out)
+		if walkable or not settlement.is_walkable(node_name):
+			_wall_of(settlement.node_of(node_name), inv, out)
 	for iid: String in _nodes:
 		_wall_of(_nodes[iid], inv, out)
 	return out
+
+
+## Schlüssel der sichtbaren begehbaren Gebäude im Basislager (ändert sich mit der Rodung).
+func interior_key() -> String:
+	var key: String = ""
+	for node_name: String in buildings.names():
+		if buildings.is_walkable(node_name) and buildings.node_of(node_name).visible:
+			key += node_name
+	return key
+
+
+## Innenwände (mit Höhe) und begehbare Flächen der begehbaren Gebäude in lokalen
+## Render-Koordinaten an [param p_walls] und [param p_floors] anhängen (Paket W). Die Listen in
+## Weltkoordinaten werden zwischengespeichert, bis sich die Sichtbarkeit im Basislager ändert.
+func player_lists(p_walls: PackedFloat32Array, p_floors: PackedFloat32Array) -> void:
+	var key: String = interior_key()
+	if key != _interior_key or _interior_walls.is_empty():
+		_interior_key = key
+		_interior_walls = PackedFloat32Array()
+		_interior_floors = PackedFloat32Array()
+		buildings.interior_lists(_interior_walls, _interior_floors)
+		settlement.interior_lists(_interior_walls, _interior_floors)
+	p_walls.append_array(WallBoxes.shifted(_interior_walls, WallBoxes.STRIDE, -origin.x, -origin.z))
+	p_floors.append_array(
+		WallBoxes.shifted(_interior_floors, WallBoxes.FLOOR_STRIDE, -origin.x, -origin.z)
+	)
 
 
 func _wall_of(n: Node3D, inv: Transform3D, out: PackedFloat32Array) -> void:
@@ -226,10 +260,21 @@ func pick_building(from: Vector3, dir: Vector3, max_t: float) -> Array:
 		var n: Node3D = nodes[k]
 		if n == null or not n.is_visible_in_tree():
 			continue
+		# Im begehbaren Gebäude (Paket W) steht kein Name im Fadenkreuz: Man sieht ja, wo man ist.
+		var walkable: bool = buildings.is_walkable(names[k]) or settlement.is_walkable(names[k])
+		if walkable and _inside(n, from):
+			continue
 		var t: float = ray_node(n, from, dir)
 		if t >= 0.0 and t <= max_t and (best.is_empty() or t < (best[1] as float)):
 			best = [names[k], t]
 	return best
+
+
+func _inside(n: Node3D, p: Vector3) -> bool:
+	if not n.has_meta("wall_box"):
+		n.set_meta("wall_box", VehicleModels.visible_bounds(n))
+	var box: AABB = n.get_meta("wall_box")
+	return box.has_point(n.global_transform.affine_inverse() * p)
 
 
 ## Abstand auf dem Strahl bis zur sichtbaren Hülle von [param n] (lokaler Quader, wie die

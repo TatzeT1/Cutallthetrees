@@ -168,13 +168,12 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		ToolModels.TABLET,
 		"res://assets/models/tools/ladder/toothpick.glb",
 		"res://assets/models/tools/ladder/chainsaw.glb",
-		BaseBuildings.DIR + "log_yard.glb",
-		BaseBuildings.DIR + "garage_hangar.glb",
-		BaseBuildings.DIR + "windsock.glb",
+		BaseBuildings.DIR + "buildings/windsock.glb",
+		BaseBuildings.DIR + "buildings/helipad.glb",
 		"res://assets/models/trees/tree_emergent_far.glb",
 		"res://assets/models/aircraft/helicopter.glb",
 		"res://assets/models/spacecraft/orbital_shuttle.glb",
-		Settlement.DIR + "town_admin.glb",
+		Settlement.DIR + "town_billboard.glb",
 		Settlement.DIR + "road_straight_8m.glb",
 		Settlement.DIR + "prop_street_lamp.glb",
 		# M5.7 Teil 2b: Handholz (Stamm, Händlerstand, Trage, Handkarren).
@@ -187,14 +186,35 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 	# M5.7 Teil 3: das Werk in der Welt (alle Bauteile mit Fern-Modell, Güter, Werksgelände).
 	for m: String in _factory_models():
 		_with_dependencies(m, needed)
+	# Playtest-Runde 2, Paket W: alle begehbaren Gebäude des Interior-Kits samt Fern-Stufe.
+	var lay: InteriorLayout = InteriorLayout.shared()
+	assert_eq(lay.models.size(), 12, "Interior-Kit geladen")
+	for key: String in lay.models:
+		var im: InteriorLayout.Model = lay.models[key]
+		_with_dependencies(Settlement.INTERIOR_DIR + im.file, needed)
+		_with_dependencies(Settlement.INTERIOR_DIR + im.far_file, needed)
+	# Paket W2: das Wasserfall-Set am Nebenfluss (Kante, Fälle, Becken, Klippen, Lianen, Steine).
+	var trib: Tributary = Terrain.shared(ForestRenderer.LAYOUT_SEED).trib
+	var kit_models: Dictionary[String, bool] = {}
+	for piece: Dictionary in JungleWater.pieces(trib):
+		kit_models[str(piece["model"])] = true
+	assert_gt(kit_models.size(), 6, "Wasserfall-Set vollständig")
+	for model: String in kit_models:
+		_with_dependencies(JungleWater.KIT % model, needed)
 	for section: String in cfg.get_sections():
 		if section.ends_with(".options"):
 			continue
 		var filters: PackedStringArray = _filters(cfg, section)
 		for path: String in needed:
 			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
+		var include: String = str(cfg.get_value(section, "include_filter", ""))
+		assert_true(include.contains(InteriorLayout.MANIFEST.trim_prefix("res://")), "Manifest")
 		for unused: String in [
 			"res://assets/models/town/road_curve_8m.glb",
+			# Paket W: die geschlossenen Originale sind durch das Interior-Kit ersetzt.
+			"res://assets/models/town/town_admin.glb",
+			"res://assets/models/buildings/watchtower.glb",
+			"res://assets/models/buildings/garage_hangar.glb",
 			"res://assets/models/build/house/house_wall.glb",
 			# Feierabend-Kit und ungenutzte Teile des Werk-Kits (Etagen Teil 6, Bier später).
 			"res://assets/models/factory/belt_lift.glb",
@@ -208,6 +228,10 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 			"res://assets/vendor/polypizza/helicopter_PolyByGoogle_CC-BY.glb",
 			"res://assets/vendor/kenney_nature/tree_fat.glb",
 			"res://assets/vendor/quaternius_nature/CommonTree_5.gltf",
+			# Paket W2: ungenutzte Teile des Dschungel-Kits.
+			"res://assets/models/nature/log_bridge.glb",
+			"res://assets/models/nature/sloth_hanging.glb",
+			"res://assets/models/nature/liana_curtain_4.glb",
 		]:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
 

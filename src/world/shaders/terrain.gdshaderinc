@@ -43,6 +43,25 @@ uniform float terrain_gorge = 8.0;
 uniform vec2 terrain_lifts = vec2(260.0, 1050.0);
 // Bergnebelwald ab, Baumgrenze, Schneegrenze (m) – für die Farben im Boden-Shader.
 uniform vec3 terrain_zones = vec3(400.0, 800.0, 820.0);
+// Hügelketten (Paket W2): je Welle kx, kz, Phase, Gewicht; Höhe, Rundung, ab Radius, Breite.
+uniform float terrain_chain_coef[15];
+// Verbiegung durch die Hügel (rad je m).
+uniform float terrain_chain_warp = 0.14;
+uniform vec4 terrain_chain = vec4(42.0, 0.08, 430.0, 320.0);
+// Nebenfluss (Paket W2, Tributary): Achse und Mäander, Mündung, Quelle; je Stufe Beginn, Ende, Hub.
+uniform float terrain_trib_coef[10];
+uniform float terrain_trib_risers[18];
+// Halbe Breite oben, an der Mündung, Böschung, Betttiefe.
+uniform vec4 terrain_trib_shape = vec4(4.0, 8.0, 2.5, 1.5);
+// Schlucht: halbe Bodenbreite, Wand, Tiefe, Flanke des Rückens.
+uniform vec4 terrain_trib_ravine = vec4(17.0, 6.0, 13.0, 240.0);
+// Boden über dem Wasser, Glättung des Rückens, Weichheit des Maximums, halbe Breite am Becken.
+uniform vec4 terrain_trib_extra = vec4(0.7, 220.0, 14.0, 6.6);
+// Kante → Becken, Beckenbereich (von, bis), Kante unterhalb des Stufenbeginns.
+uniform vec4 terrain_trib_pool = vec4(4.2, 6.0, 10.0, 0.5);
+uniform float terrain_trib_head = 0.8;
+// An den Fällen schmaler: um so viel (m), Übergang von, bis (m).
+uniform vec3 terrain_trib_narrow = vec3(5.0, 14.0, 40.0);
 
 float terrain_detail_at(vec2 lp) {
 	vec2 u = lp / 8.0;
@@ -119,6 +138,128 @@ float terrain_mesa(vec2 w, float d) {
 	return (1.0 - terrain_mesa_extra.x) * main_m + terrain_mesa_extra.x * talus;
 }
 
+float terrain_chains(vec2 w, float hl) {
+	float g = 0.0;
+	float norm = 1.0 - sqrt(terrain_chain.y);
+	float warp = hl * terrain_chain_warp;
+	for (int i = 0; i < 3; i++) {
+		int o = i * 4;
+		float ph = terrain_chain_coef[o] * w.x + terrain_chain_coef[o + 1] * w.y + terrain_chain_coef[o + 2];
+		float sv = sin(ph + warp * (1.0 - 0.6 * float(i)));
+		float v = (1.0 - sqrt(sv * sv + terrain_chain.y)) / norm;
+		g += terrain_chain_coef[o + 3] * v * v;
+	}
+	float grp = sin(terrain_chain_coef[12] * w.x + terrain_chain_coef[13] * w.y + terrain_chain_coef[14]);
+	return g * terrain_chain.x * (0.675 + 0.325 * grp);
+}
+
+// Nebenfluss: (Lage a, Abstand zur Bachmitte, halbe Breite). Wie Tributary.frame().
+vec3 terrain_trib_frame(vec2 w) {
+	float a = terrain_trib_coef[0] * w.x + terrain_trib_coef[1] * w.y;
+	float v = -terrain_trib_coef[1] * w.x + terrain_trib_coef[0] * w.y;
+	float a1 = terrain_trib_coef[3] * a + terrain_trib_coef[4];
+	float a2 = terrain_trib_coef[6] * a + terrain_trib_coef[7];
+	float vc = terrain_trib_coef[2] * sin(a1) + terrain_trib_coef[5] * sin(a2);
+	float dv = terrain_trib_coef[2] * terrain_trib_coef[3] * cos(a1) + terrain_trib_coef[5] * terrain_trib_coef[6] * cos(a2);
+	float am = terrain_trib_coef[8];
+	float hw = mix(terrain_trib_shape.y, terrain_trib_shape.x, smoothstep(am, am + 160.0, a));
+	float pool = 0.0;
+	for (int i = 0; i < 6; i++) {
+		int o = i * 3;
+		if (terrain_trib_risers[o + 1] - terrain_trib_risers[o] <= 4.0) {
+			float pc = terrain_trib_risers[o] - terrain_trib_pool.w - terrain_trib_pool.x;
+			pool = max(pool, 1.0 - smoothstep(terrain_trib_pool.y, terrain_trib_pool.z, abs(a - pc)));
+		}
+	}
+	hw += (terrain_trib_extra.w - terrain_trib_shape.x) * pool;
+	hw *= 1.0 - smoothstep(terrain_trib_coef[9] - 40.0, terrain_trib_coef[9], a);
+	return vec3(a, (v - vc) / sqrt(1.0 + dv * dv), hw);
+}
+
+// Wasserspiegel des Bachs bei a (Stufen); ridge = true: Stufen über die Glättung vorweggenommen.
+float terrain_trib_level(float a, bool ridge) {
+	float wl = terrain_water_level;
+	for (int i = 0; i < 6; i++) {
+		int o = i * 3;
+		float e0 = ridge ? terrain_trib_risers[o] - terrain_trib_extra.y : terrain_trib_risers[o];
+		float e1 = ridge ? terrain_trib_risers[o] : terrain_trib_risers[o + 1];
+		wl += terrain_trib_risers[o + 2] * smoothstep(e0, e1, a);
+	}
+	return wl;
+}
+
+float terrain_smax(float a, float b, float k) {
+	float h = max(k - abs(a - b), 0.0) / k;
+	return max(a, b) + h * h * k * 0.25;
+}
+
+// Halbe Breite des Schluchtbodens (wie Tributary.ravine_half()).
+float terrain_trib_ravine_half(float a) {
+	float n = 0.0;
+	for (int i = 0; i < 6; i++) {
+		int o = i * 3;
+		if (terrain_trib_risers[o + 1] - terrain_trib_risers[o] <= 4.0) {
+			float c = terrain_trib_risers[o] - terrain_trib_pool.w;
+			n = max(n, 1.0 - smoothstep(terrain_trib_narrow.y, terrain_trib_narrow.z, abs(a - c)));
+		}
+	}
+	return terrain_trib_ravine.x - terrain_trib_narrow.x * n;
+}
+
+// Hebt das Land um den Höhenrücken an (wie Tributary.lift()).
+float terrain_trib_lift(float land, vec3 tf) {
+	float am = terrain_trib_coef[8];
+	float asrc = terrain_trib_coef[9];
+	float inner = terrain_trib_ravine.x + terrain_trib_ravine.y;
+	float wgt = (1.0 - smoothstep(inner, inner + terrain_trib_ravine.w, abs(tf.y)))
+		* smoothstep(am - 40.0, am + 60.0, tf.x) * (1.0 - smoothstep(asrc + 150.0, asrc + 400.0, tf.x));
+	if (wgt <= 0.0) {
+		return land;
+	}
+	float depth = terrain_trib_ravine.z * smoothstep(am + 30.0, am + 220.0, tf.x);
+	float head = max(tf.x - asrc, 0.0) * terrain_trib_head;
+	float top = max(terrain_trib_level(tf.x, true) + terrain_trib_extra.x, terrain_beds.z) + depth + head;
+	return mix(land, terrain_smax(land, top, terrain_trib_extra.z), wgt);
+}
+
+// Schlucht und Bachbett (wie Tributary.carve().x).
+float terrain_trib_carve(float h, vec3 tf) {
+	float am = terrain_trib_coef[8];
+	float asrc = terrain_trib_coef[9];
+	float ra = smoothstep(am - 40.0, am, tf.x) * (1.0 - smoothstep(asrc + 80.0, asrc + 140.0, tf.x));
+	if (ra <= 0.0) {
+		return h;
+	}
+	float dist = abs(tf.y);
+	float lvl = terrain_trib_level(tf.x, false);
+	float rh = terrain_trib_ravine_half(tf.x);
+	float rav = (1.0 - smoothstep(rh, rh + terrain_trib_ravine.y, dist)) * ra;
+	if (rav > 0.0) {
+		float fl = max(lvl + terrain_trib_extra.x, terrain_beds.z) + max(tf.x - asrc, 0.0) * terrain_trib_head;
+		h = min(h, mix(h, fl, rav));
+	}
+	float chm = smoothstep(am - 30.0, am, tf.x) * (1.0 - smoothstep(asrc - 5.0, asrc + 5.0, tf.x));
+	if (chm > 0.0) {
+		float ch = (1.0 - smoothstep(tf.z, tf.z + terrain_trib_shape.z, dist)) * chm;
+		if (ch > 0.0) {
+			h = min(h, mix(h, lvl - terrain_trib_shape.w, ch));
+		}
+	}
+	return h;
+}
+
+// Wasserspiegel am Weltpunkt: im Bachbett der Spiegel des Bachs, sonst der allgemeine.
+float terrain_water_at(vec2 w) {
+	vec3 tf = terrain_trib_frame(w);
+	float am = terrain_trib_coef[8];
+	float asrc = terrain_trib_coef[9];
+	float chm = smoothstep(am - 30.0, am, tf.x) * (1.0 - smoothstep(asrc - 5.0, asrc + 5.0, tf.x));
+	if (chm <= 0.0 || abs(tf.y) > tf.z + terrain_trib_shape.z + 0.5) {
+		return terrain_water_level;
+	}
+	return terrain_trib_level(tf.x, false);
+}
+
 float terrain_lake_mask(float u, float v) {
 	vec2 e = vec2((u - terrain_lake.x) / terrain_lake.y, v / terrain_lake.z);
 	return 1.0 - smoothstep(0.72, 1.0, length(e));
@@ -146,7 +287,8 @@ float terrain_height(vec2 lp) {
 	vec2 w = lp + world_origin;
 	float r = length(w);
 	float d = terrain_detail_at(lp);
-	float land = terrain_hill_offset + terrain_hills(w) + d;
+	float hl = terrain_hills(w);
+	float land = terrain_hill_offset + hl + d;
 	float ring = terrain_ring_ratio(w, r);
 	float mnt = terrain_mountain_mask(ring);
 	land += smoothstep(terrain_ring_step.x, terrain_ring_step.y + 0.2, ring) * terrain_ring.w;
@@ -157,12 +299,16 @@ float terrain_height(vec2 lp) {
 	if (m > 0.0) {
 		land += m * terrain_mesa_shape.y;
 	}
+	land += terrain_chains(w, hl) * smoothstep(terrain_chain.z, terrain_chain.z + terrain_chain.w, r) * (1.0 - mnt) * (1.0 - m);
+	vec3 tf = terrain_trib_frame(w);
+	land = terrain_trib_lift(land, tf);
 	vec3 rv = terrain_river_frame(w);
 	float dist = abs(rv.y);
 	float bank = terrain_river_shape.z;
 	float valley = 1.0 - smoothstep(rv.z + bank, rv.z + bank + terrain_river_shape.w, dist);
 	land = mix(land, terrain_beds.z, valley * (1.0 - mnt));
 	land *= 1.0 - terrain_flat_factor(w, r);
+	land = terrain_trib_carve(land, tf);
 	float channel = 1.0 - smoothstep(rv.z, rv.z + bank * (1.0 + terrain_gorge * mnt), dist);
 	float h = mix(land, terrain_beds.x, channel);
 	float lake = terrain_lake_mask(rv.x, rv.y);

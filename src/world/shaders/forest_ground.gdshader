@@ -36,6 +36,8 @@ uniform vec3 col_cliff : source_color = vec3(0.86, 0.56, 0.4);
 // Höhenstufen (Nachtrag 6.1b): Gebirgsfels, Hochgras über der Baumgrenze, Bergnebelwald-Ton,
 // Wasserfall; Schnee ist col_snow, Seen col_lake.
 uniform vec3 col_mountain_rock : source_color = vec3(0.6, 0.58, 0.66);
+// Kalkstein der Schlucht des Nebenflusses (Paket W2), passend zu den Klippen des Dschungel-Kits.
+uniform vec3 col_ravine_rock : source_color = vec3(0.37, 0.41, 0.34);
 uniform vec3 col_alpine : source_color = vec3(0.62, 0.74, 0.44);
 uniform vec3 col_cloud_forest : source_color = vec3(0.16, 0.48, 0.42);
 uniform vec3 col_waterfall : source_color = vec3(0.72, 0.93, 1.0);
@@ -675,6 +677,14 @@ void fragment() {
 	// Hochgras mit Felsflecken, darüber Schnee (weiß-bläulich, nicht an Steilwänden).
 	// Fels ab etwa 35° Neigung. Die Grenze ist leicht verrauscht (Paket Q, N6): Mit der
 	// Normale je Netz-Ecke zeichnete sie am Fuß des Tafelbergs die Dreiecke als Sägezahn nach.
+	// Weiche Hang-Schattierung (Paket W2): Die Toon-Beleuchtung kennt nur Licht und Schatten, Hügel
+	// auf gerodeter Fläche wirkten dadurch flach. Zur Sonne geneigte Hänge etwas heller, abgewandte
+	// dunkler (relativ zur Ebene, flacher Boden bleibt unverändert).
+	if (clip_mode > 0.5) {
+		vec3 sd = normalize(sun_dir);
+		float tilt = dot(wn, sd) - sd.y;
+		col *= 1.0 + clamp(tilt * 0.75, -0.22, 0.1);
+	}
 	float steep_n = wn.y + (vnoise(p / 7.0) - 0.5) * 0.14 + (vnoise(p / 23.0) - 0.5) * 0.1;
 	float steep = clip_mode > 0.5 ? 1.0 - smoothstep(0.7, 0.86, steep_n) : 0.0;
 	if (clip_mode > 0.5 && ground_h > terrain_zones.x - 50.0) {
@@ -706,11 +716,18 @@ void fragment() {
 			// monitor über allen Bergen). Sie blenden aus, sobald zwei Bänder auf dem Bildschirm
 			// weniger als rund 20 bis 50 Bildpunkte auseinanderliegen (Bildschirm-Ableitung der Höhe).
 			float mgray = smoothstep(0.02, 0.2, terrain_mountain_mask(terrain_ring_ratio(p, length(p))));
+			// Schlucht des Nebenflusses (Paket W2): grauer Kalkstein wie die Klippen des Kits.
+			vec3 tfr = terrain_trib_frame(p);
+			float tra = smoothstep(terrain_trib_coef[8] - 40.0, terrain_trib_coef[8] + 60.0, tfr.x)
+				* (1.0 - smoothstep(terrain_trib_coef[9] + 80.0, terrain_trib_coef[9] + 140.0, tfr.x));
+			float ravine = tra * (1.0 - smoothstep(terrain_trib_ravine.x + terrain_trib_ravine.y + 2.0,
+				terrain_trib_ravine.x + terrain_trib_ravine.y + 14.0, abs(tfr.y)));
 			float band_ph = ground_h / 23.0 + vnoise(p / 90.0) * 0.35;
 			float band_px = max(gh_px / 23.0, px / 23.0);
 			float band = aastep(0.5, fract(band_ph), clamp(band_px * 1.5, 0.03, 0.25));
 			band = mix(0.5, band, (1.0 - smoothstep(0.02, 0.05, band_px)) * (1.0 - mgray));
 			vec3 stone = mix(col_cliff, col_mountain_rock, max(mgray, smoothstep(600.0, 900.0, ground_h)));
+			stone = mix(stone, col_ravine_rock, ravine);
 			vec3 rock = stone * mix(0.84, 1.06, band) * rl;
 			// Gebirge: Felsflecken statt Bändern, Schnee auch an steilen Graten.
 			rock *= mix(1.0, mix(0.88, 1.08, aastep(0.5, lnoise(p, 140.0, px), 0.1)), mgray);
@@ -739,7 +756,12 @@ void fragment() {
 		// Linie mit mindestens einem Bildpunkt Breite (mittlere Flussbreite 28 m), aus großer Höhe
 		// schwächer, damit das Flussnetz nicht als Gitter aufdrängt.
 		float river = line_mask(max(edge + 14.0, 0.0), 28.0, px) * clamp(150.0 / px, 0.0, 1.0);
-		float wet = max(lake, river);
+		// Nebenfluss (Paket W2) aus der Ferne; aus der Nähe liegt sein Wasserband darüber.
+		vec3 tf = terrain_trib_frame(p);
+		float tch = smoothstep(terrain_trib_coef[8] - 30.0, terrain_trib_coef[8], tf.x)
+			* (1.0 - smoothstep(terrain_trib_coef[9] - 5.0, terrain_trib_coef[9] + 5.0, tf.x));
+		float trib = tch > 0.0 ? line_mask(abs(tf.y), 2.0 * tf.z, px) * tch * clamp(60.0 / px, 0.0, 1.0) : 0.0;
+		float wet = max(max(lake, river), trib);
 		if (wet > 0.001) {
 			col = mix(col, mix(col_river, col_lake, 0.45), wet);
 		}

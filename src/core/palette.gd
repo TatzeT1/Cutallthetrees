@@ -57,6 +57,8 @@ const CLIFF: Color = Color(0.86, 0.56, 0.4)
 ## Höhenstufen (Nachtrag 6.1b): Gebirgsfels (grau-violett), Hochgras über der Baumgrenze,
 ## Bergnebelwald (bläuliches Grün), Wasserfall.
 const MOUNTAIN_ROCK: Color = Color(0.6, 0.58, 0.66)
+## Kalkstein der Schlucht des Nebenflusses (Paket W2), passend zum Dschungel-Kit.
+const RAVINE_ROCK: Color = Color(0.37, 0.41, 0.34)
 const ALPINE: Color = Color(0.62, 0.74, 0.44)
 const CLOUD_FOREST: Color = Color(0.16, 0.48, 0.42)
 const WATERFALL: Color = Color(0.72, 0.93, 1.0)
@@ -228,6 +230,7 @@ static func swatches() -> Dictionary[String, Color]:
 		"shore": SHORE,
 		"cliff": CLIFF,
 		"mountain_rock": MOUNTAIN_ROCK,
+		"ravine_rock": RAVINE_ROCK,
 		"alpine": ALPINE,
 		"cloud_forest": CLOUD_FOREST,
 		"waterfall": WATERFALL,
@@ -274,6 +277,7 @@ static func ground_shader_params() -> Dictionary[String, Color]:
 		"col_shore": SHORE,
 		"col_cliff": CLIFF,
 		"col_mountain_rock": MOUNTAIN_ROCK,
+		"col_ravine_rock": RAVINE_ROCK,
 		"col_alpine": ALPINE,
 		"col_cloud_forest": CLOUD_FOREST,
 		"col_waterfall": WATERFALL,

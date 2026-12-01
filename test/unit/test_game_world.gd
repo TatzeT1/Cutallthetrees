@@ -744,3 +744,23 @@ func test_settlement_is_built_and_treeless() -> void:
 	assert_eq(access.size(), 0, "Zufahrt frei")
 	var admin: Node3D = s.node_of("Admin")
 	assert_almost_eq(admin.global_position.y, 0.0, 0.01, "auf ebener Fläche")
+	# Paket W1: begehbar. Crews und Fahrzeuge meiden den ganzen Grundriss (grobe Wand), der
+	# Spieler bekommt Innenwände und Böden; an der Tür innen ist für ihn keine Wand.
+	assert_true(s.is_walkable("Admin"))
+	var lay: InteriorLayout = InteriorLayout.shared()
+	var p: Vector3 = admin.global_position
+	var inside: Vector3 = lay.point(
+		"town_admin_open", "spawn_inside", p.x, p.y, p.z, admin.global_rotation.y
+	)
+	var at: Vector2 = Vector2(inside.x, inside.z)
+	assert_true(WallBoxes.hits(world.walls_near(inside, 4.0), at, 0.3), "Crews: Grundriss")
+	var body: PackedFloat32Array = world.body_walls_near(inside, 4.0)
+	var blocked: int = 0
+	for i: int in WallBoxes.count(body):
+		var in_reach: bool = WallBoxes.push_one(body, i, at, 0.3) != Vector2.ZERO
+		if in_reach and WallBoxes.overlaps_y(body, i, inside.y + 0.3, inside.y + 1.85):
+			blocked += 1
+	assert_eq(blocked, 0, "Spieler: an der Tür innen keine Wand")
+	assert_almost_eq(
+		WallBoxes.support(world.floors_near(inside, 4.0), at, 0.2, 1.0), inside.y, 0.01, "Boden"
+	)
