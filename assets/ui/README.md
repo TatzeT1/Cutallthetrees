@@ -33,3 +33,11 @@ einem Hilfsskript; keine weitere Bearbeitung.
   `pause` (+`pause_alt`), `axe`, `factory`, `news`, `medal`, `alert` (+`alert_alt`), `stopwatch`, `trophy`, `search` (+`search_alt`).
 - `hud/progress_bar.png` (schlanke Fortschrittsleiste mit Stumpf/Baum, NinePatch in der Mitte) und `hud/clipboard.png`
   (Klemmbrett-Hintergrund der Übersicht, FREIE_WELT 0b Punkt 5).
+
+## Shop (M5.10, 2026-12-01)
+
+- `shop_src/*.webp`: Quellbilder des Users (Bildgenerator, CC0): `shop_banner` (Kopfbanner), `shop_logo`, `shop_bg` (kachelbar),
+  `shop_categories` (2x2: Werkzeuge, Ausrüstung, Fahrzeuge, Verbrauch), `shop_items_a/b/c` (je 2x2, Reihenfolge siehe `tools/shop_icons.gd`).
+- `shop/*.png` (256 px, RGBA): daraus von `tools/shop_icons.gd` geschnitten (`cat_*`, Artikel-IDs, `logo`, `bg_tile`) bzw. aus den
+  Modellen gerendert (Werkzeuge, Fahrzeuge, Schaufel, Handkarren; 3/4-Ansicht mit Tinten-Kontur). Neu erzeugen:
+  `godot --rendering-driver opengl3 res://tools/shop_icons.tscn` (Fenster nötig).

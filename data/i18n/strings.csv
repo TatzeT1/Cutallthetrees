@@ -1003,4 +1003,21 @@ MERCHANT_CAT_CONSUMABLE,Verbrauch,Consumables
 MERCHANT_REQ,Erst: %s,Requires: %s
 MERCHANT_STOCK,Bestand: %d von %d,In stock: %d of %d
 MERCHANT_RANK,Firmierung: %s,Registered as: %s
-MERCHANT_CHAR,Ausdauer %s/%s · Kraft %d · Ausdauer %d · Tempo %d,Stamina %s/%s · Strength %d · Endurance %d · Speed %d
+SHOP_WIN_CLOSE,Schließen,Close
+SHOP_WIN_HINT_DRAG,Ziehen zum Drehen,Drag to rotate
+SHOP_WIN_CASH,Kasse: %s,Cash: %s
+SHOP_WIN_BUY,Kaufen,Buy
+SHOP_WIN_OWNED,Gekauft,Owned
+SHOP_WIN_LOCKED,Gesperrt,Locked
+SHOP_WIN_MISSING,Es fehlen noch %s.,Short by %s.
+SHOP_WIN_EMPTY,Regal leer. Nachschub wird gerade gerodet.,Shelf empty. Restocking is being cleared as we speak.
+SHOP_WIN_CMP_TOOL,Vergleich mit Ihrem Werkzeug,Compared with your tool
+SHOP_WIN_CMP_VEHICLE,Vergleich mit Ihrem Fuhrpark,Compared with your fleet
+SHOP_WIN_CMP_GEAR,Wirkung,Effect
+SHOP_CMP_MODEL,Modell,Model
+SHOP_CMP_TREES,Bäume je Hieb,Trees per strike
+SHOP_CMP_SP,Ausdauer je Hieb,Stamina per strike
+SHOP_CMP_SPEED,Höchsttempo,Top speed
+SHOP_CMP_CEILING,Gipfelhöhe,Ceiling
+SHOP_CMP_GROUND,Boden,Ground
+SHOP_CMP_TOOL_TREES,Bäume je Treffer (Gerät),Trees per hit (rig)
