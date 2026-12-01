@@ -12,6 +12,7 @@ extends SceneTree
 ##                         „normal“ mit Varianten, „nur Charakter“, „nur Automatik“; b = aktiv,
 ##                         idle, ungeschickt, werkmuffel mit Seed-Streuung)
 ##         [--no-sweep]  (ohne Seed-Streuung, schneller)
+##         [--factory3]  (Fabrik F3 statt des alten Werkspfads, Asserts W1–W4, W9–W11 als Warnung)
 ##         [--balance=PFAD]  (andere balance.json, z. B. für Parameter-Studien)
 
 const GROUP_A: PackedStringArray = [
@@ -33,6 +34,7 @@ func _init() -> void:
 			print("SIM FAIL balance.json: %s" % e)
 		quit(1)
 		return
+	BalanceRunner.use_factory3 = args.has("factory3")
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var names: PackedStringArray = BalanceProfiles.NAMES
 	var tag: String = ""
@@ -43,6 +45,7 @@ func _init() -> void:
 		names = [args["profile"]]
 		tag = "_" + args["profile"]
 	var c: BalanceChecks = BalanceChecks.new(defs)
+	c.f3_soft = args.has("factory3")
 	if tag == "" or tag == "_a":
 		c.check_static()
 	var results: Dictionary[String, BalanceRunner.Result] = {}
@@ -54,6 +57,7 @@ func _init() -> void:
 		results[name] = r
 		BalanceOutput.report(defs, r, (Time.get_ticks_msec() - t0) / 1000.0)
 		c.check_profile(r)
+		BalanceChecksW.check(c, r)
 		_write(c, out_dir.path_join("curves_%s.csv" % r.profile), BalanceOutput.curves(r))
 	c.check_cross(results)
 	if not args.has("no-sweep"):
