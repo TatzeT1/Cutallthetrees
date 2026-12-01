@@ -1021,3 +1021,7 @@ SHOP_CMP_SPEED,Höchsttempo,Top speed
 SHOP_CMP_CEILING,Gipfelhöhe,Ceiling
 SHOP_CMP_GROUND,Boden,Ground
 SHOP_CMP_TOOL_TREES,Bäume je Treffer (Gerät),Trees per hit (rig)
+SHOP_HELP_SELECT,Artikel wählen,select item
+SHOP_HELP_ROTATE,Vorschau drehen,rotate preview
+SHOP_HELP_CLOSE,Menü schließen,close menu
+SHOP_WIN_IN_USE,In Benutzung,In use

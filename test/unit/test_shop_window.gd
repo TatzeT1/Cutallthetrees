@@ -31,6 +31,10 @@ func _offers() -> Array[ShopCatalog.Offer]:
 
 func _expected_ids(cat: String) -> PackedStringArray:
 	var out: PackedStringArray = []
+	if cat == DefsProgress.CAT_TOOL:
+		for t: Defs.ToolDef in GameManager.defs.tools:
+			out.append(t.id)
+		return out
 	for o: ShopCatalog.Offer in _offers():
 		if o.cat == cat:
 			out.append(o.id)
@@ -46,10 +50,17 @@ func test_tiles_come_from_offers_for_every_tab() -> void:
 	assert_not_null(win.find_child("Tile_pickup", true, false))
 
 
-func test_tools_tab_offers_only_the_next_tool() -> void:
+func test_tools_tab_shows_the_whole_ladder() -> void:
 	win.set_category(DefsProgress.CAT_TOOL)
-	assert_eq(win.tile_ids().size(), 1)
-	assert_eq(win.tile_ids()[0], GameManager.defs.tools[1].id)
+	var defs: Defs = GameManager.defs
+	assert_eq(win.tile_ids().size(), defs.tools.size())
+	var lvl: int = _state().tool_level
+	assert_true(win.offer(defs.tools[lvl].id).owned, "aktuelles Werkzeug gehört dem Konzern")
+	assert_true(win.offer(defs.tools[lvl + 1].id).unlocked, "nächstes freigeschaltet")
+	var later: ShopCatalog.Offer = win.offer(defs.tools[lvl + 2].id)
+	assert_false(later.unlocked, "spätere gesperrt")
+	assert_eq(later.req_key, defs.tools[lvl + 1].name_key, "Vorgänger als Voraussetzung")
+	assert_eq(win.selected, defs.tools[lvl + 1].id, "Standardwahl: das nächste Werkzeug")
 
 
 func test_buy_is_instant_and_goes_through_the_command() -> void:
@@ -69,12 +80,13 @@ func test_buy_is_instant_and_goes_through_the_command() -> void:
 func test_buy_button_on_tile_buys() -> void:
 	_state().capital = 1.0e6
 	win.set_category(DefsProgress.CAT_TOOL)
-	var next: String = win.tile_ids()[0]
 	var level: int = _state().tool_level
+	var next: String = GameManager.defs.tools[level + 1].id
 	var btn: Button = win.find_child("Tile_" + next, true, false).find_child("Buy", true, false)
 	btn.pressed.emit()
 	assert_eq(_state().tool_level, level + 1, "Werkzeug gekauft")
-	assert_ne(win.tile_ids()[0], next, "nächstes Werkzeug folgt")
+	assert_true(win.offer(next).owned, "gekauft")
+	assert_true(win.offer(GameManager.defs.tools[level + 2].id).unlocked, "nächstes folgt")
 
 
 func test_locked_and_too_expensive_are_recognizable() -> void:
@@ -111,7 +123,7 @@ func test_selection_switches_preview_and_compare() -> void:
 	assert_eq(win.selected, "bulldozer")
 	assert_eq(win.preview().item_id(), "bulldozer")
 	win.set_category(DefsProgress.CAT_GEAR)
-	assert_eq(win.selected, win.tile_ids()[0], "Reiterwechsel wählt den ersten Artikel")
+	assert_true(win.tile_ids().has(win.selected), "Reiterwechsel wählt einen Artikel")
 	assert_eq(win.preview().item_id(), win.selected)
 	# Ausrüstung ohne Modell zeigt das Symbol statt des 3D-Modells.
 	win.select("gym_pass")
@@ -162,6 +174,15 @@ func test_art_exists_for_all_offers_and_tabs() -> void:
 		assert_true(ShopArt.has_model(id), "Modell für Symbol " + id)
 
 
+func _tab_menu() -> SkillTreeView:
+	var view: SkillTreeView = (
+		(load("res://scenes/ui/skill_tree.tscn") as PackedScene).instantiate() as SkillTreeView
+	)
+	add_child_autofree(view)
+	await wait_process_frames(2)
+	return view
+
+
 func test_close_button_emits_closed() -> void:
 	watch_signals(win)
 	(win.find_child("ShopClose", true, false) as Button).pressed.emit()
@@ -169,13 +190,38 @@ func test_close_button_emits_closed() -> void:
 
 
 func test_tab_menu_hosts_the_window() -> void:
-	var view: SkillTreeView = (
-		(load("res://scenes/ui/skill_tree.tscn") as PackedScene).instantiate() as SkillTreeView
-	)
-	add_child_autofree(view)
-	await wait_process_frames(2)
+	var view: SkillTreeView = await _tab_menu()
 	view.set_open(true)
 	view.set_merchant_open(true)
 	assert_true(view.merchant().visible)
 	view.merchant().closed.emit()
 	assert_false(view.merchant().visible, "Schließen im Fenster schließt den Shop")
+
+
+func test_compare_colors_follow_direction() -> void:
+	win.set_category(DefsProgress.CAT_TOOL)
+	var trees: Label = win.find_child("Row_SHOP_CMP_TREES", true, false).find_child(
+		"New", true, false
+	)
+	var sp: Label = win.find_child("Row_SHOP_CMP_SP", true, false).find_child("New", true, false)
+	assert_eq(trees.get_theme_color("font_color"), ToonTheme.COLOR_GOOD, "mehr Bäume: grün")
+	var defs: Defs = GameManager.defs
+	var lvl: int = _state().tool_level
+	if defs.tools[lvl + 1].sp_cost > defs.tools[lvl].sp_cost:
+		assert_eq(sp.get_theme_color("font_color"), ToonTheme.COLOR_BAD, "mehr Ausdauer: rot")
+
+
+func test_stock_badge_and_footer_help() -> void:
+	win.set_category(DefsProgress.CAT_CONSUMABLE)
+	assert_not_null(win.find_child("StockBadge", true, false))
+	var view: SkillTreeView = await _tab_menu()
+	var before: int = view.find_child("Help", true, false).get_child_count()
+	view.set_open(true)
+	view.set_merchant_open(true)
+	assert_eq(
+		view.find_child("Help", true, false).get_child_count(),
+		ShopWindow.HELP.size() * 2,
+		"eigene Hinweise im Shop"
+	)
+	view.set_merchant_open(false)
+	assert_eq(view.find_child("Help", true, false).get_child_count(), before)

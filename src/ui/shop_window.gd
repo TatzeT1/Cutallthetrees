@@ -28,6 +28,12 @@ const CAT_KEYS: Dictionary[String, String] = {
 	DefsProgress.CAT_CONSUMABLE: "MERCHANT_CAT_CONSUMABLE",
 }
 const COLUMNS: int = 4
+## Tasten-Hinweise der Fußleiste, solange das Fenster offen ist (Taste, Text-Key).
+const HELP: Array[Array] = [
+	["LMB", "SHOP_HELP_SELECT"],
+	["TREE_KEY_DRAG", "SHOP_HELP_ROTATE"],
+	["Tab", "SHOP_HELP_CLOSE"],
+]
 const BANNER_H: float = 120.0
 const DETAIL_W: float = 440.0
 const TILE_ICON: float = 100.0
@@ -49,6 +55,8 @@ var _note: Label
 var _cash: Label
 var _rank: Label
 var _grid: GridContainer
+var _scroll: ScrollContainer
+var _reveal: bool = true
 var _empty: Label
 var _detail: Control
 var _preview: ShopPreview
@@ -248,6 +256,7 @@ func _build_grid() -> Control:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
 	var scroll: ScrollContainer = ScrollContainer.new()
+	_scroll = scroll
 	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
@@ -363,7 +372,7 @@ func refresh() -> void:
 	var fmt: NumberFormat = GameManager.number_format
 	_cash.text = tr("SHOP_WIN_CASH") % fmt.money(st.capital)
 	_rank.text = tr("MERCHANT_RANK") % tr(Company.name_key(s.defs, Company.rank(s.defs, st)))
-	_offers = ShopCatalog.offers(s.defs, st, p)
+	_offers = _with_tool_ladder(ShopCatalog.offers(s.defs, st, p), s.defs, st)
 	var sig: String = category
 	for o: ShopCatalog.Offer in _offers:
 		sig += "|%s,%s,%s,%s,%d" % [o.id, o.owned, o.unlocked, o.affordable, o.count]
@@ -373,6 +382,50 @@ func refresh() -> void:
 		return
 	_signature = sig
 	_rebuild(fmt)
+
+
+## Ergänzt die Werkzeug-Kacheln um die ganze Leiter: bisherige Werkzeuge als gekauft, das
+## nächste aus dem Katalog, spätere gesperrt (nur Ansicht; die Kauflogik bleibt in [ShopCatalog]).
+func _with_tool_ladder(
+	offers: Array[ShopCatalog.Offer], defs: Defs, st: GameState
+) -> Array[ShopCatalog.Offer]:
+	var out: Array[ShopCatalog.Offer] = []
+	var next: ShopCatalog.Offer = null
+	for o: ShopCatalog.Offer in offers:
+		if o.cat == DefsProgress.CAT_TOOL:
+			next = o
+	var inserted: bool = false
+	for o: ShopCatalog.Offer in offers:
+		if o.cat == DefsProgress.CAT_TOOL:
+			continue
+		if o.cat != DefsProgress.CAT_TOOL and not inserted and o.cat != "":
+			inserted = true
+			out.append_array(_ladder(defs, st, next))
+		out.append(o)
+	if not inserted:
+		out.append_array(_ladder(defs, st, next))
+	return out
+
+
+func _ladder(defs: Defs, st: GameState, next: ShopCatalog.Offer) -> Array[ShopCatalog.Offer]:
+	var out: Array[ShopCatalog.Offer] = []
+	for i: int in defs.tools.size():
+		var t: Defs.ToolDef = defs.tools[i]
+		if next != null and next.id == t.id:
+			out.append(next)
+			continue
+		var o: ShopCatalog.Offer = ShopCatalog.Offer.new()
+		o.id = t.id
+		o.cat = DefsProgress.CAT_TOOL
+		o.name_key = t.name_key
+		o.desc_key = t.desc_key
+		o.cost = t.cost
+		o.owned = i <= st.tool_level
+		o.unlocked = o.owned
+		if not o.owned:
+			o.req_key = defs.tools[i - 1].name_key
+		out.append(o)
+	return out
 
 
 ## Angebote des Reiters [param cat] in Katalog-Reihenfolge.
@@ -394,7 +447,7 @@ func offer(id: String) -> ShopCatalog.Offer:
 func _rebuild(fmt: NumberFormat) -> void:
 	var shown: Array[ShopCatalog.Offer] = offers_of(category)
 	if offer(selected) == null or offer(selected).cat != category:
-		selected = shown[0].id if not shown.is_empty() else ""
+		selected = _default_pick(shown)
 	for cat: String in TABS:
 		_tab_buttons[cat].set_pressed_no_signal(cat == category)
 		var n: int = _affordable_in(cat)
@@ -408,6 +461,29 @@ func _rebuild(fmt: NumberFormat) -> void:
 	_empty.text = tr("SHOP_WIN_EMPTY") if shown.is_empty() else ""
 	_empty.visible = shown.is_empty()
 	_fill_detail(offer(selected), fmt)
+	if _reveal and selected != "":
+		_reveal = false
+		_reveal_selected()
+
+
+## Standard-Auswahl eines Reiters: der erste kaufbare, sonst der erste noch nicht gekaufte, sonst
+## der erste Artikel.
+func _default_pick(shown: Array[ShopCatalog.Offer]) -> String:
+	for o: ShopCatalog.Offer in shown:
+		if o.affordable:
+			return o.id
+	for o: ShopCatalog.Offer in shown:
+		if o.unlocked and not o.owned:
+			return o.id
+	return shown[0].id if not shown.is_empty() else ""
+
+
+## Scrollt die gewählte Kachel ins Bild (nach dem Layout).
+func _reveal_selected() -> void:
+	await get_tree().process_frame
+	var tile: Control = _grid.get_node_or_null("Tile_" + selected) as Control
+	if tile != null:
+		_scroll.ensure_control_visible(tile)
 
 
 func _affordable_in(cat: String) -> int:
@@ -459,7 +535,7 @@ func _tile(o: ShopCatalog.Offer, fmt: NumberFormat) -> Control:
 	price.horizontal_alignment = HorizontalAlignment.HORIZONTAL_ALIGNMENT_CENTER
 	if o.owned:
 		price.add_theme_color_override("font_color", ToonTheme.COLOR_GOOD)
-		price.text = tr("SHOP_WIN_OWNED")
+		price.text = tr("SHOP_WIN_IN_USE") if _in_use(o) else tr("SHOP_WIN_OWNED")
 	elif not o.unlocked:
 		price.add_theme_color_override("font_color", ToonTheme.COLOR_LOCKED)
 	elif not o.affordable:
@@ -477,9 +553,20 @@ func _tile(o: ShopCatalog.Offer, fmt: NumberFormat) -> Control:
 	return tile
 
 
+## Ist [param o] das Werkzeug, das der Konzern gerade benutzt?
+func _in_use(o: ShopCatalog.Offer) -> bool:
+	if o.cat != DefsProgress.CAT_TOOL or not o.owned:
+		return false
+	var defs: Defs = GameManager.defs
+	return (
+		defs.tools[clampi(GameManager.session.state.tool_level, 0, defs.tools.size() - 1)].id
+		== o.id
+	)
+
+
 func _buy_text(o: ShopCatalog.Offer) -> String:
 	if o.owned:
-		return tr("SHOP_WIN_OWNED")
+		return tr("SHOP_WIN_IN_USE") if _in_use(o) else tr("SHOP_WIN_OWNED")
 	if not o.unlocked:
 		return tr("MERCHANT_REQ") % tr(o.req_key) if o.req_key != "" else tr("SHOP_WIN_LOCKED")
 	return tr("SHOP_WIN_BUY")
@@ -498,6 +585,8 @@ func _tile_icon(o: ShopCatalog.Offer) -> Control:
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not o.unlocked:
 		pic.modulate = Color(0.55, 0.57, 0.66, 0.8)
+	elif o.owned:
+		pic.modulate = Color(1, 1, 1, 0.6)
 	holder.add_child(pic)
 	if not o.unlocked:
 		var lock: TextureRect = TextureRect.new()
@@ -511,12 +600,24 @@ func _tile_icon(o: ShopCatalog.Offer) -> Control:
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(lock)
 	if o.cat == DefsProgress.CAT_CONSUMABLE and o.max_count > 0:
-		var stock: Label = ToonTheme.world_label(15, ToonTheme.COLOR_PAPER, 700)
+		var badge: PanelContainer = PanelContainer.new()
+		badge.name = "StockBadge"
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)
+		badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		badge.offset_right = -2.0
+		badge.offset_top = 2.0
+		var bs: StyleBoxFlat = ToonTheme.box(ToonTheme.COLOR_PAPER, ToonTheme.COLOR_INK, 10, 2)
+		bs.content_margin_left = 8.0
+		bs.content_margin_right = 8.0
+		bs.content_margin_top = 1.0
+		bs.content_margin_bottom = 2.0
+		badge.add_theme_stylebox_override("panel", bs)
+		var stock: Label = ToonTheme.label(14, ToonTheme.COLOR_INK, false, 700)
 		stock.name = "Stock"
-		stock.text = "%d / %d" % [o.count, o.max_count]
-		stock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-		stock.offset_top = -24.0
-		holder.add_child(stock)
+		stock.text = "%d/%d" % [o.count, o.max_count]
+		badge.add_child(stock)
+		holder.add_child(badge)
 	return holder
 
 
@@ -535,6 +636,7 @@ func set_category(cat: String) -> void:
 		return
 	category = cat
 	selected = ""
+	_reveal = true
 	_signature = ""
 	refresh()
 
@@ -612,9 +714,18 @@ func _fill_compare(o: ShopCatalog.Offer, fmt: NumberFormat) -> void:
 					"SHOP_CMP_TREES",
 					_dec(now.trees_per_click, fmt),
 					_dec(next.trees_per_click, fmt),
-					1
+					1,
+					now.trees_per_click,
+					next.trees_per_click
 				)
-				_cmp_row("SHOP_CMP_SP", _dec(now.sp_cost, fmt), _dec(next.sp_cost, fmt), -1)
+				_cmp_row(
+					"SHOP_CMP_SP",
+					_dec(now.sp_cost, fmt),
+					_dec(next.sp_cost, fmt),
+					-1,
+					now.sp_cost,
+					next.sp_cost
+				)
 		DefsProgress.CAT_VEHICLE:
 			_d_cmp_title.text = tr("SHOP_WIN_CMP_VEHICLE")
 			var nv: DefsVehicles.VehicleDef = defs.get_vehicle(o.id)
@@ -633,9 +744,18 @@ func _fill_compare(o: ShopCatalog.Offer, fmt: NumberFormat) -> void:
 					"SHOP_CMP_SPEED",
 					_unit(cur.speed_ground if cur != null else -1.0, "m/s", fmt),
 					_unit(nv.speed_ground, "m/s", fmt),
-					1
+					1,
+					cur.speed_ground if cur != null else -1.0,
+					nv.speed_ground
 				)
-				_cmp_row("SHOP_CMP_CEILING", _ceiling(cur, fmt), _ceiling(nv, fmt), 1)
+				_cmp_row(
+					"SHOP_CMP_CEILING",
+					_ceiling(cur, fmt),
+					_ceiling(nv, fmt),
+					1,
+					cur.ceiling if cur != null else -1.0,
+					nv.ceiling
+				)
 				if nv.tool_trees > 0.0 or (cur != null and cur.tool_trees > 0.0):
 					_cmp_row(
 						"SHOP_CMP_TOOL_TREES",
@@ -645,7 +765,9 @@ func _fill_compare(o: ShopCatalog.Offer, fmt: NumberFormat) -> void:
 							else NO_VALUE
 						),
 						_dec(nv.tool_trees, fmt) if nv.tool_trees > 0.0 else NO_VALUE,
-						1
+						1,
+						cur.tool_trees if cur != null and cur.tool_trees > 0.0 else -1.0,
+						nv.tool_trees
 					)
 		DefsProgress.CAT_GEAR:
 			_d_cmp_title.text = tr("SHOP_WIN_CMP_GEAR")
@@ -670,7 +792,14 @@ func _ceiling(v: DefsVehicles.VehicleDef, fmt: NumberFormat) -> String:
 
 ## Eine Vergleichszeile: Beschriftung, alt → neu; [param dir] 1 = größer ist besser, −1 =
 ## kleiner ist besser, 0 = neutral (Name).
-func _cmp_row(label_key: String, old_text: String, new_text: String, dir: int) -> void:
+func _cmp_row(
+	label_key: String,
+	old_text: String,
+	new_text: String,
+	dir: int,
+	old_v: float = -1.0,
+	new_v: float = -1.0
+) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "Row_" + label_key
 	row.add_theme_constant_override("separation", 6)
@@ -690,7 +819,13 @@ func _cmp_row(label_key: String, old_text: String, new_text: String, dir: int) -
 	n.name = "New"
 	n.text = new_text
 	if dir != 0:
-		n.add_theme_color_override("font_color", ToonTheme.COLOR_GOOD)
+		var gain: float = (new_v - old_v) * dir
+		var col: Color = ToonTheme.COLOR_INK
+		if old_v < 0.0 or gain > 0.0:
+			col = ToonTheme.COLOR_GOOD
+		elif gain < 0.0:
+			col = ToonTheme.COLOR_BAD
+		n.add_theme_color_override("font_color", col)
 	row.add_child(n)
 	_cmp.add_child(row)
 

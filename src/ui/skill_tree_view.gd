@@ -155,6 +155,7 @@ func toggle() -> void:
 ## Shop-Fenster ein- bzw. ausblenden (bis zum Händler-Gebäude in der Welt über das Tab-Menü).
 func set_merchant_open(open: bool) -> void:
 	_merchant.visible = open
+	_retranslate()
 	if open:
 		_merchant.refresh()
 	var mb: Button = find_child("Merchant", true, false) as Button
@@ -647,6 +648,10 @@ func _retranslate() -> void:
 		PackedStringArray(["TREE_KEY_SPACE", "TREE_HELP_RECOMMENDED"]),
 		PackedStringArray(["Q", "TREE_HELP_QUICK_BUY"]),
 	]
+	if _merchant != null and _merchant.visible:
+		items = []
+		for h: Array in ShopWindow.HELP:
+			items.append(PackedStringArray(h))
 	for it: PackedStringArray in items:
 		var cap: String = it[0] if it[0].length() <= 3 else tr(it[0])
 		_help.add_child(ToonTheme.key_cap(tr("KEY_LMB") if cap == "LMB" else cap, 15))
