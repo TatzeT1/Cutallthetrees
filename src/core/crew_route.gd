@@ -311,3 +311,14 @@ static func _swap(hf: PackedFloat32Array, hi: PackedInt32Array, a: int, b: int) 
 	var ti: int = hi[a]
 	hi[a] = hi[b]
 	hi[b] = ti
+
+
+## Neu eingestellte Leute beginnen ihren Weg höchstens [param dist] Meter vor [param stand]
+## (Perf-Runde): Liegt der erste Wald weit hinter der Rodung (Spielbeginn), stünden sie sonst bis
+## zu 20 s untätig herum. [param ok] (`func(p: Vector2) -> bool`) muss den Startpunkt erlauben.
+static func start_near(pos: Vector2, stand: Vector2, ok: Callable, dist: float) -> Vector2:
+	var back: Vector2 = pos - stand
+	if back.length() <= dist:
+		return pos
+	var from: Vector2 = stand + back.normalized() * dist
+	return from if ok.call(from) else pos

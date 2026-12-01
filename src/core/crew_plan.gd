@@ -302,30 +302,28 @@ static func claim(
 	if cells == null:
 		return null
 	var center: Vector2 = Vector2(wx, wz)
-	var standing: Callable = func(t: ForestCells.TreeInfo) -> bool:
+	var free: Callable = func(t: ForestCells.TreeInfo) -> bool:
 		if t.rank < felled_eff or taken.has(t.key()):
 			return false
-		if hand != null and hand.is_felled(t.key(), t.wx, t.wz):
+		return hand == null or not hand.is_felled(t.key(), t.wx, t.wz)
+	# Nur Bäume am Rand: 3,5 m Richtung Einsatzstelle ist schon gerodet (die Crew erreicht
+	# den Baum von der Rodung aus, nicht quer durch eine Waldtasche).
+	var standing: Callable = func(t: ForestCells.TreeInfo) -> bool:
+		if not free.call(t):
 			return false
-		# Nur Bäume am Rand: 3,5 m Richtung Einsatzstelle ist schon gerodet (die Crew erreicht
-		# den Baum von der Rodung aus, nicht quer durch eine Waldtasche).
 		var at: Vector2 = Vector2(t.wx, t.wz)
 		var q: Vector2 = at + (center - at).normalized() * EDGE_CHECK
 		return cells.pattern.rank(q) < felled_eff
-	var best: Array[ForestCells.TreeInfo] = []
 	var n: int = maxi(pick, 1)
-	if cache != null:
-		# Paket P: Liste je Einsatzstelle einmal berechnet statt ~600 Zellen je Aufruf.
-		best = cache.pick(cells, wx, wz, radius, felled_eff, n, standing)
-	else:
-		for t: ForestCells.TreeInfo in cells.trees_in_radius(wx, wz, radius, standing):
-			var k: int = best.size()
-			while k > 0 and t.rank < best[k - 1].rank:
-				k -= 1
-			if k < n:
-				best.insert(k, t)
-				if best.size() > n:
-					best.resize(n)
+	var best: Array[ForestCells.TreeInfo] = _best(
+		cells, cache, wx, wz, radius, felled_eff, n, standing
+	)
+	if best.is_empty():
+		# Perf-Runde (Crews standen am Spielbeginn untätig): Liegt der erste Wald weiter als
+		# 3,5 m hinter der Rodung (Start-Lichtung ohne Bäume), gibt es keinen „Randbaum“. Dann
+		# zählen die stehenden Bäume mit dem kleinsten Rang selbst als Rand: Es steht keiner
+		# näher an der Front.
+		best = _best(cells, cache, wx, wz, radius, felled_eff, n, free)
 	if best.is_empty():
 		return null
 	if n == 1 or near.x == INF:
@@ -338,6 +336,33 @@ static func claim(
 		):
 			out = t
 	return out
+
+
+## Die ersten [param n] Bäume (kleinster Rang) im Kreis, für die [param usable] gilt; mit
+## Zwischenspeicher [param cache] oder (null) direkt über die Zellen.
+static func _best(
+	cells: ForestCells,
+	cache: ClaimCache,
+	wx: float,
+	wz: float,
+	radius: float,
+	felled_eff: float,
+	n: int,
+	usable: Callable
+) -> Array[ForestCells.TreeInfo]:
+	if cache != null:
+		# Paket P: Liste je Einsatzstelle einmal berechnet statt ~600 Zellen je Aufruf.
+		return cache.pick(cells, wx, wz, radius, felled_eff, n, usable)
+	var best: Array[ForestCells.TreeInfo] = []
+	for t: ForestCells.TreeInfo in cells.trees_in_radius(wx, wz, radius, usable):
+		var k: int = best.size()
+		while k > 0 and t.rank < best[k - 1].rank:
+			k -= 1
+		if k < n:
+			best.insert(k, t)
+			if best.size() > n:
+				best.resize(n)
+	return best
 
 
 ## Lkw auf der Hauptstraße [param spoke] (Winkel θ): Position (x, z) und Kurs (rad, wie

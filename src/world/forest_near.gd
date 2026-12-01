@@ -61,3 +61,54 @@ static func _fill(
 	mmi.multimesh.visible_instance_count = ids.size()
 	mmi.visible = not ids.is_empty()
 	mmi.custom_aabb = box
+
+
+## Wählt die stehenden Bäume im Nah-Radius um [param eye] (lokal) und schreibt Nah- und
+## Mittel-Puffer neu.
+static func refresh(s: ForestStreamer, eye: Vector3) -> void:
+	s._near_eye = eye
+	s._near_dirty = false
+	var sel: Dictionary[Vector2i, PackedInt32Array] = {}
+	var picked: Array[Vector3i] = []  # (Index, Chunk x, Chunk z)
+	s._near_min_rank = INF
+	if s._cam_h < s.near_radius and s.lod_enabled:
+		var r2: float = s.near_radius * s.near_radius
+		var ex: float = s.origin.world_x(eye)
+		var ez: float = s.origin.world_z(eye)
+		var total: int = 0
+		for view: ForestChunkView in s._views.values():
+			var cx: float = ForestCells.chunk_center_x(view.key)
+			var cz: float = ForestCells.chunk_center_z(view.key)
+			var half: float = ForestCells.CHUNK_SIZE * 0.5 + s.near_radius
+			if absf(cx - ex) > half or absf(cz - ez) > half:
+				continue
+			var d: ForestCells.ChunkData = view.built.data
+			var ids: PackedInt32Array = PackedInt32Array()
+			for i: int in d.count:
+				if d.ranks[i] < s.count_eff:
+					break
+				if s.reserved.has(d.keys[i]):
+					continue
+				var dx: float = cx + d.local[i].x - ex
+				var dz: float = cz + d.local[i].z - ez
+				if dx * dx + dz * dz > r2:
+					continue
+				if s.hand.is_felled(d.keys[i], cx + d.local[i].x, cz + d.local[i].z):
+					continue
+				if total >= ForestStreamer.NEAR_CAPACITY:
+					break
+				ids.append(i)
+				total += 1
+				picked.append(Vector3i(i, view.key.x, view.key.y))
+				s._near_min_rank = minf(s._near_min_rank, d.ranks[i])
+			if not ids.is_empty():
+				sel[view.key] = ids
+	var old: Dictionary[Vector2i, PackedInt32Array] = s._near_sel
+	s._near_sel = sel
+	for key: Vector2i in old.keys():
+		if s._views.has(key) and (not sel.has(key) or sel[key] != old[key]):
+			s._rewrite(s._views[key], true)
+	for key: Vector2i in sel.keys():
+		if not old.has(key) or old[key] != sel[key]:
+			s._rewrite(s._views[key], true)
+	fill_all(s, eye, picked)

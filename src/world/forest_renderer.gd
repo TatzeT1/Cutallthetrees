@@ -54,6 +54,16 @@ const EARTH_RADIUS: float = 6371000.0
 const FLOATS_T: int = 20
 ## Höchstens so viele fertig berechnete Kachel-Blöcke übernimmt der Hauptthread je Bild.
 const TILE_APPLY_PER_FRAME: int = 3
+## Zeitbudget (µs) je Bild für das Neu-Filtern der Kachel-Blöcke (Perf-Runde, Standbilder beim
+## Hochfliegen und bei schneller Fahrt: früher alle Blöcke in einem Bild, bis zu 80 ms).
+const TILE_FILTER_APPLY: int = 2
+## Gleichzeitig laufende Filteraufträge.
+const TILE_FILTER_JOBS: int = 6
+## Loch-Radius der Kacheln (Einzelbaum-Radius) löst erst bei dieser relativen Änderung ein
+## Neu-Filtern aus: beim Steigen (Radius wächst, Überlappung ist harmlos) und beim Sinken
+## (Radius schrumpft, sonst Lücke) verschieden.
+const TILE_INNER_GROW: float = 1.08
+const TILE_INNER_SHRINK: float = 0.97
 
 const GROUND_SHADER_PATH: String = "res://src/world/shaders/forest_ground.gdshader"
 
@@ -86,6 +96,10 @@ var _tile_near_mesh: Mesh
 var _tile_far_mesh: Mesh
 var _tile_cam: Vector2 = Vector2(INF, INF)
 var _tile_inner0: float = -1.0
+## Blöcke, die neu gefiltert werden müssen (nächste zuerst, begrenzt durch das Zeitbudget).
+var _tile_stale: Dictionary[TileView, int] = {}
+## Laufende Filteraufträge je Block: [Task-ID, Ergebnis-Halter, Schlüssel, Block].
+var _filter_jobs: Dictionary[TileView, Array] = {}
 ## Block-Inhalte entstehen im WorkerThreadPool (M5.5 Teil 6: die Kachel-Prüfung gegen Wasser,
 ## Steilhang und Flüsse kostete im Gebirge bis ~40 ms je Block auf dem Hauptthread).
 ## Schlüssel "Ebene|x|z" -> [Task-ID, Ebene, Block-Schlüssel, Ergebnis-Array].
@@ -356,19 +370,31 @@ func follow_view(eye: Vector3, far: float, height: float) -> void:
 	var half: float = maxf(GROUND_HALF_MIN, far * 1.05)
 	_ground.position = Vector3(eye.x, 0.0, eye.z)
 	_ground.scale = Vector3(half, 1.0, half)
+	var t0: int = FrameProf.begin()
 	_clipmap.follow(eye)
+	FrameProf.end("clipmap", t0)
+	t0 = FrameProf.begin()
 	_water.follow(eye, far, height, origin)
+	FrameProf.end("water", t0)
+	t0 = FrameProf.begin()
 	_grass.follow(eye, height, origin)
+	FrameProf.end("grass", t0)
+	t0 = FrameProf.begin()
 	_mist.follow(origin)
 	_jungle_water.follow(origin)
 	_jungle_props.follow(eye, origin, get_process_delta_time())
+	FrameProf.end("jungle", t0)
 	_cam_wx = origin.world_x(eye)
 	_cam_wz = origin.world_z(eye)
+	t0 = FrameProf.begin()
 	streamer.follow(eye, height)
+	FrameProf.end("streamer", t0)
 	_ground_mat.set_shader_parameter("trees_radius", streamer.radius)
 	_ground_mat.set_shader_parameter("world_origin", Vector2(origin.x, origin.z))
 	_ground_mat.set_shader_parameter("clip_outer", _clipmap.covered_square())
+	t0 = FrameProf.begin()
 	_follow_tiles()
+	FrameProf.end("tiles", t0)
 
 
 ## Baut alles im Umkreis sofort (Start, Teleport, Screenshots).
@@ -377,6 +403,7 @@ func flush() -> void:
 	_tile_cam = Vector2(INF, INF)
 	_follow_tiles()
 	_collect_tiles(1 << 30)
+	_filter_stale(true)
 
 
 ## Noch ausstehende Kachel-Blöcke (Tests).
@@ -548,26 +575,119 @@ func _tile_inner(level: int) -> float:
 func _follow_tiles() -> void:
 	var cam: Vector2 = Vector2(_cam_wx, _cam_wz)
 	var inner0: float = _tile_inner(0)
-	var inner_changed: bool = not is_equal_approx(inner0, _tile_inner0)
-	_tile_inner0 = inner0
+	var inner_changed: bool = (
+		_tile_inner0 < 0.0
+		or inner0 > _tile_inner0 * TILE_INNER_GROW
+		or inner0 < _tile_inner0 * TILE_INNER_SHRINK
+	)
+	if inner_changed:
+		_tile_inner0 = inner0
 	for level: int in tiles.size():
 		var t: float = tile_size(level)
 		var grid: StreamGrid = _tile_grids[level]
 		var moved: bool = cam.distance_to(_tile_cam) > t * TILE_REFILTER * 0.25
 		if not moved and not inner_changed:
 			continue
+		var tg: int = FrameProf.begin()
 		var delta: StreamGrid.Delta = grid.update(_cam_wx, _cam_wz, TILE_LEVELS[level].y)
+		FrameProf.end("t.gridupd", tg)
+		tg = FrameProf.begin()
 		for key: Vector2i in delta.unload:
 			_unload_tile(level, key)
 		for key: Vector2i in delta.loads:
 			_load_tile(level, key)
+		FrameProf.end("t.loadunload", tg)
+		tg = FrameProf.begin()
 		for view: TileView in _tile_views[level].values():
 			var need: bool = view.filtered_at.distance_to(cam) > t * TILE_REFILTER
 			if need or (level == 0 and inner_changed):
-				_filter_tile(level, view)
+				_tile_stale[view] = level
+		FrameProf.end("t.scan", tg)
 	if cam.distance_to(_tile_cam) > tile_size(0) * TILE_REFILTER * 0.25:
 		_tile_cam = cam
+	var t0: int = FrameProf.begin()
 	_collect_tiles(TILE_APPLY_PER_FRAME)
+	FrameProf.end("t.collect", t0)
+	t0 = FrameProf.begin()
+	_filter_stale()
+	FrameProf.end("t.filter", t0)
+
+
+## Filtert die vorgemerkten Blöcke, nächste zuerst: Die Auswahl und die Puffer entstehen im
+## Worker-Thread ([method _filter_compute]), der Hauptthread übernimmt höchstens
+## [constant TILE_FILTER_APPLY] fertige Ergebnisse je Bild. [param sync] (Start, Teleport,
+## Tests): alle sofort und im Hauptthread.
+func _filter_stale(sync: bool = false) -> void:
+	_collect_filters(sync)
+	if _tile_stale.is_empty():
+		return
+	var cam: Vector2 = Vector2(_cam_wx, _cam_wz)
+	var order: Array = _tile_stale.keys()
+	var dist: Dictionary[TileView, float] = {}
+	for view: TileView in order:
+		var ft: ForestTiles = tiles[_tile_stale[view]]
+		dist[view] = (
+			Vector2(ft.block_center_x(view.key), ft.block_center_z(view.key)).distance_to(cam)
+			+ float(_tile_stale[view]) * 1e6
+		)
+	order.sort_custom(func(a: TileView, b: TileView) -> bool: return dist[a] < dist[b])
+	for view: TileView in order:
+		var level: int = _tile_stale[view]
+		if view.block == null:
+			_tile_stale.erase(view)
+			continue
+		if sync:
+			_tile_stale.erase(view)
+			_apply_filter(view, ForestTileFilter.compute(_filter_params(level, view), view.block))
+			continue
+		if _filter_jobs.has(view) or _filter_jobs.size() >= TILE_FILTER_JOBS:
+			continue
+		_tile_stale.erase(view)
+		var tl: int = FrameProf.begin()
+		var par: ForestTileFilter.Params = _filter_params(level, view)
+		view.filtered_at = par.cam
+		var holder: Array = []
+		var id: int = WorkerThreadPool.add_task(ForestTileFilter.task.bind(par, view.block, holder))
+		FrameProf.end("t.launch", tl)
+		_filter_jobs[view] = [id, holder, view.key, view.block]
+
+
+func _filter_params(level: int, view: TileView) -> ForestTileFilter.Params:
+	var ft: ForestTiles = tiles[level]
+	var par: ForestTileFilter.Params = ForestTileFilter.Params.new()
+	par.t = ft.tile_size
+	par.cam = Vector2(_cam_wx, _cam_wz)
+	par.inner = _tile_inner(level) + par.t * 0.5
+	par.outer = TILE_LEVELS[level].y
+	par.bx = ft.block_center_x(view.key)
+	par.bz = ft.block_center_z(view.key)
+	par.far_end = TILE_FAR_K * par.t
+	par.near_end = TILE_NEAR_K * par.t if lod_enabled else par.far_end
+	par.hy = _tile_height(par.t)
+	par.tints = map.leaf_tints
+	return par
+
+
+## Übernimmt fertige Filterläufe (höchstens [constant TILE_FILTER_APPLY]; [param all]: alle,
+## dann wird gewartet).
+func _collect_filters(all: bool) -> void:
+	var applied: int = 0
+	for view: TileView in _filter_jobs.keys():
+		var job: Array = _filter_jobs[view]
+		var id: int = job[0]
+		if not all and not WorkerThreadPool.is_task_completed(id):
+			continue
+		if not all and applied >= TILE_FILTER_APPLY:
+			continue
+		WorkerThreadPool.wait_for_task_completion(id)
+		_filter_jobs.erase(view)
+		var holder: Array = job[1]
+		if holder.is_empty() or view.block == null or view.block != job[3] or view.key != job[2]:
+			continue
+		var ta: int = FrameProf.begin()
+		_apply_filter(view, holder[0] as ForestTileFilter.Result)
+		FrameProf.end("t.apply", ta)
+		applied += 1
 
 
 ## Lädt einen Block: der Inhalt ([method ForestTiles.block_data]) entsteht im Worker-Thread,
@@ -619,11 +739,14 @@ func _collect_tiles(limit: int) -> void:
 		view.filtered_at = Vector2(INF, INF)
 		view.filtered = false
 		_place_tile(level, view)
-		_filter_tile(level, view)
+		_tile_stale[view] = level
 		done += 1
 
 
 func _exit_tree() -> void:
+	for job: Array in _filter_jobs.values():
+		WorkerThreadPool.wait_for_task_completion(job[0] as int)
+	_filter_jobs.clear()
 	for task: Array in _tile_tasks.values():
 		WorkerThreadPool.wait_for_task_completion(task[0] as int)
 	_tile_tasks.clear()
@@ -635,6 +758,7 @@ func _unload_tile(level: int, key: Vector2i) -> void:
 		return
 	var view: TileView = views[key]
 	views.erase(key)
+	_tile_stale.erase(view)
 	view.near.visible = false
 	view.far.visible = false
 	view.block = null
@@ -694,63 +818,27 @@ func _place_tile(level: int, view: TileView) -> void:
 	view.far.position = pos
 
 
-## Schreibt die Kacheln des Blocks, die im Ring der Ebene liegen (Loch innen für die feinere
-## Ebene, außen die gröbere), nach Rang absteigend.
+## Filtert einen Block sofort (Hauptthread): Auswahl, Puffer und Übernahme.
 func _filter_tile(level: int, view: TileView) -> void:
-	var ft: ForestTiles = tiles[level]
-	var blk: ForestTiles.Block = view.block
-	if blk == null:
+	if view.block == null:
 		return
-	var t: float = ft.tile_size
-	var inner: float = _tile_inner(level) + t * 0.5
-	var outer: float = TILE_LEVELS[level].y
-	var bx: float = ft.block_center_x(view.key)
-	var bz: float = ft.block_center_z(view.key)
-	view.filtered_at = Vector2(_cam_wx, _cam_wz)
-	var near_end: float = TILE_NEAR_K * t if lod_enabled else TILE_FAR_K * t
-	var far_end: float = TILE_FAR_K * t
-	var near_ids: PackedInt32Array = PackedInt32Array()
-	var far_ids: PackedInt32Array = PackedInt32Array()
-	for i: int in blk.count:
-		var dx: float = bx + blk.local[i].x - _cam_wx
-		var dz: float = bz + blk.local[i].z - _cam_wz
-		var d: float = sqrt(dx * dx + dz * dz)
-		if d < inner or d >= outer:
-			continue
-		if d < near_end:
-			near_ids.append(i)
-		elif d < far_end:
-			far_ids.append(i)
-	view.ranks = _write_tiles(view.near, blk, near_ids, t)
-	view.ranks_far = _write_tiles(view.far, blk, far_ids, t)
-	view.ids_near = near_ids
-	view.ids_far = far_ids
-	view.filtered = near_ids.size() + far_ids.size() < blk.count
+	_apply_filter(view, ForestTileFilter.compute(_filter_params(level, view), view.block))
+
+
+## Schreibt das Ergebnis eines Filterlaufs in die MultiMeshes des Blocks.
+func _apply_filter(view: TileView, res: ForestTileFilter.Result) -> void:
+	view.filtered_at = res.cam
+	view.ranks = _set_tiles(view.near, res.near_buf, res.near_ids.size(), res.near_ranks)
+	view.ranks_far = _set_tiles(view.far, res.far_buf, res.far_ids.size(), res.far_ranks)
+	view.ids_near = res.near_ids
+	view.ids_far = res.far_ids
+	view.filtered = res.near_ids.size() + res.far_ids.size() < res.total
 	_tile_counts(view)
 
 
-## Schreibt die Kacheln [param ids] des Blocks in [param mmi]; gibt ihre Ränge zurück.
-func _write_tiles(
-	mmi: MultiMeshInstance3D, blk: ForestTiles.Block, ids: PackedInt32Array, t: float
+static func _set_tiles(
+	mmi: MultiMeshInstance3D, buf: PackedFloat32Array, n: int, ranks: PackedFloat64Array
 ) -> PackedFloat64Array:
-	var hy: float = _tile_height(t)
-	var buf: PackedFloat32Array = PackedFloat32Array()
-	buf.resize(ids.size() * FLOATS_T)
-	var ranks: PackedFloat64Array = PackedFloat64Array()
-	var o: int = 0
-	for i: int in ids:
-		var sz: float = t * blk.sizes[i]
-		var b: Basis = Basis(Vector3.UP, blk.yaws[i]).scaled(Vector3(sz, hy * blk.sizes[i], sz))
-		var shade: float = blk.shades[i]
-		var tint: Color = Color(1.0, 1.0, 1.0).lerp(
-			map.leaf_tints[int(shade * 61.0) % map.leaf_tints.size()].lightened(0.35), 0.45
-		)
-		tint = tint * (0.86 + 0.24 * fposmod(shade * 7.31, 1.0))
-		put(buf, o, b, blk.local[i], tint)
-		buf[o + 19] = FallWave.instance_value(ranks.size())
-		ranks.append(blk.ranks[i])
-		o += FLOATS_T
-	var n: int = ids.size()
 	if mmi.multimesh.instance_count != n:
 		mmi.multimesh.instance_count = n
 	if n > 0:

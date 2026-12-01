@@ -19,6 +19,7 @@ const FLOATS_T: int = ForestStreamer.FLOATS_T
 const SWITCH_DISTANCE: float = 80.0
 const SWITCH_HYSTERESIS: float = 8.0
 const REBUILDS_PER_FRAME: int = 2
+const REBUILD_BUDGET_US: int = 2500
 
 var groups: Dictionary[Vector2i, Group] = {}
 ## Statistik für Tests und Benchmark.
@@ -196,6 +197,7 @@ func shift_origin() -> void:
 ## Pro Bild: Modi prüfen, Mitglieder umschalten, veraltete Fern-Gruppen neu bauen.
 func process() -> void:
 	var budget: int = REBUILDS_PER_FRAME
+	var t0: int = Time.get_ticks_usec()
 	for gk: Vector2i in groups.keys():
 		var g: Group = groups[gk]
 		if _members(g).is_empty():
@@ -209,6 +211,10 @@ func process() -> void:
 		if g.far_mode and g.dirty and budget > 0:
 			_rebuild(g)
 			budget -= 1
+			# Zeitbudget (Perf-Runde): ein Neubau kostet bis zu 10 ms, zwei in einem Bild ein
+			# Standbild; der zweite folgt im nächsten Bild.
+			if Time.get_ticks_usec() - t0 > REBUILD_BUDGET_US:
+				budget = 0
 
 
 ## Alle veralteten Fern-Gruppen sofort bauen (Start, Teleport, Tests).

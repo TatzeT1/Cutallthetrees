@@ -38,6 +38,9 @@ class Scenario:
 	var height: float = 1.7
 	## Laufen geradeaus (m/s) statt Drehen, z. B. Streaming beim Gehen.
 	var speed: float = 0.0
+	## Aufstieg im Freiflug: Endhöhe (m, 0 = kein Aufstieg) und Dauer (s) ab der Starthöhe.
+	var climb_to: float = 0.0
+	var climb_s: float = 5.0
 	## Blick nach oben/unten (Grad).
 	var pitch_deg: float = 0.0
 	## Drehung um die Hochachse (Grad pro Sekunde Messzeit).
@@ -158,6 +161,11 @@ static func default_scenarios() -> Array[Scenario]:
 	out.append(Scenario.make("fly_60m", 5.0e4, -17.5, true, 60.0))
 	out.append(Scenario.make("fly_60m_no_lod", 5.0e4, -12.0, false, 60.0))
 	out.append(Scenario.make("fly_300m", 6.0e5, -19.0, true, 300.0))
+	# Aufstieg vom Boden auf 300 m in 5 s (Perf-Runde: Standbilder beim Hochfliegen).
+	var climb: Scenario = Scenario.make("climb_300m", 6.0e5, -19.0, true, 1.7)
+	climb.climb_to = 300.0
+	climb.spin_deg_per_s = 0.0
+	out.append(climb)
 	out.append(Scenario.make("fly_1500m", 7.0e6, -21.0, true, 1500.0))
 	out.append(Scenario.make("fly_5km", 8.0e7, -21.0, true, 5000.0))
 	out.append(Scenario.make("fly_20km", 1.0e9, -22.0, true, 20000.0))
