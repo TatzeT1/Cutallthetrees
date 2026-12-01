@@ -1009,6 +1009,42 @@ Personal ist Konzernbesitz, wird im Pfad „Logistik“ (FK) bzw. „Fabrik“ a
 - Personal ist im Werk **Darstellung + Regel**: Figuren (Crew-Outfits) gehen im Gebiet Streife bzw. stehen an der Station; die Wirkung rechnet der Core über Zuweisungen, nicht über Figuren-Positionen (deterministisch, kein Pfadfinden im Core).
 - Befehle: `staff_assign {staff_id, task, target_id | cx0, cz0, cx1, cz1}`, `staff_unassign {staff_id}`. Spielstand: `maps.<karte>.staff: [[id, rolle, aufgabe, ziel…]]`.
 
+#### 17.3.1 Ergänzung: Personal als Wimmelbild und HR-Satire (Vorschlag 2026-12-01, wartet auf Freigabe)
+
+Anlass: User-Wunsch (2026-12-01), das Werk durch kleine sichtbare Leute witziger zu machen, angelehnt an Aufbauspiele, in denen man den Figuren beim Arbeiten zusieht. Bisher ist das Personal in 17.3 reine Mechanik (Prozent-Boni, Figuren gehen Streife). Die Ergänzung legt eine **Gag-Ebene** darüber, **ohne Simulation, Balancing oder Determinismus zu ändern**. Es gilt weiter: Die Wirkung rechnet der Core über Zuweisungen; Figuren sind Darstellung (`src/world/`), ihr Verhalten wird nur aus Zuständen abgeleitet, die es ohnehin gibt (Maschinenstatus, Störungen, Zuweisungen, Schichtmodell). Nichts davon kommt in den Spielstand, Koop braucht keine neuen Befehle.
+
+**Ton (Ergänzung zu den Ton-Regeln):** Die Pointe trifft immer die **HR- und Konzernsprache**, nie die Arbeiter. Die Figuren sind sympathisch, kompetent und ein bisschen resigniert. Keine Witze über Armut, Verletzungen oder Ausbeutung als solche; „Freisetzung“ ist ein Witz über das Wort, nicht über die Menschen. Texte nur über Übersetzungs-Keys, EN neu geschrieben, keine Marken.
+
+**A. Figuren reagieren auf den Maschinenstatus** (je Maschine 1–2 Statisten in Crew-Outfits, nur im Nahbereich < 25 m wie die Teile in 10.1; darüber keine Figuren). Die sechs Status aus Abschnitt 3 bekommen je eine kurze Animationsschleife (möglichst aus den Actions des Character-Kits, fehlende Posen ergänzen):
+
+| Status | Figuren tun | Sprechblase/Hinweis beim Anschauen (Beispiele, DE) |
+|---|---|---|
+| läuft | arbeiten, nicken dem Band zu | „Läuft. Bitte nicht nachfragen, warum.“ |
+| fehlt Zutat | lehnen am Gehäuse, schauen auf die Uhr | „Wir warten auf Input von oben.“ |
+| Ausgang voll | sitzen auf dem Stapel, Kaffeetasse | „Wir haben unsere Ziele übererfüllt. Jetzt warten wir auf Wertschätzung.“ |
+| falsches Teil | einer hält das Teil hoch, der andere ruft den Vorgesetzten | „Ist das Rinde? Das ist nicht unser Zuständigkeitsbereich.“ |
+| gedrosselt | arbeiten in Zeitlupe | „Energiesparmodus. Gilt auch für uns.“ |
+| kein Strom | stehen mit Taschenlampen im Dunkeln | „Wir arbeiten wetterunabhängig. Stromunabhängig leider nicht.“ |
+
+- **Schichtmodell sichtbar:** bei 50 % lesen die Figuren Zeitung, bei 250 % rennen sie (Animationsgeschwindigkeit), Sprechblase „Sportliche Zielvorgabe“.
+- **Störungen (17.4)** bekommen Zuschauer: Bei „Baum auf dem Band“ stehen Figuren im Halbkreis und machen Fotos fürs Intranet, bis der Störungsdienst oder der Spieler kommt. Bei „Affen im Lager“ zählt einer mit Klemmbrett (`clipboard_kpi`) nach und bucht „Schwund (natürlich)“.
+
+**B. Einstellen mit Stellenanzeige.** Wer einen Personal-Knoten kauft, sieht statt eines nüchternen Kaufknopfs eine kurze **Stellenanzeige** im Konzernstil (eine Karte, ein Knopf „Einstellen“). Beispiele: Disponent – „Du liebst Excel und Lkw gleichermaßen? Flache Hierarchien, Obstkorb, Dienstwagen (Lkw).“ Störungsdienst – „Hands-on-Mentalität, Stressresistenz, eigene Taschenlampe von Vorteil.“ Wildtier-Management – „Kommunikationsstarke Persönlichkeit für Stakeholder-Dialog mit Primaten.“ PR-Abteilung – „Du findest die richtigen Worte. Wir sagen dir, welche.“ Mechanik und Preise bleiben wie in 17.3.
+
+**C. Spaß-Rollen ohne Rechenwirkung** (Deko-Preis wie der Hallenstrahler in 17.5, also für das Balancing unerheblich; der Simulator ignoriert sie):
+
+| Rolle | Darstellung | Wirkung |
+|---|---|---|
+| Unternehmensberater | steht mit Laptop neben der größten Maschine, zeigt auf Dinge | keine; der Quartalsbericht zeigt zusätzlich „Effizienzpotenzial identifiziert: 12 % (gefühlt)“ |
+| Feelgood-Manager | hängt Motivationsposter auf (`motivation_poster_a/b/c`), verteilt Kuchen (`quarterly_cake`) | keine; Figuren in seinem Umkreis winken öfter |
+| Mitarbeiter des Monats | eine zufällige Figur bekommt den Pokal (`award_trophy`) und einen Parkplatz neben dem Lkw-Hof | keine; der Ticker gratuliert monatlich (Spielzeit) |
+
+**D. „Freisetzung“ beim Abziehen.** `staff_unassign` (oder späteres Ersetzen durch Ausbau-Knoten) zeigt eine kurze Abschiedsszene: Die Figur übergibt den Helm, jemand schneidet ein Band durch (`ribbon_cutting`), Ticker: „Mitarbeiter stellt sich neuen Herausforderungen.“ Die Figur geht zur Bushaltestelle der Werkssiedlung und ist weg (kein Leid, kein Drama, nur das Wort).
+
+**Grenzen (bewusst nicht Teil der Ergänzung):** Maschinen **brauchen** kein Personal, Figuren haben keine Bedürfnisse, keine Gehälter je Kopf, kein Pfadfinden im Core. Das wäre ein eigenes System mit Folgen für Item-Simulation, Simulator und Koop; falls gewünscht, nach dem MVP als eigene Fassung prüfen.
+
+**Umsetzung:** zusammen mit Teil 8 (M6). Budget: Statisten zählen zum Dreiecks- und Draw-Call-Budget aus 10.3 (ein MultiMesh je Pose oder wenige animierte Figuren im Nahbereich, Obergrenze z. B. 40 Figuren gleichzeitig sichtbar). Abnahme ergänzend: Screenshots je Status mit Figuren, Ton-Check der Texte im Playtest („Lacht man *mit* den Figuren?“).
+
 ### 17.4 Gegenwind: Störungen durch Natur und Tiere
 
 Störungen entstehen nur, **während das Werk läuft** (live), aus einem eigenen RNG im Spielstand (`maps.<karte>.factory.incident_rng`, hex64 wie `simulation.rng_state`), gezogen einmal je 60 s Spielzeit in fester Reihenfolge. Rate wächst mit der Werksgröße, sinkt mit Personal.
