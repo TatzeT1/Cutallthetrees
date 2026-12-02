@@ -6780,6 +6780,7 @@
         "model": "factory/sawmill",
         "group": "machines",
         "power_kw": 5000,
+        "unpowered_pct": 50,
         "base_cost": 56.0,
         "cost_growth": 1.04
       },

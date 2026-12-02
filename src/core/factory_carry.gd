@@ -136,4 +136,6 @@ static func sell(s: GameSession, p: PlayerState) -> Dictionary:
 		n += e[0] as int
 	p.goods = {}
 	HandLogCommands.credit(s.state, money)
+	if s.state.works != null and n > 0:
+		s.state.works.hand_sold += n
 	return {"count": n, "earned": money}

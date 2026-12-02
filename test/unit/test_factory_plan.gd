@@ -128,12 +128,27 @@ func test_power_plant_burns_only_load() -> void:
 
 
 func test_unpowered_machine_does_not_run() -> void:
+	fd.part("sawmill").unpowered_pct = 0  # Paket B: Handbetrieb hier abgeschaltet
 	ctx.ignore_power = false
 	_chain()
 	var r: FactoryPlan.Result = FactoryPlan.solve(fd, m, ctx)
 	assert_eq(r.unpowered, 1)
 	assert_eq(r.bottleneck, "unpowered")
 	assert_almost_eq(_rate(r.goods_rate, "planks"), 0.0, 1e-9)
+
+
+func test_hand_mode_runs_at_half_without_grid() -> void:
+	_chain()
+	ctx.ignore_power = true
+	var full: FactoryPlan.Result = FactoryPlan.solve(fd, m, ctx)
+	ctx.ignore_power = false
+	var r: FactoryPlan.Result = FactoryPlan.solve(fd, m, ctx)
+	assert_eq(r.unpowered, 0, "Handbetrieb zählt nicht als unversorgt")
+	assert_ne(r.bottleneck, "unpowered")
+	assert_gt(_rate(full.goods_rate, "planks"), 0.0)
+	assert_almost_eq(
+		_rate(r.goods_rate, "planks"), _rate(full.goods_rate, "planks") * 0.5, 1e-6, "50 %"
+	)
 
 
 func test_power_shortage_throttles() -> void:

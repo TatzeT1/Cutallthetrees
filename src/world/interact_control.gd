@@ -35,6 +35,8 @@ var _probe_acc: float = 0.0
 var _holding: bool = false
 ## Störung, die beim Halten von E weiter behoben wird (−1 = Polter aufheben).
 var _hold_incident: int = -1
+## Teil, in das Halten von E weiter Stämme einlegt (−1 = keins).
+var _hold_insert: int = -1
 var _hold_acc: float = 0.0
 ## Ort des letzten Ablegens mit der Taste G (INF = keiner): dort hebt die Automatik nichts auf.
 var _drop_hold: Vector2 = Vector2.INF
@@ -250,6 +252,7 @@ func press() -> bool:
 			ok = world.fleet.board(id)
 		Interaction.Action.PICKUP:
 			_hold_incident = -1
+			_hold_insert = -1
 			ok = _pickup(Interaction.command(prompt, target))
 			_holding = ok
 			# Erster Wiederholschritt nach genau HOLD_DELAY_S, danach alle HOLD_PERIOD_S.
@@ -261,10 +264,19 @@ func press() -> bool:
 		Interaction.Action.WORKS_TAKE:
 			ok = GameManager.submit(Interaction.command(prompt, target)).ok
 			probe()
+		Interaction.Action.WORKS_INSERT:
+			world.report_body()
+			ok = GameManager.submit(Interaction.command(prompt, target)).ok
+			_hold_incident = -1
+			_hold_insert = int(target.id)
+			_holding = ok and prompt.more > 0
+			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
+			probe()
 		Interaction.Action.CLEAR:
 			world.report_body()
 			ok = GameManager.submit(Interaction.command(prompt, target)).ok
 			_holding = ok and prompt.count > 1
+			_hold_insert = -1
 			_hold_incident = int(target.id)
 			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
 			probe()
@@ -285,6 +297,7 @@ func press() -> bool:
 func release() -> void:
 	_holding = false
 	_hold_incident = -1
+	_hold_insert = -1
 
 
 ## true, solange E gehalten wird und weiter aufhebt.
@@ -314,6 +327,8 @@ func _process_hold(delta: float) -> void:
 func hold_step() -> bool:
 	var s: GameSession = GameManager.session
 	world.report_body()
+	if _hold_insert >= 0:
+		return GameManager.submit(GameCommand.factory_insert(_hold_insert, 1)).ok
 	if _hold_incident >= 0:
 		var r: CommandResult = GameManager.submit(GameCommand.incident_clear(_hold_incident))
 		return r.ok or r.reason == Incidents.R_WAIT

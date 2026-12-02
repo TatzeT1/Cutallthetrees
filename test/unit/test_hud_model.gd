@@ -33,6 +33,25 @@ func test_context_hint_priority() -> void:
 	assert_false(h.same_as(null))
 
 
+func test_build_hint_only_before_first_build_mode() -> void:
+	var s: HudModel.Situation = HudModel.Situation.new()
+	assert_true(HudModel.context_hint(s).is_empty(), "ohne Kauf kein Hinweis")
+	s.build_hint = true
+	var h: HudModel.Hint = HudModel.context_hint(s)
+	assert_eq(h.cap, "B")
+	assert_eq(h.key, "HINT_BUILD_MODE")
+	s.control_mode = "drive"
+	assert_ne(HudModel.context_hint(s).key, "HINT_BUILD_MODE", "nur zu Fuß")
+	s.control_mode = ""
+	s.stand_placeable = true
+	h = HudModel.context_hint(s)
+	assert_eq(h.key, "HINT_PLACE_STAND", "der Stand geht vor")
+	assert_eq(h.cap, "K", "der Stand liegt auf K, nicht auf B")
+	s.build_hint = false
+	s.stand_placeable = false
+	assert_true(HudModel.context_hint(s).is_empty(), "nach dem ersten Bau-Modus weg")
+
+
 func test_compass_markers() -> void:
 	var targets: Dictionary[String, Vector2] = {
 		HudModel.MARK_BASE: Vector2(0, -100),

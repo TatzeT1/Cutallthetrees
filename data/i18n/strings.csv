@@ -1295,6 +1295,43 @@ CARD_CONTENTS,Inhalt: %s,Contents: %s
 CARD_DEMOLISH,Abriss · Erstattung %s,Decommission · refund %s
 CARD_DEMOLISH_FREE,Abriss,Decommission
 CARD_CLOSE,Schließen,Close
+INTERACT_INSERT,Stämme einlegen: %s (%d),Insert logs: %s (%d)
+INTERACT_INSERT_GOODS,Waren einlegen: %s (%d),Insert goods: %s (%d)
+HINT_BUILD_MODE,"Bau-Modus öffnen: Annahme, Sägewerk, Lager","Open build mode: intake, sawmill, storage"
+TASK_TITLE,Erste Kette (%d/%d),First line (%d/%d)
+TASK_STEP_1,Bau-Modus öffnen (B),Open build mode (B)
+TASK_STEP_2,Holzannahme errichten,Set up the timber intake
+TASK_STEP_3,Sägewerk an die Annahme anschließen,Connect a sawmill to the intake
+TASK_STEP_4,Lager an das Sägewerk anschließen,Connect a store to the sawmill
+TASK_STEP_5,Stämme einlegen (E) oder auf die Abholer warten,Insert logs (E) or wait for the haulers
+TASK_STEP_6,Sägewerk läuft (Handbetrieb durch Praktikanten),Sawmill running (manual shift by interns)
+TASK_STEP_7,Erstes Brett im Lager ablegen,File the first plank in storage
+TASK_STEP_8,Erstes Brett beim Holzankauf verwerten,Realise the first plank at the timber buyer
+TASK_JAM_OPEN,%s Nr. %d: Ausgang voll – Lager oder Band anschließen,%s no. %d: output full – connect a store or belt
+TASK_JAM_LINKED,%s Nr. %d: Ausgang voll – Abnahme zu langsam oder Lager voll,%s no. %d: output full – takeaway too slow or store full
+TASK_UPGRADE,Ausbau: Heizwerk mit den Spänen des Sägewerks speisen – doppelte Sägeleistung,Expansion: feed a heating plant with the sawmill chips – double sawing output
+TASK_DISMISS,Entf: ausblenden,Del: hide
+CARD_SPEC,Braucht: %s · Liefert: %s,Needs: %s · Delivers: %s
+CARD_IO_INTAKE,Liefert Stämme aus den Abholern oder von Hand eingelegt (E).,Delivers logs from the haulers or inserted by hand (E).
+CARD_IO_STORAGE,Nimmt alle Waren vom Band · Entnahme mit E.,Takes all goods from the belt · withdraw with E.
+CARD_IO_STATION,Nimmt Waren vom Band · lädt sie auf die gewählte Route.,Takes goods from the belt · loads them for the chosen route.
+CARD_IO_PLANT,Braucht Brennstoff am Eingang · Liefert Strom im Umkreis von %d m (%d MW).,Needs fuel at the input · supplies power within %d m (%d MW).
+CARD_IO_BELT,Transportiert Waren zwischen zwei Anschlüssen.,Carries goods between two ports.
+CARD_RATE_IN,Eingang,Input
+CARD_RATE_OUT,Ausgang,Output
+CARD_BUFFER,Puffer: %s/%s,Buffer: %s/%s
+CARD_WHY_NO_INPUT,Kein Band am Eingang – Annahme oder Vorgänger anschließen.,No belt at the input – connect the intake or the previous machine.
+CARD_WHY_INTAKE_EMPTY,Wartet auf Stämme – Annahme leer. Stämme mit E einlegen oder auf die Abholer warten.,Waiting for logs – intake empty. Insert logs with E or wait for the haulers.
+CARD_WHY_WAIT_GOOD,Wartet auf %s am Eingang.,Waiting for %s at the input.
+CARD_WHY_OUT_OPEN,Ausgang voll – Lager anschließen.,Output full – connect a store.
+CARD_WHY_OUT_FULL,Ausgang voll – Abnahme zu langsam oder Lager voll.,Output full – takeaway too slow or store full.
+CARD_WHY_WRONG,Falsches Gut am Eingang – Rezept prüfen.,Wrong item at the input – check the recipe.
+CARD_WHY_NO_POWER,Kein Strom – Heizwerk im Umkreis von %d m bauen.,No power – build a heating plant within %d m.
+CARD_WHY_HAND,Handbetrieb %d %% – mit Strom 100 %%.,Manual shift %d%% – with power 100%%.
+CARD_WHY_BROWNOUT,Stromknappheit – mehr Leistung ins Netz speisen.,Power shortage – feed more output into the grid.
+CARD_WHY_INTAKE_OPEN,Ausgang nicht verbunden – Band zum Sägewerk legen.,Output not connected – lay a belt to the sawmill.
+CARD_WHY_INTAKE_FULL,Puffer voll – Abnahme zu langsam.,Buffer full – takeaway too slow.
+CARD_WHY_STORE_FULL,Lager voll – Waren entnehmen (E) oder Station anschließen.,Store full – withdraw goods (E) or connect a station.
 MACHINE_STATUS_WRONG_ITEM,falsches Material,wrong input
 MACHINE_STATUS_NO_POWER,ohne Strom,no power
 PART_BELT_CURVE_R_NAME,Förderband (Kurve rechts),Conveyor belt (right curve)

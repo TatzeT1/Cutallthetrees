@@ -122,3 +122,44 @@ static func ignite(s: GameSession, plant: int) -> String:
 	var at: Vector2 = FactoryWorks.to_world(Vector2(c))
 	s.apply(GameCommand.teleport(at.x - 3.0, at.y, 0.0))
 	return s.apply(GameCommand.factory_insert(plant, 1)).reason
+
+
+## Paket B: erste Kette OHNE Heizwerk (Annahme → Säge → Lager, Ports stoßen aneinander); die Säge
+## läuft im Handbetrieb. [member Line.plant] bleibt −1.
+static func basic_line(s: GameSession, cx: int, cz: int) -> Line:
+	var out: Line = Line.new()
+	var why: Array[String] = []
+	out.intake = place(s, "intake", cx, cz, 0, "", why)
+	if out.intake < 0:
+		out.error = "intake: " + why[0]
+		return out
+	out.saw = place(s, "sawmill", cx, cz + COLUMN_STEP, 0, "saw", why)
+	if out.saw < 0:
+		out.error = "saw: " + why[0]
+		return out
+	out.store = place(s, "storage_s", cx, cz + 2 * COLUMN_STEP, 0, "", why)
+	if out.store < 0:
+		out.error = "store: " + why[0]
+	return out
+
+
+## Paket B: legt [param n] Stämme von der Trage des Gastgebers in Teil [param id] (Annahme,
+## Maschine, Band, Kraftwerk) ein, wie E es im Spiel tut (`factory_insert`, einzeln wie beim
+## Halten von E). "" oder der Grund der Ablehnung.
+static func feed(s: GameSession, id: int, n: int) -> String:
+	var w: FactoryWorks = s.state.works
+	var part: FactoryMap.Part = w.map.part(id)
+	if part == null:
+		return FactoryWorks.NOT_FOUND
+	var host: PlayerState = s.state.host()
+	for i: int in n:
+		host.logs.append(HandLogs.code(0, false))
+	var c: Vector2i = FactoryMap.center_m(s.defs.factory3.part(part.type), part)
+	var at: Vector2 = FactoryWorks.to_world(Vector2(c))
+	s.apply(GameCommand.teleport(at.x - 3.0, at.y, 0.0))
+	var last: String = ""
+	for i: int in n:
+		last = s.apply(GameCommand.factory_insert(id, 1)).reason
+		if last != "":
+			break
+	return last

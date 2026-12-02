@@ -313,6 +313,7 @@ Raster 2 m (ein „Feld“), Größe in Feldern; Ports aus den Manifest-Empties 
 - **Eingänge sind gleichwertig:** jede Zutat darf an `in` oder `in_2` ankommen (gemischte Bänder). Ein Teil, das die Maschine nicht braucht oder für das der Puffer voll ist, bleibt am Bandkopf stehen und blockiert (Status „falsches Teil am Eingang: Rinde“).
 - **Ausgänge:** Hauptausgang zuerst, dann Seite, höchstens ein Teil je Port und Takt. Unverbundener **Seiten**ausgang → Reststoff-Haufen bzw. Fackel; unverbundener **Haupt**ausgang → Puffer läuft voll, Status „Ausgang voll“.
 - **Schichtmodell** (E-Karte, ab Knoten): 50 / 100 / 150 / 200 / 250 %; Leistung ∝ s^1,6; Untertakten spart Strom.
+- **Handbetrieb ohne Netz (Fabrik-Umbau Paket B):** Maschinen mit dem Feld `unpowered_pct` (0 bis 100, Standard 0; nur `kind = machine`) laufen ohne Netz mit diesem Anteil statt zu stehen: Sägewerk **50 %** („Handbetrieb durch Praktikanten“), mit Strom bis 100 %. Alle übrigen Maschinen bleiben bei 0 % und stehen ohne Netz („kein Strom“). Im Takt: `φ_eff = max(φ des Netzes, unpowered_pct)` (Festkomma 1/1024), Status `läuft`/`gedrosselt` statt `kein Strom`; Planungsrechner und HUD rechnen identisch (Orakel W6 ± 3 % mit der Zelle „Säge ohne Netz“); die Karte nennt „Handbetrieb 50 % – mit Strom 100 %“. Damit läuft die erste Kette Annahme → Sägewerk → Lager ohne Heizwerk; das Heizwerk bleibt der Ausbau (doppelte Sägeleistung, Pflicht für alle übrigen Maschinen).
 - **Status** (Leuchte auf jeder Maschine, Form + Farbe): läuft / fehlt Zutat / Ausgang voll / falsches Teil / gedrosselt / kein Strom.
 
 ---
@@ -423,7 +424,8 @@ Stunde 8, CO₂-Linie, N ≈ 30, Stamm-Los = 12 × N / 3,2 ≈ 112 Bäume (t = 5
 - Jedes Kraftwerk versorgt alles, dessen **Mittelpunkt** im Radius liegt (2D, Höhe egal). **Verteilerkästen** (`power_node`) im Radius eines Netzes erweitern es um 30 m (Kette erlaubt, „Fernversorgung per Konzernbeschluss“).
 - **Netz** = Zusammenhangskomponente der Kreise von Kraftwerken und Verteilerkästen, die sich überlappen. Neu berechnet nur bei Bauänderungen (Union-Find über die sortierte ID-Liste, deterministisch).
 - Je Netz und Takt: Bedarf `D = Σ Nennleistung der Maschinen, die arbeiten wollen` (Schichtmodell^1,6), Angebot `A = Σ Leistung der Kraftwerke mit Brennstoff im Puffer`, **φ = min(1, A / D)** (Festkomma 1/1024). Alle Maschinen des Netzes laufen mit φ (Statusleuchte blau, Chip „Netz Säge-Ost: 112 % – drosselt auf 89 %“). Last `L = min(1, D / A)`; Kraftwerke verbrennen anteilig zu L.
-- Maschinen außerhalb jedes Netzes: Status „kein Strom“. Der Bau-Modus zeigt die Kreise (Netzfarbe je Netz).
+- Maschinen außerhalb jedes Netzes: Status „kein Strom“, außer sie haben Handbetrieb (`unpowered_pct`, Abschnitt 3: Sägewerk 50 %). Der Bau-Modus zeigt die Kreise (Netzfarbe je Netz).
+- **Anheizen von Hand (Paket B):** Das Heizwerk brennt nur, was am Eingang ankommt. E am Heizwerk, an der Annahme, an einer Maschine oder an einem Band legt Stämme von der Trage ein (`factory_insert`, Halten von E legt nacheinander ein); am Lager und an der Station wandern die Waren der Trage hinein. Von Hand eingelegte Stämme zählen ab 12 als fertiges Los der Annahme (`lot_stems`). Hinweis: Hängt das Heizwerk allein am Späne-Ausgang der Säge, staut sich die Säge, sobald sein Brennstoffvorrat voll ist (Späne-Überschuss, kein Verbrauch ohne laufende Säge) – ein zweiter Abnehmer am Späne-Ausgang löst das.
 - Rechenkosten: D und A sind Summen über Listen je Netz, φ wirkt mit dem Wert des **vorigen** Takts (keine Schleife im Takt).
 
 ### 6.2 Kraftwerke
@@ -516,9 +518,11 @@ Texte nur über Keys; alles hat Form + Icon, nicht nur Farbe.
 
 Der Client merkt sich zu seinen letzten 20 Bau-Befehlen die **Gegenbefehle** (setzen ↔ abreißen mit gleicher Drehung/Rezept; Blaupause ↔ Rechteck-Abriss der gesetzten IDs). Der Host lehnt einen Gegenbefehl ab, wenn sich ein Teil inzwischen geändert hat (Revision je Teil).
 
-### 7.8 Tutorial nach dem Kauf „Bauholz“
+### 7.8 Aufgabenliste nach dem Kauf „Bauholz“ (Fabrik-Umbau Paket B)
 
-Drei Schritte mit Markern in der Welt: (1) Annahme am Basislager setzen (gratis), (2) Sägewerk + Band, Späne-Ausgang an ein Heizwerk, (3) Bretter in ein Lager, mit E holen und beim Händler verkaufen. Toast „Optimierungspotenzial – E an der Maschine“ beim ersten Stau.
+Ersetzt das Drei-Schritte-Tutorial mit Markern. Der Hinweis „B: Bau-Modus öffnen“ (Kontext-Hinweis, nur zu Fuß) steht, bis der Bau-Modus einmal offen war oder eine Annahme steht. Die **Aufgabenliste** (`FactoryTasks`, `FactoryTaskList`, rechter Rand, innerhalb und außerhalb des Bau-Modus, Entf blendet sie für die Sitzung aus) hat acht Schritte, jeder am echten Zustand des Werks: (1) Bau-Modus öffnen, (2) Annahme steht, (3) Sägewerk steht **und ist mit der Annahme verbunden**, (4) Lager steht und ist mit dem Sägewerk verbunden, (5) Stämme in der Annahme (von Hand mit E oder durch die Abholer), (6) Sägewerk läuft, (7) erstes Brett im Lager, (8) erstes Brett beim Holzankauf verkauft (Zähler `hsold` im Werks-Block, Spielstand v9). Schritt 5 bis 8 sind Fortschritt: ein späterer Schritt zieht die früheren nach. Ein Weltpfeil (`TaskArrow`) schwebt über dem Ziel des aktuellen Schritts (Bauplatz auf geprüftem Bauland nahe dem Westrand des Betriebsgeländes, das Teil, an dem etwas fehlt, der Holzankauf). Bei einem Stau nennt die Liste das Teil („Sägewerk Nr. 1: Ausgang voll – Lager oder Band anschließen“). Sind alle Schritte erledigt, bleibt nur der Ausbau-Hinweis „Heizwerk mit den Spänen speisen“, bis ein Heizwerk steht.
+
+Die Werks-Karte (E im Bau-Modus) nennt je Teil: „Braucht … · Liefert …“ mit Rate je Minute, Eingang und Ausgang mit Ist gegen Soll, den Stillstandsgrund mit Anweisung („Wartet auf Stämme – Annahme leer. Stämme mit E einlegen“, „Ausgang voll – Lager anschließen“, „Kein Strom – Heizwerk im Umkreis von 40 m bauen“, „Handbetrieb 50 % – mit Strom 100 %“), Rezept, Schichtmodell und den Puffer.
 
 ---
 

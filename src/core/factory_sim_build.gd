@@ -37,7 +37,9 @@ static func _assign_power(sim: FactorySim) -> void:
 		if sim.n_kind[s] == FactorySim.K_MACHINE:
 			sim.m_net[s] = sim.power.net_index(id)
 			var p: FactoryMap.Part = sim.map.part(id)
-			sim.m_pow[s] = sim.power.machine_kw(sim.fd.part(p.type).power_kw, p.shift)
+			var def: DefsFactory3.PartDef = sim.fd.part(p.type)
+			sim.m_pow[s] = sim.power.machine_kw(def.power_kw, p.shift)
+			sim.m_hand[s] = FactoryNodes.idiv(def.unpowered_pct * 1024, 100)
 		elif sim.n_kind[s] == FactorySim.K_PLANT:
 			sim.n_aux[s] = sim.power.plant_index(id)
 
@@ -203,7 +205,8 @@ static func _new_slot(sim: FactorySim) -> int:
 			sim.m_cnt,
 			sim.m_net,
 			sim.m_pow,
-			sim.m_shift
+			sim.m_shift,
+			sim.m_hand
 		]:
 			arr.append(0)
 		sim.m_tagq.append(PackedByteArray())

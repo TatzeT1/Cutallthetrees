@@ -138,6 +138,8 @@ func _apply() -> void:
 			_text.text = tr(p.key) % tr(p.name_key)
 		Interaction.Action.WORKS_TAKE:
 			_text.text = tr(p.key) % [tr(p.status_key), tr(p.name_key)]
+		Interaction.Action.WORKS_INSERT:
+			_text.text = tr(p.key) % [tr(p.name_key), p.count]
 		Interaction.Action.INFO:
 			if p.status_key != "":
 				_text.text = tr(p.key) % [tr(p.name_key), tr(p.status_key)]

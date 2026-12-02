@@ -155,6 +155,7 @@ const PART_KEYS: PackedStringArray = [
 	"manifest",
 	"group",
 	"power_kw",
+	"unpowered_pct",
 	"base_cost",
 	"cost_growth",
 	"free_first",
@@ -248,6 +249,9 @@ class PartDef:
 	var group: String = ""
 	## Strombedarf der Maschine bzw. Leistung des Kraftwerks in kW.
 	var power_kw: int = 0
+	## Fabrik-Umbau Paket B: Anteil der Leistung (0 bis 100), mit dem die Maschine OHNE Netz läuft
+	## (Handbetrieb durch Praktikanten); 0 = ohne Strom Stillstand.
+	var unpowered_pct: int = 0
 	var base_cost: float = 0.0
 	var cost_growth: float = 1.0
 	var free_first: bool = false
@@ -641,6 +645,7 @@ static func _parse_part(d: Defs, e: Dictionary, p: String) -> PartDef:
 	m.manifest = d._opt_bool(e, "manifest", p, true)
 	m.group = d._opt_str(e, "group", p, "")
 	m.power_kw = d._opt_int(e, "power_kw", p, 0)
+	m.unpowered_pct = d._opt_int(e, "unpowered_pct", p, 0)
 	m.base_cost = d._opt_num(e, "base_cost", p, 0.0)
 	m.cost_growth = d._opt_num(e, "cost_growth", p, 1.0)
 	m.free_first = d._opt_bool(e, "free_first", p, false)

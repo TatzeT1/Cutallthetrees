@@ -291,12 +291,15 @@ func _pick_recipe(n: int, have: Dictionary) -> DefsFactory3.RecipeDef:
 	return first
 
 
-## φ des Netzes von Knoten [param n] (ohne Netz: 0, bei ignorierter Versorgung 1).
+## φ des Netzes von Knoten [param n] (ohne Netz: Handbetrieb-Anteil, sonst 0; bei ignorierter
+## Versorgung 1).
 func _phi_of(n: int) -> float:
 	if ctx.ignore_power:
 		return 1.0
 	var k: int = _node_net[n]
-	return _phi[k] if k >= 0 else 0.0
+	var phi_net: float = _phi[k] if k >= 0 else 0.0
+	# Handbetrieb (Paket B): Maschinen mit unpowered_pct laufen mindestens mit diesem Anteil.
+	return maxf(phi_net, float(_def[n].unpowered_pct) / 100.0)
 
 
 # --- Gleichgewicht -----------------------------------------------------------------------------

@@ -149,6 +149,39 @@ func test_chain_runs_and_player_sells_boards() -> void:
 	assert_gt(sold.data["earned"] as float, 3.0 * 1.4 * per * 0.9)
 
 
+## Fabrik-Umbau Paket B: Kaltstart ohne Anheizen und ohne Heizwerk (Handbetrieb 50 %); mit
+## Heizwerk, das die Späne der Säge verbrennt, läuft die Säge ohne weiteren Handgriff doppelt so
+## schnell.
+func test_cold_start_without_ignite_and_double_speed_with_plant() -> void:
+	var cold: GameSession = _session()
+	var basic: FactoryChain.Line = FactoryChain.basic_line(cold, CX, CZ)
+	assert_eq(basic.error, "")
+	assert_eq(cold.state.works.map.count_type("power_wood"), 0, "kein Heizwerk")
+	assert_eq(FactoryChain.feed(cold, basic.intake, 600), "", "Stämme von der Trage eingelegt")
+	_run(cold, 60.0)
+	assert_gte(cold.state.works.sim.store_count(basic.store), 2, "nach 60 s mindestens 2 Bretter")
+	assert_ne(cold.state.works.sim.status_of(basic.saw), "no_power")
+	var warm: GameSession = _session()
+	var plant_line: FactoryChain.Line = FactoryChain.saw_line(warm, CX, CZ)
+	assert_eq(plant_line.error, "")
+	assert_eq(FactoryChain.feed(warm, plant_line.intake, 600), "")
+	# Anlauf: das Heizwerk braucht die ersten Späne; danach läuft die Säge mit Strom.
+	_run(warm, 40.0)
+	var before: int = warm.state.works.sim.store_count(plant_line.store)
+	_run(warm, 20.0)
+	var fast: int = warm.state.works.sim.store_count(plant_line.store) - before
+	var cold2: GameSession = _session()
+	var basic2: FactoryChain.Line = FactoryChain.basic_line(cold2, CX, CZ)
+	FactoryChain.feed(cold2, basic2.intake, 600)
+	_run(cold2, 40.0)
+	var before2: int = cold2.state.works.sim.store_count(basic2.store)
+	_run(cold2, 20.0)
+	var slow: int = cold2.state.works.sim.store_count(basic2.store) - before2
+	assert_gt(slow, 0)
+	assert_gt(float(fast), float(slow) * 1.7, "mit Heizwerk und Spänen etwa doppelt so schnell")
+	assert_lt(float(fast), float(slow) * 2.3)
+
+
 func test_market_station_sells_by_event() -> void:
 	var s: GameSession = _session()
 	var ids: FactoryChain.Line = _line(s)

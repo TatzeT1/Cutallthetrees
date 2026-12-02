@@ -53,6 +53,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotGegenwind.prepare_state(spec.substr(10), st)
 		"bau":
 			ScreenshotBuild.prepare_state(spec.get_slice(":", 1), st)
+		"aufgabe":
+			ScreenshotTasks.prepare_state(spec.get_slice(":", 1), st)
 		"carry", "look_trader", "handover", "look_vehicle":
 			if n > 3:
 				_own(st, "strap")
@@ -115,6 +117,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotFactory.setup(arg, world)
 		"bau":
 			return ScreenshotBuild.setup(arg, world)
+		"aufgabe":
+			return ScreenshotTasks.setup(arg, world)
 		"inside", "door", "tower":
 			return ScreenshotInterior.setup(kind, arg, world)
 		"gym":

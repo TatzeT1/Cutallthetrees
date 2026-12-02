@@ -1,0 +1,142 @@
+extends GutTest
+## Werks-Karte (Fabrik-Umbau Paket B, [WorksCardModel]): braucht/liefert, Eingang, Stillstandsgrund
+## mit Anweisung, Puffer, Handbetrieb.
+
+const T0: float = 1_795_000_000.0
+const CX: int = 60
+const CZ: int = -38
+
+var defs: Defs
+
+
+func before_all() -> void:
+	defs = Defs.load_file()
+
+
+func _session() -> GameSession:
+	var st: GameState = GameState.new_game(defs)
+	st.capital = 1.0e5
+	st.refinement_level = 1
+	st.last_saved_unix = T0
+	return GameSession.new(defs, st, 5)
+
+
+func _run(s: GameSession, seconds: float) -> void:
+	var t: float = 0.0
+	while t < seconds - 1e-9:
+		s.advance(0.5)
+		t += 0.5
+
+
+func _card(s: GameSession, id: int) -> WorksCardModel:
+	return WorksCardModel.build(s, s.state.works, id, null)
+
+
+func test_machine_spec_lists_needs_and_makes_per_minute() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	var c: WorksCardModel = _card(s, line.saw)
+	assert_eq(c.spec_in.size(), 1)
+	assert_eq(c.spec_in[0].good, "log")
+	assert_almost_eq(c.spec_in[0].soll, 30.0, 1e-6, "Zyklus 2 s: 30 Stämme/min")
+	var goods: PackedStringArray = []
+	for r: WorksCardModel.Rate in c.spec_out:
+		goods.append(r.good)
+	assert_true(goods.has("planks") and goods.has("chips"), "Brett und Späne")
+	assert_eq(c.hand_pct, 50)
+	assert_eq(c.inputs.size(), 1, "Eingangs-Zeile")
+
+
+func test_hand_mode_is_named_instead_of_no_power() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	FactoryChain.feed(s, line.intake, 24)
+	_run(s, 3.0)
+	var c: WorksCardModel = _card(s, line.saw)
+	assert_true(c.off_grid)
+	assert_ne(c.status, "no_power")
+	assert_eq(c.why_key, "CARD_WHY_HAND")
+	assert_eq(c.why_args, [50])
+
+
+func test_waiting_for_logs_points_at_the_intake() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	_run(s, 2.0)
+	var c: WorksCardModel = _card(s, line.saw)
+	assert_eq(c.status, "missing")
+	assert_eq(c.why_key, "CARD_WHY_INTAKE_EMPTY", "Annahme leer: Stämme einlegen")
+	var lone: int = FactoryChain.place(s, "sawmill", CX + 12, CZ + 12, 0, "saw")
+	_run(s, 2.0)
+	c = _card(s, lone)
+	assert_eq(c.why_key, "CARD_WHY_NO_INPUT", "kein Band am Eingang")
+
+
+func test_jam_without_store_says_connect_a_store() -> void:
+	var s: GameSession = _session()
+	var intake: int = FactoryChain.place(s, "intake", CX, CZ)
+	var saw: int = FactoryChain.place(s, "sawmill", CX, CZ + 2, 0, "saw")
+	FactoryChain.feed(s, intake, 120)
+	_run(s, 80.0)
+	var c: WorksCardModel = _card(s, saw)
+	assert_eq(c.status, "out_full")
+	assert_eq(c.why_key, "CARD_WHY_OUT_OPEN", "Lager anschließen")
+	# Mit Lager: Grund ändert sich, sobald ein Band am Ausgang hängt und trotzdem voll ist.
+	var store: int = FactoryChain.place(s, "storage_s", CX, CZ + 4)
+	assert_gt(store, 0)
+	_run(s, 4.0)
+	assert_ne(_card(s, saw).why_key, "CARD_WHY_OUT_OPEN")
+
+
+func test_zero_percent_machine_names_the_plant_radius() -> void:
+	var s: GameSession = _session()
+	s.state.upgrades["chipper"] = true
+	var chip: int = FactoryChain.place(s, "chipper", CX, CZ, 0, "chip")
+	assert_gt(chip, 0, "Hacker gesetzt")
+	var intake: int = FactoryChain.place(s, "intake", CX, CZ - 2)
+	FactoryChain.link(s, intake, "out_main", chip, "in")
+	FactoryChain.feed(s, intake, 24)
+	_run(s, 6.0)
+	var c: WorksCardModel = _card(s, chip)
+	assert_eq(c.hand_pct, 0)
+	assert_eq(c.status, "no_power")
+	assert_eq(c.why_key, "CARD_WHY_NO_POWER")
+	assert_eq(c.why_args, [defs.factory3.part("power_wood").radius_m])
+
+
+func test_intake_and_storage_show_buffer_and_io() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	var ci: WorksCardModel = _card(s, line.intake)
+	assert_eq(ci.io_key, "CARD_IO_INTAKE")
+	assert_eq(ci.buffer_cap, defs.factory3.part("intake").buffer)
+	var cs: WorksCardModel = _card(s, line.store)
+	assert_eq(cs.io_key, "CARD_IO_STORAGE")
+	assert_gt(cs.buffer_cap, 0)
+	assert_eq(cs.buffer_used, 0)
+	var lone: int = FactoryChain.place(s, "intake", CX + 12, CZ + 12)
+	assert_eq(_card(s, lone).why_key, "CARD_WHY_INTAKE_OPEN", "Ausgang nicht verbunden")
+
+
+func test_card_fields_reset_between_parts() -> void:
+	assert_true(GameManager.start_new(false))
+	var s: GameSession = GameManager.session
+	s.state.capital = 1.0e5
+	s.state.refinement_level = 1
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	assert_eq(line.error, "")
+	FactoryChain.feed(s, line.intake, 24)
+	_run(s, 3.0)
+	var card: WorksCard = WorksCard.new()
+	add_child_autofree(card)
+	assert_true(card.open(line.saw))
+	assert_ne(card.status_text, "", "Sägewerk: Status")
+	assert_ne(card.why_text, "", "Sägewerk: Handbetrieb benannt")
+	assert_ne(card.spec_text, "", "braucht/liefert")
+	card.close()
+	assert_true(card.open(line.store))
+	assert_eq(card.status_text, "", "Lager erbt den Status des Sägewerks nicht")
+	assert_eq(card.rates_text, "")
+	assert_eq(card.why_text, "")
+	card.close()
+	GameManager.stop()

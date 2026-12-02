@@ -109,6 +109,16 @@ func test_w6_saw_street() -> void:
 	_run_cell("saw_street", p[0], PackedInt32Array([p[1]]), ctx)
 
 
+## Paket B: Säge ohne Netz (Handbetrieb 50 %) – Plan und Simulation müssen übereinstimmen.
+func test_w6_saw_without_grid() -> void:
+	var ctx: FactoryPlanContext = _ctx(12.0)
+	var p: Array[int] = _saw_street(ctx)
+	var r: FactoryPlan.Result = FactoryPlan.solve(rig.fd, rig.map, ctx)
+	assert_gt(r.sold("planks"), 0.1, "Plan verkauft ohne Netz (Handbetrieb)")
+	assert_eq(r.unpowered, 0, "Säge mit Handbetrieb zählt nicht als unversorgt")
+	_check_cell("saw_street_hand", r, _simulate(p[0], PackedInt32Array([p[1]]), ctx.intake_stems_s))
+
+
 func test_w6_saw_street_supply_limited() -> void:
 	var ctx: FactoryPlanContext = _ctx(3.0)
 	var p: Array[int] = _saw_street(ctx)

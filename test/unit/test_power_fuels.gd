@@ -81,6 +81,7 @@ func test_ash_only_from_wood_and_coal_plants() -> void:
 
 
 func test_fake_solar_never_supplies_anything() -> void:
+	rig.fd.part("sawmill").unpowered_pct = 0  # Paket B: Handbetrieb hier abgeschaltet
 	var solar: int = rig.put("solar_panel_fake", 0, 0)
 	var saw: int = rig.put("sawmill", 1, 0)
 	rig.build()

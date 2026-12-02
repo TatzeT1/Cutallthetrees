@@ -28,6 +28,10 @@ var plan_source: Callable = Callable()
 ## Text der Statuszeile und der Raten (Tests).
 var status_text: String = ""
 var rates_text: String = ""
+## Stillstandsgrund mit Anweisung (Paket B), leer = keiner.
+var why_text: String = ""
+## Zeile „braucht → liefert“ (Paket B).
+var spec_text: String = ""
 
 var _card: PanelContainer
 var _body: VBoxContainer
@@ -36,6 +40,7 @@ var _status: Label
 var _status_glyph: BuildGlyph
 var _rates: GridContainer
 var _contents: Label
+var _why: Label
 var _clock: float = 0.0
 
 
@@ -102,6 +107,11 @@ func open(id: int) -> bool:
 	if not GameManager.is_running():
 		return false
 	part_id = id
+	# Prüffelder zurücksetzen: sonst behielten Annahme und Lager den Text des zuletzt geöffneten
+	# Sägewerks (Paket B, Befund 9.6).
+	status_text = ""
+	rates_text = ""
+	why_text = ""
 	if not _rebuild():
 		return false
 	is_open = true
@@ -193,6 +203,11 @@ func _build_head() -> void:
 		var d: Label = ToonTheme.label(16, ToonTheme.COLOR_MUTED, true, 500)
 		d.text = tr(desc_key)
 		_body.add_child(d)
+	spec_text = _spec_text()
+	if spec_text != "":
+		var sp: Label = ToonTheme.label(17, ToonTheme.COLOR_INK, true, 700)
+		sp.text = spec_text
+		_body.add_child(sp)
 	var sr: HBoxContainer = HBoxContainer.new()
 	sr.add_theme_constant_override("separation", 8)
 	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -202,6 +217,28 @@ func _build_head() -> void:
 	sr.add_child(_status)
 	_body.add_child(sr)
 	sr.visible = model.machine
+
+
+## „Braucht: … → Liefert: …“ aus dem Standardrezept (Maschine) bzw. der Kurzbeschreibung des Teils.
+func _spec_text() -> String:
+	var fmt: NumberFormat = GameManager.number_format
+	if model.io_key != "":
+		return (
+			tr(model.io_key) % model.io_args if not model.io_args.is_empty() else tr(model.io_key)
+		)
+	if model.spec_in.is_empty() and model.spec_out.is_empty():
+		return ""
+	var ins: PackedStringArray = []
+	for r: WorksCardModel.Rate in model.spec_in:
+		ins.append(
+			"%s %s" % [tr(BuildText.item_key(r.good)), tr("CARD_PER_MIN") % fmt.number(r.soll)]
+		)
+	var outs: PackedStringArray = []
+	for r: WorksCardModel.Rate in model.spec_out:
+		outs.append(
+			"%s %s" % [tr(BuildText.item_key(r.good)), tr("CARD_PER_MIN") % fmt.number(r.soll)]
+		)
+	return tr("CARD_SPEC") % [", ".join(ins), ", ".join(outs)]
 
 
 func _build_recipe() -> void:
@@ -329,13 +366,14 @@ func _build_dynamic() -> void:
 	for c: Node in _dynamic.get_children():
 		_dynamic.remove_child(c)
 		c.queue_free()
-	if model.machine:
-		_rates = GridContainer.new()
-		_rates.columns = 3
-		_rates.add_theme_constant_override("h_separation", 18)
-		_rates.add_theme_constant_override("v_separation", 3)
-		_rates.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_dynamic.add_child(_rates)
+	_why = ToonTheme.label(17, ToonTheme.COLOR_ACCENT, true, 700)
+	_dynamic.add_child(_why)
+	_rates = GridContainer.new()
+	_rates.columns = 3
+	_rates.add_theme_constant_override("h_separation", 18)
+	_rates.add_theme_constant_override("v_separation", 3)
+	_rates.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dynamic.add_child(_rates)
 	_contents = ToonTheme.label(16, ToonTheme.COLOR_MUTED, true, 600)
 	_dynamic.add_child(_contents)
 	_update_dynamic()
@@ -382,35 +420,68 @@ func _update_dynamic() -> void:
 		var running: bool = model.status == "running"
 		_status_glyph.glyph = BuildText.GLYPH_OK if running else BuildText.GLYPH_BAD
 		_status_glyph.color = ToonTheme.COLOR_GOOD if running else ToonTheme.COLOR_ACCENT
-		_fill_rates(fmt)
+	why_text = _why_text()
+	_why.text = why_text
+	_why.visible = why_text != ""
+	_fill_rates(fmt)
 	_contents.text = _contents_text()
 	_contents.visible = _contents.text != ""
+
+
+## Stillstandsgrund mit Handlungsanweisung (Paket B); leer, wenn nichts zu sagen ist.
+func _why_text() -> String:
+	if model.why_key == "":
+		return ""
+	var args: Array = model.why_args.duplicate()
+	if model.why_key == "CARD_WHY_WAIT_GOOD" and not args.is_empty():
+		args[0] = tr(BuildText.item_key(str(args[0])))
+	return tr(model.why_key) % args if not args.is_empty() else tr(model.why_key)
+
+
+func _rate_cell(text: String, color: Color = ToonTheme.COLOR_INK, grow: bool = false) -> Label:
+	var l: Label = ToonTheme.label(17, color, false, 700)
+	l.text = text
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL if grow else 0
+	_rates.add_child(l)
+	return l
+
+
+func _section(caption_key: String) -> void:
+	var h: Label = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 600)
+	h.text = "%s · %s" % [tr(caption_key), tr("CARD_RATE_GOOD")]
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rates.add_child(h)
+	for head_key: String in ["CARD_RATE_IST", "CARD_RATE_SOLL"]:
+		var c: Label = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 600)
+		c.text = tr(head_key)
+		_rates.add_child(c)
+
+
+## Ein Block „Eingang“ bzw. „Ausgang“: je Gut Ist (− = unbekannt) gegen Soll.
+func _rate_block(caption_key: String, rows: Array[WorksCardModel.Rate], fmt: NumberFormat) -> void:
+	if rows.is_empty():
+		return
+	_section(caption_key)
+	for r: WorksCardModel.Rate in rows:
+		_rate_cell(tr(BuildText.item_key(r.good)), ToonTheme.COLOR_INK, true)
+		_rate_cell(tr("CARD_PER_MIN") % fmt.number(r.ist) if r.ist >= 0.0 else "–")
+		var low: bool = r.soll > 1e-9 and r.ist >= 0.0 and r.ist < r.soll * 0.9
+		_rate_cell(
+			tr("CARD_PER_MIN") % fmt.number(r.soll),
+			ToonTheme.COLOR_ACCENT if low else ToonTheme.COLOR_INK
+		)
 
 
 func _fill_rates(fmt: NumberFormat) -> void:
 	for c: Node in _rates.get_children():
 		_rates.remove_child(c)
 		c.queue_free()
-	for head_key: String in ["CARD_RATE_GOOD", "CARD_RATE_IST", "CARD_RATE_SOLL"]:
-		var h: Label = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 600)
-		h.text = tr(head_key)
-		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL if head_key == "CARD_RATE_GOOD" else 0
-		_rates.add_child(h)
+	_rate_block("CARD_RATE_IN", model.inputs, fmt)
+	var outs: Array[WorksCardModel.Rate] = model.rates if model.machine else model.outputs
+	_rate_block("CARD_RATE_OUT", outs, fmt)
+	_rates.visible = _rates.get_child_count() > 0
 	var lines: PackedStringArray = []
-	for r: WorksCardModel.Rate in model.rates:
-		var name_label: Label = ToonTheme.label(17, ToonTheme.COLOR_INK, false, 700)
-		name_label.text = tr(BuildText.item_key(r.good))
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_rates.add_child(name_label)
-		var ist: Label = ToonTheme.label(17, ToonTheme.COLOR_INK, false, 700)
-		ist.text = tr("CARD_PER_MIN") % fmt.number(r.ist)
-		_rates.add_child(ist)
-		var low: bool = r.soll > 1e-9 and r.ist < r.soll * 0.9
-		var soll: Label = ToonTheme.label(
-			17, ToonTheme.COLOR_ACCENT if low else ToonTheme.COLOR_INK, false, 700
-		)
-		soll.text = tr("CARD_PER_MIN") % fmt.number(r.soll)
-		_rates.add_child(soll)
+	for r: WorksCardModel.Rate in outs:
 		lines.append("%s %s/%s" % [r.good, fmt.number(r.ist), fmt.number(r.soll)])
 	rates_text = "; ".join(lines)
 
@@ -421,7 +492,13 @@ func _contents_text() -> String:
 	for good: String in model.contents:
 		var qty: float = model.contents[good]
 		parts.append("%s × %s" % [fmt.integer(qty), tr(BuildText.item_key(good))])
-	return tr("CARD_CONTENTS") % ", ".join(parts) if not parts.is_empty() else ""
+	var list: String = ", ".join(parts)
+	if model.buffer_cap > 0:
+		var head: String = (
+			tr("CARD_BUFFER") % [fmt.integer(model.buffer_used), fmt.integer(model.buffer_cap)]
+		)
+		return head + (" (%s)" % list if list != "" else "")
+	return tr("CARD_CONTENTS") % list if list != "" else ""
 
 
 # --- Befehle ---------------------------------------------------------------------------------
