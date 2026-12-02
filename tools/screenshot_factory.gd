@@ -25,6 +25,8 @@ const LEVELS: Dictionary[String, int] = {
 ## Spielstand vor dem Start: Veredelung setzen, Musterwerke kostenlos übergeben, ggf. ein Teil
 ## entfernen.
 static func prepare_state(spec: String, st: GameState) -> void:
+	if ScreenshotWerk.handles(spec):
+		return
 	var defs: Defs = GameManager.defs
 	st.refinement_level = LEVELS.get(spec, 1)
 	Factory.grant(defs, st)
@@ -45,6 +47,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 
 ## Kamera einrichten. false bei einem Fehler (Meldung per push_error).
 static func setup(spec: String, world: GameWorld) -> bool:
+	if ScreenshotWerk.handles(spec):
+		return ScreenshotWerk.setup(spec, world)
 	if not LEVELS.has(spec):
 		push_error("SCREENSHOT: unbekanntes --werk=%s" % spec)
 		return false

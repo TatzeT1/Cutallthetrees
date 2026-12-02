@@ -286,6 +286,15 @@ SUITE_STAGES=(
   "werk_kraftwerk_rauch|--felled=3e6 --bought=p1:3 --werk=plant"
   "werk_rampen_lkw|--felled=3e6 --bought=p1:3 --werk=docks"
   "werk_300m|--felled=1.2e10 --bought=p1:3 --werk=far"
+  # M5.9 Teil 2 (Fabrik F3 in der Welt, Demo-Werk aus tools/data/sim_modules.json): Sägestraße mit
+  # Brettern und Spänen auf den Bändern, gemischtes Band, Stau vor der vollen Säge, Lieferwagen
+  # an der Station, das Werk aus 150 m und 400 m (Nah/Fern je Bauteil).
+  "werk_saege_baender|--felled=1.2e10 --bought=p1:3 --werk=f3saw"
+  "werk_gemischtes_band|--felled=1.2e10 --bought=p1:3 --werk=f3mixed"
+  "werk_stau|--felled=1.2e10 --bought=p1:3 --werk=f3jam"
+  "werk_lkw_station|--felled=1.2e10 --bought=p1:3 --werk=f3truck"
+  "werk_150m|--felled=1.2e10 --bought=p1:3 --werk=f3150"
+  "werk_400m|--felled=1.2e10 --bought=p1:3 --werk=f3400"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).
