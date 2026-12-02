@@ -476,36 +476,43 @@ Assert W5: φ < 1 nie länger als 60 s am Stück (aktiv, Bot).
 | Taste | Wirkung |
 |---|---|
 | **B** | Bau-Modus an/aus (Klemmbrett in der Hand); Overlay: Raster um den Spieler (24 m), Stromkreise, Flussrichtung, Status |
-| **1–9**, Mausrad | Hotbar-Gruppen: Logistik, Holz, Möbel, Papier, Brennstoff, Strom, Lager/Stationen, Fundamente, Blaupausen; Mausrad blättert in der Gruppe |
+| **Q** | **Bau-Menü** (Fabrik-Umbau Paket A): Reiter Produktion, Logistik, Fundamente, Strom, Blaupausen; Karten mit Vorschaubild, Name, Preis, gesperrt mit Freischalt-Hinweis; rechts Beschreibung, „braucht → liefert“ je Minute, Strom, Größe. Klick wählt, Zahl 1–0 über einer Karte legt sie auf einen Platz der Schnellleiste. Außerhalb des Bau-Modus bleibt Q der Schnellkauf |
+| **1–9, 0**, Mausrad | **Schnellleiste** mit zehn Plätzen (Standard: Band, Annahme, Sägewerk, Lager, Weiche, Zusammenführung, Heizwerk, Fundament, Rampe, Treppe; nur je Sitzung); das Mausrad blättert von Platz zu Platz |
+| **Mittelklick** | Pipette: Typ, Drehung, Rezept, Bandstufe übernehmen |
 | **R** / Shift+R | drehen um 90° (bzw. zurück) |
-| **Linksklick** | setzen; **Halten + Ziehen**: Band als Pfad, Fundamente als Fläche („Zoop“, ≤ 16 × 16), Maschinen in Reihe (≤ 16, Abstand = Größe + 0/1/2 Felder per Mausrad) |
-| **Rechtsklick / X** | Abriss-Modus; Klick reißt ab, Halten zieht ein Rechteck |
-| **Q** | Pipette: Typ, Drehung, Rezept, Bandstufe übernehmen |
+| **Linksklick** | setzen; **Band: Klick → Klick** (Anfang, dann Ende; Halten und Ziehen geht weiter); **Halten + Ziehen**: Fundamente als Fläche („Zoop“, ≤ 16 × 16), Maschinen in Reihe (≤ 16, Abstand = Größe + 0/1/2 Felder per Mausrad) |
+| **Rechtsklick / X** | Abriss-Modus (volle Erstattung); Klick reißt ab, Halten zieht ein Rechteck; beim Band bricht Rechtsklick den Anfang ab |
 | **E** an Bauteil | Karte: Rezept, Schichtmodell, Filter, Puffer, Ist-Rate (letzte 60 s), Soll-Rate (Planungsrechner), Strom, Abriss; an Station: Route und Lkw-Zahl |
 | **Strg+C / Strg+V** | Blaupause aus Rechteck / einsetzen |
 | **Strg+Z** | rückgängig (20 Schritte, clientseitig) |
 | **Tab** | Skilltree (unverändert) |
 
-Texte nur über Keys; alles hat Form + Icon, nicht nur Farbe.
+Texte nur über Keys (auch die Tastenkappen der Legende: `BUILD_CAP_*`); alles hat Form + Icon, nicht nur Farbe.
 
-**Umsetzung M5.9 Paket UI (Änderungslog 2026-12-02):** B ist die Input-Aktion `toggle_build`. Im Bau-Modus gehören alle Eingaben dem Bau (sie kommen vor Welt und Hauptszene an): Q ist die Pipette (nicht der Schnellkauf), E öffnet die Karte, wenn ein Bauteil im Fadenkreuz liegt, Esc bricht erst Ziehen und Abriss-/Blaupausen-Modus ab und öffnet dann das Menü. Zusätzlich: **Umschalt+Mausrad** wechselt die Ebene, **Strg+Mausrad** das Rezept (Maschinen) bzw. die Bandstufe (Bänder), beim Ziehen stellt das Rad den Reihenabstand (0/1/2) bzw. die Ebene des Bandziels ein; **Entf** blendet das Tutorial aus. Reihen und Flächen entstehen beim Ziehen ohne weitere Taste. Strg+Z/C/V lesen das Zeichen der Taste, nicht die Lage (QWERTZ).
+**Umsetzung M5.9 Paket UI (Änderungslog 2026-12-02):** B ist die Input-Aktion `toggle_build`. Im Bau-Modus gehören alle Eingaben dem Bau (sie kommen vor Welt und Hauptszene an): Q öffnet das Bau-Menü (nicht der Schnellkauf; in der ersten Fassung war Q die Pipette, seit dem Fabrik-Umbau Paket A ist es der Mittelklick), E öffnet die Karte, wenn ein Bauteil im Fadenkreuz liegt, Esc bricht erst Ziehen und Abriss-/Blaupausen-Modus ab und öffnet dann das Menü. Zusätzlich: **Umschalt+Mausrad** wechselt die Ebene, **Strg+Mausrad** das Rezept (Maschinen) bzw. die Bandstufe (Bänder), beim Ziehen stellt das Rad den Reihenabstand (0/1/2) bzw. die Ebene des Bandziels ein; die Tutorial-Tafel (Entf) ist entfallen, die Aufgabenliste kommt mit Paket B. Reihen und Flächen entstehen beim Ziehen ohne weitere Taste. Strg+Z/C/V lesen das Zeichen der Taste, nicht die Lage (QWERTZ).
 
 **Umsetzung M5.11 Teil 3 (Änderungslog 2026-12-02):** Gruppe 8 „Fundamente“ enthält Fundament, Rampe (1 m auf 4 m), Treppe (1 m auf 2 m), Etagentreppe (5 m, Knoten „Etagenbau“), Geländer (eine Blockkante, R wählt die Kante), **Planieren** und **Fläche räumen** (beide als Rechteck ≤ 16 × 16 ziehen). Stützen unter Platten ab Ebene 2 sind **rein optisch** (keine Statik, keine Körper), ebenso künftige Wände und Dächer. Fundamente und Rampen sind für den Spieler begehbar (hochspringen 1,1 m oder über die Rampe), Geländer sind niedrige Wände. Planieren schüttet nur auf (Zielhöhe = höchstes Gelände im Rechteck, höchstens 2 m über dem tiefsten Punkt) und verändert das Gelände selbst nicht; geräumte Flächen und alles unter Bauteilen sind stumpf- und grasfrei.
+
+**Umsetzung Fabrik-Umbau Paket A (Änderungslog 2026-12-02):** Das Verzeichnis hat fünf Kategorien (`BuildPalette.CATEGORIES`: Produktion, Logistik, Fundamente, Strom, Blaupausen) statt neun Gruppen; die Schnellleiste (`BuildTool.slots`, zehn Plätze) und das Menü (`BuildMenu`, Daten aus `BuildMenuModel`, Vorschaubilder aus `BuildThumbs`) lösen die Hotbar-Gruppen 1–9 ab. Die Legende (rechts oben) nennt Q, 1–0, Mittelklick, R, Strg (Ecke), Umschalt+Rad (Ebene), Strg+Rad (Rezept bzw. Bandstufe), X, Strg+Z/C/V, E, B und steht nur aus Übersetzungs-Keys.
 
 ### 7.3 Ghost und Einrasten
 
 - Der Ghost folgt dem Fadenkreuz (Strahl gegen Gelände/Fundamente, ≤ 30 m), rastet aufs Raster und **dreht sich automatisch**, wenn ein Port innerhalb eines Felds auf einen freien Port passt (Eingang auf Ausgang, entgegengesetzte Normale). Gültig: türkis mit Port-Pfeilen; ungültig: koralle mit Grund-Icon (belegt, kein Bauland, uneben, Grenze, gesperrt, zu teuer).
 - Der Preis steht am Ghost („56 $ – Säge Nr. 7“).
+- **Fundamente (Paket A):** Trifft der Zielstrahl ein Fundament vor dem Gelände, folgt die Ebene seiner Oberkante (`BuildTool.auto_level`; Umschalt+Rad bleibt als manuelle Übersteuerung), Maschinen rasten oben ein. Eigene Gründe: „Fundament darunter – Teil rastet oben ein“ (Teil auf Ebene 0 über einer Platte) und „Ragt über die Platte hinaus“ (statt „nicht erschlossen“ auf Ebene ≥ 1).
+- **Schild am Fadenkreuz (Paket A):** Liegt im Setzen-Modus ein Teil im Fadenkreuz und ist kein Band gewählt, nennt es das anvisierte Teil („Sägewerk Nr. 2“, Status, „braucht … → liefert …“, „E: Werks-Karte“); der Platzier-Ghost steht dann nicht hinter dem Teil. Mit Band: vor dem ersten Klick „Klick: Band ab hier“.
+- **Port-Pfeile (Paket A):** Mit Band gewählt zeigt der Ghost Ein- (blau) und Ausgangspfeile (orange) am anvisierten Teil und an allen Teilen im Umkreis von 12 m, freie Ports kräftig, belegte blass; offene Bandenden und -anfänge ebenso.
 
 ### 7.4 Bänder ziehen
 
+- **Klick → Klick (Paket A):** der erste Klick setzt den Anfang (rastet am nächsten freien Ausgang des anvisierten Teils oder an einem offenen Bandende ein), danach folgt die Vorschau dem Fadenkreuz, der zweite Klick setzt das Ende; Rechtsklick oder Esc bricht ab, ein zweiter Klick auf dasselbe Feld setzt ein Stück in Spielerdrehung. **Am offenen Bandende** wird das Endstück ersetzt (Abriss mit voller Erstattung, Neuplanung mit der alten Laufrichtung: Kurve statt Haken), **seitlich auf ein gerades Band** setzt eine **Zusammenführung**, ein **seitlicher Start** aus einem geraden Band einen **Verteiler** (`BuildBeltLink`); alle Befehle einer Aktion bilden eine Undo-Gruppe, die Vorschau rechnet Preis minus Erstattung. Ist der Knoten gesperrt, zeigt der Ghost „Noch nicht freigeschaltet“ mit dem Hinweis auf den Knoten.
 - Start an einem Port oder freien Feld, Ziel per Fadenkreuz. Weg = **L-Pfad** (Ecke wechselt mit Strg) auf gleicher Höhe; ändert sich die Höhe zum Ziel (Port auf Fundament, Mausrad hebt/senkt um 1 m), setzt der Pfad **Rampen** automatisch ein (je 1 m eine Rampe), bei ≥ 5 m einen **Lift**. Kreuzt der Pfad ein Band, wird eine **Brücke** eingesetzt.
 - Höchstens 64 Felder je Zug; Bandstufe = die höchste freigeschaltete oder die per Pipette gewählte.
 - Ein Band, das an einem Port endet, verbindet sich; zwei Bänder Stirn an Stirn verbinden sich zu einem.
 
 ### 7.5 Abriss
 
-- Volle Erstattung (zuletzt gezahlter Stückpreis), symmetrisch zum Kauf. Fundamente nur, wenn nichts darauf steht.
+- Volle Erstattung (zuletzt gezahlter Stückpreis), symmetrisch zum Kauf (Test: Setzen + Abriss lässt das Kapital unverändert; Legende und Schild nennen es). Fundamente nur, wenn nichts darauf steht.
 - **Inhalt** (Puffer, Teile auf Bändern) geht ins **nächste Lager im Umkreis von 50 m** mit Platz (Abstand, dann ID); sonst abgeschrieben (Ticker „Bestandsbereinigung: 41 Teile abgeschrieben. Steuerlich wirksam.“).
 
 ### 7.6 Blaupausen

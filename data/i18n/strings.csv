@@ -1249,26 +1249,74 @@ BUILD_BN_UNPOWERED,Maschine ohne Strom,unpowered machine
 BUILD_BN_BELT,Band,belt
 BUILD_BN_NODE,%s,%s
 BUILD_KEY_MOUSE,Klick,Click
-BUILD_KEY_PLACE,Setzen · Ziehen,Place · drag
+BUILD_KEY_PLACE,"Setzen · Band: Anfang, dann Ende","Place · belt: start, then end"
 BUILD_KEY_ROTATE,Drehen (Umschalt: zurück),Rotate (Shift: back)
-BUILD_KEY_PIPETTE,Pipette,Pipette
-BUILD_KEY_DEMOLISH,Abriss (auch Rechtsklick),Decommission (or right-click)
+BUILD_KEY_PIPETTE,Teil übernehmen (Pipette),Copy component (pipette)
+BUILD_KEY_DEMOLISH,"Abriss, volle Erstattung (auch Rechtsklick)","Decommission, full refund (or right-click)"
 BUILD_KEY_UNDO,Rückgängig,Undo
 BUILD_KEY_COPY,Blaupause aufnehmen,Capture blueprint
 BUILD_KEY_PASTE,Blaupause einsetzen,Place blueprint
 BUILD_KEY_CARD,Werks-Karte,Works card
 BUILD_KEY_EXIT,Bau-Modus beenden,Leave build mode
+BUILD_KEY_MENU,Bau-Menü mit Vorschaubildern,Construction catalogue with previews
+BUILD_KEY_SLOTS,Schnellleiste (im Menü: Teil auf den Platz legen),Quick bar (in the catalogue: assign component)
+BUILD_KEY_CORNER,Ecke des Bands wechseln,Switch the belt corner
+BUILD_KEY_LEVEL,Ebene wechseln (folgt sonst dem Fundament),Change level (otherwise follows the foundation)
+BUILD_KEY_RECIPE,Rezept bzw. Bandstufe wechseln,Change recipe or belt tier
+BUILD_CAP_R,R,R
+BUILD_CAP_Q,Q,Q
+BUILD_CAP_SLOTS,1–0,1–0
+BUILD_CAP_MIDDLE,Mittelklick,Middle click
+BUILD_CAP_CTRL,Strg,Ctrl
+BUILD_CAP_SHIFT_WHEEL,Umschalt+Rad,Shift+Wheel
+BUILD_CAP_CTRL_WHEEL,Strg+Rad,Ctrl+Wheel
+BUILD_CAP_X,X,X
+BUILD_CAP_CTRL_Z,Strg+Z,Ctrl+Z
+BUILD_CAP_CTRL_C,Strg+C,Ctrl+C
+BUILD_CAP_CTRL_V,Strg+V,Ctrl+V
+BUILD_CAP_E,E,E
+BUILD_CAP_B,B,B
+BUILD_MENU_TITLE,Bau-Menü,Construction catalogue
+BUILD_MENU_HINT,Klick: wählen · Zahl 1–0: auf Schnellleiste legen · Q oder Esc: schließen,Click: select · digit 1–0: assign to quick bar · Q or Esc: close
+BUILD_MENU_CAT_PRODUCTION,Produktion,Production
+BUILD_MENU_CAT_LOGISTICS,Logistik,Logistics
+BUILD_MENU_CAT_FOUNDATIONS,Fundamente,Foundations
+BUILD_MENU_CAT_POWER,Strom,Power
+BUILD_MENU_CAT_BLUEPRINTS,Blaupausen,Blueprints
+BUILD_MENU_NEXT_PRICE,Nächstes Stück: %s,Next unit: %s
+BUILD_MENU_NEEDS,braucht,needs
+BUILD_MENU_GIVES,liefert,delivers
+BUILD_MENU_RATE,%s %s je Minute,%s %s per minute
+BUILD_MENU_POWER,Strombedarf: %s kW,Power demand: %s kW
+BUILD_MENU_PLANT_KW,Leistung: %s kW,Output: %s kW
+BUILD_MENU_NO_POWER,Kein Strombedarf,No power demand
+BUILD_MENU_SIZE,Größe: %d × %d m,Footprint: %d × %d m
+BUILD_MENU_SLOT_NOW,Liegt auf Platz %d,Held in slot %d
+BUILD_MENU_ASSIGNED,Auf Platz %d gelegt,Assigned to slot %d
+BUILD_MENU_NO_FLOW,Kein Rezept – das Teil arbeitet nach Bedarf.,No recipe – the component works as required.
+BUILD_TAG_HOVER,%s Nr. %d,%s no. %d
+BUILD_TAG_CARD,E: Werks-Karte,E: works card
+BUILD_TAG_FLOW,braucht %s → liefert %s,needs %s → delivers %s
+BUILD_TAG_FLOW_NONE,nichts,nothing
+BUILD_TAG_BELT_START,Klick: Band ab hier,Click: belt from here
+BUILD_TAG_BELT_END,Klick: Band hier enden,Click: end belt here
+BUILD_TAG_BELT_ARMED,Rechtsklick: abbrechen,Right-click: cancel
+BUILD_TAG_NOTE_CONTINUE,Bandende wird zur Kurve umgebaut,Belt end is converted into a curve
+BUILD_TAG_NOTE_JOIN,Bandanfang wird angeschlossen,Belt start is connected
+BUILD_TAG_NOTE_MERGE,Zusammenführung wird eingesetzt,A merger is installed
+BUILD_TAG_NOTE_SPLIT,Verteiler wird eingesetzt,A splitter is installed
+BUILD_TAG_NET,Netto %s (Erstattung %s),Net %s (refund %s)
+BUILD_REASON_FOUNDATION_BELOW,Fundament darunter – Teil rastet oben ein,Foundation below – component engages on top
+BUILD_REASON_OVERHANG,Ragt über die Platte hinaus,Exceeds the approved slab footprint
+BUILD_REASON_NO_PORT,Kein freier Anschluss an diesem Teil,No free connection on this component
 BUILD_FB_PLACED,Teile gesetzt: %d · %s,Parts installed: %d · %s
 BUILD_FB_REMOVED,Teile abgebaut: %d · +%s,Parts decommissioned: %d · +%s
 BUILD_FB_SAVED,Blaupause auf Platz %d gesichert,Blueprint filed in slot %d
 BUILD_FB_SAVED_ANY,Blaupause gesichert,Blueprint filed
 BUILD_FB_UNDO,Rückgängig: %d,Reversed: %d
-BUILD_TUT_STEP,Bauanleitung %d/%d,Setup guide %d/%d
 BUILD_TUT_1,Setze am Marker eine Holzannahme (gratis). Von hier aus geht alles Weitere.,Install a log intake at the marker (complimentary). Everything downstream begins here.
 BUILD_TUT_2,"Sägewerk an die Annahme, ein Band dazwischen, den Späne-Ausgang an ein Heizwerk. Die Späne sind ein Nebenprodukt, offiziell.","Connect a sawmill to the intake with a belt and route the chip output to a wood-fired plant. Chips are a by-product, officially."
 BUILD_TUT_3,"Bretter in ein Lager führen, mit E am Lager holen, beim Händler verkaufen.","Route the planks into storage, collect them with E, sell them at the trading post."
-BUILD_TUT_JAM,Optimierungspotenzial – E an der Maschine,Optimisation potential – press E at the machine
-BUILD_TUT_DISMISS,Entf: Hinweise ausblenden,Del: hide hints
 CARD_PART_NO,Nr. %d,No. %d
 CARD_RECIPE,Rezept,Recipe
 CARD_LOCKED,gesperrt,locked

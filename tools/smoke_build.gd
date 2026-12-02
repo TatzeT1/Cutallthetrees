@@ -1,10 +1,12 @@
 extends Node
 ## Smoke-Test des Bau-Modus (M5.9 Paket UI, `docs/HOLZWIRTSCHAFT.md` 7): startet die Hauptszene
 ## headless und bedient sie mit echten Eingabe-Ereignissen: B schaltet den Bau-Modus ein, 2 wählt
-## die Gruppe „Holz“, ein Linksklick setzt die Annahme (gratis) und das Sägewerk (per Ghost),
-## ein Zug mit der Maus zieht ein Band, Strg+Z macht den Zug rückgängig, E am Teil öffnet die
-## Werks-Karte (die Welt ruht, Esc schließt), Rechtsklick wechselt in den Abriss und reißt ab,
-## B beendet den Bau-Modus. Das Fadenkreuz-Ziel wird über [member BuildMode.forced_aim] gesetzt
+## den Platz „Annahme“ der Schnellleiste, ein Linksklick setzt die Annahme (gratis) und das
+## Sägewerk (Taste 3, per Ghost), Q öffnet das Bau-Menü (die Welt ruht, Q schließt), der
+## Mittelklick ist die Pipette, ein Band geht mit Klick → Klick, Strg+Z macht es rückgängig, E am
+## Teil öffnet die Werks-Karte (die Welt ruht, Esc schließt), Rechtsklick wechselt in den Abriss
+## und reißt ab, B beendet den Bau-Modus. Das Fadenkreuz-Ziel wird über
+## [member BuildMode.forced_aim] gesetzt
 ## (ohne Fenster gibt es keinen Blick auf das Gelände). Ausgabezeilen "SMOKE BAU: ...", Fehler
 ## "SMOKE FEHLER Bau: ...", Exit-Code 1 bei einem Fehler.
 ##
@@ -71,6 +73,7 @@ func _run() -> void:
 	await _step_belt()
 	await _step_card()
 	await _step_demolish()
+	await _step_foundation()
 	await _step_exit()
 
 
@@ -113,7 +116,15 @@ func _step_toggle() -> void:
 	_check(_build.rings != null and _build.rings.is_inside_tree(), "Versorgungskreise bereit")
 	_check(_world.rig.tool_covered, "Werkzeug weggesteckt")
 	await _key(KEY_2)
-	_check(_build.tool.group == 1 and _build.tool.current_type() == "intake", "Taste 2: Holz")
+	_check(
+		_build.tool.bar_slot == 1 and _build.tool.current_type() == "intake",
+		"Taste 2: Platz Annahme"
+	)
+	await _key(KEY_0)
+	_check(
+		_build.tool.bar_slot == 9 and _build.tool.current_type() == "stairs", "Taste 0: Platz 10"
+	)
+	await _key(KEY_2)
 	await _aim(CX, CZ)
 	_check(_build.ghost.visible and _build.ghost.boxes_shown >= 1, "Ghost sichtbar")
 	_check(_build.tool.preview.ok, "Ghost gültig: %s" % _build.tool.preview.reason)
@@ -133,8 +144,8 @@ func _step_place() -> void:
 	await _click()
 	_check(_works().map.count_type("intake") == 1, "Linksklick setzt die Annahme")
 	_check(is_equal_approx(GameManager.session.state.capital, money), "erste Annahme gratis")
-	await _key(KEY_2)
-	_check(_build.tool.current_type() == "sawmill", "2 nochmal: Sägewerk")
+	await _key(KEY_3)
+	_check(_build.tool.current_type() == "sawmill", "Taste 3: Sägewerk")
 	await _aim(CX, CZ + 2)
 	var pv: BuildPreview.Result = _build.tool.preview
 	_check(pv.ok and not pv.links.is_empty(), "Sägewerk rastet an der Annahme ein")
@@ -149,31 +160,44 @@ func _step_place() -> void:
 	_check(shown >= 2, "Gebaute Teile werden gezeichnet (%d Instanzen)" % shown)
 	_check(GameManager.session.state.capital < money, "Sägewerk kostet Geld")
 	_check(_ui.flash_text != "", "Meldung nach dem Setzen: %s" % _ui.flash_text)
-	# Q ist im Bau-Modus die Pipette, nicht der Schnellkauf.
+	# Q öffnet im Bau-Modus das Menü (kein Schnellkauf), der Mittelklick ist die Pipette.
 	var bought_before: int = GameManager.session.state.upgrades.size()
-	await _aim(CX, CZ + 2)
 	await _key(KEY_Q)
-	_check(_build.tool.current_type() == "sawmill", "Q: Pipette")
+	_check(_ui.menu.is_open, "Q öffnet das Bau-Menü")
+	_check(_ui.blocks_world() and not _world.input_enabled, "Menü legt die Welt still")
+	_check(_ui.menu.cards.size() > 0, "Menü zeigt Karten")
+	_ui.menu.hover_type = "sawmill"
+	await _key(KEY_8)
+	_check(_build.tool.slots[7] == "sawmill", "Zahl über einer Karte belegt den Platz")
+	await _key(KEY_Q)
+	_check(not _ui.menu.is_open, "Q schließt das Menü")
+	_check(_world.input_enabled, "Welt läuft wieder")
 	_check(GameManager.session.state.upgrades.size() == bought_before, "Q kauft nichts")
-	print("SMOKE BAU: Annahme und Sägewerk per Ghost gesetzt, Pipette")
+	await _key(KEY_1)
+	_check(_build.tool.current_type() == "belt", "Taste 1: Band")
+	await _aim(CX, CZ + 2)
+	await _mouse(MOUSE_BUTTON_MIDDLE, true)
+	_check(_build.tool.current_type() == "sawmill", "Mittelklick: Pipette")
+	print("SMOKE BAU: Annahme und Sägewerk per Ghost gesetzt, Menü, Pipette")
 
 
 func _step_belt() -> void:
 	await _key(KEY_1)
-	_check(_build.tool.group == 0 and _build.tool.current_type() == "belt", "Taste 1: Logistik")
+	_check(_build.tool.bar_slot == 0 and _build.tool.current_type() == "belt", "Taste 1: Band")
 	var before: int = _works().map.count()
 	await _aim(CX + 6, CZ)
-	await _mouse(MOUSE_BUTTON_LEFT, true)
-	_check(_build.tool.dragging, "Halten beginnt einen Zug")
+	_check(_build.tool.preview.kind == BuildPreview.KIND_BELT_START, "Schild: Klick, Band ab hier")
+	await _click()
+	_check(_build.tool.belt_armed, "erster Klick setzt den Anfang (ohne Halten)")
 	await _aim(CX + 10, CZ + 3)
 	_check(_build.tool.preview.kind == BuildPreview.KIND_BELT, "Vorschau: Band")
 	var n: int = _build.tool.preview.parts.size()
 	_check(_build.tool.preview.ok and n == 8, "L-Pfad mit 8 Teilen (%d)" % n)
-	await _mouse(MOUSE_BUTTON_LEFT, false)
-	_check(_works().map.count() == before + n, "Loslassen setzt das Band")
+	await _click()
+	_check(_works().map.count() == before + n, "zweiter Klick setzt das Band")
 	await _key(KEY_Z, true)
-	_check(_works().map.count() == before, "Strg+Z nimmt den Zug zurück")
-	print("SMOKE BAU: Band gezogen (%d Teile) und mit Strg+Z zurückgenommen" % n)
+	_check(_works().map.count() == before, "Strg+Z nimmt das Band zurück")
+	print("SMOKE BAU: Band mit Klick → Klick gesetzt (%d Teile) und mit Strg+Z zurückgenommen" % n)
 
 
 func _step_card() -> void:
@@ -201,6 +225,34 @@ func _step_demolish() -> void:
 	await _key(KEY_X)
 	_check(_build.tool.mode == BuildTool.Mode.PLACE, "X schaltet zurück")
 	print("SMOKE BAU: Abriss und Undo")
+
+
+## Der Zielstrahl trifft die Oberkante einer Platte: die Ebene folgt ihr ohne Umschalt+Rad, das
+## Sägewerk-Ghost steht gültig auf der Platte (Playtest 2026-12-02, Befund 5).
+func _step_foundation() -> void:
+	GameManager.session.state.upgrades["foundations"] = true
+	GameManager.session.state.capital = 5.0e4
+	var slab: Vector2i = Vector2i(CX + 16, CZ + 10)
+	for dz: int in [0, 2]:
+		for dx: int in [0, 2]:
+			var res: CommandResult = GameManager.submit(
+				GameCommand.f3_place("foundation", slab.x + dx, slab.y + dz, 0, "", 1, 1)
+			)
+			_check(res.ok, "Platte setzen: %s" % res.reason)
+	var mid: Vector2 = FactoryWorks.cell_world(slab.x + 1, slab.y + 1)
+	_world.teleport(mid.x - 7.0, mid.y, -PI / 2.0)
+	_world.rig.set_height(1.7)
+	_world.rig.set_look(-PI / 2.0, -0.17)
+	_world.renderer.flush()
+	_build.forced_aim = null
+	await _key(KEY_8)
+	await _frames(6)
+	_check(_build.tool.current_type() == "sawmill", "Sägewerk gewählt")
+	_check(_build.tool.lvl == 1, "Ebene folgt dem Fundament (lvl %d)" % _build.tool.lvl)
+	_check(_build.tool.has_aim, "Zielfeld auf der Platte")
+	_check(_build.tool.preview.ok, "Ghost auf der Platte gültig: %s" % _build.tool.preview.reason)
+	_check(_build.tool.lvl_auto, "Auto-Ebene ist an")
+	print("SMOKE BAU: Zielstrahl auf Fundament, Ebene automatisch (Ebene %d)" % _build.tool.lvl)
 
 
 func _step_exit() -> void:

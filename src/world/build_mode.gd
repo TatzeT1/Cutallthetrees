@@ -6,9 +6,12 @@ extends Node
 ## Befehle gehen über [method GameManager.submit]; die Texte und Tafeln zeichnet [BuildUi].
 ##
 ## Die Eingaben kommen in [method _input] und damit vor der Welt ([GameWorld]) und der
-## Hauptszene: im Bau-Modus fällt ein Klick keinen Baum, Q ist die Pipette (nicht der
-## Schnellkauf) und E öffnet die Werks-Karte, wenn ein Bauteil im Fadenkreuz liegt. Tasten und
-## Rad stehen in [BuildKeys] und [method BuildTool.wheel].
+## Hauptszene: im Bau-Modus fällt ein Klick keinen Baum, Q öffnet das Bau-Menü (nicht der
+## Schnellkauf), die Zahlen 1 bis 0 wählen die Schnellleiste, der Mittelklick ist die Pipette und
+## E öffnet die Werks-Karte, wenn ein Bauteil im Fadenkreuz liegt. Tasten und Rad stehen in
+## [BuildKeys] und [method BuildTool.wheel]. Trifft der Zielstrahl ein Fundament, folgt die Ebene
+## seiner Oberkante ([method BuildTool.auto_level]); liegt ein Teil im Fadenkreuz und ist kein Band
+## gewählt, gibt es keinen Ghost hinter dem Teil (das Schild nennt es).
 
 ## Kurze Rückmeldung für die Oberfläche: Art ("placed", "removed", "rejected", "undo", "saved",
 ## "locked", "none"), Ergebnis des Befehls (null bei "none") und das Teil-Paar für den Text.
@@ -17,9 +20,16 @@ signal feedback(kind: String, result: CommandResult)
 signal toggled(active: bool)
 ## E auf ein Bauteil: Werks-Karte öffnen.
 signal card_requested(part_id: int)
+## Q: das Bau-Menü öffnen oder schließen.
+signal menu_requested
 
 ## Abstand (Bilder) zwischen zwei Prüfungen des Fadenkreuz-Teils.
 const PART_PROBE_FRAMES: int = 2
+## Umkreis (m) der Port-Pfeile im Band-Werkzeug und Abstand (Bilder) ihrer Neuberechnung.
+const PORT_RADIUS_M: float = 12.0
+const PORT_PROBE_FRAMES: int = 6
+## Toleranz (m), mit der ein Fundament „vor“ dem Gelände liegt.
+const FLOOR_EPS_M: float = 0.3
 
 var world: GameWorld = null
 var tool: BuildTool = BuildTool.new()
@@ -30,16 +40,18 @@ var stats: BuildHudModel = BuildHudModel.new()
 var active: bool = false
 ## Teil im Fadenkreuz (−1 keins).
 var hover_id: int = -1
-## Tutorial-Marker zeigen (die Oberfläche schaltet ihn mit dem Hinweis ab).
-var marker_on: bool = true
-## Testhilfe und Screenshots: festes Zielfeld statt Fadenkreuz (null = Fadenkreuz).
+## Testhilfe und Screenshots: festes Zielfeld statt Fadenkreuz (null = Fadenkreuz); mit
+## [member forced_hover] zählt das Teil auf dem Feld als anvisiert (Schild nennt es).
 var forced_aim: Variant = null
+var forced_hover: bool = false
 ## Klicks gelten nur bei gefangener Maus (sonst holt der erste Klick nach dem Fensterwechsel das
 ## Spiel zurück und baut nichts); der Smoke-Test ohne Fenster schaltet das ab.
 var require_captured_mouse: bool = true
 
 var _frame: int = 0
 var _part_hit: Dictionary = {"id": -1, "t": INF}
+var _floor_hit: Dictionary = {"id": -1, "t": INF}
+var _ports: PackedInt32Array = []
 
 
 func setup(p_world: GameWorld) -> void:
@@ -76,6 +88,7 @@ func set_active(on: bool) -> bool:
 		tool.cancel()
 		tool.mode = BuildTool.Mode.PLACE
 		hover_id = -1
+		tool.hover_id = -1
 		ghost.hide_all()
 		rings.hide_all()
 	toggled.emit(on)
@@ -84,8 +97,8 @@ func set_active(on: bool) -> bool:
 
 func _bind_session() -> void:
 	tool.setup(GameManager.session, GameManager.submit)
-	if tool.group == BuildPalette.GROUP_BLUEPRINTS and tool.entries().is_empty():
-		tool.group = 0
+	if tool.current() == null:
+		tool.select_slot(0)
 	tool.undo_groups.clear()
 	tool.clear_aim()
 	stats.plan = null
@@ -105,11 +118,24 @@ func _process(_delta: float) -> void:
 	_frame += 1
 	_update_aim()
 	var pv: BuildPreview.Result = tool.refresh()
-	var marker: Dictionary = {}
-	if marker_on:
-		marker = BuildTutorial.marker(tool.session, tool.works())
-	ghost.show_preview(pv, tool.works(), marker, hover_id)
+	ghost.show_preview(pv, tool.works(), {}, hover_id, _port_ids())
 	_show_rings(pv)
+
+
+## Teile, deren Ports das Band-Werkzeug als Pfeile zeigt: im Umkreis des Spielers, alle
+## [constant PORT_PROBE_FRAMES] Bilder neu gesucht (leer, solange kein Band gewählt ist).
+func _port_ids() -> PackedInt32Array:
+	var def: DefsFactory3.PartDef = tool.session.defs.factory3.part(tool.current_type())
+	if tool.mode != BuildTool.Mode.PLACE or def == null or not def.is_belt():
+		_ports = PackedInt32Array()
+		return _ports
+	if _frame % PORT_PROBE_FRAMES == 0:
+		var cam: Vector3 = world.rig.camera().global_position
+		var eye: Vector2 = Vector2(world.origin.world_x(cam), world.origin.world_z(cam))
+		_ports = BuildPick.parts_near(
+			tool.session.defs.factory3, tool.works().map, eye, PORT_RADIUS_M
+		)
+	return _ports
 
 
 ## Kreise der Netze; beim Setzen eines Kraftwerks oder Kastens auch dessen Kreis am Ghost.
@@ -132,12 +158,18 @@ func _show_rings(pv: BuildPreview.Result) -> void:
 
 
 ## Zielfeld aus dem Fadenkreuz: Gelände auf der Höhe der Ebene, bei Bändern und Abriss ein Teil
-## im Fadenkreuz (damit Bänder an Ports einrasten und der Abriss das Teil trifft).
+## im Fadenkreuz (damit Bänder an Ports einrasten und der Abriss das Teil trifft). Trifft der
+## Strahl die Oberkante eines Fundaments vor dem Gelände, folgt die Ebene (Auto-Ebene); liegt ein
+## Teil im Fadenkreuz und ist kein Band gewählt, zeigt der Ghost nichts hinter dem Teil.
 func _update_aim() -> void:
 	if forced_aim != null:
 		var f: Vector2i = forced_aim
 		tool.set_aim(f.x, f.y)
 		hover_id = _part_id_at(f)
+		tool.hover_id = hover_id if forced_hover else -1
+		var fdef: DefsFactory3.PartDef = tool.session.defs.factory3.part(tool.current_type())
+		if forced_hover and hover_id >= 0 and _names_part(fdef):
+			tool.clear_aim()
 		return
 	var cam: Camera3D = world.rig.camera()
 	var xf: Transform3D = cam.global_transform
@@ -149,24 +181,42 @@ func _update_aim() -> void:
 	var fd: DefsFactory3.Factory3Def = tool.session.defs.factory3
 	var w: FactoryWorks = tool.works()
 	var ground: Callable = terrain.height
-	var hit: Dictionary = {}
 	if w.pads.count() > 0:
 		ground = func(x: float, z: float) -> float:
 			return FactoryFloors.ground_at(w.pads, terrain.height, x, z)
-		hit = BuildPick.ray_cell_ground(ground, org, dir, tool.ray_level_m())
-	else:
-		hit = BuildPick.ray_cell(terrain, org, dir, tool.ray_level_m())
+	var hit: Dictionary = _ground_hit(terrain, w, ground, org, dir)
 	var t_ground: float = INF
 	if hit["hit"]:
-		var point: Vector3 = hit["point"]
-		t_ground = org.distance_to(point)
+		t_ground = org.distance_to(hit["point"] as Vector3)
 	if _frame % PART_PROBE_FRAMES == 0 or hover_id < 0:
-		var ph: Dictionary = BuildPick.ray_part(fd, w.map, ground, org, dir)
+		var rays: Dictionary = BuildPick.ray_parts(fd, w.map, ground, org, dir)
+		var ph: Dictionary = rays["part"]
+		_floor_hit = rays["floor"]
 		_part_hit = ph if (ph["t"] as float) < t_ground else {"id": -1, "t": INF}
 		hover_id = _part_hit["id"]
-	var type: String = tool.current_type()
-	var def: DefsFactory3.PartDef = fd.part(type)
-	var want_part: bool = tool.mode != BuildTool.Mode.PLACE or (def != null and def.is_belt())
+	tool.hover_id = hover_id
+	var floor_t: float = _floor_hit["t"]
+	var on_floor: bool = (
+		tool.wants_auto_level()
+		and _floor_hit["id"] >= 0
+		and floor_t <= t_ground + FLOOR_EPS_M
+		and floor_t < (_part_hit["t"] as float)
+	)
+	if on_floor:
+		var floor_id: int = _floor_hit["id"]
+		var fp: FactoryMap.Part = w.map.part(floor_id)
+		if fp != null:
+			tool.auto_level(fp.lvl)
+			var fat: Vector3 = org + dir * (floor_t + 0.05)
+			var fc: Vector2i = FactoryWorks.cell_at(fat.x, fat.z)
+			tool.set_aim(fc.x, fc.y, fp.lvl)
+			return
+	elif tool.wants_auto_level() and tool.lvl > 0:
+		tool.auto_level(0)
+		hit = _ground_hit(terrain, w, ground, org, dir)
+	var def: DefsFactory3.PartDef = fd.part(tool.current_type())
+	var is_belt: bool = def != null and def.is_belt()
+	var want_part: bool = tool.mode != BuildTool.Mode.PLACE or is_belt
 	if hover_id >= 0 and want_part:
 		var p: FactoryMap.Part = w.map.part(hover_id)
 		var at: Vector3 = org + dir * ((_part_hit["t"] as float) + 0.05)
@@ -174,12 +224,31 @@ func _update_aim() -> void:
 			var pc: Vector2i = FactoryWorks.cell_at(at.x, at.z)
 			tool.set_aim(pc.x, pc.y, p.lvl)
 			return
+	if hover_id >= 0 and _names_part(def):
+		# Teil im Fadenkreuz: das Schild nennt es, der Ghost steht nicht dahinter.
+		tool.clear_aim()
+		return
 	if hit["hit"]:
 		var hx: int = hit["cx"]
 		var hz: int = hit["cz"]
 		tool.set_aim(hx, hz)
 	else:
 		tool.clear_aim()
+
+
+## Treffer des Strahls auf das Gelände (bzw. die planierten Flächen) auf der Höhe der Ebene.
+func _ground_hit(
+	terrain: Terrain, w: FactoryWorks, ground: Callable, org: Vector3, dir: Vector3
+) -> Dictionary:
+	if w.pads.count() > 0:
+		return BuildPick.ray_cell_ground(ground, org, dir, tool.ray_level_m())
+	return BuildPick.ray_cell(terrain, org, dir, tool.ray_level_m())
+
+
+## true, wenn ein Teil im Fadenkreuz das Schild bekommt (das gewählte Teil ist ein gewöhnliches
+## Bauteil, kein Band, keine Blaupause, kein Boden-Werkzeug).
+func _names_part(def: DefsFactory3.PartDef) -> bool:
+	return tool.mode == BuildTool.Mode.PLACE and def != null and not def.is_belt()
 
 
 func _part_id_at(cell: Vector2i) -> int:
@@ -213,8 +282,10 @@ func _on_key(ev: InputEventKey) -> void:
 	var act: BuildKeys.Act = BuildKeys.resolve(code, ev.ctrl_pressed, ev.shift_pressed)
 	var handled: bool = true
 	match act:
-		BuildKeys.Act.GROUP:
-			tool.select_group(BuildKeys.group_of(code))
+		BuildKeys.Act.MENU:
+			menu_requested.emit()
+		BuildKeys.Act.SLOT:
+			tool.select_slot(BuildKeys.slot_of(code))
 		BuildKeys.Act.ROTATE:
 			tool.rotate_part(1)
 		BuildKeys.Act.ROTATE_BACK:
@@ -265,6 +336,10 @@ func _on_mouse(mb: InputEventMouseButton) -> void:
 				tool.cancel()
 			else:
 				tool.toggle_demolish()
+		MOUSE_BUTTON_MIDDLE:
+			if not mb.pressed:
+				return
+			_pipette()
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			if not mb.pressed:
 				return

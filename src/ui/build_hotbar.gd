@@ -1,20 +1,23 @@
 class_name BuildHotbar
 extends PanelContainer
-## Hotbar des Bau-Modus unten in der Mitte (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.2): neun
-## Gruppen auf den Tasten 1 bis 9, darunter die Teile der gewählten Gruppe mit Preis, darunter
-## die Beschreibung des gewählten Teils. Gesperrte Teile bleiben sichtbar (grau, Schloss) und
-## nennen den Knoten, der sie freischaltet; Teile, die das Kapital nicht hergibt, zeigen die
-## Münze neben dem Preis (Form + Icon, nicht nur Farbe). Im Abriss- und Blaupausen-Modus steht
-## über den Tafeln ein Banner. Neu gebaut wird nur, wenn sich etwas ändert ([member signature]).
+## Schnellleiste des Bau-Modus unten in der Mitte (M5.9 Paket UI, Fabrik-Umbau Paket A;
+## `docs/PLAN_FABRIK_UMBAU.md` 2.1 Punkt 2): zehn Plätze auf den Tasten 1 bis 9 und 0, je mit
+## Vorschaubild, Name und Preis; darunter die Beschreibung des gewählten Teils. Das Q-Menü belegt
+## die Plätze um. Gesperrte Teile bleiben sichtbar (grau, Schloss) und nennen den Knoten, der sie
+## freischaltet; Teile, die das Kapital nicht hergibt, zeigen die Münze neben dem Preis (Form +
+## Icon, nicht nur Farbe). Im Abriss- und Blaupausen-Modus steht über den Plätzen ein Banner. Neu
+## gebaut wird nur, wenn sich etwas ändert ([member signature]).
 
-const CHIP_MIN_WIDTH: float = 128.0
+const CHIP_WIDTH: float = 106.0
+const THUMB_PX: float = 50.0
 
 ## Zustand, aus dem die Tafeln zuletzt gebaut wurden (Tests).
 var signature: String = ""
 ## Text der Beschreibungszeile (Tests).
 var detail_text: String = ""
+## Vorschaubilder (die Oberfläche teilt sie mit dem Menü); null = Symbole.
+var thumbs: BuildThumbs = null
 
-var _tabs: HBoxContainer
 var _chips: HBoxContainer
 var _detail: Label
 var _banner: HBoxContainer
@@ -44,13 +47,8 @@ func _init() -> void:
 	_banner_label = ToonTheme.label(20, ToonTheme.COLOR_BAD, false, 700)
 	_banner.add_child(_banner_label)
 	col.add_child(_banner)
-	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 6)
-	_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_tabs)
 	_chips = HBoxContainer.new()
-	_chips.add_theme_constant_override("separation", 6)
+	_chips.add_theme_constant_override("separation", 5)
 	_chips.alignment = BoxContainer.ALIGNMENT_CENTER
 	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_chips)
@@ -62,16 +60,25 @@ func _init() -> void:
 
 ## Tafeln nach dem Stand von [param t] neu zeichnen, wenn sich etwas geändert hat.
 func refresh(t: BuildTool) -> void:
-	var list: Array[BuildPalette.Entry] = t.entries()
+	var list: Array[BuildPalette.Entry] = t.slot_entries()
 	var money: float = t.session.state.capital
-	var sig: String = "%d|%d|%d|%s" % [t.group, t.picks[t.group], t.mode, _entry_sig(list, money)]
+	var cur: BuildPalette.Entry = t.current()
+	var sig: String = (
+		"%d|%s|%d|%s|%s"
+		% [
+			t.bar_slot,
+			t.current_type(),
+			t.mode,
+			_entry_sig(list, money),
+			(cur.label + str(cur.unlocked)) if cur != null else ""
+		]
+	)
 	if sig == signature:
 		return
 	signature = sig
 	_build_banner(t)
-	_build_tabs(t)
 	_build_chips(t, list, money)
-	_build_detail(t, list)
+	_build_detail(t)
 
 
 func _entry_sig(list: Array[BuildPalette.Entry], money: float) -> String:
@@ -97,103 +104,112 @@ func _clear(box: Container) -> void:
 		c.queue_free()
 
 
-func _build_tabs(t: BuildTool) -> void:
-	_clear(_tabs)
-	for g: int in BuildPalette.group_count():
-		var on: bool = g == t.group and t.mode == BuildTool.Mode.PLACE
-		var tab: PanelContainer = PanelContainer.new()
-		tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var st: StyleBoxFlat = ToonTheme.box(
-			ToonTheme.COLOR_SUN if on else ToonTheme.COLOR_ROW,
-			ToonTheme.COLOR_INK,
-			10,
-			3 if on else 2
-		)
-		st.content_margin_left = 5.0
-		st.content_margin_right = 7.0
-		st.content_margin_top = 3.0
-		st.content_margin_bottom = 4.0
-		tab.add_theme_stylebox_override("panel", st)
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tab.add_child(row)
-		row.add_child(ToonTheme.key_cap(str(g + 1), 13))
-		var name_label: Label = ToonTheme.label(
-			14, ToonTheme.COLOR_INK if on else ToonTheme.COLOR_MUTED, false, 700 if on else 600
-		)
-		name_label.text = tr(BuildText.group_key(BuildPalette.group_id(g)))
-		row.add_child(name_label)
-		_tabs.add_child(tab)
-
-
 func _build_chips(t: BuildTool, list: Array[BuildPalette.Entry], money: float) -> void:
 	_clear(_chips)
-	if list.is_empty():
-		var empty: Label = ToonTheme.label(17, ToonTheme.COLOR_MUTED, false, 600)
-		empty.text = tr("BUILD_GROUP_EMPTY")
-		_chips.add_child(empty)
-		return
-	var pick: int = clampi(t.picks[t.group], 0, list.size() - 1)
+	var picked: String = t.current_type()
 	for i: int in list.size():
-		_chips.add_child(_chip(list[i], i == pick and t.mode == BuildTool.Mode.PLACE, money))
+		var on: bool = (
+			t.mode == BuildTool.Mode.PLACE and list[i].type != "" and list[i].type == picked
+		)
+		_chips.add_child(_chip(i, list[i], on, money, t))
 
 
-func _chip(e: BuildPalette.Entry, on: bool, money: float) -> PanelContainer:
+## Der Platz [param i] ([param e].type leer = frei): Tastenkappe, Bild, Name, Preis.
+func _chip(i: int, e: BuildPalette.Entry, on: bool, money: float, t: BuildTool) -> PanelContainer:
 	var chip: PanelContainer = PanelContainer.new()
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chip.custom_minimum_size = Vector2(CHIP_MIN_WIDTH, 0)
-	var bg: Color = ToonTheme.COLOR_ROW_LOCKED if not e.unlocked else ToonTheme.COLOR_ROW
+	chip.custom_minimum_size = Vector2(CHIP_WIDTH, 0)
+	var free: bool = e.type == ""
+	var bg: Color = ToonTheme.COLOR_ROW_LOCKED if not e.unlocked or free else ToonTheme.COLOR_ROW
 	if on:
 		bg = ToonTheme.COLOR_ROW_CHOSEN if e.unlocked else ToonTheme.COLOR_ROW_LOCKED
 	var st: StyleBoxFlat = ToonTheme.box(
-		bg, ToonTheme.COLOR_INK if e.unlocked else ToonTheme.COLOR_LOCKED, 10, 4 if on else 2
+		bg,
+		ToonTheme.COLOR_INK if e.unlocked and not free else ToonTheme.COLOR_LOCKED,
+		10,
+		4 if on else 2
 	)
-	st.content_margin_left = 8.0
-	st.content_margin_right = 8.0
-	st.content_margin_top = 5.0
-	st.content_margin_bottom = 6.0
+	st.content_margin_left = 5.0
+	st.content_margin_right = 5.0
+	st.content_margin_top = 4.0
+	st.content_margin_bottom = 5.0
 	if on:
 		st.shadow_color = Color(ToonTheme.COLOR_INK, 0.9)
 		st.shadow_offset = Vector2(0, 3)
 		st.shadow_size = 1
 	chip.add_theme_stylebox_override("panel", st)
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+	col.add_theme_constant_override("separation", 1)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(col)
+	var cap_row: HBoxContainer = HBoxContainer.new()
+	cap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_row.add_child(ToonTheme.key_cap(str((i + 1) % 10), 12))
+	col.add_child(cap_row)
+	if free:
+		var gap: Control = Control.new()
+		gap.custom_minimum_size = Vector2(THUMB_PX, THUMB_PX + 34.0)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(gap)
+		return chip
+	col.add_child(_thumb(e, t))
+	var shown: String = e.label if e.label != "" else tr(e.name_key)
 	var name_label: Label = ToonTheme.label(
-		16, ToonTheme.COLOR_INK if e.unlocked else ToonTheme.COLOR_LOCKED, false, 700
+		12 if shown.length() <= 13 else 11,
+		ToonTheme.COLOR_INK if e.unlocked else ToonTheme.COLOR_LOCKED,
+		false,
+		700
 	)
-	name_label.text = e.label if e.label != "" else tr(e.name_key)
+	name_label.text = shown
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.custom_minimum_size = Vector2(CHIP_WIDTH - 12.0, 0)
 	col.add_child(name_label)
 	var foot: HBoxContainer = HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot.add_theme_constant_override("separation", 5)
+	foot.add_theme_constant_override("separation", 4)
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
 	if not e.unlocked:
-		foot.add_child(BuildGlyph.new(BuildText.GLYPH_LOCK, ToonTheme.COLOR_LOCKED, 18.0))
+		foot.add_child(BuildGlyph.new(BuildText.GLYPH_LOCK, ToonTheme.COLOR_LOCKED, 16.0))
 	elif not e.is_blueprint():
 		var affordable: bool = e.price <= money
 		if not affordable:
-			foot.add_child(BuildGlyph.new(BuildText.GLYPH_MONEY, ToonTheme.COLOR_BAD, 18.0))
+			foot.add_child(BuildGlyph.new(BuildText.GLYPH_MONEY, ToonTheme.COLOR_BAD, 16.0))
 		var price: Label = ToonTheme.label(
-			15, ToonTheme.COLOR_INK if affordable else ToonTheme.COLOR_BAD, false, 600
+			13, ToonTheme.COLOR_INK if affordable else ToonTheme.COLOR_BAD, false, 600
 		)
 		price.text = GameManager.number_format.money(e.price) if e.price > 0.0 else tr("BUILD_FREE")
 		foot.add_child(price)
 	return chip
 
 
-func _build_detail(t: BuildTool, list: Array[BuildPalette.Entry]) -> void:
-	detail_text = ""
-	if list.is_empty():
-		detail_text = tr("BUILD_BP_HINT")
+func _thumb(e: BuildPalette.Entry, t: BuildTool) -> Control:
+	var tex: Texture2D = thumbs.texture(t.session.defs.factory3, e.type) if thumbs != null else null
+	var holder: CenterContainer = CenterContainer.new()
+	holder.custom_minimum_size = Vector2(THUMB_PX, THUMB_PX)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if tex != null:
+		var r: TextureRect = TextureRect.new()
+		r.texture = tex
+		r.custom_minimum_size = Vector2(THUMB_PX, THUMB_PX)
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not e.unlocked:
+			r.modulate = Color(0.62, 0.62, 0.68, 0.85)
+		holder.add_child(r)
 	else:
-		var e: BuildPalette.Entry = list[clampi(t.picks[t.group], 0, list.size() - 1)]
+		holder.add_child(
+			BuildGlyph.new(BuildText.GLYPH_BLOCK, ToonTheme.COLOR_LOCKED, THUMB_PX * 0.4)
+		)
+	return holder
+
+
+func _build_detail(t: BuildTool) -> void:
+	detail_text = ""
+	var e: BuildPalette.Entry = t.current()
+	if e != null:
 		if not e.unlocked:
 			detail_text = BuildText.lock_hint(t.session.defs, e.unlock_id, tr)
 		elif e.is_blueprint():

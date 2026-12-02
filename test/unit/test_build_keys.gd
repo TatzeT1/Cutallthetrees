@@ -1,13 +1,14 @@
 extends GutTest
-## Tastenbelegung des Bau-Modus (M5.9 Paket UI, `docs/HOLZWIRTSCHAFT.md` 7.2) und das Kürzel
-## Strg+Z (Undo) ohne Fenster: Zuordnung Taste -> Aktion.
+## Tastenbelegung des Bau-Modus (M5.9 Paket UI, `docs/HOLZWIRTSCHAFT.md` 7.2; Fabrik-Umbau
+## Paket A: Q = Menü, 1 bis 0 = Schnellleiste, Mittelklick = Pipette) und das Kürzel Strg+Z (Undo)
+## ohne Fenster: Zuordnung Taste -> Aktion.
 
 
-func test_toggle_rotate_pipette_demolish_card() -> void:
+func test_toggle_rotate_menu_demolish_card() -> void:
 	assert_eq(BuildKeys.resolve(KEY_B), BuildKeys.Act.TOGGLE)
 	assert_eq(BuildKeys.resolve(KEY_R), BuildKeys.Act.ROTATE)
 	assert_eq(BuildKeys.resolve(KEY_R, false, true), BuildKeys.Act.ROTATE_BACK)
-	assert_eq(BuildKeys.resolve(KEY_Q), BuildKeys.Act.PIPETTE)
+	assert_eq(BuildKeys.resolve(KEY_Q), BuildKeys.Act.MENU, "Q öffnet das Menü")
 	assert_eq(BuildKeys.resolve(KEY_X), BuildKeys.Act.DEMOLISH)
 	assert_eq(BuildKeys.resolve(KEY_E), BuildKeys.Act.CARD)
 	assert_eq(BuildKeys.resolve(KEY_ESCAPE), BuildKeys.Act.CANCEL)
@@ -24,20 +25,27 @@ func test_undo_copy_paste_need_ctrl() -> void:
 	assert_eq(BuildKeys.resolve(KEY_Q, true), BuildKeys.Act.NONE)
 
 
+func test_middle_click_is_the_pipette() -> void:
+	assert_eq(BuildKeys.resolve_mouse(MOUSE_BUTTON_MIDDLE), BuildKeys.Act.PIPETTE)
+	assert_eq(BuildKeys.resolve_mouse(MOUSE_BUTTON_LEFT), BuildKeys.Act.NONE)
+	assert_eq(BuildKeys.resolve_mouse(MOUSE_BUTTON_RIGHT), BuildKeys.Act.NONE)
+
+
 func test_ctrl_alone_switches_the_corner() -> void:
 	assert_eq(BuildKeys.resolve(KEY_CTRL, true), BuildKeys.Act.CORNER)
 	assert_eq(BuildKeys.resolve(KEY_CTRL), BuildKeys.Act.CORNER)
 
 
-func test_digits_select_groups_one_to_nine() -> void:
+func test_digits_select_the_ten_slots() -> void:
 	for i: int in 9:
 		var key: Key = (KEY_1 + i) as Key
-		assert_eq(BuildKeys.resolve(key), BuildKeys.Act.GROUP)
-		assert_eq(BuildKeys.group_of(key), i)
-	assert_eq(BuildKeys.group_of(KEY_0), -1)
-	assert_eq(BuildKeys.group_of(KEY_B), -1)
+		assert_eq(BuildKeys.resolve(key), BuildKeys.Act.SLOT)
+		assert_eq(BuildKeys.slot_of(key), i)
+	assert_eq(BuildKeys.resolve(KEY_0), BuildKeys.Act.SLOT, "die Null ist Platz 10")
+	assert_eq(BuildKeys.slot_of(KEY_0), 9)
+	assert_eq(BuildKeys.slot_of(KEY_B), -1)
 	assert_eq(BuildKeys.resolve(KEY_1, true), BuildKeys.Act.NONE, "Strg+1 gehört nicht uns")
-	assert_eq(BuildKeys.GROUP_KEYS.size(), BuildPalette.group_count())
+	assert_eq(BuildKeys.SLOT_KEYS.size(), BuildPalette.SLOT_COUNT)
 
 
 func test_toggle_action_is_bound_to_b_and_free() -> void:

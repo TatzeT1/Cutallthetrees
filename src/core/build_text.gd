@@ -29,6 +29,9 @@ const REASONS: PackedStringArray = [
 	"bad_slot",
 	"nothing",
 	"not_possible",
+	"foundation_below",
+	"overhang",
+	"no_port",
 ]
 ## Keys der Maschinenstatus aus [constant FactorySim.STATUS_NAMES].
 const STATUS_KEYS: Dictionary[String, String] = {
@@ -39,6 +42,15 @@ const STATUS_KEYS: Dictionary[String, String] = {
 	"wrong_item": "MACHINE_STATUS_WRONG_ITEM",
 	"throttled": "MACHINE_STATUS_THROTTLED",
 	"no_power": "MACHINE_STATUS_NO_POWER",
+}
+
+## Namen der Kategorien des Q-Menüs ([BuildPalette.CATEGORIES]).
+const CATEGORY_KEYS: Dictionary[String, String] = {
+	"production": "BUILD_MENU_CAT_PRODUCTION",
+	"logistics": "BUILD_MENU_CAT_LOGISTICS",
+	"foundations": "BUILD_MENU_CAT_FOUNDATIONS",
+	"power": "BUILD_MENU_CAT_POWER",
+	"blueprints": "BUILD_MENU_CAT_BLUEPRINTS",
 }
 
 ## Symbole der Ablehnungen (neben der Farbe, 7.2: „Form + Icon, nicht nur Farbe“).
@@ -68,7 +80,7 @@ static func glyph_of(reason: String) -> String:
 			return GLYPH_MONEY
 		"uneven", "no_ramp_room":
 			return GLYPH_STEEP
-		"occupied", "no_land", "limit", "loaded":
+		"occupied", "no_land", "limit", "loaded", "foundation_below", "overhang", "no_port":
 			return GLYPH_BLOCK
 	return GLYPH_BAD
 
@@ -98,9 +110,9 @@ static func status_key(status: String) -> String:
 	return STATUS_KEYS.get(status, "")
 
 
-## Key des Namens einer Blaupause-Gruppe und der Hotbar-Gruppen: BUILD_GROUP_<ID>.
-static func group_key(group_id: String) -> String:
-	return "BUILD_GROUP_%s" % group_id.to_upper()
+## Key des Namens einer Kategorie des Q-Menüs (wörtlich, damit „keine toten Keys“ sie findet).
+static func category_key(category_id: String) -> String:
+	return CATEGORY_KEYS.get(category_id, "BUILD_MENU_CAT_PRODUCTION")
 
 
 ## Wer schaltet [param unlock_id] frei? {kind: "node" | "refinement" | "", name_key, id}; die

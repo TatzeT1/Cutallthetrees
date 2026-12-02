@@ -5,12 +5,14 @@ extends RefCounted
 ## - `fundamente`  Platten-Fläche mit Rampe, Treppe, Geländer, Sägewerk, Ghost der nächsten Platte,
 ## - `etagen`      zweite Etage über Stützen mit Etagentreppe, Geländer und Sägewerk,
 ## - `rampe`       Band steigt auf die Platte (Bandrampe), daneben Rampe und Treppe zum Begehen,
+## - `fundament_maschine`  Sägewerk-Ghost rastet auf einer Platte ein (Ebene folgt dem Fundament),
 ## - `planieren_vorher` / `planieren_nachher`  Gelände am Hang, Ghost bzw. aufgeschüttete Fläche,
 ## - `raeumen_vorher` / `raeumen_nachher`      Stümpfe und Gras, Ghost bzw. geräumte Fläche.
 ## Der Spieler blickt nach Osten ([ScreenshotBuild]); Koordinaten im Werksraster.
 
 const SPECS: PackedStringArray = [
 	"fundamente",
+	"fundament_maschine",
 	"etagen",
 	"rampe",
 	"planieren_vorher",
@@ -39,6 +41,8 @@ static func view(spec: String) -> Dictionary:
 			return _cam(cell.x - 4.0, cell.y + 2.5, -PI / 2.0 + 0.33, 4.0, -0.3)
 		"etagen":
 			return _cam(cell.x - 3.0, cell.y + 1.0, -PI / 2.0 + 0.38, 5.0, -0.3)
+		"fundament_maschine":
+			return _cam(cell.x - 3.0, cell.y + 3.0, -PI / 2.0 + 0.3, 4.0, -0.32)
 		"rampe":
 			return _cam(cell.x + 6.0, cell.y + 2.0, -0.32, 3.0, -0.2)
 		"planieren_vorher", "planieren_nachher":
@@ -73,8 +77,13 @@ static func setup(spec: String, build: BuildMode) -> bool:
 				_put(s, "railing", x, CZ + 3, 1, 0)
 			for z: int in [CZ, CZ + 2]:
 				_put(s, "railing", CX + 9, z, 1, 3)
-			_pick(tool, 7, "foundation")
+			_pick(tool, "foundation")
 			_aim(build, CX + 10, CZ)
+		"fundament_maschine":
+			_slab(s, CX + 4, CZ, 3, 2, 1)
+			_pick(tool, "sawmill")
+			tool.auto_level(1)
+			_aim(build, CX + 7, CZ + 1)
 		"etagen":
 			_slab(s, CX + 4, CZ, 2, 3, 1)
 			_put(s, "stairs_tall", CX + 4, CZ, 1, 0)
@@ -84,7 +93,7 @@ static func setup(spec: String, build: BuildMode) -> bool:
 			_put(s, "railing", CX + 7, CZ + 2, 2, 3)
 			_put(s, "railing", CX + 7, CZ + 4, 2, 3)
 			_put(s, "sawmill", CX + 5, CZ + 4, 2, 0, "saw")
-			_pick(tool, 7, "railing")
+			_pick(tool, "railing")
 			tool.rotate_part(1)
 			tool.lvl = 2
 			_aim(build, CX + 4, CZ + 4)
@@ -99,7 +108,7 @@ static func setup(spec: String, build: BuildMode) -> bool:
 			_slab(s, CX + 6, CZ + 2, 2, 1, 1)
 			_put(s, "ramp", CX + 4, CZ + 2, 0, 3)
 			_put(s, "stairs", CX + 4, CZ + 4, 0, 3)
-			_pick(tool, 7, "ramp")
+			_pick(tool, "ramp")
 			_aim(build, CX + 4, CZ + 6)
 		"planieren_vorher", "planieren_nachher":
 			if spec == "planieren_nachher":
@@ -142,8 +151,7 @@ static func _apply(s: GameSession, cmd: Dictionary) -> void:
 		push_error("SCREENSHOT: Befehl abgelehnt: %s" % r.reason)
 
 
-static func _pick(tool: BuildTool, group: int, type: String) -> void:
-	tool.select_group(group)
+static func _pick(tool: BuildTool, type: String) -> void:
 	tool.select_type(type)
 
 

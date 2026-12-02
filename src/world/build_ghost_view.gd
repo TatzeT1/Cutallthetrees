@@ -4,8 +4,11 @@ extends Node3D
 ## Vorschau ([BuildPreview]) als durchscheinende Modelle (ohne Modell: Quader mit Kanten), grün
 ## wenn gültig und rot wenn nicht, dazu Port-Pfeile (Kegel: Eingang spitz ins Teil, Ausgang spitz
 ## hinaus), grüne Marken an den Stellen, an denen das Teil einrasten würde, ein Pfosten an der
-## ersten unzulässigen Zelle, rote Opfer beim Abriss, das Rechteck von Abriss und Blaupause und der
-## Marker des Tutorials. Reine Ansicht: liest nur die Vorschau; Weltkoordinaten werden über den
+## ersten unzulässigen Zelle, rote Opfer beim Abriss, das Rechteck von Abriss und Blaupause und
+## (Fabrik-Umbau Paket A) die Port-Pfeile der Teile im Umkreis, solange das Band-Werkzeug gewählt
+## ist: freie Ports kräftig, belegte blass. Der Tutorial-Marker ist entfallen (der Parameter
+## [param marker] bleibt und wird leer gelassen). Reine Ansicht: liest nur die Vorschau;
+## Weltkoordinaten werden über den
 ## [WorldOrigin] in lokale umgerechnet. Quader und Kanten kommen aus einem Pool (kein Anlegen
 ## und Freigeben im Bild).
 
@@ -18,6 +21,8 @@ const COLOR_IN: Color = Color(0.45, 0.78, 1.0, 1.0)
 const COLOR_OUT: Color = Color(1.0, 0.72, 0.25, 1.0)
 const COLOR_MARKER: Color = Color(1.0, 0.9, 0.3, 1.0)
 const FILL_ALPHA: float = 0.4
+## Deckkraft der Pfeile an belegten Ports (freie: 0,95).
+const ARROW_ALPHA_USED: float = 0.28
 ## Deckkraft der Modelle (halbtransparent, grün/rot nach Gültigkeit).
 const MODEL_ALPHA: float = 0.55
 ## Höchstzahl gezeichneter Teile (Fundament-Flächen bis 16 × 16 = 256).
@@ -77,10 +82,15 @@ func setup(p_origin: WorldOrigin, p_terrain: Terrain, p_fd: DefsFactory3.Factory
 	fd = p_fd
 
 
-## Zeigt die Vorschau [param pv]; [param marker] = {cell, type} des Tutorials (leer = keiner),
-## [param hover] = Teil im Fadenkreuz (−1 keins), [param works] liefert den Bestand für Abriss.
+## Zeigt die Vorschau [param pv]; [param marker] = {cell, type} eines Markers (leer = keiner),
+## [param hover] = Teil im Fadenkreuz (−1 keins), [param works] liefert den Bestand für Abriss,
+## [param ports] = Teile, deren Port-Pfeile gezeigt werden (leer = keine).
 func show_preview(
-	pv: BuildPreview.Result, works: FactoryWorks, marker: Dictionary, hover: int
+	pv: BuildPreview.Result,
+	works: FactoryWorks,
+	marker: Dictionary,
+	hover: int,
+	ports: PackedInt32Array = PackedInt32Array()
 ) -> void:
 	_used_boxes = 0
 	_used_cones = 0
@@ -120,6 +130,8 @@ func show_preview(
 		var h: FactoryMap.Part = works.map.part(hover)
 		if h != null:
 			_edge_only(BuildPick.part_box(fd, h, ground), COLOR_MARKER)
+	if works != null and not ports.is_empty():
+		_port_arrows(works, ports, hover, ground)
 	var mt: String = marker.get("type", "")
 	if mt != "":
 		var c: Vector2i = marker["cell"]
@@ -185,7 +197,42 @@ func _model(p: FactoryMap.Part, mesh: Mesh, color: Color, ground: Callable) -> v
 	mi.transform = Transform3D(xf.basis, origin.to_local(o.x, o.y, o.z))
 
 
-func _port(port: FactoryNet.Port, box: AABB, ground: Callable) -> void:
+## Pfeile der Ports aller Teile in [param ids] (und des Teils im Fadenkreuz): Eingang blau, Ausgang
+## orange, frei kräftig und belegt blass; offene Bandenden und -anfänge zeigen ihren Pfeil ebenso.
+func _port_arrows(works: FactoryWorks, ids: PackedInt32Array, hover: int, ground: Callable) -> void:
+	var list: PackedInt32Array = ids.duplicate()
+	if hover >= 0 and not list.has(hover):
+		list.append(hover)
+	for id: int in list:
+		var p: FactoryMap.Part = works.map.part(id)
+		var def: DefsFactory3.PartDef = fd.part(p.type) if p != null else null
+		if def == null or def.is_structure():
+			continue
+		var box: AABB = BuildPick.part_box(fd, p, ground)
+		if def.is_belt():
+			_belt_end_arrows(works.map, p, box)
+			continue
+		for port: FactoryNet.Port in FactoryNet.ports_of(fd, p):
+			var free: bool = BuildPick.port_free(works.map, p, port)
+			_port(port, box, ground, 0.95 if free else ARROW_ALPHA_USED)
+
+
+## Pfeil am offenen Ende (Ausgang, orange) bzw. offenen Anfang (Eingang, blau) eines Bandstücks.
+func _belt_end_arrows(map: FactoryMap, p: FactoryMap.Part, box: AABB) -> void:
+	if not BuildBeltLink.is_flat_belt(p):
+		return
+	var top: Vector3 = box.get_center() + Vector3(0.0, box.size.y * 0.5 + 0.35, 0.0)
+	if BuildBeltLink.is_open_end(map, p):
+		var o: Vector2i = BuildBeltLink.out_dir(p)
+		var h: Vector3 = Vector3(o.x, 0.0, -o.y)
+		_cone_at(top + h * 1.3, h, COLOR_OUT, 0.95)
+	if BuildBeltLink.is_open_start(map, p):
+		var i: Vector2i = BuildBeltLink.in_dir(p)
+		var hi: Vector3 = Vector3(i.x, 0.0, -i.y)
+		_cone_at(top - hi * 1.3, hi, COLOR_IN, 0.95)
+
+
+func _port(port: FactoryNet.Port, box: AABB, ground: Callable, alpha: float = 0.95) -> void:
 	var wp: Vector2 = FactoryWorks.to_world(Vector2(port.pos.x, port.pos.y))
 	var wx: float = wp.x
 	var wz: float = wp.y
@@ -193,7 +240,7 @@ func _port(port: FactoryNet.Port, box: AABB, ground: Callable) -> void:
 	var n: Vector3 = Vector3(port.normal.x, 0.0, -port.normal.y)
 	var at: Vector3 = Vector3(wx, wy, wz) + n * 0.3
 	# Eingang: Spitze ins Teil; Ausgang: Spitze hinaus.
-	_cone_at(at, -n if port.is_input else n, COLOR_IN if port.is_input else COLOR_OUT)
+	_cone_at(at, -n if port.is_input else n, COLOR_IN if port.is_input else COLOR_OUT, alpha)
 
 
 func _link(works: FactoryWorks, l: FactoryBuild.Link, ground: Callable) -> void:
@@ -279,10 +326,10 @@ func _edge_only(box: AABB, color: Color) -> void:
 	e.transform = xf
 
 
-func _cone_at(at: Vector3, heading: Vector3, color: Color) -> void:
+func _cone_at(at: Vector3, heading: Vector3, color: Color, alpha: float = 0.95) -> void:
 	var mi: MeshInstance3D = _take(_cones, _used_cones, _cone)
 	_used_cones += 1
-	mi.material_override = _mat_for(color, 0.95)
+	mi.material_override = _mat_for(color, alpha)
 	var dir: Vector3 = heading.normalized()
 	var q: Quaternion = (
 		Quaternion(Vector3.UP, dir)

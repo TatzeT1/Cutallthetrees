@@ -4,7 +4,19 @@ extends PanelContainer
 ## was ein Klick bewirkt: Name und Preis („56 $ – Säge Nr. 7“), bei Bändern, Reihen und Flächen
 ## die Zahl der Teile, beim Abriss die Erstattung, bei einer Ablehnung der Grund als Satz mit
 ## Symbol und Zelle, dazu die Teile, mit denen das Teil verbinden würde. Die Farbe (grün oder
-## koralle) verstärkt nur, was Symbol und Text schon sagen.
+## koralle) verstärkt nur, was Symbol und Text schon sagen. Fabrik-Umbau Paket A: Liegt im
+## Setzen-Modus ein Teil im Fadenkreuz und ist kein Band gewählt, nennt das Schild dieses Teil
+## („Sägewerk Nr. 2“, Status, „braucht … → liefert …“, „E: Werks-Karte“) statt des gewählten; beim
+## Band steht vor dem ersten Klick „Klick: Band ab hier“, danach die Umbauten am Bestand (Kurve,
+## Zusammenführung, Verteiler) und der Preis minus Erstattung.
+
+## Texte der Umbauten am Bestand ([constant BuildBeltLink.NOTE_CONTINUE] …), wörtlich als Keys.
+const NOTE_KEYS: Dictionary[String, String] = {
+	"continue": "BUILD_TAG_NOTE_CONTINUE",
+	"join": "BUILD_TAG_NOTE_JOIN",
+	"merge": "BUILD_TAG_NOTE_MERGE",
+	"split": "BUILD_TAG_NOTE_SPLIT",
+}
 
 ## Titelzeile, Preiszeile, Grund und Verbindungen (Tests).
 var title_text: String = ""
@@ -12,6 +24,10 @@ var price_text: String = ""
 var reason_text: String = ""
 var links_text: String = ""
 var extra_text: String = ""
+## Hinweiszeile „E: Werks-Karte“ (nur beim anvisierten Teil, Tests).
+var hint_text: String = ""
+## true, solange das Schild das anvisierte Teil beschreibt (Tests).
+var shows_part: bool = false
 
 var _glyph: BuildGlyph
 var _title: Label
@@ -21,6 +37,9 @@ var _reason_glyph: BuildGlyph
 var _reason_label: Label
 var _links: Label
 var _extra: Label
+var _hint: Label
+var _num_key: String = ""
+var _num: int = 1
 
 
 func _init() -> void:
@@ -60,13 +79,26 @@ func _init() -> void:
 	_links = ToonTheme.label(16, ToonTheme.COLOR_GOOD, true, 600)
 	col.add_child(_links)
 	_extra = ToonTheme.label(15, ToonTheme.COLOR_MUTED, true, 600)
+	_extra.custom_minimum_size = Vector2(250, 0)
 	col.add_child(_extra)
+	_hint = ToonTheme.label(15, ToonTheme.COLOR_ACCENT, false, 700)
+	col.add_child(_hint)
 	visible = false
 
 
 ## Zeigt die Vorschau [param pv] des Werkzeugs [param t]; verbirgt das Schild ohne Vorschau.
+## Liegt ein Teil im Fadenkreuz (und ist kein Band gewählt), beschreibt es dieses Teil.
 func show_preview(pv: BuildPreview.Result, t: BuildTool) -> void:
-	if pv == null or pv.kind == BuildPreview.KIND_NONE or t.session == null:
+	if t.session == null:
+		visible = false
+		return
+	var part: FactoryMap.Part = _hovered(t)
+	if part != null:
+		_show_part(part, t)
+		return
+	shows_part = false
+	hint_text = ""
+	if pv == null or pv.kind == BuildPreview.KIND_NONE:
 		visible = false
 		return
 	var fmt: NumberFormat = GameManager.number_format
@@ -76,22 +108,92 @@ func show_preview(pv: BuildPreview.Result, t: BuildTool) -> void:
 	reason_text = _reason_of(pv)
 	links_text = _links_of(pv)
 	extra_text = _extra_of(pv, t)
+	_apply(pv.ok, pv.reason)
+
+
+## Teil im Fadenkreuz, wenn das Schild es nennen soll: nur im Setzen-Modus, ohne gewähltes Band
+## und ohne Blaupause oder Boden-Werkzeug (die zielen auf das Gelände).
+func _hovered(t: BuildTool) -> FactoryMap.Part:
+	if t.hover_id < 0 or t.mode != BuildTool.Mode.PLACE or t.dragging:
+		return null
+	var def: DefsFactory3.PartDef = t.session.defs.factory3.part(t.current_type())
+	if def == null or def.is_belt():
+		return null
+	return t.works().map.part(t.hover_id)
+
+
+func _apply(ok: bool, reason: String) -> void:
 	_title.text = title_text
 	_price.text = price_text
 	_price.visible = price_text != ""
 	_reason.visible = reason_text != ""
 	_reason_label.text = reason_text
-	_reason_glyph.glyph = BuildText.glyph_of(pv.reason)
+	_reason_glyph.glyph = BuildText.glyph_of(reason)
 	_links.text = links_text
 	_links.visible = links_text != ""
 	_extra.text = extra_text
 	_extra.visible = extra_text != ""
-	var ok: bool = pv.ok
-	_glyph.glyph = BuildText.GLYPH_OK if ok else BuildText.glyph_of(pv.reason)
+	_hint.text = hint_text
+	_hint.visible = hint_text != ""
+	_glyph.glyph = BuildText.GLYPH_OK if ok else BuildText.glyph_of(reason)
 	_glyph.color = ToonTheme.COLOR_GOOD if ok else ToonTheme.COLOR_BAD
 	visible = true
 	# Ohne neue Größe bliebe das Schild nach einer langen Meldung so hoch wie diese.
 	reset_size()
+
+
+## Das anvisierte Teil: „Sägewerk Nr. 2“, Status der Maschine, „braucht … → liefert …“ und der
+## Hinweis auf die Werks-Karte.
+func _show_part(p: FactoryMap.Part, t: BuildTool) -> void:
+	var s: GameSession = t.session
+	var w: FactoryWorks = t.works()
+	var def: DefsFactory3.PartDef = s.defs.factory3.part(p.type)
+	shows_part = true
+	title_text = tr("BUILD_TAG_HOVER") % [_part_name(p.type), _number_of(w, p)]
+	price_text = ""
+	reason_text = ""
+	links_text = ""
+	extra_text = ""
+	if def != null and def.is_machine():
+		var key: String = BuildText.status_key(w.sim.status_of(p.id))
+		price_text = tr(key) if key != "" else ""
+		extra_text = _flow_text(BuildMenuModel.flow_of(s.defs, s.state, def, p.recipe))
+	hint_text = tr("BUILD_TAG_CARD")
+	_apply(true, "")
+
+
+## „braucht Stamm … → liefert Brett …“ (leer ohne Rezept).
+func _flow_text(c: BuildMenuModel.Card) -> String:
+	if not c.has_flow():
+		return ""
+	return tr("BUILD_TAG_FLOW") % [_rates_text(c.needs), _rates_text(c.gives)]
+
+
+func _rates_text(rows: Array[BuildMenuModel.Rate]) -> String:
+	if rows.is_empty():
+		return tr("BUILD_TAG_FLOW_NONE")
+	var names: PackedStringArray = []
+	var fmt: NumberFormat = GameManager.number_format
+	for r: BuildMenuModel.Rate in rows:
+		var good: String = tr(BuildText.item_key(r.item))
+		names.append(tr("BUILD_MENU_RATE") % [good, fmt.compact(r.per_min)])
+	return ", ".join(names)
+
+
+## Laufende Nummer des Teils unter den Teilen seiner Art (nach ID), gemerkt je Teil und Bestand.
+func _number_of(w: FactoryWorks, p: FactoryMap.Part) -> int:
+	var key: String = "%d|%d" % [p.id, w.map.rev]
+	if key == _num_key:
+		return _num
+	var n: int = 0
+	for id: int in w.map.ids():
+		if w.map.part(id).type == p.type:
+			n += 1
+		if id == p.id:
+			break
+	_num_key = key
+	_num = n
+	return n
 
 
 func _part_name(type: String) -> String:
@@ -104,6 +206,8 @@ func _title_of(pv: BuildPreview.Result) -> String:
 	match pv.kind:
 		BuildPreview.KIND_BELT:
 			text = tr("BUILD_TAG_BELT") % [n, _belt_mk(pv)]
+		BuildPreview.KIND_BELT_START:
+			text = tr("BUILD_TAG_BELT_START")
 		BuildPreview.KIND_ROW, BuildPreview.KIND_AREA:
 			text = tr("BUILD_TAG_ROW") % [text, n]
 		BuildPreview.KIND_DEMOLISH:
@@ -129,7 +233,11 @@ func _price_of(pv: BuildPreview.Result, w: FactoryWorks, fmt: NumberFormat) -> S
 			return tr("BUILD_TAG_REFUND") % fmt.money(pv.refund) if pv.ok else ""
 		BuildPreview.KIND_COPY:
 			return tr("BUILD_TAG_SLOT") % (pv.slot + 1) if pv.slot >= 0 else ""
+		BuildPreview.KIND_BELT_START:
+			return ""
 	var money: String = fmt.money(pv.price) if pv.price > 0.0 else tr("BUILD_FREE")
+	if pv.kind == BuildPreview.KIND_BELT and pv.refund > 0.0:
+		return tr("BUILD_TAG_NET") % [money, fmt.money(pv.refund)]
 	if pv.kind == BuildPreview.KIND_PLACE:
 		return tr("BUILD_TAG_PRICE") % [money, _part_name(pv.type), w.map.count_type(pv.type) + 1]
 	return money
@@ -154,10 +262,18 @@ func _links_of(pv: BuildPreview.Result) -> String:
 
 
 func _extra_of(pv: BuildPreview.Result, t: BuildTool) -> String:
+	var lines: PackedStringArray = []
 	if pv.kind == BuildPreview.KIND_PLACE and pv.parts.size() == 1:
 		var p: FactoryMap.Part = pv.parts[0]
 		if p.recipe != "":
-			return tr("BUILD_TAG_RECIPE") % tr(BuildText.recipe_key(p.recipe))
-	if pv.kind == BuildPreview.KIND_BELT and t.dragging:
-		return tr("BUILD_TAG_BELT_HINT")
-	return ""
+			lines.append(tr("BUILD_TAG_RECIPE") % tr(BuildText.recipe_key(p.recipe)))
+	if pv.kind == BuildPreview.KIND_BELT:
+		for note: String in pv.notes:
+			var note_key: String = NOTE_KEYS.get(note, "BUILD_TAG_NOTE_CONTINUE")
+			lines.append(tr(note_key))
+		if t.dragging:
+			lines.append(tr("BUILD_TAG_BELT_END"))
+			lines.append(tr("BUILD_TAG_BELT_HINT"))
+			if t.belt_armed:
+				lines.append(tr("BUILD_TAG_BELT_ARMED"))
+	return "\n".join(lines)
