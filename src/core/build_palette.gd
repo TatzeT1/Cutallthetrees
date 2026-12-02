@@ -43,7 +43,10 @@ const GROUPS: Array[Dictionary] = [
 		]
 	},
 	{"id": "storage", "parts": ["storage_s", "storage_l", "truck_station"]},
-	{"id": "foundations", "parts": ["foundation"]},
+	{
+		"id": "foundations",
+		"parts": ["foundation", "ramp", "stairs", "stairs_tall", "railing", "@level", "@clear"]
+	},
 	{"id": "blueprints", "parts": []},
 ]
 
@@ -99,6 +102,9 @@ static func entries(defs: Defs, state: GameState, works: FactoryWorks, group: in
 	var open: Callable = FactoryUnlocks.check(defs, state)
 	for t: Variant in GROUPS[group]["parts"] as Array:
 		var type: String = t
+		if BuildPreviewGround.is_ground_tool(type):
+			out.append(_ground_entry(fd, type, open))
+			continue
 		var def: DefsFactory3.PartDef = fd.part(type)
 		if def == null:
 			continue
@@ -111,6 +117,17 @@ static func entries(defs: Defs, state: GameState, works: FactoryWorks, group: in
 		e.price = FactoryBuild.unit_price(fd, type, owned)
 		out.append(e)
 	return out
+
+
+## Eintrag der Boden-Werkzeuge „Planieren“ und „Fläche räumen“ (Preis je Feld).
+static func _ground_entry(fd: DefsFactory3.Factory3Def, type: String, open: Callable) -> Entry:
+	var e: Entry = Entry.new()
+	e.type = type
+	e.name_key = BuildText.part_key(type)
+	e.unlock_id = "foundation"
+	e.unlocked = open.call("foundation", 1)
+	e.price = fd.level_cost if type == BuildPreviewGround.TOOL_LEVEL else fd.clear_cost
+	return e
 
 
 static func _blueprint_entries(defs: Defs, state: GameState, works: FactoryWorks) -> Array[Entry]:

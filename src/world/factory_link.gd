@@ -22,28 +22,44 @@ const SOLID_KINDS: PackedStringArray = [
 ]
 ## Spielraum der Kollisionsboxen gegenüber der Grundfläche (m je Seite).
 const WALL_INSET: float = 0.05
+## Gras-freie Rechtecke im Boden-Shader (nächste zuerst) und Bewegung (m), ab der neu gewählt wird.
+const GRASS_RECTS: int = 12
+const GRASS_MOVE_M: float = 10.0
 
 var view: FactoryWorld = FactoryWorld.new()
+## Wird mit dem Gebiet (Weltmeter: Mitte x, z, Radius) gerufen, wenn sich geräumte Flächen ändern.
+var on_cleared: Callable = Callable()
+## Bekommt die gras-freien Rechtecke ([method grass_rects]).
+var on_grass: Callable = Callable()
 
 var _works: FactoryWorks = null
 var _revision: int = -1
 var _van_count: int = -1
 var _walls: PackedFloat32Array = PackedFloat32Array()
 var _walls_rev: int = -1
+var _terrain: Terrain = null
+var _flo: FactoryFloors.Result = null
+var _flo_key: String = ""
+var _flo_local: PackedFloat32Array = PackedFloat32Array()
+var _flo_local_key: String = ""
+var _clear_rev: String = ""
+var _grass_all: Array[Vector4] = []
+var _grass_key: Vector2 = Vector2(INF, INF)
 
 
 ## Hängt die Ansicht an [param parent]; [param terrain] liefert die Geländehöhe.
 func setup(parent: Node3D, origin: WorldOrigin, terrain: Terrain) -> void:
 	view.name = "WorksView"
 	view.set_origin(origin)
-	view.ground = Callable(terrain, "height")
+	_terrain = terrain
+	view.ground = Callable(self, "ground_at")
 	view.visible = false
 	view.set_process(false)
 	parent.add_child(view)
 
 
 ## Gleicht mit der Partie ab (je Bild; ohne Änderung fast kostenlos).
-func sync(session: GameSession) -> void:
+func sync(session: GameSession, eye: Vector2 = Vector2(INF, INF)) -> void:
 	if session == null or session.state == null or not Factory.f3(session.defs):
 		_off()
 		return
@@ -56,12 +72,60 @@ func sync(session: GameSession) -> void:
 		_revision = -1
 		_van_count = -1
 		view.bind(w.map, w.sim)
+		view.pad_view.bind(w.pads, Callable(_terrain, "height"))
 	view.visible = true
 	view.set_process(true)
+	var ck: String = "%d|%d" % [w.map.rev, w.clearing.rev]
+	if ck != _clear_rev:
+		_clear_rev = ck
+		_update_clearing(w)
+	if on_grass.is_valid() and eye.x != INF:
+		var gr: Variant = grass_rects(eye)
+		if gr != null:
+			on_grass.call(gr)
 	if w.revision != _revision or w.vans.size() != _van_count:
 		_revision = w.revision
 		_van_count = w.vans.size()
 		_sync_vans(session.defs, w)
+
+
+## Verbindet den Wald (Stümpfe) und das Gras mit den geräumten Flächen des Werks.
+func connect_forest(renderer: ForestRenderer) -> void:
+	on_cleared = func(x: float, z: float, r: float) -> void: renderer.streamer.refresh_area(x, z, r)
+	on_grass = func(rects: Array[Vector4]) -> void:
+		if renderer.grass() != null:
+			renderer.grass().set_clear_rects(rects)
+
+
+## Geländehöhe (x, z) → m: Gelände oder planierte Fläche des Werks.
+func ground_at(wx: float, wz: float) -> float:
+	var pads: FactoryPads = _works.pads if _works != null else null
+	return FactoryFloors.ground_at(pads, Callable(_terrain, "height"), wx, wz)
+
+
+## Begehbare Flächen (Fundamente, Rampen, Treppen, planierte Flächen) in lokalen
+## Render-Koordinaten ([WallBoxes.FLOOR_STRIDE]); nur neu gerechnet bei Änderungen.
+func floors(origin: WorldOrigin) -> PackedFloat32Array:
+	var w: FactoryWorks = works()
+	if w == null or _terrain == null:
+		return PackedFloat32Array()
+	var res: FactoryFloors.Result = _result(w)
+	var key: String = _flo_key
+	var d: Vector3 = origin.to_local(0.0, 0.0, 0.0)
+	var lkey: String = "%s|%.3f|%.3f" % [key, d.x, d.z]
+	if lkey != _flo_local_key:
+		_flo_local_key = lkey
+		_flo_local = WallBoxes.shifted(res.floors, WallBoxes.FLOOR_STRIDE, d.x, d.z)
+	return _flo_local
+
+
+func _result(w: FactoryWorks) -> FactoryFloors.Result:
+	var key: String = "%d|%d" % [w.map.rev, w.pads.rev]
+	if key != _flo_key or _flo == null:
+		_flo_key = key
+		_flo = FactoryFloors.build(w.fd, w.map, w.pads, Callable(_terrain, "height"))
+		_flo_local_key = ""
+	return _flo
 
 
 ## Das Werk der Partie (null ohne Werk oder bei der alten Fabrik F2).
@@ -79,6 +143,7 @@ func walls() -> PackedFloat32Array:
 		return _walls
 	_walls_rev = w.map.rev
 	_walls = solid_walls(w)
+	_walls.append_array(_result(w).walls)
 	return _walls
 
 
@@ -116,7 +181,77 @@ func active() -> bool:
 	return view.visible
 
 
+## Geräumte und belegte Felder für Stümpfe und Gras ([FactoryClearing]): neues Abbild; die
+## Stümpfe der neu hinzugekommenen Felder verschwinden in den geladenen Waldstücken.
+func _update_clearing(w: FactoryWorks) -> void:
+	var next: Dictionary = w.clearing.make_snapshot(w.map)
+	var old: Dictionary = FactoryClearing.snapshot
+	var lo: Vector2 = Vector2(INF, INF)
+	var hi: Vector2 = Vector2(-INF, -INF)
+	var added: int = 0
+	for k: Variant in next:
+		if not old.has(k):
+			var kc: Vector2i = k
+			var c: Vector2 = FactoryWorks.cell_world(kc.x, kc.y)
+			lo = Vector2(minf(lo.x, c.x), minf(lo.y, c.y))
+			hi = Vector2(maxf(hi.x, c.x), maxf(hi.y, c.y))
+			added += 1
+	FactoryClearing.snapshot = next
+	_grass_all = _grass_rects(w)
+	_grass_key = Vector2(INF, INF)
+	if added > 0 and on_cleared.is_valid():
+		var mid: Vector2 = (lo + hi) * 0.5
+		on_cleared.call(mid.x, mid.y, maxf(hi.x - lo.x, hi.y - lo.y) * 0.5 + DefsFactory3.CELL_M)
+
+
+## Rechtecke (Mitte x, z, halbe Kanten) ohne Gras: geräumte Flächen, planierte Flächen und alles
+## Feste auf dem Boden (Maschinen, Fundamente; Bänder tragen ihr Gras selbst).
+func _grass_rects(w: FactoryWorks) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for r: PackedInt32Array in w.clearing.rows:
+		var rect: Rect2 = FactoryWorks.rect_world(
+			r[0], r[1], Vector2i(r[2] - r[0] + 1, r[3] - r[1] + 1)
+		)
+		out.append(_rect4(rect))
+	for r: PackedInt32Array in w.pads.rows:
+		out.append(_rect4(FactoryPadMesh.rect_of(r)))
+	for p: FactoryMap.Part in w.map.parts_sorted():
+		var def: DefsFactory3.PartDef = w.fd.part(p.type)
+		if def == null or def.is_belt() or p.lvl > 1 or def.piece == DefsFactory3.PIECE_RAILING:
+			continue
+		out.append(_rect4(FactoryWorks.rect_world(p.cx, p.cz, FactoryMap.rotated_size(def, p.rot))))
+	return out
+
+
+static func _rect4(r: Rect2) -> Vector4:
+	var c: Vector2 = r.get_center()
+	return Vector4(c.x, c.y, r.size.x * 0.5, r.size.y * 0.5)
+
+
+## Die [constant GRASS_RECTS] nächsten gras-freien Rechtecke zum Auge ([param eye] Weltmeter x, z);
+## null, wenn sich seit dem letzten Aufruf nichts Wesentliches geändert hat.
+func grass_rects(eye: Vector2) -> Variant:
+	if _grass_all.is_empty() and _grass_key.x == INF:
+		_grass_key = Vector2(-INF, 0.0)
+		return [] as Array[Vector4]
+	if _grass_key.x != INF and eye.distance_to(_grass_key) < GRASS_MOVE_M:
+		return null
+	_grass_key = eye
+	var list: Array[Vector4] = _grass_all.duplicate()
+	list.sort_custom(
+		func(a: Vector4, b: Vector4) -> bool:
+			return (
+				Vector2(a.x, a.y).distance_squared_to(eye)
+				< Vector2(b.x, b.y).distance_squared_to(eye)
+			)
+	)
+	return list.slice(0, GRASS_RECTS)
+
+
 func _off() -> void:
+	if not FactoryClearing.snapshot.is_empty():
+		FactoryClearing.snapshot = {}
+		_clear_rev = ""
 	if view.visible:
 		view.visible = false
 		view.set_process(false)

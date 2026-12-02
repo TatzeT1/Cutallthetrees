@@ -26,6 +26,14 @@ const KIND_STATION: String = "station"
 const KIND_NODE: String = "node"
 const KIND_TANK: String = "tank"
 const KIND_FOUNDATION: String = "foundation"
+## Bauteil auf Fundament oder Gelände ohne Items (Rampe, Treppe, Geländer; Teil 6).
+const KIND_PIECE: String = "piece"
+## Arten von [constant KIND_PIECE] ([member PartDef.piece]).
+const PIECE_RAMP: String = "ramp"
+const PIECE_STAIRS: String = "stairs"
+const PIECE_STAIRS_TALL: String = "stairs_tall"
+const PIECE_RAILING: String = "railing"
+const PIECES: PackedStringArray = [PIECE_RAMP, PIECE_STAIRS, PIECE_STAIRS_TALL, PIECE_RAILING]
 const KINDS: PackedStringArray = [
 	KIND_BELT,
 	KIND_SPLITTER,
@@ -40,6 +48,7 @@ const KINDS: PackedStringArray = [
 	KIND_NODE,
 	KIND_TANK,
 	KIND_FOUNDATION,
+	KIND_PIECE,
 ]
 ## Gruppe je Bauteil-Art für die Grenzen (leer = nur die Gesamtzahl "parts").
 const KIND_GROUPS: Dictionary[String, String] = {
@@ -56,6 +65,7 @@ const KIND_GROUPS: Dictionary[String, String] = {
 	"node": "",
 	"tank": "",
 	"foundation": "foundations",
+	"piece": "pieces",
 }
 ## Rollen der Güter: nur "sale" und "finance" werden gegen Holzanteil × Stufenpreis geprüft.
 const ROLES: PackedStringArray = ["raw", "intermediate", "fuel", "sale", "finance"]
@@ -77,6 +87,7 @@ const LIMIT_KEYS: PackedStringArray = [
 	"foundations",
 	"blueprints",
 	"blueprint_parts",
+	"pieces",
 ]
 ## Anzahl der Stufen der Preisformel.
 const STAGES: int = 10
@@ -122,6 +133,10 @@ const BUILD_KEYS: PackedStringArray = [
 	"storey_cm",
 	"max_level",
 	"max_belt_path",
+	"level_cost",
+	"level_max_cm",
+	"level_max_cells",
+	"clear_cost",
 ]
 const ITEM_KEYS: PackedStringArray = [
 	"id", "stage", "wood", "value", "value_weight", "role", "fuel_mws", "model", "manifest"
@@ -154,6 +169,7 @@ const PART_KEYS: PackedStringArray = [
 	"ash_every",
 	"efficiency_pct",
 	"diesel",
+	"piece",
 ]
 
 
@@ -247,10 +263,16 @@ class PartDef:
 	var ash_every: int = 0
 	var efficiency_pct: int = 100
 	var diesel: bool = false
+	## Art eines [constant KIND_PIECE] ([constant PIECES]), sonst leer.
+	var piece: String = ""
 	var index: int = 0
 
 	func is_belt() -> bool:
 		return kind == KIND_BELT
+
+	## Fundament oder Bauteil: trägt kein Item und gehört nicht in den Item-Graphen.
+	func is_structure() -> bool:
+		return kind == KIND_FOUNDATION or kind == KIND_PIECE
 
 	func is_machine() -> bool:
 		return kind == KIND_MACHINE
@@ -326,6 +348,12 @@ class Factory3Def:
 	var storey_cm: int = 500
 	var max_level: int = 4
 	var max_belt_path: int = 64
+	## Planieren: Preis je Feld, größte Aufschüttung (cm) und größte Fläche (Felder je Seite).
+	var level_cost: float = 0.4
+	var level_max_cm: int = 200
+	var level_max_cells: int = 16
+	## Fläche räumen: Preis je Feld.
+	var clear_cost: float = 0.1
 	## Grenzen in Reihenfolge von [constant LIMIT_KEYS].
 	var limits: PackedInt32Array = []
 	var unlocks: PackedStringArray = []
@@ -486,6 +514,10 @@ static func _parse_settings(d: Defs, f: Factory3Def, s: Dictionary, p: String) -
 	f.storey_cm = d._req_int(b, "storey_cm", bp)
 	f.max_level = d._req_int(b, "max_level", bp)
 	f.max_belt_path = d._req_int(b, "max_belt_path", bp)
+	f.level_cost = d._opt_num(b, "level_cost", bp, 0.4)
+	f.level_max_cm = d._opt_int(b, "level_max_cm", bp, 200)
+	f.level_max_cells = d._opt_int(b, "level_max_cells", bp, 16)
+	f.clear_cost = d._opt_num(b, "clear_cost", bp, 0.1)
 	var lim: Dictionary = d._req_dict(s, "limits", p)
 	d._check_keys(lim, LIMIT_KEYS, p + ".limits")
 	f.limits = PackedInt32Array()
@@ -612,6 +644,7 @@ static func _parse_part(d: Defs, e: Dictionary, p: String) -> PartDef:
 	m.ash_every = d._opt_int(e, "ash_every", p, 0)
 	m.efficiency_pct = d._opt_int(e, "efficiency_pct", p, 100)
 	m.diesel = d._opt_bool(e, "diesel", p, false)
+	m.piece = d._opt_str(e, "piece", p, "")
 	return m
 
 

@@ -24,14 +24,36 @@ static func ctx(s: GameSession, works: FactoryWorks) -> FactoryMap.LandCtx:
 	var c: FactoryMap.LandCtx = FactoryMap.LandCtx.new()
 	var terrain: Terrain = Terrain.shared(s.state.world_seed)
 	c.is_clear = func(cx: int, cz: int) -> bool: return is_clear(s, terrain, cx, cz)
-	c.height = func(cx: int, cz: int) -> int:
-		var w: Vector2 = FactoryWorks.cell_world(cx, cz)
-		return roundi(terrain.height(w.x, w.y) * 100.0)
+	c.height = func(cx: int, cz: int) -> int: return height_cm(terrain, works, cx, cz)
 	c.unlocked = FactoryUnlocks.check(s.defs, s.state)
 	c.recipe_open = FactoryUnlocks.recipe_check(s.defs, s.state)
 	c.max_lvl = FactoryUnlocks.max_level(s.defs, s.state)
 	c.affordable = func(type: String) -> bool: return works.next_price(type) <= s.state.capital
 	return c
+
+
+## Geländehöhe (cm) am Feldmittelpunkt; über einer planierten Fläche ([FactoryPads]) deren Höhe.
+static func height_cm(terrain: Terrain, works: FactoryWorks, cx: int, cz: int) -> int:
+	var pad: int = works.pads.height_cm(cx, cz)
+	if pad != FactoryPads.NONE:
+		return pad
+	var w: Vector2 = FactoryWorks.cell_world(cx, cz)
+	return roundi(terrain.height(w.x, w.y) * 100.0)
+
+
+## Höchstes Gelände (cm) über den Feldern des Rechtecks (Mitte und Ecken jedes Felds), ohne
+## planierte Flächen: Zielhöhe des Planierens.
+static func rect_top_cm(terrain: Terrain, cx0: int, cz0: int, cx1: int, cz1: int) -> int:
+	var top: int = -(1 << 30)
+	var h: float = DefsFactory3.CELL_M * 0.5
+	for cz: int in range(mini(cz0, cz1), maxi(cz0, cz1) + 1):
+		for cx: int in range(mini(cx0, cx1), maxi(cx0, cx1) + 1):
+			var w: Vector2 = FactoryWorks.cell_world(cx, cz)
+			for o: Vector2 in [
+				Vector2.ZERO, Vector2(-h, -h), Vector2(h, -h), Vector2(-h, h), Vector2(h, h)
+			]:
+				top = maxi(top, ceili(terrain.height(w.x + o.x, w.y + o.y) * 100.0))
+	return top
 
 
 ## true, wenn das Feld (cx, cz) Bauland ist.

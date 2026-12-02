@@ -265,9 +265,15 @@ static func clear_reason(s: GameSession, at: Vector2, grinder: bool) -> String:
 	for t: ForestCells.TreeInfo in fs.cells().trees_in_radius(at.x, at.y, CLEAR_RADIUS_M, all):
 		if fs.is_standing(s.state, t):
 			return NOT_CLEAR
-		if not grinder and _stump_age(fs, s.state, t) < f.rot_s[0]:
+		if not grinder and not _cleared_by_works(s, t) and _stump_age(fs, s.state, t) < f.rot_s[0]:
 			return NOT_CLEAR
 	return ""
+
+
+## true, wenn der Stumpf auf einem geräumten oder belegten Feld des Werks steht ([FactoryClearing]).
+static func _cleared_by_works(s: GameSession, t: ForestCells.TreeInfo) -> bool:
+	var w: FactoryWorks = s.state.works
+	return w != null and w.clearing.covers_world(w.map, t.wx, t.wz)
 
 
 static func _stump_age(fs: ForestState, state: GameState, t: ForestCells.TreeInfo) -> float:

@@ -379,6 +379,14 @@ SUITE_STAGES=(
   "bau_werkskarte_band|--felled=3e5 --hand=bau:card_belt"
   "bau_tutorial|--felled=3e5 --hand=bau:tutorial"
   "bau_blaupause|--felled=3e5 --hand=bau:blueprint"
+  # M5.11 Teil 3 (tools/screenshot_build_ground.gd): Fundamente, Etagen, Rampe, Planieren, Räumen.
+  "bau_fundamente|--felled=3e5 --hand=bau:fundamente"
+  "bau_etagen|--felled=3e5 --hand=bau:etagen"
+  "bau_rampe|--felled=3e5 --hand=bau:rampe"
+  "bau_planieren_vorher|--felled=3e5 --hand=bau:planieren_vorher"
+  "bau_planieren_nachher|--felled=3e5 --hand=bau:planieren_nachher"
+  "bau_raeumen_vorher|--felled=3e5 --hand=bau:raeumen_vorher"
+  "bau_raeumen_nachher|--felled=3e5 --hand=bau:raeumen_nachher"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).

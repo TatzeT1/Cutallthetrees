@@ -42,6 +42,10 @@ var money_mult: float = 1.0
 var revision: int = 0
 ## Blaupausen-Buch des Konzerns (Block `bp`, nur wenn belegt).
 var book: FactoryBlueprint.Book = FactoryBlueprint.Book.new()
+## Planierte Flächen (Teil 6, [FactoryPads]).
+var pads: FactoryPads = FactoryPads.new()
+## Geräumte Flächen (Stümpfe und Gras weg, [FactoryClearing]).
+var clearing: FactoryClearing = FactoryClearing.new()
 ## Laufzeit: Aufzeichnungen der letzten Bau-Befehle je Spieler für `factory_undo` (nicht im
 ## Spielstand; [constant FactoryBuildCmds.UNDO_DEPTH] Einträge, älteste zuerst).
 var undo_log: Dictionary[String, Array] = {}
@@ -135,6 +139,8 @@ func is_empty() -> bool:
 		and free.is_empty()
 		and route_market.is_empty()
 		and book.count() == 0
+		and pads.count() == 0
+		and clearing.count() == 0
 	)
 
 
@@ -356,6 +362,10 @@ func to_block() -> Dictionary:
 	d["sim"] = sim.to_dict()
 	if book.count() > 0:
 		d["bp"] = book.to_array()
+	if pads.count() > 0:
+		d["pads"] = pads.to_array()
+	if clearing.count() > 0:
+		d["cleared"] = clearing.to_array()
 	return d
 
 
@@ -386,6 +396,8 @@ static func from_block(p_fd: DefsFactory3.Factory3Def, v: Variant) -> FactoryWor
 	w._load_routes(d)
 	if d.has("bp"):
 		w.book = FactoryBlueprint.Book.from_array(d["bp"])
+	w.pads = FactoryPads.from_array(d.get("pads", []))
+	w.clearing = FactoryClearing.from_array(d.get("cleared", []))
 	return w
 
 

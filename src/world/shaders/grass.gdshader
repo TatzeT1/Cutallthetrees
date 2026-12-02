@@ -32,6 +32,8 @@ uniform vec4 free_factory = vec4(0.0);
 uniform float free_lots = 0.0;
 uniform vec4 free_bldg[6];
 uniform vec2 free_bldg_rot[6];
+// Geräumte und überbaute Flächen des Werks (M5.11 Teil 3): Mitte xy, halbe Kanten zw.
+uniform vec4 free_clear[12];
 
 bool g_paved(vec2 w) {
 	if (all(lessThan(abs(w - free_park.xy), free_park.zw))
@@ -44,6 +46,11 @@ bool g_paved(vec2 w) {
 		vec2 c = free_bldg_rot[i];
 		vec2 l = vec2(d.x * c.x - d.y * c.y, d.x * c.y + d.y * c.x);
 		if (all(lessThan(abs(l), free_bldg[i].zw))) {
+			return true;
+		}
+	}
+	for (int i = 0; i < 12; i++) {
+		if (all(lessThan(abs(w - free_clear[i].xy), free_clear[i].zw))) {
 			return true;
 		}
 	}

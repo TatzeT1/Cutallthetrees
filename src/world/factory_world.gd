@@ -16,6 +16,7 @@ var parts: FactoryPartsView = FactoryPartsView.new()
 var items: FactoryItemsView = FactoryItemsView.new()
 var vehicles: FactoryVehiclesView = FactoryVehiclesView.new()
 var fx: FactoryFxView = FactoryFxView.new()
+var pad_view: FactoryPadView = FactoryPadView.new()
 ## Geländehöhe (x, z) → m für alle Ansichten (ungültig: 0).
 var ground: Callable = Callable():
 	set(v):
@@ -37,7 +38,7 @@ func _init() -> void:
 	items.name = "Items"
 	vehicles.name = "Vehicles"
 	fx.name = "Fx"
-	for n: Node3D in [parts, items, vehicles, fx]:
+	for n: Node3D in [pad_view, parts, items, vehicles, fx]:
 		add_child(n)
 
 
@@ -70,6 +71,7 @@ func step(dt: float, eye: Vector3) -> void:
 	if map == null or sim == null:
 		return
 	_place_root()
+	pad_view.update()
 	parts.update(dt, eye)
 	fx.running = running
 	fx.update(dt, eye)

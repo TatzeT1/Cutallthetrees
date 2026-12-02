@@ -112,6 +112,10 @@ func _title_of(pv: BuildPreview.Result) -> String:
 			text = tr("BUILD_TAG_COPY") % n
 		BuildPreview.KIND_PASTE:
 			text = tr("BUILD_TAG_PASTE") % [pv.label, n]
+		BuildPreviewGround.KIND_LEVEL:
+			text = tr("BUILD_TAG_LEVEL") % [pv.rect.size.x * pv.rect.size.y, pv.height_cm * 0.01]
+		BuildPreviewGround.KIND_CLEAR:
+			text = tr("BUILD_TAG_CLEAR") % (pv.rect.size.x * pv.rect.size.y)
 	return text
 
 

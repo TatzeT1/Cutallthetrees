@@ -45,6 +45,10 @@ const FACTORY_ROW: String = "factory_row"
 const BLUEPRINT_SAVE: String = "blueprint_save"
 const BLUEPRINT_PASTE: String = "blueprint_paste"
 const FACTORY_UNDO: String = "factory_undo"
+## Planieren (M5.11 Teil 3, [FactoryPadCmds]): Rechteck aufschütten.
+const TERRAIN_LEVEL: String = "terrain_level"
+## Fläche räumen (Stümpfe und Gras weg, [FactoryClearing]).
+const TERRAIN_CLEAR: String = "terrain_clear"
 const FACTORY_TYPES: PackedStringArray = [
 	FACTORY_PLACE,
 	FACTORY_REMOVE,
@@ -53,6 +57,8 @@ const FACTORY_TYPES: PackedStringArray = [
 	BLUEPRINT_SAVE,
 	BLUEPRINT_PASTE,
 	FACTORY_UNDO,
+	TERRAIN_LEVEL,
+	TERRAIN_CLEAR,
 	FACTORY_CONFIG,
 	FACTORY_BLUEPRINT,
 	FACTORY_INSERT,
@@ -110,6 +116,8 @@ const TYPES: PackedStringArray = [
 	BLUEPRINT_SAVE,
 	BLUEPRINT_PASTE,
 	FACTORY_UNDO,
+	TERRAIN_LEVEL,
+	TERRAIN_CLEAR,
 	HAND_DROP,
 	PILE_TAKE,
 	PILE_PUT,
@@ -355,6 +363,16 @@ static func blueprint_save(
 ## Fabrik F3: Blaupause von Platz [param slot] mit der kleinsten Zelle bei (cx, cz) einsetzen.
 static func blueprint_paste(slot: int, cx: int, cz: int, lvl: int, rot: int) -> Dictionary:
 	return FactoryBuildCmds.blueprint_paste(slot, cx, cz, lvl, rot)
+
+
+## Fabrik F3: Rechteck (cx0, cz0) … (cx1, cz1) auf [param h_cm] aufschütten (Planieren).
+static func terrain_level(cx0: int, cz0: int, cx1: int, cz1: int, h_cm: int) -> Dictionary:
+	return make(TERRAIN_LEVEL, {"cx0": cx0, "cz0": cz0, "cx1": cx1, "cz1": cz1, "h_cm": h_cm})
+
+
+## Fabrik F3: Rechteck (cx0, cz0) … (cx1, cz1) räumen (Stümpfe und Gras weg).
+static func terrain_clear(cx0: int, cz0: int, cx1: int, cz1: int) -> Dictionary:
+	return make(TERRAIN_CLEAR, {"cx0": cx0, "cz0": cz0, "cx1": cx1, "cz1": cz1})
 
 
 ## Fabrik F3: die letzten [param count] eigenen Bau-Befehle rückgängig machen.

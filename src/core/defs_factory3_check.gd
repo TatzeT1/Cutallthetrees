@@ -231,6 +231,9 @@ static func _kind_rules(
 			_need_ports(d, m, p, ["in", "out_main"])
 		DefsFactory3.KIND_NODE:
 			d._positive(float(m.radius_m), p + ".radius_m")
+		DefsFactory3.KIND_PIECE:
+			if not DefsFactory3.PIECES.has(m.piece):
+				d._err(p + ".piece", "unbekannte Bauteil-Art '%s'" % m.piece)
 
 
 static func _belt(d: Defs, m: DefsFactory3.PartDef, p: String) -> void:

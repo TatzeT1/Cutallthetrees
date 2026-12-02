@@ -36,6 +36,45 @@ static func ray_cell(
 	return out
 
 
+## Wie [method ray_cell], aber gegen eine beliebige Bodenfläche [param ground] (x, z) → m (mit
+## planierten Flächen): Strahlmarsch mit Halbierung.
+static func ray_cell_ground(
+	ground: Callable, org: Vector3, dir: Vector3, level_m: float, max_dist: float = MAX_REACH
+) -> Dictionary:
+	var out: Dictionary = {"hit": false, "cx": 0, "cz": 0, "point": Vector3.ZERO}
+	if not ground.is_valid() or dir.y > 0.98:
+		return out
+	var step: float = 0.25
+	var t0: float = 0.0
+	var t1: float = -1.0
+	var t: float = 0.0
+	while t <= max_dist:
+		var y: float = org.y + dir.y * t
+		var g: float = ground.call(org.x + dir.x * t, org.z + dir.z * t)
+		if y <= g + level_m:
+			t1 = t
+			break
+		t0 = t
+		t += step
+	if t1 < 0.0:
+		return out
+	for _i: int in 8:
+		var m: float = (t0 + t1) * 0.5
+		var gm: float = ground.call(org.x + dir.x * m, org.z + dir.z * m)
+		if org.y + dir.y * m <= gm + level_m:
+			t1 = m
+		else:
+			t0 = m
+	var px: float = org.x + dir.x * t1
+	var pz: float = org.z + dir.z * t1
+	out["hit"] = true
+	var cell: Vector2i = FactoryWorks.cell_at(px, pz)
+	out["cx"] = cell.x
+	out["cz"] = cell.y
+	out["point"] = Vector3(px, org.y + dir.y * t1, pz)
+	return out
+
+
 ## Höhe (m) des Körpers eines Bauteils über seiner Ebene.
 static func part_height(def: DefsFactory3.PartDef) -> float:
 	match def.kind:
@@ -51,6 +90,8 @@ static func part_height(def: DefsFactory3.PartDef) -> float:
 			return HEIGHT_PLANT
 		DefsFactory3.KIND_FOUNDATION:
 			return 1.0
+		DefsFactory3.KIND_PIECE:
+			return 1.1 if def.piece == DefsFactory3.PIECE_RAILING else 1.0
 	return HEIGHT_SMALL
 
 
