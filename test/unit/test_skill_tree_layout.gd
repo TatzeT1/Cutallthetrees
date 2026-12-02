@@ -31,7 +31,8 @@ func test_lanes_and_columns() -> void:
 	assert_almost_eq(l.positions["p3"].x, l.positions["p3_rank"].x, 0.01)
 	assert_almost_eq(l.positions["p3"].x, l.positions["tropical"].x, 0.01)
 	assert_lt(l.positions["p2"].x, l.positions["p3"].x, "Stufen von links nach rechts")
-	assert_almost_eq(l.tier_center(3).x, l.positions["p3"].x, SkillTreeLayout.COLUMN_STEP)
+	# Breite Stufe 3 (Logistik: vier Hauptknoten) verschiebt die Spaltenmitte um bis zu 2 Schritte.
+	assert_almost_eq(l.tier_center(3).x, l.positions["p3"].x, SkillTreeLayout.COLUMN_STEP * 2.0)
 	for path: String in SkillTree.PATHS:
 		assert_true(l.sign_positions.has(path), "Schild für Pfad %s" % path)
 

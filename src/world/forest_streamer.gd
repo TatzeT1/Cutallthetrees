@@ -7,8 +7,7 @@ extends Node3D
 ##   Hauptthread übernimmt höchstens [constant APPLY_PER_FRAME] fertige Chunks je Bild.
 ##   [method flush] baut alles sofort (Start, Teleport, Screenshots, Tests).
 ## - Je Chunk: Mittel-Modell je Baumart (bis [constant ForestFar.SWITCH_DISTANCE]), Stümpfe,
-##   Fern-Modell je Fern-Gruppe ([ForestFar]),
-##   liegende Stämme und Unterholz; alle Listen nach Rang sortiert, die Rodung setzt nur
+##   Fern-Modell je Fern-Gruppe ([ForestFar]), liegende Stämme und Unterholz; alle Listen nach Rang sortiert, die Rodung setzt nur
 ##   visible_instance_count (Plan 1.4). Nah ([member near_radius]) eigene Nah-MultiMeshes.
 ## - Von Hand gefällte Bäume ([HandFelled]) fehlen in den Baum-Puffern, stehen vorne in den
 ##   Stumpf-Puffern. Lokale Koordinaten relativ zum [WorldOrigin] ([method shift_origin]).
@@ -22,34 +21,27 @@ extends Node3D
 const NEAR_RADIUS: float = 28.0
 const NEAR_CAPACITY: int = 320
 const NEAR_SHADOW_RADIUS: float = 16.0
-## Veraltet: Umschaltung Mittel/Fern liegt in [constant ForestFar.SWITCH_DISTANCE].
-const LOD_DISTANCE: float = 110.0
 const FAR_RANGE: float = 5000.0
 const STUMP_RANGE: float = 150.0
 const UNDERGROWTH_RANGE: float = 55.0
-## Steine (M5.5 Teil 2): Sichtweite (m).
 const ROCK_RANGE: float = 170.0
 const APPLY_PER_FRAME: int = 2
-## Zeitbudget (µs) je Bild für die Übernahme fertiger Chunks (Perf-Runde): der erste Chunk wird
-## immer übernommen, weitere nur, solange das Budget reicht.
+## Zeitbudget (µs) je Bild für die Chunk-Übernahme (Perf-Runde): der erste immer, weitere nach Budget.
 const APPLY_BUDGET_US: int = 3000
 ## Zeitbudget (µs) je Bild für das Neuschreiben von Chunks nach Crew-Reservierungen.
 const DIRTY_BUDGET_US: int = 3000
-## Bewegt sich die Kamera seit der letzten Nah-Auswahl weiter als so viel (m), ist sie schnell
-## (Fahrzeug, Flug): die Nah-Auswahl läuft dann höchstens alle [constant NEAR_FAST_GAP_MS].
+## Kamera schneller als so viel (m je Auswahl, Fahrzeug/Flug): Nah-Auswahl höchstens alle [constant NEAR_FAST_GAP_MS].
 const NEAR_FAST_DIST: float = 20.0
 const NEAR_FAST_GAP_MS: int = 150
 ## Über dieser Kamerageschwindigkeit (m/s) ruht die Nah-Auswahl.
 const NEAR_MAX_SPEED: float = 40.0
 ## Blickrichtungs-Zuschlag (m) bei der Reihenfolge fertiger Chunks: Chunks voraus kommen zuerst.
 const LEAD_BIAS_M: float = 60.0
-## Halbe Kronenbreite des breitesten Baums (Urwaldriese, 16,3 m × 1,3), damit der Hüllquader
-## eines Chunks keine Krone abschneidet (M5.5b, eigene Bäume).
+## Halbe Kronenbreite des breitesten Baums (Urwaldriese), damit der Hüllquader keine Krone abschneidet.
 const CROWN_MARGIN: float = 11.0
 ## So viele zuletzt gefällte Bäume merkt sich der Streamer für Effekte.
 const FELLED_MEMORY: int = 64
-## Nah-Auswahl neu treffen, wenn sich die Kamera so weit bewegt hat (m). Jede Neuwahl schreibt die
-## Mittel-Puffer der betroffenen Chunks neu (Paket P: bei 1 m rund 3 ms je Bild beim Laufen).
+## Nah-Auswahl neu treffen ab so viel Kamerabewegung (m); jede Neuwahl schreibt Mittel-Puffer neu.
 const NEAR_REFRESH_STEP: float = 2.5
 ## Lade-Mengen erst neu rechnen, wenn sich die Kamera so weit bewegt hat (m).
 const GRID_STEP: float = 4.0

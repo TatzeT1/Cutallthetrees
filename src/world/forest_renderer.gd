@@ -111,7 +111,6 @@ var _ground: MeshInstance3D
 var _clipmap: TerrainClipmap
 var _water: WaterSurface
 var _grass: GrassField
-## Gischt und Nebel am Fuß der Wasserfälle (Paket Q, H5).
 var _mist: WaterfallMist
 ## Nebenfluss mit Wasserfall-Set (Paket W2).
 var _jungle_water: JungleWater
@@ -484,10 +483,6 @@ func grass() -> GrassField:
 
 func mist() -> WaterfallMist:
 	return _mist
-
-
-func map_streams() -> MapStreams:
-	return _map_streams
 
 
 func jungle_water() -> JungleWater:
