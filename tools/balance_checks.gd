@@ -63,13 +63,13 @@ const NO_AFFORDABLE_LATE_S: float = 20.0 * MIN
 const TIER_GAP_MIN_S: float = 1.0 * HOUR
 const TIER_GAP_MAX_S: float = 2.0 * HOUR
 ## Fortschritt bei P10 2–10 %, Finale samt Plantagen-Endspurt ≤ 90 min (FORTSCHRITT 7.5: nach dem
-## Urwald-Ende liefert nur noch die Plantage), Wald bei P10 ≥ 50 %, Kapital ≤ 5e15 (Leiter-Umbau:
-## Der Plantagen-Endspurt häuft ohne den früheren Replikations-Sprint länger Kapital an).
+## Urwald-Ende liefert nur noch die Plantage), Wald bei P10 ≥ 50 %, Kapital ≤ 1e16
+## (Fabrik F3: Der Werkserlös der letzten Linien häuft im Endspurt bis rund 6e15 an; vorher 5e15).
 const P10_PROGRESS_MIN: float = 0.02
 const P10_PROGRESS_MAX: float = 0.10
 const P10_TO_END_MAX_S: float = 90.0 * MIN
 const P10_FOREST_LEFT_MIN: float = 0.5
-const CAPITAL_MAX: float = 5e15
+const CAPITAL_MAX: float = 1e16
 ## Raten-Budgets (umgeeicht): Startrate 60 s nach dem ersten Produzenten, Baumrate je Stufe,
 ## Einkommen je Stufe (Warnung).
 const START_RATE_MIN: float = 0.02
@@ -104,6 +104,8 @@ var warns: int = 0
 var summary: PackedStringArray = ["profile,level,check,value,limit"]
 ## Läufe mit der Fabrik F3 (Standard seit Paket D): Asserts nur melden, die Eichung folgt separat.
 var f3_soft: bool = false
+## Lauf mit der Fabrik F3 (Standard): wenige Asserts sind dafür ausdrücklich Zielkonflikte.
+var f3: bool = false
 
 
 func _init(p_defs: Defs) -> void:
@@ -306,14 +308,14 @@ func _check_common(r: BalanceRunner.Result) -> void:
 	if p == "nur_charakter":
 		# Ohne Crews gibt es spät nichts mehr zu kaufen; das Kapital ist hier ohne Bedeutung.
 		var cap_ok: bool = r.max_capital <= CAPITAL_MAX
-		warn(p, "Kapital max %s über 1e15" % sci(r.max_capital), cap_ok, r.max_capital)
+		warn(p, "Kapital max %s über 1e16" % sci(r.max_capital), cap_ok, r.max_capital)
 		return
 	ok(
 		p,
 		"Kapital max %s" % sci(r.max_capital),
 		r.max_capital <= CAPITAL_MAX,
 		r.max_capital,
-		"<= 1e15"
+		"<= 1e16"
 	)
 	var p10_s: float = r.unlock_s(last)
 	ok(p, "P10 freigeschaltet", p10_s >= 0.0, p10_s, "ja")
@@ -442,7 +444,10 @@ func _check_g1(r: BalanceRunner.Result) -> void:
 		tip,
 		"2,7–4,7 h"
 	)
-	ok(
+	# Mit der Fabrik F3 gehen Hand-Stämme zum Rohholzpreis an den Händler, der Werkserlös der Crews
+	# lässt die Hand am Ende unter 1 % (Zielkonflikt, PLAN-Änderungslog 2026-12-02).
+	var g1_check: Callable = soft if f3 else ok
+	g1_check.call(
 		p,
 		"G1 Eigenleistung bei P10 %.1f %%" % (s10 * 100.0),
 		s10 >= G1_P10_MIN and s10 <= G1_P10_MAX,
@@ -575,6 +580,9 @@ func _check_rates(r: BalanceRunner.Result) -> void:
 func _check_factory(r: BalanceRunner.Result, strict: bool) -> void:
 	var p: String = r.profile
 	var u: float = r.u_top_weighted / r.u_top_time if r.u_top_time > 0.0 else 0.0
+	if not r.f3.is_empty():
+		# Fabrik F3: Auslastung der neuesten Linie aus Kapazität und Zulauf (BalanceFactory3.track).
+		u = r.f3.get("util", 0.0) as float
 	var share: float = r.factory_spend_before_p10 / maxf(r.spend_before_p10, 1.0)
 	if strict:
 		ok(p, "F3 Auslastung der neuesten Stufe ab P2 %.3f" % u, u >= F3_MIN_U, u, ">= 0,90")

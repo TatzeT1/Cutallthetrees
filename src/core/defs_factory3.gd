@@ -111,6 +111,7 @@ const SETTING_KEYS: PackedStringArray = [
 	"active",
 	"van_cost",
 	"van_growth",
+	"money_scale",
 	"unlock_stage",
 	"build",
 	"limits",
@@ -318,6 +319,8 @@ class Factory3Def:
 	## Lieferwagen: Preis des ersten und Wachstum je weiterem (Abschnitt 4.4, Geldskala M5.8).
 	var van_cost: float = 375.0
 	var van_growth: float = 1.25
+	## Geldskala des Werks: Faktor auf das Geld je P₀-Einheit der Warenwerte (Eichung).
+	var money_scale: float = 1.0
 	## Knoten-ID -> Veredelungsstufe, ab der er gilt (vorläufig, bis der Pfad "Fabrik" ihn liefert).
 	var unlock_stage: Dictionary[String, int] = {}
 	var max_slope_cm: int = 50
@@ -474,6 +477,7 @@ static func _parse_settings(d: Defs, f: Factory3Def, s: Dictionary, p: String) -
 	f.active = d._opt_bool(s, "active", p, false)
 	f.van_cost = d._opt_num(s, "van_cost", p, 375.0)
 	f.van_growth = d._opt_num(s, "van_growth", p, 1.25)
+	f.money_scale = d._opt_num(s, "money_scale", p, 1.0)
 	var us: Dictionary = d._req_dict(s, "unlock_stage", p)
 	for k: String in us:
 		f.unlock_stage[k] = d._req_int(us, k, p + ".unlock_stage")

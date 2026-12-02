@@ -386,6 +386,20 @@ P1 Termiten, P2 Specht, P3 Eichhörnchen, P4 Biber, P5 Tagelöhner, P6 Kettensä
 
 **Ergebnis** (Standardlauf, 97 Asserts, 0 verletzt, 17 Warnungen): normal **17:02** (P10 nach 15:44, Urwald erschöpft 16:17, P10 bis Ende 1:19), aktiv **13:11** (P10 9,4 %, P10 bis Ende 0:41), ungeschickt **38:43**, idle 49:40, nur Automatik 24:16, nur Charakter 22:46; G17 ok (P5–P6 7,1 %, P8–P9 29,0 %). Normal liegt mit 17 h im Korridor 15–28 h, aber noch unter dem Ziel ≈ 20 h.
 
+## 2h. Eichung Werk F3 (2026-12-02)
+
+Ursachen, Änderungen und Zielkonflikte stehen im Änderungslog von `docs/PLAN.md` (Eintrag „Eichung Werk F3“). Stellschrauben: `factory3.settings.money_scale` (7,0; Werkserlös je Baum, wirkt auf normal kaum, auf aktiv und die Stufentakte stark), `factory3.settings.outsourcing` (0; Rohholzpreis ohne Werk), P10-Kosten (50,7 Bio. $, steuert Fortschritt bei P10 und Länge des Endspurts), Waldbörse (4,0 Bio. $, steuert F5/W3), Bot: `SHARE_LATE` 0,3, `build_delay_s` 30 min für „normal“.
+
+| Profil | Ende vorher | Ende nachher |
+|---|---|---|
+| normal | 36:03 | 18:17 |
+| aktiv | ABBRUCH 20 h | 11:13 |
+| ungeschickt | 32:24 | 29:58 |
+| werkmuffel | 36:09 | 44:59 (Zielkonflikt W2) |
+| idle | ABBRUCH 60 h | 55:02 |
+| nur_automatik | ABBRUCH 60 h | 18:54 |
+| nur_charakter | 27:35 | 36:14 |
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |

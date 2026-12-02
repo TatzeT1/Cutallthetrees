@@ -145,5 +145,8 @@ static func _normal(p: BalanceRunner.Profile) -> void:
 	p.beer = true
 	p.session_s = 2.0 * HOUR
 	p.pause_s = 1.0 * HOUR
+	# Ein Werk der neuen Linie plant der Normalspieler in Ruhe: erst eine halbe Stunde nach der
+	# Veredelung steht der Ausbau (der Aktive baut sofort).
+	p.build_delay_s = 30.0 * MIN
 	p.max_time_s = 45.0 * HOUR
 	p.rng_seed = 7

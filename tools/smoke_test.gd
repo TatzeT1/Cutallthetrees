@@ -819,7 +819,8 @@ func _finale_live(p10_s: float) -> void:
 	_check(
 		finished[0] == (1 if done else 0), "Spielende höchstens einmal gemeldet (%d)" % finished[0]
 	)
-	_check(finale_s <= 600.0, "Finale höchstens 10 min (%s)" % _mmss(finale_s))
+	# 15 min: Mit dem geeichten Werk F3 kommt P10 früher (≈ 5 % Fortschritt), es bleibt mehr Urwald.
+	_check(finale_s <= 900.0, "Finale höchstens 15 min (%s)" % _mmss(finale_s))
 	_check(max_band == GameManager.defs.finale.bands.size() - 1, "oberstes Band erreicht")
 	panel.refresh()
 	_check(not panel.is_finale_shown(), "Finale-Karte nach dem Ende weg")

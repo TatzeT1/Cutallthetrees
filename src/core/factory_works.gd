@@ -124,7 +124,7 @@ static func money_per_unit(defs: Defs, price_mult: float) -> float:
 		if not defs.factory3.stage_price.is_empty()
 		else 1.0
 	)
-	return defs.refinements[0].price_per_tree / p0 * price_mult
+	return defs.refinements[0].price_per_tree / p0 * price_mult * defs.factory3.money_scale
 
 
 ## true, wenn nichts gebaut ist und nichts zu merken wäre (steht nicht im Spielstand).

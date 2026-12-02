@@ -1,133 +1,132 @@
 {
 	"bought": {
-		"p1": 112,
+		"p1": 109,
 		"p10": 1,
-		"p2": 121,
-		"p3": 110,
-		"p4": 86,
-		"p5": 76,
-		"p6": 59,
-		"p7": 42,
-		"p8": 30,
-		"p9": 17
+		"p2": 119,
+		"p3": 108,
+		"p4": 84,
+		"p5": 74,
+		"p6": 57,
+		"p7": 40,
+		"p8": 27,
+		"p9": 10
 	},
 	"bourse": {
 		"bets": [],
 		"rng_seed": "53524f4200000000",
 		"rng_state": "29ff21e673aae576"
 	},
-	"capital": 59486257343.35494,
+	"capital": 643861632623.2863,
 	"checkpoint": {
-		"play_time_s": 45251.200000000004,
+		"play_time_s": 41965.600000000006,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p10"
 	},
-	"clicks": 57972,
+	"clicks": 53643,
 	"company": {
 		"rank": 10
 	},
 	"counters": {
-		"inspector_bribes": 75,
-		"resistances_faced": 36,
-		"resistances_paid": 36
+		"inspector_bribes": 57,
+		"resistances_faced": 33,
+		"resistances_paid": 33
 	},
 	"disturbances": {},
 	"exact_bits": {
-		"capital": "bbb57e8150b32b42",
+		"capital": "29e9cd9a24bd6242",
 		"factory/interim_s": "0000000000000000",
-		"factory/latch_s": "cdcccccccccc2340",
+		"factory/latch_s": "0000000000002340",
 		"factory/spent": "c9c866ff83bfa942",
-		"felled": "872a793a58392142",
-		"finale/heat": "e6392a0089f2ed3f",
+		"felled": "2a06739781891442",
+		"finale/heat": "54e306271234ec3f",
 		"finale/shutdown_s": "0000000000000000",
-		"finale/start_s": "69c042306418e640",
+		"finale/start_s": "9b9508b7a27de440",
 		"fleet/office_angle": "0000000000000000",
 		"fleet/office_rho": "0000000000000000",
-		"forest/front_log/0/1": "c25ed9785d0b0d41",
-		"forest/front_log/1/1": "1bf80dbfb10d0d41",
-		"forest/front_log/10/1": "583f386a432b0d41",
-		"forest/front_log/11/1": "73a7e8ec1e320d41",
-		"forest/front_log/12/1": "20a2bc8395340d41",
-		"forest/front_log/13/1": "31511c98f3360d41",
-		"forest/front_log/14/1": "1d416ae14d390d41",
-		"forest/front_log/15/1": "f230c37fa43c0d41",
-		"forest/front_log/16/1": "8200a6193a3f0d41",
-		"forest/front_log/17/1": "9e9efbb512420d41",
-		"forest/front_log/18/1": "855a9189e3440d41",
-		"forest/front_log/19/1": "4f0c56da73470d41",
-		"forest/front_log/2/1": "f88a7af102100d41",
-		"forest/front_log/20/1": "c3e9883cd6490d41",
-		"forest/front_log/21/1": "d62f83de334c0d41",
-		"forest/front_log/22/1": "0ec838f6af4f0d41",
-		"forest/front_log/23/1": "d57335d42b520d41",
-		"forest/front_log/24/1": "7fd45f7204550d41",
-		"forest/front_log/25/1": "6320cf12a6570d41",
-		"forest/front_log/26/1": "d90b295d605a0d41",
-		"forest/front_log/27/1": "df67b54cea5c0d41",
-		"forest/front_log/28/1": "ad8624f6495f0d41",
-		"forest/front_log/29/1": "1148fa5aa5610d41",
-		"forest/front_log/3/1": "39798c682d130d41",
-		"forest/front_log/30/1": "82dd5405fd630d41",
-		"forest/front_log/31/1": "b0b0c2c58f670d41",
-		"forest/front_log/32/1": "543ea84dde690d41",
-		"forest/front_log/33/1": "0c609ec2286c0d41",
-		"forest/front_log/34/1": "328c46a86f6e0d41",
-		"forest/front_log/35/1": "e3703b58f7710d41",
-		"forest/front_log/36/1": "4db1b4a035740d41",
-		"forest/front_log/37/1": "7fab5d6b6f760d41",
-		"forest/front_log/38/1": "99a93d41a6780d41",
-		"forest/front_log/39/1": "dab426d5187c0d41",
-		"forest/front_log/4/1": "9fc5ec0ced150d41",
-		"forest/front_log/40/1": "3a275876a07d0d41",
-		"forest/front_log/41/1": "4b4d0d55b67e0d41",
-		"forest/front_log/42/1": "13122e2bcb7f0d41",
-		"forest/front_log/43/1": "cafa0aaa16830d41",
-		"forest/front_log/44/1": "34c6e1e638850d41",
-		"forest/front_log/45/1": "0e7f248c57870d41",
-		"forest/front_log/46/1": "3ec8680d73890d41",
-		"forest/front_log/47/1": "b2bfafb3c98c0d41",
-		"forest/front_log/48/1": "4ca4276edd8e0d41",
-		"forest/front_log/49/1": "0fe54b41ee900d41",
-		"forest/front_log/5/1": "20cf6c3295180d41",
-		"forest/front_log/50/1": "d7f45b41fb920d41",
-		"forest/front_log/51/1": "1a221e642e960d41",
-		"forest/front_log/52/1": "5ee4b74634980d41",
-		"forest/front_log/53/1": "ec15e0dc369a0d41",
-		"forest/front_log/54/1": "e1d77290369c0d41",
-		"forest/front_log/55/1": "c9e9bea8459e0d41",
-		"forest/front_log/56/1": "35697c3a3fa00d41",
-		"forest/front_log/57/1": "6202dc1736a20d41",
-		"forest/front_log/58/1": "3cc9570f29a40d41",
-		"forest/front_log/59/1": "d573884752a70d41",
-		"forest/front_log/6/1": "3a996a45f71a0d41",
-		"forest/front_log/60/1": "f5317bfc3ea90d41",
-		"forest/front_log/61/1": "92eb33a528ab0d41",
-		"forest/front_log/62/1": "ce457d1411ad0d41",
-		"forest/front_log/63/1": "536a51ca50b00d41",
-		"forest/front_log/7/1": "23f69c5ad81d0d41",
-		"forest/front_log/8/1": "8057ae5a32200d41",
-		"forest/front_log/9/1": "69bf05df54240d41",
+		"forest/front_log/0/1": "3e96349ff2480b41",
+		"forest/front_log/1/1": "074049573b4a0b41",
+		"forest/front_log/10/1": "271dedd9ad530b41",
+		"forest/front_log/11/1": "6572a75206550b41",
+		"forest/front_log/12/1": "927b12e99f560b41",
+		"forest/front_log/13/1": "d421126da0570b41",
+		"forest/front_log/14/1": "c4630c4e9c580b41",
+		"forest/front_log/15/1": "3d1970e4055a0b41",
+		"forest/front_log/16/1": "9a26f169da5a0b41",
+		"forest/front_log/17/1": "42b5a9f9aa5b0b41",
+		"forest/front_log/18/1": "60e80722565d0b41",
+		"forest/front_log/19/1": "063feffd235e0b41",
+		"forest/front_log/2/1": "d4388bacac4a0b41",
+		"forest/front_log/20/1": "36551b28e75f0b41",
+		"forest/front_log/21/1": "534cff2417610b41",
+		"forest/front_log/22/1": "b16235b13b620b41",
+		"forest/front_log/23/1": "7585ad04a0630b41",
+		"forest/front_log/24/1": "dea58c8ed0640b41",
+		"forest/front_log/25/1": "249e8d5dc9650b41",
+		"forest/front_log/26/1": "94bbda3aba670b41",
+		"forest/front_log/27/1": "74a7f587c7680b41",
+		"forest/front_log/28/1": "1a274eb99c6a0b41",
+		"forest/front_log/29/1": "61f51e68076c0b41",
+		"forest/front_log/3/1": "3ca188699d4b0b41",
+		"forest/front_log/30/1": "0247848aa56d0b41",
+		"forest/front_log/31/1": "4d88f8ab3d6f0b41",
+		"forest/front_log/32/1": "714de06897700b41",
+		"forest/front_log/33/1": "65be2897d5710b41",
+		"forest/front_log/34/1": "fabf8805d4730b41",
+		"forest/front_log/35/1": "1f59609e0b750b41",
+		"forest/front_log/36/1": "c950ddf3fc760b41",
+		"forest/front_log/37/1": "3e72df1546780b41",
+		"forest/front_log/38/1": "ce1741208b790b41",
+		"forest/front_log/39/1": "6d7e2fd3d17a0b41",
+		"forest/front_log/4/1": "587c0d666c4c0b41",
+		"forest/front_log/40/1": "38a51e75277c0b41",
+		"forest/front_log/41/1": "2edd405f787d0b41",
+		"forest/front_log/42/1": "22000686b07f0b41",
+		"forest/front_log/43/1": "51721bb03d810b41",
+		"forest/front_log/44/1": "aec6b06bc8820b41",
+		"forest/front_log/45/1": "c3272de250840b41",
+		"forest/front_log/46/1": "889b6d9e44870b41",
+		"forest/front_log/47/1": "adeaeb6fc5880b41",
+		"forest/front_log/48/1": "7c1286a9438a0b41",
+		"forest/front_log/49/1": "b0e588c8bf8b0b41",
+		"forest/front_log/5/1": "606944da224d0b41",
+		"forest/front_log/50/1": "2af5397ea48e0b41",
+		"forest/front_log/51/1": "94d1ee4918900b41",
+		"forest/front_log/52/1": "84b513dc88910b41",
+		"forest/front_log/53/1": "dacd3221f6920b41",
+		"forest/front_log/54/1": "3404e58abb950b41",
+		"forest/front_log/55/1": "723ce92521970b41",
+		"forest/front_log/56/1": "e86dc3d284980b41",
+		"forest/front_log/57/1": "fcfc817be5990b41",
+		"forest/front_log/58/1": "2588a924a89c0b41",
+		"forest/front_log/59/1": "3ac2a03b019e0b41",
+		"forest/front_log/6/1": "c231bbf11b4e0b41",
+		"forest/front_log/60/1": "34b66c85579f0b41",
+		"forest/front_log/61/1": "81d222b7aba00b41",
+		"forest/front_log/62/1": "6c7730b7fba20b41",
+		"forest/front_log/63/1": "f776b9a773a40b41",
+		"forest/front_log/7/1": "40359797f14e0b41",
+		"forest/front_log/8/1": "7d87c78e814f0b41",
+		"forest/front_log/9/1": "b0f0b11c91510b41",
 		"hand_logs/earned": "0000000000000000",
-		"haul/backlog_st": "802de92e3d970f40",
-		"haul/backlog_value": "5809d35e81552a41",
-		"haul/delivered_st": "8439a0a660872941",
+		"haul/backlog_st": "ca44d7cd45683840",
+		"haul/backlog_value": "9a37003536675041",
+		"haul/delivered_st": "04c60bbdfab72a41",
 		"haul/hand_carry": "0000000000000000",
 		"haul/subcontracted_value": "a4ebb5a19a200041",
 		"inspector_at/x": "0000000000000000",
 		"inspector_at/yaw": "0000000000000000",
 		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "357d75cdb3905940",
+		"inspector_next_s": "402827c191c30140",
 		"inspector_visible_s": "0000000000000000",
 		"landmark_times/airport": "480baee4fcfbce40",
-		"landmark_times/bali": "a25d7dbc660add40",
-		"landmark_times/bavaria": "16f6344102cfe240",
-		"landmark_times/belgium": "16f634418250e140",
+		"landmark_times/bali": "1f7ac0080101dd40",
+		"landmark_times/bavaria": "7b52794d387be240",
+		"landmark_times/belgium": "103d6084003ae140",
 		"landmark_times/central_park": "40f4801102e6c940",
 		"landmark_times/fehmarn": "207ac00801cdd440",
 		"landmark_times/football": "f9a1078c10009e40",
-		"landmark_times/germany": "5dae0c969cb2e540",
 		"landmark_times/gibraltar": "40f480110220cc40",
 		"landmark_times/golf_course": "5e8c30207011c340",
 		"landmark_times/helgoland": "40f480110216c740",
@@ -137,35 +136,49 @@
 		"landmark_times/mine": "207ac0080157d240",
 		"landmark_times/norderney": "7b03387aa3f5d040",
 		"landmark_times/saarland": "404bc85d93d4da40",
-		"landmark_times/schleswig": "c47fabf25133e040",
+		"landmark_times/schleswig": "e97cd3d3252ee040",
 		"landmark_times/sylt": "207ac00801bfd340",
-		"landmark_times/uk": "16f634410245e540",
+		"landmark_times/uk": "6308e81f0246e440",
 		"landmark_times/warehouse": "84663be324b6b940",
 		"last_saved_unix": "0000000000000000",
-		"plantation/earned": "b90523ee8efce542",
-		"plantation/soil/1000000,42/0": "0200000000007940",
-		"plantation/soil/1000000,43/0": "6366666666e67c40",
-		"plantation/soil/1000000,44/0": "ffffffffff3f8040",
-		"plantation/soil/1000000,46/0": "5655555555558140",
-		"plantation/soil/1000000,47/0": "9a99999999598640",
-		"plantation/soil/1000000,48/0": "1011111111518d40",
-		"play_time_s": "9cf375636718e640",
-		"players/p-host/char/xp/0": "a3939ff81f58ee40",
-		"players/p-host/char/xp/1": "6fd823e6c3d4d540",
-		"players/p-host/char/xp/2": "2f1b5e918a27d340",
+		"plantation/earned": "780a8dc3f25ce042",
+		"plantation/soil/1000000,60/0": "0300000000007940",
+		"plantation/soil/1000000,61/0": "bcbbbbbbbbbb7d40",
+		"plantation/soil/1000000,62/0": "ffffffffff3f8040",
+		"plantation/soil/1000000,63/0": "feffffffff3f8040",
+		"plantation/soil/1000000,64/0": "ffffffffff3f8040",
+		"plantation/soil/1000000,65/0": "ffffffffff3f8040",
+		"plantation/soil/1000000,66/0": "0200000000408040",
+		"plantation/soil/1000000,67/0": "ffffffffff3f8040",
+		"plantation/soil/1000000,68/0": "ffffffffff3f8040",
+		"plantation/soil/1000000,69/0": "abaaaaaaaa6a8140",
+		"plantation/soil/1000000,70/0": "ffffffffffff8340",
+		"plantation/soil/1000000,71/0": "fdffffffffff8340",
+		"plantation/soil/1000000,72/0": "eeeeeeeeeeae8540",
+		"plantation/soil/1000000,73/0": "feffffffffbf8740",
+		"plantation/soil/1000000,76/0": "feffffffffbf8740",
+		"plantation/soil/1000000,77/0": "0200000000c08740",
+		"plantation/soil/1000000,78/0": "a9aaaaaaaa2a8a40",
+		"plantation/soil/1000000,81/0": "ffffffffff7f8b40",
+		"plantation/soil/1000000,82/0": "ffffffffff7f8b40",
+		"plantation/soil/1000000,83/0": "5555555555958e40",
+		"play_time_s": "9b9508b7b27de440",
+		"players/p-host/char/xp/0": "9ab563ca1c31ec40",
+		"players/p-host/char/xp/1": "fdde52e88dd2d440",
+		"players/p-host/char/xp/2": "6838afd41cf2d240",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
 		"progress/endless_since_s": "0000000000000000",
 		"progress/peak_rate": "0000000000000000",
-		"progress/plant_world": "01d578e99ec2e140",
-		"report/base_earned": "72a8a379bcbbf242",
-		"report/base_felled": "5b341158f9f41e42",
-		"report/prev_felled": "2eb3a71962410642",
+		"progress/plant_world": "726ce7fb1965e540",
+		"report/base_earned": "a7be2269d48cd942",
+		"report/base_felled": "691d60ae87ba0d42",
+		"report/prev_felled": "aade5e3d7977f041",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "26dd69192ea98040",
-		"total_earned": "4133b8c29936f542",
+		"resistance_next_s": "00430d7198c78d40",
+		"total_earned": "e0dd06724d0de742",
 		"vehicles/4/2": "000000a0999965c0",
 		"vehicles/4/4": "182d4454fb21f93f",
 		"vehicles/5/2": "000000a0999965c0",
@@ -5305,7 +5318,7 @@
 		"free": {},
 		"grant": false,
 		"interim_s": 0.0,
-		"latch_s": 9.9,
+		"latch_s": 9.5,
 		"power": [
 			3840.0,
 			12368.0,
@@ -5325,12 +5338,12 @@
 			1.0
 		]
 	},
-	"felled": 36988263740.58306,
+	"felled": 22051579356.75602,
 	"finale": {
-		"heat": 0.9358563426229096,
+		"heat": 0.8813563120121253,
 		"shutdown_s": 0.0,
 		"shutdowns": 0,
-		"start_s": 45251.130891204644
+		"start_s": 41965.08484296055
 	},
 	"fleet": {
 		"office_angle": 0.0,
@@ -5349,260 +5362,260 @@
 	"forest": {
 		"front_log": [
 			[
-				443050,
-				237931.68400835065
+				410200,
+				223518.32773702027
 			],
 			[
-				443200,
-				238006.2182883628
+				410350,
+				223559.41762018224
 			],
 			[
-				443350,
-				238080.36790951318
+				410500,
+				223573.58424991986
 			],
 			[
-				443500,
-				238181.676049182
+				410650,
+				223603.67653013195
 			],
 			[
-				443650,
-				238269.63131098167
+				410800,
+				223629.54983040947
 			],
 			[
-				443800,
-				238354.64962159935
+				410950,
+				223652.3565757973
 			],
 			[
-				443950,
-				238430.90889472683
+				411100,
+				223683.49303282617
 			],
 			[
-				444100,
-				238523.04424469275
+				411250,
+				223710.19901887514
 			],
 			[
-				444250,
-				238598.2942778431
+				411400,
+				223728.19471650934
 			],
 			[
-				444400,
-				238730.6088976816
+				411550,
+				223794.13901126897
 			],
 			[
-				444550,
-				238952.42686509597
+				411700,
+				223861.73140929008
 			],
 			[
-				444700,
-				239171.86567812748
+				411850,
+				223904.79035844203
 			],
 			[
-				444850,
-				239250.68932463322
+				412000,
+				223955.9888047842
 			],
 			[
-				445000,
-				239326.44927276068
+				412150,
+				223988.05325724056
 			],
 			[
-				445150,
-				239401.73506594534
+				412300,
+				224019.538109569
 			],
 			[
-				445300,
-				239508.5623840164
+				412450,
+				224064.7365419361
 			],
 			[
-				445450,
-				239591.2625236549
+				412600,
+				224091.30172948987
 			],
 			[
-				445600,
-				239682.33885883255
+				412750,
+				224117.37190572364
 			],
 			[
-				445750,
-				239772.44217177122
+				412900,
+				224170.76661664527
 			],
 			[
-				445900,
-				239854.4816094362
+				413050,
+				224196.49899148213
 			],
 			[
-				446050,
-				239930.77955801607
+				413200,
+				224252.89458338328
 			],
 			[
-				446200,
-				240006.48364865658
+				413350,
+				224290.89306506756
 			],
 			[
-				446350,
-				240117.99522548955
+				413500,
+				224327.46152760604
 			],
 			[
-				446500,
-				240197.4786175775
+				413650,
+				224372.00228409065
 			],
 			[
-				446650,
-				240288.55584684384
+				413800,
+				224410.06960420212
 			],
 			[
-				446800,
-				240372.75918412497
+				413950,
+				224441.17068027065
 			],
 			[
-				446950,
-				240460.04548844582
+				414100,
+				224503.27873751207
 			],
 			[
-				447100,
-				240541.287455379
+				414250,
+				224536.9413865168
 			],
 			[
-				447250,
-				240617.24518685546
+				414400,
+				224595.59048109577
 			],
 			[
-				447400,
-				240692.6694226866
+				414550,
+				224640.92584029867
 			],
 			[
-				447550,
-				240767.6276032739
+				414700,
+				224692.69263511157
 			],
 			[
-				447700,
-				240881.9715627483
+				414850,
+				224743.70897013173
 			],
 			[
-				447850,
-				240955.7879185552
+				415000,
+				224786.92620907308
 			],
 			[
-				448000,
-				241029.0950286392
+				415150,
+				224826.69880818125
 			],
 			[
-				448150,
-				241101.95716580894
+				415300,
+				224890.502702236
 			],
 			[
-				448300,
-				241214.91808212464
+				415450,
+				224929.45233220697
 			],
 			[
-				448450,
-				241286.70346964375
+				415600,
+				224991.6190744697
 			],
 			[
-				448600,
-				241357.92742475492
+				415750,
+				225032.76068009617
 			],
 			[
-				448750,
-				241428.78185589312
+				415900,
+				225073.39074915502
 			],
 			[
-				448900,
-				241539.10407773295
+				416050,
+				225114.22811793108
 			],
 			[
-				449050,
-				241588.05778532644
+				416200,
+				225156.93218735768
 			],
 			[
-				449200,
-				241622.79152927766
+				416350,
+				225199.04651043698
 			],
 			[
-				449350,
-				241657.39608396645
+				416500,
+				225270.06544113258
 			],
 			[
-				449500,
-				241762.8330287545
+				416650,
+				225319.71098985014
 			],
 			[
-				449650,
-				241831.11273531767
+				416800,
+				225369.0525832674
 			],
 			[
-				449800,
-				241898.94342898618
+				416950,
+				225418.11043768944
 			],
 			[
-				449950,
-				241966.38154751243
+				417100,
+				225512.5773574973
 			],
 			[
-				450100,
-				242073.212737558
+				417250,
+				225560.67964919415
 			],
 			[
-				450250,
-				242139.6787865482
+				417400,
+				225608.4577752537
 			],
 			[
-				450400,
-				242205.78188303902
+				417550,
+				225655.97291736072
 			],
 			[
-				450550,
-				242271.40691367417
+				417700,
+				225748.561633983
 			],
 			[
-				450700,
-				242373.79888559954
+				417850,
+				225795.0361000417
 			],
 			[
-				450850,
-				242438.53453043377
+				418000,
+				225841.10745946702
 			],
 			[
-				451000,
-				242502.85784928442
+				418150,
+				225886.7662101824
 			],
 			[
-				451150,
-				242566.82053154617
+				418300,
+				225975.44281962665
 			],
 			[
-				451300,
-				242632.70739538808
+				418450,
+				226020.14351126883
 			],
 			[
-				451450,
-				242695.90355760758
+				418600,
+				226064.60291181435
 			],
 			[
-				451600,
-				242758.7616501032
+				418750,
+				226108.6853065266
 			],
 			[
-				451750,
-				242821.1324916574
+				418900,
+				226197.01790148127
 			],
 			[
-				451900,
-				242922.28492823118
+				419050,
+				226240.15411521663
 			],
 			[
-				452050,
-				242983.8732818511
+				419200,
+				226282.94014875742
 			],
 			[
-				452200,
-				243045.08066543617
+				419350,
+				226325.46442188698
 			],
 			[
-				452350,
-				243106.13500456366
+				419500,
+				226399.46444791125
 			],
 			[
-				452500,
-				243210.09878809992
+				419650,
+				226446.4568967146
 			]
 		],
 		"rot_hand": []
@@ -5619,14 +5632,14 @@
 		"world": []
 	},
 	"haul": {
-		"backlog_st": 3.9488471665296743,
-		"backlog_value": 862912.6852038307,
+		"backlog_st": 24.407315125518643,
+		"backlog_value": 4299992.828138256,
 		"crews": {
 			"carrier": 60,
 			"forwarder": 60,
 			"truck": 48
 		},
-		"delivered_st": 836528.3254411672,
+		"delivered_st": 875517.3692304497,
 		"hand_carry": 0.0,
 		"next_id": 1,
 		"subcontracted_value": 132115.328960267
@@ -5640,17 +5653,16 @@
 		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 102.26097427819771,
+	"inspector_next_s": 2.2204928484034383,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
 		"airport": 15863.975728755482,
-		"bali": 29737.6052544989,
-		"bavaria": 38520.070459824216,
-		"belgium": 35460.070459824216,
+		"bali": 29700.01615917135,
+		"bavaria": 37849.75945726499,
+		"belgium": 35280.016159171355,
 		"central_park": 13260.016159171355,
 		"fehmarn": 21300.016159171355,
 		"football": 1920.0161591713534,
-		"germany": 44436.8933165937,
 		"gibraltar": 14400.016159171355,
 		"golf_course": 9762.87598234991,
 		"helgoland": 11820.016159171355,
@@ -5660,230 +5672,206 @@
 		"mine": 18780.016159171355,
 		"norderney": 17366.554334643744,
 		"saarland": 27474.30259902333,
-		"schleswig": 33178.56087279276,
+		"schleswig": 33137.18210768124,
 		"sylt": 20220.016159171355,
-		"uk": 43560.070459824216,
+		"uk": 41520.06639482153,
 		"warehouse": 6582.14409228566
 	},
 	"last_saved_unix": 0.0,
 	"piles": [],
 	"plantation": {
 		"auto": false,
-		"earned": 193395791304749.78,
-		"harvested": 127831,
+		"earned": 143931167500371.75,
+		"harvested": 153887,
 		"lots": [
 			[
 				1000000,
-				41,
-				434387,
+				72,
+				400077,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP///wE=",
-				423
+				"AAAAAAAAAAAAAAAAAAAA8P///////////////wE=",
+				857
 			],
 			[
 				1000000,
-				20,
-				434490,
+				83,
+				400113,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAA4P///////wE=",
+				"AAAAAAD/////PwAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				49,
+				400279,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAD8/////////wE=",
 				400
 			],
 			[
 				1000000,
-				42,
-				434552,
+				21,
+				400379,
 				"auto",
-				"////////////AQAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				518
-			],
-			[
-				1000000,
-				4,
-				434697,
-				"auto",
-				"//////////////////////////8fAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/wE=",
 				400
 			],
 			[
 				1000000,
-				35,
-				434697,
+				73,
+				400379,
 				"auto",
-				"AAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				34,
-				434966,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAMD///////8PAAA=",
-				400
-			],
-			[
-				1000000,
-				19,
-				435067,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAPz//////////wE=",
-				400
-			],
-			[
-				1000000,
-				33,
-				435179,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAOD//////////wE=",
-				400
-			],
-			[
-				1000000,
-				42,
-				435279,
-				"auto",
-				"AAAAAAAAAAAA/v///////////////////////wE=",
-				480
-			],
-			[
-				1000000,
-				35,
-				435579,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				43,
-				435579,
-				"auto",
-				"////////////////////////////////AwAAAAA=",
-				570
-			],
-			[
-				1000000,
-				5,
-				435899,
-				"auto",
-				"//////////////////////8HAAAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				18,
-				436125,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD//////wE=",
-				400
-			],
-			[
-				1000000,
-				31,
-				436200,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AE=",
-				400
-			],
-			[
-				1000000,
-				43,
-				436200,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/P///wE=",
-				471
-			],
-			[
-				1000000,
-				44,
-				436324,
-				"auto",
-				"//////////////////////////////////9/AAA=",
-				609
+				"/////////////////////////////////////wE=",
+				861
 			],
 			[
 				1000000,
 				0,
-				436594,
+				400579,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAwP///////////////wE=",
 				400
 			],
 			[
 				1000000,
+				78,
+				400713,
+				"auto",
+				"AAAAAAAAAAAAAP//////AwAAAAAAAAAAAAAAAAA=",
+				940
+			],
+			[
+				1000000,
 				13,
-				436794,
+				400779,
 				"auto",
 				"////////////fwAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				21,
-				436882,
+				83,
+				400779,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/wE=",
-				400
-			],
-			[
-				1000000,
-				34,
-				436882,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADw/wE=",
-				400
-			],
-			[
-				1000000,
-				44,
-				436930,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/wE=",
-				523
+				"AAAAAAAAAAAAwP////8/AAAAAAAAAAAAAAAAAAA=",
+				1000
 			],
 			[
 				1000000,
 				22,
-				437034,
+				400879,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				45,
-				437034,
+				25,
+				400879,
 				"auto",
-				"/////////////////////wMAAAAAAAAAAAAAAAA=",
-				610
-			],
-			[
-				1000000,
-				6,
-				437234,
-				"auto",
-				"////////////////////////AwAAAAAAAAAAAAA=",
+				"/////////////////w8AAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				17,
-				437433,
+				46,
+				400979,
+				"auto",
+				"AAD4////////BwAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				61,
+				400979,
+				"auto",
+				"AAAAAAAAAAAAAPj/////HwAAAAAAAAAAAAAAAAA=",
+				595
+			],
+			[
+				1000000,
+				56,
+				401079,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/////wE=",
 				400
 			],
 			[
 				1000000,
-				39,
-				437533,
+				69,
+				401079,
 				"auto",
-				"//////////////////////8fAAAAAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAPj/AwAAAAAAAAA=",
+				669
+			],
+			[
+				1000000,
+				74,
+				401079,
+				"auto",
+				"////////////////////AwAAAAAAAAAAAAAAAAA=",
+				877
+			],
+			[
+				1000000,
+				6,
+				401279,
+				"auto",
+				"////////////////////////AwAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				78,
+				401379,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA/P////8PAAAAAAAAAAA=",
+				922
+			],
+			[
+				1000000,
+				53,
+				401399,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAADw/////////wE=",
+				400
+			],
+			[
+				1000000,
+				83,
+				401399,
+				"auto",
+				"AAAAAAAAAAAAAAAAAADA/////wcAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				57,
+				401479,
+				"auto",
+				"/////////////////////w8AAAAAAAAAAAAAAAA=",
+				510
+			],
+			[
+				1000000,
+				17,
+				401679,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/////wE=",
+				400
+			],
+			[
+				1000000,
+				54,
+				401679,
+				"auto",
+				"/////////////////////////////////////wE=",
 				400
 			],
 			[
 				1000000,
 				12,
-				437734,
+				401879,
 				"auto",
 				"////////////fwAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
@@ -5891,215 +5879,359 @@
 			[
 				1000000,
 				11,
-				437834,
+				401979,
 				"auto",
 				"////////////AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				45,
-				438000,
+				43,
+				402079,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAPz//////////////wE=",
-				554
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+/wE=",
+				400
+			],
+			[
+				1000000,
+				78,
+				402079,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAADw/////z8AAAA=",
+				890
+			],
+			[
+				1000000,
+				83,
+				402079,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAPj/////BwAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				26,
+				402179,
+				"auto",
+				"//////////////////////////////////8/AAA=",
+				400
+			],
+			[
+				1000000,
+				74,
+				402179,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA/P////8PAAAAAAAAAAA=",
+				793
 			],
 			[
 				1000000,
 				7,
-				438133,
+				402379,
 				"auto",
 				"//////////////////////////8AAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
+				57,
+				402562,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAPD/////////AwAAAAA=",
+				428
+			],
+			[
+				1000000,
+				24,
+				402591,
+				"auto",
+				"/////////////////////////////////////wE=",
+				400
+			],
+			[
+				1000000,
+				83,
+				402762,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+P///wE=",
+				1000
+			],
+			[
+				1000000,
 				1,
-				438434,
+				402862,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAP///////////wE=",
 				400
 			],
 			[
 				1000000,
-				46,
-				438534,
+				78,
+				402862,
 				"auto",
-				"/////////////////////////wcAAAAAAAAAAAA=",
-				662
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD//wE=",
+				880
 			],
 			[
 				1000000,
 				14,
-				438834,
+				402962,
 				"auto",
 				"////////////////AwAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				23,
-				438934,
+				26,
+				403062,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4/wE=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/wE=",
 				400
 			],
 			[
 				1000000,
+				79,
+				403062,
+				"auto",
+				"//////8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				983
+			],
+			[
+				1000000,
 				8,
-				438998,
+				403162,
 				"auto",
 				"////////////////HwAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				36,
-				439118,
+				28,
+				403199,
 				"auto",
-				"AAAAAAAAAAAAAAAAwP///////////////////wE=",
+				"/////////////////////////////////////wE=",
 				400
 			],
 			[
 				1000000,
-				46,
-				439333,
+				84,
+				403199,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAPj/////AQAAAAA=",
-				585
+				"/////z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
 			],
 			[
 				1000000,
-				35,
-				439434,
+				45,
+				403462,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAA//////8fAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAA/v//////////PwAAAAA=",
+				400
+			],
+			[
+				1000000,
+				25,
+				403562,
+				"auto",
+				"AAAAAAAAAAAAAAAAAPD///////////8BAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				27,
+				403662,
+				"auto",
+				"/////////////////////////////////////wE=",
 				400
 			],
 			[
 				1000000,
 				2,
-				439534,
+				403862,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAP///////////wE=",
 				400
 			],
 			[
 				1000000,
-				37,
-				439534,
+				79,
+				403862,
 				"auto",
-				"////DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				"AAAAAAD+/////wcAAAAAAAAAAAAAAAAAAAAAAAA=",
+				956
+			],
+			[
+				1000000,
+				84,
+				403862,
+				"auto",
+				"AAAAAMD/////PwAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				51,
+				403962,
+				"auto",
+				"AAAAAADg//////////////////8HAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				39,
-				439634,
+				57,
+				404062,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAADg/////////////wE=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/P///wE=",
+				410
+			],
+			[
+				1000000,
+				55,
+				404154,
+				"auto",
+				"////////////////////HwAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				18,
-				439800,
+				404262,
 				"auto",
 				"//////9/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				20,
-				439933,
+				29,
+				404262,
 				"auto",
-				"/////////////////wMAAAAAAAAAAAAAAAAAAAA=",
+				"/////////////////////////////////////wE=",
 				400
 			],
 			[
 				1000000,
-				25,
-				440034,
+				52,
+				404562,
 				"auto",
-				"////////AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				"/////x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				40,
-				440134,
+				74,
+				404562,
 				"auto",
-				"/////////wcAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				400
+				"AAAAAAAAAAAAAAAAAAAAAAAAAADw/////////wE=",
+				778
 			],
 			[
 				1000000,
-				46,
-				440234,
+				84,
+				404562,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/v///wE=",
-				559
+				"AAAAAAAAAAAAwP//////AAAAAAAAAAAAAAAAAAA=",
+				1000
 			],
 			[
 				1000000,
-				24,
-				440334,
+				75,
+				404662,
 				"auto",
-				"////////DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				400
+				"/////////////////////////////////38AAAA=",
+				869
 			],
 			[
 				1000000,
-				47,
-				440400,
+				79,
+				404662,
 				"auto",
-				"////////////////////PwAAAAAAAAAAAAAAAAA=",
-				814
+				"AAAAAAAAAAAAAPj/////////AwAAAAAAAAAAAAA=",
+				933
+			],
+			[
+				1000000,
+				58,
+				404862,
+				"auto",
+				"//////////////////8DAAAAAAAAAAAAAAAAAAA=",
+				517
 			],
 			[
 				1000000,
 				3,
-				440634,
+				404999,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAwP///////////wE=",
 				400
 			],
 			[
 				1000000,
-				9,
-				440734,
-				"auto",
-				"//////////////////////8PAAAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
 				13,
-				440934,
+				405062,
 				"auto",
 				"AAAAAAAAAAAAgP////8/AAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				40,
-				441000,
+				9,
+				405162,
 				"auto",
-				"AAAAAAAAAPj/HwAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				"//////////////////////8PAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				47,
-				441033,
+				84,
+				405262,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAwP///////////////wE=",
-				757
+				"AAAAAAAAAAAAAAAAAAAA//////8DAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				30,
+				405362,
+				"auto",
+				"//////////////////////////////////8HAAA=",
+				400
+			],
+			[
+				1000000,
+				79,
+				405362,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA/P///////wcAAAA=",
+				914
+			],
+			[
+				1000000,
+				14,
+				405462,
+				"auto",
+				"AAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				20,
+				405562,
+				"auto",
+				"/////////////////wMAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				31,
+				405599,
+				"auto",
+				"////////////////////////PwAAAAAAAAAAAAA=",
+				400
 			],
 			[
 				1000000,
 				5,
-				441234,
+				405762,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAD4/////////////wE=",
 				400
@@ -6107,47 +6239,55 @@
 			[
 				1000000,
 				8,
-				441329,
+				405862,
 				"auto",
 				"AAAAAAAAAAAAAAAA4P////////8BAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				14,
-				441329,
+				84,
+				405962,
 				"auto",
-				"AAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAD8/////w8AAAA=",
+				1000
+			],
+			[
+				1000000,
+				30,
+				406062,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AQA=",
 				400
 			],
 			[
 				1000000,
-				34,
-				441433,
+				32,
+				406062,
 				"auto",
-				"AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				"/////////////////////////////////////wE=",
 				400
 			],
 			[
 				1000000,
-				48,
-				441433,
+				75,
+				406062,
 				"auto",
-				"/////////wMAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				963
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAID//wE=",
+				760
 			],
 			[
 				1000000,
-				26,
-				441532,
+				76,
+				406062,
 				"auto",
-				"////////////////BwAAAAAAAAAAAAAAAAAAAAA=",
-				400
+				"/////w8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				861
 			],
 			[
 				1000000,
 				9,
-				441755,
+				406262,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAADw/wcAAAAAAAAAAAA=",
 				400
@@ -6155,7 +6295,7 @@
 			[
 				1000000,
 				11,
-				441755,
+				406362,
 				"auto",
 				"AAAAAAAAAAAA////////////PwAAAAAAAAAAAAA=",
 				400
@@ -6163,47 +6303,111 @@
 			[
 				1000000,
 				12,
-				441856,
+				406362,
 				"auto",
-				"AAAAAAAAAAAAgP////////////9/AAAAAAAAAAA=",
+				"AAAAAAAAAAAAgP////////////8/AAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				10,
-				442056,
+				406462,
 				"auto",
 				"/////////////wAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
+				33,
+				406562,
+				"auto",
+				"////////////////////////////////HwAAAAA=",
+				400
+			],
+			[
+				1000000,
+				84,
+				406662,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPD//wE=",
+				1000
+			],
+			[
+				1000000,
 				4,
-				442156,
+				406762,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAADg/////////wE=",
 				400
 			],
 			[
 				1000000,
-				24,
-				442225,
+				79,
+				406762,
 				"auto",
-				"AAAAAAAA8P////////////////////////8BAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj//wE=",
+				880
+			],
+			[
+				1000000,
+				76,
+				406862,
+				"auto",
+				"AAAAAPD/////////////AAAAAAAAAAAAAAAAAAA=",
+				839
+			],
+			[
+				1000000,
+				46,
+				406962,
+				"auto",
+				"AAAAAAAAAAAA+P//////////HwAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				85,
+				406962,
+				"auto",
+				"/////38AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				58,
+				407062,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAD8////////////HwAAAAA=",
+				420
+			],
+			[
+				1000000,
+				12,
+				407162,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				13,
-				442540,
+				407162,
 				"auto",
 				"AAAAAAAAAAAAAAAAAADA/////////wcAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
+				80,
+				407162,
+				"auto",
+				"//////////8fAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				980
+			],
+			[
+				1000000,
 				14,
-				442640,
+				407249,
 				"auto",
 				"AAAAAAAAAAAAAAAA8H8AAAAAAAAAAAAAAAAAAAA=",
 				400
@@ -6211,151 +6415,215 @@
 			[
 				1000000,
 				15,
-				442640,
+				407249,
 				"auto",
-				"//////////////////////8/AAAAAAAAAAAAAAA=",
+				"//////////////////////////8PAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				18,
-				442839,
+				407249,
 				"auto",
 				"AAAAAACA//////8/AAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				24,
-				442940,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAA=",
-				400
-			],
-			[
-				1000000,
-				25,
-				442940,
-				"auto",
-				"AAAAAAAA/P//////////////////////AAAAAAA=",
-				400
-			],
-			[
-				1000000,
 				16,
-				443217,
+				407462,
 				"auto",
-				"////////////////////PwAAAAAAAAAAAAAAAAA=",
+				"////////////BwAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				6,
-				443400,
+				407562,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAA/P///////////wE=",
 				400
 			],
 			[
 				1000000,
-				15,
-				443516,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAADA//8PAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				25,
-				443616,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAA=",
-				400
-			],
-			[
-				1000000,
-				26,
-				443616,
-				"auto",
-				"AAAAAAAAAAAAAAAA+P////////////8PAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				17,
-				443717,
-				"auto",
-				"//////////8HAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
 				19,
-				443868,
+				407662,
 				"auto",
 				"/////////////////////////wMAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
+				76,
+				407662,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAA=",
+				815
+			],
+			[
+				1000000,
+				85,
+				407662,
+				"auto",
+				"AAAAAID//////wEAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				35,
+				407819,
+				"auto",
+				"/////////////////////////////////////wE=",
+				400
+			],
+			[
+				1000000,
+				58,
+				407819,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4P///wE=",
+				400
+			],
+			[
+				1000000,
+				59,
+				407819,
+				"auto",
+				"//8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				510
+			],
+			[
+				1000000,
+				80,
+				407819,
+				"auto",
+				"AAAAAAAAAADg/wMAAAAAAAAAAAAAAAAAAAAAAAA=",
+				961
+			],
+			[
+				1000000,
+				34,
+				408062,
+				"auto",
+				"/////////////////////////////////////wE=",
+				400
+			],
+			[
+				1000000,
+				17,
+				408362,
+				"auto",
+				"//////////8HAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				85,
+				408362,
+				"auto",
+				"AAAAAAAAAAAAAP7/////BwAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				16,
+				408462,
+				"auto",
+				"AAAAAAAAAAAA+P//////PwAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				36,
+				408462,
+				"auto",
+				"/////////////////////////////////////wE=",
+				400
+			],
+			[
+				1000000,
+				80,
+				408462,
+				"auto",
+				"AAAAAAAAAAAAAPz///8HAAAAAAAAAAAAAAAAAAA=",
+				939
+			],
+			[
+				1000000,
 				14,
-				444068,
+				408762,
 				"auto",
 				"AAAAAAAAAAAAAAAAAID//////////w8AAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				27,
-				444168,
+				37,
+				408762,
 				"auto",
-				"////////////////////BwAAAAAAAAAAAAAAAAA=",
+				"/////////////////////////////////////wE=",
 				400
 			],
 			[
 				1000000,
-				28,
-				444368,
+				40,
+				409060,
 				"auto",
-				"//////8/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				"/////////////////////////wEAAAAAAAAAAAA=",
 				400
+			],
+			[
+				1000000,
+				85,
+				409060,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA+P////8DAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				80,
+				409162,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAD4/////x8AAAAAAAAAAAA=",
+				932
 			],
 			[
 				1000000,
 				7,
-				444468,
+				409199,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAD//////////wE=",
 				400
 			],
 			[
 				1000000,
-				22,
-				444553,
+				45,
+				409262,
 				"auto",
-				"//////////////9/AAAAAAAAAAAAAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP///wE=",
 				400
 			],
 			[
 				1000000,
-				18,
-				444728,
+				38,
+				409327,
 				"auto",
-				"AAAAAAAAAAAAAADA////PwAAAAAAAAAAAAAAAAA=",
+				"/////////////////////////////////////wE=",
 				400
 			],
 			[
 				1000000,
-				21,
-				444834,
+				59,
+				409327,
 				"auto",
-				"//////////////////8HAAAAAAAAAAAAAAAAAAA=",
-				400
+				"AAD8AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				506
 			],
 			[
 				1000000,
 				10,
-				445034,
+				409619,
 				"auto",
 				"AAAAAAAAAAAAAP///////wAAAAAAAAAAAAAAAAA=",
 				400
@@ -6363,23 +6631,71 @@
 			[
 				1000000,
 				11,
-				445034,
+				409619,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAwP///////////wE=",
 				400
 			],
 			[
 				1000000,
+				18,
+				409619,
+				"auto",
+				"AAAAAAAAAAAAAADA////PwAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				46,
+				409719,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA4P//////////fwA=",
+				400
+			],
+			[
+				1000000,
+				85,
+				409719,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAD8/////w8AAAA=",
+				1000
+			],
+			[
+				1000000,
+				40,
+				409800,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAP7//////////wE=",
+				400
+			],
+			[
+				1000000,
+				80,
+				409853,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAOD/////fwAAAAA=",
+				912
+			],
+			[
+				1000000,
 				13,
-				445200,
+				409919,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj//////wE=",
 				400
 			],
 			[
 				1000000,
+				59,
+				409942,
+				"auto",
+				"AAAA/P8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				503
+			],
+			[
+				1000000,
 				16,
-				445233,
+				410050,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAwH8AAAAAAAAAAAAAAAA=",
 				400
@@ -6387,111 +6703,175 @@
 			[
 				1000000,
 				17,
-				445333,
+				410050,
 				"auto",
 				"AAAAAAAAAAD4//////////////8BAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
+				33,
+				410150,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4P///wE=",
+				400
+			],
+			[
+				1000000,
+				39,
+				410150,
+				"auto",
+				"//////////////////////////8HAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				21,
+				410273,
+				"auto",
+				"//////////////////8HAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				85,
+				410322,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPD//wE=",
+				1000
+			],
+			[
+				1000000,
 				22,
-				445333,
+				410400,
 				"auto",
-				"AAAAAAAAAAAAAACA////AwAAAAAAAAAAAAAAAAA=",
+				"////////////////////AwAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				28,
-				445498,
+				25,
+				410535,
 				"auto",
-				"AAAAAADA////BwAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+/////wE=",
 				400
 			],
 			[
 				1000000,
-				29,
-				445506,
+				80,
+				410552,
 				"auto",
-				"////////////////////////////////////PwA=",
-				400
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgP///wE=",
+				892
 			],
 			[
 				1000000,
 				8,
-				445934,
+				410585,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAD+/////////wE=",
 				400
 			],
 			[
 				1000000,
-				27,
-				445999,
+				41,
+				410694,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAA+P///////////z8AAAA=",
+				"/////////////////////wMAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				29,
-				446119,
+				86,
+				410694,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA=",
+				"////fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				46,
+				410778,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAE=",
 				400
 			],
 			[
 				1000000,
-				30,
-				446119,
+				47,
+				410781,
 				"auto",
-				"//////////////////////8/AAAAAAAAAAAAAAA=",
+				"////////////////////////////////AQAAAAA=",
 				400
 			],
 			[
 				1000000,
-				34,
-				446400,
+				81,
+				411000,
 				"auto",
-				"BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				35,
-				446400,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAADg//////8HAAA=",
-				400
+				"//////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				990
 			],
 			[
 				1000000,
 				31,
-				446434,
+				411078,
 				"auto",
-				"//////////////////////8DAAAAAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAwP///////////wE=",
 				400
 			],
 			[
 				1000000,
-				9,
-				446711,
+				48,
+				411107,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAPj//////////wE=",
+				"////////////////////BwAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				15,
-				446711,
+				411296,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAADw/x8AAAAAAAA=",
 				400
 			],
 			[
 				1000000,
+				51,
+				411296,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAD4/////////wE=",
+				400
+			],
+			[
+				1000000,
+				86,
+				411296,
+				"auto",
+				"AAAAgP////9/AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				42,
+				411396,
+				"auto",
+				"/////////////////////////////////////wE=",
+				400
+			],
+			[
+				1000000,
+				9,
+				411545,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAPj//////////wE=",
+				400
+			],
+			[
+				1000000,
 				16,
-				446880,
+				411619,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAID//z8AAAAAAAAAAAA=",
 				400
@@ -6499,63 +6879,95 @@
 			[
 				1000000,
 				18,
-				446880,
+				411645,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				24,
-				446880,
+				30,
+				411645,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8HwA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gE=",
 				400
 			],
 			[
 				1000000,
-				28,
-				446880,
+				59,
+				411653,
 				"auto",
-				"AAAAAAAAAAAA+P///////////////wcAAAAAAAA=",
-				400
+				"AAAAAAD8/////////////////x8AAAAAAAAAAAA=",
+				497
+			],
+			[
+				1000000,
+				81,
+				411773,
+				"auto",
+				"AAAAAAD//////wMAAAAAAAAAAAAAAAAAAAAAAAA=",
+				978
 			],
 			[
 				1000000,
 				12,
-				447061,
+				411848,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAACA/////////wE=",
 				400
 			],
 			[
 				1000000,
-				31,
-				447161,
+				43,
+				411906,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAD8/////////x8AAAA=",
+				"//////////////////////////////////8BAAA=",
 				400
 			],
 			[
 				1000000,
-				25,
-				447261,
+				86,
+				411906,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/v///wE=",
+				"AAAAAAAAAACA/////wcAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				61,
+				412094,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA4P////8HAAAAAAAAAAA=",
+				573
+			],
+			[
+				1000000,
+				44,
+				412199,
+				"auto",
+				"//////////////8/AAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				32,
-				447361,
+				69,
+				412298,
 				"auto",
-				"////////////////////HwAAAAAAAAAAAAAAAAA=",
-				400
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAA/P//HwAAAAA=",
+				655
+			],
+			[
+				1000000,
+				76,
+				412298,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA/P////8PAAAAAAAAAAA=",
+				794
 			],
 			[
 				1000000,
 				14,
-				447561,
+				412341,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAPD//////wE=",
 				400
@@ -6563,529 +6975,1190 @@
 			[
 				1000000,
 				23,
-				447599,
+				412382,
 				"auto",
-				"//////////////////8fAAAAAAAAAAAAAAAAAAA=",
+				"/////////////////////////////////////wE=",
 				400
 			],
 			[
 				1000000,
+				86,
+				412557,
+				"auto",
+				"AAAAAAAAAAAAAAAAAPj/////DwAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
 				10,
-				447861,
+				412657,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAP//////////////fwA=",
 				400
 			],
 			[
 				1000000,
-				20,
-				447961,
+				81,
+				412657,
 				"auto",
-				"AAAAAAAAAAAAAAAAAPz/////////HwAAAAAAAAA=",
-				400
+				"AAAAAAAAAAAAAPz///////////8AAAAAAAAAAAA=",
+				937
+			],
+			[
+				1000000,
+				59,
+				412757,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAOD//////////wE=",
+				418
 			],
 			[
 				1000000,
 				17,
-				448061,
+				412800,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAAeAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				32,
-				448061,
+				52,
+				412800,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAA4P///////////////wE=",
+				"AAAAAOD/////////////AQAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				33,
-				448261,
+				55,
+				412956,
 				"auto",
-				"/////////////////////////x8AAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAA4P//////////AAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				35,
-				448261,
+				69,
+				412956,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4/wE=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4P///wE=",
+				640
+			],
+			[
+				1000000,
+				48,
+				413056,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA+P////8fAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				24,
-				448514,
+				61,
+				413056,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AE=",
-				400
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAD4/////////wE=",
+				520
 			],
 			[
 				1000000,
-				37,
-				448514,
+				62,
+				413148,
 				"auto",
-				"AAAA8P////////////////////8PAAAAAAAAAAA=",
-				400
+				"/////////////////////////////////////wE=",
+				633
+			],
+			[
+				1000000,
+				86,
+				413180,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA8P///x8AAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				76,
+				413400,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAADw//////8HAAA=",
+				776
 			],
 			[
 				1000000,
 				16,
-				448761,
+				413455,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAMD///////8/AAA=",
 				400
 			],
 			[
 				1000000,
-				34,
-				448861,
+				47,
+				413455,
 				"auto",
-				"+P///////////////////////z8AAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/v///wE=",
 				400
 			],
 			[
 				1000000,
+				60,
+				413555,
+				"auto",
+				"/////z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				500
+			],
+			[
+				1000000,
+				63,
+				413555,
+				"auto",
+				"/////////////////////////////////////wE=",
+				634
+			],
+			[
+				1000000,
+				70,
+				413784,
+				"auto",
+				"//////////////////8PAAAAAAAAAAAAAAAAAAA=",
+				757
+			],
+			[
+				1000000,
+				86,
+				413784,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD/////HwA=",
+				1000
+			],
+			[
+				1000000,
+				20,
+				413884,
+				"auto",
+				"AAAAAAAAAAAAAAAAAPz/////////HwAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				81,
+				413969,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAD//////wMAAAA=",
+				905
+			],
+			[
+				1000000,
+				76,
+				414009,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4/wE=",
+				763
+			],
+			[
+				1000000,
 				0,
-				449161,
+				414029,
 				"auto",
 				"////////////////////PwAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				26,
-				449161,
+				45,
+				414166,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADw/////wE=",
+				"////////////fwAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				15,
-				449361,
+				414266,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD//////wE=",
 				400
 			],
 			[
 				1000000,
-				29,
-				449461,
+				44,
+				414366,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAE=",
+				"AAAAAAAAAAAAAADA/38AAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				37,
-				449461,
+				55,
+				414366,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAADw/////////wE=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wE=",
 				400
 			],
 			[
 				1000000,
-				38,
-				449561,
+				77,
+				414366,
 				"auto",
-				"//////////////////////////8DAADg/////wE=",
+				"//////8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				868
+			],
+			[
+				1000000,
+				86,
+				414386,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AE=",
+				1000
+			],
+			[
+				1000000,
+				64,
+				414432,
+				"auto",
+				"/////////////////////////////////////wE=",
+				616
+			],
+			[
+				1000000,
+				87,
+				414432,
+				"auto",
+				"/////wMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				49,
+				414693,
+				"auto",
+				"/////w8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				40,
-				449961,
+				60,
+				414693,
 				"auto",
-				"AAAAAAAAAAAA4P////////////8HAAAAAAAAAAA=",
+				"AAAAAMD///////////8PAAAAAAAAAAAAAAAAAAA=",
+				493
+			],
+			[
+				1000000,
+				81,
+				414693,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz//wE=",
+				880
+			],
+			[
+				1000000,
+				56,
+				414795,
+				"auto",
+				"/////wcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				65,
+				414828,
+				"auto",
+				"/////////////////////////////////////wE=",
+				625
+			],
+			[
+				1000000,
+				77,
+				415088,
+				"auto",
+				"AAAAAAD+/////wcAAAAAAAAAAAAAAAAAAAAAAAA=",
+				850
+			],
+			[
+				1000000,
+				82,
+				415088,
+				"auto",
+				"/////x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				980
+			],
+			[
+				1000000,
+				87,
+				415088,
+				"auto",
+				"AAAAAPz/////AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				66,
+				415188,
+				"auto",
+				"/////////////////////////////////////wE=",
+				603
+			],
+			[
+				1000000,
+				1,
+				415387,
+				"auto",
+				"/////////////////////////wAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				18,
-				450061,
+				415517,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAgP////8DAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
+				48,
+				415554,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAADg/////////wE=",
+				400
+			],
+			[
+				1000000,
+				70,
+				415611,
+				"auto",
+				"AAAAAAAAAAAAAAAAAADw/////z8AAAAAAAAAAAA=",
+				696
+			],
+			[
+				1000000,
 				22,
-				450161,
+				415720,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAA/P//////////3////wE=",
 				400
 			],
 			[
 				1000000,
-				1,
-				450261,
+				82,
+				415720,
 				"auto",
-				"/////////////////////////wAAAAAAAAAAAAA=",
-				400
+				"AAAAAOD/////fwAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				958
 			],
 			[
 				1000000,
-				36,
-				450261,
+				87,
+				415720,
 				"auto",
-				"//8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				21,
-				450541,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAD4//////////////9/AAA=",
-				400
-			],
-			[
-				1000000,
-				27,
-				450541,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD//wE=",
-				400
+				"AAAAAAAAAAAA//////8BAAAAAAAAAAAAAAAAAAA=",
+				1000
 			],
 			[
 				1000000,
 				17,
-				450761,
+				415820,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAADg//8fAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				28,
-				450761,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj//////wE=",
-				400
-			],
-			[
-				1000000,
-				31,
-				450861,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD/AwA=",
-				400
-			],
-			[
-				1000000,
-				36,
-				450961,
-				"auto",
-				"AAD8////////////PwAAAAAAAAAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				2,
-				451061,
-				"auto",
-				"/////////////////////////wAAAAAAAAAAAAA=",
-				400
-			],
-			[
-				1000000,
-				40,
-				451261,
+				39,
+				415920,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAD4/////////wE=",
 				400
 			],
 			[
 				1000000,
+				60,
+				415920,
+				"auto",
+				"AAAAAAAAAAAAAAAAAADw/////z8AAAAAAAAAAAA=",
+				436
+			],
+			[
+				1000000,
+				77,
+				415920,
+				"auto",
+				"AAAAAAAAAAAAAPj/////HwAAAAAAAAAAAAAAAAA=",
+				813
+			],
+			[
+				1000000,
+				49,
+				415987,
+				"auto",
+				"AAAAAPD///////////////////8DAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				67,
+				416113,
+				"auto",
+				"//////////////////8fAAAAAAAAAAAAAAAAAAA=",
+				638
+			],
+			[
+				1000000,
+				2,
+				416295,
+				"auto",
+				"/////////////////////////wAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				87,
+				416375,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAD+////HwAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				82,
+				416400,
+				"auto",
+				"AAAAAAAAAAAAgP//////AQAAAAAAAAAAAAAAAAA=",
+				953
+			],
+			[
+				1000000,
 				10,
-				451361,
+				416507,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAE=",
 				400
 			],
 			[
 				1000000,
-				35,
-				451361,
+				21,
+				416507,
 				"auto",
-				"/////////////////w8AAAAAAAAAAAAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAD4//////////////9/AAA=",
 				400
 			],
 			[
 				1000000,
-				38,
-				451561,
+				52,
+				416607,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAD8//8fAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAA/v///////////x8AAAA=",
+				400
+			],
+			[
+				1000000,
+				50,
+				416707,
+				"auto",
+				"//////8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				56,
+				416707,
+				"auto",
+				"AAAAAPj///////////////////////8fAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				16,
-				451647,
+				416907,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/wE=",
 				400
 			],
 			[
 				1000000,
-				30,
-				451647,
+				70,
+				416907,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAADA/////////////wE=",
-				400
+				"AAAAAAAAAAAAAAAAAAAAAAAAAMD//////wAAAAA=",
+				665
+			],
+			[
+				1000000,
+				77,
+				416907,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAA4P////////////8BAAA=",
+				791
 			],
 			[
 				1000000,
 				18,
-				451761,
+				417000,
 				"auto",
 				"AAAAAAAAAAAAAAAAAAAAAAAAAAD8/z8AAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				41,
-				451799,
+				20,
+				417000,
 				"auto",
-				"/////////////////////////////wAAAAAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAA4P///////wE=",
+				400
+			],
+			[
+				1000000,
+				87,
+				417000,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA4P////9/AAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				53,
+				417006,
+				"auto",
+				"////////////////////fwAAAAAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
 				3,
-				452161,
+				417207,
 				"auto",
 				"////////////////////////PwAAAAAAAAAAAAA=",
 				400
 			],
 			[
 				1000000,
-				23,
-				452353,
+				82,
+				417207,
 				"auto",
-				"AAAAAAAAAAAAAAAAAADg//////////////8HAAA=",
-				400
+				"AAAAAAAAAAAAAAAAAAAA/v//////PwAAAAAAAAA=",
+				915
 			],
 			[
 				1000000,
 				41,
-				452502,
+				417407,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//HwAAAAA=",
+				"AAAAAAAAAAAAAAAAAAAAAPz//////////////wE=",
 				400
+			],
+			[
+				1000000,
+				52,
+				417507,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD//wE=",
+				400
+			],
+			[
+				1000000,
+				60,
+				417507,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAMD//////////wE=",
+				430
+			],
+			[
+				1000000,
+				61,
+				417600,
+				"auto",
+				"//////8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				502
+			],
+			[
+				1000000,
+				67,
+				417707,
+				"auto",
+				"AAAAAAAAAAAAAAAAAADg/////////////////wE=",
+				541
+			],
+			[
+				1000000,
+				70,
+				417707,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///wE=",
+				640
+			],
+			[
+				1000000,
+				87,
+				417707,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/////wE=",
+				1000
+			],
+			[
+				1000000,
+				45,
+				417807,
+				"auto",
+				"AAAAAAAAAAAAgP//////AQAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				68,
+				417907,
+				"auto",
+				"/////////////////////////////////////wE=",
+				602
+			],
+			[
+				1000000,
+				82,
+				417907,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAwP////8fAAA=",
+				894
+			],
+			[
+				1000000,
+				50,
+				418107,
+				"auto",
+				"AAAAAAD+//////9/AAAAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				53,
+				418200,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAgP////8PAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				71,
+				418200,
+				"auto",
+				"////////////AAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				740
+			],
+			[
+				1000000,
+				88,
+				418200,
+				"auto",
+				"/////z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				4,
+				418307,
+				"auto",
+				"//////////////////////////8fAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				46,
+				418507,
+				"auto",
+				"//8HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				51,
+				418507,
+				"auto",
+				"//////8fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				77,
+				418507,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+/wE=",
+				760
+			],
+			[
+				1000000,
+				69,
+				418607,
+				"auto",
+				"////////////////////////HwAAAAAAAAAAAAA=",
+				615
+			],
+			[
+				1000000,
+				78,
+				418607,
+				"auto",
+				"/////z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				860
+			],
+			[
+				1000000,
+				82,
+				418607,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wE=",
+				880
+			],
+			[
+				1000000,
+				18,
+				418800,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD//////wE=",
+				400
+			],
+			[
+				1000000,
+				19,
+				418800,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAAAPz//////////wE=",
+				400
+			],
+			[
+				1000000,
+				71,
+				418907,
+				"auto",
+				"AAAAAAAAAAAA/////////////////////////wE=",
+				684
+			],
+			[
+				1000000,
+				88,
+				418907,
+				"auto",
+				"AAAAAMD//////wAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
+			],
+			[
+				1000000,
+				83,
+				419007,
+				"auto",
+				"//////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				993
+			],
+			[
+				1000000,
+				50,
+				419107,
+				"auto",
+				"AAAAAAAAAAAAAACA/////////////////////wE=",
+				400
+			],
+			[
+				1000000,
+				61,
+				419207,
+				"auto",
+				"AAAAAAD+/////wcAAAAAAAAAAAAAAAAAAAAAAAA=",
+				479
+			],
+			[
+				1000000,
+				5,
+				419307,
+				"auto",
+				"//////////////////////8HAAAAAAAAAAAAAAA=",
+				400
+			],
+			[
+				1000000,
+				78,
+				419400,
+				"auto",
+				"AAAAAMD//////wAAAAAAAAAAAAAAAAAAAAAAAAA=",
+				838
+			],
+			[
+				1000000,
+				44,
+				419406,
+				"auto",
+				"AAAAAAAAAAAAAAAAAID//////////////////wE=",
+				400
+			],
+			[
+				1000000,
+				69,
+				419532,
+				"auto",
+				"AAAAAAAAAAAAAAAAAAAAAAAA4AcAAAAAAAAAAAA=",
+				557
+			],
+			[
+				1000000,
+				72,
+				419532,
+				"auto",
+				"////////////////////DwAAAAAAAAAAAAAAAAA=",
+				757
+			],
+			[
+				1000000,
+				88,
+				419532,
+				"auto",
+				"AAAAAAAAAAAAAP8BAAAAAAAAAAAAAAAAAAAAAAA=",
+				1000
 			]
 		],
-		"planted": 138688,
+		"planted": 173776,
 		"soil": {
 			"1000000,0": [
 				400.0,
-				449361
+				414166
 			],
 			"1000000,1": [
 				400.0,
-				450541
+				415517
 			],
 			"1000000,10": [
 				400.0,
-				451361
+				416507
 			],
 			"1000000,11": [
 				400.0,
-				445200
+				409719
 			],
 			"1000000,12": [
 				400.0,
-				447161
+				411906
 			],
 			"1000000,13": [
 				400.0,
-				445233
+				409942
 			],
 			"1000000,14": [
 				400.0,
-				447599
+				412382
 			],
 			"1000000,15": [
 				400.0,
-				449461
+				414366
 			],
 			"1000000,16": [
 				400.0,
-				451647
+				416907
 			],
 			"1000000,17": [
 				400.0,
-				450761
+				415920
 			],
 			"1000000,18": [
 				400.0,
-				451799
+				418800
 			],
 			"1000000,19": [
 				400.0,
-				444068
+				418907
 			],
 			"1000000,2": [
 				400.0,
-				451261
+				416400
 			],
 			"1000000,20": [
 				400.0,
-				448061
+				417006
 			],
 			"1000000,21": [
 				400.0,
-				450761
+				416607
 			],
 			"1000000,22": [
 				400.0,
-				450261
+				415820
 			],
 			"1000000,23": [
 				400.0,
-				452476
+				412657
 			],
 			"1000000,24": [
 				400.0,
-				448514
+				402862
 			],
 			"1000000,25": [
 				400.0,
-				447361
+				410552
 			],
 			"1000000,26": [
 				400.0,
-				449161
+				403062
 			],
 			"1000000,27": [
 				400.0,
-				450541
+				403862
 			],
 			"1000000,28": [
 				400.0,
-				450861
+				403462
 			],
 			"1000000,29": [
 				400.0,
-				449461
+				404562
 			],
 			"1000000,3": [
 				400.0,
-				452353
+				417407
 			],
 			"1000000,30": [
 				400.0,
-				451761
+				411653
 			],
 			"1000000,31": [
 				400.0,
-				450861
+				411107
 			],
 			"1000000,32": [
 				400.0,
-				448261
+				406262
 			],
 			"1000000,33": [
 				400.0,
-				448514
+				410150
 			],
 			"1000000,34": [
 				400.0,
-				449161
+				408362
 			],
 			"1000000,35": [
 				400.0,
-				451561
+				408062
 			],
 			"1000000,36": [
 				400.0,
-				451061
+				408762
 			],
 			"1000000,37": [
 				400.0,
-				449561
+				409060
 			],
 			"1000000,38": [
 				400.0,
-				451647
+				409619
 			],
 			"1000000,39": [
 				400.0,
-				439800
+				415987
 			],
 			"1000000,4": [
 				400.0,
-				442225
+				418507
 			],
 			"1000000,40": [
 				400.0,
-				451361
+				409853
 			],
 			"1000000,41": [
 				400.0,
-				452512
+				417507
 			],
 			"1000000,42": [
-				400.0000000000001,
-				435579
+				400.0,
+				411545
 			],
 			"1000000,43": [
-				462.3999999999998,
-				436324
+				400.0,
+				412093
 			],
 			"1000000,44": [
-				519.9999999999999,
-				437034
+				400.0,
+				419532
 			],
 			"1000000,45": [
-				520.0,
-				438133
+				400.0,
+				417807
 			],
 			"1000000,46": [
-				554.6666666666667,
-				440334
+				400.0,
+				418507
 			],
 			"1000000,47": [
-				715.2,
-				441234
+				400.0,
+				413455
 			],
 			"1000000,48": [
-				938.1333333333332,
-				441532
+				400.0,
+				415611
+			],
+			"1000000,49": [
+				400.0,
+				416113
 			],
 			"1000000,5": [
 				400.0,
-				441329
+				419400
+			],
+			"1000000,50": [
+				400.0,
+				419207
+			],
+			"1000000,51": [
+				400.0,
+				418507
+			],
+			"1000000,52": [
+				400.0,
+				417507
+			],
+			"1000000,53": [
+				400.0,
+				418200
+			],
+			"1000000,54": [
+				400.0,
+				401879
+			],
+			"1000000,55": [
+				400.0,
+				414366
+			],
+			"1000000,56": [
+				400.0,
+				416907
+			],
+			"1000000,57": [
+				400.0,
+				404154
+			],
+			"1000000,58": [
+				400.0,
+				407819
+			],
+			"1000000,59": [
+				400.0,
+				412800
 			],
 			"1000000,6": [
 				400.0,
-				443516
+				407662
+			],
+			"1000000,60": [
+				400.00000000000017,
+				417600
+			],
+			"1000000,61": [
+				475.73333333333335,
+				419307
+			],
+			"1000000,62": [
+				519.9999999999999,
+				413400
+			],
+			"1000000,63": [
+				519.9999999999998,
+				413784
+			],
+			"1000000,64": [
+				519.9999999999999,
+				414693
+			],
+			"1000000,65": [
+				519.9999999999999,
+				415088
+			],
+			"1000000,66": [
+				520.0000000000002,
+				415387
+			],
+			"1000000,67": [
+				519.9999999999999,
+				417807
+			],
+			"1000000,68": [
+				519.9999999999999,
+				418107
+			],
+			"1000000,69": [
+				557.3333333333334,
+				419532
 			],
 			"1000000,7": [
 				400.0,
-				444553
+				409262
+			],
+			"1000000,70": [
+				639.9999999999999,
+				417707
+			],
+			"1000000,71": [
+				639.9999999999997,
+				419007
+			],
+			"1000000,72": [
+				693.8666666666666,
+				419655
+			],
+			"1000000,73": [
+				759.9999999999998,
+				400579
+			],
+			"1000000,74": [
+				760.0,
+				404662
+			],
+			"1000000,75": [
+				760.0,
+				406062
+			],
+			"1000000,76": [
+				759.9999999999998,
+				414029
+			],
+			"1000000,77": [
+				760.0000000000002,
+				418507
+			],
+			"1000000,78": [
+				837.3333333333331,
+				419406
+			],
+			"1000000,79": [
+				880.0,
+				406762
 			],
 			"1000000,8": [
 				400.0,
-				445999
+				410694
+			],
+			"1000000,80": [
+				880.0,
+				410585
+			],
+			"1000000,81": [
+				879.9999999999999,
+				414693
+			],
+			"1000000,82": [
+				879.9999999999999,
+				418607
+			],
+			"1000000,83": [
+				978.6666666666666,
+				419107
 			],
 			"1000000,9": [
 				400.0,
-				446880
+				411619
 			]
 		},
 		"staff": {
-			"gardener": 30,
-			"harvest": 5
+			"crawler": 1,
+			"gardener": 36,
+			"harvest": 8
 		}
 	},
-	"play_time_s": 45251.23089120464,
+	"play_time_s": 41965.58484296055,
 	"players": {
 		"p-host": {
 			"char": {
@@ -7107,9 +8180,9 @@
 				"run": false,
 				"sp": -1,
 				"xp": [
-					62144.9990995296,
-					22355.060921632157,
-					19614.16512253432
+					57736.89970574826,
+					21322.217304914248,
+					19400.45048122891
 				]
 			},
 			"felled": 0.0,
@@ -7134,32 +8207,32 @@
 			"hand_cart"
 		],
 		"peak_rate": 0.0,
-		"plant_world": 36372.96600000002,
+		"plant_world": 43816.811999999816,
 		"stand": [],
 		"tree_unlocked": false
 	},
 	"refinement_level": 8,
 	"report": {
-		"base_earned": 329560484362887.1,
-		"base_felled": 33239750148.30113,
-		"prev_felled": 11948278580.96249,
-		"quarter": 50,
+		"base_earned": 112370599103226.61,
+		"base_felled": 15960438220.01436,
+		"prev_felled": 4420244437.929361,
+		"quarter": 46,
 		"rate_level": 0
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 533.147509409963,
+	"resistance_next_s": 952.949434379203,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 9,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 452512
+		"tick": 419655
 	},
 	"staff": {},
 	"terrain_edits": [],
 	"tool_level": 10,
-	"total_earned": 373188033479476.06,
+	"total_earned": 202767210657519.0,
 	"upgrades": [
 		"belt_mk2",
 		"belt_mk3",
@@ -7183,6 +8256,7 @@
 		"diesel_1",
 		"dispatch_1",
 		"dispatch_2",
+		"dispatch_3",
 		"fake_solar",
 		"foundations",
 		"harbor",
@@ -7218,7 +8292,6 @@
 		"p7_m3",
 		"p8_m1",
 		"p8_m2",
-		"p9_m1",
 		"power_node",
 		"pyrogas",
 		"pyrolysis",

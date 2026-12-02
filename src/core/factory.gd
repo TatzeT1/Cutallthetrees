@@ -40,9 +40,17 @@ static func f3(defs: Defs) -> bool:
 
 
 ## Rohholzpreis je Baum auf Stufe [param level] mit Fremdvergabe (Konzept 1.2, F3): `P_0 + Σ ΔP_k ·
-## o_k`, ohne Preis-Multiplikatoren (= [method price_without_factory]).
+## o_k` mit der Tabelle `factory3.settings.outsourcing`, ohne Preis-Multiplikatoren.
 static func price_raw(defs: Defs, level: int) -> float:
-	return price_without_factory(defs, level)
+	var out: PackedFloat64Array = defs.factory3.outsourcing
+	if out.is_empty():
+		return price_without_factory(defs, level)
+	var lv: int = clampi(level, 0, defs.refinements.size() - 1)
+	var p: float = defs.refinements[0].price_per_tree
+	for k: int in range(1, lv + 1):
+		var dp: float = defs.refinements[k].price_per_tree - defs.refinements[k - 1].price_per_tree
+		p += dp * (out[k] if k < out.size() else 0.0)
+	return p
 
 
 ## Rahmen des Fluss-Rechners für den aktuellen Ausbaustand.

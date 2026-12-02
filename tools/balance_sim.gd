@@ -12,8 +12,7 @@ extends SceneTree
 ##                         „normal“ mit Varianten, „nur Charakter“, „nur Automatik“; b = aktiv,
 ##                         idle, ungeschickt, werkmuffel mit Seed-Streuung)
 ##         [--no-sweep]  (ohne Seed-Streuung, schneller)
-##         [--legacy]  (alter Werkspfad F2 statt der Fabrik F3; F3 ist der Standard, ihre Asserts
-##                      sind bis zur Eichung Warnungen)
+##         [--legacy]  (alter Werkspfad F2 statt der Fabrik F3; F3 ist der Standard und geeicht)
 ##         [--balance=PFAD]  (andere balance.json, z. B. für Parameter-Studien)
 
 const GROUP_A: PackedStringArray = [
@@ -47,7 +46,7 @@ func _init() -> void:
 		names = [args["profile"]]
 		tag = "_" + args["profile"]
 	var c: BalanceChecks = BalanceChecks.new(defs)
-	c.f3_soft = Factory.f3(defs)
+	c.f3 = Factory.f3(defs)
 	if tag == "" or tag == "_a":
 		c.check_static()
 	var results: Dictionary[String, BalanceRunner.Result] = {}
