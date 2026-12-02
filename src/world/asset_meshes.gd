@@ -21,11 +21,18 @@ extends RefCounted
 ## Wind (M3 Teil C): Die Krone wiegt sich mit der Höhe² (Fuß fest), Phase je Instanz aus
 ## der Weltposition, dazu ein feines Flattern. [code]sway[/code] = Auslenkung (m) an der
 ## Spitze bei Instanzgröße 1, [code]sway_height[/code] = normierte Modellhöhe. 0 = still
-## (Stümpfe, Stämme, Baumgruppen-Kacheln).
+## (Stümpfe, Stämme, Baumgruppen-Kacheln). sway < 0 (Faultier, [code]hang[/code], M5.13): Körper
+## unter dem Ast schaukelt sehr langsam als Pendel (Amplitude −sway m am Fuß, Periode ≈ 14 s).
 const WIND_CODE: String = """
 uniform float sway = 0.0;
 uniform float sway_height = 12.0;
 vec3 wind_offset(vec3 v, mat4 model) {
+	if (sway < 0.0) {
+		float top = 0.83 * sway_height;
+		float k = clamp((top - v.y) / top, 0.0, 1.0) * -sway;
+		float hp = dot(model[3].xz, vec2(0.21, 0.17));
+		return vec3(sin(TIME * 0.45 + hp), 0.004 * sin(TIME * 1.1 + hp), 0.4 * cos(TIME * 0.31 + hp)) * k;
+	}
 	if (sway <= 0.0) {
 		return vec3(0.0);
 	}
@@ -874,6 +881,7 @@ static func _baked(
 			for uv: Vector2 in uvs:
 				var c: Color = sample_palette(tex_img, uv) * col
 				c.a = 1.0 if by_palette and is_leaf_color(c) else col.a
+				c = Color(c.r * r.shade, c.g * r.shade, c.b * r.shade, c.a)
 				colors.append(_demossed(c, r))
 		else:
 			for _i: int in pv.size():
@@ -892,7 +900,8 @@ static func _baked(
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	mesh.surface_set_material(0, baked_material(r.sway, r.height_m, wave, tint_ref))
+	var sway: float = -r.hang if r.hang > 0.0 else r.sway
+	mesh.surface_set_material(0, baked_material(sway, r.height_m, wave, tint_ref))
 	return mesh
 
 

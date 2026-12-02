@@ -243,9 +243,7 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 			"res://assets/vendor/polypizza/helicopter_PolyByGoogle_CC-BY.glb",
 			"res://assets/vendor/kenney_nature/tree_fat.glb",
 			"res://assets/vendor/quaternius_nature/CommonTree_5.gltf",
-			# Paket W2: ungenutzte Teile des Dschungel-Kits.
-			"res://assets/models/nature/log_bridge.glb",
-			"res://assets/models/nature/sloth_hanging.glb",
+			# Paket W2: ungenutzte Teile des Dschungel-Kits (Bögen bis Faultier sind seit M5.13 genutzt).
 			"res://assets/models/nature/liana_curtain_4.glb",
 		]:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])

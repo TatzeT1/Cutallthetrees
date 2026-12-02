@@ -426,7 +426,7 @@ func _update_body_lists() -> void:
 	_body_frame = frame
 	_body_key = key
 	_body_walls = fleet_view.walls(self, false)
-	_body_floors = PackedFloat32Array()
+	_body_floors = NatureSpots.floors(renderer.jungle_props().data, origin.x, origin.z)
 	fleet_view.player_lists(_body_walls, _body_floors)
 	# Händlerstand, Werk und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
 	_body_walls.append_array(_walls_cache.slice(_walls_own * WallBoxes.STRIDE))

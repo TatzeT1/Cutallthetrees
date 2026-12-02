@@ -64,6 +64,9 @@ func test_keeps_roads_sites_and_water_free() -> void:
 func test_big_props_keep_apart_and_sit_on_the_ground() -> void:
 	var big: Array[JungleProps.Prop] = []
 	for p: JungleProps.Prop in jp.props:
+		# Lichtungen der Felsbögen und Brücken (ohne Modell) überlappen absichtlich.
+		if p.model in ["arch_gap", "bridge_clear"]:
+			continue
 		if p.block >= JungleProps.BIG_BLOCK:
 			for o: JungleProps.Prop in big:
 				var d: float = Vector2(p.x - o.x, p.z - o.z).length()
@@ -113,7 +116,16 @@ func test_near_returns_colliders() -> void:
 func test_forest_props_are_giants_lianas_bamboo_moss() -> void:
 	for p: JungleProps.Prop in jp.props:
 		var forest: bool = (
-			p.model in ["kapok_giant", "liana_curtain_14", "bamboo_group", "moss_cushion"]
+			p.model
+			in [
+				"kapok_giant",
+				"liana_curtain_14",
+				"bamboo_group",
+				"moss_cushion",
+				"strangler_fig",
+				"mangrove_roots",
+				"sloth_hanging"
+			]
 		)
 		assert_eq(p.forest, forest, "%s Wald-Deko" % p.model)
 
