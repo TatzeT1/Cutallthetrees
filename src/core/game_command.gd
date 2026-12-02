@@ -81,6 +81,19 @@ const CONSUME: String = "consume"
 const GYM: String = "gym"
 ## Mobilen Verkaufsstand aufstellen (M5.10 B3, [ShopAccess]): x, z in Weltmetern.
 const PLACE_STAND: String = "place_stand"
+## Endlos (FORTSCHRITT 7.6): nach dem Abspann „Weiterwirtschaften“ und Endlos-Upgrade kaufen.
+const CONTINUE: String = "continue_endless"
+const ENDLESS_UPGRADE: String = "endless_upgrade"
+## Große Karte (M6 Teil 4, [MapMarkers]): eigene Markierung setzen (Art, x, z in Weltmetern)
+## bzw. löschen (ID).
+const MAP_MARK: String = "map_mark"
+const MAP_UNMARK: String = "map_unmark"
+## Personal (M6 Teil 3, [StaffCommands]): Rolle des Werks anheuern (kind, n), Köpfe einer Art
+## einer Aufgabe zuweisen (kind, n, task, dazu cx0 … cz1 für eine Zone im 2-m-Raster bzw.
+## target = Teil-ID) und einen Einsatz beenden (id).
+const STAFF_HIRE: String = "staff_hire"
+const STAFF_ASSIGN: String = "staff_assign"
+const STAFF_UNASSIGN: String = "staff_unassign"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -117,6 +130,13 @@ const TYPES: PackedStringArray = [
 	CONSUME,
 	GYM,
 	PLACE_STAND,
+	CONTINUE,
+	ENDLESS_UPGRADE,
+	MAP_MARK,
+	MAP_UNMARK,
+	STAFF_HIRE,
+	STAFF_ASSIGN,
+	STAFF_UNASSIGN,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -156,7 +176,7 @@ static func strike(gx: int, gz: int, tool: String = "") -> Dictionary:
 	return make(STRIKE, {"gx": gx, "gz": gz, "tool": tool})
 
 
-## Werkzeug-Klick ohne Baum (Nanobot-Finale, Simulator).
+## Werkzeug-Klick ohne Baum (Kettenzug-Finale, Simulator).
 static func click() -> Dictionary:
 	return make(CLICK)
 
@@ -454,6 +474,44 @@ static func gym(device: String, on: bool = true) -> Dictionary:
 	return make(GYM, {"device": device, "on": on})
 
 
+## Nach dem Abspann weiterwirtschaften (Endlos).
+static func continue_endless() -> Dictionary:
+	return make(CONTINUE)
+
+
+## Nächste Endlos-Upgrade-Stufe kaufen.
+static func endless_upgrade() -> Dictionary:
+	return make(ENDLESS_UPGRADE)
+
+
+## Eigene Markierung der Art [param kind] ([constant MapMarkers.KINDS]) bei ([param x], [param z]).
+static func map_mark(kind: String, x: float, z: float) -> Dictionary:
+	return make(MAP_MARK, {"kind": kind, "x": x, "z": z})
+
+
+## Eigene Markierung mit der ID [param id] löschen.
+static func map_unmark(id: int) -> Dictionary:
+	return make(MAP_UNMARK, {"id": id})
+
+
+## Personal: [param n] Köpfe der Rolle [param kind] anheuern.
+static func staff_hire(kind: String, n: int = 1) -> Dictionary:
+	return make(STAFF_HIRE, {"kind": kind, "n": n})
+
+
+## Personal: [param n] Köpfe der Art [param kind] der Aufgabe [param task] zuweisen; [param where]
+## ergänzt das Ziel (`cx0`, `cz0`, `cx1`, `cz1` bzw. `target`, leer beim Konzern).
+static func staff_assign(kind: String, n: int, task: String, where: Dictionary = {}) -> Dictionary:
+	var args: Dictionary = {"kind": kind, "n": n, "task": task}
+	args.merge(where)
+	return make(STAFF_ASSIGN, args)
+
+
+## Personal: Einsatz [param id] beenden.
+static func staff_unassign(id: int) -> Dictionary:
+	return make(STAFF_UNASSIGN, {"id": id})
+
+
 ## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).
 static func arg_bool(cmd: Dictionary, key: String) -> bool:
 	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, false)
@@ -538,6 +596,24 @@ static func check(cmd: Variant) -> String:
 			for k: String in ["x", "z"]:
 				if not _is_coord(args.get(k)):
 					return "bad_coord"
+		MAP_MARK:
+			if typeof(args.get("kind")) != TYPE_STRING:
+				return "bad_kind"
+			for k: String in ["x", "z"]:
+				if not _is_coord(args.get(k)):
+					return "bad_coord"
+		MAP_UNMARK, STAFF_UNASSIGN:
+			if not _is_count(args.get("id")):
+				return "bad_count"
+		STAFF_HIRE, STAFF_ASSIGN:
+			if typeof(args.get("kind")) != TYPE_STRING:
+				return "bad_kind"
+			if not _is_count(args.get("n")):
+				return "bad_count"
+			if t == STAFF_ASSIGN:
+				for k: String in ["cx0", "cz0", "cx1", "cz1"]:
+					if args.has(k) and not _is_cell(args[k]):
+						return "bad_cell"
 	if FACTORY_TYPES.has(t as String):
 		for k: Variant in args:
 			var v: Variant = args[k]

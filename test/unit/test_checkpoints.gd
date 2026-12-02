@@ -1,6 +1,6 @@
 extends GutTest
 ## Eingecheckte Checkpoint-Spielstände P3, P5 und P10 (M2 Teil D, seit M4 auch der Beginn des
-## Nanobot-Finales; data/checkpoints/): laden,
+## Kettenzug-Finales; data/checkpoints/): laden,
 ## passen zur Stufe, lassen sich weiterspielen und stimmen mit dem Simulator überein
 ## (sonst tools/make_checkpoints.gd ausführen).
 
@@ -67,8 +67,9 @@ func test_finale_checkpoint_plays_to_the_end() -> void:
 	assert_gte(st.finale_start_s, 0.0)
 	var bot: PlaythroughBot = PlaythroughBot.new(s)
 	bot.strategy = PlaythroughBot.Strategy.GREEDY
-	bot.max_time_s = st.play_time_s + 600.0
-	assert_true(bot.play_until_finished(), "Finale endet in höchstens 10 min")
+	# Nach dem Urwald-Ende liefert nur noch die Plantage (FORTSCHRITT 7.5): Endspurt bis 3 h.
+	bot.max_time_s = st.play_time_s + 3.0 * 3600.0
+	assert_true(bot.play_until_finished(), "Finale samt Plantagen-Endspurt endet in höchstens 3 h")
 	assert_gt(bot.overclock_clicks, 0, "der Bot übertaktet")
 
 

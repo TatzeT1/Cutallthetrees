@@ -46,6 +46,13 @@ var mean_volume: float = 1.0
 var plantation_class: int = 0
 ## Konzessions-Erweiterungen (vorbereitet, Konzept 0d.5).
 var expansions: int = 0
+## Plantagen-Kreislauf (`docs/FORTSCHRITT.md` 7.5): Das Ziel liegt bei [member goal_mult] mal den
+## Weltbäumen des Urwalds; die Differenz müssen Plantagenernten liefern. 1 = nur Urwald.
+var goal_mult: float = 1.0
+## Weltbaum-Äquivalente der Plantagenernte (Spielstand `plant_world`); [method world_felled]
+## zieht sie vom Gesamtstand ab (Rang der Urwald-Front). Der Aufrufer setzt es vor jeder
+## Rechnung ([method Economy.concession]).
+var offset: float = 0.0
 
 
 ## [param w] = Abschnitt "world", [param p_target] = Ziel der Statistik, [param start_trees] =
@@ -54,9 +61,11 @@ func _init(
 	w: DefsWorld.WorldDef = null,
 	p_target: float = 3.9e11,
 	start_trees: float = -1.0,
-	p_expansions: int = 0
+	p_expansions: int = 0,
+	p_goal_mult: float = 1.0
 ) -> void:
 	world = w if w != null else DefsWorld.default_world()
+	goal_mult = maxf(p_goal_mult, 1.0)
 	target = maxf(p_target, 1.0)
 	var start: float = start_trees if start_trees >= 0.0 else default_start_trees()
 	expansions = maxi(p_expansions, 0)
@@ -77,7 +86,7 @@ func _init(
 
 ## Konzession aus den Spieldaten.
 static func from_defs(defs: Defs, p_expansions: int = 0) -> Concession:
-	return Concession.new(defs.world, defs.target_trees, -1.0, p_expansions)
+	return Concession.new(defs.world, defs.target_trees, -1.0, p_expansions, defs.world.goal_mult)
 
 
 ## Bäume der Start-Lichtung (wie [member ForestCells.start_trees]).
@@ -96,8 +105,14 @@ func pattern_target() -> float:
 	return world_trees(world, expansions)
 
 
-## Weltbäume aller Rotationen zusammen (C am Spielende).
+## Weltbäume aller Rotationen zusammen (C am Spielende, einschließlich der Plantagenernte, die
+## das Ziel [member goal_mult] mal größer macht als den Urwald).
 func total_world() -> float:
+	return pass_trees * rotations * goal_mult
+
+
+## Weltbäume des Urwalds allein (Rang, bei dem keiner mehr steht).
+func urwald_world() -> float:
 	return pass_trees * rotations
 
 
@@ -122,28 +137,68 @@ func _solve_knee() -> void:
 # --- Statistik <-> Welt ---------------------------------------------------------------------
 
 
-## Kumuliert gefällte Weltbäume (Ä) zu [param felled] Statistik-Bäumen.
-func world_felled(felled: float) -> float:
+## Gesamtstand C = Urwald + Plantagenernte (Ä) zu [param felled] Statistik-Bäumen, ohne Kappung
+## beim Ziel (Endlos läuft darüber hinaus weiter).
+func raw_world(felled: float) -> float:
 	var f: float = felled if felled > 0.0 and is_finite(felled) else 0.0
 	if knee <= 0.0:
-		return minf(f * linear, total_world())
-	if f >= target:
-		return total_world()
+		return f * linear
 	if f <= knee:
 		return f
-	return minf(knee * (1.0 + log(f / knee)), total_world())
+	return knee * (1.0 + log(f / knee))
 
 
-## Umkehrung: Statistik-Bäume, bei denen die Welt [param c] erreicht.
-func stat_felled(c: float) -> float:
-	var w: float = clampf(c, 0.0, total_world())
+## Umkehrung von [method raw_world] ohne Kappung: Statistik-Bäume bei Gesamtstand [param c].
+func raw_stat(c: float) -> float:
+	var w: float = maxf(c, 0.0)
 	if knee <= 0.0:
 		return w / linear
 	if w <= knee:
 		return w
-	if w >= total_world():
-		return target
-	return minf(knee * exp(w / knee - 1.0), target)
+	return knee * exp(w / knee - 1.0)
+
+
+## Statistik-Bäume nach [param dc] Weltbaum-Äquivalenten Plantagenernte auf [param felled]
+## (geschlossene Form, auch jenseits des Ziels: F wächst um den Faktor exp(dc / A)).
+func advance_stat(felled: float, dc: float) -> float:
+	if not dc > 0.0:
+		return felled
+	return raw_stat(raw_world(felled) + dc)
+
+
+## Statistik-Bäume, bei denen der Urwald erschöpft ist (Front am Urwald-Ende) bei der
+## Plantagenernte [member offset]; die Crews fällen darüber hinaus nichts mehr.
+func urwald_cap() -> float:
+	return raw_stat(urwald_world() + offset) if goal_mult > 1.0 else target
+
+
+## Rang der Rodungsfront (Ä, Urwald) zu [param felled] Statistik-Bäumen: Gesamtstand abzüglich der
+## Plantagenernte ([member offset]), nie über dem Urwald.
+func world_felled(felled: float) -> float:
+	var f: float = felled if felled > 0.0 and is_finite(felled) else 0.0
+	if goal_mult <= 1.0 and offset <= 0.0:
+		if knee <= 0.0:
+			return minf(f * linear, total_world())
+		if f >= target:
+			return total_world()
+		if f <= knee:
+			return f
+		return minf(knee * (1.0 + log(f / knee)), total_world())
+	return clampf(raw_world(f) - offset, 0.0, urwald_world())
+
+
+## Umkehrung: Statistik-Bäume, bei denen die Front den Rang [param c] erreicht.
+func stat_felled(c: float) -> float:
+	var w: float = clampf(c, 0.0, urwald_world())
+	if goal_mult <= 1.0 and offset <= 0.0:
+		if knee <= 0.0:
+			return w / linear
+		if w <= knee:
+			return w
+		if w >= total_world():
+			return target
+		return minf(knee * exp(w / knee - 1.0), target)
+	return minf(raw_stat(w + offset), target)
 
 
 ## Konzernstatistik-Faktor: Statistik-Bäume je Weltbaum (dF/dC) bei [param felled].

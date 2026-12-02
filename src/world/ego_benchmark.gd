@@ -15,7 +15,7 @@ extends Node
 
 const DEFAULT_OUT: String = "user://benchmark"
 ## Bestand je Produzent P1–P9 im Benchmark: genug, damit jede Statisten-Art ihre
-## Höchstzahl erreicht (P10 bleibt aus, sonst begänne das Nanobot-Finale).
+## Höchstzahl erreicht (P10 bleibt aus, sonst begänne das Kettenzug-Finale).
 const EXTRAS_STOCK: int = 1000
 const EXTRAS_PRODUCERS: int = 9
 ## Bildzeit (ms), ab der ein Ruckler protokolliert wird, und Höchstzahl je Szenario.

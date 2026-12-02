@@ -16,6 +16,8 @@ const TYPES: PackedStringArray = [
 	Defs.EFFECT_TRADER_MULT,
 	Defs.EFFECT_GARDENER_ACCESS,
 	Defs.EFFECT_HAULER_ACCESS,
+	Defs.EFFECT_SOIL_WEAR_MULT,
+	Defs.EFFECT_SOIL_RECOVERY,
 ]
 ## Schalter ohne Zahl (Wert 1).
 const SWITCHES: PackedStringArray = [
@@ -45,6 +47,10 @@ var trader_mult: float = 1.0
 var gardener_access: bool = false
 ## Träger dürfen angeheuert werden (Knoten `log_pickup`, „Träger anheuern“).
 var hauler_access: bool = false
+## Bodenermüdung: Faktor auf den Verschleiß je Ernte (Dünger, kleiner als 1 = weniger) und
+## Wiederherstellung der Bodenqualität in Prozentpunkten je Minute (Bodensanierung).
+var soil_wear_mult: float = 1.0
+var soil_recovery: float = 0.0
 
 
 ## Nimmt [param fx] auf; false, wenn der Typ nicht zu diesem Objekt gehört.
@@ -70,6 +76,10 @@ func add_effect(fx: Defs.EffectDef) -> bool:
 			gardener_access = true
 		Defs.EFFECT_HAULER_ACCESS:
 			hauler_access = true
+		Defs.EFFECT_SOIL_WEAR_MULT:
+			soil_wear_mult *= fx.value
+		Defs.EFFECT_SOIL_RECOVERY:
+			soil_recovery += fx.value
 		_:
 			return false
 	return true

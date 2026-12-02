@@ -59,19 +59,18 @@ func _init(p_pattern: ClearingPattern = null, p_terrain: Terrain = null) -> void
 
 
 ## Profil für die Crew-Art [param kind]: Menschen gehen auch über Böschungen, Maschinen
-## brauchen Platz und flachen, trockenen Boden; Drohnen fliegen (alles frei).
+## brauchen Platz und flachen, trockenen Boden; Kettenpaare noch mehr.
 static func profile_for(kind: CrewPlan.Kind) -> Profile:
 	match kind:
 		CrewPlan.Kind.BULLDOZER:
 			return Profile.make(2.2, 26.0, 0.1, 0.6)
 		CrewPlan.Kind.HARVESTER:
 			return Profile.make(2.4, 24.0, 0.1, 1.0)
-		CrewPlan.Kind.TRUCK, CrewPlan.Kind.CONVOY:
+		CrewPlan.Kind.TRUCK:
 			return Profile.make(1.2, 22.0, 0.05, 1.2)
-		CrewPlan.Kind.MECH:
-			return Profile.make(1.6, 34.0, 0.6)
-		CrewPlan.Kind.DRONE:
-			return Profile.make(0.0, 90.0, INF)
+		CrewPlan.Kind.CHAIN:
+			# Ein Paar: zwei Bulldozer samt Kette (Breite ≈ 14 m).
+			return Profile.make(7.5, 22.0, 0.1, 0.6)
 	return Profile.make(0.35, 34.0, 0.25)
 
 

@@ -7,6 +7,9 @@ Satirisches 3D-Incremental-Game in Godot: Rode den Amazonas (390 Mrd. Bäume).
 - Pro Session genau einen Meilenstein (oder den Teil, den der Prompt nennt) umsetzen. Nichts aus späteren Meilensteinen vorziehen.
 - Vor jedem Commit muss `scripts/verify.sh` grün sein (ab M0). Fehlgeschlagene Schritte ehrlich melden.
 - Am Ende: Branch pushen, PR mit Abnahme-Checkliste des Meilensteins und Playtest-Fragen für den User.
+- Zwischen-Branches von Agenten dürfen nach grünem lokalem Lauf gepusht werden (nie Force), damit die
+  CI den vollen Lauf übernimmt; lokal nur die eigenen Screenshot-Zustände rendern (User-Wunsch 2026-12-02).
+  Ablauf für Merge, Prüfung, exe und PR: Skill `integrieren`.
 - Weichst du vom Plan ab, trag die Abweichung samt Begründung in `docs/PLAN.md` ein (Abschnitt „Änderungslog“).
 
 ## Technik-Konventionen

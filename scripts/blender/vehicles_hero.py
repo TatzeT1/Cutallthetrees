@@ -2,7 +2,7 @@
 
 Beim Einsteigen sieht die Third-Person-Kamera die Fahrzeuge gross, schraeg von hinten oben (~35 Grad).
 Dieses Skript baut die zehn eigenen Fahrzeuge mit den BESTEHENDEN Generatoren (vehicles.py, machines.py,
-aircraft.py, spacecraft.py; IDs, Masse, Ursprung, Bones, Empties und Actions bleiben gleich) und ergaenzt:
+aircraft.py; IDs, Masse, Ursprung, Bones, Empties und Actions bleiben gleich) und ergaenzt:
   - Details fuer Sicht von oben/hinten: Rueckleuchten mit Gehaeuse, Auspuff, Schmutzfaenger, Dachtraeger,
     Rundumleuchte (Empty "beacon"), Spanngurte auf Ladeflaechen, Antennen, Wartungsklappen ...
   - Fahrer-Silhouette (Empty "driver_seat") und sichtbares Lenkrad/Steuer durch die Scheibe
@@ -15,7 +15,7 @@ Neue Actions keyen nur ihre eigenen Bones (lassen sich zu Drive/Idle dazuspielen
 
 Aufruf (aus dem Repo-Wurzelverzeichnis, nur headless):
     blender -b --factory-startup -P scripts/blender/vehicles_hero.py -- [nopreview] [pickup harvester ...]
-Ausgabe: assets/models/{vehicles,aircraft,spacecraft}_hero/<id>_hero.glb + <id>_hero_far.glb + manifest.json,
+Ausgabe: assets/models/{vehicles,aircraft}_hero/<id>_hero.glb + <id>_hero_far.glb + manifest.json,
          docs/art/preview_vehicles_hero.png
 Konventionen wie die Basis-Generatoren: Blender Z-up, Front +Y (Godot -Z), Meter, Ursprung am Boden.
 """
@@ -41,7 +41,6 @@ import kahl_lowpoly as K  # noqa: E402
 importlib.reload(KK)
 import aircraft as A  # noqa: E402
 import machines as M  # noqa: E402
-import spacecraft as SC  # noqa: E402
 import vehicles as V  # noqa: E402
 
 K = KK.K
@@ -1099,81 +1098,6 @@ def hero_cargo_jet():
                 notes={'driver': 'zwei Piloten mit Steuerhoernern (driver_seat links, copilot_seat rechts)'})
 
 
-# ------------------------------------------------------------------ 9) Raumgleiter
-
-def hero_space_glider():
-    P = KIT
-    arm, parts, _a, _p = SC.build_glider()
-    body = bpy.data.objects['glider_body']
-    tree = body_tree([body])
-    hip = Vector((0, 3.95, 2.98))
-    mb = K.MB()
-    stick = Vector((0.22, 4.4, 3.3))
-    box(mb, P, (0, 5.0, 3.25), (1.0, 0.2, 0.3), 'navy', 1)
-    box(mb, P, (0.22, 4.4, 3.08), (0.16, 0.2, 0.2), 'navy', 2)
-    cyl(mb, P, (0.22, 4.4, 3.15), stick, 0.02, 4, 'grey', 1, cap=False)
-    # Ruecken/Fluegel oben: Rundumleuchte, Wartungsklappe, Hitzekacheln, RCS-Duesen, Antenne
-    zb = top_z(tree, 0, -3.5)
-    bpos = beacon(mb, P, (0, -3.5, zb - 0.01), r=0.12, h=0.16, col='red')
-    box(mb, P, (0, -0.6, top_z(tree, 0, -0.6) + 0.005), (0.8, 1.4, 0.03), 'grey', 2)
-    for s in (-1, 1):
-        for (x, y) in ((3.6, -5.0), (5.2, -5.6), (3.0, -2.2)):
-            xx = s * x
-            box(mb, P, (xx, y, top_z(tree, xx, y) + 0.006), (1.2, 1.4, 0.015), 'navy', 2)
-        for y in (6.8, 7.4):
-            box(mb, P, (s * 1.45, y, 2.2), (0.12, 0.25, 0.18), 'navy', 1)
-    box(mb, P, (0, -6.6, top_z(tree, 0, -6.6) + 0.2), (0.03, 0.3, 0.4), 'navy', 2)
-    add_part(P, mb, 'hero_detail', arm, 'root', parts)
-    dm = K.MB()
-    driver(dm, P, hip, 1.0, [hip + Vector((-0.2, 0.32, 0.18)), stick + Z * 0.02], vest='cream', astro=True)
-    add_part(P, dm, 'driver', arm, 'root', parts)
-    emp = [KK.empty('beacon', bpos, arm, 'root'), KK.empty('driver_seat', hip, arm, 'root'),
-           KK.empty('exhaust_l', (SC.G_ENG[0][0], SC.G_NOZ_Y - 0.05, SC.G_ENG[0][1]), arm, 'root'),
-           KK.empty('exhaust_r', (SC.G_ENG[1][0], SC.G_NOZ_Y - 0.05, SC.G_ENG[1][1]), arm, 'root')]
-    return dict(arm=arm, parts=parts, empties=emp, acts=[], P=P, prev=('GearDown', 1),
-                notes={'driver': 'Pilot im Raumanzug mit Sidestick'})
-
-
-# ------------------------------------------------------------------ 10) Orbitalfaehre
-
-def hero_orbital_shuttle():
-    P = KIT
-    arm, parts, _a, _p = SC.build_shuttle()
-    sh = bpy.data.objects['shuttle']
-    tree = body_tree([sh])
-    SB = SC.SB
-    mb = K.MB()
-    ball(mb, P, (0, 9.2, SB + 3.72), 1.3, 'glass', sub=1, sz=0.42)  # groessere Kanzel
-    hips = [Vector((-0.45, 9.25, SB + 3.28)), Vector((0.45, 9.25, SB + 3.28))]
-    box(mb, P, (0, 9.95, SB + 3.7), (1.4, 0.2, 0.22), 'navy', 1)
-    sticks = []
-    for hp in hips:
-        st = hp + Vector((0.18, 0.4, 0.3))
-        cyl(mb, P, st - Z * 0.2, st, 0.02, 4, 'grey', 1, cap=False)
-        sticks.append(st)
-    zb = top_z(tree, 0, 7.2)
-    bpos = beacon(mb, P, (0, 7.2, zb - 0.02), r=0.16, h=0.2, col='red')
-    for s in (-1, 1):
-        for y in (10.6, 11.0):
-            box(mb, P, (s * 0.95, y, SB + 2.7), (0.2, 0.22, 0.16), 'navy', 1)
-        box(mb, P, (s * 5.0, -6.0, top_z(tree, s * 5.0, -6.0) + 0.006), (2.4, 3.0, 0.015), 'grey', 4)
-    for y, h in ((8.2, 0.35), (-8.0, 0.45)):
-        box(mb, P, (0.6, y, top_z(tree, 0.6, y) + h / 2 - 0.05), (0.04, 0.3, h), 'navy', 2)
-    add_part(P, mb, 'hero_detail', arm, 'shuttle', parts)
-    dm = K.MB()
-    for hp, st in zip(hips, sticks):
-        driver(dm, P, hp, 1.0, [hp + Vector((-0.2, 0.32, 0.2)), st], vest='cream', astro=True, seat=False)
-    add_part(P, dm, 'driver', arm, 'shuttle', parts)
-    emp = [KK.empty('beacon', bpos, arm, 'shuttle'), KK.empty('driver_seat', hips[0], arm, 'shuttle'),
-           KK.empty('copilot_seat', hips[1], arm, 'shuttle'),
-           KK.empty('exhaust', (0, -12.65, SB + 3.1), arm, 'shuttle'),
-           KK.empty('exhaust_l', (-1.15, -12.65, SB + 1.45), arm, 'shuttle'),
-           KK.empty('exhaust_r', (1.15, -12.65, SB + 1.45), arm, 'shuttle')]
-    return dict(arm=arm, parts=parts, empties=emp, acts=[], P=P, prev=('BayOpen', 40),
-                notes={'driver': 'zwei Astronauten unter einer vergroesserten Glaskanzel (driver_seat links, copilot_seat rechts)',
-                       'station': 'Station und Sonnensegel wie im Basismodell (Spiel blendet sie fuer die Faehre aus)'})
-
-
 # ------------------------------------------------------------------ Liste
 
 HEROES = [
@@ -1186,8 +1110,6 @@ HEROES = [
     ('helicopter', 'aircraft_hero', hero_helicopter, AIR_BUDGET, 'assets/models/aircraft/helicopter.glb'),
     ('small_plane', 'aircraft_hero', hero_small_plane, AIR_BUDGET, 'assets/models/aircraft/small_plane.glb'),
     ('cargo_jet', 'aircraft_hero', hero_cargo_jet, AIR_BUDGET, 'assets/models/aircraft/cargo_jet.glb'),
-    ('space_glider', 'spacecraft_hero', hero_space_glider, AIR_BUDGET, 'assets/models/spacecraft/space_glider.glb'),
-    ('orbital_shuttle', 'spacecraft_hero', hero_orbital_shuttle, AIR_BUDGET, 'assets/models/spacecraft/orbital_shuttle.glb'),
 ]
 
 ACTION_DOC = {
@@ -1224,12 +1146,6 @@ def render_panels(vid, h, rep, far, extra=()):
     os.makedirs(TMP, exist_ok=True)
     arm = h['arm']
     mn, mx = Vector(rep['min_xyz']), Vector(rep['max_xyz'])
-    if vid == 'orbital_shuttle':  # nur Faehre zeigen (Station ausblenden wie im Spiel)
-        for n in ('station', 'solar_1', 'solar_2', 'solar_3', 'solar_4'):
-            o = bpy.data.objects.get(n)
-            if o:
-                o.hide_render = True
-        mn, mx = Vector((-9.0, -12.7, 7.0)), Vector((9.0, 12.4, 16.0))
     size = mx - mn
     ctr = (mn + mx) / 2
     el = math.radians(PREVIEW_ELEV)

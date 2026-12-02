@@ -96,7 +96,8 @@ static func make(name: String) -> BalanceRunner.Profile:
 			p.max_time_s = 60.0 * HOUR
 			p.rng_seed = 37
 		"nur_charakter":
-			# Kauft nie Belegschaft, Effizienz oder Forst-Crews; Gym 3 min alle 12 min.
+			# Kauft nie Belegschaft oder Effizienz (Forst-Personal schon: ohne Plantage endet der Urwald
+			# vor dem Ziel, FORTSCHRITT 7.5); Gym 3 min alle 12 min.
 			p.clicks_early = 5.0
 			p.clicks_late = 4.0
 			p.max_step_s = 60.0
@@ -144,5 +145,8 @@ static func _normal(p: BalanceRunner.Profile) -> void:
 	p.beer = true
 	p.session_s = 2.0 * HOUR
 	p.pause_s = 1.0 * HOUR
+	# Ein Werk der neuen Linie plant der Normalspieler in Ruhe: erst eine halbe Stunde nach der
+	# Veredelung steht der Ausbau (der Aktive baut sofort).
+	p.build_delay_s = 30.0 * MIN
 	p.max_time_s = 45.0 * HOUR
 	p.rng_seed = 7

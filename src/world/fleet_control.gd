@@ -31,6 +31,7 @@ const BLADE_MIN_SPEED: float = 1.0
 const AREA_SEARCH: float = VehicleAim.AREA_SEARCH
 ## Hängesäge: Kreis unter dem Hubschrauber (m).
 const SAW_CIRCLE: float = VehicleAim.SAW_CIRCLE
+const HOOK_CIRCLE: float = VehicleAim.HOOK_CIRCLE
 ## Abwurf/Laser: so weit (m) wird der Strahl gegen das Gelände geprüft, darüber gegen die
 ## gekrümmte Bodenfläche ([method ForestRenderer.ground_hit_distance]).
 const TERRAIN_AIM_RANGE: float = 4000.0
@@ -461,11 +462,16 @@ func _use_tool_on(vm: VehicleMotion, from: Vector3, dir: Vector3) -> bool:
 		):
 			return world.strike_empty()
 		return world.strike_tree(pick.tree, vm.pos, pick.point, ToolSwing.Kind.HARVESTER)
-	if v.tool == "hanging_saw":
+	if v.tool == "hanging_saw" or v.tool == "hook":
 		if vm.height_agl() > v.tool_reach:
-			notice.emit("HINT_SAW_TOO_HIGH", "")
+			notice.emit(
+				"HINT_SAW_TOO_HIGH" if v.tool == "hanging_saw" else "HINT_HOOK_TOO_HIGH", ""
+			)
 			return false
-		return _strike_area(world.origin.world_x(vm.pos), world.origin.world_z(vm.pos), SAW_CIRCLE)
+		if v.tool == "hook":
+			world.rig.swing_vehicle_tool()
+		var circle: float = SAW_CIRCLE if v.tool == "hanging_saw" else HOOK_CIRCLE
+		return _strike_area(world.origin.world_x(vm.pos), world.origin.world_z(vm.pos), circle)
 	world.rig.swing_tool()
 	var at: Vector3 = aim_ground(vm, from, dir)
 	if not VehicleAim.in_reach(v.tool, v.tool_reach, vm.pos, vm.height_agl(), at):
@@ -587,7 +593,7 @@ func update_marker() -> void:
 				hit = Vector3(pick.point.x, vm.surface_at(pick.point.x, pick.point.z), pick.point.z)
 			else:
 				hit = aim_ground(vm, from, dir)
-		elif vm.def.tool == "drop" or vm.def.tool == "laser":
+		elif vm.def.tool == "drop":
 			hit = aim_ground(vm, from, dir)
 		var cam_d: float = from.distance_to(hit) if not is_nan(hit.x) else 0.0
 		m = VehicleAim.marker(

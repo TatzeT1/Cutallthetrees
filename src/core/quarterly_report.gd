@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## Takt: Ein Quartal dauert [member Defs.QuarterlyDef.interval_s] Sekunden live gespielter
 ## Zeit ([member GameState.play_time_s], Offline-Zeit zählt nicht). [method poll] schließt ein
-## fälliges Quartal ab und liefert den Bericht. Im Finale (Nanobots gekauft) und nach dem
+## fälliges Quartal ab und liefert den Bericht. Im Finale (Kettenrodung gekauft) und nach dem
 ## Ende wird das Quartal still abgeschlossen: Dann gibt es Wichtigeres als Zahlen.
 ## Fallen mehrere Quartale auf einmal an (Debug-Vorspulen), gibt es einen Bericht für die
 ## ganze Spanne.

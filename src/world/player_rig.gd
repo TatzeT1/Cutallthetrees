@@ -29,7 +29,7 @@ const PITCH_MAX: float = 85.0
 const OBSTACLE_RADIUS: float = 2.6
 ## Fahrzeug-Werkzeuge, die per Tablet ausgelöst werden (Abwurf, Laser): Im Cockpit liegt dann
 ## das Tablet in der Hand.
-const TABLET_TOOLS: PackedStringArray = ["drop", "laser"]
+const TABLET_TOOLS: PackedStringArray = ["drop"]
 ## Kleinster Radius (m) der Sichtschneise der Verfolgerkamera durch die Bäume.
 const CHASE_CUT_MIN: float = 2.5
 

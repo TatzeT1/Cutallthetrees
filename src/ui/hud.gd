@@ -7,7 +7,8 @@ extends Control
 ## - oben rechts die Stamm-Leiste mit nächstem Wahrzeichen und Prozent-Gag,
 ## - das Fadenkreuz,
 ## - unten rechts der Baum-Knopf (Tab, Zahl der bezahlbaren Knoten, Q mit empfohlenem Kauf),
-##   daneben Klemmbrett (O) und Einstellungen (Esc).
+##   daneben Karte (M), Klemmbrett (O) und Einstellungen (Esc),
+## - darüber die Minimap ([Minimap], M6 Teil 4; ausblendbar in den Einstellungen).
 ## Bei Anlass: Tasten-Hinweis neben dem Fadenkreuz ([InteractPrompt], Playtest-Runde 2),
 ## Kontext-Hinweis unten Mitte, Maßstab ab 250 m. Ticker-Blase, Ereignis-Karten und
 ## Toasts sind eigene Knoten der Hauptszene. Alles Weitere steht im Klemmbrett (O).
@@ -16,18 +17,31 @@ extends Control
 ## Klick auf den Baum-Knopf, das Klemmbrett oder das Zahnrad (bei freier Maus).
 signal tree_pressed
 signal overview_pressed
+## Klick auf den Karten-Knopf (große Karte, Taste M; M6 Teil 4).
+signal map_pressed
+## Klick auf den Endlos-Knopf (nur im Endlos-Modus sichtbar).
+signal endless_pressed
 signal settings_pressed
 
 ## Baum-Knopf: Zahl und Empfehlung höchstens so oft neu rechnen (s).
 const TREE_REFRESH_S: float = 0.5
 const MARGIN: float = 14.0
+## Minimap unten rechts: Abstand zum Rand und Höhe der Knopfleiste darunter (M6 Teil 4).
+const MINIMAP_LIFT: float = 88.0
 
+var _endless_button: Button
+var _minimap: Minimap
 var _capital: HudBadge
 var _rate: HudBadge
 var _price: HudBadge
 ## Trage-Anzeige (M5.7 Teil 2): Stämme auf Trage/Pritsche und ihr Wert beim Händler.
 var _carry: PanelContainer
 var _carry_label: Label
+## Plantage-Zeile (FORTSCHRITT 7.5, [PlantationHud]) und Endlos-Titel; Neuberechnung höchstens
+## einmal je Sekunde.
+var _plant: PanelContainer
+var _plant_label: Label
+var _plant_left: float = 0.0
 var _compass: CompassBar
 var _stump: StumpBar
 var _crosshair: Crosshair
@@ -128,6 +142,7 @@ func _build() -> void:
 	top_left.add_child(_body)
 	add_child(_body.vignette)
 	move_child(_body.vignette, 0)
+	_build_plant(top_left)
 	_compass = CompassBar.new()
 	add_child(_compass)
 	_compass.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -157,6 +172,24 @@ func _build() -> void:
 	_scale_bar.add_theme_stylebox_override("panel", ToonTheme.card(ToonTheme.COLOR_PAPER, 14))
 	add_child(_scale_bar)
 	_build_tree_button()
+	_build_minimap()
+
+
+## Minimap (M6 Teil 4) unten rechts über der Knopfleiste; Inhalt liefert [MapUi].
+func _build_minimap() -> void:
+	_minimap = Minimap.new()
+	add_child(_minimap)
+	_minimap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_minimap.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_minimap.set_anchors_and_offsets_preset(
+		Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(MARGIN)
+	)
+	_minimap.offset_top -= MINIMAP_LIFT
+	_minimap.offset_bottom -= MINIMAP_LIFT
+
+
+func minimap() -> Minimap:
+	return _minimap
 
 
 ## Trage-Chip unter den Chips (Teil der Kapital-Plakette, kein weiteres Dauer-Element).
@@ -187,6 +220,53 @@ func _build_carry(parent: Control) -> void:
 	_carry_label = ToonTheme.label(17, ToonTheme.COLOR_INK, false, 700)
 	row.add_child(_carry_label)
 	_unique(_carry_label, "CarryValue")
+
+
+## Plantage-Zeile unter den Chips: nur sichtbar, solange die Plantage Bestand oder Personal hat.
+func _build_plant(parent: Control) -> void:
+	_plant = PanelContainer.new()
+	_plant.name = "PlantChip"
+	var style: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER, 14)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 2.0
+	style.content_margin_bottom = 3.0
+	_plant.add_theme_stylebox_override("panel", style)
+	_plant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plant.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_plant.visible = false
+	parent.add_child(_plant)
+	_plant_label = ToonTheme.label(15, ToonTheme.COLOR_INK, false, 700)
+	_plant.add_child(_plant_label)
+	_unique(_plant_label, "PlantValue")
+
+
+## Plantage- und Endlos-Zeile aus dem Spielstand (Text aus [PlantationHud]).
+func refresh_plant() -> void:
+	if _plant == null or not GameManager.is_running():
+		return
+	var session: GameSession = GameManager.session
+	var fmt: NumberFormat = GameManager.number_format
+	var f: DefsProgress.ForestryDef = session.sim.haul.forestry_def(
+		session.eco.modifiers(session.state)
+	)
+	var ln: PlantationHud.Line = PlantationHud.line(session.state, f, session.concession())
+	var parts: PackedStringArray = []
+	if ln.visible:
+		var soil: String = "%d %%" % roundi(ln.quality * 100.0)
+		match ln.key:
+			"HUD_PLANT_EMPTY":
+				parts.append(tr(ln.key))
+			"HUD_PLANT_RIPE":
+				parts.append(tr(ln.key) % [fmt.compact(float(ln.stock)), soil])
+			_:
+				parts.append(
+					tr(ln.key) % [fmt.compact(float(ln.stock)), fmt.duration(ln.ripe_in_s), soil]
+				)
+		if ln.warn:
+			parts.append(tr("HUD_PLANT_WARN"))
+	_plant.visible = not parts.is_empty()
+	_plant_label.text = " · ".join(parts)
 
 
 ## Trage-Anzeige aus dem Spielstand: „Trage 2/3 · Pritsche 5/20 · ≈ 120 $ beim Händler“.
@@ -247,6 +327,17 @@ func _build_tree_button() -> void:
 	_tree_button.add_child(row)
 	row.add_child(_icon_button("OverviewButton", SkillIcons.hud("overview_clipboard"), "O", 34.0))
 	(row.get_node("OverviewButton") as Button).pressed.connect(overview_pressed.emit)
+	var map_btn: Button = _icon_button(
+		"MapButton", ToonTheme.ui_texture("res://assets/icons/map.svg"), "M", 34.0
+	)
+	map_btn.pressed.connect(map_pressed.emit)
+	row.add_child(map_btn)
+	_endless_button = _icon_button(
+		"EndlessButton", ToonTheme.ui_texture("res://assets/icons/achievement.svg"), "L", 34.0
+	)
+	_endless_button.visible = false
+	_endless_button.pressed.connect(endless_pressed.emit)
+	row.add_child(_endless_button)
 	var tree_btn: Button = _icon_button("GrowthButton", SkillIcons.named("growth"), "Tab", 46.0)
 	tree_btn.pressed.connect(tree_pressed.emit)
 	_growth_btn = tree_btn
@@ -337,6 +428,7 @@ func refresh(instant: bool = false) -> void:
 	else:
 		_stump.landmark_label.text = tr("HUD_ALL_LANDMARKS")
 	_stump.percent_label.text = tr("HUD_FOREST_LEFT") % fmt.percent_remaining(st.felled, st.target)
+	_refresh_endless(session, fmt)
 	_stump.set_progress(v.log_fraction, next_trees, st.target)
 	if instant:
 		_tree_left = 0.0
@@ -373,6 +465,20 @@ func _apply_tree_lock(unlocked: bool) -> void:
 	_tree_seen_ready = true
 
 
+## Endlos-Modus: Der Zähler läuft über das Ziel hinaus (Anzahl und Vielfaches), darunter der
+## aktuelle Titel statt der Regenwald-Prozente; der Endlos-Knopf (L) erscheint.
+func _refresh_endless(session: GameSession, fmt: NumberFormat) -> void:
+	var on: bool = session.state.progress.endless
+	_endless_button.visible = on
+	if not on:
+		return
+	var st: GameState = session.state
+	var mult: float = snappedf(Endless.multiple(session.defs, st), 0.01)
+	_stump.landmark_label.text = tr("ENDLESS_HUD_COUNT") % [fmt.number(st.felled), fmt.number(mult)]
+	var title: String = Endless.title_key(session.defs, st)
+	_stump.percent_label.text = tr("ENDLESS_HUD_TITLE") % tr(title) if title != "" else ""
+
+
 func _refresh_tree_button(fmt: NumberFormat) -> void:
 	if _tree_left > 0.0:
 		return
@@ -399,6 +505,10 @@ func _refresh_tree_button(fmt: NumberFormat) -> void:
 func _process(delta: float) -> void:
 	if _tree_left > 0.0:
 		_tree_left -= delta
+	_plant_left -= delta
+	if _plant_left <= 0.0:
+		_plant_left = 1.0
+		refresh_plant()
 
 
 ## Kompass: Blickrichtung, Spieler und Ziele (Welt-x/z), Front-Entfernung, Fahrzeug-Icon.

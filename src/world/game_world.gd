@@ -14,7 +14,7 @@ extends Node3D
 ##   Klicken bis [constant MAX_CLICK_RATE]/s. Was ein Schlag fällt, entscheidet der Core
 ##   ([method GameSession.apply], [HandFelled]): genau der anvisierte Baum fällt, an der Front
 ##   entsprechend weniger.
-## - Nanobot-Finale: Linksklick übertaktet auch ohne Ziel (die Nanobots sind überall).
+## - Kettenzug-Finale: Linksklick übertaktet auch ohne Ziel (die Kettenrodung sind überall).
 ## - Fortschritt → Rodung (Muster minus von Hand gefällte Bäume), Fall-Animation der an der
 ##   Front gefallenen Bäume nahe der Kamera, Maschinen-Statisten, Stimmung, Umweltprüfer.
 ## - Fuhrpark (M5.5 Teil 3): [member fleet_view] zeigt abgestellte Fahrzeuge, Basislager und
@@ -76,8 +76,6 @@ const EXTRAS_CREW_COVERED: PackedStringArray = [
 	"timber_trucks",
 	"bulldozers",
 	"harvesters",
-	"drone_swarm",
-	"giant_mechs",
 ]
 ## Von Hand gefällte Bäume: so viele kippen sichtbar (die übrigen einer Kette verschwinden).
 const HAND_FALLS: int = 4
@@ -106,6 +104,8 @@ var extras: MachineExtrasView = null
 var fleet_view: FleetView = null
 var fleet: FleetControl = null
 var crews: CrewView = null
+## Finale: Bulldozer-Paare mit Ankerketten im Fächer ([ChainPullView]).
+var chain_pull: ChainPullView = null
 ## Handholz in der Welt (M5.7 Teil 2).
 var logs: HandLogView = null
 ## Das Werk in der Welt (M5.7 Teil 3).
@@ -206,6 +206,9 @@ func _ready() -> void:
 	add_child(crews)
 	crews.setup(origin, renderer.terrain, renderer.streamer, effects)
 	crews.wall_source = walls_near
+	chain_pull = ChainPullView.new()
+	add_child(chain_pull)
+	chain_pull.setup(origin, renderer.terrain, renderer.pattern, effects)
 	factory = FactoryView.new()
 	add_child(factory)
 	factory.build(GameManager.defs, origin, renderer.terrain)
@@ -278,8 +281,6 @@ func _sync_now(jump: bool) -> void:
 	_wave_prev = f_pattern if jumped else _wave_now
 	_wave_now = f_pattern
 	_wave_since = 0.0
-	var finale_on: bool = session.finale().active
-	renderer.streamer.wave_style = FallWave.Style.DUST if finale_on else FallWave.Style.TILT
 	var stage: int = ForestMapping.stage_for(session.state.felled, _thresholds)
 	shells.set_clear_radius(renderer.clear_radius)
 	_update_extras(session.state, stage)
@@ -585,7 +586,7 @@ func _resolve_cells(list: Variant) -> Array[ForestCells.TreeInfo]:
 	return out
 
 
-## Schlag ohne Baum: kein Ertrag (Konzept 3.1) – außer im Nanobot-Finale (Befehl `click`).
+## Schlag ohne Baum: kein Ertrag (Konzept 3.1) – außer im Kettenzug-Finale (Befehl `click`).
 func strike_empty() -> bool:
 	var session: GameSession = GameManager.session
 	if session.finale().active:
@@ -784,6 +785,11 @@ func _process(delta: float) -> void:
 	FrameProf.end("rebase", t0)
 	sky_view.update(delta)
 	_apply_view()
+	chain_pull.update(
+		GameManager.is_running() and GameManager.session.finale().active,
+		renderer.front_radius,
+		delta
+	)
 	_clock += delta
 	_wave_since += delta
 	t0 = FrameProf.begin()
@@ -984,6 +990,7 @@ func _apply_view() -> void:
 	t0 = FrameProf.begin()
 	if crews != null:
 		crews.follow(eye, origin.world_x(rig.motion.pos), origin.world_z(rig.motion.pos))
+		chain_pull.follow(eye, origin.world_x(rig.motion.pos), origin.world_z(rig.motion.pos))
 	FrameProf.end("crews", t0)
 	t0 = FrameProf.begin()
 	var sun: DirectionalLight3D = look.sun

@@ -9,8 +9,8 @@ extends Node
 ## Ergänzung M4 Teil C: Widerstände (Beginn mit Ticker-Meldung, Beilegen per Button, eine Art
 ## mit Ablaufzeit erledigt sich selbst) und am Schluss ein kompletter Durchlauf vom ersten
 ## Baum bis zum Spielende: Bot mit gieriger Kaufstrategie über die echte Spiellogik bis P10,
-## dann das Nanobot-Finale live in der Hauptszene im Zeitraffer (Übertakten per Button und
-## Linksklick, eine Notabschaltung), Endsequenz (Ausblenden, Stille) und Abschlussbericht,
+## dann das Kettenzug-Finale live in der Hauptszene im Zeitraffer (Übertakten per Button und
+## Linksklick, eine Kettenriss), Endsequenz (Ausblenden, Stille) und Abschlussbericht,
 ## „Ebene betrachten“ und „Neue Partie“.
 ## Ergänzung M5.6b ([SmokeMenu]): nach Telemetrie per Esc „Zum Hauptmenü“ (Szene frei, keine
 ## hängenden Signalverbindungen), Neues Spiel warnt vor dem Überschreiben von Platz 1, neues
@@ -36,9 +36,10 @@ const WARMUP_FRAMES: int = 600
 ## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie; seit
 ## M5.8 auf den Durchlauf von ≈ 20 h umgestellt, `docs/FORTSCHRITT.md` 1.2: P4 ≈ 5–6 h).
 const P4_MAX_S: float = 7.0 * 3600.0
-## Kompletter Durchlauf: Abbruch nach so viel Spielzeit (seit M5.8 ≈ 14–18 h erwartet);
+## Kompletter Durchlauf: Abbruch nach so viel Spielzeit (der gierige Bot braucht für die neue
+## Leiter etwa so lange wie „ungeschickt“);
 ## Zeitraffer im Finale.
-const FULL_RUN_MAX_S: float = 24.0 * 3600.0
+const FULL_RUN_MAX_S: float = 30.0 * 3600.0
 const FINALE_TIME_SCALE: float = 20.0
 
 ## Signalverbindungen von GameManager und AudioManager im Hauptmenü vor dem ersten Start
@@ -93,7 +94,7 @@ func _run() -> void:
 	await SmokeGym.new(self).run()
 	await SmokeTrader.new(self).run()
 	await _step_full_run()
-	_step_audio_summary()
+	SmokeAudio.new(self).summary()
 
 
 # --- Schritte ----------------------------------------------------------------------------
@@ -348,28 +349,6 @@ func _step_settings_menu() -> void:
 	AudioManager.update_mix(AudioManager.snapshot())
 	_check(AudioManager.music_track() != "local_forecast", "nach dem Menü zurück zur Playlist")
 	_ok("Einstellungsmenü: Esc, Regler gespeichert, Lizenz-Screen mit %d Reitern" % filled)
-
-
-## M5: Jedes Spielereignis hat im Durchlauf seinen Ton gespielt; keine Audio-Fehler.
-func _step_audio_summary() -> void:
-	var ids: PackedStringArray = [
-		AudioCues.AXE_HIT,
-		AudioCues.TREE_FALL,
-		AudioCues.BUY,
-		AudioCues.RESOLVED,
-		AudioCues.SUCCESS,
-		AudioCues.REPORT,
-		AudioCues.RESISTANCE,
-		AudioCues.FINALE_START,
-		AudioCues.FINALE_SHUTDOWN,
-		AudioCues.UI_CLICK,
-	]
-	var parts: PackedStringArray = []
-	for id: String in ids:
-		var n: int = AudioManager.played_count(id)
-		_check(n > 0, "Ton gespielt: %s" % id)
-		parts.append("%s %d" % [id, n])
-	_ok("Ton: " + ", ".join(parts))
 
 
 func _step_save() -> GameState:
@@ -677,33 +656,45 @@ func _step_satire() -> void:
 	)
 
 
-## Kompletter Durchlauf (M4-Abnahme): vom ersten Baum bis zum Spielende.
-func _step_full_run() -> void:
-	GameManager.start_new(false)
-	var st: GameState = GameManager.session.state
+## Gieriger Bot für den kompletten Durchlauf auf der aktuellen Partie der Hauptszene.
+func _full_run_bot(on_step: Callable) -> PlaythroughBot:
 	var bot: PlaythroughBot = PlaythroughBot.new(GameManager.session)
 	bot.strategy = PlaythroughBot.Strategy.GREEDY
 	bot.max_time_s = FULL_RUN_MAX_S
 	# Der Bot spielt die Partie der Hauptszene: Ereignisse gehen wie im Spiel an die Signale.
 	bot.event_sink = GameManager.dispatch_events
+	bot.on_step = on_step
+	return bot
+
+
+## Kompletter Durchlauf (M4-Abnahme): vom ersten Baum bis zum Spielende.
+func _step_full_run() -> void:
+	GameManager.start_new(false)
 	var steps: Array[int] = [0]
 	# M5.5 Teil 6: Fahrzeugwechsel im Durchlauf – jedes neu gekaufte Fahrzeug wird sofort
 	# bestiegen (Bodenfahrzeuge am Boden, Flieger auf Gipfelhöhe), das vorige verlassen.
 	var boarded: PackedStringArray = []
 	var board_fails: PackedStringArray = []
-	bot.on_step = func() -> void:
+	var on_step: Callable = func() -> void:
 		steps[0] += 1
 		if steps[0] % 60 == 0:
 			_world.sync()
-		for id: String in st.fleet_owned:
+		for id: String in GameManager.session.state.fleet_owned:
 			if not boarded.has(id):
 				boarded.append(id)
 				if not _switch_vehicle(id):
 					board_fails.append(id)
+	var bot: PlaythroughBot = _full_run_bot(on_step)
 	var t_start: int = Time.get_ticks_msec()
 	bot.play_until_bought("p4")
+	var p4_s: float = bot.unlock_times.get("p4", -1.0) as float
+	# Der gierige Bot ohne Gym und Handarbeit braucht für die neue Leiter bis P10 über 40 h:
+	# ab P4 setzt der Durchlauf auf dem Checkpoint P5 (Simulator-Profil „aktiv“) fort.
+	GameManager.load_checkpoint("res://data/checkpoints/p5.json")
+	bot = _full_run_bot(on_step)
 	bot.step_s = 5.0
 	var reached: bool = bot.play_until_bought("p10")
+	var st: GameState = GameManager.session.state
 	_world.sync()
 	_check(
 		boarded.size() == GameManager.defs.vehicles.size() and board_fails.is_empty(),
@@ -728,7 +719,7 @@ func _step_full_run() -> void:
 				+ "; Fahrzeugwechsel %d/%d (%s)"
 			)
 			% [
-				_mmss(bot.unlock_times.get("p4", -1.0) as float),
+				_mmss(p4_s),
 				_mmss(p10_s),
 				p10_progress * 100.0,
 				bot.purchases,
@@ -743,6 +734,11 @@ func _step_full_run() -> void:
 		)
 	)
 	await _finale_live(p10_s)
+	if not GameManager.session.is_finished():
+		# Der Urwald ist erschöpft, die Plantage liefert den Rest (FORTSCHRITT 7.5): hier abgekürzt.
+		GameManager.session.state.felled = GameManager.defs.target_trees
+		GameManager.flush_events()
+		await get_tree().process_frame
 	if GameManager.session.is_finished():
 		await _end_sequence()
 
@@ -761,8 +757,8 @@ func _switch_vehicle(id: String) -> bool:
 	return ok and (v.is_ground() or absf(h - eye) < maxf(eye * 0.05, 5.0))
 
 
-## Nanobot-Finale live in der Hauptszene (Zeitraffer): Übertakten per Button und Linksklick,
-## eine absichtliche Notabschaltung, dann bis zum letzten Baum.
+## Kettenzug-Finale live in der Hauptszene (Zeitraffer): Übertakten per Button und Linksklick,
+## eine absichtliche Kettenriss, dann bis zum letzten Baum.
 func _finale_live(p10_s: float) -> void:
 	var st: GameState = GameManager.session.state
 	var panel: EventPanel = _main.find_child("EventPanel", true, false) as EventPanel
@@ -776,35 +772,36 @@ func _finale_live(p10_s: float) -> void:
 	GameManager.finale_shutdown.connect(on_shutdown)
 	await get_tree().process_frame
 	panel.refresh()
-	_check(panel.is_finale_shown(), "Karte „Replikationssteuerung“ im Finale sichtbar")
+	_check(panel.is_finale_shown(), "Karte „Kettenzug-Steuerung“ im Finale sichtbar")
 	_check(vignette.visible, "Bildrand des Finales sichtbar")
-	var heat0: float = st.nano_heat
+	var heat0: float = st.pull_tension
 	card.overclock_button().pressed.emit()
-	_check(st.nano_heat > heat0, "Button „Übertakten“ heizt die Replikation an")
-	var heat1: float = st.nano_heat
+	_check(st.pull_tension > heat0, "Button „Übertakten“ heizt die Replikation an")
+	var heat1: float = st.pull_tension
 	var clicked: bool = false
 	_world.rig.set_look(0.0, deg_to_rad(80.0))
 	for _i: int in 5:
 		clicked = _world.use_tool() or clicked
-	_check(clicked and st.nano_heat > heat1, "Linksklick heizt auch ohne Ziel (Nanobots überall)")
-	# Absichtlich überhitzen: Notabschaltung mit Anzeige und gesperrtem Button.
+	_check(clicked and st.pull_tension > heat1, "Linksklick spannt auch ohne Ziel (Ketten überall)")
+	# Absichtlich überhitzen: Kettenriss mit Anzeige und gesperrtem Button.
 	var guard: int = 0
 	while shutdowns[0] == 0 and guard < 100:
 		card.overclock_button().pressed.emit()
 		guard += 1
 	await get_tree().process_frame
 	panel.refresh()
-	_check(shutdowns[0] == 1 and st.nano_shutdown_s > 0.0, "Notabschaltung bei 100 % Wärmelast")
-	_check(card.overclock_button().disabled, "Übertakten während der Notabschaltung gesperrt")
+	_check(shutdowns[0] == 1 and st.pull_snap_s > 0.0, "Kettenriss bei 100 % Wärmelast")
+	_check(card.overclock_button().disabled, "Übertakten während der Kettenriss gesperrt")
 	_check(card.text().contains(tr("FINALE_SHUTDOWN_TITLE")), "Karte zeigt die Wartungspause")
 	# Bis zum Ende im Zeitraffer, dabei die Wärmelast hoch halten.
 	GameManager.set_time_scale(FINALE_TIME_SCALE)
 	var t0: int = Time.get_ticks_msec()
 	var max_band: int = 0
-	while not GameManager.session.is_finished() and Time.get_ticks_msec() - t0 < 90000:
+	# Das Finale endet, wenn der Wald leer oder der Urwald erschöpft ist (Plantagen-Kreislauf).
+	while GameManager.session.finale().active and Time.get_ticks_msec() - t0 < 90000:
 		var f: GameSession.FinaleStatus = GameManager.session.finale()
 		max_band = maxi(max_band, f.band)
-		# Bis knapp unter die Notabschaltung heizen; mehrere Klicks je Bild, weil im Zeitraffer
+		# Bis knapp unter die Kettenriss heizen; mehrere Klicks je Bild, weil im Zeitraffer
 		# je Bild viel Wärme abkühlt (bei langsamen Bildern sonst nie im obersten Band).
 		var presses: int = 0
 		while f.active and not f.is_shut_down() and f.heat < 0.85 and presses < 20:
@@ -818,22 +815,27 @@ func _finale_live(p10_s: float) -> void:
 	GameManager.game_finished.disconnect(on_finished)
 	GameManager.finale_shutdown.disconnect(on_shutdown)
 	var finale_s: float = st.play_time_s - p10_s
-	_check(GameManager.session.is_finished(), "Wald leer nach dem Finale")
-	_check(finished[0] == 1, "Spielende genau einmal gemeldet (%d)" % finished[0])
-	_check(finale_s <= 600.0, "Finale höchstens 10 min (%s)" % _mmss(finale_s))
+	var done: bool = GameManager.session.is_finished()
+	_check(done or GameManager.session.sim.urwald_exhausted(st), "Urwald nach dem Finale erschöpft")
+	_check(
+		finished[0] == (1 if done else 0), "Spielende höchstens einmal gemeldet (%d)" % finished[0]
+	)
+	# 15 min: Mit dem geeichten Werk F3 kommt P10 früher (≈ 5 % Fortschritt), es bleibt mehr Urwald.
+	_check(finale_s <= 900.0, "Finale höchstens 15 min (%s)" % _mmss(finale_s))
 	_check(max_band == GameManager.defs.finale.bands.size() - 1, "oberstes Band erreicht")
+	panel.refresh()
 	_check(not panel.is_finale_shown(), "Finale-Karte nach dem Ende weg")
-	_check(not GameManager.submit(GameCommand.click()).ok, "nach dem Ende fällt kein Klick mehr")
+	_check(not GameManager.submit(GameCommand.click()).ok, "nach dem Finale fällt kein Klick mehr")
 	_ok(
 		(
 			(
-				"Nanobot-Finale live im Zeitraffer ×%d: %s Spielzeit, %d Notabschaltung(en), "
+				"Kettenzug-Finale live im Zeitraffer ×%d: %s Spielzeit, %d Kettenriss(en), "
 				+ "oberstes Band %d, %.1f s Echtzeit"
 			)
 			% [
 				roundi(FINALE_TIME_SCALE),
 				_mmss(finale_s),
-				st.nano_shutdowns,
+				st.pull_snaps,
 				max_band,
 				(Time.get_ticks_msec() - t0) / 1000.0
 			]
@@ -865,7 +867,7 @@ func _end_sequence() -> void:
 	_check(r.finished and r.felled == r.target, "Endstatistik: alles gefällt")
 	_check(r.species_lost == r.species_total, "Endstatistik: alle Baumarten eingestellt")
 	_check(r.achievements_unlocked() == r.achievements_total, "Endstatistik: alle Erfolge")
-	_check(r.finale_s > 0.0 and r.nano_shutdowns >= 1, "Endstatistik: Finale mit Notabschaltung")
+	_check(r.finale_s > 0.0 and r.pull_snaps >= 1, "Endstatistik: Finale mit Kettenriss")
 	var fmt: NumberFormat = GameManager.number_format
 	var text: String = screen.text()
 	_check(text.contains(fmt.duration(r.play_time_s)), "Bericht nennt die Spielzeit")

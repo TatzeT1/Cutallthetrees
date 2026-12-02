@@ -56,6 +56,7 @@ func start_trees() -> float:
 
 ## Kumuliert gefällte Weltbäume (Ä) im Zustand [param state] ohne Abzüge.
 func world_felled(state: GameState) -> float:
+	conc.offset = state.progress.plant_world
 	return conc.world_felled(state.felled)
 
 

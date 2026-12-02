@@ -75,4 +75,8 @@ static func collect(d: Defs) -> PackedStringArray:
 		keys.append(b.name_key)
 	for c: DefsProgress.ConsumableDef in pd.consumables:
 		keys.append_array([c.name_key, c.desc_key])
+	for t: DefsStaff.TaskDef in d.staff.tasks:
+		keys.append_array([t.name_key, t.desc_key])
+	for r: DefsStaff.RoleDef in d.staff.roles:
+		keys.append_array([r.name_key, r.desc_key])
 	return keys

@@ -40,7 +40,7 @@ const AMBIENCE_BED: String = AMB + "rainforest_4cairnz.ogg"
 const AMBIENCE_BIRDS: String = AMB + "rainforest_birds_coalcon.ogg"
 const AMBIENCE_CALLS: String = AMB + "forest_bird_sama66.ogg"
 const AMBIENCE_CALLS_SCALE: float = 0.6
-## Brummen der Nanobots im Finale (Schleife, Tonhöhe folgt der Wärmelast).
+## Dröhnen der Kettenzüge im Finale (Schleife, Tonhöhe folgt der Wärmelast).
 const FINALE_HUM: String = LOOPS + "machine_08.ogg"
 const FINALE_HUM_DB: float = -10.0
 ## Motorton am eigenen Fahrzeug (M5.5 Teil 3, neu in Playtest-Runde 2 Paket A): Schichten je
@@ -60,7 +60,6 @@ const ENGINES: Dictionary[String, Dictionary] = {
 	"propeller":
 	{"idle": {"path": SFX + "propeller_cartoon_mish7913.ogg", "db": -8.0, "rms_db": -12.1}},
 	"jet": {"idle": {"path": LOOPS + "noise_01.ogg", "db": 6.0, "rms_db": -26.9}},
-	"space": {"idle": {"path": LOOPS + "ambient_01.ogg", "db": 7.0, "rms_db": -28.2}},
 }
 ## Reifen und Fahrtwind (dezent, [EngineSound]): Datei, Grundpegel, gemessener Mittelpegel.
 const TIRE_LOOP: Dictionary = {"path": GEN + "tire_roll.wav", "db": -10.0, "rms_db": -16.8}
@@ -91,8 +90,8 @@ const VEHICLE_ENGINES: Dictionary[String, String] = {
 	"helicopter": "heli",
 	"small_plane": "propeller",
 	"cargo_jet": "jet",
-	"space_glider": "space",
-	"orbital_ferry": "space",
+	"seaplane": "propeller",
+	"skycrane": "heli",
 }
 
 ## Felder je Variante: path, from (s), from_range (zufälliger Zusatz-Startversatz, s),

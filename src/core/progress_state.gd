@@ -7,11 +7,11 @@ extends RefCounted
 ## Seit B2 typisiert: `haul`/`piles` ([LogPiles]), `forest` (Front-Zeitleiste und Hand-Fällungen,
 ## [FrontLog]) und `plantation` ([Plantation]); sie laufen beim Laden durch die typisierten
 ## `from_dict` (damit der Rundlauf den Digest nicht ändert, JSON liest jede Zahl als float).
-## Weiterhin roh und leer: `staff` und `disturbances` (Personal und Gegenwind, M6).
+## Seit M6 Teil 3 typisiert: `staff` ([StaffRoster]). Weiterhin roh und leer: `disturbances`
+## (Gegenwind, M6 Teil 2).
 
 ## Weiterhin reservierte Blöcke (roh, M6) und ihr leerer Anfangswert.
 const RESERVED: Dictionary[String, Variant] = {
-	"staff": {},
 	"disturbances": {},
 }
 ## Grenzen beim Laden (Schutz vor absurden Werten).
@@ -20,6 +20,7 @@ const MAX_PILE_CODES: int = 4096
 const MAX_LOTS: int = 4096
 const MAX_CREW: int = 1000
 const MAX_COORD_CM: float = 1.0e9
+const MAX_ENDLESS_LEVEL: int = 10_000
 
 ## Titel (Konzernstufe, sinkt nie).
 var rank: int = 0
@@ -37,6 +38,16 @@ var stand_cm: PackedInt32Array = []
 var fab_grant: bool = false
 ## Erstattung der Migration (zählt nicht zum Lebensumsatz; für den Ticker, nicht gespeichert).
 var refund_now: float = 0.0
+## Plantagen-Kreislauf (FORTSCHRITT 7.5): Weltbaum-Äquivalente der Plantagenernte (zählen zum
+## Ziel; der Urwald-Rang ist Gesamtstand minus dieser Wert, [member Concession.offset]).
+var plant_world: float = 0.0
+## Endlos (FORTSCHRITT 7.6): Abspann gezeigt, „Weiterwirtschaften“ gewählt, Stufe der
+## Endlos-Upgrades, Rekord der Baumrate (Statistik-Bäume/s) und Spielzeit beim Weiterwirtschaften.
+var credits_seen: bool = false
+var endless: bool = false
+var endless_level: int = 0
+var peak_rate: float = 0.0
+var endless_since_s: float = 0.0
 ## Holzlogistik (Block `haul` und `piles`): Rückstand, Abholer, Hand-Polter.
 var piles: LogPiles = LogPiles.new()
 ## Plantage (Block `plantation`): Lose, Personal, Zähler.
@@ -49,6 +60,10 @@ var rot_hand: Array = []
 ## die Plantage überführt (Punkt 7).
 var handover_now: bool = false
 var legacy_now: bool = false
+## Eigene Markierungen der großen Karte (Block `markers`, [MapMarkers]).
+var markers: MapMarkers = MapMarkers.new()
+## Personal und Zuweisungen (Block `staff`, [StaffRoster]).
+var roster: StaffRoster = StaffRoster.new()
 ## Noch reservierte Blöcke (roh).
 var blocks: Dictionary = {}
 
@@ -83,6 +98,12 @@ func to_dict() -> Dictionary:
 	for e: Array in rot_hand:
 		rh.append([e[0] as int, e[1] as int])
 	var progress: Dictionary = {"owned": Array(owned), "migrated_from": migrated_from}
+	progress["plant_world"] = plant_world
+	progress["credits_seen"] = credits_seen
+	progress["endless"] = endless
+	progress["endless_level"] = endless_level
+	progress["peak_rate"] = peak_rate
+	progress["endless_since_s"] = endless_since_s
 	progress["tree_unlocked"] = tree_unlocked
 	progress["stand"] = Array(stand_cm)
 	if fab_grant:
@@ -97,6 +118,10 @@ func to_dict() -> Dictionary:
 	}
 	for k: String in RESERVED:
 		out[k] = _copy(blocks[k])
+	out["staff"] = roster.to_dict()
+	var mk: Dictionary = markers.to_dict()
+	if not mk.is_empty():
+		out["markers"] = mk
 	return out
 
 
@@ -112,6 +137,12 @@ static func from_dict(d: Dictionary) -> ProgressState:
 			if id != "" and not s.owned.has(id) and s.owned.size() < 256:
 				s.owned.append(id)
 	s.migrated_from = GameState._int(pr, "migrated_from", 0)
+	s.plant_world = GameState._num(pr, "plant_world")
+	s.credits_seen = _flag(pr, "credits_seen")
+	s.endless = _flag(pr, "endless")
+	s.endless_level = mini(GameState._int(pr, "endless_level", 0), MAX_ENDLESS_LEVEL)
+	s.peak_rate = GameState._num(pr, "peak_rate")
+	s.endless_since_s = GameState._num(pr, "endless_since_s")
 	s.tree_unlocked = pr.get("tree_unlocked", false) == true
 	var st: Variant = pr.get("stand", [])
 	if typeof(st) == TYPE_ARRAY and (st as Array).size() == 2:
@@ -133,11 +164,19 @@ static func from_dict(d: Dictionary) -> ProgressState:
 	var fo: Dictionary = GameState._dict(d, "forest")
 	s.front_log = _clean_pairs(fo.get("front_log", []), true, FrontLog.MAX_ENTRIES)
 	s.rot_hand = _clean_pairs(fo.get("rot_hand", []), false, FrontLog.MAX_HAND)
+	s.markers = MapMarkers.from_dict(d.get("markers", null))
+	s.roster = StaffRoster.from_dict(d.get("staff", null))
 	for k: String in RESERVED:
 		var v: Variant = d.get(k, null)
 		if typeof(v) == typeof(RESERVED[k]):
 			s.blocks[k] = GameState._ints(v)
 	return s
+
+
+## Wahrheitswert [param key] (fehlt oder falscher Typ = false).
+static func _flag(d: Dictionary, key: String) -> bool:
+	var v: Variant = d.get(key, false)
+	return typeof(v) == TYPE_BOOL and v as bool
 
 
 ## Zahl aus [param v] (null, wenn keine endliche Zahl).
@@ -215,8 +254,11 @@ static func _clean_plantation(p: Dictionary) -> Dictionary:
 			var a: Array = e if typeof(e) == TYPE_ARRAY else []
 			if n.is_empty() or a.size() < 5 or lots.size() >= MAX_LOTS:
 				continue
+			var q: int = 1000
+			if a.size() > 5 and _number(a[5]) != null:
+				q = clampi(int(_number(a[5]) as float), 1, 1000)
 			lots.append(
-				[int(n[0]), int(n[1]), int(n[2]), GameState._str(a[3]), GameState._str(a[4])]
+				[int(n[0]), int(n[1]), int(n[2]), GameState._str(a[3]), GameState._str(a[4]), q]
 			)
 	var staff: Dictionary = {}
 	var rs: Variant = p.get("staff", {})
@@ -228,6 +270,7 @@ static func _clean_plantation(p: Dictionary) -> Dictionary:
 	var auto: bool = typeof(raw_auto) == TYPE_BOOL and raw_auto as bool
 	return {
 		"lots": lots,
+		"soil": p.get("soil", {}),
 		"staff": staff,
 		"auto": auto,
 		"planted": GameState._int(p, "planted", 0),

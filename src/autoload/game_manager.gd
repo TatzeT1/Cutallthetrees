@@ -21,6 +21,8 @@ extends Node
 signal session_started(offline: Simulation.OfflineResult)
 ## Mindestens ein 10-Hz-Schritt wurde simuliert (HUD aktualisieren).
 signal ticked
+## Endlos-Ereignis: [param what] = start, upgrade oder achievement ([param id] = Erfolgs-ID).
+signal endless_changed(what: String, id: String)
 ## Ein Werkzeug-Klick hat [param trees] Bäume gefällt.
 signal clicked(trees: float)
 ## Im Shop wurde etwas gekauft (HUD und Shop aktualisieren).
@@ -36,9 +38,9 @@ signal landmark_reached(landmark: Defs.LandmarkDef)
 signal quarterly_report(report: QuarterlyReport)
 ## Ein Widerstand hat begonnen bzw. ist vorbei (bezahlt oder abgelaufen); "" = keine Änderung.
 signal resistance_changed(started: String, ended: String)
-## Das Nanobot-Finale hat begonnen (erster Nanobot, genau einmal je Partie).
+## Das Kettenzug-Finale hat begonnen (erste Kettenrodung, genau einmal je Partie).
 signal finale_started
-## Die Wärmelast hat die Notabschaltung ausgelöst.
+## Die Wärmelast hat die Kettenriss ausgelöst.
 signal finale_shutdown
 ## Ein Klick hat die Replikation angeheizt (Wärmelast geändert).
 signal finale_heated
@@ -74,6 +76,7 @@ const SIGNAL_OF_EVENT: Dictionary[String, String] = {
 	GameEvent.FELLED: "world_changed",
 	GameEvent.SEAT: "seat_changed",
 	GameEvent.HAND_LOGS: "hand_logs_changed",
+	GameEvent.ENDLESS: "endless_changed",
 }
 
 var defs: Defs = null
@@ -364,6 +367,8 @@ func dispatch_events(events: Array[Dictionary]) -> bool:
 				if lm != null:
 					log_telemetry(TelemetryLog.EV_LANDMARK, lm.id)
 					landmark_reached.emit(lm)
+			GameEvent.ENDLESS:
+				endless_changed.emit(GameEvent.text(e, "what"), GameEvent.text(e, "id"))
 			GameEvent.REPORT:
 				var rep: QuarterlyReport = QuarterlyReport.from_dict(e.get("report", {}))
 				log_telemetry(TelemetryLog.EV_REPORT, str(rep.quarter))
@@ -383,7 +388,7 @@ func dispatch_events(events: Array[Dictionary]) -> bool:
 				finale_heated.emit()
 			GameEvent.FINALE_SHUTDOWN:
 				if session != null:
-					log_telemetry(TelemetryLog.EV_SHUTDOWN, "", float(session.state.nano_shutdowns))
+					log_telemetry(TelemetryLog.EV_SHUTDOWN, "", float(session.state.pull_snaps))
 				finale_shutdown.emit()
 			GameEvent.FINISHED:
 				finished = true

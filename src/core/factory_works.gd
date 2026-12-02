@@ -39,6 +39,8 @@ var van_station: PackedInt32Array = []
 ## Änderungen (Darstellung).
 var paid: float = 0.0
 var money_mult: float = 1.0
+## Laufzeit: Tempo-Zuschläge der Stationen in Promille (Disponent, [StaffEffects]).
+var dispatch_pm: Dictionary[int, int] = {}
 var revision: int = 0
 ## Blaupausen-Buch des Konzerns (Block `bp`, nur wenn belegt).
 var book: FactoryBlueprint.Book = FactoryBlueprint.Book.new()
@@ -124,7 +126,7 @@ static func money_per_unit(defs: Defs, price_mult: float) -> float:
 		if not defs.factory3.stage_price.is_empty()
 		else 1.0
 	)
-	return defs.refinements[0].price_per_tree / p0 * price_mult
+	return defs.refinements[0].price_per_tree / p0 * price_mult * defs.factory3.money_scale
 
 
 ## true, wenn nichts gebaut ist und nichts zu merken wäre (steht nicht im Spielstand).
@@ -325,6 +327,7 @@ func step_vans() -> void:
 	dock.fd = fd
 	dock.price_mult = money_mult
 	for v: FactoryLogistics.Vehicle in vans:
+		v.speed_pm = dispatch_pm.get(v.route.station_id, 0) if v.route != null else 0
 		v.step(dock, fd.tick_hz)
 
 

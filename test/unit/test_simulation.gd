@@ -1,5 +1,5 @@
 extends GutTest
-## simulation.gd live: tick (dt-unabhängig), P8->P7-Kette, Nanobot-Replikation mit Kappung,
+## simulation.gd live: tick (dt-unabhängig), P8->P7-Kette, Kettenzug mit Kappung,
 ## Ereignis-Grundlogik und Spielende exakt bei 0 (Fixture-Daten, Hand-Rechnungen).
 
 const Fixture := preload("res://test/helpers/defs_fixture.gd")
@@ -118,7 +118,7 @@ func test_spawn_mult_upgrade_doubles_spawning() -> void:
 	assert_almost_eq(s.get_produced("p2"), 2.0 * 0.25 * 2.0 * 4.0, EPS)
 
 
-# --- Nanobots (Selbstreplikation mit Kappung) ---------------------------------------------
+# --- Kettenrodung (Selbstreplikation mit Kappung) ---------------------------------------------
 
 
 func test_replication_hand_calc() -> void:
@@ -303,7 +303,10 @@ func test_click_ends_game_exactly() -> void:
 
 func test_real_target_ends_exactly() -> void:
 	# Mit den echten Spieldaten (Ziel 3,9e11) darf kein Rundungsrest bleiben.
-	_use_defs(Defs.load_file())
+	var real: Defs = Defs.load_file()
+	# Urwald = Ziel: die Crews fällen den Rest (Kreislauf: test_plantation_goal.gd).
+	real.world.goal_mult = 1.0
+	_use_defs(real)
 	s.bought = {"p1": 50, "p9": 40, "p8": 30}
 	s.felled = defs.target_trees * 0.999999
 	sim.tick(s, 1.0e7)

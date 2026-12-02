@@ -6,7 +6,7 @@ extends Control
 ## - laufender Bonus nach der Bestechung
 ## - Widerstand (Gerichtsstopp, Blockade, Recherche …): Wirkung, Preis, Button zum Beilegen,
 ##   bei Arten mit Ablaufzeit die Restzeit
-## - Nanobot-Finale: Karte „Replikationssteuerung“ ([FinaleCard]) ganz oben
+## - Kettenzug-Finale: Karte „Kettenzug-Steuerung“ ([FinaleCard]) ganz oben
 ## Liest den Zustand über [method GameSession.events]; Aktionen über den GameManager.
 
 const PANEL_WIDTH: float = 360.0
@@ -155,7 +155,7 @@ func pay_button() -> Button:
 	return _pay_button
 
 
-## Karte „Replikationssteuerung“ (Tests).
+## Karte „Kettenzug-Steuerung“ (Tests).
 func finale_card() -> FinaleCard:
 	return _finale_card
 

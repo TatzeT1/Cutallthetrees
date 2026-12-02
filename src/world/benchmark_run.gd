@@ -21,8 +21,8 @@ const VEHICLE_SCENARIOS: Array[Array] = [
 	["heli_top", "helicopter", 6.0e5, 800.0, -19.0],
 	["plane_top", "small_plane", 8.0e7, 5000.0, -21.0],
 	["jet_top", "cargo_jet", 1.0e9, 20000.0, -22.0],
-	["glider_top", "space_glider", 1.2e10, 120000.0, -27.0],
-	["orbit", "orbital_ferry", 1.5e11, 450000.0, -32.0],
+	["seaplane_top", "seaplane", 1.2e10, 6000.0, -24.0],
+	["skycrane_top", "skycrane", 1.5e11, 1500.0, -22.0],
 ]
 
 

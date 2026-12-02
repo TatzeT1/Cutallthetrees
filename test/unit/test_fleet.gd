@@ -54,15 +54,15 @@ func test_balance_json_has_the_fleet_of_the_concept() -> void:
 				"helicopter",
 				"small_plane",
 				"cargo_jet",
-				"space_glider",
-				"orbital_ferry"
+				"seaplane",
+				"skycrane"
 			]
 		)
 	)
 	var ctl: PackedStringArray = [
 		"drive", "drive", "drive", "hover", "wing", "wing", "wing", "hover"
 	]
-	var ceilings: PackedFloat64Array = [0.0, 0.0, 0.0, 800.0, 5000.0, 20000.0, 120000.0, 450000.0]
+	var ceilings: PackedFloat64Array = [0.0, 0.0, 0.0, 800.0, 5000.0, 20000.0, 6000.0, 1500.0]
 	for i: int in ids.size():
 		var id: String = ids[i]
 		var v: DefsVehicles.VehicleDef = _vehicle(id)
@@ -87,7 +87,7 @@ func test_vehicle_tools_have_their_own_h() -> void:
 		last = v.tool_trees
 	# M5.8: Fahrzeug-Werkzeuge ×0,4 gegenüber FORTSCHRITT 3.4 (G3, `docs/BALANCING.md` 2d).
 	assert_almost_eq(_vehicle("bulldozer").tool_trees, 0.6, 1e-9)
-	assert_almost_eq(_vehicle("orbital_ferry").tool_trees, 3.2, 1e-9)
+	assert_almost_eq(_vehicle("skycrane").tool_trees, 3.2, 1e-9)
 
 
 func test_speeds_follow_the_concept_table() -> void:
@@ -96,8 +96,8 @@ func test_speeds_follow_the_concept_table() -> void:
 		"helicopter": Vector2(45.0, 110.0),
 		"small_plane": Vector2(90.0, 390.0),
 		"cargo_jet": Vector2(250.0, 2000.0),
-		"space_glider": Vector2(600.0, 10000.0),
-		"orbital_ferry": Vector2(2000.0, 30000.0),
+		"seaplane": Vector2(120.0, 360.0),
+		"skycrane": Vector2(55.0, 192.5),
 	}
 	for id: String in table:
 		var v: DefsVehicles.VehicleDef = _vehicle(id)
@@ -204,7 +204,9 @@ func test_fleet_survives_the_save_and_sanitize() -> void:
 ## zwischen 0,5 und 2 bei einem Blick 8–60° nach unten).
 func test_ceiling_fits_the_stage_area() -> void:
 	for v: DefsVehicles.VehicleDef in _defs.vehicles:
-		if v.ceiling <= 0.0:
+		# Wasserflugzeug und Lasten-Hubschrauber sind Arbeitsfahrzeuge (niedrige Gipfelhöhe) und
+		# überblicken höchstens die Stufe des Frachtjets ([constant Fleet.MAX_VIEW_STAGE]).
+		if v.ceiling <= 0.0 or _defs.vehicles.find(v) + 1 > Fleet.MAX_VIEW_STAGE:
 			continue
 		var trees: float = _defs.zoom_stages[Fleet.stage_index(_defs, v)].trees
 		var pitch: float = Fleet.ceiling_view_pitch(v.ceiling, trees)

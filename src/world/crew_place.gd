@@ -1,72 +1,28 @@
 class_name CrewPlace
 extends RefCounted
-## Lage und Animation der Maschinen der Belegschaft (Harvester, Bulldozer, Drohnen) und die
-## Motor-Schleifen für die [CrewView] (ausgelagert in Playtest-Runde 2, A2, Dateigrenze).
-## Fahrzeuge stehen mit allen vier Aufstandspunkten auf dem Gelände ([CrewPose.vehicle]) und
-## behalten aus großer Höhe eine Mindestgröße ([CrewPose.min_scale]).
+## Lage und Animation der Maschinen der Belegschaft (Harvester, Bulldozer, Bulldozer-Paare mit
+## Kette) und die Motor-Schleifen für die [CrewView] (ausgelagert in Playtest-Runde 2, A2,
+## Dateigrenze). Fahrzeuge stehen mit allen vier Aufstandspunkten auf dem Gelände
+## ([CrewPose.vehicle]) und behalten aus großer Höhe eine Mindestgröße ([CrewPose.min_scale]).
 
 
-## Maschinen-Szenen (Harvester, nahe Drohnen, Bulldozer) und ferne Drohnen.
+## Maschinen-Szenen (Harvester, Bulldozer) und Kettenpaare.
 static func machines(v: CrewView, dt: float) -> void:
-	var drones: Array[CrewView.Member] = []
-	var beams: Array[Transform3D] = []
+	var near_chain: Array[Transform3D] = []
+	var far_chain: Array[Transform3D] = []
 	for id: int in v._order:
 		var m: CrewView.Member = v._members[id]
 		match m.unit.kind:
 			CrewPlan.Kind.HARVESTER, CrewPlan.Kind.BULLDOZER:
 				_vehicle(v, m, dt)
-			CrewPlan.Kind.DRONE:
-				drones.append(m)
-	drones.sort_custom(func(a: CrewView.Member, b: CrewView.Member) -> bool: return a.dist < b.dist)
-	var far: Array[Transform3D] = []
-	for i: int in drones.size():
-		var m: CrewView.Member = drones[i]
-		var xf: Transform3D = drone_transform(v, m)
-		var near: bool = i < CrewView.DRONE_SCENES and m.dist < CrewPlan.FIGURE_RANGE * 1.5
-		var dsc: float = CrewPose.min_scale(m.dist, 2.5, v._fov, v._view_px)
-		if m.node != null:
-			m.node.visible = near
-			if near:
-				m.node.transform = Transform3D(
-					xf.basis.scaled(Vector3.ONE * CrewFigures.DRONE_SCALE), xf.origin
-				)
-				var working: bool = m.task.state == CrewTask.State.WORK
-				CrewFigures.play(
-					m.node,
-					(
-						"Fire"
-						if working
-						else ("Fly" if m.task.state == CrewTask.State.WALK else "Hover")
-					)
-				)
-				CrewFigures.advance(m.node, dt)
-		if not near and m.dist < CrewPlan.MACHINE_RANGE:
-			far.append(
-				Transform3D(xf.basis.scaled(Vector3.ONE * CrewFigures.DRONE_SCALE * dsc), xf.origin)
-			)
-		if (
-			m.task.state == CrewTask.State.WORK
-			and m.held != null
-			and m.dist < CrewPlan.MACHINE_RANGE
-		):
-			var top: Vector3 = (
-				m.held.pivot.position
-				+ Vector3.UP * (ForestCells.CROWN_CENTER_Y * m.held.info.height_scale())
-			)
-			var from: Vector3 = xf.origin + Vector3.UP * 0.4
-			beams.append(CrewProps.beam(from, top, 0.32))
-	v._fill_mm(v._drone_mm, far)
-	v._fill_mm(v._beam_mm, beams)
-
-
-static func drone_transform(v: CrewView, m: CrewView.Member) -> Transform3D:
-	var p: Vector2 = m.task.pos
-	var crown: float = ForestCells.TREE_HEIGHT * 1.35 + CrewView.DRONE_HOVER
-	if m.held != null:
-		crown = ForestCells.TREE_HEIGHT * m.held.info.height_scale() + CrewView.DRONE_HOVER
-	var bob: float = sin(v._time * 2.3 + float(m.unit.index)) * 0.4
-	var y: float = v._ground(p) + crown + bob
-	return Transform3D(Basis(Vector3.UP, m.task.heading), v._local(p.x, y, p.y))
+			CrewPlan.Kind.CHAIN:
+				var segs: Array[Transform3D] = CrewChains.place_member(v, m, dt)
+				if m.dist < CrewChains.NEAR_CHAIN_M:
+					near_chain.append_array(segs)
+				else:
+					far_chain.append_array(segs)
+	v._fill_mm(v._chain_mm, near_chain)
+	v._fill_mm(v._chain_far_mm, far_chain)
 
 
 static func _vehicle(v: CrewView, m: CrewView.Member, dt: float) -> void:
@@ -124,8 +80,8 @@ static func audio(v: CrewView) -> void:
 				kind = "buzz" if m.task.state == CrewTask.State.WORK else "motor"
 			CrewPlan.Kind.BULLDOZER:
 				kind = "motor"
-			CrewPlan.Kind.DRONE:
-				kind = "drone" if m.dist < 60.0 else ""
+			CrewPlan.Kind.CHAIN:
+				kind = "motor"
 		if kind != "":
 			cands.append(
 				[m.dist, kind, v._local(m.task.pos.x, v._ground(m.task.pos) + 1.0, m.task.pos.y)]

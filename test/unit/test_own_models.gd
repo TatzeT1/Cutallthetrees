@@ -10,7 +10,7 @@ const FRONT_MARKERS: Dictionary[String, Array] = {
 	"harvester": ["harvester_head", "harvester_wheel_rl"],
 	"small_plane": ["prop", "small_plane_body"],
 	"cargo_jet": ["cargo_jet_body", "ramp"],
-	"space_glider": ["gear_nose", "exhaust_left"],
+	"seaplane": ["prop", "seaplane_body"],
 }
 
 
@@ -70,11 +70,23 @@ func test_helicopter_has_exactly_one_main_rotor_spun_by_animation() -> void:
 	assert_eq(ap.current_animation, "Idle", "abgestellt: Ruhe-Animation")
 
 
-func test_orbital_ferry_shows_only_the_shuttle_on_the_ground() -> void:
-	var root: Node3D = VehicleModels.build("orbital_ferry")
+func test_skycrane_has_hook_animation_and_cargo_hook() -> void:
+	var root: Node3D = VehicleModels.build("skycrane")
+	assert_not_null(root.find_child("cargo_hook", true, false), "Anbaupunkt des Lasthakens")
+	var ap: AnimationPlayer = VehicleModels.player_of(root)
+	for anim: String in ["Idle", "RotorSpin", "HookLower"]:
+		assert_true(ap.has_animation(anim), anim)
+	assert_eq(DrivenVehicle.ACTION_ANIMS["skycrane"], "HookLower")
 	var box: AABB = VehicleModels.visible_bounds(root)
-	assert_almost_eq(box.position.y, 0.0, 0.3, "Fähre steht auf dem Boden")
-	assert_lt(box.size.x, 20.0, "ohne Station und Sonnensegel")
+	assert_almost_eq(box.position.y, 0.0, 0.3, "Skycrane steht auf dem Boden")
+	root.free()
+
+
+func test_seaplane_floats_on_the_ground_plane() -> void:
+	var root: Node3D = VehicleModels.build("seaplane")
+	var box: AABB = VehicleModels.visible_bounds(root)
+	assert_almost_eq(box.position.y, 0.0, 0.3, "Schwimmer-Kiel auf der Bodenebene")
+	assert_between(root.get_meta("length", 0.0) as float, 13.0, 16.0, "Echtmaßstab")
 	root.free()
 
 

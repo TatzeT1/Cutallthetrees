@@ -91,13 +91,14 @@ func test_each_producer_has_three_to_four_multipliers() -> void:
 
 func test_producer_specials_from_table_2_2() -> void:
 	var defs: Defs = Defs.load_file()
-	assert_lt(defs.get_producer("p5").price_factor, 1.0, "P5: weniger $/Baum")
-	assert_eq(defs.get_producer("p8").spawns_producer, "p7", "P8 produziert P7")
-	assert_gt(defs.get_producer("p8").spawn_rate, 0.0)
+	assert_lt(defs.get_producer("p9").price_factor, 1.0, "P9 (Brandrodung): weniger $/Baum")
+	assert_eq(defs.get_producer("p5").price_factor, 1.0, "P5 (Tagelöhner): voller Preis")
+	for p: Defs.ProducerDef in defs.producers:
+		assert_eq(p.spawns_producer, "", "keine erzeugten Einheiten: %s" % p.id)
+		assert_eq(p.replication_doubling_s, 0.0, "keine Replikation: %s" % p.id)
 	var p10: Defs.ProducerDef = defs.get_producer("p10")
-	assert_gt(p10.replication_doubling_s, 0.0, "P10 repliziert sich")
-	assert_gt(p10.replication_max_units, 1.0, "P10 mit Kappung")
-	assert_true(p10.live_only, "P10 nur live")
+	assert_lt(p10.price_factor, 1.0, "P10 (Kettenrodung): Splitt statt Brettware")
+	assert_true(p10.live_only, "P10 nur live (Kettenzug unter Aufsicht)")
 	var lobby: int = 0
 	for u: Defs.UpgradeDef in defs.upgrades:
 		if u.req_producer == "p6" and u.effects[0].type == Defs.EFFECT_EVENT_COST_MULT:

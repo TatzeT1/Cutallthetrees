@@ -47,6 +47,7 @@ const INSPECTOR_DISTANCE: float = Simulation.INSPECTOR_DISTANCE
 const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
 ## Ticker der Forstwirtschaft (kompakte Welt, M5.5b Teil 3): Nachwuchs, Folge-, letzte Rotation.
 const FORESTRY_TICKER: String = "TICKER_FORESTRY_%d"
+const URWALD_END_TICKER: String = "TICKER_URWALD_END"
 ## Ticker nach der Migration v6 -> v7 („Restrukturierung: Klick-Prämien ausbezahlt.“).
 const MIGRATION_TICKER_KEY: String = "TICKER_MIGRATION_V7"
 ## Ticker nach der Umstellung des Werks F2 auf F3 ([MigrationFactory]).
@@ -84,6 +85,7 @@ var _finished_reported: bool = false
 ## Zuletzt gemeldete Anzahl eingestellter Baumarten (für die Ticker-Meldungen).
 var _species_seen: int = 0
 var _forestry_seen: int = 0
+var _urwald_seen: bool = false
 ## Zuletzt gesehener Widerstand (für Ereignisse bei Beginn und Ende).
 var _resistance_seen: String = ""
 ## true, sobald der Beginn des Finales gemeldet wurde (oder beim Laden schon lief).
@@ -150,6 +152,7 @@ func _init(p_defs: Defs, p_state: GameState, p_seed: int = 0) -> void:
 	if not state.hand.is_resolved():
 		forest()
 	_forestry_seen = concession().forestry_stage(concession().world_felled(state.felled))
+	_urwald_seen = sim.urwald_exhausted(state)
 	# Ältere Spielstände: schon erreichte Raten-Meldungen still nachtragen.
 	if state.rate_notice_level < 0:
 		state.rate_notice_level = Reporting.rate_level(defs, eco.trees_per_second(state))
@@ -221,6 +224,7 @@ func concession() -> Concession:
 	if _concession == null or _concession_exp != state.concession_expansions:
 		_concession = Concession.from_defs(defs, state.concession_expansions)
 		_concession_exp = state.concession_expansions
+	_concession.offset = state.progress.plant_world
 	return _concession
 
 
@@ -370,11 +374,23 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				)
 		GameCommand.DEBUG:
 			_cmd_debug(cmd, r)
+		GameCommand.CONTINUE, GameCommand.ENDLESS_UPGRADE:
+			var cont: bool = type == GameCommand.CONTINUE
+			r.ok = Endless.continue_play(defs, state) if cont else Endless.buy_upgrade(defs, state)
+			if r.ok:
+				var what: String = "start" if cont else "upgrade"
+				_emit(GameEvent.ENDLESS, {"what": what, "level": state.progress.endless_level})
 		GameCommand.SHOP_BUY, GameCommand.SHOP_SELL, GameCommand.CONSUME, GameCommand.GYM:
 			var out: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out)
 			for ev: Array in out:
 				_emit(ev[0] as String, ev[1] as Dictionary)
+		GameCommand.MAP_MARK, GameCommand.MAP_UNMARK:
+			r.reason = state.progress.markers.run(type, cmd, p.id, r.data)
+			r.ok = r.reason == ""
+		GameCommand.STAFF_HIRE, GameCommand.STAFF_ASSIGN, GameCommand.STAFF_UNASSIGN:
+			r.reason = StaffCommands.run(defs, state, type, cmd, p.id, r.data)
+			r.ok = r.reason == ""
 		GameCommand.PLACE_STAND:
 			var out_stand: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out_stand)
@@ -658,6 +674,10 @@ func _detect() -> void:
 		_emit(GameEvent.UNLOCK, {"what": "tree", "key": "TICKER_TREE_UNLOCK"})
 	for lm: Defs.LandmarkDef in Achievements.collect_new(defs, state):
 		_emit(GameEvent.LANDMARK, {"id": lm.id})
+	if state.progress.endless:
+		Endless.update_records(state, eco.trees_per_second(state))
+		for a: DefsEndless.AchievementDef in Endless.collect_new(defs, state):
+			_emit(GameEvent.ENDLESS, {"what": "achievement", "id": a.id})
 	var stage: int = concession().forestry_stage(concession().world_felled(state.felled))
 	if stage > _forestry_seen:
 		var fkeys: Array = []
@@ -668,6 +688,10 @@ func _detect() -> void:
 			fkeys.append(FORESTRY_TICKER % kind)
 		_forestry_seen = stage
 		_emit(GameEvent.FORESTRY, {"stage": stage, "keys": fkeys})
+	if not _urwald_seen and sim.urwald_exhausted(state):
+		# Hinweis auf den Kreislauf: ohne Urwald bringt nur noch die Plantage das Ziel (7.5).
+		_urwald_seen = true
+		_emit(GameEvent.FORESTRY, {"stage": _forestry_seen, "keys": [URWALD_END_TICKER]})
 	var lost: int = Reporting.species_lost(defs, state.felled)
 	if lost > _species_seen:
 		var keys: PackedStringArray = Reporting.species_notices_crossed(defs, _species_seen, lost)
@@ -703,7 +727,7 @@ func _detect() -> void:
 		_emit(GameEvent.FINISHED)
 
 
-## Aktuelle Produzentenstufe (0 = nur Werkzeug, 10 = Nanobots), z. B. für den Ticker.
+## Aktuelle Produzentenstufe (0 = nur Werkzeug, 10 = Kettenrodung), z. B. für den Ticker.
 func tier() -> int:
 	return Reporting.tier(defs, state)
 
@@ -746,8 +770,8 @@ func rest_characters() -> void:
 		p.run = false
 
 
-## Klicks heizen die Nanobot-Replikation an (aktives Finale). true, wenn dabei die
-## Notabschaltung ausgelöst wurde (Ereignis `finale_shutdown`, Ticker-Meldung vorrangig).
+## Klicks spannen die Ketten an (aktives Finale). true, wenn dabei die
+## Kettenriss ausgelöst wurde (Ereignis `finale_shutdown`, Ticker-Meldung vorrangig).
 func overclock(clicks: int = 1) -> bool:
 	if not sim.overclock(state, clicks):
 		return false
@@ -763,27 +787,24 @@ func _heat(clicks: int) -> void:
 	overclock(clicks)
 
 
-## Zustand des Nanobot-Finales für HUD und Welt.
+## Zustand des Kettenzug-Finales für HUD und Welt.
 func finale() -> FinaleStatus:
 	var f: FinaleStatus = FinaleStatus.new()
 	var fd: Defs.FinaleDef = defs.finale
 	f.active = sim.is_finale_active(state)
-	f.heat = state.nano_heat
-	f.shutdown_left_s = state.nano_shutdown_s
+	f.heat = state.pull_tension
+	f.shutdown_left_s = state.pull_snap_s
 	f.shutdown_s = fd.shutdown_s
-	f.shutdowns = state.nano_shutdowns
-	f.band = NanoFinale.band_index(defs, state.nano_heat)
-	var b: Defs.FinaleBandDef = NanoFinale.band(defs, state.nano_heat)
+	f.shutdowns = state.pull_snaps
+	f.band = ChainPull.band_index(defs, state.pull_tension)
+	var b: Defs.FinaleBandDef = ChainPull.band(defs, state.pull_tension)
 	f.band_name_key = b.name_key if b != null else ""
-	f.speed = NanoFinale.speed(defs, state)
+	f.speed = ChainPull.speed(defs, state)
 	for band_def: Defs.FinaleBandDef in fd.bands:
 		f.band_edges.append(band_def.min_heat)
 	for p: Defs.ProducerDef in defs.producers:
-		if p.live_only and p.replication_doubling_s > 0.0:
+		if p.live_only:
 			f.units += eco.units(state, p.id)
-			f.base_doubling_s = p.replication_doubling_s
-			f.max_units += p.replication_max_units
-	f.doubling_s = f.base_doubling_s / f.speed if f.speed > 0.0 else INF
 	return f
 
 
@@ -875,30 +896,27 @@ class Stats:
 	var achievements: int = 0
 
 
-## Momentaufnahme des Nanobot-Finales (siehe [method GameSession.finale]).
+## Momentaufnahme des Kettenzug-Finales (siehe [method GameSession.finale]).
 class FinaleStatus:
 	extends RefCounted
-	## Finale läuft (Nanobots im Einsatz, Wald nicht leer).
+	## Finale läuft (Kettenrodung im Einsatz, Wald nicht leer).
 	var active: bool = false
-	## Wärmelast 0..1 und ihr Band (Index, Name-Key, Untergrenzen aller Bänder).
+	## Zugspannung (Wärmelast) 0..1 und ihr Band (Index, Name-Key, Untergrenzen aller Bänder).
 	var heat: float = 0.0
 	var band: int = 0
 	var band_name_key: String = ""
 	var band_edges: PackedFloat64Array = []
-	## Tempo-Faktor der Replikation (während der Notabschaltung finale.shutdown_speed,
+	## Tempo-Faktor des Kettenzugs (während des Kettenrisses finale.shutdown_speed,
 	## Standard 1).
 	var speed: float = 1.0
-	## Restzeit und Dauer der Notabschaltung, bisherige Notabschaltungen.
+	## Restzeit und Dauer des Kettenrisses, bisherige Kettenrisse.
 	var shutdown_left_s: float = 0.0
 	var shutdown_s: float = 0.0
 	var shutdowns: int = 0
-	## Nanobot-Einheiten, Kappung und Verdopplungszeit (ohne bzw. mit Wärmelast).
+	## Einheiten der Live-only-Produzenten (Kettenrodung im Einsatz).
 	var units: float = 0.0
-	var max_units: float = 0.0
-	var base_doubling_s: float = 0.0
-	var doubling_s: float = 0.0
 
-	## true während der Notabschaltung.
+	## true während des Kettenrisses.
 	func is_shut_down() -> bool:
 		return shutdown_left_s > 0.0
 

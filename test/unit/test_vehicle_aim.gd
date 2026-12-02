@@ -5,7 +5,7 @@ extends GutTest
 const NO_HIT: Vector3 = Vector3(NAN, NAN, NAN)
 
 
-func test_drop_and_laser_measure_from_vehicle() -> void:
+func test_drop_measures_from_vehicle() -> void:
 	var plane: Vector3 = Vector3(0.0, 600.0, 0.0)
 	var hit: Vector3 = Vector3(0.0, 0.0, -800.0)
 	var m: VehicleAim.Marker = VehicleAim.marker("drop", 600.0, plane, 0.0, 600.0, hit, 0.0, 1200.0)
@@ -14,7 +14,6 @@ func test_drop_and_laser_measure_from_vehicle() -> void:
 	assert_true(m.in_range, "1000 m ≤ 600 + 600")
 	assert_almost_eq(m.radius, 1200.0 * VehicleAim.VIEW_SIZE, 1e-3, "aus der Ferne größer")
 	assert_false(VehicleAim.in_reach("drop", 600.0, plane, 600.0, Vector3(0.0, 0.0, -2000.0)))
-	assert_true(VehicleAim.in_reach("laser", 1e6, plane, 600.0, hit))
 	var none: VehicleAim.Marker = VehicleAim.marker("drop", 600.0, plane, 0.0, 600.0, NO_HIT, 0.0)
 	assert_eq(none.shape, VehicleAim.Shape.NONE, "Strahl ohne Boden: keine Marke")
 	assert_false(VehicleAim.in_reach("drop", 600.0, plane, 600.0, NO_HIT))
@@ -35,6 +34,10 @@ func test_grapple_saw_blade_and_none() -> void:
 	assert_false(s.overlay, "unter dem Hubschrauber mit Tiefentest")
 	assert_true(s.in_range)
 	assert_false(VehicleAim.in_reach("hanging_saw", 60.0, heli, 80.0, NO_HIT), "zu hoch")
+	var hk: VehicleAim.Marker = VehicleAim.marker("hook", 150.0, heli, 0.0, 120.0, NO_HIT, 1.0)
+	assert_eq(hk.radius, VehicleAim.HOOK_CIRCLE, "Lasthaken: größerer Kreis")
+	assert_true(hk.in_range)
+	assert_false(VehicleAim.in_reach("hook", 150.0, heli, 200.0, NO_HIT), "zu hoch")
 	var b: VehicleAim.Marker = VehicleAim.marker("blade", 4.0, h, 0.0, 0.0, NO_HIT, 0.0)
 	assert_eq(b.shape, VehicleAim.Shape.BLADE)
 	assert_almost_eq(b.center.z, -VehicleAim.BLADE_AHEAD, 1e-4, "vor dem Schild")

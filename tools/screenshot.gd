@@ -54,12 +54,15 @@ extends Node
 ##   Kaskade wie im Finale (neuester gezeigt, Rest als „Weitere Erfolge“); report = Hinweis J.
 ## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Kennzahlen aus dem Stand:
 ##   ein Viertel der gefällten Bäume im Quartal, ein Drittel davon im Vorquartal).
-## --finale-heat: Wärmelast im Nanobot-Finale (braucht Nanobots, z. B. --checkpoint=p10).
-## --finale-shutdown: Notabschaltung mit so vielen Sekunden Restzeit (Blitz am Bildrand).
+## --finale-heat: Wärmelast im Kettenzug-Finale (braucht Kettenrodung, z. B. --checkpoint=p10).
+## --finale-shutdown: Kettenriss mit so vielen Sekunden Restzeit (Blitz am Bildrand).
 ## --finish: Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Finale mit Übertakten
 ##   wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
 ## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
 ##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
+## --endless=hud|panel|panel_poor: Endlos-Modus ([ScreenshotEndless]), Panel offen bzw. knapp.
+## --map=big|markers|mini|staff|staffdeploy|staffzone: große Karte bzw. Minimap mit Werk, Plantage,
+##   Kollege, Markierungen und Personal-Einsätzen ([ScreenshotMap]).
 ## --menu: Esc-Menü (pause, M5.6b), Einstellungen bzw. Lizenz-Screen mit diesem Reiter zeigen
 ##   (M5); seit M5.5 Teil 3 auch das Fahrzeug-Rad (wheel) und die Dienstreise (travel); mit
 ##   --scene=res://scenes/app.tscn das Hauptmenü (title, title_new, title_load, title_settings,
@@ -130,6 +133,8 @@ var _finale_heat: float = -1.0
 var _finale_shutdown: float = -1.0
 var _finish: bool = false
 var _end: String = ""
+var _endless: String = ""
+var _map: String = ""
 var _menu: String = ""
 var _batch: String = ""
 var _vehicle: String = ""
@@ -225,6 +230,8 @@ func _reset() -> void:
 	_finale_shutdown = -1.0
 	_finish = false
 	_end = ""
+	_endless = ""
+	_map = ""
 	_menu = ""
 	_vehicle = ""
 	_fleet_all = false
@@ -333,6 +340,10 @@ func _parse_args(args: PackedStringArray) -> void:
 			_finale_shutdown = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg == "--finish":
 			_finish = true
+		elif arg.begins_with("--endless="):
+			_endless = arg.substr(10)
+		elif arg.begins_with("--map="):
+			_map = arg.substr(6)
 		elif arg.begins_with("--end="):
 			_end = arg.get_slice("=", 1)
 		elif arg.begins_with("--clicks="):
@@ -399,7 +410,9 @@ func _run() -> bool:
 		ScreenshotHand.prepare_state(_hand, st)
 		GameManager.start_with_state(st, false)
 	if _finish:
-		ScreenshotSky.play_to_end(GameManager.session)
+		ScreenshotEndless.play_to_end(GameManager.session)
+	ScreenshotEndless.prepare(GameManager.session, _endless)
+	ScreenshotMap.prepare(GameManager.session, _map)
 	GameManager.frozen = true
 	var snapshot: GameState = GameManager.session.state.copy()
 	var all_ok: bool = true
@@ -428,7 +441,7 @@ func _run() -> bool:
 			for _i: int in WARMUP_FRAMES:
 				await get_tree().process_frame
 			_setup_tree(inst)
-			if _tree != "" or _overview or _shop != "":
+			if _tree != "" or _overview or _shop != "" or _map != "":
 				await get_tree().process_frame
 			await _do_clicks(inst)
 			if _setup_effects(inst):
@@ -484,11 +497,11 @@ func _setup_session() -> void:
 		_:
 			session.sim.start_resistance(st, _event)
 	if _finale_heat >= 0.0:
-		st.nano_heat = _finale_heat
+		st.pull_tension = _finale_heat
 	if _finale_shutdown >= 0.0:
-		st.nano_heat = 0.0
-		st.nano_shutdown_s = _finale_shutdown
-		st.nano_shutdowns = maxi(st.nano_shutdowns, 1)
+		st.pull_tension = 0.0
+		st.pull_snap_s = _finale_shutdown
+		st.pull_snaps = maxi(st.pull_snaps, 1)
 	if _offline_s >= 0.0:
 		session.offline = session.sim.integrate_offline(st, _offline_s)
 		session.resumed = true
@@ -602,7 +615,7 @@ func _state_still_shown(inst: Node) -> bool:
 ## Finale-Karte, Endsequenz und (außerhalb der Endsequenz) der Ticker.
 func _finale_and_end_still_shown(inst: Node) -> bool:
 	var bar: TickerBubble = inst.find_child("NewsTicker", true, false) as TickerBubble
-	var covered: bool = _tree != "" or _overview
+	var covered: bool = _tree != "" or _overview or ScreenshotMap.covers(_map)
 	if _end == "" and not covered and bar != null and bar.visible_keys().is_empty():
 		push_error("SCREENSHOT: News-Ticker ist leer")
 		return false
@@ -690,15 +703,10 @@ func _setup_crew(inst: Node) -> void:
 		)
 	)
 	if not _watch.is_empty():
-		var kinds: Dictionary[String, CrewPlan.Kind] = {
-			"laborer": CrewPlan.Kind.LABORER,
-			"sawyer": CrewPlan.Kind.SAWYER,
-			"harvester": CrewPlan.Kind.HARVESTER,
-			"bulldozer": CrewPlan.Kind.BULLDOZER,
-			"drone": CrewPlan.Kind.DRONE,
-			"mech": CrewPlan.Kind.MECH,
-		}
-		var kind: CrewPlan.Kind = kinds.get(_watch[0], CrewPlan.Kind.LABORER)
+		var key: String = _watch[0].to_upper()
+		var kind: CrewPlan.Kind = (
+			CrewPlan.Kind[key] if CrewPlan.Kind.has(key) else CrewPlan.Kind.LABORER
+		)
 		var wp: Array[Vector3] = world.crews.watch_point(kind)
 		if _watch[0] == "site" and not world.crews.sites.is_empty():
 			# Überblick über die erste Einsatzstelle: Blick von der Rodung zur Front.
@@ -956,6 +964,8 @@ func _setup_tree(inst: Node) -> void:
 			board.set_open(true)
 	if _shop != "":
 		ScreenshotShop.setup(inst, _shop)
+	ScreenshotEndless.setup(inst, _endless)
+	ScreenshotMap.setup(inst, _map)
 	if _tree == "":
 		return
 	var view: SkillTreeView = inst.find_child("SkillTree", true, false) as SkillTreeView

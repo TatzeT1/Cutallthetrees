@@ -34,7 +34,7 @@ func test_front_speed_and_bands() -> void:
 	assert_eq(CrewPlan.band_for(0.1), CrewPlan.Band.HAND)
 	assert_eq(CrewPlan.band_for(1.0), CrewPlan.Band.MACHINES)
 	assert_eq(CrewPlan.band_for(20.0), CrewPlan.Band.FIRE)
-	assert_eq(CrewPlan.band_for(500.0), CrewPlan.Band.LASER)
+	assert_eq(CrewPlan.band_for(500.0), CrewPlan.Band.CHAINS)
 
 
 func test_counts_grow_logarithmically_and_respect_caps() -> void:
@@ -49,15 +49,15 @@ func test_counts_grow_logarithmically_and_respect_caps() -> void:
 			assert_gte(n, last, "monoton")
 			last = n
 		assert_eq(CrewPlan.count(k, 1e12), cap, "Höchstzahl bei großem Bestand (%d)" % k)
-	# Beiwerk: Tagelöhner bleiben in der Laser-Stufe, aber weniger.
+	# Beiwerk: Tagelöhner bleiben in der Ketten-Stufe, aber weniger.
 	var full: int = CrewPlan.count(CrewPlan.Kind.LABORER, 500.0, CrewPlan.Band.HAND)
-	var side: int = CrewPlan.count(CrewPlan.Kind.LABORER, 500.0, CrewPlan.Band.LASER)
+	var side: int = CrewPlan.count(CrewPlan.Kind.LABORER, 500.0, CrewPlan.Band.CHAINS)
 	assert_lt(side, full)
 	assert_gte(side, 1)
 
 
 func test_plan_follows_stock_and_is_deterministic() -> void:
-	var st: GameState = _state({"p1": 10, "p2": 4, "p4": 3, "p7": 20})
+	var st: GameState = _state({"p1": 10, "p2": 5, "p5": 10, "p6": 4, "p8": 3, "p10": 6})
 	st.progress.piles.crews = {"truck": 6}
 	var units: Array[CrewPlan.Unit] = CrewPlan.plan(st, 1.0, 120.0)
 	var t: Dictionary[CrewPlan.Kind, int] = CrewPlan.tally(units)
@@ -67,15 +67,19 @@ func test_plan_follows_stock_and_is_deterministic() -> void:
 	var n_carry: int = t.get(CrewPlan.Kind.CARRIER, 0)
 	var n_harv: int = t.get(CrewPlan.Kind.HARVESTER, 0)
 	var n_truck: int = t.get(CrewPlan.Kind.TRUCK, 0)
-	var n_drone: int = t.get(CrewPlan.Kind.DRONE, 0)
+	var n_term: int = t.get(CrewPlan.Kind.TERMITE, 0)
+	var n_wood: int = t.get(CrewPlan.Kind.WOODPECKER, 0)
+	var n_chain: int = t.get(CrewPlan.Kind.CHAIN, 0)
 	var n_dozer: int = t.get(CrewPlan.Kind.BULLDOZER, 0)
-	assert_gt(n_lab, 0, "P1: Tagelöhner")
+	assert_gt(n_lab, 0, "P5: Tagelöhner")
 	assert_eq(n_saw, n_spot, "Trupps vollständig")
 	assert_eq(n_saw, n_carry)
-	assert_gt(n_harv, 0, "P4: Harvester")
-	assert_gt(n_truck, 0, "P4: Holz-Lkw")
-	assert_gt(n_drone, 0, "P7: Drohnen")
-	assert_eq(n_dozer, 0, "ohne P3 kein Bulldozer")
+	assert_gt(n_harv, 0, "P8: Harvester")
+	assert_gt(n_truck, 0, "P8: Holz-Lkw")
+	assert_gt(n_term, 0, "P1: Termiten")
+	assert_gt(n_wood, 0, "P2: Specht")
+	assert_gt(n_chain, 0, "P10: Kettenpaar")
+	assert_eq(n_dozer, 0, "ohne P7 kein Bulldozer")
 	var again: Array[CrewPlan.Unit] = CrewPlan.plan(st, 1.0, 120.0)
 	assert_eq(again.size(), units.size())
 	var ids: Dictionary[int, bool] = {}
@@ -85,7 +89,7 @@ func test_plan_follows_stock_and_is_deterministic() -> void:
 		ids[units[i].id()] = true
 		assert_between(units[i].site, 0, CrewPlan.SITE_COUNT - 1)
 	assert_eq(CrewPlan.plan(null, 1.0, 10.0).size(), 0)
-	assert_almost_eq(CrewPlan.owned_units(st, "p1"), 10.0, 1e-9)
+	assert_almost_eq(CrewPlan.owned_units(st, "p5"), 10.0, 1e-9)
 
 
 ## Schlimmster Fall: alle Arten an der Obergrenze; Skelett-Figuren bleiben unter dem Budget,
@@ -101,7 +105,7 @@ func test_worst_case_counts() -> void:
 	var skel: int = 0
 	for k: CrewPlan.Kind in CrewPlan.KINDS.keys():
 		var cap: int = CrewPlan.KINDS[k]["cap"] as int
-		if k == CrewPlan.Kind.TRUCK or k == CrewPlan.Kind.CONVOY:
+		if k == CrewPlan.Kind.TRUCK:
 			cap = mini(cap, CrewPlan.HAULER_MAX_SHOWN)
 		total += cap
 		if CrewPlan.is_skeletal(k):
@@ -417,16 +421,23 @@ func test_task_steers_around_trunks() -> void:
 				task.pos.distance_to(Vector2(o.x, o.y)), o.z - 0.05, "kein Stamm durchdrungen"
 			)
 	assert_eq(task.state, CrewTask.State.WORK, "angekommen")
-	for k: CrewPlan.Kind in [CrewPlan.Kind.BULLDOZER, CrewPlan.Kind.HARVESTER, CrewPlan.Kind.DRONE]:
+	for k: CrewPlan.Kind in [CrewPlan.Kind.BULLDOZER, CrewPlan.Kind.HARVESTER, CrewPlan.Kind.CHAIN]:
 		assert_gt(CrewTask.params_for(k).speed, 1.5, "Maschinen sind schneller")
-	assert_eq(CrewTask.params_for(CrewPlan.Kind.MECH).min_cycles, 2)
+		assert_true(CrewTask.params_for(k).drives, "Maschinen fahren")
+	for k: CrewPlan.Kind in CrewPlan.ANIMALS:
+		var p: CrewTask.Params = CrewTask.params_for(k)
+		assert_almost_eq(p.speed, CrewPlan.walk_speed_of(k), 1e-9)
+		assert_lt(p.speed, 4.5, "Tiere sind keine Maschinen")
+		assert_true(p.add_trunk, "Tiere stehen am Stammrand")
+		assert_almost_eq(p.stand_dist, CrewPlan.reach_of(k), 1e-9)
+		assert_true(CrewPlan.is_skeletal(k) and CrewPlan.is_animal(k))
+	assert_eq(CrewTask.params_for(CrewPlan.Kind.CHAIN).min_cycles, 2)
 
 
 func test_road_trucks_only_with_hired_trucks() -> void:
-	var st: GameState = _state({"p1": 10, "p4": 30, "p6": 30})
+	var st: GameState = _state({"p5": 10, "p8": 30})
 	var none: Dictionary[CrewPlan.Kind, int] = CrewPlan.tally(CrewPlan.plan(st, 1.0, 120.0))
 	assert_eq(none.get(CrewPlan.Kind.TRUCK, 0) as int, 0, "ohne angeheuerte Lkw keine Holz-Lkw")
-	assert_eq(none.get(CrewPlan.Kind.CONVOY, 0) as int, 0, "und keine Kolonnen")
 	st.progress.piles.crews = {"truck": 3}
 	var some: Dictionary[CrewPlan.Kind, int] = CrewPlan.tally(CrewPlan.plan(st, 1.0, 120.0))
 	assert_lte(some.get(CrewPlan.Kind.TRUCK, 0) as int, 3, "höchstens so viele wie angeheuert")

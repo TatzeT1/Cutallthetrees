@@ -16,6 +16,8 @@ extends Control
 signal viewing_changed(viewing: bool)
 ## Der Spieler will nach dem Ende neu beginnen (nach Rückfrage).
 signal new_game_requested
+## „Weiterwirtschaften“ (Endlos, FORTSCHRITT 7.6) gewählt.
+signal continue_requested
 
 enum Phase { IDLE, FADING, SILENCE, REPORT, VIEWING }
 
@@ -44,6 +46,7 @@ var _ach_fade: TextureRect
 var _footer: Label
 var _view_button: Button
 var _new_button: Button
+var _continue_button: Button
 var _reopen: Button
 var _confirm: bool = false
 var _report: EndReport = null
@@ -194,6 +197,10 @@ func view_button() -> Button:
 	return _view_button
 
 
+func continue_button() -> Button:
+	return _continue_button
+
+
 func new_game_button() -> Button:
 	return _new_button
 
@@ -305,6 +312,8 @@ func _fill() -> void:
 	_subtitle.text = tr("END_SUBTITLE")
 	_footer.text = tr("END_FOOTER")
 	_view_button.text = tr("END_VIEW")
+	_continue_button.text = tr("END_CONTINUE")
+	_continue_button.tooltip_text = tr("END_CONTINUE_HINT")
 	_new_button.text = tr("END_NEW_GAME_CONFIRM") if _confirm else tr("END_NEW_GAME")
 	_caption.text = tr("END_SILENCE")
 	_reopen.text = tr("END_REOPEN")
@@ -337,7 +346,7 @@ func _fill() -> void:
 	if r.finale_s >= 0.0:
 		_row(
 			tr("END_ROW_FINALE"),
-			tr("END_FINALE_VALUE") % [fmt.duration(r.finale_s), fmt.integer(r.nano_shutdowns)],
+			tr("END_FINALE_VALUE") % [fmt.duration(r.finale_s), fmt.integer(r.pull_snaps)],
 			ToonTheme.COLOR_TEXT
 		)
 	_ach_title.text = (
@@ -444,6 +453,10 @@ func _build_panel() -> void:
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_continue_button = ToonTheme.buy_button(240.0)
+	_continue_button.name = "ContinueButton"
+	_continue_button.pressed.connect(continue_requested.emit)
+	buttons.add_child(_continue_button)
 	_view_button = ToonTheme.buy_button(240.0)
 	_view_button.name = "ViewButton"
 	_view_button.pressed.connect(view_plain)

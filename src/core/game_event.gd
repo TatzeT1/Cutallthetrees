@@ -27,7 +27,7 @@ const SPECIES: String = "species"
 const RATE_NOTICE: String = "rate_notice"
 ## Quartal abgeschlossen: report ([method QuarterlyReport.to_dict]).
 const REPORT: String = "report"
-## Nanobot-Finale: begonnen, angeheizt, Notabschaltung.
+## Kettenzug-Finale: begonnen, angeheizt, Kettenriss.
 const FINALE_STARTED: String = "finale_started"
 const FINALE_HEATED: String = "finale_heated"
 const FINALE_SHUTDOWN: String = "finale_shutdown"
@@ -59,6 +59,9 @@ const CHARACTER: String = "character"
 const RANK: String = "rank"
 ## Menü freigeschaltet (M5.10 B3): what ("tree"), key (Ticker-Meldung).
 const UNLOCK: String = "unlock"
+## Endlos (FORTSCHRITT 7.6): what = "start" (Weiterwirtschaften gewählt), "achievement" (id),
+## "upgrade" (level).
+const ENDLESS: String = "endless"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -86,6 +89,7 @@ const TYPES: PackedStringArray = [
 	CHARACTER,
 	RANK,
 	UNLOCK,
+	ENDLESS,
 ]
 
 

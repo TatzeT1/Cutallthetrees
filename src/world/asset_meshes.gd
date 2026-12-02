@@ -48,7 +48,7 @@ vec3 wind_offset(vec3 v, mat4 model) {
 ## eines Puffers mit 4.096 Plätzen – zu wenig für Hunderte Chunk-MultiMeshes. Fortschritt 0 = steht,
 ## 1 = liegt und ist weggeschrumpft. Kippen um den Stammfuß Richtung Modell-+X (Skalierung
 ## der Instanz herausgerechnet, damit ein gestreckter Baum in voller Länge fällt); Stil 1 =
-## verkohlen (dunkel, knickt halb), 2 = Nanobot-Zerfall (grau, sinkt in sich zusammen);
+## verkohlen (dunkel, knickt halb);
 ## Einsinken (w = 1) für Baumgruppen-Kacheln. Ohne gesetzte Werte (B = 0) wirkt nichts.
 const FALL_CODE: String = """
 varying float v_fall;
@@ -64,7 +64,7 @@ float fall_near(vec4 z, vec3 p) {
 // Paket P: Ein Einzelbaum kippt nur im Arbeitsbereich einer Crew; sonst verschwindet er
 // ohne Animation, sobald die Welle seinen Rang erreicht (Kacheln, w > 0.5, sinken wie bisher).
 float fall_zone(float prog, vec3 p) {
-	if (prog <= 0.0 || fall_param.w > 0.5 || fall_param.z > 1.5) {
+	if (prog <= 0.0 || fall_param.w > 0.5) {
 		return prog;
 	}
 	float n = fall_near(crew_zone_0, p) + fall_near(crew_zone_1, p) + fall_near(crew_zone_2, p)
@@ -86,10 +86,6 @@ vec3 fall_vertex(vec3 v, float prog, mat4 model) {
 		float k = 1.0 - 0.3 * prog;
 		return vec3(v.x * k, v.y * (1.0 - prog) - prog * 2.0 / sc.y, v.z * k);
 	}
-	if (fall_param.z > 1.5) {
-		float k = 1.0 - smoothstep(0.0, 1.0, prog);
-		return vec3(v.x * mix(1.0, 0.55, prog), v.y * k, v.z * mix(1.0, 0.55, prog));
-	}
 	float t = clamp(prog / 0.7, 0.0, 1.0);
 	float ang = 1.5708 * t * t * (fall_param.z > 0.5 ? 0.5 : 1.0);
 	vec3 s = v * sc;
@@ -99,7 +95,7 @@ vec3 fall_vertex(vec3 v, float prog, mat4 model) {
 	return s / sc * (1.0 - smoothstep(0.82, 1.0, prog));
 }
 vec3 fall_normal(vec3 n, float prog) {
-	if (prog <= 0.0 || fall_param.w > 0.5 || fall_param.z > 1.5) {
+	if (prog <= 0.0 || fall_param.w > 0.5) {
 		return n;
 	}
 	float t = clamp(prog / 0.7, 0.0, 1.0);
@@ -111,9 +107,6 @@ vec3 fall_normal(vec3 n, float prog) {
 vec3 fall_color(vec3 col) {
 	if (v_fall <= 0.0) {
 		return col;
-	}
-	if (fall_param.z > 1.5) {
-		return mix(col, vec3(0.62, 0.63, 0.66), smoothstep(0.0, 0.5, v_fall));
 	}
 	if (fall_param.z > 0.5) {
 		return mix(col, vec3(0.2, 0.15, 0.13), smoothstep(0.0, 0.45, v_fall) * 0.85);

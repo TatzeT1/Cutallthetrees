@@ -38,6 +38,7 @@ SHOT_LOCALES="${SHOT_LOCALES:-de,en}"
 # 1920x1080 und EN 1280x720 dazu (in der kleinsten Größe laufen Texte zuerst über).
 SHOT_SKIP="${SHOT_SKIP:-de:1280x720,en:1920x1080}"
 SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht endstatistik
+  endlos_hud endlos_upgrades endlos_knapp
   hauptmenue hauptmenue_neu hauptmenue_laden hauptmenue_einstellungen esc_menue
   ticker_spaet baum_weiche_vor erfolg_toast offline_dialog interaktion_haendler
   shop_werkzeuge shop_ausruestung shop_fahrzeuge shop_verbrauch)
@@ -53,11 +54,11 @@ fi
 SUITE_STATES=(
   "ego_front_6000|--felled=6000 --bought=p1:20,p2:6 --pose=front"
   # M5.5 Teil 5 (Cartoon-HUD und Wachstumsstrategie): HUD zu Fuß (mit Bericht-Toast und Ticker-
-  # Blase), im Hubschrauber und im Orbit; der Baum bei P1, P5 und P10, eine Weiche vor und nach
+  # Blase), im Hubschrauber und im Lasten-Hubschrauber; der Baum bei P1, P5 und P10, eine Weiche vor und nach
   # der Wahl, die Tooltip-Karte der Empfehlung, das Klemmbrett „Kennzahlen“ (O).
   "hud_zu_fuss|--checkpoint=p3 --pose=front --toast=report --ticker=TICKER_FIELD_OFFICE_MOVED"
   "hud_hubschrauber|--felled=7e6 --bought=p1:80,p2:50,p3:25,p4:12,p5:6 --vehicle=helicopter --pose=0,0,800,20,-24"
-  "hud_orbit|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry --pose=0,0,450000,20,-36"
+  "hud_skycrane|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=skycrane --pose=0,0,1500,20,-30"
   # Der Baum deckt das ganze Bild ab: Blick auf den Boden spart das teure Waldbild.
   "baum_p1|--capital=40 --tree=open --pose=0,0,1.7,0,-60"
   "baum_p5|--checkpoint=p5 --tree=open --pose=0,0,1.7,0,-60"
@@ -75,11 +76,25 @@ SUITE_STATES=(
   "widerstand_recherche|--event=press_research --ticker=TICKER_RES_PRESS_START --bought=p1:60,p2:40,p3:20,p4:5 --felled=9e5 --capital=5000 --refinement=2"
   "widerstand_klimagipfel|--event=climate_summit --ticker=TICKER_RES_SUMMIT_START --bought=p1:100,p2:90,p3:80,p4:70,p5:60,p6:50,p7:35,p8:12 --felled=1.5e9 --capital=4e11 --refinement=7 --upgrades-below=2e12"
   "ticker_spaet|--bought=p1:100,p2:90,p3:80,p4:75,p5:65,p6:55,p7:40,p8:22,p9:6 --felled=9e9 --capital=6e13 --refinement=8 --upgrades-below=1e13"
-  "nanobot_finale|--checkpoint=p10 --finale-heat=0.86 --ticker=TICKER_FINALE_START"
-  "notabschaltung|--checkpoint=p10 --finale-shutdown=18 --ticker=TICKER_FINALE_SHUTDOWN"
+  "kettenzug_steuerung|--checkpoint=p10 --finale-heat=0.86 --ticker=TICKER_FINALE_START"
+  "kettenriss|--checkpoint=p10 --finale-shutdown=18 --ticker=TICKER_FINALE_SHUTDOWN"
   "erfolg_kaskade_finale|--checkpoint=p10 --felled=2.4e11 --finale-heat=0.6 --toast=uk,germany,france,texas,india --ticker=LM_INDIA_TICKER"
   "endsequenz|--checkpoint=p10 --finish --end=silence"
   "endstatistik|--checkpoint=p10 --finish --end=report"
+  # Endlos nach dem Abspann: HUD mit Zähler über dem Ziel und Titel, Endlos-Bilanz (Upgrade
+  # kaufbar bzw. Kapital knapp, Rekorde, Erfolge).
+  "endlos_hud|--checkpoint=p10 --endless=hud --pose=front"
+  "endlos_upgrades|--checkpoint=p10 --endless=panel --pose=0,0,1.7,0,-60"
+  "endlos_knapp|--checkpoint=p10 --endless=panel_poor --pose=0,0,1.7,0,-60"
+  # M6 Teil 4 (große Karte M und Minimap, tools/screenshot_map.gd): ganzes Konzessionsgebiet,
+  # nah am Basislager mit Markierungen, HUD mit Minimap im Werksgelände.
+  "karte_gross|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-140,40,1.7,60,0 --map=big"
+  "karte_markierung|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-140,40,1.7,60,0 --map=markers"
+  # M6 Teil 3 (Personal, tools/screenshot_map.gd): Liste, Einsätze, Karte mit Gebieten.
+  "personal_liste|--felled=6e5 --bought=p1:40,p2:20,p3:6 --pose=-140,40,1.7,60,0 --map=staff"
+  "personal_einsaetze|--felled=6e5 --bought=p1:40,p2:20,p3:6 --pose=-140,40,1.7,60,0 --map=staffdeploy"
+  "personal_karte_zone|--felled=6e5 --bought=p1:40,p2:20,p3:6 --pose=-140,40,1.7,60,0 --map=staffzone"
+  "minimap|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,34,1.7,-60,0 --map=mini"
   # Menüs decken das Bild fast ganz ab: Blick auf den Boden spart das teure Waldbild (M5.5 Teil 2).
   "einstellungen|--menu=settings --bought=p1:3 --pose=0,0,1.7,0,-60"
   # M5.6b Hauptmenü (Wurzel-Szene app.tscn, Titelbild, Beispiel-Spielstände): Start, Neues Spiel
@@ -128,14 +143,15 @@ SUITE_POSES=(
   "baeume_400m|--felled=3.5e4 --bought=p1:3 --pose=0,0,20,90,-2"
   # M5.5 Teil 3 (Fuhrpark): je Fahrzeug aus dem Cockpit, Flugzeuge auf Gipfelhöhe bei passendem
   # Fortschritt (die Rodungsfläche ist im Bild); dazu Basislager mit Fuhrpark, Fahrzeug-Rad,
-  # Dienstreise. Ersetzt die Freiflug-Höhen 300 m bis 400 km. Hubschrauber und Orbitalfähre stehen
-  # seit Teil 5 als hud_hubschrauber/hud_orbit bei den UI-Zuständen (DE/EN, zwei Größen).
+  # Dienstreise. Ersetzt die Freiflug-Höhen 300 m bis 400 km. Hubschrauber und Lasten-Hubschrauber stehen
+  # seit Teil 5 als hud_hubschrauber/hud_skycrane bei den UI-Zuständen (DE/EN, zwei Größen).
   "fahrzeug_pickup|--felled=2e5 --bought=p1:40,p2:20,p3:5 --vehicle=pickup --pose=780,40,1.7,-95,-3"
   "fahrzeug_bulldozer|--felled=6e5 --bought=p1:60,p2:30,p3:15 --vehicle=bulldozer --pose=front"
   "fahrzeug_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --vehicle=harvester --pose=front"
   "fahrzeug_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-24"
   "fahrzeug_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --pose=0,0,20000,20,-27"
-  "fahrzeug_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider --pose=0,0,120000,20,-30"
+  "fahrzeug_wasserflugzeug|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=seaplane --pose=0,0,1500,20,-24"
+  "fahrzeug_skycrane|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=skycrane --pose=0,0,300,20,-24"
   # Playtest-Runde 2, Paket A: jedes Fahrzeug in der Verfolgerkamera (Hero-Modell, Spielfigur am
   # Fahrersitz, Zielmarke des Werkzeugs), dazu der Pick-up von der Seite und das optionale Cockpit.
   "verfolger_pickup|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:speed=9:steer=0.6:pitch=-13 --pose=6,48,1.7,25,-3"
@@ -146,8 +162,8 @@ SUITE_POSES=(
   "verfolger_hubschrauber|--felled=7e6 --bought=p1:80,p2:50,p3:25,p4:12,p5:6 --vehicle=helicopter:tool:speed=20:pitch=-22 --pose=0,0,40,20,-20"
   "verfolger_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane:tool:turn=0.35:pitch=-18 --pose=0,0,600,20,-18"
   "verfolger_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet:tool:turn=-0.2:pitch=-18 --pose=0,0,2500,20,-18"
-  "verfolger_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider:tool:pitch=-20 --pose=0,0,20000,20,-20"
-  "verfolger_orbitalfaehre|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry:tool:pitch=-25 --pose=0,0,8000,20,-25"
+  "verfolger_wasserflugzeug|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=seaplane:tool:turn=0.25:pitch=-18 --pose=0,0,500,20,-18"
+  "verfolger_skycrane|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=skycrane:tool:hook:pitch=-22 --pose=0,0,60,20,-22"
   # M5.5b: eigene Fahrzeug- und Gebäudemodelle von außen (Parkplatz, Flugfeld, Landeplatz).
   "fuhrpark_parkplatz|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-10,34,3.5,42,-8"
   "fuhrpark_flugfeld|--felled=2e6 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-130,238,9,70,-8"
@@ -156,25 +172,33 @@ SUITE_POSES=(
   "fahrzeug_rad|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --menu=wheel --pose=0,0,1.7,0,-60"
   "dienstreise|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --menu=travel --pose=0,0,1.7,0,-60"
   # M5.5 Teil 4 (Belegschaft): Pflicht-Bilder aus Konzept 5.4b – Tagelöhner mitten im Axthieb,
-  # Baum im Fall neben der Crew, Kettensägen-Trupp, Harvester greift, Laser-Drohnen über den Kronen;
-  # dazu die Front bei P9 (Mechs, Drohnen, Flammensaum, verkohlende Welle), das Nanobot-Finale und
-  # die Blockade (Crews stehen herum). --crew lässt die Crews arbeiten, --watch stellt die Kamera.
-  "crew_tageloehner|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
-  "crew_baumfall|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
-  "crew_kettensaege|--felled=20000 --bought=p1:20,p2:8 --pose=front --crew=9 --watch=sawyer,4,1.6,1"
-  "crew_harvester|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,22,7,1"
-  "crew_drohnen|--felled=2e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:20 --pose=front --crew=10 --watch=drone,45,28,1"
+  # Baum im Fall neben der Crew, Kettensägen-Trupp, Harvester greift; dazu die Front bei P9
+  # (Flammensaum, verkohlende Welle), die Tiere der Stufen P1–P4 bei der Arbeit, die Kettenrodung
+  # (P10) und der Kettenzug im Finale sowie die Blockade (Crews stehen herum). --crew lässt die
+  # Crews arbeiten, --watch stellt die Kamera.
+  "crew_tageloehner|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
+  "crew_baumfall|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
+  "crew_kettensaege|--felled=20000 --bought=p5:20,p6:8 --pose=front --crew=9 --watch=sawyer,4,1.6,1"
+  "crew_harvester|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=harvester,22,7,1"
   "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
-  "crew_finale|--checkpoint=p10 --finale-heat=0.5 --pose=front --crew=5 --watch=site,20,30,1"
+  # Neue Leiter (2026-12-02): je Tier eine Szene bei der Arbeit, die Kettenrodung von oben und nah, der
+  # Kettenzug im Finale.
+  "tier_termiten|--felled=2000 --bought=p1:12 --pose=front --crew=18 --watch=termite,1.6,0.9,1,0.15"
+  "tier_specht|--felled=3000 --bought=p1:12,p2:12 --pose=front --crew=14 --watch=woodpecker,2.6,1.2,1,0.9"
+  "tier_eichhoernchen|--felled=9000 --bought=p1:12,p2:12,p3:12 --pose=front --crew=9.3 --watch=squirrel,2.6,1.0,1,0.3"
+  "tier_biber|--felled=2e5 --bought=p1:12,p2:12,p3:12,p4:12 --pose=front --crew=14 --watch=beaver,3.4,1.2,1,0.5"
+  "kettenrodung_nah|--felled=1e10 --bought=p5:20,p7:3,p10:1 --pose=front --crew=12 --watch=chain,21,3,1,1.2"
+  "kettenrodung_oben|--felled=1e10 --bought=p5:20,p7:8,p10:2 --pose=front --crew=12 --watch=chain,34,48,1,0"
+  "kettenzug_finale|--felled=1e10 --bought=p1:60,p2:50,p3:40,p4:30,p5:30,p6:25,p7:20,p8:10,p9:4,p10:1 --pose=front --crew=4 --watch=site,60,45,1"
   # Playtest-Runde 2 (A2): Maschinen am Baum aus Bodennähe, aus 60 m und aus 300 m (Fernstufe statt
   # Verschwinden), Tagelöhner am Hang (Füße auf dem Boden), Bulldozer am Baum.
-  "crew_bulldozer|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"
-  "crew_harvester_60m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,45,60,1"
-  "crew_luft_300m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,160,300,1"
+  "crew_bulldozer|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"
+  "crew_harvester_60m|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=harvester,45,60,1"
+  "crew_luft_300m|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=harvester,160,300,1"
   # Paket Q (N10): Nahaufnahme einer Figur bei der Arbeit, Blick auf die Füße (stehen auf dem Boden).
-  "crew_figur_fuesse|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,2.6,1.7,1,0.3"
-  "crew_hang|--felled=5e5 --bought=p1:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
-  "crew_widerstand|--event=blockade --felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
+  "crew_figur_fuesse|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,2.6,1.7,1,0.3"
+  "crew_hang|--felled=5e5 --bought=p5:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
+  "crew_widerstand|--event=blockade --felled=2e6 --bought=p5:60,p6:30,p7:15,p8:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
   # M5.13: Orte der Blender-Karte (assets/terrain/map1/manifest.json: Lagune, Tepui-Fälle, Schlucht,
   # Felsnadeln, Lookout-Hügel); Yaw 0 = Norden, positiv = nach links.
   # M5.5 Teil 2 (Gelände), seit M5.5b Teil 3 kompakte Welt (Seed 20261128, Orte aus
@@ -226,7 +250,6 @@ SUITE_POSES=(
   "fernwelt_flugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,1500,200,-14"
   "fernwelt_flugzeug_horizont|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-5"
   "fernwelt_30km|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --pose=0,0,30000,20,-8"
-  "fernwelt_orbit|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry --pose=0,0,400000,20,-14"
 )
 
 # Weitere Ego-Zustände: M3 Teil C: Fall-Animation mit fliehendem Tier, Werkzeug-Schwung und

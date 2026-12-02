@@ -5,8 +5,6 @@ extends RefCounted
 ## - Zeit: `morgen`, `mittag`, `abend`, `nacht` (Sonnenphase 0,30 / 0,50 / 0,735 / 0,00),
 ## - Wetter: `klar`, `regen`, `gewitter` (Blitz steht im Moment des Einschlags, Richtung = Blick),
 ##   `nebel` (klar mit Morgennebel).
-## (Dazu `play_to_end`, ausgelagert aus screenshot.gd wegen der Dateigrenze: Partie mit der echten
-## Simulation zu Ende spielen, `--finish`.)
 ## Ohne `--sky` steht jede Aufnahme auf klarem Mittag ohne Nebel – wie vor M5.13, damit die älteren
 ## Zustände vergleichbar bleiben (ein neues Spiel beginnt sonst am Morgen).
 
@@ -66,23 +64,3 @@ static func setup_view(world: GameWorld) -> void:
 		var s: GameState = GameManager.session.state
 		s.sky.strike_az = posmod(roundi(-rad_to_deg(world.rig.yaw)), 360)
 
-
-## Spielt die Partie mit der echten Simulation zu Ende: kauft nichts mehr, klickt im Finale
-## auf eine hohe Wärmelast (wie das Profil „aktiv“) und trägt Erfolge ein.
-static func play_to_end(session: GameSession) -> void:
-	var st: GameState = session.state
-	var guard: int = 0
-	while not session.is_finished() and guard < 200_000:
-		guard += 1
-		if session.sim.is_finale_active(st):
-			var n: int = NanoFinale.clicks_to_reach(GameManager.defs, st.nano_heat, 0.98)
-			session.eco.click_many(st, n)
-			session.sim.overclock(st, n)
-		session.sim.tick(st, 0.5)
-		Achievements.collect_new(GameManager.defs, st)
-	print(
-		(
-			"SCREENSHOT: zu Ende gespielt nach %.0f s Spielzeit (%d Schritte, %d Erfolge)"
-			% [st.play_time_s, guard, st.landmark_times.size()]
-		)
-	)

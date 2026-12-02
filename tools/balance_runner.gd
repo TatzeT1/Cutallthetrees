@@ -149,6 +149,8 @@ class Profile:
 	## Ausrüstung und Gym-Abo kaufen („nur Automatik“: nie).
 	var buys_crews: bool = true
 	var buys_character: bool = true
+	## Forst-Personal und -Knoten (FORTSCHRITT 7.5): keine Belegschaft; „nur Charakter“ braucht sie.
+	var buys_forest: bool = true
 	## Gym-Plan: alle every_s für len_s (bis early_until_s), danach die späten Werte (0 = nie).
 	var gym_every_early_s: float = 0.0
 	var gym_len_early_s: float = 0.0
@@ -223,6 +225,9 @@ class Result:
 	var max_world_rate: float = 0.0
 	var min_world_rate_after_p3: float = INF
 	var world_felled_end: float = 0.0
+	## Plantagen-Kreislauf (7.5): Urwald erschöpft ab (−1 = nie), Plantagenernte am Ende (Ä).
+	var urwald_gone_s: float = -1.0
+	var plant_world_end: float = 0.0
 	var factory_spend: float = 0.0
 	var total_spend: float = 0.0
 	var spend_before_p10: float = 0.0
@@ -309,9 +314,11 @@ func run() -> Result:
 	for u: Defs.UpgradeDef in defs.upgrades:
 		if u.path == DefsProgress.PATH_FACTORY:
 			continue
-		if rolls[roll_i % UPGRADE_ROLLS] < profile.ignore_upgrade_prob:
-			_ignored[u.id] = true
+		var roll: float = rolls[roll_i % UPGRADE_ROLLS]
 		roll_i += 1
+		# Der Forst-Einstieg ist Pflicht (ohne Plantage endet der Urwald vor dem Ziel).
+		if roll < profile.ignore_upgrade_prob and not BalanceForestry.is_gate(u):
+			_ignored[u.id] = true
 	_mods = eco.modifiers(state)
 	if profile.session_s > 0.0:
 		_session_end = profile.session_s
@@ -334,7 +341,7 @@ func run() -> Result:
 				_play_until = t + profile.visit_play_s
 			else:
 				next_check = t + clampf(wait, MIN_STEP_S, profile.max_step_s)
-			if profile.finale_target_heat > 0.0 and sim.is_finale_active(state):
+			if profile.finale_target_heat > 0.0 and BalanceForestry.finale_live(self):
 				next_check = minf(next_check, t + profile.finale_step_s)
 		var until: float = minf(minf(next_check, next_sample), _session_end)
 		if _play_until > t:
@@ -344,9 +351,11 @@ func run() -> Result:
 		_advance(maxf(until - t, MIN_STEP_S))
 	result.finished = sim.is_finished(state)
 	result.total_s = state.play_time_s
+	conc = eco.concession(state)
 	result.world_felled_end = conc.world_felled(state.felled)
+	result.plant_world_end = state.progress.plant_world
 	result.clicks = state.clicks
-	result.finale_shutdowns = state.nano_shutdowns
+	result.finale_shutdowns = state.pull_snaps
 	result.duty_mean = hand.mean_duty()
 	result.exhaustions_30min = hand.exhaustions_30min
 	result.exhausted_share = hand.exhausted_time / maxf(hand.hand_time, 1.0)
@@ -414,9 +423,9 @@ func _pause() -> void:
 func _advance(dt: float) -> void:
 	var gym: bool = hand.in_gym()
 	var cps: float = _cps()
-	if profile.finale_target_heat > 0.0 and sim.is_finale_active(state):
+	if profile.finale_target_heat > 0.0 and BalanceForestry.finale_live(self):
 		_finale_clicks(
-			NanoFinale.clicks_to_reach(defs, state.nano_heat, profile.finale_target_heat)
+			ChainPull.clicks_to_reach(defs, state.pull_tension, profile.finale_target_heat)
 		)
 		cps = 0.0
 	_track_factory(dt)
@@ -536,7 +545,7 @@ func _finale_clicks(n: int) -> void:
 
 
 func _visit() -> float:
-	if profile.finale_burst_max > 0 and sim.is_finale_active(state):
+	if profile.finale_burst_max > 0 and BalanceForestry.finale_live(self):
 		_finale_clicks(rng.randi_range(profile.finale_burst_min, profile.finale_burst_max))
 	if sim.is_inspector_visible(state) and rng.randf() < profile.inspector_click_prob:
 		if sim.click_inspector(state):
@@ -668,7 +677,7 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 		for p: Defs.ProducerDef in defs.producers:
 			if eco.is_producer_unlocked(state, p.id):
 				out.append(_make(KIND_PRODUCER, p.id, eco.producer_cost(state, p.id, 1)))
-		out.append_array(BalanceLogistics.offers(self))
+	out.append_array(BalanceLogistics.offers(self))
 	for u: Defs.UpgradeDef in defs.upgrades:
 		if not (include_ignored or not _ignored.has(u.id)):
 			continue
@@ -680,7 +689,10 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 		out.append(_make(KIND_TOOL, tool.id, tool.cost))
 	if eco.is_refinement_available(state):
 		var r: Defs.RefinementDef = eco.next_refinement(state)
-		out.append(_make(KIND_REFINEMENT, r.id, r.cost))
+		var extra: float = 0.0
+		if f3 != null and profile.builds:
+			extra = f3.build_cost(state.refinement_level + 1)
+		out.append(_make(KIND_REFINEMENT, r.id, r.cost + extra))
 	for v: DefsVehicles.VehicleDef in Fleet.offers(defs, state):
 		out.append(_make(KIND_VEHICLE, v.id, v.cost))
 	if profile.buys_character:
@@ -719,6 +731,7 @@ func _make(kind: int, id: String, cost: float) -> Candidate:
 func _buy(c: Candidate) -> void:
 	var t: float = state.play_time_s
 	var ok: bool = false
+	var paid: float = c.cost
 	match c.kind:
 		KIND_PRODUCER:
 			var tier: int = defs.producer_index(c.id)
@@ -749,6 +762,7 @@ func _buy(c: Candidate) -> void:
 			if ok and c.kind == KIND_VEHICLE:
 				result.vehicle_buy_s[c.id] = t
 		KIND_REFINEMENT:
+			paid = eco.next_refinement(state).cost
 			ok = eco.buy_next_refinement(state)
 		KIND_HIRE:
 			ok = BalanceLogistics.buy(self, c)
@@ -757,9 +771,9 @@ func _buy(c: Candidate) -> void:
 		return
 	_mods = eco.modifiers(state)
 	BalanceLogistics.note_buy(self, c)
-	result.total_spend += c.cost
+	result.total_spend += paid
 	if result.unlock_s(defs.producers.size() - 1) < 0.0:
-		result.spend_before_p10 += c.cost
+		result.spend_before_p10 += paid
 	if c.kind == KIND_REFINEMENT:
 		_refined_at[state.refinement_level] = t
 	eco.factory_latch(state, _mods)
@@ -872,6 +886,8 @@ func _gain(c: Candidate, base: float) -> float:
 				state.factory.u[k] = 1.0
 			after = _income()
 			state.factory.u[k] = u_before
+			if f3 != null and profile.builds:
+				after += f3.prospect_gain(state.refinement_level, _mods)
 			state.refinement_level -= 1
 		_:
 			after = base
@@ -898,6 +914,7 @@ func _sample() -> void:
 		if state.get_bought(defs.producers[i].id) > 0:
 			tier = i + 1
 	var last: Defs.ProducerDef = defs.producers[defs.producers.size() - 1]
+	conc = eco.concession(state)
 	var c: float = conc.world_felled(state.felled)
 	var auto: float = eco.income_per_second(state, _mods)
 	var hand_inc: float = hand_tps * price
@@ -909,6 +926,9 @@ func _sample() -> void:
 	if state.get_bought(defs.producers[mini(2, defs.producers.size() - 1)].id) > 0:
 		result.min_world_rate_after_p3 = minf(result.min_world_rate_after_p3, w_rate)
 	result.world_felled_end = c
+	result.plant_world_end = state.progress.plant_world
+	if result.urwald_gone_s < 0.0 and c >= conc.urwald_world() - 1.0:
+		result.urwald_gone_s = state.play_time_s
 	var p: PlayerState = state.host()
 	var row: PackedFloat64Array = [
 		state.play_time_s,

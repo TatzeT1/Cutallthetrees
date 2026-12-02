@@ -48,9 +48,17 @@ static func track(rn: BalanceRunner, dt: float) -> void:
 		st.phase_income.resize(size)
 		st.phase_plant.resize(size)
 		st.phase_s.resize(size)
+		st.phase_c.resize(size)
+		st.phase_cp.resize(size)
 	var ph: int = tier(rn)
 	var total: float = rn.result.hand_income + rn.result.auto_income
 	var earned: float = rn.state.progress.plantation.earned
+	var c_tot: float = rn.eco.concession(rn.state).raw_world(rn.state.felled)
+	var c_pl: float = rn.state.progress.plant_world
+	st.phase_c[ph] += c_tot - st.last_c
+	st.phase_cp[ph] += c_pl - st.last_cp
+	st.last_c = c_tot
+	st.last_cp = c_pl
 	st.phase_income[ph] += total - st.last_total
 	st.phase_plant[ph] += earned - st.last_plant
 	st.phase_s[ph] += dt
@@ -141,13 +149,33 @@ static func plant_stems(rn: BalanceRunner, m: Economy.Modifiers) -> float:
 	return hr * rn.defs.progress.haulers.logs_per_tree
 
 
+## Geerntete Bäume/s im Beharrungszustand: das Kleinste aus Pflanz-Rate, Ernte-Rate und dem, was
+## die Pflanzfläche hergibt (Plätze / Wachstumszeit bei der Gleichgewichts-Bodenqualität).
+static func plant_flow(rn: BalanceRunner, m: Economy.Modifiers) -> float:
+	var f: DefsProgress.ForestryDef = rn.sim.haul.forestry_def(m)
+	var staff: Dictionary = rn.state.progress.plantation.staff
+	var steady: float = minf(Plantation.plant_rate(f, staff), Plantation.harvest_rate(f, staff))
+	var cap: int = rn.sim.haul.plant_slots(rn.state, f)
+	if cap >= 0 and steady > 0.0:
+		var t: float = Plantation.steady_ripe_s(f, 1.0, m.haul.soil_wear_mult, m.haul.soil_recovery)
+		steady = minf(steady, float(cap) / t)
+	return steady
+
+
+## Weltbaum-Äquivalente je Sekunde, die die Plantage zum Ziel beiträgt.
+static func plant_world_rate(rn: BalanceRunner, m: Economy.Modifiers) -> float:
+	if not rn.defs.progress.forestry.enabled:
+		return 0.0
+	var f: DefsProgress.ForestryDef = rn.sim.haul.forestry_def(m)
+	return plant_flow(rn, m) * f.world_weight * m.haul.plantation_price_mult
+
+
 ## Einkommen der Plantage im Beharrungszustand in $/s (Näherung für die Kaufbewertung).
 static func plant_income(rn: BalanceRunner, m: Economy.Modifiers) -> float:
 	if not rn.defs.progress.forestry.enabled:
 		return 0.0
 	var f: DefsProgress.ForestryDef = rn.sim.haul.forestry_def(m)
-	var staff: Dictionary = rn.state.progress.plantation.staff
-	var steady: float = minf(Plantation.plant_rate(f, staff), Plantation.harvest_rate(f, staff))
+	var steady: float = plant_flow(rn, m)
 	if not steady > 0.0:
 		return 0.0
 	var price: float = rn.eco.price_per_tree(rn.state, m)
@@ -200,7 +228,7 @@ static func find_kind(defs: Defs, kind_id: String) -> SkillHire.Kind:
 ## Ziel der Kapazität fehlen) und die Forst-Regel ([BalanceForestry]).
 static func offers(rn: BalanceRunner) -> Array[BalanceRunner.Candidate]:
 	var out: Array[BalanceRunner.Candidate] = []
-	var h: BalanceRunner.Candidate = _hauler_offer(rn)
+	var h: BalanceRunner.Candidate = _hauler_offer(rn) if rn.profile.buys_crews else null
 	if h != null:
 		out.append(h)
 	var f: BalanceRunner.Candidate = BalanceForestry.offer(rn)

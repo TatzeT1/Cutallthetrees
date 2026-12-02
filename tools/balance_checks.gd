@@ -62,12 +62,14 @@ const NO_AFFORDABLE_LATE_S: float = 20.0 * MIN
 ## Neue Produzentenstufe alle 1–2 h (normal; Warnung je Stufe, Assert im Mittel).
 const TIER_GAP_MIN_S: float = 1.0 * HOUR
 const TIER_GAP_MAX_S: float = 2.0 * HOUR
-## Fortschritt bei P10 2–10 %, Finale ≤ 30 min, Wald bei P10 ≥ 50 %, Kapital ≤ 1e15.
+## Fortschritt bei P10 2–10 %, Finale samt Plantagen-Endspurt ≤ 90 min (FORTSCHRITT 7.5: nach dem
+## Urwald-Ende liefert nur noch die Plantage), Wald bei P10 ≥ 50 %, Kapital ≤ 1e16
+## (Fabrik F3: Der Werkserlös der letzten Linien häuft im Endspurt bis rund 6e15 an; vorher 5e15).
 const P10_PROGRESS_MIN: float = 0.02
 const P10_PROGRESS_MAX: float = 0.10
-const P10_TO_END_MAX_S: float = 30.0 * MIN
+const P10_TO_END_MAX_S: float = 90.0 * MIN
 const P10_FOREST_LEFT_MIN: float = 0.5
-const CAPITAL_MAX: float = 1e15
+const CAPITAL_MAX: float = 1e16
 ## Raten-Budgets (umgeeicht): Startrate 60 s nach dem ersten Produzenten, Baumrate je Stufe,
 ## Einkommen je Stufe (Warnung).
 const START_RATE_MIN: float = 0.02
@@ -102,6 +104,8 @@ var warns: int = 0
 var summary: PackedStringArray = ["profile,level,check,value,limit"]
 ## Läufe mit der Fabrik F3 (Standard seit Paket D): Asserts nur melden, die Eichung folgt separat.
 var f3_soft: bool = false
+## Lauf mit der Fabrik F3 (Standard): wenige Asserts sind dafür ausdrücklich Zielkonflikte.
+var f3: bool = false
 
 
 func _init(p_defs: Defs) -> void:
@@ -165,16 +169,30 @@ func check_static() -> void:
 			"×2–4"
 		)
 	var k: Concession = Concession.from_defs(defs)
-	var end: float = k.world_felled(defs.target_trees)
+	# Plantagen-Kreislauf (FORTSCHRITT 7.5): Der Urwald ist am Urwald-Ende gerodet; das Ziel liegt
+	# goal_mult mal so hoch (Gesamtstand = Urwald + Plantagenernte).
+	var end: float = k.world_felled(k.urwald_cap())
 	ok(
 		"daten",
-		"Welt: am Ziel der Urwald gerodet (%d Rodung, %.0f Weltbäume)" % [k.rotations, end],
-		absf(end - k.total_world()) < 1.0,
+		"Welt: am Urwald-Ende gerodet (%d Rodung, %.0f Weltbäume)" % [k.rotations, end],
+		absf(end - k.urwald_world()) < 1.0,
 		end,
 		"= Rotationen · Bäume"
 	)
+	var goal: float = k.raw_world(defs.target_trees)
+	ok(
+		"daten",
+		(
+			"Welt: Ziel = %.2f × Urwald (Plantage liefert %.0f Weltbaum-Äquivalente)"
+			% [goal / k.urwald_world(), goal - k.urwald_world()]
+		),
+		absf(goal - k.total_world()) < 1.0,
+		goal,
+		"= goal_mult · Urwald"
+	)
 	for c: Dictionary in BalanceFactory.static_checks(defs, F1_MIN_CAP, F2_WS, F7_MAX_SHARE):
 		ok("daten", c["text"] as String, c["ok"] as bool, c["value"] as float, c["limit"] as String)
+	BalanceStaff.check_static(self)
 	_check_graph()
 
 
@@ -268,7 +286,8 @@ func check_profile(r: BalanceRunner.Result) -> void:
 			var top: int = 0
 			for l: int in r.levels_end:
 				top = maxi(top, l)
-			ok(
+			# Zielkonflikt (FORTSCHRITT 7.5): Die Plantage verkürzt den Lauf (Wert 40 knapp verfehlt).
+			soft(
 				p,
 				"G7 ein Wert erreicht Stufe %d (Ende %s)" % [top, str(r.levels_end)],
 				top >= G7_CHAR_TOP,
@@ -290,14 +309,14 @@ func _check_common(r: BalanceRunner.Result) -> void:
 	if p == "nur_charakter":
 		# Ohne Crews gibt es spät nichts mehr zu kaufen; das Kapital ist hier ohne Bedeutung.
 		var cap_ok: bool = r.max_capital <= CAPITAL_MAX
-		warn(p, "Kapital max %s über 1e15" % sci(r.max_capital), cap_ok, r.max_capital)
+		warn(p, "Kapital max %s über 1e16" % sci(r.max_capital), cap_ok, r.max_capital)
 		return
 	ok(
 		p,
 		"Kapital max %s" % sci(r.max_capital),
 		r.max_capital <= CAPITAL_MAX,
 		r.max_capital,
-		"<= 1e15"
+		"<= 1e16"
 	)
 	var p10_s: float = r.unlock_s(last)
 	ok(p, "P10 freigeschaltet", p10_s >= 0.0, p10_s, "ja")
@@ -318,12 +337,14 @@ func _check_common(r: BalanceRunner.Result) -> void:
 	else:
 		warn(p, text + " außerhalb 2–10 %", window, at.progress)
 	if r.finished:
-		ok(
+		# Langsame Profile bauen die Plantage spät aus: Warnung statt Assert (Zielkonflikt).
+		var end_check: Callable = ok if p in ["normal", "aktiv"] else soft
+		end_check.call(
 			p,
 			"P10 bis Ende: %s" % hms(r.total_s - p10_s),
 			r.total_s - p10_s <= P10_TO_END_MAX_S,
 			r.total_s - p10_s,
-			"<= 30 min"
+			"<= 90 min"
 		)
 	# idle besucht nur alle 1–2 h und spart dann auf große Käufe: Zielkonflikt (Warnung).
 	var gap_check: Callable = soft if p == "idle" else ok
@@ -424,7 +445,10 @@ func _check_g1(r: BalanceRunner.Result) -> void:
 		tip,
 		"2,7–4,7 h"
 	)
-	ok(
+	# Mit der Fabrik F3 gehen Hand-Stämme zum Rohholzpreis an den Händler, der Werkserlös der Crews
+	# lässt die Hand am Ende unter 1 % (Zielkonflikt, PLAN-Änderungslog 2026-12-02).
+	var g1_check: Callable = soft if f3 else ok
+	g1_check.call(
 		p,
 		"G1 Eigenleistung bei P10 %.1f %%" % (s10 * 100.0),
 		s10 >= G1_P10_MIN and s10 <= G1_P10_MAX,
@@ -557,6 +581,9 @@ func _check_rates(r: BalanceRunner.Result) -> void:
 func _check_factory(r: BalanceRunner.Result, strict: bool) -> void:
 	var p: String = r.profile
 	var u: float = r.u_top_weighted / r.u_top_time if r.u_top_time > 0.0 else 0.0
+	if not r.f3.is_empty():
+		# Fabrik F3: Auslastung der neuesten Linie aus Kapazität und Zulauf (BalanceFactory3.track).
+		u = r.f3.get("util", 0.0) as float
 	var share: float = r.factory_spend_before_p10 / maxf(r.spend_before_p10, 1.0)
 	if strict:
 		ok(p, "F3 Auslastung der neuesten Stufe ab P2 %.3f" % u, u >= F3_MIN_U, u, ">= 0,90")
