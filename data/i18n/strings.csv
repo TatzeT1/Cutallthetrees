@@ -1140,3 +1140,178 @@ SHOP_HELP_SELECT,Artikel wählen,select item
 SHOP_HELP_ROTATE,Vorschau drehen,rotate preview
 SHOP_HELP_CLOSE,Menü schließen,close menu
 SHOP_WIN_IN_USE,In Benutzung,In use
+BUILD_REASON_OCCUPIED,Fläche bereits belegt,Plot already allocated
+BUILD_REASON_NO_LAND,Fläche nicht erschlossen – der Wald steht noch,Site not yet developed – forest still present
+BUILD_REASON_UNEVEN,Gelände zu uneben – Fundament oder Bulldozer,Terrain not yet optimised – foundation or bulldozer advised
+BUILD_REASON_LOCKED,Noch nicht freigeschaltet,Not yet approved
+BUILD_REASON_LIMIT,Genehmigte Obergrenze erreicht,Approved capacity reached
+BUILD_REASON_TOO_EXPENSIVE,Budget reicht nicht,Budget not approved
+BUILD_REASON_INVALID,Konfiguration ungültig,Configuration rejected
+BUILD_REASON_TOO_LONG,Strecke zu lang (höchstens 64 Felder),Route exceeds approved length (64 cells)
+BUILD_REASON_NO_PATH,Kein Weg – Ecke wechseln (Strg) oder anders führen,No route found – switch corner (Ctrl) or reroute
+BUILD_REASON_NO_RAMP_ROOM,Kein Platz für Rampe oder Lift,No room for the level change
+BUILD_REASON_CANNOT_CROSS,Kreuzung hier nicht möglich,Crossing not permitted here
+BUILD_REASON_LOADED,Noch Ware darin – erst leeren,Still carries stock – clear it first
+BUILD_REASON_CHANGED,Hat sich inzwischen geändert,Changed in the meantime
+BUILD_REASON_NOT_FOUND,Nichts gefunden,Nothing found
+BUILD_REASON_BAD_TYPE,Unbekanntes Bauteil,Unknown component
+BUILD_REASON_EMPTY,Nichts im Rechteck,Nothing in the selected area
+BUILD_REASON_TOO_BIG,Rechteck zu groß (32 × 32),Area exceeds 32 × 32
+BUILD_REASON_TOO_MANY,Zu viele Teile (höchstens 256),Too many components (256 at most)
+BUILD_REASON_BAD_SLOT,Blaupausen-Platz nicht verfügbar,Blueprint slot unavailable
+BUILD_REASON_NOTHING,Nichts rückgängig zu machen,Nothing to undo
+BUILD_REASON_NOT_POSSIBLE,Nicht möglich,Not possible
+BUILD_GROUP_LOGISTICS,Logistik,Logistics
+BUILD_GROUP_WOOD,Holz,Timber
+BUILD_GROUP_FURNITURE,Möbel,Furnishings
+BUILD_GROUP_PAPER,Papier,Paper
+BUILD_GROUP_FUEL,Brennstoff,Fuel
+BUILD_GROUP_POWER,Strom,Power
+BUILD_GROUP_STORAGE,Lager,Storage
+BUILD_GROUP_FOUNDATIONS,Fundamente,Foundations
+BUILD_GROUP_BLUEPRINTS,Blaupausen,Blueprints
+BUILD_GROUP_EMPTY,Keine Blaupausen gespeichert,No blueprints on file
+BUILD_LOCK_NODE,Freigeschaltet durch „%s“ im Pfad Fabrik,Unlocked by “%s” in the Factory path
+BUILD_LOCK_REFINEMENT,Freigeschaltet durch die Veredelungsstufe „%s“,Unlocked by refinement tier “%s”
+BUILD_LOCK_UNKNOWN,Noch nicht verfügbar,Not yet available
+BUILD_MODE_DEMOLISH,"ABRISS – Klick: Teil, Ziehen: Rechteck, X: zurück","DECOMMISSION – click: part, drag: area, X: back"
+BUILD_MODE_COPY,"BLAUPAUSE – Rechteck ziehen, Esc: abbrechen","BLUEPRINT – drag an area, Esc: cancel"
+BUILD_FREE,gratis,complimentary
+BUILD_BP_HINT,"Strg+C sichert ein Rechteck als Blaupause, Strg+V setzt sie ein.","Ctrl+C captures an area as a blueprint, Ctrl+V places it."
+BUILD_BP_PASTE_HINT,"Klick setzt die ganze Blaupause, R dreht sie.","Click places the whole blueprint, R rotates it."
+BUILD_BP_NAME,Blaupause %d,Blueprint %d
+BUILD_TAG_BELT,Band · Teile: %d · Stufe %d,Belt · parts: %d · tier %d
+BUILD_TAG_ROW,%s × %d,%s × %d
+BUILD_TAG_DEMOLISH,Abriss · Teile: %d,Decommission · parts: %d
+BUILD_TAG_COPY,Blaupause · Teile: %d,Blueprint · parts: %d
+BUILD_TAG_PASTE,Blaupause „%s“ · Teile: %d,Blueprint “%s” · parts: %d
+BUILD_TAG_REFUND,Erstattung %s,Refund %s
+BUILD_TAG_SLOT,Platz %d,Slot %d
+BUILD_TAG_PRICE,%s – %s Nr. %d,%s – %s no. %d
+BUILD_TAG_LINKS,Verbindet mit: %s,Connects to: %s
+BUILD_TAG_RECIPE,Rezept: %s,Recipe: %s
+BUILD_TAG_BELT_HINT,Strg: Ecke wechseln · Rad: Ebene,Ctrl: switch corner · Wheel: level
+BUILD_PANEL_TITLE,Bau-Modus,Build mode
+BUILD_PANEL_COST,Kosten,Cost
+BUILD_PANEL_REFUND,Erstattung,Refund
+BUILD_PANEL_CAPITAL,Kapital,Capital
+BUILD_PANEL_POWER,Strom,Power
+BUILD_PANEL_NO_POWER,keiner,none
+BUILD_PANEL_BOTTLENECK,Engpass,Bottleneck
+BUILD_PANEL_PARTS,Teile,Parts
+BUILD_BN_NONE,keiner,none
+BUILD_BN_INTAKE,Zulauf,supply
+BUILD_BN_POWER,Strom,power
+BUILD_BN_UNPOWERED,Maschine ohne Strom,unpowered machine
+BUILD_BN_BELT,Band,belt
+BUILD_BN_NODE,%s,%s
+BUILD_KEY_MOUSE,Klick,Click
+BUILD_KEY_PLACE,Setzen · Ziehen,Place · drag
+BUILD_KEY_ROTATE,Drehen (Umschalt: zurück),Rotate (Shift: back)
+BUILD_KEY_PIPETTE,Pipette,Pipette
+BUILD_KEY_DEMOLISH,Abriss (auch Rechtsklick),Decommission (or right-click)
+BUILD_KEY_UNDO,Rückgängig,Undo
+BUILD_KEY_COPY,Blaupause aufnehmen,Capture blueprint
+BUILD_KEY_PASTE,Blaupause einsetzen,Place blueprint
+BUILD_KEY_CARD,Werks-Karte,Works card
+BUILD_KEY_EXIT,Bau-Modus beenden,Leave build mode
+BUILD_FB_PLACED,Teile gesetzt: %d · %s,Parts installed: %d · %s
+BUILD_FB_REMOVED,Teile abgebaut: %d · +%s,Parts decommissioned: %d · +%s
+BUILD_FB_SAVED,Blaupause auf Platz %d gesichert,Blueprint filed in slot %d
+BUILD_FB_SAVED_ANY,Blaupause gesichert,Blueprint filed
+BUILD_FB_UNDO,Rückgängig: %d,Reversed: %d
+BUILD_TUT_STEP,Bauanleitung %d/%d,Setup guide %d/%d
+BUILD_TUT_1,Setze am Marker eine Holzannahme (gratis). Von hier aus geht alles Weitere.,Install a log intake at the marker (complimentary). Everything downstream begins here.
+BUILD_TUT_2,"Sägewerk an die Annahme, ein Band dazwischen, den Späne-Ausgang an ein Heizwerk. Die Späne sind ein Nebenprodukt, offiziell.","Connect a sawmill to the intake with a belt and route the chip output to a wood-fired plant. Chips are a by-product, officially."
+BUILD_TUT_3,"Bretter in ein Lager führen, mit E am Lager holen, beim Händler verkaufen.","Route the planks into storage, collect them with E, sell them at the trading post."
+BUILD_TUT_JAM,Optimierungspotenzial – E an der Maschine,Optimisation potential – press E at the machine
+BUILD_TUT_DISMISS,Entf: Hinweise ausblenden,Del: hide hints
+CARD_PART_NO,Nr. %d,No. %d
+CARD_RECIPE,Rezept,Recipe
+CARD_LOCKED,gesperrt,locked
+CARD_SHIFT,Schichtmodell,Shift model
+CARD_POWER_KW,%s kW,%s kW
+CARD_BELT_MK,Bandstufe,Belt tier
+CARD_MK,Mk %d,Mk %d
+CARD_FILTER_LEFT,Filter links,Left filter
+CARD_FILTER_FORWARD,Filter geradeaus,Straight filter
+CARD_FILTER_RIGHT,Filter rechts,Right filter
+CARD_FILTER_NONE,nichts,nothing
+CARD_FILTER_REST,Rest,remainder
+CARD_FILTER_OVERFLOW,Überlauf,overflow
+CARD_ROUTE,Route,Route
+CARD_ROUTE_NONE,keine,none
+CARD_MARKET_TRADER,Händler,Trading post
+CARD_MARKET_HARBOR,Hafen,Harbour
+CARD_TRUCKS,%d Lkw,%d trucks
+CARD_RATE_GOOD,Ware,Item
+CARD_RATE_IST,Ist (60 s),Actual (60 s)
+CARD_RATE_SOLL,Soll (Plan),Target (plan)
+CARD_PER_MIN,%s/min,%s/min
+CARD_CONTENTS,Inhalt: %s,Contents: %s
+CARD_DEMOLISH,Abriss · Erstattung %s,Decommission · refund %s
+CARD_DEMOLISH_FREE,Abriss,Decommission
+CARD_CLOSE,Schließen,Close
+MACHINE_STATUS_WRONG_ITEM,falsches Material,wrong input
+MACHINE_STATUS_NO_POWER,ohne Strom,no power
+PART_BELT_CURVE_R_NAME,Förderband (Kurve rechts),Conveyor belt (right curve)
+PART_BELT_CURVE_L_NAME,Förderband (Kurve links),Conveyor belt (left curve)
+PART_BELT_RAMP_NAME,Förderband (Rampe),Conveyor ramp
+PART_BELT_RAMP_DOWN_NAME,Förderband (Rampe ab),Conveyor ramp (down)
+PART_BELT_LIFT_NAME,Band-Lift,Belt lift
+PART_BELT_LIFT_DESC,Hebt das Band um eine Etage.,Raises the belt by one floor.
+PART_BELT_LIFT_DOWN_NAME,Band-Lift (ab),Belt lift (down)
+PART_BRIDGE_NAME,Bandbrücke,Belt bridge
+PART_BRIDGE_DESC,Führt ein Band über ein anderes.,Carries one belt over another.
+PART_SORTER_NAME,Sortierweiche,Sorting splitter
+PART_SORTER_DESC,"Teilt nach Ware. Was keiner will, geht in den Überlauf.",Sorts by item. What nobody wants goes to overflow.
+PART_STORAGE_S_NAME,Lager (klein),Storage (small)
+PART_STORAGE_S_DESC,"Lagert Waren. Bestand ist Vermögen, solange niemand nachzählt.",Holds goods. Inventory counts as assets until someone counts.
+PART_STORAGE_L_NAME,Lager (groß),Storage (large)
+PART_STORAGE_L_DESC,"Wie das kleine Lager, nur mit größerer Bilanzsumme.","Like the small one, with a larger balance sheet."
+PART_TRUCK_STATION_NAME,Verladestation,Loading station
+PART_TRUCK_STATION_DESC,"Hier holt der Lieferwagen ab. Wohin, regelt die Route.",Vans collect here. Where to is a matter of routing.
+PART_POWER_NODE_NAME,Verteilerkasten,Distribution box
+PART_POWER_NODE_DESC,Erweitert die Reichweite des Stromnetzes.,Extends the reach of the power grid.
+PART_FOUNDATION_NAME,Fundament,Foundation
+PART_FOUNDATION_DESC,Macht aus Hang eine Ebene und aus der Ebene eine Etage.,"Turns slope into level ground, and level ground into a floor."
+PART_CHIPPER_NAME,Hacker,Chipper
+PART_CHIPPER_DESC,Zerkleinert Stämme zu Hackschnitzeln. Der Rest heißt Rohstoff.,Reduces logs to chips. The remainder is called feedstock.
+PART_BOARD_PRESS_NAME,Plattenpresse,Board press
+PART_BOARD_PRESS_DESC,Presst Späne zu Platten. Auch Reststoffe haben Potenzial.,"Presses chips into boards. Residuals have potential, too."
+ITEM_CASE_NAME,Gehäuse-Modul G-4 (roh),Casing Unit G-4 (raw)
+ITEM_FINE_CASE_NAME,"Gehäuse-Modul G-4, Edelholz","Casing Unit G-4, Premium Hardwood"
+ITEM_BOARD_NAME,Spanplatte,Particle board
+ITEM_FLATPACK_NAME,Bausatz F-5 (flach),Flat-Pack Kit F-5
+ITEM_BIOMASS_NAME,Biomasse-Anteil,Biomass share
+RECIPE_SAW_NAME,Bretter sägen,Saw planks
+RECIPE_SAW_ROUND_NAME,Rundholz sägen,Saw debarked logs
+RECIPE_CHIP_NAME,Stämme hacken,Chip logs
+RECIPE_DEBARK_NAME,Stämme entrinden,Debark logs
+RECIPE_GLUE_NAME,Leim kochen,Boil glue
+RECIPE_CHAIR_NAME,Sitzlösungen fertigen,Build seating units
+RECIPE_TABLE_NAME,Ablageflächen fertigen,Build surface modules
+RECIPE_CABINET_NAME,Stauraum-Module fertigen,Build storage units
+RECIPE_CASE_NAME,Gehäuse-Module fertigen,Build casing units
+RECIPE_FLATPACK_NAME,Bausätze packen,Pack flat-pack kits
+RECIPE_BOARD_NAME,Platten pressen,Press boards
+RECIPE_LACQUER_CHAIR_NAME,Sitzlösungen lackieren,Finish seating units
+RECIPE_LACQUER_TABLE_NAME,Ablageflächen lackieren,Finish surface modules
+RECIPE_LACQUER_CABINET_NAME,Stauraum-Module lackieren,Finish storage units
+RECIPE_LACQUER_CASE_NAME,Gehäuse-Module lackieren,Finish casing units
+RECIPE_PAPER_NAME,Papier herstellen,Make paper
+RECIPE_LEASE_NAME,Pachtverträge drucken,Print lease agreements
+RECIPE_KILN_NAME,Holzkohle brennen,Fire charcoal
+RECIPE_KILN_BARK_NAME,Rinde verkohlen,Char bark
+RECIPE_KILN_LOG_NAME,Stämme verkohlen,Char logs
+RECIPE_CO2_NAME,CO₂-Zertifikate drucken,Print carbon certificates
+RECIPE_BRIQUETTE_NAME,Presskohle pressen,Press briquettes
+RECIPE_PELLET_NAME,Pellets pressen,Press pellets
+RECIPE_BIOMASS_NAME,Biomasse-Anteile drucken,Print biomass shares
+RECIPE_PYRO_NAME,Holzöl gewinnen,Extract wood oil
+RECIPE_PYRO_CHIPS_NAME,Holzöl aus Spänen gewinnen,Extract oil from chips
+RECIPE_GAS_CLEAN_NAME,Gas aufbereiten,Condition gas
+RECIPE_MINING_NAME,Schürfrechte drucken,Print mining rights
+RECIPE_SEEDLING_NAME,Setzlinge pressen,Press seedlings
+RECIPE_SPECIES_NAME,Biodiversitätspunkte drucken,Print biodiversity points
+RECIPE_FUTURE_NAME,Regenwald-Futures handeln,Trade rainforest futures

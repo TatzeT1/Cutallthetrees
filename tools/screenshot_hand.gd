@@ -15,6 +15,8 @@ extends RefCounted
 ## - `gym:<art>`   Betriebssport-Halle: außen, Schnitt, Training am Gerät (M5.10 Teil B4,
 ##   [ScreenshotGym]; innen und Tür: `inside:Gym`, `door:Gym`).
 ## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
+## - `bau:<art>`   Bau-Modus: Ghost, Band, Hotbar, Abriss, Werks-Karte, Tutorial (M5.9 Paket UI,
+##   [ScreenshotBuild]).
 ## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; die Aufnahme prüft den
 ## Hinweis neben dem Fadenkreuz):
 ## - `look_tree`       vor dem nächsten Baum, Fadenkreuz auf dem Stamm („Linksklick – Fällen“),
@@ -36,6 +38,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
 		"gym":
 			ScreenshotGym.prepare_state(spec.substr(4), st)
+		"bau":
+			ScreenshotBuild.prepare_state(spec.get_slice(":", 1), st)
 		"carry", "look_trader", "handover", "look_vehicle":
 			if n > 3:
 				_own(st, "strap")
@@ -96,6 +100,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return _setup_wall(world, arg)
 		"werk":
 			return ScreenshotFactory.setup(arg, world)
+		"bau":
+			return ScreenshotBuild.setup(arg, world)
 		"inside", "door", "tower":
 			return ScreenshotInterior.setup(kind, arg, world)
 		"gym":

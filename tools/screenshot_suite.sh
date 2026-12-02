@@ -326,6 +326,20 @@ SUITE_STAGES=(
   "shop_fahrzeuge|--capital=100 --shop=vehicle:pickup --pose=0,0,1.7,0,-60"
   "shop_fahrzeuge_gesperrt|--capital=100 --shop=vehicle:helicopter --pose=0,0,1.7,0,-60"
   "shop_verbrauch|--capital=50 --shop=consumable:beer --pose=0,0,1.7,0,-60"
+  # M5.9 Paket UI (Bau-Modus in der Ego-Sicht, tools/screenshot_build.gd): Ghost gültig/ungültig/
+  # gesperrt, Band und Reihe im Zug, Hotbar, Abriss, Werks-Karte (Maschine und Band), Tutorial,
+  # Blaupause. Der Spieler steht westlich des Werks und blickt nach Osten.
+  "bau_ghost_gueltig|--felled=3e5 --hand=bau:ghost_ok"
+  "bau_ghost_ungueltig|--felled=3e5 --hand=bau:ghost_bad"
+  "bau_ghost_gesperrt|--felled=3e5 --hand=bau:ghost_locked"
+  "bau_band_ziehen|--felled=3e5 --hand=bau:belt"
+  "bau_reihe|--felled=3e5 --hand=bau:row"
+  "bau_hotbar|--felled=3e5 --hand=bau:hotbar"
+  "bau_abriss|--felled=3e5 --hand=bau:demolish"
+  "bau_werkskarte|--felled=3e5 --hand=bau:card"
+  "bau_werkskarte_band|--felled=3e5 --hand=bau:card_belt"
+  "bau_tutorial|--felled=3e5 --hand=bau:tutorial"
+  "bau_blaupause|--felled=3e5 --hand=bau:blueprint"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).

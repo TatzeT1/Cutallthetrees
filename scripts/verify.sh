@@ -179,6 +179,12 @@ if [[ -f tools/smoke_factory.gd ]]; then
   grep -E '^SMOKE FABRIK' "$LOG_DIR/6a_smoke_factory.log" | sed 's/^/    /'
 fi
 
+# 6d. Smoke-Test des Bau-Modus (M5.9 Paket UI): B, Hotbar, Ghost, Setzen, Band ziehen, Undo, Karte.
+if [[ -f tools/smoke_build.tscn ]]; then
+  run_step "6d Smoke Bau-Modus" "$LOG_DIR/6d_smoke_build.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_build.tscn
+  grep -E '^SMOKE BAU' "$LOG_DIR/6d_smoke_build.log" | sed 's/^/    /'
+fi
+
 # 6b. Ego-Benchmark (M2): kompletter Ablauf headless (Dummy-Renderer, fps bedeutungslos),
 #     prüft nur, dass alle Szenarien laufen und die CSV vollständig ist.
 BENCH_OUT="$ROOT/build/bench"
@@ -217,12 +223,14 @@ else
   [[ -f tools/balance_sim.gd ]] && run_bg "5 Balancing-Simulator" "$LOG_DIR/5_sim.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd
   [[ -f tools/smoke_test.tscn ]] && run_bg "6 Smoke-Test" "$LOG_DIR/6_smoke.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_test.tscn
   [[ -f tools/smoke_factory.gd ]] && run_bg "6a Smoke Fabrik F3" "$LOG_DIR/6a_smoke_factory.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/smoke_factory.gd
+  [[ -f tools/smoke_build.tscn ]] && run_bg "6d Smoke Bau-Modus" "$LOG_DIR/6d_smoke_build.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_build.tscn
   run_bg "6c Export-Ton (Paket)" "$LOG_DIR/6c_export_audio.log" -- "${EXPORT_AUDIO_CMD[@]}"
   finish_bg
   for ((n = 0; n < GUT_SHARDS; n++)); do cat "$LOG_DIR/4_gut_$n.log"; done | awk '/^(Tests|Passing Tests|Failing Tests|Asserts) /{k=$0; sub(/[ \t]+[0-9]+[ \t]*$/, "", k); v[k]+=$NF} END {for (k in v) printf "    %-20s%d\n", k, v[k]}' | sort
   grep -E '^SIM' "$LOG_DIR/5_sim.log" | sed 's/^/    /'
   grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" | sed "s|$ROOT/||; s/^/    /"
   grep -E '^SMOKE FABRIK' "$LOG_DIR/6a_smoke_factory.log" 2>/dev/null | sed 's/^/    /'
+  grep -E '^SMOKE BAU' "$LOG_DIR/6d_smoke_build.log" 2>/dev/null | sed 's/^/    /'
   grep -E '^EXPORT_AUDIO: alle' "$LOG_DIR/6c_export_audio.log" | sed 's/^/    /'
   record "6b Ego-Benchmark (Standardlauf; VERIFY_FULL=1 für den vollen Lauf)" SKIP
 fi

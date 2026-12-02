@@ -530,7 +530,7 @@ static func check(cmd: Variant) -> String:
 		for k: Variant in args:
 			var v: Variant = args[k]
 			if FACTORY_NON_CELL.has(k as String):
-				if typeof(v) != TYPE_STRING and not _is_count(v):
+				if typeof(v) != TYPE_STRING and not _is_count(v) and not _is_rect_marker(k, v):
 					return "bad_count"
 			elif (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT) and not _is_factory_cell(v):
 				return "bad_cell"
@@ -582,6 +582,14 @@ static func _is_count(v: Variant) -> bool:
 		return false
 	var f: float = v
 	return is_finite(f) and f >= 0.0 and f == floorf(f) and f < 9.0e15
+
+
+## `id` = −1 steht für „Rechteck statt Teil-ID“ (`factory_remove` mit cx0 … cz1, Bau-Modus).
+static func _is_rect_marker(key: Variant, v: Variant) -> bool:
+	if key != "id" or (typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT):
+		return false
+	var f: float = v
+	return f == -1.0
 
 
 static func _is_cell(v: Variant) -> bool:

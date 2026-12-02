@@ -486,6 +486,8 @@ Assert W5: φ < 1 nie länger als 60 s am Stück (aktiv, Bot).
 
 Texte nur über Keys; alles hat Form + Icon, nicht nur Farbe.
 
+**Umsetzung M5.9 Paket UI (Änderungslog 2026-12-02):** B ist die Input-Aktion `toggle_build`. Im Bau-Modus gehören alle Eingaben dem Bau (sie kommen vor Welt und Hauptszene an): Q ist die Pipette (nicht der Schnellkauf), E öffnet die Karte, wenn ein Bauteil im Fadenkreuz liegt, Esc bricht erst Ziehen und Abriss-/Blaupausen-Modus ab und öffnet dann das Menü. Zusätzlich: **Umschalt+Mausrad** wechselt die Ebene, **Strg+Mausrad** das Rezept (Maschinen) bzw. die Bandstufe (Bänder), beim Ziehen stellt das Rad den Reihenabstand (0/1/2) bzw. die Ebene des Bandziels ein; **Entf** blendet das Tutorial aus. Reihen und Flächen entstehen beim Ziehen ohne weitere Taste. Strg+Z/C/V lesen das Zeichen der Taste, nicht die Lage (QWERTZ).
+
 ### 7.3 Ghost und Einrasten
 
 - Der Ghost folgt dem Fadenkreuz (Strahl gegen Gelände/Fundamente, ≤ 30 m), rastet aufs Raster und **dreht sich automatisch**, wenn ein Port innerhalb eines Felds auf einen freien Port passt (Eingang auf Ausgang, entgegengesetzte Normale). Gültig: türkis mit Port-Pfeilen; ungültig: koralle mit Grund-Icon (belegt, kein Bauland, uneben, Grenze, gesperrt, zu teuer).
