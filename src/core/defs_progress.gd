@@ -107,6 +107,7 @@ const TOP_KEYS: PackedStringArray = [
 	"haulers",
 	"forestry",
 	"shop_access",
+	"endless",
 ]
 
 
@@ -318,6 +319,15 @@ class ForestryDef:
 	var max_slope_deg: float = 25.0
 	var lot_merge_s: float = 60.0
 	var hand_plant_s: float = 2.5
+	## Plantagen-Kreislauf (FORTSCHRITT 7.5): Weltbaum-Äquivalente (Ä) je geerntetem vollen Baum
+	## (mal Zertifizierung), Verschleiß der Bodenqualität je vollständig geernteter Chunk-Ladung
+	## (0..1) und untere Grenze der Bodenqualität (Wuchsfaktor).
+	var world_weight: float = 1.0
+	var wear_per_cycle: float = 0.0
+	var soil_floor: float = 0.4
+	## Pflanzplätze je Weltbaum Kahlfläche (Urwald-Rang); 0 = unbegrenzt. Die Plantage wächst mit
+	## der gerodeten Fläche: Bestand höchstens Plätze, Ertrag also Plätze / Wachstumszeit.
+	var slots_per_world_tree: float = 0.0
 	var kinds: Array[ForestryKind] = []
 
 	func kind(id: String) -> ForestryKind:
@@ -366,6 +376,7 @@ class ProgressDef:
 	var haulers: HaulersDef = HaulersDef.new()
 	var forestry: ForestryDef = ForestryDef.new()
 	var shop_access: ShopAccessDef = ShopAccessDef.new()
+	var endless: DefsEndless.EndlessDef = DefsEndless.EndlessDef.new()
 
 	func shop_item(id: String) -> ShopItemDef:
 		for s: ShopItemDef in shop:
@@ -455,6 +466,8 @@ static func parse(d: Defs, data: Dictionary) -> void:
 		_parse_forestry(d, d._req_dict(data, "forestry", ""), pd.forestry)
 	if data.has("shop_access"):
 		_parse_shop_access(d, d._req_dict(data, "shop_access", ""), pd.shop_access)
+	if data.has("endless"):
+		DefsEndless.parse(d, d._req_dict(data, "endless", ""), pd.endless)
 
 
 static func _parse_shop_access(d: Defs, e: Dictionary, a: ShopAccessDef) -> void:
@@ -547,6 +560,10 @@ static func _parse_forestry(d: Defs, e: Dictionary, f: ForestryDef) -> void:
 				"max_slope_deg",
 				"lot_merge_s",
 				"hand_plant_s",
+				"world_weight",
+				"wear_per_cycle",
+				"soil_floor",
+				"slots_per_world_tree",
 				"kinds",
 			],
 			p
@@ -564,6 +581,10 @@ static func _parse_forestry(d: Defs, e: Dictionary, f: ForestryDef) -> void:
 	f.max_slope_deg = d._req_num(e, "max_slope_deg", p)
 	f.lot_merge_s = d._req_num(e, "lot_merge_s", p)
 	f.hand_plant_s = d._req_num(e, "hand_plant_s", p)
+	f.world_weight = d._opt_num(e, "world_weight", p, 1.0)
+	f.wear_per_cycle = d._opt_num(e, "wear_per_cycle", p, 0.0)
+	f.soil_floor = d._opt_num(e, "soil_floor", p, 0.4)
+	f.slots_per_world_tree = d._opt_num(e, "slots_per_world_tree", p, 0.0)
 	for k: Dictionary in d._opt_list(e, "kinds", p):
 		var kp: String = "forestry.kinds[%d]" % f.kinds.size()
 		d._check_keys(k, ["id", "plant_rate", "harvest_rate", "cost", "growth", "max", "req"], kp)
@@ -763,6 +784,7 @@ static func validate(d: Defs) -> void:
 	d._at_least(pd.price_index, 1.0, "consumable_price_index")
 	_validate_haulers(d, pd.haulers)
 	_validate_forestry(d, pd.forestry)
+	DefsEndless.validate(d, pd.endless)
 
 
 static func _validate_haulers(d: Defs, h: HaulersDef) -> void:
@@ -815,6 +837,10 @@ static func _validate_forestry(d: Defs, f: ForestryDef) -> void:
 	d._in_range(f.max_slope_deg, 0.0, 90.0, p + ".max_slope_deg")
 	d._positive(f.lot_merge_s, p + ".lot_merge_s")
 	d._positive(f.hand_plant_s, p + ".hand_plant_s")
+	d._positive(f.world_weight, p + ".world_weight")
+	d._in_range(f.wear_per_cycle, 0.0, 1.0, p + ".wear_per_cycle")
+	d._in_range(f.soil_floor, 0.05, 1.0, p + ".soil_floor")
+	d._at_least(f.slots_per_world_tree, 0.0, p + ".slots_per_world_tree")
 	if f.kinds.is_empty():
 		d._err(p + ".kinds", "mindestens eine Art nötig")
 	var ids: Dictionary[String, String] = {}

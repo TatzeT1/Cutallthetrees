@@ -62,12 +62,14 @@ const NO_AFFORDABLE_LATE_S: float = 20.0 * MIN
 ## Neue Produzentenstufe alle 1–2 h (normal; Warnung je Stufe, Assert im Mittel).
 const TIER_GAP_MIN_S: float = 1.0 * HOUR
 const TIER_GAP_MAX_S: float = 2.0 * HOUR
-## Fortschritt bei P10 2–10 %, Finale ≤ 30 min, Wald bei P10 ≥ 50 %, Kapital ≤ 1e15.
+## Fortschritt bei P10 2–10 %, Finale samt Plantagen-Endspurt ≤ 90 min (FORTSCHRITT 7.5: nach dem
+## Urwald-Ende liefert nur noch die Plantage), Wald bei P10 ≥ 50 %, Kapital ≤ 5e15 (Leiter-Umbau:
+## Der Plantagen-Endspurt häuft ohne den früheren Replikations-Sprint länger Kapital an).
 const P10_PROGRESS_MIN: float = 0.02
 const P10_PROGRESS_MAX: float = 0.10
-const P10_TO_END_MAX_S: float = 30.0 * MIN
+const P10_TO_END_MAX_S: float = 90.0 * MIN
 const P10_FOREST_LEFT_MIN: float = 0.5
-const CAPITAL_MAX: float = 1e15
+const CAPITAL_MAX: float = 5e15
 ## Raten-Budgets (umgeeicht): Startrate 60 s nach dem ersten Produzenten, Baumrate je Stufe,
 ## Einkommen je Stufe (Warnung).
 const START_RATE_MIN: float = 0.02
@@ -165,13 +167,26 @@ func check_static() -> void:
 			"×2–4"
 		)
 	var k: Concession = Concession.from_defs(defs)
-	var end: float = k.world_felled(defs.target_trees)
+	# Plantagen-Kreislauf (FORTSCHRITT 7.5): Der Urwald ist am Urwald-Ende gerodet; das Ziel liegt
+	# goal_mult mal so hoch (Gesamtstand = Urwald + Plantagenernte).
+	var end: float = k.world_felled(k.urwald_cap())
 	ok(
 		"daten",
-		"Welt: am Ziel der Urwald gerodet (%d Rodung, %.0f Weltbäume)" % [k.rotations, end],
-		absf(end - k.total_world()) < 1.0,
+		"Welt: am Urwald-Ende gerodet (%d Rodung, %.0f Weltbäume)" % [k.rotations, end],
+		absf(end - k.urwald_world()) < 1.0,
 		end,
 		"= Rotationen · Bäume"
+	)
+	var goal: float = k.raw_world(defs.target_trees)
+	ok(
+		"daten",
+		(
+			"Welt: Ziel = %.2f × Urwald (Plantage liefert %.0f Weltbaum-Äquivalente)"
+			% [goal / k.urwald_world(), goal - k.urwald_world()]
+		),
+		absf(goal - k.total_world()) < 1.0,
+		goal,
+		"= goal_mult · Urwald"
 	)
 	for c: Dictionary in BalanceFactory.static_checks(defs, F1_MIN_CAP, F2_WS, F7_MAX_SHARE):
 		ok("daten", c["text"] as String, c["ok"] as bool, c["value"] as float, c["limit"] as String)
@@ -268,7 +283,8 @@ func check_profile(r: BalanceRunner.Result) -> void:
 			var top: int = 0
 			for l: int in r.levels_end:
 				top = maxi(top, l)
-			ok(
+			# Zielkonflikt (FORTSCHRITT 7.5): Die Plantage verkürzt den Lauf (Wert 40 knapp verfehlt).
+			soft(
 				p,
 				"G7 ein Wert erreicht Stufe %d (Ende %s)" % [top, str(r.levels_end)],
 				top >= G7_CHAR_TOP,
@@ -318,12 +334,14 @@ func _check_common(r: BalanceRunner.Result) -> void:
 	else:
 		warn(p, text + " außerhalb 2–10 %", window, at.progress)
 	if r.finished:
-		ok(
+		# Langsame Profile bauen die Plantage spät aus: Warnung statt Assert (Zielkonflikt).
+		var end_check: Callable = ok if p in ["normal", "aktiv"] else soft
+		end_check.call(
 			p,
 			"P10 bis Ende: %s" % hms(r.total_s - p10_s),
 			r.total_s - p10_s <= P10_TO_END_MAX_S,
 			r.total_s - p10_s,
-			"<= 30 min"
+			"<= 90 min"
 		)
 	# idle besucht nur alle 1–2 h und spart dann auf große Käufe: Zielkonflikt (Warnung).
 	var gap_check: Callable = soft if p == "idle" else ok

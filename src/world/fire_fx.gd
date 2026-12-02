@@ -171,7 +171,6 @@ void fragment() {
 static var _shader: Shader = null
 static var _mat: ShaderMaterial = null
 static var _puff: ImageTexture = null
-static var _sparkle: ImageTexture = null
 
 
 ## Gemeinsames Material aller Feuer- und Rauch-Meshes.
@@ -251,29 +250,6 @@ static func puff_texture() -> ImageTexture:
 	img.generate_mipmaps()
 	_puff = ImageTexture.create_from_image(img)
 	return _puff
-
-
-## Leuchtender Funke für Nanobot-Schwärme (32 × 32): heller Kern, weicher Schein, vier feine
-## Strahlen; additiv gezeichnet, keine Kachel.
-static func sparkle_texture() -> ImageTexture:
-	if _sparkle != null:
-		return _sparkle
-	var n: int = 32
-	var img: Image = Image.create(n, n, false, Image.FORMAT_RGBA8)
-	for y: int in n:
-		for x: int in n:
-			var u: Vector2 = (Vector2(x, y) + Vector2(0.5, 0.5)) / float(n) - Vector2(0.5, 0.5)
-			var r: float = u.length() * 2.0
-			var core: float = exp(-r * r * 18.0)
-			var halo: float = exp(-r * r * 4.0) * 0.35
-			var rays: float = (
-				(exp(-absf(u.x) * 60.0) + exp(-absf(u.y) * 60.0)) * maxf(0.0, 1.0 - r) * 0.5
-			)
-			var v: float = clampf(core + halo + rays, 0.0, 1.0)
-			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, v))
-	img.generate_mipmaps()
-	_sparkle = ImageTexture.create_from_image(img)
-	return _sparkle
 
 
 static func _hash(p: Vector2) -> float:

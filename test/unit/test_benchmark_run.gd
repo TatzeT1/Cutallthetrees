@@ -173,7 +173,7 @@ func test_acceptance_scenarios_cover_progress_and_every_vehicle() -> void:
 
 
 func test_filtered_scenarios() -> void:
-	var two: Array[BenchmarkRun.Scenario] = BenchmarkRun.filtered(["orbit", "foot_start"])
+	var two: Array[BenchmarkRun.Scenario] = BenchmarkRun.filtered(["skycrane_top", "foot_start"])
 	assert_eq(two.size(), 2)
 	assert_eq(two[0].id, "foot_start", "Reihenfolge wie im Standard")
 	var all: int = BenchmarkRun.default_scenarios().size()

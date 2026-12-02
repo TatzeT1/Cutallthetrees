@@ -29,7 +29,7 @@ static func report(defs: Defs, r: BalanceRunner.Result, seconds: float) -> void:
 	if p10_s >= 0.0 and r.finished:
 		print(
 			(
-				"SIM %s: Nanobot-Finale %s, %d Klicks zum Übertakten, %d Notabschaltungen"
+				"SIM %s: Kettenzug-Finale %s, %d Klicks zum Übertakten, %d Kettenrisse"
 				% [r.profile, hms(r.total_s - p10_s), r.finale_clicks, r.finale_shutdowns]
 			)
 		)

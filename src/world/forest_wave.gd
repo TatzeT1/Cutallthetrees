@@ -28,9 +28,8 @@ static func update(
 			apply(view.mids[v], view.mid_ranks[v], f_disp, w, style, on)
 	for g: ForestFar.Group in s.far.groups.values():
 		update_group(s, g, f_disp)
-	var style_n: float = float(s.wave_style if s.wave_style == FallWave.Style.DUST else 0)
 	for mmi: MultiMeshInstance3D in near_ranks.keys():
-		apply(mmi, near_ranks[mmi], f_disp, w, style_n, w > 0.0)
+		apply(mmi, near_ranks[mmi], f_disp, w, 0.0, w > 0.0)
 
 
 ## Fern-Gruppe: Welle nur im Fern-Modus (sonst zeigen die Chunks Mittel-Modelle).
@@ -68,7 +67,7 @@ static func reset_group(g: ForestFar.Group) -> void:
 		AssetMeshes.apply_fall(mmi, Vector4.ZERO)
 
 
-## Darstellung der Welle im Chunk [param key]: Nanobot-Zerfall überall im Finale, Verkohlen
+## Darstellung der Welle im Chunk [param key]: Verkohlen
 ## im Umkreis [constant ForestStreamer.CHAR_RADIUS] einer Brandrodungs-Stelle, sonst Kippen.
 static func style_at(s: ForestStreamer, key: Vector2i) -> int:
 	return style_at_pos(s, ForestCells.chunk_center_x(key), ForestCells.chunk_center_z(key))
@@ -76,8 +75,6 @@ static func style_at(s: ForestStreamer, key: Vector2i) -> int:
 
 ## Wie [method style_at] für eine Weltposition.
 static func style_at_pos(s: ForestStreamer, x: float, z: float) -> int:
-	if s.wave_style == FallWave.Style.DUST:
-		return FallWave.Style.DUST
 	if s.char_sites.is_empty():
 		return FallWave.Style.TILT
 	var c: Vector2 = Vector2(x, z)

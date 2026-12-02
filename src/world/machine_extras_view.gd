@@ -1,25 +1,22 @@
 class_name MachineExtrasView
 extends Node3D
 ## Maschinen-Statisten im Diorama (M5 Teil B): Pick-ups, Holz-Lkw, Bulldozer, Harvester,
-## Holzpolter, Betriebshof, Drohnen, Riesen-Mechs, Roboterfabrik (Kenney Car Kit, Kenney
-## Nature Kit, Quaternius Mechs, Space Kit und Farm Buildings, CC0), dazu Rauchsäulen der
-## „kontrollierten“ Brandrodung und Strahlen des Orbitallasers (prozedural).
+## Holzpolter und Betriebshof (Kenney Car Kit, Kenney Nature Kit und Farm Buildings, eigene
+## Modelle, CC0), dazu Rauchsäulen der „kontrollierten“ Brandrodung (prozedural).
 ##
 ## Welche Arten es gibt, steht in `data/asset_map.json` (`machine_extras`); wie viele zu
 ## sehen sind und wo sie stehen, rechnet [MachineExtras] (reine Logik) aus Produzenten-
 ## bestand, Aufstiegsstufe und Rodungsradius. Hier werden nur Instanzen gesetzt:
 ## - verschmolzene Paket-Modelle: ein MultiMesh je Art und Modell (Instanzen = Höchstzahl,
 ##   sichtbar = Anzahl), Toon-Material der Asset-Schicht;
-## - Szenen mit Animation (Mechs): kleine Pools, die Animation läuft in Schleife;
-## - Rauchsäulen und Laser: prozedurale Meshes als MultiMesh.
+## - Szenen mit Animation: kleine Pools, die Animation läuft in Schleife;
+## - Rauchsäulen: prozedurales Mesh als MultiMesh.
 ## Neu gesetzt wird nur, wenn sich Anzahl, Stufe oder Rodungsradius (> 3 %) ändern, und
 ## seit M5.5 (freie Welt), wenn die Kamera weit gelaufen ist: Positionen sind lokal zum
 ## [WorldOrigin], die Erdkrümmung zählt ab der Kamera.
 
 ## Erdradius wie im Boden-Shader (Statisten stehen auf der Kugel).
 const EARTH_RADIUS: float = ForestRenderer.EARTH_RADIUS
-## Länge eines Laserstrahls (m, bis in den Orbit).
-const LASER_LENGTH: float = 600000.0
 ## Schatten werfen die Statisten nur in Bodennähe (Stufe 1–2, wie die Sonne, Plan 3.4).
 const SHADOW_STAGES: int = 2
 ## Relative Änderung des Rodungsradius, ab der neu platziert wird.
@@ -27,48 +24,6 @@ const RHO_EPS: float = 0.03
 const FLOATS: int = 20
 ## Ab so viel Kamerabewegung (m) werden Lage und Krümmung neu gesetzt.
 const CAMERA_STEP: float = 60.0
-## Strahl-Shader: Kern, weicher Rand (Normale aus der Lage im Zylinder, glatt statt facettiert),
-## laufende Energiebänder (in Metern, damit kurze Drohnenstrahlen und lange Orbitallaser gleich
-## aussehen), pulsierender Glutfleck am Boden.
-const BEAM_SHADER: String = """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
-
-uniform vec3 beam_color : source_color = vec3(1.0, 0.16, 0.42);
-
-varying vec3 v_n;
-varying float v_disc;
-varying float v_r;
-varying float v_m;
-
-void vertex() {
-	v_n = (MODELVIEW_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
-	v_disc = COLOR.g > 0.7 ? 1.0 : 0.0;
-	v_r = length(VERTEX.xz);
-	v_m = VERTEX.y * length(MODEL_MATRIX[1].xyz);
-}
-
-void fragment() {
-	float flick = 0.88 + 0.12 * sin(TIME * 31.0);
-	if (v_disc > 0.5) {
-		float g = 1.0 - smoothstep(0.0, 2.2, v_r);
-		float ring = smoothstep(0.08, 0.0, abs(fract(v_r * 0.6 - TIME * 1.5) - 0.5) - 0.38);
-		vec3 hot = mix(beam_color, vec3(1.0, 0.86, 0.6), g) * g * 1.3;
-		ALBEDO = (hot + beam_color * ring * 0.25 * g) * flick;
-	} else {
-		float rim = abs(dot(normalize(v_n), VIEW));
-		float core = smoothstep(0.82, 0.98, rim);
-		float glow = pow(rim, 1.6);
-		float band = smoothstep(0.35, 0.5, abs(fract(v_m / 9.0 - TIME * 2.5) - 0.5));
-		vec3 body = beam_color * glow * (0.85 + 0.35 * band);
-		ALBEDO = (body + vec3(1.0, 0.8, 0.9) * core * 0.4) * flick;
-	}
-	ALPHA = 1.0;
-}
-"""
-
-static var _beam_mat: ShaderMaterial = null
-
 var kinds: Array[MachineExtras.Kind] = []
 var pattern: ClearingPattern = null
 ## Render-Ursprung (gleitend); Standard: Welt-Ursprung.
@@ -91,7 +46,6 @@ var _cam_wz: float = 0.0
 var _placed_wx: float = INF
 var _placed_wz: float = INF
 var _smoke_mesh: ArrayMesh = null
-var _laser_mesh: ArrayMesh = null
 
 
 ## Baut alle Instanz-Container für die Arten der Asset-Schicht [param map] auf dem Muster
@@ -225,15 +179,11 @@ func _transform(k: MachineExtras.Kind, s: MachineExtras.Spot) -> Transform3D:
 	if terrain != null:
 		y += terrain.height(s.pos.x, s.pos.y)
 	var b: Basis = Basis(Vector3.UP, s.heading + k.yaw_offset)
-	if k.procedural == "laser":
-		var w: float = k.size_m * s.scale
-		b = b.scaled(Vector3(w, LASER_LENGTH, w))
-	else:
-		b = b.scaled(Vector3.ONE * s.scale)
+	b = b.scaled(Vector3.ONE * s.scale)
 	return Transform3D(b, Vector3(s.pos.x - origin.x, y, s.pos.y - origin.z))
 
 
-## Szenen-Rolle (Mechs): Pool füllen und Instanzen an die Plätze stellen.
+## Szenen-Rolle: Pool füllen und Instanzen an die Plätze stellen.
 func _apply_scenes(ki: int, ri: int, list: Array) -> void:
 	var k: MachineExtras.Kind = kinds[ki]
 	var role: AssetMap.Role = _map.role(k.roles[ri])
@@ -307,10 +257,8 @@ func _make_mmi(mesh: Mesh, cap: int, node_name: String) -> MultiMeshInstance3D:
 
 
 func _procedural_mesh(kind_name: String) -> ArrayMesh:
-	if kind_name == "laser":
-		if _laser_mesh == null:
-			_laser_mesh = laser_mesh()
-		return _laser_mesh
+	if kind_name != "smoke":
+		push_warning("MachineExtrasView: unbekannte prozedurale Art '%s'" % kind_name)
 	if _smoke_mesh == null:
 		_smoke_mesh = smoke_mesh()
 	return _smoke_mesh
@@ -321,25 +269,3 @@ func _procedural_mesh(kind_name: String) -> ArrayMesh:
 ## Kugeltürme, alle gleich).
 static func smoke_mesh() -> ArrayMesh:
 	return FireFx.smoke_mesh()
-
-
-## Laserstrahl (Einheitszylinder: Durchmesser 1, Länge 1 nach oben) mit Glutfleck am Boden;
-## leuchtet additiv mit weißem Kern, weichem Rand und laufenden Energiebändern (Paket Q, M4:
-## vorher eine flache pinke Röhre).
-static func laser_mesh() -> ArrayMesh:
-	var m: ToonMesh = ToonMesh.new()
-	m.tube(Vector3.ZERO, Vector3(0, 1, 0), 0.5, 0.5, 12, Color(1.0, 0.36, 0.5), false)
-	m.tube(Vector3(0, -0.00001, 0), Vector3(0, 0.0001, 0), 2.2, 1.6, 16, Color(1.0, 0.82, 0.5))
-	var mesh: ArrayMesh = m.commit()
-	mesh.surface_set_material(0, beam_material())
-	return mesh
-
-
-## Material der Strahlen (Orbitallaser, Drohnenlaser), einmal erzeugt.
-static func beam_material() -> ShaderMaterial:
-	if _beam_mat == null:
-		var sh: Shader = Shader.new()
-		sh.code = BEAM_SHADER
-		_beam_mat = ShaderMaterial.new()
-		_beam_mat.shader = sh
-	return _beam_mat

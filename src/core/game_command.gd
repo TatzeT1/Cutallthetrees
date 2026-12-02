@@ -81,6 +81,9 @@ const CONSUME: String = "consume"
 const GYM: String = "gym"
 ## Mobilen Verkaufsstand aufstellen (M5.10 B3, [ShopAccess]): x, z in Weltmetern.
 const PLACE_STAND: String = "place_stand"
+## Endlos (FORTSCHRITT 7.6): nach dem Abspann „Weiterwirtschaften“ und Endlos-Upgrade kaufen.
+const CONTINUE: String = "continue_endless"
+const ENDLESS_UPGRADE: String = "endless_upgrade"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -117,6 +120,8 @@ const TYPES: PackedStringArray = [
 	CONSUME,
 	GYM,
 	PLACE_STAND,
+	CONTINUE,
+	ENDLESS_UPGRADE,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -156,7 +161,7 @@ static func strike(gx: int, gz: int, tool: String = "") -> Dictionary:
 	return make(STRIKE, {"gx": gx, "gz": gz, "tool": tool})
 
 
-## Werkzeug-Klick ohne Baum (Nanobot-Finale, Simulator).
+## Werkzeug-Klick ohne Baum (Kettenzug-Finale, Simulator).
 static func click() -> Dictionary:
 	return make(CLICK)
 
@@ -452,6 +457,16 @@ static func consume(item: String) -> Dictionary:
 ## Gym-Gerät [param device] benutzen ([param on] = true) bzw. verlassen.
 static func gym(device: String, on: bool = true) -> Dictionary:
 	return make(GYM, {"device": device, "on": on})
+
+
+## Nach dem Abspann weiterwirtschaften (Endlos).
+static func continue_endless() -> Dictionary:
+	return make(CONTINUE)
+
+
+## Nächste Endlos-Upgrade-Stufe kaufen.
+static func endless_upgrade() -> Dictionary:
+	return make(ENDLESS_UPGRADE)
 
 
 ## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).

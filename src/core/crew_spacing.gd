@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## - **Grundriss** ([method footprint]): Jede Einheit belegt eine Kette von Kreisen (x, z,
 ##   Radius) entlang ihres Kurses, vermessen an den Modellen: Harvester samt Rückezug
-##   (L-förmig), Bulldozer, Holz-Lkw, Schreitroboter, Menschen. Drohnen fliegen und belegen nichts.
+##   (L-förmig), Bulldozer, Bulldozer-Paar, Holz-Lkw, Menschen und Tiere.
 ## - **Freier Standplatz** ([method fits]): Der ganze Grundriss am Standplatz (Blick zum Baum)
 ##   hält zu allen belegten Kreisen und Fahrspuren den Abstand [constant GAP].
 ## - **Trennen** ([method separate]): Überlappen sich zwei Grundrisse, werden die beweglichen
@@ -52,8 +52,14 @@ const SHAPES: Dictionary[CrewPlan.Kind, PackedVector3Array] = {
 		Vector3(-1.8, 0.0, 1.45),
 		Vector3(-5.4, 0.0, 1.45),
 	],
-	CrewPlan.Kind.CONVOY: [Vector3(1.4, 0.0, 1.3), Vector3(-1.4, 0.0, 1.3)],
-	CrewPlan.Kind.MECH: [Vector3(0.0, 0.0, 3.4)],
+	# Paar: zwei Bulldozer im Abstand [constant CrewChains.SPAN] (Kette liegt dazwischen am Boden).
+	CrewPlan.Kind.CHAIN:
+	[
+		Vector3(1.45, -6.0, 1.95),
+		Vector3(-1.45, -6.0, 1.95),
+		Vector3(1.45, 6.0, 1.95),
+		Vector3(-1.45, 6.0, 1.95),
+	],
 }
 ## Radius (m) einer Figur (Menschen).
 const HUMAN_RADIUS: float = 0.4
@@ -97,9 +103,9 @@ static func heading_to(from: Vector2, at: Vector2) -> float:
 	return atan2(-d.x, -d.y)
 
 
-## true, wenn die Art fliegt und keinen Platz am Boden belegt.
-static func airborne(kind: CrewPlan.Kind) -> bool:
-	return kind == CrewPlan.Kind.DRONE
+## true, wenn die Art fliegt und keinen Platz am Boden belegt (derzeit keine).
+static func airborne(_kind: CrewPlan.Kind) -> bool:
+	return false
 
 
 ## Grundriss der Art [param kind] bei [param pos] mit Kurs [param heading]: Kreise (x, z, r).

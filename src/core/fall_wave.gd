@@ -17,8 +17,8 @@ extends RefCounted
 ##   der Fall zu Ende läuft, bevor die Instanz aus der Liste fällt.
 ## - Bei Sprüngen (Laden, Offline, Debug) ist das Fenster 0: keine Animation.
 
-## Darstellungs-Varianten (Konzept 5.3): Kippen, Verkohlen (Brandrodung), Zerfall (Nanobots).
-enum Style { TILT = 0, CHAR = 1, DUST = 2 }
+## Darstellungs-Varianten (Konzept 5.3): Kippen, Verkohlen (Brandrodung), Zerfall (Kettenrodung).
+enum Style { TILT = 0, CHAR = 1 }
 
 ## Dauer eines Falls (s) bei konstanter Rate: Fensterbreite = Rate × DURATION_S.
 const DURATION_S: float = 1.4
@@ -100,7 +100,7 @@ static func progress(value: float, p: Vector2) -> float:
 static func tilt(prog: float, style: int = Style.TILT) -> float:
 	var t: float = clampf(prog / TILT_END, 0.0, 1.0)
 	var full: float = PI * 0.5 * (0.5 if style == Style.CHAR else 1.0)
-	return 0.0 if style == Style.DUST else full * t * t
+	return full * t * t
 
 
 ## Größe (0..1) zum Fortschritt: am Ende schrumpft der liegende Baum weg.

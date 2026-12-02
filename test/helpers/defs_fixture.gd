@@ -116,8 +116,8 @@ static func replicating_defs() -> Defs:
 	return Defs.from_dict(d)
 
 
-## [method replicating_defs] plus aktives Nanobot-Finale mit handrechenbaren Werten:
-## +0,1 Wärmelast je Klick, Halbwertszeit 10 s (k = ln2/10), Notabschaltung 20 s mit
+## [method replicating_defs] plus aktives Kettenzug-Finale mit handrechenbaren Werten:
+## +0,1 Wärmelast je Klick, Halbwertszeit 10 s (k = ln2/10), Kettenriss 20 s mit
 ## [param shutdown_speed], Bänder ab 0 (×1) und ab 0,5 (×2).
 static func finale_dict(shutdown_speed: float = 1.0) -> Dictionary:
 	var d: Dictionary = minimal_dict()

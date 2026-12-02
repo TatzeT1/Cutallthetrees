@@ -154,7 +154,7 @@ func test_music_follows_context() -> void:
 	fin.finale_heat = 0.7
 	AudioManager.update_mix(fin)
 	assert_eq(AudioManager.music_track(), "elevator2", "Finale: nur noch Fahrstuhl")
-	assert_gt(AudioManager.hum_target(), 0.5, "Nanobots brummen")
+	assert_gt(AudioManager.hum_target(), 0.5, "Kettenrodung brummen")
 
 
 func test_ambience_fades_with_clearing() -> void:

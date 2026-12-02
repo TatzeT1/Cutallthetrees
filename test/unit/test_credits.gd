@@ -44,8 +44,8 @@ func test_cc_by_attributions() -> void:
 	var by: Array[Credits.Entry] = c.attributions()
 	assert_eq(
 		by.size(),
-		33,
-		"6 Stücke Kevin MacLeod + 7 poly.pizza-Modelle + 20 poly.pizza Fabrik/Logistik"
+		31,
+		"6 Stücke Kevin MacLeod + 5 poly.pizza-Modelle + 20 poly.pizza Fabrik/Logistik"
 	)
 	var macleod: int = 0
 	for e: Credits.Entry in by:

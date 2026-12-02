@@ -9,6 +9,8 @@ extends RefCounted
 ## Multiplikator; ihre Werkzeuge arbeiten ab Kauf mit eigenem h (`tool_trees`, M5.8).
 
 ## Zu Fuß (Konzept 2.2): Reisetempo ohne Fahrzeug = Sprint.
+## Größte Stufe (Index), deren Fläche ein Fahrzeug aus seiner Gipfelhöhe ganz zeigen muss.
+const MAX_VIEW_STAGE: int = 6
 const WALK_SPEED: float = PlayerMotion.SPRINT_SPEED
 ## Feldbüro (Konzept 2.4): auf 0,9 · ρ; zieht um, sobald ρ um diesen Faktor gewachsen ist.
 const OFFICE_RHO_FACTOR: float = 0.9
@@ -223,13 +225,18 @@ static func fastest_speed(defs: Defs, owned: PackedStringArray) -> float:
 
 ## Rodungsradius (m) der Erstrodung im Konzessionsgebiet bei [param felled] Statistik-Bäumen
 ## (flächengleicher Kreis; kompakte Welt, M5.5b Teil 3).
-static func front_radius(defs: Defs, felled: float) -> float:
-	return Concession.from_defs(defs).front_radius(maxf(felled, 0.0))
+static func front_radius(defs: Defs, felled: float, plant_world: float = 0.0) -> float:
+	var k: Concession = Concession.from_defs(defs)
+	k.offset = plant_world
+	return k.front_radius(maxf(felled, 0.0))
 
 
 ## Anfahrtszeit (s) vom Basislager zur Front mit dem schnellsten Fahrzeug (Assert „Anfahrt“).
 static func approach_time(defs: Defs, state: GameState) -> float:
-	return front_radius(defs, state.felled) / fastest_speed(defs, state.fleet_owned)
+	return (
+		front_radius(defs, state.felled, state.progress.plant_world)
+		/ fastest_speed(defs, state.fleet_owned)
+	)
 
 
 ## true, wenn das Fahrzeug ein Werkzeug hat (M5.8: arbeitet ab Kauf). [param state] bleibt für
@@ -239,9 +246,12 @@ static func has_tool(state: GameState, v: DefsVehicles.VehicleDef) -> bool:
 
 
 ## Stufe (Index in zoom_stages), deren Fläche zu einem Fahrzeug passt: seine Stelle in der
-## Fahrzeug-Reihe + 1 (Pick-up → 1, Hubschrauber → 4, wie vor M5.8 die Stufe des Produzenten).
+## Fahrzeug-Reihe + 1 (Pick-up → 1, Hubschrauber → 4, wie vor M5.8 die Stufe des Produzenten),
+## höchstens [constant MAX_VIEW_STAGE]: Wasserflugzeug und Lasten-Hubschrauber (2026-12-02, ohne
+## Raumfahrt) sind Arbeitsfahrzeuge mit niedriger Gipfelhöhe und überblicken keine größere Fläche
+## als der Frachtjet.
 static func stage_index(defs: Defs, v: DefsVehicles.VehicleDef) -> int:
-	return clampi(defs.vehicles.find(v) + 1, 0, defs.zoom_stages.size() - 1)
+	return clampi(defs.vehicles.find(v) + 1, 0, mini(MAX_VIEW_STAGE, defs.zoom_stages.size() - 1))
 
 
 ## Neigung (Grad, negativ = nach unten), bei der die Fläche der Stufe mit [param trees]
@@ -283,6 +293,7 @@ static func office_rho(current: float, rho: float) -> float:
 static func update_office(
 	state: GameState, forest: ForestState, ref_x: float, ref_z: float
 ) -> bool:
+	forest.conc.offset = state.progress.plant_world
 	# Unter dem Mindestradius gibt es noch kein Büro; der teure Musteraufbau entfällt.
 	if (
 		forest.conc.front_radius(state.felled) < OFFICE_MIN_RHO * 0.5

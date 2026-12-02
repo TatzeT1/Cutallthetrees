@@ -51,12 +51,12 @@ var inspector_visible_s: float = 0.0
 var resistance_next_s: float = 0.0
 ## Restzeit eines Widerstands, der sich von selbst erledigt (0 = bleibt bis zur Bezahlung).
 var resistance_left_s: float = 0.0
-## Aktives Nanobot-Finale (Plan 2.6): Wärmelast 0..1, Restzeit der Notabschaltung,
-## Spielzeit beim ersten Nanobot (-1 = Finale noch nicht begonnen), Notabschaltungen.
-var nano_heat: float = 0.0
-var nano_shutdown_s: float = 0.0
+## Aktives Kettenzug-Finale (Plan 2.6): Wärmelast 0..1, Restzeit der Kettenriss,
+## Spielzeit bei der ersten Kettenrodung (-1 = Finale noch nicht begonnen), Kettenrisse.
+var pull_tension: float = 0.0
+var pull_snap_s: float = 0.0
 var finale_start_s: float = -1.0
-var nano_shutdowns: int = 0
+var pull_snaps: int = 0
 ## Zähler für die Endstatistik: Umweltprüfer-Gespräche, Widerstände insgesamt und bezahlt.
 var inspector_bribes: int = 0
 var resistances_faced: int = 0
@@ -184,6 +184,7 @@ func notch_total() -> float:
 ## Stand der Front fürs Muster (C ohne Hand-Fällungen und Kerben, Ä) ohne Zustandsänderung
 ## ([method HandFelled.pattern_value]); [param conc] rechnet die Statistik in Weltbäume um.
 func pattern_view(conc: Concession) -> float:
+	conc.offset = progress.plant_world
 	return hand.pattern_value(conc.world_felled(felled), notch_total())
 
 
@@ -288,10 +289,10 @@ func to_dict() -> Dictionary:
 		"resistance_left_s": resistance_left_s,
 		"finale":
 		{
-			"heat": nano_heat,
-			"shutdown_s": nano_shutdown_s,
+			"heat": pull_tension,
+			"shutdown_s": pull_snap_s,
 			"start_s": finale_start_s,
-			"shutdowns": nano_shutdowns,
+			"shutdowns": pull_snaps,
 		},
 		"counters":
 		{
@@ -428,7 +429,8 @@ func _read_fleet(d: Dictionary) -> void:
 
 ## Baut einen Spielstand aus einem Dictionary (z. B. aus JSON). Tolerant gegenüber
 ## fehlenden Feldern und falschen Typen; negative oder nicht endliche Zahlen werden 0.
-static func from_dict(d: Dictionary) -> GameState:
+static func from_dict(pre: Dictionary) -> GameState:
+	var d: Dictionary = MigrationLadder.migrate(MigrationVehicles.migrate(pre))
 	var s: GameState = GameState.new()
 	s.version = _int(d, "version", SAVE_VERSION)
 	s.capital = _num(d, "capital")
@@ -445,15 +447,15 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.resistance_next_s = _num(d, "resistance_next_s")
 	s.resistance_left_s = _num(d, "resistance_left_s")
 	var fin: Dictionary = _dict(d, "finale")
-	s.nano_heat = minf(_num(fin, "heat"), 1.0)
-	s.nano_shutdown_s = _num(fin, "shutdown_s")
+	s.pull_tension = minf(_num(fin, "heat"), 1.0)
+	s.pull_snap_s = _num(fin, "shutdown_s")
 	# Fehlt der Wert oder ist er negativ (Spielstand von vor M4), gilt das Finale als nicht
 	# begonnen.
 	var start_v: Variant = fin.get("start_s", -1.0)
 	var started: bool = typeof(start_v) == TYPE_FLOAT or typeof(start_v) == TYPE_INT
 	var start_f: float = start_v if started else -1.0
 	s.finale_start_s = _num(fin, "start_s") if start_f >= 0.0 else -1.0
-	s.nano_shutdowns = _int(fin, "shutdowns", 0)
+	s.pull_snaps = _int(fin, "shutdowns", 0)
 	var cnt: Dictionary = _dict(d, "counters")
 	s.inspector_bribes = _int(cnt, "inspector_bribes", 0)
 	s.resistances_faced = _int(cnt, "resistances_faced", 0)
@@ -609,7 +611,8 @@ func _read_sim(d: Dictionary) -> void:
 func sanitize(defs: Defs) -> void:
 	tool_level = clampi(tool_level, 0, maxi(defs.tools.size() - 1, 0))
 	refinement_level = clampi(refinement_level, 0, maxi(defs.refinements.size() - 1, 0))
-	felled = minf(felled, defs.target_trees)
+	if not progress.endless:
+		felled = minf(felled, defs.target_trees)
 	for k: String in bought.keys():
 		if defs.get_producer(k) == null:
 			bought.erase(k)
@@ -626,6 +629,8 @@ func sanitize(defs: Defs) -> void:
 	var landmark_ids: Dictionary[String, bool] = {}
 	for l: Defs.LandmarkDef in defs.landmarks:
 		landmark_ids[l.id] = true
+	for id: String in Endless.achievement_ids(defs):
+		landmark_ids[id] = true
 	for k: String in landmark_times.keys():
 		if not landmark_ids.has(k):
 			landmark_times.erase(k)

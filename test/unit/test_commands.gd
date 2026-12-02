@@ -109,6 +109,8 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.gym("bench", true),
 		# Mobiler Verkaufsstand (M5.10 B3): ohne Skill abgelehnt.
 		GameCommand.place_stand(2.0, 3.0),
+		GameCommand.continue_endless(),
+		GameCommand.endless_upgrade(),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

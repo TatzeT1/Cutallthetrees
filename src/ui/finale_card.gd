@@ -1,11 +1,11 @@
 class_name FinaleCard
 extends PanelContainer
-## Karte „Replikationssteuerung“ im aktiven Nanobot-Finale (Plan 2.6, M4 Teil C): Wärmelast
-## mit Bändern, Betriebsmodus, Tempo der Replikation, Nanobots im Einsatz und der Button
-## „Übertakten“. Während der Notabschaltung zeigt sie die Restzeit. Liest den Zustand über
+## Karte „Kettenzug-Steuerung“ im aktiven Kettenzug-Finale (Plan 2.6, M4 Teil C): Zugspannung
+## mit Bändern, Zugstufe, Zugtempo, Bulldozer-Paare im Einsatz und der Button „Anziehen“.
+## Während der Neuverkettung (Kettenriss) zeigt sie die Restzeit. Liest den Zustand über
 ## [method GameSession.finale]; der Button ruft Befehl `overclock` ([method GameManager.submit]).
 
-const ICON_NANOBOT: Texture2D = preload("res://assets/icons/nanobot.svg")
+const ICON_CHAIN: Texture2D = preload("res://assets/icons/chain.svg")
 const COLOR_TITLE: Color = Color(0.1, 0.42, 0.48)
 const COLOR_ALERT: Color = Color(0.82, 0.24, 0.18)
 
@@ -35,7 +35,7 @@ func _init() -> void:
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tex: TextureRect = TextureRect.new()
-	tex.texture = ICON_NANOBOT
+	tex.texture = ICON_CHAIN
 	tex.custom_minimum_size = Vector2(30, 30)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -100,8 +100,7 @@ func refresh(f: GameSession.FinaleStatus, fmt: NumberFormat) -> void:
 		_band.visible = true
 		_band.text = tr("FINALE_BAND") % tr(f.band_name_key)
 		_band.add_theme_color_override("font_color", band_color.lightened(0.25))
-	var doubling: String = fmt.duration(f.doubling_s) if f.doubling_s < INF else "–"
-	_speed.text = tr("FINALE_SPEED") % [EventPanel.mult_text(fmt, f.speed), doubling]
+	_speed.text = tr("FINALE_SPEED") % EventPanel.mult_text(fmt, f.speed)
 	_units.text = tr("FINALE_UNITS") % fmt.number(floorf(f.units))
 	_button.text = tr("FINALE_BUTTON")
 	_button.disabled = shut
@@ -110,7 +109,7 @@ func refresh(f: GameSession.FinaleStatus, fmt: NumberFormat) -> void:
 	_shutdowns.text = tr("FINALE_SHUTDOWNS") % fmt.integer(f.shutdowns)
 
 
-## Button „Übertakten“ (Tests).
+## Button „Anziehen“ (Tests).
 func overclock_button() -> Button:
 	return _button
 

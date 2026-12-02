@@ -176,6 +176,8 @@ func modifiers(state: GameState) -> Modifiers:
 		var item: DefsProgress.ShopItemDef = defs.progress.shop_item(id)
 		if item != null:
 			_apply_effects(m, item.effects)
+	# Endlos-Upgrades (FORTSCHRITT 7.6) steigern den Plantagenwert (Geld und Zielzähler).
+	m.haul.plantation_price_mult *= Endless.yield_mult(defs, state)
 	return m
 
 
@@ -281,6 +283,7 @@ func concession(state: GameState) -> Concession:
 	if _conc == null or _conc_exp != state.concession_expansions:
 		_conc = Concession.from_defs(defs, state.concession_expansions)
 		_conc_exp = state.concession_expansions
+	_conc.offset = state.progress.plant_world
 	return _conc
 
 
@@ -359,7 +362,10 @@ func click_many(
 	if count <= 0:
 		return 0.0
 	var m: Modifiers = mods if mods != null else modifiers(state)
-	var remaining: float = remaining_trees(state)
+	var room_goal: float = remaining_trees(state)
+	var cap_u: float = concession(state).urwald_cap()
+	# Ohne Urwald (Plantagen-Kreislauf) gibt es nichts mehr zu fällen, auch wenn das Ziel fehlt.
+	var remaining: float = minf(room_goal, maxf(cap_u - state.felled, 0.0))
 	var full: float = click_trees(state, m, hit, h) * count
 	var trees: float = minf(full, remaining)
 	# Am Waldrest gekappt: Geld anteilig zu den tatsächlich gefällten Bäumen.
@@ -367,7 +373,12 @@ func click_many(
 	if paid:
 		income = trees * price_per_tree(state, m)
 	# Spielende exakt bei gefällt == Ziel (keine Rundungsreste, kein Überschießen).
-	state.felled = defs.target_trees if trees >= remaining else state.felled + trees
+	if trees >= room_goal:
+		state.felled = defs.target_trees
+	elif trees >= remaining:
+		state.felled = maxf(state.felled, cap_u)
+	else:
+		state.felled += trees
 	state.capital += income
 	state.total_earned += income
 	state.clicks += count

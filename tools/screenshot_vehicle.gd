@@ -11,6 +11,7 @@ extends RefCounted
 ##   zoom=<faktor>  Abstand der Verfolgerkamera
 ##   pitch=<grad>   Nicken des Blicks (Höhe der Kamera über dem Fahrzeug)
 ##   tool           Fahrzeug-Werkzeug kaufen (Zielmarke am Boden sichtbar)
+##   hook           Lasthaken des Lasten-Hubschraubers ganz abgesenkt
 
 
 ## Fahrzeug-ID aus dem Argument.
@@ -48,6 +49,9 @@ static func apply(world: GameWorld, spec: String) -> void:
 				rig.chase.zoom = clampf(v, ChaseCam.ZOOM_MIN, ChaseCam.ZOOM_MAX)
 			"pitch":
 				rig.set_look(rig.yaw, deg_to_rad(v))
+			"hook":
+				if rig.driven != null:
+					rig.driven.hook_down()
 			"tool":
 				pass  # M5.8: Fahrzeug-Werkzeuge arbeiten ab Kauf (kein Freischalt-Upgrade mehr).
 	rig.update_vehicle_view(0.0)

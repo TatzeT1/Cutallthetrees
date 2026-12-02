@@ -337,6 +337,55 @@ sehr empfindlich: schon eine Änderung der Rückezug-Preise von 40 auf 150 $ ver
 **Simulator:** `tools/balance_checks_b2.gd` gibt zusätzlich Info-Zeilen (`SIM INFO`) mit G8–G10-Werten und
 dem Plantagenanteil je Phase aus, auch wenn die Warnungen bestanden sind.
 
+## 2f. Plantagen-Kreislauf zählt zum Ziel (User-Entscheidung 2026-12-01)
+
+Grundlage `docs/FORTSCHRITT.md` 7.5/7.6, Branch `kreislauf`. Standardlauf des Simulators.
+
+**Modell (Kurzfassung).** F = Urwald + Plantagenernte auf einer Kurve: `C(F) = A (1 + ln(F/A))`, Plantagenernte addiert Weltbaum-Äquivalente (Ä) `Σ Wertanteil × world_weight × Zertifizierung`, `F' = F · exp(ΔÄ/A)`. Das Ziel liegt bei `goal_mult · P` (P = 279.986 Ä Urwald); der Urwald endet bei `F = raw_stat(P + C_p)` (ohne Plantage bei 3,8e10 = 9,7 % des Ziels), die Differenz `(goal_mult − 1) · P ≈ 42.000 Ä` liefert die Plantage.
+
+| Parameter | Wert | Wirkung / Begründung |
+|---|---|---|
+| `world.goal_mult` | **1,15** | Plantage trägt 13 % des Ziels (G17 ≥ 5 %). 1,12: Urwald-Ende und Finale fallen zusammen (G17 „ab P8“ knapp); 1,2: Baumrate je Stufe ×6,88 (Soll ×7–9,5), Plantagen-Endspurt 59 min; 1,3: Endspurt 2 h 12 min (normal 18:09). Knick A 15.521 → ≈ 18.000 (N am Ziel −15 %). |
+| `forestry.world_weight` | **0,3** | Ä je Ernte; 0,22 senkte den Plantagenanteil P8–P9 auf 18,9 % (G17 ≥ 25 % verfehlt). |
+| `forestry.wear_per_cycle` / `soil_floor` | 0,12 / 0,4 | 12 % Verschleiß je 225 Ernten, Boden nie schlechter als 0,4 (Wuchszeit ×2,5). |
+| `forestry.slots_per_world_tree` | 0,1 | Pflanzfläche wächst mit der Kahlfläche (bei C_u = 2e5: 20.000 Bäume). |
+| Forst-Knoten | Dünger 2×, Bodensanierung 2×, Gentechnik 3×, Zertifizierung III/IV, Kolonne (6/s) | Wuchszeit bis ≈ 70 s, Zertifizierungsfaktor ×3,24. |
+
+**Ergebnis (Standardlauf):**
+
+| Profil | Ende | P1 | P3 | P5 | P8 | P10 | vorher (2e) |
+|---|---|---|---|---|---|---|---|
+| normal | 15:53 | 0:31 | 3:13 | 6:09 | 10:03 | 15:19 | 15:44 |
+| aktiv | 12:54 | 0:34 | 2:54 | 4:41 | 7:56 | 12:39 | 13:10 |
+| ungeschickt | 34:53 | 0:36 | 5:50 | 8:34 | 18:30 | 31:33 | 32:59 |
+| nur Automatik | 23:35 | 0:19 | 9:37 | 12:12 | 16:24 | 23:16 | 21:30 |
+| nur Charakter | 22:52 | – | – | – | – | – | 37:50 |
+| idle | 46:49 | 0:19 | 9:26 | 16:17 | 31:44 | 46:39 | 44:10 |
+| werkmuffel | 36:19 | 0:31 | 3:21 | 6:01 | 18:51 | – | 50:21 |
+
+**G17 (neu, hart, normal):** Plantagen-Ä am Zuwachs des Ziels je Phase P5 7 %, P6 7 %, P7 11 %, P8 18 %, P9 35 %, P10 27 %; P5–P6 7,1 % (Soll ≥ 5 %), P8–P9 26,4 % (Soll ≥ 25 % und steigend); Urwald erschöpft bei 15:25 (Ende 15:52), Plantage trägt 13,0 % des Ziels. G15 (Test): Plantagenernte zählt zu F, der Urwald-Rang bleibt. G10 (Einkommensanteil, Warnung) liegt bei 36,6 % (vorher 24,8 %): Die Forst-Regel hält den Zielanteil am Einkommen, die Plantage zahlt sich über den Zielzähler aus.
+
+**Angepasste Asserts:** „P10 bis Ende“ 30 → **90 min** für normal und aktiv (Plantagen-Endspurt; bei anderen Profilen nur Warnung); G7 „nur Charakter“ (Wert 40) nur noch Warnung, weil die Plantage den Lauf auf 22:52 verkürzt (Wert 39). Der Forst-Einstieg („Forstabteilung einrichten“) wird auch von „ungeschickt“ nie ignoriert (Seed 2 fand ihn sonst nie: Urwald weg, kein Ziel, Abbruch nach 60 h; im Spiel weist der Ticker „Der Urwaldbestand ist bilanziell abgeschlossen …“ auf die Plantage hin). „nur Charakter“ kauft jetzt Forst-Personal (`Profile.buys_forest`; ohne Plantage endet der Urwald bei 9,7 % des Ziels), nie Belegschaft. Statischer Welt-Assert: Urwald-Ende statt Ziel gerodet, Ziel = goal_mult · Urwald.
+
+**Zielkonflikte (nur Warnung):** G3 `nur Charakter` ×1,44 statt ≥ ×1,5 (Plantage hilft allen Profilen), G4 `nur Automatik` ×1,48 (Soll ≥ ×1,25, ok), G13 ohne Gym ×1,008 (Soll ×1,03–1,15), G10 Mitte, G8-Spitze, G9, idle > 2 × normal, W2 werkmuffel > 60 h (36:19: die Plantage ersetzt zum Teil das Werk), F3/F5. **Normal ≈ 20 h:** der Lauf liegt wie schon vor dieser Änderung bei ≈ 16 h (Fenster 15–28 h); eine Verlängerung auf 20 h verlangt, die Crew-Raten insgesamt zu senken (B6), nicht die Plantage.
+
+**Rechenzeit.** Nach dem Urwald-Ende übertaktet das Profil nicht mehr (`BalanceForestry.finale_live`: kein 0,5-s-Schritt im Plantagen-Endspurt); ohne diese Regel lag „normal“ bei 105 s statt 36 s (Stand vor der Änderung: 28 s). Die Aggregat-Plantage pflanzt auf dem ältesten freien Chunk (`Plantation._free_chunks`) neu, damit sich Bodenermüdung auswirkt, ohne alle Lose abzusuchen. `verify.sh` braucht auf dem lokalen PC mit allen Schritten parallel länger als 900 s (auch vor dieser Änderung: Smoke-Test ≈ 11 min allein); dort `STEP_TIMEOUT=2400 scripts/verify.sh`.
+
+## 2g. Neue Produzenten-Leiter (User-Entscheidung „Sci-Fi raus“, 2026-12-02)
+
+P1 Termiten, P2 Specht, P3 Eichhörnchen, P4 Biber, P5 Tagelöhner, P6 Kettensägen-Trupp, P7 Bulldozer, P8 Harvester, P9 „Kontrollierte“ Brandrodung, P10 Kettenrodung. Die Stufen-IDs und Kosten-/Raten-Slots p1–p9 bleiben (pN bleibt pN, Besitz unverändert), nur Inhalt und Texte wandern; Spielstände laden über `MigrationLadder`.
+
+| Parameter | Wert | Wirkung / Begründung |
+|---|---|---|
+| P9 (Brandrodung) | `price_factor` 0,35 (vorher auf P5), `base_rate` 75.000 | Der Preisabschlag wanderte mit der Brandrodung; 117.000 (gleiche Einkommensrate wie vorher) ließ den Urwald bei P10 zu weit gefallen sein (aktiv 11,7 %). |
+| P10 (Kettenrodung) | 84,5 Bio. $, `base_rate` 5,6 Mio., `price_factor` 0,15, `live_only` | Keine Replikation mehr; der Kettenzug (Zugspannung, Bänder ×1…×2) multipliziert die Rate. Eine Einheit: ≈ 5,6 Mio. Bäume/s. Höhere Rate: G1 (Eigenleistung bei P10 ≥ 5 %) fällt, niedrigere Kosten: F5 (Werksausgaben) kippt. |
+| `p10_m1…m3` | 8e13 / 2e14 / 4e14 | Billigere Verdopplungen holen den Urwald-Endspurt ohne höhere Startrate (G1). |
+| `p9_m3` / `p9_m4` | 4e14 / 9e14, `p9_permit` (Widerstand −50 %), `p9_charcoal` (Holzkohle) | Der Widerstands-Effekt von `p9_m4` ist ein eigenes Upgrade, `p9_m4` ist jetzt ×2. |
+| `gene_growth_1/2/3`, `cert_plantation_3/4` | 5e11 / 1,2e13 / 8e13, 2e12 / 2,5e13 | Frühere Wuchsstufen heben den Plantagenanteil P8–P9 (G17) von 24,5 % auf 29 % und kürzen den Plantagen-Endspurt. |
+| `CAPITAL_MAX` (Check) | 5e15 (vorher 1e15) | Der Plantagen-Endspurt häuft ohne den Replikationssprung länger Kapital an (normal 1,5e15, idle 3,4e15). |
+
+**Ergebnis** (Standardlauf, 97 Asserts, 0 verletzt, 17 Warnungen): normal **17:02** (P10 nach 15:44, Urwald erschöpft 16:17, P10 bis Ende 1:19), aktiv **13:11** (P10 9,4 %, P10 bis Ende 0:41), ungeschickt **38:43**, idle 49:40, nur Automatik 24:16, nur Charakter 22:46; G17 ok (P5–P6 7,1 %, P8–P9 29,0 %). Normal liegt mit 17 h im Korridor 15–28 h, aber noch unter dem Ziel ≈ 20 h.
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |

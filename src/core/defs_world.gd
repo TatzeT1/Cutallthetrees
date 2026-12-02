@@ -12,6 +12,7 @@ const KEYS: PackedStringArray = [
 	"rotations",
 	"regrow_keep_trees",
 	"expansion_trees",
+	"goal_mult",
 	"log_yard_piles",
 	"tree_classes",
 ]
@@ -42,6 +43,9 @@ class WorldDef:
 	var regrow_keep_trees: float = 0.0
 	## Vorbereitet (Konzept 0d.5): Bäume je Konzessions-Erweiterung; 0 = keine Erweiterung.
 	var expansion_trees: float = 0.0
+	## Plantagen-Kreislauf (FORTSCHRITT 7.5): Das Ziel entspricht so viel Mal den Weltbäumen des
+	## Urwalds; die Differenz kommt aus der Plantagenernte (1 = nur Urwald).
+	var goal_mult: float = 1.0
 	## Holzlager am Basislager: Stapel 1, 2, 3 erscheinen bei diesen Anteilen des Weltfortschritts
 	## (gefällt in der Welt / alle Rotationen, 0..1, aufsteigend).
 	var log_yard_piles: PackedFloat64Array = [0.02, 0.2, 0.6]
@@ -77,6 +81,7 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	w.rotations = d._req_int(e, "rotations", p)
 	w.regrow_keep_trees = d._opt_num(e, "regrow_keep_trees", p, 0.0)
 	w.expansion_trees = d._opt_num(e, "expansion_trees", p, 0.0)
+	w.goal_mult = d._opt_num(e, "goal_mult", p, 1.0)
 	if e.has("log_yard_piles"):
 		w.log_yard_piles = PackedFloat64Array()
 		if typeof(e["log_yard_piles"]) != TYPE_ARRAY:
@@ -105,6 +110,7 @@ static func validate(d: Defs) -> void:
 	d._in_range(w.concession_trees, 1000.0, 5.0e6, p + ".concession_trees")
 	d._in_range(float(w.rotations), 1.0, 1.0, p + ".rotations")
 	d._at_least(w.expansion_trees, 0.0, p + ".expansion_trees")
+	d._in_range(w.goal_mult, 1.0, 3.0, p + ".goal_mult")
 	for i: int in w.log_yard_piles.size():
 		var lp: String = "%s.log_yard_piles[%d]" % [p, i]
 		d._in_range(w.log_yard_piles[i], 0.0, 1.0, lp)

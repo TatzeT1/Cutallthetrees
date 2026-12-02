@@ -60,112 +60,112 @@ TICKER_TOOL_RUSTY_AXE,Wiederverwendung statt Neukauf: Konzern feiert rostige Axt
 TICKER_TOOL_AXE,"Endlich ein richtiges Werkzeug: Aktie steigt um 0,4 Prozent. Analysten loben die Rückbesinnung auf Kernkompetenzen.","Finally, a proper tool: shares up 0.4 percent. Analysts praise the renewed focus on core competencies."
 TICKER_TOOL_SPLITTING_AXE,"Spaltaxt eingeführt. Die Pressestelle betont, das Unternehmen stehe geschlossen zusammen, nur das Holz nicht.",Splitting axe introduced. The press office stresses that the company stands united. The wood does not.
 TICKER_TOOL_CHAINSAW,Vorstand genehmigt die Motorisierung der Führungsebene. Intern gilt die Kettensäge als Dienstwagen.,"Board approves motorisation of senior management. Internally, the chainsaw counts as a company car."
-PROD_P1_NAME,Tagelöhner,Day Laborer
-PROD_P1_DESC,Mindestlohn ist ein Vorschlag.,Minimum wage is a guideline.
-PROD_P2_NAME,Kettensägen-Trupp,Chainsaw Crew
-PROD_P2_DESC,"Teamwork, Teamgeist, Teambenzin.","Synergy, measured in decibels."
-PROD_P3_NAME,Bulldozer,Bulldozer
-PROD_P3_DESC,Schafft Raum für Visionen. Und für Bulldozer.,Clears the way for vision. And for more bulldozers.
-PROD_P4_NAME,Harvester,Harvester
-PROD_P4_DESC,"Fällt, entastet und vermisst einen Baum in 40 Sekunden. Gefühle: optional.","Fells, delimbs and measures a tree in 40 seconds. Feelings sold separately."
-PROD_P5_NAME,„Kontrollierte“ Brandrodung,"""Controlled"" Burning"
-PROD_P5_DESC,"Sehr schnell. Das Holz verbrennt leider mit, daher weniger Ertrag pro Baum.","Very fast. Some of the timber burns along with it, so each tree earns less."
-PROD_P6_NAME,Holzkonzern-Tochterfirma,Timber Subsidiary
-PROD_P6_DESC,Sitz auf einer Insel mit einem Briefkasten und sehr viel Wald-Kompetenz. Ihre Lobby-Abteilung macht Widerstand billiger.,"Headquartered on an island, in a letterbox, with deep forestry expertise. Its lobbying arm makes resistance cheaper."
-PROD_P7_NAME,Laser-Drohnenschwarm,Laser Drone Swarm
-PROD_P7_DESC,"Präzise, leise, vollständig haftungsfrei.","Precise, quiet and fully exempt from liability."
-PROD_P8_NAME,Roboterfabrik,Robot Factory
-PROD_P8_DESC,Fällt selbst Bäume und baut nebenbei Laser-Drohnen. Selbst gebaute Drohnen zählen nicht für Preise und Meilensteine.,Fells trees itself and builds laser drones on the side. Home-built drones don't count towards prices or milestones.
-PROD_P9_NAME,Orbitaler Schneidelaser,Orbital Cutting Laser
-PROD_P9_DESC,Rodung aus 400 km Höhe. Die Aussicht ist fantastisch.,Clearing from 400 km up. The view is spectacular.
-PROD_P10_NAME,Selbstreplizierende Nanobots,Self-Replicating Nanobots
-PROD_P10_DESC,"Vermehren sich selbstständig und zerlegen Holz zu feinem Staub. Der Erlös pro Baum ist vernachlässigbar, das Tempo nicht. Arbeiten nur, solange jemand zusieht.",They multiply on their own and grind wood into fine dust. Revenue per tree is negligible; the pace is not. They only work while someone is watching.
-UPG_P1_M1_NAME,Flexible Arbeitszeitmodelle,Flexible Working Hours
-UPG_P1_M1_DESC,Tagelöhner arbeiten doppelt so viel. Flexibel heißt: immer.,Day laborers produce twice as much. Flexible means available.
-UPG_P1_M2_NAME,Pausen-Optimierung,Break Optimization
-UPG_P1_M2_DESC,Tagelöhner arbeiten doppelt so viel. Die Pause wurde in die Freizeit verlegt.,Day laborers produce twice as much. Breaks have been moved to their free time.
-UPG_P1_M3_NAME,Motivations-Workshop,Motivation Workshop
-UPG_P1_M3_DESC,Tagelöhner arbeiten doppelt so viel. Thema: Dankbarkeit.,Day laborers produce twice as much. Lunch was a slide deck.
-UPG_P1_M4_NAME,Mitarbeiter des Monats,Employee of the Month
-UPG_P1_M4_DESC,Tagelöhner arbeiten doppelt so viel. Preis: ein Foto an der Wand.,Day laborers produce twice as much. The prize: a photo on the wall.
-UPG_P2_M1_NAME,Längere Schwerter,Longer Bars
-UPG_P2_M1_DESC,"Kettensägen-Trupps fällen doppelt so viel. Mehr Schwert pro Mitarbeiter, gleiches Gehalt pro Mitarbeiter.","Chainsaw crews fell twice as much. More bar per employee, same pay per employee."
-UPG_P2_M2_NAME,Gehörschutz weglassen,Skip the Earmuffs
-UPG_P2_M2_DESC,"Kettensägen-Trupps fällen doppelt so viel. Wer nichts hört, hat keine Einwände.","Chainsaw crews fell twice as much. If nobody can hear, nobody objects."
-UPG_P2_M3_NAME,Zwei-Takt-Schichtsystem,Two-Stroke Shifts
-UPG_P2_M3_DESC,"Kettensägen-Trupps fällen doppelt so viel. Zwei Schichten, ein Lohn. Die Rechnung geht auf.","Chainsaw crews fell twice as much. Two shifts, one wage. The spreadsheet approves."
-UPG_P2_M4_NAME,Akkordprämie,Piece-Rate Bonus
-UPG_P2_M4_DESC,Kettensägen-Trupps fällen doppelt so viel. Die Prämie wird nächstes Jahr ausgezahlt. Vermutlich.,Chainsaw crews fell twice as much. The bonus will be paid out next year. Probably.
-UPG_P3_M1_NAME,Breitere Schaufel,Wider Blade
-UPG_P3_M1_DESC,"Bulldozer roden doppelt so viel. Breiter denken, breiter schieben.","Bulldozers clear twice as much. Think wider, push wider."
-UPG_P3_M2_NAME,Rückwärtsgang entfernt,Reverse Gear Removed
-UPG_P3_M2_DESC,Bulldozer roden doppelt so viel. Es geht nur noch nach vorne.,Bulldozers clear twice as much. Looking back is not in the brief.
-UPG_P3_M3_NAME,Kettenkoppelung,Chain Coupling
-UPG_P3_M3_DESC,Bulldozer roden doppelt so viel. Zwischen zwei Bulldozern passt eine Stahlkette und sonst nichts mehr.,Bulldozers clear twice as much. A steel chain fits between two bulldozers. Nothing else does.
-UPG_P3_M4_NAME,Wegebau-Offensive,Road Building Initiative
-UPG_P3_M4_DESC,Bulldozer roden doppelt so viel. Jede Straße ist eine Einladung.,Bulldozers clear twice as much. Every road is an invitation.
-UPG_P4_M1_NAME,Greifer-Software 2.0,Grabber Software 2.0
-UPG_P4_M1_DESC,Harvester ernten doppelt so viel. Das Update installiert sich nachts und fragt nicht nach.,Harvesters harvest twice as much. The update installs overnight and doesn't ask.
-UPG_P4_M2_NAME,Nachtsicht-Kameras,Night Vision
-UPG_P4_M2_DESC,Harvester ernten doppelt so viel. Auch nachts wächst der Wald nicht nach.,Harvesters harvest twice as much. Turns out the forest is still there at night.
-UPG_P4_M3_NAME,Fernsteuerung aus der Zentrale,Remote Operation
-UPG_P4_M3_DESC,"Harvester ernten doppelt so viel. Bedient vom Großraumbüro, mit Blick auf eine Zimmerpalme.",Harvesters harvest twice as much. Operated from an open-plan office with a view of a potted palm.
-UPG_P4_M4_NAME,Wartungsintervall verlängert,Extended Maintenance Interval
-UPG_P4_M4_DESC,Harvester ernten doppelt so viel. Wartung ist ein Kostenfaktor.,Harvesters harvest twice as much. Maintenance is a cost factor.
-UPG_P5_M1_NAME,Brandbeschleuniger in Großgebinden,Bulk Accelerant
-UPG_P5_M1_DESC,Brandrodung ist doppelt so schnell. Mengenrabatt ab der ersten Palette.,Burning is twice as fast. Volume discount from the first pallet.
-UPG_P5_M2_NAME,Trockenzeit-Kalender,Dry Season Planner
-UPG_P5_M2_DESC,Brandrodung ist doppelt so schnell. Das Wetter arbeitet jetzt für uns.,Burning is twice as fast. The weather works for us now.
-UPG_P5_M3_NAME,Rauchmelder deaktiviert,Smoke Detectors Disabled
-UPG_P5_M3_DESC,Brandrodung ist doppelt so schnell. Fehlalarme wurden als Hauptrisiko identifiziert.,Burning is twice as fast. False alarms were identified as the main risk.
-UPG_P5_M4_NAME,Feuer als Dienstleistung,Fire as a Service
-UPG_P5_M4_DESC,Brandrodung ist doppelt so schnell. Jetzt im Abo.,Burning is twice as fast. Now on a monthly plan.
-UPG_P5_CHARCOAL_NAME,Holzkohle-Direktvermarktung,Charcoal Direct Sales
-UPG_P5_CHARCOAL_DESC,Brandrodung bringt 60 % mehr pro Baum. Grillsaison ist immer irgendwo.,Burning earns 60% more per tree. It's always barbecue season somewhere.
-UPG_P6_M1_NAME,Konzernverschachtelung,Corporate Nesting
-UPG_P6_M1_DESC,Tochterfirmen roden doppelt so viel. Jede Tochter hat jetzt eine eigene Tochter.,Subsidiaries clear twice as much. Every subsidiary now has a subsidiary of its own.
-UPG_P6_M2_NAME,Synergie-Meeting,Synergy Meeting
-UPG_P6_M2_DESC,Tochterfirmen roden doppelt so viel. Ergebnis des Meetings: ein Folgemeeting mit mehr Synergie.,Subsidiaries clear twice as much. Outcome of the meeting: a follow-up meeting with more synergy.
-UPG_P6_M3_NAME,Steueroptimierung,Tax Optimization
-UPG_P6_M3_DESC,Tochterfirmen roden doppelt so viel. Das gesparte Geld wird in Wald investiert. Also in weniger Wald.,Subsidiaries clear twice as much. The savings are reinvested in forest. In less of it.
-UPG_P6_M4_NAME,Börsengang,IPO
-UPG_P6_M4_DESC,Tochterfirmen roden doppelt so viel. Die Aktionäre wünschen Wachstum.,Subsidiaries clear twice as much. Shareholders would like growth.
+PROD_P1_NAME,Termiten-Trupp,Termite Crew
+PROD_P1_DESC,Fressen sich still von innen durch den Stamm. Die Zustellung des Betriebsrats-Schreibens war nicht möglich.,Quietly work through the trunk from the inside. Notice of works-council election: addressee unknown.
+PROD_P2_NAME,Specht auf Zeitvertrag,Fixed-Term Woodpecker
+PROD_P2_DESC,"Hämmert im Akkord. Der Helm war seine Idee, die Warnweste nicht.",Hammers on piece rate. The hard hat was his idea; the high-vis vest was not.
+PROD_P3_NAME,Eichhörnchen-Kolonne,Squirrel Detail
+PROD_P3_DESC,"Klettert, nagt und legt Vorräte an. Die Vorräte erscheinen nicht in der Bilanz.","Climbs, gnaws and stocks up. The stocks do not appear on the balance sheet."
+PROD_P4_NAME,Biber-Brigade,Beaver Brigade
+PROD_P4_DESC,"Fällt mit Gehörschutz und Stirnlampe. Beides wurde gestellt, die Überstunden nicht.",Fells with ear defenders and head torch. Both were supplied; the overtime was not.
+PROD_P5_NAME,Tagelöhner-Kolonne,Day Laborer Gang
+PROD_P5_DESC,Mindestlohn ist ein Vorschlag.,Minimum wage is a guideline.
+PROD_P6_NAME,Kettensägen-Trupp,Chainsaw Crew
+PROD_P6_DESC,"Teamwork, Teamgeist, Teambenzin.","Synergy, measured in decibels."
+PROD_P7_NAME,Bulldozer,Bulldozer
+PROD_P7_DESC,Schafft Raum für Visionen. Und für Bulldozer.,Clears the way for vision. And for more bulldozers.
+PROD_P8_NAME,Harvester,Harvester
+PROD_P8_DESC,"Fällt, entastet und vermisst einen Baum in 40 Sekunden. Gefühle: optional.","Fells, delimbs and measures a tree in 40 seconds. Feelings sold separately."
+PROD_P9_NAME,„Kontrollierte“ Brandrodung,"""Controlled"" Burning"
+PROD_P9_DESC,"Sehr schnell. Das Holz verbrennt leider mit, daher weniger Ertrag pro Baum.","Very fast. Some of the timber burns along with it, so each tree earns less."
+PROD_P10_NAME,Kettenrodung,Chain Clearing
+PROD_P10_DESC,"Zwei Bulldozer, eine Schiffs-Ankerkette. Dazwischen liegt Wald, bis es den ersten Ruck gibt. Arbeitet nur unter Aufsicht.","Two bulldozers, one ship's anchor chain. Between them: forest, until the first tug. Operates under supervision only."
+UPG_P1_M1_NAME,Schichtplan aus Duftmarken,Scent-Trail Shift Planner
+UPG_P1_M1_DESC,"Termiten fressen doppelt so viel. Die Schichtplanung läuft über Duftmarken, Beschwerden auch.",Termites eat twice as much. Shifts are scheduled by scent trail. So are complaints.
+UPG_P1_M2_NAME,Königin im Aufsichtsrat,Queen on the Board
+UPG_P1_M2_DESC,Termiten fressen doppelt so viel. Die Königin legt ab sofort auch die Quartalsziele.,Termites eat twice as much. The queen now lays the quarterly targets as well.
+UPG_P1_M3_NAME,Pausenraum bleibt Konzept,Break Room Remains a Concept
+UPG_P1_M3_DESC,Termiten fressen doppelt so viel. Der Pausenraum existiert als Folie.,Termites eat twice as much. The break room exists as a slide.
+UPG_P1_M4_NAME,Zellulose-Flatrate,Cellulose Flat Rate
+UPG_P1_M4_DESC,"Termiten fressen doppelt so viel. Flatrate heißt: Was übrig bleibt, gehört dem Haus.","Termites eat twice as much. All you can eat, billed to the forest."
+UPG_P2_M1_NAME,Schnabelschärfung,Beak Sharpening
+UPG_P2_M1_DESC,Spechte hacken doppelt so viel. Das Werkzeug bringt jeder selbst mit.,Woodpeckers peck twice as much. Everyone brings their own tools.
+UPG_P2_M2_NAME,Lärmschutz entfällt,Noise Protection Waived
+UPG_P2_M2_DESC,"Spechte hacken doppelt so viel. Lärmbeschwerden gehen an die Baumkrone, die Zustellung ist ungeklärt.",Woodpeckers peck twice as much. Noise complaints go to the canopy; delivery unconfirmed.
+UPG_P2_M3_NAME,Klopf-Akkord,Tapping Quota
+UPG_P2_M3_DESC,"Spechte hacken doppelt so viel. Pro Klopfer ein Cent, pro Stunde ein Meeting.","Woodpeckers peck twice as much. A cent per tap, a meeting per hour."
+UPG_P2_M4_NAME,Arbeitsmedizin im Eigenbetrieb,In-House Occupational Health
+UPG_P2_M4_DESC,Spechte hacken doppelt so viel. Der Betriebsarzt ist ebenfalls ein Specht und sieht kein Problem.,Woodpeckers peck twice as much. The company doctor is a woodpecker too and sees no issue.
+UPG_P3_M1_NAME,Vorratshaltung als Kerngeschäft,Stockpiling as Core Business
+UPG_P3_M1_DESC,"Eichhörnchen nagen doppelt so viel. Was versteckt wird, gilt als Bestand.",Squirrels gnaw twice as much. Whatever is cached counts as inventory.
+UPG_P3_M2_NAME,Kronen-Direktverbindung,Canopy Express Route
+UPG_P3_M2_DESC,Eichhörnchen nagen doppelt so viel. Der Weg von Krone zu Krone ist jetzt ein Dienstweg.,Squirrels gnaw twice as much. The route from canopy to canopy is now an official channel.
+UPG_P3_M3_NAME,Nussprämie,Acorn Bonus
+UPG_P3_M3_DESC,"Eichhörnchen nagen doppelt so viel. Prämie: eine Nuss, steuerfrei, ungeschält.","Squirrels gnaw twice as much. Bonus: one nut, tax-free, unshelled."
+UPG_P3_M4_NAME,Kobel-Leasing,Drey Leasing
+UPG_P3_M4_DESC,"Eichhörnchen nagen doppelt so viel. Das Nest ist jetzt Dienstwohnung, mit Rückbauverpflichtung.","Squirrels gnaw twice as much. The drey is now company housing, restoration obligation included."
+UPG_P4_M1_NAME,Gehörschutz Klasse 2,Class 2 Ear Defenders
+UPG_P4_M1_DESC,Biber fällen doppelt so viel. Der Gehörschutz schützt auch vor der Schichtglocke.,Beavers fell twice as much. The ear defenders also block out the shift bell.
+UPG_P4_M2_NAME,Stirnlampen-Flotte,Head Torch Fleet
+UPG_P4_M2_DESC,Biber fällen doppelt so viel. Die Nacht zählt jetzt als zweite Schicht.,Beavers fell twice as much. Night now counts as a second shift.
+UPG_P4_M3_NAME,Wasserrechte-Abtretung,Water Rights Assignment
+UPG_P4_M3_DESC,"Biber fällen doppelt so viel. Lohn: Wasserrechte an einem Bach, der demnächst umgeleitet wird.",Beavers fell twice as much. Payment: water rights to a creek that is about to be rerouted.
+UPG_P4_M4_NAME,Dammbau-Quote,Dam Quota
+UPG_P4_M4_DESC,Biber fällen doppelt so viel. Jeder Damm wird zusätzlich als Infrastrukturprojekt des Unternehmens verbucht.,Beavers fell twice as much. Every dam is also booked as a company infrastructure project.
+UPG_P5_M1_NAME,Flexible Arbeitszeitmodelle,Flexible Working Hours
+UPG_P5_M1_DESC,Tagelöhner arbeiten doppelt so viel. Flexibel heißt: immer.,Day laborers produce twice as much. Flexible means available.
+UPG_P5_M2_NAME,Pausen-Optimierung,Break Optimization
+UPG_P5_M2_DESC,Tagelöhner arbeiten doppelt so viel. Die Pause wurde in die Freizeit verlegt.,Day laborers produce twice as much. Breaks have been moved to their free time.
+UPG_P5_M3_NAME,Motivations-Workshop,Motivation Workshop
+UPG_P5_M3_DESC,Tagelöhner arbeiten doppelt so viel. Thema: Dankbarkeit.,Day laborers produce twice as much. Lunch was a slide deck.
+UPG_P5_M4_NAME,Mitarbeiter des Monats,Employee of the Month
+UPG_P5_M4_DESC,Tagelöhner arbeiten doppelt so viel. Preis: ein Foto an der Wand.,Day laborers produce twice as much. The prize: a photo on the wall.
+UPG_P6_M1_NAME,Längere Schwerter,Longer Bars
+UPG_P6_M1_DESC,"Kettensägen-Trupps fällen doppelt so viel. Mehr Schwert pro Mitarbeiter, gleiches Gehalt pro Mitarbeiter.","Chainsaw crews fell twice as much. More bar per employee, same pay per employee."
+UPG_P6_M2_NAME,Gehörschutz weglassen,Skip the Earmuffs
+UPG_P6_M2_DESC,"Kettensägen-Trupps fällen doppelt so viel. Wer nichts hört, hat keine Einwände.","Chainsaw crews fell twice as much. If nobody can hear, nobody objects."
+UPG_P6_M3_NAME,Zwei-Takt-Schichtsystem,Two-Stroke Shifts
+UPG_P6_M3_DESC,"Kettensägen-Trupps fällen doppelt so viel. Zwei Schichten, ein Lohn. Die Rechnung geht auf.","Chainsaw crews fell twice as much. Two shifts, one wage. The spreadsheet approves."
+UPG_P6_M4_NAME,Akkordprämie,Piece-Rate Bonus
+UPG_P6_M4_DESC,Kettensägen-Trupps fällen doppelt so viel. Die Prämie wird nächstes Jahr ausgezahlt. Vermutlich.,Chainsaw crews fell twice as much. The bonus will be paid out next year. Probably.
 UPG_P6_LOBBY1_NAME,Parlamentarischer Abend,Parliamentary Evening
 UPG_P6_LOBBY1_DESC,Widerstand kostet 25 % weniger. Mit Häppchen.,Resistance costs 25% less. Canapés included.
 UPG_P6_LOBBY2_NAME,Gesetzentwurf aus eigener Feder,Self-Written Bill
 UPG_P6_LOBBY2_DESC,Widerstand kostet weitere 30 % weniger. Spart dem Gesetzgeber viel Arbeit.,Resistance costs another 30% less. Saves lawmakers a great deal of drafting.
-UPG_P7_M1_NAME,Stärkere Linsen,Stronger Lenses
-UPG_P7_M1_DESC,Laser-Drohnen fällen doppelt so viel. Fokus ist unser wichtigster Unternehmenswert.,Laser drones fell twice as much. Focus is one of our core values.
-UPG_P7_M2_NAME,Schwarm-KI,Swarm AI
-UPG_P7_M2_DESC,Laser-Drohnen fällen doppelt so viel. Die KI hat das Problem gefunden: Bäume.,Laser drones fell twice as much. The AI has located the problem: trees.
-UPG_P7_M3_NAME,Akkus aus Restholz,Scrap-Wood Batteries
-UPG_P7_M3_DESC,Laser-Drohnen fällen doppelt so viel. Kreislaufwirtschaft.,Laser drones fell twice as much. Powered by the problem they solve.
-UPG_P7_M4_NAME,Flugverbotszonen aufgehoben,No-Fly Zones Lifted
-UPG_P7_M4_DESC,Laser-Drohnen fällen doppelt so viel. Die Zonen gelten jetzt als Empfehlung mit Ermessensspielraum.,"Laser drones fell twice as much. The zones are now guidance, applied with discretion."
-UPG_P8_M1_NAME,Fließband-Erweiterung,Assembly Line Extension
-UPG_P8_M1_DESC,Roboterfabriken fällen doppelt so viel. Das Band endet jetzt direkt im Wald.,Robot factories fell twice as much. The assembly line now ends in the forest.
-UPG_P8_M2_NAME,Lichter aus,Lights Out
-UPG_P8_M2_DESC,Roboterfabriken fällen doppelt so viel. Roboter brauchen kein Licht. Und keinen Betriebsrat.,Robot factories fell twice as much. Robots need no light. Or a works council.
-UPG_P8_M3_NAME,Roboter bauen Roboter,Robots Build Robots
-UPG_P8_M3_DESC,Roboterfabriken fällen doppelt so viel. Die Personalabteilung wurde ebenfalls automatisiert und hat sich selbst freigestellt.,"Robot factories fell twice as much. HR was automated as well, then made itself redundant."
-UPG_P8_M4_NAME,Qualitätskontrolle eingespart,Quality Control Saved
-UPG_P8_M4_DESC,Roboterfabriken fällen doppelt so viel. Fehler gelten ab sofort als Funktionen mit Rodungsanteil.,Robot factories fell twice as much. Bugs are now classed as features with a clearing component.
-UPG_P8_FACTORY_NAME,Drohnen-Sonderschicht,Drone Overtime
-UPG_P8_FACTORY_DESC,Roboterfabriken bauen doppelt so viele Laser-Drohnen. Überstunden zählen bei Maschinen nicht als Überstunden.,Robot factories build twice as many laser drones. Overtime doesn't count as overtime for machines.
-UPG_P9_M1_NAME,Größerer Spiegel,Bigger Mirror
-UPG_P9_M1_DESC,Der Orbitallaser schneidet doppelt so viel. Ein größerer Spiegel für eine größere Vision.,The orbital laser cuts twice as much. A bigger mirror for a bigger vision.
-UPG_P9_M2_NAME,Wolkenfreie Garantie,Cloud-Free Guarantee
-UPG_P9_M2_DESC,Der Orbitallaser schneidet doppelt so viel. Ohne Wald regnet es ohnehin weniger.,"The orbital laser cuts twice as much. Without the forest, it rains less anyway."
-UPG_P9_M3_NAME,Zweite Umlaufbahn,Second Orbit
-UPG_P9_M3_DESC,"Der Orbitallaser schneidet doppelt so viel. Wir denken nicht mehr in Quartalen, sondern in Umlaufbahnen.","The orbital laser cuts twice as much. We no longer think in quarters, but in orbits."
-UPG_P9_M4_NAME,Weltraumrecht kreativ ausgelegt,Creative Space Law
-UPG_P9_M4_DESC,"Widerstand kostet nur noch die Hälfte. Zuständig ist jetzt ein Gericht, das es noch nicht gibt.",Resistance costs half as much. Jurisdiction now lies with a court that does not yet exist.
-UPG_P10_M1_NAME,Hungrigere Firmware,Hungrier Firmware
-UPG_P10_M1_DESC,Nanobots fressen doppelt so schnell. Das Update enthält Fehlerbehebungen und weniger Wald.,Nanobots eat twice as fast. This update includes bug fixes and less forest.
-UPG_P10_M2_NAME,Ethik-Modul deinstalliert,Ethics Module Uninstalled
-UPG_P10_M2_DESC,Nanobots fressen doppelt so schnell. Es hat ohnehin nur Speicher belegt.,Nanobots eat twice as fast. It was only taking up memory.
-UPG_P10_M3_NAME,Wachstumsziel: ja,Growth Target: Yes
-UPG_P10_M3_DESC,Nanobots fressen doppelt so schnell. Das Ziel wurde mit sich selbst abgestimmt und einstimmig angenommen.,Nanobots eat twice as fast. The target was agreed with itself and passed unanimously.
+UPG_P7_M1_NAME,Breitere Schaufel,Wider Blade
+UPG_P7_M1_DESC,"Bulldozer roden doppelt so viel. Breiter denken, breiter schieben.","Bulldozers clear twice as much. Think wider, push wider."
+UPG_P7_M2_NAME,Rückwärtsgang entfernt,Reverse Gear Removed
+UPG_P7_M2_DESC,Bulldozer roden doppelt so viel. Es geht nur noch nach vorne.,Bulldozers clear twice as much. Looking back is not in the brief.
+UPG_P7_M3_NAME,Kettenkoppelung,Chain Coupling
+UPG_P7_M3_DESC,Bulldozer roden doppelt so viel. Zwischen zwei Bulldozern passt eine Stahlkette und sonst nichts mehr.,Bulldozers clear twice as much. A steel chain fits between two bulldozers. Nothing else does.
+UPG_P7_M4_NAME,Wegebau-Offensive,Road Building Initiative
+UPG_P7_M4_DESC,Bulldozer roden doppelt so viel. Jede Straße ist eine Einladung.,Bulldozers clear twice as much. Every road is an invitation.
+UPG_P8_M1_NAME,Greifer-Software 2.0,Grabber Software 2.0
+UPG_P8_M1_DESC,Harvester ernten doppelt so viel. Das Update installiert sich nachts und fragt nicht nach.,Harvesters harvest twice as much. The update installs overnight and doesn't ask.
+UPG_P8_M2_NAME,Nachtsicht-Kameras,Night Vision
+UPG_P8_M2_DESC,Harvester ernten doppelt so viel. Auch nachts wächst der Wald nicht nach.,Harvesters harvest twice as much. Turns out the forest is still there at night.
+UPG_P8_M3_NAME,Fernsteuerung aus der Zentrale,Remote Operation
+UPG_P8_M3_DESC,"Harvester ernten doppelt so viel. Bedient vom Großraumbüro, mit Blick auf eine Zimmerpalme.",Harvesters harvest twice as much. Operated from an open-plan office with a view of a potted palm.
+UPG_P8_M4_NAME,Wartungsintervall verlängert,Extended Maintenance Interval
+UPG_P8_M4_DESC,Harvester ernten doppelt so viel. Wartung ist ein Kostenfaktor.,Harvesters harvest twice as much. Maintenance is a cost factor.
+UPG_P9_M1_NAME,Brandbeschleuniger in Großgebinden,Bulk Accelerant
+UPG_P9_M1_DESC,Brandrodung ist doppelt so schnell. Mengenrabatt ab der ersten Palette.,Burning is twice as fast. Volume discount from the first pallet.
+UPG_P9_M2_NAME,Trockenzeit-Kalender,Dry Season Planner
+UPG_P9_M2_DESC,Brandrodung ist doppelt so schnell. Das Wetter arbeitet jetzt für uns.,Burning is twice as fast. The weather works for us now.
+UPG_P9_M3_NAME,Rauchmelder deaktiviert,Smoke Detectors Disabled
+UPG_P9_M3_DESC,Brandrodung ist doppelt so schnell. Fehlalarme wurden als Hauptrisiko identifiziert.,Burning is twice as fast. False alarms were identified as the main risk.
+UPG_P9_M4_NAME,Feuer als Dienstleistung,Fire as a Service
+UPG_P9_M4_DESC,Brandrodung ist doppelt so schnell. Jetzt im Abo.,Burning is twice as fast. Now on a monthly plan.
+UPG_P9_CHARCOAL_NAME,Holzkohle-Direktvermarktung,Charcoal Direct Sales
+UPG_P9_CHARCOAL_DESC,Brandrodung bringt 60 % mehr pro Baum. Grillsaison ist immer irgendwo.,Burning earns 60% more per tree. It's always barbecue season somewhere.
+UPG_P9_PERMIT_NAME,Brandschutzordnung in Arbeit,Fire Code Under Review
+UPG_P9_PERMIT_DESC,"Widerstand kostet nur noch die Hälfte. Zuständig ist eine Behörde, deren Brandschutzordnung noch geschrieben wird.",Resistance costs half as much. The responsible agency is still drafting its own fire code.
+UPG_P10_M1_NAME,Schwerere Kettenglieder,Heavier Links
+UPG_P10_M1_DESC,Kettenrodung räumt doppelt so viel. Jedes Glied wiegt mehr als die Bedenken.,Chain clearing hauls twice as much. Every link outweighs the objections.
+UPG_P10_M2_NAME,Doppelte Kettenlänge,Double Chain Length
+UPG_P10_M2_DESC,"Kettenrodung räumt doppelt so viel. Was zwischen den Bulldozern liegt, gilt ab sofort als Fläche.",Chain clearing hauls twice as much. Whatever lies between the bulldozers now counts as acreage.
+UPG_P10_M3_NAME,Ankerkette aus Reedereibestand,Shipping Line Surplus
+UPG_P10_M3_DESC,Kettenrodung räumt doppelt so viel. Die Reederei vermisst die Kette noch nicht.,Chain clearing hauls twice as much. The shipping line has not noticed yet.
 REF_FIREWOOD_NAME,Brennholz,Firewood
 REF_FIREWOOD_DESC,"Ein Baum, ein Dollar. Ehrliche Arbeit.","One tree, one dollar. Honest work."
 REF_LUMBER_NAME,Bauholz,Lumber
@@ -198,8 +198,8 @@ CHOICE_C3_LOBBY_NAME,Lobbyoffensive,Lobbying Offensive
 CHOICE_C3_LOBBY_DESC,Widerstand kostet nur noch die Hälfte. Gesetze sind auch nur Verträge.,"Resistance costs half as much. Laws are just contracts, really."
 CHOICE_C3_GREENWASH_NAME,Greenwashing-Kampagne,Greenwashing Campaign
 CHOICE_C3_GREENWASH_DESC,+25 % pro Baum. Das Logo ist jetzt grün.,+25% per tree. The logo is green now.
-CHOICE_C4_SELFBUILD_NAME,Drohnen-Eigenbau,In-House Drones
-CHOICE_C4_SELFBUILD_DESC,Roboterfabriken bauen doppelt so viele Laser-Drohnen. Die Fabrik ist ihr eigener bester Kunde.,Robot factories build twice as many laser drones. The factory is its own best customer.
+CHOICE_C4_SELFBUILD_NAME,Eigener Maschinenpark,In-House Fleet
+CHOICE_C4_SELFBUILD_DESC,"+30 % Bäume pro Sekunde. Die Wartung übernimmt, wer gerade Zeit hat.",+30% trees per second. Maintenance is handled by whoever is free.
 CHOICE_C4_EXCHANGE_NAME,Eigene Rohstoffbörse,Own Commodity Exchange
 CHOICE_C4_EXCHANGE_DESC,+30 % pro Baum. Wir legen den Preis fest und sind sehr zufrieden damit.,"+30% per tree. We set the price, and we are very happy with it."
 EVENT_INSPECTOR_NAME,Umweltprüfer,Environmental Inspector
@@ -298,6 +298,14 @@ TICKER_EARLY_06,Wetterdienst: Am Waldboden etwas mehr Sonne als üblich. Ursache
 TICKER_EARLY_07,"Gemeinderat lobt neue Arbeitsplätze. Die Arbeitsplätze befinden sich im Wald, solange es ihn gibt.","Town council hails new jobs. The jobs are located in the forest, for as long as there is one."
 TICKER_EARLY_08,"Holzpreis stabil. Fachleute raten, Brennholz jetzt zu kaufen, bevor es Bauholz wird.","Timber prices stable. Experts advise buying firewood now, before it becomes lumber."
 TICKER_EARLY_09,"Gründungsberatung empfiehlt, klein anzufangen. Das Unternehmen beginnt mit einem Baum.",Start-up advisors recommend starting small. The company starts with one tree.
+TICKER_ANIMAL_01,Termitenbefall im Bestand gemeldet. Das Unternehmen spricht von Vorarbeit.,Termite infestation reported in the stand. The company calls it groundwork.
+TICKER_ANIMAL_02,"Forstbehörde findet Sägemehl, aber keine Säge. Das Verfahren wird mangels Verdächtiger eingestellt.",Forestry office finds sawdust but no saw. Case closed for lack of suspects.
+TICKER_ANIMAL_03,Specht klopft an. Die Geschäftsleitung wertet das als Kundenanfrage.,Woodpecker knocks. Management treats it as a customer inquiry.
+TICKER_ANIMAL_04,Vogelkundler melden Helme an Schnäbeln. Das Unternehmen verweist auf seine Arbeitsschutzpflichten.,Birdwatchers report hard hats on beaks. The company points to its safety obligations.
+TICKER_ANIMAL_05,Eichhörnchen legen Wintervorräte an. Das Unternehmen bucht sie als Lagerbestand und den Wald als Abschreibung.,Squirrels build up winter stores. The company books them as inventory and the forest as depreciation.
+TICKER_ANIMAL_06,Eichhörnchen verlangen Nüsse als Lohn. Die Personalabteilung bietet Zapfen an.,Squirrels ask for nuts as pay. HR offers cones.
+TICKER_ANIMAL_07,Biber fällt eine Eiche über Nacht. Die Quartalszahlen sprechen von Eigeninitiative.,Beaver fells an oak overnight. The quarterly figures cite individual initiative.
+TICKER_ANIMAL_08,Biber verlangen Wasserrechte. Die Rechtsabteilung bietet eine Teilnahmebescheinigung an.,Beavers ask for water rights. Legal offers a certificate of participation instead.
 TICKER_MID_01,Bulldozer gesichtet. Ein Unternehmenssprecher spricht von einem Spaziergang mit schwerem Gerät.,Bulldozer sighted. A spokesperson describes it as a stroll with heavy equipment.
 TICKER_MID_02,Umweltverbände bitten um ein Gespräch. Das Unternehmen bietet einen Termin im übernächsten Quartal an.,Environmental groups request a meeting. The company offers a slot the quarter after next.
 TICKER_MID_03,"Ratgeber: Zehn Zimmerpflanzen, die man trotzdem noch kaufen kann.",Lifestyle guide: ten houseplants that are still in stock.
@@ -314,23 +322,23 @@ TICKER_FIRE_05,Neue Verordnung definiert Wald als Fläche mit mindestens einem B
 TICKER_FIRE_06,Nachhaltigkeitsbericht erscheint auf Recyclingpapier. Das Papier stammt aus eigener Herstellung.,Sustainability report printed on recycled paper. The paper is produced in-house.
 TICKER_FIRE_07,Zertifizierungsstelle vergibt das Siegel „Weitgehend Wald“. Das Siegel ist ab sofort käuflich.,Certification body launches the “Largely Forest” label. The label is now available for purchase.
 TICKER_FIRE_08,Pressekonferenz zum Thema Brandschutz verschoben. Grund: Brand.,Press conference on fire safety postponed. Reason: fire.
-TICKER_TECH_01,"Drohnenschwarm verdunkelt kurz die Sonne. Solarparks melden Einbußen, das Unternehmen meldet Synergien.",Drone swarm briefly blots out the sun. Solar farms report losses; the company reports synergies.
-TICKER_TECH_02,"Roboterfabrik baut Drohnen, die Bäume fällen, aus denen Roboterfabriken entstehen. Analysten sprechen von Kreislaufwirtschaft.",Robot factory builds drones that fell trees that become robot factories. Analysts call it a circular economy.
+TICKER_TECH_01,"Maschinenpark erhält eine eigene Tankstelle im Wald. Anwohner nennen das Infrastruktur, das Unternehmen auch.",Machine park gets its own fuel station in the forest. Residents call it infrastructure; so does the company.
+TICKER_TECH_02,Hersteller von Schiffsketten meldet Rekordauftrag. Verwendungszweck: Schiff.,Marine chain manufacturer reports record order. Stated purpose: ship.
 TICKER_TECH_03,Neue Software optimiert Rodungsrouten. Erste Empfehlung: schneller.,Software update streamlines clearing routes. First recommendation: faster.
 TICKER_TECH_04,"Klimaforschung meldet neue Rekorde. Investor Relations bittet, die Zahlen nicht mit den eigenen zu verwechseln.",Climate researchers report new records. Investor relations asks that they not be confused with ours.
 TICKER_TECH_05,Ministerium richtet Arbeitskreis Wald ein. Der Arbeitskreis tagt in einem Raum ohne Fenster.,Ministry sets up a forest working group. The group meets in a room with no windows.
 TICKER_TECH_06,Werbekampagne zeigt glückliche Bäume. Die Bäume sind computeranimiert.,Ad campaign shows happy trees. The trees are computer-generated.
-TICKER_TECH_07,Umfrage: 98 von 100 Drohnen sind mit ihren Arbeitsbedingungen zufrieden. Die übrigen zwei wurden abgeschaltet.,Survey: 98 out of 100 drones satisfied with their working conditions. The other two have been switched off.
+TICKER_TECH_07,Umfrage: 98 von 100 Harvestern sind mit ihrer Auslastung zufrieden. Die übrigen zwei laufen noch heiß.,Survey: 98 out of 100 harvesters satisfied with their workload. The other two are still running hot.
 TICKER_TECH_08,Luftqualitätsindex wird in Luftpotenzialindex umbenannt.,Air Quality Index renamed Air Potential Index.
-TICKER_ORBIT_01,"Orbitaler Schneidelaser in Betrieb genommen. Sternwarten melden einen neuen, sehr geraden Strich.","Orbital cutting laser commissioned. Observatories report a new, very straight line."
-TICKER_ORBIT_02,Raumfahrtbehörde bittet um Rücksicht. Das Unternehmen verweist auf seine Rechtsauffassung zum Weltraum.,Space agency asks for consideration. The company refers to its legal opinion on outer space.
-TICKER_ORBIT_03,Wolkenbildung über dem Amazonas lässt nach. Der Wetterbericht spricht von einem freundlicheren Himmel.,Cloud formation over the Amazon declines. Forecasters speak of friendlier skies.
-TICKER_ORBIT_04,"Pressemitteilung: Der Wald ist nicht weg, er ist jetzt Kapital.",Press release: the forest has not gone. It has become capital.
-TICKER_ORBIT_05,"Neue Produktlinie: Regenwaldluft in Flaschen, limitierte Auflage.","New product line: bottled rainforest air, limited edition."
-TICKER_ORBIT_06,Vorstand denkt über weitere Wälder nach. Erste Gespräche mit Investoren verlaufen konstruktiv.,Board considers additional forests. Initial talks with investors described as constructive.
-TICKER_ORBIT_07,"Kommission empfiehlt, Sauerstoff künftig als knappes Gut zu bewerten. Das Unternehmen prüft Preismodelle.",Commission recommends treating oxygen as a scarce good. The company is reviewing pricing models.
-TICKER_FINAL_01,"Nanobots replizieren sich planmäßig. Das Unternehmen betont, dass es einen Plan gibt.",Nanobots replicating as planned. The company stresses that there is a plan.
-TICKER_FINAL_02,"Fachleute bitten, das Wort exponentiell nicht als Kritik zu verstehen.",Experts ask that the word “exponential” not be taken as criticism.
+TICKER_LATE_01,Vierzig Tonnen Ankerkette im Regenwald angeliefert. Der nächste Hafen liegt zweitausend Kilometer entfernt.,Forty tonnes of anchor chain delivered to the rainforest. The nearest port is two thousand kilometres away.
+TICKER_LATE_02,Reederei bittet um Rückgabe ihrer Kette. Das Unternehmen verweist auf einen Leihvertrag mit sich selbst.,Shipping line asks for its chain back. The company cites a loan agreement with itself.
+TICKER_LATE_03,Wolkenbildung über dem Amazonas lässt nach. Der Wetterbericht spricht von einem freundlicheren Himmel.,Cloud formation over the Amazon declines. Forecasters speak of friendlier skies.
+TICKER_LATE_04,"Pressemitteilung: Der Wald ist nicht weg, er ist jetzt Kapital.",Press release: the forest has not gone. It has become capital.
+TICKER_LATE_05,"Neue Produktlinie: Regenwaldluft in Flaschen, limitierte Auflage.","New product line: bottled rainforest air, limited edition."
+TICKER_LATE_06,Vorstand denkt über weitere Wälder nach. Erste Gespräche mit Investoren verlaufen konstruktiv.,Board considers additional forests. Initial talks with investors described as constructive.
+TICKER_LATE_07,"Kommission empfiehlt, Sauerstoff künftig als knappes Gut zu bewerten. Das Unternehmen prüft Preismodelle.",Commission recommends treating oxygen as a scarce good. The company is reviewing pricing models.
+TICKER_FINAL_01,"Kettenzug läuft planmäßig. Das Unternehmen betont, dass es einen Plan gibt.",Chain haul proceeding as planned. The company stresses that there is a plan.
+TICKER_FINAL_02,"Fachleute bitten, das Wort „flächendeckend“ nicht als Kritik zu verstehen.",Experts ask that the word “comprehensive” not be taken as criticism.
 TICKER_FINAL_03,Der Restbestand des Regenwaldes wird ab sofort im Anhang des Geschäftsberichts geführt.,The remaining rainforest will henceforth be listed in the appendix of the annual report.
 TICKER_FINAL_04,"Aufsichtsrat empfiehlt, die verbleibenden Bäume vorsorglich zu fotografieren.","Supervisory board recommends photographing the remaining trees, as a precaution."
 TICKER_FINAL_05,Hotline für Sauerstoff-Nutzungslizenzen wegen hoher Nachfrage nicht erreichbar.,Oxygen licensing hotline unreachable due to high demand. Please hold.
@@ -363,7 +371,7 @@ QR_NOTE_CO2,Die CO₂-Bilanz wurde an einen externen Dienstleister ausgelagert.,
 QR_NOTE_FIRE,"Das Segment Brandrodung trug überdurchschnittlich zum Ergebnis bei, unterdurchschnittlich zur Luftqualität.",The burning segment contributed above average to earnings and below average to air quality.
 QR_NOTE_AUTOMATION,Der Personalaufwand sank dank konsequenter Automatisierung auf ein erfreuliches Minimum.,"Thanks to rigorous automation, personnel costs fell to a gratifying minimum."
 QR_NOTE_SUBSIDIARY,Ergebnisbeiträge der Tochterfirma werden im Interesse aller nicht konsolidiert.,"In everyone's interest, contributions from the subsidiary are not consolidated."
-QR_NOTE_ORBIT,Im Weltraumsegment wurde erstmals Umsatz ganz ohne Bodenkontakt erzielt.,The space segment generated revenue without any ground contact for the first time.
+QR_NOTE_CHAIN,"Im Segment Kettenrodung wurden erstmals Flächen gewonnen, ohne dass jemand absteigen musste.",The chain clearing segment gained acreage for the first time without anyone having to dismount.
 QR_OUTLOOK_EARLY,Ausblick: Der Vorstand rechnet mit weiterem Wachstum und steht dazu.,Outlook: The board expects further growth and stands by that.
 QR_OUTLOOK_MID,"Ausblick: Das Management sieht weiterhin erhebliches Potenzial, vor allem in der Fläche.","Outlook: Management continues to see considerable potential, especially on the ground."
 QR_OUTLOOK_LATE,Ausblick: Die Prognose wird angehoben. Der Wald wird entsprechend gesenkt.,Outlook: Guidance has been raised. The forest will be lowered accordingly.
@@ -410,7 +418,7 @@ OFFLINE_FELLED,Gefällte Bäume,Trees felled
 OFFLINE_EARNED,Erlöse,Revenue
 OFFLINE_PRODUCED,Zugang %s,Added: %s
 OFFLINE_NOTE_CAPPED,Unbeaufsichtigter Betrieb wird höchstens %s lang angerechnet. So sieht es das Haftungskonzept vor.,Unsupervised operation is credited for at most %s. Our liability framework says so.
-OFFLINE_NOTE_LIVE_ONLY,Die Nanobots arbeiten nur unter Aufsicht. Der Betrieb ruhte bis zu deiner Rückkehr.,The nanobots only work under supervision. Operations paused until your return.
+OFFLINE_NOTE_LIVE_ONLY,Die Kettenzüge laufen nur unter Aufsicht. Der Betrieb ruhte bis zu deiner Rückkehr.,Chain crews operate under supervision only. Operations paused until your return.
 OFFLINE_NOTE_STOPPED,Kurz vor dem letzten Baum wurde der Betrieb angehalten. Der Abschluss erfolgt in deiner Anwesenheit.,Operations were halted just before the last tree. The closing takes place in your presence.
 OFFLINE_OUTRO,Dieser Bericht wurde automatisch erstellt und von niemandem gelesen.,This report was generated automatically and read by nobody.
 OFFLINE_OK,Zur Kenntnis genommen,Acknowledged
@@ -493,23 +501,23 @@ TICKER_RES_SATELLITE_START,Forschungsinstitut veröffentlicht Satellitenbilder. 
 TICKER_RES_SATELLITE_END,Gegengutachten liegt vor: Auf den Bildern seien überwiegend Wolken zu sehen.,Counter-report delivered: the images mostly show clouds.
 TICKER_RES_SUMMIT_START,Klimagipfel beginnt. Das Unternehmen stellt die größte Delegation.,Climate summit opens. The company sends the largest delegation.
 TICKER_RES_SUMMIT_END,"Klimagipfel endet mit einer Absichtserklärung. Das Unternehmen erklärt seine Absicht, weiterzumachen.",Climate summit ends with a declaration of intent. The company declares its intent to carry on.
-FINALE_TITLE,Replikationssteuerung,Replication control
-FINALE_DESC,Jeder Klick taktet die Nanobots höher. Bei 100 % Wärmelast greift die Notabschaltung und sperrt das Übertakten.,"Every click overclocks the nanobots. At 100% heat load, the emergency shutdown kicks in and locks overclocking."
-FINALE_BAND,Betriebsmodus: %s,Operating mode: %s
-FINALE_SPEED,Replikation %s · Verdopplung alle %s,Replication %s · doubling every %s
-FINALE_HEAT,Wärmelast %s,Heat load %s
-FINALE_UNITS,Nanobots im Einsatz: %s,Nanobots deployed: %s
-FINALE_BAND_NORMAL,Normalbetrieb,Normal operation
-FINALE_BAND_RAISED,Erhöhte Betriebsbereitschaft,Heightened readiness
-FINALE_BAND_OVERCLOCKED,Übertaktet,Overclocked
-FINALE_BAND_LIMIT,Grenzwertig optimiert,Borderline optimal
-FINALE_BUTTON,Übertakten,Overclock
+FINALE_TITLE,Kettenzug-Steuerung,Chain haul control
+FINALE_DESC,"Jeder Klick spannt die Ketten stärker. Bei 100 % Zugspannung reißt eine Kette, und die Bulldozer pausieren zur Neuverkettung.",Every click tightens the chains. At 100% tension a chain snaps and the bulldozers stop to re-shackle.
+FINALE_BAND,Zugstufe: %s,Pull stage: %s
+FINALE_SPEED,Zugtempo %s,Pull speed %s
+FINALE_HEAT,Zugspannung %s,Chain tension %s
+FINALE_UNITS,Bulldozer-Paare im Einsatz: %s,Bulldozer pairs deployed: %s
+FINALE_BAND_NORMAL,Gleichmäßiger Zug,Steady pull
+FINALE_BAND_RAISED,Zug mit Nachdruck,Firm pull
+FINALE_BAND_OVERCLOCKED,Ruckartig,Jerky
+FINALE_BAND_LIMIT,Grenzwertig gespannt,"Within tolerance, mostly"
+FINALE_BUTTON,Anziehen,Tighten
 FINALE_HINT,Jeder Linksklick in die Welt zählt ebenfalls.,Every left click into the world counts as well.
-FINALE_SHUTDOWN_TITLE,Ungeplante Wartungspause,Unscheduled maintenance break
-FINALE_SHUTDOWN,Nur Normalbetrieb für %s. Die Hardware hat eigenverantwortlich gehandelt.,Normal operation only for %s. The hardware took ownership of the decision.
-FINALE_SHUTDOWNS,Notabschaltungen bisher: %s,Emergency shutdowns so far: %s
-TICKER_FINALE_START,"Erste Nanobots ausgesetzt. Der Vorstand spricht von einem Geschäftsmodell, das sich selbst trägt.",First nanobots released. The board speaks of a self-sustaining business model.
-TICKER_FINALE_SHUTDOWN,Nanobots legen eine ungeplante Wartungspause ein. Die Pressestelle spricht von Achtsamkeit.,Nanobots take an unscheduled maintenance break. The press office calls it mindfulness.
+FINALE_SHUTDOWN_TITLE,Neuverkettung,Re-shackling
+FINALE_SHUTDOWN,Nur Normalzug für %s. Die Kette hat eigenverantwortlich gehandelt.,Normal pull only for %s. The chain acted on its own responsibility.
+FINALE_SHUTDOWNS,Kettenrisse bisher: %s,Snapped chains so far: %s
+TICKER_FINALE_START,Erste Kettenzüge angelaufen. Der Vorstand spricht von einem Geschäftsmodell mit Zugkraft.,First chain hauls under way. The board speaks of a business model with traction.
+TICKER_FINALE_SHUTDOWN,Kette gerissen. Die Pressestelle spricht von einer planmäßigen Neuverkettung.,Chain snapped. The press office calls it a scheduled re-shackling.
 END_SILENCE,Restbestand: 0 Bäume,Remaining stock: 0 trees
 END_TITLE,Abschlussbericht,Final report
 END_SUBTITLE,Projekt Amazonas · Fläche vollständig freigemacht,Project Amazon · Area fully cleared
@@ -526,8 +534,8 @@ END_ROW_CLICKS,Klicks,Clicks
 END_ROW_BRIBES,Gespräche mit Umweltprüfern,Talks with inspectors
 END_ROW_RESISTANCE,Widerstände beigelegt,Resistance settled
 END_RESISTANCE_VALUE,%s von %s,%s of %s
-END_ROW_FINALE,Nanobot-Finale,Nanobot finale
-END_FINALE_VALUE,%s · Notabschaltungen: %s,%s · shutdowns: %s
+END_ROW_FINALE,Kettenzug,Chain haul
+END_FINALE_VALUE,%s · Kettenrisse: %s,%s · snapped chains: %s
 END_ACHIEVEMENTS,Erfolge: %s von %s,Achievements: %s of %s
 END_FOOTER,Dieser Bericht wurde intern geprüft und ohne Anmerkungen freigegeben.,This report was reviewed internally and approved without comment.
 END_VIEW,Ebene betrachten,Look at the plain
@@ -606,10 +614,10 @@ VEH_PLANE_NAME,Kleinflugzeug,Small Plane
 VEH_PLANE_DESC,Für Termine in der Fläche. Die Fläche wächst täglich.,For appointments out in the field. The field grows daily.
 VEH_JET_NAME,Frachtjet,Cargo Jet
 VEH_JET_DESC,Kurze Wege zwischen weit entfernten Rodungen. Die Wege werden nicht kürzer.,Short hops between distant clearings. The distances keep growing.
-VEH_GLIDER_NAME,Raumgleiter,Space Glider
-VEH_GLIDER_DESC,Für den Blick aufs große Ganze. Das Ganze wird kleiner.,For the bigger picture. The picture keeps shrinking.
-VEH_ORBITAL_NAME,Orbitalfähre,Orbital Ferry
-VEH_ORBITAL_DESC,Aus dieser Höhe sind keine Einzelfälle erkennbar.,Individual cases are not visible from this altitude.
+VEH_SEAPLANE_NAME,Wasserflugzeug,Seaplane
+VEH_SEAPLANE_DESC,Braucht keine Landebahn. Der Fluss gilt laut Frachtbrief als genehmigte Zufahrt.,Needs no runway. The river is listed as approved access in the freight papers.
+VEH_SKYCRANE_NAME,Lasten-Hubschrauber,Heavy-Lift Helicopter
+VEH_SKYCRANE_DESC,Hebt Stämme wie Aktenordner und legt sie ebenso ungefragt ab.,Moves a log the way a manager moves a deadline: up and somewhere else.
 SHOP_KIND_VEHICLE,Dienstfahrzeug,Company vehicle
 SHOP_FX_VEHICLE_SPEED,Bis %s m/s,Up to %s m/s
 SHOP_FX_VEHICLE_CEILING,Gipfelhöhe %s m,Ceiling %s m
@@ -623,6 +631,7 @@ HINT_VEHICLE_DELIVERED,%s wird bereitgestellt.,%s is being delivered.
 HINT_VEHICLE_TOOL_AUTO,Das Räumschild arbeitet beim Fahren von selbst.,The blade works on its own while you drive.
 HINT_VEHICLE_NO_TOOL_AT_ALL,Dieses Fahrzeug dient ausschließlich der Repräsentation.,This vehicle serves representational purposes only.
 HINT_SAW_TOO_HIGH,Hängesäge nur unter 60 m Flughöhe.,Hanging saw only works below 60 m.
+HINT_HOOK_TOO_HIGH,Lasthaken nur unter 150 m Flughöhe.,Cargo hook only works below 150 m.
 HINT_OUT_OF_RANGE,Zielpunkt außer Reichweite.,Target out of range.
 HUD_HINT_VEHICLE_DRIVE,Maus: Kamera  ·  Mausrad: Abstand  ·  W/S: Gas/Bremse  ·  A/D: lenken  ·  Leertaste: Handbremse  ·  Linksklick: Werkzeug  ·  H: Hupe  ·  V: Cockpit/Verfolger  ·  E: aussteigen  ·  Esc: Menü,Mouse: camera  ·  Wheel: distance  ·  W/S: gas/brake  ·  A/D: steer  ·  Space: handbrake  ·  Left click: tool  ·  H: horn  ·  V: cockpit/chase view  ·  E: get out  ·  Esc: menu
 HUD_HINT_VEHICLE_HOVER,Maus: Kurs  ·  rechte Maustaste: umschauen  ·  Mausrad: Abstand  ·  WASD: fliegen  ·  Leertaste/Strg: steigen/sinken  ·  Umschalt: Eilgang  ·  Linksklick: Werkzeug  ·  H: Hupe  ·  V: Cockpit/Verfolger  ·  E: aussteigen (gelandet),Mouse: heading  ·  Right mouse: look around  ·  Wheel: distance  ·  WASD: fly  ·  Space/Ctrl: up/down  ·  Shift: hurry  ·  Left click: tool  ·  H: horn  ·  V: cockpit/chase view  ·  E: get out (on the ground)
@@ -658,8 +667,8 @@ BENCH_SCN_HARVESTER_FRONT,Harvester an der Front,harvester at the front
 BENCH_SCN_HELI_TOP,Hubschrauber auf Gipfelhöhe (800 m),helicopter at its ceiling (800 m)
 BENCH_SCN_PLANE_TOP,Kleinflugzeug auf Gipfelhöhe (5 km),small plane at its ceiling (5 km)
 BENCH_SCN_JET_TOP,Frachtjet auf Gipfelhöhe (20 km),cargo jet at its ceiling (20 km)
-BENCH_SCN_GLIDER_TOP,Raumgleiter auf Gipfelhöhe (120 km),space glider at its ceiling (120 km)
-BENCH_SCN_ORBIT,Orbitalfähre im Orbit (450 km),orbital ferry in orbit (450 km)
+BENCH_SCN_SEAPLANE_TOP,Wasserflugzeug auf Gipfelhöhe (6 km),seaplane at its ceiling (6 km)
+BENCH_SCN_SKYCRANE_TOP,Lasten-Hubschrauber auf Gipfelhöhe (1500 m),heavy-lift helicopter at its ceiling (1500 m)
 TREE_TITLE,Wachstumsstrategie,Growth strategy
 TREE_CLOSE,Zurück ins Gelände,Back to the field
 TREE_PATH_WORKFORCE,Belegschaft,Workforce
@@ -1341,3 +1350,43 @@ RECIPE_MINING_NAME,Schürfrechte drucken,Print mining rights
 RECIPE_SEEDLING_NAME,Setzlinge pressen,Press seedlings
 RECIPE_SPECIES_NAME,Biodiversitätspunkte drucken,Print biodiversity points
 RECIPE_FUTURE_NAME,Regenwald-Futures handeln,Trade rainforest futures
+FOREST_FERT_NAME,Bodenverbesserung,Soil Enhancement
+FOREST_FERT_DESC,"Wuchszeit 15 % kürzer, der Boden ermüdet 40 % langsamer. Der Boden wurde zum Dienstleister erklärt.","Growth time 15% shorter, soil fatigue 40% slower. The soil has been reclassified as a service provider."
+FOREST_SOIL_NAME,Bodensanierung,Soil Remediation
+FOREST_SOIL1_DESC,"Bodenqualität +3 Punkte je Minute. Erholung ist hier ein Posten im Wartungsplan.","Soil quality +3 points per minute. Recovery is a line item in the maintenance plan."
+FOREST_SOIL2_DESC,"Bodenqualität +6 Punkte je Minute. Der Wartungsplan wurde um eine Schicht erweitert.","Soil quality +6 points per minute. The maintenance plan has been extended by a shift."
+FOREST_GENE_NAME,Wachstumsprogramm,Growth Programme
+FOREST_GENE1_DESC,"Wuchszeit 30 % kürzer. Der Baum hat Termine einzuhalten.","Growth time 30% shorter. The tree has deadlines to meet."
+FOREST_GENE2_DESC,"Wuchszeit 40 % kürzer. Die Termine wurden nach vorn gezogen.","Growth time 40% shorter. The deadlines have been brought forward."
+FOREST_GENE3_DESC,"Wuchszeit nur noch die Hälfte. Der Baum nimmt es sportlich.","Growth time cut to half. The tree takes it as a sporting challenge."
+FOREST_CERT2_DESC,"Plantagenpreis 50 % höher. Das Siegel trägt jetzt ein zweites Siegel.","Plantation price 50% higher. The seal now carries a second seal."
+HIRE_CONVOY_NAME,Erntekolonnen entsenden,Dispatch Harvest Convoys
+HIRE_CONVOY_DESC,"Eine Kolonne ersetzt viele Rückfragen.","One convoy replaces many follow-up questions."
+SHOP_FX_SOIL_WEAR_MULT,Bodenverschleiß %s,Soil wear %s
+SHOP_FX_SOIL_RECOVERY,Bodenerholung %s Punkte je Minute,Soil recovery %s points per minute
+ENDLESS_TITLE_1,Bestandshalter,Stock Holder
+ENDLESS_TITLE_2,Doppelter Planerfüller,Double Plan Achiever
+ENDLESS_TITLE_3,Zielübererfüller,Target Overperformer
+ENDLESS_TITLE_4,Kreislaufvorstand,Cycle Board Member
+ENDLESS_TITLE_5,Dauerhafter Quartalssieger,Permanent Quarter Winner
+ENDLESS_TITLE_6,Jenseits der Bilanz,Beyond the Balance Sheet
+ENDLESS_ACH_X2_NAME,Zwei Mal Ziel,Target Twice Over
+ENDLESS_ACH_X2_DESC,Das Doppelte des Ziels gebucht. Intern gilt das als Normalbetrieb.,Twice the target booked. Internally this counts as normal operations.
+ENDLESS_ACH_X10_NAME,Zehnfache Planerfüllung,Tenfold Plan Fulfilment
+ENDLESS_ACH_X10_DESC,Zehnfaches Ziel. Die Prognose war konservativ.,Ten times the target. The forecast was conservative.
+ENDLESS_ACH_X100_NAME,Hundertfaches Ziel,A Hundred Targets
+ENDLESS_ACH_X100_DESC,Die Zielgröße wird in der nächsten Fassung nach oben angepasst.,The target size will be revised upward in the next edition.
+ENDLESS_ACH_LVL5_NAME,Fünf Wachstumsrunden,Five Growth Rounds
+ENDLESS_ACH_LVL5_DESC,Fünf Endlos-Upgrades gebucht.,Five endless upgrades booked.
+ENDLESS_ACH_HARVEST_NAME,Eine Million Ernten,One Million Harvests
+ENDLESS_ACH_HARVEST_DESC,Eine Million Plantagenbäume geerntet.,One million plantation trees harvested.
+ENDLESS_ACH_PEAK_NAME,Spitzenrate,Peak Rate
+ENDLESS_ACH_PEAK_DESC,Eine Milliarde Bäume je Sekunde gebucht.,One billion trees per second booked.
+END_CONTINUE,Weiterwirtschaften,Continue Operations
+END_CONTINUE_HINT,"Die Plantagen laufen weiter, die Zahlen auch.","The plantations keep running, and so do the numbers."
+ENDLESS_HUD_TITLE,Endlos: %s,Endless: %s
+HUD_PLANT_LINE,Plantage: %s Bäume · reif in %s · Boden %s,Plantation: %s trees · ripe in %s · soil %s
+HUD_PLANT_EMPTY,Plantage: noch ohne Bestand,Plantation: no stock yet
+HUD_PLANT_RIPE,Plantage: %s Bäume · erntereif · Boden %s,Plantation: %s trees · ready to harvest · soil %s
+HUD_PLANT_WARN,Ernte übersteigt Nachwuchs,Harvest exceeds replanting
+TICKER_URWALD_END,Der Urwaldbestand ist bilanziell abgeschlossen. Weiterer Zuwachs entsteht in der Plantage.,The old-growth inventory has been closed out. Further growth will be generated by the plantation.

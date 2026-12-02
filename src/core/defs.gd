@@ -29,6 +29,10 @@ const EFFECT_PLANTATION_PRICE_MULT: String = "plantation_price_mult"
 const EFFECT_PLANTATION_AUTO: String = "plantation_auto"
 const EFFECT_STUMP_GRINDER: String = "stump_grinder"
 const EFFECT_TRADER_MULT: String = "trader_mult"
+## Bodenermüdung (FORTSCHRITT 7.5): Faktor auf den Verschleiß je Ernte (Dünger) und
+## Wiederherstellung der Bodenqualität in Prozentpunkten je Minute (Bodensanierung).
+const EFFECT_SOIL_WEAR_MULT: String = "soil_wear_mult"
+const EFFECT_SOIL_RECOVERY: String = "soil_recovery"
 ## Schaltet das Anheuern von Trägern frei (Knoten `log_pickup`, [SkillHire]).
 const EFFECT_HAULER_ACCESS: String = "hauler_access"
 ## Schaltet das Anheuern von Gärtnern (und des Forst-Personals) frei ([SkillHire]).
@@ -54,6 +58,8 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_STUMP_GRINDER,
 	EFFECT_TRADER_MULT,
 	EFFECT_GARDENER_ACCESS,
+	EFFECT_SOIL_WEAR_MULT,
+	EFFECT_SOIL_RECOVERY,
 ]
 
 var schema_version: int = 0
@@ -66,7 +72,7 @@ var upgrades: Array[UpgradeDef] = []
 var refinements: Array[RefinementDef] = []
 var inspector: InspectorDef = InspectorDef.new()
 var resistance: ResistanceDef = ResistanceDef.new()
-## Aktives Nanobot-Finale (optional).
+## Aktives Kettenzug-Finale (optional).
 var finale: FinaleDef = FinaleDef.new()
 var offline: OfflineDef = OfflineDef.new()
 var landmarks: Array[LandmarkDef] = []
@@ -228,7 +234,7 @@ class ResistanceDef:
 	var kinds: Array[ResistanceKindDef] = []
 
 
-## Ein Band der Wärmelast im Nanobot-Finale: ab [member min_heat] läuft die Replikation
+## Ein Band der Wärmelast im Kettenzug-Finale: ab [member min_heat] läuft die Replikation
 ## [member speed]-mal so schnell.
 class FinaleBandDef:
 	extends RefCounted
@@ -237,15 +243,15 @@ class FinaleBandDef:
 	var name_key: String = ""
 
 
-## Aktives Nanobot-Finale (Plan 2.6): Klicks heizen die Replikation an, bei 1,0 folgt die
-## Notabschaltung. [member enabled] = false, wenn balance.json keinen Abschnitt hat.
+## Aktives Kettenzug-Finale (Plan 2.6): Klicks heizen die Replikation an, bei 1,0 folgt die
+## Kettenriss. [member enabled] = false, wenn balance.json keinen Abschnitt hat.
 class FinaleDef:
 	extends RefCounted
 	var enabled: bool = false
 	var heat_per_click: float = 0.0
 	var cooling_per_s: float = 1.0
 	var shutdown_s: float = 0.0
-	## Tempo der Replikation während der Notabschaltung (1 = Normalbetrieb, 0 = Stillstand).
+	## Tempo der Replikation während der Kettenriss (1 = Normalbetrieb, 0 = Stillstand).
 	var shutdown_speed: float = 1.0
 	var bands: Array[FinaleBandDef] = []
 	var start_ticker_key: String = ""

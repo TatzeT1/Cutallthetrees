@@ -10,14 +10,18 @@ extends RefCounted
 ## ([method claim]) – genau der Baum, den das Rodungsmuster als Nächstes fällt. Nichts davon
 ## ist balancing-relevant, alles ist deterministisch.
 ##
-## Besetzung (Konzept 5.4): P1 Tagelöhner mit Axt, P2 Kettensägen-Trupps zu dritt (Säger,
-## Einweiser, Träger), P3 Bulldozer, P4 Harvester und Holz-Lkw, P5 Flammensaum, P6 Anzugträger
-## mit Klemmbrett und Lkw-Kolonnen, P7 Laser-Drohnen, P8 Schreitroboter, P9 Orbitallaser,
-## P10 Nanobot-Schwarm. Anzahl je Art logarithmisch im Bestand wie bei den Statisten
-## ([method count]), Obergrenzen aus der Tabelle [constant KINDS].
+## Besetzung (Konzept 5.4, Leiter seit 2026-12-02): P1 Termiten-Trupp, P2 Specht, P3 Eichhörnchen,
+## P4 Biber (Tiere mit Firmen-Ausrüstung), P5 Tagelöhner mit Axt, P6 Kettensägen-Trupps zu dritt
+## (Säger, Einweiser, Träger), P7 Bulldozer, P8 Harvester und Holz-Lkw, P9 Flammensaum, P10
+## Kettenrodung (zwei Bulldozer mit Schiffs-Ankerkette = ein Paar). Anzahl je Art logarithmisch im
+## Bestand wie bei den Statisten ([method count]), Obergrenzen aus der Tabelle [constant KINDS].
 
 ## Arten von Einheiten.
 enum Kind {
+	TERMITE,
+	WOODPECKER,
+	SQUIRREL,
+	BEAVER,
 	LABORER,
 	SAWYER,
 	SPOTTER,
@@ -26,52 +30,68 @@ enum Kind {
 	HARVESTER,
 	TRUCK,
 	BURN,
-	SUIT,
-	CONVOY,
-	DRONE,
-	MECH,
-	LASER,
-	NANO,
+	CHAIN,
 }
 ## Darstellungs-Stufe nach Front-Tempo (Konzept 5.2).
-enum Band { HAND, MACHINES, FIRE, LASER }
+enum Band { HAND, MACHINES, FIRE, CHAINS }
 
 ## Je Art: Produzent, Höchstzahl, Einheiten je Verdopplung des Bestands, Stufe (Band),
-## beansprucht Bäume, Ort (front/road/air/beam/effect), Skelett-Figur.
+## beansprucht Bäume, Ort (front/road/effect), Skelett-Figur.
 const KINDS: Dictionary[Kind, Dictionary] = {
+	Kind.TERMITE:
+	{"producer": "p1", "cap": 4, "per": 1.0, "band": Band.HAND, "claims": true, "at": "front"},
+	Kind.WOODPECKER:
+	{"producer": "p2", "cap": 4, "per": 1.0, "band": Band.HAND, "claims": true, "at": "front"},
+	Kind.SQUIRREL:
+	{"producer": "p3", "cap": 5, "per": 1.1, "band": Band.HAND, "claims": true, "at": "front"},
+	Kind.BEAVER:
+	{"producer": "p4", "cap": 5, "per": 1.1, "band": Band.HAND, "claims": true, "at": "front"},
 	Kind.LABORER:
-	{"producer": "p1", "cap": 8, "per": 1.6, "band": Band.HAND, "claims": true, "at": "front"},
+	{"producer": "p5", "cap": 8, "per": 1.6, "band": Band.HAND, "claims": true, "at": "front"},
 	Kind.SAWYER:
-	{"producer": "p2", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": true, "at": "front"},
+	{"producer": "p6", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": true, "at": "front"},
 	Kind.SPOTTER:
-	{"producer": "p2", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": false, "at": "front"},
+	{"producer": "p6", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": false, "at": "front"},
 	Kind.CARRIER:
-	{"producer": "p2", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": false, "at": "front"},
+	{"producer": "p6", "cap": 3, "per": 0.9, "band": Band.HAND, "claims": false, "at": "front"},
 	Kind.BULLDOZER:
-	{"producer": "p3", "cap": 6, "per": 1.2, "band": Band.MACHINES, "claims": true, "at": "front"},
+	{"producer": "p7", "cap": 6, "per": 1.2, "band": Band.MACHINES, "claims": true, "at": "front"},
 	Kind.HARVESTER:
-	{"producer": "p4", "cap": 6, "per": 1.2, "band": Band.MACHINES, "claims": true, "at": "front"},
+	{"producer": "p8", "cap": 6, "per": 1.2, "band": Band.MACHINES, "claims": true, "at": "front"},
 	Kind.TRUCK:
-	{"producer": "p4", "cap": 12, "per": 1.6, "band": Band.MACHINES, "claims": false, "at": "road"},
+	{"producer": "p8", "cap": 12, "per": 1.6, "band": Band.MACHINES, "claims": false, "at": "road"},
 	Kind.BURN:
-	{"producer": "p5", "cap": 3, "per": 1.0, "band": Band.FIRE, "claims": false, "at": "effect"},
-	Kind.SUIT:
-	{"producer": "p6", "cap": 4, "per": 1.0, "band": Band.FIRE, "claims": false, "at": "front"},
-	Kind.CONVOY:
-	{"producer": "p6", "cap": 20, "per": 2.4, "band": Band.FIRE, "claims": false, "at": "road"},
-	Kind.DRONE:
-	{"producer": "p7", "cap": 40, "per": 3.5, "band": Band.FIRE, "claims": true, "at": "air"},
-	Kind.MECH:
-	{"producer": "p8", "cap": 6, "per": 1.0, "band": Band.FIRE, "claims": true, "at": "front"},
-	Kind.LASER:
-	{"producer": "p9", "cap": 5, "per": 1.0, "band": Band.LASER, "claims": false, "at": "beam"},
-	Kind.NANO:
-	{"producer": "p10", "cap": 3, "per": 1.0, "band": Band.LASER, "claims": false, "at": "effect"},
+	{"producer": "p9", "cap": 3, "per": 1.0, "band": Band.FIRE, "claims": false, "at": "effect"},
+	Kind.CHAIN:
+	{"producer": "p10", "cap": 3, "per": 1.0, "band": Band.CHAINS, "claims": true, "at": "front"},
 }
-## Arten mit Skelett-Figuren (gemeinsames Quaternius-Rig bzw. Mechs).
+## Tiere (Skelett-Modelle aus `assets/models/animals/`) und Menschen: Arten mit Skelett-Figuren.
+const ANIMALS: Array[Kind] = [Kind.TERMITE, Kind.WOODPECKER, Kind.SQUIRREL, Kind.BEAVER]
 const SKELETAL: Array[Kind] = [
-	Kind.LABORER, Kind.SAWYER, Kind.SPOTTER, Kind.CARRIER, Kind.SUIT, Kind.MECH
+	Kind.TERMITE,
+	Kind.WOODPECKER,
+	Kind.SQUIRREL,
+	Kind.BEAVER,
+	Kind.LABORER,
+	Kind.SAWYER,
+	Kind.SPOTTER,
+	Kind.CARRIER,
 ]
+## Darstellungsgröße der Tiere (Faktor auf das Modell, das schon leicht überzeichnet ist) und
+## Abstand (m, Modellraum) der Stammoberfläche vom Ursprung bei „work“ (Manifest `work_target`).
+const ANIMAL_SCALE: Dictionary[Kind, float] = {
+	Kind.TERMITE: 2.0, Kind.WOODPECKER: 2.4, Kind.SQUIRREL: 2.0, Kind.BEAVER: 1.4
+}
+const ANIMAL_REACH: Dictionary[Kind, float] = {
+	Kind.TERMITE: 0.284, Kind.WOODPECKER: 0.166, Kind.SQUIRREL: 0.102, Kind.BEAVER: 0.285
+}
+## Die Tiere haben es eilig (Firmenvorgabe): Faktor auf Gehtempo und Schrittanimation.
+const ANIMAL_PACE: float = 1.5
+## Gehtempo (m/s, Modellraum) der `walk`-Action je Tier (Manifest `speed_mps`); in der Welt
+## läuft das Tier mit diesem Wert mal [constant ANIMAL_SCALE], dann rutschen die Füße nicht.
+const ANIMAL_WALK_MPS: Dictionary[Kind, float] = {
+	Kind.TERMITE: 0.4, Kind.WOODPECKER: 0.5, Kind.SQUIRREL: 1.2, Kind.BEAVER: 0.6
+}
 ## Einsatzstellen: Anzahl, Abstand entlang der Front (m) und Abstand hinter der Waldkante.
 const SITE_COUNT: int = 3
 const SITE_SPACING: float = 28.0
@@ -86,12 +106,12 @@ const SITE_JUMP_M: float = 70.0
 const CLAIM_RADIUS: float = 40.0
 const EDGE_CHECK: float = 3.5
 ## Animationsbudget (Konzept 5.5): volle Animation bis 60 m, ab 30 m jedes zweite Bild,
-## Figuren bis 220 m, Maschinen bis 1,5 km, höchstens 24 Skelette.
+## Figuren bis 220 m, Maschinen bis 1,5 km, höchstens 32 Skelette (Tiere sind klein und billig).
 const FULL_ANIM_RANGE: float = 30.0
 const HALF_ANIM_RANGE: float = 60.0
 const FIGURE_RANGE: float = 220.0
 const MACHINE_RANGE: float = 1500.0
-const SKELETON_BUDGET: int = 24
+const SKELETON_BUDGET: int = 32
 ## Front-Tempo (m/s) an den Grenzen der Darstellungs-Stufen.
 const BAND_LIMITS: PackedFloat64Array = [0.3, 5.0, 50.0]
 ## Lkw: Tempo (m/s) und Strecke auf der Hauptstraße (Anteil von ρ, mindestens …/höchstens m).
@@ -143,7 +163,7 @@ static func band_for(v: float) -> Band:
 	for i: int in BAND_LIMITS.size():
 		if v < BAND_LIMITS[i]:
 			return i as Band
-	return Band.LASER
+	return Band.CHAINS
 
 
 ## Anzahl Einheiten der Art [param kind] bei [param owned] Einheiten des Produzenten und der
@@ -174,7 +194,7 @@ static func plan(
 	var n_sites: int = maxi(site_count, 1)
 	for k: Kind in KINDS.keys():
 		var n: int = count(k, owned_units(state, KINDS[k]["producer"] as String), band)
-		if k == Kind.TRUCK or k == Kind.CONVOY:
+		if k == Kind.TRUCK:
 			# Holz-Lkw gibt es nur noch, wenn Lkw angeheuert sind (B5, FORTSCHRITT 6.4).
 			n = mini(n, mini(state.progress.piles.crews.get("truck", 0) as int, HAULER_MAX_SHOWN))
 		for i: int in n:
@@ -499,3 +519,18 @@ static func anim_stride(dist: float, stop_motion: bool = false) -> int:
 ## true, wenn die Art Skelett-Figuren nutzt.
 static func is_skeletal(kind: Kind) -> bool:
 	return kind in SKELETAL
+
+
+## Abstand (m) der Stammoberfläche vom Ursprung eines Tiers bei der Arbeit (skaliert).
+static func reach_of(kind: Kind) -> float:
+	return ANIMAL_REACH.get(kind, 0.0) * ANIMAL_SCALE.get(kind, 1.0)
+
+
+## Gehtempo (m/s) eines Tiers in der Welt (skaliert, mit [constant ANIMAL_PACE]).
+static func walk_speed_of(kind: Kind) -> float:
+	return ANIMAL_WALK_MPS.get(kind, 1.0) * ANIMAL_SCALE.get(kind, 1.0) * ANIMAL_PACE
+
+
+## true, wenn die Art ein Tier ist (Modelle aus `assets/models/animals/`).
+static func is_animal(kind: Kind) -> bool:
+	return kind in ANIMALS

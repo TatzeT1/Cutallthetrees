@@ -77,7 +77,7 @@ func test_balance_keys_have_german_text() -> void:
 
 func test_keys_resolve_through_translation_server() -> void:
 	TranslationServer.set_locale("de")
-	assert_eq(tr("PROD_P1_NAME"), "Tagelöhner")
+	assert_eq(tr("PROD_P1_NAME"), "Termiten-Trupp")
 	assert_eq(tr("TOOL_TOOTHPICK_NAME"), "Zahnstocher")
 
 
@@ -97,6 +97,7 @@ func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
 		return SWITCH_TOKENS[fx.type]
 	var counted: Dictionary[String, String] = {
 		Defs.EFFECT_RUSH_AFTER_ADD: "%d minuten",
+		Defs.EFFECT_SOIL_RECOVERY: "%d punkte",
 		DefsProgress.FX_CARRY_ADD: "%d stämme",
 		DefsProgress.FX_LEVEL_CAP_ADD: "%d stufen",
 	}
@@ -317,7 +318,7 @@ func test_english_is_not_a_copy_of_german() -> void:
 
 func test_english_resolves_through_translation_server() -> void:
 	TranslationServer.set_locale("en")
-	assert_eq(tr("PROD_P1_NAME"), "Day Laborer")
+	assert_eq(tr("PROD_P1_NAME"), "Termite Crew")
 	assert_false(tr("TICKER_FIRE_02").to_lower().contains("placeholder"), "Ticker auf Englisch")
 	assert_ne(tr("TICKER_FIRE_02"), "TICKER_FIRE_02", "Key aufgelöst")
 	TranslationServer.set_locale("de")

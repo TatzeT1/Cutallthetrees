@@ -1,6 +1,6 @@
 extends GutTest
 ## Feuer, Rauch, Funken und Strahlen (Playtest-Runde 2, Paket Q, Teil 4: M4 „identische flache
-## Flammenkegel, Rauch aus gestapelten Kugeln, halbtransparente Quadrate im Nanobot-Finale“).
+## Flammenkegel, Rauch aus gestapelten Kugeln, halbtransparente Quadrate im Kettenzug-Finale“).
 
 
 func _types(mesh: ArrayMesh) -> Dictionary[int, int]:
@@ -47,17 +47,3 @@ func test_textures_are_soft_without_hard_square_edges() -> void:
 	assert_lt(puff.get_pixel(0, 0).a, 0.02, "Ecke durchsichtig")
 	assert_lt(puff.get_pixel(32, 0).a, 0.1, "Rand durchsichtig")
 	assert_true(puff.has_mipmaps(), "weich auch aus der Ferne")
-	var spark: Image = FireFx.sparkle_texture().get_image()
-	assert_gt(spark.get_pixel(16, 16).a, 0.9, "heller Kern")
-	assert_lt(spark.get_pixel(1, 1).a, 0.05, "keine Kachel")
-
-
-func test_nanobot_sparkles_glow_and_fade_near_the_camera() -> void:
-	var root: Node3D = Node3D.new()
-	add_child_autofree(root)
-	var p: CPUParticles3D = CrewProps.glitter(root, 0)
-	var mat: StandardMaterial3D = (p.mesh as QuadMesh).material as StandardMaterial3D
-	assert_eq(mat.blend_mode, BaseMaterial3D.BLEND_MODE_ADD, "leuchten additiv")
-	assert_not_null(mat.albedo_texture, "Funke statt Quadrat")
-	assert_eq(mat.distance_fade_mode, BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA)
-	assert_not_null(p.scale_amount_curve, "funkeln")
