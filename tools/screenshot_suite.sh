@@ -230,7 +230,7 @@ SUITE_POSES=(
   "natur_felsbogen|--felled=0 --bought=p1:3 --pose=-417.4,368.2,1.7,-104.4,8"
   "natur_baumbruecke|--felled=0 --bought=p1:3 --pose=573.9,18.1,2,-32,-8"
   "natur_mangrove|--felled=0 --bought=p1:3 --pose=52.8,-525.5,2.5,0,-5"
-  "natur_faultier|--felled=0 --bought=p1:3 --pose=-377.4,-240,6,24.2,8"
+  "natur_faultier|--felled=0 --bought=p1:3 --pose=-377.9,-241.2,6.3,24.2,6"
   # Playtest-Runde 2, Paket W3 (Fernwelt): Blick über den Bergkranz aus 60 m und 856 m, der große
   # Fluss im Durchbruch nach außen, Bergland mit Flüssen aus dem Kleinflugzeug (1,5 und 5 km), der
   # Horizont aus 30 km und der Erdrand aus dem Orbit (dunkler Himmel, runde Erde).
