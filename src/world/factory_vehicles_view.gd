@@ -18,7 +18,7 @@ const DEMO_LOAD_S: float = 6.0
 const DEMO_ROAD_M: float = 90.0
 const DEMO_SPEED: float = 9.0
 ## Abstand der Parkposition vor der Stationsfront (m).
-const PARK_M: float = 5.0
+const PARK_M: float = FactoryLand.PARK_M
 const MAX_DRAW_M: float = 400.0
 
 var fd: DefsFactory3.Factory3Def = null

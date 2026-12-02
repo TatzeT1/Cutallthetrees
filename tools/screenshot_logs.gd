@@ -134,7 +134,14 @@ static func _front(world: GameWorld, kind: String) -> bool:
 			var cam3: Vector2 = truck + Vector2(14.0, 9.0)
 			world.teleport(cam3.x, cam3.y, 0.0)
 			world.sync(true)
+			# Die Lkw fahren 11 m/s: nach dem Umsetzen neu stellen, Ziel neu lesen und die Crews
+			# anhalten, damit der Lkw bis zum Bild an seiner Stelle bleibt.
+			world.crews.fast_forward(0.05)
+			var now: PackedVector3Array = world.crews._road.near_bodies
+			if not now.is_empty():
+				truck = Vector2(now[0].x, now[0].y)
 			look(world, truck, 1.8)
+			world.crews.running = false
 		"carrier":
 			return _carrier(world)
 	if not ok:

@@ -25,6 +25,8 @@ const WALL_INSET: float = 0.05
 ## Gras-freie Rechtecke im Boden-Shader (nächste zuerst) und Bewegung (m), ab der neu gewählt wird.
 const GRASS_RECTS: int = 12
 const GRASS_MOVE_M: float = 10.0
+## Der Hafen-Knoten wird nur alle so viele Bilder geprüft.
+const HARBOR_CHECK_FRAMES: int = 30
 
 var view: FactoryWorld = FactoryWorld.new()
 ## Wird mit dem Gebiet (Weltmeter: Mitte x, z, Radius) gerufen, wenn sich geräumte Flächen ändern.
@@ -32,6 +34,8 @@ var on_cleared: Callable = Callable()
 ## Bekommt die gras-freien Rechtecke ([method grass_rects]).
 var on_grass: Callable = Callable()
 
+var _terrain: Terrain = null
+var _frames: int = 0
 var _works: FactoryWorks = null
 var _revision: int = -1
 var _van_count: int = -1
@@ -49,6 +53,7 @@ var _grass_key: Vector2 = Vector2(INF, INF)
 
 ## Hängt die Ansicht an [param parent]; [param terrain] liefert die Geländehöhe.
 func setup(parent: Node3D, origin: WorldOrigin, terrain: Terrain) -> void:
+	_terrain = terrain
 	view.name = "WorksView"
 	view.set_origin(origin)
 	_terrain = terrain
@@ -73,6 +78,9 @@ func sync(session: GameSession, eye: Vector2 = Vector2(INF, INF)) -> void:
 		_van_count = -1
 		view.bind(w.map, w.sim)
 		view.pad_view.bind(w.pads, Callable(_terrain, "height"))
+		view.logistics.setup(
+			_terrain, session.defs.factory3.logistics, session.state.world_seed, w.fd.tick_hz
+		)
 	view.visible = true
 	view.set_process(true)
 	var ck: String = "%d|%d" % [w.map.rev, w.clearing.rev]
@@ -86,7 +94,13 @@ func sync(session: GameSession, eye: Vector2 = Vector2(INF, INF)) -> void:
 	if w.revision != _revision or w.vans.size() != _van_count:
 		_revision = w.revision
 		_van_count = w.vans.size()
-		_sync_vans(session.defs, w)
+		sync_routes(view, session.defs, w, session.state.world_seed)
+	_frames += 1
+	if _frames % HARBOR_CHECK_FRAMES == 1:
+		view.logistics.set_harbor(
+			FactoryLand.market_unlocked(session.defs, session.state, "harbor")
+		)
+	view.logistics.set_ship(w.ship)
 
 
 ## Verbindet den Wald (Stümpfe) und das Gras mit den geräumten Flächen des Werks.
@@ -258,37 +272,26 @@ func _off() -> void:
 	_works = null
 
 
-func _sync_vans(defs: Defs, w: FactoryWorks) -> void:
+## Gleicht Lieferwagen, Pisten und Hafen der Ansicht [param fw] mit den Routen des Werks ab.
+static func sync_routes(fw: FactoryWorld, defs: Defs, w: FactoryWorks, seed_value: int) -> void:
 	var graphs: Dictionary = {}
-	for id: int in w.route_path:
-		var g: FactoryLogistics.RoadGraph = _world_graph(defs, w, id)
-		if g != null:
-			graphs[id] = g
-	view.vehicles.set_vehicles(w.vans, null, graphs)
+	var roads: Array = []
+	var ids: Array = w.route_path.keys()
+	ids.sort()
+	for id: int in ids:
+		var part: FactoryMap.Part = w.map.part(id)
+		if part == null or not w.route_market.has(id):
+			continue
+		var g: FactoryLogistics.RoadGraph = FactoryLand.route_graph(
+			defs, FactoryLand.park_point(w.fd, part), w.route_market[id], seed_value
+		)
+		if g == null:
+			continue
+		graphs[id] = g
+		roads.append(
+			PackedVector2Array([g.position(0), g.position(1), g.position(2), g.position(3)])
+		)
+	fw.vehicles.set_vehicles(w.vans, null, graphs)
+	fw.logistics.set_routes(roads)
 	# Ohne Fahrzeuge keine Platzhalter-Wagen (nur Demos und Screenshots zeigen sie).
-	view.vehicles.demo = false
-
-
-## Straßengraph der Route der Station [param id] in Weltmetern: Knoten 0 vor der Station, 1 am
-## Ende des Geländestücks, 2 am Markt (Händler, der Hafen liegt in dessen Richtung).
-func _world_graph(defs: Defs, w: FactoryWorks, id: int) -> FactoryLogistics.RoadGraph:
-	var part: FactoryMap.Part = w.map.part(id)
-	var path: FactoryLogistics.Path = w.route_path.get(id)
-	if part == null or path == null:
-		return null
-	var def: DefsFactory3.PartDef = w.fd.part(part.type)
-	var c: Vector2i = FactoryMap.center_m(def, part)
-	var dir: Vector2 = Vector2(FactoryMap.rotate(Vector2i(0, 1), part.rot))
-	var start: Vector2 = FactoryWorks.to_world(
-		Vector2(c) + dir * (float(def.size.y) + FactoryVehiclesView.PARK_M)
-	)
-	var trader: Vector2 = defs.hand_logs.trader
-	var way: Vector2 = trader - start
-	way = way.normalized() if way.length() > 0.01 else Vector2.RIGHT
-	var off_m: float = float(path.off_cm) * 0.01
-	var total: float = float(path.length_cm()) * 0.01
-	var g: FactoryLogistics.RoadGraph = FactoryLogistics.RoadGraph.new()
-	g.add_node(0, start)
-	g.add_node(1, start + way * off_m)
-	g.add_node(2, start + way * total)
-	return g
+	fw.vehicles.demo = false

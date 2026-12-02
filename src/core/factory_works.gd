@@ -34,6 +34,8 @@ var route_trucks: Dictionary[int, int] = {}
 var route_path: Dictionary[int, FactoryLogistics.Path] = {}
 ## Lieferwagen in fester Reihenfolge (Station, dann Nummer).
 var vans: Array[FactoryLogistics.Vehicle] = []
+## Schiff am Kai des Hafens (M5.11 Teil 1); nimmt die Ladung der Lieferwagen zum Markt „harbor“.
+var ship: FactoryHarbor.Ship = FactoryHarbor.Ship.new()
 var van_station: PackedInt32Array = []
 ## Laufzeit: Erlös der Lieferwagen seit dem letzten Abholen, Geld je P₀-Einheit, Zähler der
 ## Änderungen (Darstellung).
@@ -64,6 +66,10 @@ class WorksDock:
 
 	func take(station_id: int, n: int, goods: PackedInt32Array, tags: PackedByteArray) -> int:
 		return works.sim.take_codes(station_id, n, goods, tags)
+
+	func arrive(market: String, n: int) -> void:
+		if market == FactoryLogistics.MARKET_HARBOR:
+			works.ship.deliver(n)
 
 	func pay(market: String, goods: PackedInt32Array, tags: PackedByteArray) -> float:
 		price_mult = works.money_mult
@@ -323,6 +329,7 @@ func _sync_vans() -> void:
 
 ## Ein Takt der Lieferwagen; der Erlös sammelt sich in [member paid].
 func step_vans() -> void:
+	ship.step(fd.logistics)
 	if vans.is_empty():
 		return
 	# Der Dock lebt nur für diesen Takt (kein Verweis zurück, sonst Referenzzyklus).
@@ -360,6 +367,8 @@ func to_block() -> Dictionary:
 		)
 	d["vans"] = rows
 	d["sim"] = sim.to_dict()
+	if not ship.is_idle():
+		d["ship"] = ship.to_array()
 	if book.count() > 0:
 		d["bp"] = book.to_array()
 	if pads.count() > 0:
@@ -394,6 +403,8 @@ static func from_block(p_fd: DefsFactory3.Factory3Def, v: Variant) -> FactoryWor
 				w.free[k as String] = n
 	FactorySimIO.load_dict(w.sim, d.get("sim", {}))
 	w._load_routes(d)
+	if d.has("ship"):
+		w.ship = FactoryHarbor.Ship.from_array(d["ship"])
 	if d.has("bp"):
 		w.book = FactoryBlueprint.Book.from_array(d["bp"])
 	w.pads = FactoryPads.from_array(d.get("pads", []))
