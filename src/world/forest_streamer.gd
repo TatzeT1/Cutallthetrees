@@ -7,8 +7,8 @@ extends Node3D
 ##   Hauptthread übernimmt höchstens [constant APPLY_PER_FRAME] fertige Chunks je Bild.
 ##   [method flush] baut alles sofort (Start, Teleport, Screenshots, Tests).
 ## - Je Chunk: Mittel-Modell je Baumart (bis [constant ForestFar.SWITCH_DISTANCE]), Stümpfe,
-##   Fern-Modell je Fern-Gruppe ([ForestFar]), liegende Stämme und Unterholz; alle Listen nach Rang sortiert, die Rodung setzt nur
-##   visible_instance_count (Plan 1.4). Nah ([member near_radius]) eigene Nah-MultiMeshes.
+##   Fern-Modell je Fern-Gruppe ([ForestFar]), liegende Stämme, Unterholz; Listen nach Rang,
+##   die Rodung setzt nur visible_instance_count (Plan 1.4). Nah ([member near_radius]) MultiMeshes.
 ## - Von Hand gefällte Bäume ([HandFelled]) fehlen in den Baum-Puffern, stehen vorne in den
 ##   Stumpf-Puffern. Lokale Koordinaten relativ zum [WorldOrigin] ([method shift_origin]).
 ## - Fall-Welle (M5.5 Teil 4, [FallWave], [ForestWave]): gefallene Bäume kippen ein Fenster lang
@@ -26,18 +26,18 @@ const STUMP_RANGE: float = 150.0
 const UNDERGROWTH_RANGE: float = 55.0
 const ROCK_RANGE: float = 170.0
 const APPLY_PER_FRAME: int = 2
-## Zeitbudget (µs) je Bild für die Chunk-Übernahme (Perf-Runde): der erste immer, weitere nach Budget.
+## Zeitbudget (µs) je Bild für die Chunk-Übernahme: der erste immer, weitere nach Budget.
 const APPLY_BUDGET_US: int = 3000
 ## Zeitbudget (µs) je Bild für das Neuschreiben von Chunks nach Crew-Reservierungen.
 const DIRTY_BUDGET_US: int = 3000
-## Kamera schneller als so viel (m je Auswahl, Fahrzeug/Flug): Nah-Auswahl höchstens alle [constant NEAR_FAST_GAP_MS].
+## Kamera schneller als so viel (m): Nah-Auswahl höchstens alle [constant NEAR_FAST_GAP_MS].
 const NEAR_FAST_DIST: float = 20.0
 const NEAR_FAST_GAP_MS: int = 150
 ## Über dieser Kamerageschwindigkeit (m/s) ruht die Nah-Auswahl.
 const NEAR_MAX_SPEED: float = 40.0
 ## Blickrichtungs-Zuschlag (m) bei der Reihenfolge fertiger Chunks: Chunks voraus kommen zuerst.
 const LEAD_BIAS_M: float = 60.0
-## Halbe Kronenbreite des breitesten Baums (Urwaldriese), damit der Hüllquader keine Krone abschneidet.
+## Halbe Kronenbreite des breitesten Baums (Urwaldriese), damit der Hüllquader nichts abschneidet.
 const CROWN_MARGIN: float = 11.0
 ## So viele zuletzt gefällte Bäume merkt sich der Streamer für Effekte.
 const FELLED_MEMORY: int = 64
