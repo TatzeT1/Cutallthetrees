@@ -16,12 +16,15 @@ extends Control
 ## Klick auf den Baum-Knopf, das Klemmbrett oder das Zahnrad (bei freier Maus).
 signal tree_pressed
 signal overview_pressed
+## Klick auf den Endlos-Knopf (nur im Endlos-Modus sichtbar).
+signal endless_pressed
 signal settings_pressed
 
 ## Baum-Knopf: Zahl und Empfehlung höchstens so oft neu rechnen (s).
 const TREE_REFRESH_S: float = 0.5
 const MARGIN: float = 14.0
 
+var _endless_button: Button
 var _capital: HudBadge
 var _rate: HudBadge
 var _price: HudBadge
@@ -238,9 +241,6 @@ func refresh_plant() -> void:
 				)
 		if ln.warn:
 			parts.append(tr("HUD_PLANT_WARN"))
-	var title: String = Endless.title_key(session.defs, session.state)
-	if title != "":
-		parts.append(tr("ENDLESS_HUD_TITLE") % tr(title))
 	_plant.visible = not parts.is_empty()
 	_plant_label.text = " · ".join(parts)
 
@@ -303,6 +303,12 @@ func _build_tree_button() -> void:
 	_tree_button.add_child(row)
 	row.add_child(_icon_button("OverviewButton", SkillIcons.hud("overview_clipboard"), "O", 34.0))
 	(row.get_node("OverviewButton") as Button).pressed.connect(overview_pressed.emit)
+	_endless_button = _icon_button(
+		"EndlessButton", ToonTheme.ui_texture("res://assets/icons/achievement.svg"), "L", 34.0
+	)
+	_endless_button.visible = false
+	_endless_button.pressed.connect(endless_pressed.emit)
+	row.add_child(_endless_button)
 	var tree_btn: Button = _icon_button("GrowthButton", SkillIcons.named("growth"), "Tab", 46.0)
 	tree_btn.pressed.connect(tree_pressed.emit)
 	_growth_btn = tree_btn
@@ -393,6 +399,7 @@ func refresh(instant: bool = false) -> void:
 	else:
 		_stump.landmark_label.text = tr("HUD_ALL_LANDMARKS")
 	_stump.percent_label.text = tr("HUD_FOREST_LEFT") % fmt.percent_remaining(st.felled, st.target)
+	_refresh_endless(session, fmt)
 	_stump.set_progress(v.log_fraction, next_trees, st.target)
 	if instant:
 		_tree_left = 0.0
@@ -427,6 +434,20 @@ func _apply_tree_lock(unlocked: bool) -> void:
 			flash_hint("HINT_TREE_UNLOCKED")
 	_tree_seen = unlocked
 	_tree_seen_ready = true
+
+
+## Endlos-Modus: Der Zähler läuft über das Ziel hinaus (Anzahl und Vielfaches), darunter der
+## aktuelle Titel statt der Regenwald-Prozente; der Endlos-Knopf (L) erscheint.
+func _refresh_endless(session: GameSession, fmt: NumberFormat) -> void:
+	var on: bool = session.state.progress.endless
+	_endless_button.visible = on
+	if not on:
+		return
+	var st: GameState = session.state
+	var mult: float = snappedf(Endless.multiple(session.defs, st), 0.01)
+	_stump.landmark_label.text = tr("ENDLESS_HUD_COUNT") % [fmt.number(st.felled), fmt.number(mult)]
+	var title: String = Endless.title_key(session.defs, st)
+	_stump.percent_label.text = tr("ENDLESS_HUD_TITLE") % tr(title) if title != "" else ""
 
 
 func _refresh_tree_button(fmt: NumberFormat) -> void:

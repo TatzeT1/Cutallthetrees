@@ -51,6 +51,7 @@ var overview: ClipboardView = null
 var shop_overlay: ShopOverlay = null
 ## Bau-Modus (B) mit Hotbar, Ghost und Werks-Karte, M5.9 Paket UI.
 var build: BuildUi = null
+var endless_panel: EndlessPanel = null
 ## Quartalsbericht, der wartet, bis der Offline-Dialog geschlossen ist.
 var _pending_report: QuarterlyReport = null
 ## Quartalsbericht, der als Toast angekündigt ist und auf J wartet (null = keiner).
@@ -324,6 +325,7 @@ func _on_dialog_closed() -> void:
 		and not pause_menu.visible
 		and not tree_view.is_open
 		and not overview.is_open
+		and not endless_panel.is_open
 		and not vehicle_wheel.visible
 		and not travel_menu.visible
 		and not shop_overlay.visible
@@ -347,6 +349,7 @@ func _menu_allowed() -> bool:
 		and not tree_view.is_open
 		and not overview.is_open
 		and not shop_overlay.visible
+		and not endless_panel.is_open
 	)
 
 
@@ -368,6 +371,7 @@ func menu_covers_world() -> bool:
 	return (
 		_any_dialog_open()
 		or overview.is_open
+		or endless_panel.is_open
 		or tree_view.is_open
 		or shop_overlay.visible
 		or vehicle_wheel.visible
@@ -405,6 +409,12 @@ func _build_overview() -> void:
 	overview.toggled.connect(_on_overlay_toggled)
 	hud.tree_pressed.connect(_on_hud_tree_pressed)
 	hud.overview_pressed.connect(_on_hud_overview_pressed)
+	endless_panel = EndlessPanel.new()
+	$UI.add_child(endless_panel)
+	endless_panel.can_open = _overlay_allowed
+	endless_panel.toggled.connect(_on_overlay_toggled)
+	hud.endless_pressed.connect(_on_hud_endless_pressed)
+	GameManager.endless_changed.connect(_on_endless_changed)
 	hud.settings_pressed.connect(_on_hud_settings_pressed)
 	$UI.move_child(pause_menu, -1)
 
@@ -454,6 +464,20 @@ func _apply_shop_tab(_open: bool = true) -> void:
 func _on_hud_overview_pressed() -> void:
 	if _overlay_allowed():
 		overview.set_open(true)
+
+
+func _on_hud_endless_pressed() -> void:
+	if _overlay_allowed():
+		endless_panel.set_open(true)
+
+
+## Neuer Endlos-Erfolg: Toast mit Name und Beschreibung (derselbe Kanal wie die Hinweis-Karten).
+func _on_endless_changed(what: String, id: String) -> void:
+	if what != "achievement":
+		return
+	var a: DefsEndless.AchievementDef = GameManager.defs.progress.endless.achievement(id)
+	if a != null and benchmark == null:
+		toast.enqueue_notice(a.name_key, a.desc_key)
 
 
 func _on_hud_settings_pressed() -> void:
