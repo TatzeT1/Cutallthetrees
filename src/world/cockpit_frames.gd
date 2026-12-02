@@ -24,7 +24,7 @@ extends RefCounted
 ## Hubschrauber, Hochdecker → Kleinflugzeug, …).
 
 ## Rahmen-Arten ([constant Frame.TOOL] = Werkzeug in der Hand, zu Fuß).
-enum Frame { TOOL, CABIN, PLATFORM, HELICOPTER, PLANE, CARGO, BALLOON, CAPSULE, STATION }
+enum Frame { TOOL, CABIN, PLATFORM, HELICOPTER, PLANE, CARGO, BALLOON }
 
 ## Nahebene, für die die Rahmen-Geometrie gebaut ist.
 const FRAME_BASE_NEAR: float = 0.08
@@ -54,16 +54,10 @@ const LIGHTS: Array[Color] = [
 	Color(0.6, 0.92, 0.8),
 	Color(0.97, 0.44, 0.36),
 ]
-const STATION_SHELL: Color = Color(0.93, 0.94, 0.96)
 ## Paket-Teile (Rollen in data/asset_map.json).
-const SPACE_SOLAR: String = "station_solar"
-const SPACE_ANTENNA: String = "station_antenna"
-const SPACE_RADAR: String = "cockpit_radar"
-const SPACE_MODULE: String = "cockpit_module"
 const CARGO_CRATE: String = "cockpit_crate"
 const CARGO_LOGS: String = "cockpit_logs"
 const LIFT_CONE: String = "cockpit_cone"
-const MASCOT: String = "cockpit_mascot"
 
 
 ## Baut den Rahmen [param frame] (ein Node3D mit Teilen). [constant Frame.TOOL]
@@ -82,12 +76,8 @@ static func build(frame: Frame) -> Node3D:
 			return _plane()
 		Frame.CARGO:
 			return _cargo()
-		Frame.BALLOON:
-			return _balloon()
-		Frame.CAPSULE:
-			return _capsule()
 		_:
-			return _station()
+			return _balloon()
 
 
 ## Vergrößerung eines Rahmens für die Nahebene [param near].
@@ -400,88 +390,6 @@ static func _balloon() -> Node3D:
 	return r
 
 
-## Suborbital-Kapsel: rundes Bullauge in Blickrichtung der Grundneigung. Die Platte mit
-## Loch deckt die Bildränder ab, dazu ein kräftiger Ring mit Schrauben, eine Ablage mit
-## bunten Kontrollleuchten und eine Astronauten-Figur (Quaternius Space Kit) als Maskottchen.
-static func _capsule() -> Node3D:
-	var r: Node3D = _root("Capsule")
-	var pivot: Node3D = Node3D.new()
-	pivot.name = "Window"
-	pivot.rotation = Vector3(deg_to_rad(-27.0), 0.0, 0.0)
-	r.add_child(pivot)
-	var m: ToonMesh = ToonMesh.new()
-	var dist: float = 0.6
-	var r_in: float = 0.4
-	var z: float = -dist
-	_window_plate(m, r_in, 2.5, 48, z, STATION_SHELL.darkened(0.04))
-	# Plattenfugen (dezente Linien).
-	for x: float in [-0.62, 0.62]:
-		m.box(Vector3(x, 0.0, z + 0.004), Vector3(0.01, 5.0, 0.004), CHROME)
-	m.ring(Vector3(0, 0, z + 0.02), Vector3.BACK, r_in + 0.02, 0.03, NAVY, 48, 6)
-	for k: int in 16:
-		var a: float = TAU * float(k) / 16.0
-		var bolt: Vector3 = Vector3(cos(a), sin(a), 0.0) * (r_in + 0.075)
-		m.sphere(bolt + Vector3(0.0, 0.0, z + 0.02), 0.012, CREAM, 6, 4)
-	# Eckablagen: links das Maskottchen, rechts Kontrollleuchten.
-	for sx: float in [-1.0, 1.0]:
-		m.bevel_box(
-			Vector3(0.47 * sx, -0.235, z + 0.05), Vector3(0.2, 0.025, 0.09), 0.01, NAVY_DARK
-		)
-	for k: int in 3:
-		var p: Vector3 = Vector3(0.41 + 0.055 * k, -0.205, z + 0.06)
-		m.bevel_box(p, Vector3(0.04, 0.035, 0.03), 0.006, NAVY)
-		m.sphere(p + Vector3(0, 0.022, 0), 0.012, LIGHTS[(k * 3) % 5], 6, 4)
-	# Haltegriffe links und rechts.
-	for sx: float in [-1.0, 1.0]:
-		m.path(
-			[
-				Vector3(0.5 * sx, -0.22, z + 0.01),
-				Vector3(0.52 * sx, -0.22, z + 0.07),
-				Vector3(0.52 * sx, 0.18, z + 0.07),
-				Vector3(0.5 * sx, 0.18, z + 0.01)
-			],
-			0.012,
-			6,
-			CORAL
-		)
-	_add(pivot, m.commit(), "Plate")
-	_figure(pivot, MASCOT, Vector3(-0.46, -0.222, z + 0.06), Vector3(0, 30, 0), 0.09)
-	return r
-
-
-## Orbitalstation: achteckiges Kuppelfenster nach unten geneigt (deckt nur die Bildecken),
-## draußen Solarflügel, Antenne, Radarschüssel und ein Wohnmodul aus dem Space-Kit
-## (Quaternius, CC0) am Rand des Blickfelds; beim Umsehen kommen sie ganz ins Bild.
-static func _station() -> Node3D:
-	var r: Node3D = _root("Station")
-	var pivot: Node3D = Node3D.new()
-	pivot.name = "Window"
-	pivot.rotation = Vector3(deg_to_rad(-32.0), 0.0, 0.0)
-	r.add_child(pivot)
-	var m: ToonMesh = ToonMesh.new()
-	var dist: float = 0.6
-	var r_in: float = 0.48
-	_window_plate(m, r_in, 2.5, 8, -dist, STATION_SHELL)
-	var c: float = r_in / cos(PI / 8.0)
-	for k: int in 8:
-		var a0: float = TAU * float(k) / 8.0
-		var a1: float = TAU * float(k + 1) / 8.0
-		var p0: Vector3 = Vector3(cos(a0), sin(a0), 0.0) * c + Vector3(0.0, 0.0, -dist + 0.01)
-		var p1: Vector3 = Vector3(cos(a1), sin(a1), 0.0) * c + Vector3(0.0, 0.0, -dist + 0.01)
-		m.tube(p0, p1, 0.022, 0.022, 6, NAVY)
-		m.sphere(p0, 0.03, CORAL if k % 2 == 0 else TEAL, 6, 4)
-	# Bedienleiste unten.
-	m.bevel_box(Vector3(0.0, -0.66, -dist + 0.03), Vector3(0.7, 0.08, 0.06), 0.02, NAVY_DARK)
-	for k: int in 6:
-		m.sphere(Vector3(-0.25 + 0.1 * k, -0.66, -dist + 0.065), 0.014, LIGHTS[(k + 3) % 4], 6, 4)
-	_add(pivot, m.commit(), "Plate")
-	_part(r, SPACE_SOLAR, Vector3(4.6, -2.6, -6.5), Vector3(0.0, -25.0, 10.0), 1.0, true)
-	_part(r, SPACE_ANTENNA, Vector3(-3.4, -4.4, -4.6), Vector3(0.0, 0.0, -12.0), 1.0, true)
-	_part(r, SPACE_RADAR, Vector3(-4.2, -2.8, -7.5), Vector3(0.0, 35.0, 0.0), 1.0, true)
-	_part(r, SPACE_MODULE, Vector3(6.5, -5.5, -2.0), Vector3(0.0, 10.0, 90.0), 1.0, true)
-	return r
-
-
 ## Rundinstrument: Gehäuse, helles Zifferblatt, Zeiger in [param needle] (Normale
 ## [param n] zeigt zum Betrachter).
 static func _gauge(m: ToonMesh, c: Vector3, n: Vector3, radius: float, needle: Color) -> void:
@@ -552,31 +460,6 @@ static func _drop(v: Vector3, center: Vector3, radius: float) -> Vector3:
 	return center + Vector3(v.x * k, v.y * 1.1, v.z * k) * radius
 
 
-## Platte (Ebene z = [param z], Normale +Z) mit Loch: außen ein Quadrat der halben
-## Kantenlänge [param half], innen ein regelmäßiges Vieleck mit [param segments] Ecken und
-## dem Inkreis-Radius [param r_in] (bei vielen Ecken praktisch ein Kreis).
-static func _window_plate(
-	m: ToonMesh, r_in: float, half: float, segments: int, z: float, col: Color
-) -> void:
-	var n: int = maxi(segments, 3)
-	var circum: float = r_in / cos(PI / float(n))
-	for i: int in n:
-		var a0: float = TAU * float(i) / float(n)
-		var a1: float = TAU * float(i + 1) / float(n)
-		var i0: Vector3 = Vector3(cos(a0) * circum, sin(a0) * circum, z)
-		var i1: Vector3 = Vector3(cos(a1) * circum, sin(a1) * circum, z)
-		var o0: Vector3 = _to_square(a0, half, z)
-		var o1: Vector3 = _to_square(a1, half, z)
-		m.quad(i0, o0, o1, i1, col, Vector3.BACK)
-
-
-## Punkt auf dem Rand eines Quadrats (halbe Kantenlänge [param half]) in Richtung [param a].
-static func _to_square(a: float, half: float, z: float) -> Vector3:
-	var d: Vector2 = Vector2(cos(a), sin(a))
-	var k: float = half / maxf(absf(d.x), absf(d.y))
-	return Vector3(d.x * k, d.y * k, z)
-
-
 ## Kastenträger von [param a] nach [param b] (Ausleger) mit Fase.
 static func _beam(m: ToonMesh, a: Vector3, b: Vector3, thick: float, col: Color) -> void:
 	var d: Vector3 = b - a
@@ -610,34 +493,6 @@ static func _part(
 	mi.rotation = Vector3(deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z))
 	mi.scale = Vector3.ONE * scale_factor
 	return mi
-
-
-## Animierte Figur (Szenen-Rolle mit `animation`, z. B. Maskottchen) an [param parent].
-static func _figure(
-	parent: Node3D, role_name: String, pos: Vector3, rot_deg: Vector3, height: float
-) -> Node3D:
-	var role: AssetMap.Role = AssetMap.shared().role(role_name)
-	var path: String = role.model if role != null else ""
-	var packed: PackedScene = load(path) as PackedScene if ResourceLoader.exists(path) else null
-	if packed == null:
-		push_warning("CockpitFrames: Modell fehlt: %s" % path)
-		return null
-	var n: Node3D = packed.instantiate() as Node3D
-	AssetMeshes.toonify(n)
-	n.name = role_name
-	n.position = pos
-	n.rotation = Vector3(deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z))
-	n.scale = Vector3.ONE * (height / maxf(role.height_m, 1e-3))
-	for gi: Node in n.find_children("*", "GeometryInstance3D", true, false):
-		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(n)
-	var players: Array[Node] = n.find_children("*", "AnimationPlayer", true, false)
-	if not players.is_empty() and role.animation != "":
-		var ap: AnimationPlayer = players[0] as AnimationPlayer
-		if ap.has_animation(role.animation):
-			ap.get_animation(role.animation).loop_mode = Animation.LOOP_LINEAR
-			ap.play(role.animation)
-	return n
 
 
 static func _root(node_name: String) -> Node3D:

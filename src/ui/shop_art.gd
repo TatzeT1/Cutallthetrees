@@ -34,8 +34,8 @@ const MODELS: Dictionary[String, String] = {
 	"helicopter": "res://assets/models/aircraft_hero/helicopter_hero.glb",
 	"small_plane": "res://assets/models/aircraft_hero/small_plane_hero.glb",
 	"cargo_jet": "res://assets/models/aircraft_hero/cargo_jet_hero.glb",
-	"space_glider": "res://assets/models/spacecraft_hero/space_glider_hero.glb",
-	"orbital_ferry": "res://assets/models/spacecraft_hero/orbital_shuttle_hero.glb",
+	"seaplane": "res://assets/models/aircraft_hero/seaplane_hero.glb",
+	"skycrane": "res://assets/models/aircraft_hero/skycrane_hero.glb",
 	"hand_cart": "res://assets/models/yard/hand_cart.glb",
 	"shovel": "res://assets/models/tools/gadgets/shovel.glb",
 	"sapling": "res://assets/models/tools/gadgets/seedling_pot.glb",
@@ -62,8 +62,8 @@ const RENDERED_ICONS: PackedStringArray = [
 	"helicopter",
 	"small_plane",
 	"cargo_jet",
-	"space_glider",
-	"orbital_ferry",
+	"seaplane",
+	"skycrane",
 	"hand_cart",
 	"shovel",
 ]
@@ -76,8 +76,8 @@ const VEHICLES: PackedStringArray = [
 	"helicopter",
 	"small_plane",
 	"cargo_jet",
-	"space_glider",
-	"orbital_ferry",
+	"seaplane",
+	"skycrane",
 ]
 ## Standard-Blickwinkel (Gier in Grad) für 3/4-Ansicht von vorn links.
 const VIEW_YAW_DEG: float = -35.0

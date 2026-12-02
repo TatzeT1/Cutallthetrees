@@ -8,16 +8,19 @@ extends Node3D
 ##   Lenkeinschlag (Animation `steer`, eigener Player).
 ## - Schweber neigen sich in Flugrichtung, Rotoren drehen mit der Leistung.
 ## - Flügler legen sich in die Kurve; Fahrwerk/Rampe in der Luft eingefahren (eigener Player).
-## - Der Harvester greift beim Fällen mit dem Kran (`grab_tree`, eigener Player).
+## - Der Harvester greift beim Fällen mit dem Kran (`grab_tree`, eigener Player), der
+##   Lasten-Hubschrauber senkt den Haken (`HookLower`).
 ##
 ## Mehrere AnimationPlayer teilen sich ein Skelett: Jeder bekommt eine eigene Bibliothek, aus
 ## der Hauptbibliothek fallen die Spuren der Knochen, die ein Neben-Player bewegt.
 
-## Neben-Animationen: Lenkung, Kran.
+## Neben-Animationen: Lenkung, Kran, Lasthaken.
 const STEER_ANIM: String = "steer"
-const ACTION_ANIMS: Dictionary[String, String] = {"harvester": "grab_tree"}
+const ACTION_ANIMS: Dictionary[String, String] = {"harvester": "grab_tree", "skycrane": "HookLower"}
 ## Unter diesem Tempo (m/s) läuft die Ruhe- statt der Fahr-Animation.
 const MOVING_SPEED: float = 0.3
+## Lasthaken: so lange (s) bleibt er unten, bevor er wieder hochgeht.
+const HOOK_HOLD_S: float = 0.8
 
 var id: String = ""
 var model: Node3D = null
@@ -31,6 +34,9 @@ var _tilt: Vector2 = Vector2.ZERO
 var _width: float = 2.0
 var _length: float = 4.0
 var _started: bool = false
+## Haken-Ablauf: 0 oben, 1 senkt sich, 2 unten (Haltezeit), 3 fährt hoch.
+var _hook_phase: int = 0
+var _hook_hold: float = 0.0
 
 
 ## Baut das Modell des Fahrzeugs [param p_id] samt Figur.
@@ -93,6 +99,7 @@ func follow(
 	var at: Vector3 = vm.pos - Vector3(0.0, VehicleMotion.SEAT_HEIGHT, 0.0)
 	transform = frame * Transform3D(VehiclePose.basis(vm.heading, _tilt), at)
 	_animate(vm)
+	_update_hook(dt)
 
 
 ## Lage (Nicken, Rollen) des letzten Bildes (Tests).
@@ -114,8 +121,7 @@ func _animate(vm: VehicleMotion) -> void:
 		if _steer != null:
 			_steer.seek(VehiclePose.steer_time(vm.steer, _len(_steer, STEER_ANIM)), true)
 		return
-	if id != "orbital_ferry":
-		_play(VehicleModels.RUN_ANIMS.get(id, "") as String, VehiclePose.spin_rate(vm.throttle))
+	_play(VehicleModels.RUN_ANIMS.get(id, "") as String, VehiclePose.spin_rate(vm.throttle))
 	if _pose != null:
 		var down: bool = vm.is_landed()
 		var anim_name: StringName = _pose.current_animation
@@ -137,7 +143,39 @@ func action() -> bool:
 	var anim: String = ACTION_ANIMS.get(id, "") as String
 	_action.stop()
 	_action.play(anim)
+	_hook_phase = 1 if id == "skycrane" else 0
 	return true
+
+
+## Lasthaken ganz unten halten (Screenshots).
+func hook_down() -> void:
+	if _action == null:
+		return
+	var anim: String = ACTION_ANIMS.get(id, "") as String
+	_action.play(anim)
+	_action.seek(_len(_action, anim), true)
+	_action.pause()
+	_hook_phase = 0
+
+
+## Lasthaken: unten angekommen kurz halten, dann rückwärts wieder hoch.
+func _update_hook(dt: float) -> void:
+	if _action == null or _hook_phase == 0:
+		return
+	var anim: String = ACTION_ANIMS.get(id, "") as String
+	match _hook_phase:
+		1:
+			if not _action.is_playing():
+				_hook_phase = 2
+				_hook_hold = HOOK_HOLD_S
+		2:
+			_hook_hold -= dt
+			if _hook_hold <= 0.0:
+				_action.play_backwards(anim)
+				_hook_phase = 3
+		3:
+			if not _action.is_playing():
+				_hook_phase = 0
 
 
 ## Name der laufenden Haupt-Animation und ihr Tempo (Tests).

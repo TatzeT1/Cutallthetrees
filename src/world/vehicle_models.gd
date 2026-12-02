@@ -1,13 +1,15 @@
 class_name VehicleModels
 extends RefCounted
 ## Außenmodelle und Cockpitrahmen der Fahrzeuge (M5.5 Teil 3, Konzept 2.2 und 9). Seit M5.5b
-## die eigenen Blender-Modelle des Users (`assets/models/vehicles|machines|aircraft|
-## spacecraft/`, Echtmaßstab in Metern, Nase nach −Z) als Szenen mit ihren Animationen: Räder
+## die eigenen Blender-Modelle des Users (`assets/models/vehicles|machines|aircraft/`,
+## Echtmaßstab in Metern, Nase nach −Z) als Szenen mit ihren Animationen: Räder
 ## und Ketten (Drive), Hubschrauber mit genau **einem** Haupt- und Heckrotor aus dem Modell
 ## (RotorSpin, Konzept 0c.1 – kein prozeduraler Zusatzrotor), Propeller (PropSpin), Triebwerke
-## (FanSpin, Thrust). Abgestellt laufen die Ruhe-Animationen (`animation` der Rolle, z. B.
-## Idle) bzw. stehen Flügler in ihrer Abstell-Pose ([constant PARK_ANIMS]); [method run]
-## schaltet auf die Bewegungs-Animation (Auslaufen nach dem Aussteigen, Screenshots von außen).
+## (FanSpin). Der Lasten-Hubschrauber (`skycrane`) senkt beim Werkzeug-Einsatz den Lasthaken
+## (HookLower, [constant DrivenVehicle.ACTION_ANIMS]). Abgestellt laufen die Ruhe-Animationen
+## (`animation` der Rolle, z. B. Idle) bzw. stehen Flügler in ihrer Abstell-Pose
+## ([constant PARK_ANIMS]); [method run] schaltet auf die Bewegungs-Animation (Auslaufen nach
+## dem Aussteigen, Screenshots von außen).
 ##
 ## Die Modelle stehen mit dem Fuß auf y = 0, mittig, Nase nach −Z (Godot-Vorwärts).
 ##
@@ -24,8 +26,8 @@ const ROLES: Dictionary[String, String] = {
 	"helicopter": "vehicle_helicopter",
 	"small_plane": "vehicle_small_plane",
 	"cargo_jet": "vehicle_cargo_jet",
-	"space_glider": "vehicle_space_glider",
-	"orbital_ferry": "vehicle_orbital_ferry",
+	"seaplane": "vehicle_seaplane",
+	"skycrane": "vehicle_skycrane",
 }
 ## Animation in Fahrt bzw. im Flug je Fahrzeug ([method run]).
 const RUN_ANIMS: Dictionary[String, String] = {
@@ -35,21 +37,12 @@ const RUN_ANIMS: Dictionary[String, String] = {
 	"helicopter": "RotorSpin",
 	"small_plane": "PropSpin",
 	"cargo_jet": "FanSpin",
-	"space_glider": "Thrust",
-	"orbital_ferry": "BayOpen",
+	"seaplane": "PropSpin",
+	"skycrane": "RotorSpin",
 }
-## Abstell-Animationen (laufen einmal und bleiben am Ende stehen): Frachtjet öffnet die
-## Heckrampe, Raumgleiter fährt das Fahrwerk aus, Orbitalfähre öffnet die Ladebucht. Sie
-## spielen beim Abstellen ([method park]); die Sonnensegel der Fähre (SolarRotate) sind aus.
-const PARK_ANIMS: Dictionary[String, String] = {
-	"cargo_jet": "RampOpen",
-	"space_glider": "GearDown",
-	"orbital_ferry": "BayOpen",
-}
-## Orbitalfähre: Das Modell zeigt die Fähre angedockt an ihrer Station; als Fahrzeug nur die
-## Fähre (Station und Sonnensegel aus, Fähre auf den Boden gesetzt).
-const FERRY_HIDE: PackedStringArray = ["station", "solar_1", "solar_2", "solar_3", "solar_4"]
-const FERRY_DROP: float = 6.84
+## Abstell-Animationen (laufen einmal und bleiben am Ende stehen): Der Frachtjet öffnet die
+## Heckrampe. Sie spielen beim Abstellen ([method park]).
+const PARK_ANIMS: Dictionary[String, String] = {"cargo_jet": "RampOpen"}
 
 ## Fahrer-Silhouette der Hero-Modelle (wird ausgeblendet).
 const DRIVER_MESH: String = "driver"
@@ -69,12 +62,11 @@ const DRIVER_SCALE: Dictionary[String, float] = {
 	"helicopter": 1.0,
 	"small_plane": 0.95,
 	"cargo_jet": 1.1,
-	"space_glider": 1.0,
-	"orbital_ferry": 1.0,
+	"seaplane": 1.0,
+	"skycrane": 1.0,
 }
 
-## Cockpitrahmen je Fahrzeug (Konzept 9): Kabine, Kanzel, Hochdecker, Heckrampe, Bullauge,
-## Kuppel.
+## Cockpitrahmen je Fahrzeug (Konzept 9): Kabine, Kanzel, Hochdecker, Heckrampe.
 const FRAMES: Dictionary[String, CockpitFrames.Frame] = {
 	"pickup": CockpitFrames.Frame.CABIN,
 	"bulldozer": CockpitFrames.Frame.CABIN,
@@ -82,8 +74,8 @@ const FRAMES: Dictionary[String, CockpitFrames.Frame] = {
 	"helicopter": CockpitFrames.Frame.HELICOPTER,
 	"small_plane": CockpitFrames.Frame.PLANE,
 	"cargo_jet": CockpitFrames.Frame.CARGO,
-	"space_glider": CockpitFrames.Frame.CAPSULE,
-	"orbital_ferry": CockpitFrames.Frame.STATION,
+	"seaplane": CockpitFrames.Frame.PLANE,
+	"skycrane": CockpitFrames.Frame.HELICOPTER,
 }
 
 
@@ -100,11 +92,6 @@ static func build(id: String) -> Node3D:
 	AssetMeshes.toonify(body)
 	for n: Node in body.find_children(DRIVER_MESH, "MeshInstance3D", true, false):
 		(n as Node3D).visible = false
-	if id == "orbital_ferry":
-		for n: Node in body.find_children("*", "MeshInstance3D", true, false):
-			if FERRY_HIDE.has(n.name):
-				(n as Node3D).visible = false
-		body.position.y = -FERRY_DROP
 	body.rotation.y = deg_to_rad(r.yaw_deg)
 	root.add_child(body)
 	var box: AABB = visible_bounds(body)
@@ -128,7 +115,8 @@ static func build(id: String) -> Node3D:
 
 ## Setzt die Spielfigur (Outfit [param outfit], Index in [constant OUTFITS]) auf den
 ## Fahrersitz (Empty `driver_seat`) des Modells [param root] (Fahrzeug [param id]); beim
-## Frachtjet und der Fähre sitzt am `copilot_seat` ein Vorarbeiter. Liefert die Figuren.
+## Frachtjet, Wasserflugzeug und Lasten-Hubschrauber sitzt am `copilot_seat` ein Vorarbeiter.
+## Liefert die Figuren.
 static func seat_character(root: Node3D, id: String, outfit: int = 0) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for seat_name: String in ["driver_seat", "copilot_seat"]:

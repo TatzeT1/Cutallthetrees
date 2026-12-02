@@ -603,10 +603,10 @@ VEH_PLANE_NAME,Kleinflugzeug,Small Plane
 VEH_PLANE_DESC,Für Termine in der Fläche. Die Fläche wächst täglich.,For appointments out in the field. The field grows daily.
 VEH_JET_NAME,Frachtjet,Cargo Jet
 VEH_JET_DESC,Kurze Wege zwischen weit entfernten Rodungen. Die Wege werden nicht kürzer.,Short hops between distant clearings. The distances keep growing.
-VEH_GLIDER_NAME,Raumgleiter,Space Glider
-VEH_GLIDER_DESC,Für den Blick aufs große Ganze. Das Ganze wird kleiner.,For the bigger picture. The picture keeps shrinking.
-VEH_ORBITAL_NAME,Orbitalfähre,Orbital Ferry
-VEH_ORBITAL_DESC,Aus dieser Höhe sind keine Einzelfälle erkennbar.,Individual cases are not visible from this altitude.
+VEH_SEAPLANE_NAME,Wasserflugzeug,Seaplane
+VEH_SEAPLANE_DESC,Braucht keine Landebahn. Der Fluss gilt laut Frachtbrief als genehmigte Zufahrt.,Needs no runway. The river is listed as approved access in the freight papers.
+VEH_SKYCRANE_NAME,Lasten-Hubschrauber,Heavy-Lift Helicopter
+VEH_SKYCRANE_DESC,Hebt Stämme wie Aktenordner und legt sie ebenso ungefragt ab.,Moves a log the way a manager moves a deadline: up and somewhere else.
 SHOP_KIND_VEHICLE,Dienstfahrzeug,Company vehicle
 SHOP_FX_VEHICLE_SPEED,Bis %s m/s,Up to %s m/s
 SHOP_FX_VEHICLE_CEILING,Gipfelhöhe %s m,Ceiling %s m
@@ -620,6 +620,7 @@ HINT_VEHICLE_DELIVERED,%s wird bereitgestellt.,%s is being delivered.
 HINT_VEHICLE_TOOL_AUTO,Das Räumschild arbeitet beim Fahren von selbst.,The blade works on its own while you drive.
 HINT_VEHICLE_NO_TOOL_AT_ALL,Dieses Fahrzeug dient ausschließlich der Repräsentation.,This vehicle serves representational purposes only.
 HINT_SAW_TOO_HIGH,Hängesäge nur unter 60 m Flughöhe.,Hanging saw only works below 60 m.
+HINT_HOOK_TOO_HIGH,Lasthaken nur unter 150 m Flughöhe.,Cargo hook only works below 150 m.
 HINT_OUT_OF_RANGE,Zielpunkt außer Reichweite.,Target out of range.
 HUD_HINT_VEHICLE_DRIVE,Maus: Kamera  ·  Mausrad: Abstand  ·  W/S: Gas/Bremse  ·  A/D: lenken  ·  Leertaste: Handbremse  ·  Linksklick: Werkzeug  ·  H: Hupe  ·  V: Cockpit/Verfolger  ·  E: aussteigen  ·  Esc: Menü,Mouse: camera  ·  Wheel: distance  ·  W/S: gas/brake  ·  A/D: steer  ·  Space: handbrake  ·  Left click: tool  ·  H: horn  ·  V: cockpit/chase view  ·  E: get out  ·  Esc: menu
 HUD_HINT_VEHICLE_HOVER,Maus: Kurs  ·  rechte Maustaste: umschauen  ·  Mausrad: Abstand  ·  WASD: fliegen  ·  Leertaste/Strg: steigen/sinken  ·  Umschalt: Eilgang  ·  Linksklick: Werkzeug  ·  H: Hupe  ·  V: Cockpit/Verfolger  ·  E: aussteigen (gelandet),Mouse: heading  ·  Right mouse: look around  ·  Wheel: distance  ·  WASD: fly  ·  Space/Ctrl: up/down  ·  Shift: hurry  ·  Left click: tool  ·  H: horn  ·  V: cockpit/chase view  ·  E: get out (on the ground)
@@ -655,8 +656,8 @@ BENCH_SCN_HARVESTER_FRONT,Harvester an der Front,harvester at the front
 BENCH_SCN_HELI_TOP,Hubschrauber auf Gipfelhöhe (800 m),helicopter at its ceiling (800 m)
 BENCH_SCN_PLANE_TOP,Kleinflugzeug auf Gipfelhöhe (5 km),small plane at its ceiling (5 km)
 BENCH_SCN_JET_TOP,Frachtjet auf Gipfelhöhe (20 km),cargo jet at its ceiling (20 km)
-BENCH_SCN_GLIDER_TOP,Raumgleiter auf Gipfelhöhe (120 km),space glider at its ceiling (120 km)
-BENCH_SCN_ORBIT,Orbitalfähre im Orbit (450 km),orbital ferry in orbit (450 km)
+BENCH_SCN_SEAPLANE_TOP,Wasserflugzeug auf Gipfelhöhe (6 km),seaplane at its ceiling (6 km)
+BENCH_SCN_SKYCRANE_TOP,Lasten-Hubschrauber auf Gipfelhöhe (1500 m),heavy-lift helicopter at its ceiling (1500 m)
 TREE_TITLE,Wachstumsstrategie,Growth strategy
 TREE_CLOSE,Zurück ins Gelände,Back to the field
 TREE_PATH_WORKFORCE,Belegschaft,Workforce

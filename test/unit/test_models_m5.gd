@@ -64,19 +64,9 @@ func test_cockpit_frames_are_built_within_budget() -> void:
 	var cabin: Node3D = CockpitFrames.build(CockpitFrames.Frame.CABIN)
 	add_child_autofree(cabin)
 	assert_not_null(cabin.get_node_or_null("HarvesterArm"), "Kabine mit Kranarm")
-	var station: Node3D = CockpitFrames.build(CockpitFrames.Frame.STATION)
-	add_child_autofree(station)
-	assert_not_null(station.find_child("station_solar", true, false), "Paket-Teil Solarflügel")
-	assert_not_null(station.find_child("cockpit_radar", true, false), "Radarschüssel")
 	var cargo: Node3D = CockpitFrames.build(CockpitFrames.Frame.CARGO)
 	add_child_autofree(cargo)
 	assert_not_null(cargo.find_child("cockpit_logs", true, false), "Holzstapel im Laderaum")
-	var capsule: Node3D = CockpitFrames.build(CockpitFrames.Frame.CAPSULE)
-	add_child_autofree(capsule)
-	var mascot: Node = capsule.find_child("cockpit_mascot", true, false)
-	assert_not_null(mascot, "Maskottchen")
-	var players: Array[Node] = mascot.find_children("*", "AnimationPlayer", true, false)
-	assert_true((players[0] as AnimationPlayer).is_playing(), "Maskottchen bewegt sich")
 
 
 func test_held_tool_tablet_presses_button() -> void:

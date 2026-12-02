@@ -7,8 +7,9 @@ extends RefCounted
 ## Steuerungsarten (Konzept 2.1): Bodenfahrzeug, Schweber, Flügler. Zu Fuß ist kein Fahrzeug.
 const CONTROLLERS: PackedStringArray = ["drive", "hover", "wing"]
 ## Fahrzeug-Werkzeuge (Konzept 3.2): keins, Schild (Berührung), Fällkopf (Reichweite),
-## Hängesäge (unter dem Hubschrauber), Abwurf (Zielpunkt voraus), Schneidelaser (Zielpunkt).
-const TOOLS: PackedStringArray = ["none", "blade", "grapple", "hanging_saw", "drop", "laser"]
+## Hängesäge (unter dem Hubschrauber), Abwurf (Zielpunkt voraus), Lasthaken (unter dem
+## Lasten-Hubschrauber, größerer Kreis).
+const TOOLS: PackedStringArray = ["none", "blade", "grapple", "hanging_saw", "drop", "hook"]
 const KEYS: PackedStringArray = [
 	"id",
 	"name_key",

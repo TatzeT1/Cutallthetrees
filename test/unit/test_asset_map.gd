@@ -65,7 +65,7 @@ func test_all_model_paths_exist_and_are_vendor_assets() -> void:
 
 
 func test_required_roles_present() -> void:
-	for r: String in ["log", "station_solar", "station_antenna"]:
+	for r: String in ["log", "vehicle_seaplane", "vehicle_skycrane"]:
 		assert_true(map.has_role(r), r)
 	for v: AssetMap.TreeVariant in map.tree_variants:
 		assert_true(map.has_role(v.near) and map.has_role(v.mid) and map.has_role(v.far), v.id)

@@ -172,7 +172,7 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		BaseBuildings.DIR + "buildings/helipad.glb",
 		"res://assets/models/trees/tree_emergent_far.glb",
 		"res://assets/models/aircraft/helicopter.glb",
-		"res://assets/models/spacecraft/orbital_shuttle.glb",
+		"res://assets/models/aircraft_hero/skycrane_hero.glb",
 		Settlement.DIR + "town_billboard.glb",
 		Settlement.DIR + "road_straight_8m.glb",
 		Settlement.DIR + "prop_street_lamp.glb",
@@ -309,7 +309,7 @@ func test_presets_keep_hero_vehicles_and_character() -> void:
 		for unused: String in [
 			"res://assets/models/vehicles_hero/pickup_hero_far.glb",
 			"res://assets/models/aircraft_hero/cargo_jet_hero_far.glb",
-			"res://assets/models/spacecraft_hero/space_glider_hero_far.glb",
+			"res://assets/models/aircraft_hero/seaplane_hero_far.glb",
 			"res://assets/models/vehicles_hero/forwarder_hero.glb",
 			"res://assets/models/vehicles_hero/logging_truck_hero.glb",
 			"res://assets/models/merchant/merchant.glb",
@@ -325,7 +325,7 @@ func test_presets_keep_engine_audio() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	assert_eq(cfg.load(PRESETS), OK)
 	var paths: PackedStringArray = AudioCues.engine_paths()
-	assert_gte(paths.size(), 9, "Schichten, Reifen, Wind, Hupe")
+	assert_gte(paths.size(), 8, "Schichten, Reifen, Wind, Hupe")
 	for section: String in cfg.get_sections():
 		if section.ends_with(".options"):
 			continue

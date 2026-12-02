@@ -409,7 +409,8 @@ func _read_fleet(d: Dictionary) -> void:
 
 ## Baut einen Spielstand aus einem Dictionary (z. B. aus JSON). Tolerant gegenüber
 ## fehlenden Feldern und falschen Typen; negative oder nicht endliche Zahlen werden 0.
-static func from_dict(d: Dictionary) -> GameState:
+static func from_dict(pre: Dictionary) -> GameState:
+	var d: Dictionary = MigrationVehicles.migrate(pre)
 	var s: GameState = GameState.new()
 	s.version = _int(d, "version", SAVE_VERSION)
 	s.capital = _num(d, "capital")

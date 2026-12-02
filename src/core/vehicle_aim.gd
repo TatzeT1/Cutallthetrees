@@ -5,12 +5,14 @@ extends RefCounted
 ## und „in Reichweite“. Gemessen wird ab dem Fahrzeug, nicht ab der Kamera (die steht hinter
 ## dem Fahrzeug).
 ##
-## - Abwurf/Laser (`drop`, `laser`): Marke am Treffpunkt des Fadenkreuzes, Kreis des
+## - Abwurf (`drop`): Marke am Treffpunkt des Fadenkreuzes, Kreis des
 ##   Suchbereichs [constant AREA_SEARCH] (aus großer Höhe mindestens
 ##   [constant VIEW_SIZE] des Kamera-Abstands, damit man sie sieht).
 ## - Fällkopf (`grapple`): Marke am anvisierten Baum bzw. Boden, in Reichweite bis
 ##   [code]tool_reach[/code] ab dem Fahrzeug.
 ## - Hängesäge (`hanging_saw`): Kreis [constant SAW_CIRCLE] unter dem Hubschrauber, in
+##   Reichweite bis [code]tool_reach[/code] über Grund.
+## - Lasthaken (`hook`): Kreis [constant HOOK_CIRCLE] unter dem Lasten-Hubschrauber, in
 ##   Reichweite bis [code]tool_reach[/code] über Grund.
 ## - Räumschild (`blade`): Streifen [constant BLADE_AHEAD] vor dem Fahrzeug, arbeitet allein.
 
@@ -20,6 +22,8 @@ enum Shape { NONE, RING, BLADE }
 const AREA_SEARCH: float = 16.0
 ## Hängesäge: Kreis unter dem Hubschrauber (m).
 const SAW_CIRCLE: float = 15.0
+## Lasthaken: Kreis unter dem Lasten-Hubschrauber (m).
+const HOOK_CIRCLE: float = 30.0
 ## Schild des Bulldozers: Mitte und Halbbreite vor dem Fahrzeug (m).
 const BLADE_AHEAD: float = 3.4
 const BLADE_HALF_WIDTH: float = 2.0
@@ -63,7 +67,7 @@ static func marker(
 ) -> Marker:
 	var m: Marker = Marker.new()
 	match tool:
-		"drop", "laser":
+		"drop":
 			if is_nan(hit.x):
 				return m
 			m.shape = Shape.RING
@@ -79,10 +83,10 @@ static func marker(
 			m.center = hit
 			m.radius = GRAPPLE_RADIUS
 			m.in_range = in_reach(tool, reach, vehicle, agl, hit)
-		"hanging_saw":
+		"hanging_saw", "hook":
 			m.shape = Shape.RING
 			m.center = Vector3(vehicle.x, ground_y, vehicle.z)
-			m.radius = SAW_CIRCLE
+			m.radius = SAW_CIRCLE if tool == "hanging_saw" else HOOK_CIRCLE
 			m.in_range = agl <= reach
 		"blade":
 			m.shape = Shape.BLADE
@@ -94,7 +98,7 @@ static func marker(
 	return m
 
 
-## Wirkt das Werkzeug am Treffpunkt [param hit]? Abwurf/Laser: Reichweite plus Flughöhe ab
+## Wirkt das Werkzeug am Treffpunkt [param hit]? Abwurf: Reichweite plus Flughöhe ab
 ## dem Fahrzeug; Fällkopf: Reichweite ab dem Fahrzeug (waagerecht und senkrecht).
 static func in_reach(
 	tool: String, reach: float, vehicle: Vector3, agl: float, hit: Vector3
@@ -103,11 +107,11 @@ static func in_reach(
 		return false
 	var d: float = vehicle.distance_to(hit)
 	match tool:
-		"drop", "laser":
+		"drop":
 			return d <= reach + maxf(agl, 0.0)
 		"grapple":
 			return d <= reach
-		"hanging_saw":
+		"hanging_saw", "hook":
 			return agl <= reach
 	return false
 
