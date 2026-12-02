@@ -15,6 +15,8 @@ extends RefCounted
 ## bezahlbar und Amortisationszeit (Kosten / Zuwachs). Charakter-Fertigkeiten, Ausrüstung und
 ## Fahrzeuge kauft er wie Komfort-Käufe (siehe [constant COMFORT_SHARE]).
 
+## Feste Zahl Würfe für „Upgrade ignoriert“ (Stand vor dem Karren-Knoten: 89 Upgrades).
+const UPGRADE_ROLLS: int = 89
 const KIND_PRODUCER: int = 0
 const KIND_UPGRADE: int = 1
 const KIND_TOOL: int = 2
@@ -290,9 +292,14 @@ func run() -> Result:
 		u.tier = i
 		u.producer_id = defs.producers[i].id
 		result.unlocks.append(u)
-	for u: Defs.UpgradeDef in defs.upgrades:
-		if rng.randf() < profile.ignore_upgrade_prob:
-			_ignored[u.id] = true
+	# Feste Zahl Würfe, unabhängig von der Zahl der Upgrades: neue Knoten verschieben sonst den
+	# Zufall aller Profile (Rauschen im Kipppunkt G1 und in G1 bei P10).
+	var rolls: PackedFloat64Array = PackedFloat64Array()
+	for i: int in UPGRADE_ROLLS:
+		rolls.append(rng.randf())
+	for i: int in defs.upgrades.size():
+		if rolls[i % UPGRADE_ROLLS] < profile.ignore_upgrade_prob:
+			_ignored[defs.upgrades[i].id] = true
 	_mods = eco.modifiers(state)
 	if profile.session_s > 0.0:
 		_session_end = profile.session_s
