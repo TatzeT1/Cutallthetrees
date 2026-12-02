@@ -231,12 +231,10 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 			"res://assets/models/buildings/watchtower.glb",
 			"res://assets/models/buildings/garage_hangar.glb",
 			"res://assets/models/build/house/house_wall.glb",
-			# Feierabend-Kit und ungenutzte Teile des Werk-Kits (Etagen Teil 6, Bier später).
-			"res://assets/models/factory/belt_lift.glb",
+			# Feierabend-Kit und ungenutzte Teile des Werk-Kits (Bier und Bandlift sind inzwischen genutzt).
 			"res://assets/models/factory/water_pump.glb",
 			"res://assets/models/power/coal_mine.glb",
 			"res://assets/models/goods/good_coal.glb",
-			"res://assets/models/tools/drinks/beer_bottle_full.glb",
 			"res://assets/models/vehicles/tanker_truck.glb",
 			"res://assets/models/props/corporate/pr_board.glb",
 			"res://assets/models/trees/burnt/log_burnt.glb",
@@ -320,7 +318,6 @@ func test_presets_keep_hero_vehicles_and_character() -> void:
 			"res://assets/models/aircraft_hero/seaplane_hero_far.glb",
 			"res://assets/models/vehicles_hero/forwarder_hero.glb",
 			"res://assets/models/vehicles_hero/logging_truck_hero.glb",
-			"res://assets/models/merchant/merchant.glb",
 		]:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
 
@@ -348,10 +345,10 @@ func test_presets_keep_engine_audio() -> void:
 
 
 ## Playtest-Runde 2, Paket Q (H4): Die Ego-Hand (Feierabend-Set) hält die Ego-Werkzeuge und ist
-## samt Palette in jedem Export; die übrigen Teile des Sets bleiben bis zu ihrem Einbau draußen.
+## samt Palette in jedem Export; ebenso eingebaute Modelle (Laden, Dorf, Fundamente, Konsum).
 func test_presets_keep_ego_hand() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
-	assert_eq(cfg.load(PRESETS), OK)
+## samt Palette in jedem Export; ebenso eingebaute Modelle (Laden, Fundamente, Konsum).
 	var needed: Dictionary[String, bool] = {}
 	_with_dependencies(ToolHand.MODEL, needed)
 	assert_true(needed.has("res://assets/models/tools/hands/hand_right_build_palette.png"))
@@ -361,8 +358,14 @@ func test_presets_keep_ego_hand() -> void:
 		var filters: PackedStringArray = _filters(cfg, section)
 		for path: String in needed:
 			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
-		for unused: String in [
+		# Seit Laden und Konsum (Bier, Zigaretten) eingebaut sind, gehören sie in jeden Export;
+		# ebenso Händler-Laden und Fundamente (Playtest 2026-12-02: Laden fehlte in der exe).
+		for used: String in [
 			"res://assets/models/tools/drinks/beer_bottle_full.glb",
 			"res://assets/models/tools/smoking/cigarette.glb",
+			"res://assets/models/merchant/merchant_shop.glb",
+			"res://assets/models/merchant/merchant.glb",
+			"res://assets/models/build/foundation_support.glb",
+			"res://assets/models/factory/belt_ramp.glb",
 		]:
-			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
+			assert_eq(_excluded(used, filters), "", "%s: %s im Export" % [section, used])
