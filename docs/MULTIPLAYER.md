@@ -120,6 +120,7 @@ Spielrelevanter Zufall (Ereignis-Abstände, Art des Widerstands, künftig Auftr�
 
 - Der Welt-Seed (heute die Konstante `ForestRenderer.LAYOUT_SEED`) wird Teil des Spielstands, sobald die kompakte Welt kommt; der Wert bleibt.
 - Prüfbar: Test „laden, 10 Minuten simulieren“ gegen „10 Minuten simulieren ohne Speichern“ ergibt denselben Hash; Quelltext-Test auf freie Zufallsfunktionen im Core.
+- **Umgesetzt für den Gegenwind (M6 Teil 2):** `IncidentState.rng` (Block `incidents`, Seed und Zustand als Hex-Text); Test „Laden mitten im Ereignis = durchgelaufen“ (`test_incidents.gd`), Personal ändert nie die Würfelfolge.
 - Aufwand jetzt: klein (zwei Felder, als Hex-Text gespeichert, weil JSON keine 64-bit-Ganzzahlen trägt; das Muster `exact_bits` gibt es schon). Umbau später: klein, aber bis dahin sind Fehlerberichte nicht reproduzierbar.
 
 ### R6 – Welt-Änderungen sind Deltas aus dem Core
@@ -154,6 +155,7 @@ Was passiert ist (Wahrzeichen erreicht, Quartal fertig, Widerstand begonnen/been
 
 - Heute ist das mit `AdvanceResult` und den Signalen des `GameManager` zu drei Vierteln so. Es fehlt die einheitliche Form und die Trennung „Ereignis erzeugen“ (nur Host) von „Ereignis anzeigen“ (alle).
 - Prüfbar: Jedes Signal des `GameManager` lässt sich aus genau einem Ereignistyp ableiten; Test spielt eine Ereignisliste in eine Spiegel-Partie ein und erhält dieselben Signale.
+- **Umgesetzt für den Gegenwind (M6 Teil 2):** Ereignistyp `incident` (start, end, clear, burn) → Signal `incident_changed`, Ticker-Meldung über `push_for_event`; `incident_clear` ist ein Befehl (R2) mit Formprüfung und Wiederholungstest.
 - Aufwand jetzt: klein (eine Klasse, vorhandene Felder umhängen). Umbau später: mittel; jede neue Meldung, die direkt in UI-Code entsteht (Beispiel heute: Ticker-Meldung in `fleet_control.gd`), muss gesucht werden.
 
 ### R10 – Spielstand-Schema mit Spieler-IDs; Schnappschuss = Spielstand

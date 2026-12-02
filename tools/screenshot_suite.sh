@@ -332,6 +332,13 @@ SUITE_STAGES=(
   # M5.13 Punkt 4: das Werk nachts (Leuchtpunkte, Lichter, Fenster) und im Regen (nasse Bänder).
   "nacht_werk|--felled=1.2e10 --bought=p1:3 --werk=f3saw --sky=nacht"
   "regen_werk|--felled=1.2e10 --bought=p1:3 --werk=f3saw --sky=abend,regen"
+  # M6 Teil 2 (Gegenwind, --hand=gegenwind:<art>, ScreenshotGegenwind): Protest vor der Annahme,
+  # Baum auf dem Band, Affen am Lager, Waldbrand zwischen Poltern, Stromausfall nach Blitzschlag.
+  "gegenwind_protest|--felled=1.2e10 --bought=p1:3 --hand=gegenwind:protest"
+  "gegenwind_baum_auf_band|--felled=1.2e10 --bought=p1:3 --hand=gegenwind:baum"
+  "gegenwind_affen_lager|--felled=1.2e10 --bought=p1:3 --hand=gegenwind:affen"
+  "gegenwind_waldbrand|--felled=3e5 --bought=p1:40,p2:20,p3:6 --hand=gegenwind:brand"
+  "gegenwind_stromausfall|--felled=1.2e10 --bought=p1:3 --hand=gegenwind:strom --sky=nacht,gewitter"
   # M5.9 Teil 2 (Fabrik F3 in der Welt, Demo-Werk aus tools/data/sim_modules.json): Sägestraße mit
   # Brettern und Spänen auf den Bändern, gemischtes Band, Stau vor der vollen Säge, Lieferwagen
   # an der Station, das Werk aus 150 m und 400 m (Nah/Fern je Bauteil).

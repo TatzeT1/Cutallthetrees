@@ -140,6 +140,7 @@
 		"report/prev_felled": "7044c1fda5e71541",
 		"resistance_left_s": "0000000000000000",
 		"resistance_next_s": "5024fa078cf74740",
+		"sky/wet": "0000000000000000",
 		"total_earned": "9cf5d7add02a6b41"
 	},
 	"factory": {
@@ -4150,6 +4151,28 @@
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
 		"tick": 168586
+	},
+	"sky": {
+		"day": 0,
+		"kind": 0,
+		"left": -1,
+		"mist": true,
+		"next_kind": 0,
+		"prev_kind": 0,
+		"prev_strength": 0,
+		"rng_seed": "5329350100000000",
+		"rng_state": "29ca319db6acbe09",
+		"strength": 0,
+		"strike": {
+			"age": 1000000,
+			"az": 0,
+			"dist": 0,
+			"left": -1,
+			"seq": 0
+		},
+		"time_tick": 4050,
+		"total": 0,
+		"wet": 0.0
 	},
 	"staff": {},
 	"terrain_edits": [],

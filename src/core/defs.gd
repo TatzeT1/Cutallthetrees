@@ -100,6 +100,8 @@ var factory3: DefsFactory3.Factory3Def = DefsFactory3.Factory3Def.new()
 var progress: DefsProgress.ProgressDef = DefsProgress.ProgressDef.new()
 ## Personal und Zuweisung (M6 Teil 3, optional; [DefsStaff]).
 var staff: DefsStaff.StaffDef = DefsStaff.StaffDef.new()
+## Gegenwind: Störungen durch Natur, Tiere und Proteste (M6 Teil 2, optional; [DefsIncidents]).
+var incidents: DefsIncidents.IncidentsDef = DefsIncidents.IncidentsDef.new()
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
@@ -490,6 +492,7 @@ func _parse(data: Dictionary) -> void:
 				"factory3",
 				"hand_logs",
 				"staff",
+				"incidents",
 			]
 		)
 	)
@@ -541,6 +544,8 @@ func _parse(data: Dictionary) -> void:
 	DefsProgress.parse(self, data)
 	if data.has("staff"):
 		DefsStaff.parse(self, _req_dict(data, "staff", ""), staff)
+	if data.has("incidents"):
+		DefsIncidents.parse(self, _req_dict(data, "incidents", ""), incidents)
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
 		var zp: String = "zoom_stages[%d]" % zoom_stages.size()
 		_check_keys(e, ["id", "trees"], zp)
@@ -760,7 +765,7 @@ func _validate() -> void:
 	_in_range(offline.max_seconds, 0.0, 86400.0, "offline.max_seconds")
 	_in_range(offline.efficiency, 0.0, 1.0, "offline.efficiency")
 	_validate_landmarks()
-	_validate_zoom_stages()
+	DefsZoom.validate(self)
 	_validate_reporting()
 	_validate_ticker()
 	_validate_quarterly()
@@ -770,6 +775,7 @@ func _validate() -> void:
 	DefsFactory.validate(self)
 	DefsProgress.validate(self)
 	DefsStaff.validate(self, staff)
+	DefsIncidents.validate(self, incidents)
 
 
 func _validate_tools() -> void:
@@ -962,26 +968,6 @@ func _validate_tier_texts(list: Array[TierTextDef], p: String) -> void:
 			_err(
 				tp + ".tier_max", "muss in [tier_min, %d] liegen (ist %d)" % [max_tier, t.tier_max]
 			)
-
-
-func _validate_zoom_stages() -> void:
-	if zoom_stages.is_empty():
-		_err("zoom_stages", "mindestens eine Stufe nötig")
-		return
-	var ids: Dictionary[String, String] = {}
-	for i: int in zoom_stages.size():
-		var z: ZoomStageDef = zoom_stages[i]
-		var p: String = "zoom_stages[%d]" % i
-		_unique(z.id, p, ids)
-		_positive(z.trees, p + ".trees")
-		if i > 0 and z.trees <= zoom_stages[i - 1].trees:
-			_err(p + ".trees", "Grenzen müssen aufsteigen")
-	var last: float = zoom_stages[zoom_stages.size() - 1].trees
-	if last != target_trees:
-		_err(
-			"zoom_stages[%d].trees" % (zoom_stages.size() - 1),
-			"letzte Grenze muss target_trees sein (%s != %s)" % [last, target_trees]
-		)
 
 
 func _is_spawn_target(id: String) -> bool:

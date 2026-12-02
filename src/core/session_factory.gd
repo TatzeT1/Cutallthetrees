@@ -67,6 +67,7 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 	var earned: float = 0.0
 	var sold: int = 0
 	for _i: int in mini(ticks, MAX_TICKS):
+		out.append_array(Incidents.step(s.defs, s.state))
 		for e: Dictionary in w.sim.tick():
 			var kind: String = e["type"]
 			if kind == "sale":

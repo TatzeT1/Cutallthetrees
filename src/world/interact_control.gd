@@ -33,6 +33,8 @@ var picked: int = 0
 
 var _probe_acc: float = 0.0
 var _holding: bool = false
+## Störung, die beim Halten von E weiter behoben wird (−1 = Polter aufheben).
+var _hold_incident: int = -1
 var _hold_acc: float = 0.0
 ## Ort des letzten Ablegens mit der Taste G (INF = keiner): dort hebt die Automatik nichts auf.
 var _drop_hold: Vector2 = Vector2.INF
@@ -128,6 +130,7 @@ func find_target() -> Interaction.Target:
 		tm.status_key = Interaction.machine_status_key(mach[2] as int)
 		cands.append(tm)
 	_works_target(from, dir, cands)
+	_incident_target(from, dir, cands)
 	return Interaction.nearest(cands)
 
 
@@ -148,6 +151,23 @@ func _works_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target]
 	t.id = str(id)
 	t.name_key = BuildText.part_key(part.type)
 	t.good = FactoryCarry.first_good(w, id)
+	cands.append(t)
+
+
+## Störung (Gegenwind) auf dem Blickstrahl: ID als Ziel, Lage für die Reichweite.
+func _incident_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target]) -> void:
+	if world.incident_view == null:
+		return
+	var hit: Array = world.incident_view.pick(from, dir, Interaction.REACH_INFO)
+	if hit.is_empty():
+		return
+	var n: IncidentState.Incident = GameManager.session.state.incidents.get_incident(hit[0] as int)
+	if n == null:
+		return
+	var t: Interaction.Target = Interaction.Target.of(
+		Interaction.Kind.INCIDENT, hit[1] as float, n.at_m()
+	)
+	t.id = str(n.id)
 	cands.append(t)
 
 
@@ -229,6 +249,7 @@ func press() -> bool:
 			)
 			ok = world.fleet.board(id)
 		Interaction.Action.PICKUP:
+			_hold_incident = -1
 			ok = _pickup(Interaction.command(prompt, target))
 			_holding = ok
 			# Erster Wiederholschritt nach genau HOLD_DELAY_S, danach alle HOLD_PERIOD_S.
@@ -239,6 +260,13 @@ func press() -> bool:
 			probe()
 		Interaction.Action.WORKS_TAKE:
 			ok = GameManager.submit(Interaction.command(prompt, target)).ok
+			probe()
+		Interaction.Action.CLEAR:
+			world.report_body()
+			ok = GameManager.submit(Interaction.command(prompt, target)).ok
+			_holding = ok and prompt.count > 1
+			_hold_incident = int(target.id)
+			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
 			probe()
 		Interaction.Action.GYM_USE:
 			ok = world.gym.start(target.id)
@@ -256,6 +284,7 @@ func press() -> bool:
 ## E losgelassen: Halten endet.
 func release() -> void:
 	_holding = false
+	_hold_incident = -1
 
 
 ## true, solange E gehalten wird und weiter aufhebt.
@@ -285,6 +314,9 @@ func _process_hold(delta: float) -> void:
 func hold_step() -> bool:
 	var s: GameSession = GameManager.session
 	world.report_body()
+	if _hold_incident >= 0:
+		var r: CommandResult = GameManager.submit(GameCommand.incident_clear(_hold_incident))
+		return r.ok or r.reason == Incidents.R_WAIT
 	var me: PlayerState = s.state.player(GameManager.local_player())
 	return _pickup(Interaction.hold_command(s.defs, s.eco, s.state, me))
 

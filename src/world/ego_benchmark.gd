@@ -134,7 +134,7 @@ func _process(_delta: float) -> void:
 		_apply(_run.current())
 	var sc: BenchmarkRun.Scenario = _run.current()
 	if sc.effects:
-		world.demo_felling()
+		DemoFelling.run(world)
 	var t: float = maxf(_run.scenario_time() - _run.warmup_s, 0.0)
 	if sc.speed > 0.0 and world.rig.in_vehicle():
 		# Im Fahrzeug geradeaus nach Osten (+x), feste Bahn.

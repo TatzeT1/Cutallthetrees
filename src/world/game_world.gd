@@ -100,6 +100,7 @@ var effects: FellingEffects = null
 var animals: FleeingAnimals = null
 var shells: SkyShells = null
 var sky_view: SkyView = null
+var incident_view: IncidentView = null
 var extras: MachineExtrasView = null
 var fleet_view: FleetView = null
 var fleet: FleetControl = null
@@ -246,6 +247,9 @@ func _ready() -> void:
 	sky_view = SkyView.new()
 	add_child(sky_view)
 	sky_view.setup(self)
+	incident_view = IncidentView.new()
+	add_child(incident_view)
+	incident_view.setup(self)
 	if GameManager.is_running():
 		_on_session_started(GameManager.session.offline)
 	else:
@@ -737,37 +741,6 @@ func local_forest_share() -> float:
 		var wz: float = pw[1] + o.y
 		hits.append(renderer.is_forest_at(wx, wz) and renderer.terrain.water_depth(wx, wz) <= 0.3)
 	return AudioMix.forest_share_of(hits)
-
-
-## Effekte vorführen, ohne den Spielstand zu ändern (Benchmark): die nächsten stehenden
-## Bäume vor der Kamera kippen, dazu Späne und ein Tier.
-func demo_felling() -> void:
-	var free_slots: int = FellingEffects.MAX_FALLING - effects.falling_count()
-	if free_slots <= 0:
-		return
-	var eye: Vector3 = rig.camera().global_position
-	var fwd: Vector3 = rig.forward()
-	var cands: Array[ForestCells.TreeInfo] = []
-	for t: ForestCells.TreeInfo in renderer.streamer.standing_near(eye, 60.0, 200):
-		var d: Vector3 = renderer.streamer.local_of(t) - eye
-		if Vector3(d.x, 0.0, d.z).normalized().dot(fwd) > 0.7:
-			cands.append(t)
-	cands.shuffle()
-	for i: int in mini(free_slots, cands.size()):
-		var t: ForestCells.TreeInfo = cands[i]
-		var pos: Vector3 = renderer.streamer.local_of(t)
-		var dir: Vector3 = Vector3(pos.x - eye.x, 0.0, pos.z - eye.z).normalized()
-		effects.fall_tree(
-			renderer.streamer.fall_mesh(t, eye),
-			renderer.streamer.leaf_tint(t),
-			pos,
-			renderer.streamer.tree_basis(t),
-			dir.rotated(Vector3.UP, 0.9),
-			ForestCells.TREE_HEIGHT * t.height_scale()
-		)
-		effects.chips(pos + Vector3.UP, eye - pos)
-	if animals.alive_count() < 2:
-		animals.spawn(eye, fwd, renderer.front_radius + 1.2)
 
 
 func _on_fall_impact(pos: Vector3, strength: float) -> void:

@@ -172,6 +172,11 @@ func count() -> int:
 	return n
 
 
+## Verwirft die zwischengespeicherte Baumzahl (nach Eingriffen von außen, z. B. Waldbrand).
+func invalidate_stock() -> void:
+	_stock = -1
+
+
 ## Baumzahl aus dem Zwischenspeicher (zählt nur beim ersten Aufruf nach dem Laden).
 func stock() -> int:
 	if _stock < 0:

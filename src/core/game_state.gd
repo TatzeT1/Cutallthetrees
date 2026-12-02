@@ -128,6 +128,9 @@ var bourse_bets: Array = []
 var progress: ProgressState = ProgressState.new()
 ## Tageszeit und Wetter (M5.13 Punkt 4, [SkyState]): Takt, Episode, Wetter-RNG; Block `sky`.
 var sky: SkyState = SkyState.new()
+## Gegenwind (M6 Teil 2, [IncidentState]): offene Störungen, Würfel-Takt, RNG; Block `incidents`
+## (fehlt, solange nie ein Werk lief: Digest und Spielstandversion bleiben unverändert).
+var incidents: IncidentState = IncidentState.new()
 
 
 ## Neuer Spielstand mit den Startwerten aus den Defs.
@@ -347,6 +350,9 @@ func to_dict() -> Dictionary:
 	}
 	out.merge(progress.to_dict())
 	out["sky"] = sky.to_dict()
+	var inc: Dictionary = incidents.to_dict()
+	if not inc.is_empty():
+		out["incidents"] = inc
 	var maps: Dictionary = _maps_dict()
 	if not maps.is_empty():
 		out["maps"] = maps
@@ -507,6 +513,7 @@ static func from_dict(pre: Dictionary) -> GameState:
 	s._read_sim(d)
 	s.progress = ProgressState.from_dict(d)
 	s.sky = SkyState.from_dict(_dict(d, "sky"))
+	s.incidents = IncidentState.from_dict(d.get("incidents", null))
 	var mp: Variant = d.get("maps", {})
 	if typeof(mp) == TYPE_DICTIONARY:
 		s.maps_raw = (mp as Dictionary).duplicate(true)

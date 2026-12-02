@@ -1496,7 +1496,7 @@ STAFF_TASK_TEND_DESC,Die Erntetrupps pflegen und ernten zuerst in diesem Gebiet.
 STAFF_TASK_DISPATCH_NAME,Tourenplanung,Route planning
 STAFF_TASK_DISPATCH_DESC,"Die Disposition plant die Touren der Lkw dieser Station: kürzere Wartezeit, kürzere Fahrten, gleiche Fahrer.","Dispatch plans the trips of this station's trucks: shorter waits, shorter drives, same drivers."
 STAFF_TASK_MAINTAIN_NAME,Freihaltung,Clearance service
-STAFF_TASK_MAINTAIN_DESC,"Die Instandhaltung hält das Gebiet frei von dem, was die Natur dorthin gelegt hat. Umgestürzte Bäume werden seltener.",Maintenance keeps the area clear of whatever nature has put there. Fallen trees become rarer.
+STAFF_TASK_MAINTAIN_DESC,"Die Instandhaltung hält das Gebiet frei von dem, was die Natur dorthin gelegt hat. Umgestürzte Bäume und Brandherde werden seltener.",Maintenance keeps the area clear of whatever nature has put there. Fallen trees and fires become rarer.
 STAFF_TASK_GUARD_NAME,Objektschutz,Site protection
 STAFF_TASK_GUARD_DESC,Der Werkschutz sichert das Gebiet. Proteste werden seltener; Gespräche finden außer Hörweite statt.,Site security covers the area. Protests become rarer; conversations take place out of earshot.
 STAFF_TASK_HABITAT_NAME,Vergrämung nach Vorschrift,Deterrence by the book
@@ -1559,3 +1559,43 @@ STAFF_KIND_GARDENER,Gärtner,Gardeners
 STAFF_KIND_CRAWLER,Pflanz-Raupen,Planting crawlers
 STAFF_KIND_HARVEST,Erntetrupps,Harvest crews
 STAFF_KIND_CONVOY,Erntekolonnen,Harvest convoys
+INC_TREE_FALL_NAME,Umgestürzter Baum,Fallen tree
+INC_TREE_FALL_PROMPT,Hindernis räumen,Clear the obstruction
+TICKER_INC_TREE_FALL_1,"Ein Baum hat die Betriebsfläche ohne Genehmigung betreten. Das Band steht, die Sachlage wird geprüft.",A tree has entered the operating area without clearance. The belt is stopped; the matter is under review.
+TICKER_INC_TREE_FALL_2,Natürliche Betriebsstörung: Ein Rohstoff hat sich selbstständig angeliefert und liegt quer.,"Natural operational disruption: a raw material has delivered itself, unscheduled, and is lying across the line."
+TICKER_INC_TREE_FALL_3,Hinweis der Werksleitung: Ein Stamm blockiert die Zuführung. Die Natur wurde informiert.,Plant management notice: a trunk is blocking the feed. Nature has been informed.
+TICKER_INC_TREE_FALL_END,Hindernis beseitigt. Der Baum wird nachträglich als Lieferung verbucht.,Obstruction cleared. The tree has been retroactively booked as a delivery.
+INC_MONKEYS_NAME,Affen im Lager,Monkeys in storage
+INC_MONKEYS_PROMPT,Lager sichern,Secure the storage
+TICKER_INC_MONKEYS_1,Schwund im Lager: Eine Gruppe Primaten führt außerplanmäßig eine Inventur durch.,Stock loss in storage: a troop of primates is conducting an unscheduled stocktake.
+TICKER_INC_MONKEYS_2,Lagerbestand um einige Posten reduziert. Ursache: externe Mitarbeit ohne Vertrag.,Inventory reduced by several items. Cause: external staffing without a contract.
+TICKER_INC_MONKEYS_3,"Vorfall im Lager: Die Beteiligten wurden nie eingestellt, sind aber bereits vor Ort.",Storage incident: the parties involved were never hired but are already on site.
+TICKER_INC_MONKEYS_END,Lager wieder unter Kontrolle. Der Schwund wird als Lücke im Wildtier-Management abgeschrieben.,Storage back under control. The shrinkage has been written off as a gap in wildlife management.
+INC_ANIMALS_NAME,Tiere auf der Zufahrt,Animals on the access road
+INC_ANIMALS_PROMPT,Zufahrt freihupen,Honk the road clear
+TICKER_INC_ANIMALS_1,Lieferverzögerung: Auf der Zufahrt gilt vorübergehend Vorfahrt für Anwohner.,Delivery delay: residents currently have right of way on the access road.
+TICKER_INC_ANIMALS_2,Die Abholung verzögert sich. Wildwechsel war im Fahrplan nicht vorgesehen.,Pickup delayed. Wildlife crossings were not provided for in the schedule.
+TICKER_INC_ANIMALS_3,Lkw wartet. Der Querverkehr hat Vorrang und keine Betriebsnummer.,Truck waiting. The crossing traffic has priority and no operating number.
+TICKER_INC_ANIMALS_END,Zufahrt frei. Die Lieferung gilt nach neuer Zählweise als pünktlich.,Access road clear. The delivery counts as on time under the new method.
+INC_PROTEST_NAME,Protest an der Anlage,Protest at the facility
+INC_PROTEST_PROMPT,Gespräch anbieten,Offer a conversation
+TICKER_INC_PROTEST_1,Am Tor findet eine nicht angemeldete Bürgerbeteiligung statt. Die Zufahrt ist vorübergehend blockiert.,An unscheduled public consultation is taking place at the gate. Access is temporarily blocked.
+TICKER_INC_PROTEST_2,"Die Kommunikationsabteilung bedauert, dass Meinungen sichtbar geworden sind.",Corporate communications regrets that opinions have become visible.
+TICKER_INC_PROTEST_3,Am Tor liegt eine Meinungsäußerung vor. Eine Stellungnahme wird vorbereitet.,An expression of opinion is on file at the gate. A statement is being drafted.
+TICKER_INC_PROTEST_END,Lage entspannt. Die Anliegen wurden zur Kenntnis genommen und archiviert.,Situation eased. The concerns have been noted and archived.
+INC_PRESS_NAME,Negativberichterstattung,Negative coverage
+TICKER_INC_PRESS_1,Medienbericht ohne Rücksprache mit dem Konzern. Der Verkaufspreis gibt vorübergehend nach.,Press coverage published without consulting the company. The sales price is temporarily soft.
+TICKER_INC_PRESS_2,"Ein Artikel nennt Zahlen. Die Zahlen werden geprüft, der Artikel nicht.",An article cites figures. The figures are being reviewed; the article is not.
+TICKER_INC_PRESS_3,Negativberichterstattung erkannt. Ein Gegenbericht ist in Auftrag gegeben.,Negative coverage detected. A counter-report has been commissioned.
+TICKER_INC_PRESS_END,Nachrichtenlage beruhigt. Die Geschichte ist nicht mehr aktuell.,The news cycle has moved on. The story is no longer current.
+INC_STORM_NAME,Stromausfall (Gewitter),Power outage (thunderstorm)
+TICKER_INC_STORM_1,"Blitzeinschlag im Netz: Eine Maschinengruppe pausiert planmäßig, obwohl nichts geplant war.","Lightning strike on the grid: a group of machines is pausing as scheduled, although nothing was scheduled."
+TICKER_INC_STORM_2,Das Wetter hat den Strom zurückgefordert. Die Anlage wartet auf Rückgabe.,The weather has reclaimed the electricity. The plant awaits its return.
+TICKER_INC_STORM_3,Stromausfall nach Blitzschlag. Die Rechnung geht an das Wetter.,Power failure after a lightning strike. The invoice has been forwarded to the weather.
+TICKER_INC_STORM_END,Netz wieder stabil. Die Pause wird nicht als Pause gezählt.,Grid stable again. The pause will not be counted as a pause.
+INC_FIRE_NAME,Waldbrand,Wildfire
+INC_FIRE_PROMPT,Brand eindämmen,Contain the fire
+TICKER_INC_FIRE_1,Flächenerwärmung im Bestand: Die Fläche wird vorzeitig energetisch verwertet.,Thermal event in stock: the area is being utilized for energy ahead of schedule.
+TICKER_INC_FIRE_2,Ein Brand verwertet Lagerbestand außerplanmäßig. Die Versicherung wurde freundlich benachrichtigt.,A fire is recovering inventory unplanned. The insurer has been kindly notified.
+TICKER_INC_FIRE_3,Rauchentwicklung im Bestand. Der Wertverlust wird als höhere Gewalt geführt.,Smoke in the stock area. The loss in value is being booked as force majeure.
+TICKER_INC_FIRE_END,Brand beendet. Der Schaden wird in der nächsten Bilanz als Chance ausgewiesen.,Fire over. The damage will be reported as an opportunity in the next statement.

@@ -853,6 +853,7 @@ Mehr Gegenwind, bissiger im Ton (Vision), aber immer **verhinderbar mit Personal
 | Waldbrand (M6) | verbrennt Polter und Plantagen-Lose in einem Gebiet | Brandschutz-Personal (*Vorschlag*) |
 
 - **Zielwerte** (Assert G16, Profil „normal“): ohne vorbeugendes Personal 5–15 % Verlust, mit passendem Personal ≤ 3 %.
+- **Umsetzung (M6 Teil 2, `docs/PLAN.md` Änderungslog 2026-12-02 „Gegenwind“):** `Incidents`, `balance.json` Abschnitt `incidents`; G16 als Ereignis-Lauf am echten Werk (ohne Personal 9,5 %, mit Personal 0,4 %). Brandschutz-Personal ist die Instandhaltung (`maintain` mit Abschlag `fire`), Proteste sind gesichtslos dargestellt.
 - **Ton:** Zielscheibe ist die Konzernsprache („Natürliche Betriebsstörung. Die Natur wurde informiert.“). Tiere und Protestierende sind nie Opfer einer Pointe; keine realen Firmen oder Personen; kein Moral-Text.
 
 ### 18.6 Story und Figuren

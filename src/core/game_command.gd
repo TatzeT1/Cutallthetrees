@@ -94,6 +94,9 @@ const MAP_UNMARK: String = "map_unmark"
 const STAFF_HIRE: String = "staff_hire"
 const STAFF_ASSIGN: String = "staff_assign"
 const STAFF_UNASSIGN: String = "staff_unassign"
+## Gegenwind (M6 Teil 2, [Incidents]): einen Handgriff an der Störung mit der ID `id` tun
+## (Abstand höchstens `reach_m`, 3 m).
+const INCIDENT_CLEAR: String = "incident_clear"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -137,6 +140,7 @@ const TYPES: PackedStringArray = [
 	STAFF_HIRE,
 	STAFF_ASSIGN,
 	STAFF_UNASSIGN,
+	INCIDENT_CLEAR,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -512,6 +516,11 @@ static func staff_unassign(id: int) -> Dictionary:
 	return make(STAFF_UNASSIGN, {"id": id})
 
 
+## Gegenwind: einen Handgriff an Störung [param id] tun.
+static func incident_clear(id: int) -> Dictionary:
+	return make(INCIDENT_CLEAR, {"id": id})
+
+
 ## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).
 static func arg_bool(cmd: Dictionary, key: String) -> bool:
 	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, false)
@@ -602,7 +611,7 @@ static func check(cmd: Variant) -> String:
 			for k: String in ["x", "z"]:
 				if not _is_coord(args.get(k)):
 					return "bad_coord"
-		MAP_UNMARK, STAFF_UNASSIGN:
+		MAP_UNMARK, STAFF_UNASSIGN, INCIDENT_CLEAR:
 			if not _is_count(args.get("id")):
 				return "bad_count"
 		STAFF_HIRE, STAFF_ASSIGN:

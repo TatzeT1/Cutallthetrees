@@ -63,4 +63,3 @@ static func setup_view(world: GameWorld) -> void:
 		world.sky_view.flash_hold = FLASH_AT_S
 		var s: GameState = GameManager.session.state
 		s.sky.strike_az = posmod(roundi(-rad_to_deg(world.rig.yaw)), 360)
-
