@@ -11,7 +11,7 @@ extends SceneTree
 
 const T0: float = 1_795_000_000.0
 const CX: int = 60
-const CZ: int = -20
+const CZ: int = -38
 
 var _fails: int = 0
 
@@ -77,7 +77,8 @@ func _run(defs: Defs) -> void:
 	# Waren holen und beim Händler verkaufen.
 	var store: FactoryMap.Part = w.map.part(line.store)
 	var c: Vector2i = FactoryMap.center_m(defs.factory3.part("storage_s"), store)
-	s.apply(GameCommand.teleport(float(c.x), float(c.y) - 4.0, 0.0))
+	var at: Vector2 = FactoryWorks.to_world(Vector2(c))
+	s.apply(GameCommand.teleport(at.x, at.y + 4.0, 0.0))
 	var take: CommandResult = s.apply(GameCommand.factory_take(line.store, "planks", 3))
 	_check(take.ok, "Bretter nehmen: %s" % take.reason)
 	var shop: Vector2 = defs.hand_logs.trader

@@ -299,6 +299,11 @@ SUITE_STAGES=(
   "werk_lkw_station|--felled=1.2e10 --bought=p1:3 --werk=f3truck"
   "werk_150m|--felled=1.2e10 --bought=p1:3 --werk=f3150"
   "werk_400m|--felled=1.2e10 --bought=p1:3 --werk=f3400"
+  # Neue Modelle (Lager, Verladestation, Hacker, Presse) und die Weltabbildung z = −y (Schrift lesbar).
+  "werk_neue_teile|--felled=1.2e10 --bought=p1:3 --werk=f3parts"
+  "werk_lagerhalle|--felled=1.2e10 --bought=p1:3 --werk=f3hall"
+  "werk_hacker|--felled=1.2e10 --bought=p1:3 --werk=f3chipper"
+  "werk_presse|--felled=1.2e10 --bought=p1:3 --werk=f3press"
   # M5.10 Teil B4 (Gym und Charakter-Pfad): Halle außen, Tür, innen, Schnitt von oben, jedes der
   # sechs Geräte in Benutzung (Kamera camera_use, Satz-Anzeige, XP-Leisten), ohne Abo, Pfad.
   "gym_aussen|--felled=0 --hand=gym:outside"

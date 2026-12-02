@@ -7,6 +7,8 @@ extends RefCounted
 ##   auf gemischtes Band, Lager, Station) mit Dieselaggregat,
 ## - `jam`: Annahme → Säge → Band ins Leere (Stau, Maschine meldet „Ausgang voll“),
 ## - `cells`: sechs Produktionszellen (24 Maschinen) für Ansichten aus 150 m und 400 m,
+## - `parts`: Schaureihe der Teile mit neuen Modellen (Kleines und großes Lager, Verladestation,
+##   Fundament, Hacker, Presse), Betrieb ohne Zulauf,
 ## - `walk` / `max`: Raster aus Produktionszellen (75 / 150 Zellen = 300 / 600 Maschinen).
 ## Alle Karten sind um (ox, oz) Felder verschoben. Mit [member FactoryWorld.demo] läuft die
 ## Simulation in Echtzeit mit.
@@ -42,6 +44,9 @@ static func make(kind: String, p_fd: DefsFactory3.Factory3Def, ox: int, oz: int)
 		"cells":
 			d.map = FactoryMap.new(p_fd)
 			d._grid(6, ox, oz)
+		"parts":
+			d.map = FactoryMap.new(p_fd)
+			d._showcase(ox, oz)
 		"walk":
 			d.map = FactoryMap.new(p_fd)
 			d._grid(75, ox, oz)
@@ -67,7 +72,7 @@ static func make(kind: String, p_fd: DefsFactory3.Factory3Def, ox: int, oz: int)
 	return d
 
 
-## Mittelpunkt und Ausdehnung des Werks in Weltmetern: [x, z, Breite, Tiefe].
+## Mittelpunkt und Ausdehnung des Werks in Weltmetern (z = −y): [x, z, Breite, Tiefe].
 func extent() -> Array[float]:
 	var lo: Vector2 = Vector2(1.0e9, 1.0e9)
 	var hi: Vector2 = Vector2(-1.0e9, -1.0e9)
@@ -75,7 +80,7 @@ func extent() -> Array[float]:
 		var c: Vector2i = FactoryMap.center_m(fd.part(p.type), p)
 		lo = Vector2(minf(lo.x, c.x), minf(lo.y, c.y))
 		hi = Vector2(maxf(hi.x, c.x), maxf(hi.y, c.y))
-	return [(lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, hi.x - lo.x, hi.y - lo.y]
+	return [(lo.x + hi.x) * 0.5, -(lo.y + hi.y) * 0.5, hi.x - lo.x, hi.y - lo.y]
 
 
 ## Ein Takt: Zulauf der Annahmen, dann die Simulation.
@@ -137,6 +142,21 @@ func _jam(ox: int, oz: int) -> void:
 		_put("belt", ox, oz + z)
 	_put("belt", ox + 2, oz + 6, 3)
 	_put("belt", ox + 3, oz + 6, 3)
+
+
+## Schaureihe in einer Zeile: Spalten jeweils ein Teil, davor ein Stück Band.
+func _showcase(ox: int, oz: int) -> void:
+	var x: int = ox
+	for type: String in [
+		"storage_s", "storage_l", "truck_station", "foundation", "chipper", "board_press"
+	]:
+		var recipe: String = ""
+		if type == "chipper":
+			recipe = "chip"
+		elif type == "board_press":
+			recipe = "board"
+		_put(type, x, oz, 0, 1, recipe)
+		x += 6 if type != "storage_l" else 7
 
 
 ## Zellen wie im Benchmark der Item-Simulation (`tools/factory_sim_bench.gd`).

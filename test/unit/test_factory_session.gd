@@ -3,9 +3,9 @@ extends GutTest
 ## an die Annahmen, Waren tragen und verkaufen, Speichern/Laden (W8), Offline (W12).
 
 const T0: float = 1_795_000_000.0
-## Feld im Betriebsgelände (immer Bauland).
+## Feld im Betriebsgelände (immer Bauland; Welt-z = −y, Gelände ab z 46).
 const CX: int = 60
-const CZ: int = -20
+const CZ: int = -38
 
 var defs: Defs
 
@@ -130,7 +130,8 @@ func test_chain_runs_and_player_sells_boards() -> void:
 	# Waren holen (am Lager), beim Händler verkaufen.
 	var store: FactoryMap.Part = w.map.part(ids.store)
 	var c: Vector2i = FactoryMap.center_m(defs.factory3.part("storage_s"), store)
-	assert_true(s.apply(GameCommand.teleport(float(c.x), float(c.y) - 4.0, 0.0)).ok)
+	var at: Vector2 = FactoryWorks.to_world(Vector2(c))
+	assert_true(s.apply(GameCommand.teleport(at.x, at.y + 4.0, 0.0)).ok)
 	var tk: CommandResult = s.apply(GameCommand.factory_take(ids.store, "planks", 5))
 	assert_true(tk.ok, str(tk.reason))
 	assert_eq(tk.data["qty"] as int, 3, "Trage fasst 3")

@@ -27,6 +27,7 @@ extends RefCounted
 
 ## Spielstand vor dem Start: Trage, Upgrades, Pritsche.
 static func prepare_state(spec: String, st: GameState) -> void:
+	ScreenshotFactory.restore()
 	var kind: String = spec.get_slice(":", 0)
 	var n: int = spec.get_slice(":", 1).to_int() if spec.contains(":") else 0
 	var me: PlayerState = st.host()

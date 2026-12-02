@@ -8,10 +8,30 @@ extends RefCounted
 ## - `f3mixed`  gemischtes Band hinter der Zusammenführung,
 ## - `f3jam`    Stau vor der vollen Säge (Annahme → Säge → Band ins Leere),
 ## - `f3truck`  Lieferwagen an der Verladestation,
-## - `f3150`    sechs Produktionszellen aus 150 m, `f3400` aus 400 m.
+## - `f3150`    sechs Produktionszellen aus 150 m, `f3400` aus 400 m,
+## - `f3parts`   Schaureihe der neuen Modelle (Lager klein/groß, Station, Fundament, Hacker,
+##   Presse), `f3hall` Lagerhalle, `f3chipper` Hacker, `f3press` Presse (je aus der Nähe).
 
-const SPECS: PackedStringArray = ["f3saw", "f3mixed", "f3jam", "f3truck", "f3150", "f3400"]
-## Verschiebung der Demo-Karte in Feldern (Betriebsgelände östlich des Basislagers).
+const SPECS: PackedStringArray = [
+	"f3saw",
+	"f3mixed",
+	"f3jam",
+	"f3truck",
+	"f3150",
+	"f3400",
+	"f3parts",
+	"f3hall",
+	"f3chipper",
+	"f3press"
+]
+## Spec → (Demo-Art, Bauteil im Blick).
+const SHOWCASE: Dictionary = {
+	"f3parts": "",
+	"f3hall": "storage_l",
+	"f3chipper": "chipper",
+	"f3press": "board_press",
+}
+## Verschiebung der Demo-Karte in Feldern (Betriebsgelände östlich des Basislagers; Welt-z = −y).
 const OX: int = 50
 const OZ: int = -30
 const WARM_TICKS: int = 600
@@ -26,6 +46,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	var kind: String = "jam" if spec == "f3jam" else "saw"
 	if spec == "f3150" or spec == "f3400":
 		kind = "cells"
+	if SHOWCASE.has(spec):
+		kind = "parts"
 	var demo: FactoryDemo = FactoryDemo.make(kind, fd, OX, OZ)
 	if demo == null:
 		push_error("SCREENSHOT: --werk=%s: Demo-Werk fehlt" % spec)
@@ -39,6 +61,10 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	fw.running = false
 	var ext: Array[float] = demo.extent()
 	var a: Array = _camera(spec, Vector2(ext[0], ext[1]))
+	if spec == "f3truck":
+		a = _truck_camera(demo)
+	if SHOWCASE.has(spec) and SHOWCASE[spec] != "":
+		a = _showcase_camera(demo, SHOWCASE[spec] as String)
 	var from: Vector2 = a[0]
 	var target: Vector2 = a[1]
 	var eye_h: float = a[2]
@@ -63,18 +89,43 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	return true
 
 
+## Kamera seitlich der Verladestation und des Wagens davor (Wagen steht etwa 10 m vor der Front).
+static func _truck_camera(demo: FactoryDemo) -> Array:
+	for p: FactoryMap.Part in demo.map.parts_sorted():
+		if p.type != "truck_station":
+			continue
+		var def: DefsFactory3.PartDef = demo.fd.part(p.type)
+		var at: Vector2 = FactoryWorks.to_world(Vector2(FactoryMap.center_m(def, p)))
+		var fr: Vector2 = FactoryWorks.to_world(Vector2(FactoryMap.rotate(Vector2i(0, 1), p.rot)))
+		var mid: Vector2 = at + fr * 9.0
+		return [mid + fr.orthogonal() * 16.0 + fr * 2.0, mid, 2.4, 1.0]
+	return [Vector2(122.0, -14.0), Vector2(107.0, 4.0), 2.6, 1.0]
+
+
+## Kamera vor dem ersten Teil der Art [param type] (Front −z), schräg von vorn links.
+static func _showcase_camera(demo: FactoryDemo, type: String) -> Array:
+	var at: Vector2 = Vector2.ZERO
+	for p: FactoryMap.Part in demo.map.parts_sorted():
+		if p.type == type:
+			at = FactoryWorks.to_world(Vector2(FactoryMap.center_m(demo.fd.part(type), p)))
+			break
+	return [at + Vector2(-5.0, -9.0), at, 2.4, 1.2]
+
+
 ## Kamera: [von (x, z), Ziel (x, z), Augenhöhe, Anhebung des Ziels].
 static func _camera(spec: String, mid: Vector2) -> Array:
 	match spec:
 		"f3saw":
-			return [mid + Vector2(6.0, 12.0), mid + Vector2(-1.0, 0.0), 2.4, 0.5]
+			return [mid + Vector2(6.0, -12.0), mid + Vector2(-1.0, 0.0), 2.4, 0.5]
 		"f3mixed":
-			return [mid + Vector2(5.0, 1.0), mid + Vector2(-2.0, -3.0), 2.2, 0.3]
+			return [mid + Vector2(5.0, -1.0), mid + Vector2(-2.0, 3.0), 2.2, 0.3]
 		"f3jam":
-			var j: Vector2 = Vector2(float(OX) * 2.0 + 1.0, float(OZ) * 2.0 + 12.0)
-			return [j + Vector2(10.0, 2.0), j, 2.0, 0.6]
+			var j: Vector2 = Vector2(float(OX) * 2.0 + 1.0, -(float(OZ) * 2.0 + 12.0))
+			return [j + Vector2(10.0, -2.0), j, 2.0, 0.6]
 		"f3truck":
-			return [Vector2(122.0, 14.0), Vector2(107.0, -4.0), 2.6, 1.0]
+			return [Vector2(122.0, -14.0), Vector2(107.0, 4.0), 2.6, 1.0]
+		"f3parts":
+			return [mid + Vector2(-6.0, -34.0), mid, 6.0, 1.0]
 		"f3150":
 			return [mid + Vector2(-90.0, 120.0), mid, 10.0, 2.0]
 		_:

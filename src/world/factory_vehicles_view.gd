@@ -10,7 +10,7 @@ extends Node3D
 ##   bevor die Session-Integration Fahrzeuge liefert).
 ## Reine Ansicht: nichts hiervon wirkt auf den Spielstand.
 
-const MODEL: String = "vehicles/pickup"
+const MODEL: String = "vehicles/delivery_van"
 ## Platzhalter: Wartezeit beim Beladen, Länge der Strecke und Tempo.
 const DEMO_LOAD_S: float = 6.0
 const DEMO_ROAD_M: float = 90.0
@@ -30,6 +30,8 @@ var clock: float = 0.0
 
 var _vehicles: Array = []
 var _graph: FactoryLogistics.RoadGraph = null
+## Straßengraph je Station (Weltmeter); fehlt eine Station, gilt [member _graph].
+var _graphs: Dictionary = {}
 var _since: float = 0.0
 var _tick: int = -1
 var _inst: MultiMeshInstance3D = null
@@ -53,9 +55,12 @@ func bind(p_map: FactoryMap, p_sim: FactorySim, p_fd: DefsFactory3.Factory3Def) 
 
 
 ## Echte Fahrzeuge der Logistik; [param graph] liefert die Knotenorte (Weltmeter).
-func set_vehicles(vehicles: Array, graph: FactoryLogistics.RoadGraph) -> void:
+func set_vehicles(
+	vehicles: Array, graph: FactoryLogistics.RoadGraph, graphs: Dictionary = {}
+) -> void:
 	_vehicles = vehicles
 	_graph = graph
+	_graphs = graphs
 	demo = vehicles.is_empty()
 
 
@@ -104,20 +109,25 @@ func demo_pose(id: int, t: float) -> Array:
 			s = DEMO_ROAD_M - (m - drive) * DEMO_SPEED
 			heading = -dir
 	var at: Vector2 = start + dir * s
+	# Kartenrahmen → Welt (z = −y).
+	var wat: Vector2 = FactoryWorks.to_world(at)
 	var gy: float = 0.0
 	if ground.is_valid():
-		gy = ground.call(at.x, at.y)
-	return [Vector3(at.x, gy, at.y), heading]
+		gy = ground.call(wat.x, wat.y)
+	return [Vector3(wat.x, gy, wat.y), FactoryWorks.to_world(heading)]
 
 
 ## Lage eines echten Fahrzeugs: Polylinie des Wegs aus dem Graphen, Fortschritt aus Phase und
 ## Rest-Takten (verfeinert um [param frac] Takte); Vector3.INF ohne Weg.
 func vehicle_pose(v: FactoryLogistics.Vehicle, frac: float) -> Array:
-	if v.route == null or v.route.path == null or _graph == null:
+	if v.route == null or v.route.path == null:
+		return [Vector3.INF, Vector2.ZERO]
+	var g: FactoryLogistics.RoadGraph = _graphs.get(v.route.station_id, _graph)
+	if g == null:
 		return [Vector3.INF, Vector2.ZERO]
 	var pts: PackedVector2Array = PackedVector2Array()
 	for n: int in v.route.path.nodes:
-		pts.append(_graph.position(n))
+		pts.append(g.position(n))
 	if pts.size() < 2:
 		return [Vector3.INF, Vector2.ZERO]
 	var total: float = 0.0

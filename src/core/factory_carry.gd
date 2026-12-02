@@ -87,7 +87,7 @@ static func add(p: PlayerState, good: String, qty: int, v: float) -> void:
 
 static func near(part: FactoryMap.Part, pd: DefsFactory3.PartDef, p: PlayerState) -> bool:
 	var c: Vector2i = FactoryMap.center_m(pd, part)
-	var at: Vector2 = Vector2(float(c.x), float(c.y))
+	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
 	var edge: float = float(maxi(pd.size.x, pd.size.y)) * DefsFactory3.CELL_M * 0.5
 	return at.distance_to(Vector2(p.x, p.z)) <= edge + REACH_M
 

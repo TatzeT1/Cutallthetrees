@@ -109,6 +109,8 @@ var crews: CrewView = null
 var logs: HandLogView = null
 ## Das Werk in der Welt (M5.7 Teil 3).
 var factory: FactoryView = null
+## Werk der Fabrik F3 (nur mit `factory3.active`; sonst zeichnet [member factory]).
+var works_link: FactoryLink = FactoryLink.new()
 ## Interaktion per Blick und Taste, Handholz-Automatik (Playtest-Runde 2, Paket A).
 var interact: InteractControl = null
 ## Training an den Gym-Geräten (M5.10 Teil B4).
@@ -199,6 +201,7 @@ func _ready() -> void:
 	add_child(factory)
 	factory.build(GameManager.defs, origin, renderer.terrain)
 	factory.crews = crews
+	works_link.setup(self, origin, renderer.terrain)
 	interact = InteractControl.new()
 	add_child(interact)
 	interact.setup(self)
@@ -291,6 +294,7 @@ func _sync_now(jump: bool) -> void:
 	report_body()
 	interact.sync_logs(session)
 	factory.sync(session, renderer.pattern, renderer.clear_radius, renderer.conc)
+	works_link.sync(session)
 
 
 ## Meldet den eigenen Körper in Weltkoordinaten an den Core (Befehl `body`, im Fahrzeug mit
@@ -451,6 +455,7 @@ func _shift_all(delta: Vector3) -> void:
 	fleet_view.shift_origin(delta)
 	logs.shift_origin(delta)
 	factory.shift_origin(delta)
+	works_link.shift_origin(delta)
 	interact.handover.shift_origin(delta)
 	_walls_frame = -1
 	_body_frame = -1

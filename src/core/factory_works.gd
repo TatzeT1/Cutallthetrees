@@ -82,9 +82,19 @@ static func ensure(defs: Defs, state: GameState) -> FactoryWorks:
 	return state.works
 
 
+## Weltlage eines Punkts des Kartenrahmens (x, y in m): Welt-x = x, Welt-z = −y. Der Kartenrahmen
+## (Front +Y, Drehung gegen den Uhrzeigersinn in x/y) ist ein Spiegelbild des Weltrahmens; die
+## Abbildung z = −y macht die Modelle (Blender: Front −z) ohne Spiegelung und mit lesbarer
+## Schrift darstellbar. Die Logik im Kern bleibt im Kartenrahmen.
+static func to_world(m: Vector2) -> Vector2:
+	return Vector2(m.x, -m.y)
+
+
 ## Weltlage der Mitte eines Felds in m (Welt-x, Welt-z).
 static func cell_world(cx: int, cz: int) -> Vector2:
-	return Vector2(float(cx) * DefsFactory3.CELL_M + 1.0, float(cz) * DefsFactory3.CELL_M + 1.0)
+	return to_world(
+		Vector2(float(cx) * DefsFactory3.CELL_M + 1.0, float(cz) * DefsFactory3.CELL_M + 1.0)
+	)
 
 
 ## Geld je P₀-Einheit des Etiketts-Wertes: Stufenpreis P₀ der Wirtschaft (nach der Geldskala)

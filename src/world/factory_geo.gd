@@ -4,12 +4,12 @@ extends RefCounted
 ## Drehung der Bauteile aus der [FactoryMap] und die Bandwege (Polylinien) der Segmente der
 ## [FactorySim]. Reine Rechnung ohne Nodes, damit sie sich testen lässt.
 ##
-## Kartenrahmen: Feld (cx, cz) = ⌊x/2⌋, ⌊z/2⌋, Front +Y eines Teils zeigt nach +z, Drehung rot
-## in 90°-Schritten gegen den Uhrzeigersinn ([method FactoryMap.rotate]). Die Modelle des Kits
-## stammen aus Blender (Front +Y wird beim Import −z): Das Modell wird deshalb in x gespiegelt
-## (Mesh-Variante "mirror") und um π − rot · π/2 um die Hochachse gedreht. Linkskurven und
-## Rampen/Lifte abwärts verwenden dasselbe Modell wie die rechte Kurve bzw. die aufwärts: erstere
-## ohne Spiegelung, letztere um 180° gedreht.
+## Kartenrahmen (Kern): Feld (cx, cy), Front +Y eines Teils, Drehung rot in 90°-Schritten gegen
+## den Uhrzeigersinn in x/y ([method FactoryMap.rotate]). Weltabbildung: Welt-x = x, Welt-z = −y
+## ([method FactoryWorks.to_world]); dadurch ist die Front −z wie im Blender-Import und die
+## Modelle brauchen keine Spiegelung (Schrift bleibt lesbar). Gedreht wird um rot · π/2 um die
+## Hochachse. Linkskurven verwenden das gespiegelte Modell der Rechtskurve (Mesh-Variante
+## "mirror"), Rampen/Lifte abwärts das Modell der aufwärts um 180° gedreht.
 
 ## Höhe der Bandoberfläche über der Bauebene (m), Port-Höhe des Kits.
 const BELT_Y: float = 0.8
@@ -17,8 +17,8 @@ const BELT_Y: float = 0.8
 const CELL_M: float = 2.0
 ## Stützpunkte eines Viertelkreises.
 const ARC_STEPS: int = 6
-## Typen, deren Modell nicht gespiegelt wird (Linkskurve nutzt das Modell der Rechtskurve).
-const UNMIRRORED: PackedStringArray = ["belt_curve_l"]
+## Typen, deren Modell gespiegelt wird (Linkskurve nutzt das Modell der Rechtskurve).
+const MIRRORED: PackedStringArray = ["belt_curve_l"]
 ## Typen, deren Modell um 180° gedreht steht (abwärts = aufwärts rückwärts).
 const TURNED: PackedStringArray = ["belt_ramp_down", "belt_lift_down"]
 
@@ -63,13 +63,13 @@ class Path:
 
 ## Drehung um die Hochachse für die Drehung [param rot] (Modell im Kartenrahmen).
 static func yaw_of(type: String, rot: int) -> float:
-	var y: float = PI - float(posmod(rot, 4)) * PI * 0.5
+	var y: float = float(posmod(rot, 4)) * PI * 0.5
 	return y + PI if TURNED.has(type) else y
 
 
 ## true, wenn das Modell des Typs gespiegelt werden muss (Mesh-Variante "mirror").
 static func mirrored(type: String) -> bool:
-	return not UNMIRRORED.has(type)
+	return MIRRORED.has(type)
 
 
 ## Welt-Transformation des Modells von [param p]: Mitte der Grundfläche, Höhe [param base_y].
@@ -78,7 +78,7 @@ static func model_xf(
 ) -> Transform3D:
 	var def: DefsFactory3.PartDef = fd.part(p.type)
 	var c: Vector2i = FactoryMap.center_m(def, p)
-	return Transform3D(Basis(Vector3.UP, yaw_of(p.type, p.rot)), Vector3(c.x, base_y, c.y))
+	return Transform3D(Basis(Vector3.UP, yaw_of(p.type, p.rot)), Vector3(c.x, base_y, -c.y))
 
 
 ## Ort eines Modell-Empties (Godot-Koordinaten des Imports) in der Welt.
@@ -92,7 +92,7 @@ static func port_world(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part, port: S
 	var c: Vector2i = FactoryMap.center_m(def, p)
 	var local: Vector2i = def.ports.get(port, Vector2i.ZERO)
 	var w: Vector2i = FactoryMap.rotate(local, p.rot)
-	return Vector2(c.x + w.x, c.y + w.y)
+	return FactoryWorks.to_world(Vector2(c.x + w.x, c.y + w.y))
 
 
 ## Weg eines Bandteils (Spur [param lane]) als Punkte in Welt-Metern (Höhe über Boden:
@@ -120,16 +120,16 @@ static func belt_points(
 		for k: int in ARC_STEPS + 1:
 			var t: float = float(k) / float(ARC_STEPS)
 			var q: Vector2 = cen + corner + ra * cos(t * PI * 0.5) + rb * sin(t * PI * 0.5)
-			out.append(Vector3(q.x, ya, q.y))
+			out.append(Vector3(q.x, ya, -q.y))
 	elif p.type.begins_with("belt_lift"):
 		# waagerecht zur Mitte, senkrecht nach oben bzw. unten, waagerecht hinaus
-		out.append(Vector3(cen.x + a.x, ya, cen.y + a.y))
-		out.append(Vector3(cen.x, ya, cen.y))
-		out.append(Vector3(cen.x, yb, cen.y))
-		out.append(Vector3(cen.x + b.x, yb, cen.y + b.y))
+		out.append(Vector3(cen.x + a.x, ya, -(cen.y + a.y)))
+		out.append(Vector3(cen.x, ya, -cen.y))
+		out.append(Vector3(cen.x, yb, -cen.y))
+		out.append(Vector3(cen.x + b.x, yb, -(cen.y + b.y)))
 	else:
-		out.append(Vector3(cen.x + a.x, ya, cen.y + a.y))
-		out.append(Vector3(cen.x + b.x, yb, cen.y + b.y))
+		out.append(Vector3(cen.x + a.x, ya, -(cen.y + a.y)))
+		out.append(Vector3(cen.x + b.x, yb, -(cen.y + b.y)))
 	return out
 
 
@@ -154,7 +154,7 @@ static func segment_path(
 		var c: Vector2i = FactoryMap.center_m(def, p)
 		var gy: float = 0.0
 		if ground.is_valid():
-			gy = ground.call(float(c.x), float(c.y))
+			gy = ground.call(float(c.x), -float(c.y))
 		var base_y: float = gy + float(map.base_height_cm(p)) * 0.01
 		var pts: PackedVector3Array = belt_points(
 			fd, p, lanes[k] if k < lanes.size() else 0, base_y

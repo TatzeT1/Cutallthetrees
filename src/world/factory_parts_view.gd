@@ -191,7 +191,7 @@ func _rebuild() -> void:
 		var c: Vector2i = FactoryMap.center_m(def, p)
 		var gy: float = 0.0
 		if ground.is_valid():
-			gy = ground.call(float(c.x), float(c.y))
+			gy = ground.call(float(c.x), -float(c.y))
 		var base_y: float = gy + float(map.base_height_cm(p)) * 0.01
 		if def.kind == DefsFactory3.KIND_FOUNDATION:
 			base_y -= 1.0
@@ -206,7 +206,8 @@ func _rebuild() -> void:
 		if not by_chunk.has(ck):
 			var ch: Chunk = Chunk.new()
 			var span: float = float(fd.chunk_cells) * FactoryGeo.CELL_M
-			ch.lo = Vector2(float(ck.x) * span, float(ck.y) * span)
+			# Weltrahmen: z = −y, der Block liegt gespiegelt.
+			ch.lo = Vector2(float(ck.x) * span, -float(ck.y + 1) * span)
 			ch.hi = ch.lo + Vector2(span, span)
 			by_chunk[ck] = ch
 			_chunks.append(ch)

@@ -51,9 +51,30 @@ func test_models_line_up_with_ports() -> void:
 		"belt_ramp_down",
 		"debarker",
 		"pulp",
+		"storage_s",
+		"storage_l",
+		"truck_station",
+		"foundation",
+		"chipper",
+		"board_press",
 	]:
 		for rot: int in 4:
 			_check_ports(type, rot)
+
+
+func test_world_frame_is_not_mirrored() -> void:
+	# Front +Y des Kartenrahmens liegt im Weltrahmen bei −z (wie die Modellfront im Import):
+	# Drehung 0 hat keine Spiegelung, die Linkskurve ist die einzige gespiegelte Form.
+	var p: FactoryMap.Part = FactoryMap.Part.make("sawmill", 3, 5, 0, 0)
+	var xf: Transform3D = FactoryGeo.model_xf(fd, p, 0.0)
+	assert_gt(xf.basis.determinant(), 0.0, "Drehung ohne Spiegelung")
+	assert_almost_eq((xf.basis * Vector3(0, 0, -1)).z, -1.0, 0.001, "Modellfront nach −z")
+	assert_eq(FactoryGeo.mirrored("sawmill"), false)
+	assert_eq(FactoryGeo.mirrored("belt_curve_l"), true)
+	var out: Vector2 = FactoryGeo.port_world(fd, p, "out_main")
+	var inp: Vector2 = FactoryGeo.port_world(fd, p, "in")
+	assert_lt(out.y, inp.y, "Ausgang liegt vor dem Eingang (−z)")
+	assert_eq(FactoryWorks.cell_world(3, 5), Vector2(7.0, -11.0))
 
 
 # --- Bandwege --------------------------------------------------------------------------------
@@ -112,7 +133,7 @@ func _view(d: FactoryDemo) -> FactoryPartsView:
 func test_multimesh_counts_match_parts() -> void:
 	var d: FactoryDemo = _demo("saw")
 	var v: FactoryPartsView = _view(d)
-	var mid: Vector3 = Vector3(110.0, 1.7, -40.0)
+	var mid: Vector3 = Vector3(110.0, 1.7, 40.0)
 	v.update(0.1, mid)
 	var t: Vector2i = v.tier_counts()
 	assert_eq(t.x + t.y, d.map.count(), "jedes Teil in genau einem MultiMesh")
@@ -156,7 +177,7 @@ func test_near_far_per_part() -> void:
 func test_missing_models_get_placeholders() -> void:
 	var d: FactoryDemo = _demo("saw")
 	var v: FactoryPartsView = _view(d)
-	v.update(0.1, Vector3(110.0, 1.7, -40.0))
+	v.update(0.1, Vector3(110.0, 1.7, 40.0))
 	for p: FactoryMap.Part in d.map.parts_sorted():
 		assert_true(v.xf_of(p.id).origin != Vector3.ZERO, "Teil %s hat Lage" % p.type)
 
@@ -184,7 +205,7 @@ func _items(d: FactoryDemo) -> FactoryItemsView:
 func test_interpolation_is_deterministic_and_continuous() -> void:
 	var d: FactoryDemo = _demo("saw")
 	d.run(300)
-	var eye: Vector3 = Vector3(105.0, 1.7, -40.0)
+	var eye: Vector3 = Vector3(105.0, 1.7, 40.0)
 	var v: FactoryItemsView = _items(d)
 	v.update(0.0, eye)
 	d.tick()
@@ -217,7 +238,7 @@ func test_interpolation_is_deterministic_and_continuous() -> void:
 func test_jam_items_stand_still() -> void:
 	var d: FactoryDemo = _demo("jam")
 	d.run(900)
-	var eye: Vector3 = Vector3(105.0, 1.7, -40.0)
+	var eye: Vector3 = Vector3(105.0, 1.7, 40.0)
 	var v: FactoryItemsView = _items(d)
 	v.update(0.0, eye)
 	d.tick()
@@ -246,7 +267,7 @@ func test_items_lod_caps() -> void:
 	var d: FactoryDemo = _demo("saw")
 	d.run(400)
 	var v: FactoryItemsView = _items(d)
-	v.update(0.1, Vector3(105.0, 1.7, -40.0))
+	v.update(0.1, Vector3(105.0, 1.7, 40.0))
 	var sh: Vector2i = v.shown()
 	assert_lt(sh.x, FactoryItemsView.MAX_FULL + 1)
 	assert_lt(sh.y, FactoryItemsView.MAX_BOX + 1)
@@ -261,11 +282,11 @@ func test_fx_lamps_follow_status() -> void:
 	var d: FactoryDemo = _demo("saw")
 	d.run(400)
 	var parts: FactoryPartsView = _view(d)
-	parts.update(0.1, Vector3(110.0, 1.7, -40.0))
+	parts.update(0.1, Vector3(110.0, 1.7, 40.0))
 	var fx: FactoryFxView = FactoryFxView.new()
 	add_child_autofree(fx)
 	fx.bind(d.map, d.core, fd, parts)
-	fx.update(0.5, Vector3(110.0, 1.7, -40.0))
+	fx.update(0.5, Vector3(110.0, 1.7, 40.0))
 	var saws: int = 0
 	for p: FactoryMap.Part in d.map.parts_sorted():
 		if p.type == "sawmill":

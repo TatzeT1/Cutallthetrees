@@ -36,12 +36,12 @@ static func attach(world: GameWorld, kind: String, walking: bool) -> Vector2:
 	if walking:
 		# Westtor, in Höhe der Säge-Zeile der dritten Zellenreihe.
 		var row: int = 2
-		return Vector2(e[0] - e[2] * 0.5 - 8.0, float(OZ + row * FactoryDemo.CELL_H + 19) * 2.0)
+		return Vector2(e[0] - e[2] * 0.5 - 8.0, -float(OZ + row * FactoryDemo.CELL_H + 19) * 2.0)
 	# Mitten in einer Zelle neben dem Sägewerk: viele Bänder und Teile in Sichtweite.
 	var col: int = 7
 	return Vector2(
 		float(OX + col * FactoryDemo.CELL_W + 3) * 2.0,
-		float(OZ + 5 * FactoryDemo.CELL_H + 19) * 2.0
+		-float(OZ + 5 * FactoryDemo.CELL_H + 19) * 2.0
 	)
 
 

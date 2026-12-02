@@ -119,5 +119,6 @@ static func ignite(s: GameSession, plant: int) -> String:
 	var host: PlayerState = s.state.host()
 	host.logs.append(HandLogs.code(0, false))
 	var c: Vector2i = FactoryMap.center_m(s.defs.factory3.part(part.type), part)
-	s.apply(GameCommand.teleport(float(c.x) - 3.0, float(c.y), 0.0))
+	var at: Vector2 = FactoryWorks.to_world(Vector2(c))
+	s.apply(GameCommand.teleport(at.x - 3.0, at.y, 0.0))
 	return s.apply(GameCommand.factory_insert(plant, 1)).reason

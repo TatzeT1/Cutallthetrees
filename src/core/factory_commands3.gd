@@ -101,7 +101,8 @@ static func insert(
 		return CommandResult.NOT_POSSIBLE
 	var c: Vector2i = FactoryMap.center_m(pd, part)
 	var edge: float = float(maxi(pd.size.x, pd.size.y)) * DefsFactory3.CELL_M * 0.5
-	if Vector2(float(c.x), float(c.y)).distance_to(Vector2(p.x, p.z)) > edge + INSERT_REACH_M:
+	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
+	if at.distance_to(Vector2(p.x, p.z)) > edge + INSERT_REACH_M:
 		return CommandResult.OUT_OF_RANGE
 	if pd.kind == DefsFactory3.KIND_STORAGE or pd.kind == DefsFactory3.KIND_STATION:
 		return _insert_goods(s, w, part.id, p, data)

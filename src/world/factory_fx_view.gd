@@ -160,7 +160,7 @@ func _add_lamp(p: FactoryMap.Part, def: DefsFactory3.PartDef, xf: Transform3D) -
 	var w: Vector2i = FactoryMap.rotate(
 		Vector2i(roundi(local.x * 4.0), roundi(local.y * 4.0)), p.rot
 	)
-	var o: Vector3 = xf.origin + Vector3(float(w.x) * 0.25, 0.0, float(w.y) * 0.25)
+	var o: Vector3 = xf.origin + Vector3(float(w.x) * 0.25, 0.0, -float(w.y) * 0.25)
 	_lamp_ids.append(p.id)
 	_lamp_xf.append(
 		Transform3D(Basis.from_scale(Vector3.ONE * LAMP_SIZE), o + Vector3(0.0, LAMP_Y, 0.0))
@@ -255,7 +255,7 @@ func _write_fills() -> void:
 			var behind: Vector2i = FactoryMap.rotate(Vector2i(0, -1), p.rot)
 			var off: float = float(def.size.y) + 1.0
 			var o: Vector3 = (
-				xf.origin + Vector3(float(behind.x) * off, h * 0.5, float(behind.y) * off)
+				xf.origin + Vector3(float(behind.x) * off, h * 0.5, -float(behind.y) * off)
 			)
 			var sx: float = float(def.size.x) * 2.0 * 0.7
 			var sz: float = 1.6
