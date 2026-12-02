@@ -80,7 +80,7 @@ const SLOTH_SHARE: float = 0.55
 const SLOTH_OFFSET: float = 1.1
 const SLOTH_SCALE: float = 1.4
 const SLOTH_HEIGHT: float = 6.6
-const SLOTH_BRANCH: float = 0.6
+const SLOTH_BRANCH: float = 0.567
 
 
 ## Eine begehbare Fläche: Lage und Drehung wie das Modell (Länge entlang lokal x).

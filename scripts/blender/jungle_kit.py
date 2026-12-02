@@ -2,7 +2,8 @@
 
 Aufruf (Blender 4.2+ / 5.x, nur headless):
     blender -b --factory-startup -P scripts/blender/jungle_kit.py -- assets/models/nature docs/art
-Optionen nach den beiden Pfaden: `noexport`, `nopreview`.
+Optionen nach den beiden Pfaden: `noexport`, `nopreview`, `only=sloth_hanging,strangler_fig` (nur diese
+Modelle neu bauen, Manifest-Eintraege ersetzen; mit beiden: Nahaufnahme `preview_jungle_sloth.png`).
 
 Erzeugt Felsen, Klippen, Felsboegen, Karst-Felsnadeln, ein Wasserfall-Set (Abbruchkante, Fall-Segmente
 mit eigenem Wasserband-Mesh, Gischt-Becken, Nebel-Karten, Stromschnellen, Kiesel, Baumstamm-Bruecke),
@@ -23,7 +24,7 @@ import random
 import sys
 
 import bpy
-from mathutils import Vector, noise
+from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(globals().get('__file__', globals().get('SCRIPT_PATH', '.')))))
 import importlib  # noqa: E402
@@ -44,6 +45,10 @@ PAL = KK.BigPalette('jungle_palette', [
     ('bamboo', 'c8d35a'), ('bamboo_node', '8fa33a'), ('cut_light', 'e8c9a0'), ('mushroom', 'd8783a'),
     ('mushroom_white', 'efe6d2'), ('beak', 'f28c28'), ('eye_blue', '52b8e8'), ('moss_light', '9ccc65'),
     ('fig', 'b8ab98'), ('liana_dark', '3e6b23'), ('weathered', '8a7f73'), ('grey_beak', '4a4a50'),
+    # Faultier (ueberarbeitet) und warme Wuergefeige
+    ('sloth_fur', '937659'), ('sloth_fur_dark', '644d3a'), ('sloth_fur_light', 'b59c7a'), ('sloth_belly', 'dccaa6'),
+    ('sloth_face', 'ead6b2'), ('sloth_mask', '35261b'), ('sloth_nose', '261c16'), ('sloth_claw', '3b3029'),
+    ('sloth_claw_tip', '5c4a3b'), ('sloth_algae', '7f8a55'), ('fig_root', 'c9a47f'), ('fig_host', '8c6f55'),
 ])
 GRID = 16
 Z = Vector((0, 0, 1))
@@ -844,7 +849,7 @@ def strangler_fig():
     mb = K.MB()
     H = 9.0
     K.add_tube(mb, [(0, 0, -0.1), (0, 0, 3), (0.1, 0, 6), (0.15, 0.05, H)], [0.6, 0.52, 0.48, 0.44], 7,
-               lambda k, i: C('weathered') if (k + i) % 2 else C('bark_dark', 2), rng=rng, wobble=0.05,
+               lambda k, i: C('fig_host') if (k + i) % 2 else C('bark_dark', 2), rng=rng, wobble=0.05,
                cap_cell=C('cut_light'))
     for r in range(5):
         a0 = r / 5 * 2 * math.pi
@@ -855,11 +860,11 @@ def strangler_fig():
             a = a0 + turn * t
             rad = 0.58 + 0.05 * math.sin(t * 7) + (0.75 * (t - 0.75) / 0.25 if t > 0.75 else 0)
             p.append((math.cos(a) * rad, math.sin(a) * rad, H - 0.3 - (H + 0.2) * t))
-        K.add_tube(mb, p, [0.09, 0.11, 0.12, 0.13, 0.14, 0.17, 0.2], 3, lambda k, i: C('fig', 3 + (k == 0)))
+        K.add_tube(mb, p, [0.09, 0.11, 0.12, 0.13, 0.14, 0.17, 0.2], 3, lambda k, i: C('fig_root'))
     for zc in (3.2, 6.4):
         p = [(math.cos(a) * 0.62, math.sin(a) * 0.62, zc + 0.3 * math.sin(a * 2)) for a in
              (k / 5 * 2 * math.pi for k in range(6))]
-        K.add_tube(mb, p, [0.08] * 6, 3, lambda k, i: C('fig', 3))
+        K.add_tube(mb, p, [0.08] * 6, 3, lambda k, i: C('fig_root'))
     for k in range(3):
         a = k / 3 * 2 * math.pi + 0.3
         leaf_clump(mb, (math.cos(a) * 0.9, math.sin(a) * 0.9, H + 0.2 + 0.3 * k), (1.1, 1.0, 0.75), rng,
@@ -1286,33 +1291,241 @@ def toucan_branch():
              note='Tukan auf Aststueck (ruhend, ohne Animation). perch = Astmitte.')
 
 
+def _frame(fwd, up):
+    """3x3-Matrix (Spalten = lokales x, y, z): lokales +Y entlang fwd, +Z moeglichst entlang up."""
+    f = Vector(fwd).normalized()
+    u = Vector(up)
+    u = (u - f * u.dot(f)).normalized()
+    r = f.cross(u)
+    return Matrix((r, f, u)).transposed()
+
+
+def _blob(mb, center, radii, M, rng, color_fn, sub=2, jitter=0.0, spike=0.0, smooth=False):
+    """Ellipsoid (Ikosphaere) mit Orientierung M. color_fn(d) bekommt die lokale Richtung der
+    Flaechenmitte auf der Einheitskugel (vor Zottel-Verschiebung), damit Farbzonen sauber bleiben."""
+    vs, fs = K.ico(sub)
+    c = Vector(center)
+    base = len(mb.v)
+    for v in vs:
+        s = 1.0 + (rng.uniform(-jitter, jitter) if jitter else 0.0)
+        if spike:
+            s += spike * rng.random() ** 2
+        mb.vert(c + M @ Vector((v.x * radii[0] * s, v.y * radii[1] * s, v.z * radii[2] * s)))
+    for f in fs:
+        mb.face([base + i for i in f], (0, 0), smooth, inside=c)
+        d = (vs[f[0]] + vs[f[1]] + vs[f[2]]).normalized()
+        mb.f[-1] = (mb.f[-1][0], color_fn(d), smooth)
+
+
+def _on(center, M, radii, d, lift=1.0):
+    """Punkt auf der Oberflaeche eines Ellipsoids (lokale Richtung d)."""
+    d = Vector(d).normalized()
+    return Vector(center) + M @ Vector((d.x * radii[0], d.y * radii[1], d.z * radii[2])) * lift
+
+
+def _sloth_branch(zb):
+    """Organischer Ast: dick am Stamm (lokal -x, steckt im Feigenstamm), verjuengt sich zur Spitze,
+    leicht ansteigend und geschwungen. Liefert (Punkte, Radien, Mitte(x), Radius(x))."""
+    xs = [-0.86, -0.6, -0.33, -0.06, 0.22, 0.48, 0.7, 0.88]
+    rad = [0.17, 0.112, 0.08, 0.068, 0.058, 0.046, 0.034, 0.02]
+
+    def ctr(x):
+        t = (x + 0.86) / 1.74
+        return Vector((x, 0.06 * math.sin(t * math.pi * 1.3), zb - 0.05 + 0.08 * t + 0.1 * t ** 3))
+
+    def r_at(x):
+        for i in range(len(xs) - 1):
+            if x <= xs[i + 1]:
+                t = (x - xs[i]) / (xs[i + 1] - xs[i])
+                return rad[i] + (rad[i + 1] - rad[i]) * t
+        return rad[-1]
+    return [ctr(x) for x in xs], rad, ctr, r_at
+
+
+def _leaf(mb, p0, d, length, width, side):
+    d = Vector(d).normalized()
+    pts = [p0, p0 + d * length * 0.3, p0 + d * length * 0.7, p0 + d * length]
+    K.add_blade(mb, pts, [width * 0.35, width, width * 0.8, 0], side, 0.006,
+                lambda i, top: C('leaf_mid', 4 - i % 2) if top else C('leaf_dark', 2), droop=0.25)
+
+
+def _twig(mb, base, pts_rel, radii, leaves):
+    pts = [base] + [base + Vector(p) for p in pts_rel]
+    K.add_tube(mb, pts, radii, 4, lambda k, i: C('bark_light' if k % 2 else 'bark_dark', 3),
+               cap_cell=C('bark_dark', 2))
+    tip = pts[-1]
+    for d, L, w in leaves:
+        dv = Vector(d)
+        _leaf(mb, tip, dv, L, w, dv.cross(Vector((0, 0, 1))) if abs(dv.z) < 0.9 else Vector((1, 0, 0)))
+
+
+def _claws(mb, ctr, r_at, x, phi0, phi1, tip_lift=0.6):
+    """Drei gebogene Krallen um den Ast (Winkel phi um die Astachse, 0 = vorne/+Y, 90 = oben)."""
+    for k, dx in enumerate((-0.024, 0.0, 0.024)):
+        xx = x + dx
+        c, r = ctr(xx), r_at(xx)
+        pts = []
+        n = 5
+        for i in range(n):
+            t = i / (n - 1)
+            a = math.radians(phi0 + (phi1 - phi0) * t * (0.92 + 0.04 * k))
+            rr = r + 0.013 - 0.006 * t * tip_lift
+            pts.append(c + Vector((0, math.cos(a) * rr, math.sin(a) * rr)))
+        K.add_tube(mb, pts, [0.0125, 0.011, 0.009, 0.006, 0.003], 3,
+                   lambda kk, i: C('sloth_claw_tip') if i < 2 else C('sloth_claw'), cap_cell=C('sloth_claw'),
+                   ref_up=(1, 0, 0))
+
+
+def _limb(mb, rng, shoulder, hand, bend, radii):
+    s, h = Vector(shoulder), Vector(hand)
+    mid = (s + h) / 2 + Vector(bend)
+    pts = [s, s.lerp(mid, 0.55), mid, mid.lerp(h, 0.6), h]
+    cols = ['sloth_fur'] * 5 + ['sloth_fur_light'] * 2 + ['sloth_fur_dark']
+    K.add_tube(mb, pts, radii, 6, lambda k, i: C(rng.choice(cols)), groove=0.16,
+               phase=rng.uniform(0, 1))
+    _blob(mb, h, (0.034, 0.03, 0.03), Matrix.Identity(3), rng, lambda d: C('sloth_fur_dark'), sub=0)
+
+
 def sloth_hanging():
+    """Dreifinger-Faultier (M5.13, ueberarbeitet): haengt halb seitlich unter einem organischen Ast,
+    Bauch zum Betrachter (+Y), Kopf zum Betrachter gedreht. Gesicht hell mit dunkler Augenmaske."""
     rng = random.Random(6301)
     mb = K.MB()
-    zb = 0.55
-    perch_branch(mb, rng, zb, 1.6)
-    body = Vector((0, 0, zb - 0.38))
-    K.add_shape(mb, K.ico(1), body, (0.3, 0.17, 0.16), rng,
-                lambda n: C('fur', 3 + (n.z < -0.3)) if rng.random() < 0.85 else C('moss', 3), smooth=True,
-                rot=0.05)
-    head = Vector((0.33, 0.06, zb - 0.32))
-    K.add_shape(mb, K.ico(1), head, (0.12, 0.12, 0.11), rng,
-                lambda n: C('cream') if n.y > 0.35 else C('fur', 4), smooth=True)
+    zb = 0.6
+    pts, rad, ctr, r_at = _sloth_branch(zb)
+    s0 = len(mb.f)
+    K.add_tube(mb, pts, rad, 7, lambda k, i: C('bark_dark', 3), groove=0.07, rng=rng, wobble=0.06,
+               cap_cell=C('bark_dark', 2), cap_start_cell=C('bark_dark', 1))
+
+    def bark(n, cell):
+        if n.z > 0.6 and rng.random() < 0.4:
+            return C('moss', 3 + (n.z > 0.85)) if rng.random() < 0.75 else C('moss_light')
+        s = 3 + round(n.z * 1.5) + (rng.choice((-1, 1)) if rng.random() < 0.25 else 0)
+        return C('bark_light' if rng.random() < 0.35 else 'bark_dark', s)
+    recolor(mb, s0, bark)
+    # Seitenzweige mit Blaettern und ein Blattbueschel an der Spitze
+    _twig(mb, ctr(0.45) + Vector((0, 0.0, 0.02)), [(0.07, 0.06, 0.1), (0.16, 0.1, 0.18)], [0.026, 0.017, 0.009],
+          [((0.6, 0.6, 0.35), 0.22, 0.06), ((0.1, 0.9, 0.1), 0.2, 0.055), ((0.9, -0.1, 0.2), 0.21, 0.058),
+           ((0.3, 0.2, 0.9), 0.18, 0.05), ((-0.5, 0.4, 0.6), 0.17, 0.05)])
+    _twig(mb, ctr(-0.12) + Vector((0, -0.02, 0.03)), [(0.03, -0.09, 0.09), (0.1, -0.16, 0.14)],
+          [0.024, 0.016, 0.008],
+          [((0.5, -0.7, 0.3), 0.2, 0.055), ((-0.4, -0.8, 0.25), 0.19, 0.05), ((0.2, -0.3, 0.9), 0.17, 0.048),
+           ((0.6, 0.2, 0.6), 0.16, 0.045)])
+    _twig(mb, ctr(0.72) + Vector((0, 0.01, -0.01)), [(0.06, 0.08, -0.05), (0.12, 0.15, -0.06)],
+          [0.016, 0.011, 0.006],
+          [((0.5, 0.8, -0.2), 0.17, 0.05), ((0.9, 0.3, 0.1), 0.16, 0.048), ((0.2, 0.6, 0.7), 0.15, 0.045)])
+    tip = pts[-1]
+    for d in ((1, 0.35, 0.15), (0.8, -0.5, 0.25), (0.7, 0.2, 0.75), (0.9, 0.1, -0.3)):
+        dv = Vector(d)
+        _leaf(mb, tip, dv, 0.19, 0.055, dv.cross(Vector((0, 0, 1))))
+
+    # Koerper: Bauch nach unten (der Spieler steht immer darunter, Blickrichtung je Feige zufaellig)
+    bc = Vector((0.0, 0.04, zb - 0.37))
+    ax = Vector((1, 0, -0.1)).normalized()
+    bel = Vector((0, 0.12, -1.0))
+    bel = (bel - ax * bel.dot(ax)).normalized()
+    Mb = Matrix((ax, bel.cross(ax), bel)).transposed()  # lokal +Z = Bauch, -Z = Ruecken
+    rb = (0.25, 0.145, 0.15)
+
+    def body_col(d):
+        if d.z > 0.3 and abs(d.x) < 0.85:
+            return C('sloth_belly') if d.z > 0.55 or rng.random() < 0.6 else C('sloth_fur_light')
+        r = rng.random()
+        if d.z < -0.45 and r < 0.14:
+            return C('sloth_algae')
+        if r < 0.14:
+            return C('sloth_fur_dark')
+        if r < 0.36:
+            return C('sloth_fur_light')
+        return C('sloth_fur')
+    _blob(mb, bc, rb, Mb, rng, body_col, sub=2, jitter=0.06, spike=0.06)
+    # Zotteln: ein paar Fellbueschel an Ruecken und Flanken
+    for _ in range(7):
+        d = Vector((rng.uniform(-0.8, 0.8), rng.choice((-1, 1)) * rng.uniform(0.6, 1.0), rng.uniform(-0.3, 0.3))).normalized()
+        p = _on(bc, Mb, rb, d, 0.95)
+        n = (Mb @ d).normalized()
+        K.add_tube(mb, [p, p + n * 0.03 + Vector((0, 0, -0.025)), p + n * 0.04 + Vector((0, 0, -0.05))],
+                   [0.03, 0.018, 0.004], 3,
+                   lambda k, i: C(rng.choice(('sloth_fur', 'sloth_fur_dark', 'sloth_fur_light'))))
+
+    # Gliedmassen: lang, greifen von unten an den Ast, Krallen haken oben drueber
+    def hand_pt(x, phi, extra=0.02):
+        c, r = ctr(x), r_at(x)
+        a = math.radians(phi)
+        return c + Vector((0, math.cos(a), math.sin(a))) * (r + extra)
+    limbs = [  # (Schulter, x am Ast, Winkel Hand, Krallen von -> bis, Knick)
+        (bc + Vector((0.15, 0.1, 0.05)), 0.17, -55, -35, 150, (0.04, 0.07, 0.0)),
+        (bc + Vector((0.13, -0.06, 0.07)), 0.27, 235, 215, 35, (0.03, -0.05, 0.0)),
+        (bc + Vector((-0.15, 0.09, 0.04)), -0.2, -55, -35, 150, (-0.03, 0.07, 0.0)),
+        (bc + Vector((-0.15, -0.06, 0.06)), -0.3, 235, 215, 40, (-0.03, -0.05, 0.0)),
+    ]
+    for sh, x, phi_h, p0, p1, bend in limbs:
+        h = hand_pt(x, phi_h)
+        _limb(mb, rng, sh, h, bend, [0.058, 0.05, 0.044, 0.038, 0.032])
+        _claws(mb, ctr, r_at, x, p0, p1)
+
+    # Kopf: Gesicht nach unten (zum Spieler), leicht zur Astspitze; Scheitel zeigt zur Astspitze
+    hc = bc + Vector((0.28, 0.02, -0.07))
+    Mh = _frame((0.62, 0.1, -0.78), (1.0, 0.0, 0.6))
+    rh = (0.122, 0.108, 0.114)
+
+    def head_col(d):
+        if d.y > 0.2 and d.z < 0.62:
+            return C('sloth_face')
+        if d.z > 0.55:
+            return C('sloth_fur_light') if rng.random() < 0.7 else C('sloth_fur')
+        return C('sloth_fur_light') if rng.random() < 0.8 else C('sloth_fur')
+    _blob(mb, hc, rh, Mh, rng, head_col, sub=2, jitter=0.015, smooth=True)
+    # Fellkranz um das Gesicht (struppig)
+    for k in range(9):
+        a = math.radians(-100 + k * 25)
+        d = Vector((math.cos(a) * 0.82, -0.15, math.sin(a) * 0.82 + 0.15))
+        p = _on(hc, Mh, rh, d, 0.97)
+        n = (Mh @ d.normalized()).normalized()
+        K.add_tube(mb, [p, p + n * 0.024, p + n * 0.038 + Vector((0, 0, -0.012))], [0.024, 0.014, 0.003], 3,
+                   lambda kk, i: C('sloth_fur_light' if k % 2 else 'sloth_fur'))
+    # Schnauze (heller Huegel), Nase, Laecheln
+    mz = _on(hc, Mh, rh, (0, 0.92, -0.32), 0.86)
+    _blob(mb, mz, (0.046, 0.03, 0.032), Mh, rng, lambda d: C('sloth_belly'), sub=1, smooth=True)
+    nose = _on(hc, Mh, rh, (0, 0.88, -0.12), 1.08)
+    _blob(mb, nose, (0.024, 0.016, 0.017), Mh, rng, lambda d: C('sloth_nose'), sub=1, smooth=True)
+    smile = []
+    for k in range(5):
+        u = (k - 2) / 2
+        smile.append(mz + Mh @ Vector((u * 0.033, 0.031 - 0.008 * u * u, -0.013 + 0.013 * u * u)))
+    K.add_tube(mb, smile, [0.0055, 0.0065, 0.007, 0.0065, 0.0055], 3, lambda kk, i: C('sloth_nose'),
+               ref_up=tuple(Mh.col[1]))
+    # Augenmaske (Banditenmaske): dunkle Tropfen, die schraeg nach aussen-unten auslaufen
     for sx in (-1, 1):
-        K.add_shape(mb, K.OCTA, head + Vector((sx * 0.045, 0.1, 0.015)), (0.04, 0.02, 0.022), rng,
-                    lambda n: C('fur_dark'), smooth=False, rot=sx * 0.35)
-        K.add_shape(mb, K.OCTA, head + Vector((sx * 0.047, 0.115, 0.017)), (0.011, 0.01, 0.011), rng,
-                    lambda n: C('black'), smooth=False)
-    K.add_shape(mb, K.OCTA, head + Vector((0, 0.12, -0.025)), (0.022, 0.016, 0.016), rng, lambda n: C('black'),
-                smooth=False)
-    for sx, sy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
-        s = Vector((sx * 0.2, sy * 0.08, zb - 0.33))
-        e = Vector((sx * 0.27, sy * 0.03, zb + 0.02))
-        K.add_tube(mb, [s, (s + e) / 2 + Vector((sx * 0.03, sy * 0.03, 0)), e], [0.06, 0.05, 0.035], 4,
-                   lambda k, i: C('fur', 3), cap_cell=C('fur_dark'))
+        dd = Vector((sx * 0.4, 0.86, 0.12)).normalized()
+        pc = _on(hc, Mh, rh, dd, 0.985)
+        nrm = (Mh @ dd).normalized()
+        out = (Mh @ Vector((sx * 1.0, -0.15, -0.35))).normalized()
+        out = (out - nrm * out.dot(nrm)).normalized()
+        Mm = Matrix((out, nrm, out.cross(nrm))).transposed()
+        _blob(mb, pc + out * 0.012, (0.05, 0.016, 0.027), Mm, rng, lambda d: C('sloth_mask'), sub=1,
+              smooth=True)
+        # Maskenstreifen laeuft seitlich am Kopf nach hinten (auch im Profil lesbar)
+        ds = Vector((sx * 0.86, 0.42, 0.05)).normalized()
+        ps = _on(hc, Mh, rh, ds, 0.975)
+        ns = (Mh @ ds).normalized()
+        back = (Mh @ Vector((0, -1.0, 0.1)))
+        back = (back - ns * back.dot(ns)).normalized()
+        _blob(mb, ps, (0.05, 0.014, 0.024), Matrix((back, ns, back.cross(ns))).transposed(), rng,
+              lambda d: C('sloth_mask'), sub=1, smooth=True)
+        eye = pc + nrm * 0.014 - out * 0.004 + Mh @ Vector((0, 0, 0.004))
+        _blob(mb, eye, (0.0125, 0.008, 0.013), Mm, rng, lambda d: C('black'), sub=1, smooth=True)
+        _blob(mb, eye + nrm * 0.008 + Mh @ Vector((-sx * 0.004, 0, 0.005)), (0.0035, 0.002, 0.0035), Mm, rng,
+              lambda d: C('white'), sub=0)
+    # Firmen-Ohrmarke (gelb, Inventarnummer): kleines Etikett am rechten Ohr
+    ear = _on(hc, Mh, rh, (0.93, -0.1, 0.32), 0.98)
+    Mt = K.frame_matrix(ear + Vector((0.006, 0, -0.022)), Mh @ Vector((1, 0, 0)), x_hint=tuple(Mh @ Vector((0, 1, 0))))
+    K.add_box_mat(mb, Mt, (0.034, 0.008, 0.036), lambda n: C('yellow', 3 + (n.z > 0.3)), bevel=0.25)
+
     off = lift_to_ground(mb)
-    finalize('sloth_hanging', 'deco', mb, empties={'branch': (0, 0, zb + off)},
-             note='Faultier haengt entspannt am Aststueck, Gesicht nach +Y (Godot -Z). branch = Astmitte.')
+    finalize('sloth_hanging', 'deco', mb, empties={'branch': (0, 0, zb + off)}, budget=2600,
+             note='Dreifinger-Faultier haengt halb seitlich unter einem organischen Ast (dicke Seite -X steckt im '
+                  'Feigenstamm), Bauch und Gesicht nach +Y (Godot -Z). branch = Astmitte am Ursprung.')
 
 
 # ------------------------------------------------------------------ Main
@@ -1325,7 +1538,9 @@ def clear_scene():
             coll.remove(d)
 
 
-def build_all(out_dir, export=True):
+def build_all(out_dir, export=True, only=None):
+    """only: Liste von Schritt-Namen (z. B. sloth_hanging); dann werden nur diese Modelle gebaut und ihre
+    Eintraege im vorhandenen manifest.json ersetzt (die uebrigen GLBs bleiben unangetastet)."""
     clear_scene()
     steps = [boulders, cliffs, rock_arches, karst_needles, waterfall_edge, waterfall_falls, waterfall_pool,
              mist_cards, rapids_stones, river_pebbles, log_bridge, liana_curtains, strangler_fig, kapok_all,
@@ -1334,8 +1549,20 @@ def build_all(out_dir, export=True):
     os.makedirs(out_dir, exist_ok=True)
     global EXPORT_DIR
     EXPORT_DIR = out_dir if export else None
+    if only:
+        steps = [fn for fn in steps if fn.__name__ in only]
     for fn in steps:
         fn()
+    if only:
+        path = os.path.join(out_dir, 'manifest.json')
+        with open(path, encoding='utf-8') as fh:
+            manifest = json.load(fh)
+        for n in ORDER:
+            manifest['models'][n] = MODELS[n]['entry']
+        with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump(manifest, fh, indent=1, ensure_ascii=False)
+            fh.write('\n')
+        return {'models': {n: MODELS[n]['entry'] for n in ORDER}}
     manifest = {
         'generated_by': 'scripts/blender/jungle_kit.py',
         'license': 'CC0',
@@ -1459,16 +1686,43 @@ def render_preview(out_png, tmp_dir):
     P.stitch_vertical(panels, out_png)
 
 
+def render_sloth_preview(out_png, tmp_dir):
+    """Nahaufnahme Faultier an der Wuergefeige, so montiert wie im Spiel (NatureSpots._sloths, Feige
+    Massstab 1): Feige auf 10,479 m normiert, Faultier x1,4, Ast-Mitte 1,1 m vor der Stammachse auf 6,6 m."""
+    import kahl_preview as P
+    importlib.reload(P)
+    cam = P.setup_scene(1600, 1000)
+    fig = MODELS['strangler_fig']['objs'][0]
+    fs = 10.479 / MODELS['strangler_fig']['entry']['size_xyz'][1]
+    fig.scale = (fs, fs, fs)
+    fig.location = (0, 0, 0)
+    sl = MODELS['sloth_hanging']['objs'][0]
+    zb = MODELS['sloth_hanging']['entry']['empties']['branch'][1]
+    sl.scale = (1.4, 1.4, 1.4)
+    sl.location = (1.1, 0, 6.6 - zb * 1.4)
+    panels = []
+    for i, (yaw, el, w, cz) in enumerate(((150, -20, 2.6, 6.1), (20, -10, 2.4, 6.1), (175, 8, 7.0, 5.8))):
+        pth = os.path.join(tmp_dir, f'_sloth_{i}.png')
+        P.render_panel(cam, (1.0, 0, cz), w, (1600, 1000), pth, elev_deg=el, yaw_deg=yaw)
+        panels.append(pth)
+    P.stitch_vertical(panels, out_png, max_width=1600)
+
+
 if __name__ == '__main__' and '--' in sys.argv:
     _args = sys.argv[sys.argv.index('--') + 1:]
     OUT = os.path.abspath(_args[0])
-    _man = build_all(OUT, export='noexport' not in _args)
+    _only = next((a.split('=', 1)[1].split(',') for a in _args if a.startswith('only=')), None)
+    _man = build_all(OUT, export='noexport' not in _args, only=_only)
     bad = 0
     for _k, _v in _man['models'].items():
         print('REPORT', _k, _v['tris'], '/', _v['budget'], 'OK' if _v['ok'] else 'OVER', _v['size_xyz'])
         bad += 0 if _v['ok'] else 1
     print('MODELS', len(_man['models']), 'OVER_BUDGET', bad)
-    if 'nopreview' not in _args:
+    if _only and 'nopreview' not in _args and {'sloth_hanging', 'strangler_fig'} <= set(_only):
+        _prev = os.path.abspath(_args[1]) if len(_args) > 1 and '=' not in _args[1] else OUT
+        os.makedirs(_prev, exist_ok=True)
+        render_sloth_preview(os.path.join(_prev, 'preview_jungle_sloth.png'), _prev)
+    elif 'nopreview' not in _args:
         _prev = os.path.abspath(_args[1]) if len(_args) > 1 and _args[1] not in ('noexport', 'nopreview') else OUT
         os.makedirs(_prev, exist_ok=True)
         render_preview(os.path.join(_prev, 'preview_jungle.png'), _prev)

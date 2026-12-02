@@ -1509,40 +1509,40 @@
   "sloth_hanging": {
    "file": "sloth_hanging.glb",
    "category": "deco",
-   "tris": 332,
-   "budget": 400,
+   "tris": 2588,
+   "budget": 2600,
    "ok": true,
    "size_xyz": [
-    1.63,
-    0.65,
-    0.37
+    1.96,
+    0.99,
+    0.59
    ],
    "min_xyz": [
-    -0.815,
+    -0.902,
     0.0,
-    -0.196
+    -0.302
    ],
    "max_xyz": [
-    0.811,
-    0.65,
-    0.17
+    1.059,
+    0.987,
+    0.284
    ],
    "origin": "bottom_center",
    "empties": {
     "branch": [
      0,
-     0.54,
+     0.567,
      0
     ]
    },
    "actions": [],
    "meshes": {
     "sloth_hanging": {
-     "tris": 332,
+     "tris": 2588,
      "material": "jungle_palette"
     }
    },
-   "note": "Faultier haengt entspannt am Aststueck, Gesicht nach +Y (Godot -Z). branch = Astmitte."
+   "note": "Dreifinger-Faultier haengt halb seitlich unter einem organischen Ast (dicke Seite -X steckt im Feigenstamm), Bauch und Gesicht nach +Y (Godot -Z). branch = Astmitte am Ursprung."
   }
  }
 }
