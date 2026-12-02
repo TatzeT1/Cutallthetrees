@@ -111,6 +111,9 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.place_stand(2.0, 3.0),
 		GameCommand.continue_endless(),
 		GameCommand.endless_upgrade(),
+		# Große Karte (M6 Teil 4): Markierung setzen und löschen (Konzernzustand).
+		GameCommand.map_mark("cut", 120.5, -40.25),
+		GameCommand.map_unmark(1),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

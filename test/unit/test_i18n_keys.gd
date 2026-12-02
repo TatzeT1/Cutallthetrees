@@ -33,6 +33,12 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	"PART_",
 	"ITEM_",
 	"MACHINE_STATUS_",
+	# Große Karte (M6 Teil 4): Merkmal-Arten, Flächen, Linien und Markierungsarten aus
+	# Code-Tabellen ([MapModel], [MapMarkers]).
+	"MAP_KIND_",
+	"MAP_ZONE_",
+	"MAP_LINE_",
+	"MAP_MARK_",
 ]
 
 
