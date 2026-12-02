@@ -41,7 +41,6 @@ var _revision: int = -1
 var _van_count: int = -1
 var _walls: PackedFloat32Array = PackedFloat32Array()
 var _walls_rev: int = -1
-var _terrain: Terrain = null
 var _flo: FactoryFloors.Result = null
 var _flo_key: String = ""
 var _flo_local: PackedFloat32Array = PackedFloat32Array()
