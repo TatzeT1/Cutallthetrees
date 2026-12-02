@@ -119,6 +119,10 @@ var work: PackedByteArray = []
 var want_out: PackedByteArray = []
 ## Testmodus: alle Knoten in jedem Takt bearbeiten (Gegenprobe zur Schlaf-Heuristik).
 var always_step: bool = false
+## Laufzeit (Gegenwind, [Incidents]): je Knoten-Slot 1 = Teil steht still (umgestürzter Baum,
+## Protest, Stromausfall); steht nicht im Spielstand, [method apply_halts] setzt es neu.
+var halt: PackedByteArray = []
+var halt_any: bool = false
 
 var _events: Array[Dictionary] = []
 var _fuel_kj: PackedInt32Array = []
@@ -364,6 +368,11 @@ func tick() -> Array[Dictionary]:
 	_events = []
 	power.step()
 	for s: int in mach_order:
+		if halt_any and s < halt.size() and halt[s] == 1:
+			if n_kind[s] == K_MACHINE:
+				m_stat[s] = ST_NO_POWER
+			work[s] = 1
+			continue
 		if n_kind[s] == K_MACHINE:
 			if work[s] == 1 or always_step:
 				_step_machine(s)
@@ -371,6 +380,8 @@ func tick() -> Array[Dictionary]:
 			_step_plant(s)
 	for s: int in node_order:
 		if work[s] == 0 and not always_step:
+			continue
+		if halt_any and s < halt.size() and halt[s] == 1:
 			continue
 		var kind: int = n_kind[s]
 		if kind == K_STORE:
@@ -892,4 +903,27 @@ static func from_dict(
 ## Übernimmt Änderungen am Werk: [param p_net] ist das nach `net.update` aktuelle Netz; Teile auf
 ## geänderten Segmenten werden umgesetzt, Zustände unveränderter Knoten bleiben.
 func rebuild(p_net: FactoryNet) -> void:
+	halt_any = false
 	FactorySimBuild.sync(self, p_net, false)
+
+
+## Gegenwind: [param ids] = Teile, die stillstehen; [param net_parts] = Maschinen, deren ganzes
+## Stromnetz ausfällt (alle Maschinen desselben Netzes stehen still). Ersetzt die vorige Maske.
+func apply_halts(ids: PackedInt32Array, net_parts: PackedInt32Array) -> void:
+	halt.resize(n_id.size())
+	halt.fill(0)
+	halt_any = false
+	for id: int in ids:
+		var s: int = slot_of.get(id, -1)
+		if s >= 0:
+			halt[s] = 1
+			halt_any = true
+	for id: int in net_parts:
+		var s: int = slot_of.get(id, -1)
+		if s < 0 or n_kind[s] != K_MACHINE:
+			continue
+		var nt: int = m_net[s]
+		for m: int in mach_order:
+			if n_kind[m] == K_MACHINE and m_net[m] == nt:
+				halt[m] = 1
+				halt_any = true

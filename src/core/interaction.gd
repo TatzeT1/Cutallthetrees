@@ -14,7 +14,18 @@ extends RefCounted
 ## Fuhrpark-Steuerung.
 
 enum Kind {
-	NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING, GYM_DEVICE, SHOP, WORKS_PART
+	NONE,
+	TREE,
+	INSPECTOR,
+	LOG,
+	TRADER,
+	VEHICLE,
+	MACHINE,
+	BUILDING,
+	GYM_DEVICE,
+	SHOP,
+	WORKS_PART,
+	INCIDENT
 }
 enum Action {
 	NONE,
@@ -30,6 +41,7 @@ enum Action {
 	GYM_USE,
 	SHOP_OPEN,
 	WORKS_TAKE,
+	CLEAR,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -275,6 +287,8 @@ static func resolve(
 			return _with(out, Action.INFO, "", "INTERACT_NAME")
 		Kind.WORKS_PART:
 			return _works_part(defs, state, p, t, out)
+		Kind.INCIDENT:
+			return _incident(defs, state, p, t, out)
 		Kind.MACHINE, Kind.BUILDING:
 			if t.name_key == "":
 				return out
@@ -304,6 +318,8 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 			return GameCommand.gym(t.id, true)
 		Action.WORKS_TAKE:
 			return GameCommand.factory_take(int(t.id), t.good, WORKS_TAKE_QTY)
+		Action.CLEAR:
+			return GameCommand.incident_clear(int(t.id))
 	return {}
 
 
@@ -334,6 +350,24 @@ static func _works_part(
 	if pd != null and t.good != "" and FactoryCarry.near(part, pd, p):
 		out.status_key = BuildText.item_key(t.good)
 		return _with(out, Action.WORKS_TAKE, CAP_E, "INTERACT_TAKE")
+	return _with(out, Action.INFO, "", "INTERACT_NAME")
+
+
+## Störung (Gegenwind): in Reichweite „E – Beheben“ (Text je Art), sonst nur der Name.
+static func _incident(
+	defs: Defs, state: GameState, p: PlayerState, t: Target, out: Prompt
+) -> Prompt:
+	var n: IncidentState.Incident = (
+		state.incidents.get_incident(int(t.id)) if t.id.is_valid_int() else null
+	)
+	var kd: DefsIncidents.KindDef = defs.incidents.kind(n.kind) if n != null else null
+	if kd == null:
+		return out
+	out.name_key = kd.name_key
+	var reach: float = defs.incidents.reach_m + float(n.r_cm) * 0.01
+	if kd.is_clearable() and Vector2(p.x, p.z).distance_to(n.at_m()) <= reach - 0.2:
+		out.count = n.hits
+		return _with(out, Action.CLEAR, CAP_E, kd.prompt_key)
 	return _with(out, Action.INFO, "", "INTERACT_NAME")
 
 

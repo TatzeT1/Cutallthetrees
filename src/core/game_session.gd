@@ -388,6 +388,17 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 		GameCommand.MAP_MARK, GameCommand.MAP_UNMARK:
 			r.reason = state.progress.markers.run(type, cmd, p.id, r.data)
 			r.ok = r.reason == ""
+		GameCommand.STAFF_HIRE, GameCommand.STAFF_ASSIGN, GameCommand.STAFF_UNASSIGN:
+			r.reason = StaffCommands.run(defs, state, type, cmd, p.id, r.data)
+			r.ok = r.reason == ""
+		GameCommand.INCIDENT_CLEAR:
+			var out_inc: Array[Array] = []
+			r.reason = Incidents.clear(
+				defs, state, p, GameCommand.arg_int(cmd, "id", -1), r.data, out_inc
+			)
+			r.ok = r.reason == ""
+			for ev: Array in out_inc:
+				_emit(ev[0] as String, ev[1] as Dictionary)
 		GameCommand.PLACE_STAND:
 			var out_stand: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out_stand)

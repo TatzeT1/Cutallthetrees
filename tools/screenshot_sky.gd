@@ -5,8 +5,6 @@ extends RefCounted
 ## - Zeit: `morgen`, `mittag`, `abend`, `nacht` (Sonnenphase 0,30 / 0,50 / 0,735 / 0,00),
 ## - Wetter: `klar`, `regen`, `gewitter` (Blitz steht im Moment des Einschlags, Richtung = Blick),
 ##   `nebel` (klar mit Morgennebel).
-## (Dazu `play_to_end`, ausgelagert aus screenshot.gd wegen der Dateigrenze: Partie mit der echten
-## Simulation zu Ende spielen, `--finish`.)
 ## Ohne `--sky` steht jede Aufnahme auf klarem Mittag ohne Nebel – wie vor M5.13, damit die älteren
 ## Zustände vergleichbar bleiben (ein neues Spiel beginnt sonst am Morgen).
 

@@ -117,6 +117,11 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		# Große Karte (M6 Teil 4): Markierung setzen und löschen (Konzernzustand).
 		GameCommand.map_mark("cut", 120.5, -40.25),
 		GameCommand.map_unmark(1),
+		# Personal (M6 Teil 3): ohne Personal abgelehnt, beidseitig gleich.
+		GameCommand.staff_hire("dispatcher", 1),
+		GameCommand.staff_assign("p1", 1, "clear", {"cx0": 0, "cz0": 0, "cx1": 4, "cz1": 4}),
+		GameCommand.staff_unassign(1),
+		GameCommand.incident_clear(1),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

@@ -65,9 +65,11 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 		return out
 	var fd: DefsFactory3.Factory3Def = s.defs.factory3
 	w.money_mult = FactoryWorks.money_per_unit(s.defs, s.eco.modifiers(s.state).price_mult)
+	w.dispatch_pm = StaffEffects.dispatch_map(s.defs, s.state)
 	var earned: float = 0.0
 	var sold: int = 0
 	for _i: int in mini(ticks, MAX_TICKS):
+		out.append_array(Incidents.step(s.defs, s.state))
 		for e: Dictionary in w.sim.tick():
 			var kind: String = e["type"]
 			if kind == "sale":

@@ -61,8 +61,8 @@ extends Node
 ## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
 ##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
 ## --endless=hud|panel|panel_poor: Endlos-Modus ([ScreenshotEndless]), Panel offen bzw. knapp.
-## --map=big|markers|mini: große Karte bzw. Minimap mit Werk, Plantage, Kollege, Markierungen
-##   ([ScreenshotMap]).
+## --map=big|markers|mini|staff|staffdeploy|staffzone: große Karte bzw. Minimap mit Werk, Plantage,
+##   Kollege, Markierungen und Personal-Einsätzen ([ScreenshotMap]).
 ## --menu: Esc-Menü (pause, M5.6b), Einstellungen bzw. Lizenz-Screen mit diesem Reiter zeigen
 ##   (M5); seit M5.5 Teil 3 auch das Fahrzeug-Rad (wheel) und die Dienstreise (travel); mit
 ##   --scene=res://scenes/app.tscn das Hauptmenü (title, title_new, title_load, title_settings,
@@ -615,7 +615,7 @@ func _state_still_shown(inst: Node) -> bool:
 ## Finale-Karte, Endsequenz und (außerhalb der Endsequenz) der Ticker.
 func _finale_and_end_still_shown(inst: Node) -> bool:
 	var bar: TickerBubble = inst.find_child("NewsTicker", true, false) as TickerBubble
-	var covered: bool = _tree != "" or _overview or _map == "big" or _map == "markers"
+	var covered: bool = _tree != "" or _overview or ScreenshotMap.covers(_map)
 	if _end == "" and not covered and bar != null and bar.visible_keys().is_empty():
 		push_error("SCREENSHOT: News-Ticker ist leer")
 		return false

@@ -7,11 +7,11 @@ extends RefCounted
 ## Seit B2 typisiert: `haul`/`piles` ([LogPiles]), `forest` (Front-Zeitleiste und Hand-Fällungen,
 ## [FrontLog]) und `plantation` ([Plantation]); sie laufen beim Laden durch die typisierten
 ## `from_dict` (damit der Rundlauf den Digest nicht ändert, JSON liest jede Zahl als float).
-## Weiterhin roh und leer: `staff` und `disturbances` (Personal und Gegenwind, M6).
+## Seit M6 Teil 3 typisiert: `staff` ([StaffRoster]). Weiterhin roh und leer: `disturbances`
+## (Gegenwind, M6 Teil 2).
 
 ## Weiterhin reservierte Blöcke (roh, M6) und ihr leerer Anfangswert.
 const RESERVED: Dictionary[String, Variant] = {
-	"staff": {},
 	"disturbances": {},
 }
 ## Grenzen beim Laden (Schutz vor absurden Werten).
@@ -62,6 +62,8 @@ var handover_now: bool = false
 var legacy_now: bool = false
 ## Eigene Markierungen der großen Karte (Block `markers`, [MapMarkers]).
 var markers: MapMarkers = MapMarkers.new()
+## Personal und Zuweisungen (Block `staff`, [StaffRoster]).
+var roster: StaffRoster = StaffRoster.new()
 ## Noch reservierte Blöcke (roh).
 var blocks: Dictionary = {}
 
@@ -116,6 +118,7 @@ func to_dict() -> Dictionary:
 	}
 	for k: String in RESERVED:
 		out[k] = _copy(blocks[k])
+	out["staff"] = roster.to_dict()
 	var mk: Dictionary = markers.to_dict()
 	if not mk.is_empty():
 		out["markers"] = mk
@@ -162,6 +165,7 @@ static func from_dict(d: Dictionary) -> ProgressState:
 	s.front_log = _clean_pairs(fo.get("front_log", []), true, FrontLog.MAX_ENTRIES)
 	s.rot_hand = _clean_pairs(fo.get("rot_hand", []), false, FrontLog.MAX_HAND)
 	s.markers = MapMarkers.from_dict(d.get("markers", null))
+	s.roster = StaffRoster.from_dict(d.get("staff", null))
 	for k: String in RESERVED:
 		var v: Variant = d.get(k, null)
 		if typeof(v) == typeof(RESERVED[k]):

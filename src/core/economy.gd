@@ -178,6 +178,12 @@ func modifiers(state: GameState) -> Modifiers:
 			_apply_effects(m, item.effects)
 	# Endlos-Upgrades (FORTSCHRITT 7.6) steigern den Plantagenwert (Geld und Zielzähler).
 	m.haul.plantation_price_mult *= Endless.yield_mult(defs, state)
+	# Gegenwind (M6 Teil 2): Negativberichterstattung senkt den Preis, solange die Meldung läuft.
+	m.price_mult *= Incidents.price_mult(defs, state)
+	# Personal-Zuweisung (M6 Teil 3): Schwerpunkt der Fäll-Crews am Rodungsrand.
+	if state.progress.roster.count() > 0:
+		var rho: float = concession(state).front_radius(state.felled)
+		StaffEffects.apply_clear(defs, state, rho, m)
 	return m
 
 

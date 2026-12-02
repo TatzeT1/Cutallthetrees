@@ -62,6 +62,9 @@ const UNLOCK: String = "unlock"
 ## Endlos (FORTSCHRITT 7.6): what = "start" (Weiterwirtschaften gewählt), "achievement" (id),
 ## "upgrade" (level).
 const ENDLESS: String = "endless"
+## Gegenwind (M6 Teil 2, [Incidents]): what = "start", "end" (ausgelaufen), "clear" (behoben),
+## "burn" (Brand verbrennt Polter bzw. Plantage); kind, id, x, z (cm), key (Ticker-Meldung).
+const INCIDENT: String = "incident"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -90,6 +93,7 @@ const TYPES: PackedStringArray = [
 	RANK,
 	UNLOCK,
 	ENDLESS,
+	INCIDENT,
 ]
 
 

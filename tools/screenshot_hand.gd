@@ -49,6 +49,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotTrade.prepare_state(spec.substr(6), st)
 		"logs":
 			ScreenshotLogs.prepare_state(spec.substr(5), st)
+		"gegenwind":
+			ScreenshotGegenwind.prepare_state(spec.substr(10), st)
 		"bau":
 			ScreenshotBuild.prepare_state(spec.get_slice(":", 1), st)
 		"carry", "look_trader", "handover", "look_vehicle":
@@ -123,6 +125,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotTrade.setup(spec.substr(6), world)
 		"logs":
 			return ScreenshotLogs.setup(spec.substr(5), world)
+		"gegenwind":
+			return ScreenshotGegenwind.setup(spec.substr(10), world)
 		"look_tree":
 			return _setup_look_tree(world)
 		"look_log":

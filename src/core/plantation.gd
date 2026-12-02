@@ -33,6 +33,10 @@ var soil: Dictionary = {}
 ## in Prozentpunkten je Minute und Faktor auf den Verschleiß.
 var soil_rec: float = 0.0
 var wear_mult: float = 1.0
+## Schwerpunkt-Faktoren des Personals (M6 Teil 3, [StaffEffects]) auf Pflanz- und Erntetempo,
+## ebenfalls vor jeder Rechnung gesetzt und nicht gespeichert.
+var plant_focus: float = 1.0
+var harvest_focus: float = 1.0
 
 # Nicht serialisiert (Rundungsreste und Zeiger des Aggregats; Verlust beim Laden < 1 Baum).
 var _carry_plant: float = 0.0
@@ -166,6 +170,11 @@ func count() -> int:
 	for lot: Array in lots:
 		n += bits_count(str(lot[4]))
 	return n
+
+
+## Verwirft die zwischengespeicherte Baumzahl (nach Eingriffen von außen, z. B. Waldbrand).
+func invalidate_stock() -> void:
+	_stock = -1
 
 
 ## Baumzahl aus dem Zwischenspeicher (zählt nur beim ersten Aufruf nach dem Laden).
@@ -448,7 +457,7 @@ func _harvest(f: DefsProgress.ForestryDef, n: int, tick: int, out: Array) -> flo
 func advance_aggregate(
 	f: DefsProgress.ForestryDef, dt: float, tick: int, cap_trees: int = -1
 ) -> Dictionary:
-	_carry_harvest += harvest_rate(f, staff) * dt
+	_carry_harvest += harvest_rate(f, staff) * harvest_focus * dt
 	var nh: int = floori(_carry_harvest)
 	_carry_harvest -= float(nh)
 	var h_before: int = harvested
@@ -457,7 +466,7 @@ func advance_aggregate(
 		var sink: Array = []
 		share = _harvest(f, nh, tick, sink)
 	var got: int = harvested - h_before
-	_carry_plant += plant_rate(f, staff) * dt
+	_carry_plant += plant_rate(f, staff) * plant_focus * dt
 	var np: int = floori(_carry_plant)
 	_carry_plant -= float(np)
 	if auto:

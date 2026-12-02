@@ -646,11 +646,26 @@ func _advance_events(state: GameState, h: float, mods: Economy.Modifiers = null)
 		if state.resistance_next_s <= 0.0:
 			var kinds: Array[Defs.ResistanceKindDef] = eligible_resistance_kinds(state)
 			if not kinds.is_empty():
-				start_resistance(state, kinds[rng.randi_range(0, kinds.size() - 1)].id)
+				var pick: Defs.ResistanceKindDef = kinds[rng.randi_range(0, kinds.size() - 1)]
+				if _staff_lets_through(state, pick.id):
+					start_resistance(state, pick.id)
 			state.resistance_next_s = rng.randf_range(
 				defs.resistance.interval_min_s, defs.resistance.interval_max_s
 			)
 	ChainPull.cool(defs, state, h)
+
+
+## Personal macht Proteste und Presse an der Front seltener (M6 Teil 2, `incidents.resistance_map`):
+## true, wenn der Widerstand [param kind_id] beginnen darf. Ohne Zuweisung (und für nicht
+## zugeordnete
+## Widerstände) ruft das keinen Zufall ab: der Verlauf bleibt wie vor M6.
+func _staff_lets_through(state: GameState, kind_id: String) -> bool:
+	var cat: String = defs.incidents.resistance_map.get(kind_id, "")
+	if cat == "" or state.progress.roster.count() == 0:
+		return true
+	var host: PlayerState = state.host()
+	var pm: int = StaffEffects.incident_pm(defs, state, cat, Vector2(host.x, host.z))
+	return pm >= 1000 or rng.randf() * 1000.0 < float(pm)
 
 
 func _inspector_unlocked(state: GameState) -> bool:

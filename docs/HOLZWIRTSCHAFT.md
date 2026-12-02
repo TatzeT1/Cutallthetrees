@@ -1028,6 +1028,7 @@ Störungen entstehen nur, **während das Werk läuft** (live), aus einem eigenen
 - **Zielwerte** (Simulator, Profil „normal“): ohne vorbeugendes Personal kosten Störungen ab der Palmöl-Phase 8–15 % des Werks-Durchsatzes, mit passendem Personal ≤ 3 % (Teil-8-Assert). Ton: „Natürliche Betriebsstörung. Die Natur wurde informiert.“ – Tiere sind nie Opfer einer Pointe, die Pointe ist die Konzernsprache.
 - Im Planungsrechner (Simulator) wirken Störungen als **erwarteter Durchsatzabzug** je Linie; in der Item-Simulation als echte Ereignisse (blockiertes Segment = `seg_blocked`-Flag, Lager-Abzug).
 - Koop: Ereignisse kommen aus dem gemeinsamen RNG im Gleichschritt; Beheben ist ein Befehl `incident_clear {id}` (Abstand ≤ 3 m).
+- **Umgesetzt (M6 Teil 2):** Spielstand-Block `incidents` (nicht `maps.<karte>.factory.incident_rng`: er gilt für die ganze Partie, fehlt ohne Werk), Würfeln je 60 s, Ereignis `incident`; Abweichungen und Messwerte im Änderungslog von `docs/PLAN.md`. Der Baum hält das Teil an, dessen Zubringerband er trifft; das Waldrand-Kriterium entfällt (das Werksgelände ist frei von Wald).
 
 ### 17.5 Tag-Nacht, Regen, Licht
 

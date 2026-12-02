@@ -221,6 +221,9 @@ class Vehicle:
 	var rest: int = 0
 	var waited: int = 0
 	var load_acc: int = 0
+	## Laufzeit (nicht gespeichert): Tempo-Zuschlag der Station in Promille (Disponent,
+	## [StaffEffects], M6 Teil 3): kürzere Fahrten und früherer Aufbruch, allein aus Ganzzahlen.
+	var speed_pm: int = 0
 	var goods: PackedInt32Array = []
 	var tags: PackedByteArray = []
 	## Statistik: Fahrten und gelieferte Teile.
@@ -252,13 +255,17 @@ class Vehicle:
 					tags = PackedByteArray()
 					trips += 1
 					phase = DRIVE_BACK
-					rest = route.one_way_ticks(tick_hz)
+					rest = _leg(tick_hz)
 			DRIVE_BACK:
 				rest -= 1
 				if rest <= 0:
 					phase = LOADING
 					waited = 0
 					load_acc = 0
+
+	## Fahrzeit einer Strecke in Takten mit dem Tempo-Zuschlag der Station.
+	func _leg(tick_hz: int) -> int:
+		return maxi(FactoryNodes.idiv(route.one_way_ticks(tick_hz) * 1000, 1000 + speed_pm), 1)
 
 	func _load(sim: Dock, tick_hz: int) -> void:
 		waited += 1
@@ -267,10 +274,12 @@ class Vehicle:
 			if sim.take(route.station_id, 1, goods, tags) > 0:
 				load_acc = 0
 		var full: bool = goods.size() >= VAN_CAPACITY
-		var patient: bool = waited >= WAIT_DEPART_S * tick_hz and not goods.is_empty()
+		var patient: bool = (
+			waited * (1000 + speed_pm) >= WAIT_DEPART_S * tick_hz * 1000 and not goods.is_empty()
+		)
 		if full or patient:
 			phase = DRIVE_OUT
-			rest = route.one_way_ticks(tick_hz)
+			rest = _leg(tick_hz)
 
 
 # --- Weg und Wert ------------------------------------------------------------------------------

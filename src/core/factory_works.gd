@@ -41,6 +41,13 @@ var van_station: PackedInt32Array = []
 ## Änderungen (Darstellung).
 var paid: float = 0.0
 var money_mult: float = 1.0
+## Laufzeit: Tempo-Zuschläge der Stationen in Promille (Disponent, [StaffEffects]).
+var dispatch_pm: Dictionary[int, int] = {}
+## Laufzeit (Gegenwind, [Incidents]): Stationen, deren Lieferwagen warten (Protest, Tiere auf der
+## Zufahrt), und ob die Halte-Maske der Item-Simulation gesetzt ist. Nicht im Spielstand: sie
+## entstehen jeden Takt aus den offenen Störungen neu.
+var held: Dictionary[int, bool] = {}
+var incident_active: bool = false
 var revision: int = 0
 ## Blaupausen-Buch des Konzerns (Block `bp`, nur wenn belegt).
 var book: FactoryBlueprint.Book = FactoryBlueprint.Book.new()
@@ -338,6 +345,9 @@ func step_vans() -> void:
 	dock.fd = fd
 	dock.price_mult = money_mult
 	for v: FactoryLogistics.Vehicle in vans:
+		if v.route != null and held.has(v.route.station_id):
+			continue
+		v.speed_pm = dispatch_pm.get(v.route.station_id, 0) if v.route != null else 0
 		v.step(dock, fd.tick_hz)
 
 

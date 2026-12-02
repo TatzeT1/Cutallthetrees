@@ -142,6 +142,8 @@ func push_for_event(e: Dictionary) -> void:
 		GameEvent.CHARACTER:
 			if GameEvent.text(e, "what") == "exhausted":
 				push(EXHAUSTED_TICKER_KEY)
+		GameEvent.INCIDENT:
+			push(GameEvent.text(e, "key"))
 		GameEvent.FACTORY:
 			var kind: String = GameEvent.text(e, "what")
 			if (

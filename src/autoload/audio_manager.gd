@@ -140,6 +140,7 @@ func _ready() -> void:
 	GameManager.landmark_reached.connect(_on_landmark)
 	GameManager.quarterly_report.connect(_on_report)
 	GameManager.resistance_changed.connect(_on_resistance)
+	GameManager.incident_changed.connect(_on_incident)
 	GameManager.finale_started.connect(play.bind(AudioCues.FINALE_START))
 	GameManager.finale_shutdown.connect(play.bind(AudioCues.FINALE_SHUTDOWN))
 	GameManager.game_finished.connect(_on_game_finished)
@@ -474,6 +475,12 @@ func _on_report(_report: QuarterlyReport) -> void:
 
 func _on_resistance(started: String, _ended: String) -> void:
 	if started != "":
+		play(AudioCues.RESISTANCE)
+
+
+## Gegenwind: eine neue Störung klingt wie ein neuer Widerstand (ein kurzer Warnton).
+func _on_incident(event: Dictionary) -> void:
+	if GameEvent.text(event, "what") == "start":
 		play(AudioCues.RESISTANCE)
 
 
