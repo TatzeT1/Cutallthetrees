@@ -40,7 +40,7 @@ Beim Entwurf wurde nichts im Repo geändert. **Alle Zahlen sind Startwerte** aus
 | Nur Charakter muss gehen | Die Eigenleistung skaliert mit der Konzernstatistik: ein Schlag zählt `h × m × N^0,85` Statistik-Bäume. Profil **„nur Charakter“** (kauft nie eine Fäll-Crew) endet nach 1,5–3 × „normal“ (Assert G3). |
 | Ausdauer, Leveln, Gym, Bier, Rauchen | Drei Werte **Kraft, Ausdauer, Tempo** (Stufe 0–25, mit Fertigkeiten bis 40), Ausdauerpunkte (SP) für Hieb, Sprint, Tragen; XP aus Arbeit und aus sechs Gym-Übungen; Bier, Zigaretten und Flachmann als Boosts mit Nebenwirkungen in Konzernsprache (Abschnitt 3). |
 | Polter und Abholer | Hand- und Crew-Holz liegt nur in **Poltern**; Geld bei Anlieferung. Abholer **Träger 0,8 / Rückezug 10 / Holz-Lkw 32 Stämme/s**; Rückstand über 10 min Produktion holt der Subunternehmer zu 40 % (nie festhängen). Das Werk rechnet mit der **gelieferten** Menge (Abschnitt 6). |
-| Kahlflächen, Verrotten, Pflanzen | `world.rotations = 1`, kein Nachwuchs mehr. Stümpfe: frisch 0–4 min, morsch 4–9, zerfallen 9–12, danach weg. **Plantage** in Losen je Chunk (Reih und Glied, 4-m-Raster), hiebsreif nach 12 min, voll nach 20 min; Plantagenholz zählt **nicht** zu den 390 Mrd. (Abschnitt 7). |
+| Kahlflächen, Verrotten, Pflanzen | `world.rotations = 1`, kein Nachwuchs mehr. Stümpfe: frisch 0–4 min, morsch 4–9, zerfallen 9–12, danach weg. **Plantage** in Losen je Chunk (Reih und Glied, 4-m-Raster), hiebsreif nach 12 min, voll nach 20 min; Plantagenholz zählt seit 2026-12-01 **voll zu den 390 Mrd.** (Abschnitt 7.5). |
 | Händler-Shop | Händlerfigur `merchant` an der Bude `merchant_shop` im Basislager; E öffnet den Shop, E verkauft die Ladung. Sortiment: 13 Werkzeuge, 8 Ausrüstungen, 10 Fahrzeuge, 5 Verbrauchsgüter (Abschnitt 5). |
 | Balanciert, Koop, Migration | Leitprofil **„normal“ ≈ 20 h**, neue Profile „nur Charakter“ und „nur Automatik“, Asserts G1–G15, Spielstand **v7** mit Bestandsschutz (Abschnitte 10, 12). Sechs Teile B1–B6 (Abschnitt 15). |
 | Vision: Prestige, Karten, Personal, Gegenwind | Prestige-Neustart mit dauerhaften Boni, Blaupausen und Kosmetik; mehrere Karten; Personal wird Gebieten und Aufgaben zugewiesen; Proteste, Presse, Tiere und Natur stören, Personal verhindert es (Abschnitt 18). |
@@ -415,7 +415,7 @@ Zwischen zwei Ereignisgrenzen ist R konstant und F = F0 + R·t. Für F > A gilt 
 
 - `world.rotations = 1`; `regrow_delay`, `regrow_growth`, `chop_min_growth` und `plantation_class` entfallen (Validator verlangt 1). `Concession` behält die Umrechnung `C = A · (1 + ln(F/A))` mit `C(Ziel) = P`; neuer Knick **A ≈ 14.935**, N am Ende ≈ 2,6e7. `regrow_keep_trees` (12.000, Betriebsgelände) bleibt als „nicht bepflanzbar“.
 - Hinter der Front liegt **Kahlfläche**: Boden-Shader Erde/Lehm mit Fahrspuren, kein Grün mehr; das Plantagen-Grün kommt nur aus Pflanzungen.
-- **Spielende**, wenn der Urwald gefallen ist (F = 390 Mrd.). Plantagenernte zählt **nie** zu F. Das Schlussbild ist die leere Ebene mit den Plantagen in Reih und Glied (Abspann unverändert, kein Moral-Text).
+- **Spielende**, wenn F = 390 Mrd. erreicht ist. ~~Plantagenernte zählt nie zu F.~~ **Ersetzt durch 7.5 (User 2026-12-01):** F = Urwald + Plantagenernte, danach Abspann und Endlos (7.6). Das Schlussbild ist die leere Ebene mit den Plantagen in Reih und Glied (Abspann unverändert, kein Moral-Text).
 
 ### 7.2 Stümpfe verrotten
 
@@ -451,6 +451,42 @@ Zwischen zwei Ereignisgrenzen ist R konstant und F = F0 + R·t. Für F > A gilt 
 
 - **Setzlingspreis** = 5 % des aktuellen Werts eines vollen Plantagenbaums (Ertrag 20 : 1 nach 20 min).
 - **Gleichgewicht spät** (10 Raupen, 12 Erntetrupps): 24 Bäume/s gepflanzt und geerntet, Bestand ≈ 28.800 Bäume, Erlös ≈ 24 × 0,46 · N · Preis ≈ 11 Ä-Äquivalent/s gegenüber 15–55 Ä/s der Crews → **Plantagenanteil ≈ 15–25 %** (G10). Mitte (20 Gärtner, Handernte): 4/s → 5–12 %.
+
+### 7.5 Plantagen-Kreislauf zählt zum Ziel (User 2026-12-01)
+
+Ersetzt 7.1 „Plantagenernte zählt nie zu F“. Der Zielzähler **F** (390 Mrd.) besteht aus **Urwald plus Plantagenernte**; nach der ersten Rodung ist der Kreislauf (pflanzen, wachsen, ernten) der Weg zum Ziel. Schlussbild bleibt: Plantagen in Reih und Glied, kein nachwachsender Urwald (kein Moral-Text).
+
+**Zähler und Konzession (eine Kurve, kein Knick).** Der Gesamtstand C in Weltbaum-Äquivalenten (Ä) bleibt `C(F) = A · (1 + ln(F / A))` für F > A, sonst `C = F`; N(F) = dF/dC = F / A. Neu: Das Ziel entspricht `world.goal_mult` = **1,15** mal den Weltbäumen des Urwalds (P ≈ 279.986), also `C(Ziel) = 1,15 · P ≈ 321.984`; der Knick wird dafür neu gelöst (**A ≈ 17.996**, vorher 15.521; N am Ziel ≈ 2,17e7, vorher 2,51e7). Die Plantagenernte addiert Ä, nicht Bäume: je geerntetem vollen Baum `world_weight` (**0,3**) mal Zertifizierungsfaktor (`plantation_price_mult`, siehe unten), und F wächst in geschlossener Form `F' = F · exp(ΔÄ / A)` (`Concession.advance_stat`, auch oberhalb des Ziels, ohne Kappung). Damit zählt ein Plantagenbaum wie ein Weltbaum: Grundwert 1 Baum (mal Gewicht), Zertifizierungs-Upgrades lassen ihn statistisch mehr zählen (User a). Der **Urwald-Rang** ist getrennt: `C_u = clamp(C(F) − C_p, 0, P)` mit `C_p` = Summe der Plantagen-Ä (`progress.plant_world`, `Concession.offset`). Ernten ändern C_u nicht (F und C_p wachsen gemeinsam), die Front bleibt stehen; Darstellung, Abholwege, Hand-Muster, Front-Zeitleiste und Feldbüro lesen nur C_u. Beweise im Test: `test_concession_goal.gd` (Umkehrbarkeit `raw_world`/`raw_stat`, `advance_stat`, Offset, N bleibt endlich und wächst über das Ziel).
+
+**Der Urwald ist endlich.** Die Crews (und der Handschlag) fällen nur bis `C_u = P`, also bis `F_u = raw_stat(P + C_p)`; ohne jede Plantage wäre das bei **F ≈ 3,8e10 (9,7 % des Ziels)**. Danach laufen nur noch Plantage und Abholer (`Simulation._advance` / `_idle_advance`); Belegschafts-Crews bleiben im Urwald (j). Die Differenz `(goal_mult − 1) · P ≈ 42.000 Ä` muss die Plantage liefern: **Nachpflanzen wird nötig, wenn der Urwald knapp wird (ab etwa P5–P6, Assert G17), am Ende ist die Plantage der Hauptweg** (b). Hand: Beim Rest des Urwalds gekappt, danach kein Treffer mehr (`Economy.click_many`). **Das Nanobot-Finale endet mit dem Urwald** (`Simulation.urwald_exhausted`: kein Übertakten mehr, Finale-Karte weg, offline läuft die Wirtschaft wieder); ein Ticker-Hinweis („Der Urwaldbestand ist bilanziell abgeschlossen. Weiterer Zuwachs entsteht in der Plantage.“, einmal) weist auf die Plantage hin. Der Forst-Einstieg „Forstabteilung einrichten“ ist damit Pflicht für das Ziel (Simulator: nie ignoriert).
+
+**Wachstum (c).** Hiebsreif 12 min (50 %), voll 20 min wie 7.3; Wuchszeiten mal Produkt der Knoten `plant_growth_mult`: Turbo-Setzling ×0,8 ×0,8, **Dünger** ×0,85 ×0,85 (halbiert zugleich den Bodenverschleiß je Stufe ×0,6), **Gentechnik** ×0,7 ×0,6 ×0,5 → Produkt 0,097, hiebsreif nach **≈ 70 s (~1 min)**. Neue Forst-Knoten (`balance.json`, Pfad Forst): `fertilizer_1/2` (8e6, 2e10 $), `soil_remediation_1/2` (5e9, 6e11 $), `gene_growth_1/2/3` (1e12, 3e13, 3e14 $), `cert_plantation_3/4` (3e12, 5e13 $).
+
+**Zertifizierungsfaktor.** `cert_plantation_1…4` = ×1,2 ×1,2 ×1,5 ×1,5 = **×3,24**; er multipliziert Wert **und** Ä-Beitrag eines Plantagenbaums; Endlos-Upgrades (7.6) multiplizieren weiter.
+
+**Bodenermüdung (e), je Plantagen-Chunk/Los.** Jedes Los trägt die Bodenqualität q (Promille, 1000 = unberührt) seines Chunks beim Pflanzen; das Alter des Loses zählt mit q (`Alter = Zeit · q`), q = 0,5 heißt doppelt so lange bis hiebsreif. Jede Ernte senkt den Chunk: eine volle Ladung (225 Bäume) kostet `wear_per_cycle` = **12 %**, Untergrenze `soil_floor` = **0,4**. Dünger multipliziert den Verschleiß mit ×0,6 (je Stufe), **Bodensanierung** hebt q um **+3 bzw. +6 Prozentpunkte je Minute** (Effekte `soil_wear_mult`, `soil_recovery`, `HaulMods`). Gleichgewicht (für den Simulator, `Plantation.steady_ripe_s`): `q* = clamp(T_reif · Sanierung / (6000 · Verschleiß), 0,4, 1)`. Spielstand: `plantation.lots[i][5]` (q) und `plantation.soil` (`"cx,cz" → [q, takt]`); die Plantage des Simulators und der Offline-Rechnung pflanzt auf dem **ältesten Boden zuerst neu**, damit sich die Ermüdung auswirkt.
+**Pflanzfläche.** Die Plantage wächst mit der Kahlfläche: höchstens `slots_per_world_tree` (**0,1**) Plätze je Ä gerodeten Urwalds (C_u), bei C_u = 2e5 also 20.000 Bäume. Ertrag im Beharrungszustand = `min(Pflanzrate, Ernterate, Plätze / Reifezeit)`: Wuchs- und Boden-Upgrades zahlen sich also genau dort aus, wo die Fläche bindet (G17).
+
+**Ernte-Stufen (j).** Erntetrupp (1,2/s, max. 12, 3e6 $), dann **Harvester-Kolonne `convoy`** (neu: **6/s** je Kolonne, max. 10, 2e9 $ · 1,3^n, braucht einen Erntetrupp), dann Vollautomatik (`plantation_cycle`, pflanzt nach, was geerntet wird). Pflanzen: von Hand, Gärtner, Pflanz-Raupen (d).
+
+**HUD-Zeile (k).** „Plantage: 12,4k Bäume · reif in 3 min 20 s · Boden 74 %“ (`PlantationHud.line`, ein Chip unter dem Trage-Chip, Neuberechnung 1 × je Sekunde); bei erntereifem Bestand „erntereif“, ohne Bestand „noch ohne Bestand“; **Warnung „Ernte übersteigt Nachwuchs“**, wenn die Ernte-Rate der Trupps die Pflanzrate übersteigt und keine Vollautomatik läuft.
+
+**Abspann.** Bei F = 390 Mrd. ist das Spiel wie bisher beendet (`FINISHED`, Endsequenz, Abschlussbericht); neu steht dort der Knopf **„Weiterwirtschaften“** (g, 7.6).
+
+**Spielstand (v7, kein Versionssprung).** `progress.plant_world` (Ä der Plantage), `progress.credits_seen`, `progress.endless`, `progress.endless_level`, `progress.peak_rate`, `progress.endless_since_s`, Lose mit 6. Feld q, `plantation.soil`. `sanitize`/`from_dict` sind tolerant: fehlende oder kaputte Felder fallen auf die Standardwerte zurück (Los ohne q = 1000, Stände vor dieser Änderung laden unverändert, ein beendeter alter Stand zeigt den Abspann und bietet das Weiterwirtschaften an). Test: `test_endless.gd`, `test_plantation_soil.gd`.
+
+**Simulator.** Profile laufen unverändert bis F = Ziel, jetzt über den Plantagen-Kreislauf; die Forst-Regel (`BalanceForestry`) hält bis zum Urwald-Ende den Zielanteil am Einkommen (P1–P4 6 %, P5–P7 5 %, ab P8 18 %) und baut danach ohne Zielanteil aus. Neue Asserts: **G17** (Anteil der Plantagen-Ä am Zuwachs des Ziels je Phase: P5–P6 ≥ 5 %, ab P8 ≥ 25 % und steigend; Urwald vor dem Ende erschöpft, Plantage trägt ≥ 5 % des Ziels), G15 neu (Plantagenernte zählt zu F, Urwald-Rang bleibt, Test `test_plantation_goal.gd`). Zeitziel normal ≈ 20 h (Fenster 15–28 h) bleibt; Ergebnis siehe `docs/BALANCING.md` 2f: normal 15:53 (wie vor der Änderung 15:44; ≈ 20 h verlangt eine Absenkung der Crew-Raten insgesamt, B6), aktiv 12:54, ungeschickt 34:53. „P10 bis Ende“ gilt jetzt bis 90 min (Finale und Plantagen-Endspurt), „nur Charakter“ kauft Forst-Personal.
+
+### 7.6 Endlos nach dem Abspann
+
+- **Abspann automatisch bei F = 390 Mrd.** (g); der Abschlussbericht bietet **„Weiterwirtschaften“** (Befehl `continue_endless`, setzt `progress.endless` und `credits_seen`; danach ist `is_finished()` falsch, `Simulation.goal_cap` = unendlich, `sanitize` kappt F nicht mehr). Nur einmal, nur nach dem Ziel.
+- **Zähler läuft weiter** (f): F wächst über 390 Mrd. hinaus durch die Plantage (der Urwald ist weg); N(F) = F / A bleibt endlich (kein Knick, kein Sprung, `world_felled` bleibt auf P gekappt, `raw_world`/`advance_stat` laufen ohne Kappung).
+- **Titel** (Endlos, nach dem Vielfachen von F / Ziel): 1 Bestandshalter · 2 Doppelter Planerfüller · 5 Zielübererfüller · 20 Kreislaufvorstand · 100 Dauerhafter Quartalssieger · 1000 Jenseits der Bilanz (`endless.titles`, HUD-Chip „Endlos: …“).
+- **Rekorde:** `progress.peak_rate` (höchste Baumrate je Sekunde), Plantagenernte gesamt (`plantation.harvested`), Endlos-Stufe.
+- **Erfolge** (`endless.achievements`, in `landmark_times` mit Präfix `endless_`, Ereignis `ENDLESS`): ×2, ×10, ×100 des Ziels, 5 Endlos-Upgrades, 1 Mio. geerntete Bäume, 1 Mrd. Bäume/s.
+- **Endlos-Upgrades „Wachstumsrunde“** (Befehl `endless_upgrade`): Stufe n kostet `1e15 · 1,8^n` $ und multipliziert den Plantagenwert (Geld und Ä) mit `1,2^n`; unbegrenzt kaufbar, die Kosten wachsen schneller als der Ertrag (Endlos-Kurve, keine Obergrenze).
+- Prestige und neue Gebiete bleiben M7 (User-Entscheidung 2026-12-01 (2)).
+- Offline läuft Endlos wie bisher (Effizienz 50 %, kein Kauf); der Simulator spielt Endlos nicht (Spielende = Abspann), Tests decken sie ab.
 
 ---
 
@@ -502,6 +538,7 @@ Alle Fahrzeuge kommen aus dem Shop; Fahrzeug-Werkzeuge arbeiten ab Kauf mit eige
 | `log_piles.gd` | Rückstand, Hand-Polter, Abholer-Kapazität, Notabholung, geschlossene Form | B2 |
 | `plantation.gd` | Pflanzraster, Lose, Wachstum, Ernte, Gärtner-/Raupen-Raten, Aggregat für Simulator | B2 |
 | `front_log.gd` | Front-Zeitleiste, Stumpf-Alter | B2 |
+| `endless.gd`, `defs_endless.gd`, `plantation_hud.gd` | Endlos (Weiterwirtschaften, Titel, Erfolge, Rekorde, Upgrades), Daten `endless`, HUD-Zeile der Plantage (7.5/7.6) | Kreislauf |
 | geändert | `economy.gd` (Klickformel, Vorgänger-Gates, keine Choices), `concession.gd` (eine Rodung, `logs_per_tree`), `forest_state.gd` (Plantage stehend), `skill_tree.gd`/`skill_tree_layout.gd` (sechs Pfade), `hand_logs.gd` → in `log_piles.gd` aufgegangen, `simulation.gd` (Ereignisgrenzen Rückstand), `player_state.gd`, `game_state.gd` (v7), `crew_plan.gd` (Abholer, Gärtner, Raupen, Erntetrupps) | B1/B2 |
 
 ### 9.2 Befehle (alle über `GameSession.apply`, flache Argumente)
@@ -510,6 +547,8 @@ Alle Fahrzeuge kommen aus dem Shop; Fahrzeug-Werkzeuge arbeiten ab Kauf mit eige
 |---|---|---|
 | `shop_buy` | `item, qty` | Abstand zum Tresen ≤ 2,5 m (Körper oder Fahrzeug), Vorgänger gekauft, Geld, Inventargrenze |
 | `shop_sell` | – | Abstand, Ladung > 0 |
+| `continue_endless` | – | F ≥ Ziel und noch nicht Endlos (7.6) |
+| `endless_upgrade` | – | Endlos, Geld ≥ `1e15 · 1,8^n` |
 | `consume` | `item` | Inventar, Stehen (Zigarette), Regeln 3.6 |
 | `gym` | `device, on` | Gym-Abo, Abstand zum `use_spot` ≤ 1 m, Gerät frei (Koop: ein Spieler je Gerät) |
 | `pile_take` / `pile_put` | `pile` | Abstand ≤ 3 m, Trage frei bzw. Polter < 60 |
@@ -541,13 +580,16 @@ Versionsregel: Fortschritt und Werk heben **gemeinsam** auf v7 (`docs/HOLZWIRTSC
 ```json
 "version": 7,
 "company": {"rank": 4},
-"progress": {"owned": ["gloves", "gym_pass", "shovel"], "skills": {"chop": 2, "breath": 1}},
+"progress": {"owned": ["gloves", "gym_pass", "shovel"], "skills": {"chop": 2, "breath": 1},
+             "plant_world": 5120.5, "credits_seen": false, "endless": false, "endless_level": 0,
+             "peak_rate": 0.0, "endless_since_s": 0.0},   // Plantagen-Kreislauf und Endlos (7.5/7.6)
 "haul": {"crews": {"carrier": 12, "forwarder": 3, "truck": 0}, "backlog_st": 210.5, "backlog_value": 1834.2,
          "delivered_st": 51230.0, "subcontracted_value": 0.0},
 "piles": [[17, 1240, -880, "hand", 23, 412.0, 81230]],
 "forest": {"front_log": [[81000, 41230.5], [81150, 41291.0]], "rot_hand": [[123456789, 80990]]},
-"plantation": {"lots": [[3, -2, 76000, "gardener", "base64…"]], "staff": {"gardener": 8, "crawler": 0, "harvest": 0},
-               "auto": false, "planted": 1840, "harvested": 220, "earned": 9120.0},
+"plantation": {"lots": [[3, -2, 76000, "gardener", "base64…", 1000]], "staff": {"gardener": 8, "crawler": 0, "harvest": 0},
+               "auto": false, "planted": 1840, "harvested": 220, "earned": 9120.0,
+               "soil": {"3,-2": [880.0, 76000]}},   // Lose: 6. Feld = Bodenqualität q (Promille), 7.5
 "players": {"p-host": {"…": "wie v6", "sp": 182000, "xp": [5120.0, 3010.5, 990.0],
             "buffs": [["beer", 82990, 1], ["smoke_lung", 94000, 2]], "inv": {"beer": 3, "cig": 7, "sapling": 40}, "gym": ""}}
 ```
@@ -617,7 +659,7 @@ Leitprofil ist **„normal“** (Vision, `docs/HOLZWIRTSCHAFT.md` 11.3). Bauverh
 | **idle** | 4/s bis zum ersten Tagelöhner, danach nie | kein Gym, keine Boosts | beim Besuch alle 1–2 h, Abholer zuerst | ≤ 2 × normal, nie festhängen |
 | **ungeschickt** | 2/s → 0,5/s | Gym unregelmäßig; trinkt 4 Bier am Stück (Restalkohol, Nachwirkung), raucht | 40 % Spontankäufe, Abholer mit Verzug, kein Personal | **≤ 40 h**, nie festhängen |
 | **werkmuffel** | wie normal | wie normal | wie normal, baut nie | ≥ 3 × normal, also **> 60 h** (W2) |
-| **nur Charakter** | 5/s in der ersten Stunde, danach 4/s (Fahrzeug) | Gym 3 min alle 12 min bis zu den Obergrenzen, alle Fertigkeiten, Boosts wie aktiv | kauft **nie** Belegschaft, Effizienz oder Forst-Crews; Shop, Logistik, Fabrik (Bot-Module wie normal) erlaubt | 1,5–3 × normal |
+| **nur Charakter** | 5/s in der ersten Stunde, danach 4/s (Fahrzeug) | Gym 3 min alle 12 min bis zu den Obergrenzen, alle Fertigkeiten, Boosts wie aktiv | kauft **nie** Belegschaft oder Effizienz; Forst-Personal **ja** (7.5: ohne Plantage endet der Urwald vor dem Ziel); Shop, Logistik, Fabrik (Bot-Module wie normal) erlaubt | 1,5–3 × normal (Ergebnis ×1,44, Zielkonflikt) |
 | **nur Automatik** | 4/s bis zum ersten Tagelöhner, danach nie | kein Gym, keine Boosts, keine Fertigkeiten | ständig anwesend, gierig, alles außer Charakter-Pfad und Verbrauchsgütern | 1,25–2,5 × normal |
 | Varianten | „normal ohne Gym“, „normal ohne Boosts“ (je ein Lauf, für G11/G13) | | | |
 
@@ -641,7 +683,8 @@ Alle Zeitgrenzen sind auf den Durchlauf von ≈ 20 h umgestellt (Stand 2026-12-0
 | G12 | Keine Weichen, keine Pfad-übergreifende Voraussetzung, kein `req_rank`, jeder Knoten über seine Vorgängerkette erreichbar | Daten (Test) | – |
 | G13 | Gym: Lauf ohne Gym / normal | Variante | 1,03–1,15 |
 | G14 | entfällt; ersetzt durch die Werks-Asserts W1–W12 (`docs/HOLZWIRTSCHAFT.md` 11.4); bis M5.9 gelten F1–F10 des umgesetzten Werks | – | – |
-| G15 | Wald: ohne Pflanzen kein Baum hinter der Front (Test); Plantagenernte ändert F nicht (Test); Spielende genau bei F = Ziel; Stumpf-Zustand aus Zeitleiste reproduzierbar (Test) | Test | – |
+| G15 | Wald: ohne Pflanzen kein Baum hinter der Front (Test); **Plantagenernte zählt zu F, der Urwald-Rang bleibt (Test, 7.5)**; Spielende genau bei F = Ziel (Endlos: kein Spielende); Stumpf-Zustand aus Zeitleiste reproduzierbar (Test) | Test | – |
+| G17 (neu, 7.5) | Plantagen-Kreislauf: Anteil der Plantagen-Ä am Zuwachs des Ziels je Phase; Urwald vor dem Ende erschöpft | normal | P5–P6 ≥ 5 %, ab P8 ≥ 25 % und steigend; Plantage trägt am Ende ≥ 5 % des Ziels |
 | G16 (neu) | Gegenwind: Verlust durch Störungen ohne vorbeugendes Personal / mit passendem Personal (18.5) | normal | 5–15 % / ≤ 3 % |
 
 **Bestehende Asserts, angepasst:** erster Baum 40–90 s (bleibt), Bastelschere nach ≤ 2 Bäumen (bleibt), erster Kauf < 3 min (bleibt), Kettensäge ≥ 30 % der Spielzeit (bleibt), in der ersten Stunde nie > 3 min und danach nie > 20 min ohne kaufbares Angebot (Shop zählt mit; Bauaufgaben zählen nach W11), neue Produzentenstufe alle 1–2 h (statt 10–20 min), P10 2–10 %, Finale ≤ 30 min (statt ≤ 10 min), Kapital ≤ 1e15 (bleibt), Start-Rate 60 s nach dem ersten Produzenten **0,02–0,4**, Baumrate je Stufe **×7–9,5**, Einkommen je Stufe ×20–30 (Hand + Crews + Plantage + Werk), Abholservice F9 → „erster Träger ≤ 10 min nach dem ersten Tagelöhner“, `haul_duty` entfällt.
