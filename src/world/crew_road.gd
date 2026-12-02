@@ -1,6 +1,6 @@
 class_name CrewRoad
 extends RefCounted
-## Holz-Lkw (P4) und Kolonnen (P6) der [CrewView] auf der Hauptstraße nächst dem Spieler, und
+## Holz-Lkw (P8) der [CrewView] auf der Hauptstraße nächst dem Spieler, und
 ## die Blockade (ausgelagert in Playtest-Runde 2, A2, Dateigrenze). Die Strecke der Holz-Lkw
 ## führt von der Holzannahme gerade hinaus, dann um Maschinen, Zaun und Gebäude herum zum
 ## Werkstor und weiter zur Straße ([method CrewPlan.truck_route] mit [CrewNav]); sie wird nur neu
@@ -17,32 +17,28 @@ const TRUCK_AXLES: Vector2 = Vector2(9.5, 2.2)
 ## ([CrewSpread], Paket Q, H12).
 const BODY_RANGE: float = 300.0
 
-## Lage (x, z, Kurs) der nahen Lkw und Kolonnen-Fahrzeuge im letzten Bild (Welt) und die Strecke,
+## Lage (x, z, Kurs) der nahen Lkw im letzten Bild (Welt) und die Strecke,
 ## deren Fahrspur die Crews für ihre Standplätze freihalten (leer = keine Lkw).
 var near_bodies: PackedVector3Array = PackedVector3Array()
 var lane_route: PackedVector2Array = PackedVector2Array()
 
-## Umlaufphase (Umläufe seit Start) der Holz-Lkw bzw. Kolonnen. Sie wächst mit der Zeit und nicht
+## Umlaufphase (Umläufe seit Start) der Holz-Lkw. Sie wächst mit der Zeit und nicht
 ## aus der absoluten Zeit geteilt durch die Streckenlänge: Die Strecke wächst mit dem Rodungsradius,
 ## und ein Teilen der Gesamtzeit hätte alle Lkw bei jeder Längenänderung über die Karte springen
 ## lassen („Lkw buggen“, Paket P).
 var _cycle_trucks: float = 0.0
-var _cycle_convoy: float = 0.0
 var _key: String = ""
 var _route: PackedVector2Array = PackedVector2Array()
 var _plain_key: String = ""
 var _plain: PackedVector2Array = PackedVector2Array()
 
 
-## Lkw und Kolonnen der Ansicht [param v] für das aktuelle Bild setzen.
+## Lkw der Ansicht [param v] für das aktuelle Bild setzen.
 func update(v: CrewView, dt: float) -> void:
 	var nt: int = 0
-	var nc: int = 0
 	for u: CrewPlan.Unit in v.units:
 		if u.kind == CrewPlan.Kind.TRUCK:
 			nt += 1
-		elif u.kind == CrewPlan.Kind.CONVOY:
-			nc += 1
 	near_bodies = PackedVector3Array()
 	lane_route = PackedVector2Array()
 	var loaded: Array[bool] = []
@@ -51,7 +47,6 @@ func update(v: CrewView, dt: float) -> void:
 	# MultiMesh (M5.5b).
 	var shown: int = v._trucks.show(trucks, loaded, dt)
 	v._fill_mm(v._truck_mm, trucks.slice(shown))
-	v._fill_mm(v._convoy_mm, _transforms(v, nc, 0.37, [], dt))
 
 
 ## Strecke der Holz-Lkw (Welt-x/z); zwischengespeichert.
@@ -105,7 +100,7 @@ func _transforms(
 		return out
 	var dists: Array[float] = []
 	var spoke: float = CrewPlan.nearest_spoke(v.pattern, v._player_w.x, v._player_w.y)
-	# Holz-Lkw (nicht die Kolonnen) fahren zur Holzannahme, sobald das Werk eine hat.
+	# Holz-Lkw fahren zur Holzannahme, sobald das Werk eine hat.
 	var rt: PackedVector2Array = route(v, spoke) if phase0 == 0.0 else _plain_route(v, spoke)
 	var ground: Callable = v._ground_fn()
 	# Paket Q (H12): Rechtsverkehr je Fahrtrichtung (vorher teilten sich Hin- und Rückweg je nach
@@ -122,9 +117,6 @@ func _transforms(
 	if phase0 == 0.0:
 		_cycle_trucks += dt / period
 		cycle = _cycle_trucks
-	else:
-		_cycle_convoy += dt / period
-		cycle = _cycle_convoy
 	var clock: float = cycle * period
 	for i: int in count:
 		var phase: float = CrewSpacing.road_phase(i, count, phase0)

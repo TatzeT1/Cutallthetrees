@@ -91,6 +91,8 @@ class Params:
 	var work_anim: Anim = Anim.WORK
 	## Fahrzeug: fährt in Fahrtrichtung und lenkt mit [member turn_rate] (rad/s).
 	var drives: bool = false
+	## Tiere: Der Stammradius des Zielbaums kommt zum Standabstand hinzu.
+	var add_trunk: bool = false
 	var turn_rate: float = TURN_RATE
 
 
@@ -124,18 +126,45 @@ static func params_for(kind: CrewPlan.Kind) -> Params:
 			p.setup_s = 0.8
 			p.drives = true
 			p.turn_rate = 0.9
-		CrewPlan.Kind.DRONE:
-			p.speed = 9.0
-			p.stand_dist = 0.0
-			p.cycle_s = 0.6
-			p.min_cycles = 3
-			p.setup_s = 0.2
-			p.rest_s = 0.3
-		CrewPlan.Kind.MECH:
-			p.speed = 2.2
-			p.stand_dist = 3.0
-			p.cycle_s = 1.3
+		CrewPlan.Kind.TERMITE:
+			# Trupp aus fünf Termiten: nagt am Stammfuß (Biss bei Bild 4 und 16 von 24).
+			p.speed = CrewPlan.walk_speed_of(CrewPlan.Kind.TERMITE)
+			p.stand_dist = CrewPlan.reach_of(CrewPlan.Kind.TERMITE)
+			p.add_trunk = true
+			p.cycle_s = 1.0
+			p.hit_at = 0.15
+			p.min_cycles = 6
+			p.turn_rate = 4.0
+		CrewPlan.Kind.WOODPECKER:
+			p.speed = CrewPlan.walk_speed_of(CrewPlan.Kind.WOODPECKER)
+			p.stand_dist = CrewPlan.reach_of(CrewPlan.Kind.WOODPECKER)
+			p.add_trunk = true
+			p.cycle_s = 1.0
+			p.hit_at = 0.05
+			p.min_cycles = 6
+		CrewPlan.Kind.SQUIRREL:
+			p.speed = CrewPlan.walk_speed_of(CrewPlan.Kind.SQUIRREL)
+			p.stand_dist = CrewPlan.reach_of(CrewPlan.Kind.SQUIRREL)
+			p.add_trunk = true
+			p.cycle_s = 1.0
+			p.hit_at = 0.05
+			p.min_cycles = 5
+		CrewPlan.Kind.BEAVER:
+			p.speed = CrewPlan.walk_speed_of(CrewPlan.Kind.BEAVER)
+			p.stand_dist = CrewPlan.reach_of(CrewPlan.Kind.BEAVER)
+			p.add_trunk = true
+			p.cycle_s = 1.0
+			p.hit_at = 0.05
+			p.min_cycles = 4
+		CrewPlan.Kind.CHAIN:
+			# Bulldozer-Paar mit Ankerkette: zieht nach dem Einhaken vom Wald weg.
+			p.speed = 2.6
+			p.stand_dist = 7.0
+			p.cycle_s = 1.6
 			p.min_cycles = 2
+			p.setup_s = 0.9
+			p.drives = true
+			p.turn_rate = 0.8
 		_:
 			p.min_cycles = 3
 	return p

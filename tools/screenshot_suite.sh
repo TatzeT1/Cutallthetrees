@@ -147,25 +147,33 @@ SUITE_POSES=(
   "fahrzeug_rad|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --menu=wheel --pose=0,0,1.7,0,-60"
   "dienstreise|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --menu=travel --pose=0,0,1.7,0,-60"
   # M5.5 Teil 4 (Belegschaft): Pflicht-Bilder aus Konzept 5.4b – Tagelöhner mitten im Axthieb,
-  # Baum im Fall neben der Crew, Kettensägen-Trupp, Harvester greift, Laser-Drohnen über den Kronen;
-  # dazu die Front bei P9 (Mechs, Drohnen, Flammensaum, verkohlende Welle), das Nanobot-Finale und
-  # die Blockade (Crews stehen herum). --crew lässt die Crews arbeiten, --watch stellt die Kamera.
-  "crew_tageloehner|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
-  "crew_baumfall|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
-  "crew_kettensaege|--felled=20000 --bought=p1:20,p2:8 --pose=front --crew=9 --watch=sawyer,4,1.6,1"
-  "crew_harvester|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,22,7,1"
-  "crew_drohnen|--felled=2e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:20 --pose=front --crew=10 --watch=drone,45,28,1"
+  # Baum im Fall neben der Crew, Kettensägen-Trupp, Harvester greift; dazu die Front bei P9
+  # (Flammensaum, verkohlende Welle), die Tiere der Stufen P1–P4 bei der Arbeit, die Kettenrodung
+  # (P10) und der Kettenzug im Finale sowie die Blockade (Crews stehen herum). --crew lässt die
+  # Crews arbeiten, --watch stellt die Kamera.
+  "crew_tageloehner|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
+  "crew_baumfall|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
+  "crew_kettensaege|--felled=20000 --bought=p5:20,p6:8 --pose=front --crew=9 --watch=sawyer,4,1.6,1"
+  "crew_harvester|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=harvester,22,7,1"
   "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
-  "crew_finale|--checkpoint=p10 --finale-heat=0.5 --pose=front --crew=5 --watch=site,20,30,1"
+  # Neue Leiter (2026-12-02): je Tier eine Szene bei der Arbeit, die Kettenrodung von oben und nah, der
+  # Kettenzug im Finale.
+  "tier_termiten|--felled=2000 --bought=p1:12 --pose=front --crew=18 --watch=termite,1.6,0.9,1,0.15"
+  "tier_specht|--felled=3000 --bought=p1:12,p2:12 --pose=front --crew=14 --watch=woodpecker,2.6,1.2,1,0.9"
+  "tier_eichhoernchen|--felled=9000 --bought=p1:12,p2:12,p3:12 --pose=front --crew=9.3 --watch=squirrel,2.6,1.0,1,0.3"
+  "tier_biber|--felled=2e5 --bought=p1:12,p2:12,p3:12,p4:12 --pose=front --crew=14 --watch=beaver,3.4,1.2,1,0.5"
+  "kettenrodung_nah|--felled=1e10 --bought=p5:20,p7:3,p10:1 --pose=front --crew=12 --watch=chain,21,3,1,1.2"
+  "kettenrodung_oben|--felled=1e10 --bought=p5:20,p7:8,p10:2 --pose=front --crew=12 --watch=chain,34,48,1,0"
+  "kettenzug_finale|--felled=1e10 --bought=p1:60,p2:50,p3:40,p4:30,p5:30,p6:25,p7:20,p8:10,p9:4,p10:1 --pose=front --crew=4 --watch=site,60,45,1"
   # Playtest-Runde 2 (A2): Maschinen am Baum aus Bodennähe, aus 60 m und aus 300 m (Fernstufe statt
   # Verschwinden), Tagelöhner am Hang (Füße auf dem Boden), Bulldozer am Baum.
-  "crew_bulldozer|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"
-  "crew_harvester_60m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,45,60,1"
-  "crew_luft_300m|--felled=1.5e5 --bought=p1:60,p2:30,p3:15,p4:6 --pose=front --crew=12 --watch=harvester,160,300,1"
+  "crew_bulldozer|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"
+  "crew_harvester_60m|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=harvester,45,60,1"
+  "crew_luft_300m|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=harvester,160,300,1"
   # Paket Q (N10): Nahaufnahme einer Figur bei der Arbeit, Blick auf die Füße (stehen auf dem Boden).
-  "crew_figur_fuesse|--felled=3000 --bought=p1:12 --pose=front --crew=9.3 --watch=laborer,2.6,1.7,1,0.3"
-  "crew_hang|--felled=5e5 --bought=p1:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
-  "crew_widerstand|--event=blockade --felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
+  "crew_figur_fuesse|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,2.6,1.7,1,0.3"
+  "crew_hang|--felled=5e5 --bought=p5:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
+  "crew_widerstand|--event=blockade --felled=2e6 --bought=p5:60,p6:30,p7:15,p8:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
   # M5.13: Orte der Blender-Karte (assets/terrain/map1/manifest.json: Lagune, Tepui-Fälle, Schlucht,
   # Felsnadeln, Lookout-Hügel); Yaw 0 = Norden, positiv = nach links.
   # M5.5 Teil 2 (Gelände), seit M5.5b Teil 3 kompakte Welt (Seed 20261128, Orte aus

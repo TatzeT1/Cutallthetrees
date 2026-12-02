@@ -173,7 +173,7 @@ func test_asset_meshes_sample_palette_textures_and_obj() -> void:
 
 func test_asset_map_machine_extras() -> void:
 	var map: AssetMap = AssetMap.shared()
-	assert_gte(map.machine_extras.size(), 10)
+	assert_gte(map.machine_extras.size(), 8)
 	var defs: Defs = Defs.load_file()
 	var producers: Dictionary[String, bool] = {}
 	for k: MachineExtras.Kind in map.machine_extras:
@@ -185,7 +185,7 @@ func test_asset_map_machine_extras() -> void:
 		if k.procedural == "":
 			for r: String in k.roles:
 				assert_true(map.has_role(r), r)
-	for p: String in ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"]:
+	for p: String in ["p5", "p6", "p7", "p8", "p9"]:
 		assert_true(producers.has(p), "Statisten für %s" % p)
 	var bad: AssetMap = AssetMap.from_json_string(
 		(
@@ -216,7 +216,7 @@ func test_extras_view_places_instances_by_stock() -> void:
 	assert_eq(view.kinds.size(), map.machine_extras.size())
 	assert_eq(view.visible_count(), 0)
 	var st: GameState = GameState.new_game(Defs.load_file())
-	for p: String in ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"]:
+	for p: String in ["p5", "p6", "p7", "p8", "p9"]:
 		st.bought[p] = 20
 	var rho: float = pattern.clear_radius(8.5e5)
 	var counts: PackedInt32Array = MachineExtras.counts(view.kinds, st, 3)
@@ -225,8 +225,6 @@ func test_extras_view_places_instances_by_stock() -> void:
 	assert_eq(view.shown, counts)
 	var tris: int = view.visible_triangles()
 	assert_between(tris, 10000, 400000, "Statisten im Dreiecksbudget (%d)" % tris)
-	var mechs: Array[Node] = view.find_children("*", "AnimationPlayer", true, false)
-	assert_false(mechs.is_empty(), "Riesen-Mechs als animierte Szenen")
 	# Gleicher Stand: nichts neu; leerer Wald: alles weg.
 	view.update(counts, 3, rho * 1.001)
 	view.update(counts, 3, INF)
@@ -237,13 +235,11 @@ func test_extras_view_places_instances_by_stock() -> void:
 	assert_eq(view.visible_triangles(), 0)
 	view.update(PackedInt32Array([1]), 3, rho)
 	assert_eq(view.visible_count(), 0, "falsche Länge wird ignoriert")
-	# Paket Q (M4): Rauch als Sprites mit Shader (Feuer, Funken, Schwaden), Laser leuchtend.
+	# Paket Q (M4): Rauch als Sprites mit Shader (Feuer, Funken, Schwaden).
 	var smoke: ArrayMesh = MachineExtrasView.smoke_mesh()
 	assert_gt(AssetMeshes.triangle_count(smoke), 60)
 	assert_eq(smoke.surface_get_material(0), FireFx.material(), "ein Material, ein Draw-Call")
 	assert_gt(smoke.custom_aabb.size.y, FireFx.SMOKE_HEIGHT, "Hüllquader deckt die Säule")
-	assert_gt(AssetMeshes.triangle_count(MachineExtrasView.laser_mesh()), 20)
-	assert_true(MachineExtrasView.laser_mesh().surface_get_material(0) is ShaderMaterial)
 
 
 func test_toon_ring_has_no_degenerate_triangles() -> void:

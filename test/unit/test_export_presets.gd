@@ -98,7 +98,7 @@ func test_presets_keep_audio_fonts_and_licenses() -> void:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
 
 
-## M5.5 Teil 4: Figuren, Mechs, Harvester und Drohne der Belegschaft sind im Export (samt
+## M5.5 Teil 4: Figuren, Tiere, Harvester und Kettenglieder der Belegschaft sind im Export (samt
 ## Texturen), die übrigen Quaternius-Figuren nicht.
 func test_presets_keep_crew_models() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
@@ -110,12 +110,15 @@ func test_presets_keep_crew_models() -> void:
 		CrewFigures.SUIT_MALE,
 		CrewFigures.SUIT_FEMALE,
 		CrewFigures.HARVESTER,
-		CrewFigures.DRONE,
 		CrewMachines.BULLDOZER,
 		CrewMachines.FORWARDER,
 		CrewMachines.LOGGING_TRUCK,
 	]
-	models.append_array(CrewFigures.MECHS)
+	for animal: String in CrewFigures.ANIMALS.values():
+		models.append(animal)
+	models.append(CrewChains.SEGMENT)
+	models.append(CrewChains.SEGMENT_FAR)
+	models.append(CrewChains.SHACKLE)
 	for m: String in models:
 		_with_dependencies(m, needed)
 	for section: String in cfg.get_sections():
@@ -126,6 +129,13 @@ func test_presets_keep_crew_models() -> void:
 			assert_eq(_excluded(path, filters), "", "%s: %s im Export" % [section, path])
 		var unused: String = "res://assets/vendor/quaternius_characters/Chef_Male.gltf"
 		assert_ne(_excluded(unused, filters), "", "%s: ungenutzte Figur ausgeschlossen" % section)
+		for link: String in [
+			"res://assets/models/chain/anchor_chain_link.glb",
+			"res://assets/models/chain/anchor_chain_link_far.glb",
+		]:
+			assert_ne(
+				_excluded(link, filters), "", "%s: %s (Einzelglied) ungenutzt" % [section, link]
+			)
 
 
 ## M5.5 Teil 5: Die Comic-Grafiken des HUD und der Wachstumsstrategie sind im Export, die

@@ -37,7 +37,7 @@ func _setup(bought: Dictionary[String, int], felled: float) -> GameState:
 
 
 func test_laborers_work_on_the_next_trees_of_the_front() -> void:
-	_setup({"p1": 12}, 3000.0)
+	_setup({"p5": 12}, 3000.0)
 	var crews: CrewView = world.crews
 	assert_gt(crews.member_count(CrewPlan.Kind.LABORER), 0, "Tagelöhner da")
 	assert_eq(crews.sites.size(), CrewPlan.SITE_COUNT, "drei Einsatzstellen")
@@ -63,7 +63,7 @@ func test_laborers_work_on_the_next_trees_of_the_front() -> void:
 
 
 func test_tree_falls_when_work_is_done_and_the_simulation_says_so() -> void:
-	var st: GameState = _setup({"p1": 12}, 3000.0)
+	var st: GameState = _setup({"p5": 12}, 3000.0)
 	var crews: CrewView = world.crews
 	crews.fast_forward(12.0)
 	var s: ForestStreamer = world.renderer.streamer
@@ -82,7 +82,7 @@ func test_tree_falls_when_work_is_done_and_the_simulation_says_so() -> void:
 
 
 func test_resistance_idles_the_crews_and_blockade_closes_the_road() -> void:
-	var st: GameState = _setup({"p1": 12, "p2": 6, "p3": 2}, 20000.0)
+	var st: GameState = _setup({"p5": 12, "p6": 6, "p7": 2}, 20000.0)
 	var crews: CrewView = world.crews
 	crews.fast_forward(4.0)
 	st.resistance_kind = "blockade"
@@ -114,14 +114,15 @@ func test_worst_case_respects_the_animation_budget() -> void:
 	_setup(all, 2.0e6)
 	var crews: CrewView = world.crews
 	crews.fast_forward(3.0)
-	assert_lte(crews.skeletons_visible, CrewPlan.SKELETON_BUDGET, "höchstens 24 Skelette")
+	assert_lte(crews.skeletons_visible, CrewPlan.SKELETON_BUDGET, "höchstens 32 Skelette")
 	assert_lt(crews.visible_triangles(), 450000, "Crews ≤ 0,45 Mio. Dreiecke")
-	assert_gt(crews.member_count(CrewPlan.Kind.DRONE), 0)
+	assert_gt(crews.member_count(CrewPlan.Kind.CHAIN), 0)
+	assert_gt(crews.member_count(CrewPlan.Kind.TERMITE), 0)
 	assert_gt(crews.member_count(CrewPlan.Kind.HARVESTER), 0)
 
 
 func test_machines_work_at_their_tree_and_stay_visible_from_the_air() -> void:
-	_setup({"p1": 60, "p2": 30, "p3": 15, "p4": 6}, 1.5e5)
+	_setup({"p5": 60, "p6": 30, "p7": 15, "p8": 6}, 1.5e5)
 	var crews: CrewView = world.crews
 	var sites: Array[Vector2] = crews.sites.duplicate()
 	crews.fast_forward(14.0)
@@ -152,12 +153,12 @@ func test_machines_work_at_their_tree_and_stay_visible_from_the_air() -> void:
 	assert_gt(crews.far_figures(), 0, "Figuren bleiben aus der Luft sichtbar")
 
 
-## Paket Q (H12): An der späten Front (P9, viele Maschinen, Schreitroboter, Figuren) steckt nach
+## Paket Q (H12): An der späten Front (P10: Maschinen, Kettenpaare, Figuren, Tiere) steckt nach
 ## dem Erscheinen und nach einer Weile Arbeit kein Grundriss in einem anderen; Figuren stehen nicht
 ## in Ketten oder Rädern, Standplätze überlappen nicht.
 func test_crews_keep_their_distance_at_a_crowded_front() -> void:
 	var st: Dictionary[String, int] = {
-		"p1": 100, "p2": 90, "p3": 80, "p4": 70, "p5": 55, "p6": 40, "p7": 30, "p8": 15
+		"p1": 100, "p2": 90, "p3": 80, "p4": 70, "p5": 55, "p6": 40, "p7": 30, "p8": 15, "p10": 3
 	}
 	_setup(st, 2.0e6)
 	var crews: CrewView = world.crews
@@ -190,23 +191,19 @@ func test_crews_keep_their_distance_at_a_crowded_front() -> void:
 		)
 
 
-## Paket Q (H12): Nur Holz-Lkw halten ihre Spur frei; ohne Lkw (hier nur Kolonnen) bleiben die
-## Standplätze an der Straßenspitze nutzbar.
+## Paket Q (H12): Nur Holz-Lkw halten ihre Spur frei; ohne Lkw (hier nur Tiere und Tagelöhner)
+## bleiben die Standplätze an der Straßenspitze nutzbar.
 func test_lane_is_kept_free_only_while_trucks_drive() -> void:
-	_setup({"p1": 12, "p6": 40}, 2.0e5)
+	_setup({"p5": 40}, 2.0e5)
 	var crews: CrewView = world.crews
 	crews.fast_forward(0.2)
-	var convoys: int = 0
 	for u: CrewPlan.Unit in crews.units:
 		assert_ne(u.kind, CrewPlan.Kind.TRUCK, "keine Lkw")
-		if u.kind == CrewPlan.Kind.CONVOY:
-			convoys += 1
-	assert_gt(convoys, 0, "Kolonnen fahren")
 	assert_true(crews._road.lane_route.is_empty(), "ohne Lkw keine freigehaltene Spur")
 
 
 func test_machine_extras_only_from_altitude() -> void:
-	_setup({"p1": 40, "p2": 20, "p3": 8, "p4": 4, "p5": 10, "p6": 10}, 2.0e6)
+	_setup({"p5": 40, "p6": 20, "p7": 8, "p8": 4, "p9": 10, "p10": 2}, 2.0e6)
 	assert_eq(world.extras.visible_count(), 0, "zu Fuß keine überhöhten Statisten")
 	world.rig.set_flying(true)
 	world.rig.set_height(800.0)
@@ -221,6 +218,61 @@ func test_machine_extras_only_from_altitude() -> void:
 func test_ambience_follows_local_forest() -> void:
 	var share: float = world.local_forest_share()
 	assert_gt(share, 0.7, "am Start rundum Wald")
-	_setup({"p1": 10}, 2.0e5)
+	_setup({"p5": 10}, 2.0e5)
 	world.teleport(0.0, 0.0, 0.0)
 	assert_lt(world.local_forest_share(), 0.2, "mitten in der Rodung kaum Wald")
+
+
+## Neue Leiter: Die Tiere der Stufen P1–P4 stehen mit der Schnauze am Stamm (Reichweite plus
+## Stammradius), der Specht klettert beim Hacken den Stamm hinauf.
+func test_animals_work_at_the_trunk_and_the_woodpecker_climbs() -> void:
+	_setup({"p1": 12, "p2": 12, "p3": 12, "p4": 12}, 3000.0)
+	var crews: CrewView = world.crews
+	for k: CrewPlan.Kind in CrewPlan.ANIMALS:
+		assert_gt(crews.member_count(k), 0, "Tier %d da" % k)
+	crews.fast_forward(16.0)
+	var climbed: float = 0.0
+	for k: CrewPlan.Kind in CrewPlan.ANIMALS:
+		var w: Array[Vector2] = crews.working_member(k)
+		if w.is_empty():
+			continue
+		var reach: float = CrewPlan.reach_of(k)
+		var d: float = w[0].distance_to(w[1])
+		assert_between(d, reach, reach + 1.2, "Tier %d steht am Stamm (%.2f m)" % [k, d])
+		if k == CrewPlan.Kind.WOODPECKER:
+			for m: CrewView.Member in crews._members.values():
+				if m.unit.kind == k and m.node != null:
+					climbed = maxf(climbed, m.node.get_meta("lift", 0.0) as float)
+	assert_gt(crews.working_count(), 0, "Tiere hacken, nagen und knabbern")
+	assert_gt(crews.hits, 0, "sichtbare Bisse")
+	if not crews.working_member(CrewPlan.Kind.WOODPECKER).is_empty():
+		assert_gt(climbed, 0.2, "der Specht klettert beim Hacken")
+
+
+## Kettenrodung: Das Paar steht vor dem Baum, die Kette liegt als Segmente zwischen den
+## Bulldozern, und beim Zug bleibt der Baum den Bulldozern zugewandt reserviert.
+func test_chain_pair_hooks_a_tree_and_draws_a_chain() -> void:
+	_setup({"p5": 12, "p7": 8, "p10": 4}, 1.0e5)
+	var crews: CrewView = world.crews
+	assert_gt(crews.member_count(CrewPlan.Kind.CHAIN), 0, "Kettenpaar da")
+	crews.fast_forward(14.0)
+	var w: Array[Vector2] = crews.working_member(CrewPlan.Kind.CHAIN)
+	if not w.is_empty():
+		assert_between(w[0].distance_to(w[1]), 5.0, 9.5, "Paar vor dem Baum")
+	var mm: MultiMeshInstance3D = crews._chain_mm
+	var far: MultiMeshInstance3D = crews._chain_far_mm
+	var shown: int = mm.multimesh.visible_instance_count + far.multimesh.visible_instance_count
+	assert_gt(shown, 4, "Kettensegmente gezeichnet")
+	assert_gt(crews.visible_triangles(), 0)
+
+
+## Finale: Der Kettenzug zeigt mehrere Paare im Fächer, solange es läuft.
+func test_finale_shows_several_chain_pairs_in_a_fan() -> void:
+	_setup({"p5": 12, "p10": 2}, 1.0e5)
+	var pull: ChainPullView = world.chain_pull
+	assert_eq(pull.pair_count(), ChainPullView.FAN_PAIRS + ChainPullView.FAR_ANGLES.size())
+	pull.update(false, world.renderer.front_radius, 0.1)
+	assert_eq(pull.pairs_shown, 0, "ohne Finale keine Paare")
+	pull.update(true, world.renderer.front_radius, 0.1)
+	assert_gte(pull.pairs_shown, 3, "mehrere Paare im Fächer")
+	assert_gt(pull._chain_mm.multimesh.visible_instance_count, 0, "Ketten gezeichnet")

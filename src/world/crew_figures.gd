@@ -2,9 +2,10 @@ class_name CrewFigures
 extends RefCounted
 ## Modelle der sichtbaren Belegschaft (M5.5 Teil 4, Konzept 5.4b): Quaternius-Figuren (ein
 ## gemeinsames Rig, CC0) in den Farben der UI-Icons (grüne Kappe bzw. Bauhelm, Overall), mit
-## Werkzeug am Hand-Knochen; Mechs (Quaternius Mechs), Harvester und Drohnen (eigene Modelle
-## des Users, `assets/models/machines/`, CC0); Bulldozer, Rückezug und Holz-Lkw (ebenfalls eigene
-## Modelle) steuert [CrewMachines].
+## Werkzeug am Hand-Knochen; die Tiere der Stufen P1–P4 (`assets/models/animals/`, eigene Modelle,
+## CC0, Actions `idle`/`walk`/`work`) und der Harvester (`assets/models/machines/`); Bulldozer,
+## Rückezug und Holz-Lkw (ebenfalls eigene Modelle) steuert [CrewMachines], die Ketten
+## [CrewChains].
 ##
 ## Figuren laufen mit manuell vorgespulter Animation ([method advance]), damit die
 ## Darstellung ab 30 m nur jedes zweite bzw. vierte Bild rechnen muss (Konzept 5.5).
@@ -14,16 +15,16 @@ const WORKER_FEMALE: String = "res://assets/vendor/quaternius_characters/Worker_
 const SUIT_MALE: String = "res://assets/vendor/quaternius_characters/Suit_Male.gltf"
 const SUIT_FEMALE: String = "res://assets/vendor/quaternius_characters/Suit_Female.gltf"
 const HARVESTER: String = "res://assets/models/machines/harvester.glb"
-const DRONE: String = "res://assets/models/machines/drone.glb"
-const MECHS: PackedStringArray = [
-	"res://assets/vendor/quaternius_mechs/Stan.gltf",
-	"res://assets/vendor/quaternius_mechs/Mike.gltf"
-]
-## Körpergröße (m) der Figuren und Streuung; Mechs, Drohnen (Echtmaßstab, Industrie-Drohne).
+## Modelle der Tiere je Art (Nase nach −Z, Ursprung am Boden, eigene Actions).
+const ANIMALS: Dictionary[CrewPlan.Kind, String] = {
+	CrewPlan.Kind.TERMITE: "res://assets/models/animals/termite.glb",
+	CrewPlan.Kind.WOODPECKER: "res://assets/models/animals/woodpecker.glb",
+	CrewPlan.Kind.SQUIRREL: "res://assets/models/animals/squirrel.glb",
+	CrewPlan.Kind.BEAVER: "res://assets/models/animals/beaver.glb",
+}
+## Körpergröße (m) der Figuren und Streuung.
 const BODY_HEIGHT: float = 1.75
 const BODY_VARIANCE: float = 0.06
-const MECH_HEIGHT: float = 7.5
-const DRONE_SCALE: float = 1.8
 ## Farben (sRGB) passend zu den Skill-Icons: Overall, Helme/Kappen, Hemd, Haut.
 const OVERALLS: PackedColorArray = [
 	Color(0.27, 0.62, 0.3), Color(0.22, 0.52, 0.27), Color(0.3, 0.55, 0.62)
@@ -48,6 +49,14 @@ const BOARD_POS: Vector3 = Vector3(0.0, 0.08, 0.1)
 const LOG_ROT: Vector3 = Vector3.ZERO
 const LOG_POS: Vector3 = Vector3(0.35, 0.0, 0.25)
 
+## Actions der Tiere je Ablauf-Animation ([enum CrewTask.Anim]); es gibt nur idle/walk/work.
+const ANIMAL_ANIMS: Dictionary[int, String] = {
+	CrewTask.Anim.IDLE: "idle",
+	CrewTask.Anim.WALK: "walk",
+	CrewTask.Anim.WORK: "work",
+	CrewTask.Anim.POINT: "idle",
+	CrewTask.Anim.CARRY: "walk",
+}
 ## Animationen der Quaternius-Figuren je Ablauf-Animation ([enum CrewTask.Anim]).
 const HUMAN_ANIMS: Dictionary[int, String] = {
 	CrewTask.Anim.IDLE: "Idle",
@@ -77,9 +86,9 @@ static var _vc_mat: ShaderMaterial = null
 
 
 ## Eine Figur für [param kind] mit Variante [param variant] (Farben, Größe, Geschlecht).
-## Werkzeug: Axt (Tagelöhner), Kettensäge (Säger), Klemmbrett (Anzug), Stamm (Träger).
-static func human(kind: CrewPlan.Kind, variant: int) -> Node3D:
-	var suit: bool = kind == CrewPlan.Kind.SUIT
+## Werkzeug: Axt (Tagelöhner), Kettensäge (Säger), Stamm (Träger). [param suit]: Anzugträger
+## (der Umweltprüfer) mit Klemmbrett statt Arbeitskleidung.
+static func human(kind: CrewPlan.Kind, variant: int, suit: bool = false) -> Node3D:
 	var female: bool = variant % 3 == 1
 	var path: String = (
 		(SUIT_FEMALE if female else SUIT_MALE)
@@ -92,7 +101,7 @@ static func human(kind: CrewPlan.Kind, variant: int) -> Node3D:
 	var top: float = _top(root)
 	var h: float = BODY_HEIGHT * (1.0 + BODY_VARIANCE * (float((variant * 7) % 5) / 2.0 - 1.0))
 	root.scale = Vector3.ONE * (h / maxf(top, 1e-3))
-	_recolor(root, kind, variant)
+	_recolor(root, kind, variant, suit)
 	var skel: Skeleton3D = root.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel != null:
 		match kind:
@@ -100,31 +109,33 @@ static func human(kind: CrewPlan.Kind, variant: int) -> Node3D:
 				_attach(skel, "Fist.R", _axe(), _grip(AXE_ROT, AXE_POS), root.scale.x)
 			CrewPlan.Kind.SAWYER:
 				_attach(skel, "Fist.R", _saw(), _grip(SAW_ROT, SAW_POS), root.scale.x)
-			CrewPlan.Kind.SUIT:
-				_attach(skel, "Fist.L", _board(), _grip(BOARD_ROT, BOARD_POS), root.scale.x)
 			CrewPlan.Kind.CARRIER:
 				var lg: Node3D = _log()
 				lg.visible = false
 				lg.name = "CarriedLog"
 				_attach(skel, "Fist.R", lg, _grip(LOG_ROT, LOG_POS), root.scale.x)
+	if suit and skel != null:
+		_attach(skel, "Fist.L", _board(), _grip(BOARD_ROT, BOARD_POS), root.scale.x)
 	_manual(root)
 	return root
 
 
-## Schreitroboter (Quaternius Mechs) mit Hieb-Animation.
-static func mech(variant: int) -> Node3D:
-	var root: Node3D = _instance(MECHS[variant % MECHS.size()])
+## Ein Tier der Art [param kind] (eigenes Modell, Skinning, Actions idle/walk/work); null, wenn
+## das Modell fehlt. Größe: [constant CrewPlan.ANIMAL_SCALE].
+static func animal(kind: CrewPlan.Kind) -> Node3D:
+	if not ANIMALS.has(kind):
+		return null
+	var root: Node3D = _instance(ANIMALS[kind])
 	if root == null:
 		return null
 	AssetMeshes.toonify(root)
-	root.scale = Vector3.ONE * (MECH_HEIGHT / maxf(_top(root), 1e-3))
+	root.scale = Vector3.ONE * CrewPlan.ANIMAL_SCALE[kind]
 	_manual(root)
 	return root
 
 
-## Harvester bzw. Drohne (eigene Modelle des Users, Echtmaßstab, Nase nach −Z). Fehlt das
-## Modell (es kommt per Merge des Branches `claude/machines-harvester-drone`), steht dafür die
-## Paket-Rolle [param fallback_role] als starres Mesh da (Kenney-Traktor, poly.pizza-Drohne).
+## Harvester (eigenes Modell des Users, Echtmaßstab, Nase nach −Z). Fehlt das Modell, steht
+## dafür die Paket-Rolle [param fallback_role] als starres Mesh da (Kenney-Traktor).
 static func machine(path: String, scale_factor: float = 1.0, fallback_role: String = "") -> Node3D:
 	var root: Node3D = _instance(path, true)
 	if root == null:
@@ -227,8 +238,7 @@ static func _manual(root: Node3D) -> void:
 ## verschmolzen (Farbe als Vertex-Farbe, Knochen und Gewichte bleiben), damit eine Figur nur
 ## einen Draw-Call kostet statt sechs bis sieben (Draw-Call-Budget an der Front); je
 ## Modell und Farbvariante einmal gebaut und geteilt.
-static func _recolor(root: Node3D, kind: CrewPlan.Kind, variant: int) -> void:
-	var suit: bool = kind == CrewPlan.Kind.SUIT
+static func _recolor(root: Node3D, kind: CrewPlan.Kind, variant: int, suit: bool) -> void:
 	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
 		var cols: PackedColorArray = PackedColorArray()

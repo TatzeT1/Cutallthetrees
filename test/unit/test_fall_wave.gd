@@ -87,7 +87,6 @@ func test_tilt_shrink_direction_and_display_felled() -> void:
 	assert_eq(FallWave.tilt(0.0), 0.0)
 	assert_almost_eq(FallWave.tilt(FallWave.TILT_END), PI * 0.5, 1e-6, "ganz umgekippt")
 	assert_almost_eq(FallWave.tilt(1.0, FallWave.Style.CHAR), PI * 0.25, 1e-6, "verkohlt knickt")
-	assert_eq(FallWave.tilt(0.5, FallWave.Style.DUST), 0.0, "Nanobots: zerfällt im Stehen")
 	assert_eq(FallWave.shrink(0.5), 1.0)
 	assert_almost_eq(FallWave.shrink(1.0), 0.0, 1e-6)
 	var d: Vector3 = FallWave.fall_direction(0.0)

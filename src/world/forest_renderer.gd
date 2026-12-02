@@ -248,7 +248,7 @@ func update_wave(pattern_disp: float) -> void:
 			if not on and not view.wave_on:
 				continue
 			view.wave_on = on
-			var style: float = float(streamer.wave_style)
+			var style: float = float(FallWave.Style.TILT)
 			for pair: Array in [[view.near, view.ranks], [view.far, view.ranks_far]]:
 				var mmi: MultiMeshInstance3D = pair[0]
 				var desc: PackedFloat64Array = pair[1]

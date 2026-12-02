@@ -23,7 +23,7 @@ var _time: float = 0.0
 
 func _init() -> void:
 	visible = false
-	figure = CrewFigures.human(CrewPlan.Kind.SUIT, 3)
+	figure = CrewFigures.human(CrewPlan.Kind.LABORER, 3, true)
 	if figure != null:
 		figure.name = "Suit"
 		# Modelle blicken nach +Z, die Figur steht mit Blick zum Spieler (siehe place).
