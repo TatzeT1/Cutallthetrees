@@ -136,6 +136,8 @@ func _build() -> void:
 	top_left.add_child(_body)
 	add_child(_body.vignette)
 	move_child(_body.vignette, 0)
+	add_child(_body.fx)
+	move_child(_body.fx, 0)
 	_build_plant(top_left)
 	_compass = CompassBar.new()
 	add_child(_compass)
@@ -413,6 +415,7 @@ func refresh(instant: bool = false) -> void:
 func refresh_body() -> void:
 	var s: GameSession = GameManager.session
 	var me: PlayerState = s.state.player(GameManager.local_player())
+	_body.fx.set_look(ConsumeFx.look(me, s.state.sim_tick, BodyFxSetting.strength()))
 	if me == null or me.vehicle != "" or not s.defs.progress.enabled:
 		_body.show_readout(null)
 		return
@@ -587,6 +590,7 @@ func permanent_elements() -> PackedStringArray:
 			and ctl != _hint
 			and ctl != _scale_bar
 			and ctl != _body.vignette
+			and ctl != _body.fx
 		):
 			out.append(ctl.name)
 	return out

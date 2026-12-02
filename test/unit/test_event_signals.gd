@@ -50,6 +50,7 @@ func test_dispatch_emits_the_mapped_signal() -> void:
 		GameEvent.FELLED: {"cells": [[1, 2]], "swath": []},
 		GameEvent.SEAT: {"player": "p-host", "vehicle": "v1"},
 		GameEvent.HAND_LOGS: {"player": "p-host", "what": "pickup", "count": 1, "earned": 0.0},
+		GameEvent.CHARACTER: {"player": "p-host", "what": "consume", "item": "beer"},
 		GameEvent.ENDLESS: {"what": "achievement", "id": "endless_x2"},
 	}
 	for type: String in GameManager.SIGNAL_OF_EVENT:
