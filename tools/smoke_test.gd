@@ -41,6 +41,9 @@ const P4_MAX_S: float = 7.0 * 3600.0
 ## Zeitraffer im Finale.
 const FULL_RUN_MAX_S: float = 30.0 * 3600.0
 const FINALE_TIME_SCALE: float = 20.0
+## Fester Echtzeit-Schritt je Bild im Finale (60 Bilder/s) und Obergrenze der Bilder.
+const FINALE_STEP_S: float = 1.0 / 60.0
+const FINALE_MAX_STEPS: int = 60000
 
 ## Signalverbindungen von GameManager und AudioManager im Hauptmenü vor dem ersten Start
 ## (setzt [SmokeMenu]).
@@ -794,10 +797,19 @@ func _finale_live(p10_s: float) -> void:
 	_check(card.text().contains(tr("FINALE_SHUTDOWN_TITLE")), "Karte zeigt die Wartungspause")
 	# Bis zum Ende im Zeitraffer, dabei die Wärmelast hoch halten.
 	GameManager.set_time_scale(FINALE_TIME_SCALE)
-	var t0: int = Time.get_ticks_msec()
+	# Deterministisch: GameManager angehalten, die Sitzung wird je Bild mit festem Schritt
+	# vorangetrieben (statt mit der Wanduhr). Sonst hängt die Wärmelast-Kühlung je Bild von der
+	# Last des Rechners ab und das Finale schwankte zwischen 14:13 und 15:13.
+	GameManager.frozen = true
+	var steps: int = 0
 	var max_band: int = 0
 	# Das Finale endet, wenn der Wald leer oder der Urwald erschöpft ist (Plantagen-Kreislauf).
-	while GameManager.session.finale().active and Time.get_ticks_msec() - t0 < 90000:
+	while GameManager.session.finale().active and steps < FINALE_MAX_STEPS:
+		steps += 1
+		GameManager.dispatch_events(
+			GameManager.session.advance(FINALE_STEP_S, FINALE_TIME_SCALE, 0.0).events
+		)
+		GameManager.ticked.emit()
 		var f: GameSession.FinaleStatus = GameManager.session.finale()
 		max_band = maxi(max_band, f.band)
 		# Bis knapp unter die Kettenriss heizen; mehrere Klicks je Bild, weil im Zeitraffer
@@ -810,6 +822,7 @@ func _finale_live(p10_s: float) -> void:
 			max_band = maxi(max_band, f.band)
 		await get_tree().process_frame
 	await get_tree().process_frame
+	GameManager.frozen = false
 	GameManager.set_time_scale(1.0)
 	GameManager.game_finished.disconnect(on_finished)
 	GameManager.finale_shutdown.disconnect(on_shutdown)
@@ -829,14 +842,14 @@ func _finale_live(p10_s: float) -> void:
 		(
 			(
 				"Kettenzug-Finale live im Zeitraffer ×%d: %s Spielzeit, %d Kettenriss(en), "
-				+ "oberstes Band %d, %.1f s Echtzeit"
+				+ "oberstes Band %d, %.1f s simulierte Echtzeit"
 			)
 			% [
 				roundi(FINALE_TIME_SCALE),
 				_mmss(finale_s),
 				st.pull_snaps,
 				max_band,
-				(Time.get_ticks_msec() - t0) / 1000.0
+				float(steps) * FINALE_STEP_S
 			]
 		)
 	)

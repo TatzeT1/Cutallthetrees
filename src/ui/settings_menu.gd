@@ -16,6 +16,8 @@ signal opened
 signal closed
 ## Die Grafik-Stufe wurde umgeschaltet (die Hauptszene wendet sie auf die Welt an).
 signal quality_changed(quality: GraphicsQuality)
+## Die Minimap wurde ein- bzw. ausgeschaltet (M6 Teil 4; die Hauptszene zeigt oder versteckt sie).
+signal minimap_changed(on: bool)
 const ACTION_TOGGLE: String = "toggle_menu"
 const PANEL_WIDTH: float = 720.0
 ## Regler-ID → Übersetzungs-Key und Farbe der Füllung.
@@ -27,6 +29,8 @@ const ROWS: Array[Array] = [
 ]
 
 var license_screen: LicenseScreen = null
+## Minimap an (Standard; gespeichert in `settings.cfg`, Abschnitt `[hud]`, [MapSettings]).
+var minimap_on: bool = true
 ## Aktuelle Grafik-Stufe (die Hauptszene lädt sie beim Start, siehe [method set_quality]).
 var quality: GraphicsQuality = GraphicsQuality.new()
 
@@ -41,11 +45,19 @@ var _licenses_button: Button
 var _resume_button: Button
 var _dim: ColorRect
 var _dirty: bool = false
+var _mini_dirty: bool = false
 var _gfx_dirty: bool = false
 var _gfx_title: Label
 var _gfx_label: Label
 var _gfx_button: Button
 var _gfx_note: Label
+var _mini_label: Label
+var _mini_button: Button
+var _acc_dirty: bool = false
+var _acc_title: Label
+var _acc_label: Label
+var _acc_button: Button
+var _acc_note: Label
 
 
 func _init() -> void:
@@ -102,6 +114,33 @@ func _init() -> void:
 	_gfx_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gfx_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gfx.add_child(_gfx_note)
+	var mrow: HBoxContainer = HBoxContainer.new()
+	mrow.add_theme_constant_override("separation", 16)
+	v.add_child(mrow)
+	_mini_label = MenuStyle.label(21, MenuStyle.COLOR_INK, 600)
+	_mini_label.custom_minimum_size = Vector2(230, 0)
+	mrow.add_child(_mini_label)
+	_mini_button = MenuStyle.button(200.0, MenuStyle.COLOR_LEAF, 20)
+	_mini_button.name = "MinimapButton"
+	_mini_button.pressed.connect(toggle_minimap)
+	mrow.add_child(_mini_button)
+	_acc_title = MenuStyle.label(24, MenuStyle.COLOR_CORAL, 700)
+	v.add_child(_acc_title)
+	var acc: HBoxContainer = HBoxContainer.new()
+	acc.add_theme_constant_override("separation", 16)
+	v.add_child(acc)
+	_acc_label = MenuStyle.label(21, MenuStyle.COLOR_INK, 600)
+	_acc_label.custom_minimum_size = Vector2(230, 0)
+	acc.add_child(_acc_label)
+	_acc_button = MenuStyle.button(200.0, MenuStyle.COLOR_LEAF, 20)
+	_acc_button.name = "BodyFxButton"
+	_acc_button.pressed.connect(toggle_body_fx)
+	acc.add_child(_acc_button)
+	_acc_note = MenuStyle.label(15, MenuStyle.COLOR_MUTED, 500)
+	_acc_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_acc_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_acc_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	acc.add_child(_acc_note)
 	var spacer: Control = Control.new()
 	spacer.custom_minimum_size = Vector2(0, 8)
 	v.add_child(spacer)
@@ -175,6 +214,12 @@ func close() -> void:
 	if _gfx_dirty:
 		_gfx_dirty = false
 		quality.save_to(AudioManager.settings_path)
+	if _mini_dirty:
+		_mini_dirty = false
+		MapSettings.save_minimap(AudioManager.settings_path, minimap_on)
+	if _acc_dirty:
+		_acc_dirty = false
+		BodyFxSetting.save_to(AudioManager.settings_path)
 	closed.emit()
 
 
@@ -191,6 +236,28 @@ func cycle_quality() -> void:
 	_gfx_dirty = true
 	_fill_quality()
 	quality_changed.emit(quality)
+
+
+## Minimap-Schalter setzen, ohne zu speichern (Start der Hauptszene).
+func set_minimap(on: bool) -> void:
+	minimap_on = on
+	if is_node_ready():
+		_fill_minimap()
+
+
+## Minimap ein-/ausschalten (Knopf): wirkt sofort, gespeichert beim Schließen.
+func toggle_minimap() -> void:
+	minimap_on = not minimap_on
+	_mini_dirty = true
+	_fill_minimap()
+	minimap_changed.emit(minimap_on)
+
+
+## Körpereffekte (Schwanken, Farbstich, Dunst) an/aus: wirkt sofort, gespeichert beim Schließen.
+func toggle_body_fx() -> void:
+	BodyFxSetting.enabled = not BodyFxSetting.enabled
+	_acc_dirty = true
+	_fill_body_fx()
 
 
 func show_licenses() -> void:
@@ -260,6 +327,10 @@ func _fill_texts() -> void:
 	_gfx_title.text = tr("MENU_SECTION_GFX")
 	_gfx_label.text = tr("MENU_GFX_QUALITY")
 	_fill_quality()
+	_fill_minimap()
+	_acc_title.text = tr("MENU_SECTION_ACCESS")
+	_acc_label.text = tr("MENU_BODY_FX")
+	_fill_body_fx()
 	_licenses_button.text = tr("MENU_LICENSES")
 	_resume_button.text = tr("MENU_BACK")
 	_sync_sliders()
@@ -268,3 +339,14 @@ func _fill_texts() -> void:
 func _fill_quality() -> void:
 	_gfx_button.text = tr(quality.name_key())
 	_gfx_note.text = tr(quality.name_key() + "_NOTE")
+
+
+func _fill_minimap() -> void:
+	_mini_label.text = tr("MENU_MINIMAP")
+	_mini_button.text = tr("MENU_ON") if minimap_on else tr("MENU_OFF")
+
+
+func _fill_body_fx() -> void:
+	var on: bool = BodyFxSetting.enabled
+	_acc_button.text = tr("MENU_BODY_FX_ON" if on else "MENU_BODY_FX_OFF")
+	_acc_note.text = tr("MENU_BODY_FX_ON_NOTE" if on else "MENU_BODY_FX_OFF_NOTE")

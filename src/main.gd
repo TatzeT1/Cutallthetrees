@@ -52,6 +52,8 @@ var shop_overlay: ShopOverlay = null
 ## Bau-Modus (B) mit Hotbar, Ghost und Werks-Karte, M5.9 Paket UI.
 var build: BuildUi = null
 var endless_panel: EndlessPanel = null
+## Große Karte (M) und Minimap (M6 Teil 4).
+var map_ui: MapUi = null
 ## Quartalsbericht, der wartet, bis der Offline-Dialog geschlossen ist.
 var _pending_report: QuarterlyReport = null
 ## Quartalsbericht, der als Toast angekündigt ist und auf J wartet (null = keiner).
@@ -123,11 +125,13 @@ func _ready() -> void:
 	build = BuildUi.attach(self, world)
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
 	AudioManager.forest_probe = world.local_forest_share
+	AudioManager.mood_probe = _music_flags
 	if EgoBenchmark.requested(args):
 		# Gemessen wird immer auf „Hoch“ (Werte in docs/RENDERING.md).
 		_start_benchmark(args)
 	else:
 		apply_quality(GraphicsQuality.load_from(AudioManager.settings_path))
+		BodyFxSetting.load_from(AudioManager.settings_path)
 		GameManager.ensure_started()
 		if GameManager.is_running() and GameManager.session.wants_offline_dialog():
 			show_offline_dialog(GameManager.session.offline)
@@ -326,6 +330,7 @@ func _on_dialog_closed() -> void:
 		and not tree_view.is_open
 		and not overview.is_open
 		and not endless_panel.is_open
+		and not map_ui.view.is_open
 		and not vehicle_wheel.visible
 		and not travel_menu.visible
 		and not shop_overlay.visible
@@ -350,6 +355,7 @@ func _menu_allowed() -> bool:
 		and not overview.is_open
 		and not shop_overlay.visible
 		and not endless_panel.is_open
+		and not map_ui.view.is_open
 	)
 
 
@@ -372,6 +378,7 @@ func menu_covers_world() -> bool:
 		_any_dialog_open()
 		or overview.is_open
 		or endless_panel.is_open
+		or map_ui.view.is_open
 		or tree_view.is_open
 		or shop_overlay.visible
 		or vehicle_wheel.visible
@@ -379,6 +386,20 @@ func menu_covers_world() -> bool:
 		or (build != null and build.active())
 		or (end_screen.visible and end_screen.phase() != EndScreen.Phase.VIEWING)
 	)
+
+
+## Für die Musik: Shop offen, Bau-Modus, Fahrzeug oder Flug, Abspann ([MusicMood]).
+func _music_flags() -> int:
+	var flags: int = 0
+	if shop_overlay.visible:
+		flags |= MusicMood.FLAG_SHOP
+	if build != null and build.active():
+		flags |= MusicMood.FLAG_BUILD
+	if world.rig.in_vehicle() or world.rig.is_flying():
+		flags |= MusicMood.FLAG_VEHICLE
+	if end_screen.visible and end_screen.phase() >= EndScreen.Phase.REPORT:
+		flags |= MusicMood.FLAG_CREDITS
+	return flags
 
 
 ## Für die Musik (Fahrstuhlmusik in Dialogen und Menüs).
@@ -396,9 +417,9 @@ func apply_quality(q: GraphicsQuality) -> void:
 
 func _on_overlay_toggled(_open: bool) -> void:
 	_intro_tree_opened = _intro_tree_opened or tree_view.is_open
-	# Der Baum deckt das ganze Bild ab: solange er offen ist, wird die 3D-Welt nicht gezeichnet
-	# (die Partie läuft weiter).
-	get_viewport().disable_3d = tree_view.is_open
+	# Der Baum und die große Karte decken das ganze Bild ab: solange sie offen sind, wird die
+	# 3D-Welt nicht gezeichnet (die Partie läuft weiter).
+	get_viewport().disable_3d = tree_view.is_open or (map_ui != null and map_ui.view.is_open)
 	_on_dialog_closed()
 
 
@@ -414,6 +435,11 @@ func _build_overview() -> void:
 	endless_panel.can_open = _overlay_allowed
 	endless_panel.toggled.connect(_on_overlay_toggled)
 	hud.endless_pressed.connect(_on_hud_endless_pressed)
+	map_ui = MapUi.attach(self, world, hud, settings_menu)
+	map_ui.view.can_open = _overlay_allowed
+	map_ui.view.toggled.connect(_on_overlay_toggled)
+	settings_menu.set_minimap(MapSettings.load_minimap(AudioManager.settings_path))
+	map_ui.set_minimap_visible(settings_menu.minimap_on and benchmark == null)
 	GameManager.endless_changed.connect(_on_endless_changed)
 	hud.settings_pressed.connect(_on_hud_settings_pressed)
 	$UI.move_child(pause_menu, -1)

@@ -63,6 +63,12 @@ class Snapshot:
 	var title_menu: bool = false
 	## Der Umweltprüfer ist zu sehen.
 	var inspector_visible: bool = false
+	## Das Shop-Fenster ist offen (Fahrstuhlmusik).
+	var shop_open: bool = false
+	## Treibende Stimmung: Bau-Modus oder Fahrzeug/Flug, bereits entprellt ([MusicMood.Filter]).
+	var driving: bool = false
+	## Der Abspann (Abschlussbericht nach der Endsequenz) ist zu sehen.
+	var credits: bool = false
 	## Produzentenstufe 0..10 ([method GameSession.tier]).
 	var tier: int = 0
 	## Logarithmischer Fortschritt 0..1 ([method WorldMood.progress_of]).

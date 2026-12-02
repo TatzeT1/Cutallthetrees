@@ -60,6 +60,8 @@ var rot_hand: Array = []
 ## die Plantage überführt (Punkt 7).
 var handover_now: bool = false
 var legacy_now: bool = false
+## Eigene Markierungen der großen Karte (Block `markers`, [MapMarkers]).
+var markers: MapMarkers = MapMarkers.new()
 ## Noch reservierte Blöcke (roh).
 var blocks: Dictionary = {}
 
@@ -114,6 +116,9 @@ func to_dict() -> Dictionary:
 	}
 	for k: String in RESERVED:
 		out[k] = _copy(blocks[k])
+	var mk: Dictionary = markers.to_dict()
+	if not mk.is_empty():
+		out["markers"] = mk
 	return out
 
 
@@ -156,6 +161,7 @@ static func from_dict(d: Dictionary) -> ProgressState:
 	var fo: Dictionary = GameState._dict(d, "forest")
 	s.front_log = _clean_pairs(fo.get("front_log", []), true, FrontLog.MAX_ENTRIES)
 	s.rot_hand = _clean_pairs(fo.get("rot_hand", []), false, FrontLog.MAX_HAND)
+	s.markers = MapMarkers.from_dict(d.get("markers", null))
 	for k: String in RESERVED:
 		var v: Variant = d.get(k, null)
 		if typeof(v) == typeof(RESERVED[k]):

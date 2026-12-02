@@ -52,6 +52,8 @@ signal world_changed(event: Dictionary)
 signal seat_changed(player: String, vehicle: String)
 ## Handholz (M5.7 Teil 2): Ereignis `hand_logs` (player, what, count, earned, carried, truck).
 signal hand_logs_changed(event: Dictionary)
+## Charakter-Ereignis (M6 Teil 1): `consume` (Verbrauchsgut eingenommen), `gym`, `exhausted` …
+signal character_changed(event: Dictionary)
 ## Ein Speichervorgang ist abgeschlossen.
 signal saved(error: Error)
 ## Eine Debug-Aktion hat den Spielstand verändert ([param action] = Kurzname).
@@ -76,6 +78,7 @@ const SIGNAL_OF_EVENT: Dictionary[String, String] = {
 	GameEvent.FELLED: "world_changed",
 	GameEvent.SEAT: "seat_changed",
 	GameEvent.HAND_LOGS: "hand_logs_changed",
+	GameEvent.CHARACTER: "character_changed",
 	GameEvent.ENDLESS: "endless_changed",
 }
 
@@ -401,6 +404,8 @@ func dispatch_events(events: Array[Dictionary]) -> bool:
 				world_changed.emit(e)
 			GameEvent.HAND_LOGS:
 				hand_logs_changed.emit(e)
+			GameEvent.CHARACTER:
+				character_changed.emit(e)
 			GameEvent.SEAT:
 				seat_changed.emit(GameEvent.text(e, "player"), GameEvent.text(e, "vehicle"))
 	return finished

@@ -556,6 +556,12 @@ MENU_GFX_HIGH,Hoch,High
 MENU_GFX_HIGH_NOTE,"Volle Sichtweite, Schatten, Gras. Empfohlen für Vorstandsrechner.","Full view distance, shadows, grass. Recommended for the executive floor."
 MENU_GFX_LOW,Niedrig,Low
 MENU_GFX_LOW_NOTE,"Kürzere Sichtweite, keine Schatten, kein Gras. Spart Strom, nicht Bäume.","Shorter view distance, no shadows, no grass. Cuts energy costs. Not trees."
+MENU_SECTION_ACCESS,Barrierefreiheit,Accessibility
+MENU_BODY_FX,Körpereffekte,Body effects
+MENU_BODY_FX_ON,An,On
+MENU_BODY_FX_OFF,Aus,Off
+MENU_BODY_FX_ON_NOTE,"Leichtes Schwanken, Farbstich und Dunst nach Verbrauchsgütern. Betrifft nur die Optik.","Slight sway, tint and haze after consumables. Affects the picture only."
+MENU_BODY_FX_OFF_NOTE,"Das Bild bleibt ruhig. Die Wirkung im Betriebsergebnis bleibt bestehen.","The picture stays calm. The effect on operating results remains."
 MENU_LICENSES,Lizenzen & Mitwirkende,Licenses & credits
 LICENSE_TITLE,Lizenzen & Mitwirkende,Licenses & credits
 LICENSE_INTRO,"Dieses Spiel verwendet Werke, die ihre Urheberinnen und Urheber frei zur Verfügung stellen. Vielen Dank.",This game uses works that their creators have made freely available. Thank you.
@@ -1417,3 +1423,50 @@ ENDLESS_ACH_HEAD,Erfolge: %s von %s,Achievements: %s of %s
 ENDLESS_ACH_DONE,Gebucht,Booked
 ENDLESS_ACH_PROGRESS,%s von %s,%s of %s
 ENDLESS_PANEL_HINT,L oder Esc: schließen,L or Esc: close
+MAP_TITLE,Konzessionskarte,Concession map
+MAP_SUB,Rodungsfront %s · Konzession bis %s,Clearing front %s · concession to %s
+MAP_LEGEND,Legende,Legend
+MAP_KIND_PLAYER,Du,You
+MAP_KIND_BASE,Basislager,Base camp
+MAP_KIND_OFFICE,Feldbüro,Field office
+MAP_KIND_TRADER,Holzankauf,Timber buyer
+MAP_KIND_SHOP,Laden,Shop
+MAP_KIND_STAND,Verkaufsstand,Sales stand
+MAP_KIND_YARD,Holzplatz,Log yard
+MAP_KIND_VEHICLE,Fahrzeug,Vehicle
+MAP_KIND_STORAGE,Lager,Storage
+MAP_KIND_INTAKE,Annahme,Intake
+MAP_KIND_STATION,Verladestation,Loading station
+MAP_KIND_VILLAGE,Dorf,Village
+MAP_KIND_AIRSTRIP,Piste,Airstrip
+MAP_KIND_JETTY,Steg,Jetty
+MAP_ZONE_FRONT,Rodungsfront,Clearing front
+MAP_ZONE_CONCESSION,Konzessionsgrenze,Concession boundary
+MAP_ZONE_FACTORY,Werksgelände,Works site
+MAP_ZONE_PLANTATION,Plantage,Plantation
+MAP_ZONE_STAFF,Einsatzgebiet,Work area
+MAP_LINE_TRUCK,Lkw-Route,Truck route
+MAP_LINE_CARRIER,Abholweg,Pick-up route
+MAP_MARKS,Markierungen,Markers
+MAP_MARK_COUNT,%d von %d gesetzt,%d of %d placed
+MAP_MARK_PIN,Merkpunkt,Pin
+MAP_MARK_CUT,Rodung geplant,Planned clearing
+MAP_MARK_STOCK,Lagerplatz,Stock site
+MAP_MARK_BUILD,Bauplatz,Building site
+MAP_MARK_AVOID,Sperrzone,Restricted area
+MAP_HINT,Mausrad: Zoom · Ziehen: Verschieben · 1 bis 5: Markierung wählen · Rechtsklick auf Markierung: löschen · M: schließen,Wheel: zoom · Drag: move · 1 to 5: pick a marker · Right-click a marker: delete · M: close
+MAP_HINT_PLACE,Linksklick setzt die Markierung · Rechtsklick auf Markierung: löschen · 0: Auswahl aufheben · M: schließen,Left-click places the marker · Right-click a marker: delete · 0: clear selection · M: close
+MAP_CENTER,Auf Spieler,To player
+MAP_LOADING,Karte wird gezeichnet …,Drawing the map …
+MAP_CURSOR,x %s m · z %s m,x %s m · z %s m
+MAP_CURSOR_NONE,Zeiger über die Karte bewegen,Move the pointer over the map
+MAP_SCALE_M,%s m,%s m
+MAP_SCALE_KM,%s km,%s km
+MAP_MINI_RADIUS,%s m,%s m
+MAP_ERR_FULL,Keine weiteren Markierungen möglich,No more markers possible
+MAP_ERR_CLOSE,Hier steht schon eine Markierung,There is already a marker here
+MAP_ERR_OUTSIDE,Außerhalb der Karte,Outside the map
+MAP_ERR_UNKNOWN,Markierung nicht gefunden,Marker not found
+MENU_MINIMAP,Minimap,Minimap
+MENU_ON,An,On
+MENU_OFF,Aus,Off

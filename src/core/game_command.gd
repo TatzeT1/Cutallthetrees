@@ -84,6 +84,10 @@ const PLACE_STAND: String = "place_stand"
 ## Endlos (FORTSCHRITT 7.6): nach dem Abspann „Weiterwirtschaften“ und Endlos-Upgrade kaufen.
 const CONTINUE: String = "continue_endless"
 const ENDLESS_UPGRADE: String = "endless_upgrade"
+## Große Karte (M6 Teil 4, [MapMarkers]): eigene Markierung setzen (Art, x, z in Weltmetern)
+## bzw. löschen (ID).
+const MAP_MARK: String = "map_mark"
+const MAP_UNMARK: String = "map_unmark"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -122,6 +126,8 @@ const TYPES: PackedStringArray = [
 	PLACE_STAND,
 	CONTINUE,
 	ENDLESS_UPGRADE,
+	MAP_MARK,
+	MAP_UNMARK,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -469,6 +475,16 @@ static func endless_upgrade() -> Dictionary:
 	return make(ENDLESS_UPGRADE)
 
 
+## Eigene Markierung der Art [param kind] ([constant MapMarkers.KINDS]) bei ([param x], [param z]).
+static func map_mark(kind: String, x: float, z: float) -> Dictionary:
+	return make(MAP_MARK, {"kind": kind, "x": x, "z": z})
+
+
+## Eigene Markierung mit der ID [param id] löschen.
+static func map_unmark(id: int) -> Dictionary:
+	return make(MAP_UNMARK, {"id": id})
+
+
 ## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).
 static func arg_bool(cmd: Dictionary, key: String) -> bool:
 	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, false)
@@ -553,6 +569,15 @@ static func check(cmd: Variant) -> String:
 			for k: String in ["x", "z"]:
 				if not _is_coord(args.get(k)):
 					return "bad_coord"
+		MAP_MARK:
+			if typeof(args.get("kind")) != TYPE_STRING:
+				return "bad_kind"
+			for k: String in ["x", "z"]:
+				if not _is_coord(args.get(k)):
+					return "bad_coord"
+		MAP_UNMARK:
+			if not _is_count(args.get("id")):
+				return "bad_count"
 	if FACTORY_TYPES.has(t as String):
 		for k: Variant in args:
 			var v: Variant = args[k]

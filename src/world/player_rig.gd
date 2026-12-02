@@ -32,6 +32,8 @@ const OBSTACLE_RADIUS: float = 2.6
 const TABLET_TOOLS: PackedStringArray = ["drop"]
 ## Kleinster Radius (m) der Sichtschneise der Verfolgerkamera durch die Bäume.
 const CHASE_CUT_MIN: float = 2.5
+## Geschwindigkeit, mit der das Schwanken ein- und ausblendet (Anteil je Sekunde).
+const SWAY_RATE: float = 0.2
 
 ## Zuletzt gesetzter Wert von `chase_eye` (für Tests: headless liefert der RenderingServer
 ## globale Shader-Werte nicht zurück).
@@ -87,6 +89,12 @@ var tool_covered: bool = false:
 			if _tool != null:
 				set_tool_hidden(_tool_hidden)
 
+## Ziel des leichten Schwankens 0..1 (Bier, Flachmann; M6 Teil 1, [ConsumeFx.look]); die Kamera
+## blendet weich dorthin über.
+var sway_target: float = 0.0
+## Verbrauchsgüter in der Hand (Trinken, Rauchpause), hängt an der Kamera.
+var consume_view: ConsumeView = null
+
 ## Sprint erlaubt (M5.8: erschöpft kein Sprint, [method Character.can_sprint]) und zuletzt
 ## gesprintet (Sprint-Bit des Befehls `body`, kostet im Core Ausdauer).
 var sprint_allowed: bool = true
@@ -103,6 +111,9 @@ var _vehicle_tablet: bool = false
 var _tool_hidden: bool = false
 var _shake: CameraShake = CameraShake.new()
 var _shake_applied: bool = false
+var _sway_k: float = 0.0
+var _sway_t: float = 0.0
+var _sway_applied: bool = false
 var _last_flat: Vector2 = Vector2.ZERO
 var _frame: Node3D = null
 ## Kranarm in der Harvester-Kabine (nur beim Harvester sichtbar).
@@ -126,6 +137,12 @@ func _init() -> void:
 	_head.add_child(_camera)
 	_tool = CockpitFrames.build(CockpitFrames.Frame.TOOL) as HeldTool
 	_camera.add_child(_tool)
+	consume_view = ConsumeView.new()
+	consume_view.blocked = func() -> bool: return not controls_enabled
+	consume_view.allowed = func() -> bool: return vehicle == null and not chase_on
+	_camera.add_child(consume_view)
+	consume_view.started.connect(_refresh_tool)
+	consume_view.finished.connect(_on_consume_finished)
 	_tool.set_kind(ToolSwing.kind_for(0, HeldTool.foot_style(0)))
 	carry_view = CarryView.new()
 	_body.add_child(carry_view)
@@ -662,7 +679,23 @@ func set_tool_hidden(hidden: bool) -> void:
 
 
 func _tool_off() -> bool:
-	return _tool_hidden or tool_covered or motion.flying
+	return (
+		_tool_hidden
+		or tool_covered
+		or motion.flying
+		or (consume_view != null and consume_view.is_playing())
+	)
+
+
+func _refresh_tool() -> void:
+	set_tool_hidden(_tool_hidden)
+
+
+## Nach dem Trinken bzw. Rauchen kommt das Werkzeug wie nach einem Kauf wieder ins Bild.
+func _on_consume_finished() -> void:
+	set_tool_hidden(_tool_hidden)
+	if _tool.visible:
+		_tool.inspect()
 
 
 ## Nach dem Aussteigen wieder das Werkzeug zu Fuß der aktuellen Klick-Stufe.
@@ -719,10 +752,16 @@ func _animate_tool(delta: float) -> void:
 
 func _apply_shake(delta: float) -> void:
 	_shake.advance(delta)
+	_sway_k = move_toward(_sway_k, sway_target, delta * SWAY_RATE)
+	_sway_t += delta
 	if chase_on:
 		return
-	if not _shake.is_active() and not _shake_applied:
+	var swaying: bool = _sway_k > 0.001
+	if not _shake.is_active() and not _shake_applied and not swaying and not _sway_applied:
 		return
 	var a: Vector3 = _shake.angles()
 	_shake_applied = _shake.is_active()
+	_sway_applied = swaying
+	if swaying:
+		a += ConsumeFx.sway_angles(_sway_t, _sway_k)
 	_camera.rotation = Vector3(pitch + a.x, a.y, a.z)

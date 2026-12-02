@@ -239,6 +239,7 @@ func _ready() -> void:
 	GameManager.debug_applied.connect(_on_debug_applied)
 	GameManager.ticked.connect(sync)
 	GameManager.hand_logs_changed.connect(interact.on_hand_logs)
+	GameManager.character_changed.connect(rig.consume_view.on_character)
 	GameManager.event_resolved.connect(sync)
 	GameManager.purchased.connect(sync)
 	look.capture(environment, get_node_or_null("Sun") as DirectionalLight3D)
@@ -305,6 +306,8 @@ func _sync_now(jump: bool) -> void:
 	fleet.sync(session.state)
 	var me: PlayerState = session.state.player(GameManager.local_player())
 	rig.sprint_allowed = me == null or Character.can_sprint(me)
+	var fx: ConsumeFx.Look = ConsumeFx.look(me, session.state.sim_tick, BodyFxSetting.strength())
+	rig.sway_target = fx.sway
 	report_body()
 	interact.sync_logs(session)
 	factory.sync(session, renderer.pattern, renderer.clear_radius, renderer.conc)

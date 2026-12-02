@@ -519,6 +519,8 @@ vec3 plantation(vec2 p, float px, vec3 bare, float grow) {
 vec4 waterfalls(vec2 p, float px, float gh) {
 	float soft = max(px, 0.35);
 	vec4 res = vec4(0.0);
+	// Fall und Becken: weißlich-türkis statt des Flussblaus (sonst Neon-Bögen im Fall).
+	vec3 fall_river = mix(col_river, col_waterfall, 0.6);
 	for (int i = 0; i < 5; i++) {
 		vec4 ray = waterfall_ray[i];
 		vec4 info = waterfall_info[i];
@@ -546,7 +548,7 @@ vec4 waterfalls(vec2 p, float px, float gh) {
 			m = 1.0 - smoothstep(hw - soft, hw + soft, abs(lat));
 			m *= smoothstep(ray.z - waterfall_shape.y, ray.z - waterfall_shape.y + 8.0, along);
 			float rip = vnoise(vec2(lat / 1.1 + fi, (along - TIME * 5.0) / 2.6));
-			c = mix(mix(col_river, col_lake, 0.35), col_waterfall, smoothstep(0.55, 0.75, rip) * lod_vis(px, 1.2) * 0.8);
+			c = mix(mix(fall_river, col_lake, 0.35), col_waterfall, smoothstep(0.55, 0.75, rip) * lod_vis(px, 1.2) * 0.8);
 		} else {
 			// Fall: unten breiter, Rand franst aus, Schlieren fließen nach unten.
 			float hw = info.x * mix(0.75, 1.3, drop);
@@ -569,7 +571,7 @@ vec4 waterfalls(vec2 p, float px, float gh) {
 		float pool = 1.0 - smoothstep(pool_r - soft * 2.0, pool_r + soft * 2.0, to_foot + (vnoise(vec2(atan(p.y - foot.y, p.x - foot.x) * 2.0, fi)) - 0.5) * 3.0);
 		if (pool > 0.0) {
 			float ring = vnoise(vec2((to_foot - TIME * 2.2) / 2.2, atan(p.y - foot.y, p.x - foot.x) * 1.6 + fi));
-			vec3 pc = mix(mix(col_river, col_lake, 0.5), col_waterfall, smoothstep(0.55, 0.72, ring) * lod_vis(px, 1.5));
+			vec3 pc = mix(mix(fall_river, col_lake, 0.5), col_waterfall, smoothstep(0.55, 0.72, ring) * lod_vis(px, 1.5));
 			pc = mix(pc, vec3(1.0), (1.0 - smoothstep(info.x * 0.6, info.x * 1.6, to_foot)) * 0.85);
 			// Wo der Fall ins Becken trifft, bleibt er sichtbar (Gischt), sonst Becken.
 			c = mix(c, pc, pool * (1.0 - m * 0.4));

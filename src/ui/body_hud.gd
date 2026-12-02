@@ -12,6 +12,8 @@ const COLOR_SP: Color = Color(0.45, 0.78, 0.55)
 const COLOR_LOW: Color = Color(0.9, 0.35, 0.25)
 
 var vignette: ExhaustVignette = null
+## Farbstich, Unschärfe und Dunst nach Bier, Flachmann und Zigarette ([ConsumeOverlay]).
+var fx: ConsumeOverlay = null
 
 var _head: Label
 var _bar: ProgressBar
@@ -67,6 +69,7 @@ func _init() -> void:
 	col.add_child(_cost)
 	visible = false
 	vignette = ExhaustVignette.new()
+	fx = ConsumeOverlay.new()
 
 
 func _notification(what: int) -> void:

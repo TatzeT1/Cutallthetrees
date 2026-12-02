@@ -86,6 +86,11 @@ SUITE_STATES=(
   "endlos_hud|--checkpoint=p10 --endless=hud --pose=front"
   "endlos_upgrades|--checkpoint=p10 --endless=panel --pose=0,0,1.7,0,-60"
   "endlos_knapp|--checkpoint=p10 --endless=panel_poor --pose=0,0,1.7,0,-60"
+  # M6 Teil 4 (große Karte M und Minimap, tools/screenshot_map.gd): ganzes Konzessionsgebiet,
+  # nah am Basislager mit Markierungen, HUD mit Minimap im Werksgelände.
+  "karte_gross|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-140,40,1.7,60,0 --map=big"
+  "karte_markierung|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-140,40,1.7,60,0 --map=markers"
+  "minimap|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,34,1.7,-60,0 --map=mini"
   # Menüs decken das Bild fast ganz ab: Blick auf den Boden spart das teure Waldbild (M5.5 Teil 2).
   "einstellungen|--menu=settings --bought=p1:3 --pose=0,0,1.7,0,-60"
   # M5.6b Hauptmenü (Wurzel-Szene app.tscn, Titelbild, Beispiel-Spielstände): Start, Neues Spiel
@@ -367,6 +372,17 @@ SUITE_STAGES=(
   "plantage_12min|--felled=6e5 --hand=logs:plant:12"
   "plantage_20min|--felled=6e5 --hand=logs:plant:20"
   "plantage_aus_300m|--felled=6e5 --hand=logs:plant_far"
+  # M6 Teil 1 (Bier und Zigaretten sichtbar, tools/screenshot_pause.gd): Ego-Hand beim Trinken,
+  # leere Flasche fällt, Zug mit Glut, Rauch, Flachmann, Nebenwirkungen (Farbstich, Dunst).
+  "pause_bier|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:beer"
+  "pause_bier_offen|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:beer_open"
+  "pause_bier_leer|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:beer_drop"
+  "pause_zigarette|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:cig"
+  "pause_zigarette_rauch|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:cig_smoke"
+  "pause_zigarette_faden|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:cig_wisp"
+  "pause_flachmann|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:flask"
+  "pause_schwanken|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:sway"
+  "pause_dunst|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:haze"
   "charakter_pfad|--checkpoint=p5 --tree=hover:skill_chop --pose=0,0,1.7,0,-60"
   # M5.10 (Shop-Fenster als Katalogseite im Tab-Menü): je Reiter; gesperrte und zu teure Artikel
   # sind in Ausrüstung und Fahrzeugen zu sehen, die Vorschau steht auf 3/4-Ansicht.
