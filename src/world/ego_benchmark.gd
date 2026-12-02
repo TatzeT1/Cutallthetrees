@@ -177,6 +177,7 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 	if sc.fleet_all:
 		GameManager.submit(GameCommand.debug("give_vehicles"))
 	_apply_factory(sc)
+	_apply_sky(sc)
 	world.sync(true)
 	if BenchmarkLogistics.handles(sc.id):
 		print("BENCH_LOGISTICS: %s" % BenchmarkLogistics.apply(world, sc.id))
@@ -201,6 +202,19 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 	if sc.vehicle != "":
 		world.fleet.board_at_pose(sc.vehicle, sc.height)
 	world.renderer.flush()
+
+
+## Himmel des Szenarios (M5.13 Punkt 4): Tageszeit und Wetter über die Debug-Befehle, der Regen
+## fällt sofort in voller Stärke.
+func _apply_sky(sc: BenchmarkRun.Scenario) -> void:
+	var sk: DefsSky.SkyDef = GameManager.defs.sky
+	var noon: float = SkyCycle.phase_at_solar(sk, 0.5)
+	var phase: float = SkyCycle.phase_at_solar(sk, 0.0) if sc.sky in ["night", "storm"] else noon
+	GameManager.submit(GameCommand.debug("sky_phase", phase))
+	var kind: String = {"rain": "rain", "storm": "storm"}.get(sc.sky, "clear")
+	GameManager.submit(GameCommand.debug("sky_weather", -1.0, kind))
+	GameManager.submit(GameCommand.debug("sky_mist", 0.0))
+	world.sky_view.snap = true
 
 
 ## Werk-Szenarien (M5.7 Teil 3): Werk setzen, in die Mitte (Laufen: ans Westtor) stellen und

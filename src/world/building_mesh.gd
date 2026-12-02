@@ -29,6 +29,8 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform bool use_tex = false;
 uniform float emit = 0.0;
+// Nachts und im Gewitter leuchten die Fenster stärker (SkyView).
+global uniform float sky_lamp;
 // Innenraum (Modell-Achsen): dort fällt weniger Himmelslicht ein (sonst wirken die hellen
 // Wände milchig); Größe 0 = aus.
 uniform vec3 inner_min = vec3(0.0);
@@ -55,7 +57,7 @@ void fragment() {
 	}
 	ALBEDO = c;
 	ROUGHNESS = 0.9;
-	EMISSION = c * emit;
+	EMISSION = c * emit * (1.0 + sky_lamp * 1.8);
 }
 """
 ## Eigenleuchten der Lampen-Flächen (Anteil der Grundfarbe).

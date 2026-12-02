@@ -40,6 +40,17 @@ const KIND_COLORS: Dictionary[String, Color] = {
 	"node": Color(0.4, 0.45, 0.5),
 	"intake": Color(0.5, 0.4, 0.3),
 }
+## Bandleuchte (LED-Streifen) an jedem so-und-so-vielten Band, kühlweiß.
+const BELT_LAMP_EVERY: int = 3
+const BELT_LAMP: Color = Color(0.72, 0.95, 1.0)
+## Lampenfarbe je Teilart (nachts Lichtpunkte, [NightLights]).
+const LAMP_COLORS: Dictionary[String, Color] = {
+	"machine": Color(1.0, 0.82, 0.5),
+	"plant": Color(1.0, 0.6, 0.3),
+	"station": Color(0.6, 0.9, 1.0),
+	"intake": Color(1.0, 0.85, 0.6),
+	"storage": Color(1.0, 0.9, 0.7),
+}
 const KIND_HEIGHTS: Dictionary[String, float] = {
 	"storage": 1.6,
 	"station": 2.4,
@@ -67,6 +78,11 @@ var _stripe_at: PackedVector2Array = []
 var _stripe_xf: Array[Transform3D] = []
 var _stripe_col: PackedColorArray = []
 var _stripes: MultiMeshInstance3D = null
+## Lampen-Orte (M5.13 Punkt 4): über Maschinen, Kraftwerken, Stationen, Annahmen und Lagern
+## (Weltkoordinaten dieser Ansicht) und die Mitten der Bänder (Regen-Spritzer).
+var _lamp_at: PackedVector3Array = []
+var _lamp_col: PackedColorArray = []
+var _belt_at: PackedVector3Array = []
 var _since: float = 0.0
 var _sort_eye: Vector3 = Vector3(1.0e9, 0.0, 0.0)
 var _dirty: bool = true
@@ -115,6 +131,16 @@ func update(dt: float, eye: Vector3) -> void:
 	_since += dt
 	if _dirty or (_since >= SORT_S and eye.distance_to(_sort_eye) > SORT_MOVE):
 		resort(eye)
+
+
+## Lampen-Orte und -Farben (Weltkoordinaten dieser Ansicht; [NightLights]).
+func lamp_data() -> Array:
+	return [_lamp_at, _lamp_col]
+
+
+## Mitten der Bänder (Weltkoordinaten dieser Ansicht, knapp über dem Gummi) für Regen-Spritzer.
+func belt_spots() -> PackedVector3Array:
+	return _belt_at
 
 
 ## Welt-Transformation (ohne Spiegelung) des Modells von Teil [param id].
@@ -182,6 +208,9 @@ func _rebuild() -> void:
 	_stripe_at = PackedVector2Array()
 	_stripe_xf.clear()
 	_stripe_col = PackedColorArray()
+	_lamp_at = PackedVector3Array()
+	_lamp_col = PackedColorArray()
+	_belt_at = PackedVector3Array()
 	var by_chunk: Dictionary[Vector2i, Chunk] = {}
 	var counts: Dictionary[String, int] = {}
 	for p: FactoryMap.Part in map.parts_sorted():
@@ -197,6 +226,9 @@ func _rebuild() -> void:
 		_xf[p.id] = xf
 		_mirror[p.id] = FactoryGeo.mirrored(p.type)
 		_top[p.id] = ms.near_mesh.get_aabb().end.y if ms.near_mesh != null else 2.0
+		if LAMP_COLORS.has(def.kind):
+			_lamp_at.append(xf.origin + Vector3(0.0, _top[p.id] + 0.4, 0.0))
+			_lamp_col.append(LAMP_COLORS[def.kind])
 		var ck: Vector2i = FactoryMap.chunk_of(p.cx, p.cz, fd.chunk_cells)
 		if not by_chunk.has(ck):
 			var ch: Chunk = Chunk.new()
@@ -284,6 +316,10 @@ func _add_stripes(p: FactoryMap.Part, def: DefsFactory3.PartDef, base_y: float) 
 	var z: Vector3 = (b - a).normalized()
 	var x: Vector3 = Vector3.UP.cross(z).normalized()
 	var y: Vector3 = z.cross(x)
+	_belt_at.append(mid + y * 0.06)
+	if _belt_at.size() % BELT_LAMP_EVERY == 0:
+		_lamp_at.append(mid + x * 0.62 + y * 0.45)
+		_lamp_col.append(BELT_LAMP)
 	var bs: Basis = Basis(x * 0.06, y * 0.04, z * STRIPE_LEN)
 	var col: Color = STRIPE_COLORS[clampi(p.mk, 1, STRIPE_COLORS.size()) - 1]
 	for side: float in [-1.0, 1.0]:

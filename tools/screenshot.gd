@@ -20,6 +20,7 @@ extends Node
 ##     [--crew-fall=<s>] [--chop=<hiebe>] [--no-budget] [--hand=<art>[:<zahl>]] [--hit=<s>]
 ## --hit: einmal auf den Baum vor der Kamera schlagen, Treffer-Effekt bei <s> anhalten.
 ## --shop=<reiter>[:<id>[:<gier°>]]: Shop-Fenster im Tab-Menü ([ScreenshotShop]).
+## --sky=<zeit>[,<wetter>]: Tageszeit und Wetter (M5.13 Punkt 4, [ScreenshotSky]).
 ## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
 ##   truck:<n>, wall:<gebäude>; --werk=<art>: Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]).
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
@@ -217,6 +218,7 @@ func _reset() -> void:
 	_stage = -1
 	_stage_pct = 0.0
 	_ticker_keys = []
+	ScreenshotSky.reset()
 	_toast = ""
 	_report = 0
 	_finale_heat = -1.0
@@ -235,6 +237,8 @@ func _reset() -> void:
 
 func _parse_args(args: PackedStringArray) -> void:
 	for arg: String in args:
+		if ScreenshotSky.parse(arg):
+			continue
 		if arg.begins_with("--scene="):
 			_scene_path = arg.get_slice("=", 1)
 		elif arg.begins_with("--out="):
@@ -395,7 +399,7 @@ func _run() -> bool:
 		ScreenshotHand.prepare_state(_hand, st)
 		GameManager.start_with_state(st, false)
 	if _finish:
-		_play_to_end(GameManager.session)
+		ScreenshotSky.play_to_end(GameManager.session)
 	GameManager.frozen = true
 	var snapshot: GameState = GameManager.session.state.copy()
 	var all_ok: bool = true
@@ -469,6 +473,7 @@ func _run() -> bool:
 func _setup_session() -> void:
 	var session: GameSession = GameManager.session
 	var st: GameState = session.state
+	ScreenshotSky.apply(st, GameManager.defs)
 	match _event:
 		"":
 			pass
@@ -532,27 +537,6 @@ func _setup_satire(inst: Node) -> void:
 		st.report_base_earned = st.total_earned * 0.6
 		if dialog != null:
 			dialog.show_report(QuarterlyReport.build(GameManager.defs, st))
-
-
-## Spielt die Partie mit der echten Simulation zu Ende: kauft nichts mehr, klickt im Finale
-## auf eine hohe Wärmelast (wie das Profil „aktiv“) und trägt Erfolge ein.
-func _play_to_end(session: GameSession) -> void:
-	var st: GameState = session.state
-	var guard: int = 0
-	while not session.is_finished() and guard < 200_000:
-		guard += 1
-		if session.sim.is_finale_active(st):
-			var n: int = NanoFinale.clicks_to_reach(GameManager.defs, st.nano_heat, 0.98)
-			session.eco.click_many(st, n)
-			session.sim.overclock(st, n)
-		session.sim.tick(st, 0.5)
-		Achievements.collect_new(GameManager.defs, st)
-	print(
-		(
-			"SCREENSHOT: zu Ende gespielt nach %.0f s Spielzeit (%d Schritte, %d Erfolge)"
-			% [st.play_time_s, guard, st.landmark_times.size()]
-		)
-	)
 
 
 ## Endsequenz: Stille, Abschlussbericht oder leere Ebene ohne HUD.
@@ -680,6 +664,7 @@ func _setup_view(inst: Node) -> void:
 		push_error("SCREENSHOT: --hand=%s fehlgeschlagen" % _hand)
 	if _has_look:
 		world.rig.set_look(deg_to_rad(_look.x), deg_to_rad(_look.y))
+	ScreenshotSky.setup_view(world)
 
 
 ## Belegschaft (M5.5 Teil 4): arbeiten lassen, Kamera neben eine arbeitende Einheit, ggf. den

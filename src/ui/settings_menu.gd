@@ -46,6 +46,10 @@ var _gfx_title: Label
 var _gfx_label: Label
 var _gfx_button: Button
 var _gfx_note: Label
+var _day_button: Button
+var _rain_button: Button
+var _day_label: Label
+var _rain_label: Label
 
 
 func _init() -> void:
@@ -102,6 +106,26 @@ func _init() -> void:
 	_gfx_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gfx_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gfx.add_child(_gfx_note)
+	var sky_row: HBoxContainer = HBoxContainer.new()
+	sky_row.add_theme_constant_override("separation", 16)
+	v.add_child(sky_row)
+	_day_label = MenuStyle.label(21, MenuStyle.COLOR_INK, 600)
+	_day_label.custom_minimum_size = Vector2(230, 0)
+	sky_row.add_child(_day_label)
+	_day_button = MenuStyle.button(200.0, MenuStyle.COLOR_LEAF, 20)
+	_day_button.name = "DayCycleButton"
+	_day_button.pressed.connect(toggle_day_cycle)
+	sky_row.add_child(_day_button)
+	var rain_row: HBoxContainer = HBoxContainer.new()
+	rain_row.add_theme_constant_override("separation", 16)
+	v.add_child(rain_row)
+	_rain_label = MenuStyle.label(21, MenuStyle.COLOR_INK, 600)
+	_rain_label.custom_minimum_size = Vector2(230, 0)
+	rain_row.add_child(_rain_label)
+	_rain_button = MenuStyle.button(200.0, MenuStyle.COLOR_LEAF, 20)
+	_rain_button.name = "RainButton"
+	_rain_button.pressed.connect(cycle_rain)
+	rain_row.add_child(_rain_button)
 	var spacer: Control = Control.new()
 	spacer.custom_minimum_size = Vector2(0, 8)
 	v.add_child(spacer)
@@ -187,7 +211,23 @@ func set_quality(q: GraphicsQuality) -> void:
 
 ## Nächste Grafik-Stufe (Knopf): wirkt sofort, gespeichert beim Schließen.
 func cycle_quality() -> void:
-	quality = GraphicsQuality.of(quality.next_level())
+	quality = GraphicsQuality.of(quality.next_level()).carry_from(quality)
+	_gfx_dirty = true
+	_fill_quality()
+	quality_changed.emit(quality)
+
+
+## Tageszeit-Zyklus an/aus (aus = immer Tag; M5.13 Punkt 4).
+func toggle_day_cycle() -> void:
+	quality.day_cycle = not quality.day_cycle
+	_gfx_dirty = true
+	_fill_quality()
+	quality_changed.emit(quality)
+
+
+## Nächste Regen-Stärke (normal, schwach, aus).
+func cycle_rain() -> void:
+	quality.rain = quality.next_rain()
 	_gfx_dirty = true
 	_fill_quality()
 	quality_changed.emit(quality)
@@ -268,3 +308,7 @@ func _fill_texts() -> void:
 func _fill_quality() -> void:
 	_gfx_button.text = tr(quality.name_key())
 	_gfx_note.text = tr(quality.name_key() + "_NOTE")
+	_day_label.text = tr("MENU_DAY_CYCLE")
+	_day_button.text = tr("MENU_DAY_CYCLE_ON" if quality.day_cycle else "MENU_DAY_CYCLE_OFF")
+	_rain_label.text = tr("MENU_RAIN")
+	_rain_button.text = tr(quality.rain_key())

@@ -240,6 +240,70 @@ def coin() -> np.ndarray:
     return _normalize(out, -4.0)
 
 
+# --- Wetter (M5.13 Punkt 4) -----------------------------------------------------------------
+# Eigener Zufallsgenerator, damit alle älteren Klänge unverändert bleiben.
+WRNG = np.random.default_rng(20261203)
+RAIN_LOOP_S = 6.0
+
+
+def _band_noise(n: int, low: float, high: float, tilt: float = 0.0) -> np.ndarray:
+    """Rauschen (Länge n, periodisch) im Band low..high Hz aus dem Wetter-Generator."""
+    spec = WRNG.standard_normal(n // 2 + 1) + 1j * WRNG.standard_normal(n // 2 + 1)
+    f = np.fft.rfftfreq(n, 1.0 / RATE)
+    shape = np.where((f >= low) & (f <= high), 1.0, 0.0) * np.power(np.maximum(f, 1.0), tilt)
+    shape *= 1.0 / (1.0 + (low / np.maximum(f, 1.0)) ** 4) / (1.0 + (f / max(high, 1.0)) ** 4)
+    x = np.fft.irfft(spec * shape, n)
+    return x / (np.max(np.abs(x)) + 1e-12)
+
+
+def rain_loop() -> np.ndarray:
+    """Tropenregen: dichtes Rauschen (Prasseln) mit tiefem Rauschteppich und vielen kleinen
+    Tropfen, nahtlos."""
+    n = int(RAIN_LOOP_S * RATE)
+    hiss = _band_noise(n, 1800.0, 9000.0, -0.2)
+    body = _band_noise(n, 300.0, 1600.0, -0.4)
+    drops = np.zeros(n)
+    idx = WRNG.integers(0, n, size=int(RAIN_LOOP_S * 220))
+    drops[idx] = WRNG.uniform(0.2, 1.0, size=idx.size)
+    ring = _band_noise(int(0.012 * RATE), 2500.0, 7000.0)
+    ring *= np.exp(-np.arange(ring.size) / (0.002 * RATE))
+    drops = _circular(ring, drops)
+    swell = 0.82 + 0.18 * _band_noise(n, 0.1, 0.8)
+    x = (0.55 * hiss + 0.45 * body + 0.9 * drops / (np.max(np.abs(drops)) + 1e-12)) * swell
+    return x / (np.max(np.abs(x)) + 1e-12) * 10 ** (-3.0 / 20)
+
+
+def _thunder(length: float, crack: float, rumble: tuple, rolls: int) -> np.ndarray:
+    """Donner: kurzer Knall (je nach Nähe), dann tiefes, rollendes Grollen mit Echo-Wellen."""
+    n = int(length * RATE)
+    t = np.arange(n) / RATE
+    low = _band_noise(n, 25.0, rumble[0], -0.8)
+    mid = _band_noise(n, 80.0, rumble[1], -0.5)
+    env = np.zeros(n)
+    for k in range(rolls):
+        at = WRNG.uniform(0.0, length * 0.55) if k else 0.0
+        amp = 1.0 if k == 0 else WRNG.uniform(0.25, 0.7)
+        tau = WRNG.uniform(0.5, 1.4)
+        e = np.where(t >= at, np.exp(-np.maximum(t - at, 0.0) / tau) * np.clip((t - at) / 0.08, 0.0, 1.0), 0.0)
+        env = np.maximum(env, amp * e)
+    x = (low * 0.8 + mid * 0.5) * env
+    snap = _band_noise(n, 400.0, 5000.0, -0.3) * np.exp(-t / 0.09) * crack
+    x = x + snap
+    return _normalize(np.tanh(1.4 * x), -2.0)
+
+
+def thunder_near() -> np.ndarray:
+    return _thunder(5.0, 1.1, (220.0, 700.0), 4)
+
+
+def thunder_mid() -> np.ndarray:
+    return _thunder(6.0, 0.45, (160.0, 420.0), 5)
+
+
+def thunder_far() -> np.ndarray:
+    return _thunder(7.0, 0.1, (110.0, 260.0), 6)
+
+
 SOUNDS = {
     "ui_click": ui_click,
     "ui_tap": ui_tap,
@@ -253,6 +317,10 @@ SOUNDS = {
     "horn": horn,
     "log_knock": log_knock,
     "coin": coin,
+    "rain_loop": rain_loop,
+    "thunder_near": thunder_near,
+    "thunder_mid": thunder_mid,
+    "thunder_far": thunder_far,
 }
 
 

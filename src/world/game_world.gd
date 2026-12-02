@@ -101,6 +101,7 @@ var look: WorldLook = WorldLook.new()
 var effects: FellingEffects = null
 var animals: FleeingAnimals = null
 var shells: SkyShells = null
+var sky_view: SkyView = null
 var extras: MachineExtrasView = null
 var fleet_view: FleetView = null
 var fleet: FleetControl = null
@@ -239,6 +240,9 @@ func _ready() -> void:
 	GameManager.event_resolved.connect(sync)
 	GameManager.purchased.connect(sync)
 	look.capture(environment, get_node_or_null("Sun") as DirectionalLight3D)
+	sky_view = SkyView.new()
+	add_child(sky_view)
+	sky_view.setup(self)
 	if GameManager.is_running():
 		_on_session_started(GameManager.session.offline)
 	else:
@@ -480,6 +484,7 @@ func _shift_all(delta: Vector3) -> void:
 	animals.clear()
 	animals.center_offset = Vector2(origin.x, origin.z)
 	shells.set_origin(Vector2(origin.x, origin.z))
+	sky_view.shift_origin(delta)
 
 
 # --- Fällen -------------------------------------------------------------------------------
@@ -777,6 +782,7 @@ func _process(delta: float) -> void:
 	var t0: int = FrameProf.begin()
 	_maybe_rebase()
 	FrameProf.end("rebase", t0)
+	sky_view.update(delta)
 	_apply_view()
 	_clock += delta
 	_wave_since += delta
@@ -958,6 +964,8 @@ func apply_quality(q: GraphicsQuality) -> void:
 	renderer.streamer.radius_scale = quality.trees_radius_scale()
 	renderer.streamer.near_radius = quality.near_radius()
 	renderer.grass().enabled = quality.grass()
+	if sky_view != null:
+		sky_view.apply_quality(quality)
 	if crews != null:
 		crews.stop_motion = quality.crew_stop_motion()
 

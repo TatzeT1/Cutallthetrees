@@ -1341,3 +1341,24 @@ RECIPE_MINING_NAME,Schürfrechte drucken,Print mining rights
 RECIPE_SEEDLING_NAME,Setzlinge pressen,Press seedlings
 RECIPE_SPECIES_NAME,Biodiversitätspunkte drucken,Print biodiversity points
 RECIPE_FUTURE_NAME,Regenwald-Futures handeln,Trade rainforest futures
+MENU_DAY_CYCLE,Tag und Nacht,Day and night
+MENU_DAY_CYCLE_ON,Wechselt,Cycles
+MENU_DAY_CYCLE_OFF,Immer Tag,Always day
+MENU_RAIN,Regen,Rain
+MENU_RAIN_NORMAL,Normal,Normal
+MENU_RAIN_LIGHT,Schwach,Light
+MENU_RAIN_OFF,Aus,Off
+DEBUG_SEC_SKY,Himmel (Tageszeit und Wetter),Sky (time of day and weather)
+DEBUG_SKY_MORNING,Morgen,Morning
+DEBUG_SKY_NOON,Mittag,Noon
+DEBUG_SKY_EVENING,Abend,Evening
+DEBUG_SKY_NIGHT,Nacht,Night
+DEBUG_SKY_CLEAR,Klar,Clear
+DEBUG_SKY_RAIN,Regen,Rain
+DEBUG_SKY_STORM,Gewitter,Thunderstorm
+DEBUG_SKY_MIST,Nebel an/aus,Mist on/off
+DEBUG_DONE_SKY,Himmel: %s.,Sky: %s.
+BENCH_SCN_FOOT_NIGHT,"nachts im Wald (Mond, Lichter)","at night in the forest (moon, lamps)"
+BENCH_SCN_WALK_RAIN,"Laufen im Tropenregen","sprinting through tropical rain"
+BENCH_SCN_FOOT_STORM,"Gewitter über der Rodung","thunderstorm over the clearing"
+BENCH_SCN_FACTORY_NIGHT,"zu Fuß durch das Werk bei Nacht (alle Lichter)","walking through the plant at night (all lamps)"

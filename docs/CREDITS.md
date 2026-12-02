@@ -89,6 +89,7 @@ Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audi
 | `sfx/gen/ui_click.wav`, `ui_tap.wav`, `cash.wav`, `success.wav`, `gong.wav` (UI-Klick, Tablet-Tipp, Kasse, Erfolgs-Jingle, Gong zum Quartalsbericht; synthetisiert mit `tools/gen_audio.py`, M5) | Projekt (selbst erstellt) | CC0 | dieses Repository |
 | `sfx/gen/engine_idle.wav`, `engine_load.wav`, `tire_roll.wav`, `wind.wav`, `horn.wav` (Motor der Bodenfahrzeuge in Leerlauf und unter Last als nahtlose Schleifen, Reifen-Abrollen, Fahrtwind, Hupe; synthetisiert mit `tools/gen_audio.py`, Playtest-Runde 2 Paket A) | Projekt (selbst erstellt) | CC0 | dieses Repository |
 | `sfx/gen/log_knock.wav`, `coin.wav` (Holz-„Tock“, wenn ein Stamm auf der Waage bzw. der Trage landet, und Münzen beim Holzankauf; synthetisiert mit `tools/gen_audio.py`, Playtest-Runde 2 Paket A, Teil 3) | Projekt (selbst erstellt) | CC0 | dieses Repository |
+| `sfx/gen/rain_loop.wav`, `thunder_near.wav`, `thunder_mid.wav`, `thunder_far.wav` (Tropenregen als nahtlose Schleife und Donner in drei Entfernungen; synthetisiert mit `tools/gen_audio.py`, M5.13 Punkt 4) | Projekt (selbst erstellt) | CC0 | dieses Repository |
 | `sfx/chainsaw_druki.ogg` | druki | CC0 | https://freesound.org/people/druki/sounds/595765/ |
 | `sfx/tree_fall_aabbccddee123.ogg` | aabbccddee123 | CC0 | https://freesound.org/people/aabbccddee123/sounds/469441/ |
 | `sfx/helicopter_bzamecnik.ogg` (gekürzt) | bzamecnik | CC0 | https://freesound.org/people/bzamecnik/sounds/348991/ |

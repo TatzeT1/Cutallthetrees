@@ -110,6 +110,16 @@ SUITE_POSES=(
   # Kompakte Welt (M5.5b Teil 3): am Rand des Konzessionsgebiets vor dem Bergkranz.
   "frei_konzessionsrand|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=-600,-500,6,45,3"
   "frei_hoehe_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,20,-17.5"
+  # M5.13 Punkt 4 (Tag/Nacht, Regen, Gewitter, Morgennebel; --sky=<zeit>[,<wetter>]): derselbe
+  # Waldblick zu Mittag, Abend, nachts und im Morgennebel, das Werk nachts mit Lichtern, die
+  # Rodungsfront im Regen, ein Gewitter über der Siedlung (Blitz im Bild).
+  "tag_mittag|--pose=30,6,1.7,90,2 --bought=p1:3 --sky=mittag"
+  "tag_abend|--pose=30,6,1.7,90,2 --bought=p1:3 --sky=abend"
+  "nacht_wald|--pose=30,6,1.7,90,2 --bought=p1:3 --sky=nacht"
+  "regen_front|--felled=6e5 --bought=p1:40,p2:20,p3:6 --pose=front --sky=mittag,regen"
+  "gewitter|--felled=3e5 --bought=p1:3 --pose=0,60,3,180,8 --sky=nacht,gewitter"
+  "morgennebel|--pose=30,6,1.7,90,2 --bought=p1:3 --sky=morgen,nebel"
+  "nacht_pickup|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:speed=9:pitch=-13 --pose=6,48,1.7,25,-3 --sky=nacht"
   # M5.5b (eigene Bäume, Konzept 0b.8): derselbe Wald über 20 m / 60 m / 150 m / 400 m – Nah-,
   # Mittel- und Fern-Modell und die Fern-Kacheln dürfen keinen Stilbruch zeigen.
   "baeume_20m|--felled=500 --bought=p1:3 --pose=20,0,1.7,90,2"
@@ -296,6 +306,9 @@ SUITE_STAGES=(
   "werk_kraftwerk_rauch|--felled=3e6 --bought=p1:3 --werk=plant"
   "werk_rampen_lkw|--felled=3e6 --bought=p1:3 --werk=docks"
   "werk_300m|--felled=1.2e10 --bought=p1:3 --werk=far"
+  # M5.13 Punkt 4: das Werk nachts (Leuchtpunkte, Lichter, Fenster) und im Regen (nasse Bänder).
+  "nacht_werk|--felled=1.2e10 --bought=p1:3 --werk=f3saw --sky=nacht"
+  "regen_werk|--felled=1.2e10 --bought=p1:3 --werk=f3saw --sky=abend,regen"
   # M5.9 Teil 2 (Fabrik F3 in der Welt, Demo-Werk aus tools/data/sim_modules.json): Sägestraße mit
   # Brettern und Spänen auf den Bändern, gemischtes Band, Stau vor der vollen Säge, Lieferwagen
   # an der Station, das Werk aus 150 m und 400 m (Nah/Fern je Bauteil).
