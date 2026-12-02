@@ -1424,6 +1424,20 @@
       ]
     },
     {
+      "id": "carrier_cart",
+      "name_key": "LOG_CART_NAME",
+      "desc_key": "LOG_CART_DESC",
+      "cost": 20000.0,
+      "path": "logistics",
+      "req": "log_pickup",
+      "effects": [
+        {
+          "type": "carrier_load_mult",
+          "value": 3.0
+        }
+      ]
+    },
+    {
       "id": "dispatch_2",
       "name_key": "LOG_DISPATCH_NAME",
       "desc_key": "LOG_DISPATCH_DESC",

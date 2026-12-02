@@ -423,7 +423,13 @@ func test_hand_logs_off_without_section_pays_on_strike() -> void:
 	raw.erase("hand_logs")
 	var keep: Array = []
 	var gone: PackedStringArray = [
-		"log_pickup", "dispatch_1", "dispatch_2", "dispatch_3", "direct_marketing", "yard_order"
+		"log_pickup",
+		"dispatch_1",
+		"dispatch_2",
+		"dispatch_3",
+		"direct_marketing",
+		"yard_order",
+		"carrier_cart"
 	]
 	for u: Variant in raw["upgrades"]:
 		if not (str((u as Dictionary)["id"]) in gone):

@@ -133,7 +133,13 @@ func capacity_at(state: GameState, m: Economy.Modifiers, front_b: float, felled:
 	var share: float = b / (b + hand_n) if b + hand_n > 0.0 else 1.0
 	var d_hand: float = hand_distance(state) if hand_n > 0.0 else 0.0
 	return LogPiles.capacity_mixed(
-		h, piles.crews, m.haul.hauler_mult, front_distance(state, felled, h), d_hand, share
+		h,
+		piles.crews,
+		m.haul.hauler_mult,
+		front_distance(state, felled, h),
+		d_hand,
+		share,
+		m.haul.carrier_load_mult
 	)
 
 

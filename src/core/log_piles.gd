@@ -48,13 +48,17 @@ class Step:
 ## Σ `load / (2 d / speed + handle)` · Anzahl · [param mult]. Jede Einheit läuft für ihre
 ## Stämme den vollen Weg (kein Pauschalwert mehr). INF-[param mult] mit Abholern ergibt INF.
 static func capacity(
-	h: DefsProgress.HaulersDef, crews_in: Dictionary, mult: float, d_m: float = 0.0
+	h: DefsProgress.HaulersDef,
+	crews_in: Dictionary,
+	mult: float,
+	d_m: float = 0.0,
+	carrier_mult: float = 1.0
 ) -> float:
 	var sum: float = 0.0
 	for k: DefsProgress.HaulerKind in h.kinds:
 		var n: int = crews_in.get(k.id, 0) as int
 		if n > 0:
-			sum += k.rate_at(d_m) * float(n)
+			sum += k.rate_at(d_m, carrier_mult if k.id == "carrier" else 1.0) * float(n)
 	if sum <= 0.0 or mult <= 0.0:
 		return 0.0
 	return sum * mult
@@ -71,14 +75,16 @@ static func capacity_mixed(
 	mult: float,
 	d_front: float,
 	d_hand: float,
-	front_share: float
+	front_share: float,
+	carrier_mult: float = 1.0
 ) -> float:
 	var s: float = clampf(front_share, 0.0, 1.0)
 	var sum: float = 0.0
 	for k: DefsProgress.HaulerKind in h.kinds:
 		var n: int = crews_in.get(k.id, 0) as int
 		if n > 0:
-			var t: float = s * k.log_time(d_front) + (1.0 - s) * k.log_time(d_hand)
+			var lm: float = carrier_mult if k.id == "carrier" else 1.0
+			var t: float = s * k.log_time(d_front, lm) + (1.0 - s) * k.log_time(d_hand, lm)
 			sum += float(n) / t
 	if sum <= 0.0 or mult <= 0.0:
 		return 0.0

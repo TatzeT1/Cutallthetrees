@@ -113,6 +113,8 @@ var factory: FactoryView = null
 var interact: InteractControl = null
 ## Training an den Gym-Geräten (M5.10 Teil B4).
 var gym: GymControl = null
+## Pflanzen von Hand (E halten, B5).
+var plant: PlantControl = null
 ## false: keine Handholz-Automatik (Screenshots stellen Zustände fest ein).
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
@@ -191,6 +193,9 @@ func _ready() -> void:
 	logs = HandLogView.new()
 	add_child(logs)
 	logs.build(GameManager.defs, origin, renderer.terrain)
+	logs.setup_world(
+		renderer.pattern, renderer.start_trees(), renderer.streamer, renderer.conc.keep
+	)
 	crews = CrewView.new()
 	add_child(crews)
 	crews.setup(origin, renderer.terrain, renderer.streamer, effects)
@@ -206,6 +211,10 @@ func _ready() -> void:
 	add_child(gym)
 	gym.setup(self)
 	gym.notice.connect(func(key: String) -> void: interact.notice.emit(key))
+	plant = PlantControl.new()
+	add_child(plant)
+	plant.setup(self)
+	plant.notice.connect(func(key: String) -> void: interact.notice.emit(key))
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)
@@ -265,6 +274,7 @@ func _sync_now(jump: bool) -> void:
 	shells.set_clear_radius(renderer.clear_radius)
 	_update_extras(session.state, stage)
 	var fresh: Array[ForestCells.TreeInfo] = renderer.streamer.take_felled()
+	logs.piles.note_felled(fresh)
 	if jumped:
 		effects.clear()
 		animals.clear()
@@ -280,7 +290,7 @@ func _sync_now(jump: bool) -> void:
 		resistance
 	)
 	rig.set_tool_level(session.state.tool_level)
-	rig.set_tool_hidden(session.is_finished())
+	rig.set_tool_hidden(session.is_finished() or plant.active())
 	var mood: WorldMood = WorldMood.compute(session.state.felled, session.defs.target_trees)
 	if look.set_mood(mood):
 		renderer.set_mood(mood)

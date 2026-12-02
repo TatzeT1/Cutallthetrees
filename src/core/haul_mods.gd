@@ -7,6 +7,7 @@ extends RefCounted
 ## Typen, die dieses Objekt annimmt.
 const TYPES: PackedStringArray = [
 	Defs.EFFECT_HAULER_MULT,
+	Defs.EFFECT_CARRIER_LOAD_MULT,
 	Defs.EFFECT_RUSH_AFTER_ADD,
 	Defs.EFFECT_PLANT_GROWTH_MULT,
 	Defs.EFFECT_PLANTATION_PRICE_MULT,
@@ -26,6 +27,8 @@ const SWITCHES: PackedStringArray = [
 
 ## Abholer-Kapazität H (Disposition I–III, je Rang ×1,25).
 var hauler_mult: float = 1.0
+## Ladung der Träger je Weg (Knoten `carrier_cart`: Karre, mehr Stämme je Weg).
+var carrier_load_mult: float = 1.0
 ## Sekunden, um die die Notabholung später einsetzt (Holzplatz-Ordnung).
 var rush_after_add: float = 0.0
 ## Faktor auf alle Wuchszeiten der Plantage (Turbo-Setzling, kleiner als 1 = schneller).
@@ -49,6 +52,8 @@ func add_effect(fx: Defs.EffectDef) -> bool:
 	match fx.type:
 		Defs.EFFECT_HAULER_MULT:
 			hauler_mult *= fx.value
+		Defs.EFFECT_CARRIER_LOAD_MULT:
+			carrier_load_mult *= fx.value
 		Defs.EFFECT_RUSH_AFTER_ADD:
 			rush_after_add += fx.value
 		Defs.EFFECT_PLANT_GROWTH_MULT:

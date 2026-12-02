@@ -91,3 +91,25 @@ func test_shop_text_for_new_effects() -> void:
 	assert_eq(ShopModel.effect_value_text(Defs.EFFECT_RUSH_AFTER_ADD, 600.0, fmt), "+10")
 	for t: String in HaulMods.TYPES:
 		assert_true(ShopModel.FX_KEYS.has(t), "%s hat einen Beschreibungs-Key" % t)
+
+
+func test_carrier_cart_triples_carrier_load() -> void:
+	var u: Defs.UpgradeDef = defs.get_upgrade("carrier_cart")
+	assert_not_null(u, "Knoten Karre fuer Traeger")
+	assert_eq(u.effects[0].type, Defs.EFFECT_CARRIER_LOAD_MULT)
+	var e: Economy = Economy.new(defs)
+	var st: GameState = GameState.new_game(defs)
+	assert_eq(e.modifiers(st).haul.carrier_load_mult, 1.0)
+	st.upgrades["carrier_cart"] = true
+	var mult: float = e.modifiers(st).haul.carrier_load_mult
+	assert_eq(mult, 3.0)
+	var h: DefsProgress.HaulersDef = defs.progress.haulers
+	var carrier: DefsProgress.HaulerKind = h.kind("carrier")
+	assert_eq(carrier.load_of(mult), carrier.load_st * 3.0)
+	assert_eq(h.kind("truck").load_of(mult), h.kind("truck").load_st, "nur Traeger")
+	var base: float = LogPiles.capacity(h, {"carrier": 10}, 1.0, 100.0)
+	var cart: float = LogPiles.capacity(h, {"carrier": 10}, 1.0, 100.0, mult)
+	assert_almost_eq(cart / base, carrier.rate_at(100.0, 3.0) / carrier.rate_at(100.0), 1e-12)
+	assert_almost_eq(cart / base, 3.0, 1e-9, "Wege gleich, Ladung dreifach")
+	var truck: float = LogPiles.capacity(h, {"truck": 1}, 1.0, 100.0)
+	assert_eq(LogPiles.capacity(h, {"truck": 1}, 1.0, 100.0, mult), truck)

@@ -22,6 +22,9 @@ var rock_kinds: int = 0
 var plant_stretch: float = 0.8
 ## Nachwuchs nur ab diesem Rang (absolut; Betriebsgelände, [member Concession.keep]); INF = keiner.
 var plant_keep: float = INF
+## Hand-gefällte Stümpfe dieses Chunks: Index -> Fällzeit (s Spielzeit), für die Verrottung im
+## Stumpf-Shader (B5); alle übrigen tragen ihren Rang.
+var hand_born: Dictionary[int, float] = {}
 
 
 ## Fertig gebauter Chunk (aus dem Worker-Thread).
@@ -194,6 +197,11 @@ func stump_buffer(
 			p += fall * SiteKeepout.LOG_OFFSET * s
 			basis = Basis(Vector3.UP, yaw).scaled(Vector3(s, s * 0.8, s))
 		ForestRenderer.put(buf, o, basis, p, Color.WHITE)
+		if not logs:
+			# Verrottung (Stumpf-Shader): Rang der Front-Fällung bzw. −(Fällzeit + 1) bei Hand.
+			buf[o + 19] = (
+				-(hand_born[i] + 1.0) if hand_born.has(i) else d.ranks[i] - cells.start_trees
+			)
 		o += FLOATS_T
 	return buf
 

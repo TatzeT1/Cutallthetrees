@@ -95,6 +95,8 @@ const SKELETON_BUDGET: int = 24
 ## Front-Tempo (m/s) an den Grenzen der Darstellungs-Stufen.
 const BAND_LIMITS: PackedFloat64Array = [0.3, 5.0, 50.0]
 ## Lkw: Tempo (m/s) und Strecke auf der Hauptstraße (Anteil von ρ, mindestens …/höchstens m).
+## Höchstzahl sichtbarer angeheuerter Lkw (B5).
+const HAULER_MAX_SHOWN: int = 12
 const TRUCK_SPEED: float = 11.0
 const ROAD_FROM: float = 0.35
 const ROAD_TO: float = 1.5
@@ -172,6 +174,9 @@ static func plan(
 	var n_sites: int = maxi(site_count, 1)
 	for k: Kind in KINDS.keys():
 		var n: int = count(k, owned_units(state, KINDS[k]["producer"] as String), band)
+		if k == Kind.TRUCK or k == Kind.CONVOY:
+			# Holz-Lkw gibt es nur noch, wenn Lkw angeheuert sind (B5, FORTSCHRITT 6.4).
+			n = mini(n, mini(state.progress.piles.crews.get("truck", 0) as int, HAULER_MAX_SHOWN))
 		for i: int in n:
 			var u: Unit = Unit.new()
 			u.kind = k

@@ -417,6 +417,8 @@ OFFLINE_OK,Zur Kenntnis genommen,Acknowledged
 BENCH_RUNNING,Benchmark läuft: Szenario %s von %s (%s). Bitte nicht bedienen.,Benchmark running: scenario %s of %s (%s). Please do not touch.
 BENCH_DONE,Benchmark abgeschlossen. Ergebnisse gespeichert in: %s,Benchmark finished. Results saved to: %s
 BENCH_RESULT_LINE,"%s: im Schnitt %s fps, langsamstes Prozent %s fps, 99. Perzentil %s ms","%s: average %s fps, slowest percent %s fps, 99th percentile %s ms"
+BENCH_SCN_FRONT_P5,"an der Front (P5), Polter und Abholer","at the front (P5), piles and haulers"
+BENCH_SCN_PLANTATION_MAX,"mitten in der vollen Plantage","inside the full plantation"
 BENCH_SCN_FOOT_START,"zu Fuß, Start-Lichtung","on foot, starting clearing"
 BENCH_SCN_FOOT_CANOPY,"zu Fuß, Blick ins Kronendach","on foot, looking into the canopy"
 BENCH_SCN_FOOT_CLEARING,"zu Fuß, Lichtung zur Hälfte gerodet","on foot, clearing half done"
@@ -973,6 +975,9 @@ FOREST_CERT_NAME,Zertifizierte Plantage,Certified Plantation
 FOREST_CERT_DESC,Plantagenpreis 20 % höher. Das Siegel stellt der Auftraggeber selbst aus.,Plantation price 20% higher. The seal is issued by the client itself.
 FOREST_CYCLE_NAME,Kreislaufwirtschaft,Circular Economy
 FOREST_CYCLE_DESC,"Geerntetes wird sofort nachgepflanzt, Setzlinge werden automatisch bezahlt. Der Kreislauf ist geschlossen, die Bücher auch.","Whatever is harvested is replanted at once, and saplings are paid for automatically. The loop is closed, and so are the books."
+LOG_CART_NAME,Karre für Träger,Cart for Carriers
+LOG_CART_DESC,"Ladung der Träger je Weg 200 % höher: eine Karre statt des Rückens. Die Wege bleiben dieselben.","Carrier load per trip 200% higher: a cart instead of a back. The distances stay the same."
+SHOP_FX_CARRIER_LOAD_MULT,Trägerladung %s,Carrier load %s
 SHOP_FX_HAULER_MULT,Abholer %s,Haulers %s
 SHOP_FX_RUSH_AFTER_ADD,Notabholung %s Min. später,Rush pickup %s min later
 SHOP_FX_PLANT_GROWTH_MULT,Wuchszeit %s,Growth time %s
@@ -1049,6 +1054,7 @@ GYM_PANEL_SET_TIME,%d / %d s,%d / %d s
 GYM_PANEL_LEVEL,Stufe %d,Level %d
 GYM_PANEL_LEAVE,Beenden,Finish
 GYM_PANEL_SP,Kondition,Stamina
+PLANT_NOTICE_NO_SAPLING,Keine Setzlinge dabei. Der Konzernladen führt sie.,"No saplings on hand. The company store stocks them."
 GYM_NOTICE_NO_PASS,Ohne Gym-Abo kein Betriebssport. Erhältlich im Konzernladen.,"No pass, no pull-ups. Available at the company store."
 GYM_NOTICE_BUSY,Gerät belegt. Bitte Wartenummer ziehen.,Station occupied. Please take a number.
 GYM_NOTICE_TIRED,Erschöpft. Regeneration ist keine Freizeit.,Exhausted. Recovery is not leisure time.

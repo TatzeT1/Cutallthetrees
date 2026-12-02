@@ -193,16 +193,21 @@ func test_crews_keep_their_distance_at_a_crowded_front() -> void:
 ## Paket Q (H12): Nur Holz-Lkw halten ihre Spur frei; ohne Lkw (hier nur Kolonnen) bleiben die
 ## Standplätze an der Straßenspitze nutzbar.
 func test_lane_is_kept_free_only_while_trucks_drive() -> void:
-	_setup({"p1": 12, "p6": 40}, 2.0e5)
+	var st: GameState = _setup({"p1": 12, "p6": 40}, 2.0e5)
 	var crews: CrewView = world.crews
+	crews.fast_forward(0.2)
+	for u: CrewPlan.Unit in crews.units:
+		assert_ne(u.kind, CrewPlan.Kind.TRUCK, "keine Lkw")
+		assert_ne(u.kind, CrewPlan.Kind.CONVOY, "ohne angeheuerte Lkw keine Kolonnen (B5)")
+	assert_true(crews._road.lane_route.is_empty(), "ohne Lkw keine freigehaltene Spur")
+	st.progress.piles.crews = {"truck": 4}
+	world.sync(true)
 	crews.fast_forward(0.2)
 	var convoys: int = 0
 	for u: CrewPlan.Unit in crews.units:
-		assert_ne(u.kind, CrewPlan.Kind.TRUCK, "keine Lkw")
 		if u.kind == CrewPlan.Kind.CONVOY:
 			convoys += 1
-	assert_gt(convoys, 0, "Kolonnen fahren")
-	assert_true(crews._road.lane_route.is_empty(), "ohne Lkw keine freigehaltene Spur")
+	assert_gt(convoys, 0, "mit angeheuerten Lkw fahren Kolonnen")
 
 
 func test_machine_extras_only_from_altitude() -> void:

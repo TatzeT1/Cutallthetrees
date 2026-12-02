@@ -224,12 +224,16 @@ class HaulerKind:
 	var req: String = ""
 
 	## Zeit je befördertem Stamm (s) bei Entfernung [param d_m] (m): `(2 d / v + handle) / load`.
-	func log_time(d_m: float) -> float:
-		return (2.0 * maxf(d_m, 0.0) / speed_mps + handle_s) / load_st
+	func log_time(d_m: float, load_mult: float = 1.0) -> float:
+		return (2.0 * maxf(d_m, 0.0) / speed_mps + handle_s) / (load_st * load_mult)
+
+	## Ladung je Weg mit dem Träger-Faktor [param carrier_mult] (nur die Art `carrier`).
+	func load_of(carrier_mult: float) -> float:
+		return load_st * (carrier_mult if id == "carrier" else 1.0)
 
 	## Leistung einer Einheit in Stämmen/s bei Entfernung [param d_m] (m).
-	func rate_at(d_m: float) -> float:
-		return 1.0 / log_time(d_m)
+	func rate_at(d_m: float, load_mult: float = 1.0) -> float:
+		return 1.0 / log_time(d_m, load_mult)
 
 	## Code-Defaults je Art (Träger, Rückezug, Lkw), wenn das JSON-Feld fehlt.
 	static func default_load(kind_id: String) -> float:

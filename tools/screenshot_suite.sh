@@ -303,6 +303,23 @@ SUITE_STAGES=(
   "gym_boxsack|--felled=0 --hand=gym:use:punching_bag"
   "gym_hackstumpf|--felled=0 --hand=gym:use:chop_stump"
   "gym_ohne_abo|--felled=0 --hand=gym:pass"
+  # M5.10 B5 (Polter, Abholer, Verrottung, Pflanzen): Zustände aus tools/screenshot_logs.gd.
+  "logistik_front_polter|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:front"
+  "logistik_hand_polter|--felled=3e5 --hand=logs:hand"
+  "logistik_traeger_haendler|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:carrier"
+  "logistik_traeger_karre|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:cart"
+  "logistik_rueckezug|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:forwarder"
+  "logistik_stamm_ruecken|--felled=3e5 --hand=logs:slide"
+  "logistik_lkw_kolonne|--felled=6e5 --bought=p1:20,p2:6,p3:8,p4:12 --hand=logs:trucks --crew=8"
+  "verrottung_stumpf|--felled=6e5 --hand=logs:rot"
+  "verrottung_kahlflaeche|--felled=6e5 --hand=logs:bare"
+  "pflanzen_hand|--felled=6e5 --hand=logs:plant_hand"
+  "pflanzen_raupe|--felled=6e5 --hand=logs:staff:crawler"
+  "pflanzen_gaertner|--felled=6e5 --hand=logs:staff:gardener"
+  "plantage_4min|--felled=6e5 --hand=logs:plant:4"
+  "plantage_12min|--felled=6e5 --hand=logs:plant:12"
+  "plantage_20min|--felled=6e5 --hand=logs:plant:20"
+  "plantage_aus_300m|--felled=6e5 --hand=logs:plant_far"
   "charakter_pfad|--checkpoint=p5 --tree=hover:skill_chop --pose=0,0,1.7,0,-60"
   # M5.10 (Shop-Fenster als Katalogseite im Tab-Menü): je Reiter; gesperrte und zu teure Artikel
   # sind in Ausrüstung und Fahrzeugen zu sehen, die Vorschau steht auf 3/4-Ansicht.
