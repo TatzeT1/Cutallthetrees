@@ -104,6 +104,8 @@ const SITE_KEEP_M: float = 220.0
 const SITE_JUMP_M: float = 70.0
 ## Umkreis (m), in dem eine Einheit ihren nächsten Baum sucht, und Abstand der Rand-Prüfung.
 const CLAIM_RADIUS: float = 40.0
+## Größter Suchradius, wenn im Normalradius kein Baum steht (Start-Lichtung).
+const CLAIM_MAX_M: float = 100.0
 const EDGE_CHECK: float = 3.5
 ## Animationsbudget (Konzept 5.5): volle Animation bis 60 m, ab 30 m jedes zweite Bild,
 ## Figuren bis 220 m, Maschinen bis 1,5 km, höchstens 32 Skelette (Tiere sind klein und billig).
@@ -340,15 +342,21 @@ static func claim(
 		var q: Vector2 = at + (center - at).normalized() * EDGE_CHECK
 		return cells.pattern.rank(q) < felled_eff
 	var n: int = maxi(pick, 1)
-	var best: Array[ForestCells.TreeInfo] = _best(
-		cells, cache, wx, wz, radius, felled_eff, n, standing
-	)
-	if best.is_empty():
-		# Perf-Runde (Crews standen am Spielbeginn untätig): Liegt der erste Wald weiter als
-		# 3,5 m hinter der Rodung (Start-Lichtung ohne Bäume), gibt es keinen „Randbaum“. Dann
-		# zählen die stehenden Bäume mit dem kleinsten Rang selbst als Rand: Es steht keiner
-		# näher an der Front.
-		best = _best(cells, cache, wx, wz, radius, felled_eff, n, free)
+	var best: Array[ForestCells.TreeInfo] = []
+	# Liegt der erste Wald weiter weg als der Suchradius (kahle Start-Lichtung, kleine Tiere mit
+	# 22 m), wächst der Radius schrittweise bis [constant CLAIM_MAX_M]: Die Crew geht zum
+	# nächsten Wald statt im Kreis zu stehen (Playtest: Termiten-Trupp P1 am Spielstart).
+	var r: float = radius
+	while best.is_empty():
+		best = _best(cells, cache, wx, wz, r, felled_eff, n, standing)
+		if best.is_empty():
+			# Perf-Runde (Crews standen am Spielbeginn untätig): Liegt der erste Wald weiter als
+			# 3,5 m hinter der Rodung (Start-Lichtung ohne Bäume), gibt es keinen „Randbaum“.
+			# Dann zählen die stehenden Bäume mit dem kleinsten Rang selbst als Rand.
+			best = _best(cells, cache, wx, wz, r, felled_eff, n, free)
+		if not best.is_empty() or r >= CLAIM_MAX_M:
+			break
+		r = minf(r * 2.0, CLAIM_MAX_M)
 	if best.is_empty():
 		return null
 	if n == 1 or near.x == INF:
