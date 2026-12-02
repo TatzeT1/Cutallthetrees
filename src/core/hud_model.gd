@@ -9,7 +9,7 @@ extends RefCounted
 
 ## Die dauerhaft sichtbaren HUD-Elemente (Namen der Knoten in hud.gd).
 const PERMANENT: PackedStringArray = [
-	"CapitalBadge", "CompassBar", "StumpBar", "Crosshair", "TreeButton"
+	"CapitalBadge", "CompassBar", "StumpBar", "Crosshair", "TreeButton", "Minimap"
 ]
 const MAX_PERMANENT: int = 6
 ## Kurze Meldung ohne Taste (z. B. „Kein Bestand in Reichweite.“): steht so lange.

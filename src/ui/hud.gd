@@ -7,7 +7,8 @@ extends Control
 ## - oben rechts die Stamm-Leiste mit nächstem Wahrzeichen und Prozent-Gag,
 ## - das Fadenkreuz,
 ## - unten rechts der Baum-Knopf (Tab, Zahl der bezahlbaren Knoten, Q mit empfohlenem Kauf),
-##   daneben Klemmbrett (O) und Einstellungen (Esc).
+##   daneben Karte (M), Klemmbrett (O) und Einstellungen (Esc),
+## - darüber die Minimap ([Minimap], M6 Teil 4; ausblendbar in den Einstellungen).
 ## Bei Anlass: Tasten-Hinweis neben dem Fadenkreuz ([InteractPrompt], Playtest-Runde 2),
 ## Kontext-Hinweis unten Mitte, Maßstab ab 250 m. Ticker-Blase, Ereignis-Karten und
 ## Toasts sind eigene Knoten der Hauptszene. Alles Weitere steht im Klemmbrett (O).
@@ -16,6 +17,8 @@ extends Control
 ## Klick auf den Baum-Knopf, das Klemmbrett oder das Zahnrad (bei freier Maus).
 signal tree_pressed
 signal overview_pressed
+## Klick auf den Karten-Knopf (große Karte, Taste M; M6 Teil 4).
+signal map_pressed
 ## Klick auf den Endlos-Knopf (nur im Endlos-Modus sichtbar).
 signal endless_pressed
 signal settings_pressed
@@ -23,8 +26,11 @@ signal settings_pressed
 ## Baum-Knopf: Zahl und Empfehlung höchstens so oft neu rechnen (s).
 const TREE_REFRESH_S: float = 0.5
 const MARGIN: float = 14.0
+## Minimap unten rechts: Abstand zum Rand und Höhe der Knopfleiste darunter (M6 Teil 4).
+const MINIMAP_LIFT: float = 88.0
 
 var _endless_button: Button
+var _minimap: Minimap
 var _capital: HudBadge
 var _rate: HudBadge
 var _price: HudBadge
@@ -166,6 +172,24 @@ func _build() -> void:
 	_scale_bar.add_theme_stylebox_override("panel", ToonTheme.card(ToonTheme.COLOR_PAPER, 14))
 	add_child(_scale_bar)
 	_build_tree_button()
+	_build_minimap()
+
+
+## Minimap (M6 Teil 4) unten rechts über der Knopfleiste; Inhalt liefert [MapUi].
+func _build_minimap() -> void:
+	_minimap = Minimap.new()
+	add_child(_minimap)
+	_minimap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_minimap.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_minimap.set_anchors_and_offsets_preset(
+		Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(MARGIN)
+	)
+	_minimap.offset_top -= MINIMAP_LIFT
+	_minimap.offset_bottom -= MINIMAP_LIFT
+
+
+func minimap() -> Minimap:
+	return _minimap
 
 
 ## Trage-Chip unter den Chips (Teil der Kapital-Plakette, kein weiteres Dauer-Element).
@@ -303,6 +327,11 @@ func _build_tree_button() -> void:
 	_tree_button.add_child(row)
 	row.add_child(_icon_button("OverviewButton", SkillIcons.hud("overview_clipboard"), "O", 34.0))
 	(row.get_node("OverviewButton") as Button).pressed.connect(overview_pressed.emit)
+	var map_btn: Button = _icon_button(
+		"MapButton", ToonTheme.ui_texture("res://assets/icons/map.svg"), "M", 34.0
+	)
+	map_btn.pressed.connect(map_pressed.emit)
+	row.add_child(map_btn)
 	_endless_button = _icon_button(
 		"EndlessButton", ToonTheme.ui_texture("res://assets/icons/achievement.svg"), "L", 34.0
 	)

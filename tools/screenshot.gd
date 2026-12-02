@@ -60,6 +60,8 @@ extends Node
 ## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
 ##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
 ## --endless=hud|panel|panel_poor: Endlos-Modus ([ScreenshotEndless]), Panel offen bzw. knapp.
+## --map=big|markers|mini: große Karte bzw. Minimap mit Werk, Plantage, Kollege, Markierungen
+##   ([ScreenshotMap]).
 ## --menu: Esc-Menü (pause, M5.6b), Einstellungen bzw. Lizenz-Screen mit diesem Reiter zeigen
 ##   (M5); seit M5.5 Teil 3 auch das Fahrzeug-Rad (wheel) und die Dienstreise (travel); mit
 ##   --scene=res://scenes/app.tscn das Hauptmenü (title, title_new, title_load, title_settings,
@@ -131,6 +133,7 @@ var _finale_shutdown: float = -1.0
 var _finish: bool = false
 var _end: String = ""
 var _endless: String = ""
+var _map: String = ""
 var _menu: String = ""
 var _batch: String = ""
 var _vehicle: String = ""
@@ -226,6 +229,7 @@ func _reset() -> void:
 	_finish = false
 	_end = ""
 	_endless = ""
+	_map = ""
 	_menu = ""
 	_vehicle = ""
 	_fleet_all = false
@@ -334,6 +338,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_finish = true
 		elif arg.begins_with("--endless="):
 			_endless = arg.substr(10)
+		elif arg.begins_with("--map="):
+			_map = arg.substr(6)
 		elif arg.begins_with("--end="):
 			_end = arg.get_slice("=", 1)
 		elif arg.begins_with("--clicks="):
@@ -402,6 +408,7 @@ func _run() -> bool:
 	if _finish:
 		ScreenshotEndless.play_to_end(GameManager.session)
 	ScreenshotEndless.prepare(GameManager.session, _endless)
+	ScreenshotMap.prepare(GameManager.session, _map)
 	GameManager.frozen = true
 	var snapshot: GameState = GameManager.session.state.copy()
 	var all_ok: bool = true
@@ -430,7 +437,7 @@ func _run() -> bool:
 			for _i: int in WARMUP_FRAMES:
 				await get_tree().process_frame
 			_setup_tree(inst)
-			if _tree != "" or _overview or _shop != "":
+			if _tree != "" or _overview or _shop != "" or _map != "":
 				await get_tree().process_frame
 			await _do_clicks(inst)
 			if _setup_effects(inst):
@@ -603,7 +610,7 @@ func _state_still_shown(inst: Node) -> bool:
 ## Finale-Karte, Endsequenz und (außerhalb der Endsequenz) der Ticker.
 func _finale_and_end_still_shown(inst: Node) -> bool:
 	var bar: TickerBubble = inst.find_child("NewsTicker", true, false) as TickerBubble
-	var covered: bool = _tree != "" or _overview
+	var covered: bool = _tree != "" or _overview or _map == "big" or _map == "markers"
 	if _end == "" and not covered and bar != null and bar.visible_keys().is_empty():
 		push_error("SCREENSHOT: News-Ticker ist leer")
 		return false
@@ -952,6 +959,7 @@ func _setup_tree(inst: Node) -> void:
 	if _shop != "":
 		ScreenshotShop.setup(inst, _shop)
 	ScreenshotEndless.setup(inst, _endless)
+	ScreenshotMap.setup(inst, _map)
 	if _tree == "":
 		return
 	var view: SkillTreeView = inst.find_child("SkillTree", true, false) as SkillTreeView

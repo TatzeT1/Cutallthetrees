@@ -86,6 +86,11 @@ SUITE_STATES=(
   "endlos_hud|--checkpoint=p10 --endless=hud --pose=front"
   "endlos_upgrades|--checkpoint=p10 --endless=panel --pose=0,0,1.7,0,-60"
   "endlos_knapp|--checkpoint=p10 --endless=panel_poor --pose=0,0,1.7,0,-60"
+  # M6 Teil 4 (große Karte M und Minimap, tools/screenshot_map.gd): ganzes Konzessionsgebiet,
+  # nah am Basislager mit Markierungen, HUD mit Minimap im Werksgelände.
+  "karte_gross|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-140,40,1.7,60,0 --map=big"
+  "karte_markierung|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-140,40,1.7,60,0 --map=markers"
+  "minimap|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,34,1.7,-60,0 --map=mini"
   # Menüs decken das Bild fast ganz ab: Blick auf den Boden spart das teure Waldbild (M5.5 Teil 2).
   "einstellungen|--menu=settings --bought=p1:3 --pose=0,0,1.7,0,-60"
   # M5.6b Hauptmenü (Wurzel-Szene app.tscn, Titelbild, Beispiel-Spielstände): Start, Neues Spiel
