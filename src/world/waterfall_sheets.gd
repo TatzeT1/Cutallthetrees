@@ -36,7 +36,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
 uniform vec3 col_water : source_color = vec3(0.72, 0.93, 1.0);
-uniform vec3 col_deep : source_color = vec3(0.35, 0.7, 0.92);
+uniform vec3 col_deep : source_color = vec3(0.6, 0.86, 0.9);
 
 float h21(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
