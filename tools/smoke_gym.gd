@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Dauer der Übung je Gerät (s Spielzeit) und Zeit der Kontrolle der Anzeige.
 const TRAIN_S: float = 5.0
+## Größter Abstand Handfläche–Griff, den das IK der Figur zulässt (m; Reichweite am Limit).
+const GRIP_TOLERANCE: float = 0.08
 
 var smoke: Node
 var main: Node
@@ -97,6 +99,10 @@ func _bench_by_key(g: DefsProgress.GymDef, hall: GymHall) -> void:
 	_c(world.rig.station_lock, "Gym: Spieler am Gerät gesperrt")
 	_c(world.gym.camera() != null and world.gym.camera().current, "Gym: Kamera camera_use aktiv")
 	_c(world.gym.figure != null, "Gym: Figur beim Training")
+	_c(
+		world.gym.figure != null and world.gym.figure.animated(),
+		"Gym: Figur spielt die Gym-Action (character/player_gym.glb)"
+	)
 	_c(hall.is_running(key), "Gym: Gerät läuft")
 	for _i: int in roundi(TRAIN_S * Character.TICKS_PER_S):
 		s.advance(Simulation.TICK_DT)
@@ -138,6 +144,12 @@ func _train(g: DefsProgress.GymDef, hall: GymHall) -> bool:
 		s.advance(Simulation.TICK_DT)
 	var ok: bool = _check_xp(g, me, before, want)
 	await smoke.get_tree().process_frame
+	# Erst nach der XP-Prüfung: Frames lassen die Partie weiterlaufen.
+	var fig: GymFigure = world.gym.figure
+	_c(fig != null and fig.animated(), "Gym: %s Figur animiert" % g.id)
+	if fig != null:
+		var err: float = fig.grip_error()
+		_c(err < GRIP_TOLERANCE, "Gym: %s Hände an den Griffen (%.3f m)" % [g.id, err])
 	world.gym.stop()
 	_c(me.gym == "", "Gym: %s verlassen" % g.id)
 	return ok

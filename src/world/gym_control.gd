@@ -119,8 +119,9 @@ func start(id: String) -> bool:
 	rig.station_lock = true
 	rig.place(_stand, _yaw)
 	_make_camera(pose, key)
-	_make_figure(h, key)
+	# Gerät zuerst: die Figur greift beim Aufbau schon nach den bewegten Griffen.
 	h.set_running(key, true)
+	_make_figure(h, key)
 	started.emit(id)
 	return true
 

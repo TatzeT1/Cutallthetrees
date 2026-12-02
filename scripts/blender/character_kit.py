@@ -1144,4 +1144,5 @@ def main():
         print('CHAR_PREVIEW', render_previews(arm, outfits, em, acts, art_dir))
 
 
-main()
+if __name__ == '__main__':
+    main()
