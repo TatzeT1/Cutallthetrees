@@ -99,8 +99,8 @@ func test_fake_solar_is_a_free_build_part() -> void:
 	var def: DefsFactory3.PartDef = rig.fd.part("solar_panel_fake")
 	assert_eq(def.unlock, "fake_solar")
 	assert_eq(def.base_cost, 1.0)
-	assert_eq(BuildPalette.group_of("solar_panel_fake"), 5, "Hotbar-Gruppe Strom (Taste 6)")
-	assert_eq(BuildPalette.group_of("charcoal_kiln"), 4, "Hotbar-Gruppe Brennstoff (Taste 5)")
+	assert_eq(BuildPalette.category_of("solar_panel_fake"), 3, "Bau-Menü: Kategorie Strom")
+	assert_eq(BuildPalette.category_of("charcoal_kiln"), 0, "Bau-Menü: Kategorie Produktion")
 
 
 ## Köhlerofen (Stämme) → Brikettpresse (Holzkohle, Späne) → Kohlekraftwerk, das mit Presskohle

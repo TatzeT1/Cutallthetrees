@@ -1,15 +1,19 @@
 class_name BuildTool
 extends RefCounted
 ## Zustand und Regeln des Bau-Modus (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.2 bis 7.7), ohne
-## Nodes: gewählte Hotbar-Gruppe und Teil, Drehung, Ebene, Ecke des L-Pfads, Reihenabstand,
+## Nodes: gewähltes Teil und Schnellleiste (10 Plätze), Drehung, Ebene, Ecke des L-Pfads,
+## Reihenabstand,
 ## Ziehen (Anker), Modus (Setzen, Abriss, Blaupause aufnehmen), die Vorschau ([BuildPreview]) und
 ## das Abschicken der Befehle samt Gruppen für Strg+Z. Die Welt-Schicht ([BuildMode]) füttert
 ## das Zielfeld des Fadenkreuzes und die Eingaben; Befehle gehen über [member submit]
 ## (Spiel: [method GameManager.submit]).
 ##
 ## Zielfeld: [member aim] = (cx, cz, Ebene). Ein Klick ohne Ziehen setzt ein Teil, ein Zug
-## (Halten, Fadenkreuz zu einem anderen Feld) zieht ein Band als Pfad, eine Reihe Maschinen oder
-## eine Fundament-Fläche; im Abriss-Modus reißt ein Klick ein Teil ab und ein Zug ein Rechteck.
+## (Halten, Fadenkreuz zu einem anderen Feld) zieht eine Reihe Maschinen oder eine Fundament-Fläche;
+## im Abriss-Modus reißt ein Klick ein Teil ab und ein Zug ein Rechteck. Bänder gehen mit Klick →
+## Klick: der erste Klick setzt den Anfang ([member dragging]), der zweite das Ende (Halten und
+## Ziehen zu einem anderen Feld geht weiter); am Bandende, an Ports und seitlich auf einem Band
+## sorgt [BuildBeltLink] für Kurve, Zusammenführung und Verteiler.
 
 enum Mode { PLACE, DEMOLISH, COPY }
 
@@ -25,12 +29,16 @@ var submit: Callable = Callable()
 var bp_name: Callable = Callable()
 
 var mode: Mode = Mode.PLACE
-var group: int = 0
-var picks: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
+## Schnellleiste: Teil je Platz (Tasten 1 bis 0; "" = leer), nur für die Sitzung.
+var slots: PackedStringArray = BuildPalette.DEFAULT_SLOTS.duplicate()
+## Gewählter Platz der Schnellleiste (−1: das Teil kam aus dem Menü oder der Pipette).
+var bar_slot: int = 0
 var rot: int = 0
 ## true nach R: der Ghost dreht sich nicht mehr von selbst auf Gegenstellen, bis das Feld wechselt.
 var rot_manual: bool = false
 var lvl: int = 0
+## true: die Ebene folgt dem anvisierten Fundament (Umschalt+Rad schaltet es ab).
+var lvl_auto: bool = true
 var corner: int = 0
 var gap: int = 0
 ## Bandstufe (0 = höchste freie) und Rezept ("" = erstes freies).
@@ -39,6 +47,8 @@ var recipe: String = ""
 var aim: Vector3i = Vector3i.ZERO
 var has_aim: bool = false
 var dragging: bool = false
+## Band: der Anfang ist gesetzt, der zweite Klick setzt das Ende (sonst Halten und Ziehen).
+var belt_armed: bool = false
 var anchor: Vector3i = Vector3i.ZERO
 ## Band-Ziehen: Ebenenunterschied des Ziels zum Start (Mausrad während des Ziehens).
 var lvl_delta: int = 0
@@ -50,11 +60,15 @@ var last_unlock: String = ""
 ## Je Benutzeraktion die Zahl der Bau-Befehle im Host (neueste zuletzt); Strg+Z macht eine
 ## Aktion rückgängig.
 var undo_groups: Array[int] = []
+## Teil im Fadenkreuz (−1 keins); die Welt-Schicht trägt es ein, das Schild nennt es.
+var hover_id: int = -1
 
+var _type: String = BuildPalette.DEFAULT_SLOTS[0]
 var _dirty: bool = true
 var _sig: String = ""
-var _entries: Array[BuildPalette.Entry] = []
-var _entries_key: String = ""
+var _slot_entries: Array[BuildPalette.Entry] = []
+var _cur: BuildPalette.Entry = null
+var _cache_key: String = ""
 
 
 func setup(s: GameSession, submit_fn: Callable) -> void:
@@ -69,33 +83,49 @@ func works() -> FactoryWorks:
 	return FactoryWorks.ensure(session.defs, session.state)
 
 
-## Einträge der gewählten Gruppe; neu gebaut nur, wenn sich Gruppe, Bestand, Freischaltung oder
-## Blaupausen-Buch ändern (die Auswahl fragt sie in jedem Bild).
-func entries() -> Array[BuildPalette.Entry]:
+## Bestand, Freischaltung und Blaupausen-Buch zu einem Schlüssel: ändert er sich, werden die
+## Einträge neu gebaut (die Schnellleiste fragt sie in jedem Bild).
+func _key() -> String:
 	var w: FactoryWorks = works()
-	var key: String = (
-		"%d|%d|%d|%d|%d|%d"
+	return (
+		"%d|%d|%d|%d|%d|%s|%s"
 		% [
-			group,
 			w.map.rev,
 			session.state.upgrades.size(),
 			session.state.refinement_level,
 			w.book.count(),
-			session.state.get_instance_id()
+			session.state.get_instance_id(),
+			_type,
+			",".join(slots)
 		]
 	)
-	if key != _entries_key:
-		_entries_key = key
-		_entries = BuildPalette.entries(session.defs, session.state, w, group)
-	return _entries
 
 
-## Gewählter Eintrag der Gruppe (null, wenn die Gruppe leer ist).
+func _rebuild() -> void:
+	var key: String = _key()
+	if key == _cache_key:
+		return
+	_cache_key = key
+	_slot_entries.clear()
+	var w: FactoryWorks = works()
+	for t: String in slots:
+		var e: BuildPalette.Entry = BuildPalette.entry_for(session.defs, session.state, w, t)
+		if e == null:
+			e = BuildPalette.Entry.new()
+		_slot_entries.append(e)
+	_cur = BuildPalette.entry_for(session.defs, session.state, w, _type)
+
+
+## Einträge der zehn Plätze der Schnellleiste (leere Plätze: Eintrag ohne Typ).
+func slot_entries() -> Array[BuildPalette.Entry]:
+	_rebuild()
+	return _slot_entries
+
+
+## Gewählter Eintrag (null, wenn nichts gewählt ist oder es ihn nicht mehr gibt).
 func current() -> BuildPalette.Entry:
-	var list: Array[BuildPalette.Entry] = entries()
-	if list.is_empty():
-		return null
-	return list[clampi(picks[group], 0, list.size() - 1)]
+	_rebuild()
+	return _cur
 
 
 func current_type() -> String:
@@ -103,46 +133,78 @@ func current_type() -> String:
 	return e.type if e != null else ""
 
 
-## Taste 1 … 9: Gruppe wählen; dieselbe Gruppe nochmal = nächstes Teil.
-func select_group(g: int) -> void:
-	if g < 0 or g >= BuildPalette.group_count():
-		return
-	if g == group and mode == Mode.PLACE:
-		scroll(1)
-		return
-	group = g
-	mode = Mode.PLACE
-	_reset_drag()
-	_touch()
-
-
-## Mausrad: in der Gruppe blättern.
-func scroll(step: int) -> void:
-	var n: int = entries().size()
-	if n <= 0:
-		return
-	picks[group] = posmod(picks[group] + step, n)
-	recipe = ""
-	_touch()
-
-
-## Wählt den Eintrag [param type] (Pipette); false, wenn er in keiner Gruppe steht.
-func select_type(type: String) -> bool:
-	var g: int = BuildPalette.group_of(type)
-	if g < 0:
+## Taste 1 … 0: Platz der Schnellleiste wählen (leerer Platz: nichts).
+func select_slot(i: int) -> bool:
+	if i < 0 or i >= slots.size() or slots[i] == "":
 		return false
-	var key: String = "belt" if g == 0 and type.begins_with("belt") or type == "bridge" else type
-	group = g
-	var i: int = BuildPalette.index_of(entries(), key)
-	if i < 0:
+	bar_slot = i
+	_type = slots[i]
+	_after_pick()
+	return true
+
+
+## Zahl über einer Menükarte: [param type] auf Platz [param i] legen (und wählen, wenn der Platz
+## gewählt ist). Ein Teil steht höchstens einmal in der Leiste.
+func assign_slot(i: int, type: String) -> bool:
+	if i < 0 or i >= slots.size() or not BuildPalette.is_known(session.defs, type):
 		return false
-	picks[g] = i
-	mode = Mode.PLACE
+	if type.begins_with(BuildPalette.BP_PREFIX):
+		return false
+	var key: String = _normal(type)
+	var old: int = slots.find(key)
+	if old >= 0 and old != i:
+		slots[old] = ""
+	slots[i] = key
+	if i == bar_slot or _type == key:
+		bar_slot = i
+		_type = key
+		_after_pick()
 	_touch()
 	return true
 
 
-## Q: Typ, Drehung, Rezept und Bandstufe von [param p] übernehmen.
+## Mausrad: von Platz zu Platz weiterblättern ([param step] Schritte, leere Plätze überspringen).
+func scroll(step: int) -> void:
+	var n: int = slots.size()
+	var dir: int = signi(step)
+	for _i: int in absi(step):
+		var from: int = bar_slot if bar_slot >= 0 else (-1 if dir > 0 else 0)
+		for k: int in range(1, n + 1):
+			var at: int = posmod(from + dir * k, n)
+			if slots[at] != "":
+				select_slot(at)
+				break
+
+
+## Wählt [param type] (Menü, Pipette); false, wenn es kein Teil des Verzeichnisses ist. Steht es in
+## der Schnellleiste, wird dieser Platz gewählt.
+func select_type(type: String) -> bool:
+	if not BuildPalette.is_known(session.defs, type):
+		return false
+	if (
+		type.begins_with(BuildPalette.BP_PREFIX)
+		and works().book.get_slot(BuildPalette.slot_of(type)) == null
+	):
+		return false
+	_type = _normal(type)
+	bar_slot = slots.find(_type)
+	_after_pick()
+	return true
+
+
+## Bandstücke (Kurve, Rampe …) zählen als „belt“.
+func _normal(type: String) -> String:
+	return "belt" if type.begins_with("belt") or type == "bridge" else type
+
+
+func _after_pick() -> void:
+	mode = Mode.PLACE
+	recipe = ""
+	_reset_drag()
+	_touch()
+
+
+## Q auf ein Teil (Mittelklick): Typ, Drehung, Rezept und Bandstufe von [param p] übernehmen.
 func pipette(p: FactoryMap.Part) -> bool:
 	if p == null or not select_type(p.type):
 		return false
@@ -184,6 +246,29 @@ func ray_level_m() -> float:
 	return float(fd.level_height_cm(l)) / 100.0
 
 
+## true, wenn die Ebene dem anvisierten Fundament folgen darf: nicht bei Fundamenten und
+## Boden-Werkzeugen (sie zielen auf den Boden unter sich) und nur im Setzen-Modus.
+func wants_auto_level() -> bool:
+	if not lvl_auto or mode != Mode.PLACE:
+		return false
+	var t: String = current_type()
+	if t == "" or BuildPreviewGround.is_ground_tool(t):
+		return false
+	var def: DefsFactory3.PartDef = session.defs.factory3.part(t)
+	return def == null or def.kind != DefsFactory3.KIND_FOUNDATION
+
+
+## Der Zielstrahl trifft die Oberkante eines Fundaments der Ebene [param l]: die Ebene folgt ihr
+## (Fabrik-Umbau 2.1 Punkt 6); ohne Fundament unter dem Fadenkreuz fällt sie auf das Gelände.
+func auto_level(l: int) -> void:
+	if not wants_auto_level():
+		return
+	var next: int = clampi(l, 0, max_level())
+	if next != lvl:
+		lvl = next
+		_retarget()
+
+
 # --- Mausrad und Modifikatoren ---------------------------------------------------------------
 
 
@@ -204,6 +289,7 @@ func wheel(step: int, ctrl: bool, shift: bool) -> String:
 			changed = "recipe"
 	elif shift:
 		lvl = clampi(lvl + step, 0, max_level())
+		lvl_auto = false
 		_retarget()
 		changed = "lvl"
 	else:
@@ -334,6 +420,8 @@ func _compute_place(w: FactoryWorks) -> BuildPreview.Result:
 		out = BuildPreview.paste(session, w, slot_no, _paste_origin(w, slot_no), rot)
 	elif def == null:
 		return out
+	elif def.is_belt() and not dragging:
+		out = BuildPreview.belt_start(session, w, aim, mk, rot)
 	elif dragging and def.is_belt():
 		var to: Vector3i = Vector3i(aim.x, aim.y, anchor.z + lvl_delta)
 		# Ohne Zug (Klick auf ein Feld) gilt die Drehung des Spielers, sonst die Pfadrichtung.
@@ -379,14 +467,23 @@ func _slot_name(slot: int) -> String:
 # --- Klicken und Ziehen ----------------------------------------------------------------------
 
 
-## Linke Maustaste gedrückt: beginnt einen Zug; ein Blaupausen-Ghost wirkt sofort (dann das
-## Ergebnis des Einsetzens, sonst null).
+## Linke Maustaste gedrückt: beginnt einen Zug (beim Band: setzt den Anfang; steht der Anfang
+## schon, setzt der Klick das Ende); ein Blaupausen-Ghost wirkt sofort (dann das Ergebnis des
+## Einsetzens, sonst null).
 func press() -> CommandResult:
 	if not has_aim:
 		return null
 	refresh()
 	if _is_paste():
 		return _commit_preview()
+	if belt_armed:
+		return _finish_belt()
+	if _is_belt():
+		if preview.kind == BuildPreview.KIND_BELT_START and not preview.ok:
+			var fail: CommandResult = CommandResult.fail(preview.reason)
+			fail.data = {"cx": preview.cell.x, "cz": preview.cell.y, "lvl": preview.cell.z}
+			last = fail
+			return fail
 	dragging = true
 	anchor = aim
 	lvl_delta = 0
@@ -396,17 +493,35 @@ func press() -> CommandResult:
 
 ## Linke Maustaste losgelassen: setzt, zieht oder reißt ab. Gibt das Ergebnis des letzten
 ## gesendeten Befehls zurück (bei einer Ablehnung vor dem Senden eines mit dem Grund der
-## Vorschau); null, wenn nichts zu tun war.
+## Vorschau); null, wenn nichts zu tun war. Bänder: ein Loslassen auf dem Anfangsfeld lässt den
+## Anfang stehen (Klick → Klick), nach einem Zug zu einem anderen Feld setzt es das Band.
 func release() -> CommandResult:
 	if not dragging:
 		return null
 	refresh()
+	if belt_armed:
+		return null
+	if _is_belt() and aim == anchor:
+		belt_armed = true
+		_touch()
+		return null
 	dragging = false
 	var res: CommandResult = _commit_preview()
 	if mode == Mode.COPY:
 		mode = Mode.PLACE
 	lvl_delta = 0
 	_touch()
+	return res
+
+
+## Zweiter Klick: das Band vom Anfang bis zum Zielfeld setzen. Bei einer Ablehnung bleibt der
+## Anfang stehen (der Spieler zielt neu oder bricht mit Rechtsklick ab).
+func _finish_belt() -> CommandResult:
+	refresh()
+	var res: CommandResult = _commit_preview()
+	if res == null or res.ok:
+		_reset_drag()
+		_touch()
 	return res
 
 
@@ -417,11 +532,19 @@ func cancel() -> void:
 
 func _reset_drag() -> void:
 	dragging = false
+	belt_armed = false
 	lvl_delta = 0
 
 
 func _is_paste() -> bool:
 	return mode == Mode.PLACE and BuildPalette.slot_of(current_type()) >= 0
+
+
+func _is_belt() -> bool:
+	if mode != Mode.PLACE:
+		return false
+	var def: DefsFactory3.PartDef = session.defs.factory3.part(current_type())
+	return def != null and def.is_belt()
 
 
 ## Schickt die Befehle der Vorschau ab; merkt sich Ergebnis und Undo-Gruppe.
@@ -434,7 +557,9 @@ func _commit_preview() -> CommandResult:
 		fail.data = {"cx": p.cell.x, "cz": p.cell.y, "lvl": p.cell.z}
 		last = fail
 		var e: BuildPalette.Entry = current()
-		last_unlock = e.unlock_id if e != null and p.reason == FactoryMap.LOCKED else ""
+		last_unlock = ""
+		if p.reason == FactoryMap.LOCKED:
+			last_unlock = p.unlock_id if p.unlock_id != "" else (e.unlock_id if e != null else "")
 		return fail
 	var made: int = 0
 	var res: CommandResult = null
@@ -445,6 +570,12 @@ func _commit_preview() -> CommandResult:
 			break
 		if (res.data.get("placed", 0) as int) > 0 or (res.data.get("removed", 0) as int) > 0:
 			made += 1
+	if res != null and not res.ok and made > 0 and p.commands.size() > 1:
+		# Eine Aktion aus mehreren Befehlen gilt ganz oder gar nicht: Teilschritte zurücknehmen.
+		var failed: CommandResult = res
+		submit.call(GameCommand.factory_undo(made))
+		last = failed
+		made = 0
 	if made > 0:
 		undo_groups.append(made)
 		_trim_undo()
@@ -485,19 +616,23 @@ func begin_copy() -> bool:
 	return true
 
 
-## Strg+V: zur Gruppe „Blaupausen“ wechseln (zuletzt gewählter Platz); false ohne Blaupause.
+## Strg+V: eine Blaupause wählen (die zuletzt gewählte, sonst die erste); false ohne Blaupause.
 func begin_paste() -> bool:
 	if not FactoryUnlocks.of(session.defs, session.state).has(FactoryBuildRun.BLUEPRINTS_NODE):
 		last = CommandResult.fail(FactoryMap.LOCKED)
 		last_unlock = BuildPalette.BLUEPRINTS_NODE
 		return false
-	group = BuildPalette.GROUP_BLUEPRINTS
 	mode = Mode.PLACE
 	_reset_drag()
 	_touch()
-	if entries().is_empty():
+	var list: Array[BuildPalette.Entry] = BuildPalette.entries(
+		session.defs, session.state, works(), BuildPalette.CAT_BLUEPRINTS
+	)
+	if list.is_empty():
 		last = CommandResult.fail(FactoryBlueprint.EMPTY)
 		return false
+	if not _type.begins_with(BuildPalette.BP_PREFIX) or BuildPalette.index_of(list, _type) < 0:
+		select_type(list[0].type)
 	return true
 
 

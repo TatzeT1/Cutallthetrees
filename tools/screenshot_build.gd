@@ -12,7 +12,13 @@ extends RefCounted
 ## - `demolish`      Abriss-Modus: Opfer rot, Banner, Erstattung am Schild,
 ## - `card`          Werks-Karte des Sägewerks mit Ist/Soll, Rezept, Schicht und Status,
 ## - `card_belt`     Werks-Karte eines Bands (Stufen) – klein und ohne Maschinen,
-## - `tutorial`      leeres Werk mit Tutorial-Karte und Marker für die Annahme,
+## - `menue`         Q-Menü, Reiter Produktion, Sägewerk überfahren (Preis, braucht → liefert),
+## - `menue_logistik` Q-Menü, Reiter Logistik, Zusammenführung überfahren,
+## - `schnellleiste` Schnellleiste 1 bis 0 mit Vorschaubildern, gesperrtem Teil und Ghost,
+## - `band_klick`    Band Klick → Klick: Anfang an der Annahme gesetzt, Vorschau mit Port-Pfeilen,
+## - `band_kurve`    Fortsetzung am offenen Bandende: das Endstück wird zur Kurve,
+## - `band_zusammenfuehrung` seitliches Auftreffen auf ein Band: Zusammenführung als Ghost,
+## - `schild_teil`   Schild am Fadenkreuz nennt die anvisierte Annahme, nicht das Sägewerk,
 ## - `blueprint`     Blaupause (Annahme + Säge) als Ghost an anderer Stelle,
 ## - `net`           überlastetes Netz (Heizwerk, fünf Sägewerke): Kreis orange, Netz-Chip
 ##   „drosselt“ im Bau-HUD (M5.11 Teil 2),
@@ -71,30 +77,30 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	match spec:
 		"ghost_ok":
 			_apply(s, GameCommand.f3_place("intake", CX, CZ))
-			_pick(tool, 1, "sawmill")
+			_pick(tool, "sawmill")
 			_aim(build, CX, CZ + 2)
 		"ghost_bad":
 			_apply(s, GameCommand.f3_place("intake", CX, CZ))
-			_pick(tool, 1, "intake")
+			_pick(tool, "intake")
 			_aim(build, CX, CZ)
 		"ghost_locked":
-			_pick(tool, 1, "chipper")
+			_pick(tool, "chipper")
 			_aim(build, CX + 2, CZ + 2)
 		"belt":
 			_line(s)
-			_pick(tool, 0, "belt")
+			_pick(tool, "belt")
 			_aim(build, CX + 3, CZ + 6)
 			tool.press()
 			_aim(build, CX + 9, CZ + 9)
 		"row":
-			_pick(tool, 1, "sawmill")
+			_pick(tool, "sawmill")
 			_aim(build, CX + 2, CZ - 6)
 			tool.press()
 			tool.wheel(1, false, false)
 			_aim(build, CX + 2, CZ + 3)
 		"hotbar":
 			_line(s)
-			_pick(tool, 1, "chipper")
+			_pick(tool, "chipper")
 			_aim(build, CX + 2, CZ + 6)
 		"demolish":
 			_line(s)
@@ -103,9 +109,20 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		"card", "card_belt":
 			if not _setup_card(s, build, ui, spec == "card_belt"):
 				return false
-		"tutorial":
-			_pick(tool, 1, "intake")
-			_aim(build, BuildTutorial.START_CELL.x, BuildTutorial.START_CELL.y)
+		"menue", "menue_logistik":
+			_setup_menu(s, build, ui, spec == "menue_logistik")
+		"schnellleiste":
+			_line(s)
+			tool.assign_slot(9, "chipper")
+			_pick(tool, "sawmill")
+			_aim(build, CX + 2, CZ + 6)
+		"band_klick", "band_kurve", "band_zusammenfuehrung":
+			_setup_belt_link(s, build, spec)
+		"schild_teil":
+			_apply(s, GameCommand.f3_place("intake", CX, CZ))
+			_pick(tool, "sawmill")
+			_aim(build, CX, CZ)
+			build.forced_hover = true
 		"blueprint":
 			if not _setup_blueprint(s, build):
 				return false
@@ -114,7 +131,7 @@ static func setup(spec: String, world: GameWorld) -> bool:
 				return false
 		"plant_ghost":
 			_line(s)
-			_pick(tool, 5, "power_coal")
+			_pick(tool, "power_coal")
 			_aim(build, CX + 14, CZ + 10)
 		_:
 			push_error("SCREENSHOT: unbekannter Bau-Zustand: %s" % spec)
@@ -159,9 +176,15 @@ static func _view(world: GameWorld, spec: String) -> void:
 		eye = 2.6
 		pitch = -0.27
 	var at: Vector2i = Vector2i(CX, CZ)
-	if spec == "tutorial":
-		at = BuildTutorial.START_CELL
 	var cell: Vector2 = FactoryWorks.cell_world(at.x, at.y)
+	if spec.begins_with("band_"):
+		# Von Süden nach Norden (Karte +y): das Band liegt rechts und vor dem Spieler.
+		world.teleport(cell.x + 8.0, cell.y + 10.0, 0.0)
+		world.rig.set_height(6.0)
+		world.rig.set_look(0.0, -0.55)
+		world.renderer.flush()
+		world.get_viewport().warp_mouse(Vector2(6.0, 360.0))
+		return
 	world.teleport(cell.x - back, cell.y - side, -PI / 2.0)
 	world.rig.set_height(eye)
 	world.rig.set_look(-PI / 2.0, pitch)
@@ -177,8 +200,7 @@ static func _apply(s: GameSession, cmd: Dictionary) -> CommandResult:
 	return res
 
 
-static func _pick(tool: BuildTool, group: int, type: String) -> void:
-	tool.select_group(group)
+static func _pick(tool: BuildTool, type: String) -> void:
 	tool.select_type(type)
 
 
@@ -223,7 +245,6 @@ static func _setup_blueprint(s: GameSession, build: BuildMode) -> bool:
 	if line.error != "":
 		return false
 	_apply(s, GameCommand.blueprint_save(CX, CZ, CX + 1, CZ + 3, 0, 0, "Säge klein"))
-	build.tool.group = BuildPalette.GROUP_BLUEPRINTS
 	build.tool.select_type("bp:0")
 	_aim(build, CX + 6, CZ + 4)
 	build.tool.rotate_part(1)
@@ -258,3 +279,42 @@ static func _setup_net(s: GameSession, build: BuildMode) -> bool:
 	_aim(build, at.cx, at.cz)
 	build.hover_id = saws[1]
 	return true
+
+
+## Q-Menü: Reiter Produktion (Sägewerk überfahren) bzw. Logistik (Zusammenführung überfahren).
+static func _setup_menu(s: GameSession, build: BuildMode, ui: BuildUi, logistics: bool) -> void:
+	_line(s)
+	var tool: BuildTool = build.tool
+	_pick(tool, "merger" if logistics else "sawmill")
+	ui.menu.open(tool)
+	ui.menu.hover("merger" if logistics else "sawmill")
+	ui.menu.hover_locked = true
+
+
+## Band Klick → Klick: Anfang schon gesetzt, das Ziel setzt der Zustand per Fadenkreuz.
+## `band_klick`: Annahme → Sägewerk, `band_kurve`: Band endet offen, die Fortsetzung biegt ab,
+## `band_zusammenfuehrung`: das neue Band trifft seitlich auf ein Band.
+static func _setup_belt_link(s: GameSession, build: BuildMode, spec: String) -> void:
+	var tool: BuildTool = build.tool
+	var start: Vector2i = Vector2i.ZERO
+	var goal: Vector2i = Vector2i.ZERO
+	match spec:
+		"band_klick":
+			FactoryChain.place(s, "intake", CX, CZ)
+			FactoryChain.place(s, "sawmill", CX + 7, CZ + 5, 0, "saw")
+			start = Vector2i(CX + 1, CZ)
+			goal = Vector2i(CX + 7, CZ + 5)
+		"band_kurve":
+			_apply(s, GameCommand.f3_belt(CX, CZ + 2, CX + 5, CZ + 2, 0, 1, 0, 3, 3))
+			start = Vector2i(CX + 5, CZ + 2)
+			goal = Vector2i(CX + 5, CZ + 7)
+		_:
+			_apply(s, GameCommand.f3_belt(CX, CZ + 2, CX + 8, CZ + 2, 0, 1, 0, 3, 3))
+			start = Vector2i(CX + 4, CZ + 8)
+			goal = Vector2i(CX + 4, CZ + 2)
+	_pick(tool, "belt")
+	_aim(build, start.x, start.y)
+	tool.refresh()
+	tool.press()
+	tool.release()
+	_aim(build, goal.x, goal.y)

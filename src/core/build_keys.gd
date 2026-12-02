@@ -1,14 +1,16 @@
 class_name BuildKeys
 extends RefCounted
-## Tastenbelegung des Bau-Modus (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.2), als reine
-## Zuordnung Taste -> Aktion, damit sie ohne Fenster getestet werden kann. Der Bau-Modus selbst
-## liegt auf B (Input-Aktion `toggle_build`); alles andere gilt nur bei eingeschaltetem Bau-Modus:
+## Tastenbelegung des Bau-Modus (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.2, Fabrik-Umbau Paket A:
+## Q-Menü und Schnellleiste statt Gruppen), als reine Zuordnung Taste -> Aktion, damit sie ohne
+## Fenster getestet werden kann. Der Bau-Modus selbst liegt auf B (Input-Aktion `toggle_build`);
+## alles andere gilt nur bei eingeschaltetem Bau-Modus:
 ##
 ## | Taste | Aktion |
 ## | B | Bau-Modus an/aus |
-## | 1 … 9 | Hotbar-Gruppe (nochmal drücken: nächstes Teil der Gruppe) |
+## | Q | Bau-Menü (Kategorien, Vorschaubilder; überstimmt den Schnellkauf) |
+## | 1 … 9, 0 | Platz 1 … 10 der Schnellleiste (im Menü: Teil auf den Platz legen) |
+## | Mittelklick | Pipette (Typ, Drehung, Rezept, Bandstufe übernehmen) |
 ## | R / Umschalt+R | drehen um 90° bzw. zurück |
-## | Q | Pipette (Typ, Drehung, Rezept, Bandstufe übernehmen; überstimmt den Schnellkauf) |
 ## | X (und Rechtsklick) | Abriss-Modus an/aus |
 ## | Strg+Z | rückgängig (bis 20 Bau-Befehle) |
 ## | Strg+C / Strg+V | Blaupause aufnehmen / einsetzen |
@@ -19,7 +21,8 @@ extends RefCounted
 enum Act {
 	NONE,
 	TOGGLE,
-	GROUP,
+	MENU,
+	SLOT,
 	ROTATE,
 	ROTATE_BACK,
 	PIPETTE,
@@ -32,8 +35,8 @@ enum Act {
 	CANCEL,
 }
 
-## Tasten der Gruppen 1 bis 9 (Reihenfolge = Gruppen-Index).
-const GROUP_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9]
+## Tasten der Plätze 1 bis 10 der Schnellleiste (Reihenfolge = Platz-Index; die Null ist Platz 10).
+const SLOT_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0]
 
 
 ## Aktion zu einem Tastendruck ([param key] = physische Taste, [param ctrl]/[param shift] =
@@ -56,18 +59,24 @@ static func resolve(key: Key, ctrl: bool = false, shift: bool = false) -> Act:
 		KEY_R:
 			return Act.ROTATE_BACK if shift else Act.ROTATE
 		KEY_Q:
-			return Act.PIPETTE
+			return Act.MENU
 		KEY_X:
 			return Act.DEMOLISH
 		KEY_E:
 			return Act.CARD
 		KEY_ESCAPE:
 			return Act.CANCEL
-	if GROUP_KEYS.has(key):
-		return Act.GROUP
+	if SLOT_KEYS.has(key):
+		return Act.SLOT
 	return Act.NONE
 
 
-## Gruppen-Index (0 … 8) zu den Tasten 1 bis 9, sonst −1.
-static func group_of(key: Key) -> int:
-	return GROUP_KEYS.find(key)
+## Aktion zu einer Maustaste (Mittelklick = Pipette; Links, Rechts und Rad behandelt der Bau-Modus
+## selbst).
+static func resolve_mouse(button: MouseButton) -> Act:
+	return Act.PIPETTE if button == MOUSE_BUTTON_MIDDLE else Act.NONE
+
+
+## Platz-Index (0 … 9) zu den Tasten 1 bis 9 und 0, sonst −1.
+static func slot_of(key: Key) -> int:
+	return SLOT_KEYS.find(key)

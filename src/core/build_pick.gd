@@ -147,6 +147,63 @@ static func ray_part(
 	return best
 
 
+## Wie [method ray_part], liefert aber in einem Durchlauf das nächste Teil ohne Fundamente und
+## die nächste Fundament-Platte: {part: {id, t}, floor: {id, t}} (Fabrik-Umbau 2.1 Punkt 6: trifft
+## der Strahl ein Fundament vor dem Gelände, folgt die Ebene seiner Oberkante).
+static func ray_parts(
+	fd: DefsFactory3.Factory3Def,
+	map: FactoryMap,
+	ground: Callable,
+	org: Vector3,
+	dir: Vector3,
+	max_dist: float = MAX_REACH
+) -> Dictionary:
+	var part: Dictionary = {"id": -1, "t": INF}
+	var floor_hit: Dictionary = {"id": -1, "t": INF}
+	for id: int in map.ids():
+		var p: FactoryMap.Part = map.part(id)
+		var def: DefsFactory3.PartDef = fd.part(p.type)
+		if def == null:
+			continue
+		var box: AABB = part_box(fd, p, ground)
+		var cx: float = box.position.x + box.size.x * 0.5
+		var cz: float = box.position.z + box.size.z * 0.5
+		if Vector2(cx - org.x, cz - org.z).length() > max_dist + box.size.length():
+			continue
+		var t: float = ray_box(box, org, dir)
+		if t < 0.0 or t > max_dist:
+			continue
+		var slot: Dictionary = floor_hit if def.kind == DefsFactory3.KIND_FOUNDATION else part
+		if t < (slot["t"] as float):
+			slot["id"] = id
+			slot["t"] = t
+	return {"part": part, "floor": floor_hit}
+
+
+## Teile im Umkreis [param radius] (m) um [param eye] (Welt x, z; Welt-z = −y der Karte) für die
+## Port-Pfeile des Band-Werkzeugs, nach ID geordnet.
+static func parts_near(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, eye: Vector2, radius: float
+) -> PackedInt32Array:
+	var out: PackedInt32Array = []
+	for id: int in map.ids():
+		var p: FactoryMap.Part = map.part(id)
+		var def: DefsFactory3.PartDef = fd.part(p.type)
+		if def == null or def.is_structure():
+			continue
+		var r: Rect2 = FactoryWorks.rect_world(p.cx, p.cz, FactoryMap.rotated_size(def, p.rot))
+		if r.grow(radius).has_point(eye):
+			out.append(id)
+	return out
+
+
+## true, wenn das Feld vor dem Port [param port] des Teils [param p] unbelegt ist (der Port ist
+## frei für ein Band).
+static func port_free(map: FactoryMap, p: FactoryMap.Part, port: FactoryNet.Port) -> bool:
+	var out_cell: Vector2i = FactoryBuild.outside_cell(port)
+	return map.part_at(out_cell.x, out_cell.y, p.lvl) == null
+
+
 ## Abstand entlang des Strahls bis zum Quader (−1 ohne Treffer; 0, wenn der Ursprung darin liegt).
 static func ray_box(box: AABB, org: Vector3, dir: Vector3) -> float:
 	var t0: float = 0.0

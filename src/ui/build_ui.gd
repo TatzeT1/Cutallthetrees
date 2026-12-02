@@ -1,10 +1,12 @@
 class_name BuildUi
 extends Control
-## Oberfläche des Bau-Modus (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.2, 7.8): Hotbar unten
-## ([BuildHotbar]), Schild am Ghost ([BuildTag]), Bau-HUD links ([BuildPanel]), Tastenhilfe,
-## Meldungen oben, Tutorial rechts und die Werks-Karte ([WorksCard]). Sichtbar nur im
-## Bau-Modus ([BuildMode]); die Karte legt die Welt still, solange sie offen ist
-## ([method blocks_world]). Die Hauptszene hängt sich mit [method attach] ein.
+## Oberfläche des Bau-Modus (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.2): Schnellleiste unten
+## ([BuildHotbar]), Schild am Ghost ([BuildTag]), Bau-HUD links ([BuildPanel]), Tastenhilfe rechts
+## (nur über Übersetzungs-Keys), Meldungen oben, das Q-Menü ([BuildMenu]) und die Werks-Karte
+## ([WorksCard]). Sichtbar nur im Bau-Modus ([BuildMode]); Menü und Karte legen die Welt still,
+## solange sie offen sind ([method blocks_world]). Die Tutorial-Tafel ist mit dem Fabrik-Umbau
+## (Paket A) entfallen; die Aufgabenliste kommt mit Paket B. Die Hauptszene hängt sich mit
+## [method attach] ein.
 
 ## Sekunden, die eine Meldung steht.
 const FLASH_S: float = 3.2
@@ -12,16 +14,23 @@ const FLASH_S: float = 3.2
 const STATS_S: float = 0.4
 ## Abstand des Schilds zur Bildmitte (px).
 const TAG_OFFSET: Vector2 = Vector2(46.0, 30.0)
+## Tastenhilfe: [Tastenkappe, Text]; beide sind Übersetzungs-Keys (wörtlich, damit „keine toten
+## Keys“ sie findet), die erste Zeile zeigt „Klick“ statt einer Kappe.
 const KEY_ROWS: Array[Array] = [
 	["", "BUILD_KEY_PLACE"],
-	["R", "BUILD_KEY_ROTATE"],
-	["Q", "BUILD_KEY_PIPETTE"],
-	["X", "BUILD_KEY_DEMOLISH"],
-	["Strg+Z", "BUILD_KEY_UNDO"],
-	["Strg+C", "BUILD_KEY_COPY"],
-	["Strg+V", "BUILD_KEY_PASTE"],
-	["E", "BUILD_KEY_CARD"],
-	["B", "BUILD_KEY_EXIT"],
+	["BUILD_CAP_Q", "BUILD_KEY_MENU"],
+	["BUILD_CAP_SLOTS", "BUILD_KEY_SLOTS"],
+	["BUILD_CAP_MIDDLE", "BUILD_KEY_PIPETTE"],
+	["BUILD_CAP_R", "BUILD_KEY_ROTATE"],
+	["BUILD_CAP_CTRL", "BUILD_KEY_CORNER"],
+	["BUILD_CAP_SHIFT_WHEEL", "BUILD_KEY_LEVEL"],
+	["BUILD_CAP_CTRL_WHEEL", "BUILD_KEY_RECIPE"],
+	["BUILD_CAP_X", "BUILD_KEY_DEMOLISH"],
+	["BUILD_CAP_CTRL_Z", "BUILD_KEY_UNDO"],
+	["BUILD_CAP_CTRL_C", "BUILD_KEY_COPY"],
+	["BUILD_CAP_CTRL_V", "BUILD_KEY_PASTE"],
+	["BUILD_CAP_E", "BUILD_KEY_CARD"],
+	["BUILD_CAP_B", "BUILD_KEY_EXIT"],
 ]
 
 var build: BuildMode = null
@@ -29,12 +38,11 @@ var hotbar: BuildHotbar = null
 var tag: BuildTag = null
 var panel: BuildPanel = null
 var card: WorksCard = null
+var menu: BuildMenu = null
+## Vorschaubilder für Schnellleiste und Menü.
+var thumbs: BuildThumbs = null
 ## Letzte Meldung (Tests).
 var flash_text: String = ""
-## true: Tutorial für diese Sitzung ausgeblendet (Entf).
-var tutorial_dismissed: bool = false
-## Schon gezeigt: „Optimierungspotenzial“ beim ersten Stau.
-var jam_shown: bool = false
 ## Kennzahlen des Bau-HUDs (zuletzt gerechnet).
 var stats: BuildHudModel.Stats = BuildHudModel.Stats.new()
 
@@ -43,10 +51,6 @@ var _flash: PanelContainer
 var _flash_label: Label
 var _flash_glyph: BuildGlyph
 var _flash_left: float = 0.0
-var _tutorial: PanelContainer
-var _tut_step: Label
-var _tut_text: Label
-var _tut_step_no: int = 0
 var _stats_clock: float = 0.0
 
 
@@ -72,7 +76,10 @@ func _init() -> void:
 func setup(mode: BuildMode) -> void:
 	build = mode
 	theme = ToonTheme.theme()
+	thumbs = BuildThumbs.new()
+	add_child(thumbs)
 	hotbar = BuildHotbar.new()
+	hotbar.thumbs = thumbs
 	# Unten in der Mitte: der Container richtet die Tafel am Boden aus, auch wenn sie mit der
 	# Gruppe wächst und schrumpft.
 	var bottom: MarginContainer = MarginContainer.new()
@@ -94,21 +101,29 @@ func setup(mode: BuildMode) -> void:
 	panel.position = Vector2(16.0, 170.0)
 	_build_legend()
 	_build_flash()
-	_build_tutorial()
+	menu = BuildMenu.new()
+	menu.thumbs = thumbs
 	card = WorksCard.new()
 	card.plan_source = func() -> FactoryPlan.Result:
 		return build.stats.capacity_for(GameManager.session, build.tool.works())
 	add_child(card)
+	add_child(menu)
 	build.toggled.connect(_on_toggled)
 	build.feedback.connect(_on_feedback)
 	build.card_requested.connect(_on_card_requested)
+	build.menu_requested.connect(_on_menu_requested)
 	card.opened.connect(_on_card_changed)
 	card.closed.connect(_on_card_changed)
+	menu.opened.connect(_on_card_changed)
+	menu.closed.connect(_on_card_changed)
+	menu.chosen.connect(_on_menu_chosen)
+	menu.assigned.connect(_on_menu_assigned)
 
 
-## true, solange die Werks-Karte die Welt stilllegt (die Hauptszene fragt das beim Schließen).
+## true, solange die Werks-Karte oder das Menü die Welt stilllegt (die Hauptszene fragt das beim
+## Schließen).
 func blocks_world() -> bool:
-	return card != null and card.is_open
+	return (card != null and card.is_open) or (menu != null and menu.is_open)
 
 
 func active() -> bool:
@@ -135,19 +150,25 @@ func _build_legend() -> void:
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_legend.add_child(grid)
 	for row: Array in KEY_ROWS:
-		var cap_text: String = row[0]
-		if cap_text == "":
+		var cap_key: String = row[0]
+		if cap_key == "":
 			var m: Label = ToonTheme.label(14, ToonTheme.COLOR_INK, false, 700)
 			m.text = tr("BUILD_KEY_MOUSE")
 			grid.add_child(m)
 		else:
-			grid.add_child(ToonTheme.key_cap(cap_text, 14))
+			grid.add_child(ToonTheme.key_cap(tr(cap_key), 14))
 		var text_key: String = row[1]
 		var l: Label = ToonTheme.label(15, ToonTheme.COLOR_INK, false, 600)
 		l.text = tr(text_key)
 		grid.add_child(l)
 	add_child(_legend)
-	_legend.position = Vector2(16.0, 350.0)
+	# Rechts oben: die Tutorial-Tafel, die hier stand, ist entfallen.
+	_legend.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_legend.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16
+	)
+	_legend.offset_top += 150.0
+	_legend.offset_bottom += 150.0
 
 
 func _build_flash() -> void:
@@ -171,35 +192,6 @@ func _build_flash() -> void:
 	)
 
 
-func _build_tutorial() -> void:
-	_tutorial = PanelContainer.new()
-	_tutorial.name = "Tutorial"
-	_tutorial.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tutorial.custom_minimum_size = Vector2(330, 0)
-	var st: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER, 14)
-	st.border_color = ToonTheme.COLOR_ACCENT
-	_tutorial.add_theme_stylebox_override("panel", st)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tutorial.add_child(col)
-	_tut_step = ToonTheme.label(17, ToonTheme.COLOR_ACCENT, false, 700)
-	col.add_child(_tut_step)
-	_tut_text = ToonTheme.label(18, ToonTheme.COLOR_INK, true, 600)
-	col.add_child(_tut_text)
-	var dismiss: Label = ToonTheme.label(14, ToonTheme.COLOR_MUTED, false, 600)
-	dismiss.text = tr("BUILD_TUT_DISMISS")
-	col.add_child(dismiss)
-	add_child(_tutorial)
-	_tutorial.visible = false
-	_tutorial.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_tutorial.set_anchors_and_offsets_preset(
-		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16
-	)
-	_tutorial.offset_top += 150.0
-	_tutorial.offset_bottom += 150.0
-
-
 # --- Bild ------------------------------------------------------------------------------------
 
 
@@ -213,7 +205,10 @@ func _process(delta: float) -> void:
 	if tool.session == null:
 		return
 	hotbar.refresh(tool)
-	tag.visible = not card.is_open
+	# Das Menü füllt den Bildschirm: Schnellleiste, Schild und Tastenhilfe treten zurück.
+	hotbar.visible = not menu.is_open
+	_legend.visible = not menu.is_open
+	tag.visible = not card.is_open and not menu.is_open
 	if tag.visible:
 		tag.show_preview(tool.preview if tool.has_aim else null, tool)
 		_place_tag()
@@ -223,9 +218,6 @@ func _process(delta: float) -> void:
 		stats = build.stats.stats(tool.session, tool.works(), tool.preview)
 		panel.show_stats(stats, tool.works(), tool.mode == BuildTool.Mode.DEMOLISH)
 		_show_net(tool.works())
-		# Der Netz-Chip macht das HUD länger: die Tastenhilfe rückt darunter.
-		_legend.position.y = panel.position.y + panel.get_combined_minimum_size().y + 10.0
-		_update_tutorial(tool)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		_flash.modulate.a = clampf(_flash_left / 0.5, 0.0, 1.0)
@@ -251,6 +243,9 @@ func _place_tag() -> void:
 	var p: Vector2 = size * 0.5 + TAG_OFFSET
 	p.x = minf(p.x, size.x - tag.size.x - 16.0)
 	p.y = minf(p.y, size.y - tag.size.y - 220.0)
+	# Die Tastenhilfe rechts oben darf das Schild nie verdecken: dann steht es links vom Fadenkreuz.
+	if _legend.visible and Rect2(p, tag.size).intersects(_legend.get_rect()):
+		p.x = size.x * 0.5 - TAG_OFFSET.x - tag.size.x
 	tag.position = p
 
 
@@ -265,37 +260,6 @@ func flash(text: String, good: bool = true) -> void:
 	_flash_left = FLASH_S
 
 
-func _update_tutorial(tool: BuildTool) -> void:
-	var s: GameSession = tool.session
-	var w: FactoryWorks = tool.works()
-	var step: int = BuildTutorial.step(s, w)
-	var shown: bool = (
-		not tutorial_dismissed
-		and step >= BuildTutorial.STEP_INTAKE
-		and step <= BuildTutorial.STEP_STORAGE
-	)
-	build.marker_on = shown
-	_tutorial.visible = shown
-	if shown and step != _tut_step_no:
-		_tut_step_no = step
-		_tut_step.text = tr("BUILD_TUT_STEP") % [step, BuildTutorial.STEP_STORAGE]
-		_tut_text.text = tr(BuildTutorial.text_key(step))
-	if not jam_shown and BuildTutorial.has_jam(w):
-		jam_shown = true
-		flash(tr("BUILD_TUT_JAM"), false)
-
-
-func _input(event: InputEvent) -> void:
-	if not active() or card.is_open:
-		return
-	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_DELETE:
-		tutorial_dismissed = true
-		_tutorial.visible = false
-		build.marker_on = false
-		get_viewport().set_input_as_handled()
-
-
 # --- Rückmeldungen ---------------------------------------------------------------------------
 
 
@@ -303,8 +267,9 @@ func _on_toggled(on: bool) -> void:
 	visible = on
 	if not on and card.is_open:
 		card.close()
+	if not on and menu.is_open:
+		menu.close()
 	if on:
-		_tut_step_no = 0
 		_stats_clock = STATS_S
 
 
@@ -313,12 +278,29 @@ func _on_card_requested(part_id: int) -> void:
 		flash(tr(BuildText.reason_key(FactoryWorks.NOT_FOUND)), false)
 
 
+## Q im Bau-Modus: das Menü öffnen (oder schließen, falls es schon offen ist).
+func _on_menu_requested() -> void:
+	if menu.is_open:
+		menu.close()
+	elif active() and not card.is_open:
+		menu.open(build.tool)
+
+
+## Klick auf eine Menükarte: das Teil ist gewählt.
+func _on_menu_chosen(type: String) -> void:
+	build.tool.select_type(type)
+
+
+func _on_menu_assigned(slot: int, _type: String) -> void:
+	flash(tr("BUILD_MENU_ASSIGNED") % (slot + 1))
+
+
 func _on_card_changed() -> void:
 	# Maus und Welt folgen `world.input_enabled`; die Hauptszene rechnet es neu.
 	var main: Node = get_parent().get_parent()
 	if main.has_method("_on_dialog_closed"):
 		main.call("_on_dialog_closed")
-	if card.is_open:
+	if card.is_open or menu.is_open:
 		build.world.input_enabled = false
 
 

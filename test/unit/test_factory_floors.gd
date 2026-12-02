@@ -302,7 +302,7 @@ func test_palette_lists_pieces_and_ground_tools() -> void:
 	var s: GameSession = _session()
 	assert_true(s.apply(GameCommand.buy_node("foundations")).ok)
 	var w: FactoryWorks = FactoryWorks.ensure(defs, s.state)
-	var list: Array[BuildPalette.Entry] = BuildPalette.entries(defs, s.state, w, 7)
+	var list: Array[BuildPalette.Entry] = BuildPalette.entries(defs, s.state, w, 2)
 	var types: PackedStringArray = []
 	for e: BuildPalette.Entry in list:
 		types.append(e.type)

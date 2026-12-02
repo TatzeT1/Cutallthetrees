@@ -10,11 +10,16 @@ extends RefCounted
 const KIND_NONE: String = "none"
 const KIND_PLACE: String = "place"
 const KIND_BELT: String = "belt"
+## Band vor dem ersten Klick: „Klick: Band ab hier“ (Anfang noch nicht gesetzt).
+const KIND_BELT_START: String = "belt_start"
 const KIND_ROW: String = "row"
 const KIND_AREA: String = "area"
 const KIND_DEMOLISH: String = "demolish"
 const KIND_COPY: String = "copy"
 const KIND_PASTE: String = "paste"
+## Zusätzliche Gründe des Ghosts (Fabrik-Umbau Paket A, [method refine_reason]).
+const FOUNDATION_BELOW: String = "foundation_below"
+const OVERHANG: String = "overhang"
 ## Größte Fläche eines Fundament-Zoops (Felder je Kante, 7.2: höchstens 16 × 16 Platten).
 const MAX_AREA: int = 16
 
@@ -47,6 +52,11 @@ class Result:
 	var label: String = ""
 	## Planieren: Zielhöhe in cm.
 	var height_cm: int = 0
+	## Knoten, der ein gesperrtes Teil des Plans freischaltet (leer = das gewählte Teil).
+	var unlock_id: String = ""
+	## Band: Umbauten am Bestand ([constant BuildBeltLink.NOTE_CONTINUE] …) und abgerissene Teile.
+	var notes: PackedStringArray = []
+	var removed: Array[FactoryMap.Part] = []
 
 	func count() -> int:
 		return parts.size()
@@ -100,12 +110,43 @@ static func place(
 		)
 		r.reason = chk.reason
 		r.price = chk.quote.net()
+	r.reason = refine_reason(w.map, def, r.reason, r.cell, part)
 	r.ok = r.reason == ""
 	if r.ok:
 		r.commands.append(
 			GameCommand.f3_place(type, part.cx, part.cz, part.rot, part.recipe, part.mk, part.lvl)
 		)
 	return r
+
+
+## Genauere Gründe für den Ghost (Fabrik-Umbau 2.1 Punkt 6): ein Teil auf Ebene 0 über einem
+## Fundament ([constant FOUNDATION_BELOW]) und ein Teil auf einer Platte, das über die Kante
+## hinausragt ([constant OVERHANG]), statt „belegt“ und „nicht erschlossen“. Die Befehle des
+## Hosts liefern weiter die Gründe von [FactoryMap]; der Ghost verhindert, dass ein Klick sie
+## je auslöst.
+static func refine_reason(
+	map: FactoryMap,
+	def: DefsFactory3.PartDef,
+	reason: String,
+	cell: Vector3i,
+	part: FactoryMap.Part = null
+) -> String:
+	if def == null or def.kind == DefsFactory3.KIND_FOUNDATION:
+		return reason
+	if reason == FactoryMap.OCCUPIED and cell.z == 0:
+		var cells: Array[Vector3i] = [cell]
+		if part != null:
+			cells = map.cells_of(part)
+		var under: bool = false
+		for c: Vector3i in cells:
+			if map.part_at(c.x, c.y, 0) != null:
+				return reason
+			under = under or map.floor_at(c.x, c.y, 1) != null
+		if under:
+			return FOUNDATION_BELOW
+	if reason == FactoryMap.NO_LAND and cell.z >= 1:
+		return OVERHANG
+	return reason
 
 
 ## Das Teil so verschieben, dass die Grundfläche am Zielfeld [param aim] zentriert ist
@@ -160,6 +201,9 @@ static func belt(
 	r.kind = KIND_BELT
 	r.type = FactoryBuild.BELT
 	r.cell = b
+	var link: BuildBeltLink.Plan = BuildBeltLink.plan(s, w, a, b, mk, corner, d0, d1)
+	if link != null:
+		return _from_link(link, r)
 	var from: Vector3i = a
 	var to: Vector3i = b
 	var snap_a: Dictionary = BuildPick.port_snap(fd, w.map, Vector2i(a.x, a.y), a.z, true)
@@ -190,11 +234,48 @@ static func belt(
 		r.refund = plan.check.quote.refund
 		if r.reason == "" and r.price > s.state.capital:
 			r.reason = FactoryMap.TOO_EXPENSIVE
+	r.reason = refine_reason(w.map, fd.part(FactoryBuild.BELT), r.reason, r.cell)
 	r.ok = r.reason == "" and not plan.parts.is_empty()
 	if r.ok:
 		r.commands.append(
 			GameCommand.f3_belt(from.x, from.y, to.x, to.y, r.corner, belt_mk, from.z, d0, d1, to.z)
 		)
+	return r
+
+
+## Ergebnis eines Zugs mit Bandstück an Anfang oder Ende ([BuildBeltLink]) als Vorschau.
+static func _from_link(link: BuildBeltLink.Plan, r: Result) -> Result:
+	r.ok = link.ok
+	r.reason = link.reason
+	r.cell = link.cell
+	r.parts = link.parts
+	r.removed = link.removed
+	r.price = link.price
+	r.refund = link.refund
+	r.corner = link.corner
+	r.commands = link.commands
+	r.unlock_id = link.unlock_id
+	r.notes = link.notes
+	return r
+
+
+## Band vor dem ersten Klick: ein Klick setzt den Anfang. Ohne Teil im Zielfeld zeigt der Ghost
+## das erste Stück (Drehung des Spielers), auf einem Teil geht es, wenn es einen freien Ausgang, ein
+## offenes Bandende oder ein gerades Band mit freier Seite gibt.
+static func belt_start(s: GameSession, w: FactoryWorks, aim: Vector3i, mk: int, rot: int) -> Result:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var p: FactoryMap.Part = w.map.part_at(aim.x, aim.y, aim.z)
+	var r: Result
+	if p == null:
+		r = belt(s, w, aim, aim, mk, 0, rot, rot)
+		r.commands.clear()
+	else:
+		r = Result.new()
+		r.type = FactoryBuild.BELT
+		r.cell = aim
+		r.ok = BuildBeltLink.can_start(fd, w.map, p)
+		r.reason = "" if r.ok else BuildBeltLink.NO_PORT
+	r.kind = KIND_BELT_START
 	return r
 
 
@@ -286,7 +367,8 @@ static func _check_parts(s: GameSession, w: FactoryWorks, r: Result) -> void:
 	r.reason = chk.reason
 	if chk.index >= 0:
 		r.cell = chk.cell
-	r.ok = chk.ok
+		r.reason = refine_reason(w.map, fd.part(r.parts[chk.index].type), r.reason, r.cell)
+	r.ok = chk.ok and r.reason == ""
 
 
 # --- Abriss ----------------------------------------------------------------------------------

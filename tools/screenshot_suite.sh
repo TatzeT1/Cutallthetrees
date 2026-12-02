@@ -431,8 +431,7 @@ SUITE_STAGES=(
   "shop_fahrzeuge_gesperrt|--capital=100 --shop=vehicle:helicopter --pose=0,0,1.7,0,-60"
   "shop_verbrauch|--capital=50 --shop=consumable:beer --pose=0,0,1.7,0,-60"
   # M5.9 Paket UI (Bau-Modus in der Ego-Sicht, tools/screenshot_build.gd): Ghost gültig/ungültig/
-  # gesperrt, Band und Reihe im Zug, Hotbar, Abriss, Werks-Karte (Maschine und Band), Tutorial,
-  # Blaupause. Der Spieler steht westlich des Werks und blickt nach Osten.
+  # gesperrt, Band und Reihe im Zug, Hotbar, Abriss, Werks-Karte (Maschine und Band), Blaupause. Der Spieler steht westlich des Werks und blickt nach Osten.
   "bau_ghost_gueltig|--felled=3e5 --hand=bau:ghost_ok"
   "bau_ghost_ungueltig|--felled=3e5 --hand=bau:ghost_bad"
   "bau_ghost_gesperrt|--felled=3e5 --hand=bau:ghost_locked"
@@ -442,13 +441,22 @@ SUITE_STAGES=(
   "bau_abriss|--felled=3e5 --hand=bau:demolish"
   "bau_werkskarte|--felled=3e5 --hand=bau:card"
   "bau_werkskarte_band|--felled=3e5 --hand=bau:card_belt"
-  "bau_tutorial|--felled=3e5 --hand=bau:tutorial"
   "bau_blaupause|--felled=3e5 --hand=bau:blueprint"
+  # Fabrik-Umbau Paket A (Q-Menü, Schnellleiste 1 bis 0, Bänder Klick -> Klick, Schild am Fadenkreuz):
+  # die Tutorial-Tafel (bau_tutorial) ist entfallen, Ersatz ist die Aufgabenliste von Paket B.
+  "bau_menue|--felled=3e5 --hand=bau:menue"
+  "bau_menue_logistik|--felled=3e5 --hand=bau:menue_logistik"
+  "bau_schnellleiste|--felled=3e5 --hand=bau:schnellleiste"
+  "bau_band_klick|--felled=3e5 --hand=bau:band_klick"
+  "bau_band_kurve|--felled=3e5 --hand=bau:band_kurve"
+  "bau_band_zusammenfuehrung|--felled=3e5 --hand=bau:band_zusammenfuehrung"
+  "bau_schild_teil|--felled=3e5 --hand=bau:schild_teil"
   # M5.11 Teil 2: Versorgungskreise im Bau-Modus (überlastetes Netz mit Netz-Chip, Kraftwerk-Ghost).
   "bau_netz|--felled=3e5 --hand=bau:net"
   "bau_kraftwerk_ghost|--felled=3e5 --hand=bau:plant_ghost"
   # M5.11 Teil 3 (tools/screenshot_build_ground.gd): Fundamente, Etagen, Rampe, Planieren, Räumen.
   "bau_fundamente|--felled=3e5 --hand=bau:fundamente"
+  "bau_fundament_maschine|--felled=3e5 --hand=bau:fundament_maschine"
   "bau_etagen|--felled=3e5 --hand=bau:etagen"
   "bau_rampe|--felled=3e5 --hand=bau:rampe"
   "bau_planieren_vorher|--felled=3e5 --hand=bau:planieren_vorher"

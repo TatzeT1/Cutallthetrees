@@ -1,7 +1,8 @@
 extends GutTest
-## Eingabe-Logik des Bau-Modus ohne Fenster (M5.9 Paket UI, `docs/HOLZWIRTSCHAFT.md` 7.2 bis 7.7):
-## Hotbar wählen und blättern, Ghost-Gründe als Texte, Klick und Zug (Teil, Band, Reihe, Fläche),
-## Abriss, Pipette, Mausrad, Blaupause aufnehmen und einsetzen, Undo-Gruppen für Strg+Z.
+## Eingabe-Logik des Bau-Modus ohne Fenster (M5.9 Paket UI, `docs/HOLZWIRTSCHAFT.md` 7.2 bis 7.7;
+## Fabrik-Umbau Paket A): Schnellleiste wählen, belegen und blättern, Ghost-Gründe als Texte, Klick
+## und Zug (Teil, Reihe, Fläche), Bänder Klick → Klick, Abriss mit voller Erstattung, Pipette,
+## Mausrad, Auto-Ebene auf Fundamenten, Blaupause aufnehmen und einsetzen, Undo-Gruppen für Strg+Z.
 
 const T0: float = 1_795_000_000.0
 ## Feld im Betriebsgelände (immer Bauland).
@@ -31,15 +32,18 @@ func _works() -> FactoryWorks:
 	return FactoryWorks.ensure(defs, s.state)
 
 
-func _pick(group: int, type: String) -> void:
-	tool.select_group(group)
+func _pick(type: String) -> void:
 	assert_true(tool.select_type(type), "Auswahl %s" % type)
 
 
+## Klick: Ergebnis des Setzens (Teil, Reihe, Blaupause) bzw. beim Band null für den Anfang und
+## das Ergebnis des zweiten Klicks.
 func _click(cx: int, cz: int) -> CommandResult:
 	tool.set_aim(cx, cz)
 	tool.refresh()
-	tool.press()
+	var pressed: CommandResult = tool.press()
+	if pressed != null:
+		return pressed
 	return tool.release()
 
 
@@ -61,35 +65,53 @@ func _reason_text(reason: String) -> String:
 # --- Hotbar ----------------------------------------------------------------------------------
 
 
-func test_select_group_and_scroll() -> void:
-	assert_eq(tool.group, 0)
-	tool.select_group(1)
-	assert_eq(tool.group, 1)
-	assert_eq(tool.current_type(), "intake")
+func test_select_slot_and_scroll() -> void:
+	assert_eq(tool.bar_slot, 0)
+	assert_eq(tool.current_type(), "belt", "Platz 1: Band")
+	assert_true(tool.select_slot(2))
+	assert_eq(tool.current_type(), "sawmill", "Platz 3: Sägewerk")
 	tool.scroll(1)
-	assert_eq(tool.current_type(), "sawmill")
-	tool.select_group(1)
-	assert_eq(tool.current_type(), "chipper", "dieselbe Taste noch einmal: nächstes Teil")
+	assert_eq(tool.current_type(), "storage_s", "Rad blättert zum nächsten Platz")
 	tool.scroll(-3)
-	assert_eq(tool.current_type(), "debarker", "Rad blättert rundum")
-	tool.select_group(99)
-	assert_eq(tool.group, 1, "ungültige Gruppe wird ignoriert")
+	assert_eq(tool.current_type(), "belt", "drei Schritte zurück")
+	tool.select_slot(0)
+	tool.scroll(-1)
+	assert_eq(tool.current_type(), "stairs", "Rad blättert rundum")
+	assert_false(tool.select_slot(99), "ungültiger Platz wird ignoriert")
+	assert_eq(tool.current_type(), "stairs")
 
 
-func test_empty_blueprint_group_has_no_type() -> void:
-	tool.select_group(BuildPalette.GROUP_BLUEPRINTS)
-	assert_eq(tool.current_type(), "")
-	assert_null(tool.current())
-	tool.set_aim(CX, CZ)
-	assert_eq(tool.refresh().kind, BuildPreview.KIND_NONE)
-	assert_null(tool.release(), "kein Zug, nichts zu tun")
+func test_assign_slot_and_select_type_follow_the_bar() -> void:
+	assert_true(tool.assign_slot(9, "chipper"))
+	assert_eq(tool.slots[9], "chipper")
+	assert_eq(tool.current_type(), "belt", "Belegen wählt nur, wenn der Platz gewählt ist")
+	assert_true(tool.select_type("chipper"))
+	assert_eq(tool.bar_slot, 9, "aus dem Menü gewähltes Teil in der Leiste: Platz folgt")
+	assert_true(tool.select_type("debarker"))
+	assert_eq(tool.bar_slot, -1, "Teil außerhalb der Leiste: kein Platz")
+	assert_eq(tool.current_type(), "debarker")
+	# Ein Teil steht höchstens einmal in der Leiste.
+	assert_true(tool.assign_slot(0, "sawmill"))
+	assert_eq(tool.slots[2], "", "alter Platz wird frei")
+	assert_eq(tool.slots[0], "sawmill")
+	assert_false(tool.assign_slot(0, "gibt_es_nicht"))
+	assert_false(tool.assign_slot(10, "sawmill"))
+	assert_false(tool.select_type("bp:0"), "ohne Blaupause nicht wählbar")
+
+
+func test_empty_blueprint_selection_has_no_type() -> void:
+	assert_false(tool.select_type("bp:0"))
+	assert_eq(tool.begin_paste(), false, "ohne Knoten gesperrt")
+	s.state.upgrades["blueprints"] = true
+	assert_false(tool.begin_paste(), "kein Eintrag im Buch")
+	assert_eq(tool.last.reason, FactoryBlueprint.EMPTY)
 
 
 # --- Ghost und Gründe als Text ---------------------------------------------------------------
 
 
 func test_ghost_valid_shows_price_and_links_nothing() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	tool.set_aim(CX, CZ)
 	var pv: BuildPreview.Result = tool.refresh()
 	assert_eq(pv.kind, BuildPreview.KIND_PLACE)
@@ -102,7 +124,7 @@ func test_ghost_valid_shows_price_and_links_nothing() -> void:
 
 func test_ghost_reasons_become_texts() -> void:
 	# Kein Bauland: weit weg vom Betriebsgelände steht Wald.
-	_pick(1, "intake")
+	_pick("intake")
 	tool.set_aim(-300, 400)
 	var pv: BuildPreview.Result = tool.refresh()
 	assert_false(pv.ok)
@@ -115,12 +137,12 @@ func test_ghost_reasons_become_texts() -> void:
 	assert_eq(pv.reason, FactoryMap.OCCUPIED)
 	assert_eq(pv.cell, Vector3i(CX, CZ, 0), "Zelle des Ghosts")
 	# Gesperrt.
-	_pick(0, "sorter")
+	_pick("sorter")
 	tool.set_aim(CX + 10, CZ)
 	assert_eq(tool.refresh().reason, FactoryMap.LOCKED)
 	# Zu teuer.
 	s.state.capital = 10.0
-	_pick(1, "intake")
+	_pick("intake")
 	tool.set_aim(CX + 10, CZ)
 	pv = tool.refresh()
 	assert_eq(pv.reason, FactoryMap.TOO_EXPENSIVE, "die zweite Annahme kostet 250")
@@ -129,7 +151,7 @@ func test_ghost_reasons_become_texts() -> void:
 
 
 func test_locked_click_names_the_unlocking_node() -> void:
-	_pick(0, "sorter")
+	_pick("sorter")
 	var res: CommandResult = _click(CX, CZ)
 	assert_eq(res.reason, FactoryMap.LOCKED)
 	assert_eq(tool.last_unlock, "sorter")
@@ -137,7 +159,7 @@ func test_locked_click_names_the_unlocking_node() -> void:
 
 
 func test_rejected_click_reports_reason_and_cell_without_changing_anything() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	s.state.capital = 1.0
 	var res: CommandResult = _click(CX, CZ)
 	assert_false(res.ok)
@@ -149,10 +171,10 @@ func test_rejected_click_reports_reason_and_cell_without_changing_anything() -> 
 
 
 func test_auto_rotate_snaps_to_a_free_port_and_r_overrides() -> void:
-	_pick(1, "intake")
+	_pick("intake")
 	assert_true(_click(CX, CZ).ok)
 	# Sägewerk unter die Annahme: die Ports stoßen aneinander (wie in FactoryChain).
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	tool.set_aim(CX, CZ + 2)
 	var pv: BuildPreview.Result = tool.refresh()
 	assert_true(pv.ok, pv.reason)
@@ -169,7 +191,7 @@ func test_auto_rotate_snaps_to_a_free_port_and_r_overrides() -> void:
 
 
 func test_click_places_and_ctrl_z_removes() -> void:
-	_pick(1, "intake")
+	_pick("intake")
 	var res: CommandResult = _click(CX, CZ)
 	assert_true(res.ok, res.reason)
 	assert_eq(_works().map.count_type("intake"), 1)
@@ -182,7 +204,7 @@ func test_click_places_and_ctrl_z_removes() -> void:
 
 
 func test_belt_drag_makes_an_l_path_with_corner_toggle() -> void:
-	_pick(0, "belt")
+	_pick("belt")
 	tool.set_aim(CX, CZ)
 	tool.press()
 	assert_true(tool.dragging)
@@ -202,18 +224,85 @@ func test_belt_drag_makes_an_l_path_with_corner_toggle() -> void:
 	assert_eq(_works().map.count(), 0, "ein Zug, ein Undo")
 
 
-func test_belt_click_without_drag_places_one_belt_with_the_chosen_rotation() -> void:
-	_pick(0, "belt")
+func test_belt_click_click_places_one_belt_with_the_chosen_rotation() -> void:
+	_pick("belt")
 	tool.rotate_part(1)
-	assert_true(_click(CX, CZ).ok)
+	assert_null(_click(CX, CZ), "erster Klick setzt nur den Anfang")
+	assert_true(tool.dragging and tool.belt_armed, "Anfang steht, ohne Halten")
+	assert_eq(_works().map.count(), 0)
+	tool.set_aim(CX, CZ)
+	var res: CommandResult = tool.press()
+	assert_true(res.ok, res.reason)
+	assert_false(tool.dragging or tool.belt_armed)
 	var p: FactoryMap.Part = _works().map.part_at(CX, CZ)
 	assert_not_null(p)
 	assert_eq(p.type, "belt")
-	assert_eq(p.rot, 1)
+	assert_eq(p.rot, 1, "zweiter Klick auf dasselbe Feld: ein Stück in Spielerdrehung")
+
+
+func test_belt_click_click_makes_an_l_path_and_right_click_cancels() -> void:
+	_pick("belt")
+	assert_eq(tool.refresh().kind, BuildPreview.KIND_NONE, "ohne Ziel keine Vorschau")
+	tool.set_aim(CX, CZ)
+	assert_eq(tool.refresh().kind, BuildPreview.KIND_BELT_START, "vor dem ersten Klick")
+	assert_true(tool.refresh().ok)
+	assert_null(tool.press())
+	assert_null(tool.release(), "Loslassen auf dem Anfangsfeld lässt den Anfang stehen")
+	assert_true(tool.belt_armed)
+	tool.set_aim(CX + 4, CZ + 3)
+	var pv: BuildPreview.Result = tool.refresh()
+	assert_eq(pv.kind, BuildPreview.KIND_BELT)
+	assert_eq(pv.parts.size(), 8)
+	tool.cancel()
+	assert_false(tool.dragging or tool.belt_armed, "Rechtsklick bricht ab")
+	assert_eq(_works().map.count(), 0)
+	# Noch einmal, diesmal bis zum Ende; ein Undo nimmt alles zurück.
+	tool.set_aim(CX, CZ)
+	tool.refresh()
+	assert_null(tool.press())
+	assert_null(tool.release())
+	tool.set_aim(CX + 4, CZ + 3)
+	tool.refresh()
+	var res: CommandResult = tool.press()
+	assert_true(res.ok, res.reason)
+	assert_eq(_works().map.count(), 8)
+	assert_true(tool.undo().ok)
+	assert_eq(_works().map.count(), 0)
+
+
+func test_belt_hold_and_drag_still_works() -> void:
+	_pick("belt")
+	assert_true(_drag(Vector2i(CX, CZ), Vector2i(CX + 3, CZ)).ok, "Halten und Ziehen setzt weiter")
+	assert_eq(_works().map.count(), 4)
+
+
+func test_belt_start_on_a_part_without_free_port_is_rejected() -> void:
+	_pick("storage_s")
+	assert_true(_click(CX, CZ).ok)
+	var store: FactoryMap.Part = _works().map.part_at(CX, CZ)
+	_pick("belt")
+	tool.set_aim(CX, CZ)
+	assert_true(tool.refresh().ok, "freier Ausgang: Anfang möglich")
+	# Ein Band vor den Ausgang legen: kein freier Anschluss mehr.
+	for port: FactoryNet.Port in FactoryNet.ports_of(defs.factory3, store):
+		if not port.is_input:
+			var out_cell: Vector2i = FactoryBuild.outside_cell(port)
+			assert_gt(_works().map.add(FactoryMap.Part.make("belt", out_cell.x, out_cell.y)), 0)
+	var pv: BuildPreview.Result = tool.refresh()
+	tool.set_aim(CX + 1, CZ + 1)
+	tool.set_aim(CX, CZ)
+	pv = tool.refresh()
+	assert_eq(pv.kind, BuildPreview.KIND_BELT_START)
+	assert_false(pv.ok)
+	assert_eq(pv.reason, BuildBeltLink.NO_PORT)
+	var res: CommandResult = tool.press()
+	assert_false(res.ok, "der erste Klick wird abgelehnt")
+	assert_false(tool.dragging)
+	assert_ne(_reason_text(BuildBeltLink.NO_PORT), BuildText.reason_key(BuildBeltLink.NO_PORT))
 
 
 func test_belt_too_long_gives_a_reason() -> void:
-	_pick(0, "belt")
+	_pick("belt")
 	tool.set_aim(CX - 10, CZ)
 	tool.press()
 	tool.set_aim(CX + 55, CZ)
@@ -227,7 +316,7 @@ func test_belt_too_long_gives_a_reason() -> void:
 
 
 func test_row_drag_places_machines_with_gap() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	tool.set_aim(CX, CZ)
 	tool.press()
 	tool.set_aim(CX + 8, CZ)
@@ -248,7 +337,7 @@ func test_row_drag_places_machines_with_gap() -> void:
 
 
 func test_row_is_all_or_nothing_and_too_expensive_reports_it() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	s.state.capital = 100.0
 	tool.set_aim(CX, CZ)
 	tool.press()
@@ -261,7 +350,7 @@ func test_row_is_all_or_nothing_and_too_expensive_reports_it() -> void:
 
 
 func test_foundation_area_needs_floor_and_node() -> void:
-	_pick(7, "foundation")
+	_pick("foundation")
 	assert_eq(tool.place_level(), 1, "Fundamente beginnen bei Ebene 1")
 	tool.set_aim(CX, CZ)
 	assert_eq(tool.refresh().reason, FactoryMap.LOCKED, "ohne den Knoten Betonwerk")
@@ -282,7 +371,7 @@ func test_foundation_area_needs_floor_and_node() -> void:
 
 
 func test_demolish_click_removes_a_part_and_refunds() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	assert_true(_click(CX, CZ).ok)
 	var paid: float = 1.0e6 - s.state.capital
 	tool.toggle_demolish()
@@ -302,7 +391,7 @@ func test_demolish_click_removes_a_part_and_refunds() -> void:
 
 
 func test_demolish_rect_and_empty_field() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	assert_true(_drag(Vector2i(CX, CZ), Vector2i(CX + 6, CZ)).ok)
 	assert_eq(_works().map.count_type("sawmill"), 4)
 	tool.toggle_demolish()
@@ -319,10 +408,10 @@ func test_demolish_rect_and_empty_field() -> void:
 
 
 func test_pipette_takes_type_rotation_and_recipe() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	tool.rotate_part(2)
 	assert_true(_click(CX, CZ).ok)
-	tool.select_group(0)
+	tool.select_slot(0)
 	tool.rot = 0
 	var p: FactoryMap.Part = _works().map.part_at(CX, CZ)
 	assert_true(tool.pipette(p))
@@ -333,9 +422,9 @@ func test_pipette_takes_type_rotation_and_recipe() -> void:
 
 
 func test_wheel_with_modifiers() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	assert_eq(tool.wheel(1, false, false), "item")
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	assert_eq(tool.wheel(1, false, true), "lvl", "Umschalt + Rad: Ebene")
 	assert_eq(tool.lvl, 1)
 	tool.wheel(5, false, true)
@@ -344,7 +433,7 @@ func test_wheel_with_modifiers() -> void:
 	assert_eq(tool.lvl, 0)
 	assert_eq(tool.wheel(1, true, false), "recipe", "Strg + Rad: Rezept")
 	assert_eq(tool.recipe, "saw", "es gibt nur ein freies Rezept")
-	_pick(0, "belt")
+	_pick("belt")
 	assert_eq(tool.wheel(1, true, false), "mk")
 	assert_eq(tool.mk, 1, "ohne Mk 2 bleibt Mk 1")
 	s.state.upgrades["belt_mk2"] = true
@@ -353,7 +442,7 @@ func test_wheel_with_modifiers() -> void:
 
 
 func test_wheel_while_dragging_a_belt_changes_the_target_level() -> void:
-	_pick(0, "belt")
+	_pick("belt")
 	tool.set_aim(CX, CZ)
 	tool.press()
 	assert_eq(tool.wheel(1, false, false), "lvl_to")
@@ -373,9 +462,9 @@ func test_copy_and_paste_blueprint() -> void:
 	assert_eq(tool.last.reason, FactoryMap.LOCKED)
 	assert_eq(tool.last_unlock, BuildPalette.BLUEPRINTS_NODE, "Hinweis nennt den Knoten")
 	s.state.upgrades["blueprints"] = true
-	_pick(1, "intake")
+	_pick("intake")
 	assert_true(_click(CX, CZ).ok)
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	assert_true(_click(CX, CZ + 2).ok)
 	assert_true(tool.begin_copy())
 	assert_eq(tool.mode, BuildTool.Mode.COPY)
@@ -391,7 +480,7 @@ func test_copy_and_paste_blueprint() -> void:
 	assert_true(res.ok, res.reason)
 	assert_not_null(_works().book.get_slot(0))
 	assert_eq(tool.mode, BuildTool.Mode.PLACE)
-	assert_eq(tool.group, BuildPalette.GROUP_BLUEPRINTS, "danach ist die Blaupause gewählt")
+	assert_eq(tool.bar_slot, -1, "danach ist die Blaupause gewählt (nicht in der Leiste)")
 	assert_eq(tool.current_type(), "bp:0")
 	# Einsetzen weit daneben, gedreht.
 	tool.rotate_part(1)
@@ -425,8 +514,9 @@ func test_copy_empty_rectangle_and_paste_without_blueprint() -> void:
 
 
 func test_undo_groups_are_trimmed_to_twenty_commands() -> void:
-	_pick(0, "belt")
+	_pick("belt")
 	for i: int in 22:
+		assert_null(_click(CX + i * 2, CZ), "Anfang %d" % i)
 		assert_true(_click(CX + i * 2, CZ).ok, "Band %d" % i)
 	var total: int = 0
 	for n: int in tool.undo_groups:
@@ -440,7 +530,7 @@ func test_undo_groups_are_trimmed_to_twenty_commands() -> void:
 
 
 func test_undo_is_refused_when_a_part_changed() -> void:
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	assert_true(_click(CX, CZ).ok)
 	var p: FactoryMap.Part = _works().map.part_at(CX, CZ)
 	assert_true(_works().map.remove(p.id), "am Befehlsweg vorbei entfernt (Host-Stand geändert)")
@@ -478,9 +568,9 @@ func test_small_queries() -> void:
 	assert_eq(tool.free_slot(), 0, "leeres Buch: Platz 0 ist frei")
 	assert_eq(tool.open_recipes("sawmill"), ["saw"] as Array[String])
 	assert_eq(tool.open_recipes("chipper"), [] as Array[String], "Hacker ist gesperrt")
-	_pick(1, "sawmill")
+	_pick("sawmill")
 	assert_almost_eq(tool.ray_level_m(), 0.0, 1e-9, "Bodenebene")
-	_pick(7, "foundation")
+	_pick("foundation")
 	assert_almost_eq(tool.ray_level_m(), 0.0, 1e-9, "Fundamente zielen auf den Boden darunter")
 	tool.set_aim(CX, CZ)
 	assert_true(tool.has_aim)
@@ -502,3 +592,68 @@ func test_preview_demolish_and_paste_directly() -> void:
 	assert_eq(none.reason, FactoryBlueprint.BAD_SLOT, "leerer Platz")
 	var locked: BuildPreview.Result = BuildPreview.paste(s, w, 0, Vector3i(CX, CZ, 0), 0)
 	assert_false(locked.ok)
+
+
+# --- Abriss erstattet voll, Fundamente und Auto-Ebene (Fabrik-Umbau Paket A) -------------------
+
+
+func test_demolish_refunds_the_full_price_even_with_growing_prices() -> void:
+	var before: float = s.state.capital
+	_pick("sawmill")
+	assert_true(_click(CX, CZ).ok)
+	assert_true(_click(CX + 4, CZ).ok)
+	assert_true(_click(CX + 8, CZ).ok)
+	assert_lt(s.state.capital, before, "gekauft")
+	tool.toggle_demolish()
+	for x: int in [CX + 4, CX, CX + 8]:
+		assert_true(_click(x, CZ).ok)
+	assert_eq(_works().map.count(), 0)
+	assert_almost_eq(s.state.capital, before, 1e-6, "Setzen + Abriss: Kapital wie vorher (100 %)")
+
+
+func test_foundation_below_and_overhang_have_their_own_reasons() -> void:
+	s.state.upgrades["foundations"] = true
+	_pick("foundation")
+	assert_true(_click(CX, CZ).ok)
+	_pick("sawmill")
+	tool.set_aim(CX, CZ)
+	var pv: BuildPreview.Result = tool.refresh()
+	assert_eq(pv.reason, BuildPreview.FOUNDATION_BELOW, "Ebene 0 über einem Fundament")
+	assert_false(pv.ok)
+	assert_ne(_reason_text(pv.reason), BuildText.reason_key(pv.reason))
+	# Auf der Platte (Ebene folgt dem Fundament) geht es; ragt es über die Kante, nicht.
+	assert_true(tool.wants_auto_level())
+	tool.auto_level(1)
+	assert_eq(tool.lvl, 1)
+	tool.set_aim(CX, CZ)
+	assert_true(tool.refresh().ok, tool.refresh().reason)
+	tool.set_aim(CX + 1, CZ)
+	pv = tool.refresh()
+	assert_eq(pv.reason, BuildPreview.OVERHANG, "ragt über die Platte hinaus")
+	assert_false(pv.ok)
+
+
+func test_auto_level_follows_the_foundation_but_not_after_a_manual_override() -> void:
+	s.state.upgrades["foundations"] = true
+	_pick("sawmill")
+	tool.auto_level(1)
+	assert_eq(tool.lvl, 1)
+	tool.auto_level(0)
+	assert_eq(tool.lvl, 0, "ohne Fundament fällt die Ebene aufs Gelände")
+	assert_eq(tool.wheel(1, false, true), "lvl", "Umschalt+Rad übersteuert")
+	assert_false(tool.lvl_auto)
+	assert_false(tool.wants_auto_level())
+	tool.auto_level(0)
+	assert_eq(tool.lvl, 1, "manuell gewählte Ebene bleibt")
+	_pick("foundation")
+	tool.lvl_auto = true
+	assert_false(tool.wants_auto_level(), "Fundamente zielen auf den Boden unter sich")
+
+
+func test_slot_entries_follow_the_bar() -> void:
+	var list: Array[BuildPalette.Entry] = tool.slot_entries()
+	assert_eq(list.size(), BuildPalette.SLOT_COUNT)
+	assert_eq(list[0].type, "belt")
+	assert_eq(list[2].type, "sawmill")
+	tool.slots[9] = ""
+	assert_eq(tool.slot_entries()[9].type, "", "leerer Platz: Eintrag ohne Typ")

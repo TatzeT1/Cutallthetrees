@@ -43,6 +43,9 @@ func test_reasons_cover_all_command_reasons() -> void:
 		FactoryBlueprint.BAD_SLOT,
 		FactoryWorks.NOTHING,
 		CommandResult.NOT_POSSIBLE,
+		BuildPreview.FOUNDATION_BELOW,
+		BuildPreview.OVERHANG,
+		BuildBeltLink.NO_PORT,
 	]
 	for r: String in emitted:
 		assert_true(BuildText.REASONS.has(r), "Grund ohne Text: %s" % r)
@@ -80,6 +83,8 @@ func test_glyph_has_a_shape_per_kind_of_reason() -> void:
 	assert_eq(BuildText.glyph_of("uneven"), BuildText.GLYPH_STEEP)
 	assert_eq(BuildText.glyph_of("occupied"), BuildText.GLYPH_BLOCK)
 	assert_eq(BuildText.glyph_of("no_path"), BuildText.GLYPH_BAD)
+	assert_eq(BuildText.glyph_of(BuildPreview.FOUNDATION_BELOW), BuildText.GLYPH_BLOCK)
+	assert_eq(BuildText.glyph_of(BuildPreview.OVERHANG), BuildText.GLYPH_BLOCK)
 
 
 func test_parts_recipes_items_groups_and_status_are_translated() -> void:
@@ -92,8 +97,8 @@ func test_parts_recipes_items_groups_and_status_are_translated() -> void:
 		keys.append(BuildText.recipe_key(r.id))
 	for it: DefsFactory3.ItemDef in fd.items:
 		keys.append(BuildText.item_key(it.id))
-	for g: int in BuildPalette.group_count():
-		keys.append(BuildText.group_key(BuildPalette.group_id(g)))
+	for c: int in BuildPalette.category_count():
+		keys.append(BuildText.category_key(BuildPalette.category_id(c)))
 	for st: String in FactorySim.STATUS_NAMES:
 		keys.append(BuildText.status_key(st))
 	for key: String in keys:
