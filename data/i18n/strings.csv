@@ -1417,3 +1417,12 @@ ENDLESS_ACH_HEAD,Erfolge: %s von %s,Achievements: %s of %s
 ENDLESS_ACH_DONE,Gebucht,Booked
 ENDLESS_ACH_PROGRESS,%s von %s,%s of %s
 ENDLESS_PANEL_HINT,L oder Esc: schließen,L or Esc: close
+PART_SOLAR_PANEL_FAKE_NAME,Nachhaltigkeitsmodul,Sustainability module
+PART_SOLAR_PANEL_FAKE_DESC,"Liefert 0,0003 MW, mittags, bei Sonne. Die Bilanz liefert mehr.","Delivers 0.0003 MW, at noon, in sunshine. The balance sheet delivers more."
+BUILD_PANEL_NET,Netz,Grid
+BUILD_PANEL_NET_NONE,kein Netz im Blick,no grid in view
+POWER_CHIP_NONE,Außerhalb jedes Versorgungskreises,Outside every supply circle
+POWER_CHIP_IDLE,Netz %d: kein Bedarf,Grid %d: no demand
+POWER_CHIP_OK,Netz %d: %d %% ausgelastet,Grid %d: %d %% utilized
+POWER_CHIP_THROTTLED,"Netz %d: %d %% Bedarf, angepasst auf %d %%","Grid %d: %d %% demand, adjusted to %d %%"
+POWER_CHIP_NO_FUEL,Netz %d: Brennstoffversorgung wird geprüft,Grid %d: fuel supply under review

@@ -39,7 +39,8 @@ const GROUPS: Array[Dictionary] = [
 			"power_oil",
 			"power_gas",
 			"power_megablock",
-			"power_node"
+			"power_node",
+			"solar_panel_fake"
 		]
 	},
 	{"id": "storage", "parts": ["storage_s", "storage_l", "truck_station"]},

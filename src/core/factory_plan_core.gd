@@ -587,6 +587,10 @@ func _fwd_plant(n: int) -> void:
 	var d: DefsFactory3.PartDef = _def[n]
 	var k: int = _node_net[n]
 	var pmw: float = float(d.power_kw) / 1000.0
+	if d.solar:
+		# Fake-Solar: liefert (in ganzen kW) nichts.
+		_gen[n] = 0.0
+		return
 	if d.diesel:
 		_gen[n] = pmw * _load[k] if _diesel_ok[n] != 0 and k >= 0 else 0.0
 		return

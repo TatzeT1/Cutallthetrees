@@ -9,6 +9,10 @@ extends RefCounted
 ## - `cells`: sechs Produktionszellen (24 Maschinen) für Ansichten aus 150 m und 400 m,
 ## - `parts`: Schaureihe der Teile mit neuen Modellen (Kleines und großes Lager, Verladestation,
 ##   Fundament, Hacker, Presse), Betrieb ohne Zulauf,
+## - `plants` / `kiln` / `pyro` / `throttle` / `mega`: Strom und Holz-Brennstoffe (M5.11 Teil 2,
+##   [FactoryDemoPower]): alle Kraftwerke samt Fake-Solar, Köhlerei mit Brikettpresse und
+##   Kohlekraftwerk, Pyrolyse mit Fackel, Gasometer und Öl-/Gaskraftwerk, ein überlastetes Netz,
+##   der Großblock,
 ## - `walk` / `max`: Raster aus Produktionszellen (75 / 150 Zellen = 300 / 600 Maschinen).
 ## Alle Karten sind um (ox, oz) Felder verschoben. Mit [member FactoryWorld.demo] läuft die
 ## Simulation in Echtzeit mit.
@@ -26,6 +30,13 @@ var net: FactoryNet = null
 ## Die eigene Simulation des Demo-Werks (nicht die der Partie).
 var core: FactorySim = null
 var intakes: PackedInt32Array = []
+## Lager mit Vorrat (Zeilen [Teil-ID, Gut, Menge]), Maschinen mit nachgelegten Stämmen und
+## Kraftwerke mit immer gefülltem Vorrat (Strom-Demos).
+var stock: Array = []
+var feed_logs: PackedInt32Array = []
+var refuel: PackedInt32Array = []
+## Kraftwerke, die einmal zum Anheizen einen halben Vorrat bekommen (Henne-Ei-Ketten).
+var kick: PackedInt32Array = []
 var _logs: PackedInt32Array = []
 var _oil: PackedInt32Array = []
 var _acc: float = 0.0
@@ -53,6 +64,9 @@ static func make(kind: String, p_fd: DefsFactory3.Factory3Def, ox: int, oz: int)
 		"max":
 			d.map = FactoryMap.new(p_fd)
 			d._grid(150, ox, oz)
+		"plants", "kiln", "pyro", "throttle", "mega":
+			d.map = FactoryMap.new(p_fd)
+			FactoryDemoPower.build(d, kind, ox, oz)
 		_:
 			return null
 	if d.map == null:
@@ -69,6 +83,13 @@ static func make(kind: String, p_fd: DefsFactory3.Factory3Def, ox: int, oz: int)
 		d.core.store_add(id, "log", 1000, 40)
 	for id: int in d._oil:
 		d.core.store_add(id, "wood_oil", 1000, 40)
+	for row: Array in d.stock:
+		d.core.store_add(row[0] as int, row[1] as String, row[2] as int, 40)
+	for id: int in d.kick:
+		var pi: int = d.core.power.plant_index(id)
+		if pi >= 0:
+			d.core.power.pl_pool[pi] = FactoryNodes.idiv(d.core.power.pl_cap[pi], 2)
+	d._top_up()
 	return d
 
 
@@ -88,7 +109,26 @@ func tick() -> void:
 	var per: int = roundi(STEMS_S * 1000.0 / float(fd.tick_hz))
 	for id: int in intakes:
 		core.intake_offer(id, per, per * 10)
+	_top_up()
 	core.tick()
+
+
+## Legt Stämme in die Maschinen und füllt die Brennstoffvorräte der Strom-Demos auf.
+func _top_up() -> void:
+	var log_code: int = core.code_of("log", 30)
+	for id: int in feed_logs:
+		core.insert_log(id, log_code)
+	for id: int in refuel:
+		var pi: int = core.power.plant_index(id)
+		if pi >= 0:
+			core.power.pl_pool[pi] = maxi(
+				core.power.pl_pool[pi], FactoryNodes.idiv(core.power.pl_cap[pi], 2)
+			)
+
+
+## Setzt ein Teil (Zelle, Drehung, Bandstufe, Rezept); gibt die ID zurück.
+func put(type: String, cx: int, cz: int, rot: int = 0, mk: int = 1, recipe: String = "") -> int:
+	return _put(type, cx, cz, rot, mk, recipe)
 
 
 ## [param n] Takte hintereinander.

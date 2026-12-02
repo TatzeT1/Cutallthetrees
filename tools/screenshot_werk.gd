@@ -10,7 +10,11 @@ extends RefCounted
 ## - `f3truck`  Lieferwagen an der Verladestation,
 ## - `f3150`    sechs Produktionszellen aus 150 m, `f3400` aus 400 m,
 ## - `f3parts`   Schaureihe der neuen Modelle (Lager klein/groß, Station, Fundament, Hacker,
-##   Presse), `f3hall` Lagerhalle, `f3chipper` Hacker, `f3press` Presse (je aus der Nähe).
+##   Presse), `f3hall` Lagerhalle, `f3chipper` Hacker, `f3press` Presse (je aus der Nähe),
+## - M5.11 Teil 2 (Strom und Holz-Brennstoffe, [FactoryDemoPower], mit Versorgungskreisen
+##   [PowerRingsView]): `f3plants` alle Kraftwerke samt Fake-Solar, `f3kiln` Köhlerei mit
+##   Brikettpresse und Kohlekraftwerk, `f3pyro` Pyrolyse mit Fackel, Gasometer und Öl-/Gaskraftwerk,
+##   `f3throttle` überlastetes Netz (Drosselung sichtbar), `f3mega` Großblock mit 400-m-Kreis.
 
 const SPECS: PackedStringArray = [
 	"f3saw",
@@ -22,8 +26,21 @@ const SPECS: PackedStringArray = [
 	"f3parts",
 	"f3hall",
 	"f3chipper",
-	"f3press"
+	"f3press",
+	"f3plants",
+	"f3kiln",
+	"f3pyro",
+	"f3throttle",
+	"f3mega"
 ]
+## Spec → Art der Strom-Demo ([FactoryDemoPower]).
+const POWER_KINDS: Dictionary = {
+	"f3plants": "plants",
+	"f3kiln": "kiln",
+	"f3pyro": "pyro",
+	"f3throttle": "throttle",
+	"f3mega": "mega",
+}
 ## Spec → (Demo-Art, Bauteil im Blick).
 const SHOWCASE: Dictionary = {
 	"f3parts": "",
@@ -50,6 +67,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		kind = "cells"
 	if SHOWCASE.has(spec):
 		kind = "parts"
+	if POWER_KINDS.has(spec):
+		kind = POWER_KINDS[spec]
 	var demo: FactoryDemo = FactoryDemo.make(kind, fd, OX, OZ)
 	if demo == null:
 		push_error("SCREENSHOT: --werk=%s: Demo-Werk fehlt" % spec)
@@ -61,6 +80,11 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	world.add_child(fw)
 	fw.bind(demo.map, demo.core)
 	fw.running = false
+	var rings: PowerRingsView = null
+	if POWER_KINDS.has(spec):
+		rings = PowerRingsView.new()
+		world.add_child(rings)
+		rings.setup(world.origin, fw.ground, fd)
 	var ext: Array[float] = demo.extent()
 	var a: Array = _camera(spec, Vector2(ext[0], ext[1]))
 	if spec == "f3truck":
@@ -79,6 +103,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			if p.type == "truck_station":
 				# Der Wagen steht etwa 10 m vor der Station auf der Straße.
 				fw.vehicles.clock = fposmod(7.1 - float(p.id) * 3.7, 26.0)
+	if rings != null:
+		rings.show_works(demo.map, demo.core.power, from)
 	fw.items.prepare_all()
 	fw.step(0.0, eye)
 	for i: int in 3:
@@ -88,6 +114,15 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	fw.step(0.05, eye)
 	fw.step(0.0, eye)
 	print("SCREENSHOT: werk %s: %s" % [spec, str(fw.stats())])
+	if rings != null:
+		for i: int in demo.core.power.nets().size():
+			var info: FactoryPowerReport.NetInfo = FactoryPowerReport.net_info(demo.core.power, i)
+			print(
+				(
+					"SCREENSHOT: netz %d: %s %d %% %d %%"
+					% [i, info.state, info.demand_pct, info.phi_pct]
+				)
+			)
 	return true
 
 
@@ -130,5 +165,15 @@ static func _camera(spec: String, mid: Vector2) -> Array:
 			return [mid + Vector2(-6.0, -34.0), mid, 6.0, 1.0]
 		"f3150":
 			return [mid + Vector2(-90.0, 120.0), mid, 10.0, 2.0]
+		"f3plants":
+			return [mid + Vector2(-6.0, -34.0), mid + Vector2(0.0, 2.0), 6.0, 2.0]
+		"f3kiln":
+			return [mid + Vector2(17.0, 9.0), mid + Vector2(0.0, 7.0), 5.0, 1.2]
+		"f3pyro":
+			return [mid + Vector2(14.0, -28.0), mid + Vector2(0.0, 2.0), 9.0, 1.5]
+		"f3throttle":
+			return [mid + Vector2(4.0, 28.0), mid, 12.0, 1.0]
+		"f3mega":
+			return [mid + Vector2(-12.0, -30.0), mid + Vector2(6.0, 0.0), 8.0, 4.0]
 		_:
 			return [mid + Vector2(-270.0, 290.0), mid, 30.0, 2.0]

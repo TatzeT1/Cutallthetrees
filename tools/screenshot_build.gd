@@ -13,7 +13,10 @@ extends RefCounted
 ## - `card`          Werks-Karte des Sägewerks mit Ist/Soll, Rezept, Schicht und Status,
 ## - `card_belt`     Werks-Karte eines Bands (Stufen) – klein und ohne Maschinen,
 ## - `tutorial`      leeres Werk mit Tutorial-Karte und Marker für die Annahme,
-## - `blueprint`     Blaupause (Annahme + Säge) als Ghost an anderer Stelle.
+## - `blueprint`     Blaupause (Annahme + Säge) als Ghost an anderer Stelle,
+## - `net`           überlastetes Netz (Heizwerk, fünf Sägewerke): Kreis orange, Netz-Chip
+##   „drosselt“ im Bau-HUD (M5.11 Teil 2),
+## - `plant_ghost`   Kohlekraftwerk als Ghost: sein 120-m-Kreis am Ghost.
 ## Der Spieler steht westlich des Werks und blickt nach Osten; das Ziel des Ghosts setzt
 ## [member BuildMode.forced_aim] (Fadenkreuz-Blick gibt es in der Aufnahme nicht).
 
@@ -36,6 +39,9 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	st.progress.piles.crews = {"carrier": 40}
 	if spec == "blueprint":
 		st.upgrades["blueprints"] = true
+	if spec == "plant_ghost":
+		st.capital = 1.0e6
+		st.upgrades["charcoal"] = true
 	if spec == "card" or spec == "card_belt":
 		st.upgrades["trucks"] = true
 
@@ -95,6 +101,13 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		"blueprint":
 			if not _setup_blueprint(s, build):
 				return false
+		"net":
+			if not _setup_net(s, build):
+				return false
+		"plant_ghost":
+			_line(s)
+			_pick(tool, 5, "power_coal")
+			_aim(build, CX + 14, CZ + 10)
 		_:
 			push_error("SCREENSHOT: unbekannter Bau-Zustand: %s" % spec)
 			return false
@@ -115,6 +128,11 @@ static func _view(world: GameWorld, spec: String) -> void:
 		eye = 3.2
 		pitch = -0.5
 		side = 9.0
+	elif spec == "net" or spec == "plant_ghost":
+		back = 20.0
+		eye = 6.0
+		pitch = -0.2
+		side = -9.0
 	elif spec == "row":
 		back = 13.0
 		eye = 2.6
@@ -188,4 +206,34 @@ static func _setup_blueprint(s: GameSession, build: BuildMode) -> bool:
 	build.tool.select_type("bp:0")
 	_aim(build, CX + 6, CZ + 4)
 	build.tool.rotate_part(1)
+	return true
+
+
+## Heizwerk mit fünf Sägewerken (25 MW gegen 20 MW), Stämme in den Sägen: das Netz drosselt (79 %).
+## Das Fadenkreuz liegt auf einem Sägewerk, der Netz-Chip nennt Bedarf und Drosselung.
+static func _setup_net(s: GameSession, build: BuildMode) -> bool:
+	var line: FactoryChain.Line = _line(s)
+	if line.error != "":
+		return false
+	var saws: PackedInt32Array = []
+	var w: FactoryWorks = s.state.works
+	for i: int in 4:
+		var why: Array[String] = []
+		var id: int = FactoryChain.place(s, "sawmill", CX + 12 + 3 * i, CZ + 5, 0, "saw", why)
+		if id >= 0:
+			FactoryChain.place(s, "storage_s", CX + 12 + 3 * i, CZ + 7, 0, "", why)
+		if id < 0 or why[0] != "":
+			push_error("SCREENSHOT: Sägewerk %d nicht setzbar: %s" % [i, why[0]])
+			return false
+		saws.append(id)
+	saws.append(line.saw)
+	var pi: int = w.sim.power.plant_index(line.plant)
+	for t: int in 40:
+		for id: int in saws:
+			w.sim.insert_log(id, w.sim.code_of("log", 30))
+		w.sim.power.pl_pool[pi] = w.sim.power.pl_cap[pi]
+		s.advance(0.5)
+	var at: FactoryMap.Part = w.map.part(saws[1])
+	_aim(build, at.cx, at.cz)
+	build.hover_id = saws[1]
 	return true

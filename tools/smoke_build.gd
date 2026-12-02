@@ -110,6 +110,7 @@ func _step_toggle() -> void:
 	_check(_build.active, "B schaltet den Bau-Modus ein")
 	_check(_ui.visible and _ui.hotbar.is_visible_in_tree(), "Hotbar sichtbar")
 	_check(_ui.panel.is_visible_in_tree(), "Bau-HUD sichtbar")
+	_check(_build.rings != null and _build.rings.is_inside_tree(), "Versorgungskreise bereit")
 	_check(_world.rig.tool_covered, "Werkzeug weggesteckt")
 	await _key(KEY_2)
 	_check(_build.tool.group == 1 and _build.tool.current_type() == "intake", "Taste 2: Holz")

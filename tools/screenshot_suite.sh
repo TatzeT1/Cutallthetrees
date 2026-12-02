@@ -324,6 +324,14 @@ SUITE_STAGES=(
   "werk_lagerhalle|--felled=1.2e10 --bought=p1:3 --werk=f3hall"
   "werk_hacker|--felled=1.2e10 --bought=p1:3 --werk=f3chipper"
   "werk_presse|--felled=1.2e10 --bought=p1:3 --werk=f3press"
+  # M5.11 Teil 2 (Strom und Holz-Brennstoffe, mit Versorgungskreisen): alle Kraftwerke samt Fake-Solar,
+  # Köhlerei mit Brikettpresse und Kohlekraftwerk, Pyrolyse mit Fackel und Gasometer, überlastetes
+  # Netz (Drosselung), Großblock mit 400-m-Kreis.
+  "werk_kraftwerke|--felled=1.2e10 --bought=p1:3 --werk=f3plants"
+  "werk_koehlerei|--felled=1.2e10 --bought=p1:3 --werk=f3kiln"
+  "werk_pyrolyse|--felled=1.2e10 --bought=p1:3 --werk=f3pyro"
+  "werk_drosselung|--felled=1.2e10 --bought=p1:3 --werk=f3throttle"
+  "werk_grossblock|--felled=1.2e10 --bought=p1:3 --werk=f3mega"
   # M5.10 Teil B4 (Gym und Charakter-Pfad): Halle außen, Tür, innen, Schnitt von oben, jedes der
   # sechs Geräte in Benutzung (Kamera camera_use, Satz-Anzeige, XP-Leisten), ohne Abo, Pfad.
   "gym_aussen|--felled=0 --hand=gym:outside"
@@ -385,6 +393,9 @@ SUITE_STAGES=(
   "bau_werkskarte_band|--felled=3e5 --hand=bau:card_belt"
   "bau_tutorial|--felled=3e5 --hand=bau:tutorial"
   "bau_blaupause|--felled=3e5 --hand=bau:blueprint"
+  # M5.11 Teil 2: Versorgungskreise im Bau-Modus (überlastetes Netz mit Netz-Chip, Kraftwerk-Ghost).
+  "bau_netz|--felled=3e5 --hand=bau:net"
+  "bau_kraftwerk_ghost|--felled=3e5 --hand=bau:plant_ghost"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).

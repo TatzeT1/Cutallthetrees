@@ -248,8 +248,13 @@ static func _belt(d: Defs, m: DefsFactory3.PartDef, p: String) -> void:
 static func _plant(
 	d: Defs, f: DefsFactory3.Factory3Def, m: DefsFactory3.PartDef, p: String
 ) -> void:
-	d._positive(float(m.power_kw), p + ".power_kw")
 	d._positive(float(m.radius_m), p + ".radius_m")
+	if m.solar:
+		# Fake-Solar: 0,0003 MW sind in ganzen kW 0; kein Brennstoff, kein Diesel.
+		if m.power_kw != 0 or not m.fuels.is_empty() or m.diesel:
+			d._err(p, "Fake-Solar hat keine Leistung, keinen Brennstoff und ist kein Diesel")
+		return
+	d._positive(float(m.power_kw), p + ".power_kw")
 	d._in_range(float(m.efficiency_pct), 50.0, 300.0, p + ".efficiency_pct")
 	d._at_least(float(m.ash_every), 0.0, p + ".ash_every")
 	if m.diesel:

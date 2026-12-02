@@ -222,12 +222,27 @@ func _process(delta: float) -> void:
 		_stats_clock = 0.0
 		stats = build.stats.stats(tool.session, tool.works(), tool.preview)
 		panel.show_stats(stats, tool.works(), tool.mode == BuildTool.Mode.DEMOLISH)
+		_show_net(tool.works())
+		# Der Netz-Chip macht das HUD länger: die Tastenhilfe rückt darunter.
+		_legend.position.y = panel.position.y + panel.get_combined_minimum_size().y + 10.0
 		_update_tutorial(tool)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		_flash.modulate.a = clampf(_flash_left / 0.5, 0.0, 1.0)
 		if _flash_left <= 0.0:
 			_flash.visible = false
+
+
+## Netz-Chip für das Teil im Fadenkreuz (Kraftwerk, Kasten oder Maschine).
+func _show_net(w: FactoryWorks) -> void:
+	var info: FactoryPowerReport.NetInfo = null
+	var outside: bool = false
+	var part: FactoryMap.Part = w.map.part(build.hover_id) if build.hover_id >= 0 else null
+	var def: DefsFactory3.PartDef = w.fd.part(part.type) if part != null else null
+	if def != null and (def.is_machine() or def.is_plant() or def.kind == DefsFactory3.KIND_NODE):
+		info = FactoryPowerReport.info_for_part(w.sim.power, part.id)
+		outside = info == null
+	panel.show_net(info, outside)
 
 
 func _place_tag() -> void:
