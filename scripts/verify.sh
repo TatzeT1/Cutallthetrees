@@ -150,8 +150,9 @@ finish_bg() {
 }
 # 6c. Export-Ton (Playtest-Runde 2, Paket A): Linux-Paket als ZIP exportieren und prüfen, dass
 #     alle Dateien des Motortons darin liegen (User 2026-11-30: „beim Fahren höre ich nichts“).
-EXPORT_CHECK="$ROOT/build/tmp/export_check.zip"
-EXPORT_AUDIO_CMD=(bash -c "rm -f '$EXPORT_CHECK' && mkdir -p '$ROOT/build/tmp' && '$GODOT' --headless --audio-driver Dummy --export-pack Linux '$EXPORT_CHECK' && '$GODOT' --headless --audio-driver Dummy -s res://tools/check_export_audio.gd -- '$EXPORT_CHECK'")
+# Eindeutiger Name je Lauf (PID), damit parallele Läufe/Worktrees sich nicht überschreiben.
+EXPORT_CHECK="$ROOT/build/tmp/export_check_$$.zip"
+EXPORT_AUDIO_CMD=(bash -c "rm -f '$EXPORT_CHECK' && mkdir -p '$ROOT/build/tmp' && '$GODOT' --headless --audio-driver Dummy --export-pack Linux '$EXPORT_CHECK' && '$GODOT' --headless --audio-driver Dummy -s res://tools/check_export_audio.gd -- '$EXPORT_CHECK'; code=\$?; rm -f '$EXPORT_CHECK'; exit \$code")
 if [[ "$VERIFY_FULL" == "1" ]]; then
 # 4. GUT-Tests
 run_step "4 GUT-Tests" "$LOG_DIR/4_gut.log" -- "$GODOT" --headless --audio-driver Dummy -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
