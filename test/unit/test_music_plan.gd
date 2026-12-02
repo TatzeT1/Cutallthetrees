@@ -10,7 +10,7 @@ func _snap() -> AudioMix.Snapshot:
 
 
 func test_tracks_exist() -> void:
-	assert_eq(MusicPlan.TRACKS.size(), 10, "sechs Stücke von Kevin MacLeod, vier von OGA")
+	assert_eq(MusicPlan.TRACKS.size(), 14, "sechs von Kevin MacLeod, vier von OGA, vier eigene")
 	for id: String in MusicPlan.TRACKS:
 		assert_true(ResourceLoader.exists(MusicPlan.TRACKS[id]), "Datei für %s" % id)
 	for p: PackedStringArray in [

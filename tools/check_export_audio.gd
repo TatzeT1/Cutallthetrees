@@ -23,7 +23,12 @@ func _init() -> void:
 	for f: String in zip.get_files():
 		files[f.trim_prefix("res://")] = true
 	var bad: int = 0
-	for path: String in AudioCues.engine_paths():
+	var paths: PackedStringArray = AudioCues.engine_paths()
+	# Eigene Musikstücke (M6 Teil 5, tools/gen_music.py): dieselbe Prüfung.
+	for id: String in MusicPlan.TRACKS:
+		if (MusicPlan.TRACKS[id] as String).contains("/gen/"):
+			paths.append(MusicPlan.TRACKS[id])
+	for path: String in paths:
 		var rel: String = path.trim_prefix("res://")
 		var imported: String = _imported_path(path).trim_prefix("res://")
 		var ok: bool = files.has(rel + ".import") and imported != "" and files.has(imported)
@@ -35,9 +40,9 @@ func _init() -> void:
 			print("EXPORT_AUDIO: %s ok (%d Bytes)" % [rel, size])
 	zip.close()
 	if bad > 0:
-		_fail("%d Datei(en) des Motortons fehlen" % bad)
+		_fail("%d Datei(en) des Tons fehlen" % bad)
 		return
-	print("EXPORT_AUDIO: alle %d Dateien im Paket" % AudioCues.engine_paths().size())
+	print("EXPORT_AUDIO: alle %d Dateien im Paket" % paths.size())
 	quit(0)
 
 

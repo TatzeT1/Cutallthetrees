@@ -49,6 +49,9 @@ var height_probe: Callable = Callable()
 ## Liefert den Anteil stehenden Waldes im 150-m-Umkreis (0..1; M5.5 Teil 4, Konzept 5.6) oder
 ## einen negativen Wert, wenn unbekannt (dann zählt der Fortschritt).
 var forest_probe: Callable = Callable()
+## Liefert die Stimmungs-Signale der Szene als Bitmaske aus [MusicMood] (Shop offen, Bau-Modus,
+## Fahrzeug/Flug, Abspann; M6 Teil 5). Ohne Sonde bleibt die Musik ruhig.
+var mood_probe: Callable = Callable()
 ## false: [method _process] baut keine Momentaufnahme (Tests steuern [method update_mix]).
 var auto_mix: bool = true
 ## false: Spielszenen melden sich nicht an, es bleibt still (Screenshot-Werkzeug).
@@ -80,6 +83,8 @@ var _gap: float = 0.0
 var _candidates: PackedStringArray = []
 ## true während der Pause zwischen zwei Stücken.
 var _music_waiting: bool = false
+## Entprellt „treibend“ (Bau-Modus, Fahrzeug), damit kurze Wechsel die Musik nicht tauschen.
+var _drive_filter: MusicMood.Filter = MusicMood.Filter.new()
 
 ## Ambiente-Schleifen (Grund, Vögel, Rufe) und Finale-Brummen.
 var _ambience: Array[AudioStreamPlayer] = []
@@ -208,6 +213,8 @@ func detach(scene: Object) -> void:
 	dialog_probe = Callable()
 	height_probe = Callable()
 	forest_probe = Callable()
+	mood_probe = Callable()
+	_drive_filter.reset()
 	_attached = false
 	_menu = false
 	for child: Node in get_children():
@@ -433,7 +440,8 @@ func _on_game_finished() -> void:
 # --- Musik und Ambiente -----------------------------------------------------------------
 
 
-## Momentaufnahme aus GameManager, Dialog- und Höhen-Sonde.
+## Momentaufnahme aus GameManager, Dialog-, Höhen- und Stimmungs-Sonde (wird alle
+## [constant MIX_INTERVAL] s aufgerufen; die Entprellung zählt in diesen Schritten).
 func snapshot() -> AudioMix.Snapshot:
 	var s: AudioMix.Snapshot = AudioMix.Snapshot.new()
 	s.running = GameManager.is_running()
@@ -444,6 +452,10 @@ func snapshot() -> AudioMix.Snapshot:
 		s.eye_height = height_probe.call() as float
 	if forest_probe.is_valid():
 		s.local_forest = forest_probe.call() as float
+	var flags: int = mood_probe.call() as int if mood_probe.is_valid() else 0
+	s.shop_open = (flags & MusicMood.FLAG_SHOP) != 0
+	s.credits = (flags & MusicMood.FLAG_CREDITS) != 0
+	s.driving = _drive_filter.update(MusicMood.wants_drive(flags), MIX_INTERVAL)
 	if not s.running:
 		return s
 	var session: GameSession = GameManager.session
