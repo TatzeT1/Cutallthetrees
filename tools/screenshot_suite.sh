@@ -366,7 +366,7 @@ SUITE_STAGES=(
   "logistik_traeger_karre|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:cart"
   "logistik_rueckezug|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:forwarder"
   "logistik_stamm_ruecken|--felled=3e5 --hand=logs:slide"
-  "logistik_lkw_kolonne|--felled=6e5 --bought=p1:20,p2:6,p3:8,p4:12 --hand=logs:trucks --crew=8"
+  "logistik_lkw_kolonne|--felled=6e5 --bought=p1:20,p2:6,p3:8,p4:12,p8:12 --hand=logs:trucks"
   "verrottung_stumpf|--felled=6e5 --hand=logs:rot"
   "verrottung_kahlflaeche|--felled=6e5 --hand=logs:bare"
   "pflanzen_hand|--felled=6e5 --hand=logs:plant_hand"

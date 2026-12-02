@@ -42,7 +42,7 @@ func test_models_have_geometry() -> void:
 		assert_eq(m.get_surface_count(), 1)
 		assert_gt(m.get_aabb().size.length(), 0.3)
 	var hull: AABB = LogisticsModels.ship().get_aabb()
-	assert_between(hull.size.x, 15.0, 19.0, "gut 17 m lang")
+	assert_between(hull.size.x / hull.size.z, 5.0, 6.5, "Frachter: Länge zu Breite etwa 5:1")
 	assert_lt(hull.position.y, 0.0, "Rumpf taucht ein")
 
 

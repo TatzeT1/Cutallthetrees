@@ -129,7 +129,10 @@ static func _camera(
 			]
 	var q: FactoryHarbor.Quay = FactoryHarbor.quay(seed_value, fd.logistics)
 	return [
-		q.shore + q.dir * 9.0 - q.along() * 24.0, q.shore + q.dir * 3.0 + q.along() * 2.0, 12.5, 2.0
+		q.shore + q.dir * 22.0 - q.along() * 22.0,
+		q.shore + q.dir * 4.0 - q.along() * 2.0,
+		13.0,
+		2.5
 	]
 
 

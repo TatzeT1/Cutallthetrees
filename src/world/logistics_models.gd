@@ -28,18 +28,20 @@ const BOX_COLORS: Array[Color] = [
 ]
 
 ## Schiff: Spantenpunkte (x, halbe Breite) von hinten nach vorn.
-const HULL_X: Array[float] = [-8.0, -6.5, 4.0, 6.5, 8.6]
-const HULL_B: Array[float] = [2.0, 2.3, 2.3, 1.5, 0.0]
+const HULL_X: Array[float] = [-13.0, -11.5, 6.0, 9.5, 12.0, 14.0]
+const HULL_B: Array[float] = [2.0, 2.3, 2.3, 1.9, 1.0, 0.0]
 const DECK_Y: float = 1.5
 const KEEL_Y: float = -1.0
 ## Container-Plätze auf dem Schiff (x, z).
 const SHIP_SLOTS: Array[Vector2] = [
-	Vector2(-1.6, -1.1),
-	Vector2(-1.6, 1.1),
-	Vector2(0.9, -1.1),
-	Vector2(0.9, 1.1),
-	Vector2(3.4, -1.1),
-	Vector2(3.4, 1.1)
+	Vector2(-4.5, -1.1),
+	Vector2(-4.5, 1.1),
+	Vector2(-1.5, -1.1),
+	Vector2(-1.5, 1.1),
+	Vector2(1.5, -1.1),
+	Vector2(1.5, 1.1),
+	Vector2(4.5, -1.1),
+	Vector2(4.5, 1.1)
 ]
 ## Kranausleger: Drehpunkt am Turm (Modell Kai) und Ausladung.
 const CRANE_AT: Vector3 = Vector3(-3.4, 5.6, 2.4)
@@ -159,7 +161,20 @@ static func _planks(t: ToonMesh, at: Vector3, layers: int) -> void:
 static func quay(pile_m: float = 5.0) -> ArrayMesh:
 	var t: ToonMesh = ToonMesh.new()
 	# Platte (reicht tief hinab, damit sie am Hang verwächst) und Holzsteg.
-	t.box(Vector3(0.0, -2.0, -4.0), Vector3(20.0, 4.0, 8.0), CONCRETE.darkened(0.04))
+	t.box(
+		Vector3(0.0, -pile_m * 0.5 - 0.03, -4.0),
+		Vector3(20.0, pile_m, 8.0),
+		CONCRETE.darkened(0.12)
+	)
+	# Spundwand an der Wasserkante: Stahlbohlen, die bis zum Flussbett reichen.
+	for i: int in 25:
+		var wx: float = -9.6 + 0.8 * float(i)
+		t.box(
+			Vector3(wx, -pile_m * 0.5, 0.06),
+			Vector3(0.74, pile_m, 0.12),
+			STEEL.darkened(0.25 + 0.08 * float(i % 2))
+		)
+	t.box(Vector3(0.0, -0.1, 0.02), Vector3(20.2, 0.3, 0.3), STEEL.darkened(0.45))
 	t.box(Vector3(0.0, -0.06, -4.0), Vector3(20.0, 0.12, 8.0), CONCRETE)
 	for i: int in 5:
 		var jx: float = -9.0 + 4.5 * float(i)
@@ -293,7 +308,8 @@ static func ship_box(idx: int) -> ArrayMesh:
 # --- Schiff --------------------------------------------------------------------------------------
 
 
-## Frachtschiff (17 m): Rumpf mit Spantenlinie, Aufbau und Brücke achtern, Schornstein, Luken,
+## Frachtschiff (27 m, Länge zu Breite etwa 5:1): Rumpf mit Spantenlinie, Aufbau und Brücke
+## achtern, Schornstein, Luken,
 ## Mast. Bug +x, Wasserlinie y = 0.
 static func ship() -> ArrayMesh:
 	var t: ToonMesh = ToonMesh.new()
@@ -322,29 +338,29 @@ static func ship() -> ArrayMesh:
 		Vector3.LEFT
 	)
 	# Aufbau achtern: Haus, Brücke mit Fensterband, Dach, Schornstein.
-	t.box(Vector3(-5.2, DECK_Y + 1.0, 0.0), Vector3(3.2, 2.0, 3.6), CREAM)
-	t.box(Vector3(-5.2, DECK_Y + 2.45, 0.0), Vector3(2.4, 0.9, 3.9), CREAM.darkened(0.04))
-	t.box(Vector3(-4.0, DECK_Y + 2.5, 0.0), Vector3(0.06, 0.45, 3.5), GLASS)
-	t.box(Vector3(-5.2, DECK_Y + 2.95, 0.0), Vector3(2.7, 0.12, 4.2), RED)
-	t.tube(Vector3(-6.4, DECK_Y + 2.0, 0.0), Vector3(-6.4, DECK_Y + 4.3, 0.0), 0.55, 0.5, 8, RED)
+	t.box(Vector3(-9.2, DECK_Y + 1.0, 0.0), Vector3(3.2, 2.0, 3.6), CREAM)
+	t.box(Vector3(-9.2, DECK_Y + 2.45, 0.0), Vector3(2.4, 0.9, 3.9), CREAM.darkened(0.04))
+	t.box(Vector3(-8.0, DECK_Y + 2.5, 0.0), Vector3(0.06, 0.45, 3.5), GLASS)
+	t.box(Vector3(-9.2, DECK_Y + 2.95, 0.0), Vector3(2.7, 0.12, 4.2), RED)
+	t.tube(Vector3(-10.4, DECK_Y + 2.0, 0.0), Vector3(-10.4, DECK_Y + 4.3, 0.0), 0.55, 0.5, 8, RED)
 	t.tube(
-		Vector3(-6.4, DECK_Y + 3.3, 0.0), Vector3(-6.4, DECK_Y + 3.65, 0.0), 0.56, 0.56, 8, CREAM
+		Vector3(-10.4, DECK_Y + 3.3, 0.0), Vector3(-10.4, DECK_Y + 3.65, 0.0), 0.56, 0.56, 8, CREAM
 	)
 	t.tube(
-		Vector3(-6.4, DECK_Y + 4.3, 0.0), Vector3(-6.4, DECK_Y + 4.45, 0.0), 0.52, 0.52, 8, BLACK
+		Vector3(-10.4, DECK_Y + 4.3, 0.0), Vector3(-10.4, DECK_Y + 4.45, 0.0), 0.52, 0.52, 8, BLACK
 	)
 	for sz: float in [-1.0, 1.0]:
-		t.box(Vector3(-4.7, DECK_Y + 1.1, sz * 1.82), Vector3(1.8, 0.5, 0.05), GLASS)
+		t.box(Vector3(-8.7, DECK_Y + 1.1, sz * 1.82), Vector3(1.8, 0.5, 0.05), GLASS)
 	# Luken (Mitte), Mast samt Radar.
-	for hx: float in [-1.6, 0.9, 3.4]:
+	for hx: float in [-4.5, -1.5, 1.5, 4.5]:
 		t.box(Vector3(hx, DECK_Y + 0.12, 0.0), Vector3(2.0, 0.24, 2.7), TEAL.darkened(0.25))
 		t.box(Vector3(hx, DECK_Y + 0.28, 0.0), Vector3(1.8, 0.1, 2.5), BLACK)
-	t.tube(Vector3(-5.2, DECK_Y + 3.0, 0.0), Vector3(-5.2, DECK_Y + 4.8, 0.0), 0.06, 0.05, 6, STEEL)
-	t.box(Vector3(-5.2, DECK_Y + 4.7, 0.0), Vector3(0.9, 0.08, 0.2), STEEL)
+	t.tube(Vector3(-9.2, DECK_Y + 3.0, 0.0), Vector3(-9.2, DECK_Y + 4.8, 0.0), 0.06, 0.05, 6, STEEL)
+	t.box(Vector3(-9.2, DECK_Y + 4.7, 0.0), Vector3(0.9, 0.08, 0.2), STEEL)
 	# Bug: Winde und Poller.
-	t.box(Vector3(6.0, DECK_Y + 0.25, 0.0), Vector3(0.9, 0.5, 1.0), STEEL)
+	t.box(Vector3(10.0, DECK_Y + 0.25, 0.0), Vector3(0.9, 0.5, 1.0), STEEL)
 	for sz2: float in [-0.9, 0.9]:
-		t.tube(Vector3(6.6, DECK_Y, sz2), Vector3(6.6, DECK_Y + 0.5, sz2), 0.14, 0.14, 6, YELLOW)
+		t.tube(Vector3(10.6, DECK_Y, sz2), Vector3(10.6, DECK_Y + 0.5, sz2), 0.14, 0.14, 6, YELLOW)
 	return _mesh(t)
 
 
