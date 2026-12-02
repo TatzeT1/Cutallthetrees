@@ -60,7 +60,6 @@ const ENGINES: Dictionary[String, Dictionary] = {
 	"propeller":
 	{"idle": {"path": SFX + "propeller_cartoon_mish7913.ogg", "db": -8.0, "rms_db": -12.1}},
 	"jet": {"idle": {"path": LOOPS + "noise_01.ogg", "db": 6.0, "rms_db": -26.9}},
-	"space": {"idle": {"path": LOOPS + "ambient_01.ogg", "db": 7.0, "rms_db": -28.2}},
 }
 ## Reifen und Fahrtwind (dezent, [EngineSound]): Datei, Grundpegel, gemessener Mittelpegel.
 const TIRE_LOOP: Dictionary = {"path": GEN + "tire_roll.wav", "db": -10.0, "rms_db": -16.8}
@@ -82,8 +81,8 @@ const VEHICLE_ENGINES: Dictionary[String, String] = {
 	"helicopter": "heli",
 	"small_plane": "propeller",
 	"cargo_jet": "jet",
-	"space_glider": "space",
-	"orbital_ferry": "space",
+	"seaplane": "propeller",
+	"skycrane": "heli",
 }
 
 ## Felder je Variante: path, from (s), from_range (zufälliger Zusatz-Startversatz, s),

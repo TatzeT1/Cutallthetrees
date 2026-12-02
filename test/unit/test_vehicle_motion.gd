@@ -61,7 +61,7 @@ func test_modes_from_controller() -> void:
 	assert_eq(_motion("pickup").mode, VehicleMotion.Mode.DRIVE)
 	assert_eq(_motion("helicopter").mode, VehicleMotion.Mode.HOVER)
 	assert_eq(_motion("small_plane").mode, VehicleMotion.Mode.WING)
-	assert_eq(_motion("orbital_ferry").mode, VehicleMotion.Mode.HOVER)
+	assert_eq(_motion("skycrane").mode, VehicleMotion.Mode.HOVER)
 
 
 func test_drive_reaches_top_speed_and_steers() -> void:
@@ -206,8 +206,8 @@ func test_every_vehicle_reaches_its_front_within_three_minutes() -> void:
 		"helicopter": 5,
 		"small_plane": 6,
 		"cargo_jet": 7,
-		"space_glider": 8,
-		"orbital_ferry": 9,
+		"seaplane": 8,
+		"skycrane": 9,
 	}
 	var stage_start: Dictionary[String, int] = {"bulldozer": 2, "harvester": 3}
 	for id: String in stage_end:

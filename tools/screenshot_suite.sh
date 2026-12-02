@@ -53,11 +53,11 @@ fi
 SUITE_STATES=(
   "ego_front_6000|--felled=6000 --bought=p1:20,p2:6 --pose=front"
   # M5.5 Teil 5 (Cartoon-HUD und Wachstumsstrategie): HUD zu Fuß (mit Bericht-Toast und Ticker-
-  # Blase), im Hubschrauber und im Orbit; der Baum bei P1, P5 und P10, eine Weiche vor und nach
+  # Blase), im Hubschrauber und im Lasten-Hubschrauber; der Baum bei P1, P5 und P10, eine Weiche vor und nach
   # der Wahl, die Tooltip-Karte der Empfehlung, das Klemmbrett „Kennzahlen“ (O).
   "hud_zu_fuss|--checkpoint=p3 --pose=front --toast=report --ticker=TICKER_FIELD_OFFICE_MOVED"
   "hud_hubschrauber|--felled=7e6 --bought=p1:80,p2:50,p3:25,p4:12,p5:6 --vehicle=helicopter --pose=0,0,800,20,-24"
-  "hud_orbit|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry --pose=0,0,450000,20,-36"
+  "hud_skycrane|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=skycrane --pose=0,0,1500,20,-30"
   # Der Baum deckt das ganze Bild ab: Blick auf den Boden spart das teure Waldbild.
   "baum_p1|--capital=40 --tree=open --pose=0,0,1.7,0,-60"
   "baum_p5|--checkpoint=p5 --tree=open --pose=0,0,1.7,0,-60"
@@ -118,14 +118,15 @@ SUITE_POSES=(
   "baeume_400m|--felled=3.5e4 --bought=p1:3 --pose=0,0,20,90,-2"
   # M5.5 Teil 3 (Fuhrpark): je Fahrzeug aus dem Cockpit, Flugzeuge auf Gipfelhöhe bei passendem
   # Fortschritt (die Rodungsfläche ist im Bild); dazu Basislager mit Fuhrpark, Fahrzeug-Rad,
-  # Dienstreise. Ersetzt die Freiflug-Höhen 300 m bis 400 km. Hubschrauber und Orbitalfähre stehen
-  # seit Teil 5 als hud_hubschrauber/hud_orbit bei den UI-Zuständen (DE/EN, zwei Größen).
+  # Dienstreise. Ersetzt die Freiflug-Höhen 300 m bis 400 km. Hubschrauber und Lasten-Hubschrauber stehen
+  # seit Teil 5 als hud_hubschrauber/hud_skycrane bei den UI-Zuständen (DE/EN, zwei Größen).
   "fahrzeug_pickup|--felled=2e5 --bought=p1:40,p2:20,p3:5 --vehicle=pickup --pose=780,40,1.7,-95,-3"
   "fahrzeug_bulldozer|--felled=6e5 --bought=p1:60,p2:30,p3:15 --vehicle=bulldozer --pose=front"
   "fahrzeug_harvester|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --vehicle=harvester --pose=front"
   "fahrzeug_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-24"
   "fahrzeug_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --pose=0,0,20000,20,-27"
-  "fahrzeug_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider --pose=0,0,120000,20,-30"
+  "fahrzeug_wasserflugzeug|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=seaplane --pose=0,0,1500,20,-24"
+  "fahrzeug_skycrane|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=skycrane --pose=0,0,300,20,-24"
   # Playtest-Runde 2, Paket A: jedes Fahrzeug in der Verfolgerkamera (Hero-Modell, Spielfigur am
   # Fahrersitz, Zielmarke des Werkzeugs), dazu der Pick-up von der Seite und das optionale Cockpit.
   "verfolger_pickup|--felled=3e5 --bought=p1:40,p2:20,p3:6 --vehicle=pickup:speed=9:steer=0.6:pitch=-13 --pose=6,48,1.7,25,-3"
@@ -136,8 +137,8 @@ SUITE_POSES=(
   "verfolger_hubschrauber|--felled=7e6 --bought=p1:80,p2:50,p3:25,p4:12,p5:6 --vehicle=helicopter:tool:speed=20:pitch=-22 --pose=0,0,40,20,-20"
   "verfolger_kleinflugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane:tool:turn=0.35:pitch=-18 --pose=0,0,600,20,-18"
   "verfolger_frachtjet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet:tool:turn=-0.2:pitch=-18 --pose=0,0,2500,20,-18"
-  "verfolger_raumgleiter|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=space_glider:tool:pitch=-20 --pose=0,0,20000,20,-20"
-  "verfolger_orbitalfaehre|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry:tool:pitch=-25 --pose=0,0,8000,20,-25"
+  "verfolger_wasserflugzeug|--felled=1.2e10 --bought=p1:100,p2:90,p3:70,p4:55,p5:40,p6:25,p7:20,p8:6 --vehicle=seaplane:tool:turn=0.25:pitch=-18 --pose=0,0,500,20,-18"
+  "verfolger_skycrane|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=skycrane:tool:hook:pitch=-22 --pose=0,0,60,20,-22"
   # M5.5b: eigene Fahrzeug- und Gebäudemodelle von außen (Parkplatz, Flugfeld, Landeplatz).
   "fuhrpark_parkplatz|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-10,34,3.5,42,-8"
   "fuhrpark_flugfeld|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,120,9,-35,-8"
@@ -210,7 +211,6 @@ SUITE_POSES=(
   "fernwelt_flugzeug|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,1500,200,-14"
   "fernwelt_flugzeug_horizont|--felled=8e7 --bought=p1:100,p2:70,p3:40,p4:25,p5:12,p6:6 --vehicle=small_plane --pose=0,0,5000,20,-5"
   "fernwelt_30km|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --pose=0,0,30000,20,-8"
-  "fernwelt_orbit|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --vehicle=orbital_ferry --pose=0,0,400000,20,-14"
 )
 
 # Weitere Ego-Zustände: M3 Teil C: Fall-Animation mit fliehendem Tier, Werkzeug-Schwung und
