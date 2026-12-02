@@ -10,6 +10,8 @@ var capital_text: String = ""
 var power_text: String = ""
 var bottleneck_text: String = ""
 var parts_text: String = ""
+## Netz-Chip des Teils im Fadenkreuz (M5.11 Teil 2), z. B. „Netz 2: 112 % Bedarf, …“.
+var net_text: String = ""
 
 var _cap_cost: Label
 var _cost: Label
@@ -18,6 +20,8 @@ var _power: Label
 var _power_glyph: BuildGlyph
 var _bn: Label
 var _bn_glyph: BuildGlyph
+var _net: Label
+var _net_glyph: BuildGlyph
 var _parts: Label
 
 
@@ -30,7 +34,7 @@ func _init() -> void:
 	style.content_margin_top = 8.0
 	style.content_margin_bottom = 10.0
 	add_theme_stylebox_override("panel", style)
-	custom_minimum_size = Vector2(236, 0)
+	custom_minimum_size = Vector2(268, 0)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 5)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,6 +73,12 @@ func _init() -> void:
 	_bn = bn_row.get_child(1) as Label
 	_bn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bn.custom_minimum_size = Vector2(110, 0)
+	_caption(grid, "BUILD_PANEL_NET")
+	var net_row: HBoxContainer = _glyph_value(grid)
+	_net_glyph = net_row.get_child(0) as BuildGlyph
+	_net = net_row.get_child(1) as Label
+	_net.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_net.custom_minimum_size = Vector2(150, 0)
 	_caption(grid, "BUILD_PANEL_PARTS")
 	_parts = _value(grid)
 
@@ -149,3 +159,27 @@ func _show_bottleneck(st: BuildHudModel.Stats, w: FactoryWorks) -> void:
 	_bn_glyph.glyph = BuildText.GLYPH_OK if fine else BuildText.GLYPH_BAD
 	_bn_glyph.color = ToonTheme.COLOR_GOOD if fine else ToonTheme.COLOR_ACCENT
 	_bn.text = bottleneck_text
+
+
+## Netz-Chip: Zustand des Netzes [param info] (null = kein Teil im Fadenkreuz, [param outside] =
+## das Teil liegt in keinem Versorgungskreis). Symbol und Text sagen dasselbe wie die Farbe.
+func show_net(info: FactoryPowerReport.NetInfo, outside: bool) -> void:
+	if info == null:
+		net_text = tr("POWER_CHIP_NONE") if outside else tr("BUILD_PANEL_NET_NONE")
+		_net_glyph.glyph = BuildText.GLYPH_BLOCK
+		_net_glyph.color = ToonTheme.COLOR_LOCKED
+		_net.text = net_text
+		return
+	var n: int = info.index + 1
+	var tpl: String = tr(FactoryPowerReport.chip_key(info.state))
+	match info.state:
+		FactoryPowerReport.ST_OK:
+			net_text = tpl % [n, info.demand_pct]
+		FactoryPowerReport.ST_THROTTLED:
+			net_text = tpl % [n, info.demand_pct, info.phi_pct]
+		_:
+			net_text = tpl % n
+	var fine: bool = [FactoryPowerReport.ST_OK, FactoryPowerReport.ST_IDLE].has(info.state)
+	_net_glyph.glyph = BuildText.GLYPH_OK if fine else BuildText.GLYPH_BAD
+	_net_glyph.color = ToonTheme.COLOR_GOOD if fine else ToonTheme.COLOR_BAD
+	_net.text = net_text

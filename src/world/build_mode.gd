@@ -24,6 +24,8 @@ const PART_PROBE_FRAMES: int = 2
 var world: GameWorld = null
 var tool: BuildTool = BuildTool.new()
 var ghost: BuildGhostView = null
+## Versorgungskreise der Netze (M5.11 Teil 2).
+var rings: PowerRingsView = null
 var stats: BuildHudModel = BuildHudModel.new()
 var active: bool = false
 ## Teil im Fadenkreuz (−1 keins).
@@ -46,6 +48,9 @@ func setup(p_world: GameWorld) -> void:
 	ghost = BuildGhostView.new()
 	world.add_child(ghost)
 	ghost.setup(world.origin, world.renderer.terrain, GameManager.defs.factory3)
+	rings = PowerRingsView.new()
+	world.add_child(rings)
+	rings.setup(world.origin, Callable(world.renderer.terrain, "height"), GameManager.defs.factory3)
 	tool.bp_name = func(slot: int) -> String: return tr("BUILD_BP_NAME") % (slot + 1)
 
 
@@ -72,6 +77,7 @@ func set_active(on: bool) -> bool:
 		tool.mode = BuildTool.Mode.PLACE
 		hover_id = -1
 		ghost.hide_all()
+		rings.hide_all()
 	toggled.emit(on)
 	return true
 
@@ -103,6 +109,26 @@ func _process(_delta: float) -> void:
 	if marker_on:
 		marker = BuildTutorial.marker(tool.session, tool.works())
 	ghost.show_preview(pv, tool.works(), marker, hover_id)
+	_show_rings(pv)
+
+
+## Kreise der Netze; beim Setzen eines Kraftwerks oder Kastens auch dessen Kreis am Ghost.
+func _show_rings(pv: BuildPreview.Result) -> void:
+	var w: FactoryWorks = tool.works()
+	var cam: Vector3 = world.rig.camera().global_position
+	var eye: Vector2 = Vector2(world.origin.world_x(cam), world.origin.world_z(cam))
+	var ghost_circle: Dictionary = {}
+	if pv.kind == BuildPreview.KIND_PLACE and pv.parts.size() == 1:
+		var p: FactoryMap.Part = pv.parts[0]
+		var def: DefsFactory3.PartDef = w.fd.part(p.type)
+		if (
+			def != null
+			and def.radius_m > 0
+			and (def.is_plant() or def.kind == DefsFactory3.KIND_NODE)
+		):
+			var c: Vector2i = FactoryMap.center_m(def, p)
+			ghost_circle = {"x": c.x, "y": c.y, "radius": def.radius_m, "ok": pv.ok}
+	rings.show_works(w.map, w.sim.power, eye, ghost_circle)
 
 
 ## Zielfeld aus dem Fadenkreuz: Gelände auf der Höhe der Ebene, bei Bändern und Abriss ein Teil

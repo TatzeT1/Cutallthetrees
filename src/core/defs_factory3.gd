@@ -155,6 +155,7 @@ const PART_KEYS: PackedStringArray = [
 	"ash_every",
 	"efficiency_pct",
 	"diesel",
+	"solar",
 ]
 
 
@@ -248,6 +249,8 @@ class PartDef:
 	var ash_every: int = 0
 	var efficiency_pct: int = 100
 	var diesel: bool = false
+	## Fake-Solar (Satire, `docs/HOLZWIRTSCHAFT.md` 6.2): Kraftwerk ohne Leistung und Brennstoff.
+	var solar: bool = false
 	var index: int = 0
 
 	func is_belt() -> bool:
@@ -616,6 +619,7 @@ static func _parse_part(d: Defs, e: Dictionary, p: String) -> PartDef:
 	m.ash_every = d._opt_int(e, "ash_every", p, 0)
 	m.efficiency_pct = d._opt_int(e, "efficiency_pct", p, 100)
 	m.diesel = d._opt_bool(e, "diesel", p, false)
+	m.solar = d._opt_bool(e, "solar", p, false)
 	return m
 
 

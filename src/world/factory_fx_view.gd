@@ -38,6 +38,8 @@ const STATUS_COLORS: Array[Color] = [
 	Color(0.95, 0.12, 0.1),
 ]
 const OFF_COLOR: Color = Color(0.3, 0.3, 0.33)
+## Kraftwerk in Überlast: das Netz drosselt (Drosselung sichtbar, `docs/HOLZWIRTSCHAFT.md` 6.1).
+const OVERLOAD_COLOR: Color = Color(1.0, 0.55, 0.05)
 ## Füllstand: größte Höhe (m) über dem Lager bzw. des Stammstapels.
 const FILL_H: float = 1.1
 const LOG_PILE_H: float = 1.5
@@ -135,7 +137,7 @@ func _rebuild() -> void:
 		if def == null:
 			continue
 		var xf: Transform3D = parts.xf_of(p.id)
-		if def.is_machine() or def.is_plant():
+		if def.is_machine() or (def.is_plant() and not def.solar):
 			_add_lamp(p, def, xf)
 		if (
 			def.kind == DefsFactory3.KIND_STORAGE
@@ -207,10 +209,21 @@ func _status_color(id: int) -> Color:
 	if sim.n_kind[s] == FactorySim.K_MACHINE:
 		return STATUS_COLORS[clampi(sim.m_stat[s], 0, STATUS_COLORS.size() - 1)]
 	if sim.n_kind[s] == FactorySim.K_PLANT:
-		return (
-			STATUS_COLORS[FactorySim.ST_RUN] if _burning(id) else STATUS_COLORS[FactorySim.ST_IDLE]
-		)
+		return _plant_color(id)
 	return OFF_COLOR
+
+
+## Leuchte eines Kraftwerks: grün läuft, orange Überlast (das Netz drosselt), rot ohne Brennstoff
+## bei Bedarf, grau ohne Bedarf (Form der Leuchte bleibt gleich, Farbe und Text im Netz-Chip).
+func _plant_color(id: int) -> Color:
+	match FactoryPowerReport.plant_state(sim.power, id):
+		FactoryPowerReport.ST_OK:
+			return STATUS_COLORS[FactorySim.ST_RUN]
+		FactoryPowerReport.ST_THROTTLED:
+			return OVERLOAD_COLOR
+		FactoryPowerReport.ST_NO_FUEL:
+			return STATUS_COLORS[FactorySim.ST_NO_POWER]
+	return STATUS_COLORS[FactorySim.ST_IDLE]
 
 
 func _burning(id: int) -> bool:

@@ -6973,6 +6973,23 @@
         "cost_growth": 1.08,
         "efficiency_pct": 150,
         "manifest": false
+      },
+      {
+        "id": "solar_panel_fake",
+        "kind": "plant",
+        "size": [1, 1],
+        "ports": {},
+        "unlock": "fake_solar",
+        "model": "power/solar_panel_fake",
+        "group": "machines",
+        "power_kw": 0,
+        "radius_m": 2,
+        "fuels": [],
+        "ash_every": 0,
+        "base_cost": 1.0,
+        "cost_growth": 1.0,
+        "solar": true,
+        "manifest": false
       }
     ]
   }
