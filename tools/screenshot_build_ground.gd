@@ -45,7 +45,7 @@ static func view(spec: String) -> Dictionary:
 			var sl: Vector2 = FactoryWorks.cell_world(SLOPE_CELL.x, SLOPE_CELL.y)
 			return _cam(sl.x + 4.0, sl.y + 8.0, 0.0, 2.6, -0.22)
 		"raeumen_vorher", "raeumen_nachher":
-			return _cam(WILD_AT.x + 6.0, WILD_AT.y + 10.0, 0.0, 2.6, -0.3)
+			return _cam(WILD_AT.x + 2.0, WILD_AT.y + 8.0, 0.0, 3.2, -0.38)
 	return _cam(cell.x - 10.0, cell.y, -PI / 2.0, 1.7, -0.2)
 
 
@@ -114,13 +114,8 @@ static func setup(spec: String, build: BuildMode) -> bool:
 		"raeumen_vorher", "raeumen_nachher":
 			var c: Vector2i = FactoryWorks.cell_at(WILD_AT.x, WILD_AT.y)
 			if spec == "raeumen_nachher":
-				_apply(s, GameCommand.terrain_clear(c.x, c.y, c.x + 5, c.y + 3))
-				build.set_active(false)
-			else:
-				_pick(tool, 7, "@clear")
-				_aim(build, c.x, c.y)
-				tool.press()
-				_aim(build, c.x + 5, c.y + 3)
+				_apply(s, GameCommand.terrain_clear(c.x - 5, c.y - 6, c.x + 10, c.y + 9))
+			build.set_active(false)
 		_:
 			return false
 	return true

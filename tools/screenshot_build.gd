@@ -59,6 +59,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	if ScreenshotBuildGround.handles(spec):
 		var ok: bool = ScreenshotBuildGround.setup(spec, build)
 		world.sync()
+		# Geräumte Felder: die Stumpf-Chunks werden sofort neu geschrieben.
+		world.renderer.flush()
 		return ok
 	match spec:
 		"ghost_ok":
