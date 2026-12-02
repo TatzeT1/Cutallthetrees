@@ -1107,6 +1107,7 @@
      "files": [
       "assets/icons/*",
       "assets/audio/sfx/gen/*",
+      "assets/audio/music/gen/*",
       "icon.svg"
      ],
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"

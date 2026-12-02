@@ -153,7 +153,7 @@ func test_music_follows_context() -> void:
 	fin.finale_active = true
 	fin.finale_heat = 0.7
 	AudioManager.update_mix(fin)
-	assert_eq(AudioManager.music_track(), "elevator2", "Finale: nur noch Fahrstuhl")
+	assert_eq(AudioManager.music_track(), "finale", "Finale: eigenes Stück")
 	assert_gt(AudioManager.hum_target(), 0.5, "Kettenrodung brummen")
 
 
@@ -269,3 +269,46 @@ func test_crew_loops() -> void:
 	AudioManager.detach(self)
 	assert_eq(AudioManager.crew_loop_kinds()[0], "", "Abmelden setzt zurück")
 	AudioManager.attach(self)
+
+
+## M6 Teil 5: Stimmungswechsel blenden weich über (neuer Player startet leise, der alte
+## läuft aus); Signale der Szene laufen über die Sonde und die Entprellung.
+func test_dynamic_mood_transitions() -> void:
+	AudioManager.update_mix(_snap(0.1, 1))
+	AudioManager.settle()
+	var calm: String = AudioManager.music_track()
+	var drive: AudioMix.Snapshot = _snap(0.1, 1)
+	drive.driving = true
+	AudioManager.update_mix(drive)
+	assert_true(MusicPlan.POOL_DRIVE.has(AudioManager.music_track()), "treibend im Fahrzeug")
+	assert_ne(AudioManager.music_track(), calm)
+	assert_eq(AudioManager.music_context(), MusicPlan.Context.DRIVE)
+	var shop: AudioMix.Snapshot = _snap(0.1, 1)
+	shop.shop_open = true
+	AudioManager.update_mix(shop)
+	assert_true(MusicPlan.POOL_SHOP.has(AudioManager.music_track()), "Fahrstuhlmusik im Shop")
+	AudioManager.update_mix(_snap(0.1, 1))
+	assert_eq(AudioManager.music_context(), MusicPlan.Context.PLAY, "wieder ruhig")
+	var credits: AudioMix.Snapshot = _snap(1.0, 10)
+	credits.finished = true
+	AudioManager.update_mix(credits)
+	assert_true(AudioManager.is_silencing(), "Endsequenz still")
+	credits.credits = true
+	AudioManager.update_mix(credits)
+	assert_eq(AudioManager.music_track(), "credits", "Abspann mit eigenem Stück")
+	assert_gt(AudioManager.music_target(), 0.0)
+
+
+func test_mood_probe_is_debounced() -> void:
+	var flags: Array[int] = [MusicMood.FLAG_VEHICLE]
+	AudioManager.mood_probe = func() -> int: return flags[0]
+	var s: AudioMix.Snapshot = AudioManager.snapshot()
+	assert_false(s.driving, "erst nach der Anlaufzeit")
+	var steps: int = ceili(MusicMood.DRIVE_ON_S / AudioManager.MIX_INTERVAL)
+	for _i: int in steps:
+		s = AudioManager.snapshot()
+	assert_true(s.driving, "nach der Anlaufzeit treibend")
+	flags[0] = MusicMood.FLAG_SHOP
+	s = AudioManager.snapshot()
+	assert_true(s.shop_open)
+	assert_true(s.driving, "Nachlauf hält die Stimmung kurz")

@@ -125,6 +125,7 @@ func _ready() -> void:
 	build = BuildUi.attach(self, world)
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
 	AudioManager.forest_probe = world.local_forest_share
+	AudioManager.mood_probe = _music_flags
 	if EgoBenchmark.requested(args):
 		# Gemessen wird immer auf „Hoch“ (Werte in docs/RENDERING.md).
 		_start_benchmark(args)
@@ -385,6 +386,20 @@ func menu_covers_world() -> bool:
 		or (build != null and build.active())
 		or (end_screen.visible and end_screen.phase() != EndScreen.Phase.VIEWING)
 	)
+
+
+## Für die Musik: Shop offen, Bau-Modus, Fahrzeug oder Flug, Abspann ([MusicMood]).
+func _music_flags() -> int:
+	var flags: int = 0
+	if shop_overlay.visible:
+		flags |= MusicMood.FLAG_SHOP
+	if build != null and build.active():
+		flags |= MusicMood.FLAG_BUILD
+	if world.rig.in_vehicle() or world.rig.is_flying():
+		flags |= MusicMood.FLAG_VEHICLE
+	if end_screen.visible and end_screen.phase() >= EndScreen.Phase.REPORT:
+		flags |= MusicMood.FLAG_CREDITS
+	return flags
 
 
 ## Für die Musik (Fahrstuhlmusik in Dialogen und Menüs).

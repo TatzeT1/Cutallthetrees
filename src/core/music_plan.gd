@@ -8,9 +8,14 @@ extends RefCounted
 ## der Maschinenphase, „Wallpaper“ und Fahrstuhlmusik spät, „Local Forecast – Elevator“ in
 ## Dialogen und Menüs, „Sneaky Snitch“, solange der Umweltprüfer zu sehen ist. Im Hauptmenü
 ## (M5.6b, noch keine Partie) läuft „Happy Clappy“ als Firmen-Imagefilm-Musik.
+##
+## Stimmungen (M6 Teil 5, dynamische Musik): ruhig zu Fuß (die Phasen-Playlist), treibend im
+## Bau-Modus und im Fahrzeug (eigene Stücke, Entprellung in [MusicMood]), Fahrstuhlmusik im
+## Shop, ein eigenes Stück im Kettenzug-Finale und im Abspann. Jeder Wechsel blendet über die
+## zwei Musik-Player weich über.
 
 ## Lage der Musik, nach Vorrang (siehe [method context_for]).
-enum Context { SILENT, ENDED, DIALOG, FINALE, INSPECTOR, PLAY, MENU }
+enum Context { SILENT, ENDED, DIALOG, FINALE, INSPECTOR, PLAY, MENU, SHOP, DRIVE, CREDITS }
 ## Spielphase nach Produzentenstufe.
 enum Phase { EARLY, MACHINES, LATE }
 
@@ -27,6 +32,11 @@ const TRACKS: Dictionary[String, String] = {
 	"elevator2": DIR + "oga_elevator_music2_prosensory.ogg",
 	"happy_adventure": DIR + "oga_happy_adventure_tinyworlds.ogg",
 	"happy_clappy": DIR + "oga_happy_clappy_owlishmedia.ogg",
+	# Eigene Stücke (tools/gen_music.py, CC0).
+	"drive_a": DIR + "gen/drive_a.ogg",
+	"drive_b": DIR + "gen/drive_b.ogg",
+	"finale": DIR + "gen/finale.ogg",
+	"credits": DIR + "gen/credits.ogg",
 }
 ## Auswahl je Phase im normalen Spiel. Spät nur noch Fahrstuhl und „Wallpaper“.
 const POOL_EARLY: PackedStringArray = [
@@ -34,10 +44,15 @@ const POOL_EARLY: PackedStringArray = [
 ]
 const POOL_MACHINES: PackedStringArray = ["monkeys", "carefree", "elevator", "happy_adventure"]
 const POOL_LATE: PackedStringArray = ["wallpaper", "elevator", "elevator2"]
-const POOL_FINALE: PackedStringArray = ["elevator2"]
+const POOL_FINALE: PackedStringArray = ["finale"]
 const POOL_DIALOG: PackedStringArray = ["local_forecast"]
 const POOL_INSPECTOR: PackedStringArray = ["sneaky_snitch"]
 const POOL_MENU: PackedStringArray = ["happy_clappy"]
+## Treibend: Bau-Modus, Fahren, Fliegen. Shop: Fahrstuhlmusik (die Dialogmusik gehört dazu,
+## damit ein Wechsel Dialog ↔ Shop das Stück nicht tauscht). Abspann: eigenes Stück.
+const POOL_DRIVE: PackedStringArray = ["drive_a", "drive_b"]
+const POOL_SHOP: PackedStringArray = ["local_forecast", "elevator"]
+const POOL_CREDITS: PackedStringArray = ["credits"]
 ## Phasengrenzen (Produzentenstufe): ab P3 (Bulldozer) Maschinen, ab P7 (Drohnen) spät.
 const MACHINES_FROM_TIER: int = 3
 const LATE_FROM_TIER: int = 7
@@ -45,7 +60,7 @@ const LATE_FROM_TIER: int = 7
 const GAP_START_S: float = 2.0
 const GAP_END_S: float = 45.0
 const GAP_THIN_FROM: float = 0.55
-const GAP_FINALE_S: float = 30.0
+const GAP_FINALE_S: float = 3.0
 ## Pegel im Spiel: ab LEVEL_THIN_FROM bis zum Ende auf LEVEL_END.
 const LEVEL_THIN_FROM: float = 0.7
 const LEVEL_END: float = 0.6
@@ -53,6 +68,10 @@ const LEVEL_DIALOG: float = 0.8
 const LEVEL_INSPECTOR: float = 0.9
 const LEVEL_FINALE: float = 0.45
 const LEVEL_MENU: float = 0.7
+const LEVEL_SHOP: float = 0.8
+const LEVEL_CREDITS: float = 0.85
+## Treibende Stücke sind dichter gemischt: etwas unter dem Pegel zu Fuß.
+const LEVEL_DRIVE_SCALE: float = 0.9
 
 
 static func phase_for_tier(tier: int) -> Phase:
@@ -68,13 +87,17 @@ static func context_for(snap: AudioMix.Snapshot) -> Context:
 	if not snap.running:
 		return Context.MENU if snap.title_menu else Context.SILENT
 	if snap.finished:
-		return Context.ENDED
+		return Context.CREDITS if snap.credits else Context.ENDED
 	if snap.dialog_open:
 		return Context.DIALOG
+	if snap.shop_open:
+		return Context.SHOP
 	if snap.finale_active:
 		return Context.FINALE
 	if snap.inspector_visible:
 		return Context.INSPECTOR
+	if snap.driving:
+		return Context.DRIVE
 	return Context.PLAY
 
 
@@ -89,6 +112,12 @@ static func pool(ctx: Context, phase: Phase) -> PackedStringArray:
 			return POOL_FINALE
 		Context.INSPECTOR:
 			return POOL_INSPECTOR
+		Context.SHOP:
+			return POOL_SHOP
+		Context.DRIVE:
+			return POOL_DRIVE
+		Context.CREDITS:
+			return POOL_CREDITS
 		Context.PLAY:
 			match phase:
 				Phase.MACHINES:
@@ -104,6 +133,12 @@ static func level(ctx: Context, progress: float) -> float:
 	match ctx:
 		Context.PLAY:
 			return lerpf(1.0, LEVEL_END, smoothstep(LEVEL_THIN_FROM, 1.0, progress))
+		Context.DRIVE:
+			return level(Context.PLAY, progress) * LEVEL_DRIVE_SCALE
+		Context.SHOP:
+			return LEVEL_SHOP
+		Context.CREDITS:
+			return LEVEL_CREDITS
 		Context.DIALOG:
 			return LEVEL_DIALOG
 		Context.MENU:
@@ -115,7 +150,8 @@ static func level(ctx: Context, progress: float) -> float:
 	return 0.0
 
 
-## Pause nach einem Stück (s). Dialog und Prüfer wiederholen ihr Stück ohne Pause.
+## Pause nach einem Stück (s). Dialog, Prüfer, Shop, treibende Stücke und Abspann gehen ohne
+## Pause ins nächste.
 static func gap_s(ctx: Context, progress: float) -> float:
 	match ctx:
 		Context.PLAY:
