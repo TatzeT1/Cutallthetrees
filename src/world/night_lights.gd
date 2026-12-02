@@ -15,6 +15,10 @@ const REFRESH_S: float = 0.2
 const GLOW_M: float = 220.0
 const LIGHT_M: float = 90.0
 const GLOW_MAX: int = 160
+## Leuchtpunkt: Groesse, Deckkraft und Warmton (dezent, kein weisser Ball).
+const GLOW_SCALE: float = 0.5
+const GLOW_ALPHA: float = 0.32
+const WARM: Color = Color(1.0, 0.72, 0.4)
 ## Einblend-Geschwindigkeit (Anteil der Energie je Sekunde).
 const FADE_RATE: float = 2.5
 const LAMP_COLOR: Color = Color(1.0, 0.86, 0.6)
@@ -267,9 +271,9 @@ func _build_glow() -> void:
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE
 	var g: Gradient = Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.18, 0.5, 1.0])
+	g.offsets = PackedFloat32Array([0.0, 0.12, 0.45, 1.0])
 	g.colors = PackedColorArray(
-		[Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0)]
+		[Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.08), Color(1, 1, 1, 0)]
 	)
 	var tex: GradientTexture2D = GradientTexture2D.new()
 	tex.gradient = g
@@ -307,12 +311,12 @@ func _write_glow(cand: Array[int]) -> void:
 		var i: int = cand[k]
 		var dist: float = sqrt(_d2[i])
 		var fade: float = 1.0 - smoothstep(GLOW_M * 0.55, GLOW_M, dist)
-		var size: float = _kind[i].z * (1.0 + dist * 0.006)
+		var size: float = _kind[i].z * GLOW_SCALE * (1.0 + dist * 0.003)
 		mm.set_instance_transform(
 			k, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), _pos[i])
 		)
-		var c: Color = _col[i]
-		mm.set_instance_color(k, Color(c.r, c.g, c.b, 0.6 * fade * _level))
+		var c: Color = _col[i].lerp(WARM, 0.55)
+		mm.set_instance_color(k, Color(c.r, c.g, c.b, GLOW_ALPHA * fade * _level))
 	_set_glow(n)
 
 
