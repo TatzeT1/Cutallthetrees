@@ -21,7 +21,10 @@ const COLOR_NO_FUEL: Color = Color(0.95, 0.2, 0.15)
 const COLOR_GHOST_OK: Color = Color(0.25, 0.9, 0.4)
 const COLOR_GHOST_BAD: Color = Color(1.0, 0.36, 0.3)
 ## Kreise, deren nächster Punkt weiter als dies vom Auge liegt, entfallen (m).
-const MAX_EYE_M: float = 700.0
+const MAX_EYE_M: float = 150.0
+## Ringstücke blenden ab dieser Entfernung vom Auge über FADE_M aus (kein Linienstapel am Hang).
+const FADE_START_M: float = 60.0
+const FADE_M: float = 90.0
 ## Höhe des Rings über dem Gelände (m) und Alpha von Ring und Vorhang.
 const LIFT: float = 0.18
 const RING_ALPHA: float = 0.95
@@ -71,7 +74,7 @@ func show_works(map: FactoryMap, power: FactoryPower, eye: Vector2, ghost: Dicti
 	var circles: Array[FactoryPowerReport.Circle] = FactoryPowerReport.circles(map, power, fd)
 	var states: PackedStringArray = []
 	var h: int = hash(
-		[map.rev, roundi(eye.x / 100.0), roundi(eye.y / 100.0), ghost, origin.x, origin.z]
+		[map.rev, roundi(eye.x / 20.0), roundi(eye.y / 20.0), ghost, origin.x, origin.z]
 	)
 	for c: FactoryPowerReport.Circle in circles:
 		var info: FactoryPowerReport.NetInfo = FactoryPowerReport.net_info(power, c.net)
@@ -105,7 +108,13 @@ func _rebuild(
 		var mid: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
 		if mid.distance_to(eye) - float(c.radius) > MAX_EYE_M:
 			continue
-		_ring(verts, cols, idx, mid, float(c.radius), _color_of(c, states[i]))
+		var inner: Array[Vector3] = []
+		for j: int in circles.size():
+			var o: FactoryPowerReport.Circle = circles[j]
+			if j != i and c.net >= 0 and o.net == c.net:
+				var om: Vector2 = FactoryWorks.to_world(Vector2(float(o.x), float(o.y)))
+				inner.append(Vector3(om.x, om.y, float(o.radius)))
+		_ring(verts, cols, idx, mid, float(c.radius), _color_of(c, states[i]), eye, inner)
 		rings_shown += 1
 	if not ghost.is_empty():
 		var gx: int = ghost["x"]
@@ -113,9 +122,9 @@ func _rebuild(
 		var gr: int = ghost["radius"]
 		var ok: bool = ghost.get("ok", true)
 		var gm: Vector2 = FactoryWorks.to_world(Vector2(float(gx), float(gy)))
-		_ring(verts, cols, idx, gm, float(gr), COLOR_GHOST_OK if ok else COLOR_GHOST_BAD)
+		_ring(verts, cols, idx, gm, float(gr), COLOR_GHOST_OK if ok else COLOR_GHOST_BAD, eye, [])
 		rings_shown += 1
-	if verts.is_empty():
+	if verts.is_empty() or idx.is_empty():
 		_mi.mesh = null
 		visible = false
 		return
@@ -146,12 +155,15 @@ func _ring(
 	idx: PackedInt32Array,
 	mid: Vector2,
 	r: float,
-	color: Color
+	color: Color,
+	eye: Vector2,
+	inner: Array[Vector3]
 ) -> void:
 	var segs: int = clampi(roundi(r * 1.3), 40, 360)
 	var half_w: float = maxf(0.1, r * 0.0025)
 	var curtain: float = clampf(0.6 + r * 0.02, 0.9, 5.0)
 	var base: int = verts.size()
+	var fades: PackedFloat32Array = []
 	var ring_c: Color = Color(color, RING_ALPHA)
 	var low_c: Color = Color(color, CURTAIN_ALPHA * clampf(1.6 - r / 150.0, 0.4, 1.0))
 	var top_c: Color = Color(color, 0.0)
@@ -168,15 +180,25 @@ func _ring(
 		var y_m: float = _height(x_m, z_m) + LIFT
 		var y_in: float = _height(x_in, z_in) + LIFT
 		var y_out: float = _height(x_out, z_out) + LIFT
+		var d: float = Vector2(x_m, z_m).distance_to(eye)
+		var f: float = clampf(1.0 - (d - FADE_START_M) / FADE_M, 0.0, 1.0)
+		# Nur der äußere Rand des Netzes: was im Kreis eines Netz-Nachbarn liegt, entfällt.
+		for o: Vector3 in inner:
+			if Vector2(x_m, z_m).distance_to(Vector2(o.x, o.y)) < o.z - 0.5:
+				f = 0.0
+				break
+		fades.append(f)
 		verts.append(origin.to_local(x_in, y_in, z_in))
 		verts.append(origin.to_local(x_out, y_out, z_out))
 		verts.append(origin.to_local(x_m, y_m, z_m))
 		verts.append(origin.to_local(x_m, y_m + curtain, z_m))
-		cols.append(ring_c)
-		cols.append(ring_c)
-		cols.append(low_c)
+		cols.append(Color(ring_c, ring_c.a * f))
+		cols.append(Color(ring_c, ring_c.a * f))
+		cols.append(Color(low_c, low_c.a * f))
 		cols.append(top_c)
 	for k: int in segs:
+		if fades[k] <= 0.0 and fades[k + 1] <= 0.0:
+			continue
 		var a0: int = base + k * 4
 		var a1: int = base + (k + 1) * 4
 		# Ring: innen/außen, Vorhang: unten/oben.

@@ -53,6 +53,9 @@ const SHOWCASE: Dictionary = {
 ## [SiteKeepout] Stümpfe und Gras ausspart (vorher bei z ≈ 36, halb davor).
 const OX: int = 50
 const OZ: int = -67
+## Strom-Demos: weiter in die Mitte des Werksgeländes (Welt x 88 … 232, z 46 … 190).
+const POWER_DX: int = 11
+const POWER_DZ: int = 12
 const WARM_TICKS: int = 600
 
 
@@ -69,7 +72,9 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		kind = "parts"
 	if POWER_KINDS.has(spec):
 		kind = POWER_KINDS[spec]
-	var demo: FactoryDemo = FactoryDemo.make(kind, fd, OX, OZ)
+	var ox: int = OX + POWER_DX if POWER_KINDS.has(spec) else OX
+	var oz: int = OZ + POWER_DZ if POWER_KINDS.has(spec) else OZ
+	var demo: FactoryDemo = FactoryDemo.make(kind, fd, ox, oz)
 	if demo == null:
 		push_error("SCREENSHOT: --werk=%s: Demo-Werk fehlt" % spec)
 		return false
