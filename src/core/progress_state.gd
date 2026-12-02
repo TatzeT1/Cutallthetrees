@@ -28,6 +28,9 @@ var owned: PackedStringArray = []
 ## Spielstand-Version, aus der migriert wurde und deren Schritte noch Spieldaten brauchen
 ## (0 = nichts offen; [method GameState.sanitize] erledigt sie, [Migration7]).
 var migrated_from: int = 0
+## Offene Migration v7 → v8 (Marke, nicht Zähler): Der Pfad „Fabrik“ bekommt die Knoten, die die
+## Veredelungsstufe bisher freigab ([method MigrationFactory.sanitize]).
+var fab_grant: bool = false
 ## Erstattung der Migration (zählt nicht zum Lebensumsatz; für den Ticker, nicht gespeichert).
 var refund_now: float = 0.0
 ## Holzlogistik (Block `haul` und `piles`): Rückstand, Abholer, Hand-Polter.
@@ -75,9 +78,12 @@ func to_dict() -> Dictionary:
 	var rh: Array = []
 	for e: Array in rot_hand:
 		rh.append([e[0] as int, e[1] as int])
+	var progress: Dictionary = {"owned": Array(owned), "migrated_from": migrated_from}
+	if fab_grant:
+		progress["fab_grant"] = true
 	var out: Dictionary = {
 		"company": {"rank": rank},
-		"progress": {"owned": Array(owned), "migrated_from": migrated_from},
+		"progress": progress,
 		"haul": hp,
 		"piles": hand,
 		"forest": {"front_log": fl, "rot_hand": rh},
@@ -100,6 +106,7 @@ static func from_dict(d: Dictionary) -> ProgressState:
 			if id != "" and not s.owned.has(id) and s.owned.size() < 256:
 				s.owned.append(id)
 	s.migrated_from = GameState._int(pr, "migrated_from", 0)
+	s.fab_grant = pr.get("fab_grant", false) == true
 	s.refund_now = GameState._num(pr, "refund")
 	var haul: Dictionary = _clean_haul(GameState._dict(d, "haul"))
 	haul["hand_piles"] = _clean_piles(d.get("piles", []))

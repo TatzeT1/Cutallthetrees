@@ -36,6 +36,11 @@ const BRANCH_DIAG: float = 84.0
 const WOBBLE: float = 14.0
 ## Mindestabstand zweier Knotenränder (Test).
 const MIN_GAP: float = 12.0
+## Pfad Fabrik (34 Knoten, Abzweige von Abzweigen): Zeilenabstand, Spaltenabstand in einer Zeile
+## und Platz zwischen den Zeilen und dem Rand der Spur.
+const ROW_STEP: float = 120.0
+const ROW_DX: float = 100.0
+const LANE_PAD: float = 70.0
 
 ## Knoten-ID -> Mittelpunkt.
 var positions: Dictionary[String, Vector2] = {}
@@ -61,8 +66,6 @@ static func compute(tree: SkillTree, aspect: float = 16.0 / 9.0) -> SkillTreeLay
 
 func _place(tree: SkillTree) -> void:
 	var lanes: int = SkillTree.PATHS.size()
-	for i: int in lanes:
-		lane_y[SkillTree.PATHS[i]] = (float(i) - (lanes - 1) * 0.5) * LANE_STEP
 	# Spaltenbreite je Stufe = größte Zahl an Hauptknoten einer Spur in dieser Stufe.
 	var per_tier: Dictionary[int, int] = {}
 	var max_tier: int = 0
@@ -84,6 +87,40 @@ func _place(tree: SkillTree) -> void:
 			x += w * COLUMN_STEP
 		else:
 			tier_x[t] = x - COLUMN_STEP * 0.5
+	# Spuren: Abstand nach dem Platz, den die Abzweige des Pfads Fabrik brauchen.
+	var main_x: Dictionary[String, float] = {}
+	var main_slot: Dictionary[String, int] = {}
+	for n: SkillTree.SkillNode in tree.nodes():
+		if n.kind == SkillTree.KIND_HQ or not n.main:
+			continue
+		var mk: String = "%s|%d" % [n.path, n.tier]
+		var mi: int = main_slot.get(mk, 0) as int
+		main_slot[mk] = mi + 1
+		main_x[n.id] = tier_start[n.tier] + mi * COLUMN_STEP
+	var rows: Dictionary[String, Vector2] = _factory_rows(tree, main_x)
+	var up: Dictionary[String, float] = {}
+	var down: Dictionary[String, float] = {}
+	for path: String in SkillTree.PATHS:
+		up[path] = LANE_STEP * 0.5
+		down[path] = LANE_STEP * 0.5
+	for id: String in rows:
+		var r: float = rows[id].y
+		var fp: String = SkillTree.PATH_FACTORY
+		if r < 0.0:
+			up[fp] = maxf(up[fp], -r * ROW_STEP + LANE_PAD)
+		else:
+			down[fp] = maxf(down[fp], r * ROW_STEP + LANE_PAD)
+	var raw: float = 0.0
+	var lane_sum: float = 0.0
+	for i: int in lanes:
+		var path: String = SkillTree.PATHS[i]
+		if i > 0:
+			raw += maxf(LANE_STEP, down[SkillTree.PATHS[i - 1]] + up[path])
+		lane_y[path] = raw
+		lane_sum += raw
+	var shift_y: float = lane_sum / float(lanes)
+	for path: String in SkillTree.PATHS:
+		lane_y[path] = (lane_y[path] as float) - shift_y
 	# Hauptknoten.
 	var slot: Dictionary[String, int] = {}
 	var branch_count: Dictionary[String, int] = {}
@@ -107,6 +144,11 @@ func _place(tree: SkillTree) -> void:
 	for n: SkillTree.SkillNode in tree.nodes():
 		if n.main or n.kind == SkillTree.KIND_HQ:
 			continue
+		if rows.has(n.id):
+			_put(
+				n.id, Vector2(rows[n.id].x, lane_y[n.path] + rows[n.id].y * ROW_STEP), SMALL_RADIUS
+			)
+			continue
 		var anchor: Vector2 = positions[n.parent_id]
 		var i: int = branch_index.get(n.parent_id, 0) as int
 		branch_index[n.parent_id] = i + 1
@@ -127,6 +169,47 @@ func _place(tree: SkillTree) -> void:
 	for id: String in positions:
 		var r: float = radii[id]
 		bounds = bounds.merge(Rect2(positions[id] - Vector2(r, r), Vector2(r, r) * 2.0))
+
+
+## Pfad Fabrik: Abzweige in Zeilen über und unter der Hauptkette. Ergebnis je Knoten-ID
+## (x, Zeile); Zeile ≠ 0, negativ = oben. Der erste Abzweig eines Hauptknotens steht eine halbe
+## Spalte rechts von ihm, Abzweige von Abzweigen eine Spalte [constant ROW_DX] weiter rechts
+## (möglichst in der Zeile des Vorgängers); belegte Stellen einer Zeile werden übersprungen.
+func _factory_rows(
+	tree: SkillTree, main_x: Dictionary[String, float]
+) -> Dictionary[String, Vector2]:
+	var out: Dictionary[String, Vector2] = {}
+	var taken: Dictionary[int, Array] = {}
+	var need: float = SMALL_RADIUS * 2.0 + MIN_GAP * 2.0
+	for n: SkillTree.SkillNode in tree.nodes():
+		if n.path != SkillTree.PATH_FACTORY or n.main:
+			continue
+		var x: float = 0.0
+		var prefer: int = 0
+		if main_x.has(n.parent_id):
+			x = main_x[n.parent_id] + COLUMN_STEP * 0.5
+		else:
+			var pp: Vector2 = out.get(n.parent_id, Vector2.ZERO)
+			x = pp.x + ROW_DX
+			prefer = int(pp.y)
+		var candidates: Array[int] = []
+		if prefer != 0:
+			candidates.append(prefer)
+		for k: int in range(1, 9):
+			for r: int in [k, -k]:
+				if r != prefer:
+					candidates.append(r)
+		for r: int in candidates:
+			var list: Array = taken.get(r, [])
+			var free: bool = true
+			for xo: Variant in list:
+				free = free and absf((xo as float) - x) >= need
+			if free:
+				list.append(x)
+				taken[r] = list
+				out[n.id] = Vector2(x, float(r))
+				break
+	return out
 
 
 func _put(id: String, p: Vector2, r: float) -> void:

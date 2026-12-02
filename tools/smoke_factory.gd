@@ -3,7 +3,8 @@ extends SceneTree
 ## Säge → Lager mit Holz-Kraftwerk, heizt es an, lässt die Abholer Stämme an die Annahme liefern,
 ## holt Bretter aus dem Lager (`factory_take`), verkauft sie beim Händler (`shop_sell`) und prüft,
 ## dass das Kapital steigt, dass Speichern und Laden mitten im Lauf denselben Digest ergibt und dass
-## eine Lkw-Route zahlt. Headless ohne Szene (`-s`); Ausgabezeilen beginnen mit "SMOKE FABRIK",
+## eine Lkw-Route zahlt (die Station schaltet der Pfad-Knoten „Lieferwagen“ frei, kein
+## `unlock_stage`). Headless ohne Szene (`-s`); Ausgabezeilen beginnen mit "SMOKE FABRIK",
 ## Fehler mit "SMOKE FEHLER" (verify.sh wertet sie aus). Exit-Code 1 bei einem Fehler.
 ##
 ## Aufruf: godot --headless -s res://tools/smoke_factory.gd
@@ -87,7 +88,12 @@ func _run(defs: Defs) -> void:
 	var earned: float = sell.data.get("earned", 0.0) as float
 	_check(earned > 0.0 and s.state.capital >= before + earned, "Kapital steigt durch den Verkauf")
 	print("SMOKE FABRIK: 3 Bretter verkauft, +%.2f $" % earned)
-	# Lkw-Route: Station am Lager, Lieferwagen zahlt bei Ankunft.
+	# Lkw-Route: Die Verladestation schaltet der Knoten „Lieferwagen“ im Pfad „Fabrik“ frei.
+	var locked: CommandResult = s.apply(GameCommand.f3_place("truck_station", CX - 2, CZ + 12))
+	_check(locked.reason == FactoryMap.LOCKED, "Verladestation ohne Knoten gesperrt")
+	var bought: CommandResult = s.apply(GameCommand.buy_node("trucks"))
+	_check(bought.ok, "Knoten Lieferwagen kaufen: %s" % bought.reason)
+	# Station am Lager, Lieferwagen zahlt bei Ankunft.
 	var station: int = FactoryChain.place(s, "truck_station", CX - 2, CZ + 12)
 	_check(station > 0, "Verladestation gesetzt")
 	_check(FactoryChain.link(s, line.store, "out_main", station, "in") == "", "Lager -> Station")

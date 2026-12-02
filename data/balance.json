@@ -1547,6 +1547,411 @@
           "value": 1.0
         }
       ]
+    },
+    {
+      "id": "trucks",
+      "name_key": "FAB_TRUCKS_NAME",
+      "desc_key": "FAB_TRUCKS_DESC",
+      "cost": 750.0,
+      "req": "lumber",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "trucks",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "foundations",
+      "name_key": "FAB_FOUNDATIONS_NAME",
+      "desc_key": "FAB_FOUNDATIONS_DESC",
+      "cost": 2000.0,
+      "req": "lumber",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "foundation",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "belt_mk2",
+      "name_key": "FAB_BELT_MK2_NAME",
+      "desc_key": "FAB_BELT_MK2_DESC",
+      "cost": 6250.0,
+      "req": "lumber",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "belt_mk2",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "splitter_overflow",
+      "name_key": "FAB_SPLITTER_OVERFLOW_NAME",
+      "desc_key": "FAB_SPLITTER_OVERFLOW_DESC",
+      "cost": 1250.0,
+      "req": "belt_mk2",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "splitter_overflow",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "diesel_1",
+      "name_key": "FAB_DIESEL_1_NAME",
+      "desc_key": "FAB_DIESEL_1_DESC",
+      "cost": 3750.0,
+      "req": "tropical",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "diesel_1",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "diesel_2",
+      "name_key": "FAB_DIESEL_2_NAME",
+      "desc_key": "FAB_DIESEL_2_DESC",
+      "cost": 75000.0,
+      "req": "diesel_1",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "diesel_2",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "diesel_3",
+      "name_key": "FAB_DIESEL_3_NAME",
+      "desc_key": "FAB_DIESEL_3_DESC",
+      "cost": 1250000.0,
+      "req": "diesel_2",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "diesel_3",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "blueprints",
+      "name_key": "FAB_BLUEPRINTS_NAME",
+      "desc_key": "FAB_BLUEPRINTS_DESC",
+      "cost": 25000.0,
+      "req": "tropical",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "blueprints",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "name_key": "FAB_BOARD_NAME",
+      "desc_key": "FAB_BOARD_DESC",
+      "cost": 37500.0,
+      "req": "tropical",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "board",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "shift_150",
+      "name_key": "FAB_SHIFT_150_NAME",
+      "desc_key": "FAB_SHIFT_150_DESC",
+      "cost": 15000.0,
+      "req": "tropical",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "shift_150",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "storage_l",
+      "name_key": "FAB_STORAGE_L_NAME",
+      "desc_key": "FAB_STORAGE_L_DESC",
+      "cost": 50000.0,
+      "req": "trucks",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "storage_l",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "charcoal",
+      "name_key": "FAB_CHARCOAL_NAME",
+      "desc_key": "FAB_CHARCOAL_DESC",
+      "cost": 100000.0,
+      "req": "palmoil",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "charcoal",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "chipper",
+      "name_key": "FAB_CHIPPER_NAME",
+      "desc_key": "FAB_CHIPPER_DESC",
+      "cost": 150000.0,
+      "req": "palmoil",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "chipper",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "power_node",
+      "name_key": "FAB_POWER_NODE_NAME",
+      "desc_key": "FAB_POWER_NODE_DESC",
+      "cost": 500000.0,
+      "req": "charcoal",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "power_node",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "sorter",
+      "name_key": "FAB_SORTER_NAME",
+      "desc_key": "FAB_SORTER_DESC",
+      "cost": 750000.0,
+      "req": "splitter_overflow",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "sorter",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "belt_mk3",
+      "name_key": "FAB_BELT_MK3_NAME",
+      "desc_key": "FAB_BELT_MK3_DESC",
+      "cost": 3750000.0,
+      "req": "belt_mk2",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "belt_mk3",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "briquettes",
+      "name_key": "FAB_BRIQUETTES_NAME",
+      "desc_key": "FAB_BRIQUETTES_DESC",
+      "cost": 2000000.0,
+      "req": "charcoal",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "briquettes",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "harbor",
+      "name_key": "FAB_HARBOR_NAME",
+      "desc_key": "FAB_HARBOR_DESC",
+      "cost": 5000000.0,
+      "req": "co2",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "harbor",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "floors",
+      "name_key": "FAB_FLOORS_NAME",
+      "desc_key": "FAB_FLOORS_DESC",
+      "cost": 1250000.0,
+      "req": "foundations",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "floors",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "shift_200",
+      "name_key": "FAB_SHIFT_200_NAME",
+      "desc_key": "FAB_SHIFT_200_DESC",
+      "cost": 7500000.0,
+      "req": "shift_150",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "shift_200",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "pyrolysis",
+      "name_key": "FAB_PYROLYSIS_NAME",
+      "desc_key": "FAB_PYROLYSIS_DESC",
+      "cost": 30000000.0,
+      "req": "briquettes",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "pyrolysis",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "fake_solar",
+      "name_key": "FAB_FAKE_SOLAR_NAME",
+      "desc_key": "FAB_FAKE_SOLAR_DESC",
+      "cost": 1.0,
+      "req": "biomass",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "fake_solar",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "rail",
+      "name_key": "FAB_RAIL_NAME",
+      "desc_key": "FAB_RAIL_DESC",
+      "cost": 75000000.0,
+      "req": "harbor",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "rail",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "pyrogas",
+      "name_key": "FAB_PYROGAS_NAME",
+      "desc_key": "FAB_PYROGAS_DESC",
+      "cost": 500000000.0,
+      "req": "pyrolysis",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "pyrogas",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "belt_mk4",
+      "name_key": "FAB_BELT_MK4_NAME",
+      "desc_key": "FAB_BELT_MK4_DESC",
+      "cost": 1250000000.0,
+      "req": "belt_mk3",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "belt_mk4",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "shift_250",
+      "name_key": "FAB_SHIFT_250_NAME",
+      "desc_key": "FAB_SHIFT_250_DESC",
+      "cost": 1500000000.0,
+      "req": "shift_200",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "shift_250",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "megablock",
+      "name_key": "FAB_MEGABLOCK_NAME",
+      "desc_key": "FAB_MEGABLOCK_DESC",
+      "cost": 50000000000.0,
+      "req": "pyrogas",
+      "path": "factory",
+      "effects": [
+        {
+          "type": "factory_unlock",
+          "target": "megablock",
+          "value": 1.0
+        }
+      ]
     }
   ],
   "refinements": [
@@ -4912,7 +5317,7 @@
         "blueprint_parts": 256
       }
     },
-    "unlocks": ["lumber", "chipper", "tropical", "board", "palmoil", "charcoal", "briquettes", "co2", "biomass", "pyrolysis", "minerals", "pyrogas", "offsets", "futures", "belt_mk2", "belt_mk3", "belt_mk4", "splitter_overflow", "sorter", "storage_l", "trucks", "rail", "power_node", "diesel_1", "megablock", "harbor", "fake_solar", "oxygen", "foundation"],
+    "unlocks": ["lumber", "chipper", "tropical", "board", "palmoil", "charcoal", "briquettes", "co2", "biomass", "pyrolysis", "minerals", "pyrogas", "offsets", "futures", "belt_mk2", "belt_mk3", "belt_mk4", "splitter_overflow", "sorter", "storage_l", "trucks", "rail", "power_node", "diesel_1", "megablock", "harbor", "fake_solar", "oxygen", "foundation", "diesel_2", "diesel_3", "blueprints", "shift_150", "shift_200", "shift_250", "floors"],
     "belts": [
       {
         "mk": 1,

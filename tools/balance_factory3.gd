@@ -467,6 +467,9 @@ func _build(nd: Need, level: int, lots: float, t: float) -> float:
 		n_machines += added
 		belts += added * SimModules.BELT_FIELDS_PER_MACHINE
 	cost += float(belts) * unit_price("belt", 0)
+	var nodes: Array[Defs.UpgradeDef] = missing_nodes(level, nd)
+	for u: Defs.UpgradeDef in nodes:
+		cost += u.cost
 	for v: int in range(vans, maxi(vans, want_vans)):
 		cost += fd.van_cost * pow(fd.van_growth, v)
 	if cost < 0.0:
@@ -480,6 +483,8 @@ func _build(nd: Need, level: int, lots: float, t: float) -> float:
 			runner.profile.max_step_s
 		)
 	st.capital -= cost
+	for u: Defs.UpgradeDef in nodes:
+		st.upgrades[u.id] = true
 	spend += cost
 	runner.result.factory_spend += cost
 	runner.result.total_spend += cost
@@ -502,6 +507,56 @@ func _build(nd: Need, level: int, lots: float, t: float) -> float:
 	runner.result.build_s["f3_%d_%d" % [level, build_times.size()]] = t
 	cap_lots = capacity(nd, machines)
 	return 0.0
+
+
+## Knoten im Pfad „Fabrik“, die der Ausbau der Linie [param level] (Bedarf [param nd]) braucht und
+## die noch fehlen, samt ihren Vorgängern im Pfad, Vorgänger zuerst: Freischaltungen der Rezepte,
+## Maschinen und des Kraftwerks, die Verladestation ([code]trucks[/code]), ab dem Hafen
+## ([constant HARBOR_LEVEL]) der Hafenanschluss und für das Profil „aktiv“ ab Stufe 3 die Blaupausen
+## (sie verkürzen die Bauzeit). Der Bot kauft sie mit dem Ausbau; ohne den Knoten könnte er die
+## Maschinen nicht setzen. Reihenfolge und Inhalt hängen nur von den Daten ab (kein RNG).
+func missing_nodes(level: int, nd: Need) -> Array[Defs.UpgradeDef]:
+	var need: Dictionary[String, bool] = {"trucks": true}
+	if level >= HARBOR_LEVEL:
+		need["harbor"] = true
+	if runner.profile.name == "aktiv" and level >= 3:
+		need["blueprints"] = true
+	for rid: String in nd.cycles:
+		var r: DefsFactory3.RecipeDef = fd.recipe(rid)
+		if r == null:
+			continue
+		need[r.unlock] = true
+		var pd: DefsFactory3.PartDef = fd.part(r.machine)
+		if pd != null:
+			need[pd.unlock] = true
+	var plant: DefsFactory3.PartDef = fd.part(PLANT[clampi(level, 0, PLANT.size() - 1)])
+	if plant != null:
+		need[plant.unlock] = true
+	var out: Array[Defs.UpgradeDef] = []
+	var seen: Dictionary[String, bool] = {}
+	for u: Defs.UpgradeDef in defs.upgrades:
+		if u.path != DefsProgress.PATH_FACTORY or not _unlocks_any(u, need):
+			continue
+		var chain: Array[Defs.UpgradeDef] = []
+		var cur: Defs.UpgradeDef = u
+		while (
+			cur != null
+			and cur.path == DefsProgress.PATH_FACTORY
+			and not runner.state.has_upgrade(cur.id)
+			and not seen.has(cur.id)
+		):
+			chain.push_front(cur)
+			seen[cur.id] = true
+			cur = defs.get_upgrade(cur.req) if cur.req != "" else null
+		out.append_array(chain)
+	return out
+
+
+func _unlocks_any(u: Defs.UpgradeDef, need: Dictionary[String, bool]) -> bool:
+	for fx: Defs.EffectDef in u.effects:
+		if fx.type == DefsProgress.FX_FACTORY_UNLOCK and need.has(fx.target):
+			return true
+	return false
 
 
 func _build_seconds(n_machines: int, belts: int, level: int) -> float:

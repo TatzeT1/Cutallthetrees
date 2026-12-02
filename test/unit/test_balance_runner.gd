@@ -191,3 +191,29 @@ func test_f3_checks_w_report_warnings_only() -> void:
 	BalanceChecksW.check(c, r)
 	assert_eq(c.fails, 0)
 	BalanceChecksW.check(c, BalanceRunner.Result.new())
+
+
+func test_f3_bot_buys_the_nodes_of_the_fabrik_path_with_the_build() -> void:
+	var f: BalanceFactory3 = _f3()
+	f.runner.state = GameState.new_game(defs)
+	var st: GameState = f.runner.state
+	var level1: Array[Defs.UpgradeDef] = f.missing_nodes(1, f.unit_tree(1))
+	var ids1: PackedStringArray = []
+	for u: Defs.UpgradeDef in level1:
+		ids1.append(u.id)
+	assert_eq(ids1, PackedStringArray(["trucks"]), "Säge-Linie braucht nur die Verladestation")
+	var level3: Array[Defs.UpgradeDef] = f.missing_nodes(3, f.unit_tree(3))
+	var pos: Dictionary[String, int] = {}
+	for i: int in level3.size():
+		pos[level3[i].id] = i
+	assert_true(pos.has("chipper"), "Hackschnitzel-Rezept der Palmöl-Linie")
+	assert_false(pos.has("belt_mk4"), "Bänder II+ nutzt der Bot nicht")
+	assert_false(pos.has("blueprints"), "nur das Profil aktiv")
+	var level5: Array[Defs.UpgradeDef] = f.missing_nodes(5, f.unit_tree(5))
+	var ids5: PackedStringArray = []
+	for u: Defs.UpgradeDef in level5:
+		ids5.append(u.id)
+	assert_true(ids5.has("harbor") and ids5.has("co2") == false, "Hafen ab Stufe 4")
+	assert_true(ids5.find("briquettes") < ids5.find("pyrolysis"), "Vorgänger zuerst")
+	st.upgrades["trucks"] = true
+	assert_eq(f.missing_nodes(1, f.unit_tree(1)).size(), 0, "Gekauftes zählt nicht mehr")

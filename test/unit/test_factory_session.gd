@@ -40,10 +40,11 @@ func _run(s: GameSession, seconds: float, step: float = 0.1) -> void:
 
 
 func test_f3_is_default_and_old_path_is_off() -> void:
+	assert_true(defs.is_valid(), str(defs.errors))
 	assert_true(Factory.f3(defs))
 	assert_false(Factory.enabled(defs), "alter Werkspfad aus")
 	assert_gt(defs.factory3.unlock_stage.size(), 20)
-	assert_eq(defs.factory3.stage_of("lumber"), 1)
+	assert_eq(defs.factory3.stage_of("lumber"), 1, "Tabelle nur noch für Bestandsschutz und Bot")
 	var s: GameSession = _session()
 	# Händlerpreis ist der Rohholzpreis mit Fremdvergabe (kein u_k).
 	var raw: float = Factory.price_raw(defs, 1) * s.eco.modifiers(s.state).price_mult
@@ -172,8 +173,14 @@ func test_truck_route_pays_on_arrival() -> void:
 	_line(s)
 	var w: FactoryWorks = s.state.works
 	# Verladestation hinter das Lager hängen: Lager.out_main → Station.in.
+	assert_eq(
+		s.apply(GameCommand.f3_place("truck_station", CX - 2, CZ + 12)).reason,
+		FactoryMap.LOCKED,
+		"ohne Knoten Lieferwagen gesperrt"
+	)
+	assert_true(s.apply(GameCommand.buy_node("trucks")).ok, "Knoten Lieferwagen")
 	var st: int = FactoryChain.place(s, "truck_station", CX - 2, CZ + 12)
-	assert_gt(st, 0, "Verladestation (ab Bauholz)")
+	assert_gt(st, 0, "Verladestation (Knoten Lieferwagen)")
 	var ids: FactoryChain.Line = FactoryChain.Line.new()
 	ids.store = w.map.part_at(CX, CZ + 4).id
 	assert_eq(FactoryChain.link(s, ids.store, "out_main", st, "in"), "", "Lager → Station")
@@ -315,3 +322,218 @@ func test_offline_works_stand_still_but_intake_fills() -> void:
 	var after: int = w.sim.part_contents(w.intake_ids()[0]).get("log", 0)
 	assert_gt(after, before, "Abholer liefern offline weiter an die Annahme")
 	assert_lte(after, 200)
+
+
+# --- Freischaltung über den Pfad „Fabrik“ ----------------------------------------------------
+
+
+func test_gate_follows_fabrik_nodes_not_the_stage() -> void:
+	var s: GameSession = _session()
+	assert_eq(FactoryUnlocks.of(defs, s.state), PackedStringArray(["lumber"]), "nur die Linie")
+	assert_eq(s.apply(GameCommand.f3_place("truck_station", CX, CZ)).reason, FactoryMap.LOCKED)
+	assert_eq(
+		s.apply(GameCommand.f3_place("sawmill", CX, CZ + 6, 0, "saw_round")).reason,
+		FactoryMap.LOCKED,
+		"Rezept der zweiten Linie"
+	)
+	# Chipper hängt am Knoten Palmöl (Linie 3), nicht mehr an Stufe 1.
+	assert_eq(s.apply(GameCommand.f3_place("chipper", CX, CZ)).reason, FactoryMap.LOCKED)
+	assert_false(s.apply(GameCommand.buy_node("chipper")).ok, "Vorgänger Palmöl fehlt")
+	s.state.refinement_level = 3
+	assert_true(s.apply(GameCommand.buy_node("chipper")).ok)
+	assert_true(s.apply(GameCommand.f3_place("chipper", CX, CZ)).ok)
+	var ctx: FactoryPlanContext = FactoryUnlocks.plan_context(defs, s.state)
+	assert_false(ctx.all_unlocked)
+	assert_true(ctx.is_unlocked("chipper"))
+	assert_true(ctx.is_unlocked("palmoil"))
+	assert_false(ctx.is_unlocked("belt_mk2"))
+	assert_eq(FactoryUnlocks.best_belt_mk(defs, s.state), 1)
+	assert_true(s.apply(GameCommand.buy_node("belt_mk2")).ok)
+	assert_eq(FactoryUnlocks.best_belt_mk(defs, s.state), 2)
+	# Ohne Knoten Etagenbau: nur Ebene 1; Band ohne Stufenangabe nimmt die höchste freie.
+	assert_eq(FactoryUnlocks.max_level(defs, s.state), 1)
+	var r: CommandResult = s.apply(GameCommand.f3_belt(CX + 6, CZ + 8, CX + 9, CZ + 8))
+	assert_true(r.ok, str(r.reason))
+	assert_eq(s.state.works.map.part_at(CX + 6, CZ + 8).mk, 2)
+
+
+func test_old_saves_get_the_nodes_of_their_stage() -> void:
+	var s: GameSession = _session()
+	s.state.refinement_level = 3
+	var d: Dictionary = s.state.to_dict()
+	d["version"] = 7
+	(d["progress"] as Dictionary).erase("fab_grant")
+	var r: SaveCodec.DecodeResult = SaveCodec.decode(d, defs, T0)
+	assert_true(r.ok)
+	assert_true(r.migrated)
+	var open: PackedStringArray = FactoryUnlocks.of(defs, r.state)
+	for id: String in ["trucks", "foundation", "belt_mk2", "belt_mk3", "storage_l", "chipper"]:
+		assert_true(open.has(id), id)
+	assert_false(open.has("belt_mk4"), "Stufe 5")
+	assert_false(open.has("blueprints"), "nie freigegeben")
+	assert_false(r.state.progress.fab_grant, "Marke erledigt")
+	# Wieder speichern und laden: nichts kommt dazu, der Hash bleibt.
+	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(
+		SaveCodec.serialize(r.state, T0), defs, T0
+	)
+	assert_eq(back.state.digest(), r.state.digest())
+	# Ein neues Spiel auf Stufe 3 bekommt nichts geschenkt.
+	var fresh: SaveCodec.DecodeResult = SaveCodec.deserialize(
+		SaveCodec.serialize(s.state, T0), defs, T0
+	)
+	assert_eq(
+		FactoryUnlocks.of(defs, fresh.state), PackedStringArray(["lumber", "tropical", "palmoil"])
+	)
+
+
+# --- Bau-Modus: Rampen, Lifte, Brücken, Reihen, Blaupausen, Undo ------------------------------
+
+
+func _sig(w: FactoryWorks) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for p: FactoryMap.Part in w.map.parts_sorted():
+		var row: Array = p.to_array()
+		row.remove_at(0)
+		out.append(str(row))
+	out.sort()
+	return out
+
+
+func _types(w: FactoryWorks) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for p: FactoryMap.Part in w.map.parts_sorted():
+		out.append(p.type)
+	return out
+
+
+func test_ramp_lift_bridge_by_command_and_exact_undo() -> void:
+	var s: GameSession = _session()
+	assert_true(s.apply(GameCommand.buy_node("foundations")).ok)
+	var w: FactoryWorks = FactoryWorks.ensure(defs, s.state)
+	# Zwei Platten auf Ebene 1, Rampe vom Boden hinauf.
+	assert_true(s.apply(GameCommand.f3_place("foundation", CX, CZ + 4, 0, "", 1, 1)).ok)
+	assert_true(s.apply(GameCommand.f3_place("foundation", CX, CZ + 6, 0, "", 1, 1)).ok)
+	var base_sig: PackedStringArray = _sig(w)
+	var cap: float = s.state.capital
+	var up: CommandResult = s.apply(GameCommand.f3_belt(CX, CZ, CX, CZ + 6, 0, 1, 0, -1, -1, 1))
+	assert_true(up.ok, str(up.reason))
+	assert_true(_types(w).has("belt_ramp"), "Rampe")
+	assert_almost_eq(cap - s.state.capital, up.data["spent"] as float, 1e-9)
+	assert_gt(up.data["placed"] as int, 3)
+	# Undo: Teile und Geld exakt wie vorher.
+	var undo: CommandResult = s.apply(GameCommand.factory_undo())
+	assert_true(undo.ok, str(undo.reason))
+	assert_eq(_sig(w), base_sig, "Teile wie vorher")
+	assert_almost_eq(s.state.capital, cap, 1e-9, "Geld wie vorher")
+	assert_eq(s.apply(GameCommand.factory_undo(5)).data["undone"] as int, 2, "zwei Platten")
+	assert_eq(w.map.count(), 0)
+	assert_eq(s.apply(GameCommand.factory_undo()).reason, FactoryWorks.NOTHING)
+	# Lift: Platten auf Ebene 1 und 2 (Etagenbau fehlt: Ebene 2 gesperrt, bis der Knoten da ist).
+	for z: int in [0, 2]:
+		assert_true(s.apply(GameCommand.f3_place("foundation", CX, CZ + z, 0, "", 1, 1)).ok)
+	assert_eq(
+		s.apply(GameCommand.f3_place("foundation", CX, CZ + 2, 0, "", 1, 2)).reason,
+		FactoryMap.LOCKED,
+		"Etagenbau fehlt"
+	)
+	s.state.capital = 1.0e7
+	assert_true(s.apply(GameCommand.buy_node("floors")).ok)
+	assert_true(s.apply(GameCommand.f3_place("foundation", CX, CZ + 2, 0, "", 1, 2)).ok)
+	var lift: CommandResult = s.apply(GameCommand.f3_belt(CX, CZ, CX, CZ + 3, 0, 1, 1, -1, -1, 2))
+	assert_true(lift.ok, str(lift.reason))
+	assert_true(_types(w).has("belt_lift"), "Lift")
+	# Brücke: ein Band quer über ein bestehendes.
+	var column: CommandResult = s.apply(GameCommand.f3_belt(CX + 15, CZ, CX + 15, CZ + 4, 0, 1))
+	assert_true(column.ok, str(column.reason))
+	var before: int = w.map.count()
+	var cross: CommandResult = s.apply(GameCommand.f3_belt(CX + 10, CZ + 2, CX + 20, CZ + 2, 0, 1))
+	assert_true(cross.ok, str(cross.reason))
+	assert_true(_types(w).has("bridge"), "Brücke")
+	assert_gt(w.map.count(), before)
+	var sig_cross: PackedStringArray = _sig(w)
+	assert_true(s.apply(GameCommand.factory_undo()).ok)
+	assert_eq(w.map.count(), before, "Brücke zurück: gekreuztes Band wieder da")
+	assert_ne(_sig(w), sig_cross)
+
+
+func test_row_and_blueprint_by_command() -> void:
+	var s: GameSession = _session()
+	var w: FactoryWorks = FactoryWorks.ensure(defs, s.state)
+	var row: CommandResult = s.apply(GameCommand.f3_row("storage_s", CX, CZ, 0, 0, 4, 0))
+	assert_true(row.ok, str(row.reason))
+	assert_eq(w.map.count_type("storage_s"), 4)
+	assert_eq((row.data["ids"] as Array).size(), 4)
+	assert_true(s.apply(GameCommand.factory_undo()).ok)
+	assert_eq(w.map.count(), 0)
+	# Blaupausen brauchen den Knoten im Pfad „Fabrik“ (Vorgänger Tropenholz).
+	assert_eq(
+		s.apply(GameCommand.blueprint_save(CX, CZ, CX + 4, CZ + 6, 0, 0, "Straße")).reason,
+		FactoryMap.LOCKED
+	)
+	s.state.refinement_level = 2
+	assert_true(s.apply(GameCommand.buy_node("blueprints")).ok)
+	var ids: FactoryChain.Line = FactoryChain.saw_line(s, CX, CZ)
+	assert_eq(ids.error, "")
+	var n: int = w.map.count()
+	var save: CommandResult = s.apply(
+		GameCommand.blueprint_save(CX - 4, CZ - 4, CX + 27, CZ + 27, 0, 3, "Sägestraße")
+	)
+	assert_true(save.ok, str(save.reason))
+	var book: FactoryBlueprint = w.book.get_slot(3)
+	assert_not_null(book)
+	assert_eq(book.rows.size(), n)
+	assert_eq(
+		s.apply(GameCommand.blueprint_paste(40, CX, CZ, 0, 0)).reason, FactoryBlueprint.BAD_SLOT
+	)
+	# Ein Stück weiter einsetzen (die zweite Annahme kostet, die erste war gratis).
+	var cap: float = s.state.capital
+	var paste: CommandResult = s.apply(GameCommand.blueprint_paste(3, CX, CZ - 34, 0, 0))
+	assert_true(paste.ok, str(paste.reason))
+	assert_eq(w.map.count(), 2 * n)
+	assert_almost_eq(cap - s.state.capital, paste.data["spent"] as float, 1e-9)
+	# Ganz oder gar nicht: zu wenig Geld ändert nichts.
+	s.state.capital = 1.0
+	var sig: PackedStringArray = _sig(w)
+	var poor: CommandResult = s.apply(GameCommand.blueprint_paste(3, CX + 30, CZ, 0, 0))
+	assert_eq(poor.reason, FactoryMap.TOO_EXPENSIVE)
+	assert_eq(_sig(w), sig)
+	# Speichern und Laden: Buch und Werk gleich, gleicher Hash.
+	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(
+		SaveCodec.serialize(s.state, T0), defs, T0
+	)
+	assert_true(back.ok)
+	assert_eq(back.state.digest(), s.state.digest())
+	var again: FactoryBlueprint = back.state.works.book.get_slot(3)
+	assert_not_null(again)
+	assert_eq(again.rows, book.rows)
+	assert_eq(again.bp_name, "Sägestraße")
+	assert_null(back.state.works.book.get_slot(0))
+
+
+func test_demolition_moves_contents_to_nearest_storage_or_writes_off() -> void:
+	var s: GameSession = _session()
+	var a: int = FactoryChain.place(s, "storage_s", CX, CZ)
+	var b: int = FactoryChain.place(s, "storage_s", CX + 8, CZ)
+	assert_gt(a, 0)
+	assert_gt(b, 0)
+	var w: FactoryWorks = s.state.works
+	assert_eq(w.sim.store_add(a, "planks", 6, 100), 6)
+	var cap: float = s.state.capital
+	var r: CommandResult = s.apply(GameCommand.f3_remove(a))
+	assert_true(r.ok, str(r.reason))
+	assert_eq(r.data["moved"] as int, 6, "ins nächste Lager")
+	assert_eq(r.data["written_off"] as int, 0)
+	assert_eq(w.sim.store_count(b), 6)
+	assert_gt(s.state.capital, cap, "Erstattung")
+	# Das letzte Lager: der Inhalt wird abgeschrieben, Ticker-Ereignis folgt.
+	assert_true(w.sim.store_add(b, "planks", 0, 100) == 0)
+	var events: Array[Array] = SessionFactory.command(
+		s, GameCommand.FACTORY_REMOVE, GameCommand.f3_remove(b), s.state.host(), CommandResult.new()
+	)
+	assert_eq(w.map.count_type("storage_s"), 0)
+	var seen: bool = false
+	for e: Array in events:
+		if (e[1] as Dictionary).get("what", "") == SessionFactory.WRITEOFF:
+			seen = true
+			assert_eq((e[1] as Dictionary)["qty"] as int, 6)
+	assert_true(seen, "Bestandsbereinigung gemeldet")

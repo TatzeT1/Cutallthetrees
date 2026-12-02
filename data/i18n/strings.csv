@@ -1041,3 +1041,59 @@ TICKER_FACTORY_NO_POWER,Leistungsreserve vorübergehend neu bewertet. Maschinen 
 TICKER_FACTORY_SPILL,Reststoffe wurden einer neuen Bestimmung zugeführt. Sie liegen jetzt dort.,Residual material has been assigned a new purpose. It is lying there now.
 TICKER_FACTORY_FLARE,Prozessgas wird bedarfsgerecht entsorgt. Sichtbar aber verantwortungsvoll.,Process gas is disposed of as required. Visible but responsible.
 TICKER_MIGRATION_F3,Restrukturierung: Werk zurückgebaut. Die Halle steht noch. Irgendwo.,Restructuring: plant dismantled. The hall is still standing. Somewhere.
+FAB_TRUCKS_NAME,Lieferwagen,Delivery Vans
+FAB_TRUCKS_DESC,Die Ware verlässt das Werk jetzt im eigenen Fahrzeug. Die Fahrer heißen Logistikpartner.,Goods now leave the plant in company vehicles. The drivers are called logistics partners.
+FAB_FOUNDATIONS_NAME,Betonwerk,Concrete Works
+FAB_FOUNDATIONS_DESC,"Fundamente, Rampen und Geländer. Der Untergrund wird fortan als Standortvorteil geführt.","Foundations, ramps and railings. The ground is henceforth carried as a location advantage."
+FAB_BELT_MK2_NAME,Förderband II,Conveyor II
+FAB_BELT_MK2_DESC,Zwei Mal so viele Teile je Minute. Die Belegschaft am Band nennt das Verdichtung.,Twice as many parts per minute. The staff at the belt call it densification.
+FAB_SPLITTER_OVERFLOW_NAME,Überlaufweiche,Overflow Splitter
+FAB_SPLITTER_OVERFLOW_DESC,"Was geradeaus nicht passt, wird seitlich untergebracht. Ein Konzept aus der Buchhaltung.",Whatever will not fit straight ahead is accommodated on the side. A concept borrowed from accounting.
+FAB_DIESEL_1_NAME,Diesel-Liefervertrag I,Diesel Supply Contract I
+FAB_DIESEL_1_DESC,"Tanklager und Aggregate für sechs Maschinen. Der Strom kommt von dort, wo der Tankwagen steht.",Fuel depot and generators for six machines. Power comes from wherever the tanker happens to be parked.
+FAB_DIESEL_2_NAME,Diesel-Liefervertrag II,Diesel Supply Contract II
+FAB_DIESEL_2_DESC,"Mehr Aggregate, derselbe Tankwagen. Die Lieferfrequenz gilt als Betriebsgeheimnis.","More generators, the same tanker. Delivery frequency is classified as a trade secret."
+FAB_DIESEL_3_NAME,Diesel-Liefervertrag III,Diesel Supply Contract III
+FAB_DIESEL_3_DESC,"Dreißig Aggregate und ein Vertrag, den niemand mehr vollständig gelesen hat. Er gilt trotzdem als Pflichtlektüre.",Thirty generators and a contract nobody has read in full. It is nevertheless mandatory reading.
+FAB_BLUEPRINTS_NAME,Blaupausen,Blueprints
+FAB_BLUEPRINTS_DESC,Gelungene Anordnungen werden gespeichert und beliebig oft eingesetzt. Mängel werden mitkopiert.,Successful layouts are saved and reused at will. Defects are copied along for consistency.
+FAB_BOARD_NAME,Spanplatte,Particle Board
+FAB_BOARD_DESC,"Plattenpresse und Regal-Bausatz. Aus Resten wird Ware, aus Ware wird Umsatz.","Board press and flat-pack shelving. Offcuts become goods, goods become revenue."
+FAB_SHIFT_150_NAME,Schichtmodell: erweitert,Shift Model: Extended
+FAB_SHIFT_150_DESC,Maschinen laufen im erweiterten Betrieb. Die Pausen werden anders organisiert.,Machines run in extended operation. Breaks are being organized differently.
+FAB_STORAGE_L_NAME,Lagerhalle,Warehouse
+FAB_STORAGE_L_DESC,"Viel Platz für Ware, die später verkauft wird. Oder früher. Oder nie.",Plenty of room for goods that will be sold later. Or earlier. Or never.
+FAB_CHARCOAL_NAME,Köhlerei,Charcoal Kilns
+FAB_CHARCOAL_DESC,"Aus Reststücken wird Brennstoff, aus Brennstoff ein Kraftwerk. Der Rauch gilt als Standortmerkmal.","Offcuts become fuel, fuel becomes a power plant. The smoke counts as a site feature."
+FAB_CHIPPER_NAME,Hacker,Wood Chipper
+FAB_CHIPPER_DESC,"Alles, was kein Brett wird, wird Hackgut. Nichts geht verloren, es wird nur kleiner.","Whatever does not become a plank becomes chips. Nothing is lost, it just gets smaller."
+FAB_POWER_NODE_NAME,Verteilerkasten,Distribution Box
+FAB_POWER_NODE_DESC,"Erweitert die Reichweite eines Stromnetzes. Leitungen gelten als überholt, die Kästen nicht.","Extends the reach of a power grid. Cables are considered outdated, boxes are not."
+FAB_SORTER_NAME,Sortierweiche,Sorting Splitter
+FAB_SORTER_DESC,"Jedes Teil nimmt den Weg, der ihm per Filter zusteht. Wer keinen passenden Filter hat, wartet.",Each part takes the route its filter entitles it to. Parts without a matching filter wait.
+FAB_BELT_MK3_NAME,Förderband III,Conveyor III
+FAB_BELT_MK3_DESC,"Vier Mal so schnell wie zu Beginn. Der Takt gilt als Kennzahl, nicht als Zumutung.","Four times as fast as at the start. The tempo counts as a metric, not an imposition."
+FAB_BRIQUETTES_NAME,Presskohle,Pressed Fuel
+FAB_BRIQUETTES_DESC,"Brikettpresse für Späne und Kohle. Der Brennwert steigt, der Staub bleibt.","Briquette press for chips and coal. The calorific value rises, the dust stays."
+FAB_HARBOR_NAME,Hafenanschluss,Harbor Connection
+FAB_HARBOR_DESC,"Der Absatzmarkt liegt jetzt am Wasser. Wohin die Schiffe fahren, regelt der Vertrieb.",The sales market now sits on the waterfront. Where the ships go is a matter for Sales.
+FAB_FLOORS_NAME,Etagenbau,Multi-Level Construction
+FAB_FLOORS_DESC,"Das Werk wächst in die Höhe, denn die Fläche wächst nicht schnell genug nach. Bis zu vier Ebenen.","The plant grows upward, because the surface area does not regrow fast enough. Up to four levels."
+FAB_SHIFT_200_NAME,Schichtmodell: dynamisch,Shift Model: Dynamic
+FAB_SHIFT_200_DESC,"Der Betrieb läuft in Doppelschicht. Wer das Wort Erholung sucht, findet es im Archiv.",Operations run in double shifts. Anyone looking for the word recovery will find it in the archive.
+FAB_PYROLYSIS_NAME,Holzverflüssigung,Wood Liquefaction
+FAB_PYROLYSIS_DESC,"Aus Holz wird Öl, aus Öl wird Strom. Die Bilanz bleibt grün, solange niemand die Farbe prüft.","Wood becomes oil, oil becomes power. The balance sheet stays green as long as nobody checks the shade."
+FAB_FAKE_SOLAR_NAME,Nachhaltigkeitsoffensive,Sustainability Initiative
+FAB_FAKE_SOLAR_DESC,"Ein Banner aufs Dach, ein Preis in die Bilanz. Funktioniert auch ohne Sonne.","A banner on the roof, an award on the balance sheet. Works without sunlight."
+FAB_RAIL_NAME,Werksbahn,Plant Railway
+FAB_RAIL_DESC,"Gleise, Bahnhof, Lok und Wagen. Der Fahrplan richtet sich nach dem Quartalsbericht.","Tracks, station, locomotive and cars. The timetable follows the quarterly report."
+FAB_PYROGAS_NAME,Pyrolysegas-Verstromung,Pyrolysis Gas Power
+FAB_PYROGAS_DESC,"Das Gas, das früher abgefackelt wurde, wird jetzt verwertet. Abfackeln bleibt als Option erhalten.",The gas that used to be flared is now put to use. Flaring remains available as an option.
+FAB_BELT_MK4_NAME,Förderband IV,Conveyor IV
+FAB_BELT_MK4_DESC,"Das schnellste Band des Hauses. Was darauf liegt, hat keine Zeit für Rückfragen.",The fastest belt in the house. Whatever is on it has no time for follow-up questions.
+FAB_SHIFT_250_NAME,Schichtmodell: 24/7,Shift Model: 24/7
+FAB_SHIFT_250_DESC,Das Werk kennt keinen Feierabend mehr. Das Wort wird aus dem Handbuch gestrichen.,The plant no longer knows closing time. The term is being removed from the handbook.
+FAB_MEGABLOCK_NAME,Großblock,Mega Block
+FAB_MEGABLOCK_DESC,"Ein Kraftwerk für Anlagen, die man vom Mond aus sehen soll. Die Genehmigung liegt im Entwurf vor.",A power plant for facilities meant to be visible from the moon. The permit is available in draft form.
+SHOP_FX_FACTORY_UNLOCK,Neue Bauteile im Bau-Modus%s,New parts in build mode%s
+TICKER_FACTORY_WRITEOFF,Bestandsbereinigung: Teile abgeschrieben. Steuerlich wirksam.,Inventory adjustment: items written off. Tax-effective.

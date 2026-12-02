@@ -40,6 +40,11 @@ var van_station: PackedInt32Array = []
 var paid: float = 0.0
 var money_mult: float = 1.0
 var revision: int = 0
+## Blaupausen-Buch des Konzerns (Block `bp`, nur wenn belegt).
+var book: FactoryBlueprint.Book = FactoryBlueprint.Book.new()
+## Laufzeit: Aufzeichnungen der letzten Bau-Befehle je Spieler für `factory_undo` (nicht im
+## Spielstand; [constant FactoryBuildCmds.UNDO_DEPTH] Einträge, älteste zuerst).
+var undo_log: Dictionary[String, Array] = {}
 ## Laufzeit: beim Laden verworfene Teile samt Erstattung ([method from_block]).
 var dropped_refund: float = 0.0
 var dropped_count: int = 0
@@ -95,7 +100,13 @@ static func money_per_unit(defs: Defs, price_mult: float) -> float:
 
 ## true, wenn nichts gebaut ist und nichts zu merken wäre (steht nicht im Spielstand).
 func is_empty() -> bool:
-	return map.count() == 0 and spent == 0.0 and free.is_empty() and route_market.is_empty()
+	return (
+		map.count() == 0
+		and spent == 0.0
+		and free.is_empty()
+		and route_market.is_empty()
+		and book.count() == 0
+	)
 
 
 # --- IntakeSink --------------------------------------------------------------------------------
@@ -172,28 +183,33 @@ func next_price(type: String) -> float:
 	return INF if pd == null else unit_price(pd, map.count_type(type))
 
 
-## Erstattung beim Abriss eines Stücks vom Typ [param type]: zuletzt gezahlter Stückpreis, nie mehr
-## als insgesamt ausgegeben, Geschenke ohne Erstattung.
-func refund_price(type: String) -> float:
-	var pd: DefsFactory3.PartDef = fd.part(type)
-	var n: int = map.count_type(type)
-	if pd == null or n <= free.get(type, 0):
-		return 0.0
-	return minf(unit_price(pd, n - 1), maxf(spent, 0.0))
-
-
-## Buchführung beim Abriss eines Stücks vom Typ [param type] (vor [method FactoryMap.remove]
-## aufrufen); gibt die Erstattung zurück.
-func settle_removal(type: String) -> float:
-	var back: float = refund_price(type)
-	var gifted: int = free.get(type, 0)
-	if gifted > 0 and map.count_type(type) <= gifted:
-		if gifted > 1:
-			free[type] = gifted - 1
-		else:
-			free.erase(type)
-	spent = maxf(spent - back, 0.0)
-	return back
+## Buchführung für bereits abgerissene Teile [param rows] (Zeilen von [method
+## FactoryMap.Part.to_array], in der Reihenfolge des Abrisses; die Karte ist schon geändert):
+## Erstattung = zuletzt gezahlter Stückpreis, nie mehr als insgesamt ausgegeben, Geschenke ohne
+## Erstattung (als wäre jedes Stück noch gestanden). Gibt die Gesamterstattung zurück.
+func settle_rows(rows: Array[Array]) -> float:
+	var left: Dictionary[String, int] = {}
+	for row: Array in rows:
+		var t: String = row[1]
+		left[t] = left.get(t, 0) + 1
+	var total: float = 0.0
+	for row: Array in rows:
+		var t: String = row[1]
+		var n: int = map.count_type(t) + left[t]
+		var pd: DefsFactory3.PartDef = fd.part(t)
+		var back: float = 0.0
+		var gifted: int = free.get(t, 0)
+		if pd != null and n > gifted:
+			back = minf(unit_price(pd, n - 1), maxf(spent, 0.0))
+		if gifted > 0 and n <= gifted:
+			if gifted > 1:
+				free[t] = gifted - 1
+			else:
+				free.erase(t)
+		spent = maxf(spent - back, 0.0)
+		total += back
+		left[t] -= 1
+	return total
 
 
 # --- Lkw ---------------------------------------------------------------------------------------
@@ -309,6 +325,8 @@ func to_block() -> Dictionary:
 		)
 	d["vans"] = rows
 	d["sim"] = sim.to_dict()
+	if book.count() > 0:
+		d["bp"] = book.to_array()
 	return d
 
 
@@ -337,6 +355,8 @@ static func from_block(p_fd: DefsFactory3.Factory3Def, v: Variant) -> FactoryWor
 				w.free[k as String] = n
 	FactorySimIO.load_dict(w.sim, d.get("sim", {}))
 	w._load_routes(d)
+	if d.has("bp"):
+		w.book = FactoryBlueprint.Book.from_array(d["bp"])
 	return w
 
 

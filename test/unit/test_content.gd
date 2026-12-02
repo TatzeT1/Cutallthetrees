@@ -58,7 +58,7 @@ func test_upgrade_ids_follow_producer() -> void:
 	# Knoten der Pfade (z. B. plantation_cycle im Forst, `req` = Vorgänger) gehören nicht dazu.
 	var producer_id: RegEx = RegEx.create_from_string("^p\\d+_")
 	for u: Defs.UpgradeDef in defs.upgrades:
-		if producer_id.search(u.id) != null:
+		if producer_id.search(u.id) != null and u.path != DefsProgress.PATH_FACTORY:
 			assert_true(
 				u.id.begins_with(u.req_producer + "_"), "%s hängt an %s" % [u.id, u.req_producer]
 			)

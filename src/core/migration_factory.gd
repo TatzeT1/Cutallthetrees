@@ -25,6 +25,9 @@ const OLD_INTAKE: String = "intake"
 static func sanitize(defs: Defs, state: GameState) -> void:
 	if not Factory.f3(defs):
 		return
+	if state.progress.fab_grant:
+		FactoryUnlocks.grant_legacy(defs, state)
+		state.progress.fab_grant = false
 	if state.works == null:
 		var raw: Variant = state.maps_raw.get(FactoryWorks.MAP_KEY, {})
 		if typeof(raw) == TYPE_DICTIONARY and (raw as Dictionary).has("factory"):

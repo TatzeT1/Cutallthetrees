@@ -96,3 +96,26 @@ func test_edge_clear_shift_on_a_real_tree_column_grid() -> void:
 		gut.p("Versatz %.0f: %d -> %d (%.1f px)" % [offset, before, after, s])
 		assert_lte(after, before, "Versatz %.0f" % offset)
 		assert_lte(after, 1, "höchstens ein Abzweig bleibt angeschnitten")
+
+
+## Pfad Fabrik (M5.9 Teil 3): 34 Knoten, Abzweige in eigenen Zeilen, Nachbarspuren weichen aus.
+func test_factory_lane_branch_rows() -> void:
+	var l: SkillTreeLayout = SkillTreeLayout.compute(tree)
+	var lane: float = l.lane_y[SkillTree.PATH_FACTORY]
+	var top: float = lane
+	var bottom: float = lane
+	for n: SkillTree.SkillNode in tree.path_nodes(SkillTree.PATH_FACTORY):
+		var y: float = l.positions[n.id].y
+		top = minf(top, y)
+		bottom = maxf(bottom, y)
+		if not n.main:
+			assert_gte(
+				absf(y - lane), SkillTreeLayout.ROW_STEP - 0.01, "%s in eigener Zeile" % n.id
+			)
+			assert_gt(
+				l.positions[n.id].x, l.positions[n.parent_id].x, "%s rechts vom Vorgänger" % n.id
+			)
+	assert_gt(l.lane_y[SkillTree.PATH_CHARACTER] - bottom, SkillTreeLayout.SMALL_RADIUS * 2.0)
+	assert_gt(top - l.lane_y[SkillTree.PATH_FORESTRY], SkillTreeLayout.SMALL_RADIUS * 2.0)
+	for aspect: float in [16.0 / 9.0, 0.6]:
+		assert_gt(SkillTreeLayout.compute(tree, aspect).min_gap(), SkillTreeLayout.MIN_GAP)

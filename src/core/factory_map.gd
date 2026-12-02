@@ -151,14 +151,18 @@ class Part:
 ## Was der Aufrufer über das Gelände weiß (Core bleibt ohne Welt-Abhängigkeit, testbar mit
 ## Lambdas): [member is_clear] (cx, cz) -> bool = Bauland; [member height] (cx, cz) -> int =
 ## Geländehöhe am Feldmittelpunkt in cm; [member unlocked] (type, mk) -> bool;
-## [member affordable] (type) -> bool für den nächsten Stückpreis. Ungültige Callables gelten
-## als "ja" bzw. "eben".
+## [member affordable] (type) -> bool für den nächsten Stückpreis; [member recipe_open] (recipe)
+## -> bool für das Rezept einer Maschine; [member max_lvl] höchste freie Ebene. Ungültige Callables
+## gelten als "ja" bzw. "eben".
 class LandCtx:
 	extends RefCounted
 	var is_clear: Callable = Callable()
 	var height: Callable = Callable()
 	var unlocked: Callable = Callable()
 	var affordable: Callable = Callable()
+	var recipe_open: Callable = Callable()
+	## Höchste freie Ebene (Etagenbau); Standard: alle.
+	var max_lvl: int = 99
 
 	## Alles Bauland, flach auf [param h_cm], alles freigeschaltet und bezahlbar.
 	static func flat(h_cm: int = 0) -> LandCtx:
@@ -183,6 +187,12 @@ class LandCtx:
 		if not unlocked.is_valid():
 			return true
 		var r: bool = unlocked.call(type, mk)
+		return r
+
+	func is_recipe_open(recipe: String) -> bool:
+		if not recipe_open.is_valid():
+			return true
+		var r: bool = recipe_open.call(recipe)
 		return r
 
 	func can_afford(type: String) -> bool:

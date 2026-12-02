@@ -5850,6 +5850,11 @@
 	"tool_level": 10,
 	"total_earned": 409764759447816.3,
 	"upgrades": [
+		"belt_mk2",
+		"belt_mk3",
+		"belt_mk4",
+		"board",
+		"briquettes",
 		"c1_certified",
 		"c1_subcontractor",
 		"c2_automation",
@@ -5859,10 +5864,17 @@
 		"c4_selfbuild",
 		"cert_plantation_1",
 		"cert_plantation_2",
+		"charcoal",
+		"chipper",
+		"diesel_1",
 		"dispatch_1",
 		"dispatch_2",
+		"fake_solar",
+		"foundations",
+		"harbor",
 		"hire_gardener",
 		"log_pickup",
+		"megablock",
 		"p1_m1",
 		"p1_m2",
 		"p1_m3",
@@ -5895,6 +5907,10 @@
 		"p8_m1",
 		"p8_m2",
 		"p9_m1",
+		"power_node",
+		"pyrogas",
+		"pyrolysis",
+		"rail",
 		"skill_breath_1",
 		"skill_breath_2",
 		"skill_breath_3",
@@ -5916,7 +5932,11 @@
 		"skill_trainer_1",
 		"skill_vehicle_1",
 		"skill_vehicle_2",
-		"skill_vehicle_3"
+		"skill_vehicle_3",
+		"sorter",
+		"splitter_overflow",
+		"storage_l",
+		"trucks"
 	],
 	"vehicles": [
 		[
@@ -5992,7 +6012,7 @@
 			"p-host"
 		]
 	],
-	"version": 7,
+	"version": 8,
 	"world": {
 		"expansions": 0,
 		"seed": 20261128

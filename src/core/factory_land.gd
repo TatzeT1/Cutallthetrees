@@ -27,7 +27,9 @@ static func ctx(s: GameSession, works: FactoryWorks) -> FactoryMap.LandCtx:
 	c.height = func(cx: int, cz: int) -> int:
 		var w: Vector2 = FactoryWorks.cell_world(cx, cz)
 		return roundi(terrain.height(w.x, w.y) * 100.0)
-	c.unlocked = func(type: String, mk: int) -> bool: return unlocked(s.defs, s.state, type, mk)
+	c.unlocked = FactoryUnlocks.check(s.defs, s.state)
+	c.recipe_open = FactoryUnlocks.recipe_check(s.defs, s.state)
+	c.max_lvl = FactoryUnlocks.max_level(s.defs, s.state)
 	c.affordable = func(type: String) -> bool: return works.next_price(type) <= s.state.capital
 	return c
 
@@ -70,28 +72,21 @@ static func _plantation_at(s: GameSession, w: Vector2) -> bool:
 	return false
 
 
-## true, wenn der Knoten des Teils [param type] (Band-Stufe [param mk]) freigeschaltet ist.
+## true, wenn das Teil [param type] (Band-Stufe [param mk]) im Pfad „Fabrik“ frei ist.
 static func unlocked(defs: Defs, state: GameState, type: String, mk: int) -> bool:
-	var fd: DefsFactory3.Factory3Def = defs.factory3
-	var pd: DefsFactory3.PartDef = fd.part(type)
-	if pd == null or state.refinement_level < fd.stage_of(pd.unlock):
-		return false
-	if pd.is_belt():
-		var b: DefsFactory3.BeltDef = fd.belt(mk)
-		return b != null and state.refinement_level >= fd.stage_of(b.unlock)
-	return true
+	var ok: bool = FactoryUnlocks.check(defs, state).call(type, mk)
+	return ok
 
 
-## true, wenn das Rezept [param recipe] freigeschaltet ist.
+## true, wenn das Rezept [param recipe] frei ist.
 static func recipe_unlocked(defs: Defs, state: GameState, recipe: String) -> bool:
-	var r: DefsFactory3.RecipeDef = defs.factory3.recipe(recipe)
-	return r != null and state.refinement_level >= defs.factory3.stage_of(r.unlock)
+	var ok: bool = FactoryUnlocks.recipe_check(defs, state).call(recipe)
+	return ok
 
 
-## true, wenn der Markt [param market] freigeschaltet ist.
+## true, wenn der Markt [param market] frei ist.
 static func market_unlocked(defs: Defs, state: GameState, market: String) -> bool:
-	var m: DefsFactory3.MarketDef = defs.factory3.market(market)
-	return m != null and state.refinement_level >= defs.factory3.stage_of(m.unlock)
+	return FactoryUnlocks.market_open(defs, state, market)
 
 
 ## Weg der Station an Feld (cx, cz) zum Markt [param market]: Händler in Luftlinie (die ersten

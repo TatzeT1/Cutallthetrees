@@ -142,7 +142,7 @@ func push_for_event(e: Dictionary) -> void:
 				push(EXHAUSTED_TICKER_KEY)
 		GameEvent.FACTORY:
 			var kind: String = GameEvent.text(e, "what")
-			if SessionFactory.ALERTS.has(kind):
+			if SessionFactory.ALERTS.has(kind) or kind == SessionFactory.WRITEOFF:
 				push(FACTORY_TICKER % kind.to_upper())
 
 

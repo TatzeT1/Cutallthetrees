@@ -19,6 +19,8 @@ extends RefCounted
 const MAX_TICKS: int = 600
 ## Spill/Flare melden sich nur in jedem n-ten Takt (30 s).
 const NOTICE_EVERY_TICKS: int = 300
+## Ereignis „Bestandsbereinigung“: Inhalt abgerissener Teile, der in kein Lager passte.
+const WRITEOFF: String = "writeoff"
 ## Alarm-Arten der Item-Simulation, die als Ereignis weitergehen.
 const ALERTS: PackedStringArray = ["jam", "no_power", "spill", "flare"]
 
@@ -38,6 +40,9 @@ static func command(
 		if r.ok:
 			var rev: int = s.state.works.revision if s.state.works != null else 0
 			out.append([GameEvent.FACTORY, {"player": p.id, "what": type, "revision": rev}])
+			var lost: int = r.data.get("written_off", 0) as int
+			if lost > 0:
+				out.append([GameEvent.FACTORY, {"what": WRITEOFF, "qty": lost}])
 		return out
 	var old: String = FactoryCommands.run(s.defs, s.state, type, cmd, r.data)
 	r.ok = old == FactoryLayout.OK

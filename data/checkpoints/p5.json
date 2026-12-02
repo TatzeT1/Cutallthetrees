@@ -3844,9 +3844,16 @@
 	"tool_level": 10,
 	"total_earned": 15963680.29591288,
 	"upgrades": [
+		"belt_mk2",
+		"belt_mk3",
+		"board",
 		"c1_certified",
 		"c1_subcontractor",
+		"charcoal",
+		"chipper",
+		"diesel_1",
 		"dispatch_1",
+		"foundations",
 		"hire_gardener",
 		"log_pickup",
 		"p1_m1",
@@ -3854,6 +3861,7 @@
 		"p2_m1",
 		"p2_m2",
 		"p3_m1",
+		"power_node",
 		"skill_breath_1",
 		"skill_breath_2",
 		"skill_carry_1",
@@ -3865,7 +3873,11 @@
 		"skill_run_1",
 		"skill_run_2",
 		"skill_trainer_1",
-		"skill_vehicle_1"
+		"skill_vehicle_1",
+		"sorter",
+		"splitter_overflow",
+		"storage_l",
+		"trucks"
 	],
 	"vehicles": [
 		[
@@ -3905,7 +3917,7 @@
 			"p-host"
 		]
 	],
-	"version": 7,
+	"version": 8,
 	"world": {
 		"expansions": 0,
 		"seed": 20261128

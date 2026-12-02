@@ -275,7 +275,20 @@ static func migrations() -> Dictionary[int, Callable]:
 		4: _migrate_v4_to_v5,
 		5: _migrate_v5_to_v6,
 		6: Migration7.migrate_v6,
+		7: _migrate_v7_to_v8,
 	}
+
+
+## v7 -> v8 (M5.9 Pfad „Fabrik“, `docs/HOLZWIRTSCHAFT.md` 8): Die Freischaltung der Werksteile
+## hängt nicht mehr an der Veredelungsstufe, sondern an Knoten im Pfad „Fabrik“. Bestandsschutz:
+## Die Marke `progress.fab_grant` lässt [method MigrationFactory.sanitize] beim Laden mit
+## Spieldaten alle Knoten setzen, die die Veredelungsstufe des Stands bisher freigab.
+static func _migrate_v7_to_v8(d: Dictionary) -> Dictionary:
+	var pr: Variant = d.get("progress", {})
+	var out: Dictionary = (pr as Dictionary).duplicate() if typeof(pr) == TYPE_DICTIONARY else {}
+	out["fab_grant"] = true
+	d["progress"] = out
+	return d
 
 
 ## v5 -> v6 (M5.7 Holzwirtschaft, `docs/HOLZWIRTSCHAFT.md` 9.3): neue Blöcke Werk, Gelände-Deltas,
