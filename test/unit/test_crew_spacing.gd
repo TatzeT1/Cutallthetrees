@@ -29,7 +29,8 @@ func test_footprints_follow_heading_and_forwarder_sits_left_behind() -> void:
 	var turned: PackedVector3Array = CrewSpacing.footprint(K.HARVESTER, Vector2(10, 0), PI * 0.5)
 	# Blick nach −X: vorn liegt bei x < 10.
 	assert_lt(turned[0].x, 10.0 - 3.0)
-	assert_eq(CrewSpacing.footprint(K.DRONE, Vector2.ZERO, 0.0).size(), 0, "Drohnen fliegen")
+	assert_eq(CrewSpacing.footprint(K.CHAIN, Vector2.ZERO, 0.0).size(), 4, "Paar: zwei Bulldozer")
+	assert_gt(CrewSpacing.reach(K.CHAIN), 6.0, "Paar ist breit")
 	assert_eq(CrewSpacing.footprint(K.LABORER, Vector2(1, 2), 0.0).size(), 1)
 	assert_gt(CrewSpacing.reach(K.HARVESTER), 12.0, "Rückezug zählt zur Reichweite")
 
@@ -57,7 +58,7 @@ func test_stand_fits_only_when_whole_footprint_is_clear() -> void:
 func test_stand_point_skips_places_where_the_footprint_hits_others() -> void:
 	var cleared: Callable = func(p: Vector2) -> bool: return p.y > 0.5
 	var tree: Vector2 = Vector2.ZERO
-	var occ: PackedVector3Array = CrewSpacing.footprint(K.MECH, Vector2(-3.0, 9.0), 0.0)
+	var occ: PackedVector3Array = CrewSpacing.footprint(K.BULLDOZER, Vector2(-3.0, 9.0), 0.0)
 	var fits: Callable = func(c: Vector2) -> bool:
 		return CrewSpacing.fits(K.HARVESTER, c, tree, occ)
 	var s: Vector2 = CrewRoute.stand_point(tree, 5.5, Vector2(-20, 8), cleared, occ, 0.0, fits)
@@ -65,14 +66,14 @@ func test_stand_point_skips_places_where_the_footprint_hits_others() -> void:
 	var mine: PackedVector3Array = CrewSpacing.footprint(
 		K.HARVESTER, s, CrewSpacing.heading_to(s, tree)
 	)
-	assert_lt(CrewSpacing.overlap(mine, occ), 0.0, "kein Kreis berührt den Schreitroboter")
+	assert_lt(CrewSpacing.overlap(mine, occ), 0.0, "kein Kreis berührt den Bulldozer")
 
 
 func test_separate_pulls_a_clump_apart_and_keeps_fixed_units() -> void:
 	# Knäuel wie an der P9-Front: Maschinen und Figuren fast übereinander.
 	var list: Array[CrewSpacing.Body] = []
 	var kinds: Array[CrewPlan.Kind] = [
-		K.HARVESTER, K.BULLDOZER, K.MECH, K.BULLDOZER, K.HARVESTER, K.LABORER, K.SUIT, K.MECH
+		K.HARVESTER, K.BULLDOZER, K.CHAIN, K.BULLDOZER, K.HARVESTER, K.LABORER, K.BEAVER, K.CHAIN
 	]
 	for i: int in kinds.size():
 		var p: Vector2 = Vector2(float(i % 3) * 1.5, floorf(float(i) / 3.0) * 1.2)

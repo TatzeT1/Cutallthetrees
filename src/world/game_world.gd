@@ -76,8 +76,6 @@ const EXTRAS_CREW_COVERED: PackedStringArray = [
 	"timber_trucks",
 	"bulldozers",
 	"harvesters",
-	"drone_swarm",
-	"giant_mechs",
 ]
 ## Von Hand gefällte Bäume: so viele kippen sichtbar (die übrigen einer Kette verschwinden).
 const HAND_FALLS: int = 4
@@ -105,6 +103,8 @@ var extras: MachineExtrasView = null
 var fleet_view: FleetView = null
 var fleet: FleetControl = null
 var crews: CrewView = null
+## Finale: Bulldozer-Paare mit Ankerketten im Fächer ([ChainPullView]).
+var chain_pull: ChainPullView = null
 ## Handholz in der Welt (M5.7 Teil 2).
 var logs: HandLogView = null
 ## Das Werk in der Welt (M5.7 Teil 3).
@@ -195,6 +195,9 @@ func _ready() -> void:
 	add_child(crews)
 	crews.setup(origin, renderer.terrain, renderer.streamer, effects)
 	crews.wall_source = walls_near
+	chain_pull = ChainPullView.new()
+	add_child(chain_pull)
+	chain_pull.setup(origin, renderer.terrain, renderer.pattern, effects)
 	factory = FactoryView.new()
 	add_child(factory)
 	factory.build(GameManager.defs, origin, renderer.terrain)
@@ -259,8 +262,6 @@ func _sync_now(jump: bool) -> void:
 	_wave_prev = f_pattern if jumped else _wave_now
 	_wave_now = f_pattern
 	_wave_since = 0.0
-	var finale_on: bool = session.finale().active
-	renderer.streamer.wave_style = FallWave.Style.DUST if finale_on else FallWave.Style.TILT
 	var stage: int = ForestMapping.stage_for(session.state.felled, _thresholds)
 	shells.set_clear_radius(renderer.clear_radius)
 	_update_extras(session.state, stage)
@@ -757,6 +758,11 @@ func _on_fall_impact(pos: Vector3, strength: float) -> void:
 func _process(delta: float) -> void:
 	_maybe_rebase()
 	_apply_view()
+	chain_pull.update(
+		GameManager.is_running() and GameManager.session.finale().active,
+		renderer.front_radius,
+		delta
+	)
 	_clock += delta
 	_wave_since += delta
 	renderer.update_wave(
@@ -948,6 +954,7 @@ func _apply_view() -> void:
 	extras.follow(eye)
 	if crews != null:
 		crews.follow(eye, origin.world_x(rig.motion.pos), origin.world_z(rig.motion.pos))
+		chain_pull.follow(eye, origin.world_x(rig.motion.pos), origin.world_z(rig.motion.pos))
 	var sun: DirectionalLight3D = look.sun
 	var shadows: bool = v.shadows and quality.shadows()
 	if sun != null and sun.shadow_enabled != shadows:

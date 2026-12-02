@@ -113,8 +113,8 @@ func test_nav_keeps_vehicles_out_of_forest_water_and_walls() -> void:
 	nav.felled = 0.0
 	assert_false(nav.passable(forest, machine), "ohne Rodung Wald")
 	assert_gt(nav.cache_size(), 0, "Rang und Boden zwischengespeichert")
-	var drone: CrewNav.Profile = CrewNav.profile_for(CrewPlan.Kind.DRONE)
-	assert_true(nav.passable(forest, drone), "Drohnen fliegen")
+	var pair: CrewNav.Profile = CrewNav.profile_for(CrewPlan.Kind.CHAIN)
+	assert_false(nav.passable(forest, pair), "Kettenpaare fahren nicht durch Wald")
 	# Wasser: ein Punkt im Fluss bzw. See ist für Fahrzeuge gesperrt.
 	var wet: Vector2 = Vector2.INF
 	for i: int in 4000:

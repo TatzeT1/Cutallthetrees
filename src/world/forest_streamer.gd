@@ -70,8 +70,7 @@ var lod_enabled: bool = true
 var fall_window: float = 0.0
 var fall_rate: float = 0.0
 var count_eff: float = 0.0
-## Darstellung der Welle (FallWave.Style) und Brandrodungs-Stellen (Welt-x/z, [ForestWave]).
-var wave_style: int = FallWave.Style.TILT
+## Brandrodungs-Stellen (Welt-x/z, [ForestWave]): dort verkohlen die Bäume beim Fallen.
 var char_sites: Array[Vector2] = []
 ## Von Crews bearbeitete Bäume (Zellen-Schlüssel): fehlen in den Baum-Listen.
 var reserved: Dictionary[int, bool] = {}

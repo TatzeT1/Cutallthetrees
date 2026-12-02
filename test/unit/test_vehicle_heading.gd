@@ -18,7 +18,6 @@ const MOVING_ROLES: PackedStringArray = [
 	"vehicle_cargo_jet",
 	"vehicle_space_glider",
 	"vehicle_orbital_ferry",
-	"crew_drone",
 ]
 
 

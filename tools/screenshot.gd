@@ -704,15 +704,10 @@ func _setup_crew(inst: Node) -> void:
 		)
 	)
 	if not _watch.is_empty():
-		var kinds: Dictionary[String, CrewPlan.Kind] = {
-			"laborer": CrewPlan.Kind.LABORER,
-			"sawyer": CrewPlan.Kind.SAWYER,
-			"harvester": CrewPlan.Kind.HARVESTER,
-			"bulldozer": CrewPlan.Kind.BULLDOZER,
-			"drone": CrewPlan.Kind.DRONE,
-			"mech": CrewPlan.Kind.MECH,
-		}
-		var kind: CrewPlan.Kind = kinds.get(_watch[0], CrewPlan.Kind.LABORER)
+		var key: String = _watch[0].to_upper()
+		var kind: CrewPlan.Kind = (
+			CrewPlan.Kind[key] if CrewPlan.Kind.has(key) else CrewPlan.Kind.LABORER
+		)
 		var wp: Array[Vector3] = world.crews.watch_point(kind)
 		if _watch[0] == "site" and not world.crews.sites.is_empty():
 			# Überblick über die erste Einsatzstelle: Blick von der Rodung zur Front.

@@ -306,16 +306,6 @@
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     {
-     "title": "Animated Mech Pack",
-     "author": "Quaternius",
-     "license": "CC0 1.0",
-     "url": "https://quaternius.com",
-     "files": [
-      "assets/vendor/quaternius_mechs/*"
-     ],
-     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    {
      "title": "Farm Buildings",
      "author": "Quaternius",
      "license": "CC0 1.0",
@@ -506,28 +496,6 @@
      ],
      "license_url": "https://creativecommons.org/licenses/by/3.0/",
      "attribution": "\"Airplane\" by Poly by Google, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/8ciDd9k8wha)"
-    },
-    {
-     "title": "Drone",
-     "author": "NateGazzard",
-     "license": "CC BY 3.0",
-     "url": "https://poly.pizza/m/DNbUoMtG3H",
-     "files": [
-      "assets/vendor/polypizza/drone_NateGazzard_CC-BY*"
-     ],
-     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-     "attribution": "\"Drone\" by NateGazzard, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/DNbUoMtG3H)"
-    },
-    {
-     "title": "Little Drone",
-     "author": "Nick Olson",
-     "license": "CC BY 3.0",
-     "url": "https://poly.pizza/m/dJ9mjQQqDQJ",
-     "files": [
-      "assets/vendor/polypizza/drone_little_NickOlson_CC-BY*"
-     ],
-     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-     "attribution": "\"Little Drone\" by Nick Olson, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza (https://poly.pizza/m/dJ9mjQQqDQJ)"
     },
     {
      "title": "Dump truck",

@@ -89,7 +89,7 @@ static func before_step(v: CrewView, dt: float) -> void:
 			m.wait = 0.0
 			continue
 		var dir: Vector2 = _travel_dir(m.task)
-		if m.task.params.drives or m.unit.kind == CrewPlan.Kind.MECH:
+		if m.task.params.drives:
 			var rest: float = _rest_length(m.task)
 			m.task.yield_scale = CrewSpacing.yield_scale(list[i], dir, list, rest)
 			m.wait = m.wait + dt if m.task.yield_scale <= 0.01 else 0.0
