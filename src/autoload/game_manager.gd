@@ -36,9 +36,9 @@ signal landmark_reached(landmark: Defs.LandmarkDef)
 signal quarterly_report(report: QuarterlyReport)
 ## Ein Widerstand hat begonnen bzw. ist vorbei (bezahlt oder abgelaufen); "" = keine Änderung.
 signal resistance_changed(started: String, ended: String)
-## Das Nanobot-Finale hat begonnen (erster Nanobot, genau einmal je Partie).
+## Das Kettenzug-Finale hat begonnen (erste Kettenrodung, genau einmal je Partie).
 signal finale_started
-## Die Wärmelast hat die Notabschaltung ausgelöst.
+## Die Wärmelast hat die Kettenriss ausgelöst.
 signal finale_shutdown
 ## Ein Klick hat die Replikation angeheizt (Wärmelast geändert).
 signal finale_heated
@@ -383,7 +383,7 @@ func dispatch_events(events: Array[Dictionary]) -> bool:
 				finale_heated.emit()
 			GameEvent.FINALE_SHUTDOWN:
 				if session != null:
-					log_telemetry(TelemetryLog.EV_SHUTDOWN, "", float(session.state.nano_shutdowns))
+					log_telemetry(TelemetryLog.EV_SHUTDOWN, "", float(session.state.pull_snaps))
 				finale_shutdown.emit()
 			GameEvent.FINISHED:
 				finished = true

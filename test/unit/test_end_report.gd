@@ -28,7 +28,7 @@ func test_build_from_state() -> void:
 	s.resistances_faced = 7
 	s.resistances_paid = 6
 	s.finale_start_s = 7500.0
-	s.nano_shutdowns = 2
+	s.pull_snaps = 2
 	s.landmark_times["football"] = 110.0
 	s.landmark_times["amazon"] = 7800.0
 	var r: EndReport = EndReport.build(defs, s)
@@ -48,7 +48,7 @@ func test_build_from_state() -> void:
 	assert_eq(r.resistances_faced, 7)
 	assert_eq(r.resistances_paid, 6)
 	assert_eq(r.finale_s, 300.0)
-	assert_eq(r.nano_shutdowns, 2)
+	assert_eq(r.pull_snaps, 2)
 
 
 func test_without_finale() -> void:

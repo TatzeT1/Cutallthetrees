@@ -165,8 +165,7 @@
       "desc_key": "PROD_P5_DESC",
       "base_cost": 4100000.0,
       "cost_growth": 1.15,
-      "base_rate": 13.92,
-      "price_factor": 0.35
+      "base_rate": 13.92
     },
     {
       "id": "p6",
@@ -190,11 +189,7 @@
       "desc_key": "PROD_P8_DESC",
       "base_cost": 49000000000.0,
       "cost_growth": 1.15,
-      "base_rate": 1520.0,
-      "spawns": {
-        "producer": "p7",
-        "rate": 0.001
-      }
+      "base_rate": 1520.0
     },
     {
       "id": "p9",
@@ -202,7 +197,8 @@
       "desc_key": "PROD_P9_DESC",
       "base_cost": 1560000000000.0,
       "cost_growth": 1.15,
-      "base_rate": 41120.0
+      "base_rate": 117486.0,
+      "price_factor": 0.35
     },
     {
       "id": "p10",
@@ -210,13 +206,9 @@
       "desc_key": "PROD_P10_DESC",
       "base_cost": 84500000000000.0,
       "cost_growth": 1.15,
-      "base_rate": 4800.0,
-      "replication": {
-        "doubling_s": 30.0,
-        "max_units": 1000000000000.0
-      },
+      "base_rate": 1200000.0,
       "live_only": true,
-      "price_factor": 0.02
+      "price_factor": 0.05
     }
   ],
   "milestones": [
@@ -559,22 +551,6 @@
       "path": "efficiency"
     },
     {
-      "id": "p5_charcoal",
-      "name_key": "UPG_P5_CHARCOAL_NAME",
-      "desc_key": "UPG_P5_CHARCOAL_DESC",
-      "cost": 1300000000.0,
-      "req_producer": "p5",
-      "req_count": 15,
-      "effects": [
-        {
-          "type": "producer_price_mult",
-          "target": "p5",
-          "value": 1.6
-        }
-      ],
-      "path": "efficiency"
-    },
-    {
       "id": "p6_m1",
       "name_key": "UPG_P6_M1_NAME",
       "desc_key": "UPG_P6_M1_DESC",
@@ -797,22 +773,6 @@
       "path": "efficiency"
     },
     {
-      "id": "p8_factory",
-      "name_key": "UPG_P8_FACTORY_NAME",
-      "desc_key": "UPG_P8_FACTORY_DESC",
-      "cost": 10600000000000.0,
-      "req_producer": "p8",
-      "req_count": 10,
-      "effects": [
-        {
-          "type": "spawn_mult",
-          "target": "p8",
-          "value": 2.0
-        }
-      ],
-      "path": "efficiency"
-    },
-    {
       "id": "p9_m1",
       "name_key": "UPG_P9_M1_NAME",
       "desc_key": "UPG_P9_M1_DESC",
@@ -848,9 +808,9 @@
       "id": "p9_m3",
       "name_key": "UPG_P9_M3_NAME",
       "desc_key": "UPG_P9_M3_DESC",
-      "cost": 900000000000000.0,
+      "cost": 400000000000000.0,
       "req_producer": "p9",
-      "req_count": 12,
+      "req_count": 10,
       "effects": [
         {
           "type": "producer_mult",
@@ -864,9 +824,41 @@
       "id": "p9_m4",
       "name_key": "UPG_P9_M4_NAME",
       "desc_key": "UPG_P9_M4_DESC",
-      "cost": 400000000000000.0,
+      "cost": 900000000000000.0,
       "req_producer": "p9",
-      "req_count": 10,
+      "req_count": 12,
+      "effects": [
+        {
+          "type": "producer_mult",
+          "target": "p9",
+          "value": 2.0
+        }
+      ],
+      "path": "efficiency"
+    },
+    {
+      "id": "p9_charcoal",
+      "name_key": "UPG_P9_CHARCOAL_NAME",
+      "desc_key": "UPG_P9_CHARCOAL_DESC",
+      "cost": 490000000000000.0,
+      "req_producer": "p9",
+      "req_count": 15,
+      "effects": [
+        {
+          "type": "producer_price_mult",
+          "target": "p9",
+          "value": 1.6
+        }
+      ],
+      "path": "efficiency"
+    },
+    {
+      "id": "p9_permit",
+      "name_key": "UPG_P9_PERMIT_NAME",
+      "desc_key": "UPG_P9_PERMIT_DESC",
+      "cost": 600000000000000.0,
+      "req_producer": "p9",
+      "req_count": 15,
       "effects": [
         {
           "type": "event_cost_mult",
@@ -1036,9 +1028,8 @@
       "path": "workforce",
       "effects": [
         {
-          "type": "spawn_mult",
-          "target": "p8",
-          "value": 2.0
+          "type": "global_rate_mult",
+          "value": 1.3
         }
       ]
     },
@@ -1855,7 +1846,7 @@
     }
   },
   "finale": {
-    "_doc": "Aktives Nanobot-Finale (Plan 2.6): Solange ein Live-only-Produzent mit Replikation (P10) Einheiten hat, erhöht jeder Klick die Wärmelast um heat_per_click. Sie kühlt exponentiell ab (Anteil cooling_per_s je Sekunde). Je nach Band läuft die Replikation speed-mal so schnell. Erreicht die Wärmelast 1,0, folgt die Notabschaltung: shutdown_s Sekunden nur shutdown_speed (1 = Normalbetrieb, also nie langsamer als ganz ohne Klicks), Übertakten gesperrt, danach Wärmelast 0.",
+    "_doc": "Aktiver Kettenzug (Finale): Solange ein Live-only-Produzent (P10, Kettenrodung) Einheiten hat, erhöht jeder Klick die Zugspannung um heat_per_click. Sie kühlt exponentiell ab (Anteil cooling_per_s je Sekunde). Je nach Band läuft der Zug speed-mal so schnell. Erreicht die Zugspannung 1,0, folgt der Kettenriss: shutdown_s Sekunden nur shutdown_speed (1 = Normalbetrieb, also nie langsamer als ganz ohne Klicks), Anziehen gesperrt, danach Zugspannung 0.",
     "heat_per_click": 0.05,
     "cooling_per_s": 0.15,
     "shutdown_s": 30.0,
@@ -2142,7 +2133,7 @@
     ]
   },
   "ticker": {
-    "_doc": "News-Ticker (Plan 2.5): Meldungen gelten von tier_min bis tier_max (Stufe = höchster gekaufter Produzent, 0 = nur Werkzeug, 10 = Nanobots). recent_memory: so viele zuletzt gezeigte Meldungen werden nicht wiederholt. Wahrzeichen, Baumarten und Quartalsberichte schieben ihre Meldung vor.",
+    "_doc": "News-Ticker (Plan 2.5): Meldungen gelten von tier_min bis tier_max (Stufe = höchster gekaufter Produzent, 0 = nur Werkzeug, 10 = Kettenrodung). recent_memory: so viele zuletzt gezeigte Meldungen werden nicht wiederholt. Wahrzeichen, Baumarten und Quartalsberichte schieben ihre Meldung vor.",
     "recent_memory": 10,
     "messages": [
       {
@@ -2162,28 +2153,28 @@
       },
       {
         "key": "TICKER_EARLY_04",
-        "tier_min": 1,
-        "tier_max": 2
+        "tier_min": 5,
+        "tier_max": 6
       },
       {
         "key": "TICKER_EARLY_05",
-        "tier_min": 1,
-        "tier_max": 3
+        "tier_min": 5,
+        "tier_max": 7
       },
       {
         "key": "TICKER_EARLY_06",
         "tier_min": 0,
-        "tier_max": 3
+        "tier_max": 4
       },
       {
         "key": "TICKER_EARLY_07",
         "tier_min": 1,
-        "tier_max": 3
+        "tier_max": 5
       },
       {
         "key": "TICKER_EARLY_08",
         "tier_min": 0,
-        "tier_max": 2
+        "tier_max": 3
       },
       {
         "key": "TICKER_EARLY_09",
@@ -2191,84 +2182,124 @@
         "tier_max": 1
       },
       {
-        "key": "TICKER_MID_01",
+        "key": "TICKER_ANIMAL_01",
+        "tier_min": 1,
+        "tier_max": 2
+      },
+      {
+        "key": "TICKER_ANIMAL_02",
+        "tier_min": 1,
+        "tier_max": 3
+      },
+      {
+        "key": "TICKER_ANIMAL_03",
+        "tier_min": 2,
+        "tier_max": 3
+      },
+      {
+        "key": "TICKER_ANIMAL_04",
+        "tier_min": 2,
+        "tier_max": 4
+      },
+      {
+        "key": "TICKER_ANIMAL_05",
         "tier_min": 3,
         "tier_max": 4
       },
       {
-        "key": "TICKER_MID_02",
-        "tier_min": 2,
-        "tier_max": 5
-      },
-      {
-        "key": "TICKER_MID_03",
-        "tier_min": 2,
-        "tier_max": 5
-      },
-      {
-        "key": "TICKER_MID_04",
+        "key": "TICKER_ANIMAL_06",
         "tier_min": 3,
         "tier_max": 5
       },
       {
-        "key": "TICKER_MID_05",
+        "key": "TICKER_ANIMAL_07",
         "tier_min": 4,
         "tier_max": 5
       },
       {
-        "key": "TICKER_MID_06",
-        "tier_min": 3,
+        "key": "TICKER_ANIMAL_08",
+        "tier_min": 4,
         "tier_max": 6
+      },
+      {
+        "key": "TICKER_MID_01",
+        "tier_min": 7,
+        "tier_max": 8
+      },
+      {
+        "key": "TICKER_MID_02",
+        "tier_min": 4,
+        "tier_max": 8
+      },
+      {
+        "key": "TICKER_MID_03",
+        "tier_min": 4,
+        "tier_max": 8
+      },
+      {
+        "key": "TICKER_MID_04",
+        "tier_min": 5,
+        "tier_max": 8
+      },
+      {
+        "key": "TICKER_MID_05",
+        "tier_min": 8,
+        "tier_max": 9
+      },
+      {
+        "key": "TICKER_MID_06",
+        "tier_min": 5,
+        "tier_max": 9
       },
       {
         "key": "TICKER_MID_07",
-        "tier_min": 3,
-        "tier_max": 6
+        "tier_min": 5,
+        "tier_max": 9
       },
       {
         "key": "TICKER_MID_08",
-        "tier_min": 2,
-        "tier_max": 4
+        "tier_min": 4,
+        "tier_max": 7
       },
       {
         "key": "TICKER_FIRE_01",
-        "tier_min": 5,
-        "tier_max": 6
+        "tier_min": 9,
+        "tier_max": 10
       },
       {
         "key": "TICKER_FIRE_02",
-        "tier_min": 5,
-        "tier_max": 8
+        "tier_min": 9,
+        "tier_max": 10
       },
       {
         "key": "TICKER_FIRE_03",
         "tier_min": 6,
-        "tier_max": 7
+        "tier_max": 9
       },
       {
         "key": "TICKER_FIRE_04",
         "tier_min": 6,
-        "tier_max": 8
+        "tier_max": 10
       },
       {
         "key": "TICKER_FIRE_05",
-        "tier_min": 5,
-        "tier_max": 7
+        "tier_min": 6,
+        "tier_max": 9
       },
       {
         "key": "TICKER_FIRE_06",
-        "tier_min": 4,
-        "tier_max": 7
+        "tier_min": 5,
+        "tier_max": 9
       },
       {
         "key": "TICKER_FIRE_07",
-        "tier_min": 5,
-        "tier_max": 7
+        "tier_min": 6,
+        "tier_max": 9
       },
       {
         "key": "TICKER_FIRE_08",
-        "tier_min": 5,
-        "tier_max": 6
+        "tier_min": 9,
+        "tier_max": 10
       },
       {
         "key": "TICKER_TECH_01",
@@ -2311,37 +2342,37 @@
         "tier_max": 10
       },
       {
-        "key": "TICKER_ORBIT_01",
+        "key": "TICKER_LATE_01",
         "tier_min": 9,
         "tier_max": 9
       },
       {
-        "key": "TICKER_ORBIT_02",
+        "key": "TICKER_LATE_02",
         "tier_min": 9,
         "tier_max": 10
       },
       {
-        "key": "TICKER_ORBIT_03",
+        "key": "TICKER_LATE_03",
         "tier_min": 8,
         "tier_max": 10
       },
       {
-        "key": "TICKER_ORBIT_04",
+        "key": "TICKER_LATE_04",
         "tier_min": 8,
         "tier_max": 10
       },
       {
-        "key": "TICKER_ORBIT_05",
+        "key": "TICKER_LATE_05",
         "tier_min": 8,
         "tier_max": 10
       },
       {
-        "key": "TICKER_ORBIT_06",
+        "key": "TICKER_LATE_06",
         "tier_min": 9,
         "tier_max": 10
       },
       {
-        "key": "TICKER_ORBIT_07",
+        "key": "TICKER_LATE_07",
         "tier_min": 8,
         "tier_max": 9
       },
@@ -2477,8 +2508,8 @@
       },
       {
         "key": "QR_NOTE_HEADCOUNT",
-        "tier_min": 0,
-        "tier_max": 4
+        "tier_min": 5,
+        "tier_max": 8
       },
       {
         "key": "QR_NOTE_SUPPLY",
@@ -2492,22 +2523,22 @@
       },
       {
         "key": "QR_NOTE_DIALOGUE",
-        "tier_min": 3,
-        "tier_max": 10
-      },
-      {
-        "key": "QR_NOTE_CO2",
-        "tier_min": 3,
-        "tier_max": 10
-      },
-      {
-        "key": "QR_NOTE_FIRE",
         "tier_min": 5,
         "tier_max": 10
       },
       {
+        "key": "QR_NOTE_CO2",
+        "tier_min": 5,
+        "tier_max": 10
+      },
+      {
+        "key": "QR_NOTE_FIRE",
+        "tier_min": 9,
+        "tier_max": 10
+      },
+      {
         "key": "QR_NOTE_AUTOMATION",
-        "tier_min": 6,
+        "tier_min": 8,
         "tier_max": 10
       },
       {
@@ -2516,7 +2547,7 @@
         "tier_max": 10
       },
       {
-        "key": "QR_NOTE_ORBIT",
+        "key": "QR_NOTE_CHAIN",
         "tier_min": 9,
         "tier_max": 10
       }

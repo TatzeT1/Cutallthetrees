@@ -458,7 +458,7 @@ func test_real_balance_kind_keys_escalate() -> void:
 	assert_eq(m.upgrade_kind_key(real.get_upgrade("p1_m1")), "SHOP_KIND_UPGRADE_T1")
 	assert_eq(m.upgrade_kind_key(real.get_upgrade("p4_m1")), "SHOP_KIND_UPGRADE_T2")
 	assert_eq(m.upgrade_kind_key(real.get_upgrade("p6_lobby1")), "SHOP_KIND_UPGRADE_T3")
-	assert_eq(m.upgrade_kind_key(real.get_upgrade("p8_factory")), "SHOP_KIND_UPGRADE_T4")
+	assert_eq(m.upgrade_kind_key(real.get_upgrade("p8_m1")), "SHOP_KIND_UPGRADE_T4")
 	assert_eq(m.upgrade_kind_key(real.get_upgrade("p10_m1")), "SHOP_KIND_UPGRADE_T5")
 	var csv: String = FileAccess.get_file_as_string("res://data/i18n/strings.csv")
 	for k: String in ShopModel.UPGRADE_TIER_KEYS:
@@ -473,13 +473,12 @@ func test_refinement_row_shows_ladder_position() -> void:
 	assert_eq(_find_upgrade(shop.upgrade_rows(de), defs.refinements[2].id).step, 3)
 
 
-func test_producer_row_replication_and_live_only() -> void:
+func test_producer_row_live_only_without_replication() -> void:
 	var real: Defs = Defs.load_file()
 	var st: GameState = GameState.new_game(real)
 	var m: ShopModel = ShopModel.new(Economy.new(real), st)
 	var p10: ShopModel.ProducerRow = m.producer_row("p10")
-	assert_eq(p10.doubling_s, real.get_producer("p10").replication_doubling_s)
-	assert_gt(p10.doubling_s, 0.0)
+	assert_eq(p10.doubling_s, 0.0, "Kettenrodung vermehrt sich nicht")
 	assert_true(p10.live_only)
 	var p1: ShopModel.ProducerRow = m.producer_row("p1")
 	assert_eq(p1.doubling_s, 0.0)

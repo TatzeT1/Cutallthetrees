@@ -19,7 +19,7 @@ static func tier(defs: Defs, state: GameState) -> int:
 	return 0
 
 
-## true im Finale: die letzte Produzentenstufe (Nanobots) ist gekauft.
+## true im Finale: die letzte Produzentenstufe (Kettenrodung) ist gekauft.
 static func is_finale(defs: Defs, state: GameState) -> bool:
 	return defs.producers.size() > 0 and tier(defs, state) == defs.producers.size()
 

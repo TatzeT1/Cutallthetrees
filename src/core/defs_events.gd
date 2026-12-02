@@ -1,7 +1,7 @@
 class_name DefsEvents
 extends RefCounted
 ## Parsen und Prüfen der Ereignis-Abschnitte von balance.json (Umweltprüfer, Widerstände,
-## aktives Nanobot-Finale) für [Defs]. Ausgelagert, weil gdlint höchstens 1.000 Zeilen je
+## aktives Kettenzug-Finale) für [Defs]. Ausgelagert, weil gdlint höchstens 1.000 Zeilen je
 ## Datei erlaubt. Reine Logik ohne Nodes; Fehler landen über die Leser von [DefsReader] in
 ## [member DefsReader.errors] des übergebenen Defs-Objekts.
 
@@ -51,7 +51,7 @@ static func parse_events(d: Defs, events: Dictionary) -> void:
 	_parse_resistance(d, d._req_dict(events, "resistance", "events"), "events.resistance")
 
 
-## Liest den optionalen Abschnitt "finale" (aktives Nanobot-Finale, Plan 2.6).
+## Liest den optionalen Abschnitt "finale" (aktives Kettenzug-Finale, Plan 2.6).
 static func parse_finale(d: Defs, e: Dictionary, p: String) -> void:
 	d._check_keys(e, FINALE_KEYS, p)
 	var f: Defs.FinaleDef = d.finale
@@ -173,7 +173,7 @@ static func _validate_finale(d: Defs) -> void:
 		if i > 0 and b.min_heat <= f.bands[i - 1].min_heat:
 			d._err(bp + ".min_heat", "Schwellen müssen aufsteigen")
 		if b.min_heat >= 1.0:
-			d._err(bp + ".min_heat", "muss < 1 sein (1 = Notabschaltung)")
+			d._err(bp + ".min_heat", "muss < 1 sein (1 = Kettenriss)")
 		d._at_least(b.speed, 1.0, bp + ".speed")
 		if i > 0 and b.speed < f.bands[i - 1].speed:
 			d._err(bp + ".speed", "darf nicht kleiner als im Band davor sein")

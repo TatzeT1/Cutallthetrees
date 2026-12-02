@@ -744,7 +744,7 @@ func _detect() -> void:
 		_emit(GameEvent.FINISHED)
 
 
-## Aktuelle Produzentenstufe (0 = nur Werkzeug, 10 = Nanobots), z. B. für den Ticker.
+## Aktuelle Produzentenstufe (0 = nur Werkzeug, 10 = Kettenrodung), z. B. für den Ticker.
 func tier() -> int:
 	return Reporting.tier(defs, state)
 
@@ -787,8 +787,8 @@ func rest_characters() -> void:
 		p.run = false
 
 
-## Klicks heizen die Nanobot-Replikation an (aktives Finale). true, wenn dabei die
-## Notabschaltung ausgelöst wurde (Ereignis `finale_shutdown`, Ticker-Meldung vorrangig).
+## Klicks spannen die Ketten an (aktives Finale). true, wenn dabei die
+## Kettenriss ausgelöst wurde (Ereignis `finale_shutdown`, Ticker-Meldung vorrangig).
 func overclock(clicks: int = 1) -> bool:
 	if not sim.overclock(state, clicks):
 		return false
@@ -804,27 +804,24 @@ func _heat(clicks: int) -> void:
 	overclock(clicks)
 
 
-## Zustand des Nanobot-Finales für HUD und Welt.
+## Zustand des Kettenzug-Finales für HUD und Welt.
 func finale() -> FinaleStatus:
 	var f: FinaleStatus = FinaleStatus.new()
 	var fd: Defs.FinaleDef = defs.finale
 	f.active = sim.is_finale_active(state)
-	f.heat = state.nano_heat
-	f.shutdown_left_s = state.nano_shutdown_s
+	f.heat = state.pull_tension
+	f.shutdown_left_s = state.pull_snap_s
 	f.shutdown_s = fd.shutdown_s
-	f.shutdowns = state.nano_shutdowns
-	f.band = NanoFinale.band_index(defs, state.nano_heat)
-	var b: Defs.FinaleBandDef = NanoFinale.band(defs, state.nano_heat)
+	f.shutdowns = state.pull_snaps
+	f.band = ChainPull.band_index(defs, state.pull_tension)
+	var b: Defs.FinaleBandDef = ChainPull.band(defs, state.pull_tension)
 	f.band_name_key = b.name_key if b != null else ""
-	f.speed = NanoFinale.speed(defs, state)
+	f.speed = ChainPull.speed(defs, state)
 	for band_def: Defs.FinaleBandDef in fd.bands:
 		f.band_edges.append(band_def.min_heat)
 	for p: Defs.ProducerDef in defs.producers:
-		if p.live_only and p.replication_doubling_s > 0.0:
+		if p.live_only:
 			f.units += eco.units(state, p.id)
-			f.base_doubling_s = p.replication_doubling_s
-			f.max_units += p.replication_max_units
-	f.doubling_s = f.base_doubling_s / f.speed if f.speed > 0.0 else INF
 	return f
 
 
@@ -916,30 +913,27 @@ class Stats:
 	var achievements: int = 0
 
 
-## Momentaufnahme des Nanobot-Finales (siehe [method GameSession.finale]).
+## Momentaufnahme des Kettenzug-Finales (siehe [method GameSession.finale]).
 class FinaleStatus:
 	extends RefCounted
-	## Finale läuft (Nanobots im Einsatz, Wald nicht leer).
+	## Finale läuft (Kettenrodung im Einsatz, Wald nicht leer).
 	var active: bool = false
-	## Wärmelast 0..1 und ihr Band (Index, Name-Key, Untergrenzen aller Bänder).
+	## Zugspannung (Wärmelast) 0..1 und ihr Band (Index, Name-Key, Untergrenzen aller Bänder).
 	var heat: float = 0.0
 	var band: int = 0
 	var band_name_key: String = ""
 	var band_edges: PackedFloat64Array = []
-	## Tempo-Faktor der Replikation (während der Notabschaltung finale.shutdown_speed,
+	## Tempo-Faktor des Kettenzugs (während des Kettenrisses finale.shutdown_speed,
 	## Standard 1).
 	var speed: float = 1.0
-	## Restzeit und Dauer der Notabschaltung, bisherige Notabschaltungen.
+	## Restzeit und Dauer des Kettenrisses, bisherige Kettenrisse.
 	var shutdown_left_s: float = 0.0
 	var shutdown_s: float = 0.0
 	var shutdowns: int = 0
-	## Nanobot-Einheiten, Kappung und Verdopplungszeit (ohne bzw. mit Wärmelast).
+	## Einheiten der Live-only-Produzenten (Kettenrodung im Einsatz).
 	var units: float = 0.0
-	var max_units: float = 0.0
-	var base_doubling_s: float = 0.0
-	var doubling_s: float = 0.0
 
-	## true während der Notabschaltung.
+	## true während des Kettenrisses.
 	func is_shut_down() -> bool:
 		return shutdown_left_s > 0.0
 

@@ -547,7 +547,7 @@ Zielscheibe bleibt die Konzernsprache. Keine Figuren, die Betroffene darstellen;
 | `shop_model.gd` | bleibt (Kauf-Logik hinter dem Skill-Tree) |
 | `shop_*.gd` (UI), `log_bar.gd`, `news_ticker_bar.gd` | ersetzt |
 | `scale_bar.gd`, `floating_numbers.gd`, `crosshair.gd`, `event_panel.gd`, `quarterly_dialog.gd`, `offline_dialog.gd`, `end_screen.gd`, `finale_*.gd`, `achievement_toast.gd`, `debug_menu.gd` | bleiben, neu eingekleidet über das Theme |
-| Economy, Simulation, GameState, GameSession, SaveCodec, Ticker, Reporting, Achievements, NanoFinale | unverändert bis auf neue Felder |
+| Economy, Simulation, GameState, GameSession, SaveCodec, Ticker, Reporting, Achievements, ChainPull | unverändert bis auf neue Felder |
 | Spielstand | `SAVE_VERSION` 1 → 2 mit Migration: `player {x, z, yaw, vehicle}`, `fleet {owned[], parked{}}`, `hand_felled {trees[], swaths[]}`. Alte Stände starten am Basislager ohne Fahrzeuge; Fahrzeuge, deren Produzent schon gekauft ist, sind sofort kaufbar |
 | `tools/screenshot.gd`, `screenshot_suite.sh` | Stufen-Serie (27 Bilder) ersetzt durch Posen-Serie: `--pose=x,z,h,yaw,pitch`, `--vehicle=` bei 3 Fortschrittsständen |
 | `ego_benchmark.gd` | Szenarien neu (Abschnitt 11) |

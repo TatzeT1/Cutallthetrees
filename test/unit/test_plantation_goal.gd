@@ -218,7 +218,7 @@ func test_urwald_exhausted_ends_the_finale_and_frees_offline() -> void:
 	var st: GameState = GameState.new_game(fd)
 	st.bought["p4"] = 1
 	assert_false(fs.urwald_exhausted(st))
-	assert_true(fs.is_finale_active(st), "Nanobots und Urwald da: Finale läuft")
+	assert_true(fs.is_finale_active(st), "Kettenrodung und Urwald da: Finale läuft")
 	st.felled = fs.eco.concession(st).urwald_cap()
 	assert_true(fs.urwald_exhausted(st))
 	assert_false(fs.is_finale_active(st), "ohne Urwald kein Finale mehr")

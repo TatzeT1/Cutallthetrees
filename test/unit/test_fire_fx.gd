@@ -1,6 +1,6 @@
 extends GutTest
 ## Feuer, Rauch, Funken und Strahlen (Playtest-Runde 2, Paket Q, Teil 4: M4 „identische flache
-## Flammenkegel, Rauch aus gestapelten Kugeln, halbtransparente Quadrate im Nanobot-Finale“).
+## Flammenkegel, Rauch aus gestapelten Kugeln, halbtransparente Quadrate im Kettenzug-Finale“).
 
 
 func _types(mesh: ArrayMesh) -> Dictionary[int, int]:

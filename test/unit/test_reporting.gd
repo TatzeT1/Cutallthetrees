@@ -24,7 +24,7 @@ func test_tier_counts_highest_bought_producer() -> void:
 	assert_false(Reporting.is_finale(defs, st))
 	st.bought["p10"] = 1
 	assert_eq(Reporting.tier(defs, st), 10)
-	assert_true(Reporting.is_finale(defs, st), "Nanobots gekauft = Finale")
+	assert_true(Reporting.is_finale(defs, st), "Kettenrodung gekauft = Finale")
 
 
 func test_area_and_co2_hand_calc() -> void:

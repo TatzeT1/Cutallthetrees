@@ -54,7 +54,7 @@ class Snapshot:
 	var running: bool = false
 	## Der Wald ist leer (Endsequenz: Stille).
 	var finished: bool = false
-	## Nanobot-Finale aktiv und seine Wärmelast 0..1.
+	## Kettenzug-Finale aktiv und seine Wärmelast 0..1.
 	var finale_active: bool = false
 	var finale_heat: float = 0.0
 	## Ein Dialog oder Menü ist offen (Quartalsbericht, Offline, Einstellungen, Lizenzen).
@@ -197,7 +197,7 @@ static func forest_share_of(forest: Array[bool]) -> float:
 	return float(n) / float(forest.size())
 
 
-## Lautstärke des Nanobot-Brummens im Finale (0, wenn kein Finale läuft) …
+## Lautstärke des Kettenzug-Dröhnens im Finale (0, wenn kein Finale läuft) …
 static func finale_hum_level(snap: Snapshot) -> float:
 	if not snap.running or snap.finished or not snap.finale_active:
 		return 0.0

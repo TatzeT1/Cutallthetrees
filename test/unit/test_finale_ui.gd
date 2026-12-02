@@ -1,6 +1,6 @@
 extends GutTest
-## Nanobot-Finale, Widerstände und Endsequenz in der Hauptszene (M4 Teil C): Karte
-## „Replikationssteuerung“ mit Wärmelast und Button, Bildrand, Notabschaltung, Widerstandskarte
+## Kettenzug-Finale, Widerstände und Endsequenz in der Hauptszene (M4 Teil C): Karte
+## „Kettenzug-Steuerung“ mit Wärmelast und Button, Bildrand, Kettenriss, Widerstandskarte
 ## mit eigenem Button-Text und Ablaufzeit, Endsequenz (Ausblenden, Stille, Abschlussbericht),
 ## „Ebene betrachten“, „Neue Partie“ und das Laden eines beendeten Spiels. Headless, ohne
 ## Speichern.
@@ -54,7 +54,7 @@ func _start_finale() -> GameState:
 	return st
 
 
-func test_finale_card_hidden_before_nanobots() -> void:
+func test_finale_card_hidden_before_chains() -> void:
 	assert_false(panel.is_finale_shown())
 	assert_false(vignette.visible)
 	assert_false(GameManager.submit(GameCommand.overclock()).ok, "ohne Finale kein Übertakten")
@@ -66,16 +66,16 @@ func test_finale_card_and_overclock_button() -> void:
 	assert_signal_emit_count(GameManager, "finale_started", 1)
 	assert_true(panel.is_finale_shown())
 	var card: FinaleCard = panel.finale_card()
-	assert_string_contains(card.text(), "Replikationssteuerung")
-	assert_string_contains(card.text(), "Normalbetrieb")
+	assert_string_contains(card.text(), "Kettenzug-Steuerung")
+	assert_string_contains(card.text(), "Gleichmäßiger Zug")
 	card.overclock_button().pressed.emit()
-	assert_almost_eq(st.nano_heat, GameManager.defs.finale.heat_per_click, 1e-9)
+	assert_almost_eq(st.pull_tension, GameManager.defs.finale.heat_per_click, 1e-9)
 	assert_signal_emitted(GameManager, "finale_heated")
 	for i: int in 16:
 		card.overclock_button().pressed.emit()
 	panel.refresh()
-	assert_string_contains(card.text(), "Grenzwertig optimiert")
-	assert_eq(card.gauge().heat, st.nano_heat)
+	assert_string_contains(card.text(), "Grenzwertig gespannt")
+	assert_eq(card.gauge().heat, st.pull_tension)
 	await get_tree().process_frame
 	assert_true(vignette.visible, "Bildrand glüht")
 	assert_gt(vignette.strength(), 0.4)
@@ -88,11 +88,11 @@ func test_overheat_shows_shutdown() -> void:
 	for i: int in 25:
 		card.overclock_button().pressed.emit()
 	assert_signal_emit_count(GameManager, "finale_shutdown", 1)
-	assert_eq(st.nano_shutdowns, 1)
+	assert_eq(st.pull_snaps, 1)
 	panel.refresh()
 	assert_true(card.overclock_button().disabled)
-	assert_string_contains(card.text(), "Ungeplante Wartungspause")
-	assert_string_contains(card.text(), "Notabschaltungen bisher: 1")
+	assert_string_contains(card.text(), "Neuverkettung")
+	assert_string_contains(card.text(), "Kettenrisse bisher: 1")
 	assert_false(GameManager.submit(GameCommand.overclock()).ok, "gesperrt")
 	assert_gt(card.gauge().shutdown_fraction, 0.9, "Restzeit-Anzeige")
 
@@ -100,7 +100,7 @@ func test_overheat_shows_shutdown() -> void:
 func test_world_click_heats_in_finale() -> void:
 	var st: GameState = _start_finale()
 	GameManager.submit(GameCommand.click()).number("trees")
-	assert_almost_eq(st.nano_heat, GameManager.defs.finale.heat_per_click, 1e-9)
+	assert_almost_eq(st.pull_tension, GameManager.defs.finale.heat_per_click, 1e-9)
 
 
 func test_resistance_card_pay_label_and_timer() -> void:

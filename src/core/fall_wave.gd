@@ -17,7 +17,7 @@ extends RefCounted
 ##   der Fall zu Ende läuft, bevor die Instanz aus der Liste fällt.
 ## - Bei Sprüngen (Laden, Offline, Debug) ist das Fenster 0: keine Animation.
 
-## Darstellungs-Varianten (Konzept 5.3): Kippen, Verkohlen (Brandrodung), Zerfall (Nanobots).
+## Darstellungs-Varianten (Konzept 5.3): Kippen, Verkohlen (Brandrodung), Zerfall (Kettenrodung).
 enum Style { TILT = 0, CHAR = 1 }
 
 ## Dauer eines Falls (s) bei konstanter Rate: Fensterbreite = Rate × DURATION_S.

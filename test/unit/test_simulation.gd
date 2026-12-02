@@ -1,5 +1,5 @@
 extends GutTest
-## simulation.gd live: tick (dt-unabhängig), P8->P7-Kette, Nanobot-Replikation mit Kappung,
+## simulation.gd live: tick (dt-unabhängig), P8->P7-Kette, Kettenzug mit Kappung,
 ## Ereignis-Grundlogik und Spielende exakt bei 0 (Fixture-Daten, Hand-Rechnungen).
 
 const Fixture := preload("res://test/helpers/defs_fixture.gd")
@@ -118,7 +118,7 @@ func test_spawn_mult_upgrade_doubles_spawning() -> void:
 	assert_almost_eq(s.get_produced("p2"), 2.0 * 0.25 * 2.0 * 4.0, EPS)
 
 
-# --- Nanobots (Selbstreplikation mit Kappung) ---------------------------------------------
+# --- Kettenrodung (Selbstreplikation mit Kappung) ---------------------------------------------
 
 
 func test_replication_hand_calc() -> void:

@@ -1,7 +1,7 @@
 extends Node
 ## Hauptszene: startet die Partie (Spielstand laden, Offline nachrechnen) und verbindet
 ## Welt und UI (HUD, Ereignisse, schwebende Zahlen, Dialog „Während du weg warst“,
-## Nanobot-Finale, Endsequenz mit Abschlussbericht).
+## Kettenzug-Finale, Endsequenz mit Abschlussbericht).
 ## Die Spiellogik liegt im GameManager bzw. in src/core/.
 ##
 ## Startargument `-- --benchmark`: Ego-Benchmark auf einem neuen Spiel ohne Speichern

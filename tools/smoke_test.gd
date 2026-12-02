@@ -9,8 +9,8 @@ extends Node
 ## Ergänzung M4 Teil C: Widerstände (Beginn mit Ticker-Meldung, Beilegen per Button, eine Art
 ## mit Ablaufzeit erledigt sich selbst) und am Schluss ein kompletter Durchlauf vom ersten
 ## Baum bis zum Spielende: Bot mit gieriger Kaufstrategie über die echte Spiellogik bis P10,
-## dann das Nanobot-Finale live in der Hauptszene im Zeitraffer (Übertakten per Button und
-## Linksklick, eine Notabschaltung), Endsequenz (Ausblenden, Stille) und Abschlussbericht,
+## dann das Kettenzug-Finale live in der Hauptszene im Zeitraffer (Übertakten per Button und
+## Linksklick, eine Kettenriss), Endsequenz (Ausblenden, Stille) und Abschlussbericht,
 ## „Ebene betrachten“ und „Neue Partie“.
 ## Ergänzung M5.6b ([SmokeMenu]): nach Telemetrie per Esc „Zum Hauptmenü“ (Szene frei, keine
 ## hängenden Signalverbindungen), Neues Spiel warnt vor dem Überschreiben von Platz 1, neues
@@ -757,8 +757,8 @@ func _switch_vehicle(id: String) -> bool:
 	return ok and (v.is_ground() or absf(h - eye) < maxf(eye * 0.05, 5.0))
 
 
-## Nanobot-Finale live in der Hauptszene (Zeitraffer): Übertakten per Button und Linksklick,
-## eine absichtliche Notabschaltung, dann bis zum letzten Baum.
+## Kettenzug-Finale live in der Hauptszene (Zeitraffer): Übertakten per Button und Linksklick,
+## eine absichtliche Kettenriss, dann bis zum letzten Baum.
 func _finale_live(p10_s: float) -> void:
 	var st: GameState = GameManager.session.state
 	var panel: EventPanel = _main.find_child("EventPanel", true, false) as EventPanel
@@ -772,26 +772,26 @@ func _finale_live(p10_s: float) -> void:
 	GameManager.finale_shutdown.connect(on_shutdown)
 	await get_tree().process_frame
 	panel.refresh()
-	_check(panel.is_finale_shown(), "Karte „Replikationssteuerung“ im Finale sichtbar")
+	_check(panel.is_finale_shown(), "Karte „Kettenzug-Steuerung“ im Finale sichtbar")
 	_check(vignette.visible, "Bildrand des Finales sichtbar")
-	var heat0: float = st.nano_heat
+	var heat0: float = st.pull_tension
 	card.overclock_button().pressed.emit()
-	_check(st.nano_heat > heat0, "Button „Übertakten“ heizt die Replikation an")
-	var heat1: float = st.nano_heat
+	_check(st.pull_tension > heat0, "Button „Übertakten“ heizt die Replikation an")
+	var heat1: float = st.pull_tension
 	var clicked: bool = false
 	_world.rig.set_look(0.0, deg_to_rad(80.0))
 	for _i: int in 5:
 		clicked = _world.use_tool() or clicked
-	_check(clicked and st.nano_heat > heat1, "Linksklick heizt auch ohne Ziel (Nanobots überall)")
-	# Absichtlich überhitzen: Notabschaltung mit Anzeige und gesperrtem Button.
+	_check(clicked and st.pull_tension > heat1, "Linksklick spannt auch ohne Ziel (Ketten überall)")
+	# Absichtlich überhitzen: Kettenriss mit Anzeige und gesperrtem Button.
 	var guard: int = 0
 	while shutdowns[0] == 0 and guard < 100:
 		card.overclock_button().pressed.emit()
 		guard += 1
 	await get_tree().process_frame
 	panel.refresh()
-	_check(shutdowns[0] == 1 and st.nano_shutdown_s > 0.0, "Notabschaltung bei 100 % Wärmelast")
-	_check(card.overclock_button().disabled, "Übertakten während der Notabschaltung gesperrt")
+	_check(shutdowns[0] == 1 and st.pull_snap_s > 0.0, "Kettenriss bei 100 % Wärmelast")
+	_check(card.overclock_button().disabled, "Übertakten während der Kettenriss gesperrt")
 	_check(card.text().contains(tr("FINALE_SHUTDOWN_TITLE")), "Karte zeigt die Wartungspause")
 	# Bis zum Ende im Zeitraffer, dabei die Wärmelast hoch halten.
 	GameManager.set_time_scale(FINALE_TIME_SCALE)
@@ -801,7 +801,7 @@ func _finale_live(p10_s: float) -> void:
 	while GameManager.session.finale().active and Time.get_ticks_msec() - t0 < 90000:
 		var f: GameSession.FinaleStatus = GameManager.session.finale()
 		max_band = maxi(max_band, f.band)
-		# Bis knapp unter die Notabschaltung heizen; mehrere Klicks je Bild, weil im Zeitraffer
+		# Bis knapp unter die Kettenriss heizen; mehrere Klicks je Bild, weil im Zeitraffer
 		# je Bild viel Wärme abkühlt (bei langsamen Bildern sonst nie im obersten Band).
 		var presses: int = 0
 		while f.active and not f.is_shut_down() and f.heat < 0.85 and presses < 20:
@@ -828,13 +828,13 @@ func _finale_live(p10_s: float) -> void:
 	_ok(
 		(
 			(
-				"Nanobot-Finale live im Zeitraffer ×%d: %s Spielzeit, %d Notabschaltung(en), "
+				"Kettenzug-Finale live im Zeitraffer ×%d: %s Spielzeit, %d Kettenriss(en), "
 				+ "oberstes Band %d, %.1f s Echtzeit"
 			)
 			% [
 				roundi(FINALE_TIME_SCALE),
 				_mmss(finale_s),
-				st.nano_shutdowns,
+				st.pull_snaps,
 				max_band,
 				(Time.get_ticks_msec() - t0) / 1000.0
 			]
@@ -866,7 +866,7 @@ func _end_sequence() -> void:
 	_check(r.finished and r.felled == r.target, "Endstatistik: alles gefällt")
 	_check(r.species_lost == r.species_total, "Endstatistik: alle Baumarten eingestellt")
 	_check(r.achievements_unlocked() == r.achievements_total, "Endstatistik: alle Erfolge")
-	_check(r.finale_s > 0.0 and r.nano_shutdowns >= 1, "Endstatistik: Finale mit Notabschaltung")
+	_check(r.finale_s > 0.0 and r.pull_snaps >= 1, "Endstatistik: Finale mit Kettenriss")
 	var fmt: NumberFormat = GameManager.number_format
 	var text: String = screen.text()
 	_check(text.contains(fmt.duration(r.play_time_s)), "Bericht nennt die Spielzeit")

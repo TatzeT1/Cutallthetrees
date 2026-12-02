@@ -27,7 +27,7 @@ const SPECIES: String = "species"
 const RATE_NOTICE: String = "rate_notice"
 ## Quartal abgeschlossen: report ([method QuarterlyReport.to_dict]).
 const REPORT: String = "report"
-## Nanobot-Finale: begonnen, angeheizt, Notabschaltung.
+## Kettenzug-Finale: begonnen, angeheizt, Kettenriss.
 const FINALE_STARTED: String = "finale_started"
 const FINALE_HEATED: String = "finale_heated"
 const FINALE_SHUTDOWN: String = "finale_shutdown"

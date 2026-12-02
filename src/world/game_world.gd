@@ -14,7 +14,7 @@ extends Node3D
 ##   Klicken bis [constant MAX_CLICK_RATE]/s. Was ein Schlag fällt, entscheidet der Core
 ##   ([method GameSession.apply], [HandFelled]): genau der anvisierte Baum fällt, an der Front
 ##   entsprechend weniger.
-## - Nanobot-Finale: Linksklick übertaktet auch ohne Ziel (die Nanobots sind überall).
+## - Kettenzug-Finale: Linksklick übertaktet auch ohne Ziel (die Kettenrodung sind überall).
 ## - Fortschritt → Rodung (Muster minus von Hand gefällte Bäume), Fall-Animation der an der
 ##   Front gefallenen Bäume nahe der Kamera, Maschinen-Statisten, Stimmung, Umweltprüfer.
 ## - Fuhrpark (M5.5 Teil 3): [member fleet_view] zeigt abgestellte Fahrzeuge, Basislager und
@@ -562,7 +562,7 @@ func _resolve_cells(list: Variant) -> Array[ForestCells.TreeInfo]:
 	return out
 
 
-## Schlag ohne Baum: kein Ertrag (Konzept 3.1) – außer im Nanobot-Finale (Befehl `click`).
+## Schlag ohne Baum: kein Ertrag (Konzept 3.1) – außer im Kettenzug-Finale (Befehl `click`).
 func strike_empty() -> bool:
 	var session: GameSession = GameManager.session
 	if session.finale().active:

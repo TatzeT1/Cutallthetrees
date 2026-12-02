@@ -203,9 +203,9 @@ func test_state_round_trip_of_new_fields() -> void:
 	s.resistance_left_s = 33.5
 	s.inspector_bribes = 4
 	s.resistances_paid = 2
-	s.nano_heat = 0.4
-	s.nano_shutdown_s = 3.0
-	s.nano_shutdowns = 2
+	s.pull_tension = 0.4
+	s.pull_snap_s = 3.0
+	s.pull_snaps = 2
 	s.finale_start_s = 7000.0
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict())) as Dictionary
 	var back: GameState = GameState.from_dict(parsed)
@@ -213,9 +213,9 @@ func test_state_round_trip_of_new_fields() -> void:
 	assert_eq(back.resistances_faced, 1)
 	assert_eq(back.resistances_paid, 2)
 	assert_eq(back.inspector_bribes, 4)
-	assert_eq(back.nano_heat, 0.4)
-	assert_eq(back.nano_shutdown_s, 3.0)
-	assert_eq(back.nano_shutdowns, 2)
+	assert_eq(back.pull_tension, 0.4)
+	assert_eq(back.pull_snap_s, 3.0)
+	assert_eq(back.pull_snaps, 2)
 	assert_eq(back.finale_start_s, 7000.0)
 
 
@@ -223,10 +223,10 @@ func test_old_save_without_new_fields() -> void:
 	var old: GameState = GameState.from_dict({"version": 1, "felled": 5.0})
 	assert_eq(old.finale_start_s, -1.0, "Finale nicht begonnen")
 	assert_eq(old.resistance_left_s, 0.0)
-	assert_eq(old.nano_shutdowns, 0)
+	assert_eq(old.pull_snaps, 0)
 	var broken: GameState = GameState.from_dict({"finale": {"start_s": -5.0, "heat": 9.0}})
 	assert_eq(broken.finale_start_s, -1.0)
-	assert_lte(broken.nano_heat, 1.0, "Wärmelast begrenzt")
+	assert_lte(broken.pull_tension, 1.0, "Wärmelast begrenzt")
 
 
 func test_inspector_bribe_counts() -> void:

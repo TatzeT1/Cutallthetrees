@@ -125,7 +125,7 @@ static func strike(gx: int, gz: int, tool: String = "") -> Dictionary:
 	return make(STRIKE, {"gx": gx, "gz": gz, "tool": tool})
 
 
-## Werkzeug-Klick ohne Baum (Nanobot-Finale, Simulator).
+## Werkzeug-Klick ohne Baum (Kettenzug-Finale, Simulator).
 static func click() -> Dictionary:
 	return make(CLICK)
 

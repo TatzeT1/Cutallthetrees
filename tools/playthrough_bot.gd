@@ -15,8 +15,8 @@ extends RefCounted
 ##   kleinsten Summe aus Wartezeit und Amortisationszeit (Kosten / Einkommenszuwachs) und spart
 ##   darauf, statt Kleinkram zu kaufen.
 ## Beide klicken mit fester Rate, bestechen jeden Umweltprüfer und legen Widerstände bei,
-## sobald das Geld reicht. Im Nanobot-Finale hält der Bot die Wärmelast mit
-## [method GameSession.overclock] knapp unter der Notabschaltung ([member finale_target_heat]).
+## sobald das Geld reicht. Im Kettenzug-Finale hält der Bot die Wärmelast mit
+## [method GameSession.overclock] knapp unter der Kettenriss ([member finale_target_heat]).
 
 enum Strategy { CHEAPEST, GREEDY }
 
@@ -90,8 +90,8 @@ func step() -> void:
 	tree.clicks_per_s = float(clicks_per_s)
 	if finale_target_heat > 0.0 and session.finale().active:
 		# Finale: vor dem Schritt auf die Ziel-Wärmelast hochklicken (die Klicks fällen auch).
-		var n: int = NanoFinale.clicks_to_reach(
-			session.defs, session.state.nano_heat, finale_target_heat
+		var n: int = ChainPull.clicks_to_reach(
+			session.defs, session.state.pull_tension, finale_target_heat
 		)
 		# Jeder Klick heizt im Finale um einen Klick an (Befehl `click`, wie im Spiel).
 		for i: int in n:

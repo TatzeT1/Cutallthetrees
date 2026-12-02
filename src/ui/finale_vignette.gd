@@ -1,7 +1,7 @@
 class_name FinaleVignette
 extends ColorRect
-## Bildrand im Nanobot-Finale (M4 Teil C): Je höher die Wärmelast, desto kräftiger glüht der
-## Rand in der Farbe des Bandes (grün bis rot). Bei der Notabschaltung blitzt er hell auf und
+## Bildrand im Kettenzug-Finale (M4 Teil C): Je höher die Wärmelast, desto kräftiger glüht der
+## Rand in der Farbe des Bandes (grün bis rot). Bei der Kettenriss blitzt er hell auf und
 ## bleibt danach kühl grau, bis die Replikation wieder läuft. Fängt keine Maus ab.
 
 const SHADER_CODE: String = """
@@ -14,7 +14,7 @@ void fragment() {
 	COLOR = vec4(tint.rgb, clamp(v * strength, 0.0, 1.0));
 }
 """
-## Grundstärke je Wärmelast und Stärke des Blitzes bei der Notabschaltung.
+## Grundstärke je Wärmelast und Stärke des Blitzes bei der Kettenriss.
 const HEAT_STRENGTH: float = 0.75
 const FLASH_STRENGTH: float = 1.0
 const FLASH_DECAY_PER_S: float = 1.6
@@ -42,7 +42,7 @@ func _ready() -> void:
 	GameManager.finale_shutdown.connect(flash)
 
 
-## Heller Blitz (Notabschaltung).
+## Heller Blitz (Kettenriss).
 func flash() -> void:
 	_flash = 1.0
 	_apply()

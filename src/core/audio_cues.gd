@@ -40,7 +40,7 @@ const AMBIENCE_BED: String = AMB + "rainforest_4cairnz.ogg"
 const AMBIENCE_BIRDS: String = AMB + "rainforest_birds_coalcon.ogg"
 const AMBIENCE_CALLS: String = AMB + "forest_bird_sama66.ogg"
 const AMBIENCE_CALLS_SCALE: float = 0.6
-## Brummen der Nanobots im Finale (Schleife, Tonhöhe folgt der Wärmelast).
+## Dröhnen der Kettenzüge im Finale (Schleife, Tonhöhe folgt der Wärmelast).
 const FINALE_HUM: String = LOOPS + "machine_08.ogg"
 const FINALE_HUM_DB: float = -10.0
 ## Motorton am eigenen Fahrzeug (M5.5 Teil 3, neu in Playtest-Runde 2 Paket A): Schichten je

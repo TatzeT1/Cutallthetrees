@@ -1,6 +1,6 @@
 extends GutTest
 ## Eingecheckte Checkpoint-Spielstände P3, P5 und P10 (M2 Teil D, seit M4 auch der Beginn des
-## Nanobot-Finales; data/checkpoints/): laden,
+## Kettenzug-Finales; data/checkpoints/): laden,
 ## passen zur Stufe, lassen sich weiterspielen und stimmen mit dem Simulator überein
 ## (sonst tools/make_checkpoints.gd ausführen).
 

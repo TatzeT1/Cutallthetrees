@@ -346,7 +346,7 @@ func _fill() -> void:
 	if r.finale_s >= 0.0:
 		_row(
 			tr("END_ROW_FINALE"),
-			tr("END_FINALE_VALUE") % [fmt.duration(r.finale_s), fmt.integer(r.nano_shutdowns)],
+			tr("END_FINALE_VALUE") % [fmt.duration(r.finale_s), fmt.integer(r.pull_snaps)],
 			ToonTheme.COLOR_TEXT
 		)
 	_ach_title.text = (

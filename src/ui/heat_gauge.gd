@@ -1,7 +1,7 @@
 class_name HeatGauge
 extends Control
-## Anzeige der Wärmelast im Nanobot-Finale: ein Balken mit farbigen Bändern (Normalbetrieb
-## bis grenzwertig), Füllstand und Marke. Während der Notabschaltung grau mit Restzeit-Füllung.
+## Anzeige der Wärmelast im Kettenzug-Finale: ein Balken mit farbigen Bändern (Normalbetrieb
+## bis grenzwertig), Füllstand und Marke. Während der Kettenriss grau mit Restzeit-Füllung.
 ## Nur Darstellung; die Werte kommen aus [method GameSession.finale].
 
 ## Farben der Bänder von unten nach oben (weitere Bänder nehmen die letzte Farbe).
@@ -19,7 +19,7 @@ const COLOR_MARK: Color = Color(0.13, 0.16, 0.3, 1)
 var heat: float = 0.0
 ## Untergrenzen der Bänder (aufsteigend, die erste ist 0).
 var edges: PackedFloat64Array = [0.0]
-## Anteil der verbleibenden Notabschaltung (0 = keine).
+## Anteil der verbleibenden Kettenriss (0 = keine).
 var shutdown_fraction: float = 0.0
 
 

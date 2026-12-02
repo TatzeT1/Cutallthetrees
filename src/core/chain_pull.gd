@@ -1,22 +1,23 @@
-class_name NanoFinale
+class_name ChainPull
 extends RefCounted
-## Rechenregeln des aktiven Nanobot-Finales (Plan 2.6, M4 Teil C). Reine Logik ohne Nodes.
+## Rechenregeln des aktiven Kettenzugs, des Finales (Plan 2.6, M4 Teil C, seit dem Umbau der
+## Produzenten-Leiter: Kettenrodung statt Kettenrodung). Reine Logik ohne Nodes.
 ##
-## Solange ein Live-only-Produzent mit Replikation (P10) Einheiten hat, heizt jeder Klick die
-## Replikation an ([member Defs.FinaleDef.heat_per_click]). Die Wärmelast h kühlt exponentiell
-## ab: h(t) = h0 · e^(−k·t) mit k = [member Defs.FinaleDef.cooling_per_s]. Die Bänder teilen
-## h in Stufen; im Band i läuft die Replikation speed_i-mal so schnell (die Verdopplungszeit
-## wird durch speed_i geteilt). Erreicht h den Wert 1, folgt die Notabschaltung: für
-## shutdown_s Sekunden läuft die Replikation nur mit shutdown_speed (1 = Normalbetrieb; so
-## ist ein überhitztes Finale nie langsamer als eines ganz ohne Klicks), Übertakten ist
-## gesperrt, danach h = 0.
+## Solange ein Live-only-Produzent (P10, Kettenrodung) Einheiten hat, spannt jeder Klick die
+## Ketten stärker ([member Defs.FinaleDef.heat_per_click]). Die Zugspannung h (im Code
+## weiter „Wärmelast“ oder `heat`) kühlt exponentiell ab: h(t) = h0 · e^(−k·t) mit
+## k = [member Defs.FinaleDef.cooling_per_s]. Die Bänder teilen h in Stufen; im Band i zieht
+## der Kettenzug speed_i-mal so schnell (die Rate des Produzenten wird mit speed_i
+## multipliziert). Erreicht h den Wert 1, reißt eine Kette: für shutdown_s Sekunden gilt nur
+## shutdown_speed (1 = Normalbetrieb; so ist ein überspanntes Finale nie langsamer als eines
+## ganz ohne Klicks), Anziehen ist gesperrt, danach h = 0.
 ##
 ## Weil sich der Faktor nur an Bandgrenzen ändert, bleibt die Simulation abschnittsweise in
 ## geschlossener Form: Die Zeit bis zum Unterschreiten der aktuellen Bandgrenze ist
 ## t = ln(h / h_min) / k und wird von [method Simulation.time_to_next_event] als
 ## Zustandswechsel behandelt.
 
-## Wärmelast, ab der die Notabschaltung greift.
+## Zugspannung, ab der die Kette reißt.
 const OVERHEAT: float = 1.0
 ## Darunter gilt die Wärmelast als 0 (beliebig kleine Reste vermeiden).
 const HEAT_EPS: float = 1e-4
@@ -41,14 +42,14 @@ static func band(defs: Defs, heat: float) -> Defs.FinaleBandDef:
 	return defs.finale.bands[band_index(defs, heat)]
 
 
-## Tempo-Faktor der Replikation im aktuellen Zustand: shutdown_speed während der
-## Notabschaltung, sonst der Faktor des Bandes (1 ohne Finale-Daten).
+## Tempo-Faktor des Zugs im aktuellen Zustand: shutdown_speed während des
+## Kettenrisses, sonst der Faktor des Bandes (1 ohne Finale-Daten).
 static func speed(defs: Defs, state: GameState) -> float:
 	if not defs.finale.enabled:
 		return 1.0
-	if state.nano_shutdown_s > 0.0:
+	if state.pull_snap_s > 0.0:
 		return defs.finale.shutdown_speed
-	var b: Defs.FinaleBandDef = band(defs, state.nano_heat)
+	var b: Defs.FinaleBandDef = band(defs, state.pull_tension)
 	return b.speed if b != null else 1.0
 
 
@@ -64,21 +65,21 @@ static func time_to_band_drop(defs: Defs, heat: float) -> float:
 	return maxf(log(heat / edge) / defs.finale.cooling_per_s, 0.0)
 
 
-## Kühlt die Wärmelast um [param dt] Sekunden ab und zählt die Notabschaltung herunter.
+## Kühlt die Wärmelast um [param dt] Sekunden ab und zählt die Kettenriss herunter.
 ## Endet der Abschnitt genau an einer Bandgrenze, landet die Wärmelast sicher darunter.
 static func cool(defs: Defs, state: GameState, dt: float) -> void:
-	if state.nano_shutdown_s > 0.0:
-		state.nano_shutdown_s = maxf(state.nano_shutdown_s - dt, 0.0)
-	if state.nano_heat <= 0.0 or not defs.finale.enabled:
+	if state.pull_snap_s > 0.0:
+		state.pull_snap_s = maxf(state.pull_snap_s - dt, 0.0)
+	if state.pull_tension <= 0.0 or not defs.finale.enabled:
 		return
-	var drop: float = time_to_band_drop(defs, state.nano_heat)
-	var i: int = band_index(defs, state.nano_heat)
-	state.nano_heat *= exp(-defs.finale.cooling_per_s * dt)
+	var drop: float = time_to_band_drop(defs, state.pull_tension)
+	var i: int = band_index(defs, state.pull_tension)
+	state.pull_tension *= exp(-defs.finale.cooling_per_s * dt)
 	if drop < INF and dt >= drop - EDGE_EPS:
 		var edge: float = defs.finale.bands[i].min_heat
-		state.nano_heat = minf(state.nano_heat, edge * (1.0 - EDGE_EPS))
-	if state.nano_heat < HEAT_EPS:
-		state.nano_heat = 0.0
+		state.pull_tension = minf(state.pull_tension, edge * (1.0 - EDGE_EPS))
+	if state.pull_tension < HEAT_EPS:
+		state.pull_tension = 0.0
 
 
 ## Wärmelast, die sich ohne Klicks nach [param dt] Sekunden einstellt (Anzeige, Simulator).

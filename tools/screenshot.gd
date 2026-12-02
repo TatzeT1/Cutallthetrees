@@ -53,8 +53,8 @@ extends Node
 ##   Kaskade wie im Finale (neuester gezeigt, Rest als „Weitere Erfolge“); report = Hinweis J.
 ## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Kennzahlen aus dem Stand:
 ##   ein Viertel der gefällten Bäume im Quartal, ein Drittel davon im Vorquartal).
-## --finale-heat: Wärmelast im Nanobot-Finale (braucht Nanobots, z. B. --checkpoint=p10).
-## --finale-shutdown: Notabschaltung mit so vielen Sekunden Restzeit (Blitz am Bildrand).
+## --finale-heat: Wärmelast im Kettenzug-Finale (braucht Kettenrodung, z. B. --checkpoint=p10).
+## --finale-shutdown: Kettenriss mit so vielen Sekunden Restzeit (Blitz am Bildrand).
 ## --finish: Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Finale mit Übertakten
 ##   wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
 ## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
@@ -478,11 +478,11 @@ func _setup_session() -> void:
 		_:
 			session.sim.start_resistance(st, _event)
 	if _finale_heat >= 0.0:
-		st.nano_heat = _finale_heat
+		st.pull_tension = _finale_heat
 	if _finale_shutdown >= 0.0:
-		st.nano_heat = 0.0
-		st.nano_shutdown_s = _finale_shutdown
-		st.nano_shutdowns = maxi(st.nano_shutdowns, 1)
+		st.pull_tension = 0.0
+		st.pull_snap_s = _finale_shutdown
+		st.pull_snaps = maxi(st.pull_snaps, 1)
 	if _offline_s >= 0.0:
 		session.offline = session.sim.integrate_offline(st, _offline_s)
 		session.resumed = true
@@ -541,7 +541,7 @@ func _play_to_end(session: GameSession) -> void:
 	while not session.is_finished() and guard < 200_000:
 		guard += 1
 		if session.sim.is_finale_active(st):
-			var n: int = NanoFinale.clicks_to_reach(GameManager.defs, st.nano_heat, 0.98)
+			var n: int = ChainPull.clicks_to_reach(GameManager.defs, st.pull_tension, 0.98)
 			session.eco.click_many(st, n)
 			session.sim.overclock(st, n)
 		session.sim.tick(st, 0.5)

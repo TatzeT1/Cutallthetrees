@@ -35,9 +35,9 @@ var achievements: Array[AchievementEntry] = []
 var inspector_bribes: int = 0
 var resistances_faced: int = 0
 var resistances_paid: int = 0
-## Dauer des Nanobot-Finales (vom ersten Nanobot bis zum Ende; -1 = kein Finale).
+## Dauer des Kettenzug-Finales (von der ersten Kettenrodung bis zum Ende; -1 = kein Finale).
 var finale_s: float = -1.0
-var nano_shutdowns: int = 0
+var pull_snaps: int = 0
 
 
 ## Kennzahlen aus [param state].
@@ -68,7 +68,7 @@ static func build(defs: Defs, state: GameState) -> EndReport:
 	r.resistances_paid = state.resistances_paid
 	if state.finale_start_s >= 0.0:
 		r.finale_s = maxf(state.play_time_s - state.finale_start_s, 0.0)
-	r.nano_shutdowns = state.nano_shutdowns
+	r.pull_snaps = state.pull_snaps
 	return r
 
 

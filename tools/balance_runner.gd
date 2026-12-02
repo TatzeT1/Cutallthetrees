@@ -335,7 +335,7 @@ func run() -> Result:
 	result.world_felled_end = conc.world_felled(state.felled)
 	result.plant_world_end = state.progress.plant_world
 	result.clicks = state.clicks
-	result.finale_shutdowns = state.nano_shutdowns
+	result.finale_shutdowns = state.pull_snaps
 	result.duty_mean = hand.mean_duty()
 	result.exhaustions_30min = hand.exhaustions_30min
 	result.exhausted_share = hand.exhausted_time / maxf(hand.hand_time, 1.0)
@@ -395,7 +395,7 @@ func _advance(dt: float) -> void:
 	var cps: float = _cps()
 	if profile.finale_target_heat > 0.0 and BalanceForestry.finale_live(self):
 		_finale_clicks(
-			NanoFinale.clicks_to_reach(defs, state.nano_heat, profile.finale_target_heat)
+			ChainPull.clicks_to_reach(defs, state.pull_tension, profile.finale_target_heat)
 		)
 		cps = 0.0
 	_track_factory(dt)

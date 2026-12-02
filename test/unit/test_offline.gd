@@ -1,6 +1,6 @@
 extends GutTest
 ## Offline-Fortschritt (Plan 3.3): dt = clamp(jetzt − last_saved, 0, 2 h), Effizienz 50 %,
-## analytisch (inkl. P8->P7-Kette), nie Käufe, Nanobot-Phase pausiert.
+## analytisch (inkl. P8->P7-Kette), nie Käufe, Kettenzug-Phase pausiert.
 
 const Fixture := preload("res://test/helpers/defs_fixture.gd")
 const EPS: float = 1e-9
@@ -91,7 +91,7 @@ func test_live_only_producer_pauses_everything() -> void:
 	var felled_before: float = s.felled
 	var capital_before: float = s.capital
 	var r: Simulation.OfflineResult = sim.apply_offline(s, T0 + 3600.0)
-	assert_true(r.paused_live_only, "Nanobot-Phase pausiert")
+	assert_true(r.paused_live_only, "Kettenzug-Phase pausiert")
 	assert_eq(r.felled, 0.0)
 	assert_eq(r.earned, 0.0)
 	assert_eq(s.felled, felled_before)
