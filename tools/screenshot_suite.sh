@@ -221,6 +221,11 @@ SUITE_POSES=(
   "gelaende_huegelketten|--felled=1e6 --bought=p1:3 --pose=-150,250,160,120,-12"
   "gelaende_riesenbaum|--felled=6000 --bought=p1:3 --pose=-557,-760,70,0,-6"
   "gelaende_karstnadel|--felled=1e6 --bought=p1:3 --pose=-500,-560,30,27,8"
+  # M5.13 (Felsbögen, Baumstamm-Brücke, Mangrove, Faultier; NatureSpots): Orte aus tools/nature_probe.gd.
+  "natur_felsbogen|--felled=0 --bought=p1:3 --pose=-417.4,368.2,1.7,-104.4,8"
+  "natur_baumbruecke|--felled=0 --bought=p1:3 --pose=573.9,18.1,2,-32,-8"
+  "natur_mangrove|--felled=0 --bought=p1:3 --pose=52.8,-525.5,2.5,0,-5"
+  "natur_faultier|--felled=0 --bought=p1:3 --pose=-377.4,-240,6,24.2,8"
   # Playtest-Runde 2, Paket W3 (Fernwelt): Blick über den Bergkranz aus 60 m und 856 m, der große
   # Fluss im Durchbruch nach außen, Bergland mit Flüssen aus dem Kleinflugzeug (1,5 und 5 km), der
   # Horizont aus 30 km und der Erdrand aus dem Orbit (dunkler Himmel, runde Erde).

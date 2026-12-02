@@ -44,6 +44,7 @@ const ROLE_FIELDS: PackedStringArray = [
 	"max_triangles",
 	"recolor",
 	"sway",
+	"hang",
 	"animation",
 	"yaw_deg",
 	"tint",
@@ -109,6 +110,8 @@ class Role:
 	var recolor: Dictionary[String, Color] = {}
 	## Wind: Auslenkung der Spitze in m (0 = still), M3 Teil C.
 	var sway: float = 0.0
+	## Hängendes Tier (Faultier): Pendel-Amplitude in m am Fuß (0 = keine), nur `baked`.
+	var hang: float = 0.0
 	## Animation der Szene, die abgespielt wird (nur `scene`, z. B. Tiere), sonst "".
 	var animation: String = ""
 	## Drehung des Paket-Modells um die Hochachse (Grad), damit seine Front nach −Z zeigt
@@ -360,6 +363,8 @@ func _parse_role(key: String, e: Dictionary) -> void:
 	r.max_triangles = int(_num(e, "max_triangles", p, true, 0.0))
 	if e.has("sway"):
 		r.sway = _num(e, "sway", p, true, 0.0)
+	if e.has("hang"):
+		r.hang = _num(e, "hang", p, true, 0.0)
 	if e.has("yaw_deg"):
 		var yaw: Variant = e.get("yaw_deg")
 		if yaw is float or yaw is int:

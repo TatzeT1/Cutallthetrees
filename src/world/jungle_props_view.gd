@@ -31,6 +31,15 @@ const LAYERS: Array[Array] = [
 	["bamboo_group", "jungle_bamboo_group", 0.0, 260.0, false],
 	["toucan_branch", "jungle_toucan_branch", 0.0, 70.0, false],
 	["ara_branch", "jungle_ara_branch", 0.0, 70.0, false],
+	# M5.13 (Felsbögen, Brücken, Würgefeige, Mangrove, Faultier; [NatureSpots]).
+	["rock_arch_a", "jungle_rock_arch_a", 0.0, 260.0, true],
+	["rock_arch_a", "jungle_rock_arch_a", 260.0, 1800.0, false],
+	["rock_arch_b", "jungle_rock_arch_b", 0.0, 260.0, true],
+	["rock_arch_b", "jungle_rock_arch_b", 260.0, 2200.0, false],
+	["log_bridge", "jungle_log_bridge", 0.0, 380.0, false],
+	["strangler_fig", "jungle_strangler_fig", 0.0, 320.0, false],
+	["mangrove_roots", "jungle_mangrove_roots", 0.0, 300.0, false],
+	["sloth_hanging", "jungle_sloth_hanging", 0.0, 90.0, false],
 ]
 ## Instanzen in Sichtweite höchstens so oft neu schreiben (s).
 const CHECK_EVERY: float = 0.25

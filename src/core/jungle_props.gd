@@ -2,7 +2,8 @@ class_name JungleProps
 extends RefCounted
 ## Dschungel-Deko aus dem Natur-Kit (Playtest-Runde 2, Paket W2): Karstnadeln, Felsbrocken,
 ## Termitenhügel, Totholz, Moospolster, Riesenbäume (Kapok) mit Lianen, Bambus und wenige ruhende
-## Tiere auf Felsen. Reine Logik, keine Nodes; Lage nur aus dem Seed und dem [Terrain]
+## Tiere auf Felsen, dazu Würgefeigen; Felsbögen, Brücken, Mangroven und Faultiere setzt
+## [NatureSpots] (M5.13). Reine Logik, keine Nodes; Lage nur aus dem Seed und dem [Terrain]
 ## (deterministisch, unabhängig von Ladereihenfolge und Fortschritt).
 ##
 ## Jede Art hat ein eigenes, gejittertes Gitter ([constant KINDS]); eine Zelle trägt höchstens
@@ -141,6 +142,17 @@ const KINDS: Array[Dictionary] = [
 		"sink": 0.05,
 		"slope": 25.0
 	},
+	{
+		"model": "strangler_fig",
+		"cell": 150.0,
+		"p": 0.3,
+		"r": Vector2(260.0, 1300.0),
+		"hit": 1.3,
+		"block": 3.0,
+		"forest": true,
+		"sink": 0.15,
+		"slope": 22.0
+	},
 ]
 ## Biome der Blender-Karte (`TerrainMap.biome_at`: 0 Tiefland-, 1 Überschwemmungs-, 2 Palmsumpf-,
 ## 3 Nebelwald, 4 Fels), in denen eine Art wächst (M5.13): Riesenbäume und Termitenhügel im
@@ -150,6 +162,7 @@ const BIOMES: Dictionary[String, PackedInt32Array] = {
 	"kapok_giant": [0],
 	"termite_mound": [0],
 	"bamboo_group": [0, 1],
+	"strangler_fig": [0, 1, 3],
 	"deadwood_mushrooms": [0, 1, 2, 3],
 	"moss_cushion": [0, 1, 2, 3],
 	"rock_boulder_d": [0, 3, 4],
@@ -200,6 +213,8 @@ class Prop:
 static var _cache: Dictionary[int, JungleProps] = {}
 
 var props: Array[Prop] = []
+## Begehbare Baumstamm-Brücken ([NatureSpots]).
+var bridges: Array[NatureSpots.Bridge] = []
 ## Eimer (Schlüssel aus [method _bucket_key]) → Indizes der Teile, deren Baumsperre ihn berührt.
 var _buckets: Dictionary[int, PackedInt32Array] = {}
 var _spokes: PackedFloat64Array = PackedFloat64Array()
@@ -221,6 +236,7 @@ static func of(terrain: Terrain) -> JungleProps:
 func compute(terrain: Terrain) -> void:
 	_terrain = terrain
 	props.clear()
+	bridges.clear()
 	_buckets.clear()
 	_spokes = ClearingPattern.spoke_angles_for(terrain.seed_value)
 	Waterfalls.of(terrain)
@@ -229,6 +245,7 @@ func compute(terrain: Terrain) -> void:
 		_place_kind(k, big)
 	_add_lianas()
 	_add_animals()
+	NatureSpots.place(self)
 
 
 func _place_kind(k: int, big: Array[Prop]) -> void:
