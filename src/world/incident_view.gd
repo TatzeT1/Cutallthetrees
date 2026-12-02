@@ -3,8 +3,8 @@ extends Node3D
 ## Darstellung des Gegenwinds (M6 Teil 2, `docs/HOLZWIRTSCHAFT.md` 17.4): liest die offenen
 ## Störungen
 ## der Partie ([IncidentState]) und stellt je Störung einen Knoten in die Welt: umgestürzter Baum
-## auf dem Band, Transparente vor der Anlage, Affen mit Kiste im Lager, Tiere auf der Zufahrt,
-## Waldbrand (Flammen, Rauch, Licht; Budget: [constant IncidentProps.FLAMES_MAX] Gruppen und
+## auf dem Band, Protest mit Zaun und Pavillon, Affen mit Kiste im Lager, Tiere auf der Zufahrt,
+## Waldbrand (Flammen, Rauch, Licht; Budget: [constant FireLayout.FRONT_MAX] Gruppen und
 ## [constant IncidentProps.SMOKE_MAX] Säulen je Brand), Funken am ausgefallenen Netz. Behebbare
 ## Störungen tragen einen schwebenden Pfeil. Reine Optik: die Lage rechnet der Kern, die Knoten
 ## werden jedes Bild aus den Weltmetern neu in den Render-Ursprung gelegt (kein Zufall, keine
@@ -28,6 +28,7 @@ var _world: GameWorld = null
 var _actors: Dictionary[int, Node3D] = {}
 var _fire_r: Dictionary[int, float] = {}
 var _time: float = 0.0
+var _delta: float = 0.0
 
 
 func setup(w: GameWorld) -> void:
@@ -37,6 +38,7 @@ func setup(w: GameWorld) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_delta = delta
 	if _world == null or not GameManager.is_running():
 		_clear_all()
 		return
@@ -85,10 +87,19 @@ func _make(n: IncidentState.Incident) -> Node3D:
 			out = _with_marker(IncidentProps.animals(n.id), 2.2)
 		"fire":
 			_fire_r[n.id] = float(n.r_cm) * 0.01
-			out = IncidentProps.fire(n.id, float(n.r_cm) * 0.01)
+			out = IncidentProps.fire(n.id, float(n.r_cm) * 0.01, _ground_fn(n))
 		"storm":
 			out = IncidentProps.sparks()
 	return out
+
+
+## Geländehöhe relativ zum Anker des Brandes für lokales (x, z).
+func _ground_fn(n: IncidentState.Incident) -> Callable:
+	var at: Vector2 = n.at_m()
+	return func(x: float, z: float) -> float:
+		var base: Vector3 = _world.origin.to_local(at.x, 0.0, at.y)
+		var y0: float = _world.renderer.ground_y(base)
+		return _world.renderer.ground_y(base + Vector3(x, 0.0, z)) - y0
 
 
 func _with_marker(root: Node3D, h: float) -> Node3D:
@@ -111,6 +122,9 @@ func _place(n: IncidentState.Incident, a: Node3D, cam: Vector3, kd: DefsIncident
 	shown += 1
 	if n.kind != "fire" and n.kind != "storm":
 		a.rotation.y = float(n.q) * PI * 0.5 + float(n.id % 3 - 1) * 0.1
+		if n.kind == "protest":
+			# Die Gruppe blickt vom Werk weg zum Publikum (Zaun am Werk, Figuren davor).
+			a.rotation.y += PI
 	_animate(n, a, kd)
 
 
@@ -123,10 +137,10 @@ func _animate(n: IncidentState.Incident, a: Node3D, kd: DefsIncidents.KindDef) -
 		mk.position.y = h + sin(_time * 3.0 + float(n.id)) * 0.12
 	match n.kind:
 		"protest":
-			for k: int in 3:
-				var cloth: Node3D = a.get_node_or_null("Cloth%d" % k) as Node3D
-				if cloth != null:
-					cloth.rotation.z = sin(_time * 1.6 + float(k) * 1.9) * 0.05
+			for k: int in ProtestSet.PERSONS:
+				var who: Node3D = a.get_node_or_null("Person%d" % k) as Node3D
+				if who != null:
+					CrewFigures.advance(who, _delta)
 		"monkeys":
 			for k: int in 3:
 				var mo: Node3D = a.get_node_or_null("Monkey%d" % k) as Node3D
@@ -137,7 +151,7 @@ func _animate(n: IncidentState.Incident, a: Node3D, kd: DefsIncidents.KindDef) -
 			var shown_r: float = _fire_r.get(n.id, r)
 			if absf(r - shown_r) >= FIRE_STEP_M:
 				_fire_r[n.id] = r
-				IncidentProps.resize_fire(a, n.id, r)
+				IncidentProps.resize_fire(a, n.id, r, _ground_fn(n))
 			var glow: OmniLight3D = a.get_node_or_null("Glow") as OmniLight3D
 			if glow != null:
 				var base: float = glow.get_meta("base", 3.0)

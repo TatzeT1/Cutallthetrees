@@ -342,7 +342,7 @@ SUITE_STAGES=(
   "gegenwind_protest|--felled=1.2e10 --bought=p1:3 --hand=gegenwind:protest"
   "gegenwind_baum_auf_band|--felled=1.2e10 --bought=p1:3 --hand=gegenwind:baum"
   "gegenwind_affen_lager|--felled=1.2e10 --bought=p1:3 --hand=gegenwind:affen"
-  "gegenwind_waldbrand|--felled=3e5 --bought=p1:40,p2:20,p3:6 --hand=gegenwind:brand"
+  "gegenwind_waldbrand|--felled=3e4 --bought=p1:20,p2:6 --hand=gegenwind:brand"
   "gegenwind_stromausfall|--felled=1.2e10 --bought=p1:3 --hand=gegenwind:strom --sky=nacht,gewitter"
   # M5.9 Teil 2 (Fabrik F3 in der Welt, Demo-Werk aus tools/data/sim_modules.json): Sägestraße mit
   # Brettern und Spänen auf den Bändern, gemischtes Band, Stau vor der vollen Säge, Lieferwagen

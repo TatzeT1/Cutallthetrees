@@ -15,6 +15,9 @@ extends RefCounted
 ## - 3 **Rauchschwade**: weiche, ausgefranste Wolke (Rauschen statt Kreis), steigt auf, wächst,
 ##   driftet mit dem Wind ab und löst sich auf; unten vom Feuer angeleuchtet, oben heller, zwei
 ##   Schattierungsstufen wie die übrigen Toon-Flächen.
+## - 4 **Bodenrauch**: wie Rauchschwade, steigt aber nur ein Fünftel so hoch und dichter (Basis).
+## - 5 **Brandfläche**: verkohlter Boden (Gitter über dem Gelände, Ankerpunkte je Ecke, Größe 0),
+##   dunkel mit glimmendem Rand: die Front liest sich als Ring, innen ist schon abgebrannt.
 ## Abwechslung je Instanz über INSTANCE_ID (kein Mesh gleicht dem anderen im selben Bild).
 
 ## Höhe (m) einer Rauchsäule bei Skalierung 1 (wie die alte Säule der Statisten).
@@ -73,8 +76,8 @@ void vertex() {
 	vec3 world = anchor;
 	float life = 0.0;
 	float t = TIME + iseed * 37.0 + seed * 11.0;
-	if (type < 0.5) {
-		// Glutbett: flach am Boden (Instanz-Drehung bleibt).
+	if (type < 0.5 || type > 4.5) {
+		// Glutbett/Brandfläche: flach am Boden (Instanz-Drehung bleibt).
 		world = anchor + (MODEL_MATRIX * vec4(c.x * size, 0.03, c.y * size, 0.0)).xyz;
 	} else if (type < 1.5) {
 		// Flammenzunge: aufrecht, zur Kamera gedreht, flackert in Höhe, Breite und Neigung.
@@ -83,8 +86,9 @@ void vertex() {
 		vec3 right = length(to_cam) > 0.01 ? normalize(cross(vec3(0.0, 1.0, 0.0), to_cam)) : cam_right;
 		float flick = vnoise(vec2(t * 3.1, seed * 13.0)) * 0.7 + vnoise(vec2(t * 7.3, seed)) * 0.3;
 		float h = size * (0.7 + 0.6 * flick);
-		float w = size * 0.62 * (0.85 + 0.3 * vnoise(vec2(t * 2.2, 5.0 + seed * 9.0)));
-		float lean = (vnoise(vec2(t * 1.3, seed * 3.0)) - 0.5) * 0.5 * UV.y * UV.y;
+		float wn = 0.85 + 0.3 * vnoise(vec2(t * 2.2, 5.0 + seed * 9.0));
+		float w = size * (0.5 + 0.55 * fract(seed * 7.3)) * wn;
+		float lean = (vnoise(vec2(t * 1.3, seed * 3.0)) - 0.5) * 0.9 * UV.y * UV.y;
 		world = anchor + (right * (c.x * w + lean * size) + vec3(0.0, 1.0, 0.0) * (UV.y * h)) * sc;
 		life = flick;
 	} else if (type < 2.5) {
@@ -98,9 +102,11 @@ void vertex() {
 		world = center + (cam_right * c.x + cam_up * c.y) * s;
 	} else {
 		// Rauchschwade: steigt auf, wächst, driftet ab, dreht sich langsam.
-		life = fract(TIME * smoke_rate * (0.8 + seed * 0.4) + seed + iseed);
-		float up = smoke_rise * pow(life, 0.8);
-		vec3 drift = vec3(wind.x, 0.0, wind.y) * smoke_rise * 0.32 * pow(life, 1.6);
+		float low = step(3.5, type);
+		float rise = smoke_rise * mix(1.0, 0.2, low);
+		life = fract(TIME * smoke_rate * (0.8 + seed * 0.4) * mix(1.0, 1.7, low) + seed + iseed);
+		float up = rise * pow(life, 0.8);
+		vec3 drift = vec3(wind.x, 0.0, wind.y) * rise * 0.32 * pow(life, 1.6);
 		drift += vec3(sin(seed * 40.0 + life * 3.0), 0.0, cos(seed * 23.0 + life * 2.0)) * size * 0.25;
 		vec3 center = anchor + (drift + vec3(0.0, up, 0.0)) * sc;
 		float s = size * (0.35 + 1.4 * life) * sc;
@@ -120,25 +126,37 @@ void fragment() {
 	float r = length(c) * 2.0;
 	vec3 col = vec3(1.0);
 	float a = 0.0;
-	if (v_type < 0.5) {
+	if (v_type > 4.5) {
+		// Brandfläche: Asche mit Rissen, glimmender Rand (Front), innen ausgebrannt.
+		float n = fbm(v_uv * 7.0 + v_seed * 13.0);
+		float rim = smoothstep(0.5, 0.85, r) * (1.0 - smoothstep(0.88, 1.0, r + (n - 0.5) * 0.3));
+		float crack = smoothstep(0.5, 0.6, fbm(v_uv * 14.0 + vec2(v_seed * 7.0, TIME * 0.04)));
+		float pulse = 0.7 + 0.3 * sin(TIME * 2.0 + n * 12.0);
+		vec3 ash = mix(vec3(0.04, 0.035, 0.035), vec3(0.12, 0.09, 0.075), n);
+		vec3 glow = mix(vec3(0.9, 0.22, 0.05), vec3(1.0, 0.68, 0.2), crack * pulse);
+		float hot = clamp(rim * (0.35 + crack * 0.9) + crack * (1.0 - r) * 0.2, 0.0, 1.0);
+		col = mix(ash, glow, hot);
+		a = (1.0 - smoothstep(0.72, 1.0, r + (n - 0.5) * 0.35)) * 0.95;
+	} else if (v_type < 0.5) {
 		float n = fbm(v_uv * 5.0 + v_seed * 17.0);
 		float crack = smoothstep(0.55, 0.62, fbm(v_uv * 9.0 + v_seed * 5.0 + vec2(TIME * 0.05)));
 		float pulse = 0.65 + 0.35 * sin(TIME * 2.3 + v_seed * 20.0 + n * 6.0);
-		float edge = smoothstep(1.0, 0.55, r + (n - 0.5) * 0.4);
+		float edge = 1.0 - smoothstep(0.55, 1.0, r + (n - 0.5) * 0.4);
 		vec3 ash = mix(vec3(0.13, 0.1, 0.09), vec3(0.24, 0.19, 0.16), n);
 		vec3 glow = mix(vec3(0.95, 0.3, 0.06), vec3(1.0, 0.72, 0.25), crack * pulse);
-		float hot = crack * smoothstep(1.0, 0.2, r);
+		float hot = crack * (1.0 - smoothstep(0.2, 1.0, r));
 		col = mix(ash, glow, hot);
 		a = edge * 0.92;
 	} else if (v_type < 1.5) {
 		float y = v_uv.y;
 		float x = c.x * 2.0;
 		x += (fbm(vec2(y * 2.5 - TIME * 3.2, v_seed * 9.0)) - 0.5) * 0.7 * y;
-		float w = pow(clamp(1.0 - y, 0.0, 1.0), 0.75) * smoothstep(0.0, 0.18, y + 0.04);
+		x += sin(y * 3.4 + v_seed * 6.283 + TIME * 2.2) * 0.3 * y;
+		float w = pow(clamp(1.0 - y, 0.0, 1.0), 0.6 + 0.5 * v_seed) * smoothstep(0.0, 0.18, y + 0.04);
 		float inside = 1.0 - abs(x) / max(w, 0.001);
 		float ragged = (fbm(vec2(x * 3.0, TIME * 2.0 + v_seed)) - 0.5) * 0.2;
 		float tip = 1.0 - smoothstep(0.82, 1.0, y + ragged);
-		float heat = inside * (1.05 - y * 0.75);
+		float heat = inside * (1.05 - y * 0.75) * (0.8 + 0.35 * fract(v_seed * 5.1));
 		vec3 red = vec3(0.92, 0.22, 0.06);
 		vec3 orange = vec3(1.0, 0.52, 0.1);
 		vec3 yellow = vec3(1.0, 0.88, 0.42);
@@ -156,7 +174,8 @@ void fragment() {
 		vec3 nrm = normalize(vec3(c.x * 2.0, -c.y * 2.0, sqrt(max(0.0, 1.0 - r * r)) + 0.2));
 		float lit = dot(nrm, normalize(vec3(-0.45, 0.75, 0.5))) + (n - 0.5) * 0.5;
 		float band = smoothstep(0.12, 0.2, lit);
-		vec3 base = mix(smoke_dark, smoke_light, clamp(v_life * 1.2 + 0.15, 0.0, 1.0));
+		float lowf = step(3.5, v_type);
+		vec3 base = mix(smoke_dark, smoke_light, clamp(v_life * (1.2 - 0.6 * lowf) + 0.15, 0.0, 1.0));
 		col = base * mix(0.78, 1.08, band);
 		// Unten vom Feuer angeleuchtet.
 		col = mix(col, vec3(1.0, 0.5, 0.18), (1.0 - smoothstep(0.0, 0.14, v_life)) * 0.55);
@@ -229,6 +248,44 @@ static func smoke_mesh(puffs: int = 22) -> ArrayMesh:
 		)
 	var reach: float = SMOKE_HEIGHT
 	return b.commit(Vector3(reach * 0.75, reach * 1.45, reach * 0.75))
+
+
+## Nur Rauch ohne Feuer am Fuß ([param puffs] Schwaden, [param low]: Bodenrauch Art 4, steigt nur
+## ein Fünftel so hoch). Für den Waldbrand, der sein Feuer selbst setzt ([FireLayout]).
+static func smoke_only_mesh(puffs: int, low: bool) -> ArrayMesh:
+	var b: _Builder = _Builder.new()
+	var kind: int = 4 if low else 3
+	for k: int in puffs:
+		var rnd: float = fposmod(float(k) / float(puffs) + 0.013 * float(k % 5), 0.999)
+		var a: float = float(k) * 2.4
+		var rr: float = 1.0 + 2.0 * float(k % 3)
+		b.sprite(
+			Vector3(cos(a) * rr, 2.0, sin(a) * rr), kind, rnd, 7.0 + 6.0 * float((k * 7) % 5) / 4.0
+		)
+	var reach: float = SMOKE_HEIGHT
+	return b.commit(Vector3(reach * 0.75, reach * 1.45, reach * 0.75))
+
+
+## Brandfläche: Gitter über dem Gelände (Quadrat [-r, r], [param n] × [param n] Felder) mit Art 5.
+## [param ground] gibt für (x, z) lokal die Höhe über dem Anker; die Ecken tragen ihr UV über
+## die Scheibe (der Shader rundet sie ab).
+static func char_mesh(r_m: float, ground: Callable, n: int = 10) -> ArrayMesh:
+	var b: _Builder = _Builder.new()
+	var data: Vector2 = Vector2(5.2, 0.0)
+	for j: int in n + 1:
+		for i: int in n + 1:
+			var u: float = float(i) / float(n)
+			var v: float = float(j) / float(n)
+			var x: float = (u * 2.0 - 1.0) * r_m * 1.08
+			var z: float = (v * 2.0 - 1.0) * r_m * 1.08
+			b.verts.append(Vector3(x, FireLayout._gy(ground, x, z) + 0.22, z))
+			b.uvs.append(Vector2(u, v))
+			b.uv2s.append(data)
+	for j: int in n:
+		for i: int in n:
+			var k: int = j * (n + 1) + i
+			b.idx.append_array([k, k + 1, k + n + 2, k, k + n + 2, k + n + 1])
+	return b.commit(Vector3(r_m * 1.2, 2.0, r_m * 1.2))
 
 
 ## Weiche, ausgefranste Rauchflocke für Partikel (64 × 64, Rauschen statt Kreis, innen hell

@@ -1631,6 +1631,7 @@ TICKER_INC_ANIMALS_3,Lkw wartet. Der Querverkehr hat Vorrang und keine Betriebsn
 TICKER_INC_ANIMALS_END,Zufahrt frei. Die Lieferung gilt nach neuer Zählweise als pünktlich.,Access road clear. The delivery counts as on time under the new method.
 INC_PROTEST_NAME,Protest an der Anlage,Protest at the facility
 INC_PROTEST_PROMPT,Gespräch anbieten,Offer a conversation
+INC_PROTEST_SLOGAN,Wir hören zu.,We are listening.
 TICKER_INC_PROTEST_1,Am Tor findet eine nicht angemeldete Bürgerbeteiligung statt. Die Zufahrt ist vorübergehend blockiert.,An unscheduled public consultation is taking place at the gate. Access is temporarily blocked.
 TICKER_INC_PROTEST_2,"Die Kommunikationsabteilung bedauert, dass Meinungen sichtbar geworden sind.",Corporate communications regrets that opinions have become visible.
 TICKER_INC_PROTEST_3,Am Tor liegt eine Meinungsäußerung vor. Eine Stellungnahme wird vorbereitet.,An expression of opinion is on file at the gate. A statement is being drafted.
