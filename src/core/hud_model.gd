@@ -66,6 +66,9 @@ class Situation:
 	var tree_unlocked: bool = true
 	## Skill „Mobiler Verkaufsstand“ gekauft und noch kein Stand aufgestellt (Taste K).
 	var stand_placeable: bool = false
+	## Fabrik-Umbau Paket B: Pfad „Bauholz“ gekauft, aber der Bau-Modus (Taste B) war noch nie
+	## offen und noch keine Annahme gebaut ([FactoryTasks] Schritt 1).
+	var build_hint: bool = false
 
 
 ## Ein Kontext-Hinweis: Tasten-Kappe + Text-Key (+ optionaler Name-Key für %s).
@@ -113,8 +116,11 @@ static func context_hint(s: Situation) -> Hint:
 			return _hint(h, "E", "HINT_CAP_BAIL")
 	if s.report_pending:
 		return _hint(h, "J", "HINT_CAP_REPORT")
+	# Der mobile Stand liegt auf K (Aktion place_stand), der Bau-Modus auf B (toggle_build).
 	if s.stand_placeable and s.control_mode == "":
-		return _hint(h, "B", "HINT_PLACE_STAND")
+		return _hint(h, "K", "HINT_PLACE_STAND")
+	if s.build_hint and s.control_mode == "":
+		return _hint(h, "B", "HINT_BUILD_MODE")
 	return intro_hint(s)
 
 

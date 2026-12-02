@@ -1,6 +1,7 @@
 extends SceneTree
-## Smoke-Test der Fabrik F3 (M5.9 Paket D, Abnahme `docs/PLAN.md` M5.9): baut per Befehl Annahme →
-## Säge → Lager mit Holz-Kraftwerk, heizt es an, lässt die Abholer Stämme an die Annahme liefern,
+## Smoke-Test der Fabrik F3 (M5.9 Paket D, Abnahme `docs/PLAN.md` M5.9; Fabrik-Umbau Paket B: die
+## erste Kette läuft OHNE Heizwerk und ohne Anheizen): baut per Befehl Annahme → Säge → Lager,
+## legt Stämme von Hand ein (`factory_insert`), lässt die Abholer Stämme an die Annahme liefern,
 ## holt Bretter aus dem Lager (`factory_take`), verkauft sie beim Händler (`shop_sell`) und prüft,
 ## dass das Kapital steigt, dass Speichern und Laden mitten im Lauf denselben Digest ergibt und dass
 ## eine Lkw-Route zahlt (die Station schaltet der Pfad-Knoten „Lieferwagen“ frei, kein
@@ -54,12 +55,15 @@ func _run(defs: Defs) -> void:
 	st.bought["p1"] = 20
 	st.progress.piles.crews = {"carrier": 40}
 	var s: GameSession = GameSession.new(defs, st, 3)
-	var line: FactoryChain.Line = FactoryChain.saw_line(s, CX, CZ)
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
 	_check(line.error == "", "Kette gebaut: %s" % line.error)
 	if line.error != "":
 		return
-	_check(FactoryChain.ignite(s, line.plant) == "", "Heizwerk angeheizt")
 	var w: FactoryWorks = s.state.works
+	_check(w.map.count_type("power_wood") == 0, "kein Heizwerk in der Kette")
+	_check(FactoryChain.feed(s, line.intake, 6) == "", "Stämme von Hand in die Annahme gelegt")
+	var tasks: FactoryTasks.Result = FactoryTasks.evaluate(s, w, true)
+	_check(tasks.done[FactoryTasks.Step.STORAGE], "Aufgabenliste: Lager angeschlossen")
 	print("SMOKE FABRIK: gebaut, %d Teile, ausgegeben %.1f $" % [w.map.count(), w.spent])
 	_advance(s, 240.0)
 	var boards: int = w.sim.store_count(line.store)
@@ -70,6 +74,10 @@ func _run(defs: Defs) -> void:
 		)
 	)
 	_check(boards > 0, "Bretter im Lager")
+	_check(w.sim.status_of(line.saw) != "no_power", "Säge ohne Netz steht nicht auf no_power")
+	_check(
+		not FactoryTasks.evaluate(s, w, true).done[FactoryTasks.Step.SOLD], "noch nichts verkauft"
+	)
 	# Speichern und Laden mitten im Lauf: gleicher Digest, danach gleiche Entwicklung.
 	var text: String = SaveCodec.serialize(s.state, T0)
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs, T0)
@@ -89,6 +97,7 @@ func _run(defs: Defs) -> void:
 	var earned: float = sell.data.get("earned", 0.0) as float
 	_check(earned > 0.0 and s.state.capital >= before + earned, "Kapital steigt durch den Verkauf")
 	print("SMOKE FABRIK: 3 Bretter verkauft, +%.2f $" % earned)
+	_check(FactoryTasks.evaluate(s, w, true).is_done(), "Aufgabenliste: alle Schritte erledigt")
 	# Lkw-Route: Die Verladestation schaltet der Knoten „Lieferwagen“ im Pfad „Fabrik“ frei.
 	var locked: CommandResult = s.apply(GameCommand.f3_place("truck_station", CX - 2, CZ + 12))
 	_check(locked.reason == FactoryMap.LOCKED, "Verladestation ohne Knoten gesperrt")

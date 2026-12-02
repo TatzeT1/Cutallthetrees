@@ -207,6 +207,8 @@ static func _kind_rules(
 ) -> void:
 	if m.group != "" and f.limit(m.group) <= 0:
 		d._err(p + ".group", "keine Grenze '%s'" % m.group)
+	if m.unpowered_pct != 0 and m.kind != DefsFactory3.KIND_MACHINE:
+		d._err(p + ".unpowered_pct", "nur für Maschinen (kind = machine)")
 	match m.kind:
 		DefsFactory3.KIND_BELT:
 			_belt(d, m, p)
@@ -218,6 +220,7 @@ static func _kind_rules(
 			_need_ports(d, m, p, ["in", "out_main"])
 			if f.recipes_for(m.id).is_empty():
 				d._err(p, "Maschine ohne Rezept")
+			d._in_range(float(m.unpowered_pct), 0.0, 100.0, p + ".unpowered_pct")
 		DefsFactory3.KIND_PLANT:
 			_plant(d, f, m, p)
 		DefsFactory3.KIND_INTAKE:

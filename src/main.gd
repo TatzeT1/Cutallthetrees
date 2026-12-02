@@ -51,6 +51,8 @@ var overview: ClipboardView = null
 var shop_overlay: ShopOverlay = null
 ## Bau-Modus (B) mit Hotbar, Ghost und Werks-Karte, M5.9 Paket UI.
 var build: BuildUi = null
+## Aufgabenliste der ersten Kette samt Weltpfeil (Fabrik-Umbau Paket B).
+var tasks: FactoryTaskList = null
 var endless_panel: EndlessPanel = null
 ## Große Karte (M) und Minimap (M6 Teil 4).
 var map_ui: MapUi = null
@@ -122,7 +124,12 @@ func _ready() -> void:
 	_build_fleet_ui()
 	_build_overview()
 	_build_shop()
+	# Liste vor dem Bau-Modus einhängen: Werks-Karte und Dialoge liegen darüber.
+	tasks = FactoryTaskList.attach(
+		self, world, func() -> bool: return _any_dialog_open() or end_screen.visible
+	)
 	build = BuildUi.attach(self, world)
+	tasks.watch(build.build)
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
 	AudioManager.forest_probe = world.local_forest_share
 	AudioManager.mood_probe = _music_flags
@@ -700,6 +707,7 @@ func _update_hints() -> void:
 			and not ShopAccess.stand_pos(GameManager.session.state).is_finite()
 		)
 		s.target_in_reach = world.target_active()
+		s.build_hint = tasks != null and tasks.build_hint()
 	var show_hint: bool = world.input_enabled and not world.gym.using() and not in_build
 	hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
 	var vm: VehicleMotion = world.rig.vehicle

@@ -339,7 +339,13 @@ func _collect_node(r: Result, n: int) -> void:
 		_collect_plant(r, n)
 	elif d.kind == DefsFactory3.KIND_STATION and _in_e[n].has("in"):
 		_collect_station(r, n)
-	if d.is_machine() and _node_net[n] < 0 and not ctx.ignore_power and _rec[n] != null:
+	if (
+		d.is_machine()
+		and d.unpowered_pct <= 0
+		and _node_net[n] < 0
+		and not ctx.ignore_power
+		and _rec[n] != null
+	):
 		r.unpowered += 1
 
 

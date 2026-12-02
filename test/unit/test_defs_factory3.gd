@@ -239,6 +239,20 @@ func test_validator_catches_part_errors() -> void:
 	assert_true(_has_error(errs, "parts[13].ports.in_2"), "gleiche Lage: %s" % [errs])
 
 
+func test_unpowered_pct_field() -> void:
+	assert_eq(defs.factory3.part("sawmill").unpowered_pct, 50, "Sägewerk: Handbetrieb 50 %")
+	assert_eq(defs.factory3.part("chipper").unpowered_pct, 0, "übrige Maschinen: kein Handbetrieb")
+	var errs: PackedStringArray = _broken(
+		func(f: Dictionary) -> void:
+			for pt: Dictionary in f["parts"]:
+				if pt["id"] == "sawmill":
+					pt["unpowered_pct"] = 120
+				if pt["id"] == "belt":
+					pt["unpowered_pct"] = 10
+	)
+	assert_true(_has_error(errs, "unpowered_pct"), "über 100 und an Nicht-Maschine: %s" % [errs])
+
+
 func test_validator_catches_port_alignment() -> void:
 	# Ein Port auf einer Feldecke statt der Feldmitte (gerade Summe aus Größe und Lage).
 	var errs: PackedStringArray = _broken(

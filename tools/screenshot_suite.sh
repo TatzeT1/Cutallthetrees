@@ -372,6 +372,13 @@ SUITE_STAGES=(
   "werk_pyrolyse|--felled=1.2e10 --bought=p1:3 --werk=f3pyro"
   "werk_drosselung|--felled=1.2e10 --bought=p1:3 --werk=f3throttle"
   "werk_grossblock|--felled=1.2e10 --bought=p1:3 --werk=f3mega"
+  # Fabrik-Umbau Paket B (erste Kette ohne Strom-Pflicht): Aufgabenliste mit Pfeil und Hinweis B zu Fuß,
+  # im Bau-Modus, die Kette läuft im Handbetrieb, Stämme per E einlegen, Säge ohne Kraftwerk.
+  "aufgaben_start|--felled=3e5 --hand=aufgabe:start"
+  "aufgaben_annahme|--felled=3e5 --hand=aufgabe:annahme"
+  "aufgaben_laeuft|--felled=3e5 --hand=aufgabe:laeuft"
+  "einlegen_annahme|--felled=3e5 --hand=aufgabe:einlegen"
+  "werk_handbetrieb|--felled=3e5 --hand=aufgabe:handbetrieb"
   # M5.10 Teil B4 (Gym und Charakter-Pfad): Halle außen, Tür, innen, Schnitt von oben, jedes der
   # sechs Geräte in Benutzung (Kamera camera_use, Satz-Anzeige, XP-Leisten), ohne Abo, Pfad.
   "gym_aussen|--felled=0 --hand=gym:outside"

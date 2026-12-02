@@ -55,6 +55,7 @@ func test_overload_throttles_proportionally() -> void:
 
 
 func test_fuel_burns_with_load_and_runs_dry() -> void:
+	rig.fd.part("sawmill").unpowered_pct = 0  # Paket B: Handbetrieb hier abgeschaltet
 	var plant: int = rig.put("power_wood", 0, 0)
 	var saws: PackedInt32Array = []
 	for i: int in 4:
@@ -103,6 +104,7 @@ func test_ash_every_ten_parts_spills() -> void:
 
 
 func test_diesel_contract() -> void:
+	rig.fd.part("sawmill").unpowered_pct = 0  # Paket B: Handbetrieb hier abgeschaltet
 	var diesel: PackedInt32Array = []
 	for i: int in 8:
 		diesel.append(rig.put("power_diesel", 2 * i, 0))

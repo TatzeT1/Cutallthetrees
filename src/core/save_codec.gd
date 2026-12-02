@@ -276,7 +276,28 @@ static func migrations() -> Dictionary[int, Callable]:
 		5: _migrate_v5_to_v6,
 		6: Migration7.migrate_v6,
 		7: _migrate_v7_to_v8,
+		8: _migrate_v8_to_v9,
 	}
+
+
+## v8 -> v9 (Fabrik-Umbau Paket B, `docs/PLAN_FABRIK_UMBAU.md` 3.1.3): Der Werks-Block bekommt den
+## Zähler `hsold` (beim Händler verkaufte Waren), aus dem die Aufgabenliste „erstes Brett
+## verkauft“ liest. Bestandsschutz: Ein Werk mit Teilen gilt als eingearbeitet (`hsold` = 1), die
+## Liste fragt dann nicht nochmal nach dem ersten Verkauf.
+static func _migrate_v8_to_v9(d: Dictionary) -> Dictionary:
+	var maps: Variant = d.get("maps", {})
+	if typeof(maps) != TYPE_DICTIONARY:
+		return d
+	var map: Variant = (maps as Dictionary).get(FactoryWorks.MAP_KEY, {})
+	if typeof(map) != TYPE_DICTIONARY:
+		return d
+	var block: Variant = (map as Dictionary).get("factory", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		return d
+	var parts: Variant = (block as Dictionary).get("parts", [])
+	if typeof(parts) == TYPE_ARRAY and not (parts as Array).is_empty():
+		(block as Dictionary)["hsold"] = 1
+	return d
 
 
 ## v7 -> v8 (M5.9 Pfad „Fabrik“, `docs/HOLZWIRTSCHAFT.md` 8): Die Freischaltung der Werksteile

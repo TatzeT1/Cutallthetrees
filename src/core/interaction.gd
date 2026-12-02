@@ -42,6 +42,8 @@ enum Action {
 	SHOP_OPEN,
 	WORKS_TAKE,
 	CLEAR,
+	## Fabrik-Umbau Paket B: Stämme (bzw. Waren) der Trage ins Werksteil legen.
+	WORKS_INSERT,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -53,6 +55,13 @@ const REACH_LOG: float = 3.6
 const REACH_TRADER: float = 6.0
 const REACH_VEHICLE: float = 5.5
 const REACH_INFO: float = 9.0
+## Werksteile, in die E Stämme von der Trage einlegt (Paket B).
+const INSERT_KINDS: PackedStringArray = [
+	DefsFactory3.KIND_INTAKE,
+	DefsFactory3.KIND_PLANT,
+	DefsFactory3.KIND_MACHINE,
+	DefsFactory3.KIND_BELT
+]
 ## Teile je E-Druck aus einem Lager des Werks.
 const WORKS_TAKE_QTY: int = 5
 ## Ein Hand-Polter gilt für den Blick als Kugel: Mitte so hoch über dem Boden, Radius (m).
@@ -318,6 +327,8 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 			return GameCommand.gym(t.id, true)
 		Action.WORKS_TAKE:
 			return GameCommand.factory_take(int(t.id), t.good, WORKS_TAKE_QTY)
+		Action.WORKS_INSERT:
+			return GameCommand.factory_insert(int(t.id), 1)
 		Action.CLEAR:
 			return GameCommand.incident_clear(int(t.id))
 	return {}
@@ -337,7 +348,9 @@ static func hold_command(defs: Defs, eco: Economy, state: GameState, p: PlayerSt
 	return GameCommand.pile_take(-1, 1)
 
 
-## Bauteil des Werks (F3): Name, bei Lager und Station in Reichweite mit Ware „E – Entnehmen“.
+## Bauteil des Werks (F3): Name; in Reichweite mit Stämmen auf der Trage „E – Stämme einlegen“
+## (Annahme, Maschine, Band, Kraftwerk), mit Waren auf der Trage am Lager/der Station „E – Waren
+## einlegen“, sonst bei Lager und Station mit Ware „E – Entnehmen“.
 static func _works_part(
 	defs: Defs, state: GameState, p: PlayerState, t: Target, out: Prompt
 ) -> Prompt:
@@ -347,10 +360,39 @@ static func _works_part(
 	var w: FactoryWorks = state.works
 	var part: FactoryMap.Part = w.map.part(int(t.id)) if w != null and t.id.is_valid_int() else null
 	var pd: DefsFactory3.PartDef = defs.factory3.part(part.type) if part != null else null
+	if pd != null and can_insert(pd, part, p):
+		var goods: bool = (
+			pd.kind == DefsFactory3.KIND_STORAGE or pd.kind == DefsFactory3.KIND_STATION
+		)
+		out.count = FactoryCarry.count(p) if goods else p.logs.size()
+		out.more = clampi(out.count - 1, 0, 99)
+		return _with(
+			out, Action.WORKS_INSERT, CAP_E, "INTERACT_INSERT_GOODS" if goods else "INTERACT_INSERT"
+		)
 	if pd != null and t.good != "" and FactoryCarry.near(part, pd, p):
 		out.status_key = BuildText.item_key(t.good)
 		return _with(out, Action.WORKS_TAKE, CAP_E, "INTERACT_TAKE")
 	return _with(out, Action.INFO, "", "INTERACT_NAME")
+
+
+## Kann der Spieler [param p] am Teil [param part] (Def [param pd]) etwas einlegen: Stämme an
+## Annahme, Maschine, Band und Kraftwerk, Waren an Lager und Station; zu Fuß und in Reichweite
+## ([constant FactoryCommands3.INSERT_REACH_M]).
+static func can_insert(pd: DefsFactory3.PartDef, part: FactoryMap.Part, p: PlayerState) -> bool:
+	if p == null or p.vehicle != "":
+		return false
+	if pd.kind == DefsFactory3.KIND_STORAGE or pd.kind == DefsFactory3.KIND_STATION:
+		if p.goods.is_empty():
+			return false
+	elif INSERT_KINDS.has(pd.kind):
+		if p.logs.is_empty():
+			return false
+	else:
+		return false
+	var c: Vector2i = FactoryMap.center_m(pd, part)
+	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
+	var edge: float = float(maxi(pd.size.x, pd.size.y)) * DefsFactory3.CELL_M * 0.5
+	return at.distance_to(Vector2(p.x, p.z)) <= edge + FactoryCommands3.INSERT_REACH_M
 
 
 ## Störung (Gegenwind): in Reichweite „E – Beheben“ (Text je Art), sonst nur der Name.

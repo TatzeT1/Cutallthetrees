@@ -34,6 +34,26 @@ class Choice:
 	var unlock_id: String = ""
 
 
+## Fabrik-Umbau Paket B: Zeile „braucht/liefert“ (Standardrezept, Nennleistung je Minute), Eingang
+## mit Rate (Ist, Soll), Stillstandsgrund mit Anweisung, Puffer und Handbetrieb.
+var spec_in: Array[Rate] = []
+var spec_out: Array[Rate] = []
+## Eingangs-Raten; [member Rate.ist] < 0 = unbekannt (nur Soll aus dem Plan).
+var inputs: Array[Rate] = []
+## Ausgangs-Raten für Teile ohne Rezept (Annahme: Stämme; Lager und Station: keine).
+var outputs: Array[Rate] = []
+## Kurztext (Key) für Teile ohne Rezept: was das Teil braucht und liefert.
+var io_key: String = ""
+var io_args: Array = []
+## Stillstandsgrund (Key + Platzhalter, "" = läuft bzw. kein Grund) und ob es ein Stau/Mangel ist.
+var why_key: String = ""
+var why_args: Array = []
+## Handbetrieb: Anteil in % ohne Netz (0 = keiner) und ob die Maschine gerade ohne Netz steht.
+var hand_pct: int = 0
+var off_grid: bool = false
+## Puffer: belegt und Fassungsvermögen (Annahme: Lose; Lager: Teile), 0 = kein Puffer.
+var buffer_used: int = 0
+var buffer_cap: int = 0
 var id: int = 0
 var type: String = ""
 var found: bool = false
@@ -104,6 +124,8 @@ static func build(
 	var net_i: int = w.sim.power.net_index(part_id)
 	if net_i >= 0:
 		c.phi = float(w.sim.power.phi(net_i)) / 1024.0
+	c.off_grid = net_i < 0
+	c._fill_io(s, w, p, def, plan)
 	return c
 
 
@@ -172,6 +194,159 @@ func _fill_station(s: GameSession, w: FactoryWorks, part_id: int) -> void:
 		ch.unlock_id = m.unlock
 		ch.current = m.id == market
 		markets.append(ch)
+
+
+# --- Fabrik-Umbau Paket B: braucht/liefert, Eingang, Stillstandsgrund, Puffer ------------------
+
+
+func _rate(good: String, soll: float, ist: float, role: String) -> Rate:
+	var r: Rate = Rate.new()
+	r.good = good
+	r.soll = soll
+	r.ist = ist
+	r.role = role
+	return r
+
+
+func _fill_io(
+	s: GameSession,
+	w: FactoryWorks,
+	p: FactoryMap.Part,
+	def: DefsFactory3.PartDef,
+	plan: FactoryPlan.Result
+) -> void:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	hand_pct = def.unpowered_pct
+	match def.kind:
+		DefsFactory3.KIND_MACHINE:
+			_fill_machine_io(fd, w, p, def)
+		DefsFactory3.KIND_INTAKE:
+			io_key = "CARD_IO_INTAKE"
+			buffer_used = contents.get("log", 0) as int
+			buffer_cap = def.buffer
+			if plan != null and plan.intake_offer_s > 0.0:
+				outputs.append(_rate("log", plan.intake_taken_s * 60.0, -1.0, "main"))
+			if w.net.segment_from(p.id, "out_main") == null:
+				_why("CARD_WHY_INTAKE_OPEN")
+			elif buffer_cap > 0 and buffer_used >= buffer_cap:
+				_why("CARD_WHY_INTAKE_FULL")
+		DefsFactory3.KIND_STORAGE, DefsFactory3.KIND_STATION:
+			io_key = (
+				"CARD_IO_STORAGE" if def.kind == DefsFactory3.KIND_STORAGE else "CARD_IO_STATION"
+			)
+			buffer_used = 0
+			for good: String in contents:
+				buffer_used += contents[good] as int
+			buffer_cap = (
+				def.stacks * def.stack_size if def.kind == DefsFactory3.KIND_STORAGE else def.buffer
+			)
+			_fill_feed(fd, w, p, plan)
+			if (
+				buffer_cap > 0
+				and buffer_used >= buffer_cap
+				and def.kind == DefsFactory3.KIND_STORAGE
+			):
+				_why("CARD_WHY_STORE_FULL")
+		DefsFactory3.KIND_PLANT:
+			io_key = "CARD_IO_PLANT"
+			io_args = [def.radius_m, FactoryNodes.idiv(def.power_kw, 1000)]
+		_:
+			if def.is_belt():
+				io_key = "CARD_IO_BELT"
+
+
+func _why(key: String, args: Array = []) -> void:
+	why_key = key
+	why_args = args
+
+
+## Maschine: Nennrate je Minute (100 % Strom, gewählte Schicht), Eingang mit Ist/Soll, Grund.
+func _fill_machine_io(
+	fd: DefsFactory3.Factory3Def, w: FactoryWorks, p: FactoryMap.Part, def: DefsFactory3.PartDef
+) -> void:
+	var rec: DefsFactory3.RecipeDef = fd.recipe(p.recipe)
+	if rec == null or rec.cycle_ticks <= 0:
+		return
+	var nominal: float = 60.0 * float(fd.tick_hz) / float(rec.cycle_ticks) * float(p.shift) / 100.0
+	for i: int in rec.in_goods.size():
+		spec_in.append(_rate(rec.in_goods[i], nominal * float(rec.in_qty[i]), -1.0, "in"))
+	for i: int in rec.out_goods.size():
+		spec_out.append(_rate(rec.out_goods[i], nominal * float(rec.out_qty[i]), -1.0, "main"))
+	for i: int in rec.side_goods.size():
+		spec_out.append(_rate(rec.side_goods[i], nominal * float(rec.side_qty[i]), -1.0, "side"))
+	# Eingang: Soll aus den Soll-Zyklen des Plans, Ist aus der Erzeugung (Zyklen = Ausgang / Menge).
+	var ist_cycles: float = 0.0
+	if not rates.is_empty() and not rec.out_qty.is_empty() and rec.out_qty[0] > 0:
+		ist_cycles = rates[0].ist / float(rec.out_qty[0])
+	for i: int in rec.in_goods.size():
+		var soll: float = cycles_min * float(rec.in_qty[i])
+		inputs.append(_rate(rec.in_goods[i], soll, ist_cycles * float(rec.in_qty[i]), "in"))
+	_machine_why(fd, w, p, def, rec)
+
+
+func _machine_why(
+	fd: DefsFactory3.Factory3Def,
+	w: FactoryWorks,
+	p: FactoryMap.Part,
+	def: DefsFactory3.PartDef,
+	rec: DefsFactory3.RecipeDef
+) -> void:
+	match status:
+		"missing":
+			var seg: FactoryNet.Segment = w.net.segment_into(p.id, "in")
+			if seg == null:
+				_why("CARD_WHY_NO_INPUT")
+				return
+			var up: FactoryMap.Part = w.map.part(seg.from_id) if seg.from_id >= 0 else null
+			var up_def: DefsFactory3.PartDef = fd.part(up.type) if up != null else null
+			var first: String = rec.in_goods[0] if not rec.in_goods.is_empty() else ""
+			if up_def != null and up_def.kind == DefsFactory3.KIND_INTAKE and first == "log":
+				_why("CARD_WHY_INTAKE_EMPTY")
+			else:
+				_why("CARD_WHY_WAIT_GOOD", [first])
+		"out_full":
+			_why(
+				(
+					"CARD_WHY_OUT_FULL"
+					if w.net.segment_from(p.id, "out_main") != null
+					else "CARD_WHY_OUT_OPEN"
+				)
+			)
+		"wrong_item":
+			_why("CARD_WHY_WRONG")
+		"no_power":
+			var plant: DefsFactory3.PartDef = fd.part("power_wood")
+			_why("CARD_WHY_NO_POWER", [plant.radius_m if plant != null else 40])
+		"throttled":
+			if off_grid and def.unpowered_pct > 0:
+				_why("CARD_WHY_HAND", [def.unpowered_pct])
+			else:
+				_why("CARD_WHY_BROWNOUT")
+		"running":
+			if off_grid and def.unpowered_pct > 0:
+				_why("CARD_WHY_HAND", [def.unpowered_pct])
+
+
+## Lager/Station: Eingangsrate aus der Quelle am Eingang (Maschine: Plan-Rate ihres Rezepts).
+func _fill_feed(
+	fd: DefsFactory3.Factory3Def, w: FactoryWorks, p: FactoryMap.Part, plan: FactoryPlan.Result
+) -> void:
+	var seg: FactoryNet.Segment = w.net.segment_into(p.id, "in")
+	if seg == null:
+		return
+	var up: FactoryMap.Part = w.map.part(seg.from_id) if seg.from_id >= 0 else null
+	if up == null or plan == null:
+		return
+	var rec: DefsFactory3.RecipeDef = fd.recipe(up.recipe)
+	var cyc: float = (plan.cycles.get(up.id, 0.0) as float) * 60.0
+	if rec == null or cyc <= 0.0:
+		return
+	var port_goods: PackedStringArray = (
+		rec.out_goods if seg.from_port == "out_main" else rec.side_goods
+	)
+	var qty: PackedInt32Array = rec.out_qty if seg.from_port == "out_main" else rec.side_qty
+	for i: int in port_goods.size():
+		inputs.append(_rate(port_goods[i], cyc * float(qty[i]), -1.0, "in"))
 
 
 ## Auslastung der Maschine (0 … 1): Ist-Rate des Hauptguts im Verhältnis zur Soll-Rate.

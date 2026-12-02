@@ -49,6 +49,9 @@ var dispatch_pm: Dictionary[int, int] = {}
 var held: Dictionary[int, bool] = {}
 var incident_active: bool = false
 var revision: int = 0
+## Fabrik-Umbau Paket B: Waren, die der Spieler beim Händler verkauft hat (Zähler für „erstes Brett
+## verkauft“ in [FactoryTasks]; Block-Schlüssel `hsold`, nur wenn größer 0).
+var hand_sold: int = 0
 ## Blaupausen-Buch des Konzerns (Block `bp`, nur wenn belegt).
 var book: FactoryBlueprint.Book = FactoryBlueprint.Book.new()
 ## Planierte Flächen (Teil 6, [FactoryPads]).
@@ -377,6 +380,8 @@ func to_block() -> Dictionary:
 		)
 	d["vans"] = rows
 	d["sim"] = sim.to_dict()
+	if hand_sold > 0:
+		d["hsold"] = hand_sold
 	if not ship.is_idle():
 		d["ship"] = ship.to_array()
 	if book.count() > 0:
@@ -412,6 +417,8 @@ static func from_block(p_fd: DefsFactory3.Factory3Def, v: Variant) -> FactoryWor
 			if typeof(k) == TYPE_STRING and n > 0 and n != FactoryMap.BAD_INT:
 				w.free[k as String] = n
 	FactorySimIO.load_dict(w.sim, d.get("sim", {}))
+	var hs: int = FactoryMap.as_int(d.get("hsold", 0))
+	w.hand_sold = hs if hs > 0 and hs != FactoryMap.BAD_INT else 0
 	w._load_routes(d)
 	if d.has("ship"):
 		w.ship = FactoryHarbor.Ship.from_array(d["ship"])

@@ -317,3 +317,84 @@ func test_handover_arc() -> void:
 	var top: Vector3 = SaleHandover.arc(a, b, 0.5)
 	assert_almost_eq(top.x, 2.0, 1e-5)
 	assert_gt(top.y, 1.0 + SaleHandover.ARC_BASE, "Bogen über der höheren Endhöhe")
+
+
+# --- Einlegen per E (Fabrik-Umbau Paket B) -------------------------------------------------
+
+
+## Spielstand mit Annahme, Säge und Lager; der Spieler steht vor der Annahme.
+func _works_session() -> Array:
+	var st: GameState = GameState.new_game(defs)
+	st.capital = 1.0e5
+	st.refinement_level = 1
+	var s: GameSession = GameSession.new(defs, st, 5)
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, 60, -38)
+	assert_eq(line.error, "")
+	return [s, line]
+
+
+func _works_target(id: int) -> Interaction.Target:
+	var t: Interaction.Target = Interaction.Target.of(Interaction.Kind.WORKS_PART, 3.0)
+	t.id = str(id)
+	t.name_key = "PART_INTAKE_NAME"
+	return t
+
+
+func _stand_at(s: GameSession, id: int, dist: float) -> PlayerState:
+	var part: FactoryMap.Part = s.state.works.map.part(id)
+	var c: Vector2i = FactoryMap.center_m(defs.factory3.part(part.type), part)
+	var at: Vector2 = FactoryWorks.to_world(Vector2(c))
+	var me: PlayerState = s.state.host()
+	me.x = at.x - dist
+	me.z = at.y
+	return me
+
+
+func test_insert_prompt_needs_logs_and_reach() -> void:
+	var made: Array = _works_session()
+	var s: GameSession = made[0]
+	var line: FactoryChain.Line = made[1]
+	var me: PlayerState = _stand_at(s, line.intake, 3.0)
+	var t: Interaction.Target = _works_target(line.intake)
+	var p: Interaction.Prompt = _resolve(s, t)
+	assert_eq(p.action, Interaction.Action.INFO, "ohne Stämme nur der Name")
+	me.logs = PackedInt32Array([HandLogs.code(0, false), HandLogs.code(1, false)])
+	p = _resolve(s, t)
+	assert_eq(p.action, Interaction.Action.WORKS_INSERT)
+	assert_eq(p.cap, "E")
+	assert_eq(p.key, "INTERACT_INSERT")
+	assert_eq(p.count, 2)
+	assert_eq(p.more, 1, "Halten legt den Rest nacheinander ein")
+	var cmd: Dictionary = Interaction.command(p, t)
+	assert_eq(str(cmd["type"]), GameCommand.FACTORY_INSERT)
+	assert_eq(GameCommand.arg_int(cmd, "id"), line.intake)
+	me.x -= 40.0
+	assert_eq(_resolve(s, t).action, Interaction.Action.INFO, "außer Reichweite nur der Name")
+
+
+func test_insert_applies_to_machine_and_goods_to_store() -> void:
+	var made: Array = _works_session()
+	var s: GameSession = made[0]
+	var line: FactoryChain.Line = made[1]
+	var me: PlayerState = _stand_at(s, line.saw, 3.0)
+	me.logs = PackedInt32Array([HandLogs.code(0, false)])
+	var ts: Interaction.Target = _works_target(line.saw)
+	var p: Interaction.Prompt = _resolve(s, ts)
+	assert_eq(p.action, Interaction.Action.WORKS_INSERT, "auch an der Maschine")
+	assert_true(s.apply(Interaction.command(p, ts)).ok)
+	assert_eq(me.logs.size(), 0)
+	# Lager: Waren der Trage hinein, Stämme dort nicht.
+	_stand_at(s, line.store, 3.0)
+	var tl: Interaction.Target = _works_target(line.store)
+	tl.good = ""
+	me.logs = PackedInt32Array([HandLogs.code(0, false)])
+	assert_ne(
+		_resolve(s, tl).action, Interaction.Action.WORKS_INSERT, "Stämme gehören nicht ins Lager"
+	)
+	me.logs = PackedInt32Array()
+	me.goods = {"planks": [2, 1.0]}
+	p = _resolve(s, tl)
+	assert_eq(p.action, Interaction.Action.WORKS_INSERT)
+	assert_eq(p.key, "INTERACT_INSERT_GOODS")
+	assert_true(s.apply(Interaction.command(p, tl)).ok)
+	assert_eq(s.state.works.sim.store_count(line.store), 2)

@@ -8,7 +8,7 @@ extends RefCounted
 ## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
 ## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 8
+const SAVE_VERSION: int = 9
 ## Startwert des Ereignis-Zufalls eines neuen Spiels (R5: nicht aus der Uhr; Zustand im
 ## Spielstand). Tools und Tests setzen eigene Seeds über [method reseed].
 const DEFAULT_RNG_SEED: int = 0x4B41484C

@@ -80,6 +80,8 @@ var m_cnt: PackedInt32Array = []
 var m_net: PackedInt32Array = []
 var m_pow: PackedInt32Array = []
 var m_shift: PackedInt32Array = []
+## Fabrik-Umbau Paket B: Handbetrieb ohne Netz in 1/1024 (aus `unpowered_pct` der Bauteil-Daten).
+var m_hand: PackedInt32Array = []
 var m_tagq: Array[PackedByteArray] = []
 # Statistik: je Gut produziert, verkauft, verbrannt (3 × Güterzahl).
 var st_cur: PackedInt32Array = []
@@ -216,6 +218,15 @@ func intake_offer(id: int, stems_milli: int, value_h: int) -> int:
 		return 0
 	work[slot_of[id]] = 1
 	return it.offer(stems_milli, value_h)
+
+
+## Ganze Stämme in der Annahme [param id] einschließlich des angefangenen Loses (0 bei anderen
+## Teilen): von Hand eingelegte Stämme zählen erst ab 12 als fertiges Los, hier aber sofort.
+func intake_stems(id: int) -> int:
+	var it: FactoryNodes.Intake = _intake(id)
+	if it == null:
+		return 0
+	return it.lots.size() * fd.lot_stems + FactoryNodes.idiv(it.acc_stems, 1000)
 
 
 ## Legt ein einzelnes Teil von Hand auf ein Band oder in einen Knoten (E am Band/an der Maschine).
@@ -574,6 +585,7 @@ func _step_machine(s: int) -> void:
 		if nt >= 0:
 			ph = phi[nt]
 			power.dem[nt] += m_pow[s]
+		ph = maxi(ph, m_hand[s])
 		if ph == 0:
 			st = ST_NO_POWER
 		else:
