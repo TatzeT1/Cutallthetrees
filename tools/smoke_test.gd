@@ -842,14 +842,14 @@ func _finale_live(p10_s: float) -> void:
 		(
 			(
 				"Kettenzug-Finale live im Zeitraffer ×%d: %s Spielzeit, %d Kettenriss(en), "
-				+ "oberstes Band %d, %.1f s Echtzeit"
+				+ "oberstes Band %d, %.1f s simulierte Echtzeit"
 			)
 			% [
 				roundi(FINALE_TIME_SCALE),
 				_mmss(finale_s),
 				st.pull_snaps,
 				max_band,
-				(Time.get_ticks_msec() - t0) / 1000.0
+				float(steps) * FINALE_STEP_S
 			]
 		)
 	)
