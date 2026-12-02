@@ -734,6 +734,11 @@ func _step_full_run() -> void:
 		)
 	)
 	await _finale_live(p10_s)
+	if not GameManager.session.is_finished():
+		# Der Urwald ist erschöpft, die Plantage liefert den Rest (FORTSCHRITT 7.5): hier abgekürzt.
+		GameManager.session.state.felled = GameManager.defs.target_trees
+		GameManager.flush_events()
+		await get_tree().process_frame
 	if GameManager.session.is_finished():
 		await _end_sequence()
 
@@ -792,7 +797,8 @@ func _finale_live(p10_s: float) -> void:
 	GameManager.set_time_scale(FINALE_TIME_SCALE)
 	var t0: int = Time.get_ticks_msec()
 	var max_band: int = 0
-	while not GameManager.session.is_finished() and Time.get_ticks_msec() - t0 < 90000:
+	# Das Finale endet, wenn der Wald leer oder der Urwald erschöpft ist (Plantagen-Kreislauf).
+	while GameManager.session.finale().active and Time.get_ticks_msec() - t0 < 90000:
 		var f: GameSession.FinaleStatus = GameManager.session.finale()
 		max_band = maxi(max_band, f.band)
 		# Bis knapp unter die Notabschaltung heizen; mehrere Klicks je Bild, weil im Zeitraffer
@@ -809,12 +815,16 @@ func _finale_live(p10_s: float) -> void:
 	GameManager.game_finished.disconnect(on_finished)
 	GameManager.finale_shutdown.disconnect(on_shutdown)
 	var finale_s: float = st.play_time_s - p10_s
-	_check(GameManager.session.is_finished(), "Wald leer nach dem Finale")
-	_check(finished[0] == 1, "Spielende genau einmal gemeldet (%d)" % finished[0])
+	var done: bool = GameManager.session.is_finished()
+	_check(done or GameManager.session.sim.urwald_exhausted(st), "Urwald nach dem Finale erschöpft")
+	_check(
+		finished[0] == (1 if done else 0), "Spielende höchstens einmal gemeldet (%d)" % finished[0]
+	)
 	_check(finale_s <= 600.0, "Finale höchstens 10 min (%s)" % _mmss(finale_s))
 	_check(max_band == GameManager.defs.finale.bands.size() - 1, "oberstes Band erreicht")
+	panel.refresh()
 	_check(not panel.is_finale_shown(), "Finale-Karte nach dem Ende weg")
-	_check(not GameManager.submit(GameCommand.click()).ok, "nach dem Ende fällt kein Klick mehr")
+	_check(not GameManager.submit(GameCommand.click()).ok, "nach dem Finale fällt kein Klick mehr")
 	_ok(
 		(
 			(

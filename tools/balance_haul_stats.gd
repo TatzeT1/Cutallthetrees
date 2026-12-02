@@ -18,6 +18,12 @@ var zero_run_s: float = 0.0
 var phase_income: PackedFloat64Array = []
 var phase_plant: PackedFloat64Array = []
 var phase_s: PackedFloat64Array = []
+## Zuwachs des Gesamtstands C und der Plantagenernte (Weltbaum-Äquivalente) je Phase: Anteil der
+## Plantage am Zuwachs des Ziels (FORTSCHRITT 7.5, G17).
+var phase_c: PackedFloat64Array = []
+var phase_cp: PackedFloat64Array = []
+var last_c: float = 0.0
+var last_cp: float = 0.0
 ## Stichproben: `[t_s, Abholer je Art..., Forst-Personal je Art...]`.
 var counts: Array[PackedFloat64Array] = []
 ## Zeitpunkt des ersten Kaufs je Art.
@@ -45,6 +51,17 @@ func plant_share(from_tier: int, to_tier: int) -> float:
 		inc += phase_income[i]
 		pl += phase_plant[i]
 	return pl / maxf(inc, 1e-12)
+
+
+## Anteil der Plantagenernte am Zuwachs des Ziels über die Phasen [param from_tier] bis
+## [param to_tier] (Weltbaum-Äquivalente).
+func goal_share(from_tier: int, to_tier: int) -> float:
+	var c: float = 0.0
+	var cp: float = 0.0
+	for i: int in range(from_tier, mini(to_tier + 1, phase_c.size())):
+		c += phase_c[i]
+		cp += phase_cp[i]
+	return cp / maxf(c, 1e-12)
 
 
 ## Größter Plantagenanteil einer Phase von [param from_tier] bis [param to_tier] (ab 5 min).

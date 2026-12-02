@@ -14,11 +14,50 @@ const G8_IDLE_ZERO_MAX_S: float = 2.0 * HOUR
 ## G9: Logistik-Ausgaben / alle Ausgaben bis P10.
 const G9_MIN: float = 0.02
 const G9_MAX: float = 0.10
+## G17 (FORTSCHRITT 7.5): Anteil der Plantagenernte am Zuwachs des Ziels. Nachpflanzen wird ab P5/P6
+## nötig (mindestens), der Anteil steigt bis P8-P10 (mindestens) und die Plantage trägt am Ende.
+const G17_MID_MIN: float = 0.05
+const G17_LATE_MIN: float = 0.25
+const G17_END_MIN: float = 0.05
 ## G10: Plantagen-Anteil (P5 bis P10, Mittel) und Deckel je Phase.
 const G10_MIN: float = 0.10
 const G10_MAX: float = 0.30
 const G10_CAP: float = 0.40
 const G10_FIRST_TIER: int = 5
+
+
+## G17: Anteil der Plantagenernte am Zuwachs des Ziels je Phase (Weltbaum-Äquivalente) und der
+## Urwald ist vor dem Ende erschöpft (die Plantage liefert den Rest).
+static func _check_goal_share(c: BalanceChecks, r: BalanceRunner.Result) -> void:
+	var p: String = r.profile
+	var h: BalanceHaulStats = r.haul
+	var phases: String = ""
+	for i: int in range(3, h.phase_c.size()):
+		phases += " P%d %.0f %%" % [i, h.goal_share(i, i) * 100.0]
+	print("SIM INFO %-18s G17 Plantagenanteil am Zuwachs des Ziels je Phase:%s" % [p, phases])
+	var mid: float = h.goal_share(G10_FIRST_TIER, G10_FIRST_TIER + 1)
+	var late: float = h.goal_share(8, 9)
+	var share_end: float = r.plant_world_end / maxf(r.plant_world_end + r.world_felled_end, 1.0)
+	c.ok(
+		p,
+		(
+			"G17 Plantage am Zuwachs des Ziels: P5-P6 %.1f %%, P8-P9 %.1f %%"
+			% [mid * 100.0, late * 100.0]
+		),
+		mid >= G17_MID_MIN and late >= G17_LATE_MIN and late > mid,
+		mid,
+		"P5-P6 >= 5 %, P8-P9 >= 25 % und steigend"
+	)
+	c.ok(
+		p,
+		(
+			"G17 Urwald erschöpft bei %s, Plantage trägt %.1f %% des Ziels"
+			% [BalanceChecks.hms(maxf(r.urwald_gone_s, 0.0)), share_end * 100.0]
+		),
+		r.urwald_gone_s >= 0.0 and r.urwald_gone_s < r.total_s and share_end >= G17_END_MIN,
+		r.urwald_gone_s,
+		"Urwald vor dem Ende erschöpft, Plantage >= 5 %"
+	)
 
 
 ## G8 bis G10 für das Ergebnis [param r] (nur die Profile, für die sie gelten).
@@ -67,6 +106,7 @@ static func check_profile(c: BalanceChecks, r: BalanceRunner.Result) -> void:
 				]
 			)
 		)
+		_check_goal_share(c, r)
 		c.soft(
 			p,
 			"G10 Plantagen-Anteil P5 bis P10 im Mittel %.1f %%" % (mid * 100.0),
