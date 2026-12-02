@@ -197,7 +197,7 @@
       "desc_key": "PROD_P9_DESC",
       "base_cost": 1560000000000.0,
       "cost_growth": 1.15,
-      "base_rate": 117486.0,
+      "base_rate": 75000.0,
       "price_factor": 0.35
     },
     {
@@ -206,9 +206,9 @@
       "desc_key": "PROD_P10_DESC",
       "base_cost": 84500000000000.0,
       "cost_growth": 1.15,
-      "base_rate": 1200000.0,
+      "base_rate": 5600000.0,
       "live_only": true,
-      "price_factor": 0.05
+      "price_factor": 0.15
     }
   ],
   "milestones": [
@@ -871,7 +871,7 @@
       "id": "p10_m1",
       "name_key": "UPG_P10_M1_NAME",
       "desc_key": "UPG_P10_M1_DESC",
-      "cost": 300000000000000.0,
+      "cost": 80000000000000.0,
       "req_producer": "p10",
       "req_count": 1,
       "effects": [
@@ -887,7 +887,7 @@
       "id": "p10_m2",
       "name_key": "UPG_P10_M2_NAME",
       "desc_key": "UPG_P10_M2_DESC",
-      "cost": 500000000000000.0,
+      "cost": 200000000000000.0,
       "req_producer": "p10",
       "req_count": 1,
       "effects": [
@@ -903,7 +903,7 @@
       "id": "p10_m3",
       "name_key": "UPG_P10_M3_NAME",
       "desc_key": "UPG_P10_M3_DESC",
-      "cost": 700000000000000.0,
+      "cost": 400000000000000.0,
       "req_producer": "p10",
       "req_count": 2,
       "effects": [
@@ -1607,7 +1607,7 @@
       "id": "gene_growth_1",
       "name_key": "FOREST_GENE_NAME",
       "desc_key": "FOREST_GENE1_DESC",
-      "cost": 1000000000000.0,
+      "cost": 500000000000.0,
       "path": "forestry",
       "req": "turbo_seedling_2",
       "effects": [
@@ -1621,7 +1621,7 @@
       "id": "gene_growth_2",
       "name_key": "FOREST_GENE_NAME",
       "desc_key": "FOREST_GENE2_DESC",
-      "cost": 30000000000000.0,
+      "cost": 12000000000000.0,
       "path": "forestry",
       "req": "gene_growth_1",
       "effects": [
@@ -1635,7 +1635,7 @@
       "id": "gene_growth_3",
       "name_key": "FOREST_GENE_NAME",
       "desc_key": "FOREST_GENE3_DESC",
-      "cost": 300000000000000.0,
+      "cost": 80000000000000.0,
       "path": "forestry",
       "req": "gene_growth_2",
       "effects": [
@@ -1649,7 +1649,7 @@
       "id": "cert_plantation_3",
       "name_key": "FOREST_CERT_NAME",
       "desc_key": "FOREST_CERT2_DESC",
-      "cost": 3000000000000.0,
+      "cost": 2000000000000.0,
       "path": "forestry",
       "req": "cert_plantation_2",
       "effects": [
@@ -1663,7 +1663,7 @@
       "id": "cert_plantation_4",
       "name_key": "FOREST_CERT_NAME",
       "desc_key": "FOREST_CERT2_DESC",
-      "cost": 50000000000000.0,
+      "cost": 25000000000000.0,
       "path": "forestry",
       "req": "cert_plantation_3",
       "effects": [

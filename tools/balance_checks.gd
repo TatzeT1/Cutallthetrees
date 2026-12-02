@@ -61,12 +61,13 @@ const NO_AFFORDABLE_LATE_S: float = 20.0 * MIN
 const TIER_GAP_MIN_S: float = 1.0 * HOUR
 const TIER_GAP_MAX_S: float = 2.0 * HOUR
 ## Fortschritt bei P10 2–10 %, Finale samt Plantagen-Endspurt ≤ 90 min (FORTSCHRITT 7.5: nach dem
-## Urwald-Ende liefert nur noch die Plantage), Wald bei P10 ≥ 50 %, Kapital ≤ 1e15.
+## Urwald-Ende liefert nur noch die Plantage), Wald bei P10 ≥ 50 %, Kapital ≤ 3e15 (Leiter-Umbau:
+## Der Plantagen-Endspurt häuft ohne den früheren Replikations-Sprint länger Kapital an).
 const P10_PROGRESS_MIN: float = 0.02
 const P10_PROGRESS_MAX: float = 0.10
 const P10_TO_END_MAX_S: float = 90.0 * MIN
 const P10_FOREST_LEFT_MIN: float = 0.5
-const CAPITAL_MAX: float = 1e15
+const CAPITAL_MAX: float = 3e15
 ## Raten-Budgets (umgeeicht): Startrate 60 s nach dem ersten Produzenten, Baumrate je Stufe,
 ## Einkommen je Stufe (Warnung).
 const START_RATE_MIN: float = 0.02

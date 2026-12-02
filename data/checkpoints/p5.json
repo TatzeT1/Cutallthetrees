@@ -11,9 +11,9 @@
 		"rng_seed": "53524f4200000000",
 		"rng_state": "29ff21e673aae576"
 	},
-	"capital": 215727.06622887976,
+	"capital": 214859.46180433824,
 	"checkpoint": {
-		"play_time_s": 16858.8,
+		"play_time_s": 16858.7,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p5"
@@ -29,11 +29,11 @@
 	},
 	"disturbances": {},
 	"exact_bits": {
-		"capital": "c501a38778550a41",
+		"capital": "0f79c6b15b3a0a41",
 		"factory/interim_s": "0000000000000000",
-		"factory/latch_s": "0020bae391f70340",
+		"factory/latch_s": "00a09a68bde80440",
 		"factory/spent": "f6c018254b162241",
-		"felled": "dfb2432054223641",
+		"felled": "2b3d31b536223641",
 		"finale/heat": "0000000000000000",
 		"finale/shutdown_s": "0000000000000000",
 		"finale/start_s": "000000000000f0bf",
@@ -99,21 +99,21 @@
 		"forest/front_log/60/1": "294f4400f893f740",
 		"forest/front_log/61/1": "d4622661949af740",
 		"forest/front_log/62/1": "9ab99d87529df740",
-		"forest/front_log/63/1": "65065f1933abf740",
+		"forest/front_log/63/1": "a28fad3a35abf740",
 		"forest/front_log/7/1": "a89e17524cf0f540",
 		"forest/front_log/8/1": "818500d10dfbf540",
 		"forest/front_log/9/1": "d6234fcafafdf540",
 		"hand_logs/earned": "0000000000000000",
-		"haul/backlog_st": "17b3a4aec834a940",
-		"haul/backlog_value": "38f9c6000a45f140",
-		"haul/delivered_st": "6a22926e89ebfe40",
+		"haul/backlog_st": "05691bd29d35a940",
+		"haul/backlog_value": "334ce70f874af140",
+		"haul/delivered_st": "7e17591370ebfe40",
 		"haul/hand_carry": "0000000000000000",
 		"haul/subcontracted_value": "a5bc74e4cf07f840",
 		"inspector_at/x": "0000000000000000",
 		"inspector_at/yaw": "0000000000000000",
 		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "007413317bbf5740",
+		"inspector_next_s": "00783a8d04c75740",
 		"inspector_visible_s": "0000000000000000",
 		"landmark_times/airport": "480baee4fcfbce40",
 		"landmark_times/central_park": "40f4801102e6c940",
@@ -124,10 +124,10 @@
 		"landmark_times/warehouse": "84663be324b6b940",
 		"last_saved_unix": "0000000000000000",
 		"plantation/earned": "0000000000000000",
-		"play_time_s": "932faff1b276d040",
-		"players/p-host/char/xp/0": "e8eabcf2ab66dc40",
-		"players/p-host/char/xp/1": "4c2c49402427c340",
-		"players/p-host/char/xp/2": "5214d7b75991c040",
+		"play_time_s": "8f085368ab76d040",
+		"players/p-host/char/xp/0": "b2e6591fa566dc40",
+		"players/p-host/char/xp/1": "8fd5d2f92127c340",
+		"players/p-host/char/xp/2": "c4bf263b5791c040",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
@@ -139,8 +139,8 @@
 		"report/base_felled": "237c31fb84233041",
 		"report/prev_felled": "7044c1fda5e71541",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "501cac4f79e84740",
-		"total_earned": "e8a33a213d2b6b41"
+		"resistance_next_s": "5024fa078cf74740",
+		"total_earned": "9cf5d7add02a6b41"
 	},
 	"factory": {
 		"blueprints": [],
@@ -2052,7 +2052,7 @@
 		"free": {},
 		"grant": false,
 		"interim_s": 0.0,
-		"latch_s": 2.4958837310005038,
+		"latch_s": 2.6136425182521634,
 		"power": [
 			304.0,
 			540.0,
@@ -2072,7 +2072,7 @@
 			0.0
 		]
 	},
-	"felled": 1450580.1260330004,
+	"felled": 1450550.7077825766,
 	"finale": {
 		"heat": 0.0,
 		"shutdown_s": 0.0,
@@ -2345,7 +2345,7 @@
 			],
 			[
 				168550,
-				96947.1936941385
+				96947.32682567698
 			]
 		],
 		"rot_hand": []
@@ -2362,14 +2362,14 @@
 		"world": []
 	},
 	"haul": {
-		"backlog_st": 3226.391957423078,
-		"backlog_value": 70736.62518975593,
+		"backlog_st": 3226.80824361474,
+		"backlog_value": 70824.441382692,
 		"crews": {
 			"carrier": 60,
 			"forwarder": 60,
 			"truck": 7
 		},
-		"delivered_st": 126648.5894948334,
+		"delivered_st": 126647.0047236364,
 		"hand_carry": 0.0,
 		"next_id": 1,
 		"subcontracted_value": 98428.99327539148
@@ -2383,7 +2383,7 @@
 		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 94.99189402484626,
+	"inspector_next_s": 95.10965281209792,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
 		"airport": 15863.975728755482,
@@ -4068,7 +4068,7 @@
 			[
 				1000000,
 				12,
-				168587,
+				168585,
 				"auto",
 				"AAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 				1000
@@ -4080,7 +4080,7 @@
 			"gardener": 1
 		}
 	},
-	"play_time_s": 16858.796001240215,
+	"play_time_s": 16858.678242452963,
 	"players": {
 		"p-host": {
 			"char": {
@@ -4102,9 +4102,9 @@
 				"run": false,
 				"sp": -1,
 				"xp": [
-					29082.68669054928,
-					9806.283211847905,
-					8482.700922856257
+					29082.58003852395,
+					9806.26543651035,
+					8482.68149265636
 				]
 			},
 			"felled": 0.0,
@@ -4141,18 +4141,18 @@
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 47.81620212463224,
+	"resistance_next_s": 47.9339609118839,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 5,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 168587
+		"tick": 168586
 	},
 	"staff": {},
 	"terrain_edits": [],
 	"tool_level": 10,
-	"total_earned": 14244329.038408235,
+	"total_earned": 14243461.432612233,
 	"upgrades": [
 		"c1_certified",
 		"c1_subcontractor",
