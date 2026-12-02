@@ -167,6 +167,8 @@ func max_level() -> int:
 ## Ebene, auf der das gewählte Teil steht (Fundamente beginnen bei 1).
 func place_level() -> int:
 	var t: String = current_type()
+	if BuildPreviewGround.is_ground_tool(t):
+		return 0
 	var def: DefsFactory3.PartDef = session.defs.factory3.part(t)
 	var floor_lvl: int = 1 if def != null and def.kind == DefsFactory3.KIND_FOUNDATION else 0
 	return clampi(maxi(lvl, floor_lvl), floor_lvl, maxi(max_level(), floor_lvl))
@@ -323,6 +325,11 @@ func _compute_place(w: FactoryWorks) -> BuildPreview.Result:
 	var def: DefsFactory3.PartDef = session.defs.factory3.part(type)
 	var slot_no: int = BuildPalette.slot_of(type)
 	var out: BuildPreview.Result = BuildPreview.Result.new()
+	if BuildPreviewGround.is_ground_tool(type):
+		var from: Vector3i = anchor if dragging else aim
+		return BuildPreviewGround.preview(
+			session, w, type, Vector2i(from.x, from.y), Vector2i(aim.x, aim.y)
+		)
 	if slot_no >= 0:
 		out = BuildPreview.paste(session, w, slot_no, _paste_origin(w, slot_no), rot)
 	elif def == null:

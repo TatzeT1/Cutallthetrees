@@ -47,6 +47,8 @@ var _parts: Dictionary[int, Part] = {}
 var _ids: PackedInt32Array = []
 var _occ: Dictionary[Vector3i, int] = {}
 var _floor: Dictionary[Vector3i, int] = {}
+## Geländer an Fundamentkanten: (cx, cz, Ebene, Drehung) -> ID (belegen keine Felder).
+var _edge: Dictionary[Vector4i, int] = {}
 var _chunks: Dictionary[Vector2i, PackedInt32Array] = {}
 var _by_type: Dictionary[String, int] = {}
 var _by_group: Dictionary[String, int] = {}
@@ -256,6 +258,8 @@ func cells_of(p: Part) -> Array[Vector3i]:
 	if def == null:
 		return out
 	var s: Vector2i = rotated_size(def, p.rot)
+	if def.piece == DefsFactory3.PIECE_RAILING:
+		return out
 	var levels: int = 1 if def.kind == DefsFactory3.KIND_FOUNDATION else maxi(def.levels, 1)
 	for l: int in levels:
 		for dz: int in s.y:
@@ -285,6 +289,38 @@ func part_at(cx: int, cz: int, lvl: int = 0) -> Part:
 ## Fundament, das die Ebene [param lvl] über Feld (cx, cz) trägt, oder null.
 func floor_at(cx: int, cz: int, lvl: int) -> Part:
 	return _parts.get(_floor.get(Vector3i(cx, cz, lvl), -1))
+
+
+## Geländer auf der Kante (cx, cz, Ebene, Drehung) oder null ([method edge_key]).
+func edge_at(key: Vector4i) -> Part:
+	return _parts.get(_edge.get(key, -1))
+
+
+## Geländer, deren Streifen das Feld (cx, cz) auf Ebene [param lvl] berührt (zum Abreißen).
+func edges_at_cell(cx: int, cz: int, lvl: int) -> Array[Part]:
+	var out: Array[Part] = []
+	if _edge.is_empty():
+		return out
+	for r: int in 4:
+		for o: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+			var e: Part = edge_at(Vector4i(cx + o.x, cz + o.y, lvl, r))
+			if e == null or out.has(e):
+				continue
+			var def: DefsFactory3.PartDef = _fd.part(e.type)
+			var s: Vector2i = rotated_size(def, e.rot)
+			if cx >= e.cx and cx < e.cx + s.x and cz >= e.cz and cz < e.cz + s.y:
+				out.append(e)
+	return out
+
+
+## Schlüssel des Geländers [param p] in der Kantenliste.
+static func edge_key(p: Part) -> Vector4i:
+	return Vector4i(p.cx, p.cz, p.lvl, posmod(p.rot, 4))
+
+
+## Anzahl der Geländer.
+func edge_count() -> int:
+	return _edge.size()
 
 
 ## Alle IDs aufsteigend (Kopie).
@@ -336,6 +372,9 @@ func has_load(id: int) -> bool:
 	for c: Vector3i in cells_of(p):
 		if _occ.has(c) or _floor.has(Vector3i(c.x, c.y, c.z + 1)):
 			return true
+		for r: int in 4:
+			if _edge.has(Vector4i(c.x, c.y, c.z, r)):
+				return true
 	return false
 
 
@@ -369,9 +408,37 @@ func _shape_problem(def: DefsFactory3.PartDef, p: Part) -> String:
 	if def.kind == DefsFactory3.KIND_FOUNDATION:
 		if posmod(p.cx, 2) != 0 or posmod(p.cz, 2) != 0 or p.lvl < 1:
 			return INVALID
+	elif def.kind == DefsFactory3.KIND_PIECE and not _piece_shape_ok(def, p):
+		return INVALID
 	if absi(p.cx) > COORD_MAX or absi(p.cz) > COORD_MAX:
 		return NO_LAND
 	return OK
+
+
+## Bauteile (Rampe, Treppe, Geländer): Ebene und Ausrichtung zum 4-m-Raster der Fundamente.
+func _piece_shape_ok(def: DefsFactory3.PartDef, p: Part) -> bool:
+	var ex: bool = posmod(p.cx, 2) == 0
+	var ez: bool = posmod(p.cz, 2) == 0
+	var ok: bool = false
+	match def.piece:
+		DefsFactory3.PIECE_RAMP, DefsFactory3.PIECE_STAIRS:
+			ok = p.lvl == 0
+		DefsFactory3.PIECE_STAIRS_TALL:
+			ok = ex and ez and p.lvl >= 1 and p.lvl < _fd.max_level
+		DefsFactory3.PIECE_RAILING:
+			ok = p.lvl >= 1 and _rail_parity_ok(ex, ez, p.rot)
+	return ok
+
+
+## Geländer: Streifen auf der Kante des Fundament-Blocks (Außen-Normale = Front, gedreht).
+static func _rail_parity_ok(ex: bool, ez: bool, rot: int) -> bool:
+	var ok: bool = ex and ez
+	match posmod(rot, 4):
+		0:
+			ok = ex and not ez
+		3:
+			ok = not ex and ez
+	return ok
 
 
 ## Setzt [param p] (neue ID, Rezept bei Maschinen mit Vorgabe) und gibt die ID zurück; −1, wenn
@@ -380,6 +447,8 @@ func _shape_problem(def: DefsFactory3.PartDef, p: Part) -> String:
 func add(p: Part) -> int:
 	var def: DefsFactory3.PartDef = _fd.part(p.type)
 	if def == null:
+		return -1
+	if def.piece == DefsFactory3.PIECE_RAILING and _edge.has(edge_key(p)):
 		return -1
 	for c: Vector3i in cells_of(p):
 		if (_floor if def.kind == DefsFactory3.KIND_FOUNDATION else _occ).has(c):
@@ -448,14 +517,20 @@ func clear() -> void:
 
 func _occupancy_problem(def: DefsFactory3.PartDef, p: Part, cells: Array[Vector3i]) -> String:
 	var foundation: bool = def.kind == DefsFactory3.KIND_FOUNDATION
+	if def.piece == DefsFactory3.PIECE_RAILING and _edge.has(edge_key(p)):
+		return OCCUPIED
 	for c: Vector3i in cells:
-		if (_floor if foundation else _occ).has(c):
-			return OCCUPIED
-		if foundation and p.lvl == 1 and _occ.has(Vector3i(c.x, c.y, 0)):
-			return OCCUPIED
-		if not foundation and p.lvl == 0 and _floor.has(Vector3i(c.x, c.y, 1)):
+		if (_floor if foundation else _occ).has(c) or _stack_blocked(foundation, p, c):
 			return OCCUPIED
 	return OK
+
+
+## Schichtung: Boden-Teile unter einem Fundament der Ebene 1, Treppenloch und Lift-Schacht (darüber
+## kein Fundament), Fundamente über einem mehrstöckigen Teil.
+func _stack_blocked(foundation: bool, p: Part, c: Vector3i) -> bool:
+	if foundation:
+		return (p.lvl == 1 and _occ.has(Vector3i(c.x, c.y, 0))) or _occ.has(c)
+	return (p.lvl == 0 and _floor.has(Vector3i(c.x, c.y, 1))) or (c.z > p.lvl and _floor.has(c))
 
 
 func _land_problem(
@@ -543,6 +618,8 @@ func _filters_problem(fd: DefsFactory3.Factory3Def, filters: PackedStringArray) 
 func _insert(p: Part, def: DefsFactory3.PartDef) -> void:
 	_parts[p.id] = p
 	_ids.insert(_ids.bsearch(p.id), p.id)
+	if def.piece == DefsFactory3.PIECE_RAILING:
+		_edge[edge_key(p)] = p.id
 	var foundation: bool = def.kind == DefsFactory3.KIND_FOUNDATION
 	for c: Vector3i in cells_of(p):
 		if foundation:
@@ -571,6 +648,8 @@ func _unindex(p: Part) -> void:
 		_ids.remove_at(i)
 	if def == null:
 		return
+	if def.piece == DefsFactory3.PIECE_RAILING:
+		_edge.erase(edge_key(p))
 	for c: Vector3i in cells_of(p):
 		if def.kind == DefsFactory3.KIND_FOUNDATION:
 			_floor.erase(c)
@@ -600,6 +679,7 @@ func _reset_index() -> void:
 	_ids = PackedInt32Array()
 	_occ.clear()
 	_floor.clear()
+	_edge.clear()
 	_chunks.clear()
 	_by_type.clear()
 	_by_group.clear()

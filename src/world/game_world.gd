@@ -206,6 +206,7 @@ func _ready() -> void:
 	factory.build(GameManager.defs, origin, renderer.terrain)
 	factory.crews = crews
 	works_link.setup(self, origin, renderer.terrain)
+	works_link.connect_forest(renderer)
 	interact = InteractControl.new()
 	add_child(interact)
 	interact.setup(self)
@@ -307,7 +308,7 @@ func _sync_now(jump: bool) -> void:
 	report_body()
 	interact.sync_logs(session)
 	factory.sync(session, renderer.pattern, renderer.clear_radius, renderer.conc)
-	works_link.sync(session)
+	works_link.sync(session, Vector2(origin.world_x(rig.position), origin.world_z(rig.position)))
 
 
 ## Meldet den eigenen Körper in Weltkoordinaten an den Core (Befehl `body`, im Fahrzeug mit
@@ -429,6 +430,8 @@ func _update_body_lists() -> void:
 	fleet_view.player_lists(_body_walls, _body_floors)
 	# Händlerstand, Werk und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
 	_body_walls.append_array(_walls_cache.slice(_walls_own * WallBoxes.STRIDE))
+	# Fundamente, Rampen, Treppen und planierte Flächen des Werks (begehbar).
+	_body_floors.append_array(works_link.floors(origin))
 
 
 # --- Handholz (M5.7 Teil 2) ---------------------------------------------------------------

@@ -89,7 +89,7 @@ static func waterfill(total: float, caps: PackedFloat64Array) -> PackedFloat64Ar
 func _build() -> void:
 	for p: FactoryMap.Part in _map.parts_sorted():
 		var d: DefsFactory3.PartDef = fd.part(p.type)
-		if d != null and not d.is_belt() and d.kind != DefsFactory3.KIND_FOUNDATION:
+		if d != null and not d.is_belt() and not d.is_structure():
 			_add_node(p, d)
 	var idx: Dictionary[int, int] = {}
 	for n: int in _ids.size():

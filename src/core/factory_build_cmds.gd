@@ -309,12 +309,18 @@ static func _apply_remove(
 				mini(_int(args, "cx0"), _int(args, "cx1")),
 				maxi(_int(args, "cx0"), _int(args, "cx1")) + 1
 			):
+				var hits: Array[FactoryMap.Part] = map.edges_at_cell(x, z, lvl)
 				var q: FactoryMap.Part = map.part_at(x, z, lvl)
-				if q == null:
+				if q != null:
+					hits.append(q)
+				elif hits.is_empty():
 					q = map.floor_at(x, z, lvl)
-				if q != null and not seen.has(q.id):
-					seen[q.id] = true
-					victims.append(q)
+					if q != null:
+						hits.append(q)
+				for v: FactoryMap.Part in hits:
+					if not seen.has(v.id):
+						seen[v.id] = true
+						victims.append(v)
 	var expect: String = _str(args, "expect")
 	var kept: Array[FactoryMap.Part] = []
 	for v: FactoryMap.Part in victims:

@@ -425,6 +425,14 @@ SUITE_STAGES=(
   # M5.11 Teil 2: Versorgungskreise im Bau-Modus (überlastetes Netz mit Netz-Chip, Kraftwerk-Ghost).
   "bau_netz|--felled=3e5 --hand=bau:net"
   "bau_kraftwerk_ghost|--felled=3e5 --hand=bau:plant_ghost"
+  # M5.11 Teil 3 (tools/screenshot_build_ground.gd): Fundamente, Etagen, Rampe, Planieren, Räumen.
+  "bau_fundamente|--felled=3e5 --hand=bau:fundamente"
+  "bau_etagen|--felled=3e5 --hand=bau:etagen"
+  "bau_rampe|--felled=3e5 --hand=bau:rampe"
+  "bau_planieren_vorher|--felled=3e5 --hand=bau:planieren_vorher"
+  "bau_planieren_nachher|--felled=3e5 --hand=bau:planieren_nachher"
+  "bau_raeumen_vorher|--felled=3e5 --hand=bau:raeumen_vorher"
+  "bau_raeumen_nachher|--felled=3e5 --hand=bau:raeumen_nachher"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).

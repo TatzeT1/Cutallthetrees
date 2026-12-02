@@ -149,7 +149,13 @@ func _update_aim() -> void:
 	var fd: DefsFactory3.Factory3Def = tool.session.defs.factory3
 	var w: FactoryWorks = tool.works()
 	var ground: Callable = terrain.height
-	var hit: Dictionary = BuildPick.ray_cell(terrain, org, dir, tool.ray_level_m())
+	var hit: Dictionary = {}
+	if w.pads.count() > 0:
+		ground = func(x: float, z: float) -> float:
+			return FactoryFloors.ground_at(w.pads, terrain.height, x, z)
+		hit = BuildPick.ray_cell_ground(ground, org, dir, tool.ray_level_m())
+	else:
+		hit = BuildPick.ray_cell(terrain, org, dir, tool.ray_level_m())
 	var t_ground: float = INF
 	if hit["hit"]:
 		var point: Vector3 = hit["point"]

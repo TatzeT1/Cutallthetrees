@@ -101,6 +101,9 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.blueprint_save(60, -20, 70, -10, 0, 0, "Test"),
 		GameCommand.blueprint_paste(0, 60, -40, 0, 0),
 		GameCommand.factory_undo(),
+		# Planieren und Räumen (M5.11 Teil 3): ohne Knoten „Betonwerk“ gesperrt, beidseitig gleich.
+		GameCommand.terrain_level(60, -20, 63, -17, 100),
+		GameCommand.terrain_clear(60, -20, 63, -17),
 		# Fortschritt (M5.8): Händler, Verbrauchsgut, Gym (ohne Abo abgelehnt, beidseitig gleich).
 		GameCommand.shop_buy("strap"),
 		GameCommand.shop_buy("beer", 2),

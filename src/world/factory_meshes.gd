@@ -6,6 +6,8 @@ extends RefCounted
 ## läuft (9.6: „Scroll im Shader“). Alles wird einmal je Modell gebaut und geteilt.
 
 const ROOT: String = "res://assets/models/"
+## Vorsilbe der im Code gebauten Modelle (Etagentreppe, [FactoryStairsMesh]).
+const PROC_PREFIX: String = "proc/"
 ## Gummi-Oberfläche der Bänder (eigene Textur `belt_rubber` im Werk-Kit).
 const RUBBER_TAG: String = "belt_rubber"
 const SCROLL_SHADER: String = """
@@ -37,6 +39,8 @@ static func path_of(model: String, far: bool = false) -> String:
 
 ## true, wenn das Modell (bzw. seine Fern-Variante) vorhanden ist.
 static func exists(model: String, far: bool = false) -> bool:
+	if model.begins_with(PROC_PREFIX):
+		return not far
 	return ResourceLoader.exists(path_of(model, far))
 
 
@@ -49,7 +53,9 @@ static func mesh(model: String, variant: String = "", scroll: float = 0.0) -> Ar
 		return _meshes[key]
 	var path: String = path_of(model, variant.begins_with("far"))
 	var out: ArrayMesh = null
-	if ResourceLoader.exists(path):
+	if model.begins_with(PROC_PREFIX):
+		out = FactoryStairsMesh.build() if model == PROC_PREFIX + "stairs_tall" else null
+	elif ResourceLoader.exists(path):
 		out = _merge(AssetMeshes.collect(path), variant.ends_with("mirror"), scroll)
 	_meshes[key] = out
 	return out
@@ -213,6 +219,8 @@ static func _material(src: Material, scroll: float) -> Material:
 
 ## Mittlere Farbe des Modells "ordner/id" (Ersatz-Quader, Füllstand); grau, wenn es fehlt.
 static func color_of(model: String) -> Color:
+	if model.begins_with(PROC_PREFIX):
+		return Color(0.6, 0.6, 0.55)
 	if not exists(model):
 		return Color(0.6, 0.55, 0.5)
 	return _mean_color(path_of(model))

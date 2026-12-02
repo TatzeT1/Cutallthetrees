@@ -5598,7 +5598,11 @@
         "foundation_cm": 100,
         "storey_cm": 500,
         "max_level": 4,
-        "max_belt_path": 64
+        "max_belt_path": 64,
+        "level_cost": 0.4,
+        "level_max_cm": 200,
+        "level_max_cells": 16,
+        "clear_cost": 0.1
       },
       "limits": {
         "parts": 12000,
@@ -5610,7 +5614,8 @@
         "trains": 4,
         "foundations": 3000,
         "blueprints": 32,
-        "blueprint_parts": 256
+        "blueprint_parts": 256,
+        "pieces": 3000
       }
     },
     "unlocks": ["lumber", "chipper", "tropical", "board", "palmoil", "charcoal", "briquettes", "co2", "biomass", "pyrolysis", "minerals", "pyrogas", "offsets", "futures", "belt_mk2", "belt_mk3", "belt_mk4", "splitter_overflow", "sorter", "storage_l", "trucks", "rail", "power_node", "diesel_1", "megablock", "harbor", "fake_solar", "oxygen", "foundation", "diesel_2", "diesel_3", "blueprints", "shift_150", "shift_200", "shift_250", "floors"],
@@ -6644,6 +6649,62 @@
         "model": "factory/foundation",
         "group": "foundations",
         "base_cost": 2.5,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "ramp",
+        "kind": "piece",
+        "piece": "ramp",
+        "size": [2, 2],
+        "ports": {},
+        "unlock": "foundation",
+        "model": "build/ramp_4x4",
+        "manifest": false,
+        "group": "pieces",
+        "levels": 1,
+        "base_cost": 1.5,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "stairs",
+        "kind": "piece",
+        "piece": "stairs",
+        "size": [2, 2],
+        "ports": {},
+        "unlock": "foundation",
+        "model": "build/stairs_4m",
+        "manifest": false,
+        "group": "pieces",
+        "levels": 1,
+        "base_cost": 2.0,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "railing",
+        "kind": "piece",
+        "piece": "railing",
+        "size": [2, 1],
+        "ports": {},
+        "unlock": "foundation",
+        "model": "build/railing_4m",
+        "manifest": false,
+        "group": "pieces",
+        "levels": 1,
+        "base_cost": 0.5,
+        "cost_growth": 1.0
+      },
+      {
+        "id": "stairs_tall",
+        "kind": "piece",
+        "piece": "stairs_tall",
+        "size": [2, 2],
+        "ports": {},
+        "unlock": "floors",
+        "model": "proc/stairs_tall",
+        "manifest": false,
+        "group": "pieces",
+        "levels": 2,
+        "base_cost": 8.0,
         "cost_growth": 1.0
       },
       {

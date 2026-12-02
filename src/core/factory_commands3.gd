@@ -24,6 +24,8 @@ static func run(
 			return FactoryBuildRun.run(s, type, cmd, p, data)
 		GameCommand.FACTORY_UNDO:
 			return FactoryBuildRun.run(s, type, cmd, p, data)
+		GameCommand.TERRAIN_LEVEL, GameCommand.TERRAIN_CLEAR:
+			return FactoryPadCmds.run(s, w, cmd, data)
 		GameCommand.FACTORY_CONFIG:
 			return config(s, w, cmd)
 		GameCommand.FACTORY_INSERT:

@@ -75,6 +75,14 @@ func build(terrain: Terrain) -> void:
 	custom_aabb = AABB(Vector3(-1.0e6, -1000.0, -1.0e6), Vector3(2.0e6, 3000.0, 2.0e6))
 
 
+## Gras-freie Rechtecke des Werks (Weltmeter: Mitte x, z, halbe Kanten; höchstens 12).
+func set_clear_rects(rects: Array[Vector4]) -> void:
+	var list: Array[Vector4] = []
+	for i: int in 12:
+		list.append(rects[i] if i < rects.size() else Vector4.ZERO)
+	grass_material.set_shader_parameter("free_clear", list)
+
+
 ## Folgt der Kamera [param eye] (lokal); [param height] = Augenhöhe über Grund.
 func follow(eye: Vector3, height: float, origin: WorldOrigin) -> void:
 	visible = enabled and height < MAX_EYE_HEIGHT

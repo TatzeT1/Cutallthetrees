@@ -12,6 +12,13 @@ extends Node3D
 
 ## Entfernung (m), ab der ein Teil das Fern-Modell zeigt.
 const FAR_M: float = 150.0
+## Stützen unter Etagen (rein optisch) und die Schürzen-Platte am Hang.
+const SUPPORT_MODEL: String = "build/foundation_support"
+const SKIRT_MODEL: String = "build/foundation_4x4_skirt"
+## Halbe Stützen-Dicke: so weit rückt eine Stütze am Plattenrand nach innen.
+const SUPPORT_INSET: float = 0.5
+## Ab dieser Unebenheit (m) steht ein Fundament der Ebene 1 auf der Schürze.
+const SKIRT_RELIEF_M: float = 0.15
 const SORT_S: float = 0.5
 const SORT_MOVE: float = 16.0
 ## Streifen der Bandstufen nur bis zu dieser Entfernung (m).
@@ -86,6 +93,7 @@ var _belt_at: PackedVector3Array = []
 var _since: float = 0.0
 var _sort_eye: Vector3 = Vector3(1.0e9, 0.0, 0.0)
 var _dirty: bool = true
+var _sup: Dictionary = {}
 var _eye: Vector3 = Vector3.ZERO
 
 
@@ -221,7 +229,6 @@ func _rebuild() -> void:
 		var base_y: float = FactoryGeo.foot_y(fd, p, ground)
 		var key: String = _ensure_set(def, p)
 		var ms: ModelSet = _sets[key]
-		counts[key] = counts.get(key, 0) + 1
 		var xf: Transform3D = FactoryGeo.model_xf(fd, p, base_y)
 		_xf[p.id] = xf
 		_mirror[p.id] = FactoryGeo.mirrored(p.type)
@@ -229,27 +236,12 @@ func _rebuild() -> void:
 		if LAMP_COLORS.has(def.kind):
 			_lamp_at.append(xf.origin + Vector3(0.0, _top[p.id] + 0.4, 0.0))
 			_lamp_col.append(LAMP_COLORS[def.kind])
-		var ck: Vector2i = FactoryMap.chunk_of(p.cx, p.cz, fd.chunk_cells)
-		if not by_chunk.has(ck):
-			var ch: Chunk = Chunk.new()
-			var span: float = float(fd.chunk_cells) * FactoryGeo.CELL_M
-			# Weltrahmen: z = −y, der Block liegt gespiegelt.
-			ch.lo = Vector2(float(ck.x) * span, -float(ck.y + 1) * span)
-			ch.hi = ch.lo + Vector2(span, span)
-			by_chunk[ck] = ch
-			_chunks.append(ch)
-		var chunk: Chunk = by_chunk[ck]
-		if not chunk.xf.has(key):
-			chunk.xf[key] = PackedFloat32Array()
-			chunk.at[key] = PackedVector2Array()
-		var arr: PackedFloat32Array = chunk.xf[key]
-		arr.append_array(FactoryMm.floats(xf))
-		chunk.xf[key] = arr
-		var at: PackedVector2Array = chunk.at[key]
-		at.append(Vector2(c.x, c.y))
-		chunk.at[key] = at
+		_push(by_chunk, counts, p, key, xf, Vector2(c.x, c.y))
+		if def.kind == DefsFactory3.KIND_FOUNDATION and p.lvl >= 2:
+			_collect_supports(p, xf, c)
 		if def.is_belt():
 			_add_stripes(p, def, base_y)
+	_flush_supports(by_chunk, counts)
 	for key: String in _sets:
 		var s: ModelSet = _sets[key]
 		s.count = counts.get(key, 0)
@@ -266,13 +258,93 @@ func _rebuild() -> void:
 	add_child(_stripes)
 
 
+## Trägt eine Instanz in den Chunk des Teils [param p] ein.
+func _push(
+	by_chunk: Dictionary[Vector2i, Chunk],
+	counts: Dictionary[String, int],
+	p: FactoryMap.Part,
+	key: String,
+	xf: Transform3D,
+	at_m: Vector2
+) -> void:
+	counts[key] = counts.get(key, 0) + 1
+	var ck: Vector2i = FactoryMap.chunk_of(p.cx, p.cz, fd.chunk_cells)
+	if not by_chunk.has(ck):
+		var ch: Chunk = Chunk.new()
+		var span: float = float(fd.chunk_cells) * FactoryGeo.CELL_M
+		# Weltrahmen: z = −y, der Block liegt gespiegelt.
+		ch.lo = Vector2(float(ck.x) * span, -float(ck.y + 1) * span)
+		ch.hi = ch.lo + Vector2(span, span)
+		by_chunk[ck] = ch
+		_chunks.append(ch)
+	var chunk: Chunk = by_chunk[ck]
+	if not chunk.xf.has(key):
+		chunk.xf[key] = PackedFloat32Array()
+		chunk.at[key] = PackedVector2Array()
+	var arr: PackedFloat32Array = chunk.xf[key]
+	arr.append_array(FactoryMm.floats(xf))
+	chunk.xf[key] = arr
+	var at: PackedVector2Array = chunk.at[key]
+	at.append(at_m)
+	chunk.at[key] = at
+
+
+## Merkt die Eckpunkte einer Etagen-Platte für die Stützen (rein optisch, keine Statik): jeder
+## Eckpunkt des 4-m-Gitters bekommt eine Stütze, auch wenn mehrere Platten ihn teilen.
+func _collect_supports(p: FactoryMap.Part, xf: Transform3D, c: Vector2i) -> void:
+	for sx: int in [-2, 2]:
+		for sz: int in [-2, 2]:
+			var key: Vector3i = Vector3i(c.x + sx, c.y + sz, p.lvl)
+			var row: Array = _sup.get(key, [Vector2.ZERO, xf.origin.y, p])
+			row[0] = (row[0] as Vector2) + Vector2(-signf(sx), -signf(sz))
+			_sup[key] = row
+
+
+## Setzt die gemerkten Stützen: 5 m hoch, der untere Meter steckt in der Platte darunter; an
+## Plattenrändern rücken sie bündig nach innen.
+func _flush_supports(
+	by_chunk: Dictionary[Vector2i, Chunk], counts: Dictionary[String, int]
+) -> void:
+	if _sup.is_empty():
+		return
+	var key: String = _ensure_model_set(SUPPORT_MODEL)
+	var keys: Array = _sup.keys()
+	keys.sort()
+	for k: Vector3i in keys:
+		var row: Array = _sup[k]
+		var dir: Vector2 = row[0]
+		var inset: Vector2 = Vector2(signf(dir.x), signf(dir.y)) * SUPPORT_INSET
+		var o: Vector3 = Vector3(
+			float(k.x) + inset.x, (row[1] as float) - fd.storey_cm * 0.01, -(float(k.y) + inset.y)
+		)
+		var holder: FactoryMap.Part = row[2]
+		_push(by_chunk, counts, holder, key, Transform3D(Basis.IDENTITY, o), Vector2(k.x, k.y))
+	_sup.clear()
+
+
+## Gelände-Unebenheit (m) unter der Platte [param p] (Mitte und Ecken).
+func _relief(p: FactoryMap.Part, def: DefsFactory3.PartDef) -> float:
+	if not ground.is_valid():
+		return 0.0
+	var c: Vector2i = FactoryMap.center_m(def, p)
+	var lo: float = INF
+	var hi: float = -INF
+	for o: Vector2i in [
+		Vector2i(0, 0), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(-2, 2), Vector2i(2, 2)
+	]:
+		var y: float = ground.call(float(c.x + o.x), -float(c.y + o.y))
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	return hi - lo
+
+
 ## Legt das Modell für Teil [param p] an (einmal je Schlüssel) und gibt den Schlüssel zurück.
 func _ensure_set(def: DefsFactory3.PartDef, p: FactoryMap.Part) -> String:
 	var mirror: bool = FactoryGeo.mirrored(p.type)
-	var key: String = (
-		"%s|%s|%d"
-		% [def.model if def.model != "" else p.type, mirror, p.mk if def.is_belt() else 0]
-	)
+	var model: String = def.model if def.model != "" else p.type
+	if def.kind == DefsFactory3.KIND_FOUNDATION and p.lvl == 1 and _relief(p, def) > SKIRT_RELIEF_M:
+		model = SKIRT_MODEL
+	var key: String = "%s|%s|%d" % [model, mirror, p.mk if def.is_belt() else 0]
 	if _sets.has(key):
 		return key
 	var s: ModelSet = ModelSet.new()
@@ -283,12 +355,10 @@ func _ensure_set(def: DefsFactory3.PartDef, p: FactoryMap.Part) -> String:
 		scroll = float(b.speed_u * fd.tick_hz) / U_PER_M / UV_M
 	var nv: String = "mirror" if mirror else ""
 	var fv: String = "far_mirror" if mirror else "far"
-	if def.model != "" and FactoryMeshes.exists(def.model):
-		s.near_mesh = FactoryMeshes.mesh(def.model, nv, scroll)
+	if model != "" and FactoryMeshes.exists(model):
+		s.near_mesh = FactoryMeshes.mesh(model, nv, scroll)
 		s.far_mesh = (
-			FactoryMeshes.mesh(def.model, fv, scroll)
-			if FactoryMeshes.exists(def.model, true)
-			else null
+			FactoryMeshes.mesh(model, fv, scroll) if FactoryMeshes.exists(model, true) else null
 		)
 	if s.near_mesh == null:
 		var h: float = KIND_HEIGHTS.get(def.kind, 2.0)
@@ -299,6 +369,23 @@ func _ensure_set(def: DefsFactory3.PartDef, p: FactoryMap.Part) -> String:
 		s.far_mesh = s.near_mesh
 	s.shadows = not NO_SHADOW_KINDS.has(def.kind)
 	s.key = key.replace("/", "_").replace("|", "_")
+	_sets[key] = s
+	return key
+
+
+## Menge für Modelle ohne Bauteil-Definition (Stützen): Schlüssel des Satzes.
+func _ensure_model_set(model: String) -> String:
+	var key: String = "%s|false|0" % model
+	if _sets.has(key):
+		return key
+	var s: ModelSet = ModelSet.new()
+	s.key = key.replace("/", "_").replace("|", "_")
+	s.near_mesh = FactoryMeshes.mesh(model)
+	if s.near_mesh == null:
+		s.near_mesh = FactoryMeshes.placeholder(model, Vector3(1.0, 5.0, 1.0), Color(0.5, 0.5, 0.5))
+	s.far_mesh = (
+		FactoryMeshes.mesh(model, "far") if FactoryMeshes.exists(model, true) else s.near_mesh
+	)
 	_sets[key] = s
 	return key
 

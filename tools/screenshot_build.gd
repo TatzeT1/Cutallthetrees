@@ -42,6 +42,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	if spec == "plant_ghost":
 		st.capital = 1.0e6
 		st.upgrades["charcoal"] = true
+	if ScreenshotBuildGround.handles(spec):
+		ScreenshotBuildGround.prepare_state(st)
 	if spec == "card" or spec == "card_belt":
 		st.upgrades["trucks"] = true
 
@@ -60,6 +62,12 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		return false
 	var s: GameSession = GameManager.session
 	var tool: BuildTool = build.tool
+	if ScreenshotBuildGround.handles(spec):
+		var ok: bool = ScreenshotBuildGround.setup(spec, build)
+		world.sync()
+		# Geräumte Felder: die Stumpf-Chunks werden sofort neu geschrieben.
+		world.renderer.flush()
+		return ok
 	match spec:
 		"ghost_ok":
 			_apply(s, GameCommand.f3_place("intake", CX, CZ))
@@ -119,6 +127,19 @@ static func setup(spec: String, world: GameWorld) -> bool:
 
 ## Kamera: westlich der Annahme, Blick nach Osten; nahe Zustände stehen näher und höher.
 static func _view(world: GameWorld, spec: String) -> void:
+	if ScreenshotBuildGround.handles(spec):
+		var cam: Dictionary = ScreenshotBuildGround.view(spec)
+		var yaw: float = cam["yaw"]
+		var cam_x: float = cam["x"]
+		var cam_z: float = cam["z"]
+		var eye_h: float = cam["eye"]
+		var pitch_c: float = cam["pitch"]
+		world.teleport(cam_x, cam_z, yaw)
+		world.rig.set_height(eye_h)
+		world.rig.set_look(yaw, pitch_c)
+		world.renderer.flush()
+		world.get_viewport().warp_mouse(Vector2(6.0, 360.0))
+		return
 	var back: float = BACK_M
 	var eye: float = EYE_M
 	var pitch: float = PITCH

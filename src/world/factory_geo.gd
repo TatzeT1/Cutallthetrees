@@ -78,6 +78,9 @@ static func model_xf(
 ) -> Transform3D:
 	var def: DefsFactory3.PartDef = fd.part(p.type)
 	var c: Vector2i = FactoryMap.center_m(def, p)
+	if def.piece == DefsFactory3.PIECE_RAILING:
+		# Das Modell sitzt auf der Kante: einen Meter aus dem Streifen hinaus.
+		c += FactoryMap.rotate(Vector2i(0, 1), p.rot)
 	return Transform3D(Basis(Vector3.UP, yaw_of(p.type, p.rot)), Vector3(c.x, base_y, -c.y))
 
 
@@ -87,6 +90,9 @@ static func model_xf(
 static func foot_y(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part, ground: Callable) -> float:
 	var def: DefsFactory3.PartDef = fd.part(p.type)
 	var c: Vector2i = FactoryMap.center_m(def, p)
+	if def.kind == DefsFactory3.KIND_PIECE and p.lvl >= 1:
+		# Geländer und Etagentreppen stehen auf der Platte des Fundaments darunter.
+		c = FactoryFloors.block_center_m(p.cx, p.cz)
 	var gy: float = 0.0
 	if ground.is_valid():
 		gy = ground.call(float(c.x), -float(c.y))

@@ -45,6 +45,8 @@ class Result:
 	## Blaupause: Platz und Name.
 	var slot: int = -1
 	var label: String = ""
+	## Planieren: Zielhöhe in cm.
+	var height_cm: int = 0
 
 	func count() -> int:
 		return parts.size()
@@ -112,9 +114,16 @@ static func _center(def: DefsFactory3.PartDef, part: FactoryMap.Part, aim: Vecto
 	var size: Vector2i = FactoryMap.rotated_size(def, part.rot)
 	part.cx = aim.x - floori(float(size.x - 1) / 2.0)
 	part.cz = aim.y - floori(float(size.y - 1) / 2.0)
-	if def.kind == DefsFactory3.KIND_FOUNDATION:
+	if def.kind == DefsFactory3.KIND_FOUNDATION or def.kind == DefsFactory3.KIND_PIECE:
+		# Fundamente, Rampen und Treppen rasten aufs 4-m-Raster, Geländer auf eine Kante des Blocks.
 		part.cx = floori(float(aim.x) / 2.0) * 2
 		part.cz = floori(float(aim.y) / 2.0) * 2
+		if def.piece == DefsFactory3.PIECE_RAILING:
+			match posmod(part.rot, 4):
+				0:
+					part.cz += 1
+				3:
+					part.cx += 1
 
 
 static func _recipe_of(s: GameSession, def: DefsFactory3.PartDef, recipe: String) -> String:
@@ -293,14 +302,20 @@ static func demolish(s: GameSession, w: FactoryWorks, a: Vector2i, b: Vector2i, 
 	var seen: Dictionary[int, bool] = {}
 	for z: int in range(r.rect.position.y, r.rect.end.y):
 		for x: int in range(r.rect.position.x, r.rect.end.x):
+			var hits: Array[FactoryMap.Part] = w.map.edges_at_cell(x, z, lvl)
 			var p: FactoryMap.Part = w.map.part_at(x, z, lvl)
-			if p == null:
+			if p != null:
+				hits.append(p)
+			elif hits.is_empty():
 				p = w.map.floor_at(x, z, lvl)
-			if p != null and not seen.has(p.id):
-				seen[p.id] = true
-				r.victims.append(p.id)
-				r.parts.append(p.clone())
-				r.refund += FactoryBuild.refund_of(fd, w.map, p.id)
+				if p != null:
+					hits.append(p)
+			for q: FactoryMap.Part in hits:
+				if not seen.has(q.id):
+					seen[q.id] = true
+					r.victims.append(q.id)
+					r.parts.append(q.clone())
+					r.refund += FactoryBuild.refund_of(fd, w.map, q.id)
 	if r.victims.is_empty():
 		r.reason = FactoryWorks.NOT_FOUND
 		return r

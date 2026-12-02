@@ -100,7 +100,7 @@ static func blocked(wx: float, wz: float, r: float = 0.0) -> bool:
 
 ## true, wenn ein Stumpf der Größe [param s] bei (wx, wz) eine Sperrfläche berührt.
 static func stump_blocked(wx: float, wz: float, s: float) -> bool:
-	return blocked(wx, wz, STUMP_RADIUS * s)
+	return FactoryClearing.snapshot_has(wx, wz) or blocked(wx, wz, STUMP_RADIUS * s)
 
 
 ## true, wenn ein liegender Stamm der Größe [param s], der vom Stumpf (wx, wz) in Richtung

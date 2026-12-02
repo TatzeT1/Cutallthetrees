@@ -52,6 +52,7 @@ var _used_cones: int = 0
 var _used_dots: int = 0
 var _used_posts: int = 0
 var _used_models: int = 0
+var _pads: FactoryPads = null
 
 
 func _init() -> void:
@@ -86,6 +87,7 @@ func show_preview(
 	_used_dots = 0
 	_used_posts = 0
 	_used_models = 0
+	_pads = works.pads if works != null else null
 	if fd == null or terrain == null:
 		visible = false
 		return
@@ -98,6 +100,10 @@ func show_preview(
 				_box(BuildPick.part_box(fd, p, ground), COLOR_DEMOLISH)
 		BuildPreview.KIND_COPY:
 			_rect(pv.rect, pv.cell.z, COLOR_RECT, ground)
+		BuildPreviewGround.KIND_CLEAR:
+			_rect(pv.rect, 0, COLOR_OK if pv.ok else COLOR_BAD, ground)
+		BuildPreviewGround.KIND_LEVEL:
+			_level_plate(pv, COLOR_OK if pv.ok else COLOR_BAD)
 		BuildPreview.KIND_NONE:
 			pass
 		_:
@@ -128,7 +134,7 @@ func hide_all() -> void:
 
 
 func _ground(wx: float, wz: float) -> float:
-	return terrain.height(wx, wz)
+	return FactoryFloors.ground_at(_pads, terrain.height, wx, wz)
 
 
 func _part(p: FactoryMap.Part, color: Color, ground: Callable) -> void:
@@ -155,7 +161,7 @@ func _part(p: FactoryMap.Part, color: Color, ground: Callable) -> void:
 
 ## Echtes Modell des Teils (null, wenn es keins gibt: dann zeichnet der Quader).
 func _model_mesh(def: DefsFactory3.PartDef, p: FactoryMap.Part) -> Mesh:
-	if def.model == "" or def.kind == DefsFactory3.KIND_FOUNDATION:
+	if def.model == "":
 		return null
 	var mirror: bool = FactoryGeo.mirrored(p.type)
 	var key: String = "%s|%s" % [def.model, mirror]
@@ -214,6 +220,15 @@ func _rect(r: Rect2i, lvl: int, color: Color, ground: Callable) -> void:
 	var d: float = wr.size.y
 	var y: float = ground.call(x0 + w * 0.5, z0 + d * 0.5) + float(fd.level_height_cm(lvl)) / 100.0
 	_box(AABB(Vector3(x0, y, z0), Vector3(w, 0.25, d)), color)
+
+
+## Planieren: Platte auf der Zielhöhe über dem Rechteck.
+func _level_plate(pv: BuildPreview.Result, color: Color) -> void:
+	var wr: Rect2 = FactoryWorks.rect_world(pv.rect.position.x, pv.rect.position.y, pv.rect.size)
+	var y: float = float(pv.height_cm) * 0.01
+	_box(AABB(Vector3(wr.position.x, y, wr.position.y), Vector3(wr.size.x, 0.15, wr.size.y)), color)
+	if not pv.ok and pv.reason != "":
+		_post(pv.cell, COLOR_BAD, _ground, POST_HEIGHT)
 
 
 func _post(cell: Vector3i, color: Color, ground: Callable, height: float) -> void:

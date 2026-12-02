@@ -75,12 +75,12 @@ static func glyph_of(reason: String) -> String:
 
 ## Key des Namens eines Bauteils (PART_<ID>_NAME).
 static func part_key(type: String) -> String:
-	return "PART_%s_NAME" % type.to_upper()
+	return "PART_%s_NAME" % type.trim_prefix("@").to_upper()
 
 
 ## Key der Beschreibung eines Bauteils (PART_<ID>_DESC); nicht jedes Teil hat eine.
 static func part_desc_key(type: String) -> String:
-	return "PART_%s_DESC" % type.to_upper()
+	return "PART_%s_DESC" % type.trim_prefix("@").to_upper()
 
 
 ## Key des Namens eines Rezepts (RECIPE_<ID>_NAME).
