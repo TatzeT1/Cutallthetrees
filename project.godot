@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; Cut All the Trees (früher KAHLSCHLAG) – Godot 4.7.2, Compatibility renderer.
+; Cut All the Trees (früher KAHLSCHLAG) – Godot 4.7.2, Forward+ renderer (Vulkan).
 
 config_version=5
 
@@ -212,8 +212,8 @@ locale/fallback="de"
 
 [rendering]
 
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]

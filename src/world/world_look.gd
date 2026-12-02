@@ -14,17 +14,21 @@ extends RefCounted
 ## mittel kräftig (Cartoon-Look).
 
 ## Gezeichneter Nebel relativ zur Sichtweiten-Dichte des Standorts.
-const FOG_RENDER_SCALE: float = 0.5
+const FOG_RENDER_SCALE: float = 0.2
 ## Im Weltraum wird der Nebel zusätzlich ausgedünnt (sonst wirkt die Erde verwaschen); den
 ## Dunst am Erdrand zeichnet der Boden-Shader ([method Palette.limb_haze]).
 const SPACE_FOG_SCALE: float = 0.35
-## Ausgleich für den Compatibility-Renderer: Mit Schatten zählt das Sonnenlicht doppelt
-## (eigener Schattendurchgang, gemessen unter Xvfb/llvmpipe: Boden ×2,0, Werkzeug ×1,8).
-## Ohne Schatten (ab [constant GameWorld.SHADOW_MAX_EYE_HEIGHT]) wäre die Welt sonst halb so
-## hell – das machte die hohen Stufen bisher braun-grau. Siehe Änderungslog M5.
-const NO_SHADOW_SUN_GAIN: float = 2.0
 ## Der Dunst färbt den Himmel nur am Horizont stark, oben schwach.
 const SKY_TOP_HAZE: float = 0.3
+## Forward+-Abgleich (M5.12, gegen die Compatibility-Bilder von 93fc01d): Das Sonnenlicht ist
+## dort etwas schwächer und der Szenen-Kontrast flacher; beides wird hier ausgeglichen.
+const SUN_GAIN: float = 1.45
+## Ohne Schatten (ab [constant GameWorld.SHADOW_MAX_EYE_HEIGHT]) trifft die Sonne die Baumkronen
+## unter Forward+ heller als unter Compatibility; ein Faktor gleicht das aus.
+const NO_SHADOW_SUN_GAIN: float = 0.72
+const SATURATION_GAIN: float = 0.96
+## Das Umgebungslicht füllt unter Forward+ die Schattenseiten stärker auf (flaches Bild).
+const AMBIENT_GAIN: float = 0.7
 
 var env: Environment = null
 var sun: DirectionalLight3D = null
@@ -34,7 +38,7 @@ var stage_f: float = 0.0
 
 var _sky_mat: ShaderMaterial = null
 var _sun_energy: float = 1.0
-## Sonnenenergie aus Standort-Look und Stimmung, ohne Schatten-Ausgleich.
+## Sonnenenergie aus Standort-Look und Stimmung.
 var _sun_energy_now: float = 1.0
 var _space: float = -1.0
 var _stage_applied: float = -1.0
@@ -100,15 +104,15 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	stage_f = st
 	var look: Palette.StageLook = Palette.stage_look(st)
 	env.fog_light_color = mood.tint_haze(look.fog).lerp(Palette.SPACE_FOG, space)
-	env.adjustment_saturation = lerpf(mood.saturation, 1.05, space * 0.5)
-	env.ambient_light_energy = look.ambient
+	env.adjustment_saturation = lerpf(mood.saturation * SATURATION_GAIN, 1.05, space * 0.5)
+	env.ambient_light_energy = look.ambient * AMBIENT_GAIN
 	env.ambient_light_color = look.sky_horizon.lerp(look.sky_top, 0.35).lerp(
 		Palette.SPACE_HORIZON, space
 	)
 	if sun != null:
 		# Im Weltraum scheint die Sonne ungefiltert (der Dunst liegt unten in der Luft).
 		sun.light_color = mood.sun_color.lerp(Palette.SPACE_SUN, space)
-		_sun_energy_now = _sun_energy * look.sun_energy * mood.sun_energy_scale
+		_sun_energy_now = _sun_energy * look.sun_energy * mood.sun_energy_scale * SUN_GAIN
 		_apply_sun_energy()
 	if _sky_mat == null:
 		return
@@ -135,7 +139,7 @@ func haze_color() -> Color:
 
 
 ## Schaltet die Sonnenschatten (nur in Bodennähe, Plan 3.4) und gleicht die Helligkeit
-## aus ([constant NO_SHADOW_SUN_GAIN]).
+## aus ([constant NO_SHADOW_SUN_GAIN], Forward+-Wert; der alte Compatibility-Faktor 2,0 entfällt).
 func set_shadows(enabled: bool) -> void:
 	if sun == null:
 		return

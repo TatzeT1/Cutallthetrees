@@ -1,7 +1,7 @@
 extends Node
-## Rendert eine Szene unter Xvfb (opengl3) und speichert PNGs.
+## Rendert eine Szene (Forward+, Vulkan) und speichert PNGs.
 ## Aufruf (unter xvfb-run):
-##   godot --rendering-driver opengl3 res://tools/screenshot.tscn -- \
+##   godot --rendering-driver vulkan res://tools/screenshot.tscn -- \
 ##     --scene=res://scenes/main.tscn --out=build/screenshots/main \
 ##     --sizes=1280x720,1920x1080 --locales=de,en [--skip=en:1920x1080] [--quality=low] \
 ##     [--felled=5e6] \

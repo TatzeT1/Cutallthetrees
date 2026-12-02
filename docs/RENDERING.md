@@ -1,5 +1,7 @@
 # Rendering – Messwerte (M3, M5, M5.5)
 
+> **Seit 2026-12-02 (M5.12) rendert das Projekt mit Forward+ (Vulkan).** Alle Messwerte unten stammen aus der Compatibility-Zeit (OpenGL 3, llvmpipe); Draw-Calls und Dreiecke sind vergleichbar, fps nicht. Vergleich: `docs/SPIKE_FORWARD_PLUS.md` (Branch `spike/forward-plus`).
+
 Stand: 2026-11-29 (M3 Teil D, Nachmessungen M5 Teil A und Teil B; **seit M5.5 freie Welt: aktuelle Werte im Abschnitt „M5.5b Teil 3 – Kompakte Welt“ unten (davor „M5.5b Teil 1 – Eigene Modelle“ und „M5.5 Teil 6 – Abnahme“)** (Gesamtmessung aller Szenarien), die Tabellen je Aufstiegsstufe sind historisch). Quelle: Ego-Benchmark (`kahlschlag -- --benchmark`,
 `src/world/ego_benchmark.gd`, Szenarien in `src/world/benchmark_run.gd`).
 

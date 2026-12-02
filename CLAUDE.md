@@ -14,7 +14,7 @@ Satirisches 3D-Incremental-Game in Godot: Rode den Amazonas (390 Mrd. Bäume).
 
 ## Technik-Konventionen
 - Godot **4.7.2**, GDScript, **statische Typisierung überall** (Warnungen gelten als Fehler).
-- Renderer: Compatibility (OpenGL 3).
+- Renderer: **Forward+ (Vulkan)** (User-Entscheidung 2026-12-02, M5.12); Mobile-Methode `mobile`. Headless-Tests laufen mit dem Dummy-Renderer.
 - `src/core/` = reine Logik (`RefCounted`), **keine Nodes und keine Szenen-Abhängigkeiten**. Hier liegen die meisten Tests.
 - Statische Spieldaten nur in `data/balance.json` (Loader + Validator in `src/core/defs.gd`).
 - Spielstände nur als JSON. Niemals `Resource`, `str_to_var` oder `get_var(true)` für Spielstände.

@@ -235,7 +235,7 @@ else
   record "6b Ego-Benchmark (Standardlauf; VERIFY_FULL=1 für den vollen Lauf)" SKIP
 fi
 
-# 7. Screenshots (Xvfb + opengl3 + Mesa llvmpipe); im Standardlauf nur mit SHOTS.
+# 7. Screenshots (Vulkan: lokale GPU bzw. Mesa lavapipe unter Xvfb); im Standardlauf nur mit SHOTS.
 if [[ $NO_SHOTS -eq 1 ]]; then
   record "7 Screenshots (--no-screenshots)" SKIP
 elif [[ "$VERIFY_FULL" != "1" && -z "$SHOTS" ]]; then
@@ -248,7 +248,7 @@ else
   SHOT_ARGS=(--scene=res://scenes/main.tscn --out="$SHOT_DIR/main" --sizes=1280x720 --locales=de)
   [[ $IS_WINDOWS -eq 1 ]] || export LIBGL_ALWAYS_SOFTWARE=1
   run_step "7 Screenshots" "$LOG_DIR/7_shots.log" -- \
-    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
+    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots.log" | sed 's/^/    /'
   if [[ -f tools/screenshot_suite.sh ]]; then
     # shellcheck disable=SC1091
