@@ -35,6 +35,9 @@ const AMBIENT_GAIN: float = 1.0
 ## gleicht das aus.
 ## Forward+: Das warme Sonnenlicht färbt Boden und Holz sonst zu orange; etwas Weiß beigemischt.
 const SUN_WHITEN: float = 0.35
+## Schattenweite (m) der Lichtquelle bei hohem bzw. tief stehendem Licht (Szene: 50 m).
+const SUN_SHADOW_M: float = 50.0
+const LOW_SUN_SHADOW_M: float = 32.0
 const SKY_GRADE: Color = Color(0.7, 0.88, 0.86)
 const AERIAL_FROM: float = 15.0
 const AERIAL_TO: float = 90.0
@@ -67,6 +70,16 @@ var _ground_contrast: float = 1.0
 var _base_saturation: float = 1.0
 var _aerial: float = 0.0
 var _base_ambient: float = 0.3
+## Tageszeit und Wetter (M5.13 Punkt 4, [SkyLook]); Standard = klarer Mittag, dann ändert sich
+## gegenüber dem Stand vor M5.13 nichts.
+var _sky: SkyLook = SkyLook.new()
+var _sky_key: Vector4 = Vector4(-1.0, 0.0, 0.0, 0.0)
+var _flash: float = 0.0
+var _eye_h: float = 0.0
+## true: Die Lichtquelle zeigt den Mond (Nacht), sonst die Sonne.
+var _moon: bool = false
+var _light_dir: Vector3 = Vector3.ZERO
+var _sun_color_now: Color = Color.WHITE
 
 
 ## Merkt sich die Sonne der Szene; [param environment] bekommt eine eigene Kopie der
@@ -75,6 +88,7 @@ func capture(environment: WorldEnvironment, p_sun: DirectionalLight3D) -> void:
 	sun = p_sun
 	if sun != null:
 		_sun_energy = sun.light_energy
+		_sun_color_now = sun.light_color
 	_heights = ViewEnvelope.heights()
 	if environment == null or environment.environment == null:
 		return
@@ -95,6 +109,60 @@ func set_mood(m: WorldMood) -> bool:
 	return true
 
 
+## Überträgt Tageszeit und Wetter ([param l]) und die Blitzstärke [param flash] (0..1). Teure
+## Farbänderungen nur bei spürbarer Änderung; die Richtung der Lichtquelle folgt Sonne bzw. Mond.
+func set_sky(l: SkyLook, flash: float = 0.0) -> void:
+	if l == null:
+		return
+	_sky = l
+	var key: Vector4 = Vector4(
+		roundf(l.day * 100.0) + roundf(l.twilight * 100.0) * 1000.0,
+		roundf(l.cloud * 100.0) + roundf(l.mist * 100.0) * 1000.0,
+		roundf(sin(l.sun_elev) * 100.0),
+		roundf(l.rain * 100.0)
+	)
+	if key != _sky_key:
+		_sky_key = key
+		_stage_applied = -1.0
+	_apply_light_dir()
+	if absf(flash - _flash) > 0.01 or (flash == 0.0 and _flash != 0.0):
+		_flash = flash
+		_apply_sun_energy()
+		_apply_grade()
+		if _sky_mat != null:
+			_sky_mat.set_shader_parameter("flash", flash)
+
+
+## Aktuelle Darstellungswerte (für Tests und die Lichter).
+func sky_look() -> SkyLook:
+	return _sky
+
+
+## Sonne bzw. Mond: Richtung der Lichtquelle, nur bei Änderung (jede Änderung rechnet die
+## Schatten neu).
+func _apply_light_dir() -> void:
+	if sun == null:
+		return
+	var moon: bool = _sky.sun_dir.y < 0.0
+	var dir: Vector3 = _sky.moon_dir if moon else _sky.sun_dir
+	if moon != _moon:
+		_moon = moon
+		_stage_applied = -1.0
+	if dir.distance_to(_light_dir) < 0.004:
+		return
+	_light_dir = dir
+	# Tief stehendes Licht wirft Schatten weit (viel mehr Schattenwerfer, Draw-Calls): die
+	# Schattenweite schrumpft dann auf [constant LOW_SUN_SHADOW_M].
+	sun.directional_shadow_max_distance = lerpf(
+		LOW_SUN_SHADOW_M, SUN_SHADOW_M, smoothstep(0.1, 0.45, dir.y)
+	)
+	var up: Vector3 = Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT
+	sun.basis = Basis.looking_at(-dir, up)
+	if _sky_mat != null:
+		_sky_mat.set_shader_parameter("sun_dir_u", _sky.sun_dir)
+		_sky_mat.set_shader_parameter("moon_dir_u", _sky.moon_dir)
+
+
 ## Gezeichnete Nebeldichte für die Sichtweiten-Dichte [param view_density] des Standorts
 ## beim Weltraum-Anteil [param space].
 func fog_density_for(view_density: float, space: float = 0.0) -> float:
@@ -108,7 +176,8 @@ func fog_density_for(view_density: float, space: float = 0.0) -> float:
 func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	if env == null:
 		return
-	var density: float = fog_density_for(view_density, space)
+	_eye_h = maxf(eye_height, 0.0)
+	var density: float = fog_density_for(view_density, space) * SkyPalette.fog_scale(_sky, _eye_h)
 	# Relativ vergleichen: is_equal_approx hält 2e-6 und 7e-6 für gleich.
 	if absf(env.fog_density - density) > density * 1e-4:
 		env.fog_density = density
@@ -130,25 +199,39 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	_stage_applied = st
 	stage_f = st
 	var look: Palette.StageLook = Palette.stage_look(st)
-	env.fog_light_color = mood.tint_haze(look.fog).lerp(Palette.SPACE_FOG, space)
+	var l: SkyLook = _sky
+	env.fog_light_color = SkyPalette.fog_color(mood.tint_haze(look.fog), l).lerp(
+		Palette.SPACE_FOG, space
+	)
+	env.fog_sun_scatter = l.mist * 0.35 * l.day
 	_base_saturation = lerpf(mood.saturation * SATURATION_GAIN, 1.05, space * 0.5)
 	_apply_grade()
-	_base_ambient = look.ambient * AMBIENT_GAIN
+	_base_ambient = SkyPalette.ambient_energy(look.ambient * AMBIENT_GAIN, l)
 	_apply_grade()
-	env.ambient_light_color = look.sky_horizon.lerp(look.sky_top, 0.35).lerp(
+	var amb_day: Color = look.sky_horizon.lerp(look.sky_top, 0.35)
+	env.ambient_light_color = SkyPalette.ambient_color(amb_day, l).lerp(
 		Palette.SPACE_HORIZON, space
 	)
 	if sun != null:
 		# Im Weltraum scheint die Sonne ungefiltert (der Dunst liegt unten in der Luft).
-		sun.light_color = mood.sun_color.lerp(Color.WHITE, SUN_WHITEN).lerp(
-			Palette.SPACE_SUN, space
+		var sun_day: Color = mood.sun_color.lerp(Color.WHITE, SUN_WHITEN)
+		_sun_color_now = SkyPalette.sun_color(sun_day, l).lerp(Palette.SPACE_SUN, space)
+		_sun_energy_now = (
+			_sun_energy
+			* look.sun_energy
+			* mood.sun_energy_scale
+			* SUN_GAIN
+			* SkyPalette.sun_energy(l)
 		)
-		_sun_energy_now = _sun_energy * look.sun_energy * mood.sun_energy_scale * SUN_GAIN
+		if _moon:
+			_sun_color_now = SkyPalette.MOON_LIGHT.lerp(Palette.SPACE_SUN, space)
+			_sun_energy_now = SkyPalette.moon_energy(l) * lerpf(1.0, 0.0, space)
 		_apply_sun_energy()
 	if _sky_mat == null:
 		return
 	var top: Color = look.sky_top.lerp(WorldMood.SMOG_COLOR, mood.haze * SKY_TOP_HAZE)
-	var horizon: Color = mood.tint_haze(look.sky_horizon)
+	top = SkyPalette.sky_top(top, l)
+	var horizon: Color = SkyPalette.sky_horizon(mood.tint_haze(look.sky_horizon), l)
 	# Paket W3: Unter dem (abgesenkten) Horizont zeigt der Himmel nur noch die Dunstfarbe – der
 	# Boden verschwindet vor der Fernebene in derselben Farbe, es gibt keine Kante und keinen
 	# dunklen Streifen zwischen Erdrand und Himmel mehr.
@@ -156,13 +239,25 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	_sky_mat.set_shader_parameter("sky_top", top.lerp(Palette.SPACE_TOP, space))
 	_sky_mat.set_shader_parameter("sky_horizon", _haze)
 	_sky_mat.set_shader_parameter("ground_horizon", _haze)
-	_sky_mat.set_shader_parameter("ground_bottom", _haze.lerp(Palette.FOREST_FLOOR, 0.25))
+	var floor_c: Color = Palette.FOREST_FLOOR.lerp(SkyPalette.NIGHT_TOP, l.night())
+	_sky_mat.set_shader_parameter("ground_bottom", _haze.lerp(floor_c, 0.25))
 	_sky_mat.set_shader_parameter("space", space)
 	_sky_mat.set_shader_parameter("sky_grade", Vector3(SKY_GRADE.r, SKY_GRADE.g, SKY_GRADE.b))
-	_sky_mat.set_shader_parameter("cloud_amount", 1.0 - Palette.cloud_amount(eye_height))
-	_sky_mat.set_shader_parameter("cloud_light", Palette.CLOUD_LIGHT)
-	_sky_mat.set_shader_parameter("cloud_shade", Palette.CLOUD_SHADE)
-	_sky_mat.set_shader_parameter("sun_color", mood.sun_color.lerp(Palette.SPACE_SUN, space))
+	var cover: float = SkyPalette.cloud_cover(l)
+	_sky_mat.set_shader_parameter(
+		"cloud_amount", lerpf(1.0 - Palette.cloud_amount(eye_height), 1.0, cover)
+	)
+	_sky_mat.set_shader_parameter("cloud_cover", cover)
+	_sky_mat.set_shader_parameter("cloud_light", SkyPalette.cloud_light(Palette.CLOUD_LIGHT, l))
+	_sky_mat.set_shader_parameter("cloud_shade", SkyPalette.cloud_shade(Palette.CLOUD_SHADE, l))
+	_sky_mat.set_shader_parameter(
+		"sun_color", SkyPalette.sun_color(mood.sun_color, l).lerp(Palette.SPACE_SUN, space)
+	)
+	_sky_mat.set_shader_parameter("sun_dir_u", l.sun_dir)
+	_sky_mat.set_shader_parameter("moon_dir_u", l.moon_dir)
+	_sky_mat.set_shader_parameter("moon_color", SkyPalette.MOON_LIGHT.lerp(Color.WHITE, 0.45))
+	_sky_mat.set_shader_parameter("moon_vis", smoothstep(0.55, 0.95, l.night()) * (1.0 - space))
+	_sky_mat.set_shader_parameter("star_amount", SkyPalette.star_amount(l))
 
 
 ## Horizontfarbe des Himmels (Dunst vor der Fernebene, Paket W3).
@@ -184,7 +279,11 @@ func set_shadows(enabled: bool) -> void:
 func _apply_grade() -> void:
 	if env == null:
 		return
-	env.ambient_light_energy = _base_ambient * lerpf(1.0, AERIAL_AMBIENT, _aerial)
+	var aerial: float = _aerial * _sky.day
+	env.ambient_light_energy = (
+		_base_ambient * lerpf(1.0, AERIAL_AMBIENT, aerial)
+		+ SkyPalette.FLASH_AMBIENT_ENERGY * _flash
+	)
 	env.adjustment_contrast = lerpf(_ground_contrast, AERIAL_CONTRAST, _aerial)
 	env.adjustment_saturation = _base_saturation * lerpf(1.0, AERIAL_SATURATION, _aerial)
 
@@ -194,7 +293,8 @@ func _apply_sun_energy() -> void:
 		return
 	var gain: float = 1.0 if sun.shadow_enabled else NO_SHADOW_SUN_GAIN
 	gain *= lerpf(1.0, AERIAL_SUN_GAIN, _aerial)
-	sun.light_energy = _sun_energy_now * gain
+	sun.light_energy = _sun_energy_now * gain + SkyPalette.FLASH_SUN_ENERGY * _flash
+	sun.light_color = _sun_color_now.lerp(SkyPalette.FLASH_COLOR, clampf(_flash, 0.0, 1.0))
 
 
 ## Aktuelle Himmelsfarben (für Tests): oben, Horizont.

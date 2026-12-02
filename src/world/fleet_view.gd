@@ -136,6 +136,15 @@ func sync(state: GameState, player: String) -> void:
 			_running.erase(id)
 
 
+## Sichtbare geparkte Fahrzeuge (Scheinwerfer bei Nacht, [NightLights]).
+func lamp_nodes() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for id: String in _nodes:
+		if _nodes[id].visible and _nodes[id].is_inside_tree():
+			out.append(_nodes[id])
+	return out
+
+
 ## Stämme auf der Pritsche eines Pick-ups (nur Modell mit Ladefläche, [member
 ## DefsFactory.HandLogsDef.truck_model]).
 func _show_bed(node: Node3D, n: int) -> void:

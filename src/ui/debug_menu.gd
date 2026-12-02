@@ -25,6 +25,18 @@ const WORLD_KEYS: PackedStringArray = [
 	"DEBUG_FREE_FLIGHT",
 	"DEBUG_GIVE_VEHICLES",
 ]
+## Himmel (M5.13 Punkt 4): Tageszeit (Sonnenphase 0,5 = Mittag) und Wetter erzwingen.
+const SKY_TIMES: Array[Array] = [
+	["sky_morning", 0.3, "DEBUG_SKY_MORNING"],
+	["sky_noon", 0.5, "DEBUG_SKY_NOON"],
+	["sky_evening", 0.735, "DEBUG_SKY_EVENING"],
+	["sky_night", 0.0, "DEBUG_SKY_NIGHT"],
+]
+const SKY_WEATHER: Array[Array] = [
+	["sky_clear", "clear", "DEBUG_SKY_CLEAR"],
+	["sky_rain", "rain", "DEBUG_SKY_RAIN"],
+	["sky_storm", "storm", "DEBUG_SKY_STORM"],
+]
 const PANEL_POS: Vector2 = Vector2(384.0, 126.0)
 const PANEL_WIDTH: float = 500.0
 ## Abstand des Menüs zum unteren Bildrand (px).
@@ -248,6 +260,23 @@ func _on_world(action: String) -> void:
 	_report(tr(WORLD_KEYS[WORLD_ACTIONS.find(action)]))
 
 
+func _on_sky_time(solar: float, key: String) -> void:
+	var phase: float = SkyCycle.phase_at_solar(GameManager.defs.sky, solar)
+	GameManager.submit(GameCommand.debug("sky_phase", phase))
+	_report(tr("DEBUG_DONE_SKY") % tr(key))
+
+
+func _on_sky_weather(kind: String, key: String) -> void:
+	GameManager.submit(GameCommand.debug("sky_weather", -1.0, kind))
+	_report(tr("DEBUG_DONE_SKY") % tr(key))
+
+
+func _on_sky_mist() -> void:
+	var on: bool = GameManager.session.state.sky.mist_today
+	GameManager.submit(GameCommand.debug("sky_mist", 0.0 if on else 1.0))
+	_report(tr("DEBUG_DONE_SKY") % tr("DEBUG_SKY_MIST"))
+
+
 func _on_telemetry_toggled(on: bool) -> void:
 	GameManager.set_telemetry_enabled(on)
 	_report(tr("DEBUG_DONE_TELEMETRY_ON") if on else tr("DEBUG_DONE_TELEMETRY_OFF"))
@@ -338,6 +367,15 @@ func _build() -> void:
 	for i: int in [3, 4]:
 		_add_button(row_fly, WORLD_ACTIONS[i], _on_world.bind(WORLD_ACTIONS[i]))
 
+	_section(v, "sky")
+	var row_sky: HBoxContainer = _row(v)
+	for e: Array in SKY_TIMES:
+		_add_button(row_sky, e[0] as String, _on_sky_time.bind(e[1] as float, e[2] as String))
+	var row_wx: HBoxContainer = _row(v)
+	for e: Array in SKY_WEATHER:
+		_add_button(row_wx, e[0] as String, _on_sky_weather.bind(e[1] as String, e[2] as String))
+	_add_button(row_wx, "sky_mist", _on_sky_mist)
+
 	_section(v, "checkpoints")
 	var row_cp: HBoxContainer = _row(v)
 	for id: String in DebugTools.BUILTIN:
@@ -398,6 +436,10 @@ func _apply_texts() -> void:
 	_section_labels["scale"].text = tr("DEBUG_TIME_SCALE")
 	_section_labels["stages"].text = tr("DEBUG_SECTION_STAGES")
 	_section_labels["world"].text = tr("DEBUG_SEC_WORLD")
+	_section_labels["sky"].text = tr("DEBUG_SEC_SKY")
+	for e: Array in SKY_TIMES + SKY_WEATHER:
+		_buttons[e[0] as String].text = tr(e[2] as String)
+	_buttons["sky_mist"].text = tr("DEBUG_SKY_MIST")
 	_section_labels["checkpoints"].text = tr("DEBUG_SECTION_CHECKPOINTS")
 	_section_labels["telemetry"].text = tr("DEBUG_SECTION_TELEMETRY")
 	_buttons["money"].text = tr("DEBUG_MONEY_X10")

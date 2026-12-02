@@ -337,3 +337,40 @@ func _walk_into(world: GameWorld, frames: int) -> void:
 	for _i: int in frames:
 		world.rig.move(it, 1.0 / 60.0)
 	await _node.get_tree().process_frame
+
+
+## Tag/Nacht und Wetter (M5.13 Punkt 4): nachts ist die Lichtquelle der Mond und die Szene bleibt
+## hell genug, Regen und Gewitter erscheinen, das Lichter-Budget hält; danach wieder Mittag.
+func check_sky(world: GameWorld) -> void:
+	var view: SkyView = world.sky_view
+	if (
+		not _check.call(view != null and view.lights != null, "Himmel-Ansicht und Lichter gebaut")
+		as bool
+	):
+		return
+	var sess: GameSession = GameManager.session
+	var sk: DefsSky.SkyDef = sess.defs.sky
+	SkyCycle.set_phase(sk, sess.state.sky, SkyCycle.phase_at_solar(sk, 0.0))
+	SkyCycle.force_weather(sk, sess.state.sky, SkyState.STORM)
+	view.snap = true
+	for _i: int in 3:
+		await _node.get_tree().process_frame
+	var sun: DirectionalLight3D = world.look.sun
+	_check.call(world.look.sky_look().day < 0.05, "Nacht: Tag-Anteil unten")
+	_check.call(sun.light_color.b > sun.light_color.r, "Nacht: Mondlicht bläulich")
+	_check.call(world.look.env.ambient_light_energy > 0.35, "Nacht: Szene bleibt lesbar")
+	_check.call(
+		view.rain_particles.visible and view.rain_particles.amount_ratio > 0.5,
+		"Gewitter: Regen fällt"
+	)
+	_check.call(
+		view.lights.lit_lights <= view.lights.budget, "Lichter-Budget (%d)" % view.lights.lit_lights
+	)
+	_check.call(view.lights.glow_count <= NightLights.GLOW_MAX, "Leuchtpunkte begrenzt")
+	SkyCycle.set_phase(sk, sess.state.sky, SkyCycle.phase_at_solar(sk, 0.5))
+	SkyCycle.force_weather(sk, sess.state.sky, SkyState.CLEAR)
+	for _i: int in 3:
+		await _node.get_tree().process_frame
+	_check.call(world.look.sky_look().day > 0.99, "Mittag: voller Tag")
+	_check.call(not view.rain_particles.visible, "klar: kein Regen")
+	_ok.call("Himmel: Nacht, Gewitter, Regen, Lichter-Budget, zurück zu Mittag")

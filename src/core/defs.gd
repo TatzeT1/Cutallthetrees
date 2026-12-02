@@ -88,6 +88,8 @@ var zoom_stages: Array[ZoomStageDef] = []
 var vehicles: Array[DefsVehicles.VehicleDef] = []
 ## Kompakte Welt (M5.5b Teil 3, optional; [DefsWorld]).
 var world: DefsWorld.WorldDef = DefsWorld.default_world()
+## Tageszeit und Wetter (M5.13 Punkt 4, optional; [DefsSky]).
+var sky: DefsSky.SkyDef = DefsSky.default_sky()
 ## Holzwirtschaft (M5.7, optional; [DefsFactory]): Güter, Rezepte, Bauteile, Musterwerke.
 var factory: DefsFactory.FactoryDef = DefsFactory.FactoryDef.new()
 ## Handholz (M5.7 Teil 2, optional; [DefsFactory]): Stämme, Trage, Händler, Abholservice.
@@ -477,6 +479,7 @@ func _parse(data: Dictionary) -> void:
 				"quarterly",
 				"vehicles",
 				"world",
+				"sky",
 				"items",
 				"recipes",
 				"machines",
@@ -530,6 +533,7 @@ func _parse(data: Dictionary) -> void:
 		_parse_quarterly(_req_dict(data, "quarterly", ""), "quarterly")
 	DefsVehicles.parse(self, _opt_list(data, "vehicles", ""))
 	DefsWorld.parse(self, data)
+	DefsSky.parse(self, data)
 	DefsFactory.parse(self, data)
 	DefsProgress.parse(self, data)
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
@@ -757,6 +761,7 @@ func _validate() -> void:
 	_validate_quarterly()
 	DefsVehicles.validate(self)
 	DefsWorld.validate(self)
+	DefsSky.validate(self)
 	DefsFactory.validate(self)
 	DefsProgress.validate(self)
 

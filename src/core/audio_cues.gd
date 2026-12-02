@@ -66,6 +66,15 @@ const TIRE_LOOP: Dictionary = {"path": GEN + "tire_roll.wav", "db": -10.0, "rms_
 const WIND_LOOP: Dictionary = {"path": GEN + "wind.wav", "db": -12.0, "rms_db": -17.0}
 ## Hupe (Taste H im Fahrzeug).
 const HORN: String = "horn"
+## Donner (M5.13 Punkt 4): nah, mittel, fern; Regen-Schleife (Pegel folgt dem Niederschlag).
+const THUNDER: String = "thunder"
+const RAIN_LOOP: String = GEN + "rain_loop.wav"
+const RAIN_DB: float = -8.0
+## Pegel des Donners nach Entfernung (m): nah ([constant THUNDER_NEAR_M]) 0 dB, fern
+## ([constant THUNDER_FAR_M]) um [constant THUNDER_FAR_DB] leiser; dazwischen linear in dB.
+const THUNDER_NEAR_M: float = 300.0
+const THUNDER_FAR_M: float = 2200.0
+const THUNDER_FAR_DB: float = -14.0
 ## 3D-Schleifen an den Crews (M5.5 Teil 4, Konzept 5.6): Kettensäge, Fällkopf, Motor, Drohne.
 const CREW_LOOPS: Dictionary[String, Dictionary] = {
 	"saw": {"path": SFX + "chainsaw_druki.ogg", "db": -6.0},
@@ -226,6 +235,18 @@ const CUES: Dictionary[String, Dictionary] = {
 		"jitter": 0.0,
 		"min_interval": 0.35,
 	},
+	THUNDER:
+	{
+		"bus": AudioMix.BUS_SFX,
+		"variants":
+		[
+			{"path": GEN + "thunder_near.wav", "db": -2.0},
+			{"path": GEN + "thunder_mid.wav", "db": -2.0},
+			{"path": GEN + "thunder_far.wav", "db": -2.0},
+		],
+		"jitter": 0.04,
+		"min_interval": 0.8,
+	},
 	UI_CLICK:
 	{
 		"bus": AudioMix.BUS_SFX,
@@ -306,6 +327,19 @@ static func engine_paths() -> PackedStringArray:
 	return out
 
 
+## Donner-Variante zur Entfernung [param dist_m]: nah, mittel oder fern (Index in den Varianten).
+static func thunder_variant(dist_m: float) -> int:
+	if dist_m < 700.0:
+		return 0
+	return 1 if dist_m < 1400.0 else 2
+
+
+## Pegel (dB, relativ) des Donners in [param dist_m] Entfernung.
+static func thunder_db(dist_m: float) -> float:
+	var f: float = clampf(inverse_lerp(THUNDER_NEAR_M, THUNDER_FAR_M, dist_m), 0.0, 1.0)
+	return lerpf(0.0, THUNDER_FAR_DB, f)
+
+
 ## Geräusch zum Werkzeug-Treffer.
 static func tool_cue(kind: ToolSwing.Kind) -> String:
 	match kind:
@@ -326,7 +360,7 @@ static func all_paths() -> PackedStringArray:
 			var p: String = v["path"]
 			if not out.has(p):
 				out.append(p)
-	for p: String in [AMBIENCE_BED, AMBIENCE_BIRDS, AMBIENCE_CALLS, FINALE_HUM]:
+	for p: String in [AMBIENCE_BED, AMBIENCE_BIRDS, AMBIENCE_CALLS, FINALE_HUM, RAIN_LOOP]:
 		if not out.has(p):
 			out.append(p)
 	for ep: String in engine_paths():

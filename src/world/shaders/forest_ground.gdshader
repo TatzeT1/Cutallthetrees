@@ -22,6 +22,10 @@ render_mode specular_disabled;
 #include "res://src/world/shaders/clouds.gdshaderinc"
 #include "res://src/world/shaders/terrain.gdshaderinc"
 
+// Wetter (M5.13 Punkt 4, SkyView): Nässe der Flächen und Leucht-Anteil (nachts/Gewitter).
+global uniform float sky_wet;
+global uniform float sky_lamp;
+
 // Clipmap: halbe Kante eines Rings in Zellen; Loch des Polar-Netzes: Mitte (lokal), halbe Kante.
 uniform float clip_half_cells = 32.0;
 // Geomorphing (Paket W3): Anfang und Ende als Anteil der halben Ringkante (ClipmapMorph).
@@ -971,6 +975,12 @@ void fragment() {
 		float sh = aastep(0.5, d, clamp(fwidth(d) * 0.8, 0.12, 0.3));
 		col = mix(col, col * toon_shadow_tint * 0.88, sh * 0.28 * cloud_shadow);
 	}
+	// Nässe (M5.13): der Boden wird dunkler und kühler, an flachen Blickwinkeln glänzt er leicht.
+	float wet_sheen = 0.0;
+	if (sky_wet > 0.001) {
+		col = mix(col, col * vec3(0.84, 0.88, 0.93), sky_wet);
+		wet_sheen = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * sky_wet * 0.16;
+	}
 	// Atmosphären-Dunst am Erdrand: je flacher der Blick, desto blauer (Cartoon-Erdkugel).
 	if (limb_haze > 0.001) {
 		vec2 rel = world_pos.xz - CAMERA_POSITION_WORLD.xz;
@@ -984,6 +994,6 @@ void fragment() {
 	// Leuchten, damit er genau so hell ist wie der (unbeleuchtete) Himmel dahinter.
 	float hz = far_haze.y > 0.0 ? smoothstep(far_haze.x, far_haze.y, cam_d) : 0.0;
 	ALBEDO = col * (1.0 - hz);
-	EMISSION = water_glow * (1.0 - hz) + haze_color * hz;
+	EMISSION = (water_glow * (1.0 - sky_lamp * 0.85) + haze_color * wet_sheen) * (1.0 - hz) + haze_color * hz;
 	ROUGHNESS = 1.0;
 }

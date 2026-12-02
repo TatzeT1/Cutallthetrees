@@ -190,8 +190,8 @@ fi
 #     prüft nur, dass alle Szenarien laufen und die CSV vollständig ist.
 BENCH_OUT="$ROOT/build/bench"
 rm -rf "$BENCH_OUT"
-# Je Fortbewegungsart und Lage ein Szenario, dazu das Werk (alle 37: BENCH_ALL=1).
-BENCH_ONLY="${BENCH_ONLY:-foot_start,foot_felling,stream_2km,fly_1500m,fly_400km,lake_shore,drive_road,heli_low,front_crews_p10,foot_start_low,dozer_front,orbit,factory_walk,factory_max}"
+# Je Fortbewegungsart und Lage ein Szenario, dazu das Werk (alle: BENCH_ALL=1).
+BENCH_ONLY="${BENCH_ONLY:-foot_start,foot_felling,stream_2km,fly_1500m,fly_400km,lake_shore,drive_road,heli_low,front_crews_p10,foot_start_low,dozer_front,orbit,factory_walk,factory_max,foot_night,walk_rain,foot_storm,factory_night}"
 BENCH_ARGS=(--benchmark --bench-seconds=0.2 --quit-when-done --bench-out="$BENCH_OUT")
 [[ "${BENCH_ALL:-0}" == "1" ]] || BENCH_ARGS+=(--bench-only="$BENCH_ONLY")
 if run_step "6b Ego-Benchmark (headless, Ablauf)" "$LOG_DIR/6b_bench.log" -- \

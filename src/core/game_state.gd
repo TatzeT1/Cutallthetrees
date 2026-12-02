@@ -126,6 +126,8 @@ var bourse_bets: Array = []
 ## Fortschritt (M5.8 Teil B1, Spielstand v7, `docs/FORTSCHRITT.md` 10.1): Titel, Händler-Besitz
 ## des Konzerns und reservierte Blöcke für Logistik, Forst, Personal und Gegenwind.
 var progress: ProgressState = ProgressState.new()
+## Tageszeit und Wetter (M5.13 Punkt 4, [SkyState]): Takt, Episode, Wetter-RNG; Block `sky`.
+var sky: SkyState = SkyState.new()
 
 
 ## Neuer Spielstand mit den Startwerten aus den Defs.
@@ -138,6 +140,7 @@ static func new_game(defs: Defs, host_id: String = PlayerState.DEFAULT_ID) -> Ga
 	s.host_player = host_id if PlayerState.is_valid_id(host_id) else PlayerState.DEFAULT_ID
 	s.players.clear()
 	s.ensure_host()
+	s.sky = SkyState.initial(defs.sky)
 	if Factory.enabled(defs):
 		s.factory.latch_left_s = defs.factory.latch_s
 	return s
@@ -343,6 +346,7 @@ func to_dict() -> Dictionary:
 		},
 	}
 	out.merge(progress.to_dict())
+	out["sky"] = sky.to_dict()
 	var maps: Dictionary = _maps_dict()
 	if not maps.is_empty():
 		out["maps"] = maps
@@ -502,6 +506,7 @@ static func from_dict(pre: Dictionary) -> GameState:
 	s._read_players(d)
 	s._read_sim(d)
 	s.progress = ProgressState.from_dict(d)
+	s.sky = SkyState.from_dict(_dict(d, "sky"))
 	var mp: Variant = d.get("maps", {})
 	if typeof(mp) == TYPE_DICTIONARY:
 		s.maps_raw = (mp as Dictionary).duplicate(true)

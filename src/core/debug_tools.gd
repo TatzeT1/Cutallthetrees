@@ -232,6 +232,18 @@ static func run_command(
 		"give_vehicles":
 			DebugTools.give_all_vehicles(defs, state)
 			r.ok = true
+		"sky_phase":
+			SkyCycle.set_phase(defs.sky, state.sky, value)
+			r.ok = true
+		"sky_weather":
+			# text: clear | rain | storm; value = Stärke 0..1 (negativ: Mitte der Art).
+			var kind: int = defs.sky.kind_index(text)
+			r.ok = kind >= 0
+			if r.ok:
+				SkyCycle.force_weather(defs.sky, state.sky, kind, value if value > 0.0 else -1.0)
+		"sky_mist":
+			SkyCycle.force_mist(state.sky, value > 0.0)
+			r.ok = true
 		"set_felled":
 			DebugTools.set_felled(defs, state, value)
 			r.ok = true

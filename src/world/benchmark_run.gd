@@ -62,6 +62,9 @@ class Scenario:
 	## Werk (M5.7 Teil 3, 9.6): "p9" = Musterwerke bis Stufe 9, "max" = Belastungstest
 	## ([method DebugTools.factory_stress]); der Standort ist dann die Mitte des Werks.
 	var factory: String = ""
+	## Himmel (M5.13 Punkt 4): "" = Mittag, klar; "night" = nachts mit allen Lichtern; "rain" =
+	## Tropenregen; "storm" = Gewitter bei Nacht ([method EgoBenchmark._apply_sky]).
+	var sky: String = ""
 
 	static func make(
 		p_id: String, p_felled: float, p_pitch: float, p_lod: bool = true, p_height: float = 1.7
@@ -228,6 +231,21 @@ static func default_scenarios() -> Array[Scenario]:
 	var fmax: Scenario = Scenario.make("factory_max", 1.2e10, -6.0)
 	fmax.factory = "max"
 	out.append(fmax)
+	# Nacht, Regen und Gewitter (M5.13 Punkt 4): Wald, Laufen im Regen und das Werk mit allen
+	# Lichtern; Grenzen wie tagsüber (≤ 3 Mio. Dreiecke inkl. Schatten, ≤ 400 Draw-Calls).
+	var night: Scenario = Scenario.make("foot_night", 0.0, 0.0)
+	night.sky = "night"
+	out.append(night)
+	var rain: Scenario = Scenario.walking("walk_rain", 0.0, PlayerMotion.SPRINT_SPEED)
+	rain.sky = "rain"
+	out.append(rain)
+	var storm: Scenario = Scenario.make("foot_storm", 6.0e5, -4.0)
+	storm.sky = "storm"
+	out.append(storm)
+	var fnight: Scenario = Scenario.walking("factory_night", 1.2e10, PlayerMotion.WALK_SPEED)
+	fnight.factory = "p9"
+	fnight.sky = "night"
+	out.append(fnight)
 	# Holzlogistik (M5.10 B5): an der Front bei P5 mit Rückstand, Abholern und Hand-Poltern; mitten
 	# in einer vollen Plantage (alle Kahlflächen-Chunks, 20 min alt, mit Personal).
 	var front_p5: Scenario = Scenario.make(BenchmarkLogistics.FRONT_P5, 1.0e7, -4.0)

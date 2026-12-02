@@ -42,12 +42,13 @@ render_mode specular_disabled, cull_disabled;
 #include "res://src/world/shaders/toon_light.gdshaderinc"
 uniform sampler2D streaks : source_color, filter_linear_mipmap, repeat_enable;
 uniform float speed = 1.6;
+global uniform float sky_lamp;
 void fragment() {
 	vec3 c = texture(streaks, UV - vec2(0.0, TIME * speed)).rgb;
 	vec3 c2 = texture(streaks, UV * vec2(1.0, 0.5) + vec2(0.37, -TIME * speed * 0.7)).rgb;
 	c = max(c, c2 * 0.96);
 	ALBEDO = c;
-	EMISSION = c * 0.18;
+	EMISSION = c * 0.18 * (1.0 - sky_lamp * 0.85);
 	ROUGHNESS = 0.6;
 }
 """

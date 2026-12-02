@@ -93,6 +93,10 @@ var _ambience_target: PackedFloat32Array = [0.0, 0.0, 0.0]
 var _hum: AudioStreamPlayer = null
 var _hum_gain: float = 0.0
 var _hum_target: float = 0.0
+## Regen-Schleife (M5.13 Punkt 4): Pegel 0..1 und Ziel.
+var _rain: AudioStreamPlayer = null
+var _rain_gain: float = 0.0
+var _rain_target: float = 0.0
 var _fade_rate_scale: float = 1.0
 ## Motorton am eigenen Fahrzeug (M5.5 Teil 3; Schichten seit Playtest-Runde 2, Paket A):
 ## Leerlauf, Last, Reifen, Fahrtwind. [EngineSound] rechnet Drehzahl und Pegel; die Player
@@ -359,6 +363,46 @@ func play(id: String, at: Variant = null) -> bool:
 	return true
 
 
+## Regen-Pegel 0..1 (M5.13 Punkt 4); die Schleife blendet auf den Ambiente-Bus ein bzw. aus.
+func set_rain(level: float) -> void:
+	_rain_target = clampf(level, 0.0, 1.0)
+
+
+## Aktueller Regen-Pegel (Tests).
+func rain_gain() -> float:
+	return _rain_gain
+
+
+## Donner eines Blitzes in [param dist_m] Entfernung: Variante und Pegel nach Entfernung.
+func play_thunder(dist_m: float) -> bool:
+	if _shut_down or not _attached:
+		return false
+	var cue: Dictionary = AudioCues.CUES[AudioCues.THUNDER]
+	var vars: Array = cue["variants"]
+	var idx: int = clampi(AudioCues.thunder_variant(dist_m), 0, vars.size() - 1)
+	var now: int = Time.get_ticks_msec()
+	if (
+		now - _last_played.get(AudioCues.THUNDER, -1_000_000)
+		< int(AudioCues.min_interval(AudioCues.THUNDER) * 1000.0)
+	):
+		return false
+	var stream: AudioStream = _stream(str((vars[idx] as Dictionary)["path"]))
+	if stream == null:
+		return false
+	_last_played[AudioCues.THUNDER] = now
+	_counts[AudioCues.THUNDER] = _counts.get(AudioCues.THUNDER, 0) + 1
+	var p: AudioStreamPlayer = _voices_2d[_next_2d]
+	_next_2d = (_next_2d + 1) % _voices_2d.size()
+	p.stream = stream
+	var base_db: float = (vars[idx] as Dictionary)["db"]
+	p.volume_db = base_db + AudioCues.thunder_db(dist_m)
+	p.pitch_scale = 1.0
+	p.play()
+	_stop_at.erase(p)
+	cue_played.emit(AudioCues.THUNDER)
+	return true
+
+
 ## Werkzeug-Treffer (Axt, Motorsäge, Fällkopf, Tablet).
 func play_tool_hit(kind: ToolSwing.Kind) -> bool:
 	return play(AudioCues.tool_cue(kind))
@@ -515,6 +559,8 @@ func advance(dt: float) -> void:
 		_drive_loop(_ambience[i], _ambience_gain[i])
 	_hum_gain = AudioMix.approach(_hum_gain, _hum_target, AMBIENCE_FADE_RATE * 2.0, dt)
 	_drive_loop(_hum, _hum_gain, AudioCues.FINALE_HUM_DB)
+	_rain_gain = AudioMix.approach(_rain_gain, _rain_target, AMBIENCE_FADE_RATE * 2.0, dt)
+	_drive_loop(_rain, _rain_gain, AudioCues.RAIN_DB)
 	_advance_engine(dt)
 	_advance_clips()
 
@@ -780,6 +826,11 @@ func _build_players() -> void:
 		a.stream = _loop_stream(amb_paths[i])
 		add_child(a)
 		_ambience.append(a)
+	_rain = AudioStreamPlayer.new()
+	_rain.name = "Rain"
+	_rain.bus = AudioMix.BUS_AMBIENCE
+	_rain.stream = _loop_stream(AudioCues.RAIN_LOOP)
+	add_child(_rain)
 	_hum = AudioStreamPlayer.new()
 	_hum.name = "FinaleHum"
 	_hum.bus = AudioMix.BUS_SFX
