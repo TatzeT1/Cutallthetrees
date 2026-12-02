@@ -689,7 +689,10 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 		out.append(_make(KIND_TOOL, tool.id, tool.cost))
 	if eco.is_refinement_available(state):
 		var r: Defs.RefinementDef = eco.next_refinement(state)
-		out.append(_make(KIND_REFINEMENT, r.id, r.cost))
+		var extra: float = 0.0
+		if f3 != null and profile.builds:
+			extra = f3.build_cost(state.refinement_level + 1)
+		out.append(_make(KIND_REFINEMENT, r.id, r.cost + extra))
 	for v: DefsVehicles.VehicleDef in Fleet.offers(defs, state):
 		out.append(_make(KIND_VEHICLE, v.id, v.cost))
 	if profile.buys_character:
@@ -728,6 +731,7 @@ func _make(kind: int, id: String, cost: float) -> Candidate:
 func _buy(c: Candidate) -> void:
 	var t: float = state.play_time_s
 	var ok: bool = false
+	var paid: float = c.cost
 	match c.kind:
 		KIND_PRODUCER:
 			var tier: int = defs.producer_index(c.id)
@@ -758,6 +762,7 @@ func _buy(c: Candidate) -> void:
 			if ok and c.kind == KIND_VEHICLE:
 				result.vehicle_buy_s[c.id] = t
 		KIND_REFINEMENT:
+			paid = eco.next_refinement(state).cost
 			ok = eco.buy_next_refinement(state)
 		KIND_HIRE:
 			ok = BalanceLogistics.buy(self, c)
@@ -766,9 +771,9 @@ func _buy(c: Candidate) -> void:
 		return
 	_mods = eco.modifiers(state)
 	BalanceLogistics.note_buy(self, c)
-	result.total_spend += c.cost
+	result.total_spend += paid
 	if result.unlock_s(defs.producers.size() - 1) < 0.0:
-		result.spend_before_p10 += c.cost
+		result.spend_before_p10 += paid
 	if c.kind == KIND_REFINEMENT:
 		_refined_at[state.refinement_level] = t
 	eco.factory_latch(state, _mods)
@@ -881,6 +886,8 @@ func _gain(c: Candidate, base: float) -> float:
 				state.factory.u[k] = 1.0
 			after = _income()
 			state.factory.u[k] = u_before
+			if f3 != null and profile.builds:
+				after += f3.prospect_gain(state.refinement_level, _mods)
 			state.refinement_level -= 1
 		_:
 			after = base

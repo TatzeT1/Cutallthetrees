@@ -64,10 +64,15 @@ void fragment() {
 	float wob = (vn(vec2(UV.y * 9.0 + TIME * (0.9 + layer * 0.3), layer * 5.3)) - 0.5) * 0.4;
 	float rim = abs(x) + wob * mix(0.4, 1.0, UV.y);
 	float edge = 1.0 - smoothstep(0.5, 0.98, rim);
+	// Das Netz endet bei |x| = 1: dort muss die Deckkraft null sein, sonst steht ein harter,
+	// tiefblauer Saum (das Rauschen verschiebt den weichen Rand nach innen).
+	edge *= 1.0 - smoothstep(0.8, 1.0, abs(x));
 	float n = vn(vec2(x * 6.0 + layer * 4.7, v_m * 0.22 + TIME * (1.5 + layer * 0.45))) * 0.6
 		+ vn(vec2(x * 13.0 - layer * 2.3, v_m * 0.6 + TIME * 3.1)) * 0.4;
 	float streak = smoothstep(0.38, 0.72, n);
 	vec3 c = mix(col_deep, col_water, 0.45 + streak * 0.55);
+	// Am Rand dünnes Wasser: hell statt tiefblau (kein blauer Saum gegen Fels und Himmel).
+	c = mix(c, col_water, (1.0 - smoothstep(0.0, 0.7, edge)) * 0.85);
 	float a = edge * (0.38 + 0.4 * streak);
 	// Kante oben: Wasser kommt ruhig an und wird schnell dünn und weiß.
 	a *= smoothstep(0.0, 0.05, UV.y);

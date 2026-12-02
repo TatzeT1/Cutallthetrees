@@ -38,6 +38,7 @@ SHOT_LOCALES="${SHOT_LOCALES:-de,en}"
 # 1920x1080 und EN 1280x720 dazu (in der kleinsten Größe laufen Texte zuerst über).
 SHOT_SKIP="${SHOT_SKIP:-de:1280x720,en:1920x1080}"
 SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht endstatistik
+  endlos_hud endlos_upgrades endlos_knapp
   hauptmenue hauptmenue_neu hauptmenue_laden hauptmenue_einstellungen esc_menue
   ticker_spaet baum_weiche_vor erfolg_toast offline_dialog interaktion_haendler
   shop_werkzeuge shop_ausruestung shop_fahrzeuge shop_verbrauch)
@@ -80,6 +81,11 @@ SUITE_STATES=(
   "erfolg_kaskade_finale|--checkpoint=p10 --felled=2.4e11 --finale-heat=0.6 --toast=uk,germany,france,texas,india --ticker=LM_INDIA_TICKER"
   "endsequenz|--checkpoint=p10 --finish --end=silence"
   "endstatistik|--checkpoint=p10 --finish --end=report"
+  # Endlos nach dem Abspann: HUD mit Zähler über dem Ziel und Titel, Endlos-Bilanz (Upgrade
+  # kaufbar bzw. Kapital knapp, Rekorde, Erfolge).
+  "endlos_hud|--checkpoint=p10 --endless=hud --pose=front"
+  "endlos_upgrades|--checkpoint=p10 --endless=panel --pose=0,0,1.7,0,-60"
+  "endlos_knapp|--checkpoint=p10 --endless=panel_poor --pose=0,0,1.7,0,-60"
   # Menüs decken das Bild fast ganz ab: Blick auf den Boden spart das teure Waldbild (M5.5 Teil 2).
   "einstellungen|--menu=settings --bought=p1:3 --pose=0,0,1.7,0,-60"
   # M5.6b Hauptmenü (Wurzel-Szene app.tscn, Titelbild, Beispiel-Spielstände): Start, Neues Spiel
@@ -413,7 +419,7 @@ if [[ ${#POSE_LINES[@]} -gt 0 ]]; then
   # Zeitlimit wächst mit der Zahl der Zustände (CI 2026-12-01: 103 Zustände > 900 s).
   POSE_TIMEOUT=$((${#POSE_LINES[@]} * 15 > STEP_TIMEOUT ? ${#POSE_LINES[@]} * 15 : STEP_TIMEOUT))
   STEP_TIMEOUT="$POSE_TIMEOUT" run_step "7 Screenshots: Posen und Ego-Zustände (${#POSE_LINES[@]})" "$LOG_DIR/7_shots_posen.log" -- \
-    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
     res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
     --sizes=1280x720 --locales=de --batch="$POSE_BATCH"
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_posen.log" | grep -v 'Zustand ' | sed 's/^/    /'
@@ -425,7 +431,7 @@ for ((start = 0; start < ${#STATE_LINES[@]}; start += STATE_CHUNK)); do
   STATE_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_zustaende_$part.batch"
   printf '%s\n' "${chunk[@]}" >"$STATE_BATCH"
   run_step "7 Screenshots: UI-Zustände Teil $part (${#chunk[@]})" "$LOG_DIR/7_shots_zustaende_$part.log" -- \
-    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
     res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
     --sizes=1280x720 --locales=de --batch="$STATE_BATCH"
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_zustaende_$part.log" | grep -v 'Zustand ' | sed 's/^/    /'
@@ -444,7 +450,7 @@ if [[ "$SHOT_SIZES" == *,* || "$SHOT_LOCALES" == *,* ]]; then
     EN_HD_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_en_hd.batch"
     printf '%s\n' "${EN_HD_LINES[@]}" >"$EN_HD_BATCH"
     run_step "7 Screenshots: UI-Zustände EN 1920x1080 (${#EN_HD_LINES[@]})" "$LOG_DIR/7_shots_en_hd.log" -- \
-      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
       res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
       --sizes=1920x1080 --locales=en --batch="$EN_HD_BATCH"
     grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_en_hd.log" | grep -v 'Zustand ' | sed 's/^/    /'
@@ -453,7 +459,7 @@ if [[ "$SHOT_SIZES" == *,* || "$SHOT_LOCALES" == *,* ]]; then
     EXTRA_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_extra.batch"
     printf '%s\n' "${EXTRA_LINES[@]}" >"$EXTRA_BATCH"
     run_step "7 Screenshots: UI-Zustände DE 1920x1080 / EN (${#EXTRA_LINES[@]})" "$LOG_DIR/7_shots_extra.log" -- \
-      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
       res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
       --sizes="$SHOT_SIZES" --locales="$SHOT_LOCALES" --skip="$SHOT_SKIP" --batch="$EXTRA_BATCH"
     grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_extra.log" | grep -v 'Zustand ' | sed 's/^/    /'

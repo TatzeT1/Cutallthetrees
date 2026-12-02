@@ -27,10 +27,10 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Systempakete (Xvfb, Mesa)
+      - name: Systempakete (Xvfb, Mesa lavapipe für Vulkan)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 libegl1
+          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers libvulkan1
 
       - name: gdtoolkit
         run: pip install "gdtoolkit==4.*"

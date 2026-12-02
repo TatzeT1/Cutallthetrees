@@ -1,0 +1,112 @@
+{
+ "generated_by": "scripts/blender/gym_anim.py",
+ "license": "CC0",
+ "model": "player_gym.glb",
+ "skeleton": "wie player.glb (character_kit.py, Armatur \"player\", 18 Bones)",
+ "fps": 24,
+ "root_motion": false,
+ "usage": "Nur Animationen: Spuren per Bone-Name an das Skeleton3D der Figur aus player.glb haengen. Lage der Figur je Geraet und IK der Haende: src/world/gym_figure.gd.",
+ "actions": {
+  "gym_bench": {
+   "frames": [
+    1.0,
+    49.0
+   ],
+   "seconds": 2.0,
+   "loop": true,
+   "device": "gym_bench_press",
+   "info": "Bankdruecken liegend: Frame 1 Ablage, 25 Brust, 49 Ablage (= bench_press_down + bench_press_up)."
+  },
+  "gym_curl": {
+   "frames": [
+    1.0,
+    49.0
+   ],
+   "seconds": 2.0,
+   "loop": true,
+   "device": "gym_dumbbell_rack",
+   "info": "Bizeps-Curls im Wechsel (links 0-1 s, rechts 1-2 s), wie die Action curl des Geraets."
+  },
+  "gym_jog": {
+   "frames": [
+    1.0,
+    17.0
+   ],
+   "seconds": 0.667,
+   "loop": true,
+   "device": "gym_treadmill",
+   "info": "Lockerer Dauerlauf auf der Stelle; Doppelschritt 0,667 s passend zu 0,82 m/s Bandtempo.",
+   "speed_mps": 0.82
+  },
+  "gym_pullup": {
+   "frames": [
+    1.0,
+    61.0
+   ],
+   "seconds": 2.5,
+   "loop": true,
+   "device": "gym_pullup_bar",
+   "info": "Klimmzug 2,5 s: Huefte hebt sich um 0,10-0,50 m ueber den Ursprung (Tritt), Beine angewinkelt."
+  },
+  "gym_punch": {
+   "frames": [
+    1,
+    49
+   ],
+   "seconds": 2.0,
+   "loop": true,
+   "device": "gym_punching_bag",
+   "info": "Links-Rechts-Kombination aus der Deckung; Treffer bei Frame 9 (links) und 33 (rechts).",
+   "hit_frames": [
+    9,
+    33
+   ]
+  },
+  "gym_chop": {
+   "frames": [
+    1.0,
+    49.0
+   ],
+   "seconds": 2.0,
+   "loop": true,
+   "device": "gym_chop_stump",
+   "info": "Axt aus dem Holz ziehen, ausholen, zuschlagen; Treffer Frame 37 wie chop_training.",
+   "hit_frame": 37
+  }
+ },
+ "glb": {
+  "animations": [
+   "gym_bench",
+   "gym_chop",
+   "gym_curl",
+   "gym_jog",
+   "gym_pullup",
+   "gym_punch"
+  ],
+  "nodes": [
+   "head",
+   "neck",
+   "wrist_l",
+   "forearm_l",
+   "upperarm_l",
+   "wrist_r",
+   "forearm_r",
+   "upperarm_r",
+   "chest",
+   "spine",
+   "foot_l",
+   "shin_l",
+   "thigh_l",
+   "foot_r",
+   "shin_r",
+   "thigh_r",
+   "hips",
+   "root",
+   "gym_anim_skin",
+   "player"
+  ],
+  "images_embedded": false,
+  "materials": [],
+  "bytes": 124412
+ }
+}

@@ -137,6 +137,9 @@ var build_times: PackedFloat64Array = []
 var spend: float = 0.0
 var overflow_weighted: float = 0.0
 var overflow_time: float = 0.0
+## Auslastung der neuesten gebauten Linie ab Linie 2 (Kapazität / Zulauf, höchstens 1), mal Zeit.
+var util_weighted: float = 0.0
+var util_time: float = 0.0
 var factory_share_weighted: float = 0.0
 var factory_share_time: float = 0.0
 var van_short_s: float = 0.0
@@ -432,9 +435,11 @@ func step() -> float:
 	return _build(nd, level, want_cap, t)
 
 
-## Plant und kauft den Ausbau für [param level] auf Losrate [param lots]; gibt die Wartezeit auf
-## das Geld zurück (0 = gebaut).
-func _build(nd: Need, level: int, lots: float, t: float) -> float:
+## Ausbauplan für [param level] auf Losrate [param lots] mit den Kosten ab dem heutigen Stand
+## (ohne Kauf): [code]want[/code], [code]plants[/code], [code]vans[/code], [code]stations[/code],
+## [code]intakes[/code], [code]belts[/code], [code]n_machines[/code], [code]nodes[/code] und
+## [code]cost[/code].
+func _quote(nd: Need, level: int, lots: float) -> Dictionary:
 	var want: Dictionary[String, int] = target_machines(nd, lots)
 	var top_rate: float = lots * _ratio / maxf(nd.logs, 1e-12)
 	var mw: float = nd.power_mw * top_rate
@@ -472,8 +477,34 @@ func _build(nd: Need, level: int, lots: float, t: float) -> float:
 		cost += u.cost
 	for v: int in range(vans, maxi(vans, want_vans)):
 		cost += fd.van_cost * pow(fd.van_growth, v)
-	if cost < 0.0:
-		cost = 0.0
+	return {
+		"want": want,
+		"plants": want_plants,
+		"vans": want_vans,
+		"stations": want_stations,
+		"intakes": want_intakes,
+		"belts": belts,
+		"n_machines": n_machines,
+		"nodes": nodes,
+		"cost": maxf(cost, 0.0),
+	}
+
+
+## Kosten des Ausbaus der Linie [param level] zum heutigen Zulauf (ohne die Veredelung selbst): Der
+## Bot spart auf Veredelung und Werk zusammen, damit das neue Werk nicht Stunden leer steht.
+func build_cost(level: int) -> float:
+	if level < 1 or level >= TOP.size():
+		return 0.0
+	var lots: float = _ws() / float(fd.lot_stems) * _forecast
+	return _quote(unit_tree(level), level, lots)["cost"] as float
+
+
+## Plant und kauft den Ausbau für [param level] auf Losrate [param lots]; gibt die Wartezeit auf
+## das Geld zurück (0 = gebaut).
+func _build(nd: Need, level: int, lots: float, t: float) -> float:
+	var q: Dictionary = _quote(nd, level, lots)
+	var cost: float = q["cost"]
+	var nodes: Array[Defs.UpgradeDef] = q["nodes"]
 	var st: GameState = runner.state
 	if cost > st.capital:
 		var inc: float = runner._income()
@@ -491,13 +522,13 @@ func _build(nd: Need, level: int, lots: float, t: float) -> float:
 	if runner.result.unlock_s(defs.producers.size() - 1) < 0.0:
 		runner.result.spend_before_p10 += cost
 		runner.result.factory_spend_before_p10 += cost
-	machines = want
-	plants = want_plants
-	vans = maxi(vans, want_vans)
-	stations = maxi(stations, want_stations)
-	intakes = maxi(intakes, want_intakes)
+	machines = q["want"]
+	plants = q["plants"]
+	vans = maxi(vans, q["vans"] as int)
+	stations = maxi(stations, q["stations"] as int)
+	intakes = maxi(intakes, q["intakes"] as int)
 	tree = nd
-	var sec: float = _build_seconds(n_machines, belts, level)
+	var sec: float = _build_seconds(q["n_machines"] as int, q["belts"] as int, level)
 	busy_until = t + sec
 	ready_at = busy_until
 	pending_level = level
@@ -631,6 +662,24 @@ func income_delta(m: Economy.Modifiers) -> float:
 	return maxf(tps * frac * (_money_per_value(m) - price), 0.0)
 
 
+## Einkommenszuwachs (je s) gegenüber dem heutigen Werk, wenn Linie [param level] gebaut und voll
+## ausgelastet wäre: Der Bot bewertet damit den Kauf der nächsten Veredelung (ohne diesen Blick
+## bringt jede Stufe ab Fremdvergabe 0 keinen Zuwachs und das Werk bliebe stehen).
+func prospect_gain(level: int, m: Economy.Modifiers) -> float:
+	if level < 1 or level >= TOP.size() or level <= built_level:
+		return 0.0
+	var nd: Need = unit_tree(level)
+	var mpv: float = (
+		nd.value / maxf(nd.logs, 1e-12) * FactoryWorks.money_per_unit(defs, m.price_mult)
+	)
+	var tps: float = (
+		runner.eco.trees_per_second(runner.state, m) * BalanceLogistics.efficiency(runner, m)
+	)
+	var price: float = runner.eco.price_per_tree(runner.state, m)
+	var full: float = maxf(tps * (mpv - price), 0.0)
+	return maxf(full - income_delta(m), 0.0)
+
+
 ## Pro Zeitschritt: Überlauf und Lager-Auslastung festhalten; bei > 10 % Änderung des Zulaufs neu
 ## rechnen (Ereignisgrenze wie die frühere Schichtmeldung).
 func track(dt: float) -> void:
@@ -640,6 +689,9 @@ func track(dt: float) -> void:
 	if tree == null or built_level < 1:
 		return
 	var lots: float = ws / float(fd.lot_stems)
+	if lots > 1e-12 and built_level >= 2 and built_level == runner.state.refinement_level:
+		util_weighted += minf(1.0, cap_lots / lots) * dt
+		util_time += dt
 	if lots > 1e-12:
 		var share: float = maxf(lots - cap_lots, 0.0) / lots
 		if runner.state.refinement_level >= HARBOR_LEVEL:
@@ -686,6 +738,7 @@ func finish(res: BalanceRunner.Result) -> void:
 		"spend": spend,
 		"overflow_share": overflow_weighted / maxf(overflow_time, 1e-12),
 		"overflow_time": overflow_time,
+		"util": util_weighted / maxf(util_time, 1e-12) if util_time > 0.0 else 0.0,
 		"max_van_short_s": max_van_short_s,
 		"share_log": share_log,
 		"level_s": level_s,

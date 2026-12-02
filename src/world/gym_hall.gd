@@ -21,8 +21,12 @@ const MIRROR_COLOR: Color = Color(0.74, 0.84, 0.9)
 ## Laufband: Bandgeschwindigkeit (m/s, `belt.speed_mps` im Manifest) und Name des Bands.
 const BELT_SPEED: float = 0.817
 const BELT_MESH: String = "belt"
-## Schlagabstand am Boxsack (s) und Dauer eines Satzes der Hantelbank (s je Richtung).
-const BAG_PERIOD: float = 0.9
+## Schlagabstand am Boxsack (s) und erster Treffer nach Beginn (s): passt zur Action `gym_punch`
+## der Figur (zwei Schläge je 2 s, Treffer bei Frame 9 und 33).
+const BAG_PERIOD: float = 1.0
+const BAG_HIT: float = 8.0 / 24.0
+## Takt der Figur am Boxsack (s, zwei Schläge).
+const PUNCH_CYCLE: float = 2.0 * BAG_PERIOD
 
 var layout: GymLayout = null
 ## Gerätemodell (`gym_bench_press` …) -> Knoten.
@@ -33,7 +37,9 @@ var _running: Dictionary[String, bool] = {}
 var _belt: StandardMaterial3D = null
 var _hall: Node3D = null
 var _clock: float = 0.0
-var _bag_acc: float = 0.0
+## Zeit seit Beginn am Boxsack (s) und Zahl der Treffer (−1 = noch keiner).
+var _bag_t: float = 0.0
+var _bag_hits: int = -1
 var _bench_up: bool = false
 
 
@@ -216,7 +222,11 @@ func set_running(key: String, on: bool) -> void:
 		"gym_chop_stump":
 			ap.play("chop_training")
 		"gym_punching_bag":
-			_bag_acc = BAG_PERIOD
+			_bag_t = 0.0
+			_bag_hits = -1
+	# Pose des ersten Frames sofort setzen: die Figur greift im selben Frame nach den Griffen.
+	if ap.is_playing():
+		ap.advance(0.0)
 
 
 func is_running(key: String) -> bool:
@@ -233,10 +243,37 @@ func _process(delta: float) -> void:
 		bench.play("bench_press_up" if _bench_up else "bench_press_down")
 	var bag: AnimationPlayer = _players.get("gym_punching_bag", null)
 	if bag != null and _running.get("gym_punching_bag", false):
-		_bag_acc += delta
-		if _bag_acc >= BAG_PERIOD:
-			_bag_acc -= BAG_PERIOD
+		_bag_t += delta
+		var hits: int = floori((_bag_t - BAG_HIT) / BAG_PERIOD)
+		if hits > _bag_hits:
+			_bag_hits = hits
+			bag.stop()
 			bag.play("swing")
+
+
+## Zeit (s) in der Gym-Action der Figur am Gerät [param key], im Takt der Geräte-Action
+## (Hantelbank: Ablage -> Brust -> Ablage über `bench_press_down`/`_up`; Kurzhanteln und
+## Hackstumpf: Lage der Action; Boxsack: zwei Treffer je Takt). −1, wenn das Gerät keinen Takt
+## vorgibt (Laufband, Klimmzug) oder nicht läuft.
+func cycle_time(key: String) -> float:
+	if not _running.get(key, false):
+		return -1.0
+	if key == "gym_punching_bag":
+		return GymFigure.FRAME0 + fposmod(_bag_t, PUNCH_CYCLE)
+	var ap: AnimationPlayer = _players.get(key, null)
+	if ap == null or ap.assigned_animation == "":
+		return -1.0
+	var anim: String = ap.assigned_animation
+	# Zwischen zwei Richtungen der Hantelbank steht die Action einen Frame am Ende.
+	var pos: float = (
+		ap.current_animation_position if ap.is_playing() else ap.get_animation(anim).length
+	)
+	match key:
+		"gym_bench_press":
+			return pos + (1.0 if anim == "bench_press_up" else 0.0)
+		"gym_dumbbell_rack", "gym_chop_stump":
+			return pos
+	return -1.0
 
 
 ## Zeit seit dem Bau (s; Posen der Figur laufen darauf).

@@ -41,6 +41,7 @@ static func _settings(d: Defs, f: DefsFactory3.Factory3Def) -> void:
 		d._in_range(f.outsourcing[i], 0.0, 1.0, "%s.outsourcing[%d]" % [p, i])
 	d._at_least(f.van_cost, 0.0, p + ".van_cost")
 	d._at_least(f.van_growth, 1.0, p + ".van_growth")
+	d._positive(f.money_scale, p + ".money_scale")
 	# Die Tabelle gilt nur noch für Bestandsschutz und Simulator-Bot (Knoten, die es vor dem Pfad
 	# „Fabrik“ schon gab); neue Knoten haben keine Stufe (`stage_of` = 99, nie geschenkt).
 	for u: String in f.unlock_stage:

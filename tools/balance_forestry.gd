@@ -9,10 +9,11 @@ extends RefCounted
 
 ## Frühester Rang (K2: Gärtner, `docs/FORTSCHRITT.md` 7.4).
 const MIN_RANK: int = 2
-## Zielanteil am Einkommen: bis P4, P5 bis P7, ab P8 (Mitte 5–12 %, spät 15–25 %).
+## Zielanteil am Einkommen (mit der Fabrik F3 zum Rohholzpreis gerechnet, der Werkserlös zählt
+## nicht): bis P4, P5 bis P7, ab P8 (Mitte 5–12 %, spät 15–30 %).
 const SHARE_EARLY: float = 0.06
 const SHARE_MID: float = 0.05
-const SHARE_LATE: float = 0.18
+const SHARE_LATE: float = 0.3
 ## Deckel des Anteils (G10).
 const SHARE_CAP: float = 0.40
 ## Höchstens so viele Einheiten je Kauf (Stapel).
@@ -60,6 +61,10 @@ static func offer(rn: BalanceRunner) -> BalanceRunner.Candidate:
 	var pr: float = Plantation.plant_rate(f, staff)
 	var hr: float = Plantation.harvest_rate(f, staff)
 	var total: float = rn._income()
+	if rn.f3 != null:
+		# Mit der Fabrik F3 bringt die Plantage Rohholzpreis (Händler), das Werk-Einkommen läge als
+		# Nenner weit darüber: gemessen wird am Einkommen zum Rohholzpreis.
+		total -= rn.f3.income_delta(rn._mods)
 	var share: float = BalanceLogistics.plant_income(rn, rn._mods) / maxf(total, 1e-12)
 	# Ist der Urwald erschöpft (FORTSCHRITT 7.5), liefert nur noch die Plantage: dann gilt kein Ziel-
 	# anteil mehr, das Profil baut sie aus, solange es zahlen kann.
