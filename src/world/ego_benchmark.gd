@@ -178,6 +178,9 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 		GameManager.submit(GameCommand.debug("give_vehicles"))
 	_apply_factory(sc)
 	world.sync(true)
+	if BenchmarkLogistics.handles(sc.id):
+		print("BENCH_LOGISTICS: %s" % BenchmarkLogistics.apply(world, sc.id))
+		world.sync(true)
 	if sc.front:
 		var f: PackedFloat64Array = world.front_position()
 		world.teleport(f[0], f[1], f[2])

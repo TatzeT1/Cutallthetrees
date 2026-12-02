@@ -102,6 +102,8 @@ var log_cleanup: LogCleanup = LogCleanup.new()
 var log_cutoff: float = -INF
 var far_triangles: int = 0
 var stump_triangles: int = 0
+## Spielzeit (s) für die Verrottung der Hand-Stümpfe (B5).
+var rot_now_s: float = 0.0
 ## Statistik für Benchmark und Tests.
 var chunks_built: int = 0
 var build_ms_main: float = 0.0
@@ -120,6 +122,7 @@ var _mid_meshes: Array[Mesh] = []
 var _far_meshes: Array[Mesh] = []
 var _stump_meshes: Array[Mesh] = []
 var _stump_mat: ShaderMaterial
+var _hand_born: Dictionary[int, float] = {}
 var _log_mesh: Mesh
 var _under_meshes: Array[Mesh] = []
 var _rock_meshes: Array[Mesh] = []
@@ -327,6 +330,16 @@ func set_felled_eff(f_eff: float, win: float = 0.0, rate: float = 0.0) -> void:
 	for view: ForestChunkView in _views.values():
 		_update_counts(view)
 	far.update_all_counts()
+
+
+## Verrottung der Stümpfe (B5): [param limits] = Ränge (relativ) unter denen ein Front-Stumpf
+## morsch / zerfallen / weg ist ([method PilePlan.rot_rank_limits]), [param now_s] = Spielzeit (s).
+func set_rot(limits: PackedFloat64Array, now_s: float) -> void:
+	rot_now_s = now_s
+	if _stump_mat == null or limits.size() < 3:
+		return
+	_stump_mat.set_shader_parameter("rot_limits", Vector3(limits[0], limits[1], limits[2]))
+	_stump_mat.set_shader_parameter("rot_now", now_s)
 
 
 ## Fall-Welle für das Bild ([ForestWave]) bei geglättetem „gefällt“ [param f_disp].
@@ -933,6 +946,12 @@ func _rewrite(view: ForestChunkView, mids_only: bool = false) -> void:
 		if not felled_hand.has(i):
 			order.append(i)
 	var tmp: ForestChunkBuilder.Built = ForestChunkBuilder.Built.new()
+	_builder.hand_born.clear()
+	for i: int in felled_hand.keys():
+		var key: int = d.keys[i]
+		if not _hand_born.has(key):
+			_hand_born[key] = rot_now_s
+		_builder.hand_born[i] = _hand_born[key]
 	_builder.split_stumps(tmp, d, order)
 	for k: int in view.stumps.size():
 		_fill(view.stumps[k], tmp.stump_bufs[k])

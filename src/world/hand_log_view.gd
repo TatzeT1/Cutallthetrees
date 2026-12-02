@@ -1,9 +1,8 @@
 class_name HandLogView
 extends Node3D
-## Handholz in der Welt (M5.7 Holzwirtschaft Teil 2, M5.8 B2): die Hand-Polter ([LogPiles]) als
-## einfache Stapel in einem MultiMesh (höchstens [constant SHOWN_PER_PILE] Stämme je Polter, ein
-## Draw-Call; die richtige Polter-Darstellung folgt in B5) und der Händlerstand
-## (`assets/models/yard/trader_stand.glb`) mit Waage-Animation „weigh“ beim Verkauf.
+## Holzlogistik in der Welt (M5.7 Teil 2, M5.8 B2, M5.10 B5): Händlerstand
+## (`assets/models/yard/trader_stand.glb`) mit Waage-Animation „weigh“ beim Verkauf; die Polter
+## ([PileView]) und die sichtbaren Abholer ([HaulerView]) hängen als Kinder darunter.
 ##
 ## Liest den Spielstand nur ([method sync]); Kinder tragen Weltkoordinaten relativ zum
 ## Weltursprung, der Wurzelknoten folgt dem gleitenden Render-Ursprung ([method shift_origin]).
@@ -12,11 +11,6 @@ const LOG_MODEL: String = "res://assets/models/goods/good_log.glb"
 const TRADER_MODEL: String = "res://assets/models/yard/trader_stand.glb"
 ## Grundriss des Händlerstands (m, halbe Breite/Tiefe) für die Kollision; Waage-Dauer (s).
 const STAND_HALF: Vector2 = Vector2(1.5, 1.0)
-## Stapel (Platzhalter bis B5): sichtbare Stämme je Polter, Stämme je Lage, Abstand (m).
-const SHOWN_PER_PILE: int = 12
-const PER_LAYER: int = 4
-const PILE_STEP_M: float = 0.55
-const PILE_LAYER_M: float = 0.4
 ## Halbe Höhe (m) des Stands für den Blickstrahl.
 const STAND_HALF_H: float = 1.5
 
@@ -34,7 +28,13 @@ var trade: TradeSite = null
 ## Verkäufe, seit die Ansicht steht (Tests, Screenshots).
 var sales: int = 0
 
-var _logs: MultiMeshInstance3D = null
+## Plantage sofort neu bauen (Screenshots, Tests).
+var force_plantation: bool = false
+## Polter und Abholer (B5).
+var piles: PileView = null
+var haulers: HaulerView = null
+var plantation: PlantationView = null
+var staff: PlantStaffView = null
 var _scale_log: MeshInstance3D = null
 
 
@@ -50,18 +50,18 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	origin = p_origin
 	terrain = p_terrain
 	name = "HandLogs"
-	_logs = MultiMeshInstance3D.new()
-	_logs.name = "Logs"
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = log_mesh()
-	var piles: int = (
-		defs.progress.haulers.max_piles if defs != null and defs.hand_logs.enabled else 0
-	)
-	mm.instance_count = maxi(piles * SHOWN_PER_PILE, 1)
-	mm.visible_instance_count = 0
-	_logs.multimesh = mm
-	add_child(_logs)
+	piles = PileView.new()
+	add_child(piles)
+	piles.build(defs, origin, terrain)
+	haulers = HaulerView.new()
+	add_child(haulers)
+	plantation = PlantationView.new()
+	add_child(plantation)
+	plantation.build(defs)
+	plantation.ground = terrain.height if terrain != null else Callable()
+	staff = PlantStaffView.new()
+	add_child(staff)
+	staff.build(terrain)
 	if defs == null or not defs.hand_logs.enabled:
 		return
 	trader_at = defs.hand_logs.trader
@@ -90,34 +90,37 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 			_scale_log.rotation.y = PI * 0.5
 			_scale_log.visible = false
 			load_node.add_child(_scale_log)
+	haulers.build(defs, origin, terrain, self)
 	_place_root()
 
 
-## Überträgt die Hand-Polter aus [param state] (Stapel aus höchstens [constant SHOWN_PER_PILE]
-## Stämmen). [param conc] gibt die Stammgrößen vor; [param _player] = Weltlage des eigenen Spielers
-## (Teil B5).
-func sync(state: GameState, conc: Concession, _player: Vector2) -> void:
-	if _logs == null or defs == null or not defs.hand_logs.enabled:
+## Muster, Start-Lichtung, Streamer und Betriebsgelände-Rang für Polter, Verrottung, Plantage.
+func setup_world(
+	pattern: ClearingPattern, start_trees: float, streamer: ForestStreamer, keep_rank: float
+) -> void:
+	piles.setup(pattern, start_trees, streamer)
+	plantation.setup(pattern, start_trees, keep_rank)
+
+
+## Überträgt Polter und Abholer aus [param state]; [param conc] rechnet den Frontstand,
+## [param player] = Weltlage des eigenen Spielers (Reichweite der Darstellung).
+func sync(state: GameState, conc: Concession, player: Vector2) -> void:
+	if piles == null or defs == null or not defs.hand_logs.enabled:
 		return
-	var mm: MultiMesh = _logs.multimesh
-	var n: int = 0
-	for e: Array in state.progress.piles.hand_piles:
-		var codes: Array = e[4]
-		var pos: Vector2 = LogCommands.pile_pos_of(e)
-		var yaw: float = log_yaw(pos)
-		var along: Vector2 = Vector2(cos(yaw), -sin(yaw))
-		var across: Vector2 = Vector2(along.y, -along.x)
-		for i: int in mini(codes.size(), SHOWN_PER_PILE):
-			if n >= mm.instance_count:
-				break
-			var size: float = log_size(conc, codes[i] as int)
-			var col: float = float(i % PER_LAYER) - (PER_LAYER - 1) * 0.5
-			var p: Vector2 = pos + across * (col * PILE_STEP_M)
-			var y: float = _y(p.x, p.y) + floorf(float(i) / PER_LAYER) * PILE_LAYER_M
-			var b: Basis = Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size)
-			mm.set_instance_transform(n, Transform3D(b, Vector3(p.x, y, p.y)))
-			n += 1
-	mm.visible_instance_count = n
+	piles.sync(state, conc, player)
+	haulers.sync(state, piles, player)
+	if GameManager.is_running():
+		var session: GameSession = GameManager.session
+		var f: DefsProgress.ForestryDef = session.sim.haul.forestry_def(
+			session.eco.modifiers(state)
+		)
+		plantation.sync(state, conc.world_felled(state.felled), f, player, force_plantation)
+		force_plantation = false
+		staff.sync(
+			state.progress.plantation.staff,
+			plantation.lot_chunks(state.progress.plantation),
+			player
+		)
 
 
 ## Größe eines liegenden Stamms mit Code [param code] (nach dem Gewicht seiner Baumklasse).
@@ -133,9 +136,9 @@ static func log_yaw(p: Vector2) -> float:
 	return float(posmod(roundi(p.x * 100.0) * 7919 + roundi(p.y * 100.0) * 104729, 6283)) * 0.001
 
 
-## Zahl der sichtbaren liegenden Stämme (Tests).
+## Zahl der sichtbaren liegenden Stämme in Polter-Reichweite (Tests, Screenshots).
 func shown_logs() -> int:
-	return _logs.multimesh.visible_instance_count if _logs != null else 0
+	return piles.shown_hand() + piles.shown_front() if piles != null else 0
 
 
 ## Ein Verkauf: Waage wiegt (Animation „weigh“), ein Stamm liegt auf der Waagschale.

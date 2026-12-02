@@ -431,6 +431,7 @@ func test_hand_logs_off_without_section_pays_on_strike() -> void:
 		"yard_order",
 		"order_hotline",
 		"mobile_stand",
+		"carrier_cart"
 	]
 	for u: Variant in raw["upgrades"]:
 		if not (str((u as Dictionary)["id"]) in gone):

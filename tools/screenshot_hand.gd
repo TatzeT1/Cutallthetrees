@@ -17,6 +17,7 @@ extends RefCounted
 ## - `gym:<art>`   Betriebssport-Halle: außen, Schnitt, Training am Gerät (M5.10 Teil B4,
 ##   [ScreenshotGym]; innen und Tür: `inside:Gym`, `door:Gym`).
 ## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
+## - `logs:<art>`  Polter, Abholer, Verrottung, Pflanzen (M5.10 Teil B5, [ScreenshotLogs]).
 ## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; die Aufnahme prüft den
 ## Hinweis neben dem Fadenkreuz):
 ## - `look_tree`       vor dem nächsten Baum, Fadenkreuz auf dem Stamm („Linksklick – Fällen“),
@@ -39,6 +40,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotGym.prepare_state(spec.substr(4), st)
 		"trade":
 			ScreenshotTrade.prepare_state(spec.substr(6), st)
+		"logs":
+			ScreenshotLogs.prepare_state(spec.substr(5), st)
 		"carry", "look_trader", "handover", "look_vehicle":
 			if n > 3:
 				_own(st, "strap")
@@ -105,6 +108,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotGym.setup(spec.substr(4), world)
 		"trade":
 			return ScreenshotTrade.setup(spec.substr(6), world)
+		"logs":
+			return ScreenshotLogs.setup(spec.substr(5), world)
 		"look_tree":
 			return _setup_look_tree(world)
 		"look_log":

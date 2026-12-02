@@ -16,9 +16,9 @@ const FADE_BEGIN: float = 55.0
 const FADE_END: float = 105.0
 
 
-## Gemeinsames Stumpf-Material (Dither-Ausblenden).
+## Gemeinsames Stumpf-Material (Dither-Ausblenden, Verrottung nach Rang bzw. Alter, B5).
 static func stump_material() -> ShaderMaterial:
-	return AssetMeshes.debris_material(FADE_BEGIN, FADE_END, false)
+	return AssetMeshes.stump_rot_material(FADE_BEGIN, FADE_END)
 
 
 ## Eigenes Stamm-Material je Chunk (Dither + Abtransport-Fenster).

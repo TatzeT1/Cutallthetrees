@@ -1,7 +1,7 @@
 {
 	"bought": {
-		"p1": 19,
-		"p2": 31,
+		"p1": 20,
+		"p2": 32,
 		"p3": 11,
 		"p4": 1,
 		"p5": 1
@@ -11,14 +11,14 @@
 		"rng_seed": "53524f4200000000",
 		"rng_state": "29ff21e673aae576"
 	},
-	"capital": 85531.08821395299,
+	"capital": 80851.17429607824,
 	"checkpoint": {
-		"play_time_s": 16055.400000000001,
+		"play_time_s": 16056.0,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p5"
 	},
-	"clicks": 19892,
+	"clicks": 19893,
 	"company": {
 		"rank": 5
 	},
@@ -29,11 +29,11 @@
 	},
 	"disturbances": {},
 	"exact_bits": {
-		"capital": "b2085369b1e1f440",
+		"capital": "3eafeac932bdf340",
 		"factory/interim_s": "0000000000000000",
-		"factory/latch_s": "00180ea13f5d1a40",
+		"factory/latch_s": "0000562dbb001c40",
 		"factory/spent": "f6c018254b162241",
-		"felled": "cd1a583ac6ad3441",
+		"felled": "84061a7d05b43441",
 		"finale/heat": "0000000000000000",
 		"finale/shutdown_s": "0000000000000000",
 		"finale/start_s": "000000000000f0bf",
@@ -80,40 +80,40 @@
 		"forest/front_log/43/1": "d39f06f86308f440",
 		"forest/front_log/44/1": "d75ecdbb8b0af440",
 		"forest/front_log/45/1": "f0774aedb30cf440",
-		"forest/front_log/46/1": "820f4ef12526f440",
-		"forest/front_log/47/1": "22791d73f230f440",
-		"forest/front_log/48/1": "a2a384b7ff36f440",
-		"forest/front_log/49/1": "5ab89f838c3af440",
+		"forest/front_log/46/1": "fdd5a3399226f440",
+		"forest/front_log/47/1": "b35959665d31f440",
+		"forest/front_log/48/1": "457353006a37f440",
+		"forest/front_log/49/1": "3d1c1469f63af440",
 		"forest/front_log/5/1": "70906cfa9ee4f240",
-		"forest/front_log/50/1": "8d28ee01cb4ef440",
-		"forest/front_log/51/1": "73ece088ba58f440",
-		"forest/front_log/52/1": "f9cd87dc585df440",
-		"forest/front_log/53/1": "7bbd5e46e160f440",
-		"forest/front_log/54/1": "97a0cce0ba6df440",
-		"forest/front_log/55/1": "3ba06c243371f440",
-		"forest/front_log/56/1": "8ec1997f557cf440",
-		"forest/front_log/57/1": "b3dfae79c27ff440",
-		"forest/front_log/58/1": "ccd70f0b6a8cf440",
-		"forest/front_log/59/1": "79d3e0fec88ff440",
+		"forest/front_log/50/1": "59c3c2cdff4ef440",
+		"forest/front_log/51/1": "6b3d8021f558f440",
+		"forest/front_log/52/1": "a40e16f6065ef440",
+		"forest/front_log/53/1": "59045e97a161f440",
+		"forest/front_log/54/1": "64e44db1ed6df440",
+		"forest/front_log/55/1": "4d05a15d7b71f440",
+		"forest/front_log/56/1": "2d59d8ef7c7df440",
+		"forest/front_log/57/1": "edd1872cfa80f440",
+		"forest/front_log/58/1": "ca25fffbe48cf440",
+		"forest/front_log/59/1": "a5b8a42b5490f440",
 		"forest/front_log/6/1": "7a7106203bfaf240",
-		"forest/front_log/60/1": "2dd53c95c09af440",
-		"forest/front_log/61/1": "91b29287129ef440",
-		"forest/front_log/62/1": "fcd8f60592aaf440",
-		"forest/front_log/63/1": "827219dcd1adf440",
+		"forest/front_log/60/1": "5e9a314cf49bf440",
+		"forest/front_log/61/1": "903155f6559ff440",
+		"forest/front_log/62/1": "5f93c24c49abf440",
+		"forest/front_log/63/1": "e8f291249daef440",
 		"forest/front_log/7/1": "7dd528cc13fdf240",
 		"forest/front_log/8/1": "f4c44d3eeafff240",
 		"forest/front_log/9/1": "5dcf83ddbe02f340",
 		"hand_logs/earned": "0000000000000000",
-		"haul/backlog_st": "7e2ae6aa054e9d40",
-		"haul/backlog_value": "8835d37c1e7ae640",
-		"haul/delivered_st": "35fdbb95ba91fd40",
+		"haul/backlog_st": "f17a2bc226b99c40",
+		"haul/backlog_value": "4c0c7a2ae419e640",
+		"haul/delivered_st": "79fc5b400c97fd40",
 		"haul/hand_carry": "0000000000000000",
 		"haul/subcontracted_value": "0d7d6df02a6ff240",
 		"inspector_at/x": "0000000000000000",
 		"inspector_at/yaw": "0000000000000000",
 		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "00e6b79262366140",
+		"inspector_next_s": "001974bdab236140",
 		"inspector_visible_s": "0000000000000000",
 		"landmark_times/airport": "3ff4801102e2cd40",
 		"landmark_times/central_park": "4edd06cece0bc940",
@@ -124,10 +124,10 @@
 		"landmark_times/warehouse": "84663be324b6b940",
 		"last_saved_unix": "0000000000000000",
 		"plantation/earned": "0000000000000000",
-		"play_time_s": "9d6090e0b15bcf40",
-		"players/p-host/char/xp/0": "5b3da4ec22dbda40",
-		"players/p-host/char/xp/1": "fff1c56f93eac240",
-		"players/p-host/char/xp/2": "dd04a5088b6abf40",
+		"play_time_s": "d16fe5bbfc5bcf40",
+		"players/p-host/char/xp/0": "1d2bdb5440dbda40",
+		"players/p-host/char/xp/1": "92962d3d9deac240",
+		"players/p-host/char/xp/2": "20548bbca36abf40",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
@@ -136,8 +136,8 @@
 		"report/base_felled": "8a78e47353dd2b41",
 		"report/prev_felled": "7eae051066b01341",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "202652f9f1037540",
-		"total_earned": "4a1e7809c4726e41"
+		"resistance_next_s": "a03fb08e96fa7440",
+		"total_earned": "929ddd26d6926e41"
 	},
 	"factory": {
 		"blueprints": [],
@@ -2049,7 +2049,7 @@
 		"free": {},
 		"grant": false,
 		"interim_s": 0.0,
-		"latch_s": 6.591063038335051,
+		"latch_s": 7.000714023946784,
 		"power": [
 			304.0,
 			540.0,
@@ -2069,7 +2069,7 @@
 			0.0
 		]
 	},
-	"felled": 1355206.227906871,
+	"felled": 1356805.4886783669,
 	"finale": {
 		"heat": 0.0,
 		"shutdown_s": 0.0,
@@ -2274,75 +2274,75 @@
 			],
 			[
 				157900,
-				82530.371412335
+				82537.1390722617
 			],
 			[
 				158050,
-				82703.15310427969
+				82709.83748755492
 			],
 			[
 				158200,
-				82799.98230422896
+				82806.62507958438
 			],
 			[
 				158350,
-				82856.78213474285
+				82863.4006539443
 			],
 			[
 				158500,
-				83180.68797126618
+				83183.98773456867
 			],
 			[
 				158650,
-				83339.65841762889
+				83343.32067893974
 			],
 			[
 				158800,
-				83413.55384045084
+				83424.43507962913
 			],
 			[
 				158950,
-				83470.079680195
+				83482.09945489596
 			],
 			[
 				159100,
-				83675.6798826478
+				83678.85578717437
 			],
 			[
 				159250,
-				83731.19639265623
+				83735.71035863944
 			],
 			[
 				159400,
-				83909.3436524926
+				83927.80855593523
 			],
 			[
 				159550,
-				83964.1547077883
+				83983.63587171557
 			],
 			[
 				159700,
-				84166.6277006559
+				84174.3115226246
 			],
 			[
 				159850,
-				84220.5622261296
+				84229.26065513732
 			],
 			[
 				160000,
-				84396.03643496773
+				84415.2686019926
 			],
 			[
 				160150,
-				84449.15809888604
+				84469.3726398407
 			],
 			[
 				160300,
-				84649.12645611534
+				84660.58124024932
 			],
 			[
 				160450,
-				84701.11623520593
+				84713.82142825017
 			]
 		],
 		"rot_hand": []
@@ -2359,14 +2359,14 @@
 		"world": []
 	},
 	"haul": {
-		"backlog_st": 1875.5055347407756,
-		"backlog_value": 46032.9527374311,
+		"backlog_st": 1838.2878500741756,
+		"backlog_value": 45263.13018515016,
 		"crews": {
 			"carrier": 60,
 			"forwarder": 60,
 			"truck": 8
 		},
-		"delivered_st": 121115.66155623349,
+		"delivered_st": 121200.7657127249,
 		"hand_carry": 0.0,
 		"next_id": 1,
 		"subcontracted_value": 75506.68369816635
@@ -2380,7 +2380,7 @@
 		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 137.69953285138763,
+	"inspector_next_s": 137.11471436190914,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
 		"airport": 15300.016159171353,
@@ -3747,26 +3747,26 @@
 				11,
 				158102,
 				"auto",
-				"AAAAAAD+PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+				"AAAAAAD+fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 			],
 			[
 				1000000,
 				11,
-				158736,
+				158763,
 				"auto",
-				"AAAAAAAAwP8PAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+				"AAAAAAAAgP8PAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 			],
 			[
 				1000000,
 				11,
-				159436,
+				159463,
 				"auto",
 				"AAAAAAAAAADw/wMAAAAAAAAAAAAAAAAAAAAAAAA="
 			],
 			[
 				1000000,
 				11,
-				160136,
+				160163,
 				"auto",
 				"AAAAAAAAAAAAAPwPAAAAAAAAAAAAAAAAAAAAAAA="
 			]
@@ -3776,7 +3776,7 @@
 			"gardener": 1
 		}
 	},
-	"play_time_s": 16055.389665648627,
+	"play_time_s": 16055.974484138105,
 	"players": {
 		"p-host": {
 			"char": {
@@ -3798,9 +3798,9 @@
 				"run": false,
 				"sp": -1,
 				"xp": [
-					27500.545693454664,
-					9685.15184854809,
-					8042.543100656211
+					27501.005179206946,
+					9685.228429506798,
+					8042.639595706976
 				]
 			},
 			"felled": 0.0,
@@ -3833,21 +3833,22 @@
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 336.2465756615584,
+	"resistance_next_s": 335.6617571720799,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 5,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 160553
+		"tick": 160559
 	},
 	"staff": {},
 	"terrain_edits": [],
 	"tool_level": 10,
-	"total_earned": 15963680.29591288,
+	"total_earned": 16029361.214552674,
 	"upgrades": [
 		"c1_certified",
 		"c1_subcontractor",
+		"carrier_cart",
 		"dispatch_1",
 		"hire_gardener",
 		"log_pickup",

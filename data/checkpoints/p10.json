@@ -4,11 +4,11 @@
 		"p10": 1,
 		"p2": 121,
 		"p3": 109,
-		"p4": 85,
+		"p4": 86,
 		"p5": 71,
 		"p6": 58,
 		"p7": 42,
-		"p8": 30,
+		"p8": 31,
 		"p9": 20
 	},
 	"bourse": {
@@ -16,14 +16,14 @@
 		"rng_seed": "53524f4200000000",
 		"rng_state": "29ff21e673aae576"
 	},
-	"capital": 104668418565.55896,
+	"capital": 100938922037.73239,
 	"checkpoint": {
-		"play_time_s": 47090.100000000006,
+		"play_time_s": 46251.9,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p10"
 	},
-	"clicks": 60587,
+	"clicks": 59543,
 	"company": {
 		"rank": 10
 	},
@@ -34,130 +34,130 @@
 	},
 	"disturbances": {},
 	"exact_bits": {
-		"capital": "188f0552b95e3842",
+		"capital": "7ebb35b86d803742",
 		"factory/interim_s": "0000000000000000",
 		"factory/latch_s": "0000000000002340",
 		"factory/spent": "c9c866ff83bfa942",
-		"felled": "2ff09293a61e1742",
-		"finale/heat": "53e306271234ec3f",
+		"felled": "9f9881c540801642",
+		"finale/heat": "54e306271234ec3f",
 		"finale/shutdown_s": "0000000000000000",
-		"finale/start_s": "da699a5d32fee640",
+		"finale/start_s": "ac9e533f6c95e640",
 		"fleet/office_angle": "0000000000000000",
 		"fleet/office_rho": "0000000000000000",
-		"forest/front_log/0/1": "fc91fb8494690c41",
-		"forest/front_log/1/1": "71d5b8494c6b0c41",
-		"forest/front_log/10/1": "3e27c57f957d0c41",
-		"forest/front_log/11/1": "81822dad757f0c41",
-		"forest/front_log/12/1": "27b1844258810c41",
-		"forest/front_log/13/1": "f93654edd9830c41",
-		"forest/front_log/14/1": "f391923db8850c41",
-		"forest/front_log/15/1": "a8bdc6884d880c41",
-		"forest/front_log/16/1": "6473665ba38a0c41",
-		"forest/front_log/17/1": "eeca39b3b38c0c41",
-		"forest/front_log/18/1": "15a50a469a8e0c41",
-		"forest/front_log/19/1": "169940587f900c41",
-		"forest/front_log/2/1": "150c30f9446c0c41",
-		"forest/front_log/20/1": "0b47524a93930c41",
-		"forest/front_log/21/1": "b92e8e30a0950c41",
-		"forest/front_log/22/1": "e40b676704980c41",
-		"forest/front_log/23/1": "b6a6af40019a0c41",
-		"forest/front_log/24/1": "4a165ecfdd9b0c41",
-		"forest/front_log/25/1": "f2ce4f8b719e0c41",
-		"forest/front_log/26/1": "a7974d514aa00c41",
-		"forest/front_log/27/1": "e01e7b49c5a20c41",
-		"forest/front_log/28/1": "a80bd41a9ca40c41",
-		"forest/front_log/29/1": "0149735121a70c41",
-		"forest/front_log/3/1": "f24b7eabc96e0c41",
-		"forest/front_log/30/1": "f792be50f5a80c41",
-		"forest/front_log/31/1": "cc9a18e568ab0c41",
-		"forest/front_log/32/1": "c9a456a03aad0c41",
-		"forest/front_log/33/1": "69f463acbbaf0c41",
-		"forest/front_log/34/1": "df805e988bb10c41",
-		"forest/front_log/35/1": "1fdcee14fdb30c41",
-		"forest/front_log/36/1": "e5b309e0c8b50c41",
-		"forest/front_log/37/1": "60383a9a45b80c41",
-		"forest/front_log/38/1": "a05672b20eba0c41",
-		"forest/front_log/39/1": "380904217abc0c41",
-		"forest/front_log/4/1": "a771c9ffb9700c41",
-		"forest/front_log/40/1": "e065b49840be0c41",
-		"forest/front_log/41/1": "c854a43bb7c00c41",
-		"forest/front_log/42/1": "36b313117bc20c41",
-		"forest/front_log/43/1": "eaab8a82d8c40c41",
-		"forest/front_log/44/1": "cf010dcf99c60c41",
-		"forest/front_log/45/1": "c431b28d0ec90c41",
-		"forest/front_log/46/1": "1f425ed7ccca0c41",
-		"forest/front_log/47/1": "1a703820adcf0c41",
-		"forest/front_log/48/1": "be0f2fe5d5d40c41",
-		"forest/front_log/49/1": "0051870c2ad80c41",
-		"forest/front_log/5/1": "4ea703ee4e730c41",
-		"forest/front_log/50/1": "d8ec5181ddd90c41",
-		"forest/front_log/51/1": "18531cf030dc0c41",
-		"forest/front_log/52/1": "79acb519e2dd0c41",
-		"forest/front_log/53/1": "f8fe259a40e00c41",
-		"forest/front_log/54/1": "4006ce63efe10c41",
-		"forest/front_log/55/1": "6ff6f97c39e40c41",
-		"forest/front_log/56/1": "a3f923fae5e50c41",
-		"forest/front_log/57/1": "61c414183fe80c41",
-		"forest/front_log/58/1": "25c6e542e9e90c41",
-		"forest/front_log/59/1": "159490242eec0c41",
-		"forest/front_log/6/1": "0032c0bd3a750c41",
-		"forest/front_log/60/1": "baf3849ad6ed0c41",
-		"forest/front_log/61/1": "25f16ddb2df00c41",
-		"forest/front_log/62/1": "6b5d437ed3f10c41",
-		"forest/front_log/63/1": "d4acfc7013f40c41",
-		"forest/front_log/7/1": "28727cf0de770c41",
-		"forest/front_log/8/1": "b5881999c7790c41",
-		"forest/front_log/9/1": "bff14797b07b0c41",
+		"forest/front_log/0/1": "f81f15e35e4f0c41",
+		"forest/front_log/1/1": "6e661db27b520c41",
+		"forest/front_log/10/1": "4e879c26476e0c41",
+		"forest/front_log/11/1": "08cceb52e9700c41",
+		"forest/front_log/12/1": "583fd28bd9720c41",
+		"forest/front_log/13/1": "ecb672ef7d750c41",
+		"forest/front_log/14/1": "085c73e378770c41",
+		"forest/front_log/15/1": "172b075572790c41",
+		"forest/front_log/16/1": "53ca18f2697b0c41",
+		"forest/front_log/17/1": "c0bcb7bcbb7e0c41",
+		"forest/front_log/18/1": "bf2f51ef3b810c41",
+		"forest/front_log/19/1": "115b235356830c41",
+		"forest/front_log/2/1": "5b63abc08e580c41",
+		"forest/front_log/20/1": "5e0e576bcf850c41",
+		"forest/front_log/21/1": "2c7c6722df870c41",
+		"forest/front_log/22/1": "1477aec7cd890c41",
+		"forest/front_log/23/1": "a2c64635bb8b0c41",
+		"forest/front_log/24/1": "22a64872a78d0c41",
+		"forest/front_log/25/1": "ecd9ed6ce6900c41",
+		"forest/front_log/26/1": "36b520f2ce920c41",
+		"forest/front_log/27/1": "e08d8348b6940c41",
+		"forest/front_log/28/1": "7f2af4769c960c41",
+		"forest/front_log/29/1": "83a9aaabdc990c41",
+		"forest/front_log/3/1": "6b350327645e0c41",
+		"forest/front_log/30/1": "3314b16d359b0c41",
+		"forest/front_log/31/1": "b8dc37ef269c0c41",
+		"forest/front_log/32/1": "413e62b3179d0c41",
+		"forest/front_log/33/1": "ba369db929a00c41",
+		"forest/front_log/34/1": "dc3f49ea08a20c41",
+		"forest/front_log/35/1": "3213e8f8e6a30c41",
+		"forest/front_log/36/1": "894204ecc3a50c41",
+		"forest/front_log/37/1": "4b99c089efa80c41",
+		"forest/front_log/38/1": "e3f6a4fdc8aa0c41",
+		"forest/front_log/39/1": "6ab07957a1ac0c41",
+		"forest/front_log/4/1": "e5bae0bf62600c41",
+		"forest/front_log/40/1": "f451959d78ae0c41",
+		"forest/front_log/41/1": "94599b3da5b10c41",
+		"forest/front_log/42/1": "e32a7a1179b30c41",
+		"forest/front_log/43/1": "e99c01d34bb50c41",
+		"forest/front_log/44/1": "1c3556881db70c41",
+		"forest/front_log/45/1": "2d7b5b1d43ba0c41",
+		"forest/front_log/46/1": "9629c07411bc0c41",
+		"forest/front_log/47/1": "ab7c622edfbd0c41",
+		"forest/front_log/48/1": "14a6b608abbf0c41",
+		"forest/front_log/49/1": "8f3ddaa8c1c20c41",
+		"forest/front_log/5/1": "b43b948016630c41",
+		"forest/front_log/50/1": "060891ad8ac40c41",
+		"forest/front_log/51/1": "1f416fae52c60c41",
+		"forest/front_log/52/1": "0c263cb119c80c41",
+		"forest/front_log/53/1": "ff5895a92dcb0c41",
+		"forest/front_log/54/1": "53d38178f1cc0c41",
+		"forest/front_log/55/1": "b5d93cc1b4ce0c41",
+		"forest/front_log/56/1": "14a9ea2476d00c41",
+		"forest/front_log/57/1": "ea0d2e8d79d60c41",
+		"forest/front_log/58/1": "d3da1de2a8db0c41",
+		"forest/front_log/59/1": "b5bf0c80e8dd0c41",
+		"forest/front_log/6/1": "b775b1e810650c41",
+		"forest/front_log/60/1": "af12fe099fdf0c41",
+		"forest/front_log/61/1": "79b3a5f399e20c41",
+		"forest/front_log/62/1": "7da58d884de40c41",
+		"forest/front_log/63/1": "483adb4602e60c41",
+		"forest/front_log/7/1": "100449a6b7670c41",
+		"forest/front_log/8/1": "6b92d51cae690c41",
+		"forest/front_log/9/1": "c26a2da8546c0c41",
 		"hand_logs/earned": "0000000000000000",
 		"haul/backlog_st": "0000000000000000",
 		"haul/backlog_value": "0000000000000000",
-		"haul/delivered_st": "8a2f2f1116082a41",
+		"haul/delivered_st": "46e708245de72b41",
 		"haul/hand_carry": "0000000000000000",
-		"haul/subcontracted_value": "7c5e8e977583f440",
+		"haul/subcontracted_value": "99ebfcba3c850f41",
 		"inspector_at/x": "0000000000000000",
 		"inspector_at/yaw": "0000000000000000",
 		"inspector_at/z": "0000000000000000",
 		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "cd661563d4756540",
+		"inspector_next_s": "00b27e941d356640",
 		"inspector_visible_s": "0000000000000000",
 		"landmark_times/airport": "3ff4801102e2cd40",
-		"landmark_times/bali": "6b70ee680620dc40",
-		"landmark_times/bavaria": "dedab4630483e340",
-		"landmark_times/belgium": "10c4752aa91fe140",
+		"landmark_times/bali": "072d5fae09dcdb40",
+		"landmark_times/bavaria": "3e4b1da7835de340",
+		"landmark_times/belgium": "5db4ca17d702e140",
 		"landmark_times/central_park": "4edd06cece0bc940",
-		"landmark_times/fehmarn": "6c70ee6806ecd340",
+		"landmark_times/fehmarn": "365b680fedcdd340",
 		"landmark_times/football": "f9a1078c10009e40",
 		"landmark_times/gibraltar": "3ff480110230cb40",
 		"landmark_times/golf_course": "bf32671be370c240",
 		"landmark_times/helgoland": "3ff480110280c640",
-		"landmark_times/hongkong": "209ec45ad22fd840",
-		"landmark_times/ibiza": "e3647d47e4d6d640",
-		"landmark_times/malta": "6c70ee680609d540",
-		"landmark_times/mine": "779a2aa15ba0d140",
-		"landmark_times/norderney": "bfb772f04156d040",
-		"landmark_times/saarland": "549a61cb09e3d940",
-		"landmark_times/schleswig": "f0cbb1c145abdf40",
-		"landmark_times/sylt": "6c70ee6806edd240",
-		"landmark_times/uk": "bd88b9a56463e640",
+		"landmark_times/hongkong": "237ac00801cad740",
+		"landmark_times/ibiza": "217ac0080180d640",
+		"landmark_times/malta": "217ac00801ebd440",
+		"landmark_times/mine": "20883b805791d140",
+		"landmark_times/norderney": "207ac008014ad040",
+		"landmark_times/saarland": "207ac008019bd940",
+		"landmark_times/schleswig": "83ed25401073df40",
+		"landmark_times/sylt": "217ac00801ded240",
+		"landmark_times/uk": "c4f1e2fda216e640",
 		"landmark_times/warehouse": "84663be324b6b940",
 		"last_saved_unix": "0000000000000000",
-		"plantation/earned": "1e5da9cb9cc3d242",
-		"play_time_s": "da699a5d42fee640",
-		"players/p-host/char/xp/0": "cb372e16f757ef40",
-		"players/p-host/char/xp/1": "e259c3e8dc6ad640",
-		"players/p-host/char/xp/2": "08b0f88c0fabd340",
+		"plantation/earned": "6971166163fbd542",
+		"play_time_s": "ac9e533f7c95e640",
+		"players/p-host/char/xp/0": "a78b12c6828eee40",
+		"players/p-host/char/xp/1": "c4bfb095f59fd640",
+		"players/p-host/char/xp/2": "b12007d336e0d340",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
 		"produced/p10": "8056d35653ef973f",
-		"produced/p7": "22102aa624856f40",
-		"report/base_earned": "2c646003aecbf442",
-		"report/base_felled": "2211a20bbe091542",
-		"report/prev_felled": "e446353ac06df341",
+		"produced/p7": "ef7ca01cd8bf6f40",
+		"report/base_earned": "d8768c8d5696f442",
+		"report/base_felled": "2b150781780b1442",
+		"report/prev_felled": "6ac5e9913b6bf441",
 		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "cd77e7adf0be6240",
-		"total_earned": "8590daaedc4af742",
+		"resistance_next_s": "80ac1fa5f3b18240",
+		"total_earned": "790f2a9931a4f742",
 		"vehicles/4/3": "0000004033b34e40",
 		"vehicles/5/3": "0000004033b34e40",
 		"vehicles/6/3": "0000004033b34e40"
@@ -5314,12 +5314,12 @@
 			1.0
 		]
 	},
-	"felled": 24824620260.734554,
+	"felled": 24160252256.399044,
 	"finale": {
-		"heat": 0.8813563120121252,
+		"heat": 0.8813563120121253,
 		"shutdown_s": 0.0,
 		"shutdowns": 0,
-		"start_s": 47089.57392616915
+		"start_s": 46251.38273030272
 	},
 	"fleet": {
 		"office_angle": 0.0,
@@ -5338,260 +5338,260 @@
 	"forest": {
 		"front_log": [
 			[
+				452950,
+				231915.86088013626
+			],
+			[
+				453100,
+				232015.46197013877
+			],
+			[
+				453250,
+				232209.84407689687
+			],
+			[
+				453400,
+				232396.5190490888
+			],
+			[
+				453550,
+				232460.34369035732
+			],
+			[
+				453700,
+				232546.81278273242
+			],
+			[
+				453850,
+				232610.11361972775
+			],
+			[
+				454000,
+				232694.95619395422
+			],
+			[
+				454150,
+				232757.76407923116
+			],
+			[
+				454300,
+				232842.5821178761
+			],
+			[
+				454450,
+				232904.89385324199
+			],
+			[
+				454600,
+				232989.16548880958
+			],
+			[
+				454750,
+				233051.1932721089
+			],
+			[
+				454900,
+				233135.74191801937
+			],
+			[
+				455050,
+				233199.11105987453
+			],
+			[
+				455200,
+				233262.29151757873
+			],
+			[
+				455350,
+				233325.2432113463
+			],
+			[
+				455500,
+				233431.4671473261
+			],
+			[
+				455650,
+				233511.49185406973
+			],
+			[
+				455800,
+				233578.79059477945
+			],
+			[
+				455950,
+				233657.92741214012
+			],
+			[
+				456100,
+				233723.89179894456
+			],
+			[
+				456250,
+				233785.7225007346
+			],
+			[
+				456400,
+				233847.40101390058
+			],
+			[
+				456550,
+				233908.9308026294
+			],
+			[
+				456700,
+				234012.80318804027
+			],
+			[
+				456850,
+				234073.86822644778
+			],
+			[
+				457000,
+				234134.78540716972
+			],
+			[
+				457150,
+				234195.5580828972
+			],
+			[
+				457300,
+				234299.58382160598
+			],
+			[
+				457450,
+				234342.67856040745
+			],
+			[
+				457600,
+				234372.8668057674
+			],
+			[
+				457750,
+				234402.96258972774
+			],
+			[
+				457900,
+				234501.21563189273
+			],
+			[
+				458050,
+				234561.11439752474
+			],
+			[
+				458200,
+				234620.8715363979
+			],
+			[
+				458350,
+				234680.49024250012
+			],
+			[
+				458500,
+				234781.9422618843
+			],
+			[
+				458650,
+				234841.12384980088
+			],
+			[
+				458800,
+				234900.16771257232
+			],
+			[
+				458950,
+				234959.0769449618
+			],
+			[
+				459100,
+				235060.6550814627
+			],
+			[
+				459250,
+				235119.1335337973
+			],
+			[
+				459400,
+				235177.47803042017
+			],
+			[
+				459550,
+				235235.69157067768
+			],
+			[
+				459700,
+				235336.3893346427
+			],
+			[
+				459850,
+				235394.18200714578
+			],
+			[
+				460000,
+				235451.89764878651
+			],
+			[
+				460150,
+				235509.37925462483
+			],
+			[
+				460300,
+				235608.20744751065
+			],
+			[
+				460450,
+				235665.33474928158
+			],
+			[
+				460600,
+				235722.3351731384
+			],
+			[
+				460750,
+				235779.21154050564
+			],
+			[
+				460900,
+				235877.70780438927
+			],
+			[
+				461050,
+				235934.18384137246
+			],
+			[
+				461200,
+				235990.5943543442
+			],
+			[
 				461350,
-				232754.56493295718
+				236046.7680257043
 			],
 			[
 				461500,
-				232809.53599707366
+				236239.19393549795
 			],
 			[
 				461650,
-				232840.621673674
+				236405.11040850598
 			],
 			[
 				461800,
-				232921.2087369855
+				236477.0625243165
 			],
 			[
 				461950,
-				232983.2498959426
+				236531.879879137
 			],
 			[
 				462100,
-				233065.86621790606
+				236627.24396839345
 			],
 			[
 				462250,
-				233127.34265173972
+				236681.69167641914
 			],
 			[
 				462400,
-				233211.86742486176
-			],
-			[
-				462550,
-				233272.9497557335
-			],
-			[
-				462700,
-				233334.07386769165
-			],
-			[
-				462850,
-				233394.6873877588
-			],
-			[
-				463000,
-				233454.70955945927
-			],
-			[
-				463150,
-				233515.0324796524
-			],
-			[
-				463300,
-				233595.2408832831
-			],
-			[
-				463450,
-				233655.03006471656
-			],
-			[
-				463600,
-				233737.69178531808
-			],
-			[
-				463750,
-				233812.41962900304
-			],
-			[
-				463900,
-				233878.46251257457
-			],
-			[
-				464050,
-				233939.28419999094
-			],
-			[
-				464200,
-				233999.9180919609
-			],
-			[
-				464350,
-				234098.4112897444
-			],
-			[
-				464500,
-				234164.02370869162
-			],
-			[
-				464650,
-				234240.55048951425
-			],
-			[
-				464800,
-				234304.1565850281
-			],
-			[
-				464950,
-				234363.7262536756
-			],
-			[
-				465100,
-				234446.19302331615
-			],
-			[
-				465250,
-				234505.289698777
-			],
-			[
-				465400,
-				234584.66087936517
-			],
-			[
-				465550,
-				234643.51309975726
-			],
-			[
-				465700,
-				234724.16477067026
-			],
-			[
-				465850,
-				234782.6644259912
-			],
-			[
-				466000,
-				234861.11186333594
-			],
-			[
-				466150,
-				234919.32829025973
-			],
-			[
-				466300,
-				234999.4591750235
-			],
-			[
-				466450,
-				235057.44939900094
-			],
-			[
-				466600,
-				235135.635221214
-			],
-			[
-				466750,
-				235193.10939350646
-			],
-			[
-				466900,
-				235272.70030635875
-			],
-			[
-				467050,
-				235329.83713214565
-			],
-			[
-				467200,
-				235407.26612097933
-			],
-			[
-				467350,
-				235464.07456283178
-			],
-			[
-				467500,
-				235542.9041220306
-			],
-			[
-				467650,
-				235599.3833383561
-			],
-			[
-				467800,
-				235675.06374105747
-			],
-			[
-				467950,
-				235731.22609902776
-			],
-			[
-				468100,
-				235809.8191875351
-			],
-			[
-				468250,
-				235865.60516025216
-			],
-			[
-				468400,
-				236021.64073264675
-			],
-			[
-				468550,
-				236186.73690616892
-			],
-			[
-				468700,
-				236293.25611747056
-			],
-			[
-				468850,
-				236347.6881445411
-			],
-			[
-				469000,
-				236422.11724152486
-			],
-			[
-				469150,
-				236476.26255354637
-			],
-			[
-				469300,
-				236552.07526778406
-			],
-			[
-				469450,
-				236605.92373280413
-			],
-			[
-				469600,
-				236679.18602364088
-			],
-			[
-				469750,
-				236732.74713892964
-			],
-			[
-				469900,
-				236807.8867583601
-			],
-			[
-				470050,
-				236861.15766482163
-			],
-			[
-				470200,
-				236933.7678538865
-			],
-			[
-				470350,
-				236986.82544889842
-			],
-			[
-				470500,
-				237061.73214329142
-			],
-			[
-				470650,
-				237114.43665192588
-			],
-			[
-				470800,
-				237186.43016943953
+				236736.28459783108
 			]
 		],
 		"rot_hand": []
@@ -5615,10 +5615,10 @@
 			"forwarder": 60,
 			"truck": 48
 		},
-		"delivered_st": 853003.0335631233,
+		"delivered_st": 914350.5703804276,
 		"hand_carry": 0.0,
 		"next_id": 1,
-		"subcontracted_value": 84023.34950100811
+		"subcontracted_value": 258215.5913027197
 	},
 	"host_player": "p-host",
 	"inspector_at": {
@@ -5629,157 +5629,185 @@
 		"z": 0.0
 	},
 	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 171.68217615299218,
+	"inspector_next_s": 177.65986084695032,
 	"inspector_visible_s": 0.0,
 	"landmark_times": {
 		"airport": 15300.016159171353,
-		"bali": 28800.10015450457,
-		"bavaria": 39960.1371711993,
-		"belgium": 35069.28643310827,
+		"bali": 28528.151267808887,
+		"bavaria": 39660.114149710615,
+		"belgium": 34838.721654274246,
 		"central_park": 12823.615662439403,
-		"fehmarn": 20400.100154504573,
+		"fehmarn": 20279.704065407823,
 		"football": 1920.0161591713534,
 		"gibraltar": 13920.016159171353,
 		"golf_course": 9441.774273776797,
 		"helgoland": 11520.016159171353,
-		"hongkong": 24767.28679004137,
-		"ibiza": 23387.566863392374,
-		"malta": 21540.100154504573,
-		"mine": 18049.431711817593,
-		"norderney": 16729.030300788345,
-		"saarland": 26508.15303840705,
-		"schleswig": 32429.089947175176,
-		"sylt": 19380.100154504573,
-		"uk": 45851.14523007113,
+		"hongkong": 24360.016159171366,
+		"ibiza": 23040.01615917136,
+		"malta": 21420.01615917136,
+		"mine": 17989.367201693472,
+		"norderney": 16680.016159171355,
+		"saarland": 26220.016159171355,
+		"schleswig": 32204.253915292687,
+		"sylt": 19320.01615917136,
+		"uk": 45237.093492004584,
 		"warehouse": 6582.14409228566
 	},
 	"last_saved_unix": 0.0,
 	"piles": [],
 	"plantation": {
 		"auto": false,
-		"earned": 82525434062196.47,
-		"harvested": 129276,
+		"earned": 96677793126853.64,
+		"harvested": 148337,
 		"lots": [
 			[
 				1000000,
-				574,
-				463525,
+				659,
+				455203,
 				"auto",
-				"AAAAAAAAAAAAAAAAAAAAwP///////////////wE="
+				"AAAAAAAAAMD//////////////////////////wE="
 			],
 			[
 				1000000,
-				575,
-				464033,
+				660,
+				455503,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				576,
-				464533,
+				661,
+				455910,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				577,
-				464991,
+				662,
+				456273,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				578,
-				465391,
+				663,
+				456673,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				579,
-				465890,
+				664,
+				457073,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				580,
-				466390,
+				665,
+				457373,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				581,
-				466801,
+				666,
+				457773,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				582,
-				467291,
+				667,
+				458173,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				583,
-				467791,
+				668,
+				458573,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				584,
-				468290,
+				669,
+				458873,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				585,
-				468675,
+				670,
+				459273,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				586,
-				469191,
+				671,
+				459673,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				587,
-				469691,
+				672,
+				460068,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				588,
-				470090,
+				673,
+				460373,
 				"auto",
 				"/////////////////////////////////////wE="
 			],
 			[
 				1000000,
-				589,
-				470590,
+				674,
+				460773,
 				"auto",
-				"////////////////////////////DwAAAAAAAAA="
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				675,
+				461173,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				676,
+				461573,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				677,
+				461873,
+				"auto",
+				"/////////////////////////////////////wE="
+			],
+			[
+				1000000,
+				678,
+				462273,
+				"auto",
+				"//////////////////////////8HAAAAAAAAAAA="
 			]
 		],
-		"planted": 132697,
+		"planted": 152713,
 		"staff": {
-			"gardener": 24,
+			"gardener": 30,
 			"harvest": 5
 		}
 	},
-	"play_time_s": 47090.07392616915,
+	"play_time_s": 46251.88273030272,
 	"players": {
 		"p-host": {
 			"char": {
@@ -5801,9 +5829,9 @@
 				"run": false,
 				"sp": -1,
 				"xp": [
-					64191.72145758531,
-					22955.451706731583,
-					20140.242979213624
+					62580.08667876507,
+					23167.837261378547,
+					20352.856630117345
 				]
 			},
 			"felled": 0.0,
@@ -5817,7 +5845,7 @@
 	},
 	"produced": {
 		"p10": 0.023373891996774976,
-		"p7": 252.16072376456674
+		"p7": 253.99513083787267
 	},
 	"progress": {
 		"migrated_from": 0,
@@ -5831,26 +5859,26 @@
 	},
 	"refinement_level": 8,
 	"report": {
-		"base_earned": 365840485975618.75,
-		"base_felled": 22589440744.51673,
-		"prev_felled": 5215355811.329807,
-		"quarter": 52,
+		"base_earned": 362174876272493.5,
+		"base_felled": 21522948161.77067,
+		"prev_felled": 5481150750.610697,
+		"quarter": 51,
 		"rate_level": 0
 	},
 	"resistance_kind": "",
 	"resistance_left_s": 0.0,
-	"resistance_next_s": 149.96687979897106,
+	"resistance_next_s": 598.2439672922628,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 9,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 470900
+		"tick": 462518
 	},
 	"staff": {},
 	"terrain_edits": [],
 	"tool_level": 10,
-	"total_earned": 409764759447816.3,
+	"total_earned": 415903587148023.56,
 	"upgrades": [
 		"c1_certified",
 		"c1_subcontractor",
@@ -5859,6 +5887,7 @@
 		"c3_greenwash",
 		"c4_exchange",
 		"c4_selfbuild",
+		"carrier_cart",
 		"cert_plantation_1",
 		"cert_plantation_2",
 		"dispatch_1",

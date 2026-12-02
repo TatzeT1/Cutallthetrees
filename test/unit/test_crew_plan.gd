@@ -58,6 +58,7 @@ func test_counts_grow_logarithmically_and_respect_caps() -> void:
 
 func test_plan_follows_stock_and_is_deterministic() -> void:
 	var st: GameState = _state({"p1": 10, "p2": 4, "p4": 3, "p7": 20})
+	st.progress.piles.crews = {"truck": 6}
 	var units: Array[CrewPlan.Unit] = CrewPlan.plan(st, 1.0, 120.0)
 	var t: Dictionary[CrewPlan.Kind, int] = CrewPlan.tally(units)
 	var n_lab: int = t.get(CrewPlan.Kind.LABORER, 0)
@@ -93,11 +94,16 @@ func test_worst_case_counts() -> void:
 	var all: Dictionary[String, int] = {}
 	for i: int in 10:
 		all["p%d" % (i + 1)] = 100000
-	var units: Array[CrewPlan.Unit] = CrewPlan.plan(_state(all), 0.1, 1000.0)
+	var st: GameState = _state(all)
+	st.progress.piles.crews = {"truck": 99}
+	var units: Array[CrewPlan.Unit] = CrewPlan.plan(st, 0.1, 1000.0)
 	var total: int = 0
 	var skel: int = 0
 	for k: CrewPlan.Kind in CrewPlan.KINDS.keys():
-		total += CrewPlan.KINDS[k]["cap"] as int
+		var cap: int = CrewPlan.KINDS[k]["cap"] as int
+		if k == CrewPlan.Kind.TRUCK or k == CrewPlan.Kind.CONVOY:
+			cap = mini(cap, CrewPlan.HAULER_MAX_SHOWN)
+		total += cap
 		if CrewPlan.is_skeletal(k):
 			skel += CrewPlan.KINDS[k]["cap"] as int
 	assert_eq(units.size(), total, "alle an der Obergrenze")
@@ -414,3 +420,14 @@ func test_task_steers_around_trunks() -> void:
 	for k: CrewPlan.Kind in [CrewPlan.Kind.BULLDOZER, CrewPlan.Kind.HARVESTER, CrewPlan.Kind.DRONE]:
 		assert_gt(CrewTask.params_for(k).speed, 1.5, "Maschinen sind schneller")
 	assert_eq(CrewTask.params_for(CrewPlan.Kind.MECH).min_cycles, 2)
+
+
+func test_road_trucks_only_with_hired_trucks() -> void:
+	var st: GameState = _state({"p1": 10, "p4": 30, "p6": 30})
+	var none: Dictionary[CrewPlan.Kind, int] = CrewPlan.tally(CrewPlan.plan(st, 1.0, 120.0))
+	assert_eq(none.get(CrewPlan.Kind.TRUCK, 0) as int, 0, "ohne angeheuerte Lkw keine Holz-Lkw")
+	assert_eq(none.get(CrewPlan.Kind.CONVOY, 0) as int, 0, "und keine Kolonnen")
+	st.progress.piles.crews = {"truck": 3}
+	var some: Dictionary[CrewPlan.Kind, int] = CrewPlan.tally(CrewPlan.plan(st, 1.0, 120.0))
+	assert_lte(some.get(CrewPlan.Kind.TRUCK, 0) as int, 3, "höchstens so viele wie angeheuert")
+	assert_gt(some.get(CrewPlan.Kind.TRUCK, 0) as int, 0)

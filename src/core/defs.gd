@@ -21,6 +21,8 @@ const EFFECT_EVENT_COST_MULT: String = "event_cost_mult"
 const EFFECT_CARRY_STAGE: String = "carry_stage"
 ## Logistik und Forst (M5.8 B2, [HaulMods]).
 const EFFECT_HAULER_MULT: String = "hauler_mult"
+## Ladung der Träger je Weg mal Wert (Knoten `carrier_cart`, „Karre für Träger“, B5).
+const EFFECT_CARRIER_LOAD_MULT: String = "carrier_load_mult"
 const EFFECT_RUSH_AFTER_ADD: String = "rush_after_add"
 const EFFECT_PLANT_GROWTH_MULT: String = "plant_growth_mult"
 const EFFECT_PLANTATION_PRICE_MULT: String = "plantation_price_mult"
@@ -44,6 +46,7 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_CARRY_STAGE,
 	EFFECT_HAULER_ACCESS,
 	EFFECT_HAULER_MULT,
+	EFFECT_CARRIER_LOAD_MULT,
 	EFFECT_RUSH_AFTER_ADD,
 	EFFECT_PLANT_GROWTH_MULT,
 	EFFECT_PLANTATION_PRICE_MULT,
