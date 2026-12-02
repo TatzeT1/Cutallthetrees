@@ -5,8 +5,8 @@ extends RefCounted
 ## flache Liste von Merkmalen, Flächen und Linien in Welt-Metern (x/z). Reine Logik, keine Nodes.
 ## Die Darstellung ([MapView], [Minimap]) zeichnet daraus; sie kennt den Spielstand nicht.
 ##
-## Personal-Zuweisung (M6 Teil 3) ist hier nur vorgesehen: [member Snapshot.staff_zones] bleibt
-## leer, bis der Teil gebaut ist (Rechtecke im 2-m-Raster, `staff_assign`/`staff_unassign`).
+## Personal-Zuweisung (M6 Teil 3): [member Snapshot.staff_zones] trägt die Zonen der Einsätze
+## ([StaffRoster], Rechtecke im 2-m-Raster, `staff_assign`/`staff_unassign`).
 
 ## Merkmal-Arten (Symbol und Legende in [MapStyle], Übersetzung `MAP_KIND_<ART>`).
 const K_BASE: String = "base"
@@ -74,6 +74,8 @@ class Feature:
 	var heading: float = 0.0
 	## Eigener Spieler (sonst Mitspieler).
 	var is_self: bool = false
+	## Teil-ID im Werk (Lager, Annahme, Station), sonst −1: Ziel der Personal-Zuweisung.
+	var part_id: int = -1
 
 
 ## Eine Fläche (Rechteck in Welt-Metern).
@@ -81,6 +83,11 @@ class Zone:
 	extends RefCounted
 	var kind: String = ""
 	var rect: Rect2 = Rect2()
+	## Personal-Zonen: Einsatz-ID, Aufgabe, Köpfe und ob die Zuweisung jetzt wirkt.
+	var staff_id: int = 0
+	var task: String = ""
+	var heads: int = 0
+	var active: bool = true
 
 
 ## Eine Linie (Punktfolge in Welt-Metern).
@@ -96,7 +103,7 @@ class Snapshot:
 	var features: Array[Feature] = []
 	var zones: Array[Zone] = []
 	var lines: Array[Line] = []
-	## Zonen des Personals (M6 Teil 3, Platzhalter): bleibt leer.
+	## Zonen der Personal-Einsätze (M6 Teil 3).
 	var staff_zones: Array[Zone] = []
 	var front_rho: float = 0.0
 	var conc_rho: float = 0.0
@@ -143,6 +150,7 @@ static func collect(session: GameSession, inp: Inputs, terrain: TerrainMap = nul
 				_add(out, TERRAIN_POINTS[key], Vector2(p3.x, p3.z))
 	_collect_plantation(out, st)
 	_collect_works(out, st, session.defs)
+	_collect_staff(out, st, session.defs, inp.front_rho)
 	for route: PackedVector2Array in inp.carrier_routes:
 		if route.size() >= 2:
 			var ln: Line = Line.new()
@@ -203,17 +211,35 @@ static func _collect_works(out: Snapshot, st: GameState, defs: Defs) -> void:
 		first = false
 		match def.kind:
 			DefsFactory3.KIND_STORAGE:
-				_add(out, K_STORAGE, c)
+				_add(out, K_STORAGE, c).part_id = p.id
 			DefsFactory3.KIND_INTAKE:
-				_add(out, K_INTAKE, c)
+				_add(out, K_INTAKE, c).part_id = p.id
 			DefsFactory3.KIND_STATION:
-				_add(out, K_STATION, c)
+				_add(out, K_STATION, c).part_id = p.id
 				_collect_route(out, w, defs, p, def)
 	if not first:
 		var z: Zone = Zone.new()
 		z.kind = Z_FACTORY
 		z.rect = hull.grow(FACTORY_PAD_M)
 		out.zones.append(z)
+
+
+## Zonen der Personal-Einsätze: je Einsatz mit Zielart Zone ein Rechteck.
+static func _collect_staff(out: Snapshot, st: GameState, defs: Defs, rho: float) -> void:
+	if not defs.staff.enabled:
+		return
+	for a: StaffRoster.Assignment in st.progress.roster.all():
+		var t: DefsStaff.TaskDef = defs.staff.task(a.task)
+		if t == null or t.target != DefsStaff.TARGET_ZONE:
+			continue
+		var z: Zone = Zone.new()
+		z.kind = Z_STAFF
+		z.rect = a.world_rect(defs.staff.cell_m)
+		z.staff_id = a.id
+		z.task = a.task
+		z.heads = StaffEffects.heads(defs, st, a)
+		z.active = StaffEffects.active(defs, st, a, rho)
+		out.staff_zones.append(z)
 
 
 ## Lkw-Route einer Verladestation: vom Stellplatz geradeaus zum Händler (wie [FactoryLink]).

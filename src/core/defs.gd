@@ -96,6 +96,8 @@ var hand_logs: DefsFactory.HandLogsDef = DefsFactory.HandLogsDef.new()
 var factory3: DefsFactory3.Factory3Def = DefsFactory3.Factory3Def.new()
 ## Fortschritt (M5.8 Teil B1): Konzernstufen, Charakter, Gym, Händler, Verbrauchsgüter.
 var progress: DefsProgress.ProgressDef = DefsProgress.ProgressDef.new()
+## Personal und Zuweisung (M6 Teil 3, optional; [DefsStaff]).
+var staff: DefsStaff.StaffDef = DefsStaff.StaffDef.new()
 
 var _producer_idx: Dictionary[String, int] = {}
 var _upgrade_idx: Dictionary[String, int] = {}
@@ -484,6 +486,7 @@ func _parse(data: Dictionary) -> void:
 				"factory",
 				"factory3",
 				"hand_logs",
+				"staff",
 			]
 		)
 	)
@@ -532,6 +535,8 @@ func _parse(data: Dictionary) -> void:
 	DefsWorld.parse(self, data)
 	DefsFactory.parse(self, data)
 	DefsProgress.parse(self, data)
+	if data.has("staff"):
+		DefsStaff.parse(self, _req_dict(data, "staff", ""), staff)
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
 		var zp: String = "zoom_stages[%d]" % zoom_stages.size()
 		_check_keys(e, ["id", "trees"], zp)
@@ -759,6 +764,7 @@ func _validate() -> void:
 	DefsWorld.validate(self)
 	DefsFactory.validate(self)
 	DefsProgress.validate(self)
+	DefsStaff.validate(self, staff)
 
 
 func _validate_tools() -> void:

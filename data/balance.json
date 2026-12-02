@@ -3727,6 +3727,34 @@
       }
     ]
   },
+  "_staff_doc": "Personal und Zuweisung (M6 Teil 3, docs/FORTSCHRITT.md 18.4, docs/HOLZWIRTSCHAFT.md 17.3): Eine Zuweisung (Einsatz) bindet n Köpfe einer Art an eine Aufgabe und ein Ziel (Rechteck im cell_m-Raster, höchstens max_side_cells Felder je Seite, Teil-ID einer Annahme bzw. Station oder der Konzern). Bestehendes Personal wird nicht doppelt gekauft: source crews = Fäll-Crews (Produzenten ab crew_from, gekaufte Stückzahl; die Tiere P1 bis P4 sind keine Belegschaft), haulers = Abholer, planters = Gärtner und Raupen, harvesters = Erntetrupps; eine Rolle (roles) ist Werks-Personal, das über den Befehl staff_hire angeheuert wird (Preis cost · growth^n, Freischaltung req_producer ab req_count) und dessen Aufgabe über source = Rollen-ID zugeordnet ist. Ohne Zuweisung läuft alles wie bisher; eine Zuweisung ist nur eine Optimierung. Wirkung: bonus = Zuwachs auf die Leistung des zugewiesenen Anteils (clear: Fäll-Leistung der Art, deliver: Abholer-Kapazität, plant/tend: Pflanz- bzw. Erntetempo, dispatch: Fahrtempo der Lkw einer Station); cut = Abschlag auf den erwarteten Verlust je Störungsart (Anteil 0..1; Eintrittsrate und Dauer zusammen, Schnittstelle für M6 Teil 2: StaffEffects.incident_pm); loss_share = Anteil jeder Störungsart am Gesamtverlust ohne Personal (Summe 1, Assert G16: ohne Personal 5-15 %, mit passender Abdeckung höchstens 3 %). clear wirkt nur in Zonen am Rodungsrand (Abstand zur Basis zwischen clear_ring[0] und clear_ring[1] mal Frontradius), plant/tend nur in Zonen auf gerodeter Fläche.",
+  "staff": {
+    "max_assignments": 32,
+    "crew_from": "p5",
+    "cell_m": 2.0,
+    "max_side_cells": 64,
+    "clear_ring": [0.6, 1.15],
+    "incidents": ["tree_fall", "monkeys", "animals", "protest", "press"],
+    "loss_share": {"protest": 0.35, "tree_fall": 0.30, "monkeys": 0.15, "animals": 0.10, "press": 0.10},
+    "tasks": [
+      {"id": "clear", "source": "crews", "target": "zone", "bonus": 0.08, "name_key": "STAFF_TASK_CLEAR_NAME", "desc_key": "STAFF_TASK_CLEAR_DESC"},
+      {"id": "deliver", "source": "haulers", "target": "intake", "bonus": 0.12, "name_key": "STAFF_TASK_DELIVER_NAME", "desc_key": "STAFF_TASK_DELIVER_DESC"},
+      {"id": "plant", "source": "planters", "target": "zone", "bonus": 0.15, "name_key": "STAFF_TASK_PLANT_NAME", "desc_key": "STAFF_TASK_PLANT_DESC"},
+      {"id": "tend", "source": "harvesters", "target": "zone", "bonus": 0.15, "name_key": "STAFF_TASK_TEND_NAME", "desc_key": "STAFF_TASK_TEND_DESC"},
+      {"id": "dispatch", "source": "dispatcher", "target": "station", "bonus": 0.15, "name_key": "STAFF_TASK_DISPATCH_NAME", "desc_key": "STAFF_TASK_DISPATCH_DESC"},
+      {"id": "maintain", "source": "maintenance", "target": "zone", "cut": {"tree_fall": 0.8}, "name_key": "STAFF_TASK_MAINTAIN_NAME", "desc_key": "STAFF_TASK_MAINTAIN_DESC"},
+      {"id": "guard", "source": "security", "target": "zone", "cut": {"protest": 0.8}, "name_key": "STAFF_TASK_GUARD_NAME", "desc_key": "STAFF_TASK_GUARD_DESC"},
+      {"id": "habitat", "source": "wildlife", "target": "zone", "cut": {"monkeys": 0.8, "animals": 0.8}, "name_key": "STAFF_TASK_HABITAT_NAME", "desc_key": "STAFF_TASK_HABITAT_DESC"},
+      {"id": "narrative", "source": "pr", "target": "company", "cut": {"protest": 0.3, "press": 0.8}, "name_key": "STAFF_TASK_NARRATIVE_NAME", "desc_key": "STAFF_TASK_NARRATIVE_DESC"}
+    ],
+    "roles": [
+      {"id": "dispatcher", "cost": 50000.0, "growth": 1.25, "max": 8, "req_producer": "p6", "req_count": 1, "name_key": "STAFF_ROLE_DISPATCHER_NAME", "desc_key": "STAFF_ROLE_DISPATCHER_DESC"},
+      {"id": "maintenance", "cost": 300000.0, "growth": 1.25, "max": 8, "req_producer": "p6", "req_count": 5, "name_key": "STAFF_ROLE_MAINTENANCE_NAME", "desc_key": "STAFF_ROLE_MAINTENANCE_DESC"},
+      {"id": "wildlife", "cost": 5000000.0, "growth": 1.3, "max": 8, "req_producer": "p7", "req_count": 1, "name_key": "STAFF_ROLE_WILDLIFE_NAME", "desc_key": "STAFF_ROLE_WILDLIFE_DESC"},
+      {"id": "security", "cost": 20000000.0, "growth": 1.3, "max": 8, "req_producer": "p7", "req_count": 3, "name_key": "STAFF_ROLE_SECURITY_NAME", "desc_key": "STAFF_ROLE_SECURITY_DESC"},
+      {"id": "pr", "cost": 10000000.0, "growth": 1.4, "max": 3, "req_producer": "p8", "req_count": 1, "name_key": "STAFF_ROLE_PR_NAME", "desc_key": "STAFF_ROLE_PR_DESC"}
+    ]
+  },
   "_endless_doc": "Endlos nach dem Abspann (docs/FORTSCHRITT.md 7.6): Der Zähler F läuft über das Ziel hinaus. titles = Titel ab dem Vielfachen mult von target_trees; achievements = Erfolge (kind: mult = F/Ziel, level = Endlos-Upgrade-Stufe, harvested = geerntete Plantagenbäume, peak = Rekord der Baumrate je Sekunde). Endlos-Upgrades: Stufe n kostet base_cost · growth^n und multipliziert den Plantagenwert (Geld und Zielzähler) mit yield_per_level.",
   "endless": {
     "upgrade_base_cost": 1000000000000000.0,

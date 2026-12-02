@@ -192,6 +192,7 @@ func check_static() -> void:
 	)
 	for c: Dictionary in BalanceFactory.static_checks(defs, F1_MIN_CAP, F2_WS, F7_MAX_SHARE):
 		ok("daten", c["text"] as String, c["ok"] as bool, c["value"] as float, c["limit"] as String)
+	BalanceStaff.check_static(self)
 	_check_graph()
 
 

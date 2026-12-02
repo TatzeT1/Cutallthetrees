@@ -1464,3 +1464,77 @@ MAP_ERR_UNKNOWN,Markierung nicht gefunden,Marker not found
 MENU_MINIMAP,Minimap,Minimap
 MENU_ON,An,On
 MENU_OFF,Aus,Off
+STAFF_TASK_CLEAR_NAME,Rodungsschwerpunkt,Clearing priority
+STAFF_TASK_CLEAR_DESC,Die zugewiesenen Fäll-Crews konzentrieren sich auf den Rand der Rodungsfront in diesem Gebiet. Außerhalb des Randes bleibt es bei der Gleichbehandlung aller Flächen.,"The assigned felling crews concentrate on the edge of the clearing front in this area. Away from the edge, all areas continue to be treated equally."
+STAFF_TASK_DELIVER_NAME,Direktbelieferung,Direct supply
+STAFF_TASK_DELIVER_DESC,"Die zugewiesenen Abholer beliefern eine Annahme des Werks unmittelbar. Der Umweg über die Verteilung entfällt, die Verteilung wurde informiert.",The assigned haulers supply one intake of the works directly. The detour via distribution is dropped; distribution has been informed.
+STAFF_TASK_PLANT_NAME,Aufforstungsschwerpunkt,Reforestation priority
+STAFF_TASK_PLANT_DESC,Setzlinge werden zuerst in diesem Gebiet gepflanzt. Das Gebiet muss bereits gerodet sein.,Seedlings are planted in this area first. The area must already be cleared.
+STAFF_TASK_TEND_NAME,Pflegeschwerpunkt,Tending priority
+STAFF_TASK_TEND_DESC,Die Erntetrupps pflegen und ernten zuerst in diesem Gebiet. Das Gebiet muss bereits gerodet sein.,The harvest crews tend and harvest in this area first. The area must already be cleared.
+STAFF_TASK_DISPATCH_NAME,Tourenplanung,Route planning
+STAFF_TASK_DISPATCH_DESC,"Die Disposition plant die Touren der Lkw dieser Station: kürzere Wartezeit, kürzere Fahrten, gleiche Fahrer.","Dispatch plans the trips of this station's trucks: shorter waits, shorter drives, same drivers."
+STAFF_TASK_MAINTAIN_NAME,Freihaltung,Clearance service
+STAFF_TASK_MAINTAIN_DESC,"Die Instandhaltung hält das Gebiet frei von dem, was die Natur dorthin gelegt hat. Umgestürzte Bäume werden seltener.",Maintenance keeps the area clear of whatever nature has put there. Fallen trees become rarer.
+STAFF_TASK_GUARD_NAME,Objektschutz,Site protection
+STAFF_TASK_GUARD_DESC,Der Werkschutz sichert das Gebiet. Proteste werden seltener; Gespräche finden außer Hörweite statt.,Site security covers the area. Protests become rarer; conversations take place out of earshot.
+STAFF_TASK_HABITAT_NAME,Vergrämung nach Vorschrift,Deterrence by the book
+STAFF_TASK_HABITAT_DESC,"Das Wildtier-Management hält Tiere vom Gelände fern: vorschriftsgemäß, höflich, mit Abstand.","Wildlife management keeps animals off the site: by the book, politely, at a distance."
+STAFF_TASK_NARRATIVE_NAME,Kommunikationslage,Communications
+STAFF_TASK_NARRATIVE_DESC,Die PR-Abteilung betreut die Berichterstattung über den ganzen Konzern. Proteste und Presse werden seltener.,The PR department looks after coverage for the whole company. Protests and press become rarer.
+STAFF_ROLE_DISPATCHER_NAME,Disposition,Dispatch
+STAFF_ROLE_DISPATCHER_DESC,"Plant Touren, Wartezeiten und Wendeschleifen. Eine Disposition je Station genügt.","Plans trips, waiting times and turning loops. One dispatcher per station is enough."
+STAFF_ROLE_MAINTENANCE_NAME,Instandhaltung,Maintenance
+STAFF_ROLE_MAINTENANCE_DESC,"Hält Wege, Bänder und Lagerplätze frei. Wirkt in dem Gebiet, dem sie zugewiesen ist.","Keeps paths, belts and storage areas clear. Works in the area it is assigned to."
+STAFF_ROLE_WILDLIFE_NAME,Wildtier-Management,Wildlife management
+STAFF_ROLE_WILDLIFE_DESC,"Sorgt dafür, dass sich Tiere an die ihnen zugewiesenen Aufenthaltsbereiche halten.",Makes sure animals keep to the areas assigned to them.
+STAFF_ROLE_SECURITY_NAME,Werkschutz,Site security
+STAFF_ROLE_SECURITY_DESC,Begleitet Besucher mit Transparenten höflich zum Ausgang.,Politely escorts visitors with banners to the exit.
+STAFF_ROLE_PR_NAME,PR-Abteilung,PR department
+STAFF_ROLE_PR_DESC,"Formuliert, was geschehen ist, nachdem es geschehen ist. Wirkt im ganzen Konzern.",Phrases what happened after it happened. Works across the whole company.
+STAFF_TITLE,Personalkörper,Workforce
+STAFF_SUB,%d Köpfe · %d im Einsatz · %d frei,%d heads · %d deployed · %d free
+STAFF_TAB_MARKS,Markierungen,Markers
+STAFF_TAB_STAFF,Personal (P),Staff (P)
+STAFF_SECTION_BODY,Belegschaft,Workforce
+STAFF_SECTION_ROLES,Werks-Personal,Works staff
+STAFF_SECTION_DEPLOY,Einsätze,Deployments
+STAFF_FREE,frei %d von %d,%d of %d free
+STAFF_ASSIGN,Zuweisen,Assign
+STAFF_ASSIGN_ARMED,Wählen …,Pick …
+STAFF_HIRE,Einstellen,Hire
+STAFF_LOCKED,ab %s ×%d,from %s ×%d
+STAFF_MAXED,voll besetzt,fully staffed
+STAFF_END,Beenden,End
+STAFF_NO_ONE,noch niemand,nobody yet
+STAFF_NO_DEPLOY,"Keine Einsätze. Alle arbeiten wie bisher, vom Basislager nach außen.","No deployments. Everyone works as before, from base camp outward."
+STAFF_TARGET_ZONE,Gebiet %d × %d m,Area %d × %d m
+STAFF_TARGET_PART,%s Nr. %d,%s no. %d
+STAFF_TARGET_COMPANY,Gesamter Konzern,Entire company
+STAFF_ACTIVE_OK,wirkt,in effect
+STAFF_INACTIVE_FRONT,wirkt nicht: nicht am Rodungsrand,no effect: not at the clearing edge
+STAFF_INACTIVE_CLEARED,wirkt nicht: Gebiet nicht gerodet,no effect: area not cleared
+STAFF_INACTIVE_TARGET,wirkt nicht: Ziel fehlt,no effect: target missing
+STAFF_HINT_IDLE,"Eine Art wählen, dann auf der Karte ein Rechteck aufziehen. Rechtsklick auf ein Gebiet beendet den Einsatz · M: schließen","Pick a kind, then drag a rectangle on the map. Right-click an area to end the deployment · M: close"
+STAFF_HINT_ZONE,%s: Rechteck aufziehen (bis %d × %d Felder) · Esc: abbrechen,%s: drag a rectangle (up to %d × %d cells) · Esc: cancel
+STAFF_HINT_PART,%s: Eine %s auf der Karte anklicken · Esc: abbrechen,%s: click a %s on the map · Esc: cancel
+STAFF_DONE,Einsatz erteilt,Deployment ordered
+STAFF_ENDED,Einsatz beendet,Deployment ended
+STAFF_ERR_STAFF_OFF,Personal ist in dieser Partie nicht vorgesehen,Staff is not part of this game
+STAFF_ERR_STAFF_KIND,Unbekannte Art,Unknown kind
+STAFF_ERR_STAFF_TASK,Diese Art kann die Aufgabe nicht übernehmen,This kind cannot take that task
+STAFF_ERR_STAFF_HEADS,Dafür sind nicht genug Köpfe frei,Not enough free heads
+STAFF_ERR_STAFF_ZONE,Gebiet ungültig oder zu groß,Area invalid or too large
+STAFF_ERR_STAFF_TARGET,Dieses Ziel passt nicht zur Aufgabe,That target does not fit the task
+STAFF_ERR_STAFF_FULL,Keine weiteren Einsätze möglich,No more deployments possible
+STAFF_ERR_STAFF_UNKNOWN,Einsatz nicht gefunden,Deployment not found
+STAFF_ERR_STAFF_LOCKED,Noch nicht freigeschaltet,Not unlocked yet
+STAFF_ERR_STAFF_MAX,Stellenplan erschöpft,Headcount exhausted
+STAFF_ERR_STAFF_FUNDS,Dafür fehlt das Budget,Not enough budget
+STAFF_KIND_CARRIER,Träger,Carriers
+STAFF_KIND_FORWARDER,Rückezüge,Forwarders
+STAFF_KIND_TRUCK,Lkw-Flotte,Truck fleet
+STAFF_KIND_GARDENER,Gärtner,Gardeners
+STAFF_KIND_CRAWLER,Pflanz-Raupen,Planting crawlers
+STAFF_KIND_HARVEST,Erntetrupps,Harvest crews
+STAFF_KIND_CONVOY,Erntekolonnen,Harvest convoys

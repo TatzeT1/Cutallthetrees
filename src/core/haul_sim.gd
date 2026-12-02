@@ -149,7 +149,7 @@ func capacity_at(state: GameState, m: Economy.Modifiers, front_b: float, felled:
 	var b: float = maxf(front_b, 0.0)
 	var share: float = b / (b + hand_n) if b + hand_n > 0.0 else 1.0
 	var d_hand: float = hand_distance(state) if hand_n > 0.0 else 0.0
-	return LogPiles.capacity_mixed(
+	var cap: float = LogPiles.capacity_mixed(
 		h,
 		piles.crews,
 		m.haul.hauler_mult,
@@ -158,6 +158,8 @@ func capacity_at(state: GameState, m: Economy.Modifiers, front_b: float, felled:
 		share,
 		m.haul.carrier_load_mult
 	)
+	# Personal-Zuweisung (M6 Teil 3): Abholer, die einer Annahme zugeteilt sind, fahren direkt.
+	return cap * StaffEffects.haul_mult(defs, state) if piles.crews.size() > 0 else cap
 
 
 ## Abholer-Kapazität in Stämmen/s jetzt (Rückstand und Frontstand des Zustands).
@@ -273,6 +275,14 @@ func plantation_step(
 	)
 	var lpt: float = defs.progress.haulers.logs_per_tree
 	var cap_trees: int = plant_slots(state, f)
+	# Personal-Zuweisung (M6 Teil 3): Pflanz- und Erntetempo der zugewiesenen Köpfe.
+	if state.progress.roster.count() > 0:
+		var rho: float = conc.front_radius(state.felled)
+		plant.plant_focus = StaffEffects.forest_mult(defs, state, "plant", rho)
+		plant.harvest_focus = StaffEffects.forest_mult(defs, state, "tend", rho)
+	else:
+		plant.plant_focus = 1.0
+		plant.harvest_focus = 1.0
 	var direct: float = 0.0
 	var left: float = t
 	var done: float = 0.0

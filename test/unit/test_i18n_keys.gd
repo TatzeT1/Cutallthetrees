@@ -39,6 +39,10 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	"MAP_ZONE_",
 	"MAP_LINE_",
 	"MAP_MARK_",
+	# Personal (M6 Teil 3): Ablehnungsgründe, Aufgaben- und Art-Namen ([StaffPanel], [MapCanvas]).
+	"STAFF_ERR_",
+	"STAFF_TASK_",
+	"STAFF_KIND_",
 ]
 
 

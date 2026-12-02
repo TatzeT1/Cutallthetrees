@@ -387,6 +387,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 		GameCommand.MAP_MARK, GameCommand.MAP_UNMARK:
 			r.reason = state.progress.markers.run(type, cmd, p.id, r.data)
 			r.ok = r.reason == ""
+		GameCommand.STAFF_HIRE, GameCommand.STAFF_ASSIGN, GameCommand.STAFF_UNASSIGN:
+			r.reason = StaffCommands.run(defs, state, type, cmd, p.id, r.data)
+			r.ok = r.reason == ""
 		GameCommand.PLACE_STAND:
 			var out_stand: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out_stand)
