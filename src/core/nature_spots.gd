@@ -77,7 +77,8 @@ const LANDING_CLEAR: float = 60.0
 
 ## Faultier: Anteil der Feigen, Abstand zum Stamm (m), Höhe des Astes an der Feige (m).
 const SLOTH_SHARE: float = 0.55
-const SLOTH_OFFSET: float = 1.45
+const SLOTH_OFFSET: float = 1.1
+const SLOTH_SCALE: float = 1.4
 const SLOTH_HEIGHT: float = 6.6
 const SLOTH_BRANCH: float = 0.6
 
@@ -398,9 +399,10 @@ static func _sloths(jp: JungleProps) -> void:
 		sl.model = "sloth_hanging"
 		sl.x = f.x + cos(a) * SLOTH_OFFSET * f.scale
 		sl.z = f.z + sin(a) * SLOTH_OFFSET * f.scale
-		sl.y = f.y + SLOTH_HEIGHT * f.scale - SLOTH_BRANCH
+		sl.y = f.y + SLOTH_HEIGHT * f.scale - SLOTH_BRANCH * SLOTH_SCALE
 		# Der Ast (lokal x) zeigt vom Stamm weg.
 		sl.yaw = -a
+		sl.scale = SLOTH_SCALE
 		sl.forest = true
 		jp.props.append(sl)
 

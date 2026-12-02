@@ -45,6 +45,7 @@ const ROLE_FIELDS: PackedStringArray = [
 	"recolor",
 	"sway",
 	"hang",
+	"shade",
 	"animation",
 	"yaw_deg",
 	"tint",
@@ -112,6 +113,8 @@ class Role:
 	var sway: float = 0.0
 	## Hängendes Tier (Faultier): Pendel-Amplitude in m am Fuß (0 = keine), nur `baked`.
 	var hang: float = 0.0
+	## Helligkeitsfaktor der Vertex-Farben (nur `baked`; 1 = Palette unverändert).
+	var shade: float = 1.0
 	## Animation der Szene, die abgespielt wird (nur `scene`, z. B. Tiere), sonst "".
 	var animation: String = ""
 	## Drehung des Paket-Modells um die Hochachse (Grad), damit seine Front nach −Z zeigt
@@ -363,6 +366,8 @@ func _parse_role(key: String, e: Dictionary) -> void:
 	r.max_triangles = int(_num(e, "max_triangles", p, true, 0.0))
 	if e.has("sway"):
 		r.sway = _num(e, "sway", p, true, 0.0)
+	if e.has("shade"):
+		r.shade = _num(e, "shade", p, true, 1.0)
 	if e.has("hang"):
 		r.hang = _num(e, "hang", p, true, 0.0)
 	if e.has("yaw_deg"):

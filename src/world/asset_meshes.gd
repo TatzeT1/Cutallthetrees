@@ -881,6 +881,7 @@ static func _baked(
 			for uv: Vector2 in uvs:
 				var c: Color = sample_palette(tex_img, uv) * col
 				c.a = 1.0 if by_palette and is_leaf_color(c) else col.a
+				c = Color(c.r * r.shade, c.g * r.shade, c.b * r.shade, c.a)
 				colors.append(_demossed(c, r))
 		else:
 			for _i: int in pv.size():
