@@ -397,7 +397,7 @@ if [[ ${#POSE_LINES[@]} -gt 0 ]]; then
   # Zeitlimit wächst mit der Zahl der Zustände (CI 2026-12-01: 103 Zustände > 900 s).
   POSE_TIMEOUT=$((${#POSE_LINES[@]} * 15 > STEP_TIMEOUT ? ${#POSE_LINES[@]} * 15 : STEP_TIMEOUT))
   STEP_TIMEOUT="$POSE_TIMEOUT" run_step "7 Screenshots: Posen und Ego-Zustände (${#POSE_LINES[@]})" "$LOG_DIR/7_shots_posen.log" -- \
-    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
     res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
     --sizes=1280x720 --locales=de --batch="$POSE_BATCH"
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_posen.log" | grep -v 'Zustand ' | sed 's/^/    /'
@@ -409,7 +409,7 @@ for ((start = 0; start < ${#STATE_LINES[@]}; start += STATE_CHUNK)); do
   STATE_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_zustaende_$part.batch"
   printf '%s\n' "${chunk[@]}" >"$STATE_BATCH"
   run_step "7 Screenshots: UI-Zustände Teil $part (${#chunk[@]})" "$LOG_DIR/7_shots_zustaende_$part.log" -- \
-    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
     res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
     --sizes=1280x720 --locales=de --batch="$STATE_BATCH"
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_zustaende_$part.log" | grep -v 'Zustand ' | sed 's/^/    /'
@@ -428,7 +428,7 @@ if [[ "$SHOT_SIZES" == *,* || "$SHOT_LOCALES" == *,* ]]; then
     EN_HD_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_en_hd.batch"
     printf '%s\n' "${EN_HD_LINES[@]}" >"$EN_HD_BATCH"
     run_step "7 Screenshots: UI-Zustände EN 1920x1080 (${#EN_HD_LINES[@]})" "$LOG_DIR/7_shots_en_hd.log" -- \
-      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
       res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
       --sizes=1920x1080 --locales=en --batch="$EN_HD_BATCH"
     grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_en_hd.log" | grep -v 'Zustand ' | sed 's/^/    /'
@@ -437,7 +437,7 @@ if [[ "$SHOT_SIZES" == *,* || "$SHOT_LOCALES" == *,* ]]; then
     EXTRA_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_extra.batch"
     printf '%s\n' "${EXTRA_LINES[@]}" >"$EXTRA_BATCH"
     run_step "7 Screenshots: UI-Zustände DE 1920x1080 / EN (${#EXTRA_LINES[@]})" "$LOG_DIR/7_shots_extra.log" -- \
-      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy \
+      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
       res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
       --sizes="$SHOT_SIZES" --locales="$SHOT_LOCALES" --skip="$SHOT_SKIP" --batch="$EXTRA_BATCH"
     grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_extra.log" | grep -v 'Zustand ' | sed 's/^/    /'
