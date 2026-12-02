@@ -15,6 +15,11 @@ signal remove_requested(id: int)
 signal hovered(world: Vector2, text: String)
 ## Ausschnitt oder Zoom geändert (Maßstabsbalken, Knöpfe).
 signal view_changed
+## Personal-Zuweisung (M6 Teil 3): Rechteck aufgezogen (Weltmeter, im Raster der Zonen), Teil
+## angeklickt (Teil-ID) bzw. Einsatz per Rechtsklick auf sein Gebiet beenden (Einsatz-ID).
+signal staff_rect_drawn(rect: Rect2)
+signal staff_part_picked(part_id: int)
+signal staff_end_requested(staff_id: int)
 
 const CLUSTER_PX: float = 24.0
 const BADGE_R: float = 11.0
@@ -36,7 +41,19 @@ var map_half: float = 4096.0
 var selected_kind: String = ""
 ## Von außen gesetzter Zeiger (Tests, Screenshots): Markierung unter dem Zeiger hervorheben.
 var hot_marker: int = -1
+## Personal-Modus: Ziel-Art der gewählten Art (`DefsStaff.TARGETS`; "" = aus), bei Teilen die
+## Merkmal-Art, Raster der Zonen und Vorschau des Rechtecks (Weltmeter; leer = keine).
+var staff_target: String = ""
+var staff_part_kind: String = ""
+var staff_cell_m: float = 2.0
+var staff_max_side: int = 64
+var staff_preview: Rect2 = Rect2()
+var staff_preview_bad: bool = false
+## Hervorgehobene Gebiets-Einsatz-ID (Zeiger darüber).
+var hot_staff: int = -1
 
+var _rubber: bool = false
+var _rubber_from: Vector2 = Vector2.ZERO
 var _drag: bool = false
 var _moved: bool = false
 var _press: Vector2 = Vector2.ZERO
@@ -111,7 +128,9 @@ func _gui_input(event: InputEvent) -> void:
 	if mm == null:
 		return
 	_mouse = mm.position
-	if _drag:
+	if _rubber:
+		_update_rubber()
+	elif _drag:
 		if not _moved and mm.position.distance_to(_press) > 5.0:
 			_moved = true
 		if _moved:
@@ -128,6 +147,10 @@ func _on_button(mb: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_DOWN:
 			zoom(1.0 / (MapViewMath.ZOOM_STEP * maxf(mb.factor, 1.0)), mb.position)
 		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
+			if staff_target == DefsStaff.TARGET_ZONE and mb.button_index == MOUSE_BUTTON_LEFT:
+				_staff_zone_button(mb)
+				accept_event()
+				return
 			if mb.pressed:
 				_drag = true
 				_moved = false
@@ -135,10 +158,19 @@ func _on_button(mb: InputEventMouseButton) -> void:
 			else:
 				var click: bool = _drag and not _moved and mb.button_index == MOUSE_BUTTON_LEFT
 				_drag = false
-				if click and selected_kind != "":
+				if click and staff_part_kind != "" and snap != null:
+					var at: Vector2 = to_world(mb.position)
+					var hit: int = MapStaffTool.pick_part(snap, staff_part_kind, at, PICK_PX * mpp)
+					if hit >= 0:
+						staff_part_picked.emit(hit)
+				elif click and selected_kind != "":
 					place_requested.emit(to_world(mb.position))
 		MOUSE_BUTTON_RIGHT:
-			if mb.pressed:
+			if mb.pressed and staff_target != "":
+				var z: MapModel.Zone = MapStaffTool.zone_at(snap, to_world(mb.position))
+				if z != null:
+					staff_end_requested.emit(z.staff_id)
+			elif mb.pressed:
 				var m: MapMarkers.Marker = marker_at(mb.position)
 				if m != null:
 					remove_requested.emit(m.id)
@@ -159,6 +191,12 @@ func _update_hover() -> void:
 		)
 		var names: PackedStringArray = _names_near(_mouse)
 		text = ", ".join(names)
+	hot_staff = -1
+	var zone: MapModel.Zone = MapStaffTool.zone_at(snap, to_world(_mouse)) if snap != null else null
+	if zone != null:
+		hot_staff = zone.staff_id
+		var zn: String = "%s ×%d" % [tr("STAFF_TASK_%s_NAME" % zone.task.to_upper()), zone.heads]
+		text = zn if text == "" else "%s  ·  %s" % [text, zn]
 	hovered.emit(to_world(_mouse), text)
 
 
@@ -193,6 +231,7 @@ func _draw() -> void:
 	_draw_markers()
 	if snap != null:
 		_draw_players()
+	_draw_staff_tool()
 
 
 func _draw_terrain() -> void:
@@ -232,7 +271,7 @@ func _draw_snapshot() -> void:
 	for z: MapModel.Zone in snap.zones:
 		_draw_zone(z)
 	for z: MapModel.Zone in snap.staff_zones:
-		_draw_zone(z)
+		_draw_staff_zone(z)
 	if snap.conc_rho > 1.0:
 		var view: Rect2 = Rect2(Vector2.ZERO, size).grow(60.0)
 		MapStyle.draw_dashed_circle(
@@ -366,3 +405,105 @@ func _draw_players() -> void:
 			MapStyle.draw_player(self, to_screen(f.pos), MapViewMath.facing(f.heading), 9.0, false)
 	if own != null:
 		MapStyle.draw_player(self, to_screen(own.pos), MapViewMath.facing(own.heading), 12.0, true)
+
+
+# --- Personal-Zuweisung (M6 Teil 3) -------------------------------------------------------------
+
+
+## Schaltet den Personal-Modus: [param target] = Ziel-Art der gewählten Art ("" = aus),
+## [param part_kind] = Merkmal-Art für Teile (`MapModel.K_INTAKE` o. ä.).
+func set_staff_target(target: String, part_kind: String = "") -> void:
+	staff_target = target
+	staff_part_kind = part_kind
+	_rubber = false
+	staff_preview = Rect2()
+	mouse_default_cursor_shape = Control.CURSOR_CROSS if target != "" else Control.CURSOR_DRAG
+	queue_redraw()
+
+
+func _staff_zone_button(mb: InputEventMouseButton) -> void:
+	if mb.pressed:
+		_rubber = true
+		_rubber_from = to_world(mb.position)
+		_update_rubber()
+		return
+	if not _rubber:
+		return
+	_rubber = false
+	var cells: MapStaffTool.Cells = MapStaffTool.snap(
+		_rubber_from, to_world(mb.position), staff_cell_m, staff_max_side
+	)
+	staff_preview = Rect2()
+	queue_redraw()
+	staff_rect_drawn.emit(cells.rect)
+
+
+func _update_rubber() -> void:
+	var cells: MapStaffTool.Cells = MapStaffTool.snap(
+		_rubber_from, to_world(_mouse), staff_cell_m, staff_max_side
+	)
+	staff_preview = cells.rect
+	staff_preview_bad = cells.clamped
+	queue_redraw()
+
+
+func _draw_staff_zone(z: MapModel.Zone) -> void:
+	var col: Color = MapStyle.STAFF_COLORS.get(z.task, MapStyle.ZONE_COLORS[MapModel.Z_STAFF])
+	var r: Rect2 = Rect2(to_screen(z.rect.position), z.rect.size / mpp)
+	if r.size.x < 6.0 or r.size.y < 6.0:
+		r = r.grow(4.0)
+	var hot: bool = z.staff_id == hot_staff
+	draw_rect(r, Color(col, (0.72 if hot else 0.6) if z.active else 0.2))
+	if z.active:
+		draw_rect(r, Color(MapStyle.INK, 0.95), false, 5.0 if hot else 4.0)
+		draw_rect(r.grow(-2.0), col, false, 2.0)
+	else:
+		MapStyle.draw_dashed_path(
+			self,
+			PackedVector2Array(
+				[
+					r.position,
+					Vector2(r.end.x, r.position.y),
+					r.end,
+					Vector2(r.position.x, r.end.y),
+					r.position
+				]
+			),
+			Color(MapStyle.INK, 0.8),
+			2.0,
+			8.0,
+			6.0
+		)
+	var label: String = "%s ×%d" % [tr("STAFF_TASK_%s_NAME" % z.task.to_upper()), z.heads]
+	var f: Font = ToonTheme.font(700)
+	var w: float = f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var pos: Vector2 = r.position + Vector2(6.0, 17.0)
+	if r.size.x < w + 8.0 or r.size.y < 22.0:
+		# Passt der Name nicht hinein, bleibt der Zähler im Gebiet; der Name steht nur über dem
+		# Gebiet unter dem Zeiger (sonst überdecken sich die Namen benachbarter Gebiete).
+		var count: String = "×%d" % z.heads
+		var cw: float = f.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		if r.size.x >= cw + 8.0 and r.size.y >= 22.0:
+			draw_string_outline(f, pos, count, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 6, MapStyle.INK)
+			draw_string(f, pos, count, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, MapStyle.PAPER)
+		if not hot:
+			return
+		pos = r.position + Vector2(2.0, -6.0)
+	draw_string_outline(f, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 6, MapStyle.INK)
+	draw_string(f, pos, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, MapStyle.PAPER)
+
+
+## Vorschau des aufgezogenen Rechtecks und Hervorhebung der wählbaren Teile.
+func _draw_staff_tool() -> void:
+	if staff_part_kind != "" and snap != null:
+		for f: MapModel.Feature in snap.features:
+			if f.kind == staff_part_kind and f.part_id >= 0:
+				var at: Vector2 = to_screen(f.pos)
+				draw_arc(at, BADGE_R + 7.0, 0.0, TAU, 32, Color(MapStyle.INK, 0.9), 6.0, true)
+				draw_arc(at, BADGE_R + 7.0, 0.0, TAU, 32, ToonTheme.COLOR_SUN, 3.5, true)
+	if staff_preview.has_area():
+		var r: Rect2 = Rect2(to_screen(staff_preview.position), staff_preview.size / mpp)
+		var col: Color = ToonTheme.COLOR_CORAL if staff_preview_bad else ToonTheme.COLOR_SUN
+		draw_rect(r, Color(col, 0.35))
+		draw_rect(r, Color(MapStyle.INK, 0.9), false, 4.0)
+		draw_rect(r, col, false, 2.0)

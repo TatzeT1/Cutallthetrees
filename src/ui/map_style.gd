@@ -33,6 +33,15 @@ const ZONE_COLORS: Dictionary[String, Color] = {
 	MapModel.Z_PLANTATION: Color(0.50, 0.90, 0.36),
 	MapModel.Z_STAFF: Color(0.36, 0.70, 0.96),
 }
+## Farben der Personal-Gebiete je Aufgabe (M6 Teil 3).
+const STAFF_COLORS: Dictionary[String, Color] = {
+	"clear": Color(0.98, 0.52, 0.30),
+	"plant": Color(0.55, 0.92, 0.38),
+	"tend": Color(0.30, 0.80, 0.55),
+	"maintain": Color(0.96, 0.84, 0.30),
+	"guard": Color(0.40, 0.62, 0.98),
+	"habitat": Color(0.32, 0.82, 0.84),
+}
 const LINE_COLORS: Dictionary[String, Color] = {
 	MapModel.L_TRUCK: Color(0.12, 0.62, 0.62),
 	MapModel.L_CARRIER: Color(0.98, 0.92, 0.70),

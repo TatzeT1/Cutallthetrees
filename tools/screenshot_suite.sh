@@ -90,6 +90,10 @@ SUITE_STATES=(
   # nah am Basislager mit Markierungen, HUD mit Minimap im Werksgelände.
   "karte_gross|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-140,40,1.7,60,0 --map=big"
   "karte_markierung|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-140,40,1.7,60,0 --map=markers"
+  # M6 Teil 3 (Personal, tools/screenshot_map.gd): Liste, Einsätze, Karte mit Gebieten.
+  "personal_liste|--felled=6e5 --bought=p1:40,p2:20,p3:6 --pose=-140,40,1.7,60,0 --map=staff"
+  "personal_einsaetze|--felled=6e5 --bought=p1:40,p2:20,p3:6 --pose=-140,40,1.7,60,0 --map=staffdeploy"
+  "personal_karte_zone|--felled=6e5 --bought=p1:40,p2:20,p3:6 --pose=-140,40,1.7,60,0 --map=staffzone"
   "minimap|--felled=6e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=70,34,1.7,-60,0 --map=mini"
   # Menüs decken das Bild fast ganz ab: Blick auf den Boden spart das teure Waldbild (M5.5 Teil 2).
   "einstellungen|--menu=settings --bought=p1:3 --pose=0,0,1.7,0,-60"
