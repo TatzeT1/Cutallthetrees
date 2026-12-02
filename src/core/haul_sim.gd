@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Fluss je Abschnitt: Crew-Holz (Q Stämme, Wert V) -> Rückstand -> Abholer ([LogPiles.advance])
 ## -> Auszahlung Wert x Preis(jetzt); Hand-Stämme zum Wert x1 (ohne Händler-Aufschlag); Notabholung
-## zu `rush_factor`. Plantagenernte geht als Stämme in den Rückstand (zählt nie zu F). Ohne
+## zu `rush_factor`. Plantagenernte geht als Stämme in den Rückstand und zählt zum Ziel F (als
+## Weltbaum-Äquivalente, [method apply_plant_world], FORTSCHRITT 7.5). Ohne
 ## Abholer-Daten, oder mit unendlicher Kapazität ohne Rückstand und Hand-Polter, bucht
 ## [Simulation] das Einkommen unverändert (bitgleich zum Stand vor B2).
 
@@ -24,6 +25,8 @@ var _h_cache: DefsProgress.HaulersDef = null
 var _h_add: float = 0.0
 var _f_cache: DefsProgress.ForestryDef = null
 var _f_mult: float = 1.0
+## Weltbaum-Äquivalente der Plantagenernte des laufenden Abschnitts, noch nicht in F gebucht.
+var _pending_cw: float = 0.0
 
 
 func _init(p_defs: Defs, p_eco: Economy) -> void:
@@ -99,6 +102,10 @@ func forestry_def(m: Economy.Modifiers) -> DefsProgress.ForestryDef:
 		c.max_slope_deg = base.max_slope_deg
 		c.lot_merge_s = base.lot_merge_s
 		c.hand_plant_s = base.hand_plant_s
+		c.world_weight = base.world_weight
+		c.wear_per_cycle = base.wear_per_cycle
+		c.soil_floor = base.soil_floor
+		c.slots_per_world_tree = base.slots_per_world_tree
 		c.kinds = base.kinds
 		var g: PackedFloat64Array = PackedFloat64Array()
 		for s: float in base.growth_s:
@@ -219,8 +226,9 @@ func settle(
 
 ## Plantage über [param t] Sekunden ab Uhr [param clock_s] (Basis-Takt [param clock0]):
 ## Pflanzen und Ernte als Aggregat in Teilschritten ([constant PLANT_STEP_S]). Die Ernte geht
-## als Stämme mit Wert in den Rückstand (mit Abholern) und zählt nie zu F; ohne Abholer-Daten
-## kommt das Geld direkt zurück. Setzlinge kosten Geld, außer mit Vollautomatik.
+## als Stämme mit Wert in den Rückstand (mit Abholern); ohne Abholer-Daten kommt das Geld direkt
+## zurück. Zum Ziel zählt sie über [member _pending_cw] (bucht [method apply_plant_world] nach
+## der Abrechnung des Abschnitts). Setzlinge kosten Geld, außer mit Vollautomatik.
 func plantation_step(
 	state: GameState, m: Economy.Modifiers, t: float, clock0: int, clock_s: float
 ) -> float:
@@ -231,12 +239,15 @@ func plantation_step(
 	var f: DefsProgress.ForestryDef = forestry_def(m)
 	if m.haul.plantation_auto:
 		plant.auto = true
+	plant.soil_rec = m.haul.soil_recovery
+	plant.wear_mult = m.haul.soil_wear_mult
 	var conc: Concession = eco.concession(state)
 	var price: float = eco.price_per_tree(state, m)
 	var full_stat: float = Plantation.full_value(
 		f, conc.factor(state.felled), m.haul.plantation_price_mult
 	)
 	var lpt: float = defs.progress.haulers.logs_per_tree
+	var cap_trees: int = plant_slots(state, f)
 	var direct: float = 0.0
 	var left: float = t
 	var done: float = 0.0
@@ -245,12 +256,13 @@ func plantation_step(
 		done += d
 		left -= d
 		var tick: int = clock0 + floori((clock_s + done) / Simulation.TICK_DT + 1e-6)
-		var r: Dictionary = plant.advance_aggregate(f, d, tick)
+		var r: Dictionary = plant.advance_aggregate(f, d, tick, cap_trees)
 		var harvested: int = r["harvested"] as int
 		var planted: int = r["planted"] as int
 		if harvested > 0:
 			var value_stat: float = (r["share"] as float) * full_stat
 			plant.earned += value_stat * price
+			_pending_cw += (r["share"] as float) * f.world_weight * m.haul.plantation_price_mult
 			if hauling():
 				piles.backlog_st += float(harvested) * lpt
 				piles.backlog_value += value_stat
@@ -260,6 +272,31 @@ func plantation_step(
 			var cost: float = Plantation.sapling_cost(f, full_stat * price) * float(planted)
 			state.capital = maxf(state.capital - cost, 0.0)
 	return direct
+
+
+## Pflanzplätze der Plantage: [member DefsProgress.ForestryDef.slots_per_world_tree] je Weltbaum
+## gerodeter Urwaldfläche (−1 = unbegrenzt).
+func plant_slots(state: GameState, f: DefsProgress.ForestryDef) -> int:
+	if not f.slots_per_world_tree > 0.0:
+		return -1
+	return floori(f.slots_per_world_tree * eco.concession(state).world_felled(state.felled))
+
+
+## Bucht die Plantagenernte des Abschnitts ins Ziel: F wächst um den Faktor exp(Ä / A)
+## ([method Concession.advance_stat]), der Urwald-Rang bleibt unverändert (die Weltbaum-Äquivalente
+## gehen nach `progress.plant_world`). [param goal_cap] = Obergrenze von F (Ziel, Endlos: INF).
+func apply_plant_world(state: GameState, goal_cap: float) -> void:
+	var dc: float = _pending_cw
+	_pending_cw = 0.0
+	if not dc > 0.0:
+		return
+	var conc: Concession = eco.concession(state)
+	var nf: float = conc.advance_stat(state.felled, dc)
+	if nf > goal_cap:
+		dc = maxf(conc.raw_world(goal_cap) - conc.raw_world(state.felled), 0.0)
+		nf = maxf(goal_cap, state.felled)
+	state.felled = nf
+	state.progress.plant_world += dc
 
 
 ## Hängt der Front-Zeitleiste Einträge an (alle 150 Takte, höchstens 64 nötig): Der Rang C

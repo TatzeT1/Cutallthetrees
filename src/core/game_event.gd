@@ -57,6 +57,9 @@ const HAND_LOGS: String = "hand_logs"
 const CHARACTER: String = "character"
 ## Titel (Konzernstufe) gestiegen: rank, key (Ticker-Meldung).
 const RANK: String = "rank"
+## Endlos (FORTSCHRITT 7.6): what = "start" (Weiterwirtschaften gewählt), "achievement" (id),
+## "upgrade" (level).
+const ENDLESS: String = "endless"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -83,6 +86,7 @@ const TYPES: PackedStringArray = [
 	HAND_LOGS,
 	CHARACTER,
 	RANK,
+	ENDLESS,
 ]
 
 

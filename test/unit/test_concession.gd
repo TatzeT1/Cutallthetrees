@@ -9,7 +9,9 @@ var conc: Concession
 
 func before_all() -> void:
 	defs = Defs.load_file()
-	conc = Concession.from_defs(defs)
+	# Grundrechnung der Konzession ohne Mehrziel (goal_mult = 1); den Plantagen-Kreislauf deckt
+	# test_concession_goal.gd ab.
+	conc = Concession.new(defs.world, defs.target_trees)
 
 
 func test_balance_world_section_is_valid() -> void:

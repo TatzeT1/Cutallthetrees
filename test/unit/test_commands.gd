@@ -98,6 +98,8 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.consume("beer"),
 		GameCommand.shop_sell(),
 		GameCommand.gym("bench", true),
+		GameCommand.continue_endless(),
+		GameCommand.endless_upgrade(),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

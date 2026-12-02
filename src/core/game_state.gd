@@ -179,6 +179,7 @@ func notch_total() -> float:
 ## Stand der Front fürs Muster (C ohne Hand-Fällungen und Kerben, Ä) ohne Zustandsänderung
 ## ([method HandFelled.pattern_value]); [param conc] rechnet die Statistik in Weltbäume um.
 func pattern_view(conc: Concession) -> float:
+	conc.offset = progress.plant_world
 	return hand.pattern_value(conc.world_felled(felled), notch_total())
 
 
@@ -586,7 +587,8 @@ func _read_sim(d: Dictionary) -> void:
 func sanitize(defs: Defs) -> void:
 	tool_level = clampi(tool_level, 0, maxi(defs.tools.size() - 1, 0))
 	refinement_level = clampi(refinement_level, 0, maxi(defs.refinements.size() - 1, 0))
-	felled = minf(felled, defs.target_trees)
+	if not progress.endless:
+		felled = minf(felled, defs.target_trees)
 	for k: String in bought.keys():
 		if defs.get_producer(k) == null:
 			bought.erase(k)
@@ -603,6 +605,8 @@ func sanitize(defs: Defs) -> void:
 	var landmark_ids: Dictionary[String, bool] = {}
 	for l: Defs.LandmarkDef in defs.landmarks:
 		landmark_ids[l.id] = true
+	for id: String in Endless.achievement_ids(defs):
+		landmark_ids[id] = true
 	for k: String in landmark_times.keys():
 		if not landmark_ids.has(k):
 			landmark_times.erase(k)

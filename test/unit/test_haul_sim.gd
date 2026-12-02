@@ -240,7 +240,7 @@ func test_front_log_gets_entries() -> void:
 	assert_not_null(m)
 
 
-func test_plantation_harvest_feeds_backlog_not_felled() -> void:
+func test_plantation_harvest_feeds_backlog_and_counts_to_the_goal() -> void:
 	var base: GameState = s.copy()
 	s.progress.plantation.staff = {"gardener": 10, "harvest": 2}
 	s.progress.plantation.auto = true
@@ -253,7 +253,8 @@ func test_plantation_harvest_feeds_backlog_not_felled() -> void:
 	assert_gt(pl.planted, 0)
 	assert_gt(pl.harvested, 0, "nach 12 min hiebsreif")
 	assert_gt(pl.earned, 0.0)
-	assert_eq(s.felled, base.felled, "Plantagenernte zählt nie zu F")
+	assert_gt(s.felled, base.felled, "Plantagenernte zählt zum Ziel F (FORTSCHRITT 7.5)")
+	assert_gt(s.progress.plant_world, 0.0)
 	assert_gt(s.total_earned, base.total_earned, "Ernte bringt Geld über Abholung")
 	assert_not_null(m)
 

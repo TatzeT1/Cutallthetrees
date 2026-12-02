@@ -47,6 +47,7 @@ const INSPECTOR_DISTANCE: float = Simulation.INSPECTOR_DISTANCE
 const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
 ## Ticker der Forstwirtschaft (kompakte Welt, M5.5b Teil 3): Nachwuchs, Folge-, letzte Rotation.
 const FORESTRY_TICKER: String = "TICKER_FORESTRY_%d"
+const URWALD_END_TICKER: String = "TICKER_URWALD_END"
 ## Ticker nach der Migration v6 -> v7 („Restrukturierung: Klick-Prämien ausbezahlt.“).
 const MIGRATION_TICKER_KEY: String = "TICKER_MIGRATION_V7"
 ## Grund: Fahrzeug nach dem Flachmann gesperrt.
@@ -82,6 +83,7 @@ var _finished_reported: bool = false
 ## Zuletzt gemeldete Anzahl eingestellter Baumarten (für die Ticker-Meldungen).
 var _species_seen: int = 0
 var _forestry_seen: int = 0
+var _urwald_seen: bool = false
 ## Zuletzt gesehener Widerstand (für Ereignisse bei Beginn und Ende).
 var _resistance_seen: String = ""
 ## true, sobald der Beginn des Finales gemeldet wurde (oder beim Laden schon lief).
@@ -147,6 +149,7 @@ func _init(p_defs: Defs, p_state: GameState, p_seed: int = 0) -> void:
 	if not state.hand.is_resolved():
 		forest()
 	_forestry_seen = concession().forestry_stage(concession().world_felled(state.felled))
+	_urwald_seen = sim.urwald_exhausted(state)
 	# Ältere Spielstände: schon erreichte Raten-Meldungen still nachtragen.
 	if state.rate_notice_level < 0:
 		state.rate_notice_level = Reporting.rate_level(defs, eco.trees_per_second(state))
@@ -214,6 +217,7 @@ func concession() -> Concession:
 	if _concession == null or _concession_exp != state.concession_expansions:
 		_concession = Concession.from_defs(defs, state.concession_expansions)
 		_concession_exp = state.concession_expansions
+	_concession.offset = state.progress.plant_world
 	return _concession
 
 
@@ -365,6 +369,12 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				)
 		GameCommand.DEBUG:
 			_cmd_debug(cmd, r)
+		GameCommand.CONTINUE, GameCommand.ENDLESS_UPGRADE:
+			var cont: bool = type == GameCommand.CONTINUE
+			r.ok = Endless.continue_play(defs, state) if cont else Endless.buy_upgrade(defs, state)
+			if r.ok:
+				var what: String = "start" if cont else "upgrade"
+				_emit(GameEvent.ENDLESS, {"what": what, "level": state.progress.endless_level})
 		GameCommand.SHOP_BUY, GameCommand.SHOP_SELL, GameCommand.CONSUME, GameCommand.GYM:
 			var out: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out)
@@ -681,6 +691,10 @@ func _detect() -> void:
 		_emit(GameEvent.RANK, {"rank": rk, "key": Company.ticker_key(defs, rk)})
 	for lm: Defs.LandmarkDef in Achievements.collect_new(defs, state):
 		_emit(GameEvent.LANDMARK, {"id": lm.id})
+	if state.progress.endless:
+		Endless.update_records(state, eco.trees_per_second(state))
+		for a: DefsEndless.AchievementDef in Endless.collect_new(defs, state):
+			_emit(GameEvent.ENDLESS, {"what": "achievement", "id": a.id})
 	var stage: int = concession().forestry_stage(concession().world_felled(state.felled))
 	if stage > _forestry_seen:
 		var fkeys: Array = []
@@ -691,6 +705,10 @@ func _detect() -> void:
 			fkeys.append(FORESTRY_TICKER % kind)
 		_forestry_seen = stage
 		_emit(GameEvent.FORESTRY, {"stage": stage, "keys": fkeys})
+	if not _urwald_seen and sim.urwald_exhausted(state):
+		# Hinweis auf den Kreislauf: ohne Urwald bringt nur noch die Plantage das Ziel (7.5).
+		_urwald_seen = true
+		_emit(GameEvent.FORESTRY, {"stage": _forestry_seen, "keys": [URWALD_END_TICKER]})
 	var lost: int = Reporting.species_lost(defs, state.felled)
 	if lost > _species_seen:
 		var keys: PackedStringArray = Reporting.species_notices_crossed(defs, _species_seen, lost)

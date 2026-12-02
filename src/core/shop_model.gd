@@ -41,6 +41,8 @@ const FX_KEYS: Dictionary[String, String] = {
 	Defs.EFFECT_STUMP_GRINDER: "SHOP_FX_STUMP_GRINDER",
 	Defs.EFFECT_TRADER_MULT: "SHOP_FX_TRADER_MULT",
 	Defs.EFFECT_GARDENER_ACCESS: "SHOP_FX_GARDENER_ACCESS",
+	Defs.EFFECT_SOIL_WEAR_MULT: "SHOP_FX_SOIL_WEAR_MULT",
+	Defs.EFFECT_SOIL_RECOVERY: "SHOP_FX_SOIL_RECOVERY",
 	DefsProgress.FX_HIT_MULT: "SHOP_FX_HIT_MULT",
 	DefsProgress.FX_HIT_MULT_FOOT: "SHOP_FX_HIT_MULT_FOOT",
 	DefsProgress.FX_VEHICLE_HIT_MULT: "SHOP_FX_VEHICLE_HIT_MULT",
@@ -439,6 +441,8 @@ static func effect_value_text(fx_type: String, value: float, fmt: NumberFormat) 
 		return ""
 	if fx_type == Defs.EFFECT_RUSH_AFTER_ADD:
 		return "+" + fmt.number(value / 60.0)
+	if fx_type == Defs.EFFECT_SOIL_RECOVERY:
+		return "+" + fmt.number(value)
 	if fx_type in DefsProgress.ADDITIVE:
 		return (
 			"+" + fmt.number(value)

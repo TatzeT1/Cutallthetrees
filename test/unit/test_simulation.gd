@@ -303,7 +303,10 @@ func test_click_ends_game_exactly() -> void:
 
 func test_real_target_ends_exactly() -> void:
 	# Mit den echten Spieldaten (Ziel 3,9e11) darf kein Rundungsrest bleiben.
-	_use_defs(Defs.load_file())
+	var real: Defs = Defs.load_file()
+	# Urwald = Ziel: die Crews fällen den Rest (Kreislauf: test_plantation_goal.gd).
+	real.world.goal_mult = 1.0
+	_use_defs(real)
 	s.bought = {"p1": 50, "p9": 40, "p8": 30}
 	s.felled = defs.target_trees * 0.999999
 	sim.tick(s, 1.0e7)

@@ -27,6 +27,10 @@ const EFFECT_PLANTATION_PRICE_MULT: String = "plantation_price_mult"
 const EFFECT_PLANTATION_AUTO: String = "plantation_auto"
 const EFFECT_STUMP_GRINDER: String = "stump_grinder"
 const EFFECT_TRADER_MULT: String = "trader_mult"
+## Bodenermüdung (FORTSCHRITT 7.5): Faktor auf den Verschleiß je Ernte (Dünger) und
+## Wiederherstellung der Bodenqualität in Prozentpunkten je Minute (Bodensanierung).
+const EFFECT_SOIL_WEAR_MULT: String = "soil_wear_mult"
+const EFFECT_SOIL_RECOVERY: String = "soil_recovery"
 ## Schaltet das Anheuern von Trägern frei (Knoten `log_pickup`, [SkillHire]).
 const EFFECT_HAULER_ACCESS: String = "hauler_access"
 ## Schaltet das Anheuern von Gärtnern (und des Forst-Personals) frei ([SkillHire]).
@@ -51,6 +55,8 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_STUMP_GRINDER,
 	EFFECT_TRADER_MULT,
 	EFFECT_GARDENER_ACCESS,
+	EFFECT_SOIL_WEAR_MULT,
+	EFFECT_SOIL_RECOVERY,
 ]
 
 var schema_version: int = 0

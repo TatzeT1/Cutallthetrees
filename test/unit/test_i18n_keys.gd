@@ -75,6 +75,7 @@ func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
 		return SWITCH_TOKENS[fx.type]
 	var counted: Dictionary[String, String] = {
 		Defs.EFFECT_RUSH_AFTER_ADD: "%d minuten",
+		Defs.EFFECT_SOIL_RECOVERY: "%d punkte",
 		DefsProgress.FX_CARRY_ADD: "%d stämme",
 		DefsProgress.FX_LEVEL_CAP_ADD: "%d stufen",
 	}

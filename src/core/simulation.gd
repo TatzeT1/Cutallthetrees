@@ -137,9 +137,15 @@ func _init(p_defs: Defs, p_seed: int = 0) -> void:
 # --- Live -----------------------------------------------------------------------------
 
 
-## Der Wald ist komplett gerodet (gefällt == Ziel).
+## Das Ziel ist erreicht (gefällt == Ziel, Urwald plus Plantagenernte) und der Spieler hat nicht
+## „Weiterwirtschaften“ gewählt ([member ProgressState.endless]).
 func is_finished(state: GameState) -> bool:
-	return state.felled >= defs.target_trees
+	return state.felled >= defs.target_trees and not state.progress.endless
+
+
+## Obergrenze von F für die Integration: das Ziel, in Endlos keine.
+func goal_cap(state: GameState) -> float:
+	return INF if state.progress.endless else defs.target_trees
 
 
 ## Rückt den Spielstand um [param dt] Sekunden vor (live, ohne Käufe). Gibt die dabei
@@ -161,7 +167,7 @@ func tick(state: GameState, dt: float, mods: Economy.Modifiers = null) -> float:
 		var h: float = minf(left, time_to_next_event(state))
 		var fl: Flow = flow(state, m)
 		h = minf(h, haul.boundary(state, m, fl.trees_at, fl.rate_at_start(), h))
-		var used: float = _advance(state, fl, h, defs.target_trees, m)
+		var used: float = _advance(state, fl, h, goal_cap(state), m)
 		_advance_events(state, used, m)
 		state.play_time_s += used
 		left -= used
@@ -297,9 +303,22 @@ func eligible_resistance_kinds(state: GameState) -> Array[Defs.ResistanceKindDef
 
 
 ## true, solange das aktive Finale läuft: Finale-Daten vorhanden, Nanobots im Einsatz, Wald
-## nicht leer.
+## nicht leer und noch Urwald zu fällen ([method urwald_exhausted]).
 func is_finale_active(state: GameState) -> bool:
-	return defs.finale.enabled and live_only_active(state) and not is_finished(state)
+	return (
+		defs.finale.enabled
+		and live_only_active(state)
+		and not is_finished(state)
+		and not urwald_exhausted(state)
+	)
+
+
+## true, wenn der Urwald erschöpft ist (F am Urwald-Ende, FORTSCHRITT 7.5): Die Crews und Nanobots
+## haben nichts mehr zu fällen, nur die Plantage bringt das Ziel; das Finale ist vorbei, offline
+## läuft die Wirtschaft wieder.
+func urwald_exhausted(state: GameState) -> bool:
+	var k: Concession = eco.concession(state)
+	return k.goal_mult > 1.0 and state.felled >= k.urwald_cap() * (1.0 - 1.0e-9)
 
 
 ## Merkt sich den Beginn des Finales (Spielzeit beim ersten Nanobot). true, wenn es gerade
@@ -366,7 +385,7 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 		state.nano_heat = 0.0
 		state.nano_shutdown_s = 0.0
 	var blocked: bool = r.seconds_counted <= 0.0 or is_finished(state)
-	if not blocked and live_only_active(state):
+	if not blocked and live_only_active(state) and not urwald_exhausted(state):
 		r.paused_live_only = true
 		blocked = true
 	if blocked:
@@ -388,7 +407,7 @@ func integrate_offline(state: GameState, seconds: float) -> OfflineResult:
 	var first_s: float = r.seconds_counted
 	if state.resistance_kind != "" and state.resistance_left_s > 0.0:
 		first_s = minf(state.resistance_left_s, r.seconds_counted)
-	var cap: float = defs.target_trees - OFFLINE_MIN_REMAINING
+	var cap: float = goal_cap(state) - OFFLINE_MIN_REMAINING
 	# Der Bonus wirkt offline nicht: für die Fluss-Berechnung ausschalten.
 	state.inspector_bonus_s = 0.0
 	r.stopped_before_end = not _advance_offline(state, first_s, eff, cap)
@@ -506,9 +525,14 @@ func _advance(
 ) -> float:
 	if not h > 0.0:
 		return 0.0
-	var limit: float = felled_cap - state.felled
+	# Der Urwald ist endlich: Die Crews fällen höchstens bis zum Urwald-Ende; danach liefert nur
+	# noch die Plantage (FORTSCHRITT 7.5).
+	var cap: float = minf(felled_cap, eco.concession(state).urwald_cap())
+	var u_limited: bool = cap < felled_cap
+	var limit: float = cap - state.felled
 	if limit <= 0.0:
-		return 0.0
+		var open_goal: bool = felled_cap - state.felled > 0.0
+		return _idle_advance(state, h, felled_cap, mods) if u_limited and open_goal else 0.0
 	var t: float = h
 	var trees: float = f.trees_at(h)
 	var hit: bool = trees >= limit
@@ -516,8 +540,8 @@ func _advance(
 		t = _time_to_reach(f, limit, h)
 	var income: float = f.income_at(t)
 	var f0: float = state.felled
-	state.felled = felled_cap if hit else minf(state.felled + trees, felled_cap)
-	var pay: float = _book(state, f, mods, income, t, f0)
+	state.felled = cap if hit else minf(state.felled + trees, cap)
+	var pay: float = _book(state, f, mods, income, t, f0, felled_cap)
 	state.capital += pay
 	state.total_earned += pay
 	for j: int in f.spawn_target.size():
@@ -529,13 +553,29 @@ func _advance(
 		var extra: float = n - float(state.get_bought(p.id))
 		if extra > 0.0:
 			state.produced[p.id] = extra
+	if hit and u_limited and t < h:
+		t += _idle_advance(state, h - t, felled_cap, mods)
 	return t
+
+
+## Abschnitt ohne Crew-Fällung (Urwald erschöpft): nur Plantage und Abholer laufen weiter.
+func _idle_advance(state: GameState, h: float, felled_cap: float, mods: Economy.Modifiers) -> float:
+	var pay: float = _book(state, Flow.new(), mods, 0.0, h, state.felled, felled_cap)
+	state.capital += pay
+	state.total_earned += pay
+	return h
 
 
 ## Einnahmen eines Abschnitts (Logistik und Plantage, [HaulSim]) und Uhr. Ohne Abholer-Daten und
 ## Plantage unverändert [param income] (bitgleich zum Stand vor B2).
 func _book(
-	state: GameState, f: Flow, mods: Economy.Modifiers, income: float, t: float, f0: float
+	state: GameState,
+	f: Flow,
+	mods: Economy.Modifiers,
+	income: float,
+	t: float,
+	f0: float,
+	felled_cap: float
 ) -> float:
 	var forest: bool = haul.forest_on(state)
 	if not haul.active():
@@ -553,6 +593,8 @@ func _book(
 	var tick1: int = _clock0 + floori(_clock_s / TICK_DT + 1e-6)
 	var conc: Concession = eco.concession(state)
 	haul.front_log(state, tick0, tick1, conc.world_felled(f0), conc.world_felled(state.felled))
+	if forest:
+		haul.apply_plant_world(state, felled_cap)
 	return pay + direct
 
 

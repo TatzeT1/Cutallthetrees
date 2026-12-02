@@ -13,10 +13,15 @@ var panel: EventPanel
 var vignette: FinaleVignette
 var end_screen: EndScreen
 var hud: Hud
+var _goal_mult: float = 1.0
 
 
 func before_each() -> void:
 	GameManager.stop()
+	GameManager.start_new(false)  # lädt die Spieldaten
+	# Urwald = Ziel: Finale und letzter Klick fällen den Wald (Mehrziel: test_plantation_goal).
+	_goal_mult = GameManager.defs.world.goal_mult
+	GameManager.defs.world.goal_mult = 1.0
 	GameManager.start_new(false)
 	TranslationServer.set_locale("de")
 	await _instantiate()
@@ -37,6 +42,7 @@ func after_each() -> void:
 	main.queue_free()
 	await get_tree().process_frame
 	GameManager.stop()
+	GameManager.defs.world.goal_mult = _goal_mult
 
 
 func _start_finale() -> GameState:
@@ -166,6 +172,19 @@ func test_view_plain_and_new_game() -> void:
 	assert_false(GameManager.session.is_finished(), "neue Partie")
 	assert_false(end_screen.visible)
 	assert_almost_eq(hud.modulate.a, 1.0, 1e-6)
+	assert_true(world.input_enabled)
+
+
+func test_continue_button_starts_endless() -> void:
+	var st: GameState = GameManager.session.state
+	st.felled = GameManager.defs.target_trees
+	end_screen.show_report()
+	assert_true(GameManager.session.is_finished())
+	assert_string_contains(end_screen.continue_button().text, "Weiterwirtschaften")
+	end_screen.continue_button().pressed.emit()
+	assert_false(GameManager.session.is_finished(), "Endlos läuft")
+	assert_true(st.progress.endless)
+	assert_false(end_screen.visible, "Endsequenz weg")
 	assert_true(world.input_enabled)
 
 

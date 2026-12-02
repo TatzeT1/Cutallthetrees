@@ -28,6 +28,11 @@ var _price: HudBadge
 ## Trage-Anzeige (M5.7 Teil 2): Stämme auf Trage/Pritsche und ihr Wert beim Händler.
 var _carry: PanelContainer
 var _carry_label: Label
+## Plantage-Zeile (FORTSCHRITT 7.5, [PlantationHud]) und Endlos-Titel; Neuberechnung höchstens
+## einmal je Sekunde.
+var _plant: PanelContainer
+var _plant_label: Label
+var _plant_left: float = 0.0
 var _compass: CompassBar
 var _stump: StumpBar
 var _crosshair: Crosshair
@@ -119,6 +124,7 @@ func _build() -> void:
 	chips.add_child(_price)
 	_unique(_price.value_label, "PriceValue")
 	_build_carry(top_left)
+	_build_plant(top_left)
 	_compass = CompassBar.new()
 	add_child(_compass)
 	_compass.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -178,6 +184,56 @@ func _build_carry(parent: Control) -> void:
 	_carry_label = ToonTheme.label(17, ToonTheme.COLOR_INK, false, 700)
 	row.add_child(_carry_label)
 	_unique(_carry_label, "CarryValue")
+
+
+## Plantage-Zeile unter den Chips: nur sichtbar, solange die Plantage Bestand oder Personal hat.
+func _build_plant(parent: Control) -> void:
+	_plant = PanelContainer.new()
+	_plant.name = "PlantChip"
+	var style: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER, 14)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 2.0
+	style.content_margin_bottom = 3.0
+	_plant.add_theme_stylebox_override("panel", style)
+	_plant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plant.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_plant.visible = false
+	parent.add_child(_plant)
+	_plant_label = ToonTheme.label(15, ToonTheme.COLOR_INK, false, 700)
+	_plant.add_child(_plant_label)
+	_unique(_plant_label, "PlantValue")
+
+
+## Plantage- und Endlos-Zeile aus dem Spielstand (Text aus [PlantationHud]).
+func refresh_plant() -> void:
+	if _plant == null or not GameManager.is_running():
+		return
+	var session: GameSession = GameManager.session
+	var fmt: NumberFormat = GameManager.number_format
+	var f: DefsProgress.ForestryDef = session.sim.haul.forestry_def(
+		session.eco.modifiers(session.state)
+	)
+	var ln: PlantationHud.Line = PlantationHud.line(session.state, f, session.concession())
+	var parts: PackedStringArray = []
+	if ln.visible:
+		var soil: String = "%d %%" % roundi(ln.quality * 100.0)
+		match ln.key:
+			"HUD_PLANT_EMPTY":
+				parts.append(tr(ln.key))
+			"HUD_PLANT_RIPE":
+				parts.append(tr(ln.key) % [fmt.compact(float(ln.stock)), soil])
+			_:
+				parts.append(
+					tr(ln.key) % [fmt.compact(float(ln.stock)), fmt.duration(ln.ripe_in_s), soil]
+				)
+		if ln.warn:
+			parts.append(tr("HUD_PLANT_WARN"))
+	var title: String = Endless.title_key(session.defs, session.state)
+	if title != "":
+		parts.append(tr("ENDLESS_HUD_TITLE") % tr(title))
+	_plant.visible = not parts.is_empty()
+	_plant_label.text = " · ".join(parts)
 
 
 ## Trage-Anzeige aus dem Spielstand: „Trage 2/3 · Pritsche 5/20 · ≈ 120 $ beim Händler“.
@@ -360,6 +416,10 @@ func _refresh_tree_button(fmt: NumberFormat) -> void:
 func _process(delta: float) -> void:
 	if _tree_left > 0.0:
 		_tree_left -= delta
+	_plant_left -= delta
+	if _plant_left <= 0.0:
+		_plant_left = 1.0
+		refresh_plant()
 
 
 ## Kompass: Blickrichtung, Spieler und Ziele (Welt-x/z), Front-Entfernung, Fahrzeug-Icon.

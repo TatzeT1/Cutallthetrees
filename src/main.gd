@@ -103,6 +103,7 @@ func _ready() -> void:
 	]
 	end_screen.viewing_changed.connect(_on_end_viewing_changed)
 	end_screen.new_game_requested.connect(_on_new_game_requested)
+	end_screen.continue_requested.connect(_on_continue_requested)
 	pause_menu.can_open = _menu_allowed
 	pause_menu.opened.connect(_block_world)
 	pause_menu.closed.connect(_on_dialog_closed)
@@ -248,6 +249,13 @@ func _on_new_game_requested() -> void:
 	GameManager.start_new_player_game()
 	end_screen.reset()
 	_on_dialog_closed()
+
+
+## „Weiterwirtschaften“: Endlos beginnt, die Endsequenz verschwindet, die Welt läuft weiter.
+func _on_continue_requested() -> void:
+	if GameManager.submit(GameCommand.continue_endless()).ok:
+		end_screen.reset()
+		_on_dialog_closed()
 
 
 func _block_world() -> void:
