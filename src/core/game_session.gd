@@ -248,6 +248,7 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		_tick_acc = maxf(_tick_acc - r.ticks * Simulation.TICK_DT, 0.0)
 		r.felled = sim.tick(state, r.ticks * Simulation.TICK_DT)
 		_tick_characters(r.ticks)
+		SkyCycle.tick(defs.sky, state.sky, r.ticks)
 		for ev: Array in SessionFactory.tick(self, r.ticks):
 			_emit(ev[0] as String, ev[1] as Dictionary)
 		state.sim_tick += r.ticks

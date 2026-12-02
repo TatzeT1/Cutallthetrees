@@ -3595,6 +3595,36 @@
       }
     ]
   },
+  "_sky_doc": "Tageszeit und Wetter (M5.13 Punkt 4, HOLZWIRTSCHAFT 17.5): reine Optik und Atmosphäre, keine Wirkung auf Raten (das Werk arbeitet wetterunabhängig). day_length_s = ein voller Tag in Sekunden Spielzeit; start_phase 0..1 (0 = Mitternacht, 0,5 = Mittag), start_mist = der erste Morgen beginnt mit Nebel; sunrise/sunset als Tageszeit, twilight = Breite der Dämmerung; noon_elevation_deg = Sonnenhöhe mittags. mist_chance = Wahrscheinlichkeit je Tag für Morgennebel. kinds = Episoden (Dauer min_s..max_s, Niederschlagsstärke strength_min..max); transitions = Gewichte für die nächste Art nach der aktuellen (Zufall aus dem Wetter-RNG im Spielstand). fade_s = Überblendung Regen an/aus; wet_dry_s = Abtrocknen nach dem Regen. thunder = Blitzabstand, Entfernung und Schallgeschwindigkeit (Donner kommt mit Verzögerung). Die Gewitter-Störung (Stromausfall) folgt in M6 und nutzt nur strike_seq/is_stormy.",
+  "sky": {
+    "day_length_s": 1500,
+    "start_phase": 0.27,
+    "start_mist": true,
+    "sunrise": 0.26,
+    "sunset": 0.78,
+    "twilight": 0.05,
+    "noon_elevation_deg": 45,
+    "mist_chance": 0.4,
+    "fade_s": 20,
+    "wet_dry_s": 150,
+    "kinds": {
+      "clear": {"min_s": 240, "max_s": 600, "strength_min": 0, "strength_max": 0},
+      "rain": {"min_s": 90, "max_s": 240, "strength_min": 0.5, "strength_max": 1},
+      "storm": {"min_s": 60, "max_s": 150, "strength_min": 0.85, "strength_max": 1}
+    },
+    "transitions": {
+      "clear": {"rain": 0.7, "storm": 0.3},
+      "rain": {"clear": 0.8, "storm": 0.2},
+      "storm": {"clear": 0.6, "rain": 0.4}
+    },
+    "thunder": {
+      "strike_min_s": 4,
+      "strike_max_s": 14,
+      "dist_min_m": 150,
+      "dist_max_m": 2200,
+      "speed_mps": 340
+    }
+  },
   "_factory_doc": [
     "Holzwirtschaft (M5.7 Teil 1, docs/HOLZWIRTSCHAFT.md 3, 4, 5, 9.4): Mengen je Weltstamm normiert, Raten in Ausgabe-Einheiten/s bei Baureihe I, Brennwert fuel_mws in MW·s je Einheit.",
     "Ports in Metern relativ zur Mitte der Grundfläche (Front +Y, 1 Feld = 2 m), geprüft gegen assets/models/*/manifest.json (test_defs_factory.gd).",

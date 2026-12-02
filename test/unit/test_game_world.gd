@@ -300,6 +300,10 @@ func test_far_from_origin_stays_precise() -> void:
 
 
 func test_heights_set_camera_fog_and_sky() -> void:
+	# Klarer Mittag (ein neues Spiel beginnt mit Morgennebel, M5.13 Punkt 4).
+	var sk: DefsSky.SkyDef = GameManager.defs.sky
+	SkyCycle.set_phase(sk, GameManager.session.state.sky, SkyCycle.phase_at_solar(sk, 0.5))
+	SkyCycle.force_mist(GameManager.session.state.sky, false)
 	world._process(0.016)
 	var top_day: Color = world.look.sky_colors()[0]
 	world.debug_action("free_flight")
