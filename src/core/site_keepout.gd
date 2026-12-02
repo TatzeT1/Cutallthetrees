@@ -14,8 +14,12 @@ extends RefCounted
 ## umschließt (der Wald ist eine Funktion von „gefällt“), und der Händlerstand steht in der
 ## Start-Lichtung, in der nie ein Baum stand.
 
-## Windsack am Flugfeld (Welt-x/z): neben der Bahn, 70 m vom Bahnmittelpunkt.
-const WINDSOCK: Vector2 = Fleet.BASE_RUNWAY + Vector2(Fleet.RUNWAY_HALF_WIDTH + 6.0, 70.0)
+## Windsack am Flugfeld (Welt-x/z): neben der Bahn, 70 m hinter dem Bahnmittelpunkt (am Start).
+const WINDSOCK: Vector2 = (
+	Fleet.BASE_RUNWAY
+	+ Fleet.RUNWAY_RIGHT * (Fleet.RUNWAY_HALF_WIDTH + 6.0)
+	- Fleet.RUNWAY_DIR * 70.0
+)
 ## Name, Modell (Pfad unter `assets/models/` ohne `.glb`), Welt-x, Welt-z, Drehung (Grad),
 ## Animation beim Erscheinen ("" = keine), Mitte des Grundrisses im Modell (x, z) und halbe
 ## Kanten (x, z) in m. Die Grundrisse sind die Hüllquader der Modelle (Test

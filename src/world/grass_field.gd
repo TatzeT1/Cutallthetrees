@@ -37,7 +37,7 @@ func build(terrain: Terrain) -> void:
 		"free_runway",
 		Rect2(
 			Fleet.BASE_RUNWAY,
-			Vector2(Fleet.RUNWAY_HALF_WIDTH + 1.0, Fleet.RUNWAY_LENGTH * 0.5 + 1.0)
+			Vector2(Fleet.RUNWAY_LENGTH * 0.5 + 1.0, Fleet.RUNWAY_HALF_WIDTH + 1.0)
 		)
 	)
 	var half: float = FactoryVisual.SITE_MAX_EDGE_M * 0.5

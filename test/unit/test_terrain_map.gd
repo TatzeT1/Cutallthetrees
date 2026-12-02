@@ -243,3 +243,39 @@ func test_main_roads_follow_the_map_corridors_and_stop_before_water_and_tepui() 
 			assert_gt(h, map.water_level - 0.2, "kein Wasser auf Straße %d bei %.0f m" % [k, d])
 			assert_lt(h, TerrainMap.ROAD_MAX_HEIGHT, "kein Berg auf Straße %d bei %.0f m" % [k, d])
 			d += 40.0
+
+
+func test_runway_lies_on_flat_dry_land_clear_of_settlement_and_roads() -> void:
+	var t: Terrain = Terrain.shared(SEED)
+	if t.map == null:
+		pending("Karte assets/terrain/map1 nicht vorhanden")
+		return
+	var c: Vector2 = Fleet.BASE_RUNWAY
+	var hl: float = Fleet.RUNWAY_LENGTH * 0.5
+	var hw: float = Fleet.RUNWAY_HALF_WIDTH
+	var x: float = c.x - hl
+	while x <= c.x + hl:
+		for dz: float in [-hw - 4.0, 0.0, hw + 4.0]:
+			assert_almost_eq(t.height(x, c.y + dz), 0.0, 0.5, "Piste eben bei %.0f/%.0f" % [x, dz])
+			assert_eq(t.water_depth(x, c.y + dz), 0.0, "Piste trocken")
+		x += 10.0
+	assert_false(Terrain.in_settlement(c.x + hl, c.y, hw + 40.0), "Abstand zur Siedlung")
+	assert_false(FactoryVisual.in_site(c.x + hl, c.y, 40.0), "Abstand zum Werk")
+	# Straßen (Strahlen vom Ursprung) queren die Piste nicht.
+	for theta: float in t.map.road_spokes():
+		var along: float = (c.y + 0.0) / sin(theta) if absf(sin(theta)) > 0.01 else INF
+		var px: float = cos(theta) * along
+		assert_true(
+			absf(px - c.x) > hl + 12.0 or sin(theta) <= 0.0,
+			"Straße quert die Piste nicht (%.2f)" % theta
+		)
+	# Die Plätze der Flügler stehen auf trockenem, ebenem Land und blicken in Startrichtung.
+	var defs: Defs = Defs.load_file()
+	for slot: int in 4:
+		for d: DefsVehicles.VehicleDef in defs.vehicles:
+			if d.controller != "wing":
+				continue
+			var h: PackedFloat64Array = Fleet.home_slot(defs, d.id, slot)
+			assert_almost_eq(h[2], Fleet.RUNWAY_HEADING, 1e-9, "Kurs nach Westen")
+			assert_eq(t.water_depth(h[0], h[1]), 0.0, "%s/%d trocken" % [d.id, slot])
+			assert_lt(t.height(h[0], h[1]), 8.0, "%s/%d nicht im Hang" % [d.id, slot])

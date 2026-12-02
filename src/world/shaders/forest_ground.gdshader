@@ -57,6 +57,10 @@ uniform vec4 waterfall_ray[5];
 uniform vec4 waterfall_info[5];
 uniform vec2 waterfall_center[5];
 uniform vec3 waterfall_shape = vec3(2.6, 55.0, 13.0);
+// 1 = der Fall ist ein Netz (WaterfallSheets): der Boden malt nur die nasse, dunkle Wand.
+uniform float waterfall_sheet = 0.0;
+// 1 = Bäche sind Wasserbänder (MapStreams): kein aufgemalter Streifen.
+uniform float map_stream_mesh = 0.0;
 
 uniform float amazon_radius = 1331706.0;
 uniform float spoke_angles[5];
@@ -555,6 +559,11 @@ vec4 waterfalls(vec2 p, float px, float gh) {
 			// Ränder etwas dunkler (Wasservorhang), unten weiß (Gischt).
 			c = mix(c, col_waterfall * 0.78, smoothstep(0.55, 1.0, abs(lat) / max(hw, 0.1)) * 0.6);
 			c = mix(c, vec3(1.0), (1.0 - smoothstep(0.0, 14.0, gh - info.y)) * 0.75);
+			if (waterfall_sheet > 0.5) {
+				// Nasse Wand unter dem Wasservorhang: dunkler Fels, weich auslaufend.
+				c = mix(col_river * 0.32, col_waterfall * 0.3, 0.25);
+				m *= 0.5 * (1.0 - smoothstep(0.3, 1.0, abs(lat) / max(hw, 0.1)));
+			}
 		}
 		// Becken am Fuß: Schaumringe laufen vom Aufprall nach außen.
 		float pool = 1.0 - smoothstep(pool_r - soft * 2.0, pool_r + soft * 2.0, to_foot + (vnoise(vec2(atan(p.y - foot.y, p.x - foot.x) * 2.0, fi)) - 0.5) * 3.0);
@@ -624,8 +633,20 @@ vec3 map_surface(vec3 col, vec2 p, float px, float gh, vec3 wn, float cam_d) {
 	// Bäche und Tümpel über dem Hauptspiegel (noch ohne Wasserspiegel-Netz): Wasserfarbe auf dem Bett.
 	float stream = smoothstep(0.25, 0.55, w.g) * smoothstep(0.004, 0.02, w.r) * step(terrain_water_level + 0.3, gh)
 		* smoothstep(0.8, 0.93, wn.y);
-	col = mix(col, mix(col_river, col_lake, 0.45), stream * 0.9);
+	// Mit Wasserband ([MapStreams]) liegt echtes Wasser darüber: der Boden zeigt nur das nasse, dunkle Bett.
+	col = mix(col, mix(col_river, col_lake, 0.45), stream * 0.9 * (1.0 - map_stream_mesh));
+	col = mix(col, col * 0.62, stream * map_stream_mesh);
 	return col;
+}
+
+// Mittel aus fünf Stichproben der Höhe auf der Breite [w] (0 = ungefiltert).
+float terrain_height_s(vec2 p, float w) {
+	if (w <= 0.0) {
+		return terrain_height(p);
+	}
+	float o = w * 0.5;
+	return (terrain_height(p) * 2.0 + terrain_height(p + vec2(o, 0.0)) + terrain_height(p - vec2(o, 0.0))
+		+ terrain_height(p + vec2(0.0, o)) + terrain_height(p - vec2(0.0, o))) / 6.0;
 }
 
 void vertex() {
@@ -643,16 +664,21 @@ void vertex() {
 		// Risse, und beim Einrasten der Ringe springt nichts mehr.
 		vec2 gi = round(wp.xz / cell);
 		vec2 par = mod(gi, 2.0);
-		float h0 = terrain_height(wp.xz);
+		// Karte: Die Höhe wird über die Zellbreite gemittelt (fünf Stichproben, im groben Ring
+		// doppelt so breit wie im feinen: gleiche Funktion auf beiden Seiten, keine Risse). Sonst
+		// verläuft die Kante einer Steilwand (Tafelberg, Schlucht) im groben Ring als Treppe und
+		// zackt zwischen den Rasterpunkten.
+		float fw = terrain_map_on > 0.5 ? cell : 0.0;
+		float h0 = terrain_height_s(wp.xz, fw);
 		float hc = h0;
 		if (par.x > 0.5 && par.y > 0.5) {
 			vec2 cc = floor(gi * 0.5);
 			vec2 o = mod(cc.x + cc.y, 2.0) < 0.5 ? vec2(cell, cell) : vec2(cell, -cell);
-			hc = 0.5 * (terrain_height(wp.xz - o) + terrain_height(wp.xz + o));
+			hc = 0.5 * (terrain_height_s(wp.xz - o, fw * 2.0) + terrain_height_s(wp.xz + o, fw * 2.0));
 		} else if (par.x > 0.5) {
-			hc = 0.5 * (terrain_height(wp.xz - vec2(cell, 0.0)) + terrain_height(wp.xz + vec2(cell, 0.0)));
+			hc = 0.5 * (terrain_height_s(wp.xz - vec2(cell, 0.0), fw * 2.0) + terrain_height_s(wp.xz + vec2(cell, 0.0), fw * 2.0));
 		} else if (par.y > 0.5) {
-			hc = 0.5 * (terrain_height(wp.xz - vec2(0.0, cell)) + terrain_height(wp.xz + vec2(0.0, cell)));
+			hc = 0.5 * (terrain_height_s(wp.xz - vec2(0.0, cell), fw * 2.0) + terrain_height_s(wp.xz + vec2(0.0, cell), fw * 2.0));
 		}
 		vec2 dc = abs(wp.xz - CAMERA_POSITION_WORLD.xz) / (clip_half_cells * cell);
 		float mt = edge ? 1.0 : smoothstep(clip_morph.x, clip_morph.y, max(dc.x, dc.y));

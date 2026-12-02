@@ -373,9 +373,15 @@ static func _best(
 ## Lkw auf der Hauptstraße [param spoke] (Winkel θ): Position (x, z) und Kurs (rad, wie
 ## rotation.y) zur Zeit [param t] (s). Pendelt zwischen Lager und Front; [param phase] (0..1)
 ## verteilt die Lkw entlang der Strecke, ungerade Phasen fahren auf der Gegenspur.
-static func road_pose(spoke: float, rho: float, t: float, phase: float, outbound: bool) -> Vector3:
+static func road_pose(
+	spoke: float, rho: float, t: float, phase: float, outbound: bool, limit: float = INF
+) -> Vector3:
+	var r1: float = 0.0
 	var r0: float = maxf(rho * ROAD_FROM, ROAD_MIN_M)
-	var r1: float = maxf(minf(rho * ROAD_TO, r0 + ROAD_MAX_SPAN_M), r0 + 10.0)
+	r1 = maxf(minf(rho * ROAD_TO, r0 + ROAD_MAX_SPAN_M), r0 + 10.0)
+	# Die Straße endet vor Wasser und Bergen ([param limit], [member ClearingPattern.spoke_len]).
+	r1 = minf(r1, limit)
+	r0 = minf(r0, r1 - 10.0)
 	var span: float = r1 - r0
 	var period: float = 2.0 * span / TRUCK_SPEED
 	var u: float = fposmod(t / period + phase, 1.0)
@@ -404,10 +410,14 @@ static func truck_route(
 	depots: PackedVector2Array,
 	gate: Vector2,
 	exits: PackedVector2Array = PackedVector2Array(),
-	passable: Callable = Callable()
+	passable: Callable = Callable(),
+	limit: float = INF
 ) -> PackedVector2Array:
 	var r0: float = maxf(rho * ROAD_FROM, ROAD_MIN_M)
 	var r1: float = maxf(minf(rho * ROAD_TO, r0 + ROAD_MAX_SPAN_M), r0 + 10.0)
+	# Die Straße endet vor Wasser und Bergen ([param limit], [member ClearingPattern.spoke_len]).
+	r1 = minf(r1, limit)
+	r0 = minf(r0, r1 - 10.0)
 	var dir: Vector2 = Vector2(cos(spoke), sin(spoke))
 	var out: PackedVector2Array = []
 	if not depots.is_empty():

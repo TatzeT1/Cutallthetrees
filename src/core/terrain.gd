@@ -597,7 +597,7 @@ func water_depth(wx: float, wz: float) -> float:
 ## [param s] = [method sample].
 func tree_allowed(wx: float, wz: float, s: Vector2) -> bool:
 	if map != null:
-		if not map.forest_biome(wx, wz) or map.on_path(wx, wz):
+		if not map.forest_biome(wx, wz) or map.on_path(wx, wz) or map.on_stream(wx, wz):
 			return false
 	if s.x < WATER_LEVEL - TREE_MAX_DEPTH or s.x > TREE_LINE:
 		return false
