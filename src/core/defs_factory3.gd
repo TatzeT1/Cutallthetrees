@@ -91,7 +91,7 @@ const VALUE_TOL: float = 0.3
 const MAX_SIZE: int = 8
 
 const TOP_KEYS: PackedStringArray = [
-	"settings", "unlocks", "belts", "markets", "items", "recipes", "parts"
+	"settings", "unlocks", "belts", "markets", "items", "recipes", "parts", "logistics"
 ]
 const SETTING_KEYS: PackedStringArray = [
 	"tick_hz",
@@ -340,6 +340,8 @@ class Factory3Def:
 	var parts: Array[PartDef] = []
 	var belts: Array[BeltDef] = []
 	var markets: Array[MarketDef] = []
+	## Händler-Bucht, Hafen und Schiff (M5.11 Teil 1).
+	var logistics: DefsLogistics.LogisticsDef = DefsLogistics.LogisticsDef.new()
 	var _item_idx: Dictionary[String, int] = {}
 	var _part_idx: Dictionary[String, int] = {}
 	var _recipe_idx: Dictionary[String, int] = {}
@@ -434,6 +436,8 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	d._check_keys(s, TOP_KEYS, p)
 	_parse_settings(d, f, d._req_dict(s, "settings", p), p + ".settings")
 	f.unlocks = _str_list(d, s, "unlocks", p)
+	if s.has("logistics"):
+		DefsLogistics.parse(d, d._req_dict(s, "logistics", p), f.logistics, p + ".logistics")
 	for e: Dictionary in d._req_list(s, "belts", p):
 		var bp: String = "%s.belts[%d]" % [p, f.belts.size()]
 		d._check_keys(e, ["mk", "speed_u", "unlock"], bp)

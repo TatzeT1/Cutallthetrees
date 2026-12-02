@@ -327,6 +327,12 @@ SUITE_STAGES=(
   # M5.11 Teil 2 (Strom und Holz-Brennstoffe, mit Versorgungskreisen): alle Kraftwerke samt Fake-Solar,
   # Köhlerei mit Brikettpresse und Kohlekraftwerk, Pyrolyse mit Fackel und Gasometer, überlastetes
   # Netz (Drosselung), Großblock mit 400-m-Kreis.
+  # M5.11 Teil 1 (Logistik und Verkauf in der Welt): Verladestation mit beladenem Lieferwagen, Lkw auf
+  # der Piste zur Händler-Bucht, Händler-Bucht, Überseekai mit Schiff, Kran und Kisten.
+  "logistik_verladestation|--felled=1.2e10 --bought=p1:3 --werk=f3logi_station"
+  "logistik_lkw_route|--felled=1.2e10 --bought=p1:3 --werk=f3logi_route"
+  "logistik_haendler_bucht|--felled=1.2e10 --bought=p1:3 --werk=f3logi_bucht"
+  "logistik_hafen|--felled=1.2e10 --bought=p1:3 --werk=f3logi_hafen"
   "werk_kraftwerke|--felled=1.2e10 --bought=p1:3 --werk=f3plants"
   "werk_koehlerei|--felled=1.2e10 --bought=p1:3 --werk=f3kiln"
   "werk_pyrolyse|--felled=1.2e10 --bought=p1:3 --werk=f3pyro"

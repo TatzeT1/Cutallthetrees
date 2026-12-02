@@ -5606,6 +5606,17 @@
         "unlock": "belt_mk4"
       }
     ],
+    "logistics": {
+      "bay": [17.0, 7.0, 90.0],
+      "ship_dock_ticks": 150,
+      "ship_dwell_ticks": 80,
+      "ship_max_dwell_ticks": 600,
+      "ship_depart_ticks": 150,
+      "ship_away_ticks": 300,
+      "ship_load_per_tick": 6,
+      "quay_scan_m": 600,
+      "quay_water_m": 24
+    },
     "markets": [
       {
         "id": "trader",

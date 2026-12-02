@@ -172,7 +172,7 @@ static func station_route(s: GameSession, w: FactoryWorks, cmd: Dictionary) -> S
 		return ""
 	if fd.market(market) == null or not FactoryLand.market_unlocked(s.defs, s.state, market):
 		return FactoryLogistics.ROUTE_NO_MARKET
-	var path: FactoryLogistics.Path = FactoryLand.route(s.defs, part.cx, part.cz, market)
+	var path: FactoryLogistics.Path = FactoryLand.route(s.defs, part, market, s.state.world_seed)
 	if path == null:
 		return FactoryWorks.NO_ROUTE
 	var now: int = w.route_trucks.get(id, 0)

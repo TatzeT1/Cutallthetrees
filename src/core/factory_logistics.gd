@@ -189,6 +189,11 @@ class Dock:
 		_tags[station_id] = t.slice(k)
 		return k
 
+	## Eine Ladung von [param n] Teilen ist am Markt [param market] angekommen (nach [method pay]);
+	## der Hafen reicht sie ans Schiff weiter ([FactoryWorks.WorksDock]). Hier ohne Wirkung.
+	func arrive(_market: String, _n: int) -> void:
+		pass
+
 	## Bezahlt eine Ladung am Markt [param market]; gibt den Erlös zurück.
 	func pay(market: String, goods: PackedInt32Array, tags: PackedByteArray) -> float:
 		var total: float = 0.0
@@ -241,6 +246,7 @@ class Vehicle:
 				rest -= 1
 				if rest <= 0:
 					sim.pay(route.market, goods, tags)
+					sim.arrive(route.market, goods.size())
 					delivered += goods.size()
 					goods = PackedInt32Array()
 					tags = PackedByteArray()

@@ -23,6 +23,8 @@ const NOTICE_EVERY_TICKS: int = 300
 const WRITEOFF: String = "writeoff"
 ## Alarm-Arten der Item-Simulation, die als Ereignis weitergehen.
 const ALERTS: PackedStringArray = ["jam", "no_power", "spill", "flare"]
+## Schiffs-Ereignisse (M5.11 Teil 1): angelegt und abgelegt (Ticker, kein Erlös).
+const SHIP_EVENTS: PackedStringArray = ["ship_docked", "ship_left"]
 
 
 ## Wendet den Werks-Befehl an ([method GameSession.apply]); gibt Ereignisse als [Typ, Nutzlast].
@@ -87,7 +89,13 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 						]
 					)
 				)
+		var phase: int = w.ship.phase
 		w.step_vans()
+		var ev: String = _ship_event(phase, w.ship)
+		if ev != "":
+			out.append(
+				[GameEvent.FACTORY, {"what": ev, "part": 0, "good": "", "qty": w.ship.loaded}]
+			)
 	earned += w.paid
 	w.paid = 0.0
 	if earned > 0.0:
@@ -95,6 +103,17 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 		s.state.total_earned += earned
 		out.append([GameEvent.FACTORY, {"what": "sale", "earned": earned, "qty": sold}])
 	return out
+
+
+## Schiffs-Ereignis aus dem Phasenwechsel ([param before] → Phase von [param ship]) oder "".
+static func _ship_event(before: int, ship: FactoryHarbor.Ship) -> String:
+	if before == ship.phase:
+		return ""
+	if ship.phase == FactoryHarbor.LOADING:
+		return "ship_docked"
+	if before == FactoryHarbor.DEPARTING and ship.phase == FactoryHarbor.AWAY:
+		return "ship_left"
+	return ""
 
 
 ## Meldet die Alarm-Art: Stau und Stromausfall immer (einmal je Ausfall), Reststoff und Fackel nur
@@ -115,7 +134,7 @@ static func attach(s: GameSession) -> void:
 	for id: int in ids:
 		var part: FactoryMap.Part = w.map.part(id)
 		if part != null:
-			w.set_path(id, FactoryLand.route(s.defs, part.cx, part.cz, w.route_market[id]))
+			w.set_path(id, FactoryLand.route(s.defs, part, w.route_market[id], s.state.world_seed))
 
 
 # --- Altes Werk (F2) ---------------------------------------------------------------------------

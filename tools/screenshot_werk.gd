@@ -60,10 +60,12 @@ const WARM_TICKS: int = 600
 
 
 static func handles(spec: String) -> bool:
-	return SPECS.has(spec)
+	return SPECS.has(spec) or ScreenshotLogistics.handles(spec)
 
 
 static func setup(spec: String, world: GameWorld) -> bool:
+	if ScreenshotLogistics.handles(spec):
+		return ScreenshotLogistics.setup(spec, world)
 	var fd: DefsFactory3.Factory3Def = GameManager.defs.factory3
 	var kind: String = "jam" if spec == "f3jam" else "saw"
 	if spec == "f3150" or spec == "f3400":

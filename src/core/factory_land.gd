@@ -13,9 +13,12 @@ extends RefCounted
 const WATER_MAX_M: float = 0.05
 ## Abstand (m) zu Siedlung und Gebäuden.
 const KEEPOUT_M: float = 1.5
-## Straßenlängen der Lkw-Wege (m) wie im Simulator ([BalanceFactory3]): Händler nahe, Hafen weit.
-const HARBOR_ROAD_M: float = 420.0
 const OFF_ROAD_M: float = 12.0
+## Länge des geraden Endstücks vor dem Ziel (m) und Abstand des Parkplatzes vor der Station (m).
+const APPROACH_M: float = 24.0
+const PARK_M: float = 5.0
+## Abstand der Anfahrt hinter dem Ufer (m).
+const QUAY_BACK_M: float = 14.0
 
 
 ## Bauland-Kontext für [FactoryMap.can_place]: [param works] liefert die Preise (affordable),
@@ -89,13 +92,55 @@ static func market_unlocked(defs: Defs, state: GameState, market: String) -> boo
 	return FactoryUnlocks.market_open(defs, state, market)
 
 
-## Weg der Station an Feld (cx, cz) zum Markt [param market]: Händler in Luftlinie (die ersten
-## [constant OFF_ROAD_M] Gelände, dann Straße), Hafen mit fester Straßenlänge. null ohne Markt.
-static func route(defs: Defs, cx: int, cz: int, market: String) -> FactoryLogistics.Path:
-	var from: Vector2 = FactoryWorks.cell_world(cx, cz)
-	var road_m: float = HARBOR_ROAD_M
+## Parkplatz der Lieferwagen vor der Front der Station [param part] (Weltmeter).
+static func park_point(fd: DefsFactory3.Factory3Def, part: FactoryMap.Part) -> Vector2:
+	var def: DefsFactory3.PartDef = fd.part(part.type)
+	var c: Vector2i = FactoryMap.center_m(def, part)
+	var dir: Vector2 = Vector2(FactoryMap.rotate(Vector2i(0, 1), part.rot))
+	return FactoryWorks.to_world(Vector2(c) + dir * (float(def.size.y) + PARK_M))
+
+
+## Anfahrt der Lieferwagen am Markt [param market] (Weltmeter) und Fahrtrichtung dorthin (normiert):
+## Händler-Bucht bzw. ein Stück hinter dem Kai des Hafens ([FactoryHarbor.quay]); [code][INF,
+## ZERO][/code] bei unbekanntem Markt.
+static func destination(defs: Defs, seed_value: int, market: String) -> Array[Vector2]:
+	var lg: DefsLogistics.LogisticsDef = defs.factory3.logistics
 	if market == FactoryLogistics.MARKET_TRADER:
-		road_m = maxf(from.distance_to(defs.hand_logs.trader) - OFF_ROAD_M, 1.0)
-	elif market != FactoryLogistics.MARKET_HARBOR:
+		return [lg.bay, Vector2.from_angle(deg_to_rad(lg.bay_yaw_deg))]
+	if market == FactoryLogistics.MARKET_HARBOR:
+		var q: FactoryHarbor.Quay = FactoryHarbor.quay(seed_value, lg)
+		return [q.approach(QUAY_BACK_M), q.dir]
+	return [Vector2.INF, Vector2.ZERO]
+
+
+## Straßengraph einer Route in Weltmetern: 0 Parkplatz, 1 Ende des Geländestücks, 2 Einfahrt
+## ([constant APPROACH_M] vor dem Ziel, in Fahrtrichtung der Anfahrt), 3 Ziel. null ohne Markt.
+static func route_graph(
+	defs: Defs, from: Vector2, market: String, seed_value: int
+) -> FactoryLogistics.RoadGraph:
+	var dest: Array[Vector2] = destination(defs, seed_value, market)
+	if dest[0] == Vector2.INF:
 		return null
-	return FactoryLogistics.route(FactoryLogistics.RoadGraph.line(OFF_ROAD_M, road_m), 0, 2)
+	var to: Vector2 = dest[0]
+	var via: Vector2 = to - dest[1] * APPROACH_M
+	var first: Vector2 = from + (via - from).normalized() * minf(OFF_ROAD_M, from.distance_to(via))
+	var g: FactoryLogistics.RoadGraph = FactoryLogistics.RoadGraph.new()
+	g.add_node(0, from)
+	g.add_node(1, first)
+	g.add_node(2, via)
+	g.add_node(3, to)
+	g.add_edge(0, 1, false)
+	g.add_edge(1, 2, true)
+	g.add_edge(2, 3, true)
+	return g
+
+
+## Weg der Station [param part] zum Markt [param market]: erst Gelände bis zur Piste, dann Piste
+## über die Einfahrt zum Ziel ([method route_graph]). null ohne Markt.
+static func route(
+	defs: Defs, part: FactoryMap.Part, market: String, seed_value: int = ForestState.DEFAULT_SEED
+) -> FactoryLogistics.Path:
+	var g: FactoryLogistics.RoadGraph = route_graph(
+		defs, park_point(defs.factory3, part), market, seed_value
+	)
+	return null if g == null else FactoryLogistics.route(g, 0, 3)

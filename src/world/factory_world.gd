@@ -9,13 +9,15 @@ extends Node3D
 ## - [FactoryPartsView]: Bauteile je Modell, Nah/Fern, Bandstufen-Streifen,
 ## - [FactoryItemsView]: Teile auf den Bändern, zwischen den Takten interpoliert,
 ## - [FactoryVehiclesView]: Lieferwagen,
-## - [FactoryFxView]: Statusleuchten, Lager-Füllstand, Rauch und Fackel.
+## - [FactoryFxView]: Statusleuchten, Lager-Füllstand, Rauch und Fackel,
+## - [LogisticsView]: Pisten der Lkw-Routen, Händler-Bucht, Hafen mit Kai, Kran und Schiff.
 
 var origin: WorldOrigin = WorldOrigin.new()
 var parts: FactoryPartsView = FactoryPartsView.new()
 var items: FactoryItemsView = FactoryItemsView.new()
 var vehicles: FactoryVehiclesView = FactoryVehiclesView.new()
 var fx: FactoryFxView = FactoryFxView.new()
+var logistics: LogisticsView = LogisticsView.new()
 ## Geländehöhe (x, z) → m für alle Ansichten (ungültig: 0).
 var ground: Callable = Callable():
 	set(v):
@@ -37,7 +39,8 @@ func _init() -> void:
 	items.name = "Items"
 	vehicles.name = "Vehicles"
 	fx.name = "Fx"
-	for n: Node3D in [parts, items, vehicles, fx]:
+	logistics.name = "Logistics"
+	for n: Node3D in [parts, items, vehicles, fx, logistics]:
 		add_child(n)
 
 
@@ -75,6 +78,8 @@ func step(dt: float, eye: Vector3) -> void:
 	fx.update(dt, eye)
 	items.update(dt, eye)
 	vehicles.update(dt, eye)
+	logistics.running = running
+	logistics.update(dt)
 
 
 func _process(delta: float) -> void:
