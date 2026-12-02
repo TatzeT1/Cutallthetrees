@@ -47,6 +47,8 @@ var vehicle_wheel: VehicleWheel = null
 var travel_menu: FastTravelMenu = null
 ## Klemmbrett „Kennzahlen“ (O), M5.5 Teil 5.
 var overview: ClipboardView = null
+## Bau-Modus (B) mit Hotbar, Ghost und Werks-Karte, M5.9 Paket UI.
+var build: BuildUi = null
 ## Quartalsbericht, der wartet, bis der Offline-Dialog geschlossen ist.
 var _pending_report: QuarterlyReport = null
 ## Quartalsbericht, der als Toast angekündigt ist und auf J wartet (null = keiner).
@@ -113,6 +115,7 @@ func _ready() -> void:
 	world.interact.notice.connect(hud.flash_hint)
 	_build_fleet_ui()
 	_build_overview()
+	build = BuildUi.attach(self, world)
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
 	AudioManager.forest_probe = world.local_forest_share
 	if EgoBenchmark.requested(args):
@@ -313,6 +316,7 @@ func _on_dialog_closed() -> void:
 		and not overview.is_open
 		and not vehicle_wheel.visible
 		and not travel_menu.visible
+		and (build == null or not build.blocks_world())
 	)
 	_update_hints()
 
@@ -355,6 +359,7 @@ func menu_covers_world() -> bool:
 		or tree_view.is_open
 		or vehicle_wheel.visible
 		or travel_menu.visible
+		or (build != null and build.active())
 		or (end_screen.visible and end_screen.phase() != EndScreen.Phase.VIEWING)
 	)
 
@@ -568,7 +573,10 @@ func _update_hints() -> void:
 	s.control_mode = mode
 	# Einsteigen, Aufheben, Verkaufen … stehen neben dem Fadenkreuz ([Interaction], Playtest-
 	# Runde 2); unten bleiben Fahrzeug-, Ereignis- und Einführungs-Hinweise.
-	hud.set_interaction(world.interact.prompt if world.input_enabled else Interaction.Prompt.new())
+	var in_build: bool = build != null and build.active()
+	hud.set_interaction(
+		world.interact.prompt if world.input_enabled and not in_build else Interaction.Prompt.new()
+	)
 	s.near_vehicle_key = ""
 	if GameManager.is_running() and world.input_enabled:
 		var e: GameSession.EventStatus = GameManager.session.events()
@@ -586,7 +594,9 @@ func _update_hints() -> void:
 		s.strikes = world.strikes
 		s.tree_opened = _intro_tree_opened
 		s.target_in_reach = world.target_active()
-	hud.set_context(HudModel.context_hint(s) if world.input_enabled else HudModel.Hint.new())
+	hud.set_context(
+		HudModel.context_hint(s) if world.input_enabled and not in_build else HudModel.Hint.new()
+	)
 	var vm: VehicleMotion = world.rig.vehicle
 	if vm == null:
 		hud.set_vehicle_readout("")

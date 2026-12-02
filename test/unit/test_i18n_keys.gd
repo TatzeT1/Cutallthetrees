@@ -13,7 +13,23 @@ const SWITCH_TOKENS: Dictionary[String, String] = {
 }
 ## Dynamisch zusammengesetzte Keys (Präfix + ID aus Code oder balance.json).
 const DYNAMIC_PREFIXES: PackedStringArray = [
-	"BENCH_SCN_", "MENU_GFX_", "LICENSE_SECTION_", "TICKER_FORESTRY_", "HIRE_", "TICKER_FACTORY_"
+	"BENCH_SCN_",
+	"MENU_GFX_",
+	"LICENSE_SECTION_",
+	"TICKER_FORESTRY_",
+	"HIRE_",
+	"TICKER_FACTORY_",
+	# Bau-Modus (M5.9 Paket UI): Namen aus Teile-, Rezept- und Waren-IDs ([BuildText]), Gründe,
+	# Gruppen, Engpässe, Tutorial-Schritte, Märkte und Maschinenstatus aus Code-Tabellen.
+	"BUILD_REASON_",
+	"BUILD_GROUP_",
+	"BUILD_BN_",
+	"BUILD_TUT_",
+	"RECIPE_",
+	"CARD_MARKET_",
+	"PART_",
+	"ITEM_",
+	"MACHINE_STATUS_",
 ]
 
 

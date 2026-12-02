@@ -1,0 +1,327 @@
+class_name BuildGhostView
+extends Node3D
+## Ghost des Bau-Modus in der Welt (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.3): die Teile der
+## Vorschau ([BuildPreview]) als durchscheinende Quader mit Kanten, türkis wenn gültig und
+## koralle wenn nicht, dazu Port-Pfeile (Kegel: Eingang spitz ins Teil, Ausgang spitz hinaus),
+## grüne Marken an den Stellen, an denen das Teil einrasten würde, ein Pfosten an der ersten
+## unzulässigen Zelle, rote Opfer beim Abriss, das Rechteck von Abriss und Blaupause und der
+## Marker des Tutorials. Reine Ansicht: liest nur die Vorschau; Weltkoordinaten werden über den
+## [WorldOrigin] in lokale umgerechnet. Quader und Kanten kommen aus einem Pool (kein Anlegen
+## und Freigeben im Bild).
+
+const COLOR_OK: Color = Color(0.16, 0.86, 0.78, 1.0)
+const COLOR_BAD: Color = Color(1.0, 0.36, 0.3, 1.0)
+const COLOR_DEMOLISH: Color = Color(1.0, 0.3, 0.22, 1.0)
+const COLOR_RECT: Color = Color(1.0, 0.82, 0.25, 1.0)
+const COLOR_LINK: Color = Color(0.4, 1.0, 0.35, 1.0)
+const COLOR_IN: Color = Color(0.45, 0.78, 1.0, 1.0)
+const COLOR_OUT: Color = Color(1.0, 0.72, 0.25, 1.0)
+const COLOR_MARKER: Color = Color(1.0, 0.9, 0.3, 1.0)
+const FILL_ALPHA: float = 0.4
+## Höchstzahl gezeichneter Teile (Fundament-Flächen bis 16 × 16 = 256).
+const MAX_BOXES: int = 300
+## Pfosten der ersten unzulässigen Zelle und des Tutorial-Markers (m).
+const POST_HEIGHT: float = 3.2
+const MARKER_HEIGHT: float = 7.0
+
+var origin: WorldOrigin = WorldOrigin.new()
+var terrain: Terrain = null
+var fd: DefsFactory3.Factory3Def = null
+## Gezeichnete Quader (Tests).
+var boxes_shown: int = 0
+
+var _fills: Array[MeshInstance3D] = []
+var _edges: Array[MeshInstance3D] = []
+var _cones: Array[MeshInstance3D] = []
+var _dots: Array[MeshInstance3D] = []
+var _posts: Array[MeshInstance3D] = []
+var _unit_box: BoxMesh = BoxMesh.new()
+var _line_box: ArrayMesh = null
+var _cone: CylinderMesh = CylinderMesh.new()
+var _sphere: SphereMesh = SphereMesh.new()
+var _mats: Dictionary[int, StandardMaterial3D] = {}
+var _line_mats: Dictionary[int, StandardMaterial3D] = {}
+var _used_boxes: int = 0
+var _used_cones: int = 0
+var _used_dots: int = 0
+var _used_posts: int = 0
+
+
+func _init() -> void:
+	name = "BuildGhost"
+	_unit_box.size = Vector3.ONE
+	_line_box = _make_line_box()
+	_cone.top_radius = 0.0
+	_cone.bottom_radius = 0.28
+	_cone.height = 0.6
+	_cone.radial_segments = 10
+	_cone.rings = 1
+	_sphere.radius = 0.22
+	_sphere.height = 0.44
+	_sphere.radial_segments = 10
+	_sphere.rings = 5
+	visible = false
+
+
+func setup(p_origin: WorldOrigin, p_terrain: Terrain, p_fd: DefsFactory3.Factory3Def) -> void:
+	origin = p_origin
+	terrain = p_terrain
+	fd = p_fd
+
+
+## Zeigt die Vorschau [param pv]; [param marker] = {cell, type} des Tutorials (leer = keiner),
+## [param hover] = Teil im Fadenkreuz (−1 keins), [param works] liefert den Bestand für Abriss.
+func show_preview(
+	pv: BuildPreview.Result, works: FactoryWorks, marker: Dictionary, hover: int
+) -> void:
+	_used_boxes = 0
+	_used_cones = 0
+	_used_dots = 0
+	_used_posts = 0
+	if fd == null or terrain == null:
+		visible = false
+		return
+	visible = true
+	var ground: Callable = _ground
+	match pv.kind:
+		BuildPreview.KIND_DEMOLISH:
+			_rect(pv.rect, pv.cell.z, COLOR_DEMOLISH, ground)
+			for p: FactoryMap.Part in pv.parts:
+				_box(BuildPick.part_box(fd, p, ground), COLOR_DEMOLISH)
+		BuildPreview.KIND_COPY:
+			_rect(pv.rect, pv.cell.z, COLOR_RECT, ground)
+		BuildPreview.KIND_NONE:
+			pass
+		_:
+			var color: Color = COLOR_OK if pv.ok else COLOR_BAD
+			for p: FactoryMap.Part in pv.parts:
+				_part(p, color, ground)
+			if pv.kind == BuildPreview.KIND_PASTE:
+				_rect(pv.rect, pv.cell.z, color, ground)
+			if not pv.ok and pv.reason != "" and pv.kind != BuildPreview.KIND_NONE:
+				_post(pv.cell, COLOR_BAD, ground, POST_HEIGHT)
+			for l: FactoryBuild.Link in pv.links:
+				_link(works, l, ground)
+	if hover >= 0 and pv.kind != BuildPreview.KIND_DEMOLISH and works != null:
+		var h: FactoryMap.Part = works.map.part(hover)
+		if h != null:
+			_edge_only(BuildPick.part_box(fd, h, ground), COLOR_MARKER)
+	var mt: String = marker.get("type", "")
+	if mt != "":
+		var c: Vector2i = marker["cell"]
+		_post(Vector3i(c.x, c.y, 0), COLOR_MARKER, ground, MARKER_HEIGHT)
+	_finish()
+
+
+func hide_all() -> void:
+	visible = false
+	boxes_shown = 0
+
+
+func _ground(wx: float, wz: float) -> float:
+	return terrain.height(wx, wz)
+
+
+func _part(p: FactoryMap.Part, color: Color, ground: Callable) -> void:
+	var def: DefsFactory3.PartDef = fd.part(p.type)
+	if def == null:
+		return
+	var box: AABB = BuildPick.part_box(fd, p, ground)
+	_box(box, color)
+	if def.is_belt():
+		# Flussrichtung: ein Kegel obenauf (Front = Drehung der Spitze).
+		var dir: Vector2i = FactoryBuild.dir_of(p.rot)
+		var c: Vector3 = box.get_center() + Vector3(0.0, box.size.y * 0.5 + 0.15, 0.0)
+		_cone_at(c, Vector3(dir.x, 0.0, dir.y), COLOR_OUT)
+		return
+	for port: FactoryNet.Port in FactoryNet.ports_of(fd, p):
+		_port(port, box, ground)
+
+
+func _port(port: FactoryNet.Port, box: AABB, ground: Callable) -> void:
+	var wx: float = float(port.pos.x)
+	var wz: float = float(port.pos.y)
+	var wy: float = ground.call(box.get_center().x, box.get_center().z) + float(port.pos.z) / 100.0
+	var n: Vector3 = Vector3(port.normal.x, 0.0, port.normal.y)
+	var at: Vector3 = Vector3(wx, wy, wz) + n * 0.3
+	# Eingang: Spitze ins Teil; Ausgang: Spitze hinaus.
+	_cone_at(at, -n if port.is_input else n, COLOR_IN if port.is_input else COLOR_OUT)
+
+
+func _link(works: FactoryWorks, l: FactoryBuild.Link, ground: Callable) -> void:
+	if works == null:
+		return
+	var other: FactoryMap.Part = works.map.part(l.part_id)
+	if other == null:
+		return
+	for port: FactoryNet.Port in FactoryNet.ports_of(fd, other):
+		if port.name == l.peer_port:
+			var box: AABB = BuildPick.part_box(fd, other, ground)
+			var wy: float = (
+				ground.call(box.get_center().x, box.get_center().z) + float(port.pos.z) / 100.0
+			)
+			_dot(Vector3(port.pos.x, wy, port.pos.y), COLOR_LINK)
+
+
+func _rect(r: Rect2i, lvl: int, color: Color, ground: Callable) -> void:
+	var x0: float = float(r.position.x) * DefsFactory3.CELL_M
+	var z0: float = float(r.position.y) * DefsFactory3.CELL_M
+	var w: float = float(r.size.x) * DefsFactory3.CELL_M
+	var d: float = float(r.size.y) * DefsFactory3.CELL_M
+	var y: float = ground.call(x0 + w * 0.5, z0 + d * 0.5) + float(fd.level_height_cm(lvl)) / 100.0
+	_box(AABB(Vector3(x0, y, z0), Vector3(w, 0.25, d)), color)
+
+
+func _post(cell: Vector3i, color: Color, ground: Callable, height: float) -> void:
+	var x: float = (float(cell.x) + 0.5) * DefsFactory3.CELL_M
+	var z: float = (float(cell.y) + 0.5) * DefsFactory3.CELL_M
+	var y: float = ground.call(x, z) + float(fd.level_height_cm(cell.z)) / 100.0
+	var mi: MeshInstance3D = _take(_posts, _used_posts, _unit_box)
+	_used_posts += 1
+	mi.material_override = _mat_for(color, 0.55)
+	mi.transform = Transform3D(
+		Basis.from_scale(Vector3(0.5, height, 0.5)), origin.to_local(x, y + height * 0.5, z)
+	)
+
+
+func _box(box: AABB, color: Color) -> void:
+	if _used_boxes >= MAX_BOXES:
+		return
+	var i: int = _used_boxes
+	_used_boxes += 1
+	var xf: Transform3D = Transform3D(
+		Basis.from_scale(box.size),
+		origin.to_local(box.get_center().x, box.get_center().y, box.get_center().z)
+	)
+	var f: MeshInstance3D = _take(_fills, i, _unit_box)
+	f.material_override = _mat_for(color, FILL_ALPHA)
+	f.transform = xf
+	var e: MeshInstance3D = _take(_edges, i, _line_box)
+	e.material_override = _line_mat_for(color)
+	e.transform = xf
+
+
+## Nur die Kanten (Teil im Fadenkreuz: Hervorhebung ohne Füllung).
+func _edge_only(box: AABB, color: Color) -> void:
+	if _used_boxes >= MAX_BOXES:
+		return
+	var i: int = _used_boxes
+	_used_boxes += 1
+	var xf: Transform3D = Transform3D(
+		Basis.from_scale(box.size * 1.04),
+		origin.to_local(box.get_center().x, box.get_center().y, box.get_center().z)
+	)
+	var f: MeshInstance3D = _take(_fills, i, _unit_box)
+	f.material_override = _mat_for(color, 0.0)
+	f.transform = xf
+	var e: MeshInstance3D = _take(_edges, i, _line_box)
+	e.material_override = _line_mat_for(color)
+	e.transform = xf
+
+
+func _cone_at(at: Vector3, heading: Vector3, color: Color) -> void:
+	var mi: MeshInstance3D = _take(_cones, _used_cones, _cone)
+	_used_cones += 1
+	mi.material_override = _mat_for(color, 0.95)
+	var dir: Vector3 = heading.normalized()
+	var q: Quaternion = (
+		Quaternion(Vector3.UP, dir)
+		if dir.dot(Vector3.UP) > -0.999
+		else Quaternion(Vector3.RIGHT, PI)
+	)
+	mi.transform = Transform3D(Basis(q), origin.to_local(at.x, at.y, at.z))
+
+
+func _dot(at: Vector3, color: Color) -> void:
+	var mi: MeshInstance3D = _take(_dots, _used_dots, _sphere)
+	_used_dots += 1
+	mi.material_override = _mat_for(color, 0.95)
+	mi.transform = Transform3D(Basis.IDENTITY, origin.to_local(at.x, at.y, at.z))
+
+
+func _finish() -> void:
+	boxes_shown = _used_boxes
+	for i: int in _fills.size():
+		_fills[i].visible = i < _used_boxes
+	for i: int in _edges.size():
+		_edges[i].visible = i < _used_boxes
+	for i: int in _cones.size():
+		_cones[i].visible = i < _used_cones
+	for i: int in _dots.size():
+		_dots[i].visible = i < _used_dots
+	for i: int in _posts.size():
+		_posts[i].visible = i < _used_posts
+
+
+## Instanz [param i] aus dem Pool (wird bei Bedarf angelegt).
+func _take(pool: Array[MeshInstance3D], i: int, mesh: Mesh) -> MeshInstance3D:
+	while pool.size() <= i:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.mesh = mesh
+		add_child(mi)
+		pool.append(mi)
+	return pool[i]
+
+
+func _mat_for(color: Color, alpha: float) -> StandardMaterial3D:
+	var key: int = int(color.to_rgba32()) ^ (roundi(alpha * 100.0) << 40)
+	if _mats.has(key):
+		return _mats[key]
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = (
+		BaseMaterial3D.TRANSPARENCY_ALPHA if alpha < 0.99 else BaseMaterial3D.TRANSPARENCY_DISABLED
+	)
+	m.albedo_color = Color(color, alpha)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_fog = true
+	m.render_priority = 8
+	_mats[key] = m
+	return m
+
+
+func _line_mat_for(color: Color) -> StandardMaterial3D:
+	var key: int = int(color.to_rgba32())
+	if _line_mats.has(key):
+		return _line_mats[key]
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	m.disable_fog = true
+	m.no_depth_test = true
+	m.render_priority = 9
+	_line_mats[key] = m
+	return m
+
+
+## 12 Kanten des Einheitsquaders (Mitte im Ursprung).
+static func _make_line_box() -> ArrayMesh:
+	var h: float = 0.5
+	var c: Array[Vector3] = []
+	for i: int in 8:
+		c.append(Vector3(h if i & 1 else -h, h if i & 2 else -h, h if i & 4 else -h))
+	var pairs: Array[Vector2i] = [
+		Vector2i(0, 1),
+		Vector2i(2, 3),
+		Vector2i(4, 5),
+		Vector2i(6, 7),
+		Vector2i(0, 2),
+		Vector2i(1, 3),
+		Vector2i(4, 6),
+		Vector2i(5, 7),
+		Vector2i(0, 4),
+		Vector2i(1, 5),
+		Vector2i(2, 6),
+		Vector2i(3, 7),
+	]
+	var verts: PackedVector3Array = []
+	for pr: Vector2i in pairs:
+		verts.append(c[pr.x])
+		verts.append(c[pr.y])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var m: ArrayMesh = ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+	return m

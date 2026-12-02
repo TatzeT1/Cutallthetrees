@@ -13,6 +13,8 @@ extends RefCounted
 ## - `inside:<gebäude>`, `door:<gebäude>`, `tower:stairs|top`  begehbare Gebäude und Wachturm
 ##   (Playtest-Runde 2, Paket W, [ScreenshotInterior]).
 ## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
+## - `bau:<art>`   Bau-Modus: Ghost, Band, Hotbar, Abriss, Werks-Karte, Tutorial (M5.9 Paket UI,
+##   [ScreenshotBuild]).
 ## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; die Aufnahme prüft den
 ## Hinweis neben dem Fadenkreuz):
 ## - `look_tree`       vor dem nächsten Baum, Fadenkreuz auf dem Stamm („Linksklick – Fällen“),
@@ -31,6 +33,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	match kind:
 		"werk":
 			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
+		"bau":
+			ScreenshotBuild.prepare_state(spec.get_slice(":", 1), st)
 		"carry", "look_trader", "handover", "look_vehicle":
 			if n > 3:
 				_own(st, "strap")
@@ -91,6 +95,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return _setup_wall(world, arg)
 		"werk":
 			return ScreenshotFactory.setup(arg, world)
+		"bau":
+			return ScreenshotBuild.setup(arg, world)
 		"inside", "door", "tower":
 			return ScreenshotInterior.setup(kind, arg, world)
 		"look_tree":
