@@ -2,34 +2,27 @@ class_name GameWorld
 extends Node3D
 ## Die 3D-Welt der Hauptszene (Plan 3.2 „Präsentation“): verbindet GameManager,
 ## [ForestRenderer], [PlayerRig] und den Umweltprüfer. Seit M5.5 Teil 1 eine **freie Welt**
-## (Konzept `docs/FREIE_WELT.md`): keine festen Standorte und keine Aufstiegsfahrt mehr; der
-## Spieler läuft frei, der Wald streamt um die Kamera, der Render-Ursprung gleitet mit.
+## (Konzept `docs/FREIE_WELT.md`): der Spieler läuft frei, der Wald streamt um die Kamera.
 ## Liest den Spielstand nur; jede Änderung läuft als Befehl über [method GameManager.submit]
-## (M5.6, `docs/MULTIPLAYER.md` R2): Schlag (`strike` mit Zelle des Baums), Bestechung,
-## Körpermeldung (`body`, Weltkoordinaten), Fahrzeug-Befehle über [FleetControl].
+## (M5.6, `docs/MULTIPLAYER.md` R2): Schlag, Bestechung, Körpermeldung, Fahrzeug-Befehle.
 ##
 ## - **Fällen nur in Reichweite** (Konzept 3.1): Ziel ist der erste stehende Baum auf dem
-##   Strahl durch die Bildmitte innerhalb der Werkzeug-Reichweite. Ohne Ziel kein Ertrag (nur
-##   der Schwung). Linksklick = ein Schlag, Halten = [constant HOLD_RATE] Schläge/s, schnelles
-##   Klicken bis [constant MAX_CLICK_RATE]/s. Was ein Schlag fällt, entscheidet der Core
-##   ([method GameSession.apply], [HandFelled]): genau der anvisierte Baum fällt, an der Front
-##   entsprechend weniger.
+##   Strahl durch die Bildmitte innerhalb der Werkzeug-Reichweite, sonst kein Ertrag. Linksklick
+##   = ein Schlag, Halten = [constant HOLD_RATE] Schläge/s, Klicken bis [constant MAX_CLICK_RATE]/s.
+##   Was ein Schlag fällt, entscheidet der Core ([method GameSession.apply], [HandFelled]).
 ## - Kettenzug-Finale: Linksklick übertaktet auch ohne Ziel (die Kettenrodung sind überall).
-## - Fortschritt → Rodung (Muster minus von Hand gefällte Bäume), Fall-Animation der an der
-##   Front gefallenen Bäume nahe der Kamera, Maschinen-Statisten, Stimmung, Umweltprüfer.
+## - Fortschritt → Rodung (Muster minus von Hand gefällte Bäume), Fall-Animation, Stimmung.
 ## - Fuhrpark (M5.5 Teil 3): [member fleet_view] zeigt abgestellte Fahrzeuge, Basislager und
-##   Feldbüro, [member fleet] steuert Ein-/Aussteigen (E), Anfordern, Dienstreise und die
-##   Fahrzeug-Werkzeuge.
+##   Feldbüro, [member fleet] steuert Ein-/Aussteigen, Anfordern, Dienstreise, Werkzeuge.
 ## - Handholz (M5.7 Teil 2): [member logs] zeigt liegende Stämme, Händlerstand und Träger,
-##   [member PlayerRig.carry_view] die Trage bzw. den Handkarren. Gebäude, Händlerstand und
-##   geparkte Fahrzeuge sind Wände ([WallBoxes]).
+##   [member PlayerRig.carry_view] Trage bzw. Handkarren. Gebäude, Händlerstand und geparkte
+##   Fahrzeuge sind Wände ([WallBoxes]).
 ## - Interaktion per Blick und Taste (Playtest-Runde 2, Paket A): [member interact] zeigt, was im
-##   Fadenkreuz liegt, als Tasten-Hinweis und führt E aus (aufheben, verkaufen mit sichtbarer
-##   Übergabe, umladen, einsteigen); dort liegt auch die Handholz-Automatik und die Taste G.
-## - Belegschaft (M5.5 Teil 4): [member crews] zeigt die arbeitenden Crews an der Front nahe
-##   dem Spieler; an der Front gefallene Bäume kippen über die Fall-Welle im Shader
-##   ([FallWave]), ihr Aufprall ist zu hören. Die Maschinen-Statisten ([member extras]) sind
-##   nur noch Luftbild-Kulisse ab [constant EXTRAS_MIN_HEIGHT].
+##   Fadenkreuz liegt, und führt E aus (aufheben, verkaufen, umladen, einsteigen); dort liegt
+##   auch die Handholz-Automatik und die Taste G.
+## - Belegschaft (M5.5 Teil 4): [member crews] zeigt die Crews an der Front nahe dem Spieler;
+##   gefallene Bäume kippen über die Fall-Welle im Shader ([FallWave]). Die Maschinen-Statisten
+##   ([member extras]) sind nur Luftbild-Kulisse ab [constant EXTRAS_MIN_HEIGHT].
 
 ## Ein Schlag hat etwas gefällt: Position, verdientes Geld, gefällte Bäume.
 signal click_feedback(world_pos: Vector3, money: float, trees: float)

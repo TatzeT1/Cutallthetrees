@@ -65,24 +65,3 @@ static func setup_view(world: GameWorld) -> void:
 		world.sky_view.flash_hold = FLASH_AT_S
 		var s: GameState = GameManager.session.state
 		s.sky.strike_az = posmod(roundi(-rad_to_deg(world.rig.yaw)), 360)
-
-
-## Spielt die Partie mit der echten Simulation zu Ende: kauft nichts mehr, klickt im Finale
-## auf eine hohe Wärmelast (wie das Profil „aktiv“) und trägt Erfolge ein.
-static func play_to_end(session: GameSession) -> void:
-	var st: GameState = session.state
-	var guard: int = 0
-	while not session.is_finished() and guard < 200_000:
-		guard += 1
-		if session.sim.is_finale_active(st):
-			var n: int = NanoFinale.clicks_to_reach(GameManager.defs, st.nano_heat, 0.98)
-			session.eco.click_many(st, n)
-			session.sim.overclock(st, n)
-		session.sim.tick(st, 0.5)
-		Achievements.collect_new(GameManager.defs, st)
-	print(
-		(
-			"SCREENSHOT: zu Ende gespielt nach %.0f s Spielzeit (%d Schritte, %d Erfolge)"
-			% [st.play_time_s, guard, st.landmark_times.size()]
-		)
-	)

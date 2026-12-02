@@ -9,9 +9,8 @@ extends Node
 ## Ergänzung M4 Teil C: Widerstände (Beginn mit Ticker-Meldung, Beilegen per Button, eine Art
 ## mit Ablaufzeit erledigt sich selbst) und am Schluss ein kompletter Durchlauf vom ersten
 ## Baum bis zum Spielende: Bot mit gieriger Kaufstrategie über die echte Spiellogik bis P10,
-## dann das Kettenzug-Finale live in der Hauptszene im Zeitraffer (Übertakten per Button und
-## Linksklick, eine Kettenriss), Endsequenz (Ausblenden, Stille) und Abschlussbericht,
-## „Ebene betrachten“ und „Neue Partie“.
+## dann das Kettenzug-Finale live im Zeitraffer (Übertakten per Button und Linksklick, ein
+## Kettenriss), Endsequenz und Abschlussbericht, „Ebene betrachten“ und „Neue Partie“.
 ## Ergänzung M5.6b ([SmokeMenu]): nach Telemetrie per Esc „Zum Hauptmenü“ (Szene frei, keine
 ## hängenden Signalverbindungen), Neues Spiel warnt vor dem Überschreiben von Platz 1, neues
 ## Spiel auf Platz 2, wieder ins Hauptmenü und Platz 1 laden (Fortschritt und Position).
