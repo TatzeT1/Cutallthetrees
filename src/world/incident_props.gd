@@ -1,7 +1,7 @@
 class_name IncidentProps
 extends RefCounted
-## Bausteine der Störungs-Darstellung (M6 Teil 2, [IncidentView]): umgestürzter Baum, Transparente
-## mit Absperrung (gesichtslos, wie die Blockade: Ton-Regel „keine Figuren“), Affen mit Kiste, Tiere
+## Bausteine der Störungs-Darstellung (M6 Teil 2, [IncidentView]): umgestürzter Baum, Protest
+## ([ProtestSet]: ruhige Zivilfiguren, Symbol-Schilder, Konzern-Zaun), Affen mit Kiste, Tiere
 ## auf der Zufahrt, Brand (Flammen, Rauch, Licht) und Funken. Alles prozedural aus [ToonMesh]
 ## (CC0, eigene Werke) bzw. den vorhandenen Tiermodellen und [FireFx]; ein Knoten je Störung,
 ## Ankerpunkt am Boden.
@@ -14,11 +14,8 @@ const MONKEY_FACE: Color = Color(0.9, 0.76, 0.6)
 const CRATE: Color = Color(0.7, 0.52, 0.3)
 const POLE: Color = Color(0.3, 0.32, 0.38)
 const MARKER_COLOR: Color = Color(1.0, 0.8, 0.2)
-## Flammen-Gruppen und Rauchsäulen je Brand: Obergrenzen (Budget).
-const FLAMES_MAX: int = 18
+## Rauchsäulen je Brand: Obergrenze (Budget); Flammen: [constant FireLayout.FRONT_MAX].
 const SMOKE_MAX: int = 3
-## Ein Brand bekommt je so viele Meter Radius eine Flammengruppe.
-const FLAME_PER_M: float = 0.75
 ## Höhe des Hinweis-Pfeils über dem Boden (m).
 const MARKER_H: float = 3.2
 
@@ -75,49 +72,9 @@ static func trunk(seed_v: int) -> Node3D:
 	return root
 
 
-## Transparente, Absperrgitter und Hütchen vor der Anlage (gesichtslos). Kinder `Cloth0..2` pendeln.
+## Protest vor der Anlage: Figuren mit Symbol-Schildern, Konzern-Zaun, PR-Pavillon ([ProtestSet]).
 static func banners(seed_v: int) -> Node3D:
-	var root: Node3D = Node3D.new()
-	root.name = "ProtestSet"
-	var m: ToonMesh = ToonMesh.new()
-	for k: int in 4:
-		var x: float = (float(k) - 1.5) * 2.2
-		for s: int in 5:
-			var col: Color = Color(0.95, 0.28, 0.22) if s % 2 == 0 else Color(0.97, 0.95, 0.9)
-			m.box(Vector3(x - 0.8 + float(s) * 0.4, 0.8, 0.0), Vector3(0.4, 0.28, 0.1), col)
-		m.box(Vector3(x - 0.95, 0.42, 0.0), Vector3(0.09, 0.84, 0.45), POLE)
-		m.box(Vector3(x + 0.95, 0.42, 0.0), Vector3(0.09, 0.84, 0.45), POLE)
-	for k: int in 5:
-		var cx: float = (float(k) - 2.0) * 1.9 + (_hash(seed_v, k) - 0.5) * 0.5
-		var cz: float = 1.6 + _hash(seed_v, 8 + k) * 0.9
-		m.prism(
-			[
-				Vector3(cx - 0.17, 0.0, cz - 0.17),
-				Vector3(cx + 0.17, 0.0, cz - 0.17),
-				Vector3(cx + 0.17, 0.0, cz + 0.17),
-				Vector3(cx - 0.17, 0.0, cz + 0.17)
-			],
-			Vector3(0.0, 0.62, 0.0),
-			0.3,
-			Color(1.0, 0.5, 0.15)
-		)
-	root.add_child(_mesh(m))
-	var colors: Array[Color] = [
-		Color(0.95, 0.85, 0.3), Color(0.35, 0.65, 0.4), Color(0.9, 0.9, 0.86)
-	]
-	for k: int in 3:
-		var pole: Node3D = Node3D.new()
-		pole.name = "Cloth%d" % k
-		pole.position = Vector3((float(k) - 1.0) * 3.2, 0.0, 2.4 + float(k % 2) * 0.8)
-		var bm: ToonMesh = ToonMesh.new()
-		bm.tube(Vector3(0.0, 0.0, 0.0), Vector3(0.0, 3.1, 0.0), 0.04, 0.04, 6, POLE)
-		bm.box(Vector3(0.0, 2.55, 0.0), Vector3(1.9, 0.95, 0.04), colors[k])
-		bm.box(Vector3(0.0, 2.55, 0.03), Vector3(1.9, 0.12, 0.02), colors[k].darkened(0.4))
-		bm.box(Vector3(0.0, 2.25, 0.03), Vector3(1.4, 0.1, 0.02), colors[k].darkened(0.3))
-		pole.add_child(_mesh(bm))
-		pole.rotation.y = (float(k) - 1.0) * 0.18
-		root.add_child(pole)
-	return root
+	return ProtestSet.build(seed_v)
 
 
 ## Ein Affe: Körper, Kopf mit hellem Gesicht, Ohren, Arme, Beine, Schwanz; [param crate] trägt
@@ -161,9 +118,9 @@ static func monkeys(seed_v: int) -> Node3D:
 		var mk: Node3D = monkey(seed_v * 7 + k, k != 1)
 		mk.name = "Monkey%d" % k
 		var ang: float = TAU * float(k) / 3.0 + _hash(seed_v, k) * 0.8
-		mk.position = Vector3(cos(ang), 0.0, sin(ang)) * (0.9 + _hash(seed_v, 5 + k) * 0.5)
+		mk.position = Vector3(cos(ang), 0.0, sin(ang)) * (1.3 + _hash(seed_v, 5 + k) * 0.6)
 		mk.rotation.y = -ang + PI * 0.5
-		mk.scale = Vector3.ONE * (0.85 + _hash(seed_v, 9 + k) * 0.35)
+		mk.scale = Vector3.ONE * (1.2 + _hash(seed_v, 9 + k) * 0.3)
 		root.add_child(mk)
 	return root
 
@@ -188,9 +145,10 @@ static func animals(seed_v: int) -> Node3D:
 	return root
 
 
-## Brand: [param flames] Flammengruppen im Kreis (Radius [param r_m]), Rauchsäulen, Licht. Die
-## Kinder heißen `Flame*`, `Smoke*`, `Glow`.
-static func fire(seed_v: int, r_m: float) -> Node3D:
+## Brand: Flammen-Mesh (Front und Inneres), verkohlte Fläche mit Stümpfen, Rauch, Licht. Die
+## Kinder heißen `Flames`, `Char`, `Stumps`, `Smoke*`, `Haze`, `Glow`. [param ground] gibt für
+## lokales (x, z) die Höhe über dem Anker.
+static func fire(seed_v: int, r_m: float, ground: Callable) -> Node3D:
 	var root: Node3D = Node3D.new()
 	root.name = "Wildfire"
 	var glow: OmniLight3D = OmniLight3D.new()
@@ -198,48 +156,44 @@ static func fire(seed_v: int, r_m: float) -> Node3D:
 	glow.light_color = Color(1.0, 0.55, 0.2)
 	glow.shadow_enabled = false
 	root.add_child(glow)
-	var smoke: ArrayMesh = FireFx.smoke_mesh()
+	var smoke: ArrayMesh = FireFx.smoke_only_mesh(14, false)
 	for k: int in SMOKE_MAX:
-		var s: MeshInstance3D = MeshInstance3D.new()
-		s.name = "Smoke%d" % k
-		s.mesh = smoke
-		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		s.rotation.y = float(k) * 2.1
-		root.add_child(s)
-	resize_fire(root, seed_v, r_m)
+		root.add_child(_fx_node("Smoke%d" % k, smoke, float(k) * 2.1))
+	root.add_child(_fx_node("Haze", FireFx.smoke_only_mesh(16, true), 0.7))
+	root.add_child(_fx_node("Flames", null, 0.0))
+	root.add_child(_fx_node("Char", null, 0.0))
+	var st: MeshInstance3D = MeshInstance3D.new()
+	st.name = "Stumps"
+	st.material_override = ToonMesh.material()
+	root.add_child(st)
+	resize_fire(root, seed_v, r_m, ground)
 	return root
 
 
-## Passt Zahl, Lage und Größe der Flammen sowie Rauch und Licht an den Radius an.
-static func resize_fire(root: Node3D, seed_v: int, r_m: float) -> void:
-	var want: int = clampi(ceili(r_m * FLAME_PER_M), 2, FLAMES_MAX)
-	var flame_mesh: ArrayMesh = FireFx.flame_mesh()
-	var have: Array[Node] = []
-	for c: Node in root.get_children():
-		if c.name.begins_with("Flame"):
-			have.append(c)
-	for k: int in range(have.size(), want):
-		var f: MeshInstance3D = MeshInstance3D.new()
-		f.name = "Flame%d" % k
-		f.mesh = flame_mesh
-		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(f)
-		have.append(f)
-	for k: int in have.size():
-		var f: Node3D = have[k] as Node3D
-		f.visible = k < want
-		var ang: float = _hash(seed_v, k) * TAU
-		var rr: float = sqrt(_hash(seed_v, 100 + k)) * r_m * 0.9
-		f.position = Vector3(cos(ang) * rr, 0.0, sin(ang) * rr)
-		f.scale = Vector3.ONE * (1.0 + _hash(seed_v, 200 + k) * 1.4 + minf(r_m * 0.06, 1.2))
-		f.rotation.y = _hash(seed_v, 300 + k) * TAU
+static func _fx_node(node_name: String, mesh: ArrayMesh, yaw: float) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.rotation.y = yaw
+	return mi
+
+
+## Baut Flammen, Brandfläche und Stümpfe für den Radius neu und setzt Rauch und Licht.
+static func resize_fire(root: Node3D, seed_v: int, r_m: float, ground: Callable) -> void:
+	(root.get_node("Flames") as MeshInstance3D).mesh = FireLayout.flames(seed_v, r_m, ground)
+	(root.get_node("Char") as MeshInstance3D).mesh = FireFx.char_mesh(r_m, ground)
+	(root.get_node("Stumps") as MeshInstance3D).mesh = FireLayout.stumps(seed_v, r_m, ground)
 	var scale_s: float = clampf(0.35 + r_m * 0.07, 0.4, 1.4)
 	for k: int in SMOKE_MAX:
 		var s: Node3D = root.get_node_or_null("Smoke%d" % k) as Node3D
 		if s != null:
 			var ang: float = float(k) * 2.1 + 0.5
-			s.position = Vector3(cos(ang), 0.0, sin(ang)) * r_m * 0.35
+			s.position = Vector3(cos(ang), 0.0, sin(ang)) * r_m * 0.6
 			s.scale = Vector3.ONE * scale_s * (1.0 - 0.18 * float(k))
+	var haze: Node3D = root.get_node_or_null("Haze") as Node3D
+	if haze != null:
+		haze.scale = Vector3.ONE * clampf(0.3 + r_m * 0.09, 0.4, 1.6)
 	var glow: OmniLight3D = root.get_node_or_null("Glow") as OmniLight3D
 	if glow != null:
 		glow.position = Vector3(0.0, 2.5, 0.0)
@@ -294,6 +248,12 @@ static func sparks() -> Node3D:
 	bm.albedo_color = Color(1.0, 0.25, 0.12)
 	beacon.material_override = bm
 	beacon.position = Vector3(0.0, 4.4, 0.0)
+	var mast: ToonMesh = ToonMesh.new()
+	mast.tube(Vector3(0.0, 3.2, 0.0), Vector3(0.0, 4.2, 0.0), 0.05, 0.05, 6, POLE)
+	mast.box(Vector3(0.0, 4.2, 0.0), Vector3(0.3, 0.08, 0.3), POLE)
+	var mast_node: MeshInstance3D = _mesh(mast)
+	mast_node.name = "Mast"
+	root.add_child(mast_node)
 	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(beacon)
 	return root

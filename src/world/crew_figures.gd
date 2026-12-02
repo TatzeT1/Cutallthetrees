@@ -36,6 +36,14 @@ const SHIRTS: PackedColorArray = [Color(0.96, 0.93, 0.84), Color(0.85, 0.9, 0.97
 const SKINS: PackedColorArray = [
 	Color(0.96, 0.78, 0.62), Color(0.8, 0.58, 0.42), Color(0.56, 0.38, 0.26), Color(0.98, 0.84, 0.7)
 ]
+## Zivilkleidung (Protestierende, Statisten ohne Werkzeug): Oberteile, Hosen, Haar.
+const CIVIL_TOPS: PackedColorArray = [
+	Color(0.78, 0.34, 0.28), Color(0.28, 0.46, 0.7), Color(0.88, 0.78, 0.38), Color(0.34, 0.6, 0.42)
+]
+const CIVIL_PANTS: PackedColorArray = [Color(0.25, 0.3, 0.42), Color(0.4, 0.36, 0.3)]
+const CIVIL_HAIR: PackedColorArray = [
+	Color(0.2, 0.14, 0.1), Color(0.35, 0.24, 0.15), Color(0.1, 0.09, 0.09), Color(0.62, 0.5, 0.3)
+]
 const BOARD_COLOR: Color = Color(0.93, 0.9, 0.8)
 const CLIP_COLOR: Color = Color(0.6, 0.62, 0.68)
 ## Lage der Werkzeuge am Knochen „Fist.R“/„Fist.L“ (Modellmaße, vor der Figur-Skalierung):
@@ -88,7 +96,9 @@ static var _vc_mat: ShaderMaterial = null
 ## Eine Figur für [param kind] mit Variante [param variant] (Farben, Größe, Geschlecht).
 ## Werkzeug: Axt (Tagelöhner), Kettensäge (Säger), Stamm (Träger). [param suit]: Anzugträger
 ## (der Umweltprüfer) mit Klemmbrett statt Arbeitskleidung.
-static func human(kind: CrewPlan.Kind, variant: int, suit: bool = false) -> Node3D:
+static func human(
+	kind: CrewPlan.Kind, variant: int, suit: bool = false, civil: bool = false
+) -> Node3D:
 	var female: bool = variant % 3 == 1
 	var path: String = (
 		(SUIT_FEMALE if female else SUIT_MALE)
@@ -101,7 +111,7 @@ static func human(kind: CrewPlan.Kind, variant: int, suit: bool = false) -> Node
 	var top: float = _top(root)
 	var h: float = BODY_HEIGHT * (1.0 + BODY_VARIANCE * (float((variant * 7) % 5) / 2.0 - 1.0))
 	root.scale = Vector3.ONE * (h / maxf(top, 1e-3))
-	_recolor(root, kind, variant, suit)
+	_recolor(root, kind, variant, suit, civil)
 	var skel: Skeleton3D = root.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel != null:
 		match kind:
@@ -117,6 +127,20 @@ static func human(kind: CrewPlan.Kind, variant: int, suit: bool = false) -> Node
 	if suit and skel != null:
 		_attach(skel, "Fist.L", _board(), _grip(BOARD_ROT, BOARD_POS), root.scale.x)
 	_manual(root)
+	return root
+
+
+## Zivilfigur ohne Werkzeug; [param held] (Schild an Stab, Meter-Maße, Ursprung auf Handhöhe,
+## Blick +Z) steht neben der Figur, die Pose bleibt Idle (der Stab hängt nicht am Knochen: so
+## bleibt das Schild ruhig und über der Schulter lesbar).
+static func civilian(variant: int, held: Node3D = null) -> Node3D:
+	var root: Node3D = human(CrewPlan.Kind.SPOTTER, variant, false, true)
+	if root == null or held == null:
+		return root
+	var s: float = maxf(root.scale.x, 1e-3)
+	held.position = Vector3(0.3, 0.95, 0.15) / s
+	held.scale = Vector3.ONE / s
+	root.add_child(held)
 	return root
 
 
@@ -238,7 +262,9 @@ static func _manual(root: Node3D) -> void:
 ## verschmolzen (Farbe als Vertex-Farbe, Knochen und Gewichte bleiben), damit eine Figur nur
 ## einen Draw-Call kostet statt sechs bis sieben (Draw-Call-Budget an der Front); je
 ## Modell und Farbvariante einmal gebaut und geteilt.
-static func _recolor(root: Node3D, kind: CrewPlan.Kind, variant: int, suit: bool) -> void:
+static func _recolor(
+	root: Node3D, kind: CrewPlan.Kind, variant: int, suit: bool, civil: bool = false
+) -> void:
 	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
 		var cols: PackedColorArray = PackedColorArray()
@@ -250,19 +276,38 @@ static func _recolor(root: Node3D, kind: CrewPlan.Kind, variant: int, suit: bool
 				"Skin":
 					col = SKINS[(variant * 3 + 1) % SKINS.size()]
 				"Vest", "Pants":
-					if not suit:
+					if civil:
+						col = _civil_color(mat_name, variant)
+					elif not suit:
 						col = OVERALLS[variant % OVERALLS.size()]
 						if mat_name == "Pants":
 							col = col.darkened(0.18)
 				"Hat":
-					col = HELMETS[(variant + int(kind)) % HELMETS.size()]
+					col = (
+						_civil_color(mat_name, variant)
+						if civil
+						else HELMETS[(variant + int(kind)) % HELMETS.size()]
+					)
 				"Shirt":
-					col = SHIRTS[variant % SHIRTS.size()] if not suit else col
+					if civil:
+						col = _civil_color(mat_name, variant)
+					elif not suit:
+						col = SHIRTS[variant % SHIRTS.size()]
 			cols.append(col)
 		var key: String = "%d:%s" % [mi.mesh.get_instance_id(), cols]
 		if not _merged.has(key):
 			_merged[key] = merge_surfaces(mi.mesh, cols)
 		mi.mesh = _merged[key]
+
+
+## Zivilfarbe je Fläche: Weste/Hemd = Oberteil, Hose, Hut = Haar.
+static func _civil_color(mat_name: String, variant: int) -> Color:
+	match mat_name:
+		"Pants":
+			return CIVIL_PANTS[variant % CIVIL_PANTS.size()]
+		"Hat":
+			return CIVIL_HAIR[(variant * 3 + 1) % CIVIL_HAIR.size()]
+	return CIVIL_TOPS[variant % CIVIL_TOPS.size()]
 
 
 ## Verschmilzt alle Flächen von [param mesh] zu einer mit den Vertex-Farben [param cols] (je

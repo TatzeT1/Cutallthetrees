@@ -14,6 +14,9 @@ const WERK_ARTS: PackedStringArray = ["protest", "baum", "affen", "strom"]
 ## Brand: Mitte, Radius (m) und Hand-Polter in der Nähe (Welt-x, Welt-z).
 const FIRE_AT: Vector2 = Vector2(-26.0, 46.0)
 const FIRE_R_M: float = 8.5
+## Kamera: 22 m versetzt (Welt-z +) zur Brandmitte, 5 m hoch (Blick auf die Front, Wald am Horizont;
+## nicht mehr auf dem Betriebsgelände, dessen helle Fläche den Vordergrund füllte).
+const FIRE_CAM: Vector4 = Vector4(-6.0, 22.0, 5.0, 2.5)
 const PILES: Array[Vector3] = [
 	Vector3(-14.0, 38.0, 16.0), Vector3(-36.0, 52.0, 12.0), Vector3(-24.0, 30.0, 9.0)
 ]
@@ -113,7 +116,7 @@ static func _belt_tree(world: GameWorld, fw: FactoryWorld, fd: DefsFactory3.Fact
 	var at: Vector2 = IncidentTarget.feed_point(fd, fd.part(saw.type), saw)
 	_inject("tree_fall", saw.id, at, 0, IncidentTarget.yaw_q(fd, saw, true))
 	var fr: Vector2 = _front(fd, saw)
-	ScreenshotFactory._view(world, at - fr * 2.5 + fr.orthogonal() * 7.0, at, 2.1, 0.5)
+	ScreenshotFactory._view(world, at - fr * 4.5 + fr.orthogonal() * 9.0, at, 3.0, 0.7)
 	return true
 
 
@@ -124,7 +127,7 @@ static func _monkeys(world: GameWorld, fw: FactoryWorld, fd: DefsFactory3.Factor
 	var fr: Vector2 = _front(fd, store)
 	var at: Vector2 = _center(fd, store) + fr * 3.4
 	_inject("monkeys", store.id, at, 0, IncidentTarget.yaw_q(fd, store, false))
-	ScreenshotFactory._view(world, at + fr * 3.2 + fr.orthogonal() * 3.6, at, 1.9, 0.7)
+	ScreenshotFactory._view(world, at + fr * 3.6 + fr.orthogonal() * 4.0, at, 1.9, 0.7)
 	return true
 
 
@@ -152,6 +155,7 @@ static func _outage(world: GameWorld, fw: FactoryWorld, fd: DefsFactory3.Factory
 
 static func _fire(world: GameWorld) -> bool:
 	_inject("fire", -1, FIRE_AT, roundi(FIRE_R_M * 100.0))
-	var from: Vector2 = FIRE_AT + Vector2(14.0, -24.0)
-	ScreenshotFactory._view(world, from, FIRE_AT, 2.2, 3.0)
+	ScreenshotFactory._view(
+		world, FIRE_AT + Vector2(FIRE_CAM.x, FIRE_CAM.y), FIRE_AT, FIRE_CAM.z, FIRE_CAM.w
+	)
 	return true
