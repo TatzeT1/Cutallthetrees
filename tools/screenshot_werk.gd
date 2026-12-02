@@ -32,8 +32,10 @@ const SHOWCASE: Dictionary = {
 	"f3press": "board_press",
 }
 ## Verschiebung der Demo-Karte in Feldern (Betriebsgelände östlich des Basislagers; Welt-z = −y).
+## Die Mitte der Säge-Demo liegt bei Welt-z ≈ 110, also im Werksgelände (z 46 … 190), wo
+## [SiteKeepout] Stümpfe und Gras ausspart (vorher bei z ≈ 36, halb davor).
 const OX: int = 50
-const OZ: int = -30
+const OZ: int = -67
 const WARM_TICKS: int = 600
 
 
