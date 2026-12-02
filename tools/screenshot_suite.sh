@@ -201,7 +201,7 @@ SUITE_POSES=(
   "flugfeld_ansicht|--felled=2e6 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-95,260,40,40,-22"
   "schlucht_nebenfluss_80m|--felled=3e5 --bought=p1:3 --pose=-230,-440,80,0,-35"
   "schlucht_tepui_bach_80m|--felled=3e5 --bought=p1:3 --pose=556,100,55,0,-50"
-  "gelaende_nebenfluss_fall|--felled=3e5 --bought=p1:3 --pose=-170,-690,12,31,-5"
+  "gelaende_nebenfluss_fall|--felled=3e5 --bought=p1:3 --pose=-195,-640,45,25,-22"
   "gelaende_schlucht_heli|--felled=3e5 --bought=p1:3 --pose=-230,-500,100,0,-25"
   "gelaende_huegelketten|--felled=1e6 --bought=p1:3 --pose=-150,250,160,120,-12"
   "gelaende_riesenbaum|--felled=6000 --bought=p1:3 --pose=-557,-760,70,0,-6"

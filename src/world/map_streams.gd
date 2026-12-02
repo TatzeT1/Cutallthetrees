@@ -163,6 +163,9 @@ static func resample(map: TerrainMap, pts: PackedVector2Array) -> Dictionary:
 	var level: PackedFloat32Array = PackedFloat32Array()
 	for i: int in bed.size():
 		level.append(bed[i] + DEPTH)
+	# Das Bett ist beim Laden abgesenkt ([method TerrainMap.carve_streams]): nie flussauf.
+	for i: int in range(1, level.size()):
+		level[i] = minf(level[i], level[i - 1])
 	for _p: int in SMOOTH_PASSES:
 		var sm2: PackedFloat32Array = level.duplicate()
 		for i: int in level.size():
@@ -175,6 +178,8 @@ static func resample(map: TerrainMap, pts: PackedVector2Array) -> Dictionary:
 				cnt += 1
 			sm2[i] = maxf(sum / float(cnt), bed[i] + MIN_DEPTH)
 		level = sm2
+		for i: int in range(1, level.size()):
+			level[i] = minf(level[i], level[i - 1])
 	# Ufer: erste Stelle quer, an der das Gelände über den Spiegel steigt (je Seite), das Band
 	# reicht bis dahin plus Überstand; der Shader verwirft den Rest über Land.
 	var half: PackedFloat32Array = PackedFloat32Array()

@@ -25,6 +25,9 @@ const EDGE_EXTRA: float = 1.15
 ## Gischt-Schürze am Fuß: Länge über das Becken (m, je Fallbreite), Zeilen.
 const APRON_LEN: float = 1.4
 const APRON_ROWS: int = 4
+## Seitliche Begrenzung: Wand ab so viel (m) über dem Netz; kleinste halbe Breite (m).
+const WALL_MARGIN: float = 1.5
+const MIN_HALF: float = 1.5
 ## Sichtweite (m).
 const RANGE: float = 2600.0
 
@@ -130,6 +133,21 @@ static func wall_run(t: Terrain, lip: Vector2, dir: Vector2, y: float, limit: fl
 	return s
 
 
+## Halbe Breite (m) höchstens bis dahin, wo seitlich der Mitte [param c] das Gelände über die Höhe
+## [param y] ansteigt (Schluchtwand): das Netz ragt sonst als Splitter durch die Wände. Mindestens
+## [constant MIN_HALF], höchstens [param wide].
+static func lateral_limit(t: Terrain, c: Vector2, side: Vector2, y: float, wide: float) -> float:
+	var best: float = wide
+	for sgn: float in [-1.0, 1.0]:
+		var o: float = 0.0
+		while o < best:
+			if t.height(c.x + side.x * sgn * o, c.y + side.y * sgn * o) > y + WALL_MARGIN:
+				best = o
+				break
+			o += 0.5
+	return maxf(best - 0.4, MIN_HALF)
+
+
 ## Netz aller Fälle (Weltkoordinaten).
 static func build_mesh(t: Terrain, falls: Array[Waterfalls.Fall]) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
@@ -158,6 +176,7 @@ static func _fall(st: SurfaceTool, t: Terrain, f: Waterfalls.Fall) -> void:
 			var off: float = LAYER_OFFSETS[li] + push * tt * tt * (0.6 + 0.4 * float(li))
 			var c: Vector2 = lip + dir * (run + off)
 			var hw: float = f.half_width * lerpf(1.0, SPREAD, tt) * EDGE_EXTRA
+			hw = minf(hw, lateral_limit(t, c, side, y, hw))
 			var row: PackedVector3Array = PackedVector3Array()
 			for k: int in COLS + 1:
 				var u: float = float(k) / float(COLS)
@@ -174,6 +193,7 @@ static func _fall(st: SurfaceTool, t: Terrain, f: Waterfalls.Fall) -> void:
 			lip + dir * (base_run + LAYER_OFFSETS[1] + push + d * APRON_LEN * f.half_width)
 		)
 		var hw2: float = f.half_width * SPREAD * EDGE_EXTRA * (1.0 + d * 0.9)
+		hw2 = minf(hw2, lateral_limit(t, c2, side, f.foot.y + 1.0, hw2))
 		var row2: PackedVector3Array = PackedVector3Array()
 		for k: int in COLS + 1:
 			var u2: float = float(k) / float(COLS)

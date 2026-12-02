@@ -44,6 +44,10 @@ func test_stream_level_hugs_the_bed_and_the_band_follows_the_banks() -> void:
 		var lvl: PackedFloat32Array = line["level"] as PackedFloat32Array
 		var half: PackedFloat32Array = line["half"] as PackedFloat32Array
 		assert_gt(pos.size(), 50, "abgetastet")
+		for i: int in range(1, lvl.size()):
+			assert_lte(
+				lvl[i], lvl[i - 1] + 0.01, "Wasser fließt nie bergauf (%s %d)" % [s["name"], i]
+			)
 		for i: int in lvl.size():
 			var bed: float = map.height_at(pos[i].x, pos[i].y)
 			assert_lt(

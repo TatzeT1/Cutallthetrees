@@ -44,6 +44,13 @@ const SHORE_TEXEL: float = 16.0
 const ROAD_SCAN_FROM: float = 60.0
 const ROAD_SCAN_TO: float = 4000.0
 const ROAD_SCAN_STEP: float = 8.0
+## Absenken der Bachbetten ([method carve_streams]): Schritt, Bettsuche quer, halbe Breite der
+## Sohle,
+## Reichweite der Böschung (alles in m).
+const CARVE_STEP: float = 2.0
+const CARVE_BED: float = 4.0
+const CARVE_FLOOR: float = 3.0
+const CARVE_BANK: float = 12.0
 const STREAM_PROBE: Array[Vector2] = [
 	Vector2.ZERO, Vector2(4.0, 0.0), Vector2(-4.0, 0.0), Vector2(0.0, 4.0), Vector2(0.0, -4.0)
 ]
@@ -122,6 +129,7 @@ static func load_dir(dir: String) -> TerrainMap:
 	map.biome = b_img.get_data()
 	map.water_level = _num(man.get("water_level", -2.5))
 	map.read_manifest(man)
+	map.carve_streams()
 	map.build_shore()
 	return map
 
@@ -327,6 +335,61 @@ func forest_biome(wx: float, wz: float) -> bool:
 ## true auf Wegen, Gassen und Plätzen (masks.png, B): dort steht zu Spielbeginn kein Baum.
 func on_path(wx: float, wz: float) -> bool:
 	return not masks.is_empty() and mask_at(MASK_PATH, wx, wz) > 127
+
+
+## Senkt das Bett der Bäche ([member streams]) so ab, dass es flussab nie steigt (Datenmangel der
+## Karte: im Oberlauf des Nebenflusses steigt das Bett stellenweise flussab). Der Spiegel liegt
+## sonst über Buckeln im Bett, und das Wasser flösse bergauf. Je Punkt der Mittellinie gilt das
+## laufende Minimum des tiefsten Bettpunkts quer ±[constant CARVE_BED] m; das Gelände wird bis
+## [constant CARVE_BANK] m Abstand mit Böschung 1:1 unter dieses Profil gesenkt (nie angehoben).
+## Deterministisch (nur + − · und Wurzel in 64 bit), läuft einmal beim Laden.
+func carve_streams() -> void:
+	for s: Dictionary in streams:
+		var pts: PackedVector2Array = s["pts"] as PackedVector2Array
+		var total: float = 0.0
+		for i: int in pts.size() - 1:
+			total += pts[i].distance_to(pts[i + 1])
+		var cnt: int = maxi(ceili(total / CARVE_STEP), 1)
+		var pos: PackedVector2Array = PackedVector2Array()
+		var seg: int = 0
+		var seg_start: float = 0.0
+		for k: int in cnt + 1:
+			var d: float = total * float(k) / float(cnt)
+			while seg < pts.size() - 2 and seg_start + pts[seg].distance_to(pts[seg + 1]) < d:
+				seg_start += pts[seg].distance_to(pts[seg + 1])
+				seg += 1
+			var seg_len: float = maxf(pts[seg].distance_to(pts[seg + 1]), 1e-6)
+			pos.append(pts[seg].lerp(pts[seg + 1], clampf((d - seg_start) / seg_len, 0.0, 1.0)))
+		var profile: PackedFloat64Array = PackedFloat64Array()
+		var run_min: float = INF
+		for i: int in pos.size():
+			var a: Vector2 = pos[maxi(i - 1, 0)]
+			var b: Vector2 = pos[mini(i + 1, pos.size() - 1)]
+			var side: Vector2 = (b - a).normalized().orthogonal()
+			var low: float = INF
+			var o: float = -CARVE_BED
+			while o <= CARVE_BED + 0.01:
+				var q: Vector2 = pos[i] + side * o
+				low = minf(low, height_at(q.x, q.y))
+				o += 1.0
+			run_min = minf(run_min, low)
+			profile.append(run_min)
+		for i: int in pos.size():
+			var a2: Vector2 = pos[maxi(i - 1, 0)]
+			var b2: Vector2 = pos[mini(i + 1, pos.size() - 1)]
+			var side2: Vector2 = (b2 - a2).normalized().orthogonal()
+			var o2: float = -CARVE_BANK
+			while o2 <= CARVE_BANK + 0.01:
+				var q2: Vector2 = pos[i] + side2 * o2
+				var target: float = profile[i] + maxf(absf(o2) - CARVE_FLOOR, 0.0)
+				var ix: int = roundi((q2.x + half) / texel)
+				var iz: int = roundi((q2.y + half) / texel)
+				if ix >= 0 and ix < n and iz >= 0 and iz < n and heights[iz * n + ix] > target:
+					heights[iz * n + ix] = target
+					h_min = minf(h_min, target)
+				o2 += 1.0
+	for s2: Dictionary in streams:
+		s2["carved"] = true
 
 
 ## true an Bächen und Nebenflüssen (water.png, G: Fließgewässer, auch fünf Punkte ±4 m): dort
