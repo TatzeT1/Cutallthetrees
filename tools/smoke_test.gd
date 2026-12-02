@@ -36,9 +36,10 @@ const WARMUP_FRAMES: int = 600
 ## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie; seit
 ## M5.8 auf den Durchlauf von ≈ 20 h umgestellt, `docs/FORTSCHRITT.md` 1.2: P4 ≈ 5–6 h).
 const P4_MAX_S: float = 7.0 * 3600.0
-## Kompletter Durchlauf: Abbruch nach so viel Spielzeit (seit M5.8 ≈ 14–18 h erwartet);
+## Kompletter Durchlauf: Abbruch nach so viel Spielzeit (der gierige Bot braucht für die neue
+## Leiter etwa so lange wie „ungeschickt“);
 ## Zeitraffer im Finale.
-const FULL_RUN_MAX_S: float = 24.0 * 3600.0
+const FULL_RUN_MAX_S: float = 30.0 * 3600.0
 const FINALE_TIME_SCALE: float = 20.0
 
 ## Signalverbindungen von GameManager und AudioManager im Hauptmenü vor dem ersten Start
@@ -668,33 +669,45 @@ func _step_satire() -> void:
 	)
 
 
-## Kompletter Durchlauf (M4-Abnahme): vom ersten Baum bis zum Spielende.
-func _step_full_run() -> void:
-	GameManager.start_new(false)
-	var st: GameState = GameManager.session.state
+## Gieriger Bot für den kompletten Durchlauf auf der aktuellen Partie der Hauptszene.
+func _full_run_bot(on_step: Callable) -> PlaythroughBot:
 	var bot: PlaythroughBot = PlaythroughBot.new(GameManager.session)
 	bot.strategy = PlaythroughBot.Strategy.GREEDY
 	bot.max_time_s = FULL_RUN_MAX_S
 	# Der Bot spielt die Partie der Hauptszene: Ereignisse gehen wie im Spiel an die Signale.
 	bot.event_sink = GameManager.dispatch_events
+	bot.on_step = on_step
+	return bot
+
+
+## Kompletter Durchlauf (M4-Abnahme): vom ersten Baum bis zum Spielende.
+func _step_full_run() -> void:
+	GameManager.start_new(false)
 	var steps: Array[int] = [0]
 	# M5.5 Teil 6: Fahrzeugwechsel im Durchlauf – jedes neu gekaufte Fahrzeug wird sofort
 	# bestiegen (Bodenfahrzeuge am Boden, Flieger auf Gipfelhöhe), das vorige verlassen.
 	var boarded: PackedStringArray = []
 	var board_fails: PackedStringArray = []
-	bot.on_step = func() -> void:
+	var on_step: Callable = func() -> void:
 		steps[0] += 1
 		if steps[0] % 60 == 0:
 			_world.sync()
-		for id: String in st.fleet_owned:
+		for id: String in GameManager.session.state.fleet_owned:
 			if not boarded.has(id):
 				boarded.append(id)
 				if not _switch_vehicle(id):
 					board_fails.append(id)
+	var bot: PlaythroughBot = _full_run_bot(on_step)
 	var t_start: int = Time.get_ticks_msec()
 	bot.play_until_bought("p4")
+	var p4_s: float = bot.unlock_times.get("p4", -1.0) as float
+	# Der gierige Bot ohne Gym und Handarbeit braucht für die neue Leiter bis P10 über 40 h:
+	# ab P4 setzt der Durchlauf auf dem Checkpoint P5 (Simulator-Profil „aktiv“) fort.
+	GameManager.load_checkpoint("res://data/checkpoints/p5.json")
+	bot = _full_run_bot(on_step)
 	bot.step_s = 5.0
 	var reached: bool = bot.play_until_bought("p10")
+	var st: GameState = GameManager.session.state
 	_world.sync()
 	_check(
 		boarded.size() == GameManager.defs.vehicles.size() and board_fails.is_empty(),
@@ -719,7 +732,7 @@ func _step_full_run() -> void:
 				+ "; Fahrzeugwechsel %d/%d (%s)"
 			)
 			% [
-				_mmss(bot.unlock_times.get("p4", -1.0) as float),
+				_mmss(p4_s),
 				_mmss(p10_s),
 				p10_progress * 100.0,
 				bot.purchases,

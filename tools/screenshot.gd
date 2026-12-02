@@ -533,18 +533,20 @@ func _setup_satire(inst: Node) -> void:
 			dialog.show_report(QuarterlyReport.build(GameManager.defs, st))
 
 
-## Spielt die Partie mit der echten Simulation zu Ende: kauft nichts mehr, klickt im Finale
-## auf eine hohe Wärmelast (wie das Profil „aktiv“) und trägt Erfolge ein.
+## Spielt die Partie mit der echten Simulation zu Ende: der gierige Bot kauft weiter (die
+## Plantage braucht ihre Upgrades), klickt im Finale auf eine hohe Zugspannung (wie das Profil
+## „aktiv“) und trägt Erfolge ein.
 func _play_to_end(session: GameSession) -> void:
 	var st: GameState = session.state
+	var bot: PlaythroughBot = PlaythroughBot.new(session)
+	bot.strategy = PlaythroughBot.Strategy.GREEDY
+	bot.step_s = 5.0
+	bot.finale_target_heat = 0.98
+	bot.max_time_s = INF
 	var guard: int = 0
 	while not session.is_finished() and guard < 200_000:
 		guard += 1
-		if session.sim.is_finale_active(st):
-			var n: int = ChainPull.clicks_to_reach(GameManager.defs, st.pull_tension, 0.98)
-			session.eco.click_many(st, n)
-			session.sim.overclock(st, n)
-		session.sim.tick(st, 0.5)
+		bot.step()
 		Achievements.collect_new(GameManager.defs, st)
 	print(
 		(

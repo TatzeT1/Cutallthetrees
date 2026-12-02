@@ -533,7 +533,7 @@ END_ROW_BRIBES,Gespräche mit Umweltprüfern,Talks with inspectors
 END_ROW_RESISTANCE,Widerstände beigelegt,Resistance settled
 END_RESISTANCE_VALUE,%s von %s,%s of %s
 END_ROW_FINALE,Kettenzug,Chain haul
-END_FINALE_VALUE,%s · Notabschaltungen: %s,%s · shutdowns: %s
+END_FINALE_VALUE,%s · Kettenrisse: %s,%s · snapped chains: %s
 END_ACHIEVEMENTS,Erfolge: %s von %s,Achievements: %s of %s
 END_FOOTER,Dieser Bericht wurde intern geprüft und ohne Anmerkungen freigegeben.,This report was reviewed internally and approved without comment.
 END_VIEW,Ebene betrachten,Look at the plain

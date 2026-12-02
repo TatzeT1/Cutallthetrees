@@ -371,6 +371,21 @@ Grundlage `docs/FORTSCHRITT.md` 7.5/7.6, Branch `kreislauf`. Standardlauf des Si
 
 **Rechenzeit.** Nach dem Urwald-Ende übertaktet das Profil nicht mehr (`BalanceForestry.finale_live`: kein 0,5-s-Schritt im Plantagen-Endspurt); ohne diese Regel lag „normal“ bei 105 s statt 36 s (Stand vor der Änderung: 28 s). Die Aggregat-Plantage pflanzt auf dem ältesten freien Chunk (`Plantation._free_chunks`) neu, damit sich Bodenermüdung auswirkt, ohne alle Lose abzusuchen. `verify.sh` braucht auf dem lokalen PC mit allen Schritten parallel länger als 900 s (auch vor dieser Änderung: Smoke-Test ≈ 11 min allein); dort `STEP_TIMEOUT=2400 scripts/verify.sh`.
 
+## 2g. Neue Produzenten-Leiter (User-Entscheidung „Sci-Fi raus“, 2026-12-02)
+
+P1 Termiten, P2 Specht, P3 Eichhörnchen, P4 Biber, P5 Tagelöhner, P6 Kettensägen-Trupp, P7 Bulldozer, P8 Harvester, P9 „Kontrollierte“ Brandrodung, P10 Kettenrodung. Die Stufen-IDs und Kosten-/Raten-Slots p1–p9 bleiben (pN bleibt pN, Besitz unverändert), nur Inhalt und Texte wandern; Spielstände laden über `MigrationLadder`.
+
+| Parameter | Wert | Wirkung / Begründung |
+|---|---|---|
+| P9 (Brandrodung) | `price_factor` 0,35 (vorher auf P5), `base_rate` 75.000 | Der Preisabschlag wanderte mit der Brandrodung; 117.000 (gleiche Einkommensrate wie vorher) ließ den Urwald bei P10 zu weit gefallen sein (aktiv 11,7 %). |
+| P10 (Kettenrodung) | 84,5 Bio. $, `base_rate` 5,6 Mio., `price_factor` 0,15, `live_only` | Keine Replikation mehr; der Kettenzug (Zugspannung, Bänder ×1…×2) multipliziert die Rate. Eine Einheit: ≈ 5,6 Mio. Bäume/s. Höhere Rate: G1 (Eigenleistung bei P10 ≥ 5 %) fällt, niedrigere Kosten: F5 (Werksausgaben) kippt. |
+| `p10_m1…m3` | 8e13 / 2e14 / 4e14 | Billigere Verdopplungen holen den Urwald-Endspurt ohne höhere Startrate (G1). |
+| `p9_m3` / `p9_m4` | 4e14 / 9e14, `p9_permit` (Widerstand −50 %), `p9_charcoal` (Holzkohle) | Der Widerstands-Effekt von `p9_m4` ist ein eigenes Upgrade, `p9_m4` ist jetzt ×2. |
+| `gene_growth_1/2/3`, `cert_plantation_3/4` | 5e11 / 1,2e13 / 8e13, 2e12 / 2,5e13 | Frühere Wuchsstufen heben den Plantagenanteil P8–P9 (G17) von 24,5 % auf 29 % und kürzen den Plantagen-Endspurt. |
+| `CAPITAL_MAX` (Check) | 5e15 (vorher 1e15) | Der Plantagen-Endspurt häuft ohne den Replikationssprung länger Kapital an (normal 1,5e15, idle 3,4e15). |
+
+**Ergebnis** (Standardlauf, 97 Asserts, 0 verletzt, 17 Warnungen): normal **17:02** (P10 nach 15:44, Urwald erschöpft 16:17, P10 bis Ende 1:19), aktiv **13:11** (P10 9,4 %, P10 bis Ende 0:41), ungeschickt **38:43**, idle 49:40, nur Automatik 24:16, nur Charakter 22:46; G17 ok (P5–P6 7,1 %, P8–P9 29,0 %). Normal liegt mit 17 h im Korridor 15–28 h, aber noch unter dem Ziel ≈ 20 h.
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |

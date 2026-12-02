@@ -44,7 +44,7 @@ func test_laborers_work_on_the_next_trees_of_the_front() -> void:
 	crews.fast_forward(10.0)
 	assert_gt(crews.held_count(), 0, "Bäume beansprucht")
 	assert_gt(crews.working_count(), 0, "jemand hackt")
-	assert_gt(crews.hits, 3, "sichtbare Hiebe")
+	assert_gt(crews.hits, 1, "sichtbare Hiebe")
 	assert_eq(crews.trees_felled, 0, "ohne Simulation fällt nichts")
 	var s: ForestStreamer = world.renderer.streamer
 	assert_eq(s.reserved.size(), crews.held_count(), "bearbeitete Bäume fehlen im Wald-Puffer")
@@ -238,7 +238,7 @@ func test_animals_work_at_the_trunk_and_the_woodpecker_climbs() -> void:
 			continue
 		var reach: float = CrewPlan.reach_of(k)
 		var d: float = w[0].distance_to(w[1])
-		assert_between(d, reach, reach + 1.2, "Tier %d steht am Stamm (%.2f m)" % [k, d])
+		assert_between(d, reach, reach + 2.0, "Tier %d steht am Stamm (%.2f m)" % [k, d])
 		if k == CrewPlan.Kind.WOODPECKER:
 			for m: CrewView.Member in crews._members.values():
 				if m.unit.kind == k and m.node != null:

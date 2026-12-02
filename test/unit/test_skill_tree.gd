@@ -56,7 +56,7 @@ func test_paths_assignment() -> void:
 	assert_eq(tree.node("c1_subcontractor").parent_id, "p2", "Abzweig am Produzenten")
 	assert_eq(tree.node("c1_certified").parent_id, "p2", "beide Abzweige am selben Knoten")
 	assert_eq(tree.node("p5_rank").path, SkillTree.PATH_EFFICIENCY)
-	assert_eq(tree.node("p5_charcoal").parent_id, "p5_rank", "Sonderknoten als Abzweig")
+	assert_eq(tree.node("p9_charcoal").parent_id, "p9_rank", "Sonderknoten als Abzweig")
 	assert_false(tree.node("p6_lobby1").main)
 	assert_eq(tree.node("lumber").path, SkillTree.PATH_FACTORY, "Produktlinien im Pfad Fabrik")
 	assert_eq(tree.node("skill_chop").kind, SkillTree.KIND_RANK)
