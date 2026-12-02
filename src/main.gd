@@ -595,9 +595,7 @@ func _update_hints() -> void:
 		s.strikes = world.strikes
 		s.tree_opened = _intro_tree_opened
 		s.target_in_reach = world.target_active()
-	var show_hint: bool = (
-		world.input_enabled and not world.gym.using() and not in_build
-	)
+	var show_hint: bool = world.input_enabled and not world.gym.using() and not in_build
 	hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
 	var vm: VehicleMotion = world.rig.vehicle
 	if vm == null:

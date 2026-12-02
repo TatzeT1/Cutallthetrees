@@ -11,6 +11,8 @@ extends Node3D
 ## Reine Ansicht: nichts hiervon wirkt auf den Spielstand.
 
 const MODEL: String = "vehicles/delivery_van"
+## Maßstab des Wagens (5,55 m lang wirkte neben der Verladestation, 3,9 m breit, zu groß).
+const VAN_SCALE: float = 0.85
 ## Platzhalter: Wartezeit beim Beladen, Länge der Strecke und Tempo.
 const DEMO_LOAD_S: float = 6.0
 const DEMO_ROAD_M: float = 90.0
@@ -176,7 +178,9 @@ func _draw() -> void:
 		var h: Vector2 = ps[1]
 		# Modellfront ist −z.
 		var yaw: float = atan2(-h.x, -h.y)
-		FactoryMm.put(buf, n, Transform3D(Basis(Vector3.UP, yaw), at))
+		FactoryMm.put(
+			buf, n, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * VAN_SCALE), at)
+		)
 		n += 1
 	_drawn = n
 	FactoryMm.commit(_inst, buf, n)

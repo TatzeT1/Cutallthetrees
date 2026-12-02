@@ -13,7 +13,7 @@ extends Node
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 ## Felder im Betriebsgelände (immer Bauland).
 const CX: int = 60
-const CZ: int = -20
+const CZ: int = -38
 
 var _fails: int = 0
 var _main: Node = null

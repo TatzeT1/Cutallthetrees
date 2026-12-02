@@ -120,7 +120,7 @@ static func _view(world: GameWorld, spec: String) -> void:
 	if spec == "tutorial":
 		at = BuildTutorial.START_CELL
 	var cell: Vector2 = FactoryWorks.cell_world(at.x, at.y)
-	world.teleport(cell.x - back, cell.y + side, -PI / 2.0)
+	world.teleport(cell.x - back, cell.y - side, -PI / 2.0)
 	world.rig.set_height(eye)
 	world.rig.set_look(-PI / 2.0, pitch)
 	world.renderer.flush()
