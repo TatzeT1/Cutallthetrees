@@ -296,6 +296,20 @@ SUITE_STAGES=(
   "werk_kraftwerk_rauch|--felled=3e6 --bought=p1:3 --werk=plant"
   "werk_rampen_lkw|--felled=3e6 --bought=p1:3 --werk=docks"
   "werk_300m|--felled=1.2e10 --bought=p1:3 --werk=far"
+  # M5.9 Teil 2 (Fabrik F3 in der Welt, Demo-Werk aus tools/data/sim_modules.json): Sägestraße mit
+  # Brettern und Spänen auf den Bändern, gemischtes Band, Stau vor der vollen Säge, Lieferwagen
+  # an der Station, das Werk aus 150 m und 400 m (Nah/Fern je Bauteil).
+  "werk_saege_baender|--felled=1.2e10 --bought=p1:3 --werk=f3saw"
+  "werk_gemischtes_band|--felled=1.2e10 --bought=p1:3 --werk=f3mixed"
+  "werk_stau|--felled=1.2e10 --bought=p1:3 --werk=f3jam"
+  "werk_lkw_station|--felled=1.2e10 --bought=p1:3 --werk=f3truck"
+  "werk_150m|--felled=1.2e10 --bought=p1:3 --werk=f3150"
+  "werk_400m|--felled=1.2e10 --bought=p1:3 --werk=f3400"
+  # Neue Modelle (Lager, Verladestation, Hacker, Presse) und die Weltabbildung z = −y (Schrift lesbar).
+  "werk_neue_teile|--felled=1.2e10 --bought=p1:3 --werk=f3parts"
+  "werk_lagerhalle|--felled=1.2e10 --bought=p1:3 --werk=f3hall"
+  "werk_hacker|--felled=1.2e10 --bought=p1:3 --werk=f3chipper"
+  "werk_presse|--felled=1.2e10 --bought=p1:3 --werk=f3press"
   # M5.10 Teil B4 (Gym und Charakter-Pfad): Halle außen, Tür, innen, Schnitt von oben, jedes der
   # sechs Geräte in Benutzung (Kamera camera_use, Satz-Anzeige, XP-Leisten), ohne Abo, Pfad.
   "gym_aussen|--felled=0 --hand=gym:outside"
@@ -343,6 +357,20 @@ SUITE_STAGES=(
   "shop_fahrzeuge|--capital=100 --shop=vehicle:pickup --pose=0,0,1.7,0,-60"
   "shop_fahrzeuge_gesperrt|--capital=100 --shop=vehicle:helicopter --pose=0,0,1.7,0,-60"
   "shop_verbrauch|--capital=50 --shop=consumable:beer --pose=0,0,1.7,0,-60"
+  # M5.9 Paket UI (Bau-Modus in der Ego-Sicht, tools/screenshot_build.gd): Ghost gültig/ungültig/
+  # gesperrt, Band und Reihe im Zug, Hotbar, Abriss, Werks-Karte (Maschine und Band), Tutorial,
+  # Blaupause. Der Spieler steht westlich des Werks und blickt nach Osten.
+  "bau_ghost_gueltig|--felled=3e5 --hand=bau:ghost_ok"
+  "bau_ghost_ungueltig|--felled=3e5 --hand=bau:ghost_bad"
+  "bau_ghost_gesperrt|--felled=3e5 --hand=bau:ghost_locked"
+  "bau_band_ziehen|--felled=3e5 --hand=bau:belt"
+  "bau_reihe|--felled=3e5 --hand=bau:row"
+  "bau_hotbar|--felled=3e5 --hand=bau:hotbar"
+  "bau_abriss|--felled=3e5 --hand=bau:demolish"
+  "bau_werkskarte|--felled=3e5 --hand=bau:card"
+  "bau_werkskarte_band|--felled=3e5 --hand=bau:card_belt"
+  "bau_tutorial|--felled=3e5 --hand=bau:tutorial"
+  "bau_blaupause|--felled=3e5 --hand=bau:blueprint"
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).

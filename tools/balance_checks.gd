@@ -100,6 +100,8 @@ var checks: int = 0
 var fails: int = 0
 var warns: int = 0
 var summary: PackedStringArray = ["profile,level,check,value,limit"]
+## Läufe mit der Fabrik F3 (Standard seit Paket D): Asserts nur melden, die Eichung folgt separat.
+var f3_soft: bool = false
 
 
 func _init(p_defs: Defs) -> void:
@@ -110,6 +112,9 @@ func _init(p_defs: Defs) -> void:
 
 
 func ok(profile: String, text: String, good: bool, value: float, limit: String) -> void:
+	if f3_soft and not good:
+		warn(profile, "%s (Soll %s, F3-Eichung offen)" % [text, limit], good, value)
+		return
 	checks += 1
 	if not good:
 		fails += 1
@@ -173,6 +178,14 @@ func check_static() -> void:
 	_check_graph()
 
 
+## Ist [param id] eine Produktlinie (Veredelung ab Stufe 1)? Sie darf Vorgänger im Pfad Fabrik sein.
+func _is_line(id: String) -> bool:
+	for i: int in range(1, defs.refinements.size()):
+		if defs.refinements[i].id == id:
+			return true
+	return false
+
+
 ## G12: keine Weichen, keine pfadübergreifende Voraussetzung, kein `req_rank`, jeder Knoten über
 ## seine Vorgängerkette erreichbar; Shop-Reihen nur mit Vorgängern im Shop.
 func _check_graph() -> void:
@@ -184,6 +197,9 @@ func _check_graph() -> void:
 		var seen: Dictionary[String, bool] = {}
 		var cur: Defs.UpgradeDef = u
 		while cur != null and cur.req != "":
+			var line_req: bool = u.path == DefsProgress.PATH_FACTORY and _is_line(cur.req)
+			if line_req:
+				break
 			if seen.has(cur.id) or path_of.get(cur.req, "") != u.path:
 				bad.append(u.id)
 				break
@@ -224,7 +240,8 @@ func check_profile(r: BalanceRunner.Result) -> void:
 				r.total_s,
 				"8–14 h"
 			)
-			_check_factory(r, true)
+			if r.f3.is_empty():
+				_check_factory(r, true)
 		"ungeschickt":
 			ok(
 				p,

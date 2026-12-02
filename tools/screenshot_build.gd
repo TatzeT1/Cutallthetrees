@@ -1,0 +1,191 @@
+class_name ScreenshotBuild
+extends RefCounted
+## Screenshot-Zustände für den Bau-Modus (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7), ausgelagert
+## aus `tools/screenshot.gd` (Dateigrenze). Argument `--hand=bau:<art>` (verteilt von
+## [ScreenshotHand]); die Zustände heißen in der Suite `bau_*`:
+## - `ghost_ok`      Sägewerk-Ghost unter der Annahme: türkis, Port-Pfeile, grüne Marke, Preis,
+## - `ghost_bad`     dasselbe Teil auf belegtem Feld: koralle, Grund als Satz mit Symbol,
+## - `ghost_locked`  gesperrtes Teil (Hacker) auf freiem Feld: Schloss, Hinweis auf den Knoten,
+## - `belt`          Band im Zug als L-Pfad von der Säge zum Heizwerk (Kegel zeigen die Richtung),
+## - `row`           Reihe aus fünf Sägewerken im Zug mit Abstand,
+## - `hotbar`        Hotbar mit gesperrten Teilen und Beschreibung (Gruppe Holz, Hacker gewählt),
+## - `demolish`      Abriss-Modus: Opfer rot, Banner, Erstattung am Schild,
+## - `card`          Werks-Karte des Sägewerks mit Ist/Soll, Rezept, Schicht und Status,
+## - `card_belt`     Werks-Karte eines Bands (Stufen) – klein und ohne Maschinen,
+## - `tutorial`      leeres Werk mit Tutorial-Karte und Marker für die Annahme,
+## - `blueprint`     Blaupause (Annahme + Säge) als Ghost an anderer Stelle.
+## Der Spieler steht westlich des Werks und blickt nach Osten; das Ziel des Ghosts setzt
+## [member BuildMode.forced_aim] (Fadenkreuz-Blick gibt es in der Aufnahme nicht).
+
+## Feld der Annahme (Betriebsgelände, immer Bauland).
+const CX: int = 60
+const CZ: int = -38
+## Blickhöhe und Nicken der Kamera; Abstand (m) westlich der Annahme.
+const EYE_M: float = 1.7
+const PITCH: float = -0.2
+const BACK_M: float = 10.0
+## Sekunden, die das Werk vor der Aufnahme läuft (Werks-Karte mit Raten).
+const RUN_S: float = 150.0
+
+
+## Spielstand vor dem Start: Kapital, Bauholz, Abholer, Knoten.
+static func prepare_state(spec: String, st: GameState) -> void:
+	st.capital = 5.0e4
+	st.refinement_level = 1
+	st.bought["p1"] = 20
+	st.progress.piles.crews = {"carrier": 40}
+	if spec == "blueprint":
+		st.upgrades["blueprints"] = true
+	if spec == "card" or spec == "card_belt":
+		st.upgrades["trucks"] = true
+
+
+## Welt einrichten. false bei einem Fehler (Meldung per push_error).
+static func setup(spec: String, world: GameWorld) -> bool:
+	var build: BuildMode = world.get_node_or_null("BuildMode") as BuildMode
+	var ui: BuildUi = world.get_parent().find_child("BuildUi", true, false) as BuildUi
+	if build == null or ui == null:
+		push_error("SCREENSHOT: --hand=bau:%s: Bau-Modus fehlt in der Szene" % spec)
+		return false
+	_view(world, spec)
+	build.require_captured_mouse = false
+	if not build.set_active(true):
+		push_error("SCREENSHOT: --hand=bau:%s: Bau-Modus nicht möglich" % spec)
+		return false
+	var s: GameSession = GameManager.session
+	var tool: BuildTool = build.tool
+	match spec:
+		"ghost_ok":
+			_apply(s, GameCommand.f3_place("intake", CX, CZ))
+			_pick(tool, 1, "sawmill")
+			_aim(build, CX, CZ + 2)
+		"ghost_bad":
+			_apply(s, GameCommand.f3_place("intake", CX, CZ))
+			_pick(tool, 1, "intake")
+			_aim(build, CX, CZ)
+		"ghost_locked":
+			_pick(tool, 1, "chipper")
+			_aim(build, CX + 2, CZ + 2)
+		"belt":
+			_line(s)
+			_pick(tool, 0, "belt")
+			_aim(build, CX + 3, CZ + 6)
+			tool.press()
+			_aim(build, CX + 9, CZ + 9)
+		"row":
+			_pick(tool, 1, "sawmill")
+			_aim(build, CX + 2, CZ - 6)
+			tool.press()
+			tool.wheel(1, false, false)
+			_aim(build, CX + 2, CZ + 3)
+		"hotbar":
+			_line(s)
+			_pick(tool, 1, "chipper")
+			_aim(build, CX + 2, CZ + 6)
+		"demolish":
+			_line(s)
+			tool.toggle_demolish()
+			_aim(build, CX, CZ + 2)
+		"card", "card_belt":
+			if not _setup_card(s, build, ui, spec == "card_belt"):
+				return false
+		"tutorial":
+			_pick(tool, 1, "intake")
+			_aim(build, BuildTutorial.START_CELL.x, BuildTutorial.START_CELL.y)
+		"blueprint":
+			if not _setup_blueprint(s, build):
+				return false
+		_:
+			push_error("SCREENSHOT: unbekannter Bau-Zustand: %s" % spec)
+			return false
+	# Die Aufnahme läuft ohne Ticks (eingefroren): die Werksansicht gleicht sich sonst nie mit den
+	# eben gesetzten Teilen ab und zeigt nichts.
+	world.sync()
+	return true
+
+
+## Kamera: westlich der Annahme, Blick nach Osten; nahe Zustände stehen näher und höher.
+static func _view(world: GameWorld, spec: String) -> void:
+	var back: float = BACK_M
+	var eye: float = EYE_M
+	var pitch: float = PITCH
+	var side: float = 1.0
+	if spec == "belt":
+		back = 3.5
+		eye = 3.2
+		pitch = -0.5
+		side = 9.0
+	elif spec == "row":
+		back = 13.0
+		eye = 2.6
+		pitch = -0.27
+	var at: Vector2i = Vector2i(CX, CZ)
+	if spec == "tutorial":
+		at = BuildTutorial.START_CELL
+	var cell: Vector2 = FactoryWorks.cell_world(at.x, at.y)
+	world.teleport(cell.x - back, cell.y - side, -PI / 2.0)
+	world.rig.set_height(eye)
+	world.rig.set_look(-PI / 2.0, pitch)
+	world.renderer.flush()
+	# Die Maus steht außerhalb der Tafeln (sonst zeigt sie einen Tooltip der Werks-Karte).
+	world.get_viewport().warp_mouse(Vector2(6.0, 360.0))
+
+
+static func _apply(s: GameSession, cmd: Dictionary) -> CommandResult:
+	var res: CommandResult = s.apply(cmd)
+	if not res.ok:
+		push_error("SCREENSHOT: Bau-Befehl abgelehnt: %s" % res.reason)
+	return res
+
+
+static func _pick(tool: BuildTool, group: int, type: String) -> void:
+	tool.select_group(group)
+	tool.select_type(type)
+
+
+static func _aim(build: BuildMode, cx: int, cz: int) -> void:
+	build.forced_aim = Vector2i(cx, cz)
+	build.tool.set_aim(cx, cz)
+
+
+## Annahme, Sägewerk und Heizwerk wie in der Anleitung (Späne-Ausgang noch ohne Band).
+static func _line(s: GameSession) -> FactoryChain.Line:
+	var line: FactoryChain.Line = FactoryChain.saw_line(s, CX, CZ)
+	if line.error != "":
+		push_error("SCREENSHOT: Säge-Zeile: %s" % line.error)
+	return line
+
+
+static func _setup_card(s: GameSession, build: BuildMode, ui: BuildUi, belt: bool) -> bool:
+	var line: FactoryChain.Line = _line(s)
+	if line.error != "":
+		return false
+	FactoryChain.ignite(s, line.plant)
+	# Lager -> Verladestation -> Händler: ohne Abnehmer fließt im Gleichgewicht nichts.
+	var station: int = FactoryChain.place(s, "truck_station", CX - 2, CZ + 12)
+	FactoryChain.link(s, line.store, "out_main", station, "in")
+	_apply(s, GameCommand.station_route(station, "trader", 1))
+	var t: float = 0.0
+	while t < RUN_S:
+		s.advance(0.5)
+		t += 0.5
+	var id: int = line.saw
+	if belt:
+		for pid: int in s.state.works.map.ids():
+			if s.state.works.map.part(pid).type == "belt":
+				id = pid
+				break
+	build.forced_aim = Vector2i(CX, CZ + 2)
+	return ui.card.open(id)
+
+
+static func _setup_blueprint(s: GameSession, build: BuildMode) -> bool:
+	var line: FactoryChain.Line = _line(s)
+	if line.error != "":
+		return false
+	_apply(s, GameCommand.blueprint_save(CX, CZ, CX + 1, CZ + 3, 0, 0, "Säge klein"))
+	build.tool.group = BuildPalette.GROUP_BLUEPRINTS
+	build.tool.select_type("bp:0")
+	_aim(build, CX + 6, CZ + 4)
+	build.tool.rotate_part(1)
+	return true

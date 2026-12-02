@@ -1523,6 +1523,7 @@
 	"upgrades": [
 		"c1_certified",
 		"c1_subcontractor",
+		"chipper",
 		"dispatch_1",
 		"hire_gardener",
 		"log_pickup",
@@ -1534,7 +1535,8 @@
 		"skill_limit_1",
 		"skill_rhythm_1",
 		"skill_run_1",
-		"skill_trainer_1"
+		"skill_trainer_1",
+		"trucks"
 	],
 	"vehicles": [
 		[
@@ -1556,7 +1558,7 @@
 			"p-host"
 		]
 	],
-	"version": 7,
+	"version": 8,
 	"world": {
 		"expansions": 0,
 		"seed": 20261128

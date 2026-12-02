@@ -226,7 +226,7 @@ func time_to_next_event(state: GameState) -> float:
 	if state.nano_shutdown_s > 0.0:
 		t = minf(t, state.nano_shutdown_s)
 	t = minf(t, NanoFinale.time_to_band_drop(defs, state.nano_heat))
-	if defs.factory.enabled:
+	if Factory.enabled(defs):
 		# Schichtmeldung des Werks (M5.7): Auslastung neu, Preis danach konstant bis zur nächsten.
 		t = minf(t, state.factory.latch_left_s)
 	return maxf(t, 0.0)
@@ -468,7 +468,7 @@ func _advance_offline_haul(state: GameState, real_s: float, eff: float, felled_c
 
 ## true, wenn die Schichtmeldung offline etwas ändern kann (Werk mit Kapazität oder Auslastung).
 func _factory_tracks(state: GameState) -> bool:
-	if not defs.factory.enabled:
+	if not Factory.enabled(defs):
 		return false
 	for k: int in range(1, state.factory.cap.size()):
 		if state.factory.cap[k] > 0.0 or state.factory.u[k] > 0.0:
@@ -572,7 +572,7 @@ func _time_to_reach(f: Flow, limit: float, h: float) -> float:
 
 
 func _advance_events(state: GameState, h: float, mods: Economy.Modifiers = null) -> void:
-	if defs.factory.enabled:
+	if Factory.enabled(defs):
 		state.factory.latch_left_s -= h
 		if state.factory.latch_left_s <= 1e-9:
 			eco.factory_latch(state, mods)

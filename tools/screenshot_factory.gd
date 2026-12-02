@@ -21,11 +21,27 @@ const LEVELS: Dictionary[String, int] = {
 	"p2": 1, "p3": 2, "p4": 3, "p9": 8, "jam": 1, "spill": 1, "plant": 3, "far": 8, "docks": 3
 }
 
+## Datenwert `factory3.active` vor dem ersten Umschalten (−1: noch nicht gemerkt).
+static var _f3_data: int = -1
+
+
+## Stellt `factory3.active` nach einem Zustand der alten Musterwerke wieder her.
+static func restore() -> void:
+	if _f3_data >= 0 and GameManager.defs != null:
+		GameManager.defs.factory3.active = _f3_data == 1
+
 
 ## Spielstand vor dem Start: Veredelung setzen, Musterwerke kostenlos übergeben, ggf. ein Teil
 ## entfernen.
 static func prepare_state(spec: String, st: GameState) -> void:
 	var defs: Defs = GameManager.defs
+	# Die alten Musterwerke (F2) zeichnet nur der alte FactoryView, also mit ausgeschalteter F3;
+	# [method restore] stellt die Daten für die folgenden Zustände des Batches wieder her.
+	if _f3_data < 0:
+		_f3_data = 1 if defs.factory3.active else 0
+	defs.factory3.active = ScreenshotWerk.handles(spec) and _f3_data == 1
+	if ScreenshotWerk.handles(spec):
+		return
 	st.refinement_level = LEVELS.get(spec, 1)
 	Factory.grant(defs, st)
 	match spec:
@@ -45,6 +61,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 
 ## Kamera einrichten. false bei einem Fehler (Meldung per push_error).
 static func setup(spec: String, world: GameWorld) -> bool:
+	if ScreenshotWerk.handles(spec):
+		return ScreenshotWerk.setup(spec, world)
 	if not LEVELS.has(spec):
 		push_error("SCREENSHOT: unbekanntes --werk=%s" % spec)
 		return false

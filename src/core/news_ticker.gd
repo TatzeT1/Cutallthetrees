@@ -19,6 +19,8 @@ const MAX_QUEUE: int = 8
 const OFFICE_TICKER_KEY: String = "TICKER_FIELD_OFFICE_MOVED"
 ## Ticker-Meldung bei Erschöpfung (M5.8, `docs/FORTSCHRITT.md` 3.2).
 const EXHAUSTED_TICKER_KEY: String = "CHAR_EXHAUSTED"
+## Ticker-Meldung eines Werks-Alarms (Fabrik F3, `jam`, `no_power`, `spill`, `flare`).
+const FACTORY_TICKER: String = "TICKER_FACTORY_%s"
 
 var _defs: Defs
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -140,6 +142,10 @@ func push_for_event(e: Dictionary) -> void:
 		GameEvent.CHARACTER:
 			if GameEvent.text(e, "what") == "exhausted":
 				push(EXHAUSTED_TICKER_KEY)
+		GameEvent.FACTORY:
+			var kind: String = GameEvent.text(e, "what")
+			if SessionFactory.ALERTS.has(kind) or kind == SessionFactory.WRITEOFF:
+				push(FACTORY_TICKER % kind.to_upper())
 
 
 func _tool(id: String) -> Defs.ToolDef:

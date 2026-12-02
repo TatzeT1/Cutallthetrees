@@ -8,7 +8,7 @@ extends RefCounted
 ## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
 ## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 7
+const SAVE_VERSION: int = 8
 ## Startwert des Ereignis-Zufalls eines neuen Spiels (R5: nicht aus der Uhr; Zustand im
 ## Spielstand). Tools und Tests setzen eigene Seeds über [method reseed].
 const DEFAULT_RNG_SEED: int = 0x4B41484C
@@ -114,6 +114,11 @@ var field_office_angle: float = 0.0
 ## Auslastung je Stufe, Ausgaben), Gelände-Deltas (Teil 6, roh), Handholz (Teil 2, [HandLogs])
 ## und die Waldbörse-Wetten mit eigenem Zufall (Teil 7). Alles im Topf Konzern/Welt.
 var factory: FactoryLayout = FactoryLayout.new()
+## Fabrik F3 (M5.9 Paket D, `docs/HOLZWIRTSCHAFT.md` 9.7, 17.1): das Werk der Karte
+## (`maps.<karte>.factory`, [FactoryWorks]); null = noch nichts gebaut. [member maps_raw] hält den
+## geladenen Block, bis [method sanitize] mit den Spieldaten ihn aufbaut (und andere Karten).
+var works: FactoryWorks = null
+var maps_raw: Dictionary = {}
 var terrain_edits: Array = []
 var hand_logs: HandLogs = HandLogs.new()
 var bourse_rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -133,7 +138,7 @@ static func new_game(defs: Defs, host_id: String = PlayerState.DEFAULT_ID) -> Ga
 	s.host_player = host_id if PlayerState.is_valid_id(host_id) else PlayerState.DEFAULT_ID
 	s.players.clear()
 	s.ensure_host()
-	if defs.factory.enabled:
+	if Factory.enabled(defs):
 		s.factory.latch_left_s = defs.factory.latch_s
 	return s
 
@@ -337,7 +342,22 @@ func to_dict() -> Dictionary:
 		},
 	}
 	out.merge(progress.to_dict())
+	var maps: Dictionary = _maps_dict()
+	if not maps.is_empty():
+		out["maps"] = maps
 	return out
+
+
+## Block `maps` (Karten mit Werk, `docs/HOLZWIRTSCHAFT.md` 17.1); leer ohne Werk, dann fehlt er
+## im Spielstand und der Digest bleibt wie vor Paket D.
+func _maps_dict() -> Dictionary:
+	var m: Dictionary = maps_raw.duplicate(true)
+	if works != null:
+		if works.is_empty():
+			m.erase(FactoryWorks.MAP_KEY)
+		else:
+			m[FactoryWorks.MAP_KEY] = {"factory": works.to_block()}
+	return m
 
 
 func _factory_dict() -> Dictionary:
@@ -480,6 +500,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	s._read_players(d)
 	s._read_sim(d)
 	s.progress = ProgressState.from_dict(d)
+	var mp: Variant = d.get("maps", {})
+	if typeof(mp) == TYPE_DICTIONARY:
+		s.maps_raw = (mp as Dictionary).duplicate(true)
 	return s
 
 
@@ -626,6 +649,7 @@ func sanitize(defs: Defs) -> void:
 		p.logs = HandLogs.sanitize_codes(p.logs, classes)
 		p.truck_logs = HandLogs.sanitize_codes(p.truck_logs, classes)
 	Migration7.sanitize(defs, self)
+	MigrationFactory.sanitize(defs, self)
 
 
 static func _num(d: Dictionary, key: Variant) -> float:

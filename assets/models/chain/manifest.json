@@ -1,0 +1,202 @@
+{
+ "generated_by": "scripts/blender/neue_stufen.py",
+ "license": "CC0",
+ "coordinates": "Blender-Koordinaten (Z oben, Kettenrichtung +Y); in Godot: (x, z, -y).",
+ "palette": "build_palette (256x256, eingebettet)",
+ "chain": {
+  "steel_d_m": 0.125,
+  "link_length_m": 0.75,
+  "link_width_m": 0.45,
+  "pitch_m": 0.5,
+  "segment_m": 2.0,
+  "links_per_segment": 4,
+  "info": "Schiffs-Ankerkette (Stegkette, Masse nach 6d/3,6d, leicht ueberzeichnet) fuer die Kettenrodung P10 zwischen zwei Bulldozern."
+ },
+ "models": {
+  "anchor_chain_link": {
+   "file": "anchor_chain_link.glb",
+   "tris": 192,
+   "budget": 400,
+   "ok": true,
+   "size_xyz": [
+    0.45,
+    0.75,
+    0.108
+   ],
+   "min_xyz": [
+    -0.225,
+    -0.375,
+    -0.054
+   ],
+   "max_xyz": [
+    0.225,
+    0.375,
+    0.054
+   ],
+   "info": "Ein Stegkettenglied, flach (Ebene XY, Laenge entlang Y). Fuer MultiMesh entlang einer Kurve: Glied k im Abstand pitch_m, jedes zweite um 90 Grad um die Kettenrichtung gedreht.",
+   "empties": {},
+   "glb": {
+    "nodes": [
+     "anchor_chain_link"
+    ],
+    "materials": [
+     "kit_mat"
+    ]
+   },
+   "origin": "Kettenachse, Mitte des Glieds bzw. Segments"
+  },
+  "anchor_chain_link_far": {
+   "file": "anchor_chain_link_far.glb",
+   "tris": 64,
+   "budget": 80,
+   "ok": true,
+   "size_xyz": [
+    0.45,
+    0.69,
+    0.125
+   ],
+   "min_xyz": [
+    -0.225,
+    -0.345,
+    -0.062
+   ],
+   "max_xyz": [
+    0.225,
+    0.345,
+    0.062
+   ],
+   "info": "Fern-Glied (ohne Steg, 4-kantig), sonst wie anchor_chain_link.",
+   "empties": {},
+   "glb": {
+    "nodes": [
+     "anchor_chain_link_far"
+    ],
+    "materials": [
+     "kit_mat"
+    ]
+   },
+   "origin": "Kettenachse, Mitte des Glieds bzw. Segments"
+  },
+  "anchor_chain_segment": {
+   "file": "anchor_chain_segment.glb",
+   "tris": 768,
+   "budget": 1200,
+   "ok": true,
+   "size_xyz": [
+    0.45,
+    2.25,
+    0.45
+   ],
+   "min_xyz": [
+    -0.225,
+    -1.125,
+    -0.225
+   ],
+   "max_xyz": [
+    0.225,
+    1.125,
+    0.225
+   ],
+   "info": "Vier Glieder (flach, hochkant, flach, hochkant) = 2,0 m; kachelt nahtlos entlang Y (Periode segment_m).",
+   "empties": {},
+   "glb": {
+    "nodes": [
+     "anchor_chain_segment"
+    ],
+    "materials": [
+     "kit_mat"
+    ]
+   },
+   "origin": "Kettenachse, Mitte des Glieds bzw. Segments",
+   "segment_m": 2.0
+  },
+  "anchor_chain_segment_far": {
+   "file": "anchor_chain_segment_far.glb",
+   "tris": 256,
+   "budget": 300,
+   "ok": true,
+   "size_xyz": [
+    0.45,
+    2.19,
+    0.45
+   ],
+   "min_xyz": [
+    -0.225,
+    -1.095,
+    -0.225
+   ],
+   "max_xyz": [
+    0.225,
+    1.095,
+    0.225
+   ],
+   "info": "Fern-Variante des Segments.",
+   "empties": {},
+   "glb": {
+    "nodes": [
+     "anchor_chain_segment_far"
+    ],
+    "materials": [
+     "kit_mat"
+    ]
+   },
+   "origin": "Kettenachse, Mitte des Glieds bzw. Segments",
+   "segment_m": 2.0
+  },
+  "chain_shackle": {
+   "file": "chain_shackle.glb",
+   "tris": 612,
+   "budget": 1200,
+   "ok": true,
+   "size_xyz": [
+    0.56,
+    0.56,
+    0.34
+   ],
+   "min_xyz": [
+    -0.28,
+    -0.56,
+    -0.17
+   ],
+   "max_xyz": [
+    0.28,
+    0.0,
+    0.17
+   ],
+   "info": "Anbauplatte mit Laschen, Bolzen und gelbem Buegelschaekel fuers Bulldozer-Heck. Ursprung = Plattenmitte auf der Heckflaeche, +Y zeigt in den Bulldozer, Schaekel nach -Y.",
+   "empties": {
+    "chain_end": [
+     0.0,
+     -0.67,
+     0.0
+    ]
+   },
+   "glb": {
+    "nodes": [
+     "chain_end",
+     "chain_shackle"
+    ],
+    "materials": [
+     "kit_mat"
+    ]
+   },
+   "origin": "Befestigungspunkt (Plattenmitte auf der Heckflaeche)",
+   "mount": {
+    "bulldozer": [
+     0.0,
+     -2.5,
+     1.25
+    ],
+    "bulldozer_hero": [
+     0.0,
+     -2.5,
+     1.25
+    ],
+    "info": "Lage des Ursprungs im Bulldozer-Modell (Blender-Koordinaten; Godot: (0, 1.25, 2.5)), ueber dem Aufreisserzahn; Schaekel zeigt nach hinten (-Y)."
+   },
+   "empties_info": {
+    "chain_end": "Mitte des ersten (hochkant haengenden) Kettenglieds; die Kette laeuft von hier nach -Y"
+   }
+  }
+ }
+}

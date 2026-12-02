@@ -102,7 +102,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Taste B: Mobilen Verkaufsstand 2,6 m vor dem Spieler aufstellen (Befehl `place_stand`).
+## Taste K: Mobilen Verkaufsstand 2,6 m vor dem Spieler aufstellen (Befehl `place_stand`).
 ## false ohne Skill oder wenn die Stelle nicht geht (dann kommt eine Meldung).
 func place_stand_here() -> bool:
 	var s: GameSession = GameManager.session

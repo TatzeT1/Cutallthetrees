@@ -1,0 +1,159 @@
+class_name BuildTag
+extends PanelContainer
+## Schild am Ghost (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.3): neben dem Fadenkreuz steht,
+## was ein Klick bewirkt: Name und Preis („56 $ – Säge Nr. 7“), bei Bändern, Reihen und Flächen
+## die Zahl der Teile, beim Abriss die Erstattung, bei einer Ablehnung der Grund als Satz mit
+## Symbol und Zelle, dazu die Teile, mit denen das Teil verbinden würde. Die Farbe (grün oder
+## koralle) verstärkt nur, was Symbol und Text schon sagen.
+
+## Titelzeile, Preiszeile, Grund und Verbindungen (Tests).
+var title_text: String = ""
+var price_text: String = ""
+var reason_text: String = ""
+var links_text: String = ""
+var extra_text: String = ""
+
+var _glyph: BuildGlyph
+var _title: Label
+var _price: Label
+var _reason: HBoxContainer
+var _reason_glyph: BuildGlyph
+var _reason_label: Label
+var _links: Label
+var _extra: Label
+
+
+func _init() -> void:
+	name = "BuildTag"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style: StyleBoxFlat = ToonTheme.card(ToonTheme.COLOR_PAPER, 14)
+	style.content_margin_left = 12.0
+	style.content_margin_right = 14.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 9.0
+	add_theme_stylebox_override("panel", style)
+	custom_minimum_size = Vector2(280, 0)
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 3)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	var head: HBoxContainer = HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(head)
+	_glyph = BuildGlyph.new(BuildText.GLYPH_OK, ToonTheme.COLOR_GOOD, 24.0)
+	head.add_child(_glyph)
+	_title = ToonTheme.label(20, ToonTheme.COLOR_INK, false, 700)
+	head.add_child(_title)
+	_price = ToonTheme.label(18, ToonTheme.COLOR_INK, false, 600)
+	col.add_child(_price)
+	_reason = HBoxContainer.new()
+	_reason.add_theme_constant_override("separation", 8)
+	_reason.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_reason)
+	_reason_glyph = BuildGlyph.new(BuildText.GLYPH_BAD, ToonTheme.COLOR_BAD, 20.0)
+	_reason_glyph.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_reason.add_child(_reason_glyph)
+	_reason_label = ToonTheme.label(17, ToonTheme.COLOR_BAD, true, 700)
+	_reason_label.custom_minimum_size = Vector2(250, 0)
+	_reason.add_child(_reason_label)
+	_links = ToonTheme.label(16, ToonTheme.COLOR_GOOD, true, 600)
+	col.add_child(_links)
+	_extra = ToonTheme.label(15, ToonTheme.COLOR_MUTED, true, 600)
+	col.add_child(_extra)
+	visible = false
+
+
+## Zeigt die Vorschau [param pv] des Werkzeugs [param t]; verbirgt das Schild ohne Vorschau.
+func show_preview(pv: BuildPreview.Result, t: BuildTool) -> void:
+	if pv == null or pv.kind == BuildPreview.KIND_NONE or t.session == null:
+		visible = false
+		return
+	var fmt: NumberFormat = GameManager.number_format
+	var w: FactoryWorks = t.works()
+	title_text = _title_of(pv)
+	price_text = _price_of(pv, w, fmt)
+	reason_text = _reason_of(pv)
+	links_text = _links_of(pv)
+	extra_text = _extra_of(pv, t)
+	_title.text = title_text
+	_price.text = price_text
+	_price.visible = price_text != ""
+	_reason.visible = reason_text != ""
+	_reason_label.text = reason_text
+	_reason_glyph.glyph = BuildText.glyph_of(pv.reason)
+	_links.text = links_text
+	_links.visible = links_text != ""
+	_extra.text = extra_text
+	_extra.visible = extra_text != ""
+	var ok: bool = pv.ok
+	_glyph.glyph = BuildText.GLYPH_OK if ok else BuildText.glyph_of(pv.reason)
+	_glyph.color = ToonTheme.COLOR_GOOD if ok else ToonTheme.COLOR_BAD
+	visible = true
+	# Ohne neue Größe bliebe das Schild nach einer langen Meldung so hoch wie diese.
+	reset_size()
+
+
+func _part_name(type: String) -> String:
+	return tr(BuildText.part_key(type))
+
+
+func _title_of(pv: BuildPreview.Result) -> String:
+	var n: int = pv.parts.size()
+	var text: String = _part_name(pv.type)
+	match pv.kind:
+		BuildPreview.KIND_BELT:
+			text = tr("BUILD_TAG_BELT") % [n, _belt_mk(pv)]
+		BuildPreview.KIND_ROW, BuildPreview.KIND_AREA:
+			text = tr("BUILD_TAG_ROW") % [text, n]
+		BuildPreview.KIND_DEMOLISH:
+			text = tr("BUILD_TAG_DEMOLISH") % pv.victims.size()
+		BuildPreview.KIND_COPY:
+			text = tr("BUILD_TAG_COPY") % n
+		BuildPreview.KIND_PASTE:
+			text = tr("BUILD_TAG_PASTE") % [pv.label, n]
+	return text
+
+
+func _belt_mk(pv: BuildPreview.Result) -> int:
+	return pv.parts[0].mk if not pv.parts.is_empty() else 1
+
+
+func _price_of(pv: BuildPreview.Result, w: FactoryWorks, fmt: NumberFormat) -> String:
+	match pv.kind:
+		BuildPreview.KIND_DEMOLISH:
+			return tr("BUILD_TAG_REFUND") % fmt.money(pv.refund) if pv.ok else ""
+		BuildPreview.KIND_COPY:
+			return tr("BUILD_TAG_SLOT") % (pv.slot + 1) if pv.slot >= 0 else ""
+	var money: String = fmt.money(pv.price) if pv.price > 0.0 else tr("BUILD_FREE")
+	if pv.kind == BuildPreview.KIND_PLACE:
+		return tr("BUILD_TAG_PRICE") % [money, _part_name(pv.type), w.map.count_type(pv.type) + 1]
+	return money
+
+
+func _reason_of(pv: BuildPreview.Result) -> String:
+	if pv.ok or pv.reason == "":
+		return ""
+	var key: String = BuildText.reason_key(pv.reason)
+	return "%s (%d, %d)" % [tr(key), pv.cell.x, pv.cell.y]
+
+
+func _links_of(pv: BuildPreview.Result) -> String:
+	if pv.links.is_empty():
+		return ""
+	var names: PackedStringArray = []
+	for l: FactoryBuild.Link in pv.links:
+		var n: String = _part_name(l.type)
+		if not names.has(n):
+			names.append(n)
+	return tr("BUILD_TAG_LINKS") % ", ".join(names)
+
+
+func _extra_of(pv: BuildPreview.Result, t: BuildTool) -> String:
+	if pv.kind == BuildPreview.KIND_PLACE and pv.parts.size() == 1:
+		var p: FactoryMap.Part = pv.parts[0]
+		if p.recipe != "":
+			return tr("BUILD_TAG_RECIPE") % tr(BuildText.recipe_key(p.recipe))
+	if pv.kind == BuildPreview.KIND_BELT and t.dragging:
+		return tr("BUILD_TAG_BELT_HINT")
+	return ""

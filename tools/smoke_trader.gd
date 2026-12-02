@@ -9,7 +9,7 @@ extends RefCounted
 ## - verkauft Stämme am Holzankauf per Blick und E (Waage, Figur),
 ## - sieht den Skilltree erst, sobald P1 bezahlbar ist, und den Shop-Reiter erst mit der
 ##   Bestell-Hotline (Aufschlag),
-## - stellt den Mobilen Verkaufsstand mit der Taste B auf und kauft dort,
+## - stellt den Mobilen Verkaufsstand mit der Taste K auf und kauft dort,
 ## - prüft Aufheben im Vorbeigehen (nur mit Skill) und die Körper-Anzeige (Ausdauer, Kosten,
 ##   Erschöpfungs-Rand).
 
@@ -216,7 +216,7 @@ func _unlocks(s: GameSession, hud: Hud, view: SkillTreeView, overlay: ShopOverla
 	_c(not view.is_open and not overlay.visible, "Tab: wieder zu")
 
 
-## Mobiler Verkaufsstand: Taste B, Kauf am Stand ohne Aufschlag.
+## Mobiler Verkaufsstand: Taste K, Kauf am Stand ohne Aufschlag.
 func _mobile_stand(s: GameSession, trade: TradeSite) -> void:
 	var st: GameState = s.state
 	st.upgrades["mobile_stand"] = true
@@ -225,7 +225,7 @@ func _mobile_stand(s: GameSession, trade: TradeSite) -> void:
 	world.sync(true)
 	smoke.call("_press_action", "place_stand")
 	await _frames(3)
-	_c(st.progress.stand_cm.size() == 2, "Stand: Taste B stellt den Mobilen Verkaufsstand auf")
+	_c(st.progress.stand_cm.size() == 2, "Stand: Taste K stellt den Mobilen Verkaufsstand auf")
 	await _frames(2)
 	_c(trade.stand != null, "Stand: steht in der Welt")
 	var me: PlayerState = st.host()

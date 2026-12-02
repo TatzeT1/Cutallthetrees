@@ -1,0 +1,399 @@
+class_name BuildPreview
+extends RefCounted
+## Vorschau des Bau-Modus ohne Befehl (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.3 bis 7.6):
+## aus Zielfeld, Teil und Einstellungen die Teile des Ghosts, Preis, Verbindungen, erster Grund
+## samt Zelle und die Befehle, die ein Klick abschickt. Alles über [FactoryBuild]
+## ([method FactoryBuild.ghost], [method FactoryBuild.plan_belt_ex], [method FactoryBuild.row],
+## [method FactoryBuild.check_all]) mit dem Gelände aus [FactoryLand]; dieselbe Prüfung wie der
+## Host, damit Ghost und Ausführung nicht auseinanderlaufen. Reine Logik ohne Nodes.
+
+const KIND_NONE: String = "none"
+const KIND_PLACE: String = "place"
+const KIND_BELT: String = "belt"
+const KIND_ROW: String = "row"
+const KIND_AREA: String = "area"
+const KIND_DEMOLISH: String = "demolish"
+const KIND_COPY: String = "copy"
+const KIND_PASTE: String = "paste"
+## Größte Fläche eines Fundament-Zoops (Felder je Kante, 7.2: höchstens 16 × 16 Platten).
+const MAX_AREA: int = 16
+
+
+## Ergebnis einer Vorschau.
+class Result:
+	extends RefCounted
+	var kind: String = BuildPreview.KIND_NONE
+	var ok: bool = false
+	## "" oder erster Grund ([constant FactoryMap.OCCUPIED] …).
+	var reason: String = ""
+	## Erste unzulässige Zelle, sonst die Zielzelle.
+	var cell: Vector3i = Vector3i.ZERO
+	## Teile des Ghosts (Abriss: die Opfer als Kopien, Blaupause: alle Teile).
+	var parts: Array[FactoryMap.Part] = []
+	var links: Array[FactoryBuild.Link] = []
+	## Netto-Kosten (Kosten minus Erstattung für ersetzte Brücken) bzw. Erstattung beim Abriss.
+	var price: float = 0.0
+	var refund: float = 0.0
+	## Befehle, die ein Klick abschickt (Reihenfolge = Ausführung).
+	var commands: Array[Dictionary] = []
+	## Abriss: IDs der Opfer; Rechteck von Abriss und Blaupause (Felder, Größe ≥ 1).
+	var victims: PackedInt32Array = []
+	var rect: Rect2i = Rect2i()
+	var type: String = ""
+	var rot: int = 0
+	var corner: int = 0
+	## Blaupause: Platz und Name.
+	var slot: int = -1
+	var label: String = ""
+
+	func count() -> int:
+		return parts.size()
+
+
+# --- Einzelnes Teil --------------------------------------------------------------------------
+
+
+## Ghost von [param type] am Feld [param at] (kleinste Zelle des Teils nach dem Zentrieren am
+## Fadenkreuz-Feld [param aim]); [param auto] dreht es auf eine passende Gegenstelle ein.
+static func place(
+	s: GameSession,
+	w: FactoryWorks,
+	type: String,
+	aim: Vector3i,
+	rot: int,
+	recipe: String,
+	mk: int,
+	auto: bool
+) -> Result:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var def: DefsFactory3.PartDef = fd.part(type)
+	var r: Result = Result.new()
+	r.type = type
+	r.rot = rot
+	r.cell = aim
+	if def == null:
+		r.reason = FactoryMap.INVALID
+		return r
+	if def.is_belt():
+		return belt(s, w, aim, aim, mk, 0, rot, rot)
+	r.kind = KIND_PLACE
+	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	var part: FactoryMap.Part = FactoryMap.Part.make(
+		type, aim.x, aim.y, aim.z, rot, _recipe_of(s, def, recipe), 1
+	)
+	_center(def, part, aim)
+	if auto:
+		part.rot = FactoryBuild.auto_rotate(fd, w.map, part, land)
+		_center(def, part, aim)
+	r.rot = part.rot
+	r.cell = Vector3i(part.cx, part.cz, part.lvl)
+	r.parts.append(part)
+	var g: FactoryBuild.Ghost = FactoryBuild.ghost(fd, w.map, part, land)
+	r.links = g.connects
+	r.price = g.price
+	r.reason = g.reason
+	if r.reason == "":
+		var chk: FactoryBuild.Check = FactoryBuild.check_all(
+			fd, w.map, r.parts, land, PackedInt32Array(), s.state.capital
+		)
+		r.reason = chk.reason
+		r.price = chk.quote.net()
+	r.ok = r.reason == ""
+	if r.ok:
+		r.commands.append(
+			GameCommand.f3_place(type, part.cx, part.cz, part.rot, part.recipe, part.mk, part.lvl)
+		)
+	return r
+
+
+## Das Teil so verschieben, dass die Grundfläche am Zielfeld [param aim] zentriert ist
+## (Fundamente rasten auf gerade Koordinaten).
+static func _center(def: DefsFactory3.PartDef, part: FactoryMap.Part, aim: Vector3i) -> void:
+	var size: Vector2i = FactoryMap.rotated_size(def, part.rot)
+	part.cx = aim.x - floori(float(size.x - 1) / 2.0)
+	part.cz = aim.y - floori(float(size.y - 1) / 2.0)
+	if def.kind == DefsFactory3.KIND_FOUNDATION:
+		part.cx = floori(float(aim.x) / 2.0) * 2
+		part.cz = floori(float(aim.y) / 2.0) * 2
+
+
+static func _recipe_of(s: GameSession, def: DefsFactory3.PartDef, recipe: String) -> String:
+	if not def.is_machine() or recipe != "":
+		return recipe if def.is_machine() else ""
+	var first: String = FactoryUnlocks.first_recipe(s.defs, s.state, def.id)
+	if first != "":
+		return first
+	var any: Array[DefsFactory3.RecipeDef] = s.defs.factory3.recipes_for(def.id)
+	return any[0].id if not any.is_empty() else ""
+
+
+# --- Band ------------------------------------------------------------------------------------
+
+
+## Band von [param a] nach [param b] (Zellen mit Ebene). Rastet an freien Ports ein: Liegt [param
+## a] auf einem Teil mit freiem Ausgang, beginnt das Band davor in Ausgangsrichtung; liegt [param
+## b] auf einem Teil mit freiem Eingang, endet es davor Richtung Eingang. [param d0]/[param d1]
+## erzwingen die Richtung in die erste bzw. aus der letzten Zelle (−1 = automatisch). Geht der
+## L-Pfad
+## mit der Ecke [param corner] nicht, wird die andere versucht ([member Result.corner]).
+static func belt(
+	s: GameSession,
+	w: FactoryWorks,
+	a: Vector3i,
+	b: Vector3i,
+	mk: int,
+	corner: int = 0,
+	d0: int = -1,
+	d1: int = -1
+) -> Result:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var r: Result = Result.new()
+	r.kind = KIND_BELT
+	r.type = FactoryBuild.BELT
+	r.cell = b
+	var from: Vector3i = a
+	var to: Vector3i = b
+	var snap_a: Dictionary = BuildPick.port_snap(fd, w.map, Vector2i(a.x, a.y), a.z, true)
+	if snap_a["ok"]:
+		var ca: Vector2i = snap_a["cell"]
+		from = Vector3i(ca.x, ca.y, a.z)
+		d0 = snap_a["dir"]
+	var snap_b: Dictionary = BuildPick.port_snap(fd, w.map, Vector2i(b.x, b.y), b.z, false)
+	if snap_b["ok"]:
+		var cb: Vector2i = snap_b["cell"]
+		to = Vector3i(cb.x, cb.y, b.z)
+		d1 = snap_b["dir"]
+	var belt_mk: int = mk if mk > 0 else FactoryUnlocks.best_belt_mk(s.defs, s.state)
+	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	land.affordable = Callable()
+	var plan: FactoryBuild.BeltPlan = null
+	for k: int in 2:
+		var c: int = (corner + k) % 2
+		plan = FactoryBuild.plan_belt_ex(fd, w.map, from, to, belt_mk, c, land, d0, d1)
+		r.corner = c
+		if plan.ok or not (plan.reason in [FactoryBuild.NO_PATH, FactoryBuild.NO_RAMP_ROOM]):
+			break
+	r.parts = plan.parts
+	r.reason = plan.reason
+	if not plan.parts.is_empty():
+		r.cell = plan.check.cell if plan.check.index >= 0 else Vector3i(from.x, from.y, from.z)
+		r.price = plan.check.quote.net()
+		r.refund = plan.check.quote.refund
+		if r.reason == "" and r.price > s.state.capital:
+			r.reason = FactoryMap.TOO_EXPENSIVE
+	r.ok = r.reason == "" and not plan.parts.is_empty()
+	if r.ok:
+		r.commands.append(
+			GameCommand.f3_belt(from.x, from.y, to.x, to.y, r.corner, belt_mk, from.z, d0, d1, to.z)
+		)
+	return r
+
+
+# --- Reihe und Fläche ------------------------------------------------------------------------
+
+
+## Reihe gleicher Teile von [param a] nach [param b] (Zoop, ≤ 16), Abstand Größe + [param gap].
+static func row(
+	s: GameSession,
+	w: FactoryWorks,
+	type: String,
+	a: Vector3i,
+	b: Vector3i,
+	rot: int,
+	gap: int,
+	recipe: String
+) -> Result:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var def: DefsFactory3.PartDef = fd.part(type)
+	var r: Result = Result.new()
+	r.kind = KIND_ROW
+	r.type = type
+	r.rot = rot
+	r.cell = a
+	if def == null:
+		r.reason = FactoryMap.INVALID
+		return r
+	var rec: String = _recipe_of(s, def, recipe)
+	var first: FactoryMap.Part = FactoryMap.Part.make(type, a.x, a.y, a.z, rot, rec, 1)
+	_center(def, first, a)
+	var origin: Vector3i = Vector3i(first.cx, first.cz, a.z)
+	var shifted_b: Vector3i = Vector3i(b.x - (a.x - first.cx), b.y - (a.y - first.cz), b.z)
+	r.parts = FactoryBuild.row(fd, w.map, type, origin, shifted_b, rot, gap, rec)
+	_check_parts(s, w, r)
+	if r.ok:
+		var h: Vector2i = FactoryBuild.row_dir(origin, shifted_b)
+		r.commands.append(
+			FactoryBuildCmds.row(
+				type, origin, rot, r.parts.size(), FactoryBuild.rot_of(h), gap, rec
+			)
+		)
+	return r
+
+
+## Fundament-Fläche (Zoop) von [param a] nach [param b]: Platten an geraden Koordinaten, höchstens
+## [constant MAX_AREA] × [constant MAX_AREA]. Ein Befehl je Plattenreihe.
+static func area(s: GameSession, w: FactoryWorks, type: String, a: Vector3i, b: Vector3i) -> Result:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var r: Result = Result.new()
+	r.kind = KIND_AREA
+	r.type = type
+	r.cell = a
+	if fd.part(type) == null:
+		r.reason = FactoryMap.INVALID
+		return r
+	var x0: int = floori(float(mini(a.x, b.x)) / 2.0) * 2
+	var x1: int = floori(float(maxi(a.x, b.x)) / 2.0) * 2
+	var z0: int = floori(float(mini(a.y, b.y)) / 2.0) * 2
+	var z1: int = floori(float(maxi(a.y, b.y)) / 2.0) * 2
+	var nx: int = mini(floori(float(x1 - x0) / 2.0) + 1, MAX_AREA)
+	var nz: int = mini(floori(float(z1 - z0) / 2.0) + 1, MAX_AREA)
+	for iz: int in nz:
+		r.parts.append_array(
+			FactoryBuild.row_n(fd, type, Vector3i(x0, z0 + iz * 2, a.z), Vector2i(1, 0), nx, 0)
+		)
+	_check_parts(s, w, r)
+	if r.ok:
+		for iz: int in nz:
+			r.commands.append(
+				GameCommand.f3_row(
+					type, x0, z0 + iz * 2, a.z, 0, nx, FactoryBuild.rot_of(Vector2i(1, 0))
+				)
+			)
+	return r
+
+
+## Gemeinsame Prüfung: „ganz oder gar nicht“ mit Kosten und Geld.
+static func _check_parts(s: GameSession, w: FactoryWorks, r: Result) -> void:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	if r.parts.is_empty():
+		r.reason = FactoryMap.INVALID
+		return
+	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	land.affordable = Callable()
+	var chk: FactoryBuild.Check = FactoryBuild.check_all(
+		fd, w.map, r.parts, land, PackedInt32Array(), s.state.capital
+	)
+	r.price = chk.quote.net()
+	r.reason = chk.reason
+	if chk.index >= 0:
+		r.cell = chk.cell
+	r.ok = chk.ok
+
+
+# --- Abriss ----------------------------------------------------------------------------------
+
+
+## Abriss im Rechteck [param a] … [param b] (Felder, Ebene [param lvl]); gleiches Feld = ein Teil.
+static func demolish(s: GameSession, w: FactoryWorks, a: Vector2i, b: Vector2i, lvl: int) -> Result:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var r: Result = Result.new()
+	r.kind = KIND_DEMOLISH
+	r.cell = Vector3i(b.x, b.y, lvl)
+	r.rect = _rect(a, b)
+	var seen: Dictionary[int, bool] = {}
+	for z: int in range(r.rect.position.y, r.rect.end.y):
+		for x: int in range(r.rect.position.x, r.rect.end.x):
+			var p: FactoryMap.Part = w.map.part_at(x, z, lvl)
+			if p == null:
+				p = w.map.floor_at(x, z, lvl)
+			if p != null and not seen.has(p.id):
+				seen[p.id] = true
+				r.victims.append(p.id)
+				r.parts.append(p.clone())
+				r.refund += FactoryBuild.refund_of(fd, w.map, p.id)
+	if r.victims.is_empty():
+		r.reason = FactoryWorks.NOT_FOUND
+		return r
+	r.ok = true
+	if a == b:
+		r.commands.append(GameCommand.f3_remove(r.victims[0], r.parts[0].type))
+	else:
+		r.commands.append(
+			GameCommand.f3_remove_rect(
+				r.rect.position.x, r.rect.position.y, r.rect.end.x - 1, r.rect.end.y - 1, lvl
+			)
+		)
+	return r
+
+
+static func _rect(a: Vector2i, b: Vector2i) -> Rect2i:
+	var lo: Vector2i = Vector2i(mini(a.x, b.x), mini(a.y, b.y))
+	var hi: Vector2i = Vector2i(maxi(a.x, b.x), maxi(a.y, b.y))
+	return Rect2i(lo, hi - lo + Vector2i.ONE)
+
+
+# --- Blaupausen ------------------------------------------------------------------------------
+
+
+## Rechteck für eine Blaupause (Strg+C): Teile und Grund; Befehl auf Platz [param slot].
+static func copy(
+	s: GameSession, w: FactoryWorks, a: Vector2i, b: Vector2i, lvl: int, slot: int, bp_name: String
+) -> Result:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var r: Result = Result.new()
+	r.kind = KIND_COPY
+	r.cell = Vector3i(b.x, b.y, lvl)
+	r.rect = _rect(a, b)
+	r.slot = slot
+	r.label = bp_name
+	if not FactoryUnlocks.of(s.defs, s.state).has(FactoryBuildRun.BLUEPRINTS_NODE):
+		r.reason = FactoryMap.LOCKED
+		return r
+	var e: Vector2i = r.rect.end - Vector2i.ONE
+	var bp: FactoryBlueprint = FactoryBlueprint.capture(
+		fd, w.map, r.rect.position.x, r.rect.position.y, e.x, e.y, lvl, bp_name
+	)
+	r.reason = bp.reason
+	if slot < 0:
+		r.reason = FactoryBlueprint.BAD_SLOT
+	if r.reason == "":
+		for row_v: Array in bp.rows:
+			var row_type: String = row_v[0]
+			var row_rot: int = row_v[4]
+			var row_recipe: String = row_v[5]
+			var row_mk: int = row_v[6]
+			var row_shift: int = row_v[7]
+			r.parts.append(
+				FactoryMap.Part.make(
+					row_type,
+					r.rect.position.x + (row_v[1] as int),
+					r.rect.position.y + (row_v[2] as int),
+					lvl + (row_v[3] as int),
+					row_rot,
+					row_recipe,
+					row_mk,
+					row_shift
+				)
+			)
+		r.commands.append(
+			GameCommand.blueprint_save(
+				r.rect.position.x, r.rect.position.y, e.x, e.y, lvl, slot, bp_name
+			)
+		)
+	r.ok = r.reason == ""
+	return r
+
+
+## Einsetzen der Blaupause von [param slot] an Feld [param at] (kleinste Zelle), gedreht.
+static func paste(s: GameSession, w: FactoryWorks, slot: int, at: Vector3i, rot: int) -> Result:
+	var fd: DefsFactory3.Factory3Def = s.defs.factory3
+	var r: Result = Result.new()
+	r.kind = KIND_PASTE
+	r.slot = slot
+	r.rot = rot
+	r.cell = at
+	var bp: FactoryBlueprint = w.book.get_slot(slot)
+	if bp == null:
+		r.reason = FactoryBlueprint.BAD_SLOT
+		return r
+	r.label = bp.bp_name
+	if not FactoryUnlocks.of(s.defs, s.state).has(FactoryBuildRun.BLUEPRINTS_NODE):
+		r.reason = FactoryMap.LOCKED
+		return r
+	r.parts = bp.to_parts(fd, at.x, at.y, at.z, rot)
+	var turned: FactoryBlueprint = bp.rotated(fd, rot)
+	r.rect = Rect2i(Vector2i(at.x, at.y), Vector2i(turned.w, turned.h))
+	_check_parts(s, w, r)
+	if r.ok:
+		r.commands.append(GameCommand.blueprint_paste(slot, at.x, at.y, at.z, rot))
+	return r

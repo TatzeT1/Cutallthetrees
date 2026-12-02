@@ -45,6 +45,8 @@ const FX_PLANT_BAG: String = "plant_bag"
 const FX_AUTO_PICKUP: String = "auto_pickup"
 const FX_SHOP_HOTLINE: String = "shop_hotline"
 const FX_MOBILE_STAND: String = "mobile_stand"
+## Fabrik-Pfad (M5.9 Teil 3): schaltet den Knoten `target` aus `factory3.unlocks` frei (Wert 1).
+const FX_FACTORY_UNLOCK: String = "factory_unlock"
 const CHAR_EFFECTS: PackedStringArray = [
 	FX_HIT_MULT,
 	FX_HIT_MULT_FOOT,
@@ -925,8 +927,9 @@ static func _validate_char_effects(d: Defs, effects: Array[Defs.EffectDef], p: S
 
 
 ## Prüft Pfade und Vorgänger der Upgrades (G12, FORTSCHRITT 2): bekannter Pfad, `req` zeigt auf
-## ein vorher definiertes Upgrade desselben Pfads (damit kreisfrei und erreichbar), eine
-## Produzenten-Voraussetzung nur in Belegschaft und Effizienz.
+## ein vorher definiertes Upgrade desselben Pfads (damit kreisfrei und erreichbar; im Pfad Fabrik
+## auch auf eine Produktlinie = Veredelung), eine Produzenten-Voraussetzung nur in Belegschaft und
+## Effizienz, `factory_unlock` nur im Pfad Fabrik mit einem Ziel aus `factory3.unlocks`.
 static func validate_upgrade_paths(d: Defs) -> void:
 	var path_of: Dictionary[String, String] = {}
 	for i: int in d.upgrades.size():
@@ -935,14 +938,31 @@ static func validate_upgrade_paths(d: Defs) -> void:
 		if not (u.path in PATHS):
 			d._err(p + ".path", "unbekannter Pfad '%s'" % u.path)
 		if u.req != "":
-			if not path_of.has(u.req):
+			if u.path == PATH_FACTORY and _refinement_index(d, u.req) > 0:
+				pass
+			elif not path_of.has(u.req):
 				d._err(p + ".req", "Vorgänger '%s' fehlt oder steht später" % u.req)
 			elif path_of[u.req] != u.path:
 				d._err(p + ".req", "Vorgänger '%s' liegt in einem anderen Pfad" % u.req)
 		if u.req_producer != "" and not (u.path in PRODUCER_REQ_PATHS):
 			d._err(p + ".req_producer", "Produzenten-Voraussetzung nur in Belegschaft/Effizienz")
+		for fx: Defs.EffectDef in u.effects:
+			if fx.type != FX_FACTORY_UNLOCK:
+				continue
+			if u.path != PATH_FACTORY:
+				d._err(p + ".effects", "factory_unlock nur im Pfad Fabrik")
+			elif not d.factory3.unlocks.has(fx.target):
+				d._err(p + ".effects", "Knoten '%s' fehlt in factory3.unlocks" % fx.target)
 		if u.placeholder and not u.effects.is_empty():
 			d._err(p + ".effects", "Platzhalter-Knoten haben keine Wirkung")
 		if not u.placeholder and u.effects.is_empty():
 			d._err(p + ".effects", "mindestens ein Effekt nötig")
 		path_of[u.id] = u.path
+
+
+## Index der Veredelung [param id] (0 = Startstufe) oder −1.
+static func _refinement_index(d: Defs, id: String) -> int:
+	for i: int in d.refinements.size():
+		if d.refinements[i].id == id:
+			return i
+	return -1

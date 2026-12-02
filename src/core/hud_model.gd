@@ -64,7 +64,7 @@ class Situation:
 	var tree_opened: bool = false
 	## Skilltree im Tab-Menü freigeschaltet (M5.10 B3); vorher gibt es keinen Tab-Hinweis.
 	var tree_unlocked: bool = true
-	## Skill „Mobiler Verkaufsstand“ gekauft und noch kein Stand aufgestellt (Taste B).
+	## Skill „Mobiler Verkaufsstand“ gekauft und noch kein Stand aufgestellt (Taste K).
 	var stand_placeable: bool = false
 
 

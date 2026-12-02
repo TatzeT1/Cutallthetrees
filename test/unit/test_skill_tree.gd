@@ -3,6 +3,46 @@ extends GutTest
 ## Reihenfolge = Kaufreihenfolge, Zustandsübergänge, Käufe über das ShopModel, Empfehlung
 ## deterministisch. M5.8: sechs Pfade, keine Weichen, Vorgänger-Gates (G12). Echte Spieldaten.
 
+## Knoten des Pfads Fabrik nach `docs/HOLZWIRTSCHAFT.md` 8.2 (Diesel I–III = ein Rang-Knoten).
+const FACTORY_NODES: int = 34
+## Vorgänger je Knoten (8.2); "" = Konzernzentrale.
+const FACTORY_PARENTS: Dictionary[String, String] = {
+	"lumber": "",
+	"trucks": "lumber",
+	"foundations": "lumber",
+	"belt_mk2": "lumber",
+	"tropical": "lumber",
+	"splitter_overflow": "belt_mk2",
+	"diesel": "tropical",
+	"blueprints": "tropical",
+	"board": "tropical",
+	"shift_150": "tropical",
+	"storage_l": "trucks",
+	"palmoil": "tropical",
+	"charcoal": "palmoil",
+	"chipper": "palmoil",
+	"power_node": "charcoal",
+	"sorter": "splitter_overflow",
+	"belt_mk3": "belt_mk2",
+	"co2": "palmoil",
+	"briquettes": "charcoal",
+	"harbor": "co2",
+	"floors": "foundations",
+	"shift_200": "shift_150",
+	"biomass": "co2",
+	"pyrolysis": "briquettes",
+	"fake_solar": "biomass",
+	"rail": "harbor",
+	"minerals": "biomass",
+	"pyrogas": "pyrolysis",
+	"belt_mk4": "belt_mk3",
+	"shift_250": "shift_200",
+	"offsets": "minerals",
+	"megablock": "pyrogas",
+	"futures": "offsets",
+	"oxygen": "futures",
+}
+
 var defs: Defs = Defs.load_file()
 var sim: Simulation
 var state: GameState
@@ -33,8 +73,9 @@ func test_every_balance_entry_exactly_once() -> void:
 		expected.append(p.id)
 	for u: Defs.UpgradeDef in defs.upgrades:
 		expected.append(u.id)
-	for r: Defs.RefinementDef in defs.refinements:
-		expected.append(r.id)
+	for i: int in range(1, defs.refinements.size()):
+		# Brennholz (Stufe 0) ist die Startstufe und hat keinen Knoten.
+		expected.append(defs.refinements[i].id)
 	for id: String in expected:
 		assert_eq(seen.get(id, 0) as int, 1, "%s genau einmal im Baum" % id)
 	assert_eq(seen.size(), expected.size(), "keine fremden Einträge")
@@ -65,7 +106,7 @@ func test_paths_assignment() -> void:
 	assert_eq(tree.node("hire_gardener").path, SkillTree.PATH_FORESTRY)
 	assert_eq(tree.node_of_ref("p9_m4").id, "p9_rank", "Rang bündelt pN_m1…m4")
 	assert_eq(tree.node_of_ref("skill_chop_3").id, "skill_chop", "Fertigkeit bündelt ihre Ränge")
-	assert_eq(tree.path_nodes(SkillTree.PATH_FACTORY).size(), defs.refinements.size())
+	assert_eq(tree.path_nodes(SkillTree.PATH_FACTORY).size(), FACTORY_NODES, "34 Knoten (8.2)")
 	for path: String in SkillTree.PATHS:
 		assert_gt(tree.path_nodes(path).size(), 0, "Pfad %s hat Knoten" % path)
 	assert_eq(SkillTree.PATHS.size(), 6, "sechs Pfade (FORTSCHRITT 4.1)")
@@ -90,6 +131,8 @@ func test_graph_g12_predecessors_stay_in_their_path() -> void:
 			if seen.has(cur.id):
 				break
 			seen[cur.id] = true
+			if u.path == SkillTree.PATH_FACTORY and _is_line(cur.req):
+				break
 			var prev: Defs.UpgradeDef = defs.get_upgrade(cur.req)
 			assert_not_null(prev, "%s: Vorgänger %s existiert" % [u.id, cur.req])
 			if prev == null:
@@ -136,7 +179,7 @@ func test_new_game_states() -> void:
 	assert_eq(tree.status("p2", fmt).state, SkillTree.State.TEASER, "nächste Stufe als Umriss")
 	assert_eq(tree.status("p3", fmt).state, SkillTree.State.HIDDEN)
 	assert_eq(tree.status(SkillTree.HQ_ID, fmt).state, SkillTree.State.OWNED)
-	assert_eq(tree.status("firewood", fmt).state, SkillTree.State.OWNED, "Brennholz von Beginn")
+	assert_false(tree.has_node("firewood"), "Brennholz ist die Startstufe ohne Knoten")
 	# M5.8: Charakter-Fertigkeiten ohne Vorgänger sind sofort sichtbar (nur Preis).
 	var chop: SkillTree.Status = tree.status("skill_chop", fmt)
 	assert_eq(chop.state, SkillTree.State.AVAILABLE, "kein Gate, nur der Preis")
@@ -359,3 +402,125 @@ func test_hire_status_affordable_and_command() -> void:
 	var gs: GameSession = GameSession.new(defs, state, 5)
 	assert_true(gs.apply(GameCommand.buy_node(id, 1)).ok, "Kauf ueber den Befehl buy_node")
 	assert_eq(gs.state.progress.piles.crews["carrier"] as int, 1)
+
+
+func _is_line(id: String) -> bool:
+	for i: int in range(1, defs.refinements.size()):
+		if defs.refinements[i].id == id:
+			return true
+	return false
+
+
+func test_factory_path_has_34_nodes_with_8_2_predecessors() -> void:
+	var nodes: Array[SkillTree.SkillNode] = tree.path_nodes(SkillTree.PATH_FACTORY)
+	assert_eq(nodes.size(), FACTORY_NODES)
+	assert_eq(FACTORY_PARENTS.size(), FACTORY_NODES)
+	for n: SkillTree.SkillNode in nodes:
+		assert_true(FACTORY_PARENTS.has(n.id), "%s steht in 8.2" % n.id)
+		var parent: String = FACTORY_PARENTS.get(n.id, "x")
+		assert_eq(
+			n.parent_id, parent if parent != "" else SkillTree.HQ_ID, "Vorgänger von %s" % n.id
+		)
+	assert_eq(tree.node("diesel").kind, SkillTree.KIND_RANK)
+	assert_eq(tree.node("diesel").refs, PackedStringArray(["diesel_1", "diesel_2", "diesel_3"]))
+	for line: String in [
+		"lumber",
+		"tropical",
+		"palmoil",
+		"co2",
+		"biomass",
+		"minerals",
+		"offsets",
+		"futures",
+		"oxygen"
+	]:
+		assert_true(tree.node(line).main, "%s liegt auf der Hauptkette" % line)
+		assert_eq(tree.node(line).kind, SkillTree.KIND_REFINEMENT)
+	assert_false(tree.node("trucks").main)
+	assert_false(tree.node("storage_l").main, "Abzweig von einem Abzweig")
+
+
+func test_factory_gate_is_predecessor_plus_money() -> void:
+	state.capital = 1.0e12
+	# Ohne Bauholz-Linie ist nichts davon kaufbar.
+	assert_eq(tree.status("trucks", fmt).state, SkillTree.State.HIDDEN, "Vorgänger fehlt")
+	assert_null(tree.buy("trucks"))
+	assert_eq(tree.status("lumber", fmt).state, SkillTree.State.AFFORDABLE)
+	assert_not_null(tree.buy("lumber"))
+	assert_eq(tree.status("trucks", fmt).state, SkillTree.State.AFFORDABLE)
+	assert_eq(tree.status("storage_l", fmt).state, SkillTree.State.HIDDEN, "erst Lieferwagen")
+	state.capital = 10.0
+	assert_eq(tree.status("belt_mk2", fmt).state, SkillTree.State.AVAILABLE, "zu wenig Geld")
+	assert_null(tree.buy("belt_mk2"))
+	state.capital = 1.0e12
+	assert_eq(tree.buy("trucks").tag, "upgrade:trucks")
+	assert_not_null(tree.buy("storage_l"))
+	assert_eq(tree.status("storage_l", fmt).state, SkillTree.State.OWNED)
+	# Diesel-Rang-Knoten hängt an der Tropenholz-Linie und kauft I, II, III der Reihe nach.
+	assert_eq(tree.status("diesel", fmt).state, SkillTree.State.HIDDEN)
+	assert_not_null(tree.buy("tropical"))
+	assert_eq(tree.buy("diesel").tag, "upgrade:diesel_1")
+	assert_eq(tree.buy("diesel").tag, "upgrade:diesel_2")
+	assert_eq(tree.buy("diesel").tag, "upgrade:diesel_3")
+	assert_null(tree.buy("diesel"))
+	# Eine Linie nach der anderen: Palmöl braucht Tropenholz (8.2), nicht den Konzern.
+	assert_not_null(tree.buy("palmoil"))
+	assert_eq(tree.status("charcoal", fmt).state, SkillTree.State.AFFORDABLE)
+
+
+func test_factory_unlocks_follow_purchases() -> void:
+	assert_eq(FactoryUnlocks.of(defs, state), PackedStringArray())
+	state.capital = 1.0e12
+	tree.buy("lumber")
+	tree.buy("belt_mk2")
+	tree.buy("diesel")
+	assert_eq(FactoryUnlocks.of(defs, state), PackedStringArray(["lumber", "belt_mk2"]))
+	tree.buy("tropical")
+	tree.buy("diesel")
+	tree.buy("diesel")
+	tree.buy("shift_150")
+	var open: PackedStringArray = FactoryUnlocks.of(defs, state)
+	for id: String in ["lumber", "tropical", "belt_mk2", "diesel_1", "diesel_2", "shift_150"]:
+		assert_true(open.has(id), id)
+	for id: String in open:
+		assert_true(defs.factory3.unlocks.has(id), "%s steht in factory3.unlocks" % id)
+	var check: Callable = FactoryUnlocks.check(defs, state)
+	var ok_belt: bool = check.call("belt", 2)
+	var no_belt: bool = check.call("belt", 3)
+	var saw: bool = check.call("sawmill", 1)
+	var board: bool = check.call("board_press", 1)
+	var nope: bool = check.call("nope", 1)
+	assert_true(ok_belt)
+	assert_false(no_belt, "Förderband III fehlt")
+	assert_true(saw)
+	assert_false(board, "Spanplatte fehlt")
+	assert_false(nope)
+
+
+func test_every_factory_upgrade_unlocks_something_known() -> void:
+	var seen: Dictionary[String, bool] = {}
+	for u: Defs.UpgradeDef in defs.upgrades:
+		if u.path != SkillTree.PATH_FACTORY:
+			continue
+		assert_eq(u.effects.size(), 1, u.id)
+		assert_eq(u.effects[0].type, DefsProgress.FX_FACTORY_UNLOCK)
+		assert_true(defs.factory3.unlocks.has(u.effects[0].target), u.id)
+		assert_false(seen.has(u.effects[0].target), "Ziel %s doppelt" % u.effects[0].target)
+		seen[u.effects[0].target] = true
+		assert_gt(u.cost, 0.0)
+	assert_eq(seen.size(), 27)
+
+
+func test_legacy_grant_sets_nodes_of_the_stage_with_their_predecessors() -> void:
+	state.refinement_level = 3
+	var n: int = FactoryUnlocks.grant_legacy(defs, state)
+	assert_gt(n, 8)
+	for id: String in ["trucks", "foundations", "belt_mk2", "belt_mk3", "storage_l", "chipper"]:
+		assert_true(state.has_upgrade(id), id)
+		assert_eq(tree.status(id, fmt).state, SkillTree.State.OWNED, id)
+	assert_false(state.has_upgrade("belt_mk4"), "Stufe 5")
+	assert_false(state.has_upgrade("floors"), "nie freigegeben")
+	assert_eq(FactoryUnlocks.grant_legacy(defs, state), 0, "zweimal ändert nichts")
+	var open: PackedStringArray = FactoryUnlocks.of(defs, state)
+	assert_true(open.has("belt_mk3"))
+	assert_false(open.has("belt_mk4"))

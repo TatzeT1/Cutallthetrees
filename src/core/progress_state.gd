@@ -32,6 +32,9 @@ var migrated_from: int = 0
 var tree_unlocked: bool = false
 ## Mobiler Verkaufsstand in der Welt: [x, z] in cm (leer = keiner aufgestellt).
 var stand_cm: PackedInt32Array = []
+## Offene Migration v7 → v8 (Marke, nicht Zähler): Der Pfad „Fabrik“ bekommt die Knoten, die die
+## Veredelungsstufe bisher freigab ([method MigrationFactory.sanitize]).
+var fab_grant: bool = false
 ## Erstattung der Migration (zählt nicht zum Lebensumsatz; für den Ticker, nicht gespeichert).
 var refund_now: float = 0.0
 ## Holzlogistik (Block `haul` und `piles`): Rückstand, Abholer, Hand-Polter.
@@ -79,15 +82,14 @@ func to_dict() -> Dictionary:
 	var rh: Array = []
 	for e: Array in rot_hand:
 		rh.append([e[0] as int, e[1] as int])
+	var progress: Dictionary = {"owned": Array(owned), "migrated_from": migrated_from}
+	progress["tree_unlocked"] = tree_unlocked
+	progress["stand"] = Array(stand_cm)
+	if fab_grant:
+		progress["fab_grant"] = true
 	var out: Dictionary = {
 		"company": {"rank": rank},
-		"progress":
-		{
-			"owned": Array(owned),
-			"migrated_from": migrated_from,
-			"tree_unlocked": tree_unlocked,
-			"stand": Array(stand_cm),
-		},
+		"progress": progress,
 		"haul": hp,
 		"piles": hand,
 		"forest": {"front_log": fl, "rot_hand": rh},
@@ -122,6 +124,7 @@ static func from_dict(d: Dictionary) -> ProgressState:
 			and absf(sz as float) <= MAX_COORD_CM
 		):
 			s.stand_cm = PackedInt32Array([int(sx as float), int(sz as float)])
+	s.fab_grant = pr.get("fab_grant", false) == true
 	s.refund_now = GameState._num(pr, "refund")
 	var haul: Dictionary = _clean_haul(GameState._dict(d, "haul"))
 	haul["hand_piles"] = _clean_piles(d.get("piles", []))

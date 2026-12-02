@@ -1,0 +1,551 @@
+{
+ "generated_by": "scripts/blender/neue_stufen.py",
+ "license": "CC0",
+ "coordinates": "Blender-Koordinaten (Z oben, Blick +Y, rechts +X); in Godot: (x, z, -y).",
+ "fps": 24,
+ "root_motion": false,
+ "palette": "build_palette (256x256, eingebettet)",
+ "usage": "Crew-Tiere der Produzenten P1-P4 (Aenderungslog 2026-12-01). Animationen idle/walk/work laufen auf der Stelle; walk mit speed_mps.",
+ "models": {
+  "beaver": {
+   "file": "beaver.glb",
+   "tris": 1900,
+   "budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    0.414,
+    1.18,
+    0.458
+   ],
+   "min_xyz": [
+    -0.207,
+    -0.696,
+    0.0
+   ],
+   "max_xyz": [
+    0.207,
+    0.484,
+    0.458
+   ],
+   "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
+   "description": "Biber (dunkelbraun, orange Nagezaehne, schuppige Kelle), Blick +Y.",
+   "scale_note": "Leicht ueberzeichnet (1,25 m inkl. Kelle, echt ca. 1,1 m).",
+   "equipment": "Profi-Ausstattung: Warnweste mit zwei Reflexstreifen, gelber Helm mit Kapselgehoerschutz und Stirnlampe (emissiv), Namensschilder an beiden Flanken, Gold-Abzeichen auf dem Ruecken.",
+   "armature": "beaver",
+   "mesh": "beaver_mesh",
+   "bones": [
+    "root",
+    "body",
+    "head",
+    "tail",
+    "arm_l",
+    "leg_l",
+    "arm_r",
+    "leg_r"
+   ],
+   "skinning": "starr: jeder Vertex haengt zu 100 % an genau einem Knochen",
+   "empties": {
+    "mouth": {
+     "bone": "head",
+     "pos": [
+      0.0,
+      0.458,
+      0.185
+     ],
+     "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
+    },
+    "work_target": {
+     "bone": "root",
+     "pos": [
+      0.0,
+      0.285,
+      0.511
+     ],
+     "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+    }
+   },
+   "actions": {
+    "idle": {
+     "frames": [
+      1,
+      49
+     ],
+     "seconds": 2.0,
+     "loop": true,
+     "info": "Steht, schaut sich um, gelegentlicher Kellenzucker."
+    },
+    "walk": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "speed_mps": 0.6,
+     "info": "Watschelnder Kreuzgang auf der Stelle."
+    },
+    "work": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "hit_frames": [
+      1,
+      7,
+      13,
+      19
+     ],
+     "info": "Aufgerichtet auf Hinterbeinen und Kelle, nagt den Stamm (+Y) mit seitlich gekipptem Kopf um (Profi-Technik)."
+    }
+   },
+   "glb": {
+    "animations": [
+     "idle",
+     "walk",
+     "work"
+    ],
+    "nodes": [
+     "arm_l",
+     "arm_r",
+     "mouth",
+     "head",
+     "leg_l",
+     "leg_r",
+     "tail",
+     "body",
+     "work_target",
+     "root",
+     "beaver_mesh",
+     "beaver"
+    ],
+    "materials": [
+     "kit_mat",
+     "kit_mat_emit"
+    ],
+    "images_embedded": true
+   }
+  },
+  "squirrel": {
+   "file": "squirrel.glb",
+   "tris": 1132,
+   "budget": 2000,
+   "ok": true,
+   "size_xyz": [
+    0.146,
+    0.476,
+    0.414
+   ],
+   "min_xyz": [
+    -0.073,
+    -0.28,
+    0.001
+   ],
+   "max_xyz": [
+    0.073,
+    0.196,
+    0.415
+   ],
+   "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
+   "description": "Eichhoernchen (rotbraun, heller Bauch, buschiger Schwanz), Blick +Y.",
+   "scale_note": "Leicht ueberzeichnet (Koerper+Schwanz 0,58 m, echt ca. 0,45 m).",
+   "equipment": "Warnweste mit Reflexstreifen, gelber Bauhelm (Ohren schauen seitlich heraus), Namensschilder an beiden Flanken.",
+   "armature": "squirrel",
+   "mesh": "squirrel_mesh",
+   "bones": [
+    "root",
+    "body",
+    "head",
+    "tail",
+    "arm_l",
+    "leg_l",
+    "arm_r",
+    "leg_r"
+   ],
+   "skinning": "starr: jeder Vertex haengt zu 100 % an genau einem Knochen",
+   "empties": {
+    "mouth": {
+     "bone": "head",
+     "pos": [
+      0.0,
+      0.186,
+      0.152
+     ],
+     "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
+    },
+    "work_target": {
+     "bone": "root",
+     "pos": [
+      0.0,
+      0.102,
+      0.252
+     ],
+     "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+    }
+   },
+   "actions": {
+    "idle": {
+     "frames": [
+      1,
+      49
+     ],
+     "seconds": 2.0,
+     "loop": true,
+     "info": "Steht auf allen vieren, Schwanz wippt, Kopf zuckt."
+    },
+    "walk": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "speed_mps": 1.2,
+     "info": "Zwei Galoppspruenge auf der Stelle."
+    },
+    "work": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "hit_frames": [
+      1,
+      7,
+      13,
+      19
+     ],
+     "info": "Auf den Hinterbeinen, Vorderpfoten am Stamm (+Y), nagt in schnellen Bissen."
+    }
+   },
+   "glb": {
+    "animations": [
+     "idle",
+     "walk",
+     "work"
+    ],
+    "nodes": [
+     "arm_l",
+     "arm_r",
+     "mouth",
+     "head",
+     "leg_l",
+     "leg_r",
+     "tail",
+     "body",
+     "work_target",
+     "root",
+     "squirrel_mesh",
+     "squirrel"
+    ],
+    "materials": [
+     "kit_mat"
+    ],
+    "images_embedded": true
+   }
+  },
+  "termite": {
+   "file": "termite.glb",
+   "tris": 2160,
+   "budget": 2200,
+   "ok": true,
+   "size_xyz": [
+    0.595,
+    0.691,
+    0.116
+   ],
+   "min_xyz": [
+    -0.294,
+    -0.403,
+    0.001
+   ],
+   "max_xyz": [
+    0.302,
+    0.288,
+    0.117
+   ],
+   "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
+   "description": "Termiten-Trupp: fuenf Termiten in Keilformation, Blick +Y.",
+   "scale_note": "Stark ueberzeichnet (je Termite ca. 0,27 m statt 1 cm), damit der Trupp im Spiel lesbar ist.",
+   "equipment": "Je Termite eine Warnweste als oranges Band mit Reflexstreifen um die Brust; Vorarbeiter (t0, vorn) mit weissem Helm und Namensschild; t2 und t4 tragen einen Holzspan im Maul.",
+   "armature": "termite",
+   "mesh": "termite_mesh",
+   "bones": [
+    "root",
+    "t0_body",
+    "t0_head",
+    "t0_leg0l",
+    "t0_leg0r",
+    "t0_leg1l",
+    "t0_leg1r",
+    "t0_leg2l",
+    "t0_leg2r",
+    "t1_body",
+    "t1_head",
+    "t1_leg0l",
+    "t1_leg0r",
+    "t1_leg1l",
+    "t1_leg1r",
+    "t1_leg2l",
+    "t1_leg2r",
+    "t2_body",
+    "t2_head",
+    "t2_leg0l",
+    "t2_leg0r",
+    "t2_leg1l",
+    "t2_leg1r",
+    "t2_leg2l",
+    "t2_leg2r",
+    "t3_body",
+    "t3_head",
+    "t3_leg0l",
+    "t3_leg0r",
+    "t3_leg1l",
+    "t3_leg1r",
+    "t3_leg2l",
+    "t3_leg2r",
+    "t4_body",
+    "t4_head",
+    "t4_leg0l",
+    "t4_leg0r",
+    "t4_leg1l",
+    "t4_leg1r",
+    "t4_leg2l",
+    "t4_leg2r"
+   ],
+   "skinning": "starr: jeder Vertex haengt zu 100 % an genau einem Knochen",
+   "empties": {
+    "mouth": {
+     "bone": "t0_head",
+     "pos": [
+      0.0,
+      0.288,
+      0.044
+     ],
+     "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
+    },
+    "work_target": {
+     "bone": "root",
+     "pos": [
+      -0.0,
+      0.284,
+      0.002
+     ],
+     "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+    }
+   },
+   "actions": {
+    "idle": {
+     "frames": [
+      1,
+      49
+     ],
+     "seconds": 2.0,
+     "loop": true,
+     "info": "Trupp steht, Koepfe schauen sich versetzt um."
+    },
+    "walk": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "speed_mps": 0.4,
+     "info": "Dreifuss-Gang aller fuenf Termiten auf der Stelle."
+    },
+    "work": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "hit_frames": [
+      4,
+      16
+     ],
+     "info": "Alle nagen versetzt am Stamm vor dem Trupp (Vorarbeiter t0: Biss bei 4 und 16)."
+    }
+   },
+   "glb": {
+    "animations": [
+     "idle",
+     "walk",
+     "work"
+    ],
+    "nodes": [
+     "mouth",
+     "t0_head",
+     "t0_leg0l",
+     "t0_leg0r",
+     "t0_leg1l",
+     "t0_leg1r",
+     "t0_leg2l",
+     "t0_leg2r",
+     "t0_body",
+     "t1_head",
+     "t1_leg0l",
+     "t1_leg0r",
+     "t1_leg1l",
+     "t1_leg1r",
+     "t1_leg2l",
+     "t1_leg2r",
+     "t1_body",
+     "t2_head",
+     "t2_leg0l",
+     "t2_leg0r",
+     "t2_leg1l",
+     "t2_leg1r",
+     "t2_leg2l",
+     "t2_leg2r",
+     "t2_body",
+     "t3_head",
+     "t3_leg0l",
+     "t3_leg0r",
+     "t3_leg1l",
+     "t3_leg1r",
+     "t3_leg2l",
+     "t3_leg2r",
+     "t3_body",
+     "t4_head",
+     "t4_leg0l",
+     "t4_leg0r",
+     "t4_leg1l",
+     "t4_leg1r",
+     "t4_leg2l",
+     "t4_leg2r",
+     "t4_body",
+     "work_target",
+     "root",
+     "termite_mesh",
+     "termite"
+    ],
+    "materials": [
+     "kit_mat"
+    ],
+    "images_embedded": true
+   }
+  },
+  "woodpecker": {
+   "file": "woodpecker.glb",
+   "tris": 944,
+   "budget": 2000,
+   "ok": true,
+   "size_xyz": [
+    0.14,
+    0.279,
+    0.342
+   ],
+   "min_xyz": [
+    -0.07,
+    -0.114,
+    0.001
+   ],
+   "max_xyz": [
+    0.07,
+    0.165,
+    0.343
+   ],
+   "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
+   "description": "Specht (Schwarz-Weiss, roter Nacken), Blick +Y.",
+   "scale_note": "Leicht ueberzeichnet (0,34 m hoch, echter Schwarzspecht ca. 0,25 m).",
+   "equipment": "Warnweste mit Reflexstreifen, gelber Bauhelm (roter Nackenfleck schaut hervor), Namensschild auf der Brust.",
+   "armature": "woodpecker",
+   "mesh": "woodpecker_mesh",
+   "bones": [
+    "root",
+    "body",
+    "head",
+    "tail",
+    "wing_l",
+    "wing_r",
+    "leg_l",
+    "leg_r"
+   ],
+   "skinning": "starr: jeder Vertex haengt zu 100 % an genau einem Knochen",
+   "empties": {
+    "mouth": {
+     "bone": "head",
+     "pos": [
+      0.0,
+      0.165,
+      0.256
+     ],
+     "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
+    },
+    "work_target": {
+     "bone": "root",
+     "pos": [
+      0.0,
+      0.166,
+      0.241
+     ],
+     "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+    }
+   },
+   "actions": {
+    "idle": {
+     "frames": [
+      1,
+      49
+     ],
+     "seconds": 2.0,
+     "loop": true,
+     "info": "Steht, schaut sich um, Schwanzzucken."
+    },
+    "walk": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "speed_mps": 0.5,
+     "info": "Zwei Huepfer auf der Stelle (Ursprung hebt sich)."
+    },
+    "work": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "hit_frames": [
+      1,
+      9,
+      17
+     ],
+     "info": "Aufrecht mit Stuetzschwanz, hackt dreimal pro Zyklus in den Stamm (+Y). Der Spielcode darf das Modell am Stamm hoeher setzen (Stamm senkrecht vor dem Ursprung)."
+    }
+   },
+   "glb": {
+    "animations": [
+     "idle",
+     "walk",
+     "work"
+    ],
+    "nodes": [
+     "mouth",
+     "head",
+     "tail",
+     "wing_l",
+     "wing_r",
+     "body",
+     "leg_l",
+     "leg_r",
+     "work_target",
+     "root",
+     "woodpecker_mesh",
+     "woodpecker"
+    ],
+    "materials": [
+     "kit_mat"
+    ],
+    "images_embedded": true
+   }
+  }
+ }
+}

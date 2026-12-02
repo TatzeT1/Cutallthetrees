@@ -8,6 +8,10 @@ extends SceneTree
 ##   --check: nichts schreiben, nur prüfen, ob die eingecheckten Dateien zum aktuellen
 ##            balance.json passen (Exit-Code 1, wenn nicht).
 ## Nach jeder Änderung an data/balance.json neu erzeugen (ein GUT-Test prüft das).
+## Die Checkpoints stammen vom alten Werkspfad F2 (der Bot der Fabrik F3 ist noch nicht geeicht,
+## `docs/PLAN.md` M5.9); mit `-- --f3` läuft der Simulator mit der Fabrik F3. Die Knoten des Pfads
+## „Fabrik“, die die Veredelungsstufe nach der alten Tabelle freigab, sind gesetzt
+## ([method FactoryUnlocks.grant_legacy]), damit der Stand in der Partie F3 bauen kann.
 
 const PROFILE: String = "aktiv"
 ## Checkpoint-ID -> Produzentenstufe (0-basiert).
@@ -23,6 +27,7 @@ func _initialize() -> void:
 		print("CHECKPOINT FEHLER balance.json: %s" % "; ".join(defs.errors))
 		quit(1)
 		return
+	defs.factory3.active = OS.get_cmdline_user_args().has("--f3")
 	var fails: int = 0
 	for id: String in TIERS:
 		var text: String = build_text(defs, id)
@@ -56,6 +61,7 @@ static func build_state(defs: Defs, id: String) -> GameState:
 	p.stop_after_tier = TIERS[id]
 	var runner: BalanceRunner = BalanceRunner.new(defs, p)
 	runner.run()
+	FactoryUnlocks.grant_legacy(defs, runner.state)
 	return runner.state
 
 

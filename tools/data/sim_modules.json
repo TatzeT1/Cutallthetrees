@@ -1,0 +1,1539 @@
+{
+	"cells": [
+		{
+			"belt_fields": 8,
+			"cycle_s": 2.0,
+			"id": "cell_saw",
+			"in": {
+				"log": 0.5
+			},
+			"machine": "sawmill",
+			"out": {
+				"planks": 1.0
+			},
+			"power_mw": 5.0,
+			"recipe": "saw",
+			"side": {
+				"chips": 1.0
+			},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "lumber"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 2.0,
+			"id": "cell_saw_round",
+			"in": {
+				"debarked": 0.5
+			},
+			"machine": "sawmill",
+			"out": {
+				"planks": 1.5
+			},
+			"power_mw": 5.0,
+			"recipe": "saw_round",
+			"side": {
+				"chips": 0.5
+			},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 2.0,
+			"id": "cell_chip",
+			"in": {
+				"log": 0.5
+			},
+			"machine": "chipper",
+			"out": {
+				"chips": 2.0
+			},
+			"power_mw": 8.0,
+			"recipe": "chip",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "chipper"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 1.0,
+			"id": "cell_debark",
+			"in": {
+				"log": 1.0
+			},
+			"machine": "debarker",
+			"out": {
+				"debarked": 1.0
+			},
+			"power_mw": 4.0,
+			"recipe": "debark",
+			"side": {
+				"bark": 1.0
+			},
+			"size": [
+				1,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 2.0,
+			"id": "cell_glue",
+			"in": {
+				"bark": 0.5
+			},
+			"machine": "glue_kitchen",
+			"out": {
+				"glue": 0.5
+			},
+			"power_mw": 6.0,
+			"recipe": "glue",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 4.0,
+			"id": "cell_chair",
+			"in": {
+				"glue": 0.25,
+				"planks": 0.5
+			},
+			"machine": "carpentry",
+			"out": {
+				"chair": 0.25
+			},
+			"power_mw": 6.0,
+			"recipe": "chair",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 6.0,
+			"id": "cell_table",
+			"in": {
+				"glue": 0.166666666666667,
+				"planks": 0.666666666666667
+			},
+			"machine": "carpentry",
+			"out": {
+				"table": 0.166666666666667
+			},
+			"power_mw": 6.0,
+			"recipe": "table",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 12.0,
+			"id": "cell_cabinet",
+			"in": {
+				"glue": 0.25,
+				"planks": 0.5
+			},
+			"machine": "carpentry",
+			"out": {
+				"cabinet": 0.0833333333333333
+			},
+			"power_mw": 6.0,
+			"recipe": "cabinet",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 6.0,
+			"id": "cell_case",
+			"in": {
+				"glue": 0.333333333333333,
+				"planks": 0.5
+			},
+			"machine": "carpentry",
+			"out": {
+				"case": 0.166666666666667
+			},
+			"power_mw": 6.0,
+			"recipe": "case",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 4.0,
+			"id": "cell_flatpack",
+			"in": {
+				"board": 0.75
+			},
+			"machine": "carpentry",
+			"out": {
+				"flatpack": 0.25
+			},
+			"power_mw": 6.0,
+			"recipe": "flatpack",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "board"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 4.0,
+			"id": "cell_board",
+			"in": {
+				"chips": 1.0,
+				"glue": 0.25
+			},
+			"machine": "board_press",
+			"out": {
+				"board": 0.5
+			},
+			"power_mw": 10.0,
+			"recipe": "board",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "board"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 3.0,
+			"id": "cell_lacquer_chair",
+			"in": {
+				"chair": 0.333333333333333
+			},
+			"machine": "paint",
+			"out": {
+				"fine_chair": 0.333333333333333
+			},
+			"power_mw": 8.0,
+			"recipe": "lacquer_chair",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 3.0,
+			"id": "cell_lacquer_table",
+			"in": {
+				"table": 0.333333333333333
+			},
+			"machine": "paint",
+			"out": {
+				"fine_table": 0.333333333333333
+			},
+			"power_mw": 8.0,
+			"recipe": "lacquer_table",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 3.0,
+			"id": "cell_lacquer_cabinet",
+			"in": {
+				"cabinet": 0.333333333333333
+			},
+			"machine": "paint",
+			"out": {
+				"fine_cabinet": 0.333333333333333
+			},
+			"power_mw": 8.0,
+			"recipe": "lacquer_cabinet",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 3.0,
+			"id": "cell_lacquer_case",
+			"in": {
+				"case": 0.333333333333333
+			},
+			"machine": "paint",
+			"out": {
+				"fine_case": 0.333333333333333
+			},
+			"power_mw": 8.0,
+			"recipe": "lacquer_case",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "tropical"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 2.0,
+			"id": "cell_paper",
+			"in": {
+				"chips": 1.0
+			},
+			"machine": "pulp",
+			"out": {
+				"paper": 0.5
+			},
+			"power_mw": 20.0,
+			"recipe": "paper",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "palmoil"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 4.0,
+			"id": "cell_lease",
+			"in": {
+				"paper": 0.5
+			},
+			"machine": "print",
+			"out": {
+				"lease": 0.25
+			},
+			"power_mw": 10.0,
+			"recipe": "lease",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "palmoil"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 6.0,
+			"id": "cell_kiln",
+			"in": {
+				"chips": 1.0
+			},
+			"machine": "charcoal_kiln",
+			"out": {
+				"charcoal": 0.333333333333333
+			},
+			"power_mw": 2.0,
+			"recipe": "kiln",
+			"side": {
+				"ash": 0.166666666666667
+			},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "charcoal"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 6.0,
+			"id": "cell_kiln_bark",
+			"in": {
+				"bark": 1.0
+			},
+			"machine": "charcoal_kiln",
+			"out": {
+				"charcoal": 0.333333333333333
+			},
+			"power_mw": 2.0,
+			"recipe": "kiln_bark",
+			"side": {
+				"ash": 0.166666666666667
+			},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "charcoal"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 6.0,
+			"id": "cell_kiln_log",
+			"in": {
+				"log": 0.333333333333333
+			},
+			"machine": "charcoal_kiln",
+			"out": {
+				"charcoal": 0.5
+			},
+			"power_mw": 2.0,
+			"recipe": "kiln_log",
+			"side": {
+				"ash": 0.166666666666667
+			},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "charcoal"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 4.0,
+			"id": "cell_co2",
+			"in": {
+				"ash": 0.25,
+				"lease": 0.25
+			},
+			"machine": "print",
+			"out": {
+				"co2cert": 0.25
+			},
+			"power_mw": 10.0,
+			"recipe": "co2",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "co2"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 3.0,
+			"id": "cell_briquette",
+			"in": {
+				"charcoal": 0.666666666666667,
+				"chips": 0.333333333333333
+			},
+			"machine": "briquette_press",
+			"out": {
+				"briquettes": 0.666666666666667
+			},
+			"power_mw": 6.0,
+			"recipe": "briquette",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "briquettes"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 2.0,
+			"id": "cell_pellet",
+			"in": {
+				"bark": 0.5,
+				"chips": 0.5
+			},
+			"machine": "pellet",
+			"out": {
+				"pellets": 1.0
+			},
+			"power_mw": 15.0,
+			"recipe": "pellet",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "biomass"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 6.0,
+			"id": "cell_biomass",
+			"in": {
+				"co2cert": 0.166666666666667,
+				"pellets": 0.333333333333333
+			},
+			"machine": "print",
+			"out": {
+				"biomass": 0.166666666666667
+			},
+			"power_mw": 10.0,
+			"recipe": "biomass",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "biomass"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 4.0,
+			"id": "cell_pyro",
+			"in": {
+				"charcoal": 0.5
+			},
+			"machine": "pyrolysis_plant",
+			"out": {
+				"wood_oil": 0.25
+			},
+			"power_mw": 20.0,
+			"recipe": "pyro",
+			"side": {
+				"raw_gas": 0.25
+			},
+			"size": [
+				3,
+				3
+			],
+			"unlock": "pyrolysis"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 4.0,
+			"id": "cell_pyro_chips",
+			"in": {
+				"chips": 2.0
+			},
+			"machine": "pyrolysis_plant",
+			"out": {
+				"wood_oil": 0.25
+			},
+			"power_mw": 20.0,
+			"recipe": "pyro_chips",
+			"side": {
+				"raw_gas": 0.25
+			},
+			"size": [
+				3,
+				3
+			],
+			"unlock": "pyrolysis"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 2.0,
+			"id": "cell_gas_clean",
+			"in": {
+				"raw_gas": 0.5
+			},
+			"machine": "gas_holder",
+			"out": {
+				"pyrogas": 0.5
+			},
+			"power_mw": 2.0,
+			"recipe": "gas_clean",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "pyrogas"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 6.0,
+			"id": "cell_mining",
+			"in": {
+				"biomass": 0.166666666666667,
+				"charcoal": 0.166666666666667
+			},
+			"machine": "print",
+			"out": {
+				"mining_right": 0.166666666666667
+			},
+			"power_mw": 10.0,
+			"recipe": "mining",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "minerals"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 3.0,
+			"id": "cell_seedling",
+			"in": {
+				"chips": 0.666666666666667
+			},
+			"machine": "nursery",
+			"out": {
+				"seedling": 0.333333333333333
+			},
+			"power_mw": 6.0,
+			"recipe": "seedling",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "offsets"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 6.0,
+			"id": "cell_species",
+			"in": {
+				"mining_right": 0.166666666666667,
+				"seedling": 0.333333333333333
+			},
+			"machine": "print",
+			"out": {
+				"species_pt": 0.166666666666667
+			},
+			"power_mw": 10.0,
+			"recipe": "species",
+			"side": {},
+			"size": [
+				2,
+				2
+			],
+			"unlock": "offsets"
+		},
+		{
+			"belt_fields": 8,
+			"cycle_s": 8.0,
+			"id": "cell_future",
+			"in": {
+				"fine_case": 0.125,
+				"species_pt": 0.25
+			},
+			"machine": "bourse",
+			"out": {
+				"future": 0.125
+			},
+			"power_mw": 150.0,
+			"recipe": "future",
+			"side": {},
+			"size": [
+				3,
+				3
+			],
+			"unlock": "futures"
+		}
+	],
+	"saw_street": {
+		"ids": [
+			1,
+			2,
+			3,
+			4,
+			5
+		],
+		"parts": [
+			[
+				1,
+				"intake",
+				0,
+				0,
+				0,
+				0,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				2,
+				"sawmill",
+				0,
+				3,
+				0,
+				0,
+				"saw",
+				1,
+				100,
+				""
+			],
+			[
+				3,
+				"sawmill",
+				7,
+				3,
+				0,
+				0,
+				"saw",
+				1,
+				100,
+				""
+			],
+			[
+				4,
+				"storage_s",
+				3,
+				16,
+				0,
+				0,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				5,
+				"truck_station",
+				2,
+				22,
+				0,
+				0,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				6,
+				"merger",
+				3,
+				15,
+				0,
+				0,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				7,
+				"merger",
+				3,
+				14,
+				0,
+				0,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				8,
+				"belt",
+				0,
+				5,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				9,
+				"belt",
+				0,
+				6,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				10,
+				"belt",
+				0,
+				7,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				11,
+				"belt",
+				0,
+				8,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				12,
+				"belt",
+				0,
+				9,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				13,
+				"belt",
+				0,
+				10,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				14,
+				"belt",
+				0,
+				11,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				15,
+				"belt",
+				0,
+				12,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				16,
+				"belt",
+				0,
+				13,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				17,
+				"belt",
+				0,
+				14,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				18,
+				"belt_curve_r",
+				0,
+				15,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				19,
+				"belt",
+				1,
+				15,
+				0,
+				3,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				20,
+				"belt",
+				2,
+				15,
+				0,
+				3,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				21,
+				"belt_curve_l",
+				9,
+				4,
+				0,
+				3,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				22,
+				"belt",
+				9,
+				5,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				23,
+				"belt",
+				9,
+				6,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				24,
+				"belt",
+				9,
+				7,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				25,
+				"belt",
+				9,
+				8,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				26,
+				"belt",
+				9,
+				9,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				27,
+				"belt",
+				9,
+				10,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				28,
+				"belt",
+				9,
+				11,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				29,
+				"belt",
+				9,
+				12,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				30,
+				"belt",
+				9,
+				13,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				31,
+				"belt",
+				9,
+				14,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				32,
+				"belt_curve_l",
+				9,
+				15,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				33,
+				"belt",
+				8,
+				15,
+				0,
+				1,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				34,
+				"belt",
+				7,
+				15,
+				0,
+				1,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				35,
+				"belt",
+				6,
+				15,
+				0,
+				1,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				36,
+				"belt",
+				5,
+				15,
+				0,
+				1,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				37,
+				"belt",
+				4,
+				15,
+				0,
+				1,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				38,
+				"belt_curve_l",
+				2,
+				4,
+				0,
+				3,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				39,
+				"belt",
+				2,
+				5,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				40,
+				"belt",
+				2,
+				6,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				41,
+				"belt",
+				2,
+				7,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				42,
+				"belt",
+				2,
+				8,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				43,
+				"belt",
+				2,
+				9,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				44,
+				"belt",
+				2,
+				10,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				45,
+				"belt",
+				2,
+				11,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				46,
+				"belt",
+				2,
+				12,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				47,
+				"belt",
+				2,
+				13,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				48,
+				"belt_curve_r",
+				2,
+				14,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				49,
+				"belt",
+				7,
+				5,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				50,
+				"belt",
+				7,
+				6,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				51,
+				"belt",
+				7,
+				7,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				52,
+				"belt",
+				7,
+				8,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				53,
+				"belt",
+				7,
+				9,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				54,
+				"belt",
+				7,
+				10,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				55,
+				"belt",
+				7,
+				11,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				56,
+				"belt",
+				7,
+				12,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				57,
+				"belt",
+				7,
+				13,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				58,
+				"belt_curve_l",
+				7,
+				14,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				59,
+				"belt",
+				6,
+				14,
+				0,
+				1,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				60,
+				"belt",
+				5,
+				14,
+				0,
+				1,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				61,
+				"belt",
+				4,
+				14,
+				0,
+				1,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				62,
+				"belt",
+				0,
+				2,
+				0,
+				0,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				63,
+				"belt_curve_l",
+				2,
+				1,
+				0,
+				3,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				64,
+				"belt_curve_r",
+				2,
+				2,
+				0,
+				0,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				65,
+				"belt",
+				3,
+				2,
+				0,
+				3,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				66,
+				"belt",
+				4,
+				2,
+				0,
+				3,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				67,
+				"belt",
+				5,
+				2,
+				0,
+				3,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				68,
+				"belt",
+				6,
+				2,
+				0,
+				3,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				69,
+				"belt_curve_l",
+				7,
+				2,
+				0,
+				3,
+				"",
+				1,
+				100,
+				""
+			],
+			[
+				70,
+				"belt",
+				3,
+				18,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				71,
+				"belt",
+				3,
+				19,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				72,
+				"belt",
+				3,
+				20,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			],
+			[
+				73,
+				"belt",
+				3,
+				21,
+				0,
+				0,
+				"",
+				3,
+				100,
+				""
+			]
+		]
+	}
+}

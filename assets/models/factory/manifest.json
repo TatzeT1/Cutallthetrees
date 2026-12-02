@@ -467,6 +467,96 @@
     ]
    }
   },
+  "board_press": {
+   "tris": 1988,
+   "size_xyz": [
+    3.95,
+    4.0,
+    3.75
+   ],
+   "min_xyz": [
+    -2.0,
+    -2.0,
+    -0.0
+   ],
+   "max_xyz": [
+    1.95,
+    2.0,
+    3.75
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {
+    "in": [
+     -1.0,
+     -2.0,
+     0.8
+    ],
+    "out_main": [
+     -1.0,
+     2.0,
+     0.8
+    ],
+    "in_2": [
+     -2.0,
+     -1.0,
+     0.8
+    ]
+   },
+   "actions": [
+    "work",
+    "idle"
+   ],
+   "pivots": {
+    "board_press_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "platen": [
+     -1.0,
+     0.0,
+     1.75
+    ]
+   }
+  },
+  "board_press_far": {
+   "tris": 84,
+   "size_xyz": [
+    3.95,
+    3.9,
+    3.27
+   ],
+   "min_xyz": [
+    -2.0,
+    -1.95,
+    0.0
+   ],
+   "max_xyz": [
+    1.95,
+    1.95,
+    3.27
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "board_press_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "bourse": {
    "tris": 2132,
    "size_xyz": [
@@ -789,6 +879,96 @@
     ]
    }
   },
+  "chipper": {
+   "tris": 1732,
+   "size_xyz": [
+    3.9,
+    4.0,
+    2.95
+   ],
+   "min_xyz": [
+    -1.95,
+    -2.0,
+    -0.0
+   ],
+   "max_xyz": [
+    1.95,
+    2.0,
+    2.95
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {
+    "in": [
+     -1.0,
+     -2.0,
+     0.8
+    ],
+    "out_main": [
+     -1.0,
+     2.0,
+     0.8
+    ],
+    "chips": [
+     -1.0,
+     1.5,
+     1.95
+    ]
+   },
+   "actions": [
+    "work",
+    "idle"
+   ],
+   "pivots": {
+    "chipper_body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rotor": [
+     -0.1,
+     0.05,
+     1.15
+    ]
+   }
+  },
+  "chipper_far": {
+   "tris": 100,
+   "size_xyz": [
+    3.9,
+    3.9,
+    2.7
+   ],
+   "min_xyz": [
+    -1.95,
+    -1.95,
+    0.0
+   ],
+   "max_xyz": [
+    1.95,
+    1.95,
+    2.7
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "chipper_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "debarker": {
    "tris": 1532,
    "size_xyz": [
@@ -1003,6 +1183,78 @@
    "actions": [],
    "pivots": {
     "factory_hall_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "foundation": {
+   "tris": 648,
+   "size_xyz": [
+    4.0,
+    4.0,
+    1.05
+   ],
+   "min_xyz": [
+    -2.0,
+    -2.0,
+    0.0
+   ],
+   "max_xyz": [
+    2.0,
+    2.0,
+    1.05
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {
+    "top": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "foundation_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "foundation_far": {
+   "tris": 12,
+   "size_xyz": [
+    4.0,
+    4.0,
+    1.0
+   ],
+   "min_xyz": [
+    -2.0,
+    -2.0,
+    0.0
+   ],
+   "max_xyz": [
+    2.0,
+    2.0,
+    1.0
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "foundation_far": [
      0.0,
      0.0,
      0.0
@@ -2102,6 +2354,252 @@
      0.0,
      0.0,
      0.13
+    ]
+   }
+  },
+  "storage_box": {
+   "tris": 1028,
+   "size_xyz": [
+    3.9,
+    4.0,
+    2.58
+   ],
+   "min_xyz": [
+    -1.95,
+    -2.0,
+    0.0
+   ],
+   "max_xyz": [
+    1.95,
+    2.0,
+    2.58
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {
+    "in": [
+     -1.0,
+     -2.0,
+     0.8
+    ],
+    "out_main": [
+     -1.0,
+     2.0,
+     0.8
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "storage_box_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "storage_box_far": {
+   "tris": 60,
+   "size_xyz": [
+    3.9,
+    4.0,
+    2.38
+   ],
+   "min_xyz": [
+    -1.95,
+    -2.0,
+    0.0
+   ],
+   "max_xyz": [
+    1.95,
+    2.0,
+    2.38
+   ],
+   "footprint": [
+    -2,
+    2,
+    -2,
+    2
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "storage_box_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "storage_hall": {
+   "tris": 1990,
+   "size_xyz": [
+    8.0,
+    8.0,
+    6.1
+   ],
+   "min_xyz": [
+    -4.0,
+    -4.0,
+    0.0
+   ],
+   "max_xyz": [
+    4.0,
+    4.0,
+    6.1
+   ],
+   "footprint": [
+    -4,
+    4,
+    -4,
+    4
+   ],
+   "empties": {
+    "in": [
+     -1.0,
+     -4.0,
+     0.8
+    ],
+    "in_2": [
+     -4.0,
+     -1.0,
+     0.8
+    ],
+    "out_main": [
+     -1.0,
+     4.0,
+     0.8
+    ],
+    "out_side": [
+     4.0,
+     -1.0,
+     0.8
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "storage_hall_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "storage_hall_far": {
+   "tris": 52,
+   "size_xyz": [
+    7.92,
+    7.92,
+    5.75
+   ],
+   "min_xyz": [
+    -3.96,
+    -3.96,
+    0.0
+   ],
+   "max_xyz": [
+    3.96,
+    3.96,
+    5.75
+   ],
+   "footprint": [
+    -4,
+    4,
+    -4,
+    4
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "storage_hall_far": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "truck_station": {
+   "tris": 1772,
+   "size_xyz": [
+    6.0,
+    4.0,
+    3.86
+   ],
+   "min_xyz": [
+    -3.0,
+    -2.0,
+    0.0
+   ],
+   "max_xyz": [
+    3.0,
+    2.0,
+    3.86
+   ],
+   "footprint": [
+    -3,
+    3,
+    -2,
+    2
+   ],
+   "empties": {
+    "in": [
+     0.0,
+     -2.0,
+     0.8
+    ],
+    "out_main": [
+     0.0,
+     2.0,
+     0.8
+    ],
+    "van_park": [
+     0.0,
+     7.0,
+     0.0
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "truck_station_body": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "truck_station_far": {
+   "tris": 84,
+   "size_xyz": [
+    5.96,
+    3.94,
+    3.62
+   ],
+   "min_xyz": [
+    -2.98,
+    -1.99,
+    0.0
+   ],
+   "max_xyz": [
+    2.98,
+    1.95,
+    3.62
+   ],
+   "footprint": [
+    -3,
+    3,
+    -2,
+    2
+   ],
+   "empties": {},
+   "actions": [],
+   "pivots": {
+    "truck_station_far": [
+     0.0,
+     0.0,
+     0.0
     ]
    }
   },

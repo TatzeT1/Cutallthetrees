@@ -16,7 +16,23 @@ const SWITCH_TOKENS: Dictionary[String, String] = {
 }
 ## Dynamisch zusammengesetzte Keys (Präfix + ID aus Code oder balance.json).
 const DYNAMIC_PREFIXES: PackedStringArray = [
-	"BENCH_SCN_", "MENU_GFX_", "LICENSE_SECTION_", "TICKER_FORESTRY_", "HIRE_"
+	"BENCH_SCN_",
+	"MENU_GFX_",
+	"LICENSE_SECTION_",
+	"TICKER_FORESTRY_",
+	"HIRE_",
+	"TICKER_FACTORY_",
+	# Bau-Modus (M5.9 Paket UI): Namen aus Teile-, Rezept- und Waren-IDs ([BuildText]), Gründe,
+	# Gruppen, Engpässe, Tutorial-Schritte, Märkte und Maschinenstatus aus Code-Tabellen.
+	"BUILD_REASON_",
+	"BUILD_GROUP_",
+	"BUILD_BN_",
+	"BUILD_TUT_",
+	"RECIPE_",
+	"CARD_MARKET_",
+	"PART_",
+	"ITEM_",
+	"MACHINE_STATUS_",
 ]
 
 
@@ -74,6 +90,9 @@ func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
 		return "%d stämme" % defs.hand_logs.capacity(int(fx.value))
 	# Logistik und Forst (M5.8 B2): Schalter ohne Zahl, Notabholung in Minuten; Charakter (M5.8):
 	# Zuschläge als Anzahl.
+	# Fabrik-Pfad: Freischaltung ohne Zahl.
+	if fx.type == DefsProgress.FX_FACTORY_UNLOCK:
+		return ""
 	if SWITCH_TOKENS.has(fx.type):
 		return SWITCH_TOKENS[fx.type]
 	var counted: Dictionary[String, String] = {
@@ -122,7 +141,10 @@ func test_effect_numbers_in_descriptions_match_balance() -> void:
 		for fx: Defs.EffectDef in u.effects:
 			var token: String = _effect_token(fx, defs)
 			expected.append(token)
-			assert_true(text.contains(token), "%s: „%s“ fehlt im Text: %s" % [u.id, token, text])
+			assert_true(
+				token == "" or text.contains(token),
+				"%s: „%s“ fehlt im Text: %s" % [u.id, token, text]
+			)
 		for m: RegExMatch in re.search_all(text):
 			var found: String = m.get_string(1) + " %"
 			assert_true(found in expected, "%s: „%s“ passt zu keinem Effekt" % [u.id, found])

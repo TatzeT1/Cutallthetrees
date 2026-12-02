@@ -59,6 +59,7 @@ const FX_KEYS: Dictionary[String, String] = {
 	DefsProgress.FX_VEHICLE_SPEED_MULT: "SHOP_FX_VEHICLE_SPEED_MULT",
 	DefsProgress.FX_NO_VEHICLE: "SHOP_FX_NO_VEHICLE",
 	DefsProgress.FX_GYM_ACCESS: "SHOP_FX_GYM_ACCESS",
+	DefsProgress.FX_FACTORY_UNLOCK: "SHOP_FX_FACTORY_UNLOCK",
 	DefsProgress.FX_PLANT_ACCESS: "SHOP_FX_PLANT_ACCESS",
 	DefsProgress.FX_PLANT_BAG: "SHOP_FX_PLANT_BAG",
 	DefsProgress.FX_AUTO_PICKUP: "SHOP_FX_AUTO_PICKUP",
@@ -433,6 +434,8 @@ func describe_effect(fx: Defs.EffectDef, fmt: NumberFormat) -> EffectLine:
 	# Handholz: Trage-Stufe als Stämme.
 	if fx.type == Defs.EFFECT_CARRY_STAGE:
 		value_text = fmt.number(defs.hand_logs.capacity(int(fx.value)))
+	elif fx.type == DefsProgress.FX_FACTORY_UNLOCK:
+		value_text = ""
 	return _line(FX_KEYS.get(fx.type, "") as String, target_key, value_text)
 
 

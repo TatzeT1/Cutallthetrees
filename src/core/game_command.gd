@@ -32,9 +32,35 @@ const FACTORY_REMOVE: String = "factory_remove"
 const FACTORY_BELT: String = "factory_belt"
 const FACTORY_CONFIG: String = "factory_config"
 const FACTORY_BLUEPRINT: String = "factory_blueprint"
+## Fabrik F3 (M5.9 Paket D, `docs/HOLZWIRTSCHAFT.md` 9.5): Stamm bzw. Waren einlegen, Waren aus dem
+## Lager nehmen, Lkw-Route einer Verladestation. `factory_place|belt|remove|config` tragen dort
+## Weltfeld-Argumente (`cx`, `cz`, `lvl`, ...) statt der Zellen des alten Werks.
+const FACTORY_INSERT: String = "factory_insert"
+const FACTORY_TAKE: String = "factory_take"
+const STATION_ROUTE: String = "station_route"
+## Bau-Modus (M5.9 Paket F, `docs/HOLZWIRTSCHAFT.md` 7, 9.5): Reihe (Zoop), Blaupause speichern
+## bzw. einsetzen, letzten Bau-Befehl rückgängig machen. Gebaut wird mit `factory_place|belt|row|
+## remove` über [FactoryBuildCmds] (Rampen, Lifte, Brücken, Fundamente inklusive).
+const FACTORY_ROW: String = "factory_row"
+const BLUEPRINT_SAVE: String = "blueprint_save"
+const BLUEPRINT_PASTE: String = "blueprint_paste"
+const FACTORY_UNDO: String = "factory_undo"
 const FACTORY_TYPES: PackedStringArray = [
-	FACTORY_PLACE, FACTORY_REMOVE, FACTORY_BELT, FACTORY_CONFIG, FACTORY_BLUEPRINT
+	FACTORY_PLACE,
+	FACTORY_REMOVE,
+	FACTORY_BELT,
+	FACTORY_ROW,
+	BLUEPRINT_SAVE,
+	BLUEPRINT_PASTE,
+	FACTORY_UNDO,
+	FACTORY_CONFIG,
+	FACTORY_BLUEPRINT,
+	FACTORY_INSERT,
+	FACTORY_TAKE,
+	STATION_ROUTE,
 ]
+## Argumente der Werks-Befehle, die keine Feldkoordinaten sind (Teil-ID, Menge, Zahl der Wagen).
+const FACTORY_NON_CELL: PackedStringArray = ["id", "qty", "trucks", "count"]
 ## Handholz (M5.7 Teil 2, [HandLogs]): Stämme beim Händler abgeben (`where` = trader) bzw. auf die
 ## Pritsche des eigenen Pick-ups umladen (truck). Der Ort ist die zuletzt gemeldete Körper- bzw.
 ## Fahrzeuglage des Spielers.
@@ -74,6 +100,13 @@ const TYPES: PackedStringArray = [
 	FACTORY_BELT,
 	FACTORY_CONFIG,
 	FACTORY_BLUEPRINT,
+	FACTORY_INSERT,
+	FACTORY_TAKE,
+	STATION_ROUTE,
+	FACTORY_ROW,
+	BLUEPRINT_SAVE,
+	BLUEPRINT_PASTE,
+	FACTORY_UNDO,
 	HAND_DROP,
 	PILE_TAKE,
 	PILE_PUT,
@@ -255,6 +288,109 @@ static func factory_blueprint(id: String, x: int = 0, y: int = 0, rot: int = 0) 
 	return make(FACTORY_BLUEPRINT, {"id": id, "x": x, "y": y, "lvl": 0, "rot": rot})
 
 
+## Fabrik F3: Bauteil [param type] auf Weltfeld (cx, cz) der Ebene [param lvl] setzen, gedreht um
+## rot × 90°, mit Rezept (Maschinen) und Band-Stufe [param mk] (Bänder: 0 = höchste freie).
+static func f3_place(
+	type: String, cx: int, cz: int, rot: int = 0, recipe: String = "", mk: int = 1, lvl: int = 0
+) -> Dictionary:
+	return FactoryBuildCmds.place(FactoryMap.Part.make(type, cx, cz, lvl, rot, recipe, mk))
+
+
+## Fabrik F3: Bänder als L-Pfad von (cx0, cz0) nach (cx1, cz1) auf Ebene [param lvl] ziehen
+## ([param corner] 0 = erst cx, 1 = erst cz; [param mk] 0 = höchste freie Stufe; [param in_dir] und
+## [param out_dir] 0 … 3 wie rot, −1 = Pfadrichtung). Zwei Ebenen ([param lvl_to] ≠ lvl) ergeben
+## Rampen, Lifte und Brücken ([FactoryBuild.plan_belt_ex]).
+static func f3_belt(
+	cx0: int,
+	cz0: int,
+	cx1: int,
+	cz1: int,
+	corner: int = 0,
+	mk: int = 0,
+	lvl: int = 0,
+	in_dir: int = -1,
+	out_dir: int = -1,
+	lvl_to: int = -99
+) -> Dictionary:
+	return FactoryBuildCmds.belt(
+		Vector3i(cx0, cz0, lvl),
+		Vector3i(cx1, cz1, lvl if lvl_to == -99 else lvl_to),
+		mk,
+		corner,
+		in_dir,
+		out_dir
+	)
+
+
+## Fabrik F3: Teil mit der ID [param id] abreißen (Erstattung; [param expect] = Typ, den es haben
+## muss, "" = egal).
+static func f3_remove(id: int, expect: String = "") -> Dictionary:
+	return FactoryBuildCmds.remove_id(id, expect)
+
+
+## Fabrik F3: alle Teile im Rechteck (cx0, cz0) … (cx1, cz1) der Ebene [param lvl] abreißen.
+static func f3_remove_rect(cx0: int, cz0: int, cx1: int, cz1: int, lvl: int = 0) -> Dictionary:
+	return FactoryBuildCmds.remove_rect(cx0, cz0, cx1, cz1, lvl)
+
+
+## Fabrik F3: Reihe von [param n] Teilen ab (cx, cz) in Richtung [param dir] (0 … 3 wie rot).
+static func f3_row(
+	type: String, cx: int, cz: int, lvl: int, rot: int, n: int, dir: int, gap: int = 0
+) -> Dictionary:
+	return FactoryBuildCmds.row(type, Vector3i(cx, cz, lvl), rot, n, dir, gap)
+
+
+## Fabrik F3: Blaupause aus dem Rechteck auf Platz [param slot] speichern.
+static func blueprint_save(
+	cx0: int, cz0: int, cx1: int, cz1: int, lvl: int, slot: int, bp_name: String
+) -> Dictionary:
+	return FactoryBuildCmds.blueprint_save(cx0, cz0, cx1, cz1, lvl, slot, bp_name)
+
+
+## Fabrik F3: Blaupause von Platz [param slot] mit der kleinsten Zelle bei (cx, cz) einsetzen.
+static func blueprint_paste(slot: int, cx: int, cz: int, lvl: int, rot: int) -> Dictionary:
+	return FactoryBuildCmds.blueprint_paste(slot, cx, cz, lvl, rot)
+
+
+## Fabrik F3: die letzten [param count] eigenen Bau-Befehle rückgängig machen.
+static func factory_undo(count: int = 1) -> Dictionary:
+	return make(FACTORY_UNDO, {"count": count})
+
+
+## Fabrik F3: Rezept, Schichtmodell (Prozent, 0 = unverändert), Band-Stufe (0 = unverändert) und
+## Sortierfilter (`f0` … `f2`, leer = unverändert) des Teils [param id] einstellen.
+static func f3_config(
+	id: int,
+	recipe: String = "",
+	shift: int = 0,
+	mk: int = 0,
+	filters: PackedStringArray = PackedStringArray()
+) -> Dictionary:
+	var a: Dictionary = {"id": id, "recipe": recipe, "shift": shift, "mk": mk}
+	if filters.size() == 3:
+		a["f0"] = filters[0]
+		a["f1"] = filters[1]
+		a["f2"] = filters[2]
+	return make(FACTORY_CONFIG, a)
+
+
+## Fabrik F3: [param qty] Stämme von der Trage an Annahme, Band oder Maschine [param id] legen
+## bzw. Waren der Trage ins Lager.
+static func factory_insert(id: int, qty: int = 1) -> Dictionary:
+	return make(FACTORY_INSERT, {"id": id, "qty": qty})
+
+
+## Fabrik F3: bis zu [param qty] Teile [param good] aus dem Lager [param id] auf die Trage nehmen.
+static func factory_take(id: int, good: String, qty: int = 1) -> Dictionary:
+	return make(FACTORY_TAKE, {"id": id, "good": good, "qty": qty})
+
+
+## Fabrik F3: Route der Verladestation [param id] zum Markt [param target] ("trader", "harbor")
+## mit [param trucks] Lieferwagen (0 = Route aufheben).
+static func station_route(id: int, target: String, trucks: int = 1) -> Dictionary:
+	return make(STATION_ROUTE, {"id": id, "target": target, "trucks": trucks})
+
+
 ## Stämme aus einem Hand-Polter nehmen (Trage bzw. im Pick-up die Pritsche): [param pile] = ID des
 ## Polters (−1 = der nächste in Reichweite), [param n] > 0 begrenzt die Zahl (Taste E: ein Stamm je
 ## Druck, Halten für mehrere; 0 = so viele, wie Platz ist).
@@ -405,7 +541,10 @@ static func check(cmd: Variant) -> String:
 	if FACTORY_TYPES.has(t as String):
 		for k: Variant in args:
 			var v: Variant = args[k]
-			if (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT) and not _is_factory_cell(v):
+			if FACTORY_NON_CELL.has(k as String):
+				if typeof(v) != TYPE_STRING and not _is_count(v) and not _is_rect_marker(k, v):
+					return "bad_count"
+			elif (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT) and not _is_factory_cell(v):
 				return "bad_cell"
 	return ""
 
@@ -455,6 +594,14 @@ static func _is_count(v: Variant) -> bool:
 		return false
 	var f: float = v
 	return is_finite(f) and f >= 0.0 and f == floorf(f) and f < 9.0e15
+
+
+## `id` = −1 steht für „Rechteck statt Teil-ID“ (`factory_remove` mit cx0 … cz1, Bau-Modus).
+static func _is_rect_marker(key: Variant, v: Variant) -> bool:
+	if key != "id" or (typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT):
+		return false
+	var f: float = v
+	return f == -1.0
 
 
 static func _is_cell(v: Variant) -> bool:

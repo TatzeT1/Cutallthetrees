@@ -84,6 +84,7 @@ var result: Result
 var hand: BalanceHand
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var conc: Concession
+var f3: BalanceFactory3 = null
 
 var _mods: Economy.Modifiers
 var _ignored: Dictionary[String, bool] = {}
@@ -92,7 +93,9 @@ var _next_landmark: int = 0
 var _last_purchase_s: float = 0.0
 var _last_affordable_s: float = 0.0
 var _refined_at: Dictionary[int, float] = {}
+@warning_ignore("unused_private_class_variable")
 var _skip_full: Dictionary[int, bool] = {}
+@warning_ignore("unused_private_class_variable")
 var _built: Dictionary[String, bool] = {}
 var _throttle_s: float = 0.0
 var _held_pay: float = 0.0
@@ -249,6 +252,9 @@ class Result:
 	## Abholer und Plantage (M5.8 B2): Zähler für G8 bis G10.
 	var haul: BalanceHaulStats = BalanceHaulStats.new()
 
+	## Kennzahlen der Fabrik F3 ([method BalanceFactory3.finish]), leer mit `--legacy`.
+	var f3: Dictionary = {}
+
 	func unlock_s(tier: int) -> float:
 		return unlocks[tier].t_s if tier >= 0 and tier < unlocks.size() else -1.0
 
@@ -286,6 +292,8 @@ func run() -> Result:
 	state = GameState.new_game(defs)
 	result = Result.new()
 	result.profile = profile.name
+	if Factory.f3(defs):
+		f3 = BalanceFactory3.new(self)
 	hand = BalanceHand.new(defs, eco, state, profile)
 	for i: int in defs.producers.size():
 		var u: Unlock = Unlock.new()
@@ -297,9 +305,13 @@ func run() -> Result:
 	var rolls: PackedFloat64Array = PackedFloat64Array()
 	for i: int in UPGRADE_ROLLS:
 		rolls.append(rng.randf())
-	for i: int in defs.upgrades.size():
-		if rolls[i % UPGRADE_ROLLS] < profile.ignore_upgrade_prob:
-			_ignored[defs.upgrades[i].id] = true
+	var roll_i: int = 0
+	for u: Defs.UpgradeDef in defs.upgrades:
+		if u.path == DefsProgress.PATH_FACTORY:
+			continue
+		if rolls[roll_i % UPGRADE_ROLLS] < profile.ignore_upgrade_prob:
+			_ignored[u.id] = true
+		roll_i += 1
 	_mods = eco.modifiers(state)
 	if profile.session_s > 0.0:
 		_session_end = profile.session_s
@@ -345,6 +357,10 @@ func run() -> Result:
 		result.levels_end[i] = Character.level(defs, state.host(), i, cm)
 	_close_window()
 	_sample()
+	if f3 != null:
+		f3.finish(result)
+		f3.runner = null
+		f3 = null
 	return result
 
 
@@ -353,6 +369,8 @@ func run() -> Result:
 
 ## Klicks pro Sekunde des Profils jetzt (0 im Gym, nach dem Handstart bei idle/nur Automatik).
 func _cps() -> float:
+	if f3 != null and f3.busy(state.play_time_s):
+		return 0.0
 	if (
 		profile.hand_until_p1
 		and result.first_producer_s >= 0.0
@@ -383,7 +401,11 @@ func _hand_phase() -> bool:
 ## Sitzungs-Pause (Profil „normal“): offline nach der Offline-Regel, dann nächste Sitzung.
 func _pause() -> void:
 	var cap0: float = state.capital
+	if f3 != null:
+		f3.set_offline(true)
 	sim.integrate_offline(state, profile.pause_s)
+	if f3 != null:
+		f3.set_offline(false)
 	result.auto_income += state.capital - cap0
 	_session_end = state.play_time_s + profile.session_s
 	_mods = eco.modifiers(state)
@@ -406,6 +428,8 @@ func _advance(dt: float) -> void:
 		hand.train(dt)
 	elif cps > 0.0 and not sim.is_finished(state):
 		hand_pay = _hand_work(cps, dt)
+	if f3 != null:
+		auto += f3.collect(dt, auto, hand_pay)
 	_account(dt, hand_pay, auto)
 	BalanceLogistics.track(self, dt)
 	if (
@@ -681,7 +705,7 @@ func _wants_upgrade(u: Defs.UpgradeDef) -> bool:
 		return BalanceForestry.wants(self)
 	if u.path in [DefsProgress.PATH_WORKFORCE, DefsProgress.PATH_EFFICIENCY]:
 		return profile.buys_crews
-	return true
+	return u.path != DefsProgress.PATH_FACTORY
 
 
 func _make(kind: int, id: String, cost: float) -> Candidate:
@@ -781,6 +805,8 @@ func _income(mods: Economy.Modifiers = null) -> float:
 		self, f.income_at(VALUE_HORIZON_S) / VALUE_HORIZON_S, m
 	)
 	v += _hand_income(m)
+	if f3 != null:
+		v += f3.income_delta(m)
 	state.inspector_bonus_s = bonus
 	state.resistance_kind = kind
 	return v
@@ -842,7 +868,7 @@ func _gain(c: Candidate, base: float) -> float:
 			state.refinement_level += 1
 			var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
 			var u_before: float = state.factory.u[k]
-			if profile.builds and defs.factory.enabled:
+			if profile.builds and Factory.enabled(defs):
 				state.factory.u[k] = 1.0
 			after = _income()
 			state.factory.u[k] = u_before
@@ -923,64 +949,15 @@ func _sample() -> void:
 
 
 func _build_factory() -> float:
-	if not profile.builds or not defs.factory.enabled:
-		return 0.0
-	var t: float = state.play_time_s
-	for k: int in range(1, state.refinement_level + 1):
-		if t - _refined_at.get(k, 0.0) < profile.build_delay_s:
-			continue
-		var base: String = Factory.blueprint_id(defs, k, Factory.SIZE_BASE)
-		if base == "" or _built.has(base):
-			continue
-		var cost: float = Factory.blueprint_cost(defs, state, base)
-		if cost <= 0.0:
-			_built[base] = true
-			continue
-		if cost <= state.capital:
-			_place(base, cost)
-			continue
-		var income: float = _income()
-		return clampf(
-			(cost - state.capital) / income if income > 0.0 else profile.max_step_s,
-			MIN_STEP_S,
-			profile.max_step_s
-		)
-	for k: int in range(1, state.refinement_level + 1):
-		if t - _refined_at.get(k, 0.0) < profile.build_delay_s:
-			continue
-		if not _skip_full.has(k):
-			_skip_full[k] = rng.randf() < profile.skip_full_prob
-		if _skip_full[k]:
-			continue
-		var full: String = Factory.blueprint_id(defs, k, Factory.SIZE_FULL)
-		if full == "" or _built.has(full):
-			continue
-		var cost: float = Factory.blueprint_cost(defs, state, full)
-		if cost <= 0.0:
-			_built[full] = true
-		elif cost <= state.capital * FULL_CAPITAL_SHARE:
-			_place(full, cost)
-	return 0.0
-
-
-func _place(id: String, cost: float) -> void:
-	var why: String = Factory.place_cells(defs, state, Factory.blueprint_cells(defs, id))
-	if why != FactoryLayout.OK:
-		push_error("BalanceRunner: Musterwerk %s: %s" % [id, why])
-		return
-	Factory.refresh(defs, state)
-	eco.factory_latch(state, _mods)
-	result.factory_spend += cost
-	result.total_spend += cost
-	if result.unlock_s(defs.producers.size() - 1) < 0.0:
-		result.spend_before_p10 += cost
-		result.factory_spend_before_p10 += cost
-	if not result.build_s.has(id):
-		result.build_s[id] = state.play_time_s
+	if f3 != null:
+		return f3.step() if profile.builds else 0.0
+	return BalanceFactory.build_old(self) if profile.builds else 0.0
 
 
 func _track_factory(dt: float) -> void:
-	if not defs.factory.enabled or state.refinement_level < 1:
+	if f3 != null:
+		f3.track(dt)
+	if not Factory.enabled(defs) or state.refinement_level < 1:
 		return
 	result.u_top_weighted += _u_top() * dt
 	result.u_top_time += dt

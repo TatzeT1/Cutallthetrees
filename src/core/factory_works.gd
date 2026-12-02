@@ -1,0 +1,450 @@
+class_name FactoryWorks
+extends IntakeSink
+## Das Werk einer Karte im Spielstand (M5.9 Paket D; `docs/HOLZWIRTSCHAFT.md` 9.7, 17.1):
+## Teile ([FactoryMap]), Netz ([FactoryNet]), Item-Simulation ([FactorySim]), Werksausgaben,
+## geschenkte Stücke (Migration), Lkw-Routen und Lieferwagen ([FactoryLogistics]). Gehört in
+## `maps.<karte>.factory` ([method to_block]); gebaut wird erst beim ersten Teil
+## ([method ensure]), ein leeres Werk steht nicht im Spielstand (Digest bleibt wie ohne Werk).
+##
+## Als [IntakeSink] nimmt es die Lieferung der Abholer an ([method offer]): anteilig zum freien
+## Platz der Annahmen (feste Reihenfolge nach ID, Rest an die kleinste ID), ganzzahlig und
+## deterministisch.
+## Reine Logik ohne Nodes.
+
+## Karte des Spielstands (bis zur zweiten Karte, M7, gibt es nur diese).
+const MAP_KEY: String = "amazon"
+## Ablehnungsgründe zusätzlich zu [FactoryMap].
+const NOT_FOUND: String = "not_found"
+const NOTHING: String = "nothing"
+const TOO_FAR: String = "too_far"
+const NO_ROUTE: String = "no_route"
+
+var fd: DefsFactory3.Factory3Def
+var map: FactoryMap
+var net: FactoryNet
+var sim: FactorySim
+## Insgesamt für das Werk ausgegeben (abzüglich Erstattungen).
+var spent: float = 0.0
+## Geschenkte Stücke je Bauteiltyp (Migration): zuerst abgerissen, nie erstattet.
+var free: Dictionary[String, int] = {}
+## Lkw-Routen: Station-ID -> Markt und Zahl der Lieferwagen.
+var route_market: Dictionary[int, String] = {}
+var route_trucks: Dictionary[int, int] = {}
+## Wege der Routen (Laufzeit, [method set_path] vom Aufrufer; ohne Weg fährt nichts).
+var route_path: Dictionary[int, FactoryLogistics.Path] = {}
+## Lieferwagen in fester Reihenfolge (Station, dann Nummer).
+var vans: Array[FactoryLogistics.Vehicle] = []
+var van_station: PackedInt32Array = []
+## Laufzeit: Erlös der Lieferwagen seit dem letzten Abholen, Geld je P₀-Einheit, Zähler der
+## Änderungen (Darstellung).
+var paid: float = 0.0
+var money_mult: float = 1.0
+var revision: int = 0
+## Blaupausen-Buch des Konzerns (Block `bp`, nur wenn belegt).
+var book: FactoryBlueprint.Book = FactoryBlueprint.Book.new()
+## Laufzeit: Aufzeichnungen der letzten Bau-Befehle je Spieler für `factory_undo` (nicht im
+## Spielstand; [constant FactoryBuildCmds.UNDO_DEPTH] Einträge, älteste zuerst).
+var undo_log: Dictionary[String, Array] = {}
+## Laufzeit: beim Laden verworfene Teile samt Erstattung ([method from_block]).
+var dropped_refund: float = 0.0
+var dropped_count: int = 0
+
+
+## Lager-Schnittstelle der Lieferwagen ([FactoryLogistics.Dock]) auf der Item-Simulation.
+class WorksDock:
+	extends FactoryLogistics.Dock
+	var works: FactoryWorks = null
+
+	func available(station_id: int) -> int:
+		return works.sim.store_count(station_id)
+
+	func take(station_id: int, n: int, goods: PackedInt32Array, tags: PackedByteArray) -> int:
+		return works.sim.take_codes(station_id, n, goods, tags)
+
+	func pay(market: String, goods: PackedInt32Array, tags: PackedByteArray) -> float:
+		price_mult = works.money_mult
+		var total: float = super.pay(market, goods, tags)
+		works.paid += total
+		return total
+
+
+func _init(p_fd: DefsFactory3.Factory3Def, p_map: FactoryMap = null) -> void:
+	fd = p_fd
+	map = p_map if p_map != null else FactoryMap.new(p_fd)
+	net = FactoryNet.build(fd, map)
+	sim = FactorySim.new(fd, net, map)
+
+
+## Das Werk des Spielstands (wird beim ersten Bedarf angelegt).
+static func ensure(defs: Defs, state: GameState) -> FactoryWorks:
+	if state.works == null:
+		state.works = FactoryWorks.new(defs.factory3)
+	return state.works
+
+
+## Weltlage eines Punkts des Kartenrahmens (x, y in m): Welt-x = x, Welt-z = −y. Der Kartenrahmen
+## (Front +Y, Drehung gegen den Uhrzeigersinn in x/y) ist ein Spiegelbild des Weltrahmens; die
+## Abbildung z = −y macht die Modelle (Blender: Front −z) ohne Spiegelung und mit lesbarer
+## Schrift darstellbar. Die Logik im Kern bleibt im Kartenrahmen.
+static func to_world(m: Vector2) -> Vector2:
+	return Vector2(m.x, -m.y)
+
+
+## Umkehrung von [method to_world]: Kartenlage (x, y in m) eines Welt-Punkts (Welt-x, Welt-z).
+static func to_map(w: Vector2) -> Vector2:
+	return Vector2(w.x, -w.y)
+
+
+## Feld (cx, cy) der Karte, in dem der Welt-Punkt ([param wx], [param wz]) liegt.
+static func cell_at(wx: float, wz: float) -> Vector2i:
+	return Vector2i(floori(wx / DefsFactory3.CELL_M), floori(-wz / DefsFactory3.CELL_M))
+
+
+## Welt-Rechteck (x, z in m) von [param cells] Feldern ab Feld ([param cx], [param cy]).
+static func rect_world(cx: int, cy: int, cells: Vector2i) -> Rect2:
+	var m: float = DefsFactory3.CELL_M
+	return Rect2(
+		Vector2(float(cx) * m, -float(cy + cells.y) * m),
+		Vector2(float(cells.x), float(cells.y)) * m
+	)
+
+
+## Weltlage der Mitte eines Felds in m (Welt-x, Welt-z).
+static func cell_world(cx: int, cz: int) -> Vector2:
+	return to_world(
+		Vector2(float(cx) * DefsFactory3.CELL_M + 1.0, float(cz) * DefsFactory3.CELL_M + 1.0)
+	)
+
+
+## Geld je P₀-Einheit des Etiketts-Wertes: Stufenpreis P₀ der Wirtschaft (nach der Geldskala)
+## geteilt durch den P₀ der Werksdaten, mal den Preis-Multiplikator.
+static func money_per_unit(defs: Defs, price_mult: float) -> float:
+	var p0: float = (
+		maxf(defs.factory3.stage_price[0], 1e-12)
+		if not defs.factory3.stage_price.is_empty()
+		else 1.0
+	)
+	return defs.refinements[0].price_per_tree / p0 * price_mult
+
+
+## true, wenn nichts gebaut ist und nichts zu merken wäre (steht nicht im Spielstand).
+func is_empty() -> bool:
+	return (
+		map.count() == 0
+		and spent == 0.0
+		and free.is_empty()
+		and route_market.is_empty()
+		and book.count() == 0
+	)
+
+
+# --- IntakeSink --------------------------------------------------------------------------------
+
+
+func intake_ids() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for id: int in map.ids():
+		if map.part(id).type == "intake":
+			out.append(id)
+	return out
+
+
+func active() -> bool:
+	return map.count_type("intake") > 0
+
+
+## Verteilt die Lieferung anteilig zum freien Platz auf die Annahmen ([method IntakeSink.offer]).
+func offer(stems: float, value: float) -> float:
+	var want: int = roundi(stems * 1000.0)
+	if want <= 0 or not value >= 0.0:
+		return 0.0
+	var ids: PackedInt32Array = intake_ids()
+	var frees: PackedInt64Array = PackedInt64Array()
+	var total: int = 0
+	for id: int in ids:
+		var f: int = sim.intake_free(id)
+		frees.append(f)
+		total += f
+	var take: int = mini(want, total)
+	if take <= 0:
+		return 0.0
+	var shares: PackedInt64Array = PackedInt64Array()
+	var given: int = 0
+	for i: int in ids.size():
+		var sh: int = FactoryNodes.mul_div(take, frees[i], total)
+		shares.append(sh)
+		given += sh
+	var i: int = 0
+	while given < take and not ids.is_empty():
+		if shares[i] < frees[i]:
+			shares[i] += 1
+			given += 1
+		i = (i + 1) % ids.size()
+	var value_h: int = roundi(value * 100.0)
+	for k: int in ids.size():
+		if shares[k] > 0:
+			sim.intake_offer(ids[k], shares[k], FactoryNodes.mul_div(value_h, shares[k], want))
+	return float(take) / float(want)
+
+
+# --- Bauen -------------------------------------------------------------------------------------
+
+
+## Setzt die Änderungen an den Teilen [param ids] (neu, entfernt, geändert) ins Netz und in die
+## Simulation um.
+func changed(ids: PackedInt32Array) -> void:
+	net.update(map, ids)
+	sim.rebuild(net)
+	_prune_routes()
+	revision += 1
+
+
+## Preis des [param owned]-ten Teils vom Typ [param pd] (das erste kostenlos bei `free_first`).
+static func unit_price(pd: DefsFactory3.PartDef, owned: int) -> float:
+	if pd.free_first:
+		return 0.0 if owned <= 0 else pd.base_cost * pow(pd.cost_growth, owned - 1)
+	return pd.base_cost * pow(pd.cost_growth, owned)
+
+
+## Preis des nächsten Stücks vom Typ [param type] (INF bei unbekanntem Typ).
+func next_price(type: String) -> float:
+	var pd: DefsFactory3.PartDef = fd.part(type)
+	return INF if pd == null else unit_price(pd, map.count_type(type))
+
+
+## Buchführung für bereits abgerissene Teile [param rows] (Zeilen von [method
+## FactoryMap.Part.to_array], in der Reihenfolge des Abrisses; die Karte ist schon geändert):
+## Erstattung = zuletzt gezahlter Stückpreis, nie mehr als insgesamt ausgegeben, Geschenke ohne
+## Erstattung (als wäre jedes Stück noch gestanden). Gibt die Gesamterstattung zurück.
+func settle_rows(rows: Array[Array]) -> float:
+	var left: Dictionary[String, int] = {}
+	for row: Array in rows:
+		var t: String = row[1]
+		left[t] = left.get(t, 0) + 1
+	var total: float = 0.0
+	for row: Array in rows:
+		var t: String = row[1]
+		var n: int = map.count_type(t) + left[t]
+		var pd: DefsFactory3.PartDef = fd.part(t)
+		var back: float = 0.0
+		var gifted: int = free.get(t, 0)
+		if pd != null and n > gifted:
+			back = minf(unit_price(pd, n - 1), maxf(spent, 0.0))
+		if gifted > 0 and n <= gifted:
+			if gifted > 1:
+				free[t] = gifted - 1
+			else:
+				free.erase(t)
+		spent = maxf(spent - back, 0.0)
+		total += back
+		left[t] -= 1
+	return total
+
+
+# --- Lkw ---------------------------------------------------------------------------------------
+
+
+## Setzt die Route der Station [param station]: Markt und Zahl der Lieferwagen (0 = keine Route).
+func set_route(station: int, market: String, trucks: int) -> void:
+	if trucks <= 0 or market == "":
+		route_market.erase(station)
+		route_trucks.erase(station)
+		route_path.erase(station)
+	else:
+		route_market[station] = market
+		route_trucks[station] = trucks
+	_sync_vans()
+	revision += 1
+
+
+## Weg der Route der Station [param station] (vom Aufrufer berechnet, [FactoryLand.route]).
+func set_path(station: int, path: FactoryLogistics.Path) -> void:
+	if path == null:
+		route_path.erase(station)
+	else:
+		route_path[station] = path
+	_sync_vans()
+
+
+## Anzahl aller Lieferwagen (alle Routen).
+func van_count() -> int:
+	var n: int = 0
+	for id: int in route_trucks:
+		n += route_trucks[id]
+	return n
+
+
+func _prune_routes() -> void:
+	var gone: PackedInt32Array = PackedInt32Array()
+	for id: int in route_market:
+		var p: FactoryMap.Part = map.part(id)
+		if p == null or p.type != "truck_station":
+			gone.append(id)
+	for id: int in gone:
+		route_market.erase(id)
+		route_trucks.erase(id)
+		route_path.erase(id)
+	_sync_vans()
+
+
+## Gleicht die Fahrzeugliste mit den Routen ab: je Station so viele Wagen wie `trucks`, die
+## Wagen behalten ihren Zustand, neue starten leer beim Beladen.
+func _sync_vans() -> void:
+	var keep: Array[FactoryLogistics.Vehicle] = []
+	var keep_station: PackedInt32Array = PackedInt32Array()
+	var ids: Array = route_market.keys()
+	ids.sort()
+	for id: int in ids:
+		var path: FactoryLogistics.Path = route_path.get(id)
+		var want: int = route_trucks.get(id, 0)
+		var r: FactoryLogistics.Route = FactoryLogistics.Route.make(
+			id, route_market[id], want, path
+		)
+		var have: int = 0
+		for i: int in vans.size():
+			if van_station[i] == id and have < r.trucks:
+				vans[i].route = r
+				keep.append(vans[i])
+				keep_station.append(id)
+				have += 1
+		while have < r.trucks:
+			keep.append(FactoryLogistics.Vehicle.make(r))
+			keep_station.append(id)
+			have += 1
+	vans = keep
+	van_station = keep_station
+
+
+## Ein Takt der Lieferwagen; der Erlös sammelt sich in [member paid].
+func step_vans() -> void:
+	if vans.is_empty():
+		return
+	# Der Dock lebt nur für diesen Takt (kein Verweis zurück, sonst Referenzzyklus).
+	var dock: WorksDock = WorksDock.new()
+	dock.works = self
+	dock.fd = fd
+	dock.price_mult = money_mult
+	for v: FactoryLogistics.Vehicle in vans:
+		v.step(dock, fd.tick_hz)
+
+
+# --- Spielstand --------------------------------------------------------------------------------
+
+
+## Block `maps.<karte>.factory`: Teile ([method FactoryMap.to_dict]), Ausgaben, Geschenke, Routen,
+## Lieferwagen und der Zustand der Simulation.
+func to_block() -> Dictionary:
+	var d: Dictionary = map.to_dict()
+	d["spent"] = spent
+	d["free"] = free.duplicate()
+	var routes: Array = []
+	var rids: Array = route_market.keys()
+	rids.sort()
+	for id: int in rids:
+		routes.append([id, route_market[id], route_trucks.get(id, 0)])
+	d["routes"] = routes
+	var rows: Array = []
+	for i: int in vans.size():
+		var v: FactoryLogistics.Vehicle = vans[i]
+		var codes: Array = []
+		for k: int in v.goods.size():
+			codes.append(v.goods[k] | (v.tags[k] << 12))
+		rows.append(
+			[van_station[i], v.phase, v.rest, v.waited, v.load_acc, v.trips, v.delivered, codes]
+		)
+	d["vans"] = rows
+	d["sim"] = sim.to_dict()
+	if book.count() > 0:
+		d["bp"] = book.to_array()
+	return d
+
+
+## Werk aus einem Block (tolerant: kaputte Zeilen entfallen, ungültige Teile werden verworfen und
+## über [member dropped_refund] erstattet).
+static func from_block(p_fd: DefsFactory3.Factory3Def, v: Variant) -> FactoryWorks:
+	if typeof(v) != TYPE_DICTIONARY:
+		return FactoryWorks.new(p_fd)
+	var d: Dictionary = v
+	var m: FactoryMap = FactoryMap.from_dict(d, p_fd)
+	var w: FactoryWorks = FactoryWorks.new(p_fd, m)
+	w.dropped_count = m.dropped.size()
+	var back: float = 0.0
+	for p: FactoryMap.Part in m.dropped:
+		var pd: DefsFactory3.PartDef = p_fd.part(p.type)
+		if pd != null:
+			back += pd.base_cost
+	w.spent = maxf(_num(d.get("spent", 0.0)), 0.0)
+	w.dropped_refund = minf(back, w.spent)
+	w.spent -= w.dropped_refund
+	var fr: Variant = d.get("free", {})
+	if typeof(fr) == TYPE_DICTIONARY:
+		for k: Variant in fr as Dictionary:
+			var n: int = FactoryMap.as_int((fr as Dictionary)[k])
+			if typeof(k) == TYPE_STRING and n > 0 and n != FactoryMap.BAD_INT:
+				w.free[k as String] = n
+	FactorySimIO.load_dict(w.sim, d.get("sim", {}))
+	w._load_routes(d)
+	if d.has("bp"):
+		w.book = FactoryBlueprint.Book.from_array(d["bp"])
+	return w
+
+
+func _load_routes(d: Dictionary) -> void:
+	var rs: Variant = d.get("routes", [])
+	if typeof(rs) == TYPE_ARRAY:
+		for r: Variant in rs as Array:
+			if typeof(r) != TYPE_ARRAY or (r as Array).size() != 3:
+				continue
+			var a: Array = r
+			var id: int = FactoryMap.as_int(a[0])
+			var n: int = FactoryMap.as_int(a[2])
+			var p: FactoryMap.Part = map.part(id)
+			if p == null or p.type != "truck_station" or typeof(a[1]) != TYPE_STRING or n <= 0:
+				continue
+			if fd.market(a[1] as String) == null:
+				continue
+			route_market[id] = a[1]
+			route_trucks[id] = mini(n, fd.limit("trucks"))
+	_sync_vans()
+	var rows: Variant = d.get("vans", [])
+	if typeof(rows) != TYPE_ARRAY:
+		return
+	var used: PackedInt32Array = PackedInt32Array()
+	used.resize(vans.size())
+	for r: Variant in rows as Array:
+		if (
+			typeof(r) != TYPE_ARRAY
+			or (r as Array).size() != 8
+			or typeof((r as Array)[7]) != TYPE_ARRAY
+		):
+			continue
+		var a: Array = r
+		var st: int = FactoryMap.as_int(a[0])
+		for i: int in vans.size():
+			if van_station[i] == st and used[i] == 0:
+				used[i] = 1
+				_load_van(vans[i], a)
+				break
+
+
+func _load_van(v: FactoryLogistics.Vehicle, a: Array) -> void:
+	v.phase = clampi(FactoryMap.as_int(a[1]), 0, 2)
+	v.rest = maxi(FactoryMap.as_int(a[2]), 0)
+	v.waited = maxi(FactoryMap.as_int(a[3]), 0)
+	v.load_acc = maxi(FactoryMap.as_int(a[4]), 0)
+	v.trips = maxi(FactoryMap.as_int(a[5]), 0)
+	v.delivered = maxi(FactoryMap.as_int(a[6]), 0)
+	for c: Variant in a[7] as Array:
+		var code: int = FactoryMap.as_int(c)
+		var g: int = code & FactoryNodes.GOOD_MASK
+		if code < 0 or g >= fd.items.size() or v.goods.size() >= FactoryLogistics.VAN_CAPACITY:
+			continue
+		v.goods.append(g)
+		v.tags.append((code >> 12) & 255)
+
+
+static func _num(v: Variant) -> float:
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return 0.0
+	var f: float = v
+	return f if is_finite(f) else 0.0

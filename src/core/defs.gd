@@ -86,6 +86,8 @@ var world: DefsWorld.WorldDef = DefsWorld.default_world()
 var factory: DefsFactory.FactoryDef = DefsFactory.FactoryDef.new()
 ## Handholz (M5.7 Teil 2, optional; [DefsFactory]): Stämme, Trage, Händler, Abholservice.
 var hand_logs: DefsFactory.HandLogsDef = DefsFactory.HandLogsDef.new()
+## Werksdaten Schema 3 (M5.9, optional; [DefsFactory3]): Güter, Rezepte, Bauteile, Bänder, Märkte.
+var factory3: DefsFactory3.Factory3Def = DefsFactory3.Factory3Def.new()
 ## Fortschritt (M5.8 Teil B1): Konzernstufen, Charakter, Gym, Händler, Verbrauchsgüter.
 var progress: DefsProgress.ProgressDef = DefsProgress.ProgressDef.new()
 
@@ -474,6 +476,7 @@ func _parse(data: Dictionary) -> void:
 				"machines",
 				"power_plants",
 				"factory",
+				"factory3",
 				"hand_logs",
 			]
 		)
@@ -834,6 +837,8 @@ func _validate_upgrade(u: UpgradeDef, p: String, ids: Dictionary[String, String]
 				_err(ep + ".target", "unbekannter Produzent '%s'" % fx.target)
 			elif fx.type == EFFECT_SPAWN_MULT and tp.spawns_producer == "":
 				_err(ep + ".target", "'%s' erzeugt keine Einheiten" % fx.target)
+		elif fx.type == DefsProgress.FX_FACTORY_UNLOCK:
+			pass
 		elif fx.type in GLOBAL_EFFECTS or fx.type in DefsProgress.CHAR_EFFECTS:
 			if fx.target != "":
 				_err(ep + ".target", "Effekt '%s' hat kein Ziel" % fx.type)
