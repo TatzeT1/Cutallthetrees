@@ -16,6 +16,8 @@ extends RefCounted
 ##   [ScreenshotTrade]).
 ## - `gym:<art>`   Betriebssport-Halle: außen, Schnitt, Training am Gerät (M5.10 Teil B4,
 ##   [ScreenshotGym]; innen und Tür: `inside:Gym`, `door:Gym`).
+## - `pause:<art>` Bier, Zigarette und Flachmann in der Ego-Hand, Nebenwirkungen (M6 Teil 1,
+##   [ScreenshotPause]).
 ## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
 ## - `logs:<art>`  Polter, Abholer, Verrottung, Pflanzen (M5.10 Teil B5, [ScreenshotLogs]).
 ## - `bau:<art>`   Bau-Modus: Ghost, Band, Hotbar, Abriss, Werks-Karte, Tutorial (M5.9 Paket UI,
@@ -41,6 +43,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
 		"gym":
 			ScreenshotGym.prepare_state(spec.substr(4), st)
+		"pause":
+			ScreenshotPause.prepare_state(spec.substr(6), st)
 		"trade":
 			ScreenshotTrade.prepare_state(spec.substr(6), st)
 		"logs":
@@ -113,6 +117,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotInterior.setup(kind, arg, world)
 		"gym":
 			return ScreenshotGym.setup(spec.substr(4), world)
+		"pause":
+			return ScreenshotPause.setup(spec.substr(6), world)
 		"trade":
 			return ScreenshotTrade.setup(spec.substr(6), world)
 		"logs":

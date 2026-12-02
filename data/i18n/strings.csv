@@ -556,6 +556,12 @@ MENU_GFX_HIGH,Hoch,High
 MENU_GFX_HIGH_NOTE,"Volle Sichtweite, Schatten, Gras. Empfohlen für Vorstandsrechner.","Full view distance, shadows, grass. Recommended for the executive floor."
 MENU_GFX_LOW,Niedrig,Low
 MENU_GFX_LOW_NOTE,"Kürzere Sichtweite, keine Schatten, kein Gras. Spart Strom, nicht Bäume.","Shorter view distance, no shadows, no grass. Cuts energy costs. Not trees."
+MENU_SECTION_ACCESS,Barrierefreiheit,Accessibility
+MENU_BODY_FX,Körpereffekte,Body effects
+MENU_BODY_FX_ON,An,On
+MENU_BODY_FX_OFF,Aus,Off
+MENU_BODY_FX_ON_NOTE,"Leichtes Schwanken, Farbstich und Dunst nach Verbrauchsgütern. Betrifft nur die Optik.","Slight sway, tint and haze after consumables. Affects the picture only."
+MENU_BODY_FX_OFF_NOTE,"Das Bild bleibt ruhig. Die Wirkung im Betriebsergebnis bleibt bestehen.","The picture stays calm. The effect on operating results remains."
 MENU_LICENSES,Lizenzen & Mitwirkende,Licenses & credits
 LICENSE_TITLE,Lizenzen & Mitwirkende,Licenses & credits
 LICENSE_INTRO,"Dieses Spiel verwendet Werke, die ihre Urheberinnen und Urheber frei zur Verfügung stellen. Vielen Dank.",This game uses works that their creators have made freely available. Thank you.
