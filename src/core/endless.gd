@@ -111,3 +111,49 @@ static func achievement_ids(defs: Defs) -> PackedStringArray:
 	for a: DefsEndless.AchievementDef in defs.progress.endless.achievements:
 		ids.append(a.id)
 	return ids
+
+
+## Index des nächsten, noch nicht erreichten Titels (−1 ohne Endlos oder wenn alle erreicht sind).
+static func next_title_index(defs: Defs, state: GameState) -> int:
+	if not state.progress.endless:
+		return -1
+	var m: float = multiple(defs, state)
+	for i: int in defs.progress.endless.titles.size():
+		if m < defs.progress.endless.titles[i].mult:
+			return i
+	return -1
+
+
+## Faktor auf den Plantagenwert nach dem Kauf der nächsten Stufe.
+static func next_yield_mult(defs: Defs, state: GameState) -> float:
+	var x: DefsEndless.EndlessDef = defs.progress.endless
+	return pow(x.yield_per_level, float(state.progress.endless_level + 1))
+
+
+## true, wenn die nächste Stufe gekauft werden kann (Endlos läuft, Kapital reicht).
+static func can_buy_upgrade(defs: Defs, state: GameState) -> bool:
+	return (
+		defs.progress.endless.enabled
+		and state.progress.endless
+		and state.progress.endless_level < ProgressState.MAX_ENDLESS_LEVEL
+		and upgrade_cost(defs, state) <= state.capital
+	)
+
+
+## Aktueller Messwert eines Erfolgs (Vielfaches, Stufe, Ernten, Spitzenrate).
+static func achievement_value(defs: Defs, state: GameState, a: DefsEndless.AchievementDef) -> float:
+	match a.kind:
+		"mult":
+			return multiple(defs, state)
+		"level":
+			return float(state.progress.endless_level)
+		"harvested":
+			return float(state.progress.plantation.harvested)
+		"peak":
+			return state.progress.peak_rate
+	return 0.0
+
+
+## Erfolg schon gebucht (Eintrag in [member GameState.landmark_times]).
+static func achieved(state: GameState, a: DefsEndless.AchievementDef) -> bool:
+	return state.landmark_times.has(a.id)

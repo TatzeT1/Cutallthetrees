@@ -237,3 +237,36 @@ func test_session_reports_the_end_of_the_urwald_once() -> void:
 	assert_eq(count, 1, "Hinweis auf den Kreislauf genau einmal")
 	assert_false(s.is_finished(), "das Ziel fehlt noch")
 	assert_true(s.sim.urwald_exhausted(st))
+
+
+func test_panel_helpers_next_title_and_upgrade() -> void:
+	var st: GameState = _done_state()
+	assert_eq(Endless.next_title_index(defs, st), -1, "ohne Endlos kein Titel")
+	assert_false(Endless.can_buy_upgrade(defs, st), "ohne Endlos nicht kaufbar")
+	Endless.continue_play(defs, st)
+	assert_eq(Endless.next_title_index(defs, st), 1, "e1 erreicht, e2 folgt")
+	st.felled = defs.target_trees * 7.0
+	assert_eq(Endless.next_title_index(defs, st), 3, "bei 7-fach folgt e4 (20-fach)")
+	st.felled = defs.target_trees * 5000.0
+	assert_eq(Endless.next_title_index(defs, st), -1, "alle Titel erreicht")
+	assert_true(Endless.can_buy_upgrade(defs, st))
+	assert_almost_eq(
+		Endless.next_yield_mult(defs, st), defs.progress.endless.yield_per_level, 1.0e-9
+	)
+	st.capital = Endless.upgrade_cost(defs, st) - 1.0
+	assert_false(Endless.can_buy_upgrade(defs, st), "Kapital reicht nicht")
+
+
+func test_panel_helpers_achievement_value() -> void:
+	var st: GameState = _done_state()
+	Endless.continue_play(defs, st)
+	st.felled = defs.target_trees * 3.0
+	st.progress.endless_level = 4
+	st.progress.peak_rate = 123.0
+	var x: DefsEndless.EndlessDef = defs.progress.endless
+	assert_almost_eq(Endless.achievement_value(defs, st, x.achievement("endless_x2")), 3.0, 1e-9)
+	assert_eq(Endless.achievement_value(defs, st, x.achievement("endless_lvl5")), 4.0)
+	assert_eq(Endless.achievement_value(defs, st, x.achievement("endless_peak")), 123.0)
+	assert_false(Endless.achieved(st, x.achievement("endless_x2")))
+	Endless.collect_new(defs, st)
+	assert_true(Endless.achieved(st, x.achievement("endless_x2")))

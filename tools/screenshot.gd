@@ -59,6 +59,7 @@ extends Node
 ##   wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
 ## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
 ##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
+## --endless=hud|panel|panel_poor: Endlos-Modus ([ScreenshotEndless]), Panel offen bzw. knapp.
 ## --menu: Esc-Menü (pause, M5.6b), Einstellungen bzw. Lizenz-Screen mit diesem Reiter zeigen
 ##   (M5); seit M5.5 Teil 3 auch das Fahrzeug-Rad (wheel) und die Dienstreise (travel); mit
 ##   --scene=res://scenes/app.tscn das Hauptmenü (title, title_new, title_load, title_settings,
@@ -129,6 +130,7 @@ var _finale_heat: float = -1.0
 var _finale_shutdown: float = -1.0
 var _finish: bool = false
 var _end: String = ""
+var _endless: String = ""
 var _menu: String = ""
 var _batch: String = ""
 var _vehicle: String = ""
@@ -223,6 +225,7 @@ func _reset() -> void:
 	_finale_shutdown = -1.0
 	_finish = false
 	_end = ""
+	_endless = ""
 	_menu = ""
 	_vehicle = ""
 	_fleet_all = false
@@ -328,6 +331,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_finale_shutdown = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		elif arg == "--finish":
 			_finish = true
+		elif arg.begins_with("--endless="):
+			_endless = arg.substr(10)
 		elif arg.begins_with("--end="):
 			_end = arg.get_slice("=", 1)
 		elif arg.begins_with("--clicks="):
@@ -394,7 +399,8 @@ func _run() -> bool:
 		ScreenshotHand.prepare_state(_hand, st)
 		GameManager.start_with_state(st, false)
 	if _finish:
-		_play_to_end(GameManager.session)
+		ScreenshotEndless.play_to_end(GameManager.session)
+	ScreenshotEndless.prepare(GameManager.session, _endless)
 	GameManager.frozen = true
 	var snapshot: GameState = GameManager.session.state.copy()
 	var all_ok: bool = true
@@ -531,29 +537,6 @@ func _setup_satire(inst: Node) -> void:
 		st.report_base_earned = st.total_earned * 0.6
 		if dialog != null:
 			dialog.show_report(QuarterlyReport.build(GameManager.defs, st))
-
-
-## Spielt die Partie mit der echten Simulation zu Ende: der gierige Bot kauft weiter (die
-## Plantage braucht ihre Upgrades), klickt im Finale auf eine hohe Zugspannung (wie das Profil
-## „aktiv“) und trägt Erfolge ein.
-func _play_to_end(session: GameSession) -> void:
-	var st: GameState = session.state
-	var bot: PlaythroughBot = PlaythroughBot.new(session)
-	bot.strategy = PlaythroughBot.Strategy.GREEDY
-	bot.step_s = 5.0
-	bot.finale_target_heat = 0.98
-	bot.max_time_s = INF
-	var guard: int = 0
-	while not session.is_finished() and guard < 200_000:
-		guard += 1
-		bot.step()
-		Achievements.collect_new(GameManager.defs, st)
-	print(
-		(
-			"SCREENSHOT: zu Ende gespielt nach %.0f s Spielzeit (%d Schritte, %d Erfolge)"
-			% [st.play_time_s, guard, st.landmark_times.size()]
-		)
-	)
 
 
 ## Endsequenz: Stille, Abschlussbericht oder leere Ebene ohne HUD.
@@ -967,6 +950,7 @@ func _setup_tree(inst: Node) -> void:
 			board.set_open(true)
 	if _shop != "":
 		ScreenshotShop.setup(inst, _shop)
+	ScreenshotEndless.setup(inst, _endless)
 	if _tree == "":
 		return
 	var view: SkillTreeView = inst.find_child("SkillTree", true, false) as SkillTreeView

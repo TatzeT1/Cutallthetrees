@@ -38,6 +38,7 @@ SHOT_LOCALES="${SHOT_LOCALES:-de,en}"
 # 1920x1080 und EN 1280x720 dazu (in der kleinsten Größe laufen Texte zuerst über).
 SHOT_SKIP="${SHOT_SKIP:-de:1280x720,en:1920x1080}"
 SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht endstatistik
+  endlos_hud endlos_upgrades endlos_knapp
   hauptmenue hauptmenue_neu hauptmenue_laden hauptmenue_einstellungen esc_menue
   ticker_spaet baum_weiche_vor erfolg_toast offline_dialog interaktion_haendler
   shop_werkzeuge shop_ausruestung shop_fahrzeuge shop_verbrauch)
@@ -80,6 +81,11 @@ SUITE_STATES=(
   "erfolg_kaskade_finale|--checkpoint=p10 --felled=2.4e11 --finale-heat=0.6 --toast=uk,germany,france,texas,india --ticker=LM_INDIA_TICKER"
   "endsequenz|--checkpoint=p10 --finish --end=silence"
   "endstatistik|--checkpoint=p10 --finish --end=report"
+  # Endlos nach dem Abspann: HUD mit Zähler über dem Ziel und Titel, Endlos-Bilanz (Upgrade
+  # kaufbar bzw. Kapital knapp, Rekorde, Erfolge).
+  "endlos_hud|--checkpoint=p10 --endless=hud --pose=front"
+  "endlos_upgrades|--checkpoint=p10 --endless=panel --pose=0,0,1.7,0,-60"
+  "endlos_knapp|--checkpoint=p10 --endless=panel_poor --pose=0,0,1.7,0,-60"
   # Menüs decken das Bild fast ganz ab: Blick auf den Boden spart das teure Waldbild (M5.5 Teil 2).
   "einstellungen|--menu=settings --bought=p1:3 --pose=0,0,1.7,0,-60"
   # M5.6b Hauptmenü (Wurzel-Szene app.tscn, Titelbild, Beispiel-Spielstände): Start, Neues Spiel
