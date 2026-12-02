@@ -212,7 +212,7 @@ else
   done
   for ((n = 0; n < GUT_SHARDS; n++)); do
     run_bg "4 GUT-Tests (Teil $((n + 1))/$GUT_SHARDS)" "$LOG_DIR/4_gut_$n.log" -- "$GODOT" --headless --audio-driver Dummy \
-      -s res://addons/gut/gut_cmdln.gd -gconfig= -gtest="${SHARD_LIST[n]}" -gprefix=test_ -gsuffix=.gd -gexit -glog=1
+      -s res://addons/gut/gut_cmdln.gd -gconfig= -gtest="${SHARD_LIST[n]}" -gprefix=test_ -gsuffix=.gd -gexit -glog=1 -gpre_run_script=res://test/helpers/pre_run.gd
   done
   [[ -f tools/balance_sim.gd ]] && run_bg "5 Balancing-Simulator" "$LOG_DIR/5_sim.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd
   [[ -f tools/smoke_test.tscn ]] && run_bg "6 Smoke-Test" "$LOG_DIR/6_smoke.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_test.tscn

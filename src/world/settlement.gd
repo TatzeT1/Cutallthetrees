@@ -24,7 +24,11 @@ const GAP: float = 5.0
 ## Tiefe der Grundstücke hinter dem Gehweg (m; tiefstes Gebäude 18 m), ohne Gras (Paket W).
 const LOT_DEPTH: float = 19.0
 ## Gebäude je Straßenseite und Abschnitt (west/ost der Querstraße): Name, Modell.
-const NORTH_WEST: Array[Array] = [["Admin", "town_admin"], ["Canteen", "town_canteen"]]
+const NORTH_WEST: Array[Array] = [
+	["Admin", "town_admin"],
+	["Canteen", "town_canteen"],
+	["Gym", "gym_hall"],
+]
 const NORTH_EAST: Array[Array] = [["Trader", "town_trader"], ["GasStation", "town_gas_station"]]
 const SOUTH_WEST: Array[Array] = [
 	["HouseA1", "town_worker_house_a"],
@@ -39,6 +43,8 @@ const SOUTH_EAST: Array[Array] = [
 ]
 
 var terrain: Terrain = null
+## Betriebssport-Halle (M5.10 Teil B4): Geräte und Blickprüfung; null, solange das Modell fehlt.
+var gym: GymHall = null
 var _nodes: Dictionary[String, Node3D] = {}
 ## Begehbare Gebäude: Name -> Modell im Interior-Kit.
 var _interior: Dictionary[String, String] = {}
@@ -129,19 +135,33 @@ func _building(node_name: String, model: String, wx: float, wz: float, yaw: floa
 	n.rotation.y = yaw
 	add_child(n)
 	_nodes[node_name] = n
-	var open: String = model + "_open"
+	var open: String = _open_name(model)
 	if InteriorLayout.shared().has(open):
 		_interior[node_name] = open
 		BuildingMesh.add_lights(n, InteriorLayout.shared().model(open).lights)
+	if model == GymLayout.HALL:
+		gym = GymHall.new()
+		n.add_child(gym)
+		gym.build(GymLayout.shared(), n)
+
+
+## Name des begehbaren Modells im Interior-Kit (die Gym-Halle trägt ihren Namen unverändert).
+func _open_name(model: String) -> String:
+	return model if InteriorLayout.shared().has(model) else model + "_open"
 
 
 ## Lädt ein Gebäude: die begehbare Variante, falls das Interior-Kit sie hat, sonst das Original.
 func _load(model: String) -> Node3D:
-	var layout: InteriorLayout.Model = InteriorLayout.shared().model(model + "_open")
+	var open: String = _open_name(model)
+	var layout: InteriorLayout.Model = InteriorLayout.shared().model(open)
 	if layout != null:
-		var far: String = INTERIOR_DIR + layout.far_file if layout.far_file != "" else ""
-		var inner: AABB = InteriorLayout.shared().inner_box(model + "_open")
-		return BuildingMesh.instantiate(INTERIOR_DIR + layout.file, far, PackedStringArray(), inner)
+		var dir: String = layout.dir if layout.dir != "" else INTERIOR_DIR
+		var far: String = dir + layout.far_file if layout.far_file != "" else ""
+		var inner: AABB = InteriorLayout.shared().inner_box(open)
+		var keep: PackedStringArray = PackedStringArray()
+		if model == GymLayout.HALL:
+			keep = GymHall.KEEP
+		return BuildingMesh.instantiate(dir + layout.file, far, keep, inner)
 	var path: String = DIR + model + ".glb"
 	if not ResourceLoader.exists(path):
 		return null

@@ -422,7 +422,7 @@ BENCH_SCN_FOOT_CANOPY,"zu Fuß, Blick ins Kronendach","on foot, looking into the
 BENCH_SCN_FOOT_CLEARING,"zu Fuß, Lichtung zur Hälfte gerodet","on foot, clearing half done"
 BENCH_SCN_FOOT_NO_LOD,"zu Fuß, ohne LOD (Belastungstest)","on foot, no LOD (stress test)"
 BENCH_SCN_FOOT_FELLING,"zu Fuß, fallende Bäume, Späne und Tiere","on foot, falling trees, chips and animals"
-DEBUG_TITLE,Debug-Menü (F3),Debug menu (F3)
+DEBUG_TITLE,Debug-Menü (F4),Debug menu (F4)
 DEBUG_INFO,Partie: %s · Spielzeit %s · Stufe P%s · Maßstabsstufe %s,Game: %s · play time %s · tier P%s · scale stage %s
 DEBUG_SOURCE_SAVE,Spielstand,save game
 DEBUG_SOURCE_SLOT,Debug-Slot,debug slot
@@ -1019,7 +1019,6 @@ MERCHANT_CAT_CONSUMABLE,Verbrauch,Consumables
 MERCHANT_REQ,Erst: %s,Requires: %s
 MERCHANT_STOCK,Bestand: %d von %d,In stock: %d of %d
 MERCHANT_RANK,Firmierung: %s,Registered as: %s
-MERCHANT_CHAR,Ausdauer %s/%s · Kraft %d · Ausdauer %d · Tempo %d,Stamina %s/%s · Strength %d · Endurance %d · Speed %d
 SHOP_FX_GARDENER_ACCESS,Gärtner anstellbar%s,Gardeners employable%s
 TICKER_MIGRATION_LOGISTICS,Logistik schlüsselfertig übergeben.,Logistics handed over turnkey. Keys not included.
 TICKER_MIGRATION_LEGACY,Altbestand in Plantagenbewirtschaftung überführt.,Legacy stock reclassified as plantation management.
@@ -1097,3 +1096,47 @@ FAB_MEGABLOCK_NAME,Großblock,Mega Block
 FAB_MEGABLOCK_DESC,"Ein Kraftwerk für Anlagen, die man vom Mond aus sehen soll. Die Genehmigung liegt im Entwurf vor.",A power plant for facilities meant to be visible from the moon. The permit is available in draft form.
 SHOP_FX_FACTORY_UNLOCK,Neue Bauteile im Bau-Modus%s,New parts in build mode%s
 TICKER_FACTORY_WRITEOFF,Bestandsbereinigung: Teile abgeschrieben. Steuerlich wirksam.,Inventory adjustment: items written off. Tax-effective.
+FPS_OVERLAY,%d FPS | %.1f ms | %d Draw Calls | %s Dreiecke,%d FPS | %.1f ms | %d draw calls | %s triangles
+BLD_GYM,Betriebssport-Halle,Company Sports Hall
+INTERACT_GYM,Trainieren: %s,Train: %s
+GYM_STATUS_NO_PASS,Abo erforderlich,Pass required
+GYM_STATUS_BUSY,Belegt,In use
+GYM_STATUS_TIRED,Regeneration läuft,Recovery in progress
+GYM_STAT_STR,Kraft,Strength
+GYM_STAT_STA,Ausdauer,Endurance
+GYM_STAT_SPD,Tempo,Speed
+GYM_PANEL_SET,Satz %d,Set %d
+GYM_PANEL_SET_TIME,%d / %d s,%d / %d s
+GYM_PANEL_LEVEL,Stufe %d,Level %d
+GYM_PANEL_LEAVE,Beenden,Finish
+GYM_PANEL_SP,Kondition,Stamina
+GYM_NOTICE_NO_PASS,Ohne Gym-Abo kein Betriebssport. Erhältlich im Konzernladen.,"No pass, no pull-ups. Available at the company store."
+GYM_NOTICE_BUSY,Gerät belegt. Bitte Wartenummer ziehen.,Station occupied. Please take a number.
+GYM_NOTICE_TIRED,Erschöpft. Regeneration ist keine Freizeit.,Exhausted. Recovery is not leisure time.
+GYM_NOTICE_DONE,Einheit beendet. Nicht abrechenbar.,Session over. Non-billable.
+GYM_VENDING_NAME,Getränkeautomat,Vending Machine
+GYM_VENDING_STATUS,Sortiment: eine Sorte,Selection: one flavour
+GYM_ASHTRAY_NAME,Aschenbecher,Ashtray
+GYM_ASHTRAY_STATUS,Betriebliche Konzentrationszone,Designated focus area
+SHOP_WIN_CLOSE,Schließen,Close
+SHOP_WIN_HINT_DRAG,Ziehen zum Drehen,Drag to rotate
+SHOP_WIN_CASH,Kasse: %s,Cash: %s
+SHOP_WIN_BUY,Kaufen,Buy
+SHOP_WIN_OWNED,Gekauft,Owned
+SHOP_WIN_LOCKED,Gesperrt,Locked
+SHOP_WIN_MISSING,Es fehlen noch %s.,Short by %s.
+SHOP_WIN_EMPTY,Regal leer. Nachschub wird gerade gerodet.,Shelf empty. Restocking is being cleared as we speak.
+SHOP_WIN_CMP_TOOL,Vergleich mit Ihrem Werkzeug,Compared with your tool
+SHOP_WIN_CMP_VEHICLE,Vergleich mit Ihrem Fuhrpark,Compared with your fleet
+SHOP_WIN_CMP_GEAR,Wirkung,Effect
+SHOP_CMP_MODEL,Modell,Model
+SHOP_CMP_TREES,Bäume je Hieb,Trees per strike
+SHOP_CMP_SP,Ausdauer je Hieb,Stamina per strike
+SHOP_CMP_SPEED,Höchsttempo,Top speed
+SHOP_CMP_CEILING,Gipfelhöhe,Ceiling
+SHOP_CMP_GROUND,Boden,Ground
+SHOP_CMP_TOOL_TREES,Bäume je Treffer (Gerät),Trees per hit (rig)
+SHOP_HELP_SELECT,Artikel wählen,select item
+SHOP_HELP_ROTATE,Vorschau drehen,rotate preview
+SHOP_HELP_CLOSE,Menü schließen,close menu
+SHOP_WIN_IN_USE,In Benutzung,In use

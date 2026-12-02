@@ -29,6 +29,8 @@ const DRAG_THRESHOLD: float = 6.0
 ## Platz für Kopf- und Fußzeile (px) beim Einpassen.
 const HEADER_H: float = 78.0
 const FOOTER_H: float = 58.0
+## Seitenabstand des Shop-Fensters über dem Baum.
+const SHOP_MARGIN: float = 44.0
 const BG_PATH: String = "res://assets/ui/backgrounds/skill_paths_bg.jpg"
 const SIGN_PATH: String = "res://assets/ui/hud/signboard.png"
 const POP_S: float = 0.35
@@ -68,8 +70,8 @@ var _mode_buttons: Dictionary[int, Button] = {}
 var _rail_hover: String = ""
 
 var _card: SkillNodeCard
-## Provisorische Händler-Liste (M5.8, rechts über dem Baum, Knopf „Händler“ in der Kopfzeile).
-var _merchant: MerchantList
+## Shop-Fenster (M5.10, über dem Baum, Knopf „Händler“ in der Kopfzeile).
+var _merchant: ShopWindow
 var _capital: Label
 var _capital_icon: TextureRect
 var _title: Label
@@ -86,13 +88,14 @@ func _init() -> void:
 	_card = SkillNodeCard.new()
 	_card.visible = false
 	add_child(_card)
-	_merchant = MerchantList.new()
+	_merchant = ShopWindow.new()
 	_merchant.visible = false
-	_merchant.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	_merchant.offset_left = -MerchantList.WIDTH - 16.0
-	_merchant.offset_right = -16.0
+	_merchant.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_merchant.offset_left = SHOP_MARGIN
+	_merchant.offset_right = -SHOP_MARGIN
 	_merchant.offset_top = HEADER_H + 8.0
 	_merchant.offset_bottom = -FOOTER_H - 8.0
+	_merchant.closed.connect(set_merchant_open.bind(false))
 	add_child(_merchant)
 
 
@@ -149,9 +152,10 @@ func toggle() -> void:
 	set_open(not is_open)
 
 
-## Händler-Liste ein- bzw. ausblenden (provisorisch bis zur Händler-Bude, M5.10).
+## Shop-Fenster ein- bzw. ausblenden (bis zum Händler-Gebäude in der Welt über das Tab-Menü).
 func set_merchant_open(open: bool) -> void:
 	_merchant.visible = open
+	_retranslate()
 	if open:
 		_merchant.refresh()
 	var mb: Button = find_child("Merchant", true, false) as Button
@@ -159,7 +163,7 @@ func set_merchant_open(open: bool) -> void:
 		mb.set_pressed_no_signal(open)
 
 
-func merchant() -> MerchantList:
+func merchant() -> ShopWindow:
 	return _merchant
 
 
@@ -644,6 +648,10 @@ func _retranslate() -> void:
 		PackedStringArray(["TREE_KEY_SPACE", "TREE_HELP_RECOMMENDED"]),
 		PackedStringArray(["Q", "TREE_HELP_QUICK_BUY"]),
 	]
+	if _merchant != null and _merchant.visible:
+		items = []
+		for h: Array in ShopWindow.HELP:
+			items.append(PackedStringArray(h))
 	for it: PackedStringArray in items:
 		var cap: String = it[0] if it[0].length() <= 3 else tr(it[0])
 		_help.add_child(ToonTheme.key_cap(tr("KEY_LMB") if cap == "LMB" else cap, 15))
@@ -816,7 +824,7 @@ static func path_icon(path: String) -> String:
 		SkillTree.PATH_FORESTRY:
 			return "path_choice"
 		SkillTree.PATH_CHARACTER:
-			return "path_tools"
+			return "path_character"
 	return "path_factory"
 
 

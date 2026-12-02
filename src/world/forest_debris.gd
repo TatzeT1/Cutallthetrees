@@ -29,20 +29,10 @@ static func log_material() -> ShaderMaterial:
 ## Sichtbare Anzahlen eines Chunks aus den Schwellen des Streamers [param s].
 static func update_counts(s: ForestStreamer, view: ForestChunkView) -> void:
 	var f: float = s.felled_eff
-	# Bäume bleiben bis zur Zähl-Schwelle sichtbar (Fall-Welle), Stümpfe ab dem Fallbeginn,
-	# liegende Stämme, sobald der Baum liegt.
-	var fc: float = minf(s.count_eff, f)
+	# Mittel-Bäume ([method update_mids]) bleiben bis zur Zähl-Schwelle sichtbar (Fall-Welle),
+	# Stümpfe ab dem Fallbeginn, liegende Stämme, sobald der Baum liegt.
 	var fl: float = f - s.fall_window * 0.8
-	for v: int in view.mids.size():
-		var n: int = ForestCells.ChunkData._count_at_least(view.mid_ranks[v], fc)
-		var mm: MultiMesh = view.mids[v].multimesh
-		mm.visible_instance_count = mini(n, mm.instance_count)
-		view.mids[v].visible = n > 0
-	for v: int in view.fars.size():
-		var nf: int = ForestCells.ChunkData._count_at_least(view.far_ranks[v], fc)
-		var fm: MultiMesh = view.fars[v].multimesh
-		fm.visible_instance_count = mini(nf, fm.instance_count)
-		view.fars[v].visible = nf > 0 and s.lod_enabled
+	update_mids(s, view)
 	for k: int in view.stumps.size():
 		var asc: PackedFloat64Array = view.stump_ranks[k]
 		var ns: int = view.stump_hand[k] + count_below(asc, f, view.stump_hand[k])
@@ -62,30 +52,49 @@ static func update_counts(s: ForestStreamer, view: ForestChunkView) -> void:
 		var um: MultiMesh = view.unders[k].multimesh
 		um.visible_instance_count = mini(nu, um.instance_count)
 		view.unders[k].visible = nu > 0
+
+
+## Mittel-Modelle eines Chunks: Anzahl aus der Rang-Schwelle, sichtbar nur im Mittel-Modus der
+## Fern-Gruppe ([member ForestChunkView.use_mid], [ForestFar]).
+static func update_mids(s: ForestStreamer, view: ForestChunkView) -> void:
+	var fc: float = minf(s.count_eff, s.felled_eff)
+	for v: int in view.mids.size():
+		var n: int = ForestCells.ChunkData._count_at_least(view.mid_ranks[v], fc)
+		var mm: MultiMesh = view.mids[v].multimesh
+		mm.visible_instance_count = mini(n, mm.instance_count)
+		view.mids[v].visible = n > 0 and view.use_mid
 	update_plants(s, view)
 
 
-## Nachwuchs (M5.5b Teil 3): erste n Instanzen ohne das Fenster der frisch gerodeten, Wuchs im
-## Shader aus dem Stand der Front.
+## Nachwuchs (M5.5b Teil 3) eines Chunks (Mittel-Modell); die Fern-Schicht liegt in der
+## Fern-Gruppe ([ForestFar]).
 static func update_plants(s: ForestStreamer, view: ForestChunkView) -> void:
+	update_plant_node(s, view.plant_mid, view.plant_asc, view.use_mid)
+
+
+## Nachwuchs-Knoten [param mmi] (Ränge aufsteigend [param asc]): erste n Instanzen ohne das
+## Fenster der frisch gerodeten, Wuchs im Shader aus dem Stand der Front. [param allowed]:
+## false blendet den Knoten aus (anderer LOD-Modus).
+static func update_plant_node(
+	s: ForestStreamer, mmi: MultiMeshInstance3D, asc: PackedFloat64Array, allowed: bool
+) -> void:
 	var k: Concession = s.conc
 	var v: Vector3i = Vector3i.ZERO
 	if k != null:
-		v = k.plant_ranges(view.plant_asc, s.plant_c)
-	for mmi: MultiMeshInstance3D in [view.plant_mid, view.plant_far]:
-		var mm: MultiMesh = mmi.multimesh
-		var n: int = mini(v.x, mm.instance_count)
-		mm.visible_instance_count = n
-		mmi.visible = n - (v.z - v.y) > 0 and (s.lod_enabled or mmi == view.plant_mid)
-		if n <= 0:
-			continue
-		var mat: ShaderMaterial = mmi.material_override as ShaderMaterial
-		mat.set_shader_parameter("hide_from", v.y)
-		mat.set_shader_parameter("hide_to", v.z)
-		mat.set_shader_parameter("plant_c", s.plant_c)
-		mat.set_shader_parameter("plant_pass", k.pass_trees)
-		mat.set_shader_parameter("plant_delay", k.delay)
-		mat.set_shader_parameter("plant_growth", k.growth)
+		v = k.plant_ranges(asc, s.plant_c)
+	var mm: MultiMesh = mmi.multimesh
+	var n: int = mini(v.x, mm.instance_count)
+	mm.visible_instance_count = n
+	mmi.visible = n - (v.z - v.y) > 0 and allowed
+	if n <= 0:
+		return
+	var mat: ShaderMaterial = mmi.material_override as ShaderMaterial
+	mat.set_shader_parameter("hide_from", v.y)
+	mat.set_shader_parameter("hide_to", v.z)
+	mat.set_shader_parameter("plant_c", s.plant_c)
+	mat.set_shader_parameter("plant_pass", k.pass_trees)
+	mat.set_shader_parameter("plant_delay", k.delay)
+	mat.set_shader_parameter("plant_growth", k.growth)
 
 
 ## Anzahl Ränge < [param f] in der aufsteigenden Liste ab Index [param from].

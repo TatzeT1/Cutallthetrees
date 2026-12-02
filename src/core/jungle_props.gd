@@ -268,11 +268,14 @@ func _spot_ok(kind: Dictionary, x: float, z: float, block: float, big: Array[Pro
 	var range_r: Vector2 = kind["r"]
 	var ok: bool = r >= range_r.x and r <= range_r.y
 	ok = ok and free_at(_terrain, x, z, block + 4.0) and not _near_road(x, z, block + ROAD_GAP)
-	ok = ok and _terrain.slope_deg(x, z) <= _f(kind, "slope") and _terrain.mesa(x, z, 0.0) <= 0.02
+	ok = ok and _terrain.slope_deg(x, z) <= _f(kind, "slope")
+	# Mit Blender-Karte gibt es keinen Formel-Tafelberg (die Neigung und die Wasserfälle genügen).
+	ok = ok and (_terrain.map != null or _terrain.mesa(x, z, 0.0) <= 0.02)
 	if block >= BIG_BLOCK:
 		# Große Teile verstellen weder Tafelberg und Wasserfälle noch die Fälle des Nebenflusses.
-		var mc: Vector2 = Vector2(_terrain.mesa_coef[0], _terrain.mesa_coef[1])
-		ok = ok and Vector2(x, z).distance_to(mc) > Terrain.MESA_RADIUS * MESA_CLEAR + block
+		if _terrain.map == null:
+			var mc: Vector2 = Vector2(_terrain.mesa_coef[0], _terrain.mesa_coef[1])
+			ok = ok and Vector2(x, z).distance_to(mc) > Terrain.MESA_RADIUS * MESA_CLEAR + block
 		for f: Tributary.Fall in _terrain.trib.falls():
 			ok = ok and Vector2(x, z).distance_to(f.pool()) > FALL_CLEAR + block
 	if not ok:
@@ -295,9 +298,10 @@ static func free_at(t: Terrain, x: float, z: float, reach: float) -> bool:
 		return false
 	if t.water_depth(x, z) > 0.0 or t.height(x, z) < Terrain.WATER_LEVEL + 0.6:
 		return false
-	var rv: Vector3 = t.river_frame(x, z)
-	if Terrain.lake_mask(rv.x, rv.y) > 0.0:
-		return false
+	if t.map == null:
+		var rv: Vector3 = t.river_frame(x, z)
+		if Terrain.lake_mask(rv.x, rv.y) > 0.0:
+			return false
 	if t.trib.blocks(x, z, reach + 2.0):
 		return false
 	return not Waterfalls.blocks(t, x, z, reach)

@@ -56,7 +56,8 @@ func test_start_area_is_flat_and_dry() -> void:
 			var x: float = cos(a) * r
 			var z: float = sin(a) * r
 			assert_eq(t.water_depth(x, z), 0.0, "trocken bis 150 m")
-			assert_lt(t.slope_deg(x, z), 3.0, "flach bis 150 m")
+			# Die Werkssiedlung (M5.13: Mitte bei x = 0) liegt im Süden nah am Kreis; ihr Übergang färbt ihn.
+			assert_lt(t.slope_deg(x, z), 3.5, "flach bis 150 m")
 
 
 func test_settlement_pad_is_flat_and_treeless() -> void:

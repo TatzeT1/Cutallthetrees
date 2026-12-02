@@ -18,7 +18,7 @@ extends Node
 ## Ablauf: Hauptmenü -> Neues Spiel (eigene Spielstand-Plätze, nie die des Spielers) -> ca. 600
 ## Frames -> hingehen und einen Baum in Reichweite fällen -> P1 in der Wachstumsstrategie
 ## kaufen (Tab, Klick auf den Knoten, Q-Schnellkauf; M5.5 Teil 5) -> Ticks in Echtzeit ->
-## speichern -> laden (Spielerposition) -> Debug-Menü (F3,
+## speichern -> laden (Spielerposition) -> Debug-Menü (F4,
 ## Geld, Vorspulen, Maßstabsstufe, Checkpoint P3, zurück zum Spielstand) -> Telemetrie-CSV
 ## prüfen -> Durchlauf bis P4 über die echte Spiellogik ([PlaythroughBot]) -> Satire,
 ## Widerstände -> freie Welt (M5.5 Teil 1: Laufen, Springen, Schlag ins Leere, Teleport an
@@ -90,6 +90,7 @@ func _run() -> void:
 	await _checks().resistance(_main)
 	await _step_free_world()
 	await SmokeFleet.new(self).run()
+	await SmokeGym.new(self).run()
 	await _step_full_run()
 	_step_audio_summary()
 
@@ -117,7 +118,9 @@ func _step_start() -> bool:
 	)
 	_check(_main.call("wants_captured_mouse") as bool, "Maus gefangen (Umsehen ohne Taste)")
 	_check(AudioManager.is_attached(), "Ton: Hauptszene beim AudioManager angemeldet")
-	_check(AudioManager.ambience_target().x > 0.9, "Ton: voller Regenwald zu Beginn")
+	# Mit der Blender-Karte liegt der Hauptfluss 55 m neben dem Lager (im 150-m-Umkreis Wasser).
+	var forest_min: float = 0.5 if _world.renderer.terrain.map != null else 0.9
+	_check(AudioManager.ambience_target().x > forest_min, "Ton: voller Regenwald zu Beginn")
 	_check(AudioManager.music_track() != "", "Ton: Musik läuft")
 	var hud: Hud = _main.find_child("Hud", true, false) as Hud
 	_check(
@@ -399,12 +402,12 @@ func _step_debug_menu() -> void:
 	if not _check(menu != null, "Debug-Menü vorhanden (Debug-Build)"):
 		return
 	var ev: InputEventKey = InputEventKey.new()
-	ev.physical_keycode = KEY_F3
-	ev.keycode = KEY_F3
+	ev.physical_keycode = KEY_F4
+	ev.keycode = KEY_F4
 	ev.pressed = true
 	get_viewport().push_input(ev)
 	await get_tree().process_frame
-	_check(menu.is_open(), "F3 öffnet das Debug-Menü")
+	_check(menu.is_open(), "F4 öffnet das Debug-Menü")
 	var st: GameState = GameManager.session.state
 	var cap: float = st.capital
 	menu.press("money")

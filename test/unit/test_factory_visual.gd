@@ -74,7 +74,8 @@ func test_site_lies_east_of_base_and_clear_of_pads() -> void:
 
 
 func test_site_is_inside_operating_ground() -> void:
-	# Das größte Gelände liegt im Betriebsgelände (Rang < regrow_keep_trees, wächst nie nach).
+	# Das größte Gelände liegt im Betriebsgelände (Rang < regrow_keep_trees, wächst nie nach;
+	# seit M5.13 36.000 statt 12.000: das Bauland der Karte reicht bis 300 m vom Lager).
 	var conc: Concession = Concession.from_defs(defs)
 	var pattern: ClearingPattern = ClearingPattern.shared(
 		ForestRenderer.LAYOUT_SEED, conc.pattern_target()

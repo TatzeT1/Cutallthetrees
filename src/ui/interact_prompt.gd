@@ -134,7 +134,7 @@ func _apply() -> void:
 			sub = tr("INTERACT_SELL_TOTAL") % money_format.call(p.money)
 		Interaction.Action.LOAD_TRUCK:
 			_text.text = tr(p.key) % p.count
-		Interaction.Action.BOARD:
+		Interaction.Action.BOARD, Interaction.Action.GYM_USE:
 			_text.text = tr(p.key) % tr(p.name_key)
 		Interaction.Action.INFO:
 			if p.status_key != "":

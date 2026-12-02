@@ -92,6 +92,7 @@ func _ready() -> void:
 	var debug_menu: DebugMenu = get_node_or_null("UI/DebugMenu") as DebugMenu
 	if debug_menu != null:
 		debug_menu.world_requested.connect(world.debug_action)
+	get_node("UI").add_child(FpsOverlay.new())
 	offline_dialog.closed.connect(_on_dialog_closed)
 	quarterly_dialog.closed.connect(_on_dialog_closed)
 	GameManager.landmark_reached.connect(_on_landmark_reached)
@@ -586,7 +587,8 @@ func _update_hints() -> void:
 		s.strikes = world.strikes
 		s.tree_opened = _intro_tree_opened
 		s.target_in_reach = world.target_active()
-	hud.set_context(HudModel.context_hint(s) if world.input_enabled else HudModel.Hint.new())
+	var show_hint: bool = world.input_enabled and not world.gym.using()
+	hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
 	var vm: VehicleMotion = world.rig.vehicle
 	if vm == null:
 		hud.set_vehicle_readout("")

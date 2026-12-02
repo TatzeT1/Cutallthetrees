@@ -4,6 +4,10 @@ extends RefCounted
 ## M5.5 Teil 2, 6.1). Reine Logik, keine Nodes, threadfähig (nach dem Bau nur Lesezugriffe).
 ## Dieselbe Formel rechnet `terrain.gdshaderinc` auf der GPU (Uniforms aus [method shader_params]).
 ##
+## **Seit M5.13 liest [member map] die handgestaltete Blender-Karte ([TerrainMap]) statt der
+## Formel** (gleiche API); die Formel unten bleibt als Rückfall, wenn die Karte fehlt, und für
+## die Tests.
+##
 ## Ein Talkessel von gut einem Kilometer Radius um das Basislager:
 ## - **Hügel** (analytisch): [constant HILL_TERMS] gedrehte Sinus-Produkte mit Wellenlängen
 ##   350 m – 1,8 km, dazu die gebackene, kachelbare **Detailkachel** ([constant DETAIL_SIZE]² à
@@ -52,8 +56,11 @@ const CLOUD_FOREST: float = 400.0
 const SNOW_LINE: float = 900.0
 const FLAT_RADIUS: float = 120.0
 const RELIEF_RADIUS: float = 450.0
-## Werkssiedlung: Mitte, halbe Kanten und Übergang (m).
-const PAD_CENTER: Vector2 = Vector2(40.0, 200.0)
+## Werkssiedlung: Mitte, halbe Kanten und Übergang (m). Mitte seit M5.13 (Gelände aus Blender)
+## bei x = 0 statt 40: Das Bauland der Karte (X 80…240 / Z 30…190, [constant
+## FactoryVisual.SITE_ORIGIN]) liegt dann frei östlich der Siedlung, die Zufahrt folgt der
+## Straße „road_south“ der Karte.
+const PAD_CENTER: Vector2 = Vector2(0.0, 200.0)
 const PAD_HALF: Vector2 = Vector2(80.0, 52.0)
 const PAD_MARGIN: float = 60.0
 ## Zufahrt vom Basislager nach Süden (eben: Basislager und Übergang der Siedlung): ab z und
@@ -124,6 +131,11 @@ const CHAIN_GROUP: float = 1500.0
 const DEG: float = PI / 180.0
 
 static var _cache: Dictionary[int, Terrain] = {}
+## false: immer die Formel (Tests, Rückfall). true: die Blender-Karte [TerrainMap], wenn sie da ist.
+static var use_map: bool = true
+
+## Blender-Karte (M5.13); null = Formel-Gelände (Rückfall, wenn die Karte fehlt).
+var map: TerrainMap = null
 
 var seed_value: int = 0
 ## Detailkachel (Zeilen nach z, Spalten nach x), Werte in m.
@@ -151,8 +163,9 @@ var far: FarRelief = null
 var detail_amp: float = 0.0
 
 
-func _init(p_seed: int = 0) -> void:
+func _init(p_seed: int = 0, p_map: TerrainMap = null) -> void:
 	seed_value = p_seed
+	map = p_map
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(p_seed * 7919 + 11)
 	for i: int in HILL_TERMS:
@@ -203,7 +216,8 @@ func _init(p_seed: int = 0) -> void:
 	_build_ridges(rng)
 	_build_chains()
 	_build_ridge_shape()
-	trib = Tributary.new(self, p_seed)
+	# Mit Karte gibt es keinen Formel-Nebenfluss (Bach, Fälle und Gewässer kommen aus der Karte).
+	trib = Tributary.new(null if map != null else self, p_seed)
 	far = FarRelief.new(p_seed, ra)
 
 
@@ -257,9 +271,11 @@ func _build_ridges(rng: RandomNumberGenerator) -> void:
 
 ## Gemeinsame Instanz je Seed (die Detailkachel entsteht nur einmal).
 static func shared(p_seed: int) -> Terrain:
-	if not _cache.has(p_seed):
-		_cache[p_seed] = Terrain.new(p_seed)
-	return _cache[p_seed]
+	var m: TerrainMap = TerrainMap.shared() if use_map else null
+	var key: int = p_seed * 2 + (1 if m != null else 0)
+	if not _cache.has(key):
+		_cache[key] = Terrain.new(p_seed, m)
+	return _cache[key]
 
 
 func _build_detail(rng: RandomNumberGenerator) -> void:
@@ -305,6 +321,8 @@ func height(wx: float, wz: float) -> float:
 ## (Höhe, Steilzone) am Weltpunkt: Steilzone = 1 an Flussufern, Seeufern, Tafelberg-Wänden und
 ## im Gebirge (nur dort kann es steiler als [constant TREE_MAX_SLOPE_DEG] werden).
 func sample(wx: float, wz: float) -> Vector2:
+	if map != null:
+		return map.sample(wx, wz)
 	var r: float = sqrt(wx * wx + wz * wz)
 	var d: float = detail_at(wx, wz)
 	var hl: float = hills(wx, wz)
@@ -503,6 +521,8 @@ static func lake_mask(u: float, v: float) -> float:
 
 ## Abstand (m) zum nächsten Flussufer (Mitte minus halbe Breite; negativ im Fluss).
 func river_distance(wx: float, wz: float) -> float:
+	if map != null:
+		return map.shore_distance(wx, wz)
 	var rv: Vector3 = river_frame(wx, wz)
 	return absf(rv.y) - rv.z
 
@@ -561,6 +581,8 @@ func slope_deg(wx: float, wz: float) -> float:
 ## Wasserspiegel (m) am Weltpunkt: im Bett des Nebenflusses dessen Spiegel (Stufen), sonst
 ## [constant WATER_LEVEL].
 func water_level_at(wx: float, wz: float) -> float:
+	if map != null:
+		return WATER_LEVEL
 	var w: float = trib.water_level_at(wx, wz)
 	return WATER_LEVEL if is_nan(w) else w
 
@@ -574,6 +596,9 @@ func water_depth(wx: float, wz: float) -> float:
 ## Wasser, nicht steiler als [constant TREE_MAX_SLOPE_DEG], nicht in der Werkssiedlung).
 ## [param s] = [method sample].
 func tree_allowed(wx: float, wz: float, s: Vector2) -> bool:
+	if map != null:
+		if not map.forest_biome(wx, wz) or map.on_path(wx, wz):
+			return false
 	if s.x < WATER_LEVEL - TREE_MAX_DEPTH or s.x > TREE_LINE:
 		return false
 	if in_settlement(wx, wz, 6.0):
@@ -587,6 +612,8 @@ func tree_allowed(wx: float, wz: float, s: Vector2) -> bool:
 
 ## Höchste und tiefste mögliche Geländehöhe (m), z. B. für Hüllquader.
 func max_height() -> float:
+	if map != null:
+		return map.h_max
 	var hs: float = 0.0
 	for a: float in hill_amp:
 		hs += a
@@ -604,6 +631,8 @@ func max_height() -> float:
 
 
 func min_height() -> float:
+	if map != null:
+		return map.h_min
 	var hs: float = 0.0
 	for a: float in hill_amp:
 		hs += a
@@ -653,6 +682,8 @@ func shader_params() -> Dictionary:
 	var out: Dictionary = trib.shader_params()
 	out.merge(far.shader_params())
 	out.merge(_own_params())
+	if map != null:
+		out.merge(map.shader_params())
 	return out
 
 

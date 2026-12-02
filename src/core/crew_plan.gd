@@ -296,7 +296,8 @@ static func claim(
 	radius: float,
 	taken: Dictionary[int, bool],
 	pick: int = 1,
-	near: Vector2 = Vector2(INF, INF)
+	near: Vector2 = Vector2(INF, INF),
+	cache: ClaimCache = null
 ) -> ForestCells.TreeInfo:
 	if cells == null:
 		return null
@@ -313,14 +314,18 @@ static func claim(
 		return cells.pattern.rank(q) < felled_eff
 	var best: Array[ForestCells.TreeInfo] = []
 	var n: int = maxi(pick, 1)
-	for t: ForestCells.TreeInfo in cells.trees_in_radius(wx, wz, radius, standing):
-		var k: int = best.size()
-		while k > 0 and t.rank < best[k - 1].rank:
-			k -= 1
-		if k < n:
-			best.insert(k, t)
-			if best.size() > n:
-				best.resize(n)
+	if cache != null:
+		# Paket P: Liste je Einsatzstelle einmal berechnet statt ~600 Zellen je Aufruf.
+		best = cache.pick(cells, wx, wz, radius, felled_eff, n, standing)
+	else:
+		for t: ForestCells.TreeInfo in cells.trees_in_radius(wx, wz, radius, standing):
+			var k: int = best.size()
+			while k > 0 and t.rank < best[k - 1].rank:
+				k -= 1
+			if k < n:
+				best.insert(k, t)
+				if best.size() > n:
+					best.resize(n)
 	if best.is_empty():
 		return null
 	if n == 1 or near.x == INF:

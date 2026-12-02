@@ -35,7 +35,7 @@ static func rewrite(s: ForestStreamer, view: ForestChunkView, held: Dictionary[i
 	if kept.size() != b.plant_ids.size():
 		buf = s._builder.plant_buffer(d, kept)
 	s._fill(view.plant_mid, buf)
-	s._fill(view.plant_far, buf)
+	view.plant_buf = buf
 	view.plant_asc = plant_ranks(s, d, kept)
 
 

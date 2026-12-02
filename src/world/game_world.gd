@@ -67,6 +67,18 @@ const FALLS_PER_SYNC: int = 3
 ## Maschinen-Statisten erst ab dieser Augenhöhe (m); darunter zeigen die Crews den Betrieb in
 ## Echtmaßstab (Playtest-Feedback 2, Konzept 0b.1).
 const EXTRAS_MIN_HEIGHT: float = 60.0
+## Statisten-Arten, die die Crews (CrewView) in jeder Höhe selbst zeigen: Fahrzeuge, Mechs und
+## Drohnen. Als Luftbild-Kulisse gab es sie nur ab [constant EXTRAS_MIN_HEIGHT] und sie
+## verschwanden beim Näherkommen (Paket P, Punkt 2), deshalb zeigt die Kulisse sie nicht mehr.
+const EXTRAS_CREW_COVERED: PackedStringArray = [
+	"pickups",
+	"saw_crews",
+	"timber_trucks",
+	"bulldozers",
+	"harvesters",
+	"drone_swarm",
+	"giant_mechs",
+]
 ## Von Hand gefällte Bäume: so viele kippen sichtbar (die übrigen einer Kette verschwinden).
 const HAND_FALLS: int = 4
 const SHAKE_CLICK: float = 0.16
@@ -99,6 +111,8 @@ var logs: HandLogView = null
 var factory: FactoryView = null
 ## Interaktion per Blick und Taste, Handholz-Automatik (Playtest-Runde 2, Paket A).
 var interact: InteractControl = null
+## Training an den Gym-Geräten (M5.10 Teil B4).
+var gym: GymControl = null
 ## false: keine Handholz-Automatik (Screenshots stellen Zustände fest ein).
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
@@ -188,6 +202,10 @@ func _ready() -> void:
 	interact = InteractControl.new()
 	add_child(interact)
 	interact.setup(self)
+	gym = GymControl.new()
+	add_child(gym)
+	gym.setup(self)
+	gym.notice.connect(func(key: String) -> void: interact.notice.emit(key))
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)
@@ -467,7 +485,7 @@ func inspector_in_reach() -> bool:
 ## Ein Schlag mit dem Werkzeug auf das Ziel im Fadenkreuz. true, wenn etwas gefällt bzw.
 ## der Umweltprüfer bestochen wurde (oder im Finale übertaktet).
 func use_tool() -> bool:
-	if not GameManager.is_running() or GameManager.session.is_finished():
+	if not GameManager.is_running() or GameManager.session.is_finished() or rig.station_lock:
 		return false
 	_last_strike_ms = Time.get_ticks_msec()
 	if rig.in_vehicle():
@@ -677,6 +695,9 @@ func _update_extras(state: GameState, _progress_stage: int) -> void:
 	var counts: PackedInt32Array = MachineExtras.counts(extras.kinds, state, stage)
 	if h < EXTRAS_MIN_HEIGHT:
 		counts.fill(0)
+	for i: int in mini(counts.size(), extras.kinds.size()):
+		if EXTRAS_CREW_COVERED.has(extras.kinds[i].id):
+			counts[i] = 0
 	extras.update(counts, stage, renderer.clear_radius)
 
 
@@ -759,7 +780,7 @@ func _process(delta: float) -> void:
 
 
 func _process_hold(delta: float) -> void:
-	if not _holding or not input_enabled:
+	if not _holding or not input_enabled or rig.station_lock:
 		_hold_acc = 0.0
 		return
 	_hold_acc += delta
@@ -808,7 +829,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not mb.pressed:
 		_holding = false
 		return
-	if not input_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if not input_enabled or rig.station_lock or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	_holding = true
 	_hold_acc = 0.0

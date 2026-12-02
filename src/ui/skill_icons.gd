@@ -36,6 +36,10 @@ static func path_for(n: SkillTree.SkillNode) -> String:
 		var p: String = ICON_DIR + id + ".png"
 		if ResourceLoader.exists(p):
 			return p
+		# Eigener Platzhalter zur ID (M5.10 Teil B4: Charakter-Pfad), bis ein Bild geliefert ist.
+		var svg: String = FALLBACK_DIR + id + ".svg"
+		if ResourceLoader.exists(svg):
+			return svg
 	return fallback_path(n.kind)
 
 
@@ -51,7 +55,8 @@ static func texture(n: SkillTree.SkillNode) -> Texture2D:
 
 ## Ein benanntes Icon aus skill_icons (z. B. „path_fleet“, „badge_recommended“) oder null.
 static func named(id: String) -> Texture2D:
-	return ToonTheme.ui_texture(ICON_DIR + id + ".png")
+	var tex: Texture2D = ToonTheme.ui_texture(ICON_DIR + id + ".png")
+	return tex if tex != null else ToonTheme.ui_texture(FALLBACK_DIR + id + ".svg")
 
 
 ## HUD-Icon (z. B. „capital“), mit eigenem SVG als Ersatz; null, wenn beides fehlt.

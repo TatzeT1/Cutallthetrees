@@ -54,6 +54,25 @@ bool g_paved(vec2 w) {
 	return main_road || cross_road;
 }
 
+// Blender-Karte (M5.13, TerrainLook.apply_masks): kein Gras auf Sand, Schlamm, Wegen, Fels und im Bach.
+uniform sampler2D terrain_masks : filter_linear_mipmap;
+uniform sampler2D terrain_water_tex : filter_linear_mipmap;
+
+// Anteil (0..1), zu dem die Karte am Weltpunkt w keinen Graswuchs zulässt.
+float g_bare(vec2 w) {
+	if (terrain_map_on < 0.5) {
+		return 0.0;
+	}
+	float full = 2.0 * terrain_map_info.z;
+	float px_n = full / 4.0 + 1.0;
+	vec2 uv = (w + vec2(terrain_map_info.z)) / full * ((px_n - 1.0) / px_n) + vec2(0.5 / px_n);
+	vec4 m = textureLod(terrain_masks, uv, 0.0);
+	vec4 wt = textureLod(terrain_water_tex, uv, 0.0);
+	float v = max(max(smoothstep(0.2, 0.45, m.a), smoothstep(0.25, 0.5, m.g)), smoothstep(0.25, 0.5, m.b));
+	v = max(v, smoothstep(0.2, 0.45, m.r));
+	return max(v, smoothstep(0.1, 0.3, wt.g));
+}
+
 varying vec3 tint;
 
 float g_hash(vec2 p) {
@@ -90,6 +109,7 @@ void vertex() {
 			|| g_paved(base + world_origin)) {
 		s = 0.0;
 	}
+	s *= 1.0 - g_bare(base + world_origin);
 	float a = g_hash(wcell + 3.3) * 6.2831;
 	vec3 v = VERTEX * s;
 	v.xz = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * v.xz;

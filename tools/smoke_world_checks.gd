@@ -70,20 +70,26 @@ func check_jungle(world: GameWorld) -> void:
 	var t: Terrain = world.renderer.terrain
 	var rig: PlayerRig = world.rig
 	var water: JungleWater = world.renderer.jungle_water()
-	_check.call(water != null and water.placed.size() > 10, "Wasserfall-Set gesetzt")
 	var props: JunglePropsView = world.renderer.jungle_props()
+	if t.map != null:
+		# Blender-Karte: kein Formel-Nebenfluss; die Fälle kommen aus dem Manifest (Waterfalls).
+		_check.call(Waterfalls.of(t).size() == t.map.falls.size(), "Karten-Wasserfälle gesetzt")
+		_check.call(water != null and not water.visible, "Formel-Bachband aus (Karte)")
+	else:
+		_check.call(water != null and water.placed.size() > 10, "Wasserfall-Set gesetzt")
 	_check.call(props != null and props.data.props.size() > 100, "Dschungel-Deko gesetzt")
-	var f: Tributary.Fall = t.trib.falls()[1]
-	var up: Vector2 = t.trib.point(f.a + 30.0)
-	world.teleport(up.x, up.y, 0.0)
-	rig.move(PlayerMotion.Intent.new(), 1.0 / 60.0)
-	await _node.get_tree().process_frame
-	var lvl: float = t.water_level_at(up.x, up.y)
-	_check.call(lvl > f.bottom + 1.0, "Nebenfluss oberhalb des Falls (%.1f m)" % lvl)
-	_check.call(
-		rig.motion.pos.y >= lvl - PlayerMotion.SWIM_DEPTH - 0.05,
-		"im Nebenfluss: Füße nicht unter dem Bach-Spiegel"
-	)
+	if t.map == null:
+		var f: Tributary.Fall = t.trib.falls()[1]
+		var up: Vector2 = t.trib.point(f.a + 30.0)
+		world.teleport(up.x, up.y, 0.0)
+		rig.move(PlayerMotion.Intent.new(), 1.0 / 60.0)
+		await _node.get_tree().process_frame
+		var lvl: float = t.water_level_at(up.x, up.y)
+		_check.call(lvl > f.bottom + 1.0, "Nebenfluss oberhalb des Falls (%.1f m)" % lvl)
+		_check.call(
+			rig.motion.pos.y >= lvl - PlayerMotion.SWIM_DEPTH - 0.05,
+			"im Nebenfluss: Füße nicht unter dem Bach-Spiegel"
+		)
 	var needle: JungleProps.Prop = null
 	for p: JungleProps.Prop in props.data.props:
 		if p.model.begins_with("karst"):
@@ -273,7 +279,7 @@ func check_buildings(world: GameWorld) -> void:
 	var back: PackedFloat64Array = world.player_world()
 	var back_yaw: float = world.rig.yaw
 	var n_models: int = InteriorLayout.shared().models.size()
-	_check.call(n_models == 12, "Interior-Manifest geladen (%d Modelle)" % n_models)
+	_check.call(n_models == 13, "Interior-Manifest und Gym-Halle geladen (%d Modelle)" % n_models)
 	# Die Gebäude des Basislagers stehen erst auf gerodeter Fläche: für die Prüfung zeigen.
 	world.fleet_view.buildings.update(1000.0, 0.0)
 	_check.call(ScreenshotInterior.setup("inside", "Admin", world), "in die Verwaltung gegangen")

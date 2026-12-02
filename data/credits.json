@@ -1160,7 +1160,8 @@
       "assets/models/*",
       "assets/models/nature/*",
       "assets/models/character/*",
-      "assets/models/gym/*"
+      "assets/models/gym/*",
+      "assets/terrain/map1/*"
      ],
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     }

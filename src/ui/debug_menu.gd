@@ -1,7 +1,7 @@
 class_name DebugMenu
 extends Control
 ## Debug-Menü (Plan 4.4, M2 Schritt 5), nur in Debug-Builds (Editor, `--export-debug`).
-## F3 öffnet und schließt es. Aktionen: Kapital × 10, Zeit vorspulen und Zeitraffer,
+## F4 öffnet und schließt es. Aktionen: Kapital × 10, Zeit vorspulen und Zeitraffer,
 ## nächste Produzenten- bzw. Maßstabsstufe, Checkpoints P3/P5 laden, eigenen Slot
 ## speichern und laden, zurück zum Spielstand, Telemetrie an/aus; seit M5.5 (freie Welt)
 ## Teleport (Basislager, Rodungsfront, 1.000 km) und „Freiflug“ für Höhen-Tests – diese
