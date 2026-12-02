@@ -10,7 +10,6 @@ extends Node3D
 ##   Strahl durch die Bildmitte innerhalb der Werkzeug-Reichweite, sonst kein Ertrag. Linksklick
 ##   = ein Schlag, Halten = [constant HOLD_RATE] Schläge/s, Klicken bis [constant MAX_CLICK_RATE]/s.
 ##   Was ein Schlag fällt, entscheidet der Core ([method GameSession.apply], [HandFelled]).
-## - Kettenzug-Finale: Linksklick übertaktet auch ohne Ziel (die Kettenrodung sind überall).
 ## - Fortschritt → Rodung (Muster minus von Hand gefällte Bäume), Fall-Animation, Stimmung.
 ## - Fuhrpark (M5.5 Teil 3): [member fleet_view] zeigt abgestellte Fahrzeuge, Basislager und
 ##   Feldbüro, [member fleet] steuert Ein-/Aussteigen, Anfordern, Dienstreise, Werkzeuge.
