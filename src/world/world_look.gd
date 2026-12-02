@@ -28,7 +28,23 @@ const SUN_GAIN: float = 1.45
 const NO_SHADOW_SUN_GAIN: float = 0.72
 const SATURATION_GAIN: float = 0.96
 ## Das Umgebungslicht füllt unter Forward+ die Schattenseiten stärker auf (flaches Bild).
-const AMBIENT_GAIN: float = 0.7
+const AMBIENT_GAIN: float = 1.0
+## Luftsicht (ohne Schatten): kräftigerer Kontrast, damit die Kronen klar und satt bleiben.
+## Augenhöhen (m), zwischen denen der Luftsicht-Look einblendet.
+## Forward+ zeichnet den Himmel heller und violetter als Compatibility; ein Farbfaktor
+## gleicht das aus.
+## Forward+: Das warme Sonnenlicht färbt Boden und Holz sonst zu orange; etwas Weiß beigemischt.
+const SUN_WHITEN: float = 0.35
+const SKY_GRADE: Color = Color(0.7, 0.88, 0.86)
+const AERIAL_FROM: float = 15.0
+const AERIAL_TO: float = 90.0
+## Luftsicht: Sonne gedämpft (die hellen Kronenflächen sind unter Forward+ sonst blass).
+const AERIAL_SUN_GAIN: float = 0.66
+## Luftsicht: Umgebungslicht gedämpft (sonst liegt ein flacher, heller Schleier über den Kronen).
+const AERIAL_AMBIENT: float = 0.4
+const AERIAL_CONTRAST: float = 1.3
+## Luftsicht: Sättigung zusätzlich (die Kronen wirken dort sonst blass).
+const AERIAL_SATURATION: float = 1.12
 
 var env: Environment = null
 var sun: DirectionalLight3D = null
@@ -47,6 +63,10 @@ var _heights: PackedFloat64Array = PackedFloat64Array()
 ## Horizontfarbe des Himmels (Paket W3): Dunst vor der Fernebene und Himmel unter dem Horizont.
 var _haze: Color = Color(0.78, 0.95, 0.93)
 var _dip: float = -1.0
+var _ground_contrast: float = 1.0
+var _base_saturation: float = 1.0
+var _aerial: float = 0.0
+var _base_ambient: float = 0.3
 
 
 ## Merkt sich die Sonne der Szene; [param environment] bekommt eine eigene Kopie der
@@ -60,6 +80,7 @@ func capture(environment: WorldEnvironment, p_sun: DirectionalLight3D) -> void:
 		return
 	environment.environment = environment.environment.duplicate(true) as Environment
 	env = environment.environment
+	_ground_contrast = env.adjustment_contrast
 	if env.sky != null:
 		_sky_mat = env.sky.sky_material as ShaderMaterial
 
@@ -97,6 +118,12 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	if _sky_mat != null and absf(dip - _dip) > maxf(_dip * 0.02, 2e-4):
 		_dip = dip
 		_sky_mat.set_shader_parameter("horizon_dip", dip)
+	# Luftsicht: ab etwa 15 m Augenhöhe wird der Look kräftiger (dunkleres Grün, mehr Kontrast).
+	var aerial: float = smoothstep(AERIAL_FROM, AERIAL_TO, maxf(eye_height, 0.0))
+	if absf(aerial - _aerial) > 0.01:
+		_aerial = aerial
+		_apply_grade()
+		_apply_sun_energy()
 	if absf(space - _space) < 1e-4 and absf(st - _stage_applied) < 1e-3:
 		return
 	_space = space
@@ -104,14 +131,18 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	stage_f = st
 	var look: Palette.StageLook = Palette.stage_look(st)
 	env.fog_light_color = mood.tint_haze(look.fog).lerp(Palette.SPACE_FOG, space)
-	env.adjustment_saturation = lerpf(mood.saturation * SATURATION_GAIN, 1.05, space * 0.5)
-	env.ambient_light_energy = look.ambient * AMBIENT_GAIN
+	_base_saturation = lerpf(mood.saturation * SATURATION_GAIN, 1.05, space * 0.5)
+	_apply_grade()
+	_base_ambient = look.ambient * AMBIENT_GAIN
+	_apply_grade()
 	env.ambient_light_color = look.sky_horizon.lerp(look.sky_top, 0.35).lerp(
 		Palette.SPACE_HORIZON, space
 	)
 	if sun != null:
 		# Im Weltraum scheint die Sonne ungefiltert (der Dunst liegt unten in der Luft).
-		sun.light_color = mood.sun_color.lerp(Palette.SPACE_SUN, space)
+		sun.light_color = mood.sun_color.lerp(Color.WHITE, SUN_WHITEN).lerp(
+			Palette.SPACE_SUN, space
+		)
 		_sun_energy_now = _sun_energy * look.sun_energy * mood.sun_energy_scale * SUN_GAIN
 		_apply_sun_energy()
 	if _sky_mat == null:
@@ -127,6 +158,7 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	_sky_mat.set_shader_parameter("ground_horizon", _haze)
 	_sky_mat.set_shader_parameter("ground_bottom", _haze.lerp(Palette.FOREST_FLOOR, 0.25))
 	_sky_mat.set_shader_parameter("space", space)
+	_sky_mat.set_shader_parameter("sky_grade", Vector3(SKY_GRADE.r, SKY_GRADE.g, SKY_GRADE.b))
 	_sky_mat.set_shader_parameter("cloud_amount", 1.0 - Palette.cloud_amount(eye_height))
 	_sky_mat.set_shader_parameter("cloud_light", Palette.CLOUD_LIGHT)
 	_sky_mat.set_shader_parameter("cloud_shade", Palette.CLOUD_SHADE)
@@ -148,10 +180,20 @@ func set_shadows(enabled: bool) -> void:
 	_apply_sun_energy()
 
 
+## Kontrast und Sättigung: am Boden (mit Schatten) wie eingestellt, in der Luft kräftiger.
+func _apply_grade() -> void:
+	if env == null:
+		return
+	env.ambient_light_energy = _base_ambient * lerpf(1.0, AERIAL_AMBIENT, _aerial)
+	env.adjustment_contrast = lerpf(_ground_contrast, AERIAL_CONTRAST, _aerial)
+	env.adjustment_saturation = _base_saturation * lerpf(1.0, AERIAL_SATURATION, _aerial)
+
+
 func _apply_sun_energy() -> void:
 	if sun == null:
 		return
 	var gain: float = 1.0 if sun.shadow_enabled else NO_SHADOW_SUN_GAIN
+	gain *= lerpf(1.0, AERIAL_SUN_GAIN, _aerial)
 	sun.light_energy = _sun_energy_now * gain
 
 

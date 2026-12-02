@@ -9,6 +9,8 @@ uniform vec3 sky_horizon : source_color = vec3(0.78, 0.95, 0.93);
 uniform vec3 ground_horizon : source_color = vec3(0.78, 0.95, 0.93);
 uniform vec3 ground_bottom : source_color = vec3(0.3, 0.42, 0.3);
 uniform float sky_curve = 0.35;
+// Farbfaktor über dem Horizont (Forward+-Abgleich, WorldLook.SKY_GRADE); am Horizont 1.
+uniform vec3 sky_grade = vec3(1.0);
 // 0 = Taghimmel, 1 = Weltraum.
 uniform float space = 0.0;
 // Deckkraft der Himmelswolken (Tag) 0..1.
@@ -50,6 +52,7 @@ void sky() {
 		// Drei weiche Bänder statt eines glatten Verlaufs (Cartoon).
 		float tb = t * 0.6 + 0.4 * (smoothstep(0.1, 0.16, t) * 0.33 + smoothstep(0.32, 0.4, t) * 0.33 + smoothstep(0.6, 0.7, t) * 0.34);
 		col = mix(sky_horizon, sky_top, tb);
+		col *= mix(vec3(1.0), sky_grade, smoothstep(0.0, 0.25, y) * (1.0 - space));
 		// Wolken auf einer gedachten Ebene über dem Betrachter, nahe am Horizont flacher.
 		if (cloud_amount > 0.001 && y > 0.015) {
 			vec2 uv = d.xz / (y + 0.08) * 1.6;
