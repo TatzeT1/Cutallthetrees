@@ -1099,6 +1099,7 @@ TICKER_FACTORY_WRITEOFF,Bestandsbereinigung: Teile abgeschrieben. Steuerlich wir
 FPS_OVERLAY,%d FPS | %.1f ms | %d Draw Calls | %s Dreiecke,%d FPS | %.1f ms | %d draw calls | %s triangles
 BLD_GYM,Betriebssport-Halle,Company Sports Hall
 INTERACT_GYM,Trainieren: %s,Train: %s
+INTERACT_TAKE,Entnehmen: %s (%s),Take: %s (%s)
 GYM_STATUS_NO_PASS,Abo erforderlich,Pass required
 GYM_STATUS_BUSY,Belegt,In use
 GYM_STATUS_TIRED,Regeneration läuft,Recovery in progress

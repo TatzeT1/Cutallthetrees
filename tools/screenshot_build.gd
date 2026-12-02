@@ -19,7 +19,7 @@ extends RefCounted
 
 ## Feld der Annahme (Betriebsgelände, immer Bauland).
 const CX: int = 60
-const CZ: int = -20
+const CZ: int = -38
 ## Blickhöhe und Nicken der Kamera; Abstand (m) westlich der Annahme.
 const EYE_M: float = 1.7
 const PITCH: float = -0.2

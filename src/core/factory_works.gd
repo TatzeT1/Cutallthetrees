@@ -90,6 +90,25 @@ static func to_world(m: Vector2) -> Vector2:
 	return Vector2(m.x, -m.y)
 
 
+## Umkehrung von [method to_world]: Kartenlage (x, y in m) eines Welt-Punkts (Welt-x, Welt-z).
+static func to_map(w: Vector2) -> Vector2:
+	return Vector2(w.x, -w.y)
+
+
+## Feld (cx, cy) der Karte, in dem der Welt-Punkt ([param wx], [param wz]) liegt.
+static func cell_at(wx: float, wz: float) -> Vector2i:
+	return Vector2i(floori(wx / DefsFactory3.CELL_M), floori(-wz / DefsFactory3.CELL_M))
+
+
+## Welt-Rechteck (x, z in m) von [param cells] Feldern ab Feld ([param cx], [param cy]).
+static func rect_world(cx: int, cy: int, cells: Vector2i) -> Rect2:
+	var m: float = DefsFactory3.CELL_M
+	return Rect2(
+		Vector2(float(cx) * m, -float(cy + cells.y) * m),
+		Vector2(float(cells.x), float(cells.y)) * m
+	)
+
+
 ## Weltlage der Mitte eines Felds in m (Welt-x, Welt-z).
 static func cell_world(cx: int, cz: int) -> Vector2:
 	return to_world(

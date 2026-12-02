@@ -139,9 +139,8 @@ func _update_aim() -> void:
 		var p: FactoryMap.Part = w.map.part(hover_id)
 		var at: Vector3 = org + dir * ((_part_hit["t"] as float) + 0.05)
 		if p != null:
-			tool.set_aim(
-				floori(at.x / DefsFactory3.CELL_M), floori(at.z / DefsFactory3.CELL_M), p.lvl
-			)
+			var pc: Vector2i = FactoryWorks.cell_at(at.x, at.z)
+			tool.set_aim(pc.x, pc.y, p.lvl)
 			return
 	if hit["hit"]:
 		var hx: int = hit["cx"]

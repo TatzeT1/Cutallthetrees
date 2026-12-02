@@ -85,6 +85,25 @@ static func add(p: PlayerState, good: String, qty: int, v: float) -> void:
 	p.goods[good] = [(e[0] as int) + qty, (e[1] as float) + v]
 
 
+## Erste Ware (nach Name sortiert) im Lager bzw. in der Station [param id] ("" = nichts oder kein
+## Lager); für den Hinweis „E – Entnehmen“.
+static func first_good(w: FactoryWorks, id: int) -> String:
+	var part: FactoryMap.Part = w.map.part(id) if w != null else null
+	var pd: DefsFactory3.PartDef = w.fd.part(part.type) if part != null else null
+	if (
+		pd == null
+		or (pd.kind != DefsFactory3.KIND_STORAGE and pd.kind != DefsFactory3.KIND_STATION)
+	):
+		return ""
+	var have: Dictionary = w.sim.part_contents(id)
+	var keys: Array = have.keys()
+	keys.sort()
+	for g: Variant in keys:
+		if (have[g] as int) > 0:
+			return g as String
+	return ""
+
+
 static func near(part: FactoryMap.Part, pd: DefsFactory3.PartDef, p: PlayerState) -> bool:
 	var c: Vector2i = FactoryMap.center_m(pd, part)
 	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))

@@ -5,7 +5,7 @@ extends GutTest
 
 const T0: float = 1_795_000_000.0
 const CX: int = 60
-const CZ: int = -20
+const CZ: int = -38
 
 var defs: Defs
 var s: GameSession
@@ -274,12 +274,12 @@ func test_ray_part_picks_the_nearest_part() -> void:
 	var near: int = m.add(FactoryMap.Part.make("sawmill", 5, 0))
 	var far: int = m.add(FactoryMap.Part.make("sawmill", 12, 0))
 	var ground: Callable = func(_x: float, _z: float) -> float: return 0.0
-	var hit: Dictionary = BuildPick.ray_part(fd, m, ground, Vector3(0, 1.5, 1), Vector3.RIGHT)
+	var hit: Dictionary = BuildPick.ray_part(fd, m, ground, Vector3(0, 1.5, -1), Vector3.RIGHT)
 	assert_eq(_i(hit["id"]), near)
 	assert_ne(_i(hit["id"]), far)
-	var none: Dictionary = BuildPick.ray_part(fd, m, ground, Vector3(0, 8, 1), Vector3.RIGHT)
+	var none: Dictionary = BuildPick.ray_part(fd, m, ground, Vector3(0, 8, -1), Vector3.RIGHT)
 	assert_eq(_i(none["id"]), -1, "über den Dächern")
-	var short: Dictionary = BuildPick.ray_part(fd, m, ground, Vector3(-40, 1.5, 1), Vector3.RIGHT)
+	var short: Dictionary = BuildPick.ray_part(fd, m, ground, Vector3(-40, 1.5, -1), Vector3.RIGHT)
 	assert_eq(_i(short["id"]), -1, "außerhalb von 30 m")
 
 

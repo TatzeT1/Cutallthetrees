@@ -6,7 +6,7 @@ extends GutTest
 const T0: float = 1_795_000_000.0
 ## Feld im Betriebsgelände (immer Bauland).
 const CX: int = 60
-const CZ: int = -20
+const CZ: int = -38
 
 var defs: Defs
 var s: GameSession

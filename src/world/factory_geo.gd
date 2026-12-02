@@ -81,6 +81,21 @@ static func model_xf(
 	return Transform3D(Basis(Vector3.UP, yaw_of(p.type, p.rot)), Vector3(c.x, base_y, -c.y))
 
 
+## Höhe (m) des Modellfußes von [param p]: Gelände unter der Mitte ([param ground]: (x, z) → m,
+## ungültig 0) plus Bauebene; Fundamente stehen 1 m tiefer (Platte oben bündig). Gemeinsam für
+## die Darstellung und den Ghost des Bau-Modus.
+static func foot_y(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part, ground: Callable) -> float:
+	var def: DefsFactory3.PartDef = fd.part(p.type)
+	var c: Vector2i = FactoryMap.center_m(def, p)
+	var gy: float = 0.0
+	if ground.is_valid():
+		gy = ground.call(float(c.x), -float(c.y))
+	var y: float = gy + float(fd.level_height_cm(p.lvl)) * 0.01
+	if def.kind == DefsFactory3.KIND_FOUNDATION:
+		y -= 1.0
+	return y
+
+
 ## Ort eines Modell-Empties (Godot-Koordinaten des Imports) in der Welt.
 static func empty_world(xf: Transform3D, local: Vector3, mirror: bool) -> Vector3:
 	return xf * (Vector3(-local.x, local.y, local.z) if mirror else local)

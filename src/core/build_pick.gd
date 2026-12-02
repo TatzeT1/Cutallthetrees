@@ -29,8 +29,9 @@ static func ray_cell(
 	var px: float = org.x + dir.x * t
 	var pz: float = org.z + dir.z * t
 	out["hit"] = true
-	out["cx"] = floori(px / DefsFactory3.CELL_M)
-	out["cz"] = floori(pz / DefsFactory3.CELL_M)
+	var cell: Vector2i = FactoryWorks.cell_at(px, pz)
+	out["cx"] = cell.x
+	out["cz"] = cell.y
 	out["point"] = Vector3(px, org.y + dir.y * t, pz)
 	return out
 
@@ -53,17 +54,19 @@ static func part_height(def: DefsFactory3.PartDef) -> float:
 	return HEIGHT_SMALL
 
 
-## Quader (Weltmeter) des Bauteils [param p]: Grundfläche aus den Feldern, Unterkante an der
+## Quader (Weltmeter, Welt-z = −y der Karte, [method FactoryWorks.rect_world]) des Bauteils
+## [param p]: Grundfläche aus den Feldern, Unterkante an der
 ## Geländehöhe der Mitte plus Höhe der Ebene. [param ground] = Callable (wx, wz) -> Höhe (m).
 static func part_box(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part, ground: Callable) -> AABB:
 	var def: DefsFactory3.PartDef = fd.part(p.type)
 	if def == null:
 		return AABB()
 	var size: Vector2i = FactoryMap.rotated_size(def, p.rot)
-	var x0: float = float(p.cx) * DefsFactory3.CELL_M
-	var z0: float = float(p.cz) * DefsFactory3.CELL_M
-	var w: float = float(size.x) * DefsFactory3.CELL_M
-	var d: float = float(size.y) * DefsFactory3.CELL_M
+	var r: Rect2 = FactoryWorks.rect_world(p.cx, p.cz, size)
+	var x0: float = r.position.x
+	var z0: float = r.position.y
+	var w: float = r.size.x
+	var d: float = r.size.y
 	var g: float = 0.0
 	if ground.is_valid():
 		g = ground.call(x0 + w * 0.5, z0 + d * 0.5)

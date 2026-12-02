@@ -124,7 +124,28 @@ func find_target() -> Interaction.Target:
 		tm.name_key = str(mach[1])
 		tm.status_key = Interaction.machine_status_key(mach[2] as int)
 		cands.append(tm)
+	_works_target(from, dir, cands)
 	return Interaction.nearest(cands)
+
+
+## Bauteil des Werks (F3) auf dem Blickstrahl: Name, bei Lager/Station E zum Entnehmen.
+func _works_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target]) -> void:
+	var w: FactoryWorks = world.works_link.works()
+	if w == null:
+		return
+	var org: Vector3 = Vector3(world.origin.x + from.x, from.y, world.origin.z + from.z)
+	var hit: Dictionary = world.works_link.pick(org, dir, Interaction.REACH_INFO)
+	var id: int = hit["id"]
+	var part: FactoryMap.Part = w.map.part(id) if id >= 0 else null
+	if part == null:
+		return
+	var t: Interaction.Target = Interaction.Target.of(
+		Interaction.Kind.WORKS_PART, hit["t"] as float
+	)
+	t.id = str(id)
+	t.name_key = BuildText.part_key(part.type)
+	t.good = FactoryCarry.first_good(w, id)
+	cands.append(t)
 
 
 ## Hand-Polter in Reichweite des Spielers, die der Strahl trifft (Ziel-ID = Polter-ID).
@@ -211,6 +232,9 @@ func press() -> bool:
 			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
 		Interaction.Action.SELL, Interaction.Action.LOAD_TRUCK:
 			world.report_body()
+			ok = GameManager.submit(Interaction.command(prompt, target)).ok
+			probe()
+		Interaction.Action.WORKS_TAKE:
 			ok = GameManager.submit(Interaction.command(prompt, target)).ok
 			probe()
 		Interaction.Action.GYM_USE:

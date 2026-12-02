@@ -380,6 +380,7 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 		_walls_own = WallBoxes.count(_walls_cache)
 		var tw: PackedFloat32Array = logs.trader_walls()
 		tw.append_array(factory.walls())
+		tw.append_array(works_link.walls())
 		for i: int in WallBoxes.count(tw):
 			var o: int = i * WallBoxes.STRIDE
 			var c: Vector3 = origin.to_local(tw[o], 0.0, tw[o + 1])

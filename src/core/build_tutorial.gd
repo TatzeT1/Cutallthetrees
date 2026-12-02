@@ -13,7 +13,7 @@ const STEP_SAWMILL: int = 2
 const STEP_STORAGE: int = 3
 const STEP_DONE: int = 4
 ## Feld des Markers in Schritt 1: am Eingang des Betriebsgeländes beim Basislager.
-const START_CELL: Vector2i = Vector2i(48, 14)
+const START_CELL: Vector2i = Vector2i(48, -15)
 ## Abstand (Felder) von Annahme zu Sägewerk zu Lager (die Ports der Spalte stoßen aneinander).
 const COLUMN_STEP: int = 2
 

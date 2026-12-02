@@ -1,15 +1,15 @@
 class_name BuildGhostView
 extends Node3D
 ## Ghost des Bau-Modus in der Welt (M5.9 Paket UI; `docs/HOLZWIRTSCHAFT.md` 7.3): die Teile der
-## Vorschau ([BuildPreview]) als durchscheinende Quader mit Kanten, türkis wenn gültig und
-## koralle wenn nicht, dazu Port-Pfeile (Kegel: Eingang spitz ins Teil, Ausgang spitz hinaus),
-## grüne Marken an den Stellen, an denen das Teil einrasten würde, ein Pfosten an der ersten
-## unzulässigen Zelle, rote Opfer beim Abriss, das Rechteck von Abriss und Blaupause und der
+## Vorschau ([BuildPreview]) als durchscheinende Modelle (ohne Modell: Quader mit Kanten), grün
+## wenn gültig und rot wenn nicht, dazu Port-Pfeile (Kegel: Eingang spitz ins Teil, Ausgang spitz
+## hinaus), grüne Marken an den Stellen, an denen das Teil einrasten würde, ein Pfosten an der
+## ersten unzulässigen Zelle, rote Opfer beim Abriss, das Rechteck von Abriss und Blaupause und der
 ## Marker des Tutorials. Reine Ansicht: liest nur die Vorschau; Weltkoordinaten werden über den
 ## [WorldOrigin] in lokale umgerechnet. Quader und Kanten kommen aus einem Pool (kein Anlegen
 ## und Freigeben im Bild).
 
-const COLOR_OK: Color = Color(0.16, 0.86, 0.78, 1.0)
+const COLOR_OK: Color = Color(0.25, 0.9, 0.4, 1.0)
 const COLOR_BAD: Color = Color(1.0, 0.36, 0.3, 1.0)
 const COLOR_DEMOLISH: Color = Color(1.0, 0.3, 0.22, 1.0)
 const COLOR_RECT: Color = Color(1.0, 0.82, 0.25, 1.0)
@@ -18,6 +18,8 @@ const COLOR_IN: Color = Color(0.45, 0.78, 1.0, 1.0)
 const COLOR_OUT: Color = Color(1.0, 0.72, 0.25, 1.0)
 const COLOR_MARKER: Color = Color(1.0, 0.9, 0.3, 1.0)
 const FILL_ALPHA: float = 0.4
+## Deckkraft der Modelle (halbtransparent, grün/rot nach Gültigkeit).
+const MODEL_ALPHA: float = 0.55
 ## Höchstzahl gezeichneter Teile (Fundament-Flächen bis 16 × 16 = 256).
 const MAX_BOXES: int = 300
 ## Pfosten der ersten unzulässigen Zelle und des Tutorial-Markers (m).
@@ -29,12 +31,16 @@ var terrain: Terrain = null
 var fd: DefsFactory3.Factory3Def = null
 ## Gezeichnete Quader (Tests).
 var boxes_shown: int = 0
+## Gezeichnete Modelle statt Quader (Tests).
+var models_shown: int = 0
 
 var _fills: Array[MeshInstance3D] = []
 var _edges: Array[MeshInstance3D] = []
 var _cones: Array[MeshInstance3D] = []
 var _dots: Array[MeshInstance3D] = []
 var _posts: Array[MeshInstance3D] = []
+var _models: Array[MeshInstance3D] = []
+var _model_meshes: Dictionary[String, Mesh] = {}
 var _unit_box: BoxMesh = BoxMesh.new()
 var _line_box: ArrayMesh = null
 var _cone: CylinderMesh = CylinderMesh.new()
@@ -45,6 +51,7 @@ var _used_boxes: int = 0
 var _used_cones: int = 0
 var _used_dots: int = 0
 var _used_posts: int = 0
+var _used_models: int = 0
 
 
 func _init() -> void:
@@ -78,6 +85,7 @@ func show_preview(
 	_used_cones = 0
 	_used_dots = 0
 	_used_posts = 0
+	_used_models = 0
 	if fd == null or terrain == null:
 		visible = false
 		return
@@ -116,6 +124,7 @@ func show_preview(
 func hide_all() -> void:
 	visible = false
 	boxes_shown = 0
+	models_shown = 0
 
 
 func _ground(wx: float, wz: float) -> float:
@@ -127,22 +136,55 @@ func _part(p: FactoryMap.Part, color: Color, ground: Callable) -> void:
 	if def == null:
 		return
 	var box: AABB = BuildPick.part_box(fd, p, ground)
-	_box(box, color)
+	var mesh: Mesh = _model_mesh(def, p)
+	if mesh != null and _used_models < MAX_BOXES:
+		_model(p, mesh, color, ground)
+		# Nur die Grundfläche als flache Platte, damit das Raster lesbar bleibt.
+		_box(AABB(box.position, Vector3(box.size.x, 0.1, box.size.z)), color)
+	else:
+		_box(box, color)
 	if def.is_belt():
 		# Flussrichtung: ein Kegel obenauf (Front = Drehung der Spitze).
 		var dir: Vector2i = FactoryBuild.dir_of(p.rot)
 		var c: Vector3 = box.get_center() + Vector3(0.0, box.size.y * 0.5 + 0.15, 0.0)
-		_cone_at(c, Vector3(dir.x, 0.0, dir.y), COLOR_OUT)
+		_cone_at(c, Vector3(dir.x, 0.0, -dir.y), COLOR_OUT)
 		return
 	for port: FactoryNet.Port in FactoryNet.ports_of(fd, p):
 		_port(port, box, ground)
 
 
+## Echtes Modell des Teils (null, wenn es keins gibt: dann zeichnet der Quader).
+func _model_mesh(def: DefsFactory3.PartDef, p: FactoryMap.Part) -> Mesh:
+	if def.model == "" or def.kind == DefsFactory3.KIND_FOUNDATION:
+		return null
+	var mirror: bool = FactoryGeo.mirrored(p.type)
+	var key: String = "%s|%s" % [def.model, mirror]
+	if _model_meshes.has(key):
+		return _model_meshes[key]
+	var m: Mesh = null
+	if FactoryMeshes.exists(def.model):
+		m = FactoryMeshes.mesh(def.model, "mirror" if mirror else "", 0.0)
+	_model_meshes[key] = m
+	return m
+
+
+## Modell [param mesh] von [param p] an der Stelle, an der [FactoryPartsView] es zeichnet.
+func _model(p: FactoryMap.Part, mesh: Mesh, color: Color, ground: Callable) -> void:
+	var xf: Transform3D = FactoryGeo.model_xf(fd, p, FactoryGeo.foot_y(fd, p, ground))
+	var mi: MeshInstance3D = _take(_models, _used_models, mesh)
+	_used_models += 1
+	mi.mesh = mesh
+	mi.material_override = _mat_for(color, MODEL_ALPHA)
+	var o: Vector3 = xf.origin
+	mi.transform = Transform3D(xf.basis, origin.to_local(o.x, o.y, o.z))
+
+
 func _port(port: FactoryNet.Port, box: AABB, ground: Callable) -> void:
-	var wx: float = float(port.pos.x)
-	var wz: float = float(port.pos.y)
+	var wp: Vector2 = FactoryWorks.to_world(Vector2(port.pos.x, port.pos.y))
+	var wx: float = wp.x
+	var wz: float = wp.y
 	var wy: float = ground.call(box.get_center().x, box.get_center().z) + float(port.pos.z) / 100.0
-	var n: Vector3 = Vector3(port.normal.x, 0.0, port.normal.y)
+	var n: Vector3 = Vector3(port.normal.x, 0.0, -port.normal.y)
 	var at: Vector3 = Vector3(wx, wy, wz) + n * 0.3
 	# Eingang: Spitze ins Teil; Ausgang: Spitze hinaus.
 	_cone_at(at, -n if port.is_input else n, COLOR_IN if port.is_input else COLOR_OUT)
@@ -160,21 +202,24 @@ func _link(works: FactoryWorks, l: FactoryBuild.Link, ground: Callable) -> void:
 			var wy: float = (
 				ground.call(box.get_center().x, box.get_center().z) + float(port.pos.z) / 100.0
 			)
-			_dot(Vector3(port.pos.x, wy, port.pos.y), COLOR_LINK)
+			var lp: Vector2 = FactoryWorks.to_world(Vector2(port.pos.x, port.pos.y))
+			_dot(Vector3(lp.x, wy, lp.y), COLOR_LINK)
 
 
 func _rect(r: Rect2i, lvl: int, color: Color, ground: Callable) -> void:
-	var x0: float = float(r.position.x) * DefsFactory3.CELL_M
-	var z0: float = float(r.position.y) * DefsFactory3.CELL_M
-	var w: float = float(r.size.x) * DefsFactory3.CELL_M
-	var d: float = float(r.size.y) * DefsFactory3.CELL_M
+	var wr: Rect2 = FactoryWorks.rect_world(r.position.x, r.position.y, r.size)
+	var x0: float = wr.position.x
+	var z0: float = wr.position.y
+	var w: float = wr.size.x
+	var d: float = wr.size.y
 	var y: float = ground.call(x0 + w * 0.5, z0 + d * 0.5) + float(fd.level_height_cm(lvl)) / 100.0
 	_box(AABB(Vector3(x0, y, z0), Vector3(w, 0.25, d)), color)
 
 
 func _post(cell: Vector3i, color: Color, ground: Callable, height: float) -> void:
-	var x: float = (float(cell.x) + 0.5) * DefsFactory3.CELL_M
-	var z: float = (float(cell.y) + 0.5) * DefsFactory3.CELL_M
+	var wc: Vector2 = FactoryWorks.cell_world(cell.x, cell.y)
+	var x: float = wc.x
+	var z: float = wc.y
 	var y: float = ground.call(x, z) + float(fd.level_height_cm(cell.z)) / 100.0
 	var mi: MeshInstance3D = _take(_posts, _used_posts, _unit_box)
 	_used_posts += 1
@@ -241,6 +286,9 @@ func _dot(at: Vector3, color: Color) -> void:
 
 func _finish() -> void:
 	boxes_shown = _used_boxes
+	models_shown = _used_models
+	for i: int in _models.size():
+		_models[i].visible = i < _used_models
 	for i: int in _fills.size():
 		_fills[i].visible = i < _used_boxes
 	for i: int in _edges.size():

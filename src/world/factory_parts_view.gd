@@ -189,12 +189,7 @@ func _rebuild() -> void:
 		if def == null:
 			continue
 		var c: Vector2i = FactoryMap.center_m(def, p)
-		var gy: float = 0.0
-		if ground.is_valid():
-			gy = ground.call(float(c.x), -float(c.y))
-		var base_y: float = gy + float(map.base_height_cm(p)) * 0.01
-		if def.kind == DefsFactory3.KIND_FOUNDATION:
-			base_y -= 1.0
+		var base_y: float = FactoryGeo.foot_y(fd, p, ground)
 		var key: String = _ensure_set(def, p)
 		var ms: ModelSet = _sets[key]
 		counts[key] = counts.get(key, 0) + 1

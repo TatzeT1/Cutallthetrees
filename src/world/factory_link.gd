@@ -9,11 +9,27 @@ extends RefCounted
 ## Läuft die alte Fabrik F2 (`factory3.active = false`), bleibt alles aus; dann zeichnet
 ## [FactoryView].
 
+## Teile, die man nicht durchläuft (Maschinen, Lager, Stationen ...); Bänder, Verteiler und
+## Fundamente sind begehbar.
+const SOLID_KINDS: PackedStringArray = [
+	DefsFactory3.KIND_MACHINE,
+	DefsFactory3.KIND_PLANT,
+	DefsFactory3.KIND_INTAKE,
+	DefsFactory3.KIND_STORAGE,
+	DefsFactory3.KIND_STATION,
+	DefsFactory3.KIND_TANK,
+	DefsFactory3.KIND_NODE,
+]
+## Spielraum der Kollisionsboxen gegenüber der Grundfläche (m je Seite).
+const WALL_INSET: float = 0.05
+
 var view: FactoryWorld = FactoryWorld.new()
 
 var _works: FactoryWorks = null
 var _revision: int = -1
 var _van_count: int = -1
+var _walls: PackedFloat32Array = PackedFloat32Array()
+var _walls_rev: int = -1
 
 
 ## Hängt die Ansicht an [param parent]; [param terrain] liefert die Geländehöhe.
@@ -46,6 +62,49 @@ func sync(session: GameSession) -> void:
 		_revision = w.revision
 		_van_count = w.vans.size()
 		_sync_vans(session.defs, w)
+
+
+## Das Werk der Partie (null ohne Werk oder bei der alten Fabrik F2).
+func works() -> FactoryWorks:
+	return _works if view.visible else null
+
+
+## Kollisionsboxen ([WallBoxes], Weltmeter x/z) der festen Teile aus Grundfläche und Höhe
+## ([method BuildPick.part_box]); leer ohne Werk. Wird nur bei einer geänderten Karte neu gebaut.
+func walls() -> PackedFloat32Array:
+	var w: FactoryWorks = works()
+	if w == null:
+		return PackedFloat32Array()
+	if w.map.rev == _walls_rev and not _walls.is_empty():
+		return _walls
+	_walls_rev = w.map.rev
+	_walls = solid_walls(w)
+	return _walls
+
+
+## Kollisionsboxen der festen Teile von [param w] (Weltmeter x/z, ohne Höhenangabe).
+static func solid_walls(w: FactoryWorks) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for id: int in w.map.ids():
+		var p: FactoryMap.Part = w.map.part(id)
+		var def: DefsFactory3.PartDef = w.fd.part(p.type)
+		if def == null or not SOLID_KINDS.has(def.kind):
+			continue
+		var r: Rect2 = FactoryWorks.rect_world(p.cx, p.cz, FactoryMap.rotated_size(def, p.rot))
+		var c: Vector2 = r.get_center()
+		var hx: float = r.size.x * 0.5 - WALL_INSET
+		var hz: float = r.size.y * 0.5 - WALL_INSET
+		WallBoxes.add(out, c.x, c.y, hx, hz, 0.0)
+	return out
+
+
+## Teil auf dem Blickstrahl ([param org] Welt-Meter, [param dir] normiert) bis [param max_t] m:
+## {id, t}, id −1 ohne Treffer. Dieselben Quader wie der Bau-Modus ([BuildPick]).
+func pick(org: Vector3, dir: Vector3, max_t: float) -> Dictionary:
+	var w: FactoryWorks = works()
+	if w == null:
+		return {"id": -1, "t": INF}
+	return BuildPick.ray_part(w.fd, w.map, view.ground, org, dir, true, max_t)
 
 
 func shift_origin(delta: Vector3) -> void:

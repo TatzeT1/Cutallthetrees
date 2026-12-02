@@ -13,9 +13,20 @@ extends RefCounted
 ## Spielstand-Befehl allein (die Welt baut dabei das Fahrzeug auf); es läuft weiter über die
 ## Fuhrpark-Steuerung.
 
-enum Kind { NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING, GYM_DEVICE }
+enum Kind { NONE, TREE, INSPECTOR, LOG, TRADER, VEHICLE, MACHINE, BUILDING, GYM_DEVICE, WORKS_PART }
 enum Action {
-	NONE, FELL, BRIBE, PICKUP, CARRY_FULL, SELL, TRADER_EMPTY, LOAD_TRUCK, BOARD, INFO, GYM_USE
+	NONE,
+	FELL,
+	BRIBE,
+	PICKUP,
+	CARRY_FULL,
+	SELL,
+	TRADER_EMPTY,
+	LOAD_TRUCK,
+	BOARD,
+	INFO,
+	GYM_USE,
+	WORKS_TAKE,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -27,6 +38,8 @@ const REACH_LOG: float = 3.6
 const REACH_TRADER: float = 6.0
 const REACH_VEHICLE: float = 5.5
 const REACH_INFO: float = 9.0
+## Teile je E-Druck aus einem Lager des Werks.
+const WORKS_TAKE_QTY: int = 5
 ## Ein Hand-Polter gilt für den Blick als Kugel: Mitte so hoch über dem Boden, Radius (m).
 const LOG_LIFT: float = 0.5
 const LOG_RADIUS: float = 1.3
@@ -68,6 +81,8 @@ class Target:
 	var at: Vector2 = Vector2.ZERO
 	## Zustands-Key einer Maschine ("" = keiner).
 	var status_key: String = ""
+	## Ware, die E aus dem Lager nimmt (Kind WORKS_PART; "" = keine).
+	var good: String = ""
 
 	static func of(p_kind: Kind, p_distance: float, p_at: Vector2 = Vector2.ZERO) -> Target:
 		var t: Target = Target.new()
@@ -248,6 +263,8 @@ static func resolve(
 			return _vehicle(defs, state, p, t.id, out)
 		Kind.GYM_DEVICE:
 			return _gym_device(defs, state, p, t, out)
+		Kind.WORKS_PART:
+			return _works_part(defs, state, p, t, out)
 		Kind.MACHINE, Kind.BUILDING:
 			if t.name_key == "":
 				return out
@@ -275,6 +292,8 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 			return GameCommand.hand_drop(HandLogs.WHERE_TRUCK)
 		Action.GYM_USE:
 			return GameCommand.gym(t.id, true)
+		Action.WORKS_TAKE:
+			return GameCommand.factory_take(int(t.id), t.good, WORKS_TAKE_QTY)
 	return {}
 
 
@@ -290,6 +309,22 @@ static func hold_command(defs: Defs, eco: Economy, state: GameState, p: PlayerSt
 	if LogCommands.nearest_pile(state.progress.piles, at, log_reach(defs)) < 0:
 		return {}
 	return GameCommand.pile_take(-1, 1)
+
+
+## Bauteil des Werks (F3): Name, bei Lager und Station in Reichweite mit Ware „E – Entnehmen“.
+static func _works_part(
+	defs: Defs, state: GameState, p: PlayerState, t: Target, out: Prompt
+) -> Prompt:
+	if t.name_key == "":
+		return out
+	out.name_key = t.name_key
+	var w: FactoryWorks = state.works
+	var part: FactoryMap.Part = w.map.part(int(t.id)) if w != null and t.id.is_valid_int() else null
+	var pd: DefsFactory3.PartDef = defs.factory3.part(part.type) if part != null else null
+	if pd != null and t.good != "" and FactoryCarry.near(part, pd, p):
+		out.status_key = BuildText.item_key(t.good)
+		return _with(out, Action.WORKS_TAKE, CAP_E, "INTERACT_TAKE")
+	return _with(out, Action.INFO, "", "INTERACT_NAME")
 
 
 ## Gym-Gerät: „E – Trainieren: …“, sonst der Name mit dem Grund (Abo fehlt, belegt, erschöpft).
