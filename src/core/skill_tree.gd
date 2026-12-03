@@ -58,6 +58,9 @@ const KIND_REFINEMENT: String = "refinement"
 ## Anheuern (Abholer, Forst-Personal): zählbar bis max_count, Preis wie Produzenten ([SkillHire]).
 const KIND_HIRE: String = "hire"
 
+## Faktor, mit dem die Produzenten-Grundpreise für die Spaltenwahl [method _tier_of_cost] auf die
+## Preisphase vor dem Fabrik-Umbau (Paket C, Preise ÷ 10) hochgerechnet werden.
+const PRODUCER_COST_SCALE: float = 10.0
 const HQ_ID: String = "hq"
 ## Suffix der Rang-Knoten der Effizienz („p3_rank“).
 const RANK_SUFFIX: String = "_rank"
@@ -164,6 +167,10 @@ class Status:
 	## Platzhalter-Knoten (in Vorbereitung, nicht kaufbar).
 	var placeholder: bool = false
 	var effects: Array[ShopModel.EffectLine] = []
+	## Produzent: Plätze je Stufe (0 = kein Limit) und Abfindung für eine Einheit
+	## (Fabrik-Umbau Paket C, Entlassen).
+	var slot_limit: int = 0
+	var dismiss_refund: float = 0.0
 
 	## Etwas davon ist schon gekauft (Rang > 0, Produzent im Bestand).
 	func has_progress() -> bool:
@@ -290,11 +297,13 @@ func _tier_of(producer_id: String) -> int:
 
 
 ## Spalte eines Knotens ohne Produzenten-Voraussetzung: die Stufe, deren Grundpreis zuletzt
-## unter [param cost] liegt (Richtphase, nur Darstellung).
+## unter [param cost] liegt (Richtphase, nur Darstellung). Seit dem Fabrik-Umbau (Paket C) kosten
+## die Produzenten ein Zehntel ([constant PRODUCER_COST_SCALE]); die Spalten behalten ihre
+## alte Preisphase.
 func _tier_of_cost(cost: float) -> int:
 	var t: int = 0
 	for i: int in defs.producers.size():
-		if defs.producers[i].base_cost <= cost:
+		if defs.producers[i].base_cost * PRODUCER_COST_SCALE <= cost:
 			t = i + 1
 	return t
 
@@ -528,6 +537,8 @@ func _producer_status(n: SkillNode) -> Status:
 	s.desc_key = r.desc_key
 	s.cost = r.cost
 	s.amount = r.amount
+	s.slot_limit = r.slot_limit
+	s.dismiss_refund = r.dismiss_refund
 	if not r.unlocked:
 		s.state = State.LOCKED
 		if r.unlock_req_key != "":
@@ -805,6 +816,20 @@ func _value() -> float:
 	return v
 
 
+## Einkommenszuwachs eines Platz-Upgrades (Fabrik-Umbau Paket C): [param slots] Einheiten mehr
+## auf der besten vollen Stufe; ohne volle Stufe 0 (Zustand kurz geändert, dann zurückgesetzt).
+func _slots_gain(slots: int, base: float) -> float:
+	var best: float = 0.0
+	for p: Defs.ProducerDef in defs.producers:
+		if not eco.is_producer_unlocked(state, p.id) or ProducerSlots.left(defs, state, p.id) > 0:
+			continue
+		var have: int = state.get_bought(p.id)
+		state.bought[p.id] = have + slots
+		best = maxf(best, _value() - base)
+		state.bought[p.id] = have
+	return best
+
+
 ## Einkommenszuwachs durch den nächsten Schritt von [param n] (Zustand kurz geändert, dann
 ## exakt zurückgesetzt).
 func _gain(n: SkillNode, base: float) -> float:
@@ -822,7 +847,10 @@ func _gain(n: SkillNode, base: float) -> float:
 				state.bought.erase(id)
 		KIND_RANK, KIND_UPGRADE:
 			var ref: String = _next_ref(n)
-			if ref != "":
+			var slots: int = ProducerSlots.slots_added(defs.get_upgrade(ref)) if ref != "" else 0
+			if slots > 0:
+				gain = _slots_gain(slots, base)
+			elif ref != "":
 				state.upgrades[ref] = true
 				gain = _value() - base
 				state.upgrades.erase(ref)

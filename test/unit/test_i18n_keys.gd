@@ -108,6 +108,7 @@ func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
 	var counted: Dictionary[String, String] = {
 		Defs.EFFECT_RUSH_AFTER_ADD: "%d minuten",
 		Defs.EFFECT_SOIL_RECOVERY: "%d punkte",
+		Defs.EFFECT_PRODUCER_SLOTS_ADD: "%d plätze",
 		DefsProgress.FX_CARRY_ADD: "%d stämme",
 		DefsProgress.FX_LEVEL_CAP_ADD: "%d stufen",
 	}

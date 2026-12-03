@@ -19,7 +19,7 @@ const PARK_SPACING: float = Fleet.PARK_SPACING
 ## Parkplatz ab [constant PAD_MIN_RHO], Flugfeld ab [constant RUNWAY_MIN_RHO]. Vorher stünden
 ## Bäume darauf (der Wald ist eine Funktion von „gefällt“, das Lager rodet nichts).
 const PAD_MIN_RHO: float = 55.0
-const RUNWAY_MIN_RHO: float = 400.0
+const RUNWAY_MIN_RHO: float = Fleet.RUNWAY_MIN_RHO
 ## Flugfeld am Basislager: Mitte der Bahn, Länge, Breite; gestartet wird nach Westen (−X,
 ## [constant Fleet.RUNWAY_HEADING]).
 const BASE_RUNWAY: Vector2 = Fleet.BASE_RUNWAY
@@ -84,11 +84,8 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 		_runway_node(BASE_RUNWAY, Fleet.RUNWAY_HEADING, RUNWAY_LENGTH, Vector2.ZERO)
 	)
 	_base_root.add_child(_pad_node())
-	# Eigene Gebäude-Modelle (M5.5b): Baubüro, Hangar, Tankstelle, Holzlager, Wachturm,
-	# Landeplätze und Windsack.
+	# Eigene Gebäude-Modelle (M5.5b): Wachturm, Landeplätze und Windsack.
 	buildings = BaseBuildings.new()
-	if p_defs != null:
-		buildings.pile_at = p_defs.world.log_yard_piles
 	buildings.name = "Buildings"
 	_base_root.add_child(buildings)
 	buildings.build(terrain)
@@ -99,16 +96,15 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	_place_root(_base_root, Vector2.ZERO)
 
 
-## Teile des Basislagers je nach Rodungsradius [param rho] zeigen; das Holzlager füllt sich
-## mit [param felled] gefällten Bäumen.
-func update_base(rho: float, progress: float = 0.0) -> void:
+## Teile des Basislagers je nach Rodungsradius [param rho] zeigen.
+func update_base(rho: float) -> void:
 	var pad: Node3D = _base_root.get_node_or_null("ParkingPad") as Node3D
 	if pad != null:
 		pad.visible = rho >= PAD_MIN_RHO
 	var runway: Node3D = _base_root.get_node_or_null("Runway") as Node3D
 	if runway != null:
 		runway.visible = rho >= RUNWAY_MIN_RHO
-	buildings.update(rho, progress)
+	buildings.update(rho)
 
 
 ## Stellt alle Fahrzeug-Instanzen an ihre Plätze; besetzte (auch das eigene Fahrzeug, das

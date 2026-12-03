@@ -868,3 +868,7 @@ Keine Quests; nur **kleine Sprüche** der Figuren (Händler, Prüfer, Crews, Per
 | Personal-Zuweisung, Gegenwind, G16, Waldbrand, sichtbares Trinken/Rauchen | M6 |
 | Tag-Nacht, Regen, Gewitter | M5.13 |
 | Prestige, mehrere Karten | M7 |
+
+## Fabrik-Umbau Paket C (2026-12-02): Produzenten
+
+Raten und Preise P1–P10 durch 10 geteilt und geglättet (Sprung <= x10, Bäume/s je Dollar streng fallend); 20 Plätze je Stufe (`producer_slots`), Ausbau über „Containerdorf I–III“ (Effekt `producer_slots_add`, je +10); Entlassen (Befehl `producer_dismiss`) erstattet 50 % der zuletzt gezahlten Stückpreise. Zahlen und Profilzeiten: `docs/PLAN.md` Änderungslog.

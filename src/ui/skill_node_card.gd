@@ -4,6 +4,10 @@ extends PanelContainer
 ## Name, Rang, eine Zeile Witz (die vorhandenen Beschreibungen), Wirkung, Preis und
 ## Voraussetzung, darunter was ein Klick tut. Nur Darstellung; die Werte kommen aus
 ## [method SkillTree.status].
+##
+## Produzenten (Fabrik-Umbau Paket C): Zeile „12/20 Plätze“ und „Entlassen“ (Rechtsklick auf den
+## Knoten, solange die Karte steht; Umschalt = 10 Stück) mit 50 % Abfindung; die Karte nimmt
+## die Taste selbst ([method _input]), weil die Baumansicht Mausknöpfe nur zum Kaufen kennt.
 
 const WIDTH: float = 340.0
 
@@ -17,6 +21,9 @@ var _effects: Label
 var _cost: Label
 var _req: Label
 var _action: Label
+var _dismiss: Label
+## Produzent der Karte ("" = kein Produzent oder nichts zu entlassen).
+var _producer_id: String = ""
 
 
 func _init() -> void:
@@ -62,6 +69,9 @@ func _init() -> void:
 	_action = ToonTheme.label(15, ToonTheme.COLOR_INK, true, 700)
 	_action.custom_minimum_size = Vector2(WIDTH - 36.0, 0)
 	v.add_child(_action)
+	_dismiss = ToonTheme.label(15, ToonTheme.COLOR_MUTED, true, 700)
+	_dismiss.custom_minimum_size = Vector2(WIDTH - 36.0, 0)
+	v.add_child(_dismiss)
 
 
 ## Füllt die Karte für den Knoten [param n] mit Zustand [param s].
@@ -79,13 +89,16 @@ func show_node(
 	_desc.visible = _desc.text != ""
 	_effects.text = "" if teaser else ToonTheme.effects_joined(s.effects, "\n")
 	_effects.visible = _effects.text != ""
-	var more: bool = n.kind == SkillTree.KIND_PRODUCER and s.state == SkillTree.State.OWNED
+	var full: bool = is_full(n, s)
+	var more: bool = (
+		n.kind == SkillTree.KIND_PRODUCER and s.state == SkillTree.State.OWNED and not full
+	)
 	var priced: bool = (
 		more
 		or s.state in [SkillTree.State.AVAILABLE, SkillTree.State.AFFORDABLE]
 		or (s.state == SkillTree.State.LOCKED and s.cost > 0.0)
 	)
-	_cost.visible = priced and not teaser
+	_cost.visible = priced and not teaser and not full
 	if _cost.visible:
 		var amount: String = "" if s.amount <= 1 else "×%d  " % s.amount
 		_cost.text = tr("TREE_CARD_COST") % (amount + fmt.money(s.cost))
@@ -104,14 +117,42 @@ func show_node(
 	)
 	if _req.visible:
 		_req.text = ToonTheme.req_text(fmt, s.req_key, s.req_count, s.req_have)
-	_action.text = tr("TREE_ACTION_SAVE" if more else action_key(s, recommended))
+	_action.text = tr(
+		"TREE_ACTION_FULL" if full else ("TREE_ACTION_SAVE" if more else action_key(s, recommended))
+	)
+	var dismissable: bool = n.kind == SkillTree.KIND_PRODUCER and s.level > 0 and not teaser
+	_producer_id = n.refs[0] if dismissable else ""
+	_dismiss.visible = dismissable
+	if dismissable:
+		_dismiss.text = tr("TREE_CARD_DISMISS") % fmt.money(s.dismiss_refund)
 	reset_size()
+
+
+func _input(event: InputEvent) -> void:
+	if _producer_id == "" or not is_visible_in_tree():
+		return
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	var n: int = 10 if mb.shift_pressed else 1
+	GameManager.submit(GameCommand.producer_dismiss(_producer_id, n))
+	get_viewport().set_input_as_handled()
+
+
+## true, wenn alle Plätze der Stufe belegt sind (Produzent mit Limit).
+static func is_full(n: SkillTree.SkillNode, s: SkillTree.Status) -> bool:
+	return n.kind == SkillTree.KIND_PRODUCER and s.slot_limit > 0 and s.level >= s.slot_limit
 
 
 ## Rang-Zeile: „Rang 2/4“, „Bestand 25“, „Gewählt“ usw. ("" = keine).
 static func level_text(n: SkillTree.SkillNode, s: SkillTree.Status, fmt: NumberFormat) -> String:
 	match n.kind:
 		SkillTree.KIND_PRODUCER:
+			if s.slot_limit > 0:
+				return (
+					TranslationServer.translate("TREE_CARD_SLOTS")
+					% [fmt.integer(s.level), fmt.integer(s.slot_limit)]
+				)
 			return TranslationServer.translate("TREE_CARD_OWNED") % fmt.integer(s.level)
 		SkillTree.KIND_RANK:
 			return TranslationServer.translate("TREE_CARD_RANK") % [s.level, s.max_level]

@@ -25,23 +25,11 @@ const WINDSOCK: Vector2 = (
 ## Kanten (x, z) in m. Die Grundrisse sind die Hüllquader der Modelle (Test
 ## `test_site_keepout.gd` misst nach). Seit Playtest-Runde 2, Paket W stehen die begehbaren
 ## Varianten des Interior-Kits (`interiors/*_open`, Wachturm mit Treppenturm `watchtower_climb`).
+## Seit dem Fabrik-Umbau (Paket C) stehen Baubüro, Tankstelle, Holzlager und Hangar nicht mehr
+## als Kulissen am Spawn (ohne Funktion); ihre Modelle bleiben im Repo für eine spätere
+## baubare Tankstelle/Hangar.
 const BUILDINGS: Array[Array] = [
-	["SiteOffice", "interiors/site_office_open", -6.0, -14.0, 0.0, "", 1.04, -0.44, 4.04, 2.14],
-	["FuelStation", "interiors/fuel_station_open", 4.0, 20.0, 90.0, "", -1.81, -0.24, 3.81, 1.74],
 	["Watchtower", "interiors/watchtower_climb", 14.0, -26.0, 20.0, "", 0.0, -2.3, 2.25, 4.55],
-	["LogYard", "interiors/log_yard_open", 24.0, 34.0, 0.0, "", 0.0, -1.43, 12.49, 8.92],
-	[
-		"Hangar",
-		"interiors/garage_hangar_open",
-		-40.0,
-		-24.0,
-		180.0,
-		"DoorOpen",
-		0.0,
-		-0.05,
-		10.66,
-		8.0
-	],
 	["Helipad0", "buildings/helipad", -66.0, 4.0, 0.0, "", 0.0, 0.0, 7.93, 7.93],
 	["Helipad1", "buildings/helipad", -96.0, 4.0, 0.0, "", 0.0, 0.0, 7.93, 7.93],
 	[

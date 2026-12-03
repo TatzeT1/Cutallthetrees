@@ -37,6 +37,8 @@ const EFFECT_SOIL_RECOVERY: String = "soil_recovery"
 const EFFECT_HAULER_ACCESS: String = "hauler_access"
 ## Schaltet das Anheuern von Gärtnern (und des Forst-Personals) frei ([SkillHire]).
 const EFFECT_GARDENER_ACCESS: String = "gardener_access"
+## Fabrik-Umbau Paket C: zusätzliche Plätze je Produzentenstufe ([DefsSlots]).
+const EFFECT_PRODUCER_SLOTS_ADD: String = "producer_slots_add"
 ## Effekte mit Ziel-Produzent ("target").
 const TARGETED_EFFECTS: PackedStringArray = [
 	EFFECT_PRODUCER_MULT, EFFECT_PRODUCER_PRICE_MULT, EFFECT_SPAWN_MULT
@@ -60,6 +62,7 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_GARDENER_ACCESS,
 	EFFECT_SOIL_WEAR_MULT,
 	EFFECT_SOIL_RECOVERY,
+	EFFECT_PRODUCER_SLOTS_ADD,
 ]
 
 var schema_version: int = 0
@@ -67,6 +70,8 @@ var target_trees: float = 0.0
 var start_capital: float = 0.0
 var tools: Array[ToolDef] = []
 var producers: Array[ProducerDef] = []
+## Plätze je Produzentenstufe (Fabrik-Umbau Paket C, [DefsSlots]).
+var producer_slots: DefsSlots.SlotsDef = DefsSlots.SlotsDef.new()
 var milestones: Array[MilestoneDef] = []
 var upgrades: Array[UpgradeDef] = []
 var refinements: Array[RefinementDef] = []
@@ -470,6 +475,7 @@ func _parse(data: Dictionary) -> void:
 				"start",
 				"tools",
 				"producers",
+				"producer_slots",
 				"milestones",
 				"upgrades",
 				"refinements",
@@ -538,6 +544,7 @@ func _parse(data: Dictionary) -> void:
 	if data.has("quarterly"):
 		_parse_quarterly(_req_dict(data, "quarterly", ""), "quarterly")
 	DefsVehicles.parse(self, _opt_list(data, "vehicles", ""))
+	DefsSlots.parse(self, data)
 	DefsWorld.parse(self, data)
 	DefsSky.parse(self, data)
 	DefsFactory.parse(self, data)
@@ -770,6 +777,7 @@ func _validate() -> void:
 	_validate_ticker()
 	_validate_quarterly()
 	DefsVehicles.validate(self)
+	DefsSlots.validate(self)
 	DefsWorld.validate(self)
 	DefsSky.validate(self)
 	DefsFactory.validate(self)

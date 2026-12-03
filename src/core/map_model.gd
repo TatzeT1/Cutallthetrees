@@ -14,12 +14,11 @@ const K_OFFICE: String = "office"
 const K_TRADER: String = "trader"
 const K_SHOP: String = "shop"
 const K_STAND: String = "stand"
-const K_YARD: String = "yard"
 const K_VEHICLE: String = "vehicle"
 const K_STORAGE: String = "storage"
 const K_INTAKE: String = "intake"
 const K_STATION: String = "station"
-const K_VILLAGE: String = "village"
+const K_SETTLEMENT: String = "settlement"
 const K_AIRSTRIP: String = "airstrip"
 const K_JETTY: String = "jetty"
 const K_PLAYER: String = "player"
@@ -27,17 +26,18 @@ const K_PLAYER: String = "player"
 const Z_FACTORY: String = "factory"
 const Z_PLANTATION: String = "plantation"
 const Z_STAFF: String = "staff"
-## Linien: Lkw-Route des Werks, Weg der Abholer (Polter zum Händler bzw. Holzplatz).
+## Linien: Lkw-Route des Werks, Weg der Abholer (Polter zum Händler).
 const L_TRUCK: String = "truck"
 const L_CARRIER: String = "carrier"
 ## Fahrzeuge näher als so viel (m) am Basislager (Stellplätze) bleiben unmarkiert.
 const VEHICLE_MIN_M: float = 25.0
 ## Pufferrand (m) um das Werksgelände.
 const FACTORY_PAD_M: float = 8.0
-## Wichtige Punkte des Geländes (Manifest) → Art.
+## Wichtige Punkte des Geländes (Manifest) → Art. Seit dem Fabrik-Umbau (Paket C) ohne „village“
+## (das Flussdorf steht noch nicht; sein Marker kommt mit dem Bau zurück) und ohne die Piste
+## (sie hat ihren festen Ort [constant Fleet.BASE_RUNWAY] und erscheint erst, wenn sie sichtbar
+## ist). Die Werkssiedlung markiert [method collect] bei [constant Terrain.PAD_CENTER].
 const TERRAIN_POINTS: Dictionary[String, String] = {
-	"village": K_VILLAGE,
-	"runway_reserve": K_AIRSTRIP,
 	"jetty_base": K_JETTY,
 }
 
@@ -51,13 +51,12 @@ class Inputs:
 	## Radius (m) der Rodungsfront und des ganzen Konzessionsgebiets.
 	var front_rho: float = 0.0
 	var conc_rho: float = 0.0
-	## Feldbüro (NAN = keins), Holzplatz, Stellplätze der eigenen Fahrzeuge.
+	## Feldbüro (NAN = keins), Stellplätze der eigenen Fahrzeuge.
 	var office: Vector2 = Vector2(NAN, NAN)
-	var yard: Vector2 = Vector2(NAN, NAN)
 	var vehicles: Array[Vector2] = []
 	## ID des eigenen Spielers (er steht mit Blickrichtung aus den Eingaben, nicht aus dem Stand).
 	var own_player: String = ""
-	## Wege der Abholer (Polter → Händler/Holzplatz), je Weg eine Punktfolge.
+	## Wege der Abholer (Polter → Händler), je Weg eine Punktfolge.
 	var carrier_routes: Array[PackedVector2Array] = []
 
 
@@ -132,14 +131,15 @@ static func collect(session: GameSession, inp: Inputs, terrain: TerrainMap = nul
 	_add(out, K_BASE, Vector2.ZERO)
 	if _finite(inp.office):
 		_add(out, K_OFFICE, inp.office)
-	if _finite(inp.yard):
-		_add(out, K_YARD, inp.yard)
 	for v: Vector2 in inp.vehicles:
 		if _finite(v) and v.length() >= VEHICLE_MIN_M:
 			_add(out, K_VEHICLE, v)
 	if session.defs.hand_logs.enabled:
 		_add(out, K_TRADER, session.defs.hand_logs.trader)
 	_add(out, K_SHOP, session.defs.progress.shop_access.counter)
+	_add(out, K_SETTLEMENT, Terrain.PAD_CENTER)
+	if inp.front_rho >= Fleet.RUNWAY_MIN_RHO:
+		_add(out, K_AIRSTRIP, Fleet.BASE_RUNWAY)
 	var stand: Vector2 = ShopAccess.stand_pos(st)
 	if stand.is_finite():
 		_add(out, K_STAND, stand)

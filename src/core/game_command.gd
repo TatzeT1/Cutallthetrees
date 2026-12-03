@@ -18,6 +18,9 @@ const OVERCLOCK: String = "overclock"
 const BRIBE: String = "bribe_inspector"
 const PAY_RESISTANCE: String = "pay_resistance"
 const BUY_NODE: String = "buy_node"
+## Fabrik-Umbau Paket C: Einheiten einer Produzentenstufe entlassen (Abfindung 50 %): `id`
+## (Produzenten-ID), `n` (Stückzahl).
+const PRODUCER_DISMISS: String = "producer_dismiss"
 const BODY: String = "body"
 const TELEPORT: String = "teleport"
 const BOARD: String = "vehicle_board"
@@ -110,6 +113,7 @@ const TYPES: PackedStringArray = [
 	BRIBE,
 	PAY_RESISTANCE,
 	BUY_NODE,
+	PRODUCER_DISMISS,
 	BODY,
 	TELEPORT,
 	BOARD,
@@ -209,6 +213,11 @@ static func pay_resistance() -> Dictionary:
 ## [constant Economy.BUY_MAX] (der Kaufmodus ist Client-Zustand und kommt als Argument).
 static func buy_node(node: String, mode: int = 1) -> Dictionary:
 	return make(BUY_NODE, {"node": node, "mode": mode})
+
+
+## Entlässt [param n] gekaufte Einheiten der Produzentenstufe [param id] (50 % Abfindung).
+static func producer_dismiss(id: String, n: int = 1) -> Dictionary:
+	return make(PRODUCER_DISMISS, {"id": id, "n": n})
 
 
 ## Körper melden (Weltmeter, Blick); im Fahrzeug zusätzlich dessen Lage
@@ -629,6 +638,11 @@ static func check(cmd: Variant) -> String:
 			for k: String in ["x", "z"]:
 				if not _is_coord(args.get(k)):
 					return "bad_coord"
+		PRODUCER_DISMISS:
+			if typeof(args.get("id")) != TYPE_STRING:
+				return "bad_item"
+			if not _is_count(args.get("n")) or (args["n"] as float) < 1.0:
+				return "bad_count"
 		MAP_UNMARK, STAFF_UNASSIGN, INCIDENT_CLEAR:
 			if not _is_count(args.get("id")):
 				return "bad_count"

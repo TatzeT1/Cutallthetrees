@@ -1469,13 +1469,29 @@ MAP_KIND_OFFICE,Feldbüro,Field office
 MAP_KIND_TRADER,Holzankauf,Timber buyer
 MAP_KIND_SHOP,Laden,Shop
 MAP_KIND_STAND,Verkaufsstand,Sales stand
-MAP_KIND_YARD,Holzplatz,Log yard
 MAP_KIND_VEHICLE,Fahrzeug,Vehicle
 MAP_KIND_STORAGE,Lager,Storage
 MAP_KIND_INTAKE,Annahme,Intake
 MAP_KIND_STATION,Verladestation,Loading station
-MAP_KIND_VILLAGE,Dorf,Village
 MAP_KIND_AIRSTRIP,Piste,Airstrip
+MAP_KIND_SETTLEMENT,Werkssiedlung,Works settlement
+VEHICLE_PLACE_HELP,Linksklick: abstellen · R: drehen · Esc: Heimatplatz,Left click: park · R: rotate · Esc: home spot
+HINT_PLACE_TOO_FAR,Zu weit entfernt. Stellflächen werden nur in Sichtweite bewilligt.,Too far away. Parking is only approved within sight.
+HINT_PLACE_BAD_GROUND,Untergrund ungeeignet. Hang und Wasser sind nicht versicherbar.,Unsuitable ground. Slopes and water are not insurable.
+HINT_PLACE_BLOCKED,Platz belegt. Bäume und Betriebsmittel haben Vorrang.,Spot taken. Trees and equipment have priority.
+HINT_VEHICLE_WING_STAYS,%s wird fortan auf der Piste geführt.,%s will be kept on the airstrip from now on.
+HINT_VEHICLE_AT_HOME,%s bleibt am Heimatplatz.,%s stays at its home spot.
+HINT_VEHICLE_PARKED,%s abgestellt. Der Stellplatz gilt als genehmigt.,%s parked. The spot is deemed approved.
+TREE_CARD_SLOTS,%s/%s Plätze,%s/%s slots
+TREE_ACTION_FULL,Alle Plätze belegt. Das Containerdorf lässt sich erweitern.,All slots taken. The container village can be extended.
+TREE_CARD_DISMISS,Rechtsklick: freisetzen (Umschalt: 10) · Abfindung %s,Right click: release (Shift: 10) · severance %s
+SHOP_FX_PRODUCER_SLOTS,Plätze je Stufe %s,Slots per tier %s
+UPG_SLOTS_1_NAME,Containerdorf I,Container village I
+UPG_SLOTS_1_DESC,"10 Plätze mehr je Stufe. Die Unterkünfte entstehen dort, wo die Bilanz Platz lässt.",10 more slots per tier. Housing appears wherever the balance sheet leaves room.
+UPG_SLOTS_2_NAME,Containerdorf II,Container village II
+UPG_SLOTS_2_DESC,10 Plätze mehr je Stufe. Stapelbar bis zur Baugrenze.,10 more slots per tier. Stackable up to the building limit.
+UPG_SLOTS_3_NAME,Containerdorf III,Container village III
+UPG_SLOTS_3_DESC,10 Plätze mehr je Stufe. Wohnqualität nach Auslastung.,10 more slots per tier. Quality of living follows utilisation.
 MAP_KIND_JETTY,Steg,Jetty
 MAP_ZONE_FRONT,Rodungsfront,Clearing front
 MAP_ZONE_CONCESSION,Konzessionsgrenze,Concession boundary

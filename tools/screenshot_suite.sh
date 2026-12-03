@@ -169,6 +169,11 @@ SUITE_POSES=(
   "fuhrpark_flugfeld|--felled=2e6 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-130,238,9,70,-8"
   "fuhrpark_heli|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=-60,30,4,30,-6"
   "basislager_fuhrpark|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --pose=5,55,14,25,-24"
+  # Fabrik-Umbau Paket C: Fahrzeug nach dem Kauf selbst abstellen (Ghost grün/rot, tools/screenshot_place.gd)
+  # und die Knoten-Karte eines Produzenten mit Plätzen und Entlassen.
+  "fahrzeug_platzieren|--felled=3e5 --bought=p1:3 --hand=platz:pickup"
+  "fahrzeug_platzieren_rot|--felled=3e5 --bought=p1:3 --hand=platz:pickup:bad"
+  "baum_produzent_plaetze|--bought=p1:20 --capital=40 --tree=hover:p1 --pose=0,0,1.7,0,-60"
   "fahrzeug_rad|--felled=3e5 --bought=p1:40,p2:20,p3:6 --fleet=all --menu=wheel --pose=0,0,1.7,0,-60"
   "dienstreise|--felled=2e6 --bought=p1:60,p2:30,p3:15,p4:6 --menu=travel --pose=0,0,1.7,0,-60"
   # M5.5 Teil 4 (Belegschaft): Pflicht-Bilder aus Konzept 5.4b – Tagelöhner mitten im Axthieb,
@@ -305,12 +310,7 @@ SUITE_STAGES=(
   "gebaeude_innen_haendler|--bought=p1:3 --hand=inside:Trader"
   "gebaeude_innen_tankstelle|--bought=p1:3 --hand=inside:GasStation"
   "gebaeude_innen_haus|--bought=p1:3 --hand=inside:HouseA1"
-  "gebaeude_innen_baubuero|--felled=3e5 --bought=p1:3 --hand=inside:SiteOffice"
-  "gebaeude_innen_halle|--felled=3e5 --bought=p1:3 --hand=inside:Hangar"
-  "gebaeude_innen_kasse|--felled=3e5 --bought=p1:3 --hand=inside:FuelStation"
-  "gebaeude_innen_platzwart|--felled=3e5 --bought=p1:3 --hand=inside:LogYard"
   "gebaeude_tuer_verwaltung|--bought=p1:3 --hand=door:Admin"
-  "gebaeude_tuer_baubuero|--felled=3e5 --bought=p1:3 --hand=door:SiteOffice"
   "turm_treppe|--felled=3e5 --bought=p1:3 --hand=tower:stairs"
   "turm_blick|--felled=3e5 --bought=p1:3 --hand=tower:top"
   "gebaeude_basislager|--felled=3e5 --bought=p1:3 --pose=-2,-60,9,160,-14"

@@ -275,7 +275,7 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 
 
 ## Begehbare Gebäude (Playtest-Runde 2, Paket W1): Der Bot geht durch die Tür in die Verwaltung
-## (steht auf dem Boden innen) und in das Baubüro, dann die vier Treppenläufe des Wachturms hinauf
+## (steht auf dem Boden innen), dann die vier Treppenläufe des Wachturms hinauf
 ## auf die Plattform und läuft dort gegen das Geländer (fällt nicht hinunter).
 func check_buildings(world: GameWorld) -> void:
 	var back: PackedFloat64Array = world.player_world()
@@ -283,7 +283,7 @@ func check_buildings(world: GameWorld) -> void:
 	var n_models: int = InteriorLayout.shared().models.size()
 	_check.call(n_models == 13, "Interior-Manifest und Gym-Halle geladen (%d Modelle)" % n_models)
 	# Die Gebäude des Basislagers stehen erst auf gerodeter Fläche: für die Prüfung zeigen.
-	world.fleet_view.buildings.update(1000.0, 0.0)
+	world.fleet_view.buildings.update(1000.0)
 	_check.call(ScreenshotInterior.setup("inside", "Admin", world), "in die Verwaltung gegangen")
 	var adm: Array = ScreenshotInterior.building(world, "Admin")
 	if not adm.is_empty():
@@ -299,7 +299,9 @@ func check_buildings(world: GameWorld) -> void:
 			. y
 		)
 		_check.call(lz > m.door.z, "hinter der Türflucht (innen, %.2f m)" % (lz - m.door.z))
-	_check.call(ScreenshotInterior.setup("inside", "SiteOffice", world), "ins Baubüro gegangen")
+	_check.call(
+		world.fleet_view.buildings.node_of("SiteOffice") == null, "keine Kulisse Baubüro mehr"
+	)
 	_check.call(ScreenshotInterior.setup("tower", "top", world), "Wachturm hinaufgestiegen")
 	var tower: Array = ScreenshotInterior.building(world, "Watchtower")
 	if not tower.is_empty():

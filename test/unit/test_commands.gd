@@ -76,6 +76,7 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.hand_drop("trader"),
 		GameCommand.click(),
 		GameCommand.buy_node(node, 1),
+		GameCommand.producer_dismiss("p1", 1),
 		GameCommand.debug("give_vehicle", 0.0, "pickup"),
 		GameCommand.place("pickup", t.wx + 4.0, t.wz, 1.0),
 		GameCommand.board("pickup"),

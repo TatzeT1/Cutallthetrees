@@ -99,12 +99,17 @@ static func max_affordable(
 # --- Produzenten kaufen ---------------------------------------------------------------
 
 
-## Ein Produzent ist freigeschaltet, wenn vom vorigen mindestens eine Einheit gekauft wurde.
+## Ein Produzent ist freigeschaltet, wenn vom vorigen mindestens eine Einheit gekauft wurde
+## (oder er schon Einheiten hat: Entlassen sperrt keine Stufe wieder).
 func is_producer_unlocked(state: GameState, producer_id: String) -> bool:
 	var i: int = defs.producer_index(producer_id)
 	if i < 0:
 		return false
-	return i == 0 or state.get_bought(defs.producers[i - 1].id) >= 1
+	return (
+		i == 0
+		or state.get_bought(defs.producers[i - 1].id) >= 1
+		or state.get_bought(producer_id) >= 1
+	)
 
 
 ## Kosten für [param n] weitere Einheiten (nur gekaufte zählen).
@@ -115,12 +120,19 @@ func producer_cost(state: GameState, producer_id: String, n: int = 1) -> float:
 	return cost_of_n(p.base_cost, p.cost_growth, state.get_bought(producer_id), n)
 
 
-## Wie viele Einheiten sich gerade maximal kaufen lassen (0, wenn gesperrt).
+## Wie viele Einheiten sich gerade maximal kaufen lassen (0, wenn gesperrt oder alle Plätze
+## belegt).
 func max_buyable(state: GameState, producer_id: String) -> int:
 	var p: Defs.ProducerDef = defs.get_producer(producer_id)
 	if p == null or not is_producer_unlocked(state, producer_id):
 		return 0
-	return max_affordable(p.base_cost, p.cost_growth, state.get_bought(producer_id), state.capital)
+	return max_affordable(
+		p.base_cost,
+		p.cost_growth,
+		state.get_bought(producer_id),
+		state.capital,
+		mini(MAX_BULK, ProducerSlots.left(defs, state, producer_id))
+	)
 
 
 ## Stückzahl für den Kaufmodus ×1 / ×10 / ×Max ([constant BUY_MAX]).
@@ -131,9 +143,11 @@ func bulk_amount(state: GameState, producer_id: String, mode: int) -> int:
 	return maxi(mode, 1)
 
 
-## true, wenn [param n] Einheiten freigeschaltet und bezahlbar sind.
+## true, wenn [param n] Einheiten freigeschaltet, bezahlbar und auf freien Plätzen Platz haben.
 func can_buy_producer(state: GameState, producer_id: String, n: int = 1) -> bool:
 	if n < 1 or n > MAX_BULK or not is_producer_unlocked(state, producer_id):
+		return false
+	if n > ProducerSlots.left(defs, state, producer_id):
 		return false
 	return producer_cost(state, producer_id, n) <= state.capital
 
