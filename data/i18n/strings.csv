@@ -886,11 +886,7 @@ MACHINE_STATUS_MISSING_INPUT,wartet auf Material,waiting for input
 MACHINE_STATUS_OUTPUT_BLOCKED,Ausgang voll,output backed up
 MACHINE_STATUS_THROTTLED,gedrosselt,throttled
 MACHINE_STATUS_NO_RECIPE,ohne Rezept,no recipe set
-BLD_SITE_OFFICE,Baustellenbüro,Site office
-BLD_FUEL_STATION,Betriebstankstelle,Company fuel stop
 BLD_WATCHTOWER,Wachturm,Watchtower
-BLD_LOG_YARD,Holzlager,Log yard
-BLD_HANGAR,Hangar,Hangar
 BLD_ADMIN,Verwaltung · Abteilung Nachhaltigkeit,Administration · Sustainability Office
 BLD_CANTEEN,Kantine,Canteen
 BLD_TOWN_TRADER,Konzernladen,Company store

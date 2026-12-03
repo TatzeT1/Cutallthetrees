@@ -2,7 +2,7 @@ class_name ScreenshotInterior
 extends RefCounted
 ## Screenshot-Zustände für begehbare Gebäude (Playtest-Runde 2, Paket W1), gereicht über
 ## `--hand=<art>:<arg>` an [ScreenshotHand]:
-## - `inside:<gebäude>`  im Gebäude (Basislager oder Siedlung, z. B. Admin, SiteOffice) an der
+## - `inside:<gebäude>`  im Gebäude (Basislager oder Siedlung, z. B. Admin, Canteen) an der
 ##   Tür innen, Blick in den Raum,
 ## - `door:<gebäude>`    vor der offenen Tür, Blick hinein,
 ## - `tower:stairs`      auf dem zweiten Podest des Wachturms, Blick die Treppe hinauf,

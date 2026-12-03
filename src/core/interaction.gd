@@ -75,11 +75,7 @@ const HOLD_PERIOD_S: float = 0.2
 
 ## Gebäude-Knoten → Übersetzungs-Key des Namens (Ziffern am Ende zählen nicht).
 const BUILDING_KEYS: Dictionary[String, String] = {
-	"SiteOffice": "BLD_SITE_OFFICE",
-	"FuelStation": "BLD_FUEL_STATION",
 	"Watchtower": "BLD_WATCHTOWER",
-	"LogYard": "BLD_LOG_YARD",
-	"Hangar": "BLD_HANGAR",
 	"Admin": "BLD_ADMIN",
 	"Canteen": "BLD_CANTEEN",
 	"Trader": "BLD_TOWN_TRADER",
