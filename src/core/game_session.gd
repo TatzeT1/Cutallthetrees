@@ -344,6 +344,14 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				_emit(GameEvent.RESOLVED, {"player": p.id, "what": "resistance", "kind": kind})
 		GameCommand.BUY_NODE:
 			_cmd_buy(cmd, p, r)
+		GameCommand.PRODUCER_DISMISS:
+			var refund: float = ProducerSlots.dismiss(
+				defs, state, GameCommand.arg_str(cmd, "id"), GameCommand.arg_int(cmd, "n", 1)
+			)
+			r.ok = refund >= 0.0
+			if r.ok:
+				r.data = {"what": "producer:" + GameCommand.arg_str(cmd, "id"), "refund": refund}
+				eco.factory_latch(state)
 		GameCommand.BODY, GameCommand.TELEPORT:
 			_cmd_body(cmd, p)
 			r.ok = true

@@ -106,7 +106,6 @@ func inputs() -> MapModel.Inputs:
 	inp.conc_rho = pat.max_effective_radius
 	inp.front_rho = minf(world.renderer.clear_radius, pat.max_effective_radius)
 	inp.office = world.fleet_view.office_position()
-	inp.yard = HaulerView.YARD_STOP
 	for id: String in st.fleet_owned:
 		if id == world.rig.vehicle_id:
 			continue

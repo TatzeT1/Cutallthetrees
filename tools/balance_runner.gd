@@ -675,7 +675,7 @@ func _candidates(include_ignored: bool) -> Array[Candidate]:
 	var out: Array[Candidate] = []
 	if profile.buys_crews:
 		for p: Defs.ProducerDef in defs.producers:
-			if eco.is_producer_unlocked(state, p.id):
+			if eco.is_producer_unlocked(state, p.id) and ProducerSlots.left(defs, state, p.id) > 0:
 				out.append(_make(KIND_PRODUCER, p.id, eco.producer_cost(state, p.id, 1)))
 	out.append_array(BalanceLogistics.offers(self))
 	for u: Defs.UpgradeDef in defs.upgrades:
@@ -871,6 +871,9 @@ func _gain(c: Candidate, base: float) -> float:
 			if state.bought[c.id] <= 0:
 				state.bought.erase(c.id)
 		KIND_UPGRADE:
+			var slots: float = BalanceSlots.gain(self, defs.get_upgrade(c.id), base)
+			if slots >= 0.0:
+				return slots
 			state.upgrades[c.id] = true
 			after = _income(eco.modifiers(state))
 			state.upgrades.erase(c.id)

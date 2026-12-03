@@ -330,3 +330,58 @@ func test_save_in_vehicle_reloads_inside() -> void:
 	assert_eq(world.rig.vehicle_id, "pickup")
 	var pw: PackedFloat64Array = world.player_world()
 	assert_almost_eq(pw[0], copy.host().x, 0.5)
+
+
+## Fabrik-Umbau Paket C: Ein gekauftes Fahrzeug stellt der Spieler selbst ab (Ghost grün/rot,
+## Linksklick setzt, Esc = Heimatplatz); Flügler bleiben an der Piste; Debug-Gaben starten
+## den Platzier-Modus nicht.
+func test_bought_vehicle_is_placed_by_the_player() -> void:
+	var placer: VehiclePlacer = world.fleet.placer
+	assert_not_null(placer)
+	_state().felled = 2.0e5
+	_give(["pickup"])
+	placer._process(0.0)
+	assert_eq(placer.active_id, "", "Debug-Gabe ist kein Kauf")
+	var home: PackedFloat64Array = _parked("pickup")
+	placer.announce("pickup")
+	assert_true(placer.pending.has("pickup"))
+	placer._process(0.0)
+	assert_eq(placer.active_id, "pickup", "Platzier-Modus startet nach dem Kauf")
+	placer._process(0.0)
+	assert_true(placer.is_placing())
+	# Rot auf dem eigenen Heimatplatz (das geparkte Fahrzeug ist eine Wand): nichts wird abgestellt.
+	await get_tree().process_frame
+	placer.aim_override = Vector2(home[0], home[1])
+	placer.update_now()
+	assert_eq(placer.last_verdict, VehiclePlaceCheck.Verdict.BLOCKED)
+	assert_false(placer.confirm())
+	assert_eq(_parked("pickup"), home, "Instanz bleibt am Heimatplatz")
+	# Grün auf freier Fläche: Linksklick setzt, R dreht.
+	var free_at: Vector2 = Vector2(2.0, -9.0)
+	placer.aim_override = free_at
+	placer.rotate_by(VehiclePlacer.ROTATE_STEP)
+	placer.update_now()
+	assert_eq(placer.last_verdict, VehiclePlaceCheck.Verdict.OK)
+	var yaw: float = placer.yaw
+	assert_true(placer.confirm())
+	var at: PackedFloat64Array = _parked("pickup")
+	assert_almost_eq(at[0], float(free_at.x), 0.01)
+	assert_almost_eq(at[1], float(free_at.y), 0.01)
+	assert_almost_eq(at[2], yaw, 0.001)
+	assert_eq(placer.active_id, "")
+	assert_null(placer.ghost)
+
+
+func test_escape_keeps_home_spot_and_wing_stays_on_the_strip() -> void:
+	var placer: VehiclePlacer = world.fleet.placer
+	_give(["pickup", "small_plane"])
+	var home: PackedFloat64Array = _parked("pickup")
+	placer.announce("small_plane")
+	assert_false(placer.pending.has("small_plane"), "Flügler stehen automatisch an der Piste")
+	placer.announce("pickup")
+	placer._process(0.0)
+	assert_eq(placer.active_id, "pickup")
+	placer.cancel()
+	assert_eq(placer.active_id, "")
+	assert_eq(_parked("pickup"), home, "Esc: Heimatplatz")
+	assert_false(placer.pending.has("pickup"))

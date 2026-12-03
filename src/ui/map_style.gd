@@ -13,12 +13,11 @@ const COLORS: Dictionary[String, Color] = {
 	MapModel.K_TRADER: Color(0.96, 0.66, 0.16),
 	MapModel.K_SHOP: Color(0.98, 0.46, 0.38),
 	MapModel.K_STAND: Color(0.99, 0.62, 0.52),
-	MapModel.K_YARD: Color(0.72, 0.50, 0.28),
 	MapModel.K_VEHICLE: Color(0.36, 0.66, 0.94),
 	MapModel.K_STORAGE: Color(0.94, 0.58, 0.22),
 	MapModel.K_INTAKE: Color(0.78, 0.46, 0.22),
 	MapModel.K_STATION: Color(0.20, 0.68, 0.66),
-	MapModel.K_VILLAGE: Color(0.78, 0.56, 0.42),
+	MapModel.K_SETTLEMENT: Color(0.78, 0.56, 0.42),
 	MapModel.K_AIRSTRIP: Color(0.62, 0.64, 0.74),
 	MapModel.K_JETTY: Color(0.46, 0.60, 0.84),
 	MapModel.K_PLAYER: Color(0.99, 0.99, 0.99),
@@ -55,12 +54,11 @@ const LEGEND: PackedStringArray = [
 	MapModel.K_OFFICE,
 	MapModel.K_TRADER,
 	MapModel.K_SHOP,
-	MapModel.K_YARD,
 	MapModel.K_STORAGE,
 	MapModel.K_INTAKE,
 	MapModel.K_STATION,
 	MapModel.K_VEHICLE,
-	MapModel.K_VILLAGE,
+	MapModel.K_SETTLEMENT,
 	MapModel.K_AIRSTRIP,
 ]
 
@@ -204,7 +202,7 @@ static func _glyph(ci: CanvasItem, kind: String, c: Vector2, u: float) -> void:
 	var w: Color = Color(1, 1, 1, 1)
 	var lw: float = maxf(u * 0.3, 1.2)
 	match kind:
-		MapModel.K_BASE, MapModel.K_VILLAGE:
+		MapModel.K_BASE, MapModel.K_SETTLEMENT:
 			ci.draw_colored_polygon(
 				PackedVector2Array(
 					[c + Vector2(-u, 0.1 * u), c + Vector2(0, -u), c + Vector2(u, 0.1 * u)]
@@ -230,9 +228,6 @@ static func _glyph(ci: CanvasItem, kind: String, c: Vector2, u: float) -> void:
 		MapModel.K_SHOP, MapModel.K_STAND:
 			ci.draw_rect(Rect2(c + Vector2(-0.8 * u, -0.2 * u), Vector2(1.6 * u, 1.2 * u)), w)
 			ci.draw_arc(c + Vector2(0, -0.2 * u), 0.5 * u, PI, TAU, 8, w, lw)
-		MapModel.K_YARD:
-			for p: Vector2 in [Vector2(-0.55, 0.45), Vector2(0.55, 0.45), Vector2(0.0, -0.45)]:
-				ci.draw_circle(c + p * u, 0.5 * u, w)
 		MapModel.K_VEHICLE, MapModel.K_STATION:
 			ci.draw_rect(Rect2(c + Vector2(-u, -0.5 * u), Vector2(2.0 * u, 0.9 * u)), w)
 			ci.draw_circle(c + Vector2(-0.55 * u, 0.6 * u), 0.3 * u, w)

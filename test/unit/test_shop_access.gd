@@ -57,12 +57,12 @@ func test_new_nodes_exist_with_gates() -> void:
 func test_tree_locked_until_p1_affordable_and_stays_unlocked() -> void:
 	var s: GameSession = _session()
 	assert_false(s.state.progress.tree_unlocked, "am Anfang gesperrt")
-	s.state.capital = 199.0
+	s.state.capital = 19.0
 	s.advance(0.2)
-	assert_false(s.state.progress.tree_unlocked, "199 $: P1 (200 $) noch nicht bezahlbar")
-	s.state.capital = 200.0
+	assert_false(s.state.progress.tree_unlocked, "19 $: P1 (20 $) noch nicht bezahlbar")
+	s.state.capital = 20.0
 	s.advance(0.2)
-	assert_true(s.state.progress.tree_unlocked, "200 $: Skilltree frei")
+	assert_true(s.state.progress.tree_unlocked, "20 $: Skilltree frei")
 	var notice: bool = false
 	for i: int in 8:
 		if s.ticker.next_key(i) == "TICKER_TREE_UNLOCK":

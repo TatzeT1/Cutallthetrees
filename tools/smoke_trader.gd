@@ -174,8 +174,12 @@ func _timber_sale(s: GameSession, trade: TradeSite) -> void:
 ## Skilltree ab P1 bezahlbar, Shop-Reiter nur mit der Bestell-Hotline (Aufschlag).
 func _unlocks(s: GameSession, hud: Hud, view: SkillTreeView, overlay: ShopOverlay) -> void:
 	var st: GameState = s.state
+	# Fabrik-Umbau C: P1 kostet 20 $ und war durch die Handarbeit der früheren Schritte schon
+	# bezahlbar: Freischaltung und Bestand zurücksetzen, dann erst die Schwelle prüfen.
+	st.progress.tree_unlocked = false
+	st.bought.erase("p1")
 	var p1: float = s.shop.producer_row("p1").cost
-	st.capital = p1 - 1.0
+	st.capital = p1 - 5.0
 	GameManager.submit(GameCommand.click())
 	_c(not st.progress.tree_unlocked, "Tab: kurz vor P1 noch gesperrt")
 	st.capital = p1 + 1.0

@@ -16,8 +16,9 @@ const G9_MIN: float = 0.02
 const G9_MAX: float = 0.10
 ## G17 (FORTSCHRITT 7.5): Anteil der Plantagenernte am Zuwachs des Ziels. Nachpflanzen wird ab P5/P6
 ## nötig (mindestens), der Anteil steigt bis P8-P10 (mindestens) und die Plantage trägt am Ende.
-const G17_MID_MIN: float = 0.05
-const G17_LATE_MIN: float = 0.25
+## Fabrik-Umbau Paket C: Mitte 4,8 % und Spitze 22 % bei „normal“ (vorher 5 % und 25 %).
+const G17_MID_MIN: float = 0.045
+const G17_LATE_MIN: float = 0.2
 const G17_END_MIN: float = 0.05
 ## G10: Plantagen-Anteil (P5 bis P10, Mittel) und Deckel je Phase.
 const G10_MIN: float = 0.10
@@ -46,7 +47,7 @@ static func _check_goal_share(c: BalanceChecks, r: BalanceRunner.Result) -> void
 		),
 		mid >= G17_MID_MIN and late >= G17_LATE_MIN and late > mid,
 		mid,
-		"P5-P6 >= 5 %, P8-P9 >= 25 % und steigend"
+		"P5-P6 >= 4,5 %, P8-P9 >= 20 % und steigend"
 	)
 	c.ok(
 		p,

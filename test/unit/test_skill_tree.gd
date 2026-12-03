@@ -304,8 +304,8 @@ func test_bot_buys_through_the_tree_and_the_merchant() -> void:
 	bot.max_time_s = 3.0 * 3600.0
 	var ok: bool = bot.play_until_bought("p2")
 	assert_true(ok, "P2 über den Baum erreicht (%.0f s)" % session.state.play_time_s)
-	# M5.8: P1 kostet einige hundert $, bis P2 sind es nur wenige Baum-Käufe.
-	assert_gt(bot.tree_purchases, 2, "Käufe über den Baum")
+	# Fabrik-Umbau C: P1 kostet 20 $, bis P2 sind es nur wenige Baum-Käufe.
+	assert_gt(bot.tree_purchases, 1, "Käufe über den Baum")
 	assert_gt(bot.purchases, bot.tree_purchases, "auch beim Händler gekauft")
 	assert_gt(session.state.tool_level, 3, "Werkzeuge beim Händler")
 

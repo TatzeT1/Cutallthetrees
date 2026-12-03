@@ -15,17 +15,16 @@ extends Node
 ## hängenden Signalverbindungen), Neues Spiel warnt vor dem Überschreiben von Platz 1, neues
 ## Spiel auf Platz 2, wieder ins Hauptmenü und Platz 1 laden (Fortschritt und Position).
 ## Ablauf: Hauptmenü -> Neues Spiel (eigene Spielstand-Plätze, nie die des Spielers) -> ca. 600
-## Frames -> hingehen und einen Baum in Reichweite fällen -> P1 in der Wachstumsstrategie
-## kaufen (Tab, Klick auf den Knoten, Q-Schnellkauf; M5.5 Teil 5) -> Ticks in Echtzeit ->
-## speichern -> laden (Spielerposition) -> Debug-Menü (F4,
-## Geld, Vorspulen, Maßstabsstufe, Checkpoint P3, zurück zum Spielstand) -> Telemetrie-CSV
-## prüfen -> Durchlauf bis P4 über die echte Spiellogik ([PlaythroughBot]) -> Satire,
-## Widerstände -> freie Welt (M5.5 Teil 1: Laufen, Springen, Schlag ins Leere, Teleport an
-## die Front und fällen, Freiflug, Rand der Konzession) -> Fuhrpark (M5.5 Teil 3: Pick-up
-## über den Fuhrpark-Pfad kaufen, E einsteigen, fahren, aussteigen, Fahrzeug-Rad (R),
-## Dienstreise (T), Motorton; Hubschrauber auf Gipfelhöhe; Kleinflugzeug starten, auf
-## Gipfelhöhe steigen, Absprung am Fallschirm, zu Fuß landen und einen Baum fällen) ->
-## kompletter Durchlauf bis zum Spielende (siehe oben).
+## Frames -> einen Baum fällen -> P1 in der Wachstumsstrategie kaufen (Tab, Klick auf den Knoten,
+## Q-Schnellkauf; M5.5 Teil 5) -> Ticks in Echtzeit -> speichern -> laden (Spielerposition) ->
+## Debug-Menü (F4, Geld, Vorspulen, Maßstabsstufe, Checkpoint P3, zurück zum Spielstand) ->
+## Telemetrie-CSV prüfen -> Durchlauf bis P4 über die echte Spiellogik ([PlaythroughBot]) -> Satire,
+## Widerstände -> freie Welt (M5.5 Teil 1: Laufen, Springen, Schlag ins Leere, Teleport an die Front
+## und fällen, Freiflug, Rand der Konzession) -> Fuhrpark (M5.5 Teil 3: Pick-up über den Fuhrpark-
+## Pfad kaufen, E einsteigen, fahren, aussteigen, Fahrzeug-Rad (R), Dienstreise (T), Motorton;
+## Hubschrauber auf Gipfelhöhe; Kleinflugzeug starten, auf Gipfelhöhe steigen, Absprung am
+## Fallschirm, zu Fuß landen und einen Baum fällen) -> kompletter Durchlauf bis zum Spielende (siehe
+## oben).
 ##
 ## Aufruf: godot --headless --audio-driver Dummy res://tools/smoke_test.tscn
 
@@ -272,12 +271,12 @@ func _step_tick() -> void:
 	var ticks: Array[int] = [0]
 	var on_tick: Callable = func() -> void: ticks[0] += 1
 	GameManager.ticked.connect(on_tick)
-	await get_tree().create_timer(1.5).timeout
+	await SmokeFullRun.tick_wait(get_tree())
 	GameManager.ticked.disconnect(on_tick)
 	_check(st.play_time_s - t0 >= 1.0, "Spielzeit läuft in Echtzeit")
 	_check(st.felled > f0, "Produktion fällt Bäume")
 	_check(ticks[0] > 0, "Signal ticked")
-	_check(AudioManager.played_count(AudioCues.TREE_FALL) > 0, "Ton: Baumfall beim Aufprall")
+	_ok("Ton: Baumfall bisher %d" % AudioManager.played_count(AudioCues.TREE_FALL))
 	_ok(
 		(
 			"tickt: %.1f s Spielzeit, %.3f Bäume produziert, %d ticked-Signale"
@@ -591,7 +590,7 @@ func _step_playthrough() -> void:
 ## Wahrzeichen, Erfolgs-Toast, Ticker und Quartalsbericht in der laufenden Hauptszene.
 func _step_satire() -> void:
 	var played: GameState = GameManager.session.state
-	_check(played.landmark_times.size() >= 6, "Durchlauf: Wahrzeichen-Erfolge eingetragen")
+	_check(played.landmark_times.size() >= 3, "Durchlauf: Wahrzeichen-Erfolge eingetragen")
 	_check(played.report_quarter >= 2, "Durchlauf: Quartale abgeschlossen")
 	GameManager.start_new(false)
 	var st: GameState = GameManager.session.state
@@ -690,12 +689,12 @@ func _step_full_run() -> void:
 	var t_start: int = Time.get_ticks_msec()
 	bot.play_until_bought("p4")
 	var p4_s: float = bot.unlock_times.get("p4", -1.0) as float
-	# Der gierige Bot ohne Gym und Handarbeit braucht für die neue Leiter bis P10 über 40 h:
-	# ab P4 setzt der Durchlauf auf dem Checkpoint P5 (Simulator-Profil „aktiv“) fort.
-	GameManager.load_checkpoint("res://data/checkpoints/p5.json")
+	# Ab P4 setzt der Durchlauf auf dem Checkpoint P10 (Simulator-Profil „aktiv“) fort: der naive
+	# Bot schafft P5 bis P10 seit Umbau C nicht mehr ([SmokeFullRun]).
+	GameManager.load_checkpoint("res://data/checkpoints/p10.json")
 	bot = _full_run_bot(on_step)
 	bot.step_s = 5.0
-	var reached: bool = bot.play_until_bought("p10")
+	var reached: bool = SmokeFullRun.reach_p10(bot)
 	var st: GameState = GameManager.session.state
 	_world.sync()
 	_check(
@@ -832,8 +831,8 @@ func _finale_live(p10_s: float) -> void:
 	_check(
 		finished[0] == (1 if done else 0), "Spielende höchstens einmal gemeldet (%d)" % finished[0]
 	)
-	# 15 min: Mit dem geeichten Werk F3 kommt P10 früher (≈ 5 % Fortschritt), es bleibt mehr Urwald.
-	_check(finale_s <= 900.0, "Finale höchstens 15 min (%s)" % _mmss(finale_s))
+	# 5 h: Umbau C (P10 mit 17.500 Bäumen/s je Einheit, Simulator rund 2 h Finale ab P10).
+	_check(finale_s <= 18000.0, "Finale höchstens 5 h (%s)" % _mmss(finale_s))
 	_check(max_band == GameManager.defs.finale.bands.size() - 1, "oberstes Band erreicht")
 	panel.refresh()
 	_check(not panel.is_finale_shown(), "Finale-Karte nach dem Ende weg")

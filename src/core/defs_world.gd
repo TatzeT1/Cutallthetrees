@@ -13,7 +13,6 @@ const KEYS: PackedStringArray = [
 	"regrow_keep_trees",
 	"expansion_trees",
 	"goal_mult",
-	"log_yard_piles",
 	"tree_classes",
 ]
 const CLASS_KEYS: PackedStringArray = ["id", "name_key", "volume_m3", "share", "price_factor"]
@@ -46,9 +45,6 @@ class WorldDef:
 	## Plantagen-Kreislauf (FORTSCHRITT 7.5): Das Ziel entspricht so viel Mal den Weltbäumen des
 	## Urwalds; die Differenz kommt aus der Plantagenernte (1 = nur Urwald).
 	var goal_mult: float = 1.0
-	## Holzlager am Basislager: Stapel 1, 2, 3 erscheinen bei diesen Anteilen des Weltfortschritts
-	## (gefällt in der Welt / alle Rotationen, 0..1, aufsteigend).
-	var log_yard_piles: PackedFloat64Array = [0.02, 0.2, 0.6]
 	var tree_classes: Array[TreeClassDef] = []
 
 	## Index der Klasse [param id] oder −1.
@@ -82,14 +78,6 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	w.regrow_keep_trees = d._opt_num(e, "regrow_keep_trees", p, 0.0)
 	w.expansion_trees = d._opt_num(e, "expansion_trees", p, 0.0)
 	w.goal_mult = d._opt_num(e, "goal_mult", p, 1.0)
-	if e.has("log_yard_piles"):
-		w.log_yard_piles = PackedFloat64Array()
-		if typeof(e["log_yard_piles"]) != TYPE_ARRAY:
-			d._err(p + ".log_yard_piles", "muss eine Liste von Zahlen sein")
-		else:
-			var lp: Array = e["log_yard_piles"]
-			for i: int in lp.size():
-				w.log_yard_piles.append(d._as_num(lp[i], "%s.log_yard_piles[%d]" % [p, i]))
 	for c: Dictionary in d._req_list(e, "tree_classes", p):
 		var cp: String = "%s.tree_classes[%d]" % [p, w.tree_classes.size()]
 		d._check_keys(c, CLASS_KEYS, cp)
@@ -111,11 +99,6 @@ static func validate(d: Defs) -> void:
 	d._in_range(float(w.rotations), 1.0, 1.0, p + ".rotations")
 	d._at_least(w.expansion_trees, 0.0, p + ".expansion_trees")
 	d._in_range(w.goal_mult, 1.0, 3.0, p + ".goal_mult")
-	for i: int in w.log_yard_piles.size():
-		var lp: String = "%s.log_yard_piles[%d]" % [p, i]
-		d._in_range(w.log_yard_piles[i], 0.0, 1.0, lp)
-		if i > 0 and w.log_yard_piles[i] < w.log_yard_piles[i - 1]:
-			d._err(lp, "Schwellen müssen aufsteigen")
 	d._in_range(w.regrow_keep_trees, 0.0, w.concession_trees * 0.5, p + ".regrow_keep_trees")
 	if w.tree_classes.is_empty():
 		d._err(p + ".tree_classes", "mindestens eine Baumklasse nötig")

@@ -2,7 +2,7 @@ class_name HaulerView
 extends Node3D
 ## Sichtbare Abholer (M5.10 B5, `docs/FORTSCHRITT.md` 6.4): Träger und Rückezüge laufen bzw. fahren
 ## wirklich den Weg Polter ↔ Händler (Träger, Stämme auf dem Rücken oder in der Karre) bzw. Polter
-## ↔ Holzplatz (Rückezug) und zurück – Schritt für Schritt, ohne Teleport. Anzahl = angeheuert,
+## ↔ Holzankauf (Rückezug) und zurück – Schritt für Schritt, ohne Teleport. Anzahl = angeheuert,
 ## je Art höchstens [constant MAX_SHOWN] Figuren; den Rest rechnet allein der Kern. Die Lkw
 ## fahren als Crew-Holz-Lkw der [CrewView] auf den Hauptstraßen (nur, wenn Lkw angeheuert sind).
 ##
@@ -18,10 +18,10 @@ const RANGE_FIGURE: float = 320.0
 const RANGE_MACHINE: float = 700.0
 ## Bis hierher (m) laufen die Animationen jedes Bild, weiter weg nur jedes vierte.
 const NEAR_ANIM_M: float = 70.0
-## Ziel der Rückezüge: Vorplatz des Holzlagers (Welt-x/z, vor dem Gebäude `LogYard`).
-const YARD_STOP: Vector2 = Vector2(24.0, 22.0)
-## Abstand (m), den ein Träger vor dem Händlerstand stehen bleibt.
+## Abstand (m), den ein Träger vor dem Händlerstand stehen bleibt; der Rückezug hält weiter
+## davor am Holzankauf (Fabrik-Umbau Paket C: das Holzlager als Ziel ist weg).
 const STAND_OFF_M: float = 2.4
+const FORWARDER_OFF_M: float = 6.0
 ## Natürliche Tempi der Animationen (m/s), aus `character/manifest.json`.
 const WALK_MPS: float = 1.4
 const CARRY_MPS: float = 1.1
@@ -182,14 +182,12 @@ func _route_for(u: Unit, site: PilePlan.Site) -> PackedVector2Array:
 	var r: PackedVector2Array = site.route.duplicate()
 	if r.size() < 2:
 		return r
-	if u.kind == "forwarder":
-		r[r.size() - 1] = YARD_STOP
-		return r
-	# Träger: vor dem Stand stehen bleiben.
+	# Träger: vor dem Stand stehen bleiben; der Rückezug hält weiter davor am Holzankauf.
 	var last: Vector2 = r[r.size() - 1]
 	var prev: Vector2 = r[r.size() - 2]
 	var dir: Vector2 = (last - prev).normalized()
-	r[r.size() - 1] = last - dir * STAND_OFF_M
+	var off: float = FORWARDER_OFF_M if u.kind == "forwarder" else STAND_OFF_M
+	r[r.size() - 1] = last - dir * off
 	return r
 
 

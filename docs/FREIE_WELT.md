@@ -208,7 +208,7 @@ Begründungen:
 
 ### 2.4 Lager, Schnellreise, Orientierung
 
-- **Basislager** am Ursprung (Startlichtung): Sägewerk-Attrappe, Holzpolter, Parkplatz, Flugfeld (ab Kleinflugzeug), Aussichtsturm.
+- **Basislager** am Ursprung (Startlichtung): Sägewerk-Attrappe, Holzpolter, Parkplatz, Flugfeld (ab Kleinflugzeug), Aussichtsturm. Seit dem Fabrik-Umbau (Paket C, 2026-12-02) stehen Baubüro, Tankstelle, Holzlager und Hangar nicht mehr (ohne Funktion; Modelle bleiben für eine spätere baubare Tankstelle/Hangar); gekaufte Fahrzeuge stellt der Spieler selbst ab (Ghost grün/rot, R dreht, Esc = Heimatplatz).
 - **Feldbüro**: auf der dem Spieler nächsten Hauptstraße bei 0,9 · ρ. Zieht um, sobald ρ um den Faktor 1,25 gewachsen ist (Ticker-Meldung). Hat ein kleines Flugfeld.
 - **Dienstreise (T):** Auswahl Basis / Feldbüro; 1,5 s Fahrt in Ego-Sicht (Beifahrersitz, Scheibe beschlagen) statt harter Schnitt. Nicht im Flug.
 - **Kompass-Leiste** oben in der Mitte: Markierungen für Basis, Feldbüro, eigenes Fahrzeug, nächste Rodungsfront („Front 2,3 km“), Umweltprüfer. Keine Karte von oben – das war der Kritikpunkt.

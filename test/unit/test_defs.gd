@@ -71,7 +71,7 @@ func test_balance_json_structure_matches_plan() -> void:
 	var counts: Array[int] = []
 	for m: Defs.MilestoneDef in defs.milestones:
 		counts.append(m.count)
-	assert_eq(counts, [10, 25, 50, 100] as Array[int], "Meilensteine 10/25/50/100")
+	assert_eq(counts, [5, 10, 15, 20, 30, 40] as Array[int], "Meilensteine (Fabrik-Umbau C)")
 	assert_eq(defs.offline.max_seconds, 7200.0, "Offline max. 2 h")
 	assert_eq(defs.offline.efficiency, 0.5, "Offline 50 %")
 	assert_gt(defs.refinements.size(), 5, "Veredelungskette")
@@ -114,6 +114,10 @@ func test_producer_ladder_is_monotonic() -> void:
 		assert_gt(b.base_cost, a.base_cost, "Kosten steigen: %s" % b.id)
 		if b.replication_doubling_s == 0.0:
 			assert_gt(b.base_rate, a.base_rate, "Rate steigt: %s" % b.id)
+			assert_lte(b.base_rate / a.base_rate, 10.0 * (1.0 + 1e-9), "Sprung <= x10: %s" % b.id)
+		assert_lt(
+			b.base_rate / b.base_cost, a.base_rate / a.base_cost, "Bäume/s je $ fallen: %s" % b.id
+		)
 
 
 func test_lookups() -> void:

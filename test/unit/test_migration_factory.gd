@@ -42,6 +42,10 @@ func test_checkpoints_migrate_with_refund_credit_and_gifts() -> void:
 		var level: int = raw["refinement_level"]
 		var st: GameState = DebugTools.load_checkpoint(DebugTools.BUILTIN[id], defs)
 		assert_not_null(st, id)
+		# Fabrik-Umbau C: Bei P3 steht (billigere Produzenten) noch kein altes Werk: nichts zu migrieren.
+		if (fl["entities"] as Array).is_empty():
+			assert_null(st.works, "%s: ohne altes Werk kein F3-Werk" % id)
+			continue
 		assert_not_null(st.works, "%s: Werk F3 da" % id)
 		assert_eq(st.refinement_level, level, "%s: Veredelungen bleiben" % id)
 		assert_almost_eq(

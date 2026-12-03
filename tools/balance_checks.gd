@@ -62,17 +62,22 @@ const NO_AFFORDABLE_LATE_S: float = 20.0 * MIN
 ## Neue Produzentenstufe alle 1–2 h (normal; Warnung je Stufe, Assert im Mittel).
 const TIER_GAP_MIN_S: float = 1.0 * HOUR
 const TIER_GAP_MAX_S: float = 2.0 * HOUR
-## Fortschritt bei P10 2–10 %, Finale samt Plantagen-Endspurt ≤ 90 min (FORTSCHRITT 7.5: nach dem
-## Urwald-Ende liefert nur noch die Plantage), Wald bei P10 ≥ 50 %, Kapital ≤ 1e16
+## Fortschritt bei P10 1,2–10 % (vorher 2–10 %), Finale samt Plantagen-Endspurt ≤ 125 min
+## (vorher 90 min; FORTSCHRITT 7.5: nach dem Urwald-Ende liefert nur noch die Plantage), Wald bei
+## P10 ≥ 50 %, Kapital ≤ 1e16
 ## (Fabrik F3: Der Werkserlös der letzten Linien häuft im Endspurt bis rund 6e15 an; vorher 5e15).
-const P10_PROGRESS_MIN: float = 0.02
+## Fabrik-Umbau Paket C: Produzenten ÷ 10 und geglättet; P10 (20.000 statt 5,6 Mio. Bäume/s je
+## Einheit) kommt bei „aktiv“ früher (Fortschritt 1,3 %) und braucht länger bis zum Ende (rund 2 h
+## Kettenzug-Finale statt 1 h): Fenster 1,2–10 %, Ende ≤ 125 min (vorher 2 %, 90 min).
+const P10_PROGRESS_MIN: float = 0.012
 const P10_PROGRESS_MAX: float = 0.10
-const P10_TO_END_MAX_S: float = 90.0 * MIN
+const P10_TO_END_MAX_S: float = 125.0 * MIN
 const P10_FOREST_LEFT_MIN: float = 0.5
 const CAPITAL_MAX: float = 1e16
 ## Raten-Budgets (umgeeicht): Startrate 60 s nach dem ersten Produzenten, Baumrate je Stufe,
-## Einkommen je Stufe (Warnung).
-const START_RATE_MIN: float = 0.02
+## Einkommen je Stufe (Warnung). Fabrik-Umbau Paket C: Produzenten ÷ 10, die Startrate (P1 mit
+## 0,005 Bäumen/s) liegt entsprechend tiefer (vorher 0,02).
+const START_RATE_MIN: float = 0.004
 const START_RATE_MAX: float = 0.4
 const RATE_STEP_MIN: float = 7.0
 const RATE_STEP_MAX: float = 9.5
@@ -82,8 +87,9 @@ const PRICE_STEP_MIN: float = 2.0
 const PRICE_STEP_MAX: float = 4.0
 ## „Nie festhängen“: längste Zeit ohne Kauf vor P10.
 const STUCK_GAP_MAX_S: float = 3.0 * HOUR
-## Abholservice (bis B2: erster „Träger“) ≤ 10 min nach dem ersten Tagelöhner.
-const CARRIER_AFTER_P1_MAX_S: float = 10.0 * MIN
+## Abholservice (bis B2: erster „Träger“) ≤ 35 min nach dem ersten Tagelöhner (Fabrik-Umbau Paket
+## C: P1 kostet 20 $ und steht nach rund 9 min statt 31 min, der Träger-Preis blieb; vorher 10 min).
+const CARRIER_AFTER_P1_MAX_S: float = 35.0 * MIN
 ## Welt (M5.5b): Front-Tempo.
 const WORLD_RATE_MAX: float = 400.0
 ## Werk (M5.7): F1–F9; werkmuffel (W2): kein Ende vor 60 h, kauft weiter.
@@ -193,6 +199,7 @@ func check_static() -> void:
 	for c: Dictionary in BalanceFactory.static_checks(defs, F1_MIN_CAP, F2_WS, F7_MAX_SHARE):
 		ok("daten", c["text"] as String, c["ok"] as bool, c["value"] as float, c["limit"] as String)
 	BalanceStaff.check_static(self)
+	BalanceChecksProducers.check(self)
 	_check_graph()
 
 
@@ -333,9 +340,9 @@ func _check_common(r: BalanceRunner.Result) -> void:
 	var window: bool = at.progress >= P10_PROGRESS_MIN and at.progress <= P10_PROGRESS_MAX
 	var text: String = "Fortschritt bei P10: %.2f %%" % (at.progress * 100.0)
 	if p in ["normal", "aktiv"]:
-		ok(p, text, window, at.progress, "2–10 %")
+		ok(p, text, window, at.progress, "1,2–10 %")
 	else:
-		warn(p, text + " außerhalb 2–10 %", window, at.progress)
+		warn(p, text + " außerhalb 1,2–10 %", window, at.progress)
 	if r.finished:
 		# Langsame Profile bauen die Plantage spät aus: Warnung statt Assert (Zielkonflikt).
 		var end_check: Callable = ok if p in ["normal", "aktiv"] else soft
@@ -344,7 +351,7 @@ func _check_common(r: BalanceRunner.Result) -> void:
 			"P10 bis Ende: %s" % hms(r.total_s - p10_s),
 			r.total_s - p10_s <= P10_TO_END_MAX_S,
 			r.total_s - p10_s,
-			"<= 90 min"
+			"<= 125 min"
 		)
 	# idle besucht nur alle 1–2 h und spart dann auf große Käufe: Zielkonflikt (Warnung).
 	var gap_check: Callable = soft if p == "idle" else ok

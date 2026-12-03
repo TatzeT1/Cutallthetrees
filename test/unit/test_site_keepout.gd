@@ -22,20 +22,25 @@ func test_every_building_has_a_footprint_and_blocks_its_center() -> void:
 	assert_true(SiteKeepout.blocked(Fleet.PARK_PAD_CENTER.x, Fleet.PARK_PAD_CENTER.y), "Parkplatz")
 
 
-## Fahnenmast des Baubüros (Ecke +x des Hüllquaders) und Containerwand: Ein Stumpf dicht
-## daneben ist gesperrt, ein Stamm, der quer durch das Baubüro ragen würde, auch.
-func test_flagpole_and_container_wall_are_kept_free() -> void:
-	var fp: PackedFloat32Array = SiteKeepout.footprint("SiteOffice")
-	var mast: Vector2 = Vector2(fp[0] + fp[2], fp[1])
-	assert_true(SiteKeepout.stump_blocked(mast.x + 0.5, mast.y, 1.0), "Stumpf am Mast")
-	assert_true(SiteKeepout.stump_blocked(fp[0], fp[1] - fp[3] - 0.4, 1.0), "Stumpf an der Wand")
-	assert_false(SiteKeepout.stump_blocked(fp[0], fp[1] - fp[3] - 3.0, 1.0), "3 m weiter frei")
-	# Stamm, der 4 m vor dem Stumpf liegt und 7 m lang ist: von 6 m vor der Wand quer hinein.
-	var start: Vector2 = Vector2(fp[0], fp[1] - fp[3] - 6.0)
-	assert_true(SiteKeepout.log_blocked(start.x, start.y, Vector2(0.0, 1.0), 1.0), "Stamm ins Büro")
-	assert_false(
-		SiteKeepout.log_blocked(start.x, start.y, Vector2(0.0, -1.0), 1.0), "Stamm vom Büro weg"
-	)
+## Fabrik-Umbau (Paket C): Baubüro, Tankstelle, Holzlager und Hangar stehen nicht mehr; Wachturm,
+## Landeplätze und Windsack bleiben.
+func test_removed_site_buildings_are_gone() -> void:
+	for gone: String in ["SiteOffice", "FuelStation", "LogYard", "Hangar"]:
+		assert_eq(SiteKeepout.footprint(gone).size(), 0, "%s ist keine Kulisse mehr" % gone)
+	for kept: String in ["Watchtower", "Helipad0", "Helipad1", "Windsock"]:
+		assert_eq(SiteKeepout.footprint(kept).size(), WallBoxes.STRIDE, "%s bleibt" % kept)
+	assert_eq(SiteKeepout.BUILDINGS.size(), 4)
+
+
+## Wachturm: Ein Stumpf dicht an der Wand ist gesperrt, ein Stamm, der durch den Turm ragen
+## würde, auch; drei Meter weiter ist frei.
+func test_watchtower_is_kept_free() -> void:
+	var fp: PackedFloat32Array = SiteKeepout.footprint("Watchtower")
+	var along: Vector2 = Vector2(fp[5], fp[4])
+	var edge: Vector2 = Vector2(fp[0], fp[1]) + along * (fp[3] + 0.4)
+	assert_true(SiteKeepout.stump_blocked(edge.x, edge.y, 1.0), "Stumpf an der Wand")
+	var far: Vector2 = Vector2(fp[0], fp[1]) + along * (fp[3] + 3.0)
+	assert_false(SiteKeepout.stump_blocked(far.x, far.y, 1.0), "3 m weiter frei")
 
 
 ## Kern-Abnahme: In den Chunks um das Basislager liegt kein sichtbarer Stumpf und kein sichtbarer

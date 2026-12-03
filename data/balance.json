@@ -131,102 +131,113 @@
       "id": "p1",
       "name_key": "PROD_P1_NAME",
       "desc_key": "PROD_P1_DESC",
-      "base_cost": 200.0,
+      "base_cost": 20.0,
       "cost_growth": 1.15,
-      "base_rate": 0.05
+      "base_rate": 0.005
     },
     {
       "id": "p2",
       "name_key": "PROD_P2_NAME",
       "desc_key": "PROD_P2_DESC",
-      "base_cost": 624.0,
+      "base_cost": 62.4,
       "cost_growth": 1.15,
-      "base_rate": 0.6
+      "base_rate": 0.015
     },
     {
       "id": "p3",
       "name_key": "PROD_P3_NAME",
       "desc_key": "PROD_P3_DESC",
-      "base_cost": 16560.0,
+      "base_cost": 1656.0,
       "cost_growth": 1.15,
-      "base_rate": 3.3
+      "base_rate": 0.15
     },
     {
       "id": "p4",
       "name_key": "PROD_P4_NAME",
       "desc_key": "PROD_P4_DESC",
-      "base_cost": 348000.0,
+      "base_cost": 34800.0,
       "cost_growth": 1.15,
-      "base_rate": 5.0
+      "base_rate": 0.5
     },
     {
       "id": "p5",
       "name_key": "PROD_P5_NAME",
       "desc_key": "PROD_P5_DESC",
-      "base_cost": 4100000.0,
+      "base_cost": 410000.0,
       "cost_growth": 1.15,
-      "base_rate": 13.92
+      "base_rate": 1.392
     },
     {
       "id": "p6",
       "name_key": "PROD_P6_NAME",
       "desc_key": "PROD_P6_DESC",
-      "base_cost": 177000000.0,
+      "base_cost": 17700000.0,
       "cost_growth": 1.15,
-      "base_rate": 56.3
+      "base_rate": 8.0
     },
     {
       "id": "p7",
       "name_key": "PROD_P7_NAME",
       "desc_key": "PROD_P7_DESC",
-      "base_cost": 1930000000.0,
+      "base_cost": 193000000.0,
       "cost_growth": 1.15,
-      "base_rate": 178.6
+      "base_rate": 30.0
     },
     {
       "id": "p8",
       "name_key": "PROD_P8_NAME",
       "desc_key": "PROD_P8_DESC",
-      "base_cost": 49000000000.0,
+      "base_cost": 4900000000.0,
       "cost_growth": 1.15,
-      "base_rate": 1520.0
+      "base_rate": 250.0
     },
     {
       "id": "p9",
       "name_key": "PROD_P9_NAME",
       "desc_key": "PROD_P9_DESC",
-      "base_cost": 1560000000000.0,
+      "base_cost": 156000000000.0,
       "cost_growth": 1.15,
-      "base_rate": 75000.0,
+      "base_rate": 1750.0,
       "price_factor": 0.35
     },
     {
       "id": "p10",
       "name_key": "PROD_P10_NAME",
       "desc_key": "PROD_P10_DESC",
-      "base_cost": 50700000000000.0,
+      "base_cost": 15210000000000.0,
       "cost_growth": 1.15,
-      "base_rate": 5600000.0,
+      "base_rate": 17500.0,
       "live_only": true,
       "price_factor": 0.15
     }
   ],
+  "producer_slots": {
+    "base": 20
+  },
   "milestones": [
     {
+      "count": 5,
+      "mult": 1.3
+    },
+    {
       "count": 10,
-      "mult": 1.25
-    },
-    {
-      "count": 25,
       "mult": 1.5
     },
     {
-      "count": 50,
+      "count": 15,
       "mult": 1.5
     },
     {
-      "count": 100,
+      "count": 20,
       "mult": 2.0
+    },
+    {
+      "count": 30,
+      "mult": 2.5
+    },
+    {
+      "count": 40,
+      "mult": 3.0
     }
   ],
   "upgrades": [
@@ -234,7 +245,7 @@
       "id": "p1_m1",
       "name_key": "UPG_P1_M1_NAME",
       "desc_key": "UPG_P1_M1_DESC",
-      "cost": 25.0,
+      "cost": 3.75,
       "req_producer": "p1",
       "req_count": 1,
       "effects": [
@@ -250,7 +261,7 @@
       "id": "p1_m2",
       "name_key": "UPG_P1_M2_NAME",
       "desc_key": "UPG_P1_M2_DESC",
-      "cost": 250.0,
+      "cost": 37.5,
       "req_producer": "p1",
       "req_count": 10,
       "effects": [
@@ -266,9 +277,9 @@
       "id": "p1_m3",
       "name_key": "UPG_P1_M3_NAME",
       "desc_key": "UPG_P1_M3_DESC",
-      "cost": 5000.0,
+      "cost": 750.0,
       "req_producer": "p1",
-      "req_count": 25,
+      "req_count": 15,
       "effects": [
         {
           "type": "producer_mult",
@@ -282,9 +293,9 @@
       "id": "p1_m4",
       "name_key": "UPG_P1_M4_NAME",
       "desc_key": "UPG_P1_M4_DESC",
-      "cost": 125000.0,
+      "cost": 18750.0,
       "req_producer": "p1",
-      "req_count": 50,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -298,7 +309,7 @@
       "id": "p2_m1",
       "name_key": "UPG_P2_M1_NAME",
       "desc_key": "UPG_P2_M1_DESC",
-      "cost": 6240.0,
+      "cost": 936.0,
       "req_producer": "p2",
       "req_count": 1,
       "effects": [
@@ -314,7 +325,7 @@
       "id": "p2_m2",
       "name_key": "UPG_P2_M2_NAME",
       "desc_key": "UPG_P2_M2_DESC",
-      "cost": 62400.0,
+      "cost": 9360.0,
       "req_producer": "p2",
       "req_count": 10,
       "effects": [
@@ -330,9 +341,9 @@
       "id": "p2_m3",
       "name_key": "UPG_P2_M3_NAME",
       "desc_key": "UPG_P2_M3_DESC",
-      "cost": 1250000.0,
+      "cost": 187500.0,
       "req_producer": "p2",
-      "req_count": 25,
+      "req_count": 15,
       "effects": [
         {
           "type": "producer_mult",
@@ -346,9 +357,9 @@
       "id": "p2_m4",
       "name_key": "UPG_P2_M4_NAME",
       "desc_key": "UPG_P2_M4_DESC",
-      "cost": 31200000.0,
+      "cost": 4680000.0,
       "req_producer": "p2",
-      "req_count": 50,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -362,7 +373,7 @@
       "id": "p3_m1",
       "name_key": "UPG_P3_M1_NAME",
       "desc_key": "UPG_P3_M1_DESC",
-      "cost": 207000.0,
+      "cost": 31050.0,
       "req_producer": "p3",
       "req_count": 1,
       "effects": [
@@ -378,7 +389,7 @@
       "id": "p3_m2",
       "name_key": "UPG_P3_M2_NAME",
       "desc_key": "UPG_P3_M2_DESC",
-      "cost": 2070000.0,
+      "cost": 310500.0,
       "req_producer": "p3",
       "req_count": 10,
       "effects": [
@@ -394,9 +405,9 @@
       "id": "p3_m3",
       "name_key": "UPG_P3_M3_NAME",
       "desc_key": "UPG_P3_M3_DESC",
-      "cost": 41500000.0,
+      "cost": 6225000.0,
       "req_producer": "p3",
-      "req_count": 25,
+      "req_count": 15,
       "effects": [
         {
           "type": "producer_mult",
@@ -410,9 +421,9 @@
       "id": "p3_m4",
       "name_key": "UPG_P3_M4_NAME",
       "desc_key": "UPG_P3_M4_DESC",
-      "cost": 1040000000.0,
+      "cost": 156000000.0,
       "req_producer": "p3",
-      "req_count": 50,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -426,7 +437,7 @@
       "id": "p4_m1",
       "name_key": "UPG_P4_M1_NAME",
       "desc_key": "UPG_P4_M1_DESC",
-      "cost": 3480000.0,
+      "cost": 522000.0,
       "req_producer": "p4",
       "req_count": 1,
       "effects": [
@@ -442,7 +453,7 @@
       "id": "p4_m2",
       "name_key": "UPG_P4_M2_NAME",
       "desc_key": "UPG_P4_M2_DESC",
-      "cost": 34800000.0,
+      "cost": 5220000.0,
       "req_producer": "p4",
       "req_count": 10,
       "effects": [
@@ -458,9 +469,9 @@
       "id": "p4_m3",
       "name_key": "UPG_P4_M3_NAME",
       "desc_key": "UPG_P4_M3_DESC",
-      "cost": 697000000.0,
+      "cost": 104550000.0,
       "req_producer": "p4",
-      "req_count": 25,
+      "req_count": 15,
       "effects": [
         {
           "type": "producer_mult",
@@ -474,9 +485,9 @@
       "id": "p4_m4",
       "name_key": "UPG_P4_M4_NAME",
       "desc_key": "UPG_P4_M4_DESC",
-      "cost": 17500000000.0,
+      "cost": 2625000000.0,
       "req_producer": "p4",
-      "req_count": 50,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -490,7 +501,7 @@
       "id": "p5_m1",
       "name_key": "UPG_P5_M1_NAME",
       "desc_key": "UPG_P5_M1_DESC",
-      "cost": 43500000.0,
+      "cost": 6525000.0,
       "req_producer": "p5",
       "req_count": 1,
       "effects": [
@@ -506,7 +517,7 @@
       "id": "p5_m2",
       "name_key": "UPG_P5_M2_NAME",
       "desc_key": "UPG_P5_M2_DESC",
-      "cost": 435000000.0,
+      "cost": 65250000.0,
       "req_producer": "p5",
       "req_count": 10,
       "effects": [
@@ -522,9 +533,9 @@
       "id": "p5_m3",
       "name_key": "UPG_P5_M3_NAME",
       "desc_key": "UPG_P5_M3_DESC",
-      "cost": 8680000000.0,
+      "cost": 1302000000.0,
       "req_producer": "p5",
-      "req_count": 25,
+      "req_count": 15,
       "effects": [
         {
           "type": "producer_mult",
@@ -538,9 +549,9 @@
       "id": "p5_m4",
       "name_key": "UPG_P5_M4_NAME",
       "desc_key": "UPG_P5_M4_DESC",
-      "cost": 217000000000.0,
+      "cost": 32550000000.0,
       "req_producer": "p5",
-      "req_count": 50,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -554,7 +565,7 @@
       "id": "p6_m1",
       "name_key": "UPG_P6_M1_NAME",
       "desc_key": "UPG_P6_M1_DESC",
-      "cost": 1770000000.0,
+      "cost": 265500000.0,
       "req_producer": "p6",
       "req_count": 1,
       "effects": [
@@ -570,7 +581,7 @@
       "id": "p6_m2",
       "name_key": "UPG_P6_M2_NAME",
       "desc_key": "UPG_P6_M2_DESC",
-      "cost": 17700000000.0,
+      "cost": 2655000000.0,
       "req_producer": "p6",
       "req_count": 10,
       "effects": [
@@ -586,9 +597,9 @@
       "id": "p6_m3",
       "name_key": "UPG_P6_M3_NAME",
       "desc_key": "UPG_P6_M3_DESC",
-      "cost": 356000000000.0,
+      "cost": 53400000000.0,
       "req_producer": "p6",
-      "req_count": 25,
+      "req_count": 15,
       "effects": [
         {
           "type": "producer_mult",
@@ -602,9 +613,9 @@
       "id": "p6_m4",
       "name_key": "UPG_P6_M4_NAME",
       "desc_key": "UPG_P6_M4_DESC",
-      "cost": 8900000000000.0,
+      "cost": 1335000000000.0,
       "req_producer": "p6",
-      "req_count": 50,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -618,7 +629,7 @@
       "id": "p6_lobby1",
       "name_key": "UPG_P6_LOBBY1_NAME",
       "desc_key": "UPG_P6_LOBBY1_DESC",
-      "cost": 7170000000.0,
+      "cost": 1075500000.0,
       "req_producer": "p6",
       "req_count": 5,
       "effects": [
@@ -633,7 +644,7 @@
       "id": "p6_lobby2",
       "name_key": "UPG_P6_LOBBY2_NAME",
       "desc_key": "UPG_P6_LOBBY2_DESC",
-      "cost": 142000000000.0,
+      "cost": 21300000000.0,
       "req_producer": "p6",
       "req_count": 20,
       "effects": [
@@ -648,7 +659,7 @@
       "id": "p7_m1",
       "name_key": "UPG_P7_M1_NAME",
       "desc_key": "UPG_P7_M1_DESC",
-      "cost": 19300000000.0,
+      "cost": 2895000000.0,
       "req_producer": "p7",
       "req_count": 1,
       "effects": [
@@ -664,7 +675,7 @@
       "id": "p7_m2",
       "name_key": "UPG_P7_M2_NAME",
       "desc_key": "UPG_P7_M2_DESC",
-      "cost": 193000000000.0,
+      "cost": 28950000000.0,
       "req_producer": "p7",
       "req_count": 10,
       "effects": [
@@ -680,9 +691,9 @@
       "id": "p7_m3",
       "name_key": "UPG_P7_M3_NAME",
       "desc_key": "UPG_P7_M3_DESC",
-      "cost": 3830000000000.0,
+      "cost": 574500000000.0,
       "req_producer": "p7",
-      "req_count": 25,
+      "req_count": 15,
       "effects": [
         {
           "type": "producer_mult",
@@ -696,9 +707,9 @@
       "id": "p7_m4",
       "name_key": "UPG_P7_M4_NAME",
       "desc_key": "UPG_P7_M4_DESC",
-      "cost": 200000000000000.0,
+      "cost": 30000000000000.0,
       "req_producer": "p7",
-      "req_count": 40,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -712,7 +723,7 @@
       "id": "p8_m1",
       "name_key": "UPG_P8_M1_NAME",
       "desc_key": "UPG_P8_M1_DESC",
-      "cost": 700000000000.0,
+      "cost": 105000000000.0,
       "req_producer": "p8",
       "req_count": 1,
       "effects": [
@@ -728,7 +739,7 @@
       "id": "p8_m2",
       "name_key": "UPG_P8_M2_NAME",
       "desc_key": "UPG_P8_M2_DESC",
-      "cost": 7000000000000.0,
+      "cost": 1050000000000.0,
       "req_producer": "p8",
       "req_count": 10,
       "effects": [
@@ -744,9 +755,9 @@
       "id": "p8_m3",
       "name_key": "UPG_P8_M3_NAME",
       "desc_key": "UPG_P8_M3_DESC",
-      "cost": 220000000000000.0,
+      "cost": 33000000000000.0,
       "req_producer": "p8",
-      "req_count": 20,
+      "req_count": 15,
       "effects": [
         {
           "type": "producer_mult",
@@ -760,9 +771,9 @@
       "id": "p8_m4",
       "name_key": "UPG_P8_M4_NAME",
       "desc_key": "UPG_P8_M4_DESC",
-      "cost": 450000000000000.0,
+      "cost": 67500000000000.0,
       "req_producer": "p8",
-      "req_count": 25,
+      "req_count": 20,
       "effects": [
         {
           "type": "producer_mult",
@@ -776,7 +787,7 @@
       "id": "p9_m1",
       "name_key": "UPG_P9_M1_NAME",
       "desc_key": "UPG_P9_M1_DESC",
-      "cost": 47000000000000.0,
+      "cost": 7050000000000.0,
       "req_producer": "p9",
       "req_count": 1,
       "effects": [
@@ -792,7 +803,7 @@
       "id": "p9_m2",
       "name_key": "UPG_P9_M2_NAME",
       "desc_key": "UPG_P9_M2_DESC",
-      "cost": 312000000000000.0,
+      "cost": 46800000000000.0,
       "req_producer": "p9",
       "req_count": 10,
       "effects": [
@@ -808,7 +819,7 @@
       "id": "p9_m3",
       "name_key": "UPG_P9_M3_NAME",
       "desc_key": "UPG_P9_M3_DESC",
-      "cost": 400000000000000.0,
+      "cost": 60000000000000.0,
       "req_producer": "p9",
       "req_count": 10,
       "effects": [
@@ -824,7 +835,7 @@
       "id": "p9_m4",
       "name_key": "UPG_P9_M4_NAME",
       "desc_key": "UPG_P9_M4_DESC",
-      "cost": 900000000000000.0,
+      "cost": 135000000000000.0,
       "req_producer": "p9",
       "req_count": 12,
       "effects": [
@@ -840,7 +851,7 @@
       "id": "p9_charcoal",
       "name_key": "UPG_P9_CHARCOAL_NAME",
       "desc_key": "UPG_P9_CHARCOAL_DESC",
-      "cost": 490000000000000.0,
+      "cost": 73500000000000.0,
       "req_producer": "p9",
       "req_count": 15,
       "effects": [
@@ -856,7 +867,7 @@
       "id": "p9_permit",
       "name_key": "UPG_P9_PERMIT_NAME",
       "desc_key": "UPG_P9_PERMIT_DESC",
-      "cost": 600000000000000.0,
+      "cost": 90000000000000.0,
       "req_producer": "p9",
       "req_count": 15,
       "effects": [
@@ -871,7 +882,7 @@
       "id": "p10_m1",
       "name_key": "UPG_P10_M1_NAME",
       "desc_key": "UPG_P10_M1_DESC",
-      "cost": 48000000000000.0,
+      "cost": 7200000000000.0,
       "req_producer": "p10",
       "req_count": 1,
       "effects": [
@@ -887,7 +898,7 @@
       "id": "p10_m2",
       "name_key": "UPG_P10_M2_NAME",
       "desc_key": "UPG_P10_M2_DESC",
-      "cost": 120000000000000.0,
+      "cost": 18000000000000.0,
       "req_producer": "p10",
       "req_count": 1,
       "effects": [
@@ -903,7 +914,7 @@
       "id": "p10_m3",
       "name_key": "UPG_P10_M3_NAME",
       "desc_key": "UPG_P10_M3_DESC",
-      "cost": 240000000000000.0,
+      "cost": 36000000000000.0,
       "req_producer": "p10",
       "req_count": 2,
       "effects": [
@@ -2133,6 +2144,36 @@
           "value": 1.5
         }
       ]
+    },
+    {
+      "id": "slots_1",
+      "name_key": "UPG_SLOTS_1_NAME",
+      "desc_key": "UPG_SLOTS_1_DESC",
+      "cost": 40000.0,
+      "req_producer": "p2",
+      "req_count": 20,
+      "effects": [{"type": "producer_slots_add", "value": 10.0}],
+      "path": "efficiency"
+    },
+    {
+      "id": "slots_2",
+      "name_key": "UPG_SLOTS_2_NAME",
+      "desc_key": "UPG_SLOTS_2_DESC",
+      "cost": 20000000.0,
+      "req_producer": "p4",
+      "req_count": 20,
+      "effects": [{"type": "producer_slots_add", "value": 10.0}],
+      "path": "efficiency"
+    },
+    {
+      "id": "slots_3",
+      "name_key": "UPG_SLOTS_3_NAME",
+      "desc_key": "UPG_SLOTS_3_DESC",
+      "cost": 3000000000.0,
+      "req_producer": "p6",
+      "req_count": 20,
+      "effects": [{"type": "producer_slots_add", "value": 10.0}],
+      "path": "efficiency"
     }
   ],
   "refinements": [
@@ -3798,14 +3839,13 @@
       {"id": "endless_peak", "name_key": "ENDLESS_ACH_PEAK_NAME", "desc_key": "ENDLESS_ACH_PEAK_DESC", "kind": "peak", "value": 1000000000.0}
     ]
   },
-  "_world_doc": "Kompakte Welt (M5.5b Teil 3, FREIE_WELT 0d; M5.8 B2: eine Rodung, FORTSCHRITT 7.1): Konzessionsgebiet mit concession_trees Bäumen (Fläche bei 70.000 Bäumen/km²). Ein Weltbaum steht für N Statistik-Bäume (Konzernstatistik, N steigt mit dem Fortschritt; Knick A ca. 14.935). rotations = 1: der Urwald wächst nicht nach, Nachwuchs gibt es nur als Plantage (Pflanzungen). regrow_keep_trees: Betriebsgelände um das Basislager, nicht bepflanzbar (36.000 seit M5.13: das Werksgelände auf dem Bauland der Karte reicht bis Rang ca. 27.300). tree_classes: Holzwert in Festmetern, Anteil, Preisaufschlag (Edelholz). expansion_trees: vorbereitet für die Konzessions-Erweiterung per Skill (0 = aus; folgt in M6). goal_mult: das Ziel entspricht so viel Mal den Weltbäumen des Urwalds (docs/FORTSCHRITT.md 7.5); die Differenz liefert die Plantagenernte, der Urwald ist endlich (1 = nur Urwald). log_yard_piles: Holzlager am Basislager, Stapel 1..3 ab diesen Anteilen des Weltfortschritts (gefällt in der Welt / Gesamtfläche).",
+  "_world_doc": "Kompakte Welt (M5.5b Teil 3, FREIE_WELT 0d; M5.8 B2: eine Rodung, FORTSCHRITT 7.1): Konzessionsgebiet mit concession_trees Bäumen (Fläche bei 70.000 Bäumen/km²). Ein Weltbaum steht für N Statistik-Bäume (Konzernstatistik, N steigt mit dem Fortschritt; Knick A ca. 14.935). rotations = 1: der Urwald wächst nicht nach, Nachwuchs gibt es nur als Plantage (Pflanzungen). regrow_keep_trees: Betriebsgelände um das Basislager, nicht bepflanzbar (36.000 seit M5.13: das Werksgelände auf dem Bauland der Karte reicht bis Rang ca. 27.300). tree_classes: Holzwert in Festmetern, Anteil, Preisaufschlag (Edelholz). expansion_trees: vorbereitet für die Konzessions-Erweiterung per Skill (0 = aus; folgt in M6). goal_mult: das Ziel entspricht so viel Mal den Weltbäumen des Urwalds (docs/FORTSCHRITT.md 7.5); die Differenz liefert die Plantagenernte, der Urwald ist endlich (1 = nur Urwald).",
   "world": {
     "concession_trees": 280000,
     "rotations": 1,
     "regrow_keep_trees": 36000,
     "expansion_trees": 0,
     "goal_mult": 1.15,
-    "log_yard_piles": [0.02, 0.2, 0.6],
     "tree_classes": [
       {
         "id": "young",

@@ -132,23 +132,19 @@ func test_trucks_show_load_on_the_way_back() -> void:
 	assert_gt(trucks.triangles(), 4000)
 
 
-func test_base_buildings_appear_with_clearing_and_fill_log_yard() -> void:
+func test_base_buildings_appear_with_clearing() -> void:
 	var b: BaseBuildings = BaseBuildings.new()
 	add_child_autofree(b)
 	b.build(null)
-	for n: String in ["SiteOffice", "Hangar", "FuelStation", "LogYard", "Watchtower", "Windsock"]:
+	for n: String in ["Watchtower", "Windsock", "Helipad0"]:
 		assert_not_null(b.node_of(n), n)
-	b.update(10.0, 0.0)
-	assert_false(b.node_of("SiteOffice").visible, "im Wald noch kein Gebäude")
-	b.update(500.0, 0.0)
-	assert_true(b.node_of("Hangar").visible, "auf gerodeter Fläche")
-	assert_eq(b.piles_visible(), 0, "Holzlager leer")
-	b.pile_at = defs_world_piles()
-	b.update(500.0, 0.25)
-	assert_eq(b.piles_visible(), 2, "zwei Stapel bei einem Viertel des Weltfortschritts")
-	b.update(500.0, 1.0)
-	assert_eq(b.piles_visible(), 3)
-	assert_lt(b.needed_radius("SiteOffice"), b.needed_radius("Hangar"), "näher am Ursprung")
+	for gone: String in ["SiteOffice", "Hangar", "FuelStation", "LogYard"]:
+		assert_null(b.node_of(gone), "%s ist keine Kulisse mehr (Fabrik-Umbau C)" % gone)
+	b.update(10.0)
+	assert_false(b.node_of("Watchtower").visible, "im Wald noch kein Gebäude")
+	b.update(500.0)
+	assert_true(b.node_of("Watchtower").visible, "auf gerodeter Fläche")
+	assert_lt(b.needed_radius("Windsock"), INF)
 
 
 ## Paket W1: Die Gebäude des Basislagers stehen als begehbare Varianten (Interior-Kit), je Gebäude
@@ -158,25 +154,21 @@ func test_base_buildings_are_walkable_and_merged() -> void:
 	var b: BaseBuildings = BaseBuildings.new()
 	add_child_autofree(b)
 	b.build(null)
-	for n: String in ["SiteOffice", "Hangar", "FuelStation", "LogYard", "Watchtower"]:
+	for n: String in ["Watchtower"]:
 		assert_true(b.is_walkable(n), "%s begehbar" % n)
 		var node: Node3D = b.node_of(n)
 		assert_lte(BuildingMesh.surfaces(node), 4, "%s: wenige Flächen (Draw-Calls)" % n)
 		assert_not_null(node.get_node_or_null("Far"), "%s: Fern-Stufe" % n)
-		if n != "Watchtower":
-			assert_gt(node.find_children("Lamp*", "OmniLight3D", true, false).size(), 0, n)
 	assert_false(b.is_walkable("Helipad0"))
 	assert_eq(b.interior_model("Watchtower"), "watchtower_climb")
-	var hangar: Node3D = b.node_of("Hangar")
-	assert_eq(hangar.find_children("*", "AnimationPlayer", true, false).size(), 1, "Tor animiert")
 	var walls: PackedFloat32Array = []
 	var floors: PackedFloat32Array = []
-	b.update(10.0, 0.0)
+	b.update(10.0)
 	b.interior_lists(walls, floors)
 	assert_eq(floors.size(), 0, "im Wald noch keine Flächen")
-	b.update(1000.0, 0.0)
+	b.update(1000.0)
 	b.interior_lists(walls, floors)
-	assert_gt(WallBoxes.count(walls), 40, "Innenwände")
+	assert_gt(WallBoxes.count(walls), 4, "Innenwände (nur der Wachturm)")
 	assert_gt(WallBoxes.floor_count(floors), 10, "Böden, Treppen, Plattform")
 	# Die Turm-Plattform liegt 9,26 m über dem Turmfuß.
 	var t: Node3D = b.node_of("Watchtower")
@@ -242,10 +234,3 @@ func test_trunk_thickness_follows_the_tree_kind() -> void:
 	assert_gt(seen.size(), 2, "mehrere Arten gefunden")
 	var young: float = map.tree_variants[map.tree_variants.size() - 1].trunk
 	assert_lt(young, map.tree_variants[0].trunk, "Jungbaum dünner als Urwaldriese")
-
-
-## Stapel-Schwellen aus balance.json (world.log_yard_piles).
-func defs_world_piles() -> PackedFloat64Array:
-	var d: Defs = Defs.load_file()
-	assert_eq(d.world.log_yard_piles.size(), 3)
-	return d.world.log_yard_piles

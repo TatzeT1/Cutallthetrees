@@ -47,6 +47,8 @@ const EXIT_SIDE: float = 3.2
 var world: GameWorld = null
 ## Zielmarke am Boden (Verfolgersicht, Fahrzeug-Werkzeug).
 var marker: AimMarker = null
+## Platzier-Modus nach dem Kauf (Fabrik-Umbau Paket C).
+var placer: VehiclePlacer = null
 ## Fahrzeug, das gerade geliefert wird ("" = keins), und die Restzeit.
 var delivering: String = ""
 var _delivery_left: float = 0.0
@@ -60,6 +62,10 @@ func setup(p_world: GameWorld) -> void:
 	world = p_world
 	marker = AimMarker.new()
 	world.add_child(marker)
+	placer = VehiclePlacer.new()
+	placer.name = "VehiclePlacer"
+	add_child(placer)
+	placer.setup(self)
 
 
 func _state() -> GameState:
@@ -76,11 +82,7 @@ func _defs() -> Defs:
 ## Fuhrpark und Feldbüro aus dem Spielstand in die Welt übernehmen (jedes Bild der Synchronisation).
 func sync(st: GameState) -> void:
 	_update_office(st)
-	var k: Concession = world.renderer.conc
-	var progress: float = (
-		k.world_felled(st.felled) / maxf(k.total_world(), 1.0) if k != null else 0.0
-	)
-	world.fleet_view.update_base(world.renderer.clear_radius, progress)
+	world.fleet_view.update_base(world.renderer.clear_radius)
 	world.fleet_view.sync(st, GameManager.local_player())
 
 
@@ -329,21 +331,8 @@ func free_spot(
 	test: VehicleMotion = null,
 	try_from: bool = false
 ) -> Vector3:
-	var radius: float = VehicleMotion.DRIVE_RADIUS
-	var node: Node3D = world.fleet_view.node_of(id)
-	if node != null:
-		radius = maxf(radius, minf((node.get_meta("length", 3.0) as float) * 0.42, 5.0))
-	var streamer: ForestStreamer = world.renderer.streamer
-	var origin: WorldOrigin = world.origin
-	var trunks_at: Callable = func(q: Vector2, r: float) -> PackedVector3Array:
-		var out: PackedVector3Array = PackedVector3Array()
-		var c: Vector3 = Vector3(q.x, 0.0, q.y)
-		for t: ForestCells.TreeInfo in world.renderer.cells.trees_in_radius(
-			origin.world_x(c), origin.world_z(c), r, streamer.is_standing
-		):
-			var l: Vector3 = streamer.local_of(t)
-			out.append(Vector3(l.x, l.z, t.trunk_radius()))
-		return out
+	var radius: float = park_radius(id)
+	var trunks_at: Callable = trunks_around
 	var ground_ok: Callable = Callable()
 	if test != null:
 		ground_ok = func(q: Vector2) -> bool: return test.can_land_at(q.x, q.y)
@@ -360,6 +349,29 @@ func free_spot(
 		var ahead: Vector3 = from + fwd * dist
 		return Vector3(ahead.x, 0.0, ahead.z)
 	return Vector3(p.x, 0.0, p.y)
+
+
+## Stehende Stämme im Umkreis [param r] um den lokalen Punkt [param q] (x, z) als
+## Vector3(x, z, Radius), lokale Koordinaten ([ParkSpot], [VehiclePlaceCheck]).
+func trunks_around(q: Vector2, r: float) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	var streamer: ForestStreamer = world.renderer.streamer
+	var c: Vector3 = Vector3(q.x, 0.0, q.y)
+	for t: ForestCells.TreeInfo in world.renderer.cells.trees_in_radius(
+		world.origin.world_x(c), world.origin.world_z(c), r, streamer.is_standing
+	):
+		var l: Vector3 = streamer.local_of(t)
+		out.append(Vector3(l.x, l.z, t.trunk_radius()))
+	return out
+
+
+## Kreisradius (m) des Abstellplatzes für Fahrzeug [param id] (wie in [method free_spot]).
+func park_radius(id: String) -> float:
+	var radius: float = VehicleMotion.DRIVE_RADIUS
+	var node: Node3D = world.fleet_view.node_of(id)
+	if node != null:
+		radius = maxf(radius, minf((node.get_meta("length", 3.0) as float) * 0.42, 5.0))
+	return radius
 
 
 ## Dienstreise (T): "base" oder "office". Nicht im Flug; aus einem Bodenfahrzeug steigt der

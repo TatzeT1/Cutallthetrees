@@ -44,16 +44,14 @@ func test_new_game_shows_base_shop_trader_and_player() -> void:
 	assert_eq(me.heading, 0.5)
 
 
-func test_inputs_add_office_yard_vehicles_and_routes() -> void:
+func test_inputs_add_office_vehicles_and_routes() -> void:
 	var s: GameSession = _session()
 	var inp: MapModel.Inputs = _inputs()
 	inp.office = Vector2(300.0, 100.0)
-	inp.yard = Vector2(24.0, 22.0)
 	inp.vehicles = [Vector2(5.0, 3.0), Vector2(-200.0, 50.0)]
 	inp.carrier_routes = [PackedVector2Array([Vector2(100, 100), Vector2(0, 0)])]
 	var snap: MapModel.Snapshot = MapModel.collect(s, inp)
 	assert_eq(snap.count(MapModel.K_OFFICE), 1)
-	assert_eq(snap.count(MapModel.K_YARD), 1)
 	assert_eq(snap.count(MapModel.K_VEHICLE), 1, "Stellplätze am Basislager bleiben unmarkiert")
 	assert_eq(snap.lines.size(), 1)
 	assert_eq(snap.lines[0].kind, MapModel.L_CARRIER)
@@ -130,9 +128,32 @@ func test_terrain_points_come_from_the_manifest() -> void:
 		pending("Geländekarte fehlt")
 		return
 	var snap: MapModel.Snapshot = MapModel.collect(_session(), _inputs(), map)
-	assert_eq(snap.count(MapModel.K_VILLAGE), 1)
-	assert_eq(snap.count(MapModel.K_AIRSTRIP), 1)
 	assert_eq(snap.count(MapModel.K_JETTY), 1)
+	assert_false(
+		MapModel.TERRAIN_POINTS.values().has("village"), "kein Dorf-Marker aus dem Manifest"
+	)
+	assert_false(MapModel.TERRAIN_POINTS.values().has(MapModel.K_AIRSTRIP), "Piste hat festen Ort")
+
+
+## Fabrik-Umbau (Paket C, B8): Siedlungs-Marker auf der Werkssiedlung, Piste an ihrem echten Ort
+## und erst, wenn die Rodung sie sichtbar macht; kein Holzplatz-Marker.
+func test_settlement_and_airstrip_markers_sit_at_their_real_places() -> void:
+	var inp: MapModel.Inputs = _inputs()
+	var snap: MapModel.Snapshot = MapModel.collect(_session(), inp)
+	assert_eq(snap.count(MapModel.K_SETTLEMENT), 1)
+	for f: MapModel.Feature in snap.features:
+		if f.kind == MapModel.K_SETTLEMENT:
+			assert_eq(f.pos, Terrain.PAD_CENTER)
+	assert_eq(snap.count(MapModel.K_AIRSTRIP), 0, "Piste noch nicht sichtbar (front 140 m)")
+	inp.front_rho = Fleet.RUNWAY_MIN_RHO - 1.0
+	assert_eq(MapModel.collect(_session(), inp).count(MapModel.K_AIRSTRIP), 0)
+	inp.front_rho = Fleet.RUNWAY_MIN_RHO
+	snap = MapModel.collect(_session(), inp)
+	assert_eq(snap.count(MapModel.K_AIRSTRIP), 1)
+	for f: MapModel.Feature in snap.features:
+		if f.kind == MapModel.K_AIRSTRIP:
+			assert_eq(f.pos, Fleet.BASE_RUNWAY)
+	assert_false(MapStyle.LEGEND.has("yard"), "kein Holzplatz in der Legende")
 
 
 func test_legend_lists_what_is_on_the_map() -> void:

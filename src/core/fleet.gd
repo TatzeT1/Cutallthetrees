@@ -42,6 +42,9 @@ const HELIPAD_SPACING: float = 30.0
 ## nach Westen (Kurs [constant RUNWAY_HEADING], Richtung −X).
 const BASE_RUNWAY: Vector2 = Vector2(-240.0, 210.0)
 const RUNWAY_LENGTH: float = 160.0
+## Rodungsradius (m), ab dem die Piste sichtbar ist (Fabrik-Umbau Paket C: auch ab dann erst
+## auf der Karte markiert).
+const RUNWAY_MIN_RHO: float = 400.0
 const RUNWAY_HEADING: float = PI * 0.5
 ## Startrichtung (−sin Kurs, −cos Kurs) und „rechts“ (cos Kurs, −sin Kurs) der Bahn.
 const RUNWAY_DIR: Vector2 = Vector2(-1.0, 0.0)
