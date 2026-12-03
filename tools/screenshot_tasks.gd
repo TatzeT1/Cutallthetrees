@@ -48,7 +48,6 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			var cell: Vector2i = FactoryTasks.suggest_cell(
 				s, s.state.works, FactoryTasks.INTAKE, FactoryTasks.START_CELL
 			)
-			build.tool.select_group(1)
 			build.tool.select_type("intake")
 			build.forced_aim = cell
 			build.tool.set_aim(cell.x, cell.y)

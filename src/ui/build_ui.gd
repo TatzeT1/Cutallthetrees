@@ -146,7 +146,7 @@ func _build_legend() -> void:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 3)
+	grid.add_theme_constant_override("v_separation", 1)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_legend.add_child(grid)
 	for row: Array in KEY_ROWS:
@@ -162,13 +162,8 @@ func _build_legend() -> void:
 		l.text = tr(text_key)
 		grid.add_child(l)
 	add_child(_legend)
-	# Rechts oben: die Tutorial-Tafel, die hier stand, ist entfallen.
-	_legend.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_legend.set_anchors_and_offsets_preset(
-		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16
-	)
-	_legend.offset_top += 150.0
-	_legend.offset_bottom += 150.0
+	# Links unter dem Bau-Panel: rechts steht die Aufgabenliste (Paket B), unten die Schnellleiste.
+	_legend.position = Vector2(16.0, 376.0)
 
 
 func _build_flash() -> void:

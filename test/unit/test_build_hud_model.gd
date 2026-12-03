@@ -219,42 +219,6 @@ func test_card_of_a_missing_part_is_not_found() -> void:
 	assert_false(WorksCardModel.build(s, _works(), 999, null).found)
 
 
-# --- Tutorial --------------------------------------------------------------------------------
-
-
-func test_tutorial_steps_follow_the_stock() -> void:
-	var w: FactoryWorks = _works()
-	s.state.refinement_level = 0
-	assert_eq(BuildTutorial.step(s, w), BuildTutorial.STEP_NONE, "vor dem Kauf Bauholz")
-	s.state.refinement_level = 1
-	assert_eq(BuildTutorial.step(s, w), BuildTutorial.STEP_INTAKE)
-	assert_eq(_s(BuildTutorial.marker(s, w)["type"]), "intake")
-	assert_true(s.apply(GameCommand.f3_place("intake", CX, CZ)).ok)
-	assert_eq(BuildTutorial.step(s, w), BuildTutorial.STEP_SAWMILL)
-	var m: Dictionary = BuildTutorial.marker(s, w)
-	assert_eq(_s(m["type"]), "sawmill")
-	assert_eq(_c(m["cell"]), Vector2i(CX, CZ + 2), "Sägewerk unter der Annahme")
-	assert_true(s.apply(GameCommand.f3_place("sawmill", CX, CZ + 2)).ok)
-	assert_eq(BuildTutorial.step(s, w), BuildTutorial.STEP_SAWMILL, "Band und Heizwerk fehlen")
-	assert_true(s.apply(GameCommand.f3_place("power_wood", CX + 6, CZ + 2)).ok)
-	assert_true(s.apply(GameCommand.f3_belt(CX + 4, CZ + 2, CX + 5, CZ + 2)).ok)
-	assert_eq(BuildTutorial.step(s, w), BuildTutorial.STEP_STORAGE)
-	assert_eq(_s(BuildTutorial.marker(s, w)["type"]), "storage_s")
-	assert_true(s.apply(GameCommand.f3_place("storage_s", CX, CZ + 4)).ok)
-	assert_eq(BuildTutorial.step(s, w), BuildTutorial.STEP_DONE)
-	TranslationServer.set_locale("de")
-	for st: int in [1, 2, 3]:
-		assert_ne(tr(BuildTutorial.text_key(st)), BuildTutorial.text_key(st))
-
-
-func test_jam_is_detected_on_a_full_output() -> void:
-	var w: FactoryWorks = _works()
-	assert_false(BuildTutorial.has_jam(w))
-	# Säge ohne Abnehmer: der Ausgang staut, sobald Stämme ankommen.
-	FactoryChain.saw_line(s, CX, CZ)
-	assert_false(BuildTutorial.has_jam(w), "ohne Lauf kein Stau")
-
-
 # --- Zielen ----------------------------------------------------------------------------------
 
 

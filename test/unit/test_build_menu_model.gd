@@ -84,12 +84,17 @@ func test_parts_without_recipe_have_no_flow_and_a_power_line() -> void:
 	assert_false(belt.has_flow())
 	assert_eq(belt.power_key, BuildMenuModel.POWER_NONE)
 	var saw: BuildMenuModel.Card = _card(BuildMenuModel.cards(defs, st, null, 0), "sawmill")
-	assert_eq(saw.power_key, BuildMenuModel.POWER_NEEDS)
+	assert_eq(saw.power_key, BuildMenuModel.POWER_HAND, "Sägewerk: Handbetrieb")
+	var chip: BuildMenuModel.Card = _card(BuildMenuModel.cards(defs, st, null, 0), "chipper")
+	assert_eq(chip.power_key, BuildMenuModel.POWER_NEEDS)
 	assert_eq(saw.power_kw, 5000)
 	var plant: BuildMenuModel.Card = _card(BuildMenuModel.cards(defs, st, null, 3), "power_wood")
 	assert_eq(plant.power_key, BuildMenuModel.POWER_PLANT)
 	for key: String in [
-		BuildMenuModel.POWER_NEEDS, BuildMenuModel.POWER_NONE, BuildMenuModel.POWER_PLANT
+		BuildMenuModel.POWER_NEEDS,
+		BuildMenuModel.POWER_HAND,
+		BuildMenuModel.POWER_NONE,
+		BuildMenuModel.POWER_PLANT
 	]:
 		for loc: String in ["de", "en"]:
 			TranslationServer.set_locale(loc)
@@ -135,7 +140,7 @@ func test_helper_functions_directly() -> void:
 	assert_eq(rows.size(), 1)
 	assert_almost_eq(rows[0].per_min, float(2 * 60 * fd.tick_hz) / 20.0, 1e-9)
 	assert_eq(BuildMenuModel.rates_of(fd, PackedStringArray(["log"]), PackedInt32Array([2]), 0), [])
-	assert_eq(BuildMenuModel.power_line(saw), BuildMenuModel.POWER_NEEDS)
+	assert_eq(BuildMenuModel.power_line(saw), BuildMenuModel.POWER_HAND)
 	var entry: BuildPalette.Entry = BuildPalette.entry_for(defs, st, null, "sawmill")
 	var card: BuildMenuModel.Card = BuildMenuModel.card_of(defs, st, entry)
 	assert_eq(card.type, "sawmill")

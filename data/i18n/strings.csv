@@ -1204,15 +1204,6 @@ BUILD_REASON_TOO_MANY,Zu viele Teile (höchstens 256),Too many components (256 a
 BUILD_REASON_BAD_SLOT,Blaupausen-Platz nicht verfügbar,Blueprint slot unavailable
 BUILD_REASON_NOTHING,Nichts rückgängig zu machen,Nothing to undo
 BUILD_REASON_NOT_POSSIBLE,Nicht möglich,Not possible
-BUILD_GROUP_LOGISTICS,Logistik,Logistics
-BUILD_GROUP_WOOD,Holz,Timber
-BUILD_GROUP_FURNITURE,Möbel,Furnishings
-BUILD_GROUP_PAPER,Papier,Paper
-BUILD_GROUP_FUEL,Brennstoff,Fuel
-BUILD_GROUP_POWER,Strom,Power
-BUILD_GROUP_STORAGE,Lager,Storage
-BUILD_GROUP_FOUNDATIONS,Fundamente,Foundations
-BUILD_GROUP_BLUEPRINTS,Blaupausen,Blueprints
 BUILD_GROUP_EMPTY,Keine Blaupausen gespeichert,No blueprints on file
 BUILD_LOCK_NODE,Freigeschaltet durch „%s“ im Pfad Fabrik,Unlocked by “%s” in the Factory path
 BUILD_LOCK_REFINEMENT,Freigeschaltet durch die Veredelungsstufe „%s“,Unlocked by refinement tier “%s”
@@ -1288,6 +1279,7 @@ BUILD_MENU_NEEDS,braucht,needs
 BUILD_MENU_GIVES,liefert,delivers
 BUILD_MENU_RATE,%s %s je Minute,%s %s per minute
 BUILD_MENU_POWER,Strombedarf: %s kW,Power demand: %s kW
+BUILD_MENU_POWER_HAND,Strombedarf: %s kW. Handbetrieb möglich (Praktikanten inklusive).,Power demand: %s kW. Manual operation possible (interns included).
 BUILD_MENU_PLANT_KW,Leistung: %s kW,Output: %s kW
 BUILD_MENU_NO_POWER,Kein Strombedarf,No power demand
 BUILD_MENU_SIZE,Größe: %d × %d m,Footprint: %d × %d m
@@ -1314,9 +1306,6 @@ BUILD_FB_REMOVED,Teile abgebaut: %d · +%s,Parts decommissioned: %d · +%s
 BUILD_FB_SAVED,Blaupause auf Platz %d gesichert,Blueprint filed in slot %d
 BUILD_FB_SAVED_ANY,Blaupause gesichert,Blueprint filed
 BUILD_FB_UNDO,Rückgängig: %d,Reversed: %d
-BUILD_TUT_1,Setze am Marker eine Holzannahme (gratis). Von hier aus geht alles Weitere.,Install a log intake at the marker (complimentary). Everything downstream begins here.
-BUILD_TUT_2,"Sägewerk an die Annahme, ein Band dazwischen, den Späne-Ausgang an ein Heizwerk. Die Späne sind ein Nebenprodukt, offiziell.","Connect a sawmill to the intake with a belt and route the chip output to a wood-fired plant. Chips are a by-product, officially."
-BUILD_TUT_3,"Bretter in ein Lager führen, mit E am Lager holen, beim Händler verkaufen.","Route the planks into storage, collect them with E, sell them at the trading post."
 CARD_PART_NO,Nr. %d,No. %d
 CARD_RECIPE,Rezept,Recipe
 CARD_LOCKED,gesperrt,locked

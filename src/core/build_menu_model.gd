@@ -8,6 +8,7 @@ extends RefCounted
 
 ## Keys der Strom-Zeile ([method power_line]).
 const POWER_NEEDS: String = "BUILD_MENU_POWER"
+const POWER_HAND: String = "BUILD_MENU_POWER_HAND"
 const POWER_NONE: String = "BUILD_MENU_NO_POWER"
 const POWER_PLANT: String = "BUILD_MENU_PLANT_KW"
 
@@ -130,4 +131,6 @@ static func flow_of(
 static func power_line(def: DefsFactory3.PartDef) -> String:
 	if def.is_plant():
 		return POWER_PLANT if def.power_kw > 0 else POWER_NONE
-	return POWER_NEEDS if def.power_kw > 0 else POWER_NONE
+	if def.power_kw > 0:
+		return POWER_HAND if def.unpowered_pct > 0 else POWER_NEEDS
+	return POWER_NONE

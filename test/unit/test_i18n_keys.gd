@@ -25,9 +25,7 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	# Bau-Modus (M5.9 Paket UI): Namen aus Teile-, Rezept- und Waren-IDs ([BuildText]), Gründe,
 	# Gruppen, Engpässe, Tutorial-Schritte, Märkte und Maschinenstatus aus Code-Tabellen.
 	"BUILD_REASON_",
-	"BUILD_GROUP_",
 	"BUILD_BN_",
-	"BUILD_TUT_",
 	"RECIPE_",
 	"CARD_MARKET_",
 	"PART_",
