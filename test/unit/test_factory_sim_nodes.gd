@@ -307,6 +307,26 @@ func test_market_station_sells() -> void:
 	assert_eq(_n(sim.part_contents(station), "planks"), 3, "ohne Markt wird gelagert")
 
 
+## Paket K1: Verkaufsstelle (Lager mit Markt aus der Def) verkauft jedes Teil vom Band; der
+## Bestand bleibt 0. Einlegen per Befehl (`store_add`) verkauft sofort (Ereignis im nächsten Takt).
+func test_sell_point_sells_belt_items_and_inserted_goods() -> void:
+	var store: int = rig.put("storage_s", 0, 0)
+	rig.belts_z(0, 2, 3)
+	var dock: int = rig.put("sell_point", -1, 4)
+	rig.build()
+	var sim: FactorySim = rig.sim
+	assert_true(rig.fd.part("sell_point").is_sell_point())
+	sim.store_add(store, "planks", 5, 16)
+	rig.run(300)
+	assert_eq(rig.count_events("sale"), 5, "fünf Bretter vom Band verkauft")
+	assert_eq(sim.store_count(dock), 0, "nichts bleibt liegen")
+	assert_eq(str(rig.events[0]["market"]), "trader")
+	assert_eq(sim.store_add(dock, "planks", 3, 20), 3, "Einlegen verkauft")
+	assert_eq(sim.store_count(dock), 0)
+	rig.run(2)
+	assert_eq(rig.count_events("sale"), 8, "Ereignisse der Einlage im nächsten Takt")
+
+
 func test_rebuild_keeps_items_when_belt_tier_changes() -> void:
 	var store: int = rig.put("storage_s", 0, 0)
 	var bs: PackedInt32Array = rig.belts_z(0, 2, 7)

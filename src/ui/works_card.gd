@@ -32,6 +32,8 @@ var rates_text: String = ""
 var why_text: String = ""
 ## Zeile „braucht → liefert“ (Paket B).
 var spec_text: String = ""
+## Zulauf-/Verkaufszeilen der Karte (Tests).
+var feed_text: String = ""
 
 var _card: PanelContainer
 var _body: VBoxContainer
@@ -208,6 +210,7 @@ func _build_head() -> void:
 		var sp: Label = ToonTheme.label(17, ToonTheme.COLOR_INK, true, 700)
 		sp.text = spec_text
 		_body.add_child(sp)
+	_build_feed()
 	var sr: HBoxContainer = HBoxContainer.new()
 	sr.add_theme_constant_override("separation", 8)
 	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -217,6 +220,33 @@ func _build_head() -> void:
 	sr.add_child(_status)
 	_body.add_child(sr)
 	sr.visible = model.machine
+
+
+## Annahme: woher die Stämme kommen (Abholer, von Hand, Hinweis); Verkaufsstelle: was sie verkauft.
+func _build_feed() -> void:
+	var fmt: NumberFormat = GameManager.number_format
+	feed_text = ""
+	var lines: PackedStringArray = []
+	for ln: Array in model.feed_lines:
+		var key: String = ln[0]
+		var args: Array = ln[1]
+		match key:
+			"CARD_FEED_HAUL":
+				var per: String = fmt.number(args[0] as float)
+				lines.append(tr(key) % [per, fmt.duration(args[1] as float)])
+			"CARD_FEED_HAND":
+				lines.append(tr(key) % fmt.integer(float(args[0] as int)))
+			_:
+				lines.append(tr(key))
+	if model.sell_point and model.sell_goods_min >= 0.0:
+		var goods_s: String = fmt.number(model.sell_goods_min)
+		lines.append(tr("CARD_SELL_RATE") % [goods_s, fmt.money(model.sell_money_min)])
+	for i: int in lines.size():
+		var tone: Color = ToonTheme.COLOR_INK if i == 0 else ToonTheme.COLOR_MUTED
+		var l: Label = ToonTheme.label(16, tone, true, 600)
+		l.text = lines[i]
+		_body.add_child(l)
+	feed_text = "\n".join(lines)
 
 
 ## „Braucht: … → Liefert: …“ aus dem Standardrezept (Maschine) bzw. der Kurzbeschreibung des Teils.

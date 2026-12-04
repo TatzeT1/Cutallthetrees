@@ -18,6 +18,8 @@ const NOT_FOUND: String = "not_found"
 const NOTHING: String = "nothing"
 const TOO_FAR: String = "too_far"
 const NO_ROUTE: String = "no_route"
+## Fenster der Zulauf-Rate je Annahme (Takte, 60 s bei 10 Hz).
+const FEED_WINDOW_TICKS: int = 600
 
 var fd: DefsFactory3.Factory3Def
 var map: FactoryMap
@@ -64,6 +66,13 @@ var undo_log: Dictionary[String, Array] = {}
 ## Laufzeit: beim Laden verworfene Teile samt Erstattung ([method from_block]).
 var dropped_refund: float = 0.0
 var dropped_count: int = 0
+## Laufzeit (nicht im Spielstand): Zulauf je Annahme für die Karte und die Meldung „+n Stämme“:
+## Lieferungen der Abholer in Tausendstel-Stämmen mit Takt (Fenster [constant FEED_WINDOW_TICKS]),
+## von Hand eingelegte Stämme, Takt der letzten Lieferung und noch nicht gemeldete Menge.
+var fed_log: Dictionary[int, PackedInt64Array] = {}
+var fed_hand: Dictionary[int, int] = {}
+var fed_last_tick: Dictionary[int, int] = {}
+var fed_unreported: Dictionary[int, int] = {}
 
 
 ## Lager-Schnittstelle der Lieferwagen ([FactoryLogistics.Dock]) auf der Item-Simulation.
@@ -206,7 +215,50 @@ func offer(stems: float, value: float) -> float:
 	for k: int in ids.size():
 		if shares[k] > 0:
 			sim.intake_offer(ids[k], shares[k], FactoryNodes.mul_div(value_h, shares[k], want))
+			note_fed(ids[k], shares[k])
 	return float(take) / float(want)
+
+
+## Merkt eine Lieferung der Abholer an die Annahme [param id] ([param milli] Tausendstel-Stämme).
+func note_fed(id: int, milli: int) -> void:
+	var now: int = sim.tick_no
+	var hist: PackedInt64Array = fed_log.get(id, PackedInt64Array())
+	hist.append(now)
+	hist.append(milli)
+	while hist.size() >= 2 and hist[0] < now - FEED_WINDOW_TICKS:
+		hist = hist.slice(2)
+	fed_log[id] = hist
+	fed_last_tick[id] = now
+	fed_unreported[id] = fed_unreported.get(id, 0) + milli
+
+
+## Stämme je Minute, die die Abholer in den letzten 60 s an die Annahme [param id] geliefert haben.
+func fed_per_min(id: int) -> float:
+	var hist: PackedInt64Array = fed_log.get(id, PackedInt64Array())
+	var now: int = sim.tick_no
+	var sum: int = 0
+	for i: int in range(0, hist.size() - 1, 2):
+		if hist[i] >= now - FEED_WINDOW_TICKS:
+			sum += hist[i + 1]
+	return float(sum) / 1000.0
+
+
+## Sekunden seit der letzten Lieferung der Abholer an die Annahme [param id] (−1 = noch keine).
+func fed_ago_s(id: int) -> float:
+	if not fed_last_tick.has(id):
+		return -1.0
+	return float(sim.tick_no - fed_last_tick[id]) / float(fd.tick_hz)
+
+
+## Noch nicht gemeldete Stämme je Annahme ab [param min_n] (leert den Zähler dort).
+func take_unreported(min_n: int) -> Dictionary[int, int]:
+	var out: Dictionary[int, int] = {}
+	for id: int in fed_unreported:
+		var n: int = int(fed_unreported[id] / 1000.0)
+		if n >= min_n:
+			out[id] = n
+			fed_unreported[id] = fed_unreported[id] - n * 1000
+	return out
 
 
 # --- Bauen -------------------------------------------------------------------------------------

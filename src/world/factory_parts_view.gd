@@ -10,6 +10,9 @@ extends Node3D
 ## MultiMesh mit Instanzfarben). Fehlende Modelle erscheinen als Ersatz-Quader (Blender-Liste 14).
 ## Reine Ansicht: liest nur Karte und Simulation; Kinder tragen Weltkoordinaten.
 
+## Umgefärbte Modelle je Bauteil-Typ (bis zum eigenen Modell): Verkaufsstelle = Verladestation in
+## Minzgrün.
+const TINTS: Dictionary[String, Color] = {"sell_point": Color(0.55, 0.95, 0.65)}
 ## Entfernung (m), ab der ein Teil das Fern-Modell zeigt.
 const FAR_M: float = 150.0
 ## Stützen unter Etagen (rein optisch) und die Schürzen-Platte am Hang.
@@ -345,6 +348,8 @@ func _ensure_set(def: DefsFactory3.PartDef, p: FactoryMap.Part) -> String:
 	if def.kind == DefsFactory3.KIND_FOUNDATION and p.lvl == 1 and _relief(p, def) > SKIRT_RELIEF_M:
 		model = SKIRT_MODEL
 	var key: String = "%s|%s|%d" % [model, mirror, p.mk if def.is_belt() else 0]
+	if TINTS.has(p.type):
+		key += "|" + p.type
 	if _sets.has(key):
 		return key
 	var s: ModelSet = ModelSet.new()
@@ -365,6 +370,14 @@ func _ensure_set(def: DefsFactory3.PartDef, p: FactoryMap.Part) -> String:
 		var size: Vector3 = Vector3(float(def.size.x) * 2.0 - 0.1, h, float(def.size.y) * 2.0 - 0.1)
 		var col: Color = KIND_COLORS.get(def.kind, Color(0.55, 0.55, 0.55))
 		s.near_mesh = FactoryMeshes.placeholder(p.type, size, col)
+	if TINTS.has(p.type):
+		# Eigener Typ auf fremdem Modell (Verkaufsstelle = Verladestation, umgefärbt).
+		s.near_mesh = FactoryMeshes.tinted(s.near_mesh as ArrayMesh, key, TINTS[p.type] as Color)
+		s.far_mesh = (
+			FactoryMeshes.tinted(s.far_mesh as ArrayMesh, key + "|far", TINTS[p.type] as Color)
+			if s.far_mesh != null
+			else null
+		)
 	if s.far_mesh == null:
 		s.far_mesh = s.near_mesh
 	s.shadows = not NO_SHADOW_KINDS.has(def.kind)

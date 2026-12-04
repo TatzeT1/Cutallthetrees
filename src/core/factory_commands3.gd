@@ -127,6 +127,8 @@ static func insert(
 		n += 1
 	if n == 0:
 		return FactoryWorks.NOTHING
+	if pd.kind == DefsFactory3.KIND_INTAKE:
+		w.fed_hand[part.id] = w.fed_hand.get(part.id, 0) + n
 	data["inserted"] = n
 	return ""
 

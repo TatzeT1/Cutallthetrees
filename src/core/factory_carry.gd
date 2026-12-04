@@ -111,17 +111,25 @@ static func near(part: FactoryMap.Part, pd: DefsFactory3.PartDef, p: PlayerState
 	return at.distance_to(Vector2(p.x, p.z)) <= edge + REACH_M
 
 
-## Verkauft alle Waren der Trage beim Händler (Spieler in der Händlerzone): gibt
-## `{"count", "earned"}` zurück, leer, wenn nichts verkauft wurde. Bucht das Geld.
-static func sell(s: GameSession, p: PlayerState) -> Dictionary:
-	if p.goods.is_empty() or not Factory.f3(s.defs):
-		return {}
-	var h: DefsFactory.HandLogsDef = s.defs.hand_logs
-	if Vector2(p.x, p.z).distance_to(h.trader) > h.trader_radius + HandLogs.SLACK_M:
-		return {}
-	var fd: DefsFactory3.Factory3Def = s.defs.factory3
-	var mk: Economy.Modifiers = s.eco.modifiers(s.state)
-	var per: float = FactoryWorks.money_per_unit(s.defs, mk.price_mult)
+## Zeile der Trage, z. B. „5 Bretter, 2 Leim“ (Anzeige; [param name_of] übersetzt den Namens-Key).
+static func line(p: PlayerState, name_of: Callable) -> String:
+	var parts: PackedStringArray = []
+	var keys: Array = p.goods.keys()
+	keys.sort()
+	for g: Variant in keys:
+		var n: int = (p.goods[g] as Array)[0] as int
+		parts.append("%d %s" % [n, name_of.call(BuildText.item_key(g as String)) as String])
+	return ", ".join(parts)
+
+
+## Was die Waren der Trage beim Händler brächten (ohne Reichweitenprüfung, ohne Buchung):
+## `{"count", "money"}`.
+static func worth(defs: Defs, eco: Economy, state: GameState, p: PlayerState) -> Dictionary:
+	var out: Dictionary = {"count": 0, "money": 0.0}
+	if p == null or p.goods.is_empty() or not Factory.f3(defs):
+		return out
+	var fd: DefsFactory3.Factory3Def = defs.factory3
+	var per: float = FactoryWorks.money_per_unit(defs, eco.modifiers(state).price_mult)
 	var money: float = 0.0
 	var n: int = 0
 	var keys: Array = p.goods.keys()
@@ -134,6 +142,30 @@ static func sell(s: GameSession, p: PlayerState) -> Dictionary:
 			factor = fd.market(FactoryLogistics.MARKET_TRADER).finance_factor
 		money += (e[1] as float) * factor * per
 		n += e[0] as int
+	out["count"] = n
+	out["money"] = money
+	return out
+
+
+## Wie [method worth], aber nur, wenn der Spieler in der Händlerzone steht (leer sonst): der
+## Verkaufs-Hinweis „E – Verkaufen“ am Holzankauf.
+static func preview(defs: Defs, eco: Economy, state: GameState, p: PlayerState) -> Dictionary:
+	if p == null or p.goods.is_empty() or not Factory.f3(defs):
+		return {}
+	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	if Vector2(p.x, p.z).distance_to(h.trader) > h.trader_radius + HandLogs.SLACK_M:
+		return {}
+	return worth(defs, eco, state, p)
+
+
+## Verkauft alle Waren der Trage beim Händler (Spieler in der Händlerzone): gibt
+## `{"count", "earned"}` zurück, leer, wenn nichts verkauft wurde. Bucht das Geld.
+static func sell(s: GameSession, p: PlayerState) -> Dictionary:
+	var pv: Dictionary = preview(s.defs, s.eco, s.state, p)
+	if pv.is_empty():
+		return {}
+	var money: float = pv["money"] as float
+	var n: int = pv["count"] as int
 	p.goods = {}
 	HandLogCommands.credit(s.state, money)
 	if s.state.works != null and n > 0:

@@ -1,5 +1,5 @@
 extends GutTest
-## Aufgabenliste der ersten Kette (Fabrik-Umbau Paket B, [FactoryTasks]): jede der acht Stufen aus
+## Aufgabenliste der ersten Kette (Fabrik-Umbau Paket B, [FactoryTasks]): jede der neun Stufen aus
 ## einem konstruierten Werk, Verbindung statt Bestand, Stau mit Teilname, Pfeilziel auf Bauland,
 ## Zähler „verkauft“ im Spielstand.
 
@@ -108,9 +108,53 @@ func test_chain_progress_to_sold() -> void:
 	_run(s, 20.0)
 	r = _eval(s)
 	assert_true(r.done[FactoryTasks.Step.PLANK], "erstes Brett im Lager")
+	assert_false(r.done[FactoryTasks.Step.SELL_POINT])
+	assert_eq(r.current, FactoryTasks.Step.SELL_POINT, "neun Schritte: erst die Verkaufsstelle")
+	assert_eq(r.target.kind, FactoryTasks.TARGET_CELL, "Pfeil auf einen Bauplatz am Lager")
+	assert_eq(r.target.type, FactoryTasks.SELL_TYPE)
+	var dock: int = FactoryChain.add_sell_point(s, line.store)
+	assert_gt(dock, 0, "Verkaufsstelle ans Lager gebaut")
+	r = _eval(s)
+	assert_true(r.done[FactoryTasks.Step.SELL_POINT])
 	assert_false(r.done[FactoryTasks.Step.SOLD])
 	assert_eq(r.current, FactoryTasks.Step.SOLD)
-	assert_eq(r.target.kind, FactoryTasks.TARGET_TRADER, "Pfeil zum Holzankauf")
+	assert_eq(r.target.kind, FactoryTasks.TARGET_PART, "Pfeil auf die Verkaufsstelle")
+	assert_eq(r.target.part_id, dock)
+	_run(s, 30.0)
+	r = _eval(s)
+	assert_true(r.done[FactoryTasks.Step.SOLD], "Brett über die Verkaufsstelle verkauft")
+	assert_true(r.is_done())
+	assert_true(r.upgrade_hint, "ohne Heizwerk: einmaliger Ausbau-Hinweis")
+	assert_eq(r.target.kind, FactoryTasks.TARGET_NONE)
+
+
+func test_sell_point_is_no_store_and_needs_an_edge_from_the_chain() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	var lone: int = -1
+	for off: Vector2i in [
+		Vector2i(14, 14), Vector2i(-14, 14), Vector2i(14, -14), Vector2i(-14, -14)
+	]:
+		lone = FactoryChain.place(s, "sell_point", CX + off.x, CZ + off.y)
+		if lone > 0:
+			break
+	assert_gt(lone, 0)
+	var r: FactoryTasks.Result = _eval(s)
+	assert_true(
+		r.done[FactoryTasks.Step.STORAGE], "Lager bleibt das Lager, nicht die Verkaufsstelle"
+	)
+	assert_false(r.done[FactoryTasks.Step.SELL_POINT], "frei stehend zählt nicht")
+	assert_eq(r.target.part_id if r.current == FactoryTasks.Step.STEMS else -1, line.intake)
+	s.apply(GameCommand.f3_remove(line.store))
+	r = _eval(s)
+	assert_false(r.done[FactoryTasks.Step.STORAGE], "Verkaufsstelle zählt nicht als Lager")
+
+
+func test_hand_sale_does_not_skip_the_sell_point_step() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	assert_eq(FactoryChain.feed(s, line.intake, 12), "")
+	_run(s, 26.0)
 	var store: FactoryMap.Part = s.state.works.map.part(line.store)
 	var c: Vector2i = FactoryMap.center_m(defs.factory3.part("storage_s"), store)
 	var at: Vector2 = FactoryWorks.to_world(Vector2(c))
@@ -120,11 +164,14 @@ func test_chain_progress_to_sold() -> void:
 	s.apply(GameCommand.teleport(shop.x, shop.y, 0.0))
 	assert_true(s.apply(GameCommand.shop_sell()).ok)
 	assert_gt(s.state.works.hand_sold, 0, "Zähler im Werk")
-	r = _eval(s)
+	var r: FactoryTasks.Result = _eval(s)
 	assert_true(r.done[FactoryTasks.Step.SOLD])
-	assert_true(r.is_done())
-	assert_true(r.upgrade_hint, "ohne Heizwerk: einmaliger Ausbau-Hinweis")
-	assert_eq(r.target.kind, FactoryTasks.TARGET_NONE)
+	assert_false(r.done[FactoryTasks.Step.SELL_POINT], "Verkaufsstelle fehlt weiterhin")
+	assert_eq(r.current, FactoryTasks.Step.SELL_POINT)
+	assert_eq(FactoryTasks.STEP_COUNT, 9)
+	for i: int in FactoryTasks.STEP_COUNT:
+		assert_ne(tr(FactoryTasks.step_key(i)), FactoryTasks.step_key(i), "Text Schritt %d" % i)
+		assert_ne(tr(FactoryTasks.how_key(i)), FactoryTasks.how_key(i), "Wie-Zeile %d" % i)
 
 
 func test_later_steps_pull_the_earlier_ones() -> void:
@@ -135,6 +182,10 @@ func test_later_steps_pull_the_earlier_ones() -> void:
 	var r: FactoryTasks.Result = _eval(s)
 	for i: int in [FactoryTasks.Step.STEMS, FactoryTasks.Step.RUNNING, FactoryTasks.Step.PLANK]:
 		assert_true(r.done[i], "Schritt %d folgt aus dem Verkauf" % i)
+	assert_eq(r.current, FactoryTasks.Step.SELL_POINT)
+	assert_false(r.is_done(), "ohne Verkaufsstelle nicht fertig")
+	FactoryChain.add_sell_point(s, line.store)
+	r = _eval(s)
 	assert_true(r.is_done())
 
 

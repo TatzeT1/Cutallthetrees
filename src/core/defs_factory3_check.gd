@@ -209,6 +209,8 @@ static func _kind_rules(
 		d._err(p + ".group", "keine Grenze '%s'" % m.group)
 	if m.unpowered_pct != 0 and m.kind != DefsFactory3.KIND_MACHINE:
 		d._err(p + ".unpowered_pct", "nur für Maschinen (kind = machine)")
+	if m.market != "" and m.kind != DefsFactory3.KIND_STORAGE:
+		d._err(p + ".market", "nur für Lager (kind = storage)")
 	match m.kind:
 		DefsFactory3.KIND_BELT:
 			_belt(d, m, p)
@@ -229,7 +231,12 @@ static func _kind_rules(
 		DefsFactory3.KIND_STORAGE:
 			d._positive(float(m.stacks), p + ".stacks")
 			d._positive(float(m.stack_size), p + ".stack_size")
-			_need_ports(d, m, p, ["in", "out_main"])
+			if m.market == "":
+				_need_ports(d, m, p, ["in", "out_main"])
+			else:
+				_need_ports(d, m, p, ["in"])
+				if f.market(m.market) == null:
+					d._err(p + ".market", "unbekannter Markt '%s'" % m.market)
 		DefsFactory3.KIND_STATION:
 			d._positive(float(m.buffer), p + ".buffer")
 			_need_ports(d, m, p, ["in", "out_main"])

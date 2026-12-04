@@ -23,6 +23,9 @@ const NOTICE_EVERY_TICKS: int = 300
 const WRITEOFF: String = "writeoff"
 ## Alarm-Arten der Item-Simulation, die als Ereignis weitergehen.
 const ALERTS: PackedStringArray = ["jam", "no_power", "spill", "flare"]
+## Meldung „+n Stämme“ an der Annahme (Ereignis `hand_logs`, `what`): ab so vielen Stämmen.
+const INTAKE_FED: String = "intake_fed"
+const FEED_REPORT_MIN: int = 5
 ## Schiffs-Ereignisse (M5.11 Teil 1): angelegt und abgelegt (Ticker, kein Erlös).
 const SHIP_EVENTS: PackedStringArray = ["ship_docked", "ship_left"]
 
@@ -98,6 +101,11 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 			out.append(
 				[GameEvent.FACTORY, {"what": ev, "part": 0, "good": "", "qty": w.ship.loaded}]
 			)
+	# Lieferungen der Abholer an die Annahmen: eine Meldung je Annahme, sobald mindestens 5 Stämme
+	# zusammengekommen sind (der Zulauf ist sonst unsichtbar).
+	var fed: Dictionary[int, int] = w.take_unreported(FEED_REPORT_MIN)
+	for id: int in fed:
+		out.append([GameEvent.HAND_LOGS, {"what": INTAKE_FED, "part": id, "count": fed[id]}])
 	earned += w.paid
 	w.paid = 0.0
 	if earned > 0.0:

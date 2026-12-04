@@ -9,6 +9,13 @@ extends RefCounted
 ## - `laeuft`       Kette ohne Heizwerk läuft (Handbetrieb), Schritt „erstes Brett“,
 ## - `einlegen`     Trage mit Stämmen vor der Annahme: „E – Stämme einlegen“,
 ## - `handbetrieb`  Säge ohne Kraftwerk mit Bändern und Teilen, Bretter laufen ins Lager.
+## Paket K1 (Zustände `verkauf_*`, `aufgaben_verkauf`, `annahme_*`):
+## - `verkauf_station`   Kette mit Verkaufsstelle (umgefärbte Verladestation), Bretter laufen,
+## - `verkauf_lager`     Lager mit Brettern, zwei auf der Trage: „E – Entnehmen“, „F – einlegen“,
+## - `verkauf_haendler`  Bretter auf der Trage vor dem Holzankauf: „E – Waren verkaufen“,
+## - `verkauf_liste`     Schritt 8 (Verkaufsstelle) mit Wie-Zeile und Pfeil,
+## - `annahme_info`      Werks-Karte der Annahme mit Zulauf (Abholer da, eine Lieferung),
+## - `annahme_lieferung` Meldung „+n Stämme von den Abholern“ über der Annahme.
 ## Der Spieler steht westlich der Teile und blickt nach Osten.
 
 ## Feld der Annahme (Betriebsgelände, immer Bauland) und Blick der Kamera.
@@ -22,9 +29,13 @@ const CARRY_LOGS: int = 5
 
 
 ## Spielstand vor dem Start: Geld und der Pfad „Bauholz“ (Stufe 1).
-static func prepare_state(_spec: String, st: GameState) -> void:
+static func prepare_state(spec: String, st: GameState) -> void:
 	st.capital = 5.0e4
 	st.refinement_level = 1
+	if spec == "verkauf_haendler":
+		st.host().goods = {"planks": [3, 4.2]}
+	if spec == "annahme_info" or spec == "annahme_lieferung":
+		st.progress.piles.crews = {"carrier": 6}
 
 
 ## Welt einrichten. false bei einem Fehler (Meldung per push_error).
@@ -71,6 +82,12 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			if not _hand_line(s):
 				return false
 			_view(world, Vector2i(CX, CZ), 16.0, 4.0, -0.3, 6.0)
+		"verkauf_station", "verkauf_lager", "verkauf_haendler", "verkauf_liste":
+			if not _sales(spec, s, world):
+				return false
+		"annahme_info", "annahme_lieferung":
+			if not _intake(spec, s, world, build):
+				return false
 		_:
 			push_error("SCREENSHOT: unbekannter Aufgaben-Zustand: %s" % spec)
 			return false
@@ -79,6 +96,81 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	list.build_seen = list.build_seen or build.active
 	list.refresh()
 	return true
+
+
+## Zustände rund um Lager, Verkaufsstelle und Holzankauf (Paket K1).
+static func _sales(spec: String, s: GameSession, world: GameWorld) -> bool:
+	if spec == "verkauf_haendler":
+		return ScreenshotHand._setup_look_trader(world, false)
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	if line.error != "":
+		push_error("SCREENSHOT: erste Kette: %s" % line.error)
+		return false
+	FactoryChain.feed(s, line.intake, 36)
+	if spec == "verkauf_station":
+		if FactoryChain.add_sell_point(s, line.store) < 0:
+			push_error("SCREENSHOT: Verkaufsstelle nicht anschließbar")
+			return false
+	_advance(s, 40.0 if spec == "verkauf_station" else 30.0)
+	if spec == "verkauf_station":
+		_view(world, Vector2i(CX, CZ + 4), 16.0, 4.0, -0.3, 8.0)
+	elif spec == "verkauf_liste":
+		_view(world, Vector2i(CX, CZ + 4), 14.0, 1.7, -0.15, 0.0)
+	else:
+		var part: FactoryMap.Part = s.state.works.map.part(line.store)
+		var c: Vector2i = FactoryMap.center_m(s.defs.factory3.part("storage_s"), part)
+		var wp: Vector2 = FactoryWorks.to_world(Vector2(c))
+		var got: CommandResult = GameManager.submit(GameCommand.teleport(wp.x - 3.2, wp.y, 0.0))
+		if not got.ok:
+			return false
+		var take: CommandResult = GameManager.submit(
+			GameCommand.factory_take(line.store, FactoryTasks.GOOD, 2)
+		)
+		if not take.ok:
+			push_error("SCREENSHOT: Entnehmen: %s" % take.reason)
+			return false
+		world.teleport(wp.x - 3.2, wp.y, -PI / 2.0)
+		world.sync(true)
+		ScreenshotHand._look_at(world, wp.x, 0.9, wp.y)
+		return ScreenshotHand._expect(world, Interaction.Action.WORKS_TAKE, "verkauf_lager")
+	return true
+
+
+## Annahme mit Zulauf: Karte (`annahme_info`) bzw. die Meldung über der Annahme.
+static func _intake(spec: String, s: GameSession, world: GameWorld, build: BuildMode) -> bool:
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	if line.error != "":
+		push_error("SCREENSHOT: erste Kette: %s" % line.error)
+		return false
+	var w: FactoryWorks = s.state.works
+	FactoryChain.feed(s, line.intake, 4)
+	w.offer(12.0, 24.0)
+	_advance(s, 6.0)
+	if spec == "annahme_lieferung":
+		w.offer(14.0, 28.0)
+		var part: FactoryMap.Part = w.map.part(line.intake)
+		var c: Vector2i = FactoryMap.center_m(s.defs.factory3.part("intake"), part)
+		var wp: Vector2 = FactoryWorks.to_world(Vector2(c))
+		world.teleport(wp.x - 9.0, wp.y - 3.0, -PI / 2.0)
+		world.rig.set_height(1.7)
+		world.rig.set_look(-PI / 2.0, -0.12)
+		_advance(s, 0.5)
+		return true
+	var ui: BuildUi = world.get_parent().find_child("BuildUi", true, false) as BuildUi
+	build.require_captured_mouse = false
+	if ui == null or not build.set_active(true):
+		push_error("SCREENSHOT: annahme_info: Bau-Modus nicht möglich")
+		return false
+	_view(world, Vector2i(CX, CZ), 12.0, 1.7, -0.12, 0.0)
+	build.forced_aim = Vector2i(CX, CZ)
+	return ui.card.open(line.intake)
+
+
+static func _advance(s: GameSession, seconds: float) -> void:
+	var t: float = 0.0
+	while t < seconds:
+		s.advance(0.5)
+		t += 0.5
 
 
 static func _list(world: GameWorld) -> FactoryTaskList:

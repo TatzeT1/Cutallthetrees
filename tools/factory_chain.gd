@@ -143,6 +143,24 @@ static func basic_line(s: GameSession, cx: int, cz: int) -> Line:
 	return out
 
 
+## Paket K1: setzt hinter das Lager [param store] eine Verkaufsstelle und verbindet beide mit einem
+## Band. Gibt die Teil-ID zurück (−1 ohne Platz oder Anschluss).
+static func add_sell_point(s: GameSession, store: int) -> int:
+	var w: FactoryWorks = s.state.works
+	var from: FactoryMap.Part = w.map.part(store)
+	if from == null:
+		return -1
+	for dz: int in [COLUMN_STEP + 2, COLUMN_STEP + 3, COLUMN_STEP + 4]:
+		for dx: int in [0, 1, -1]:
+			var id: int = place(s, "sell_point", from.cx + dx, from.cz + dz)
+			if id < 0:
+				continue
+			if link(s, store, "out_main", id, "in") == "":
+				return id
+			s.apply(GameCommand.f3_remove(id))
+	return -1
+
+
 ## Paket B: legt [param n] Stämme von der Trage des Gastgebers in Teil [param id] (Annahme,
 ## Maschine, Band, Kraftwerk) ein, wie E es im Spiel tut (`factory_insert`, einzeln wie beim
 ## Halten von E). "" oder der Grund der Ablehnung.

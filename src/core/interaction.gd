@@ -49,6 +49,7 @@ enum Action {
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
 const CAP_LMB: String = "LMB"
 const CAP_E: String = "E"
+const CAP_F: String = "F"
 ## Reichweite der Taste E auf dem Blickstrahl ab Auge (m): Polter, Händlerstand, Fahrzeug; dazu,
 ## wie weit Namen von Maschinen und Gebäuden noch angezeigt werden.
 const REACH_LOG: float = 3.6
@@ -131,6 +132,13 @@ class Prompt:
 	var money: float = 0.0
 	## Weitere Stämme, die Halten von E noch aufhebt (0 = keine Zeile).
 	var more: int = 0
+	## Verkauf: davon Waren der Trage (Bretter usw.; [member count] zählt Stämme und Waren).
+	var goods: int = 0
+	## Zweite Aktion auf der Taste F (Lager: Waren einlegen; NONE = keine), ihr Text-Key und
+	## die Zahl der Waren.
+	var alt_action: Action = Action.NONE
+	var alt_key: String = ""
+	var alt_count: int = 0
 
 	func is_empty() -> bool:
 		return action == Action.NONE
@@ -150,6 +158,10 @@ class Prompt:
 			and o.capacity == capacity
 			and is_equal_approx(o.money, money)
 			and o.more == more
+			and o.goods == goods
+			and o.alt_action == alt_action
+			and o.alt_key == alt_key
+			and o.alt_count == alt_count
 		)
 
 
@@ -274,11 +286,15 @@ static func resolve(
 		Kind.TRADER:
 			var pay: HandLogs.Payout = HandLogCommands.sale_preview(defs, eco, conc, state, p)
 			out.name_key = "TRADER_NAME"
-			if pay == null or pay.count == 0:
+			if pay == null or pay.count + pay.goods == 0:
 				return _with(out, Action.TRADER_EMPTY, "", "INTERACT_TRADER_EMPTY")
-			out.count = pay.count
-			out.money = pay.money
-			return _with(out, Action.SELL, CAP_E, "INTERACT_SELL")
+			out.count = pay.count + pay.goods
+			out.goods = pay.goods
+			out.money = pay.money + pay.goods_money
+			var sell_key: String = "INTERACT_SELL"
+			if pay.goods > 0:
+				sell_key = "INTERACT_SELL_ALL" if pay.count > 0 else "INTERACT_SELL_GOODS"
+			return _with(out, Action.SELL, CAP_E, sell_key)
 		Kind.VEHICLE:
 			return _vehicle(defs, state, p, t.id, out)
 		Kind.GYM_DEVICE:
@@ -291,7 +307,7 @@ static func resolve(
 				return _with(out, Action.SHOP_OPEN, CAP_E, "INTERACT_SHOP")
 			return _with(out, Action.INFO, "", "INTERACT_NAME")
 		Kind.WORKS_PART:
-			return _works_part(defs, state, p, t, out)
+			return _works_part(defs, eco, state, p, t, out)
 		Kind.INCIDENT:
 			return _incident(defs, state, p, t, out)
 		Kind.MACHINE, Kind.BUILDING:
@@ -316,6 +332,9 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 		Action.PICKUP:
 			return GameCommand.pile_take(int(t.id) if t.id.is_valid_int() else -1, 1)
 		Action.SELL:
+			# Mit Waren auf der Trage verkauft der Befehl alles (Stämme und Waren).
+			if pr.goods > 0:
+				return GameCommand.shop_sell()
 			return GameCommand.hand_drop(HandLogs.WHERE_TRADER)
 		Action.LOAD_TRUCK:
 			return GameCommand.hand_drop(HandLogs.WHERE_TRUCK)
@@ -345,10 +364,11 @@ static func hold_command(defs: Defs, eco: Economy, state: GameState, p: PlayerSt
 
 
 ## Bauteil des Werks (F3): Name; in Reichweite mit Stämmen auf der Trage „E – Stämme einlegen“
-## (Annahme, Maschine, Band, Kraftwerk), mit Waren auf der Trage am Lager/der Station „E – Waren
-## einlegen“, sonst bei Lager und Station mit Ware „E – Entnehmen“.
+## (Annahme, Maschine, Band, Kraftwerk). Lager und Station (User 2026-12-04): E nimmt Ware heraus
+## („E – Entnehmen“, Halten nimmt weiter), F legt die Waren der Trage ein; die Verkaufsstelle
+## kennt nur F („F – Waren verkaufen“).
 static func _works_part(
-	defs: Defs, state: GameState, p: PlayerState, t: Target, out: Prompt
+	defs: Defs, eco: Economy, state: GameState, p: PlayerState, t: Target, out: Prompt
 ) -> Prompt:
 	if t.name_key == "":
 		return out
@@ -356,19 +376,46 @@ static func _works_part(
 	var w: FactoryWorks = state.works
 	var part: FactoryMap.Part = w.map.part(int(t.id)) if w != null and t.id.is_valid_int() else null
 	var pd: DefsFactory3.PartDef = defs.factory3.part(part.type) if part != null else null
-	if pd != null and can_insert(pd, part, p):
-		var goods: bool = (
-			pd.kind == DefsFactory3.KIND_STORAGE or pd.kind == DefsFactory3.KIND_STATION
+	if pd == null:
+		return _with(out, Action.INFO, "", "INTERACT_NAME")
+	var is_store: bool = (
+		pd.kind == DefsFactory3.KIND_STORAGE or pd.kind == DefsFactory3.KIND_STATION
+	)
+	if not is_store:
+		if can_insert(pd, part, p):
+			out.count = p.logs.size()
+			out.more = clampi(out.count - 1, 0, 99)
+			return _with(out, Action.WORKS_INSERT, CAP_E, "INTERACT_INSERT")
+		if pd.kind == DefsFactory3.KIND_INTAKE:
+			# Ohne Stämme in der Hand: Füllstand und der Weg, Stämme hineinzubringen.
+			out.count = w.sim.part_contents(part.id).get("log", 0) as int
+			out.capacity = pd.buffer
+			return _with(out, Action.INFO, "", "INTERACT_INTAKE_STATUS")
+		return _with(out, Action.INFO, "", "INTERACT_NAME")
+	if can_insert(pd, part, p):
+		out.alt_action = Action.WORKS_INSERT
+		out.alt_key = "INTERACT_SELL_POINT_ALT" if pd.is_sell_point() else "INTERACT_INSERT_ALT"
+		out.alt_count = FactoryCarry.count(p)
+	if t.good != "" and FactoryCarry.near(part, pd, p) and p != null and p.vehicle == "":
+		var room: int = (
+			HandLogCommands.capacity(defs, eco.modifiers(state), state, p)
+			- p.logs.size()
+			- FactoryCarry.count(p)
 		)
-		out.count = FactoryCarry.count(p) if goods else p.logs.size()
-		out.more = clampi(out.count - 1, 0, 99)
-		return _with(
-			out, Action.WORKS_INSERT, CAP_E, "INTERACT_INSERT_GOODS" if goods else "INTERACT_INSERT"
-		)
-	if pd != null and t.good != "" and FactoryCarry.near(part, pd, p):
+		if room <= 0:
+			out.count = p.logs.size() + FactoryCarry.count(p)
+			out.capacity = out.count
+			return _with(out, Action.CARRY_FULL, "", "INTERACT_CARRY_FULL")
 		out.status_key = BuildText.item_key(t.good)
 		return _with(out, Action.WORKS_TAKE, CAP_E, "INTERACT_TAKE")
 	return _with(out, Action.INFO, "", "INTERACT_NAME")
+
+
+## Befehl der Taste F zum Hinweis [param pr] auf [param t] (leer ohne zweite Aktion).
+static func alt_command(pr: Prompt, t: Target) -> Dictionary:
+	if pr != null and pr.alt_action == Action.WORKS_INSERT and t.id.is_valid_int():
+		return GameCommand.factory_insert(int(t.id), 1)
+	return {}
 
 
 ## Kann der Spieler [param p] am Teil [param part] (Def [param pd]) etwas einlegen: Stämme an

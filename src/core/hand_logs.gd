@@ -68,6 +68,9 @@ class Payout:
 	extends RefCounted
 	var count: int = 0
 	var money: float = 0.0
+	## Waren der Trage (nur bei der Vorschau; [member count] und [member money] gelten für Stämme).
+	var goods: int = 0
+	var goods_money: float = 0.0
 
 
 ## Code eines Stamms der Klasse [param cls] ([param paid] = Schlag hat schon gezahlt).

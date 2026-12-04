@@ -109,6 +109,18 @@ func test_w6_saw_street() -> void:
 	_run_cell("saw_street", p[0], PackedInt32Array([p[1]]), ctx)
 
 
+## Paket K1: Annahme, Band, Säge, Band, Verkaufsstelle (Lager mit Markt, ohne Route und Lkw):
+## Plan und Simulation verkaufen dieselbe Menge (± 3 %).
+func test_w6_sell_point_street() -> void:
+	var ctx: FactoryPlanContext = _ctx(12.0)
+	var intake: int = rig.put("intake", 0, 0)
+	rig.put("belt", 0, 2)
+	rig.put("sawmill", 0, 3, 0, "saw")
+	rig.put("belt", 0, 5)
+	assert_ne(rig.put("sell_point", -1, 6), -1, "Verkaufsstelle platziert")
+	_run_cell("sell_point", intake, PackedInt32Array(), ctx)
+
+
 ## Paket B: Säge ohne Netz (Handbetrieb 50 %) – Plan und Simulation müssen übereinstimmen.
 func test_w6_saw_without_grid() -> void:
 	var ctx: FactoryPlanContext = _ctx(12.0)

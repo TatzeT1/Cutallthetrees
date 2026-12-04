@@ -227,13 +227,17 @@ static func sale_preview(
 	probe.truck_logs = p.truck_logs.duplicate()
 	var near: Array[bool] = [false]
 	var codes: PackedInt32Array = _sale_codes(defs, state, probe, v if in_truck else null, near)
-	if not near[0]:
+	var goods: Dictionary = FactoryCarry.preview(defs, eco, state, p)
+	if not near[0] and goods.is_empty():
 		return null
 	var pay: HandLogs.Payout = HandLogs.Payout.new()
 	pay.count = codes.size()
 	var m: Economy.Modifiers = eco.modifiers(state)
 	var u: float = unit(eco, conc, state, m)
 	pay.money = HandLogs.value_of(conc, codes, u, h.hand_delivery_mult * m.haul.trader_mult)
+	# Waren der Trage (Bretter usw.) zählen mit: beide Posten gehen mit E über den Tresen.
+	pay.goods = goods.get("count", 0) as int
+	pay.goods_money = goods.get("money", 0.0) as float
 	return pay
 
 
