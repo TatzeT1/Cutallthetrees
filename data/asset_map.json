@@ -43,7 +43,7 @@
     "cockpit_logs": {"model": "res://assets/vendor/kenney_nature/log_stackLarge.glb", "mode": "baked", "height_m": 0.5, "width_m": 1.05, "max_triangles": 320, "recolor": {"woodBark": "bark", "woodInner": "wood_cut", "woodDark": "stump_bark"}},
     "cockpit_cone": {"model": "res://assets/vendor/kenney_car/cone.glb", "mode": "baked", "height_m": 0.32, "width_m": 0.26, "max_triangles": 180},
     "extra_pickup": {"model": "res://assets/models/vehicles/pickup.glb", "yaw_deg": 0, "mode": "baked", "height_m": 2.12, "width_m": 5.37, "max_triangles": 3000},
-    "extra_flatbed": {"model": "res://assets/models/vehicles/forwarder.glb", "yaw_deg": 0, "mode": "baked", "height_m": 4.04, "width_m": 8.04, "max_triangles": 4600},
+    "extra_flatbed": {"model": "res://assets/models/vehicles/forwarder.glb", "yaw_deg": 0, "mode": "baked", "height_m": 4.11, "width_m": 8.07, "max_triangles": 4600},
     "extra_timber_truck": {"model": "res://assets/models/vehicles/logging_truck.glb", "yaw_deg": 0, "mode": "baked", "height_m": 3.53, "width_m": 14.3, "max_triangles": 4700},
     "extra_log_pile": {"model": "res://assets/vendor/kenney_nature/log_stackLarge.glb", "mode": "baked", "height_m": 1.95, "width_m": 4.0, "max_triangles": 320, "recolor": {"woodBark": "bark", "woodInner": "wood_cut", "woodDark": "stump_bark"}},
     "extra_bulldozer": {"model": "res://assets/models/vehicles/bulldozer.glb", "yaw_deg": 0, "mode": "baked", "height_m": 3.22, "width_m": 5.79, "max_triangles": 3500},

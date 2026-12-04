@@ -358,72 +358,7 @@ def bridge():
 
 # ------------------------------------------------------------------ Annahme, Rampe
 
-def intake():
-    mb = K.MB()
-    W.plinth(mb, -2, 2, -2, 2)
-    # Kippkante hinten: Betonsockel mit Radabweisern (Lkw setzt von hinten zurueck)
-    box(mb, (0, -1.8, 0.35), (3.8, 0.3, 0.5), 'concrete', 3, bevel=0)
-    W.hazard_bar(mb, (0, -1.8, 0.61), (3.8, 0.3, 0.02), 'X', n=16)
-    for x in (-1.2, 1.2):
-        box(mb, (x, -1.93, 0.2), (0.5, 0.1, 0.2), 'rubber', bevel=0)
-    # Trichter (umgekehrter Pyramidenstumpf) auf vier Stuetzen, Innen- und Aussenhaut
-    ztop, zbot = 1.6, 1.05
-    top = [(-1.7, -1.6), (1.7, -1.6), (1.7, 0.2), (-1.7, 0.2)]
-    bot = [(-0.45, -0.95), (0.45, -0.95), (0.45, -0.45), (-0.45, -0.45)]
-    for k in range(4):
-        k2 = (k + 1) % 4
-        T = [mb.vert((x, y, ztop)) for x, y in (top[k], top[k2])]
-        B = [mb.vert((x, y, zbot)) for x, y in (bot[k], bot[k2])]
-        mb.face([T[0], T[1], B[1], B[0]], C('blech', 2), False, inside=(0, -0.7, 0.0))
-        T = [mb.vert((x, y, ztop)) for x, y in (top[k], top[k2])]
-        B = [mb.vert((x, y, zbot)) for x, y in (bot[k], bot[k2])]
-        mb.face([T[0], T[1], B[1], B[0]], C('blech_dark'), False, inside=(0, -0.7, 2.6))
-    for y in (-1.6, 0.2):
-        W.hazard_bar(mb, (0, y, ztop + 0.04), (3.5, 0.1, 0.08), 'X', n=14)
-    for x in (-1.7, 1.7):
-        W.hazard_bar(mb, (x, -0.7, ztop + 0.04), (0.1, 1.9, 0.08), 'Y', n=8)
-    for x in (-1.55, 1.55):
-        for y in (-1.45, 0.05):
-            box(mb, (x, y, ztop / 2 + 0.05), (0.14, 0.14, ztop - 0.1), 'blech_dark', bevel=0)
-    W.beam(mb, (-1.55, 0.05, 0.6), (1.55, 0.05, 0.6), 0.08, 0.08, 'steel', 2)
-    box(mb, (0, -0.7, 0.98), (0.6, 0.6, 0.14), 'orange', bevel=0)
-    static_belt(mb, (0, -0.95), (0, 0.5))
-    static_belt(mb, (-1.9, 1.0), (1.9, 1.0))
-    static_belt(mb, (-1.0, 1.5), (-1.0, 1.9), legs=False)
-    W.port(mb, (-1.0, 2.0, Z), '+Y', 0.9, 0.7)
-    W.port(mb, (-2.0, 1.0, Z), '-X', 0.9, 0.7)
-    W.port(mb, (2.0, 1.0, Z), '+X', 0.9, 0.7)
-    em = [('out_main', (-1.0, 2.0, Z)), ('out_left', (-2.0, 1.0, Z)), ('out_side', (2.0, 1.0, Z))]
-    # Waage-Anzeige: Saeule mit Display (Ziffernsegmente, keine Schrift), zum Fahrer hin gedreht
-    box(mb, (1.5, -1.35, 1.0), (0.1, 0.1, 1.9), 'blech_dark', bevel=0)
-    Md = Matrix.Translation((1.5, -1.35, 2.15)) @ Matrix.Rotation(math.radians(160), 4, 'Z')
-    KK.box_m(mb, Md, (0.7, 0.14, 0.34), 'blech', bevel=0)
-    for side in (1, -1):
-        KK.box_m(mb, Md, (0.6, 0.02, 0.24), 'screen', bevel=0, offset=(0, side * 0.07, 0))
-        for k in range(4):
-            for ox, oz, sx, sz in ((0, 0.08, 0.07, 0.015), (0, 0.0, 0.07, 0.015), (0, -0.08, 0.07, 0.015),
-                                   (-0.035, 0.04, 0.015, 0.07), (0.035, -0.04, 0.015, 0.07)):
-                KK.box_m(mb, Md, (sx, 0.022, sz), 'lcd', bevel=0,
-                         offset=(-0.18 + k * 0.12 + ox, side * 0.072, oz), emit=True)
-    W.lamp(mb, (1.5, -1.35, 2.32))
-    control_panel(mb, -1.75, -1.2, '+X')
-    gr = K.MB()
-    for k in range(9):
-        box(gr, (-1.6 + k * 0.4, -0.7, ztop + 0.1), (0.05, 1.8, 0.08), 'steel', 3, bevel=0)
-    for y in (-1.3, -0.7, -0.1):
-        box(gr, (0, y, ztop + 0.12), (3.3, 0.05, 0.05), 'steel', 2, bevel=0)
-    for i, (x, y) in enumerate(((-0.6, -0.9), (0.3, -0.5), (0.8, -1.1))):
-        log_mb(gr, (x - 0.5, y, ztop + 0.25 + 0.02 * i), (x + 0.5, y + 0.2, ztop + 0.27), 0.11)
-    piv = (0, -0.7, ztop + 0.1)
-
-    def work(t):
-        a = 0.012 * math.sin(TAU * 12 * t)
-        return {'grate': {'loc': (0, a, 0), 'rot': (0.004 * math.sin(TAU * 12 * t + 1), 0, 0)}}
-    return {'name': 'intake', 'dir': DIR, 'budget': (1500, 3000),
-            'bones': [('grate', piv, (piv[0], piv[1], piv[2] + 0.3), 'root')],
-            'parts': [('intake_body', mb, None, 'root'), ('grate', gr, piv, 'grate')],
-            'empties': em, 'actions': {'work': (work, W.LOOP, True), 'idle': IDLE},
-            'footprint': (-2, 2, -2, 2), 'view': {'human': (2.6, 0)}}
+# intake: siehe werk_chain_l.py (Neubau nach Referenzblatt 2026-12-04)
 
 
 def dock():
@@ -577,69 +512,7 @@ def blade_mb(c, r, teeth=32, th=0.03):
     return mb
 
 
-def sawmill():
-    mb = K.MB()
-    W.plinth(mb, -2, 2, -2, 2)
-    em = ports(mb, 2, 2)
-    posts_roof(mb, -1.95, 1.95, -1.95, 1.95, 3.6, 3.2)
-    # Schild "SÄGEWERK" an der Traufe vorn
-    W.sign(mb, 'SÄGEWERK', (0.4, 1.96, 3.42), 0.26, '+Y', bg='white', fg=('navy', 3), border='orange')
-    # Rueckwand halbhoch mit Eingang
-    W.panel_box(mb, (0.45, -1.9, 1.0), (2.9, 0.1, 1.8), axis_faces=('+Y', '-Y'))
-    box(mb, (-1.0, -1.9, 1.5), (1.1, 0.1, 0.8), 'blech', bevel=0)
-    # Saegetisch entlang der Linie x = -1
-    box(mb, (-1.0, 0.0, Z - 0.05), (1.0, 3.7, 0.1), 'steel', 3, bevel=0)
-    box(mb, (-1.0, 0.0, Z - 0.002), (0.06, 1.5, 0.01), 'black', bevel=0)   # Schlitz
-    for x in (-1.45, -0.55):
-        for y in (-1.6, -0.6, 0.6, 1.6):
-            box(mb, (x, y, (Z - 0.1) / 2 + 0.05), (0.08, 0.08, Z - 0.2), 'blech_dark', bevel=0)
-    for y in (-1.55, -1.25, -0.95, 0.95, 1.25, 1.55):
-        W.cylinder(mb, (-1.45, y, Z + 0.01), (-0.55, y, Z + 0.01), 0.04, 6, 'roller', cap=False)
-    floor_hazard(mb, -1.6, -0.4, -0.9, 0.9)
-    # Saegeschutz: Spaltkeil + Haube (orange) an Schwenkarm
-    for dy, dz in ((0, 1.55),):
-        box(mb, (-1.0, 0.0, dz), (0.24, 1.5, 0.16), 'orange', bevel=0)
-        W.hazard_bar(mb, (-1.0, 0.0, dz - 0.09), (0.25, 1.5, 0.02), 'Y', n=10)
-    for y in (-0.7, 0.7):
-        box(mb, (-1.0, y, 1.2), (0.2, 0.06, 0.6), 'orange', 2, bevel=0)
-    W.beam(mb, (-1.0, 0, 1.63), (0.3, 0, 2.2), 0.12, 0.12, 'blech_dark')
-    box(mb, (0.35, 0, 1.35), (0.18, 0.18, 2.5), 'blech_dark', bevel=0)
-    # Antrieb unter dem Tisch: Motor + Keilriemen
-    motor(mb, (-0.2, 0.0, 0.42), (0.5, 0.0, 0.42), 0.2)
-    W.beam(mb, (-0.25, 0, 0.42), (-0.95, 0, Z), 0.06, 0.08, 'black', x_hint=(1, 0, 0))
-    # Stamm im Einlauf (berindet) und Bretter im Auslauf
-    log_mb(mb, (-1.0, -1.75, Z + 0.24), (-1.0, -0.45, Z + 0.24), 0.23)
-    for k in range(3):
-        box(mb, (-1.15 + k * 0.15, 1.1, Z + 0.07), (0.12, 1.2, 0.12), 'wood_light', 3 + k % 2, bevel=0)
-    # Spaene: Absaugrohr -> Zyklon -> Rutsche rechts zum Nebenausgang
-    W.pipe(mb, [(-0.6, 0.2, 1.3), (-0.2, 0.2, 2.6), (1.25, 0.6, 2.6), (1.25, 0.6, 2.25)], 0.12, 'blech', 3, sides=8)
-    W.lathe(mb, (1.25, 0.6, 0), [(0, 1.55), (0.12, 1.55), (0.3, 1.9), (0.3, 2.3), (0.36, 2.32), (0.36, 2.4),
-                                  (0, 2.4)], 8, [C('blech', 2), C('blech'), C('blech', 4), C('orange'), C('orange'),
-                                                 C('blech', 4)])
-    for x, y in ((1.0, 0.35), (1.5, 0.35), (1.0, 0.85), (1.5, 0.85)):
-        box(mb, (x, y, 1.0), (0.06, 0.06, 1.8), 'steel', 2, bevel=0)
-    # Rutsche (schraeg, offen nach oben) vom Zyklon zum Ausgang x = 2, y = +1
-    a, b = Vector((1.25, 0.75, 1.45)), Vector((1.8, 1.0, Z + 0.15))
-    d = b - a
-    Mx = K.frame_matrix((a + b) / 2, d, (0, 1, 0))
-    KK.box_m(mb, Mx, (0.6, d.length, 0.04), 'steel', 4, bevel=0, offset=(0, 0, -0.1))
-    for s in (-1, 1):
-        KK.box_m(mb, Mx, (0.04, d.length, 0.22), 'orange', bevel=0, offset=(s * 0.3, 0, 0))
-    for k in range(5):
-        p = a.lerp(b, 0.15 + k * 0.17)
-        K.add_shape(mb, K.OCTA, (p.x, p.y + 0.0, p.z - 0.02), (0.09, 0.07, 0.04), None,
-                    lambda n: C('chips'), smooth=False)
-    K.add_shape(mb, K.ico(1), (1.55, 1.55, 0.18), (0.4, 0.3, 0.14), None, lambda n: C('chips'), smooth=False)
-    control_panel(mb, 0.0, 1.55, '+Y')
-    W.lamp(mb, (-1.87, 1.87, 3.25))
-    # Saegeblatt
-    piv = (-1.0, 0.0, Z - 0.05)
-    blade = blade_mb(piv, 0.62)
-    return {'name': 'sawmill', 'dir': DIR, 'budget': (1500, 3000),
-            'bones': [('saw', piv, (piv[0] + 0.3, piv[1], piv[2]), 'root')],
-            'parts': [('sawmill_body', mb, None, 'root'), ('saw_blade', blade, piv, 'saw')],
-            'empties': em, 'actions': {'work': (spin('saw', -6), W.LOOP, True), 'idle': IDLE},
-            'footprint': (-2, 2, -2, 2), 'view': {'human': (2.6, 0)}}
+# sawmill: siehe werk_chain_l.py (Neubau nach Referenzblatt 2026-12-04)
 
 
 def chair_mb(mb, x, y, z, s=1.0, rot=0.0, col='wood_light'):
@@ -1163,20 +1036,10 @@ FAR = [
                                     ('box', (0, 0, 1.75), (2.0, 1.2, 0.12), 'belt_rubber'),
                                     ('box', (-0.86, 0, 0.8), (0.1, 1.8, 1.6), 'blech_dark'),
                                     ('box', (0.86, 0, 0.8), (0.1, 1.8, 1.6), 'blech_dark')]),
-    _far('intake', F2, [P2, ('cone', (0, -0.7, 1.0), (0, -0.7, 1.65), 0.5, 1.75, 4, 'blech_dark'),
-                        ('box', (0, -1.8, 0.35), (3.8, 0.3, 0.5), 'signal'),
-                        ('box', (0, 1.0, 0.7), (3.9, 1.1, 0.2), 'belt_rubber'),
-                        ('box', (1.75, -1.35, 1.1), (0.15, 0.15, 2.2), 'blech')]),
     _far('dock', (-2, 2, -1, 1), [('box', (0, -0.8, 1.75), (3.9, 0.3, 3.3), 'blech'),
                                   ('box', (0, -0.6, 1.35), (2.4, 0.1, 2.4), 'blech_light'),
                                   ('box', (0, 0.15, 0.6), (3.6, 1.6, 1.0), 'concrete'),
                                   ('box', (0, 0.15, 3.45), (3.9, 1.7, 0.12), 'orange')]),
-    _far('sawmill', F2, [P2, ('box', (0, 0, 3.4), (3.9, 3.9, 0.2), 'blech_light'),
-                         ('box', (0, -1.9, 1.0), (3.9, 0.1, 1.8), 'blech'),
-                         ('box', (-1.0, 0, 0.75), (1.0, 3.7, 0.1), 'steel'),
-                         ('box', (-1.0, 0, 1.0), (0.05, 1.2, 0.9), 'steel', 5),
-                         ('box', (1.25, 0.6, 1.8), (0.6, 0.6, 1.6), 'blech'),
-                         ('box', (0, 1.9, 3.2), (3.9, 0.12, 0.3), 'orange')]),
     _far('carpentry', F2, [P2, ('box', (0, 0, 3.2), (3.9, 3.9, 0.2), 'blech'),
                            ('box', (0, -1.9, 1.7), (3.9, 0.1, 3.2), 'blech'),
                            ('box', (-1.0, -1.2, 0.6), (0.9, 0.9, 1.0), 'blech'),
@@ -1253,6 +1116,6 @@ FAR_BUILDERS = FAR + [factory_hall_far]
 
 if __name__ == '__main__':
     _args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    W.run_all([belt_straight, belt_curve, splitter, bridge, intake, dock, sawmill, carpentry, paint, pulp,
+    W.run_all([belt_straight, belt_curve, splitter, bridge, dock, carpentry, paint, pulp,
                print_shop, debarker, pellet] + FAR_BUILDERS, DIR, 'factory', cols=5, argv=_args)
     print('DONE')

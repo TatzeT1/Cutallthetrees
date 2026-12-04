@@ -79,35 +79,7 @@ def pallet(mb, x, y, z=0.0, rot=False, load=None):
 
 # ------------------------------------------------------------------ F1 storage_box (2x2)
 
-def storage_box():
-    mb = K.MB()
-    W.plinth(mb, -2, 2, -2, 2)
-    em = F.ports(mb, 2, 2, side=False, chute=0.28)
-    # Holzverschlag im Stahlrahmen, oben offen
-    box(mb, (0, 0, 1.2), (3.6, 3.44, 2.2), 'wood_light', 3, bevel=0)
-    slats(mb, 0, 0, 3.6, 3.44, 0.1, 2.3, 6)
-    for x in (-1.8, 1.8):
-        for y in (-1.72, 1.72):
-            box(mb, (x, y, 1.25), (0.14, 0.14, 2.3), 'blech_dark', bevel=0)
-    for z in (0.16, 2.32):
-        for s in (-1, 1):
-            box(mb, (0, s * 1.72, z), (3.74, 0.12, 0.12), 'blech_dark', bevel=0)
-            box(mb, (s * 1.8, 0, z), (0.12, 3.56, 0.12), 'blech_dark', bevel=0)
-    for s in (-1, 1):  # Diagonalstreben an den Seiten
-        W.beam(mb, (s * 1.84, -1.6, 0.3), (s * 1.84, 1.6, 2.2), 0.08, 0.04, 'blech', 3, x_hint=(1, 0, 0))
-    # Inhalt: Brettstapel oben sichtbar
-    for x, y in ((-0.95, -0.9), (-0.95, 0.85), (0.9, -0.9), (0.9, 0.85)):
-        F.plank_stack(mb, x, y, 2.3, nx=3, nz=2, L=1.5)
-    # Fuellstandsanzeige (Pegelleiste ohne Schrift) und Gabelstapler-Taschen
-    box(mb, (1.82, 1.2, 1.25), (0.05, 0.18, 1.9), 'white', 4, bevel=0)
-    box(mb, (1.85, 1.2, 0.85), (0.03, 0.12, 1.1), 'green', bevel=0, emit=True)
-    for x in (-0.9, 0.9):
-        box(mb, (x, 1.725, 0.32), (0.6, 0.02, 0.16), 'black', bevel=0)
-        box(mb, (x, -1.725, 0.32), (0.6, 0.02, 0.16), 'black', bevel=0)
-    W.lamp(mb, (1.8, 1.72, 2.38))
-    return {'name': 'storage_box', 'dir': DIR, 'budget': (300, 2000),
-            'parts': [('storage_box_body', mb, None, None)], 'empties': em,
-            'footprint': (-2, 2, -2, 2), 'view': {'human': (2.6, 0)}}
+# storage_box: siehe werk_chain_l.py (Neubau nach Referenzblatt 2026-12-04)
 
 
 # ------------------------------------------------------------------ F2 storage_hall (4x4)
@@ -414,10 +386,6 @@ def delivery_van_far():
 F2 = (-2, 2, -2, 2)
 P2 = ('box', (0, 0, 0.05), (3.9, 3.9, 0.1), 'concrete')
 FAR = [
-    F._far('storage_box', F2, [P2, ('box', (0, 0, 1.2), (3.6, 3.44, 2.2), 'wood_light'),
-                               ('box', (0, 0, 2.32), (3.74, 3.56, 0.12), 'blech_dark'),
-                               ('box', (-0.9, -1.85, 0.8), (1.0, 0.3, 0.8), 'orange'),
-                               ('box', (-0.9, 1.85, 0.8), (1.0, 0.3, 0.8), 'orange')]),
     F._far('storage_hall', (-4, 4, -4, 4), [('box', (0, 0, 0.05), (7.9, 7.9, 0.1), 'concrete'),
                                             ('box', (0, 0, 2.25), (7.6, 7.6, 4.3), 'blech'),
                                             ('cone', (0, 0, 4.4), (0, 0, 5.75), 5.6, 0.3, 4, 'roof'),
@@ -448,6 +416,6 @@ FAR = [
 
 if __name__ == '__main__':
     _args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    W.run_all([storage_box, storage_hall, truck_station, foundation, chipper, board_press, delivery_van] + FAR,
+    W.run_all([storage_hall, truck_station, foundation, chipper, board_press, delivery_van] + FAR,
               DIR, 'factory_f3', cols=4, argv=_args)
     print('DONE')
