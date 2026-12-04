@@ -5,11 +5,10 @@ extends RefCounted
 ## läuft mit einem echten [FactoryWorks] (Lkw-Route, Lieferwagen, Schiff) so lange, bis der
 ## gewünschte Zustand erreicht ist; danach steht die Zeit still.
 ## - `f3logi_station`  Lieferwagen wird an der Verladestation beladen,
-## - `f3logi_route`    Lieferwagen auf der Piste zur Händler-Bucht,
-## - `f3logi_bucht`    Händler-Bucht mit entladendem Wagen,
+## - `f3logi_route`    Lieferwagen auf der Piste zum Händler,
 ## - `f3logi_hafen`    Überseekai: Schiff liegt, Kran lädt, Kisten warten.
 
-const SPECS: PackedStringArray = ["f3logi_station", "f3logi_route", "f3logi_bucht", "f3logi_hafen"]
+const SPECS: PackedStringArray = ["f3logi_station", "f3logi_route", "f3logi_hafen"]
 const WARM_TICKS: int = 600
 const MAX_TICKS: int = 9000
 
@@ -88,10 +87,6 @@ static func _reached(spec: String, w: FactoryWorks) -> bool:
 				var all: int = v.route.one_way_ticks(w.fd.tick_hz)
 				if v.phase == FactoryLogistics.Vehicle.DRIVE_OUT and v.rest * 100 < all * 55:
 					return true
-		"f3logi_bucht":
-			for v: FactoryLogistics.Vehicle in w.vans:
-				if v.phase == FactoryLogistics.Vehicle.DRIVE_OUT and v.rest <= 3:
-					return true
 		"f3logi_hafen":
 			return w.ship.phase == FactoryHarbor.LOADING and w.ship.loaded > 0
 	return false
@@ -120,13 +115,6 @@ static func _camera(
 			var dir: Vector2 = pose[1]
 			var p2: Vector2 = Vector2(pos.x, pos.z)
 			return [p2 - dir * 10.0 + dir.orthogonal() * 3.5, p2 + dir * 4.0, 2.6, 0.9]
-		"f3logi_bucht":
-			var lg: DefsLogistics.LogisticsDef = fd.logistics
-			var d: Vector2 = Vector2.from_angle(deg_to_rad(lg.bay_yaw_deg))
-			var bay_mid: Vector2 = lg.bay - Vector2(-d.y, d.x) * 3.4
-			return [
-				bay_mid + Vector2(-d.y, d.x) * 14.0 + d * 8.0, bay_mid + Vector2(0.0, 0.0), 3.4, 1.4
-			]
 	var q: FactoryHarbor.Quay = FactoryHarbor.quay(seed_value, fd.logistics)
 	return [
 		q.shore + q.dir * 22.0 - q.along() * 22.0,

@@ -368,10 +368,9 @@ SUITE_STAGES=(
   # Köhlerei mit Brikettpresse und Kohlekraftwerk, Pyrolyse mit Fackel und Gasometer, überlastetes
   # Netz (Drosselung), Großblock mit 400-m-Kreis.
   # M5.11 Teil 1 (Logistik und Verkauf in der Welt): Verladestation mit beladenem Lieferwagen, Lkw auf
-  # der Piste zur Händler-Bucht, Händler-Bucht, Überseekai mit Schiff, Kran und Kisten.
+  # der Piste zum Händler, Überseekai mit Schiff, Kran und Kisten.
   "logistik_verladestation|--felled=1.2e10 --bought=p1:3 --werk=f3logi_station"
   "logistik_lkw_route|--felled=1.2e10 --bought=p1:3 --werk=f3logi_route"
-  "logistik_haendler_bucht|--felled=1.2e10 --bought=p1:3 --werk=f3logi_bucht"
   "logistik_hafen|--felled=1.2e10 --bought=p1:3 --werk=f3logi_hafen"
   "werk_kraftwerke|--felled=1.2e10 --bought=p1:3 --werk=f3plants"
   "werk_koehlerei|--felled=1.2e10 --bought=p1:3 --werk=f3kiln"
@@ -418,6 +417,8 @@ SUITE_STAGES=(
   "logistik_traeger_haendler|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:carrier"
   "logistik_traeger_karre|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:cart"
   "logistik_rueckezug|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:forwarder"
+  "fahrzeug_rueckezug_voll|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:load"
+  "fahrzeug_rueckezug_buchten|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:bays"
   "logistik_stamm_ruecken|--felled=3e5 --hand=logs:slide"
   "logistik_lkw_kolonne|--felled=6e5 --bought=p1:20,p2:6,p3:8,p4:12,p8:12 --hand=logs:trucks"
   "verrottung_stumpf|--felled=6e5 --hand=logs:rot"

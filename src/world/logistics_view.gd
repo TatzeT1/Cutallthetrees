@@ -1,8 +1,8 @@
 class_name LogisticsView
 extends Node3D
 ## Logistik des Werks in der Welt (M5.11 Teil 1; `docs/HOLZWIRTSCHAFT.md` 4.3, 4.4, 5.1): Pisten
-## der Lkw-Routen (Band aus Dreiecken über dem Gelände), die Händler-Bucht am Basislager und der
-## Überseekai mit Kran und Frachtschiff am Fluss (erst mit dem Knoten `harbor`). Das Schiff folgt
+## der Lkw-Routen (Band aus Dreiecken über dem Gelände) und der Überseekai mit Kran und
+## Frachtschiff am Fluss (erst mit dem Knoten `harbor`). Das Schiff folgt
 ## dem Zustand [FactoryHarbor.Ship] aus dem Kern (Anlegen, Beladen, Ablegen); zwischen den
 ## Takten wird mit der Zeit seit dem letzten Takt verfeinert. Reine Ansicht ohne Wirkung auf den
 ## Spielstand; Kinder tragen Weltkoordinaten (Wurzel folgt dem Render-Ursprung, siehe
@@ -44,7 +44,6 @@ var running: bool = true
 
 var _roads: MeshInstance3D = null
 var _road_key: String = ""
-var _bay: MeshInstance3D = null
 var _quay: Node3D = null
 var _ship_node: Node3D = null
 var _ship_boxes: Array[MeshInstance3D] = []
@@ -61,7 +60,7 @@ var _since: float = 0.0
 var _last_ship: Array = []
 
 
-## Terrain und Daten setzen; baut die Händler-Bucht.
+## Terrain und Daten setzen (die Händler-Bucht am Spawn ist entfernt; der Anfahrtspunkt bleibt).
 func setup(
 	p_terrain: Terrain, p_lg: DefsLogistics.LogisticsDef, p_seed: int, p_tick_hz: int
 ) -> void:
@@ -71,14 +70,12 @@ func setup(
 	lg = p_lg
 	seed_value = p_seed
 	tick_hz = p_tick_hz
-	_build_bay()
 
 
 func _clear() -> void:
-	for n: Node in [_bay, _quay, _ship_node, _roads]:
+	for n: Node in [_quay, _ship_node, _roads]:
 		if n != null:
 			n.queue_free()
-	_bay = null
 	_quay = null
 	_ship_node = null
 	_roads = null
@@ -153,28 +150,9 @@ func quay_node() -> Node3D:
 	return _quay
 
 
-func bay_node() -> MeshInstance3D:
-	return _bay
-
-
 ## Mitte des Liegeplatzes am Kai (Weltmeter, y = Wasserlinie); [constant Vector3.INF] ohne Kai.
 func berth() -> Vector3:
 	return _berth if _quay != null else Vector3.INF
-
-
-# --- Bucht ---------------------------------------------------------------------------------------
-
-
-func _build_bay() -> void:
-	var d: Vector2 = Vector2.from_angle(deg_to_rad(lg.bay_yaw_deg))
-	var z_local: Vector2 = Vector2(-d.y, d.x)
-	var center: Vector2 = lg.bay - z_local * 3.4
-	_bay = MeshInstance3D.new()
-	_bay.name = "TraderBay"
-	_bay.mesh = LogisticsModels.bay()
-	_bay.position = Vector3(center.x, terrain.height(center.x, center.y), center.y)
-	_bay.rotation.y = atan2(-d.y, d.x)
-	add_child(_bay)
 
 
 # --- Kai und Schiff ------------------------------------------------------------------------------

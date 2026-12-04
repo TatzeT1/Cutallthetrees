@@ -1,0 +1,109 @@
+class_name HaulTraffic
+extends RefCounted
+## Verkehrsregeln der sichtbaren Rückezüge (Kette 4, F2): reine Geometrie ohne Nodes und ohne
+## Spielstand. Rückezüge fahren in einer Fahrspur rechts der Fahrtrichtung (Gegenverkehr und
+## Träger auf der Wegmitte kommen sich so nicht in die Quere), halten vor Fahrzeugen und
+## Menschen, die in ihrer Fahrtrichtung stehen, und laden an festen Buchten rund um den
+## Holzankauf ab (eine Bucht, ein Fahrzeug).
+
+## Versatz der Fahrspur zur Wegmitte (m).
+const LANE_M: float = 2.4
+## Auf den ersten Metern am Polter läuft die Fahrspur zur Wegmitte aus (m).
+const LANE_FADE_M: float = 10.0
+## Haltedistanz zu einem Fahrzeug voraus (m, Mitte zu Mitte) und halbe Korridorbreite.
+const VEHICLE_REACH_M: float = 9.0
+const VEHICLE_HALF_W: float = 2.8
+## Haltedistanz zu einem Menschen voraus (m) und halbe Korridorbreite.
+const PERSON_REACH_M: float = 5.0
+const PERSON_HALF_W: float = 1.7
+## Nahbereich (m): Menschen so dicht am Fahrzeug und Fahrzeuge mit niedrigerem Index so dicht
+## davor halten es an, auch seitlich (Querverkehr).
+const PERSON_NEAR_M: float = 2.6
+const VEHICLE_NEAR_M: float = 4.4
+## Nach so vielen Sekunden Warten fährt ein Fahrzeug trotzdem los (Notausgang gegen Verklemmen).
+const PATIENCE_S: float = 20.0
+## Abladebuchten: Zahl und Abstand zur Mitte des Holzankaufs (m).
+const BAY_COUNT: int = 3
+const BAY_RADIUS_M: float = 9.0
+
+
+## Rechts der Fahrtrichtung [param dir] (Draufsicht x/z, z nach unten).
+static func right_of(dir: Vector2) -> Vector2:
+	return Vector2(-dir.y, dir.x)
+
+
+## Anteil des Fahrspur-Versatzes auf der Wegstrecke [param s] ab dem Polter (0..1).
+static func lane_factor(s: float) -> float:
+	return clampf(s / LANE_FADE_M, 0.0, 1.0)
+
+
+## Liegt [param other] im Korridor vor [param pos] in Richtung [param dir]?
+static func ahead(pos: Vector2, dir: Vector2, other: Vector2, reach: float, half_w: float) -> bool:
+	if dir.length_squared() < 1e-6:
+		return false
+	var d: Vector2 = dir.normalized()
+	var rel: Vector2 = other - pos
+	var along: float = rel.dot(d)
+	return along > 0.0 and along < reach and absf(rel.dot(right_of(d))) < half_w
+
+
+## Muss ein Fahrzeug (Index [param me], Richtung [param my_dir]) vor dem Fahrzeug
+## ([param other], Richtung [param o_dir]) halten, das in seinem Korridor steht? Ja bei gleicher
+## Richtung (der Hintermann wartet) und wenn der andere mich nicht sieht ([param seen]: ich stehe
+## in seinem Korridor); sonst nur der höhere Index (kein gegenseitiges Warten).
+static func yields(me: int, my_dir: Vector2, other: int, o_dir: Vector2, seen: bool) -> bool:
+	if my_dir.dot(o_dir) > 0.3 or not seen:
+		return true
+	return other < me
+
+
+## Muss das Fahrzeug [param me] an [param pos] wegen der Fahrzeuge in [param others]
+## (Dictionary mit "pos", "dir", "index") oder der Menschen in [param persons] halten?
+static func blocked(
+	me: int, pos: Vector2, dir: Vector2, others: Array[Dictionary], persons: PackedVector2Array
+) -> bool:
+	for p: Vector2 in persons:
+		if pos.distance_to(p) < PERSON_NEAR_M or ahead(pos, dir, p, PERSON_REACH_M, PERSON_HALF_W):
+			return true
+	for o: Dictionary in others:
+		var idx: int = o["index"] as int
+		if idx == me:
+			continue
+		var o_pos: Vector2 = o["pos"] as Vector2
+		var o_dir: Vector2 = o["dir"] as Vector2
+		if idx < me and pos.distance_to(o_pos) < VEHICLE_NEAR_M:
+			return true
+		if not ahead(pos, dir, o_pos, VEHICLE_REACH_M, VEHICLE_HALF_W):
+			continue
+		var seen: bool = ahead(o_pos, o_dir, pos, VEHICLE_REACH_M, VEHICLE_HALF_W)
+		if yields(me, dir, idx, o_dir, seen):
+			return true
+	return false
+
+
+## Mittelpunkte der [constant BAY_COUNT] Abladebuchten rund um [param center]; die erste liegt in
+## Richtung [param out_dir] (zur Spielfeldmitte), die anderen gleichmäßig im Kreis.
+static func bay_points(center: Vector2, out_dir: Vector2) -> PackedVector2Array:
+	var base: float = out_dir.angle() if out_dir.length() > 0.01 else -PI * 0.5
+	var out: PackedVector2Array = PackedVector2Array()
+	for k: int in BAY_COUNT:
+		var a: float = base + TAU * float(k) / float(BAY_COUNT)
+		out.append(center + Vector2.from_angle(a) * BAY_RADIUS_M)
+	return out
+
+
+## Nächste freie Bucht zu [param from]; [param owners] hält je Bucht den Besitzer (−1 = frei).
+## −1, wenn alle belegt sind.
+static func nearest_free_bay(
+	bays: PackedVector2Array, owners: PackedInt32Array, from: Vector2
+) -> int:
+	var best: int = -1
+	var best_d: float = INF
+	for k: int in bays.size():
+		if owners[k] != -1:
+			continue
+		var d: float = bays[k].distance_to(from)
+		if d < best_d:
+			best_d = d
+			best = k
+	return best
