@@ -89,6 +89,10 @@ var feed_lines: Array[Array] = []
 var sell_point: bool = false
 var sell_goods_min: float = -1.0
 var sell_money_min: float = -1.0
+## Letzter Verkauf (Playtest B5): Teile, Geld, Sekunden her; −1 = noch keiner.
+var sell_last_qty: int = 0
+var sell_last_money: float = 0.0
+var sell_last_ago_s: float = -1.0
 ## Verladestation: Markt und Zahl der Lieferwagen.
 var market: String = ""
 var trucks: int = 0
@@ -244,7 +248,7 @@ func _fill_io(
 			)
 			if def.is_sell_point():
 				io_key = "CARD_IO_SELL_POINT"
-				_fill_sell(s, plan, def)
+				_fill_sell(s, plan, def, w, p.id)
 			buffer_used = 0
 			for good: String in contents:
 				buffer_used += contents[good] as int
@@ -288,8 +292,19 @@ func _fill_feed_lines(s: GameSession, w: FactoryWorks, part_id: int) -> void:
 
 
 ## Verkaufsstelle: was der Plan am Markt verkauft (Teile und Geld je Minute).
-func _fill_sell(s: GameSession, plan: FactoryPlan.Result, def: DefsFactory3.PartDef) -> void:
+func _fill_sell(
+	s: GameSession,
+	plan: FactoryPlan.Result,
+	def: DefsFactory3.PartDef,
+	w: FactoryWorks,
+	part_id: int
+) -> void:
 	sell_point = true
+	sell_last_ago_s = w.sale_ago_s(part_id)
+	if sell_last_ago_s >= 0.0:
+		var last: Vector2 = w.sale_last.get(part_id, Vector2.ZERO)
+		sell_last_qty = roundi(last.x)
+		sell_last_money = last.y
 	if plan == null:
 		return
 	var goods: float = 0.0

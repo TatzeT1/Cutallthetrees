@@ -15,22 +15,19 @@ extends RefCounted
 ##   Lesbarkeit übernehmen Boden, Straßen und Rauch). Nur eine kleine Streuung ±10 %.
 ## - **Ort** ([method place]): deterministisch aus (Art, Index, seed) auf dem
 ##   [ClearingPattern]: an der Rodungsfront (knapp innerhalb des Waldrands), auf den
-##   Hauptstraßen, am Betriebshof nahe der Mitte, schwebend über dem Waldrand oder als
+##   Hauptstraßen, schwebend über dem Waldrand oder als
 ##   Strahl in den Waldrand.
 
 ## Wo eine Art steht: FRONT = gerodeter Boden knapp vor dem Waldrand, ROAD = auf einer
-## Hauptstraße, BASE = Betriebshof nahe der Mitte, AIR = schwebend über dem Waldrand,
+## Hauptstraße, AIR = schwebend über dem Waldrand,
 ## FIRE = im Waldrand (Rauchsäulen), BEAM = Strahl von oben in den Waldrand.
-enum Placement { FRONT, ROAD, BASE, AIR, FIRE, BEAM }
+enum Placement { FRONT, ROAD, AIR, FIRE, BEAM }
 
-const PLACEMENT_NAMES: PackedStringArray = ["front", "road", "base", "air", "fire", "beam"]
+const PLACEMENT_NAMES: PackedStringArray = ["front", "road", "air", "fire", "beam"]
 ## Anteil des Rodungsradius, in dem die Statisten der Front stehen (innen … außen).
 const FRONT_BAND: Vector2 = Vector2(0.55, 0.93)
 ## Straßen-Statisten: von … bis (Anteil des Rodungsradius; Straßen laufen bis 1,85 · ρ vor).
 const ROAD_BAND: Vector2 = Vector2(0.3, 1.45)
-## Betriebshof: Abstand von der Mitte (Anteil von ρ) und Breite des Sektors (rad).
-const BASE_BAND: Vector2 = Vector2(0.4, 0.62)
-const BASE_SECTOR: float = 0.9
 ## Schwebende Statisten und Rauchsäulen: Anteil von ρ (über bzw. im Waldrand).
 const AIR_BAND: Vector2 = Vector2(0.98, 1.12)
 const FIRE_BAND: Vector2 = Vector2(1.01, 1.1)
@@ -132,11 +129,6 @@ static func place(
 				spot.pos = Vector2(cos(theta), sin(theta)) * r_road
 				# Entlang der Straße, abwechselnd hin und zurück.
 				spot.heading = _heading_toward(theta) + (PI if i % 2 == 1 else 0.0)
-			Placement.BASE:
-				theta = base_angle + rng.randf_range(-0.5, 0.5) * BASE_SECTOR
-				var r_base: float = rho * rng.randf_range(BASE_BAND.x, BASE_BAND.y)
-				spot.pos = Vector2(cos(theta), sin(theta)) * maxf(r_base, MIN_RADIUS + 4.0 * s)
-				spot.heading = rng.randf() * TAU
 			_:
 				var band: Vector2 = _band(kind.placement)
 				var f: float = rng.randf_range(band.x, band.y)
@@ -147,7 +139,7 @@ static func place(
 				if spot.pos.length() < MIN_RADIUS + kind.size_m * s * 0.5:
 					spot.pos = spot.pos.normalized() * (MIN_RADIUS + kind.size_m * s * 0.5)
 		# Am Boden nur auf gerodeter Fläche (zu Fuß ist die Start-Lichtung kleiner als ein Lkw).
-		if kind.placement in [Placement.FRONT, Placement.ROAD, Placement.BASE]:
+		if kind.placement in [Placement.FRONT, Placement.ROAD]:
 			ok = ok and pattern.effective_radius(spot.pos) < rho
 		if kind.placement == Placement.AIR:
 			spot.lift = kind.hover * kind.size_m * spot.scale * rng.randf_range(0.8, 1.25)

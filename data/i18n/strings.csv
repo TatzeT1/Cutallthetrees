@@ -1298,6 +1298,7 @@ BUILD_TAG_NET,Netto %s (Erstattung %s),Net %s (refund %s)
 BUILD_REASON_FOUNDATION_BELOW,Fundament darunter – Teil rastet oben ein,Foundation below – component engages on top
 BUILD_REASON_OVERHANG,Ragt über die Platte hinaus,Exceeds the approved slab footprint
 BUILD_REASON_NO_PORT,Kein freier Anschluss an diesem Teil,No free connection on this component
+BUILD_REASON_NO_OUTPUT,Dieses Teil hat keinen Ausgang – das Band hier enden lassen,This component has no output – end the belt here instead
 BUILD_FB_PLACED,Teile gesetzt: %d · %s,Parts installed: %d · %s
 BUILD_FB_REMOVED,Teile abgebaut: %d · +%s,Parts decommissioned: %d · +%s
 BUILD_FB_SAVED,Blaupause auf Platz %d gesichert,Blueprint filed in slot %d
@@ -1743,3 +1744,7 @@ TICKER_INC_FIRE_1,Flächenerwärmung im Bestand: Die Fläche wird vorzeitig ener
 TICKER_INC_FIRE_2,Ein Brand verwertet Lagerbestand außerplanmäßig. Die Versicherung wurde freundlich benachrichtigt.,A fire is recovering inventory unplanned. The insurer has been kindly notified.
 TICKER_INC_FIRE_3,Rauchentwicklung im Bestand. Der Wertverlust wird als höhere Gewalt geführt.,Smoke in the stock area. The loss in value is being booked as force majeure.
 TICKER_INC_FIRE_END,Brand beendet. Der Schaden wird in der nächsten Bilanz als Chance ausgewiesen.,Fire over. The damage will be reported as an opportunity in the next statement.
+SELL_POINT_SOLD,+%s für %d Teile,+%s for %d items
+CARD_SELL_ACCEPTS,Nimmt Fertigwaren ab dem Brett an. Stämme bringen hier nichts; die gehören in die Annahme.,Accepts finished goods from the board up. Logs earn nothing here; they belong in the intake.
+CARD_SELL_LAST,Letzter Verkauf: +%s für %s Teile · vor %s,Last sale: +%s for %s items · %s ago
+CARD_SELL_NONE,Noch nichts verkauft.,Nothing sold yet.

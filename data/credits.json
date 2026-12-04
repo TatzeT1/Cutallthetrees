@@ -1,4 +1,4 @@
-{
+    {
  "version": 1,
  "sections": [
   {
@@ -302,16 +302,6 @@
      "url": "https://quaternius.com",
      "files": [
       "assets/vendor/quaternius_anim_library/*"
-     ],
-     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    {
-     "title": "Farm Buildings",
-     "author": "Quaternius",
-     "license": "CC0 1.0",
-     "url": "https://quaternius.com",
-     "files": [
-      "assets/vendor/quaternius_farm/*"
      ],
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     },

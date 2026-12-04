@@ -46,6 +46,7 @@ func test_reasons_cover_all_command_reasons() -> void:
 		BuildPreview.FOUNDATION_BELOW,
 		BuildPreview.OVERHANG,
 		BuildBeltLink.NO_PORT,
+		BuildBeltLink.NO_OUTPUT,
 	]
 	for r: String in emitted:
 		assert_true(BuildText.REASONS.has(r), "Grund ohne Text: %s" % r)

@@ -75,6 +75,9 @@ var streamer: ForestStreamer = null
 ## Sichtbare Polter des letzten [method sync] (alle, nicht nur die nahen): Front und Hand.
 var front_sites: Array[PilePlan.Site] = []
 var hand_sites: Array[PilePlan.Site] = []
+## Warteweg der Abholer, wenn es keinen Polter gibt (B1): vom Händler die nächste Hauptstraße zur
+## Front (erster Punkt = Wartestelle an der Front); leer ohne Muster.
+var wait_route: PackedVector2Array = PackedVector2Array()
 
 var _front: MultiMeshInstance3D = null
 var _hand: MultiMeshInstance3D = null
@@ -93,6 +96,8 @@ var _clock: float = 0.0
 var _player: Vector2 = Vector2.ZERO
 var _last_px: float = INF
 var _last_pz: float = INF
+var _wait_spoke: float = NAN
+var _wait_c: float = NAN
 
 
 ## Gemeinsame Meshes (null, wenn das Modell fehlt).
@@ -164,6 +169,7 @@ func sync(state: GameState, conc: Concession, player: Vector2) -> void:
 		h, pattern, start_trees, c_front, piles.backlog_st, defs.hand_logs.trader
 	)
 	hand_sites = _hand_sites(piles)
+	_update_wait_route(c_front, player)
 	_detect_slides()
 	var key: Array = [front_sites.size(), hand_sites.size(), _signature()]
 	var near: bool = player.distance_to(Vector2(_last_player_x(), _last_player_z())) < 20.0
@@ -173,6 +179,30 @@ func sync(state: GameState, conc: Concession, player: Vector2) -> void:
 	_stamp_player()
 	_fill_front()
 	_fill_hand()
+
+
+## Wartestelle der Abholer: auf der dem Spieler nächsten Hauptstraße an der Front (gleich weit
+## wie die Front-Polter), Weg dorthin vom Händler ([method PilePlan.road_route]).
+func _update_wait_route(c_front: float, player: Vector2) -> void:
+	if pattern == null or pattern.spoke_angles.is_empty():
+		wait_route = PackedVector2Array()
+		return
+	var spoke: float = CrewPlan.nearest_spoke(pattern, player.x, player.y)
+	if not wait_route.is_empty() and is_equal_approx(_wait_spoke, spoke) and _wait_c == c_front:
+		return
+	_wait_spoke = spoke
+	_wait_c = c_front
+	var rho: float = pattern.clear_radius(c_front + start_trees)
+	if is_inf(rho) or rho <= 0.0:
+		wait_route = PackedVector2Array()
+		return
+	var reach: float = rho * PilePlan.FRONT_FRACTION
+	var k: int = pattern.spoke_angles.find(spoke)
+	if k >= 0 and k < pattern.spoke_len.size():
+		reach = minf(reach, pattern.spoke_len[k] - 12.0)
+	var dir: Vector2 = Vector2(cos(spoke), sin(spoke))
+	var at: Vector2 = dir * reach + Vector2(-dir.y, dir.x) * PilePlan.ROAD_SIDE_M
+	wait_route = PilePlan.road_route(at, spoke, reach, defs.hand_logs.trader)
 
 
 ## Verrottungsgrenzen der Stümpfe aus der Front-Zeitleiste an den Streamer.

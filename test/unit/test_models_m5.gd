@@ -157,12 +157,9 @@ func test_asset_meshes_sample_palette_textures_and_obj() -> void:
 		distinct[c.to_html(false)] = true
 	assert_gt(distinct.size(), 3, "Farben aus der Kenney-Palette statt nur Weiß")
 	assert_false(distinct.has("ffffff") and distinct.size() == 1)
-	var parts: Array[Dictionary] = AssetMeshes.collect(
-		"res://assets/vendor/quaternius_farm/Silo_House.obj"
+	assert_false(
+		AssetMap.shared().has_role("extra_barn"), "alter Betriebshof (Playtest B3) ist weg"
 	)
-	assert_gt(parts.size(), 2, "OBJ als Mesh-Ressource gelesen")
-	var barn: ArrayMesh = AssetMeshes.mesh_for("extra_barn")
-	assert_almost_eq(barn.get_aabb().end.y, AssetMap.shared().role("extra_barn").height_m, 0.2)
 	var img: Image = Image.create(2, 1, false, Image.FORMAT_RGBA8)
 	img.set_pixel(0, 0, Color.RED)
 	img.set_pixel(1, 0, Color.BLUE)
@@ -173,7 +170,7 @@ func test_asset_meshes_sample_palette_textures_and_obj() -> void:
 
 func test_asset_map_machine_extras() -> void:
 	var map: AssetMap = AssetMap.shared()
-	assert_gte(map.machine_extras.size(), 8)
+	assert_gte(map.machine_extras.size(), 7)
 	var defs: Defs = Defs.load_file()
 	var producers: Dictionary[String, bool] = {}
 	for k: MachineExtras.Kind in map.machine_extras:

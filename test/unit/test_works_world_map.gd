@@ -70,3 +70,20 @@ func test_solid_walls_cover_machines_not_belts() -> void:
 	assert_false(WallBoxes.hits(walls, belt, 0.3), "Band ist begehbar")
 	var mirrored: Vector2 = Vector2(c.x, -c.y)
 	assert_false(WallBoxes.hits(walls, mirrored, 0.3), "nicht an der gespiegelten Stelle")
+
+
+func test_platforms_block_vehicles_but_not_the_body_list() -> void:
+	# Playtest B2: Fundament der Ebene 1 und Rampe am Boden sind für Fahrzeuge fest, Etagen nicht.
+	var w: FactoryWorks = FactoryWorks.new(fd)
+	w.map.add(FactoryMap.Part.make("foundation", 20, 9, 1))
+	w.map.add(FactoryMap.Part.make("ramp", 30, 9, 0))
+	w.map.add(FactoryMap.Part.make("belt_straight", 40, 9))
+	var boxes: PackedFloat32Array = FactoryLink.platform_boxes(w)
+	assert_eq(WallBoxes.count(boxes), 2, "Fundament und Rampe")
+	var found: Vector2 = FactoryWorks.cell_world(21, 10)
+	assert_true(WallBoxes.hits(boxes, found, 0.3), "Mitte der Platte blockiert")
+	assert_false(WallBoxes.hits(boxes, FactoryWorks.cell_world(40, 9), 0.3), "Band bleibt frei")
+	assert_eq(WallBoxes.count(FactoryLink.solid_walls(w)), 0, "zu Fuß begehbar, kein Körper-Wand")
+	var out: Vector2 = WallBoxes.resolve(boxes, found, VehicleMotion.DRIVE_RADIUS)
+	var inside: bool = WallBoxes.hits(boxes, out, VehicleMotion.DRIVE_RADIUS * 0.99)
+	assert_false(inside, "Auto wird hinausgeschoben")

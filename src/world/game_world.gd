@@ -149,6 +149,7 @@ var _body_walls: PackedFloat32Array = PackedFloat32Array()
 var _body_floors: PackedFloat32Array = PackedFloat32Array()
 var _body_frame: int = -1
 var _walls_own: int = 0
+var _walls_body_n: int = 0
 var _body_key: String = ""
 
 @onready var renderer: ForestRenderer = $ForestRenderer
@@ -399,6 +400,9 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 		var tw: PackedFloat32Array = logs.trader_walls()
 		tw.append_array(factory.walls())
 		tw.append_array(works_link.walls())
+		# Plattformen nur für Fahrzeuge und Crews (zu Fuß begehbar): hinter den Körper-Wänden.
+		_walls_body_n = WallBoxes.count(tw)
+		tw.append_array(works_link.platform_walls())
 		for i: int in WallBoxes.count(tw):
 			var o: int = i * WallBoxes.STRIDE
 			var c: Vector3 = origin.to_local(tw[o], 0.0, tw[o + 1])
@@ -433,7 +437,11 @@ func _update_body_lists() -> void:
 	_body_floors = NatureSpots.floors(renderer.jungle_props().data, origin.x, origin.z)
 	fleet_view.player_lists(_body_walls, _body_floors)
 	# Händlerstand, Werk und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
-	_body_walls.append_array(_walls_cache.slice(_walls_own * WallBoxes.STRIDE))
+	_body_walls.append_array(
+		_walls_cache.slice(
+			_walls_own * WallBoxes.STRIDE, (_walls_own + _walls_body_n) * WallBoxes.STRIDE
+		)
+	)
 	# Fundamente, Rampen, Treppen und planierte Flächen des Werks (begehbar).
 	_body_floors.append_array(works_link.floors(origin))
 

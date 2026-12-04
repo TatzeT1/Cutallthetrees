@@ -18,6 +18,9 @@ extends RefCounted
 
 ## Grund, wenn ein Teil keinen freien Anschluss für ein Band bietet.
 const NO_PORT: String = "no_port"
+## Grund, wenn das Teil gar keinen Ausgang hat (Verkaufsstelle, Kraftwerke): ein Band kann nur
+## ins Teil hinein enden (Playtest B4).
+const NO_OUTPUT: String = "no_output"
 const MERGER: String = "merger"
 const SPLITTER: String = "splitter"
 ## Art der Umbauten (für den Hinweis am Schild).
@@ -117,6 +120,19 @@ static func can_start(fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryM
 	var snap: Dictionary = BuildPick.port_snap(fd, map, Vector2i(p.cx, p.cz), p.lvl, true)
 	var ok: bool = snap["ok"]
 	return ok
+
+
+## Grund, warum ein Band nicht an [param p] beginnen kann: "" (geht), [constant NO_OUTPUT] (das
+## Teil hat keinen Ausgang) oder [constant NO_PORT] (alle Ausgänge sind belegt).
+static func start_reason(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryMap.Part
+) -> String:
+	if can_start(fd, map, p):
+		return ""
+	for port: FactoryNet.Port in FactoryNet.ports_of(fd, p):
+		if not port.is_input:
+			return NO_PORT
+	return NO_OUTPUT
 
 
 # --- Planung ---------------------------------------------------------------------------------

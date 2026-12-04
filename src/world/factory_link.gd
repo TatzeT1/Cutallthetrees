@@ -38,6 +38,8 @@ var _terrain: Terrain = null
 var _frames: int = 0
 var _works: FactoryWorks = null
 var _revision: int = -1
+var _plat: PackedFloat32Array = PackedFloat32Array()
+var _plat_rev: int = -1
 var _van_count: int = -1
 var _walls: PackedFloat32Array = PackedFloat32Array()
 var _walls_rev: int = -1
@@ -173,6 +175,41 @@ static func solid_walls(w: FactoryWorks) -> PackedFloat32Array:
 		var hx: float = r.size.x * 0.5 - WALL_INSET
 		var hz: float = r.size.y * 0.5 - WALL_INSET
 		WallBoxes.add(out, c.x, c.y, hx, hz, 0.0)
+	return out
+
+
+## Grundrisse der Plattformen (Fundamente der Ebene 1) sowie der Rampen und Treppen am Boden,
+## nur für Bodenfahrzeuge und Crews (Playtest B2: das Auto steckte in der Bodenplatte). Zu Fuß
+## sind sie begehbar ([method floors]), deshalb nicht in [method walls]. Weltmeter x/z.
+func platform_walls() -> PackedFloat32Array:
+	var w: FactoryWorks = works()
+	if w == null:
+		return PackedFloat32Array()
+	if w.map.rev == _plat_rev and not _plat.is_empty():
+		return _plat
+	_plat_rev = w.map.rev
+	_plat = platform_boxes(w)
+	return _plat
+
+
+static func platform_boxes(w: FactoryWorks) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for id: int in w.map.ids():
+		var p: FactoryMap.Part = w.map.part(id)
+		var def: DefsFactory3.PartDef = w.fd.part(p.type)
+		if def == null:
+			continue
+		var ground_foundation: bool = def.kind == DefsFactory3.KIND_FOUNDATION and p.lvl <= 1
+		var ground_piece: bool = (
+			def.kind == DefsFactory3.KIND_PIECE
+			and def.piece != DefsFactory3.PIECE_RAILING
+			and p.lvl <= 1
+		)
+		if not ground_foundation and not ground_piece:
+			continue
+		var r: Rect2 = FactoryWorks.rect_world(p.cx, p.cz, FactoryMap.rotated_size(def, p.rot))
+		var c: Vector2 = r.get_center()
+		WallBoxes.add(out, c.x, c.y, r.size.x * 0.5 - WALL_INSET, r.size.y * 0.5 - WALL_INSET, 0.0)
 	return out
 
 

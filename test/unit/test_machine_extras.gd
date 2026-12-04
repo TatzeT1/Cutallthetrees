@@ -94,9 +94,7 @@ func test_place_front_and_road_on_cleared_ground() -> void:
 	for felled: float in [6000.0, 7.0e4, 8.5e5, 1.0e7]:
 		var rho: float = pattern.clear_radius(felled)
 		for pl: MachineExtras.Placement in [
-			MachineExtras.Placement.FRONT,
-			MachineExtras.Placement.ROAD,
-			MachineExtras.Placement.BASE
+			MachineExtras.Placement.FRONT, MachineExtras.Placement.ROAD
 		]:
 			var spots: Array[MachineExtras.Spot] = MachineExtras.place(
 				_kind(pl), 0, 8, 3, pattern, rho

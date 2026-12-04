@@ -73,6 +73,13 @@ var fed_log: Dictionary[int, PackedInt64Array] = {}
 var fed_hand: Dictionary[int, int] = {}
 var fed_last_tick: Dictionary[int, int] = {}
 var fed_unreported: Dictionary[int, int] = {}
+## Laufzeit (nicht im Spielstand): Verkäufe je Verkaufsstelle für Karte und Meldung „+X für N Teile“
+## (Playtest B5): letzter Verkauf (Takt, Teile, Geld), Summe seit der letzten Meldung und Takt
+## der letzten Meldung.
+var sale_last_tick: Dictionary[int, int] = {}
+var sale_last: Dictionary[int, Vector2] = {}
+var sale_unreported: Dictionary[int, Vector2] = {}
+var sale_reported_tick: Dictionary[int, int] = {}
 
 
 ## Lager-Schnittstelle der Lieferwagen ([FactoryLogistics.Dock]) auf der Item-Simulation.
@@ -248,6 +255,35 @@ func fed_ago_s(id: int) -> float:
 	if not fed_last_tick.has(id):
 		return -1.0
 	return float(sim.tick_no - fed_last_tick[id]) / float(fd.tick_hz)
+
+
+## Merkt einen Verkauf an der Verkaufsstelle [param id]: [param qty] Teile für [param money].
+func note_sale(id: int, qty: int, money: float) -> void:
+	sale_last_tick[id] = sim.tick_no
+	sale_last[id] = Vector2(float(qty), money)
+	sale_unreported[id] = sale_unreported.get(id, Vector2.ZERO) + Vector2(float(qty), money)
+
+
+## Sekunden seit dem letzten Verkauf an der Verkaufsstelle [param id] (−1 = noch keiner).
+func sale_ago_s(id: int) -> float:
+	if not sale_last_tick.has(id):
+		return -1.0
+	return float(sim.tick_no - sale_last_tick[id]) / float(fd.tick_hz)
+
+
+## Noch nicht gemeldete Verkäufe je Verkaufsstelle (Teile, Geld), frühestens [param min_ticks]
+## Takte nach der letzten Meldung dort (fasst Einzelverkäufe zu einer Anzeige zusammen).
+func take_sales_unreported(min_ticks: int) -> Dictionary[int, Vector2]:
+	var out: Dictionary[int, Vector2] = {}
+	for id: int in sale_unreported:
+		var acc: Vector2 = sale_unreported[id]
+		if acc.x < 1.0 or sim.tick_no - sale_reported_tick.get(id, -min_ticks) < min_ticks:
+			continue
+		out[id] = acc
+		sale_reported_tick[id] = sim.tick_no
+	for id: int in out:
+		sale_unreported.erase(id)
+	return out
 
 
 ## Noch nicht gemeldete Stämme je Annahme ab [param min_n] (leert den Zähler dort).
