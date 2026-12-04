@@ -98,7 +98,8 @@ func _ready() -> void:
 
 
 ## Hebt die Blase um [param px] nach oben (Bau-Modus: über der Tastenhilfe, nicht dahinter).
-## [param fit] skaliert sie (unten links als Anker). [param away] blendet sie ganz aus, wenn kein Platz bleibt (volle Tastenhilfe).
+## [param fit] skaliert sie (unten links als Anker). [param away] blendet sie ganz aus,
+## wenn kein Platz bleibt (volle Tastenhilfe).
 func set_lift(px: float, away: bool = false, fit: float = 1.0) -> void:
 	var lift: float = maxf(px, 0.0)
 	if not is_equal_approx(lift, _lift) and is_node_ready():
