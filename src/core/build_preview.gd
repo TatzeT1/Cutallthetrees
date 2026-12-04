@@ -24,6 +24,9 @@ const KIND_PASTE: String = "paste"
 ## Zusätzliche Gründe des Ghosts (Fabrik-Umbau Paket A, [method refine_reason]).
 const FOUNDATION_BELOW: String = "foundation_below"
 const OVERHANG: String = "overhang"
+## Platte oder Rampe ohne Halt: kein Fundament darunter, keine Rampe und keine Nachbarplatte
+## (Paket W1).
+const NO_SUPPORT: String = "no_support"
 ## Größte Fläche eines Fundament-Zoops (Felder je Kante, 7.2: höchstens 16 × 16 Platten).
 const MAX_AREA: int = 16
 
@@ -105,6 +108,11 @@ static func place(
 	if auto:
 		part.rot = FactoryBuild.auto_rotate(fd, w.map, part, land)
 		_center(def, part, aim)
+	if FactoryStack.is_ramp(def):
+		# Rampe rastet an Platte oder Rampenende ein (Ebene, Stufe, Richtung; Paket W1).
+		var geo: FactoryMap.LandCtx = FactoryBuild._geo_land(land)
+		geo.max_lvl = land.max_lvl
+		FactoryStack.snap_ramp(fd, w.map, part, geo)
 	r.rot = part.rot
 	r.cell = Vector3i(part.cx, part.cz, part.lvl)
 	r.parts.append(part)
@@ -139,7 +147,17 @@ static func refine_reason(
 	cell: Vector3i,
 	part: FactoryMap.Part = null
 ) -> String:
-	if def == null or def.kind == DefsFactory3.KIND_FOUNDATION:
+	if def == null:
+		return reason
+	if (
+		reason == FactoryMap.NO_LAND
+		and (
+			(def.kind == DefsFactory3.KIND_FOUNDATION and cell.z >= 2)
+			or (FactoryStack.is_ramp(def) and cell.z >= 1)
+		)
+	):
+		return NO_SUPPORT
+	if def.kind == DefsFactory3.KIND_FOUNDATION:
 		return reason
 	if reason == FactoryMap.OCCUPIED and cell.z == 0:
 		var cells: Array[Vector3i] = [cell]

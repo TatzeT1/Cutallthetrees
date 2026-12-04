@@ -5,6 +5,10 @@ extends RefCounted
 ## - `fundamente`  Platten-Fläche mit Rampe, Treppe, Geländer, Sägewerk, Ghost der nächsten Platte,
 ## - `etagen`      zweite Etage über Stützen mit Etagentreppe, Geländer und Sägewerk,
 ## - `rampe`       Band steigt auf die Platte (Bandrampe), daneben Rampe und Treppe zum Begehen,
+## - `stapel`      drei Platten übereinander (Ebenen 1 bis 3) mit Sägewerken oben, Rampe auf
+##   der Platte, Ghost der vierten Platte (Paket W1),
+## - `rampenturm`  Rampe an Rampe vom Boden bis zur Platte der Ebene 2 auf Stützen, Sägewerk oben,
+##   Ghost einer weiter ansteigenden Rampe an der Plattenkante (Paket W1),
 ## - `fundament_maschine`  Sägewerk-Ghost rastet auf einer Platte ein (Ebene folgt dem Fundament),
 ## - `planieren_vorher` / `planieren_nachher`  Gelände am Hang, Ghost bzw. aufgeschüttete Fläche,
 ## - `raeumen_vorher` / `raeumen_nachher`      Stümpfe und Gras, Ghost bzw. geräumte Fläche.
@@ -15,6 +19,8 @@ const SPECS: PackedStringArray = [
 	"fundament_maschine",
 	"etagen",
 	"rampe",
+	"stapel",
+	"rampenturm",
 	"planieren_vorher",
 	"planieren_nachher",
 	"raeumen_vorher",
@@ -43,6 +49,10 @@ static func view(spec: String) -> Dictionary:
 			return _cam(cell.x - 3.0, cell.y + 1.0, -PI / 2.0 + 0.38, 5.0, -0.3)
 		"fundament_maschine":
 			return _cam(cell.x - 3.0, cell.y + 3.0, -PI / 2.0 + 0.3, 4.0, -0.32)
+		"stapel":
+			return _cam(cell.x + 10.0, cell.y + 20.0, 0.0, 3.0, 0.2)
+		"rampenturm":
+			return _cam(cell.x + 18.0, cell.y + 30.0, 0.0, 4.0, 0.0)
 		"rampe":
 			return _cam(cell.x + 6.0, cell.y + 2.0, -0.32, 3.0, -0.2)
 		"planieren_vorher", "planieren_nachher":
@@ -110,6 +120,28 @@ static func setup(spec: String, build: BuildMode) -> bool:
 			_put(s, "stairs", CX + 4, CZ + 4, 0, 3)
 			_pick(tool, "ramp")
 			_aim(build, CX + 4, CZ + 6)
+		"stapel":
+			_slab(s, CX + 4, CZ, 3, 2, 1)
+			_slab(s, CX + 4, CZ, 2, 2, 2)
+			_slab(s, CX + 4, CZ, 1, 1, 3)
+			_put(s, "sawmill", CX + 4, CZ, 3, 0, "saw")
+			_put(s, "sawmill", CX + 6, CZ + 2, 2, 0, "saw")
+			_put(s, "ramp", CX + 8, CZ, 1, 3)
+			_pick(tool, "foundation")
+			tool.lvl = 4
+			_aim(build, CX + 4, CZ)
+		"rampenturm":
+			# Sechs Rampen steigen vom Boden auf 6 m (Ebene 2); oben zwei Platten und ein Sägewerk.
+			for i: int in 6:
+				var ls: Vector2i = FactoryStack.level_step(
+					s.defs.factory3, i * FactoryStack.RISE_CM
+				)
+				_put(s, "ramp", CX + 2 + 2 * i, CZ, ls.x, 3, "", 1 + ls.y)
+			_slab(s, CX + 14, CZ, 1, 2, 2)
+			_put(s, "sawmill", CX + 14, CZ, 2, 0, "saw")
+			_pick(tool, "ramp")
+			tool.lvl = 2
+			_aim(build, CX + 14, CZ + 4)
 		"planieren_vorher", "planieren_nachher":
 			if spec == "planieren_nachher":
 				var w: FactoryWorks = FactoryWorks.ensure(s.defs, s.state)
@@ -138,9 +170,16 @@ static func _slab(s: GameSession, cx: int, cz: int, nx: int, nz: int, lvl: int) 
 
 
 static func _put(
-	s: GameSession, type: String, cx: int, cz: int, lvl: int, rot: int, recipe: String = ""
+	s: GameSession,
+	type: String,
+	cx: int,
+	cz: int,
+	lvl: int,
+	rot: int,
+	recipe: String = "",
+	mk: int = 1
 ) -> void:
-	var r: CommandResult = s.apply(GameCommand.f3_place(type, cx, cz, rot, recipe, 1, lvl))
+	var r: CommandResult = s.apply(GameCommand.f3_place(type, cx, cz, rot, recipe, mk, lvl))
 	if not r.ok:
 		push_error("SCREENSHOT: %s (%d, %d, E%d): %s" % [type, cx, cz, lvl, r.reason])
 

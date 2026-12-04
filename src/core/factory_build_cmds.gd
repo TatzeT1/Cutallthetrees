@@ -26,6 +26,8 @@ const NOT_FOUND: String = "not_found"
 ## Das Teil hat sich seit dem Befehl geändert (Undo, `expect`).
 const CHANGED: String = "changed"
 const LOADED: String = "loaded"
+## Das Teil trägt noch Platten oder Rampen (Paket W1): erst die obere Ebene abreißen.
+const CARRIES: String = "carries"
 ## Gültige Größen der Undo-Liste im Client.
 const UNDO_DEPTH: int = 20
 
@@ -201,8 +203,10 @@ static func undo_of(records: Array) -> Array:
 			args["cz1"] = row_p[3]
 			args["lvl"] = row_p[4]
 			out.append(rm2)
-		for row_r: Array in removed:
-			out.append(place(FactoryMap.Part.from_array(row_r)))
+		# Abgerissen wurde mit absteigender ID (oben zuerst), zurück mit aufsteigender: Platten und
+		# Rampen brauchen ihren Halt schon im Werk.
+		for k2: int in range(removed.size() - 1, -1, -1):
+			out.append(place(FactoryMap.Part.from_array(removed[k2])))
 	return out
 
 
@@ -338,10 +342,17 @@ static func _apply_remove(
 	o.reason = ""
 	kept.sort_custom(func(a: FactoryMap.Part, b: FactoryMap.Part) -> bool: return a.id > b.id)
 	for v: FactoryMap.Part in kept:
+		# Erst nach der oberen Ebene: wer Platten oder Rampen trägt, bleibt (Halt je Teil neu
+		# geprüft, denn ein früherer Abriss derselben Auswahl kann ihn entzogen haben).
+		if FactoryStack.carries(fd, map, v):
+			o.reason = CARRIES
+			continue
 		o.refunded += FactoryBuild.refund_of(fd, map, v.id)
 		o.removed.append(v.to_array())
 		map.remove(v.id)
-	o.ok = true
+	o.ok = not o.removed.is_empty()
+	if o.ok:
+		o.reason = ""
 
 
 static func _apply_save(
