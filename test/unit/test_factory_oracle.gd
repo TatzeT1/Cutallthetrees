@@ -117,7 +117,7 @@ func test_w6_sell_point_street() -> void:
 	rig.put("belt", 0, 2)
 	rig.put("sawmill", 0, 3, 0, "saw")
 	rig.put("belt", 0, 5)
-	assert_ne(rig.put("sell_point", -1, 6), -1, "Verkaufsstelle platziert")
+	assert_ne(rig.put("sell_point", 0, 6), -1, "Verkaufsstelle platziert")
 	_run_cell("sell_point", intake, PackedInt32Array(), ctx)
 
 

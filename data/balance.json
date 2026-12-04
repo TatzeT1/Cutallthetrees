@@ -7186,12 +7186,12 @@
       {
         "id": "sell_point",
         "kind": "storage",
-        "size": [3, 2],
+        "size": [2, 1],
         "ports": {
-          "in": [0, -2]
+          "in": [-1, -1]
         },
         "unlock": "lumber",
-        "model": "factory/truck_station",
+        "model": "factory/sell_point",
         "group": "nodes",
         "base_cost": 10.0,
         "cost_growth": 1.0,

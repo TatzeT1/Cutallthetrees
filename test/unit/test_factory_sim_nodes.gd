@@ -312,7 +312,7 @@ func test_market_station_sells() -> void:
 func test_sell_point_sells_belt_items_and_inserted_goods() -> void:
 	var store: int = rig.put("storage_s", 0, 0)
 	rig.belts_z(0, 2, 3)
-	var dock: int = rig.put("sell_point", -1, 4)
+	var dock: int = rig.put("sell_point", 0, 4)
 	rig.build()
 	var sim: FactorySim = rig.sim
 	assert_true(rig.fd.part("sell_point").is_sell_point())
