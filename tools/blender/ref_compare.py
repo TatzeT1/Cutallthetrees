@@ -1,10 +1,10 @@
 """Vergleichsbild Referenzblatt | Render fuer ein fertiges Modell (Doku, keine Spieldaten).
 
 Aufruf (aus dem Repo-Wurzelverzeichnis):
-    blender -b --factory-startup --python tools/blender/ref_compare.py -- <glb> <ref-ordner> [yaw_deg] [elev_deg]
+    blender -b --factory-startup --python tools/blender/ref_compare.py -- <glb> <ref-ordner> [yaw_deg[,yaw2,...]] [elev_deg]
 Rendert das GLB mit Eevee in Spiel-aehnlichem Licht (warme Sonne + Himmel, 3/4-Ansicht von vorn links,
 Front = Blender +Y) nach docs/art/ref/<ordner>/render.png und setzt docs/art/ref/<ordner>/compare.png
-(Referenzblatt links, Render rechts) zusammen.
+(Referenzblatt links, Render rechts) zusammen. Mehrere Winkel (Komma-Liste) ergeben ein 2-x-2-Raster.
 """
 
 import math
@@ -17,7 +17,7 @@ from mathutils import Vector
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 args = sys.argv[sys.argv.index('--') + 1:]
 glb, folder = args[0], args[1]
-yaw = math.radians(float(args[2]) if len(args) > 2 else -35.0)
+yaws = [math.radians(float(v)) for v in (args[2] if len(args) > 2 else '-35').split(',')]
 elev = math.radians(float(args[3]) if len(args) > 3 else 28.0)
 out_dir = os.path.join(ROOT, 'docs', 'art', 'ref', folder)
 
@@ -67,16 +67,19 @@ g.data.materials.append(gm)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
 cam.data.type = 'ORTHO'
 cam.data.ortho_scale = size * 1.05
-d = Vector((math.sin(yaw) * math.cos(elev), math.cos(yaw) * math.cos(elev), math.sin(elev)))
-cam.location = ctr + d * size * 3
-cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 cam.data.clip_end = size * 10
 sc.collection.objects.link(cam)
 sc.camera = cam
 os.makedirs(out_dir, exist_ok=True)
 render = os.path.join(out_dir, 'render.png')
-sc.render.filepath = render
-bpy.ops.render.render(write_still=True)
+shots = []
+for i, yaw in enumerate(yaws):
+    d = Vector((math.sin(yaw) * math.cos(elev), math.cos(yaw) * math.cos(elev), math.sin(elev)))
+    cam.location = ctr + d * size * 3
+    cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+    sc.render.filepath = render if len(yaws) == 1 else os.path.join(out_dir, '_view%d.png' % i)
+    bpy.ops.render.render(write_still=True)
+    shots.append(sc.render.filepath)
 
 # Vergleich: Referenz links, Render rechts (gleiche Hoehe)
 import numpy as np  # noqa: E402
@@ -98,6 +101,20 @@ def scale_to_h(a, h):
     return a[ys][:, xs]
 
 
+if len(shots) > 1:
+    # Raster aus den Einzelansichten (2 Spalten), Einzelbilder danach loeschen
+    tiles = [load(p) for p in shots]
+    while len(tiles) % 2:
+        tiles.append(np.ones_like(tiles[0]))
+    rows = [np.concatenate(tiles[k:k + 2], axis=1) for k in range(0, len(tiles), 2)]
+    grid = np.concatenate(rows[::-1], axis=0)
+    img = bpy.data.images.new('grid', grid.shape[1], grid.shape[0], alpha=False)
+    img.pixels[:] = grid.ravel()
+    img.filepath_raw = render
+    img.file_format = 'PNG'
+    img.save()
+    for p in shots:
+        os.remove(p)
 ref = load(os.path.join(out_dir, 'sheet.png'))
 ren = load(render)
 H = 1024

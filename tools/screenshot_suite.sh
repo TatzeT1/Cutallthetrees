@@ -385,6 +385,7 @@ SUITE_STAGES=(
   "einlegen_annahme|--felled=3e5 --hand=aufgabe:einlegen"
   "werk_handbetrieb|--felled=3e5 --hand=aufgabe:handbetrieb"
   "verkauf_station|--felled=3e5 --hand=aufgabe:verkauf_station"
+  "verkauf_modell|--felled=3e5 --hand=aufgabe:verkauf_modell"
   "verkauf_lager_take|--felled=3e5 --hand=aufgabe:verkauf_lager"
   "verkauf_haendler_bretter|--felled=3e5 --hand=aufgabe:verkauf_haendler"
   "aufgaben_verkauf|--felled=3e5 --hand=aufgabe:verkauf_liste"
