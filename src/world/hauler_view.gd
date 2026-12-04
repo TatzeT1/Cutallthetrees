@@ -9,7 +9,9 @@ extends Node3D
 ## Nur Darstellung. Zustand je Einheit: Phase, Strecke auf ihrem Weg, Zeit; der Takt folgt
 ## `2 · Weg / Tempo + Handhabung` aus [DefsProgress.HaulerKind].
 
-## APPROACH/LEAVE: nur Rückezüge, Einfahrt in bzw. Ausfahrt aus der Abladebucht am Holzankauf.
+## HR-Tafel ([HrBoard]): Jede Einheit hat ein Ziel (Holzankauf, Annahme des Werks oder Lager);
+## die Rückezüge halten in einer Abladebucht am Ziel, die Träger bringen ihre Stämme dorthin.
+## APPROACH/LEAVE: nur Rückezüge, Einfahrt in bzw. Ausfahrt aus der Abladebucht am Ziel.
 enum Phase { TO_PILE, LOAD, TO_DEPOT, UNLOAD, APPROACH, LEAVE }
 
 ## Höchstzahl gezeichneter Figuren je Art.
@@ -81,6 +83,9 @@ class Unit:
 	var leg_to: Vector2 = Vector2.ZERO
 	var leg_t: float = 0.0
 	var load_node: Node3D = null
+	## Ziel nach der HR-Tafel: [constant HrBoard.TRADER], eine Annahme ("intake:<id>") oder
+	## [constant HrBoard.STORE] (Bereitschaft).
+	var dest: String = ""
 
 
 var origin: WorldOrigin = WorldOrigin.new()
@@ -102,10 +107,13 @@ var _clock: float = 0.0
 var _coins: Array[Dictionary] = []
 var _coin_mesh: CylinderMesh = null
 var _coin_mat: StandardMaterial3D = null
-## Besitzer (Index des Rückezugs, −1 = frei) je Abladebucht, deren Lage, Fahrzeuge und Menschen
-## des letzten Bildes für die Verkehrsregeln.
-var _bay_owner: PackedInt32Array = PackedInt32Array([-1, -1, -1])
-var _bay_points: PackedVector2Array = PackedVector2Array()
+## Besitzer (Index des Rückezugs, −1 = frei) und Lage der Abladebuchten je Ziel, dazu Lage des
+## Ziels (Schlüssel wie [member Unit.dest]); Fahrzeuge und Menschen des letzten Bildes für die
+## Verkehrsregeln.
+var _bay_owner: Dictionary[String, PackedInt32Array] = {}
+var _bay_points: Dictionary[String, PackedVector2Array] = {}
+var _dest_at: Dictionary[String, Vector2] = {}
+var _intakes: PackedInt32Array = PackedInt32Array()
 var _vehicles: Array[Dictionary] = []
 var _persons: PackedVector2Array = PackedVector2Array()
 
@@ -154,6 +162,65 @@ func sync(state: GameState, piles: PileView, player: Vector2) -> void:
 		_sites.append(s)
 	for kind: String in ["carrier", "forwarder"]:
 		_resize(kind, _hired[kind])
+	_sync_dests(state)
+
+
+## Ziele nach der HR-Tafel: Lage des Holzankaufs und der Annahmen des Werks, dann je Einheit das
+## Ziel. Von den (höchstens [constant MAX_SHOWN]) gezeichneten Einheiten steht jede für einen
+## gleichmäßig gewählten Kopf der ganzen Gruppe, damit die Anteile der Tafel sichtbar bleiben.
+func _sync_dests(state: GameState) -> void:
+	var trader: Vector2 = view.trader_at if view != null else Vector2.ZERO
+	_dest_at.clear()
+	_dest_at[HrBoard.TRADER] = trader
+	_intakes = PackedInt32Array()
+	var works: FactoryWorks = state.works
+	if works != null:
+		for id: int in works.intake_ids():
+			var c: Vector2 = works.part_center(id)
+			if c.x != INF:
+				_intakes.append(id)
+				_dest_at[HrBoard.intake_target(id)] = c
+	for k: String in _bay_points.keys():
+		if not _dest_at.has(k):
+			_bay_points.erase(k)
+			_bay_owner.erase(k)
+	var board: HrBoard = state.progress.hr
+	for u: Unit in units:
+		var total: int = state.progress.piles.crews.get(u.kind, 0) as int
+		var shown: int = maxi(mini(total, MAX_SHOWN), 1)
+		var virt: int = int((float(u.index) + 0.5) * float(total) / float(shown))
+		_set_dest(u, _resolve(u, board.target_for(u.kind, virt, total, _intakes)))
+
+
+## Ziel der Tafel in einen Schlüssel von [member _dest_at] (oder [constant HrBoard.STORE]):
+## Standard = Annahmen reihum, ohne Annahme der Holzankauf.
+func _resolve(u: Unit, target: String) -> String:
+	if target == HrBoard.STORE:
+		return HrBoard.STORE
+	if target == HrBoard.AUTO:
+		if _intakes.is_empty():
+			return HrBoard.TRADER
+		return HrBoard.intake_target(_intakes[u.index % _intakes.size()])
+	return target if _dest_at.has(target) else HrBoard.TRADER
+
+
+## Lage des Ziels [param dest]; unbekannt oder leer = Holzankauf.
+func _dest_pos(dest: String) -> Vector2:
+	if _dest_at.has(dest):
+		return _dest_at[dest]
+	return view.trader_at if view != null else Vector2.ZERO
+
+
+func _set_dest(u: Unit, key: String) -> void:
+	if u.dest == key:
+		return
+	_release_bay(u)
+	u.dest = key
+	u.route = PackedVector2Array()
+	u.phase = Phase.TO_PILE
+	u.carrying = 0
+	u.waiting = false
+	u.started = false
 
 
 func _resize(kind: String, want: int) -> void:
@@ -214,6 +281,8 @@ func _route_for(u: Unit, site: PilePlan.Site) -> PackedVector2Array:
 	if r.size() < 2:
 		return r
 	# Träger: vor dem Stand stehen bleiben; der Rückezug hält weiter davor am Holzankauf.
+	# Der Weg endet am Ziel der HR-Tafel (Holzankauf oder Annahme).
+	r[r.size() - 1] = _dest_pos(u.dest)
 	var last: Vector2 = r[r.size() - 1]
 	var prev: Vector2 = r[r.size() - 2]
 	var dir: Vector2 = (last - prev).normalized()
@@ -231,6 +300,11 @@ func _step(u: Unit, dt: float) -> void:
 		u.started = true
 		_first_pose(u)
 	var near: bool = _near(u)
+	if u.dest == HrBoard.STORE:
+		u.route = PackedVector2Array()
+		u.carrying = 0
+		_idle(u, near, dt)
+		return
 	if u.route.size() < 2:
 		if not _plan(u):
 			_idle(u, near, dt)
@@ -310,16 +384,20 @@ func _hold(u: Unit, dt: float) -> bool:
 	return false
 
 
-func _bays() -> PackedVector2Array:
-	if _bay_points.is_empty() and view != null:
-		var out: Vector2 = (-view.trader_at).normalized()
-		_bay_points = HaulTraffic.bay_points(view.trader_at, out)
-	return _bay_points
+## Abladebuchten am Ziel [param dest] (die erste zeigt zur Spielfeldmitte).
+func _bays(dest: String) -> PackedVector2Array:
+	if not _bay_points.has(dest):
+		var at: Vector2 = _dest_pos(dest)
+		_bay_points[dest] = HaulTraffic.bay_points(at, (-at).normalized())
+		_bay_owner[dest] = PackedInt32Array([-1, -1, -1])
+	return _bay_points[dest]
 
 
 func _release_bay(u: Unit) -> void:
-	if u.bay >= 0 and u.bay < _bay_owner.size() and _bay_owner[u.bay] == u.index:
-		_bay_owner[u.bay] = -1
+	var owners: PackedInt32Array = _bay_owner.get(u.dest, PackedInt32Array())
+	if u.bay >= 0 and u.bay < owners.size() and owners[u.bay] == u.index:
+		owners[u.bay] = -1
+		_bay_owner[u.dest] = owners
 	u.bay = -1
 
 
@@ -379,14 +457,14 @@ func _step_forwarder(u: Unit, near: bool, dt: float) -> void:
 ## Am Wartepunkt vor dem Holzankauf: nächste freie Bucht belegen und einfahren, sonst warten
 ## (in der Fahrspur; Nachfolger halten hinter ihm).
 func _enter_bay(u: Unit) -> void:
-	var bays: PackedVector2Array = _bays()
-	var k: int = (
-		HaulTraffic.nearest_free_bay(bays, _bay_owner, u.pos) if not bays.is_empty() else -1
-	)
+	var bays: PackedVector2Array = _bays(u.dest)
+	var owners: PackedInt32Array = _bay_owner[u.dest]
+	var k: int = HaulTraffic.nearest_free_bay(bays, owners, u.pos) if not bays.is_empty() else -1
 	if k < 0:
 		u.waiting = true
 		return
-	_bay_owner[k] = u.index
+	owners[k] = u.index
+	_bay_owner[u.dest] = owners
 	u.bay = k
 	u.leg_from = _lane_pos(u, u.length, true)
 	u.leg_to = bays[k]
@@ -437,7 +515,7 @@ func _first_pose(u: Unit) -> void:
 
 ## Ankunft am Ziel: bei den Trägern legt der Stamm auf die Waage, Münzen steigen auf.
 func _on_arrived(u: Unit) -> void:
-	if u.kind != "carrier" or view == null or view.stand == null:
+	if u.kind != "carrier" or view == null or view.stand == null or u.dest != HrBoard.TRADER:
 		return
 	if Vector2(view.trader_at).distance_to(_player) > RANGE_FIGURE:
 		return
@@ -482,7 +560,7 @@ func _show_forwarder(u: Unit, near: bool, dt: float) -> void:
 			dir = (u.leg_to - u.leg_from).normalized()
 		Phase.UNLOAD:
 			at = u.leg_to
-			dir = (view.trader_at - at).normalized() if view != null else dir
+			dir = (_dest_pos(u.dest) - at).normalized()
 			anim = "Load"
 		_:
 			var r: Array[Vector2] = PilePlan.route_at(u.route, u.s)
@@ -719,10 +797,12 @@ func pose_unit(kind: String, index: int, p_phase: Phase, frac: float) -> bool:
 		u.s = u.length * clampf(frac, 0.0, 1.0)
 		u.carrying = _load_of(u) if p_phase != Phase.TO_PILE and p_phase != Phase.LOAD else 0
 		if kind == "forwarder" and p_phase in [Phase.APPROACH, Phase.UNLOAD, Phase.LEAVE]:
-			var bays: PackedVector2Array = _bays()
+			var bays: PackedVector2Array = _bays(u.dest)
 			_release_bay(u)
 			u.bay = index % maxi(bays.size(), 1)
-			_bay_owner[u.bay] = u.index
+			var owners: PackedInt32Array = _bay_owner[u.dest]
+			owners[u.bay] = u.index
+			_bay_owner[u.dest] = owners
 			u.leg_from = _lane_pos(u, u.length, p_phase != Phase.LEAVE)
 			u.leg_to = bays[u.bay]
 			u.leg_t = 1.0 if p_phase == Phase.UNLOAD else clampf(frac, 0.0, 1.0)

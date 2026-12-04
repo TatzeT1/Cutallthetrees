@@ -1365,6 +1365,7 @@ CARD_FEED_HAUL,Abholer: %s Stämme/min · zuletzt vor %s,Haulers: %s logs/min ·
 CARD_FEED_HAUL_NONE,Abholer: noch keine Lieferung.,Haulers: no delivery yet.
 CARD_FEED_NO_HAULERS,Keine Abholer – Stämme selbst tragen und mit E einlegen.,No haulers – carry logs yourself and insert them with E.
 CARD_FEED_HINT,"Abholer liefern, solange Platz ist; der Rest geht an den Holzankauf.",Haulers deliver while there is room; the rest goes to the timber buyer.
+CARD_FEED_WHO,%s: %d zugewiesen · %d automatisch · bis zu %s Stämme/min,%s: %d assigned · %d automatic · up to %s logs/min
 CARD_FEED_HAND,Von Hand eingelegt: %s Stämme,Inserted by hand: %s logs
 CARD_IO_SELL_POINT,"Nimmt Waren vom Band und rechnet sofort zum Marktpreis ab, ohne Lkw. Einlegen mit F.","Takes goods from the belt and settles at the market price on the spot, no truck required. Insert with F."
 CARD_SELL_RATE,Verkauft: %s Teile/min · %s/min,Sells: %s items/min · %s/min
@@ -1743,3 +1744,23 @@ TICKER_INC_FIRE_1,Flächenerwärmung im Bestand: Die Fläche wird vorzeitig ener
 TICKER_INC_FIRE_2,Ein Brand verwertet Lagerbestand außerplanmäßig. Die Versicherung wurde freundlich benachrichtigt.,A fire is recovering inventory unplanned. The insurer has been kindly notified.
 TICKER_INC_FIRE_3,Rauchentwicklung im Bestand. Der Wertverlust wird als höhere Gewalt geführt.,Smoke in the stock area. The loss in value is being booked as force majeure.
 TICKER_INC_FIRE_END,Brand beendet. Der Schaden wird in der nächsten Bilanz als Chance ausgewiesen.,Fire over. The damage will be reported as an opportunity in the next statement.
+HR_TITLE,Personalabteilung: Einsatztafel,Human Resources: Assignment Board
+HR_SUB,"Wer nirgends eingeteilt ist, arbeitet im Standardeinsatz: fällen und liefern wie bisher. Zuweisungen gelten sofort und ohne Rückfrage bei den Betroffenen.","Anyone without an assignment stays on the default duty: felling and delivering as before. Assignments take effect immediately, without consulting those affected."
+HR_HINT,N oder Esc: Tafel schließen,N or Esc: close the board
+HR_SECTION_STAFF,Mitarbeiter,Staff
+HR_SECTION_VEHICLES,Fahrzeuge,Vehicles
+HR_GROUP_CREWS,Fäll-Crews,Felling crews
+HR_COUNT,%d im Bestand,%d on the books
+HR_TARGET_FELL,Einsatzort: Fällgebiet,Posting: felling area
+HR_FELL_NOTE,Die Fäll-Crews sind dem Fällgebiet fest zugeordnet; eine Versetzung ist im Stellenplan nicht vorgesehen.,The felling crews are permanently posted to the felling area; reassignment is not provided for in the staffing plan.
+HR_TARGET_AUTO,Standard (Annahme solange Platz ist; sonst Händler),Default (intake while there is room; otherwise buyer)
+HR_TARGET_TRADER,Holzhändler,Timber buyer
+HR_TARGET_INTAKE,Annahme Nr. %d,Log intake no. %d
+HR_TARGET_STORE,Lager (Bereitschaft),Depot (standby)
+HR_ALL,Alle,All
+HR_NO_GROUPS,"Noch niemand auf der Gehaltsliste. Träger und Fahrzeuge erscheinen hier, sobald sie angestellt sind.","Nobody on the payroll yet. Carriers and vehicles appear here once they are hired."
+HR_NO_INTAKE,Solange keine Annahme eröffnet ist: Lieferungen werden planmäßig dem Holzankauf zugeordnet.,Until an intake is opened: deliveries are allocated to the timber buyer as scheduled.
+HR_ERR_HR_KIND,Diese Gruppe gibt es nicht,No such group
+HR_ERR_HR_TARGET,Dieses Ziel passt nicht zur Gruppe,That target does not suit the group
+HR_ERR_HR_HEADS,Dafür sind nicht genug Köpfe frei,Not enough free heads
+HR_DONE,Einsatz geändert,Assignment changed

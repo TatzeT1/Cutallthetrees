@@ -234,6 +234,10 @@ func _build_feed() -> void:
 			"CARD_FEED_HAUL":
 				var per: String = fmt.number(args[0] as float)
 				lines.append(tr(key) % [per, fmt.duration(args[1] as float)])
+			"CARD_FEED_WHO":
+				var who: String = tr("STAFF_KIND_" + (args[0] as String).to_upper())
+				var nums: String = fmt.number(args[3] as float)
+				lines.append(tr(key) % [who, args[1] as int, args[2] as int, nums])
 			"CARD_FEED_HAND":
 				lines.append(tr(key) % fmt.integer(float(args[0] as int)))
 			_:

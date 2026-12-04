@@ -64,6 +64,8 @@ var legacy_now: bool = false
 var markers: MapMarkers = MapMarkers.new()
 ## Personal und Zuweisungen (Block `staff`, [StaffRoster]).
 var roster: StaffRoster = StaffRoster.new()
+## HR-Tafel: Ziele der Abholer-Gruppen (Block `hr`, [HrBoard]).
+var hr: HrBoard = HrBoard.new()
 ## Noch reservierte Blöcke (roh).
 var blocks: Dictionary = {}
 
@@ -122,6 +124,9 @@ func to_dict() -> Dictionary:
 	var mk: Dictionary = markers.to_dict()
 	if not mk.is_empty():
 		out["markers"] = mk
+	var hd: Dictionary = hr.to_dict()
+	if not hd.is_empty():
+		out["hr"] = hd
 	return out
 
 
@@ -166,6 +171,7 @@ static func from_dict(d: Dictionary) -> ProgressState:
 	s.rot_hand = _clean_pairs(fo.get("rot_hand", []), false, FrontLog.MAX_HAND)
 	s.markers = MapMarkers.from_dict(d.get("markers", null))
 	s.roster = StaffRoster.from_dict(d.get("staff", null))
+	s.hr = HrBoard.from_dict(d.get("hr", null))
 	for k: String in RESERVED:
 		var v: Variant = d.get(k, null)
 		if typeof(v) == typeof(RESERVED[k]):

@@ -282,9 +282,33 @@ func _fill_feed_lines(s: GameSession, w: FactoryWorks, part_id: int) -> void:
 			# Stämme/min und Sekunden seit der letzten Lieferung (die Karte formatiert sie).
 			feed_lines.append(["CARD_FEED_HAUL", [w.fed_per_min(part_id), ago]])
 		feed_lines.append(["CARD_FEED_HINT", []])
+		_fill_deliverers(s, w, part_id)
 	var hand: int = w.fed_hand.get(part_id, 0)
 	if hand > 0:
 		feed_lines.append(["CARD_FEED_HAND", [hand]])
+
+
+## Wer liefert an die Annahme [param part_id] (HR-Tafel): je Abholer-Art zugewiesene und
+## automatische Köpfe und die mögliche Menge (Stämme/min). `[CARD_FEED_WHO, [Art, zugewiesen,
+## automatisch, Stämme/min]]`.
+func _fill_deliverers(s: GameSession, w: FactoryWorks, part_id: int) -> void:
+	var h: DefsProgress.HaulersDef = s.defs.progress.haulers
+	var hr: HrBoard = s.state.progress.hr
+	var ids: PackedInt32Array = w.intake_ids()
+	var d: float = s.sim.haul.front_distance(s.state, s.state.felled, h)
+	var load_mult: float = s.eco.modifiers(s.state).haul.carrier_load_mult
+	for k: DefsProgress.HaulerKind in h.kinds:
+		if k.id == "truck":
+			continue
+		var n: int = s.state.progress.piles.crews.get(k.id, 0) as int
+		var mine: int = mini(hr.count(k.id, HrBoard.intake_target(part_id)), n)
+		var auto: int = hr.auto_count(k.id, n, ids)
+		if mine + auto <= 0:
+			continue
+		var per_min: float = (
+			float(mine + auto) * k.rate_at(d, load_mult if k.id == "carrier" else 1.0) * 60.0
+		)
+		feed_lines.append(["CARD_FEED_WHO", [k.id, mine, auto, per_min]])
 
 
 ## Verkaufsstelle: was der Plan am Markt verkauft (Teile und Geld je Minute).

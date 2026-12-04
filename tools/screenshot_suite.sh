@@ -390,6 +390,8 @@ SUITE_STAGES=(
   "aufgaben_verkauf|--felled=3e5 --hand=aufgabe:verkauf_liste"
   "annahme_info|--felled=3e5 --hand=aufgabe:annahme_info"
   "annahme_lieferung|--felled=3e5 --hand=aufgabe:annahme_lieferung"
+  "logistik_rueckezug_annahme|--felled=6e5 --bought=p1:20 --hand=aufgabe:rueckezug_annahme"
+  "hr_tafel|--felled=6e5 --bought=p1:20 --hand=aufgabe:hr_tafel"
   # M5.10 Teil B4 (Gym und Charakter-Pfad): Halle außen, Tür, innen, Schnitt von oben, jedes der
   # sechs Geräte in Benutzung (Kamera camera_use, Satz-Anzeige, XP-Leisten), ohne Abo, Pfad.
   "gym_aussen|--felled=0 --hand=gym:outside"

@@ -16,6 +16,9 @@ extends RefCounted
 ## - `verkauf_liste`     Schritt 8 (Verkaufsstelle) mit Wie-Zeile und Pfeil,
 ## - `annahme_info`      Werks-Karte der Annahme mit Zulauf (Abholer da, eine Lieferung),
 ## - `annahme_lieferung` Meldung „+n Stämme von den Abholern“ über der Annahme.
+## Intake-HR (W2/W3, Zustände `rueckezug_annahme`, `hr_tafel`):
+## - `rueckezug_annahme`  Rückezüge laden in Abladebuchten an der Annahme ab, Träger bringen Stämme,
+## - `hr_tafel`           HR-Tafel offen: Gruppen mit Zielen (Händler, Annahme, Lager).
 ## Der Spieler steht westlich der Teile und blickt nach Osten.
 
 ## Feld der Annahme (Betriebsgelände, immer Bauland) und Blick der Kamera.
@@ -36,6 +39,12 @@ static func prepare_state(spec: String, st: GameState) -> void:
 		st.host().goods = {"planks": [3, 4.2]}
 	if spec == "annahme_info" or spec == "annahme_lieferung":
 		st.progress.piles.crews = {"carrier": 6}
+	if spec == "rueckezug_annahme":
+		st.progress.piles.backlog_st = ScreenshotLogs.BACKLOG
+		st.progress.piles.backlog_value = ScreenshotLogs.BACKLOG * 0.3
+		st.progress.piles.crews = {"carrier": 6, "forwarder": 5}
+	if spec == "hr_tafel":
+		st.progress.piles.crews = {"carrier": 12, "forwarder": 4, "truck": 2}
 
 
 ## Welt einrichten. false bei einem Fehler (Meldung per push_error).
@@ -87,6 +96,9 @@ static func setup(spec: String, world: GameWorld) -> bool:
 				return false
 		"annahme_info", "annahme_lieferung":
 			if not _intake(spec, s, world, build):
+				return false
+		"rueckezug_annahme", "hr_tafel":
+			if not _hr(spec, s, world):
 				return false
 		_:
 			push_error("SCREENSHOT: unbekannter Aufgaben-Zustand: %s" % spec)
@@ -164,6 +176,56 @@ static func _intake(spec: String, s: GameSession, world: GameWorld, build: Build
 	_view(world, Vector2i(CX, CZ), 12.0, 1.7, -0.12, 0.0)
 	build.forced_aim = Vector2i(CX, CZ)
 	return ui.card.open(line.intake)
+
+
+## HR-Tafel und Rückezüge an der Annahme (W2/W3): Kette mit Annahme, Zuteilungen per Befehl.
+static func _hr(spec: String, s: GameSession, world: GameWorld) -> bool:
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	if line.error != "":
+		push_error("SCREENSHOT: erste Kette: %s" % line.error)
+		return false
+	var target: String = HrBoard.intake_target(line.intake)
+	var plan: Array[Array] = [["forwarder", target, 3], ["carrier", target, 2]]
+	if spec == "hr_tafel":
+		plan = [
+			["carrier", target, 5],
+			["carrier", HrBoard.TRADER, 3],
+			["carrier", HrBoard.STORE, 1],
+			["forwarder", target, 2],
+			["forwarder", HrBoard.STORE, 1],
+			["truck", HrBoard.TRADER, 1],
+		]
+	for a: Array in plan:
+		var r: CommandResult = GameManager.submit(
+			GameCommand.hr_assign(a[0] as String, a[1] as String, a[2] as int)
+		)
+		if not r.ok:
+			push_error("SCREENSHOT: hr_assign %s: %s" % [a[0], r.reason])
+			return false
+	world.sync(true)
+	if spec == "hr_tafel":
+		var panel: HrPanel = world.get_parent().find_child("HrPanel", true, false) as HrPanel
+		if panel == null:
+			push_error("SCREENSHOT: HR-Tafel fehlt")
+			return false
+		panel.set_open(true)
+		return true
+	var center: Vector2 = s.state.works.part_center(line.intake)
+	var out: Vector2 = (-center).normalized()
+	var hv: HaulerView = world.logs.haulers
+	hv.paused = true
+	var ok: bool = hv.pose_unit("forwarder", 0, HaulerView.Phase.UNLOAD, 1.0)
+	ok = hv.pose_unit("forwarder", 1, HaulerView.Phase.APPROACH, 0.5) and ok
+	ok = hv.pose_unit("forwarder", 2, HaulerView.Phase.TO_DEPOT, 0.97) and ok
+	ok = hv.pose_unit("carrier", 0, HaulerView.Phase.TO_DEPOT, 0.99) and ok
+	if not ok:
+		push_error("SCREENSHOT: Rückezug an der Annahme: Einheit fehlt")
+		return false
+	var cam: Vector2 = center + out * 24.0 + Vector2(out.y, -out.x) * 14.0
+	world.teleport(cam.x, cam.y, 0.0)
+	world.sync(true)
+	ScreenshotLogs.look(world, center + out * 9.0, 1.2)
+	return true
 
 
 static func _advance(s: GameSession, seconds: float) -> void:
