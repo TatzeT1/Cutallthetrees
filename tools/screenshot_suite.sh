@@ -484,6 +484,8 @@ SUITE_STAGES=(
   "bau_fundament_maschine|--felled=3e5 --hand=bau:fundament_maschine"
   "bau_etagen|--felled=3e5 --hand=bau:etagen"
   "bau_rampe|--felled=3e5 --hand=bau:rampe"
+  "bau_plattform_stapel|--felled=3e5 --hand=bau:stapel"
+  "bau_rampenturm|--felled=3e5 --hand=bau:rampenturm"
   "bau_planieren_vorher|--felled=3e5 --hand=bau:planieren_vorher"
   "bau_planieren_nachher|--felled=3e5 --hand=bau:planieren_nachher"
   "bau_raeumen_vorher|--felled=3e5 --hand=bau:raeumen_vorher"

@@ -111,7 +111,7 @@ static func part_box(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part, ground: C
 	var g: float = 0.0
 	if ground.is_valid():
 		g = ground.call(x0 + w * 0.5, z0 + d * 0.5)
-	var base: float = g + float(fd.level_height_cm(p.lvl)) / 100.0
+	var base: float = g + float(fd.level_height_cm(p.lvl) + FactoryStack.step_cm(fd, p)) / 100.0
 	var h: float = part_height(def)
 	if def.kind == DefsFactory3.KIND_FOUNDATION:
 		base = g + float(fd.level_height_cm(p.lvl - 1)) / 100.0

@@ -421,7 +421,10 @@ func _piece_shape_ok(def: DefsFactory3.PartDef, p: Part) -> bool:
 	var ez: bool = posmod(p.cz, 2) == 0
 	var ok: bool = false
 	match def.piece:
-		DefsFactory3.PIECE_RAMP, DefsFactory3.PIECE_STAIRS:
+		DefsFactory3.PIECE_RAMP:
+			# Ebene 0: Boden; ab Ebene 1 auf dem 4-m-Raster (Rampen an Platten und Rampen).
+			ok = p.lvl == 0 or (ex and ez and p.lvl <= _fd.max_level)
+		DefsFactory3.PIECE_STAIRS:
 			ok = p.lvl == 0
 		DefsFactory3.PIECE_STAIRS_TALL:
 			ok = ex and ez and p.lvl >= 1 and p.lvl < _fd.max_level
@@ -522,6 +525,8 @@ func _occupancy_problem(def: DefsFactory3.PartDef, p: Part, cells: Array[Vector3
 	for c: Vector3i in cells:
 		if (_floor if foundation else _occ).has(c) or _stack_blocked(foundation, p, c):
 			return OCCUPIED
+	if (foundation or FactoryStack.is_ramp(def)) and FactoryStack.clash(_fd, self, p):
+		return OCCUPIED
 	return OK
 
 
@@ -539,6 +544,9 @@ func _land_problem(
 	var foundation: bool = def.kind == DefsFactory3.KIND_FOUNDATION
 	var s: Vector2i = rotated_size(def, p.rot)
 	var on_ground: bool = p.lvl == 0 or (foundation and p.lvl == 1)
+	if not on_ground and (foundation or FactoryStack.is_ramp(def)):
+		# Stapeln: Platte darunter, Nachbarplatte oder Rampenende tragen (Kette bis zum Boden).
+		return OK if FactoryStack.supported(fd, self, p) else NO_LAND
 	var lo: int = 1 << 30
 	var hi: int = -(1 << 30)
 	for dz: int in s.y:
@@ -574,6 +582,9 @@ func _config_problem(fd: DefsFactory3.Factory3Def, def: DefsFactory3.PartDef, p:
 	if p.rot < 0 or p.rot > 3 or p.lvl < 0 or p.lvl > fd.max_level:
 		return "rot_or_level"
 	var mk_ok: bool = (p.mk >= 1 and p.mk <= fd.belts.size()) if def.is_belt() else p.mk == 1
+	if FactoryStack.is_ramp(def):
+		# Rampen tragen ihre Stufe in mk (1 + Stufe); auf dem Boden gibt es nur Stufe 0.
+		mk_ok = p.mk >= 1 and p.mk <= (FactoryStack.steps(fd) if p.lvl >= 1 else 1)
 	if not mk_ok:
 		return "mk"
 	if def.is_machine():

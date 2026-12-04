@@ -348,12 +348,25 @@ static func row_n(
 		return out
 	var size: Vector2i = FactoryMap.rotated_size(def, rot)
 	var step: int = (size.x if h.x != 0 else size.y) + maxi(gap, 0)
+	# Rampen ohne Lücke in Richtung ihrer Front (oder zurück) steigen (fallen) Block für Block:
+	# eine Reihe ergibt einen Rampenturm (Paket W1, [FactoryStack]).
+	var slope: int = 0
+	if FactoryStack.is_ramp(def) and gap <= 0:
+		var f: Vector2i = FactoryMap.rotate(Vector2i(0, 1), rot)
+		slope = 1 if h == f else (-1 if h == -f else 0)
+	var e0: int = fd.level_height_cm(a.z) + (mk - 1) * FactoryStack.RISE_CM
 	for i: int in clampi(n, 1, MAX_ROW):
-		out.append(
-			FactoryMap.Part.make(
-				type, a.x + h.x * i * step, a.y + h.y * i * step, a.z, rot, recipe, mk
-			)
+		var p: FactoryMap.Part = FactoryMap.Part.make(
+			type, a.x + h.x * i * step, a.y + h.y * i * step, a.z, rot, recipe, mk
 		)
+		if slope != 0 and i > 0:
+			var e: int = e0 + slope * i * FactoryStack.RISE_CM
+			if e < 0:
+				break
+			var ls: Vector2i = FactoryStack.level_step(fd, e)
+			p.lvl = ls.x
+			p.mk = 1 + ls.y
+		out.append(p)
 	return out
 
 

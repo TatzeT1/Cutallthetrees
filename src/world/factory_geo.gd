@@ -96,7 +96,7 @@ static func foot_y(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part, ground: Cal
 	var gy: float = 0.0
 	if ground.is_valid():
 		gy = ground.call(float(c.x), -float(c.y))
-	var y: float = gy + float(fd.level_height_cm(p.lvl)) * 0.01
+	var y: float = gy + float(fd.level_height_cm(p.lvl) + FactoryStack.step_cm(fd, p)) * 0.01
 	if def.kind == DefsFactory3.KIND_FOUNDATION:
 		y -= 1.0
 	return y

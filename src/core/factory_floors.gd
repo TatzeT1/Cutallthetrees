@@ -58,7 +58,10 @@ static func foot_of(
 	if p.lvl >= 1 and def.kind == DefsFactory3.KIND_PIECE:
 		c = block_center_m(p.cx, p.cz)
 	var w: Vector2 = FactoryWorks.to_world(Vector2(c))
-	return ground_at(pads, terrain, w.x, w.y) + float(fd.level_height_cm(p.lvl)) * 0.01
+	return (
+		ground_at(pads, terrain, w.x, w.y)
+		+ float(fd.level_height_cm(p.lvl) + FactoryStack.step_cm(fd, p)) * 0.01
+	)
 
 
 ## Weltpunkt: [param origin] plus [param local] (lx, lz) gedreht um [param yaw] (wie rotation.y).

@@ -94,6 +94,9 @@ var _since: float = 0.0
 var _sort_eye: Vector3 = Vector3(1.0e9, 0.0, 0.0)
 var _dirty: bool = true
 var _sup: Dictionary = {}
+## Stützen bis zum Boden unter hängenden Platten und Rampen (Paket W1):
+## Ecke -> [Richtung, Unterkante, Teil].
+var _posts: Dictionary = {}
 var _eye: Vector3 = Vector3.ZERO
 ## Teil → [Chunk, Modell-Schlüssel, Index] und die ausgeblendeten Teile (Betriebsanimation, K3)
 ## mit ihren Original-Transformationen.
@@ -290,10 +293,17 @@ func _rebuild() -> void:
 			_lamp_col.append(LAMP_COLORS[def.kind])
 		_push(by_chunk, counts, p, key, xf, Vector2(c.x, c.y))
 		if def.kind == DefsFactory3.KIND_FOUNDATION and p.lvl >= 2:
-			_collect_supports(p, xf, c)
+			if map.floor_at(p.cx, p.cz, p.lvl - 1) != null:
+				_collect_supports(p, xf, c)
+			else:
+				_collect_posts(p, xf, c)
+		elif FactoryStack.is_ramp(def) and p.lvl >= 1:
+			if p.mk > 1 or map.floor_at(p.cx, p.cz, p.lvl) == null:
+				_collect_posts(p, xf, c)
 		if def.is_belt():
 			_add_stripes(p, def, base_y)
 	_flush_supports(by_chunk, counts)
+	_flush_posts(by_chunk, counts)
 	for key: String in _sets:
 		var s: ModelSet = _sets[key]
 		s.count = counts.get(key, 0)
@@ -352,6 +362,42 @@ func _collect_supports(p: FactoryMap.Part, xf: Transform3D, c: Vector2i) -> void
 			var row: Array = _sup.get(key, [Vector2.ZERO, xf.origin.y, p])
 			row[0] = (row[0] as Vector2) + Vector2(-signf(sx), -signf(sz))
 			_sup[key] = row
+
+
+## Merkt die Ecken einer hängenden Platte oder Rampe für Stützen bis zum Boden (rein optisch).
+func _collect_posts(p: FactoryMap.Part, xf: Transform3D, c: Vector2i) -> void:
+	for sx: int in [-2, 2]:
+		for sz: int in [-2, 2]:
+			var key: Vector2i = Vector2i(c.x + sx, c.y + sz)
+			var row: Array = _posts.get(key, [Vector2.ZERO, xf.origin.y, p])
+			row[0] = (row[0] as Vector2) + Vector2(-signf(sx), -signf(sz))
+			row[1] = maxf(row[1] as float, xf.origin.y)
+			_posts[key] = row
+
+
+## Setzt die Bodenstützen der hängenden Teile: eine Stütze je Ecke, gestreckt bis zum Gelände.
+func _flush_posts(by_chunk: Dictionary[Vector2i, Chunk], counts: Dictionary[String, int]) -> void:
+	if _posts.is_empty():
+		return
+	var key: String = _ensure_model_set(SUPPORT_MODEL)
+	var keys: Array = _posts.keys()
+	keys.sort()
+	for k: Vector2i in keys:
+		var row: Array = _posts[k]
+		var dir: Vector2 = row[0]
+		var inset: Vector2 = Vector2(signf(dir.x), signf(dir.y)) * SUPPORT_INSET
+		var wx: float = float(k.x) + inset.x
+		var wz: float = -(float(k.y) + inset.y)
+		var gy: float = ground.call(wx, wz) if ground.is_valid() else 0.0
+		var len_m: float = (row[1] as float) - gy
+		if len_m < 0.2:
+			continue
+		var xf: Transform3D = Transform3D(
+			Basis.from_scale(Vector3(1.0, len_m / (fd.storey_cm * 0.01), 1.0)), Vector3(wx, gy, wz)
+		)
+		var holder: FactoryMap.Part = row[2]
+		_push(by_chunk, counts, holder, key, xf, Vector2(k.x, k.y))
+	_posts.clear()
 
 
 ## Setzt die gemerkten Stützen: 5 m hoch, der untere Meter steckt in der Platte darunter; an

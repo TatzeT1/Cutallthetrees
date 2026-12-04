@@ -53,7 +53,9 @@ func test_ramp_and_stairs_only_on_ground() -> void:
 	var m: FactoryMap = FactoryMap.new(fd)
 	assert_eq(m.can_place(fd, _part("ramp", 0, 0), _flat()), FactoryMap.OK)
 	assert_eq(m.can_place(fd, _part("stairs", 0, 0), _flat()), FactoryMap.OK)
-	assert_eq(m.can_place(fd, _part("ramp", 0, 0, 1), _flat()), FactoryMap.INVALID)
+	assert_eq(m.can_place(fd, _part("stairs", 0, 0, 1), _flat()), FactoryMap.INVALID)
+	# Rampen gibt es ab Ebene 1 auf Platten (Paket W1); ohne Platte fehlt der Halt.
+	assert_eq(m.can_place(fd, _part("ramp", 0, 0, 1), _flat()), FactoryMap.NO_LAND)
 	assert_gt(m.add(_part("ramp", 0, 0)), 0)
 	assert_eq(m.can_place(fd, _part("stairs", 0, 0), _flat()), FactoryMap.OCCUPIED)
 	# Ein Fundament der Ebene 1 darf nicht auf die Rampe.
