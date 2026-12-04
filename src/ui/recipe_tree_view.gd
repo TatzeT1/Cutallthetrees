@@ -48,6 +48,7 @@ func show_graph(g: RecipeGraph, tr_fn: Callable) -> void:
 		var l: Label = ToonTheme.label(11, ToonTheme.COLOR_INK, true, 700)
 		l.name = "Name"
 		l.text = str(tr_fn.call(BuildText.item_key(n.id)))
+		l.add_theme_font_size_override("font_size", _fit_font(l.text))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.max_lines_visible = 2
@@ -59,6 +60,24 @@ func show_graph(g: RecipeGraph, tr_fn: Callable) -> void:
 		add_child(p)
 		_nodes[n.id] = p
 	_restyle()
+
+
+## Schriftgröße (px), bei der das längste Wort von [param text] in ein Kästchen passt (11 bis 8),
+## damit lange Wörter („Biodiversitätspunkte“) nicht mitten im Wort umbrechen.
+func _fit_font(text: String) -> int:
+	var font: Font = ToonTheme.font(700)
+	var room: float = NODE_SIZE.x - 10.0
+	var size_px: int = 11
+	while size_px > 8:
+		var widest: float = 0.0
+		for word: String in text.split(" "):
+			widest = maxf(
+				widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+			)
+		if widest <= room:
+			break
+		size_px -= 1
+	return size_px
 
 
 ## Oben links des Kästchens von [param n].

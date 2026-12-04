@@ -165,7 +165,7 @@ func _build() -> void:
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hint.set_anchors_and_offsets_preset(
-		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 96
+		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, int(KeyHint.BASE_LIFT)
 	)
 	_scale_bar = ScaleBar.new()
 	_scale_bar.name = "ScaleBar"
@@ -560,6 +560,11 @@ func interaction_text() -> String:
 ## Zeigt [param key] kurz als Meldung (z. B. Schlag ins Leere).
 func flash_hint(key: String) -> void:
 	_hint.flash(key, HudModel.HINT_SECONDS)
+
+
+## Hebt den Hinweis um [param px] an (steht die Gegenstands-Leiste darunter).
+func set_hint_lift(px: float) -> void:
+	_hint.lift = px
 
 
 ## Aktueller Hinweis (Meldung als Key, sonst der übersetzte Kontext-Hinweis; Tests).

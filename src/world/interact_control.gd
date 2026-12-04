@@ -548,7 +548,9 @@ func _part_label_pos(e: Dictionary) -> Variant:
 	var c: Vector2i = FactoryMap.center_m(def, part)
 	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
 	var local: Vector3 = world.origin.to_local(at.x, 0.0, at.y)
-	local.y = world.renderer.ground_y(local) + INTAKE_FED_LIFT
+	# Plattform: die Meldung steht über der Ebene des Teils, nicht am Boden darunter.
+	var storey_m: float = float(fd.level_height_cm(part.lvl)) / 100.0
+	local.y = world.renderer.ground_y(local) + storey_m + INTAKE_FED_LIFT
 	return local
 
 

@@ -9,8 +9,9 @@ extends Control
 ## Sekunden zwischen zwei Auswertungen.
 const REFRESH_S: float = 0.5
 const WIDTH: float = 330.0
-## Abstand vom oberen Rand (px): unter der alten Tutorial-Tafel des Bau-Modus.
-const TOP: float = 340.0
+## Abstand vom oberen Rand (px): unter Stumpfleiste und Waldtext, so hoch, dass die Liste (bis
+## 9 Schritte, ~360 px) bei 1280x720 über der Schnellleiste endet (R1-11).
+const TOP: float = 128.0
 const MARGIN_RIGHT: float = 16.0
 
 ## Letzter Stand (Tests).
