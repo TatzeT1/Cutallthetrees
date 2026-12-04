@@ -542,20 +542,27 @@ def build_logging_truck():
 
 
 # ------------------------------------------------------------------ 4) Forwarder
+# Neu nach docs/art/ref/forwarder/sheet.png (2026-12-04): Werks-Gruen mit orangen Streifen, Navy-Rahmen und
+# -Kran, acht Raeder (zwei Bogies je Wagen), Rungenkorb mit Ladung (Teil `load`, am Bone chassis).
+# Nutzt die 256er-Bau-Palette (wie die Werksteile); Bone-/Node-Namen wie vorher, neu: spin_bl/br.
 
-FW_WR, FW_WW, FW_X = 0.62, 0.55, 1.12
+FW_WR, FW_WW, FW_X = 0.6, 0.55, 1.12
 FW_WZ = FW_WR * 1.056
-FW_W = {'fl': (-FW_X, 2.45), 'fr': (FW_X, 2.45), 'ml': (-FW_X, -1.45), 'mr': (FW_X, -1.45),
-        'rl': (-FW_X, -2.85), 'rr': (FW_X, -2.85)}
+FW_W = {'fl': (-FW_X, 3.25), 'fr': (FW_X, 3.25), 'bl': (-FW_X, 1.88), 'br': (FW_X, 1.88),
+        'ml': (-FW_X, -1.6), 'mr': (FW_X, -1.6), 'rl': (-FW_X, -2.97), 'rr': (FW_X, -2.97)}
 FW_P0 = Vector((0, 0.45, 1.25))      # Drehkranz
 FW_P1 = Vector((0, 0.45, 2.6))       # Auslegergelenk
 FW_L1, FW_L2 = 2.2, 2.0
 FW_GRIP = 0.85                       # Greifpunkt unter dem Stielende
-FW_LOG_R, FW_LOG_LEN = 0.22, 3.4
+FW_LOG_R, FW_LOG_LEN = 0.2, 3.4
 FW_DECK = 1.42                       # Oberkante Rungenbaenke
-FW_LOG_BUNK = Vector((0, -2.0, FW_DECK + FW_LOG_R))
+FW_LOAD_R = 0.18                     # Ladung: Stammradius
+FW_LOAD_ROWS = ((-0.76, -0.38, 0.0, 0.38, 0.76), (-0.57, -0.19, 0.19, 0.57), (-0.38, 0.0, 0.38))
+FW_LOAD_TOP = FW_DECK + 2 * FW_LOAD_R + (len(FW_LOAD_ROWS) - 1) * FW_LOAD_R * 1.75
+FW_LOG_BUNK = Vector((0, -2.1, FW_LOAD_TOP + FW_LOG_R))
 FW_LOG_GROUND = Vector((2.9, -1.2, FW_LOG_R))
 FW_CLAW = 0.62                       # Schliesswinkel der Greiferschalen
+FG, FG_D, FO, FN, FN_L = 'werk_green', 'werk_green_dark', 'werk_orange', 'werk_navy', 'werk_navy_light'
 
 
 def fw_ik(t):
@@ -570,7 +577,7 @@ def fw_ik(t):
     return yaw, a1, a2
 
 
-FW_REST_T = Vector((0, -3.15, 3.1))
+FW_REST_T = Vector((0, -3.3, 3.55))
 _, FW_A1, FW_A2 = fw_ik(FW_REST_T)
 
 
@@ -595,89 +602,113 @@ def fw_crane_pose(t, claw):
 
 def forwarder_body():
     mb = K.MB()
-    # Vorderwagen: Rahmen, Motorhaube, Grill
-    B(mb, (0, 2.45, 0.95), (1.2, 2.9, 0.56), 'navy', bevel=0.2)
-    prism(mb, [(2.55, 1.0), (3.98, 1.0), (4.05, 1.55), (3.85, 1.9), (2.55, 1.95)], -0.74, 0.74,
-          KK.flat('green'))
-    B(mb, (0, 4.05, 1.36), (1.2, 0.08, 0.5), 'navy', base=1, bevel=0)
+    # Vorderwagen: Rahmen, Motorhaube (schraege Nase), Grill, Scheinwerfer, orange Seitenstreifen
+    B(mb, (0, 2.55, 0.92), (1.1, 3.0, 0.5), FN, bevel=0)
+    prism(mb, [(2.45, 1.1), (3.98, 1.1), (4.05, 1.42), (3.88, 1.82), (2.45, 1.98)], -0.86, 0.86, KK.flat(FG))
     for s in (-1, 1):
-        B(mb, (s * 0.52, 4.04, 1.66), (0.26, 0.06, 0.12), 'light', bevel=0, emit=True)
-        B(mb, (s * FW_X, 2.45, 1.38), (0.66, 1.56, 0.1), 'green', bevel=0.4)
-    KK.cyl(mb, (0.45, 3.0, 1.9), (0.45, 3.0, 2.55), 0.07, 6, 'grey', base=4, cap=False)
-    KK.cyl(mb, (0.45, 3.0, 2.55), (0.45, 3.0, 2.6), 0.09, 6, 'tire')
-    # Kabine
-    B(mb, (0, 1.78, 1.62), (1.56, 1.56, 0.56), 'cream', bevel=0.22)
-    B(mb, (0, 1.78, 2.28), (1.44, 1.44, 0.8), 'glass', bevel=0.06)
-    for x in (-0.74, 0.74):
-        for y in (1.04, 2.52):
-            B(mb, (x, y, 2.28), (0.1, 0.1, 0.8), 'cream', bevel=0.3)
-    B(mb, (0, 1.78, 2.75), (1.72, 1.76, 0.16), 'green', bevel=0.3)
+        B(mb, (s * 0.86, 3.25, 1.2), (0.14, 1.4, 0.16), FG_D, bevel=0)
+    B(mb, (0, 4.03, 1.38), (1.1, 0.08, 0.42), 'black', bevel=0)
+    for z in (1.27, 1.38, 1.49):
+        B(mb, (0, 4.075, z), (0.9, 0.02, 0.04), FN_L, bevel=0)
     for s in (-1, 1):
-        B(mb, (s * 0.55, 2.62, 2.75), (0.16, 0.06, 0.08), 'light', bevel=0, emit=True)
-    KK.cyl(mb, (-0.55, 1.2, 2.83), (-0.55, 1.2, 2.94), 0.07, 6, 'glow', emit=True)
-    # Knickgelenk, Hinterwagen, Schwingen
-    KK.cyl(mb, (0, 0.85, 0.65), (0, 0.85, 1.25), 0.26, 8, 'navy', base=2)
-    B(mb, (0, -1.8, 0.95), (1.3, 4.2, 0.55), 'green', bevel=0.2)
+        B(mb, (s * 0.58, 3.98, 1.68), (0.24, 0.08, 0.1), 'light', bevel=0, emit=True)
+        # orange Pfeilstreifen auf der Haube
+        beam(mb, (s * 0.865, 2.6, 1.3), (s * 0.865, 3.85, 1.62), 0.02, 0.1, FO, bevel=0)
+        beam(mb, (s * 0.865, 2.6, 1.3), (s * 0.865, 2.5, 1.85), 0.02, 0.1, FO, bevel=0)
+    # Kabine: gruener Rahmen, grosse blaue Scheiben, Dach mit Arbeitsscheinwerfern, Rundumleuchte
+    B(mb, (0, 1.82, 1.55), (1.62, 1.36, 0.5), FG, bevel=0.2)
+    B(mb, (0, 1.82, 2.27), (1.4, 1.26, 0.94), 'glass_dark', bevel=0.05)
+    for x in (-0.72, 0.72):
+        for y in (1.16, 2.48):
+            B(mb, (x, y, 2.27), (0.12, 0.12, 0.94), FG, bevel=0)
+        B(mb, (x * 1.12, 1.82, 1.6), (0.04, 1.2, 0.1), FO, bevel=0)
+    B(mb, (0, 1.82, 2.8), (1.62, 1.5, 0.14), FG, bevel=0.25)
+    B(mb, (0, 1.82, 2.9), (1.3, 1.2, 0.08), FG_D, bevel=0)
     for s in (-1, 1):
-        B(mb, (s * 0.78, -2.15, FW_WR), (0.18, 1.8, 0.3), 'navy', bevel=0.3)
-        B(mb, (s * 0.6, -3.93, 1.0), (0.14, 0.04, 0.12), 'red', bevel=0, emit=True)
-    for y in (2.45, -2.15):
-        KK.cyl(mb, (-0.9, y, FW_WR), (0.9, y, FW_WR), 0.09, 6, 'navy', base=2)
-    # Rungenbaenke + Rungen
-    for y in (-0.7, -2.0, -3.3):
-        B(mb, (0, y, FW_DECK - 0.1), (2.3, 0.22, 0.2), 'navy', bevel=0.25)
+        B(mb, (s * 0.52, 2.58, 2.84), (0.18, 0.06, 0.1), 'light', bevel=0, emit=True)
+    KK.cyl(mb, (-0.5, 1.3, 2.94), (-0.5, 1.3, 3.06), 0.07, 6, 'glow', emit=True)
+    KK.cyl(mb, (0.6, 1.0, 1.4), (0.6, 1.0, 2.6), 0.07, 6, FN, cap=False)
+    KK.cyl(mb, (0.6, 1.0, 2.6), (0.6, 1.0, 2.66), 0.09, 6, 'tire')
+    # Knickgelenk, Hinterwagen, Bogie-Schwingen, Achsen, Ruecklichter
+    KK.cyl(mb, (0, 0.85, 0.65), (0, 0.85, 1.25), 0.26, 8, FN)
+    B(mb, (0, -1.6, 0.98), (1.25, 4.6, 0.55), FN, bevel=0)
+    for s in (-1, 1):
+        B(mb, (s * 0.78, -2.28, FW_WZ), (0.18, 1.8, 0.3), FN_L, bevel=0)
+        B(mb, (s * 0.78, 2.56, FW_WZ), (0.18, 1.7, 0.3), FN_L, bevel=0)
+        B(mb, (s * 0.55, -3.9, 1.05), (0.16, 0.04, 0.12), 'red', bevel=0, emit=True)
+    B(mb, (0, -3.88, 0.85), (0.8, 0.12, 0.3), FN, bevel=0)
+    for y in (2.56, -2.28):
+        KK.cyl(mb, (-0.9, y, FW_WZ), (0.9, y, FW_WZ), 0.09, 6, FN)
+    # Rungenbaenke + Rungen (navy mit orangen Kappen)
+    for y in (-0.55, -1.6, -2.65, -3.7):
+        B(mb, (0, y, FW_DECK - 0.1), (2.3, 0.2, 0.2), FN, bevel=0)
         for s in (-1, 1):
-            B(mb, (s * 1.1, y, FW_DECK + 0.6), (0.12, 0.14, 1.24), 'ochre', bevel=0.3)
+            B(mb, (s * 1.08, y, FW_DECK + 0.55), (0.11, 0.13, 1.1), FN, bevel=0)
+            B(mb, (s * 1.08, y, FW_DECK + 1.16), (0.12, 0.14, 0.14), FO, bevel=0)
     # Stirngitter
     for x in (-1.0, 1.0):
-        B(mb, (x, -0.15, 2.0), (0.12, 0.12, 1.5), 'navy', bevel=0.3)
-    B(mb, (0, -0.15, 2.72), (2.12, 0.12, 0.12), 'navy', bevel=0.3)
+        B(mb, (x, -0.2, 2.05), (0.12, 0.12, 1.4), FN, bevel=0)
+    B(mb, (0, -0.2, 2.72), (2.12, 0.12, 0.12), FN, bevel=0)
     for x in (-0.5, 0.0, 0.5):
-        B(mb, (x, -0.15, 2.0), (0.06, 0.06, 1.4), 'navy', base=4, bevel=0)
+        B(mb, (x, -0.2, 2.0), (0.06, 0.06, 1.3), FN_L, bevel=0)
     # Kransockel
-    KK.cyl(mb, FW_P0 - Z * 0.05, FW_P0 + Z * 0.08, 0.42, 10, 'navy', base=2)
+    KK.cyl(mb, FW_P0 - Z * 0.05, FW_P0 + Z * 0.08, 0.42, 10, FN)
+    return mb
+
+
+def fw_load():
+    """Volle Ladung im Rungenkorb (drei Lagen Stamme, versetzt); eigenes Teil `load`."""
+    mb = K.MB()
+    r = FW_LOAD_R
+    for i, row in enumerate(FW_LOAD_ROWS):
+        z = FW_DECK + r + i * r * 1.75
+        for k, x in enumerate(row):
+            y0 = -0.45 - 0.08 * ((k + i) % 2)
+            KK.cyl(mb, (x, y0, z), (x, y0 - FW_LOG_LEN, z), r, 7, 'bark_light', cap_name='debarked_end')
     return mb
 
 
 def fw_column():
     mb = K.MB()
-    KK.cyl(mb, FW_P0 + Z * 0.08, FW_P0 + Z * 0.25, 0.34, 10, 'ochre', base=2)
-    B(mb, ((FW_P0 + FW_P1) / 2) + Z * 0.08, (0.42, 0.46, FW_P1.z - FW_P0.z), 'ochre', bevel=0.35)
-    KK.cyl(mb, FW_P1 - X * 0.3, FW_P1 + X * 0.3, 0.16, 8, 'navy', base=2)
+    KK.cyl(mb, FW_P0 + Z * 0.08, FW_P0 + Z * 0.25, 0.34, 10, FN)
+    B(mb, ((FW_P0 + FW_P1) / 2) + Z * 0.08, (0.42, 0.46, FW_P1.z - FW_P0.z), FN, bevel=0)
+    B(mb, ((FW_P0 + FW_P1) / 2) + Z * 0.08 + Vector((0, 0.24, 0)), (0.14, 0.06, 0.9), FO, bevel=0)
+    KK.cyl(mb, FW_P1 - X * 0.3, FW_P1 + X * 0.3, 0.16, 8, FN_L)
     return mb
 
 
 def fw_boom():
     mb = K.MB()
     pb, _ = fw_points()
-    beam(mb, FW_P1, pb, 0.3, 0.36, 'ochre', bevel=0.3)
-    KK.cyl(mb, pb - X * 0.24, pb + X * 0.24, 0.13, 8, 'navy', base=2)
-    a = FW_P1.lerp(pb, 0.25) - Z * 0.22
-    KK.cyl(mb, a, FW_P1.lerp(pb, 0.75) - Z * 0.2, 0.05, 6, 'steel', cap=False)
+    beam(mb, FW_P1, pb, 0.3, 0.36, FN, bevel=0)
+    KK.cyl(mb, pb - X * 0.24, pb + X * 0.24, 0.13, 8, FN_L)
+    a = FW_P1.lerp(pb, 0.2) + Z * 0.26
+    KK.cyl(mb, a, FW_P1.lerp(pb, 0.72) + Z * 0.24, 0.07, 6, FO)
     return mb
 
 
 def fw_stick():
     mb = K.MB()
     pb, ps = fw_points()
-    beam(mb, pb, ps, 0.24, 0.28, 'ochre', base=4, bevel=0.3)
-    beam(mb, pb.lerp(ps, 0.7), ps, 0.17, 0.2, 'steel', bevel=0.2)
-    KK.cyl(mb, ps - X * 0.16, ps + X * 0.16, 0.09, 6, 'navy', base=2)
+    beam(mb, pb, ps, 0.24, 0.28, FN, bevel=0)
+    beam(mb, pb.lerp(ps, 0.7), ps, 0.17, 0.2, FN_L, bevel=0)
+    KK.cyl(mb, pb.lerp(ps, 0.1) + Z * 0.2, pb.lerp(ps, 0.6) + Z * 0.18, 0.055, 6, FO)
+    KK.cyl(mb, ps - X * 0.16, ps + X * 0.16, 0.09, 6, FN)
     return mb
 
 
 def fw_grapple():
     mb = K.MB()
     _, ps = fw_points()
-    KK.cyl(mb, ps, ps - Z * 0.3, 0.06, 6, 'navy', base=2)
+    KK.cyl(mb, ps, ps - Z * 0.3, 0.06, 6, FN)
     return mb
 
 
 def fw_rotator():
     mb = K.MB()
     _, ps = fw_points()
-    KK.cyl(mb, ps - Z * 0.28, ps - Z * 0.42, 0.13, 8, 'grey', base=3)
-    B(mb, ps - Z * 0.52, (0.46, 0.5, 0.16), 'navy', base=3, bevel=0.3)
+    KK.cyl(mb, ps - Z * 0.28, ps - Z * 0.42, 0.13, 8, FN_L)
+    B(mb, ps - Z * 0.52, (0.5, 0.5, 0.18), FO, bevel=0)
     return mb
 
 
@@ -695,15 +726,13 @@ def fw_claw(side):
     pts = []
     for x, z in closed:
         x *= side
-        # um Welt-Y oeffnen: Spitze wandert nach aussen
         ang = op * side
         xr = x * math.cos(ang) + z * math.sin(ang)
         zr = -x * math.sin(ang) + z * math.cos(ang)
         pts.append(piv + Vector((xr, 0, zr)))
     for i in range(3):
-        beam(mb, pts[i], pts[i + 1], 0.42, 0.07, 'ochre' if i < 2 else 'steel', base=3, bevel=0.2,
-             up=(1, 0, 0))
-    KK.cyl(mb, piv - Vector((0, 0.24, 0)), piv + Vector((0, 0.24, 0)), 0.06, 6, 'navy', base=2)
+        beam(mb, pts[i], pts[i + 1], 0.42, 0.07, FN if i < 2 else FN_L, base=3, bevel=0.2, up=(1, 0, 0))
+    KK.cyl(mb, piv - Vector((0, 0.24, 0)), piv + Vector((0, 0.24, 0)), 0.06, 6, FO)
     return mb
 
 
@@ -711,11 +740,12 @@ def fw_log():
     mb = K.MB()
     c = FW_LOG_BUNK
     h = Vector((0, FW_LOG_LEN / 2, 0))
-    KK.cyl(mb, c - h, c + h, FW_LOG_R, 10, 'wood', base=3, cap_name='cream')
+    KK.cyl(mb, c - h, c + h, FW_LOG_R, 8, 'bark_light', cap_name='debarked_end')
     return mb
 
 
 def build_forwarder():
+    KK.use_big_palette()   # Werks-Palette (letztes Fahrzeug im Lauf, die anderen bleiben auf der Kit-Palette)
     pb, ps = fw_points()
     bones = [('root', (0, 0, 0), (0, 0, 0.5), None), vb('chassis', (0, -0.5, 0.9), 'root'),
              vb('front', (0, 1.8, 1.2), 'chassis')]
@@ -730,7 +760,7 @@ def build_forwarder():
     rig.part('body', body, 'chassis')
     for k, (x, y) in FW_W.items():
         mb = K.MB()
-        tyre(mb, (x, y, FW_WZ), FW_WR, FW_WW, 12, 14, hub='ochre')
+        tyre(mb, (x, y, FW_WZ), FW_WR, FW_WW, 10, 8, hub=FO)
         rig.part('wheel_' + k, mb, 'spin_' + k)
     rig.part('crane_column', fw_column(), 'slew')
     rig.part('crane_boom', fw_boom(), 'boom')
@@ -740,6 +770,7 @@ def build_forwarder():
     rig.part('claw_l', fw_claw(-1), 'claw_l_pivot')
     rig.part('claw_r', fw_claw(1), 'claw_r_pivot')
     rig.part('log', fw_log(), 'log_carry')
+    rig.part('load', fw_load(), 'chassis')
     arm = rig.arm
     spins = ['spin_' + k for k in FW_W]
     rest = fw_crane_pose(FW_REST_T, 0.0)

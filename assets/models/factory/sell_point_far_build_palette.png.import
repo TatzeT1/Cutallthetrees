@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cupaal3w3o3lo"
-path="res://.godot/imported/forwarder_kit_palette.png-108270acd258387b62ac0f385fcd7d12.ctex"
+uid="uid://dsunt4egseafl"
+path="res://.godot/imported/sell_point_far_build_palette.png-c6e7be217064a121eaf42a937cd8bb87.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "4da94623fa4c11a3b54e8eafb059b05b"
+"md5": "41af3d35be852fef070f395c76465934"
 }
 
 [deps]
 
-source_file="res://assets/models/vehicles/forwarder_kit_palette.png"
-dest_files=["res://.godot/imported/forwarder_kit_palette.png-108270acd258387b62ac0f385fcd7d12.ctex"]
+source_file="res://assets/models/factory/sell_point_far_build_palette.png"
+dest_files=["res://.godot/imported/sell_point_far_build_palette.png-c6e7be217064a121eaf42a937cd8bb87.ctex"]
 
 [params]
 

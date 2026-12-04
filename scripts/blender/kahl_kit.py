@@ -117,6 +117,10 @@ BIG_SINGLES = [
     ('chalk_white', 'eef0ea'), ('screen', '1c2a33'), ('lcd', '7fe07a'), ('coffee', '4a2c1c'),
     ('ribbon', 'd62828'), ('chain', '8f969c'), ('belt_rubber', '2a2b2e'), ('roller', 'b9c0c7'),
     ('stripe_white', 'f4f4f0'), ('stripe_red', 'd8352a'), ('gas_blue', '7fb3d5'), ('oil', '24211e'),
+    # Werks-Gruen der Referenzblaetter 2026-12-04 (Annahme, Saegewerk, Lager, Verkauf, Rueckezug); angehaengt,
+    # damit die Zellen aller frueheren Farben gleich bleiben
+    ('werk_green', '2f6e40'), ('werk_green_dark', '22512f'), ('werk_green_light', '3f8a52'),
+    ('werk_orange', 'f07a1e'), ('werk_navy', '27324d'), ('werk_navy_light', '3a4a6e'),
 ]
 
 _MATS = {}
