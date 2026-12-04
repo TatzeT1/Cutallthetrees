@@ -17,8 +17,8 @@ signal closed
 signal chosen(type: String)
 ## Teil auf einen Platz der Schnellleiste gelegt (Zahl über einer Karte oder Ziehen).
 signal assigned(slot: int, type: String)
-## Rezeptbuch gewünscht (Knopf oder Taste U).
-signal recipes_requested
+## Rezeptbuch gewünscht (Knopf oder Strg+U); [param machine] = Maschine im Blick, sonst leer.
+signal recipes_requested(machine: String)
 
 const COLUMNS: int = 6
 const CARD_SIZE: Vector2 = Vector2(130, 130)
@@ -32,6 +32,9 @@ var is_open: bool = false
 ## Gezeigte Kategorie ([BuildPalette.CATEGORIES]) und Teil unter der Maus (Tests).
 var category: int = 0
 var hover_type: String = ""
+## true: die Maus liegt wirklich auf einer Karte. Nur dann belegt eine Zahl den Platz mit dem Teil
+## (sonst gäbe die erste Karte, die das Menü vorwählt, ihren Platz ungewollt her).
+var mouse_over_card: bool = false
 ## true: die Maus ändert die Detailspalte nicht (Aufnahmen, Tests).
 var hover_locked: bool = false
 ## Karten der gezeigten Kategorie bzw. der Suche (Tests).
@@ -141,7 +144,7 @@ func _recipes_button() -> PanelContainer:
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	row.add_child(ToonTheme.key_cap(tr("BUILD_CAP_U"), 14))
+	row.add_child(ToonTheme.key_cap(tr("BUILD_CAP_CTRL_U"), 14))
 	var l: Label = ToonTheme.label(17, ToonTheme.COLOR_INK, false, 700)
 	l.text = tr("BUILD_MENU_RECIPES")
 	row.add_child(l)
@@ -149,7 +152,7 @@ func _recipes_button() -> PanelContainer:
 		func(ev: InputEvent) -> void:
 			var mb: InputEventMouseButton = ev as InputEventMouseButton
 			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				recipes_requested.emit()
+				recipes_requested.emit(_machine_for_book())
 				b.accept_event()
 	)
 	return b
@@ -229,8 +232,9 @@ func _input(event: InputEvent) -> void:
 		handled = false
 	elif code == KEY_Q and Engine.get_process_frames() != _opened_frame:
 		close()
-	elif code == KEY_U and not key.ctrl_pressed:
-		recipes_requested.emit()
+	elif code == KEY_U and key.ctrl_pressed:
+		# Buchstaben gehören der Suche; das Rezeptbuch öffnet hier nur der Knopf oder Strg+U.
+		recipes_requested.emit(_machine_for_book())
 	elif (code == KEY_LEFT or code == KEY_RIGHT) and _search.text == "":
 		set_category(posmod(category + (1 if code == KEY_RIGHT else -1), _count()))
 	elif BuildKeys.slot_of(code) >= 0:
@@ -268,6 +272,7 @@ func open(tool: BuildTool) -> bool:
 	var cur: String = tool.current_type()
 	category = maxi(BuildPalette.category_of(cur), 0) if cur != "" else 0
 	hover_type = cur
+	mouse_over_card = false
 	_search.text = ""
 	_search.release_focus()
 	is_open = true
@@ -330,7 +335,9 @@ func _clear_search() -> void:
 
 ## Zahl 1 … 0 über einer Karte: das Teil unter der Maus auf Platz [param slot] legen.
 func assign_hover(slot: int) -> bool:
-	if hover_type == "" or _tool == null or not _tool.assign_slot(slot, hover_type):
+	if hover_type == "" or not mouse_over_card or _tool == null:
+		return false
+	if not _tool.assign_slot(slot, hover_type):
 		return false
 	assigned.emit(slot, hover_type)
 	_rebuild()
@@ -406,6 +413,8 @@ func _rebuild() -> void:
 	_scroll.scroll_vertical = 0
 	_build_detail()
 	_refresh_strip()
+	mouse_over_card = false
+	_probe_mouse.call_deferred()
 
 
 func _refresh_strip() -> void:
@@ -504,6 +513,7 @@ func _card(c: BuildMenuModel.Card) -> PanelContainer:
 	col.add_child(_foot(e))
 	node.gui_input.connect(_on_card_input.bind(c.type))
 	node.mouse_entered.connect(_on_card_hover.bind(c.type))
+	node.mouse_exited.connect(_on_card_left)
 	return node
 
 
@@ -560,8 +570,38 @@ func _on_card_input(event: InputEvent, type: String) -> void:
 
 
 func _on_card_hover(type: String) -> void:
+	mouse_over_card = true
 	if not hover_locked:
 		hover(type)
+
+
+func _on_card_left() -> void:
+	mouse_over_card = false
+
+
+## Nach dem Neuaufbau: liegt die Maus (ohne Bewegung) noch auf einer Karte, bleibt sie die Karte
+## unter der Maus; Godot meldet das Betreten der neuen Karten erst bei der nächsten Mausbewegung.
+func _probe_mouse() -> void:
+	if not is_open:
+		return
+	var at: Vector2 = get_viewport().get_mouse_position()
+	for c: BuildMenuModel.Card in cards:
+		var node: Control = _card_nodes.get(c.type) as Control
+		if node != null and node.is_visible_in_tree() and node.get_global_rect().has_point(at):
+			mouse_over_card = true
+			hover_type = c.type
+			return
+
+
+## Maschine für das Rezeptbuch: das Teil unter der Maus bzw. die gewählte Karte, wenn es eine
+## Maschine ist (sonst leer: Buch öffnet am Anfang).
+func _machine_for_book() -> String:
+	var s: GameSession = _session()
+	var type: String = hover_type if mouse_over_card else ""
+	if type == "" and _tool != null:
+		type = _tool.current_type()
+	var def: DefsFactory3.PartDef = s.defs.factory3.part(type) if type != "" else null
+	return type if def != null and def.is_machine() else ""
 
 
 ## Teil [param type] zeigt die Detailspalte (Maus über einer Karte, Tests, Aufnahmen).

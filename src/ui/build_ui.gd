@@ -14,25 +14,30 @@ const FLASH_S: float = 3.2
 const STATS_S: float = 0.4
 ## Abstand des Schilds zur Bildmitte (px).
 const TAG_OFFSET: Vector2 = Vector2(46.0, 30.0)
+## Zeilen der kompakten Tastenhilfe (Kern); F1 klappt die volle Liste [constant KEY_ROWS] auf.
+const KEY_ROWS_CORE: int = 6
+## Abstand (px) der Tastenhilfe zur Oberkante der Schnellleiste.
+const LEGEND_GAP: float = 10.0
 ## Tastenhilfe: [Tastenkappe, Text]; beide sind Übersetzungs-Keys (wörtlich, damit „keine toten
-## Keys“ sie findet), die erste Zeile zeigt „Klick“ statt einer Kappe.
+## Keys“ sie findet), die erste Zeile zeigt „Klick“ statt einer Kappe. Die ersten
+## [constant KEY_ROWS_CORE] Zeilen zeigt die kompakte Hilfe, alle die volle (F1).
 const KEY_ROWS: Array[Array] = [
 	["", "BUILD_KEY_PLACE"],
 	["BUILD_CAP_Q", "BUILD_KEY_MENU"],
 	["BUILD_CAP_SLOTS", "BUILD_KEY_SLOTS"],
-	["BUILD_CAP_MIDDLE", "BUILD_KEY_PIPETTE"],
 	["BUILD_CAP_R", "BUILD_KEY_ROTATE"],
+	["BUILD_CAP_X", "BUILD_KEY_DEMOLISH"],
+	["BUILD_CAP_B", "BUILD_KEY_EXIT"],
+	["BUILD_CAP_MIDDLE", "BUILD_KEY_PIPETTE"],
 	["BUILD_CAP_CTRL", "BUILD_KEY_CORNER"],
 	["BUILD_CAP_SHIFT_WHEEL", "BUILD_KEY_LEVEL"],
 	["BUILD_CAP_CTRL_WHEEL", "BUILD_KEY_RECIPE"],
-	["BUILD_CAP_X", "BUILD_KEY_DEMOLISH"],
 	["BUILD_CAP_CTRL_Z", "BUILD_KEY_UNDO"],
 	["BUILD_CAP_CTRL_C", "BUILD_KEY_COPY"],
 	["BUILD_CAP_CTRL_V", "BUILD_KEY_PASTE"],
 	["BUILD_CAP_E", "BUILD_KEY_CARD"],
 	["BUILD_CAP_I", "BUILD_KEY_INVENTORY"],
 	["BUILD_CAP_U", "BUILD_KEY_RECIPES"],
-	["BUILD_CAP_B", "BUILD_KEY_EXIT"],
 ]
 
 var build: BuildMode = null
@@ -43,12 +48,15 @@ var card: WorksCard = null
 var menu: BuildMenu = null
 ## Vorschaubilder für Schnellleiste und Menü.
 var thumbs: BuildThumbs = null
+## true: Tastenhilfe voll (F1), sonst kompakt.
+var legend_full: bool = false
 ## Letzte Meldung (Tests).
 var flash_text: String = ""
 ## Kennzahlen des Bau-HUDs (zuletzt gerechnet).
 var stats: BuildHudModel.Stats = BuildHudModel.Stats.new()
 
 var _legend: PanelContainer
+var _legend_grid: GridContainer
 var _flash: PanelContainer
 var _flash_label: Label
 var _flash_glyph: BuildGlyph
@@ -145,27 +153,65 @@ func _build_legend() -> void:
 	st.content_margin_top = 8.0
 	st.content_margin_bottom = 10.0
 	_legend.add_theme_stylebox_override("panel", st)
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 1)
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_legend.add_child(grid)
-	for row: Array in KEY_ROWS:
-		var cap_key: String = row[0]
-		if cap_key == "":
-			var m: Label = ToonTheme.label(14, ToonTheme.COLOR_INK, false, 700)
-			m.text = tr("BUILD_KEY_MOUSE")
-			grid.add_child(m)
-		else:
-			grid.add_child(ToonTheme.key_cap(tr(cap_key), 14))
-		var text_key: String = row[1]
-		var l: Label = ToonTheme.label(15, ToonTheme.COLOR_INK, false, 600)
-		l.text = tr(text_key)
-		grid.add_child(l)
+	_legend_grid = GridContainer.new()
+	_legend_grid.columns = 2
+	_legend_grid.add_theme_constant_override("h_separation", 10)
+	_legend_grid.add_theme_constant_override("v_separation", 1)
+	_legend_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_legend.add_child(_legend_grid)
 	add_child(_legend)
-	# Links unter dem Bau-Panel: rechts steht die Aufgabenliste (Paket B), unten die Schnellleiste.
+	_fill_legend()
+	# Links unter dem Bau-Panel; die Höhe folgt der Schnellleiste ([method _place_legend]).
 	_legend.position = Vector2(16.0, 376.0)
+
+
+## Füllt die Tastenhilfe neu: kompakt (Kernzeilen und F1-Hinweis) oder voll ([member legend_full]).
+func _fill_legend() -> void:
+	for c: Node in _legend_grid.get_children():
+		_legend_grid.remove_child(c)
+		c.queue_free()
+	var count: int = KEY_ROWS.size() if legend_full else mini(KEY_ROWS_CORE, KEY_ROWS.size())
+	for i: int in count:
+		_legend_row(KEY_ROWS[i][0] as String, KEY_ROWS[i][1] as String)
+	_legend_row("BUILD_CAP_F1", "BUILD_KEY_LESS" if legend_full else "BUILD_KEY_MORE")
+	_legend.reset_size()
+
+
+func _legend_row(cap_key: String, text_key: String) -> void:
+	if cap_key == "":
+		var m: Label = ToonTheme.label(14, ToonTheme.COLOR_INK, false, 700)
+		m.text = tr("BUILD_KEY_MOUSE")
+		_legend_grid.add_child(m)
+	else:
+		_legend_grid.add_child(ToonTheme.key_cap(tr(cap_key), 14))
+	var l: Label = ToonTheme.label(15, ToonTheme.COLOR_INK, false, 600)
+	l.text = tr(text_key)
+	_legend_grid.add_child(l)
+
+
+## F1 klappt die Tastenhilfe zwischen kompakt und voll um.
+func toggle_legend() -> void:
+	legend_full = not legend_full
+	_fill_legend()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo or not active() or menu.is_open:
+		return
+	var code: Key = key.keycode if key.keycode != KEY_NONE else key.physical_keycode
+	if code == KEY_F1:
+		toggle_legend()
+		get_viewport().set_input_as_handled()
+
+
+## Die Tastenhilfe endet über der Oberkante der Schnellleiste (bei 1280x720 sonst verdeckt sie
+## Plätze); sie rückt höchstens bis unter das Bau-Panel nach oben.
+func _place_legend() -> void:
+	var top: float = hotbar.get_global_rect().position.y if hotbar.visible else size.y
+	var y: float = top - LEGEND_GAP - _legend.size.y
+	var min_y: float = 8.0 if legend_full else panel.get_rect().end.y + 8.0
+	_legend.position = Vector2(16.0, maxf(y, min_y))
 
 
 func _build_flash() -> void:
@@ -205,6 +251,8 @@ func _process(delta: float) -> void:
 	# Das Menü füllt den Bildschirm: Schnellleiste, Schild und Tastenhilfe treten zurück.
 	hotbar.visible = not menu.is_open
 	_legend.visible = not menu.is_open
+	if _legend.visible:
+		_place_legend()
 	tag.visible = not card.is_open and not menu.is_open
 	if tag.visible:
 		tag.show_preview(tool.preview if tool.has_aim else null, tool)

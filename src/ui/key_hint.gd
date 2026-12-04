@@ -4,6 +4,17 @@ extends PanelContainer
 ## Wörter („E Einsteigen“, „F Beilegen“). Steht, solange der Anlass besteht, und blendet weich
 ## aus, sobald er wegfällt; kurze Meldungen ohne Taste ([method flash]) gehen nach ihrer Dauer.
 
+## Abstand (px) des Hinweises zum unteren Rand ohne Gegenstands-Leiste.
+const BASE_LIFT: float = 96.0
+
+## Zusätzlicher Abstand (px) nach oben, solange die Gegenstands-Leiste darunter steht.
+var lift: float = 0.0:
+	set(v):
+		if not is_equal_approx(v, lift):
+			lift = v
+			if is_inside_tree():
+				_recenter()
+
 var _cap: PanelContainer
 var _cap_label: Label
 var _text: Label
@@ -106,5 +117,5 @@ func _recenter() -> void:
 	reset_size()
 	if get_parent() is Control:
 		set_anchors_and_offsets_preset(
-			Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 96
+			Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, roundi(BASE_LIFT + lift)
 		)

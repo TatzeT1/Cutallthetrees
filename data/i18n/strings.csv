@@ -1265,7 +1265,7 @@ BUILD_CAP_CTRL_V,Strg+V,Ctrl+V
 BUILD_CAP_E,E,E
 BUILD_CAP_B,B,B
 BUILD_MENU_TITLE,Bau-Menü,Construction catalogue
-BUILD_MENU_HINT,Klick: wählen · Zahl 1–0 oder ziehen: auf die Schnellleiste · Q oder Esc: schließen,Click: select · digit 1–0 or drag: assign to quick bar · Q or Esc: close
+BUILD_MENU_HINT,Klick: wählen · Zahl über Karte oder ziehen: Schnellleiste · Tippen: suchen · Esc: zu,Click: select · digit over card or drag: quick bar · type: search · Esc: close
 BUILD_MENU_CAT_PRODUCTION,Produktion,Production
 BUILD_MENU_CAT_LOGISTICS,Logistik,Logistics
 BUILD_MENU_CAT_FOUNDATIONS,Fundamente,Foundations
@@ -1811,3 +1811,7 @@ RECIPES_TREE_RAW,Rohstoff aus dem Wald,raw material from the forest
 RECIPES_TREE_USED,gebraucht für %s,used for %s
 RECIPE_FLOW,%s → %s,%s → %s
 RECIPE_RATE,%s %s/min,%s %s/min
+BUILD_CAP_F1,F1,F1
+BUILD_CAP_CTRL_U,Strg+U,Ctrl+U
+BUILD_KEY_MORE,Alle Tasten,All keys
+BUILD_KEY_LESS,Weniger Tasten,Fewer keys

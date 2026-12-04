@@ -167,6 +167,7 @@ func _step_place() -> void:
 	_check(_ui.blocks_world() and not _world.input_enabled, "Menü legt die Welt still")
 	_check(_ui.menu.cards.size() > 0, "Menü zeigt Karten")
 	_ui.menu.hover_type = "sawmill"
+	_ui.menu.mouse_over_card = true
 	await _key(KEY_8)
 	_check(_build.tool.slots[7] == "sawmill", "Zahl über einer Karte belegt den Platz")
 	await _key(KEY_Q)

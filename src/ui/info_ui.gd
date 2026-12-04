@@ -10,6 +10,9 @@ extends Control
 ## Ein Fenster ging auf oder zu (die Hauptszene rechnet Maus und Welt neu).
 signal blocking_changed
 
+## Platz (px) von der Unterkante bis über die Leiste (Rand 14 plus Luft), den der Hinweis braucht.
+const HINT_CLEARANCE: float = 24.0
+
 var inventory: InventoryWindow = null
 var recipes: RecipeBookWindow = null
 var bar: ItemBar = null
@@ -81,6 +84,13 @@ func _process(_delta: float) -> void:
 	)
 	if bar.visible != want:
 		bar.visible = want
+	# Die Pille „B Bau-Modus …“ steht über der Gegenstands-Leiste, nicht dahinter.
+	var hud: Node = _main.get("hud") as Node if _main != null else null
+	if hud != null and hud.has_method("set_hint_lift"):
+		var lift: float = 0.0
+		if bar.visible:
+			lift = maxf(bar.size.y + HINT_CLEARANCE - KeyHint.BASE_LIFT, 0.0)
+		hud.call("set_hint_lift", lift)
 
 
 func _player() -> PlayerState:
@@ -88,7 +98,7 @@ func _player() -> PlayerState:
 	return st.player(st.host_player)
 
 
-## I und N öffnen die Fenster, die Zahlen 1 bis 0 benutzen einen Gegenstand der Leiste.
+## I und U öffnen die Fenster, die Zahlen 1 bis 0 benutzen einen Gegenstand der Leiste.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo or key.ctrl_pressed or key.alt_pressed:
@@ -98,11 +108,34 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var code: Key = key.keycode if key.keycode != KEY_NONE else key.physical_keycode
 	if code == KEY_I and open_inventory():
 		get_viewport().set_input_as_handled()
-	elif code == KEY_U and open_recipes():
+	elif code == KEY_U and open_recipes(_machine_in_focus()):
 		get_viewport().set_input_as_handled()
 	elif BuildKeys.slot_of(code) >= 0 and _world.input_enabled and not _build_active():
 		if use_slot(BuildKeys.slot_of(code)):
 			get_viewport().set_input_as_handled()
+
+
+## Maschine im Bau-Modus: das Teil im Fadenkreuz, sonst das gewählte Bauteil (leer, wenn keins).
+func _machine_in_focus() -> String:
+	if not _build_active() or _build.build.tool.session == null:
+		return ""
+	var tool: BuildTool = _build.build.tool
+	var types: Array[String] = []
+	var part: FactoryMap.Part = (
+		tool.works().map.part(_build.build.hover_id) if _build.build.hover_id >= 0 else null
+	)
+	if part != null:
+		types.append(part.type)
+	types.append(tool.current_type())
+	for t: String in types:
+		var def: DefsFactory3.PartDef = _world_defs().factory3.part(t) if t != "" else null
+		if def != null and def.is_machine():
+			return t
+	return ""
+
+
+func _world_defs() -> Defs:
+	return GameManager.session.defs
 
 
 func _build_active() -> bool:
