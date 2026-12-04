@@ -20,6 +20,8 @@ const TOO_FAR: String = "too_far"
 const NO_ROUTE: String = "no_route"
 ## Fenster der Zulauf-Rate je Annahme (Takte, 60 s bei 10 Hz).
 const FEED_WINDOW_TICKS: int = 600
+## Gleitender Anteil der letzten Standard-Lieferungen in [method haul_quota] (je Lieferung).
+const QUOTA_KEEP: float = 0.85
 
 var fd: DefsFactory3.Factory3Def
 var map: FactoryMap
@@ -70,6 +72,9 @@ var dropped_count: int = 0
 ## Lieferungen der Abholer in Tausendstel-Stämmen mit Takt (Fenster [constant FEED_WINDOW_TICKS]),
 ## von Hand eingelegte Stämme, Takt der letzten Lieferung und noch nicht gemeldete Menge.
 var fed_log: Dictionary[int, PackedInt64Array] = {}
+## Gewünschte und angenommene Standard-Lieferung (Tausendstel-Stämme, gleitend; nur Darstellung).
+var quota_want: float = 0.0
+var quota_take: float = 0.0
 var fed_hand: Dictionary[int, int] = {}
 var fed_last_tick: Dictionary[int, int] = {}
 var fed_unreported: Dictionary[int, int] = {}
@@ -193,21 +198,40 @@ func active() -> bool:
 
 ## Weltlage der Mitte des Teils [param id] (Welt-x, Welt-z); (INF, INF) ohne das Teil.
 func part_center(id: int) -> Vector2:
+	var r: Rect2 = part_rect(id)
+	return r.get_center() if r.has_area() else Vector2(INF, INF)
+
+
+## Welt-Rechteck (x, z in m) des Teils [param id]; leer ohne das Teil.
+func part_rect(id: int) -> Rect2:
 	var p: FactoryMap.Part = map.part(id)
 	if p == null:
-		return Vector2(INF, INF)
+		return Rect2()
 	var def: DefsFactory3.PartDef = fd.part(p.type)
 	if def == null:
-		return Vector2(INF, INF)
-	return rect_world(p.cx, p.cz, FactoryMap.rotated_size(def, p.rot)).get_center()
+		return Rect2()
+	return rect_world(p.cx, p.cz, FactoryMap.rotated_size(def, p.rot))
 
 
 ## Verteilt die Lieferung anteilig zum freien Platz auf die Annahmen ([method IntakeSink.offer]).
 func offer(stems: float, value: float) -> float:
+	return _offer_among(intake_ids(), stems, value)
+
+
+## Liefert nur an die Annahme [param id] ([method IntakeSink.offer_to]); 0 ohne diese Annahme.
+func offer_to(id: int, stems: float, value: float) -> float:
+	var p: FactoryMap.Part = map.part(id)
+	if p == null or p.type != "intake":
+		return 0.0
+	return _offer_among(PackedInt32Array([id]), stems, value, false)
+
+
+## Verteilt [param stems] (Wert [param value]) anteilig zum freien Platz auf [param ids].
+## [param track]: Die Annahmequote fließt in [member haul_quota] ein (nur die Standard-Lieferung).
+func _offer_among(ids: PackedInt32Array, stems: float, value: float, track: bool = true) -> float:
 	var want: int = roundi(stems * 1000.0)
 	if want <= 0 or not value >= 0.0:
 		return 0.0
-	var ids: PackedInt32Array = intake_ids()
 	var frees: PackedInt64Array = PackedInt64Array()
 	var total: int = 0
 	for id: int in ids:
@@ -215,6 +239,8 @@ func offer(stems: float, value: float) -> float:
 		frees.append(f)
 		total += f
 	var take: int = mini(want, total)
+	if track:
+		_note_quota(want, take)
 	if take <= 0:
 		return 0.0
 	var shares: PackedInt64Array = PackedInt64Array()
@@ -235,6 +261,18 @@ func offer(stems: float, value: float) -> float:
 			sim.intake_offer(ids[k], shares[k], FactoryNodes.mul_div(value_h, shares[k], want))
 			note_fed(ids[k], shares[k])
 	return float(take) / float(want)
+
+
+## Merkt die Annahmequote der Standard-Lieferung (gleitend, nur Darstellung, nicht im Spielstand).
+func _note_quota(want: int, take: int) -> void:
+	quota_want = quota_want * QUOTA_KEEP + float(want)
+	quota_take = quota_take * QUOTA_KEEP + float(take)
+
+
+## Anteil (0 … 1) der Standard-Lieferung, den die Annahmen zuletzt angenommen haben (1 ohne
+## Daten): Die sichtbaren Standard-Abholer schicken den Rest zum Händler.
+func haul_quota() -> float:
+	return clampf(quota_take / quota_want, 0.0, 1.0) if quota_want > 0.0 else 1.0
 
 
 ## Merkt eine Lieferung der Abholer an die Annahme [param id] ([param milli] Tausendstel-Stämme).

@@ -19,6 +19,8 @@ const TRADER: String = "trader"
 const STORE: String = "store"
 const FELL: String = "fell"
 const INTAKE_PREFIX: String = "intake:"
+## Schlüssel der Standard-Köpfe in [method intake_split] (keine gültige Teil-ID).
+const SPLIT_AUTO: int = -1
 ## Zuteilbare Arten (in Anzeigereihenfolge); Lkw fahren nur zum Händler oder ins Lager.
 const KINDS: PackedStringArray = ["carrier", "forwarder", "truck"]
 ## Obergrenzen (Spielstandgröße).
@@ -85,6 +87,32 @@ func assigned(kind: String) -> int:
 	for t: Variant in row:
 		n += row[t] as int
 	return n
+
+
+## Wie [method assigned], aber nur Zuteilungen mit gültigem Ziel (verschwundene Annahmen zählen
+## nicht; [param intakes] = IDs der vorhandenen Annahmen).
+func assigned_valid(kind: String, intakes: PackedInt32Array) -> int:
+	var n: int = 0
+	var row: Dictionary = _rows.get(kind, {})
+	for t: Variant in row:
+		if target_valid(kind, t as String, intakes):
+			n += row[t] as int
+	return n
+
+
+## Entfernt Zuteilungen zu Annahmen, die es nicht mehr gibt (Abriss, Laden); true, wenn etwas
+## entfallen ist. Ein Rückbau vergibt neue IDs, die Zuteilung kehrt also nicht von selbst zurück.
+func prune(intakes: PackedInt32Array) -> bool:
+	var changed: bool = false
+	for kind: String in _rows.keys():
+		var row: Dictionary = _rows[kind]
+		for t: String in row.keys():
+			if not target_valid(kind, t, intakes):
+				row.erase(t)
+				changed = true
+		if row.is_empty():
+			_rows.erase(kind)
+	return changed
 
 
 ## Ziele mit Zuteilung der Art in fester Reihenfolge: Händler, Lager, dann Annahmen nach ID.
@@ -164,6 +192,51 @@ func intake_share(
 		num += float(live - to_trader) * w
 		den += float(live) * w
 	return clampf(num / den, 0.0, 1.0) if den > 0.0 else 1.0
+
+
+## Wie [method intake_share], aber aufgeteilt: Schlüssel [constant SPLIT_AUTO] = Anteil der
+## Standard-Köpfe (verteilen sich nach freiem Platz), jede Annahme-ID = Anteil der Köpfe, die ihr
+## ausdrücklich zugeteilt sind. Die Summe ist [method intake_share]; ohne Zuteilung nur
+## Standard mit 1,0. [param intakes] = IDs der vorhandenen Annahmen.
+func intake_split(
+	h: DefsProgress.HaulersDef,
+	crews: Dictionary,
+	d_front: float,
+	carrier_mult: float,
+	intakes: PackedInt32Array
+) -> Dictionary[int, float]:
+	var out: Dictionary[int, float] = {}
+	if _rows.is_empty():
+		out[SPLIT_AUTO] = 1.0
+		return out
+	var auto: float = 0.0
+	var den: float = 0.0
+	var direct: Dictionary[int, float] = {}
+	for k: DefsProgress.HaulerKind in h.kinds:
+		var n: int = crews.get(k.id, 0) as int
+		if n <= 0:
+			continue
+		var live: int = n - parked(k.id, n)
+		var to_trader: int = mini(count(k.id, TRADER), live)
+		var w: float = 1.0 / k.log_time(d_front, carrier_mult if k.id == "carrier" else 1.0)
+		var left: int = live - to_trader
+		var mine_all: int = 0
+		for id: int in intakes:
+			if k.id == "truck":
+				continue
+			var mine: int = mini(count(k.id, intake_target(id)), left - mine_all)
+			if mine > 0:
+				direct[id] = direct.get(id, 0.0) + float(mine) * w
+				mine_all += mine
+		auto += float(left - mine_all) * w
+		den += float(live) * w
+	if den <= 0.0:
+		out[SPLIT_AUTO] = 1.0
+		return out
+	out[SPLIT_AUTO] = clampf(auto / den, 0.0, 1.0)
+	for id: int in direct:
+		out[id] = clampf(direct[id] / den, 0.0, 1.0)
+	return out
 
 
 # --- Spielstand ---------------------------------------------------------------------------------

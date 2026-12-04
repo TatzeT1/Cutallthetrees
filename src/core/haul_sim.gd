@@ -242,12 +242,28 @@ func settle(
 		# erst der Warenverkauf), der Rest geht als Rohholz an den Händler.
 		var front_st: float = step.delivered_st - float(step.hand_codes_delivered.size())
 		# HR-Tafel: Nur der Anteil der Abholer, der zu den Annahmen fährt, liefert dorthin; ohne
-		# Zuteilung ist der Anteil 1 und die Rechnung bitgleich wie vor der Tafel.
-		var share: float = state.progress.hr.intake_share(
-			h, piles.crews, front_distance(state, f0, h), m.haul.carrier_load_mult
+		# Zuteilung ist der Anteil 1 und die Rechnung bitgleich wie vor der Tafel. Köpfe mit
+		# ausdrücklicher Annahme liefern nur an diese (R1-05), die Standard-Köpfe verteilen sich
+		# nach freiem Platz; was eine Annahme nicht nimmt, geht an den Händler.
+		var hr: HrBoard = state.progress.hr
+		var ids: PackedInt32Array = PackedInt32Array()
+		if not hr.is_empty():
+			if state.works != null:
+				ids = state.works.intake_ids()
+			hr.prune(ids)
+		var split: Dictionary[int, float] = hr.intake_split(
+			h, piles.crews, front_distance(state, f0, h), m.haul.carrier_load_mult, ids
 		)
-		if share > 0.0:
-			delivered *= 1.0 - share * sk.offer(front_st * share, delivered * share)
+		var taken: float = 0.0
+		for id: int in split:
+			var share: float = split[id]
+			if share <= 0.0:
+				continue
+			if id == HrBoard.SPLIT_AUTO:
+				taken += share * sk.offer(front_st * share, delivered * share)
+			else:
+				taken += share * sk.offer_to(id, front_st * share, delivered * share)
+		delivered *= 1.0 - taken
 	var value: float = delivered + step.rush_value
 	if piles.backlog_st < DUST_ST and piles.backlog_st + piles.backlog_value > 0.0:
 		value += piles.backlog_value

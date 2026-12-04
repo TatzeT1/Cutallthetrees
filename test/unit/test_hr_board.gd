@@ -214,3 +214,75 @@ func test_card_lists_who_delivers() -> void:
 	assert_eq(fw[1] as int, 3, "zugewiesen")
 	assert_eq(fw[2] as int, 1, "automatisch")
 	assert_gt(fw[3] as float, 0.0, "Stämme/min")
+
+
+# --- Review R1 -------------------------------------------------------------------------------
+
+
+func test_orphan_assignment_does_not_block_heads() -> void:
+	var s: GameSession = _session(10, 0, 2)
+	var ids: PackedInt32Array = s.state.works.intake_ids()
+	var a: String = HrBoard.intake_target(ids[0])
+	var b: String = HrBoard.intake_target(ids[1])
+	assert_true(_hr(s, "carrier", a, 6).ok)
+	assert_true(_hr(s, "carrier", b, 4).ok)
+	s.state.works.map.remove(ids[0])
+	# Die verwaiste Zeile zählt nicht mehr: 6 Köpfe sind wieder frei.
+	assert_true(_hr(s, "carrier", HrBoard.TRADER, 6).ok)
+	assert_eq(s.state.progress.hr.count("carrier", a), 0, "verwaiste Zuteilung bereinigt")
+	assert_eq(s.state.progress.hr.assigned("carrier"), 10)
+
+
+func test_prune_on_settle_and_assigned_valid() -> void:
+	var b: HrBoard = HrBoard.new()
+	var ids: PackedInt32Array = [3]
+	b.set_count("carrier", "intake:3", 2)
+	b.set_count("carrier", "intake:9", 5)
+	assert_eq(b.assigned_valid("carrier", ids), 2)
+	assert_true(b.prune(ids))
+	assert_eq(b.assigned("carrier"), 2)
+	assert_false(b.prune(ids))
+	var s: GameSession = _session(10, 0, 1)
+	s.state.progress.hr.set_count("carrier", "intake:999", 4)
+	_run(s, 5.0)
+	assert_eq(s.state.progress.hr.count("carrier", "intake:999"), 0)
+
+
+func test_assigned_intake_gets_its_own_share() -> void:
+	var s: GameSession = _session(40, 0, 2)
+	var ids: PackedInt32Array = s.state.works.intake_ids()
+	assert_true(_hr(s, "carrier", HrBoard.intake_target(ids[1]), 40).ok)
+	_run(s, 40.0)
+	var w: FactoryWorks = s.state.works
+	assert_eq(w.sim.part_contents(ids[0]).get("log", 0) as int, 0, "Annahme 1: nichts")
+	assert_gt(w.sim.part_contents(ids[1]).get("log", 0) as int, 0, "Annahme 2: alles")
+
+
+func test_split_matches_share_and_auto_only_is_unchanged() -> void:
+	var h: DefsProgress.HaulersDef = defs.progress.haulers
+	var b: HrBoard = HrBoard.new()
+	var ids: PackedInt32Array = [3, 7]
+	var crews: Dictionary = {"carrier": 10}
+	var plain: Dictionary[int, float] = b.intake_split(h, crews, 100.0, 1.0, ids)
+	assert_eq(plain.size(), 1)
+	assert_eq(plain[HrBoard.SPLIT_AUTO], 1.0)
+	b.set_count("carrier", "intake:7", 4)
+	b.set_count("carrier", HrBoard.TRADER, 2)
+	var sp: Dictionary[int, float] = b.intake_split(h, crews, 100.0, 1.0, ids)
+	var sum: float = 0.0
+	for k: int in sp:
+		sum += sp[k]
+	assert_almost_eq(sum, b.intake_share(h, crews, 100.0, 1.0), 1e-9)
+	assert_almost_eq(sp[7], 0.4, 1e-9)
+	assert_almost_eq(sp[HrBoard.SPLIT_AUTO], 0.4, 1e-9)
+
+
+func test_card_splits_auto_heads_by_free_room() -> void:
+	var s: GameSession = _session(10, 0, 2)
+	var w: FactoryWorks = s.state.works
+	var model: WorksCardModel = WorksCardModel.build(s, w, w.intake_ids()[0], null)
+	var auto: float = 0.0
+	for ln: Array in model.feed_lines:
+		if ln[0] == "CARD_FEED_WHO":
+			auto = (ln[1] as Array)[2] as float
+	assert_almost_eq(auto, 5.0, 0.01, "zwei gleiche Annahmen teilen die Standard-Köpfe")

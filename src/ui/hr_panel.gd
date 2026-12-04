@@ -13,6 +13,15 @@ signal said(key: String, bad: bool)
 
 const ACTION_TOGGLE: String = "toggle_hr"
 const WIDTH: float = 720.0
+## Spalten der Zielzeilen (Pixel): − / Zahl / + / Alle; die Standardzeile hält dieselben Spalten.
+const COL_STEP: float = 34.0
+const COL_N: float = 44.0
+const COL_ALL: float = 64.0
+const COL_GAP: float = 4.0
+## Platz im Fenster außerhalb der Liste (Titel, Untertitel, Status, Hinweis, Ränder) und Rand zum
+## Bildschirm (Pixel): Die Liste füllt den Rest und scrollt nur, wenn er nicht reicht.
+const CHROME_H: float = 250.0
+const MIN_LIST_H: float = 160.0
 const ERROR_PREFIX: String = "HR_ERR_"
 ## Gruppen je Abschnitt (Art → Übersetzungs-Key des Namens).
 const STAFF_KINDS: Dictionary[String, String] = {"carrier": "STAFF_KIND_CARRIER"}
@@ -69,7 +78,7 @@ func _init() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Scroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.custom_minimum_size = Vector2(0, 470)
+	_scroll.custom_minimum_size = Vector2(0, MIN_LIST_H)
 	v.add_child(_scroll)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 6)
@@ -165,6 +174,17 @@ func refresh(force: bool = false) -> void:
 		_body.remove_child(c)
 		c.queue_free()
 	_build(GameManager.session.defs, st, intakes)
+	_fit_scroll.call_deferred()
+
+
+## Höhe der Liste: so hoch wie ihr Inhalt, höchstens der Platz im Bild (sonst scrollt sie), damit
+## keine Zeile unter dem Rand verschwindet.
+func _fit_scroll() -> void:
+	if not is_inside_tree() or _scroll == null:
+		return
+	var avail: float = maxf(get_viewport_rect().size.y - CHROME_H, MIN_LIST_H)
+	var want: float = _body.get_combined_minimum_size().y + 4.0
+	_scroll.custom_minimum_size = Vector2(0, clampf(want, MIN_LIST_H, avail))
 
 
 func _intakes(st: GameState) -> PackedInt32Array:
@@ -306,24 +326,38 @@ func target_name(target: String) -> String:
 func _auto_line(kind: String, free: int) -> Control:
 	var h: HBoxContainer = HBoxContainer.new()
 	h.name = "Auto_" + kind
+	h.add_theme_constant_override("separation", int(COL_GAP))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l: Label = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 600)
 	l.text = tr("HR_TARGET_AUTO")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(320, 0)
 	h.add_child(l)
+	# Dieselben Spalten wie die Zielzeilen: die Zahl steht über der Zahl, nicht über dem „+“.
+	h.add_child(_spacer(COL_STEP))
 	var c: Label = ToonTheme.label(16, ToonTheme.COLOR_INK, false, 700)
 	c.name = "N"
 	c.text = str(free)
-	c.custom_minimum_size = Vector2(150, 0)
+	c.custom_minimum_size = Vector2(COL_N, 0)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(c)
+	h.add_child(_spacer(COL_STEP + COL_GAP + COL_ALL))
 	return h
+
+
+func _spacer(width: float) -> Control:
+	var sp: Control = Control.new()
+	sp.custom_minimum_size = Vector2(width, 0)
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return sp
 
 
 func _target_line(kind: String, target: String, have: int, free: int) -> Control:
 	var h: HBoxContainer = HBoxContainer.new()
 	h.name = "Line_%s_%s" % [kind, target.replace(":", "_")]
-	h.add_theme_constant_override("separation", 4)
+	h.add_theme_constant_override("separation", int(COL_GAP))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l: Label = ToonTheme.label(16, ToonTheme.COLOR_INK, false, 700)
 	l.text = target_name(target)
@@ -337,7 +371,7 @@ func _target_line(kind: String, target: String, have: int, free: int) -> Control
 	var c: Label = ToonTheme.label(16, ToonTheme.COLOR_INK, false, 700)
 	c.name = "N"
 	c.text = str(have)
-	c.custom_minimum_size = Vector2(44, 0)
+	c.custom_minimum_size = Vector2(COL_N, 0)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(c)
@@ -346,7 +380,7 @@ func _target_line(kind: String, target: String, have: int, free: int) -> Control
 	plus.disabled = free <= 0
 	plus.pressed.connect(set_heads.bind(kind, target, have + 1))
 	h.add_child(plus)
-	var all: Button = _small_button(tr("HR_ALL"), 64.0)
+	var all: Button = _small_button(tr("HR_ALL"), COL_ALL)
 	all.name = "All"
 	all.disabled = free <= 0
 	all.pressed.connect(set_heads.bind(kind, target, have + free))
@@ -354,7 +388,7 @@ func _target_line(kind: String, target: String, have: int, free: int) -> Control
 	return h
 
 
-func _small_button(caption: String, width: float = 34.0) -> Button:
+func _small_button(caption: String, width: float = COL_STEP) -> Button:
 	var b: Button = ToonTheme.buy_button(width, ToonTheme.COLOR_PAPER_DARK)
 	b.custom_minimum_size = Vector2(width, 32)
 	b.add_theme_font_size_override("font_size", 15)

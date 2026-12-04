@@ -294,25 +294,40 @@ func _fill_feed_lines(s: GameSession, w: FactoryWorks, part_id: int) -> void:
 
 ## Wer liefert an die Annahme [param part_id] (HR-Tafel): je Abholer-Art zugewiesene und
 ## automatische Köpfe und die mögliche Menge (Stämme/min). `[CARD_FEED_WHO, [Art, zugewiesen,
-## automatisch, Stämme/min]]`.
+## automatisch, Stämme/min]]`. Die Standard-Köpfe verteilen sich nach freiem Platz auf alle
+## Annahmen: hier zählt nur ihr Anteil an dieser (Kommazahl).
 func _fill_deliverers(s: GameSession, w: FactoryWorks, part_id: int) -> void:
 	var h: DefsProgress.HaulersDef = s.defs.progress.haulers
 	var hr: HrBoard = s.state.progress.hr
 	var ids: PackedInt32Array = w.intake_ids()
 	var d: float = s.sim.haul.front_distance(s.state, s.state.felled, h)
 	var load_mult: float = s.eco.modifiers(s.state).haul.carrier_load_mult
+	var part_share: float = _auto_share(w, ids, part_id)
 	for k: DefsProgress.HaulerKind in h.kinds:
 		if k.id == "truck":
 			continue
 		var n: int = s.state.progress.piles.crews.get(k.id, 0) as int
 		var mine: int = mini(hr.count(k.id, HrBoard.intake_target(part_id)), n)
-		var auto: int = hr.auto_count(k.id, n, ids)
-		if mine + auto <= 0:
+		var auto: float = float(hr.auto_count(k.id, n, ids)) * part_share
+		if float(mine) + auto <= 0.0:
 			continue
 		var per_min: float = (
-			float(mine + auto) * k.rate_at(d, load_mult if k.id == "carrier" else 1.0) * 60.0
+			(float(mine) + auto) * k.rate_at(d, load_mult if k.id == "carrier" else 1.0) * 60.0
 		)
 		feed_lines.append(["CARD_FEED_WHO", [k.id, mine, auto, per_min]])
+
+
+## Anteil der Standard-Abholer an der Annahme [param part_id]: nach freiem Platz aller Annahmen
+## (sind alle voll, zu gleichen Teilen).
+func _auto_share(w: FactoryWorks, ids: PackedInt32Array, part_id: int) -> float:
+	if ids.size() <= 1:
+		return 1.0 if ids.has(part_id) else 0.0
+	var total: int = 0
+	for other: int in ids:
+		total += w.sim.intake_free(other)
+	if total <= 0:
+		return 1.0 / float(ids.size())
+	return float(w.sim.intake_free(part_id)) / float(total)
 
 
 ## Verkaufsstelle: was der Plan am Markt verkauft (Teile und Geld je Minute).
