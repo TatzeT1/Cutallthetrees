@@ -5,14 +5,13 @@ extends Node3D
 ## ↔ Holzankauf (Rückezug) und zurück – Schritt für Schritt, ohne Teleport. Anzahl = angeheuert,
 ## je Art höchstens [constant MAX_SHOWN] Figuren; den Rest rechnet allein der Kern. Die Lkw
 ## fahren als Crew-Holz-Lkw der [CrewView] auf den Hauptstraßen (nur, wenn Lkw angeheuert sind).
-##
 ## Nur Darstellung. Zustand je Einheit: Phase, Strecke auf ihrem Weg, Zeit; der Takt folgt
 ## `2 · Weg / Tempo + Handhabung` aus [DefsProgress.HaulerKind].
 
-## HR-Tafel ([HrBoard]): Jede Einheit hat ein Ziel (Holzankauf, Annahme des Werks oder Lager);
-## die Rückezüge halten in einer Abladebucht am Ziel, die Träger bringen ihre Stämme dorthin.
-## APPROACH/LEAVE: nur Rückezüge, Einfahrt in bzw. Ausfahrt aus der Abladebucht am Ziel.
-enum Phase { TO_PILE, LOAD, TO_DEPOT, UNLOAD, APPROACH, LEAVE }
+## HR-Tafel ([HrBoard]): Jede Einheit hat ein Ziel (Holzankauf, Annahme oder Lager); die Rückezüge
+## halten in einer Abladebucht am Ziel, die Träger bringen ihre Stämme dorthin. APPROACH/LEAVE: nur
+## Rückezüge (Bucht). TRANSIT: gerade Fahrt zum Sammelplatz oder nach Zielwechsel auf den Weg.
+enum Phase { TO_PILE, LOAD, TO_DEPOT, UNLOAD, APPROACH, LEAVE, TRANSIT }
 
 ## Höchstzahl gezeichneter Figuren je Art.
 const MAX_SHOWN: int = 12
@@ -24,6 +23,8 @@ const NEAR_ANIM_M: float = 70.0
 ## Abstand (m), den ein Träger vor dem Händlerstand stehen bleibt; der Rückezug hält weiter
 ## davor am Holzankauf (Fabrik-Umbau Paket C: das Holzlager als Ziel ist weg).
 const STAND_OFF_M: float = 2.4
+## Träger an einer Annahme: Abstand (m) zur Außenkante des Teils, wo sie abladen.
+const EDGE_OFF_M: float = 1.6
 ## (Wartepunkt der Rückezüge vor den Abladebuchten, [HaulTraffic].)
 const FORWARDER_OFF_M: float = 18.0
 ## Rückezug: Laden am Polter und Abladen in der Bucht (s, nur Darstellung; der Kern rechnet
@@ -37,15 +38,9 @@ const EXIT_STEP_M: float = 12.0
 const WALK_MPS: float = 1.4
 const CARRY_MPS: float = 1.1
 const CART_MPS: float = 1.2
-## Stämme auf dem Rücken bzw. in der Karre (sichtbar, höchstens).
-const BACK_LOGS: int = 6
-const CART_LOGS: int = 12
-const CARRIER_MODEL: String = "res://assets/models/yard/back_carrier.glb"
-const CART_MODEL: String = "res://assets/models/yard/hand_cart.glb"
 const FORWARDER_MODEL: String = "res://assets/models/vehicles/forwarder.glb"
-## Münzen beim Abladen (Geld): Anzahl, Steigzeit (s).
+## Münzen beim Abladen (Geld): Anzahl ([HaulerCoins]).
 const COINS: int = 4
-const COIN_S: float = 1.3
 
 
 ## Eine sichtbare Einheit.
@@ -88,6 +83,11 @@ class Unit:
 	## Ziel nach der HR-Tafel: [constant HrBoard.TRADER], eine Annahme ("intake:<id>") oder
 	## [constant HrBoard.STORE] (Bereitschaft).
 	var dest: String = ""
+	## Neues Ziel der Tafel, das erst nach der laufenden Fahrt gilt (kein Sprung beim Wechsel).
+	var pending: String = ""
+	## Nach einem Zielwechsel: erst auf den neuen Weg fahren (Phase TRANSIT), dort einreihen.
+	var joining: bool = false
+	var join_s: float = 0.0
 
 
 var origin: WorldOrigin = WorldOrigin.new()
@@ -108,9 +108,7 @@ var _sites: Array[PilePlan.Site] = []
 var _player: Vector2 = Vector2.ZERO
 var _hired: Dictionary[String, int] = {}
 var _clock: float = 0.0
-var _coins: Array[Dictionary] = []
-var _coin_mesh: CylinderMesh = null
-var _coin_mat: StandardMaterial3D = null
+var _fx: HaulerCoins = HaulerCoins.new()
 ## Besitzer (Index des Rückezugs, −1 = frei) und Lage der Abladebuchten je Ziel, dazu Lage des
 ## Ziels (Schlüssel wie [member Unit.dest]); Fahrzeuge und Menschen des letzten Bildes für die
 ## Verkehrsregeln.
@@ -118,6 +116,11 @@ var _bay_owner: Dictionary[String, PackedInt32Array] = {}
 var _bay_points: Dictionary[String, PackedVector2Array] = {}
 var _dest_at: Dictionary[String, Vector2] = {}
 var _intakes: PackedInt32Array = PackedInt32Array()
+## Außenmaße der Annahmen (Schlüssel wie [member Unit.dest]) und das Werk des Spielstands
+## (Boden-Abfrage für die Abladebuchten), dazu der Stand der Werkskarte der Buchten.
+var _dest_rect: Dictionary[String, Rect2] = {}
+var _works: FactoryWorks = null
+var _map_rev: int = -1
 var _vehicles: Array[Dictionary] = []
 var _persons: PackedVector2Array = PackedVector2Array()
 
@@ -176,34 +179,60 @@ func sync(state: GameState, piles: PileView, player: Vector2) -> void:
 func _sync_dests(state: GameState) -> void:
 	var trader: Vector2 = view.trader_at if view != null else Vector2.ZERO
 	_dest_at.clear()
+	_dest_rect.clear()
 	_dest_at[HrBoard.TRADER] = trader
 	_intakes = PackedInt32Array()
 	var works: FactoryWorks = state.works
+	_works = works
+	var quota: float = 1.0
 	if works != null:
+		quota = works.haul_quota()
 		for id: int in works.intake_ids():
 			var c: Vector2 = works.part_center(id)
 			if c.x != INF:
 				_intakes.append(id)
 				_dest_at[HrBoard.intake_target(id)] = c
+				_dest_rect[HrBoard.intake_target(id)] = works.part_rect(id)
+	var rev: int = works.map.rev if works != null else -1
+	if rev != _map_rev:
+		# Die Werkskarte hat sich geändert: Abladebuchten neu auf freien Boden legen.
+		_map_rev = rev
+		_bay_points.clear()
 	for k: String in _bay_points.keys():
 		if not _dest_at.has(k):
 			_bay_points.erase(k)
 			_bay_owner.erase(k)
 	var board: HrBoard = state.progress.hr
+	var targets: Array[String] = []
+	var autos: Dictionary[String, int] = {}
 	for u: Unit in units:
 		var total: int = state.progress.piles.crews.get(u.kind, 0) as int
 		var shown: int = maxi(mini(total, MAX_SHOWN), 1)
 		var virt: int = int((float(u.index) + 0.5) * float(total) / float(shown))
-		_set_dest(u, _resolve(u, board.target_for(u.kind, virt, total, _intakes)))
+		var t: String = board.target_for(u.kind, virt, total, _intakes)
+		targets.append(t)
+		if t == HrBoard.AUTO:
+			autos[u.kind] = autos.get(u.kind, 0) + 1
+	# Standard-Abholer: so viele zur Annahme, wie sie zuletzt wirklich angenommen hat; der Rest
+	# fährt zum Händler (volle Annahme: kein Leerlauf vor der Tür, R1-18).
+	var rank: Dictionary[String, int] = {}
+	for i: int in units.size():
+		var u: Unit = units[i]
+		var to_intake: bool = true
+		if targets[i] == HrBoard.AUTO:
+			var r: int = rank.get(u.kind, 0)
+			rank[u.kind] = r + 1
+			to_intake = r < roundi(quota * float(autos[u.kind]))
+		_set_dest(u, _resolve(u, targets[i], to_intake))
 
 
 ## Ziel der Tafel in einen Schlüssel von [member _dest_at] (oder [constant HrBoard.STORE]):
-## Standard = Annahmen reihum, ohne Annahme der Holzankauf.
-func _resolve(u: Unit, target: String) -> String:
+## Standard = Annahmen reihum ([param to_intake]), sonst und ohne Annahme der Holzankauf.
+func _resolve(u: Unit, target: String, to_intake: bool = true) -> String:
 	if target == HrBoard.STORE:
 		return HrBoard.STORE
 	if target == HrBoard.AUTO:
-		if _intakes.is_empty():
+		if _intakes.is_empty() or not to_intake:
 			return HrBoard.TRADER
 		return HrBoard.intake_target(_intakes[u.index % _intakes.size()])
 	return target if _dest_at.has(target) else HrBoard.TRADER
@@ -216,16 +245,59 @@ func _dest_pos(dest: String) -> Vector2:
 	return view.trader_at if view != null else Vector2.ZERO
 
 
+## Neues Ziel der Tafel. Läuft gerade eine Fahrt mit Ladung (oder in der Bucht), wird sie zu Ende
+## gefahren; erst danach gilt das neue Ziel ([member Unit.pending], R1-09).
 func _set_dest(u: Unit, key: String) -> void:
-	if u.dest == key:
+	if key == u.dest:
+		u.pending = ""
 		return
+	var fresh: bool = u.dest == "" or not u.started or u.pos.x == INF
+	var free_now: bool = u.dest == HrBoard.STORE or u.standby or u.phase == Phase.TRANSIT
+	free_now = free_now or u.phase == Phase.TO_PILE or u.phase == Phase.LOAD
+	# Das alte Ziel gibt es nicht mehr (Abriss): sofort umplanen, auch mit Ladung.
+	var gone: bool = u.dest != HrBoard.STORE and not _dest_at.has(u.dest)
+	if fresh or free_now or gone:
+		_apply_dest(u, key, gone and not free_now)
+	else:
+		u.pending = key
+
+
+## Setzt das Ziel [param key] sofort. Ohne [param join] bleibt eine Fahrt zum Polter auf ihrem Weg
+## (nur das Ende rückt); sonst fährt die Einheit von ihrer Lage auf den neuen Weg.
+func _apply_dest(u: Unit, key: String, join: bool) -> void:
+	var keep: bool = (
+		not join
+		and u.started
+		and u.pos.x != INF
+		and u.dest != ""
+		and u.dest != HrBoard.STORE
+		and not u.standby
+		and u.route.size() >= 2
+		and (u.phase == Phase.TO_PILE or u.phase == Phase.LOAD)
+	)
+	var old_s: float = u.s
 	_release_bay(u)
 	u.dest = key
+	u.pending = ""
+	u.waiting = false
 	u.route = PackedVector2Array()
+	if key == HrBoard.STORE:
+		u.carrying = 0
+		u.standby = false
+		u.joining = false
+		u.phase = Phase.TO_PILE
+		return
+	if not u.started or u.pos.x == INF:
+		u.phase = Phase.TO_PILE
+		u.carrying = 0
+		return
+	if keep and _plan(u):
+		u.s = minf(old_s, u.length)
+		return
 	u.phase = Phase.TO_PILE
 	u.carrying = 0
-	u.waiting = false
-	u.started = false
+	u.standby = false
+	u.joining = true
 
 
 func _resize(kind: String, want: int) -> void:
@@ -245,7 +317,7 @@ func _resize(kind: String, want: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if paused or (units.is_empty() and _coins.is_empty()):
+	if paused or (units.is_empty() and _fx.is_empty()):
 		return
 	var dt: float = minf(delta, 0.1)
 	_clock += dt
@@ -317,8 +389,22 @@ func _route_for(u: Unit, site: PilePlan.Site) -> PackedVector2Array:
 	var prev: Vector2 = r[r.size() - 2]
 	var dir: Vector2 = (last - prev).normalized()
 	var off: float = FORWARDER_OFF_M if u.kind == "forwarder" else STAND_OFF_M
+	if u.kind == "carrier" and _dest_rect.has(u.dest):
+		# Annahme: bis an die Außenkante des Teils (nicht hinein), mit etwas Rand.
+		off = _edge_dist(_dest_rect[u.dest], dir) + EDGE_OFF_M
 	r[r.size() - 1] = last - dir * off
 	return r
+
+
+## Abstand von der Mitte des Rechtecks [param rect] zu seinem Rand in Richtung [param dir].
+static func _edge_dist(rect: Rect2, dir: Vector2) -> float:
+	var half: Vector2 = rect.size * 0.5
+	var t: float = INF
+	if absf(dir.x) > 1e-4:
+		t = half.x / absf(dir.x)
+	if absf(dir.y) > 1e-4:
+		t = minf(t, half.y / absf(dir.y))
+	return t if t < INF else maxf(half.x, half.y)
 
 
 func _speed(u: Unit) -> float:
@@ -331,9 +417,10 @@ func _step(u: Unit, dt: float) -> void:
 		_first_pose(u)
 	var near: bool = _near(u)
 	if u.dest == HrBoard.STORE:
-		u.route = PackedVector2Array()
-		u.carrying = 0
-		_idle(u, near, dt)
+		_park(u, near, dt)
+		return
+	if u.phase == Phase.TRANSIT:
+		_step_transit(u, near, dt)
 		return
 	var resume: float = -1.0
 	if u.standby and not _sites.is_empty():
@@ -349,6 +436,11 @@ func _step(u: Unit, dt: float) -> void:
 		elif resume >= 0.0:
 			u.s = u.length * resume
 			u.phase = Phase.TO_PILE
+	if u.joining and u.route.size() >= 2 and u.pos.x != INF:
+		u.joining = false
+		_begin_transit(u)
+		_step_transit(u, near, dt)
+		return
 	if u.standby:
 		u.s = maxf(u.s - _speed(u) * dt, _standby_stop(u))
 		u.carrying = 0
@@ -385,9 +477,96 @@ func _step(u: Unit, dt: float) -> void:
 				u.trips += 1
 				u.route = PackedVector2Array()
 				u.phase = Phase.TO_PILE
-				if _plan(u):
+				if u.pending != "":
+					_apply_dest(u, u.pending, true)
+				if u.dest != HrBoard.STORE and _plan(u):
 					u.s = u.length
 	_show(u, near, dt)
+
+
+## Fährt die Einheit auf gerader Linie zu [param to] ([param dt] s); true bei Ankunft.
+func _move_to(u: Unit, to: Vector2, dt: float) -> bool:
+	var d: Vector2 = to - u.pos
+	var dist: float = d.length()
+	var step: float = _speed(u) * dt
+	if dist <= step or dist < 0.01:
+		u.pos = to
+		return true
+	u.heading = d / dist
+	u.pos += u.heading * step
+	return false
+
+
+func _drive_anim(u: Unit) -> String:
+	return "Drive" if u.kind == "forwarder" else "walk"
+
+
+## Gerade Fahrt zu [member Unit.leg_to], dann Einreihen auf dem Weg bei [member Unit.join_s].
+func _step_transit(u: Unit, near: bool, dt: float) -> void:
+	u.carrying = 0
+	var arrived: bool = _move_to(u, u.leg_to, dt)
+	var speed: float = _speed(u) / WALK_MPS if u.kind == "carrier" else 1.0
+	if u.heading == Vector2.ZERO:
+		u.heading = Vector2(0.0, -1.0)
+	_place(u, near, u.pos, u.heading, "Drive" if u.kind == "forwarder" else "walk", speed, dt)
+	if u.kind == "forwarder":
+		_show_fw_load(u)
+	if arrived:
+		u.phase = Phase.TO_PILE
+		u.s = clampf(u.join_s, 0.0, u.length)
+
+
+## Beginnt die gerade Fahrt auf den nächsten Punkt des Wegs [member Unit.route].
+func _begin_transit(u: Unit) -> void:
+	var best: float = 0.0
+	var best_d: float = INF
+	var n: int = floori(u.length / 4.0)
+	for i: int in n + 1:
+		var s: float = minf(float(i) * 4.0, u.length)
+		var d: float = u.pos.distance_to(PilePlan.route_at(u.route, s)[0])
+		if d < best_d:
+			best_d = d
+			best = s
+	u.join_s = best
+	u.leg_to = PilePlan.route_at(u.route, best)[0]
+	u.phase = Phase.TRANSIT
+
+
+## Sammelplatz der Köpfe im Lager (Bereitschaft): am Warteweg der Front, abseits der Spur; ohne
+## Warteweg weiter weg vom Händler. Gestaffelt nach Index, damit keiner im anderen steht.
+func _park_pos(u: Unit) -> Vector2:
+	if wait_route.size() >= 2:
+		var length: float = PilePlan.route_length(wait_route)
+		var along: float = float(u.index % 8) * 1.6
+		var side: float = 3.0
+		if u.kind == "forwarder":
+			along = 8.0 + float(u.index % 6) * 9.0
+			side = 5.0 + 6.0 * floorf(float(u.index) / 6.0)
+		var at: Array[Vector2] = PilePlan.route_at(wait_route, minf(along, length * 0.5))
+		return at[0] + HaulTraffic.right_of(at[1]) * side
+	var base: Vector2 = (view.trader_at if view != null else Vector2.ZERO) + Vector2(26.0, 6.0)
+	var step: Vector2 = Vector2(8.0, 8.0) if u.kind == "forwarder" else Vector2(1.2, 0.9)
+	return base + Vector2(floorf(float(u.index) / 6.0), float(u.index % 6)) * step
+
+
+## Im Lager: zum Sammelplatz fahren (kein Sprung), dort stehen.
+func _park(u: Unit, near: bool, dt: float) -> void:
+	u.route = PackedVector2Array()
+	u.carrying = 0
+	var spot: Vector2 = _park_pos(u)
+	if u.pos.x == INF:
+		u.pos = spot
+		u.heading = Vector2(0.0, -1.0)
+	var arrived: bool = _move_to(u, spot, dt)
+	if u.heading == Vector2.ZERO:
+		u.heading = Vector2(0.0, -1.0)
+	if arrived:
+		_place(u, near, u.pos, u.heading, "Idle" if u.kind == "forwarder" else "idle", 1.0, dt)
+	else:
+		var speed: float = _speed(u) / WALK_MPS if u.kind == "carrier" else 1.0
+		_place(u, near, u.pos, u.heading, "Drive" if u.kind == "forwarder" else "walk", speed, dt)
+	if u.kind == "forwarder":
+		_show_fw_load(u)
 
 
 # --- Rückezüge: Verkehrsregeln und Abladebuchten ([HaulTraffic]) ---------------------------
@@ -433,9 +612,31 @@ func _hold(u: Unit, dt: float) -> bool:
 func _bays(dest: String) -> PackedVector2Array:
 	if not _bay_points.has(dest):
 		var at: Vector2 = _dest_pos(dest)
-		_bay_points[dest] = HaulTraffic.bay_points(at, (-at).normalized())
-		_bay_owner[dest] = PackedInt32Array([-1, -1, -1])
+		# Nur auf freiem Boden der Werkskarte; ist die Stelle belegt, weiter außen (R1-08).
+		_bay_points[dest] = HaulTraffic.free_bay_points(
+			at, (-at).normalized(), _ground_free, _bay_radius(dest)
+		)
+		if not _bay_owner.has(dest):
+			_bay_owner[dest] = PackedInt32Array([-1, -1, -1])
 	return _bay_points[dest]
+
+
+## Grundradius der Buchten um das Ziel: mindestens [constant HaulTraffic.BAY_RADIUS_M], bei großem
+## Teil dahinter.
+func _bay_radius(dest: String) -> float:
+	if not _dest_rect.has(dest):
+		return HaulTraffic.BAY_RADIUS_M
+	var half: Vector2 = _dest_rect[dest].size * 0.5
+	return maxf(HaulTraffic.BAY_RADIUS_M, half.length() + HaulTraffic.BAY_HALF_M + 1.0)
+
+
+## Ist der Boden am Weltpunkt [param p] frei von Teilen der Werkskarte?
+func _ground_free(p: Vector2) -> bool:
+	if _works == null:
+		return true
+	var c: Vector2i = FactoryWorks.cell_at(p.x, p.y)
+	var map: FactoryMap = _works.map
+	return map.part_at(c.x, c.y, 0) == null and map.floor_at(c.x, c.y, 0) == null
 
 
 func _release_bay(u: Unit) -> void:
@@ -496,6 +697,8 @@ func _step_forwarder(u: Unit, near: bool, dt: float) -> void:
 			if u.leg_t >= 1.0:
 				_release_bay(u)
 				u.phase = Phase.TO_PILE
+				if u.pending != "":
+					_apply_dest(u, u.pending, true)
 	_show(u, near, dt)
 
 
@@ -573,8 +776,11 @@ func _on_arrived(u: Unit) -> void:
 
 
 func _near(u: Unit) -> bool:
-	if u.route.size() < 2:
-		return _player.distance_to(view.trader_at if view != null else Vector2.ZERO) < RANGE_FIGURE
+	if u.route.size() < 2 or u.phase == Phase.TRANSIT:
+		var c: Vector2 = view.trader_at if view != null else Vector2.ZERO
+		if u.pos.x != INF:
+			c = u.pos
+		return _player.distance_to(c) < RANGE_FIGURE
 	var at: Array[Vector2] = PilePlan.route_at(u.route, u.s)
 	var lim: float = RANGE_FIGURE if u.kind == "carrier" else RANGE_MACHINE
 	return at[0].distance_to(_player) <= lim
@@ -733,53 +939,8 @@ func _make_node(u: Unit) -> void:
 	add_child(fig)
 	u.node = fig
 	u.anim = VehicleModels.player_of(fig)
-	_attach_gear(u, fig)
-
-
-## Trage auf dem Rücken (Empty `back`) mit Stämmen, dazu die Karre vor der Figur.
-func _attach_gear(u: Unit, fig: Node3D) -> void:
-	var log_mesh: ArrayMesh = HandLogView.log_mesh()
-	var back: Node3D = fig.find_child("back", true, false) as Node3D
-	if back != null and ResourceLoader.exists(CARRIER_MODEL):
-		var frame: Node3D = (load(CARRIER_MODEL) as PackedScene).instantiate() as Node3D
-		AssetMeshes.toonify(frame)
-		back.add_child(frame)
-		for k: int in BACK_LOGS:
-			var slot: Node3D = frame.find_child("log_%d" % (k % 3 + 1), true, false) as Node3D
-			var mi: MeshInstance3D = _log_instance(log_mesh, 0.4)
-			mi.rotation.y = PI * 0.5
-			var at: Vector3 = slot.position if slot != null else Vector3(0.0, -0.4, 0.0)
-			mi.position = at + Vector3(0.0, -0.08, 0.2 * floorf(k / 3.0))
-			frame.add_child(mi)
-			u.logs.append(mi)
-	if ResourceLoader.exists(CART_MODEL):
-		var cart: Node3D = (load(CART_MODEL) as PackedScene).instantiate() as Node3D
-		CartModel.fix(cart)
-		AssetMeshes.toonify(cart)
-		# Der Griff (Modell −Z) liegt an der Figur, der Kasten vor ihr.
-		cart.rotation.y = PI
-		cart.position = Vector3(0.0, 0.0, -1.55)
-		cart.visible = false
-		fig.add_child(cart)
-		u.cart = cart
-		var load_node: Node3D = cart.find_child("load", true, false) as Node3D
-		var base: Vector3 = load_node.position if load_node != null else Vector3(0.0, 0.65, 0.0)
-		for k: int in CART_LOGS:
-			var mi2: MeshInstance3D = _log_instance(log_mesh, 0.4)
-			var layer: int = floori(float(k) / 4.0)
-			var col: int = k % 4
-			mi2.position = base + Vector3((float(col) - 1.5) * 0.22, float(layer) * 0.2 - 0.12, 0.0)
-			cart.add_child(mi2)
-			u.cart_logs.append(mi2)
+	HaulerGear.attach(u, fig)
 	_show_loads(u)
-
-
-func _log_instance(mesh: ArrayMesh, s: float) -> MeshInstance3D:
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.scale = Vector3.ONE * s
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
 
 
 # --- Münzen (Geld beim Abladen) -----------------------------------------------------------
@@ -788,44 +949,11 @@ func _log_instance(mesh: ArrayMesh, s: float) -> MeshInstance3D:
 func _spawn_coin(k: int) -> void:
 	if view == null:
 		return
-	if _coin_mesh == null:
-		_coin_mesh = CylinderMesh.new()
-		_coin_mesh.top_radius = 0.17
-		_coin_mesh.bottom_radius = 0.17
-		_coin_mesh.height = 0.05
-		_coin_mat = StandardMaterial3D.new()
-		_coin_mat.albedo_color = Color(1.0, 0.82, 0.2)
-		_coin_mat.emission_enabled = true
-		_coin_mat.emission = Color(1.0, 0.7, 0.1)
-		_coin_mat.emission_energy_multiplier = 0.6
-	var node: MeshInstance3D = MeshInstance3D.new()
-	node.mesh = _coin_mesh
-	node.material_override = _coin_mat
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	var base: Vector3 = to_local(view.scale_global()) + Vector3(0.0, 0.25, 0.0)
-	_coins.append(
-		{"node": node, "t": -0.18 * float(k), "base": base + Vector3(0.12 * k - 0.2, 0.0, 0.0)}
-	)
+	_fx.spawn(self, to_local(view.scale_global()), k)
 
 
 func _update_coins(dt: float) -> void:
-	for i: int in range(_coins.size() - 1, -1, -1):
-		var c: Dictionary = _coins[i]
-		var node: MeshInstance3D = c["node"] as MeshInstance3D
-		var t: float = (c["t"] as float) + dt
-		c["t"] = t
-		if t < 0.0:
-			node.visible = false
-			continue
-		node.visible = true
-		var u: float = t / COIN_S
-		var base: Vector3 = c["base"] as Vector3
-		node.position = base + Vector3(0.0, u * 0.9, 0.0)
-		node.rotation.x = u * 9.0
-		if u >= 1.0:
-			node.queue_free()
-			_coins.remove_at(i)
+	_fx.update(dt)
 
 
 # --- Hilfen für Tests und Screenshots ------------------------------------------------------

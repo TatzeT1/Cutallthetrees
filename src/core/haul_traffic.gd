@@ -25,6 +25,10 @@ const PATIENCE_S: float = 20.0
 ## Abladebuchten: Zahl und Abstand zur Mitte des Holzankaufs (m).
 const BAY_COUNT: int = 3
 const BAY_RADIUS_M: float = 9.0
+## Suche nach freiem Boden ([method free_bay_points]): Schritt, äußerster Radius, Halbmaß (m).
+const BAY_STEP_M: float = 3.0
+const BAY_MAX_RADIUS_M: float = 36.0
+const BAY_HALF_M: float = 2.2
 
 
 ## Rechts der Fahrtrichtung [param dir] (Draufsicht x/z, z nach unten).
@@ -90,6 +94,44 @@ static func bay_points(center: Vector2, out_dir: Vector2) -> PackedVector2Array:
 		var a: float = base + TAU * float(k) / float(BAY_COUNT)
 		out.append(center + Vector2.from_angle(a) * BAY_RADIUS_M)
 	return out
+
+
+## Wie [method bay_points], aber nur auf freiem Boden: Ist die Stelle bei 9 m belegt ([param free]
+## = Callable(Vector2) -> bool für einen Weltpunkt), rückt die Bucht in [constant BAY_STEP_M]-
+## Schritten bis [constant BAY_MAX_RADIUS_M] nach außen; sonst bleibt sie auf dem Grundradius.
+static func free_bay_points(
+	center: Vector2, out_dir: Vector2, free: Callable, min_radius: float = BAY_RADIUS_M
+) -> PackedVector2Array:
+	var base: float = out_dir.angle() if out_dir.length() > 0.01 else -PI * 0.5
+	var out: PackedVector2Array = PackedVector2Array()
+	for k: int in BAY_COUNT:
+		var dir: Vector2 = Vector2.from_angle(base + TAU * float(k) / float(BAY_COUNT))
+		var pick: Vector2 = center + dir * min_radius
+		var r: float = min_radius
+		while r <= BAY_MAX_RADIUS_M:
+			var at: Vector2 = center + dir * r
+			if bay_free(at, free):
+				pick = at
+				break
+			r += BAY_STEP_M
+		out.append(pick)
+	return out
+
+
+## Ist der Platz einer Bucht um [param at] ([constant BAY_HALF_M] Halbmaß) frei?
+static func bay_free(at: Vector2, free: Callable) -> bool:
+	if not free.is_valid():
+		return true
+	for o: Vector2 in [
+		Vector2.ZERO,
+		Vector2(BAY_HALF_M, 0.0),
+		Vector2(-BAY_HALF_M, 0.0),
+		Vector2(0.0, BAY_HALF_M),
+		Vector2(0.0, -BAY_HALF_M),
+	]:
+		if not (free.call(at + o) as bool):
+			return false
+	return true
 
 
 ## Nächste freie Bucht zu [param from]; [param owners] hält je Bucht den Besitzer (−1 = frei).

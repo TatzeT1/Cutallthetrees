@@ -103,18 +103,20 @@ func test_forwarders_unload_in_bays_at_the_intake() -> void:
 	assert_true(hv._bay_points.has(key))
 
 
-func test_parked_units_stay_at_the_buyer_and_changes_reroute() -> void:
+func test_parked_units_gather_at_the_front_and_changes_reroute() -> void:
+	hv.wait_route = PilePlan.road_route(Vector2(120.0, 8.0), 0.0, 120.0, BUYER)
 	hv._sync_dests(state)
 	for _i: int in 200:
 		hv._process(DT)
 	state.progress.hr.set_count("forwarder", HrBoard.STORE, 6)
 	hv._sync_dests(state)
-	for _i: int in 200:
+	for _i: int in 2400:
 		hv._process(DT)
 	for u: HaulerView.Unit in hv.units:
 		if u.kind == "forwarder":
 			assert_eq(u.dest, HrBoard.STORE)
-			assert_lt(u.pos.distance_to(BUYER), 40.0, "geparkt am Händler")
+			assert_lt(u.pos.distance_to(hv._park_pos(u)), 1.0, "am Sammelplatz")
+			assert_gt(u.pos.distance_to(BUYER), 40.0, "nicht am Händler (R1-06)")
 			assert_eq(u.bay, -1, "Bucht frei")
 	state.progress.hr.set_count("forwarder", HrBoard.STORE, 0)
 	state.progress.hr.set_count("forwarder", HrBoard.TRADER, 6)
@@ -127,3 +129,52 @@ func test_parked_units_stay_at_the_buyer_and_changes_reroute() -> void:
 			trips += u2.trips
 			assert_eq(u2.dest, HrBoard.TRADER)
 	assert_gt(trips, 0, "fahren wieder")
+
+
+# --- Review R1 -------------------------------------------------------------------------------
+
+
+func test_target_change_finishes_the_loaded_trip_first() -> void:
+	hv._sync_dests(state)
+	var u: HaulerView.Unit = hv.units[0]
+	for _i: int in 50:
+		hv._process(DT)
+	assert_true(hv.pose_unit(u.kind, u.index, HaulerView.Phase.TO_DEPOT, 0.5))
+	var before: Vector2 = u.pos
+	var old_dest: String = u.dest
+	state.progress.hr.set_count(u.kind, HrBoard.TRADER, 6)
+	hv._sync_dests(state)
+	assert_eq(u.dest, old_dest, "Fahrt mit Ladung läuft zu Ende")
+	assert_eq(u.pending, HrBoard.TRADER)
+	hv._process(DT)
+	assert_lt(u.pos.distance_to(before), 3.0, "kein Sprung")
+	for _i: int in 4000:
+		hv._process(DT)
+		if u.dest == HrBoard.TRADER:
+			break
+	assert_eq(u.dest, HrBoard.TRADER, "danach gilt das neue Ziel")
+	assert_eq(u.pending, "")
+
+
+func test_carriers_stop_outside_the_intake() -> void:
+	hv._sync_dests(state)
+	var rect: Rect2 = state.works.part_rect(intake_id)
+	var u: HaulerView.Unit = null
+	for c: HaulerView.Unit in hv.units:
+		if c.kind == "carrier":
+			u = c
+	assert_not_null(u)
+	assert_eq(u.dest, HrBoard.intake_target(intake_id))
+	var site: PilePlan.Site = hv._sites[0]
+	var route: PackedVector2Array = hv._route_for(u, site)
+	var end: Vector2 = route[route.size() - 1]
+	assert_false(rect.has_point(end), "Endpunkt liegt außerhalb der Annahme")
+	assert_true(rect.grow(3.5).has_point(end), "dicht an der Außenkante")
+
+
+func test_bays_use_free_ground_of_the_works_map() -> void:
+	hv._sync_dests(state)
+	var key: String = HrBoard.intake_target(intake_id)
+	for p: Vector2 in hv._bays(key):
+		assert_true(hv._ground_free(p), "Bucht auf freiem Boden")
+		assert_false(state.works.part_rect(intake_id).has_point(p))

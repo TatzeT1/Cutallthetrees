@@ -5,7 +5,7 @@ HUD_PER_SECOND,%s/s,%s/s
 HUD_FOREST_LEFT,%s Regenwald verbleibend. Kein Handlungsbedarf.,%s of the rainforest left. No action required.
 HUD_LANDMARKS_REACHED,%s von %s erreicht,%s of %s reached
 HUD_ALL_LANDMARKS,Alle Wahrzeichen erreicht. Der Vorstand ist zufrieden.,Every landmark reached. The board is satisfied.
-HUD_HINT_CONTROLS,"Maus: umsehen  ·  WASD: gehen  ·  Leertaste: springen  ·  Linksklick (halten): fällen  ·  E: aufheben, verkaufen, einsteigen (halten: mehrere)  ·  R: Fahrzeug-Rad  ·  T: Dienstreise  ·  Tab: Wachstumsstrategie  ·  Q: Empfehlung kaufen  ·  G: Stämme ablegen/aufheben  ·  O: Kennzahlen  ·  I: Inventar  ·  U: Rezeptbuch  ·  Esc: Menü","Mouse: look  ·  WASD: walk  ·  Space: jump  ·  Left click (hold): fell  ·  E: pick up, sell, get in (hold: several)  ·  R: vehicle wheel  ·  T: business trip  ·  Tab: growth strategy  ·  Q: buy recommendation  ·  G: drop/pick up logs  ·  O: key figures  ·  I: inventory  ·  U: recipe book  ·  Esc: menu"
+HUD_HINT_CONTROLS,"Maus: umsehen  ·  WASD: gehen  ·  Leertaste: springen  ·  Linksklick (halten): fällen  ·  E: aufheben, verkaufen, einsteigen (halten: mehrere)  ·  R: Fahrzeug-Rad  ·  T: Dienstreise  ·  Tab: Wachstumsstrategie  ·  Q: Empfehlung kaufen  ·  G: Stämme ablegen/aufheben  ·  O: Kennzahlen  ·  I: Inventar  ·  N: Personal-Einsatztafel  ·  U: Rezeptbuch  ·  Esc: Menü","Mouse: look  ·  WASD: walk  ·  Space: jump  ·  Left click (hold): fell  ·  E: pick up, sell, get in (hold: several)  ·  R: vehicle wheel  ·  T: business trip  ·  Tab: growth strategy  ·  Q: buy recommendation  ·  G: drop/pick up logs  ·  O: key figures  ·  I: inventory  ·  N: staffing board  ·  U: recipe book  ·  Esc: menu"
 SHOP_MODE_X1,×1,×1
 SHOP_MODE_X10,×10,×10
 SHOP_MODE_MAX,×Max,×Max
@@ -1350,7 +1350,7 @@ TASK_HOW_1,Taste B öffnet den Bau-Modus. Dort wählst du die Bauteile.,Key B op
 TASK_HOW_2,Im Bau-Modus die Holzannahme wählen und am Westrand des Betriebsgeländes setzen. Die erste kostet nichts.,In build mode pick the timber intake and place it at the west edge of the site. The first one is free of charge.
 TASK_HOW_3,Sägewerk neben die Annahme setzen; die beiden Anschlüsse mit einem Band verbinden.,Place a sawmill next to the intake and join the two ports with a belt.
 TASK_HOW_4,Lager hinter das Sägewerk setzen und per Band anschließen.,Place a store behind the sawmill and connect it by belt.
-TASK_HOW_5,"Rückezüge liefern automatisch, wenn du welche hast. Sonst: Stämme im Wald aufheben (E), herbringen, an der Annahme E drücken.","Haulers deliver on their own once you have some. Otherwise: pick up logs in the forest (E), carry them over, press E at the intake."
+TASK_HOW_5,"Rückezüge liefern automatisch, wenn du welche hast; wohin, regelt die Personal-Einsatztafel (N). Sonst: Stämme im Wald aufheben (E), herbringen, an der Annahme E drücken.","Haulers deliver on their own once you have some. Otherwise: pick up logs in the forest (E), carry them over, press E at the intake."
 TASK_HOW_6,Die Säge braucht Stämme am Eingang. Ohne Strom läuft sie im Handbetrieb mit halber Kraft.,The saw needs logs at its input. Without power it runs on a manual shift at half speed.
 TASK_HOW_7,Bretter wandern per Band vom Sägewerk ins Lager. Ausgang voll? Dann fehlt das Band.,Planks travel by belt from the sawmill to the store. Output full? Then a belt is missing.
 TASK_HOW_8,Direktvertrieb (Logistik) neben das Lager setzen und per Band anschließen.,Place a sales dock (logistics) next to the store and connect it by belt.
@@ -1365,8 +1365,8 @@ INTERACT_INTAKE_STATUS,"%s · Stämme %d/%d · Stämme tragen, dann E","%s · lo
 CARD_FEED_HAUL,Abholer: %s Stämme/min · zuletzt vor %s,Haulers: %s logs/min · last delivery %s ago
 CARD_FEED_HAUL_NONE,Abholer: noch keine Lieferung.,Haulers: no delivery yet.
 CARD_FEED_NO_HAULERS,Keine Abholer – Stämme selbst tragen und mit E einlegen.,No haulers – carry logs yourself and insert them with E.
-CARD_FEED_HINT,"Abholer liefern, solange Platz ist; der Rest geht an den Holzankauf.",Haulers deliver while there is room; the rest goes to the timber buyer.
-CARD_FEED_WHO,%s: %d zugewiesen · %d automatisch · bis zu %s Stämme/min,%s: %d assigned · %d automatic · up to %s logs/min
+CARD_FEED_HINT,"Abholer liefern, solange Platz ist; der Rest geht an den Holzankauf. Wer wohin fährt, regelt die Personal-Einsatztafel (N).","Haulers deliver while there is room; the rest goes to the timber buyer. Who goes where is set on the staffing board (N)."
+CARD_FEED_WHO,%s: %d zugewiesen · %s automatisch · bis zu %s Stämme/min,%s: %d assigned · %s automatic · up to %s logs/min
 CARD_FEED_HAND,Von Hand eingelegt: %s Stämme,Inserted by hand: %s logs
 CARD_IO_SELL_POINT,"Nimmt Waren vom Band und rechnet sofort zum Marktpreis ab, ohne Lkw. Einlegen mit F.","Takes goods from the belt and settles at the market price on the spot, no truck required. Insert with F."
 CARD_SELL_RATE,Verkauft: %s Teile/min · %s/min,Sells: %s items/min · %s/min

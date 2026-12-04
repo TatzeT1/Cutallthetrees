@@ -85,3 +85,18 @@ func test_nearest_free_bay_skips_taken() -> void:
 	owners[1] = 2
 	owners[2] = 3
 	assert_eq(HaulTraffic.nearest_free_bay(bays, owners, Vector2(1.0, 0.0)), -1)
+
+
+func test_free_bay_points_move_outward_past_blocked_ground() -> void:
+	var c: Vector2 = Vector2(50.0, -20.0)
+	var out: Vector2 = Vector2(1.0, 0.0)
+	var plain: PackedVector2Array = HaulTraffic.free_bay_points(c, out, Callable())
+	assert_eq(plain, HaulTraffic.bay_points(c, out), "ohne Abfrage wie bisher")
+	# Alles bis 12 m um die Mitte ist belegt: keine Bucht liegt darin.
+	var free: Callable = func(p: Vector2) -> bool: return p.distance_to(c) > 12.0
+	var moved: PackedVector2Array = HaulTraffic.free_bay_points(c, out, free)
+	for p: Vector2 in moved:
+		assert_gt(p.distance_to(c), 12.0)
+		assert_lte(p.distance_to(c), HaulTraffic.BAY_MAX_RADIUS_M)
+	var none: Callable = func(_p: Vector2) -> bool: return false
+	assert_eq(HaulTraffic.free_bay_points(c, out, none), HaulTraffic.bay_points(c, out))

@@ -17,9 +17,11 @@ static func run(state: GameState, cmd: Dictionary, data: Dictionary) -> String:
 	if not HrBoard.target_valid(kind, target, intakes):
 		return HrBoard.BAD_TARGET
 	var board: HrBoard = state.progress.hr
+	# Zuteilungen zu abgerissenen Annahmen entfallen, bevor gezählt wird (R1-04).
+	board.prune(intakes)
 	var owned: int = state.progress.piles.crews.get(kind, 0) as int
 	var n: int = GameCommand.arg_int(cmd, "n", 0)
-	var others: int = board.assigned(kind) - board.count(kind, target)
+	var others: int = board.assigned_valid(kind, intakes) - board.count(kind, target)
 	if n < 0 or others + n > owned:
 		return HrBoard.NO_HEADS
 	board.set_count(kind, target, n)

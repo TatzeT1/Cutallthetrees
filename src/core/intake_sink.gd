@@ -15,3 +15,9 @@ func active() -> bool:
 ## Annahmen; gibt den angenommenen Anteil 0 … 1 zurück (der Rest geht an den Händler).
 func offer(_stems: float, _value: float) -> float:
 	return 0.0
+
+
+## Wie [method offer], aber nur an die Annahme [param id] (HR-Tafel: ausdrücklich zugeteilte
+## Abholer); gibt den angenommenen Anteil 0 … 1 zurück.
+func offer_to(_id: int, _stems: float, _value: float) -> float:
+	return 0.0
