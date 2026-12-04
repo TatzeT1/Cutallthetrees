@@ -1,5 +1,5 @@
 extends GutTest
-## Ansicht der Werks-Logistik (M5.11 Teil 1): Händler-Bucht, Pisten, Kai mit Schiff und Kran
+## Ansicht der Werks-Logistik (M5.11 Teil 1): Pisten, Kai mit Schiff und Kran
 ## folgen dem Zustand des Kerns.
 
 const SEED: int = ForestState.DEFAULT_SEED
@@ -31,7 +31,6 @@ func _ship(phase: int, rest: int = 0, loaded: int = 0) -> FactoryHarbor.Ship:
 
 func test_models_have_geometry() -> void:
 	for m: ArrayMesh in [
-		LogisticsModels.bay(),
 		LogisticsModels.quay(5.0),
 		LogisticsModels.ship(),
 		LogisticsModels.crane_boom(),
@@ -44,16 +43,6 @@ func test_models_have_geometry() -> void:
 	var hull: AABB = LogisticsModels.ship().get_aabb()
 	assert_between(hull.size.x / hull.size.z, 5.0, 6.5, "Frachter: Länge zu Breite etwa 5:1")
 	assert_lt(hull.position.y, 0.0, "Rumpf taucht ein")
-
-
-func test_bay_stands_beside_the_stop_point() -> void:
-	var bay: MeshInstance3D = view.bay_node()
-	assert_not_null(bay)
-	var d: Vector2 = Vector2.from_angle(deg_to_rad(lg.bay_yaw_deg))
-	var side: Vector2 = Vector2(-d.y, d.x)
-	var center: Vector2 = Vector2(bay.position.x, bay.position.z)
-	assert_almost_eq(center.distance_to(lg.bay), 3.4, 1e-3, "Wagenhalt 3,4 m vor der Platte")
-	assert_gt((lg.bay - center).dot(side), 3.3, "Wagenseite zeigt zum Halt")
 
 
 func test_harbor_builds_quay_once_and_hides_without_node() -> void:

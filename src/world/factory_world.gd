@@ -11,7 +11,7 @@ extends Node3D
 ## - [FactoryVehiclesView]: Lieferwagen,
 ## - [FactoryFxView]: Statusleuchten, Lager-Füllstand, Rauch und Fackel,
 ## - [FactoryAnimView]: Betriebsanimation der laufenden Maschinen in der Nähe,
-## - [LogisticsView]: Pisten der Lkw-Routen, Händler-Bucht, Hafen mit Kai, Kran und Schiff.
+## - [LogisticsView]: Pisten der Lkw-Routen, Hafen mit Kai, Kran und Schiff.
 
 var origin: WorldOrigin = WorldOrigin.new()
 var parts: FactoryPartsView = FactoryPartsView.new()

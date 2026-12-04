@@ -9,7 +9,8 @@ extends Node3D
 ## Nur Darstellung. Zustand je Einheit: Phase, Strecke auf ihrem Weg, Zeit; der Takt folgt
 ## `2 · Weg / Tempo + Handhabung` aus [DefsProgress.HaulerKind].
 
-enum Phase { TO_PILE, LOAD, TO_DEPOT, UNLOAD }
+## APPROACH/LEAVE: nur Rückezüge, Einfahrt in bzw. Ausfahrt aus der Abladebucht am Holzankauf.
+enum Phase { TO_PILE, LOAD, TO_DEPOT, UNLOAD, APPROACH, LEAVE }
 
 ## Höchstzahl gezeichneter Figuren je Art.
 const MAX_SHOWN: int = 12
@@ -21,7 +22,15 @@ const NEAR_ANIM_M: float = 70.0
 ## Abstand (m), den ein Träger vor dem Händlerstand stehen bleibt; der Rückezug hält weiter
 ## davor am Holzankauf (Fabrik-Umbau Paket C: das Holzlager als Ziel ist weg).
 const STAND_OFF_M: float = 2.4
-const FORWARDER_OFF_M: float = 6.0
+## (Wartepunkt der Rückezüge vor den Abladebuchten, [HaulTraffic].)
+const FORWARDER_OFF_M: float = 18.0
+## Rückezug: Laden am Polter und Abladen in der Bucht (s, nur Darstellung; der Kern rechnet
+## seinen eigenen Takt) und Tempo der Buchteneinfahrt (m/s).
+const FORWARDER_LOAD_S: float = 9.0
+const FORWARDER_UNLOAD_S: float = 3.0
+const BAY_SPEED_MPS: float = 3.0
+## Abstand der Ausfahrpunkte der Buchten auf der Gegenspur (m).
+const EXIT_STEP_M: float = 12.0
 ## Natürliche Tempi der Animationen (m/s), aus `character/manifest.json`.
 const WALK_MPS: float = 1.4
 const CARRY_MPS: float = 1.1
@@ -60,6 +69,18 @@ class Unit:
 	var frame: int = 0
 	var carry_dt: float = 0.0
 	var current_anim: String = ""
+	## Rückezug: Lage und Fahrtrichtung (Welt x/z) für die Verkehrsregeln, Wartezeit, Bucht und
+	## Strecke der Ein-/Ausfahrt (von, nach, Anteil).
+	var pos: Vector2 = Vector2(INF, INF)
+	var heading: Vector2 = Vector2.ZERO
+	var wait: float = 0.0
+	var waiting: bool = false
+	var pushing: bool = false
+	var bay: int = -1
+	var leg_from: Vector2 = Vector2.ZERO
+	var leg_to: Vector2 = Vector2.ZERO
+	var leg_t: float = 0.0
+	var load_node: Node3D = null
 
 
 var origin: WorldOrigin = WorldOrigin.new()
@@ -71,6 +92,8 @@ var cart_mult: float = 1.0
 var units: Array[Unit] = []
 ## Hält Bewegung und Münzen an (Screenshots, Tests).
 var paused: bool = false
+## Wie oft ein wartender Rückezug die Geduld verloren hat (Tests).
+var pushes: int = 0
 
 var _sites: Array[PilePlan.Site] = []
 var _player: Vector2 = Vector2.ZERO
@@ -79,6 +102,12 @@ var _clock: float = 0.0
 var _coins: Array[Dictionary] = []
 var _coin_mesh: CylinderMesh = null
 var _coin_mat: StandardMaterial3D = null
+## Besitzer (Index des Rückezugs, −1 = frei) je Abladebucht, deren Lage, Fahrzeuge und Menschen
+## des letzten Bildes für die Verkehrsregeln.
+var _bay_owner: PackedInt32Array = PackedInt32Array([-1, -1, -1])
+var _bay_points: PackedVector2Array = PackedVector2Array()
+var _vehicles: Array[Dictionary] = []
+var _persons: PackedVector2Array = PackedVector2Array()
 
 
 func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain, p_view: HandLogView) -> void:
@@ -137,6 +166,7 @@ func _resize(kind: String, want: int) -> void:
 	for i: int in range(units.size() - 1, -1, -1):
 		var u2: Unit = units[i]
 		if u2.kind == kind and u2.index >= want:
+			_release_bay(u2)
 			if u2.node != null:
 				u2.node.queue_free()
 			units.remove_at(i)
@@ -147,6 +177,7 @@ func _process(delta: float) -> void:
 		return
 	var dt: float = minf(delta, 0.1)
 	_clock += dt
+	_snapshot_traffic()
 	for u: Unit in units:
 		_step(u, dt)
 	_update_coins(dt)
@@ -204,6 +235,9 @@ func _step(u: Unit, dt: float) -> void:
 		if not _plan(u):
 			_idle(u, near, dt)
 			return
+	if u.kind == "forwarder":
+		_step_forwarder(u, near, dt)
+		return
 	match u.phase:
 		Phase.TO_PILE:
 			u.s -= _speed(u) * dt
@@ -235,6 +269,154 @@ func _step(u: Unit, dt: float) -> void:
 				if _plan(u):
 					u.s = u.length
 	_show(u, near, dt)
+
+
+# --- Rückezüge: Verkehrsregeln und Abladebuchten ([HaulTraffic]) ---------------------------
+
+
+## Lage und Richtung aller Rückezüge und aller Menschen vom letzten Bild (unabhängig von der
+## Reihenfolge der Einheiten, damit jedes Bild gleich ausfällt).
+func _snapshot_traffic() -> void:
+	_vehicles.clear()
+	_persons = PackedVector2Array([_player])
+	for u: Unit in units:
+		if u.pos.x == INF:
+			continue
+		if u.kind == "forwarder":
+			_vehicles.append({"index": u.index, "pos": u.pos, "dir": u.heading})
+		else:
+			_persons.append(u.pos)
+
+
+## Hält der Rückezug [param u] an (Fahrzeug oder Mensch voraus)? Nach [constant
+## HaulTraffic.PATIENCE_S] fährt er trotzdem kurz weiter, damit nichts verklemmt.
+func _hold(u: Unit, dt: float) -> bool:
+	if u.pos.x == INF or not HaulTraffic.blocked(u.index, u.pos, u.heading, _vehicles, _persons):
+		u.wait = 0.0
+		u.waiting = false
+		u.pushing = false
+		return false
+	u.wait += dt
+	u.waiting = true
+	if u.wait <= HaulTraffic.PATIENCE_S:
+		return true
+	# Geduld zu Ende: zwei Sekunden lang trotzdem fahren, dann wieder die Regeln.
+	if not u.pushing:
+		u.pushing = true
+		pushes += 1
+	if u.wait > HaulTraffic.PATIENCE_S + 2.0:
+		u.wait = 0.0
+		u.pushing = false
+	return false
+
+
+func _bays() -> PackedVector2Array:
+	if _bay_points.is_empty() and view != null:
+		var out: Vector2 = (-view.trader_at).normalized()
+		_bay_points = HaulTraffic.bay_points(view.trader_at, out)
+	return _bay_points
+
+
+func _release_bay(u: Unit) -> void:
+	if u.bay >= 0 and u.bay < _bay_owner.size() and _bay_owner[u.bay] == u.index:
+		_bay_owner[u.bay] = -1
+	u.bay = -1
+
+
+## Punkt auf dem Weg bei Strecke [param s] in der Fahrspur (rechts der Fahrtrichtung);
+## [param inbound]: Fahrt zum Holzankauf.
+func _lane_pos(u: Unit, s: float, inbound: bool) -> Vector2:
+	var at: Array[Vector2] = PilePlan.route_at(u.route, s)
+	var travel: Vector2 = at[1] if inbound else -at[1]
+	return at[0] + HaulTraffic.right_of(travel) * HaulTraffic.LANE_M * HaulTraffic.lane_factor(s)
+
+
+func _step_forwarder(u: Unit, near: bool, dt: float) -> void:
+	match u.phase:
+		Phase.TO_PILE:
+			if not _hold(u, dt):
+				u.s -= _speed(u) * dt
+			u.carrying = 0
+			if u.s <= 0.0:
+				u.s = 0.0
+				u.phase = Phase.LOAD
+				u.timer = FORWARDER_LOAD_S
+		Phase.LOAD:
+			u.timer -= dt
+			u.carrying = 0
+			u.waiting = false
+			if u.timer <= 0.0:
+				u.carrying = _load_of(u)
+				u.phase = Phase.TO_DEPOT
+		Phase.TO_DEPOT:
+			if u.s < u.length and not _hold(u, dt):
+				u.s += _speed(u) * dt
+			if u.s >= u.length:
+				u.s = u.length
+				_enter_bay(u)
+		Phase.APPROACH:
+			if not _hold(u, dt):
+				_advance_leg(u, dt)
+			if u.leg_t >= 1.0:
+				u.phase = Phase.UNLOAD
+				u.timer = FORWARDER_UNLOAD_S
+		Phase.UNLOAD:
+			u.timer -= dt
+			u.waiting = false
+			if u.timer <= 0.0:
+				_leave_bay(u)
+		Phase.LEAVE:
+			if not _hold(u, dt):
+				_advance_leg(u, dt)
+			if u.leg_t > 0.5:
+				_release_bay(u)
+			if u.leg_t >= 1.0:
+				_release_bay(u)
+				u.phase = Phase.TO_PILE
+	_show(u, near, dt)
+
+
+## Am Wartepunkt vor dem Holzankauf: nächste freie Bucht belegen und einfahren, sonst warten
+## (in der Fahrspur; Nachfolger halten hinter ihm).
+func _enter_bay(u: Unit) -> void:
+	var bays: PackedVector2Array = _bays()
+	var k: int = (
+		HaulTraffic.nearest_free_bay(bays, _bay_owner, u.pos) if not bays.is_empty() else -1
+	)
+	if k < 0:
+		u.waiting = true
+		return
+	_bay_owner[k] = u.index
+	u.bay = k
+	u.leg_from = _lane_pos(u, u.length, true)
+	u.leg_to = bays[k]
+	u.leg_t = 0.0
+	u.waiting = false
+	u.phase = Phase.APPROACH
+
+
+## Abgeladen: neuen Weg planen und aus der Bucht auf die Gegenspur fahren.
+func _leave_bay(u: Unit) -> void:
+	u.carrying = 0
+	u.trips += 1
+	var from: Vector2 = u.leg_to
+	u.route = PackedVector2Array()
+	u.phase = Phase.TO_PILE
+	if not _plan(u):
+		_release_bay(u)
+		return
+	# Jede Bucht hat ihren eigenen Ausfahrpunkt (12 m Staffelung), sodass zwei Fahrzeuge nicht
+	# an derselben Stelle auf die Gegenspur treffen.
+	u.s = maxf(u.length - EXIT_STEP_M * float(maxi(u.bay, 0)), 0.0)
+	u.leg_from = from
+	u.leg_to = _lane_pos(u, u.s, false)
+	u.leg_t = 0.0
+	u.phase = Phase.LEAVE
+
+
+func _advance_leg(u: Unit, dt: float) -> void:
+	var span: float = maxf(u.leg_from.distance_to(u.leg_to), 0.1)
+	u.leg_t = minf(u.leg_t + BAY_SPEED_MPS * dt / span, 1.0)
 
 
 ## Beladung dieser Fahrt (Stämme), mit dem Karren-Faktor bei den Trägern.
@@ -279,11 +461,64 @@ func _idle(u: Unit, near: bool, dt: float) -> void:
 	if view == null:
 		return
 	var at: Vector2 = view.trader_at + Vector2(2.0 + float(u.index % 6) * 0.9, -STAND_OFF_M - 1.0)
-	_place(u, near, at, Vector2(0.0, -1.0), "idle", 1.0, dt)
+	if u.kind == "forwarder":
+		# Geparkt in zwei Reihen mit Platz für jeden (kein Überlappen).
+		var row: float = floorf(float(u.index) / 6.0)
+		at = view.trader_at + Vector2(14.0 + row * 8.0, float(u.index % 6) * 8.0 - 20.0)
+	u.pos = at
+	u.heading = Vector2(0.0, -1.0)
+	_place(u, near, at, Vector2(0.0, -1.0), "Idle" if u.kind == "forwarder" else "idle", 1.0, dt)
+	_show_fw_load(u)
+
+
+## Darstellung eines Rückezugs: Fahrspur, Ein-/Ausfahrt der Bucht, volle Ladung.
+func _show_forwarder(u: Unit, near: bool, dt: float) -> void:
+	var at: Vector2 = Vector2.ZERO
+	var dir: Vector2 = Vector2(0.0, -1.0)
+	var anim: String = "Drive"
+	match u.phase:
+		Phase.APPROACH, Phase.LEAVE:
+			at = u.leg_from.lerp(u.leg_to, clampf(u.leg_t, 0.0, 1.0))
+			dir = (u.leg_to - u.leg_from).normalized()
+		Phase.UNLOAD:
+			at = u.leg_to
+			dir = (view.trader_at - at).normalized() if view != null else dir
+			anim = "Load"
+		_:
+			var r: Array[Vector2] = PilePlan.route_at(u.route, u.s)
+			at = _lane_pos(u, u.s, u.phase != Phase.TO_PILE)
+			dir = -r[1] if u.phase == Phase.TO_PILE else r[1]
+			if u.phase == Phase.LOAD:
+				anim = "Load"
+	if u.waiting and anim == "Drive":
+		anim = "Idle"
+	if dir == Vector2.ZERO:
+		dir = Vector2(0.0, -1.0)
+	u.pos = at
+	u.heading = dir
+	_place(u, near, at, dir, anim, 1.0, dt)
+	_show_fw_load(u)
+
+
+## Die volle Ladung (`load` im Modell) ist beim Beladen zuletzt, beim Fahren und zu Beginn des
+## Abladens da.
+func _show_fw_load(u: Unit) -> void:
+	if u.load_node == null:
+		return
+	var full: bool = u.carrying > 0
+	if u.phase == Phase.LOAD:
+		full = u.timer < FORWARDER_LOAD_S * 0.4
+	elif u.phase == Phase.UNLOAD:
+		full = u.timer > FORWARDER_UNLOAD_S * 0.35
+	u.load_node.visible = full
 
 
 func _show(u: Unit, near: bool, dt: float) -> void:
+	if u.kind == "forwarder":
+		_show_forwarder(u, near, dt)
+		return
 	var at: Array[Vector2] = PilePlan.route_at(u.route, u.s)
+	u.pos = at[0]
 	var dir: Vector2 = at[1]
 	var moving: bool = u.phase == Phase.TO_PILE or u.phase == Phase.TO_DEPOT
 	if u.phase == Phase.TO_PILE:
@@ -364,6 +599,7 @@ func _make_node(u: Unit) -> void:
 		u.node.name = "Forwarder%d" % u.index
 		add_child(u.node)
 		u.anim = VehicleModels.player_of(u.node)
+		u.load_node = u.node.find_child("load", true, false) as Node3D
 		return
 	var fig: Node3D = VehicleModels.character(0)
 	if fig == null:
@@ -482,6 +718,20 @@ func pose_unit(kind: String, index: int, p_phase: Phase, frac: float) -> bool:
 		u.phase = p_phase
 		u.s = u.length * clampf(frac, 0.0, 1.0)
 		u.carrying = _load_of(u) if p_phase != Phase.TO_PILE and p_phase != Phase.LOAD else 0
+		if kind == "forwarder" and p_phase in [Phase.APPROACH, Phase.UNLOAD, Phase.LEAVE]:
+			var bays: PackedVector2Array = _bays()
+			_release_bay(u)
+			u.bay = index % maxi(bays.size(), 1)
+			_bay_owner[u.bay] = u.index
+			u.leg_from = _lane_pos(u, u.length, p_phase != Phase.LEAVE)
+			u.leg_to = bays[u.bay]
+			u.leg_t = 1.0 if p_phase == Phase.UNLOAD else clampf(frac, 0.0, 1.0)
+			u.timer = FORWARDER_UNLOAD_S * 0.8
+			if p_phase == Phase.LEAVE:
+				u.carrying = 0
+				var tmp: Vector2 = u.leg_from
+				u.leg_from = u.leg_to
+				u.leg_to = tmp
 		_show(u, true, 0.0)
 		return true
 	return false

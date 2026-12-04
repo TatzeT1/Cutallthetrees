@@ -7,6 +7,8 @@ extends RefCounted
 ## - `carrier`     Träger kurz vor dem Händlerstand, Stämme auf der Waage, Münzen,
 ## - `cart`        Träger mit Karre („Karre für Träger“), beladen unterwegs,
 ## - `forwarder`   Rückezug lädt am Front-Polter,
+## - `load`        Rückezug mit voller Ladung unterwegs,
+## - `bays`        fünf Rückezüge am Holzankauf: drei in den Abladebuchten, zwei warten dahinter,
 ## - `trucks`      Lkw-Kolonne auf der Hauptstraße (angeheuerte Lkw),
 ## - `slide`       Hand-Fällung: der Stamm rutscht zum Polter (Mitte des Rückens),
 ## - `rot`         Front mit Stümpfen in allen Stufen (frisch, morsch, zerfällt; hinten weg),
@@ -29,10 +31,10 @@ static func prepare_state(arg: String, st: GameState) -> void:
 	var kind: String = arg.get_slice(":", 0)
 	st.capital = maxf(st.capital, 5000.0)
 	match kind:
-		"front", "carrier", "cart", "forwarder", "trucks":
+		"front", "carrier", "cart", "forwarder", "bays", "load", "trucks":
 			piles.backlog_st = BACKLOG
 			piles.backlog_value = BACKLOG * 0.3
-			piles.crews = {"carrier": 6, "forwarder": 3, "truck": 4}
+			piles.crews = {"carrier": 6, "forwarder": 5 if kind == "bays" else 3, "truck": 4}
 			if kind == "cart" and not st.upgrades.has("carrier_cart"):
 				st.upgrades["carrier_cart"] = true
 		"hand", "slide":
@@ -72,7 +74,7 @@ static func setup(arg: String, world: GameWorld) -> bool:
 	world.auto_logs = false
 	var kind: String = arg.get_slice(":", 0)
 	match kind:
-		"front", "carrier", "cart", "forwarder", "trucks":
+		"front", "carrier", "cart", "forwarder", "bays", "load", "trucks":
 			return _front(world, kind)
 		"hand", "slide":
 			return _hand(world, kind)
@@ -124,6 +126,23 @@ static func _front(world: GameWorld, kind: String) -> bool:
 			ok = hv.pose_unit("forwarder", 0, HaulerView.Phase.LOAD, 0.0)
 			var at: Vector2 = hv.position_of("forwarder", 0)
 			look(world, at, 2.2)
+		"load":
+			ok = hv.pose_unit("forwarder", 0, HaulerView.Phase.TO_DEPOT, 0.04)
+			var fw: Vector2 = hv.position_of("forwarder", 0)
+			var cam_f: Vector2 = fw + Vector2(-axis.y, axis.x) * 12.0 + axis * 9.0
+			world.teleport(cam_f.x, cam_f.y, 0.0)
+			look(world, fw, 1.6)
+		"bays":
+			var buyer: Vector2 = world.logs.trader_at
+			ok = hv.pose_unit("forwarder", 0, HaulerView.Phase.UNLOAD, 1.0)
+			ok = hv.pose_unit("forwarder", 1, HaulerView.Phase.APPROACH, 0.5) and ok
+			ok = hv.pose_unit("forwarder", 2, HaulerView.Phase.LEAVE, 0.4) and ok
+			ok = hv.pose_unit("forwarder", 3, HaulerView.Phase.TO_DEPOT, 1.0) and ok
+			ok = hv.pose_unit("forwarder", 4, HaulerView.Phase.TO_DEPOT, 0.97) and ok
+			var out: Vector2 = (-buyer).normalized()
+			var cam_b: Vector2 = buyer + out * 24.0 + Vector2(out.y, -out.x) * 14.0
+			world.teleport(cam_b.x, cam_b.y, 0.0)
+			look(world, buyer + out * 9.0, 1.2)
 		"trucks":
 			world.crews.fast_forward(8.0)
 			var bodies: PackedVector3Array = world.crews._road.near_bodies

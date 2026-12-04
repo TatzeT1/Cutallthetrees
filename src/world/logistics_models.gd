@@ -1,11 +1,10 @@
 class_name LogisticsModels
 extends RefCounted
 ## Low-Poly-Modelle der Werks-Logistik (M5.11 Teil 1, ohne Asset-Dateien; Baukasten [ToonMesh],
-## Vertex-Farben im Stil des Mobilen Verkaufsstands [StandModel]): Händler-Bucht (Laderampe mit
-## Dach und Holzstapeln), Überseekai (Betonplatte, Holzsteg auf Pfählen, Kran, Lagerhalle,
-## Container), Frachtschiff, Kranausleger und Haken. Alle Maße in Metern, Fuß auf y = 0.
+## Vertex-Farben im Stil des Mobilen Verkaufsstands [StandModel]): Überseekai (Betonplatte,
+## Holzsteg auf Pfählen, Kran, Lagerhalle, Container), Frachtschiff, Kranausleger und Haken.
+## Alle Maße in Metern, Fuß auf y = 0.
 ##
-## - Bucht: lange Achse x, Vorderseite (Wagenseite) +z, Rampe am linken Ende.
 ## - Kai: +z zeigt ins Wasser, x entlang des Ufers; y = 0 ist die Oberkante der Betonplatte.
 ## - Schiff: Bug +x, Wasserlinie y = 0, Deck bei y = 1,5.
 
@@ -69,77 +68,6 @@ static func _mesh(t: ToonMesh) -> ArrayMesh:
 	if m.get_surface_count() > 0:
 		m.surface_set_material(0, material())
 	return m
-
-
-# --- Händler-Bucht -------------------------------------------------------------------------------
-
-
-## Warenannahme-Bucht des Holzhändlers: Platte mit Rampe, rot-cremefarbenes Dach, Annahmeluke und
-## Holzstapel. Die Wagen stehen vor der +z-Kante.
-static func bay() -> ArrayMesh:
-	var t: ToonMesh = ToonMesh.new()
-	# Platz und Platte.
-	t.box(Vector3(0.0, -0.25, 1.0), Vector3(15.0, 0.5, 13.0), GRAVEL)
-	t.bevel_box(Vector3(0.0, 0.5, -0.3), Vector3(8.6, 1.0, 3.6), 0.06, CONCRETE)
-	t.box(Vector3(0.0, 0.55, 1.55), Vector3(8.7, 0.9, 0.16), WOOD_DARK)
-	for x: float in [-3.6, 0.0, 3.6]:
-		t.box(Vector3(x, 0.42, 1.78), Vector3(0.5, 0.3, 0.16), BLACK)
-	# Rampe am linken Ende (drei Stufen).
-	for i: int in 3:
-		var h: float = 0.32 * float(3 - i)
-		t.box(
-			Vector3(-5.2 - float(i) * 0.7, h * 0.5, 0.4),
-			Vector3(0.7, h, 2.2),
-			CONCRETE.darkened(0.05)
-		)
-	# Rückwand mit Annahmeluke, Theke und Laterne.
-	t.box(Vector3(0.0, 2.2, -1.95), Vector3(8.6, 2.4, 0.16), WOOD)
-	for i: int in 9:
-		t.box(Vector3(-4.0 + float(i), 2.2, -1.85), Vector3(0.05, 2.4, 0.04), WOOD_DARK)
-	t.box(Vector3(1.4, 2.2, -1.86), Vector3(2.4, 1.1, 0.06), BLACK)
-	t.box(Vector3(1.4, 1.6, -1.55), Vector3(2.7, 0.1, 0.6), WOOD_DARK)
-	t.box(Vector3(1.4, 2.85, -1.55), Vector3(2.8, 0.06, 0.5), RED)
-	t.box(Vector3(-2.4, 1.7, -1.7), Vector3(0.9, 1.4, 0.2), CREAM.darkened(0.1))
-	t.sphere(Vector3(3.3, 3.1, -1.6), 0.18, Color(1.0, 0.86, 0.5), 6, 4)
-	# Pfosten und Dach (Streifen wie am Verkaufsstand).
-	for sx: float in [-4.1, 4.1]:
-		t.tube(Vector3(sx, 1.0, 1.4), Vector3(sx, 3.6, 1.4), 0.09, 0.09, 6, WOOD_DARK)
-	var w: float = 9.4 / 8.0
-	for i: int in 8:
-		t.box(
-			Vector3(-4.7 + w * (float(i) + 0.5), 3.75, -0.3),
-			Vector3(w, 0.09, 4.4),
-			RED if i % 2 == 0 else CREAM,
-			Basis(Vector3.RIGHT, deg_to_rad(-6.0))
-		)
-	t.box(Vector3(0.0, 3.45, 1.85), Vector3(9.4, 0.5, 0.08), CREAM)
-	t.box(Vector3(0.0, 3.45, 1.88), Vector3(9.0, 0.34, 0.05), RED)
-	# Waren: Bretterstapel, Kisten, Fässer.
-	_planks(t, Vector3(-2.7, 1.0, -0.2), 4)
-	_planks(t, Vector3(-0.2, 1.0, 0.0), 3)
-	for i: int in 3:
-		var cy: float = 1.2 + 0.4 * float(i)
-		t.box(Vector3(3.0, cy, 0.4), Vector3(0.9, 0.4, 0.9), WOOD.lightened(0.1 * float(i)))
-		t.box(Vector3(3.0, cy, 0.4), Vector3(0.95, 0.06, 0.95), WOOD_DARK)
-	for k: int in 2:
-		var bx: float = 4.7 + 0.2 * float(k)
-		var bz: float = -0.6 + float(k) * 0.9
-		t.tube(Vector3(bx, 1.0, bz), Vector3(bx, 1.8, bz), 0.32, 0.32, 8, TEAL)
-		t.tube(Vector3(bx, 1.4, bz), Vector3(bx, 1.5, bz), 0.34, 0.34, 8, BLACK, false)
-	# Waage und Schild auf dem Platz.
-	t.box(Vector3(-5.3, 0.05, 3.9), Vector3(1.3, 0.12, 1.1), STEEL)
-	t.box(Vector3(-5.3, 0.14, 3.9), Vector3(1.0, 0.04, 0.8), CREAM)
-	t.tube(Vector3(6.6, 0.0, 4.2), Vector3(6.6, 2.4, 4.2), 0.06, 0.06, 6, WOOD_DARK)
-	# Schild: Holzrahmen, cremefarbene Tafel mit drei Brettern als Zeichen.
-	t.box(Vector3(6.6, 2.2, 4.2), Vector3(1.4, 0.85, 0.08), WOOD_DARK)
-	t.box(Vector3(6.6, 2.2, 4.25), Vector3(1.25, 0.7, 0.05), CREAM)
-	for i: int in 3:
-		t.box(
-			Vector3(6.6, 2.0 + 0.2 * float(i), 4.29),
-			Vector3(0.9, 0.13, 0.04),
-			PLANK.darkened(0.08 * float(i))
-		)
-	return _mesh(t)
 
 
 ## Bretterstapel: [param layers] Lagen mit Zwischenhölzern, Fuß bei [param at].
