@@ -399,6 +399,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 		GameCommand.STAFF_HIRE, GameCommand.STAFF_ASSIGN, GameCommand.STAFF_UNASSIGN:
 			r.reason = StaffCommands.run(defs, state, type, cmd, p.id, r.data)
 			r.ok = r.reason == ""
+		GameCommand.HR_ASSIGN:
+			r.reason = HrCommands.run(state, cmd, r.data)
+			r.ok = r.reason == ""
 		GameCommand.INCIDENT_CLEAR:
 			var out_inc: Array[Array] = []
 			r.reason = Incidents.clear(

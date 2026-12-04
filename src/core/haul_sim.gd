@@ -149,9 +149,13 @@ func capacity_at(state: GameState, m: Economy.Modifiers, front_b: float, felled:
 	var b: float = maxf(front_b, 0.0)
 	var share: float = b / (b + hand_n) if b + hand_n > 0.0 else 1.0
 	var d_hand: float = hand_distance(state) if hand_n > 0.0 else 0.0
+	# HR-Tafel: Köpfe im Lager liefern nichts (ohne Tafel unverändert).
+	var crews: Dictionary = piles.crews
+	if not state.progress.hr.is_empty():
+		crews = state.progress.hr.effective_crews(crews)
 	var cap: float = LogPiles.capacity_mixed(
 		h,
-		piles.crews,
+		crews,
 		m.haul.hauler_mult,
 		front_distance(state, felled, h),
 		d_hand,
@@ -237,7 +241,13 @@ func settle(
 		# Fabrik F3: Die Annahmen nehmen anteilig zum freien Platz (Lose mit Etikett, bezahlt wird
 		# erst der Warenverkauf), der Rest geht als Rohholz an den Händler.
 		var front_st: float = step.delivered_st - float(step.hand_codes_delivered.size())
-		delivered *= 1.0 - sk.offer(front_st, delivered)
+		# HR-Tafel: Nur der Anteil der Abholer, der zu den Annahmen fährt, liefert dorthin; ohne
+		# Zuteilung ist der Anteil 1 und die Rechnung bitgleich wie vor der Tafel.
+		var share: float = state.progress.hr.intake_share(
+			h, piles.crews, front_distance(state, f0, h), m.haul.carrier_load_mult
+		)
+		if share > 0.0:
+			delivered *= 1.0 - share * sk.offer(front_st * share, delivered * share)
 	var value: float = delivered + step.rush_value
 	if piles.backlog_st < DUST_ST and piles.backlog_st + piles.backlog_value > 0.0:
 		value += piles.backlog_value

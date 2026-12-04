@@ -41,6 +41,8 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	"STAFF_ERR_",
 	"STAFF_TASK_",
 	"STAFF_KIND_",
+	# HR-Tafel: Ablehnungsgründe ([HrPanel]).
+	"HR_ERR_",
 ]
 
 

@@ -103,6 +103,8 @@ const MAP_UNMARK: String = "map_unmark"
 const STAFF_HIRE: String = "staff_hire"
 const STAFF_ASSIGN: String = "staff_assign"
 const STAFF_UNASSIGN: String = "staff_unassign"
+## HR-Tafel ([HrCommands]): `kind` (Abholer-Art), `target` (Händler, Lager, Annahme), `n` Köpfe.
+const HR_ASSIGN: String = "hr_assign"
 ## Gegenwind (M6 Teil 2, [Incidents]): einen Handgriff an der Störung mit der ID `id` tun
 ## (Abstand höchstens `reach_m`, 3 m).
 const INCIDENT_CLEAR: String = "incident_clear"
@@ -152,6 +154,7 @@ const TYPES: PackedStringArray = [
 	STAFF_HIRE,
 	STAFF_ASSIGN,
 	STAFF_UNASSIGN,
+	HR_ASSIGN,
 	INCIDENT_CLEAR,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
@@ -538,6 +541,11 @@ static func staff_assign(kind: String, n: int, task: String, where: Dictionary =
 	return make(STAFF_ASSIGN, args)
 
 
+## HR-Tafel: [param n] Köpfe der Abholer-Art [param kind] dem Ziel [param target] zuteilen.
+static func hr_assign(kind: String, target: String, n: int) -> Dictionary:
+	return make(HR_ASSIGN, {"kind": kind, "target": target, "n": n})
+
+
 ## Personal: Einsatz [param id] beenden.
 static func staff_unassign(id: int) -> Dictionary:
 	return make(STAFF_UNASSIGN, {"id": id})
@@ -645,6 +653,11 @@ static func check(cmd: Variant) -> String:
 				return "bad_count"
 		MAP_UNMARK, STAFF_UNASSIGN, INCIDENT_CLEAR:
 			if not _is_count(args.get("id")):
+				return "bad_count"
+		HR_ASSIGN:
+			if typeof(args.get("kind")) != TYPE_STRING or typeof(args.get("target")) != TYPE_STRING:
+				return "bad_kind"
+			if not _is_count(args.get("n")):
 				return "bad_count"
 		STAFF_HIRE, STAFF_ASSIGN:
 			if typeof(args.get("kind")) != TYPE_STRING:

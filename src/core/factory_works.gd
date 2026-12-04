@@ -191,6 +191,17 @@ func active() -> bool:
 	return map.count_type("intake") > 0
 
 
+## Weltlage der Mitte des Teils [param id] (Welt-x, Welt-z); (INF, INF) ohne das Teil.
+func part_center(id: int) -> Vector2:
+	var p: FactoryMap.Part = map.part(id)
+	if p == null:
+		return Vector2(INF, INF)
+	var def: DefsFactory3.PartDef = fd.part(p.type)
+	if def == null:
+		return Vector2(INF, INF)
+	return rect_world(p.cx, p.cz, FactoryMap.rotated_size(def, p.rot)).get_center()
+
+
 ## Verteilt die Lieferung anteilig zum freien Platz auf die Annahmen ([method IntakeSink.offer]).
 func offer(stems: float, value: float) -> float:
 	var want: int = roundi(stems * 1000.0)

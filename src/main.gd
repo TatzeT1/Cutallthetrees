@@ -54,6 +54,7 @@ var build: BuildUi = null
 ## Aufgabenliste der ersten Kette samt Weltpfeil (Fabrik-Umbau Paket B).
 var tasks: FactoryTaskList = null
 var endless_panel: EndlessPanel = null
+var hr_panel: HrPanel = null
 ## Große Karte (M) und Minimap (M6 Teil 4).
 var map_ui: MapUi = null
 ## Quartalsbericht, der wartet, bis der Offline-Dialog geschlossen ist.
@@ -337,6 +338,7 @@ func _on_dialog_closed() -> void:
 		and not tree_view.is_open
 		and not overview.is_open
 		and not endless_panel.is_open
+		and not hr_panel.is_open
 		and not map_ui.view.is_open
 		and not vehicle_wheel.visible
 		and not travel_menu.visible
@@ -362,6 +364,7 @@ func _menu_allowed() -> bool:
 		and not overview.is_open
 		and not shop_overlay.visible
 		and not endless_panel.is_open
+		and not hr_panel.is_open
 		and not map_ui.view.is_open
 	)
 
@@ -385,6 +388,7 @@ func menu_covers_world() -> bool:
 		_any_dialog_open()
 		or overview.is_open
 		or endless_panel.is_open
+		or hr_panel.is_open
 		or map_ui.view.is_open
 		or tree_view.is_open
 		or shop_overlay.visible
@@ -442,6 +446,10 @@ func _build_overview() -> void:
 	endless_panel.can_open = _overlay_allowed
 	endless_panel.toggled.connect(_on_overlay_toggled)
 	hud.endless_pressed.connect(_on_hud_endless_pressed)
+	hr_panel = HrPanel.new()
+	$UI.add_child(hr_panel)
+	hr_panel.can_open = _overlay_allowed
+	hr_panel.toggled.connect(_on_overlay_toggled)
 	map_ui = MapUi.attach(self, world, hud, settings_menu)
 	map_ui.view.can_open = _overlay_allowed
 	map_ui.view.toggled.connect(_on_overlay_toggled)
