@@ -84,7 +84,9 @@ func refresh(t: BuildTool) -> void:
 func _entry_sig(list: Array[BuildPalette.Entry], money: float) -> String:
 	var parts: PackedStringArray = []
 	for e: BuildPalette.Entry in list:
-		parts.append("%s:%d:%d:%s" % [e.type, int(e.unlocked), int(e.price <= money), e.label])
+		parts.append(
+			"%s:%d:%d:%s:%d" % [e.type, int(e.unlocked), int(e.price <= money), e.label, e.count]
+		)
 	return ",".join(parts)
 
 
@@ -170,7 +172,13 @@ func _chip(i: int, e: BuildPalette.Entry, on: bool, money: float, t: BuildTool) 
 	foot.add_theme_constant_override("separation", 4)
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
-	if not e.unlocked:
+	if e.is_item():
+		var count: Label = ToonTheme.label(
+			14, ToonTheme.COLOR_INK if e.count > 0 else ToonTheme.COLOR_LOCKED, false, 700
+		)
+		count.text = tr("HOTBAR_COUNT") % e.count
+		foot.add_child(count)
+	elif not e.unlocked:
 		foot.add_child(BuildGlyph.new(BuildText.GLYPH_LOCK, ToonTheme.COLOR_LOCKED, 16.0))
 	elif not e.is_blueprint():
 		var affordable: bool = e.price <= money
@@ -185,7 +193,11 @@ func _chip(i: int, e: BuildPalette.Entry, on: bool, money: float, t: BuildTool) 
 
 
 func _thumb(e: BuildPalette.Entry, t: BuildTool) -> Control:
-	var tex: Texture2D = thumbs.texture(t.session.defs.factory3, e.type) if thumbs != null else null
+	var tex: Texture2D = null
+	if e.is_item():
+		tex = ShopArt.icon(e.item)
+	elif thumbs != null:
+		tex = thumbs.texture(t.session.defs.factory3, e.type)
 	var holder: CenterContainer = CenterContainer.new()
 	holder.custom_minimum_size = Vector2(THUMB_PX, THUMB_PX)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE

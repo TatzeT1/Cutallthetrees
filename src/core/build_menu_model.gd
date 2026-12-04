@@ -38,6 +38,41 @@ class Card:
 		return not needs.is_empty() or not gives.is_empty()
 
 
+## Karten, die zum Suchtext [param query] passen (alle Kategorien, ohne Groß/Klein): zuerst der
+## Name des Teils, danach Teile, deren Rezepte ein Gut dieses Namens brauchen oder liefern („Brett“
+## findet das Sägewerk). [param tr_fn] übersetzt einen Key. Leerer Suchtext liefert nichts.
+static func search(
+	defs: Defs, state: GameState, works: FactoryWorks, query: String, tr_fn: Callable
+) -> Array[Card]:
+	var q: String = query.strip_edges().to_lower()
+	var by_name: Array[Card] = []
+	var by_recipe: Array[Card] = []
+	if q == "":
+		return by_name
+	for cat: int in BuildPalette.category_count():
+		for c: Card in cards(defs, state, works, cat):
+			var e: BuildPalette.Entry = c.entry
+			var shown: String = e.label if e.label != "" else str(tr_fn.call(e.name_key))
+			if shown.to_lower().contains(q):
+				by_name.append(c)
+			elif _recipe_matches(defs, state, c.type, q, tr_fn):
+				by_recipe.append(c)
+	by_name.append_array(by_recipe)
+	return by_name
+
+
+static func _recipe_matches(
+	defs: Defs, state: GameState, type: String, q: String, tr_fn: Callable
+) -> bool:
+	for r: RecipeBook.Entry in RecipeBook.for_machine(defs, state, type):
+		if str(tr_fn.call(BuildText.recipe_key(r.id))).to_lower().contains(q):
+			return true
+		for l: RecipeBook.Line in r.ins + r.all_outs():
+			if str(tr_fn.call(BuildText.item_key(l.item))).to_lower().contains(q):
+				return true
+	return false
+
+
 ## Namen (IDs) der Kategorien in Reiter-Reihenfolge.
 static func categories() -> PackedStringArray:
 	var out: PackedStringArray = []

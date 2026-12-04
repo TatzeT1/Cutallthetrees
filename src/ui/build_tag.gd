@@ -158,8 +158,30 @@ func _show_part(p: FactoryMap.Part, t: BuildTool) -> void:
 		var key: String = BuildText.status_key(w.sim.status_of(p.id))
 		price_text = tr(key) if key != "" else ""
 		extra_text = _flow_text(BuildMenuModel.flow_of(s.defs, s.state, def, p.recipe))
+		var recipes: String = _recipes_text(s, def, p.recipe)
+		if recipes != "":
+			extra_text = extra_text + "\n" + recipes if extra_text != "" else recipes
 	hint_text = tr("BUILD_TAG_CARD")
 	_apply(true, "")
+
+
+## „Rezepte: Bretter sägen (aktiv) · Rundholz sägen (gesperrt)“: alle Rezepte der Maschine, wenn
+## sie mehr als eines hat (leer sonst); [param active] ist das eingestellte Rezept der Maschine.
+func _recipes_text(s: GameSession, def: DefsFactory3.PartDef, active: String) -> String:
+	var list: Array[RecipeBook.Entry] = RecipeBook.for_machine(s.defs, s.state, def.id)
+	if list.size() < 2:
+		return ""
+	if active == "":
+		active = BuildMenuModel.standard_recipe(s.defs, s.state, def).id
+	var names: PackedStringArray = []
+	for r: RecipeBook.Entry in list:
+		var shown: String = tr(r.name_key())
+		if r.id == active:
+			shown = tr("BUILD_TAG_RECIPE_ACTIVE") % shown
+		elif not r.unlocked:
+			shown = "%s (%s)" % [shown, tr("RECIPES_LOCKED")]
+		names.append(shown)
+	return tr("BUILD_TAG_RECIPES") % " · ".join(names)
 
 
 ## „braucht Stamm … → liefert Brett …“ (leer ohne Rezept).

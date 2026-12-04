@@ -51,6 +51,8 @@ var overview: ClipboardView = null
 var shop_overlay: ShopOverlay = null
 ## Bau-Modus (B) mit Hotbar, Ghost und Werks-Karte, M5.9 Paket UI.
 var build: BuildUi = null
+## Inventar (I), Rezeptbuch (N) und Gegenstands-Leiste (Playtest W4/W6).
+var info: InfoUi = null
 ## Aufgabenliste der ersten Kette samt Weltpfeil (Fabrik-Umbau Paket B).
 var tasks: FactoryTaskList = null
 var endless_panel: EndlessPanel = null
@@ -130,6 +132,7 @@ func _ready() -> void:
 	)
 	build = BuildUi.attach(self, world)
 	tasks.watch(build.build)
+	info = InfoUi.attach(self, world, build)
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
 	AudioManager.forest_probe = world.local_forest_share
 	AudioManager.mood_probe = _music_flags
@@ -342,6 +345,7 @@ func _on_dialog_closed() -> void:
 		and not travel_menu.visible
 		and not shop_overlay.visible
 		and (build == null or not build.blocks_world())
+		and (info == null or not info.blocks_world())
 	)
 	_update_hints()
 
@@ -391,6 +395,7 @@ func menu_covers_world() -> bool:
 		or vehicle_wheel.visible
 		or travel_menu.visible
 		or (build != null and build.active())
+		or (info != null and info.blocks_world())
 		or (end_screen.visible and end_screen.phase() != EndScreen.Phase.VIEWING)
 	)
 
