@@ -229,33 +229,69 @@ static func ray_box(box: AABB, org: Vector3, dir: Vector3) -> float:
 # --- Ports -----------------------------------------------------------------------------------
 
 
-## Einrastpunkt eines Bands an einem freien Port des Teils auf Feld ([param cell], [param lvl]):
-## {ok, cell (Feld vor dem Port), dir (Drehung 0 … 3 in bzw. aus dem Teil), part_id}. Mit
-## [param want_output] = true ein freier Ausgang (Bandanfang, Richtung vom Teil weg), sonst ein
-## freier Eingang (Bandende, Richtung ins Teil). Frei = das Feld vor dem Port ist unbelegt.
+## Einrastpunkt eines Bands an einem freien Port: {ok, cell (Feld vor dem Port), dir (Drehung 0 … 3
+## in bzw. aus dem Teil), part_id, input (Port ist ein Eingang), link (Feld vor dem Port ist von
+## einem Band belegt: Anschluss an dessen Ende, [BuildBeltLink])}. Mit [param want_output] = true
+## ein freier Ausgang (Bandanfang, Richtung vom Teil weg), sonst ein freier Eingang (Bandende,
+## Richtung ins Teil). Reihenfolge: (a) liegt das Zielfeld auf einem Teil, dessen nächster freier
+## Port; (b) liegt es genau vor einem freien Port, dieser; (c) sonst der beste freie Port, dessen
+## Feld höchstens ein Feld entfernt liegt. Frei = das Feld vor dem Port ist unbelegt oder trägt ein
+## Band und [param allow_link] gilt (dann [code]link[/code]).
 static func port_snap(
-	fd: DefsFactory3.Factory3Def, map: FactoryMap, cell: Vector2i, lvl: int, want_output: bool
+	fd: DefsFactory3.Factory3Def,
+	map: FactoryMap,
+	cell: Vector2i,
+	lvl: int,
+	want_output: bool,
+	allow_link: bool = false
 ) -> Dictionary:
-	var out: Dictionary = {"ok": false, "cell": cell, "dir": -1, "part_id": -1}
-	var p: FactoryMap.Part = map.part_at(cell.x, cell.y, lvl)
-	if p == null:
-		return out
+	var out: Dictionary = {
+		"ok": false, "cell": cell, "dir": -1, "part_id": -1, "input": false, "link": false
+	}
 	var here: Vector2 = Vector2(float(cell.x) + 0.5, float(cell.y) + 0.5) * DefsFactory3.CELL_M
-	var best: float = INF
-	for port: FactoryNet.Port in FactoryNet.ports_of(fd, p):
-		if port.is_input == want_output:
-			continue
-		var out_cell: Vector2i = FactoryBuild.outside_cell(port)
-		if map.part_at(out_cell.x, out_cell.y, lvl) != null:
-			continue
-		var d: float = here.distance_to(Vector2(port.pos.x, port.pos.y))
-		if d < best:
-			best = d
-			var heading: Vector2i = port.normal if want_output else -port.normal
-			out = {
-				"ok": true,
-				"cell": out_cell,
-				"dir": FactoryBuild.rot_of(heading),
-				"part_id": p.id,
-			}
+	var on: FactoryMap.Part = map.part_at(cell.x, cell.y, lvl)
+	var parts: Array[FactoryMap.Part] = []
+	if on != null:
+		parts.append(on)
+	else:
+		for dz: int in range(-3, 4):
+			for dx: int in range(-3, 4):
+				var q: FactoryMap.Part = map.part_at(cell.x + dx, cell.y + dz, lvl)
+				if q != null and not parts.has(q) and not fd.part(q.type).is_belt():
+					parts.append(q)
+	var best: Array = [INF, INF, 0]
+	for p: FactoryMap.Part in parts:
+		for port: FactoryNet.Port in FactoryNet.ports_of(fd, p):
+			if port.is_input == want_output:
+				continue
+			var out_cell: Vector2i = FactoryBuild.outside_cell(port)
+			var occupant: FactoryMap.Part = map.part_at(out_cell.x, out_cell.y, lvl)
+			if occupant != null and not (allow_link and fd.part(occupant.type).is_belt()):
+				continue
+			var rank: float = 0.0
+			if on == null:
+				var gap: int = maxi(absi(out_cell.x - cell.x), absi(out_cell.y - cell.y))
+				if gap > 1:
+					continue
+				rank = float(gap)
+			var d: float = here.distance_to(Vector2(port.pos.x, port.pos.y))
+			var key: Array = [rank + (0.5 if occupant != null else 0.0), d, p.id]
+			if _snap_less(key, best):
+				best = key
+				var heading: Vector2i = port.normal if want_output else -port.normal
+				out = {
+					"ok": true,
+					"cell": out_cell,
+					"dir": FactoryBuild.rot_of(heading),
+					"part_id": p.id,
+					"input": port.is_input,
+					"link": occupant != null,
+				}
 	return out
+
+
+static func _snap_less(a: Array, b: Array) -> bool:
+	for i: int in 3:
+		if a[i] != b[i]:
+			return (a[i] as float) < (b[i] as float)
+	return false

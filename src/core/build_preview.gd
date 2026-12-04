@@ -10,6 +10,10 @@ extends RefCounted
 const KIND_NONE: String = "none"
 const KIND_PLACE: String = "place"
 const KIND_BELT: String = "belt"
+## Gründe ohne Pfad: der nächste Pfadtyp wird versucht, sonst zeigt die Vorschau den L-Pfad rot.
+const BLOCKED_REASONS: Array[String] = [
+	FactoryBuild.NO_PATH, FactoryBuild.NO_RAMP_ROOM, FactoryBuild.CANNOT_CROSS
+]
 ## Band vor dem ersten Klick: „Klick: Band ab hier“ (Anfang noch nicht gesetzt).
 const KIND_BELT_START: String = "belt_start"
 const KIND_ROW: String = "row"
@@ -57,6 +61,10 @@ class Result:
 	## Band: Umbauten am Bestand ([constant BuildBeltLink.NOTE_CONTINUE] …) und abgerissene Teile.
 	var notes: PackedStringArray = []
 	var removed: Array[FactoryMap.Part] = []
+	## Band: Index (in [member parts]) des ersten unzulässigen Teils, −1 = keiner oder alles.
+	var bad_index: int = -1
+	## Band: eingerastete Ports {id (Teil), input (bool), cell (Feld vor dem Port)}.
+	var snaps: Array[Dictionary] = []
 
 	func count() -> int:
 		return parts.size()
@@ -206,34 +214,54 @@ static func belt(
 		return _from_link(link, r)
 	var from: Vector3i = a
 	var to: Vector3i = b
-	var snap_a: Dictionary = BuildPick.port_snap(fd, w.map, Vector2i(a.x, a.y), a.z, true)
+	var snap_a: Dictionary = BuildPick.port_snap(fd, w.map, Vector2i(a.x, a.y), a.z, true, true)
 	if snap_a["ok"]:
 		var ca: Vector2i = snap_a["cell"]
 		from = Vector3i(ca.x, ca.y, a.z)
 		d0 = snap_a["dir"]
-	var snap_b: Dictionary = BuildPick.port_snap(fd, w.map, Vector2i(b.x, b.y), b.z, false)
+		r.snaps.append({"id": snap_a["part_id"], "input": false, "cell": ca})
+	var snap_b: Dictionary = BuildPick.port_snap(fd, w.map, Vector2i(b.x, b.y), b.z, false, true)
 	if snap_b["ok"]:
 		var cb: Vector2i = snap_b["cell"]
 		to = Vector3i(cb.x, cb.y, b.z)
 		d1 = snap_b["dir"]
+		r.snaps.append({"id": snap_b["part_id"], "input": true, "cell": cb})
+	if (snap_a["ok"] and snap_a["link"]) or (snap_b["ok"] and snap_b["link"]):
+		# Feld vor dem Port trägt ein offenes Bandende: Anschluss dort ([BuildBeltLink]).
+		var lk: BuildBeltLink.Plan = BuildBeltLink.plan(s, w, from, to, mk, corner, d0, d1)
+		if lk != null:
+			var lr: Result = _from_link(lk, r)
+			lr.snaps = r.snaps
+			return lr
 	var belt_mk: int = mk if mk > 0 else FactoryUnlocks.best_belt_mk(s.defs, s.state)
 	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
 	land.affordable = Callable()
 	var plan: FactoryBuild.BeltPlan = null
-	for k: int in 2:
-		var c: int = (corner + k) % 2
-		plan = FactoryBuild.plan_belt_ex(fd, w.map, from, to, belt_mk, c, land, d0, d1)
-		r.corner = c
-		if plan.ok or not (plan.reason in [FactoryBuild.NO_PATH, FactoryBuild.NO_RAMP_ROOM]):
+	for c: int in FactoryBuild.corner_order(corner):
+		var tried: FactoryBuild.BeltPlan = FactoryBuild.plan_belt_ex(
+			fd, w.map, from, to, belt_mk, c, land, d0, d1
+		)
+		if plan == null or tried.ok or plan.parts.is_empty():
+			plan = tried
+			r.corner = c
+		if tried.ok or not (tried.reason in BLOCKED_REASONS):
+			plan = tried
+			r.corner = c
 			break
 	r.parts = plan.parts
 	r.reason = plan.reason
+	if not plan.ok and plan.check.index >= 0 and plan.check.index < plan.parts.size():
+		r.bad_index = plan.check.index
 	if not plan.parts.is_empty():
 		r.cell = plan.check.cell if plan.check.index >= 0 else Vector3i(from.x, from.y, from.z)
 		r.price = plan.check.quote.net()
 		r.refund = plan.check.quote.refund
 		if r.reason == "" and r.price > s.state.capital:
 			r.reason = FactoryMap.TOO_EXPENSIVE
+	if plan.parts.is_empty() and plan.reason in BLOCKED_REASONS:
+		_blocked_ghost(fd, w.map, land, from, to, belt_mk, d0, d1, r)
+		if not r.parts.is_empty():
+			r.reason = FactoryBuild.NO_PATH
 	r.reason = refine_reason(w.map, fd.part(FactoryBuild.BELT), r.reason, r.cell)
 	r.ok = r.reason == "" and not plan.parts.is_empty()
 	if r.ok:
@@ -241,6 +269,44 @@ static func belt(
 			GameCommand.f3_belt(from.x, from.y, to.x, to.y, r.corner, belt_mk, from.z, d0, d1, to.z)
 		)
 	return r
+
+
+## Findet der Auto-Pfad keinen Weg, zeigt die Vorschau den Weg, den er ohne die Hindernisse nähme,
+## rot ab der ersten belegten Zelle ([member Result.bad_index], Pfosten in [member Result.cell]).
+static func _blocked_ghost(
+	fd: DefsFactory3.Factory3Def,
+	map: FactoryMap,
+	land: FactoryMap.LandCtx,
+	from: Vector3i,
+	to: Vector3i,
+	mk: int,
+	d0: int,
+	d1: int,
+	r: Result
+) -> void:
+	var soft: BeltRouter.Route = BeltRouter.route(
+		fd, map, land, from, to, d0, d1, BeltRouter.BUDGET, true
+	)
+	if not soft.ok:
+		return
+	var ghost: FactoryBuild.BeltPlan = FactoryBuild.plan_belt_ex(
+		fd, FactoryMap.new(fd), from, to, mk, FactoryBuild.CORNER_AUTO, land, d0, d1, soft.cells
+	)
+	if ghost.parts.is_empty():
+		return
+	var bad: int = ghost.parts.size() - 1
+	for i: int in ghost.parts.size():
+		var p: FactoryMap.Part = ghost.parts[i]
+		if (
+			map.can_place(fd, p, land)
+			in [FactoryMap.OCCUPIED, FactoryMap.NO_LAND, FactoryMap.UNEVEN]
+		):
+			bad = i
+			break
+	r.parts = ghost.parts
+	r.bad_index = bad
+	var bp: FactoryMap.Part = ghost.parts[bad]
+	r.cell = Vector3i(bp.cx, bp.cz, bp.lvl)
 
 
 ## Ergebnis eines Zugs mit Bandstück an Anfang oder Ende ([BuildBeltLink]) als Vorschau.

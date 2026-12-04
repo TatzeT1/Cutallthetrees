@@ -149,8 +149,7 @@ static func plan(
 	var first_fail: Plan = null
 	for so: Opt in starts:
 		for eo: Opt in ends:
-			for k: int in 2:
-				var c: int = (corner + k) % 2
+			for c: int in FactoryBuild.corner_order(corner):
 				var p: Plan = _attempt(s, w, a.z, b.z, so, eo, mk, c)
 				if p.ok:
 					return p
