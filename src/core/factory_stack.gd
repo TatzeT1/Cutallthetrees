@@ -162,32 +162,152 @@ static func is_root(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part) -> bool:
 	return is_ramp(def) and p.lvl == 0
 
 
+## Halte-Graph eines Kartenstands (Befund R1-01): Nachbarlisten und die Menge der verankerten
+## Teile, einmal je [member FactoryMap.rev] statt einer Tiefensuche je Abfrage. [FactoryMap] hält
+## ihn und führt ihn bei [method FactoryMap.add] und [method FactoryMap.remove] nach.
+class Graph:
+	extends RefCounted
+	## Teil-ID -> IDs der Nachbarn (ungerichtet; nur Platten und Rampen sind Knoten).
+	var adj: Dictionary[int, PackedInt32Array] = {}
+	## IDs der verankerten Knoten; gültig nur, wenn [member fresh] gesetzt ist.
+	var anchored_ids: Dictionary[int, bool] = {}
+	var fresh: bool = false
+
+
+## true für Platten und Rampen, die Knoten des Halte-Graphen sind.
+static func is_node(def: DefsFactory3.PartDef) -> bool:
+	return def != null and (def.kind == DefsFactory3.KIND_FOUNDATION or is_ramp(def))
+
+
+static func _connect(g: Graph, a: int, b: int) -> void:
+	var la: PackedInt32Array = g.adj.get(a, PackedInt32Array())
+	if not la.has(b):
+		la.append(b)
+	g.adj[a] = la
+	var lb: PackedInt32Array = g.adj.get(b, PackedInt32Array())
+	if not lb.has(a):
+		lb.append(a)
+	g.adj[b] = lb
+
+
+## Baut den Graphen für alle Platten und Rampen von [param map].
+static func build_graph(fd: DefsFactory3.Factory3Def, map: FactoryMap) -> Graph:
+	var g: Graph = Graph.new()
+	for p: FactoryMap.Part in map.parts_sorted():
+		if is_node(fd.part(p.type)):
+			add_node(fd, map, g, p)
+	return g
+
+
+## Trägt [param p] (steht schon in [param map]) in [param g] ein und führt die Menge der
+## verankerten Teile nach, wenn sie frisch war.
+static func add_node(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, g: Graph, p: FactoryMap.Part
+) -> void:
+	if not g.adj.has(p.id):
+		g.adj[p.id] = PackedInt32Array()
+	for q: FactoryMap.Part in links(fd, map, p):
+		if q.id != p.id:
+			_connect(g, p.id, q.id)
+	if not g.fresh:
+		return
+	var up: bool = is_root(fd, p)
+	if not up:
+		for n: int in g.adj[p.id]:
+			if g.anchored_ids.has(n):
+				up = true
+				break
+	if up:
+		_flood(g, [p.id] as Array[int], g.anchored_ids, {})
+
+
+## Nimmt [param id] aus [param g]; die verankerte Menge wird beim nächsten Zugriff neu berechnet.
+static func remove_node(g: Graph, id: int) -> void:
+	var ls: PackedInt32Array = g.adj.get(id, PackedInt32Array())
+	for n: int in ls:
+		var ln: PackedInt32Array = g.adj.get(n, PackedInt32Array())
+		var i: int = ln.find(id)
+		if i >= 0:
+			ln.remove_at(i)
+			g.adj[n] = ln
+	g.adj.erase(id)
+	g.anchored_ids.erase(id)
+	g.fresh = false
+
+
+## Flutet von [param seeds] über die Nachbarn und trägt alles Erreichte in [param into] ein; IDs
+## in [param skip] zählen nicht.
+static func _flood(
+	g: Graph, seeds: Array[int], into: Dictionary[int, bool], skip: Dictionary
+) -> void:
+	var todo: Array[int] = []
+	for s: int in seeds:
+		if not into.has(s) and not skip.has(s):
+			into[s] = true
+			todo.append(s)
+	while not todo.is_empty():
+		var cur: int = todo.pop_back()
+		for n: int in g.adj.get(cur, PackedInt32Array()):
+			if not into.has(n) and not skip.has(n):
+				into[n] = true
+				todo.append(n)
+
+
+## Verankerte Knoten ohne die IDs in [param skip] (Wurzeln: [method is_root]).
+static func _anchored_without(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, g: Graph, skip: Dictionary
+) -> Dictionary[int, bool]:
+	var out: Dictionary[int, bool] = {}
+	var roots: Array[int] = []
+	for id: int in g.adj:
+		if skip.has(id):
+			continue
+		var p: FactoryMap.Part = map.part(id)
+		if p != null and is_root(fd, p):
+			roots.append(id)
+	_flood(g, roots, out, skip)
+	return out
+
+
+## Verankerte Teile des Kartenstands (IDs), je [member FactoryMap.rev] einmal berechnet.
+static func anchored_ids(fd: DefsFactory3.Factory3Def, map: FactoryMap) -> Dictionary[int, bool]:
+	var g: Graph = map.stack_graph(fd)
+	if not g.fresh:
+		g.anchored_ids = _anchored_without(fd, map, g, {})
+		g.fresh = true
+	return g.anchored_ids
+
+
 ## true, wenn [param start] über eine Kette von Nachbarn (ohne das Teil [param skip_id]) eine
 ## Wurzel erreicht.
 static func anchored(
 	fd: DefsFactory3.Factory3Def, map: FactoryMap, start: FactoryMap.Part, skip_id: int = -1
 ) -> bool:
-	var seen: Dictionary[int, bool] = {}
-	var todo: Array[FactoryMap.Part] = [start]
-	while not todo.is_empty():
-		var cur: FactoryMap.Part = todo.pop_back()
-		if cur.id > 0 and seen.has(cur.id):
-			continue
-		seen[cur.id] = true
-		if is_root(fd, cur):
-			return true
-		for q: FactoryMap.Part in links(fd, map, cur):
-			if q.id != skip_id and not seen.has(q.id):
-				todo.append(q)
-	return false
+	if skip_id < 0:
+		return anchored_ids(fd, map).has(start.id)
+	var g: Graph = map.stack_graph(fd)
+	return _anchored_without(fd, map, g, {skip_id: true}).has(start.id)
+
+
+## Verankerte Nachbarn von [param p] (auch für ein Teil, das noch nicht im Werk steht).
+static func anchors(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryMap.Part
+) -> Array[FactoryMap.Part]:
+	var out: Array[FactoryMap.Part] = []
+	var up_set: Dictionary[int, bool] = anchored_ids(fd, map)
+	for q: FactoryMap.Part in links(fd, map, p):
+		if up_set.has(q.id):
+			out.append(q)
+	return out
 
 
 ## true, wenn [param p] (noch nicht gesetzt) stehen kann: Wurzel oder ein verankerter Nachbar.
 static func supported(fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryMap.Part) -> bool:
 	if is_root(fd, p):
 		return true
+	var up_set: Dictionary[int, bool] = anchored_ids(fd, map)
 	for q: FactoryMap.Part in links(fd, map, p):
-		if anchored(fd, map, q):
+		if up_set.has(q.id):
 			return true
 	return false
 
@@ -195,14 +315,49 @@ static func supported(fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryM
 ## true, wenn Teile ohne [param p] ihren Halt verlören (Nachbar war verankert, wäre es nicht mehr):
 ## das Teil darf erst nach der oberen Ebene bzw. dem Rampenende abgerissen werden.
 static func carries(fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryMap.Part) -> bool:
-	for q: FactoryMap.Part in links(fd, map, p):
-		if anchored(fd, map, q) and not anchored(fd, map, q, p.id):
-			return true
-	return false
+	return carriers(fd, map, [p] as Array[FactoryMap.Part]).has(p.id)
 
 
-## true, wenn [param p] (Platte oder Rampe) ein Teil auf demselben Block mit zu wenig Kopffreiheit
-## bedrängt: Platte über einer Rampe, Rampe unter einer Platte, zwei Rampen übereinander.
+## Teile von [param victims] (alle zugleich abgerissen), die bleiben müssen, weil sonst ein
+## verankertes Teil außerhalb der Auswahl seinen Halt verlöre: IDs. Ein Durchgang je Schicht der
+## Abhängigkeit, jeweils ein Fluten des Graphen statt einer Suche je Opfer (Befund R1-01).
+static func carriers(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, victims: Array[FactoryMap.Part]
+) -> Dictionary[int, bool]:
+	var stay: Dictionary[int, bool] = {}
+	var g: Graph = map.stack_graph(fd)
+	var before: Dictionary[int, bool] = anchored_ids(fd, map)
+	var going: Dictionary[int, bool] = {}
+	for v: FactoryMap.Part in victims:
+		if g.adj.has(v.id):
+			going[v.id] = true
+	while not going.is_empty():
+		var after: Dictionary[int, bool] = _anchored_without(fd, map, g, going)
+		var orphans: Array[int] = []
+		for id: int in before:
+			if not going.has(id) and not after.has(id):
+				orphans.append(id)
+		if orphans.is_empty():
+			break
+		var grew: bool = false
+		for o: int in orphans:
+			for n: int in g.adj.get(o, PackedInt32Array()):
+				if going.has(n):
+					going.erase(n)
+					stay[n] = true
+					grew = true
+		if not grew:
+			# Kann nicht vorkommen (jede verlorene Kette beginnt an einem Opfer); sicherheitshalber
+			# bleibt dann alles stehen.
+			for id: int in going:
+				stay[id] = true
+			break
+	return stay
+
+
+## true, wenn [param p] ein Teil auf demselben Block mit zu wenig Kopffreiheit bedrängt: Platte
+## über einer Rampe, Rampe unter einer Platte, zwei Rampen übereinander sowie Maschinen und Bänder
+## unter einer Rampe und Rampen über Maschinen und Bändern (Befund R1-03).
 static func clash(fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryMap.Part) -> bool:
 	var def: DefsFactory3.PartDef = fd.part(p.type)
 	var o: Vector2i = Vector2i(p.cx, p.cz)
@@ -217,7 +372,7 @@ static func clash(fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryMap.P
 					return true
 		return false
 	if not is_ramp(def):
-		return false
+		return _under_ramp(fd, map, def, p)
 	var lo: int = low_cm(fd, p)
 	var hi: int = lo + RISE_CM
 	for l: int in range(1, fd.max_level + 1):
@@ -233,6 +388,52 @@ static func clash(fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryMap.P
 		var lo2: int = low_cm(fd, r2)
 		if (lo2 >= lo and lo2 < hi + CLEAR_CM) or (lo >= lo2 and lo < lo2 + RISE_CM + CLEAR_CM):
 			return true
+	return _over_parts(fd, map, p, lo, hi)
+
+
+## Höhenspanne (cm) über der Standfläche, die ein Teil [param def] belegt (Band 1 m, sonst
+## [constant CLEAR_CM]); Geländer und Treppen zählen nicht (leer).
+static func _part_height_cm(def: DefsFactory3.PartDef) -> int:
+	if def.kind == DefsFactory3.KIND_PIECE:
+		return 0
+	return RISE_CM if def.is_belt() else CLEAR_CM
+
+
+## true, wenn ein Teil [param p] (Maschine, Band …, noch nicht gesetzt) in die Höhenspanne einer
+## Rampe auf seinen Feldern ragt (Befund R1-03).
+static func _under_ramp(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, def: DefsFactory3.PartDef, p: FactoryMap.Part
+) -> bool:
+	var h: int = _part_height_cm(def)
+	if h <= 0:
+		return false
+	for c: Vector3i in map.cells_of(p):
+		var base: int = fd.level_height_cm(c.z)
+		for l: int in range(0, fd.max_level + 1):
+			var r: FactoryMap.Part = map.part_at(c.x, c.y, l)
+			if r != null and is_ramp(fd.part(r.type)):
+				if base < high_cm(fd, r) and base + h > low_cm(fd, r):
+					return true
+	return false
+
+
+## true, wenn die Rampe [param p] (Höhenspanne [param lo] … [param hi]) über oder in einem Teil
+## auf ihren Feldern liegt.
+static func _over_parts(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, p: FactoryMap.Part, lo: int, hi: int
+) -> bool:
+	for c: Vector3i in map.cells_of(p):
+		for l: int in range(0, fd.max_level + 1):
+			var q: FactoryMap.Part = map.part_at(c.x, c.y, l)
+			if q == null or q.id == p.id:
+				continue
+			var qd: DefsFactory3.PartDef = fd.part(q.type)
+			if qd == null or is_ramp(qd):
+				continue
+			var h: int = _part_height_cm(qd)
+			var base: int = fd.level_height_cm(l)
+			if h > 0 and base < hi and base + h > lo:
+				return true
 	return false
 
 
@@ -316,7 +517,8 @@ static func _chain_fit(
 static func _has_anchor(
 	fd: DefsFactory3.Factory3Def, map: FactoryMap, trial: FactoryMap.Part, any_kind: bool
 ) -> bool:
+	var up_set: Dictionary[int, bool] = anchored_ids(fd, map)
 	for q: FactoryMap.Part in links(fd, map, trial):
-		if (any_kind or is_ramp(fd.part(q.type))) and anchored(fd, map, q):
+		if (any_kind or is_ramp(fd.part(q.type))) and up_set.has(q.id):
 			return true
 	return false

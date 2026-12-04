@@ -446,13 +446,19 @@ func refresh() -> BuildPreview.Result:
 	if session == null or not has_aim:
 		return preview
 	var w: FactoryWorks = works()
-	var sig: String = "%d|%d" % [w.map.rev, int(session.state.capital)]
-	if not _dirty and sig == _sig:
+	if not _dirty and _sig_of(w) == _sig:
 		return preview
 	_dirty = false
-	_sig = sig
 	preview = _compute(w)
+	_sig = _sig_of(w)
 	return preview
+
+
+## Schlüssel der Vorschau: Werk-Stand und ob das Kapital für den Ghost reicht. Das Kapital selbst
+## steht nicht darin: ein tickender Kontostand rechnete sonst fast jedes Bild neu (Befund R1-01);
+## die Kosten stehen in [member BuildPreview.Result.price].
+func _sig_of(w: FactoryWorks) -> String:
+	return "%d|%d" % [w.map.rev, 1 if session.state.capital >= preview.price else 0]
 
 
 func _compute(w: FactoryWorks) -> BuildPreview.Result:

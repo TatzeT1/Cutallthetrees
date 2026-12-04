@@ -40,6 +40,10 @@ var _works: FactoryWorks = null
 var _revision: int = -1
 var _plat: PackedFloat32Array = PackedFloat32Array()
 var _plat_rev: int = -1
+var _plat_works: FactoryWorks = null
+var _plat_serial: int = 0
+var _plat_local: PackedFloat32Array = PackedFloat32Array()
+var _plat_local_key: Vector3 = Vector3(-1.0, 0.0, 0.0)
 var _van_count: int = -1
 var _walls: PackedFloat32Array = PackedFloat32Array()
 var _walls_rev: int = -1
@@ -185,31 +189,105 @@ func platform_walls() -> PackedFloat32Array:
 	var w: FactoryWorks = works()
 	if w == null:
 		return PackedFloat32Array()
-	if w.map.rev == _plat_rev and not _plat.is_empty():
+	# Auch ohne Plattform gilt der Cache (Befund R1-20): je Werk und Revision einmal bauen.
+	if w == _plat_works and w.map.rev == _plat_rev:
 		return _plat
+	_plat_works = w
 	_plat_rev = w.map.rev
 	_plat = platform_boxes(w)
+	_plat_serial += 1
 	return _plat
 
 
+## [method platform_walls] in lokalen Koordinaten von [param origin]; nur neu umgerechnet, wenn
+## sich die Liste oder der Render-Ursprung ändert (Befund R1-20).
+func platform_local(origin: WorldOrigin) -> PackedFloat32Array:
+	var world: PackedFloat32Array = platform_walls()
+	var key: Vector3 = Vector3(float(_plat_serial), origin.x, origin.z)
+	if key != _plat_local_key:
+		_plat_local_key = key
+		_plat_local = world.duplicate()
+		to_local_boxes(origin, _plat_local)
+	return _plat_local
+
+
+## Weltmeter-Boxen in [param boxes] an Ort und Stelle in lokale Koordinaten umrechnen.
+static func to_local_boxes(origin: WorldOrigin, boxes: PackedFloat32Array) -> void:
+	for i: int in WallBoxes.count(boxes):
+		var o: int = i * WallBoxes.STRIDE
+		var c: Vector3 = origin.to_local(boxes[o], 0.0, boxes[o + 1])
+		boxes[o] = c.x
+		boxes[o + 1] = c.z
+
+
+## Grundrisse der Bodenplatten und -rampen als Quader; benachbarte Fundamente der Ebene 1 sind zu
+## wenigen Rechtecken verschmolzen (Zeilenläufe, dann gleiche Läufe untereinander), damit die
+## Kollisionsliste klein bleibt (Befund R1-20).
 static func platform_boxes(w: FactoryWorks) -> PackedFloat32Array:
 	var out: PackedFloat32Array = PackedFloat32Array()
+	var cells: Dictionary[Vector2i, bool] = {}
 	for id: int in w.map.ids():
 		var p: FactoryMap.Part = w.map.part(id)
 		var def: DefsFactory3.PartDef = w.fd.part(p.type)
 		if def == null:
 			continue
-		var ground_foundation: bool = def.kind == DefsFactory3.KIND_FOUNDATION and p.lvl <= 1
-		var ground_piece: bool = (
+		var size: Vector2i = FactoryMap.rotated_size(def, p.rot)
+		if def.kind == DefsFactory3.KIND_FOUNDATION and p.lvl <= 1:
+			for dz: int in size.y:
+				for dx: int in size.x:
+					cells[Vector2i(p.cx + dx, p.cz + dz)] = true
+		elif (
 			def.kind == DefsFactory3.KIND_PIECE
 			and def.piece != DefsFactory3.PIECE_RAILING
 			and p.lvl <= 1
-		)
-		if not ground_foundation and not ground_piece:
-			continue
-		var r: Rect2 = FactoryWorks.rect_world(p.cx, p.cz, FactoryMap.rotated_size(def, p.rot))
-		var c: Vector2 = r.get_center()
-		WallBoxes.add(out, c.x, c.y, r.size.x * 0.5 - WALL_INSET, r.size.y * 0.5 - WALL_INSET, 0.0)
+		):
+			_add_box(out, FactoryWorks.rect_world(p.cx, p.cz, size))
+	for r: Rect2i in _merge_cells(cells):
+		_add_box(out, FactoryWorks.rect_world(r.position.x, r.position.y, r.size))
+	return out
+
+
+static func _add_box(out: PackedFloat32Array, r: Rect2) -> void:
+	var c: Vector2 = r.get_center()
+	WallBoxes.add(out, c.x, c.y, r.size.x * 0.5 - WALL_INSET, r.size.y * 0.5 - WALL_INSET, 0.0)
+
+
+## Felder zu Rechtecken: je Zeile Läufe in x, gleiche Läufe in aufeinanderfolgenden Zeilen
+## werden zu einem Rechteck.
+static func _merge_cells(cells: Dictionary[Vector2i, bool]) -> Array[Rect2i]:
+	var keys: Array[Vector2i] = cells.keys()
+	keys.sort_custom(
+		func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x)
+	)
+	var out: Array[Rect2i] = []
+	# Läufe (x0, x1) der Vorzeile und ihre bisherigen Rechtecke.
+	var open: Dictionary[Vector2i, Rect2i] = {}
+	var prev_z: int = 0
+	var i: int = 0
+	while i < keys.size():
+		var z: int = keys[i].y
+		var fresh: Dictionary[Vector2i, Rect2i] = {}
+		while i < keys.size() and keys[i].y == z:
+			var x0: int = keys[i].x
+			var x1: int = x0
+			while i + 1 < keys.size() and keys[i + 1].y == z and keys[i + 1].x == x1 + 1:
+				i += 1
+				x1 += 1
+			var run: Vector2i = Vector2i(x0, x1)
+			if z == prev_z + 1 and open.has(run):
+				var r: Rect2i = open[run]
+				r.size.y += 1
+				fresh[run] = r
+				open.erase(run)
+			else:
+				fresh[run] = Rect2i(x0, z, x1 - x0 + 1, 1)
+			i += 1
+		for r_old: Rect2i in open.values():
+			out.append(r_old)
+		open = fresh
+		prev_z = z
+	for r_last: Rect2i in open.values():
+		out.append(r_last)
 	return out
 
 
