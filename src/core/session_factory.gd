@@ -26,6 +26,9 @@ const ALERTS: PackedStringArray = ["jam", "no_power", "spill", "flare"]
 ## Meldung „+n Stämme“ an der Annahme (Ereignis `hand_logs`, `what`): ab so vielen Stämmen.
 const INTAKE_FED: String = "intake_fed"
 const FEED_REPORT_MIN: int = 5
+## Meldung „+X für N Teile“ einer Verkaufsstelle: Name des Ereignisses und Mindestabstand (s).
+const SALE_POINT: String = "sale_point"
+const SALE_REPORT_S: float = 3.0
 ## Schiffs-Ereignisse (M5.11 Teil 1): angelegt und abgelegt (Ticker, kein Erlös).
 const SHIP_EVENTS: PackedStringArray = ["ship_docked", "ship_left"]
 
@@ -81,9 +84,11 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 				var tag: int = e["tag"]
 				var market: String = e["market"]
 				sold += q
-				earned += (
+				var value: float = (
 					FactoryLogistics.market_value(fd, good, tag, market) * float(q) * w.money_mult
 				)
+				earned += value
+				w.note_sale(e["part"] as int, q, value)
 			elif ALERTS.has(kind) and _noticed(kind, e):
 				(
 					out
@@ -106,6 +111,17 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 	var fed: Dictionary[int, int] = w.take_unreported(FEED_REPORT_MIN)
 	for id: int in fed:
 		out.append([GameEvent.HAND_LOGS, {"what": INTAKE_FED, "part": id, "count": fed[id]}])
+	var sales: Dictionary[int, Vector2] = w.take_sales_unreported(
+		roundi(SALE_REPORT_S * float(fd.tick_hz))
+	)
+	for id2: int in sales:
+		var v: Vector2 = sales[id2]
+		out.append(
+			[
+				GameEvent.HAND_LOGS,
+				{"what": SALE_POINT, "part": id2, "count": roundi(v.x), "earned": v.y}
+			]
+		)
 	earned += w.paid
 	w.paid = 0.0
 	if earned > 0.0:

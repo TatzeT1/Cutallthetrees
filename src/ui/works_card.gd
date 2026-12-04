@@ -238,9 +238,24 @@ func _build_feed() -> void:
 				lines.append(tr(key) % fmt.integer(float(args[0] as int)))
 			_:
 				lines.append(tr(key))
-	if model.sell_point and model.sell_goods_min >= 0.0:
-		var goods_s: String = fmt.number(model.sell_goods_min)
-		lines.append(tr("CARD_SELL_RATE") % [goods_s, fmt.money(model.sell_money_min)])
+	if model.sell_point:
+		lines.append(tr("CARD_SELL_ACCEPTS"))
+		if model.sell_goods_min >= 0.0:
+			var goods_s: String = fmt.number(model.sell_goods_min)
+			lines.append(tr("CARD_SELL_RATE") % [goods_s, fmt.money(model.sell_money_min)])
+		if model.sell_last_ago_s >= 0.0:
+			lines.append(
+				(
+					tr("CARD_SELL_LAST")
+					% [
+						fmt.money(model.sell_last_money),
+						fmt.integer(float(model.sell_last_qty)),
+						fmt.duration(model.sell_last_ago_s)
+					]
+				)
+			)
+		else:
+			lines.append(tr("CARD_SELL_NONE"))
 	for i: int in lines.size():
 		var tone: Color = ToonTheme.COLOR_INK if i == 0 else ToonTheme.COLOR_MUTED
 		var l: Label = ToonTheme.label(16, tone, true, 600)

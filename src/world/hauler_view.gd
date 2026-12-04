@@ -81,12 +81,16 @@ class Unit:
 	var leg_to: Vector2 = Vector2.ZERO
 	var leg_t: float = 0.0
 	var load_node: Node3D = null
+	## Ohne Polter unterwegs zur Wartestelle an der Front (B1) statt am Händler zu stehen.
+	var standby: bool = false
 
 
 var origin: WorldOrigin = WorldOrigin.new()
 var terrain: Terrain = null
 var defs: Defs = null
 var view: HandLogView = null
+## Warteweg ohne Polter ([member PileView.wait_route]): Händler → Front, Index 0 = Front.
+var wait_route: PackedVector2Array = PackedVector2Array()
 ## Tempo und Ladung je Art (aus den Daten), Karren-Faktor der Träger.
 var cart_mult: float = 1.0
 var units: Array[Unit] = []
@@ -147,6 +151,7 @@ func sync(state: GameState, piles: PileView, player: Vector2) -> void:
 	cart_mult = 1.0
 	if GameManager.is_running():
 		cart_mult = GameManager.session.eco.modifiers(state).haul.carrier_load_mult
+	wait_route = piles.wait_route
 	_sites.clear()
 	for s: PilePlan.Site in piles.front_sites:
 		_sites.append(s)
@@ -209,6 +214,31 @@ func _plan(u: Unit) -> bool:
 	return u.length > 0.5
 
 
+## Ohne Polter: Träger ziehen vom Händler zur Wartestelle an der Front (Weg [member wait_route]),
+## statt mit leerem Karren am Stand zu warten. false, wenn es keinen Weg gibt.
+func _start_standby(u: Unit) -> bool:
+	if u.kind != "carrier" or wait_route.size() < 2:
+		return false
+	var site: PilePlan.Site = PilePlan.Site.new()
+	site.id = -2
+	site.route = wait_route
+	u.route = _route_for(u, site)
+	u.length = PilePlan.route_length(u.route)
+	if u.length <= 0.5:
+		u.route = PackedVector2Array()
+		return false
+	u.site = -2
+	u.standby = true
+	u.phase = Phase.TO_PILE
+	u.s = u.length
+	return true
+
+
+## Wartestelle der Träger: gestaffelt entlang der Straße, damit sie nicht ineinander stehen.
+func _standby_stop(u: Unit) -> float:
+	return minf(float(u.index % 8) * 1.4, u.length * 0.5)
+
+
 func _route_for(u: Unit, site: PilePlan.Site) -> PackedVector2Array:
 	var r: PackedVector2Array = site.route.duplicate()
 	if r.size() < 2:
@@ -231,10 +261,25 @@ func _step(u: Unit, dt: float) -> void:
 		u.started = true
 		_first_pose(u)
 	var near: bool = _near(u)
+	var resume: float = -1.0
+	if u.standby and not _sites.is_empty():
+		# Es gibt wieder einen Polter: von der Wartestelle aus dorthin (kein Sprung zum Händler).
+		resume = u.s / maxf(u.length, 0.1)
+		u.standby = false
+		u.route = PackedVector2Array()
 	if u.route.size() < 2:
 		if not _plan(u):
-			_idle(u, near, dt)
-			return
+			if not _start_standby(u):
+				_idle(u, near, dt)
+				return
+		elif resume >= 0.0:
+			u.s = u.length * resume
+			u.phase = Phase.TO_PILE
+	if u.standby:
+		u.s = maxf(u.s - _speed(u) * dt, _standby_stop(u))
+		u.carrying = 0
+		_show(u, near, dt)
+		return
 	if u.kind == "forwarder":
 		_step_forwarder(u, near, dt)
 		return
@@ -521,6 +566,8 @@ func _show(u: Unit, near: bool, dt: float) -> void:
 	u.pos = at[0]
 	var dir: Vector2 = at[1]
 	var moving: bool = u.phase == Phase.TO_PILE or u.phase == Phase.TO_DEPOT
+	if u.standby and u.s <= _standby_stop(u) + 0.01:
+		moving = false
 	if u.phase == Phase.TO_PILE:
 		dir = -dir
 	if dir == Vector2.ZERO:

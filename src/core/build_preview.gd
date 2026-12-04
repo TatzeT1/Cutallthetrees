@@ -340,7 +340,7 @@ static func belt_start(s: GameSession, w: FactoryWorks, aim: Vector3i, mk: int, 
 		r.type = FactoryBuild.BELT
 		r.cell = aim
 		r.ok = BuildBeltLink.can_start(fd, w.map, p)
-		r.reason = "" if r.ok else BuildBeltLink.NO_PORT
+		r.reason = BuildBeltLink.start_reason(fd, w.map, p)
 	r.kind = KIND_BELT_START
 	return r
 

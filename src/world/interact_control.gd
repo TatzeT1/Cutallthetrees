@@ -484,6 +484,9 @@ func on_hand_logs(e: Dictionary) -> void:
 	if what == SessionFactory.INTAKE_FED:
 		_intake_fed(e)
 		return
+	if what == SessionFactory.SALE_POINT:
+		_sale_point(e)
+		return
 	if GameEvent.text(e, "player") != GameManager.local_player() and what != "service":
 		return
 	var rig: PlayerRig = world.rig
@@ -516,18 +519,37 @@ func on_hand_logs(e: Dictionary) -> void:
 
 ## Meldung „+n Stämme“ über der Annahme, an die die Abholer geliefert haben.
 func _intake_fed(e: Dictionary) -> void:
+	var local: Variant = _part_label_pos(e)
+	if local != null:
+		var n: int = int(GameEvent.number(e, "count"))
+		world.emit_logs_feedback(SessionFactory.INTAKE_FED, n, 0.0, local as Vector3)
+
+
+## Meldung „+X für N Teile“ über der Verkaufsstelle (Playtest B5).
+func _sale_point(e: Dictionary) -> void:
+	var local: Variant = _part_label_pos(e)
+	if local != null:
+		world.emit_logs_feedback(
+			SessionFactory.SALE_POINT,
+			int(GameEvent.number(e, "count")),
+			GameEvent.number(e, "earned"),
+			local as Vector3
+		)
+
+
+## Lage (lokal) über dem Teil des Ereignisses [param e]; null ohne Teil.
+func _part_label_pos(e: Dictionary) -> Variant:
 	var w: FactoryWorks = GameManager.session.state.works
 	var part: FactoryMap.Part = w.map.part(int(GameEvent.number(e, "part"))) if w != null else null
 	var fd: DefsFactory3.Factory3Def = GameManager.session.defs.factory3
 	var def: DefsFactory3.PartDef = fd.part(part.type) if part != null else null
 	if def == null:
-		return
+		return null
 	var c: Vector2i = FactoryMap.center_m(def, part)
 	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
 	var local: Vector3 = world.origin.to_local(at.x, 0.0, at.y)
 	local.y = world.renderer.ground_y(local) + INTAKE_FED_LIFT
-	var n: int = int(GameEvent.number(e, "count"))
-	world.emit_logs_feedback(SessionFactory.INTAKE_FED, n, 0.0, local)
+	return local
 
 
 func _on_paid(money: float, count: int, at: Vector3) -> void:

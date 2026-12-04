@@ -841,6 +841,13 @@ func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector
 			hud.flash_hint("HINT_LOGS_TRUCK")
 		"intake_fed":
 			floating.spawn(world_pos, tr("INTAKE_FED") % count, ICON_TREE, COLOR_EVENT)
+		"sale_point":
+			floating.spawn(
+				world_pos,
+				tr("SELL_POINT_SOLD") % [fmt.money(money), count],
+				ICON_CAPITAL,
+				COLOR_MONEY
+			)
 	hud.refresh_carry()
 
 
