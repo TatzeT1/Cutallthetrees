@@ -443,3 +443,15 @@ Raster) auf ein Altstadt-Layout umstellen, Gym (`gym_hall.gd`) und Kantine in Al
    ohne Figur fallen (wie heute) – einverstanden?
 5. **F1:** Ist das Haus der Laden, in dem du einkaufst („Gebr. Ast“), oder ein Stand daneben
    (Screenshot 4 genügt)? Danach entfernen oder nur Kollision nachrüsten.
+
+## User-Entscheidungen 2026-12-04 (verbindlich für K1–K4)
+- Umfang dieser Runde: K1–K3 und danach K4 (Phase 2 ohne Altstadt/HR-Tafel): F1 Haus ganz entfernen
+  (falls es der Laden „Gebr. Ast“ ist: Laden bleibt, bekommt Kollision), F2 Rückezüge stauen/überlappen nicht,
+  fahren nicht durch Menschen (warten oder außen herum, einfachste Lösung), laden voll, Abladen schnell.
+- Verkaufsstelle: voller Marktpreis, vorerst umgefärbtes Modell der Verladestation.
+- Lager: **E nimmt, F legt ein** (Prompt zeigt beide).
+- Bäume: **optisch bündeln** – ein sichtbarer (größerer) Baum steht für viele Zählbäume, Faktor wächst mit
+  der Produktionsrate, sodass die Figuren jeden sichtbaren Baum selbst fällen. 390 Mrd. bleibt, kein Neu-Balancing.
+  Ersetzt die Frage „überzählige Bäume ohne Figur“.
+- Tokens sparen: Sonnet für Umsetzung, Opus nur für Blender, verify-Standardlauf, eine exe am Ende.
+- Referenzbilder (User erzeugt): Erste-Kette-Maschinen, Produzenten-Figuren, Fahrzeuge, Spawn-Gebäude.
