@@ -215,6 +215,34 @@ func test_direct_marketing_raises_the_trader_factor() -> void:
 	assert_almost_eq(prev.money, each, 1e-9, "Vorschau zeigt denselben Betrag")
 
 
+## Paket K1 (F7.2): Die Verkaufs-Vorschau zählt Waren der Trage mit; Wert = Ergebnis von
+## [method FactoryCarry.sell].
+func test_sale_preview_counts_goods_on_the_carrier() -> void:
+	var s: GameSession = _session()
+	var stand: Vector2 = defs.hand_logs.trader
+	assert_true(s.apply(GameCommand.body(stand.x + 1.0, stand.y, 0.0)).ok)
+	var me: PlayerState = s.state.host()
+	var none: HandLogs.Payout = HandLogCommands.sale_preview(
+		defs, s.eco, s.concession(), s.state, me
+	)
+	assert_eq(none.goods, 0, "keine Waren auf der Trage")
+	assert_eq(none.count, 0)
+	me.goods = {"planks": [3, 4.2]}
+	var prev: HandLogs.Payout = HandLogCommands.sale_preview(
+		defs, s.eco, s.concession(), s.state, me
+	)
+	assert_not_null(prev)
+	assert_eq(prev.count, 0, "keine Stämme")
+	assert_eq(prev.goods, 3)
+	var pv: Dictionary = FactoryCarry.preview(defs, s.eco, s.state, me)
+	assert_almost_eq(prev.goods_money, pv["money"] as float, 1e-9)
+	var c0: float = s.state.capital
+	var res: Dictionary = FactoryCarry.sell(s, me)
+	assert_eq(res["count"] as int, 3)
+	assert_almost_eq(s.state.capital - c0, prev.goods_money, 1e-9, "Vorschau = Erlös")
+	assert_true(me.goods.is_empty())
+
+
 func test_carry_stages_limit_pickup() -> void:
 	var s: GameSession = _session()
 	_place_logs(s, 0.0, 0.0, 20)

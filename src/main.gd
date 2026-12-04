@@ -536,7 +536,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			quick_buy()
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("event_action", false, true):
-		if world.input_enabled and event_action():
+		# F am Lager: Waren einlegen (vor der Ereignis-Aktion).
+		if world.input_enabled and (world.interact.press_alt() or event_action()):
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("open_report", false, true):
 		if world.input_enabled and open_report():
@@ -838,6 +839,8 @@ func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector
 			floating.spawn(world_pos, tr("LOGS_PICKED_UP") % count, ICON_TREE, COLOR_EVENT)
 		"truck":
 			hud.flash_hint("HINT_LOGS_TRUCK")
+		"intake_fed":
+			floating.spawn(world_pos, tr("INTAKE_FED") % count, ICON_TREE, COLOR_EVENT)
 	hud.refresh_carry()
 
 

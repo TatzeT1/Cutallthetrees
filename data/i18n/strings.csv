@@ -1329,7 +1329,6 @@ CARD_DEMOLISH,Abriss · Erstattung %s,Decommission · refund %s
 CARD_DEMOLISH_FREE,Abriss,Decommission
 CARD_CLOSE,Schließen,Close
 INTERACT_INSERT,Stämme einlegen: %s (%d),Insert logs: %s (%d)
-INTERACT_INSERT_GOODS,Waren einlegen: %s (%d),Insert goods: %s (%d)
 HINT_BUILD_MODE,"Bau-Modus öffnen: Annahme, Sägewerk, Lager","Open build mode: intake, sawmill, storage"
 TASK_TITLE,Erste Kette (%d/%d),First line (%d/%d)
 TASK_STEP_1,Bau-Modus öffnen (B),Open build mode (B)
@@ -1339,14 +1338,38 @@ TASK_STEP_4,Lager an das Sägewerk anschließen,Connect a store to the sawmill
 TASK_STEP_5,Stämme einlegen (E) oder auf die Abholer warten,Insert logs (E) or wait for the haulers
 TASK_STEP_6,Sägewerk läuft (Handbetrieb durch Praktikanten),Sawmill running (manual shift by interns)
 TASK_STEP_7,Erstes Brett im Lager ablegen,File the first plank in storage
-TASK_STEP_8,Erstes Brett beim Holzankauf verwerten,Realise the first plank at the timber buyer
+TASK_STEP_8,Direktvertrieb ans Lager anschließen,Connect a sales dock to the store
 TASK_JAM_OPEN,%s Nr. %d: Ausgang voll – Lager oder Band anschließen,%s no. %d: output full – connect a store or belt
 TASK_JAM_LINKED,%s Nr. %d: Ausgang voll – Abnahme zu langsam oder Lager voll,%s no. %d: output full – takeaway too slow or store full
 TASK_UPGRADE,Ausbau: Heizwerk mit den Spänen des Sägewerks speisen – doppelte Sägeleistung,Expansion: feed a heating plant with the sawmill chips – double sawing output
 TASK_DISMISS,Entf: ausblenden,Del: hide
+TASK_STEP_9,Erstes Brett verwerten,Realise the first plank
+TASK_HOW_1,Taste B öffnet den Bau-Modus. Dort wählst du die Bauteile.,Key B opens build mode. Parts are chosen there.
+TASK_HOW_2,Im Bau-Modus die Holzannahme wählen und am Westrand des Betriebsgeländes setzen. Die erste kostet nichts.,In build mode pick the timber intake and place it at the west edge of the site. The first one is free of charge.
+TASK_HOW_3,Sägewerk neben die Annahme setzen; die beiden Anschlüsse mit einem Band verbinden.,Place a sawmill next to the intake and join the two ports with a belt.
+TASK_HOW_4,Lager hinter das Sägewerk setzen und per Band anschließen.,Place a store behind the sawmill and connect it by belt.
+TASK_HOW_5,"Rückezüge liefern automatisch, wenn du welche hast. Sonst: Stämme im Wald aufheben (E), herbringen, an der Annahme E drücken.","Haulers deliver on their own once you have some. Otherwise: pick up logs in the forest (E), carry them over, press E at the intake."
+TASK_HOW_6,Die Säge braucht Stämme am Eingang. Ohne Strom läuft sie im Handbetrieb mit halber Kraft.,The saw needs logs at its input. Without power it runs on a manual shift at half speed.
+TASK_HOW_7,Bretter wandern per Band vom Sägewerk ins Lager. Ausgang voll? Dann fehlt das Band.,Planks travel by belt from the sawmill to the store. Output full? Then a belt is missing.
+TASK_HOW_8,Direktvertrieb (Logistik) neben das Lager setzen und per Band anschließen.,Place a sales dock (logistics) next to the store and connect it by belt.
+TASK_HOW_9,Läuft von selbst über den Direktvertrieb. Oder: Bretter am Lager mit E nehmen und beim Holzankauf mit E verkaufen.,It runs by itself through the sales dock. Or take planks at the store with E and sell them at the timber buyer with E.
+HUD_CARRY_GOODS,Waren %s,Goods %s
+INTAKE_FED,+%d Stämme von den Abholern,+%d logs from the haulers
+INTERACT_SELL_GOODS,Waren verkaufen (%d × %s),Sell goods (%d × %s)
+INTERACT_SELL_ALL,Alles verkaufen (%d × %s),Sell everything (%d × %s)
+INTERACT_INSERT_ALT,Waren einlegen (%d),Insert goods (%d)
+INTERACT_SELL_POINT_ALT,Waren verkaufen (%d),Sell goods (%d)
+INTERACT_INTAKE_STATUS,"%s · Stämme %d/%d · Stämme tragen, dann E","%s · logs %d/%d · carry logs, then press E"
+CARD_FEED_HAUL,Abholer: %s Stämme/min · zuletzt vor %s,Haulers: %s logs/min · last delivery %s ago
+CARD_FEED_HAUL_NONE,Abholer: noch keine Lieferung.,Haulers: no delivery yet.
+CARD_FEED_NO_HAULERS,Keine Abholer – Stämme selbst tragen und mit E einlegen.,No haulers – carry logs yourself and insert them with E.
+CARD_FEED_HINT,"Abholer liefern, solange Platz ist; der Rest geht an den Holzankauf.",Haulers deliver while there is room; the rest goes to the timber buyer.
+CARD_FEED_HAND,Von Hand eingelegt: %s Stämme,Inserted by hand: %s logs
+CARD_IO_SELL_POINT,"Nimmt Waren vom Band und rechnet sofort zum Marktpreis ab, ohne Lkw. Einlegen mit F.","Takes goods from the belt and settles at the market price on the spot, no truck required. Insert with F."
+CARD_SELL_RATE,Verkauft: %s Teile/min · %s/min,Sells: %s items/min · %s/min
 CARD_SPEC,Braucht: %s · Liefert: %s,Needs: %s · Delivers: %s
 CARD_IO_INTAKE,Liefert Stämme aus den Abholern oder von Hand eingelegt (E).,Delivers logs from the haulers or inserted by hand (E).
-CARD_IO_STORAGE,Nimmt alle Waren vom Band · Entnahme mit E.,Takes all goods from the belt · withdraw with E.
+CARD_IO_STORAGE,"Nimmt alle Waren vom Band · Entnahme mit E, Einlegen mit F.","Takes all goods from the belt · withdraw with E, insert with F."
 CARD_IO_STATION,Nimmt Waren vom Band · lädt sie auf die gewählte Route.,Takes goods from the belt · loads them for the chosen route.
 CARD_IO_PLANT,Braucht Brennstoff am Eingang · Liefert Strom im Umkreis von %d m (%d MW).,Needs fuel at the input · supplies power within %d m (%d MW).
 CARD_IO_BELT,Transportiert Waren zwischen zwei Anschlüssen.,Carries goods between two ports.
@@ -1384,6 +1407,8 @@ PART_STORAGE_L_NAME,Lager (groß),Storage (large)
 PART_STORAGE_L_DESC,"Wie das kleine Lager, nur mit größerer Bilanzsumme.","Like the small one, with a larger balance sheet."
 PART_TRUCK_STATION_NAME,Verladestation,Loading station
 PART_TRUCK_STATION_DESC,"Hier holt der Lieferwagen ab. Wohin, regelt die Route.",Vans collect here. Where to is a matter of routing.
+PART_SELL_POINT_NAME,Direktvertrieb,Sales dock
+PART_SELL_POINT_DESC,"Was vom Band kommt, wird hier sofort abgerechnet. Wertschöpfung ohne Umweg; der Lieferwagen bleibt in der Garage.",Whatever arrives by belt is settled on the spot. Value realisation without detours; the van stays in the garage.
 PART_POWER_NODE_NAME,Verteilerkasten,Distribution box
 PART_POWER_NODE_DESC,Erweitert die Reichweite des Stromnetzes.,Extends the reach of the power grid.
 PART_FOUNDATION_NAME,Fundament,Foundation

@@ -160,6 +160,8 @@ func _rebuild(s: GameSession) -> void:
 	else:
 		for i: int in FactoryTasks.STEP_COUNT:
 			_row(tr(FactoryTasks.step_key(i)), result.done[i], i == result.current)
+			if i == result.current:
+				_how(tr(FactoryTasks.how_key(i)))
 		if result.jam_id >= 0:
 			var w: FactoryWorks = s.state.works
 			var part_name: String = tr(BuildText.part_key(result.jam_type))
@@ -171,6 +173,17 @@ func _rebuild(s: GameSession) -> void:
 	var foot: Label = ToonTheme.label(14, ToonTheme.COLOR_MUTED, false, 600)
 	foot.text = tr("TASK_DISMISS")
 	_rows.add_child(foot)
+
+
+## „Wie“-Zeile unter dem aktuellen Schritt: kleiner, eingerückt unter den Text.
+func _how(text: String) -> void:
+	var pad: MarginContainer = MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 28)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var label: Label = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true, 500)
+	label.text = text
+	pad.add_child(label)
+	_rows.add_child(pad)
 
 
 ## Eine Zeile: Glyph (Haken = erledigt, gelber Kreis = jetzt, leerer Kreis = später) und Text.

@@ -20,6 +20,7 @@ var _cap: PanelContainer
 var _cap_label: Label
 var _text: Label
 var _sub: Label
+var _alt: Label
 var _prompt: Interaction.Prompt = Interaction.Prompt.new()
 var _alpha: float = 0.0
 var _style_action: StyleBoxFlat
@@ -56,6 +57,10 @@ func _init() -> void:
 	_sub = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 600)
 	_sub.name = "Sub"
 	col.add_child(_sub)
+	# Zweite Taste (Lager: F legt ein) als eigene Zeile.
+	_alt = ToonTheme.label(15, ToonTheme.COLOR_INK, false, 700)
+	_alt.name = "Alt"
+	col.add_child(_alt)
 	visible = false
 	modulate.a = 0.0
 
@@ -81,6 +86,8 @@ func current_text() -> String:
 	parts.append(_text.text)
 	if _sub.visible:
 		parts.append(_sub.text)
+	if _alt.visible:
+		parts.append(_alt.text)
 	return " ".join(parts)
 
 
@@ -141,7 +148,9 @@ func _apply() -> void:
 		Interaction.Action.WORKS_INSERT:
 			_text.text = tr(p.key) % [tr(p.name_key), p.count]
 		Interaction.Action.INFO:
-			if p.status_key != "":
+			if p.capacity > 0:
+				_text.text = tr(p.key) % [tr(p.name_key), p.count, p.capacity]
+			elif p.status_key != "":
 				_text.text = tr(p.key) % [tr(p.name_key), tr(p.status_key)]
 			else:
 				_text.text = tr(p.key) % tr(p.name_key)
@@ -151,6 +160,9 @@ func _apply() -> void:
 		sub = tr("INTERACT_HOLD_MORE") % p.more
 	_sub.text = sub
 	_sub.visible = sub != ""
+	_alt.visible = p.alt_action != Interaction.Action.NONE
+	if _alt.visible:
+		_alt.text = "%s  %s" % [Interaction.CAP_F, tr(p.alt_key) % p.alt_count]
 	_text.add_theme_color_override(
 		"font_color", ToonTheme.COLOR_INK if p.cap != "" else ToonTheme.COLOR_MUTED
 	)

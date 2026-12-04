@@ -140,3 +140,37 @@ func test_card_fields_reset_between_parts() -> void:
 	assert_eq(card.why_text, "")
 	card.close()
 	GameManager.stop()
+
+
+## Paket K1 (F5): Karte der Annahme erklärt den Zulauf: ohne Abholer der Hinweis „selbst tragen“,
+## mit Abholern Rate und Zeitpunkt der letzten Lieferung, dazu die Handeinlage.
+func test_intake_card_explains_the_feed() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	var c: WorksCardModel = _card(s, line.intake)
+	assert_eq(c.feed_lines.size(), 1)
+	assert_eq(str(c.feed_lines[0][0]), "CARD_FEED_NO_HAULERS", "ohne Abholer: selbst tragen")
+	assert_eq(FactoryChain.feed(s, line.intake, 3), "")
+	c = _card(s, line.intake)
+	var keys: PackedStringArray = []
+	for ln: Array in c.feed_lines:
+		keys.append(ln[0] as String)
+	assert_true(keys.has("CARD_FEED_HAND"), "von Hand eingelegt")
+	s.state.progress.piles.crews = {"p1": 2}
+	c = _card(s, line.intake)
+	assert_eq(str(c.feed_lines[0][0]), "CARD_FEED_HAUL_NONE", "Abholer da, noch keine Lieferung")
+	s.state.works.offer(24.0, 48.0)
+	c = _card(s, line.intake)
+	assert_eq(str(c.feed_lines[0][0]), "CARD_FEED_HAUL")
+	assert_almost_eq(c.feed_lines[0][1][0] as float, 24.0, 0.05)
+	assert_eq(str(c.feed_lines[1][0]), "CARD_FEED_HINT")
+
+
+func test_sell_point_card_names_the_market() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	var dock: int = FactoryChain.add_sell_point(s, line.store)
+	assert_gt(dock, 0)
+	var c: WorksCardModel = _card(s, dock)
+	assert_true(c.sell_point)
+	assert_eq(c.io_key, "CARD_IO_SELL_POINT")

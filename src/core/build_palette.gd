@@ -64,6 +64,7 @@ const CATEGORIES: Array[Dictionary] = [
 			"sorter",
 			"storage_s",
 			"storage_l",
+			"sell_point",
 			"truck_station"
 		]
 	},

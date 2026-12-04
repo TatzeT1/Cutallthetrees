@@ -54,6 +54,7 @@ func test_models_line_up_with_ports() -> void:
 		"storage_s",
 		"storage_l",
 		"truck_station",
+		"sell_point",
 		"foundation",
 		"chipper",
 		"board_press",

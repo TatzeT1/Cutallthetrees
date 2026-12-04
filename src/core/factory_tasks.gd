@@ -1,17 +1,19 @@
 class_name FactoryTasks
 extends RefCounted
 ## Fabrik-Umbau Paket B: Aufgabenliste der ersten Kette (`docs/PLAN_FABRIK_UMBAU.md` 3.1.3,
-## `docs/HOLZWIRTSCHAFT.md` 7.8). Acht Schritte, jeder am ECHTEN Zustand des Werks festgemacht
-## (steht, verbunden, läuft, erstes Brett, verkauft) statt an einem Bestand; kein Spielstand-
-## Eintrag außer dem Zähler [member FactoryWorks.hand_sold] für „erstes Brett verkauft“. Dazu das
-## Ziel des Weltpfeils ([TaskArrow]) und das Teil, an dem ein Stau steht. Reine Logik ohne Nodes.
+## `docs/HOLZWIRTSCHAFT.md` 7.8). Neun Schritte, jeder am ECHTEN Zustand des Werks festgemacht
+## (steht, verbunden, läuft, erstes Brett, Verkaufsstelle, verkauft) statt an einem Bestand;
+## kein Spielstand-Eintrag außer dem Zähler [member FactoryWorks.hand_sold] für „erstes Brett
+## verkauft“. Dazu das Ziel des Weltpfeils ([TaskArrow]) und das Teil, an dem ein Stau steht.
+## Reine Logik ohne Nodes.
 ##
-## Schritte 1 bis 4 gelten nur, solange sie am Zustand stimmen (löscht der Spieler die Annahme,
-## ist Schritt 2 wieder offen). Schritte 5 bis 8 sind Fortschritt: ein späterer erledigter Schritt
-## zählt die früheren mit (ein verkauftes Brett setzt „läuft“ und „Stämme da“ voraus).
+## Schritte 1 bis 4 und 8 gelten nur, solange sie am Zustand stimmen (löscht der Spieler die
+## Annahme, ist Schritt 2 wieder offen). Schritte 5 bis 7 und 9 sind Fortschritt: ein späterer
+## erledigter Schritt zählt die früheren mit (ein verkauftes Brett setzt „läuft“ und „Stämme da“
+## voraus).
 
-enum Step { BUILD_MODE, INTAKE, SAWMILL, STORAGE, STEMS, RUNNING, PLANK, SOLD }
-const STEP_COUNT: int = 8
+enum Step { BUILD_MODE, INTAKE, SAWMILL, STORAGE, STEMS, RUNNING, PLANK, SELL_POINT, SOLD }
+const STEP_COUNT: int = 9
 ## Übersetzungs-Keys der Schritte (wörtlich, damit der Test auf tote Keys sie findet).
 const STEP_KEYS: PackedStringArray = [
 	"TASK_STEP_1",
@@ -22,6 +24,19 @@ const STEP_KEYS: PackedStringArray = [
 	"TASK_STEP_6",
 	"TASK_STEP_7",
 	"TASK_STEP_8",
+	"TASK_STEP_9",
+]
+## „Wie“-Zeilen unter dem aktuellen Schritt.
+const HOW_KEYS: PackedStringArray = [
+	"TASK_HOW_1",
+	"TASK_HOW_2",
+	"TASK_HOW_3",
+	"TASK_HOW_4",
+	"TASK_HOW_5",
+	"TASK_HOW_6",
+	"TASK_HOW_7",
+	"TASK_HOW_8",
+	"TASK_HOW_9",
 ]
 ## Gut, auf das sich „läuft“, „im Lager“ und „verkauft“ beziehen.
 const GOOD: String = "planks"
@@ -39,6 +54,7 @@ const TARGET_TRADER: String = "trader"
 const SAWMILL: String = "sawmill"
 const INTAKE: String = "intake"
 const STORAGE_TYPE: String = "storage_s"
+const SELL_TYPE: String = "sell_point"
 const PLANT_TYPE: String = "power_wood"
 
 
@@ -87,6 +103,11 @@ static func step_key(step: int) -> String:
 	return STEP_KEYS[clampi(step, 0, STEP_COUNT - 1)]
 
 
+## Key der „Wie“-Zeile des Schritts (TASK_HOW_<n>, n ab 1).
+static func how_key(step: int) -> String:
+	return HOW_KEYS[clampi(step, 0, STEP_COUNT - 1)]
+
+
 ## Stand für die Partie [param s] mit Werk [param w] (null = noch nichts gebaut).
 ## [param build_seen]: Der Bau-Modus war in dieser Sitzung einmal offen (Schritt 1).
 static func evaluate(s: GameSession, w: FactoryWorks, build_seen: bool) -> Result:
@@ -103,6 +124,10 @@ static func evaluate(s: GameSession, w: FactoryWorks, build_seen: bool) -> Resul
 	var stores: PackedInt32Array = _storages(fd, m)
 	var linked_saws: PackedInt32Array = _reach(w, intakes, saws)
 	var linked_stores: PackedInt32Array = _reach(w, linked_saws, stores)
+	var sells: PackedInt32Array = _sell_points(fd, m)
+	var feeders: PackedInt32Array = linked_saws.duplicate()
+	feeders.append_array(linked_stores)
+	var linked_sells: PackedInt32Array = _reach(w, feeders, sells)
 	var d: Array[bool] = r.done
 	d[Step.BUILD_MODE] = build_seen or not intakes.is_empty()
 	d[Step.INTAKE] = not intakes.is_empty()
@@ -112,11 +137,15 @@ static func evaluate(s: GameSession, w: FactoryWorks, build_seen: bool) -> Resul
 	d[Step.RUNNING] = _has_run(fd, w, saws)
 	var sold: bool = _sold(fd, w)
 	d[Step.PLANK] = sold or _has_plank(s, w, stores)
+	d[Step.SELL_POINT] = not linked_sells.is_empty()
 	d[Step.SOLD] = sold
-	# Fortschritt: ein späterer Schritt zieht die früheren nach.
+	# Fortschritt: ein späterer Schritt zieht die früheren nach (die Verkaufsstelle ist
+	# Zustand: Schritt 8 bleibt offen, bis eine steht, auch wenn von Hand verkauft wurde).
 	for i: int in range(Step.SOLD, Step.STEMS, -1):
-		if d[i]:
+		if d[i] and i - 1 != Step.SELL_POINT:
 			d[i - 1] = true
+	if sold:
+		d[Step.PLANK] = true
 	r.current = STEP_COUNT
 	for i: int in STEP_COUNT:
 		if not d[i]:
@@ -124,7 +153,7 @@ static func evaluate(s: GameSession, w: FactoryWorks, build_seen: bool) -> Resul
 			break
 	_jam(w, r)
 	r.upgrade_hint = r.is_done() and _ids_of(m, PLANT_TYPE).is_empty()
-	_target(w, r, intakes, saws, linked_saws, stores, linked_stores)
+	_target(w, r, intakes, saws, linked_saws, stores, linked_stores, sells, linked_sells)
 	return r
 
 
@@ -182,7 +211,19 @@ static func _storages(fd: DefsFactory3.Factory3Def, m: FactoryMap) -> PackedInt3
 		return out
 	for id: int in m.ids():
 		var def: DefsFactory3.PartDef = fd.part(m.part(id).type)
-		if def != null and def.kind == DefsFactory3.KIND_STORAGE:
+		if def != null and def.kind == DefsFactory3.KIND_STORAGE and not def.is_sell_point():
+			out.append(id)
+	return out
+
+
+## Verkaufsstellen (Lager mit Markt).
+static func _sell_points(fd: DefsFactory3.Factory3Def, m: FactoryMap) -> PackedInt32Array:
+	var out: PackedInt32Array = []
+	if m == null:
+		return out
+	for id: int in m.ids():
+		var def: DefsFactory3.PartDef = fd.part(m.part(id).type)
+		if def != null and def.is_sell_point():
 			out.append(id)
 	return out
 
@@ -289,7 +330,9 @@ static func _target(
 	saws: PackedInt32Array,
 	linked_saws: PackedInt32Array,
 	stores: PackedInt32Array,
-	linked_stores: PackedInt32Array
+	linked_stores: PackedInt32Array,
+	sells: PackedInt32Array,
+	linked_sells: PackedInt32Array
 ) -> void:
 	var t: Target = r.target
 	var intake: FactoryMap.Part = w.map.part(intakes[0]) if not intakes.is_empty() else null
@@ -318,8 +361,18 @@ static func _target(
 			_part(t, saw_id)
 		Step.PLANK:
 			_part(t, store_id)
+		Step.SELL_POINT:
+			var from_id: int = store_id if store_id >= 0 else saw_id
+			var from_part: FactoryMap.Part = w.map.part(from_id) if from_id >= 0 else null
+			if sells.is_empty() and from_part != null:
+				_cell(t, SELL_TYPE, Vector2i(from_part.cx, from_part.cz + COLUMN_STEP))
+			else:
+				_part(t, sells[0] if not sells.is_empty() else -1)
 		Step.SOLD:
-			t.kind = TARGET_TRADER
+			if not linked_sells.is_empty():
+				_part(t, linked_sells[0])
+			else:
+				t.kind = TARGET_TRADER
 
 
 static func _part(t: Target, id: int) -> void:

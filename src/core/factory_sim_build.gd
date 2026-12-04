@@ -330,7 +330,9 @@ static func _create_node(sim: FactorySim, id: int) -> void:
 				)
 				sim.n_obj[s] = FactoryNodes.Store.new(FactorySim.STATION_STACKS, per)
 			else:
-				sim.n_obj[s] = FactoryNodes.Store.new(def.stacks, def.stack_size)
+				var st: FactoryNodes.Store = FactoryNodes.Store.new(def.stacks, def.stack_size)
+				st.market = def.market
+				sim.n_obj[s] = st
 	_configure(sim, s, p)
 	sim.parts_cache[id] = p.clone()
 

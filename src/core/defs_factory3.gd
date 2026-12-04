@@ -166,6 +166,7 @@ const PART_KEYS: PackedStringArray = [
 	"buffer",
 	"stacks",
 	"stack_size",
+	"market",
 	"radius_m",
 	"fuels",
 	"ash_every",
@@ -263,6 +264,8 @@ class PartDef:
 	var buffer: int = 0
 	var stacks: int = 0
 	var stack_size: int = 0
+	## Verkaufsstelle: Lager, das alles Ankommende am Markt [member market] verkauft ("" = normal).
+	var market: String = ""
 	## Kraftwerk / Verteilerkasten: Radius in m, Brennstoffe, Asche je n Teile, Wirkungsgrad in %.
 	var radius_m: int = 0
 	var fuels: PackedStringArray = []
@@ -284,6 +287,10 @@ class PartDef:
 
 	func is_machine() -> bool:
 		return kind == KIND_MACHINE
+
+	## Verkaufsstelle: Lager mit Markt (verkauft alles, was ankommt).
+	func is_sell_point() -> bool:
+		return kind == KIND_STORAGE and market != ""
 
 	func is_plant() -> bool:
 		return kind == KIND_PLANT
@@ -654,6 +661,7 @@ static func _parse_part(d: Defs, e: Dictionary, p: String) -> PartDef:
 	m.buffer = d._opt_int(e, "buffer", p, 0)
 	m.stacks = d._opt_int(e, "stacks", p, 0)
 	m.stack_size = d._opt_int(e, "stack_size", p, 0)
+	m.market = d._opt_str(e, "market", p, "")
 	m.radius_m = d._opt_int(e, "radius_m", p, 0)
 	if e.has("fuels"):
 		m.fuels = _str_list(d, e, "fuels", p)

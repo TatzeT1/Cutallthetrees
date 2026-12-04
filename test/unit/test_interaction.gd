@@ -394,7 +394,89 @@ func test_insert_applies_to_machine_and_goods_to_store() -> void:
 	me.logs = PackedInt32Array()
 	me.goods = {"planks": [2, 1.0]}
 	p = _resolve(s, tl)
-	assert_eq(p.action, Interaction.Action.WORKS_INSERT)
-	assert_eq(p.key, "INTERACT_INSERT_GOODS")
-	assert_true(s.apply(Interaction.command(p, tl)).ok)
+	assert_eq(p.alt_action, Interaction.Action.WORKS_INSERT, "F legt ein")
+	assert_eq(p.alt_key, "INTERACT_INSERT_ALT")
+	assert_eq(p.alt_count, 2)
+	assert_ne(p.action, Interaction.Action.WORKS_INSERT, "E legt nicht ein")
+	assert_true(s.apply(Interaction.alt_command(p, tl)).ok)
 	assert_eq(s.state.works.sim.store_count(line.store), 2)
+
+
+## Regression F7.1: Mit Brettern auf der Trage nimmt E am Lager weiter Ware heraus (statt sie
+## zurückzulegen); F legt ein.
+func test_store_e_takes_even_with_goods_on_the_carrier() -> void:
+	var made: Array = _works_session()
+	var s: GameSession = made[0]
+	var line: FactoryChain.Line = made[1]
+	var me: PlayerState = _stand_at(s, line.store, 3.0)
+	var sim: FactorySim = s.state.works.sim
+	assert_eq(sim.store_add(line.store, "planks", 12, 0), 12)
+	var tl: Interaction.Target = _works_target(line.store)
+	tl.good = "planks"
+	var p: Interaction.Prompt = _resolve(s, tl)
+	assert_eq(p.action, Interaction.Action.WORKS_TAKE)
+	assert_eq(p.cap, "E")
+	assert_eq(p.alt_action, Interaction.Action.NONE, "nichts zum Einlegen")
+	assert_true(s.apply(Interaction.command(p, tl)).ok)
+	var m: Economy.Modifiers = s.eco.modifiers(s.state)
+	var cap: int = HandLogCommands.capacity(defs, m, s.state, me)
+	assert_eq(
+		FactoryCarry.count(me), mini(Interaction.WORKS_TAKE_QTY, cap), "E nimmt bis zur Trage"
+	)
+	# Mit Brettern in der Hand (noch Platz) nimmt E weiter, F legt ein.
+	me.goods = {"planks": [1, 1.0]}
+	p = _resolve(s, tl)
+	assert_eq(p.action, Interaction.Action.WORKS_TAKE, "mit Brettern in der Hand weiter Entnehmen")
+	assert_eq(p.alt_action, Interaction.Action.WORKS_INSERT, "dazu F: Einlegen")
+	assert_true(s.apply(Interaction.command(p, tl)).ok)
+	assert_eq(FactoryCarry.count(me), cap)
+
+
+func test_store_with_full_carrier_shows_full() -> void:
+	var made: Array = _works_session()
+	var s: GameSession = made[0]
+	var line: FactoryChain.Line = made[1]
+	var me: PlayerState = _stand_at(s, line.store, 3.0)
+	s.state.works.sim.store_add(line.store, "planks", 5, 0)
+	var m: Economy.Modifiers = s.eco.modifiers(s.state)
+	var cap: int = HandLogCommands.capacity(defs, m, s.state, me)
+	me.goods = {"planks": [cap, 1.0]}
+	var tl: Interaction.Target = _works_target(line.store)
+	tl.good = "planks"
+	var p: Interaction.Prompt = _resolve(s, tl)
+	assert_eq(p.action, Interaction.Action.CARRY_FULL)
+	assert_eq(p.alt_action, Interaction.Action.WORKS_INSERT)
+
+
+## Regression F7.2: Der Holzankauf verkauft auch Bretter allein (E, Vorschau = Erlös).
+func test_trader_sells_planks_alone() -> void:
+	var s: GameSession = _session()
+	var me: PlayerState = s.state.host()
+	var stand: Vector2 = defs.hand_logs.trader
+	assert_true(s.apply(GameCommand.body(stand.x + 2.5, stand.y, 0.0)).ok)
+	me.goods = {"planks": [5, 2.5]}
+	var tt: Interaction.Target = Interaction.Target.of(Interaction.Kind.TRADER, 3.0)
+	var p: Interaction.Prompt = _resolve(s, tt)
+	assert_eq(p.action, Interaction.Action.SELL)
+	assert_eq(p.key, "INTERACT_SELL_GOODS")
+	assert_eq(p.count, 5)
+	assert_eq(p.goods, 5)
+	assert_gt(p.money, 0.0)
+	var c0: float = s.state.capital
+	var cmd: Dictionary = Interaction.command(p, tt)
+	assert_eq(str(cmd["type"]), GameCommand.SHOP_SELL)
+	assert_true(s.apply(cmd).ok)
+	assert_almost_eq(s.state.capital - c0, p.money, 1e-6, "Vorschau = Erlös")
+	assert_true(me.goods.is_empty())
+	assert_eq(_resolve(s, tt).action, Interaction.Action.TRADER_EMPTY)
+
+
+func test_intake_prompt_shows_fill_without_logs() -> void:
+	var made: Array = _works_session()
+	var s: GameSession = made[0]
+	var line: FactoryChain.Line = made[1]
+	_stand_at(s, line.intake, 3.0)
+	var p: Interaction.Prompt = _resolve(s, _works_target(line.intake))
+	assert_eq(p.action, Interaction.Action.INFO)
+	assert_eq(p.key, "INTERACT_INTAKE_STATUS")
+	assert_eq(p.capacity, defs.factory3.part("intake").buffer)

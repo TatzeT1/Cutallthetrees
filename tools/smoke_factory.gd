@@ -97,7 +97,22 @@ func _run(defs: Defs) -> void:
 	var earned: float = sell.data.get("earned", 0.0) as float
 	_check(earned > 0.0 and s.state.capital >= before + earned, "Kapital steigt durch den Verkauf")
 	print("SMOKE FABRIK: 3 Bretter verkauft, +%.2f $" % earned)
+	_check(
+		not FactoryTasks.evaluate(s, w, true).is_done(), "Aufgabenliste: Verkaufsstelle fehlt noch"
+	)
+	# Verkaufsstelle am Lager (ohne Lkw): das Geld kommt von selbst.
+	var ids_before: PackedInt32Array = w.map.ids()
+	var dock: int = FactoryChain.add_sell_point(s, line.store)
+	_check(dock > 0, "Verkaufsstelle ans Lager gebaut")
+	var cap0: float = s.state.capital
+	_advance(s, 120.0)
+	_check(s.state.capital > cap0, "Verkaufsstelle zahlt ohne Zutun")
+	print("SMOKE FABRIK: Verkaufsstelle, Kapital %+.2f $" % (s.state.capital - cap0))
 	_check(FactoryTasks.evaluate(s, w, true).is_done(), "Aufgabenliste: alle Schritte erledigt")
+	# Der Lager-Ausgang gehört danach der Lkw-Route: Verkaufsstelle wieder weg.
+	for pid: int in w.map.ids():
+		if not ids_before.has(pid):
+			s.apply(GameCommand.f3_remove(pid))
 	# Lkw-Route: Die Verladestation schaltet der Knoten „Lieferwagen“ im Pfad „Fabrik“ frei.
 	var locked: CommandResult = s.apply(GameCommand.f3_place("truck_station", CX - 2, CZ + 12))
 	_check(locked.reason == FactoryMap.LOCKED, "Verladestation ohne Knoten gesperrt")

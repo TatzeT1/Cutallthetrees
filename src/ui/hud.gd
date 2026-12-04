@@ -285,18 +285,22 @@ func refresh_carry() -> void:
 	var parts: PackedStringArray = HudModel.carry_parts(
 		me.logs.size(), cap, me.truck_logs.size(), session.defs.hand_logs.truck_bed
 	)
-	_carry.visible = not parts.is_empty()
-	if parts.is_empty():
+	var goods: Dictionary = FactoryCarry.worth(session.defs, session.eco, session.state, me)
+	_carry.visible = not parts.is_empty() or (goods["count"] as int) > 0
+	if not _carry.visible:
 		return
 	var words: PackedStringArray = []
 	if not me.logs.is_empty():
 		words.append(tr("HUD_CARRY_LOGS") % parts[0])
 	if not me.truck_logs.is_empty():
 		words.append(tr("HUD_CARRY_TRUCK") % parts[parts.size() - 1])
+	if (goods["count"] as int) > 0:
+		words.append(tr("HUD_CARRY_GOODS") % FactoryCarry.line(me, tr))
 	var conc: Concession = session.concession()
 	var u: float = HandLogCommands.unit(session.eco, conc, session.state, m)
 	var codes: PackedInt32Array = me.logs + me.truck_logs
 	var worth: float = HandLogs.value_of(conc, codes, u, session.defs.hand_logs.hand_delivery_mult)
+	worth += goods["money"] as float
 	words.append(tr("HUD_CARRY_WORTH") % GameManager.number_format.money(worth))
 	_carry_label.text = " · ".join(words)
 

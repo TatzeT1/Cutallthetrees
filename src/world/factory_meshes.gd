@@ -61,6 +61,26 @@ static func mesh(model: String, variant: String = "", scroll: float = 0.0) -> Ar
 	return out
 
 
+## Kopie von [param src] mit allen Flächen in [param tint] eingefärbt (Verkaufsstelle: umgefärbte
+## Verladestation). Wird je [param key] einmal gebaut; die Materialien werden kopiert, die der
+## Vorlage bleiben unberührt.
+static func tinted(src: ArrayMesh, key: String, tint: Color) -> ArrayMesh:
+	var k: String = "%s|tint|%s" % [key, tint.to_html()]
+	if _meshes.has(k):
+		return _meshes[k]
+	var out: ArrayMesh = src.duplicate() as ArrayMesh
+	for i: int in out.get_surface_count():
+		var mat: ShaderMaterial = out.surface_get_material(i) as ShaderMaterial
+		if mat == null:
+			continue
+		var copy: ShaderMaterial = mat.duplicate() as ShaderMaterial
+		var base: Variant = copy.get_shader_parameter("albedo")
+		copy.set_shader_parameter("albedo", (base as Color) * tint if base is Color else tint)
+		out.surface_set_material(i, copy)
+	_meshes[k] = out
+	return out
+
+
 ## Ersatz für ferne Lose (M5.7 Teil 3, 9.6): ein Quader in der Größe des Modells, gefärbt mit
 ## der mittleren Farbe seiner Palette (12 Dreiecke statt bis zu 2.268 bei `lot_rank5`).
 static func proxy(model: String) -> ArrayMesh:

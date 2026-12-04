@@ -149,6 +149,55 @@ func test_chain_runs_and_player_sells_boards() -> void:
 	assert_gt(sold.data["earned"] as float, 3.0 * 1.4 * per * 0.9)
 
 
+## Paket K1: Annahme → Säge → Lager → Verkaufsstelle ohne Heizwerk und ohne Lkw: das Geld kommt
+## von selbst; Bretter, die der Spieler am Lager eingelegt hat, werden an der Verkaufsstelle sofort
+## abgerechnet.
+func test_sell_point_pays_without_plant_or_truck() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	assert_eq(line.error, "")
+	var dock: int = FactoryChain.add_sell_point(s, line.store)
+	assert_gt(dock, 0, "Verkaufsstelle am Lager")
+	assert_eq(s.state.works.map.count_type("power_wood"), 0, "kein Heizwerk")
+	assert_eq(s.state.works.map.count_type("truck_station"), 0, "keine Verladestation")
+	var c0: float = s.state.capital
+	assert_eq(FactoryChain.feed(s, line.intake, 12), "")
+	_run(s, 120.0)
+	assert_gt(s.state.capital, c0, "Geld ohne Zutun")
+	assert_eq(s.state.works.sim.store_count(dock), 0)
+	assert_gt(
+		s.state.works.sim.st_tot[s.state.works.sim.gcount + defs.factory3.item_index("planks")], 0
+	)
+	# Waren per Befehl an der Verkaufsstelle einlegen: sofort Geld.
+	var host: PlayerState = s.state.host()
+	host.goods = {"planks": [4, 4.0]}
+	var part: FactoryMap.Part = s.state.works.map.part(dock)
+	var c: Vector2i = FactoryMap.center_m(defs.factory3.part("sell_point"), part)
+	var at: Vector2 = FactoryWorks.to_world(Vector2(c))
+	assert_true(s.apply(GameCommand.teleport(at.x, at.y + 3.0, 0.0)).ok)
+	var before: float = s.state.capital
+	assert_true(s.apply(GameCommand.factory_insert(dock, 1)).ok)
+	assert_true(host.goods.is_empty())
+	_run(s, 0.5)
+	assert_gt(s.state.capital, before, "Einlage verkauft")
+
+
+## Paket K1 (F5): Lieferung der Abholer und Handeinlage werden je Annahme gezählt (Karte, Meldung).
+func test_intake_feed_counters_and_report() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	var w: FactoryWorks = s.state.works
+	assert_eq(w.fed_ago_s(line.intake), -1.0, "noch keine Lieferung")
+	assert_eq(w.offer(30.0, 60.0), 1.0)
+	assert_almost_eq(w.fed_per_min(line.intake), 30.0, 0.05)
+	assert_gte(w.fed_ago_s(line.intake), 0.0)
+	var fed: Dictionary[int, int] = w.take_unreported(5)
+	assert_eq(fed.get(line.intake, 0) as int, 30, "Meldung mit der Menge")
+	assert_true(w.take_unreported(5).is_empty(), "nur einmal gemeldet")
+	assert_eq(FactoryChain.feed(s, line.intake, 4), "")
+	assert_eq(w.fed_hand.get(line.intake, 0) as int, 4, "von Hand eingelegt")
+
+
 ## Fabrik-Umbau Paket B: Kaltstart ohne Anheizen und ohne Heizwerk (Handbetrieb 50 %); mit
 ## Heizwerk, das die Späne der Säge verbrennt, läuft die Säge ohne weiteren Handgriff doppelt so
 ## schnell.

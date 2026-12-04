@@ -239,6 +239,29 @@ func test_validator_catches_part_errors() -> void:
 	assert_true(_has_error(errs, "parts[13].ports.in_2"), "gleiche Lage: %s" % [errs])
 
 
+## Paket K1: Feld `market` (Verkaufsstelle) nur bei Lagern mit bekanntem Markt.
+func test_market_field_only_on_storage_with_known_market() -> void:
+	var sp: DefsFactory3.PartDef = defs.factory3.part("sell_point")
+	assert_not_null(sp)
+	assert_true(sp.is_sell_point())
+	assert_eq(sp.market, "trader")
+	assert_false(defs.factory3.part("storage_s").is_sell_point())
+	var errs: PackedStringArray = _broken(
+		func(f: Dictionary) -> void:
+			for pt: Dictionary in f["parts"]:
+				if pt["id"] == "sell_point":
+					pt["market"] = "mars"
+				if pt["id"] == "sawmill":
+					pt["market"] = "trader"
+	)
+	assert_true(_has_error(errs, "sell_point") or _has_error(errs, ".market"), str(errs))
+	var kinds: int = 0
+	for e: String in errs:
+		if e.contains(".market"):
+			kinds += 1
+	assert_eq(kinds, 2, "unbekannter Markt und Markt an Maschine: %s" % [errs])
+
+
 func test_unpowered_pct_field() -> void:
 	assert_eq(defs.factory3.part("sawmill").unpowered_pct, 50, "Sägewerk: Handbetrieb 50 %")
 	assert_eq(defs.factory3.part("chipper").unpowered_pct, 0, "übrige Maschinen: kein Handbetrieb")

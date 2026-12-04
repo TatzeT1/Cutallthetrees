@@ -468,8 +468,13 @@ func _backward(n: int) -> void:
 			_bwd_station(n)
 		DefsFactory3.KIND_SPLITTER, DefsFactory3.KIND_OVERFLOW, DefsFactory3.KIND_SORTER:
 			_bwd_route(n)
-		DefsFactory3.KIND_MERGER, DefsFactory3.KIND_STORAGE:
+		DefsFactory3.KIND_MERGER:
 			_bwd_route(n)
+		DefsFactory3.KIND_STORAGE:
+			if d.is_sell_point():
+				_bwd_sell(n)
+			else:
+				_bwd_route(n)
 		_:
 			pass
 
@@ -665,6 +670,20 @@ func _bwd_station(n: int) -> void:
 			acc[g] = thr
 		else:
 			acc[g] = thr * (offered.get(g, 0.0) as float) / total
+	_acc[e] = acc
+	_rescale(e)
+
+
+## Verkaufsstelle: nimmt jede Menge der Waren, die der Markt abnimmt, ohne Rückstau.
+func _bwd_sell(n: int) -> void:
+	if not _in_e[n].has("in"):
+		return
+	var e: int = _in_e[n]["in"]
+	var market: DefsFactory3.MarketDef = fd.market(_def[n].market)
+	var acc: Dictionary = {}
+	for g: int in _epos[e]:
+		var takes: bool = market != null and (market.takes_log or g != _log)
+		acc[g] = UNLIMITED if takes else 0.0
 	_acc[e] = acc
 	_rescale(e)
 

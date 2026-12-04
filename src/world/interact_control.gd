@@ -22,6 +22,8 @@ const PROBE_INTERVAL: float = 0.05
 ## Pritsche des Pick-ups: so weit hinter der Fahrzeugmitte und so hoch (m).
 const BED_BACK: float = 1.6
 const BED_UP: float = 1.3
+## Höhe (m) der Meldung „+n Stämme“ über dem Boden der Annahme.
+const INTAKE_FED_LIFT: float = 4.0
 
 var world: GameWorld = null
 ## Angeschauter Kandidat und Hinweis (Stand der letzten Prüfung).
@@ -37,6 +39,9 @@ var _holding: bool = false
 var _hold_incident: int = -1
 ## Teil, in das Halten von E weiter Stämme einlegt (−1 = keins).
 var _hold_insert: int = -1
+## Lager, aus dem Halten von E weiter Ware nimmt (−1 = keins), und die Ware.
+var _hold_take: int = -1
+var _hold_good: String = ""
 var _hold_acc: float = 0.0
 ## Ort des letzten Ablegens mit der Taste G (INF = keiner): dort hebt die Automatik nichts auf.
 var _drop_hold: Vector2 = Vector2.INF
@@ -253,6 +258,7 @@ func press() -> bool:
 		Interaction.Action.PICKUP:
 			_hold_incident = -1
 			_hold_insert = -1
+			_hold_take = -1
 			ok = _pickup(Interaction.command(prompt, target))
 			_holding = ok
 			# Erster Wiederholschritt nach genau HOLD_DELAY_S, danach alle HOLD_PERIOD_S.
@@ -263,11 +269,19 @@ func press() -> bool:
 			probe()
 		Interaction.Action.WORKS_TAKE:
 			ok = GameManager.submit(Interaction.command(prompt, target)).ok
+			_hold_incident = -1
+			_hold_insert = -1
+			_hold_take = int(target.id)
+			_hold_good = target.good
+			_holding = ok
+			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
+			_show_carry(GameManager.session)
 			probe()
 		Interaction.Action.WORKS_INSERT:
 			world.report_body()
 			ok = GameManager.submit(Interaction.command(prompt, target)).ok
 			_hold_incident = -1
+			_hold_take = -1
 			_hold_insert = int(target.id)
 			_holding = ok and prompt.more > 0
 			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
@@ -277,6 +291,7 @@ func press() -> bool:
 			ok = GameManager.submit(Interaction.command(prompt, target)).ok
 			_holding = ok and prompt.count > 1
 			_hold_insert = -1
+			_hold_take = -1
 			_hold_incident = int(target.id)
 			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
 			probe()
@@ -293,11 +308,28 @@ func press() -> bool:
 	return ok
 
 
+## F gedrückt: die zweite Aktion des Hinweises (Lager: Waren der Trage einlegen bzw. an der
+## Verkaufsstelle verkaufen). true, wenn etwas geschah.
+func press_alt() -> bool:
+	if not GameManager.is_running() or GameManager.session.is_finished() or world.rig.in_vehicle():
+		return false
+	probe()
+	var cmd: Dictionary = Interaction.alt_command(prompt, target)
+	if cmd.is_empty():
+		return false
+	world.report_body()
+	var ok: bool = GameManager.submit(cmd).ok
+	_show_carry(GameManager.session)
+	probe()
+	return ok
+
+
 ## E losgelassen: Halten endet.
 func release() -> void:
 	_holding = false
 	_hold_incident = -1
 	_hold_insert = -1
+	_hold_take = -1
 
 
 ## true, solange E gehalten wird und weiter aufhebt.
@@ -327,6 +359,14 @@ func _process_hold(delta: float) -> void:
 func hold_step() -> bool:
 	var s: GameSession = GameManager.session
 	world.report_body()
+	if _hold_take >= 0:
+		var took: bool = (
+			GameManager
+			. submit(GameCommand.factory_take(_hold_take, _hold_good, Interaction.WORKS_TAKE_QTY))
+			. ok
+		)
+		_show_carry(s)
+		return took
 	if _hold_insert >= 0:
 		return GameManager.submit(GameCommand.factory_insert(_hold_insert, 1)).ok
 	if _hold_incident >= 0:
@@ -409,7 +449,14 @@ func _show_carry(session: GameSession) -> void:
 	var stage: int = session.eco.modifiers(session.state).carry_stage
 	var n: int = maxi(me.logs.size() - handover.incoming(), 0) + handover.carry_left()
 	handover.stage = stage
-	world.rig.carry_view.set_load(n, stage, not world.rig.in_vehicle())
+	var good: String = ""
+	var keys: Array = me.goods.keys()
+	keys.sort()
+	if not keys.is_empty():
+		good = keys[0] as String
+	world.rig.carry_view.set_load(
+		n, stage, not world.rig.in_vehicle(), FactoryCarry.count(me), good
+	)
 
 
 ## Taste „Stämme“ (G): in einen Polter ablegen bzw. aus ihm nehmen. true, wenn etwas passiert ist.
@@ -434,6 +481,9 @@ func on_hand_logs(e: Dictionary) -> void:
 	if not GameManager.is_running():
 		return
 	var what: String = GameEvent.text(e, "what")
+	if what == SessionFactory.INTAKE_FED:
+		_intake_fed(e)
+		return
 	if GameEvent.text(e, "player") != GameManager.local_player() and what != "service":
 		return
 	var rig: PlayerRig = world.rig
@@ -441,6 +491,13 @@ func on_hand_logs(e: Dictionary) -> void:
 	if what == "sell":
 		var s: GameSession = GameManager.session
 		var stage: int = s.eco.modifiers(s.state).carry_stage
+		if int(GameEvent.number(e, "from_carry")) + int(GameEvent.number(e, "from_truck")) <= 0:
+			# Nur Waren (Bretter) verkauft: keine Stämme zu übergeben, der Erlös erscheint gleich.
+			world.emit_logs_feedback(
+				"sell", int(GameEvent.number(e, "count")), GameEvent.number(e, "earned"), at
+			)
+			show_logs(s)
+			return
 		var h: SaleHandover = SaleHandover.of(
 			int(GameEvent.number(e, "from_carry")),
 			int(GameEvent.number(e, "from_truck")),
@@ -455,6 +512,22 @@ func on_hand_logs(e: Dictionary) -> void:
 		what, int(GameEvent.number(e, "count")), GameEvent.number(e, "earned"), at
 	)
 	show_logs(GameManager.session)
+
+
+## Meldung „+n Stämme“ über der Annahme, an die die Abholer geliefert haben.
+func _intake_fed(e: Dictionary) -> void:
+	var w: FactoryWorks = GameManager.session.state.works
+	var part: FactoryMap.Part = w.map.part(int(GameEvent.number(e, "part"))) if w != null else null
+	var fd: DefsFactory3.Factory3Def = GameManager.session.defs.factory3
+	var def: DefsFactory3.PartDef = fd.part(part.type) if part != null else null
+	if def == null:
+		return
+	var c: Vector2i = FactoryMap.center_m(def, part)
+	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
+	var local: Vector3 = world.origin.to_local(at.x, 0.0, at.y)
+	local.y = world.renderer.ground_y(local) + INTAKE_FED_LIFT
+	var n: int = int(GameEvent.number(e, "count"))
+	world.emit_logs_feedback(SessionFactory.INTAKE_FED, n, 0.0, local)
 
 
 func _on_paid(money: float, count: int, at: Vector3) -> void:

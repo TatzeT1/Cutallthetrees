@@ -7182,6 +7182,22 @@
         "cost_growth": 1.0,
         "solar": true,
         "manifest": false
+      },
+      {
+        "id": "sell_point",
+        "kind": "storage",
+        "size": [3, 2],
+        "ports": {
+          "in": [0, -2]
+        },
+        "unlock": "lumber",
+        "model": "factory/truck_station",
+        "group": "nodes",
+        "base_cost": 10.0,
+        "cost_growth": 1.0,
+        "stacks": 1,
+        "stack_size": 50,
+        "market": "trader"
       }
     ]
   }

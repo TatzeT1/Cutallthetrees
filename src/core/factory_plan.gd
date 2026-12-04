@@ -339,6 +339,8 @@ func _collect_node(r: Result, n: int) -> void:
 		_collect_plant(r, n)
 	elif d.kind == DefsFactory3.KIND_STATION and _in_e[n].has("in"):
 		_collect_station(r, n)
+	elif d.is_sell_point() and _in_e[n].has("in"):
+		_collect_market(r, n, d.market)
 	if (
 		d.is_machine()
 		and d.unpowered_pct <= 0
@@ -389,13 +391,18 @@ func _collect_plant(r: Result, n: int) -> void:
 
 func _collect_station(r: Result, n: int) -> void:
 	var rt: FactoryLogistics.Route = _route_of(n)
-	if rt == null:
-		return
+	if rt != null:
+		_collect_market(r, n, rt.market)
+
+
+## Was am Eingang von [param n] ankommt, geht an den Markt [param market] (Verladestation mit
+## Route oder Verkaufsstelle).
+func _collect_market(r: Result, n: int, market: String) -> void:
 	var e: int = _in_e[n]["in"]
-	var m: DefsFactory3.MarketDef = fd.market(rt.market)
+	var m: DefsFactory3.MarketDef = fd.market(market)
 	if m == null:
 		return
-	var sold: Dictionary = r.sell_rate.get(rt.market, {})
+	var sold: Dictionary = r.sell_rate.get(market, {})
 	for g: int in _off[e]:
 		var v: float = (_off[e][g] as float) * _s[e]
 		if v <= 0.0:
@@ -407,7 +414,7 @@ func _collect_station(r: Result, n: int) -> void:
 		else:
 			var factor: float = m.finance_factor if it.stage >= 4 else 1.0
 			r.sale_value_s += v * it.value * factor
-	r.sell_rate[rt.market] = sold
+	r.sell_rate[market] = sold
 
 
 func _collect_balance(r: Result) -> void:

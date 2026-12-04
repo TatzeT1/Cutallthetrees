@@ -127,6 +127,8 @@ var halt: PackedByteArray = []
 var halt_any: bool = false
 
 var _events: Array[Dictionary] = []
+## Ereignisse außerhalb des Takts (Einlegen an der Verkaufsstelle): erscheinen im nächsten Takt.
+var _late_events: Array[Dictionary] = []
 var _fuel_kj: PackedInt32Array = []
 var _ash: int = -1
 var _log: int = -1
@@ -259,6 +261,12 @@ func store_add(id: int, good: String, qty: int, tag: int) -> int:
 	var n: int = 0
 	if st != null and g >= 0:
 		work[slot_of[id]] = 1
+		if st.market != "":
+			# Verkaufsstelle: Einlegen verkauft sofort (Ereignis erscheint im nächsten Takt).
+			var code: int = (clampi(tag, 0, 255) << 12) | g
+			for _i: int in qty:
+				_sell(slot_of[id], st, code, true)
+			return qty
 		while n < qty and st.add(g, clampi(tag, 0, 255)):
 			n += 1
 	return n
@@ -376,7 +384,8 @@ func _store(id: int) -> FactoryNodes.Store:
 ## `qty`, `market`.
 func tick() -> Array[Dictionary]:
 	tick_no += 1
-	_events = []
+	_events = _late_events
+	_late_events = []
 	power.step()
 	for s: int in mach_order:
 		if halt_any and s < halt.size() and halt[s] == 1:
@@ -418,9 +427,11 @@ func tick() -> Array[Dictionary]:
 	return _events
 
 
-func _ev(type: String, s: int, good: int, tag: int, qty: int, market: String = "") -> void:
+func _ev(
+	type: String, s: int, good: int, tag: int, qty: int, market: String = "", later: bool = false
+) -> void:
 	(
-		_events
+		(_late_events if later else _events)
 		. append(
 			{
 				"type": type,
@@ -525,10 +536,10 @@ func _burn(pi: int, g: int) -> void:
 	st_cur[2 * gcount + g] += 1
 
 
-func _sell(s: int, st: FactoryNodes.Store, code: int) -> void:
+func _sell(s: int, st: FactoryNodes.Store, code: int, later: bool = false) -> void:
 	var g: int = code & FactoryNodes.GOOD_MASK
 	st_cur[gcount + g] += 1
-	_ev("sale", s, g, code >> 12, 1, st.market)
+	_ev("sale", s, g, code >> 12, 1, st.market, later)
 
 
 # --- Maschinen -------------------------------------------------------------------------------

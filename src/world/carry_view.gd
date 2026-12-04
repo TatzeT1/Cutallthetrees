@@ -34,15 +34,24 @@ const CART_LAYER: float = 0.2
 ## Ab dieser Geschwindigkeit (m/s) rollt der Karren.
 const ROLL_SPEED: float = 0.4
 
+## Waren (Bretter usw.) auf der Trage: höchstens so viele Stücke werden gezeigt, Größe und Gut.
+const GOODS_SHOWN: int = 6
+const GOODS_SCALE: float = 0.9
+const GOODS_MODEL_PREFIX: String = "goods/good_"
+
 ## Zahl der Stämme und Trage-Stufe (0 Trage, 1 Tragegurt, 2 Handkarren).
 var carried: int = 0
 var stage: int = 0
+## Zahl der Waren auf der Trage und ihr Gut ("" = keine).
+var goods: int = 0
+var goods_good: String = ""
 
 var _shoulder: Node3D = null
 var _carrier: Node3D = null
 var _cart: Node3D = null
 var _carrier_logs: Array[MeshInstance3D] = []
 var _cart_logs: Array[MeshInstance3D] = []
+var _goods_mi: Array[MeshInstance3D] = []
 var _cart_wanted: bool = false
 var _cart_snap: bool = true
 ## Richtung vom Spieler zum Karren (waagerecht, normiert) und dessen Lage im Rig-Raum.
@@ -72,6 +81,17 @@ func build(camera: Camera3D) -> void:
 			mi.position = at + Vector3(0.0, -0.08, CARRIER_LAYER * floorf(k / 3.0))
 			_carrier.add_child(mi)
 			_carrier_logs.append(mi)
+		for k: int in GOODS_SHOWN:
+			var gi: MeshInstance3D = MeshInstance3D.new()
+			gi.scale = Vector3.ONE * GOODS_SCALE
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var gslot: Node3D = _carrier.find_child("log_%d" % (k % 3 + 1), true, false) as Node3D
+			var gat: Vector3 = gslot.position if gslot != null else Vector3(0.0, -0.4, 0.4)
+			# Waren liegen über den Stämmen der Plätze, die Lagen darüber leicht versetzt.
+			gi.position = gat + Vector3(0.0, 0.12 + 0.13 * floorf(k / 3.0), 0.0)
+			gi.rotation.y = PI * 0.5
+			_carrier.add_child(gi)
+			_goods_mi.append(gi)
 	if ResourceLoader.exists(CART_MODEL):
 		_cart = (load(CART_MODEL) as PackedScene).instantiate() as Node3D
 		_cart.name = "HandCart"
@@ -108,11 +128,14 @@ func _log_instance(s: float) -> MeshInstance3D:
 
 ## [param n] Stämme auf der Trage bei Trage-Stufe [param p_stage]; [param on_foot] = false
 ## blendet alles aus (im Fahrzeug).
-func set_load(n: int, p_stage: int, on_foot: bool = true) -> void:
+func set_load(
+	n: int, p_stage: int, on_foot: bool = true, p_goods: int = 0, p_good: String = ""
+) -> void:
 	carried = n
 	stage = p_stage
+	_set_goods(p_goods, p_good)
 	var cart_on: bool = on_foot and n > 0 and p_stage >= 2 and _cart != null
-	var carrier_on: bool = on_foot and n > 0 and not cart_on
+	var carrier_on: bool = on_foot and (n > 0 or goods > 0) and not cart_on
 	if _shoulder != null:
 		_shoulder.visible = carrier_on
 	for k: int in _carrier_logs.size():
@@ -124,6 +147,19 @@ func set_load(n: int, p_stage: int, on_foot: bool = true) -> void:
 		_cart.visible = cart_on
 	for k: int in _cart_logs.size():
 		_cart_logs[k].visible = k < n
+
+
+## Zeigt [param n] Waren des Guts [param good] auf der Trage (Modell `goods/good_<gut>`).
+func _set_goods(n: int, good: String) -> void:
+	if good != goods_good:
+		goods_good = good
+		var model: String = GOODS_MODEL_PREFIX + good
+		var mesh: ArrayMesh = FactoryMeshes.mesh(model) if good != "" else null
+		for gi: MeshInstance3D in _goods_mi:
+			gi.mesh = mesh
+	goods = n
+	for k: int in _goods_mi.size():
+		_goods_mi[k].visible = k < n and goods_good != ""
 
 
 ## Globale Lage des Platzes [param k] (0 = unterster Stamm) auf der Trage bzw. im Karren bei

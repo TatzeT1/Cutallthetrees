@@ -82,6 +82,13 @@ var phi: float = 1.0
 var contents: Dictionary = {}
 ## Erstattung beim Abriss.
 var refund: float = 0.0
+## Annahme: Zulauf-Zeilen als `[Key, Argumente]` (Abholer, Hand, Hinweis; Paket K1). Argumente
+## roh: bei CARD_FEED_HAUL Stämme/min und Sekunden seit der letzten Lieferung.
+var feed_lines: Array[Array] = []
+## Verkaufsstelle: ja/nein, verkaufte Teile und Erlös je Minute (Planungsrechner; −1 = unbekannt).
+var sell_point: bool = false
+var sell_goods_min: float = -1.0
+var sell_money_min: float = -1.0
 ## Verladestation: Markt und Zahl der Lieferwagen.
 var market: String = ""
 var trucks: int = 0
@@ -224,6 +231,7 @@ func _fill_io(
 			io_key = "CARD_IO_INTAKE"
 			buffer_used = contents.get("log", 0) as int
 			buffer_cap = def.buffer
+			_fill_feed_lines(s, w, p.id)
 			if plan != null and plan.intake_offer_s > 0.0:
 				outputs.append(_rate("log", plan.intake_taken_s * 60.0, -1.0, "main"))
 			if w.net.segment_from(p.id, "out_main") == null:
@@ -234,6 +242,9 @@ func _fill_io(
 			io_key = (
 				"CARD_IO_STORAGE" if def.kind == DefsFactory3.KIND_STORAGE else "CARD_IO_STATION"
 			)
+			if def.is_sell_point():
+				io_key = "CARD_IO_SELL_POINT"
+				_fill_sell(s, plan, def)
 			buffer_used = 0
 			for good: String in contents:
 				buffer_used += contents[good] as int
@@ -253,6 +264,41 @@ func _fill_io(
 		_:
 			if def.is_belt():
 				io_key = "CARD_IO_BELT"
+
+
+## Zulauf der Annahme [param part_id]: Abholer (Rate, zuletzt), von Hand eingelegt, Hinweis je Lage.
+func _fill_feed_lines(s: GameSession, w: FactoryWorks, part_id: int) -> void:
+	var haulers: bool = false
+	for n: Variant in s.state.progress.piles.crews.values():
+		if (n as int) > 0:
+			haulers = true
+	if not haulers:
+		feed_lines.append(["CARD_FEED_NO_HAULERS", []])
+	else:
+		var ago: float = w.fed_ago_s(part_id)
+		if ago < 0.0:
+			feed_lines.append(["CARD_FEED_HAUL_NONE", []])
+		else:
+			# Stämme/min und Sekunden seit der letzten Lieferung (die Karte formatiert sie).
+			feed_lines.append(["CARD_FEED_HAUL", [w.fed_per_min(part_id), ago]])
+		feed_lines.append(["CARD_FEED_HINT", []])
+	var hand: int = w.fed_hand.get(part_id, 0)
+	if hand > 0:
+		feed_lines.append(["CARD_FEED_HAND", [hand]])
+
+
+## Verkaufsstelle: was der Plan am Markt verkauft (Teile und Geld je Minute).
+func _fill_sell(s: GameSession, plan: FactoryPlan.Result, def: DefsFactory3.PartDef) -> void:
+	sell_point = true
+	if plan == null:
+		return
+	var goods: float = 0.0
+	var sold: Dictionary = plan.sell_rate.get(def.market, {})
+	for k: Variant in sold:
+		goods += sold[k] as float
+	sell_goods_min = goods * 60.0
+	var per: float = FactoryWorks.money_per_unit(s.defs, s.eco.modifiers(s.state).price_mult)
+	sell_money_min = plan.sale_value_s * per * 60.0
 
 
 func _why(key: String, args: Array = []) -> void:
