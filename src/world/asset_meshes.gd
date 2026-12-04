@@ -68,15 +68,14 @@ global uniform vec4 crew_zone_3;
 float fall_near(vec4 z, vec3 p) {
 	return z.z > 0.0 && distance(z.xy, p.xz) < z.z ? 1.0 : 0.0;
 }
-// Paket P: Ein Einzelbaum kippt nur im Arbeitsbereich einer Crew; sonst verschwindet er
-// ohne Animation, sobald die Welle seinen Rang erreicht (Kacheln, w > 0.5, sinken wie bisher).
+// Paket K3: Ein Einzelbaum kippt nie von selbst. Sobald die Welle seinen Rang erreicht, ist er
+// weg (prog = 1, ohne Animation); fällt er im Sichtkreis einer Crew, hält ihn [CrewPending] als
+// eigene Instanz, und eine Figur fällt ihn. Kacheln (w > 0.5) sinken wie bisher.
 float fall_zone(float prog, vec3 p) {
 	if (prog <= 0.0 || fall_param.w > 0.5) {
 		return prog;
 	}
-	float n = fall_near(crew_zone_0, p) + fall_near(crew_zone_1, p) + fall_near(crew_zone_2, p)
-		+ fall_near(crew_zone_3, p);
-	return n > 0.0 ? prog : 1.0;
+	return 1.0;
 }
 float fall_progress(float v) {
 	return fall_param.y > 0.0 ? clamp((fall_param.x - v) / fall_param.y, 0.0, 1.0) : 0.0;

@@ -82,6 +82,8 @@ var units: Array[CrewPlan.Unit] = []
 var sites: Array[Vector2] = []
 ## Zwischenspeicher der Baum-Auswahl (Paket P, [ClaimCache]).
 var claim_cache: ClaimCache = ClaimCache.new()
+## Wartende fällige Bäume im Sichtkreis, die Figuren selbst fällen (Paket K3).
+var pending: CrewPending = CrewPending.new()
 ## Widerstand aktiv: alle stehen herum.
 var blocked: bool = false
 var blockade: bool = false
@@ -212,6 +214,7 @@ func setup(
 ## Neuer Plan aus dem Spielstand (bei jedem Takt; billig, solange sich nichts ändert).
 func update_plan(state: GameState, rate: float, p_rho: float, resistance: String) -> void:
 	rho = p_rho
+	pending.world_rate = rate
 	blocked = resistance != ""
 	blockade = resistance == "blockade"
 	if state == null or not (p_rho > 0.0) or is_inf(p_rho):
@@ -240,6 +243,7 @@ func follow(eye: Vector3, player_wx: float, player_wz: float) -> void:
 
 ## Alles zurücksetzen (Teleport, Laden, Sprung): Bäume freigeben, Figuren an die Stellen.
 func reset() -> void:
+	pending.reset(self)
 	for id: int in _members.keys():
 		_release(_members[id], false)
 	for key: int in _retired.keys():
@@ -257,6 +261,7 @@ func reset() -> void:
 
 ## Der Render-Ursprung wurde verlagert (Positionen sind Welt-x/z, nur Knoten nachziehen).
 func shift_origin(_delta: Vector3) -> void:
+	pending.shift(self)
 	for m: Member in _members.values():
 		if m.held != null:
 			m.held.pivot.position = _local(m.held.info.wx, m.held.info.wy, m.held.info.wz)
@@ -398,6 +403,7 @@ func _tick(dt: float) -> void:
 			skeletal.append(m)
 		claims += _step_member(m, dt, f, claims < CLAIMS_PER_FRAME)
 	CrewSpread.after_step(self)
+	pending.update(self, dt)
 	_budget(skeletal, dt)
 	CrewPlace.machines(self, dt)
 	_road.update(self, dt)
@@ -486,18 +492,20 @@ func _claim(m: Member, f: float) -> void:
 	var machine: bool = m.task.params.drives
 	var animal: bool = CrewPlan.is_animal(m.unit.kind)
 	var pick: int = PICK_MACHINES if machine else (PICK_ANIMALS if animal else PICK_HANDS)
-	var t: ForestCells.TreeInfo = CrewPlan.claim(
-		streamer.cells,
-		streamer.hand,
-		f,
-		site.x,
-		site.y,
-		ANIMAL_CLAIM_RADIUS if animal else CrewPlan.CLAIM_RADIUS,
-		_taken,
-		pick,
-		m.task.pos,
-		claim_cache
-	)
+	var t: ForestCells.TreeInfo = pending.take(m.task.pos)
+	if t == null:
+		t = CrewPlan.claim(
+			streamer.cells,
+			streamer.hand,
+			f,
+			site.x,
+			site.y,
+			ANIMAL_CLAIM_RADIUS if animal else CrewPlan.CLAIM_RADIUS,
+			_taken,
+			pick,
+			m.task.pos,
+			claim_cache
+		)
 	if t == null:
 		# Kein Baum (oder Liste noch nicht gebaut): erst nach einer Weile wieder suchen.
 		m.retry_at = _time + CLAIM_RETRY_S
@@ -523,6 +531,7 @@ func _claim(m: Member, f: float) -> void:
 		# Unerreichbar (Wasser, Hang, Wand, kein Platz): eine Weile übergehen.
 		_taken[t.key()] = true
 		_skip[t.key()] = _time + SKIP_S
+		pending.release(self, t)
 		return
 	_taken[t.key()] = true
 	m.fresh = false

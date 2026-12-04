@@ -204,6 +204,12 @@ SUITE_POSES=(
   "crew_figur_fuesse|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,2.6,1.7,1,0.3"
   "crew_hang|--felled=5e5 --bought=p5:40 --pose=-631,642,1.7,136,-7 --crew=10 --watch=laborer,10,2.4,-1"
   "crew_widerstand|--event=blockade --felled=2e6 --bought=p5:60,p6:30,p7:15,p8:6 --capital=5000 --pose=front --crew=6 --watch=site,30,10,1"
+  # Paket K3 (Erste Kette, Leben): Figuren fällen die fälligen Bäume im Sichtkreis selbst (Warteliste,
+  # Bündelfaktor); das laufende Sägewerk zeigt Blatt, Sägemehl und grüne Lampe, das stehende nichts.
+  "crew_kopplung_p1|--felled=3000 --bought=p1:12 --pose=front --crew=18 --watch=termite,3,1.2,1,0.15"
+  "crew_kopplung_p5|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,6,2.2,1,0.3"
+  "werk_saege_laeuft|--felled=3e5 --hand=anim:laeuft"
+  "werk_saege_steht|--felled=3e5 --hand=anim:steht"
   # M5.13: Orte der Blender-Karte (assets/terrain/map1/manifest.json: Lagune, Tepui-Fälle, Schlucht,
   # Felsnadeln, Lookout-Hügel); Yaw 0 = Norden, positiv = nach links.
   # M5.5 Teil 2 (Gelände), seit M5.5b Teil 3 kompakte Welt (Seed 20261128, Orte aus

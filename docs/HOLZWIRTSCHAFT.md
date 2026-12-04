@@ -772,7 +772,7 @@ Käufe weiter über `buy_node`; Lieferwagen und Züge über Rang-Knoten bzw. `bu
 ### 10.2 Bauteile
 
 - Weiter **MultiMesh je Modell mit einer Fläche je Material** (`factory_meshes.gd` unverändert), aber mit **Nah/Fern-Partition je Instanz** statt „ganzes Werk fern ab 300 m“: Teile > 150 m vom Spieler wandern ins `_far`-MultiMesh; neu einsortiert alle 0,5 s, wenn sich der Spieler > 16 m bewegt hat.
-- Höchstens 12 nächste arbeitende Maschinen (≤ 45 m) als animierte Szenen (wie Teil 3).
+- Betriebsanimation (Paket K3, umgesetzt in `factory_anim_view.gd`, Auswahl `factory_anim_pick.gd`): höchstens 6 nächste **laufende** Maschinen (Status laufend oder gedrosselt, also auch Handbetrieb; ≤ 50 m) als animierte Szene mit `work` in Schleife (Tempo 1,0 bzw. Auslastung, Handbetrieb 0,5); das Teil ist im MultiMesh ausgeblendet (`FactoryPartsView.set_hidden`). Steht die Maschine, ist alles still. Sägewerk: Sägemehl an `out_main`, Leuchte im Handbetrieb grün blinkend (blau nur bei Strommangel).
 - Rauch/Fackel: höchstens 12 Partikelsysteme (nächste zuerst; Großblock und Kohle bis 300 m).
 - Stromkreise im Bau-Modus: ein Decal-Ring je Netz-Kraftwerk (Shader), Farbe je Netz.
 - Lkw/Züge: MultiMesh je Modell, Pose aus der Polylinie (Core liefert Weg + Fortschritt).
