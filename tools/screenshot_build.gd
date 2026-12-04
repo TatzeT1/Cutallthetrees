@@ -50,6 +50,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 		st.upgrades["charcoal"] = true
 	if ScreenshotBuildGround.handles(spec):
 		ScreenshotBuildGround.prepare_state(st)
+	if ScreenshotInfo.handles(spec):
+		ScreenshotInfo.prepare_state(spec, st)
 	if spec == "card" or spec == "card_belt":
 		st.upgrades["trucks"] = true
 
@@ -61,6 +63,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	if build == null or ui == null:
 		push_error("SCREENSHOT: --hand=bau:%s: Bau-Modus fehlt in der Szene" % spec)
 		return false
+	if ScreenshotInfo.handles(spec):
+		return ScreenshotInfo.setup(spec, world)
 	_view(world, spec)
 	build.require_captured_mouse = false
 	if not build.set_active(true):

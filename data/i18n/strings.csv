@@ -5,7 +5,7 @@ HUD_PER_SECOND,%s/s,%s/s
 HUD_FOREST_LEFT,%s Regenwald verbleibend. Kein Handlungsbedarf.,%s of the rainforest left. No action required.
 HUD_LANDMARKS_REACHED,%s von %s erreicht,%s of %s reached
 HUD_ALL_LANDMARKS,Alle Wahrzeichen erreicht. Der Vorstand ist zufrieden.,Every landmark reached. The board is satisfied.
-HUD_HINT_CONTROLS,"Maus: umsehen  ·  WASD: gehen  ·  Leertaste: springen  ·  Linksklick (halten): fällen  ·  E: aufheben, verkaufen, einsteigen (halten: mehrere)  ·  R: Fahrzeug-Rad  ·  T: Dienstreise  ·  Tab: Wachstumsstrategie  ·  Q: Empfehlung kaufen  ·  G: Stämme ablegen/aufheben  ·  O: Kennzahlen  ·  Esc: Menü","Mouse: look  ·  WASD: walk  ·  Space: jump  ·  Left click (hold): fell  ·  E: pick up, sell, get in (hold: several)  ·  R: vehicle wheel  ·  T: business trip  ·  Tab: growth strategy  ·  Q: buy recommendation  ·  G: drop/pick up logs  ·  O: key figures  ·  Esc: menu"
+HUD_HINT_CONTROLS,"Maus: umsehen  ·  WASD: gehen  ·  Leertaste: springen  ·  Linksklick (halten): fällen  ·  E: aufheben, verkaufen, einsteigen (halten: mehrere)  ·  R: Fahrzeug-Rad  ·  T: Dienstreise  ·  Tab: Wachstumsstrategie  ·  Q: Empfehlung kaufen  ·  G: Stämme ablegen/aufheben  ·  O: Kennzahlen  ·  I: Inventar  ·  U: Rezeptbuch  ·  Esc: Menü","Mouse: look  ·  WASD: walk  ·  Space: jump  ·  Left click (hold): fell  ·  E: pick up, sell, get in (hold: several)  ·  R: vehicle wheel  ·  T: business trip  ·  Tab: growth strategy  ·  Q: buy recommendation  ·  G: drop/pick up logs  ·  O: key figures  ·  I: inventory  ·  U: recipe book  ·  Esc: menu"
 SHOP_MODE_X1,×1,×1
 SHOP_MODE_X10,×10,×10
 SHOP_MODE_MAX,×Max,×Max
@@ -1246,8 +1246,8 @@ BUILD_KEY_CARD,Werks-Karte,Works card
 BUILD_KEY_EXIT,Bau-Modus beenden,Leave build mode
 BUILD_TAG_BELT_AUTO,Auto-Weg · Strg: Ecke wählen · Rad: Ebene,Auto route · Ctrl: pick a corner · Wheel: level
 BUILD_TAG_BELT_CORNER,Feste Ecke · Strg: nächste Ecke oder Auto-Weg · Rad: Ebene,Fixed corner · Ctrl: next corner or auto route · Wheel: level
-BUILD_KEY_MENU,Bau-Menü mit Vorschaubildern,Construction catalogue with previews
-BUILD_KEY_SLOTS,Schnellleiste (im Menü: Teil auf den Platz legen),Quick bar (in the catalogue: assign component)
+BUILD_KEY_MENU,"Bau-Menü: Reiter, Suche, Schnellleiste belegen","Construction catalogue: tabs, search, quick bar assignment"
+BUILD_KEY_SLOTS,"Schnellleiste: Teil wählen, Gegenstand benutzen (z. B. Bier)","Quick bar: pick a component, use an item (e.g. beer)"
 BUILD_KEY_CORNER,Ecke des Bands wechseln,Switch the belt corner
 BUILD_KEY_LEVEL,Ebene wechseln (folgt sonst dem Fundament),Change level (otherwise follows the foundation)
 BUILD_KEY_RECIPE,Rezept bzw. Bandstufe wechseln,Change recipe or belt tier
@@ -1265,15 +1265,13 @@ BUILD_CAP_CTRL_V,Strg+V,Ctrl+V
 BUILD_CAP_E,E,E
 BUILD_CAP_B,B,B
 BUILD_MENU_TITLE,Bau-Menü,Construction catalogue
-BUILD_MENU_HINT,Klick: wählen · Zahl 1–0: auf Schnellleiste legen · Q oder Esc: schließen,Click: select · digit 1–0: assign to quick bar · Q or Esc: close
+BUILD_MENU_HINT,Klick: wählen · Zahl 1–0 oder ziehen: auf die Schnellleiste · Q oder Esc: schließen,Click: select · digit 1–0 or drag: assign to quick bar · Q or Esc: close
 BUILD_MENU_CAT_PRODUCTION,Produktion,Production
 BUILD_MENU_CAT_LOGISTICS,Logistik,Logistics
 BUILD_MENU_CAT_FOUNDATIONS,Fundamente,Foundations
 BUILD_MENU_CAT_POWER,Strom,Power
 BUILD_MENU_CAT_BLUEPRINTS,Blaupausen,Blueprints
 BUILD_MENU_NEXT_PRICE,Nächstes Stück: %s,Next unit: %s
-BUILD_MENU_NEEDS,braucht,needs
-BUILD_MENU_GIVES,liefert,delivers
 BUILD_MENU_RATE,%s %s je Minute,%s %s per minute
 BUILD_MENU_POWER,Strombedarf: %s kW,Power demand: %s kW
 BUILD_MENU_POWER_HAND,Strombedarf: %s kW. Handbetrieb möglich (Praktikanten inklusive).,Power demand: %s kW. Manual operation possible (interns included).
@@ -1284,7 +1282,7 @@ BUILD_MENU_SLOT_NOW,Liegt auf Platz %d,Held in slot %d
 BUILD_MENU_ASSIGNED,Auf Platz %d gelegt,Assigned to slot %d
 BUILD_MENU_NO_FLOW,Kein Rezept – das Teil arbeitet nach Bedarf.,No recipe – the component works as required.
 BUILD_TAG_HOVER,%s Nr. %d,%s no. %d
-BUILD_TAG_CARD,E: Werks-Karte,E: works card
+BUILD_TAG_CARD,E: Werks-Karte · U: Rezeptbuch,E: works card · U: recipe book
 BUILD_TAG_FLOW,braucht %s → liefert %s,needs %s → delivers %s
 BUILD_TAG_FLOW_NONE,nichts,nothing
 BUILD_TAG_BELT_START,Klick: Band ab hier,Click: belt from here
@@ -1771,3 +1769,45 @@ HR_ERR_HR_KIND,Diese Gruppe gibt es nicht,No such group
 HR_ERR_HR_TARGET,Dieses Ziel passt nicht zur Gruppe,That target does not suit the group
 HR_ERR_HR_HEADS,Dafür sind nicht genug Köpfe frei,Not enough free heads
 HR_DONE,Einsatz geändert,Assignment changed
+BUILD_CAP_N,N,N
+BUILD_CAP_I,I,I
+BUILD_KEY_INVENTORY,Inventar (Gegenstände auf die Schnellleiste legen),Inventory (assign items to the quick bar)
+BUILD_KEY_RECIPES,Rezeptbuch und Produktbaum,Recipe book and product tree
+BUILD_MENU_SEARCH,Suchen: Teil oder Gut,Search: component or good
+BUILD_MENU_RECIPES,Rezeptbuch,Recipe book
+BUILD_MENU_RECIPES_CAP,Rezepte,Recipes
+BUILD_MENU_STRIP,"Schnellleiste: Teile hierher ziehen, Rechtsklick leert einen Platz","Quick bar: drag components here, right-click empties a slot"
+BUILD_MENU_NO_RESULTS,Nichts gefunden. Ein anderer Suchbegriff oder ein Reiter hilft.,No match. Try another search term or open a tab.
+BUILD_MENU_RESULTS,%d Treffer,%d matches
+BUILD_TAG_RECIPES,Rezepte: %s,Recipes: %s
+BUILD_TAG_RECIPE_ACTIVE,%s (aktiv),%s (active)
+HOTBAR_COUNT,×%d,×%d
+INV_TITLE,Inventar,Inventory
+INV_HINT,Anklicken oder ziehen · Zahl 1–0: auf Platz legen · I oder Esc: schließen,Click or drag · digit 1–0: assign to slot · I or Esc: close
+INV_EMPTY,Nichts im Rucksack. Käufe beim Händler landen hier.,Nothing in your bag. Purchases from the trader end up here.
+INV_ASSIGNED,Auf Platz %d gelegt,Assigned to slot %d
+INV_NOT_ASSIGNABLE,Das lässt sich nicht auf die Schnellleiste legen.,That cannot go on the quick bar.
+INV_CLEARED,Platz %d geleert,Slot %d cleared
+INV_ON_SLOT,Liegt auf Platz %d – Taste drücken zum Benutzen,Held in slot %d – press the key to use it
+INV_ASSIGN_HINT,"Auf einen Platz ziehen oder Platz anklicken, dann die Taste zum Benutzen.","Drag onto a slot or click a slot, then use the key to use it."
+INV_PLANT_HINT,"Setzlinge werden gepflanzt, nicht eingenommen.","Seedlings are planted, not consumed."
+RECIPES_TITLE,Rezeptbuch,Recipe book
+RECIPES_HINT,Pfeiltasten: blättern · U oder Esc: schließen,Arrow keys: browse · U or Esc: close
+RECIPES_SUMMARY,%d von %d Rezepten freigeschaltet,%d of %d recipes unlocked
+RECIPES_TAB_LIST,Rezepte,Recipes
+RECIPES_TAB_TREE,Produktbaum,Product tree
+RECIPES_OPEN,freigeschaltet,unlocked
+RECIPES_LOCKED,gesperrt,locked
+RECIPES_CYCLE,Zyklus: %s s,Cycle: %s s
+RECIPES_SINK_SPILL,Nebenprodukt ohne Abnehmer wird aufgehäuft,Unconnected by-product piles up
+RECIPES_SINK_FLARE,Nebenprodukt ohne Abnehmer wird abgefackelt,Unconnected by-product is flared off
+RECIPES_LEGEND_RAW,Rohstoff,Raw material
+RECIPES_LEGEND_OPEN,freigeschaltet,unlocked
+RECIPES_LEGEND_LOCKED,gesperrt (Linie gestrichelt),locked (dashed line)
+RECIPES_LEGEND_SIDE,Nebenprodukt,By-product
+RECIPES_TREE_HINT,"Ein Gut anklicken: zeigt, woraus es entsteht und wohin es führt.",Click a good to see what it is made from and where it leads.
+RECIPES_TREE_MADE,entsteht in %s,made by %s
+RECIPES_TREE_RAW,Rohstoff aus dem Wald,raw material from the forest
+RECIPES_TREE_USED,gebraucht für %s,used for %s
+RECIPE_FLOW,%s → %s,%s → %s
+RECIPE_RATE,%s %s/min,%s %s/min

@@ -51,6 +51,8 @@ var inv: Dictionary[String, int] = {}
 var gym: String = ""
 var gear: PackedStringArray = []
 var consumed: Array = []
+## Belegung der Schnellleiste 1 bis 0 ([HotbarSlots]; leer = Standardbelegung).
+var hotbar: PackedStringArray = []
 var run: bool = false
 var exert_tick: int = -1000
 var move_tick: int = -1000
@@ -109,7 +111,7 @@ func _char_dict() -> Dictionary:
 	keys.sort()
 	for k: Variant in keys:
 		inv_out[k] = inv[k]
-	return {
+	var out: Dictionary = {
 		"sp": sp,
 		"exhausted": exhausted,
 		"xp": Array(xp),
@@ -122,6 +124,9 @@ func _char_dict() -> Dictionary:
 		"exert_tick": exert_tick,
 		"move_tick": move_tick,
 	}
+	if not hotbar.is_empty():
+		out["hotbar"] = Array(hotbar)
+	return out
 
 
 func _read_char(c: Dictionary) -> void:
@@ -160,6 +165,7 @@ func _read_char(c: Dictionary) -> void:
 				var n: PackedFloat64Array = HandFelled.numbers([e[1]], 1)
 				if not n.is_empty() and consumed.size() < Character.MAX_CONSUMED:
 					consumed.append([e[0], int(n[0])])
+	hotbar = HotbarSlots.normalize(c.get("hotbar", null))
 	run = _flag(c, "run")
 	exert_tick = _tick_of(c, "exert_tick")
 	move_tick = _tick_of(c, "move_tick")

@@ -393,6 +393,11 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			ProgressCommands.run(self, type, cmd, p, r, out)
 			for ev: Array in out:
 				_emit(ev[0] as String, ev[1] as Dictionary)
+		GameCommand.HOTBAR_SET:
+			r.reason = HotbarSlots.set_slot(
+				defs, p, GameCommand.arg_int(cmd, "slot", -1), GameCommand.arg_str(cmd, "key")
+			)
+			r.ok = r.reason == ""
 		GameCommand.MAP_MARK, GameCommand.MAP_UNMARK:
 			r.reason = state.progress.markers.run(type, cmd, p.id, r.data)
 			r.ok = r.reason == ""

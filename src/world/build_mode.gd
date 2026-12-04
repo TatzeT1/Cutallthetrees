@@ -285,7 +285,12 @@ func _on_key(ev: InputEventKey) -> void:
 		BuildKeys.Act.MENU:
 			menu_requested.emit()
 		BuildKeys.Act.SLOT:
-			tool.select_slot(BuildKeys.slot_of(code))
+			var slot: int = BuildKeys.slot_of(code)
+			if tool.slot_item(slot) != "":
+				# Gegenstand auf dem Platz (z. B. Bier): die Taste benutzt ihn.
+				feedback.emit("item", tool.use_slot_item(slot))
+			else:
+				tool.select_slot(slot)
 		BuildKeys.Act.ROTATE:
 			tool.rotate_part(1)
 		BuildKeys.Act.ROTATE_BACK:

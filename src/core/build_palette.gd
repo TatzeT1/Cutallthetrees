@@ -105,9 +105,15 @@ class Entry:
 	var price: float = 0.0
 	## Blaupausen-Platz (−1 = Bauteil).
 	var slot: int = -1
+	## Gegenstand der Schnellleiste (Verbrauchsgut-ID; leer = Bauteil) und Anzahl im Inventar.
+	var item: String = ""
+	var count: int = 0
 
 	func is_blueprint() -> bool:
 		return slot >= 0
+
+	func is_item() -> bool:
+		return item != ""
 
 
 static func category_count() -> int:

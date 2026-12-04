@@ -30,6 +30,8 @@ const KEY_ROWS: Array[Array] = [
 	["BUILD_CAP_CTRL_C", "BUILD_KEY_COPY"],
 	["BUILD_CAP_CTRL_V", "BUILD_KEY_PASTE"],
 	["BUILD_CAP_E", "BUILD_KEY_CARD"],
+	["BUILD_CAP_I", "BUILD_KEY_INVENTORY"],
+	["BUILD_CAP_N", "BUILD_KEY_RECIPES"],
 	["BUILD_CAP_B", "BUILD_KEY_EXIT"],
 ]
 
@@ -323,6 +325,8 @@ func _on_feedback(kind: String, res: CommandResult) -> void:
 					else tr("BUILD_FB_SAVED_ANY")
 				)
 			)
+		"item":
+			flash(tr("MERCHANT_USE_OK") if res.ok else tr("MERCHANT_USE_FAIL"), res.ok)
 		"undo":
 			if res.ok:
 				flash(tr("BUILD_FB_UNDO") % res.data.get("undone", 0))

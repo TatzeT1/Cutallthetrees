@@ -470,6 +470,14 @@ SUITE_STAGES=(
   "bau_menue|--felled=3e5 --hand=bau:menue"
   "bau_menue_logistik|--felled=3e5 --hand=bau:menue_logistik"
   "bau_schnellleiste|--felled=3e5 --hand=bau:schnellleiste"
+  # Playtest W4 bis W6 (tools/screenshot_info.gd): Menü-Suche, Schnellleiste mit Gegenständen,
+  # Inventar, Gegenstands-Leiste im Spiel, Rezeptbuch und Produktbaum.
+  "bau_menue_suche|--felled=3e5 --hand=bau:menue_suche"
+  "bau_hotbar_bier|--felled=3e5 --hand=bau:hotbar_bier"
+  "bau_inventar|--felled=3e5 --hand=bau:inventar"
+  "bau_itemleiste|--felled=3e5 --hand=bau:itemleiste"
+  "bau_rezeptbuch|--felled=3e5 --hand=bau:rezeptbuch"
+  "bau_produktbaum|--felled=3e5 --hand=bau:produktbaum"
   "bau_band_klick|--felled=3e5 --hand=bau:band_klick"
   "bau_band_kurve|--felled=3e5 --hand=bau:band_kurve"
   "bau_band_zusammenfuehrung|--felled=3e5 --hand=bau:band_zusammenfuehrung"

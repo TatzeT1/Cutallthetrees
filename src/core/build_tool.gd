@@ -29,7 +29,9 @@ var submit: Callable = Callable()
 var bp_name: Callable = Callable()
 
 var mode: Mode = Mode.PLACE
-## Schnellleiste: Teil je Platz (Tasten 1 bis 0; "" = leer), nur für die Sitzung.
+## Schnellleiste: Eintrag je Platz (Tasten 1 bis 0; "" = leer): Bauteil-Typ oder `item:<id>`
+## ([HotbarSlots]). Die Belegung gehört dem Spieler ([member PlayerState.hotbar]) und wird beim
+## Binden der Partie ([method setup]) geladen; Änderungen gehen als Befehl `hotbar_set` raus.
 var slots: PackedStringArray = BuildPalette.DEFAULT_SLOTS.duplicate()
 ## Gewählter Platz der Schnellleiste (−1: das Teil kam aus dem Menü oder der Pipette).
 var bar_slot: int = 0
@@ -69,11 +71,22 @@ var _sig: String = ""
 var _slot_entries: Array[BuildPalette.Entry] = []
 var _cur: BuildPalette.Entry = null
 var _cache_key: String = ""
+## Belegung des Spielers beim letzten Abgleich (Änderungen von außen, z. B. im Inventar, holt
+## [method _sync_slots] nach).
+var _seen_layout: PackedStringArray = []
 
 
 func setup(s: GameSession, submit_fn: Callable) -> void:
 	session = s
 	submit = submit_fn
+	slots = HotbarSlots.layout(_player())
+	_seen_layout = slots.duplicate()
+	_cache_key = ""
+
+
+## Der Spieler, dem die Schnellleiste gehört (im Einzelspiel der Host).
+func _player() -> PlayerState:
+	return session.state.player(session.state.host_player) if session != null else null
 
 
 # --- Auswahl ---------------------------------------------------------------------------------
@@ -87,8 +100,9 @@ func works() -> FactoryWorks:
 ## Einträge neu gebaut (die Schnellleiste fragt sie in jedem Bild).
 func _key() -> String:
 	var w: FactoryWorks = works()
+	var p: PlayerState = _player()
 	return (
-		"%d|%d|%d|%d|%d|%s|%s"
+		"%d|%d|%d|%d|%d|%s|%s|%d"
 		% [
 			w.map.rev,
 			session.state.upgrades.size(),
@@ -96,12 +110,23 @@ func _key() -> String:
 			w.book.count(),
 			session.state.get_instance_id(),
 			_type,
-			",".join(slots)
+			",".join(slots),
+			p.inv.hash() if p != null else 0
 		]
 	)
 
 
+## Hat der Spieler seine Belegung anderswo geändert (Inventar-Fenster), übernimmt die Leiste sie.
+func _sync_slots() -> void:
+	var now: PackedStringArray = HotbarSlots.layout(_player())
+	if now != _seen_layout:
+		_seen_layout = now
+		slots = now.duplicate()
+		bar_slot = slots.find(_type)
+
+
 func _rebuild() -> void:
+	_sync_slots()
 	var key: String = _key()
 	if key == _cache_key:
 		return
@@ -109,7 +134,11 @@ func _rebuild() -> void:
 	_slot_entries.clear()
 	var w: FactoryWorks = works()
 	for t: String in slots:
-		var e: BuildPalette.Entry = BuildPalette.entry_for(session.defs, session.state, w, t)
+		var e: BuildPalette.Entry = null
+		if HotbarSlots.is_item(t):
+			e = HotbarSlots.item_entry(session.defs, _player(), t)
+		else:
+			e = BuildPalette.entry_for(session.defs, session.state, w, t)
 		if e == null:
 			e = BuildPalette.Entry.new()
 		_slot_entries.append(e)
@@ -133,9 +162,26 @@ func current_type() -> String:
 	return e.type if e != null else ""
 
 
-## Taste 1 … 0: Platz der Schnellleiste wählen (leerer Platz: nichts).
+## Gegenstand auf Platz [param i] (Verbrauchsgut-ID; "" = Bauteil oder leer).
+func slot_item(i: int) -> String:
+	if i < 0 or i >= slots.size():
+		return ""
+	return HotbarSlots.item_id(slots[i])
+
+
+## Taste 1 … 0 auf einem Gegenstand: ihn einnehmen (Befehl `consume`). null, wenn auf dem Platz kein
+## Gegenstand liegt oder kein Befehlsweg gesetzt ist.
+func use_slot_item(i: int) -> CommandResult:
+	var id: String = slot_item(i)
+	if id == "" or not submit.is_valid():
+		return null
+	return submit.call(GameCommand.consume(id))
+
+
+## Taste 1 … 0: Platz der Schnellleiste wählen (leerer Platz und Gegenstände: nichts, Gegenstände
+## nimmt [method use_slot_item]).
 func select_slot(i: int) -> bool:
-	if i < 0 or i >= slots.size() or slots[i] == "":
+	if i < 0 or i >= slots.size() or slots[i] == "" or HotbarSlots.is_item(slots[i]):
 		return false
 	bar_slot = i
 	_type = slots[i]
@@ -146,21 +192,37 @@ func select_slot(i: int) -> bool:
 ## Zahl über einer Menükarte: [param type] auf Platz [param i] legen (und wählen, wenn der Platz
 ## gewählt ist). Ein Teil steht höchstens einmal in der Leiste.
 func assign_slot(i: int, type: String) -> bool:
-	if i < 0 or i >= slots.size() or not BuildPalette.is_known(session.defs, type):
+	if i < 0 or i >= slots.size():
 		return false
-	if type.begins_with(BuildPalette.BP_PREFIX):
+	var key: String = type if HotbarSlots.is_item(type) else _normal(type)
+	if not HotbarSlots.valid_key(session.defs, key):
 		return false
-	var key: String = _normal(type)
-	var old: int = slots.find(key)
-	if old >= 0 and old != i:
-		slots[old] = ""
-	slots[i] = key
-	if i == bar_slot or _type == key:
+	slots = HotbarSlots.assign(slots, i, key)
+	if not HotbarSlots.is_item(key) and (i == bar_slot or _type == key):
 		bar_slot = i
 		_type = key
 		_after_pick()
+	_persist(i, key)
 	_touch()
 	return true
+
+
+## Platz [param i] leeren (Rechtsklick im Menü).
+func clear_slot(i: int) -> bool:
+	if i < 0 or i >= slots.size() or slots[i] == "":
+		return false
+	slots = HotbarSlots.assign(slots, i, "")
+	if bar_slot == i:
+		bar_slot = slots.find(_type)
+	_persist(i, "")
+	_touch()
+	return true
+
+
+## Belegung in den Spielstand schreiben (Befehl `hotbar_set`).
+func _persist(i: int, key: String) -> void:
+	if submit.is_valid():
+		submit.call(GameCommand.hotbar_set(i, key))
 
 
 ## Mausrad: von Platz zu Platz weiterblättern ([param step] Schritte, leere Plätze überspringen).
@@ -171,7 +233,7 @@ func scroll(step: int) -> void:
 		var from: int = bar_slot if bar_slot >= 0 else (-1 if dir > 0 else 0)
 		for k: int in range(1, n + 1):
 			var at: int = posmod(from + dir * k, n)
-			if slots[at] != "":
+			if slots[at] != "" and not HotbarSlots.is_item(slots[at]):
 				select_slot(at)
 				break
 
