@@ -82,7 +82,7 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			if not _hand_line(s):
 				return false
 			_view(world, Vector2i(CX, CZ), 16.0, 4.0, -0.3, 6.0)
-		"verkauf_station", "verkauf_lager", "verkauf_haendler", "verkauf_liste":
+		"verkauf_station", "verkauf_modell", "verkauf_lager", "verkauf_haendler", "verkauf_liste":
 			if not _sales(spec, s, world):
 				return false
 		"annahme_info", "annahme_lieferung":
@@ -107,13 +107,24 @@ static func _sales(spec: String, s: GameSession, world: GameWorld) -> bool:
 		push_error("SCREENSHOT: erste Kette: %s" % line.error)
 		return false
 	FactoryChain.feed(s, line.intake, 36)
-	if spec == "verkauf_station":
-		if FactoryChain.add_sell_point(s, line.store) < 0:
+	var sell: int = -1
+	if spec == "verkauf_station" or spec == "verkauf_modell":
+		sell = FactoryChain.add_sell_point(s, line.store)
+		if sell < 0:
 			push_error("SCREENSHOT: Verkaufsstelle nicht anschließbar")
 			return false
-	_advance(s, 40.0 if spec == "verkauf_station" else 30.0)
+	_advance(s, 30.0 if spec == "verkauf_lager" or spec == "verkauf_liste" else 40.0)
 	if spec == "verkauf_station":
 		_view(world, Vector2i(CX, CZ + 4), 16.0, 4.0, -0.3, 8.0)
+	elif spec == "verkauf_modell":
+		# Nahansicht des Modells (Lesbarkeit als Verkauf, Port und Band am Lager).
+		var sp: FactoryMap.Part = s.state.works.map.part(sell)
+		var sc: Vector2i = FactoryMap.center_m(s.defs.factory3.part("sell_point"), sp)
+		var sw: Vector2 = FactoryWorks.to_world(Vector2(sc))
+		world.teleport(sw.x - 6.5, sw.y - 4.5, -PI / 2.0)
+		world.rig.set_height(3.2)
+		world.sync(true)
+		ScreenshotHand._look_at(world, sw.x, 1.2, sw.y)
 	elif spec == "verkauf_liste":
 		_view(world, Vector2i(CX, CZ + 4), 14.0, 1.7, -0.15, 0.0)
 	else:
