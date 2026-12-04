@@ -18,6 +18,8 @@ const TAG_OFFSET: Vector2 = Vector2(46.0, 30.0)
 const KEY_ROWS_CORE: int = 6
 ## Abstand (px) der Tastenhilfe zur Oberkante der Schnellleiste.
 const LEGEND_GAP: float = 10.0
+## Abstand der Konzernmitteilung über der Tastenhilfe (px).
+const TICKER_LEGEND_GAP: float = 6.0
 ## Tastenhilfe: [Tastenkappe, Text]; beide sind Übersetzungs-Keys (wörtlich, damit „keine toten
 ## Keys“ sie findet), die erste Zeile zeigt „Klick“ statt einer Kappe. Die ersten
 ## [constant KEY_ROWS_CORE] Zeilen zeigt die kompakte Hilfe, alle die volle (F1).
@@ -212,6 +214,20 @@ func _place_legend() -> void:
 	var y: float = top - LEGEND_GAP - _legend.size.y
 	var min_y: float = 8.0 if legend_full else panel.get_rect().end.y + 8.0
 	_legend.position = Vector2(16.0, maxf(y, min_y))
+	_lift_ticker(_legend.position.y)
+
+
+## Konzernmitteilung (Sprechblase unten links) über die Tastenhilfe heben; bei voller Tastenhilfe
+## bleibt kein Platz, dann ruht sie. [param legend_top] < 0: Tastenhilfe nicht sichtbar.
+func _lift_ticker(legend_top: float) -> void:
+	var main: Node = get_parent().get_parent() if get_parent() != null else null
+	var ticker: TickerBubble = main.get("ticker_bar") as TickerBubble if main != null else null
+	if ticker == null:
+		return
+	if legend_top < 0.0:
+		ticker.set_lift(0.0)
+	else:
+		ticker.set_lift(maxf(size.y - legend_top - TICKER_LEGEND_GAP, 0.0), legend_full)
 
 
 func _build_flash() -> void:
@@ -243,6 +259,7 @@ func _process(delta: float) -> void:
 	if visible != on:
 		visible = on
 	if not on:
+		_lift_ticker(-1.0)
 		return
 	var tool: BuildTool = build.tool
 	if tool.session == null:
@@ -253,6 +270,8 @@ func _process(delta: float) -> void:
 	_legend.visible = not menu.is_open
 	if _legend.visible:
 		_place_legend()
+	else:
+		_lift_ticker(-1.0)
 	tag.visible = not card.is_open and not menu.is_open
 	if tag.visible:
 		tag.show_preview(tool.preview if tool.has_aim else null, tool)

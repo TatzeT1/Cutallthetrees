@@ -33,6 +33,9 @@ var _key: String = ""
 ## Alter der aktuellen Meldung bzw. der Pause (s).
 var _age: float = 0.0
 var _shown_count: int = 0
+var _lift: float = 0.0
+var _base_top: float = 0.0
+var _base_bottom: float = 0.0
 
 
 func _init() -> void:
@@ -89,7 +92,20 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_base_top = offset_top
+	_base_bottom = offset_bottom
 	_layout()
+
+
+## Hebt die Blase um [param px] nach oben (Bau-Modus: über der Tastenhilfe, nicht dahinter).
+## [param away] blendet sie ganz aus, wenn kein Platz bleibt (volle Tastenhilfe).
+func set_lift(px: float, away: bool = false) -> void:
+	var lift: float = maxf(px, 0.0)
+	if not is_equal_approx(lift, _lift) and is_node_ready():
+		offset_top = _base_top - lift
+		offset_bottom = _base_bottom - lift
+	_lift = lift
+	modulate.a = 0.0 if away else 1.0
 
 
 func _notification(what: int) -> void:
