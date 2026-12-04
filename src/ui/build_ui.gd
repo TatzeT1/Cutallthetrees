@@ -20,6 +20,8 @@ const KEY_ROWS_CORE: int = 6
 const LEGEND_GAP: float = 10.0
 ## Abstand der Konzernmitteilung über der Tastenhilfe (px).
 const TICKER_LEGEND_GAP: float = 6.0
+## Sichtbare Höhe der Konzernmitteilung bei drei Zeilen (UI-Einheiten).
+const TICKER_HEIGHT: float = 165.0
 ## Tastenhilfe: [Tastenkappe, Text]; beide sind Übersetzungs-Keys (wörtlich, damit „keine toten
 ## Keys“ sie findet), die erste Zeile zeigt „Klick“ statt einer Kappe. Die ersten
 ## [constant KEY_ROWS_CORE] Zeilen zeigt die kompakte Hilfe, alle die volle (F1).
@@ -227,7 +229,10 @@ func _lift_ticker(legend_top: float) -> void:
 	if legend_top < 0.0:
 		ticker.set_lift(0.0)
 	else:
-		ticker.set_lift(maxf(size.y - legend_top - TICKER_LEGEND_GAP, 0.0), legend_full)
+		var room: float = legend_top - TICKER_LEGEND_GAP - panel.get_rect().end.y - 4.0
+		ticker.set_lift(
+			maxf(size.y - legend_top - TICKER_LEGEND_GAP, 0.0), legend_full, room / TICKER_HEIGHT
+		)
 
 
 func _build_flash() -> void:

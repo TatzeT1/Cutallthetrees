@@ -98,13 +98,16 @@ func _ready() -> void:
 
 
 ## Hebt die Blase um [param px] nach oben (Bau-Modus: über der Tastenhilfe, nicht dahinter).
-## [param away] blendet sie ganz aus, wenn kein Platz bleibt (volle Tastenhilfe).
-func set_lift(px: float, away: bool = false) -> void:
+## [param fit] skaliert sie (unten links als Anker). [param away] blendet sie ganz aus, wenn kein Platz bleibt (volle Tastenhilfe).
+func set_lift(px: float, away: bool = false, fit: float = 1.0) -> void:
 	var lift: float = maxf(px, 0.0)
 	if not is_equal_approx(lift, _lift) and is_node_ready():
 		offset_top = _base_top - lift
 		offset_bottom = _base_bottom - lift
 	_lift = lift
+	# Bleibt zwischen Bau-Panel und Tastenhilfe zu wenig Platz, wird die Blase verkleinert.
+	pivot_offset = Vector2(0.0, size.y)
+	scale = Vector2.ONE * clampf(fit, 0.7, 1.0)
 	modulate.a = 0.0 if away else 1.0
 
 
