@@ -463,6 +463,11 @@ SUITE_STAGES=(
   "bau_band_klick|--felled=3e5 --hand=bau:band_klick"
   "bau_band_kurve|--felled=3e5 --hand=bau:band_kurve"
   "bau_band_zusammenfuehrung|--felled=3e5 --hand=bau:band_zusammenfuehrung"
+  # Kette 2 (Auto-Pfad): U-Bogen, Umweg um eine Maschine, rot ab der Sperrstelle, Port-Einrasten.
+  "bau_band_auto_u|--felled=3e5 --hand=bau:band_auto_u"
+  "bau_band_auto_umweg|--felled=3e5 --hand=bau:band_auto_umweg"
+  "bau_band_auto_rot|--felled=3e5 --hand=bau:band_auto_rot"
+  "bau_band_port_snap|--felled=3e5 --hand=bau:band_port_snap"
   "bau_schild_teil|--felled=3e5 --hand=bau:schild_teil"
   # M5.11 Teil 2: Versorgungskreise im Bau-Modus (überlastetes Netz mit Netz-Chip, Kraftwerk-Ghost).
   "bau_netz|--felled=3e5 --hand=bau:net"

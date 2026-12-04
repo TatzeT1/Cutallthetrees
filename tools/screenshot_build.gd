@@ -118,6 +118,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			_aim(build, CX + 2, CZ + 6)
 		"band_klick", "band_kurve", "band_zusammenfuehrung":
 			_setup_belt_link(s, build, spec)
+		"band_auto_u", "band_auto_umweg", "band_auto_rot", "band_port_snap":
+			_setup_belt_auto(s, build, spec)
 		"schild_teil":
 			_apply(s, GameCommand.f3_place("intake", CX, CZ))
 			_pick(tool, "sawmill")
@@ -178,10 +180,12 @@ static func _view(world: GameWorld, spec: String) -> void:
 	var at: Vector2i = Vector2i(CX, CZ)
 	var cell: Vector2 = FactoryWorks.cell_world(at.x, at.y)
 	if spec.begins_with("band_"):
-		# Von Süden nach Norden (Karte +y): das Band liegt rechts und vor dem Spieler.
-		world.teleport(cell.x + 8.0, cell.y + 10.0, 0.0)
-		world.rig.set_height(6.0)
-		world.rig.set_look(0.0, -0.55)
+		# Von Süden nach Norden (Karte +y): das Band liegt rechts und vor dem Spieler; die
+		# Auto-Pfad-Szenen sind größer und werden aus mehr Abstand und Höhe aufgenommen.
+		var wide: bool = spec.begins_with("band_auto") or spec == "band_port_snap"
+		world.teleport(cell.x + 8.0, cell.y + (24.0 if wide else 10.0), 0.0)
+		world.rig.set_height(11.0 if wide else 6.0)
+		world.rig.set_look(0.0, -0.7 if wide else -0.55)
 		world.renderer.flush()
 		world.get_viewport().warp_mouse(Vector2(6.0, 360.0))
 		return
@@ -289,6 +293,49 @@ static func _setup_menu(s: GameSession, build: BuildMode, ui: BuildUi, logistics
 	ui.menu.open(tool)
 	ui.menu.hover("merger" if logistics else "sawmill")
 	ui.menu.hover_locked = true
+
+
+## Auto-Pfad (Kette 2): Anfang gesetzt, das Ziel setzt das Fadenkreuz. `band_auto_u`:
+## Sägewerk-Ausgang nach Süden, Lager im Norden (U-Bogen), `band_auto_umweg`: um eine Maschine
+## herum, `band_auto_rot`: Ziel mit Bändern zugemauert (rot ab der Stelle), `band_port_snap`:
+## gezielt wird das Feld vor dem Eingang, der Port rastet ein.
+static func _setup_belt_auto(s: GameSession, build: BuildMode, spec: String) -> void:
+	var tool: BuildTool = build.tool
+	var start: Vector2i = Vector2i.ZERO
+	var goal: Vector2i = Vector2i.ZERO
+	match spec:
+		"band_auto_u":
+			FactoryChain.place(s, "sawmill", CX + 2, CZ + 8, 0, "saw")
+			FactoryChain.place(s, "storage_s", CX + 6, CZ, 0)
+			start = Vector2i(CX + 2, CZ + 8)
+			goal = Vector2i(CX + 6, CZ)
+		"band_auto_umweg":
+			FactoryChain.place(s, "intake", CX, CZ + 2)
+			FactoryChain.place(s, "sawmill", CX + 4, CZ + 2, 0, "saw")
+			FactoryChain.place(s, "storage_s", CX + 10, CZ + 2, 0)
+			start = Vector2i(CX, CZ + 2)
+			goal = Vector2i(CX + 10, CZ + 2)
+		"band_auto_rot":
+			FactoryChain.place(s, "intake", CX, CZ + 2)
+			for c: Vector2i in [Vector2i(8, 2), Vector2i(10, 2), Vector2i(9, 1), Vector2i(9, 3)]:
+				_apply(s, GameCommand.f3_place("belt", CX + c.x, CZ + c.y, 0))
+			start = Vector2i(CX, CZ + 2)
+			goal = Vector2i(CX + 9, CZ + 2)
+		_:
+			FactoryChain.place(s, "intake", CX, CZ + 2)
+			var id: int = FactoryChain.place(s, "sawmill", CX + 8, CZ + 6, 0, "saw")
+			start = Vector2i(CX, CZ + 2)
+			goal = Vector2i(CX + 8, CZ + 6)
+			var w: FactoryWorks = FactoryWorks.ensure(s.defs, s.state)
+			for port: FactoryNet.Port in FactoryNet.ports_of(s.defs.factory3, w.map.part(id)):
+				if port.is_input:
+					goal = FactoryBuild.outside_cell(port)
+	_pick(tool, "belt")
+	_aim(build, start.x, start.y)
+	tool.refresh()
+	tool.press()
+	tool.release()
+	_aim(build, goal.x, goal.y)
 
 
 ## Band Klick → Klick: Anfang schon gesetzt, das Ziel setzt der Zustand per Fadenkreuz.

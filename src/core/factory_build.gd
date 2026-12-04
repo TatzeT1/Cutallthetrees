@@ -18,6 +18,8 @@ extends RefCounted
 const TOO_LONG: String = "too_long"
 const NO_PATH: String = "no_path"
 const NO_RAMP_ROOM: String = "no_ramp_room"
+## [param corner] 2 = Auto-Pfad ([BeltRouter]); 0/1 = L-Pfad erst x bzw. erst z.
+const CORNER_AUTO: int = 2
 const CANNOT_CROSS: String = "cannot_cross"
 ## Höchstzahl der Teile einer Reihe (7.2).
 const MAX_ROW: int = 16
@@ -390,10 +392,21 @@ static func plan_belt_ex(
 	corner: int = 0,
 	land: FactoryMap.LandCtx = null,
 	dir0: int = -1,
-	dir_end: int = -1
+	dir_end: int = -1,
+	path: Array[Vector2i] = []
 ) -> BeltPlan:
 	var plan: BeltPlan = BeltPlan.new()
-	var cells: Array[Vector2i] = _l_path(a, b, corner)
+	var cells: Array[Vector2i] = path
+	if cells.is_empty() and corner == CORNER_AUTO and a.z == b.z:
+		var rt: BeltRouter.Route = BeltRouter.route(
+			fd, map, land if land != null else FactoryMap.LandCtx.flat(), a, b, dir0, dir_end
+		)
+		if not rt.ok:
+			plan.reason = rt.reason
+			return plan
+		cells = rt.cells
+	elif cells.is_empty():
+		cells = _l_path(a, b, corner)
 	if cells.size() > fd.max_belt_path:
 		plan.reason = TOO_LONG
 		return plan
@@ -435,6 +448,14 @@ static func plan_belt_ex(
 	plan.ok = chk.ok
 	plan.reason = chk.reason
 	return plan
+
+
+## Reihenfolge der Pfadarten, die ein Plan probiert: bei Auto erst der Auto-Weg, dann beide
+## L-Pfade; bei 0/1 zuerst die gewählte Ecke, dann die andere.
+static func corner_order(corner: int) -> Array[int]:
+	if corner == CORNER_AUTO:
+		return [CORNER_AUTO, 0, 1]
+	return [corner, 1 - corner]
 
 
 ## Zellen des L-Pfads einschließlich beider Enden.

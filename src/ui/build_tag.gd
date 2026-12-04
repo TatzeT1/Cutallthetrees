@@ -273,7 +273,12 @@ func _extra_of(pv: BuildPreview.Result, t: BuildTool) -> String:
 			lines.append(tr(note_key))
 		if t.dragging:
 			lines.append(tr("BUILD_TAG_BELT_END"))
-			lines.append(tr("BUILD_TAG_BELT_HINT"))
+			var corner_hint: String = (
+				"BUILD_TAG_BELT_AUTO"
+				if t.corner == FactoryBuild.CORNER_AUTO
+				else "BUILD_TAG_BELT_CORNER"
+			)
+			lines.append(tr(corner_hint))
 			if t.belt_armed:
 				lines.append(tr("BUILD_TAG_BELT_ARMED"))
 	return "\n".join(lines)

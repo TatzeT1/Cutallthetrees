@@ -1220,7 +1220,6 @@ BUILD_TAG_SLOT,Platz %d,Slot %d
 BUILD_TAG_PRICE,%s – %s Nr. %d,%s – %s no. %d
 BUILD_TAG_LINKS,Verbindet mit: %s,Connects to: %s
 BUILD_TAG_RECIPE,Rezept: %s,Recipe: %s
-BUILD_TAG_BELT_HINT,Strg: Ecke wechseln · Rad: Ebene,Ctrl: switch corner · Wheel: level
 BUILD_PANEL_TITLE,Bau-Modus,Build mode
 BUILD_PANEL_COST,Kosten,Cost
 BUILD_PANEL_REFUND,Erstattung,Refund
@@ -1245,6 +1244,8 @@ BUILD_KEY_COPY,Blaupause aufnehmen,Capture blueprint
 BUILD_KEY_PASTE,Blaupause einsetzen,Place blueprint
 BUILD_KEY_CARD,Werks-Karte,Works card
 BUILD_KEY_EXIT,Bau-Modus beenden,Leave build mode
+BUILD_TAG_BELT_AUTO,Auto-Weg · Strg: Ecke wählen · Rad: Ebene,Auto route · Ctrl: pick a corner · Wheel: level
+BUILD_TAG_BELT_CORNER,Feste Ecke · Strg: nächste Ecke oder Auto-Weg · Rad: Ebene,Fixed corner · Ctrl: next corner or auto route · Wheel: level
 BUILD_KEY_MENU,Bau-Menü mit Vorschaubildern,Construction catalogue with previews
 BUILD_KEY_SLOTS,Schnellleiste (im Menü: Teil auf den Platz legen),Quick bar (in the catalogue: assign component)
 BUILD_KEY_CORNER,Ecke des Bands wechseln,Switch the belt corner

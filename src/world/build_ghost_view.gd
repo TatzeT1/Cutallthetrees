@@ -118,8 +118,15 @@ func show_preview(
 			pass
 		_:
 			var color: Color = COLOR_OK if pv.ok else COLOR_BAD
-			for p: FactoryMap.Part in pv.parts:
-				_part(p, color, ground)
+			for i: int in pv.parts.size():
+				# Band: Teile vor der ersten unzulässigen Stelle grün, ab dort rot.
+				var part_color: Color = color
+				if not pv.ok and pv.bad_index >= 0 and i < pv.bad_index:
+					part_color = COLOR_OK
+				_part(pv.parts[i], part_color, ground)
+			if pv.kind in [BuildPreview.KIND_BELT, BuildPreview.KIND_BELT_START]:
+				for sn: Dictionary in pv.snaps:
+					_snap_port(works, sn, ground)
 			if pv.kind == BuildPreview.KIND_PASTE:
 				_rect(pv.rect, pv.cell.z, color, ground)
 			if not pv.ok and pv.reason != "" and pv.kind != BuildPreview.KIND_NONE:
@@ -243,6 +250,29 @@ func _port(port: FactoryNet.Port, box: AABB, ground: Callable, alpha: float = 0.
 	_cone_at(at, -n if port.is_input else n, COLOR_IN if port.is_input else COLOR_OUT, alpha)
 
 
+## Eingerasteter Port eines Bandanfangs oder -endes: Pfeil in Portfarbe und eine pulsierende Kugel.
+func _snap_port(works: FactoryWorks, sn: Dictionary, ground: Callable) -> void:
+	if works == null:
+		return
+	var other: FactoryMap.Part = works.map.part(sn["id"] as int)
+	if other == null:
+		return
+	var cell: Vector2i = sn["cell"] as Vector2i
+	var is_in: bool = sn["input"] as bool
+	for port: FactoryNet.Port in FactoryNet.ports_of(fd, other):
+		if port.is_input != is_in or FactoryBuild.outside_cell(port) != cell:
+			continue
+		var box: AABB = BuildPick.part_box(fd, other, ground)
+		_port(port, box, ground)
+		var lp: Vector2 = FactoryWorks.to_world(Vector2(port.pos.x, port.pos.y))
+		var wy: float = (
+			ground.call(box.get_center().x, box.get_center().z) + float(port.pos.z) / 100.0
+		)
+		var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.008)
+		_dot(Vector3(lp.x, wy + 0.1, lp.y), COLOR_IN if is_in else COLOR_OUT, 0.6 + 0.8 * pulse)
+		return
+
+
 func _link(works: FactoryWorks, l: FactoryBuild.Link, ground: Callable) -> void:
 	if works == null:
 		return
@@ -339,11 +369,13 @@ func _cone_at(at: Vector3, heading: Vector3, color: Color, alpha: float = 0.95) 
 	mi.transform = Transform3D(Basis(q), origin.to_local(at.x, at.y, at.z))
 
 
-func _dot(at: Vector3, color: Color) -> void:
+func _dot(at: Vector3, color: Color, size: float = 1.0) -> void:
 	var mi: MeshInstance3D = _take(_dots, _used_dots, _sphere)
 	_used_dots += 1
 	mi.material_override = _mat_for(color, 0.95)
-	mi.transform = Transform3D(Basis.IDENTITY, origin.to_local(at.x, at.y, at.z))
+	mi.transform = Transform3D(
+		Basis.IDENTITY.scaled(Vector3.ONE * size), origin.to_local(at.x, at.y, at.z)
+	)
 
 
 func _finish() -> void:

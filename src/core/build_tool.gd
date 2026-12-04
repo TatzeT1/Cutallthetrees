@@ -39,7 +39,7 @@ var rot_manual: bool = false
 var lvl: int = 0
 ## true: die Ebene folgt dem anvisierten Fundament (Umschalt+Rad schaltet es ab).
 var lvl_auto: bool = true
-var corner: int = 0
+var corner: int = FactoryBuild.CORNER_AUTO
 var gap: int = 0
 ## Bandstufe (0 = höchste freie) und Rezept ("" = erstes freies).
 var mk: int = 0
@@ -337,11 +337,11 @@ func open_recipes(machine: String) -> Array[String]:
 	return out
 
 
-## Strg beim Band-Ziehen: die andere Ecke des L-Pfads.
+## Strg beim Band-Ziehen: Auto-Weg → L-Pfad erst x → erst z → Auto-Weg.
 func toggle_corner() -> bool:
 	if not dragging:
 		return false
-	corner = 1 - corner
+	corner = (corner + 1) % 3 if corner != FactoryBuild.CORNER_AUTO else 0
 	_touch()
 	return true
 
