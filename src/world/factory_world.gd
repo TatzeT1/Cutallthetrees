@@ -10,6 +10,7 @@ extends Node3D
 ## - [FactoryItemsView]: Teile auf den Bändern, zwischen den Takten interpoliert,
 ## - [FactoryVehiclesView]: Lieferwagen,
 ## - [FactoryFxView]: Statusleuchten, Lager-Füllstand, Rauch und Fackel,
+## - [FactoryAnimView]: Betriebsanimation der laufenden Maschinen in der Nähe,
 ## - [LogisticsView]: Pisten der Lkw-Routen, Händler-Bucht, Hafen mit Kai, Kran und Schiff.
 
 var origin: WorldOrigin = WorldOrigin.new()
@@ -17,6 +18,7 @@ var parts: FactoryPartsView = FactoryPartsView.new()
 var items: FactoryItemsView = FactoryItemsView.new()
 var vehicles: FactoryVehiclesView = FactoryVehiclesView.new()
 var fx: FactoryFxView = FactoryFxView.new()
+var anim: FactoryAnimView = FactoryAnimView.new()
 var pad_view: FactoryPadView = FactoryPadView.new()
 var logistics: LogisticsView = LogisticsView.new()
 ## Geländehöhe (x, z) → m für alle Ansichten (ungültig: 0).
@@ -40,8 +42,9 @@ func _init() -> void:
 	items.name = "Items"
 	vehicles.name = "Vehicles"
 	fx.name = "Fx"
+	anim.name = "Anim"
 	logistics.name = "Logistics"
-	for n: Node3D in [pad_view, parts, items, vehicles, fx, logistics]:
+	for n: Node3D in [pad_view, parts, items, vehicles, fx, anim, logistics]:
 		add_child(n)
 
 
@@ -57,6 +60,7 @@ func bind(p_map: FactoryMap, p_sim: FactorySim) -> void:
 	items.bind(map, sim, sim.fd)
 	vehicles.bind(map, sim, sim.fd)
 	fx.bind(map, sim, sim.fd, parts)
+	anim.bind(map, sim, sim.fd, parts)
 
 
 ## Setzt den Render-Ursprung (Welt → lokal) und platziert den Wurzelknoten.
@@ -78,6 +82,8 @@ func step(dt: float, eye: Vector3) -> void:
 	parts.update(dt, eye)
 	fx.running = running
 	fx.update(dt, eye)
+	anim.running = running
+	anim.update(dt, eye)
 	items.update(dt, eye)
 	vehicles.update(dt, eye)
 	logistics.running = running

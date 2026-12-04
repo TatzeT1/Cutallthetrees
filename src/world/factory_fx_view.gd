@@ -38,6 +38,17 @@ const STATUS_COLORS: Array[Color] = [
 	Color(0.95, 0.12, 0.1),
 ]
 const OFF_COLOR: Color = Color(0.3, 0.3, 0.33)
+## Handbetrieb (Paket K3): Die Leuchte blinkt grün (läuft) statt blau (Strommangel); Blinktempo
+## (rad/s) und Helligkeit des dunklen Moments.
+const HAND_BLINK: float = 6.0
+const HAND_DIM: float = 0.55
+## Sägemehl an der Ausgabe laufender Sägewerke (Paket K3): Typen, Empty im Modell, höchstens so
+## viele Partikelquellen (zählen nicht gegen [constant MAX_SMOKE]) und Reichweite (m).
+const DUST_TYPES: PackedStringArray = ["sawmill"]
+const DUST_EMPTY: String = "out_main"
+const MAX_DUST: int = 4
+const DUST_M: float = 90.0
+const DUST_COLOR: Color = Color(0.9, 0.75, 0.5)
 ## Kraftwerk in Überlast: das Netz drosselt (Drosselung sichtbar, `docs/HOLZWIRTSCHAFT.md` 6.1).
 const OVERLOAD_COLOR: Color = Color(1.0, 0.55, 0.05)
 ## Füllstand: größte Höhe (m) über dem Lager bzw. des Stammstapels.
@@ -70,6 +81,11 @@ var _smoke_ramp: Gradient = null
 var _flare_ramp: Gradient = null
 var _color_cache: Dictionary[int, Color] = {}
 var _active_smoke: int = 0
+var _blink: float = 0.0
+var _dust: Array[CPUParticles3D] = []
+var _dust_part: PackedInt32Array = []
+var _dust_at: PackedVector3Array = []
+var _active_dust: int = 0
 
 
 func bind(
@@ -91,12 +107,16 @@ func bind(
 		_flare_ramp = _ramp(Color(1.0, 0.6, 0.15, 0.95), Color(0.9, 0.25, 0.05, 0.0))
 		for i: int in MAX_SMOKE:
 			_smoke.append(_make_smoke(i))
+		for i: int in MAX_DUST:
+			_dust.append(_make_dust(i))
 
 
 func update(dt: float, eye: Vector3) -> void:
 	if map == null or parts == null:
 		return
 	_eye = eye
+	if running:
+		_blink += dt
 	if map.rev != _rev:
 		_rebuild()
 		_since = REFRESH_S
@@ -109,6 +129,11 @@ func update(dt: float, eye: Vector3) -> void:
 ## Anzahl der Rauchsysteme, die gerade qualmen (Tests).
 func smoking() -> int:
 	return _active_smoke
+
+
+## Anzahl der Sägemehl-Quellen, die gerade stäuben (Tests).
+func dusting() -> int:
+	return _active_dust
 
 
 ## Farbe der Leuchte von Teil [param id] (Tests); OFF_COLOR, wenn keine.
@@ -132,6 +157,8 @@ func _rebuild() -> void:
 	_src_at = PackedVector3Array()
 	_src_flare = PackedByteArray()
 	_src_far = PackedByteArray()
+	_dust_part = PackedInt32Array()
+	_dust_at = PackedVector3Array()
 	for p: FactoryMap.Part in map.parts_sorted():
 		var def: DefsFactory3.PartDef = fd.part(p.type)
 		if def == null:
@@ -145,6 +172,13 @@ func _rebuild() -> void:
 			or def.kind == DefsFactory3.KIND_INTAKE
 		):
 			_fill_ids.append(p.id)
+		if DUST_TYPES.has(p.type) and FactoryMeshes.exists(def.model):
+			var out: Dictionary[String, Vector3] = FactoryMeshes.empties(def.model)
+			if out.has(DUST_EMPTY):
+				_dust_part.append(p.id)
+				_dust_at.append(
+					FactoryGeo.empty_world(xf, out[DUST_EMPTY], parts.is_mirrored(p.id))
+				)
 		if SMOKE_TYPES.has(p.type) and FactoryMeshes.exists(def.model):
 			var emp: Dictionary[String, Vector3] = FactoryMeshes.empties(def.model)
 			for k: String in emp:
@@ -200,6 +234,7 @@ func refresh() -> void:
 	_write_lamps()
 	_write_fills()
 	_update_smoke()
+	_update_dust()
 
 
 func _status_color(id: int) -> Color:
@@ -207,10 +242,25 @@ func _status_color(id: int) -> Color:
 	if s < 0:
 		return OFF_COLOR
 	if sim.n_kind[s] == FactorySim.K_MACHINE:
+		if sim.m_stat[s] == FactorySim.ST_THROTTLED and _by_hand(s):
+			return _hand_color()
 		return STATUS_COLORS[clampi(sim.m_stat[s], 0, STATUS_COLORS.size() - 1)]
 	if sim.n_kind[s] == FactorySim.K_PLANT:
 		return _plant_color(id)
 	return OFF_COLOR
+
+
+## true, wenn die Handkraft die gedrosselte Maschine [param s] (Slot) antreibt, nicht das Netz.
+func _by_hand(s: int) -> bool:
+	var net: int = sim.m_net[s]
+	return FactoryAnimPick.by_hand(sim.m_hand[s], sim.phi[net] if net >= 0 else 0)
+
+
+## Grünes Blinken des Handbetriebs.
+func _hand_color() -> Color:
+	var k: float = HAND_DIM + (1.0 - HAND_DIM) * (0.5 + 0.5 * sin(_blink * HAND_BLINK))
+	var c: Color = STATUS_COLORS[FactorySim.ST_RUN]
+	return Color(c.r * k, c.g * k, c.b * k)
 
 
 ## Leuchte eines Kraftwerks: grün läuft, orange Überlast (das Netz drosselt), rot ohne Brennstoff
@@ -314,7 +364,7 @@ func _update_smoke() -> void:
 		if sim.n_kind[s] == FactorySim.K_PLANT:
 			on = _burning(id)
 		elif sim.n_kind[s] == FactorySim.K_MACHINE:
-			on = sim.m_stat[s] == FactorySim.ST_RUN
+			on = FactoryAnimPick.is_running(sim.m_stat[s])
 		if on:
 			cands.append([d, i])
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
@@ -337,6 +387,62 @@ func _update_smoke() -> void:
 		pt.visible = true
 		pt.emitting = true
 		pt.speed_scale = 1.0 if running else 0.0
+
+
+## Sägemehl an der Ausgabe der nächsten laufenden Sägewerke (Paket K3); steht die Maschine, still.
+func _update_dust() -> void:
+	var cands: Array[Array] = []
+	for i: int in _dust_part.size():
+		var d: float = _dust_at[i].distance_to(_eye)
+		var s: int = sim.slot_of.get(_dust_part[i], -1)
+		if d > DUST_M or s < 0 or sim.n_kind[s] != FactorySim.K_MACHINE:
+			continue
+		if FactoryAnimPick.is_running(sim.m_stat[s]):
+			cands.append([d, i])
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
+	_active_dust = mini(cands.size(), _dust.size())
+	for k: int in _dust.size():
+		var pt: CPUParticles3D = _dust[k]
+		var on: bool = k < cands.size()
+		pt.emitting = on
+		pt.visible = on
+		if on:
+			pt.position = _dust_at[cands[k][1] as int]
+			pt.speed_scale = 1.0 if running else 0.0
+
+
+func _make_dust(i: int) -> CPUParticles3D:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.name = "Dust%d" % i
+	p.amount = 28
+	p.lifetime = 1.1
+	p.emitting = false
+	p.visible = false
+	p.direction = Vector3(0.0, 0.7, 0.6)
+	p.spread = 38.0
+	p.gravity = Vector3(0.0, -3.0, 0.0)
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 2.4
+	p.scale_amount_min = 0.12
+	p.scale_amount_max = 0.3
+	p.damping_min = 0.3
+	p.damping_max = 0.6
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.preprocess = 1.0
+	p.color_ramp = _ramp(Color(DUST_COLOR, 0.9), Color(DUST_COLOR, 0.0))
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(1.0, 1.0)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = FireFx.puff_texture()
+	quad.material = mat
+	p.mesh = quad
+	add_child(p)
+	return p
 
 
 func _make_smoke(i: int) -> CPUParticles3D:

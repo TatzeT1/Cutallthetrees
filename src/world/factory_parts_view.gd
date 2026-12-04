@@ -98,6 +98,10 @@ var _sort_eye: Vector3 = Vector3(1.0e9, 0.0, 0.0)
 var _dirty: bool = true
 var _sup: Dictionary = {}
 var _eye: Vector3 = Vector3.ZERO
+## Teil → [Chunk, Modell-Schlüssel, Index] und die ausgeblendeten Teile (Betriebsanimation, K3)
+## mit ihren Original-Transformationen.
+var _where: Dictionary[int, Array] = {}
+var _hidden: Dictionary[int, PackedFloat32Array] = {}
 
 
 ## Ein Modell mit seinen beiden Stufen.
@@ -152,6 +156,52 @@ func lamp_data() -> Array:
 ## Mitten der Bänder (Weltkoordinaten dieser Ansicht, knapp über dem Gummi) für Regen-Spritzer.
 func belt_spots() -> PackedVector3Array:
 	return _belt_at
+
+
+## Blendet genau die Teile [param ids] im Nah-/Fern-MultiMesh aus (Null-Skalierung); eine
+## animierte Szene zeigt sie stattdessen ([FactoryAnimView]). Nicht genannte erscheinen wieder.
+func set_hidden(ids: PackedInt32Array) -> void:
+	var want: Dictionary[int, bool] = {}
+	for id: int in ids:
+		want[id] = true
+	var changed: bool = false
+	for id: int in _hidden.keys():
+		if not want.has(id):
+			_write_floats(id, _hidden[id])
+			_hidden.erase(id)
+			changed = true
+	for id: int in want:
+		if _hidden.has(id) or not _where.has(id):
+			continue
+		var w: Array = _where[id]
+		var xs: PackedFloat32Array = (w[0] as Chunk).xf[w[1] as String]
+		var o: int = (w[2] as int) * FactoryMm.XF
+		var orig: PackedFloat32Array = xs.slice(o, o + FactoryMm.XF)
+		var flat: PackedFloat32Array = orig.duplicate()
+		for k: int in [0, 1, 2, 4, 5, 6, 8, 9, 10]:
+			flat[k] = 0.0
+		_hidden[id] = orig
+		_write_floats(id, flat)
+		changed = true
+	if changed:
+		_dirty = true
+
+
+## true, wenn Teil [param id] gerade ausgeblendet ist (Tests).
+func is_hidden(id: int) -> bool:
+	return _hidden.has(id)
+
+
+func _write_floats(id: int, floats: PackedFloat32Array) -> void:
+	var w: Array = _where.get(id, [])
+	if w.is_empty():
+		return
+	var chunk: Chunk = w[0]
+	var xs: PackedFloat32Array = chunk.xf[w[1] as String]
+	var o: int = (w[2] as int) * FactoryMm.XF
+	for k: int in FactoryMm.XF:
+		xs[o + k] = floats[k]
+	chunk.xf[w[1] as String] = xs
 
 
 ## Welt-Transformation (ohne Spiegelung) des Modells von Teil [param id].
@@ -216,6 +266,8 @@ func _rebuild() -> void:
 	_xf.clear()
 	_top.clear()
 	_mirror.clear()
+	_where.clear()
+	_hidden.clear()
 	_stripe_at = PackedVector2Array()
 	_stripe_xf.clear()
 	_stripe_col = PackedColorArray()
@@ -288,6 +340,8 @@ func _push(
 	arr.append_array(FactoryMm.floats(xf))
 	chunk.xf[key] = arr
 	var at: PackedVector2Array = chunk.at[key]
+	if not _where.has(p.id):
+		_where[p.id] = [chunk, key, at.size()]
 	at.append(at_m)
 	chunk.at[key] = at
 

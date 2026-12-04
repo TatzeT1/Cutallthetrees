@@ -49,6 +49,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotTrade.prepare_state(spec.substr(6), st)
 		"platz":
 			ScreenshotPlace.prepare_state(spec.substr(6), st)
+		"anim":
+			ScreenshotAnim.prepare_state(spec.substr(5), st)
 		"logs":
 			ScreenshotLogs.prepare_state(spec.substr(5), st)
 		"gegenwind":
@@ -131,6 +133,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotTrade.setup(spec.substr(6), world)
 		"platz":
 			return ScreenshotPlace.setup(spec.substr(6), world)
+		"anim":
+			return ScreenshotAnim.setup(spec.substr(5), world)
 		"logs":
 			return ScreenshotLogs.setup(spec.substr(5), world)
 		"gegenwind":
