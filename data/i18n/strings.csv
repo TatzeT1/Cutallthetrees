@@ -1769,7 +1769,7 @@ HR_ERR_HR_KIND,Diese Gruppe gibt es nicht,No such group
 HR_ERR_HR_TARGET,Dieses Ziel passt nicht zur Gruppe,That target does not suit the group
 HR_ERR_HR_HEADS,Dafür sind nicht genug Köpfe frei,Not enough free heads
 HR_DONE,Einsatz geändert,Assignment changed
-BUILD_CAP_N,N,N
+BUILD_CAP_U,U,U
 BUILD_CAP_I,I,I
 BUILD_KEY_INVENTORY,Inventar (Gegenstände auf die Schnellleiste legen),Inventory (assign items to the quick bar)
 BUILD_KEY_RECIPES,Rezeptbuch und Produktbaum,Recipe book and product tree

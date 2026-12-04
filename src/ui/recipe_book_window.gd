@@ -66,7 +66,7 @@ func _init() -> void:
 	var title: Label = ToonTheme.label(26, ToonTheme.COLOR_INK, false, 700)
 	title.text = tr("RECIPES_TITLE")
 	head.add_child(title)
-	head.add_child(ToonTheme.key_cap(tr("BUILD_CAP_N"), 16))
+	head.add_child(ToonTheme.key_cap(tr("BUILD_CAP_U"), 16))
 	_summary = ToonTheme.label(16, ToonTheme.COLOR_MUTED, false, 700)
 	_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

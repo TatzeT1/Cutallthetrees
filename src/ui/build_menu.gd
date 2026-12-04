@@ -141,7 +141,7 @@ func _recipes_button() -> PanelContainer:
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	row.add_child(ToonTheme.key_cap(tr("BUILD_CAP_N"), 14))
+	row.add_child(ToonTheme.key_cap(tr("BUILD_CAP_U"), 14))
 	var l: Label = ToonTheme.label(17, ToonTheme.COLOR_INK, false, 700)
 	l.text = tr("BUILD_MENU_RECIPES")
 	row.add_child(l)
