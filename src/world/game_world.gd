@@ -402,13 +402,9 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 		tw.append_array(works_link.walls())
 		# Plattformen nur für Fahrzeuge und Crews (zu Fuß begehbar): hinter den Körper-Wänden.
 		_walls_body_n = WallBoxes.count(tw)
-		tw.append_array(works_link.platform_walls())
-		for i: int in WallBoxes.count(tw):
-			var o: int = i * WallBoxes.STRIDE
-			var c: Vector3 = origin.to_local(tw[o], 0.0, tw[o + 1])
-			tw[o] = c.x
-			tw[o + 1] = c.z
+		FactoryLink.to_local_boxes(origin, tw)
 		_walls_cache.append_array(tw)
+		_walls_cache.append_array(works_link.platform_local(origin))
 	return WallBoxes.near(_walls_cache, Vector2(center.x, center.z), r)
 
 

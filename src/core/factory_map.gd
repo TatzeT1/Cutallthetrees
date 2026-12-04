@@ -52,6 +52,8 @@ var _edge: Dictionary[Vector4i, int] = {}
 var _chunks: Dictionary[Vector2i, PackedInt32Array] = {}
 var _by_type: Dictionary[String, int] = {}
 var _by_group: Dictionary[String, int] = {}
+## Halte-Graph der Platten und Rampen ([FactoryStack.Graph]), lazy; null = noch nicht gebaut.
+var _stack: FactoryStack.Graph = null
 
 
 ## Ein Teil im Werk.
@@ -462,6 +464,8 @@ func add(p: Part) -> int:
 		var rs: Array[DefsFactory3.RecipeDef] = _fd.recipes_for(def.id)
 		p.recipe = rs[0].id if not rs.is_empty() else ""
 	_insert(p, def)
+	if _stack != null and FactoryStack.is_node(def):
+		FactoryStack.add_node(_fd, self, _stack, p)
 	rev += 1
 	return p.id
 
@@ -472,6 +476,8 @@ func remove(id: int) -> bool:
 	if p == null:
 		return false
 	_unindex(p)
+	if _stack != null:
+		FactoryStack.remove_node(_stack, id)
 	rev += 1
 	return true
 
@@ -488,6 +494,7 @@ func configure(fd: DefsFactory3.Factory3Def, id: int, key: String, value: Varian
 	if not _apply_key(trial, key, value) or _config_problem(fd, def, trial) != "":
 		return false
 	if not trial.same_as(p):
+		_stack = null
 		p.recipe = trial.recipe
 		p.shift = trial.shift
 		p.mk = trial.mk
@@ -525,7 +532,7 @@ func _occupancy_problem(def: DefsFactory3.PartDef, p: Part, cells: Array[Vector3
 	for c: Vector3i in cells:
 		if (_floor if foundation else _occ).has(c) or _stack_blocked(foundation, p, c):
 			return OCCUPIED
-	if (foundation or FactoryStack.is_ramp(def)) and FactoryStack.clash(_fd, self, p):
+	if FactoryStack.clash(_fd, self, p):
 		return OCCUPIED
 	return OK
 
@@ -546,7 +553,10 @@ func _land_problem(
 	var on_ground: bool = p.lvl == 0 or (foundation and p.lvl == 1)
 	if not on_ground and (foundation or FactoryStack.is_ramp(def)):
 		# Stapeln: Platte darunter, Nachbarplatte oder Rampenende tragen (Kette bis zum Boden).
-		return OK if FactoryStack.supported(fd, self, p) else NO_LAND
+		var anchors: Array[Part] = FactoryStack.anchors(fd, self, p)
+		if anchors.is_empty():
+			return NO_LAND
+		return _hang_problem(fd, foundation, p, s, ctx, anchors)
 	var lo: int = 1 << 30
 	var hi: int = -(1 << 30)
 	for dz: int in s.y:
@@ -568,6 +578,43 @@ func _land_problem(
 		if hi - lo > limit:
 			return UNEVEN
 	return OK
+
+
+## Hängende Platte oder Rampe (Befund R1-02): jedes Feld ohne Platte darunter muss Bauland sein
+## (kein Wald, Wasser, keine Basis, Sperrzone oder Plantage), das Gelände darunter darf nicht
+## steiler sein als bei einem Teil am Boden, und es darf höchstens [code]max_slope_cm[/code]
+## höher oder tiefer liegen als das Gelände beim tragenden Nachbarn (die Darstellung setzt die
+## Höhe aus dem Gelände je Feld, ein größerer Versatz risse Lücken in die Fläche).
+func _hang_problem(
+	fd: DefsFactory3.Factory3Def,
+	foundation: bool,
+	p: Part,
+	s: Vector2i,
+	ctx: LandCtx,
+	anchors: Array[Part]
+) -> String:
+	var below: int = p.lvl - 1 if foundation else p.lvl
+	var lo: int = 1 << 30
+	var hi: int = -(1 << 30)
+	for dz: int in s.y:
+		for dx: int in s.x:
+			var cx: int = p.cx + dx
+			var cz: int = p.cz + dz
+			if _floor.has(Vector3i(cx, cz, below)):
+				continue
+			if not ctx.clear_at(cx, cz):
+				return NO_LAND
+			var h: int = ctx.height_at(cx, cz)
+			lo = mini(lo, h)
+			hi = maxi(hi, h)
+	if hi < lo:
+		return OK
+	if hi - lo > (fd.max_slope_foundation_cm if foundation else fd.max_slope_cm):
+		return UNEVEN
+	for q: Part in anchors:
+		if absi(hi - ctx.height_at(q.cx, q.cz)) <= fd.max_slope_cm:
+			return OK
+	return UNEVEN
 
 
 func _limit_reached(fd: DefsFactory3.Factory3Def, def: DefsFactory3.PartDef) -> bool:
@@ -685,7 +732,15 @@ func _unindex(p: Part) -> void:
 		_by_group[def.group] = _by_group.get(def.group, 1) - 1
 
 
+## Halte-Graph des aktuellen Stands (wird beim ersten Zugriff gebaut und dann nachgeführt).
+func stack_graph(fd: DefsFactory3.Factory3Def) -> FactoryStack.Graph:
+	if _stack == null:
+		_stack = FactoryStack.build_graph(fd, self)
+	return _stack
+
+
 func _reset_index() -> void:
+	_stack = null
 	_parts.clear()
 	_ids = PackedInt32Array()
 	_occ.clear()

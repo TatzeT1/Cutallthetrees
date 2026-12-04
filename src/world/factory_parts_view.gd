@@ -389,15 +389,49 @@ func _flush_posts(by_chunk: Dictionary[Vector2i, Chunk], counts: Dictionary[Stri
 		var wx: float = float(k.x) + inset.x
 		var wz: float = -(float(k.y) + inset.y)
 		var gy: float = ground.call(wx, wz) if ground.is_valid() else 0.0
+		var holder: FactoryMap.Part = row[2]
+		gy = maxf(gy, _post_stop_y(holder, k, dir, row[1] as float))
 		var len_m: float = (row[1] as float) - gy
 		if len_m < 0.2:
 			continue
 		var xf: Transform3D = Transform3D(
 			Basis.from_scale(Vector3(1.0, len_m / (fd.storey_cm * 0.01), 1.0)), Vector3(wx, gy, wz)
 		)
-		var holder: FactoryMap.Part = row[2]
 		_push(by_chunk, counts, holder, key, xf, Vector2(k.x, k.y))
 	_posts.clear()
+
+
+## Höhe (m), auf der die Bodenstütze an der Ecke [param k] (Meter im Kartenrahmen, gerade) von
+## [param holder] endet: Oberkante des ersten Teils darunter (Platte, Maschine, Rampe) auf den
+## Feldern an der Ecke, sonst −∞ (Gelände). [param dir] zeigt in das Teil hinein, [param top_y] ist
+## die Höhe des Stützenkopfs (Befund R1-21).
+func _post_stop_y(holder: FactoryMap.Part, k: Vector2i, dir: Vector2, top_y: float) -> float:
+	var best: float = -INF
+	var is_slab: bool = fd.part(holder.type).kind == DefsFactory3.KIND_FOUNDATION
+	for cx: int in _corner_cells(k.x, dir.x):
+		for cz: int in _corner_cells(k.y, dir.y):
+			for l: int in range(holder.lvl, -1, -1):
+				var q: FactoryMap.Part = map.part_at(cx, cz, l)
+				var f: FactoryMap.Part = map.floor_at(cx, cz, l) if l >= 1 else null
+				if f != null and not (is_slab and l == holder.lvl) and _xf.has(f.id):
+					var fy: float = (_xf[f.id] as Transform3D).origin.y + 1.0
+					if fy <= top_y + 0.05:
+						best = maxf(best, fy)
+				if q != null and q.id != holder.id and _xf.has(q.id):
+					var qy: float = (_xf[q.id] as Transform3D).origin.y + _top.get(q.id, 1.0)
+					if qy <= top_y + 0.05:
+						best = maxf(best, qy)
+	return best
+
+
+## Felder (eine Achse) am Eckpunkt [param v] (m): das Feld, in das [param d] zeigt, sonst beide.
+static func _corner_cells(v: int, d: float) -> Array[int]:
+	var h: int = floori(float(v) / 2.0)
+	if d > 0.0:
+		return [h]
+	if d < 0.0:
+		return [h - 1]
+	return [h - 1, h]
 
 
 ## Setzt die gemerkten Stützen: 5 m hoch, der untere Meter steckt in der Platte darunter; an

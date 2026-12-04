@@ -87,3 +87,16 @@ func test_platforms_block_vehicles_but_not_the_body_list() -> void:
 	var out: Vector2 = WallBoxes.resolve(boxes, found, VehicleMotion.DRIVE_RADIUS)
 	var inside: bool = WallBoxes.hits(boxes, out, VehicleMotion.DRIVE_RADIUS * 0.99)
 	assert_false(inside, "Auto wird hinausgeschoben")
+
+
+func test_platform_boxes_merge_neighbouring_foundations() -> void:
+	# Befund R1-20: 3 x 2 Platten werden ein Rechteck, eine abseits stehende bleibt eine zweite.
+	var w: FactoryWorks = FactoryWorks.new(fd)
+	for z: int in 2:
+		for x: int in 3:
+			w.map.add(FactoryMap.Part.make("foundation", 20 + 2 * x, 10 + 2 * z, 1))
+	w.map.add(FactoryMap.Part.make("foundation", 40, 10, 1))
+	var boxes: PackedFloat32Array = FactoryLink.platform_boxes(w)
+	assert_eq(WallBoxes.count(boxes), 2, "Block und Einzelplatte")
+	for x: int in 6:
+		assert_true(WallBoxes.hits(boxes, FactoryWorks.cell_world(20 + x, 11), 0.3), "Fuge %d" % x)

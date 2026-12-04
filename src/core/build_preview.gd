@@ -68,6 +68,8 @@ class Result:
 	var bad_index: int = -1
 	## Band: eingerastete Ports {id (Teil), input (bool), cell (Feld vor dem Port)}.
 	var snaps: Array[Dictionary] = []
+	## Abriss: Grund, warum übrige Teile der Auswahl stehen bleiben (sonst "").
+	var rest_reason: String = ""
 
 	func count() -> int:
 		return parts.size()
@@ -466,6 +468,7 @@ static func demolish(s: GameSession, w: FactoryWorks, a: Vector2i, b: Vector2i, 
 	r.cell = Vector3i(b.x, b.y, lvl)
 	r.rect = _rect(a, b)
 	var seen: Dictionary[int, bool] = {}
+	var hit_parts: Array[FactoryMap.Part] = []
 	for z: int in range(r.rect.position.y, r.rect.end.y):
 		for x: int in range(r.rect.position.x, r.rect.end.x):
 			var hits: Array[FactoryMap.Part] = w.map.edges_at_cell(x, z, lvl)
@@ -479,12 +482,26 @@ static func demolish(s: GameSession, w: FactoryWorks, a: Vector2i, b: Vector2i, 
 			for q: FactoryMap.Part in hits:
 				if not seen.has(q.id):
 					seen[q.id] = true
-					r.victims.append(q.id)
-					r.parts.append(q.clone())
-					r.refund += FactoryBuild.refund_of(fd, w.map, q.id)
-	if r.victims.is_empty():
+					hit_parts.append(q)
+	if hit_parts.is_empty():
 		r.reason = FactoryWorks.NOT_FOUND
 		return r
+	if a == b:
+		# Ein Klick reißt nur das erste Teil im Fadenkreuz ab (Befehl nach ID).
+		hit_parts = [hit_parts[0]] as Array[FactoryMap.Part]
+	# Dieselbe Prüfung wie der Befehl: Last und tragende Teile bleiben stehen (Befund R1-16).
+	var plan: FactoryBuildCmds.RemovePlan = FactoryBuildCmds.plan_remove(fd, w.map, hit_parts)
+	r.rest_reason = plan.reason
+	if plan.free.is_empty():
+		r.reason = plan.reason
+		for q: FactoryMap.Part in plan.blocked:
+			r.victims.append(q.id)
+			r.parts.append(q.clone())
+		return r
+	for q: FactoryMap.Part in plan.free:
+		r.victims.append(q.id)
+		r.parts.append(q.clone())
+		r.refund += FactoryBuild.refund_of(fd, w.map, q.id)
 	r.ok = true
 	if a == b:
 		r.commands.append(GameCommand.f3_remove(r.victims[0], r.parts[0].type))

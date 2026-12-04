@@ -252,7 +252,10 @@ static func check_all(
 ) -> Check:
 	var c: Check = Check.new()
 	c.quote = quote(fd, map, parts, replaced)
-	var scratch: FactoryMap = FactoryMap.from_dict(map.to_dict(), fd)
+	# Ein einzelnes Teil ohne Abriss prüft [method FactoryMap.can_place] am echten Werk; die Kopie
+	# für mehrere Teile kostet je Prüfung O(Teile) (Befund R1-01).
+	var single: bool = parts.size() == 1 and replaced.is_empty()
+	var scratch: FactoryMap = map if single else FactoryMap.from_dict(map.to_dict(), fd)
 	for id: int in replaced:
 		scratch.remove(id)
 	var geo: FactoryMap.LandCtx = _geo_land(land)
@@ -261,7 +264,7 @@ static func check_all(
 		var why: String = scratch.can_place(fd, p, geo)
 		if why == FactoryMap.OK and land != null and not _open(land, p):
 			why = FactoryMap.LOCKED
-		if why == FactoryMap.OK and scratch.add(p) < 0:
+		if why == FactoryMap.OK and not single and scratch.add(p) < 0:
 			why = FactoryMap.OCCUPIED
 		if why != FactoryMap.OK:
 			c.ok = false

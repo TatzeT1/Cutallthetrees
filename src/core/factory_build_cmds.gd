@@ -46,6 +46,8 @@ class Outcome:
 	## Zu belasten bzw. gutzuschreiben.
 	var spent: float = 0.0
 	var refunded: float = 0.0
+	## Abriss mit Erfolg: Grund, warum übrige Teile der Auswahl stehen blieben (sonst "").
+	var rest_reason: String = ""
 
 	## Aufzeichnung für [method FactoryBuildCmds.undo_of].
 	var record: Dictionary = {}
@@ -326,33 +328,59 @@ static func _apply_remove(
 						seen[v.id] = true
 						victims.append(v)
 	var expect: String = _str(args, "expect")
-	var kept: Array[FactoryMap.Part] = []
-	for v: FactoryMap.Part in victims:
-		if expect != "" and v.type != expect:
-			o.reason = CHANGED
-			return
-		if map.has_load(v.id):
-			o.reason = LOADED
-			continue
-		kept.append(v)
-	if kept.is_empty():
-		if o.reason == "":
-			o.reason = NOT_FOUND
+	if expect != "":
+		for v: FactoryMap.Part in victims:
+			if v.type != expect:
+				o.reason = CHANGED
+				return
+	var plan: RemovePlan = plan_remove(fd, map, victims)
+	if plan.free.is_empty():
+		o.reason = plan.reason if plan.reason != "" else NOT_FOUND
 		return
-	o.reason = ""
-	kept.sort_custom(func(a: FactoryMap.Part, b: FactoryMap.Part) -> bool: return a.id > b.id)
-	for v: FactoryMap.Part in kept:
-		# Erst nach der oberen Ebene: wer Platten oder Rampen trägt, bleibt (Halt je Teil neu
-		# geprüft, denn ein früherer Abriss derselben Auswahl kann ihn entzogen haben).
-		if FactoryStack.carries(fd, map, v):
-			o.reason = CARRIES
-			continue
+	o.rest_reason = plan.reason
+	# Neueste zuerst (wie zuvor); der Halt der Auswahl ist als Ganzes geprüft.
+	plan.free.sort_custom(func(a: FactoryMap.Part, b: FactoryMap.Part) -> bool: return a.id > b.id)
+	for v: FactoryMap.Part in plan.free:
 		o.refunded += FactoryBuild.refund_of(fd, map, v.id)
 		o.removed.append(v.to_array())
 		map.remove(v.id)
-	o.ok = not o.removed.is_empty()
-	if o.ok:
-		o.reason = ""
+	o.ok = true
+
+
+## Was ein Abriss von [member victims] tatsächlich entfernt: [member free] (darf weg) und
+## [member blocked] (bleibt, [member reason] = erster Grund: [constant LOADED] oder
+## [constant CARRIES]). Gemeinsam für den Befehl und die Vorschau (Befund R1-16).
+class RemovePlan:
+	extends RefCounted
+	var free: Array[FactoryMap.Part] = []
+	var blocked: Array[FactoryMap.Part] = []
+	var reason: String = ""
+
+
+## Plant den Abriss von [param victims]: Fundamente mit Last bleiben ([constant LOADED]), Teile,
+## die Platten oder Rampen tragen, bleiben ([constant CARRIES]; der Halt der ganzen Auswahl wird
+## in einem Durchgang geprüft, [method FactoryStack.carriers]).
+static func plan_remove(
+	fd: DefsFactory3.Factory3Def, map: FactoryMap, victims: Array[FactoryMap.Part]
+) -> RemovePlan:
+	var plan: RemovePlan = RemovePlan.new()
+	var kept: Array[FactoryMap.Part] = []
+	for v: FactoryMap.Part in victims:
+		if map.has_load(v.id):
+			plan.blocked.append(v)
+			if plan.reason == "":
+				plan.reason = LOADED
+		else:
+			kept.append(v)
+	var stay: Dictionary[int, bool] = FactoryStack.carriers(fd, map, kept)
+	for v: FactoryMap.Part in kept:
+		if stay.has(v.id):
+			plan.blocked.append(v)
+			if plan.reason == "":
+				plan.reason = CARRIES
+		else:
+			plan.free.append(v)
+	return plan
 
 
 static func _apply_save(

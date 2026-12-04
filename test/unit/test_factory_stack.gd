@@ -430,3 +430,77 @@ func test_helper_functions_of_the_graph() -> void:
 	assert_true(FactoryStack.carries(fd, m, ra))
 	assert_false(FactoryStack.carries(fd, m, rc), "das letzte Stück trägt nichts")
 	assert_false(FactoryStack.clash(fd, m, rc))
+
+
+# --- Review R1: Hängen, Maschinen unter Rampen, Abriss-Planung --------------------------------
+
+
+## Platte der Ebene 1 bei (0, 0) mit fünf Rampen und einer Platte der Ebene 2 bei (12, 0) daran.
+func _tower_with_top() -> FactoryMap:
+	var m: FactoryMap = FactoryMap.new(fd)
+	_add(m, _p("foundation", 0, 0, 1))
+	for i: int in 5:
+		_add(m, _ramp(2 + 2 * i, 0, 1, i))
+	_add(m, _p("foundation", 12, 0, 2))
+	return m
+
+
+func test_hanging_slab_needs_clear_land_below() -> void:
+	var m: FactoryMap = _tower_with_top()
+	var land: FactoryMap.LandCtx = _flat()
+	assert_eq(m.can_place(fd, _p("foundation", 14, 0, 2), land), FactoryMap.OK)
+	land.is_clear = func(cx: int, _cz: int) -> bool: return cx < 14
+	assert_eq(m.can_place(fd, _p("foundation", 14, 0, 2), land), FactoryMap.NO_LAND, "Wald/Wasser")
+	assert_eq(m.can_place(fd, _p("foundation", 12, 2, 2), land), FactoryMap.OK, "Land bleibt frei")
+
+
+func test_hanging_slab_follows_the_ground_at_its_anchor() -> void:
+	var m: FactoryMap = _tower_with_top()
+	var land: FactoryMap.LandCtx = _flat()
+	land.height = func(cx: int, _cz: int) -> int: return 0 if cx < 14 else 400
+	assert_eq(m.can_place(fd, _p("foundation", 14, 0, 2), land), FactoryMap.UNEVEN, "4 m Versatz")
+	land.height = func(cx: int, _cz: int) -> int: return 0 if cx < 14 else 40
+	assert_eq(m.can_place(fd, _p("foundation", 14, 0, 2), land), FactoryMap.OK)
+
+
+func test_machine_under_a_ramp_clashes_in_both_directions() -> void:
+	var m: FactoryMap = FactoryMap.new(fd)
+	_add(m, _p("foundation", 0, 0, 1))
+	# Rampe der Ebene 1 Stufe 1 (2 … 3 m) über dem Boden daneben, Maschine darunter.
+	var ramp: FactoryMap.Part = _ramp(4, 0, 1, 1)
+	_add(m, _ramp(2, 0, 1, 0))
+	assert_eq(m.can_place(fd, _p("sawmill", 4, 0, 0), _flat()), FactoryMap.OK, "vor der Rampe")
+	assert_eq(m.can_place(fd, ramp, _flat()), FactoryMap.OK)
+	_add(m, ramp)
+	assert_eq(
+		m.can_place(fd, _p("sawmill", 4, 0, 0), _flat()),
+		FactoryMap.OCCUPIED,
+		"Maschine ragt in die Rampe"
+	)
+	var m2: FactoryMap = FactoryMap.new(fd)
+	_add(m2, _p("foundation", 0, 0, 1))
+	_add(m2, _ramp(2, 0, 1, 0))
+	_add(m2, _p("sawmill", 4, 0, 0))
+	assert_eq(
+		m2.can_place(fd, _ramp(4, 0, 1, 1), _flat()), FactoryMap.OCCUPIED, "Rampe über Maschine"
+	)
+
+
+func test_remove_plan_keeps_carriers_with_reason() -> void:
+	var m: FactoryMap = _tower_with_top()
+	var top: FactoryMap.Part = m.floor_at(12, 0, 2)
+	var rest: Array[FactoryMap.Part] = []
+	for p: FactoryMap.Part in m.parts_sorted():
+		if p.id != top.id:
+			rest.append(p)
+	var plan: FactoryBuildCmds.RemovePlan = FactoryBuildCmds.plan_remove(fd, m, rest)
+	assert_true(plan.free.is_empty(), "alles unter der hängenden Platte bleibt")
+	assert_eq(plan.reason, FactoryBuildCmds.CARRIES)
+	rest.append(top)
+	var all: FactoryBuildCmds.RemovePlan = FactoryBuildCmds.plan_remove(fd, m, rest)
+	assert_eq(all.free.size(), rest.size(), "mit der oberen Platte darf alles weg")
+	assert_eq(all.reason, "")
+	var first: Array[FactoryMap.Part] = [m.part_at(2, 0, 1)] as Array[FactoryMap.Part]
+	var p2: FactoryBuildCmds.RemovePlan = FactoryBuildCmds.plan_remove(fd, m, first)
+	assert_true(p2.free.is_empty(), "erste Rampe trägt die Kette")
+	assert_eq(p2.reason, FactoryBuildCmds.CARRIES)
