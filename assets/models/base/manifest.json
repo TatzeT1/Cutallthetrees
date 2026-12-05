@@ -407,7 +407,7 @@
    }
   },
   "teleporter_s1": {
-   "tris": 2004,
+   "tris": 2148,
    "size_xyz": [
     3.98,
     3.24,
@@ -460,7 +460,7 @@
    }
   },
   "wood_chute_s1": {
-   "tris": 970,
+   "tris": 1390,
    "size_xyz": [
     2.38,
     3.93,

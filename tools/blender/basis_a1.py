@@ -219,9 +219,18 @@ def build_chute():
                (9, 0.78, 0.2, 0.3), (0, 0.62, 0.3, 0.2), (2, 0.5, 0.28, 0.36), (5, 0.35, 0.3, 0.24), (7, 0.95, 0.26, 0.2),
                (1, 0.3, 0.24, 0.16), (4, 0.4, 0.3, 0.22), (6, 0.9, 0.22, 0.26), (9, 0.3, 0.24, 0.14), (3, 0.9, 0.3, 0.2),
                (8, 0.7, 0.3, 0.3), (0, 0.25, 0.22, 0.12), (2, 1.02, 0.24, 0.1)]
+    prng = random.Random(9)
+    for ai in range(10):          # mehr Rost: je Rohrflaeche 2-3 grosse Flecken, zum Maul hin dichter
+        for _ in range(prng.choice((2, 3, 3))):
+            y = prng.choice((prng.uniform(0.25, 1.1), prng.uniform(0.75, 1.12)))
+            patches.append((ai, y, prng.uniform(0.2, 0.4), prng.uniform(0.12, 0.34)))
     for k, (ai, y, w, ln) in enumerate(patches):
         Mp = M @ Matrix.Rotation(math.radians(36 * ai), 4, 'Z')
         bxm(mb, Mp, (0.03, w, ln), 'rust', 2 + (k % 3), offset=(0.70 * math.cos(math.pi / 10) + 0.002, 0, y - 0.14))
+    for k in range(7):            # Rost am Flanschrand (Stirnflaeche +Y, Ring r 0.72..0.86)
+        a = TAU * k / 7 + 0.35
+        bxm(mb, M @ Matrix.Rotation(a, 4, 'Z'), (0.14, 0.05, 0.06 + 0.02 * (k % 3)), 'rust', 2 + (k % 3),
+            offset=(0.79, 0, 1.66 - 0.14))
     # Warnleuchte oben (Kappe + emissive Kuppel getrennt)
     lamp_x, lamp_y, lamp_z = cx, 0.62, cz + 0.72
     cyl(mb, (lamp_x, lamp_y, lamp_z), (lamp_x, lamp_y, lamp_z + 0.09), 0.14, 8, 'black')
@@ -258,7 +267,7 @@ def ring_pt(cy, cz, R, a):
     return Vector((R * math.sin(a), cy, cz + R * math.cos(a)))
 
 
-def cable(mb, cy, cz, R, a0, a1, dy, dr, r, name, ph=0.0, n=7, wig=0.045):
+def cable(mb, cy, cz, R, a0, a1, dy, dr, r, name, ph=0.0, n=10, wig=0.025):
     pts = []
     for i in range(n):
         t = i / (n - 1)
@@ -266,7 +275,7 @@ def cable(mb, cy, cz, R, a0, a1, dy, dr, r, name, ph=0.0, n=7, wig=0.045):
         rr = R + dr + wig * math.sin(t * TAU * 1.5 + ph)
         yy = cy + dy + wig * math.cos(t * TAU * 1.5 + ph)
         pts.append(Vector((rr * math.sin(a), yy, cz + rr * math.cos(a))))
-    tube(mb, pts, r, 4, name, 3)
+    tube(mb, pts, r, 5, name, 3)
 
 
 def build_teleporter():
@@ -356,13 +365,11 @@ def build_teleporter():
         KK.box_m(ring, Mt, (0.4, 0.1, 0.42), 'cream', 3, bevel=0)
     # Kabelstraenge vorn und hinten
     for dy in (0.15, -0.15):
-        for j, (nm, a0, a1, dr, rr, ph) in enumerate([('werk_green', 195, 332, -0.02, 0.07, 0.0),
-                                                       ('werk_green_dark', 200, 330, 0.07, 0.065, 1.0),
-                                                       ('orange', 28, 150, 0.03, 0.045, 0.5),
-                                                       ('blue', 40, 190, 0.09, 0.04, 2.0),
-                                                       ('red', 140, 222, 0.0, 0.03, 3.0),
-                                                       ('signal', 165, 262, 0.1, 0.03, 4.0)]):
-            cable(ring, cy, cz, R, a0, a1, dy, dr, rr, nm, ph if dy > 0 else ph + 2)
+        for j, (nm, a0, a1, dr, rr, ph) in enumerate([('werk_green', 195, 332, -0.02, 0.075, 0.0),
+                                                       ('werk_green_dark', 200, 330, 0.08, 0.065, 1.0),
+                                                       ('orange', 28, 150, 0.03, 0.05, 0.5),
+                                                       ('blue', 40, 190, 0.1, 0.045, 2.0)]):
+            cable(ring, cy, cz, R, a0, a1, dy * 0.8, dr, rr, nm, ph if dy > 0 else ph + 2)
     # emissive Teile
     rg = K.MB()
     pts = [ring_pt(cy + 0.03, cz, R - 0.2, math.radians(10 + 340 * i / 24)) for i in range(25)]
