@@ -165,3 +165,18 @@ func test_block_margin_crosses_bucket_border() -> void:
 	assert_true(own.blocks(JungleProps.BUCKET + 0.1, 10.0, 0.5), "mit 0,5 m gesperrt")
 	assert_false(own.blocks(JungleProps.BUCKET + 0.4, 10.0, 0.5), "2,6 m: frei")
 	assert_true(own.blocks(JungleProps.BUCKET - 1.0, 10.0), "im eigenen Eimer")
+
+
+## Befund R3-08: Große Felsen werden schon aus dem Nachbar-Eimer gefunden (hit bis 7,8 m).
+func test_near_finds_big_hit_across_bucket_border() -> void:
+	var own: JungleProps = JungleProps.new()
+	var p: JungleProps.Prop = JungleProps.Prop.new()
+	p.model = "rock_boulder_e"
+	p.x = JungleProps.BUCKET * 3.0 + 1.0
+	p.z = 10.0
+	p.block = 1.0
+	p.hit = 7.5
+	own.add(p)
+	var found: PackedInt32Array = own.near(JungleProps.BUCKET * 3.0 - 6.0, 10.0, 1.0)
+	assert_true(found.has(0), "7 m entfernt, anderer Eimer")
+	assert_eq(own.near(JungleProps.BUCKET * 3.0 - 8.0, 10.0, 0.5).size(), 0, "zu weit")

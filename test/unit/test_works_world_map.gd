@@ -100,3 +100,14 @@ func test_platform_boxes_merge_neighbouring_foundations() -> void:
 	assert_eq(WallBoxes.count(boxes), 2, "Block und Einzelplatte")
 	for x: int in 6:
 		assert_true(WallBoxes.hits(boxes, FactoryWorks.cell_world(20 + x, 11), 0.3), "Fuge %d" % x)
+
+
+func test_platform_boxes_include_posts_of_hanging_slabs() -> void:
+	# Befund R3-09: Stützen unter hängenden Platten ab Ebene 2 sind für Fahrzeuge fest.
+	var w: FactoryWorks = FactoryWorks.new(fd)
+	w.map.add(FactoryMap.Part.make("foundation", 20, 10, 2))
+	var boxes: PackedFloat32Array = FactoryLink.platform_boxes(w)
+	assert_eq(WallBoxes.count(boxes), 4, "vier Eckstützen")
+	var corner: Vector2 = Vector2(40.5, -20.5)
+	assert_true(WallBoxes.hits(boxes, corner, 0.2), "Stütze an der Ecke")
+	assert_false(WallBoxes.hits(boxes, Vector2(42.0, -22.0), 0.3), "Mitte frei")

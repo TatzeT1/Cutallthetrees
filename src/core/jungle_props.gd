@@ -189,6 +189,9 @@ const FALL_CLEAR: float = 90.0
 const BIG_BLOCK: float = 5.0
 ## Eimer der Baumsperre (m).
 const BUCKET: float = 64.0
+## Größter Treffer-Radius eines Teils (Felsen, Karstnadeln bis 7,8 m): near() sucht darum
+## entsprechend weiter (Befund R3-08).
+const MAX_HIT_M: float = 8.0
 ## Suchfeld (halbe Kante, m).
 const EXTENT: float = 1500.0
 const HASH_MASK: int = 0xFFFFFFFF
@@ -439,8 +442,9 @@ func blocks(x: float, z: float, margin: float = 0.0) -> bool:
 ## Indizes der Teile mit Kollision im Umkreis (x, z, [param radius]).
 func near(x: float, z: float, radius: float) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
-	var b0: Vector2i = _bucket(x - radius, z - radius)
-	var b1: Vector2i = _bucket(x + radius, z + radius)
+	var reach: float = radius + MAX_HIT_M
+	var b0: Vector2i = _bucket(x - reach, z - reach)
+	var b1: Vector2i = _bucket(x + reach, z + reach)
 	for bz: int in range(b0.y, b1.y + 1):
 		for bx: int in range(b0.x, b1.x + 1):
 			var key: int = _bucket_key(bx, bz)

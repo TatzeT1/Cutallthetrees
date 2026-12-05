@@ -8,6 +8,8 @@ var part: int = -1
 var at: Vector2 = Vector2.ZERO
 ## Ausrichtung der Darstellung in Vierteldrehungen (nur Optik).
 var q: int = 0
+## Höhe über dem Gelände in m (Ebene des Teils; 0 für Boden, Brand, Polter; Befund R3-01).
+var y: float = 0.0
 
 
 static func make(p_part: int, p_at: Vector2) -> IncidentTarget:
@@ -61,8 +63,15 @@ static func candidates(defs: Defs, state: GameState, kind: String) -> Array[Inci
 				p.id, feed_point(fd, def, p) if kind == "tree_fall" else center(def, p)
 			)
 			t.q = yaw_q(fd, p, kind == "tree_fall")
+			t.y = height_m(fd, p)
 			out.append(t)
 	return out
+
+
+## Höhe der Ebene des Teils über dem Gelände in m (Befund R3-01: Ereignisse erscheinen auf
+## Plattformen, nicht am Boden darunter).
+static func height_m(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part) -> float:
+	return float(fd.level_height_cm(p.lvl)) * 0.01
 
 
 ## Mitte des Teils in Weltmetern.

@@ -22,6 +22,8 @@ const SOLID_KINDS: PackedStringArray = [
 ]
 ## Spielraum der Kollisionsboxen gegenüber der Grundfläche (m je Seite).
 const WALL_INSET: float = 0.05
+## Halbe Dicke einer Bodenstütze (wie SUPPORT_INSET in der Darstellung).
+const POST_HALF: float = 0.5
 ## Gras-freie Rechtecke im Boden-Shader (nächste zuerst) und Bewegung (m), ab der neu gewählt wird.
 const GRASS_RECTS: int = 12
 const GRASS_MOVE_M: float = 10.0
@@ -244,7 +246,39 @@ static func platform_boxes(w: FactoryWorks) -> PackedFloat32Array:
 			_add_box(out, FactoryWorks.rect_world(p.cx, p.cz, size))
 	for r: Rect2i in _merge_cells(cells):
 		_add_box(out, FactoryWorks.rect_world(r.position.x, r.position.y, r.size))
+	_add_post_boxes(w, out)
 	return out
+
+
+## Dünne Quader an den Bodenstützen hängender Plattformen und Rampen (ab Ebene 2), an denselben
+## Stellen wie in [FactoryPartsView] (Eckpunkt des 4-m-Gitters, um [constant POST_HALF] nach innen
+## gerückt), damit Fahrzeuge und Crews nicht durch die Pfeiler fahren (Befund R3-09).
+static func _add_post_boxes(w: FactoryWorks, out: PackedFloat32Array) -> void:
+	var posts: Dictionary[Vector2i, Vector2] = {}
+	for id: int in w.map.ids():
+		var p: FactoryMap.Part = w.map.part(id)
+		var def: DefsFactory3.PartDef = w.fd.part(p.type)
+		if def == null or p.lvl < 2:
+			continue
+		var hanging: bool = false
+		if def.kind == DefsFactory3.KIND_FOUNDATION:
+			hanging = w.map.floor_at(p.cx, p.cz, p.lvl - 1) == null
+		elif FactoryStack.is_ramp(def):
+			hanging = p.mk > 1 or w.map.floor_at(p.cx, p.cz, p.lvl) == null
+		if not hanging:
+			continue
+		var c: Vector2i = FactoryMap.center_m(def, p)
+		for sx: int in [-2, 2]:
+			for sz: int in [-2, 2]:
+				var k: Vector2i = Vector2i(c.x + sx, c.y + sz)
+				posts[k] = posts.get(k, Vector2.ZERO) + Vector2(-signf(sx), -signf(sz))
+	var keys: Array = posts.keys()
+	keys.sort()
+	for k: Vector2i in keys:
+		var dir: Vector2 = posts[k]
+		var wx: float = float(k.x) + signf(dir.x) * POST_HALF
+		var wz: float = -(float(k.y) + signf(dir.y) * POST_HALF)
+		WallBoxes.add(out, wx, wz, POST_HALF, POST_HALF, 0.0)
 
 
 static func _add_box(out: PackedFloat32Array, r: Rect2) -> void:

@@ -130,6 +130,7 @@ var _respawn: bool = false
 var _anchor: float = NAN
 ## Übergangene Bäume (Schlüssel → Zeit, ab der sie wieder zählen).
 var _skip: Dictionary[int, float] = {}
+var _walls: CrewWalls = CrewWalls.new()
 var _lod: CrewLod
 var _road: CrewRoad
 ## Senkrechtes Sichtfeld (Grad) und Bildhöhe (Pixel) für die Mindestgröße.
@@ -388,6 +389,8 @@ func _tick(dt: float) -> void:
 		return
 	var f: float = streamer.front_eff
 	nav.felled = f
+	if _walls.stale(self, _time):
+		_update_walls()
 	_read_view()
 	var claims: int = 0
 	claim_cache.begin_frame()
@@ -474,6 +477,10 @@ func _step_member(m: Member, dt: float, f: float, may_claim: bool) -> int:
 			m.obstacles.append_array(CrewSpread.vehicle_obstacles(self, task.pos, OBSTACLE_RADIUS))
 	task.step(dt, due, gone, blocked, m.obstacles)
 	if gone and m.held != null:
+		_release(m, false)
+	elif task.stuck_now and m.held != null:
+		_skip[m.held.info.key()] = _time + SKIP_S
+		m.retry_at = _time + CLAIM_RETRY_S
 		_release(m, false)
 	# Widerstand: Der Baum bleibt stehen, bis die Crew weiterarbeitet (gefällt wird nur von
 	# der Einheit am Baum, Playtest-Runde 2, A2).
@@ -855,14 +862,8 @@ func _refresh_sites() -> void:
 
 ## Wände um die Einsatzstellen und das Werk (Welt-x/z) für die Wegsuche.
 func _update_walls() -> void:
-	if not wall_source.is_valid() or sites.is_empty():
-		nav.set_walls(PackedFloat32Array())
-		return
-	var c: Vector2 = Vector2.ZERO
-	for st: Vector2 in sites:
-		c += st / float(sites.size())
-	var local: PackedFloat32Array = wall_source.call(_local(c.x, 0.0, c.y), WALL_RADIUS)
-	nav.set_walls(CrewNav.shifted(local, origin.x, origin.z))
+	var local: PackedFloat32Array = _walls.fetch(self)
+	nav.set_walls(CrewNav.shifted(local, origin.x, origin.z) if not local.is_empty() else local)
 
 
 ## Übernimmt die geplanten Einheiten: neue Mitglieder anlegen, entfallene abbauen.

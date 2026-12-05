@@ -514,3 +514,15 @@ func test_storm_on_netless_machine_halts_nothing() -> void:
 	w.sim.apply_halts(PackedInt32Array(), PackedInt32Array([line.saw]))
 	assert_false(w.sim.halt_any)
 	assert_false(w.sim.is_halted(line.saw))
+
+
+## Befund R3-01: Ereignisse erscheinen auf der Ebene des Teils, nicht am Boden darunter.
+func test_target_height_follows_the_part_level() -> void:
+	var s: GameSession = _session()
+	_line(s)
+	for t: IncidentTarget in IncidentTarget.candidates(s.defs, s.state, "protest"):
+		assert_eq(t.y, 0.0, "Bodenteil: keine Höhe")
+	var p: FactoryMap.Part = FactoryMap.Part.make("storage_s", 20, 9, 2)
+	var want: float = float(s.defs.factory3.level_height_cm(2)) * 0.01
+	assert_gt(want, 1.0, "Ebene 2 liegt über dem Boden")
+	assert_eq(IncidentTarget.height_m(s.defs.factory3, p), want)
