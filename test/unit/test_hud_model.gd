@@ -86,6 +86,7 @@ func test_report_auto_open() -> void:
 	assert_true(HudModel.report_auto_open(true, 6.0))
 	assert_false(HudModel.report_auto_open(false, 60.0), "nie im Fahrzeug")
 	assert_false(HudModel.report_auto_open(true, 2.0))
+	assert_false(HudModel.report_auto_open(true, 60.0, true), "nie im Bau-Modus")
 
 
 ## M5.5 Teil 6: kurze Einführung in den ersten zwei Minuten (laufen, fällen, Tab).

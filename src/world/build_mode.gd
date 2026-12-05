@@ -306,8 +306,8 @@ func _on_key(ev: InputEventKey) -> void:
 		BuildKeys.Act.PASTE:
 			_paste()
 		BuildKeys.Act.CARD:
-			handled = hover_id >= 0
-			if handled:
+			# Immer verbrauchen: E steigt im Bau-Modus nicht in Fahrzeuge und hebt kein Holz auf.
+			if hover_id >= 0:
 				card_requested.emit(hover_id)
 		BuildKeys.Act.CORNER:
 			# Strg allein: beim Ziehen die Ecke wechseln (die Taste wird nicht verbraucht).

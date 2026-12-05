@@ -193,11 +193,16 @@ func test_holding_strikes_four_times_per_second() -> void:
 	var t: ForestCells.TreeInfo = _approach()
 	assert_not_null(t)
 	world.set("_holding", true)
-	world.call("_process_hold", 1.0)
+	for i: int in 4:
+		world.call("_process_hold", 0.25)
 	assert_eq(world.strikes, 4, "4 Schläge je Sekunde")
 	world.set("_holding", false)
 	world.call("_process_hold", 1.0)
 	assert_eq(world.strikes, 4, "losgelassen: Ruhe")
+	# R3-11: ein Ruckler holt höchstens zwei Schläge nach.
+	world.set("_holding", true)
+	world.call("_process_hold", 5.0)
+	assert_lte(world.strikes, 7, "Ruckler: höchstens zwei Schläge")
 
 
 ## M5.5 Teil 4: Die Front fällt über die Fall-Welle (Fenster aus der Rate), der Aufprall ist

@@ -88,6 +88,20 @@ func cards_rect() -> Rect2:
 	return Rect2(_box.position, _box.size)
 
 
+## Unterkante (Panel-Koordinaten) der sichtbaren Karten; ohne Karte die Oberkante. Aus den
+## Mindesthöhen der sichtbaren Karten berechnet, weil die Höhe der Spalte nach dem Ausblenden
+## erst verzögert schrumpft (die Aufgabenliste weicht danach aus, R3-02).
+func cards_bottom() -> float:
+	var y: float = _box.position.y
+	var n: int = 0
+	for c: Node in _box.get_children():
+		var ctl: Control = c as Control
+		if ctl != null and ctl.visible:
+			y += ctl.get_combined_minimum_size().y + (8.0 if n > 0 else 0.0)
+			n += 1
+	return y
+
+
 ## Karten aus dem aktuellen Zustand setzen.
 func refresh() -> void:
 	if not GameManager.is_running():

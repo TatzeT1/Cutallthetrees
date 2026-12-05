@@ -370,6 +370,8 @@ func _menu_allowed() -> bool:
 		and not endless_panel.is_open
 		and not hr_panel.is_open
 		and not map_ui.view.is_open
+		and not travel_menu.visible
+		and not vehicle_wheel.visible
 	)
 
 
@@ -601,10 +603,21 @@ func _process(delta: float) -> void:
 	if _compass_frame % 2 == 0:
 		_update_compass()
 	_idle_s += delta
+	# Gehaltene Maustaste (Fällen) oder Bewegungstaste zählt als Eingabe.
+	if (
+		Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		or Input.is_action_pressed("move_forward")
+		or Input.is_action_pressed("move_back")
+		or Input.is_action_pressed("move_left")
+		or Input.is_action_pressed("move_right")
+	):
+		_idle_s = 0.0
 	if (
 		_ready_report != null
 		and world.input_enabled
-		and HudModel.report_auto_open(world.fleet.control_mode() == "walk", _idle_s)
+		and HudModel.report_auto_open(
+			world.fleet.control_mode() == "walk", _idle_s, build != null and build.active()
+		)
 	):
 		open_report()
 

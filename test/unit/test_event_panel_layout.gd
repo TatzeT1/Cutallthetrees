@@ -42,3 +42,25 @@ func test_every_resistance_card_fits_on_screen() -> void:
 					bad.append("%s: %.0f px breit" % [tag, r.size.x])
 	assert_true(panel.is_resistance_shown())
 	assert_eq(bad, PackedStringArray(), "Karten ragen aus dem Bild")
+
+
+## R3-02: Die Aufgabenliste rückt unter die offene Kartenspalte statt darüber zu liegen.
+func test_task_list_dodges_cards() -> void:
+	host.size = Vector2(1280, 720)
+	GameManager.session.state.inspector_visible_s = 5.0
+	panel.refresh()
+	var list: FactoryTaskList = FactoryTaskList.new()
+	host.add_child(list)
+	list.cards = panel
+	await get_tree().process_frame
+	await get_tree().process_frame
+	list._dodge_cards()
+	assert_gt(list.top_px(), FactoryTaskList.TOP, "unter den Karten")
+	assert_gte(list.top_px(), panel.cards_bottom() + 8.0 - 0.5)
+	assert_lt(list.top_px(), 400.0, "eine Karte: Liste bleibt im Bild")
+	GameManager.session.state.inspector_visible_s = 0.0
+	GameManager.session.state.inspector_next_s = 1000.0
+	panel.refresh()
+	await get_tree().process_frame
+	list._dodge_cards()
+	assert_eq(list.top_px(), FactoryTaskList.TOP, "ohne Karten wieder oben")

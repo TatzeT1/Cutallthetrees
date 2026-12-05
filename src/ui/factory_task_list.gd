@@ -26,7 +26,12 @@ var arrow: TaskArrow = null
 ## Ziel des Pfeils (Weltmeter) des letzten Stands; NAN ohne Ziel.
 var arrow_at: Vector2 = Vector2(NAN, NAN)
 
+## Ereigniskarten, denen die Liste ausweicht (gesetzt von [method attach]).
+var cards: EventPanel = null
+
 var _panel: PanelContainer
+var _margin: MarginContainer
+var _top: float = TOP
 var _rows: VBoxContainer
 var _key: String = ""
 var _clock: float = REFRESH_S
@@ -41,6 +46,7 @@ static func attach(main: Node, world: GameWorld, covered: Callable) -> FactoryTa
 	var list: FactoryTaskList = FactoryTaskList.new()
 	list.hidden_when = covered
 	list._world = world
+	list.cards = main.get_node_or_null("UI/EventPanel") as EventPanel
 	main.get_node("UI").add_child(list)
 	list.arrow = TaskArrow.new()
 	world.add_child(list.arrow)
@@ -63,6 +69,7 @@ func _init() -> void:
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_theme_constant_override("margin_right", roundi(MARGIN_RIGHT))
 	margin.add_theme_constant_override("margin_top", roundi(TOP))
+	_margin = margin
 	add_child(margin)
 	_panel = PanelContainer.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -94,11 +101,29 @@ func build_hint() -> bool:
 
 
 func _process(delta: float) -> void:
+	_dodge_cards()
 	_clock += delta
 	if _clock < REFRESH_S:
 		return
 	_clock = 0.0
 	refresh()
+
+
+## Rückt unter die Ereigniskarten (rechts oben), solange welche offen sind (R3-02).
+func _dodge_cards() -> void:
+	var top: float = TOP
+	if cards != null and cards.is_visible_in_tree():
+		var bottom: float = cards.cards_bottom()
+		if bottom > cards.cards_rect().position.y + 1.0:
+			top = maxf(TOP, bottom + 8.0)
+	if not is_equal_approx(top, _top):
+		_top = top
+		_margin.add_theme_constant_override("margin_top", roundi(top))
+
+
+## Obere Kante (px) der Liste (Tests).
+func top_px() -> float:
+	return _top
 
 
 func _input(event: InputEvent) -> void:

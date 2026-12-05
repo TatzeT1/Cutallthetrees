@@ -252,7 +252,17 @@ func _step_out(vm: VehicleMotion) -> void:
 	var half: float = 1.5
 	if node != null:
 		half = minf((node.get_meta("length", 3.0) as float) * 0.25, 9.0)
-	var stand: Vector3 = vm.pos - right * (EXIT_SIDE + half)
+	var fwd: Vector3 = Vector3(sin(vm.heading), 0.0, cos(vm.heading))
+	var off: float = EXIT_SIDE + half
+	var walls: PackedFloat32Array = world.walls_near(vm.pos, off * 2.0 + 2.0)
+	var stand: Vector3 = vm.pos - right * off
+	# Links, dann rechts, hinten, vorn: der erste Platz ohne Wand (Spieler-Radius 0,4 m).
+	for cand: Vector3 in [
+		vm.pos - right * off, vm.pos + right * off, vm.pos - fwd * off, vm.pos + fwd * off
+	]:
+		if not WallBoxes.hits(walls, Vector2(cand.x, cand.z), 0.4):
+			stand = cand
+			break
 	world.rig.exit_vehicle(Vector3(stand.x, 0.0, stand.z), vm.heading)
 	world.rig.move(PlayerMotion.Intent.new(), 1e-3)
 
