@@ -350,7 +350,7 @@ Abnahme: Screenshots `welt_landepad`, `welt_annahme`, `welt_rohverkauf`; Smoke: 
 Befehl `world_reset`, Dialog „Neue Konzession“, „Besetzung wie letzte Konzession“, Rückbau-Gutschrift, Ticker/Quartalsbericht-Bezug, Wald-Neuaufbau in der Szene (alle Chunks neu), Statistik je Konzession im Abschlussbericht.
 Abnahme: Reset-Rundlauf (Reset → Speichern → Laden → Digest gleich), Wald vollständig, Crews 0, Geld/Werk/Skills unverändert; Screenshot `reset_dialog`.
 
-**B13 – Ausbaustufen-Optik Bruchbude → Hightech (L, hängt an Assets)**
+**B13 – Ausbaustufen-Optik Bruchbude → Hightech (L, hängt an Assets) – ERLEDIGT 2026-12-06 (Branch `basis-b13`, Details im Änderungslog `docs/PLAN.md`)**
 Modul-Kit je Stufe (4), Licht je Stufe (Neon flackernd → Industrie → LED-Linien), Deko (Planen, Eimer unter Tropfstellen → Glaswände, Bildschirme ohne Text), Stufen-Wechsel-Effekt.
 Abnahme: `basis_s1/s2/s3(/s4)_totale` nebeneinander als Vergleichsbild; Benchmark je Stufe im Budget.
 

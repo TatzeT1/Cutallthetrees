@@ -11,6 +11,9 @@ extends Node3D
 ## seine Lampen mit Flackern ein. Reine Ansicht auf [member BaseState.rooms] und [member
 ## BaseState.stage]; sie baut nur bei einer Änderung neu auf ([method refresh]).
 
+## Stufe gesetzt: [param animate] false beim ersten Aufbau, true bei einem Stufenwechsel.
+signal stage_set(stage: int, animate: bool)
+
 const CELL_M: float = 2.0
 ## Lichte Breite der offenen Tür für die Kollision (m) und halbe Dicke der Wandbox (m).
 const DOOR_OPEN_M: float = 3.4
@@ -34,7 +37,7 @@ const LIGHT_COLORS: Array[Color] = [
 	Color(0.96, 0.98, 1.0),
 	Color(0.78, 0.9, 1.0),
 ]
-const LIGHT_ENERGY: PackedFloat32Array = [1.5, 1.7, 2.0, 2.0]
+const LIGHT_ENERGY: PackedFloat32Array = [1.6, 1.3, 1.0, 0.9]
 
 ## Kollisionsboxen der Wände ([WallBoxes], Weltmeter).
 var walls: PackedFloat32Array = PackedFloat32Array()
@@ -53,6 +56,9 @@ var _lights: Dictionary[String, Array] = {}
 var _fade: Dictionary[String, float] = {}
 var _built: bool = false
 var _batches: Dictionary[Mesh, Array] = {}
+var _drips: Array[Dictionary] = []
+var _lines_mat: StandardMaterial3D = null
+var _t: float = 0.0
 
 
 ## Gleicht mit dem Spielstand ab; baut nur bei geänderten Räumen oder Stufe neu auf.
@@ -62,15 +68,20 @@ func refresh(defs: Defs, state: GameState) -> void:
 	if key == _key:
 		return
 	var old: PackedStringArray = _rooms
+	var old_stage: int = _stage
 	_key = key
 	_def = defs.base
 	_stage = stage
 	_rooms = state.base.rooms.duplicate()
 	_rebuild()
+	var changed: bool = stage != old_stage
 	if _built:
 		for id: String in _rooms:
-			if not old.has(id) and _lights.has(id):
+			# Neue Räume und alle Räume nach einem Stufenwechsel schalten mit Flackern ein.
+			if (changed or not old.has(id)) and _lights.has(id):
 				_fade[id] = 0.0
+	if changed or not _built:
+		stage_set.emit(stage, _built)
 	_built = true
 
 
@@ -85,6 +96,8 @@ static func room_rect(room: DefsBase.RoomDef) -> Rect2:
 
 
 func _process(delta: float) -> void:
+	_t += delta
+	_animate_decor()
 	for id: String in _doors:
 		var goal: float = _goal.get(id, 0.0)
 		var cur: float = _lift.get(id, 0.0)
@@ -106,6 +119,12 @@ func _process(delta: float) -> void:
 			_fade.erase(id)
 		else:
 			_fade[id] = t
+	for id2: String in _lights:
+		if not _fade.has(id2):
+			var seed_v: float = float(id2.hash() % 97)
+			var f: float = BaseDecor.flicker(_stage, _t, seed_v)
+			for l2: OmniLight3D in _lights[id2]:
+				l2.light_energy = LIGHT_ENERGY[_stage - 1] * f
 
 
 func _rebuild() -> void:
@@ -116,6 +135,7 @@ func _rebuild() -> void:
 	_lights.clear()
 	_fade.clear()
 	_batches.clear()
+	_drips.clear()
 	walls = PackedFloat32Array()
 	tris = 0
 	instances = 0
@@ -134,12 +154,13 @@ func _room(r: DefsBase.RoomDef) -> void:
 	var h: float = float(r.height_cm) * 0.01
 	var rect: Rect2 = room_rect(r)
 	_floor_roof(rect, h)
-	# Süd (kleines z) und Nord (großes z) laufen in x, West und Ost in z.
+	# Süd (kleines z) und Nord (großes z) laufen in x, West und Ost in z. Die Raumseite der
+	# Kit-Wände liegt im Modell bei −z; der Gierwinkel dreht sie in den Raum (B13-Befund).
 	var rr: Rect2i = r.rect
-	_edge(r, h, true, rect.position.y, 0.0, rr.position.x, rr.end.x, "s")
-	_edge(r, h, true, rect.end.y, PI, rr.position.x, rr.end.x, "n")
-	_edge(r, h, false, rect.position.x, PI * 0.5, rr.position.y, rr.end.y, "w")
-	_edge(r, h, false, rect.end.x, -PI * 0.5, rr.position.y, rr.end.y, "e")
+	_edge(r, h, true, rect.position.y, PI, rr.position.x, rr.end.x, "s")
+	_edge(r, h, true, rect.end.y, 0.0, rr.position.x, rr.end.x, "n")
+	_edge(r, h, false, rect.position.x, -PI * 0.5, rr.position.y, rr.end.y, "w")
+	_edge(r, h, false, rect.end.x, PI * 0.5, rr.position.y, rr.end.y, "e")
 	var corner: Mesh = BaseKit.part(_stage, "corner")
 	for p: Vector2 in [
 		rect.position,
@@ -149,6 +170,89 @@ func _room(r: DefsBase.RoomDef) -> void:
 	]:
 		_stack(corner, Vector3(p.x, 0.0, p.y), h)
 	_lamps(r, rect, h)
+	_decor(r, rect, h)
+
+
+## Deko ([BaseDecor]): Kit-Teile in die MultiMeshes, Tropfstellen und Lichtbahnen als Knoten.
+func _decor(r: DefsBase.RoomDef, rect: Rect2, h: float) -> void:
+	var avoid: Array[Rect2] = []
+	for f: DefsBase.FixedDef in r.fixed:
+		avoid.append(
+			FactoryWorks.rect_world(f.rect.position.x, f.rect.position.y, f.rect.size).grow(
+				BaseDecor.KEEP_FIXED_M
+			)
+		)
+	for o: DefsBase.DoorDef in _def.doors:
+		if o.room_a == r.id or o.room_b == r.id:
+			for c: Vector2i in o.cells:
+				avoid.append(
+					FactoryWorks.rect_world(c.x, c.y, Vector2i(1, 1)).grow(BaseDecor.KEEP_DOOR_M)
+				)
+	var d: Dictionary = BaseDecor.place(r.id, rect, h, _stage, avoid)
+	for it: Dictionary in d["items"]:
+		_add(it["mesh"] as Mesh, it["xf"] as Transform3D)
+	for dr: Dictionary in d["drips"]:
+		var top: float = dr["h"]
+		_make_drip(dr["pos"] as Vector3, top)
+	for ln: Rect2 in d["floor_lines"]:
+		_make_line(ln)
+
+
+func _make_drip(pos: Vector3, top: float) -> void:
+	var sp: SphereMesh = SphereMesh.new()
+	sp.radius = 0.035
+	sp.height = 0.09
+	sp.radial_segments = 6
+	sp.rings = 3
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.75, 0.95)
+	mat.emission_enabled = true
+	mat.emission = Color(0.4, 0.65, 1.0)
+	mat.emission_energy_multiplier = 0.8
+	sp.material = mat
+	var n: MeshInstance3D = MeshInstance3D.new()
+	n.mesh = sp
+	n.name = "Drip"
+	n.position = pos + Vector3(0.0, top, 0.0)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	_drips.append({"node": n, "x": pos, "top": top, "phase": float(_drips.size()) * 0.37})
+
+
+## Lichtbahn im Boden (Stufe 4): flacher, selbstleuchtender Streifen.
+func _make_line(rect: Rect2) -> void:
+	if _lines_mat == null:
+		_lines_mat = StandardMaterial3D.new()
+		_lines_mat.albedo_color = Color(0.5, 0.9, 1.0)
+		_lines_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_lines_mat.emission_enabled = true
+		_lines_mat.emission = Color(0.4, 0.85, 1.0)
+		_lines_mat.emission_energy_multiplier = 1.8
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3(rect.size.x, 0.03, rect.size.y)
+	bm.material = _lines_mat
+	var n: MeshInstance3D = MeshInstance3D.new()
+	n.mesh = bm
+	n.name = "FloorLine"
+	n.position = Vector3(rect.get_center().x, 0.015, rect.get_center().y)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	tris += 12
+	instances += 1
+
+
+## Tropfen fallen lassen und Lichtbahnen pulsieren lassen.
+func _animate_decor() -> void:
+	for d: Dictionary in _drips:
+		var n: Node3D = d["node"] as Node3D
+		var phase: float = d["phase"]
+		var top: float = d["top"]
+		var u: float = fposmod(_t * 0.9 + phase, 1.0)
+		# Tropfen beschleunigt (u^2), unten unsichtbar im Eimer.
+		n.position.y = top * (1.0 - u * u)
+		n.visible = u < 0.97
+	if _lines_mat != null:
+		_lines_mat.emission_energy_multiplier = 1.6 + 0.4 * sin(_t * 1.7)
 
 
 func _floor_roof(rect: Rect2, h: float) -> void:
@@ -243,8 +347,12 @@ func _wall_run(
 		var p: Vector3 = Vector3(mid, 0.0, line) if along_x else Vector3(line, 0.0, -mid)
 		for ly: int in layers:
 			var m: Mesh = wall
-			# Ab Stufe 3 Fensterbänder: jedes zweite Modul der zweiten Lage als Glas.
-			if _stage >= 3 and ly == 1 and k % 2 == 1 and glass != null:
+			# Ab Stufe 3 Fensterbänder: jedes zweite Modul der zweiten Lage als Glas; in Stufe 4
+			# sind alle Lagen über dem Sockel Glas (Laborfassade).
+			var is_glass: bool = _stage >= 3 and ly == 1 and k % 2 == 1
+			if _stage >= 4 and ly >= 1:
+				is_glass = true
+			if is_glass and glass != null:
 				m = glass
 			p.y = float(ly) * BaseKit.LAYER_M * sy
 			_add(m, Transform3D(xbasis, p))
@@ -364,7 +472,7 @@ func _door(o: DefsBase.DoorDef) -> void:
 			row0 = mini(row0, c.y)
 		var east: bool = near.rect.end.x <= first.x
 		var line: float = float(first.x) * CELL_M + (0.0 if east else CELL_M)
-		yaw = -PI * 0.5 if east else PI * 0.5
+		yaw = PI * 0.5 if east else -PI * 0.5
 		mid = Vector3(line, 0.0, -float(row0 * 2 + span))
 		if a and b:
 			_tunnel(Vector3(float(first.x) * CELL_M + CELL_M * 0.5, 0.0, mid.z), false, span)
@@ -375,7 +483,7 @@ func _door(o: DefsBase.DoorDef) -> void:
 			col0 = mini(col0, c2.x)
 		var south: bool = near.rect.end.y <= first.y
 		var line_z: float = -float(first.y) * CELL_M - (0.0 if south else CELL_M)
-		yaw = 0.0 if south else PI
+		yaw = PI if south else 0.0
 		mid = Vector3(float(col0 * 2 + span), 0.0, line_z)
 		if a and b:
 			var cz: float = -float(first.y) * CELL_M - CELL_M * 0.5
@@ -425,14 +533,14 @@ func _tunnel(center: Vector3, along_z: bool, span: int) -> void:
 			# Durchgang in z, Wände entlang z bei x = Mitte ± half: Wandlänge 2 m.
 			at.x += sgn * half
 			var wb: Basis = (
-				Basis(Vector3.UP, PI * 0.5 * -sgn) * Basis.from_scale(Vector3(depth, 1.0, 1.0))
+				Basis(Vector3.UP, PI * 0.5 * sgn) * Basis.from_scale(Vector3(depth, 1.0, 1.0))
 			)
 			_add(wall, Transform3D(wb, at))
 			WallBoxes.add(walls, at.x, at.z, 0.1, CELL_M * 0.5, 0.0)
 		else:
 			at.z += sgn * half
 			var wb2: Basis = (
-				Basis(Vector3.UP, 0.0 if sgn < 0.0 else PI)
+				Basis(Vector3.UP, PI if sgn < 0.0 else 0.0)
 				* Basis.from_scale(Vector3(depth, 1.0, 1.0))
 			)
 			_add(wall, Transform3D(wb2, at))

@@ -4,7 +4,7 @@ extends Node
 ## Zustände (DE, 1280x720, nach `build/screenshots/`): `basis_s1_totale` (Halle A, Stufe 1, Blick
 ## auf den Schacht), `basis_s1_teleporter`, `basis_tuer_zu` (Halle B gesperrt), `basis_tuer_offen`
 ## (nach dem Freischalten), `basis_s2_totale` bis `basis_s4_totale` (Ausbaustufen),
-## `basis_bau_innen`
+## `basis_stufenwechsel` (Effekt 0,35 s nach dem Wechsel von Stufe 1 auf 3), `basis_bau_innen`
 ## (Bau-Modus mit Ghost, Werk in Halle A), `basis_schacht_fall` (Stämme fallen durch das Rohr).
 ## Dazu Draw-Calls und Dreiecke je Bild in der Ausgabe.
 
@@ -91,6 +91,15 @@ func _stage_shots() -> void:
 			_look(Vector3(44.0, 5.0, -29.0), Vector3(10.0, 1.5, -14.0))
 			await _frames(WARMUP_FRAMES)
 			await _shot(state)
+	if _want("basis_stufenwechsel"):
+		st.base.rooms = PackedStringArray(["hall_a"])
+		await _set_stage(1)
+		_base.rig.place(Vector3(30.0, 0.0, -16.0), PI * 0.5, 0.0)
+		_look(Vector3(30.0, 1.7, -16.0), Vector3(8.0, 2.0, -16.0))
+		await _frames(WARMUP_FRAMES)
+		st.base.stage = 3
+		await get_tree().create_timer(0.35).timeout
+		await _shot("basis_stufenwechsel")
 	st.base.rooms = PackedStringArray(["hall_a"])
 	await _set_stage(1)
 
