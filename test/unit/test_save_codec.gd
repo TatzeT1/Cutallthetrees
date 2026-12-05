@@ -1,11 +1,11 @@
 extends GutTest
-## SaveCodec: Serialisieren/Deserialisieren, Float-Genauigkeit, Versionen, Migration,
-## kaputtes JSON und fehlende Felder (ohne Datei-Zugriff).
+## SaveCodec: Serialisieren/Deserialisieren, Float-Genauigkeit, Versionen (ältere Stände werden
+## abgelehnt, keine Migration), kaputtes JSON und fehlende Felder (ohne Datei-Zugriff).
 
 const Fixture := preload("res://test/helpers/defs_fixture.gd")
 const NOW: float = 1_795_000_000.0
 
-## Künstlicher Spielstand im Vorab-Format v0 (ohne Feld "version").
+## Künstlicher Spielstand im Vorab-Format v0 (ohne Feld "version"): zu alt, wird abgelehnt.
 const V0_SAVE: Dictionary = {
 	"money": 1234.5,
 	"trees": 12345.0,
@@ -45,7 +45,6 @@ func test_round_trip_keeps_every_field() -> void:
 	expected["last_saved_unix"] = NOW
 	assert_eq(r.state.to_dict(), expected)
 	assert_eq(r.from_version, GameState.SAVE_VERSION)
-	assert_false(r.migrated)
 
 
 func test_round_trip_float_precision_of_large_numbers() -> void:
@@ -98,7 +97,7 @@ func test_hand_edited_number_wins_over_stale_bits() -> void:
 
 
 func test_broken_exact_bits_are_ignored() -> void:
-	var base: Dictionary = {"version": 1, "capital": 2.5, "felled": 7.0}
+	var base: Dictionary = {"version": 10, "capital": 2.5, "felled": 7.0}
 	var cases: Array = [
 		"kaputt",
 		[],
@@ -207,7 +206,7 @@ func test_future_version_is_refused() -> void:
 
 
 func test_detect_version() -> void:
-	assert_eq(SaveCodec.detect_version({}), 0, "ohne Feld = Vorab-Format v0")
+	assert_eq(SaveCodec.detect_version({}), 0, "ohne Feld = Vorab-Format v0 (zu alt)")
 	assert_eq(SaveCodec.detect_version({"version": 1}), 1)
 	assert_eq(SaveCodec.detect_version({"version": 1.0}), 1, "JSON liefert floats")
 	assert_eq(SaveCodec.detect_version({"version": "x"}), -1)
@@ -217,7 +216,7 @@ func test_detect_version() -> void:
 func test_missing_fields_get_new_game_defaults() -> void:
 	# Teil B: Ohne Ereignis-Timer im Stand käme das erste Ereignis sofort.
 	var defs: Defs = Fixture.minimal_defs()
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize('{"version": 1, "felled": 50}', defs)
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize('{"version": 10, "felled": 50}', defs)
 	assert_true(r.ok, r.error)
 	assert_eq(r.state.felled, 50.0)
 	assert_eq(r.state.capital, defs.start_capital, "fehlendes Kapital = Startkapital")
@@ -228,18 +227,18 @@ func test_missing_fields_get_new_game_defaults() -> void:
 
 
 func test_missing_fields_without_defs_fall_back_to_zero() -> void:
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize("{}")
-	assert_true(r.ok, "leeres Objekt ist ein (leerer) v0-Stand")
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize('{"version": 10}')
+	assert_true(r.ok, r.error)
 	assert_eq(r.state.capital, 0.0)
 	assert_eq(r.state.inspector_next_s, 0.0)
 	assert_eq(r.state.version, GameState.SAVE_VERSION)
 
 
 func test_missing_save_time_counts_as_just_saved() -> void:
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize('{"version": 1}', null, NOW)
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize('{"version": 10}', null, NOW)
 	assert_eq(r.state.last_saved_unix, NOW, "keine geschenkte Offline-Zeit")
 	var r2: SaveCodec.DecodeResult = SaveCodec.deserialize(
-		'{"version": 1, "last_saved_unix": 1000}', null, NOW
+		'{"version": 10, "last_saved_unix": 1000}', null, NOW
 	)
 	assert_eq(r2.state.last_saved_unix, 1000.0, "vorhandene Zeit bleibt")
 
@@ -247,7 +246,7 @@ func test_missing_save_time_counts_as_just_saved() -> void:
 func test_wrong_field_types_are_tolerated() -> void:
 	var defs: Defs = Fixture.minimal_defs()
 	var text: String = (
-		'{"version": 1, "capital": "viel", "bought": [1, 2], "upgrades": {"a": 1},'
+		'{"version": 10, "capital": "viel", "bought": [1, 2], "upgrades": {"a": 1},'
 		+ ' "felled": -5, "clicks": 1e300, "choices": "c1", "resistance_kind": 7}'
 	)
 	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs)
@@ -264,7 +263,7 @@ func test_wrong_field_types_are_tolerated() -> void:
 func test_sanitize_runs_with_defs() -> void:
 	var defs: Defs = Fixture.minimal_defs()
 	var text: String = (
-		'{"version": 1, "bought": {"p1": 3, "p99": 5}, "upgrades": ["p1_m1", "weg"],'
+		'{"version": 10, "bought": {"p1": 3, "p99": 5}, "upgrades": ["p1_m1", "weg"],'
 		+ ' "felled": 1e30, "tool_level": 99}'
 	)
 	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs)
@@ -273,107 +272,6 @@ func test_sanitize_runs_with_defs() -> void:
 	assert_eq(r.state.upgrades.keys(), ["p1_m1"], "unbekanntes Upgrade entfernt")
 	assert_eq(r.state.felled, defs.target_trees)
 	assert_eq(r.state.tool_level, defs.tools.size() - 1)
-
-
-func test_migrations_are_gap_free() -> void:
-	var steps: Dictionary[int, Callable] = SaveCodec.migrations()
-	for v: int in range(GameState.SAVE_VERSION):
-		assert_true(steps.has(v), "Migration v%d -> v%d fehlt" % [v, v + 1])
-	for v: int in steps:
-		assert_lt(v, GameState.SAVE_VERSION, "keine Migration über die aktuelle Version hinaus")
-
-
-func test_migrate_v0_to_current() -> void:
-	var m: Dictionary = SaveCodec.migrate(V0_SAVE)
-	assert_eq(_i(_g(m, "version")), GameState.SAVE_VERSION)
-	assert_eq(_f(_g(m, "capital")), 1234.5)
-	assert_eq(_f(_g(m, "total_earned")), 1234.5, "v0 ohne Statistik: Kapital als Untergrenze")
-	assert_eq(_f(_g(m, "felled")), 12345.0)
-	assert_eq(_d(_g(m, "bought")), {"p1": 12, "p2": 3})
-	assert_eq(_a(_g(m, "upgrades")), ["p1_m1", "price"], "nur gekaufte, sortiert")
-	assert_eq(_i(_g(m, "tool_level")), 1 + SaveCodec.TOOL_LADDER_SHIFT_V5, "v5: Leiter verlängert")
-	assert_eq(_f(_g(m, "play_time_s")), 99.5)
-	assert_eq(_f(_g(m, "last_saved_unix")), 1_790_000_000.0)
-	for old: String in ["money", "trees", "units", "upgrades_bought", "tool", "playtime"]:
-		assert_false(m.has(old), "altes Feld %s entfernt" % old)
-	assert_false(V0_SAVE.has("version"), "Original unverändert")
-
-
-## M5.6b: Alte Stände behalten ihr Werkzeug (rostige Axt bleibt rostige Axt usw.).
-func test_migrate_v4_to_v5_keeps_the_tool() -> void:
-	var defs: Defs = Defs.load_file()
-	var names: PackedStringArray = ["rusty_axe", "axe", "splitting_axe", "chainsaw"]
-	for old: int in 4:
-		var m: Dictionary = SaveCodec.migrate({"version": 4, "tool_level": old, "felled": 9.0})
-		assert_eq(_i(_g(m, "version")), GameState.SAVE_VERSION)
-		var lvl: int = _i(_g(m, "tool_level"))
-		assert_eq(defs.tools[lvl].id, names[old], "alte Stufe %d" % old)
-	for pair: Array in [
-		[-1, "rusty_axe"], [-5.5, "rusty_axe"], [99, "chainsaw"], [1e12, "chainsaw"]
-	]:
-		var mm: Dictionary = SaveCodec.migrate({"version": 4, "tool_level": pair[0]})
-		assert_eq(defs.tools[_i(_g(mm, "tool_level"))].id, pair[1] as String, str(pair[0]))
-	var none: Dictionary = SaveCodec.migrate({"version": 4, "felled": 9.0})
-	assert_false(none.has("tool_level"), "fehlt weiter: Neues-Spiel-Wert")
-	var junk: Dictionary = SaveCodec.migrate({"version": 4, "tool_level": "Axt"})
-	assert_eq(str(junk["tool_level"]), "Axt", "Unsinn bleibt (GameState fällt auf 0 zurück)")
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(
-		'{"version": 4, "tool_level": 3, "felled": 10}', defs
-	)
-	assert_true(r.ok, r.error)
-	assert_true(r.migrated)
-	assert_eq(defs.tools[r.state.tool_level].id, "chainsaw", "Motorsäge wird Kettensäge")
-	var fresh: GameState = GameState.new_game(defs)
-	assert_eq(fresh.tool_level, 0, "neues Spiel mit dem Zahnstocher")
-	assert_eq(fresh.capital, 0.0, "und ohne Startkapital")
-
-
-func test_decode_v0_save_text() -> void:
-	var defs: Defs = Fixture.minimal_defs()
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(JSON.stringify(V0_SAVE), defs, NOW)
-	assert_true(r.ok, r.error)
-	assert_true(r.migrated)
-	assert_eq(r.from_version, 0)
-	var s: GameState = r.state
-	assert_eq(s.version, GameState.SAVE_VERSION)
-	assert_eq(s.capital, 1234.5)
-	assert_eq(s.felled, 12345.0)
-	assert_eq(s.get_bought("p1"), 12)
-	assert_eq(s.get_bought("p2"), 3)
-	assert_true(s.has_upgrade("p1_m1"))
-	assert_true(s.has_upgrade("price"))
-	assert_false(s.has_upgrade("global"))
-	assert_eq(s.tool_level, defs.tools.size() - 1, "verschoben und auf die Leiter begrenzt")
-	assert_eq(s.last_saved_unix, 1_790_000_000.0, "Speicherzeit aus v0 übernommen")
-	assert_eq(s.inspector_next_s, defs.inspector.interval_min_s, "v0 kannte keine Ereignisse")
-	assert_eq(s.resistance_next_s, defs.resistance.first_after_s)
-	# Ein migrierter Stand speichert als aktuelle Version und lädt ohne erneute Migration.
-	var again: SaveCodec.DecodeResult = SaveCodec.deserialize(SaveCodec.serialize(s, NOW), defs)
-	assert_false(again.migrated)
-	assert_eq(again.state.get_bought("p1"), 12)
-
-
-func test_v0_migration_does_not_override_new_fields() -> void:
-	var m: Dictionary = SaveCodec.migrate({"money": 1.0, "capital": 2.0, "upgrades_bought": 3})
-	assert_eq(_f(_g(m, "capital")), 2.0, "vorhandenes neues Feld gewinnt")
-	assert_false(m.has("money"))
-	assert_false(m.has("upgrades_bought"), "kaputtes Altfeld verworfen")
-	assert_false(m.has("upgrades"))
-
-
-func test_v0_upgrades_with_non_bool_values_are_ignored() -> void:
-	# Von Hand geänderter v0-Stand: Zahl oder Text statt true darf keinen Skriptfehler
-	# auslösen (== zwischen float/String und bool) und übernimmt kein Upgrade.
-	var text: String = '{"money": 1.0, "upgrades_bought": {"p1_m1": 1, "price": "ja"}}'
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, Fixture.minimal_defs(), NOW)
-	assert_true(r.ok, r.error)
-	assert_true(r.state.upgrades.is_empty(), "keine Upgrades übernommen")
-	assert_eq(r.state.capital, 1.0)
-
-
-func test_migrate_current_version_is_identity() -> void:
-	var d: Dictionary = _state().to_dict()
-	assert_eq(SaveCodec.migrate(d), d)
 
 
 func _g(d: Dictionary, key: String) -> Variant:
@@ -413,24 +311,9 @@ func test_decode_result_fail_sets_problem_and_error() -> void:
 	assert_eq(r.problem, SaveCodec.Problem.EMPTY)
 	assert_eq(r.error, "leer")
 	assert_null(r.state, "kein Spielstand bei Fehler")
-	assert_false(r.migrated)
 
 
-## M5.5 Teil 1: Version 2 mit Spielerposition und von Hand gefällten Bäumen.
-func test_v1_migrates_to_current_at_base_camp() -> void:
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(
-		'{"version": 1, "capital": 5, "felled": 1234}', null, 100.0
-	)
-	assert_true(r.ok, r.error)
-	assert_true(r.migrated)
-	assert_eq(r.state.version, GameState.SAVE_VERSION)
-	assert_eq(r.state.host().x, 0.0, "alte Stände starten am Basislager")
-	assert_eq(r.state.host().z, 0.0)
-	assert_true(r.state.hand.is_empty())
-	assert_eq(r.state.felled, 1234.0)
-
-
-func test_v2_roundtrip_player_and_hand_felled() -> void:
+func test_roundtrip_player_and_hand_felled() -> void:
 	var s: GameState = GameState.new()
 	s.felled = 99.0
 	s.host().x = -123456.75
@@ -457,37 +340,32 @@ func test_v2_roundtrip_player_and_hand_felled() -> void:
 	assert_ne(copy.hand, s.hand)
 
 
-func test_v3_migrates_to_compact_world() -> void:
-	# v3 -> v4 (M5.5b Teil 3): andere, kleine Welt; Hand-Fällungen, Kerben, Positionen und
-	# Feldbüro der alten Welt entfallen, die Wirtschaft bleibt.
-	var text: String = (
-		JSON
-		. stringify(
-			{
-				"version": 3,
-				"capital": 77.0,
-				"felled": 5.0e6,
-				"host_player": "p-host",
-				"players":
-				{"p-host": {"x": 250000.0, "z": -9000.0, "notch": [3, 4, 0.5], "vehicle": "v1"}},
-				"vehicles": [["v1", "pickup", 250000.0, -9000.0, 0.0, "p-host", "p-host"]],
-				"hand_felled":
-				{"trees": [[1, 2, 300.0]], "swaths": [[5.0, 6.0, 30.0, 400.0, 200.0]]},
-				"fleet": {"owned": ["pickup"], "office_rho": 33000.0},
-				"world": {"seed": 20261128},
-			}
-		)
-	)
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, Defs.load_file(), 1.0)
-	assert_true(r.ok, r.error)
-	assert_eq(r.from_version, 3)
-	assert_true(r.migrated)
-	var st: GameState = r.state
-	assert_eq(st.capital, 77.0, "Wirtschaft bleibt")
-	assert_eq(st.felled, 5.0e6)
-	assert_true(st.hand.is_empty(), "Hand-Fällungen der alten Welt entfallen")
-	assert_eq(st.host().x, 0.0, "am Basislager")
-	assert_eq(st.host().notch, 0.0, "keine Kerbe")
-	assert_eq(st.host().vehicle, "", "zu Fuß")
-	assert_eq(st.field_office_rho, 0.0, "Feldbüro wird neu platziert")
-	assert_eq(st.concession_expansions, 0)
+## Paket B0: Es gibt keine Migration mehr. Alles unter SAVE_VERSION wird abgelehnt.
+func test_old_versions_are_refused_with_too_old() -> void:
+	for v: int in [0, 1, 5, 8, GameState.SAVE_VERSION - 1]:
+		var text: String = '{"version": %d, "capital": 5, "felled": 1234}' % v
+		var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, Fixture.minimal_defs(), NOW)
+		assert_false(r.ok, "v%d" % v)
+		assert_eq(r.problem, SaveCodec.Problem.TOO_OLD, "v%d" % v)
+		assert_eq(r.from_version, v)
+		assert_null(r.state, "kein halb geladener Stand")
+
+
+func test_v0_format_without_version_field_is_too_old() -> void:
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(JSON.stringify(V0_SAVE), null, NOW)
+	assert_false(r.ok)
+	assert_eq(r.problem, SaveCodec.Problem.TOO_OLD)
+	assert_eq(r.from_version, 0)
+	assert_eq(SaveCodec.deserialize("{}").problem, SaveCodec.Problem.TOO_OLD)
+
+
+func test_current_version_is_accepted_and_v9_save_is_refused() -> void:
+	assert_eq(GameState.SAVE_VERSION, 10)
+	var s: GameState = _state()
+	var d: Dictionary = SaveCodec.encode(s, NOW)
+	assert_true(SaveCodec.decode(d).ok)
+	d["version"] = 9
+	var r: SaveCodec.DecodeResult = SaveCodec.decode(d)
+	assert_false(r.ok, "alter v9-Stand wird abgelehnt")
+	assert_eq(r.problem, SaveCodec.Problem.TOO_OLD)
+	assert_ne(r.error, "")

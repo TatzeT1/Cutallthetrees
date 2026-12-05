@@ -22,6 +22,10 @@ class SlotInfo:
 	var used: bool = false
 	## Datei vorhanden, aber nicht lesbar.
 	var corrupt: bool = false
+	## Datei stammt aus einer älteren Spielversion (keine Migration, [constant
+	## SaveCodec.Problem.TOO_OLD]). Zählt zugleich als [member corrupt] (nicht ladbar, ersetzbar,
+	## löschbar); die Datei selbst bleibt unangetastet.
+	var too_old: bool = false
 	var saved_unix: float = 0.0
 	var play_time_s: float = 0.0
 	var felled: float = 0.0
@@ -88,6 +92,7 @@ func info(slot: int, defs: Defs) -> SlotInfo:
 	var r: SaveStore.LoadResult = st.load_state(defs, -1.0)
 	if not r.ok():
 		out.corrupt = true
+		out.too_old = r.main_problem == SaveCodec.Problem.TOO_OLD
 		return out
 	out.used = true
 	out.saved_unix = r.state.last_saved_unix
@@ -114,6 +119,14 @@ func infos(defs: Defs) -> Array[SlotInfo]:
 func delete(slot: int) -> void:
 	if is_valid(slot):
 		store(slot).delete_all()
+
+
+## true, wenn mindestens ein Platz aus einer älteren Version stammt (Hinweis im Hauptmenü).
+static func any_too_old(list: Array[SlotInfo]) -> bool:
+	for i: SlotInfo in list:
+		if i != null and i.too_old:
+			return true
+	return false
 
 
 ## true, wenn mindestens ein Platz einen lesbaren Stand enthält (Hauptmenü: „Spiel laden“).

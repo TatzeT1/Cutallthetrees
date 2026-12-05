@@ -907,7 +907,6 @@ RANK_K8_NAME,Weltmarktführer,Global Market Leader
 RANK_K9_NAME,Systemrelevant,Too Big to Fail
 RANK_K10_NAME,Alternativlos,There Is No Alternative
 TICKER_RANK_UP,Umfirmierung abgeschlossen. Die Verantwortung bleibt beim Vorgänger.,Rebranding complete. All liabilities remain with the previous entity.
-TICKER_MIGRATION_V7,Restrukturierung: Klick-Prämien ausbezahlt. Der Klick ist jetzt Charaktersache.,Restructuring: click bonuses paid out. Clicking is now a matter of personal character.
 CHAR_EXHAUSTED,Leistungsträger in Regenerationsphase.,High performer currently in a recovery phase. Please hold.
 BUFF_BEER_NAME,Kaltgetränk wirkt,Cold One Kicking In
 BUFF_RESIDUAL_NAME,Restalkohol: Fahrassistent aktiv,Residual Spirits: Driving Assist Engaged
@@ -1032,8 +1031,6 @@ MERCHANT_REQ,Erst: %s,Requires: %s
 MERCHANT_STOCK,Bestand: %d von %d,In stock: %d of %d
 MERCHANT_RANK,Firmierung: %s,Registered as: %s
 SHOP_FX_GARDENER_ACCESS,Gärtner anstellbar%s,Gardeners employable%s
-TICKER_MIGRATION_LOGISTICS,Logistik schlüsselfertig übergeben.,Logistics handed over turnkey. Keys not included.
-TICKER_MIGRATION_LEGACY,Altbestand in Plantagenbewirtschaftung überführt.,Legacy stock reclassified as plantation management.
 TICKER_RUSH,Fremdlogistik hat übernommen. Konditionen marktüblich.,Third-party logistics has taken over. Terms customary for the market.
 HIRE_CARRIER_NAME,Träger anheuern,Hire Carriers
 HIRE_CARRIER_DESC,"Zwei Hände, ein Stamm, kein Betriebsrat.","Two hands, one log, no grievance procedure."
@@ -1053,7 +1050,6 @@ TICKER_FACTORY_SPILL,Reststoffe wurden einer neuen Bestimmung zugeführt. Sie li
 TICKER_FACTORY_SHIP_DOCKED,Überseekai: Das Schiff hat angelegt. Die Ladung gilt vorab als Lieferkettenresilienz.,Overseas quay: the vessel has berthed. The cargo is pre-booked as supply chain resilience.
 TICKER_FACTORY_SHIP_LEFT,Das Schiff hat abgelegt. Das Ziel ist vertraulich. Der Erlös ist es nicht.,The vessel has cast off. Its destination is confidential. The revenue is not.
 TICKER_FACTORY_FLARE,Prozessgas wird bedarfsgerecht entsorgt. Sichtbar aber verantwortungsvoll.,Process gas is disposed of as required. Visible but responsible.
-TICKER_MIGRATION_F3,Restrukturierung: Werk zurückgebaut. Die Halle steht noch. Irgendwo.,Restructuring: plant dismantled. The hall is still standing. Somewhere.
 FAB_TRUCKS_NAME,Lieferwagen,Delivery Vans
 FAB_TRUCKS_DESC,Die Ware verlässt das Werk jetzt im eigenen Fahrzeug. Die Fahrer heißen Logistikpartner.,Goods now leave the plant in company vehicles. The drivers are called logistics partners.
 FAB_FOUNDATIONS_NAME,Betonwerk,Concrete Works
@@ -1828,3 +1824,5 @@ PART_POWER_NODE_NAME_SHORT,Verteiler,Dist. box
 PART_PYROLYSIS_PLANT_NAME_SHORT,Pyrolyse,Pyrolysis
 PART_BRIQUETTE_PRESS_NAME_SHORT,Brikettpresse,Briq. press
 PART_INTAKE_NAME_SHORT,Annahme,Intake
+SLOT_TOO_OLD,Akte aus früherem Geschäftsjahr. Passt nicht mehr in die Ablage.,Record from a previous fiscal system. No longer compatible with the archive.
+TITLE_OLD_SAVE,Ein älterer Spielstand wurde abgelegt und nicht gelöscht. Das Unternehmen wurde neu aufgestellt: bitte ein neues Spiel beginnen.,An older save was filed away and not deleted. The company has been restructured: please start a new game.

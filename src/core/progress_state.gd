@@ -26,18 +26,10 @@ const MAX_ENDLESS_LEVEL: int = 10_000
 var rank: int = 0
 ## Händler-Artikel im Konzernbesitz (Ausrüstung mit scope = company), in Kaufreihenfolge.
 var owned: PackedStringArray = []
-## Spielstand-Version, aus der migriert wurde und deren Schritte noch Spieldaten brauchen
-## (0 = nichts offen; [method GameState.sanitize] erledigt sie, [Migration7]).
-var migrated_from: int = 0
 ## Skilltree im Tab-Menü freigeschaltet (sobald P1 bezahlbar war; M5.10 B3, bleibt dauerhaft).
 var tree_unlocked: bool = false
 ## Mobiler Verkaufsstand in der Welt: [x, z] in cm (leer = keiner aufgestellt).
 var stand_cm: PackedInt32Array = []
-## Offene Migration v7 → v8 (Marke, nicht Zähler): Der Pfad „Fabrik“ bekommt die Knoten, die die
-## Veredelungsstufe bisher freigab ([method MigrationFactory.sanitize]).
-var fab_grant: bool = false
-## Erstattung der Migration (zählt nicht zum Lebensumsatz; für den Ticker, nicht gespeichert).
-var refund_now: float = 0.0
 ## Plantagen-Kreislauf (FORTSCHRITT 7.5): Weltbaum-Äquivalente der Plantagenernte (zählen zum
 ## Ziel; der Urwald-Rang ist Gesamtstand minus dieser Wert, [member Concession.offset]).
 var plant_world: float = 0.0
@@ -56,10 +48,6 @@ var plantation: Plantation = Plantation.new()
 ## (Block `forest`, [FrontLog]).
 var front_log: Array = []
 var rot_hand: Array = []
-## Ticker-Merker der Migration, nicht gespeichert: Logistik übergeben (Punkt 5), Altbestand in
-## die Plantage überführt (Punkt 7).
-var handover_now: bool = false
-var legacy_now: bool = false
 ## Eigene Markierungen der großen Karte (Block `markers`, [MapMarkers]).
 var markers: MapMarkers = MapMarkers.new()
 ## Personal und Zuweisungen (Block `staff`, [StaffRoster]).
@@ -99,7 +87,7 @@ func to_dict() -> Dictionary:
 	var rh: Array = []
 	for e: Array in rot_hand:
 		rh.append([e[0] as int, e[1] as int])
-	var progress: Dictionary = {"owned": Array(owned), "migrated_from": migrated_from}
+	var progress: Dictionary = {"owned": Array(owned)}
 	progress["plant_world"] = plant_world
 	progress["credits_seen"] = credits_seen
 	progress["endless"] = endless
@@ -108,8 +96,6 @@ func to_dict() -> Dictionary:
 	progress["endless_since_s"] = endless_since_s
 	progress["tree_unlocked"] = tree_unlocked
 	progress["stand"] = Array(stand_cm)
-	if fab_grant:
-		progress["fab_grant"] = true
 	var out: Dictionary = {
 		"company": {"rank": rank},
 		"progress": progress,
@@ -141,7 +127,6 @@ static func from_dict(d: Dictionary) -> ProgressState:
 			var id: String = GameState._str(v)
 			if id != "" and not s.owned.has(id) and s.owned.size() < 256:
 				s.owned.append(id)
-	s.migrated_from = GameState._int(pr, "migrated_from", 0)
 	s.plant_world = GameState._num(pr, "plant_world")
 	s.credits_seen = _flag(pr, "credits_seen")
 	s.endless = _flag(pr, "endless")
@@ -160,8 +145,6 @@ static func from_dict(d: Dictionary) -> ProgressState:
 			and absf(sz as float) <= MAX_COORD_CM
 		):
 			s.stand_cm = PackedInt32Array([int(sx as float), int(sz as float)])
-	s.fab_grant = pr.get("fab_grant", false) == true
-	s.refund_now = GameState._num(pr, "refund")
 	var haul: Dictionary = _clean_haul(GameState._dict(d, "haul"))
 	haul["hand_piles"] = _clean_piles(d.get("piles", []))
 	s.piles = LogPiles.from_dict(haul)

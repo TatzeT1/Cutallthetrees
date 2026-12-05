@@ -6,8 +6,8 @@ extends RefCounted
 ##
 ## Jeder von Hand oder vom Fahrzeug gefällte Weltbaum (ohne Schneise) wird ein Stamm im
 ## Hand-Polter ([LogPiles.add_hand_log]); die Abholer holen ihn dort ab (Simulationskern). Die
-## frühere Welt-Liste [member world] gibt es nur noch beim Laden alter Spielstände (v6), die
-## Migration ([MigrationB2]) macht daraus Polter. Ein Stamm ist ein Code aus Baumklasse und
+## frühere Welt-Liste [member world] ist Altlast (keine Migration mehr). Ein Stamm ist ein Code
+## aus Baumklasse und
 ## „bezahlt“-Bit ([method code]; das Bit setzt nichts mehr, es bleibt für alte Stände). Sein Wert
 ## entsteht erst bei der Abrechnung: `Gewicht × Edelholz-Faktor × N × Preis je Baum` mal einem
 ## Faktor; beim Händler `hand_delivery_mult` (1,25) mal [member HaulMods.trader_mult].

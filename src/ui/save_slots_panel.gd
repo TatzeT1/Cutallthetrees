@@ -295,6 +295,8 @@ func _fill_texts() -> void:
 func _detail(slot_info: SaveSlots.SlotInfo) -> String:
 	if slot_info == null or (not slot_info.used and not slot_info.corrupt):
 		return tr("SLOT_EMPTY")
+	if slot_info.too_old:
+		return tr("SLOT_TOO_OLD")
 	if slot_info.corrupt:
 		return tr("SLOT_CORRUPT")
 	var bias: int = Time.get_time_zone_from_system().get("bias", 0)

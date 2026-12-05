@@ -55,14 +55,3 @@ static func outfit(defs: Defs, state: GameState) -> String:
 static func ticker_key(defs: Defs, r: int) -> String:
 	var ranks: Array[DefsProgress.RankDef] = defs.progress.ranks
 	return ranks[r].ticker_key if r >= 0 and r < ranks.size() else ""
-
-
-## Stufe nach der Migration v6 → v7 (`docs/FORTSCHRITT.md` 10.2 Punkt 1): höchste aus Umsatz,
-## höchstem gekauften Produzenten (P_k ≈ K_k) und Veredelungsstufe. Reine Darstellung.
-static func migrated_rank(defs: Defs, state: GameState) -> int:
-	var r: int = rank_for(defs, state.total_earned)
-	for i: int in defs.producers.size():
-		if state.get_bought(defs.producers[i].id) > 0:
-			r = maxi(r, i + 1)
-	r = maxi(r, state.refinement_level)
-	return clampi(r, 0, maxi(defs.progress.ranks.size() - 1, 0))

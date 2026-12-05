@@ -2,7 +2,7 @@ class_name SaveStore
 extends RefCounted
 ## Datei-Ebene des Spielstands (Plan 3.3): atomar schreiben, `.bak`-Kopie behalten,
 ## beim Laden auf das Backup ausweichen. Der Pfad ist ein Parameter (Tests benutzen
-## user://test_*), die Zeit ebenfalls. Inhalt und Migration erledigt [SaveCodec].
+## user://test_*), die Zeit ebenfalls. Inhalt erledigt [SaveCodec].
 ##
 ## Speichern:
 ## 1. Neuen Stand nach `<pfad>.tmp` schreiben und zur Kontrolle wieder einlesen.
@@ -11,6 +11,8 @@ extends RefCounted
 ##    Stammt der bisherige Stand aus einer neueren Spielversion (FUTURE_VERSION), wird er
 ##    stattdessen nach `<pfad>.future` kopiert: Wer nach einem Update ein älteres Build
 ##    startet, verliert den neueren Stand so nicht beim ersten Speichern.
+##    Ebenso wird ein zu alter Stand (TOO_OLD, keine Migration mehr) nach `<pfad>.old` kopiert,
+##    bevor ein neues Spiel die Hauptdatei ersetzt.
 ## 3. `<pfad>.tmp` per Umbenennen auf `<pfad>` (ersetzt die alte Datei, auch unter
 ##    Windows; geprüft in test_example.gd und in der CI auf windows-latest).
 ##
@@ -23,6 +25,7 @@ enum Source { NONE, MAIN, BACKUP }
 const TMP_SUFFIX: String = ".tmp"
 const BAK_SUFFIX: String = ".bak"
 const FUTURE_SUFFIX: String = ".future"
+const OLD_SUFFIX: String = ".old"
 
 
 ## Ergebnis von [method load_state].
@@ -38,7 +41,6 @@ class LoadResult:
 	## Klartext für das Log (kein UI-Text).
 	var error: String = ""
 	var from_version: int = -1
-	var migrated: bool = false
 
 	## true, wenn ein Stand geladen wurde.
 	func ok() -> bool:
@@ -62,6 +64,18 @@ func tmp_path() -> String:
 
 func backup_path() -> String:
 	return path + BAK_SUFFIX
+
+
+## Ablage für einen zu alten Stand (siehe Klassenbeschreibung).
+func old_path() -> String:
+	return path + OLD_SUFFIX
+
+
+## true, wenn die Hauptdatei existiert, aber aus einer älteren Version stammt (TOO_OLD).
+func main_too_old() -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	return _decode_file(path, null, -1.0).problem == SaveCodec.Problem.TOO_OLD
 
 
 ## Ablage für einen Stand aus einer neueren Spielversion (siehe Klassenbeschreibung).
@@ -88,6 +102,8 @@ func save_state(state: GameState, now_unix: float) -> Error:
 			err = _copy_atomic(path, backup_path())
 		elif problem == SaveCodec.Problem.FUTURE_VERSION:
 			err = _copy_atomic(path, future_path())
+		elif problem == SaveCodec.Problem.TOO_OLD:
+			err = _copy_atomic(path, old_path())
 		if err != OK:
 			_remove(tmp_path())
 			return err
@@ -124,7 +140,7 @@ func load_state(defs: Defs = null, now_unix: float = -1.0) -> LoadResult:
 	return r
 
 
-## Löscht Haupt-, Backup-, Future- und Temp-Dateien.
+## Löscht Haupt-, Backup-, Future-, Old- und Temp-Dateien.
 func delete_all() -> void:
 	for p: String in [
 		path,
@@ -133,6 +149,8 @@ func delete_all() -> void:
 		backup_path() + TMP_SUFFIX,
 		future_path(),
 		future_path() + TMP_SUFFIX,
+		old_path(),
+		old_path() + TMP_SUFFIX,
 	]:
 		_remove(p)
 
@@ -141,7 +159,6 @@ func _fill(r: LoadResult, d: SaveCodec.DecodeResult, source: Source) -> void:
 	r.state = d.state
 	r.source = source
 	r.from_version = d.from_version
-	r.migrated = d.migrated
 
 
 func _decode_file(file_path: String, defs: Defs, now_unix: float) -> SaveCodec.DecodeResult:

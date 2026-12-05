@@ -60,9 +60,6 @@ var supply_mw: float = 0.0
 var phi: float = 1.0
 ## Laufzeit: Die Musterwerke wurden gerade übergeben (Ticker beim Start).
 var granted_now: bool = false
-## Laufzeit: Das alte Werk wurde beim Laden auf die Fabrik F3 umgestellt ([MigrationFactory]);
-## die Partie meldet es einmal im Ticker.
-var f3_migrated: bool = false
 ## Laufzeit: zählt jede Änderung des Layouts (Darstellung, Cache).
 var revision: int = 0
 

@@ -441,30 +441,13 @@ func test_gate_follows_fabrik_nodes_not_the_stage() -> void:
 	assert_eq(s.state.works.map.part_at(CX + 6, CZ + 8).mk, 2)
 
 
-func test_old_saves_get_the_nodes_of_their_stage() -> void:
+func test_saved_game_gets_no_gifted_nodes() -> void:
 	var s: GameSession = _session()
 	s.state.refinement_level = 3
-	var d: Dictionary = s.state.to_dict()
-	d["version"] = 7
-	(d["progress"] as Dictionary).erase("fab_grant")
-	var r: SaveCodec.DecodeResult = SaveCodec.decode(d, defs, T0)
-	assert_true(r.ok)
-	assert_true(r.migrated)
-	var open: PackedStringArray = FactoryUnlocks.of(defs, r.state)
-	for id: String in ["trucks", "foundation", "belt_mk2", "belt_mk3", "storage_l", "chipper"]:
-		assert_true(open.has(id), id)
-	assert_false(open.has("belt_mk4"), "Stufe 5")
-	assert_false(open.has("blueprints"), "nie freigegeben")
-	assert_false(r.state.progress.fab_grant, "Marke erledigt")
-	# Wieder speichern und laden: nichts kommt dazu, der Hash bleibt.
-	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(
-		SaveCodec.serialize(r.state, T0), defs, T0
-	)
-	assert_eq(back.state.digest(), r.state.digest())
-	# Ein neues Spiel auf Stufe 3 bekommt nichts geschenkt.
 	var fresh: SaveCodec.DecodeResult = SaveCodec.deserialize(
 		SaveCodec.serialize(s.state, T0), defs, T0
 	)
+	assert_true(fresh.ok)
 	assert_eq(
 		FactoryUnlocks.of(defs, fresh.state), PackedStringArray(["lumber", "tropical", "palmoil"])
 	)

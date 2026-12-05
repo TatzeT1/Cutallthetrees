@@ -307,39 +307,6 @@ func test_save_v6_roundtrip_keeps_factory_and_digest() -> void:
 	assert_eq(back.state.copy().factory.cap, s.factory.cap, "Kopie ohne Spieldaten behält cap")
 
 
-func test_migration_v5_to_v6_grants_blueprints() -> void:
-	var s: GameState = _state(3, 5000.0)
-	var d: Dictionary = SaveCodec.encode(s, T0)
-	d["version"] = 5
-	d.erase("factory")
-	d.erase("bourse")
-	d.erase(SaveCodec.EXACT_KEY)
-	var r: SaveCodec.DecodeResult = SaveCodec.decode(d, defs, T0)
-	assert_true(r.ok)
-	assert_true(r.migrated)
-	var st: GameState = r.state
-	assert_false(st.factory.grant, "Marke eingelöst")
-	assert_true(st.factory.granted_now)
-	for k: int in range(1, 4):
-		assert_true(st.factory.cap[k] >= 150.0, "Vollausbau Stufe %d übergeben" % k)
-	assert_almost_eq(st.capital, 5000.0, 1e-9, "kostenlos (Bestandsschutz)")
-	assert_eq(st.factory.u[1], 1.0, "gleich gemeldet")
-	var gs: GameSession = GameSession.start(defs, st, T0)
-	assert_false(st.factory.granted_now, "Ticker-Meldung beim Start")
-	assert_not_null(gs)
-	# Geschenkte Teile bringen beim Abriss kein Geld (kein Geld-Exploit).
-	var cap_before: float = gs.state.capital
-	var rm: CommandResult = gs.apply(GameCommand.factory_remove_rect(0, 0, 127, 127))
-	assert_true(rm.ok, "alles abgerissen")
-	assert_eq(gs.state.factory.entities.size(), 0)
-	assert_eq(gs.state.capital, cap_before, "keine Erstattung für Geschenktes")
-	assert_true(gs.state.factory.spent >= 0.0)
-	assert_true(gs.state.factory.free.is_empty(), "geschenkte Stücke verbraucht")
-	var raw: Dictionary = SaveCodec.migrate({"version": 5})
-	var fac: Dictionary = raw["factory"]
-	assert_eq(fac, {"grant": true})
-
-
 func test_sanitize_drops_and_refunds_invalid_parts() -> void:
 	var s: GameState = _state(1, 0.0)
 	s.factory.add(FactoryLayout.Entity.make("intake", 0, 0))

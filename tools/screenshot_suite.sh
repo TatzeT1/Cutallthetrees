@@ -107,6 +107,7 @@ SUITE_STATES=(
   "hauptmenue|--scene=res://scenes/app.tscn --menu=title"
   "hauptmenue_neu|--scene=res://scenes/app.tscn --menu=title_new"
   "hauptmenue_laden|--scene=res://scenes/app.tscn --menu=title_load"
+  "hauptmenue_alt|--scene=res://scenes/app.tscn --menu=title_old"
   "hauptmenue_einstellungen|--scene=res://scenes/app.tscn --menu=title_settings"
   "esc_menue|--menu=pause --bought=p1:3 --pose=30,6,1.7,90,2"
   "lizenzen_grafik_ton|--menu=licenses:0 --bought=p1:3 --pose=0,0,1.7,0,-60"

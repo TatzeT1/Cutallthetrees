@@ -21,9 +21,7 @@ const NO_SAPLING: String = "no_sapling"
 const NOT_CLEAR: String = "not_clear"
 const OCCUPIED: String = "occupied"
 const TOO_SOON: String = "too_soon"
-## Ticker-Keys (Migration auf Logistik bzw. Plantage, Notabholung).
-const TICKER_LOGISTICS: String = "TICKER_MIGRATION_LOGISTICS"
-const TICKER_LEGACY: String = "TICKER_MIGRATION_LEGACY"
+## Ticker-Key der Notabholung.
 const TICKER_RUSH: String = "TICKER_RUSH"
 ## Pflanzplätze je Chunk-Seite und Item-Name des Setzlings im Inventar.
 const SLOTS_PER_SIDE: int = 15
@@ -65,19 +63,6 @@ static func run(
 		events.append([GameEvent.CHARACTER, {"player": p.id, "what": "plant", "item": SAPLING}])
 	else:
 		events.append([GameEvent.HAND_LOGS, r.data.merged({"player": p.id})])
-
-
-## Ticker-Keys der Migration (Übergabe an die Logistik, Altbestand in Plantagen); setzt die
-## Merker im Spielstand zurück. Leer, wenn nichts anliegt.
-static func migration_tickers(state: GameState) -> PackedStringArray:
-	var out: PackedStringArray = []
-	if state.progress.handover_now:
-		state.progress.handover_now = false
-		out.append(TICKER_LOGISTICS)
-	if state.progress.legacy_now:
-		state.progress.legacy_now = false
-		out.append(TICKER_LEGACY)
-	return out
 
 
 ## Schlüssel einer Hand-Fällung in `progress.rot_hand`: Zelle (gx, gz) als ganze Zahl unter 2^53

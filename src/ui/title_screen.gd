@@ -52,6 +52,7 @@ var _tagline: Label
 var _menu_box: Control
 var _buttons: Dictionary[String, Button] = {}
 var _footer: Label
+var _old_hint: Label
 var _version: Label
 var _loading: Control
 var _loading_label: Label
@@ -144,6 +145,7 @@ func set_infos(list: Array[SaveSlots.SlotInfo]) -> void:
 	_infos = list
 	slots_panel.refresh(list)
 	_buttons["Load"].disabled = not SaveSlots.any_used(list)
+	_old_hint.visible = SaveSlots.any_too_old(list)
 
 
 func open_new_game() -> void:
@@ -356,6 +358,21 @@ func _build_footer() -> void:
 	_footer.offset_bottom = -12.0
 	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(_footer)
+	_old_hint = MenuStyle.label(17, MenuStyle.COLOR_PAPER, 600)
+	_old_hint.name = "OldSaveHint"
+	_old_hint.add_theme_color_override("font_outline_color", MenuStyle.COLOR_INK)
+	_old_hint.add_theme_constant_override("outline_size", 6)
+	_old_hint.anchor_left = 0.0
+	_old_hint.anchor_right = 1.0
+	_old_hint.anchor_top = 1.0
+	_old_hint.anchor_bottom = 1.0
+	_old_hint.offset_left = 24.0
+	_old_hint.offset_right = -24.0
+	_old_hint.offset_top = -72.0
+	_old_hint.offset_bottom = -44.0
+	_old_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_old_hint.visible = false
+	add_child(_old_hint)
 	_version = MenuStyle.label(17, MenuStyle.COLOR_PAPER, 600)
 	_version.name = "Version"
 	_version.add_theme_color_override("font_outline_color", MenuStyle.COLOR_INK)
@@ -411,6 +428,7 @@ func _fill_texts() -> void:
 	_buttons["Licenses"].text = tr("TITLE_LICENSES")
 	_buttons["Quit"].text = tr("TITLE_QUIT")
 	_footer.text = tr("TITLE_FOOTER")
+	_old_hint.text = tr("TITLE_OLD_SAVE")
 	_version.text = (
 		tr("TITLE_VERSION") % str(ProjectSettings.get_setting("application/config/version"))
 	)

@@ -145,24 +145,6 @@ func test_pile_put_from_the_truck_bed_lays_at_the_truck() -> void:
 	assert_eq(int(s.apply(GameCommand.pile_take()).number("truck")), 3, "auf die Pritsche")
 
 
-func test_migration_tickers_reset_the_flags() -> void:
-	var st: GameState = GameState.new_game(defs)
-	assert_eq(LogCommands.migration_tickers(st).size(), 0)
-	st.progress.handover_now = true
-	st.progress.legacy_now = true
-	assert_eq(
-		LogCommands.migration_tickers(st),
-		PackedStringArray([LogCommands.TICKER_LOGISTICS, LogCommands.TICKER_LEGACY])
-	)
-	assert_false(st.progress.handover_now)
-	assert_false(st.progress.legacy_now)
-	assert_eq(LogCommands.migration_tickers(st).size(), 0, "nur einmal")
-	st.progress.handover_now = true
-	var s: GameSession = GameSession.start(defs, st, 0.0)
-	assert_false(st.progress.handover_now, "Partie meldet und setzt zurück")
-	assert_not_null(s)
-
-
 # --- plant ---------------------------------------------------------------------------------
 
 

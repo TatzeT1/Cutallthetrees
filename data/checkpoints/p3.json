@@ -805,7 +805,6 @@
 		"endless": false,
 		"endless_level": 0,
 		"endless_since_s": 0.0,
-		"migrated_from": 0,
 		"owned": [
 			"strap",
 			"gym_pass",
@@ -882,7 +881,7 @@
 			"p-host"
 		]
 	],
-	"version": 9,
+	"version": 10,
 	"world": {
 		"expansions": 0,
 		"seed": 20261128

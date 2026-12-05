@@ -48,10 +48,6 @@ const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
 ## Ticker der Forstwirtschaft (kompakte Welt, M5.5b Teil 3): Nachwuchs, Folge-, letzte Rotation.
 const FORESTRY_TICKER: String = "TICKER_FORESTRY_%d"
 const URWALD_END_TICKER: String = "TICKER_URWALD_END"
-## Ticker nach der Migration v6 -> v7 („Restrukturierung: Klick-Prämien ausbezahlt.“).
-const MIGRATION_TICKER_KEY: String = "TICKER_MIGRATION_V7"
-## Ticker nach der Umstellung des Werks F2 auf F3 ([MigrationFactory]).
-const MIGRATION_F3_TICKER_KEY: String = "TICKER_MIGRATION_F3"
 ## Grund: Fahrzeug nach dem Flachmann gesperrt.
 const CHAR_NO_VEHICLE: String = "no_vehicle"
 ## SP für den bestechenden Spieler (`docs/FORTSCHRITT.md` 8.3).
@@ -189,17 +185,6 @@ static func start(
 			s.ticker.push(p_defs.tools[0].ticker_key)
 		if is_finite(now_unix):
 			st.last_saved_unix = now_unix
-	# Migration v6 -> v7 (M5.8): Abholer angeheuert, Altbestand in Plantagen überführt.
-	for key: String in LogCommands.migration_tickers(st):
-		s.ticker.push(key)
-	# Migration v6 -> v7 (M5.8): Klick-Prämien wurden erstattet.
-	if st.progress.refund_now > 0.0:
-		st.progress.refund_now = 0.0
-		s.ticker.push(MIGRATION_TICKER_KEY)
-	# Fabrik F3: Das alte Werk wurde beim Laden zurückgebaut (Erstattung, Annahme, Lager).
-	if st.factory.f3_migrated:
-		st.factory.f3_migrated = false
-		s.ticker.push(MIGRATION_F3_TICKER_KEY)
 	# Bestandsschutz (Migration v5 -> v6): Musterwerke wurden beim Laden übergeben.
 	if st.factory.granted_now:
 		st.factory.granted_now = false

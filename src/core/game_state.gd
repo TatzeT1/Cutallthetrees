@@ -8,7 +8,7 @@ extends RefCounted
 ## float, int, bool). [method from_dict] ist tolerant: fehlende oder kaputte Felder
 ## fallen auf Standardwerte zurück, damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 9
+const SAVE_VERSION: int = 10
 ## Startwert des Ereignis-Zufalls eines neuen Spiels (R5: nicht aus der Uhr; Zustand im
 ## Spielstand). Tools und Tests setzen eigene Seeds über [method reseed].
 const DEFAULT_RNG_SEED: int = 0x4B41484C
@@ -440,7 +440,7 @@ func _read_fleet(d: Dictionary) -> void:
 ## Baut einen Spielstand aus einem Dictionary (z. B. aus JSON). Tolerant gegenüber
 ## fehlenden Feldern und falschen Typen; negative oder nicht endliche Zahlen werden 0.
 static func from_dict(pre: Dictionary) -> GameState:
-	var d: Dictionary = MigrationLadder.migrate(MigrationVehicles.migrate(pre))
+	var d: Dictionary = pre
 	var s: GameState = GameState.new()
 	s.version = _int(d, "version", SAVE_VERSION)
 	s.capital = _num(d, "capital")
@@ -618,8 +618,7 @@ func _read_sim(d: Dictionary) -> void:
 
 
 ## Entfernt alles, was zu den aktuellen Spieldaten nicht passt (unbekannte IDs,
-## Indizes außerhalb des Bereichs, Überfällung) und erledigt offene Migrationsschritte, die
-## Spieldaten brauchen ([Migration7]).
+## Indizes außerhalb des Bereichs, Überfällung) und legt das Werk aus dem Karten-Block an.
 func sanitize(defs: Defs) -> void:
 	tool_level = clampi(tool_level, 0, maxi(defs.tools.size() - 1, 0))
 	refinement_level = clampi(refinement_level, 0, maxi(defs.refinements.size() - 1, 0))
@@ -665,8 +664,70 @@ func sanitize(defs: Defs) -> void:
 	for p: PlayerState in players.values():
 		p.logs = HandLogs.sanitize_codes(p.logs, classes)
 		p.truck_logs = HandLogs.sanitize_codes(p.truck_logs, classes)
-	Migration7.sanitize(defs, self)
-	MigrationFactory.sanitize(defs, self)
+	_sanitize_progress(defs)
+	_load_works(defs)
+
+
+## Unbekannte Artikel, Geräte und Buffs entfernen; Abholer und Forst-Personal auf ihre Grenzen
+## bringen.
+func _sanitize_progress(defs: Defs) -> void:
+	var pd: DefsProgress.ProgressDef = defs.progress
+	var owned_ids: PackedStringArray = []
+	for id: String in progress.owned:
+		var item: DefsProgress.ShopItemDef = pd.shop_item(id)
+		if item != null and item.scope == DefsProgress.SCOPE_COMPANY and not owned_ids.has(id):
+			owned_ids.append(id)
+	progress.owned = owned_ids
+	progress.rank = clampi(progress.rank, 0, maxi(pd.ranks.size() - 1, 0))
+	for p: PlayerState in players.values():
+		var gear: PackedStringArray = []
+		for id: String in p.gear:
+			var item: DefsProgress.ShopItemDef = pd.shop_item(id)
+			if item != null and item.scope == DefsProgress.SCOPE_PLAYER and not gear.has(id):
+				gear.append(id)
+		p.gear = gear
+		for k: String in p.inv.keys():
+			var c: DefsProgress.ConsumableDef = pd.consumable(k)
+			if c == null or c.bundle_item != "":
+				p.inv.erase(k)
+			else:
+				p.inv[k] = mini(p.inv[k], c.max_inv)
+		if pd.gym_device(p.gym) == null:
+			p.gym = ""
+		var buffs: Array = []
+		for b: Array in p.buffs:
+			if pd.buff(b[0] as String) != null:
+				buffs.append(b)
+		p.buffs = buffs
+	var h: DefsProgress.HaulersDef = pd.haulers
+	if h.enabled and not h.kinds.is_empty():
+		var crews: Dictionary = {}
+		for k: DefsProgress.HaulerKind in h.kinds:
+			var n: int = mini(progress.piles.crews.get(k.id, 0) as int, k.max_count)
+			if n > 0:
+				crews[k.id] = n
+		progress.piles.crews = crews
+	var f: DefsProgress.ForestryDef = pd.forestry
+	if f.enabled and not f.kinds.is_empty():
+		var staff: Dictionary = {}
+		for k: DefsProgress.ForestryKind in f.kinds:
+			var n: int = mini(progress.plantation.staff.get(k.id, 0) as int, k.max_count)
+			if n > 0:
+				staff[k.id] = n
+		progress.plantation.staff = staff
+
+
+## Baut das Werk aus dem Karten-Block (`maps.<karte>.factory`) und bucht dessen Erstattung.
+func _load_works(defs: Defs) -> void:
+	if not Factory.f3(defs) or works != null:
+		return
+	var raw: Variant = maps_raw.get(FactoryWorks.MAP_KEY, {})
+	if typeof(raw) == TYPE_DICTIONARY and (raw as Dictionary).has("factory"):
+		var w: FactoryWorks = FactoryWorks.from_block(defs.factory3, (raw as Dictionary)["factory"])
+		capital += w.dropped_refund
+		w.dropped_refund = 0.0
+		works = w
+		maps_raw.erase(FactoryWorks.MAP_KEY)
 
 
 static func _num(d: Dictionary, key: Variant) -> float:
