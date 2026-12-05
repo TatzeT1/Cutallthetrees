@@ -89,6 +89,9 @@ var sale_last_tick: Dictionary[int, int] = {}
 var sale_last: Dictionary[int, Vector2] = {}
 var sale_unreported: Dictionary[int, Vector2] = {}
 var sale_reported_tick: Dictionary[int, int] = {}
+## Laufzeit: Schächte ([method chute_ids]), gültig für den Karten-Stand `_chute_rev`.
+var _chute_cache: PackedInt32Array = PackedInt32Array()
+var _chute_rev: int = -1
 
 
 ## Lager-Schnittstelle der Lieferwagen ([FactoryLogistics.Dock]) auf der Item-Simulation.
@@ -198,6 +201,41 @@ func intake_ids() -> PackedInt32Array:
 
 func active() -> bool:
 	return map.count_type("intake") > 0
+
+
+## IDs der Schächte (Teil mit `tube_fed`, Quelle der Röhre [Tube]); je Karten-Stand gemerkt.
+func chute_ids() -> PackedInt32Array:
+	if _chute_rev != map.rev:
+		_chute_rev = map.rev
+		_chute_cache = PackedInt32Array()
+		for id: int in map.ids():
+			var def: DefsFactory3.PartDef = fd.part(map.part(id).type)
+			if def != null and def.tube_fed:
+				_chute_cache.append(id)
+	return _chute_cache
+
+
+func has_chute() -> bool:
+	return not chute_ids().is_empty()
+
+
+## Ein Takt der Röhre: legt Lose aus [param tube] in den Schacht mit dem meisten freien Platz
+## (bei Gleichstand der mit der kleinsten ID, also ohne gespeicherten Zeiger); gibt die Zahl der
+## übergebenen Lose zurück. Ohne Schacht passiert nichts.
+func feed_from_tube(tube: Tube, t: DefsTube.TubeDef) -> int:
+	var ids: PackedInt32Array = chute_ids()
+	if ids.is_empty():
+		return 0
+	var push: Callable = func(tag: int) -> bool:
+		var best: int = -1
+		var room: int = 0
+		for id: int in ids:
+			var f: int = sim.intake_lots_free(id)
+			if f > room:
+				room = f
+				best = id
+		return best >= 0 and sim.intake_push_lot(best, tag)
+	return tube.step(t, fd.lot_stems, fd.tick_hz, push)
 
 
 ## Weltlage der Mitte des Teils [param id] (Welt-x, Welt-z); (INF, INF) ohne das Teil.

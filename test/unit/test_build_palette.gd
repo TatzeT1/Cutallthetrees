@@ -71,7 +71,7 @@ func test_default_slots_are_ten_known_parts() -> void:
 		PackedStringArray(
 			[
 				"belt",
-				"intake",
+				"chute",
 				"sawmill",
 				"storage_s",
 				"splitter",
@@ -161,7 +161,7 @@ func test_blueprint_group_lists_the_book_and_needs_the_node() -> void:
 func test_index_of() -> void:
 	var st: GameState = _state(1)
 	var list: Array[BuildPalette.Entry] = BuildPalette.entries(defs, st, null, 0)
-	assert_eq(BuildPalette.index_of(list, "sawmill"), 1)
+	assert_eq(BuildPalette.index_of(list, "sawmill"), 2, "nach Schacht und Annahme")
 	assert_eq(BuildPalette.index_of(list, "belt"), -1)
 
 

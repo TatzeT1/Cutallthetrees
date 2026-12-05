@@ -4668,6 +4668,24 @@
         "buffer": 200
       },
       {
+        "id": "chute",
+        "kind": "intake",
+        "size": [2, 2],
+        "ports": {
+          "out_main": [-1, 2],
+          "out_left": [-2, 1],
+          "out_side": [2, 1]
+        },
+        "unlock": "lumber",
+        "model": "factory/intake",
+        "group": "nodes",
+        "base_cost": 0.0,
+        "cost_growth": 1.0,
+        "buffer": 12,
+        "manifest": false,
+        "tube_fed": true
+      },
+      {
         "id": "storage_s",
         "kind": "storage",
         "size": [2, 2],
@@ -5182,5 +5200,11 @@
         "market": "trader"
       }
     ]
+  },
+  "tube": {
+    "_doc": "Roehre Annahmestelle -> Basis (Paket B3, PLAN_BASIS 4.3): Puffer und Durchsatz je Stufe (Knoten 'Roehren-Durchsatz'), Teil 'chute' im Werk als Quelle. buffer_lots = Lose im Puffer; rate_lots_per_min = Lose/min, die der Schacht aufs Band bringt; raw_factor = Anteil des Preises, den der Rohverkauf (Ueberlauf an der Annahme) zahlt.",
+    "buffer_lots": [24, 48, 96, 192, 384, 768],
+    "rate_lots_per_min": [6, 12, 24, 48, 96, 192],
+    "raw_factor": 0.5
   }
 }

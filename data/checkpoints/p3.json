@@ -7,7 +7,10 @@
 		],
 		"stage": 1,
 		"tube": {
+			"acc_stems": 0,
+			"acc_value": 0,
 			"buffer": [],
+			"carry": 0,
 			"rate_level": 0
 		}
 	},

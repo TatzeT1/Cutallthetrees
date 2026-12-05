@@ -28,7 +28,9 @@ func _filled() -> GameState:
 	run.inspector_count = 4
 	s.base.stage = 2
 	s.base.rooms = PackedStringArray(["hall_a", "hall_b"])
-	s.base.tube = {"buffer": [[12, 480]], "rate_level": 1}
+	s.base.tube = Tube.from_dict(
+		{"buffer": [40, 41], "rate_level": 1, "acc_stems": 3000, "carry": 120}
+	)
 	s.base.hand = {"saw": {"done": 7}}
 	s.host().x = 5.0
 	return s
@@ -160,7 +162,8 @@ func test_roundtrip_keeps_every_block_and_the_digest() -> void:
 	assert_eq(back.run().inspector_x, 12.5)
 	assert_eq(back.base.stage, 2)
 	assert_eq(back.base.rooms, PackedStringArray(["hall_a", "hall_b"]))
-	assert_eq(back.base.tube, s.base.tube)
+	assert_eq(back.base.tube.to_dict(), s.base.tube.to_dict())
+	assert_eq(back.base.tube.lot_count(), 2)
 	assert_eq(back.base.hand, s.base.hand)
 	assert_eq(back.active_world, "amazon")
 	assert_eq(JSON.stringify(back.to_dict()), JSON.stringify(s.to_dict()))
@@ -225,7 +228,7 @@ func test_from_dict_tolerates_garbage_blocks() -> void:
 	assert_eq(s.capital, 0.0)
 	assert_eq(s.base.stage, 1)
 	assert_eq(s.base.rooms, PackedStringArray(["a"]))
-	assert_eq(s.base.tube, {"buffer": [], "rate_level": 0})
+	assert_eq(s.base.tube.to_dict(), Tube.new().to_dict())
 	assert_eq(s.world_ids(), PackedStringArray(["ok"]))
 	assert_eq(s.active_world, "ok", "unbekannte aktive Welt: erste vorhandene")
 	assert_eq(s.run().run, 1)

@@ -6,9 +6,15 @@ extends RefCounted
 ## Darstellung (ab B7). Der Kern simuliert alle Orte immer weiter, ein Wechsel ändert also nur
 ## den Ort dieses Spielers.
 ##
+## Stämme reisen nie mit (Paket B3): Was der Spieler auf der Trage hat, bucht der Kern als
+## Lieferung an die Haupt-Annahme ([method WorldIntakes.deliver_carried]); es geht in die Röhre,
+## der Rest als Rohverkauf. Ohne Röhre (kein Schacht), ohne Preis für den Rohverkauf bei voller
+## Röhre und bei Stämmen auf der Pritsche oder Waren bleibt die Ablehnung [constant CARRYING];
+## was bis dahin in die Röhre ging, bleibt dort (der Rest auf der Trage).
+##
 ## Ablehnungsgründe ([constant NOT_POSSIBLE] und die Konstanten hier): unbekanntes oder gesperrtes
-## Ziel, schon am Ziel, Stämme auf der Trage (reisen nie mit; ab B3 gehen sie als Lieferung an die
-## Annahme), Spiel beendet. Noch nicht geprüft (kommen mit den Stationen in B4/B9): Teleporter-Feld
+## Ziel, schon am Ziel, Stämme auf der Pritsche oder Waren auf der Trage (oder nicht abgebbar),
+## Spiel beendet. Noch nicht geprüft (kommen mit den Stationen in B4/B9): Teleporter-Feld
 ## in der Basis, Sprung/Fall. Ein Fahrzeug, in dem der Spieler sitzt, bleibt am Ort stehen.
 
 const UNKNOWN_DEST: String = "unknown_dest"
@@ -17,9 +23,17 @@ const CARRYING: String = "carrying"
 
 
 ## Führt den Ortswechsel von [param p] nach [param dest] aus; "" bei Erfolg, sonst der Grund.
-## [param out] bekommt `from` und `to` (Orte).
+## [param out] bekommt `from` und `to` (Orte) und, wenn Stämme abgegeben wurden, `delivered`
+## (Stämme in die Röhre), `sold_raw` (Stämme zum Rohverkauf) und `earned` ($). [param eco] und
+## [param conc] (optional) liefern den Preis des Rohverkaufs; ohne sie nimmt nur die Röhre.
 static func run(
-	_defs: Defs, state: GameState, p: PlayerState, dest: String, out: Dictionary
+	defs: Defs,
+	state: GameState,
+	p: PlayerState,
+	dest: String,
+	out: Dictionary,
+	eco: Economy = null,
+	conc: Concession = null
 ) -> String:
 	if not PlayerState.is_valid_dest(dest):
 		return UNKNOWN_DEST
@@ -30,8 +44,18 @@ static func run(
 		return UNKNOWN_DEST
 	if to_loc == p.loc:
 		return SAME_PLACE
-	if not p.logs.is_empty() or not p.truck_logs.is_empty() or not p.goods.is_empty():
+	if not p.truck_logs.is_empty() or not p.goods.is_empty():
 		return CARRYING
+	var drop: WorldIntakes.Delivery = null
+	if not p.logs.is_empty():
+		if conc == null or not WorldIntakes.active(defs, state):
+			return CARRYING
+		var unit: float = -1.0
+		if eco != null:
+			unit = HandLogCommands.unit(eco, conc, state, eco.modifiers(state))
+		drop = WorldIntakes.deliver_carried(defs, state, p, conc, unit)
+		if drop.left > 0:
+			return CARRYING
 	var from_loc: String = p.loc
 	# Ein besetztes Fahrzeug parkt an Ort und Stelle: der Spieler steigt aus.
 	var v: VehicleInstance = state.vehicle(p.vehicle)
@@ -41,4 +65,9 @@ static func run(
 	p.move_to(to_loc)
 	out["from"] = from_loc
 	out["to"] = to_loc
+	if drop != null:
+		HandLogCommands.credit(state, drop.money)
+		out["delivered"] = drop.tube
+		out["sold_raw"] = drop.raw
+		out["earned"] = drop.money
 	return ""

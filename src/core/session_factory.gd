@@ -68,8 +68,12 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 	w.dispatch_pm = StaffEffects.dispatch_map(s.defs, s.state)
 	var earned: float = 0.0
 	var sold: int = 0
+	var dropped: int = 0
+	var tube_on: bool = s.defs.tube.enabled and w.has_chute()
 	for _i: int in mini(ticks, MAX_TICKS):
 		out.append_array(Incidents.step(s.defs, s.state))
+		if tube_on:
+			dropped += w.feed_from_tube(s.state.base.tube, s.defs.tube)
 		for e: Dictionary in w.sim.tick():
 			var kind: String = e["type"]
 			if kind == "sale":
@@ -100,6 +104,10 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 			out.append(
 				[GameEvent.FACTORY, {"what": ev, "part": 0, "good": "", "qty": w.ship.loaded}]
 			)
+	if dropped > 0:
+		out.append(
+			[GameEvent.TUBE_DROP, {"lots": dropped, "buffer": s.state.base.tube.lot_count()}]
+		)
 	# Lieferungen der Abholer an die Annahmen: eine Meldung je Annahme, sobald mindestens 5 Stämme
 	# zusammengekommen sind (der Zulauf ist sonst unsichtbar).
 	var fed: Dictionary[int, int] = w.take_unreported(FEED_REPORT_MIN)

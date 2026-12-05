@@ -84,6 +84,7 @@ var sky: DefsSky.SkyDef = DefsSky.default_sky()
 var hand_logs: DefsHandLogs.HandLogsDef = DefsHandLogs.HandLogsDef.new()
 ## Werksdaten Schema 3 (M5.9, optional; [DefsFactory3]): Güter, Rezepte, Bauteile, Bänder, Märkte.
 var factory3: DefsFactory3.Factory3Def = DefsFactory3.Factory3Def.new()
+var tube: DefsTube.TubeDef = DefsTube.TubeDef.new()
 ## Fortschritt (M5.8 Teil B1): Konzernstufen, Charakter, Gym, Händler, Verbrauchsgüter.
 var progress: DefsProgress.ProgressDef = DefsProgress.ProgressDef.new()
 ## Personal und Zuweisung (M6 Teil 3, optional; [DefsStaff]).
@@ -497,6 +498,7 @@ func _parse(data: Dictionary) -> void:
 				"factory",
 				"factory3",
 				"hand_logs",
+				"tube",
 				"staff",
 				"incidents",
 			]
