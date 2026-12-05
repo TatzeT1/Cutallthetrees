@@ -295,6 +295,11 @@ func _group_row(
 	v.add_child(_auto_line(kind, free))
 	for t: String in targets_of(kind, intakes):
 		v.add_child(_target_line(kind, t, board.count(kind, t), free))
+		if t == HrBoard.STORE:
+			var note: Label = ToonTheme.label(13, ToonTheme.COLOR_MUTED, true, 500)
+			note.name = "StandbyNote"
+			note.text = tr("HR_TARGET_STORE_NOTE")
+			v.add_child(note)
 	return row
 
 
@@ -319,7 +324,9 @@ func target_name(target: String) -> String:
 		return tr("HR_TARGET_STORE")
 	var id: int = HrBoard.intake_id(target)
 	if id >= 0:
-		return tr("HR_TARGET_INTAKE") % id
+		var st: GameState = GameManager.session.state if GameManager.is_running() else null
+		var no: int = FactoryTasks.ordinal(st.works, id) if st != null and st.works != null else id
+		return tr("HR_TARGET_INTAKE") % no
 	return tr("HR_TARGET_AUTO")
 
 
@@ -361,6 +368,8 @@ func _target_line(kind: String, target: String, have: int, free: int) -> Control
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l: Label = ToonTheme.label(16, ToonTheme.COLOR_INK, false, 700)
 	l.text = target_name(target)
+	if target == HrBoard.STORE:
+		l.add_theme_color_override("font_color", ToonTheme.COLOR_MUTED)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	var minus: Button = _small_button("−")

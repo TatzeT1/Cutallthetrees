@@ -8,6 +8,8 @@ extends Control
 ## (Paket A) entfallen; die Aufgabenliste kommt mit Paket B. Die Hauptszene hängt sich mit
 ## [method attach] ein.
 
+## Breite der HUD-Knopfleiste unten rechts samt Rand: so weit bleibt die Schnellleiste davon weg.
+const HUD_BUTTONS_W: int = 300
 ## Sekunden, die eine Meldung steht.
 const FLASH_S: float = 3.2
 ## Abstand (s) der Neuberechnung des Bau-HUDs (Strom, Engpass).
@@ -101,6 +103,9 @@ func setup(mode: BuildMode) -> void:
 	bottom.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_theme_constant_override("margin_bottom", 14)
+	# Rechts bleibt die HUD-Knopfleiste (Kennzahlen, Karte, Wachstum, Menü) frei.
+	bottom.add_theme_constant_override("margin_right", HUD_BUTTONS_W)
+	bottom.add_theme_constant_override("margin_left", 16)
 	add_child(bottom)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_END

@@ -207,12 +207,7 @@ func _number_of(w: FactoryWorks, p: FactoryMap.Part) -> int:
 	var key: String = "%d|%d" % [p.id, w.map.rev]
 	if key == _num_key:
 		return _num
-	var n: int = 0
-	for id: int in w.map.ids():
-		if w.map.part(id).type == p.type:
-			n += 1
-		if id == p.id:
-			break
+	var n: int = FactoryTasks.ordinal(w, p.id)
 	_num_key = key
 	_num = n
 	return n
@@ -269,7 +264,9 @@ func _reason_of(pv: BuildPreview.Result) -> String:
 	if pv.ok or pv.reason == "":
 		return ""
 	var key: String = BuildText.reason_key(pv.reason)
-	return "%s (%d, %d)" % [tr(key), pv.cell.x, pv.cell.y]
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--debug-cells"):
+		return "%s (%d, %d)" % [tr(key), pv.cell.x, pv.cell.y]
+	return tr(key)
 
 
 func _links_of(pv: BuildPreview.Result) -> String:

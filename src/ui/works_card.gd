@@ -197,7 +197,7 @@ func _build_head() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var no: Label = ToonTheme.label(18, ToonTheme.COLOR_MUTED, false, 600)
-	no.text = tr("CARD_PART_NO") % model.id
+	no.text = tr("CARD_PART_NO") % FactoryTasks.ordinal(_works(), model.id)
 	head.add_child(no)
 	_body.add_child(head)
 	var desc_key: String = BuildText.part_desc_key(model.type)
