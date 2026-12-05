@@ -105,8 +105,6 @@ var logs: HandLogView = null
 var works_link: FactoryLink = FactoryLink.new()
 ## Interaktion per Blick und Taste, Handholz-Automatik (Playtest-Runde 2, Paket A).
 var interact: InteractControl = null
-## Training an den Gym-Geräten (M5.10 Teil B4).
-var gym: GymControl = null
 ## false: keine Handholz-Automatik (Screenshots stellen Zustände fest ein).
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
@@ -205,10 +203,6 @@ func _ready() -> void:
 	interact = InteractControl.new()
 	add_child(interact)
 	interact.setup(self)
-	gym = GymControl.new()
-	add_child(gym)
-	gym.setup(self)
-	gym.notice.connect(func(key: String) -> void: interact.notice.emit(key))
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)

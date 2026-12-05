@@ -117,7 +117,7 @@ func test_busy_blocks_second_travel() -> void:
 
 func test_pad_triggers_warp() -> void:
 	var rig: PlayerRig = host.base.rig
-	rig.place(Vector3(BaseWorld.PAD_POS.x, 0.0, BaseWorld.PAD_POS.y), 0.0)
+	rig.place(Vector3(host.base.pad_pos.x, 0.0, host.base.pad_pos.y), 0.0)
 	host.base.input_enabled = true
 	# Das Feld löst erst nach der Wartezeit aus; vorher steht der Spieler nur darauf.
 	host.base._pad_armed = true

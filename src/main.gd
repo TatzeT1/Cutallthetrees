@@ -52,6 +52,8 @@ var travel_menu: FastTravelMenu = null
 var overview: ClipboardView = null
 ## Shop-Fenster am Ladentresen (M5.10 B3).
 var shop_overlay: ShopOverlay = null
+## Kartentisch-Fenster und Verdrahtung der Basis-Stationen (Paket B9).
+var base_ui: BaseUi = null
 ## Bau-Modus (B) mit Hotbar, Ghost und Werks-Karte, M5.9 Paket UI.
 var build: BuildUi = null
 ## Inventar (I), Rezeptbuch (U) und Gegenstands-Leiste (Playtest W4/W6).
@@ -132,6 +134,16 @@ func _ready() -> void:
 	_build_fleet_ui()
 	_build_overview()
 	_build_shop()
+	base_ui = BaseUi.attach(
+		self,
+		$UI,
+		scene_host,
+		shop_overlay,
+		_overlay_allowed,
+		_block_world,
+		_on_dialog_closed,
+		hud.flash_hint
+	)
 	# Liste vor dem Bau-Modus einhängen: Werks-Karte und Dialoge liegen darüber.
 	tasks = FactoryTaskList.attach(
 		self, world, func() -> bool: return _any_dialog_open() or end_screen.visible
@@ -360,6 +372,7 @@ func _on_dialog_closed() -> void:
 		and not vehicle_wheel.visible
 		and not travel_menu.visible
 		and not shop_overlay.visible
+		and not base_ui.blocks_world()
 		and (build == null or not build.blocks_world())
 		and (info == null or not info.blocks_world())
 	)
@@ -381,6 +394,7 @@ func _menu_allowed() -> bool:
 		and not tree_view.is_open
 		and not overview.is_open
 		and not shop_overlay.visible
+		and not base_ui.blocks_world()
 		and not endless_panel.is_open
 		and not hr_panel.is_open
 		and not map_ui.view.is_open
@@ -412,6 +426,7 @@ func menu_covers_world() -> bool:
 		or map_ui.view.is_open
 		or tree_view.is_open
 		or shop_overlay.visible
+		or base_ui.blocks_world()
 		or vehicle_wheel.visible
 		or travel_menu.visible
 		or (build != null and build.active())
@@ -757,8 +772,8 @@ func _update_hints() -> void:
 		)
 		s.target_in_reach = world.target_active()
 		s.build_hint = tasks != null and tasks.build_hint()
-	var show_hint: bool = world.input_enabled and not world.gym.using() and not in_build
-	if world.gym.using():
+	var show_hint: bool = world.input_enabled and not _gym_using() and not in_build
+	if _gym_using():
 		hud.hide_hint_now()
 	else:
 		hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
@@ -783,9 +798,24 @@ func _update_base_hints() -> void:
 	hud.set_vehicle_readout("")
 	hud.minimap().visible = false
 	var h: HudModel.Hint = HudModel.Hint.new()
-	if world.input_enabled and not scene_host.busy():
+	var st: BaseStations = scene_host.base.stations if scene_host.base != null else null
+	if st != null and world.input_enabled and not scene_host.busy():
+		hud.set_interaction(st.prompt)
+	if _gym_using():
+		hud.hide_hint_now()
+	elif world.input_enabled and not scene_host.busy():
 		h.key = scene_host.base_hint()
 	hud.set_context(h)
+
+
+## Trainiert der Spieler gerade an einem Gym-Gerät (Basis, Paket B9)?
+func _gym_using() -> bool:
+	return (
+		scene_host != null
+		and scene_host.base != null
+		and scene_host.base.stations != null
+		and scene_host.base.stations.gym_using()
+	)
 
 
 ## Der Spieler wechselt zwischen Basis und Welt: Kompass nur in der Welt, Hinweise neu.
@@ -871,7 +901,7 @@ func _update_mouse() -> void:
 	var debug_open: bool = debug_menu != null and debug_menu.is_open()
 	var want: bool = world.input_enabled and _focused and not debug_open and benchmark == null
 	# Gym-Minigames brauchen den Mauszeiger (Klicks auf Ziele).
-	want = want and not world.gym.using()
+	want = want and not _gym_using()
 	var mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if want else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
@@ -881,7 +911,7 @@ func _update_mouse() -> void:
 func wants_captured_mouse() -> bool:
 	var debug_menu: DebugMenu = get_node_or_null("UI/DebugMenu") as DebugMenu
 	var debug_open: bool = debug_menu != null and debug_menu.is_open()
-	return world.input_enabled and not debug_open and benchmark == null and not world.gym.using()
+	return world.input_enabled and not debug_open and benchmark == null and not _gym_using()
 
 
 func _on_click_feedback(world_pos: Vector3, money: float, trees: float) -> void:

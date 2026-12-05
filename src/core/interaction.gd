@@ -25,7 +25,9 @@ enum Kind {
 	GYM_DEVICE,
 	SHOP,
 	WORKS_PART,
-	INCIDENT
+	INCIDENT,
+	## Feste Station der Basis (Kartentisch, Werkzeugstand, Teleporter; Paket B9).
+	BASE_STATION,
 }
 enum Action {
 	NONE,
@@ -44,6 +46,8 @@ enum Action {
 	CLEAR,
 	## Fabrik-Umbau Paket B: Stämme (bzw. Waren) der Trage ins Werksteil legen.
 	WORKS_INSERT,
+	## Kartentisch in der Basis öffnen (Paket B9).
+	MAP_OPEN,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -287,6 +291,8 @@ static func resolve(
 			if access == ShopAccess.Mode.COUNTER or access == ShopAccess.Mode.STAND:
 				return _with(out, Action.SHOP_OPEN, CAP_E, "INTERACT_SHOP")
 			return _with(out, Action.INFO, "", "INTERACT_NAME")
+		Kind.BASE_STATION:
+			return _base_station(defs, state, p, t, out)
 		Kind.WORKS_PART:
 			return _works_part(defs, eco, state, p, t, out)
 		Kind.INCIDENT:
@@ -449,6 +455,25 @@ static func _gym_device(
 	if out.status_key != "":
 		return _with(out, Action.INFO, "", "INTERACT_STATUS")
 	return _with(out, Action.GYM_USE, CAP_E, "INTERACT_GYM")
+
+
+## Feste Station der Basis (Paket B9): Kartentisch (E öffnet die Karte), Werkzeugstand (E öffnet
+## den Laden, in Reichweite), Teleporter (nur Name und Reiseziel).
+static func _base_station(
+	defs: Defs, state: GameState, p: PlayerState, t: Target, out: Prompt
+) -> Prompt:
+	out.name_key = t.name_key
+	out.status_key = t.status_key
+	match t.id:
+		BaseLayout.MAP_TABLE:
+			if BaseLayout.near(defs.base, BaseLayout.MAP_TABLE, Vector2(p.x, p.z)):
+				return _with(out, Action.MAP_OPEN, CAP_E, "INTERACT_MAP_TABLE")
+		BaseLayout.TOOL_STAND:
+			if ShopAccess.mode(defs, state, p) == ShopAccess.Mode.COUNTER:
+				return _with(out, Action.SHOP_OPEN, CAP_E, "INTERACT_SHOP")
+	return _with(
+		out, Action.INFO, "", "INTERACT_STATUS" if out.status_key != "" else "INTERACT_NAME"
+	)
 
 
 ## Zustands-Key, warum Gerät [param device] für [param p] gerade nicht geht ("" = frei).

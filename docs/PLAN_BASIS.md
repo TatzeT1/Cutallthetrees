@@ -334,7 +334,7 @@ Abnahme: Smoke-Test Start → Basis → Warp → Welt → fällen → Warp zurü
 `base_world.gd` mit Modul-Kit Stufe 1 (Platzhalter bis Assets), Werk-Ansichten aus der Welt in die Basis verschoben (3.3), Bau-Modus auf Raumboden mit Decke, Türen auf/zu, Schacht mit Fall-Animation; `WorldBuildArea` und Werk-Ansicht in der Welt löschen.
 Abnahme: Screenshots `basis_s1_totale`, `basis_tuer_*`, `basis_schacht_fall`; Smoke-Build baut Sägestraße in Halle A und Band durch Tür nach Halle B; Benchmark `base_s3_full` ≤ 3 Mio. Dreiecke inkl. Schatten, ≤ 400 Draw-Calls.
 
-**B9 – Basis-Stationen: Kartentisch, Werkzeugstand, Gym, Teleporter-Station (M)**
+**B9 – Basis-Stationen: Kartentisch, Werkzeugstand, Gym, Teleporter-Station (M)** – **erledigt** (Branch `basis-b9`, Änderungslog 2026-12-05)
 Kartentisch-Fenster (Welten, Konzession, Reset-Knopf mit Schwelle), Werkzeugstand (Shop-Fenster an neuem Ort), Gym-Ecke (Geräte + Gym-Minigames aus der laufenden Arbeit), Teleporter-Modell mit Tor/Ring.
 Abnahme: Smoke-Test kauft Werkzeug, trainiert, wählt Welt; Screenshots `basis_kartentisch`, `basis_werkzeugstand`, `basis_gym`.
 

@@ -31,8 +31,7 @@ extends Node
 const APP: PackedScene = preload("res://scenes/app.tscn")
 const SMOKE_DIR: String = "user://smoke"
 const WARMUP_FRAMES: int = 600
-## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie; seit
-## M5.8 auf den Durchlauf von ≈ 20 h umgestellt, `docs/FORTSCHRITT.md` 1.2: P4 ≈ 5–6 h).
+## Abnahme M2: P4 in dieser Spielzeit erreichbar (Durchlauf ≈ 20 h, `docs/FORTSCHRITT.md` 1.2).
 const P4_MAX_S: float = 7.0 * 3600.0
 ## Kompletter Durchlauf: Abbruch nach so viel Spielzeit; Zeitraffer im Finale.
 const FULL_RUN_MAX_S: float = 30.0 * 3600.0

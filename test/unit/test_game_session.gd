@@ -372,9 +372,8 @@ func test_tool_tickers_on_new_game_and_purchase() -> void:
 	var s: GameSession = GameSession.start(real, null, NOW, 3)
 	assert_eq(s.ticker.next_key(0), real.tools[0].ticker_key, "Zahnstocher-Meldung zu Beginn")
 	s.state.capital = 100.0
-	# Käufe gehen nur am Tresen des Ladens (M5.10 B3).
-	s.state.host().x = real.progress.shop_access.counter.x
-	s.state.host().z = real.progress.shop_access.counter.y
+	# Käufe gehen nur am Werkzeugstand (M5.10 B3, seit B9 in der Basis).
+	ShopAccess.to_tool_stand(real, s.state.host())
 	var r: CommandResult = s.apply(GameCommand.shop_buy(real.tools[1].id))
 	assert_true(r.ok, "Bastelschere gekauft")
 	assert_eq(s.ticker.next_key(0), real.tools[1].ticker_key, "Meldung der neuen Stufe")

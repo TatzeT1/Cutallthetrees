@@ -96,6 +96,8 @@ func show_result(r: Simulation.OfflineResult, defs: Defs, fmt: NumberFormat) -> 
 	)
 	_row(tr("OFFLINE_FELLED"), fmt.number(r.felled))
 	_row(tr("OFFLINE_EARNED"), fmt.money(r.earned))
+	if r.tube_stems > 0:
+		_row(tr("OFFLINE_TUBE"), tr("OFFLINE_TUBE_VALUE") % fmt.number(float(r.tube_stems)))
 	for id: String in r.produced:
 		var p: Defs.ProducerDef = defs.get_producer(id)
 		if p != null:

@@ -1818,3 +1818,25 @@ GYM_RATE_4_0,"Spitzenleistung, Zielwert wird angepasst",Top performer: target ra
 GYM_RATE_4_1,"Anerkennung ist budgetiert, ab nächstem Jahr",Recognition is budgeted for next fiscal year
 MENU_GFX_MEDIUM,Mittel,Medium
 "MENU_GFX_MEDIUM_NOTE","Volle Sichtweite, Schatten, Gras, Wasser mit Wellen und Spiegelung. Ohne die teuersten Lichteffekte.","Full view distance, shadows, grass, rippling reflective water. Without the costliest lighting effects."
+TABLE_TITLE,Kartentisch,Map table
+TABLE_INTRO,Gebietsübersicht der Konzernbeteiligungen. Nicht ausgelegte Karten befinden sich in Vorbereitung.,Territory overview of group holdings. Maps not on display are in preparation.
+TABLE_STATUS_OPEN,Erschlossen,Developed
+TABLE_STATUS_SOON,In Vorbereitung,In preparation
+TABLE_STATUS_LOCKED,Noch nicht genehmigt,Not yet approved
+TABLE_SOON_NOTE,Die Karte wird noch gezeichnet.,The map is still being drawn.
+TABLE_RUN,Konzession %d,Concession %d
+TABLE_PRICE,Holzpreis ×%s,Timber price ×%s
+TABLE_PROGRESS,%s %% gerodet,%s %% cleared
+TABLE_SELECT,Als Reiseziel eintragen,Enter as destination
+TABLE_SELECTED,Reiseziel eingetragen,Destination entered
+TABLE_RESET,Neue Konzession unterzeichnen,Sign new concession
+TABLE_RESET_READY,Der Wald wird neu ausgegeben. Arbeitsverträge der Belegschaft enden fristgerecht.,The forest is reissued. Staff contracts lapse on schedule.
+TABLE_RESET_BELOW,Erst ab %s %% gerodet möglich. Vorher gilt der Bestand als nicht verbraucht.,Only possible once %s %% are cleared. Until then the stock counts as unspent.
+TABLE_RESET_PENDING,Das Formular ist noch nicht gedruckt.,The form has not been printed yet.
+TABLE_CLOSE,Schließen,Close
+INTERACT_MAP_TABLE,Karte lesen: %s,Read map: %s
+BASE_MAP_TABLE_NAME,Kartentisch,Map table
+BASE_TOOL_STAND_NAME,Werkzeugstand,Tool stand
+BASE_TELEPORTER_NAME,Teleporter,Teleporter
+OFFLINE_TUBE,Im Schacht,In the chute
+OFFLINE_TUBE_VALUE,%s Stämme warten,%s logs waiting

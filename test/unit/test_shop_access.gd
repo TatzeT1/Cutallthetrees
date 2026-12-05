@@ -16,9 +16,7 @@ func _session() -> GameSession:
 
 
 func _at_counter(s: GameSession) -> void:
-	var c: Vector2 = defs.progress.shop_access.counter
-	s.state.host().x = c.x
-	s.state.host().z = c.y
+	ShopAccess.to_counter(defs, s.state.host())
 
 
 # --- Daten -----------------------------------------------------------------------------------

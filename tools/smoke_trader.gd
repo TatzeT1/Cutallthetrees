@@ -52,6 +52,8 @@ func run() -> void:
 	await _frames(2)
 	var s: GameSession = GameManager.session
 	var st: GameState = s.state
+	# Der Tresen gilt nur in der Welt (seit B9 steht der Laden in der Basis am Werkzeugstand).
+	st.host().loc = PlayerState.world_loc(DefsWorlds.DEFAULT_ID)
 	var hud: Hud = main.find_child("Hud", true, false) as Hud
 	var view: SkillTreeView = main.find_child("SkillTree", true, false) as SkillTreeView
 	var overlay: ShopOverlay = main.get("shop_overlay") as ShopOverlay

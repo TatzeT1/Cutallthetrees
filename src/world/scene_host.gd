@@ -25,6 +25,8 @@ signal place_changed(place: String)
 signal refused(reason: String)
 ## Ein Warp ist zu Ende (Eingabe wieder freigeben).
 signal warp_finished
+## Die Basis wurde neu aufgebaut (Oberfläche hängt sich an Kartentisch und Werkzeugstand).
+signal base_entered(base: BaseWorld)
 
 enum Phase { IDLE, OUT, HOLD, IN }
 
@@ -41,6 +43,8 @@ const ACTION_HOME: String = "go_home"
 var enabled: bool = false
 var place: String = PLACE_WORLD
 var base: BaseWorld = null
+## Reiseziel des Teleporters, am Kartentisch gewählt ("" = aktive Welt); gilt für alle Besuche.
+var selected_world: String = ""
 ## Haltezeit der Taste „Heimkehr“ ([HomeHold]).
 var home: HomeHold = HomeHold.new()
 ## Dauer des letzten Warps in Sekunden (Echtzeit, Messung).
@@ -138,9 +142,16 @@ func go_home() -> String:
 	return travel(PlayerState.LOC_BASE)
 
 
-## Vom Teleporter in die aktive Welt (bis zum Kartentisch in B9 die einzige Auswahl).
+## Vom Teleporter in die am Kartentisch gewählte Welt (ohne Wahl die aktive).
 func go_world() -> String:
-	return travel(GameManager.session.state.active_world)
+	return travel(MapTable.destination(GameManager.session.state, selected_world))
+
+
+## Reiseziel wählen (Kartentisch); gilt auch für die laufende Basis-Szene.
+func select_world(id: String) -> void:
+	selected_world = id
+	if base != null:
+		base.destination = id
 
 
 func _process(delta: float) -> void:
@@ -247,8 +258,10 @@ func _show(p: String, arrived: bool) -> void:
 	if p == PLACE_BASE:
 		if base == null:
 			base = BASE_SCENE.instantiate() as BaseWorld
+			base.destination = selected_world
 			base.pad_triggered.connect(_on_pad_triggered)
 			add_child(base)
+			base_entered.emit(base)
 		_world.park()
 		base.enter(_me(), arrived)
 	else:

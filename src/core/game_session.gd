@@ -240,6 +240,7 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		QuarterlyReport.exclude_offline(state, r.offline.felled, r.offline.earned)
 		r.offline.seconds_away = gap
 		offline = r.offline
+		offline.tube_stems = state.base.tube.stems(defs.factory3.lot_stems)
 		rest_characters()
 		resumed = true
 		# Nach der Abrechnung gleich speichern, damit die Pause nicht doppelt zählt.

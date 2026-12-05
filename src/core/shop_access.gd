@@ -3,7 +3,8 @@ extends RefCounted
 ## Zugang zu Laden und Skilltree (M5.10 Teil B3, `docs/FORTSCHRITT.md` 5, User-Entscheidungen
 ## 2026-12-01). Reine Logik ohne Nodes.
 ##
-## - Der Laden („Holzhandel & Bedarf Gebr. Ast“) steht am Tresen in der Welt
+## - Der Laden („Holzhandel & Bedarf Gebr. Ast“) steht seit Paket B9 am Werkzeugstand der Basis
+##   ([constant BaseLayout.TOOL_STAND]); in der Welt gilt der alte Tresen
 ##   ([member DefsProgress.ShopAccessDef.counter]). Käufe ([constant GameCommand.SHOP_BUY]) gehen
 ##   nur dort, am Mobilen Verkaufsstand (Skill, Effekt `mobile_stand`) oder per Bestell-Hotline
 ##   (Skill, Effekt `shop_hotline`, mit Lieferaufschlag).
@@ -42,7 +43,11 @@ static func mode(defs: Defs, state: GameState, p: PlayerState) -> Mode:
 		return Mode.NONE
 	var a: DefsProgress.ShopAccessDef = defs.progress.shop_access
 	var at: Vector2 = Vector2(p.x, p.z)
-	if at.distance_to(a.counter) <= a.radius:
+	if p.in_base():
+		# Basis (Paket B9): der Werkzeugstand ersetzt den Ladentresen der Welt.
+		if BaseLayout.near(defs.base, BaseLayout.TOOL_STAND, at):
+			return Mode.COUNTER
+	elif at.distance_to(a.counter) <= a.radius:
 		return Mode.COUNTER
 	var st: Vector2 = stand_pos(state)
 	if st.is_finite() and at.distance_to(st) <= a.stand_radius:
@@ -52,11 +57,22 @@ static func mode(defs: Defs, state: GameState, p: PlayerState) -> Mode:
 	return Mode.NONE
 
 
-## Stellt [param p] an den Kundenplatz vor dem Tresen (Werkzeuge und Tests, kein Befehl).
+## Stellt [param p] an den Kundenplatz vor dem Tresen der Welt (Werkzeuge und Tests, kein
+## Befehl). Der Spieler steht danach in der Welt, nicht in der Basis.
 static func to_counter(defs: Defs, p: PlayerState) -> void:
 	var c: Vector2 = defs.progress.shop_access.counter
+	p.loc = PlayerState.world_loc(DefsWorlds.DEFAULT_ID)
 	p.x = c.x
 	p.z = c.y
+
+
+## Stellt [param p] an den Werkzeugstand der Basis (Werkzeuge und Tests, kein Befehl).
+static func to_tool_stand(defs: Defs, p: PlayerState) -> void:
+	var c: Vector2 = BaseLayout.center(defs.base, BaseLayout.TOOL_STAND)
+	p.loc = PlayerState.LOC_BASE
+	if c.is_finite():
+		p.x = c.x
+		p.z = c.y
 
 
 ## Bestell-Hotline gekauft (Shop als Reiter im Tab-Menü, Aufschlag auf Käufe).

@@ -143,6 +143,8 @@ func _apply() -> void:
 			_text.text = tr(p.key) % p.count
 		Interaction.Action.BOARD, Interaction.Action.GYM_USE, Interaction.Action.SHOP_OPEN:
 			_text.text = tr(p.key) % tr(p.name_key)
+		Interaction.Action.MAP_OPEN:
+			_text.text = tr(p.key) % tr(p.name_key)
 		Interaction.Action.WORKS_TAKE:
 			_text.text = tr(p.key) % [tr(p.status_key), tr(p.name_key)]
 		Interaction.Action.WORKS_INSERT:

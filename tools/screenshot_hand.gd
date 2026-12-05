@@ -14,8 +14,7 @@ extends RefCounted
 ##   (Playtest-Runde 2, Paket W, [ScreenshotInterior]).
 ## - `trade:<art>` Laden, Holzankauf, Tab-Sperre, erschöpftes HUD, Mobiler Stand (M5.10 Teil B3,
 ##   [ScreenshotTrade]).
-## - `gym:<art>`   Betriebssport-Halle: außen, Schnitt, Training am Gerät (M5.10 Teil B4,
-##   [ScreenshotGym]; innen und Tür: `inside:Gym`, `door:Gym`).
+## - Gym-Zustände: seit Paket B9 in der Basis, siehe `tools/screenshot_base.gd`.
 ## - `pause:<art>` Bier, Zigarette und Flachmann in der Ego-Hand, Nebenwirkungen (M6 Teil 1,
 ##   [ScreenshotPause]).
 ## - `werk:<art>`  Werk in der Welt ([ScreenshotWerk]; Argument `--werk=<art>`).
@@ -40,8 +39,6 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	match kind:
 		"werk":
 			pass
-		"gym":
-			ScreenshotGym.prepare_state(spec.substr(4), st)
 		"pause":
 			ScreenshotPause.prepare_state(spec.substr(6), st)
 		"trade":
@@ -124,8 +121,6 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotTasks.setup(arg, world)
 		"inside", "door", "tower":
 			return ScreenshotInterior.setup(kind, arg, world)
-		"gym":
-			return ScreenshotGym.setup(spec.substr(4), world)
 		"pause":
 			return ScreenshotPause.setup(spec.substr(6), world)
 		"trade":

@@ -63,6 +63,9 @@ class OfflineResult:
 	## Abholer-Stämme und Wert der Notabholung (Statistik-Bäume).
 	var delivered_st: float = 0.0
 	var rush_value: float = 0.0
+	## Stämme, die nach der Abwesenheit im Schacht (Röhren-Puffer) warten (Paket B9; −1 = unbekannt,
+	## [GameSession] setzt den Wert nach der Rechnung).
+	var tube_stems: int = -1
 
 
 ## Produktionsfluss in einem Abschnitt ohne Zustandswechsel (siehe Klassenbeschreibung).

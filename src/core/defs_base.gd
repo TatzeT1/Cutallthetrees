@@ -14,6 +14,7 @@ const KEYS: PackedStringArray = [
 	"stages",
 	"hand",
 	"hand_stations",
+	"station_reach_m",
 ]
 const ROOM_KEYS: PackedStringArray = ["id", "name_key", "rect", "height_m", "unlock", "fixed"]
 const UNLOCK_KEYS: PackedStringArray = ["price", "requires"]
@@ -77,6 +78,9 @@ class BaseDef:
 	## true: gebaut wird nur in freigeschalteten Räumen ([RoomBuildArea]); false: Übergang mit dem
 	## Gelände der Welt ([WorldBuildArea]), solange das Werk noch in der Welt steht (bis Paket B8).
 	var enforce_rooms: bool = false
+	## Wie weit (m) neben dem Rechteck eines festen Teils (Kartentisch, Werkzeugstand, Gym,
+	## Teleporter) der Spieler stehen darf, damit E und Käufe gehen (Paket B9, [BaseLayout]).
+	var station_reach_m: float = 3.5
 	var rooms: Array[RoomDef] = []
 	var doors: Array[DoorDef] = []
 	var stages: Array[StageDef] = []
@@ -102,6 +106,7 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	out.start_room = d._opt_str(b, "start_room", "base", BaseState.START_ROOM)
 	out.start_stage = d._opt_int(b, "start_stage", "base", BaseState.START_STAGE)
 	out.enforce_rooms = d._opt_bool(b, "enforce_rooms", "base", false)
+	out.station_reach_m = d._opt_num(b, "station_reach_m", "base", 3.5)
 	for e: Dictionary in d._req_list(b, "rooms", "base"):
 		out.rooms.append(_parse_room(d, e, "base.rooms[%d]" % out.rooms.size()))
 	for e: Dictionary in d._opt_list(b, "doors", "base"):
@@ -220,6 +225,7 @@ static func _ids(d: Defs, e: Dictionary, key: String, p: String) -> PackedString
 ## Wertebereiche und Querverweise (Räume überlappen nicht, Türen liegen in der Wand).
 static func validate(d: Defs) -> void:
 	var b: BaseDef = d.base
+	d._in_range(b.station_reach_m, 0.5, 12.0, "base.station_reach_m")
 	DefsHandStations.validate(d)
 	if b.rooms.is_empty():
 		return
