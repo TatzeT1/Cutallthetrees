@@ -1,6 +1,6 @@
 # Plan „Basis & Welten“ (Meilenstein M6.2)
 
-Stand: 2026-12-05 · Status: **Planung, noch nicht umgesetzt** · Grundlage: User-Idee vom 2026-12-05 (verbindliche Antworten, Abschnitt 0.1) und die Ergänzung „Erst Handarbeit, dann Automatisierung“ (Abschnitt 0.2).
+Stand: 2026-12-05 · Status: **Planung, noch nicht umgesetzt; offene Fragen am 2026-12-05 vom User entschieden (Abschnitt 7)** · Grundlage: User-Idee vom 2026-12-05 (verbindliche Antworten, Abschnitt 0.1) und die Ergänzung „Erst Handarbeit, dann Automatisierung“ (Abschnitt 0.2).
 Bezug: `docs/PLAN.md` (Vision, 3.2 Koop-Regeln R1–R10, Abschnitt 5), `docs/HOLZWIRTSCHAFT.md` (Fabrik F3), `docs/FORTSCHRITT.md` (Charakter, Skilltree, Logistik), `docs/MULTIPLAYER.md`, `docs/PLAN_ERSTE_KETTE.md`, `docs/art/REF_PROMPTS_2026-12-04.md`.
 
 Dieser Plan ersetzt Teile von M5.11 (Fundamente/Planieren in der Welt, Hafen, Werksbahn), M5.13 Punkt 5 (Siedlung) und M7 (Prestige und zweite Karte) und gilt vor ihnen. Die Übernahme in `docs/PLAN.md` (Abschnitt 5 und Änderungslog) erledigt Paket B0.
@@ -59,7 +59,7 @@ Jeder Verarbeitungsschritt kommt **zuerst als Handarbeit** in der Basis (Stamm a
 | Hafen, Werksbahn, Lkw-Routen zum Händler, Verladestation | **Entfallen in der Basis.** Verkauf über **Verkaufsklappe (Hand)** → **Versandschacht** (automatisch, „sell_point“ im Raum) | Basis ist ein Innenraum; Logistik nach draußen ist die Röhre |
 | Händler-Bude (Rohholz) in der Welt | **Rohverkauf an der Annahmestelle** (Überlauf, Notfall, Spielanfang); Händler-Figur steht dort | Weniger Gebäude in der Welt, Überlauf-Logik gibt es schon (`IntakeSink`-Rest) |
 | Shop (vier Reiter), Gym in der Siedlung | **In der Basis:** Werkzeugstand (Shop), Gym-Ecke | User |
-| Siedlung mit begehbaren Gebäuden | Offene Frage F1 (Empfehlung: Kulisse ohne Funktion, Interiors raus → Leistung) | |
+| Siedlung mit begehbaren Gebäuden | **Kulisse ohne Funktion**, Innenräume raus, Wachturm bleibt begehbar (Entscheidung 7.1) | Leistung |
 | Plantage, Setzlinge, Gärtner, Pflanz-Raupe, Erntetrupp, Stumpf-Verrottung, Rotationen | **Entfällt komplett.** Stümpfe bleiben bis zum Reset stehen | User |
 | Werk offline still, Crews offline 2 h / 50 % | Bleibt. Neu: Crew-Holz läuft offline in den **Röhren-Puffer** (gedeckelt) und wird bei Rückkehr verarbeitet | 3.3 |
 | Endlos nach dem Abspann (`Endless`) | Bleibt vorerst unverändert; mit „weiteren Welten“ später neu bewerten | Kein Muss für M6.2 |
@@ -78,7 +78,7 @@ Leitprofil „normal“ bleibt ≈ 20 h bis 390 Mrd. (Fenster 15–28 h), „akt
 | Finale | bei 390 Mrd. | Kettenzug, Abspann |
 
 - **Anzahl Konzessionen im Leitprofil: 6–9.** Statistik-Faktor je Konzession k: `N_k` wächst mit dem kumulativen Stand (heutige Formel `N = max(1, gefällt/A)` bleibt, nur mit Lauf-Offset) – spätere Läufe „zählen“ automatisch mehr.
-- **Reset-Schwelle:** Konzession erneuern ab **≥ 50 % gerodet** möglich (Startwert); unter der Schwelle ausgegraut mit Grund. Kein Bonus für 100 % außer dem Holz selbst (einfach, keine Prestige-Währung).
+- **Reset-Schwelle:** Konzession erneuern ab **≥ 50 % gerodet** möglich (Entscheidung 7.3; Wert in `balance.json`); unter der Schwelle ausgegraut mit Grund. Kein Bonus für 100 % außer dem Holz selbst (einfach, keine Prestige-Währung).
 - **Neu einstellen ohne Klickorgie:** Die HR-Tafel bietet nach dem Reset „Besetzung wie letzte Konzession“ (ein Knopf, kauft der Reihe nach, solange Geld reicht; satirisch „Wiedereinstellungsprogramm zu neuen Konditionen“).
 - **Werkmuffel** (automatisiert nie): muss weiter ≥ 3 × normal brauchen; Hand-Verarbeitung skaliert nur mit Charakter-Werten.
 - **Spätere Welten:** eigener Zähler und eigene Zielzahl je Welt; Preis je Baum × 3–10 gegenüber Amazonas (Startwert), Freischaltung über Kartentisch-Knoten (Geld + Amazonas-Konzession k erreicht). Nicht in M6.2 umgesetzt, nur Datenstruktur und Kartentisch-Anzeige „gesperrt“.
@@ -121,7 +121,7 @@ Kosten-Struktur je Schritt (Faustregel für das Balancing): **Hand-Station ≈ E
 - **Befriedigend:** sichtbare Wirkung am Modell (Säge frisst sich durch, Späne, Brett fällt auf den Stapel), Ton im Takt, **Perfekt-Treffer** (+50 % Tempo für den nächsten Gang, Funken/Glanz), Serien-Zähler (3 perfekte in Folge = „Akkord-Bonus“).
 - **Minigame-artig, gemeinsamer Baukasten mit dem Gym:** Die Gym-Minigames (laufende Arbeit, Abschnitt 5.4) liefern die Grundtypen: **Takt** (Klick im Rhythmus), **Halten** (Balken in Zone halten), **Hämmern** (schnell klicken), **Kreisen** (Maus kreisen), **Timing-Ring** (Klick, wenn sich der Ring schließt). Jede Hand-Station wählt einen Typ und Parameter aus `balance.json` (`base.hand_stations[].minigame`).
 - **Charakter wirkt:** Kraft verkürzt Hämmern/Halten, Tempo verbreitert die Perfekt-Zone, Ausdauer bestimmt, wie viele Gänge ohne Erschöpfung gehen. Das Gym bekommt damit einen direkten Nutzen in der Basis.
-- **Nie Pflicht im Spätspiel:** Nach der Automatisierung ist Hand ein Bonus („Überstunden“), kein Zwang. Das Minigame lässt sich in den Einstellungen auf „automatisch (langsamer)“ stellen (Barrierefreiheit): Halten von E arbeitet mit 60 % Tempo.
+- **Pflicht bis zur Automatisierung, danach Bonus:** Bis ein Schritt automatisiert ist, geht er nur über das Minigame; es gibt **keine** Einstellung „automatisch“ (Entscheidung 7.7). Nach der Automatisierung ist Hand ein Bonus („Überstunden“), kein Zwang. Darum müssen die Minigames fair und kurz bleiben (Perfekt-Zone nie unter 15 % der Leiste, Fehler kosten nur Tempo, nie Material).
 - **Determinismus/Koop:** Das Minigame läuft im Client; an den Kern geht nur der Befehl `hand_work(player, part_id, grade)` mit `grade` ∈ {0 = normal, 1 = perfekt} und einer Mindestdauer, die der Kern prüft (kein Schnellfeuer-Betrug, R2).
 
 ### 2.4 Auswirkung auf Pakete und Aufwand
@@ -157,7 +157,7 @@ Legende: **L** = löschen, **V** = verschieben (Szene/Ort), **U** = umbauen, **N
 - `src/world/gym_hall.gd`, `gym_control.gd`, `gym_figure.gd`, `src/core/gym_layout.gd` (Koordinaten relativ zum Basis-Raum statt Siedlung) → Basis.
 - `shop_access.gd` (Ort = Werkzeugstand in der Basis), `shop_window.gd`, `shop_overlay.gd`, `shop_preview.gd`, `shop_art.gd` → Basis; mobiler Verkaufsstand (`progress.stand_cm`, `StandModel`) entfällt.
 - `trade_site.gd`, `sale_handover*.gd`, `hand_logs.gd` (Händler-Teil) → **Rohverkauf an der Annahmestelle** in der Welt.
-- `settlement.gd`, `base_buildings.gd`, `interior_layout.gd`, `building_mesh.gd`, Interior-Manifest → offene Frage F1 (Empfehlung: Siedlung als Kulisse, Innenräume entfernen; Wachturm bleibt begehbar).
+- `settlement.gd`, `base_buildings.gd`, `interior_layout.gd`, `building_mesh.gd`, Interior-Manifest → **Siedlung als Kulisse** (Entscheidung 7.1): Innenräume, Interior-Manifest und Türen-Logik entfernen, Gebäude als geschlossene Hüllen; Wachturm bleibt begehbar.
 - `fast_travel_menu.gd` (Dienstreise T: Basislager/Feldbüro) → bleibt in der Welt, Ziel „Basislager“ heißt „Landepad“.
 - `site_keepout.gd` → neue Sperrflächen (Landepad, Annahmestellen).
 
@@ -274,17 +274,17 @@ Spieler trägt Stamm (HandLogs) → Annahmestelle in der Welt → sofort Tube.pu
 
 ### 4.5 Welt-Definitionen datengetrieben
 - `balance.json` `worlds[]` (N): `id`, `name_key`, `scene` (`world.tscn` mit Parametern), `terrain` (Asset-Ordner, z. B. `assets/terrain/map1/`), `seed`, `concession_trees`, `tree_classes` (Mischung), `price_mult`, `target_trees` (Zähler-Ziel der Welt), `stat_A` (Statistik-Parameter), `look` (Himmel/Palette/Nebel-Schlüssel, `defs_sky`), `unlock` (Preis + Voraussetzung), `reset_min_share` (0,5).
-- Amazonas = einziger Eintrag in M6.2 (heutige Werte aus `world`, `target_trees`, `tree_classes`). Winter und Regenwald als **gesperrte Einträge ohne Szene** (nur Kartentisch-Anzeige „demnächst“) – optional, Frage F6.
+- Amazonas = einziger Eintrag in M6.2 (heutige Werte aus `world`, `target_trees`, `tree_classes`). Winter und Regenwald als **gesperrte Einträge ohne Szene** (nur Kartentisch-Anzeige „demnächst“, Entscheidung 7.6) – in M6.2 umgesetzt (B9).
 - Code liest Welt-Parameter nur über `WorldDef` (`src/core/defs_worlds.gd`, N); `Terrain`/`TerrainMap` bekommen den Asset-Pfad aus der Def statt aus einer Konstante. Damit ist eine zweite Welt später „nur“ Daten + Gelände + Look + Assets.
 
 ### 4.6 Teleporter-Übergang
-- **Kern:** Befehl `travel(player, dest)`; prüft: Spieler steht im Teleporter-Feld (Basis) bzw. auf dem Landepad (Welt), sitzt in keinem Fahrzeug. Stämme reisen nie mit dem Spieler, sondern nur durch die Röhre: Trägt er beim Warp aus der Welt Stämme, legt der Kern sie automatisch in die Haupt-Annahme am Landepad. Setzt `player.loc`, Ereignis `travelled`.
+- **Kern:** Befehl `travel(player, dest)`; prüft: in der Basis steht der Spieler im Teleporter-Feld; aus der Welt geht es **von überall** (Entscheidung 7.8), aber nicht während eines Sprungs/Falls und nicht in einem fahrenden Fahrzeug (beim Warp aus einem stehenden Fahrzeug parkt es an Ort und Stelle). Stämme reisen nie mit dem Spieler, sondern nur durch die Röhre: Trägt er beim Warp Stämme, bucht der Kern sie als Lieferung an die Haupt-Annahme (gehen in die Röhre). Setzt `player.loc`, Ereignis `travelled`.
 - **Ablauf in der Basis:** Kartentisch (E) → Karte mit Welten → Auswahl → Teleporter-Tor fährt hoch, Bodenring leuchtet → Spieler läuft hinein (oder Auto-Lauf 1 s) → **Warp:** Ego-Kamera, Licht-Tunnel (Shader: radiale Streifen, Chromatik, FOV-Ruck 75° → 110°), Ton anschwellend, weißer Blitz → Ankunft: Landepad-Ring in der Welt, Dampf, Figur materialisiert (in Ego: Bild baut sich aus Scanlinien auf).
-- **Zurück:** Landepad in der Welt (E) → gleicher Warp. Später Knoten „Rückruf-Sender“: Warp von überall (teuer).
+- **Zurück:** von Anfang an per Taste von überall (Vorschlag **H** „Heimkehr“, 1 s halten gegen Versehen) → gleicher Warp rückwärts. Kein Landepad-Zwang, kein Knoten „Rückruf-Sender“. Der Weg **in** die Welt endet immer am Landepad; der frei gewordene Knoten-Platz geht an „Ankunft am Feldbüro“ (Warp-Ziel wählbar: Landepad oder Feldbüro an der Front).
 - **Satire leise:** Ticker beim ersten Warp: „Pendelzeit ist Arbeitszeit. Deshalb haben wir sie abgeschafft.“ (Beispiel; Texte in B15).
 
 ### 4.7 Welt-Reset (Kern)
-Befehl `world_reset(world_id)` nur in der Basis am Kartentisch, nur wenn `share ≥ reset_min_share`, nur wenn kein Spieler in dieser Welt ist (Koop: alle in der Basis). Wirkung: `run += 1`, `run_base_felled = felled`, Crews (`bought`, `produced`), Polter, HR-Zuteilungen, Hand-Bitsets, Front-Zeitleiste, Welt-Annahmestellen (Gutschrift 100 % – Frage F4) werden geleert; Fahrzeuge zurück aufs Landepad; Ereignis `world_reset`. Firma, Basis, Werk, Röhren-Puffer, Werkzeuge, Skills bleiben. Danach Dialog „Neue Konzession“ mit Kennzahlen und dem Knopf „Besetzung wie letzte Konzession“.
+Befehl `world_reset(world_id)` nur in der Basis am Kartentisch, nur wenn `share ≥ reset_min_share`, nur wenn kein Spieler in dieser Welt ist (Koop: alle in der Basis). Wirkung: `run += 1`, `run_base_felled = felled`, Crews (`bought`, `produced`), Polter, HR-Zuteilungen, Hand-Bitsets, Front-Zeitleiste, Welt-Annahmestellen werden zurückgebaut mit **100 % Gutschrift** (Entscheidung 7.2; die feste Haupt-Annahme am Landepad bleibt); Fahrzeuge **bleiben im Besitz** und stehen wieder am Landepad; Ereignis `world_reset`. Firma, Basis, Werk, Röhren-Puffer, Werkzeuge, Skills bleiben. Danach Dialog „Neue Konzession“ mit Kennzahlen und dem Knopf „Besetzung wie letzte Konzession“.
 
 ### 4.8 Koop: was bricht, wie wir es vorübergehend behandeln
 - **Bricht:** (1) Spieler an zwei Orten – Clients müssen zwei Szenen kennen; (2) Reset während jemand in der Welt ist; (3) Spielstart „immer in der Basis“ beim Beitreten; (4) Werk ist jetzt Basis-weit, Bau-Rechte in Räumen; (5) Teleport-Synchronisation; (6) `MULTIPLAYER.md` 4.3 (Bäume/Welt-Deltas) hängt jetzt am Welt-Lauf.
@@ -339,11 +339,11 @@ Kartentisch-Fenster (Welten, Konzession, Reset-Knopf mit Schwelle), Werkzeugstan
 Abnahme: Smoke-Test kauft Werkzeug, trainiert, wählt Welt; Screenshots `basis_kartentisch`, `basis_werkzeugstand`, `basis_gym`.
 
 **B10 – Hand-Interaktionen: Minigame-Baukasten, Stationen, Umrüst-Moment (L)**
-Gemeinsamer Baukasten mit den Gym-Minigames (`src/core/minigame.gd` Logik, `src/ui/minigame_overlay.gd`), Ansichten der ≈ 12 Hand-Stationen (Platzhalter bis Assets), Perfekt-Treffer, Akkord-Bonus, Ton, Umrüst-Animation mit Kamerafahrt, Einstellung „automatisch (langsamer)“.
+Gemeinsamer Baukasten mit den Gym-Minigames (`src/core/minigame.gd` Logik, `src/ui/minigame_overlay.gd`), Ansichten der ≈ 12 Hand-Stationen (Platzhalter bis Assets), Perfekt-Treffer, Akkord-Bonus, Ton, Umrüst-Animation mit Kamerafahrt (keine Auto-Einstellung, Entscheidung 7.7).
 Abnahme: Screenshots `basis_hand_saegen`, `basis_umruesten`; Test der Minigame-Logik (Zonen, Takt) headless; Playtest-Frage „fühlt sich Sägen gut an?“.
 
 **B11 – Welt anpassen: Landepad, Annahmestellen setzen, Rohverkauf, Siedlung (M)**
-Landepad mit Teleporter und Haupt-Annahme, Mini-Bau-Modus nur für Annahmestellen (Ghost, auf gerodetem Boden, Anzahl per Knoten), Händler-Figur an der Annahme (Rohverkauf), HR-Tafel-Ziele, Siedlung nach Frage F1, `site_keepout`.
+Landepad mit Teleporter und Haupt-Annahme, Mini-Bau-Modus nur für Annahmestellen (Ghost, auf gerodetem Boden, Anzahl per Knoten), Händler-Figur an der Annahme (Rohverkauf), HR-Tafel-Ziele, Siedlung als Kulisse (Innenräume raus, Wachturm begehbar), Taste „Heimkehr“, `site_keepout`.
 Abnahme: Screenshots `welt_landepad`, `welt_annahme`, `welt_rohverkauf`; Smoke: Annahme setzen, Abholer liefern dorthin, Lose erscheinen im Schacht.
 
 **B12 – Welt-Reset (M)**
@@ -588,12 +588,13 @@ Key art of a pristine deep rainforest concession: gigantic emergent trees with b
 
 ---
 
-## 7. Offene Fragen an den User
-1. **Siedlung in der Welt:** Als Kulisse stehen lassen (Innenräume raus, Leistung) oder ganz entfernen? (Empfehlung: Kulisse, Wachturm bleibt begehbar.)
-2. **Fahrzeuge beim Reset:** behalten (Konzernbesitz, Empfehlung) oder neu kaufen wie die Crew?
-3. **Reset-Schwelle:** Konzession erneuern ab 50 % gerodet (Empfehlung) – oder jederzeit / erst bei 100 %?
-4. **Annahmestellen beim Reset:** zurückbauen mit voller Gutschrift (Empfehlung) oder stehen lassen?
-5. **Rohverkauf in der Welt:** Soll man Stämme an der Annahmestelle direkt (billig) verkaufen können (Empfehlung, rettet den Spielanfang und den Überlauf) – oder geht alles nur über die Basis?
-6. **Spätere Welten am Kartentisch** schon in M6.2 als gesperrte Einträge zeigen („demnächst“, Empfehlung) oder erst, wenn sie gebaut sind?
-7. **Hand-Minigames abschaltbar** (Einstellung „automatisch, langsamer“, Empfehlung) – einverstanden?
-8. **Rückkehr aus der Welt:** nur am Landepad (Empfehlung, später Knoten „Rückruf-Sender“ für überall) – oder von Anfang an per Taste von überall?
+## 7. Entscheidungen des Users (2026-12-05)
+Die offenen Fragen sind beantwortet; die betroffenen Stellen im Plan sind angepasst.
+1. **Siedlung:** bleibt als Kulisse ohne Funktion; Innenräume raus, Wachturm bleibt begehbar (3.4, B11).
+2. **Reset:** Fahrzeuge bleiben (Konzernbesitz, stehen danach am Landepad); Annahmestellen werden zurückgebaut mit voller Gutschrift, die Haupt-Annahme am Landepad bleibt (4.7).
+3. **Reset-Schwelle:** ab 50 % gerodet (1.3, `reset_min_share` = 0,5).
+4. *(siehe 2)*
+5. **Rohverkauf an der Annahmestelle:** ja (1.2, 4.3).
+6. **Gesperrte Welten am Kartentisch** („demnächst“): ja, in M6.2 (4.5, B9).
+7. **Hand-Minigames abschaltbar:** nein. Keine Auto-Einstellung; die Minigames sind Pflicht bis zur Automatisierung des Schritts (2.3, B10).
+8. **Rückkehr aus der Welt:** von Anfang an per Taste von überall, kein Landepad-Zwang; der Knoten „Rückruf-Sender“ entfällt, sein Platz geht an „Ankunft am Feldbüro“ (4.6, B11).
