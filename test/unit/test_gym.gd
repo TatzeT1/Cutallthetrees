@@ -96,17 +96,14 @@ func test_deco_boxes() -> void:
 		assert_gt(layout.deco[id].size.y, 0.8, "%s hat Höhe" % id)
 
 
-# --- Sätze und XP -----------------------------------------------------------------------
+# --- Runden und XP ----------------------------------------------------------------------
 
 
-func test_sets_of_30_seconds() -> void:
-	assert_eq(GymTraining.set_number(0.0), 1)
-	assert_eq(GymTraining.set_number(29.9), 1)
-	assert_eq(GymTraining.set_number(30.0), 2)
-	assert_eq(GymTraining.set_number(95.0), 4)
-	assert_almost_eq(GymTraining.set_elapsed(41.0), 11.0, 1e-9)
-	assert_almost_eq(GymTraining.set_fraction(45.0), 0.5, 1e-9)
-	assert_eq(GymTraining.set_number(-5.0), 1, "negativ zählt als 0")
+func _perfect(n: int) -> PackedInt32Array:
+	var out: PackedInt32Array = []
+	for _i: int in n:
+		out.append(GymTraining.GRADE_PERFECT)
+	return out
 
 
 func test_main_stat() -> void:
@@ -117,50 +114,85 @@ func test_main_stat() -> void:
 	)
 
 
-## Die Abnahme: an allen sechs Geräten per Befehl trainieren, XP und Stufe steigen genau wie die
-## Formel (und damit wie [method Character.tick] im Core).
-func test_every_device_trains_by_formula() -> void:
+## Warte-Training ist weg: Ohne Ergebnis gibt das Gerät keine XP und kostet keine SP.
+func test_standing_at_device_gives_nothing() -> void:
+	var s: GameSession = _session()
+	var p: PlayerState = s.state.host()
+	var before_xp: PackedFloat64Array = p.xp.duplicate()
+	var sp0: int = Character.sp_milli(defs, p, Character.mods(defs, s.state, p))
+	assert_true(s.apply(GameCommand.gym("bench", true)).ok)
+	for _t: int in 600:
+		s.advance(Simulation.TICK_DT)
+	assert_eq(p.gym, "bench", "60 s am Gerät, nie erschöpft")
+	assert_eq(p.xp, before_xp, "keine XP ohne Minigame")
+	assert_eq(Character.sp_milli(defs, p, Character.mods(defs, s.state, p)), sp0, "keine SP")
+
+
+## Die Abnahme: an allen sechs Geräten eine Runde per Befehl, XP und Stufe steigen genau wie
+## [method GymTraining.round_gain].
+func test_every_device_result_by_formula() -> void:
 	for id: String in DEVICES:
 		var s: GameSession = _session()
 		var p: PlayerState = s.state.host()
 		p.xp = PackedFloat64Array([250.0, 120.0, 90.0])
 		var g: DefsProgress.GymDef = defs.progress.gym_device(id)
+		var grades: PackedInt32Array = _perfect(10)
+		var rate: float = GymTraining.rating_for(defs.progress.gym_game, g, grades)
 		var before: PackedFloat64Array = p.xp.duplicate()
-		var m: Character.Mods = Character.mods(defs, s.state, p)
-		var want: PackedFloat64Array = GymTraining.xp_gain(defs, g, p, m, 8.0)
-		var level0: Array[int] = []
+		var want: PackedFloat64Array = GymTraining.round_gain(
+			defs, g, p, Character.mods(defs, s.state, p), rate
+		)
+		assert_false(s.apply(GameCommand.gym_result(id, grades)).ok, "%s: nicht am Gerät" % id)
+		assert_eq(p.xp, before, "%s: abgelehnt ohne Gerät" % id)
+		assert_true(s.apply(GameCommand.gym(id, true)).ok, "%s: Befehl gym" % id)
+		var r: CommandResult = s.apply(GameCommand.gym_result(id, grades))
+		assert_true(r.ok, "%s: Befehl gym_result" % id)
+		var got: float = r.data["rating"]
+		assert_almost_eq(got, rate, 1e-9)
 		for i: int in DefsProgress.STAT_COUNT:
-			level0.append(Character.level_of(defs.progress.character, p.xp[i]))
-		var r: CommandResult = s.apply(GameCommand.gym(id, true))
-		assert_true(r.ok, "%s: Befehl gym" % id)
-		assert_eq(p.gym, id)
-		for _t: int in 80:
-			s.advance(Simulation.TICK_DT)
-		assert_eq(p.gym, id, "%s: nach 8 s noch am Gerät" % id)
-		for i: int in DefsProgress.STAT_COUNT:
-			assert_almost_eq(
-				p.xp[i] - before[i], want[i], 1e-6, "%s: XP %d wie die Formel" % [id, i]
-			)
-			var lv: int = Character.level_of(defs.progress.character, p.xp[i])
-			var expect: int = Character.level_of(defs.progress.character, before[i] + want[i])
-			assert_eq(lv, expect, "%s: Stufe %d wie die Formel" % [id, i])
-			assert_true(lv >= level0[i], "%s: Stufe sinkt nie" % id)
-		# Hauptwert des Geräts hat zugelegt.
+			assert_almost_eq(p.xp[i] - before[i], want[i], 1e-9, "%s: XP %d" % [id, i])
 		var ms: int = GymTraining.main_stat(g)
 		assert_gt(p.xp[ms], before[ms], "%s: Hauptwert steigt" % id)
+		assert_eq(p.gym, id, "%s: nach der Runde noch am Gerät" % id)
 		assert_true(s.apply(GameCommand.gym(id, false)).ok, "%s: Gerät verlassen" % id)
-		assert_eq(p.gym, "")
 
 
-func test_bench_levels_up_strength() -> void:
+func test_rounds_are_unlimited_and_free() -> void:
 	var s: GameSession = _session()
 	var p: PlayerState = s.state.host()
-	p.xp = PackedFloat64Array([280.0, 0.0, 0.0])
-	assert_eq(Character.level_of(defs.progress.character, p.xp[0]), 0)
 	assert_true(s.apply(GameCommand.gym("bench", true)).ok)
-	for _t: int in 20:
-		s.advance(Simulation.TICK_DT)
-	assert_eq(Character.level_of(defs.progress.character, p.xp[0]), 1, "Kraft Stufe 1 nach 2 s")
+	var sp0: int = p.sp
+	var last: float = p.xp[0]
+	for _i: int in 30:
+		assert_true(s.apply(GameCommand.gym_result("bench", _perfect(10))).ok)
+		assert_gt(p.xp[0], last, "jede Runde bringt XP")
+		last = p.xp[0]
+	assert_eq(p.sp, sp0, "keine SP-Kosten")
+	assert_false(p.exhausted)
+
+
+func test_exhausted_player_may_train() -> void:
+	var s: GameSession = _session()
+	var p: PlayerState = s.state.host()
+	p.exhausted = true
+	assert_true(s.apply(GameCommand.gym("bench", true)).ok, "Erschöpfung sperrt das Gym nicht mehr")
+
+
+func test_bad_result_commands() -> void:
+	var s: GameSession = _session()
+	assert_true(s.apply(GameCommand.gym("bench", true)).ok)
+	var cmd: Dictionary = GameCommand.gym_result("bench", _perfect(3))
+	cmd["args"]["grades"] = [2, 2]
+	assert_false(s.apply(cmd).ok, "Text nötig (Befehlsargumente sind keine Listen)")
+	assert_false(s.apply(GameCommand.gym_result("unbekannt", _perfect(3))).ok, "Gerät unbekannt")
+	var before: float = s.state.host().xp[0]
+	var weird: Dictionary = GameCommand.gym_result("bench", _perfect(2))
+	weird["args"]["grades"] = "79x-2"
+	var r: CommandResult = s.apply(weird)
+	assert_true(r.ok, "Unsinn zählt als Fehlschlag, nicht als Fehler")
+	assert_gt(s.state.host().xp[0], before, "auch eine schlechte Runde gibt XP")
+	var empty: Dictionary = GameCommand.gym_result("bench", PackedInt32Array())
+	assert_true(s.apply(empty).ok, "leere Runde ist gültig und gibt wenig")
 
 
 func test_level_fraction_bar() -> void:
@@ -185,10 +217,29 @@ func test_plateau_halves_gym_xp() -> void:
 	var cd: DefsProgress.CharacterDef = defs.progress.character
 	var m: Character.Mods = Character.mods(defs, s.state, p)
 	var g: DefsProgress.GymDef = defs.progress.gym_device("bench")
-	var low: PackedFloat64Array = GymTraining.xp_gain(defs, g, p, m, 1.0)
+	var low: PackedFloat64Array = GymTraining.round_gain(defs, g, p, m, 0.5)
 	p.xp[0] = Character.xp_for_level(cd, cd.gym_plateau_level) + 1.0
-	var high: PackedFloat64Array = GymTraining.xp_gain(defs, g, p, m, 1.0)
+	var high: PackedFloat64Array = GymTraining.round_gain(defs, g, p, m, 0.5)
 	assert_almost_eq(high[0], low[0] * cd.gym_plateau_mult, 1e-6, "Plateau: halbe Gym-XP")
+
+
+func test_personal_trainer_and_watch_multiply() -> void:
+	var s: GameSession = _session()
+	var p: PlayerState = s.state.host()
+	var g: DefsProgress.GymDef = defs.progress.gym_device("bench")
+	var m: Character.Mods = Character.mods(defs, s.state, p)
+	var base: float = GymTraining.round_gain(defs, g, p, m, 0.5)[0]
+	m.values[DefsProgress.FX_GYM_XP_MULT] = 2.0
+	assert_almost_eq(GymTraining.round_gain(defs, g, p, m, 0.5)[0], base * 2.0, 1e-9)
+
+
+func test_mid_round_is_about_one_old_set() -> void:
+	var s: GameSession = _session()
+	var p: PlayerState = s.state.host()
+	var g: DefsProgress.GymDef = defs.progress.gym_device("bench")
+	var m: Character.Mods = Character.mods(defs, s.state, p)
+	var mid: float = GymTraining.round_gain(defs, g, p, m, GymGameDef.MID_RATING)[0]
+	assert_almost_eq(mid, g.xp[0] * 30.0, 1e-6, "mittlere Runde = ein 30-s-Satz Kraft-XP")
 
 
 # --- Hinweis am Gerät ----------------------------------------------------------------------
@@ -214,7 +265,7 @@ func test_prompt_needs_pass_then_offers_training() -> void:
 	assert_eq(GameCommand.arg_str(cmd, "device"), "bench")
 	p.exhausted = true
 	pr = Interaction.resolve(defs, eco, null, st, p, t)
-	assert_eq(pr.status_key, "GYM_STATUS_TIRED", "erschöpft: kein E")
+	assert_eq(pr.action, Interaction.Action.GYM_USE, "erschöpft: Gym geht trotzdem")
 
 
 func test_device_busy_for_second_player() -> void:

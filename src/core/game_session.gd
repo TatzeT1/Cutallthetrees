@@ -389,10 +389,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				var what: String = "start" if cont else "upgrade"
 				_emit(GameEvent.ENDLESS, {"what": what, "level": state.progress.endless_level})
 		GameCommand.SHOP_BUY, GameCommand.SHOP_SELL, GameCommand.CONSUME, GameCommand.GYM:
-			var out: Array[Array] = []
-			ProgressCommands.run(self, type, cmd, p, r, out)
-			for ev: Array in out:
-				_emit(ev[0] as String, ev[1] as Dictionary)
+			_run_progress(type, cmd, p, r)
+		GameCommand.GYM_RESULT:
+			_run_progress(type, cmd, p, r)
 		GameCommand.HOTBAR_SET:
 			r.reason = HotbarSlots.set_slot(
 				defs, p, GameCommand.arg_int(cmd, "slot", -1), GameCommand.arg_str(cmd, "key")
@@ -636,6 +635,14 @@ func receive_events(list: Array[Dictionary]) -> void:
 	for e: Dictionary in list:
 		ticker.push_for_event(e)
 		_events.append(e)
+
+
+## Fortschritts-Befehle ([ProgressCommands]) ausführen und ihre Ereignisse melden.
+func _run_progress(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
+	var out: Array[Array] = []
+	ProgressCommands.run(self, type, cmd, p, r, out)
+	for ev: Array in out:
+		_emit(ev[0] as String, ev[1] as Dictionary)
 
 
 func _emit(type: String, payload: Dictionary = {}) -> void:

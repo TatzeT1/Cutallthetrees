@@ -359,7 +359,7 @@ static func tick(
 			for edge: int in [_ti(b[1]), _ti(b[2])]:
 				if edge > t and edge < seg:
 					seg = edge
-		var active: bool = p.gym != "" or t + 1 <= p.move_tick + MOVE_TICKS
+		var active: bool = t + 1 <= p.move_tick + MOVE_TICKS
 		if active:
 			seg = t + 1
 		var m: Mods = bm.copy()
@@ -379,27 +379,14 @@ static func _active_tick(defs: Defs, p: PlayerState, m: Mods, t: int) -> int:
 	var dt: float = 1.0 / TICKS_PER_S
 	var cost: float = 0.0
 	var out: int = 0
-	if p.gym != "":
-		var g: DefsProgress.GymDef = defs.progress.gym_device(p.gym)
-		if g == null or p.exhausted:
-			p.gym = ""
-			out |= GYM_STOPPED
-		else:
-			cost = g.sp_s * dt
-			for i: int in DefsProgress.STAT_COUNT:
-				add_xp(defs, p, i, g.xp[i] * dt, m, true)
-	elif p.vehicle == "":
+	if p.vehicle == "":
 		if p.run and can_sprint(p):
 			cost += sprint_cost(defs, p, m) * dt
 		if not p.logs.is_empty():
 			var per: float = cd.cart_sp_s if m.cart else cd.carry_sp_s
 			cost += per * p.logs.size() * maxf(m.f(DefsProgress.FX_CARRY_COST_MULT), 0.0) * dt
 	if cost > 0.0:
-		out |= spend(defs, p, m, cost, t)
-		if p.exhausted and p.gym != "":
-			p.gym = ""
-			out |= GYM_STOPPED
-		return out
+		return out | spend(defs, p, m, cost, t)
 	var walking: bool = t <= p.move_tick + MOVE_TICKS and p.vehicle == ""
 	_regen(defs, p, m, t - 1, t, cd.walk_regen if walking else 1.0)
 	return out
@@ -509,10 +496,34 @@ static func set_gym(
 		return CommandResult.BAD_COMMAND
 	if base_mods(defs, state, p).f(DefsProgress.FX_GYM_ACCESS) <= 0.0:
 		return NO_PASS
-	if p.vehicle != "" or p.exhausted:
+	if p.vehicle != "":
 		return CommandResult.NOT_POSSIBLE
 	for other: PlayerState in state.players.values():
 		if other != p and other.gym == device:
 			return DEVICE_BUSY
 	p.gym = device
+	return ""
+
+
+## Ergebnis einer Minigame-Runde am Gerät [param device] gutschreiben (Befehl `gym_result`): Wertung
+## aus der Treffer-Liste [param grades], XP nach [method GymTraining.round_gain]. Nur am eigenen
+## Gerät. Keine SP-Kosten, keine Abklingzeit. "" = ok; [param out] bekommt die Wertung.
+static func gym_result(
+	defs: Defs,
+	state: GameState,
+	p: PlayerState,
+	device: String,
+	grades: PackedInt32Array,
+	out: Dictionary
+) -> String:
+	var g: DefsProgress.GymDef = defs.progress.gym_device(device)
+	if g == null:
+		return CommandResult.BAD_COMMAND
+	if p.gym != device:
+		return CommandResult.NOT_POSSIBLE
+	var rate: float = GymTraining.rating_for(defs.progress.gym_game, g, grades)
+	var gain: PackedFloat64Array = GymTraining.round_gain(defs, g, p, mods(defs, state, p), rate)
+	for i: int in DefsProgress.STAT_COUNT:
+		p.xp[i] += gain[i]
+	out["rating"] = rate
 	return ""
