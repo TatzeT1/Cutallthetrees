@@ -28,7 +28,8 @@ func _session(carriers: int = 40, forwarders: int = 0, intakes: int = 1) -> Game
 	st.progress.piles.crews = crews
 	var s: GameSession = GameSession.new(defs, st, 9)
 	for i: int in intakes:
-		assert_gt(FactoryChain.place(s, "intake", CX + i * 10, CZ), 0)
+		# Mit Säge und Lager dahinter: nur eine Annahme mit Abnehmer nimmt Stämme an.
+		assert_gt(FactoryChain.basic_line(s, CX + i * 10, CZ).intake, 0)
 	return s
 
 
@@ -44,9 +45,19 @@ func _hr(s: GameSession, kind: String, target: String, n: int) -> CommandResult:
 	return s.apply(cmd)
 
 
-func _logs(s: GameSession) -> int:
+## Stämme, die die Abholer in den letzten 60 s an die Annahme [param n] geliefert haben (die Kette
+## dahinter leert die Annahme laufend, darum zählt die Lieferung, nicht der Bestand).
+func _fed(s: GameSession, n: int = 0) -> int:
 	var w: FactoryWorks = s.state.works
-	return w.sim.part_contents(w.intake_ids()[0]).get("log", 0) as int
+	var hist: PackedInt64Array = w.fed_log.get(w.intake_ids()[n], PackedInt64Array())
+	var sum: int = 0
+	for i: int in range(1, hist.size(), 2):
+		sum += hist[i]
+	return FactoryNodes.idiv(sum, 1000)
+
+
+func _logs(s: GameSession) -> int:
+	return _fed(s)
 
 
 # --- Tafel ---------------------------------------------------------------------------------
@@ -253,9 +264,8 @@ func test_assigned_intake_gets_its_own_share() -> void:
 	var ids: PackedInt32Array = s.state.works.intake_ids()
 	assert_true(_hr(s, "carrier", HrBoard.intake_target(ids[1]), 40).ok)
 	_run(s, 40.0)
-	var w: FactoryWorks = s.state.works
-	assert_eq(w.sim.part_contents(ids[0]).get("log", 0) as int, 0, "Annahme 1: nichts")
-	assert_gt(w.sim.part_contents(ids[1]).get("log", 0) as int, 0, "Annahme 2: alles")
+	assert_eq(_fed(s, 0), 0, "Annahme 1: nichts")
+	assert_gt(_fed(s, 1), 0, "Annahme 2: alles")
 
 
 func test_split_matches_share_and_auto_only_is_unchanged() -> void:

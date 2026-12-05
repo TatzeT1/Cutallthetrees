@@ -1351,7 +1351,7 @@ TASK_HOW_2,Im Bau-Modus die Holzannahme wählen und am Westrand des Betriebsgel�
 TASK_HOW_3,Sägewerk neben die Annahme setzen; die beiden Anschlüsse mit einem Band verbinden.,Place a sawmill next to the intake and join the two ports with a belt.
 TASK_HOW_4,Lager hinter das Sägewerk setzen und per Band anschließen.,Place a store behind the sawmill and connect it by belt.
 TASK_HOW_5,"Rückezüge liefern automatisch, wenn du welche hast; wohin, regelt die Personal-Einsatztafel (N). Sonst: Stämme im Wald aufheben (E), herbringen, an der Annahme E drücken.","Haulers deliver on their own once you have some. Otherwise: pick up logs in the forest (E), carry them over, press E at the intake."
-TASK_HOW_6,Die Säge braucht Stämme am Eingang. Ohne Strom läuft sie im Handbetrieb mit halber Kraft.,The saw needs logs at its input. Without power it runs on a manual shift at half speed.
+TASK_HOW_6,Die Säge braucht Stämme am Eingang; zwölf Stämme ergeben ein Los. Ohne Strom läuft sie im Handbetrieb mit halber Kraft.,The saw needs logs at its input; twelve logs make one lot. Without power it runs on a manual shift at half speed.
 TASK_HOW_7,Bretter wandern per Band vom Sägewerk ins Lager. Ausgang voll? Dann fehlt das Band.,Planks travel by belt from the sawmill to the store. Output full? Then a belt is missing.
 TASK_HOW_8,Direktvertrieb (Logistik) neben das Lager setzen und per Band anschließen.,Place a sales dock (logistics) next to the store and connect it by belt.
 TASK_HOW_9,Läuft von selbst über den Direktvertrieb. Oder: Bretter am Lager mit E nehmen und beim Holzankauf mit E verkaufen.,It runs by itself through the sales dock. Or take planks at the store with E and sell them at the timber buyer with E.
@@ -1815,3 +1815,7 @@ BUILD_CAP_F1,F1,F1
 BUILD_CAP_CTRL_U,Strg+U,Ctrl+U
 BUILD_KEY_MORE,Alle Tasten,All keys
 BUILD_KEY_LESS,Weniger Tasten,Fewer keys
+CARD_WHY_INTAKE_LOT,Los %d/%d gefüllt – die Säge startet mit dem vollen Los.,Lot %d/%d filled – the saw starts once the lot is full.
+CARD_WHY_HALTED,Störung – Betrieb ruht noch %d s.,Disruption – operations resume in %d s.
+CARD_FEED_NO_BUYER,Kein Abnehmer angeschlossen – Holz geht an den Händler.,No buyer connected – timber goes to the dealer.
+MACHINE_STATUS_HALTED,Störung,disrupted

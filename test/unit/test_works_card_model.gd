@@ -174,3 +174,64 @@ func test_sell_point_card_names_the_market() -> void:
 	var c: WorksCardModel = _card(s, dock)
 	assert_true(c.sell_point)
 	assert_eq(c.io_key, "CARD_IO_SELL_POINT")
+
+
+## R2-01: Ein angefangenes Los ist kein „leer“: Karte der Annahme und der Säge zeigen Los x/12.
+func test_partial_lot_is_shown_instead_of_empty() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	_run(s, 1.0)
+	assert_eq(_card(s, line.saw).why_key, "CARD_WHY_INTAKE_EMPTY", "ohne Stämme: leer")
+	assert_eq(FactoryChain.feed(s, line.intake, 5), "")
+	_run(s, 1.0)
+	var lot: int = defs.factory3.lot_stems
+	var saw: WorksCardModel = _card(s, line.saw)
+	assert_eq(saw.why_key, "CARD_WHY_INTAKE_LOT")
+	assert_eq(saw.why_args, [5, lot])
+	var intake: WorksCardModel = _card(s, line.intake)
+	assert_eq(intake.why_key, "CARD_WHY_INTAKE_LOT")
+	assert_eq(intake.why_args, [5, lot])
+
+
+## R2-02: Eine Annahme ohne Abnehmer nimmt nichts an (Holz geht an den Händler), die Karte sagt es.
+func test_intake_without_buyer_refuses_and_card_says_so() -> void:
+	var s: GameSession = _session()
+	var w: FactoryWorks
+	var id: int = FactoryChain.place(s, "intake", CX, CZ)
+	assert_gt(id, 0)
+	w = s.state.works
+	assert_false(w.has_buyer(id))
+	assert_eq(w.offer(10.0, 20.0), 0.0, "Standard-Lieferung abgelehnt")
+	assert_eq(w.offer_to(id, 10.0, 20.0), 0.0, "gezielte Lieferung abgelehnt")
+	assert_almost_eq(w.haul_quota(), 0.0, 1e-9, "Quote: alles geht zum Händler")
+	var c: WorksCardModel = _card(s, id)
+	var keys: PackedStringArray = []
+	for ln: Array in c.feed_lines:
+		keys.append(ln[0] as String)
+	assert_true(keys.has("CARD_FEED_NO_BUYER"))
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX + 20, CZ)
+	assert_true(w.has_buyer(line.intake), "Lager mit Platz ist ein Abnehmer")
+	assert_gt(w.offer_to(line.intake, 10.0, 20.0), 0.9)
+	var ok: WorksCardModel = _card(s, line.intake)
+	for ln: Array in ok.feed_lines:
+		assert_ne(ln[0] as String, "CARD_FEED_NO_BUYER")
+
+
+## R2-05: Die Rate „bis zu … Stämme/min“ enthält den Abholer-Faktor wie HaulSim.capacity_at.
+func test_deliverer_rate_includes_hauler_mult() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	s.state.progress.piles.crews = {"carrier": 2}
+	var base: float = 0.0
+	for ln: Array in _card(s, line.intake).feed_lines:
+		if ln[0] == "CARD_FEED_WHO":
+			base = ln[1][3] as float
+	assert_gt(base, 0.0)
+	s.state.upgrades["dispatch_1"] = true
+	var boosted: float = 0.0
+	for ln: Array in _card(s, line.intake).feed_lines:
+		if ln[0] == "CARD_FEED_WHO":
+			boosted = ln[1][3] as float
+	assert_almost_eq(boosted / base, 1.25, 1e-6, "dispatch_1: Faktor 1,25")
+	var m: Economy.Modifiers = s.eco.modifiers(s.state)
+	assert_almost_eq(boosted, s.sim.haul.capacity_at(s.state, m, 0.0, s.state.felled) * 60.0, 1e-6)

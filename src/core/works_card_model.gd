@@ -64,6 +64,8 @@ var sorter: bool = false
 var station: bool = false
 ## Maschinen-Status (Name aus [constant FactorySim.STATUS_NAMES]) und Rezept.
 var status: String = ""
+## Störung: Restzeit in Sekunden (Status "halted"), sonst 0.
+var halt_left_s: float = 0.0
 var recipe: String = ""
 var recipes: Array[Choice] = []
 var shifts: Array[Choice] = []
@@ -127,6 +129,9 @@ static func build(
 	c.contents = w.sim.part_contents(part_id)
 	if c.machine:
 		c.status = w.sim.status_of(part_id)
+		if w.sim.is_halted(part_id):
+			c.status = "halted"
+			c.halt_left_s = c._halt_left_s(s, w, part_id)
 		c._fill_machine(s, w, p, def, plan)
 	if c.belt:
 		c._fill_belts(s, p)
@@ -242,6 +247,12 @@ func _fill_io(
 				_why("CARD_WHY_INTAKE_OPEN")
 			elif buffer_cap > 0 and buffer_used >= buffer_cap:
 				_why("CARD_WHY_INTAKE_FULL")
+			else:
+				var acc: int = w.sim.intake_acc(p.id)
+				if acc > 0:
+					_why("CARD_WHY_INTAKE_LOT", [acc, fd.lot_stems])
+			if not w.has_buyer(p.id):
+				feed_lines.append(["CARD_FEED_NO_BUYER", []])
 		DefsFactory3.KIND_STORAGE, DefsFactory3.KIND_STATION:
 			io_key = (
 				"CARD_IO_STORAGE" if def.kind == DefsFactory3.KIND_STORAGE else "CARD_IO_STATION"
@@ -292,6 +303,20 @@ func _fill_feed_lines(s: GameSession, w: FactoryWorks, part_id: int) -> void:
 		feed_lines.append(["CARD_FEED_HAND", [hand]])
 
 
+## Restzeit (s) der längsten Störung, die die Maschine [param part_id] anhält (Baum/Protest am
+## Teil, Gewitter im selben Stromnetz).
+func _halt_left_s(s: GameSession, w: FactoryWorks, part_id: int) -> float:
+	var net_i: int = w.sim.power.net_index(part_id)
+	var left: int = 0
+	for n: IncidentState.Incident in s.state.incidents.list:
+		var hit: bool = n.part == part_id
+		if n.kind == "storm" and net_i >= 0 and w.sim.power.net_index(n.part) == net_i:
+			hit = true
+		if hit and (n.kind == "tree_fall" or n.kind == "protest" or n.kind == "storm"):
+			left = maxi(left, n.left)
+	return float(left) / 10.0
+
+
 ## Wer liefert an die Annahme [param part_id] (HR-Tafel): je Abholer-Art zugewiesene und
 ## automatische Köpfe und die mögliche Menge (Stämme/min). `[CARD_FEED_WHO, [Art, zugewiesen,
 ## automatisch, Stämme/min]]`. Die Standard-Köpfe verteilen sich nach freiem Platz auf alle
@@ -301,7 +326,12 @@ func _fill_deliverers(s: GameSession, w: FactoryWorks, part_id: int) -> void:
 	var hr: HrBoard = s.state.progress.hr
 	var ids: PackedInt32Array = w.intake_ids()
 	var d: float = s.sim.haul.front_distance(s.state, s.state.felled, h)
-	var load_mult: float = s.eco.modifiers(s.state).haul.carrier_load_mult
+	var haul_mods: HaulMods = s.eco.modifiers(s.state).haul
+	var load_mult: float = haul_mods.carrier_load_mult
+	# Wie HaulSim.capacity_at: Abholer-Faktor und Personal-Zuweisung (R2-05).
+	var mult: float = haul_mods.hauler_mult
+	if not s.state.progress.piles.crews.is_empty():
+		mult *= StaffEffects.haul_mult(s.defs, s.state)
 	var part_share: float = _auto_share(w, ids, part_id)
 	for k: DefsProgress.HaulerKind in h.kinds:
 		if k.id == "truck":
@@ -312,7 +342,10 @@ func _fill_deliverers(s: GameSession, w: FactoryWorks, part_id: int) -> void:
 		if float(mine) + auto <= 0.0:
 			continue
 		var per_min: float = (
-			(float(mine) + auto) * k.rate_at(d, load_mult if k.id == "carrier" else 1.0) * 60.0
+			(float(mine) + auto)
+			* k.rate_at(d, load_mult if k.id == "carrier" else 1.0)
+			* mult
+			* 60.0
 		)
 		feed_lines.append(["CARD_FEED_WHO", [k.id, mine, auto, per_min]])
 
@@ -401,7 +434,11 @@ func _machine_why(
 			var up_def: DefsFactory3.PartDef = fd.part(up.type) if up != null else null
 			var first: String = rec.in_goods[0] if not rec.in_goods.is_empty() else ""
 			if up_def != null and up_def.kind == DefsFactory3.KIND_INTAKE and first == "log":
-				_why("CARD_WHY_INTAKE_EMPTY")
+				var acc: int = w.sim.intake_acc(up.id)
+				if acc > 0:
+					_why("CARD_WHY_INTAKE_LOT", [acc, fd.lot_stems])
+				else:
+					_why("CARD_WHY_INTAKE_EMPTY")
 			else:
 				_why("CARD_WHY_WAIT_GOOD", [first])
 		"out_full":
@@ -414,6 +451,8 @@ func _machine_why(
 			)
 		"wrong_item":
 			_why("CARD_WHY_WRONG")
+		"halted":
+			_why("CARD_WHY_HALTED", [ceili(halt_left_s)])
 		"no_power":
 			var plant: DefsFactory3.PartDef = fd.part("power_wood")
 			_why("CARD_WHY_NO_POWER", [plant.radius_m if plant != null else 40])

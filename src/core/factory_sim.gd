@@ -212,6 +212,31 @@ func intake_free(id: int) -> int:
 	return it.free_milli() if it != null else 0
 
 
+## Ganze Stämme im angefangenen Los der Annahme [param id] (ohne fertige Lose; sonst 0).
+func intake_acc(id: int) -> int:
+	var it: FactoryNodes.Intake = _intake(id)
+	return FactoryNodes.idiv(it.acc_stems, 1000) if it != null else 0
+
+
+## true, wenn Teil [param id] durch eine Störung (Baum, Protest, Gewitter) stillsteht.
+func is_halted(id: int) -> bool:
+	var s: int = slot_of.get(id, -1)
+	return halt_any and s >= 0 and s < halt.size() and halt[s] == 1
+
+
+## true, wenn das Lager [param id] noch ein Teil aufnehmen kann (Stapel frei oder nicht voll).
+func store_has_room(id: int) -> bool:
+	var st: FactoryNodes.Store = _store(id)
+	if st == null:
+		return false
+	if st.good.size() < st.stacks:
+		return true
+	for i: int in st.good.size():
+		if st.cnt[i] < st.stack_size:
+			return true
+	return false
+
+
 ## Liefert [param stems_milli] Tausendstel-Weltstämme mit dem Gesamtwert [param value_h]
 ## (Hundertstel Statistik-Bäume) an die Annahme; gibt die angenommene Menge zurück.
 func intake_offer(id: int, stems_milli: int, value_h: int) -> int:
@@ -946,6 +971,9 @@ func apply_halts(ids: PackedInt32Array, net_parts: PackedInt32Array) -> void:
 		if s < 0 or n_kind[s] != K_MACHINE:
 			continue
 		var nt: int = m_net[s]
+		if nt < 0:
+			# Maschine ohne Netz (Handbetrieb): ein Gewitter trifft kein Stromnetz.
+			continue
 		for m: int in mach_order:
 			if n_kind[m] == K_MACHINE and m_net[m] == nt:
 				halt[m] = 1
