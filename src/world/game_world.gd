@@ -97,6 +97,7 @@ var extras: MachineExtrasView = null
 var fleet_view: FleetView = null
 var fleet: FleetControl = null
 var crews: CrewView = null
+var border_view: WorldBorderView = null
 ## Finale: Bulldozer-Paare mit Ankerketten im Fächer ([ChainPullView]).
 var chain_pull: ChainPullView = null
 ## Handholz in der Welt (M5.7 Teil 2).
@@ -230,6 +231,7 @@ func _ready() -> void:
 	rig.body_wall_source = body_walls_near
 	rig.floor_source = floors_near
 	rig.controls_enabled = input_enabled
+	border_view = WorldBorderView.attach(self)
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.offline_applied.connect(_on_offline_applied)
 	GameManager.debug_applied.connect(_on_debug_applied)
@@ -924,7 +926,8 @@ func _adopt_state(st: GameState) -> void:
 	var px: float = me.x
 	var pz: float = me.z
 	var pyaw: float = me.yaw
-	teleport(px, pz, pyaw)
+	var spot: Vector2 = border_view.valid_spot(px, pz)
+	teleport(spot.x, spot.y, pyaw)
 	fleet.adopt(st, seat)
 
 

@@ -600,7 +600,7 @@ func set_lod_enabled(enabled: bool) -> void:
 
 
 func _request(key: Vector2i) -> void:
-	if _views.has(key) or _pending.has(key):
+	if _views.has(key) or _pending.has(key) or not cells.chunk_may_have_forest(key):
 		return
 	if threaded:
 		_pending[key] = WorkerThreadPool.add_task(_task.bind(key), false, "ForestChunk")

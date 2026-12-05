@@ -805,3 +805,61 @@ func test_tool_hidden_while_flying() -> void:
 	assert_false(rig.held_tool().visible, "im Freiflug unsichtbar")
 	rig.set_flying(false)
 	assert_true(rig.held_tool().visible, "nach dem Landen wieder sichtbar")
+
+
+# --- Weltgrenze (User-Entscheidung Weltgrenze 2026-12-05) ---------------------------------
+
+
+func test_border_pushes_player_back_softly() -> void:
+	var b: WorldBorder = world.border_view.border
+	var lim: float = b.limit_at(0.0)
+	world.teleport(lim + 300.0, 0.0, 0.0)
+	world.rig.move(PlayerMotion.Intent.new(), 1.0 / 60.0)
+	assert_true(world.rig.border_pushed, "Zurückschieben aktiv")
+	var first: float = world.player_world()[0]
+	assert_lt(first, lim + 300.0)
+	assert_gt(first, lim - 5.0, "sanft: bleibt knapp hinter der Grenze statt zu springen")
+	for i: int in 300:
+		world.rig.move(PlayerMotion.Intent.new(), 1.0 / 60.0)
+	var p: PackedFloat64Array = world.player_world()
+	assert_true(b.is_inside(p[0], p[1]), "nach kurzer Zeit wieder innerhalb")
+
+
+func test_border_holds_back_fast_flight() -> void:
+	var b: WorldBorder = world.border_view.border
+	var lim: float = b.limit_at(0.0)
+	world.rig.set_flying(true)
+	world.teleport(lim - 100.0, 0.0, 0.0)
+	world.rig.set_height(200.0)
+	var it: PlayerMotion.Intent = PlayerMotion.Intent.new()
+	it.move = Vector2(0.0, 1.0)
+	it.sprint = true
+	world.rig.set_look(PI * 0.5, 0.0)
+	var worst: float = 0.0
+	for i: int in 240:
+		world.rig.move(it, 1.0 / 60.0)
+		var p: PackedFloat64Array = world.player_world()
+		worst = maxf(worst, Vector2(p[0], p[1]).length() - b.limit_toward(p[0], p[1]))
+	assert_lt(worst, WorldBorder.OVERSHOOT_CAP + 1.0, "kein Durchbrechen, auch nicht im Flug")
+
+
+func test_border_fence_and_hint_exist() -> void:
+	assert_not_null(world.border_view)
+	assert_gt(world.border_view.get_child_count(), 3, "Pfosten, Band, Schilder, Beschriftung")
+	var got: Array[String] = []
+	world.border_view.hint.connect(func(k: String) -> void: got.append(k))
+	var b: WorldBorder = world.border_view.border
+	world.teleport(b.limit_at(0.0) - 20.0, 0.0, 0.0)
+	world.border_view._process(1.0)
+	assert_eq(got, ["HINT_BORDER"])
+
+
+func test_load_outside_border_lands_on_valid_point() -> void:
+	var st: GameState = GameManager.session.state
+	var b: WorldBorder = world.border_view.border
+	var me: PlayerState = st.host()
+	me.x = 50000.0
+	me.z = -20000.0
+	world._adopt_state(st)
+	var p: PackedFloat64Array = world.player_world()
+	assert_true(b.is_inside(p[0], p[1]), "Spieler liegt nach dem Laden innerhalb")

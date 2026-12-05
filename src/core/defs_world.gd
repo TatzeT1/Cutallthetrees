@@ -13,6 +13,9 @@ const KEYS: PackedStringArray = [
 	"regrow_keep_trees",
 	"expansion_trees",
 	"goal_mult",
+	"border_margin_m",
+	"border_expansion_m",
+	"border_soft_m",
 	"tree_classes",
 ]
 const CLASS_KEYS: PackedStringArray = ["id", "name_key", "volume_m3", "share", "price_factor"]
@@ -45,6 +48,11 @@ class WorldDef:
 	## Plantagen-Kreislauf (FORTSCHRITT 7.5): Das Ziel entspricht so viel Mal den Weltbäumen des
 	## Urwalds; die Differenz kommt aus der Plantagenernte (1 = nur Urwald).
 	var goal_mult: float = 1.0
+	## Weltgrenze ([WorldBorder]): Rand (m) hinter dem Konzessionsumriss, Zuwachs (m) je
+	## Konzessions-Erweiterung und Breite (m) der weichen Zone vor der Grenze.
+	var border_margin_m: float = 200.0
+	var border_expansion_m: float = 250.0
+	var border_soft_m: float = 30.0
 	var tree_classes: Array[TreeClassDef] = []
 
 	## Index der Klasse [param id] oder −1.
@@ -78,6 +86,9 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	w.regrow_keep_trees = d._opt_num(e, "regrow_keep_trees", p, 0.0)
 	w.expansion_trees = d._opt_num(e, "expansion_trees", p, 0.0)
 	w.goal_mult = d._opt_num(e, "goal_mult", p, 1.0)
+	w.border_margin_m = d._opt_num(e, "border_margin_m", p, 200.0)
+	w.border_expansion_m = d._opt_num(e, "border_expansion_m", p, 250.0)
+	w.border_soft_m = d._opt_num(e, "border_soft_m", p, 30.0)
 	for c: Dictionary in d._req_list(e, "tree_classes", p):
 		var cp: String = "%s.tree_classes[%d]" % [p, w.tree_classes.size()]
 		d._check_keys(c, CLASS_KEYS, cp)
@@ -99,6 +110,9 @@ static func validate(d: Defs) -> void:
 	d._in_range(float(w.rotations), 1.0, 1.0, p + ".rotations")
 	d._at_least(w.expansion_trees, 0.0, p + ".expansion_trees")
 	d._in_range(w.goal_mult, 1.0, 3.0, p + ".goal_mult")
+	d._in_range(w.border_margin_m, 50.0, 1000.0, p + ".border_margin_m")
+	d._in_range(w.border_expansion_m, 0.0, 2000.0, p + ".border_expansion_m")
+	d._in_range(w.border_soft_m, 5.0, 200.0, p + ".border_soft_m")
 	d._in_range(w.regrow_keep_trees, 0.0, w.concession_trees * 0.5, p + ".regrow_keep_trees")
 	if w.tree_classes.is_empty():
 		d._err(p + ".tree_classes", "mindestens eine Baumklasse nötig")

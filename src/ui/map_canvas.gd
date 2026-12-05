@@ -277,6 +277,7 @@ func _draw_snapshot() -> void:
 		MapStyle.draw_dashed_circle(
 			self, c0, snap.conc_rho / mpp, MapStyle.COLOR_CONCESSION, 3.5, 14.0, view
 		)
+	_draw_border()
 	if snap.front_rho > 1.0:
 		var pts: PackedVector2Array = _circle(c0, snap.front_rho / mpp)
 		pts.append(pts[0])
@@ -285,6 +286,18 @@ func _draw_snapshot() -> void:
 	for ln: MapModel.Line in snap.lines:
 		_draw_line(ln)
 	_draw_features()
+
+
+## Weltgrenze: roter Ring um die begehbare Fläche.
+func _draw_border() -> void:
+	if snap.border.size() < 3:
+		return
+	var pts: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in snap.border:
+		pts.append(to_screen(p))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(MapStyle.INK, 0.8), 6.0, true)
+	draw_polyline(pts, MapStyle.COLOR_BORDER, 3.5, true)
 
 
 func _draw_zone(z: MapModel.Zone) -> void:
