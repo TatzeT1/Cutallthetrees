@@ -411,6 +411,16 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			r.ok = r.reason == ""
 			if r.ok:
 				_emit(GameEvent.FACTORY, r.data.merged({"player": p.id, "what": type}))
+		GameCommand.HAND_WORK, GameCommand.STATION_PLACE, GameCommand.STATION_UPGRADE:
+			if not is_finished():
+				r.reason = HandStations.run(self, type, cmd, p, r.data)
+				r.ok = r.reason == ""
+				if r.ok:
+					if r.data.has("exhausted_now"):
+						_emit(
+							GameEvent.CHARACTER, {"player": p.id, "what": "exhausted", "item": ""}
+						)
+					_emit(GameEvent.FACTORY, r.data.merged({"player": p.id, "what": type}))
 		GameCommand.PLACE_STAND:
 			var out_stand: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out_stand)

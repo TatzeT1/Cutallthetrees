@@ -1778,3 +1778,14 @@ STAGE_S3_NAME,Fabrikhalle,Plant hall
 STAGE_S4_NAME,Konzernlabor,Corporate lab
 BUILD_REASON_CEILING,Decke zu niedrig – die Genehmigung endet unter dem Dach,Ceiling too low – approval ends below the roof
 BUILD_REASON_DOOR,Durch die Tür nur gerade Bänder,Only straight belts may pass the door
+HAND_SAW_BENCH_NAME,Sägebock,Saw trestle
+HAND_SELL_HATCH_NAME,Verkaufsklappe,Sales hatch
+HAND_CHIPPER_CRANK_NAME,Häckselkurbel,Chipper crank
+HAND_DEBARK_BENCH_NAME,Ziehmesser-Bank,Drawknife bench
+HAND_GLUE_POT_NAME,Leimtopf,Glue pot
+HAND_WORKBENCH_NAME,Werkbank,Workbench
+HAND_SPRAY_BOOTH_NAME,Sprühkabine,Spray booth
+HAND_HAND_PRESS_NAME,Handpresse,Hand press
+HAND_EARTH_KILN_NAME,Erdmeiler,Earth kiln
+HAND_PAPER_SIEVE_NAME,Schöpfsieb,Paper sieve
+HAND_STAMP_DESK_NAME,Stempeltisch,Stamp desk

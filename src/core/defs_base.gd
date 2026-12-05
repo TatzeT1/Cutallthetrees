@@ -6,7 +6,14 @@ extends RefCounted
 ## ist die Basis leer; [BaseRooms] erlaubt dann kein Bauen. Reine Logik ohne Nodes.
 
 const KEYS: PackedStringArray = [
-	"start_room", "start_stage", "enforce_rooms", "rooms", "doors", "stages"
+	"start_room",
+	"start_stage",
+	"enforce_rooms",
+	"rooms",
+	"doors",
+	"stages",
+	"hand",
+	"hand_stations",
 ]
 const ROOM_KEYS: PackedStringArray = ["id", "name_key", "rect", "height_m", "unlock", "fixed"]
 const UNLOCK_KEYS: PackedStringArray = ["price", "requires"]
@@ -73,6 +80,8 @@ class BaseDef:
 	var rooms: Array[RoomDef] = []
 	var doors: Array[DoorDef] = []
 	var stages: Array[StageDef] = []
+	## Hand-Stationen und ihre Regeln (Paket B5, [DefsHandStations]).
+	var hand: DefsHandStations.HandStationsDef = DefsHandStations.HandStationsDef.new()
 
 	func room(id: String) -> RoomDef:
 		for r: RoomDef in rooms:
@@ -99,6 +108,7 @@ static func parse(d: Defs, data: Dictionary) -> void:
 		out.doors.append(_parse_door(d, e, "base.doors[%d]" % out.doors.size()))
 	for e: Dictionary in d._opt_list(b, "stages", "base"):
 		out.stages.append(_parse_stage(d, e, "base.stages[%d]" % out.stages.size()))
+	DefsHandStations.parse(d, b, out)
 	d.base = out
 
 
@@ -210,6 +220,7 @@ static func _ids(d: Defs, e: Dictionary, key: String, p: String) -> PackedString
 ## Wertebereiche und Querverweise (Räume überlappen nicht, Türen liegen in der Wand).
 static func validate(d: Defs) -> void:
 	var b: BaseDef = d.base
+	DefsHandStations.validate(d)
 	if b.rooms.is_empty():
 		return
 	if b.rooms.size() > MAX_ROOMS or b.stages.size() > MAX_STAGES:
