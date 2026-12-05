@@ -491,3 +491,26 @@ func test_geometry_helpers_and_fire_on_plantation() -> void:
 	n.r_cm = 500
 	assert_eq(IncidentFire.burn(s.state, n), Vector2i(0, 0), "leeres Los: keine Bäume")
 	assert_eq(plant.lots.size(), 0, "das Los ist verbrannt")
+
+
+## R2-03: Eine Störung heißt „Störung“ mit Restzeit, nicht „Kein Strom“.
+func test_halt_shows_disruption_with_remaining_time() -> void:
+	var s: GameSession = _session()
+	var ids: FactoryChain.Line = _line(s)
+	_inject(s, "tree_fall", ids.saw)
+	SessionFactory.tick(s, 10)
+	var c: WorksCardModel = WorksCardModel.build(s, s.state.works, ids.saw, null)
+	assert_eq(c.status, "halted")
+	assert_eq(c.why_key, "CARD_WHY_HALTED")
+	assert_gt(c.halt_left_s, 0.0)
+	assert_ne(BuildText.status_key(c.status), "")
+
+
+## R2-03: Ein Gewitter auf eine Maschine ohne Netz hält keine anderen netzlosen Maschinen an.
+func test_storm_on_netless_machine_halts_nothing() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	var w: FactoryWorks = s.state.works
+	w.sim.apply_halts(PackedInt32Array(), PackedInt32Array([line.saw]))
+	assert_false(w.sim.halt_any)
+	assert_false(w.sim.is_halted(line.saw))

@@ -244,3 +244,15 @@ func test_hand_sold_survives_save_and_old_saves_migrate() -> void:
 	assert_eq(old.state.works.hand_sold, 1, "Bestandsschutz: Werk mit Teilen")
 	var s2: GameSession = GameSession.new(defs, old.state, 5)
 	assert_true(FactoryTasks.evaluate(s2, old.state.works, true).done[FactoryTasks.Step.SOLD])
+
+
+## R2-11: Säge direkt an der Verkaufsstelle (ohne Lager) erledigt den Lager-Schritt.
+func test_direct_sale_without_store_completes_storage_step() -> void:
+	var s: GameSession = _session()
+	var line: FactoryChain.Line = FactoryChain.basic_line(s, CX, CZ)
+	assert_true(s.apply(GameCommand.f3_remove(line.store)).ok)
+	assert_false(_eval(s).done[FactoryTasks.Step.STORAGE])
+	assert_gt(FactoryChain.add_sell_point(s, line.saw), 0, "Verkaufsstelle direkt an der Säge")
+	var r: FactoryTasks.Result = _eval(s)
+	assert_true(r.done[FactoryTasks.Step.STORAGE], "Direktvertrieb ersetzt das Lager")
+	assert_true(r.done[FactoryTasks.Step.SELL_POINT])

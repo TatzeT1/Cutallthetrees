@@ -53,6 +53,10 @@ var dispatch_pm: Dictionary[int, int] = {}
 var held: Dictionary[int, bool] = {}
 var incident_active: bool = false
 var revision: int = 0
+## Laufzeit: erreichbare Abnehmer je Annahme ([method has_buyer]), gültig für diesen Netz-Stand.
+var buyer_cache: Dictionary[int, PackedInt32Array] = {}
+var buyer_rev: int = -1
+var buyer_segs: int = -1
 ## Fabrik-Umbau Paket B: Waren, die der Spieler beim Händler verkauft hat (Zähler für „erstes Brett
 ## verkauft“ in [FactoryTasks]; Block-Schlüssel `hsold`, nur wenn größer 0).
 var hand_sold: int = 0
@@ -235,7 +239,8 @@ func _offer_among(ids: PackedInt32Array, stems: float, value: float, track: bool
 	var frees: PackedInt64Array = PackedInt64Array()
 	var total: int = 0
 	for id: int in ids:
-		var f: int = sim.intake_free(id)
+		# Eine Annahme ohne Abnehmer nimmt nichts an: die Lieferung geht an den Händler (R2-02).
+		var f: int = sim.intake_free(id) if has_buyer(id) else 0
 		frees.append(f)
 		total += f
 	var take: int = mini(want, total)
@@ -261,6 +266,58 @@ func _offer_among(ids: PackedInt32Array, stems: float, value: float, track: bool
 			sim.intake_offer(ids[k], shares[k], FactoryNodes.mul_div(value_h, shares[k], want))
 			note_fed(ids[k], shares[k])
 	return float(take) / float(want)
+
+
+## true, wenn die Kette der Annahme [param id] einen Abnehmer hat: eine über Bänder erreichbare
+## Verkaufsstelle, eine Verladestation mit Route oder ein Lager mit freiem Platz. Die erreichbaren
+## Teile werden je Netz-Stand gemerkt, der freie Platz jedes Mal frisch geprüft.
+func has_buyer(id: int) -> bool:
+	if net.map_rev != buyer_rev or net.segments.size() != buyer_segs:
+		buyer_rev = net.map_rev
+		buyer_segs = net.segments.size()
+		buyer_cache.clear()
+	if not buyer_cache.has(id):
+		buyer_cache[id] = _reach_sinks(id)
+	for t: int in buyer_cache[id] as PackedInt32Array:
+		var p: FactoryMap.Part = map.part(t)
+		var def: DefsFactory3.PartDef = fd.part(p.type) if p != null else null
+		if def == null:
+			continue
+		if def.kind == DefsFactory3.KIND_STORAGE:
+			if def.is_sell_point() or sim.store_has_room(t):
+				return true
+		elif def.kind == DefsFactory3.KIND_STATION and route_market.get(t, "") != "":
+			return true
+	return false
+
+
+## Alle Lager und Stationen, die von [param id] über Netz-Kanten erreichbar sind.
+func _reach_sinks(id: int) -> PackedInt32Array:
+	var next: Dictionary[int, PackedInt32Array] = {}
+	for sg: FactoryNet.Segment in net.segments:
+		if sg.from_id < 0 or sg.to_id < 0:
+			continue
+		var list: PackedInt32Array = next.get(sg.from_id, PackedInt32Array())
+		list.append(sg.to_id)
+		next[sg.from_id] = list
+	var seen: Dictionary[int, bool] = {id: true}
+	var todo: Array[int] = [id]
+	var out: PackedInt32Array = PackedInt32Array()
+	while not todo.is_empty():
+		var cur: int = todo.pop_back()
+		for to: int in next.get(cur, PackedInt32Array()):
+			if seen.has(to):
+				continue
+			seen[to] = true
+			todo.append(to)
+			var p: FactoryMap.Part = map.part(to)
+			var def: DefsFactory3.PartDef = fd.part(p.type) if p != null else null
+			if (
+				def != null
+				and (def.kind == DefsFactory3.KIND_STORAGE or def.kind == DefsFactory3.KIND_STATION)
+			):
+				out.append(to)
+	return out
 
 
 ## Merkt die Annahmequote der Standard-Lieferung (gleitend, nur Darstellung, nicht im Spielstand).

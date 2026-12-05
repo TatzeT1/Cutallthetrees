@@ -132,7 +132,8 @@ static func evaluate(s: GameSession, w: FactoryWorks, build_seen: bool) -> Resul
 	d[Step.BUILD_MODE] = build_seen or not intakes.is_empty()
 	d[Step.INTAKE] = not intakes.is_empty()
 	d[Step.SAWMILL] = not linked_saws.is_empty()
-	d[Step.STORAGE] = not linked_stores.is_empty()
+	# Direktvertrieb: Eine Säge an einer Verkaufsstelle braucht kein Lager (R2-11).
+	d[Step.STORAGE] = not linked_stores.is_empty() or not _reach(w, linked_saws, sells).is_empty()
 	d[Step.STEMS] = _has_stems(w, intakes, saws)
 	d[Step.RUNNING] = _has_run(fd, w, saws)
 	var sold: bool = _sold(fd, w)

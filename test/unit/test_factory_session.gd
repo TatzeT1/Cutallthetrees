@@ -289,8 +289,9 @@ func test_offer_is_proportional_to_free_room_and_exact() -> void:
 	var w: FactoryWorks = FactoryWorks.ensure(defs, s.state)
 	assert_false(w.active())
 	assert_eq(w.offer(10.0, 10.0), 0.0, "ohne Annahme nichts")
-	var a: int = FactoryChain.place(s, "intake", CX, CZ)
-	var b: int = FactoryChain.place(s, "intake", CX + 10, CZ)
+	# Beide Annahmen brauchen einen Abnehmer (Lager mit Platz), sonst nehmen sie nichts an.
+	var a: int = FactoryChain.basic_line(s, CX, CZ).intake
+	var b: int = FactoryChain.basic_line(s, CX + 10, CZ).intake
 	assert_true(w.active())
 	# Annahme a fast voll: 199 Lose.
 	w.sim.intake_offer(a, 199 * 12000, 199 * 12 * 100)
@@ -314,7 +315,8 @@ func _hauler_state(extra_intake: bool) -> GameSession:
 	s.state.bought["p1"] = 20
 	s.state.progress.piles.crews = {"carrier": 40}
 	if extra_intake:
-		assert_gt(FactoryChain.place(s, "intake", CX, CZ), 0)
+		# Mit Lager hinter der Annahme: nur eine Annahme mit Abnehmer nimmt an.
+		assert_gt(FactoryChain.basic_line(s, CX, CZ).intake, 0)
 	return s
 
 
@@ -324,8 +326,7 @@ func test_hauler_delivery_goes_to_intake_then_overflows_to_trader() -> void:
 	_run(with_works, 60.0, 0.5)
 	_run(without, 60.0, 0.5)
 	var w: FactoryWorks = with_works.state.works
-	var lots: int = w.sim.part_contents(w.intake_ids()[0]).get("log", 0) as int
-	assert_gt(lots, 0, "Lose in der Annahme")
+	assert_gte(w.fed_ago_s(w.intake_ids()[0]), 0.0, "Abholer haben an die Annahme geliefert")
 	assert_lt(
 		with_works.state.total_earned, without.state.total_earned, "Stämme zahlen nicht sofort"
 	)

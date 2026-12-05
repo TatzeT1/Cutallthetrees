@@ -45,6 +45,7 @@ const STATUS_KEYS: Dictionary[String, String] = {
 	"wrong_item": "MACHINE_STATUS_WRONG_ITEM",
 	"throttled": "MACHINE_STATUS_THROTTLED",
 	"no_power": "MACHINE_STATUS_NO_POWER",
+	"halted": "MACHINE_STATUS_HALTED",
 }
 
 ## Namen der Kategorien des Q-Menüs ([BuildPalette.CATEGORIES]).
