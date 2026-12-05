@@ -24,6 +24,18 @@ out_dir = os.path.join(ROOT, 'docs', 'art', 'ref', folder)
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, glb))
+# Ruhepose zeigen (der glTF-Import setzt sonst die erste Animation aktiv)
+for o in bpy.context.scene.objects:
+    if o.type == 'ARMATURE':
+        if o.animation_data:
+            o.animation_data.action = None
+            for tr in o.animation_data.nla_tracks:
+                tr.mute = True
+        for pb in o.pose.bones:
+            pb.location = (0, 0, 0)
+            pb.rotation_quaternion = (1, 0, 0, 0)
+            pb.rotation_euler = (0, 0, 0)
+            pb.scale = (1, 1, 1)
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
 bpy.context.view_layer.update()
 pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]

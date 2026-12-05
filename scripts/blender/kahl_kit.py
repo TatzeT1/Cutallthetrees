@@ -121,6 +121,9 @@ BIG_SINGLES = [
     # damit die Zellen aller frueheren Farben gleich bleiben
     ('werk_green', '2f6e40'), ('werk_green_dark', '22512f'), ('werk_green_light', '3f8a52'),
     ('werk_orange', 'f07a1e'), ('werk_navy', '27324d'), ('werk_navy_light', '3a4a6e'),
+    # Baumaschinen-Gelb und Kabinenfarben der Referenzblaetter Bagger/Planierraupe/Holz-Lkw (2026-12-05); angehaengt
+    ('exc_yellow', 'f2a42a'), ('exc_yellow_dark', 'c7841c'), ('cab_cream', 'efe6d0'), ('glass_blue', '2f5f9c'),
+    ('claw_brown', '8a5533'), ('seat_brown', '7a4528'), ('worn_grey', '6f7a8a'), ('lamp_amber', 'ffb43a'),
 ]
 
 _MATS = {}

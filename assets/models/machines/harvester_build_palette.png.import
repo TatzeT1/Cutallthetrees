@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b666gqsqf8ba6"
-path="res://.godot/imported/harvester_machine_palette.png-012e8f0f2b20954a590cdb3cf94d8ebf.ctex"
+uid="uid://bl4de0b4krsqp"
+path="res://.godot/imported/harvester_build_palette.png-bdbb4101b03311e1e6cab711a3202d19.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "d6f7db2ec46eb8209f364ac3221a941c"
+"md5": "a09aa93c69541b075fe0fc3d45dbeaa1"
 }
 
 [deps]
 
-source_file="res://assets/models/machines/harvester_machine_palette.png"
-dest_files=["res://.godot/imported/harvester_machine_palette.png-012e8f0f2b20954a590cdb3cf94d8ebf.ctex"]
+source_file="res://assets/models/machines/harvester_build_palette.png"
+dest_files=["res://.godot/imported/harvester_build_palette.png-bdbb4101b03311e1e6cab711a3202d19.ctex"]
 
 [params]
 
