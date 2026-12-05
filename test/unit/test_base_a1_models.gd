@@ -1,6 +1,6 @@
 extends GutTest
-## Basis-Assets A1 (Stufe 1): alle GLBs unter assets/models/base/ laden, die Knoten für den Code sind da und
-## die Kit-Module halten das 4-m-Raster (noch nicht im Spiel verdrahtet).
+## Basis-Assets A1 (Stufe 1): alle GLBs unter assets/models/base/ laden, die Knoten für den Code
+## sind da und die Kit-Module halten das 4-m-Raster (noch nicht im Spiel verdrahtet).
 
 const DIR: String = "res://assets/models/base/"
 ## Modell -> Knoten, die der Code später sucht (Marker, animierte Teile, Emissionsteile).
@@ -90,8 +90,9 @@ func test_teleporter_ring_pivots_in_the_ring_centre() -> void:
 	var ring: Node3D = root.find_child("ring", true, false) as Node3D
 	var glow: Node3D = root.find_child("ring_glow", true, false) as Node3D
 	var portal: Node3D = root.find_child("portal", true, false) as Node3D
-	assert_almost_eq(ring.global_position.distance_to(portal.global_position), 0.0, 0.01, "ring = Ringmitte")
-	assert_almost_eq(glow.global_position.distance_to(portal.global_position), 0.0, 0.01, "Glühring dreht mit")
+	var centre: Vector3 = portal.global_position
+	assert_almost_eq(ring.global_position.distance_to(centre), 0.0, 0.01, "ring = Ringmitte")
+	assert_almost_eq(glow.global_position.distance_to(centre), 0.0, 0.01, "Glühring dreht mit")
 
 
 func test_map_surface_is_a_uv_quad_with_its_own_material() -> void:
