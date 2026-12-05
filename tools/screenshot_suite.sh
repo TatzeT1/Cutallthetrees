@@ -46,6 +46,11 @@ SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht en
 # 1920x1080 dazu ‚Äì HUD, Ticker, Skill-Baum-Tooltip, Kennzahlen, Titelmen√º, H√§ndler-Hinweis.
 SHOT_EXTRA_EN_HD=(hud_zu_fuss ticker_spaet baum_tooltip kennzahlen hauptmenue interaktion_haendler
   shop_werkzeuge shop_fahrzeuge)
+# Einzelne Sprache/Grˆﬂe (z. B. SHOT_LOCALES=en) gilt f¸r alle Zust‰nde; bei Listen (Voll-Lauf)
+# bleibt es DE 1280x720, den Rest rendert der Extra-Block unten (vorher entstanden bei
+# SHOT_LOCALES=en nur DE-Dateien, R5).
+MAIN_LOCALES=de; [[ "$SHOT_LOCALES" != *,* ]] && MAIN_LOCALES="$SHOT_LOCALES"
+MAIN_SIZES=1280x720; [[ "$SHOT_SIZES" != *,* ]] && MAIN_SIZES="$SHOT_SIZES"
 if ! declare -F shot_wanted >/dev/null; then
   shot_wanted() { return 0; }
 fi
@@ -548,7 +553,7 @@ if [[ ${#POSE_LINES[@]} -gt 0 ]]; then
   STEP_TIMEOUT="$POSE_TIMEOUT" run_step "7 Screenshots: Posen und Ego-Zust√§nde (${#POSE_LINES[@]})" "$LOG_DIR/7_shots_posen.log" -- \
     "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
     res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
-    --sizes=1280x720 --locales=de --batch="$POSE_BATCH"
+    --sizes="$MAIN_SIZES" --locales="$MAIN_LOCALES" --batch="$POSE_BATCH"
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_posen.log" | grep -v 'Zustand ' | sed 's/^/    /'
 fi
 
@@ -560,7 +565,7 @@ for ((start = 0; start < ${#STATE_LINES[@]}; start += STATE_CHUNK)); do
   run_step "7 Screenshots: UI-Zust√§nde Teil $part (${#chunk[@]})" "$LOG_DIR/7_shots_zustaende_$part.log" -- \
     "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
     res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
-    --sizes=1280x720 --locales=de --batch="$STATE_BATCH"
+    --sizes="$MAIN_SIZES" --locales="$MAIN_LOCALES" --batch="$STATE_BATCH"
   grep -E '^SCREENSHOT' "$LOG_DIR/7_shots_zustaende_$part.log" | grep -v 'Zustand ' | sed 's/^/    /'
 done
 
