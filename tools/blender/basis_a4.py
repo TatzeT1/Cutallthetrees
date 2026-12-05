@@ -242,21 +242,35 @@ def build_pad(noexport):
         a = TAU * k / 12 + TAU / 24
         d = V((math.cos(a), math.sin(a), 0))
         bm(body, d * 1.0 + V((0, 0, ZT + 0.003)), d * 2.9 + V((0, 0, ZT + 0.003)), 0.035, 0.006, 'coal', 2, (0, 0, 1))
-    # Eckpfosten mit gelber Kappe, Lichtflaeche zur Mitte
+    # Eckpfosten: Stahlplatte, dunkler Koerper mit gelben Seitenblechen, gelbe Kappe, Lampengehaeuse + Lichtwuerfel
     for k in range(4):
         a = TAU * (k + 0.5) / 4
         d = V((math.cos(a), math.sin(a), 0))
         origin = d * 3.07 + V((0, 0, 0.52))
-        Mx = K.frame_matrix(origin + V((0, 0, 0.3)), -d, (0, 0, 1) if abs(d.z) > 0.9 else (-d.y, d.x, 0))
-        KK.box_m(body, Mx, (0.4, 0.4, 0.6), 'blech', 3, bevel=0)
-        KK.box_m(body, K.frame_matrix(origin + V((0, 0, 0.64)), -d, (-d.y, d.x, 0)), (0.46, 0.46, 0.07),
-                 'signal', 3, bevel=0)
-        KK.box_m(pl, K.frame_matrix(origin + V((0, 0, 0.4)) - d * 0.215, -d, (-d.y, d.x, 0)), (0.16, 0.03, 0.16),
-                 'a4_cyan', 3, bevel=0, emit=True)
-    # Kabel zum Annahme-Trichter mit Klemme
-    pts = [V((3.4, 0, 0.3)), V((3.9, 0.1, 0.18)), V((4.4, 0.3, 0.1)), V((4.9, 0.4, 0.07)), V((5.3, 0.6, 0.07))]
-    K.add_tube(body, pts, [0.1] * 5, 6, lambda k, i: C('coal', 2), cap_cell=C('coal', 3))
-    bx(body, (4.4, 0.3, 0.1), (0.16, 0.32, 0.3), 'signal', 3)
+        tang = (-d.y, d.x, 0)
+
+        def pbox(dz, size, name, base=3, emit=False, mbx=body, dr=0.0, dt=0.0, origin=origin, d=d, tang=tang):
+            c = origin + V((0, 0, dz)) - d * dr + V(tang) * dt
+            KK.box_m(mbx, K.frame_matrix(c, -d, tang), size, name, base, bevel=0, emit=emit)
+        pbox(0.03, (0.62, 0.52, 0.06), 'steel', 4)
+        pbox(0.37, (0.46, 0.4, 0.62), 'werk_navy', 3)
+        for sgn in (-1, 1):
+            pbox(0.45, (0.07, 0.46, 0.5), 'signal', 3, dt=sgn * 0.265)
+        pbox(0.72, (0.52, 0.46, 0.07), 'signal', 3)
+        pbox(0.8, (0.26, 0.26, 0.1), 'steel', 3)
+        pbox(0.92, (0.18, 0.18, 0.14), 'a4_cyan', 3, emit=True, mbx=pl)
+        pbox(0.4, (0.3, 0.03, 0.3), 'steel', 4, dr=0.215)
+        pbox(0.4, (0.16, 0.03, 0.16), 'a4_cyan', 3, emit=True, mbx=pl, dr=0.23)
+    # Plattenrand: dunkle Fuge als Kreis, damit die Platte gegliedert wirkt
+    W.lathe(body, (0, 0, 0), [(2.55, ZT + 0.004), (2.47, ZT + 0.004)], 24, [C('coal', 2)], phase=TAU / 48)
+    # Kabel zum Annahme-Trichter: dicker, in Kurven, mit Anschlusskasten und gelben Klemmen
+    pts = [V((3.3, 0, 0.32)), V((3.7, 0.05, 0.2)), V((4.1, 0.3, 0.14)), V((4.5, 0.58, 0.14)), V((4.9, 0.5, 0.14)),
+           V((5.3, 0.6, 0.14))]
+    K.add_tube(body, pts, [0.12] * len(pts), 8, lambda k, i: C('coal', 2 + (k % 2)), cap_cell=C('coal', 3))
+    bx(body, (3.42, 0, 0.3), (0.3, 0.5, 0.34), 'werk_navy', 3)
+    bx(body, (3.42, 0, 0.5), (0.34, 0.54, 0.06), 'signal', 3)
+    for cx_, cy_ in ((4.1, 0.3), (4.9, 0.5)):
+        bx(body, (cx_, cy_, 0.17), (0.16, 0.34, 0.3), 'signal', 3)
     # Ring: leuchtend, eigenes Objekt
     W.lathe(ring, (0, 0, 0), [(2.0, ZT + 0.0), (2.0, ZT + 0.05), (1.72, ZT + 0.05), (1.72, ZT)], 32,
             [CYAN, CYAN, CYAN], phase=TAU / 64)
