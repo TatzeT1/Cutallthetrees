@@ -835,8 +835,8 @@ def build_forwarder():
 VEHICLES = [
     # name, builder, budget, preview action pose (action, frame) fuer Zeile 2
     ('pickup', build_pickup, 3000, ('steer', 0)),
-    ('bulldozer', build_bulldozer, 4000, ('BladeDown', 18)),
-    ('logging_truck', build_logging_truck, 5000, ('noload', 0)),
+    # bulldozer und logging_truck baut seit 2026-12-05 tools/blender/fahrzeuge_c.py nach den Referenzblaettern;
+    # die alten Generatoren oben bleiben nur als Basis fuer vehicles_hero.py.
     ('forwarder', build_forwarder, 4500, ('Load', 66)),
 ]
 REQ_ANIMS = {'pickup': ['Drive', 'Idle'], 'bulldozer': ['Drive', 'BladeDown', 'Push', 'Idle'],
@@ -939,6 +939,6 @@ def run(do_export=True, do_preview=True, only=None):
 
 if __name__ == '__main__':
     _args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    _only = [a for a in _args if a in ('pickup', 'bulldozer', 'logging_truck', 'forwarder')]
+    _only = [a for a in _args if a in ('pickup', 'forwarder')]
     run('noexport' not in _args, 'nopreview' not in _args, _only or None)
     print('DONE')

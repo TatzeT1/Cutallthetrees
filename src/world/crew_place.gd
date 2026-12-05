@@ -63,7 +63,8 @@ static func _vehicle(v: CrewView, m: CrewView.Member, dt: float) -> void:
 static func machine_dims(kind: CrewPlan.Kind) -> Vector3:
 	if kind == CrewPlan.Kind.BULLDOZER:
 		return Vector3(4.2, 3.0, 5.8)
-	return Vector3(7.0, 2.6, 9.4)
+	# Kettenbagger (2026-12-05): Kettenlänge 3,9 m, Spur 2,24 m, größte Ausdehnung 6,8 m.
+	return Vector3(3.9, 2.2, 6.8)
 
 
 ## 3D-Schleifen an den nächsten arbeitenden Kettensägen und Maschinen.

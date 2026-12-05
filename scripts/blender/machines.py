@@ -689,7 +689,9 @@ def run(out_dir, do_export=True, do_preview=True, tmp=None, prev_dir=None):
         r['ok'] = r['tris'] <= budget
         reps[name] = r
         print('REPORT', name, r)
-        if do_export:
+        # harvester.glb baut seit 2026-12-05 tools/blender/fahrzeuge_c.py (Kettenbagger nach Referenzblatt);
+        # der Radharvester hier bleibt nur als Basis fuer vehicles_hero.py (harvester_hero).
+        if do_export and name != 'harvester':
             K.export_glb([arm] + parts, os.path.join(out_dir, name + '.glb'), animations=True)
         if do_preview:
             cam = P.setup_scene(1200, 900)
