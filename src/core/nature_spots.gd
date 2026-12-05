@@ -148,6 +148,9 @@ static func _arch_at(
 	var reach: float = leg_x + leg_r + 7.0
 	if not JungleProps.free_at(t, x, z, reach) or jp._near_road(x, z, reach + JungleProps.ROAD_GAP):
 		return false
+	# Auch die Beine und der Durchgang dürfen keinen Weg berühren.
+	if JungleProps.on_path_ring(t, x, z, reach):
+		return false
 	for o: Vector2 in placed:
 		if o.distance_to(Vector2(x, z)) < ARCH_MIN_GAP:
 			return false
@@ -168,7 +171,7 @@ static func _arch_at(
 	# Durchgang und Beine dürfen weder an Felsen noch an anderen großen Teilen anstoßen.
 	var spots: Array[Vector2] = [c, left, right, c + fwd * ARCH_APPROACH, c - fwd * ARCH_APPROACH]
 	for q: Vector2 in spots:
-		if jp.blocks(q.x, q.y, leg_r + 2.0):
+		if jp.blocks(q.x, q.y, leg_r + 2.0) or JungleProps.on_path_ring(t, q.x, q.y, leg_r):
 			return false
 	var arch: JungleProps.Prop = JungleProps.Prop.new()
 	arch.model = kind["model"]

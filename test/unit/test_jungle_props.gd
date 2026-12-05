@@ -55,6 +55,7 @@ func test_keeps_roads_sites_and_water_free() -> void:
 		assert_false(t.trib.blocks(p.x, p.z), "%s nicht in der Schlucht" % p.model)
 		assert_eq(t.water_depth(p.x, p.z), 0.0, "%s nicht im Wasser" % p.model)
 		assert_gt(t.river_distance(p.x, p.z), p.block, "%s nicht am Fluss" % p.model)
+		assert_false(JungleProps.on_path_ring(t, p.x, p.z, p.block), "%s nicht auf Wegen" % p.model)
 		for s: float in spokes:
 			var d: float = wrapf(atan2(p.z, p.x) - s, -PI, PI)
 			if absf(d) < PI * 0.5:
@@ -180,3 +181,35 @@ func test_near_finds_big_hit_across_bucket_border() -> void:
 	var found: PackedInt32Array = own.near(JungleProps.BUCKET * 3.0 - 6.0, 10.0, 1.0)
 	assert_true(found.has(0), "7 m entfernt, anderer Eimer")
 	assert_eq(own.near(JungleProps.BUCKET * 3.0 - 8.0, 10.0, 0.5).size(), 0, "zu weit")
+
+
+## R4-01: Biom-Listen waren in Godot 4.7.2 kaputte Packed-Arrays (size() 24, has() zufällig je
+## Prozess), die Deko war je Programmstart verschieden. Prüft Größe und Biom jeder Art. Über
+## Prozesse hinweg prüft `tools/props_hash.sh`.
+func test_biome_lists_are_valid_and_respected() -> void:
+	var expected: Dictionary[String, int] = {
+		"kapok_giant": 1,
+		"termite_mound": 1,
+		"bamboo_group": 2,
+		"strangler_fig": 3,
+		"deadwood_mushrooms": 4,
+		"moss_cushion": 4,
+		"rock_boulder_d": 3,
+		"rock_boulder_e": 3,
+		"rock_boulder_f": 3,
+	}
+	for k: String in expected:
+		assert_eq(JungleProps.BIOMES[k].size(), expected[k], "Biome von %s" % k)
+	if t.map == null:
+		return
+	for p: JungleProps.Prop in jp.props:
+		if JungleProps.BIOMES.has(p.model) and p.block > 0.0:
+			var b: int = t.map.biome_at(p.x, p.z)
+			assert_true(b in JungleProps.BIOMES[p.model], "%s im Biom (%d)" % [p.model, b])
+
+
+func test_crew_shapes_are_valid_packed_arrays() -> void:
+	assert_eq(CrewSpacing.shapes[CrewPlan.Kind.HARVESTER].size(), 6)
+	assert_eq(CrewSpacing.shapes[CrewPlan.Kind.BULLDOZER].size(), 2)
+	assert_eq(CrewSpacing.shapes[CrewPlan.Kind.TRUCK].size(), 4)
+	assert_eq(CrewSpacing.shapes[CrewPlan.Kind.CHAIN].size(), 4)
