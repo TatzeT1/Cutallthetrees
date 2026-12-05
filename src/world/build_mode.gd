@@ -57,12 +57,14 @@ var _ports: PackedInt32Array = []
 func setup(p_world: GameWorld) -> void:
 	name = "BuildMode"
 	world = p_world
+	# Im Benchmark (--benchmark) läuft setup vor start_new: dann sind die Defs noch nicht geladen.
+	var defs: Defs = GameManager.defs if GameManager.defs != null else Defs.load_file()
 	ghost = BuildGhostView.new()
 	world.add_child(ghost)
-	ghost.setup(world.origin, world.renderer.terrain, GameManager.defs.factory3)
+	ghost.setup(world.origin, world.renderer.terrain, defs.factory3)
 	rings = PowerRingsView.new()
 	world.add_child(rings)
-	rings.setup(world.origin, Callable(world.renderer.terrain, "height"), GameManager.defs.factory3)
+	rings.setup(world.origin, Callable(world.renderer.terrain, "height"), defs.factory3)
 	tool.bp_name = func(slot: int) -> String: return tr("BUILD_BP_NAME") % (slot + 1)
 
 
