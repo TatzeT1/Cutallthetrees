@@ -1778,3 +1778,8 @@ STAGE_S3_NAME,Fabrikhalle,Plant hall
 STAGE_S4_NAME,Konzernlabor,Corporate lab
 BUILD_REASON_CEILING,Decke zu niedrig – die Genehmigung endet unter dem Dach,Ceiling too low – approval ends below the roof
 BUILD_REASON_DOOR,Durch die Tür nur gerade Bänder,Only straight belts may pass the door
+HINT_BASE_TELEPORTER,Teleporter: Feld betreten für die Dienstreise,Teleporter: step onto the pad for the business trip
+HINT_BASE_WALK,Basis (Graubox): Laufen mit WASD,Base (graybox): walk with WASD
+HINT_TRAVEL_CARRYING,Stämme reisen nicht mit: erst abliefern,Logs do not travel with you: deliver them first
+HINT_TRAVEL_REFUSED,Reise derzeit nicht genehmigt,Travel not currently approved
+TRAVEL_HOME_HOLD,Heimkehr … H gedrückt halten,Returning home … keep holding H

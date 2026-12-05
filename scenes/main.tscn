@@ -1,12 +1,8 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://src/world/game_world.gd" id="2_world"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/skill_tree.tscn" id="4_shop"]
-[ext_resource type="Script" path="res://src/world/forest_renderer.gd" id="5_forest"]
-[ext_resource type="Script" path="res://src/world/player_rig.gd" id="6_rig"]
-[ext_resource type="Script" path="res://src/world/inspector_figure.gd" id="7_insp"]
 [ext_resource type="PackedScene" path="res://scenes/ui/event_panel.tscn" id="8_events"]
 [ext_resource type="PackedScene" path="res://scenes/ui/offline_dialog.tscn" id="9_offline"]
 [ext_resource type="Script" path="res://src/ui/floating_numbers.gd" id="10_float"]
@@ -16,60 +12,18 @@
 [ext_resource type="Script" path="res://src/ui/quarterly_dialog.gd" id="14_report"]
 [ext_resource type="Script" path="res://src/ui/finale_vignette.gd" id="15_vignette"]
 [ext_resource type="Script" path="res://src/ui/end_screen.gd" id="16_end"]
-[ext_resource type="Shader" path="res://src/world/shaders/cartoon_sky.gdshader" id="17_sky"]
 [ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="18_menu"]
-
-[sub_resource type="ShaderMaterial" id="sky_mat"]
-shader = ExtResource("17_sky")
-shader_parameter/sky_top = Color(0.29, 0.64, 0.95, 1)
-shader_parameter/sky_horizon = Color(0.78, 0.95, 0.93, 1)
-shader_parameter/ground_horizon = Color(0.78, 0.95, 0.93, 1)
-shader_parameter/ground_bottom = Color(0.26, 0.45, 0.17, 1)
-
-[sub_resource type="Sky" id="sky"]
-sky_material = SubResource("sky_mat")
-
-[sub_resource type="Environment" id="env"]
-background_mode = 2
-sky = SubResource("sky")
-ambient_light_source = 2
-ambient_light_color = Color(0.62, 0.8, 0.95, 1)
-ambient_light_energy = 0.3
-tonemap_mode = 0
-tonemap_exposure = 1.14
-fog_enabled = true
-fog_light_color = Color(0.62, 0.86, 0.8, 1)
-fog_density = 0.011
-fog_sky_affect = 0.0
-adjustment_enabled = true
-adjustment_saturation = 1.15
-adjustment_contrast = 1.1
+[ext_resource type="PackedScene" path="res://scenes/world.tscn" id="19_world"]
+[ext_resource type="Script" path="res://src/world/scene_host.gd" id="20_host"]
+[ext_resource type="Script" path="res://src/ui/travel_fx.gd" id="21_fx"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 
-[node name="World" type="Node3D" parent="."]
-script = ExtResource("2_world")
+[node name="World" parent="." instance=ExtResource("19_world")]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="World"]
-environment = SubResource("env")
-
-[node name="Sun" type="DirectionalLight3D" parent="World"]
-transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
-light_color = Color(1, 0.95, 0.84, 1)
-light_energy = 1.25
-shadow_enabled = true
-directional_shadow_mode = 1
-directional_shadow_max_distance = 50.0
-
-[node name="ForestRenderer" type="Node3D" parent="World"]
-script = ExtResource("5_forest")
-
-[node name="PlayerRig" type="Node3D" parent="World"]
-script = ExtResource("6_rig")
-
-[node name="InspectorFigure" type="Node3D" parent="World"]
-script = ExtResource("7_insp")
+[node name="SceneHost" type="Node" parent="."]
+script = ExtResource("20_host")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -146,6 +100,17 @@ script = ExtResource("16_end")
 [node name="OfflineDialog" parent="UI" instance=ExtResource("9_offline")]
 
 [node name="DebugMenu" parent="UI" instance=ExtResource("11_debug")]
+
+[node name="TravelFx" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("21_fx")
 
 [node name="PauseMenu" type="Control" parent="UI"]
 visible = false

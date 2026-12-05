@@ -116,6 +116,8 @@ var origin: WorldOrigin = WorldOrigin.new()
 ## Grafik-Stufe (M5.5 Teil 6); die Hauptszene setzt sie über [method apply_quality].
 var quality: GraphicsQuality = GraphicsQuality.new()
 ## Schläge mit Ziel bzw. ins Leere (Statistik, Tests).
+## true, solange der Spieler in der Basis ist (B7, [method park]).
+var parked: bool = false
 var strikes: int = 0
 var misses: int = 0
 
@@ -126,6 +128,7 @@ var _target_active: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _jump_pending: bool = true
 var _syncing: bool = false
+var _env_resource: Environment = null
 var _scale_sent: Vector3 = Vector3(-1.0, -1.0, -1.0)
 var _holding: bool = false
 var _hold_acc: float = 0.0
@@ -243,7 +246,7 @@ func _ready() -> void:
 ## Überträgt den Spielstand auf die Welt (Rodung, Statisten, Stimmung, Umweltprüfer).
 ## [param jump] = true: Sprung ohne Fall-Animation (Laden, Debug, Werkzeuge).
 func sync(jump: bool = false) -> void:
-	if not GameManager.is_running() or _syncing:
+	if not GameManager.is_running() or _syncing or parked:
 		return
 	_syncing = true
 	_sync_now(jump)
@@ -312,6 +315,34 @@ func report_body(jump: bool = false) -> void:
 		GameManager.submit(GameCommand.teleport(x, z, rig.yaw))
 	else:
 		GameManager.submit(GameCommand.body(x, z, rig.yaw, fleet.vehicle_pose(), rig.last_sprint))
+
+
+# --- Parken (Basis-Umbau B7) ---------------------------------------------------------------
+
+
+## Spieler in der Basis: Die Welt ruht unsichtbar (kein Licht), der Kern läuft weiter.
+func park() -> void:
+	if not parked:
+		parked = true
+		_holding = false
+		process_mode = Node.PROCESS_MODE_DISABLED
+		visible = false
+		_env_resource = environment.environment
+		environment.environment = null
+
+
+## Die Welt wird wieder angezeigt: Zustand aus dem Kern übernehmen, Chunks laden, Kamera nehmen.
+func unpark() -> void:
+	if parked:
+		parked = false
+		process_mode = Node.PROCESS_MODE_INHERIT
+		visible = true
+		environment.environment = _env_resource
+	if GameManager.is_running():
+		_jump_pending = true
+		_adopt_state(GameManager.session.state)
+		sync(true)
+	rig.camera().make_current()
 
 
 # --- Bewegung, Ursprung, Teleport ---------------------------------------------------------
@@ -884,6 +915,8 @@ func _sync_inspector(e: GameSession.EventStatus) -> void:
 
 
 func _on_session_started(_offline: Simulation.OfflineResult) -> void:
+	if parked:
+		return
 	_thresholds = PackedFloat64Array()
 	_jump_pending = true
 	_adopt_state(GameManager.session.state)
@@ -913,6 +946,8 @@ func _adopt_state(st: GameState) -> void:
 
 ## Lange Pause im Spiel: Der Überhang zählt als Sprung.
 func _on_offline_applied(_offline: Simulation.OfflineResult) -> void:
+	if parked:
+		return
 	_jump_pending = true
 	sync(true)
 

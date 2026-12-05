@@ -326,7 +326,7 @@ Abnahme: Kette Stamm → Bretter → Klappe komplett von Hand im Test; Umrüsten
 Orts-Modell (Zeitanteile Basis/Welt je Profil, Warp-Kosten in Sekunden), Hand-Rate je Schritt, Reset-Strategie (ab Schwelle, wenn Front-Entfernung/Rate < x), „Besetzung wie zuletzt“; neue Asserts (erstes Brett ≤ 8 min, erste Automatisierung 35–60 min, 6–9 Konzessionen, keine Lücke > 3 min ohne Kauf/Aufgabe im Profil aktiv, werkmuffel ≥ 3 × normal); Checkpoints neu; `docs/BALANCING.md`.
 Abnahme: alle Profile in ihren Fenstern **als Struktur** (Feintuning User), Bericht mit Kurven.
 
-**B7 – Szenen-Architektur und Teleport-Grundgerüst (L)**
+**B7 – Szenen-Architektur und Teleport-Grundgerüst (L) – ERLEDIGT 2026-12-05 (Branch `basis-b7`, Details im Änderungslog `docs/PLAN.md`)**
 `GameRoot`, `SceneHost`, `scenes/base.tscn` als Graubox-Raum mit Teleporter-Feld, `scenes/world.tscn` (GameWorld ohne Werk/Plantage/Gym/Shop; Werk-Ansicht vorübergehend noch in der Welt via `WorldBuildArea`, falls B8 nicht fertig), Ladeablauf mit Platzhalter-Überblendung, Start immer in der Basis, HUD nach Ort (Kontext-Hinweise, Kompass nur Welt).
 Abnahme: Smoke-Test Start → Basis → Warp → Welt → fällen → Warp zurück, ohne Fehler; Messung Draw-Calls Welt zu Fuß vorher/nachher; Wechsel ≤ 4 s unter Xvfb.
 
