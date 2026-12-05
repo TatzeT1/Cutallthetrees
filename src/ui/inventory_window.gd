@@ -11,7 +11,7 @@ signal opened
 signal closed
 
 const COLUMNS: int = 5
-const TILE_SIZE: Vector2 = Vector2(128, 132)
+const TILE_SIZE: Vector2 = Vector2(128, 148)
 const DETAIL_WIDTH: float = 300.0
 const BODY_HEIGHT: float = 270.0
 
@@ -252,8 +252,9 @@ func _tile(s: GameSession, p: PlayerState, id: String) -> DragTile:
 	var name_label: Label = ToonTheme.label(15, ToonTheme.COLOR_INK, false, 700)
 	name_label.text = tile.drag_label
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_label.custom_minimum_size = Vector2(TILE_SIZE.x - 12.0, 0)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.max_lines_visible = 2
+	name_label.custom_minimum_size = Vector2(TILE_SIZE.x - 12.0, 38.0)
 	col.add_child(name_label)
 	var count: Label = ToonTheme.label(17, ToonTheme.COLOR_ACCENT, false, 700)
 	count.text = tr("HOTBAR_COUNT") % (p.inv.get(id, 0) as int)
