@@ -18,6 +18,8 @@ const SWITCH_TOKENS: Dictionary[String, String] = {
 const DYNAMIC_PREFIXES: PackedStringArray = [
 	# Gym-Minigames: Stempel-Texte je Stufe und Variante ([GymControl]).
 	"GYM_RATE_",
+	"GYM_GAME_HINT_",
+	"GYM_GAME_NOTE_",
 	"BENCH_SCN_",
 	"MENU_GFX_",
 	"LICENSE_SECTION_",
