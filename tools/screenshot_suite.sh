@@ -337,18 +337,6 @@ SUITE_STAGES=(
   "interaktion_uebergabe|--felled=0 --hand=handover:3"
   "interaktion_fahrzeug|--felled=0 --hand=look_vehicle"
   "interaktion_umladen|--felled=0 --hand=look_vehicle:3"
-  # M5.7 Teil 3 (Werk in der Welt, östlich des Basislagers): Musterwerke P2/P3/P4/P9 aus der
-  # Ego-Sicht, Engpass mit gestautem Band (Rampe fehlt), Reststoff-Haufen (Heizwerk fehlt),
-  # Kohlekraftwerk mit Rauch, das ganze Werk aus 300 m (Fern-Modelle).
-  "werk_p2|--felled=3e5 --bought=p1:3 --werk=p2"
-  "werk_p3|--felled=3e5 --bought=p1:3 --werk=p3"
-  "werk_p4|--felled=3e6 --bought=p1:3 --werk=p4"
-  "werk_p9|--felled=1.2e10 --bought=p1:3 --werk=p9"
-  "werk_engpass|--felled=3e5 --bought=p1:3 --werk=jam"
-  "werk_reststoff|--felled=3e5 --bought=p1:3 --werk=spill"
-  "werk_kraftwerk_rauch|--felled=3e6 --bought=p1:3 --werk=plant"
-  "werk_rampen_lkw|--felled=3e6 --bought=p1:3 --werk=docks"
-  "werk_300m|--felled=1.2e10 --bought=p1:3 --werk=far"
   # M5.13 Punkt 4: das Werk nachts (Leuchtpunkte, Lichter, Fenster) und im Regen (nasse Bänder).
   "nacht_werk|--felled=1.2e10 --bought=p1:3 --werk=f3saw --sky=nacht"
   "regen_werk|--felled=1.2e10 --bought=p1:3 --werk=f3saw --sky=abend,regen"
@@ -434,15 +422,6 @@ SUITE_STAGES=(
   "fahrzeug_rueckezug_buchten|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:bays"
   "logistik_stamm_ruecken|--felled=3e5 --hand=logs:slide"
   "logistik_lkw_kolonne|--felled=6e5 --bought=p1:20,p2:6,p3:8,p4:12,p8:12 --hand=logs:trucks"
-  "verrottung_stumpf|--felled=6e5 --hand=logs:rot"
-  "verrottung_kahlflaeche|--felled=6e5 --hand=logs:bare"
-  "pflanzen_hand|--felled=6e5 --hand=logs:plant_hand"
-  "pflanzen_raupe|--felled=6e5 --hand=logs:staff:crawler"
-  "pflanzen_gaertner|--felled=6e5 --hand=logs:staff:gardener"
-  "plantage_4min|--felled=6e5 --hand=logs:plant:4"
-  "plantage_12min|--felled=6e5 --hand=logs:plant:12"
-  "plantage_20min|--felled=6e5 --hand=logs:plant:20"
-  "plantage_aus_300m|--felled=6e5 --hand=logs:plant_far"
   # M6 Teil 1 (Bier und Zigaretten sichtbar, tools/screenshot_pause.gd): Ego-Hand beim Trinken,
   # leere Flasche fällt, Zug mit Glut, Rauch, Flachmann, Nebenwirkungen (Farbstich, Dunst).
   "pause_bier|--pose=30,6,1.7,90,2 --bought=p1:3 --hand=pause:beer"

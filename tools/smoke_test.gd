@@ -827,7 +827,7 @@ func _finale_live(p10_s: float) -> void:
 	GameManager.finale_shutdown.disconnect(on_shutdown)
 	var finale_s: float = st.play_time_s - p10_s
 	var done: bool = GameManager.session.is_finished()
-	_check(done or GameManager.session.sim.urwald_exhausted(st), "Urwald nach dem Finale erschöpft")
+	_check(done, "Spiel nach dem Finale beendet")
 	_check(
 		finished[0] == (1 if done else 0), "Spielende höchstens einmal gemeldet (%d)" % finished[0]
 	)

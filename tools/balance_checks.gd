@@ -93,13 +93,9 @@ const CARRIER_AFTER_P1_MAX_S: float = 35.0 * MIN
 ## Welt (M5.5b): Front-Tempo.
 const WORLD_RATE_MAX: float = 400.0
 ## Werk (M5.7): F1–F9; werkmuffel (W2): kein Ende vor 60 h, kauft weiter.
-const F1_MIN_CAP: float = 150.0
-const F2_WS: float = 150.0
 const F3_MIN_U: float = 0.90
 const F5_MIN_SHARE: float = 0.01
 const F5_MAX_SHARE: float = 0.12
-const F7_MAX_SHARE: float = 0.10
-const F8_MAX_THROTTLE_S: float = 60.0
 const W2_MIN_S: float = 60.0 * HOUR
 const W2_MAX_GAP_S: float = 12.0 * HOUR
 
@@ -175,29 +171,15 @@ func check_static() -> void:
 			"×2–4"
 		)
 	var k: Concession = Concession.from_defs(defs)
-	# Plantagen-Kreislauf (FORTSCHRITT 7.5): Der Urwald ist am Urwald-Ende gerodet; das Ziel liegt
-	# goal_mult mal so hoch (Gesamtstand = Urwald + Plantagenernte).
+	# Das Ziel entspricht dem Urwald (kein Nachwuchs seit Paket B1): Am Ziel ist alles gerodet.
 	var end: float = k.world_felled(k.urwald_cap())
 	ok(
 		"daten",
-		"Welt: am Urwald-Ende gerodet (%d Rodung, %.0f Weltbäume)" % [k.rotations, end],
-		absf(end - k.urwald_world()) < 1.0,
+		"Welt: am Ziel gerodet (%.0f Weltbäume)" % end,
+		absf(end - k.total_world()) < 1.0,
 		end,
-		"= Rotationen · Bäume"
+		"= Weltbäume des Urwalds"
 	)
-	var goal: float = k.raw_world(defs.target_trees)
-	ok(
-		"daten",
-		(
-			"Welt: Ziel = %.2f × Urwald (Plantage liefert %.0f Weltbaum-Äquivalente)"
-			% [goal / k.urwald_world(), goal - k.urwald_world()]
-		),
-		absf(goal - k.total_world()) < 1.0,
-		goal,
-		"= goal_mult · Urwald"
-	)
-	for c: Dictionary in BalanceFactory.static_checks(defs, F1_MIN_CAP, F2_WS, F7_MAX_SHARE):
-		ok("daten", c["text"] as String, c["ok"] as bool, c["value"] as float, c["limit"] as String)
 	BalanceStaff.check_static(self)
 	BalanceChecksProducers.check(self)
 	_check_graph()
@@ -584,10 +566,10 @@ func _check_rates(r: BalanceRunner.Result) -> void:
 	)
 
 
-## Werk: F3 (Auslastung), F5 (Werksausgaben), F8 (Drosselung) für „aktiv“; Musterwerke.
+## Werk: F3 (Auslastung), F5 (Werksausgaben) für „aktiv“; Musterwerke.
 func _check_factory(r: BalanceRunner.Result, strict: bool) -> void:
 	var p: String = r.profile
-	var u: float = r.u_top_weighted / r.u_top_time if r.u_top_time > 0.0 else 0.0
+	var u: float = 0.0
 	if not r.f3.is_empty():
 		# Fabrik F3: Auslastung der neuesten Linie aus Kapazität und Zulauf (BalanceFactory3.track).
 		u = r.f3.get("util", 0.0) as float
@@ -600,13 +582,6 @@ func _check_factory(r: BalanceRunner.Result, strict: bool) -> void:
 			share >= F5_MIN_SHARE and share <= F5_MAX_SHARE,
 			share,
 			"1–12 %"
-		)
-		ok(
-			p,
-			"F8 längste Drosselung am Stück %.0f s" % r.max_throttle_s,
-			r.max_throttle_s <= F8_MAX_THROTTLE_S,
-			r.max_throttle_s,
-			"<= 60 s"
 		)
 	else:
 		warn(p, "F3 Auslastung %.3f unter 0,90" % u, u >= F3_MIN_U, u)

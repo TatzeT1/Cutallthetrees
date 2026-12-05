@@ -45,10 +45,6 @@ static func prepare(session: GameSession, mode: String) -> void:
 	st.progress.piles.crews = {"carrier": 6}
 	st.progress.piles.backlog_st = 420.0
 	st.progress.piles.backlog_value = 126.0
-	for c: Vector2i in [
-		Vector2i(-4, 2), Vector2i(-3, 1), Vector2i(-3, 2), Vector2i(-2, 1), Vector2i(-2, 2)
-	]:
-		st.progress.plantation.lots.append([c.x, c.y, 0, "hand", Plantation.bits_empty(), 1000])
 	var join: Dictionary = GameCommand.join("Kollegin")
 	join["player"] = "p-kollegin"
 	session.apply(join)
@@ -124,7 +120,6 @@ static func _prepare_staff(st: GameState) -> void:
 	for id: String in ["p5", "p6", "p7"]:
 		st.bought[id] = 12
 	st.bought["p8"] = 2
-	st.progress.plantation.staff = {"gardener": 8, "crawler": 1, "harvest": 3}
 	st.progress.roster.hired = {"dispatcher": 2, "wildlife": 2, "security": 3}
 
 
@@ -140,8 +135,6 @@ static func _setup_staff(v: MapView, mode: String) -> void:
 	var edge: float = rho * 0.5
 	var cmds: Array[Dictionary] = [
 		GameCommand.staff_assign("p5", 6, "clear", _zone(Vector2(rho * 0.95, -30.0), 50, 40)),
-		GameCommand.staff_assign("gardener", 5, "plant", _zone(Vector2(-rho * 0.6, 90.0), 40, 30)),
-		GameCommand.staff_assign("harvest", 2, "tend", _zone(Vector2(-rho * 0.3, 20.0), 36, 26)),
 		GameCommand.staff_assign(
 			"wildlife", 1, "habitat", _zone(Vector2(-rho * 0.6, -40.0), 44, 34)
 		),

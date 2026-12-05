@@ -18,7 +18,7 @@ extends RefCounted
 ##   [ScreenshotGym]; innen und Tür: `inside:Gym`, `door:Gym`).
 ## - `pause:<art>` Bier, Zigarette und Flachmann in der Ego-Hand, Nebenwirkungen (M6 Teil 1,
 ##   [ScreenshotPause]).
-## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
+## - `werk:<art>`  Werk in der Welt ([ScreenshotWerk]; Argument `--werk=<art>`).
 ## - `logs:<art>`  Polter, Abholer, Verrottung, Pflanzen (M5.10 Teil B5, [ScreenshotLogs]).
 ## - `bau:<art>`   Bau-Modus: Ghost, Band, Hotbar, Abriss, Werks-Karte, Tutorial (M5.9 Paket UI,
 ##   [ScreenshotBuild]).
@@ -34,13 +34,12 @@ extends RefCounted
 
 ## Spielstand vor dem Start: Trage, Upgrades, Pritsche.
 static func prepare_state(spec: String, st: GameState) -> void:
-	ScreenshotFactory.restore()
 	var kind: String = spec.get_slice(":", 0)
 	var n: int = spec.get_slice(":", 1).to_int() if spec.contains(":") else 0
 	var me: PlayerState = st.host()
 	match kind:
 		"werk":
-			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
+			pass
 		"gym":
 			ScreenshotGym.prepare_state(spec.substr(4), st)
 		"pause":
@@ -118,7 +117,7 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		"wall":
 			return _setup_wall(world, arg)
 		"werk":
-			return ScreenshotFactory.setup(arg, world)
+			return ScreenshotWerk.setup(arg, world)
 		"bau":
 			return ScreenshotBuild.setup(arg, world)
 		"aufgabe":

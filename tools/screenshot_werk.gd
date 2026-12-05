@@ -1,7 +1,7 @@
 class_name ScreenshotWerk
 extends RefCounted
 ## Screenshot-Zustände der Fabrik F3 in der Welt (M5.9 Teil 2, Paket E): Argument
-## `--werk=f3<art>` (von [ScreenshotFactory] hierher weitergereicht). Ein Demo-Werk
+## `--werk=f3<art>` (von [ScreenshotHand] hierher weitergereicht). Ein Demo-Werk
 ## ([FactoryDemo]) wird gebaut, einige Hundert Takte vorgerechnet und mit einem
 ## [FactoryWorld] in die Welt gesetzt; die Zeit steht danach still (Zwischenstand α = 0,5).
 ## - `f3saw`    Sägestraße, Bretter und Späne auf den Bändern, aus der Nähe,
@@ -102,7 +102,7 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	var target: Vector2 = a[1]
 	var eye_h: float = a[2]
 	var lift: float = a[3]
-	ScreenshotFactory._view(world, from, target, eye_h, lift)
+	view(world, from, target, eye_h, lift)
 	var cam: Vector3 = world.rig.camera().global_position
 	var eye: Vector3 = Vector3(world.origin.world_x(cam), cam.y, world.origin.world_z(cam))
 	if spec == "f3truck":
@@ -184,3 +184,20 @@ static func _camera(spec: String, mid: Vector2) -> Array:
 			return [mid + Vector2(-12.0, -30.0), mid + Vector2(6.0, 0.0), 8.0, 4.0]
 		_:
 			return [mid + Vector2(-270.0, 290.0), mid, 30.0, 2.0]
+
+
+## Kamera bei [param from] (Welt-x/z) in [param height] m Augenhöhe, Blick auf [param target]
+## ([param lift] m über Grund).
+static func view(
+	world: GameWorld, from: Vector2, target: Vector2, height: float, lift: float
+) -> void:
+	world.rig.set_flying(height > ViewEnvelope.EYE_HEIGHT + 0.01)
+	world.teleport(from.x, from.y, 0.0)
+	world.rig.set_height(height)
+	world.renderer.flush()
+	world.sync(true)
+	var cam: Vector3 = world.rig.camera().global_position
+	var t: Vector3 = world.origin.to_local(target.x, 0.0, target.y)
+	t.y = world.renderer.ground_y(t) + lift
+	var d: Vector3 = t - cam
+	world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))

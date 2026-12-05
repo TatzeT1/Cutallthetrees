@@ -22,7 +22,7 @@ extends Node
 ## --shop=<reiter>[:<id>[:<gier°>]]: Shop-Fenster im Tab-Menü ([ScreenshotShop]).
 ## --sky=<zeit>[,<wetter>]: Tageszeit und Wetter (M5.13 Punkt 4, [ScreenshotSky]).
 ## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
-##   truck:<n>, wall:<gebäude>; --werk=<art>: Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]).
+##   truck:<n>, wall:<gebäude>; --werk=<art>: Werk in der Welt (M5.7 Teil 3, [ScreenshotWerk]).
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
 ##   --checkpoint rückt es den Checkpoint auf diesen Wert vor.
 ## --stage: Maßstabsstufe (1-basiert) bei so viel Prozent gefälltem Anteil (0 = Stufenstart,

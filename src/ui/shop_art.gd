@@ -37,8 +37,6 @@ const MODELS: Dictionary[String, String] = {
 	"seaplane": "res://assets/models/aircraft_hero/seaplane_hero.glb",
 	"skycrane": "res://assets/models/aircraft_hero/skycrane_hero.glb",
 	"hand_cart": "res://assets/models/yard/hand_cart.glb",
-	"shovel": "res://assets/models/tools/gadgets/shovel.glb",
-	"sapling": "res://assets/models/tools/gadgets/seedling_pot.glb",
 	"beer": "res://assets/models/tools/drinks/beer_bottle_full.glb",
 	"cig": "res://assets/models/tools/smoking/cigarette_pack.glb",
 	"flask": "res://assets/models/tools/drinks/hip_flask.glb",
@@ -65,7 +63,6 @@ const RENDERED_ICONS: PackedStringArray = [
 	"seaplane",
 	"skycrane",
 	"hand_cart",
-	"shovel",
 ]
 
 ## Fahrzeuge zeigen ihre Front nach −Z: Vorschau und Symbol drehen sie um 180° zur Kamera.

@@ -27,7 +27,6 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	me.inv["beer"] = 5
 	me.inv["cig"] = 12
 	me.inv["flask"] = 1
-	me.inv["sapling"] = 30
 
 
 static func setup(spec: String, world: GameWorld) -> bool:
