@@ -118,17 +118,17 @@ static func _front(world: GameWorld, kind: String) -> bool:
 		"cart":
 			hv.pose_unit("carrier", 0, HaulerView.Phase.TO_DEPOT, 0.01)
 			hv.pose_unit("carrier", 1, HaulerView.Phase.TO_PILE, 0.02)
-			var cart_at: Vector2 = hv.position_of("carrier", 0)
+			var cart_at: Vector2 = HaulerPoses.position_of(hv, "carrier", 0)
 			var cam: Vector2 = cart_at + Vector2(axis.y, -axis.x) * 3.2 + axis * 3.0
 			world.teleport(cam.x, cam.y, 0.0)
 			look(world, cart_at, 0.9)
 		"forwarder":
 			ok = hv.pose_unit("forwarder", 0, HaulerView.Phase.LOAD, 0.0)
-			var at: Vector2 = hv.position_of("forwarder", 0)
+			var at: Vector2 = HaulerPoses.position_of(hv, "forwarder", 0)
 			look(world, at, 2.2)
 		"load":
 			ok = hv.pose_unit("forwarder", 0, HaulerView.Phase.TO_DEPOT, 0.04)
-			var fw: Vector2 = hv.position_of("forwarder", 0)
+			var fw: Vector2 = HaulerPoses.position_of(hv, "forwarder", 0)
 			var cam_f: Vector2 = fw + Vector2(-axis.y, axis.x) * 12.0 + axis * 9.0
 			world.teleport(cam_f.x, cam_f.y, 0.0)
 			look(world, fw, 1.6)

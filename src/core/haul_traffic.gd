@@ -19,6 +19,9 @@ const PERSON_HALF_W: float = 1.7
 ## Nahbereich (m): Menschen so dicht am Fahrzeug und Fahrzeuge mit niedrigerem Index so dicht
 ## davor halten es an, auch seitlich (Querverkehr).
 const PERSON_NEAR_M: float = 2.6
+## Quer zur Fahrtrichtung weiter als das (m, knapp unter dem Fahrspur-Versatz) steht ein Mensch
+## neben, nicht vor dem Fahrzeug.
+const PERSON_SIDE_M: float = 2.2
 const VEHICLE_NEAR_M: float = 4.4
 ## Nach so vielen Sekunden Warten fährt ein Fahrzeug trotzdem los (Notausgang gegen Verklemmen).
 const PATIENCE_S: float = 20.0
@@ -61,13 +64,26 @@ static func yields(me: int, my_dir: Vector2, other: int, o_dir: Vector2, seen: b
 	return other < me
 
 
+## Steht der Mensch [param p] so dicht am Fahrzeug, dass es hält? Wer seitlich in Höhe der Mitte
+## des Wegs geht (Abstand ≥ [constant PERSON_SIDE_M] quer zur Fahrtrichtung, genau da, wo die
+## Fahrspur ihn lässt), hält den Rückezug nicht auf (R5-05: Träger neben der Fahrspur bremsten
+## sonst jeden Rückezug bis zur Geduld).
+static func _person_near(pos: Vector2, dir: Vector2, p: Vector2) -> bool:
+	var rel: Vector2 = p - pos
+	if rel.length() >= PERSON_NEAR_M:
+		return false
+	if dir.length_squared() < 1e-6:
+		return true
+	return absf(rel.dot(right_of(dir.normalized()))) < PERSON_SIDE_M
+
+
 ## Muss das Fahrzeug [param me] an [param pos] wegen der Fahrzeuge in [param others]
 ## (Dictionary mit "pos", "dir", "index") oder der Menschen in [param persons] halten?
 static func blocked(
 	me: int, pos: Vector2, dir: Vector2, others: Array[Dictionary], persons: PackedVector2Array
 ) -> bool:
 	for p: Vector2 in persons:
-		if pos.distance_to(p) < PERSON_NEAR_M or ahead(pos, dir, p, PERSON_REACH_M, PERSON_HALF_W):
+		if _person_near(pos, dir, p) or ahead(pos, dir, p, PERSON_REACH_M, PERSON_HALF_W):
 			return true
 	for o: Dictionary in others:
 		var idx: int = o["index"] as int
@@ -83,6 +99,17 @@ static func blocked(
 		if yields(me, dir, idx, o_dir, seen):
 			return true
 	return false
+
+
+## Fahrzeuge, auf die ein Rückezug [param me] beim Verlassen der Bucht achtet ([param rows] ohne die
+## Schlange vor den Buchten): nicht auf Wagen mit höherem Index, die ebenfalls ausfahren (die halten
+## wegen der Nahbereichsregel ohnehin vor ihm; sonst warten beide bis zur Geduld, R5-06).
+static func others_leaving(rows: Array[Dictionary], me: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row: Dictionary in rows:
+		if not ((row["leave"] as bool) and (row["index"] as int) > me):
+			out.append(row)
+	return out
 
 
 ## Mittelpunkte der [constant BAY_COUNT] Abladebuchten rund um [param center]; die erste liegt in

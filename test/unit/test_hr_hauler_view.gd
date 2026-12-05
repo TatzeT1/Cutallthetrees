@@ -178,3 +178,97 @@ func test_bays_use_free_ground_of_the_works_map() -> void:
 	for p: Vector2 in hv._bays(key):
 		assert_true(hv._ground_free(p), "Bucht auf freiem Boden")
 		assert_false(state.works.part_rect(intake_id).has_point(p))
+
+
+# --- Review R5: kein Sprung beim Zielwechsel ------------------------------------------------
+
+
+## Größter Schritt (m) pro Bild der Einheit [param u] über [param frames] Bilder.
+func _max_step(u: HaulerView.Unit, frames: int) -> float:
+	var worst: float = 0.0
+	var last: Vector2 = u.pos
+	for _i: int in frames:
+		hv._process(DT)
+		if u.pos.x != INF and last.x != INF:
+			worst = maxf(worst, u.pos.distance_to(last))
+		last = u.pos
+	return worst
+
+
+func test_r5_change_on_the_way_back_keeps_the_position() -> void:
+	hv._sync_dests(state)
+	var u: HaulerView.Unit = hv.units[hv.units.size() - 1]
+	assert_eq(u.kind, "carrier")
+	assert_eq(u.dest, HrBoard.intake_target(intake_id))
+	# Auf dem Rückweg zum Polter, nahe am Ziel (Annahme): Wechsel zum Händler.
+	assert_true(hv.pose_unit(u.kind, u.index, HaulerView.Phase.TO_PILE, 0.95))
+	var before: Vector2 = u.pos
+	state.progress.hr.set_count("carrier", HrBoard.TRADER, 6)
+	hv._sync_dests(state)
+	assert_eq(u.dest, HrBoard.TRADER)
+	assert_lt(_max_step(u, 400), 1.0, "kein Sprung vom Ziel zum Händler")
+	assert_gt(before.distance_to(BUYER), 50.0, "Probe: Ausgangspunkt weit vom Händler")
+
+
+func test_r5_pending_target_after_unload_does_not_jump() -> void:
+	hv._sync_dests(state)
+	var u: HaulerView.Unit = hv.units[hv.units.size() - 1]
+	assert_eq(u.kind, "carrier")
+	assert_true(hv.pose_unit(u.kind, u.index, HaulerView.Phase.TO_DEPOT, 0.9))
+	state.progress.hr.set_count("carrier", HrBoard.TRADER, 6)
+	hv._sync_dests(state)
+	assert_eq(u.pending, HrBoard.TRADER, "beladen: Ziel gilt erst nach dem Abladen")
+	assert_lt(_max_step(u, 2400), 1.0, "auch der Wechsel nach dem Abladen springt nicht")
+	assert_eq(u.dest, HrBoard.TRADER)
+
+
+func test_r5_joining_units_do_not_stack_on_one_point() -> void:
+	hv._sync_dests(state)
+	for _i: int in 100:
+		hv._process(DT)
+	state.progress.hr.set_count("carrier", HrBoard.TRADER, 6)
+	hv._sync_dests(state)
+	var worst: float = INF
+	for i: int in 3000:
+		hv._process(DT)
+		if i % 10 != 0:
+			continue
+		for a: HaulerView.Unit in hv.units:
+			for b: HaulerView.Unit in hv.units:
+				if a.kind != "carrier" or b.kind != "carrier" or a.index >= b.index:
+					continue
+				if a.phase != HaulerView.Phase.TRANSIT or b.phase != HaulerView.Phase.TRANSIT:
+					continue
+				if a.leg_to.distance_to(b.leg_to) < 0.01 and a.pos.distance_to(b.pos) < worst:
+					worst = a.pos.distance_to(b.pos)
+	assert_true(is_inf(worst), "keine zwei Träger fahren auf denselben Einreihpunkt")
+
+
+func test_r5_leaving_forwarder_is_not_held_by_the_bay_queue() -> void:
+	hv._sync_dests(state)
+	var out: HaulerView.Unit = null
+	var queued: HaulerView.Unit = null
+	for u: HaulerView.Unit in hv.units:
+		if u.kind != "forwarder":
+			continue
+		if u.index == 1:
+			out = u
+		elif u.index == 2:
+			queued = u
+	assert_not_null(out)
+	assert_not_null(queued)
+	# Park alle anderen Rückezüge weit weg, damit nur diese beiden zählen.
+	for u2: HaulerView.Unit in hv.units:
+		if u2 != out and u2 != queued:
+			u2.pos = Vector2(5000.0, 5000.0)
+	out.phase = HaulerView.Phase.LEAVE
+	out.pos = Vector2(100.0, 100.0)
+	out.heading = Vector2(1.0, 0.0)
+	queued.phase = HaulerView.Phase.TO_DEPOT
+	queued.length = 300.0
+	queued.s = 300.0
+	queued.pos = Vector2(108.5, 100.0)
+	queued.heading = Vector2(0.0, 1.0)
+	hv._player = Vector2(1.0e5, 1.0e5)
+	hv._snapshot_traffic()
+	assert_false(hv._hold(out, DT), "wer die Bucht verlässt, fährt los")

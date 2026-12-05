@@ -116,3 +116,24 @@ func test_nearest_free_bay_facing_uses_only_the_approach_side() -> void:
 	assert_true(k2 > 0 and k2 != k, "die zweite Bucht der Anfahrtsseite")
 	owners[k2] = 8
 	assert_eq(HaulTraffic.nearest_free_bay_facing(bays, owners, from, c), -1, "hinten bleibt tabu")
+
+
+func test_r5_person_beside_the_lane_does_not_stop_the_forwarder() -> void:
+	var pos: Vector2 = Vector2(0.0, 0.0)
+	var dir: Vector2 = Vector2(1.0, 0.0)
+	var side: Vector2 = HaulTraffic.right_of(dir) * HaulTraffic.LANE_M
+	var none: Array[Dictionary] = []
+	assert_false(
+		HaulTraffic.blocked(0, pos, dir, none, PackedVector2Array([pos - side])),
+		"Träger in der Wegmitte neben der Fahrspur (2,4 m) hält ihn nicht an"
+	)
+	assert_true(
+		HaulTraffic.blocked(
+			0, pos, dir, none, PackedVector2Array([pos + HaulTraffic.right_of(dir) * 1.2])
+		),
+		"Mensch in der Spur (1,2 m seitlich) hält ihn an"
+	)
+	assert_true(
+		HaulTraffic.blocked(0, pos, dir, none, PackedVector2Array([Vector2(4.0, 0.0)])),
+		"Mensch voraus hält ihn an"
+	)

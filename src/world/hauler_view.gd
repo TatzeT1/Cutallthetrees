@@ -32,6 +32,13 @@ const FORWARDER_OFF_M: float = 18.0
 const FORWARDER_LOAD_S: float = 9.0
 const FORWARDER_UNLOAD_S: float = 3.0
 const BAY_SPEED_MPS: float = 3.0
+## Weicht die Lage nach einem Zielwechsel mehr als so viel (m) vom neuen Weg ab, fährt die Einheit
+## hin, statt zu springen (R5-01).
+const KEEP_TOLERANCE_M: float = 1.5
+## Abstand (m) der Einreihpunkte nach einem Zielwechsel je Index (R5-02).
+const JOIN_GAP_M: float = 1.2
+## Strecke (m) vor dem Wegende, ab der ein Rückezug zur Warteschlange vor der Bucht zählt (R5-04).
+const QUEUE_ZONE_M: float = 25.0
 ## Abstand der Ausfahrpunkte der Buchten auf der Gegenspur (m).
 const EXIT_STEP_M: float = 12.0
 ## Natürliche Tempi der Animationen (m/s), aus `character/manifest.json`.
@@ -119,6 +126,7 @@ var _dest_rect: Dictionary[String, Rect2] = {}
 var _works: FactoryWorks = null
 var _map_rev: int = -1
 var _vehicles: Array[Dictionary] = []
+var _vehicles_out: Array[Dictionary] = []
 var _persons: PackedVector2Array = PackedVector2Array()
 
 
@@ -289,8 +297,16 @@ func _apply_dest(u: Unit, key: String, join: bool) -> void:
 		u.carrying = 0
 		return
 	if keep and _plan(u):
-		u.s = minf(old_s, u.length)
-		return
+		var s_keep: float = minf(old_s, u.length)
+		# R5-01: Die Schlussstrecke zum neuen Ziel ist eine andere; liegt die Einheit bei dieser
+		# Strecke nicht mehr auf dem neuen Weg, fährt sie von ihrer Lage dorthin (kein Sprung).
+		var back: Vector2 = PilePlan.route_at(u.route, s_keep)[0]
+		if u.kind == "forwarder":
+			back = _lane_pos(u, s_keep, false)
+		if u.pos.distance_to(back) <= KEEP_TOLERANCE_M:
+			u.s = s_keep
+			return
+		u.route = PackedVector2Array()
 	u.phase = Phase.TO_PILE
 	u.carrying = 0
 	u.standby = false
@@ -445,6 +461,7 @@ func _step(u: Unit, dt: float) -> void:
 	if u.kind == "forwarder":
 		_step_forwarder(u, near, dt)
 		return
+	var shown: bool = true
 	match u.phase:
 		Phase.TO_PILE:
 			u.s -= _speed(u) * dt
@@ -474,10 +491,13 @@ func _step(u: Unit, dt: float) -> void:
 				u.route = PackedVector2Array()
 				u.phase = Phase.TO_PILE
 				if u.pending != "":
+					# R5-03: Neues Ziel: der Weg wird im nächsten Bild geplant (kein Sprung ans Ende).
 					_apply_dest(u, u.pending, true)
-				if u.dest != HrBoard.STORE and _plan(u):
+					shown = false
+				elif u.dest != HrBoard.STORE and _plan(u):
 					u.s = u.length
-	_show(u, near, dt)
+	if shown:
+		_show(u, near, dt)
 
 
 ## Fährt die Einheit auf gerader Linie zu [param to] ([param dt] s); true bei Ankunft.
@@ -523,6 +543,9 @@ func _begin_transit(u: Unit) -> void:
 		if d < best_d:
 			best_d = d
 			best = s
+	# R5-02: Wer gleichzeitig auf denselben Weg einreiht, steht nicht im selben Punkt (Staffelung
+	# nach Index, ein Meter je Platz).
+	best = minf(best + float(u.index % 6) * JOIN_GAP_M, u.length)
 	u.join_s = best
 	u.leg_to = PilePlan.route_at(u.route, best)[0]
 	u.phase = Phase.TRANSIT
@@ -572,12 +595,20 @@ func _park(u: Unit, near: bool, dt: float) -> void:
 ## Reihenfolge der Einheiten, damit jedes Bild gleich ausfällt).
 func _snapshot_traffic() -> void:
 	_vehicles.clear()
+	_vehicles_out.clear()
 	_persons = PackedVector2Array([_player])
 	for u: Unit in units:
 		if u.pos.x == INF:
 			continue
 		if u.kind == "forwarder":
-			_vehicles.append({"index": u.index, "pos": u.pos, "dir": u.heading})
+			var row: Dictionary = {
+				"index": u.index, "pos": u.pos, "dir": u.heading, "leave": u.phase == Phase.LEAVE
+			}
+			_vehicles.append(row)
+			# R5-04: Die Warteschlange vor den Buchten (Anfahrt, Ziel erreicht) hält keinen Wagen
+			# auf, der gerade die Bucht verlässt (sonst blockieren sich beide bis zur Geduld).
+			if not (u.phase == Phase.TO_DEPOT and u.s >= u.length - QUEUE_ZONE_M):
+				_vehicles_out.append(row)
 		else:
 			_persons.append(u.pos)
 
@@ -585,7 +616,10 @@ func _snapshot_traffic() -> void:
 ## Hält der Rückezug [param u] an (Fahrzeug oder Mensch voraus)? Nach [constant
 ## HaulTraffic.PATIENCE_S] fährt er trotzdem kurz weiter, damit nichts verklemmt.
 func _hold(u: Unit, dt: float) -> bool:
-	if u.pos.x == INF or not HaulTraffic.blocked(u.index, u.pos, u.heading, _vehicles, _persons):
+	var others: Array[Dictionary] = _vehicles
+	if u.phase == Phase.LEAVE:
+		others = HaulTraffic.others_leaving(_vehicles_out, u.index)
+	if u.pos.x == INF or not HaulTraffic.blocked(u.index, u.pos, u.heading, others, _persons):
 		u.wait = 0.0
 		u.waiting = false
 		u.pushing = false
@@ -956,45 +990,6 @@ func _update_coins(dt: float) -> void:
 	_fx.update(dt)
 
 
-# --- Hilfen für Tests und Screenshots ------------------------------------------------------
-
-
-## Setzt die Einheit [param index] der Art [param kind] auf [param phase] bei Anteil
-## [param frac] (0..1) ihres Wegs, beladen wie die Phase es verlangt (Screenshots, Tests).
+## Stellt eine Einheit auf eine Phase (Screenshots, Tests; [HaulerPoses]).
 func pose_unit(kind: String, index: int, p_phase: Phase, frac: float) -> bool:
-	for u: Unit in units:
-		if u.kind != kind or u.index != index:
-			continue
-		u.started = true
-		if not _plan(u):
-			return false
-		u.phase = p_phase
-		u.s = u.length * clampf(frac, 0.0, 1.0)
-		u.carrying = _load_of(u) if p_phase != Phase.TO_PILE and p_phase != Phase.LOAD else 0
-		if kind == "forwarder" and p_phase in [Phase.APPROACH, Phase.UNLOAD, Phase.LEAVE]:
-			var bays: PackedVector2Array = _bays(u.dest)
-			_release_bay(u)
-			u.bay = index % maxi(bays.size(), 1)
-			var owners: PackedInt32Array = _bay_owner[u.dest]
-			owners[u.bay] = u.index
-			_bay_owner[u.dest] = owners
-			u.leg_from = _lane_pos(u, u.length, p_phase != Phase.LEAVE)
-			u.leg_to = bays[u.bay]
-			u.leg_t = 1.0 if p_phase == Phase.UNLOAD else clampf(frac, 0.0, 1.0)
-			u.timer = FORWARDER_UNLOAD_S * 0.8
-			if p_phase == Phase.LEAVE:
-				u.carrying = 0
-				var tmp: Vector2 = u.leg_from
-				u.leg_from = u.leg_to
-				u.leg_to = tmp
-		_show(u, true, 0.0)
-		return true
-	return false
-
-
-## Lage (Welt-x/z) einer Einheit oder (INF, INF).
-func position_of(kind: String, index: int) -> Vector2:
-	for u: Unit in units:
-		if u.kind == kind and u.index == index and u.node != null:
-			return Vector2(u.node.position.x, u.node.position.z)
-	return Vector2(INF, INF)
+	return HaulerPoses.pose(self, kind, index, p_phase, frac)
