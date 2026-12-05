@@ -758,7 +758,10 @@ func _update_hints() -> void:
 		s.target_in_reach = world.target_active()
 		s.build_hint = tasks != null and tasks.build_hint()
 	var show_hint: bool = world.input_enabled and not world.gym.using() and not in_build
-	hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
+	if world.gym.using():
+		hud.hide_hint_now()
+	else:
+		hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
 	var vm: VehicleMotion = world.rig.vehicle
 	if vm == null:
 		hud.set_vehicle_readout("")
@@ -867,6 +870,8 @@ func _update_mouse() -> void:
 	var debug_menu: DebugMenu = get_node_or_null("UI/DebugMenu") as DebugMenu
 	var debug_open: bool = debug_menu != null and debug_menu.is_open()
 	var want: bool = world.input_enabled and _focused and not debug_open and benchmark == null
+	# Gym-Minigames brauchen den Mauszeiger (Klicks auf Ziele).
+	want = want and not world.gym.using()
 	var mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if want else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
@@ -876,7 +881,7 @@ func _update_mouse() -> void:
 func wants_captured_mouse() -> bool:
 	var debug_menu: DebugMenu = get_node_or_null("UI/DebugMenu") as DebugMenu
 	var debug_open: bool = debug_menu != null and debug_menu.is_open()
-	return world.input_enabled and not debug_open and benchmark == null
+	return world.input_enabled and not debug_open and benchmark == null and not world.gym.using()
 
 
 func _on_click_feedback(world_pos: Vector3, money: float, trees: float) -> void:

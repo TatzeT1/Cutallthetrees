@@ -159,8 +159,11 @@ func in_gym() -> bool:
 	return true
 
 
-## Gym-XP für [param dt] Sekunden am aktuellen Gerät (reihum), gemittelt über die Duty
-## (Training kostet SP, Regeneration erst in der Pause).
+## Gym-XP für [param dt] Sekunden am aktuellen Gerät (reihum). Seit den Minigames (User-Wunsch
+## 2026-12-05) kein Warte-Training und keine SP-Kosten mehr: festes Modell „mittlere Runde alle
+## [method round_period] s“, XP nach [method GymTraining.round_gain] (Plateau, Fitnessuhr,
+## Personal Trainer wie im Core, ohne Ausdauer-XP für die Geräte-Anstrengung), anteilig je
+## [param dt].
 func train(dt: float) -> void:
 	var g: DefsProgress.GymDef = defs.progress.gym_device(
 		GYM_ROTATION[gym_device % GYM_ROTATION.size()]
@@ -169,12 +172,25 @@ func train(dt: float) -> void:
 		return
 	var p: PlayerState = state.host()
 	var m: Character.Mods = mods()
-	var duty: float = Character.duty(Character.regen(defs, p, m), g.sp_s)
+	var gain: PackedFloat64Array = GymTraining.round_gain(
+		defs, g, p, m, GymGameDef.MID_RATING, false
+	)
+	var share: float = dt / round_period(g, p, m)
 	for i: int in DefsProgress.STAT_COUNT:
-		Character.add_xp(defs, p, i, g.xp[i] * dt * duty, m, true)
+		p.xp[i] += gain[i] * share
 	gym_s += dt
 	if state.play_time_s + dt >= gym_until:
 		gym_device += 1
+
+
+## Sekunden je mittlerer Runde im Modell: Ein Satz-Äquivalent XP (`round_xp_s` × Faktor „mittel“)
+## je (Satz-Länge ÷ frühere Duty). Das eicht die Rate auf das frühere Warte-Training, damit G1/G13/
+## G17 und die Checkpoints gültig bleiben; echtes Spiel liefert mit etwa 25 s je Runde mehr, das
+## Feintuning macht der User am Ende (Änderungslog 2026-12-05).
+func round_period(g: DefsProgress.GymDef, p: PlayerState, m: Character.Mods) -> float:
+	var gg: GymGameDef = defs.progress.gym_game
+	var duty: float = Character.duty(Character.regen(defs, p, m), g.sp_s)
+	return gg.round_xp_s * gg.factor_mid / maxf(duty, 0.05)
 
 
 ## Boosts nach Profil-Regel kaufen und einnehmen (Bier, wenn die Wirkung abgelaufen ist und es

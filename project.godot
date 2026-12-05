@@ -238,6 +238,18 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+gfx_quality={
+"type": "float",
+"value": 2.0
+}
+gfx_sky_horizon={
+"type": "vec3",
+"value": Vector3(0.56, 0.83, 0.82)
+}
+gfx_sky_top={
+"type": "vec3",
+"value": Vector3(0.17, 0.46, 0.8)
+}
 sky_wet={
 "type": "float",
 "value": 0.0

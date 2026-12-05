@@ -500,6 +500,11 @@ func interaction_text() -> String:
 	return _interact.current_text()
 
 
+## Blendet den Kontext-Hinweis sofort aus (Gym-Minispiel).
+func hide_hint_now() -> void:
+	_hint.hide_now()
+
+
 ## Zeigt [param key] kurz als Meldung (z. B. Schlag ins Leere).
 func flash_hint(key: String) -> void:
 	_hint.flash(key, HudModel.HINT_SECONDS)

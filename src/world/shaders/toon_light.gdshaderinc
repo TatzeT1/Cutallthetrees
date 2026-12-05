@@ -14,6 +14,13 @@ uniform float toon_softness = 0.08;
 // Stärke des Lichtsaums (0 = aus).
 uniform float toon_rim = 0.18;
 
+#ifdef TOON_TRANSLUCENT
+// Durchlicht (Laub, Gras; Stylized-AAA): der einbindende Shader deklariert `varying float v_trans`
+// (Anteil, 0 = aus) vor dem Include. Sonne hinter dem Blatt und Blick gegen die Sonne lassen es
+// warm grüngelb aufleuchten.
+uniform vec3 trans_tint = vec3(1.25, 1.3, 0.55);
+#endif
+
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	// Lampen in Innenräumen (Playtest-Runde 2, Paket W): weiches Lambert mit Abfall, ohne
@@ -27,5 +34,12 @@ void light() {
 		vec3 band = mix(shade, vec3(toon_lit), lit);
 		float rim = pow(clamp(1.0 - dot(NORMAL, VIEW), 0.0, 1.0), 4.0) * lit * toon_rim;
 		DIFFUSE_LIGHT += LIGHT_COLOR / PI * (band + vec3(rim));
+#ifdef TOON_TRANSLUCENT
+		if (v_trans > 0.001) {
+			float back = pow(clamp(dot(-VIEW, LIGHT), 0.0, 1.0), 3.0);
+			float t = max(-ndl, 0.0);
+			DIFFUSE_LIGHT += LIGHT_COLOR / PI * ALBEDO * trans_tint * v_trans * ATTENUATION * (t * 0.5 + back * (0.35 + t));
+		}
+#endif
 	}
 }

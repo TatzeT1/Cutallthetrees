@@ -93,6 +93,7 @@ const TOP_KEYS: PackedStringArray = [
 	"hand",
 	"character",
 	"gym",
+	"gym_game",
 	"shop",
 	"buffs",
 	"consumables",
@@ -153,6 +154,7 @@ class GymDef:
 	var model: String = ""
 	var xp: PackedFloat64Array = [0.0, 0.0, 0.0]
 	var sp_s: float = 0.0
+	var game: String = "timing"
 
 
 ## Ausrüstung beim Händler (Gate: Vorgänger [member req] + Preis).
@@ -310,6 +312,7 @@ class ProgressDef:
 	var carry_bonus_per_str: int = 0
 	var character: CharacterDef = CharacterDef.new()
 	var gym: Array[GymDef] = []
+	var gym_game: GymGameDef = GymGameDef.new()
 	var shop: Array[ShopItemDef] = []
 	var buffs: Array[BuffDef] = []
 	var consumables: Array[ConsumableDef] = []
@@ -366,15 +369,17 @@ static func parse(d: Defs, data: Dictionary) -> void:
 		pd.carry_bonus_per_str = d._opt_int(h, "carry_bonus_per_str_levels", "hand", 0)
 	if data.has("character"):
 		_parse_character(d, d._req_dict(data, "character", ""), pd.character)
+	pd.gym_game = GymGameDef.parse(d, data)
 	for e: Dictionary in d._opt_list(data, "gym", ""):
 		var p: String = "gym[%d]" % pd.gym.size()
-		d._check_keys(e, ["id", "name_key", "model", "xp", "sp_s"], p)
+		d._check_keys(e, ["id", "name_key", "model", "xp", "sp_s", "game"], p)
 		var g: GymDef = GymDef.new()
 		g.id = d._req_id(e, p)
 		g.name_key = d._req_key(e, "name_key", p)
 		g.model = d._opt_str(e, "model", p, "")
 		g.xp = _numbers(d, e, "xp", p, STAT_COUNT)
 		g.sp_s = d._req_num(e, "sp_s", p)
+		g.game = d._opt_str(e, "game", p, GymGameDef.GAME_TIMING)
 		pd.gym.append(g)
 	for e: Dictionary in d._opt_list(data, "shop", ""):
 		var p: String = "shop[%d]" % pd.shop.size()
@@ -644,6 +649,7 @@ static func validate(d: Defs) -> void:
 		d._err("company_ranks", "mindestens eine Stufe nötig")
 	d._in_range(pd.stat_exponent, 0.5, 1.0, "hand.stat_exponent")
 	_validate_character(d, pd.character)
+	GymGameDef.validate(d, pd)
 	var gids: Dictionary[String, String] = {}
 	for i: int in pd.gym.size():
 		var g: GymDef = pd.gym[i]

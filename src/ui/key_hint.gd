@@ -58,6 +58,15 @@ func set_hint(h: HudModel.Hint) -> void:
 	_apply()
 
 
+## Blendet den Hinweis sofort aus, ohne Ausblenden (z. B. während eines Gym-Minispiels).
+func hide_now() -> void:
+	_hint = HudModel.Hint.new()
+	_flash_left = 0.0
+	_fade = 0.0
+	modulate.a = 1.0
+	visible = false
+
+
 ## Kurze Meldung ohne Taste (Übersetzungs-Key) für [param seconds].
 func flash(key: String, seconds: float) -> void:
 	_flash_key = key

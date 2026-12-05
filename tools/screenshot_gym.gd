@@ -8,10 +8,12 @@ extends RefCounted
 ## - `cutaway`        Schnitt-Ansicht von oben (Front und Dach aus), alle sechs Geräte,
 ## - `use:<gerät>`    Training am Gerät (`bench`, `dumbbells`, `treadmill`, `pullup`,
 ##                    `punching_bag`, `chop_stump`): Kamera `camera_use`, Figur bei der Übung,
-##                    Satz-Anzeige und XP-Leisten im HUD,
+##                    Minigame mitten im Spiel, Runden-Anzeige und XP-Leisten im HUD,
+## - `play:<gerät>`   dasselbe mit Treffern, Serie und Treffer-Zahlen (Minigame mitten im Spiel),
+## - `result:<gerät>` Ende der Runde: Karte „Leistungsbeurteilung“ mit Stempel und XP,
 ## - `pass`           vor dem Gerät ohne Gym-Abo (Hinweis „Abo erforderlich“).
 
-## Sekunden der Übung, die die Anzeige zeigt (Satz 2, 11 s) und Pose-Zeit der Figur.
+## Pose-Zeit der Figur (s seit Übungsbeginn).
 const SHOW_ELAPSED: float = 41.0
 
 
@@ -43,8 +45,8 @@ static func setup(arg: String, world: GameWorld) -> bool:
 			return _inside(world, b)
 		"cutaway":
 			return _cutaway(world, b)
-		"use":
-			return _use(world, what)
+		"use", "play", "result":
+			return _use(world, what, kind)
 		"pass":
 			return _pass(world)
 	push_error("SCREENSHOT: unbekanntes --hand=gym:%s" % arg)
@@ -103,7 +105,7 @@ static func base(b: Array) -> float:
 
 
 ## Spieler am Gerät [param id]: Training beginnen; die Kamera des Geräts übernimmt.
-static func _use(world: GameWorld, id: String) -> bool:
+static func _use(world: GameWorld, id: String, kind: String = "use") -> bool:
 	var h: GymHall = world.fleet_view.settlement.gym
 	var g: DefsProgress.GymDef = GameManager.session.defs.progress.gym_device(id)
 	if g == null:
@@ -117,9 +119,7 @@ static func _use(world: GameWorld, id: String) -> bool:
 		push_error("SCREENSHOT: --hand=gym:use: Training an %s nicht möglich" % id)
 		return false
 	world.gym.elapsed = SHOW_ELAPSED
-	var panel: GymPanel = world.get_tree().root.find_child("GymPanel", true, false) as GymPanel
-	if panel != null:
-		panel.elapsed = SHOW_ELAPSED
+	_drive(world.gym, kind)
 	print("SCREENSHOT: --hand=gym:use:%s Kamera %s" % [id, world.gym.camera().global_position])
 	return true
 
@@ -145,3 +145,45 @@ static func _aim(world: GameWorld, target: Vector2, y: float) -> void:
 	var t: Vector3 = world.origin.to_local(target.x, y, target.y)
 	var d: Vector3 = t - cam
 	world.rig.set_look(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+
+
+## Spielt die Runde bis zum gewünschten Bild: `use` kurz nach dem Start, `play` mit einigen
+## Treffern, `result` bis zum Stempel. Danach steht die Runde still (Screenshot).
+static func _drive(gc: GymControl, kind: String) -> void:
+	gc.step(GymControl.READY_S + 0.01)
+	var view: GymGameView = gc.view()
+	view.hold_pops = true
+	var hits: int = 2 if kind == "use" else 6
+	if kind == "result":
+		hits = 99
+	for _i: int in 6000:
+		if gc.phase != GymControl.PHASE_PLAY:
+			break
+		var made: int = gc.game.grades.size()
+		if made >= hits and kind != "result":
+			break
+		if gc.game is GymTimingGame:
+			var tg: GymTimingGame = gc.game as GymTimingGame
+			tg.pos = tg.zone_center + (tg.zone_half * 0.9 if made % 3 == 2 else 0.0)
+			if kind == "result" and made % 5 == 4:
+				tg.pos = clampf(tg.zone_center + 0.4, 0.0, 1.0)
+			gc.click_at(Vector2.ZERO)
+			gc.step(0.25)
+		elif gc.game is GymTargetsGame:
+			var gt: GymTargetsGame = gc.game as GymTargetsGame
+			for m: GymTargetsGame.Marker in gt.alive.duplicate():
+				if made < hits - 2 or kind == "result":
+					gc.click_at(m.pos)
+			if kind == "result" and made % 7 == 6:
+				gc.click_at(Vector2(0.95, 0.9))
+			gc.step(0.04)
+			if kind != "result" and gt.alive.size() >= 2 and gt.grades.size() >= hits - 2:
+				break
+	if kind == "result":
+		gc.phase_t = 1.6
+	elif gc.game is GymTimingGame:
+		var tm: GymTimingGame = gc.game as GymTimingGame
+		tm.pos = clampf(tm.zone_center - 0.25, 0.02, 0.98)
+		tm.dir = 1.0
+	view.keep_last_pops(2 if kind != "result" else 0)
+	gc.paused = true

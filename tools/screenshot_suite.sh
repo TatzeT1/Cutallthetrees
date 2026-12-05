@@ -131,6 +131,14 @@ SUITE_POSES=(
   # Kompakte Welt (M5.5b Teil 3): am Rand des Konzessionsgebiets vor dem Bergkranz.
   "frei_konzessionsrand|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=-600,-500,6,45,3"
   "frei_hoehe_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,20,-17.5"
+  # Grafik-Runde 2026-12-05 (Boden, Gras, Vegetation; gfx_quality): Waldboden und Gras nah, derselbe
+  # Boden bei fast ausgetrockneter Welt (WorldMood), Dschungel mit Wind, Rodungsrand im Detail.
+  "grafik_boden_wald|--felled=0 --bought=p1:3 --pose=30,6,1.7,90,-38"
+  "grafik_gras_nah|--felled=0 --bought=p1:3 --pose=24,-4,1.0,100,-4"
+  "grafik_trocken_boden|--felled=1e10 --bought=p1:3 --pose=0,3,1.7,20,-40"
+  "grafik_trocken_front|--felled=1e10 --bought=p1:3 --pose=front"
+  "grafik_rodungsrand|--felled=6000 --bought=p1:20,p2:6 --pose=0,3,1.7,200,-25"
+  "grafik_dschungel_wind|--felled=0 --bought=p1:3 --pose=-377.9,-241.2,2.0,24.2,4"
   # M5.13 Punkt 4 (Tag/Nacht, Regen, Gewitter, Morgennebel; --sky=<zeit>[,<wetter>]): derselbe
   # Waldblick zu Mittag, Abend, nachts und im Morgennebel, das Werk nachts mit Lichtern, die
   # Rodungsfront im Regen, ein Gewitter über der Siedlung (Blitz im Bild).
@@ -280,6 +288,17 @@ SUITE_POSES=(
 
 # Weitere Ego-Zustände: M3 Teil C: Fall-Animation mit fliehendem Tier, Werkzeug-Schwung und
 # Motorsäge (seit M5.5 hingehen und in Reichweite fällen). Name | Argumente (Standard DE).
+# Grafik-Runde 2026-12-05 (Wasser, Licht, Weltstimmung): Zustände für den Vorher/Nachher-Vergleich.
+SUITE_GRAFIK=(
+  "grafik_see_trocken|--felled=3e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40 --pose=193,-450,150,0,-45"
+  "grafik_fluss_trocken|--felled=3e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40 --pose=0,100,120,0,-40"
+  "grafik_see_abend|--bought=p1:20,p2:6 --pose=193,-450,40,0,-12 --sky=abend"
+  "grafik_see_nah|--bought=p1:20,p2:6 --pose=100,-30,1.8,-35,-6"
+  "grafik_see_mittel|--bought=p1:20,p2:6 --pose=193,-450,150,0,-45 --quality=medium"
+  "grafik_see_niedrig|--bought=p1:20,p2:6 --pose=193,-450,150,0,-45 --quality=low"
+  "grafik_wald_nebel|--pose=30,6,1.7,90,2 --bought=p1:3 --sky=morgen,nebel"
+)
+
 SUITE_STAGES=(
   "faellen_fall_tier|--felled=0 --locales=$SHOT_LOCALES --fall=0.75"
   # M5.5-Fix-Runde (Konzept 3.2b): Kerbe halb mit Fortschrittsring, Stumpf und Stamm danach.
@@ -405,6 +424,10 @@ SUITE_STAGES=(
   "gym_boxsack|--felled=0 --hand=gym:use:punching_bag"
   "gym_hackstumpf|--felled=0 --hand=gym:use:chop_stump"
   "gym_ohne_abo|--felled=0 --hand=gym:pass"
+  "gym_spiel_hantelbank|--felled=0 --hand=gym:play:bench"
+  "gym_spiel_hackstumpf|--felled=0 --hand=gym:play:chop_stump"
+  "gym_ergebnis_hantelbank|--felled=0 --hand=gym:result:bench"
+  "gym_ergebnis_hackstumpf|--felled=0 --hand=gym:result:chop_stump"
   "haendler_laden_aussen|--felled=0 --hand=trade:shop_outside"
   "haendler_ankauf|--felled=0 --hand=trade:yard"
   "haendler_tresen_offen|--felled=0 --capital=800 --shop=tool --hand=trade:counter"
@@ -511,7 +534,7 @@ shot_filter() { # Einträge "name|args" -> nur gewünschte (verify.sh: SHOTS)
   local e
   for e in "$@"; do shot_wanted "${e%%|*}" && printf '%s\n' "$e"; done
 }
-mapfile -t POSE_LINES < <(shot_filter "${SUITE_POSES[@]}" "${SUITE_STAGES[@]}")
+mapfile -t POSE_LINES < <(shot_filter "${SUITE_POSES[@]}" "${SUITE_GRAFIK[@]}" "${SUITE_STAGES[@]}")
 mapfile -t STATE_LINES < <(shot_filter "${SUITE_STATES[@]}")
 # SHOT_SHARD=i/n (CI): nur jeder n-te Zustand ab Nummer i (1-basiert), reihum; Posen und UI-Zustände
 # getrennt gezählt, damit alle Teile ähnlich lang laufen. Die Zusatzläufe (EXTRA) folgen derselben Auswahl.

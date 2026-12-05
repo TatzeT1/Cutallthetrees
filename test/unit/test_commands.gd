@@ -109,6 +109,7 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.consume("beer"),
 		GameCommand.shop_sell(),
 		GameCommand.gym("bench", true),
+		GameCommand.gym_result("bench", PackedInt32Array([2, 1, 0, 2])),
 		# Mobiler Verkaufsstand (M5.10 B3): ohne Skill abgelehnt.
 		GameCommand.place_stand(2.0, 3.0),
 		GameCommand.continue_endless(),

@@ -325,8 +325,8 @@ func _apply_bus(id: String) -> void:
 
 ## Spielt Cue [param id] (siehe [AudioCues]); [param at] ist der Ort für 3D-Cues
 ## (null = ohne Raumklang). false, wenn der Cue unbekannt ist oder zu kurz nach dem
-## letzten Mal käme.
-func play(id: String, at: Variant = null) -> bool:
+## letzten Mal käme. [param pitch_mult] hebt die Tonhöhe (Serie im Gym-Minigame).
+func play(id: String, at: Variant = null, pitch_mult: float = 1.0) -> bool:
 	if _shut_down or not _attached:
 		return false
 	if not AudioCues.has_cue(id):
@@ -349,17 +349,17 @@ func play(id: String, at: Variant = null) -> bool:
 		p3.stream = stream
 		p3.global_position = at as Vector3
 		p3.volume_db = shot.volume_db
-		p3.pitch_scale = shot.pitch
+		p3.pitch_scale = shot.pitch * pitch_mult
 		p3.play(from)
-		_set_stop(p3, shot.length_s, shot.pitch, now)
+		_set_stop(p3, shot.length_s, shot.pitch * pitch_mult, now)
 	else:
 		var p: AudioStreamPlayer = _voices_2d[_next_2d]
 		_next_2d = (_next_2d + 1) % _voices_2d.size()
 		p.stream = stream
 		p.volume_db = shot.volume_db
-		p.pitch_scale = shot.pitch
+		p.pitch_scale = shot.pitch * pitch_mult
 		p.play(from)
-		_set_stop(p, shot.length_s, shot.pitch, now)
+		_set_stop(p, shot.length_s, shot.pitch * pitch_mult, now)
 	cue_played.emit(id)
 	return true
 

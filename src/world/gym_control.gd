@@ -1,17 +1,35 @@
 class_name GymControl
 extends Node
-## Training an den Gym-Geräten (M5.10 Teil B4, `docs/FORTSCHRITT.md` 3.3): E am Gerät schickt den
-## Befehl `gym` ([GameCommand.gym]); bei Erfolg steht der Spieler am `use_spot`, die Kamera
-## `camera_use` des Geräts zeigt ihn von außen bei der Übung ([GymFigure] mit dem Outfit des
-## Konzern-Titels), das Gerät läuft mit seiner Action. E, Laufen oder das Ende der Ausdauer
-## beenden die Einheit (Befehl `gym` mit `on = false`). Die Regeln (XP je Takt, SP-Kosten,
-## Abo, Belegung) liegen im Core ([Character]); diese Klasse zeigt sie nur.
+## Training an den Gym-Geräten (M5.10 Teil B4; seit 2026-12-05 mit Minigames statt Warte-Training,
+## `docs/PLAN.md` Änderungslog): E am Gerät schickt den Befehl `gym` ([GameCommand.gym]); bei Erfolg
+## steht der Spieler am `use_spot`, die Kamera `camera_use` des Geräts zeigt ihn von außen
+## ([GymFigure] mit dem Outfit des Konzern-Titels), das Gerät läuft mit seiner Action. Dann folgen
+## Runden eines Minigames ([GymGame], Anzeige [GymGameView]): bereit, spielen, Ergebnis mit Stempel;
+## nach jeder Runde geht ihre Treffer-Liste als Befehl `gym_result` an den Core, der XP vergibt.
+## Unbegrenzt viele Runden, keine SP-Kosten. E oder Laufen beendet die Einheit (Befehl `gym` mit
+## `on = false`). Die Regeln (Wertung, XP, Abo, Belegung) liegen im Core ([GymTraining],
+## [Character]); diese Klasse führt die Runde und zeigt sie.
 
 ## Kurze Meldung ohne Taste (Übersetzungs-Key), z. B. „Ohne Gym-Abo …“.
 signal notice(key: String)
 ## Einheit hat begonnen bzw. geendet (Gerät-ID aus `balance.json`).
 signal started(device: String)
 signal stopped(device: String)
+## Treffer in der laufenden Runde (Güte, Serie, Ort in Spielkoordinaten), Runde begonnen (Nummer),
+## Runde zu Ende (Ergebnis steht in [member result]).
+signal popped(grade: int, combo: int, at: Vector2)
+signal round_started(number: int)
+signal round_finished
+
+## Phasen einer Runde: Bereit-Anzeige, Spiel, Ergebnis mit Stempel.
+const PHASE_READY: int = 0
+const PHASE_PLAY: int = 1
+const PHASE_RESULT: int = 2
+## Dauer der Bereit-Anzeige (s) und Sperre der Ergebnis-Anzeige gegen Doppelklicks (s).
+const READY_S: float = 1.2
+const RESULT_LOCK_S: float = 1.1
+## Zeitpunkt (s nach Rundenende), an dem der Stempel aufschlägt.
+const STAMP_AT_S: float = 0.63
 
 ## Sichtfeld der Übungskamera (Grad) und Nah-/Fernebene.
 const CAMERA_FOV: float = 70.0
@@ -34,6 +52,15 @@ var world: GameWorld = null
 ## Gerät in Benutzung (ID aus `balance.json`, "" = keins) und Sekunden seit dem Start.
 var device: String = ""
 var elapsed: float = 0.0
+## Minigame: laufende Runde, Phase und Zeit darin, Nummer der Runde, Ergebnis der letzten Runde
+## (`rating`, `tier`, `stamp_key`, `gain`, `hits`, `perfects`, `combo`, `round`).
+var game: GymGame = null
+var phase: int = PHASE_READY
+var phase_t: float = 0.0
+var round_no: int = 0
+var result: Dictionary = {}
+## true: die Runde steht still (Screenshots).
+var paused: bool = false
 ## Stand vor der Übung: der Spieler kehrt dorthin zurück.
 var figure: GymFigure = null
 
@@ -41,6 +68,11 @@ var _camera: Camera3D = null
 var _model: String = ""
 var _stand: Vector3 = Vector3.ZERO
 var _yaw: float = 0.0
+var _view: GymGameView = null
+var _layer: CanvasLayer = null
+var _shake: float = 0.0
+var _anim_t: float = 0.0
+var _stamped: bool = false
 
 
 func setup(p_world: GameWorld) -> void:
@@ -122,6 +154,10 @@ func start(id: String) -> bool:
 	# Gerät zuerst: die Figur greift beim Aufbau schon nach den bewegten Griffen.
 	h.set_running(key, true)
 	_make_figure(h, key)
+	_make_view()
+	round_no = 0
+	_anim_t = 0.0
+	begin_round()
 	started.emit(id)
 	return true
 
@@ -144,6 +180,11 @@ func stop(with_notice: bool = false) -> void:
 	if figure != null:
 		figure.queue_free()
 		figure = null
+	if _layer != null:
+		_layer.queue_free()
+		_layer = null
+		_view = null
+	game = null
 	if _camera != null:
 		_camera.queue_free()
 		_camera = null
@@ -192,6 +233,166 @@ func camera() -> Camera3D:
 	return _camera
 
 
+## Anzeige des Minigames (null außerhalb der Übung).
+func view() -> GymGameView:
+	return _view
+
+
+## Konstanten der Minigames aus `balance.json`.
+func def() -> GymGameDef:
+	return GameManager.session.defs.progress.gym_game
+
+
+func _make_view() -> void:
+	_layer = CanvasLayer.new()
+	_layer.name = "GymGameLayer"
+	_layer.layer = 6
+	add_child(_layer)
+	_view = GymGameView.new()
+	_layer.add_child(_view)
+	_view.setup(self)
+
+
+# --- Runden -------------------------------------------------------------------------------
+
+
+## Neue Runde am Gerät (Bereit-Anzeige, dann Spiel).
+func begin_round() -> void:
+	var g: DefsProgress.GymDef = GameManager.session.defs.progress.gym_device(device)
+	if g == null:
+		return
+	round_no += 1
+	game = GymGame.create(g.game, def(), randi())
+	game.graded.connect(_on_graded)
+	game.finished.connect(_on_finished)
+	phase = PHASE_READY
+	phase_t = 0.0
+	result = {}
+	_stamped = false
+	var panel: GymPanel = _panel()
+	if panel != null:
+		panel.round_no = round_no
+	round_started.emit(round_no)
+
+
+## Sekunden bis zum Start der Runde (0 danach).
+func ready_left() -> float:
+	return maxf(READY_S - phase_t, 0.0) if phase == PHASE_READY else 0.0
+
+
+## true, sobald die Ergebnis-Anzeige Eingaben für die nächste Runde annimmt.
+func result_ready() -> bool:
+	return phase == PHASE_RESULT and phase_t >= RESULT_LOCK_S
+
+
+## Klick der Anzeige: [param field] ist der Ort im Zielfeld (Einheitskreis), beim Timing egal.
+func click_at(field: Vector2) -> void:
+	match phase:
+		PHASE_PLAY:
+			if game is GymTargetsGame:
+				(game as GymTargetsGame).click(field)
+			elif game is GymTimingGame:
+				(game as GymTimingGame).press()
+		PHASE_RESULT:
+			if result_ready():
+				begin_round()
+
+
+## Leertaste bzw. Enter: Zeiger anhalten bzw. nächste Runde.
+func press_action() -> void:
+	if phase == PHASE_PLAY and game is GymTimingGame:
+		(game as GymTimingGame).press()
+	elif phase == PHASE_RESULT and result_ready():
+		begin_round()
+
+
+## Zeit der Runde um [param dt] weiter (auch für Tests und Screenshots).
+func step(dt: float) -> void:
+	phase_t += dt
+	match phase:
+		PHASE_READY:
+			if phase_t >= READY_S:
+				phase = PHASE_PLAY
+				phase_t = 0.0
+		PHASE_PLAY:
+			if game != null:
+				game.advance(dt)
+		PHASE_RESULT:
+			if not _stamped and phase_t >= STAMP_AT_S:
+				_stamped = true
+				_shake = 1.0
+				_sound(AudioCues.RESOLVED, 1.0)
+
+
+func _on_graded(grade: int, combo: int, at: Vector2) -> void:
+	popped.emit(grade, combo, at)
+	var up: float = 1.0 + 0.045 * minf(float(combo), 14.0)
+	var hit_cue: String = AudioCues.AXE_HIT if game is GymTargetsGame else AudioCues.TABLET_TAP
+	match grade:
+		GymTraining.GRADE_PERFECT:
+			_sound(hit_cue, up)
+			_sound(AudioCues.COIN, up)
+			_shake = 0.7
+		GymTraining.GRADE_HIT:
+			_sound(hit_cue, up)
+			_shake = 0.4
+		_:
+			_sound(AudioCues.UI_CLICK, 0.7)
+			_shake = 0.15
+	if figure != null:
+		figure.kick(0.5 if grade == GymTraining.GRADE_MISS else 1.0)
+
+
+func _on_finished() -> void:
+	var s: GameSession = GameManager.session
+	var g: DefsProgress.GymDef = s.defs.progress.gym_device(device)
+	var me: PlayerState = s.state.player(GameManager.local_player())
+	if g == null or me == null or game == null:
+		return
+	var gg: GymGameDef = def()
+	var rate: float = GymTraining.rating_for(gg, g, game.grades)
+	var gain: PackedFloat64Array = GymTraining.round_gain(
+		s.defs, g, me, Character.mods(s.defs, s.state, me), rate
+	)
+	var r: CommandResult = GameManager.submit(GameCommand.gym_result(device, game.grades))
+	if not r.ok:
+		gain = PackedFloat64Array([0.0, 0.0, 0.0])
+	var tier: int = GymTraining.tier(gg, rate)
+	var variant: int = (round_no + game.hits) % 2
+	result = {
+		"rating": rate,
+		"tier": tier,
+		"stamp_key": "GYM_RATE_%d_%d" % [tier, variant],
+		"gain": gain,
+		"hits": game.hits,
+		"perfects": game.perfects,
+		"combo": game.best_combo,
+		"round": round_no,
+	}
+	phase = PHASE_RESULT
+	phase_t = 0.0
+	round_finished.emit()
+
+
+func _sound(cue: String, pitch: float) -> void:
+	if GameManager.is_running():
+		AudioManager.play(cue, null, pitch)
+
+
+func _panel() -> GymPanel:
+	return get_tree().root.find_child("GymPanel", true, false) as GymPanel
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not using():
+		return
+	if event is InputEventKey:
+		var k: InputEventKey = event
+		if k.pressed and not k.echo and k.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+			press_action()
+			get_viewport().set_input_as_handled()
+
+
 func _process(delta: float) -> void:
 	if not using():
 		return
@@ -201,13 +402,21 @@ func _process(delta: float) -> void:
 		return
 	var me: PlayerState = GameManager.session.state.player(GameManager.local_player())
 	if me == null or me.gym != device:
-		# Der Core hat die Einheit beendet (Erschöpfung, Fahrzeug, neue Partie).
-		var tired: bool = me != null and me.exhausted
-		stop(not tired)
-		if tired:
-			notice.emit("GYM_NOTICE_TIRED")
+		# Der Core hat die Einheit beendet (Fahrzeug, neue Partie).
+		stop(true)
 		return
+	if not paused:
+		step(delta)
+	var pace: float = 1.0
+	if game != null:
+		pace += 0.06 * minf(float(game.combo), 10.0)
+	_anim_t += delta * pace
 	if figure != null:
-		figure.advance(delta, elapsed)
+		figure.advance(delta, _anim_t)
+	_shake = maxf(_shake - delta * 4.0, 0.0)
+	if _camera != null:
+		var a: float = 0.012 * _shake
+		_camera.h_offset = randf_range(-a, a)
+		_camera.v_offset = randf_range(-a, a)
 	if Input.get_vector("move_left", "move_right", "move_back", "move_forward") != Vector2.ZERO:
 		stop(true)

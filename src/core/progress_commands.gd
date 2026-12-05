@@ -83,4 +83,13 @@ static func run(
 			if r.reason == "":
 				var what: String = "gym" if on else "gym_stop"
 				events.append([GameEvent.CHARACTER, {"player": p.id, "what": what, "item": device}])
+		GameCommand.GYM_RESULT:
+			var gdev: String = GameCommand.arg_str(cmd, "device")
+			var grades: PackedInt32Array = GymTraining.decode(GameCommand.arg_str(cmd, "grades"))
+			var res: Dictionary = {}
+			r.reason = Character.gym_result(defs, state, p, gdev, grades, res)
+			if r.reason == "":
+				r.data.merge(res)
+				var ev: Dictionary = {"player": p.id, "what": "gym_round", "item": gdev}
+				events.append([GameEvent.CHARACTER, ev.merged(res)])
 	r.ok = r.reason == ""

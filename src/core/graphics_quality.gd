@@ -8,8 +8,10 @@ extends RefCounted
 ## Gespeichert in `user://settings.cfg`, Abschnitt `[graphics]`; andere Abschnitte bleiben.
 
 const HIGH: String = "high"
+const MEDIUM: String = "medium"
 const LOW: String = "low"
-const LEVELS: PackedStringArray = [HIGH, LOW]
+## Reihenfolge des Umschalt-Knopfs (Hoch, Mittel, Niedrig, wieder Hoch).
+const LEVELS: PackedStringArray = [HIGH, MEDIUM, LOW]
 const DEFAULT_LEVEL: String = HIGH
 const SECTION: String = "graphics"
 const KEY_LEVEL: String = "quality"
@@ -35,6 +37,10 @@ const LAMPS_HIGH: int = 16
 const LAMPS_LOW: int = 8
 const SPOTS: int = 2
 
+## Wert des globalen Shader-Parameters `gfx_quality` (Grafik-Stufe 2026-12-05): 0 Niedrig,
+## 1 Mittel, 2 Hoch. Die Shader schalten damit teure Effekte ab (Vertex-Wellen, Refraktion ...).
+const SHADER_GLOBAL: StringName = &"gfx_quality"
+
 ## Gewählte Stufe (eine aus [constant LEVELS]).
 var level: String = DEFAULT_LEVEL
 var day_cycle: bool = true
@@ -52,6 +58,21 @@ static func of(p_level: String) -> GraphicsQuality:
 	var q: GraphicsQuality = GraphicsQuality.new()
 	q.level = sanitize(p_level)
 	return q
+
+
+## Stufe als Zahl: 0 Niedrig, 1 Mittel, 2 Hoch (`graphics_quality`, Shader-Global).
+func index() -> int:
+	match level:
+		LOW:
+			return 0
+		MEDIUM:
+			return 1
+	return 2
+
+
+## Setzt den globalen Shader-Parameter `gfx_quality` (ohne Renderer wirkungslos, aber harmlos).
+func apply_shader_global() -> void:
+	RenderingServer.global_shader_parameter_set(SHADER_GLOBAL, float(index()))
 
 
 ## Faktor auf den Einzelbaum-Radius ([method ViewEnvelope.trees_radius]).

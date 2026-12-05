@@ -23,29 +23,10 @@ extends RefCounted
 ## Spitze bei Instanzgröße 1, [code]sway_height[/code] = normierte Modellhöhe. 0 = still
 ## (Stümpfe, Stämme, Baumgruppen-Kacheln). sway < 0 (Faultier, [code]hang[/code], M5.13): Körper
 ## unter dem Ast schaukelt sehr langsam als Pendel (Amplitude −sway m am Fuß, Periode ≈ 14 s).
+## Stylized-AAA (2026-12-05): der Code liegt in `tree_wind.gdshaderinc` (Böen-Wellenfront durch den
+## Wald und Farbvariation je Baum je nach globalem `gfx_quality`; Stufe 0 wie zuvor).
 const WIND_CODE: String = """
-uniform float sway = 0.0;
-uniform float sway_height = 12.0;
-vec3 wind_offset(vec3 v, mat4 model) {
-	if (sway < 0.0) {
-		float top = 0.83 * sway_height;
-		float k = clamp((top - v.y) / top, 0.0, 1.0) * -sway;
-		float hp = dot(model[3].xz, vec2(0.21, 0.17));
-		return vec3(sin(TIME * 0.45 + hp), 0.004 * sin(TIME * 1.1 + hp), 0.4 * cos(TIME * 0.31 + hp)) * k;
-	}
-	if (sway <= 0.0) {
-		return vec3(0.0);
-	}
-	vec3 origin = model[3].xyz;
-	float h = clamp(v.y / sway_height, 0.0, 1.6);
-	float k = h * h;
-	float ph = dot(origin.xz, vec2(0.13, 0.087));
-	float t = TIME;
-	float gx = sin(t * 1.25 + ph) + 0.35 * sin(t * 2.9 + ph * 1.7);
-	vec2 gust = vec2(gx, 0.55 * cos(t * 1.05 + ph * 0.8));
-	float flutter = sin(t * 7.0 + dot(v, vec3(2.1, 1.3, 1.7))) * 0.08;
-	return vec3(gust.x + flutter, 0.0, gust.y + flutter) * sway * k;
-}
+#include "res://src/world/shaders/tree_wind.gdshaderinc"
 """
 
 ## Fall-Welle (M5.5 Teil 4, [FallWave]): je MultiMesh ein Wert `fall_param` (A, B, Stil,
@@ -179,6 +160,13 @@ void vertex() {
 	// Paletten-Tönung nur halb so stark: die Palette trägt schon drei Grüntöne.
 	inst = tint_ref == vec3(1.0) ? inst : mix(vec3(1.0), inst, TINT_STRENGTH);
 	v_tint = mix(vec3(1.0), inst, COLOR.a);
+	if (sway > 0.0) {
+		// Bäume: leichte Farbvariation je Instanz (nur Tönung, Holz bleibt).
+		float hy = clamp(VERTEX.y / sway_height, 0.0, 1.2);
+		float crown = gfx_quality > 0.5 ? mix(0.84, 1.1, smoothstep(0.35, 0.95, hy)) : 1.0;
+		vec3 var = tree_variation(MODEL_MATRIX[3].xyz) * crown;
+		v_tint *= mix(vec3(1.0), var, COLOR.a);
+	}
 	// Brettwurzeln (Paket Q, M3): Die flachen Wurzelanläufe der eigenen Bäume lagen meist auf
 	// der Schattenseite und wirkten als fast schwarze Keile. Am Stammfuß hellt die Rinde auf und
 	// leuchtet etwas aus sich heraus (nur Holz, nur Modelle mit Paletten-Tönung).
@@ -222,6 +210,9 @@ const LEAF_SHADER: String = (
 	"""
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
+// Durchlicht (toon_light.gdshaderinc, TOON_TRANSLUCENT): Anteil, im Vertex-Shader gesetzt.
+varying float v_trans;
+#define TOON_TRANSLUCENT
 #include "res://src/world/shaders/toon_light.gdshaderinc"
 #include "res://src/world/shaders/chase_cut.gdshaderinc"
 uniform sampler2D leaf_texture : source_color, filter_linear_mipmap, repeat_enable;
@@ -229,12 +220,20 @@ uniform vec4 base_color : source_color = vec4(1.0);
 uniform float alpha_cut = 0.5;
 uniform float mean_luma = 0.4;
 varying vec3 v_tint;
+varying vec3 v_var;
 """
 	+ WIND_CODE
 	+ FALL_CODE
 	+ """
 void vertex() {
 	v_tint = INSTANCE_CUSTOM.rgb;
+	v_trans = gfx_quality > 1.5 ? 0.9 : 0.0;
+	v_var = vec3(1.0);
+	if (gfx_quality > 0.5 && sway > 0.0) {
+		// Farbvariation je Baum und Kronenschatten (unten dunkler, oben heller).
+		float hy = clamp(VERTEX.y / sway_height, 0.0, 1.2);
+		v_var = tree_variation(MODEL_MATRIX[3].xyz) * mix(0.8, 1.08, smoothstep(0.1, 0.9, hy));
+	}
 	float fp = fall_zone(fall_progress(INSTANCE_CUSTOM.a), MODEL_MATRIX[3].xyz);
 	v_fall = fp;
 	VERTEX += wind_offset(VERTEX, MODEL_MATRIX) * (1.0 - fp);
@@ -251,7 +250,7 @@ void fragment() {
 	vec4 t = texture(leaf_texture, UV);
 	float l = dot(t.rgb, vec3(0.3, 0.59, 0.11));
 	float detail = clamp(mix(1.0, l / mean_luma, 0.75), 0.45, 1.5);
-	ALBEDO = fall_color(to_linear(v_tint) * base_color.rgb * detail);
+	ALBEDO = fall_color(to_linear(v_tint) * base_color.rgb * detail * v_var);
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 0.9;

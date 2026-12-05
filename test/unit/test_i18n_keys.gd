@@ -13,6 +13,8 @@ const SWITCH_TOKENS: Dictionary[String, String] = {
 }
 ## Dynamisch zusammengesetzte Keys (Präfix + ID aus Code oder balance.json).
 const DYNAMIC_PREFIXES: PackedStringArray = [
+	# Gym-Minigames: Stempel-Texte je Stufe und Variante ([GymControl]).
+	"GYM_RATE_",
 	"BENCH_SCN_",
 	"MENU_GFX_",
 	"LICENSE_SECTION_",
