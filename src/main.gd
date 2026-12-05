@@ -178,6 +178,8 @@ func _ready() -> void:
 	scene_host.warp_finished.connect(_on_dialog_closed)
 	if start_in_base and benchmark == null:
 		scene_host.enable()
+		if DisplayServer.get_name() != "headless":
+			scene_host.begin_prewarm()
 	_on_dialog_closed()
 	_show_end_if_finished()
 

@@ -354,7 +354,7 @@ Abnahme: Reset-Rundlauf (Reset → Speichern → Laden → Digest gleich), Wald 
 Modul-Kit je Stufe (4), Licht je Stufe (Neon flackernd → Industrie → LED-Linien), Deko (Planen, Eimer unter Tropfstellen → Glaswände, Bildschirme ohne Text), Stufen-Wechsel-Effekt.
 Abnahme: `basis_s1/s2/s3(/s4)_totale` nebeneinander als Vergleichsbild; Benchmark je Stufe im Budget.
 
-**B14 – Teleporter-Warp final und Audio (M)**
+**B14 – Teleporter-Warp final und Audio (M)** – **erledigt 2026-12-06** (Branch `basis-b14`; Abweichungen im Änderungslog `docs/PLAN.md`; Playtest-Frage „wirkt der Warp cool?“ offen)
 Warp-Shader, Materialisieren, Ton, Zwischenbild bei langsamer Ladezeit (Warp-Tunnel läuft weiter, kein Ladebalken), Shader-Vorwärmen beim ersten Start.
 Abnahme: `teleport_warp_mitte`; kein Bild > 100 ms Hänger nach dem Warp (Frame-Log); Playtest-Frage „wirkt der Warp cool?“.
 

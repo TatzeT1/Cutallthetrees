@@ -304,6 +304,65 @@ def thunder_far() -> np.ndarray:
     return _thunder(7.0, 0.1, (110.0, 260.0), 6)
 
 
+# --- Teleporter-Warp (B14) -------------------------------------------------------------------
+# Eigener Zufallsgenerator, damit alle älteren Klänge unverändert bleiben.
+PRNG = np.random.default_rng(20261205)
+
+
+def _sweep(seconds: float, f0: float, f1: float) -> np.ndarray:
+    """Sinus mit exponentiell gleitender Frequenz f0 -> f1 (Phase aus der Summe)."""
+    t = _t(seconds)
+    f = f0 * (f1 / f0) ** (t / seconds)
+    return np.sin(2 * np.pi * np.cumsum(f) / RATE)
+
+
+def _lowpass(x: np.ndarray, cutoff: float) -> np.ndarray:
+    # Tiefpass über FFT-Maske (kein scipy nötig).
+    spec = np.fft.rfft(x)
+    f = np.fft.rfftfreq(x.size, 1.0 / RATE)
+    return np.fft.irfft(spec / (1.0 + (f / cutoff) ** 4), x.size)
+
+
+def warp_out() -> np.ndarray:
+    """Abflug: steigendes Schwirren (gleitende Töne plus Rauschen) bis zum tiefen Schlag beim
+    Szenentausch (0,7 s), danach leiser Tunnel-Nachhall."""
+    n = int(1.6 * RATE)
+    t = np.arange(n) / RATE
+    rise = np.clip(t / 0.7, 0.0, 1.0)
+    x = np.zeros(n)
+    for f0, f1, a in ((90.0, 520.0, 0.5), (180.0, 1100.0, 0.35), (360.0, 2600.0, 0.18)):
+        sw = _sweep(0.7, f0, f1)
+        x[: sw.size] += a * sw * rise[: sw.size] ** 1.6
+    hiss = PRNG.standard_normal(n)
+    hiss = _lowpass(hiss, 5000.0) - _lowpass(hiss, 900.0)
+    x += 0.25 * hiss * rise**2 * (t < 0.7)
+    thump = _sweep(0.5, 120.0, 38.0) * _env(_t(0.5), 0.004, 0.16)
+    _place(x, 1.1 * thump, 0.7)
+    tail = _lowpass(PRNG.standard_normal(n), 700.0) * np.exp(-np.maximum(t - 0.7, 0.0) / 0.35)
+    x += 0.5 * tail * (t >= 0.7)
+    return _normalize(np.tanh(1.3 * x), -3.0)
+
+
+def warp_in() -> np.ndarray:
+    """Ankunft (Materialisieren): fallendes Schimmern, ein heller Perlen-Akkord und ein weicher
+    tiefer Ton, der den Raum füllt."""
+    n = int(1.4 * RATE)
+    t = np.arange(n) / RATE
+    x = np.zeros(n)
+    fall = np.clip(1.0 - t / 0.75, 0.0, 1.0)
+    for f0, f1, a in ((3200.0, 700.0, 0.3), (2100.0, 420.0, 0.35), (1300.0, 260.0, 0.3)):
+        sw = _sweep(0.75, f0, f1)
+        x[: sw.size] += a * sw * np.sin(np.pi * np.clip(t[: sw.size] / 0.75, 0, 1)) ** 0.8
+    sparkle = PRNG.standard_normal(n)
+    sparkle = _lowpass(sparkle, 9000.0) - _lowpass(sparkle, 3500.0)
+    x += 0.22 * sparkle * fall**2
+    for k, f in enumerate((523.25, 659.25, 783.99)):
+        _place(x, 0.28 * _tone(f, 0.9, 0.25, ((1.0, 1.0), (2.0, 0.3), (3.0, 0.1))), 0.55 + 0.04 * k)
+    low = np.sin(2 * np.pi * 55.0 * t) * _env(t, 0.25, 0.5) * 0.7
+    x += low
+    return _normalize(np.tanh(1.2 * x), -3.0)
+
+
 SOUNDS = {
     "ui_click": ui_click,
     "ui_tap": ui_tap,
@@ -321,6 +380,8 @@ SOUNDS = {
     "thunder_near": thunder_near,
     "thunder_mid": thunder_mid,
     "thunder_far": thunder_far,
+    "warp_out": warp_out,
+    "warp_in": warp_in,
 }
 
 
@@ -337,10 +398,13 @@ def main() -> None:
     root = pathlib.Path(__file__).resolve().parent.parent
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=str(root / "assets/audio/sfx/gen"))
+    ap.add_argument("--only", nargs="*", default=None, help="nur diese Klänge schreiben")
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for name, fn in SOUNDS.items():
+        if args.only is not None and name not in args.only:
+            continue
         samples = fn()
         write_wav(out / f"{name}.wav", samples)
         print(f"GEN_AUDIO: {name}.wav {samples.size / RATE:.2f} s")

@@ -10,6 +10,14 @@ extends Node
 ## geschlossenen Bild die Szenen tauschen; mindestens [constant SETTLE_FRAMES] Bilder warten
 ## (Shader, erste Chunks); ausblenden. Gesamtdauer mindestens [constant WARP_MIN_S].
 ##
+## B14: Der Tunnel ist ein Shader, beim Einblenden der Ankunft baut er die Szene Zelle für Zelle
+## auf („Materialisieren“). Dauert das Laden nach dem Tausch länger, läuft der Tunnel einfach
+## weiter (kein Ladebalken): Der Host hält das Bild zu, bis [constant CALM_FRAMES] Bilder in Folge
+## schneller als [constant CALM_STEP_S] waren, höchstens [constant WARP_MAX_S]. Ton: [constant
+## AudioCues.WARP_OUT] beim Start, [constant AudioCues.WARP_IN] beim Aufbau. Beim ersten Start
+## wärmt [method begin_prewarm] Shader und Welt unter dem Tunnel vor, damit der erste Warp nicht
+## hängt.
+##
 ## Abweichung vom Plan 4.1: Die Welt bleibt als Knoten bestehen und ruht nur ([method
 ## GameWorld.park]); die Oberfläche (HUD, Bau-Modus, Aufgaben, Ton) hält Verweise auf sie, und ein
 ## Neuaufbau des Waldes kostete Sekunden. Die Basis wird je Besuch frisch instanziert und beim
@@ -28,7 +36,7 @@ signal warp_finished
 ## Die Basis wurde neu aufgebaut (Oberfläche hängt sich an Kartentisch und Werkzeugstand).
 signal base_entered(base: BaseWorld)
 
-enum Phase { IDLE, OUT, HOLD, IN }
+enum Phase { IDLE, OUT, HOLD, IN, PREWARM }
 
 const PLACE_BASE: String = "base"
 const PLACE_WORLD: String = "world"
@@ -36,9 +44,19 @@ const BASE_SCENE: PackedScene = preload("res://scenes/base.tscn")
 const WARP_MIN_S: float = 2.2
 const FADE_S: float = 0.7
 const SETTLE_FRAMES: int = 3
+## Ruhige Bilder in Folge, bevor der Tunnel aufgeht, und was als ruhig zählt (echter Zeitschritt).
+const CALM_FRAMES: int = 5
+const CALM_STEP_S: float = 0.05
+## Längste Haltezeit des Tunnels bei langsamem Laden (danach geht er trotzdem auf).
+const WARP_MAX_S: float = 8.0
+## Bilder des Vorwärmens, in denen die Welt unter dem Tunnel gezeichnet wird.
+const PREWARM_FRAMES: int = 4
 ## Längster Zeitschritt, den ein Warp-Bild zählt (nach dem Tausch bleibt das Ausblenden sichtbar).
 const MAX_STEP_S: float = 0.1
 const ACTION_HOME: String = "go_home"
+
+## Das Vorwärmen lief in diesem Prozess schon.
+static var prewarmed: bool = false
 
 var enabled: bool = false
 var place: String = PLACE_WORLD
@@ -61,6 +79,7 @@ var _in_start: float = 0.0
 var _settle: int = 0
 var _dest_place: String = PLACE_WORLD
 var _started_ms: int = 0
+var _calm: int = 0
 
 
 func setup(main: Node, world: GameWorld, fx: TravelFx) -> void:
@@ -165,6 +184,7 @@ func _process(delta: float) -> void:
 ## Ein Bild: Warp-Ablauf bzw. Haltetaste. Öffentlich, damit Werkzeuge und Tests die Zeit steuern.
 func advance(delta: float) -> void:
 	var dt: float = minf(delta, MAX_STEP_S)
+	_calm = _calm + 1 if delta < CALM_STEP_S else 0
 	match _phase:
 		Phase.IDLE:
 			_poll_home(dt)
@@ -175,19 +195,65 @@ func advance(delta: float) -> void:
 				_swap()
 				_phase = Phase.HOLD
 				_settle = 0
+				_calm = 0
 		Phase.HOLD:
 			_t += dt
 			_settle += 1
 			_fx.set_warp(1.0, _t)
-			if _t >= WARP_MIN_S - FADE_S and _settle >= SETTLE_FRAMES:
-				_phase = Phase.IN
-				_in_start = _t
+			var calm_ok: bool = (
+				_settle >= SETTLE_FRAMES and (_calm >= CALM_FRAMES or _waited_too_long())
+			)
+			if _t >= WARP_MIN_S - FADE_S and calm_ok:
+				_begin_in()
 		Phase.IN:
 			_t += dt
-			var k: float = clampf((_t - _in_start) / FADE_S, 0.0, 1.0)
-			_fx.set_warp(1.0 - smoothstep(0.0, 1.0, k), _t)
-			if k >= 1.0:
-				_finish()
+			_step_in()
+		Phase.PREWARM:
+			_t += dt
+			_settle += 1
+			_fx.set_warp(1.0, _t)
+			if _settle == 2:
+				_world.unpark()
+			elif _settle >= 2 + PREWARM_FRAMES and _calm >= CALM_FRAMES:
+				_world.park()
+				base.rig.camera().make_current()
+				_begin_in()
+
+
+## Vorwärmen beim ersten Start in der Basis: Unter dem geschlossenen Tunnel wird die Welt kurz
+## gezeichnet (Shader, Chunks, Meshes), dann baut sich die Basis auf. Nur einmal je Prozess;
+## false, wenn nichts zu tun ist.
+func begin_prewarm() -> bool:
+	if not enabled or busy() or prewarmed or place != PLACE_BASE or base == null:
+		return false
+	prewarmed = true
+	_phase = Phase.PREWARM
+	_t = 0.0
+	_settle = 0
+	_calm = 0
+	_started_ms = Time.get_ticks_msec()
+	_world.input_enabled = false
+	base.input_enabled = false
+	_fx.set_warp(1.0, 0.0)
+	return true
+
+
+## Dauert der Warp (Echtzeit) länger als [constant WARP_MAX_S]?
+func _waited_too_long() -> bool:
+	return Time.get_ticks_msec() - _started_ms >= int(WARP_MAX_S * 1000.0)
+
+
+func _begin_in() -> void:
+	_phase = Phase.IN
+	_in_start = _t
+	AudioManager.play(AudioCues.WARP_IN)
+
+
+func _step_in() -> void:
+	var k: float = clampf((_t - _in_start) / FADE_S, 0.0, 1.0)
+	_fx.set_warp(1.0, _t, smoothstep(0.0, 1.0, k))
+	if k >= 1.0:
+		_finish()
 
 
 ## Zeit seit Warp-Beginn in Sekunden (Werkzeuge, Tests).
@@ -220,6 +286,7 @@ func _start_warp() -> void:
 	if base != null:
 		base.input_enabled = false
 	_fx.set_warp(0.0, 0.0)
+	AudioManager.play(AudioCues.WARP_OUT)
 
 
 func _swap() -> void:

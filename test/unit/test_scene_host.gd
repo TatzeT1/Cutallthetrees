@@ -199,3 +199,41 @@ func test_disable_returns_to_world() -> void:
 	assert_false(world.parked)
 	assert_null(host.base)
 	assert_eq(get_viewport().get_camera_3d(), world.rig.camera())
+
+
+func test_warp_plays_cues_and_reveals() -> void:
+	var fx: TravelFx = main.get("travel_fx") as TravelFx
+	host.go_world()
+	var max_reveal: float = 0.0
+	var guard: int = 0
+	while host.busy() and guard < 600:
+		host.advance(1.0 / 30.0)
+		max_reveal = maxf(max_reveal, fx.reveal)
+		guard += 1
+	assert_gt(max_reveal, 0.9, "Szene baut sich auf")
+	assert_false(fx.visible, "Overlay danach aus")
+	assert_true(AudioCues.has_cue(AudioCues.WARP_OUT))
+	assert_true(AudioCues.has_cue(AudioCues.WARP_IN))
+
+
+func test_slow_frames_keep_tunnel_closed() -> void:
+	host.go_world()
+	for _i: int in 40:
+		host.advance(1.0 / 30.0)
+		if host.warp_progress() > 0.8:
+			break
+	# Langsame Bilder (0,2 s) nach dem Tausch: Tunnel bleibt zu, bis es ruhig wird.
+	for _i: int in 6:
+		host.advance(0.2)
+	assert_true(host.busy(), "Tunnel läuft weiter")
+	_finish_warp()
+
+
+func test_prewarm_runs_once_and_ends_in_base() -> void:
+	SceneHost.prewarmed = false
+	assert_true(host.begin_prewarm())
+	assert_false(host.begin_prewarm(), "nur einmal")
+	_finish_warp()
+	assert_true(host.in_base())
+	assert_true(world.parked)
+	assert_eq(get_viewport().get_camera_3d(), host.base.rig.camera())

@@ -92,6 +92,7 @@ Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audi
 | `sfx/gen/log_knock.wav`, `coin.wav` (Holz-„Tock“, wenn ein Stamm auf der Waage bzw. der Trage landet, und Münzen beim Holzankauf; synthetisiert mit `tools/gen_audio.py`, Playtest-Runde 2 Paket A, Teil 3) | Projekt (selbst erstellt) | CC0 | dieses Repository |
 | `music/gen/drive_a.ogg`, `drive_b.ogg`, `finale.ogg`, `credits.ogg` (treibende Stücke für Bau-Modus und Fahrzeuge, Kettenzug-Finale, Abspann; vollständig prozedural synthetisiert mit `tools/gen_music.py`, M6 Teil 5, keine fremden Samples) | Projekt (selbst erstellt) | CC0 | dieses Repository |
 | `sfx/gen/rain_loop.wav`, `thunder_near.wav`, `thunder_mid.wav`, `thunder_far.wav` (Tropenregen als nahtlose Schleife und Donner in drei Entfernungen; synthetisiert mit `tools/gen_audio.py`, M5.13 Punkt 4) | Projekt (selbst erstellt) | CC0 | dieses Repository |
+| `sfx/gen/warp_out.wav`, `warp_in.wav` (Teleporter-Warp: Abflug mit steigendem Schwirren und tiefem Schlag, Ankunft mit fallendem Schimmern und Akkord; rein synthetisiert mit `tools/gen_audio.py`, Basis-Umbau B14) | Projekt (selbst erstellt) | CC0 | dieses Repository |
 | `sfx/chainsaw_druki.ogg` | druki | CC0 | https://freesound.org/people/druki/sounds/595765/ |
 | `sfx/tree_fall_aabbccddee123.ogg` | aabbccddee123 | CC0 | https://freesound.org/people/aabbccddee123/sounds/469441/ |
 | `sfx/helicopter_bzamecnik.ogg` (gekürzt) | bzamecnik | CC0 | https://freesound.org/people/bzamecnik/sounds/348991/ |
