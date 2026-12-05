@@ -54,14 +54,30 @@ static func default_world() -> WorldDef:
 	return w
 
 
-## Liest den optionalen Abschnitt "world" in [param data].
+## Liest die Welt-Definitionen aus [param data]: der Abschnitt "worlds" ([DefsWorlds], Paket B2)
+## oder, ohne ihn, der ältere Abschnitt "world" (kleine Test-Daten); beides zugleich ist ein
+## Fehler. [member Defs.world] bleibt der Zugriff auf die Standard-Welt (die erste aktive).
 static func parse(d: Defs, data: Dictionary) -> void:
 	d.world = default_world()
+	d.worlds = DefsWorlds.legacy(d.world)
+	if data.has("worlds"):
+		if data.has("world"):
+			d._err("world", "neben 'worlds' nicht erlaubt (die Welt steht dort)")
+		DefsWorlds.parse(d, data)
+		return
 	if not data.has("world"):
 		return
 	var e: Dictionary = d._req_dict(data, "world", "")
-	var p: String = "world"
-	d._check_keys(e, KEYS, p)
+	d.world = parse_def(d, e, "world")
+	d.worlds = DefsWorlds.legacy(d.world)
+
+
+## Liest eine Welt (Konzessionsgebiet und Baumklassen) aus [param e]; [param p] ist der Pfad.
+## [param extra] = weitere erlaubte Felder (die Felder der Welt-Definition).
+static func parse_def(d: Defs, e: Dictionary, p: String, extra: PackedStringArray = []) -> WorldDef:
+	var keys: PackedStringArray = KEYS.duplicate()
+	keys.append_array(extra)
+	d._check_keys(e, keys, p)
 	var w: WorldDef = WorldDef.new()
 	w.concession_trees = d._req_num(e, "concession_trees", p)
 	w.expansion_trees = d._opt_num(e, "expansion_trees", p, 0.0)
@@ -75,13 +91,19 @@ static func parse(d: Defs, data: Dictionary) -> void:
 		tc.share = d._req_num(c, "share", cp)
 		tc.price_factor = d._opt_num(c, "price_factor", cp, 1.0)
 		w.tree_classes.append(tc)
-	d.world = w
+	return w
 
 
 ## Wertebereiche und Querverweise.
 static func validate(d: Defs) -> void:
-	var w: WorldDef = d.world
-	var p: String = "world"
+	if d.worlds.size() == 1 and d.worlds[0].legacy:
+		validate_def(d, d.world, "world")
+	else:
+		DefsWorlds.validate(d)
+
+
+## Prüft eine einzelne Welt unter dem Pfad [param p].
+static func validate_def(d: Defs, w: WorldDef, p: String) -> void:
 	d._in_range(w.concession_trees, 1000.0, 5.0e6, p + ".concession_trees")
 	d._at_least(w.expansion_trees, 0.0, p + ".expansion_trees")
 	if w.tree_classes.is_empty():

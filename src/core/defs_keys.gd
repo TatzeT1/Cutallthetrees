@@ -48,9 +48,12 @@ static func collect(d: Defs) -> PackedStringArray:
 		keys.append(t.key)
 	for v: DefsVehicles.VehicleDef in d.vehicles:
 		keys.append_array([v.name_key, v.desc_key])
-	for c: DefsWorld.TreeClassDef in d.world.tree_classes:
-		if c.name_key != "":
-			keys.append(c.name_key)
+	for w: DefsWorlds.WorldEntry in d.worlds:
+		if w.name_key != "":
+			keys.append(w.name_key)
+		for c: DefsWorld.TreeClassDef in w.def.tree_classes:
+			if c.name_key != "":
+				keys.append(c.name_key)
 	var pd: DefsProgress.ProgressDef = d.progress
 	for r: DefsProgress.RankDef in pd.ranks:
 		keys.append(r.name_key)

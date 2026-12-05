@@ -76,6 +76,8 @@ var zoom_stages: Array[ZoomStageDef] = []
 var vehicles: Array[DefsVehicles.VehicleDef] = []
 ## Kompakte Welt (M5.5b Teil 3, optional; [DefsWorld]).
 var world: DefsWorld.WorldDef = DefsWorld.default_world()
+## Welt-Definitionen (Paket B2, [DefsWorlds]); [member world] ist die der Standard-Welt.
+var worlds: Array[DefsWorlds.WorldEntry] = DefsWorlds.legacy(world)
 ## Tageszeit und Wetter (M5.13 Punkt 4, optional; [DefsSky]).
 var sky: DefsSky.SkyDef = DefsSky.default_sky()
 ## Handholz (M5.7 Teil 2, optional; [DefsHandLogs]): Stämme, Trage, Händler, Abholservice.
@@ -429,6 +431,22 @@ func get_vehicle(id: String) -> DefsVehicles.VehicleDef:
 	return null
 
 
+## Welt-Definition zur ID oder null.
+func get_world(id: String) -> DefsWorlds.WorldEntry:
+	for w: DefsWorlds.WorldEntry in worlds:
+		if w.id == id:
+			return w
+	return null
+
+
+## ID der Standard-Welt (die erste aktive).
+func default_world_id() -> String:
+	for w: DefsWorlds.WorldEntry in worlds:
+		if w.active:
+			return w.id
+	return DefsWorlds.DEFAULT_ID
+
+
 ## Widerstandsart zur ID oder null.
 func get_resistance_kind(id: String) -> ResistanceKindDef:
 	for k: ResistanceKindDef in resistance.kinds:
@@ -470,6 +488,7 @@ func _parse(data: Dictionary) -> void:
 				"quarterly",
 				"vehicles",
 				"world",
+				"worlds",
 				"sky",
 				"items",
 				"recipes",

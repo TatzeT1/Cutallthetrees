@@ -1756,3 +1756,10 @@ PART_BRIQUETTE_PRESS_NAME_SHORT,Brikettpresse,Briq. press
 PART_INTAKE_NAME_SHORT,Annahme,Intake
 SLOT_TOO_OLD,Akte aus früherem Geschäftsjahr. Passt nicht mehr in die Ablage.,Record from a previous fiscal system. No longer compatible with the archive.
 TITLE_OLD_SAVE,Ein älterer Spielstand wurde abgelegt und nicht gelöscht. Das Unternehmen wurde neu aufgestellt: bitte ein neues Spiel beginnen.,An older save was filed away and not deleted. The company has been restructured: please start a new game.
+WORLD_AMAZON,Amazonas-Konzession,Amazon concession
+WORLD_WINTER,Nordwald (demnächst),Northern forest (coming soon)
+WORLD_RAINFOREST,Echter Regenwald (demnächst),True rainforest (coming soon)
+TREE_CLASS_SPRUCE,Fichte,Spruce
+TREE_CLASS_PINE,Kiefer,Pine
+TREE_CLASS_ANCIENT,Urbaum,Ancient tree
+TREE_CLASS_CANOPY_RF,Kronenbaum (Regenwald),Canopy tree (rainforest)
