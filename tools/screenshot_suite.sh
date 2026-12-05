@@ -207,6 +207,10 @@ SUITE_POSES=(
   # Paket K3 (Erste Kette, Leben): Figuren fällen die fälligen Bäume im Sichtkreis selbst (Warteliste,
   # Bündelfaktor); das laufende Sägewerk zeigt Blatt, Sägemehl und grüne Lampe, das stehende nichts.
   "crew_kopplung_p1|--felled=3000 --bought=p1:12 --pose=front --crew=18 --watch=termite,3,1.2,1,0.15"
+  # Figuren Gruppe B (Referenzblaetter 2026-12-04): je Tierart eine Nahaufnahme an der Fällfront
+  "crew_tier_specht|--felled=3000 --bought=p2:8 --pose=front --crew=18 --watch=woodpecker,2.2,1.3,1,0.6"
+  "crew_tier_eichhoernchen|--felled=3000 --bought=p3:8 --pose=front --crew=18 --watch=squirrel,2.4,1.2,1,0.4"
+  "crew_tier_biber|--felled=3000 --bought=p4:8 --pose=front --crew=18 --watch=beaver,3.2,1.3,1,0.5"
   "crew_kopplung_p5|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,6,2.2,1,0.3"
   "werk_saege_laeuft|--felled=3e5 --hand=anim:laeuft"
   "werk_saege_steht|--felled=3e5 --hand=anim:steht"
