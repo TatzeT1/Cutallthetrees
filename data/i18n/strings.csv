@@ -1828,3 +1828,5 @@ PART_POWER_NODE_NAME_SHORT,Verteiler,Dist. box
 PART_PYROLYSIS_PLANT_NAME_SHORT,Pyrolyse,Pyrolysis
 PART_BRIQUETTE_PRESS_NAME_SHORT,Brikettpresse,Briq. press
 PART_INTAKE_NAME_SHORT,Annahme,Intake
+MENU_GFX_MEDIUM,Mittel,Medium
+"MENU_GFX_MEDIUM_NOTE","Volle Sichtweite, Schatten, Gras, Wasser mit Wellen und Spiegelung. Ohne die teuersten Lichteffekte.","Full view distance, shadows, grass, rippling reflective water. Without the costliest lighting effects."

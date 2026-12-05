@@ -56,6 +56,7 @@ var mood: WorldMood = WorldMood.from_progress(0.0)
 var stage_f: float = 0.0
 
 var _sky_mat: ShaderMaterial = null
+var _quality: GraphicsQuality = GraphicsQuality.new()
 var _sun_energy: float = 1.0
 ## Sonnenenergie aus Standort-Look und Stimmung.
 var _sun_energy_now: float = 1.0
@@ -97,6 +98,11 @@ func capture(environment: WorldEnvironment, p_sun: DirectionalLight3D) -> void:
 	_ground_contrast = env.adjustment_contrast
 	if env.sky != null:
 		_sky_mat = env.sky.sky_material as ShaderMaterial
+
+
+## Grafik-Stufe für Licht und Atmosphäre (Environment-Effekte je Stufe).
+func apply_quality(q: GraphicsQuality) -> void:
+	_quality = q if q != null else GraphicsQuality.new()
 
 
 ## Neue Stimmung (nur bei Änderung des Fortschritts wirksam).
