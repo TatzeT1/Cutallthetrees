@@ -19,8 +19,9 @@ const TM_MODE: PackedInt32Array = [0, 3, 3]
 const TM_EXPOSURE: PackedFloat32Array = [1.0, 0.72, 0.72]
 const TM_SATURATION: PackedFloat32Array = [1.0, 1.25, 1.25]
 
-## Volumennebel (Stufe Hoch): Dichte bei klarem Mittag, Farbe klar bzw. staubig.
-const VOL_DENSITY: float = 0.012
+## Volumennebel (Stufe Hoch): Dichte bei klarem Mittag, Farbe klar bzw. staubig. Aus (0): Er
+## legt über die Sichtweite hinaus einen grauen Schleier über Berge und Ferne (Review 2026-12-05).
+const VOL_DENSITY: float = 0.0
 const VOL_ALBEDO: Color = Color(1.0, 0.97, 0.88)
 const VOL_ALBEDO_DUST: Color = Color(0.9, 0.74, 0.52)
 

@@ -146,8 +146,11 @@ void fragment() {
 	float wfade = 1.0 / (1.0 + cam_d / 90.0);
 	vec2 gt = vec2(0.0);
 	if (ribbon < 0.5) {
-		w_waves(wpos, TIME, g);
-		gt = g * 3.2 * wfade;
+		// Niedrig: keine Wellensumme (spart Rechenzeit), nur der alte Pfad mit Wellenlinien.
+		if (q > 0.5) {
+			w_waves(wpos, TIME, g);
+			gt = g * 3.2 * wfade;
+		}
 	} else {
 		// Fließend: Kräuselung entlang UV.y (bachab), Wellen bremsen.
 		gt = vec2(0.0);
