@@ -209,8 +209,12 @@ func test_holding_strikes_four_times_per_second() -> void:
 ## geplant; Sprünge haben kein Fenster.
 func test_front_fells_with_animation_but_jumps_do_not() -> void:
 	var st: GameState = GameManager.session.state
-	st.bought["p1"] = 20
+	st.bought["p5"] = 12
+	# Der Wald beginnt erst hinter dem Betriebsgelände (rund 30 m): Front dorthin legen.
+	st.felled = 165.0
 	world.sync(true)
+	var ft: FrontThrottle = world.get("_front_throttle") as FrontThrottle
+	ft.enabled = false
 	var s: ForestStreamer = _streamer()
 	var rate: float = GameManager.session.eco.trees_per_second(st)
 	for _i: int in 30:
@@ -257,6 +261,8 @@ func test_walking_streams_chunks() -> void:
 	for _i: int in 40:
 		world.rig.move(it, 0.5)
 		world.call("_apply_view")
+		# Chunks werden auf Arbeits-Threads gebaut und erst im nächsten Bild übernommen.
+		await get_tree().process_frame
 	assert_gt(_streamer().chunks_built, loaded0, "beim Laufen nachgeladen")
 
 
@@ -590,6 +596,9 @@ func test_mood_follows_progress() -> void:
 
 
 func test_lod_toggle_refreshes_near_trees_at_once() -> void:
+	# Um den Start liegt das Betriebsgelände ohne Bäume: an die Waldkante stellen.
+	var spot: PackedFloat64Array = world.front_position()
+	world.teleport(spot[0], spot[1], spot[2])
 	world._process(0.016)
 	assert_gt(_streamer().near_count(), 0, "zu Fuß: Nah-Modelle aktiv")
 	world.renderer.set_lod_enabled(false)

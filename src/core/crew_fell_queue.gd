@@ -17,7 +17,9 @@ extends RefCounted
 
 ## Höchstzahl wartender Bäume, Höchstwartezeit (s) ab Fälligkeit und Höchstfaktor des Bündels.
 const MAX_PENDING: int = 48
-const MAX_WAIT_S: float = 25.0
+## Höchstzahl wartender Bäume, solange der Spieler sie sieht.
+const SEEN_PENDING_MAX: int = 192
+const MAX_WAIT_S: float = 300.0
 const BUNDLE_MAX: float = 64.0
 ## Leistung einer Figur (Bäume/s) und Glättungszeit (s) der gemessenen Fälligkeits-Rate.
 const CAPACITY_PER_UNIT: float = 0.1
@@ -113,7 +115,8 @@ func offer(
 	dt: float,
 	now: float,
 	cap: float,
-	skip: Dictionary[int, bool] = {}
+	skip: Dictionary[int, bool] = {},
+	is_seen: Callable = Callable()
 ) -> Array[ForestCells.TreeInfo]:
 	var added: Array[ForestCells.TreeInfo] = []
 	if dt > 0.0:
@@ -126,7 +129,9 @@ func offer(
 		if not shown(key, bundle):
 			bundled_away += 1
 			continue
-		if pending.size() >= MAX_PENDING:
+		# Gesehene Bäume warten auch über die Höchstzahl hinaus (bis [constant SEEN_PENDING_MAX]).
+		var seen_now: bool = is_seen.is_valid() and is_seen.call(t) as bool
+		if pending.size() >= (SEEN_PENDING_MAX if seen_now else MAX_PENDING):
 			dropped += 1
 			continue
 		var item: Item = Item.new()
@@ -154,12 +159,16 @@ func take_nearest(pos: Vector2, max_dist: float = INF) -> ForestCells.TreeInfo:
 	return best.tree
 
 
-## Wartende Bäume, die länger als [constant MAX_WAIT_S] auf eine Figur warten (verlassen die Liste).
-func expire(now: float) -> Array[ForestCells.TreeInfo]:
+## Wartende Bäume, die länger als [constant MAX_WAIT_S] auf eine Figur warten und nicht gesehen
+## werden (verlassen die Liste).
+func expire(now: float, is_seen: Callable = Callable()) -> Array[ForestCells.TreeInfo]:
 	var out: Array[ForestCells.TreeInfo] = []
 	for key: int in pending.keys():
 		var item: Item = pending[key]
 		if now - item.since > MAX_WAIT_S:
+			# Was der Spieler sieht, wartet weiter (nie still verschwinden).
+			if is_seen.is_valid() and is_seen.call(item.tree) as bool:
+				continue
 			out.append(item.tree)
 			pending.erase(key)
 			dropped += 1

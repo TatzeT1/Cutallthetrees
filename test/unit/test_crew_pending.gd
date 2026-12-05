@@ -25,7 +25,9 @@ func after_each() -> void:
 
 
 ## Front erreicht, dann [param seconds] s mit der Produktionsrate vorspulen.
-func _play(bought: Dictionary[String, int], seconds: int) -> CrewView:
+func _play(bought: Dictionary[String, int], seconds: int, throttled: bool = false) -> CrewView:
+	var ft: FrontThrottle = world.get("_front_throttle") as FrontThrottle
+	ft.enabled = throttled
 	var st: GameState = GameManager.session.state
 	for id: String in bought:
 		st.bought[id] = bought[id]
@@ -52,6 +54,19 @@ func test_due_trees_wait_for_figures_and_figures_take_them() -> void:
 	for key: int in q.pending.keys():
 		assert_true(s.reserved.has(key), "wartender Baum ist im Wald-Puffer reserviert")
 	assert_lte(q.pending.size(), CrewFellQueue.MAX_PENDING)
+
+
+## Mit Drossel rückt die Front nur mit der Crew-Leistung vor: Statistik und Front klaffen
+## auseinander, die fälligen Bäume an den Stellen werden trotzdem von Figuren gefällt.
+func test_throttled_front_lags_but_figures_fell_what_is_due() -> void:
+	var crews: CrewView = _play({"p5": 12}, 160, true)
+	var st: GameState = GameManager.session.state
+	var q: CrewFellQueue = crews.pending.queue
+	var ft: FrontThrottle = world.get("_front_throttle") as FrontThrottle
+	assert_gt(ft.rank_rate, 0.0)
+	assert_gt(q.taken + crews.trees_felled, 0, "Figuren fällen die fälligen Bäume")
+	assert_lt(world.renderer.streamer.front_eff, st.felled + 3000.0, "Front hinter der Statistik")
+	assert_lte(q.dropped, 0, "nichts verschwindet im Blickfeld still")
 
 
 func test_no_group_stands_without_a_target() -> void:

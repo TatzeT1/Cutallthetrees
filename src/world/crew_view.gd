@@ -19,15 +19,12 @@ extends Node3D
 ##   arbeitenden Einheiten ([method AudioManager.set_crew_loops]).
 ## Positionen sind Welt-x/z ([CrewTask]); gezeichnet wird lokal zum [WorldOrigin].
 ##
-## Playtest-Runde 2 (A2): Wege um Wald, Wasser und Gebäude ([CrewRoute], [CrewNav]), Standplatz
-## auf der gerodeten Seite und frei von anderen Einheiten, Einsatzstellen bleiben stehen, bis
-## der Spieler weit weg ist, Füße und Räder auf dem Gelände ([CrewPose]), Fernfiguren und
-## Mindestgröße statt Verschwinden ([CrewLod]); Lkw-Strecken siehe [CrewRoad].
+## Playtest-Runde 2 (A2): Wege um Wald, Wasser, Gebäude ([CrewRoute], [CrewNav]), freier Standplatz,
+## Füße und Räder auf dem Gelände ([CrewPose]), Fernfiguren ([CrewLod]); Lkw: [CrewRoad].
 
 ## Spieler muss so weit (m) gelaufen sein, bis die Einsatzstellen neu bestimmt werden.
 const SITE_STEP: float = 10.0
-## Neue Ziele je Bild (verteilt die Suche über mehrere Bilder).
-const CLAIMS_PER_FRAME: int = 2
+const CLAIMS_PER_FRAME: int = 2  # neue Ziele je Bild
 ## Pause (s) nach einer erfolglosen Baum-Suche, bevor dieselbe Einheit es wieder versucht.
 const CLAIM_RETRY_S: float = 0.4
 const FRESH_WALK_M: float = 6.0  # neue Crews starten so weit (m) vor dem ersten Baum
@@ -674,13 +671,16 @@ func _fell(m: Member) -> bool:
 	return ok
 
 
-## Gibt den Baum eines Mitglieds frei; [param fall_if_due]: ist er fällig, fällt er jetzt.
+## Gibt den Baum eines Mitglieds frei; [param fall_if_due]: fällig und Fäller am Stamm: er fällt.
 func _release(m: Member, fall_if_due: bool) -> void:
 	if m.held == null:
 		return
 	if fall_if_due and m.held.info.rank < streamer.front_eff:
-		_fell(m)
-		return
+		if CrewPending.feller_at_tree(m):
+			_fell(m)
+			return
+		if pending.hand_back(self, m):
+			return
 	var key: int = m.held.info.key()
 	_taken.erase(key)
 	streamer.set_reserved(key, false)
@@ -903,7 +903,7 @@ func _new_member(u: CrewPlan.Unit) -> Member:
 	var m: Member = Member.new()
 	m.unit = u
 	m.variant = u.index * 3 + int(u.kind)
-	m.task = CrewTask.new(CrewTask.params_for(u.kind), _spawn_point(u))
+	m.task = CrewTask.new(pending.params_of(u.kind), _spawn_point(u))
 	m.task.heading = float(u.index) * 1.3
 	match u.kind:
 		CrewPlan.Kind.HARVESTER:

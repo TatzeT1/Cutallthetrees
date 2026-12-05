@@ -196,6 +196,11 @@ SUITE_POSES=(
   # Crews arbeiten, --watch stellt die Kamera.
   "crew_tageloehner|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
   "crew_baumfall|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
+  # Fix Fällen: Vorwarn-Wackeln (Ausschlag am stärksten) und mittlerer Fall neben dem Fäller; die
+  # Warteschlange zeigt stehende, wartende Bäume und die Crew bei der Arbeit am Stamm.
+  "faellen_vorwarnung|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,13,3.0,-1 --crew-fall=0.63"
+  "faellen_kippt|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,13,3.0,-1 --crew-fall=1.5"
+  "faellen_warteschlange|--felled=3000 --bought=p5:12 --pose=front --crew=90 --watch=laborer,7,2.0,1"
   "crew_kettensaege|--felled=20000 --bought=p5:20,p6:8 --pose=front --crew=9 --watch=sawyer,4,1.6,1"
   "crew_harvester|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=harvester,22,7,1"
   "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
