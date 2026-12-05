@@ -318,7 +318,7 @@ Abnahme: Test „Crew-Holz kommt als Lose am Schacht an“, Überlauf-Preis, Off
 `base_rooms.gd`, `BuildArea`-Schnittstelle (+ Übergangs-`WorldBuildArea`), Deckenhöhe in `FactoryStack`, Türfelder für Bänder, Befehle `room_unlock`, `base_stage_up`; `base` in `balance.json` mit Validator; Hafen/Bahn/Lkw/Planieren aus F3 entfernen (3.3).
 Abnahme: Bau außerhalb freigeschalteter Räume abgelehnt, Band durch Tür erlaubt, Wand nicht; Stapeln bis Decke; verify grün.
 
-**B5 – Kern: Hand-Stationen, `hand_work`, Leiter Hand → Auto (L)**
+**B5 – Kern: Hand-Stationen, `hand_work`, Leiter Hand → Auto (L)** – **erledigt 2026-12-05** (Branch `basis-b5` ab `basis-b3` + `basis-b4` + `basis-b2-fix`; Abweichungen im Änderungslog `docs/PLAN.md`: Stationen als Sidecar in `base.hand`, Klappe nach Kauf des Sägebocks, Pfad-Knoten und Überstunden offen)
 Teile `hand_*` (Rezept, Dauer, Minigame-Typ), Befehl `hand_work` mit Mindestdauer-Prüfung, Umrüsten (`station_upgrade`: Hand-Station → Maschine an Ort und Stelle), Fabrik-Pfad mit zwei Knoten je Schritt (2.2), `FactoryTasks` als Leiter, Charakter-Einfluss.
 Abnahme: Kette Stamm → Bretter → Klappe komplett von Hand im Test; Umrüsten erhält Position und Inhalt; kein Schnellfeuer (Test).
 

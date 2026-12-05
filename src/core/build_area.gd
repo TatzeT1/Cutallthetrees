@@ -46,6 +46,13 @@ static func ctx_for(area: BuildArea, s: GameSession, works: FactoryWorks) -> Fac
 	var c: FactoryMap.LandCtx = FactoryMap.LandCtx.new()
 	c.keep = area
 	c.is_clear = area.is_clear
+	var held: Dictionary[Vector2i, bool] = HandStations.cells(s.defs, s.state)
+	if not held.is_empty():
+		# Hand-Stationen (B5) belegen ihre Felder, bis sie zur Maschine umgerüstet sind.
+		var inner: Callable = area.is_clear
+		c.is_clear = func(cx: int, cz: int) -> bool:
+			var ok: bool = inner.call(cx, cz)
+			return ok and not held.has(Vector2i(cx, cz))
 	c.height = area.height_cm
 	if not (area is WorldBuildArea):
 		c.ceiling = area.ceiling_cm

@@ -111,6 +111,12 @@ const TRAVEL: String = "travel"
 ## Ausbaustufe der Optik kaufen.
 const ROOM_UNLOCK: String = "room_unlock"
 const BASE_STAGE_UP: String = "base_stage_up"
+## Hand-Stationen (Paket B5, [HandStations]): `station_place` kauft und stellt eine Station
+## (`station`, `cx`, `cz`, `rot`), `hand_work` ist ein Arbeitsgang (`station`, `grade` 0 normal /
+## 1 perfekt, optional `recipe`), `station_upgrade` rüstet sie zur Maschine um (`station`).
+const HAND_WORK: String = "hand_work"
+const STATION_PLACE: String = "station_place"
+const STATION_UPGRADE: String = "station_upgrade"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -160,6 +166,9 @@ const TYPES: PackedStringArray = [
 	TRAVEL,
 	ROOM_UNLOCK,
 	BASE_STAGE_UP,
+	HAND_WORK,
+	STATION_PLACE,
+	STATION_UPGRADE,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -510,6 +519,24 @@ static func base_stage_up() -> Dictionary:
 	return make(BASE_STAGE_UP)
 
 
+## Hand-Station [param station] kaufen und auf das Feld (cx, cz) stellen ([HandStations.place]).
+static func station_place(station: String, cx: int, cz: int, rot: int = 0) -> Dictionary:
+	return make(STATION_PLACE, {"station": station, "cx": cx, "cz": cz, "rot": rot})
+
+
+## Arbeitsgang an der Hand-Station [param station]; [param grade] 0 = normal, 1 = perfekt.
+static func hand_work(station: String, grade: int = 0, recipe: String = "") -> Dictionary:
+	var args: Dictionary = {"station": station, "grade": grade}
+	if recipe != "":
+		args["recipe"] = recipe
+	return make(HAND_WORK, args)
+
+
+## Hand-Station [param station] zur Maschine umrüsten ([HandStations.upgrade]).
+static func station_upgrade(station: String) -> Dictionary:
+	return make(STATION_UPGRADE, {"station": station})
+
+
 ## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).
 static func arg_bool(cmd: Dictionary, key: String) -> bool:
 	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, false)
@@ -561,6 +588,20 @@ static func check(cmd: Variant) -> String:
 		ROOM_UNLOCK:
 			if typeof(args.get("room")) != TYPE_STRING:
 				return "bad_room"
+		HAND_WORK, STATION_PLACE, STATION_UPGRADE:
+			if typeof(args.get("station")) != TYPE_STRING:
+				return "bad_station"
+			if t == STATION_PLACE:
+				for k: String in ["cx", "cz"]:
+					if not _is_cell(args.get(k)):
+						return "bad_cell"
+				if not _is_count(args.get("rot", 0)) or (args.get("rot", 0) as float) > 3.0:
+					return "bad_rot"
+			elif t == HAND_WORK:
+				if not _is_count(args.get("grade", 0)) or (args.get("grade", 0) as float) > 1.0:
+					return "bad_grade"
+				if args.has("recipe") and typeof(args["recipe"]) != TYPE_STRING:
+					return "bad_recipe"
 		BODY, TELEPORT, LEAVE, PLACE:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):

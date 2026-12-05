@@ -128,6 +128,11 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		# Basis-Ausbau (B4): Raum freischalten und Stufe kaufen, beidseitig gleich.
 		GameCommand.room_unlock("hall_b"),
 		GameCommand.base_stage_up(),
+		# Hand-Stationen (B5): beidseitig gleich (auch die Ablehnung außerhalb der Basis).
+		GameCommand.travel("base"),
+		GameCommand.station_place("saw_bench", 5, 3),
+		GameCommand.hand_work("saw_bench", 1),
+		GameCommand.station_upgrade("saw_bench"),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

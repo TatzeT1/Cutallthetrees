@@ -1783,3 +1783,14 @@ HINT_BASE_WALK,Basis (Graubox): Laufen mit WASD,Base (graybox): walk with WASD
 HINT_TRAVEL_CARRYING,Stämme reisen nicht mit: erst abliefern,Logs do not travel with you: deliver them first
 HINT_TRAVEL_REFUSED,Reise derzeit nicht genehmigt,Travel not currently approved
 TRAVEL_HOME_HOLD,Heimkehr … H gedrückt halten,Returning home … keep holding H
+HAND_SAW_BENCH_NAME,Sägebock,Saw trestle
+HAND_SELL_HATCH_NAME,Verkaufsklappe,Sales hatch
+HAND_CHIPPER_CRANK_NAME,Häckselkurbel,Chipper crank
+HAND_DEBARK_BENCH_NAME,Ziehmesser-Bank,Drawknife bench
+HAND_GLUE_POT_NAME,Leimtopf,Glue pot
+HAND_WORKBENCH_NAME,Werkbank,Workbench
+HAND_SPRAY_BOOTH_NAME,Sprühkabine,Spray booth
+HAND_HAND_PRESS_NAME,Handpresse,Hand press
+HAND_EARTH_KILN_NAME,Erdmeiler,Earth kiln
+HAND_PAPER_SIEVE_NAME,Schöpfsieb,Paper sieve
+HAND_STAMP_DESK_NAME,Stempeltisch,Stamp desk
