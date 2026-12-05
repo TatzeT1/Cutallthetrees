@@ -1,5 +1,5 @@
 {
- "generated_by": "scripts/blender/neue_stufen.py",
+ "generated_by": "tools/blender/figuren_b.py",
  "license": "CC0",
  "coordinates": "Blender-Koordinaten (Z oben, Blick +Y, rechts +X); in Godot: (x, z, -y).",
  "fps": 24,
@@ -9,28 +9,29 @@
  "models": {
   "beaver": {
    "file": "beaver.glb",
-   "tris": 1900,
+   "tris": 2488,
    "budget": 3000,
    "ok": true,
    "size_xyz": [
-    0.414,
-    1.18,
-    0.458
+    0.442,
+    0.76,
+    0.804
    ],
    "min_xyz": [
-    -0.207,
-    -0.696,
+    -0.221,
+    -0.554,
     0.0
    ],
    "max_xyz": [
-    0.207,
-    0.484,
-    0.458
+    0.221,
+    0.205,
+    0.804
    ],
-   "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
-   "description": "Biber (dunkelbraun, orange Nagezaehne, schuppige Kelle), Blick +Y.",
-   "scale_note": "Leicht ueberzeichnet (1,25 m inkl. Kelle, echt ca. 1,1 m).",
-   "equipment": "Profi-Ausstattung: Warnweste mit zwei Reflexstreifen, gelber Helm mit Kapselgehoerschutz und Stirnlampe (emissiv), Namensschilder an beiden Flanken, Gold-Abzeichen auf dem Ruecken.",
+   "origin": "Boden, Mitte unter der Figur (bzw. dem Trupp)",
+   "description": "Biber (braun, heller Bauch, Rauten-Kelle) nach Referenzblatt, Blick +Y.",
+   "scale_note": "Cartoon-Biber aufrecht (ca. 0,77 m mit Helm, Kelle liegt hinten am Boden).",
+   "equipment": "Warnweste (offen) mit Reflexstreifen, gelber Helm mit Stirnlampe (emissiv) und Kapselgehoerschutz, orange Nagezaehne.",
+   "reference": "docs/art/ref/beaver/sheet.png",
    "armature": "beaver",
    "mesh": "beaver_mesh",
    "bones": [
@@ -49,19 +50,19 @@
      "bone": "head",
      "pos": [
       0.0,
-      0.458,
-      0.185
+      0.194,
+      0.386
      ],
-     "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
+     "info": "Maul/Schnabelspitze bzw. Werkzeug (folgt der Animation): Spaene-Partikel"
     },
     "work_target": {
      "bone": "root",
      "pos": [
       0.0,
-      0.285,
-      0.511
+      0.284,
+      0.304
      ],
-     "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+     "info": "Stammoberflaeche bei work (mouth beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
     }
    },
    "actions": {
@@ -72,7 +73,7 @@
      ],
      "seconds": 2.0,
      "loop": true,
-     "info": "Steht, schaut sich um, gelegentlicher Kellenzucker."
+     "info": "Steht aufrecht, schaut sich um, gelegentlicher Kellenzucker."
     },
     "walk": {
      "frames": [
@@ -82,7 +83,7 @@
      "seconds": 1.0,
      "loop": true,
      "speed_mps": 0.6,
-     "info": "Watschelnder Kreuzgang auf der Stelle."
+     "info": "Aufrechtes Watscheln (zwei Doppelschritte) auf der Stelle."
     },
     "work": {
      "frames": [
@@ -97,7 +98,7 @@
       13,
       19
      ],
-     "info": "Aufgerichtet auf Hinterbeinen und Kelle, nagt den Stamm (+Y) mit seitlich gekipptem Kopf um (Profi-Technik)."
+     "info": "Vorgebeugt, Pfoten am Stamm (+Y), nagt mit seitlich gekipptem Kopf."
     }
    },
    "glb": {
@@ -129,28 +130,29 @@
   },
   "squirrel": {
    "file": "squirrel.glb",
-   "tris": 1132,
+   "tris": 1336,
    "budget": 2000,
    "ok": true,
    "size_xyz": [
-    0.146,
-    0.476,
-    0.414
+    0.162,
+    0.334,
+    0.401
    ],
    "min_xyz": [
-    -0.073,
-    -0.28,
-    0.001
+    -0.081,
+    -0.231,
+    0.0
    ],
    "max_xyz": [
-    0.073,
-    0.196,
-    0.415
+    0.081,
+    0.103,
+    0.401
    ],
-   "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
-   "description": "Eichhoernchen (rotbraun, heller Bauch, buschiger Schwanz), Blick +Y.",
-   "scale_note": "Leicht ueberzeichnet (Koerper+Schwanz 0,58 m, echt ca. 0,45 m).",
-   "equipment": "Warnweste mit Reflexstreifen, gelber Bauhelm (Ohren schauen seitlich heraus), Namensschilder an beiden Flanken.",
+   "origin": "Boden, Mitte unter der Figur (bzw. dem Trupp)",
+   "description": "Eichhoernchen (rotorange, heller Bauch, buschiger Schwanz) nach Referenzblatt, Blick +Y.",
+   "scale_note": "Cartoon-Eichhoernchen aufrecht (0,4 m mit Helm, Schwanz bis 0,37 m).",
+   "equipment": "Gruene Arbeitsschuerze mit Tasche und Messingknoepfen, gelber Bauhelm (Ohren ragen heraus), kleines Brett im linken Arm.",
+   "reference": "docs/art/ref/squirrel/sheet.png",
    "armature": "squirrel",
    "mesh": "squirrel_mesh",
    "bones": [
@@ -169,19 +171,19 @@
      "bone": "head",
      "pos": [
       0.0,
-      0.186,
-      0.152
+      0.07,
+      0.245
      ],
-     "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
+     "info": "Maul/Schnabelspitze bzw. Werkzeug (folgt der Animation): Spaene-Partikel"
     },
     "work_target": {
      "bone": "root",
      "pos": [
       0.0,
-      0.102,
-      0.252
+      0.094,
+      0.233
      ],
-     "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+     "info": "Stammoberflaeche bei work (mouth beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
     }
    },
    "actions": {
@@ -192,7 +194,7 @@
      ],
      "seconds": 2.0,
      "loop": true,
-     "info": "Steht auf allen vieren, Schwanz wippt, Kopf zuckt."
+     "info": "Steht aufrecht, Schwanz wippt, Kopf zuckt."
     },
     "walk": {
      "frames": [
@@ -202,7 +204,7 @@
      "seconds": 1.0,
      "loop": true,
      "speed_mps": 1.2,
-     "info": "Zwei Galoppspruenge auf der Stelle."
+     "info": "Zwei aufrechte Huepfer auf der Stelle."
     },
     "work": {
      "frames": [
@@ -217,7 +219,7 @@
       13,
       19
      ],
-     "info": "Auf den Hinterbeinen, Vorderpfoten am Stamm (+Y), nagt in schnellen Bissen."
+     "info": "Leicht vorgebeugt, rechte Pfote am Stamm (+Y), nagt in schnellen Bissen."
     }
    },
    "glb": {
@@ -248,28 +250,29 @@
   },
   "termite": {
    "file": "termite.glb",
-   "tris": 2160,
-   "budget": 2200,
+   "tris": 2974,
+   "budget": 3000,
    "ok": true,
    "size_xyz": [
-    0.595,
-    0.691,
-    0.116
+    0.616,
+    0.705,
+    0.139
    ],
    "min_xyz": [
-    -0.294,
-    -0.403,
+    -0.304,
+    -0.411,
     0.001
    ],
    "max_xyz": [
-    0.302,
-    0.288,
-    0.117
+    0.312,
+    0.294,
+    0.141
    ],
-   "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
-   "description": "Termiten-Trupp: fuenf Termiten in Keilformation, Blick +Y.",
+   "origin": "Boden, Mitte unter der Figur (bzw. dem Trupp)",
+   "description": "Termiten-Trupp: fuenf Termiten in Keilformation nach Referenzblatt, Blick +Y.",
    "scale_note": "Stark ueberzeichnet (je Termite ca. 0,27 m statt 1 cm), damit der Trupp im Spiel lesbar ist.",
-   "equipment": "Je Termite eine Warnweste als oranges Band mit Reflexstreifen um die Brust; Vorarbeiter (t0, vorn) mit weissem Helm und Namensschild; t2 und t4 tragen einen Holzspan im Maul.",
+   "equipment": "Jede Termite mit Warnweste (Reflexstreifen, navy Saum) und gelbem Bauhelm; t2 und t4 tragen einen Holzspan im Maul.",
+   "reference": "docs/art/ref/termite/sheet.png",
    "armature": "termite",
    "mesh": "termite_mesh",
    "bones": [
@@ -324,7 +327,7 @@
       0.288,
       0.044
      ],
-     "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
+     "info": "Maul/Schnabelspitze bzw. Werkzeug (folgt der Animation): Spaene-Partikel"
     },
     "work_target": {
      "bone": "root",
@@ -333,7 +336,7 @@
       0.284,
       0.002
      ],
-     "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+     "info": "Stammoberflaeche bei work (mouth beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
     }
    },
    "actions": {
@@ -344,7 +347,7 @@
      ],
      "seconds": 2.0,
      "loop": true,
-     "info": "Trupp steht, Koepfe schauen sich versetzt um."
+     "info": "Trupp steht, Koepfe schauen sich versetzt um, Vorderbeine winken."
     },
     "walk": {
      "frames": [
@@ -431,28 +434,29 @@
   },
   "woodpecker": {
    "file": "woodpecker.glb",
-   "tris": 944,
+   "tris": 1680,
    "budget": 2000,
    "ok": true,
    "size_xyz": [
-    0.14,
-    0.279,
-    0.342
+    0.12,
+    0.294,
+    0.33
    ],
    "min_xyz": [
-    -0.07,
-    -0.114,
+    -0.06,
+    -0.129,
     0.001
    ],
    "max_xyz": [
-    0.07,
+    0.06,
     0.165,
-    0.343
+    0.331
    ],
-   "origin": "Boden, Mitte unter dem Tier (bzw. dem Trupp)",
-   "description": "Specht (Schwarz-Weiss, roter Nacken), Blick +Y.",
-   "scale_note": "Leicht ueberzeichnet (0,34 m hoch, echter Schwarzspecht ca. 0,25 m).",
-   "equipment": "Warnweste mit Reflexstreifen, gelber Bauhelm (roter Nackenfleck schaut hervor), Namensschild auf der Brust.",
+   "origin": "Boden, Mitte unter der Figur (bzw. dem Trupp)",
+   "description": "Specht (schwarz-creme, roter Kopf und Haube, langer Schnabel) nach Referenzblatt, Blick +Y.",
+   "scale_note": "Leicht ueberzeichnet (ca. 0,34 m hoch, echter Buntspecht ca. 0,25 m).",
+   "equipment": "Offene Warnweste mit zwei Reflexstreifen, gelber Bauhelm, rote Haube schaut hinten heraus.",
+   "reference": "docs/art/ref/woodpecker/sheet.png",
    "armature": "woodpecker",
    "mesh": "woodpecker_mesh",
    "bones": [
@@ -474,7 +478,7 @@
       0.165,
       0.256
      ],
-     "info": "Maul/Schnabelspitze (folgt der Animation): Spaene-Partikel"
+     "info": "Maul/Schnabelspitze bzw. Werkzeug (folgt der Animation): Spaene-Partikel"
     },
     "work_target": {
      "bone": "root",
@@ -483,7 +487,7 @@
       0.166,
       0.241
      ],
-     "info": "Stammoberflaeche bei work (Mund beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+     "info": "Stammoberflaeche bei work (mouth beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
     }
    },
    "actions": {
@@ -518,7 +522,7 @@
       9,
       17
      ],
-     "info": "Aufrecht mit Stuetzschwanz, hackt dreimal pro Zyklus in den Stamm (+Y). Der Spielcode darf das Modell am Stamm hoeher setzen (Stamm senkrecht vor dem Ursprung)."
+     "info": "Aufrecht mit Stuetzschwanz, hackt dreimal pro Zyklus in den Stamm (+Y). Der Spielcode darf das Modell am Stamm hoeher setzen."
     }
    },
    "glb": {

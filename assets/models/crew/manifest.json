@@ -1,0 +1,126 @@
+{
+ "generated_by": "tools/blender/figuren_b.py",
+ "license": "CC0",
+ "coordinates": "Blender-Koordinaten (Z oben, Blick +Y, rechts +X); in Godot: (x, z, -y).",
+ "fps": 24,
+ "root_motion": false,
+ "palette": "build_palette (256x256, eingebettet)",
+ "models": {
+  "worker_intern": {
+   "file": "worker_intern.glb",
+   "tris": 1944,
+   "budget": 3000,
+   "ok": true,
+   "size_xyz": [
+    1.076,
+    0.581,
+    1.777
+   ],
+   "min_xyz": [
+    -0.51,
+    -0.24,
+    0.0
+   ],
+   "max_xyz": [
+    0.565,
+    0.341,
+    1.777
+   ],
+   "origin": "Boden, Mitte unter der Figur (bzw. dem Trupp)",
+   "description": "Praktikant (Forst), Punktaugen, Blick +Y.",
+   "scale_note": "Toy-Proportionen (grosser Kopf), 1,75 m mit Helm wie die Quaternius-Arbeiter.",
+   "equipment": "Gelber Bauhelm, gruene Latzhose ueber weissem T-Shirt, braune Arbeitshandschuhe, Handsaege (oranger Griff) in der rechten Hand.",
+   "reference": "docs/art/ref/worker_intern/sheet.png",
+   "armature": "worker_intern",
+   "mesh": "worker_intern_mesh",
+   "bones": [
+    "root",
+    "body",
+    "head",
+    "arm_l",
+    "arm_r",
+    "leg_l",
+    "leg_r"
+   ],
+   "skinning": "starr: jeder Vertex haengt zu 100 % an genau einem Knochen",
+   "empties": {
+    "tool": {
+     "bone": "arm_r",
+     "pos": [
+      0.461,
+      0.04,
+      0.339
+     ],
+     "info": "Maul/Schnabelspitze bzw. Werkzeug (folgt der Animation): Spaene-Partikel"
+    },
+    "work_target": {
+     "bone": "root",
+     "pos": [
+      0.21,
+      0.667,
+      1.029
+     ],
+     "info": "Stammoberflaeche bei work (tool beim ersten Treffer); Stammachse liegt um den Stammradius weiter in +Y"
+    }
+   },
+   "actions": {
+    "idle": {
+     "frames": [
+      1,
+      49
+     ],
+     "seconds": 2.0,
+     "loop": true,
+     "info": "Steht locker in A-Pose, schaut sich um, Arme pendeln leicht."
+    },
+    "walk": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "speed_mps": 1.5,
+     "info": "Normaler Gang (zwei Schritte) auf der Stelle."
+    },
+    "work": {
+     "frames": [
+      1,
+      25
+     ],
+     "seconds": 1.0,
+     "loop": true,
+     "hit_frames": [
+      1,
+      13
+     ],
+     "info": "Vorgebeugt, saegt mit der Handsaege rechts zweimal pro Zyklus (Stamm +Y)."
+    }
+   },
+   "glb": {
+    "animations": [
+     "idle",
+     "walk",
+     "work"
+    ],
+    "nodes": [
+     "arm_l",
+     "tool",
+     "arm_r",
+     "head",
+     "body",
+     "leg_l",
+     "leg_r",
+     "work_target",
+     "root",
+     "worker_intern_mesh",
+     "worker_intern"
+    ],
+    "materials": [
+     "kit_mat"
+    ],
+    "images_embedded": true
+   }
+  }
+ }
+}
