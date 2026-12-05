@@ -3940,6 +3940,9 @@
     "regrow_keep_trees": 36000,
     "expansion_trees": 0,
     "goal_mult": 1.15,
+    "border_margin_m": 200,
+    "border_expansion_m": 250,
+    "border_soft_m": 30,
     "tree_classes": [
       {
         "id": "young",

@@ -105,6 +105,7 @@ func inputs() -> MapModel.Inputs:
 	var pat: ClearingPattern = world.renderer.pattern
 	inp.conc_rho = pat.max_effective_radius
 	inp.front_rho = minf(world.renderer.clear_radius, pat.max_effective_radius)
+	inp.border = world.border_view.border.polyline(120)
 	inp.office = world.fleet_view.office_position()
 	for id: String in st.fleet_owned:
 		if id == world.rig.vehicle_id:

@@ -304,6 +304,17 @@ static func chunk_center_z(key: Vector2i) -> float:
 	return (key.y + 0.5) * CHUNK_SIZE
 
 
+## false, wenn der Chunk sicher hinter dem Waldumriss liegt (dort stehen weder Bäume noch Felsen
+## noch Unterholz): der Streamer baut ihn nicht (Weltgrenze, nur billige Kulisse dahinter).
+func chunk_may_have_forest(key: Vector2i) -> bool:
+	if pattern == null:
+		return true
+	var cx: float = chunk_center_x(key)
+	var cz: float = chunk_center_z(key)
+	var near: float = sqrt(cx * cx + cz * cz) - CHUNK_SIZE * 0.7072
+	return near <= pattern.outline_radius(atan2(cz, cx)) * 1.1 + CHUNK_SIZE
+
+
 ## Der Baum der Zelle (gx, gz) oder null (Start-Lichtung, außerhalb des Waldes). Mit
 ## [param min_rank] > 0 kommt null schon nach der Rang-Berechnung für Bäume mit kleinerem Rang
 ## (gerodet; spart Gelände und Hindernisse, Paket P).

@@ -57,6 +57,12 @@ var sensitivity: float = 1.0
 var invert_y: bool = false
 ## Fahrzeug, in dem der Spieler sitzt (null = zu Fuß), und seine ID.
 var vehicle: VehicleMotion = null
+## Weltgrenze ([WorldBorder]) und Render-Ursprung (lokal -> Welt): sanftes Zurückschieben für
+## Laufen, Fliegen und Fahrzeuge ([method _apply_border]); die Welt setzt beides.
+var border: WorldBorder = null
+var border_origin: WorldOrigin = null
+## true, solange die Grenze den Spieler im letzten Bild zurückgeschoben hat.
+var border_pushed: bool = false
 var vehicle_id: String = ""
 ## Liefert Hindernisse für Bodenfahrzeuge (wie [member obstacle_source], größerer Umkreis).
 var vehicle_obstacle_source: Callable = Callable()
@@ -320,6 +326,7 @@ func move(intent: PlayerMotion.Intent, delta: float) -> void:
 		if floor_source.is_valid():
 			floors = floor_source.call(motion.pos, reach)
 	motion.step(intent, delta, obstacles, walls, floors)
+	_apply_border(delta)
 	carry_view.animate(motion.ground_speed())
 	position = motion.pos
 	_apply_view()
@@ -625,6 +632,7 @@ func _drive_vehicle(intent: PlayerMotion.Intent, delta: float, autopilot: bool) 
 			vehicle.pos, VehicleMotion.DRIVE_RADIUS + 2.5 + absf(vehicle.speed) * delta
 		)
 	vehicle.step(vi, delta, obstacles, walls)
+	_apply_border(delta)
 	if vehicle.mode == VehicleMotion.Mode.DRIVE or autopilot:
 		# Der Kopf dreht mit dem Fahrzeug (Blick bleibt relativ zur Kabine); die
 		# Verfolgerkamera zieht verzögert nach.
@@ -633,6 +641,30 @@ func _drive_vehicle(intent: PlayerMotion.Intent, delta: float, autopilot: bool) 
 		chase.add_turn(turn)
 	_sync_to_vehicle()
 	update_vehicle_view(delta)
+
+
+## Weltgrenze: schiebt Spieler bzw. Fahrzeug sanft zurück (keine Wand), Fahrzeuge verlieren dabei
+## Tempo.
+func _apply_border(delta: float) -> void:
+	border_pushed = false
+	if border == null or border_origin == null:
+		return
+	var at: Vector3 = vehicle.pos if vehicle != null else motion.pos
+	var base: Vector2 = Vector2(border_origin.x, border_origin.z)
+	var wp: Vector2 = Vector2(at.x, at.z) + base
+	if not border.pushing(wp):
+		return
+	var d: Vector2 = border.soften(wp, delta) - wp
+	border_pushed = true
+	if vehicle != null:
+		vehicle.pos.x += d.x
+		vehicle.pos.z += d.y
+		var slow: float = exp(-2.0 * delta)
+		vehicle.speed *= slow
+		vehicle.vel *= slow
+	else:
+		motion.pos.x += d.x
+		motion.pos.z += d.y
 
 
 func _sync_to_vehicle() -> void:

@@ -130,6 +130,14 @@ SUITE_POSES=(
   # Kompakte Welt (M5.5b Teil 3): am Rand des Konzessionsgebiets vor dem Bergkranz.
   "frei_konzessionsrand|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=-600,-500,6,45,3"
   "frei_hoehe_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,20,-17.5"
+  # Weltgrenze (User-Entscheidung 2026-12-05): Zaun mit Flatterband und Schildern aus Spielerhöhe
+  # (53 m und 13 m davor, Blick nach Osten, Grenze dort bei x = 1.408 m), aus 100 m und 450 m Luft,
+  # und der ganze Ring von oben mit Minimap-Karte.
+  "grenze_zaun_boden|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=1355,0,1.7,-90,2"
+  "grenze_zaun_nah|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=1394,0,1.7,-90,3"
+  "grenze_luft_100m|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=1250,0,100,-90,-15"
+  "grenze_luft_450m|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=900,0,450,-90,-25"
+  "grenze_karte|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=1355,0,1.7,-90,2 --map=big"
   # Grafik-Runde 2026-12-05 (Boden, Gras, Vegetation; gfx_quality): Waldboden und Gras nah, derselbe
   # Boden bei fast ausgetrockneter Welt (WorldMood), Dschungel mit Wind, Rodungsrand im Detail.
   "grafik_boden_wald|--felled=0 --bought=p1:3 --pose=30,6,1.7,90,-38"

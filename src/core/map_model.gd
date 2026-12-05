@@ -51,6 +51,8 @@ class Inputs:
 	## Radius (m) der Rodungsfront und des ganzen Konzessionsgebiets.
 	var front_rho: float = 0.0
 	var conc_rho: float = 0.0
+	## Weltgrenze ([WorldBorder.polyline], Welt-x/z); leer = keine.
+	var border: PackedVector2Array = PackedVector2Array()
 	## Feldbüro (NAN = keins), Stellplätze der eigenen Fahrzeuge.
 	var office: Vector2 = Vector2(NAN, NAN)
 	var vehicles: Array[Vector2] = []
@@ -106,6 +108,7 @@ class Snapshot:
 	var staff_zones: Array[Zone] = []
 	var front_rho: float = 0.0
 	var conc_rho: float = 0.0
+	var border: PackedVector2Array = PackedVector2Array()
 	var player: Vector2 = Vector2.ZERO
 	var heading: float = 0.0
 
@@ -125,6 +128,7 @@ static func collect(session: GameSession, inp: Inputs, terrain: TerrainMap = nul
 	var out: Snapshot = Snapshot.new()
 	out.front_rho = inp.front_rho
 	out.conc_rho = inp.conc_rho
+	out.border = inp.border
 	out.player = inp.player
 	out.heading = inp.heading
 	var st: GameState = session.state
