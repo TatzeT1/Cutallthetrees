@@ -180,7 +180,7 @@ static func suggest_cell(s: GameSession, w: FactoryWorks, type: String, near: Ve
 		return near
 	var works: FactoryWorks = w if w != null else FactoryWorks.new(fd)
 	var map: FactoryMap = works.map
-	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, works)
+	var land: FactoryMap.LandCtx = BuildArea.ctx(s, works)
 	for ring: int in SEARCH_RADIUS + 1:
 		for dz: int in range(-ring, ring + 1):
 			for dx: int in range(-ring, ring + 1):

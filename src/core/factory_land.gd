@@ -20,18 +20,10 @@ const PARK_M: float = 5.0
 const QUAY_BACK_M: float = 14.0
 
 
-## Bauland-Kontext für [FactoryMap.can_place]: [param works] liefert die Preise (affordable),
-## Freischaltung über die Veredelungsstufe ([method unlocked]).
+## Bauland-Kontext des Geländes (Übergang, [WorldBuildArea]); die Bauprüfung nutzt seit Paket B4
+## [method BuildArea.ctx] (Räume der Basis). [param works] liefert die Preise (affordable).
 static func ctx(s: GameSession, works: FactoryWorks) -> FactoryMap.LandCtx:
-	var c: FactoryMap.LandCtx = FactoryMap.LandCtx.new()
-	var terrain: Terrain = Terrain.shared(s.state.world_seed)
-	c.is_clear = func(cx: int, cz: int) -> bool: return is_clear(s, terrain, cx, cz)
-	c.height = func(cx: int, cz: int) -> int: return height_cm(terrain, works, cx, cz)
-	c.unlocked = FactoryUnlocks.check(s.defs, s.state)
-	c.recipe_open = FactoryUnlocks.recipe_check(s.defs, s.state)
-	c.max_lvl = FactoryUnlocks.max_level(s.defs, s.state)
-	c.affordable = func(type: String) -> bool: return works.next_price(type) <= s.state.capital
-	return c
+	return BuildArea.ctx_for(WorldBuildArea.new(s, works), s, works)
 
 
 ## Geländehöhe (cm) am Feldmittelpunkt; über einer planierten Fläche ([FactoryPads]) deren Höhe.
