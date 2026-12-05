@@ -224,7 +224,9 @@ func test_detect_version() -> void:
 func test_missing_fields_get_new_game_defaults() -> void:
 	# Teil B: Ohne Ereignis-Timer im Stand käme das erste Ereignis sofort.
 	var defs: Defs = Fixture.minimal_defs()
-	var r: SaveCodec.DecodeResult = SaveCodec.deserialize('{"version": 10, "felled": 50}', defs)
+	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(
+		'{"version": 10, "worlds": {"amazon": {"felled": 50}}}', defs
+	)
 	assert_true(r.ok, r.error)
 	assert_eq(r.state.felled, 50.0)
 	assert_eq(r.state.capital, defs.start_capital, "fehlendes Kapital = Startkapital")
@@ -254,8 +256,9 @@ func test_missing_save_time_counts_as_just_saved() -> void:
 func test_wrong_field_types_are_tolerated() -> void:
 	var defs: Defs = Fixture.minimal_defs()
 	var text: String = (
-		'{"version": 10, "capital": "viel", "bought": [1, 2], "upgrades": {"a": 1},'
-		+ ' "felled": -5, "clicks": 1e300, "choices": "c1", "resistance_kind": 7}'
+		'{"version": 10, "company": {"capital": "viel", "upgrades": {"a": 1},'
+		+ ' "clicks": 1e300, "choices": "c1", "resistance_kind": 7},'
+		+ ' "worlds": {"amazon": {"bought": [1, 2], "felled": -5}}}'
 	)
 	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs)
 	assert_true(r.ok, r.error)
@@ -271,8 +274,8 @@ func test_wrong_field_types_are_tolerated() -> void:
 func test_sanitize_runs_with_defs() -> void:
 	var defs: Defs = Fixture.minimal_defs()
 	var text: String = (
-		'{"version": 10, "bought": {"p1": 3, "p99": 5}, "upgrades": ["p1_m1", "weg"],'
-		+ ' "felled": 1e30, "tool_level": 99}'
+		'{"version": 10, "company": {"upgrades": ["p1_m1", "weg"], "tool_level": 99},'
+		+ ' "worlds": {"amazon": {"bought": {"p1": 3, "p99": 5}, "felled": 1e30}}}'
 	)
 	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs)
 	assert_eq(r.state.bought.keys(), ["p1"], "unbekannter Produzent entfernt")
@@ -311,7 +314,7 @@ func test_apply_exact_bits_leaves_input_untouched() -> void:
 	var out: Dictionary = SaveCodec.apply_exact_bits(d)
 	assert_true(d.has(SaveCodec.EXACT_KEY), "Original behält das Feld")
 	assert_false(out.has(SaveCodec.EXACT_KEY), "Ergebnis ohne Feld")
-	assert_eq(_f(_g(out, "capital")), _state().capital)
+	assert_eq(_f(_g(_d(_g(out, "company")), "capital")), _state().capital)
 
 
 func test_decode_result_fail_sets_problem_and_error() -> void:
