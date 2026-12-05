@@ -34,6 +34,10 @@ const CREW_AXE: String = "crew_axe"
 ## Trage (3D), Münzen fliegen zum Spieler.
 const LOG_KNOCK: String = "log_knock"
 const COIN: String = "coin"
+## Teleporter-Warp (B14): Abflug (steigendes Schwirren bis zum Schlag beim Szenentausch) und
+## Ankunft (Materialisieren).
+const WARP_OUT: String = "warp_out"
+const WARP_IN: String = "warp_in"
 
 ## Ambiente-Schleifen: Grundrauschen, Vögel, einzelne Rufe (Pegel = Vögel · CALLS_SCALE).
 const AMBIENCE_BED: String = AMB + "rainforest_4cairnz.ogg"
@@ -246,6 +250,20 @@ const CUES: Dictionary[String, Dictionary] = {
 		],
 		"jitter": 0.04,
 		"min_interval": 0.8,
+	},
+	WARP_OUT:
+	{
+		"bus": AudioMix.BUS_SFX,
+		"variants": [{"path": GEN + "warp_out.wav", "db": -5.0}],
+		"jitter": 0.0,
+		"min_interval": 1.0,
+	},
+	WARP_IN:
+	{
+		"bus": AudioMix.BUS_SFX,
+		"variants": [{"path": GEN + "warp_in.wav", "db": -5.0}],
+		"jitter": 0.0,
+		"min_interval": 1.0,
 	},
 	UI_CLICK:
 	{
