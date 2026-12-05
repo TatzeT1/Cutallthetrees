@@ -213,6 +213,9 @@ SUITE_POSES=(
   "kettenrodung_nah|--felled=1e10 --bought=p5:20,p7:3,p10:1 --pose=front --crew=12 --watch=chain,21,3,1,1.2"
   "kettenrodung_oben|--felled=1e10 --bought=p5:20,p7:8,p10:2 --pose=front --crew=12 --watch=chain,34,48,1,0"
   "kettenzug_finale|--felled=1e10 --bought=p1:60,p2:50,p3:40,p4:30,p5:30,p6:25,p7:20,p8:10,p9:4,p10:1 --pose=front --crew=4 --watch=site,60,45,1"
+  # Regression Kettenzug-Finale: Paare stehen fest in der Welt (zweite Aufnahme 40 m entlang der Front verschoben, Paare wandern im Bild um 40 m).
+  "kettenzug_fest_a|--felled=1e10 --bought=p1:60,p2:50,p3:40,p4:30,p5:30,p6:25,p7:20,p8:10,p9:4,p10:1 --pose=front,35,0,-22"
+  "kettenzug_fest_b|--felled=1e10 --bought=p1:60,p2:50,p3:40,p4:30,p5:30,p6:25,p7:20,p8:10,p9:4,p10:1 --pose=front:40,35,0,-22"
   # Playtest-Runde 2 (A2): Maschinen am Baum aus Bodennähe, aus 60 m und aus 300 m (Fernstufe statt
   # Verschwinden), Tagelöhner am Hang (Füße auf dem Boden), Bulldozer am Baum.
   "crew_bulldozer|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"

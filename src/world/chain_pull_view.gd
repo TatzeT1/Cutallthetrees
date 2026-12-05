@@ -5,8 +5,10 @@ extends Node3D
 ## restliche Urwald fällt dahinter in Wellen (die Fall-Welle des Waldes, [FallWave]). Reine
 ## Darstellung: Die Paare folgen dem Rodungsradius und stehen dort, wo die Welle ohnehin läuft.
 ##
-## Vier Paare stehen in einem Fächer um den Spieler (Abstand [constant FAN_SPACING_M] entlang der
-## Front), zwei weitere weit abseits auf der Front. Jedes Paar zieht im Takt [constant CYCLE_S]:
+## Vier Paare stehen auf festen Weltplätzen nahe dem Spieler (Raster [constant FAN_SPACING_M]
+## entlang der Front, siehe [ChainSlots]; sie hängen nicht am Spieler, sondern springen erst,
+## wenn er weit weg ist), zwei weitere auf festen Winkeln zum Start-Anker des Finales.
+## Jedes Paar zieht im Takt [constant CYCLE_S]:
 ## einhaken, anrucken (rollt [constant PULL_M] vom Wald weg), nachlassen, nachsetzen. Bulldozer,
 ## Kette und Gelände wie bei [CrewChains].
 
@@ -45,6 +47,10 @@ var _player: Vector2 = Vector2.ZERO
 var _fov: float = 75.0
 var _view_px: float = 720.0
 var _heaved: Array[bool] = []
+## Beim Start des Finales eingefroren: Anker (θ) und Platzzahl des Rasters.
+var _latched: bool = false
+var _anchor: float = 0.0
+var _slots: int = 1
 
 
 func _init() -> void:
@@ -87,6 +93,12 @@ func pair_count() -> int:
 ## Pro Bild: [param on] = Finale läuft, [param rho] = Rodungsradius der Front (m).
 func update(on: bool, rho: float, dt: float) -> void:
 	active = on and rho > 0.0 and not is_inf(rho) and pattern != null
+	if not active:
+		_latched = false
+	elif not _latched:
+		_latched = true
+		_anchor = CrewPlan.anchor_for(_player.x, _player.y)
+		_slots = ChainSlots.slot_count(rho, FAN_SPACING_M, FAN_PAIRS)
 	_time += dt
 	pairs_shown = 0
 	var near: Array[Transform3D] = []
@@ -116,12 +128,11 @@ func update(on: bool, rho: float, dt: float) -> void:
 ## Der Platz des Paars [param i]: x/z (Welt) auf der Front und die Richtung nach außen (z =
 ## INF, wenn dort kein Platz ist: Wasser, Hang, nicht gerodet).
 func _spot(i: int, rho: float) -> Vector3:
-	var base: float = CrewPlan.anchor_for(_player.x, _player.y)
-	var theta: float = base
+	var theta: float
 	if i < FAN_PAIRS:
-		theta += (float(i) - float(FAN_PAIRS - 1) * 0.5) * FAN_SPACING_M / maxf(rho, 100.0)
+		theta = ChainSlots.angle(i, FAN_PAIRS, _slots, CrewPlan.anchor_for(_player.x, _player.y))
 	else:
-		theta += FAR_ANGLES[i - FAN_PAIRS]
+		theta = _anchor + FAR_ANGLES[i - FAN_PAIRS]
 	var edge: Vector2 = MachineExtras.front_point(pattern, theta, rho)
 	if not pattern.is_forest_land(edge):
 		return Vector3(0.0, 0.0, INF)
@@ -146,7 +157,9 @@ func _place(i: int, pair: Node3D, mid: Vector2, dt: float) -> Array[Transform3D]
 	var ground: Callable = (
 		terrain.height if terrain != null else func(_x: float, _z: float) -> float: return 0.0
 	)
-	var pose: CrewChains.Pose = CrewChains.pose_pair(mid, heading, pull, apex, SPAN, ground, org)
+	var pose: CrewChains.Pose = CrewChains.pose_pair(
+		mid, heading, pull, apex, SPAN, ground, org, clampf(pull / PULL_M, 0.0, 1.0)
+	)
 	var dist: float = Vector3(mid.x - origin.x, 0.0, mid.y - origin.z).distance_to(_eye)
 	var sc: float = CrewPose.min_scale(dist, 5.8, _fov, _view_px)
 	var moving: bool = pull > 0.05 and pull < PULL_M * 0.995
@@ -155,8 +168,11 @@ func _place(i: int, pair: Node3D, mid: Vector2, dt: float) -> Array[Transform3D]
 		var dz: Node3D = ds[k]
 		var base: Vector3 = dz.get_meta("base_scale", dz.scale)
 		dz.set_meta("base_scale", base)
+		var rock: Basis = CrewChains.sway(
+			_time, k + 2 * i, moving and dist < CrewMachines.ANIM_RANGE
+		)
 		dz.transform = Transform3D(
-			pose.transforms[k].basis * Basis.from_scale(base * sc), pose.transforms[k].origin
+			pose.transforms[k].basis * rock * Basis.from_scale(base * sc), pose.transforms[k].origin
 		)
 		dz.visible = dist < CrewPlan.MACHINE_RANGE * 2.0
 		CrewFigures.play(dz, "Drive" if moving else "Idle")

@@ -39,7 +39,7 @@ extends Node
 ## --checkpoint: mit eingebautem Checkpoint-Spielstand beginnen; --debug-menu: Debug-Menü + Aktion.
 ## --pose: Spieler in der freien Welt (M5.5): Weltkoordinate x, z (m), Augenhöhe h (m; über
 ##   1,7 m im Debug-Freiflug), Blick in Grad. Statt x,z geht „front“ (vor der Rodungsfront,
-##   Blick in den Wald) bzw. „far“ (1.000 km draußen); fehlende Werte bleiben Standard.
+##   Blick in den Wald; „front:<m>“ m seitlich) bzw. „far“ (1.000 km); Rest Standard.
 ## --fall: nächsten Baum vor der Kamera fällen, Fall-Animation bei so vielen s anhalten.
 ## --chop: so oft auf den nächsten Baum vor der Kamera schlagen, ohne dass er fällt (Kerbe,
 ##   Fortschrittsring, Neigung vor dem letzten Hieb; Konzept 3.2b), Blick auf die Kerbe.
@@ -652,9 +652,11 @@ func _setup_view(inst: Node) -> void:
 		var wz: float = 0.0
 		var yaw: float = world.rig.yaw
 		var i: int = 2
-		if _pose[0] == "front" or _pose[0] == "far":
+		if _pose[0].begins_with("front") or _pose[0] == "far":
+			var shift: float = _pose[0].get_slice(":", 1).to_float() if ":" in _pose[0] else 0.0
+			var th: float = 0.6 + shift / maxf(world.renderer.front_radius, 100.0)
 			var p: PackedFloat64Array = (
-				world.front_position() if _pose[0] == "front" else world.far_position()
+				world.front_position(th) if _pose[0] != "far" else world.far_position()
 			)
 			wx = p[0]
 			wz = p[1]
