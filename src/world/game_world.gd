@@ -212,6 +212,7 @@ func _ready() -> void:
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.offline_applied.connect(_on_offline_applied)
 	GameManager.debug_applied.connect(_on_debug_applied)
+	GameManager.world_reset.connect(_on_world_reset)
 	GameManager.ticked.connect(sync)
 	GameManager.hand_logs_changed.connect(interact.on_hand_logs)
 	GameManager.character_changed.connect(rig.consume_view.on_character)
@@ -373,24 +374,7 @@ func far_position(distance: float = 1.0e6) -> PackedFloat64Array:
 
 ## Debug-Aktion aus dem Debug-Menü.
 func debug_action(action: String) -> void:
-	match action:
-		"teleport_base":
-			rig.set_flying(false)
-			teleport(0.0, 0.0, BASE_YAW)
-		"teleport_front":
-			var f: PackedFloat64Array = front_position()
-			rig.set_flying(false)
-			teleport(f[0], f[1], f[2])
-		"teleport_far":
-			var g: PackedFloat64Array = far_position()
-			teleport(g[0], g[1], g[2])
-		"free_flight":
-			if rig.in_vehicle():
-				fleet.exit_vehicle()
-			rig.set_flying(not rig.is_flying())
-		"give_vehicles":
-			GameManager.submit(GameCommand.debug("give_vehicles"))
-	sync(true)
+	WorldRebuild.debug_action(self, action)
 
 
 ## Wände im Umkreis [param r] um [param center] (lokal) als [WallBoxes]-Liste: Gebäude, Siedlung,
@@ -910,6 +894,7 @@ func _on_session_started(_offline: Simulation.OfflineResult) -> void:
 
 ## Übernimmt Spielerposition und von Hand gefällte Bäume aus dem Spielstand.
 func _adopt_state(st: GameState) -> void:
+	renderer.conc.apply_run(st.run().run_base_felled)
 	_hand = st.hand
 	renderer.hand = _hand
 	renderer.streamer.hand = _hand
@@ -927,6 +912,13 @@ func _adopt_state(st: GameState) -> void:
 	var pyaw: float = me.yaw
 	teleport(px, pz, pyaw)
 	fleet.adopt(st, seat)
+
+
+## Konzession erneuert: Wald und Ansichten neu aufbauen (Paket B12, [WorldRebuild]).
+func _on_world_reset(_event: Dictionary) -> void:
+	WorldRebuild.forest(self)
+	_jump_pending = true
+	sync(true)
 
 
 ## Lange Pause im Spiel: Der Überhang zählt als Sprung.

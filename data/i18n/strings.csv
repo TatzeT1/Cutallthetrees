@@ -1882,3 +1882,33 @@ INTAKE_ERR_TOO_FAR,Zu weit weg.,Too far away.
 INTAKE_ERR_NOT_IN_WORLD,Das geht nur draußen.,This only works outside.
 INTAKE_ERR_NOT_POSSIBLE,Das geht gerade nicht.,Not possible right now.
 INTAKE_ERR_NOTHING,Nichts zu tun.,Nothing to do.
+TICKER_WORLD_RESET,Konzession verlängert. Der Wald wurde zu neuen Konditionen wiederhergestellt.,Concession renewed. The forest has been restored on new terms.
+TICKER_WORLD_REHIRE,"Wiedereinstellungsprogramm angelaufen: gleiche Stellen, neue Verträge.","Re-engagement programme launched: same positions, new contracts."
+QR_ROW_CONCESSION,Konzession,Concession
+QR_CONCESSION_VALUE,Nr. %s,No. %s
+END_ROW_CONCESSION,Konzession %s,Concession %s
+END_CONCESSION_VALUE,%s Bäume · %s,%s trees · %s
+RESET_TITLE_OFFER,Konzession erneuern,Renew concession
+RESET_OFFER_INTRO,"Der Wald dort draußen ist weit weg und dünn geworden. Die Rechtsabteilung hat dafür eine Lösung: noch eine Konzession.","The forest out there has become distant and thin. Legal has a solution for that: one more concession."
+RESET_ROW_SHARE,Gerodet,Cleared
+RESET_ROW_CREW,Verträge mit Ablauf,Contracts expiring
+RESET_ROW_INTAKES,Annahmestellen (Rückbau),Intake points (decommissioned)
+RESET_ROW_REFUND,Gutschrift aus dem Rückbau,Credit from decommissioning
+RESET_ROW_FELLED,Bäume der Vorgängerin,Trees of the previous concession
+RESET_ROW_TIME,Laufzeit der Vorgängerin,Term of the previous concession
+RESET_KEEP,"Bleibt: Geld, Werk, Werkzeuge, Fähigkeiten, Fahrzeuge.","Retained: funds, plant, tools, skills, vehicles."
+RESET_ENDS,"Endet: Crew-Verträge, Polter, Zuteilungen, Annahmestellen.","Ending: crew contracts, log piles, assignments, intake points."
+RESET_BTN_RENEW,Konzession unterzeichnen,Sign concession
+RESET_BTN_LATER,Später,Later
+RESET_BTN_OK,Weiter,Continue
+RESET_BLOCKED_EARLY,Erst ab %s gerodet. Der Wald ist noch nicht dünn genug.,Only from %s cleared. The forest is not yet thin enough.
+RESET_BLOCKED_PLAYER,Draußen ist noch jemand tätig. Bitte zuerst alle zurückrufen.,Someone is still working outside. Please recall everyone first.
+RESET_BLOCKED_BASE,Das wird in der Basis unterzeichnet.,This is signed in the base.
+RESET_BLOCKED_OTHER,Das geht gerade nicht.,Not possible right now.
+RESET_DONE_HEAD,Konzession Nr. %s unterzeichnet,Concession no. %s signed
+RESET_DONE_SUB,Der Wald wurde zu neuen Konditionen wiederhergestellt. Die bisherigen Verträge sind mit Ablauf erloschen.,The forest was restored on new terms. All previous contracts lapsed on expiry.
+RESET_REHIRE_BTN,Besetzung wie letzte Konzession,Staffing as in the last concession
+RESET_REHIRE_HINT,"Wiedereinstellungsprogramm zu neuen Konditionen: %s Stellen, der Reihe nach, solange das Budget reicht.","Re-engagement programme on new terms: %s positions, in order, as long as the budget lasts."
+RESET_REHIRE_NONE,Keine frühere Besetzung vermerkt.,No previous staffing on record.
+RESET_REHIRE_DONE,%s Stellen neu besetzt für %s.,%s positions refilled for %s.
+RESET_REHIRE_FUNDS,Das Budget reicht nicht einmal für die erste Stelle.,The budget does not even cover the first position.

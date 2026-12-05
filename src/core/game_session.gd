@@ -404,6 +404,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			r.ok = r.reason == ""
 			if r.ok:
 				_emit(GameEvent.TRAVELLED, r.data.merged({"player": p.id}))
+		GameCommand.WORLD_RESET, GameCommand.WORLD_REHIRE:
+			if not is_finished():
+				_cmd_world(type, cmd, p, r)
 		GameCommand.ROOM_UNLOCK, GameCommand.BASE_STAGE_UP:
 			if type == GameCommand.ROOM_UNLOCK:
 				r.reason = BaseRooms.unlock(defs, state, GameCommand.arg_str(cmd, "room"), r.data)
@@ -489,6 +492,22 @@ func _cmd_buy(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	r.ok = true
 	r.data = {"what": bought.tag, "amount": bought.count}
 	_emit(GameEvent.PURCHASED, {"player": p.id, "what": bought.tag, "amount": bought.count})
+
+
+## Welt-Reset und Wiedereinstellen ([WorldReset]); der Reset wirft die Gelände-Zwischenspeicher weg.
+func _cmd_world(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
+	var wid: String = GameCommand.arg_str(cmd, "world")
+	if type == GameCommand.WORLD_RESET:
+		r.reason = WorldReset.run(defs, state, p, wid, r.data)
+	else:
+		r.reason = WorldReset.rehire(defs, eco, state, wid, r.data)
+	r.ok = r.reason == ""
+	if r.ok:
+		_forest = null
+		_emit(
+			GameEvent.WORLD_RESET if type == GameCommand.WORLD_RESET else GameEvent.WORLD_REHIRE,
+			r.data.merged({"player": p.id})
+		)
 
 
 func _cmd_body(cmd: Dictionary, p: PlayerState) -> void:

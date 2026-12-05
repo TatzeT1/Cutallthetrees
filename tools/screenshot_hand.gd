@@ -17,6 +17,7 @@ extends RefCounted
 ## - Gym-Zustände: seit Paket B9 in der Basis, siehe `tools/screenshot_base.gd`.
 ## - `welt:<art>` Landepad, Welt-Annahme, Rohverkauf, Siedlung als Kulisse (Paket B11,
 ##   [ScreenshotWelt]).
+## - `reset:<art>` Welt-Reset: Angebot, Dialog, Wald danach (Paket B12, [ScreenshotReset]).
 ## - `pause:<art>` Bier, Zigarette und Flachmann in der Ego-Hand, Nebenwirkungen (M6 Teil 1,
 ##   [ScreenshotPause]).
 ## - `werk:<art>`  Werk in der Welt ([ScreenshotWerk]; Argument `--werk=<art>`).
@@ -47,6 +48,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotTrade.prepare_state(spec.substr(6), st)
 		"welt":
 			ScreenshotWelt.prepare_state(spec.substr(5), st)
+		"reset":
+			ScreenshotReset.prepare_state(spec.substr(6), st)
 		"platz":
 			ScreenshotPlace.prepare_state(spec.substr(6), st)
 		"anim":
@@ -131,6 +134,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotTrade.setup(spec.substr(6), world)
 		"welt":
 			return ScreenshotWelt.setup(spec.substr(5), world)
+		"reset":
+			return ScreenshotReset.setup(spec.substr(6), world)
 		"platz":
 			return ScreenshotPlace.setup(spec.substr(6), world)
 		"anim":

@@ -15,6 +15,8 @@ extends RefCounted
 const MAX_RUN: int = 1_000_000
 ## Obergrenze der Annahmestellen-Liste beim Laden (Schutz vor absurden Werten).
 const MAX_INTAKES: int = 64
+## Obergrenze der Konzessions-Chronik beim Laden.
+const MAX_HISTORY: int = 64
 
 var id: String = DefsWorlds.DEFAULT_ID
 ## Nummer der Konzession (1 = erste, ein Reset zählt hoch).
@@ -48,6 +50,13 @@ var inspector_z: float = 0.0
 var inspector_yaw: float = 0.0
 var inspector_player: String = ""
 var inspector_count: int = 0
+## Besetzung der letzten Konzession ([WorldReset], „Besetzung wie letzte Konzession“): Art ->
+## Stückzahl, getrennt nach `bought` (Produzenten) und `haul` (Abholer). Leer = noch keine.
+var last_crew: Dictionary = {}
+## Chronik der abgeschlossenen Konzessionen dieser Welt, je Eintrag `{run, felled, play_s,
+## earned}`: Nummer, Statistik-Bäume der Konzession und die Marken von Spielzeit und
+## Gesamtumsatz beim Reset (Differenzen ergeben Dauer und Umsatz, [method EndReport.build]).
+var history: Array = []
 
 
 static func create(p_id: String, p_seed: int = ForestState.DEFAULT_SEED) -> WorldRun:
@@ -101,6 +110,10 @@ func to_dict() -> Dictionary:
 	var hd: Dictionary = hr.to_dict()
 	if not hd.is_empty():
 		out["hr"] = hd
+	if not last_crew.is_empty():
+		out["last_crew"] = last_crew.duplicate(true)
+	if not history.is_empty():
+		out["history"] = history.duplicate(true)
 	return out
 
 
@@ -137,6 +150,8 @@ static func from_dict(p_id: String, v: Variant) -> WorldRun:
 	if typeof(ia) == TYPE_ARRAY:
 		var arr: Array = GameState._ints(ia)
 		w.intakes = arr.slice(0, MAX_INTAKES)
+	w.last_crew = _crew_from(d.get("last_crew", null))
+	w.history = _history_from(d.get("history", null))
 	var at: Dictionary = GameState._dict(d, "inspector_at")
 	w.inspector_x = GameState._signed(at, "x", GameState.MAX_COORD)
 	w.inspector_z = GameState._signed(at, "z", GameState.MAX_COORD)
@@ -144,3 +159,40 @@ static func from_dict(p_id: String, v: Variant) -> WorldRun:
 	w.inspector_player = GameState._str(at.get("player", ""))
 	w.inspector_count = GameState._int(at, "count", 0)
 	return w
+
+
+## Besetzung aus dem Spielstand: nur bekannte Gruppen, Art -> positive Stückzahl.
+static func _crew_from(v: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if typeof(v) != TYPE_DICTIONARY:
+		return out
+	var d: Dictionary = v
+	for group: String in ["bought", "haul"]:
+		var src: Dictionary = GameState._dict(d, group)
+		var g: Dictionary = {}
+		for k: Variant in src:
+			var n: int = mini(GameState._int(src, k, 0), GameState.MAX_COUNT)
+			if n > 0 and (k as String).length() <= 32:
+				g[str(k)] = n
+		if not g.is_empty():
+			out[group] = g
+	return out
+
+
+## Chronik aus dem Spielstand (Einträge mit Nummer, Bäumen, Zeit und Umsatz).
+static func _history_from(v: Variant) -> Array:
+	var out: Array = []
+	if typeof(v) != TYPE_ARRAY:
+		return out
+	for e: Variant in v:
+		if typeof(e) != TYPE_DICTIONARY or out.size() >= MAX_HISTORY:
+			continue
+		var d: Dictionary = e
+		var row: Dictionary = {
+			"run": clampi(GameState._int(d, "run", 1), 1, MAX_RUN),
+			"felled": GameState._num(d, "felled"),
+			"play_s": GameState._num(d, "play_s"),
+			"earned": GameState._num(d, "earned"),
+		}
+		out.append(row)
+	return out

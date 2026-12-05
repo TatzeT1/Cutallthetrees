@@ -139,6 +139,9 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.intake_place(20.0, 14.0),
 		GameCommand.intake_hand_in(0),
 		GameCommand.intake_sell(0),
+		# Welt-Reset (B12): zu früh bzw. ohne Besetzung abgelehnt, beidseitig gleich.
+		GameCommand.world_reset("amazon"),
+		GameCommand.world_rehire("amazon"),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

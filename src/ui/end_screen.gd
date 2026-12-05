@@ -343,6 +343,15 @@ func _fill() -> void:
 		),
 		ToonTheme.COLOR_TEXT
 	)
+	for c: Dictionary in r.concessions:
+		_row(
+			tr("END_ROW_CONCESSION") % fmt.integer(c["run"] as int),
+			(
+				tr("END_CONCESSION_VALUE")
+				% [fmt.number(c["trees"] as float), fmt.duration(c["time_s"] as float)]
+			),
+			ToonTheme.COLOR_TEXT
+		)
 	if r.finale_s >= 0.0:
 		_row(
 			tr("END_ROW_FINALE"),

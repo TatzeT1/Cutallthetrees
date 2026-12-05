@@ -17,6 +17,9 @@ const MAX_QUEUE: int = 8
 
 ## Ticker-Meldung beim Umzug des Feldbüros.
 const OFFICE_TICKER_KEY: String = "TICKER_FIELD_OFFICE_MOVED"
+## Ticker-Meldungen beim Welt-Reset (Paket B12): Konzession erneuert, Besetzung wieder eingestellt.
+const RESET_TICKER_KEY: String = "TICKER_WORLD_RESET"
+const REHIRE_TICKER_KEY: String = "TICKER_WORLD_REHIRE"
 ## Ticker-Meldung bei Erschöpfung (M5.8, `docs/FORTSCHRITT.md` 3.2).
 const EXHAUSTED_TICKER_KEY: String = "CHAR_EXHAUSTED"
 ## Ticker-Meldung eines Werks-Alarms (Fabrik F3, `jam`, `no_power`, `spill`, `flare`).
@@ -126,6 +129,10 @@ func push_for_event(e: Dictionary) -> void:
 				push(_defs.finale.shutdown_ticker_key)
 		GameEvent.OFFICE_MOVED:
 			push(OFFICE_TICKER_KEY)
+		GameEvent.WORLD_RESET:
+			push(RESET_TICKER_KEY)
+		GameEvent.WORLD_REHIRE:
+			push(REHIRE_TICKER_KEY)
 		GameEvent.PURCHASED:
 			# Werkzeug-Leiter (M5.6b): jede Stufe hat ihre eigene Meldung.
 			var what: String = GameEvent.text(e, "what")

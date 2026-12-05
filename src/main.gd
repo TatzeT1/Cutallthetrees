@@ -48,6 +48,8 @@ var start_in_base: bool = false
 ## Fahrzeug-Rad (R) und Dienstreise (T), M5.5 Teil 3.
 var vehicle_wheel: VehicleWheel = null
 var travel_menu: FastTravelMenu = null
+## Dialog „Konzession erneuern“ (Paket B12), geöffnet über [method show_concession_dialog].
+var concession_dialog: ConcessionDialog = null
 ## Klemmbrett „Kennzahlen“ (O), M5.5 Teil 5.
 var overview: ClipboardView = null
 ## Shop-Fenster am Ladentresen (M5.10 B3).
@@ -132,6 +134,7 @@ func _ready() -> void:
 	settings_menu.quality_changed.connect(world.apply_quality)
 	world.interact.notice.connect(hud.flash_hint)
 	_build_fleet_ui()
+	_build_concession_dialog()
 	_build_overview()
 	_build_shop()
 	base_ui = BaseUi.attach(
@@ -361,6 +364,7 @@ func _on_dialog_closed() -> void:
 		benchmark == null
 		and not offline_dialog.visible
 		and not quarterly_dialog.visible
+		and not _concession_open()
 		and (not end_screen.visible or end_screen.phase() == EndScreen.Phase.VIEWING)
 		and not pause_menu.visible
 		and not scene_host.busy()
@@ -391,6 +395,7 @@ func _menu_allowed() -> bool:
 		benchmark == null
 		and not offline_dialog.visible
 		and not quarterly_dialog.visible
+		and not _concession_open()
 		and not tree_view.is_open
 		and not overview.is_open
 		and not shop_overlay.visible
@@ -451,7 +456,12 @@ func _music_flags() -> int:
 
 ## Für die Musik (Fahrstuhlmusik in Dialogen und Menüs).
 func _any_dialog_open() -> bool:
-	return offline_dialog.visible or quarterly_dialog.visible or pause_menu.visible
+	return (
+		offline_dialog.visible
+		or quarterly_dialog.visible
+		or _concession_open()
+		or pause_menu.visible
+	)
 
 
 ## Wachstumsstrategie (Tab) oder Klemmbrett (O) auf/zu: Maus frei bzw. wieder gefangen, die
@@ -656,6 +666,35 @@ func _process(delta: float) -> void:
 
 
 # --- Fuhrpark-UI (M5.5 Teil 3) -------------------------------------------------------------
+
+
+func _build_concession_dialog() -> void:
+	concession_dialog = ConcessionDialog.new()
+	concession_dialog.name = "ConcessionDialog"
+	$UI.add_child(concession_dialog)
+	concession_dialog.closed.connect(_on_dialog_closed)
+	GameManager.world_reset.connect(_on_world_reset)
+
+
+func _concession_open() -> bool:
+	return concession_dialog != null and concession_dialog.visible
+
+
+## Zeigt das Angebot „Konzession erneuern“ für [param world_id] ("" = aktive Welt). Eingang für
+## den Kartentisch (B9); das Ergebnis erscheint, sobald das Ereignis `world_reset` eintrifft.
+func show_concession_dialog(world_id: String = "") -> void:
+	if not GameManager.is_running() or concession_dialog == null:
+		return
+	world.input_enabled = false
+	concession_dialog.show_offer(
+		world_id if world_id != "" else GameManager.session.state.active_world
+	)
+
+
+func _on_world_reset(event: Dictionary) -> void:
+	if benchmark == null:
+		world.input_enabled = false
+		concession_dialog.show_done(event)
 
 
 func _build_fleet_ui() -> void:

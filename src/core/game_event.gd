@@ -67,6 +67,11 @@ const TRAVELLED: String = "travelled"
 ## Röhre (Paket B3): Lose sind aus der Röhre in den Schacht gefallen (treibt die Fall-Animation):
 ## lots (in diesem Aufruf), buffer (Lose, die noch in der Röhre warten).
 const TUBE_DROP: String = "tube_drop"
+## Konzession erneuert (Paket B12, Befehl `world_reset`): player, world, run (neue Nummer), felled
+## (Statistik-Bäume der beendeten Konzession), refund ($), intakes, crew (Köpfe, die endeten).
+const WORLD_RESET: String = "world_reset"
+## Besetzung wieder eingestellt (Befehl `world_rehire`): player, world, heads, spent ($).
+const WORLD_REHIRE: String = "world_rehire"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -97,6 +102,8 @@ const TYPES: PackedStringArray = [
 	INCIDENT,
 	TRAVELLED,
 	TUBE_DROP,
+	WORLD_RESET,
+	WORLD_REHIRE,
 ]
 
 
