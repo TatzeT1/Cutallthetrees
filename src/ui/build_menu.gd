@@ -123,7 +123,11 @@ func _build_head() -> HBoxContainer:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(spacer)
 	head.add_child(_recipes_button())
-	_hint = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 600)
+	# Zweizeilig statt abgeschnitten (R4-08).
+	_hint = ToonTheme.label(15, ToonTheme.COLOR_MUTED, true, 600)
+	_hint.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_hint.custom_minimum_size = Vector2(430, 0)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.text = tr("BUILD_MENU_HINT")
 	head.add_child(_hint)
 	return head

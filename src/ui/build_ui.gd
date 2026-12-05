@@ -234,9 +234,12 @@ func _lift_ticker(legend_top: float) -> void:
 	if legend_top < 0.0:
 		ticker.set_lift(0.0)
 	else:
-		var room: float = legend_top - TICKER_LEGEND_GAP - panel.get_rect().end.y - 4.0
+		# R4-10: mindestens 8 px sichtbare Luft unter dem Bau-Panel (14 wegen des
+		# transparenten Blasenrands); reicht der Platz nicht, ruht die Blase.
+		var room: float = legend_top - TICKER_LEGEND_GAP - panel.get_rect().end.y - 14.0
+		var fit: float = room / TICKER_HEIGHT
 		ticker.set_lift(
-			maxf(size.y - legend_top - TICKER_LEGEND_GAP, 0.0), legend_full, room / TICKER_HEIGHT
+			maxf(size.y - legend_top - TICKER_LEGEND_GAP, 0.0), legend_full or fit < 0.7, fit
 		)
 
 
