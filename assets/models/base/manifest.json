@@ -57,7 +57,7 @@
    }
   },
   "base_s1_corner": {
-   "tris": 144,
+   "tris": 240,
    "size_xyz": [
     0.72,
     0.72,
@@ -278,7 +278,7 @@
    }
   },
   "base_s1_wall": {
-   "tris": 152,
+   "tris": 220,
    "size_xyz": [
     4.0,
     0.27,
@@ -305,7 +305,7 @@
    }
   },
   "base_s1_wall_gate": {
-   "tris": 190,
+   "tris": 198,
    "size_xyz": [
     4.0,
     0.48,
@@ -370,7 +370,7 @@
    }
   },
   "room_door_s1": {
-   "tris": 288,
+   "tris": 296,
    "size_xyz": [
     2.45,
     0.28,

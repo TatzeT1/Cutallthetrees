@@ -82,23 +82,34 @@ def fquad(mb, pts, cell, inside):
     WC.quad(mb, pts, cell, inside)
 
 
-def rusty(rng, p_rust=0.5, nsplits=3, metal=('concrete', 4, 3)):
-    """Zellenwahl fuer Wellblech: Rost laeuft als Streifen von oben nach unten (je Rippenpaar eine Schwelle),
-    dazu etwas Rost am Fuss; Rippen abwechselnd hell/dunkel. Rest ist warm-graues Blech."""
-    thr = {}
+def rusty(rng, splits, p_rust=0.5, metal=('concrete', 5, 2), ribs='V'):
+    """Zellenwahl fuer Wellblech. 'V' (Wand): Rost kriecht von unten als unregelmaessige Streifen je Rippenpaar
+    (Hoehe zufaellig, Randrippen staerker), dazu einzelne Tropf-Streifen von oben; 'H' (Tuer): nur kleine verstreute
+    Rostflecken, unten haeufiger. Rippen abwechselnd hell/dunkel, damit die Wellung lesbar bleibt."""
+    st = {}
+    mids = [(splits[j] + splits[j + 1]) / 2 for j in range(len(splits) - 1)]
+
+    def col(k):
+        if k not in st:
+            st[k] = (rng.uniform(0.0, 0.42) * p_rust * 2 * (1.0 if rng.random() < 0.8 else 0.3),
+                     rng.uniform(0.25, 0.7) if rng.random() < 0.2 * p_rust * 2 else 0.0)
+        return st[k]
 
     def fn(i, j, slope):
-        k = i // 2
-        if k not in thr:
-            thr[k] = rng.choice(range(1, nsplits + 1)) if rng.random() < p_rust * 1.6 else nsplits + 1
-            thr[('b', k)] = rng.random() < p_rust * 0.5
-        rust = (nsplits - j) >= (nsplits - thr[k] + 1) if thr[k] <= nsplits else False
-        if j == 0 and thr[('b', k)]:
-            rust = True
-        if rng.random() < 0.08:
+        if ribs == 'V':
+            low, top = col(i // 2)
+            low *= 0.55 + 0.9 * ((i * 7919) % 13) / 12.0      # Rippenflanken unterschiedlich hoch
+            t = mids[j]
+            rust = t < low or t > 1.0 - top
+            if i < 2 or i > 8:
+                rust = rust or t < 0.1 + rng.uniform(0.0, 0.2)
+        else:
+            edge = j == 0 or j == len(mids) - 1       # Rost sammelt sich an den Raendern und unten, Mitte bleibt blank
+            rust = rng.random() < (0.015 + 0.3 * (1.0 - i / 12.0) ** 3 + (0.18 if edge else 0.0))
+        if rng.random() < 0.06:
             rust = not rust
         if rust:
-            return C('rust', max(1, min(6, 3 + (1 if slope > 0 else -1) + rng.choice((-1, 0, 0)))))
+            return C('rust', max(1, min(6, 3 + (1 if slope > 0 else -1) + rng.choice((-1, 0, 0, 1)))))
         return C(metal[0], metal[1] if slope > 0 else metal[2])
     return fn
 
@@ -504,10 +515,13 @@ def build_floor():
     return spec('base_s1_floor', [('base_s1_floor', mb, None, None)], 300)
 
 
-def wall_skin(mb, rng, x0, x1, z0, z1, period=0.5, ribs='V', p_rust=0.5, splits=None):
+SP_WALL = (0.0, 0.06, 0.13, 0.21, 0.3, 0.42, 0.56, 1.0)
+
+
+def wall_skin(mb, rng, x0, x1, z0, z1, period=0.67, ribs='V', p_rust=0.5, splits=None):
     w, h = x1 - x0, z1 - z0
-    sp = splits or (0.0, 0.35, 0.7, 1.0)
-    corr(mb, Matrix.Translation(((x0 + x1) / 2, 0.0, z0)), w, h, 0.1, period, rusty(rng, p_rust, len(sp) - 1), ribs, sp)
+    sp = splits or SP_WALL
+    corr(mb, Matrix.Translation(((x0 + x1) / 2, 0.0, z0)), w, h, 0.12, period, rusty(rng, sp, p_rust), ribs, sp)
 
 
 def back_plate(mb, x0, x1, z0, z1, cell=None):
@@ -529,9 +543,7 @@ def build_wall():
     back_plate(mb, -2.0, 2.0, 0.25, 2.8)
     bx(mb, (0, 0.01, 2.9), (4.0, 0.26, 0.2), 'werk_navy', 3)
     bx(mb, (0, 0.0, 0.125), (4.0, 0.26, 0.25), 'concrete', 3)
-    patch(mb, [(-1.4, 1.2), (-0.7, 1.25), (-0.65, 1.9), (-1.35, 1.85)], C('rust', 2))
-    patch(mb, [(0.5, 0.5), (1.3, 0.55), (1.25, 1.0), (0.55, 0.95)], C('blech_light'))
-    patch(mb, [(0.9, 1.9), (1.5, 1.95), (1.4, 2.5), (0.85, 2.4)], C('rust', 4))
+    patch(mb, [(-1.4, 1.5), (-0.8, 1.55), (-0.75, 1.95), (-1.35, 1.9)], C('blech_light'))
     bx(mb, (-0.5, 0.12, 1.55), (0.1, 0.05, 0.8), 'wood', 3)
     bx(mb, (-0.1, 0.12, 1.65), (0.1, 0.05, 0.6), 'wood_dark', 3)
     return spec('base_s1_wall', [('base_s1_wall', mb, None, None)], 300)
@@ -544,13 +556,13 @@ def build_wall_gate():
     for s in (-1, 1):
         cxp = s * (ow / 2 + 0.14 + 0.26)
         x0, x1 = sorted((s * (ow / 2 + 0.28), s * 2.0))
-        wall_skin(mb, rng, x0, x1, 0.25, oh + 0.15, period=0.52, splits=(0.0, 1.0))
+        wall_skin(mb, rng, x0, x1, 0.25, oh + 0.15, period=0.52, splits=(0.0, 0.2, 0.5, 1.0))
         back_plate(mb, x0, x1, 0.25, oh + 0.15)
         bx(mb, (s * (ow / 2 + 0.14), 0.0, (oh + 0.15) / 2), (0.28, 0.3, oh + 0.15), 'werk_navy', 3)
         bx(mb, (s * 1.6, 0.0, 0.125), (0.8, 0.26, 0.25), 'concrete', 3)
         bx(mb, (s * (ow / 2 + 0.05), 0.0, 0.03), (0.1, 0.3, 0.06), 'concrete', 4)
         del cxp
-    wall_skin(mb, rng, -2.0, 2.0, oh + 0.15, 2.8, period=0.5, splits=(0.0, 1.0))
+    wall_skin(mb, rng, -2.0, 2.0, oh + 0.15, 2.8, period=0.67, splits=(0.0, 1.0))
     back_plate(mb, -2.0, 2.0, oh + 0.15, 2.8)
     bx(mb, (0, 0.0, oh + 0.075), (ow + 0.56, 0.3, 0.15), 'werk_navy', 3)
     bx(mb, (0, 0.01, 2.9), (4.0, 0.26, 0.2), 'werk_navy', 3)
@@ -568,9 +580,13 @@ def build_corner():
     bx(mb, (0, 0, 1.62), (0.5, 0.5, 2.76), 'werk_navy', 3)
     bx(mb, (0, 0, 2.9), (0.56, 0.56, 0.2), 'werk_navy', 4)
     bx(mb, (0, 0, 2.5), (0.54, 0.54, 0.12), 'werk_orange', 3)
-    for sx, sy, z, sz in ((0.255, 0.0, 1.0, (0.02, 0.3, 0.5)), (0.0, 0.255, 1.6, (0.3, 0.02, 0.4)),
-                          (-0.255, 0.0, 0.7, (0.02, 0.24, 0.3)), (0.0, -0.255, 2.0, (0.2, 0.02, 0.3))):
-        bx(mb, (sx, sy, z), sz, 'rust', 3)
+    rng = random.Random(77)
+    for sx, sy in ((1, 0), (0, 1), (-1, 0), (0, -1)):   # Rostfahnen von unten (schmal, unterschiedlich hoch)
+        for u, wd, hh in ((-0.12, 0.07, rng.uniform(0.5, 1.0)), (0.02, 0.12, rng.uniform(0.25, 0.6)),
+                          (0.14, 0.05, rng.uniform(0.3, 0.9))):
+            sz = (0.02, wd, hh) if sx else (wd, 0.02, hh)
+            pos = (sx * 0.255, u, 0.26 + hh / 2) if sx else (u, sy * 0.255, 0.26 + hh / 2)
+            bx(mb, pos, sz, 'rust', 2 + rng.choice((0, 1, 2)))
     for sx in (-1, 1):
         for sy in (-1, 1):
             bx(mb, (sx * 0.29, sy * 0.29, 0.3), (0.06, 0.06, 0.08), 'black')
@@ -596,7 +612,7 @@ def build_roof():
     rng = random.Random(41)
     R = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
     M = Matrix.Translation((0, -2, 3.2)) @ R
-    corr(mb, M, 4.0, 4.0, 0.1, 0.5, rusty(rng, 0.45, 3), 'V', (0.0, 0.33, 0.66, 1.0))
+    corr(mb, M, 4.0, 4.0, 0.1, 0.5, rusty(rng, (0.0, 0.33, 0.66, 1.0), 0.45), 'V', (0.0, 0.33, 0.66, 1.0))
     fquad(mb, [(-2, -2, 3.2), (-2, 2, 3.2), (2, 2, 3.2), (2, -2, 3.2)], C('blech_dark'), (0, 0, 4))
     fquad(mb, [(-2, -2, 3.2), (2, -2, 3.2), (2, 2, 3.2), (-2, 2, 3.2)], C('blech_dark'), (0, 0, 2))
     for y in (-1.5, 0.0, 1.5):
@@ -617,9 +633,10 @@ def build_door():
         w = 1.17
         cx = s * (0.015 + w / 2)
         z0, hh = 0.07, 2.33
-        corr(mb, Matrix.Translation((cx, 0.02, z0)), w, hh, 0.05, 0.5, rusty(rng, 0.5, 3), 'H', (0.0, 0.34, 0.67, 1.0))
-        corr(mb, Matrix.Translation((cx, -0.02, z0)) @ Matrix.Rotation(math.pi, 4, 'Z'), w, hh, 0.05, 0.5,
-             rusty(rng, 0.5, 1), 'H', (0.0, 1.0))
+        sp = (0.0, 0.33, 0.67, 1.0)
+        corr(mb, Matrix.Translation((cx, 0.02, z0)), w, hh, 0.05, 0.39, rusty(rng, sp, 0.5, ribs='H'), 'H', sp)
+        corr(mb, Matrix.Translation((cx, -0.02, z0)) @ Matrix.Rotation(math.pi, 4, 'Z'), w, hh, 0.05, 0.8,
+             rusty(rng, (0.0, 1.0), 0.5, ribs='H'), 'H', (0.0, 1.0))
         bx(mb, (s * (0.015 + w), 0.0, z0 + hh / 2), (0.08, 0.14, hh), 'werk_navy', 3)
         bx(mb, (cx, 0.0, z0 + hh + 0.03), (w, 0.14, 0.06), 'werk_navy', 3)
         parts.append((name, mb, (s * 1.2, 0.0, 0.0), None))
