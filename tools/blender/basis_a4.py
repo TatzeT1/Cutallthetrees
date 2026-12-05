@@ -142,22 +142,29 @@ def build_intake(noexport):
     for k in range(6):
         c = p0.lerp(p1, (k + 0.6) / 6.4) + V((0, 0, 0.085))
         cyl(body, c - V((0.4, 0, 0)), c + V((0.4, 0, 0)), 0.085, 8, 'werk_navy_light', 3, False)
-    # Rohr (liegt auf der Platte), Baender, dunkler Tunnel, Sattel, Einlauf-Haube
+    # Rohr als 90-Grad-Bogen: kommt unter dem Rampenende senkrecht herunter und knickt zur Muendung (Referenz)
     R, RZ = 0.6, 0.74
     M = W.axis_M((0, 0, RZ), (0, 1, 0))
-    W.lathe(body, M, [(R, 0.45), (R, 2.04)], 12, [C('werk_navy')])
-    for y in (0.85, 1.9):
-        W.lathe(body, M, [(R, y - 0.08), (R + 0.06, y - 0.08), (R + 0.06, y + 0.08), (R, y + 0.08)], 12,
-                [C('werk_navy_light', 4), C('werk_navy_light'), C('werk_navy_light', 4)])
+    Rb, yv, zt = 0.8, 1.0, 1.54      # Biegeradius, Y der senkrechten Achse, Hoehe des Bogenanfangs
+    arc = [V((0, yv + Rb * (1 - math.cos(math.radians(t))), zt - Rb * math.sin(math.radians(t))))
+           for t in range(0, 91, 15)]
+    path = [V((0, yv, zt + 0.16))] + arc + [V((0, 2.04, RZ))]
+    K.add_tube(body, path, [R] * len(path), 12, lambda k, i: C('werk_navy', 2 + (i % 2)), phase=math.pi / 12,
+               cap_start_cell=C('coal', 2))
+    for i in (1, len(path) - 2):     # Flanschbaender mit Schrauben am Bogenanfang und vor der Muendung
+        c = path[i]
+        t = (path[i + 1] - path[i - 1]).normalized()
         for k in range(6):
             a = TAU * k / 6
-            bx(body, (0.0 + (R + 0.07) * math.cos(a), y, RZ + (R + 0.07) * math.sin(a)), (0.07, 0.04, 0.07),
-               'steel', 4, rot=0.0)
-    W.lathe(body, M, [(0.46, 2.04), (0.46, 1.5), (0, 1.5)], 12, [C('coal', 1), C('coal', 1)])
-    for y in (1.0, 1.8):
-        bx(body, (0, y, PL + 0.08), (1.1, 0.3, 0.16), 'werk_green_dark', 3)
-    bx(body, (0, 1.5, RZ + R + 0.07), (1.0, 0.54, 0.14), 'werk_navy', 3)
-    bx(body, (0, 1.52, RZ + R + 0.145), (0.72, 0.3, 0.012), 'coal', 1)
+            u = t.cross(V((1, 0, 0))).normalized() if abs(t.x) < 0.9 else V((0, 1, 0))
+            w = t.cross(u)
+            bx(body, c + (u * math.cos(a) + w * math.sin(a)) * (R + 0.04), (0.07, 0.07, 0.07), 'steel', 4)
+    W.lathe(body, M, [(R, 1.82), (R + 0.06, 1.82), (R + 0.06, 1.98), (R, 1.98)], 12,
+            [C('werk_navy_light', 4), C('werk_navy_light'), C('werk_navy_light', 4)])
+    # dunkler Tunnel an der Muendung: geschlossene duenne Schale, Innenflaeche zeigt nach +Y
+    W.lathe(body, M, [(0, 1.58), (0.5, 1.58), (0.5, 2.04), (0.46, 2.04), (0.46, 1.62), (0, 1.62)], 12,
+            [C('coal', 1)] * 5)
+    bx(body, (0, 1.9, PL + 0.08), (1.1, 0.3, 0.16), 'werk_green_dark', 3)     # Sattel unter der Muendung
     # leuchtender Rohrrand (eigenes Objekt)
     W.lathe(ring, M, [(R + 0.06, 2.04), (R + 0.06, 2.14), (0.46, 2.14), (0.46, 2.04)], 12, [CYAN, CYAN, CYAN])
     # Trichter: untere Huelle, gelbes Warnband mit schwarzen Streifen, Rand; Holz darin
@@ -204,7 +211,8 @@ def build_intake(noexport):
         px = cx_ + sx * 0.37
         for dx in (-0.1, 0.1):
             bx(body, (px + dx * 0.8, cy_, zt + 0.37), (0.008, 0.008, 0.27), 'gold_dark', 3)
-        W.lathe(body, (px, cy_, zt + 0.2), [(0.22, 0.0), (0.18, -0.05), (0, -0.06)], 8, [C('gold', 4), C('gold', 3)])
+        W.lathe(body, (px, cy_, zt + 0.2), [(0, -0.06), (0.18, -0.05), (0.22, 0.0), (0.2, 0.0), (0.16, -0.035), (0, -0.035)], 8,
+                [C('gold', 3), C('gold', 3), C('gold', 4), C('gold', 4), C('gold', 5)])
     log(body, V((-1.8, 1.0, PL + 0.22)), V((-0.7, 1.0, PL + 0.22)), 0.22)
     log(body, V((-1.8, 1.46, PL + 0.22)), V((-0.7, 1.46, PL + 0.22)), 0.22)
     log(body, V((-1.8, 1.23, PL + 0.6)), V((-0.7, 1.23, PL + 0.6)), 0.22)
