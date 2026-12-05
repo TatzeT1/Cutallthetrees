@@ -74,10 +74,15 @@ func test_offline_never_buys() -> void:
 	var before: Dictionary = s.to_dict()
 	sim.apply_offline(s, T0 + 7200.0)
 	var after: Dictionary = s.to_dict()
-	for key: String in ["bought", "upgrades", "progress", "tool_level", "refinement_level"]:
-		var a: String = JSON.stringify(after[key])
-		var b: String = JSON.stringify(before[key])
+	for key: String in ["upgrades", "progress", "tool_level", "refinement_level"]:
+		var a: String = JSON.stringify((after["company"] as Dictionary)[key])
+		var b: String = JSON.stringify((before["company"] as Dictionary)[key])
 		assert_eq(a, b, "unverändert: " + key)
+	var run_a: Dictionary = (after["worlds"] as Dictionary)["amazon"]
+	var run_b: Dictionary = (before["worlds"] as Dictionary)["amazon"]
+	assert_eq(
+		JSON.stringify(run_a["bought"]), JSON.stringify(run_b["bought"]), "unverändert: bought"
+	)
 	assert_gt(s.capital, 1e9, "nur Einnahmen")
 
 

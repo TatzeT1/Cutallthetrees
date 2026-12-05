@@ -232,7 +232,8 @@ func test_command_log_replays_to_the_same_hash_and_save_roundtrip() -> void:
 func test_new_game_has_the_empty_staff_block_as_before() -> void:
 	var st: GameState = GameState.new_game(defs)
 	var d: Dictionary = st.to_dict()
-	assert_true((d["staff"] as Dictionary).is_empty())
+	var prog: Dictionary = (d["company"] as Dictionary)["progress"]
+	assert_true((prog["staff"] as Dictionary).is_empty())
 	assert_eq(GameState.from_dict(d).digest(), st.digest())
 
 

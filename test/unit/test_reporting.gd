@@ -125,11 +125,12 @@ func test_landmark_times_survive_save_and_sanitize() -> void:
 
 func test_old_save_without_report_gets_started_now() -> void:
 	var d: Dictionary = GameState.new_game(defs).to_dict()
-	d.erase("report")
-	d.erase("landmark_times")
-	d["felled"] = 5.0e5
-	d["play_time_s"] = 2000.0
-	d["total_earned"] = 3000.0
+	var co: Dictionary = d["company"]
+	co.erase("report")
+	co.erase("landmark_times")
+	((d["worlds"] as Dictionary)["amazon"] as Dictionary)["felled"] = 5.0e5
+	co["play_time_s"] = 2000.0
+	co["total_earned"] = 3000.0
 	var st: GameState = GameState.from_dict(d)
 	assert_eq(st.report_quarter, -1, "Spielstand von vor M4")
 	assert_eq(st.landmark_times.size(), 0)
@@ -201,10 +202,11 @@ func test_silent_achievements_have_unknown_time() -> void:
 
 func test_old_save_end_report_has_no_invented_times() -> void:
 	var d: Dictionary = GameState.new_game(defs).to_dict()
-	d.erase("report")
-	d.erase("landmark_times")
-	d["felled"] = defs.landmarks[4].trees + 1.0
-	d["play_time_s"] = 9000.0
+	var co: Dictionary = d["company"]
+	co.erase("report")
+	co.erase("landmark_times")
+	((d["worlds"] as Dictionary)["amazon"] as Dictionary)["felled"] = defs.landmarks[4].trees + 1.0
+	co["play_time_s"] = 9000.0
 	var st: GameState = GameState.from_dict(d)
 	var session: GameSession = GameSession.new(defs, st)
 	for e: EndReport.AchievementEntry in session.end_report().achievements:

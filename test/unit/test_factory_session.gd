@@ -92,7 +92,7 @@ func test_rejects_locked_occupied_land_and_money() -> void:
 	)
 	assert_eq(poor.state.works.map.count(), 0, "nichts gebaut")
 	assert_true(poor.state.works.is_empty(), "leeres Werk steht nicht im Spielstand")
-	assert_false(poor.state.to_dict().has("maps"))
+	assert_false((poor.state.to_dict()["base"] as Dictionary).has("factory"))
 
 
 func test_belt_is_all_or_nothing_and_config_changes_recipe() -> void:
@@ -358,13 +358,13 @@ func test_without_works_the_haul_path_is_bit_identical() -> void:
 
 func test_block_roundtrip_and_digest_stable_without_works() -> void:
 	var plain: GameState = GameState.new_game(defs)
-	assert_false(plain.to_dict().has("maps"), "ohne Werk kein Block")
+	assert_false((plain.to_dict()["base"] as Dictionary).has("factory"), "ohne Werk kein Block")
 	var s: GameSession = _session()
 	_line(s)
 	s.state.works.offer(36.0, 36.0)
 	_run(s, 10.0)
 	var d: Dictionary = s.state.to_dict()
-	assert_true(d.has("maps"))
+	assert_true((d["base"] as Dictionary).has("factory"))
 	var text: String = SaveCodec.serialize(s.state, T0)
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs, T0)
 	assert_true(back.ok)

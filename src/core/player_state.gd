@@ -10,9 +10,14 @@ extends RefCounted
 
 ## Spieler-ID eines Einzelspieler-Stands von vor M5.6 und von Werkzeug-Partien.
 const DEFAULT_ID: String = "p-host"
+## Ort eines Spielers (Paket B2): in der Basis oder in einer Welt (`world:<id>`).
+const LOC_BASE: String = "base"
+const LOC_WORLD_PREFIX: String = "world:"
 ## Höchstlänge von ID und Anzeigename beim Laden.
 const MAX_ID_LEN: int = 32
 const MAX_NAME_LEN: int = 40
+## Höchstzahl gemerkter Welt-Lagen beim Laden.
+const MAX_WORLD_POS: int = 16
 
 var id: String = DEFAULT_ID
 ## Anzeigename ("" = noch keiner; im Einzelspiel ungenutzt).
@@ -21,6 +26,13 @@ var name: String = ""
 var x: float = 0.0
 var z: float = 0.0
 var yaw: float = 0.0
+## Ort ([constant LOC_BASE] oder `world:<id>`). Neue Spieler und jedes Laden beginnen in der
+## Basis. [member x], [member z] und [member yaw] sind der Körper am aktuellen Ort; beim Ortswechsel
+## ([method leave_loc], Befehl `travel`) merkt sich der Spieler die Lage am alten Ort in
+## [member base_pos] bzw. [member world_pos] (je `[x, z, yaw]`, kein Teil des Zustands-Hashs).
+var loc: String = LOC_BASE
+var base_pos: PackedFloat64Array = []
+var world_pos: Dictionary[String, PackedFloat64Array] = {}
 ## Instanz-ID des Fahrzeugs, in dem der Spieler sitzt ("" = zu Fuß), siehe [VehicleInstance].
 var vehicle: String = ""
 ## Angefangene Kerbe (in Ä, mittleren Bäumen; das Ziel fällt, wenn sie sein Gewicht erreicht)
@@ -74,8 +86,54 @@ static func is_valid_id(s: String) -> bool:
 	return true
 
 
+## Ort der Welt [param wid] als `world:<id>`.
+static func world_loc(wid: String) -> String:
+	return LOC_WORLD_PREFIX + wid
+
+
+## true, wenn [param s] ein gültiger Ort ist (`base` oder `world:<id>`).
+static func is_valid_loc(s: String) -> bool:
+	if s == LOC_BASE:
+		return true
+	return s.begins_with(LOC_WORLD_PREFIX) and is_valid_id(s.substr(LOC_WORLD_PREFIX.length()))
+
+
+## true, wenn [param s] als Reiseziel taugt (`base` oder eine Welt-ID).
+static func is_valid_dest(s: String) -> bool:
+	return s == LOC_BASE or is_valid_id(s)
+
+
+func in_base() -> bool:
+	return loc == LOC_BASE
+
+
+## ID der Welt, in der der Spieler steht ("" in der Basis).
+func world_id() -> String:
+	return "" if in_base() else loc.substr(LOC_WORLD_PREFIX.length())
+
+
+## Merkt die Körperlage am aktuellen Ort (vor dem Wechsel).
+func stash_pos() -> void:
+	var pos: PackedFloat64Array = PackedFloat64Array([x, z, yaw])
+	if in_base():
+		base_pos = pos
+	else:
+		world_pos[world_id()] = pos
+
+
+## Setzt den Ort und stellt die gemerkte Lage dort wieder her (neuer Ort ohne Merker: 0, 0, 0).
+func move_to(p_loc: String) -> void:
+	stash_pos()
+	loc = p_loc
+	var pos: PackedFloat64Array = base_pos if in_base() else world_pos.get(world_id(), [])
+	x = pos[0] if pos.size() == 3 else 0.0
+	z = pos[1] if pos.size() == 3 else 0.0
+	yaw = pos[2] if pos.size() == 3 else 0.0
+
+
 func to_dict() -> Dictionary:
 	var d: Dictionary = {
+		"loc": loc,
 		"name": name,
 		"x": x,
 		"z": z,
@@ -85,6 +143,15 @@ func to_dict() -> Dictionary:
 		"felled": felled,
 	}
 	d["char"] = _char_dict()
+	if not base_pos.is_empty():
+		d["base_pos"] = Array(base_pos)
+	if not world_pos.is_empty():
+		var wp: Dictionary = {}
+		var wk: Array = world_pos.keys()
+		wk.sort()
+		for k: Variant in wk:
+			wp[k] = Array(world_pos[k as String])
+		d["world_pos"] = wp
 	if not logs.is_empty():
 		d["logs"] = Array(logs)
 	if not truck_logs.is_empty():
@@ -169,6 +236,20 @@ func _read_char(c: Dictionary) -> void:
 	move_tick = _tick_of(c, "move_tick")
 
 
+## Lage `[x, z, yaw]` aus [param v] (leer bei kaputten Werten).
+static func _pos_of(v: Variant) -> PackedFloat64Array:
+	var n: PackedFloat64Array = HandFelled.numbers(v, 3)
+	if n.size() != 3:
+		return PackedFloat64Array()
+	return PackedFloat64Array(
+		[
+			clampf(n[0], -GameState.MAX_COORD, GameState.MAX_COORD),
+			clampf(n[1], -GameState.MAX_COORD, GameState.MAX_COORD),
+			wrapf(clampf(n[2], -1e6, 1e6), -PI, PI)
+		]
+	)
+
+
 static func _flag(c: Dictionary, key: String) -> bool:
 	var v: Variant = c.get(key, false)
 	return typeof(v) == TYPE_BOOL and v as bool
@@ -194,6 +275,16 @@ static func from_dict(p_id: String, d: Variant) -> PlayerState:
 	p.z = GameState._signed(dict, "z", GameState.MAX_COORD)
 	p.yaw = wrapf(GameState._signed(dict, "yaw", 1e6), -PI, PI)
 	p.vehicle = GameState._str(dict.get("vehicle", ""))
+	var lc: String = GameState._str(dict.get("loc", ""))
+	p.loc = lc if is_valid_loc(lc) else LOC_BASE
+	p.base_pos = _pos_of(dict.get("base_pos", null))
+	var wpv: Variant = dict.get("world_pos", {})
+	if typeof(wpv) == TYPE_DICTIONARY:
+		for k: Variant in wpv as Dictionary:
+			var pos: PackedFloat64Array = _pos_of((wpv as Dictionary)[k])
+			if typeof(k) == TYPE_STRING and is_valid_id(k as String) and pos.size() == 3:
+				if p.world_pos.size() < MAX_WORLD_POS:
+					p.world_pos[k as String] = pos
 	p.strikes = GameState._int(dict, "strikes", 0)
 	p.felled = GameState._num(dict, "felled")
 	p.logs = HandLogs.codes_from(dict.get("logs", []), DefsHandLogs.MAX_CARRY)

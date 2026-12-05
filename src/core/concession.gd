@@ -31,8 +31,8 @@ var mean_volume: float = 1.0
 ## Konzessions-Erweiterungen (vorbereitet, Konzept 0d.5).
 var expansions: int = 0
 ## Versatz des Gesamtstands C (Weltbaum-Äquivalente): [method world_felled] zieht ihn vom
-## Gesamtstand ab (künftig der Lauf-Offset einer Welt). Der Aufrufer setzt ihn vor jeder Rechnung
-## ([method Economy.concession]); 0 = kein Versatz.
+## Gesamtstand ab (der Lauf-Offset einer Welt, [method apply_run]). Der Aufrufer setzt ihn vor
+## jeder Rechnung ([method Economy.concession]); 0 = kein Versatz (erster Lauf).
 var offset: float = 0.0
 
 
@@ -61,9 +61,31 @@ func _init(
 	_solve_knee()
 
 
-## Konzession aus den Spieldaten.
-static func from_defs(defs: Defs, p_expansions: int = 0) -> Concession:
-	return Concession.new(defs.world, defs.target_trees, -1.0, p_expansions)
+## Konzession aus den Spieldaten; [param world_id] wählt die Welt-Definition ([DefsWorlds], ""
+## oder unbekannt = Standard-Welt).
+static func from_defs(defs: Defs, p_expansions: int = 0, world_id: String = "") -> Concession:
+	var w: DefsWorlds.WorldEntry = defs.get_world(world_id)
+	if w == null:
+		w = defs.get_world(defs.default_world_id())
+	return w.concession(defs, p_expansions)
+
+
+## Konzession der aktiven Welt von [param state] samt Lauf-Offset ([method apply_run]).
+static func for_state(defs: Defs, state: GameState) -> Concession:
+	var c: Concession = from_defs(defs, state.concession_expansions, state.active_world)
+	c.apply_run(state.run().run_base_felled)
+	return c
+
+
+## Setzt den Lauf-Offset: [param run_base_felled] sind die Statistik-Bäume vor diesem Lauf
+## ([member WorldRun.run_base_felled]); die Front beginnt mit jeder Konzession bei null. Gibt
+## true zurück, wenn sich der Offset geändert hat.
+func apply_run(run_base_felled: float) -> bool:
+	var o: float = raw_world(run_base_felled) if run_base_felled > 0.0 else 0.0
+	if o == offset:
+		return false
+	offset = o
+	return true
 
 
 ## Bäume der Start-Lichtung (wie [member ForestCells.start_trees]).

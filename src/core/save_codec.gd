@@ -114,6 +114,11 @@ static func decode(data: Dictionary, defs: Defs = null, now_unix: float = -1.0) 
 	if defs != null:
 		var full: Dictionary = GameState.new_game(defs).to_dict()
 		for k: Variant in migrated:
+			# Die Firma wird feldweise ergänzt (fehlende Timer behalten die Startwerte).
+			if k == "company" and typeof(full[k]) == TYPE_DICTIONARY:
+				if typeof(migrated[k]) == TYPE_DICTIONARY:
+					(full[k] as Dictionary).merge(migrated[k] as Dictionary, true)
+					continue
 			full[k] = migrated[k]
 		migrated = full
 	var state: GameState = GameState.from_dict(migrated)

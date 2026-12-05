@@ -81,31 +81,39 @@ func test_extreme_values_survive() -> void:
 func test_exact_bits_are_written_for_every_float() -> void:
 	var d: Dictionary = SaveCodec.encode(_state(), NOW)
 	var bits: Dictionary = _d(_g(d, SaveCodec.EXACT_KEY))
-	for key: String in ["capital", "total_earned", "felled", "last_saved_unix", "produced/p2"]:
+	for key: String in [
+		"company/capital",
+		"company/total_earned",
+		"worlds/amazon/felled",
+		"last_saved_unix",
+		"worlds/amazon/produced/p2"
+	]:
 		assert_true(bits.has(key), "Hex-Wert für %s" % key)
 	assert_false(bits.has("clicks"), "ganze Zahlen brauchen keinen Hex-Wert")
-	assert_false(bits.has("bought/p1"))
+	assert_false(bits.has("worlds/amazon/bought/p1"))
 
 
 func test_hand_edited_number_wins_over_stale_bits() -> void:
 	var text: String = SaveCodec.serialize(_state(), NOW)
 	var d: Dictionary = JSON.parse_string(text)
-	d["capital"] = 5.0
+	(d["company"] as Dictionary)["capital"] = 5.0
 	var r: SaveCodec.DecodeResult = SaveCodec.decode(d)
 	assert_eq(r.state.capital, 5.0, "von Hand geänderte Zahl gilt")
 	assert_eq(r.state.felled, _state().felled, "übrige Werte weiter bitgenau")
 
 
 func test_broken_exact_bits_are_ignored() -> void:
-	var base: Dictionary = {"version": 10, "capital": 2.5, "felled": 7.0}
+	var base: Dictionary = {
+		"version": 10, "company": {"capital": 2.5}, "worlds": {"amazon": {"felled": 7.0}}
+	}
 	var cases: Array = [
 		"kaputt",
 		[],
-		{"capital": "zz"},
-		{"capital": "00"},
-		{"capital": 12},
-		{"felled/x/y": "000000000000f03f"},
-		{"capital/x": "000000000000f03f"},
+		{"company/capital": "zz"},
+		{"company/capital": "00"},
+		{"company/capital": 12},
+		{"worlds/amazon/felled/x/y": "000000000000f03f"},
+		{"company/capital/x": "000000000000f03f"},
 		{"fehlt": "000000000000f03f"},
 	]
 	for bits: Variant in cases:

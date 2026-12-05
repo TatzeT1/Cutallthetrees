@@ -183,8 +183,9 @@ func test_save_round_trip_and_old_saves() -> void:
 	assert_eq(back.version, GameState.SAVE_VERSION, "kein Versionssprung")
 	# Alter Stand v7 ohne die neuen Felder: tolerant, Standardwerte.
 	var old: Dictionary = JSON.parse_string(JSON.stringify(_done_state().to_dict()))
-	(old["progress"] as Dictionary).erase("endless")
-	(old["progress"] as Dictionary).erase("credits_seen")
+	var old_progress: Dictionary = (old["company"] as Dictionary)["progress"]
+	old_progress.erase("endless")
+	old_progress.erase("credits_seen")
 	var o: GameState = GameState.from_dict(old)
 	o.sanitize(defs)
 	assert_false(o.progress.endless)
@@ -192,7 +193,9 @@ func test_save_round_trip_and_old_saves() -> void:
 	assert_true(Endless.awaiting_choice(defs, o))
 	# Kaputte Werte.
 	var bad: Dictionary = JSON.parse_string(JSON.stringify(_done_state().to_dict()))
-	bad["progress"] = {"endless": "ja", "endless_level": -4, "peak_rate": "x"}
+	(bad["company"] as Dictionary)["progress"] = {
+		"endless": "ja", "endless_level": -4, "peak_rate": "x"
+	}
 	var b: GameState = GameState.from_dict(bad)
 	assert_false(b.progress.endless)
 	assert_eq(b.progress.endless_level, 0)

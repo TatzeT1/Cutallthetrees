@@ -1,60 +1,200 @@
 {
-	"bought": {
-		"p1": 30,
-		"p2": 30,
-		"p3": 1,
-		"p4": 1,
-		"p5": 1
+	"active_world": "amazon",
+	"base": {
+		"hand": {},
+		"rooms": [
+			"hall_a"
+		],
+		"stage": 1,
+		"tube": {
+			"buffer": [],
+			"rate_level": 0
+		}
 	},
-	"bourse": {
-		"bets": [],
-		"rng_seed": "53524f4200000000",
-		"rng_state": "29ff21e673aae576"
-	},
-	"capital": 46121.24890027949,
 	"checkpoint": {
 		"play_time_s": 14580.1,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p5"
 	},
-	"clicks": 18222,
 	"company": {
-		"rank": 4
+		"bourse": {
+			"bets": [],
+			"rng_seed": "53524f4200000000",
+			"rng_state": "29ff21e673aae576"
+		},
+		"capital": 46121.24890027949,
+		"clicks": 18222,
+		"counters": {
+			"inspector_bribes": 26,
+			"resistances_faced": 11,
+			"resistances_paid": 11
+		},
+		"finale": {
+			"heat": 0.0,
+			"shutdown_s": 0.0,
+			"shutdowns": 0,
+			"start_s": -1.0
+		},
+		"fleet": {
+			"office_angle": 0.0,
+			"office_rho": 0.0,
+			"owned": [
+				"pickup",
+				"bulldozer",
+				"harvester"
+			]
+		},
+		"inspector_bonus_s": 0.0,
+		"inspector_next_s": 118.73994062516977,
+		"inspector_visible_s": 0.0,
+		"landmark_times": {
+			"central_park": 14100.099553615515,
+			"football": 2038.4684053879512,
+			"golf_course": 9300.099553615515,
+			"helgoland": 12839.579310152436,
+			"warehouse": 6720.064883236717
+		},
+		"play_time_s": 14580.099553615515,
+		"progress": {
+			"credits_seen": false,
+			"disturbances": {},
+			"endless": false,
+			"endless_level": 0,
+			"endless_since_s": 0.0,
+			"owned": [
+				"strap",
+				"gym_pass",
+				"hand_cart"
+			],
+			"peak_rate": 0.0,
+			"rank": 4,
+			"staff": {},
+			"stand": [],
+			"tree_unlocked": false
+		},
+		"refinement_level": 2,
+		"report": {
+			"base_earned": 1357897.8128604805,
+			"base_felled": 273961.12257842236,
+			"prev_felled": 98559.9870926128,
+			"quarter": 16,
+			"rate_level": 0
+		},
+		"resistance_kind": "",
+		"resistance_left_s": 0.0,
+		"resistance_next_s": 625.481414215019,
+		"sky": {
+			"day": 0,
+			"kind": 0,
+			"left": -1,
+			"mist": true,
+			"next_kind": 0,
+			"prev_kind": 0,
+			"prev_strength": 0,
+			"rng_seed": "5329350100000000",
+			"rng_state": "29ca319db6acbe09",
+			"strength": 0,
+			"strike": {
+				"age": 1000000,
+				"az": 0,
+				"dist": 0,
+				"left": -1,
+				"seq": 0
+			},
+			"time_tick": 4050,
+			"total": 0,
+			"wet": 0.0
+		},
+		"tool_level": 9,
+		"total_earned": 1492504.763300477,
+		"upgrades": [
+			"belt_mk2",
+			"board",
+			"c1_certified",
+			"c1_subcontractor",
+			"chipper",
+			"diesel_1",
+			"dispatch_1",
+			"foundations",
+			"log_pickup",
+			"p1_m1",
+			"p1_m2",
+			"p1_m3",
+			"p1_m4",
+			"p2_m1",
+			"p2_m2",
+			"skill_breath_1",
+			"skill_carry_1",
+			"skill_carry_2",
+			"skill_chop_1",
+			"skill_chop_2",
+			"skill_limit_1",
+			"skill_rhythm_1",
+			"skill_run_1",
+			"skill_run_2",
+			"skill_trainer_1",
+			"skill_vehicle_1",
+			"slots_1",
+			"splitter_overflow",
+			"trucks"
+		],
+		"vehicles": [
+			[
+				"v1",
+				"pickup",
+				-16.0,
+				14.0,
+				0.0,
+				"",
+				"p-host"
+			],
+			[
+				"v2",
+				"bulldozer",
+				-26.0,
+				14.0,
+				0.0,
+				"",
+				"p-host"
+			],
+			[
+				"v3",
+				"harvester",
+				-36.0,
+				14.0,
+				0.0,
+				"",
+				"p-host"
+			]
+		]
 	},
-	"counters": {
-		"inspector_bribes": 26,
-		"resistances_faced": 11,
-		"resistances_paid": 11
-	},
-	"disturbances": {},
 	"exact_bits": {
-		"capital": "0cb8fdf62785e640",
-		"felled": "2568d1dfcede1141",
-		"finale/heat": "0000000000000000",
-		"finale/shutdown_s": "0000000000000000",
-		"finale/start_s": "000000000000f0bf",
-		"fleet/office_angle": "0000000000000000",
-		"fleet/office_rho": "0000000000000000",
-		"hand_logs/earned": "0000000000000000",
-		"haul/backlog_st": "6c63121edcf2b440",
-		"haul/backlog_value": "052dcf8fd810da40",
-		"haul/delivered_st": "f4df3ebb684ef340",
-		"haul/hand_carry": "0000000000000000",
-		"haul/subcontracted_value": "638de53f5f03c740",
-		"inspector_at/x": "0000000000000000",
-		"inspector_at/yaw": "0000000000000000",
-		"inspector_at/z": "0000000000000000",
-		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "8085ec2f5baf5d40",
-		"inspector_visible_s": "0000000000000000",
-		"landmark_times/central_park": "6b412cbe0c8acb40",
-		"landmark_times/football": "157aa9a5dfd99f40",
-		"landmark_times/golf_course": "6b412cbe0c2ac240",
-		"landmark_times/helgoland": "7ac7d526ca13c940",
-		"landmark_times/warehouse": "c213309c1040ba40",
+		"company/capital": "0cb8fdf62785e640",
+		"company/finale/heat": "0000000000000000",
+		"company/finale/shutdown_s": "0000000000000000",
+		"company/finale/start_s": "000000000000f0bf",
+		"company/fleet/office_angle": "0000000000000000",
+		"company/fleet/office_rho": "0000000000000000",
+		"company/inspector_bonus_s": "0000000000000000",
+		"company/inspector_next_s": "8085ec2f5baf5d40",
+		"company/inspector_visible_s": "0000000000000000",
+		"company/landmark_times/central_park": "6b412cbe0c8acb40",
+		"company/landmark_times/football": "157aa9a5dfd99f40",
+		"company/landmark_times/golf_course": "6b412cbe0c2ac240",
+		"company/landmark_times/helgoland": "7ac7d526ca13c940",
+		"company/landmark_times/warehouse": "c213309c1040ba40",
+		"company/play_time_s": "6b412cbe0c7acc40",
+		"company/progress/endless_since_s": "0000000000000000",
+		"company/progress/peak_rate": "0000000000000000",
+		"company/report/base_earned": "dc9f17d049b83441",
+		"company/report/base_felled": "ad32857da4b81041",
+		"company/report/prev_felled": "a29f21cbff0ff840",
+		"company/resistance_left_s": "0000000000000000",
+		"company/resistance_next_s": "b02ab2efd98b8340",
+		"company/sky/wet": "0000000000000000",
+		"company/total_earned": "faa867c318c63641",
 		"last_saved_unix": "0000000000000000",
-		"play_time_s": "6b412cbe0c7acc40",
 		"players/p-host/char/xp/0": "dced69ee5fbfd940",
 		"players/p-host/char/xp/1": "e97fe1306468c140",
 		"players/p-host/char/xp/2": "1919454e1f0cba40",
@@ -62,77 +202,20 @@
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
-		"progress/endless_since_s": "0000000000000000",
-		"progress/peak_rate": "0000000000000000",
-		"report/base_earned": "dc9f17d049b83441",
-		"report/base_felled": "ad32857da4b81041",
-		"report/prev_felled": "a29f21cbff0ff840",
-		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "b02ab2efd98b8340",
-		"sky/wet": "0000000000000000",
-		"total_earned": "faa867c318c63641"
-	},
-	"felled": 292787.7185722611,
-	"finale": {
-		"heat": 0.0,
-		"shutdown_s": 0.0,
-		"shutdowns": 0,
-		"start_s": -1.0
-	},
-	"fleet": {
-		"office_angle": 0.0,
-		"office_rho": 0.0,
-		"owned": [
-			"pickup",
-			"bulldozer",
-			"harvester"
-		]
-	},
-	"hand_felled": {
-		"chunks": [],
-		"swaths": []
-	},
-	"hand_logs": {
-		"collected": 0,
-		"delivered": 0,
-		"earned": 0.0,
-		"overflow": 0,
-		"world": []
-	},
-	"haul": {
-		"backlog_st": 5362.859833859704,
-		"backlog_value": 26691.383777421917,
-		"crews": {
-			"carrier": 60,
-			"forwarder": 60,
-			"truck": 2
-		},
-		"delivered_st": 79078.54571425897,
-		"hand_carry": 0.0,
-		"next_id": 1,
-		"subcontracted_value": 11782.744137472188
+		"worlds/amazon/felled": "2568d1dfcede1141",
+		"worlds/amazon/hand_logs/earned": "0000000000000000",
+		"worlds/amazon/haul/backlog_st": "6c63121edcf2b440",
+		"worlds/amazon/haul/backlog_value": "052dcf8fd810da40",
+		"worlds/amazon/haul/delivered_st": "f4df3ebb684ef340",
+		"worlds/amazon/haul/hand_carry": "0000000000000000",
+		"worlds/amazon/haul/subcontracted_value": "638de53f5f03c740",
+		"worlds/amazon/inspector_at/x": "0000000000000000",
+		"worlds/amazon/inspector_at/yaw": "0000000000000000",
+		"worlds/amazon/inspector_at/z": "0000000000000000",
+		"worlds/amazon/run_base_felled": "0000000000000000"
 	},
 	"host_player": "p-host",
-	"inspector_at": {
-		"count": 0,
-		"player": "",
-		"x": 0.0,
-		"yaw": 0.0,
-		"z": 0.0
-	},
-	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 118.73994062516977,
-	"inspector_visible_s": 0.0,
-	"landmark_times": {
-		"central_park": 14100.099553615515,
-		"football": 2038.4684053879512,
-		"golf_course": 9300.099553615515,
-		"helgoland": 12839.579310152436,
-		"warehouse": 6720.064883236717
-	},
 	"last_saved_unix": 0.0,
-	"piles": [],
-	"play_time_s": 14580.099553615515,
 	"players": {
 		"p-host": {
 			"char": {
@@ -157,6 +240,7 @@
 				]
 			},
 			"felled": 0.0,
+			"loc": "base",
 			"name": "",
 			"strikes": 0,
 			"vehicle": "",
@@ -165,32 +249,6 @@
 			"z": 0.0
 		}
 	},
-	"produced": {},
-	"progress": {
-		"credits_seen": false,
-		"endless": false,
-		"endless_level": 0,
-		"endless_since_s": 0.0,
-		"owned": [
-			"strap",
-			"gym_pass",
-			"hand_cart"
-		],
-		"peak_rate": 0.0,
-		"stand": [],
-		"tree_unlocked": false
-	},
-	"refinement_level": 2,
-	"report": {
-		"base_earned": 1357897.8128604805,
-		"base_felled": 273961.12257842236,
-		"prev_felled": 98559.9870926128,
-		"quarter": 16,
-		"rate_level": 0
-	},
-	"resistance_kind": "",
-	"resistance_left_s": 0.0,
-	"resistance_next_s": 625.481414215019,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 4,
@@ -198,95 +256,56 @@
 		"rng_state": "eec29d9784495516",
 		"tick": 145800
 	},
-	"sky": {
-		"day": 0,
-		"kind": 0,
-		"left": -1,
-		"mist": true,
-		"next_kind": 0,
-		"prev_kind": 0,
-		"prev_strength": 0,
-		"rng_seed": "5329350100000000",
-		"rng_state": "29ca319db6acbe09",
-		"strength": 0,
-		"strike": {
-			"age": 1000000,
-			"az": 0,
-			"dist": 0,
-			"left": -1,
-			"seq": 0
-		},
-		"time_tick": 4050,
-		"total": 0,
-		"wet": 0.0
-	},
-	"staff": {},
-	"terrain_edits": [],
-	"tool_level": 9,
-	"total_earned": 1492504.763300477,
-	"upgrades": [
-		"belt_mk2",
-		"board",
-		"c1_certified",
-		"c1_subcontractor",
-		"chipper",
-		"diesel_1",
-		"dispatch_1",
-		"foundations",
-		"log_pickup",
-		"p1_m1",
-		"p1_m2",
-		"p1_m3",
-		"p1_m4",
-		"p2_m1",
-		"p2_m2",
-		"skill_breath_1",
-		"skill_carry_1",
-		"skill_carry_2",
-		"skill_chop_1",
-		"skill_chop_2",
-		"skill_limit_1",
-		"skill_rhythm_1",
-		"skill_run_1",
-		"skill_run_2",
-		"skill_trainer_1",
-		"skill_vehicle_1",
-		"slots_1",
-		"splitter_overflow",
-		"trucks"
-	],
-	"vehicles": [
-		[
-			"v1",
-			"pickup",
-			-16.0,
-			14.0,
-			0.0,
-			"",
-			"p-host"
-		],
-		[
-			"v2",
-			"bulldozer",
-			-26.0,
-			14.0,
-			0.0,
-			"",
-			"p-host"
-		],
-		[
-			"v3",
-			"harvester",
-			-36.0,
-			14.0,
-			0.0,
-			"",
-			"p-host"
-		]
-	],
 	"version": 10,
-	"world": {
-		"expansions": 0,
-		"seed": 20261128
+	"worlds": {
+		"amazon": {
+			"bought": {
+				"p1": 30,
+				"p2": 30,
+				"p3": 1,
+				"p4": 1,
+				"p5": 1
+			},
+			"expansions": 0,
+			"felled": 292787.7185722611,
+			"hand_felled": {
+				"chunks": [],
+				"swaths": []
+			},
+			"hand_logs": {
+				"collected": 0,
+				"delivered": 0,
+				"earned": 0.0,
+				"overflow": 0,
+				"world": []
+			},
+			"haul": {
+				"backlog_st": 5362.859833859704,
+				"backlog_value": 26691.383777421917,
+				"crews": {
+					"carrier": 60,
+					"forwarder": 60,
+					"truck": 2
+				},
+				"delivered_st": 79078.54571425897,
+				"hand_carry": 0.0,
+				"next_id": 1,
+				"subcontracted_value": 11782.744137472188
+			},
+			"inspector_at": {
+				"count": 0,
+				"player": "",
+				"x": 0.0,
+				"yaw": 0.0,
+				"z": 0.0
+			},
+			"intakes": [],
+			"piles": [],
+			"produced": {},
+			"run": 1,
+			"run_base_felled": 0.0,
+			"seed": 20261128,
+			"terrain_edits": []
+		}
 	}
 }

@@ -178,10 +178,16 @@ func test_fleet_survives_the_save_and_sanitize() -> void:
 		GameState
 		. from_dict(
 			{
-				"fleet": {"owned": ["pickup", 3, "ufo", "pickup"], "office_rho": -5},
+				"company":
+				{
+					"fleet": {"owned": ["pickup", 3, "ufo", "pickup"], "office_rho": -5},
+					"vehicles":
+					[
+						["v1", "pickup", 1, "x", 2, "", "p-host"],
+						["v2", "ufo", 1, 2, 3, "", "p-host"]
+					],
+				},
 				"players": {"p-host": {"vehicle": "v9"}},
-				"vehicles":
-				[["v1", "pickup", 1, "x", 2, "", "p-host"], ["v2", "ufo", 1, 2, 3, "", "p-host"]],
 			}
 		)
 	)

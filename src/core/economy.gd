@@ -25,6 +25,7 @@ var defs: Defs
 
 var _conc: Concession = null
 var _conc_exp: int = -1
+var _conc_world: String = ""
 
 
 ## Aggregierte Multiplikatoren aus gekauften Upgrades und der Ausrüstung des Konzerns.
@@ -283,9 +284,15 @@ func price_per_tree(state: GameState, mods: Modifiers = null) -> float:
 
 ## Konzessionsgebiet des Spielstands (zwischengespeichert, Konzernstatistik N).
 func concession(state: GameState) -> Concession:
-	if _conc == null or _conc_exp != state.concession_expansions:
-		_conc = Concession.from_defs(defs, state.concession_expansions)
+	if (
+		_conc == null
+		or _conc_exp != state.concession_expansions
+		or _conc_world != state.active_world
+	):
+		_conc = Concession.from_defs(defs, state.concession_expansions, state.active_world)
 		_conc_exp = state.concession_expansions
+		_conc_world = state.active_world
+	_conc.apply_run(state.run().run_base_felled)
 	return _conc
 
 

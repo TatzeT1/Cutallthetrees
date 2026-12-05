@@ -98,8 +98,12 @@ func test_progress_blocks_roundtrip() -> void:
 	pr.piles.hand_piles = [[17, 1240, -880, "hand", [3, 259], 81230]]
 	pr.piles.next_id = 18
 	var d: Dictionary = s.to_dict()
-	for k: String in ["haul", "piles", "staff", "disturbances"]:
-		assert_true(d.has(k), "Block %s angelegt" % k)
+	var run_d: Dictionary = (d["worlds"] as Dictionary)["amazon"]
+	for k: String in ["haul", "piles"]:
+		assert_true(run_d.has(k), "Block %s im Welt-Lauf angelegt" % k)
+	var prog_d: Dictionary = (d["company"] as Dictionary)["progress"]
+	for k: String in ["staff", "disturbances"]:
+		assert_true(prog_d.has(k), "Block %s in der Firma angelegt" % k)
 	var back: GameState = GameState.from_dict(JSON.parse_string(JSON.stringify(d)) as Dictionary)
 	assert_eq(back.progress.rank, 3)
 	assert_eq(back.progress.owned, PackedStringArray(["strap"]))
@@ -111,8 +115,14 @@ func test_progress_blocks_roundtrip() -> void:
 
 func test_progress_blocks_tolerate_garbage() -> void:
 	var d: Dictionary = {
-		"haul": {"backlog_st": "x", "crews": {"carrier": "many", 5: 1}},
-		"piles": [[1, 2], "x", [1, 2, 3, "hand", "no", 4], [1, 2, 3, "hand", [1, "a"], 4]],
+		"worlds":
+		{
+			"amazon":
+			{
+				"haul": {"backlog_st": "x", "crews": {"carrier": "many", 5: 1}},
+				"piles": [[1, 2], "x", [1, 2, 3, "hand", "no", 4], [1, 2, 3, "hand", [1, "a"], 4]],
+			}
+		},
 	}
 	var s: GameState = GameState.from_dict(d)
 	assert_eq(s.progress.piles.backlog_st, 0.0)
@@ -121,11 +131,13 @@ func test_progress_blocks_tolerate_garbage() -> void:
 
 func test_to_dict_is_json_friendly() -> void:
 	var d: Dictionary = _filled_state().to_dict()
-	assert_eq(typeof(d["upgrades"]), TYPE_ARRAY)
-	var ups: Array = d["upgrades"]
+	var co: Dictionary = d["company"]
+	assert_eq(typeof(co["upgrades"]), TYPE_ARRAY)
+	var ups: Array = co["upgrades"]
 	assert_eq(ups, ["p1_m1", "price"], "sortiert")
-	assert_eq(typeof(d["bought"]), TYPE_DICTIONARY)
-	assert_true(d.has("version"))
+	assert_eq(typeof((d["worlds"] as Dictionary)["amazon"]["bought"]), TYPE_DICTIONARY)
+	for k: String in ["version", "company", "players", "base", "worlds", "sim", "active_world"]:
+		assert_true(d.has(k), "Block %s" % k)
 
 
 func test_from_empty_dict_gives_defaults() -> void:
@@ -141,18 +153,26 @@ func test_from_dict_tolerates_garbage() -> void:
 		GameState
 		. from_dict(
 			{
-				"capital": "viel",
-				"felled": -5.0,
-				"total_earned": NAN,
-				"play_time_s": INF,
-				"clicks": -3,
-				"tool_level": 1.9,
-				"bought": {"p1": 2.0, "p2": -4, "p3": "x", "p4": 0},
-				"produced": [1, 2],
-				"upgrades": {"nicht": "liste"},
-				"company": {"rank": "hoch"},
-				"progress": {"owned": [3, "strap", "strap"]},
-				"resistance_kind": 7,
+				"company":
+				{
+					"capital": "viel",
+					"total_earned": NAN,
+					"play_time_s": INF,
+					"clicks": -3,
+					"tool_level": 1.9,
+					"upgrades": {"nicht": "liste"},
+					"progress": {"rank": "hoch", "owned": [3, "strap", "strap"]},
+					"resistance_kind": 7,
+				},
+				"worlds":
+				{
+					"amazon":
+					{
+						"felled": -5.0,
+						"bought": {"p1": 2.0, "p2": -4, "p3": "x", "p4": 0},
+						"produced": [1, 2],
+					}
+				},
 			}
 		)
 	)
@@ -172,7 +192,7 @@ func test_from_dict_tolerates_garbage() -> void:
 
 
 func test_from_dict_caps_absurd_counts() -> void:
-	var s: GameState = GameState.from_dict({"bought": {"p1": 1e30}})
+	var s: GameState = GameState.from_dict({"worlds": {"amazon": {"bought": {"p1": 1e30}}}})
 	assert_eq(s.get_bought("p1"), GameState.MAX_COUNT)
 
 
