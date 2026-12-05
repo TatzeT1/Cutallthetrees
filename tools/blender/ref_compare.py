@@ -24,6 +24,9 @@ out_dir = os.path.join(ROOT, 'docs', 'art', 'ref', folder)
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, glb))
+for o in list(bpy.context.scene.objects):  # Knochen-Anzeigeform des glTF-Imports (geskinnte Figuren)
+    if o.type == 'MESH' and o.name.startswith('Icosphere'):
+        bpy.data.objects.remove(o, do_unlink=True)
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
 bpy.context.view_layer.update()
 pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
