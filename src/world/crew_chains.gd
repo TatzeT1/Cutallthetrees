@@ -35,6 +35,12 @@ const CURVE_POINTS: int = 28
 const MAX_SEGMENTS: int = 24
 ## Bis zu dieser Entfernung (m) zeichnet die Kette das Nah-Segment, darüber das Fern-Segment.
 const NEAR_CHAIN_M: float = 120.0
+## Wie stark die Zugspannung die Kette vom Boden hebt (Anteil des Durchhangs, der verschwindet).
+const TAUT_MAX: float = 0.75
+## Schaukeln der fahrenden Bulldozer: Nick-/Rollwinkel (rad) und Frequenz (rad/s).
+const SWAY_PITCH: float = 0.022
+const SWAY_ROLL: float = 0.016
+const SWAY_FREQ: float = 7.0
 ## Wie schnell (m/s) ein Paar nach dem Zug zurückrollt.
 const RETURN_SPEED: float = 3.0
 
@@ -76,7 +82,8 @@ static func dozers(root: Node3D) -> Array[Node3D]:
 
 ## Lage des Paars (Welt-x/z): Mitte [param mid], [param heading] = Blick zum Wald (rad wie
 ## rotation.y), [param pull] = Zugweg weg vom Wald (m), [param apex] = Haken der Kette oder
-## `Vector2(INF, INF)` (liegt dann locker vor dem Heck), [param span] Abstand der Bulldozer (m).
+## `Vector2(INF, INF)` (liegt dann locker vor dem Heck), [param span] Abstand der Bulldozer (m),
+## [param taut] 0..1 = Zugspannung (die Kette hebt sich vom Boden und hängt weniger durch).
 ## [param ground] liefert die Höhe (`func(x, z) -> float`, Welt); Ergebnis lokal
 ## (Welt − [param origin]).
 static func pose_pair(
@@ -86,7 +93,8 @@ static func pose_pair(
 	apex: Vector2,
 	span: float,
 	ground: Callable,
-	origin: Vector2
+	origin: Vector2,
+	taut: float = 0.0
 ) -> Pose:
 	var out: Pose = Pose.new()
 	var f: Vector2 = Vector2(-sin(heading), -cos(heading))
@@ -109,26 +117,39 @@ static func pose_pair(
 	var apex3: Vector3 = Vector3(top.x, tg + LIE_Y, top.y)
 	for e: Vector3 in ends:
 		out.hitches.append(e - Vector3(origin.x, 0.0, origin.y))
-	var world: PackedVector3Array = curve(ends[0], apex3, ends[1], ground)
+	var world: PackedVector3Array = curve(ends[0], apex3, ends[1], ground, taut)
 	for p: Vector3 in world:
 		out.points.append(p - Vector3(origin.x, 0.0, origin.y))
 	return out
 
 
 ## Kettenpunkte von [param a] über den Scheitel [param apex] nach [param b] (Welt): quadratische
-## Kurve, die erst vom Schäkel herabhängt und dann auf dem Boden liegt.
-static func curve(a: Vector3, apex: Vector3, b: Vector3, ground: Callable) -> PackedVector3Array:
+## Kurve, die erst vom Schäkel herabhängt und dann auf dem Boden liegt. [param taut] (0..1)
+## spannt sie: Der Durchhang schrumpft um bis zu [constant TAUT_MAX].
+static func curve(
+	a: Vector3, apex: Vector3, b: Vector3, ground: Callable, taut: float = 0.0
+) -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
 	var ctrl: Vector3 = apex * 2.0 - (a + b) * 0.5
 	for k: int in CURVE_POINTS + 1:
 		var t: float = float(k) / float(CURVE_POINTS)
 		var p: Vector3 = a * (1.0 - t) * (1.0 - t) + ctrl * 2.0 * t * (1.0 - t) + b * t * t
 		var hang: float = pow(absf(2.0 * t - 1.0), 2.5)
+		hang = lerpf(hang, 1.0, clampf(taut, 0.0, 1.0) * TAUT_MAX)
 		var gy: float = (ground.call(p.x, p.z) as float) + LIE_Y
 		var hi: float = lerpf(a.y, b.y, t)
 		p.y = lerpf(gy, maxf(hi, gy), hang)
 		out.append(p)
 	return out
+
+
+## Leichtes Schaukeln eines fahrenden Bulldozers (Basis, an die Lage anzuhängen); [param k] =
+## Index des Fahrzeugs, damit beide nicht im Gleichschritt schaukeln.
+static func sway(time_s: float, k: int, moving: bool) -> Basis:
+	if not moving:
+		return Basis.IDENTITY
+	var ph: float = time_s * SWAY_FREQ + float(k) * 1.9
+	return Basis.from_euler(Vector3(sin(ph) * SWAY_PITCH, 0.0, sin(ph * 0.63 + 0.7) * SWAY_ROLL))
 
 
 ## Setzt das Paar des Mitglieds [param m] (Kind CHAIN) der [param v]: Bulldozer samt Zugweg
@@ -160,7 +181,16 @@ static func place_member(v: CrewView, m: CrewView.Member, dt: float) -> Array[Tr
 		var t: ForestCells.TreeInfo = m.held.info
 		apex = Vector2(t.wx, t.wz) - f * (t.trunk_radius() + 0.12)
 	var org: Vector2 = Vector2(v.origin.x, v.origin.z)
-	var pose: Pose = pose_pair(task.pos, task.heading, pull, apex, SPAN, v._ground_fn(), org)
+	var pose: Pose = pose_pair(
+		task.pos,
+		task.heading,
+		pull,
+		apex,
+		SPAN,
+		v._ground_fn(),
+		org,
+		clampf(pull / PULL_M, 0.0, 1.0) if hooked and want > 0.0 else 0.0
+	)
 	var sc: float = CrewPose.min_scale(m.dist, 5.8, v._fov, v._view_px)
 	var near: bool = m.dist < CrewMachines.ANIM_RANGE
 	var moving: bool = task.state == CrewTask.State.WALK or absf(pull - want) > 0.02
@@ -169,8 +199,9 @@ static func place_member(v: CrewView, m: CrewView.Member, dt: float) -> Array[Tr
 		var d: Node3D = ds[i]
 		var base: Vector3 = d.get_meta("base_scale", d.scale)
 		d.set_meta("base_scale", base)
+		var rock: Basis = sway(Time.get_ticks_msec() * 0.001, i, moving and near)
 		d.transform = Transform3D(
-			pose.transforms[i].basis * Basis.from_scale(base * sc), pose.transforms[i].origin
+			pose.transforms[i].basis * rock * Basis.from_scale(base * sc), pose.transforms[i].origin
 		)
 		CrewFigures.play(d, "Drive" if moving else "Idle")
 		if near:

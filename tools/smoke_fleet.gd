@@ -133,6 +133,8 @@ func run() -> void:
 	world.sync(true)
 	_c(world.fleet.board("small_plane"), "ins Kleinflugzeug gestiegen")
 	var vm: VehicleMotion = rig.vehicle
+	var border: WorldBorder = rig.border
+	rig.border = null  # Weltgrenze bremst den Geradeausflug, der Steigtest braucht freie Bahn
 	var t: float = 0.0
 	var climb: PlayerMotion.Intent = PlayerMotion.Intent.new()
 	climb.move = Vector2(0.0, 1.0)
@@ -144,6 +146,7 @@ func run() -> void:
 		vm.height_agl() >= vm.def.ceiling - 1.0,
 		"Gipfelhöhe %.0f m nach %.0f s" % [vm.height_agl(), t]
 	)
+	rig.border = border
 	_c(AudioManager.engine_kind() != "", "Propeller-Ton")
 	await smoke.get_tree().process_frame
 	_c(world.fleet.exit_vehicle() and rig.motion.parachute, "Absprung am Fallschirm")

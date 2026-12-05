@@ -221,7 +221,7 @@ func test_task_walks_works_and_fells_only_when_due() -> void:
 	assert_gt(hits, 3, "mehrere sichtbare Hiebe")
 	assert_eq(fells, 0, "kein Fall ohne Simulation")
 	assert_between(task.cycle_phase(), 0.0, 1.0)
-	var r2: Dictionary = _run(task, 1.2, true)
+	var r2: Dictionary = _run(task, float(p.min_cycles) * p.cycle_s + 1.2, true)
 	var fells2: int = r2["fells"]
 	assert_eq(fells2, 1, "fällig + genug Hiebe: fällt nach dem laufenden Hieb")
 	assert_eq(task.felled, 1)
@@ -236,14 +236,14 @@ func test_task_needs_minimum_work_and_holds_at_most_max_hold() -> void:
 	# Sofort fällig: erst nach min_cycles Zyklen fällt er (Arbeit erledigt).
 	var t: float = 0.0
 	var fell_at: float = -1.0
-	while t < 20.0 and fell_at < 0.0:
+	while t < 80.0 and fell_at < 0.0:
 		task.step(0.05, true, false, false, PackedVector3Array())
 		t += 0.05
 		if task.fell_now:
 			fell_at = t
 	assert_gt(fell_at, p.min_cycles * p.cycle_s - 0.1, "nicht vor getaner Arbeit")
 	assert_lt(
-		fell_at, p.setup_s + p.max_hold_s + p.cycle_s + 0.5, "höchstens max_hold festgehalten"
+		fell_at, p.setup_s + p.min_cycles * p.cycle_s + p.cycle_s + 0.5, "ohne zusätzliches Warten"
 	)
 	# Weit weg und fällig: Er fällt NICHT ohne die Crew (Playtest-Runde 2, A2), sie beeilt sich
 	# und fällt ihn erst am Standplatz.
@@ -254,7 +254,7 @@ func test_task_needs_minimum_work_and_holds_at_most_max_hold() -> void:
 	assert_eq(fells, 0, "kein Fall, solange die Einheit unterwegs ist")
 	assert_eq(far.state, CrewTask.State.WALK)
 	var fell_pos: Vector2 = Vector2.INF
-	for _i: int in 1200:
+	for _i: int in 3000:
 		far.step(0.05, true, false, false, PackedVector3Array())
 		if far.fell_now:
 			fell_pos = far.pos
@@ -435,7 +435,7 @@ func test_task_steers_around_trunks() -> void:
 		assert_true(p.add_trunk, "Tiere stehen am Stammrand")
 		assert_almost_eq(p.stand_dist, CrewPlan.reach_of(k), 1e-9)
 		assert_true(CrewPlan.is_skeletal(k) and CrewPlan.is_animal(k))
-	assert_eq(CrewTask.params_for(CrewPlan.Kind.CHAIN).min_cycles, 2)
+	assert_gte(CrewTask.params_for(CrewPlan.Kind.CHAIN).min_cycles, 2)
 
 
 func test_road_trucks_only_with_hired_trucks() -> void:

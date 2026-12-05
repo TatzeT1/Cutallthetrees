@@ -91,6 +91,7 @@ var tube: DefsTube.TubeDef = DefsTube.TubeDef.new()
 var progress: DefsProgress.ProgressDef = DefsProgress.ProgressDef.new()
 ## Personal und Zuweisung (M6 Teil 3, optional; [DefsStaff]).
 var staff: DefsStaff.StaffDef = DefsStaff.StaffDef.new()
+var felling: DefsFelling.FellingDef = DefsFelling.FellingDef.new()
 ## Gegenwind: Störungen durch Natur, Tiere und Proteste (M6 Teil 2, optional; [DefsIncidents]).
 var incidents: DefsIncidents.IncidentsDef = DefsIncidents.IncidentsDef.new()
 
@@ -498,6 +499,7 @@ func _parse(data: Dictionary) -> void:
 				"hand_logs",
 				"tube",
 				"staff",
+				"felling",
 				"incidents",
 			]
 		)
@@ -553,6 +555,7 @@ func _parse(data: Dictionary) -> void:
 	DefsProgress.parse(self, data)
 	if data.has("staff"):
 		DefsStaff.parse(self, _req_dict(data, "staff", ""), staff)
+	DefsFelling.parse(self, data, felling)
 	if data.has("incidents"):
 		DefsIncidents.parse(self, _req_dict(data, "incidents", ""), incidents)
 	for e: Dictionary in _req_list(data, "zoom_stages", ""):
@@ -787,6 +790,7 @@ func _validate() -> void:
 	DefsHandLogs.validate(self)
 	DefsProgress.validate(self)
 	DefsStaff.validate(self, staff)
+	DefsFelling.validate(self, felling)
 	DefsIncidents.validate(self, incidents)
 
 

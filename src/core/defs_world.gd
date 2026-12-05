@@ -10,6 +10,9 @@ extends RefCounted
 const KEYS: PackedStringArray = [
 	"concession_trees",
 	"expansion_trees",
+	"border_margin_m",
+	"border_expansion_m",
+	"border_soft_m",
 	"tree_classes",
 ]
 const CLASS_KEYS: PackedStringArray = ["id", "name_key", "volume_m3", "share", "price_factor"]
@@ -35,6 +38,11 @@ class WorldDef:
 	var concession_trees: float = 280000.0
 	## Vorbereitet (Konzept 0d.5): Bäume je Konzessions-Erweiterung; 0 = keine Erweiterung.
 	var expansion_trees: float = 0.0
+	## Weltgrenze ([WorldBorder]): Rand (m) hinter dem Konzessionsumriss, Zuwachs (m) je
+	## Konzessions-Erweiterung und Breite (m) der weichen Zone vor der Grenze.
+	var border_margin_m: float = 200.0
+	var border_expansion_m: float = 250.0
+	var border_soft_m: float = 30.0
 	var tree_classes: Array[TreeClassDef] = []
 
 	## Index der Klasse [param id] oder −1.
@@ -81,6 +89,9 @@ static func parse_def(d: Defs, e: Dictionary, p: String, extra: PackedStringArra
 	var w: WorldDef = WorldDef.new()
 	w.concession_trees = d._req_num(e, "concession_trees", p)
 	w.expansion_trees = d._opt_num(e, "expansion_trees", p, 0.0)
+	w.border_margin_m = d._opt_num(e, "border_margin_m", p, 200.0)
+	w.border_expansion_m = d._opt_num(e, "border_expansion_m", p, 250.0)
+	w.border_soft_m = d._opt_num(e, "border_soft_m", p, 30.0)
 	for c: Dictionary in d._req_list(e, "tree_classes", p):
 		var cp: String = "%s.tree_classes[%d]" % [p, w.tree_classes.size()]
 		d._check_keys(c, CLASS_KEYS, cp)
@@ -106,6 +117,9 @@ static func validate(d: Defs) -> void:
 static func validate_def(d: Defs, w: WorldDef, p: String) -> void:
 	d._in_range(w.concession_trees, 1000.0, 5.0e6, p + ".concession_trees")
 	d._at_least(w.expansion_trees, 0.0, p + ".expansion_trees")
+	d._in_range(w.border_margin_m, 50.0, 1000.0, p + ".border_margin_m")
+	d._in_range(w.border_expansion_m, 0.0, 2000.0, p + ".border_expansion_m")
+	d._in_range(w.border_soft_m, 5.0, 200.0, p + ".border_soft_m")
 	if w.tree_classes.is_empty():
 		d._err(p + ".tree_classes", "mindestens eine Baumklasse nötig")
 	var ids: Dictionary[String, String] = {}

@@ -4,6 +4,8 @@ extends RefCounted
 ## Stretch. Keine Nodes; [FellingEffects] dreht und skaliert damit einen Baum um seinen Fuß.
 ##
 ## Ablauf (Sekunden ab dem Fällen):
+## 0. **Vorwarnung** bis [constant WOBBLE]: Der Baum wackelt leicht um den Stammfuß (wachsende
+##    Ausschläge, Knarzen), der Fäller steht am Stamm.
 ## 1. **Ausholen** bis [constant WINDUP]: Der Baum staucht sich und lehnt kurz zurück.
 ## 2. **Kippen** bis [constant IMPACT]: beschleunigt wie im freien Fall (Neigung ~ t²),
 ##    dabei leicht gestreckt.
@@ -12,11 +14,15 @@ extends RefCounted
 ## 4. **Liegen** bis [constant VANISH_START], dann **Verschwinden** bis [constant DURATION]
 ##    (schrumpft weg; liegen bleiben nur die Stämme des Renderers).
 
-const WINDUP: float = 0.16
-const IMPACT: float = 1.0
-const SETTLE: float = 1.42
-const VANISH_START: float = 1.75
-const DURATION: float = 2.15
+const WOBBLE: float = 0.9
+const WINDUP: float = WOBBLE + 0.16
+const IMPACT: float = WOBBLE + 1.0
+const SETTLE: float = WOBBLE + 1.42
+const VANISH_START: float = WOBBLE + 1.75
+const DURATION: float = WOBBLE + 2.15
+## Vorwarnung: Ausschlag (rad) am Ende, Schwingungen und Anteil der Stauchung.
+const WOBBLE_AMP: float = 0.07
+const WOBBLE_CYCLES: float = 2.5
 ## Neigung beim Ausholen (rad, negativ = gegen die Fallrichtung).
 const LEAN_BACK: float = -0.07
 ## Endneigung: liegend (rad).
@@ -48,8 +54,15 @@ static func pose(t: float) -> Pose:
 	var p: Pose = Pose.new()
 	if t <= 0.0:
 		return p
-	if t < WINDUP:
-		var u: float = t / WINDUP
+	if t < WOBBLE:
+		# Vorwarnung: gedämpft ansteigendes Wackeln, endet in Ruhe (sin(2,5 Perioden) = 0).
+		var uw: float = t / WOBBLE
+		var swing: float = sin(uw * WOBBLE_CYCLES * TAU)
+		p.tilt = WOBBLE_AMP * uw * swing
+		p.along = 1.0 - 0.015 * uw * absf(swing)
+		p.across = 1.0 + 0.01 * uw * absf(swing)
+	elif t < WINDUP:
+		var u: float = (t - WOBBLE) / (WINDUP - WOBBLE)
 		var s: float = sin(u * PI)
 		p.tilt = LEAN_BACK * s
 		p.along = 1.0 - 0.1 * s

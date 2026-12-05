@@ -27,7 +27,7 @@ func test_tree_falls_bounces_and_vanishes() -> void:
 	assert_eq(fx.falling_count(), 1)
 	assert_almost_eq(fx.oldest_fall_time(), 0.0, 1e-9)
 	watch_signals(fx)
-	fx.seek(FallMotion.IMPACT * 0.5)
+	fx.seek((FallMotion.WINDUP + FallMotion.IMPACT) * 0.5)
 	var pivot: Node3D = null
 	for n: Node in fx.get_children():
 		if n.name.begins_with("Falling"):
@@ -35,14 +35,14 @@ func test_tree_falls_bounces_and_vanishes() -> void:
 	var up: Vector3 = pivot.basis.y.normalized()
 	assert_gt(up.x, 0.05, "kippt in Fallrichtung")
 	assert_almost_eq(up.z, 0.0, 1e-4, "nur um die Kippachse")
-	gut.simulate(fx, 12, 0.05)
+	gut.simulate(fx, 14, 0.05)
 	assert_signal_emitted(fx, "impact")
 	var params: Array = get_signal_parameters(fx, "impact")
 	var hit: Vector3 = params[0]
 	assert_gt(hit.x, 5.0, "Staub dort, wo die Krone aufschlägt")
 	var expect: Vector3 = Vector3(5, 0, 3) + Vector3.RIGHT * 14.0 * FellingEffects.IMPACT_REACH
 	assert_almost_eq(hit, expect, Vector3.ONE * 1e-3, "Skalierung nicht doppelt")
-	gut.simulate(fx, 40, 0.05)
+	gut.simulate(fx, 60, 0.05)
 	assert_eq(fx.falling_count(), 0, "verschwindet")
 	assert_eq(fx.oldest_fall_time(), -1.0)
 

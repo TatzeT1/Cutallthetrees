@@ -131,6 +131,14 @@ SUITE_POSES=(
   # Kompakte Welt (M5.5b Teil 3): am Rand des Konzessionsgebiets vor dem Bergkranz.
   "frei_konzessionsrand|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=-600,-500,6,45,3"
   "frei_hoehe_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,20,-17.5"
+  # Weltgrenze (User-Entscheidung 2026-12-05): Zaun mit Flatterband und Schildern aus Spielerhöhe
+  # (53 m und 13 m davor, Blick nach Osten, Grenze dort bei x = 1.408 m), aus 100 m und 450 m Luft,
+  # und der ganze Ring von oben mit Minimap-Karte.
+  "grenze_zaun_boden|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=1355,0,1.7,-90,2"
+  "grenze_zaun_nah|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=1394,0,1.7,-90,3"
+  "grenze_luft_100m|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=1250,0,100,-90,-15"
+  "grenze_luft_450m|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=900,0,450,-90,-25"
+  "grenze_karte|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=1355,0,1.7,-90,2 --map=big"
   # Grafik-Runde 2026-12-05 (Boden, Gras, Vegetation; gfx_quality): Waldboden und Gras nah, derselbe
   # Boden bei fast ausgetrockneter Welt (WorldMood), Dschungel mit Wind, Rodungsrand im Detail.
   "grafik_boden_wald|--felled=0 --bought=p1:3 --pose=30,6,1.7,90,-38"
@@ -197,6 +205,11 @@ SUITE_POSES=(
   # Crews arbeiten, --watch stellt die Kamera.
   "crew_tageloehner|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,4,1.7,1"
   "crew_baumfall|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,9,1.7,-1 --crew-fall=0.7"
+  # Fix Fällen: Vorwarn-Wackeln (Ausschlag am stärksten) und mittlerer Fall neben dem Fäller; die
+  # Warteschlange zeigt stehende, wartende Bäume und die Crew bei der Arbeit am Stamm.
+  "faellen_vorwarnung|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,13,3.0,-1 --crew-fall=0.63"
+  "faellen_kippt|--felled=3000 --bought=p5:12 --pose=front --crew=9.3 --watch=laborer,13,3.0,-1 --crew-fall=1.5"
+  "faellen_warteschlange|--felled=3000 --bought=p5:12 --pose=front --crew=90 --watch=laborer,7,2.0,1"
   "crew_kettensaege|--felled=20000 --bought=p5:20,p6:8 --pose=front --crew=9 --watch=sawyer,4,1.6,1"
   "crew_harvester|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=harvester,22,7,1"
   "crew_front_p9|--felled=1.5e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40,p7:30,p8:15,p9:4 --pose=front --crew=6 --watch=site,45,22,1"
@@ -209,6 +222,9 @@ SUITE_POSES=(
   "kettenrodung_nah|--felled=1e10 --bought=p5:20,p7:3,p10:1 --pose=front --crew=12 --watch=chain,21,3,1,1.2"
   "kettenrodung_oben|--felled=1e10 --bought=p5:20,p7:8,p10:2 --pose=front --crew=12 --watch=chain,34,48,1,0"
   "kettenzug_finale|--felled=1e10 --bought=p1:60,p2:50,p3:40,p4:30,p5:30,p6:25,p7:20,p8:10,p9:4,p10:1 --pose=front --crew=4 --watch=site,60,45,1"
+  # Regression Kettenzug-Finale: Paare stehen fest in der Welt (zweite Aufnahme 40 m entlang der Front verschoben, Paare wandern im Bild um 40 m).
+  "kettenzug_fest_a|--felled=1e10 --bought=p1:60,p2:50,p3:40,p4:30,p5:30,p6:25,p7:20,p8:10,p9:4,p10:1 --pose=front,35,0,-22"
+  "kettenzug_fest_b|--felled=1e10 --bought=p1:60,p2:50,p3:40,p4:30,p5:30,p6:25,p7:20,p8:10,p9:4,p10:1 --pose=front:40,35,0,-22"
   # Playtest-Runde 2 (A2): Maschinen am Baum aus Bodennähe, aus 60 m und aus 300 m (Fernstufe statt
   # Verschwinden), Tagelöhner am Hang (Füße auf dem Boden), Bulldozer am Baum.
   "crew_bulldozer|--felled=1.5e5 --bought=p5:60,p6:30,p7:15,p8:6 --pose=front --crew=12 --watch=bulldozer,14,2.2,1"

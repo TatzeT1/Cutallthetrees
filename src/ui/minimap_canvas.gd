@@ -111,6 +111,13 @@ func _draw_snapshot() -> void:
 			10.0,
 			Rect2(Vector2.ZERO, size).grow(30.0)
 		)
+	if snap.border.size() >= 3:
+		var bp: PackedVector2Array = PackedVector2Array()
+		for p: Vector2 in snap.border:
+			bp.append(_to_screen(p))
+		bp.append(bp[0])
+		draw_polyline(bp, Color(MapStyle.INK, 0.8), 4.5, true)
+		draw_polyline(bp, MapStyle.COLOR_BORDER, 2.5, true)
 	for ln: MapModel.Line in snap.lines:
 		var line_pts: PackedVector2Array = PackedVector2Array()
 		for p: Vector2 in ln.pts:

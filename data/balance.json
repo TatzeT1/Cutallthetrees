@@ -3103,7 +3103,7 @@
       "model": "gym/gym_dumbbell_rack",
       "xp": [15.0, 6.0, 0.0],
       "sp_s": 7.0,
-      "game": "timing"
+      "game": "circle"
     },
     {
       "id": "treadmill",
@@ -3111,7 +3111,7 @@
       "model": "gym/gym_treadmill",
       "xp": [0.0, 18.0, 9.0],
       "sp_s": 9.0,
-      "game": "timing"
+      "game": "rhythm"
     },
     {
       "id": "pullup",
@@ -3119,7 +3119,7 @@
       "model": "gym/gym_pullup_bar",
       "xp": [12.0, 12.0, 0.0],
       "sp_s": 10.0,
-      "game": "timing"
+      "game": "hold"
     },
     {
       "id": "punching_bag",
@@ -3127,7 +3127,7 @@
       "model": "gym/gym_punching_bag",
       "xp": [6.0, 0.0, 21.0],
       "sp_s": 9.0,
-      "game": "timing"
+      "game": "combo"
     },
     {
       "id": "chop_stump",
@@ -3169,6 +3169,45 @@
       "max_alive": 3,
       "radius": 0.22,
       "perfect_frac": 0.4
+    },
+    "rhythm": {
+      "duration_s": 15.0,
+      "first_s": 1.3,
+      "beat_s": 0.85,
+      "beat_gain": 0.965,
+      "beat_min_s": 0.42,
+      "window_s": 0.17,
+      "perfect_frac": 0.4,
+      "lead_s": 1.5
+    },
+    "hold": {
+      "duration_s": 15.0,
+      "tick_s": 0.75,
+      "zone": 0.2,
+      "amp_start": 0.35,
+      "amp_end": 0.6,
+      "hit_frac": 0.5,
+      "perfect_frac": 0.85
+    },
+    "combo": {
+      "duration_s": 15.0,
+      "reps": 8,
+      "len_start": 3,
+      "len_step": 2,
+      "len_max": 6,
+      "time_base_s": 0.9,
+      "time_per_key_s": 0.5,
+      "perfect_frac": 0.55
+    },
+    "circle": {
+      "duration_s": 15.0,
+      "tick_s": 0.6,
+      "min_radius": 0.3,
+      "rev_min": 0.5,
+      "rev_max": 3.0,
+      "perfect_tol": 0.15,
+      "hit_tol": 0.35,
+      "adapt": 0.3
     }
   },
   "shop": [
@@ -3487,6 +3526,22 @@
         "req": "forwarder"
       }
     ]
+  },
+  "_felling_doc": "Fäll-Mindestzeiten (Fix Fällen, 2026-12-05): Jeder sichtbare Baum wird von einer Figur am Stamm gefällt. min_work_s = harte Mindestzeit (s) der Arbeit am Baum je Art (Axt-Arbeiter länger als Motorsäge; Upgrades verkürzen sie nie darunter, mehr Tempo gibt es nur über mehr Crew und Maschinen). walk_allowance_s = Zuschlag für den Weg zum nächsten Baum. max_lag_s = so viele Sekunden Crew-Arbeit darf die sichtbare Front hinter der Statistik herhinken (wartende Bäume stehen), danach springt sie nach (stilles Verschwinden). Reine Darstellung: Zähler und Wirtschaft bleiben unberührt.",
+  "felling": {
+    "min_work_s": {
+      "termite": 80.0,
+      "woodpecker": 60.0,
+      "squirrel": 50.0,
+      "beaver": 40.0,
+      "laborer": 30.0,
+      "sawyer": 12.0,
+      "bulldozer": 25.0,
+      "harvester": 40.0,
+      "chain": 45.0
+    },
+    "walk_allowance_s": 4.0,
+    "max_lag_s": 900.0
   },
   "_staff_doc": "Personal und Zuweisung (M6 Teil 3, docs/FORTSCHRITT.md 18.4, docs/HOLZWIRTSCHAFT.md 17.3): Eine Zuweisung (Einsatz) bindet n Köpfe einer Art an eine Aufgabe und ein Ziel (Rechteck im cell_m-Raster, höchstens max_side_cells Felder je Seite, Teil-ID einer Annahme bzw. Station oder der Konzern). Bestehendes Personal wird nicht doppelt gekauft: source crews = Fäll-Crews (Produzenten ab crew_from, gekaufte Stückzahl; die Tiere P1 bis P4 sind keine Belegschaft), haulers = Abholer; eine Rolle (roles) ist Werks-Personal, das über den Befehl staff_hire angeheuert wird (Preis cost · growth^n, Freischaltung req_producer ab req_count) und dessen Aufgabe über source = Rollen-ID zugeordnet ist. Ohne Zuweisung läuft alles wie bisher; eine Zuweisung ist nur eine Optimierung. Wirkung: bonus = Zuwachs auf die Leistung des zugewiesenen Anteils (clear: Fäll-Leistung der Art, deliver: Abholer-Kapazität, dispatch: Fahrtempo der Lkw einer Station); cut = Abschlag auf den erwarteten Verlust je Störungsart (Anteil 0..1; Eintrittsrate und Dauer zusammen, Schnittstelle für M6 Teil 2: StaffEffects.incident_pm); loss_share = Anteil jeder Störungsart am Gesamtverlust ohne Personal (Summe 1, Assert G16: ohne Personal 5-15 %, mit passender Abdeckung höchstens 3 %). clear wirkt nur in Zonen am Rodungsrand (Abstand zur Basis zwischen clear_ring[0] und clear_ring[1] mal Frontradius).",
   "staff": {

@@ -46,6 +46,8 @@ const LINE_COLORS: Dictionary[String, Color] = {
 }
 const COLOR_FRONT: Color = Color(0.99, 0.42, 0.30)
 const COLOR_CONCESSION: Color = Color(1.0, 0.97, 0.86)
+## Weltgrenze (Flatterband rot).
+const COLOR_BORDER: Color = Color(0.86, 0.16, 0.12)
 const COLOR_CLEARED: Color = Color(0.86, 0.66, 0.40)
 ## Legende der Karte: Art → Name (Übersetzung `MAP_KIND_<ART>`), in Anzeige-Reihenfolge.
 const LEGEND: PackedStringArray = [

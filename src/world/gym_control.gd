@@ -71,6 +71,10 @@ var _stage: Node3D = null
 var _rig: PlayerRig = null
 var _hall: GymHall = null
 var _report: Callable = Callable()
+## Letzte Richtungstaste ([constant GymGame.DIR_LEFT] …, −1 keine) und ihre Zeit ([member elapsed]).
+var last_dir: int = -1
+var last_dir_t: float = -10.0
+
 var _camera: Camera3D = null
 var _model: String = ""
 var _stand: Vector3 = Vector3.ZERO
@@ -303,6 +307,8 @@ func result_ready() -> bool:
 
 
 ## Klick der Anzeige: [param field] ist der Ort im Zielfeld (Einheitskreis), beim Timing egal.
+## Bei Halten, Rhythmus, Kombos und Kreisen wirkt der Klick im Spiel nicht (Maus: [method hold],
+## [method pointer_at]); nach der Runde startet er die nächste.
 func click_at(field: Vector2) -> void:
 	match phase:
 		PHASE_PLAY:
@@ -321,6 +327,32 @@ func press_action() -> void:
 		(game as GymTimingGame).press()
 	elif phase == PHASE_RESULT and result_ready():
 		begin_round()
+
+
+## Richtungstaste ([constant GymGame.DIR_LEFT] …) im Spiel; merkt sich die Taste für die Anzeige.
+func key_dir(dir: int) -> void:
+	if phase != PHASE_PLAY or game == null:
+		return
+	last_dir = dir
+	last_dir_t = elapsed
+	game.press_dir(dir)
+
+
+## Mausort im Feld des Spiels (Einheiten je Spiel, siehe [GymGameView]).
+func pointer_at(field: Vector2) -> void:
+	if phase == PHASE_PLAY and game != null:
+		game.pointer(field)
+
+
+## Halte-Taste (Leertaste, linke Maustaste) gedrückt bzw. losgelassen.
+func hold(on: bool) -> void:
+	if game != null:
+		game.set_hold(on and phase == PHASE_PLAY)
+
+
+## Einheit abbrechen (Esc): wie E, mit der Meldung „Einheit beendet“.
+func abort() -> void:
+	stop(true)
 
 
 ## Zeit der Runde um [param dt] weiter (auch für Tests und Screenshots).
@@ -344,7 +376,9 @@ func step(dt: float) -> void:
 func _on_graded(grade: int, combo: int, at: Vector2) -> void:
 	popped.emit(grade, combo, at)
 	var up: float = 1.0 + 0.045 * minf(float(combo), 14.0)
-	var hit_cue: String = AudioCues.AXE_HIT if game is GymTargetsGame else AudioCues.TABLET_TAP
+	var hit_cue: String = AudioCues.TABLET_TAP
+	if game is GymTargetsGame or game is GymComboGame:
+		hit_cue = AudioCues.AXE_HIT
 	match grade:
 		GymTraining.GRADE_PERFECT:
 			_sound(hit_cue, up)
@@ -400,14 +434,49 @@ func _panel() -> GymPanel:
 	return get_tree().root.find_child("GymPanel", true, false) as GymPanel
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not using():
+## Richtungstaste zum Tastencode: A/Links, D/Rechts, W/Hoch, S/Runter; sonst −1.
+static func dir_of_key(k: InputEventKey) -> int:
+	var code: Key = k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
+	match code:
+		KEY_A, KEY_LEFT:
+			return GymGame.DIR_LEFT
+		KEY_D, KEY_RIGHT:
+			return GymGame.DIR_RIGHT
+		KEY_W, KEY_UP:
+			return GymGame.DIR_UP
+		KEY_S, KEY_DOWN:
+			return GymGame.DIR_DOWN
+	return -1
+
+
+## Esc bricht die Einheit ab (vor dem Pausemenü, das Esc sonst nähme).
+func _input(event: InputEvent) -> void:
+	if not using() or not event.is_action_pressed("toggle_menu"):
 		return
-	if event is InputEventKey:
-		var k: InputEventKey = event
-		if k.pressed and not k.echo and k.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-			press_action()
+	abort()
+	get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not using() or not event is InputEventKey:
+		return
+	var k: InputEventKey = event
+	if game != null and game.uses_keys():
+		var d: int = dir_of_key(k)
+		if d >= 0:
+			if k.pressed and not k.echo:
+				key_dir(d)
 			get_viewport().set_input_as_handled()
+			return
+	var is_action: bool = k.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]
+	if not is_action:
+		return
+	if game is GymHoldGame and phase == PHASE_PLAY:
+		hold(k.pressed)
+		get_viewport().set_input_as_handled()
+	elif k.pressed and not k.echo:
+		press_action()
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -435,5 +504,9 @@ func _process(delta: float) -> void:
 		var a: float = 0.012 * _shake
 		_camera.h_offset = randf_range(-a, a)
 		_camera.v_offset = randf_range(-a, a)
-	if Input.get_vector("move_left", "move_right", "move_back", "move_forward") != Vector2.ZERO:
+	var keys_game: bool = game != null and game.uses_keys()
+	if (
+		not keys_game
+		and Input.get_vector("move_left", "move_right", "move_back", "move_forward") != Vector2.ZERO
+	):
 		stop(true)

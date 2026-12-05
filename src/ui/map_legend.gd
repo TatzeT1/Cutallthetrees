@@ -14,7 +14,7 @@ var _title: Label
 ## Ein Symbol der Legende.
 class Icon:
 	extends Control
-	## "badge:<art>", "zone:<art>", "line:<art>", "front", "conc" oder "player".
+	## "badge:<art>", "zone:<art>", "line:<art>", "front", "conc", "border" oder "player".
 	var spec: String = ""
 
 	func _init(p_spec: String = "") -> void:
@@ -51,6 +51,12 @@ class Icon:
 				MapStyle.draw_dashed_circle(
 					self, c + Vector2(0, 8), 14.0, MapStyle.COLOR_CONCESSION, 3.0, 8.0
 				)
+			"border":
+				var bl: PackedVector2Array = PackedVector2Array(
+					[c + Vector2(-13, 0), c + Vector2(13, 0)]
+				)
+				draw_line(bl[0], bl[1], MapStyle.INK, 6.0, true)
+				draw_line(bl[0], bl[1], MapStyle.COLOR_BORDER, 3.5, true)
 			"player":
 				MapStyle.draw_player(self, c, Vector2.UP, 9.0, true)
 
@@ -89,6 +95,8 @@ func refresh(snap: MapModel.Snapshot) -> void:
 		_row("front", tr("MAP_ZONE_FRONT"))
 	if snap.conc_rho > 1.0:
 		_row("conc", tr("MAP_ZONE_CONCESSION"))
+	if snap.border.size() >= 3:
+		_row("border", tr("MAP_BORDER"))
 	for k: String in MapStyle.legend_kinds(snap):
 		_row("badge:" + k, tr("MAP_KIND_" + k.to_upper()))
 	for z: String in [MapModel.Z_FACTORY]:

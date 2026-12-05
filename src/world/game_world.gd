@@ -97,6 +97,7 @@ var extras: MachineExtrasView = null
 var fleet_view: FleetView = null
 var fleet: FleetControl = null
 var crews: CrewView = null
+var border_view: WorldBorderView = null
 ## Finale: Bulldozer-Paare mit Ankerketten im Fächer ([ChainPullView]).
 var chain_pull: ChainPullView = null
 ## Handholz in der Welt (M5.7 Teil 2).
@@ -132,6 +133,8 @@ var _last_strike_ms: int = -100000
 var _hand: HandFelled = null
 ## Fall-Welle: „gefällt“ fürs Muster beim vorletzten und letzten Takt, Zeit seit dem Takt.
 var _wave_prev: float = 0.0
+## Sichtbare Front hinter der Statistik: höchstens so schnell wie die Fäller arbeiten.
+var _front_throttle: FrontThrottle = FrontThrottle.new()
 var _wave_now: float = 0.0
 var _wave_since: float = 0.0
 ## Geplante Aufprall-Geräusche der Welle: [Zeitpunkt (s), Ort lokal, Stärke].
@@ -209,6 +212,7 @@ func _ready() -> void:
 	rig.body_wall_source = body_walls_near
 	rig.floor_source = floors_near
 	rig.controls_enabled = input_enabled
+	border_view = WorldBorderView.attach(self)
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.offline_applied.connect(_on_offline_applied)
 	GameManager.debug_applied.connect(_on_debug_applied)
@@ -255,6 +259,14 @@ func _sync_now(jump: bool) -> void:
 	var rate: float = renderer.conc.world_rate(
 		session.eco.trees_per_second(session.state), session.state.felled
 	)
+	var f_sim: float = f_pattern
+	var rate_sim: float = rate
+	crews.pending.felling = session.defs.felling if session.defs.felling.enabled else null
+	f_pattern = _front_throttle.front(
+		crews, f_sim, rate, renderer.front_radius, jumped or session.is_finished()
+	)
+	# Sichtbar rückt die Front höchstens mit der Leistung der Fäller vor (Fix Fällen).
+	rate = minf(rate, _front_throttle.rank_rate) if f_pattern < f_sim else rate
 	var win: float = FallWave.window(rate, jumped or session.is_finished())
 	renderer.set_felled_trees(f_pattern, win, rate)
 	_wave_prev = f_pattern if jumped else _wave_now
@@ -275,7 +287,7 @@ func _sync_now(jump: bool) -> void:
 	var resistance: String = "" if session.is_finished() else session.state.resistance_kind
 	crews.update_plan(
 		session.state if not session.is_finished() else null,
-		rate,
+		rate_sim,
 		renderer.front_radius,
 		resistance
 	)
@@ -910,7 +922,8 @@ func _adopt_state(st: GameState) -> void:
 	var px: float = me.x
 	var pz: float = me.z
 	var pyaw: float = me.yaw
-	teleport(px, pz, pyaw)
+	var spot: Vector2 = border_view.valid_spot(px, pz)
+	teleport(spot.x, spot.y, pyaw)
 	fleet.adopt(st, seat)
 
 
