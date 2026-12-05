@@ -35,16 +35,21 @@ jobs:
       - name: gdtoolkit
         run: pip install "gdtoolkit==4.*"
 
-      - name: verify.sh
-        run: VERIFY_FULL=1 GODOT="${GODOT:-godot}" scripts/verify.sh
+      # Seit 2026-12-02 sprengte der volle Lauf in einem Job das Limit (100 min): Smoke-Test ~19 min,
+      # GUT ~14 min, Simulator ~11 min und danach ~330 Screenshot-Zustände mit Software-Vulkan
+      # (Zeitlimit des Posen-Schritts allein 75 min). Jetzt laufen Tests und Screenshots (3 Teile)
+      # als parallele Jobs (VERIFY_PART, SHOT_SHARD in scripts/verify.sh).
+      - name: verify.sh (ohne Screenshots)
+        env:
+          STEP_TIMEOUT: "2400"
+        run: VERIFY_FULL=1 VERIFY_PART=tests GODOT="${GODOT:-godot}" scripts/verify.sh
 
-      - name: Screenshots + Logs hochladen
+      - name: Logs hochladen
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: verify-output
           path: |
-            build/screenshots/
             build/logs/
             build/sim/
             build/spike/
@@ -117,10 +122,52 @@ jobs:
             build/export/linux/kahlschlag.x86_64
             build/export/macos/kahlschlag.zip
 
+  screenshots:
+    name: Screenshots (Teil ${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          use-dotnet: false
+          include-templates: false
+
+      - name: Systempakete (Xvfb, Mesa lavapipe für Vulkan)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers libvulkan1
+
+      - name: gdtoolkit
+        run: pip install "gdtoolkit==4.*"
+
+      - name: verify.sh (nur Screenshots, Teil ${{ matrix.shard }} von 3)
+        env:
+          SHOT_SHARD: ${{ matrix.shard }}/3
+        run: VERIFY_FULL=1 VERIFY_PART=shots GODOT="${GODOT:-godot}" scripts/verify.sh
+
+      - name: Screenshots + Logs hochladen
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: verify-screenshots-${{ matrix.shard }}
+          path: |
+            build/screenshots/
+            build/logs/
+          if-no-files-found: ignore
+
   windows-tests:
     name: GUT unter Windows (Speichern per Umbenennen)
     runs-on: windows-latest
-    timeout-minutes: 20
+    # 2026-12-05: 20 min reichten nicht mehr (GUT allein ~20 min), der Lauf wurde abgebrochen.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
       - uses: chickensoft-games/setup-godot@v2

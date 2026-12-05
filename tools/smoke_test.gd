@@ -39,9 +39,11 @@ const P4_MAX_S: float = 7.0 * 3600.0
 ## Zeitraffer im Finale.
 const FULL_RUN_MAX_S: float = 30.0 * 3600.0
 const FINALE_TIME_SCALE: float = 20.0
-## Fester Echtzeit-Schritt je Bild im Finale (60 Bilder/s) und Obergrenze der Bilder.
+## Finale: fester Echtzeit-Schritt (60/s), Obergrenze der Schritte, Anzeige (ticked, Bildwechsel)
+## nur jeden 6. Schritt (10 Hz, R2-09), die Simulation läuft mit jedem.
 const FINALE_STEP_S: float = 1.0 / 60.0
 const FINALE_MAX_STEPS: int = 60000
+const FINALE_TICK_EVERY: int = 6
 
 ## Signalverbindungen von GameManager und AudioManager im Hauptmenü vor dem ersten Start
 ## (setzt [SmokeMenu]).
@@ -794,32 +796,30 @@ func _finale_live(p10_s: float) -> void:
 	_check(shutdowns[0] == 1 and st.pull_snap_s > 0.0, "Kettenriss bei 100 % Wärmelast")
 	_check(card.overclock_button().disabled, "Übertakten während der Kettenriss gesperrt")
 	_check(card.text().contains(tr("FINALE_SHUTDOWN_TITLE")), "Karte zeigt die Wartungspause")
-	# Bis zum Ende im Zeitraffer, dabei die Wärmelast hoch halten.
 	GameManager.set_time_scale(FINALE_TIME_SCALE)
-	# Deterministisch: GameManager angehalten, die Sitzung wird je Bild mit festem Schritt
-	# vorangetrieben (statt mit der Wanduhr). Sonst hängt die Wärmelast-Kühlung je Bild von der
-	# Last des Rechners ab und das Finale schwankte zwischen 14:13 und 15:13.
+	# Deterministisch: GameManager angehalten, die Sitzung läuft mit festem Schritt statt mit der
+	# Wanduhr (sonst schwankte das Finale je nach Rechnerlast zwischen 14:13 und 15:13).
 	GameManager.frozen = true
 	var steps: int = 0
 	var max_band: int = 0
-	# Das Finale endet, wenn der Wald leer oder der Urwald erschöpft ist (Plantagen-Kreislauf).
 	while GameManager.session.finale().active and steps < FINALE_MAX_STEPS:
 		steps += 1
 		GameManager.dispatch_events(
 			GameManager.session.advance(FINALE_STEP_S, FINALE_TIME_SCALE, 0.0).events
 		)
-		GameManager.ticked.emit()
+		if steps % FINALE_TICK_EVERY == 0:
+			GameManager.ticked.emit()
 		var f: GameSession.FinaleStatus = GameManager.session.finale()
 		max_band = maxi(max_band, f.band)
-		# Bis knapp unter die Kettenriss heizen; mehrere Klicks je Bild, weil im Zeitraffer
-		# je Bild viel Wärme abkühlt (bei langsamen Bildern sonst nie im obersten Band).
+		# Bis knapp unter die Kettenriss heizen; mehrere Klicks je Bild (viel Abkühlung je Bild).
 		var presses: int = 0
 		while f.active and not f.is_shut_down() and f.heat < 0.85 and presses < 20:
 			card.overclock_button().pressed.emit()
 			presses += 1
 			f = GameManager.session.finale()
 			max_band = maxi(max_band, f.band)
-		await get_tree().process_frame
+		if steps % FINALE_TICK_EVERY == 0:
+			await get_tree().process_frame
 	await get_tree().process_frame
 	GameManager.frozen = false
 	GameManager.set_time_scale(1.0)

@@ -10,6 +10,10 @@
 #   VERIFY_FULL=1  voller Lauf (~25 min, CI und auf Anfrage, z. B. wenn der User ein Problem
 #                  meldet): alles nacheinander, alle Screenshot-Zustände DE 1280x720, dazu die
 #                  textlastigen UI-Zustände zusätzlich DE 1920x1080 und EN 1280x720, Benchmark, Spike.
+#   VERIFY_PART=tests|shots  (CI, 2026-12-05) teilt den vollen Lauf auf parallele Jobs: "tests" = alles außer
+#                  Schritt 7, "shots" = Import, Parse, Lint und Schritt 7 (Screenshots). Der volle Lauf in
+#                  einem Job sprengte das 100-Minuten-Limit (Software-Vulkan, ~330 Zustände).
+#   SHOT_SHARD=i/n  nur der i-te von n Teilen der Screenshot-Zustände (CI: drei Jobs 1/3 bis 3/3).
 #   SHOTS="frei_*,gelaende_*"  nur Screenshot-Zustände, deren Name auf eines der Muster passt.
 #   BENCH_ALL=1    Ego-Benchmark (headless) mit allen Szenarien statt der Auswahl BENCH_ONLY
 #                  (Zeitbudget ~25 min, M5.5-Fix-Runde; Messwerte entstehen ohnehin unter Xvfb).
@@ -31,6 +35,8 @@ if [[ $IS_WINDOWS -eq 1 ]]; then DISPLAY_RUN=(); else DISPLAY_RUN=(xvfb-run -a -
 have_display() { [[ $IS_WINDOWS -eq 1 ]] || command -v xvfb-run >/dev/null; }
 STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
 VERIFY_FULL="${VERIFY_FULL:-0}"
+VERIFY_PART="${VERIFY_PART:-all}"
+SHOT_SHARD="${SHOT_SHARD:-}"
 SHOTS="${SHOTS:-}"
 # Standardlauf: nur DE 1280x720; SHOT_SIZES/SHOT_LOCALES lassen sich setzen (z. B. für EN-Texte:
 # SHOT_LOCALES=de,en SHOT_SIZES=1280x720,1920x1080 SHOTS="hud_zu_fuss,…" scripts/verify.sh).
@@ -153,7 +159,9 @@ finish_bg() {
 # Eindeutiger Name je Lauf (PID), damit parallele Läufe/Worktrees sich nicht überschreiben.
 EXPORT_CHECK="$ROOT/build/tmp/export_check_$$.zip"
 EXPORT_AUDIO_CMD=(bash -c "rm -f '$EXPORT_CHECK' && mkdir -p '$ROOT/build/tmp' && '$GODOT' --headless --audio-driver Dummy --export-pack Linux '$EXPORT_CHECK' && '$GODOT' --headless --audio-driver Dummy -s res://tools/check_export_audio.gd -- '$EXPORT_CHECK'; code=\$?; rm -f '$EXPORT_CHECK'; exit \$code")
-if [[ "$VERIFY_FULL" == "1" ]]; then
+if [[ "$VERIFY_PART" == "shots" ]]; then
+  record "4-6 Tests (VERIFY_PART=shots: im Job tests)" SKIP
+elif [[ "$VERIFY_FULL" == "1" ]]; then
 # 4. GUT-Tests
 run_step "4 GUT-Tests" "$LOG_DIR/4_gut.log" -- "$GODOT" --headless --audio-driver Dummy -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
 grep -E '^(Tests|Passing|Failing|Pending|Asserts)' "$LOG_DIR/4_gut.log" | sed 's/^/    /'
@@ -239,6 +247,8 @@ fi
 # 7. Screenshots (Vulkan: lokale GPU bzw. Mesa lavapipe unter Xvfb); im Standardlauf nur mit SHOTS.
 if [[ $NO_SHOTS -eq 1 ]]; then
   record "7 Screenshots (--no-screenshots)" SKIP
+elif [[ "$VERIFY_PART" == "tests" ]]; then
+  record "7 Screenshots (VERIFY_PART=tests: im Job shots)" SKIP
 elif [[ "$VERIFY_FULL" != "1" && -z "$SHOTS" ]]; then
   record "7 Screenshots (Standardlauf; SHOTS=... oder VERIFY_FULL=1)" SKIP
 elif ! have_display; then
@@ -248,9 +258,11 @@ else
   # Startbild (neues Spiel) nur DE 1280x720; das HUD in allen Größen/Sprachen zeigt hud_zu_fuss.
   SHOT_ARGS=(--scene=res://scenes/main.tscn --out="$SHOT_DIR/main" --sizes=1280x720 --locales=de)
   [[ $IS_WINDOWS -eq 1 ]] || export LIBGL_ALWAYS_SOFTWARE=1
-  run_step "7 Screenshots" "$LOG_DIR/7_shots.log" -- \
-    "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
-  grep -E '^SCREENSHOT' "$LOG_DIR/7_shots.log" | sed 's/^/    /'
+  if [[ -z "$SHOT_SHARD" || "$SHOT_SHARD" == 1/* ]]; then
+    run_step "7 Screenshots" "$LOG_DIR/7_shots.log" -- \
+      "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy res://tools/screenshot.tscn -- "${SHOT_ARGS[@]}"
+    grep -E '^SCREENSHOT' "$LOG_DIR/7_shots.log" | sed 's/^/    /'
+  fi
   if [[ -f tools/screenshot_suite.sh ]]; then
     # shellcheck disable=SC1091
     source tools/screenshot_suite.sh
@@ -258,8 +270,8 @@ else
 fi
 
 # 8. Rendering-Spike (M0.5, eigenes Godot-Projekt unter spikes/rendering, Wegwerf-Code)
-if [[ "$VERIFY_FULL" != "1" ]]; then
-  record "8 Rendering-Spike (Standardlauf; VERIFY_FULL=1 für den vollen Lauf)" SKIP
+if [[ "$VERIFY_FULL" != "1" || "$VERIFY_PART" == "shots" ]]; then
+  record "8 Rendering-Spike (Standardlauf oder Job shots; VERIFY_FULL=1 für den vollen Lauf)" SKIP
 elif [[ -f "$SPIKE/project.godot" ]]; then
   rm -rf "$SPIKE_OUT"; mkdir -p "$SPIKE_OUT"
   run_step "8a Spike: Import" "$LOG_DIR/8a_spike_import.log" -- "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy --import

@@ -80,8 +80,7 @@ class Unit:
 	var load_node: Node3D = null
 	## Ohne Polter unterwegs zur Wartestelle an der Front (B1) statt am Händler zu stehen.
 	var standby: bool = false
-	## Ziel nach der HR-Tafel: [constant HrBoard.TRADER], eine Annahme ("intake:<id>") oder
-	## [constant HrBoard.STORE] (Bereitschaft).
+	## Ziel der HR-Tafel: [constant HrBoard.TRADER], "intake:<id>" oder [constant HrBoard.STORE].
 	var dest: String = ""
 	## Neues Ziel der Tafel, das erst nach der laufenden Fahrt gilt (kein Sprung beim Wechsel).
 	var pending: String = ""
@@ -109,15 +108,13 @@ var _player: Vector2 = Vector2.ZERO
 var _hired: Dictionary[String, int] = {}
 var _clock: float = 0.0
 var _fx: HaulerCoins = HaulerCoins.new()
-## Besitzer (Index des Rückezugs, −1 = frei) und Lage der Abladebuchten je Ziel, dazu Lage des
-## Ziels (Schlüssel wie [member Unit.dest]); Fahrzeuge und Menschen des letzten Bildes für die
-## Verkehrsregeln.
+## Besitzer (−1 = frei) und Lage der Abladebuchten je Ziel, Lage der Ziele, Fahrzeuge und
+## Menschen des letzten Bildes (Verkehrsregeln).
 var _bay_owner: Dictionary[String, PackedInt32Array] = {}
 var _bay_points: Dictionary[String, PackedVector2Array] = {}
 var _dest_at: Dictionary[String, Vector2] = {}
 var _intakes: PackedInt32Array = PackedInt32Array()
-## Außenmaße der Annahmen (Schlüssel wie [member Unit.dest]) und das Werk des Spielstands
-## (Boden-Abfrage für die Abladebuchten), dazu der Stand der Werkskarte der Buchten.
+## Außenmaße der Annahmen, Werk des Spielstands (Boden-Abfrage der Buchten) und Kartenstand.
 var _dest_rect: Dictionary[String, Rect2] = {}
 var _works: FactoryWorks = null
 var _map_rev: int = -1
@@ -373,6 +370,15 @@ func _start_standby(u: Unit) -> bool:
 	return true
 
 
+## R2-06: Rückezug ohne Polter fährt zum Sammelplatz am Warteweg (kein Sprung zum Händler).
+func _park_forwarder(u: Unit, near: bool, dt: float) -> bool:
+	if u.kind != "forwarder" or u.pos.x == INF:
+		return false
+	u.joining = true
+	_park(u, near, dt)
+	return true
+
+
 ## Wartestelle der Träger: gestaffelt entlang der Straße, damit sie nicht ineinander stehen.
 func _standby_stop(u: Unit) -> float:
 	return minf(float(u.index % 8) * 1.4, u.length * 0.5)
@@ -391,20 +397,9 @@ func _route_for(u: Unit, site: PilePlan.Site) -> PackedVector2Array:
 	var off: float = FORWARDER_OFF_M if u.kind == "forwarder" else STAND_OFF_M
 	if u.kind == "carrier" and _dest_rect.has(u.dest):
 		# Annahme: bis an die Außenkante des Teils (nicht hinein), mit etwas Rand.
-		off = _edge_dist(_dest_rect[u.dest], dir) + EDGE_OFF_M
+		off = HaulTraffic.edge_dist(_dest_rect[u.dest], dir) + EDGE_OFF_M
 	r[r.size() - 1] = last - dir * off
 	return r
-
-
-## Abstand von der Mitte des Rechtecks [param rect] zu seinem Rand in Richtung [param dir].
-static func _edge_dist(rect: Rect2, dir: Vector2) -> float:
-	var half: Vector2 = rect.size * 0.5
-	var t: float = INF
-	if absf(dir.x) > 1e-4:
-		t = half.x / absf(dir.x)
-	if absf(dir.y) > 1e-4:
-		t = minf(t, half.y / absf(dir.y))
-	return t if t < INF else maxf(half.x, half.y)
 
 
 func _speed(u: Unit) -> float:
@@ -431,7 +426,8 @@ func _step(u: Unit, dt: float) -> void:
 	if u.route.size() < 2:
 		if not _plan(u):
 			if not _start_standby(u):
-				_idle(u, near, dt)
+				if not _park_forwarder(u, near, dt):
+					_idle(u, near, dt)
 				return
 		elif resume >= 0.0:
 			u.s = u.length * resume
@@ -699,6 +695,8 @@ func _step_forwarder(u: Unit, near: bool, dt: float) -> void:
 				u.phase = Phase.TO_PILE
 				if u.pending != "":
 					_apply_dest(u, u.pending, true)
+	if u.route.size() < 2 and u.phase == Phase.TO_PILE and _park_forwarder(u, near, dt):
+		return
 	_show(u, near, dt)
 
 
@@ -707,7 +705,9 @@ func _step_forwarder(u: Unit, near: bool, dt: float) -> void:
 func _enter_bay(u: Unit) -> void:
 	var bays: PackedVector2Array = _bays(u.dest)
 	var owners: PackedInt32Array = _bay_owner[u.dest]
-	var k: int = HaulTraffic.nearest_free_bay(bays, owners, u.pos) if not bays.is_empty() else -1
+	var k: int = -1
+	if not bays.is_empty():
+		k = HaulTraffic.nearest_free_bay_facing(bays, owners, u.pos, _dest_pos(u.dest))
 	if k < 0:
 		u.waiting = true
 		return

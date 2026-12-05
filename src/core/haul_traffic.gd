@@ -149,3 +149,36 @@ static func nearest_free_bay(
 			best_d = d
 			best = k
 	return best
+
+
+## Wie [method nearest_free_bay], aber nur Buchten auf der Anfahrtsseite: Eine Bucht gilt, wenn sie
+## von [param center] aus weniger als 90 Grad von der Richtung zu [param from] abweicht (R2-15,
+## sonst führt die gerade Einfahrt einer hinteren Bucht durch das Werk). −1, wenn keine davon frei
+## ist; der Rückezug wartet dann in der Fahrspur.
+static func nearest_free_bay_facing(
+	bays: PackedVector2Array, owners: PackedInt32Array, from: Vector2, center: Vector2
+) -> int:
+	var approach: Vector2 = from - center
+	var best: int = -1
+	var best_d: float = INF
+	for k: int in bays.size():
+		if owners[k] != -1:
+			continue
+		if approach.length_squared() > 1e-6 and (bays[k] - center).dot(approach) <= 0.0:
+			continue
+		var d: float = bays[k].distance_to(from)
+		if d < best_d:
+			best_d = d
+			best = k
+	return best
+
+
+## Abstand von der Mitte des Rechtecks [param rect] zu seinem Rand in Richtung [param dir].
+static func edge_dist(rect: Rect2, dir: Vector2) -> float:
+	var half: Vector2 = rect.size * 0.5
+	var t: float = INF
+	if absf(dir.x) > 1e-4:
+		t = half.x / absf(dir.x)
+	if absf(dir.y) > 1e-4:
+		t = minf(t, half.y / absf(dir.y))
+	return t if t < INF else maxf(half.x, half.y)
