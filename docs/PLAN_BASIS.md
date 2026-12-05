@@ -314,7 +314,7 @@ Abnahme: Rundlauf Speichern/Laden = gleicher Digest; zwei Spieler an zwei Orten 
 `world_intakes.gd`, `tube.gd`, `TubeSink`, Teil `chute` in `factory3` und `FactorySim`, Rohverkauf-Überlauf, HR-Ziele, Offline in den Puffer, Ereignis `tube_drop`.
 Abnahme: Test „Crew-Holz kommt als Lose am Schacht an“, Überlauf-Preis, Offline-Deckel; W6 (Item-Sim gegen Planungsrechner ± 3 %) weiter grün.
 
-**B4 – Kern: Räume, Bauraster, Ausbaustufen (L)**
+**B4 – Kern: Räume, Bauraster, Ausbaustufen (L)** – **erledigt 2026-12-05** (Branch `basis-b4`; Abweichungen im Änderungslog `docs/PLAN.md`, u. a. `enforce_rooms` bis B8, Hafen/Bahn/Lkw/Planieren erst mit B8)
 `base_rooms.gd`, `BuildArea`-Schnittstelle (+ Übergangs-`WorldBuildArea`), Deckenhöhe in `FactoryStack`, Türfelder für Bänder, Befehle `room_unlock`, `base_stage_up`; `base` in `balance.json` mit Validator; Hafen/Bahn/Lkw/Planieren aus F3 entfernen (3.3).
 Abnahme: Bau außerhalb freigeschalteter Räume abgelehnt, Band durch Tür erlaubt, Wand nicht; Stapeln bis Decke; verify grün.
 

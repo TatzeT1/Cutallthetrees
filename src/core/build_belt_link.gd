@@ -312,7 +312,7 @@ static func _attempt(
 			r.reason = FactoryMap.OCCUPIED
 			return r
 	var belt_mk: int = mk if mk > 0 else FactoryUnlocks.best_belt_mk(s.defs, s.state)
-	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	var land: FactoryMap.LandCtx = BuildArea.ctx(s, w)
 	land.affordable = Callable()
 	var bp: FactoryBuild.BeltPlan = FactoryBuild.plan_belt_ex(
 		fd, scratch, from, to, belt_mk, corner, land, so.dir, eo.dir

@@ -1137,7 +1137,7 @@ BODY_EXHAUSTED,Erschöpft,Exhausted
 BODY_SPRINT,Sprint −%s SP/s,Sprint −%s SP/s
 BODY_CARRY,Tragen −%s SP/s,Carrying −%s SP/s
 BUILD_REASON_OCCUPIED,Fläche bereits belegt,Plot already allocated
-BUILD_REASON_NO_LAND,Fläche nicht erschlossen – der Wald steht noch,Site not yet developed – forest still present
+BUILD_REASON_NO_LAND,Keine Betriebsfläche – Raum noch nicht freigegeben,No operating area – room not yet released
 BUILD_REASON_UNEVEN,Gelände zu uneben – Fundament oder Bulldozer,Terrain not yet optimised – foundation or bulldozer advised
 BUILD_REASON_LOCKED,Noch nicht freigeschaltet,Not yet approved
 BUILD_REASON_LIMIT,Genehmigte Obergrenze erreicht,Approved capacity reached
@@ -1766,3 +1766,15 @@ TREE_CLASS_CANOPY_RF,Kronenbaum (Regenwald),Canopy tree (rainforest)
 PART_CHUTE_NAME,Schacht,Chute
 PART_CHUTE_DESC,"Hier kommt das Holz an, das die Annahmestellen in die Röhre schicken. Laut Betriebsplan fällt es von selbst.","Where the wood arrives that the intake stations send down the tube. According to the operating plan, it falls on its own."
 PART_CHUTE_NAME_SHORT,Schacht,Chute
+ROOM_HALL_A_NAME,Halle A,Hall A
+ROOM_HALL_B_NAME,Halle B,Hall B
+ROOM_POWER_NAME,Kraftwerksraum,Power room
+ROOM_RACK_NAME,Hochregalhalle,High-bay hall
+ROOM_LAB_NAME,Labor,Laboratory
+ROOM_GREAT_HALL_NAME,Großhalle,Great hall
+STAGE_S1_NAME,Bruchbude,Fixer-upper
+STAGE_S2_NAME,Werkstatt,Workshop
+STAGE_S3_NAME,Fabrikhalle,Plant hall
+STAGE_S4_NAME,Konzernlabor,Corporate lab
+BUILD_REASON_CEILING,Decke zu niedrig – die Genehmigung endet unter dem Dach,Ceiling too low – approval ends below the roof
+BUILD_REASON_DOOR,Durch die Tür nur gerade Bänder,Only straight belts may pass the door

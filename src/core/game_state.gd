@@ -691,7 +691,25 @@ func sanitize(defs: Defs) -> void:
 			if not worlds.has(k):
 				p.world_pos.erase(k)
 	_sanitize_progress(defs)
+	_sanitize_base(defs)
 	_load_works(defs)
+
+
+## Basis (Paket B4): unbekannte Räume fallen weg, der Start-Raum bleibt offen, die Stufe liegt in
+## den Daten. Ohne Abschnitt `base` (kleine Test-Daten) bleibt alles, wie geladen.
+func _sanitize_base(defs: Defs) -> void:
+	var bd: DefsBase.BaseDef = defs.base
+	if bd.rooms.is_empty():
+		return
+	var kept: PackedStringArray = []
+	for id: String in base.rooms:
+		if bd.room(id) != null and not kept.has(id):
+			kept.append(id)
+	if not kept.has(bd.start_room):
+		kept.insert(0, bd.start_room)
+	base.rooms = kept
+	if not bd.stages.is_empty():
+		base.stage = clampi(base.stage, 1, bd.stages.size())
 
 
 ## Welten: unbekannte oder gesperrte Einträge fallen weg (mindestens der Standard-Lauf bleibt),
