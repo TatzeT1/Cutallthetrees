@@ -338,7 +338,7 @@ Abnahme: Screenshots `basis_s1_totale`, `basis_tuer_*`, `basis_schacht_fall`; Sm
 Kartentisch-Fenster (Welten, Konzession, Reset-Knopf mit Schwelle), Werkzeugstand (Shop-Fenster an neuem Ort), Gym-Ecke (Geräte + Gym-Minigames aus der laufenden Arbeit), Teleporter-Modell mit Tor/Ring.
 Abnahme: Smoke-Test kauft Werkzeug, trainiert, wählt Welt; Screenshots `basis_kartentisch`, `basis_werkzeugstand`, `basis_gym`.
 
-**B10 – Hand-Interaktionen: Minigame-Baukasten, Stationen, Umrüst-Moment (L)**
+**B10 – Hand-Interaktionen: Minigame-Baukasten, Stationen, Umrüst-Moment (L)** – **erledigt** (Branch `basis-b10`, Änderungslog 2026-12-06)
 Gemeinsamer Baukasten mit den Gym-Minigames (`src/core/minigame.gd` Logik, `src/ui/minigame_overlay.gd`), Ansichten der ≈ 12 Hand-Stationen (Platzhalter bis Assets), Perfekt-Treffer, Akkord-Bonus, Ton, Umrüst-Animation mit Kamerafahrt (keine Auto-Einstellung, Entscheidung 7.7).
 Abnahme: Screenshots `basis_hand_saegen`, `basis_umruesten`; Test der Minigame-Logik (Zonen, Takt) headless; Playtest-Frage „fühlt sich Sägen gut an?“.
 

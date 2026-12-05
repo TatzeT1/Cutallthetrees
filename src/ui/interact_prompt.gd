@@ -143,8 +143,10 @@ func _apply() -> void:
 			_text.text = tr(p.key) % p.count
 		Interaction.Action.BOARD, Interaction.Action.GYM_USE, Interaction.Action.SHOP_OPEN:
 			_text.text = tr(p.key) % tr(p.name_key)
-		Interaction.Action.MAP_OPEN:
+		Interaction.Action.MAP_OPEN, Interaction.Action.HAND_WORK:
 			_text.text = tr(p.key) % tr(p.name_key)
+		Interaction.Action.HAND_BUY:
+			_text.text = tr(p.key) % [tr(p.name_key), money_format.call(p.money)]
 		Interaction.Action.WORKS_TAKE:
 			_text.text = tr(p.key) % [tr(p.status_key), tr(p.name_key)]
 		Interaction.Action.WORKS_INSERT:
@@ -164,7 +166,10 @@ func _apply() -> void:
 	_sub.visible = sub != ""
 	_alt.visible = p.alt_action != Interaction.Action.NONE
 	if _alt.visible:
-		_alt.text = "%s  %s" % [Interaction.CAP_F, tr(p.alt_key) % p.alt_count]
+		if p.alt_action == Interaction.Action.HAND_UPGRADE:
+			_alt.text = "%s  %s" % [Interaction.CAP_F, tr(p.alt_key) % money_format.call(p.money)]
+		else:
+			_alt.text = "%s  %s" % [Interaction.CAP_F, tr(p.alt_key) % p.alt_count]
 	_text.add_theme_color_override(
 		"font_color", ToonTheme.COLOR_INK if p.cap != "" else ToonTheme.COLOR_MUTED
 	)

@@ -801,7 +801,7 @@ func _update_base_hints() -> void:
 	var st: BaseStations = scene_host.base.stations if scene_host.base != null else null
 	if st != null and world.input_enabled and not scene_host.busy():
 		hud.set_interaction(st.prompt)
-	if _gym_using():
+	if _gym_using() or (st != null and st.hand_busy()):
 		hud.hide_hint_now()
 	elif world.input_enabled and not scene_host.busy():
 		h.key = scene_host.base_hint()

@@ -22,6 +22,12 @@ const NAME_KEYS: Dictionary[String, String] = {
 	BaseLayout.TOOL_STAND: "BASE_TOOL_STAND_NAME",
 	BaseLayout.TELEPORTER: "BASE_TELEPORTER_NAME",
 }
+## Ablehnungsgrund des Kerns beim Kauf bzw. Umrüsten -> Meldung.
+const HAND_REASON_KEYS: Dictionary[String, String] = {
+	HandStations.TOO_EXPENSIVE: "HAND_NOTICE_TOO_EXPENSIVE",
+	HandStations.LOCKED: "HAND_NOTICE_LOCKED",
+	HandStations.REQUIRES_STATION: "HAND_NOTICE_REQUIRES",
+}
 ## Abstand (m) des Ankunftsplatzes vor dem Teleporter-Feld.
 const ARRIVAL_DIST: float = 3.4
 ## Fallback-Größe der Platzhalter (m) ohne Modell.
@@ -33,6 +39,10 @@ var map_table: BaseProp = null
 var tool_stand: BaseProp = null
 var teleporter: TeleporterStation = null
 var gym: GymStation = null
+## Hand-Stationen (Paket B10): Ansicht, Arbeit mit Minigame und Umrüst-Moment.
+var hand: HandStationsView = null
+var work: HandWorkControl = null
+var cinematic: UpgradeCinematic = null
 ## Angeschauter Kandidat und Hinweis (Stand der letzten Prüfung).
 var target: Interaction.Target = Interaction.Target.new()
 var prompt: Interaction.Prompt = Interaction.Prompt.new()
@@ -73,17 +83,41 @@ func setup(p_base: BaseWorld, p_def: DefsBase.BaseDef, p_walls: PackedFloat32Arr
 			BaseLayout.rect_m(def, BaseLayout.GYM), look, p_walls, _base, _rig, _base.report_body
 		)
 		gym.control.notice.connect(func(key: String) -> void: notice.emit(key))
+	_build_hand(p_walls)
 
 
-## Abschied: eine laufende Gym-Einheit endet (Szene wird freigegeben).
+## Hand-Stationen, Arbeit und Umrüst-Moment aufstellen.
+func _build_hand(p_walls: PackedFloat32Array) -> void:
+	hand = HandStationsView.new()
+	add_child(hand)
+	hand.setup(p_walls)
+	work = HandWorkControl.new()
+	add_child(work)
+	work.setup(hand, _base.report_body)
+	work.notice.connect(func(key: String) -> void: notice.emit(key))
+	cinematic = UpgradeCinematic.new()
+	add_child(cinematic)
+	cinematic.setup(hand, _rig)
+
+
+## Abschied: eine laufende Gym-Einheit, Handarbeit oder Kamerafahrt endet (Szene wird freigegeben).
 func leave() -> void:
 	if gym != null and gym.control.using():
 		gym.control.stop()
+	if work != null:
+		work.stop()
+	if cinematic != null:
+		cinematic.finish()
 
 
 ## Läuft gerade eine Einheit am Gym-Gerät?
 func gym_using() -> bool:
 	return gym != null and gym.control.using()
+
+
+## Arbeitet der Spieler an einer Hand-Station oder läuft die Umrüst-Kamerafahrt?
+func hand_busy() -> bool:
+	return (work != null and work.using()) or (cinematic != null and cinematic.active)
 
 
 func _process(delta: float) -> void:
@@ -113,7 +147,7 @@ func probe() -> void:
 ## Die nächste Station auf dem Blickstrahl (keine, solange die Eingabe aus ist oder geübt wird).
 func find_target() -> Interaction.Target:
 	var none: Interaction.Target = Interaction.Target.new()
-	if not GameManager.is_running() or not _base.input_enabled or gym_using():
+	if not GameManager.is_running() or not _base.input_enabled or gym_using() or hand_busy():
 		return none
 	var r: Array[Vector3] = _rig.ray(_rig.aim_screen_position())
 	var from: Vector3 = r[0]
@@ -126,6 +160,10 @@ func find_target() -> Interaction.Target:
 		var gt: Interaction.Target = gym.control.target_at(from, dir)
 		if gt != null:
 			cands.append(gt)
+	if hand != null:
+		var ht: Interaction.Target = hand.target_at(from, dir)
+		if ht != null:
+			cands.append(ht)
 	return Interaction.nearest(cands)
 
 
@@ -162,6 +200,11 @@ func press() -> bool:
 	if gym_using():
 		gym.control.stop(true)
 		return true
+	if work != null and work.using():
+		work.stop()
+		return true
+	if cinematic != null and cinematic.active:
+		return false
 	if not GameManager.is_running() or GameManager.session.is_finished():
 		return false
 	# Frische Körperlage für die Nähe-Prüfungen des Kerns (Laden), dann der Hinweis.
@@ -178,14 +221,54 @@ func press() -> bool:
 		Interaction.Action.GYM_USE:
 			ok = gym.control.start(target.id)
 			probe()
+		Interaction.Action.HAND_WORK:
+			ok = work.start(target.id)
+			probe()
+		Interaction.Action.HAND_BUY:
+			ok = _hand_command(Interaction.command(prompt, target))
 	return ok
 
 
+## F gedrückt: die zweite Aktion des Hinweises (Station umrüsten). true, wenn etwas geschah.
+func press_alt() -> bool:
+	if hand_busy() or not GameManager.is_running() or GameManager.session.is_finished():
+		return false
+	_base.report_body()
+	probe()
+	if prompt.alt_action != Interaction.Action.HAND_UPGRADE:
+		return false
+	var id: String = target.id
+	if not _hand_command(Interaction.alt_command(prompt, target)):
+		return false
+	cinematic.play(id)
+	return true
+
+
+## Kauf oder Umbau als Befehl an den Kern; bei Ablehnung eine Meldung. true bei Erfolg.
+func _hand_command(cmd: Dictionary) -> bool:
+	if cmd.is_empty():
+		return false
+	var r: CommandResult = GameManager.submit(cmd)
+	if not r.ok:
+		notice.emit(HAND_REASON_KEYS.get(r.reason, "HAND_NOTICE_REFUSED"))
+		return false
+	if cmd["type"] == GameCommand.STATION_PLACE:
+		AudioManager.play(AudioCues.BUY)
+		hand.sync()
+	probe()
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not _base.input_enabled and not gym_using():
+	if not _base.input_enabled and not gym_using() and not hand_busy():
 		return
 	if InputMap.has_action("interact") and event.is_action_pressed("interact", false, true):
 		if press():
+			get_viewport().set_input_as_handled()
+	elif (
+		InputMap.has_action("event_action") and event.is_action_pressed("event_action", false, true)
+	):
+		if press_alt():
 			get_viewport().set_input_as_handled()
 
 

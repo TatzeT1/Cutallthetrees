@@ -1840,3 +1840,27 @@ BASE_TOOL_STAND_NAME,Werkzeugstand,Tool stand
 BASE_TELEPORTER_NAME,Teleporter,Teleporter
 OFFLINE_TUBE,Im Schacht,In the chute
 OFFLINE_TUBE_VALUE,%s Stämme warten,%s logs waiting
+HAND_MINI_HINT_TAKT,"Klick, wenn der Zeiger im Gold steht",Click when the marker is in the gold
+HAND_MINI_HINT_RING,"Klick, wenn der Ring die Marke trifft",Click as the ring meets the mark
+HAND_MINI_HINT_KREISEN,"Zweimal klicken, an beiden Marken","Click twice, at both marks"
+HAND_MINI_HINT_HALTEN,"Halten, im Gold loslassen","Hold, release in the gold"
+HAND_MINI_HINT_HAEMMERN,"Im Takt schlagen, jede Marke einmal","Strike on the beat, once per mark"
+INTERACT_HAND_WORK,Arbeiten: %s,Work: %s
+INTERACT_HAND_WORK_SELL,Waren absetzen: %s,Offload goods: %s
+INTERACT_HAND_BUY,Aufstellen: %s (%s),Install: %s (%s)
+INTERACT_HAND_UPGRADE,Umrüsten (%s),Retool (%s)
+HAND_STATUS_AUTO,läuft ohne Personal,runs without staff
+HAND_NOTICE_NO_INPUT,Keine Zutaten auf der Trage. Der Vorgang wartet.,No inputs on the carrier. The process is pending.
+HAND_NOTICE_CARRY_FULL,"Trage voll. Erst abliefern, dann liefern.","Carrier full. Deliver first, then deliver."
+HAND_NOTICE_EXHAUSTED,Erschöpft. Die Maschine macht das bald allein.,Exhausted. The machine will soon do this alone.
+HAND_NOTICE_TOO_FAR,Zu weit weg von der Station.,Too far from the station.
+HAND_NOTICE_TOO_EXPENSIVE,Das Budget reicht dafür nicht.,The budget does not stretch to that.
+HAND_NOTICE_LOCKED,Noch nicht freigegeben. Bitte Dienstweg beachten.,Not yet released. Please follow channels.
+HAND_NOTICE_REQUIRES,Vorherige Stufe fehlt.,Previous stage missing.
+HAND_NOTICE_REFUSED,Hier geht das nicht.,Not possible here.
+LADDER_TITLE,Handarbeit zu Automatik (%d/%d),Manual to automatic (%d/%d)
+LADDER_ROW_BUY,%s aufstellen (%s),Install %s (%s)
+LADDER_ROW_UPGRADE,%s umrüsten (%s),Retool %s (%s)
+LADDER_ROW_HAND,%s (Handbetrieb),%s (manual)
+LADDER_HOW_BUY,Die grüne Marke im Raum anschauen und E drücken. Die Station liefert den ersten Verdienst.,Look at the green marker in the hall and press E. The station earns the first income.
+LADDER_HOW_UPGRADE,"E arbeitet im Takt, F rüstet zur Maschine um. Bis dahin bleibt es Handarbeit.","E works to the beat, F retools it into a machine. Until then it stays manual."

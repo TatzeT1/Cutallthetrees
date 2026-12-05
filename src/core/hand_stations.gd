@@ -95,7 +95,8 @@ static func cells(defs: Defs, state: GameState) -> Dictionary[Vector2i, bool]:
 	return out
 
 
-## Mitte der Station in Weltmetern (x, z).
+## Mitte der Station in Basis-Koordinaten (Meter, Ursprung = Mitte des Start-Raums wie die festen
+## Stationen, [BaseLayout]; dieselbe Lage meldet [member PlayerState.base_pos]).
 static func center_world(defs: Defs, rec: Dictionary, sd: DefsHandStations.StationDef) -> Vector2:
 	var pd: DefsFactory3.PartDef = defs.factory3.part(sd.machine)
 	var part: FactoryMap.Part = FactoryMap.Part.make(
@@ -103,7 +104,7 @@ static func center_world(defs: Defs, rec: Dictionary, sd: DefsHandStations.Stati
 	)
 	part.rot = GameState._int(rec, "rot", 0)
 	var c: Vector2i = FactoryMap.center_m(pd, part)
-	return FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
+	return Vector2(float(c.x), float(c.y)) - BaseLayout.origin_m(defs.base)
 
 
 static func near(

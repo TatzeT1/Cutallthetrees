@@ -28,6 +28,9 @@ enum Kind {
 	INCIDENT,
 	## Feste Station der Basis (Kartentisch, Werkzeugstand, Teleporter; Paket B9).
 	BASE_STATION,
+	## Hand-Station der Basis (gekauft) und ihr Richtplatz (Paket B10).
+	HAND_STATION,
+	HAND_SPOT,
 }
 enum Action {
 	NONE,
@@ -48,6 +51,10 @@ enum Action {
 	WORKS_INSERT,
 	## Kartentisch in der Basis öffnen (Paket B9).
 	MAP_OPEN,
+	## Hand-Station: arbeiten (E), kaufen (E am Richtplatz), umrüsten (F; Paket B10).
+	HAND_WORK,
+	HAND_BUY,
+	HAND_UPGRADE,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -293,6 +300,8 @@ static func resolve(
 			return _with(out, Action.INFO, "", "INTERACT_NAME")
 		Kind.BASE_STATION:
 			return _base_station(defs, state, p, t, out)
+		Kind.HAND_STATION, Kind.HAND_SPOT:
+			return HandInteract.prompt(defs, state, p, t, out)
 		Kind.WORKS_PART:
 			return _works_part(defs, eco, state, p, t, out)
 		Kind.INCIDENT:
@@ -327,6 +336,8 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 			return GameCommand.hand_drop(HandLogs.WHERE_TRUCK)
 		Action.GYM_USE:
 			return GameCommand.gym(t.id, true)
+		Action.HAND_BUY:
+			return HandInteract.buy_command(t)
 		Action.WORKS_TAKE:
 			return GameCommand.factory_take(int(t.id), t.good, WORKS_TAKE_QTY)
 		Action.WORKS_INSERT:
@@ -402,6 +413,8 @@ static func _works_part(
 static func alt_command(pr: Prompt, t: Target) -> Dictionary:
 	if pr != null and pr.alt_action == Action.WORKS_INSERT and t.id.is_valid_int():
 		return GameCommand.factory_insert(int(t.id), 1)
+	if pr != null and pr.alt_action == Action.HAND_UPGRADE:
+		return GameCommand.station_upgrade(t.id)
 	return {}
 
 
