@@ -71,8 +71,6 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		# Handholz (M5.7 Teil 2): nach einem Schlag liegt noch kein Stamm; Ablehnung beidseitig.
 		GameCommand.pile_take(),
 		GameCommand.pile_put(),
-		GameCommand.plant(0, 0, 0),
-		GameCommand.strike_plant(0, 0, 0),
 		GameCommand.hand_drop("trader"),
 		GameCommand.click(),
 		GameCommand.buy_node(node, 1),
@@ -87,13 +85,11 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.overclock(1),
 		GameCommand.bribe(),
 		GameCommand.pay_resistance(),
-		# Werk (M5.7): vor Bauholz gesperrt; Ablehnung gleich auf beiden Seiten.
-		GameCommand.factory_place("intake", 0, 0),
-		GameCommand.factory_belt(0, 2, 0, 4),
-		GameCommand.factory_config(0, 0, "", 100),
-		GameCommand.factory_blueprint("model:lumber:base"),
-		GameCommand.factory_remove(0, 0),
 		# Fabrik F3 (M5.9 Paket D): Teil-ID gibt es nicht; Ablehnung beidseitig gleich.
+		GameCommand.f3_place("intake", 0, 0),
+		GameCommand.f3_belt(0, 2, 0, 4),
+		GameCommand.f3_config(1, "", 100),
+		GameCommand.f3_remove(1),
 		GameCommand.factory_insert(1),
 		GameCommand.factory_take(1, "planks", 1),
 		GameCommand.station_route(1, "trader", 1),

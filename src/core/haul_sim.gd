@@ -220,4 +220,3 @@ func settle(
 		for c: int in step.hand_codes_delivered:
 			money += HandLogs.value(conc, c, unit, 1.0)
 	return money
-

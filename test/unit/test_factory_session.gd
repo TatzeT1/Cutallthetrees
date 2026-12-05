@@ -39,10 +39,9 @@ func _run(s: GameSession, seconds: float, step: float = 0.1) -> void:
 # --- Daten und Schalter --------------------------------------------------------------------
 
 
-func test_f3_is_default_and_old_path_is_off() -> void:
+func test_f3_is_default() -> void:
 	assert_true(defs.is_valid(), str(defs.errors))
 	assert_true(FactoryPricing.f3(defs))
-	assert_false(Factory.enabled(defs), "alter Werkspfad aus")
 	assert_gt(defs.factory3.unlock_stage.size(), 20)
 	assert_eq(defs.factory3.stage_of("lumber"), 1, "Tabelle nur noch für Bestandsschutz und Bot")
 	var s: GameSession = _session()
@@ -455,7 +454,6 @@ func test_old_saves_get_the_nodes_of_their_stage() -> void:
 		assert_true(open.has(id), id)
 	assert_false(open.has("belt_mk4"), "Stufe 5")
 	assert_false(open.has("blueprints"), "nie freigegeben")
-	assert_false(r.state.progress.fab_grant, "Marke erledigt")
 	# Wieder speichern und laden: nichts kommt dazu, der Hash bleibt.
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(
 		SaveCodec.serialize(r.state, T0), defs, T0

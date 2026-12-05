@@ -43,7 +43,6 @@ const CATEGORIES: Array[Dictionary] = [
 			"board_press",
 			"pulp",
 			"print",
-			"nursery",
 			"bourse",
 			"charcoal_kiln",
 			"briquette_press",

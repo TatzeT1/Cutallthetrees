@@ -117,6 +117,6 @@ func test_factory_lane_branch_rows() -> void:
 				l.positions[n.id].x, l.positions[n.parent_id].x, "%s rechts vom Vorgänger" % n.id
 			)
 	assert_gt(l.lane_y[SkillTree.PATH_CHARACTER] - bottom, SkillTreeLayout.SMALL_RADIUS * 2.0)
-	assert_gt(top - l.lane_y[SkillTree.PATH_FORESTRY], SkillTreeLayout.SMALL_RADIUS * 2.0)
+	assert_gt(top - l.lane_y[SkillTree.PATH_LOGISTICS], SkillTreeLayout.SMALL_RADIUS * 2.0)
 	for aspect: float in [16.0 / 9.0, 0.6]:
 		assert_gt(SkillTreeLayout.compute(tree, aspect).min_gap(), SkillTreeLayout.MIN_GAP)

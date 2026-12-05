@@ -142,7 +142,7 @@ func test_command_validates_and_sets() -> void:
 	assert_eq(s.state.progress.hr.count("carrier", intake), 0)
 	assert_eq(_hr(s, "carrier", "intake:999", 1).reason, HrBoard.BAD_TARGET)
 	assert_eq(_hr(s, "truck", intake, 1).reason, HrBoard.BAD_TARGET)
-	assert_eq(_hr(s, "gardener", HrBoard.TRADER, 1).reason, HrBoard.BAD_KIND)
+	assert_eq(_hr(s, "gibt_es_nicht", HrBoard.TRADER, 1).reason, HrBoard.BAD_KIND)
 	assert_ne(GameCommand.check(GameCommand.make(GameCommand.HR_ASSIGN, {"kind": 1})), "")
 	var neg: Dictionary = GameCommand.hr_assign("carrier", "store", -1)
 	assert_ne(GameCommand.check(neg), "")

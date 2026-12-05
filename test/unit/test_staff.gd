@@ -47,8 +47,6 @@ func test_kinds_resolve_to_their_group() -> void:
 	assert_eq(StaffPool.source_of(defs, "p5"), DefsStaff.SRC_CREWS)
 	assert_eq(StaffPool.source_of(defs, "p4"), "", "Biber sind keine Belegschaft")
 	assert_eq(StaffPool.source_of(defs, "carrier"), DefsStaff.SRC_HAULERS)
-	assert_eq(StaffPool.source_of(defs, "gardener"), DefsStaff.SRC_PLANTERS)
-	assert_eq(StaffPool.source_of(defs, "convoy"), DefsStaff.SRC_HARVESTERS)
 	assert_eq(StaffPool.source_of(defs, "security"), "security")
 	assert_eq(StaffPool.source_of(defs, "quatsch"), "")
 	assert_eq(StaffPool.task_of(defs, "p5").id, "clear")
@@ -245,10 +243,8 @@ func test_without_assignments_everything_is_neutral() -> void:
 	var s: GameSession = _session()
 	s.state.bought["p5"] = 10
 	s.state.progress.piles.crews["carrier"] = 4
-	s.state.progress.plantation.staff["gardener"] = 6
 	var m0: Economy.Modifiers = s.eco.modifiers(s.state)
 	assert_eq(StaffEffects.haul_mult(defs, s.state), 1.0)
-	assert_eq(StaffEffects.forest_mult(defs, s.state, "plant", 500.0), 1.0)
 	assert_eq(StaffEffects.incident_pm(defs, s.state, "protest", Vector2.ZERO), 1000)
 	assert_true(StaffEffects.dispatch_map(defs, s.state).is_empty())
 	assert_eq(m0.producer_mult[defs.producer_index("p5")], 1.0)
@@ -290,47 +286,6 @@ func test_clear_boosts_the_crew_only_at_the_front_ring() -> void:
 		s.apply(GameCommand.staff_assign("p5", 5, "clear", _zone(edge - 10, -10, edge + 10, 10))).ok
 	)
 	assert_almost_eq(s.eco.modifiers(s.state).producer_mult[i], base * (1.0 + bonus), 1e-12)
-
-
-func test_forest_focus_needs_cleared_ground() -> void:
-	var s: GameSession = _session()
-	s.state.felled = 1.0e6
-	s.state.progress.plantation.staff["gardener"] = 10
-	s.state.progress.plantation.staff["crawler"] = 1
-	var rho: float = s.eco.concession(s.state).front_radius(s.state.felled)
-	assert_true(s.apply(GameCommand.staff_assign("gardener", 5, "plant", _zone(0, 0, 10, 10))).ok)
-	var share: float = 5.0 * 0.2 / (10.0 * 0.2 + 1.0 * 3.0)
-	var bonus: float = defs.staff.task("plant").bonus
-	assert_almost_eq(
-		StaffEffects.forest_mult(defs, s.state, "plant", rho), 1.0 + bonus * share, 1e-12
-	)
-	assert_eq(StaffEffects.forest_mult(defs, s.state, "tend", rho), 1.0, "Erntetempo unberührt")
-	assert_eq(StaffEffects.forest_mult(defs, s.state, "plant", 0.0), 1.0, "nichts gerodet")
-	# Zone außerhalb der gerodeten Fläche wirkt nicht.
-	s.apply(GameCommand.staff_unassign(1))
-	var far: int = int(rho / 2.0) + 40
-	assert_true(
-		(
-			s
-			. apply(
-				GameCommand.staff_assign("gardener", 5, "plant", _zone(far, far, far + 5, far + 5))
-			)
-			. ok
-		)
-	)
-	assert_eq(StaffEffects.forest_mult(defs, s.state, "plant", rho), 1.0)
-
-
-func test_forest_focus_changes_the_plantation_aggregate() -> void:
-	var f: DefsProgress.ForestryDef = defs.progress.forestry
-	var plain: Plantation = Plantation.new()
-	plain.staff["gardener"] = 10
-	var focus: Plantation = Plantation.new()
-	focus.staff["gardener"] = 10
-	focus.plant_focus = 1.5
-	plain.advance_aggregate(f, 300.0, 0)
-	focus.advance_aggregate(f, 300.0, 0)
-	assert_gt(focus.planted, plain.planted)
 
 
 func test_deliver_scales_hauler_capacity() -> void:

@@ -8,7 +8,7 @@ func test_kinds_and_durations() -> void:
 	assert_eq(ConsumeFx.kind_of("beer"), ConsumeFx.KIND_DRINK)
 	assert_eq(ConsumeFx.kind_of("cig"), ConsumeFx.KIND_SMOKE)
 	assert_eq(ConsumeFx.kind_of("flask"), ConsumeFx.KIND_FLASK)
-	assert_eq(ConsumeFx.kind_of("sapling"), "", "Setzling wird gepflanzt, nicht eingenommen")
+	assert_eq(ConsumeFx.kind_of("gibt_es_nicht"), "")
 	assert_almost_eq(ConsumeFx.duration(ConsumeFx.KIND_SMOKE), 5.0, 0.001, "Rauchpause 5 s")
 	assert_eq(ConsumeFx.duration("nix"), 0.0)
 

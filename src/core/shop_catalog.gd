@@ -18,6 +18,8 @@ const NO_MONEY: String = "no_money"
 const INV_FULL: String = "inventory_full"
 ## Höchstmenge je Kauf.
 const MAX_QTY: int = 100
+
+
 ## Ein Angebot im Shop.
 class Offer:
 	extends RefCounted

@@ -15,6 +15,7 @@ const G8_IDLE_ZERO_MAX_S: float = 2.0 * HOUR
 const G9_MIN: float = 0.02
 const G9_MAX: float = 0.10
 
+
 ## G8 und G9 für das Ergebnis [param r] (nur die Profile, für die sie gelten).
 static func check_profile(c: BalanceChecks, r: BalanceRunner.Result) -> void:
 	var p: String = r.profile

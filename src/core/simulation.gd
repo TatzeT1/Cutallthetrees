@@ -509,12 +509,7 @@ func _idle_advance(state: GameState, h: float, mods: Economy.Modifiers) -> float
 ## Einnahmen eines Abschnitts (Logistik, [HaulSim]). Ohne Abholer-Daten unverändert
 ## [param income] (bitgleich zum Stand vor B2).
 func _book(
-	state: GameState,
-	f: Flow,
-	mods: Economy.Modifiers,
-	income: float,
-	t: float,
-	f0: float
+	state: GameState, f: Flow, mods: Economy.Modifiers, income: float, t: float, f0: float
 ) -> float:
 	if not haul.hauling():
 		return income

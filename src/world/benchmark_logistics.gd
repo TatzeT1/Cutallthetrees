@@ -23,7 +23,6 @@ static func apply(world: GameWorld, id: String) -> String:
 	return ""
 
 
-
 static func _front(world: GameWorld, st: GameState) -> String:
 	var f: PackedFloat64Array = world.front_position()
 	BenchState.front(st, GameManager.defs.progress.haulers, Vector2(f[0], f[1]))

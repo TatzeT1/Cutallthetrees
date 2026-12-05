@@ -326,6 +326,7 @@ static func ground_hit_distance(from: Vector3, dir: Vector3) -> float:
 func ground_y(local: Vector3) -> float:
 	return terrain.height(origin.world_x(local), origin.world_z(local))
 
+
 ## Fortschritt).
 ## true, wenn am Weltpunkt (wx, wz) Wald steht (Urwald vor der Front; Muster, aktueller
 ## Nachwuchs; Muster, aktueller Fortschritt).

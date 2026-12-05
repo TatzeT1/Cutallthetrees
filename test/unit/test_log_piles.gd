@@ -194,7 +194,7 @@ func test_hand_piles_merge_and_cap() -> void:
 	assert_eq(id1, id2, "innerhalb 20 m zusammengerückt")
 	var id3: int = s.add_hand_log(3, 2500, 0, "hand", 2, h)
 	assert_ne(id3, id1, "außerhalb: neuer Polter")
-	var id4: int = s.add_hand_log(4, 0, 0, "plantation", 3, h)
+	var id4: int = s.add_hand_log(4, 0, 0, "front", 3, h)
 	assert_ne(id4, id1, "andere Art: eigener Polter")
 	# Voller Polter weicht aus.
 	var s2: LogPiles = LogPiles.new()
@@ -240,7 +240,7 @@ func test_roundtrip_json() -> void:
 	s.subcontracted_value = 3.0
 	s.crews = {"carrier": 4, "truck": 1}
 	s.add_hand_log(5, 100, -200, "hand", 3, h)
-	s.add_hand_log(6, 900000, 5, "plantation", 4, h)
+	s.add_hand_log(6, 900000, 5, "front", 4, h)
 	var j1: String = JSON.stringify(s.to_dict())
 	var back: LogPiles = LogPiles.from_dict(JSON.parse_string(j1) as Dictionary)
 	assert_eq(JSON.stringify(back.to_dict()), j1)

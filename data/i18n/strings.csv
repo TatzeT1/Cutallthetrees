@@ -426,7 +426,6 @@ BENCH_RUNNING,Benchmark läuft: Szenario %s von %s (%s). Bitte nicht bedienen.,B
 BENCH_DONE,Benchmark abgeschlossen. Ergebnisse gespeichert in: %s,Benchmark finished. Results saved to: %s
 BENCH_RESULT_LINE,"%s: im Schnitt %s fps, langsamstes Prozent %s fps, 99. Perzentil %s ms","%s: average %s fps, slowest percent %s fps, 99th percentile %s ms"
 BENCH_SCN_FRONT_P5,"an der Front (P5), Polter und Abholer","at the front (P5), piles and haulers"
-BENCH_SCN_PLANTATION_MAX,"mitten in der vollen Plantage","inside the full plantation"
 BENCH_SCN_FOOT_START,"zu Fuß, Start-Lichtung","on foot, starting clearing"
 BENCH_SCN_FOOT_CANOPY,"zu Fuß, Blick ins Kronendach","on foot, looking into the canopy"
 BENCH_SCN_FOOT_CLEARING,"zu Fuß, Lichtung zur Hälfte gerodet","on foot, clearing half done"
@@ -774,9 +773,6 @@ TREE_CLASS_EMERGENT,Urwaldriese,Emergent giant
 TREE_CLASS_PALM,Palme (Edelholz),Palm (premium timber)
 TREE_CLASS_BLOSSOM,Blütenbaum (Edelholz),Flowering tree (premium timber)
 WOOD_FELLED,+%s fm %s,+%s m³ %s
-TICKER_FORESTRY_1,Nachhaltigkeitsbericht: Auf den gerodeten Flächen wächst Wald nach. Er wird zur Wiedervorlage gepflanzt.,Sustainability report: The cleared land is growing back. Scheduled for re-harvest.
-TICKER_FORESTRY_2,Konzession vollständig bewirtschaftet. Die nächste Rotation beginnt im Nachwuchs.,Concession fully utilised. The next rotation starts on the regrowth.
-TICKER_FORESTRY_3,Letzte Rotation: Nachpflanzen gilt ab sofort als Kostenstelle ohne Ertrag.,Final rotation: replanting is now classified as a cost centre without return.
 ITEM_LOG_NAME,Stamm,Log
 ITEM_DEBARKED_NAME,Rundholz,Debarked log
 ITEM_BARK_NAME,Rinde,Bark
@@ -837,8 +833,6 @@ PART_PYROLYSIS_PLANT_NAME,Pyrolyse-Anlage,Pyrolysis plant
 PART_PYROLYSIS_PLANT_DESC,Synthetisches Rohöl aus nachwachsenden Quellen. Sie wachsen nach. Irgendwo.,Synthetic crude from renewable sources. They do grow back. Somewhere.
 PART_GAS_HOLDER_NAME,Gasometer,Gas holder
 PART_GAS_HOLDER_DESC,"Pyrolysegas, übergangsweise gespeichert.","Pyrolysis gas, stored on a transitional basis."
-PART_NURSERY_NAME,Ausgleichsbaumschule,Offset nursery
-PART_NURSERY_DESC,"Setzlinge aus Sägespänen, gepresst. Gelten als gepflanzt.",Seedlings pressed from sawdust. Deemed planted.
 PART_BOURSE_NAME,Waldbörse,Forest exchange
 PART_BOURSE_DESC,"Handelt Wald, der noch steht. Noch.",Trades forest that is still standing. For now.
 PART_POWER_WOOD_NAME,Heizwerk,Wood-fired plant
@@ -885,7 +879,6 @@ MACHINE_STATUS_RUNNING,läuft,running
 MACHINE_STATUS_MISSING_INPUT,wartet auf Material,waiting for input
 MACHINE_STATUS_OUTPUT_BLOCKED,Ausgang voll,output backed up
 MACHINE_STATUS_THROTTLED,gedrosselt,throttled
-MACHINE_STATUS_NO_RECIPE,ohne Rezept,no recipe set
 BLD_WATCHTOWER,Wachturm,Watchtower
 BLD_ADMIN,Verwaltung · Abteilung Nachhaltigkeit,Administration · Sustainability Office
 BLD_CANTEEN,Kantine,Canteen
@@ -907,7 +900,6 @@ RANK_K8_NAME,Weltmarktführer,Global Market Leader
 RANK_K9_NAME,Systemrelevant,Too Big to Fail
 RANK_K10_NAME,Alternativlos,There Is No Alternative
 TICKER_RANK_UP,Umfirmierung abgeschlossen. Die Verantwortung bleibt beim Vorgänger.,Rebranding complete. All liabilities remain with the previous entity.
-TICKER_MIGRATION_V7,Restrukturierung: Klick-Prämien ausbezahlt. Der Klick ist jetzt Charaktersache.,Restructuring: click bonuses paid out. Clicking is now a matter of personal character.
 CHAR_EXHAUSTED,Leistungsträger in Regenerationsphase.,High performer currently in a recovery phase. Please hold.
 BUFF_BEER_NAME,Kaltgetränk wirkt,Cold One Kicking In
 BUFF_RESIDUAL_NAME,Restalkohol: Fahrassistent aktiv,Residual Spirits: Driving Assist Engaged
@@ -922,8 +914,6 @@ CONS_BEER_CRATE_NAME,Kiste Kaltgetränk (20 Flaschen),Crate of Cold Ones (20 bot
 CONS_BEER_CRATE_DESC,Vorratshaltung ist Risikomanagement.,Stockpiling is just risk management with a bottle opener.
 CONS_CIG_NAME,Konzentrationshilfe,Focus Aid
 CONS_CIG_DESC,Konzentrationshilfe mit Filter. Rauchpause ist Arbeitszeit.,"Focus aid, filtered. Smoke breaks count as working hours, and vice versa."
-CONS_SAPLING_NAME,Setzling,Sapling
-CONS_SAPLING_DESC,"Pflanzgut zum Tagespreis. Die Bilanz wächst mit.","Planting stock at the daily rate. The balance sheet grows with it."
 CONS_FLASK_NAME,Flachmann „Betriebsklima“,Hip Flask “Morale”
 CONS_FLASK_DESC,Betriebsklima zum Mitnehmen.,"Workplace morale, available to go."
 GYM_BENCH_NAME,Hantelbank,Bench Press
@@ -942,12 +932,8 @@ SHOP_HAND_CART_NAME,Handkarren,Hand Cart
 SHOP_HAND_CART_DESC,"15 Stämme auf einmal, Tragen kostet kaum Ausdauer. Die Räder sind im Preis enthalten.","15 logs at once, and carrying barely costs stamina. Wheels included at no extra charge."
 SHOP_SAFETY_BOOTS_NAME,Sicherheitsschuhe,Safety Boots
 SHOP_SAFETY_BOOTS_DESC,"Tempo +10 %, Sprintkosten −15 %. Stahlkappe, Stahlwille.","Speed +10%, sprint cost −15%. Steel toes, steel resolve."
-SHOP_SHOVEL_NAME,Schaufel,Shovel
-SHOP_SHOVEL_DESC,Zum Pflanzen von Hand. Aufforstung beginnt mit einem guten Foto.,For planting by hand. Reforestation begins with a good photo op.
 SHOP_FITNESS_WATCH_NAME,Fitnessuhr „Leistungstracker“,Fitness Watch “Performance Tracker”
 SHOP_FITNESS_WATCH_DESC,XP +10 %. Misst alles und meldet es der Personalabteilung.,XP +10%. Measures everything and forwards it to HR.
-SHOP_PLANTING_BAG_NAME,Pflanztasche,Planting Bag
-SHOP_PLANTING_BAG_DESC,"Mehr Setzlinge, doppelt so schnell gepflanzt. Grün im Akkord.","More saplings, planted twice as fast. Green on piecework."
 SHOP_EAR_PROTECTION_NAME,Gehörschutz-Set,Ear Protection Kit
 SHOP_EAR_PROTECTION_DESC,Hiebe kosten 20 % weniger Ausdauer. Kritik dringt auch nicht mehr durch.,Strikes cost 20% less stamina. Also blocks out criticism.
 SKILL_CHOP_NAME,Hiebtechnik,Swing Technique
@@ -970,27 +956,13 @@ LOG_DISPATCH_NAME,Disposition,Dispatch
 LOG_DISPATCH_DESC,"Abholer arbeiten 25 % schneller. Die Taktung wurde angepasst, nicht die Menschen.","Haulers work 25% faster. The schedule was adjusted, not the people."
 LOG_DIRECT_NAME,Direktvermarktung,Direct Marketing
 LOG_DIRECT_DESC,Eigenes Holz direkt an den Händler: 8 % mehr auf den Aufschlag (35 statt 25 Prozent). Die Konditionen sind verhandelt.,Your own timber straight to the trader: 8% more on the premium (35 instead of 25 percent). Terms have been negotiated.
-FOREST_GARDENER_NAME,Forstabteilung einrichten,Establish Forestry Division
-FOREST_GARDENER_DESC,"Ein Stempel, ein Briefkopf, eine Zuständigkeit. Gärtner dürfen jetzt angestellt werden.","A stamp, a letterhead, a mandate. Gardeners may now be employed."
-FOREST_GRINDER_NAME,Stubbenfräse,Stump Grinder
-FOREST_GRINDER_DESC,"Stubben rückstandsfrei zurückgebaut, Pflanzungen ohne Wartezeit. Natürlich.","Stumps dismantled without a trace, planting with no waiting period. Naturally."
 LOG_YARD_NAME,Holzplatz-Ordnung,Yard Regulations
 LOG_YARD_DESC,Notabholung setzt 10 Minuten später ein. Rückstand heißt jetzt Pufferbestand.,Rush pickup starts 10 minutes later. Backlog is now called buffer stock.
-FOREST_SEEDLING_NAME,Turbo-Setzling,Turbo Sapling
-FOREST_SEEDLING_DESC,Wuchszeiten 20 % kürzer. Die Biologie wurde auf Quartalstakt umgestellt.,Growth times 20% shorter. Biology has been moved to a quarterly cycle.
-FOREST_CERT_NAME,Zertifizierte Plantage,Certified Plantation
-FOREST_CERT_DESC,Plantagenpreis 20 % höher. Das Siegel stellt der Auftraggeber selbst aus.,Plantation price 20% higher. The seal is issued by the client itself.
-FOREST_CYCLE_NAME,Kreislaufwirtschaft,Circular Economy
-FOREST_CYCLE_DESC,"Geerntetes wird sofort nachgepflanzt, Setzlinge werden automatisch bezahlt. Der Kreislauf ist geschlossen, die Bücher auch.","Whatever is harvested is replanted at once, and saplings are paid for automatically. The loop is closed, and so are the books."
 LOG_CART_NAME,Karre für Träger,Cart for Carriers
 LOG_CART_DESC,"Ladung der Träger je Weg 200 % höher: eine Karre statt des Rückens. Die Wege bleiben dieselben.","Carrier load per trip 200% higher: a cart instead of a back. The distances stay the same."
 SHOP_FX_CARRIER_LOAD_MULT,Trägerladung %s,Carrier load %s
 SHOP_FX_HAULER_MULT,Abholer %s,Haulers %s
 SHOP_FX_RUSH_AFTER_ADD,Notabholung %s Min. später,Rush pickup %s min later
-SHOP_FX_PLANT_GROWTH_MULT,Wuchszeit %s,Growth time %s
-SHOP_FX_PLANTATION_PRICE_MULT,Plantagenpreis %s,Plantation price %s
-SHOP_FX_PLANTATION_AUTO,Plantage läuft von selbst%s,Plantation runs itself%s
-SHOP_FX_STUMP_GRINDER,Pflanzen ohne Wartezeit%s,Planting without waiting%s
 SHOP_FX_TRADER_MULT,Händler-Aufschlag %s,Trader premium %s
 TREE_PATH_LOGISTICS,Logistik,Logistics
 TREE_PATH_FORESTRY,Forst,Forestry
@@ -1014,8 +986,6 @@ SHOP_FX_LEVEL_CAP_ADD,Stufen-Obergrenze %s,Level cap %s
 SHOP_FX_VEHICLE_SPEED_MULT,Fahrzeugtempo %s,Vehicle speed %s
 SHOP_FX_NO_VEHICLE,Kein Fahrzeug%s,No driving%s
 SHOP_FX_GYM_ACCESS,Gym nutzbar%s,Gym access%s
-SHOP_FX_PLANT_ACCESS,Pflanzen von Hand%s,Planting by hand%s
-SHOP_FX_PLANT_BAG,"Mehr Setzlinge, schneller gepflanzt%s","More saplings, faster planting%s"
 MERCHANT_TOGGLE,Händler,Trader
 MERCHANT_TITLE,Holzhandel & Bedarf Gebr. Ast,Ast Bros. Timber & Supplies
 MERCHANT_GREETING,"Holz rein, Geld raus. Fragen kosten extra.","Wood in, money out. Questions cost extra."
@@ -1031,9 +1001,6 @@ MERCHANT_CAT_CONSUMABLE,Verbrauch,Consumables
 MERCHANT_REQ,Erst: %s,Requires: %s
 MERCHANT_STOCK,Bestand: %d von %d,In stock: %d of %d
 MERCHANT_RANK,Firmierung: %s,Registered as: %s
-SHOP_FX_GARDENER_ACCESS,Gärtner anstellbar%s,Gardeners employable%s
-TICKER_MIGRATION_LOGISTICS,Logistik schlüsselfertig übergeben.,Logistics handed over turnkey. Keys not included.
-TICKER_MIGRATION_LEGACY,Altbestand in Plantagenbewirtschaftung überführt.,Legacy stock reclassified as plantation management.
 TICKER_RUSH,Fremdlogistik hat übernommen. Konditionen marktüblich.,Third-party logistics has taken over. Terms customary for the market.
 HIRE_CARRIER_NAME,Träger anheuern,Hire Carriers
 HIRE_CARRIER_DESC,"Zwei Hände, ein Stamm, kein Betriebsrat.","Two hands, one log, no grievance procedure."
@@ -1041,19 +1008,12 @@ HIRE_FORWARDER_NAME,Rückezüge anschaffen,Acquire Forwarders
 HIRE_FORWARDER_DESC,"Fördert Holz dorthin, wo es als Ware gilt.",Moves timber to wherever it starts counting as merchandise.
 HIRE_TRUCK_NAME,Lkw anschaffen,Acquire Trucks
 HIRE_TRUCK_DESC,Rollende Lagerhaltung.,Warehousing that has learned to drive.
-HIRE_GARDENER_NAME,Gärtner anheuern,Hire Gardeners
-HIRE_GARDENER_DESC,"Pflanzt, was die Bilanz verlangt.",Plants whatever the balance sheet calls for.
-HIRE_CRAWLER_NAME,Pflanz-Raupen anschaffen,Acquire Planting Crawlers
-HIRE_CRAWLER_DESC,"Reihe um Reihe, ohne Rückfragen.","Row after row, no follow-up questions."
-HIRE_HARVEST_NAME,Erntetrupps anheuern,Hire Harvest Crews
-HIRE_HARVEST_DESC,"Ernten, was Plantagenbewirtschaftung heißt.","Harvesting, a process also known as plantation management."
 TICKER_FACTORY_JAM,Durchsatzoptimierung: Ein Förderband hat sich zur Ruhe gesetzt.,Throughput review: a conveyor has entered early retirement.
 TICKER_FACTORY_NO_POWER,Leistungsreserve vorübergehend neu bewertet. Maschinen stehen im Dunkeln.,Power headroom temporarily reassessed. Machines are standing by in the dark.
 TICKER_FACTORY_SPILL,Reststoffe wurden einer neuen Bestimmung zugeführt. Sie liegen jetzt dort.,Residual material has been assigned a new purpose. It is lying there now.
 TICKER_FACTORY_SHIP_DOCKED,Überseekai: Das Schiff hat angelegt. Die Ladung gilt vorab als Lieferkettenresilienz.,Overseas quay: the vessel has berthed. The cargo is pre-booked as supply chain resilience.
 TICKER_FACTORY_SHIP_LEFT,Das Schiff hat abgelegt. Das Ziel ist vertraulich. Der Erlös ist es nicht.,The vessel has cast off. Its destination is confidential. The revenue is not.
 TICKER_FACTORY_FLARE,Prozessgas wird bedarfsgerecht entsorgt. Sichtbar aber verantwortungsvoll.,Process gas is disposed of as required. Visible but responsible.
-TICKER_MIGRATION_F3,Restrukturierung: Werk zurückgebaut. Die Halle steht noch. Irgendwo.,Restructuring: plant dismantled. The hall is still standing. Somewhere.
 FAB_TRUCKS_NAME,Lieferwagen,Delivery Vans
 FAB_TRUCKS_DESC,Die Ware verlässt das Werk jetzt im eigenen Fahrzeug. Die Fahrer heißen Logistikpartner.,Goods now leave the plant in company vehicles. The drivers are called logistics partners.
 FAB_FOUNDATIONS_NAME,Betonwerk,Concrete Works
@@ -1125,7 +1085,6 @@ GYM_PANEL_SET_TIME,%d / %d s,%d / %d s
 GYM_PANEL_LEVEL,Stufe %d,Level %d
 GYM_PANEL_LEAVE,Beenden,Finish
 GYM_PANEL_SP,Kondition,Stamina
-PLANT_NOTICE_NO_SAPLING,Keine Setzlinge dabei. Der Konzernladen führt sie.,"No saplings on hand. The company store stocks them."
 GYM_NOTICE_NO_PASS,Ohne Gym-Abo kein Betriebssport. Erhältlich im Konzernladen.,"No pass, no pull-ups. Available at the company store."
 GYM_NOTICE_BUSY,Gerät belegt. Bitte Wartenummer ziehen.,Station occupied. Please take a number.
 GYM_NOTICE_TIRED,Erschöpft. Regeneration ist keine Freizeit.,Exhausted. Recovery is not leisure time.
@@ -1477,18 +1436,6 @@ BENCH_SCN_FOOT_NIGHT,"nachts im Wald (Mond, Lichter)","at night in the forest (m
 BENCH_SCN_WALK_RAIN,"Laufen im Tropenregen","sprinting through tropical rain"
 BENCH_SCN_FOOT_STORM,"Gewitter über der Rodung","thunderstorm over the clearing"
 BENCH_SCN_FACTORY_NIGHT,"zu Fuß durch das Werk bei Nacht (alle Lichter)","walking through the plant at night (all lamps)"
-FOREST_FERT_NAME,Bodenverbesserung,Soil Enhancement
-FOREST_FERT_DESC,"Wuchszeit 15 % kürzer, der Boden ermüdet 40 % langsamer. Der Boden wurde zum Dienstleister erklärt.","Growth time 15% shorter, soil fatigue 40% slower. The soil has been reclassified as a service provider."
-FOREST_SOIL_NAME,Bodensanierung,Soil Remediation
-FOREST_SOIL1_DESC,"Bodenqualität +3 Punkte je Minute. Erholung ist hier ein Posten im Wartungsplan.","Soil quality +3 points per minute. Recovery is a line item in the maintenance plan."
-FOREST_SOIL2_DESC,"Bodenqualität +6 Punkte je Minute. Der Wartungsplan wurde um eine Schicht erweitert.","Soil quality +6 points per minute. The maintenance plan has been extended by a shift."
-FOREST_GENE_NAME,Wachstumsprogramm,Growth Programme
-FOREST_GENE1_DESC,"Wuchszeit 30 % kürzer. Der Baum hat Termine einzuhalten.","Growth time 30% shorter. The tree has deadlines to meet."
-FOREST_GENE2_DESC,"Wuchszeit 40 % kürzer. Die Termine wurden nach vorn gezogen.","Growth time 40% shorter. The deadlines have been brought forward."
-FOREST_GENE3_DESC,"Wuchszeit nur noch die Hälfte. Der Baum nimmt es sportlich.","Growth time cut to half. The tree takes it as a sporting challenge."
-FOREST_CERT2_DESC,"Plantagenpreis 50 % höher. Das Siegel trägt jetzt ein zweites Siegel.","Plantation price 50% higher. The seal now carries a second seal."
-HIRE_CONVOY_NAME,Erntekolonnen entsenden,Dispatch Harvest Convoys
-HIRE_CONVOY_DESC,"Eine Kolonne ersetzt viele Rückfragen.","One convoy replaces many follow-up questions."
 SHOP_FX_SOIL_WEAR_MULT,Bodenverschleiß %s,Soil wear %s
 SHOP_FX_SOIL_RECOVERY,Bodenerholung %s Punkte je Minute,Soil recovery %s points per minute
 ENDLESS_TITLE_1,Bestandshalter,Stock Holder
@@ -1505,18 +1452,11 @@ ENDLESS_ACH_X100_NAME,Hundertfaches Ziel,A Hundred Targets
 ENDLESS_ACH_X100_DESC,Die Zielgröße wird in der nächsten Fassung nach oben angepasst.,The target size will be revised upward in the next edition.
 ENDLESS_ACH_LVL5_NAME,Fünf Wachstumsrunden,Five Growth Rounds
 ENDLESS_ACH_LVL5_DESC,Fünf Endlos-Upgrades gebucht.,Five endless upgrades booked.
-ENDLESS_ACH_HARVEST_NAME,Eine Million Ernten,One Million Harvests
-ENDLESS_ACH_HARVEST_DESC,Eine Million Plantagenbäume geerntet.,One million plantation trees harvested.
 ENDLESS_ACH_PEAK_NAME,Spitzenrate,Peak Rate
 ENDLESS_ACH_PEAK_DESC,Eine Milliarde Bäume je Sekunde gebucht.,One billion trees per second booked.
 END_CONTINUE,Weiterwirtschaften,Continue Operations
-END_CONTINUE_HINT,"Die Plantagen laufen weiter, die Zahlen auch.","The plantations keep running, and so do the numbers."
+END_CONTINUE_HINT,"Der Betrieb läuft weiter, die Zahlen auch.","Operations continue, and so do the numbers."
 ENDLESS_HUD_TITLE,Endlos: %s,Endless: %s
-HUD_PLANT_LINE,Plantage: %s Bäume · reif in %s · Boden %s,Plantation: %s trees · ripe in %s · soil %s
-HUD_PLANT_EMPTY,Plantage: noch ohne Bestand,Plantation: no stock yet
-HUD_PLANT_RIPE,Plantage: %s Bäume · erntereif · Boden %s,Plantation: %s trees · ready to harvest · soil %s
-HUD_PLANT_WARN,Ernte übersteigt Nachwuchs,Harvest exceeds replanting
-TICKER_URWALD_END,Der Urwaldbestand ist bilanziell abgeschlossen. Weiterer Zuwachs entsteht in der Plantage.,The old-growth inventory has been closed out. Further growth will be generated by the plantation.
 PART_RAMP_NAME,Rampe,Ramp
 PART_RAMP_DESC,"Barrierefrei im Sinne der Gabelstapler-Norm. Ein Meter Höhe auf vier Metern Länge; Rampe an Rampe gesetzt (oder als Reihe gezogen) ergibt einen Aufstieg, fünf eine Etage.","Accessible as defined by the forklift standard. One metre of height over four metres of run; ramps set end to end (or dragged as a row) form an ascent, five make one storey."
 PART_STAIRS_NAME,Treppe,Stairs
@@ -1544,15 +1484,14 @@ ENDLESS_NEXT_VALUE,%s ab %s-fachem Ziel,%s at %s times the target
 ENDLESS_NEXT_NONE,Keiner. Das Organigramm ist ausgeschöpft.,None. The org chart is exhausted.
 ENDLESS_UPGRADE_HEAD,Wachstumsrunden,Growth Rounds
 ENDLESS_UPGRADE_NAME,Wachstumsrunde %s,Growth Round %s
-ENDLESS_UPGRADE_DESC,Jede Runde hebt den Plantagenwert (Geld und Zähler) um %s. Die Plantage wurde dazu nicht befragt.,Each round raises plantation value (money and counter) by %s. The plantation was not consulted.
-ENDLESS_UPGRADE_NOW,Aktuell: Stufe %s · Plantagenwert ×%s,Current: level %s · plantation value ×%s
+ENDLESS_UPGRADE_DESC,Jede Runde hebt den Holzerlös je Baum um %s. Der Baum wurde dazu nicht befragt.,Each round raises the timber yield per tree by %s. The tree was not consulted.
+ENDLESS_UPGRADE_NOW,Aktuell: Stufe %s · Holzerlös ×%s,Current: level %s · timber yield ×%s
 ENDLESS_UPGRADE_AFTER,Nach der Buchung: ×%s,After booking: ×%s
 ENDLESS_UPGRADE_COST,Kosten: %s,Cost: %s
 ENDLESS_UPGRADE_BUY,Buchen,Book it
 ENDLESS_UPGRADE_SAVE,Rücklagen werden gebildet,Reserves are being built
 ENDLESS_REC_HEAD,Rekorde,Records
 ENDLESS_REC_PEAK,Spitzenrate,Peak rate
-ENDLESS_REC_HARVEST,Geerntete Plantagenbäume,Plantation trees harvested
 ENDLESS_REC_TIME,Zeit im Weiterbetrieb,Time in continued operation
 ENDLESS_ACH_HEAD,Erfolge: %s von %s,Achievements: %s of %s
 ENDLESS_ACH_DONE,Gebucht,Booked
@@ -1594,7 +1533,6 @@ MAP_KIND_JETTY,Steg,Jetty
 MAP_ZONE_FRONT,Rodungsfront,Clearing front
 MAP_ZONE_CONCESSION,Konzessionsgrenze,Concession boundary
 MAP_ZONE_FACTORY,Werksgelände,Works site
-MAP_ZONE_PLANTATION,Plantage,Plantation
 MAP_ZONE_STAFF,Einsatzgebiet,Work area
 MAP_LINE_TRUCK,Lkw-Route,Truck route
 MAP_LINE_CARRIER,Abholweg,Pick-up route
@@ -1634,10 +1572,6 @@ STAFF_TASK_CLEAR_NAME,Rodungsschwerpunkt,Clearing priority
 STAFF_TASK_CLEAR_DESC,Die zugewiesenen Fäll-Crews konzentrieren sich auf den Rand der Rodungsfront in diesem Gebiet. Außerhalb des Randes bleibt es bei der Gleichbehandlung aller Flächen.,"The assigned felling crews concentrate on the edge of the clearing front in this area. Away from the edge, all areas continue to be treated equally."
 STAFF_TASK_DELIVER_NAME,Direktbelieferung,Direct supply
 STAFF_TASK_DELIVER_DESC,"Die zugewiesenen Abholer beliefern eine Annahme des Werks unmittelbar. Der Umweg über die Verteilung entfällt, die Verteilung wurde informiert.",The assigned haulers supply one intake of the works directly. The detour via distribution is dropped; distribution has been informed.
-STAFF_TASK_PLANT_NAME,Aufforstungsschwerpunkt,Reforestation priority
-STAFF_TASK_PLANT_DESC,Setzlinge werden zuerst in diesem Gebiet gepflanzt. Das Gebiet muss bereits gerodet sein.,Seedlings are planted in this area first. The area must already be cleared.
-STAFF_TASK_TEND_NAME,Pflegeschwerpunkt,Tending priority
-STAFF_TASK_TEND_DESC,Die Erntetrupps pflegen und ernten zuerst in diesem Gebiet. Das Gebiet muss bereits gerodet sein.,The harvest crews tend and harvest in this area first. The area must already be cleared.
 STAFF_TASK_DISPATCH_NAME,Tourenplanung,Route planning
 STAFF_TASK_DISPATCH_DESC,"Die Disposition plant die Touren der Lkw dieser Station: kürzere Wartezeit, kürzere Fahrten, gleiche Fahrer.","Dispatch plans the trips of this station's trucks: shorter waits, shorter drives, same drivers."
 STAFF_TASK_MAINTAIN_NAME,Freihaltung,Clearance service
@@ -1700,8 +1634,6 @@ STAFF_ERR_STAFF_FUNDS,Dafür fehlt das Budget,Not enough budget
 STAFF_KIND_CARRIER,Träger,Carriers
 STAFF_KIND_FORWARDER,Rückezüge,Forwarders
 STAFF_KIND_TRUCK,Lkw-Flotte,Truck fleet
-STAFF_KIND_GARDENER,Gärtner,Gardeners
-STAFF_KIND_CRAWLER,Pflanz-Raupen,Planting crawlers
 STAFF_KIND_HARVEST,Erntetrupps,Harvest crews
 STAFF_KIND_CONVOY,Erntekolonnen,Harvest convoys
 INC_TREE_FALL_NAME,Umgestürzter Baum,Fallen tree
@@ -1790,7 +1722,6 @@ INV_NOT_ASSIGNABLE,Das lässt sich nicht auf die Schnellleiste legen.,That canno
 INV_CLEARED,Platz %d geleert,Slot %d cleared
 INV_ON_SLOT,Liegt auf Platz %d – Taste drücken zum Benutzen,Held in slot %d – press the key to use it
 INV_ASSIGN_HINT,"Auf einen Platz ziehen oder Platz anklicken, dann die Taste zum Benutzen.","Drag onto a slot or click a slot, then use the key to use it."
-INV_PLANT_HINT,"Setzlinge werden gepflanzt, nicht eingenommen.","Seedlings are planted, not consumed."
 RECIPES_TITLE,Rezeptbuch,Recipe book
 RECIPES_HINT,Pfeiltasten: blättern · U oder Esc: schließen,Arrow keys: browse · U or Esc: close
 RECIPES_SUMMARY,%d von %d Rezepten freigeschaltet,%d of %d recipes unlocked
@@ -1822,7 +1753,6 @@ MACHINE_STATUS_HALTED,Störung,disrupted
 HR_TARGET_STORE_NOTE,"Kein Einsatz am Bauteil Lager: Köpfe warten hier untätig am Sammelplatz.","Not an assignment at the Store part: heads wait here idle at the muster point."
 PART_SPLITTER_OVERFLOW_NAME_SHORT,Überlauf,Overflow
 PART_MERGER_NAME_SHORT,Vereiniger,Merger
-PART_NURSERY_NAME_SHORT,Baumschule,Nursery
 PART_SOLAR_PANEL_FAKE_NAME_SHORT,Öko-Modul,Eco module
 PART_POWER_NODE_NAME_SHORT,Verteiler,Dist. box
 PART_PYROLYSIS_PLANT_NAME_SHORT,Pyrolyse,Pyrolysis

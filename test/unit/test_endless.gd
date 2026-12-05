@@ -57,21 +57,14 @@ func test_continue_refused_before_the_goal() -> void:
 	assert_false(Endless.continue_play(defs, st))
 
 
-func test_counter_runs_past_the_target() -> void:
+func test_counter_stays_at_the_target() -> void:
 	var st: GameState = _done_state()
 	var s: GameSession = _session(st)
 	s.apply(GameCommand.continue_endless())
-	# Der Urwald ist erschöpft (Ziel liegt darüber): nur die Plantage liefert, ihr Bestand ist reif.
-	var f: DefsProgress.ForestryDef = defs.progress.forestry
-	for slot: int in Plantation.SLOTS:
-		st.progress.plantation.plant(f, 0, 0, slot, "hand", 0)
-	st.progress.plantation.staff = {"harvest": 12}
-	st.sim_tick = 20000
 	var before: float = st.felled
 	s.sim.tick(st, 60.0)
-	assert_gt(st.felled, before, "F läuft über das Ziel")
-	assert_gt(Endless.multiple(defs, st), 1.0)
-	assert_gt(st.progress.plant_world, 0.0)
+	assert_eq(st.felled, before, "der Urwald ist gerodet, F wächst nicht mehr")
+	assert_almost_eq(Endless.multiple(defs, st), 1.0, 1e-9)
 
 
 func test_sanitize_keeps_overshoot_only_in_endless() -> void:
@@ -104,7 +97,6 @@ func test_achievements_collect_once() -> void:
 	st.progress.endless = true
 	st.felled = defs.target_trees * 12.0
 	st.progress.endless_level = 5
-	st.progress.plantation.harvested = 2000000
 	st.progress.peak_rate = 2.0e9
 	var got: Array[DefsEndless.AchievementDef] = Endless.collect_new(defs, st)
 	assert_eq(got.size(), defs.progress.endless.achievements.size() - 1, "alle außer x100")
@@ -130,8 +122,12 @@ func test_upgrades_cost_grows_and_pays_off() -> void:
 	assert_eq(st.progress.endless_level, 1)
 	assert_gt(Endless.upgrade_cost(defs, st), c0, "wachsende Kosten")
 	assert_almost_eq(Endless.yield_mult(defs, st), defs.progress.endless.yield_per_level, 1e-9)
+	var base: GameState = _done_state()
+	var m0: Economy.Modifiers = Economy.new(defs).modifiers(base)
 	var m: Economy.Modifiers = Economy.new(defs).modifiers(st)
-	assert_almost_eq(m.haul.plantation_price_mult, defs.progress.endless.yield_per_level, 1e-9)
+	assert_almost_eq(
+		m.price_mult / m0.price_mult, defs.progress.endless.yield_per_level, 1e-9, "Holzerlös"
+	)
 	st.capital = 1.0
 	assert_false(Endless.buy_upgrade(defs, st), "zu teuer")
 	var s: GameSession = _session(_done_state())
@@ -157,7 +153,6 @@ func test_session_reports_achievement_events_and_records() -> void:
 	s.apply(GameCommand.continue_endless())
 	st.felled = defs.target_trees * 3.0
 	st.progress.endless_level = 5
-	st.progress.plantation.harvested = 2000000
 	st.bought["p5"] = 5
 	var r: GameSession.AdvanceResult = s.advance(1.0)
 	var seen: bool = false
@@ -175,7 +170,6 @@ func test_save_round_trip_and_old_saves() -> void:
 	st.progress.endless_level = 7
 	st.progress.peak_rate = 123.0
 	st.progress.endless_since_s = 99.0
-	st.progress.plant_world = 4321.5
 	st.felled = defs.target_trees * 2.0
 	var d: Dictionary = JSON.parse_string(JSON.stringify(st.to_dict()))
 	var back: GameState = GameState.from_dict(d)
@@ -185,29 +179,24 @@ func test_save_round_trip_and_old_saves() -> void:
 	assert_eq(back.progress.endless_level, 7)
 	assert_eq(back.progress.peak_rate, 123.0)
 	assert_eq(back.progress.endless_since_s, 99.0)
-	assert_eq(back.progress.plant_world, 4321.5)
 	assert_eq(back.felled, defs.target_trees * 2.0)
 	assert_eq(back.version, GameState.SAVE_VERSION, "kein Versionssprung")
 	# Alter Stand v7 ohne die neuen Felder: tolerant, Standardwerte.
 	var old: Dictionary = JSON.parse_string(JSON.stringify(_done_state().to_dict()))
 	(old["progress"] as Dictionary).erase("endless")
-	(old["progress"] as Dictionary).erase("plant_world")
 	(old["progress"] as Dictionary).erase("credits_seen")
 	var o: GameState = GameState.from_dict(old)
 	o.sanitize(defs)
 	assert_false(o.progress.endless)
-	assert_eq(o.progress.plant_world, 0.0)
-	assert_true(o.progress.plantation.soil.is_empty())
 	# Ein beendeter alter Stand zeigt den Abspann und bietet das Weiterwirtschaften an.
 	assert_true(Endless.awaiting_choice(defs, o))
 	# Kaputte Werte.
 	var bad: Dictionary = JSON.parse_string(JSON.stringify(_done_state().to_dict()))
-	bad["progress"] = {"endless": "ja", "endless_level": -4, "peak_rate": "x", "plant_world": -1}
+	bad["progress"] = {"endless": "ja", "endless_level": -4, "peak_rate": "x"}
 	var b: GameState = GameState.from_dict(bad)
 	assert_false(b.progress.endless)
 	assert_eq(b.progress.endless_level, 0)
 	assert_eq(b.progress.peak_rate, 0.0)
-	assert_eq(b.progress.plant_world, 0.0)
 
 
 func test_command_shapes() -> void:
@@ -221,22 +210,6 @@ func test_achievement_ids_list_all() -> void:
 	var ids: PackedStringArray = Endless.achievement_ids(defs)
 	assert_eq(ids.size(), defs.progress.endless.achievements.size())
 	assert_true(ids.has("endless_x10"))
-
-
-func test_session_reports_the_end_of_the_urwald_once() -> void:
-	var st: GameState = GameState.new_game(defs)
-	var s: GameSession = _session(st)
-	st.felled = s.concession().urwald_cap()
-	var count: int = 0
-	for round_i: int in 3:
-		var r: GameSession.AdvanceResult = s.advance(1.0)
-		for e: Dictionary in r.events:
-			if GameEvent.type_of(e) == GameEvent.FORESTRY:
-				if GameEvent.texts(e, "keys").has(GameSession.URWALD_END_TICKER):
-					count += 1
-	assert_eq(count, 1, "Hinweis auf den Kreislauf genau einmal")
-	assert_false(s.is_finished(), "das Ziel fehlt noch")
-	assert_true(s.sim.urwald_exhausted(st))
 
 
 func test_panel_helpers_next_title_and_upgrade() -> void:

@@ -103,7 +103,6 @@ func test_paths_assignment() -> void:
 	assert_eq(tree.node("skill_chop").kind, SkillTree.KIND_RANK)
 	assert_eq(tree.node("skill_chop").path, SkillTree.PATH_CHARACTER)
 	assert_eq(tree.node("log_pickup").path, SkillTree.PATH_LOGISTICS)
-	assert_eq(tree.node("hire_gardener").path, SkillTree.PATH_FORESTRY)
 	assert_eq(tree.node_of_ref("p9_m4").id, "p9_rank", "Rang bündelt pN_m1…m4")
 	assert_eq(tree.node_of_ref("skill_chop_3").id, "skill_chop", "Fertigkeit bündelt ihre Ränge")
 	assert_eq(tree.path_nodes(SkillTree.PATH_FACTORY).size(), FACTORY_NODES, "34 Knoten (8.2)")
@@ -184,9 +183,6 @@ func test_new_game_states() -> void:
 	var chop: SkillTree.Status = tree.status("skill_chop", fmt)
 	assert_eq(chop.state, SkillTree.State.AVAILABLE, "kein Gate, nur der Preis")
 	assert_eq(chop.max_level, 5)
-	var gate: SkillTree.Status = tree.status("hire_gardener", fmt)
-	assert_false(gate.placeholder, "hire_gardener ist kein Platzhalter mehr")
-	assert_eq(gate.state, SkillTree.State.AVAILABLE, "Forst-Einstieg ohne Vorgänger, nur der Preis")
 	assert_eq(tree.status("p1_rank", fmt).state, SkillTree.State.LOCKED, "erst 1 × P1")
 	assert_null(tree.status("unbekannt", fmt))
 
@@ -212,7 +208,6 @@ func test_state_transitions_on_purchase() -> void:
 	assert_eq(rank.req_count, 10)
 	assert_eq(tree.buy("skill_chop").tag, "upgrade:skill_chop_1")
 	assert_eq(tree.status("skill_chop", fmt).next_id, "skill_chop_2", "Rang 2 nach Rang 1")
-	assert_eq(tree.buy("hire_gardener").tag, "upgrade:hire_gardener", "Forst-Einstieg kaufbar")
 	state.capital = 0.0
 	assert_eq(tree.status("p1", fmt).state, SkillTree.State.OWNED, "Bestand, nicht bezahlbar")
 	assert_null(tree.buy("p2"), "zu teuer")
@@ -314,7 +309,7 @@ func test_bot_buys_through_the_tree_and_the_merchant() -> void:
 
 
 func _hire(id: String) -> SkillHire.Kind:
-	for path: String in [SkillTree.PATH_LOGISTICS, SkillTree.PATH_FORESTRY]:
+	for path: String in [SkillTree.PATH_LOGISTICS]:
 		for k: SkillHire.Kind in SkillHire.kinds(defs, path):
 			if k.id == id:
 				return k
@@ -326,7 +321,7 @@ func test_hire_nodes_exist_in_their_paths() -> void:
 	assert_eq(c.kind, SkillTree.KIND_HIRE)
 	assert_eq(c.path, SkillTree.PATH_LOGISTICS)
 	assert_true(c.refs.is_empty(), "keine balance.json-Upgrade-ID")
-	assert_eq(tree.node(SkillHire.node_id("gardener")).path, SkillTree.PATH_FORESTRY)
+	assert_eq(tree.node(SkillHire.node_id("carrier")).path, SkillTree.PATH_LOGISTICS)
 	assert_eq(SkillHire.kinds(defs, SkillTree.PATH_FACTORY).size(), 0)
 	assert_ne(SkillHire.name_key("carrier"), SkillHire.desc_key("carrier"))
 
@@ -347,13 +342,6 @@ func test_hire_gate_first_kind_needs_hire_node_next_needs_predecessor() -> void:
 	assert_eq(SkillHire.count(state, carrier), 1)
 	assert_eq(state.progress.piles.crews["carrier"] as int, 1, "Zaehler in piles.crews")
 	assert_true(SkillHire.unlocked(defs, state, forwarder))
-	var gardener: SkillHire.Kind = _hire("gardener")
-	assert_false(SkillHire.unlocked(defs, state, gardener), "Gaertner brauchen hire_gardener")
-	assert_null(tree.buy(SkillHire.node_id("gardener"), 1))
-	assert_not_null(tree.buy("hire_gardener"), "Knoten hire_gardener kaufen")
-	assert_true(SkillHire.unlocked(defs, state, gardener))
-	assert_not_null(tree.buy(SkillHire.node_id("gardener"), 1))
-	assert_eq(state.progress.plantation.staff["gardener"] as int, 1, "Zaehler in plantation.staff")
 
 
 func test_hire_cost_is_geometric_like_producers() -> void:
@@ -385,10 +373,7 @@ func test_hire_modes_and_max() -> void:
 	assert_eq(tree.invested(SkillTree.PATH_LOGISTICS) >= k.max_count, true)
 	state.capital = 0.0
 	state.upgrades["log_pickup"] = true
-	var g: SkillHire.Kind = _hire("gardener")
-	state.upgrades["hire_gardener"] = true
-	assert_false(SkillHire.buy(defs, state, g, 1), "ohne Kapital nicht kaufbar")
-	assert_eq(SkillHire.amount(state, g, Economy.BUY_MAX), 1, "x Max zeigt mindestens 1")
+	assert_false(SkillHire.buy(defs, state, k, 1), "ohne Kapital nicht kaufbar")
 
 
 func test_hire_status_affordable_and_command() -> void:

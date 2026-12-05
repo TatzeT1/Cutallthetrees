@@ -117,7 +117,6 @@ const SETTING_KEYS: PackedStringArray = [
 	"spill_radius_m",
 	"stage_price",
 	"outsourcing",
-	"interim_autobuild",
 	"active",
 	"van_cost",
 	"van_growth",
@@ -348,7 +347,6 @@ class Factory3Def:
 	var spill_radius_m: int = 50
 	var stage_price: PackedFloat64Array = []
 	var outsourcing: PackedFloat64Array = []
-	var interim_autobuild: bool = false
 	## Paket D: Fabrik F3 läuft im Spiel (true) statt des alten Werkspfads ([Factory]).
 	var active: bool = false
 	## Lieferwagen: Preis des ersten und Wachstum je weiterem (Abschnitt 4.4, Geldskala M5.8).
@@ -518,7 +516,6 @@ static func _parse_settings(d: Defs, f: Factory3Def, s: Dictionary, p: String) -
 	f.spill_radius_m = d._req_int(s, "spill_radius_m", p)
 	f.stage_price = _num_list(d, s, "stage_price", p)
 	f.outsourcing = _num_list(d, s, "outsourcing", p)
-	f.interim_autobuild = d._opt_bool(s, "interim_autobuild", p, false)
 	f.active = d._opt_bool(s, "active", p, false)
 	f.van_cost = d._opt_num(s, "van_cost", p, 375.0)
 	f.van_growth = d._opt_num(s, "van_growth", p, 1.25)

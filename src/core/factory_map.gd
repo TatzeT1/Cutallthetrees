@@ -3,8 +3,7 @@ extends RefCounted
 ## Teile des Werks im weltweiten 2-m-Raster (M5.9 Teil 1, Paket A; Konzept
 ## `docs/HOLZWIRTSCHAFT.md` 7.1, 9.1, 9.7): jedes Teil hat eine feste ID ([member next_id] zählt
 ## im Spielstand, nie wiederverwendet), Weltfeld (cx, cz) = ⌊x/2⌋, ⌊z/2⌋, Ebene, Drehung,
-## Rezept, Bandstufe, Schichtmodell und Sortierfilter. Läuft PARALLEL zum Altbestand
-## ([FactoryLayout]); Daten aus [DefsFactory3].
+## Rezept, Bandstufe, Schichtmodell und Sortierfilter. Daten aus [DefsFactory3].
 ##
 ## Ein Teil steht mit seiner kleinsten Zelle (cx, cz) auf Ebene lvl; Drehung rot = 0 … 3 in
 ## 90°-Schritten gegen den Uhrzeigersinn (Front +Y = +z). Ebenen: 0 = Gelände, 1 = Fundament

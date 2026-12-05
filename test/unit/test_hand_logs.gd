@@ -120,7 +120,7 @@ func test_value_uses_class_weight_n_and_price() -> void:
 	assert_eq(HandLogs.value(k, paid, 7.0, 1.0), 0.0, "ein bezahlter Altstamm bringt nur den Rest")
 
 
-func test_scaled_code_for_plantation_logs() -> void:
+func test_scaled_code_for_logs() -> void:
 	var s: GameSession = _session()
 	var k: Concession = s.concession()
 	var c: int = HandLogs.code_scaled(1, 0.4)
@@ -163,8 +163,6 @@ func test_bot_fells_carries_and_sells() -> void:
 	assert_almost_eq(LogCommands.pile_pos_of(pile).y, t.wz, 0.01)
 	assert_eq(HandLogs.cls_of(first), cls, "Baumklasse am Stamm")
 	assert_false(HandLogs.is_paid(first))
-	assert_eq(s.state.progress.rot_hand.size(), 1, "Fällung für die Verrottung gemerkt")
-	assert_eq((s.state.progress.rot_hand[0] as Array)[0] as int, LogCommands.rot_key(t.gx, t.gz))
 	# Zu weit weg: nichts zu nehmen.
 	assert_true(s.apply(GameCommand.teleport(t.wx + 9.0, t.wz, 0.0)).ok)
 	assert_eq(s.apply(GameCommand.pile_take()).reason, HandLogs.NOTHING)
@@ -329,7 +327,6 @@ func test_save_roundtrip_keeps_piles_and_digest() -> void:
 	assert_eq(back.state.digest(), s.state.digest(), "Rundlauf bitgleich")
 	assert_eq(back.state.host().logs, s.state.host().logs)
 	assert_eq(back.state.progress.piles.hand_count(), s.state.progress.piles.hand_count())
-	assert_eq(back.state.progress.rot_hand, s.state.progress.rot_hand)
 	assert_eq(back.state.version, GameState.SAVE_VERSION)
 
 
@@ -510,7 +507,6 @@ func test_direct_api_of_hand_logs() -> void:
 	var t: ForestCells.TreeInfo = _tree_near(s, 40.0, 0.0)
 	assert_eq(HandLogCommands.spawn(defs, s.state, [t], PackedInt32Array([1])), 1)
 	assert_eq(_pile_logs(s), 1)
-	assert_eq(s.state.progress.rot_hand.size(), 1)
 	var out: Dictionary = {}
 	assert_eq(
 		HandLogCommands.run(

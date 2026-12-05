@@ -468,12 +468,9 @@ func test_small_helpers() -> void:
 	var st: IncidentState = IncidentState.new()
 	assert_false(st.has_kind("fire"))
 	assert_eq(Incidents.price_mult(defs, GameState.new_game(defs)), 1.0)
-	assert_eq(
-		IncidentTarget.chunk_center(Vector2i(0, 0)), Vector2.ONE * ForestCells.CHUNK_SIZE * 0.5
-	)
 
 
-func test_geometry_helpers_and_fire_on_plantation() -> void:
+func test_geometry_helpers() -> void:
 	var s: GameSession = _session()
 	var ids: FactoryChain.Line = _line(s)
 	var w: FactoryWorks = s.state.works
@@ -482,15 +479,6 @@ func test_geometry_helpers_and_fire_on_plantation() -> void:
 	var feed: Vector2 = IncidentTarget.feed_point(defs.factory3, def, part)
 	assert_lt(feed.distance_to(IncidentTarget.center(def, part)), 6.0, "Zubringer nahe am Teil")
 	assert_between(IncidentTarget.yaw_q(defs.factory3, part, true), 0, 3)
-	var plant: Plantation = s.state.progress.plantation
-	plant.lots.append([2, 3, 0, "a", Plantation.bits_empty(), 1000])
-	var c: Vector2 = IncidentTarget.chunk_center(Vector2i(2, 3))
-	var n: IncidentState.Incident = IncidentState.Incident.new()
-	n.x_cm = roundi(c.x * 100.0)
-	n.z_cm = roundi(c.y * 100.0)
-	n.r_cm = 500
-	assert_eq(IncidentFire.burn(s.state, n), Vector2i(0, 0), "leeres Los: keine Bäume")
-	assert_eq(plant.lots.size(), 0, "das Los ist verbrannt")
 
 
 ## R2-03: Eine Störung heißt „Störung“ mit Restzeit, nicht „Kein Strom“.

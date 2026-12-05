@@ -247,27 +247,20 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
 
 
-## Alle Modelle, die [FactoryView] laden kann: Bauteile (auch Kurve und Fern-Variante), Güter
-## und Los-Ränge, Werksgelände, Rampen-Lkw.
+## Alle Modelle, die die Werks-Ansicht (Fabrik F3) laden kann: Bauteile mit Fern-Variante, Waren,
+## Stützen, Schürze, Lieferwagen.
 func _factory_models() -> PackedStringArray:
 	var defs: Defs = Defs.load_file()
 	var out: PackedStringArray = []
 	var models: PackedStringArray = [
-		"factory/belt_curve",
-		FactoryView.BEACON_MODEL,
-		FactoryView.SIGN_MODEL,
-		FactoryView.BOTTLENECK_MODEL,
-		FactoryView.FENCE_MODEL,
-		FactoryView.GATE_MODEL,
-		FactoryView.TRUCK_MODEL,
+		FactoryPartsView.SUPPORT_MODEL,
+		FactoryPartsView.SKIRT_MODEL,
+		FactoryVehiclesView.MODEL,
 	]
-	for k: int in range(1, 4):
-		models.append(FactoryView.PILE_MODEL % k)
-	for k: int in range(1, 6):
-		models.append("goods/lot_rank%d" % k)
-	for m: DefsFactory.PartDef in defs.factory.parts:
-		models.append(m.model)
-	for it: DefsFactory.ItemDef in defs.factory.items:
+	for m: DefsFactory3.PartDef in defs.factory3.parts:
+		if m.model != "":
+			models.append(m.model)
+	for it: DefsFactory3.ItemDef in defs.factory3.items:
 		if it.model != "":
 			models.append(it.model)
 	for model: String in models:

@@ -307,9 +307,8 @@ static func _migrate_keep(d: Dictionary) -> Dictionary:
 
 
 ## v5 -> v6 (M5.7 Holzwirtschaft, `docs/HOLZWIRTSCHAFT.md` 9.3): neue Blöcke Werk, Gelände-Deltas,
-## Handholz und Waldbörse. Bestandsschutz: Das Werk bekommt nur die Marke "grant";
-## [method Factory.sanitize] übergibt beim Laden mit Spieldaten den Vollausbau aller freigegebenen
-## Stufen samt Kraftwerken (kostenlos, „schlüsselfertig übergeben“). Die übrigen Blöcke fehlen
+## Handholz und Waldbörse.
+## Der Schritt löscht den Werksblock (F2 ist seit Paket B1 entfernt). Die übrigen Blöcke fehlen
 ## und werden mit den Werten eines neuen Spiels gefüllt.
 static func _migrate_v5_to_v6(d: Dictionary) -> Dictionary:
 	d.erase("factory")

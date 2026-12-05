@@ -97,14 +97,8 @@ func test_progress_blocks_roundtrip() -> void:
 	pr.piles.crews = {"carrier": 12, "forwarder": 3}
 	pr.piles.hand_piles = [[17, 1240, -880, "hand", [3, 259], 81230]]
 	pr.piles.next_id = 18
-	pr.front_log = [[81000, 41230.0], [81150, 41291.5]]
-	pr.rot_hand = [[123456789, 80990]]
-	pr.plantation.staff = {"gardener": 8}
-	pr.plantation.planted = 12
-	pr.plantation.earned = 9120.0
-	pr.plantation.lots = [[3, -2, 76000, "gardener", Plantation.bits_empty()]]
 	var d: Dictionary = s.to_dict()
-	for k: String in ["haul", "piles", "forest", "plantation", "staff", "disturbances"]:
+	for k: String in ["haul", "piles", "forest", "staff", "disturbances"]:
 		assert_true(d.has(k), "Block %s angelegt" % k)
 	var back: GameState = GameState.from_dict(JSON.parse_string(JSON.stringify(d)) as Dictionary)
 	assert_eq(back.progress.rank, 3)
@@ -112,11 +106,6 @@ func test_progress_blocks_roundtrip() -> void:
 	assert_eq(back.progress.piles.backlog_st, 412.0)
 	assert_eq(back.progress.piles.crews, {"carrier": 12, "forwarder": 3})
 	assert_eq(back.progress.piles.hand_piles, [[17, 1240, -880, "hand", [3, 259], 81230]])
-	assert_eq(back.progress.front_log, [[81000, 41230.0], [81150, 41291.5]])
-	assert_eq(typeof((back.progress.front_log[0] as Array)[1]), TYPE_FLOAT, "Zahl bleibt float")
-	assert_eq(back.progress.rot_hand, [[123456789, 80990]])
-	assert_eq(back.progress.plantation.staff, {"gardener": 8})
-	assert_eq(back.progress.plantation.lots.size(), 1)
 	assert_eq(back.digest(), s.digest(), "Digest vor und nach Speichern/Laden gleich")
 
 
@@ -124,16 +113,10 @@ func test_progress_blocks_tolerate_garbage() -> void:
 	var d: Dictionary = {
 		"haul": {"backlog_st": "x", "crews": {"carrier": "many", 5: 1}},
 		"piles": [[1, 2], "x", [1, 2, 3, "hand", "no", 4], [1, 2, 3, "hand", [1, "a"], 4]],
-		"forest": {"front_log": [[1], "x", [5, 6.5]], "rot_hand": 7},
-		"plantation": {"lots": [[1, 2], "x"], "staff": [], "auto": "yes"},
 	}
 	var s: GameState = GameState.from_dict(d)
 	assert_eq(s.progress.piles.backlog_st, 0.0)
 	assert_eq(s.progress.piles.hand_piles.size(), 1, "nur der gueltige Polter")
-	assert_eq(s.progress.front_log, [[5, 6.5]])
-	assert_true(s.progress.rot_hand.is_empty())
-	assert_true(s.progress.plantation.lots.is_empty())
-	assert_false(s.progress.plantation.auto)
 
 
 func test_to_dict_is_json_friendly() -> void:

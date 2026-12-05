@@ -12,7 +12,7 @@ func before_each() -> void:
 
 
 func test_unknown_item_is_ignored() -> void:
-	assert_false(view.play("sapling"))
+	assert_false(view.play("gibt_es_nicht"))
 	assert_false(view.is_playing())
 
 

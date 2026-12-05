@@ -19,7 +19,7 @@ extends RefCounted
 ## - `pause:<art>` Bier, Zigarette und Flachmann in der Ego-Hand, Nebenwirkungen (M6 Teil 1,
 ##   [ScreenshotPause]).
 ## - `werk:<art>`  Werk in der Welt ([ScreenshotWerk]; Argument `--werk=<art>`).
-## - `logs:<art>`  Polter, Abholer, Verrottung, Pflanzen (M5.10 Teil B5, [ScreenshotLogs]).
+## - `logs:<art>`  Polter und Abholer (M5.10 Teil B5, [ScreenshotLogs]).
 ## - `bau:<art>`   Bau-Modus: Ghost, Band, Hotbar, Abriss, Werks-Karte, Tutorial (M5.9 Paket UI,
 ##   [ScreenshotBuild]).
 ## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; die Aufnahme prüft den

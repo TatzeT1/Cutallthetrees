@@ -8,10 +8,11 @@ extends SceneTree
 ##   --check: nichts schreiben, nur prüfen, ob die eingecheckten Dateien zum aktuellen
 ##            balance.json passen (Exit-Code 1, wenn nicht).
 ## Nach jeder Änderung an data/balance.json neu erzeugen (ein GUT-Test prüft das).
-## Die Checkpoints stammen vom alten Werkspfad F2 (der Bot der Fabrik F3 ist noch nicht geeicht,
-## `docs/PLAN.md` M5.9); mit `-- --f3` läuft der Simulator mit der Fabrik F3. Die Knoten des Pfads
-## „Fabrik“, die die Veredelungsstufe nach der alten Tabelle freigab, sind gesetzt
-## ([method FactoryUnlocks.grant_legacy]), damit der Stand in der Partie F3 bauen kann.
+## Die Checkpoints entstehen ohne Werk (der Bot der Fabrik F3 ist noch nicht geeicht, `docs/PLAN.md`
+## M5.9; der alte Werkspfad F2 ist seit Paket B1 entfernt); mit `-- --f3` läuft der Simulator mit
+## der Fabrik F3. Die Knoten des Pfads „Fabrik“, die die Veredelungsstufe nach der alten Tabelle
+## freigab, sind gesetzt ([method FactoryUnlocks.grant_legacy]), damit der Stand in der Partie F3
+## bauen kann.
 
 const PROFILE: String = "aktiv"
 ## Checkpoint-ID -> Produzentenstufe (0-basiert).

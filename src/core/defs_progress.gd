@@ -211,7 +211,7 @@ class ConsumableDef:
 	var bundle_item: String = ""
 	var bundle_count: int = 0
 
-	## Einnehmbar (Befehl `consume`): hat Wirkung. Der Setzling wird gepflanzt, nicht eingenommen.
+	## Einnehmbar (Befehl `consume`): hat Wirkung.
 	func usable() -> bool:
 		return bundle_item == "" and (instant_sp > 0.0 or not buffs.is_empty())
 
