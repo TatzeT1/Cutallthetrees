@@ -42,6 +42,7 @@ var pad_pos: Vector2 = FALLBACK_PAD
 var rooms_view: BaseRoomsView = BaseRoomsView.new()
 var works_view: BaseWorksView = BaseWorksView.new()
 var chute_view: BaseChuteView = BaseChuteView.new()
+var look: BaseLook = BaseLook.new()
 
 var _pad_t: float = 0.0
 var _pad_armed: bool = false
@@ -52,12 +53,17 @@ var _walls_key: String = ""
 var _fixed_boxes: PackedFloat32Array = PackedFloat32Array()
 
 @onready var rig: PlayerRig = $PlayerRig
+@onready var _world_env: WorldEnvironment = $WorldEnvironment
 
 
 func _ready() -> void:
 	var defs: Defs = GameManager.defs
 	if defs != null:
 		_read_layout(defs)
+	look.name = "Look"
+	add_child(look)
+	look.setup(_world_env, rig)
+	rooms_view.stage_set.connect(look.set_stage)
 	rooms_view.name = "Rooms"
 	add_child(rooms_view)
 	works_view.name = "Works"

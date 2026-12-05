@@ -36,6 +36,9 @@ const LIGHT_COLORS: Array[Color] = [
 ]
 const LIGHT_ENERGY: PackedFloat32Array = [1.5, 1.7, 2.0, 2.0]
 
+## Stufe gesetzt: [param animate] false beim ersten Aufbau, true bei einem Stufenwechsel.
+signal stage_set(stage: int, animate: bool)
+
 ## Kollisionsboxen der Wände ([WallBoxes], Weltmeter).
 var walls: PackedFloat32Array = PackedFloat32Array()
 ## Kennzahlen des Aufbaus (Tests, Messung): Dreiecke und Instanzen.
@@ -53,6 +56,9 @@ var _lights: Dictionary[String, Array] = {}
 var _fade: Dictionary[String, float] = {}
 var _built: bool = false
 var _batches: Dictionary[Mesh, Array] = {}
+var _drips: Array[Dictionary] = []
+var _lines_mat: StandardMaterial3D = null
+var _t: float = 0.0
 
 
 ## Gleicht mit dem Spielstand ab; baut nur bei geänderten Räumen oder Stufe neu auf.
@@ -62,15 +68,20 @@ func refresh(defs: Defs, state: GameState) -> void:
 	if key == _key:
 		return
 	var old: PackedStringArray = _rooms
+	var old_stage: int = _stage
 	_key = key
 	_def = defs.base
 	_stage = stage
 	_rooms = state.base.rooms.duplicate()
 	_rebuild()
+	var changed: bool = stage != old_stage
 	if _built:
 		for id: String in _rooms:
-			if not old.has(id) and _lights.has(id):
+			# Neue Räume und alle Räume nach einem Stufenwechsel schalten mit Flackern ein.
+			if (changed or not old.has(id)) and _lights.has(id):
 				_fade[id] = 0.0
+	if changed or not _built:
+		stage_set.emit(stage, _built)
 	_built = true
 
 
@@ -85,6 +96,8 @@ static func room_rect(room: DefsBase.RoomDef) -> Rect2:
 
 
 func _process(delta: float) -> void:
+	_t += delta
+	_animate_decor()
 	for id: String in _doors:
 		var goal: float = _goal.get(id, 0.0)
 		var cur: float = _lift.get(id, 0.0)
@@ -106,6 +119,12 @@ func _process(delta: float) -> void:
 			_fade.erase(id)
 		else:
 			_fade[id] = t
+	for id2: String in _lights:
+		if not _fade.has(id2):
+			var seed_v: float = float(id2.hash() % 97)
+			var f: float = BaseDecor.flicker(_stage, _t, seed_v)
+			for l2: OmniLight3D in _lights[id2]:
+				l2.light_energy = LIGHT_ENERGY[_stage - 1] * f
 
 
 func _rebuild() -> void:
@@ -116,6 +135,7 @@ func _rebuild() -> void:
 	_lights.clear()
 	_fade.clear()
 	_batches.clear()
+	_drips.clear()
 	walls = PackedFloat32Array()
 	tris = 0
 	instances = 0
@@ -149,6 +169,86 @@ func _room(r: DefsBase.RoomDef) -> void:
 	]:
 		_stack(corner, Vector3(p.x, 0.0, p.y), h)
 	_lamps(r, rect, h)
+	_decor(r, rect, h)
+
+
+## Deko ([BaseDecor]): Kit-Teile in die MultiMeshes, Tropfstellen und Lichtbahnen als Knoten.
+func _decor(r: DefsBase.RoomDef, rect: Rect2, h: float) -> void:
+	var avoid: Array[Rect2] = []
+	for f: DefsBase.FixedDef in r.fixed:
+		avoid.append(
+			FactoryWorks.rect_world(f.rect.position.x, f.rect.position.y, f.rect.size).grow(
+				BaseDecor.KEEP_FIXED_M
+			)
+		)
+	for o: DefsBase.DoorDef in _def.doors:
+		if o.room_a == r.id or o.room_b == r.id:
+			for c: Vector2i in o.cells:
+				avoid.append(
+					FactoryWorks.rect_world(c.x, c.y, Vector2i(1, 1)).grow(BaseDecor.KEEP_DOOR_M)
+				)
+	var d: Dictionary = BaseDecor.place(r.id, rect, h, _stage, avoid)
+	for it: Dictionary in d["items"]:
+		_add(it["mesh"] as Mesh, it["xf"] as Transform3D)
+	for dr: Dictionary in d["drips"]:
+		_make_drip(dr["pos"] as Vector3, float(dr["h"]))
+	for ln: Rect2 in d["floor_lines"]:
+		_make_line(ln)
+
+
+func _make_drip(pos: Vector3, top: float) -> void:
+	var sp: SphereMesh = SphereMesh.new()
+	sp.radius = 0.035
+	sp.height = 0.09
+	sp.radial_segments = 6
+	sp.rings = 3
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.75, 0.95)
+	mat.emission_enabled = true
+	mat.emission = Color(0.4, 0.65, 1.0)
+	mat.emission_energy_multiplier = 0.8
+	sp.material = mat
+	var n: MeshInstance3D = MeshInstance3D.new()
+	n.mesh = sp
+	n.name = "Drip"
+	n.position = pos + Vector3(0.0, top, 0.0)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	_drips.append({"node": n, "x": pos, "top": top, "phase": float(_drips.size()) * 0.37})
+
+
+## Lichtbahn im Boden (Stufe 4): flacher, selbstleuchtender Streifen.
+func _make_line(rect: Rect2) -> void:
+	if _lines_mat == null:
+		_lines_mat = StandardMaterial3D.new()
+		_lines_mat.albedo_color = Color(0.5, 0.9, 1.0)
+		_lines_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_lines_mat.emission_enabled = true
+		_lines_mat.emission = Color(0.4, 0.85, 1.0)
+		_lines_mat.emission_energy_multiplier = 1.8
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3(rect.size.x, 0.03, rect.size.y)
+	bm.material = _lines_mat
+	var n: MeshInstance3D = MeshInstance3D.new()
+	n.mesh = bm
+	n.name = "FloorLine"
+	n.position = Vector3(rect.get_center().x, 0.015, rect.get_center().y)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	tris += 12
+	instances += 1
+
+
+## Tropfen fallen lassen und Lichtbahnen pulsieren lassen.
+func _animate_decor() -> void:
+	for d: Dictionary in _drips:
+		var n: Node3D = d["node"] as Node3D
+		var u: float = fposmod(_t * 0.9 + float(d["phase"]), 1.0)
+		# Tropfen beschleunigt (u^2), unten unsichtbar im Eimer.
+		n.position.y = float(d["top"]) * (1.0 - u * u)
+		n.visible = u < 0.97
+	if _lines_mat != null:
+		_lines_mat.emission_energy_multiplier = 1.6 + 0.4 * sin(_t * 1.7)
 
 
 func _floor_roof(rect: Rect2, h: float) -> void:
