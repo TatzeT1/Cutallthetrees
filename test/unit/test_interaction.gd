@@ -3,11 +3,13 @@ extends GutTest
 ## per E (`pile_take` mit Polter und Anzahl), Verkaufs-Vorschau, Zeitplan der sichtbaren Übergabe
 ## ([SaleHandover]).
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
+
 var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session() -> GameSession:

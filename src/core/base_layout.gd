@@ -3,7 +3,7 @@ extends RefCounted
 ## Lage der festen Stationen in der Basis (Paket B9, `docs/PLAN_BASIS.md` 5.1 B9): Kartentisch,
 ## Werkzeugstand, Gym und Teleporter sind feste Teile des Start-Raums (`base.rooms[].fixed` in
 ## `balance.json`, Felder im 2-m-Raster). Diese Klasse rechnet sie in Basis-Koordinaten (Meter,
-## Ursprung = Mitte des Start-Raums) um und beantwortet die Nähe-Frage des Kerns: Käufe am
+## Rahmen des Werks, siehe [method origin_m]) um und beantwortet die Nähe-Frage des Kerns: Käufe am
 ## Werkzeugstand ([ShopAccess]) und Hinweise brauchen keine Szene. Reine Logik ohne Nodes.
 
 const MAP_TABLE: String = "map_table"
@@ -13,12 +13,23 @@ const TELEPORTER: String = "teleporter"
 const STATIONS: PackedStringArray = [MAP_TABLE, TOOL_STAND, GYM, TELEPORTER]
 
 
-## Mitte des Start-Raums in Rasterkoordinaten (Meter): Ursprung der Basis-Koordinaten.
-static func origin_m(def: DefsBase.BaseDef) -> Vector2:
+## Ursprung der Basis-Koordinaten: der des Werks (Meter, Feld (cx, cz) liegt bei x = 2 · cx,
+## z = −2 · cz, siehe [method FactoryWorks.rect_world]); keine Verschiebung.
+static func origin_m(_def: DefsBase.BaseDef) -> Vector2:
+	return Vector2.ZERO
+
+
+## Karten-Meter des Werks (x, z der Karte) in Basis-Koordinaten.
+static func from_map(map_m: Vector2) -> Vector2:
+	return FactoryWorks.to_world(map_m)
+
+
+## Mitte des Start-Raums in Basis-Koordinaten (Blickziel der Stationen).
+static func room_center(def: DefsBase.BaseDef) -> Vector2:
 	var r: DefsBase.RoomDef = def.room(def.start_room)
 	if r == null:
 		return Vector2.ZERO
-	return (Vector2(r.rect.position) + Vector2(r.rect.size) * 0.5) * DefsFactory3.CELL_M
+	return FactoryWorks.rect_world(r.rect.position.x, r.rect.position.y, r.rect.size).get_center()
 
 
 ## Größe des Start-Raums in Metern (Breite x, Tiefe z); (0, 0) ohne Raum.
@@ -35,8 +46,7 @@ static func rect_m(def: DefsBase.BaseDef, id: String) -> Rect2:
 		return Rect2()
 	for f: DefsBase.FixedDef in r.fixed:
 		if f.id == id:
-			var pos: Vector2 = Vector2(f.rect.position) * DefsFactory3.CELL_M - origin_m(def)
-			return Rect2(pos, Vector2(f.rect.size) * DefsFactory3.CELL_M)
+			return FactoryWorks.rect_world(f.rect.position.x, f.rect.position.y, f.rect.size)
 	return Rect2()
 
 

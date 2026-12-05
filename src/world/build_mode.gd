@@ -31,7 +31,11 @@ const PORT_PROBE_FRAMES: int = 6
 ## Toleranz (m), mit der ein Fundament „vor“ dem Gelände liegt.
 const FLOOR_EPS_M: float = 0.3
 
+## Die Welt (Quelle der Eingabe-Freigabe: [member GameWorld.input_enabled]); gebaut wird im
+## [member space].
 var world: GameWorld = null
+## Ort, an dem gerade gebaut werden darf (null = nirgends, z. B. in der Welt).
+var space: BuildSpace = null
 var tool: BuildTool = BuildTool.new()
 var ghost: BuildGhostView = null
 ## Versorgungskreise der Netze (M5.11 Teil 2).
@@ -57,15 +61,31 @@ var _ports: PackedInt32Array = []
 func setup(p_world: GameWorld) -> void:
 	name = "BuildMode"
 	world = p_world
+	tool.bp_name = func(slot: int) -> String: return tr("BUILD_BP_NAME") % (slot + 1)
+
+
+## Verlegt den Bau-Modus an den Ort [param p_space] (null = nirgends): schaltet ihn aus, gibt
+## Ghost und Kreise des alten Orts frei und baut neue am neuen.
+func bind_space(p_space: BuildSpace) -> void:
+	if active:
+		set_active(false)
+	for n: Node in [ghost, rings]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	ghost = null
+	rings = null
+	space = p_space
+	if space == null or space.parent == null:
+		return
 	# Im Benchmark (--benchmark) läuft setup vor start_new: dann sind die Defs noch nicht geladen.
 	var defs: Defs = GameManager.defs if GameManager.defs != null else Defs.load_file()
 	ghost = BuildGhostView.new()
-	world.add_child(ghost)
-	ghost.setup(world.origin, world.renderer.terrain, defs.factory3)
+	space.parent.add_child(ghost)
+	ghost.flat = true
+	ghost.setup(space.origin, null, defs.factory3)
 	rings = PowerRingsView.new()
-	world.add_child(rings)
-	rings.setup(world.origin, Callable(world.renderer.terrain, "height"), defs.factory3)
-	tool.bp_name = func(slot: int) -> String: return tr("BUILD_BP_NAME") % (slot + 1)
+	space.parent.add_child(rings)
+	rings.setup(space.origin, space.ground, defs.factory3)
 
 
 ## true, wenn gebaut werden darf: Partie läuft, Fabrik F3, zu Fuß.
@@ -74,14 +94,14 @@ func allowed() -> bool:
 		return false
 	if not FactoryPricing.f3(GameManager.session.defs):
 		return false
-	return world != null and not world.rig.in_vehicle() and not world.rig.is_flying()
+	return space != null and not space.rig.in_vehicle() and not space.rig.is_flying()
 
 
 ## Schaltet den Bau-Modus; false, wenn er nicht geht (Fahrzeug, Dialog offen, Fabrik aus).
 func set_active(on: bool) -> bool:
 	if on == active:
 		return true
-	if on and not (allowed() and world.input_enabled):
+	if on and not (allowed() and space.input_enabled()):
 		return false
 	active = on
 	if on:
@@ -132,8 +152,8 @@ func _port_ids() -> PackedInt32Array:
 		_ports = PackedInt32Array()
 		return _ports
 	if _frame % PORT_PROBE_FRAMES == 0:
-		var cam: Vector3 = world.rig.camera().global_position
-		var eye: Vector2 = Vector2(world.origin.world_x(cam), world.origin.world_z(cam))
+		var cam: Vector3 = space.rig.camera().global_position
+		var eye: Vector2 = Vector2(space.origin.world_x(cam), space.origin.world_z(cam))
 		_ports = BuildPick.parts_near(
 			tool.session.defs.factory3, tool.works().map, eye, PORT_RADIUS_M
 		)
@@ -143,8 +163,8 @@ func _port_ids() -> PackedInt32Array:
 ## Kreise der Netze; beim Setzen eines Kraftwerks oder Kastens auch dessen Kreis am Ghost.
 func _show_rings(pv: BuildPreview.Result) -> void:
 	var w: FactoryWorks = tool.works()
-	var cam: Vector3 = world.rig.camera().global_position
-	var eye: Vector2 = Vector2(world.origin.world_x(cam), world.origin.world_z(cam))
+	var cam: Vector3 = space.rig.camera().global_position
+	var eye: Vector2 = Vector2(space.origin.world_x(cam), space.origin.world_z(cam))
 	var ghost_circle: Dictionary = {}
 	if pv.kind == BuildPreview.KIND_PLACE and pv.parts.size() == 1:
 		var p: FactoryMap.Part = pv.parts[0]
@@ -173,20 +193,16 @@ func _update_aim() -> void:
 		if forced_hover and hover_id >= 0 and _names_part(fdef):
 			tool.clear_aim()
 		return
-	var cam: Camera3D = world.rig.camera()
+	var cam: Camera3D = space.rig.camera()
 	var xf: Transform3D = cam.global_transform
 	var org: Vector3 = Vector3(
-		world.origin.x + xf.origin.x, xf.origin.y, world.origin.z + xf.origin.z
+		space.origin.x + xf.origin.x, xf.origin.y, space.origin.z + xf.origin.z
 	)
 	var dir: Vector3 = -xf.basis.z
-	var terrain: Terrain = world.renderer.terrain
 	var fd: DefsFactory3.Factory3Def = tool.session.defs.factory3
 	var w: FactoryWorks = tool.works()
-	var ground: Callable = terrain.height
-	if w.pads.count() > 0:
-		ground = func(x: float, z: float) -> float:
-			return FactoryFloors.ground_at(w.pads, terrain.height, x, z)
-	var hit: Dictionary = _ground_hit(terrain, w, ground, org, dir)
+	var ground: Callable = space.ground
+	var hit: Dictionary = _ground_hit(ground, org, dir)
 	var t_ground: float = INF
 	if hit["hit"]:
 		t_ground = org.distance_to(hit["point"] as Vector3)
@@ -215,7 +231,7 @@ func _update_aim() -> void:
 			return
 	elif tool.wants_auto_level() and tool.lvl > 0:
 		tool.auto_level(0)
-		hit = _ground_hit(terrain, w, ground, org, dir)
+		hit = _ground_hit(ground, org, dir)
 	var def: DefsFactory3.PartDef = fd.part(tool.current_type())
 	var is_belt: bool = def != null and def.is_belt()
 	var want_part: bool = tool.mode != BuildTool.Mode.PLACE or is_belt
@@ -239,12 +255,8 @@ func _update_aim() -> void:
 
 
 ## Treffer des Strahls auf das Gelände (bzw. die planierten Flächen) auf der Höhe der Ebene.
-func _ground_hit(
-	terrain: Terrain, w: FactoryWorks, ground: Callable, org: Vector3, dir: Vector3
-) -> Dictionary:
-	if w.pads.count() > 0:
-		return BuildPick.ray_cell_ground(ground, org, dir, tool.ray_level_m())
-	return BuildPick.ray_cell(terrain, org, dir, tool.ray_level_m())
+func _ground_hit(ground: Callable, org: Vector3, dir: Vector3) -> Dictionary:
+	return BuildPick.ray_cell_ground(ground, org, dir, tool.ray_level_m())
 
 
 ## true, wenn ein Teil im Fadenkreuz das Schild bekommt (das gewählte Teil ist ein gewöhnliches
@@ -266,7 +278,7 @@ func _input(event: InputEvent) -> void:
 		if set_active(not active):
 			get_viewport().set_input_as_handled()
 		return
-	if not active or not world.input_enabled:
+	if not active or not space.input_enabled():
 		return
 	var key: InputEventKey = event as InputEventKey
 	if key != null:

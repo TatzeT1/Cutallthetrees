@@ -6,6 +6,7 @@ extends GutTest
 
 ## Leiter-Stufen (M5.6b): Die Schlag-Tests laufen mit der rostigen Axt (0,5 Bäume je Schlag),
 ## mit dem Zahnstocher bräuchte ein Baum Hunderte Schläge.
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const RUSTY_AXE: int = 7
 const CHAINSAW: int = 10
 
@@ -13,7 +14,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(p_seed: int = 77) -> GameSession:

@@ -823,6 +823,10 @@ func _on_place_changed(place: String) -> void:
 	var in_world: bool = place == SceneHost.PLACE_WORLD
 	hud.compass().visible = in_world
 	hud.minimap().visible = in_world and settings_menu.minimap_on and benchmark == null
+	# Bauen geht nur in der Basis (B8); in der Welt hat der Bau-Modus keinen Ort.
+	build.build.bind_space(
+		scene_host.base.build_space() if not in_world and scene_host.base != null else null
+	)
 	_update_hints()
 
 

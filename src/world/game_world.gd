@@ -101,8 +101,6 @@ var crews: CrewView = null
 var chain_pull: ChainPullView = null
 ## Handholz in der Welt (M5.7 Teil 2).
 var logs: HandLogView = null
-## Werk der Fabrik F3 in der Welt.
-var works_link: FactoryLink = FactoryLink.new()
 ## Interaktion per Blick und Taste, Handholz-Automatik (Playtest-Runde 2, Paket A).
 var interact: InteractControl = null
 ## false: keine Handholz-Automatik (Screenshots stellen Zustände fest ein).
@@ -198,8 +196,6 @@ func _ready() -> void:
 	chain_pull = ChainPullView.new()
 	add_child(chain_pull)
 	chain_pull.setup(origin, renderer.terrain, renderer.pattern, effects)
-	works_link.setup(self, origin, renderer.terrain)
-	works_link.connect_forest(renderer)
 	interact = InteractControl.new()
 	add_child(interact)
 	interact.setup(self)
@@ -295,7 +291,6 @@ func _sync_now(jump: bool) -> void:
 	rig.sway_target = fx.sway
 	report_body()
 	interact.sync_logs(session)
-	works_link.sync(session, Vector2(origin.world_x(rig.position), origin.world_z(rig.position)))
 
 
 ## Meldet den eigenen Körper in Weltkoordinaten an den Core (Befehl `body`, im Fahrzeug mit
@@ -408,12 +403,10 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 		_walls_cache = fleet_view.walls(self)
 		_walls_own = WallBoxes.count(_walls_cache)
 		var tw: PackedFloat32Array = logs.trader_walls()
-		tw.append_array(works_link.walls())
 		# Plattformen nur für Fahrzeuge und Crews (zu Fuß begehbar): hinter den Körper-Wänden.
 		_walls_body_n = WallBoxes.count(tw)
 		FactoryLink.to_local_boxes(origin, tw)
 		_walls_cache.append_array(tw)
-		_walls_cache.append_array(works_link.platform_local(origin))
 	return WallBoxes.near(_walls_cache, Vector2(center.x, center.z), r)
 
 
@@ -441,14 +434,12 @@ func _update_body_lists() -> void:
 	_body_walls = fleet_view.walls(self, false)
 	_body_floors = NatureSpots.floors(renderer.jungle_props().data, origin.x, origin.z)
 	fleet_view.player_lists(_body_walls, _body_floors)
-	# Händlerstand, Werk und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
+	# Händlerstand und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
 	_body_walls.append_array(
 		_walls_cache.slice(
 			_walls_own * WallBoxes.STRIDE, (_walls_own + _walls_body_n) * WallBoxes.STRIDE
 		)
 	)
-	# Fundamente, Rampen, Treppen und planierte Flächen des Werks (begehbar).
-	_body_floors.append_array(works_link.floors(origin))
 
 
 # --- Handholz (M5.7 Teil 2) ---------------------------------------------------------------
@@ -488,7 +479,6 @@ func _shift_all(delta: Vector3) -> void:
 	extras.shift_origin(delta)
 	fleet_view.shift_origin(delta)
 	logs.shift_origin(delta)
-	works_link.shift_origin(delta)
 	interact.handover.shift_origin(delta)
 	_walls_frame = -1
 	_body_frame = -1

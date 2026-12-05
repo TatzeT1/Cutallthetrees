@@ -366,8 +366,6 @@ static func factory_views(world: GameWorld) -> Array[FactoryWorld]:
 	var out: Array[FactoryWorld] = []
 	if world == null:
 		return out
-	if world.works_link != null and world.works_link.works() != null:
-		out.append(world.works_link.view)
 	for c: Node in world.get_children():
 		var fw: FactoryWorld = c as FactoryWorld
 		if fw != null and fw.map != null and fw.visible and not out.has(fw):

@@ -74,7 +74,8 @@ var _stats_clock: float = 0.0
 ## `UI`). Gibt die Oberfläche zurück.
 static func attach(main: Node, world: GameWorld) -> BuildUi:
 	var mode: BuildMode = BuildMode.new()
-	world.add_child(mode)
+	# Nicht unter die Welt: sie ruht (`process_mode` aus), wenn der Spieler in der Basis ist.
+	main.add_child(mode)
 	mode.setup(world)
 	var ui: BuildUi = BuildUi.new()
 	main.get_node("UI").add_child(ui)

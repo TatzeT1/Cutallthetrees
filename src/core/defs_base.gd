@@ -75,8 +75,8 @@ class BaseDef:
 	extends RefCounted
 	var start_room: String = BaseState.START_ROOM
 	var start_stage: int = BaseState.START_STAGE
-	## true: gebaut wird nur in freigeschalteten Räumen ([RoomBuildArea]); false: Übergang mit dem
-	## Gelände der Welt ([WorldBuildArea]), solange das Werk noch in der Welt steht (bis Paket B8).
+	## true: gebaut wird nur in freigeschalteten Räumen ([RoomBuildArea]); false: offene, flache
+	## Fläche (kleine Test-Daten; das Spiel setzt ab Paket B8 immer true).
 	var enforce_rooms: bool = false
 	## Wie weit (m) neben dem Rechteck eines festen Teils (Kartentisch, Werkzeugstand, Gym,
 	## Teleporter) der Spieler stehen darf, damit E und Käufe gehen (Paket B9, [BaseLayout]).

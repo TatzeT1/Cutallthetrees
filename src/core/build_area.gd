@@ -2,9 +2,8 @@ class_name BuildArea
 extends RefCounted
 ## Schnittstelle „Wo darf das Werk stehen?“ (Paket B4, `docs/PLAN_BASIS.md` 4.4). Die Bauprüfung
 ## ([FactoryMap.can_place]) fragt über [FactoryMap.LandCtx] nach Bauland, Boden, Decke und Türen;
-## diese Klasse liefert die Antworten. [RoomBuildArea] = Räume der Basis ([BaseRooms]),
-## [WorldBuildArea] = Übergangslösung mit dem Gelände der Welt, solange das Werk noch in der Welt
-## steht (bis Paket B8; ohne Abschnitt `base` in den Daten gilt sie auch). Reine Logik.
+## diese Klasse liefert die Antworten. [RoomBuildArea] = Räume der Basis ([BaseRooms]); die
+## Grundklasse selbst ist überall flach und offen (Test-Daten ohne Abschnitt `base`). Reine Logik.
 
 
 ## true, wenn das Feld Bauland ist.
@@ -28,10 +27,10 @@ func door_axis(_cx: int, _cz: int) -> Vector2i:
 
 
 ## Bauland der Partie [param s]: Räume der Basis, wenn die Daten welche haben und
-## [member DefsBase.BaseDef.enforce_rooms] gilt (ab Paket B8), sonst das Gelände der Welt.
-static func of(s: GameSession, works: FactoryWorks) -> BuildArea:
+## [member DefsBase.BaseDef.enforce_rooms] gilt, sonst eine offene, flache Fläche.
+static func of(s: GameSession, _works: FactoryWorks) -> BuildArea:
 	if s.defs.base.rooms.is_empty() or not s.defs.base.enforce_rooms:
-		return WorldBuildArea.new(s, works)
+		return BuildArea.new()
 	return RoomBuildArea.new(s.defs.base, s.state.base.rooms)
 
 
@@ -54,7 +53,7 @@ static func ctx_for(area: BuildArea, s: GameSession, works: FactoryWorks) -> Fac
 			var ok: bool = inner.call(cx, cz)
 			return ok and not held.has(Vector2i(cx, cz))
 	c.height = area.height_cm
-	if not (area is WorldBuildArea):
+	if area is RoomBuildArea:
 		c.ceiling = area.ceiling_cm
 		c.door = area.door_axis
 	c.unlocked = FactoryUnlocks.check(s.defs, s.state)

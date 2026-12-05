@@ -2,6 +2,7 @@ extends GutTest
 ## Personal und Zuweisung (M6 Teil 3): Daten, Einsatz-Liste, Spielstand-JSON, Befehle über
 ## [GameSession.apply] (R2), Wirkung ([StaffEffects]) und Neutralität ohne Zuweisung.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const CX: int = 60
 const CZ: int = -38
 
@@ -9,7 +10,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(capital: float = 1.0e9) -> GameSession:

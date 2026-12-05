@@ -3,6 +3,7 @@ extends GutTest
 ## Orte: Basis und Welt laufen weiter, egal wo die Spieler stehen; zwei Spieler an zwei Orten
 ## sind deterministisch (gleiche Befehle = gleicher Digest, auch über Speichern und Laden).
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const RUSTY_AXE: int = 7
 const SECOND: String = "p-zwei"
 
@@ -10,7 +11,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(p_seed: int = 77) -> GameSession:

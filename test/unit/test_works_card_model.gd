@@ -2,6 +2,7 @@ extends GutTest
 ## Werks-Karte (Fabrik-Umbau Paket B, [WorksCardModel]): braucht/liefert, Eingang, Stillstandsgrund
 ## mit Anweisung, Puffer, Handbetrieb.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -10,7 +11,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session() -> GameSession:
@@ -120,6 +121,7 @@ func test_intake_and_storage_show_buffer_and_io() -> void:
 
 func test_card_fields_reset_between_parts() -> void:
 	assert_true(GameManager.start_new(false))
+	GameManager.defs.base.enforce_rooms = false
 	var s: GameSession = GameManager.session
 	s.state.capital = 1.0e5
 	s.state.refinement_level = 1

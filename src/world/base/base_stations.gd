@@ -69,7 +69,7 @@ func setup(p_base: BaseWorld, p_def: DefsBase.BaseDef, p_walls: PackedFloat32Arr
 	tool_stand = _prop(BaseLayout.TOOL_STAND, "tool_stand_base", FALLBACK_STAND, p_walls)
 	if BaseLayout.has(def, BaseLayout.TELEPORTER):
 		var at: Vector2 = BaseLayout.center(def, BaseLayout.TELEPORTER)
-		var yaw: float = _yaw_to_room(at)
+		var yaw: float = _yaw_to_room(at, BaseLayout.room_center(def))
 		teleporter = TeleporterStation.new()
 		add_child(teleporter)
 		teleporter.build(at, BaseWorld.PAD_RADIUS, look, yaw)
@@ -281,13 +281,13 @@ func _prop(id: String, model: String, fallback: Vector3, walls: PackedFloat32Arr
 	var at: Vector2 = BaseLayout.center(def, id)
 	var prop: BaseProp = BaseProp.new()
 	add_child(prop)
-	prop.build(id, model, at, _yaw_to_room(at), fallback, walls)
+	prop.build(id, model, at, _yaw_to_room(at, BaseLayout.room_center(def)), fallback, walls)
 	return prop
 
 
 ## Drehung (rad), mit der die Front (−Z) eines Modells an [param at] zur Raummitte zeigt.
-func _yaw_to_room(at: Vector2) -> float:
-	var d: Vector2 = -at
+func _yaw_to_room(at: Vector2, center: Vector2) -> float:
+	var d: Vector2 = center - at
 	if d.length() < 0.01:
 		return 0.0
 	return atan2(-d.x, -d.y)

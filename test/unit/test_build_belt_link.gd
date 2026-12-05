@@ -4,6 +4,7 @@ extends GutTest
 ## [BuildBeltLink] und der Weg über [BuildTool]. Alles mit den vorhandenen Befehlen in einer
 ## Undo-Gruppe.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 ## Feld im Betriebsgelände (immer Bauland).
 const CX: int = 60
@@ -15,7 +16,7 @@ var tool: BuildTool
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func before_each() -> void:

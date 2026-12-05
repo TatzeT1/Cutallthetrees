@@ -1775,7 +1775,7 @@ STAGE_S4_NAME,Konzernlabor,Corporate lab
 BUILD_REASON_CEILING,Decke zu niedrig – die Genehmigung endet unter dem Dach,Ceiling too low – approval ends below the roof
 BUILD_REASON_DOOR,Durch die Tür nur gerade Bänder,Only straight belts may pass the door
 HINT_BASE_TELEPORTER,Teleporter: Feld betreten für die Dienstreise,Teleporter: step onto the pad for the business trip
-HINT_BASE_WALK,Basis (Graubox): Laufen mit WASD,Base (graybox): walk with WASD
+HINT_BASE_WALK,Werk: Laufen mit WASD – Bauen mit B,Plant: walk with WASD – build with B
 HINT_TRAVEL_CARRYING,Stämme reisen nicht mit: erst abliefern,Logs do not travel with you: deliver them first
 HINT_TRAVEL_REFUSED,Reise derzeit nicht genehmigt,Travel not currently approved
 TRAVEL_HOME_HOLD,Heimkehr … H gedrückt halten,Returning home … keep holding H
@@ -1864,3 +1864,4 @@ LADDER_ROW_UPGRADE,%s umrüsten (%s),Retool %s (%s)
 LADDER_ROW_HAND,%s (Handbetrieb),%s (manual)
 LADDER_HOW_BUY,Die grüne Marke im Raum anschauen und E drücken. Die Station liefert den ersten Verdienst.,Look at the green marker in the hall and press E. The station earns the first income.
 LADDER_HOW_UPGRADE,"E arbeitet im Takt, F rüstet zur Maschine um. Bis dahin bleibt es Handarbeit.","E works to the beat, F retools it into a machine. Until then it stays manual."
+BUILD_REASON_FIXED,Fest eingebaut – lässt sich nicht abreißen,Permanent fixture – cannot be removed

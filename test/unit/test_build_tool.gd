@@ -4,6 +4,7 @@ extends GutTest
 ## und Zug (Teil, Reihe, Fläche), Bänder Klick → Klick, Abriss mit voller Erstattung, Pipette,
 ## Mausrad, Auto-Ebene auf Fundamenten, Blaupause aufnehmen und einsetzen, Undo-Gruppen für Strg+Z.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 ## Feld im Betriebsgelände (immer Bauland).
 const CX: int = 60
@@ -15,7 +16,7 @@ var tool: BuildTool
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func before_each() -> void:
@@ -123,18 +124,13 @@ func test_ghost_valid_shows_price_and_links_nothing() -> void:
 
 
 func test_ghost_reasons_become_texts() -> void:
-	# Kein Bauland: weit weg vom Betriebsgelände steht Wald.
+	# Belegt (Bauland ohne Raumzwang offen; Räume prüft test_base_rooms).
 	_pick("intake")
-	tool.set_aim(-300, 400)
-	var pv: BuildPreview.Result = tool.refresh()
-	assert_false(pv.ok)
-	assert_eq(pv.reason, FactoryMap.NO_LAND)
-	assert_ne(_reason_text(pv.reason), BuildText.reason_key(pv.reason), "Text statt Key")
-	# Belegt.
 	assert_true(_click(CX, CZ).ok)
 	tool.set_aim(CX, CZ)
-	pv = tool.refresh()
+	var pv: BuildPreview.Result = tool.refresh()
 	assert_eq(pv.reason, FactoryMap.OCCUPIED)
+	assert_ne(_reason_text(pv.reason), BuildText.reason_key(pv.reason), "Text statt Key")
 	assert_eq(pv.cell, Vector3i(CX, CZ, 0), "Zelle des Ghosts")
 	# Gesperrt.
 	_pick("sorter")

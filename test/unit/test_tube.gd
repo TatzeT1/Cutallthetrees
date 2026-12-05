@@ -2,6 +2,7 @@ extends GutTest
 ## Röhre (Paket B3, `docs/PLAN_BASIS.md` 4.3): Puffer, Durchsatz, Lose am Schacht, Überlauf
 ## (Rohverkauf), Offline-Deckel, Speichern und Laden, Ereignis `tube_drop`.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -11,7 +12,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(p_seed: int = 9) -> GameSession:

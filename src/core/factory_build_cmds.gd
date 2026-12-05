@@ -366,7 +366,11 @@ static func plan_remove(
 	var plan: RemovePlan = RemovePlan.new()
 	var kept: Array[FactoryMap.Part] = []
 	for v: FactoryMap.Part in victims:
-		if map.has_load(v.id):
+		if map.fixed_ids.has(v.id):
+			plan.blocked.append(v)
+			if plan.reason == "":
+				plan.reason = BaseFixed.FIXED
+		elif map.has_load(v.id):
 			plan.blocked.append(v)
 			if plan.reason == "":
 				plan.reason = LOADED

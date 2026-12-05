@@ -71,17 +71,18 @@ func _spawn(s: GameSession, sd: DefsHandStations.StationDef, rec: Dictionary) ->
 	var foot: Vector2 = Vector2(size) * DefsFactory3.CELL_M * 0.9
 	var n: HandStationNode = HandStationNode.new()
 	add_child(n)
-	n.build(sd, at, yaw_to_room(at), foot)
+	n.build(sd, at, yaw_to_room(at, BaseLayout.room_center(s.defs.base)), foot)
 	n.add_collider(_walls)
 	nodes[sd.id] = n
 	return n
 
 
 ## Drehung (rad), mit der die Front (−Z) eines Modells an [param at] zur Raummitte zeigt.
-static func yaw_to_room(at: Vector2) -> float:
-	if at.length() < 0.01:
+static func yaw_to_room(at: Vector2, center: Vector2 = Vector2.ZERO) -> float:
+	var d: Vector2 = at - center
+	if d.length() < 0.01:
 		return 0.0
-	return atan2(at.x, at.y)
+	return atan2(d.x, d.y)
 
 
 # --- Richtplatz ----------------------------------------------------------------------------
@@ -116,9 +117,7 @@ func _build_ghost(s: GameSession, sd: DefsHandStations.StationDef) -> void:
 		_ghost.queue_free()
 	var pd: DefsFactory3.PartDef = s.defs.factory3.part(sd.machine)
 	var size: Vector2 = Vector2(pd.size) * DefsFactory3.CELL_M
-	var c: Vector2 = (
-		(Vector2(spot_cell) * DefsFactory3.CELL_M + size * 0.5) - BaseLayout.origin_m(s.defs.base)
-	)
+	var c: Vector2 = BaseLayout.from_map(Vector2(spot_cell) * DefsFactory3.CELL_M + size * 0.5)
 	_ghost_half = Vector3(size.x * 0.5, GHOST_H, size.y * 0.5)
 	_ghost = Node3D.new()
 	_ghost.name = "SpotGhost"

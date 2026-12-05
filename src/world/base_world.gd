@@ -1,34 +1,40 @@
 class_name BaseWorld
 extends Node3D
-## Basis-Szene (`scenes/base.tscn`, Basis-Umbau B7, `docs/PLAN_BASIS.md` 4.1): ein Graubox-Raum
-## mit Teleporter-Feld. Die Basis rendert keinen Wald, kein Gelände und keinen Himmel; Modul-Kit
-## und Werk folgen in B8. Seit B9 stehen die Stationen darin ([BaseStations]: Kartentisch,
-## Werkzeugstand, Gym, Teleporter-Modell); Größe des Raums und Lage der Stationen kommen aus den
-## Daten ([BaseLayout]). Der Spieler läuft mit demselben [PlayerRig] wie in der Welt, aber auf
-## ebenem Boden und mit Raumwänden ([WallBoxes]).
+## Basis-Szene (`scenes/base.tscn`, `docs/PLAN_BASIS.md` 4.1 und 4.4, Pakete B7/B8): die Räume der
+## Basis aus dem Modul-Kit ([BaseRoomsView]), das Werk ([BaseWorksView]), der Schacht
+## ([BaseChuteView]) und das Teleporter-Feld. Die Basis rendert keinen Wald, kein Gelände und
+## keinen Himmel. Der Spieler läuft mit demselben [PlayerRig] wie in der Welt, auf ebenem Boden
+## mit Raumwänden, Werks-Maschinen ([WallBoxes]) und begehbaren Fundamenten. Koordinaten: Basis-
+## Meter, Ursprung (0, 0); Feld (cx, cz) liegt bei x = 2 · cx, z = −2 · cz (wie das Werk).
 ##
 ## Stellt sich der Spieler [constant PAD_DWELL_S] Sekunden auf das Teleporter-Feld, meldet die
 ## Szene [signal pad_triggered]; der [SceneHost] löst daraus den Warp aus. Nach einer Ankunft
 ## muss der Spieler das Feld erst verlassen, bevor es wieder auslöst. Die Körperlage geht wie in
 ## der Welt per Befehl `body` an den Kern (Basis-Koordinaten, siehe [member PlayerState.base_pos]).
+## Bau-Modus: [method build_space] gibt dem [BuildMode] den ebenen Raumboden.
+##
+## Seit B9/B10 stehen die festen Stationen ([BaseStations]: Kartentisch, Werkzeugstand, Gym,
+## Teleporter-Modell, Hand-Stationen) an ihren festen Plätzen in den Räumen. Der Basis-Rahmen
+## ist der des Werks (siehe oben); [BaseLayout] rechnet die Felder der Daten in genau diesen
+## Rahmen um. Das Modell des Teleporters ersetzt den Platzhalter unten.
 
 signal pad_triggered
 
-## Raum ohne Daten (kleine Test-Daten): halbe Breite, halbe Tiefe, Deckenhöhe und Feld (m).
-const DEFAULT_HALF_X: float = 12.0
-const DEFAULT_HALF_Z: float = 9.0
-const DEFAULT_HEIGHT: float = 4.5
-const DEFAULT_PAD_POS: Vector2 = Vector2(0.0, -6.5)
-const WALL_T: float = 0.4
 const PAD_RADIUS: float = 1.4
 const PAD_DWELL_S: float = 0.5
 ## Nähe zum Feld, ab der der Hinweis „Teleporter“ erscheint.
 const PAD_NEAR: float = 5.0
-## Ankunftsplatz ohne Teleporter-Station: vor dem Feld, Blick in den Raum.
-const ARRIVAL_DIST: float = 3.1
-const EDGE_MARGIN: float = 1.0
-## Leuchtstoffröhren: Abstand der Lampen (m) und Reichweite.
-const LAMP_STEP: Vector2 = Vector2(12.0, 8.0)
+## Ankunftsplatz vor dem Feld (m westlich der Mitte, Blick in den Raum nach −x).
+const ARRIVAL_DIST: float = 7.0
+const ARRIVAL_YAW: float = PI * 0.5
+## Ersatzwert ohne Raumdaten (Tests mit kleinen Daten).
+const FALLBACK_PAD: Vector2 = Vector2(8.0, -4.0)
+const COLOR_PAD: Color = Color(0.35, 0.9, 1.0)
+## Höhe des Lichtstrahls über dem Feld (m).
+const BEAM_H: float = 4.0
+## Feste Teile, deren Rechteck der Spieler nicht betritt (Schacht). Kartentisch, Werkzeugstand,
+## Gym und Hand-Stationen tragen ihre Hindernisse selbst ([BaseStations]).
+const SOLID_FIXED: PackedStringArray = ["chute"]
 
 ## false: Bewegung ruht (Dialoge, Menüs, Warp).
 var input_enabled: bool = true:
@@ -36,43 +42,69 @@ var input_enabled: bool = true:
 		input_enabled = v
 		if rig != null:
 			rig.controls_enabled = v
+## Alle Kollisionsboxen (Räume, feste Teile, Werk), bei Änderungen neu zusammengesetzt.
 var walls: PackedFloat32Array = PackedFloat32Array()
-## Raum aus den Daten: halbe Breite/Tiefe, Deckenhöhe (m) und Lage des Teleporter-Felds.
-var half_x: float = DEFAULT_HALF_X
-var half_z: float = DEFAULT_HALF_Z
-var height: float = DEFAULT_HEIGHT
-var pad_pos: Vector2 = DEFAULT_PAD_POS
+var pad_pos: Vector2 = FALLBACK_PAD
 ## Gewähltes Reiseziel des Teleporters ("" = aktive Welt), vom Kartentisch gesetzt.
 var destination: String = ""
 var stations: BaseStations = null
+var rooms_view: BaseRoomsView = BaseRoomsView.new()
+var works_view: BaseWorksView = BaseWorksView.new()
+var chute_view: BaseChuteView = BaseChuteView.new()
 
 var _pad_t: float = 0.0
 var _pad_armed: bool = false
-var _arrival: Vector2 = Vector2.ZERO
-var _arrival_yaw: float = PI
+var _clock: float = 0.0
+var _arrival: Vector2 = Vector2.INF
+var _arrival_yaw: float = ARRIVAL_YAW
+var _ring: MeshInstance3D = null
+var _space: BuildSpace = null
+var _walls_key: String = ""
+var _fixed_boxes: PackedFloat32Array = PackedFloat32Array()
 
 @onready var rig: PlayerRig = $PlayerRig
 
 
 func _ready() -> void:
-	var def: DefsBase.BaseDef = GameManager.defs.base if GameManager.defs != null else null
-	_read_room(def)
-	_build_room()
-	_build_stations(def)
+	var defs: Defs = GameManager.defs
+	if defs != null:
+		_read_layout(defs)
+	rooms_view.name = "Rooms"
+	add_child(rooms_view)
+	works_view.name = "Works"
+	add_child(works_view)
+	_build_chute(defs)
+	_build_stations(defs)
+	if stations == null or stations.teleporter == null:
+		_build_teleporter()
 	rig.wall_source = _walls_near
+	rig.floor_source = _floors_near
 	rig.set_tool_hidden(true)
 	rig.controls_enabled = input_enabled
+	_sync()
+
+
+## Ort für den Bau-Modus: ebener Raumboden, Ursprung 0, Eingabe-Freigabe der Basis.
+func build_space() -> BuildSpace:
+	if _space == null:
+		_space = BuildSpace.new()
+		_space.parent = self
+		_space.rig = rig
+		_space.ground = Callable(works_view, "ground_at")
+		_space.input_ok = func() -> bool: return input_enabled
+	return _space
 
 
 ## Spieler in den Raum stellen: Lage aus dem Kern (Spielstand, Basis-Merker) oder, nach einem
-## Warp ([param arrived]), auf den Ankunftsplatz vor dem Feld. Kamera übernehmen, Körperlage
-## ab jetzt jeden Takt melden.
+## Warp ([param arrived]) oder ohne gültige Lage, auf den Ankunftsplatz vor dem Feld. Kamera
+## übernehmen, Körperlage ab jetzt jeden Takt melden.
 func enter(me: PlayerState, arrived: bool) -> void:
-	var fresh: bool = arrived or me == null
-	var pos: Vector2 = _arrival if fresh else Vector2(me.x, me.z)
-	var yaw: float = _arrival_yaw if fresh else me.yaw
-	pos.x = clampf(pos.x, -half_x + EDGE_MARGIN, half_x - EDGE_MARGIN)
-	pos.y = clampf(pos.y, -half_z + EDGE_MARGIN, half_z - EDGE_MARGIN)
+	_sync()
+	var pos: Vector2 = arrival_pos()
+	var yaw: float = _arrival_yaw
+	if not arrived and me != null and _inside_open_room(Vector2(me.x, me.z)):
+		pos = Vector2(me.x, me.z)
+		yaw = me.yaw
 	rig.place(Vector3(pos.x, 0.0, pos.y), yaw, 0.0)
 	rig.camera().make_current()
 	_pad_t = 0.0
@@ -99,6 +131,13 @@ func report_body() -> void:
 		)
 
 
+## Ankunftsplatz vor dem Teleporter-Feld.
+func arrival_pos() -> Vector2:
+	if _arrival.is_finite():
+		return _arrival
+	return pad_pos + Vector2(-ARRIVAL_DIST, 0.0)
+
+
 ## Steht der Spieler auf dem Teleporter-Feld?
 func on_pad() -> bool:
 	return _pad_distance() < PAD_RADIUS
@@ -118,11 +157,85 @@ func _pad_distance() -> float:
 	return Vector2(rig.motion.pos.x, rig.motion.pos.z).distance_to(pad_pos)
 
 
+## Liegt [param p] (Basis-Meter) in einem freigeschalteten Raum?
+func _inside_open_room(p: Vector2) -> bool:
+	var defs: Defs = GameManager.defs
+	if defs == null or not GameManager.is_running():
+		return false
+	var c: Vector2i = FactoryWorks.cell_at(p.x, p.y)
+	var rooms: PackedStringArray = GameManager.session.state.base.rooms
+	return BaseRooms.open_room_at(defs.base, rooms, c.x, c.y) != null
+
+
+func _read_layout(defs: Defs) -> void:
+	if BaseLayout.has(defs.base, BaseLayout.TELEPORTER):
+		pad_pos = BaseLayout.center(defs.base, BaseLayout.TELEPORTER)
+	_fixed_boxes = PackedFloat32Array()
+	for room: DefsBase.RoomDef in defs.base.rooms:
+		for f: DefsBase.FixedDef in room.fixed:
+			if SOLID_FIXED.has(f.id):
+				var w: Rect2 = FactoryWorks.rect_world(
+					f.rect.position.x, f.rect.position.y, f.rect.size
+				)
+				var c: Vector2 = w.get_center()
+				WallBoxes.add(_fixed_boxes, c.x, c.y, w.size.x * 0.5, w.size.y * 0.5, 0.0)
+
+
+## Stationen (B9/B10) an ihren festen Plätzen; ihre Hindernisse landen in [member _fixed_boxes].
+func _build_stations(defs: Defs) -> void:
+	if defs == null or defs.base.room(defs.base.start_room) == null:
+		return
+	stations = BaseStations.new()
+	add_child(stations)
+	stations.setup(self, defs.base, _fixed_boxes)
+	if stations.teleporter != null:
+		_arrival = stations.arrival_pos
+		_arrival_yaw = stations.arrival_yaw
+
+
+func _build_chute(defs: Defs) -> void:
+	if defs == null:
+		return
+	var r: Rect2i = BaseFixed.fixed_rect(defs.base, BaseFixed.CHUTE)
+	if not r.has_area():
+		return
+	var rect: Rect2 = FactoryWorks.rect_world(r.position.x, r.position.y, r.size)
+	var room: DefsBase.RoomDef = defs.base.room(defs.base.start_room)
+	var h: float = float(room.height_cm) * 0.01 if room != null else 8.0
+	# Das Modell steht auf der ersten 2 x 2-Fläche (Teil `chute`) und ragt 4 m tief nach −z.
+	chute_view.setup(Vector3(rect.position.x + 2.0, 0.0, rect.end.y - 4.0), h)
+	add_child(chute_view)
+
+
+## Räume und Werk mit der Partie abgleichen (je Bild).
+func _sync() -> void:
+	if not GameManager.is_running():
+		return
+	var s: GameSession = GameManager.session
+	rooms_view.refresh(s.defs, s.state)
+	works_view.sync(s)
+	var key: String = "%d|%d" % [rooms_view.walls.size(), _fixed_boxes.size()]
+	var w: FactoryWorks = works_view.works()
+	if w != null:
+		key += "|%d" % w.map.rev
+	if key != _walls_key:
+		_walls_key = key
+		walls = rooms_view.walls.duplicate()
+		walls.append_array(_fixed_boxes)
+		walls.append_array(works_view.walls())
+
+
 func _walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 	return WallBoxes.near(walls, Vector2(center.x, center.z), r)
 
 
+func _floors_near(center: Vector3, r: float) -> PackedFloat32Array:
+	return WallBoxes.near_floors(works_view.floors(), Vector2(center.x, center.z), r)
+
+
 func _process(delta: float) -> void:
+	_clock += delta
+	_sync()
 	if on_pad():
 		if _pad_armed and input_enabled:
 			_pad_t += delta
@@ -133,88 +246,60 @@ func _process(delta: float) -> void:
 	else:
 		_pad_armed = true
 		_pad_t = 0.0
+	if _ring != null:
+		var k: float = 1.0 + 0.06 * sin(_clock * 3.0) + _pad_t * 0.4
+		_ring.scale = Vector3(k, 1.0, k)
 
 
-# --- Graubox ------------------------------------------------------------------------------
+# --- Teleporter (Platzhalter bis B9) --------------------------------------------------------
 
 
-## Raumgröße und Feld-Lage aus den Daten (Start-Raum, Teleporter-Teil); ohne Daten die Vorgaben.
-func _read_room(def: DefsBase.BaseDef) -> void:
-	if def == null or def.room(def.start_room) == null:
-		_arrival = pad_pos + Vector2(0.0, ARRIVAL_DIST)
-		return
-	var size: Vector2 = BaseLayout.room_size_m(def)
-	half_x = size.x * 0.5
-	half_z = size.y * 0.5
-	height = float(def.room(def.start_room).height_cm) / 100.0
-	if BaseLayout.has(def, BaseLayout.TELEPORTER):
-		pad_pos = BaseLayout.center(def, BaseLayout.TELEPORTER)
-	_arrival = pad_pos + Vector2(0.0, ARRIVAL_DIST)
-
-
-func _build_stations(def: DefsBase.BaseDef) -> void:
-	if def == null or def.room(def.start_room) == null:
-		return
-	stations = BaseStations.new()
-	add_child(stations)
-	stations.setup(self, def, walls)
-	if stations.teleporter != null:
-		_arrival = stations.arrival_pos
-		_arrival_yaw = stations.arrival_yaw
-
-
-func _build_room() -> void:
-	var gray: StandardMaterial3D = _mat(Color(0.55, 0.57, 0.6))
-	var dark: StandardMaterial3D = _mat(Color(0.32, 0.34, 0.38))
-	var full: Vector3 = Vector3(half_x * 2.0, 0.2, half_z * 2.0)
-	_box("Floor", full, Vector3(0.0, -0.1, 0.0), dark)
-	_box("Ceiling", full, Vector3(0.0, height + 0.1, 0.0), gray)
-	var wall_h: float = height + 0.2
-	var mid: float = height * 0.5
-	var ox: float = half_x + WALL_T * 0.5
-	var oz: float = half_z + WALL_T * 0.5
-	var wide: Vector3 = Vector3(half_x * 2.0 + WALL_T * 2.0, wall_h, WALL_T)
-	var deep: Vector3 = Vector3(WALL_T, wall_h, half_z * 2.0)
-	_box("WallN", wide, Vector3(0.0, mid, -oz), gray)
-	_box("WallS", wide, Vector3(0.0, mid, oz), gray)
-	_box("WallW", deep, Vector3(-ox, mid, 0.0), gray)
-	_box("WallE", deep, Vector3(ox, mid, 0.0), gray)
-	WallBoxes.add(walls, 0.0, -oz, half_x + WALL_T, WALL_T * 0.5, 0.0)
-	WallBoxes.add(walls, 0.0, oz, half_x + WALL_T, WALL_T * 0.5, 0.0)
-	WallBoxes.add(walls, -ox, 0.0, WALL_T * 0.5, half_z, 0.0)
-	WallBoxes.add(walls, ox, 0.0, WALL_T * 0.5, half_z, 0.0)
-	_build_lane()
-	_build_lamps()
-
-
-## Leitstreifen vom Start in der Raummitte zum Teleporter.
-func _build_lane() -> void:
-	var lane: StandardMaterial3D = _mat(Color(0.2, 0.55, 0.45))
-	var dist: float = pad_pos.length()
-	if dist < 0.5:
-		return
-	var mi: MeshInstance3D = _box("Lane", Vector3(0.8, 0.02, dist), Vector3.ZERO, lane)
-	mi.position = Vector3(pad_pos.x * 0.5, 0.01, pad_pos.y * 0.5)
-	mi.rotation.y = atan2(-pad_pos.x, -pad_pos.y)
-
-
-## Lampen unter der Decke im Raster [constant LAMP_STEP] (bei kleinen Räumen eine).
-func _build_lamps() -> void:
-	var nx: int = maxi(roundi(half_x * 2.0 / LAMP_STEP.x), 1)
-	var nz: int = maxi(roundi(half_z * 2.0 / LAMP_STEP.y), 1)
-	var single: bool = nx * nz == 1
-	var energy: float = 2.2 if single else 1.5
-	for ix: int in nx:
-		for iz: int in nz:
-			var lamp: OmniLight3D = OmniLight3D.new()
-			lamp.name = "RoomLight_%d_%d" % [ix, iz]
-			var x: float = (float(ix) + 0.5) / float(nx) * half_x * 2.0 - half_x
-			var z: float = (float(iz) + 0.5) / float(nz) * half_z * 2.0 - half_z
-			lamp.position = Vector3(x, height - 0.6, z)
-			lamp.omni_range = 40.0 if single else 22.0
-			lamp.light_energy = energy
-			lamp.light_color = Color(1.0, 0.96, 0.88)
-			add_child(lamp)
+func _build_teleporter() -> void:
+	var glow: StandardMaterial3D = _mat(COLOR_PAD)
+	glow.emission_enabled = true
+	glow.emission = COLOR_PAD
+	glow.emission_energy_multiplier = 1.6
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = PAD_RADIUS
+	disc.bottom_radius = PAD_RADIUS
+	disc.height = 0.08
+	var disc_node: MeshInstance3D = MeshInstance3D.new()
+	disc_node.name = "PadDisc"
+	disc_node.mesh = disc
+	disc_node.material_override = _mat(Color(0.12, 0.16, 0.2))
+	disc_node.position = Vector3(pad_pos.x, 0.04, pad_pos.y)
+	add_child(disc_node)
+	var ring: TorusMesh = TorusMesh.new()
+	ring.inner_radius = PAD_RADIUS - 0.14
+	ring.outer_radius = PAD_RADIUS
+	ring.material = glow
+	_ring = MeshInstance3D.new()
+	_ring.name = "PadRing"
+	_ring.mesh = ring
+	_ring.position = Vector3(pad_pos.x, 0.1, pad_pos.y)
+	add_child(_ring)
+	var beam_mat: StandardMaterial3D = _mat(Color(COLOR_PAD, 0.16))
+	beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var beam: CylinderMesh = CylinderMesh.new()
+	beam.top_radius = PAD_RADIUS * 0.85
+	beam.bottom_radius = PAD_RADIUS * 0.85
+	beam.height = BEAM_H
+	beam.cap_top = false
+	var beam_node: MeshInstance3D = MeshInstance3D.new()
+	beam_node.name = "PadBeam"
+	beam_node.mesh = beam
+	beam_node.material_override = beam_mat
+	beam_node.position = Vector3(pad_pos.x, BEAM_H * 0.5 + 0.08, pad_pos.y)
+	add_child(beam_node)
+	var light: OmniLight3D = OmniLight3D.new()
+	light.name = "PadLight"
+	light.light_color = COLOR_PAD
+	light.light_energy = 2.0
+	light.omni_range = 8.0
+	light.position = Vector3(pad_pos.x, 1.2, pad_pos.y)
+	add_child(light)
 
 
 func _mat(c: Color) -> StandardMaterial3D:
@@ -222,15 +307,3 @@ func _mat(c: Color) -> StandardMaterial3D:
 	m.albedo_color = c
 	m.roughness = 0.9
 	return m
-
-
-func _box(node_name: String, sz: Vector3, at: Vector3, m: Material) -> MeshInstance3D:
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = sz
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = node_name
-	mi.mesh = mesh
-	mi.material_override = m
-	mi.position = at
-	add_child(mi)
-	return mi

@@ -120,7 +120,7 @@ func _setup_view(state: String, main: Node, base: BaseWorld) -> bool:
 			if state == "werkzeugstand":
 				(main.get("shop_overlay") as ShopOverlay).open()
 		"gym":
-			_look_from(base, Vector2(8.0, 4.5), BaseLayout.center(st.def, BaseLayout.GYM), 0.8)
+			_look_from(base, Vector2(30.0, -16.0), BaseLayout.center(st.def, BaseLayout.GYM), 0.8)
 		"gym_training":
 			var pose: Dictionary = st.gym.hall.use_pose("gym_bench_press")
 			var stand: Vector3 = pose["stand"]
@@ -166,6 +166,6 @@ func _overview(base: BaseWorld) -> void:
 	cam.name = "OverviewCamera"
 	cam.fov = 70.0
 	base.add_child(cam)
-	cam.position = Vector3(-6.0, base.height - 0.8, -3.0)
-	cam.look_at(Vector3(12.0, 0.0, 6.0), Vector3.UP)
+	cam.position = Vector3(3.0, 6.5, -30.0)
+	cam.look_at(Vector3(30.0, 0.0, -10.0), Vector3.UP)
 	cam.make_current()

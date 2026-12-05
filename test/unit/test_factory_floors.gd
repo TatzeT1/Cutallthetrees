@@ -3,6 +3,7 @@ extends GutTest
 ## Geländer, begehbare Flächen ([FactoryFloors]), planierte Flächen ([FactoryPads]), geräumte
 ## Flächen ([FactoryClearing]), die Befehle `terrain_level` und `terrain_clear`, Spielstand.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -12,7 +13,7 @@ var fd: DefsFactory3.Factory3Def
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 	fd = defs.factory3
 
 

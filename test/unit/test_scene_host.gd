@@ -100,7 +100,8 @@ func test_warp_phases_take_at_least_min_duration() -> void:
 
 func test_carrying_logs_refuses_travel() -> void:
 	var me: PlayerState = _me()
-	me.logs = PackedInt32Array([1])
+	# Stämme auf der Trage gehen in den Schacht (B3); auf der Pritsche bleibt die Reise gesperrt.
+	me.truck_logs = PackedInt32Array([1])
 	var reasons: Array[String] = []
 	host.refused.connect(func(r: String) -> void: reasons.append(r))
 	assert_eq(host.go_world(), TravelCommand.CARRYING)

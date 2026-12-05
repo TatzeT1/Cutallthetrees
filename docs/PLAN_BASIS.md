@@ -330,7 +330,7 @@ Abnahme: alle Profile in ihren Fenstern **als Struktur** (Feintuning User), Beri
 `GameRoot`, `SceneHost`, `scenes/base.tscn` als Graubox-Raum mit Teleporter-Feld, `scenes/world.tscn` (GameWorld ohne Werk/Plantage/Gym/Shop; Werk-Ansicht vorübergehend noch in der Welt via `WorldBuildArea`, falls B8 nicht fertig), Ladeablauf mit Platzhalter-Überblendung, Start immer in der Basis, HUD nach Ort (Kontext-Hinweise, Kompass nur Welt).
 Abnahme: Smoke-Test Start → Basis → Warp → Welt → fällen → Warp zurück, ohne Fehler; Messung Draw-Calls Welt zu Fuß vorher/nachher; Wechsel ≤ 4 s unter Xvfb.
 
-**B8 – Basis-Szene: Räume, Werk, Bau-Modus innen, Schacht (L)**
+**B8 – Basis-Szene: Räume, Werk, Bau-Modus innen, Schacht (L) – ERLEDIGT 2026-12-05 (Branch `basis-b8`, Details und Abweichungen im Änderungslog `docs/PLAN.md`)**
 `base_world.gd` mit Modul-Kit Stufe 1 (Platzhalter bis Assets), Werk-Ansichten aus der Welt in die Basis verschoben (3.3), Bau-Modus auf Raumboden mit Decke, Türen auf/zu, Schacht mit Fall-Animation; `WorldBuildArea` und Werk-Ansicht in der Welt löschen.
 Abnahme: Screenshots `basis_s1_totale`, `basis_tuer_*`, `basis_schacht_fall`; Smoke-Build baut Sägestraße in Halle A und Band durch Tür nach Halle B; Benchmark `base_s3_full` ≤ 3 Mio. Dreiecke inkl. Schatten, ≤ 400 Draw-Calls.
 

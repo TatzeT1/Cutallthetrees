@@ -3,6 +3,7 @@ extends GutTest
 ## 7.8): Kosten, Strom φ und Engpass aus dem Planungsrechner, Karte mit Ist/Soll, Rezepten,
 ## Schichten und Befehlen, Tutorial-Schritte aus dem Bestand, Zielen auf Quader und Ports.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -12,7 +13,7 @@ var s: GameSession
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func before_each() -> void:

@@ -4,6 +4,7 @@ extends GutTest
 ## Träger tragen ihre Stämme dorthin; Köpfe im Lager stehen am Händler. Läuft die Darstellung
 ## [HaulerView] ohne Szene (Spieler weit weg, keine Figuren).
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const DT: float = 0.05
 const BUYER: Vector2 = Vector2(6.0, -3.5)
 const CX: int = 60
@@ -17,7 +18,7 @@ var intake_at: Vector2 = Vector2.ZERO
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func before_each() -> void:

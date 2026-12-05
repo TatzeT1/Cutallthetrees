@@ -3,6 +3,7 @@ extends GutTest
 ## einem konstruierten Werk, Verbindung statt Bestand, Stau mit Teilname, Pfeilziel auf Bauland,
 ## Zähler „verkauft“ im Spielstand.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -11,7 +12,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(level: int = 1) -> GameSession:
