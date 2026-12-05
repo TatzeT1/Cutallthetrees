@@ -18,7 +18,7 @@ const AMBIENT_COLOR: Array[Color] = [
 	Color(0.78, 0.84, 0.92),
 	Color(0.84, 0.92, 1.0),
 ]
-const AMBIENT_ENERGY: PackedFloat32Array = [0.9, 0.85, 0.85, 0.95]
+const AMBIENT_ENERGY: PackedFloat32Array = [0.55, 0.5, 0.45, 0.45]
 const FOG_COLOR: Array[Color] = [
 	Color(0.34, 0.27, 0.2),
 	Color(0.3, 0.26, 0.2),
@@ -26,8 +26,8 @@ const FOG_COLOR: Array[Color] = [
 	Color(0.5, 0.62, 0.74),
 ]
 const FOG_DENSITY: PackedFloat32Array = [0.009, 0.005, 0.002, 0.0008]
-const EXPOSURE: PackedFloat32Array = [1.1, 1.05, 1.0, 1.0]
-const GLOW: PackedFloat32Array = [0.0, 0.0, 0.25, 0.7]
+const EXPOSURE: PackedFloat32Array = [1.0, 1.0, 0.92, 0.85]
+const GLOW: PackedFloat32Array = [0.0, 0.0, 0.15, 0.4]
 
 var _env: Environment = null
 var _rig: Node3D = null
@@ -50,7 +50,7 @@ func setup(we: WorldEnvironment, rig: Node3D) -> void:
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.0
 	_env.glow_bloom = 0.0
-	_env.glow_hdr_threshold = 1.0
+	_env.glow_hdr_threshold = 1.4
 	_env.fog_enabled = true
 	_env.fog_light_energy = 1.0
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC

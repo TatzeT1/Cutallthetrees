@@ -90,6 +90,8 @@ func _measure(id: String, v: Array) -> void:
 	var tris: float = 0.0
 	var shadow: float = 0.0
 	var draws: float = 0.0
+	var all_tris: float = 0.0
+	var all_draws: float = 0.0
 	var t0: int = Time.get_ticks_usec()
 	for _i: int in MEASURE_FRAMES:
 		await get_tree().process_frame
@@ -102,14 +104,18 @@ func _measure(id: String, v: Array) -> void:
 		draws += vp.get_render_info(
 			Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME
 		)
+		# Gesamtzähler der Render-Engine (alle Durchgänge samt UI), strengere Messung.
+		all_tris += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		all_draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	var ms: float = float(Time.get_ticks_usec() - t0) / 1000.0 / float(MEASURE_FRAMES)
 	var n: float = float(MEASURE_FRAMES)
-	var total: float = (tris + shadow) / n
-	var ok: bool = total <= MAX_TRIS and draws / n <= MAX_DRAWS
+	var total: float = maxf((tris + shadow) / n, all_tris / n)
+	var draw_n: float = maxf(draws, all_draws) / n
+	var ok: bool = total <= MAX_TRIS and draw_n <= MAX_DRAWS
 	_fail = _fail or not ok
 	print(
 		(
 			"BENCH_BASE: %s %s tris=%.0f shadow=%.0f total=%.0f draws=%.0f ms=%.1f %s"
-			% [id, v[0], tris / n, shadow / n, total, draws / n, ms, "ok" if ok else "FAIL"]
+			% [id, v[0], tris / n, shadow / n, total, draw_n, ms, "ok" if ok else "FAIL"]
 		)
 	)

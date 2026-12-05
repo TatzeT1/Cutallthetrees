@@ -17,7 +17,7 @@ const KEEP_DOOR_M: float = 3.2
 const STEP_M: float = 4.0
 ## Je Stufe: Anteil der Wandmodule mit Wanddeko (Planen, Lochwand), Bodendeko-Dichte je 4 m.
 const WALL_CHANCE: PackedFloat32Array = [0.55, 0.4, 0.0, 0.0]
-const FLOOR_CHANCE: PackedFloat32Array = [0.85, 0.6, 0.5, 0.55]
+const FLOOR_CHANCE: PackedFloat32Array = [0.85, 0.6, 0.5, 0.8]
 
 
 ## Platziert die Deko des Raums [param rect] (Weltmeter) der Höhe [param h] in Stufe
@@ -35,10 +35,7 @@ static func place(
 	var edges: Array[Dictionary] = [
 		_edge(rect.position + Vector2(rect.size.x * 0.5, 0.0), Vector2(0, 1), rect.size.x, 0.0),
 		_edge(
-			rect.position + Vector2(rect.size.x * 0.5, rect.size.y),
-			Vector2(0, -1),
-			rect.size.x,
-			PI
+			rect.position + Vector2(rect.size.x * 0.5, rect.size.y), Vector2(0, -1), rect.size.x, PI
 		),
 		_edge(
 			rect.position + Vector2(0.0, rect.size.y * 0.5), Vector2(1, 0), rect.size.y, PI * 0.5
@@ -60,7 +57,8 @@ static func place(
 
 
 static func _edge(mid: Vector2, inward: Vector2, length: float, yaw: float) -> Dictionary:
-	return {"mid": mid, "in": inward, "len": length, "yaw": yaw}
+	# Kit-Modelle zeigen mit ihrer Vorderseite nach −z: +PI dreht sie in den Raum.
+	return {"mid": mid, "in": inward, "len": length, "yaw": yaw + PI}
 
 
 static func _blocked(p: Vector2, avoid: Array[Rect2]) -> bool:
@@ -78,7 +76,8 @@ static func _pt(e: Dictionary, s: float, d: float) -> Vector2:
 
 
 static func _xf(e: Dictionary, p: Vector2, y: float, yaw_off: float, scale: Vector3) -> Transform3D:
-	var yaw: float = float(e["yaw"]) + yaw_off
+	var base_yaw: float = e["yaw"]
+	var yaw: float = base_yaw + yaw_off
 	return Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scale), Vector3(p.x, y, p.y))
 
 
@@ -96,9 +95,10 @@ static func _wall(
 	out: Dictionary
 ) -> void:
 	var items: Array = out["items"]
-	var half: float = float(e["len"]) * 0.5
-	var n: int = maxi(roundi(float(e["len"]) / STEP_M), 1)
-	var each: float = float(e["len"]) / float(n)
+	var length: float = e["len"]
+	var half: float = length * 0.5
+	var n: int = maxi(roundi(length / STEP_M), 1)
+	var each: float = length / float(n)
 	for i: int in n:
 		var s: float = -half + (float(i) + 0.5) * each
 		var seam: float = -half + float(i) * each
@@ -193,15 +193,25 @@ static func _floor_deco(
 				if not _blocked(pk, avoid):
 					_add(items, cab, _xf(e, pk, 0.0, 0.0, Vector3.ONE))
 			if roll > 0.7:
-				_add(items, BaseKit.part(3, "railing"), _xf(e, _pt(e, s, 1.4), 0.0, 0.0, Vector3.ONE))
+				_add(
+					items, BaseKit.part(3, "railing"), _xf(e, _pt(e, s, 1.4), 0.0, 0.0, Vector3.ONE)
+				)
 		4:
 			if roll < 0.45:
 				_add(items, BaseKit.part(4, "plant"), _xf(e, p, 0.0, yaw * 4.0, Vector3.ONE * 1.3))
 			elif roll < 0.8:
-				_add(items, BaseKit.part(4, "console"), _xf(e, _pt(e, s, 0.45), 0.0, 0.0, Vector3.ONE))
+				_add(
+					items,
+					BaseKit.part(4, "console"),
+					_xf(e, _pt(e, s, 0.45), 0.0, 0.0, Vector3.ONE)
+				)
 			else:
 				_add(items, BaseKit.part(4, "plant"), _xf(e, p, 0.0, yaw * 4.0, Vector3.ONE * 1.6))
-				_add(items, BaseKit.part(4, "console"), _xf(e, _pt(e, s + 1.0, 0.45), 0.0, 0.0, Vector3.ONE))
+				_add(
+					items,
+					BaseKit.part(4, "console"),
+					_xf(e, _pt(e, s + 1.0, 0.45), 0.0, 0.0, Vector3.ONE)
+				)
 
 
 ## Stufe 3: Gitterrost-Laufstreifen mitten an den langen Wänden (Industrie-Boden).

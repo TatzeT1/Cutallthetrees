@@ -59,7 +59,7 @@ func _ready() -> void:
 
 
 func _spawn(
-	m: Mesh, color: Color, pos: Vector3, tint: float, scl: Vector3 = Vector3.ONE
+	m: PrimitiveMesh, color: Color, pos: Vector3, tint: float, scl: Vector3 = Vector3.ONE
 ) -> void:
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_color = color.darkened(0.12 * tint)
