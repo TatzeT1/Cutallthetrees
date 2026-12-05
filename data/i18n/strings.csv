@@ -1835,11 +1835,23 @@ GYM_GAME_READY,Bereit,Get ready
 GYM_GAME_GO,Los,Go
 GYM_GAME_HINT_TIMING,"Klick oder Leertaste, wenn der Zeiger in der grünen Zone steht",Click or press Space when the marker is inside the green zone
 GYM_GAME_HINT_TARGETS,"Markierungen anklicken, bevor sie verblassen",Click the markers before they fade
+GYM_GAME_COMBOS,Kombo %d / %d,Chain %d / %d
+GYM_GAME_HOLD_NOW,Taste halten,Hold to pull
+GYM_GAME_HOLD_TIME,Im Zielbereich: %.1f s,In target zone: %.1f s
+GYM_GAME_PACE_SET,Tempo wird festgelegt,Pace being established
+GYM_GAME_HINT_RHYTHM,"A und D im Takt drücken, wenn die Schritte die Linie erreichen (auch Pfeiltasten)","Press A and D on the beat when the steps reach the line (arrow keys work too)"
+GYM_GAME_HINT_HOLD,"Leertaste oder linke Maustaste halten und den Balken mit der Maus in der Mitte halten","Hold Space or the left mouse button and keep the bar in the middle with the mouse"
+GYM_GAME_HINT_COMBO,"Die Tastenfolge der Reihe nach drücken: A, D, W, S (auch Pfeiltasten)","Press the key sequence in order: A, D, W, S (arrow keys work too)"
+GYM_GAME_HINT_CIRCLE,"Mit der Maus gleichmäßig Kreise ziehen und das Tempo halten","Draw steady circles with the mouse and keep the pace"
+GYM_GAME_NOTE_RHYTHM,"Fortbewegung auf der Stelle: ein Beitrag zur Wertschöpfung.","Walking in place: arriving is an optional deliverable."
+GYM_GAME_NOTE_HOLD,"Kraftaufwand wird intern als Eigeninitiative verbucht.","Effort is booked internally as initiative. Initiative is unpaid."
+GYM_GAME_NOTE_COMBO,"Konfliktlösung, verschlankt: weniger Gespräche, mehr Kombinationen.","Conflict resolution, streamlined: fewer conversations, more combinations."
+GYM_GAME_NOTE_CIRCLE,"Ein kreisförmiger Prozess: Niemand kommt an, alle sind auf Linie.","A circular process: nobody arrives, everybody is aligned."
 GYM_RESULT_TITLE,Leistungsbeurteilung,Performance Review
 GYM_RESULT_RATING,Zielerreichung: %d %%,Target attainment: %d%%
 GYM_RESULT_STATS,Treffer %d · Perfekt %d · Serie %d,Hits %d · Perfect %d · Streak %d
 GYM_RESULT_NEXT,Klick oder Leertaste: nächste Runde,Click or Space: next round
-GYM_RESULT_LEAVE,E: Beenden,E: Finish
+GYM_RESULT_LEAVE,E oder Esc: Beenden,E or Esc: Finish
 GYM_RATE_0_0,Entwicklungspotenzial erkannt,Growth potential flagged for Q3
 GYM_RATE_0_1,Wird im Jahresgespräch aufgegriffen,Outcome noted. Outcome filed.
 GYM_RATE_1_0,Erwartungen teilweise erfüllt,Meets some expectations

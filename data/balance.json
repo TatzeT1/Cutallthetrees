@@ -3336,7 +3336,7 @@
       "model": "gym/gym_dumbbell_rack",
       "xp": [15.0, 6.0, 0.0],
       "sp_s": 7.0,
-      "game": "timing"
+      "game": "circle"
     },
     {
       "id": "treadmill",
@@ -3344,7 +3344,7 @@
       "model": "gym/gym_treadmill",
       "xp": [0.0, 18.0, 9.0],
       "sp_s": 9.0,
-      "game": "timing"
+      "game": "rhythm"
     },
     {
       "id": "pullup",
@@ -3352,7 +3352,7 @@
       "model": "gym/gym_pullup_bar",
       "xp": [12.0, 12.0, 0.0],
       "sp_s": 10.0,
-      "game": "timing"
+      "game": "hold"
     },
     {
       "id": "punching_bag",
@@ -3360,7 +3360,7 @@
       "model": "gym/gym_punching_bag",
       "xp": [6.0, 0.0, 21.0],
       "sp_s": 9.0,
-      "game": "timing"
+      "game": "combo"
     },
     {
       "id": "chop_stump",
@@ -3402,6 +3402,45 @@
       "max_alive": 3,
       "radius": 0.22,
       "perfect_frac": 0.4
+    },
+    "rhythm": {
+      "duration_s": 15.0,
+      "first_s": 1.3,
+      "beat_s": 0.85,
+      "beat_gain": 0.965,
+      "beat_min_s": 0.42,
+      "window_s": 0.17,
+      "perfect_frac": 0.4,
+      "lead_s": 1.5
+    },
+    "hold": {
+      "duration_s": 15.0,
+      "tick_s": 0.75,
+      "zone": 0.2,
+      "amp_start": 0.35,
+      "amp_end": 0.6,
+      "hit_frac": 0.5,
+      "perfect_frac": 0.85
+    },
+    "combo": {
+      "duration_s": 15.0,
+      "reps": 8,
+      "len_start": 3,
+      "len_step": 2,
+      "len_max": 6,
+      "time_base_s": 0.9,
+      "time_per_key_s": 0.5,
+      "perfect_frac": 0.55
+    },
+    "circle": {
+      "duration_s": 15.0,
+      "tick_s": 0.6,
+      "min_radius": 0.3,
+      "rev_min": 0.5,
+      "rev_max": 3.0,
+      "perfect_tol": 0.15,
+      "hit_tol": 0.35,
+      "adapt": 0.3
     }
   },
   "shop": [
