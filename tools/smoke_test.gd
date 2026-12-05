@@ -23,8 +23,7 @@ extends Node
 ## und fällen, Freiflug, Rand der Konzession) -> Fuhrpark (M5.5 Teil 3: Pick-up über den Fuhrpark-
 ## Pfad kaufen, E einsteigen, fahren, aussteigen, Fahrzeug-Rad (R), Dienstreise (T), Motorton;
 ## Hubschrauber auf Gipfelhöhe; Kleinflugzeug starten, auf Gipfelhöhe steigen, Absprung am
-## Fallschirm, zu Fuß landen und einen Baum fällen) -> kompletter Durchlauf bis zum Spielende (siehe
-## oben).
+## Fallschirm, zu Fuß landen, Baum fällen) -> kompletter Durchlauf bis zum Spielende (s. oben).
 ##
 ## Aufruf: godot --headless --audio-driver Dummy res://tools/smoke_test.tscn
 
@@ -177,6 +176,7 @@ func _step_pick() -> void:
 	)
 	_check(_world.effects.falling_count() >= 1, "Baum kippt sichtbar um (Fall-Animation)")
 	_check(_world.rig.is_tool_swinging(), "Werkzeug schwingt beim Schlag")
+	await get_tree().create_timer(2.2).timeout  # Fix Fällen: Aufprall erst nach 1,9 s
 	# Handholz (M5.7 Teil 2): Fällen zahlt erst beim Händler; Stamm tragen und verkaufen.
 	var hud_logs: Hud = _main.find_child("Hud", true, false) as Hud
 	await _checks().check_hand_logs(_world, hud_logs, capital_before)
