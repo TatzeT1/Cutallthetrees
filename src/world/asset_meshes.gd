@@ -508,11 +508,7 @@ static func debris_material(fade_begin: float, fade_end: float, hide_range: bool
 ## bleiben dauerhaft stehen).
 static func stump_material(fade_begin: float, fade_end: float) -> ShaderMaterial:
 	var code: String = BAKED_SHADER.replace(
-		"shader_type spatial;
-", "shader_type spatial;
-#define DIST_FADE
-#define STUMP
-"
+		"shader_type spatial;\n", "shader_type spatial;\n#define DIST_FADE\n#define STUMP\n"
 	)
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = _shader("baked_stump", code)

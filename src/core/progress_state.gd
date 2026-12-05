@@ -25,9 +25,6 @@ const MAX_ENDLESS_LEVEL: int = 10_000
 var rank: int = 0
 ## Händler-Artikel im Konzernbesitz (Ausrüstung mit scope = company), in Kaufreihenfolge.
 var owned: PackedStringArray = []
-## Spielstand-Version, aus der migriert wurde und deren Schritte noch Spieldaten brauchen
-## (0 = nichts offen).
-var migrated_from: int = 0
 ## Skilltree im Tab-Menü freigeschaltet (sobald P1 bezahlbar war; M5.10 B3, bleibt dauerhaft).
 var tree_unlocked: bool = false
 ## Mobiler Verkaufsstand in der Welt: [x, z] in cm (leer = keiner aufgestellt).
@@ -74,7 +71,7 @@ func to_dict() -> Dictionary:
 	var hp: Dictionary = piles.to_dict()
 	var hand: Variant = hp["hand_piles"]
 	hp.erase("hand_piles")
-	var progress: Dictionary = {"owned": Array(owned), "migrated_from": migrated_from}
+	var progress: Dictionary = {"owned": Array(owned)}
 	progress["credits_seen"] = credits_seen
 	progress["endless"] = endless
 	progress["endless_level"] = endless_level
@@ -111,7 +108,6 @@ static func from_dict(d: Dictionary) -> ProgressState:
 			var id: String = GameState._str(v)
 			if id != "" and not s.owned.has(id) and s.owned.size() < 256:
 				s.owned.append(id)
-	s.migrated_from = GameState._int(pr, "migrated_from", 0)
 	s.credits_seen = _flag(pr, "credits_seen")
 	s.endless = _flag(pr, "endless")
 	s.endless_level = mini(GameState._int(pr, "endless_level", 0), MAX_ENDLESS_LEVEL)

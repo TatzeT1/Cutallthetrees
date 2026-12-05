@@ -944,13 +944,15 @@ func _setup_title(inst: Node) -> void:
 		info.progress_log = WorldMood.progress_of(info.felled, GameManager.defs.target_trees)
 		info.tier = 5 - 4 * i
 		info.tool_level = 10 - 6 * i
+		info.too_old = _menu == "title_old" and i == 2
+		info.corrupt = info.too_old
 		infos.append(info)
 	title.set_infos(infos)
 	match _menu:
 		"title_new":
 			title.open_new_game()
 			title.slots_panel.main_button(1).pressed.emit()
-		"title_load":
+		"title_load", "title_old":
 			title.open_load_game()
 		"title_settings":
 			title.open_settings()

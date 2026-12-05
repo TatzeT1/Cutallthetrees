@@ -1,9 +1,10 @@
 class_name SkillHire
 extends RefCounted
 ## Anheuern (M5.8 B2, `docs/FORTSCHRITT.md` 6.2): Abholer (Pfad Logistik, Zähler
-## `progress.piles.crews`) als zählbare Knoten des [SkillTree]. Preis wie bei Produzenten `cost · growth^n`
-## ([method Economy.cost_of_n]); gesperrt, bis der Vorgänger (`req`) einmal angeheuert ist bzw.
-## (erste Art einer Reihe, `req` leer) ihr Freischalt-Knoten gekauft ist. Reine Logik ohne Nodes.
+## `progress.piles.crews`) als zählbare Knoten des [SkillTree]. Preis wie bei Produzenten
+## `cost · growth^n` ([method Economy.cost_of_n]); gesperrt, bis der Vorgänger (`req`) einmal
+## angeheuert ist bzw. (erste Art einer Reihe, `req` leer)
+## ihr Freischalt-Knoten gekauft ist. Reine Logik ohne Nodes.
 
 const KEY_FMT: String = "HIRE_%s_%s"
 ## Knoten-ID: Präfix + Art-ID.

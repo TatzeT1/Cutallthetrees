@@ -41,8 +41,8 @@ static func capacity(
 
 
 ## Legt für jeden gefällten Baum einer Hand-Fällung einen Stamm in einen Hand-Polter
-## ([LogPiles.add_hand_log], Art `hand`): [param trees] = [ForestCells.TreeInfo], [param classes] = Klasse je
-## Baum. Gibt die Zahl der Stämme zurück.
+## ([LogPiles.add_hand_log], Art `hand`): [param trees] = [ForestCells.TreeInfo], [param classes] =
+## Klasse je Baum. Gibt die Zahl der Stämme zurück.
 static func spawn(defs: Defs, state: GameState, trees: Array, classes: PackedInt32Array) -> int:
 	var h: DefsProgress.HaulersDef = defs.progress.haulers
 	if not defs.hand_logs.enabled or not h.enabled:

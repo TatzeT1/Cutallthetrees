@@ -3,8 +3,8 @@ extends RefCounted
 ## Geräumte Flächen des Werks (M5.11 Teil 3, Wunsch des Users 2026-12-02): Rechtecke aus Feldern
 ## (cx0, cz0, cx1, cz1 einschließlich), auf denen Stümpfe und hohes Gras weg sind („Fläche
 ## räumen“, Befehl `terrain_clear`, auch jede planierte Fläche). Dasselbe gilt automatisch unter
-## jedem Bauteil und Fundament ([method covers_cell] fragt die Karte). Die Darstellung (Stümpfe, Gras)
-## spart die Felder aus ([member snapshot], [SiteKeepout.stump_blocked]).
+## jedem Bauteil und Fundament ([method covers_cell] fragt die Karte). Die Darstellung (Stümpfe,
+## Gras) spart die Felder aus ([member snapshot], [SiteKeepout.stump_blocked]).
 ## Ganzzahlig, deterministisch, ohne Physik; im Spielstand als Zeilen [cx0, cz0, cx1, cz1].
 
 ## Höchstzahl der Rechtecke.

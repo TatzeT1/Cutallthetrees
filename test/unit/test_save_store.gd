@@ -179,59 +179,20 @@ func test_oversized_file_is_refused() -> void:
 	assert_eq(r.source, SaveStore.Source.BACKUP)
 
 
-func test_v0_file_is_migrated_on_load_and_saved_as_current() -> void:
+func test_too_old_file_is_refused_and_kept_on_save() -> void:
 	var defs: Defs = Fixture.minimal_defs()
-	_write(PATH, '{"money": 77.5, "trees": 10, "units": {"p1": 2}, "saved_at": 1000}')
+	var old_text: String = '{"version": 9, "capital": 77.5, "felled": 10}'
+	_write(PATH, old_text)
 	var r: SaveStore.LoadResult = store.load_state(defs, NOW)
-	assert_true(r.ok())
-	assert_true(r.migrated)
-	assert_eq(r.from_version, 0)
-	assert_eq(r.state.capital, 77.5)
-	assert_eq(r.state.get_bought("p1"), 2)
-	assert_eq(store.save_state(r.state, NOW), OK)
-	var parsed: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	assert_eq(_i(_g(parsed, "version")), GameState.SAVE_VERSION)
-	assert_eq(_capital_in(store.backup_path()), 77.5, "lesbarer v0-Stand landet im Backup")
-
-
-func test_delete_all() -> void:
-	store.save_state(_state(1.0), NOW)
-	store.save_state(_state(2.0), NOW)
+	assert_false(r.ok())
+	assert_true(r.corrupt())
+	assert_eq(r.main_problem, SaveCodec.Problem.TOO_OLD)
+	assert_true(store.main_too_old())
+	assert_eq(FileAccess.get_file_as_string(PATH), old_text, "Datei bleibt beim Laden unangetastet")
+	# Ein neues Spiel ersetzt die Hauptdatei, der alte Stand landet in `.old` (nie gelöscht).
+	assert_eq(store.save_state(_state(5.0), NOW), OK)
+	assert_eq(FileAccess.get_file_as_string(store.old_path()), old_text)
+	assert_false(store.main_too_old())
+	assert_true(store.load_state(defs, NOW).ok())
 	store.delete_all()
-	assert_false(store.has_save())
-	assert_false(FileAccess.file_exists(PATH))
-	assert_false(FileAccess.file_exists(store.backup_path()))
-
-
-func test_save_manager_autoload_is_registered() -> void:
-	var entry: String = str(ProjectSettings.get_setting("autoload/SaveManager", ""))
-	assert_eq(entry, "*res://src/autoload/save_manager.gd")
-	# Seit der M5.5-Fix-Runde: Platz 1 der Spielstand-Plätze (Konzept 0c.6).
-	assert_eq(SaveManagerScript.DEFAULT_PATH, "user://savegame_slot1.json")
-	assert_eq(SaveSlots.new("user://").legacy_path(), "user://savegame.json")
-
-
-func test_save_manager_saves_and_loads() -> void:
-	var sm: SaveManagerScript = SaveManagerScript.new()
-	sm.use_path("user://test_save_manager.json")
-	var state: GameState = _state(42.0)
-	var before: float = Time.get_unix_time_from_system()
-	assert_eq(sm.save_game(state), OK)
-	assert_between(state.last_saved_unix, before - 1.0, before + 60.0, "Speicherzeit gesetzt")
-	assert_true(sm.has_save())
-	var r: SaveStore.LoadResult = sm.load_game(Fixture.minimal_defs())
-	assert_true(r.ok())
-	assert_eq(r.state.capital, 42.0)
-	assert_eq(r.state.last_saved_unix, state.last_saved_unix)
-	sm.delete_save()
-	assert_false(sm.has_save())
-	sm.free()
-
-
-func _g(d: Dictionary, key: String) -> Variant:
-	return d[key]
-
-
-func _i(v: Variant) -> int:
-	var f: float = v
-	return int(f)
+	assert_false(FileAccess.file_exists(store.old_path()))

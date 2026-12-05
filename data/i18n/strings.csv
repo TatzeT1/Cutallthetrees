@@ -1758,3 +1758,5 @@ PART_POWER_NODE_NAME_SHORT,Verteiler,Dist. box
 PART_PYROLYSIS_PLANT_NAME_SHORT,Pyrolyse,Pyrolysis
 PART_BRIQUETTE_PRESS_NAME_SHORT,Brikettpresse,Briq. press
 PART_INTAKE_NAME_SHORT,Annahme,Intake
+SLOT_TOO_OLD,Akte aus früherem Geschäftsjahr. Passt nicht mehr in die Ablage.,Record from a previous fiscal system. No longer compatible with the archive.
+TITLE_OLD_SAVE,Ein älterer Spielstand wurde abgelegt und nicht gelöscht. Das Unternehmen wurde neu aufgestellt: bitte ein neues Spiel beginnen.,An older save was filed away and not deleted. The company has been restructured: please start a new game.

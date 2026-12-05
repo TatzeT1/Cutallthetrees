@@ -1,8 +1,8 @@
 class_name ForestFresh
 extends RefCounted
 ## Hilfen des [ForestStreamer] (ausgelagert, gdlint: höchstens 1.000 Zeilen je Datei): die
-## Liste der eben an der Front gefallenen Bäume (Aufprall-Geräusch der Fall-Welle). Greift auf den Zustand des
-## Streamers zu, hält selbst keinen.
+## Liste der eben an der Front gefallenen Bäume (Aufprall-Geräusch der Fall-Welle). Greift auf den
+## Zustand des Streamers zu, hält selbst keinen.
 
 
 ## Bäume, deren Rang zwischen [param f0] und [param f1] liegt, sind eben gefallen: in die Liste
