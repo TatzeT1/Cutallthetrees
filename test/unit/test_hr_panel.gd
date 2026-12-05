@@ -75,7 +75,7 @@ func test_english_texts() -> void:
 	panel.set_open(true)
 	var text: String = panel.text()
 	assert_string_contains(text, "Timber buyer")
-	assert_string_contains(text, "Depot")
+	assert_string_contains(text, "Standby")
 	assert_string_contains(text, "Vehicles")
 	assert_false(text.contains("HR_"), "keine rohen Keys")
 
