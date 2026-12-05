@@ -129,7 +129,7 @@ static func spread_spawn(v: CrewView) -> void:
 static func vehicle_obstacles(v: CrewView, p: Vector2, radius: float) -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
 	for m: CrewView.Member in v._members.values():
-		var shape: bool = CrewSpacing.SHAPES.has(m.unit.kind)
+		var shape: bool = CrewSpacing.shapes.has(m.unit.kind)
 		if not shape or m.task.pos.distance_to(p) > radius + CrewSpacing.reach(m.unit.kind):
 			continue
 		out.append_array(CrewSpacing.footprint(m.unit.kind, m.task.pos, m.task.heading))

@@ -158,7 +158,7 @@ const KINDS: Array[Dictionary] = [
 ## 3 Nebelwald, 4 Fels), in denen eine Art wächst (M5.13): Riesenbäume und Termitenhügel im
 ## Tiefland, Bambus auch im Überschwemmungswald, Pilze und Moos in allen Waldbiomen, Findlinge
 ## nicht im Sumpf. Arten ohne Eintrag wachsen überall (und ohne Karte gilt keine Regel).
-const BIOMES: Dictionary[String, PackedInt32Array] = {
+const BIOMES: Dictionary[String, Array] = {
 	"kapok_giant": [0],
 	"termite_mound": [0],
 	"bamboo_group": [0, 1],
@@ -303,9 +303,10 @@ func _spot_ok(kind: Dictionary, x: float, z: float, block: float, big: Array[Pro
 	var ok: bool = r >= range_r.x and r <= range_r.y
 	if ok and _terrain.map != null:
 		var model: String = kind["model"]
-		if BIOMES.has(model) and not BIOMES[model].has(_terrain.map.biome_at(x, z)):
+		if BIOMES.has(model) and _terrain.map.biome_at(x, z) not in BIOMES[model]:
 			return false
 	ok = ok and free_at(_terrain, x, z, block + 4.0) and not _near_road(x, z, block + ROAD_GAP)
+	ok = ok and not on_path_ring(_terrain, x, z, block)
 	ok = ok and _terrain.slope_deg(x, z) <= _f(kind, "slope")
 	# Mit Blender-Karte gibt es keinen Formel-Tafelberg (die Neigung und die Wasserfälle genügen).
 	ok = ok and (_terrain.map != null or _terrain.mesa(x, z, 0.0) <= 0.02)
@@ -323,6 +324,22 @@ func _spot_ok(kind: Dictionary, x: float, z: float, block: float, big: Array[Pro
 		if (o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < gap * gap:
 			return false
 	return true
+
+
+## true, wenn ein Weg, eine Gasse oder ein Platz der Karte ([method TerrainMap.on_path]) den Kreis
+## (x, z, [param reach]) berührt (Mitte und 8 Stichproben auf dem Rand, Radius höchstens 8 m).
+## Ohne Karte immer false.
+static func on_path_ring(t: Terrain, x: float, z: float, reach: float) -> bool:
+	if t.map == null:
+		return false
+	if t.map.on_path(x, z):
+		return true
+	var r: float = clampf(reach, 0.5, 8.0)
+	for i: int in 8:
+		var a: float = TAU * float(i) / 8.0
+		if t.map.on_path(x + cos(a) * r, z + sin(a) * r):
+			return true
+	return false
 
 
 ## true, wenn ein Kreis (x, z, [param reach]) frei von Wasser, Schlucht, Wasserfällen, Siedlung,

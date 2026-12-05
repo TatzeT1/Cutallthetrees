@@ -472,7 +472,7 @@ func _step_member(m: Member, dt: float, f: float, may_claim: bool) -> int:
 	if task.state == CrewTask.State.WALK and m.obstacle_age > OBSTACLE_REFRESH:
 		m.obstacle_age = 0.0
 		m.obstacles = _obstacles_at(task.pos)
-		if not CrewSpacing.SHAPES.has(m.unit.kind):
+		if not CrewSpacing.shapes.has(m.unit.kind):
 			# Menschen und Tiere gehen um Fahrzeuge herum (Paket Q, H12).
 			m.obstacles.append_array(CrewSpread.vehicle_obstacles(self, task.pos, OBSTACLE_RADIUS))
 	task.step(dt, due, gone, blocked, m.obstacles)
@@ -530,7 +530,7 @@ func _claim(m: Member, f: float) -> void:
 		tree, reach, m.task.pos, ok, occ, 0.0, CrewSpread.fits(self, m, tree, occ)
 	)
 	var path: PackedVector2Array = PackedVector2Array()
-	if stand.x != INF and m.fresh and not CrewSpacing.SHAPES.has(m.unit.kind):
+	if stand.x != INF and m.fresh and not CrewSpacing.shapes.has(m.unit.kind):
 		m.task.pos = CrewRoute.start_near(m.task.pos, stand, ok, FRESH_WALK_M)
 	if stand.x != INF:
 		path = CrewRoute.find(m.task.pos, stand, ok)
@@ -935,7 +935,7 @@ func _new_member(u: CrewPlan.Unit) -> Member:
 func _spawn_point(u: CrewPlan.Unit) -> Vector2:
 	if sites.is_empty():
 		return _player_w
-	if CrewSpacing.SHAPES.has(u.kind):
+	if CrewSpacing.shapes.has(u.kind):
 		return _vehicle_slot(u)
 	return _site_point(u, 4.0 + float(u.index % 4) * 2.0)
 
@@ -946,7 +946,7 @@ func _spawn_point(u: CrewPlan.Unit) -> Vector2:
 func _vehicle_slot(u: CrewPlan.Unit) -> Vector2:
 	var rank: int = 0
 	for o: CrewPlan.Unit in units:
-		if CrewSpacing.SHAPES.has(o.kind) and o.id() < u.id():
+		if CrewSpacing.shapes.has(o.kind) and o.id() < u.id():
 			rank += 1
 	var c: Vector2 = Vector2.ZERO
 	for st: Vector2 in sites:

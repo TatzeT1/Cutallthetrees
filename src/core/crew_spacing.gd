@@ -32,37 +32,47 @@ const FOLLOW_GAP: float = 2.5
 ## Höchstens so weit (m) wird eine Einheit je Schritt verschoben.
 const MAX_PUSH: float = 1.5
 
-## Kreise je Art im Modellraum: (vorn, rechts, Radius) in m.
-const SHAPES: Dictionary[CrewPlan.Kind, PackedVector3Array] = {
-	CrewPlan.Kind.HARVESTER:
-	[
-		Vector3(3.9, 0.0, 1.85),
-		Vector3(0.8, 0.0, 1.85),
-		Vector3(-2.3, 0.0, 1.85),
-		# Rückezug links hinten ([constant CrewMachines.FORWARDER_OFFSET] (−4,8; 8,0)).
-		Vector3(-5.4, -4.8, 1.55),
-		Vector3(-8.0, -4.8, 1.55),
-		Vector3(-10.6, -4.8, 1.55),
-	],
-	CrewPlan.Kind.BULLDOZER: [Vector3(1.45, 0.0, 1.95), Vector3(-1.45, 0.0, 1.95)],
-	CrewPlan.Kind.TRUCK:
-	[
-		Vector3(5.4, 0.0, 1.45),
-		Vector3(1.8, 0.0, 1.45),
-		Vector3(-1.8, 0.0, 1.45),
-		Vector3(-5.4, 0.0, 1.45),
-	],
-	# Paar: zwei Bulldozer im Abstand [constant CrewChains.SPAN] (Kette liegt dazwischen am Boden).
-	CrewPlan.Kind.CHAIN:
-	[
-		Vector3(1.45, -6.0, 1.95),
-		Vector3(-1.45, -6.0, 1.95),
-		Vector3(1.45, 6.0, 1.95),
-		Vector3(-1.45, 6.0, 1.95),
-	],
-}
 ## Radius (m) einer Figur (Menschen).
 const HUMAN_RADIUS: float = 0.4
+
+## Kreise je Art im Modellraum: (vorn, rechts, Radius) in m.
+## Hinweis (R4-01): Array-Literale als Werte einer typisierten `const`-Dictionary werden in
+## Godot 4.7.2 keine gültigen Packed-Arrays; darum `static var` mit explizitem Konstruktor.
+static var shapes: Dictionary[CrewPlan.Kind, PackedVector3Array] = {
+	CrewPlan.Kind.HARVESTER:
+	PackedVector3Array(
+		[
+			Vector3(3.9, 0.0, 1.85),
+			Vector3(0.8, 0.0, 1.85),
+			Vector3(-2.3, 0.0, 1.85),
+			# Rückezug links hinten ([constant CrewMachines.FORWARDER_OFFSET] (−4,8; 8,0)).
+			Vector3(-5.4, -4.8, 1.55),
+			Vector3(-8.0, -4.8, 1.55),
+			Vector3(-10.6, -4.8, 1.55),
+		]
+	),
+	CrewPlan.Kind.BULLDOZER:
+	PackedVector3Array([Vector3(1.45, 0.0, 1.95), Vector3(-1.45, 0.0, 1.95)]),
+	CrewPlan.Kind.TRUCK:
+	PackedVector3Array(
+		[
+			Vector3(5.4, 0.0, 1.45),
+			Vector3(1.8, 0.0, 1.45),
+			Vector3(-1.8, 0.0, 1.45),
+			Vector3(-5.4, 0.0, 1.45),
+		]
+	),
+	# Paar: zwei Bulldozer im Abstand [constant CrewChains.SPAN] (Kette liegt dazwischen am Boden).
+	CrewPlan.Kind.CHAIN:
+	PackedVector3Array(
+		[
+			Vector3(1.45, -6.0, 1.95),
+			Vector3(-1.45, -6.0, 1.95),
+			Vector3(1.45, 6.0, 1.95),
+			Vector3(-1.45, 6.0, 1.95),
+		]
+	),
+}
 
 
 ## Ein Körper für [method separate] und [method yield_scale].
@@ -113,7 +123,7 @@ static func footprint(kind: CrewPlan.Kind, pos: Vector2, heading: float) -> Pack
 	var out: PackedVector3Array = PackedVector3Array()
 	if airborne(kind):
 		return out
-	var shape: PackedVector3Array = SHAPES.get(kind, PackedVector3Array()) as PackedVector3Array
+	var shape: PackedVector3Array = shapes.get(kind, PackedVector3Array()) as PackedVector3Array
 	if shape.is_empty():
 		out.append(Vector3(pos.x, pos.y, HUMAN_RADIUS))
 		return out
@@ -127,7 +137,7 @@ static func footprint(kind: CrewPlan.Kind, pos: Vector2, heading: float) -> Pack
 
 ## Größter Abstand (m) eines Punkts des Grundrisses vom Ursprung der Einheit.
 static func reach(kind: CrewPlan.Kind) -> float:
-	var shape: PackedVector3Array = SHAPES.get(kind, PackedVector3Array()) as PackedVector3Array
+	var shape: PackedVector3Array = shapes.get(kind, PackedVector3Array()) as PackedVector3Array
 	if shape.is_empty():
 		return 0.0 if airborne(kind) else HUMAN_RADIUS
 	var r: float = 0.0
@@ -293,7 +303,7 @@ static func yield_scale(me: Body, dir: Vector2, others: Array[Body], rest: float
 ## Wie weit (m) der Grundriss der Art [param kind] vor ihren Ursprung reicht (in Fahrtrichtung;
 ## beim Harvester der Fällkopf, nicht der seitlich versetzte Rückezug).
 static func front_reach(kind: CrewPlan.Kind) -> float:
-	var shape: PackedVector3Array = SHAPES.get(kind, PackedVector3Array()) as PackedVector3Array
+	var shape: PackedVector3Array = shapes.get(kind, PackedVector3Array()) as PackedVector3Array
 	if shape.is_empty():
 		return 0.0 if airborne(kind) else HUMAN_RADIUS
 	var f: float = 0.0
@@ -303,7 +313,7 @@ static func front_reach(kind: CrewPlan.Kind) -> float:
 
 
 static func half_width(kind: CrewPlan.Kind) -> float:
-	var shape: PackedVector3Array = SHAPES.get(kind, PackedVector3Array()) as PackedVector3Array
+	var shape: PackedVector3Array = shapes.get(kind, PackedVector3Array()) as PackedVector3Array
 	if shape.is_empty():
 		return HUMAN_RADIUS
 	# Nur der Rumpf in Fahrtrichtung (der Rückezug folgt seitlich versetzt).
