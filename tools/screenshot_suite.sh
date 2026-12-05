@@ -447,6 +447,16 @@ SUITE_STAGES=(
   "gym_spiel_hackstumpf|--felled=0 --hand=gym:play:chop_stump"
   "gym_ergebnis_hantelbank|--felled=0 --hand=gym:result:bench"
   "gym_ergebnis_hackstumpf|--felled=0 --hand=gym:result:chop_stump"
+  # Gym-Minigames Teil 2: Laufband (Rhythmus), Klimmzug (Halten), Boxsack (Kombos), Kurzhanteln
+  # (Kreisen), je mitten im Spiel und am Rundenende.
+  "gym_spiel_laufband|--felled=0 --hand=gym:play:treadmill"
+  "gym_spiel_klimmzug|--felled=0 --hand=gym:play:pullup"
+  "gym_spiel_boxsack|--felled=0 --hand=gym:play:punching_bag"
+  "gym_spiel_kurzhanteln|--felled=0 --hand=gym:play:dumbbells"
+  "gym_ergebnis_laufband|--felled=0 --hand=gym:result:treadmill"
+  "gym_ergebnis_klimmzug|--felled=0 --hand=gym:result:pullup"
+  "gym_ergebnis_boxsack|--felled=0 --hand=gym:result:punching_bag"
+  "gym_ergebnis_kurzhanteln|--felled=0 --hand=gym:result:dumbbells"
   "haendler_laden_aussen|--felled=0 --hand=trade:shop_outside"
   "haendler_ankauf|--felled=0 --hand=trade:yard"
   "haendler_tresen_offen|--felled=0 --capital=800 --shop=tool --hand=trade:counter"

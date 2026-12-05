@@ -16,6 +16,9 @@ extends RefCounted
 ## Pose-Zeit der Figur (s seit Übungsbeginn).
 const SHOW_ELAPSED: float = 41.0
 
+## Winkel der Kreis-Bewegung beim Vorspielen (Kreisen).
+static var _angle: float = 0.0
+
 
 ## Spielstand vor dem Start: Gym-Abo (außer bei `pass`) und etwas XP, damit die Leisten gefüllt
 ## sind.
@@ -156,6 +159,11 @@ static func _drive(gc: GymControl, kind: String) -> void:
 	var hits: int = 2 if kind == "use" else 6
 	if kind == "result":
 		hits = 99
+	if not (gc.game is GymTimingGame or gc.game is GymTargetsGame):
+		_drive_new(gc, kind, hits)
+		view.keep_last_pops(2 if kind != "result" else 0)
+		gc.paused = true
+		return
 	for _i: int in 6000:
 		if gc.phase != GymControl.PHASE_PLAY:
 			break
@@ -187,3 +195,68 @@ static func _drive(gc: GymControl, kind: String) -> void:
 		tm.dir = 1.0
 	view.keep_last_pops(2 if kind != "result" else 0)
 	gc.paused = true
+
+
+## Rhythmus, Halten, Kombos, Kreisen: spielt bis [param hits] Versuche gewertet sind (`result`: bis
+## zum Ende, mit einigen Patzern) und zeigt dann ein Bild mitten im Spiel bzw. den Stempel.
+static func _drive_new(gc: GymControl, kind: String, hits: int) -> void:
+	var g: GymGame = gc.game
+	var sloppy: bool = kind == "result"
+	var made: int = 0
+	for i: int in 6000:
+		if gc.phase != GymControl.PHASE_PLAY:
+			break
+		made = g.grades.size()
+		if made >= hits and not sloppy:
+			break
+		match g.kind():
+			GymGameDef.GAME_RHYTHM:
+				_step_rhythm(gc, g as GymRhythmGame, sloppy and i % 5 == 4)
+			GymGameDef.GAME_HOLD:
+				_step_hold(gc, g as GymHoldGame, sloppy and (i % 120) >= 80)
+			GymGameDef.GAME_COMBO:
+				_step_combo(gc, g as GymComboGame, sloppy and i % 4 == 3)
+			GymGameDef.GAME_CIRCLE:
+				_step_circle(gc, sloppy and (i % 75) >= 50, i)
+	if sloppy:
+		gc.phase_t = 1.6
+		return
+	# Bild mitten im Spiel: Rhythmus mit Schritten im Anflug, Kombo mit halb gedrückter Folge.
+	if g is GymRhythmGame:
+		gc.step(0.25)
+	elif g is GymComboGame:
+		var cg: GymComboGame = g as GymComboGame
+		for k: int in cg.seq.slice(0, 2):
+			gc.key_dir(k)
+
+
+static func _step_rhythm(gc: GymControl, g: GymRhythmGame, wrong: bool) -> void:
+	if g.first >= g.notes.size():
+		gc.step(0.1)
+		return
+	var n: GymRhythmGame.Note = g.notes[g.first]
+	gc.step(maxf(n.t - g.elapsed, 0.001))
+	gc.key_dir(1 - n.dir if wrong else n.dir)
+
+
+static func _step_hold(gc: GymControl, g: GymHoldGame, drift: bool) -> void:
+	gc.hold(true)
+	gc.pointer_at(Vector2(-g.wobble(g.elapsed + 0.05) * (0.1 if drift else 0.9), 0.0))
+	gc.step(0.05)
+
+
+static func _step_combo(gc: GymControl, g: GymComboGame, wrong: bool) -> void:
+	gc.step(0.3)
+	if gc.phase != GymControl.PHASE_PLAY:
+		return
+	if wrong:
+		gc.key_dir((g.seq[0] + 1) % GymGame.DIR_COUNT)
+	for k: int in g.seq.duplicate():
+		gc.key_dir(k)
+
+
+static func _step_circle(gc: GymControl, wobbly: bool, i: int) -> void:
+	var rev: float = 1.3 + (0.9 * sin(float(i) * 0.3) if wobbly else 0.0)
+	_angle = 0.0 if i == 0 else _angle + TAU * rev * 0.02
+	gc.pointer_at(Vector2(cos(_angle), sin(_angle)) * 0.75)
+	gc.step(0.02)

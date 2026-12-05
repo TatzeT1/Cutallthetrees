@@ -85,8 +85,17 @@ static func rating_for(gg: GymGameDef, g: DefsProgress.GymDef, grades: PackedInt
 ## Versuche einer vollen Runde: beim Timing-Klick die Wiederholungen (`reps`), beim Zielspiel alle
 ## Einträge der Liste ([param tries]: erschienene Ziele und Fehlklicks).
 static func target_of(gg: GymGameDef, g: DefsProgress.GymDef, tries: int) -> float:
-	if g.game == GymGameDef.GAME_TARGETS:
-		return maxf(float(tries), 1.0)
+	match g.game:
+		GymGameDef.GAME_TARGETS:
+			return maxf(float(tries), 1.0)
+		GymGameDef.GAME_RHYTHM:
+			return float(GymRhythmGame.note_count(gg))
+		GymGameDef.GAME_HOLD:
+			return float(GymHoldGame.tick_count(gg))
+		GymGameDef.GAME_COMBO:
+			return float(gg.c_reps)
+		GymGameDef.GAME_CIRCLE:
+			return float(GymCircleGame.tick_count(gg))
 	return float(gg.t_reps)
 
 

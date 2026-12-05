@@ -1,7 +1,8 @@
 class_name GymGameView
 extends Control
 ## Anzeige und Eingabe der Gym-Minigames (User-Wunsch 2026-12-05): Hantelleiste mit Zeiger
-## ([GymTimingGame]), Hackstumpf mit leuchtenden Markierungen ([GymTargetsGame]), Treffer-Zahlen,
+## ([GymTimingGame]), Hackstumpf mit leuchtenden Markierungen ([GymTargetsGame]), die Felder von
+## Laufband, Klimmzug, Boxsack und Kurzhanteln ([GymGameBoards]), Treffer-Zahlen,
 ## Serien-Anzeige, Zeitleiste und am Rundenende der Stempel „Leistungsbeurteilung“. Gezeichnet
 ## wird per `_draw` aus dem Zustand von [GymControl] (`game`, `phase`, `result`); die Bilder liegen
 ## in `assets/ui/gym/` (Eigenerstellung, `docs/CREDITS.md`). Ohne Bilder zeichnet die Anzeige
@@ -98,9 +99,17 @@ func _process(delta: float) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if ctl == null:
 		return
-	if event is InputEventMouseButton:
+	if event is InputEventMouseMotion:
+		ctl.pointer_at(_field_of((event as InputEventMouseMotion).position))
+	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if ctl.game is GymHoldGame and ctl.phase == GymControl.PHASE_PLAY:
+			ctl.pointer_at(_field_of(mb.position))
+			ctl.hold(mb.pressed)
+			accept_event()
+		elif mb.pressed:
 			ctl.click_at(_field_of(mb.position))
 			accept_event()
 
@@ -138,6 +147,9 @@ func field_radius() -> float:
 
 
 func _field_of(px: Vector2) -> Vector2:
+	var kind: String = ctl.game.kind() if ctl != null and ctl.game != null else ""
+	if kind == GymGameDef.GAME_HOLD or kind == GymGameDef.GAME_CIRCLE:
+		return GymGameBoards.field_of(kind, px, size)
 	return (px - field_center()) / maxf(field_radius(), 1.0)
 
 
@@ -147,6 +159,8 @@ func _screen_of(at: Vector2) -> Vector2:
 		return size * 0.5
 	if ctl.game.kind() == GymGameDef.GAME_TARGETS:
 		return field_center() + at * field_radius()
+	if ctl.game.kind() != GymGameDef.GAME_TIMING:
+		return GymGameBoards.screen_of(ctl.game.kind(), at, size)
 	var t: Rect2 = track_rect()
 	return Vector2(t.position.x + at.x * t.size.x, t.position.y - 24.0)
 
@@ -162,10 +176,7 @@ func _draw() -> void:
 		off = Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * _shake
 	draw_set_transform(off, 0.0, Vector2.ONE)
 	if ctl.game != null and ctl.phase != GymControl.PHASE_RESULT:
-		if ctl.game.kind() == GymGameDef.GAME_TARGETS:
-			_draw_stump()
-		else:
-			_draw_bar()
+		_draw_board()
 		_draw_hud()
 	for p: Dictionary in _pops:
 		_draw_pop(p)
@@ -176,7 +187,35 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _text(
+## Spielfeld des laufenden Spiels zeichnen.
+func _draw_board() -> void:
+	match ctl.game.kind():
+		GymGameDef.GAME_TARGETS:
+			_draw_stump()
+		GymGameDef.GAME_RHYTHM:
+			GymGameBoards.draw_rhythm(self, ctl.game as GymRhythmGame, ctl)
+		GymGameDef.GAME_HOLD:
+			GymGameBoards.draw_hold(self, ctl.game as GymHoldGame, _clock)
+		GymGameDef.GAME_COMBO:
+			GymGameBoards.draw_combo(self, ctl.game as GymComboGame, ctl, _clock)
+		GymGameDef.GAME_CIRCLE:
+			GymGameBoards.draw_circle_game(self, ctl.game as GymCircleGame, _clock)
+		_:
+			_draw_bar()
+
+
+## Zeile unter der Zeitleiste: Zähler des laufenden Spiels.
+func _count_line(g: GymGame) -> String:
+	match g.kind():
+		GymGameDef.GAME_TIMING:
+			return tr("GYM_GAME_REPS") % [g.hits, ctl.def().t_reps]
+		GymGameDef.GAME_COMBO:
+			var c: GymComboGame = g as GymComboGame
+			return tr("GYM_GAME_COMBOS") % [c.sequences, ctl.def().c_reps]
+	return tr("GYM_GAME_HITS") % g.hits
+
+
+func text_at(
 	pos: Vector2,
 	text: String,
 	fsize: int,
@@ -206,24 +245,21 @@ func _draw_hud() -> void:
 	draw_rect(r, ToonTheme.COLOR_PAPER_DARK)
 	var tc: Color = ToonTheme.COLOR_SUN if frac > 0.25 else ToonTheme.COLOR_BAD
 	draw_rect(Rect2(r.position, Vector2(r.size.x * frac, r.size.y)), tc)
-	var line: String = ""
-	if g.kind() == GymGameDef.GAME_TARGETS:
-		line = tr("GYM_GAME_HITS") % g.hits
-	else:
-		line = tr("GYM_GAME_REPS") % [g.hits, ctl.def().t_reps]
-	_text(Vector2(size.x * 0.5, 128.0), line, 28, ToonTheme.COLOR_PAPER)
+	text_at(Vector2(size.x * 0.5, 128.0), _count_line(g), 28, ToonTheme.COLOR_PAPER)
 	# Serie rechts oben, wippt bei jedem Treffer.
 	if g.combo >= 2:
 		var s: float = 1.0 + 0.35 * _combo_pop
 		var col: Color = COLOR_PERFECT if g.combo >= 5 else ToonTheme.COLOR_PAPER
 		draw_set_transform(Vector2(size.x - 160.0, 200.0), 0.0, Vector2(s, s))
-		_text(Vector2.ZERO, tr("GYM_GAME_COMBO") % g.combo, 40, col)
+		text_at(Vector2.ZERO, tr("GYM_GAME_COMBO") % g.combo, 40, col)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var hint: String = (
-		"GYM_GAME_HINT_TARGETS" if g.kind() == GymGameDef.GAME_TARGETS else "GYM_GAME_HINT_TIMING"
-	)
-	if ctl.round_no <= 1 and g.elapsed < 6.0:
-		_text(Vector2(size.x * 0.5, 166.0), tr(hint), 22, ToonTheme.COLOR_PAPER, 700)
+	# Kurze Anleitung (und ein Satz Hausmitteilung) in der ersten Runde.
+	if ctl.round_no <= 1 and g.elapsed < 7.0:
+		var key: String = "GYM_GAME_HINT_" + g.kind().to_upper()
+		text_at(Vector2(size.x * 0.5, 160.0), tr(key), 22, ToonTheme.COLOR_PAPER, 700)
+		var flavor: String = "GYM_GAME_NOTE_" + g.kind().to_upper()
+		if tr(flavor) != flavor:
+			text_at(Vector2(size.x * 0.5, 188.0), tr(flavor), 18, ToonTheme.COLOR_SUN, 600)
 
 
 func _draw_bar() -> void:
@@ -311,7 +347,7 @@ func _draw_pop(p: Dictionary) -> void:
 func _draw_ready() -> void:
 	var left: float = ctl.ready_left()
 	var label: String = tr("GYM_GAME_READY") if left > 0.35 else tr("GYM_GAME_GO")
-	_text(Vector2(size.x * 0.5, size.y * 0.36), label, 64, ToonTheme.COLOR_SUN)
+	text_at(Vector2(size.x * 0.5, size.y * 0.36), label, 64, ToonTheme.COLOR_SUN)
 
 
 func _draw_result() -> void:
@@ -322,7 +358,7 @@ func _draw_result() -> void:
 	draw_style_box(ToonTheme.card(ToonTheme.COLOR_PAPER, 18), card)
 	var x: float = card.position.x + 36.0
 	var y: float = card.position.y + 52.0
-	_text(
+	text_at(
 		Vector2(x, y),
 		tr("GYM_RESULT_TITLE"),
 		34,
