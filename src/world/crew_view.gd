@@ -674,11 +674,11 @@ func _fell(m: Member) -> bool:
 	return ok
 
 
-## Gibt den Baum eines Mitglieds frei; [param fall_if_due]: ist er fällig, fällt er jetzt.
+## Gibt den Baum eines Mitglieds frei; [param fall_if_due]: fällig und Fäller am Stamm: er fällt.
 func _release(m: Member, fall_if_due: bool) -> void:
 	if m.held == null:
 		return
-	if fall_if_due and m.held.info.rank < streamer.front_eff:
+	if fall_if_due and m.held.info.rank < streamer.front_eff and CrewPending.feller_at_tree(m):
 		_fell(m)
 		return
 	var key: int = m.held.info.key()
@@ -903,7 +903,7 @@ func _new_member(u: CrewPlan.Unit) -> Member:
 	var m: Member = Member.new()
 	m.unit = u
 	m.variant = u.index * 3 + int(u.kind)
-	m.task = CrewTask.new(CrewTask.params_for(u.kind), _spawn_point(u))
+	m.task = CrewTask.new(pending.params_of(u.kind), _spawn_point(u))
 	m.task.heading = float(u.index) * 1.3
 	match u.kind:
 		CrewPlan.Kind.HARVESTER:

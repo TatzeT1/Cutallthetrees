@@ -5,10 +5,11 @@ extends RefCounted
 ## der Baum fällt → kurz verschnaufen → nächster Baum.
 ##
 ## Der Baum fällt **genau dann, wenn die Arbeit erledigt ist**: frühestens nach
-## [member Params.min_cycles] Zyklen und erst, wenn die Simulation ihn gefällt hat
-## ([param due] in [method step]). Ist er schon fällig, bevor die Crew fertig ist, hält die
-## Darstellung ihn stehend fest, höchstens [member Params.max_hold_s] Sekunden ab Arbeitsbeginn
-## (dann fällt er nach dem laufenden Hieb). So folgt die Crew der Simulation und steuert sie
+## [member Params.min_cycles] Zyklen (= harte Mindestzeit der Art, [FellTiming]) und erst, wenn
+## die Simulation ihn gefällt hat ([param due] in [method step]). Ist er schon fällig, bevor die
+## Crew fertig ist, hält die Darstellung ihn stehend fest, bis die Mindestzeit um ist (nie eher
+## fällen). Ist er noch nicht fällig, arbeitet die Figur weiter und wartet am Stamm. So folgt
+## die Crew der Simulation und steuert sie
 ## nicht. Playtest-Runde 2 (A2): Gefällt wird **nur am Baum** (Zustand WORK). Ist der Baum
 ## fällig, während die Einheit noch unterwegs ist, beeilt sie sich ([constant HURRY]); hängt sie
 ## fest, steht sie nach [method _stuck_limit] Sekunden am Standplatz.
@@ -98,8 +99,10 @@ class Params:
 	var turn_rate: float = TURN_RATE
 
 
-## Kennwerte für [param kind] ([enum CrewPlan.Kind]).
-static func params_for(kind: CrewPlan.Kind) -> Params:
+## Kennwerte für [param kind] ([enum CrewPlan.Kind]). [param min_work_s]: harte Mindestzeit (s)
+## der Arbeit am Baum ([FellTiming], Daten `felling`); < 0 = Standardwert der Art. Die Zahl der
+## Zyklen ([member Params.min_cycles]) wird daraus aufgerundet.
+static func params_for(kind: CrewPlan.Kind, min_work_s: float = -1.0) -> Params:
 	var p: Params = Params.new()
 	match kind:
 		CrewPlan.Kind.LABORER:
@@ -169,6 +172,9 @@ static func params_for(kind: CrewPlan.Kind) -> Params:
 			p.turn_rate = 0.8
 		_:
 			p.min_cycles = 3
+	if FellTiming.DEFAULT_MIN_WORK_S.has(int(kind)):
+		var work: float = min_work_s if min_work_s > 0.0 else FellTiming.default_min_work(kind)
+		p.min_cycles = maxi(ceili(work / p.cycle_s - 1e-6), 1)
 	return p
 
 
@@ -301,8 +307,8 @@ func _work(dt: float) -> void:
 	var done: int = floori(time_in_state / c)
 	if done > cycles:
 		cycles = done
-		var held_too_long: bool = due_for > params.max_hold_s
-		if (due_for >= 0.0 and cycles >= params.min_cycles) or held_too_long:
+		# Harte Mindestzeit: nie vor getaner Arbeit, auch nicht nach langem Festhalten.
+		if due_for >= 0.0 and cycles >= params.min_cycles:
 			_fell()
 
 

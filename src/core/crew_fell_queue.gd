@@ -17,7 +17,7 @@ extends RefCounted
 
 ## Höchstzahl wartender Bäume, Höchstwartezeit (s) ab Fälligkeit und Höchstfaktor des Bündels.
 const MAX_PENDING: int = 48
-const MAX_WAIT_S: float = 25.0
+const MAX_WAIT_S: float = 300.0
 const BUNDLE_MAX: float = 64.0
 ## Leistung einer Figur (Bäume/s) und Glättungszeit (s) der gemessenen Fälligkeits-Rate.
 const CAPACITY_PER_UNIT: float = 0.1

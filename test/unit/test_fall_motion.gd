@@ -14,8 +14,21 @@ func test_standing_before_and_gone_after() -> void:
 	assert_false(FallMotion.is_done(FallMotion.DURATION - 0.01))
 
 
+func test_wobble_warns_before_the_fall() -> void:
+	var max_tilt: float = 0.0
+	var min_tilt: float = 0.0
+	for i: int in 60:
+		var p: FallMotion.Pose = FallMotion.pose(FallMotion.WOBBLE * float(i) / 60.0)
+		max_tilt = maxf(max_tilt, p.tilt)
+		min_tilt = minf(min_tilt, p.tilt)
+	assert_gt(max_tilt, 0.02, "wackelt nach vorn")
+	assert_lt(min_tilt, -0.02, "und zurück")
+	assert_lt(max_tilt, 0.1, "nur leicht, kein Fall")
+	assert_almost_eq(FallMotion.pose(FallMotion.WOBBLE - 1e-4).tilt, 0.0, 0.01, "endet in Ruhe")
+
+
 func test_windup_squashes_and_leans_back() -> void:
-	var p: FallMotion.Pose = FallMotion.pose(FallMotion.WINDUP * 0.5)
+	var p: FallMotion.Pose = FallMotion.pose((FallMotion.WOBBLE + FallMotion.WINDUP) * 0.5)
 	assert_lt(p.tilt, 0.0, "lehnt kurz zurück")
 	assert_lt(p.along, 1.0, "gestaucht")
 	assert_gt(p.across, 1.0, "dafür breiter")
@@ -63,8 +76,9 @@ func test_vanish_shrinks() -> void:
 
 
 func test_crosses_impact_once() -> void:
-	assert_true(FallMotion.crosses_impact(0.9, 1.05))
-	assert_false(FallMotion.crosses_impact(1.0, 1.1), "schon vorbei")
+	var i: float = FallMotion.IMPACT
+	assert_true(FallMotion.crosses_impact(i - 0.1, i + 0.05))
+	assert_false(FallMotion.crosses_impact(i, i + 0.1), "schon vorbei")
 	assert_false(FallMotion.crosses_impact(0.2, 0.3))
 
 

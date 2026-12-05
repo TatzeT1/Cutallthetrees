@@ -76,7 +76,7 @@ func test_tree_falls_when_work_is_done_and_the_simulation_says_so() -> void:
 	# Die Simulation fällt die beanspruchten Bäume (kleiner Schritt, kein Sprung).
 	st.felled = max_rank - s.cells.start_trees + 1.0
 	world.sync()
-	crews.fast_forward(8.0)
+	crews.fast_forward(70.0)
 	assert_gt(crews.trees_felled, 0, "nach getaner Arbeit gefallen")
 	assert_gt(world.effects.falling_count() + crews.trees_felled, 0)
 
