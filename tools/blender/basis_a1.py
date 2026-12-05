@@ -48,11 +48,6 @@ sys.path.insert(0, HERE)
 import werk_common as WC  # noqa: E402
 
 KK, K, C = WC.KK, WC.K, WC.KK.C
-for _n, _h in (('cyan_glow', '4fe3e8'), ('cyan_dim', '1e8a96')):
-    if _n not in [n for n, _ in KK.BIG_SINGLES]:
-        KK.BIG_SINGLES.append((_n, _h))
-KK.use_big_palette()
-C = KK.C
 TAU = 2 * math.pi
 DIR = 'base'
 CELL = 4.0
