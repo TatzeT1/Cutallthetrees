@@ -20,6 +20,8 @@ var queue: CrewFellQueue = CrewFellQueue.new()
 var world_rate: float = 0.0
 ## Fäll-Mindestzeiten der Arten (Daten `felling`, [FellTiming]); null = Standardwerte.
 var felling: DefsFelling.FellingDef = null
+## Blickrichtung der Kamera (waagrecht), von der Welt gesetzt: Was der Spieler sieht, wartet.
+var view_fwd: Vector3 = Vector3.FORWARD
 
 var _nodes: Dictionary[int, Node3D] = {}
 ## Von einer Figur genommene Bäume, die noch von hier reserviert sind (bis Fall oder Freigabe).
@@ -35,6 +37,9 @@ func update(v: CrewView, dt: float) -> void:
 			reset(v)
 		return
 	_now += dt
+	var cam: Camera3D = v.get_viewport().get_camera_3d() if v.is_inside_tree() else null
+	if cam != null:
+		view_fwd = -cam.global_basis.z
 	var f: float = s.front_eff
 	var win: Vector2 = queue.advance_window(f + CrewFellQueue.lookahead(world_rate))
 	_reconcile(v)
@@ -54,13 +59,13 @@ func update(v: CrewView, dt: float) -> void:
 			seen[t.key()] = true
 			found.append(t)
 	var added: Array[ForestCells.TreeInfo] = queue.offer(
-		found, dt, _now, maxf(capacity(v), CrewFellQueue.CAPACITY_PER_UNIT), v._taken
+		found, dt, _now, maxf(capacity(v), CrewFellQueue.CAPACITY_PER_UNIT), v._taken, seen_by(v)
 	)
 	for t: ForestCells.TreeInfo in added:
 		s.set_reserved(t.key(), true)
 		v._taken[t.key()] = true
 		_nodes[t.key()] = _make_node(v, t)
-	for t: ForestCells.TreeInfo in queue.expire(_now):
+	for t: ForestCells.TreeInfo in queue.expire(_now, seen_by(v)):
 		_drop(v, t)
 
 
@@ -78,6 +83,31 @@ func take(pos: Vector2) -> ForestCells.TreeInfo:
 func release(v: CrewView, t: ForestCells.TreeInfo) -> void:
 	if _owned.erase(t.key()):
 		v.streamer.set_reserved(t.key(), false)
+
+
+## Prüfer „sieht der Spieler diesen Baum?“ ([FellTiming.seen], Sichtweite und Sichtkegel).
+func seen_by(v: CrewView) -> Callable:
+	return func(t: ForestCells.TreeInfo) -> bool:
+		return FellTiming.seen(v._cam, view_fwd, v._local(t.wx, t.wy, t.wz))
+
+
+## Der Fäller von [param m] ist nicht am Stamm (Einsatzstelle gesprungen): Sieht der Spieler den
+## Baum, geht er zurück in die Warteschlange (true), sonst darf er still verschwinden (false).
+func hand_back(v: CrewView, m: CrewView.Member) -> bool:
+	var t: ForestCells.TreeInfo = m.held.info
+	if not seen_by(v).call(t) as bool:
+		return false
+	var item: CrewFellQueue.Item = CrewFellQueue.Item.new()
+	item.tree = t
+	item.since = _now
+	queue.pending[t.key()] = item
+	_nodes[t.key()] = _make_node(v, t)
+	_owned.erase(t.key())
+	# Der Baum bleibt reserviert und wartet auf den nächsten Fäller.
+	m.held.pivot.queue_free()
+	m.held = null
+	m.pending_fall = false
+	return true
 
 
 ## Ablauf-Kennwerte der Art [param kind] mit der Mindestzeit aus den Daten.

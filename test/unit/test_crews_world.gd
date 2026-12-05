@@ -65,6 +65,7 @@ func test_laborers_work_on_the_next_trees_of_the_front() -> void:
 func test_tree_falls_when_work_is_done_and_the_simulation_says_so() -> void:
 	var st: GameState = _setup({"p5": 12}, 3000.0)
 	var crews: CrewView = world.crews
+	(world.get("_front_throttle") as FrontThrottle).enabled = false
 	crews.fast_forward(12.0)
 	var s: ForestStreamer = world.renderer.streamer
 	var max_rank: float = 0.0

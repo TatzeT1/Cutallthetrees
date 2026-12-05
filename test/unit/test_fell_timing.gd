@@ -128,3 +128,50 @@ func test_pending_queue_uses_capacity_not_fixed_rate() -> void:
 	assert_eq(CrewFellQueue.factor(0.2, 0.2), 1.0, "Rate = Leistung: kein Bündeln")
 	assert_gt(CrewFellQueue.factor(5.0, 0.2), 1.0)
 	assert_eq(q.pending.size(), 0)
+
+
+func test_seen_condition_range_and_cone() -> void:
+	var cam: Vector3 = Vector3.ZERO
+	var fwd: Vector3 = Vector3(0.0, 0.0, -1.0)
+	assert_true(FellTiming.seen(cam, fwd, Vector3(0, 0, -60)), "vor mir, nah")
+	assert_false(FellTiming.seen(cam, fwd, Vector3(0, 0, -200)), "jenseits der Sichtweite")
+	assert_false(FellTiming.seen(cam, fwd, Vector3(0, 0, 60)), "hinter mir")
+	assert_false(FellTiming.seen(cam, fwd, Vector3(100, 0, 5)), "seitlich außerhalb des Kegels")
+	assert_true(FellTiming.seen(cam, fwd, Vector3(40, 0, -40)), "schräg im Kegel")
+	assert_true(FellTiming.seen(cam, fwd, Vector3(0, 0, 5)), "Schulterblick: ganz nah")
+
+
+func test_throttle_never_skips_while_watched() -> void:
+	var th: FellTiming.Throttle = FellTiming.Throttle.new()
+	th.snap(0.0)
+	var shown: float = th.step(1.0e6, 1.0, 0.1, 100.0, false)
+	assert_almost_eq(shown, 0.1, 1e-9, "gesehen: nur Leistung mal Zeit, kein Nachspringen")
+	assert_eq(th.skipped, 0)
+	shown = th.step(1.0e6, 1.0, 0.1, 100.0, true)
+	assert_gt(shown, 1.0e5, "ungesehen darf nachspringen")
+
+
+func test_queue_keeps_seen_trees_and_expires_unseen() -> void:
+	var q: CrewFellQueue = CrewFellQueue.new()
+	var seen_tree: ForestCells.TreeInfo = ForestCells.TreeInfo.new()
+	var unseen_tree: ForestCells.TreeInfo = ForestCells.TreeInfo.new()
+	unseen_tree.wx = 500.0
+	unseen_tree.gx = 7
+	for t: ForestCells.TreeInfo in [seen_tree, unseen_tree]:
+		var item: CrewFellQueue.Item = CrewFellQueue.Item.new()
+		item.tree = t
+		q.pending[t.key()] = item
+	var is_seen: Callable = func(t: ForestCells.TreeInfo) -> bool: return t.wx < 100.0
+	var gone: Array[ForestCells.TreeInfo] = q.expire(CrewFellQueue.MAX_WAIT_S + 5.0, is_seen)
+	assert_eq(gone.size(), 1, "nur der ungesehene verschwindet")
+	assert_eq(gone[0], unseen_tree)
+	assert_eq(q.pending.size(), 1, "der gesehene wartet weiter")
+
+
+func test_arc_share_scales_front_rate() -> void:
+	var a: float = FellTiming.arc_share(3, 28.0, 40.0, 300.0)
+	assert_between(a, 0.05, 0.5, "Crews decken nur einen Teil des Rings ab")
+	assert_gt(FellTiming.arc_share(3, 28.0, 40.0, 3000.0), 0.0)
+	assert_eq(FellTiming.arc_share(3, 28.0, 40.0, 10.0), 1.0, "kleiner Ring: ganz abgedeckt")
+	assert_eq(FellTiming.arc_share(0, 28.0, 40.0, 300.0), 1.0)
+	assert_gte(FellTiming.arc_share(1, 1.0, 1.0, 1.0e9), FellTiming.MIN_ARC_SHARE)

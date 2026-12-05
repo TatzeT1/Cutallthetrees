@@ -281,10 +281,10 @@ func _sync_now(jump: bool) -> void:
 	var rate_sim: float = rate
 	crews.pending.felling = session.defs.felling if session.defs.felling.enabled else null
 	f_pattern = _front_throttle.front(
-		crews, f_sim, rate, renderer.front_radius, jumped or session.is_finished(), _clock
+		crews, f_sim, rate, renderer.front_radius, jumped or session.is_finished()
 	)
 	# Sichtbar rückt die Front höchstens mit der Leistung der Fäller vor (Fix Fällen).
-	rate = minf(rate, CrewPending.capacity(crews)) if f_pattern < f_sim else rate
+	rate = minf(rate, _front_throttle.rank_rate) if f_pattern < f_sim else rate
 	var win: float = FallWave.window(rate, jumped or session.is_finished())
 	renderer.set_felled_trees(f_pattern, win, rate)
 	_wave_prev = f_pattern if jumped else _wave_now

@@ -19,15 +19,12 @@ extends Node3D
 ##   arbeitenden Einheiten ([method AudioManager.set_crew_loops]).
 ## Positionen sind Welt-x/z ([CrewTask]); gezeichnet wird lokal zum [WorldOrigin].
 ##
-## Playtest-Runde 2 (A2): Wege um Wald, Wasser und Gebäude ([CrewRoute], [CrewNav]), Standplatz
-## auf der gerodeten Seite und frei von anderen Einheiten, Einsatzstellen bleiben stehen, bis
-## der Spieler weit weg ist, Füße und Räder auf dem Gelände ([CrewPose]), Fernfiguren und
-## Mindestgröße statt Verschwinden ([CrewLod]); Lkw-Strecken siehe [CrewRoad].
+## Playtest-Runde 2 (A2): Wege um Wald, Wasser, Gebäude ([CrewRoute], [CrewNav]), freier Standplatz,
+## Füße und Räder auf dem Gelände ([CrewPose]), Fernfiguren ([CrewLod]); Lkw: [CrewRoad].
 
 ## Spieler muss so weit (m) gelaufen sein, bis die Einsatzstellen neu bestimmt werden.
 const SITE_STEP: float = 10.0
-## Neue Ziele je Bild (verteilt die Suche über mehrere Bilder).
-const CLAIMS_PER_FRAME: int = 2
+const CLAIMS_PER_FRAME: int = 2  # neue Ziele je Bild
 ## Pause (s) nach einer erfolglosen Baum-Suche, bevor dieselbe Einheit es wieder versucht.
 const CLAIM_RETRY_S: float = 0.4
 const FRESH_WALK_M: float = 6.0  # neue Crews starten so weit (m) vor dem ersten Baum
@@ -678,9 +675,12 @@ func _fell(m: Member) -> bool:
 func _release(m: Member, fall_if_due: bool) -> void:
 	if m.held == null:
 		return
-	if fall_if_due and m.held.info.rank < streamer.front_eff and CrewPending.feller_at_tree(m):
-		_fell(m)
-		return
+	if fall_if_due and m.held.info.rank < streamer.front_eff:
+		if CrewPending.feller_at_tree(m):
+			_fell(m)
+			return
+		if pending.hand_back(self, m):
+			return
 	var key: int = m.held.info.key()
 	_taken.erase(key)
 	streamer.set_reserved(key, false)
