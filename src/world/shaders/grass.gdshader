@@ -6,8 +6,16 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
+// Grafik-Stufe (0 Niedrig, 1 Mittel, 2 Hoch; project.godot [shader_globals]). Niedrig: Wind und
+// Farbe wie vor der Stylized-AAA-Runde; Mittel: laufende Böen, Wurzel-Schatten, Farbverlauf;
+// Hoch: dazu Durchlicht gegen die Sonne, Farbvariation je Gruppe und Reaktion auf Spieler/Fahrzeug.
+global uniform float gfx_quality;
+// Durchlicht (toon_light.gdshaderinc, TOON_TRANSLUCENT): Anteil je Halm, im Vertex-Shader gesetzt.
+varying float v_trans;
+#define TOON_TRANSLUCENT
 #include "res://src/world/shaders/toon_light.gdshaderinc"
 #include "res://src/world/shaders/terrain.gdshaderinc"
+#include "res://src/world/shaders/chase_cut.gdshaderinc"
 
 uniform vec3 col_base : source_color = vec3(0.2, 0.52, 0.16);
 uniform vec3 col_tip : source_color = vec3(0.62, 0.86, 0.3);
@@ -111,6 +119,10 @@ void vertex() {
 	float s = (1.0 - smoothstep(fade.x, fade.y, d)) * smoothstep(0.9, 1.8, d);
 	s *= mix(0.5, 1.15, g_hash(wcell + 5.1));
 	s *= smoothstep(0.32, 0.5, clump);
+	if (gfx_quality > 0.5) {
+		// Trockene Welt: lichter (einzelne Büschel fehlen), niedriger.
+		s *= step(dryness * 0.55, g_hash(wcell + 13.0)) * mix(1.0, 0.78, dryness);
+	}
 	float h = terrain_height(base);
 	if (h < terrain_water_at(base + world_origin) + 0.08 || h > terrain_zones.z - 150.0 || g_hash(wcell + 9.7) < 0.15
 			|| g_paved(base + world_origin)) {
@@ -120,13 +132,57 @@ void vertex() {
 	float a = g_hash(wcell + 3.3) * 6.2831;
 	vec3 v = VERTEX * s;
 	v.xz = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * v.xz;
-	// Wind an der Spitze.
-	v.xz += vec2(0.7, 0.4) * sin(TIME * 1.7 + base.x * 0.35 + base.y * 0.2) * 0.06 * UV.y * s;
+	float tip = UV.y;
+	float gust = 0.0;
+	v_trans = 0.0;
+	if (gfx_quality < 0.5) {
+		// Wind an der Spitze.
+		v.xz += vec2(0.7, 0.4) * sin(TIME * 1.7 + base.x * 0.35 + base.y * 0.2) * 0.06 * UV.y * s;
+	} else {
+		// Böen laufen als Wellenfront über das Feld (Weltkoordinaten: Phase springt beim Ursprung nicht);
+		// dazwischen wiegen die Halme leise, an der Gust-Front legen sie sich um und blitzen heller.
+		vec2 wpos = base + world_origin;
+		vec2 wd = vec2(0.87, 0.5);
+		float front = g_noise((wpos - wd * TIME * 4.0) / 16.0) * 0.7 + g_noise((wpos - wd * TIME * 6.5) / 5.0 + 3.0) * 0.3;
+		gust = smoothstep(0.45, 0.8, front);
+		float sway = sin(TIME * 1.7 + wpos.x * 0.35 + wpos.y * 0.2) * 0.05 + sin(TIME * 3.3 + wpos.x * 0.9 + wpos.y * 0.5) * 0.015;
+		float flutter = sin(TIME * 7.0 + wcell.x * 1.7 + wcell.y * 2.3) * 0.03 * gust;
+		float bend = (sway + gust * (0.07 + flutter)) * tip * tip * 1.3 * s;
+		v.xz += wd * bend + vec2(-wd.y, wd.x) * sway * 0.4 * tip * s;
+		v.y -= abs(bend) * 0.5;
+		if (gfx_quality > 1.5) {
+			// Spieler: Halme weichen aus, wenn man hindurchgeht; Fahrzeug: sie legen sich um.
+			vec2 pc = CAMERA_POSITION_WORLD.xz;
+			float on_foot = 1.0 - smoothstep(2.5, 4.0, CAMERA_POSITION_WORLD.y - h);
+			float pk = (1.0 - smoothstep(0.9, 2.8, distance(base, pc))) * on_foot;
+			vec2 pd = normalize(base - pc + vec2(1e-4));
+			v.xz += pd * pk * 0.3 * tip * tip * s;
+			v.y -= pk * 0.18 * tip * s;
+			if (chase_eye.w > 0.0) {
+				vec2 vt = chase_target.xz;
+				float vk = 1.0 - smoothstep(1.8, 4.4, distance(base, vt));
+				v.xz += normalize(base - vt + vec2(1e-4)) * vk * 0.5 * tip * tip * s;
+				v.y -= vk * 0.3 * tip * s;
+			}
+			v_trans = 1.6 * tip * s;
+		}
+	}
 	vec3 wp = vec3(base.x, h, base.y) + v;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
 	NORMAL = normalize((inverse(MODEL_MATRIX) * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	vec3 tip = mix(col_tip, col_dry, dryness * 0.7);
-	tint = mix(col_base, tip, UV.y) * mix(0.85, 1.12, g_hash(wcell + 7.7));
+	vec3 tip_col = mix(col_tip, col_dry, dryness * 0.7);
+	vec3 root_col = col_base;
+	if (gfx_quality > 0.5) {
+		// Trockenes Gras: gelblich schon an der Wurzel, die Spitzen ocker.
+		root_col = mix(col_base, col_base * vec3(1.45, 1.2, 0.55), dryness * 0.5);
+	}
+	tint = mix(root_col, tip_col, UV.y) * mix(0.85, 1.12, g_hash(wcell + 7.7));
+	if (gfx_quality > 0.5) {
+		// Dunkler Wurzelfuß (Selbstverschattung), Farbvariation je Gruppe, helle Gust-Front.
+		tint *= mix(0.6, 1.0, smoothstep(0.0, 0.5, UV.y));
+		tint *= mix(vec3(1.06, 1.0, 0.88), vec3(0.94, 1.04, 1.02), g_noise(wcell / 3.0 + 9.0));
+		tint += gust * UV.y * vec3(0.05, 0.07, 0.02) * s;
+	}
 }
 
 void fragment() {

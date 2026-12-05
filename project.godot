@@ -233,6 +233,10 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+gfx_quality={
+"type": "float",
+"value": 2.0
+}
 sky_wet={
 "type": "float",
 "value": 0.0

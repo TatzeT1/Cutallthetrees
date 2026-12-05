@@ -25,6 +25,10 @@ render_mode specular_disabled;
 // Wetter (M5.13 Punkt 4, SkyView): Nässe der Flächen und Leucht-Anteil (nachts/Gewitter).
 global uniform float sky_wet;
 global uniform float sky_lamp;
+// Grafik-Stufe (0 Niedrig, 1 Mittel, 2 Hoch; project.godot [shader_globals]): Niedrig rechnet
+// exakt wie vor der Stylized-AAA-Runde, Mittel Nah-Detail ohne Wurzeln, Steine, Pfützen und
+// Risse, Hoch alles.
+global uniform float gfx_quality;
 
 // Clipmap: halbe Kante eines Rings in Zellen; Loch des Polar-Netzes: Mitte (lokal), halbe Kante.
 uniform float clip_half_cells = 32.0;
@@ -377,11 +381,116 @@ vec3 canopy(vec2 p, float px) {
 	return crowns(p, px, c, 1.0, 0);
 }
 
+// Nah-Detail (Stylized-AAA): Anteil 0..1, ab Stufe Mittel und aus der Nähe; blendet zwischen
+// 28 und 70 m aus (danach ist es der ruhige Mittelwert wie bisher, kein Flimmern).
+float near_k(float cam_d) {
+	return gfx_quality > 0.5 ? 1.0 - smoothstep(28.0, 70.0, cam_d) : 0.0;
+}
+
+// Höhenfeld der Feinstruktur (Laubstreu, Erdklumpen) nur für Licht, 0..1.
+float relief_h(vec2 p, float cleared) {
+	float litter = vnoise(p * 3.1) * 0.6 + vnoise(p * 7.3 + 4.0) * 0.4;
+	float clod = vnoise(p * 2.2 + 9.0) * 0.65 + vnoise(p * 6.1) * 0.35;
+	return mix(litter, clod, cleared);
+}
+
+// Abstand zur nächsten Zellgrenze (Zelleinheiten, Differenz der zwei nächsten Punkte) für
+// Trockenrisse; y = Zufallswert der Zelle.
+vec2 voro_edge(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = hash22(i + g);
+			float d = length(g + 0.1 + o * 0.8 - f);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				id = hash12(i + g + 5.5);
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	return vec2(d2 - d1, id);
+}
+
 // Waldboden unter den Einzelbäumen: dunkles Moosgrün mit helleren Flecken; aus der Nähe mit
-// der Helligkeit des Waldboden-Fotos ([param lum], schon gestuft, 1 = neutral).
-vec3 forest_floor(vec2 p, float px, float lum) {
+// der Helligkeit des Waldboden-Fotos ([param lum], schon gestuft, 1 = neutral). Nah (ab Stufe
+// Mittel): Laubstreu, bei Hoch dazu Wurzeln, Steine und feuchte Stellen mit Pfützen-Glanz; mit
+// dem Bodenzustand wird er erdiger. rgb = Farbe, a = Glanz (Pfützen, 0..1).
+vec4 forest_floor(vec2 p, float px, float lum, float cam_d) {
 	float n = lnoise(p, 2.3, px) * 0.6 + lnoise(p, 9.0, px) * 0.4;
-	return col_floor * mix(0.86, 1.14, aastep(0.52, n, 0.06)) * lum;
+	vec3 c = col_floor * mix(0.86, 1.14, aastep(0.52, n, 0.06)) * lum;
+	float gloss = 0.0;
+	float nk = near_k(cam_d);
+	if (nk > 0.001) {
+		float dry = ground_state;
+		vec2 sun2 = normalize(sun_dir.xz + vec2(1e-4));
+		// Trockenheit: das Moos weicht, der Boden wird erdiger.
+		c = mix(c, mix(col_loam_wet, col_loam_dry, 0.5) * lum * 0.8, dry * 0.38 * nk);
+		// Laubstreu: Blätter (um 0,34 m), je Zelle gedreht, aus den Palettenfarben.
+		float lv = lod_vis(px, 0.34) * nk;
+		if (lv > 0.001) {
+			vec2 lp = p / 0.34;
+			vec2 li = floor(lp);
+			float lh = hash12(li + 3.7);
+			float la = hash12(li + 12.1) * 6.2832;
+			vec2 ld = fract(lp) - (hash22(li) * 0.46 + 0.27);
+			ld = mat2(vec2(cos(la), sin(la)), vec2(-sin(la), cos(la))) * ld * vec2(1.0, 2.2);
+			float leaf = (1.0 - smoothstep(0.15, 0.24, length(ld))) * step(0.12, hash12(li + 7.7));
+			float kind = hash12(li + 21.3);
+			vec3 lc = mix(mix(col_loam_wet, col_stump, 0.4), col_loam_dry * 0.85, step(0.4, kind));
+			lc = mix(lc, col_leaf_deep * 0.85, step(0.78 + dry * 0.22, kind));
+			lc *= mix(0.8, 1.12, lh) * (1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.025, abs(ld.y))));
+			c = mix(c, lc * lum, leaf * lv * 0.85);
+		}
+		if (gfx_quality > 1.5) {
+			// Wurzeln: geschwungene Linien dort, wo Rauschen es zulässt, mit hellem Grat.
+			float rv = lod_vis(px, 0.4) * nk;
+			if (rv > 0.001) {
+				vec2 rp = p + (vec2(vnoise(p / 2.7), vnoise(p / 2.7 + 5.3)) - 0.5) * 1.6;
+				float rn = abs(vnoise(rp / 2.1 + 11.0) - 0.5);
+				float rm = smoothstep(0.55, 0.7, vnoise(p / 7.0 + 21.0));
+				float rw = 0.035;
+				float brk = smoothstep(0.35, 0.55, vnoise(p / 1.1 + 14.0));
+				float root = (1.0 - smoothstep(rw * 0.5, rw, rn)) * rm * rv * brk;
+				float ridge = (1.0 - smoothstep(rw * 0.2, rw * 0.5, abs(rn - rw * 0.2))) * rm * rv * brk;
+				c = mix(c, col_stump * 0.78 * lum, root * 0.7);
+				c *= 1.0 + ridge * 0.25;
+			}
+			// Steine: einzelne runde Kiesel mit Schlagschatten und heller Sonnenseite.
+			float sv = lod_vis(px, 0.3) * nk;
+			if (sv > 0.001) {
+				vec2 sp = p / 1.3;
+				vec2 si = floor(sp);
+				if (hash12(si + 51.0) > 0.78) {
+					vec2 sd = fract(sp) - (hash22(si + 9.0) * 0.5 + 0.25);
+					float sr = mix(0.05, 0.12, hash12(si + 3.0));
+					float dist = length(sd);
+					float w = max(px / 1.3, 0.004);
+					float stone = 1.0 - smoothstep(sr - w, sr + w, dist);
+					float contact = (1.0 - smoothstep(sr, sr * 1.7 + w, dist)) - stone;
+					float lit = clamp(dot(sd / max(dist, 1e-3), sun2) * 0.5 + 0.5, 0.0, 1.0) * (1.0 - dist / sr * 0.4);
+					vec3 st = mix(col_rock * 0.66, col_loam_dry * 0.8, hash12(si + 17.0) * 0.5) * mix(0.72, 1.22, lit);
+					c = mix(c * (1.0 - clamp(contact, 0.0, 1.0) * 0.35 * sv), st, stone * sv);
+				}
+			}
+			// Feuchte Stellen: dunkler und kühler, darin kleine Pfützen mit Himmelsglanz.
+			float mo = vnoise(p / 5.5 + 40.0) * 0.7 + lnoise(p + 3.0, 1.7, px) * 0.3;
+			float moist = smoothstep(0.56, 0.72, mo) * (1.0 - dry * 0.85);
+			moist = max(moist, sky_wet * 0.5);
+			c *= mix(1.0, 0.74, moist * nk) * mix(vec3(1.0), vec3(0.93, 1.0, 1.05), moist * nk);
+			float pud = smoothstep(0.86 - 0.1 * sky_wet, 0.93 - 0.1 * sky_wet, vnoise(p / 3.4 + 77.0)) * (1.0 - dry) * nk;
+			c = mix(c, c * 0.38, pud);
+			gloss = pud;
+		}
+	}
+	return vec4(c, gloss);
 }
 
 vec3 use_color(float id) {
@@ -437,7 +546,9 @@ vec3 fields(vec2 p, float px) {
 // dunkler, feuchter Lehm, mit dem Alter und dem Bodenzustand trockener und heller; nur weiche,
 // großräumige Helligkeitsunterschiede (keine Kleckse), dazu lange Reifenspuren-Paare aus der Nähe.
 // Stümpfe auf dem Baumraster, weit hinter der Front das Patchwork der Folgenutzung (nur ohne Karte).
-vec3 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d, vec2 lum) {
+// [param mul] = Nah-Detail (Klumpen, Risse, Staub, Reifenprofil) als Farbfaktor; er wird erst nach
+// der Kartenschicht (Sand, Weg, Schlamm) aufgetragen, damit auch dort Risse und Klumpen stehen.
+vec4 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d, vec2 lum, out vec3 mul) {
 	float big = lnoise(p + 5.0, 160.0, px);
 	// Alter: innen (q klein) bzw. weit hinter der Front älter als an der Front.
 	float age = max(smoothstep(0.0, 0.65, 1.0 - q), smoothstep(40.0, 900.0, depth_m) * 0.7);
@@ -449,6 +560,8 @@ vec3 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d, vec2 
 	base *= mix(0.92, 1.07, smoothstep(0.25, 0.75, soft));
 	base = mix(base, base * vec3(1.06, 0.93, 0.86), smoothstep(0.45, 0.8, lnoise(p + 8.8, 1500.0, px)) * 0.6);
 	vec3 soil = base;
+	float rut_m = 0.0;
+	float tread = 0.0;
 	// Fahrspuren: Reifenspuren-Paare in langen, leicht geschwungenen Bahnen (Rückefahrzeuge).
 	float rut_vis = lod_vis(px, 1.1) * (1.0 - smoothstep(60.0, 260.0, cam_d));
 	if (rut_vis > 0.001) {
@@ -460,7 +573,56 @@ vec3 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d, vec2 
 		float seg = smoothstep(0.3, 0.5, vnoise(vec2(dot(rp, rd) / 70.0, lane * 1.7)));
 		float fx = (fract(cell) - 0.5) * 15.0;
 		float rut = line_mask(abs(abs(fx) - 0.95), 0.55, px) * present * seg * rut_vis;
+		rut_m = rut;
+		// Nah: Profil der Reifen als Fischgräten quer zur Spur.
+		tread = smoothstep(0.3, 0.7, abs(fract((dot(rp, rd) + (abs(fx) - 0.95) * 1.7) / 0.3) - 0.5) * 2.0) * lod_vis(px, 0.3);
 		soil = mix(soil, soil * vec3(0.6, 0.55, 0.5), rut * 0.75);
+	}
+	float gloss = 0.0;
+	float nk = near_k(cam_d);
+	vec3 soil_base = soil;
+	mul = vec3(1.0);
+	if (nk > 0.001) {
+		float dry = smoothstep(0.1, 0.85, ground_state);
+		float gv = lod_vis(px, 0.5) * nk;
+		// Klumpen und Körnung der Erde.
+		float clod = vnoise(p / 0.55 + 3.0) * 0.6 + vnoise(p / 0.21) * 0.4;
+		soil *= mix(1.0, mix(0.84, 1.1, smoothstep(0.3, 0.7, clod)), gv);
+		soil *= 1.0 + (vnoise(p / 0.13) - 0.5) * 0.12 * lod_vis(px, 0.13) * nk;
+		// Reifenprofil in den Spuren.
+		soil = mix(soil, soil * (0.7 + 0.3 * tread), rut_m * lod_vis(px, 0.3) * nk * 0.8);
+		// Trockenrisse: Platten mit Rissen, mit dem Bodenzustand mehr, breiter und heller Rand.
+		float crack_amt = smoothstep(0.25, 0.8, ground_state);
+		if (crack_amt > 0.01 && gfx_quality > 1.5) {
+			float cv = lod_vis(px, 0.3) * nk;
+			if (cv > 0.001) {
+				vec2 cp = p + (vec2(vnoise(p / 1.3), vnoise(p / 1.3 + 3.1)) - 0.5) * 0.7 + (vec2(vnoise(p / 0.45), vnoise(p / 0.45 + 8.7)) - 0.5) * 0.12;
+				vec2 ve = voro_edge(cp / 0.6);
+				float cm = smoothstep(0.1, 0.5, crack_amt * 1.3 + (vnoise(p / 7.0 + 30.0) - 0.5) * 0.9);
+				float cw = mix(0.012, 0.05, crack_amt) * (0.55 + 0.9 * vnoise(p / 0.9 + 2.0));
+				float aa = max(px / 0.6, 0.004);
+				float cw_soft = cw * 0.8 + aa;
+				float crack = (1.0 - smoothstep(cw * 0.3, cw + cw_soft, ve.x)) * cm * cv;
+				float rim = (1.0 - smoothstep(cw, cw * 3.5 + aa, ve.x)) * cm * cv;
+				soil *= mix(1.0, 0.94 + ve.y * 0.12, cm * cv);
+				soil = mix(soil, soil * 1.06, rim * 0.4);
+				soil = mix(soil, soil * 0.78, rim * 0.6);
+				soil = mix(soil, soil * 0.42, crack);
+			}
+		}
+		// Staub: heller, blasser, in Schwaden.
+		float dust = smoothstep(0.3, 0.9, ground_state) * (0.5 + 0.5 * vnoise(p / 3.0 + 14.0));
+		float lu = dot(soil, vec3(0.3, 0.59, 0.11));
+		soil = mix(soil, soil * 1.08 + vec3(0.05, 0.045, 0.03), dust * 0.45 * nk);
+		soil = mix(soil, vec3(lu * 1.05), dust * 0.2 * nk);
+		// Feuchte: in den Spuren des frischen Kahlschlags stehen Pfützen.
+		if (gfx_quality > 1.5) {
+			float puddle = rut_m * smoothstep(0.35, 0.6, vnoise(p / 4.0 + 55.0)) * (1.0 - dry) * nk;
+			soil = mix(soil, soil * 0.55, puddle * 0.8);
+			gloss = puddle;
+		}
+		mul = clamp(soil / max(soil_base, vec3(0.03)), vec3(0.3), vec3(1.6));
+		soil = soil_base;
 	}
 	// Stümpfe auf dem Baumraster (3,8 m), solange sie größer als ein Bildpunkt sind; erst
 	// jenseits der 3D-Stümpfe (ForestRenderer.STUMP_RANGE = 150 m).
@@ -480,7 +642,7 @@ vec3 cleared_ground(vec2 p, float px, float q, float depth_m, float cam_d, vec2 
 	field = mix(field, ground_old, smoothstep(0.45, 1.0, ground_state) * 0.4);
 	// Folgenutzung erst weit hinter der Front (ab ~1,5–5 km), vorne frischer Kahlschlag.
 	float later = (1.0 - smoothstep(0.35, 0.75, q)) * smoothstep(1500.0, 5000.0, depth_m);
-	return mix(soil, field, later * 0.8 * (1.0 - terrain_map_on));
+	return vec4(mix(soil, field, later * 0.8 * (1.0 - terrain_map_on)), gloss);
 }
 
 // Außerhalb des Konzessionsgebiets (kompakte Welt, M5.5b Teil 3): Fernwald der
@@ -617,17 +779,20 @@ vec3 map_surface(vec3 col, vec2 p, float px, float gh, vec3 wn, float cam_d) {
 	vec2 uv = (p + vec2(terrain_map_info.z)) / full * ((px_n - 1.0) / px_n) + vec2(0.5 / px_n);
 	vec4 m = texture(terrain_masks, uv);
 	vec4 w = texture(terrain_water_tex, uv);
-	float nz = (vnoise(p / 14.0) - 0.5) * 0.3;
+	// Nah zusätzlich feines Rauschen: Sand, Schlamm, Weg und Fels laufen ausgefranst ineinander.
+	float nk = near_k(cam_d);
+	float nz = (vnoise(p / 14.0) - 0.5) * 0.3 + (vnoise(p / 1.6) - 0.5) * 0.22 * nk + (vnoise(p / 4.5 + 8.0) - 0.5) * 0.4 * nk;
+	float sw = 0.2 * nk;
 	float fine = mix(0.95, 1.05, vnoise(p / 2.2));
 	// Sand und Kies: helle Bänke.
-	float sand = smoothstep(0.3, 0.7, m.a + nz);
+	float sand = smoothstep(0.3 - sw, 0.7 + sw, m.a + nz);
 	col = mix(col, col_sand * fine, sand * 0.95);
 	// Schlamm, Sumpf und Ufer: dunkle, feuchte Erde mit Olivton (Sumpfboden, keine braunen Flecken).
-	float mud = smoothstep(0.3, 0.8, m.g + nz);
+	float mud = smoothstep(0.3 - sw, 0.8 + sw, m.g + nz);
 	vec3 mud_col = mix(col_soil * 0.5, col_leaf_deep * 0.55, 0.45) * fine;
 	col = mix(col, mud_col, mud * 0.7);
 	// Weg, Gasse, Platz: festgetretene Erde.
-	float path = smoothstep(0.35, 0.7, m.b + nz * 0.6);
+	float path = smoothstep(0.35 - sw, 0.7 + sw, m.b + nz * 0.6);
 	col = mix(col, col_trail * fine, path * 0.92);
 	// Fels nur an wirklich steilen Stellen (ab etwa 40°), dort wo die Karte Fels sagt; der Übergang
 	// ist breit, damit am Hang keine Flecken entstehen.
@@ -777,6 +942,9 @@ void fragment() {
 	}
 	vec3 col;
 	vec3 water_glow = vec3(0.0);
+	float ground_gloss = 0.0;
+	vec3 det_mul = vec3(1.0);
+	float det_w = 0.0;
 	if (r >= orad) {
 		col = outside(p, th, r - orad, px);
 	} else {
@@ -791,11 +959,14 @@ void fragment() {
 		s = mix(s, -10.0, in_pad);
 		// Entfernung relativ zur Front ohne Straßen-Vorsprung (sonst Geisterstreifen).
 		float q = r / max(clear_radius, 1e-3);
-		vec3 forest = r_cam < trees_radius ? forest_floor(p, px, lum.r) : canopy(p, px);
+		vec4 forest4 = r_cam < trees_radius ? forest_floor(p, px, lum.r, cam_d) : vec4(canopy(p, px), 0.0);
+	vec3 forest = forest4.rgb;
 		// Zwischen den nahen Baumgruppen liegt Schatten; aus großer Höhe zählt nur das Dach.
 		forest *= mix(0.66, 1.0, smoothstep(2.0, 25.0, px));
 		float dist_m = max(clear_radius - eff, 0.0) * g;
-		vec3 bare = cleared_ground(p, px, q, dist_m, cam_d, lum.gb);
+		vec3 bare_mul;
+		vec4 bare4 = cleared_ground(p, px, q, dist_m, cam_d, lum.gb, bare_mul);
+	vec3 bare = bare4.rgb;
 		vec4 rd = roads(r, th, px, q) * (1.0 - smoothstep(0.85, 1.0, q))
 			* smoothstep(250.0, 600.0, clear_radius);
 		bare = mix(bare, bare * 0.78, rd.y);
@@ -825,7 +996,29 @@ void fragment() {
 		// Schatten des Waldrands (bis ~8 m bzw. 2 Bildpunkte), kühl getönt.
 		float shadow = max(1.0 - smoothstep(0.0, 8.0, dist_m), 1.0 - smoothstep(0.5, 2.5, -s));
 		bare = mix(bare, bare * toon_shadow_tint * 0.75, 0.6 * shadow * step(s, 0.0));
-		col = mix(bare, forest, smoothstep(-0.7, 0.7, s));
+		float wf = smoothstep(-0.7, 0.7, s);
+		float nk = near_k(cam_d);
+		if (nk > 0.001) {
+			// Weicher Übergang Wald/Rodung: der Rand wellt sich um etwa einen Meter und läuft über
+			// 0,9 m aus (Weltmaß), statt als scharfe Kreislinie zu stehen.
+			float em = mix(s * ew * g, -50.0, in_pad);
+			float soft = (vnoise(p / 2.4 + 6.0) - 0.5) * 1.6 + (vnoise(p / 0.6) - 0.5) * 0.5;
+			float wm = max(0.9 * nk, 0.7 * ew * g);
+			wf = smoothstep(-wm, wm, em + soft * nk);
+		}
+		col = mix(bare, forest, wf);
+		ground_gloss = mix(bare4.a, forest4.a, wf);
+		det_mul = bare_mul;
+		det_w = 1.0 - wf;
+		if (nk > 0.001) {
+			// Feinrelief: nur im Licht (Albedo) und als leicht gekippte Normale.
+			float h0 = relief_h(p, 1.0 - wf);
+			vec2 gr = vec2(relief_h(p + vec2(0.1, 0.0), 1.0 - wf) - h0, relief_h(p + vec2(0.0, 0.1), 1.0 - wf) - h0) * 10.0;
+			vec2 sun2 = normalize(sun_dir.xz + vec2(1e-4));
+			col *= 1.0 - clamp(dot(gr, sun2) * 0.05, -0.11, 0.11) * nk;
+			vec3 wn2 = normalize(wn + vec3(-gr.x, 0.0, -gr.y) * 0.06 * nk);
+			NORMAL = normalize((VIEW_MATRIX * vec4(wn2, 0.0)).xyz);
+		}
 		float seam = (1.0 - smoothstep(1.0, 2.6, -s)) * step(s, 0.0) * smoothstep(3.0, 10.0, px);
 		col = mix(col, col_seam, seam * 0.85 * front_seam);
 		// Waldgrenze zur Savanne weich.
@@ -849,7 +1042,7 @@ void fragment() {
 			: smoothstep(terrain_far.x - 0.3, terrain_far.y, terrain_ring_ratio(p, length(p)));
 		col *= 1.0 + clamp(tilt * mix(0.75, 1.3, far_k), mix(-0.22, -0.34, far_k), mix(0.1, 0.16, far_k));
 	}
-	float steep_n = wn.y + (vnoise(p / 7.0) - 0.5) * 0.14 + (vnoise(p / 23.0) - 0.5) * 0.1;
+	float steep_n = wn.y + (vnoise(p / 7.0) - 0.5) * 0.14 + (vnoise(p / 23.0) - 0.5) * 0.1 + (vnoise(p / 1.3) - 0.5) * 0.1 * near_k(cam_d);
 	// Paket W3: Im Gebirge (Dschungel-Bergland) bleibt Wald bis etwa 45°, erst steiler Fels.
 	float mtn_zone = 0.0;
 	if (clip_mode > 0.5) {
@@ -928,6 +1121,8 @@ void fragment() {
 		if (terrain_map_on > 0.5) {
 			col = map_surface(col, p, px, gh, wn, cam_d);
 		}
+		// Nah-Detail der Rodung (Risse, Klumpen, Staub) über Boden, Sand und Weg, nicht an Wänden.
+		col *= mix(vec3(1.0), det_mul, det_w * (1.0 - steep));
 		// Wasserfälle: Bach über das Plateau, Fall die Wand hinab, Becken mit Gischt am Fuß.
 		vec4 wf = waterfalls(p, px, gh);
 		col = mix(col, wf.rgb, wf.a);
@@ -981,6 +1176,8 @@ void fragment() {
 		col = mix(col, col * vec3(0.84, 0.88, 0.93), sky_wet);
 		wet_sheen = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * sky_wet * 0.16;
 	}
+	// Pfützen-Glanz: Himmelsfarbe, an flachen Blickwinkeln stärker (nachts kaum).
+	wet_sheen += ground_gloss * (0.02 + 0.15 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5)) * (1.0 - sky_lamp * 0.8);
 	// Atmosphären-Dunst am Erdrand: je flacher der Blick, desto blauer (Cartoon-Erdkugel).
 	if (limb_haze > 0.001) {
 		vec2 rel = world_pos.xz - CAMERA_POSITION_WORLD.xz;
