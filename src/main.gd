@@ -922,6 +922,11 @@ func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector
 			hud.flash_hint("HINT_LOGS_TRUCK")
 		"intake_fed":
 			floating.spawn(world_pos, tr("INTAKE_FED") % count, ICON_TREE, COLOR_EVENT)
+		"intake":
+			var line: String = tr("INTAKE_HAND_IN_DONE") % count
+			if money > 0.0:
+				line += " (+" + fmt.money(money) + ")"
+			floating.spawn(world_pos, line, ICON_TREE, COLOR_EVENT)
 		"sale_point":
 			floating.spawn(
 				world_pos,

@@ -3,12 +3,19 @@ extends GutTest
 ## Szene bleibt lesbar), Regen und Gewitter, Lichter-Budget, Einstellung „immer Tag“, Spielstand.
 
 const MAIN: PackedScene = preload("res://scenes/main.tscn")
+## Eigene Einstellungsdatei: Die Hauptszene liest sonst die echten Einstellungen des Rechners
+## („immer Tag“, Regen „leicht“) und die Nacht-Prüfung hinge von ihnen ab.
+const TEST_SETTINGS: String = "user://test_sky_settings.cfg"
 
 var main: Node
 var world: GameWorld
+var _old_path: String = ""
 
 
 func before_each() -> void:
+	_old_path = AudioManager.settings_path
+	AudioManager.settings_path = TEST_SETTINGS
+	DirAccess.remove_absolute(TEST_SETTINGS)
 	GameManager.stop()
 	GameManager.start_new(false)
 	main = MAIN.instantiate()
@@ -21,6 +28,8 @@ func after_each() -> void:
 	main.queue_free()
 	await get_tree().process_frame
 	GameManager.stop()
+	AudioManager.settings_path = _old_path
+	DirAccess.remove_absolute(TEST_SETTINGS)
 
 
 func _sky_at(solar: float, kind: int) -> void:

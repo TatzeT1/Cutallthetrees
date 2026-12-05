@@ -50,6 +50,41 @@ func _cam_is(rig: PlayerRig) -> bool:
 	return smoke.get_viewport().get_camera_3d() == rig.camera()
 
 
+## Welt-Bauten (Paket B11): Ankunft am Landepad, Haupt-Annahme mit Händler, eine Annahme setzen,
+## Stämme abgeben (landen in der Röhre).
+func _world_intake(st: GameState) -> void:
+	var site: WorldSiteView = world.logs.site
+	if not _c(site != null and site.pad != null, "Landepad: steht in der Welt"):
+		return
+	_c(site.figures.has(WorldIntakes.MAIN_ID), "Haupt-Annahme: Händler steht dort")
+	var s: GameSession = GameManager.session
+	st.capital = 1.0e6
+	st.refinement_level = maxi(st.refinement_level, 1)
+	if FactoryChain.place(s, "chute", 60, -38) <= 0:
+		_c(false, "Schacht für den Röhren-Test setzen")
+		return
+	st.base.tube.level = 1
+	var me: PlayerState = st.host()
+	var at: Vector2 = Vector2(me.x, me.z) + Vector2(5.0, 12.0)
+	var placed: CommandResult = GameManager.submit(GameCommand.intake_place(at.x, at.y))
+	_c(
+		placed.ok or placed.reason == WorldIntakes.NOT_CLEARED,
+		"Annahme setzen (%s)" % placed.reason
+	)
+	await _frames(3)
+	if placed.ok:
+		_c(site.nodes.size() == 2, "Annahme: steht in der Welt")
+	for _i: int in 3:
+		me.logs.append(HandLogs.code(0, false))
+	me.x = GameManager.defs.tube.main_at.x
+	me.z = GameManager.defs.tube.main_at.y
+	var r: CommandResult = GameManager.submit(GameCommand.intake_hand_in(WorldIntakes.MAIN_ID))
+	_c(r.ok and me.logs.is_empty(), "Abgabe an der Haupt-Annahme (%s)" % r.reason)
+	_c(st.base.tube.stems(12) > 0, "Abgabe: Stämme liegen in der Röhre")
+	await _frames(3)
+	_done("Welt-Bauten: Landepad, Händler, Annahme setzen, Abgabe in die Röhre")
+
+
 func run() -> void:
 	GameManager.start_new(false)
 	await _frames(2)
@@ -100,6 +135,7 @@ func run() -> void:
 	_c(GameManager.submit(GameCommand.click()).ok, "Welt: Fällbefehl angenommen")
 	await _frames(3)
 	_c(st.felled > felled0, "Welt: gefällt (%.2f -> %.2f)" % [felled0, st.felled])
+	await _world_intake(st)
 	# Heimkehr: H eine Sekunde halten.
 	Input.action_press(SceneHost.ACTION_HOME)
 	var held_ms: int = Time.get_ticks_msec()

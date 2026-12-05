@@ -117,6 +117,12 @@ const BASE_STAGE_UP: String = "base_stage_up"
 const HAND_WORK: String = "hand_work"
 const STATION_PLACE: String = "station_place"
 const STATION_UPGRADE: String = "station_upgrade"
+## Annahmestellen der Welt (Paket B11, [IntakeCommands]): `intake_place` (`x`, `z`) kauft und
+## stellt eine weitere Annahme, `intake_hand_in` gibt die Trage ab, `intake_sell` verkauft sie roh
+## (je `id` der Annahme, Standard die Haupt-Annahme).
+const INTAKE_PLACE: String = "intake_place"
+const INTAKE_HAND_IN: String = "intake_hand_in"
+const INTAKE_SELL: String = "intake_sell"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -169,6 +175,9 @@ const TYPES: PackedStringArray = [
 	HAND_WORK,
 	STATION_PLACE,
 	STATION_UPGRADE,
+	INTAKE_PLACE,
+	INTAKE_HAND_IN,
+	INTAKE_SELL,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -524,6 +533,20 @@ static func station_place(station: String, cx: int, cz: int, rot: int = 0) -> Di
 	return make(STATION_PLACE, {"station": station, "cx": cx, "cz": cz, "rot": rot})
 
 
+## Weitere Annahme an der Weltstelle (x, z) kaufen ([IntakeCommands.place]).
+static func intake_place(x: float, z: float) -> Dictionary:
+	return make(INTAKE_PLACE, {"x": x, "z": z})
+
+
+## Trage an der Annahme [param id] abgeben ([IntakeCommands], Röhre) bzw. roh verkaufen.
+static func intake_hand_in(id: int = 0) -> Dictionary:
+	return make(INTAKE_HAND_IN, {"id": id})
+
+
+static func intake_sell(id: int = 0) -> Dictionary:
+	return make(INTAKE_SELL, {"id": id})
+
+
 ## Arbeitsgang an der Hand-Station [param station]; [param grade] 0 = normal, 1 = perfekt.
 static func hand_work(station: String, grade: int = 0, recipe: String = "") -> Dictionary:
 	var args: Dictionary = {"station": station, "grade": grade}
@@ -602,6 +625,13 @@ static func check(cmd: Variant) -> String:
 					return "bad_grade"
 				if args.has("recipe") and typeof(args["recipe"]) != TYPE_STRING:
 					return "bad_recipe"
+		INTAKE_PLACE:
+			for k: String in ["x", "z"]:
+				if not _is_coord(args.get(k)):
+					return "bad_coord"
+		INTAKE_HAND_IN, INTAKE_SELL:
+			if args.has("id") and not _is_count(args["id"]):
+				return "bad_count"
 		BODY, TELEPORT, LEAVE, PLACE:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):

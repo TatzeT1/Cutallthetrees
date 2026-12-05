@@ -58,13 +58,14 @@ func test_travel_sets_the_place_and_remembers_the_body() -> void:
 	assert_eq(from_loc, "base")
 	assert_eq(to_loc, "world:amazon")
 	assert_eq(p.base_pos, PackedFloat64Array([3.0, 4.0, 0.5]), "Lage in der Basis gemerkt")
-	assert_eq([p.x, p.z], [0.0, 0.0], "neuer Ort ohne Merker: Ursprung")
+	var pad: Vector2 = s.defs.tube.arrival_at
+	assert_eq([p.x, p.z], [pad.x, pad.y], "Ankunft am Landepad")
 	assert_true(s.apply(GameCommand.teleport(100.0, -50.0, 1.0)).ok)
 	assert_true(s.apply(GameCommand.travel("base")).ok)
 	assert_eq([p.x, p.z, p.yaw], [3.0, 4.0, 0.5], "Basis-Lage wiederhergestellt")
 	assert_eq(p.world_pos["amazon"], PackedFloat64Array([100.0, -50.0, 1.0]))
 	assert_true(s.apply(GameCommand.travel("amazon")).ok)
-	assert_eq([p.x, p.z, p.yaw], [100.0, -50.0, 1.0], "Welt-Lage wiederhergestellt")
+	assert_eq([p.x, p.z], [pad.x, pad.y], "der Weg in die Welt endet immer am Landepad")
 
 
 func test_travel_event_and_rejections() -> void:

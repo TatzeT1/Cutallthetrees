@@ -7,3 +7,6 @@ extends GutHookScript
 func run() -> void:
 	if OS.get_environment("CTT_TERRAIN_MAP") != "1":
 		Terrain.use_map = false
+	# Die Hauptszene liest die Einstellungen: Tests dürfen nicht von denen des Rechners abhängen.
+	AudioManager.settings_path = "user://test_settings.cfg"
+	DirAccess.remove_absolute(AudioManager.settings_path)

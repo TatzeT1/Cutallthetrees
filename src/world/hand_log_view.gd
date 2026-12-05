@@ -21,6 +21,8 @@ var terrain: Terrain = null
 var defs: Defs = null
 ## Händlerstand (oder null, wenn das Modell fehlt) und sein Ort (Welt-x/z) und Drehung.
 var stand: Node3D = null
+## Landepad, Haupt-Annahme und aufgestellte Annahmen (Paket B11; null ohne Röhre).
+var site: WorldSiteView = null
 var trader_at: Vector2 = Vector2.ZERO
 var trader_yaw: float = 0.0
 ## Laden, Händler-Figuren und Mobiler Stand (M5.10 B3, Kind dieses Knotens).
@@ -57,7 +59,12 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	# Die Theke zeigt zum Basislager (Startpunkt am Ursprung).
 	var d: Vector2 = -trader_at
 	trader_yaw = atan2(-d.x, -d.y) if d.length() > 0.1 else 0.0
-	if ResourceLoader.exists(TRADER_MODEL):
+	# Mit Röhre (Paket B11) kauft die Haupt-Annahme am Landepad an: kein eigener Händlerstand.
+	if defs.tube.enabled:
+		site = WorldSiteView.new()
+		add_child(site)
+		site.setup(defs, terrain)
+	elif ResourceLoader.exists(TRADER_MODEL):
 		stand = (load(TRADER_MODEL) as PackedScene).instantiate() as Node3D
 		stand.name = "TraderStand"
 		AssetMeshes.toonify(stand)
@@ -183,7 +190,14 @@ func trader_walls() -> PackedFloat32Array:
 		WallBoxes.add(out, trader_at.x, trader_at.y, STAND_HALF.x, STAND_HALF.y, trader_yaw)
 	if trade != null:
 		out.append_array(trade.walls())
+	if site != null:
+		out.append_array(site.walls())
 	return out
+
+
+## Begehbare Flächen des Landepads (lokal, [WallBoxes.FLOOR_STRIDE]).
+func site_floors() -> PackedFloat32Array:
+	return site.floors(origin) if site != null else PackedFloat32Array()
 
 
 func shift_origin(_delta: Vector3) -> void:

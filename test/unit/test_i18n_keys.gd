@@ -18,6 +18,8 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	"LICENSE_SECTION_",
 	"HIRE_",
 	"TICKER_FACTORY_",
+	# Annahmestellen setzen (B11): Gründe der Ablehnung aus [IntakeCommands] bzw. [WorldIntakes].
+	"INTAKE_ERR_",
 	# Bau-Modus (M5.9 Paket UI): Namen aus Teile-, Rezept- und Waren-IDs ([BuildText]), Gründe,
 	# Gruppen, Engpässe, Tutorial-Schritte, Märkte und Maschinenstatus aus Code-Tabellen.
 	"BUILD_REASON_",

@@ -413,6 +413,11 @@ SUITE_STAGES=(
   "tab_ohne_haendler|--felled=0 --tree=open --hand=trade:tab"
   "tab_mit_hotline|--felled=0 --tree=open --hand=trade:tab_hotline"
   "haendler_stand|--felled=0 --hand=trade:stand"
+  # B11 (Welt anpassen): Zustände aus tools/screenshot_welt.gd.
+  "welt_landepad|--felled=0 --hand=welt:pad"
+  "welt_annahme|--felled=0 --hand=welt:annahme"
+  "welt_rohverkauf|--felled=0 --hand=welt:verkauf"
+  "welt_siedlung|--felled=0 --hand=welt:siedlung"
   # M5.10 B5 (Polter, Abholer, Verrottung, Pflanzen): Zustände aus tools/screenshot_logs.gd.
   "logistik_front_polter|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:front"
   "logistik_hand_polter|--felled=3e5 --hand=logs:hand"
