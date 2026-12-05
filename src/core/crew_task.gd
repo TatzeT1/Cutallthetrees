@@ -66,7 +66,7 @@ var due_for: float = -1.0
 ## Ereignisse des letzten [method step] (die Darstellung liest und spielt Ton/Späne/Fall).
 var hit_now: bool = false
 var fell_now: bool = false
-## Im letzten Schritt festgefahren: Ziel wurde aufgegeben (Befund R3-14), die Sicht gibt den Baum frei.
+## Im letzten Schritt festgefahren, Ziel aufgegeben (R3-14): Die Sicht gibt den Baum frei.
 var stuck_now: bool = false
 ## Gefällte Bäume insgesamt (Statistik, Tests).
 var felled: int = 0

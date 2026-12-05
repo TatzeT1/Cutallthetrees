@@ -189,7 +189,8 @@ const FALL_CLEAR: float = 90.0
 const BIG_BLOCK: float = 5.0
 ## Eimer der Baumsperre (m).
 const BUCKET: float = 64.0
-## Größter Treffer-Radius eines Teils (Felsen, Karstnadeln bis 7,8 m): Eimer-Suche in near() wird darum erweitert (Befund R3-08).
+## Größter Treffer-Radius eines Teils (Felsen, Karstnadeln bis 7,8 m): near() sucht darum
+## entsprechend weiter (Befund R3-08).
 const MAX_HIT_M: float = 8.0
 ## Suchfeld (halbe Kante, m).
 const EXTENT: float = 1500.0

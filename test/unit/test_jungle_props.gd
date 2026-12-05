@@ -177,5 +177,6 @@ func test_near_finds_big_hit_across_bucket_border() -> void:
 	p.block = 1.0
 	p.hit = 7.5
 	own.add(p)
-	assert_true(own.near(JungleProps.BUCKET * 3.0 - 6.0, 10.0, 1.0).has(0), "7 m entfernt, anderer Eimer")
+	var found: PackedInt32Array = own.near(JungleProps.BUCKET * 3.0 - 6.0, 10.0, 1.0)
+	assert_true(found.has(0), "7 m entfernt, anderer Eimer")
 	assert_eq(own.near(JungleProps.BUCKET * 3.0 - 8.0, 10.0, 0.5).size(), 0, "zu weit")
