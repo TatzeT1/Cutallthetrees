@@ -100,3 +100,19 @@ func test_free_bay_points_move_outward_past_blocked_ground() -> void:
 		assert_lte(p.distance_to(c), HaulTraffic.BAY_MAX_RADIUS_M)
 	var none: Callable = func(_p: Vector2) -> bool: return false
 	assert_eq(HaulTraffic.free_bay_points(c, out, none), HaulTraffic.bay_points(c, out))
+
+
+func test_nearest_free_bay_facing_uses_only_the_approach_side() -> void:
+	var c: Vector2 = Vector2(10.0, 5.0)
+	# Bucht 0 liegt im Osten (Rückseite), 1 und 2 im Westen.
+	var bays: PackedVector2Array = HaulTraffic.bay_points(c, Vector2(1.0, 0.0))
+	var from: Vector2 = c + Vector2(-30.0, 0.0)
+	var owners: PackedInt32Array = PackedInt32Array([-1, -1, -1])
+	var k: int = HaulTraffic.nearest_free_bay_facing(bays, owners, from, c)
+	assert_ne(k, 0, "nicht die Bucht hinter dem Werk")
+	assert_gt((bays[k] - c).dot(from - c), 0.0)
+	owners[k] = 7
+	var k2: int = HaulTraffic.nearest_free_bay_facing(bays, owners, from, c)
+	assert_true(k2 > 0 and k2 != k, "die zweite Bucht der Anfahrtsseite")
+	owners[k2] = 8
+	assert_eq(HaulTraffic.nearest_free_bay_facing(bays, owners, from, c), -1, "hinten bleibt tabu")

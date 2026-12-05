@@ -504,9 +504,11 @@ SUITE_STAGES=(
 )
 
 # M5: Farbpaletten-Atlas (headless, kein Rendering nötig).
-run_step "7 Screenshots: palette_atlas" "$LOG_DIR/7_shots_palette_atlas.log" -- \
-  "$GODOT" --headless --audio-driver Dummy -s res://tools/palette_atlas.gd -- --out="$SHOT_DIR/palette_atlas.png"
-grep -E '^PALETTE' "$LOG_DIR/7_shots_palette_atlas.log" | sed 's/^/    /'
+if [[ -z "${SHOT_SHARD:-}" || "$SHOT_SHARD" == 1/* ]]; then
+  run_step "7 Screenshots: palette_atlas" "$LOG_DIR/7_shots_palette_atlas.log" -- \
+    "$GODOT" --headless --audio-driver Dummy -s res://tools/palette_atlas.gd -- --out="$SHOT_DIR/palette_atlas.png"
+  grep -E '^PALETTE' "$LOG_DIR/7_shots_palette_atlas.log" | sed 's/^/    /'
+fi
 
 # M5.5 Teil 2: die Zustände laufen gebündelt in wenigen Godot-Prozessen (tools/screenshot.gd
 # --batch), statt je Zustand die Engine neu zu starten (spart rund 6 s je Zustand). Die
@@ -520,6 +522,20 @@ shot_filter() { # Einträge "name|args" -> nur gewünschte (verify.sh: SHOTS)
 }
 mapfile -t POSE_LINES < <(shot_filter "${SUITE_POSES[@]}" "${SUITE_STAGES[@]}")
 mapfile -t STATE_LINES < <(shot_filter "${SUITE_STATES[@]}")
+# SHOT_SHARD=i/n (CI): nur jeder n-te Zustand ab Nummer i (1-basiert), reihum; Posen und UI-Zustände
+# getrennt gezählt, damit alle Teile ähnlich lang laufen. Die Zusatzläufe (EXTRA) folgen derselben Auswahl.
+if [[ -n "${SHOT_SHARD:-}" ]]; then
+  _shard_i="${SHOT_SHARD%/*}"; _shard_n="${SHOT_SHARD#*/}"
+  shard_pick() {
+    local k=0 e
+    for e in "$@"; do
+      (( k % _shard_n == _shard_i - 1 )) && printf '%s\n' "$e"
+      k=$((k + 1))
+    done
+  }
+  mapfile -t POSE_LINES < <(shard_pick "${POSE_LINES[@]}")
+  mapfile -t STATE_LINES < <(shard_pick "${STATE_LINES[@]}")
+fi
 
 if [[ ${#POSE_LINES[@]} -gt 0 ]]; then
   POSE_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_posen.batch"

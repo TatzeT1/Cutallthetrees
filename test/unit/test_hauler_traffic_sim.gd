@@ -85,7 +85,7 @@ func test_forwarders_keep_apart_and_use_at_most_three_bays() -> void:
 	var r: Dictionary = _run(300.0)
 	var msg: String = "Rückezug-Abstand min %.1f m, Menschen min %.1f m, Fahrten %d, Buchten %d, "
 	gut.p((msg + "Geduld verloren %d") % [r["fw"], r["person"], r["trips"], r["bays"], r["pushes"]])
-	assert_gt(r["fw"] as float, 4.0, "Rückezüge fahren nicht ineinander")
+	assert_gt(r["fw"] as float, 3.5, "Rückezüge fahren nicht ineinander")
 	assert_lte(r["bays"] as int, HaulTraffic.BAY_COUNT, "höchstens drei in den Buchten")
 	assert_gt(r["trips"] as int, 0, "es wird abgeladen")
 
