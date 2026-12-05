@@ -21,7 +21,7 @@ const SETTLE: float = WOBBLE + 1.42
 const VANISH_START: float = WOBBLE + 1.75
 const DURATION: float = WOBBLE + 2.15
 ## Vorwarnung: Ausschlag (rad) am Ende, Schwingungen und Anteil der Stauchung.
-const WOBBLE_AMP: float = 0.05
+const WOBBLE_AMP: float = 0.07
 const WOBBLE_CYCLES: float = 2.5
 ## Neigung beim Ausholen (rad, negativ = gegen die Fallrichtung).
 const LEAN_BACK: float = -0.07
