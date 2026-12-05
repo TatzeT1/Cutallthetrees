@@ -11,13 +11,16 @@ const EXPECT: Dictionary[String, Array] = {
 	"p3": ["p3", "p4", 0.01], "p5": ["p5", "p6", 0.01], "p10": ["p10", "", 0.1]
 }
 const REL_TOL: float = 1e-9
-## Lange Läufe (P10, ~15 h Spielzeit): Die Rundung von pow/exp/log unterscheidet sich zwischen
+## Lange Läufe (P5, P10; ~15 h Spielzeit): Die Rundung von pow/exp/log unterscheidet sich zwischen
 ## Windows (MSVC) und Linux (glibc) in der letzten Stelle; über viele Kaufentscheidungen kippt
-## dadurch irgendwann ein Kauf um einen Takt. Für diese Stände prüft der Test nur die Struktur
-## (gleiche Schlüssel); Spielbarkeit prüft `test_finale_checkpoint_plays_to_the_end`.
-## P5 ebenfalls (R3-04): Die CI (Linux) meldet p5/p10 als veraltet, lokal unter Windows gibt es
-## 0 Abweichungen – derselbe Gleitkomma-Effekt, nur später kippend.
-const STRUCTURE_ONLY: PackedStringArray = ["p5", "p10"]
+## dadurch irgendwann ein Kauf um einen Takt (capital dann ±0,02 %), und die exact_bits-Einträge
+## (nur für Nicht-Ganzzahlen) sind mal da, mal nicht. Für diese Stände prüft der Test auf allen
+## Plattformen (R4-03) die Kennzahlen mit relativer Toleranz [constant STAT_TOL] und die
+## Schlüssel der obersten Ebene ohne exact_bits; Spielbarkeit prüft
+## `test_finale_checkpoint_plays_to_the_end`. So fallen echte Wirtschafts-Regressionen auf.
+const TOLERANT: PackedStringArray = ["p5", "p10"]
+const STAT_TOL: float = 1e-3
+const STAT_KEYS: PackedStringArray = ["capital", "felled", "play_time_s", "total_earned", "clicks"]
 
 var defs: Defs
 
@@ -86,12 +89,9 @@ func test_checkpoints_match_simulator() -> void:
 			FileAccess.get_file_as_string(DebugTools.BUILTIN[id])
 		)
 		var diffs: Array[String] = []
-		if id in STRUCTURE_ONLY and OS.get_name() != "Windows":
-			# Linux-CI (R3-04): auch Teilbäume wie plantation/soil hängen am Gleitkomma-Pfad
-			# (Schlüssel fehlen); dort nur die oberste Ebene vergleichen.
+		if id in TOLERANT:
 			_collect_top_keys(current, expected, id, diffs)
-		elif id in STRUCTURE_ONLY:
-			_collect_keys(current, expected, id, diffs)
+			_collect_stats(current, expected, id, diffs)
 		else:
 			_collect_diffs(current, expected, id, diffs)
 		assert_eq(
@@ -113,6 +113,23 @@ func test_checkpoint_diff_tolerates_last_digit_only() -> void:
 	_collect_diffs({"n": 58}, {"n": 59}, "t", diffs)
 	_collect_diffs({"k": "c1_certified"}, {"k": "c1_other"}, "t", diffs)
 	assert_eq(diffs.size(), 3, "echte Abweichungen fallen auf")
+
+
+func test_tolerant_stats_catch_economy_regressions() -> void:
+	var base: Dictionary = {"capital": 50000.0, "felled": 1e9, "bought": {"p5": 1, "p4": 30}}
+	var ok: Array[String] = []
+	_collect_stats(
+		{"capital": 50010.0, "felled": 1e9, "bought": {"p5": 1, "p4": 31}}, base, "t", ok
+	)
+	assert_eq(ok.size(), 0, "Rundungsrauschen und ein gekippter Kauf sind erlaubt")
+	var bad: Array[String] = []
+	_collect_stats(
+		{"capital": 52000.0, "felled": 1e9, "bought": {"p5": 1, "p4": 33}}, base, "t", bad
+	)
+	assert_eq(bad.size(), 2, "echte Abweichung bei capital und bought fällt auf")
+	var keys: Array[String] = []
+	_collect_top_keys({"a": 1, "exact_bits": {}}, {"a": 1, "b": 2}, "t", keys)
+	assert_eq(keys.size(), 1, "fehlender Schlüssel fällt auf, exact_bits zählt nicht")
 
 
 static func _close(a: float, b: float) -> bool:
@@ -174,29 +191,59 @@ static func _collect_diffs(a: Variant, b: Variant, path: String, out: Array[Stri
 		out.append("%s: %s != %s" % [path, str(a), str(b)])
 
 
+## Schlüssel der obersten Ebene; der exact_bits-Teilbaum zählt nicht (er hängt am Gleitkomma-Pfad).
 static func _collect_top_keys(a: Variant, b: Variant, path: String, out: Array[String]) -> void:
-	if a is Dictionary and b is Dictionary:
-		var da: Dictionary = a
-		var db: Dictionary = b
-		for k: Variant in db:
-			if not da.has(k):
-				out.append("%s/%s fehlt" % [path, str(k)])
-		for k: Variant in da:
-			if not db.has(k):
-				out.append("%s/%s überzählig" % [path, str(k)])
+	if not (a is Dictionary and b is Dictionary):
+		out.append("%s: kein Dictionary" % path)
+		return
+	var da: Dictionary = a
+	var db: Dictionary = b
+	for k: Variant in db:
+		if k != SaveCodec.EXACT_KEY and not da.has(k):
+			out.append("%s/%s fehlt" % [path, str(k)])
+	for k: Variant in da:
+		if k != SaveCodec.EXACT_KEY and not db.has(k):
+			out.append("%s/%s überzählig" % [path, str(k)])
 
 
-static func _collect_keys(a: Variant, b: Variant, path: String, out: Array[String]) -> void:
-	if a is Dictionary and b is Dictionary:
-		var da: Dictionary = a
-		var db: Dictionary = b
-		for k: Variant in db:
-			if not da.has(k):
-				out.append("%s/%s fehlt" % [path, str(k)])
-		for k: Variant in da:
-			if not db.has(k):
-				out.append("%s/%s überzählig" % [path, str(k)])
-			elif da[k] is Dictionary:
-				_collect_keys(da[k], db[k], "%s/%s" % [path, str(k)], out)
-	elif typeof(a) != typeof(b):
-		out.append("%s: Typ %d != %d" % [path, typeof(a), typeof(b)])
+## Kennzahlen mit relativer Toleranz [constant STAT_TOL]; die Kaufzähler dürfen höchstens um 1
+## abweichen (ein gekippter Kauf), sonst gilt dieselbe relative Toleranz.
+static func _collect_stats(a: Variant, b: Variant, path: String, out: Array[String]) -> void:
+	if not (a is Dictionary and b is Dictionary):
+		return
+	var da: Dictionary = a
+	var db: Dictionary = b
+	for k: String in STAT_KEYS:
+		if da.has(k) != db.has(k):
+			out.append("%s/%s: nur einseitig vorhanden" % [path, k])
+		elif da.has(k):
+			var va: float = _num(da[k])
+			var vb: float = _num(db[k])
+			if not _near(va, vb):
+				out.append("%s/%s: %s != %s" % [path, k, str(va), str(vb)])
+	var ba: Dictionary = da.get("bought", {})
+	var bb: Dictionary = db.get("bought", {})
+	var ids: Dictionary = {}
+	for k: Variant in ba:
+		ids[k] = true
+	for k: Variant in bb:
+		ids[k] = true
+	for k: Variant in ids:
+		var x: float = _num(ba.get(k, 0.0))
+		var y: float = _num(bb.get(k, 0.0))
+		if absf(x - y) > 1.0 and not _near(x, y):
+			out.append("%s/bought/%s: %s != %s" % [path, str(k), str(x), str(y)])
+
+
+static func _num(v: Variant) -> float:
+	if typeof(v) == TYPE_FLOAT:
+		var f: float = v
+		return f
+	if typeof(v) == TYPE_INT:
+		var i: int = v
+		return float(i)
+	return 0.0
+
+
+static func _near(x: float, y: float) -> bool:
+	return absf(x - y) <= STAT_TOL * maxf(1.0, maxf(absf(x), absf(y)))

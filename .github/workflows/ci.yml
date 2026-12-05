@@ -123,13 +123,13 @@ jobs:
             build/export/macos/kahlschlag.zip
 
   screenshots:
-    name: Screenshots (Teil ${{ matrix.shard }}/3)
+    name: Screenshots (Teil ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v6
 
@@ -148,9 +148,9 @@ jobs:
       - name: gdtoolkit
         run: pip install "gdtoolkit==4.*"
 
-      - name: verify.sh (nur Screenshots, Teil ${{ matrix.shard }} von 3)
+      - name: verify.sh (nur Screenshots, Teil ${{ matrix.shard }} von 4)
         env:
-          SHOT_SHARD: ${{ matrix.shard }}/3
+          SHOT_SHARD: ${{ matrix.shard }}/4
         run: VERIFY_FULL=1 VERIFY_PART=shots GODOT="${GODOT:-godot}" scripts/verify.sh
 
       - name: Screenshots + Logs hochladen

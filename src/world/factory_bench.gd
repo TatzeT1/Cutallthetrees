@@ -23,7 +23,9 @@ static func clear(world: GameWorld) -> void:
 ## oder Westtor (Laufen).
 static func attach(world: GameWorld, kind: String, walking: bool) -> Vector2:
 	clear(world)
-	var fd: DefsFactory3.Factory3Def = GameManager.defs.factory3
+	# R4-06: Im Benchmark können die Defs noch fehlen (wie in BuildMode.setup).
+	var defs: Defs = GameManager.defs if GameManager.defs != null else Defs.load_file()
+	var fd: DefsFactory3.Factory3Def = defs.factory3
 	var demo: FactoryDemo = FactoryDemo.make(kind, fd, OX, OZ)
 	var fw: FactoryWorld = FactoryWorld.new()
 	demo.run(WARM_TICKS)
