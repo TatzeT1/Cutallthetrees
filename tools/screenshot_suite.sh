@@ -287,6 +287,17 @@ SUITE_POSES=(
 
 # Weitere Ego-Zustände: M3 Teil C: Fall-Animation mit fliehendem Tier, Werkzeug-Schwung und
 # Motorsäge (seit M5.5 hingehen und in Reichweite fällen). Name | Argumente (Standard DE).
+# Grafik-Runde 2026-12-05 (Wasser, Licht, Weltstimmung): Zustände für den Vorher/Nachher-Vergleich.
+SUITE_GRAFIK=(
+  "grafik_see_trocken|--felled=3e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40 --pose=193,-450,150,0,-45"
+  "grafik_fluss_trocken|--felled=3e11 --bought=p1:100,p2:90,p3:80,p4:70,p5:55,p6:40 --pose=0,100,120,0,-40"
+  "grafik_see_abend|--bought=p1:20,p2:6 --pose=193,-450,40,0,-12 --sky=abend"
+  "grafik_see_nah|--bought=p1:20,p2:6 --pose=100,-30,1.8,-35,-6"
+  "grafik_see_mittel|--bought=p1:20,p2:6 --pose=193,-450,150,0,-45 --quality=medium"
+  "grafik_see_niedrig|--bought=p1:20,p2:6 --pose=193,-450,150,0,-45 --quality=low"
+  "grafik_wald_nebel|--pose=30,6,1.7,90,2 --bought=p1:3 --sky=morgen,nebel"
+)
+
 SUITE_STAGES=(
   "faellen_fall_tier|--felled=0 --locales=$SHOT_LOCALES --fall=0.75"
   # M5.5-Fix-Runde (Konzept 3.2b): Kerbe halb mit Fortschrittsring, Stumpf und Stamm danach.
@@ -543,7 +554,7 @@ shot_filter() { # Einträge "name|args" -> nur gewünschte (verify.sh: SHOTS)
   local e
   for e in "$@"; do shot_wanted "${e%%|*}" && printf '%s\n' "$e"; done
 }
-mapfile -t POSE_LINES < <(shot_filter "${SUITE_POSES[@]}" "${SUITE_STAGES[@]}")
+mapfile -t POSE_LINES < <(shot_filter "${SUITE_POSES[@]}" "${SUITE_GRAFIK[@]}" "${SUITE_STAGES[@]}")
 mapfile -t STATE_LINES < <(shot_filter "${SUITE_STATES[@]}")
 # SHOT_SHARD=i/n (CI): nur jeder n-te Zustand ab Nummer i (1-basiert), reihum; Posen und UI-Zustände
 # getrennt gezählt, damit alle Teile ähnlich lang laufen. Die Zusatzläufe (EXTRA) folgen derselben Auswahl.

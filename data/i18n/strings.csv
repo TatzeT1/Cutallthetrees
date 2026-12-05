@@ -1850,3 +1850,5 @@ GYM_RATE_3_0,Synergiepotenzial erkannt,Synergy potential detected
 GYM_RATE_3_1,"Erwartungen übertroffen, Rückfragen folgen",Exceeds expectations. Questions to follow.
 GYM_RATE_4_0,"Spitzenleistung, Zielwert wird angepasst",Top performer: target raised accordingly
 GYM_RATE_4_1,"Anerkennung ist budgetiert, ab nächstem Jahr",Recognition is budgeted for next fiscal year
+MENU_GFX_MEDIUM,Mittel,Medium
+"MENU_GFX_MEDIUM_NOTE","Volle Sichtweite, Schatten, Gras, Wasser mit Wellen und Spiegelung. Ohne die teuersten Lichteffekte.","Full view distance, shadows, grass, rippling reflective water. Without the costliest lighting effects."

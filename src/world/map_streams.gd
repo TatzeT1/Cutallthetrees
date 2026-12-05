@@ -47,7 +47,7 @@ func build(terrain: Terrain, p_origin: WorldOrigin) -> void:
 		visible = false
 		return
 	material = ShaderMaterial.new()
-	material.shader = load(WaterSurface.SHADER_PATH) as Shader
+	WaterSurface.track(material)
 	TerrainLook.apply(material, terrain)
 	var colors: Dictionary[String, Color] = Palette.water_shader_params()
 	for key: String in colors.keys():

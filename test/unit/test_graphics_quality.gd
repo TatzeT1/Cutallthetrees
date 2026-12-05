@@ -39,9 +39,15 @@ func test_sanitize_and_cycle() -> void:
 	assert_eq(GraphicsQuality.sanitize(3), GraphicsQuality.DEFAULT_LEVEL)
 	assert_eq(GraphicsQuality.sanitize(null), GraphicsQuality.DEFAULT_LEVEL)
 	var q: GraphicsQuality = GraphicsQuality.new()
+	assert_eq(q.next_level(), GraphicsQuality.MEDIUM)
+	q.level = q.next_level()
 	assert_eq(q.next_level(), GraphicsQuality.LOW)
 	q.level = q.next_level()
 	assert_eq(q.next_level(), GraphicsQuality.HIGH)
+	assert_eq(GraphicsQuality.of(GraphicsQuality.LOW).index(), 0)
+	assert_eq(GraphicsQuality.of(GraphicsQuality.MEDIUM).index(), 1)
+	assert_eq(q.index(), 2 if q.level == GraphicsQuality.HIGH else 0)
+	assert_true(GraphicsQuality.of(GraphicsQuality.MEDIUM).shadows(), "Mittel: Schatten an")
 	for lv: String in GraphicsQuality.LEVELS:
 		assert_true(GraphicsQuality.of(lv).name_key().begins_with("MENU_GFX_"))
 

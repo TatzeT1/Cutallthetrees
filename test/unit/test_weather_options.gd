@@ -65,7 +65,7 @@ func test_quality_change_keeps_weather_options() -> void:
 	q.day_cycle = false
 	q.rain = "off"
 	var next: GraphicsQuality = GraphicsQuality.of(q.next_level()).carry_from(q)
-	assert_eq(next.level, GraphicsQuality.LOW)
+	assert_eq(next.level, GraphicsQuality.MEDIUM)
 	assert_false(next.day_cycle)
 	assert_eq(next.rain, "off")
 

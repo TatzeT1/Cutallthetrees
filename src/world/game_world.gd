@@ -944,6 +944,9 @@ func _on_debug_applied(_action: String) -> void:
 ## Wirkt sofort; Chunks und Kacheln folgen mit dem nächsten Bild.
 func apply_quality(q: GraphicsQuality) -> void:
 	quality = q if q != null else GraphicsQuality.new()
+	quality.apply_shader_global()
+	WaterSurface.set_quality(quality)
+	look.apply_quality(quality)
 	renderer.streamer.radius_scale = quality.trees_radius_scale()
 	renderer.streamer.near_radius = quality.near_radius()
 	renderer.grass().enabled = quality.grass()
