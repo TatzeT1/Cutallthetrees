@@ -860,7 +860,8 @@ func _chop_tree_in_view(world: GameWorld) -> void:
 	world.aim_at(best, 0.9)
 
 
-## Nächster stehender Baum vor der Kamera (3–40 m, ±30°) oder null.
+## Nächster stehender Baum vor der Kamera (3–40 m, ±30°); liegt keiner im Blickfeld (CI/Linux
+## 2026-12-05), der nächste Baum ringsum mit Blick darauf; null nur ohne Baum in 40 m.
 func _tree_in_view(world: GameWorld) -> ForestCells.TreeInfo:
 	var eye: Vector3 = world.rig.camera().global_position
 	var fwd: Vector3 = world.rig.forward()
@@ -874,6 +875,8 @@ func _tree_in_view(world: GameWorld) -> ForestCells.TreeInfo:
 		if flat.length() < best_d:
 			best_d = flat.length()
 			best = t
+	if best == null:
+		best = ScreenshotHand.nearest_tree_any_side(world)
 	return best
 
 

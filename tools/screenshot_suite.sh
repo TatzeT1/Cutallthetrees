@@ -46,7 +46,7 @@ SHOT_EXTRA=(hud_zu_fuss baum_tooltip kennzahlen einstellungen quartalsbericht en
 # 1920x1080 dazu â€“ HUD, Ticker, Skill-Baum-Tooltip, Kennzahlen, TitelmenÃ¼, HÃ¤ndler-Hinweis.
 SHOT_EXTRA_EN_HD=(hud_zu_fuss ticker_spaet baum_tooltip kennzahlen hauptmenue interaktion_haendler
   shop_werkzeuge shop_fahrzeuge)
-# Einzelne Sprache/Größe (z. B. SHOT_LOCALES=en) gilt für alle Zustände; bei Listen (Voll-Lauf)
+# Einzelne Sprache/GrÃ¶ÃŸe (z. B. SHOT_LOCALES=en) gilt fÃ¼r alle ZustÃ¤nde; bei Listen (Voll-Lauf)
 # bleibt es DE 1280x720, den Rest rendert der Extra-Block unten (vorher entstanden bei
 # SHOT_LOCALES=en nur DE-Dateien, R5).
 MAIN_LOCALES=de; [[ "$SHOT_LOCALES" != *,* ]] && MAIN_LOCALES="$SHOT_LOCALES"

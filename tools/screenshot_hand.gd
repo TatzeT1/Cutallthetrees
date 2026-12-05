@@ -334,7 +334,21 @@ static func _tree_ahead(world: GameWorld) -> ForestCells.TreeInfo:
 		):
 			best_d = flat
 			best = t
+	if best == null:
+		best = nearest_tree_any_side(world)
 	return best
+
+
+## Fallback, wenn kein Baum im Blickfeld steht: nächster stehender Baum ringsum (3–40 m), die
+## Kamera schaut dorthin. null nur, wenn im Umkreis gar keiner steht.
+static func nearest_tree_any_side(world: GameWorld) -> ForestCells.TreeInfo:
+	var eye: Vector3 = world.rig.camera().global_position
+	for t: ForestCells.TreeInfo in world.renderer.streamer.standing_near(eye, 40.0, 300):
+		var d: Vector3 = world.renderer.streamer.local_of(t) - eye
+		if Vector2(d.x, d.z).length() > 3.0:
+			world.aim_at(t, 1.5)
+			return t
+	return null
 
 
 ## Prüft den Hinweis neben dem Fadenkreuz (Aktion [param want]).
