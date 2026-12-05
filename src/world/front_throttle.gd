@@ -5,6 +5,8 @@ extends RefCounted
 ## stehender Baum ([FellTiming.Throttle]). Ohne Crews, bei Sprung, Ende oder in den Massenstufen
 ## (Feuer, Ketten – dort fällt kein Einzelner) folgt sie der Statistik sofort.
 
+## false: Front folgt immer der Statistik (Tests der Fall-Welle, Debug).
+var enabled: bool = true
 var _throttle: FellTiming.Throttle = FellTiming.Throttle.new()
 var _at: float = 0.0
 
@@ -18,7 +20,7 @@ func front(
 	_at = clock
 	var mass: bool = CrewPlan.band_for(CrewPlan.front_speed(rate, rho)) >= CrewPlan.Band.FIRE
 	var cap: float = CrewPending.capacity(crews)
-	if jumped or mass or not (cap > 0.0) or crews.sites.is_empty():
+	if not enabled or jumped or mass or not (cap > 0.0) or crews.sites.is_empty():
 		return _throttle.snap(f_sim)
 	var def: DefsFelling.FellingDef = crews.pending.felling
 	var lag_s: float = def.max_lag_s if def != null else FellTiming.MAX_LAG_S

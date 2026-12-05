@@ -211,6 +211,8 @@ func test_front_fells_with_animation_but_jumps_do_not() -> void:
 	var st: GameState = GameManager.session.state
 	st.bought["p1"] = 20
 	world.sync(true)
+	var ft: FrontThrottle = world.get("_front_throttle") as FrontThrottle
+	ft.enabled = false
 	var s: ForestStreamer = _streamer()
 	var rate: float = GameManager.session.eco.trees_per_second(st)
 	for _i: int in 30:
