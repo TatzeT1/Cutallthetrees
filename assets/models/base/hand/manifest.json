@@ -2,6 +2,59 @@
  "generated_by": "tools/blender/basis_a2.py",
  "license": "CC0",
  "models": {
+  "hand_chipper": {
+   "tris": 1120,
+   "size_xyz": [
+    1.29,
+    1.33,
+    1.38
+   ],
+   "min_xyz": [
+    -0.5,
+    -0.45,
+    0.0
+   ],
+   "max_xyz": [
+    0.79,
+    0.88,
+    1.38
+   ],
+   "empties": {
+    "input_point": [
+     0.0,
+     0.0,
+     1.41
+    ],
+    "output_point": [
+     0.0,
+     0.68,
+     0.34
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "crank": [
+     0.33,
+     0.0,
+     0.84
+    ],
+    "bucket": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "chips": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
   "hand_saw_bench": {
    "tris": 1916,
    "size_xyz": [

@@ -143,7 +143,85 @@ def hand_saw_bench():
     return spec
 
 
-BUILDERS = [hand_saw_bench]
+# ================================================================== Haeckselkurbel
+
+def pail(mb, cx, cy, r0=0.15, r1=0.21, h=0.30, name='blech'):
+    """Eimer mit offener Oberseite, Boden und Buegel."""
+    M = Matrix.Translation((cx, cy, 0.0))
+    W.lathe(mb, M, [(0, 0), (r0, 0), (r1, h), (r1 - 0.02, h), (r0 - 0.02, 0.04), (0, 0.04)], 10,
+            [C('blech_dark'), C(name, 3), C(name, 5), C('blech_dark'), C('blech_dark', 2)], phase=0.0)
+    pts = [(cx + r1 * math.cos(a), cy, h + 0.02 + r1 * math.sin(a) * 0.8) for a in
+           (0, 0.5, 1.0, 1.57, 2.14, 2.64, 3.14)]
+    W.pipe(mb, pts, 0.012, 'wood', 3, sides=4, cap=True)
+
+
+def hand_chipper():
+    rng = random.Random(7)
+    s2 = math.sqrt(2)
+    body = K.MB()
+    TZ = 0.56                                   # Oberkante Gestell
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            W.beam(body, (sx * 0.42, sy * 0.38, 0.07), (sx * 0.27, sy * 0.22, TZ), 0.09, 0.09, 'wood', 3)
+            bx(body, (sx * 0.425, sy * 0.385, 0.035), (0.14, 0.14, 0.07), 'werk_navy', 3)
+    for sy in (-1, 1):
+        W.beam(body, (-0.35, sy * 0.3, 0.3), (0.35, sy * 0.3, 0.3), 0.06, 0.06, 'wood_light', 3)
+    for sx in (-1, 1):
+        W.beam(body, (sx * 0.35, -0.3, 0.3), (sx * 0.35, 0.3, 0.3), 0.06, 0.06, 'wood_light', 3)
+        W.beam(body, (sx * 0.4, -0.34, 0.08), (sx * 0.3, 0.1, 0.5), 0.05, 0.05, 'wood', 2)   # Strebe
+    # Gehaeuse (orange) mit Nieten und Klappe vorn
+    bx(body, (0, 0, TZ + 0.25), (0.66, 0.58, 0.50), 'werk_orange', 3)
+    bx(body, (0, 0, TZ + 0.0), (0.70, 0.62, 0.04), 'werk_navy', 3)
+    for sx in (-1, 1):
+        for sz in (0.08, 0.40):
+            bx(body, (sx * 0.32, -0.3, TZ + sz), (0.04, 0.03, 0.04), 'werk_navy', 4)
+            bx(body, (sx * 0.32, 0.3, TZ + sz), (0.04, 0.03, 0.04), 'werk_navy', 4)
+    bx(body, (0, -0.3, TZ + 0.25), (0.40, 0.02, 0.34), 'werk_orange', 4)               # Wartungsplatte hinten
+    # Trichter: vierseitiger Kegelstumpf, innen cremefarben
+    W.lathe(body, Matrix.Translation((0, 0, 0)),
+            [(0.34 * s2, TZ + 0.5), (0.42 * s2, TZ + 0.82), (0.38 * s2, TZ + 0.82), (0.16 * s2, TZ + 0.52)], 4,
+            [C('werk_navy', 3), C('cream', 5), C('cream', 3)], phase=math.pi / 4)
+    bx(body, (0, 0, TZ + 0.49), (0.22, 0.22, 0.02), 'werk_navy', 1)                     # Schlund
+    # Rutsche vorn schraeg nach unten + Seitenwangen
+    cz0, cz1, y0, y1 = TZ + 0.1, 0.46, 0.28, 0.66
+    ang = math.atan2(cz0 - cz1, y1 - y0)
+    Mc = Matrix.Translation(((0), (y0 + y1) / 2, (cz0 + cz1) / 2)) @ Matrix.Rotation(-ang, 4, 'X')
+    ln = math.hypot(y1 - y0, cz0 - cz1) + 0.06
+    bm(body, Mc, (0.24, ln, 0.03), 'werk_orange', 3, off=(0, 0, -0.04))
+    for sx in (-1, 1):
+        bm(body, Mc, (0.03, ln, 0.14), 'werk_orange', 4, off=(sx * 0.115, 0, 0.0))
+    # Eimer (eigener Node) und Hackschnitzel darin
+    bucket = K.MB()
+    pail(bucket, 0.0, 0.68)
+    chips = K.MB()
+    scatter(chips, rng, 26, 0.0, 0.68, 0.15, 'chips', size=(0.04, 0.075), z=0.24, base=None, flat_h=0.05)
+    scatter(chips, rng, 6, 0.0, 0.5, 0.06, 'chips', size=(0.04, 0.07), z=0.45, base=None, flat_h=0.05)
+    # Kurbel: Schwungrad (Ring + Speichen), Welle, Arm, Holzgriff; Pivot auf der Welle (Achse X)
+    PZ = TZ + 0.28
+    PX = 0.33
+    crank = K.MB()
+    Mw = W.axis_M((PX + 0.04, 0, 0), X)       # lokales Z = X; Pivot-Lokalkoordinaten (y,z) = (0,0)
+    W.lathe(crank, Mw, [(0.22, -0.035), (0.31, -0.035), (0.31, 0.035), (0.22, 0.035), (0.22, -0.035)], 12,
+            [C('werk_navy', 3)] * 4)
+    W.cylinder(crank, (PX + 0.04, 0, -0.0), (PX + 0.1, 0, 0), 0.09, 6, 'werk_navy', 4)
+    for k in range(4):
+        a = k * TAU / 4 + math.pi / 4
+        W.beam(crank, (PX + 0.04, 0, 0), (PX + 0.04, math.cos(a) * 0.24, math.sin(a) * 0.24), 0.05, 0.035,
+               'werk_navy', 4, x_hint=(0, 0, 1))
+    W.cylinder(crank, (PX - 0.1, 0, 0), (PX + 0.2, 0, 0), 0.035, 6, 'steel', 3)
+    arm = Vector((0, -0.24, -0.1))
+    W.beam(crank, (PX + 0.14, 0, 0), (PX + 0.14, arm.y, arm.z), 0.05, 0.03, 'steel', 3, x_hint=(1, 0, 0))
+    W.cylinder(crank, (PX + 0.14, arm.y, arm.z), (PX + 0.46, arm.y, arm.z), 0.035, 6, 'wood', 3, r2=0.045,
+               cap_name='wood_dark')
+    # Kurbel wurde auf Wellenhoehe 0 gebaut -> auf Weltlage heben
+    shift(crank, (0, 0, PZ))
+    return {'name': 'hand_chipper', 'dir': DIR, 'budget': BUDGET, 'parts': [
+        ('body', body, None), ('crank', crank, (PX, 0, PZ)), ('bucket', bucket, None), ('chips', chips, None)],
+        'empties': [('input_point', (0, 0, TZ + 0.85)), ('output_point', (0, 0.68, 0.34))],
+        'view': {'yaw': 145, 'width': 2.6}}
+
+
+BUILDERS = [hand_saw_bench, hand_chipper]
 
 
 def main():
