@@ -130,6 +130,14 @@ SUITE_POSES=(
   # Kompakte Welt (M5.5b Teil 3): am Rand des Konzessionsgebiets vor dem Bergkranz.
   "frei_konzessionsrand|--felled=3e5 --bought=p1:40,p2:20,p3:6 --pose=-600,-500,6,45,3"
   "frei_hoehe_60m|--felled=5e4 --bought=p1:40,p2:20,p3:6 --pose=0,0,60,20,-17.5"
+  # Grafik-Runde 2026-12-05 (Boden, Gras, Vegetation; gfx_quality): Waldboden und Gras nah, derselbe
+  # Boden bei fast ausgetrockneter Welt (WorldMood), Dschungel mit Wind, Rodungsrand im Detail.
+  "grafik_boden_wald|--felled=0 --bought=p1:3 --pose=30,6,1.7,90,-38"
+  "grafik_gras_nah|--felled=0 --bought=p1:3 --pose=24,-4,1.0,100,-4"
+  "grafik_trocken_boden|--felled=1e10 --bought=p1:3 --pose=0,3,1.7,20,-40"
+  "grafik_trocken_front|--felled=1e10 --bought=p1:3 --pose=front"
+  "grafik_rodungsrand|--felled=6000 --bought=p1:20,p2:6 --pose=0,3,1.7,200,-25"
+  "grafik_dschungel_wind|--felled=0 --bought=p1:3 --pose=-377.9,-241.2,2.0,24.2,4"
   # M5.13 Punkt 4 (Tag/Nacht, Regen, Gewitter, Morgennebel; --sky=<zeit>[,<wetter>]): derselbe
   # Waldblick zu Mittag, Abend, nachts und im Morgennebel, das Werk nachts mit Lichtern, die
   # Rodungsfront im Regen, ein Gewitter über der Siedlung (Blitz im Bild).
