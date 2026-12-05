@@ -34,16 +34,16 @@ const WARMUP_FRAMES: int = 600
 ## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie; seit
 ## M5.8 auf den Durchlauf von ≈ 20 h umgestellt, `docs/FORTSCHRITT.md` 1.2: P4 ≈ 5–6 h).
 const P4_MAX_S: float = 7.0 * 3600.0
-## Kompletter Durchlauf: Abbruch nach so viel Spielzeit (der gierige Bot braucht für die neue
-## Leiter etwa so lange wie „ungeschickt“);
-## Zeitraffer im Finale.
+## Kompletter Durchlauf: Abbruch nach so viel Spielzeit (der gierige Bot braucht so lange wie
+## „ungeschickt“). Zeitraffer im Finale:
 const FULL_RUN_MAX_S: float = 30.0 * 3600.0
 const FINALE_TIME_SCALE: float = 20.0
-## Finale: fester Echtzeit-Schritt (60/s), Obergrenze der Schritte, Anzeige (ticked, Bildwechsel)
-## nur jeden 6. Schritt (10 Hz, R2-09), die Simulation läuft mit jedem.
+## Finale: fester Echtzeit-Schritt (60/s), Obergrenze, Anzeige (ticked) nur jeden 6. Schritt.
 const FINALE_STEP_S: float = 1.0 / 60.0
 const FINALE_MAX_STEPS: int = 60000
 const FINALE_TICK_EVERY: int = 6
+## Finale: Der Bot kauft alle so viele Schritte nach (ohne Zukäufe über 30 h, mit rund 3,5 h).
+const FINALE_BUY_EVERY: int = 300
 
 ## Signalverbindungen von GameManager und AudioManager im Hauptmenü vor dem ersten Start
 ## (setzt [SmokeMenu]).
@@ -736,9 +736,8 @@ func _step_full_run() -> void:
 			]
 		)
 	)
-	await _finale_live(p10_s)
+	await _finale_live(p10_s, bot)
 	if not GameManager.session.is_finished():
-		# Der Urwald ist erschöpft, die Plantage liefert den Rest (FORTSCHRITT 7.5): hier abgekürzt.
 		GameManager.session.state.felled = GameManager.defs.target_trees
 		GameManager.flush_events()
 		await get_tree().process_frame
@@ -762,7 +761,7 @@ func _switch_vehicle(id: String) -> bool:
 
 ## Kettenzug-Finale live in der Hauptszene (Zeitraffer): Übertakten per Button und Linksklick,
 ## eine absichtliche Kettenriss, dann bis zum letzten Baum.
-func _finale_live(p10_s: float) -> void:
+func _finale_live(p10_s: float, bot: PlaythroughBot) -> void:
 	var st: GameState = GameManager.session.state
 	var panel: EventPanel = _main.find_child("EventPanel", true, false) as EventPanel
 	var vignette: FinaleVignette = _main.find_child("FinaleVignette", true, false) as FinaleVignette
@@ -809,6 +808,8 @@ func _finale_live(p10_s: float) -> void:
 		)
 		if steps % FINALE_TICK_EVERY == 0:
 			GameManager.ticked.emit()
+		if steps % FINALE_BUY_EVERY == 0:
+			bot.buy_all()
 		var f: GameSession.FinaleStatus = GameManager.session.finale()
 		max_band = maxi(max_band, f.band)
 		# Bis knapp unter die Kettenriss heizen; mehrere Klicks je Bild (viel Abkühlung je Bild).
