@@ -13,6 +13,8 @@ const WIDTH: float = 330.0
 ## 9 Schritte, ~360 px) bei 1280x720 über der Schnellleiste endet (R1-11).
 const TOP: float = 128.0
 const MARGIN_RIGHT: float = 16.0
+## Abstand (px) zwischen Liste und Minimap.
+const MAP_GAP: float = 8.0
 
 ## Letzter Stand (Tests).
 var result: FactoryTasks.Result = null
@@ -38,6 +40,7 @@ var _clock: float = REFRESH_S
 var _cell_key: String = ""
 var _cell: Vector2i = Vector2i.ZERO
 var _world: GameWorld = null
+var _minimap: Minimap = null
 
 
 ## Hängt Liste und Pfeil in die Hauptszene [param main] (Welt [param world], Oberfläche `UI`) ein.
@@ -109,7 +112,9 @@ func _process(delta: float) -> void:
 	refresh()
 
 
-## Rückt unter die Ereigniskarten (rechts oben), solange welche offen sind (R3-02).
+## Rückt unter die Ereigniskarten (rechts oben), solange welche offen sind (R3-02), und bleibt
+## über der Minimap (R3-02b): passt die Liste nicht, entfallen erst Fuß- und „Wie“-Zeilen, dann
+## die ganze Liste.
 func _dodge_cards() -> void:
 	var top: float = TOP
 	if cards != null and cards.is_visible_in_tree():
@@ -119,6 +124,47 @@ func _dodge_cards() -> void:
 	if not is_equal_approx(top, _top):
 		_top = top
 		_margin.add_theme_constant_override("margin_top", roundi(top))
+	_fit_height()
+
+
+## Begrenzt die Höhe bis [constant MAP_GAP] über der Minimap.
+func _fit_height() -> void:
+	if _minimap == null or not is_instance_valid(_minimap):
+		var ui: Node = get_parent()
+		if ui != null:
+			_minimap = ui.find_child("Minimap", true, false) as Minimap
+	var limit: float = size.y
+	if _minimap != null and _minimap.is_visible_in_tree():
+		limit = _minimap.get_global_rect().position.y
+	var avail: float = limit - MAP_GAP - _top
+	# Stufen: alles; ohne Fuß/„Wie“; ohne Erledigtes; nur Titel und aktueller Schritt.
+	for tier: int in 4:
+		for c: Node in _rows.get_children():
+			var ctl: Control = c as Control
+			if ctl == null:
+				continue
+			if ctl.has_meta("optional"):
+				ctl.visible = tier == 0
+			elif ctl.has_meta("done"):
+				ctl.visible = tier < 2
+			elif ctl.has_meta("later"):
+				ctl.visible = tier < 3
+		_panel.visible = true
+		if _rows_height() <= avail:
+			return
+	_panel.visible = _rows_height() <= avail
+
+
+## Höhe des Panels aus den Mindesthöhen der sichtbaren Zeilen.
+func _rows_height() -> float:
+	var h: float = 22.0
+	var n: int = 0
+	for c: Node in _rows.get_children():
+		var ctl: Control = c as Control
+		if ctl != null and ctl.visible:
+			h += ctl.get_combined_minimum_size().y + (5.0 if n > 0 else 0.0)
+			n += 1
+	return h
 
 
 ## Obere Kante (px) der Liste (Tests).
@@ -198,6 +244,7 @@ func _rebuild(s: GameSession) -> void:
 			g.color = ToonTheme.COLOR_ACCENT
 	var foot: Label = ToonTheme.label(14, ToonTheme.COLOR_MUTED, false, 600)
 	foot.text = tr("TASK_DISMISS")
+	foot.set_meta("optional", true)
 	_rows.add_child(foot)
 
 
@@ -209,6 +256,7 @@ func _how(text: String) -> void:
 	var label: Label = ToonTheme.label(14, ToonTheme.COLOR_MUTED, true, 500)
 	label.text = text
 	pad.add_child(label)
+	pad.set_meta("optional", true)
 	_rows.add_child(pad)
 
 
@@ -227,6 +275,10 @@ func _row(text: String, done: bool, current: bool) -> BuildGlyph:
 	var label: Label = ToonTheme.label(16, color, true, 700 if current else 600)
 	label.text = text
 	row.add_child(label)
+	if done:
+		row.set_meta("done", true)
+	elif not current:
+		row.set_meta("later", true)
 	_rows.add_child(row)
 	return glyph
 
