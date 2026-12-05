@@ -320,7 +320,8 @@ func _step_settings_menu() -> void:
 	_press_action(PauseMenu.ACTION_TOGGLE)
 	await get_tree().process_frame
 	_check(not ls.visible and menu.is_open(), "Esc schließt die Lizenzen, Menü bleibt")
-	# M5.5 Teil 6: Grafik „Niedrig“ wirkt sofort auf die Welt.
+	# M5.5 Teil 6: Grafik „Niedrig“ wirkt sofort auf die Welt (Zyklus Hoch, Mittel, Niedrig).
+	menu.cycle_quality()
 	menu.cycle_quality()
 	await get_tree().process_frame
 	_check(

@@ -13,6 +13,17 @@ extends RefCounted
 ## Standorts (Rechengröße für die Passung, [VantageMath]); so bleiben die Farben nah und
 ## mittel kräftig (Cartoon-Look).
 
+## Tonemapping je Stufe (Niedrig, Mittel, Hoch): Linear wie bisher, ACES, ACES. Belichtung und
+## Sättigung gleichen den Look an die bisherigen Farben an (Stylized: satt, nicht ausgewaschen).
+const TM_MODE: PackedInt32Array = [0, 3, 3]
+const TM_EXPOSURE: PackedFloat32Array = [1.0, 0.72, 0.72]
+const TM_SATURATION: PackedFloat32Array = [1.0, 1.25, 1.25]
+
+## Volumennebel (Stufe Hoch): Dichte bei klarem Mittag, Farbe klar bzw. staubig.
+const VOL_DENSITY: float = 0.012
+const VOL_ALBEDO: Color = Color(1.0, 0.97, 0.88)
+const VOL_ALBEDO_DUST: Color = Color(0.9, 0.74, 0.52)
+
 ## Gezeichneter Nebel relativ zur Sichtweiten-Dichte des Standorts.
 const FOG_RENDER_SCALE: float = 0.2
 ## Im Weltraum wird der Nebel zusätzlich ausgedünnt (sonst wirkt die Erde verwaschen); den
@@ -57,6 +68,8 @@ var stage_f: float = 0.0
 
 var _sky_mat: ShaderMaterial = null
 var _quality: GraphicsQuality = GraphicsQuality.new()
+var _base_exposure: float = 1.0
+var _tm_saturation: float = 1.0
 var _sun_energy: float = 1.0
 ## Sonnenenergie aus Standort-Look und Stimmung.
 var _sun_energy_now: float = 1.0
@@ -96,13 +109,60 @@ func capture(environment: WorldEnvironment, p_sun: DirectionalLight3D) -> void:
 	environment.environment = environment.environment.duplicate(true) as Environment
 	env = environment.environment
 	_ground_contrast = env.adjustment_contrast
+	_base_exposure = env.tonemap_exposure
 	if env.sky != null:
 		_sky_mat = env.sky.sky_material as ShaderMaterial
+	apply_quality(_quality)
 
 
-## Grafik-Stufe für Licht und Atmosphäre (Environment-Effekte je Stufe).
+## Grafik-Stufe für Licht und Atmosphäre (Grafik-Runde 2026-12-05): Tonemapping, Umgebungs-
+## verdeckung (SSAO/SSIL), Glühen, Volumennebel (Lichtstrahlen im Wald) und Schattenweichheit je
+## Stufe. Niedrig bleibt exakt der Look vor der Runde (linear, keine Zusatz-Effekte).
 func apply_quality(q: GraphicsQuality) -> void:
 	_quality = q if q != null else GraphicsQuality.new()
+	var lv: int = _quality.index()
+	_tm_saturation = TM_SATURATION[lv]
+	if env != null:
+		env.tonemap_mode = TM_MODE[lv] as Environment.ToneMapper
+		env.tonemap_exposure = _base_exposure * TM_EXPOSURE[lv]
+		env.tonemap_white = 1.0
+		env.ssao_enabled = lv >= 1
+		env.ssao_radius = 1.6
+		env.ssao_intensity = 1.5 if lv == 1 else 1.9
+		env.ssao_power = 1.4
+		env.ssao_detail = 0.4
+		env.ssao_light_affect = 0.25
+		env.ssil_enabled = lv >= 2
+		env.ssil_radius = 4.0
+		env.ssil_intensity = 0.6
+		env.glow_enabled = lv >= 1
+		env.glow_intensity = 0.45
+		env.glow_strength = 0.9
+		env.glow_bloom = 0.0
+		env.glow_hdr_threshold = 1.0
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+		env.volumetric_fog_enabled = false
+		env.volumetric_fog_density = 0.0
+		env.volumetric_fog_albedo = Color(1.0, 0.96, 0.86)
+		env.volumetric_fog_length = 70.0
+		env.volumetric_fog_anisotropy = 0.62
+		env.volumetric_fog_ambient_inject = 0.0
+		env.volumetric_fog_sky_affect = 0.0
+	if sun != null:
+		sun.shadow_blur = 1.0 if lv < 2 else 1.4
+		sun.light_volumetric_fog_energy = 1.0 if lv >= 2 else 0.0
+	var sq: RenderingServer.ShadowQuality = (
+		RenderingServer.SHADOW_QUALITY_SOFT_LOW
+		if lv == 0
+		else (
+			RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+			if lv == 1
+			else RenderingServer.SHADOW_QUALITY_SOFT_HIGH
+		)
+	)
+	RenderingServer.directional_soft_shadow_filter_set_quality(sq)
+	_stage_applied = -1.0
+	_apply_grade()
 
 
 ## Neue Stimmung (nur bei Änderung des Fortschritts wirksam).
@@ -188,6 +248,7 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	if absf(env.fog_density - density) > density * 1e-4:
 		env.fog_density = density
 	var st: float = Palette.stage_at_height(eye_height, _heights) if eye_height >= 0.0 else 0.0
+	_apply_volumetric()
 	# Kimmtiefe nur bei spürbarer Änderung (jede Änderung rechnet das Himmelslicht neu).
 	var dip: float = ViewEnvelope.horizon_dip(eye_height)
 	if _sky_mat != null and absf(dip - _dip) > maxf(_dip * 0.02, 2e-4):
@@ -242,7 +303,9 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	# Boden verschwindet vor der Fernebene in derselben Farbe, es gibt keine Kante und keinen
 	# dunklen Streifen zwischen Erdrand und Himmel mehr.
 	_haze = horizon.lerp(Palette.SPACE_HORIZON, space * 0.6)
-	_sky_mat.set_shader_parameter("sky_top", top.lerp(Palette.SPACE_TOP, space))
+	var top_now: Color = top.lerp(Palette.SPACE_TOP, space)
+	_sky_mat.set_shader_parameter("sky_top", top_now)
+	_publish_sky(top_now, _haze)
 	_sky_mat.set_shader_parameter("sky_horizon", _haze)
 	_sky_mat.set_shader_parameter("ground_horizon", _haze)
 	var floor_c: Color = Palette.FOREST_FLOOR.lerp(SkyPalette.NIGHT_TOP, l.night())
@@ -264,6 +327,33 @@ func apply(view_density: float, space: float, eye_height: float = -1.0) -> void:
 	_sky_mat.set_shader_parameter("moon_color", SkyPalette.MOON_LIGHT.lerp(Color.WHITE, 0.45))
 	_sky_mat.set_shader_parameter("moon_vis", smoothstep(0.55, 0.95, l.night()) * (1.0 - space))
 	_sky_mat.set_shader_parameter("star_amount", SkyPalette.star_amount(l))
+
+
+## Volumennebel (nur Hoch): dünner Dunst in Bodennähe, in dem die Sonnenstrahlen durch die Kronen
+## sichtbar werden. Je trockener die Welt, desto dichter und brauner (Staub in der Luft). Aus,
+## wenn die Sonne fehlt (Nacht, Luftsicht, keine Schatten) – dann kostet er nichts.
+func _apply_volumetric() -> void:
+	if env == null or _quality.index() < 2:
+		return
+	var lit: float = _sky.day * (1.0 - clampf(_sky.cloud * 0.7, 0.0, 0.8))
+	var near: float = 1.0 - smoothstep(25.0, 90.0, _eye_h)
+	var shadows: float = 1.0 if (sun != null and sun.shadow_enabled) else 0.0
+	var d: float = VOL_DENSITY * (1.0 + mood.ground_state * 1.6) * lit * near * shadows
+	var on: bool = d > 0.0004
+	if env.volumetric_fog_enabled != on:
+		env.volumetric_fog_enabled = on
+	if on:
+		if absf(env.volumetric_fog_density - d) > d * 0.02:
+			env.volumetric_fog_density = d
+		env.volumetric_fog_albedo = VOL_ALBEDO.lerp(VOL_ALBEDO_DUST, mood.ground_state)
+
+
+## Himmelsfarben für die Spiegelung im Wasser (globale Shader-Parameter, linear).
+func _publish_sky(top_c: Color, horizon_c: Color) -> void:
+	var t: Color = top_c.srgb_to_linear()
+	var h: Color = horizon_c.srgb_to_linear()
+	RenderingServer.global_shader_parameter_set("gfx_sky_top", Vector3(t.r, t.g, t.b))
+	RenderingServer.global_shader_parameter_set("gfx_sky_horizon", Vector3(h.r, h.g, h.b))
 
 
 ## Horizontfarbe des Himmels (Dunst vor der Fernebene, Paket W3).
@@ -291,7 +381,9 @@ func _apply_grade() -> void:
 		+ SkyPalette.FLASH_AMBIENT_ENERGY * _flash
 	)
 	env.adjustment_contrast = lerpf(_ground_contrast, AERIAL_CONTRAST, _aerial)
-	env.adjustment_saturation = _base_saturation * lerpf(1.0, AERIAL_SATURATION, _aerial)
+	env.adjustment_saturation = (
+		_base_saturation * _tm_saturation * lerpf(1.0, AERIAL_SATURATION, _aerial)
+	)
 
 
 func _apply_sun_energy() -> void:

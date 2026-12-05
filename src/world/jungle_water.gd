@@ -367,7 +367,7 @@ static func flow_material(streaks: Texture2D) -> ShaderMaterial:
 
 func _ribbon_material(terrain: Terrain) -> ShaderMaterial:
 	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = load(WaterSurface.SHADER_PATH) as Shader
+	WaterSurface.track(mat)
 	TerrainLook.apply(mat, terrain)
 	var colors: Dictionary[String, Color] = Palette.water_shader_params()
 	for key: String in colors.keys():

@@ -572,7 +572,15 @@ func test_mood_follows_progress() -> void:
 	world._process(0.016)
 	var sat_start: float = env.adjustment_saturation
 	assert_true(env.adjustment_enabled, "Sättigung wird gesteuert")
-	assert_almost_eq(sat_start, WorldMood.SATURATION_START * WorldLook.SATURATION_GAIN, 1e-3)
+	assert_almost_eq(
+		sat_start,
+		(
+			WorldMood.SATURATION_START
+			* WorldLook.SATURATION_GAIN
+			* WorldLook.TM_SATURATION[GraphicsQuality.new().index()]
+		),
+		1e-3
+	)
 	var fog_start: Color = env.fog_light_color
 	GameManager.session.state.felled = 1e10
 	world.sync(true)

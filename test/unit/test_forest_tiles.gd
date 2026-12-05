@@ -109,5 +109,7 @@ func test_water_points_stay_visible_in_every_layer() -> void:
 	assert_true(
 		ground.contains("terrain_water_level - 0.4"), "Boden-Shader zeichnet Seen aus der Höhe"
 	)
-	var water: String = FileAccess.get_file_as_string(WaterSurface.SHADER_PATH)
+	var water: String = FileAccess.get_file_as_string(
+		"res://src/world/shaders/water_body.gdshaderinc"
+	)
 	assert_true(water.contains("terrain_height"), "Wasserspiegel nach der Höhenfunktion")
