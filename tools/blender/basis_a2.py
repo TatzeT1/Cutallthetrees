@@ -296,7 +296,106 @@ def hand_kiln():
         'view': {'yaw': 145, 'width': 3.0}}
 
 
-BUILDERS = [hand_saw_bench, hand_chipper, hand_kiln]
+# ================================================================== Werkbank
+
+def chair(mb, cx, cy, z0, yaw, name='wood_light'):
+    """Halbfertiger Stuhl aus hellem Holz (Front lokal +Y)."""
+    M = Matrix.Translation((cx, cy, z0)) @ Matrix.Rotation(yaw, 4, 'Z')
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bm(mb, M, (0.045, 0.045, 0.36), name, 3, off=(sx * 0.15, sy * 0.15, 0.18))
+        bm(mb, M, (0.04, 0.34, 0.04), name, 4, off=(sx * 0.15, 0, 0.3))                 # Seitenrahmen
+        bm(mb, M, (0.045, 0.045, 0.40), name, 3, off=(sx * 0.15, -0.15, 0.56))           # Rueckenpfosten
+    bm(mb, M, (0.34, 0.04, 0.04), name, 4, off=(0, 0.15, 0.3))
+    bm(mb, M, (0.34, 0.04, 0.04), name, 4, off=(0, -0.15, 0.3))
+    bm(mb, M, (0.34, 0.03, 0.07), name, 4, off=(0, -0.15, 0.80))
+    bm(mb, M, (0.34, 0.03, 0.06), name, 4, off=(0, -0.15, 0.62))
+    bm(mb, M, (0.36, 0.02, 0.03), name, 5, off=(0, 0.0, 0.17))
+
+
+def hand_workbench():
+    rng = random.Random(3)
+    TZ = 0.88
+    body = K.MB()
+    # Gestell + Platte
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bx(body, (sx * 0.68, sy * 0.30, (TZ - 0.1) / 2), (0.15, 0.15, TZ - 0.1), 'wood', 3)
+    bx(body, (0, 0, TZ - 0.06), (1.64, 0.82, 0.12), 'wood', 4)
+    for i in range(3):                                          # Plankenfugen oben angedeutet
+        bx(body, (0, -0.27 + i * 0.27, TZ + 0.002), (1.62, 0.012, 0.01), 'wood_dark', 3)
+    for sx in (-1, 1):
+        bx(body, (sx * 0.8, 0, TZ - 0.02), (0.06, 0.84, 0.06), 'wood_dark', 3)      # Stirnleisten
+    for sy in (-1, 1):
+        bx(body, (0, sy * 0.30, 0.24), (1.3, 0.07, 0.07), 'wood_dark', 3)           # untere Rahmen
+        bx(body, (0, sy * 0.3, 0.74), (1.3, 0.07, 0.08), 'wood_dark', 3)
+    for sx in (-1, 1):
+        bx(body, (sx * 0.68, 0, 0.24), (0.07, 0.6, 0.07), 'wood_dark', 3)
+    for k in range(5):                                          # Ablage unten
+        bx(body, (0, -0.22 + k * 0.11, 0.285), (1.3, 0.1, 0.03), 'wood_light', 2 + k % 2)
+    bx(body, (-0.38, 0.0, 0.40), (0.4, 0.3, 0.19), 'werk_green', 3)                  # Kiste
+    bx(body, (-0.38, 0.0, 0.50), (0.42, 0.32, 0.02), 'werk_green_dark', 3)
+    for i in range(4):
+        bx(body, (0.30, -0.05 + 0.0, 0.32 + i * 0.045), (0.50 - 0.02 * (i % 2), 0.22, 0.04), 'wood_light', 3 + i % 2)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bx(body, (sx * 0.68, sy * 0.378, 0.65), (0.03, 0.02, 0.03), 'werk_navy', 3)   # Bolzen
+    # Rueckwand mit Werkzeugleiste (hinten, -Y)
+    BY = -0.37
+    bx(body, (0, BY, TZ + 0.26), (1.64, 0.07, 0.52), 'wood_dark', 3)
+    for sx in (-1, 1):
+        bx(body, (sx * 0.78, BY, TZ + 0.33), (0.08, 0.09, 0.66), 'wood', 3)
+    bx(body, (0.25, BY + 0.06, TZ + 0.33), (1.0, 0.04, 0.04), 'wood_light', 3)       # Leiste
+    for i, x in enumerate((0.0, 0.14, 0.28)):                                           # Stechbeitel
+        W.cylinder(body, (x, BY + 0.07, TZ + 0.22), (x, BY + 0.07, TZ + 0.36), 0.022, 6, 'werk_orange', 3)
+        bx(body, (x, BY + 0.07, TZ + 0.15), (0.03, 0.012, 0.13), 'steel', 4)
+    sM = Matrix.Translation((0.55, BY + 0.06, TZ + 0.30))                              # Handsaege an der Wand
+    bm(body, sM, (0.07, 0.015, 0.34), 'steel', 4, off=(0, 0, -0.02))
+    bm(body, sM, (0.05, 0.025, 0.12), 'werk_navy', 3, off=(0, 0, 0.21))
+    bx(body, (-0.62, BY + 0.07, TZ + 0.28), (0.07, 0.06, 0.2), 'werk_green', 3)       # Zwinge
+    bx(body, (-0.62, BY + 0.07, TZ + 0.45), (0.07, 0.1, 0.04), 'werk_green', 3)
+    # Schraubstock vorn links, Kurbel
+    bx(body, (-0.84, 0.28, TZ - 0.08), (0.1, 0.22, 0.2), 'werk_navy', 3)
+    bx(body, (-0.84, 0.28, TZ + 0.06), (0.12, 0.22, 0.08), 'werk_navy', 4)
+    W.cylinder(body, (-0.98, 0.28, TZ - 0.1), (-0.78, 0.28, TZ - 0.1), 0.02, 6, 'steel', 3)
+    W.cylinder(body, (-1.06, 0.28, TZ - 0.1), (-1.06, 0.28, TZ - 0.32), 0.022, 6, 'werk_orange', 3)
+    # Leimtopf (Creme mit gruenem Streifen) + Pinsel
+    GX, GY = 0.58, -0.17
+    W.cylinder(body, (GX, GY, TZ), (GX, GY, TZ + 0.17), 0.09, 8, 'cream', 3)
+    W.cylinder(body, (GX, GY, TZ + 0.06), (GX, GY, TZ + 0.1), 0.095, 8, 'werk_green', 3, cap=False)
+    W.cylinder(body, (GX + 0.01, GY, TZ + 0.1), (GX + 0.07, GY + 0.01, TZ + 0.3), 0.012, 4, 'werk_orange', 3)
+    # Nagelkiste
+    bx(body, (0.17, -0.2, TZ + 0.05), (0.2, 0.15, 0.1), 'werk_green', 3, rot=0.25)
+    for i in range(7):
+        a = rng.uniform(0, 6.28)
+        d = rng.uniform(0, 0.05)
+        bx(body, (0.17 + math.cos(a) * d, -0.2 + math.sin(a) * d, TZ + 0.1 + 0.01), (0.012, 0.012, 0.06), 'steel', 3)
+    # Hobel
+    hM = Matrix.Translation((0.62, 0.2, TZ)) @ Matrix.Rotation(0.5, 4, 'Z')
+    bm(body, hM, (0.1, 0.26, 0.06), 'wood', 3, off=(0, 0, 0.03))
+    bm(body, hM, (0.09, 0.07, 0.07), 'werk_orange', 3, off=(0, -0.06, 0.09))
+    bm(body, hM, (0.1, 0.06, 0.02), 'werk_navy', 3, off=(0, 0.06, 0.07))
+    # Hobelspaene
+    for _ in range(26):
+        a, d = rng.uniform(0, 6.28), rng.uniform(0.0, 0.55)
+        x, y = -0.1 + math.cos(a) * d * 1.3, 0.0 + math.sin(a) * d * 0.5
+        bx(body, (x, y, TZ + 0.012), (0.035, 0.03, 0.02), 'chips', 3, rot=rng.uniform(0, 3))
+    # Stuhl (eigener Node), Hammer (eigener Node, Pivot am Stielende), Naegel-Gruppe entfaellt
+    ch = K.MB()
+    chair(ch, -0.35, 0.05, TZ, 0.35)
+    ham = K.MB()
+    HP = Vector((0.02, 0.17, TZ + 0.02))
+    HM = Matrix.Translation(HP) @ Matrix.Rotation(-0.9, 4, 'Z')
+    W.cylinder(ham, HP, HM @ Vector((0, 0.3, 0)), 0.02, 6, 'werk_orange', 3)
+    bm(ham, HM, (0.14, 0.05, 0.05), 'werk_navy', 3, off=(0, 0.3, 0.01))
+    bm(ham, HM, (0.05, 0.05, 0.05), 'werk_navy', 4, off=(0.095, 0.3, 0.01))
+    return {'name': 'hand_workbench', 'dir': DIR, 'budget': BUDGET, 'parts': [
+        ('body', body, None), ('chair', ch, None), ('hammer', ham, tuple(HP))],
+        'empties': [('input_point', (0.3, 0.05, TZ)), ('output_point', (-0.35, 0.05, TZ + 0.02))],
+        'view': {'yaw': 145, 'width': 3.0}}
+
+
+BUILDERS = [hand_saw_bench, hand_chipper, hand_kiln, hand_workbench]
 
 
 def main():
