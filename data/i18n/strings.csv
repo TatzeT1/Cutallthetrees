@@ -1265,7 +1265,7 @@ BUILD_CAP_CTRL_V,Strg+V,Ctrl+V
 BUILD_CAP_E,E,E
 BUILD_CAP_B,B,B
 BUILD_MENU_TITLE,Bau-Menü,Construction catalogue
-BUILD_MENU_HINT,Klick: wählen · Zahl über Karte oder ziehen: Schnellleiste · Tippen: suchen · Esc: zu,Click: select · digit over card or drag: quick bar · type: search · Esc: close
+BUILD_MENU_HINT,Klick: wählen · Zahl über Karte oder ziehen: Schnellleiste · Tippen: suchen · Esc: Menü schließen,Click: select · digit over card or drag: quick bar · type: search · Esc: close menu
 BUILD_MENU_CAT_PRODUCTION,Produktion,Production
 BUILD_MENU_CAT_LOGISTICS,Logistik,Logistics
 BUILD_MENU_CAT_FOUNDATIONS,Fundamente,Foundations
@@ -1820,3 +1820,11 @@ CARD_WHY_HALTED,Störung – Betrieb ruht noch %d s.,Disruption – operations r
 CARD_FEED_NO_BUYER,Kein Abnehmer angeschlossen – Holz geht an den Händler.,No buyer connected – timber goes to the dealer.
 MACHINE_STATUS_HALTED,Störung,disrupted
 HR_TARGET_STORE_NOTE,"Kein Einsatz am Bauteil Lager: Köpfe warten hier untätig am Sammelplatz.","Not an assignment at the Store part: heads wait here idle at the muster point."
+PART_SPLITTER_OVERFLOW_NAME_SHORT,Überlauf,Overflow
+PART_MERGER_NAME_SHORT,Vereiniger,Merger
+PART_NURSERY_NAME_SHORT,Baumschule,Nursery
+PART_SOLAR_PANEL_FAKE_NAME_SHORT,Öko-Modul,Eco module
+PART_POWER_NODE_NAME_SHORT,Verteiler,Dist. box
+PART_PYROLYSIS_PLANT_NAME_SHORT,Pyrolyse,Pyrolysis
+PART_BRIQUETTE_PRESS_NAME_SHORT,Brikettpresse,Briq. press
+PART_INTAKE_NAME_SHORT,Annahme,Intake

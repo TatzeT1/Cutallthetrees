@@ -51,6 +51,7 @@ func show_entry(
 	var empty: bool = e == null or p_key == ""
 	_label = "" if empty else (e.label if e.label != "" else tr(e.name_key))
 	tooltip_text = _label
+	var shown: String = "" if empty else (e.label if e.label != "" else _short_name(e))
 	_apply_style(empty, grey)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 1)
@@ -77,12 +78,14 @@ func show_entry(
 	elif not empty:
 		holder.add_child(BuildGlyph.new(BuildText.GLYPH_BLOCK, ToonTheme.COLOR_LOCKED, 18.0))
 	var name_label: Label = ToonTheme.label(
-		12, ToonTheme.COLOR_LOCKED if grey or empty else ToonTheme.COLOR_INK, false, 700
+		11, ToonTheme.COLOR_LOCKED if grey or empty else ToonTheme.COLOR_INK, true, 700
 	)
-	name_label.text = "" if empty else _label
+	# Zweizeiliger Umbruch statt Auslassungspunkten (R4-09).
+	name_label.text = shown
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_label.custom_minimum_size = Vector2(WIDTH - 14.0, 0)
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.max_lines_visible = 2
+	name_label.custom_minimum_size = Vector2(WIDTH - 14.0, 28.0)
 	col.add_child(name_label)
 	if not empty and count_text != "":
 		var count: Label = ToonTheme.label(
@@ -91,6 +94,13 @@ func show_entry(
 		count.text = count_text
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(count)
+
+
+## Kurzname: eigener Key `<NAME>_SHORT`, falls vorhanden.
+func _short_name(e: BuildPalette.Entry) -> String:
+	var short_key: String = e.name_key + "_SHORT"
+	var short_text: String = tr(short_key)
+	return short_text if short_text != short_key else tr(e.name_key)
 
 
 func _apply_style(empty: bool, grey: bool) -> void:

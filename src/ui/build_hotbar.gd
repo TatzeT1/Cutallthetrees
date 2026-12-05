@@ -150,22 +150,24 @@ func _chip(i: int, e: BuildPalette.Entry, on: bool, money: float, t: BuildTool) 
 	col.add_child(cap_row)
 	if free:
 		var gap: Control = Control.new()
-		gap.custom_minimum_size = Vector2(THUMB_PX, THUMB_PX + 34.0)
+		gap.custom_minimum_size = Vector2(THUMB_PX, THUMB_PX + 48.0)
 		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(gap)
 		return chip
 	col.add_child(_thumb(e, t))
-	var shown: String = e.label if e.label != "" else tr(e.name_key)
+	var shown: String = e.label if e.label != "" else _short_name(e)
+	# Zweizeiliger Umbruch statt Auslassungspunkten (R4-09); Höhe für zwei Zeilen reserviert.
 	var name_label: Label = ToonTheme.label(
 		12 if shown.length() <= 13 else 11,
 		ToonTheme.COLOR_INK if e.unlocked else ToonTheme.COLOR_LOCKED,
-		false,
+		true,
 		700
 	)
 	name_label.text = shown
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_label.custom_minimum_size = Vector2(CHIP_WIDTH - 12.0, 0)
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.max_lines_visible = 2
+	name_label.custom_minimum_size = Vector2(CHIP_WIDTH - 12.0, 30.0)
 	col.add_child(name_label)
 	var foot: HBoxContainer = HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -190,6 +192,13 @@ func _chip(i: int, e: BuildPalette.Entry, on: bool, money: float, t: BuildTool) 
 		price.text = GameManager.number_format.money(e.price) if e.price > 0.0 else tr("BUILD_FREE")
 		foot.add_child(price)
 	return chip
+
+
+## Kurzname für die Schnellleiste: eigener Key `<NAME>_SHORT`, falls vorhanden.
+func _short_name(e: BuildPalette.Entry) -> String:
+	var short_key: String = e.name_key + "_SHORT"
+	var short_text: String = tr(short_key)
+	return short_text if short_text != short_key else tr(e.name_key)
 
 
 func _thumb(e: BuildPalette.Entry, t: BuildTool) -> Control:
