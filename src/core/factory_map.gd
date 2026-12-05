@@ -22,6 +22,10 @@ const NO_LAND: String = "no_land"
 const UNEVEN: String = "uneven"
 const LIMIT: String = "limit"
 const LOCKED: String = "locked"
+## Basis (Paket B4): das Teil ragt über die Decke des Raums bzw. durch eine Tür darf nur ein gerades
+## Band in Durchgangsrichtung.
+const CEILING: String = "ceiling"
+const DOOR: String = "door"
 const TOO_EXPENSIVE: String = "too_expensive"
 ## Unbekannter Typ, ungültige Drehung/Ebene/Stufe/Rezept/Schicht/Filter oder Fundament-Ausrichtung.
 const INVALID: String = "invalid"
@@ -166,6 +170,15 @@ class LandCtx:
 	var recipe_open: Callable = Callable()
 	## Höchste freie Ebene (Etagenbau); Standard: alle.
 	var max_lvl: int = 99
+	## Deckenhöhe (cm) über dem Boden am Feld ([code](cx, cz) -> int[/code]); ≤ 0 oder ungültig =
+	## keine Decke (Paket B4, Basis-Räume).
+	var ceiling: Callable = Callable()
+	## Durchgangsrichtung eines Türfelds ([code](cx, cz) -> Vector2i[/code], (1, 0) = x, (0, 1) = z);
+	## [constant Vector2i.ZERO] oder ungültig = keine Tür.
+	var door: Callable = Callable()
+	## Hält das Objekt am Leben, dessen Methoden die Callables oben sind (ein Callable hält ein
+	## [RefCounted] nicht fest); wird beim Kopieren mitgenommen.
+	var keep: RefCounted = null
 
 	## Alles Bauland, flach auf [param h_cm], alles freigeschaltet und bezahlbar.
 	static func flat(h_cm: int = 0) -> LandCtx:
@@ -185,6 +198,28 @@ class LandCtx:
 			return 0
 		var h: int = height.call(cx, cz)
 		return h
+
+	func ceiling_at(cx: int, cz: int) -> int:
+		if not ceiling.is_valid():
+			return 0
+		var h: int = ceiling.call(cx, cz)
+		return h
+
+	func door_at(cx: int, cz: int) -> Vector2i:
+		if not door.is_valid():
+			return Vector2i.ZERO
+		var a: Vector2i = door.call(cx, cz)
+		return a
+
+	## Kopie von Boden, Decke und Türen ohne Freischaltung und Preisprüfung.
+	func geometry() -> LandCtx:
+		var g: LandCtx = LandCtx.flat()
+		g.is_clear = is_clear
+		g.height = height
+		g.ceiling = ceiling
+		g.door = door
+		g.keep = keep
+		return g
 
 	func is_unlocked(type: String, mk: int) -> bool:
 		if not unlocked.is_valid():
@@ -395,6 +430,8 @@ func can_place(fd: DefsFactory3.Factory3Def, p: Part, land: LandCtx) -> String:
 		why = _occupancy_problem(def, p, cells_of(p))
 	if why == OK:
 		why = _land_problem(fd, def, p, ctx)
+	if why == OK:
+		why = _room_problem(fd, def, p, ctx)
 	if why == OK and not ctx.is_unlocked(p.type, p.mk):
 		why = LOCKED
 	if why == OK and _limit_reached(fd, def):
@@ -577,6 +614,49 @@ func _land_problem(
 		if hi - lo > limit:
 			return UNEVEN
 	return OK
+
+
+## Basis-Räume (Paket B4): Oberkante des Teils unter der Decke ([member LandCtx.ceiling]) und auf
+## Türfeldern ([member LandCtx.door]) nur ein Band der Ebene 0, gerade in Durchgangsrichtung.
+func _room_problem(
+	fd: DefsFactory3.Factory3Def, def: DefsFactory3.PartDef, p: Part, ctx: LandCtx
+) -> String:
+	if not ctx.ceiling.is_valid() and not ctx.door.is_valid():
+		return OK
+	var top: int = top_cm(fd, def, p)
+	var s: Vector2i = rotated_size(def, p.rot)
+	var dir: Vector2i = FactoryBuild.dir_of(p.rot)
+	for dz: int in s.y:
+		for dx: int in s.x:
+			var cx: int = p.cx + dx
+			var cz: int = p.cz + dz
+			var ceil_cm: int = ctx.ceiling_at(cx, cz)
+			if ceil_cm > 0 and top > ceil_cm:
+				return CEILING
+			var axis: Vector2i = ctx.door_at(cx, cz)
+			if axis != Vector2i.ZERO:
+				var along: bool = absi(dir.x) == axis.x and absi(dir.y) == axis.y
+				if not (def.is_belt() and p.lvl == 0 and along):
+					return DOOR
+	return OK
+
+
+## Oberkante (cm über dem Boden) des Teils samt Kopffreiheit: Platten und Maschinen brauchen
+## [constant FactoryStack.CLEAR_CM] über ihrer Standfläche, Bänder 1 m, Rampen über ihrer hohen
+## Kante, Geländer 1 m; mehrstöckige Teile zählen ihre oberste Ebene.
+static func top_cm(fd: DefsFactory3.Factory3Def, def: DefsFactory3.PartDef, p: Part) -> int:
+	if FactoryStack.is_ramp(def):
+		return FactoryStack.high_cm(fd, p) + FactoryStack.CLEAR_CM
+	var lvl: int = p.lvl
+	if def.kind == DefsFactory3.KIND_PIECE:
+		if def.piece == DefsFactory3.PIECE_RAILING:
+			return fd.level_height_cm(lvl) + FactoryStack.RISE_CM
+		if def.piece == DefsFactory3.PIECE_STAIRS or def.piece == DefsFactory3.PIECE_STAIRS_TALL:
+			lvl += 1
+	elif def.kind != DefsFactory3.KIND_FOUNDATION:
+		lvl += maxi(def.levels, 1) - 1
+	var head: int = FactoryStack.RISE_CM if def.is_belt() else FactoryStack.CLEAR_CM
+	return fd.level_height_cm(lvl) + head
 
 
 ## Hängende Platte oder Rampe (Befund R1-02): jedes Feld ohne Platte darunter muss Bauland sein

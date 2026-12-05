@@ -78,6 +78,8 @@ var vehicles: Array[DefsVehicles.VehicleDef] = []
 var world: DefsWorld.WorldDef = DefsWorld.default_world()
 ## Welt-Definitionen (Paket B2, [DefsWorlds]); [member world] ist die der Standard-Welt.
 var worlds: Array[DefsWorlds.WorldEntry] = DefsWorlds.legacy(world)
+## Basis: Räume, Türen, Ausbaustufen (Paket B4, [DefsBase]); ohne Abschnitt `base` leer.
+var base: DefsBase.BaseDef = DefsBase.BaseDef.new()
 ## Tageszeit und Wetter (M5.13 Punkt 4, optional; [DefsSky]).
 var sky: DefsSky.SkyDef = DefsSky.default_sky()
 ## Handholz (M5.7 Teil 2, optional; [DefsHandLogs]): Stämme, Trage, Händler, Abholservice.
@@ -489,12 +491,8 @@ func _parse(data: Dictionary) -> void:
 				"vehicles",
 				"world",
 				"worlds",
+				"base",
 				"sky",
-				"items",
-				"recipes",
-				"machines",
-				"power_plants",
-				"factory",
 				"factory3",
 				"hand_logs",
 				"staff",
@@ -546,6 +544,7 @@ func _parse(data: Dictionary) -> void:
 	DefsVehicles.parse(self, _opt_list(data, "vehicles", ""))
 	DefsSlots.parse(self, data)
 	DefsWorld.parse(self, data)
+	DefsBase.parse(self, data)
 	DefsSky.parse(self, data)
 	DefsFactory3.parse(self, data)
 	DefsHandLogs.parse(self, data)
@@ -780,6 +779,7 @@ func _validate() -> void:
 	DefsVehicles.validate(self)
 	DefsSlots.validate(self)
 	DefsWorld.validate(self)
+	DefsBase.validate(self)
 	DefsSky.validate(self)
 	DefsFactory3.validate(self)
 	DefsHandLogs.validate(self)

@@ -3610,6 +3610,60 @@
       ]
     }
   ],
+  "_base_doc": ["Basis (Paket B4, docs/PLAN_BASIS.md 4.4): ein geschlossener Innenraum aus Räumen im 2-m-Raster des Werks (FactoryMap, Feld = 2 m). rect = [cx, cz, Breite, Tiefe] in Feldern; zwischen zwei Räumen bleibt mindestens ein Feld Wand frei. height_m = Decke (Teile und Plattformen müssen darunter bleiben). unlock = Preis ($) und Räume, die schon offen sein müssen; der Start-Raum ist gratis. fixed = feste Teile (Schacht, Teleporter, Kartentisch, Werkzeugstand, Gym): sperren ihr Rechteck für den Bau.", "doors: Felder in der Wand zwischen zwei Räumen; axis = Richtung des Durchgangs (x oder z). Die Tür ist erst offen, wenn beide Räume freigeschaltet sind; Bänder dürfen die Türfelder nur gerade in axis-Richtung kreuzen, sonst nichts.", "stages = Ausbaustufen der Optik (Bruchbude bis Hightech), nur Darstellung und Preis; requires_rooms = Räume, die dafür offen sein müssen. Preise sind Startwerte (Feineichung B6).", "enforce_rooms: false = Übergang, das Werk steht noch in der Welt und baut auf dem Weltgelände (WorldBuildArea); Paket B8 setzt true, dann gilt nur noch das Raster der Räume."],
+  "base": {
+    "start_room": "hall_a",
+    "start_stage": 1,
+    "enforce_rooms": false,
+    "rooms": [
+      {
+        "id": "hall_a", "name_key": "ROOM_HALL_A_NAME", "rect": [0, 0, 24, 16], "height_m": 8,
+        "unlock": {"price": 0, "requires": []},
+        "fixed": [
+          {"id": "chute", "rect": [0, 6, 2, 4]},
+          {"id": "map_table", "rect": [10, 0, 4, 2]},
+          {"id": "teleporter", "rect": [20, 1, 3, 3]},
+          {"id": "tool_stand", "rect": [20, 12, 3, 3]},
+          {"id": "gym", "rect": [13, 12, 6, 4]}
+        ]
+      },
+      {
+        "id": "hall_b", "name_key": "ROOM_HALL_B_NAME", "rect": [25, 0, 24, 16], "height_m": 10,
+        "unlock": {"price": 50000, "requires": ["hall_a"]}
+      },
+      {
+        "id": "power", "name_key": "ROOM_POWER_NAME", "rect": [0, 17, 24, 12], "height_m": 10,
+        "unlock": {"price": 150000, "requires": ["hall_a"]}
+      },
+      {
+        "id": "rack", "name_key": "ROOM_RACK_NAME", "rect": [25, 17, 24, 16], "height_m": 20,
+        "unlock": {"price": 400000, "requires": ["hall_b"]}
+      },
+      {
+        "id": "lab", "name_key": "ROOM_LAB_NAME", "rect": [0, 30, 24, 16], "height_m": 12,
+        "unlock": {"price": 2000000, "requires": ["power"]}
+      },
+      {
+        "id": "great_hall", "name_key": "ROOM_GREAT_HALL_NAME", "rect": [25, 34, 40, 20], "height_m": 16,
+        "unlock": {"price": 10000000, "requires": ["rack", "lab"]}
+      }
+    ],
+    "doors": [
+      {"id": "door_a_b", "rooms": ["hall_a", "hall_b"], "axis": "x", "cells": [[24, 7], [24, 8]]},
+      {"id": "door_a_power", "rooms": ["hall_a", "power"], "axis": "z", "cells": [[7, 16], [8, 16]]},
+      {"id": "door_b_rack", "rooms": ["hall_b", "rack"], "axis": "z", "cells": [[36, 16], [37, 16]]},
+      {"id": "door_power_rack", "rooms": ["power", "rack"], "axis": "x", "cells": [[24, 22], [24, 23]]},
+      {"id": "door_power_lab", "rooms": ["power", "lab"], "axis": "z", "cells": [[7, 29], [8, 29]]},
+      {"id": "door_rack_great", "rooms": ["rack", "great_hall"], "axis": "z", "cells": [[36, 33], [37, 33]]},
+      {"id": "door_lab_great", "rooms": ["lab", "great_hall"], "axis": "x", "cells": [[24, 39], [24, 40]]}
+    ],
+    "stages": [
+      {"id": "s1_ruin", "name_key": "STAGE_S1_NAME", "price": 0, "requires_rooms": [], "look": "s1_ruin"},
+      {"id": "s2_workshop", "name_key": "STAGE_S2_NAME", "price": 20000, "requires_rooms": ["hall_b"], "look": "s2_workshop"},
+      {"id": "s3_plant", "name_key": "STAGE_S3_NAME", "price": 1000000, "requires_rooms": ["power"], "look": "s3_plant"},
+      {"id": "s4_lab", "name_key": "STAGE_S4_NAME", "price": 25000000, "requires_rooms": ["lab"], "look": "s4_lab"}
+    ]
+  },
   "_sky_doc": "Tageszeit und Wetter (M5.13 Punkt 4, HOLZWIRTSCHAFT 17.5): reine Optik und Atmosphäre, keine Wirkung auf Raten (das Werk arbeitet wetterunabhängig). day_length_s = ein voller Tag in Sekunden Spielzeit; start_phase 0..1 (0 = Mitternacht, 0,5 = Mittag), start_mist = der erste Morgen beginnt mit Nebel; sunrise/sunset als Tageszeit, twilight = Breite der Dämmerung; noon_elevation_deg = Sonnenhöhe mittags. mist_chance = Wahrscheinlichkeit je Tag für Morgennebel. kinds = Episoden (Dauer min_s..max_s, Niederschlagsstärke strength_min..max); transitions = Gewichte für die nächste Art nach der aktuellen (Zufall aus dem Wetter-RNG im Spielstand). fade_s = Überblendung Regen an/aus; wet_dry_s = Abtrocknen nach dem Regen. thunder = Blitzabstand, Entfernung und Schallgeschwindigkeit (Donner kommt mit Verzögerung). Die Gewitter-Störung (Stromausfall) folgt in M6 und nutzt nur strike_seq/is_stormy.",
   "sky": {
     "day_length_s": 1500,

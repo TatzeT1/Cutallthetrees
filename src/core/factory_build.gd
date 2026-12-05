@@ -289,11 +289,9 @@ static func _open(land: FactoryMap.LandCtx, p: FactoryMap.Part) -> bool:
 
 ## [param land] ohne Freischaltung und Preisprüfung (Geometrie und Gelände bleiben).
 static func _geo_land(land: FactoryMap.LandCtx) -> FactoryMap.LandCtx:
-	var g: FactoryMap.LandCtx = FactoryMap.LandCtx.flat()
-	if land != null:
-		g.is_clear = land.is_clear
-		g.height = land.height
-	return g
+	if land == null:
+		return FactoryMap.LandCtx.flat()
+	return land.geometry()
 
 
 # --- Reihe (Zoop) ----------------------------------------------------------------------------

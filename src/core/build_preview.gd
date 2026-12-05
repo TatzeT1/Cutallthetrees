@@ -102,7 +102,7 @@ static func place(
 	if def.is_belt():
 		return belt(s, w, aim, aim, mk, 0, rot, rot)
 	r.kind = KIND_PLACE
-	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	var land: FactoryMap.LandCtx = BuildArea.ctx(s, w)
 	var part: FactoryMap.Part = FactoryMap.Part.make(
 		type, aim.x, aim.y, aim.z, rot, _recipe_of(s, def, recipe), 1
 	)
@@ -254,7 +254,7 @@ static func belt(
 			lr.snaps = r.snaps
 			return lr
 	var belt_mk: int = mk if mk > 0 else FactoryUnlocks.best_belt_mk(s.defs, s.state)
-	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	var land: FactoryMap.LandCtx = BuildArea.ctx(s, w)
 	land.affordable = Callable()
 	var plan: FactoryBuild.BeltPlan = null
 	for c: int in FactoryBuild.corner_order(corner):
@@ -319,7 +319,13 @@ static func _blocked_ghost(
 		var p: FactoryMap.Part = ghost.parts[i]
 		if (
 			map.can_place(fd, p, land)
-			in [FactoryMap.OCCUPIED, FactoryMap.NO_LAND, FactoryMap.UNEVEN]
+			in [
+				FactoryMap.OCCUPIED,
+				FactoryMap.NO_LAND,
+				FactoryMap.UNEVEN,
+				FactoryMap.CEILING,
+				FactoryMap.DOOR
+			]
 		):
 			bad = i
 			break
@@ -444,7 +450,7 @@ static func _check_parts(s: GameSession, w: FactoryWorks, r: Result) -> void:
 	if r.parts.is_empty():
 		r.reason = FactoryMap.INVALID
 		return
-	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	var land: FactoryMap.LandCtx = BuildArea.ctx(s, w)
 	land.affordable = Callable()
 	var chk: FactoryBuild.Check = FactoryBuild.check_all(
 		fd, w.map, r.parts, land, PackedInt32Array(), s.state.capital

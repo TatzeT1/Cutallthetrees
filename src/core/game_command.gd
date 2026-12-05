@@ -107,6 +107,10 @@ const INCIDENT_CLEAR: String = "incident_clear"
 ## Ortswechsel (Paket B2, [TravelCommand]): `dest` = "base" oder die ID einer freigeschalteten
 ## Welt. Setzt [member PlayerState.loc]; die Szene wechselt die Darstellung (ab B7).
 const TRAVEL: String = "travel"
+## Basis-Ausbau (Paket B4, [BaseRooms]): Raum freischalten (`room` = Raum-ID) bzw. die nächste
+## Ausbaustufe der Optik kaufen.
+const ROOM_UNLOCK: String = "room_unlock"
+const BASE_STAGE_UP: String = "base_stage_up"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -154,6 +158,8 @@ const TYPES: PackedStringArray = [
 	HR_ASSIGN,
 	INCIDENT_CLEAR,
 	TRAVEL,
+	ROOM_UNLOCK,
+	BASE_STAGE_UP,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -494,6 +500,16 @@ static func travel(dest: String) -> Dictionary:
 	return make(TRAVEL, {"dest": dest})
 
 
+## Basis: Raum [param room] freischalten ([BaseRooms.unlock]).
+static func room_unlock(room: String) -> Dictionary:
+	return make(ROOM_UNLOCK, {"room": room})
+
+
+## Basis: nächste Ausbaustufe der Optik kaufen ([BaseRooms.stage_up]).
+static func base_stage_up() -> Dictionary:
+	return make(BASE_STAGE_UP)
+
+
 ## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).
 static func arg_bool(cmd: Dictionary, key: String) -> bool:
 	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, false)
@@ -542,6 +558,9 @@ static func check(cmd: Variant) -> String:
 			var dest: Variant = args.get("dest")
 			if typeof(dest) != TYPE_STRING or not PlayerState.is_valid_dest(dest as String):
 				return "bad_dest"
+		ROOM_UNLOCK:
+			if typeof(args.get("room")) != TYPE_STRING:
+				return "bad_room"
 		BODY, TELEPORT, LEAVE, PLACE:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):

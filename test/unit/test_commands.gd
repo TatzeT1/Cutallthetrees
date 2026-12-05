@@ -125,6 +125,9 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.incident_clear(1),
 		# Ortswechsel (B2): von der Basis in die Welt, beidseitig gleich.
 		GameCommand.travel("amazon"),
+		# Basis-Ausbau (B4): Raum freischalten und Stufe kaufen, beidseitig gleich.
+		GameCommand.room_unlock("hall_b"),
+		GameCommand.base_stage_up(),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

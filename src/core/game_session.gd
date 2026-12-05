@@ -396,6 +396,14 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			r.ok = r.reason == ""
 			if r.ok:
 				_emit(GameEvent.TRAVELLED, r.data.merged({"player": p.id}))
+		GameCommand.ROOM_UNLOCK, GameCommand.BASE_STAGE_UP:
+			if type == GameCommand.ROOM_UNLOCK:
+				r.reason = BaseRooms.unlock(defs, state, GameCommand.arg_str(cmd, "room"), r.data)
+			else:
+				r.reason = BaseRooms.stage_up(defs, state, r.data)
+			r.ok = r.reason == ""
+			if r.ok:
+				_emit(GameEvent.FACTORY, r.data.merged({"player": p.id, "what": type}))
 		GameCommand.PLACE_STAND:
 			var out_stand: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out_stand)
