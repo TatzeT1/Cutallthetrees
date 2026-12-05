@@ -62,11 +62,12 @@ func run() -> void:
 	await _frames(2)
 	if not _c(trade != null and trade.shop != null, "Händler: Laden steht am Spawn"):
 		return
+	_c(trade.shop_figure != null, "Händler: Figur im Laden")
+	var site: WorldSiteView = world.logs.site
 	_c(
-		trade.shop_figure != null and trade.buyer_figure != null,
-		"Händler: zwei Figuren (Laden, Ankauf)"
+		site != null and site.figures.has(WorldIntakes.MAIN_ID),
+		"Händler: Haupt-Annahme mit Händler am Landepad (B11)"
 	)
-	_c(world.logs.stand != null, "Händler: Holzankauf mit Waage steht")
 	await _locked_tab(hud, view, st)
 	await _counter_purchases(s, overlay, trade)
 	await _timber_sale(s, trade)
@@ -145,12 +146,12 @@ func _counter_purchases(s: GameSession, overlay: ShopOverlay, trade: TradeSite) 
 
 
 ## Holzankauf: Stämme auf der Trage, Blick auf die Waage, E verkauft.
-func _timber_sale(s: GameSession, trade: TradeSite) -> void:
+func _timber_sale(s: GameSession, _trade: TradeSite) -> void:
 	var st: GameState = s.state
 	var me: PlayerState = st.host()
 	var h: DefsHandLogs.HandLogsDef = s.defs.hand_logs
 	var front: Vector2 = (-h.trader).normalized()
-	var at: Vector2 = h.trader + front * 2.6
+	var at: Vector2 = h.trader + front * 3.4
 	world.teleport(at.x, at.y, 0.0)
 	await _frames(2)
 	for i: int in 3:
@@ -160,16 +161,16 @@ func _timber_sale(s: GameSession, trade: TradeSite) -> void:
 	_look_at(_local(h.trader.x, base + 1.0, h.trader.y))
 	world.interact.probe()
 	_c(
-		world.interact.prompt.action == Interaction.Action.SELL,
-		"Ankauf: Blick auf die Waage, „E – verkaufen“"
+		world.interact.prompt.action == Interaction.Action.INTAKE_HAND_IN,
+		"Annahme: Blick auf die Haupt-Annahme, „E – abgeben“"
 	)
 	var before: float = st.capital
 	smoke.call("_press_action", "interact")
 	await _frames(3)
 	_c(st.capital > before and me.logs.is_empty(), "Ankauf: E verkauft die Stämme")
 	_c(
-		trade.action_of(trade.buyer_figure) in ["take_logs", "count_money"],
-		"Ankauf: Händler nimmt die Stämme (%s)" % trade.action_of(trade.buyer_figure)
+		world.logs.site.action_of(WorldIntakes.MAIN_ID) in ["take_logs", "count_money"],
+		"Annahme: Händler nimmt die Stämme (%s)" % world.logs.site.action_of(WorldIntakes.MAIN_ID)
 	)
 
 

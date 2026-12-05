@@ -183,21 +183,14 @@ func sync(state: GameState, piles: PileView, player: Vector2) -> void:
 ## gleichmäßig gewählten Kopf der ganzen Gruppe, damit die Anteile der Tafel sichtbar bleiben.
 func _sync_dests(state: GameState) -> void:
 	var trader: Vector2 = view.trader_at if view != null else Vector2.ZERO
-	_dest_at.clear()
-	_dest_rect.clear()
+	var dests: HaulerDests = HaulerDests.collect(defs, state)
+	_dest_at = dests.at
+	_dest_rect = dests.rect
 	_dest_at[HrBoard.TRADER] = trader
-	_intakes = PackedInt32Array()
-	var works: FactoryWorks = state.works
+	_intakes = dests.ids
+	var works: FactoryWorks = dests.works
 	_works = works
-	var quota: float = 1.0
-	if works != null:
-		quota = works.haul_quota()
-		for id: int in works.intake_ids():
-			var c: Vector2 = works.part_center(id)
-			if c.x != INF:
-				_intakes.append(id)
-				_dest_at[HrBoard.intake_target(id)] = c
-				_dest_rect[HrBoard.intake_target(id)] = works.part_rect(id)
+	var quota: float = dests.quota
 	var rev: int = works.map.rev if works != null else -1
 	if rev != _map_rev:
 		# Die Werkskarte hat sich geändert: Abladebuchten neu auf freien Boden legen.

@@ -396,7 +396,9 @@ func fast_travel(dest: String) -> bool:
 	var target: Vector3 = Vector3.ZERO
 	match dest:
 		"base":
-			target = Vector3(0.0, 0.0, GameWorld.BASE_YAW)
+			# Ziel „Landepad“ (Paket B11): der Ankunftsplatz auf dem Pad.
+			var t: DefsTube.TubeDef = GameManager.defs.tube
+			target = Vector3(t.arrival_at.x, t.arrival_at.y, t.arrival_yaw)
 		"office":
 			var o: Vector2 = world.fleet_view.office_position()
 			if is_nan(o.x):

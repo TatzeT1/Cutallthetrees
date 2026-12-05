@@ -31,6 +31,8 @@ enum Kind {
 	## Hand-Station der Basis (gekauft) und ihr Richtplatz (Paket B10).
 	HAND_STATION,
 	HAND_SPOT,
+	## Annahmestelle der Welt (Paket B11): Ziel-ID = Annahme-ID.
+	INTAKE,
 }
 enum Action {
 	NONE,
@@ -55,6 +57,9 @@ enum Action {
 	HAND_WORK,
 	HAND_BUY,
 	HAND_UPGRADE,
+	## Paket B11: Trage an der Annahmestelle abgeben (E) bzw. roh verkaufen (F, nur alt_action).
+	INTAKE_HAND_IN,
+	INTAKE_SELL,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -306,6 +311,8 @@ static func resolve(
 			return _works_part(defs, eco, state, p, t, out)
 		Kind.INCIDENT:
 			return _incident(defs, state, p, t, out)
+		Kind.INTAKE:
+			return _intake(defs, eco, conc, state, p, t, out)
 		Kind.MACHINE, Kind.BUILDING:
 			if t.name_key == "":
 				return out
@@ -344,6 +351,8 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 			return GameCommand.factory_insert(int(t.id), 1)
 		Action.CLEAR:
 			return GameCommand.incident_clear(int(t.id))
+		Action.INTAKE_HAND_IN:
+			return GameCommand.intake_hand_in(int(t.id) if t.id.is_valid_int() else 0)
 	return {}
 
 
@@ -415,6 +424,8 @@ static func alt_command(pr: Prompt, t: Target) -> Dictionary:
 		return GameCommand.factory_insert(int(t.id), 1)
 	if pr != null and pr.alt_action == Action.HAND_UPGRADE:
 		return GameCommand.station_upgrade(t.id)
+	if pr != null and pr.alt_action == Action.INTAKE_SELL:
+		return GameCommand.intake_sell(int(t.id) if t.id.is_valid_int() else 0)
 	return {}
 
 
@@ -436,6 +447,34 @@ static func can_insert(pd: DefsFactory3.PartDef, part: FactoryMap.Part, p: Playe
 	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
 	var edge: float = float(maxi(pd.size.x, pd.size.y)) * DefsFactory3.CELL_M * 0.5
 	return at.distance_to(Vector2(p.x, p.z)) <= edge + FactoryCommands3.INSERT_REACH_M
+
+
+## Annahmestelle der Welt: mit Stämmen auf der Trage in Reichweite „E – Abgeben“ (Röhre, Überlauf
+## roh) und „F – Rohverkauf“ (Wert mal raw_factor, sofort), sonst nur der Name.
+static func _intake(
+	defs: Defs,
+	eco: Economy,
+	conc: Concession,
+	state: GameState,
+	p: PlayerState,
+	t: Target,
+	out: Prompt
+) -> Prompt:
+	out.name_key = "INTAKE_NAME"
+	var id: int = int(t.id) if t.id.is_valid_int() else -1
+	var near: bool = (
+		WorldIntakes.position(defs, state, id).distance_to(Vector2(p.x, p.z))
+		<= IntakeCommands.REACH_M - 1.0
+	)
+	if p.logs.is_empty() or not near or not defs.tube.enabled:
+		return _with(out, Action.INFO, "", "INTERACT_INTAKE_INFO")
+	out.count = p.logs.size()
+	var unit: float = HandLogCommands.unit(eco, conc, state, eco.modifiers(state))
+	out.money = IntakeCommands.raw_money(defs, conc, p, unit)
+	out.alt_action = Action.INTAKE_SELL
+	out.alt_key = "INTERACT_INTAKE_RAW_ALT"
+	out.alt_count = out.count
+	return _with(out, Action.INTAKE_HAND_IN, CAP_E, "INTERACT_INTAKE_HAND_IN")
 
 
 ## Störung (Gegenwind): in Reichweite „E – Beheben“ (Text je Art), sonst nur der Name.

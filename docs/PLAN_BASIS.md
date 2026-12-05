@@ -342,7 +342,7 @@ Abnahme: Smoke-Test kauft Werkzeug, trainiert, wählt Welt; Screenshots `basis_k
 Gemeinsamer Baukasten mit den Gym-Minigames (`src/core/minigame.gd` Logik, `src/ui/minigame_overlay.gd`), Ansichten der ≈ 12 Hand-Stationen (Platzhalter bis Assets), Perfekt-Treffer, Akkord-Bonus, Ton, Umrüst-Animation mit Kamerafahrt (keine Auto-Einstellung, Entscheidung 7.7).
 Abnahme: Screenshots `basis_hand_saegen`, `basis_umruesten`; Test der Minigame-Logik (Zonen, Takt) headless; Playtest-Frage „fühlt sich Sägen gut an?“.
 
-**B11 – Welt anpassen: Landepad, Annahmestellen setzen, Rohverkauf, Siedlung (M)**
+**B11 – Welt anpassen: Landepad, Annahmestellen setzen, Rohverkauf, Siedlung (M) – ERLEDIGT 2026-12-05 (Branch `basis-b11`, Details im Änderungslog `docs/PLAN.md`)**
 Landepad mit Teleporter und Haupt-Annahme, Mini-Bau-Modus nur für Annahmestellen (Ghost, auf gerodetem Boden, Anzahl per Knoten), Händler-Figur an der Annahme (Rohverkauf), HR-Tafel-Ziele, Siedlung als Kulisse (Innenräume raus, Wachturm begehbar), Taste „Heimkehr“, `site_keepout`.
 Abnahme: Screenshots `welt_landepad`, `welt_annahme`, `welt_rohverkauf`; Smoke: Annahme setzen, Abholer liefern dorthin, Lose erscheinen im Schacht.
 

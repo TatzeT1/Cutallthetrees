@@ -15,6 +15,8 @@ extends RefCounted
 ## - `trade:<art>` Laden, Holzankauf, Tab-Sperre, erschöpftes HUD, Mobiler Stand (M5.10 Teil B3,
 ##   [ScreenshotTrade]).
 ## - Gym-Zustände: seit Paket B9 in der Basis, siehe `tools/screenshot_base.gd`.
+## - `welt:<art>` Landepad, Welt-Annahme, Rohverkauf, Siedlung als Kulisse (Paket B11,
+##   [ScreenshotWelt]).
 ## - `pause:<art>` Bier, Zigarette und Flachmann in der Ego-Hand, Nebenwirkungen (M6 Teil 1,
 ##   [ScreenshotPause]).
 ## - `werk:<art>`  Werk in der Welt ([ScreenshotWerk]; Argument `--werk=<art>`).
@@ -43,6 +45,8 @@ static func prepare_state(spec: String, st: GameState) -> void:
 			ScreenshotPause.prepare_state(spec.substr(6), st)
 		"trade":
 			ScreenshotTrade.prepare_state(spec.substr(6), st)
+		"welt":
+			ScreenshotWelt.prepare_state(spec.substr(5), st)
 		"platz":
 			ScreenshotPlace.prepare_state(spec.substr(6), st)
 		"anim":
@@ -125,6 +129,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotPause.setup(spec.substr(6), world)
 		"trade":
 			return ScreenshotTrade.setup(spec.substr(6), world)
+		"welt":
+			return ScreenshotWelt.setup(spec.substr(5), world)
 		"platz":
 			return ScreenshotPlace.setup(spec.substr(6), world)
 		"anim":

@@ -422,6 +422,14 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 							GameEvent.CHARACTER, {"player": p.id, "what": "exhausted", "item": ""}
 						)
 					_emit(GameEvent.FACTORY, r.data.merged({"player": p.id, "what": type}))
+		GameCommand.INTAKE_PLACE, GameCommand.INTAKE_HAND_IN, GameCommand.INTAKE_SELL:
+			if not is_finished():
+				r.reason = IntakeCommands.run(defs, eco, concession(), state, type, cmd, p, r.data)
+				r.ok = r.reason == ""
+				if r.ok and type == GameCommand.INTAKE_PLACE:
+					_emit(GameEvent.FACTORY, r.data.merged({"player": p.id, "what": type}))
+				elif r.ok:
+					_emit(GameEvent.HAND_LOGS, r.data.merged({"player": p.id}))
 		GameCommand.PLACE_STAND:
 			var out_stand: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out_stand)

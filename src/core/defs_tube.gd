@@ -5,7 +5,17 @@ extends RefCounted
 ## des Rohverkaufs. Fehlt der Abschnitt, ist die Röhre aus ([member TubeDef.enabled] = false) und
 ## die Lieferung geht wie vor B3 an die Annahmen des Werks. Reine Logik ohne Nodes.
 
-const KEYS: PackedStringArray = ["buffer_lots", "rate_lots_per_min", "raw_factor"]
+const KEYS: PackedStringArray = [
+	"buffer_lots",
+	"rate_lots_per_min",
+	"raw_factor",
+	"landing",
+	"intake_slots",
+	"intake_cost",
+	"intake_growth",
+	"intake_gap_m",
+	"intake_clear_share",
+]
 ## Obergrenze der Stufen beim Laden und Prüfen.
 const MAX_LEVELS: int = 32
 
@@ -20,6 +30,27 @@ class TubeDef:
 	var rate_lots_per_min: PackedFloat64Array = [6.0]
 	## Anteil des Preises, den der Rohverkauf (Überlauf an der Annahme) zahlt.
 	var raw_factor: float = 0.5
+	## Landepad (Paket B11): Mitte (Welt-x/z), Drehung (rad) und Ankunftsplatz der Figur; Haupt-
+	## Annahme (Mitte, Drehung). Alles in der Start-Lichtung (Radius 8 m).
+	var pad_at: Vector2 = Vector2(1.5, 4.2)
+	var pad_yaw: float = 0.0
+	var arrival_at: Vector2 = Vector2(1.5, 4.2)
+	var arrival_yaw: float = 0.0
+	var main_at: Vector2 = Vector2(6.0, -3.5)
+	var main_yaw: float = 0.0
+	## Weitere Annahmen (ohne die Haupt-Annahme) je Röhren-Stufe (Knoten „Röhren-Durchsatz“).
+	var intake_slots: PackedInt32Array = [1]
+	## Preis ($) der ersten weiteren Annahme und Faktor je weiterer.
+	var intake_cost: float = 500.0
+	var intake_growth: float = 1.6
+	## Mindestabstand (m) zwischen Annahmen und zum Landepad.
+	var intake_gap_m: float = 7.0
+	## Anteil des Rodungsradius, innerhalb dessen eine Annahme stehen darf (gerodeter Boden).
+	var intake_clear_share: float = 0.85
+
+	## Weitere Annahmen, die auf Stufe [param level] erlaubt sind.
+	func slots_at(level: int) -> int:
+		return intake_slots[clampi(level, 0, intake_slots.size() - 1)]
 
 	## Zahl der Stufen (Index 0 = Start).
 	func levels() -> int:
@@ -50,6 +81,33 @@ static func parse(d: Defs, data: Dictionary) -> void:
 		t.buffer_lots.append(int(v))
 	t.rate_lots_per_min = _num_list(d, s, "rate_lots_per_min", p)
 	t.raw_factor = d._opt_num(s, "raw_factor", p, t.raw_factor)
+	t.intake_cost = d._opt_num(s, "intake_cost", p, t.intake_cost)
+	t.intake_growth = d._opt_num(s, "intake_growth", p, t.intake_growth)
+	t.intake_gap_m = d._opt_num(s, "intake_gap_m", p, t.intake_gap_m)
+	t.intake_clear_share = d._opt_num(s, "intake_clear_share", p, t.intake_clear_share)
+	if s.has("intake_slots"):
+		t.intake_slots = PackedInt32Array()
+		for v: float in _num_list(d, s, "intake_slots", p):
+			t.intake_slots.append(int(v))
+	if s.has("landing"):
+		_parse_landing(d, t, d._req_dict(s, "landing", p), p + ".landing")
+
+
+## Block `landing`: `pad` und `arrival` ([x, z, Grad]), `main_intake` ([x, z, Grad]).
+static func _parse_landing(d: Defs, t: TubeDef, e: Dictionary, p: String) -> void:
+	d._check_keys(e, ["pad", "arrival", "main_intake"], p)
+	var pad: PackedFloat64Array = _num_list(d, e, "pad", p)
+	var arr: PackedFloat64Array = _num_list(d, e, "arrival", p)
+	var main: PackedFloat64Array = _num_list(d, e, "main_intake", p)
+	if pad.size() != 3 or arr.size() != 3 or main.size() != 3:
+		d._err(p, "pad, arrival und main_intake brauchen je [x, z, Grad]")
+		return
+	t.pad_at = Vector2(pad[0], pad[1])
+	t.pad_yaw = deg_to_rad(pad[2])
+	t.arrival_at = Vector2(arr[0], arr[1])
+	t.arrival_yaw = deg_to_rad(arr[2])
+	t.main_at = Vector2(main[0], main[1])
+	t.main_yaw = deg_to_rad(main[2])
 
 
 static func _num_list(d: Defs, e: Dictionary, key: String, p: String) -> PackedFloat64Array:
@@ -85,3 +143,11 @@ static func validate(d: Defs) -> void:
 		if i > 0 and t.rate_lots_per_min[i] < t.rate_lots_per_min[i - 1]:
 			d._err("%s.rate_lots_per_min[%d]" % [p, i], "Durchsatz muss aufsteigen")
 	d._in_range(t.raw_factor, 0.0, 1.0, p + ".raw_factor")
+	if t.intake_slots.is_empty() or t.intake_slots.size() > MAX_LEVELS:
+		d._err(p + ".intake_slots", "1 bis %d Werte nötig" % MAX_LEVELS)
+	for i: int in t.intake_slots.size():
+		d._in_range(float(t.intake_slots[i]), 0.0, 60.0, "%s.intake_slots[%d]" % [p, i])
+	d._in_range(t.intake_cost, 0.0, 1.0e15, p + ".intake_cost")
+	d._in_range(t.intake_growth, 1.0, 100.0, p + ".intake_growth")
+	d._in_range(t.intake_gap_m, 1.0, 100.0, p + ".intake_gap_m")
+	d._in_range(t.intake_clear_share, 0.1, 1.0, p + ".intake_clear_share")

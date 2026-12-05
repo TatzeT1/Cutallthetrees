@@ -30,6 +30,8 @@ var world: GameWorld = null
 var target: Interaction.Target = Interaction.Target.new()
 var prompt: Interaction.Prompt = Interaction.Prompt.new()
 var handover: SaleHandoverView = null
+## Mini-Bau-Modus für Annahmestellen (Taste X, Paket B11).
+var placer: IntakePlacer = null
 ## Stämme, die mit E aufgehoben wurden (Statistik, Tests).
 var picked: int = 0
 
@@ -54,6 +56,9 @@ func setup(p_world: GameWorld) -> void:
 	world.add_child(handover)
 	handover.setup(world.logs, world.rig.carry_view, world.rig)
 	handover.paid.connect(_on_paid)
+	placer = IntakePlacer.new()
+	world.add_child(placer)
+	placer.setup(world)
 
 
 func _process(delta: float) -> void:
@@ -109,6 +114,9 @@ func find_target() -> Interaction.Target:
 	var st: Interaction.Target = world.logs.trade.target_at(from, dir) if world.logs.trade else null
 	if st != null and st.distance <= Interaction.REACH_INFO:
 		cands.append(st)
+	var it: Interaction.Target = world.logs.site.target_at(from, dir) if world.logs.site else null
+	if it != null and it.distance <= Interaction.REACH_INFO:
+		cands.append(it)
 	var veh: Array = world.fleet_view.pick_vehicle(from, dir, Interaction.REACH_VEHICLE)
 	if not veh.is_empty():
 		var tv: Interaction.Target = Interaction.Target.of(
@@ -257,6 +265,10 @@ func press() -> bool:
 			_hold_take = -1
 			_hold_incident = int(target.id)
 			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
+			probe()
+		Interaction.Action.INTAKE_HAND_IN:
+			world.report_body()
+			ok = GameManager.submit(Interaction.command(prompt, target)).ok
 			probe()
 		Interaction.Action.SHOP_OPEN:
 			shop_requested.emit()

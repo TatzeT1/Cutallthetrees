@@ -15,7 +15,8 @@ extends RefCounted
 ## Ablehnungsgründe ([constant NOT_POSSIBLE] und die Konstanten hier): unbekanntes oder gesperrtes
 ## Ziel, schon am Ziel, Stämme auf der Pritsche oder Waren auf der Trage (oder nicht abgebbar),
 ## Spiel beendet. Noch nicht geprüft (kommen mit den Stationen in B4/B9): Teleporter-Feld
-## in der Basis, Sprung/Fall. Ein Fahrzeug, in dem der Spieler sitzt, bleibt am Ort stehen.
+## in der Basis, Sprung/Fall. Die Ankunft in der Welt ist immer das Landepad (B11). Ein Fahrzeug,
+## in dem der Spieler sitzt, bleibt am Ort stehen.
 
 const UNKNOWN_DEST: String = "unknown_dest"
 const SAME_PLACE: String = "same_place"
@@ -63,6 +64,11 @@ static func run(
 		v.occupant = ""
 	p.vehicle = ""
 	p.move_to(to_loc)
+	if dest != PlayerState.LOC_BASE and defs.tube.enabled:
+		# Der Weg in die Welt endet immer am Landepad (Paket B11, PLAN_BASIS 4.6).
+		p.x = defs.tube.arrival_at.x
+		p.z = defs.tube.arrival_at.y
+		p.yaw = defs.tube.arrival_yaw
 	out["from"] = from_loc
 	out["to"] = to_loc
 	if drop != null:

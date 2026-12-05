@@ -55,6 +55,9 @@ const LOG_OFFSET: float = 4.0
 const LOG_RADIUS: float = 0.45
 
 static var _boxes: PackedFloat32Array = PackedFloat32Array()
+## Landepad, Haupt-Annahme und aufgestellte Annahmen der Welt (Paket B11): Quader, die die
+## Welt-Ansicht ([method set_world_fixtures]) aus den Spieldaten setzt.
+static var _fixtures: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Grundrisse der Gebäude als [WallBoxes]-Liste (Weltkoordinaten), zwischengespeichert.
@@ -76,6 +79,20 @@ static func boxes() -> PackedFloat32Array:
 	return _boxes
 
 
+## Setzt die Sperrflächen der Welt-Bauten: das Landepad ([param pad], Mitte x/z) und die
+## Annahmen ([param intakes], Mitten x/z mit Drehung in rad im dritten Wert). Ersetzt die
+## vorigen.
+static func set_world_fixtures(pad: Vector2, intakes: PackedVector3Array) -> void:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	WallBoxes.add(
+		out, pad.x, pad.y, WorldIntakes.PAD_RADIUS * 0.9, WorldIntakes.PAD_RADIUS * 0.9, 0.0
+	)
+	for e: Vector3 in intakes:
+		var h: float = WorldIntakes.FOOTPRINT_RADIUS * 0.7
+		WallBoxes.add(out, e.x, e.y, h, h, e.z)
+	_fixtures = out
+
+
 ## true, wenn ein Kreis um (wx, wz) mit Radius [param r] eine Sperrfläche berührt.
 static func blocked(wx: float, wz: float, r: float = 0.0) -> bool:
 	return (
@@ -83,6 +100,7 @@ static func blocked(wx: float, wz: float, r: float = 0.0) -> bool:
 		or FactorySite.in_site(wx, wz, r)
 		or Terrain.in_settlement(wx, wz, r)
 		or WallBoxes.hits(boxes(), Vector2(wx, wz), r + MARGIN)
+		or WallBoxes.hits(_fixtures, Vector2(wx, wz), r + MARGIN)
 	)
 
 

@@ -393,9 +393,8 @@ func debug_action(action: String) -> void:
 	sync(true)
 
 
-## Wände im Umkreis [param r] um [param center] (lokal) als [WallBoxes]-Liste: Gebäude des
-## Basislagers und der Siedlung, Händlerstand, geparkte Fahrzeuge (Playtest-Rückmeldung
-## 2026-11-30), Werks-Maschinen, Kraftwerke, Werkszaun (M5.7 Teil 3); einmal je Bild.
+## Wände im Umkreis [param r] um [param center] (lokal) als [WallBoxes]-Liste: Gebäude, Siedlung,
+## Annahmen, Händlerstand, geparkte Fahrzeuge, Werks-Maschinen, Kraftwerke, Zaun; einmal je Bild.
 func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 	var frame: int = Engine.get_process_frames()
 	if frame != _walls_frame:
@@ -440,6 +439,8 @@ func _update_body_lists() -> void:
 			_walls_own * WallBoxes.STRIDE, (_walls_own + _walls_body_n) * WallBoxes.STRIDE
 		)
 	)
+	# Fundamente und Rampen des Werks liegen in der Basis (B8); die Welt hat nur noch ihre Annahmen.
+	_body_floors.append_array(logs.site_floors())
 
 
 # --- Handholz (M5.7 Teil 2) ---------------------------------------------------------------

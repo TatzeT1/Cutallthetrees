@@ -151,6 +151,9 @@ func _apply() -> void:
 			_text.text = tr(p.key) % [tr(p.status_key), tr(p.name_key)]
 		Interaction.Action.WORKS_INSERT:
 			_text.text = tr(p.key) % [tr(p.name_key), p.count]
+		Interaction.Action.INTAKE_HAND_IN:
+			_text.text = tr(p.key) % [tr(p.name_key), p.count]
+			sub = tr("INTERACT_INTAKE_RAW_SUB") % money_format.call(p.money)
 		Interaction.Action.INFO:
 			if p.capacity > 0:
 				_text.text = tr(p.key) % [tr(p.name_key), p.count, p.capacity]

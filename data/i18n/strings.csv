@@ -648,7 +648,7 @@ WHEEL_EMPTY,"Noch keine Dienstfahrzeuge. Freigabe über die Wachstumsstrategie (
 WHEEL_HINT,Anklicken oder Taste „R“ über dem Fahrzeug loslassen,Click or release R over a vehicle
 FAST_TRAVEL_TITLE,Dienstreise,Business Trip
 FAST_TRAVEL_SUB,Reisezeit gilt als Arbeitszeit. Die Rodung läuft weiter.,Travel time counts as working time. Clearing continues.
-FAST_TRAVEL_BASE,Basislager,Base camp
+FAST_TRAVEL_BASE,Landepad,Landing pad
 FAST_TRAVEL_OFFICE,Feldbüro,Field office
 FAST_TRAVEL_OFFICE_NONE,Feldbüro (noch nicht eingerichtet),Field office (not set up yet)
 FAST_TRAVEL_CANCEL,Abbrechen,Cancel
@@ -1865,3 +1865,20 @@ LADDER_ROW_HAND,%s (Handbetrieb),%s (manual)
 LADDER_HOW_BUY,Die grüne Marke im Raum anschauen und E drücken. Die Station liefert den ersten Verdienst.,Look at the green marker in the hall and press E. The station earns the first income.
 LADDER_HOW_UPGRADE,"E arbeitet im Takt, F rüstet zur Maschine um. Bis dahin bleibt es Handarbeit.","E works to the beat, F retools it into a machine. Until then it stays manual."
 BUILD_REASON_FIXED,Fest eingebaut – lässt sich nicht abreißen,Permanent fixture – cannot be removed
+INTAKE_NAME,Annahmestelle,Intake station
+INTERACT_INTAKE_INFO,%s. Stämme von der Trage hier abgeben.,%s. Hand in the logs from your carry here.
+INTERACT_INTAKE_HAND_IN,Stämme abgeben: %s (%d),Hand in logs: %s (%d)
+INTERACT_INTAKE_RAW_SUB,Rohverkauf brächte %s,Raw sale would pay %s
+INTERACT_INTAKE_RAW_ALT,Rohverkauf (%d Stämme),Raw sale (%d logs)
+INTAKE_HAND_IN_DONE,Röhre: %d Stämme,Tube: %d logs
+INTAKE_PLACE_MODE,"Annahmestelle setzen (%s): Linksklick stellt auf, X bricht ab.","Place intake station (%s): left click to place, X to cancel."
+INTAKE_PLACED,Annahmestelle aufgestellt. Die Wege verkürzen sich.,Intake station placed. The routes get shorter.
+INTAKE_ERR_NO_SLOT,Keine weitere Annahmestelle genehmigt. Die Röhre braucht eine höhere Stufe.,No further intake station approved. The tube needs a higher level.
+INTAKE_ERR_NOT_CLEARED,Hier steht noch Wald. Annahmestellen brauchen gerodeten Boden.,Forest still standing here. Intake stations need cleared ground.
+INTAKE_ERR_TOO_CLOSE,Zu nah an einer anderen Anlage.,Too close to another installation.
+INTAKE_ERR_BLOCKED,Sperrgebiet. Hier wird nicht angenommen.,Restricted area. No intake here.
+INTAKE_ERR_TOO_EXPENSIVE,Das Budget lässt das nicht zu.,The budget does not allow it.
+INTAKE_ERR_TOO_FAR,Zu weit weg.,Too far away.
+INTAKE_ERR_NOT_IN_WORLD,Das geht nur draußen.,This only works outside.
+INTAKE_ERR_NOT_POSSIBLE,Das geht gerade nicht.,Not possible right now.
+INTAKE_ERR_NOTHING,Nichts zu tun.,Nothing to do.

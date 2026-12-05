@@ -11,9 +11,10 @@ extends Node3D
 ## die Gebäude sind eigene Knoten. Kinder tragen Weltkoordinaten; [FleetView] bzw. die Welt
 ## verschieben den Wurzelknoten mit dem Render-Ursprung.
 ##
-## Seit Playtest-Runde 2, Paket W stehen die Gebäude als begehbare Varianten des Interior-Kits
-## (`assets/models/interiors/<modell>_open`, [InteriorLayout], [BuildingMesh]): Türen offen,
-## Innenräume eingerichtet und beleuchtet; die Werbetafel bleibt das Original.
+## Seit Paket B11 (Entscheidung `docs/PLAN_BASIS.md` 7.1) ist die Siedlung nur noch Kulisse ohne
+## Funktion: Die Gebäude stehen als geschlossene Hüllen (Originalmodelle, keine Innenräume, keine
+## Türen); ihre Wände sperren den Weg. Einzige Ausnahme bis Paket B9 ist die Gym-Halle, die ihre
+## Geräte noch in der Siedlung hat.
 
 const DIR: String = "res://assets/models/town/"
 const INTERIOR_DIR: String = "res://assets/models/interiors/"
@@ -46,7 +47,7 @@ var terrain: Terrain = null
 ## Betriebssport-Halle (M5.10 Teil B4): Geräte und Blickprüfung; null, solange das Modell fehlt.
 var gym: GymHall = null
 var _nodes: Dictionary[String, Node3D] = {}
-## Begehbare Gebäude: Name -> Modell im Interior-Kit.
+## Begehbare Gebäude (nur die Gym-Halle): Name -> Modell im Interior-Kit.
 var _interior: Dictionary[String, String] = {}
 var _tiles: Dictionary[String, Array] = {}  # Modell -> [Transform3D, …]
 var _multis: Array[MultiMeshInstance3D] = []
@@ -145,12 +146,12 @@ func _building(node_name: String, model: String, wx: float, wz: float, yaw: floa
 		gym.build(GymLayout.shared(), n)
 
 
-## Name des begehbaren Modells im Interior-Kit (die Gym-Halle trägt ihren Namen unverändert).
+## Name des begehbaren Modells im Interior-Kit: nur die Gym-Halle (bis B9); sonst "" (Hülle).
 func _open_name(model: String) -> String:
-	return model if InteriorLayout.shared().has(model) else model + "_open"
+	return model if model == GymLayout.HALL else ""
 
 
-## Lädt ein Gebäude: die begehbare Variante, falls das Interior-Kit sie hat, sonst das Original.
+## Lädt ein Gebäude: die Gym-Halle begehbar, alle anderen als geschlossene Hülle (Original).
 func _load(model: String) -> Node3D:
 	var open: String = _open_name(model)
 	var layout: InteriorLayout.Model = InteriorLayout.shared().model(open)
