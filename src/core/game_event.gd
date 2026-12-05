@@ -64,6 +64,9 @@ const ENDLESS: String = "endless"
 const INCIDENT: String = "incident"
 ## Ortswechsel (Paket B2, Befehl `travel`): player, from, to (Orte: "base" oder "world:<id>").
 const TRAVELLED: String = "travelled"
+## Röhre (Paket B3): Lose sind aus der Röhre in den Schacht gefallen (treibt die Fall-Animation):
+## lots (in diesem Aufruf), buffer (Lose, die noch in der Röhre warten).
+const TUBE_DROP: String = "tube_drop"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -93,6 +96,7 @@ const TYPES: PackedStringArray = [
 	ENDLESS,
 	INCIDENT,
 	TRAVELLED,
+	TUBE_DROP,
 ]
 
 

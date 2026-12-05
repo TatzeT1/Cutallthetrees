@@ -310,7 +310,7 @@ Abnahme: `grep -ri "plant\|sapling\|FactoryLayout"` in `src/` leer (bis auf bewu
 `CompanyState`, `BaseState`, `WorldRun`, `defs_worlds.gd`, `PlayerState.loc`, Befehl `travel` (ohne Szene), Lauf-Offset in `Concession`, Simulation tickt Basis + alle Welt-Läufe; Spielstand v10 wie 3.10; Digest-/Rundlauf-Tests.
 Abnahme: Rundlauf Speichern/Laden = gleicher Digest; zwei Spieler an zwei Orten deterministisch; Simulator läuft unverändert durch (Werte ± Toleranz).
 
-**B3 – Holz-Fluss: Welt-Annahmestellen, Röhre, Schacht-Quelle (M)**
+**B3 – Holz-Fluss: Welt-Annahmestellen, Röhre, Schacht-Quelle (M)** — **erledigt 2026-12-05 (Branch `basis-b3`, Abweichungen im Änderungslog PLAN.md)**
 `world_intakes.gd`, `tube.gd`, `TubeSink`, Teil `chute` in `factory3` und `FactorySim`, Rohverkauf-Überlauf, HR-Ziele, Offline in den Puffer, Ereignis `tube_drop`.
 Abnahme: Test „Crew-Holz kommt als Lose am Schacht an“, Überlauf-Preis, Offline-Deckel; W6 (Item-Sim gegen Planungsrechner ± 3 %) weiter grün.
 

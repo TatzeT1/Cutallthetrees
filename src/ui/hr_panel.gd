@@ -188,7 +188,7 @@ func _fit_scroll() -> void:
 
 
 func _intakes(st: GameState) -> PackedInt32Array:
-	return st.works.intake_ids() if st.works != null else PackedInt32Array()
+	return WorldIntakes.target_ids(GameManager.session.defs, st)
 
 
 func _crew_count(defs: Defs, st: GameState) -> int:

@@ -1763,3 +1763,6 @@ TREE_CLASS_SPRUCE,Fichte,Spruce
 TREE_CLASS_PINE,Kiefer,Pine
 TREE_CLASS_ANCIENT,Urbaum,Ancient tree
 TREE_CLASS_CANOPY_RF,Kronenbaum (Regenwald),Canopy tree (rainforest)
+PART_CHUTE_NAME,Schacht,Chute
+PART_CHUTE_DESC,"Hier kommt das Holz an, das die Annahmestellen in die Röhre schicken. Laut Betriebsplan fällt es von selbst.","Where the wood arrives that the intake stations send down the tube. According to the operating plan, it falls on its own."
+PART_CHUTE_NAME_SHORT,Schacht,Chute

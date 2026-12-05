@@ -212,6 +212,23 @@ func intake_free(id: int) -> int:
 	return it.free_milli() if it != null else 0
 
 
+## Freie Los-Plätze der Annahme [param id] (Schacht: so viele Lose passen noch hinein).
+func intake_lots_free(id: int) -> int:
+	var it: FactoryNodes.Intake = _intake(id)
+	return maxi(it.buffer - it.lots.size(), 0) if it != null else 0
+
+
+## Legt ein fertiges Los mit dem Etikett [param tag] in die Annahme [param id] (Schacht, Quelle
+## der Röhre); false, wenn kein Platz ist.
+func intake_push_lot(id: int, tag: int) -> bool:
+	var it: FactoryNodes.Intake = _intake(id)
+	if it == null or it.lots.size() >= it.buffer:
+		return false
+	it.lots.append(tag)
+	work[slot_of[id]] = 1
+	return true
+
+
 ## Ganze Stämme im angefangenen Los der Annahme [param id] (ohne fertige Lose; sonst 0).
 func intake_acc(id: int) -> int:
 	var it: FactoryNodes.Intake = _intake(id)

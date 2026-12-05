@@ -245,7 +245,12 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		# Nach der Abrechnung gleich speichern, damit die Pause nicht doppelt zählt.
 		r.autosave_due = true
 		_emit(
-			GameEvent.OFFLINE, {"seconds_away": gap, "seconds_counted": r.offline.seconds_counted}
+			GameEvent.OFFLINE,
+			{
+				"seconds_away": gap,
+				"seconds_counted": r.offline.seconds_counted,
+				"tube_stems": state.base.tube.stems(defs.factory3.lot_stems),
+			}
 		)
 	if state.progress.piles.subcontracted_value > rush0 and r.offline == null and not mirror:
 		ticker.push(LogCommands.TICKER_RUSH)  # Notabholung (nur live)
@@ -381,7 +386,7 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			r.reason = StaffCommands.run(defs, state, type, cmd, p.id, r.data)
 			r.ok = r.reason == ""
 		GameCommand.HR_ASSIGN:
-			r.reason = HrCommands.run(state, cmd, r.data)
+			r.reason = HrCommands.run(defs, state, cmd, r.data)
 			r.ok = r.reason == ""
 		GameCommand.INCIDENT_CLEAR:
 			var out_inc: Array[Array] = []
@@ -392,7 +397,9 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			for ev: Array in out_inc:
 				_emit(ev[0] as String, ev[1] as Dictionary)
 		GameCommand.TRAVEL:
-			r.reason = TravelCommand.run(defs, state, p, GameCommand.arg_str(cmd, "dest"), r.data)
+			r.reason = TravelCommand.run(
+				defs, state, p, GameCommand.arg_str(cmd, "dest"), r.data, eco, concession()
+			)
 			r.ok = r.reason == ""
 			if r.ok:
 				_emit(GameEvent.TRAVELLED, r.data.merged({"player": p.id}))

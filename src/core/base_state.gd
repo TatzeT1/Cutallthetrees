@@ -5,8 +5,8 @@ extends RefCounted
 ## Der Kern simuliert die Basis immer mit ([SessionFactory.tick]), egal wo ein Spieler steht.
 ## Reine Daten, keine Logik außer (De-)Serialisierung; Block `base` des Spielstands.
 ##
-## Räume, Röhre und Hand-Stationen füllen die Pakete B3 bis B5; bis dahin tragen [member rooms],
-## [member tube] und [member hand] nur ihre Startwerte.
+## Räume und Hand-Stationen füllen die Pakete B4 und B5; bis dahin tragen [member rooms] und
+## [member hand] nur ihre Startwerte. Die Röhre ([Tube]) füllt Paket B3.
 
 ## Start-Raum und Start-Stufe der Basis.
 const START_ROOM: String = "hall_a"
@@ -23,8 +23,8 @@ var rooms: PackedStringArray = [START_ROOM]
 var works: FactoryWorks = null
 ## Geladener Werks-Block, bis [method GameState.sanitize] mit den Spieldaten das Werk baut.
 var factory_raw: Dictionary = {}
-## Röhre Annahmestelle -> Werk (B3): `{"buffer": [Lose], "rate_level": n}`.
-var tube: Dictionary = {"buffer": [], "rate_level": 0}
+## Röhre Annahmestelle -> Werk (B3, [Tube]): Lose, angefangenes Los, Durchsatz-Stufe.
+var tube: Tube = Tube.new()
 ## Fortschritt der Hand-Stationen (B5), roh.
 var hand: Dictionary = {}
 
@@ -41,7 +41,7 @@ func to_dict() -> Dictionary:
 	var out: Dictionary = {
 		"stage": stage,
 		"rooms": Array(rooms),
-		"tube": tube.duplicate(true),
+		"tube": tube.to_dict(),
 		"hand": hand.duplicate(true),
 	}
 	var fb: Dictionary = factory_block()
@@ -66,12 +66,7 @@ static func from_dict(v: Variant) -> BaseState:
 				rooms_in.append(id)
 		if not rooms_in.is_empty():
 			b.rooms = rooms_in
-	var tb: Dictionary = GameState._dict(d, "tube")
-	var buf: Variant = tb.get("buffer", [])
-	b.tube = {
-		"buffer": GameState._ints(buf) if typeof(buf) == TYPE_ARRAY else [],
-		"rate_level": GameState._int(tb, "rate_level", 0),
-	}
+	b.tube = Tube.from_dict(GameState._dict(d, "tube"))
 	b.hand = GameState._ints(GameState._dict(d, "hand"))
 	var fa: Variant = d.get("factory", {})
 	if typeof(fa) == TYPE_DICTIONARY:

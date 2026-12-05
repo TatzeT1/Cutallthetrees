@@ -6,14 +6,12 @@ extends RefCounted
 
 ## Führt `hr_assign` aus (`kind`, `target`, `n` = Köpfe am Ziel, 0 löscht); "" bei Erfolg, sonst der
 ## Grund. [param data] bekommt Art, Ziel und gesetzte Zahl.
-static func run(state: GameState, cmd: Dictionary, data: Dictionary) -> String:
+static func run(defs: Defs, state: GameState, cmd: Dictionary, data: Dictionary) -> String:
 	var kind: String = GameCommand.arg_str(cmd, "kind")
 	var target: String = GameCommand.arg_str(cmd, "target")
 	if not HrBoard.KINDS.has(kind):
 		return HrBoard.BAD_KIND
-	var intakes: PackedInt32Array = (
-		state.works.intake_ids() if state.works != null else PackedInt32Array()
-	)
+	var intakes: PackedInt32Array = WorldIntakes.target_ids(defs, state)
 	if not HrBoard.target_valid(kind, target, intakes):
 		return HrBoard.BAD_TARGET
 	var board: HrBoard = state.progress.hr

@@ -76,10 +76,15 @@ func hand_distance(state: GameState) -> float:
 	return state.progress.piles.hand_distance(defs.hand_logs.trader)
 
 
-## Annahmen des Werks (Fabrik F3), die jetzt Stämme nehmen können, oder null (kein Werk: die
-## Buchung bleibt bitgleich wie vor Paket D).
+## Abnehmer, der jetzt Stämme nehmen kann, oder null (die Buchung bleibt bitgleich wie vor
+## Paket D). Vorrang: Ersatz des Simulators, Röhre (Welt-Annahmen, sobald die Basis einen Schacht
+## hat; Paket B3), dann die Annahmen des Werks (Altlast).
 func intake(state: GameState) -> IntakeSink:
-	var sk: IntakeSink = sink if sink != null else state.works
+	var sk: IntakeSink = sink
+	if sk == null and WorldIntakes.active(defs, state):
+		sk = TubeSink.new(defs, state)
+	if sk == null:
+		sk = state.works
 	return sk if sk != null and sk.active() else null
 
 
@@ -193,7 +198,8 @@ func settle(
 		var hr: HrBoard = state.progress.hr
 		var ids: PackedInt32Array = PackedInt32Array()
 		if not hr.is_empty():
-			if state.works != null:
+			ids = sk.intake_ids()
+			if ids.is_empty() and state.works != null:
 				ids = state.works.intake_ids()
 			hr.prune(ids)
 		var split: Dictionary[int, float] = hr.intake_split(
@@ -208,7 +214,8 @@ func settle(
 				taken += share * sk.offer(front_st * share, delivered * share)
 			else:
 				taken += share * sk.offer_to(id, front_st * share, delivered * share)
-		delivered *= 1.0 - taken
+		# Rest = Rohverkauf (mit Röhre zum Bruchteil des Preises, sonst voller Preis).
+		delivered *= (1.0 - taken) * sk.raw_factor()
 	var value: float = delivered + step.rush_value
 	if piles.backlog_st < DUST_ST and piles.backlog_st + piles.backlog_value > 0.0:
 		value += piles.backlog_value
