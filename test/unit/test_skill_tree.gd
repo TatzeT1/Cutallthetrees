@@ -1,7 +1,7 @@
 extends GutTest
 ## SkillTree (M5.5 Teil 5, Konzept 7.2): jeder Eintrag aus balance.json genau einmal, Rang-
 ## Reihenfolge = Kaufreihenfolge, Zustandsübergänge, Käufe über das ShopModel, Empfehlung
-## deterministisch. M5.8: sechs Pfade, keine Weichen, Vorgänger-Gates (G12). Echte Spieldaten.
+## deterministisch. M5.8: fünf Pfade, keine Weichen, Vorgänger-Gates (G12). Echte Spieldaten.
 
 ## Knoten des Pfads Fabrik nach `docs/HOLZWIRTSCHAFT.md` 8.2 (Diesel I–III = ein Rang-Knoten).
 const FACTORY_NODES: int = 34
@@ -108,7 +108,7 @@ func test_paths_assignment() -> void:
 	assert_eq(tree.path_nodes(SkillTree.PATH_FACTORY).size(), FACTORY_NODES, "34 Knoten (8.2)")
 	for path: String in SkillTree.PATHS:
 		assert_gt(tree.path_nodes(path).size(), 0, "Pfad %s hat Knoten" % path)
-	assert_eq(SkillTree.PATHS.size(), 6, "sechs Pfade (FORTSCHRITT 4.1)")
+	assert_eq(SkillTree.PATHS.size(), 5, "fünf Pfade (Forst entfällt seit Paket B1)")
 
 
 ## G12 (`docs/FORTSCHRITT.md` 2, 12.3): keine Weichen, keine pfadübergreifende Voraussetzung,

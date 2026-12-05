@@ -859,7 +859,6 @@ HUD_CARRY_TRUCK,Pritsche %s,Truck bed %s
 HUD_CARRY_WORTH,≈ %s beim Händler,≈ %s at the trader
 BENCH_SCN_FACTORY_WALK,"zu Fuß durch das Werk (Vollausbau P9)",walking through the plant (fully built at P9)
 BENCH_SCN_FACTORY_MAX,"im Werk, Belastungstest (1.000 Bauteile, 600 Lose)","inside the plant, stress test (1,000 parts, 600 lots)"
-FACTORY_RANK_SIGN,1 Stamm = %s Bäume (Konzernstatistik),This log represents %s trees. Audited.
 INTERACT_FELL,Fällen,Fell
 INTERACT_BRIBE,Bestechen,Bribe
 INTERACT_PILE_TAKE,Aus dem Polter nehmen,Take from the pile
@@ -965,7 +964,6 @@ SHOP_FX_HAULER_MULT,Abholer %s,Haulers %s
 SHOP_FX_RUSH_AFTER_ADD,Notabholung %s Min. später,Rush pickup %s min later
 SHOP_FX_TRADER_MULT,Händler-Aufschlag %s,Trader premium %s
 TREE_PATH_LOGISTICS,Logistik,Logistics
-TREE_PATH_FORESTRY,Forst,Forestry
 TREE_PATH_FACTORY,Fabrik,Factory
 TREE_PATH_CHARACTER,Charakter,Character
 TREE_ACTION_PLACEHOLDER,In Planung. Die Abteilung steht schon im Organigramm.,In planning. The department already exists on the org chart.
@@ -1436,8 +1434,6 @@ BENCH_SCN_FOOT_NIGHT,"nachts im Wald (Mond, Lichter)","at night in the forest (m
 BENCH_SCN_WALK_RAIN,"Laufen im Tropenregen","sprinting through tropical rain"
 BENCH_SCN_FOOT_STORM,"Gewitter über der Rodung","thunderstorm over the clearing"
 BENCH_SCN_FACTORY_NIGHT,"zu Fuß durch das Werk bei Nacht (alle Lichter)","walking through the plant at night (all lamps)"
-SHOP_FX_SOIL_WEAR_MULT,Bodenverschleiß %s,Soil wear %s
-SHOP_FX_SOIL_RECOVERY,Bodenerholung %s Punkte je Minute,Soil recovery %s points per minute
 ENDLESS_TITLE_1,Bestandshalter,Stock Holder
 ENDLESS_TITLE_2,Doppelter Planerfüller,Double Plan Achiever
 ENDLESS_TITLE_3,Zielübererfüller,Target Overperformer

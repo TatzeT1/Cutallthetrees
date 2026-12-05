@@ -98,7 +98,7 @@ func test_progress_blocks_roundtrip() -> void:
 	pr.piles.hand_piles = [[17, 1240, -880, "hand", [3, 259], 81230]]
 	pr.piles.next_id = 18
 	var d: Dictionary = s.to_dict()
-	for k: String in ["haul", "piles", "forest", "staff", "disturbances"]:
+	for k: String in ["haul", "piles", "staff", "disturbances"]:
 		assert_true(d.has(k), "Block %s angelegt" % k)
 	var back: GameState = GameState.from_dict(JSON.parse_string(JSON.stringify(d)) as Dictionary)
 	assert_eq(back.progress.rank, 3)

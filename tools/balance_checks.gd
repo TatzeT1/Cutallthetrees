@@ -8,9 +8,9 @@ extends RefCounted
 
 const MIN: float = 60.0
 const HOUR: float = 3600.0
-## G2 (Vision 2026-12-01): normal ≈ 20 h (15–28 h), aktiv ≈ 10 h (8–14 h, nie unter 7 h),
+## G2 (Vision 2026-12-01): normal ≈ 20 h (12–28 h seit B1), aktiv ≈ 10 h (8–14 h, nie unter 7 h),
 ## ungeschickt ≤ 40 h, idle ≤ 2 × normal (Bezug ohne „normal“ im Lauf: 20 h).
-const NORMAL_MIN_S: float = 15.0 * HOUR
+const NORMAL_MIN_S: float = 12.0 * HOUR
 const NORMAL_MAX_S: float = 28.0 * HOUR
 const NORMAL_REF_S: float = 20.0 * HOUR
 const ACTIVE_MIN_S: float = 8.0 * HOUR
@@ -62,14 +62,17 @@ const NO_AFFORDABLE_LATE_S: float = 20.0 * MIN
 ## Neue Produzentenstufe alle 1–2 h (normal; Warnung je Stufe, Assert im Mittel).
 const TIER_GAP_MIN_S: float = 1.0 * HOUR
 const TIER_GAP_MAX_S: float = 2.0 * HOUR
-## Fortschritt bei P10 1,2–10 % (vorher 2–10 %), Finale samt Plantagen-Endspurt ≤ 125 min
-## (vorher 90 min; FORTSCHRITT 7.5: nach dem Urwald-Ende liefert nur noch die Plantage), Wald bei
+## Fortschritt bei P10 1,2–10 % (vorher 2–10 %), Finale ≤ 125 min
+## (vorher 90 min), Wald bei
 ## P10 ≥ 50 %, Kapital ≤ 1e16
 ## (Fabrik F3: Der Werkserlös der letzten Linien häuft im Endspurt bis rund 6e15 an; vorher 5e15).
 ## Fabrik-Umbau Paket C: Produzenten ÷ 10 und geglättet; P10 (20.000 statt 5,6 Mio. Bäume/s je
 ## Einheit) kommt bei „aktiv“ früher (Fortschritt 1,3 %) und braucht länger bis zum Ende (rund 2 h
 ## Kettenzug-Finale statt 1 h): Fenster 1,2–10 %, Ende ≤ 125 min (vorher 2 %, 90 min).
-const P10_PROGRESS_MIN: float = 0.012
+## Paket B1: Ohne Plantage und Werk F2 (der Simulator baut noch kein Werk F3) läuft „normal“
+## schneller (rund 14 h, Fortschritt bei P10 rund 1,0 %); Untergrenzen deshalb 12 h und 0,9 %
+## bis zur Eichung mit F3.
+const P10_PROGRESS_MIN: float = 0.009
 const P10_PROGRESS_MAX: float = 0.10
 const P10_TO_END_MAX_S: float = 125.0 * MIN
 const P10_FOREST_LEFT_MIN: float = 0.5
@@ -354,7 +357,7 @@ func _check_normal(r: BalanceRunner.Result) -> void:
 		"G2 Gesamtzeit %s" % hms(r.total_s),
 		r.finished and r.total_s >= NORMAL_MIN_S and r.total_s <= NORMAL_MAX_S,
 		r.total_s,
-		"15–28 h (≈ 20 h)"
+		"12–28 h (≈ 20 h)"
 	)
 	_check_g1(r)
 	ok(

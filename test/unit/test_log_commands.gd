@@ -31,8 +31,8 @@ func test_nearest_pile_pos_size_and_reach() -> void:
 	var h: DefsProgress.HaulersDef = defs.progress.haulers
 	var piles: LogPiles = s.state.progress.piles
 	var a: int = piles.add_hand_log(1, 0, 0, LogPiles.ART_HAND, 0, h)
-	var b: int = piles.add_hand_log(1, 300, 0, LogPiles.ART_HAND, 0, h)
-	piles.add_hand_log(2, 300, 0, LogPiles.ART_HAND, 0, h)
+	var b: int = piles.add_hand_log(1, 300, 0, "front", 0, h)
+	piles.add_hand_log(2, 300, 0, "front", 0, h)
 	assert_eq(LogCommands.nearest_pile(piles, Vector2(0.2, 0.0), 1.0), a)
 	assert_eq(LogCommands.nearest_pile(piles, Vector2(2.9, 0.0), 1.0), b)
 	assert_eq(

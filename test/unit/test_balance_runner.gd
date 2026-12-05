@@ -115,7 +115,7 @@ func test_f3_unit_tree_and_machine_counts() -> void:
 	assert_gt(t3.logs, 0.9, "Lose je Pacht inkl. Brennstoffkette")
 	assert_gt(t3.power_mw, 0.0)
 	var t8: BalanceFactory3.Need = f.unit_tree(8)
-	assert_true(t8.cycles.has("future") and t8.cycles.has("species") and t8.cycles.has("seedling"))
+	assert_true(t8.cycles.has("future") and t8.cycles.has("species"))
 	assert_gt(t8.logs, 7.0, "7,8 Holzanteil je Future")
 	var counts: Dictionary[String, int] = f.target_machines(t1, 4.0)
 	assert_gt(counts["saw"], 0)
