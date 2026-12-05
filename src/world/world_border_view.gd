@@ -17,8 +17,8 @@ const TAPE_Y: float = 1.25
 const TAPE_WIDTH: float = 0.3
 const STRIPE: float = 1.7
 const SIGN_EVERY: int = 3
-const SIGN_SIZE: Vector3 = Vector3(3.2, 1.1, 0.06)
-const SIGN_Y: float = 2.5
+const SIGN_SIZE: Vector3 = Vector3(6.0, 2.4, 0.08)
+const SIGN_Y: float = 3.6
 ## Dünner roter Vorhang (Höhe m, Deckkraft unten): macht die Grenze aus der Luft und von Weitem
 ## lesbar, wo Pfosten und Band zu klein sind.
 const CURTAIN_HEIGHT: float = 30.0
@@ -77,11 +77,11 @@ func setup(
 	for i: int in LABELS:
 		var l: Label3D = Label3D.new()
 		l.text = "BORDER_SIGN"
-		l.font_size = 44
+		l.font_size = 84
 		l.pixel_size = 0.0075
 		l.modulate = Color(0.12, 0.1, 0.08)
 		l.outline_size = 0
-		l.width = 410.0
+		l.width = 740.0
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.shaded = false
 		l.double_sided = false

@@ -246,13 +246,6 @@ func _draw_hud() -> void:
 	var tc: Color = ToonTheme.COLOR_SUN if frac > 0.25 else ToonTheme.COLOR_BAD
 	draw_rect(Rect2(r.position, Vector2(r.size.x * frac, r.size.y)), tc)
 	text_at(Vector2(size.x * 0.5, 128.0), _count_line(g), 28, ToonTheme.COLOR_PAPER)
-	# Serie rechts oben, wippt bei jedem Treffer.
-	if g.combo >= 2:
-		var s: float = 1.0 + 0.35 * _combo_pop
-		var col: Color = COLOR_PERFECT if g.combo >= 5 else ToonTheme.COLOR_PAPER
-		draw_set_transform(Vector2(size.x - 160.0, 200.0), 0.0, Vector2(s, s))
-		text_at(Vector2.ZERO, tr("GYM_GAME_COMBO") % g.combo, 40, col)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Kurze Anleitung (und ein Satz Hausmitteilung) in der ersten Runde.
 	if ctl.round_no <= 1 and g.elapsed < 7.0:
 		var key: String = "GYM_GAME_HINT_" + g.kind().to_upper()

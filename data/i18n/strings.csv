@@ -1865,5 +1865,5 @@ GYM_RATE_4_1,"Anerkennung ist budgetiert, ab nächstem Jahr",Recognition is budg
 MENU_GFX_MEDIUM,Mittel,Medium
 "MENU_GFX_MEDIUM_NOTE","Volle Sichtweite, Schatten, Gras, Wasser mit Wellen und Spiegelung. Ohne die teuersten Lichteffekte.","Full view distance, shadows, grass, rippling reflective water. Without the costliest lighting effects."
 HINT_BORDER,Fläche nicht lizenziert. Der Betriebsbereich endet hier – vorerst.,This acreage is pending licensing. Please enjoy the one you have.
-BORDER_SIGN,Fläche nicht lizenziert – Zutritt nur mit Konzession,Pending licensing – growth beyond here not authorized
+BORDER_SIGN,Nicht lizenziert – Zutritt nur mit Konzession,Not licensed – access by concession only
 MAP_BORDER,Grenzzaun,Boundary fence
