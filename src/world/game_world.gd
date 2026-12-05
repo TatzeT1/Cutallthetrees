@@ -795,6 +795,8 @@ func _process_hold(delta: float) -> void:
 		return
 	_hold_acc += delta
 	var period: float = 1.0 / _hold_rate()
+	# Nach einem Ruckler höchstens zwei Schläge nachholen, nicht alle auf einmal.
+	_hold_acc = minf(_hold_acc, period * 2.0)
 	while _hold_acc >= period:
 		_hold_acc -= period
 		use_tool()

@@ -219,5 +219,5 @@ static func count_value(from: float, to: float, t: float) -> float:
 
 
 ## Öffnet sich ein wartender Quartalsbericht von selbst?
-static func report_auto_open(on_foot: bool, idle_s: float) -> bool:
-	return on_foot and idle_s >= REPORT_IDLE_S
+static func report_auto_open(on_foot: bool, idle_s: float, building: bool = false) -> bool:
+	return on_foot and not building and idle_s >= REPORT_IDLE_S

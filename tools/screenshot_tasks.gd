@@ -5,6 +5,7 @@ extends RefCounted
 ## (verteilt von [ScreenshotHand]); die Zustände heißen in der Suite `aufgaben_*`, `einlegen_*`,
 ## `werk_handbetrieb`:
 ## - `start`        nach dem Kauf „Bauholz“, zu Fuß: Aufgabenliste, Hinweis „B“, Pfeil,
+## - `ereigniskarte` wie `start` mit offener Prüfer-Karte (Liste rückt darunter, R3-02),
 ## - `annahme`      Bau-Modus offen, leeres Werk: Ghost der Annahme auf geprüftem Bauland, Pfeil,
 ## - `laeuft`       Kette ohne Heizwerk läuft (Handbetrieb), Schritt „erstes Brett“,
 ## - `einlegen`     Trage mit Stämmen vor der Annahme: „E – Stämme einlegen“,
@@ -35,6 +36,9 @@ const CARRY_LOGS: int = 5
 static func prepare_state(spec: String, st: GameState) -> void:
 	st.capital = 5.0e4
 	st.refinement_level = 1
+	if spec == "ereigniskarte":
+		# Prüfer-Karte offen: die Aufgabenliste muss darunter stehen (R3-02).
+		st.inspector_visible_s = 600.0
 	if spec == "verkauf_haendler":
 		st.host().goods = {"planks": [3, 4.2]}
 	if spec == "annahme_info" or spec == "annahme_lieferung":
@@ -56,9 +60,12 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		push_error("SCREENSHOT: --hand=aufgabe:%s: Liste oder Bau-Modus fehlt" % spec)
 		return false
 	match spec:
-		"start":
+		"start", "ereigniskarte":
 			var at: Vector2i = FactoryTasks.START_CELL
 			_view(world, at, 12.0, 1.7, -0.12, 0.0)
+			var cards: EventPanel = _cards(world)
+			if cards != null:
+				cards.refresh()
 		"annahme":
 			_view(world, FactoryTasks.START_CELL, 12.0, 1.7, -0.12, 0.0)
 			build.require_captured_mouse = false
@@ -244,6 +251,10 @@ static func _advance(s: GameSession, seconds: float) -> void:
 	while t < seconds:
 		s.advance(0.5)
 		t += 0.5
+
+
+static func _cards(world: GameWorld) -> EventPanel:
+	return world.get_parent().find_child("EventPanel", true, false) as EventPanel
 
 
 static func _list(world: GameWorld) -> FactoryTaskList:
