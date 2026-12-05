@@ -1,5 +1,5 @@
 extends GutTest
-## Asset-Session A2: Hand-Stationen der Basis (assets/models/base/hand/, Generator tools/blender/basis_a2.py).
+## Asset-Session A2: Hand-Stationen der Basis (`assets/models/base/hand/`, tools/blender/basis_a2.py).
 ## Prüft nur, dass jedes Modell lädt und die für die Minigames nötigen Knoten und Marker hat.
 
 const DIR: String = "res://assets/models/base/hand/"
