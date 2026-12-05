@@ -105,6 +105,14 @@ func step() -> void:
 		inspector_bribes += 1
 	if e.has_resistance() and e.resistance_affordable and _apply(GameCommand.pay_resistance()).ok:
 		resistances_paid += 1
+	buy_all()
+	longest_gap_s = maxf(longest_gap_s, session.state.play_time_s - _last_purchase_s)
+	if on_step.is_valid():
+		on_step.call()
+
+
+## Kauft alles Bezahlbare nach der Strategie (Händler, dann Angebote), ohne die Zeit vorzurücken.
+func buy_all() -> void:
 	_buy_shop()
 	if strategy == Strategy.GREEDY:
 		while _buy_greedy():
@@ -112,9 +120,6 @@ func step() -> void:
 	else:
 		while _buy_cheapest():
 			pass
-	longest_gap_s = maxf(longest_gap_s, session.state.play_time_s - _last_purchase_s)
-	if on_step.is_valid():
-		on_step.call()
 
 
 ## Befehl anwenden und seine Ereignisse weiterreichen.
