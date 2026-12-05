@@ -5280,6 +5280,7 @@
     "intake_slots": [1, 2, 3, 4, 6, 8],
     "intake_cost": 500.0,
     "intake_growth": 1.6,
+    "intake_refund": 1.0,
     "intake_gap_m": 7.0,
     "intake_clear_share": 0.85
   }

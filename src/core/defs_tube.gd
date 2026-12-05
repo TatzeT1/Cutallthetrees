@@ -13,6 +13,7 @@ const KEYS: PackedStringArray = [
 	"intake_slots",
 	"intake_cost",
 	"intake_growth",
+	"intake_refund",
 	"intake_gap_m",
 	"intake_clear_share",
 ]
@@ -43,6 +44,8 @@ class TubeDef:
 	## Preis ($) der ersten weiteren Annahme und Faktor je weiterer.
 	var intake_cost: float = 500.0
 	var intake_growth: float = 1.6
+	## Anteil des Kaufpreises, der beim Reset (Rückbau) erstattet wird (Entscheidung 7.2: 100 %).
+	var intake_refund: float = 1.0
 	## Mindestabstand (m) zwischen Annahmen und zum Landepad.
 	var intake_gap_m: float = 7.0
 	## Anteil des Rodungsradius, innerhalb dessen eine Annahme stehen darf (gerodeter Boden).
@@ -83,6 +86,7 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	t.raw_factor = d._opt_num(s, "raw_factor", p, t.raw_factor)
 	t.intake_cost = d._opt_num(s, "intake_cost", p, t.intake_cost)
 	t.intake_growth = d._opt_num(s, "intake_growth", p, t.intake_growth)
+	t.intake_refund = d._opt_num(s, "intake_refund", p, t.intake_refund)
 	t.intake_gap_m = d._opt_num(s, "intake_gap_m", p, t.intake_gap_m)
 	t.intake_clear_share = d._opt_num(s, "intake_clear_share", p, t.intake_clear_share)
 	if s.has("intake_slots"):
@@ -149,5 +153,6 @@ static func validate(d: Defs) -> void:
 		d._in_range(float(t.intake_slots[i]), 0.0, 60.0, "%s.intake_slots[%d]" % [p, i])
 	d._in_range(t.intake_cost, 0.0, 1.0e15, p + ".intake_cost")
 	d._in_range(t.intake_growth, 1.0, 100.0, p + ".intake_growth")
+	d._in_range(t.intake_refund, 0.0, 1.0, p + ".intake_refund")
 	d._in_range(t.intake_gap_m, 1.0, 100.0, p + ".intake_gap_m")
 	d._in_range(t.intake_clear_share, 0.1, 1.0, p + ".intake_clear_share")

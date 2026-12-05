@@ -60,6 +60,9 @@ signal incident_changed(event: Dictionary)
 signal saved(error: Error)
 ## Eine Debug-Aktion hat den Spielstand verändert ([param action] = Kurzname).
 signal debug_applied(action: String)
+## Konzession erneuert (Paket B12) bzw. Besetzung wieder eingestellt: Nutzlast des Ereignisses.
+signal world_reset(event: Dictionary)
+signal world_rehired(event: Dictionary)
 
 ## Einstellungen außerhalb des Spielstands (Telemetrie an/aus, Spieler-ID der Installation).
 const SETTINGS_PATH: String = "user://settings.cfg"
@@ -83,6 +86,8 @@ const SIGNAL_OF_EVENT: Dictionary[String, String] = {
 	GameEvent.CHARACTER: "character_changed",
 	GameEvent.ENDLESS: "endless_changed",
 	GameEvent.INCIDENT: "incident_changed",
+	GameEvent.WORLD_RESET: "world_reset",
+	GameEvent.WORLD_REHIRE: "world_rehired",
 }
 
 var defs: Defs = null
@@ -411,6 +416,10 @@ func dispatch_events(events: Array[Dictionary]) -> bool:
 				character_changed.emit(e)
 			GameEvent.INCIDENT:
 				incident_changed.emit(e)
+			GameEvent.WORLD_RESET:
+				world_reset.emit(e)
+			GameEvent.WORLD_REHIRE:
+				world_rehired.emit(e)
 			GameEvent.SEAT:
 				seat_changed.emit(GameEvent.text(e, "player"), GameEvent.text(e, "vehicle"))
 	return finished

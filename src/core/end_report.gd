@@ -38,6 +38,9 @@ var resistances_paid: int = 0
 ## Dauer des Kettenzug-Finales (von der ersten Kettenrodung bis zum Ende; -1 = kein Finale).
 var finale_s: float = -1.0
 var pull_snaps: int = 0
+## Statistik je Konzession der aktiven Welt (Paket B12): `{run, trees, time_s, earned}`; leer,
+## solange es nur die erste Konzession gab.
+var concessions: Array[Dictionary] = []
 
 
 ## Kennzahlen aus [param state].
@@ -69,7 +72,49 @@ static func build(defs: Defs, state: GameState) -> EndReport:
 	if state.finale_start_s >= 0.0:
 		r.finale_s = maxf(state.play_time_s - state.finale_start_s, 0.0)
 	r.pull_snaps = state.pull_snaps
+	r.concessions = concession_rows(state)
 	return r
+
+
+## Zeilen je Konzession der aktiven Welt aus der Chronik ([member WorldRun.history]) plus der
+## laufenden bzw. letzten; leer, wenn es noch keinen Reset gab. Zeit und Umsatz sind Differenzen
+## der Marken beim Reset.
+static func concession_rows(state: GameState) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var run: WorldRun = state.run()
+	if run.history.is_empty():
+		return out
+	var t0: float = 0.0
+	var e0: float = 0.0
+	for h: Variant in run.history:
+		var d: Dictionary = h
+		var t: float = d["play_s"]
+		var e: float = d["earned"]
+		(
+			out
+			. append(
+				{
+					"run": d["run"],
+					"trees": d["felled"],
+					"time_s": maxf(t - t0, 0.0),
+					"earned": maxf(e - e0, 0.0),
+				}
+			)
+		)
+		t0 = t
+		e0 = e
+	(
+		out
+		. append(
+			{
+				"run": run.run,
+				"trees": run.felled_in_run(),
+				"time_s": maxf(state.play_time_s - t0, 0.0),
+				"earned": maxf(state.total_earned - e0, 0.0),
+			}
+		)
+	)
+	return out
 
 
 ## Freigeschaltete Erfolge.

@@ -418,6 +418,10 @@ SUITE_STAGES=(
   "welt_annahme|--felled=0 --hand=welt:annahme"
   "welt_rohverkauf|--felled=0 --hand=welt:verkauf"
   "welt_siedlung|--felled=0 --hand=welt:siedlung"
+  # B12 (Welt-Reset): Zustaende aus tools/screenshot_reset.gd.
+  "reset_angebot|--hand=reset:angebot"
+  "reset_dialog|--hand=reset:dialog"
+  "reset_wald|--hand=reset:wald"
   # M5.10 B5 (Polter, Abholer, Verrottung, Pflanzen): Zustände aus tools/screenshot_logs.gd.
   "logistik_front_polter|--felled=6e5 --bought=p1:20,p2:6 --hand=logs:front"
   "logistik_hand_polter|--felled=3e5 --hand=logs:hand"

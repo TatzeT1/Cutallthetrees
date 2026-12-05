@@ -123,6 +123,11 @@ const STATION_UPGRADE: String = "station_upgrade"
 const INTAKE_PLACE: String = "intake_place"
 const INTAKE_HAND_IN: String = "intake_hand_in"
 const INTAKE_SELL: String = "intake_sell"
+## Welt-Reset (Paket B12, [WorldReset]): `world_reset` erneuert die Konzession der Welt `world`
+## (nur in der Basis, ab der Reset-Schwelle), `world_rehire` stellt die Besetzung der letzten
+## Konzession wieder ein, soweit das Geld reicht.
+const WORLD_RESET: String = "world_reset"
+const WORLD_REHIRE: String = "world_rehire"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -178,6 +183,8 @@ const TYPES: PackedStringArray = [
 	INTAKE_PLACE,
 	INTAKE_HAND_IN,
 	INTAKE_SELL,
+	WORLD_RESET,
+	WORLD_REHIRE,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -538,6 +545,16 @@ static func intake_place(x: float, z: float) -> Dictionary:
 	return make(INTAKE_PLACE, {"x": x, "z": z})
 
 
+## Konzession der Welt [param world] erneuern ([WorldReset.run]).
+static func world_reset(world: String) -> Dictionary:
+	return make(WORLD_RESET, {"world": world})
+
+
+## Besetzung der letzten Konzession in [param world] wieder einstellen ([WorldReset.rehire]).
+static func world_rehire(world: String) -> Dictionary:
+	return make(WORLD_REHIRE, {"world": world})
+
+
 ## Trage an der Annahme [param id] abgeben ([IntakeCommands], Röhre) bzw. roh verkaufen.
 static func intake_hand_in(id: int = 0) -> Dictionary:
 	return make(INTAKE_HAND_IN, {"id": id})
@@ -611,6 +628,10 @@ static func check(cmd: Variant) -> String:
 		ROOM_UNLOCK:
 			if typeof(args.get("room")) != TYPE_STRING:
 				return "bad_room"
+		WORLD_RESET, WORLD_REHIRE:
+			var wid: Variant = args.get("world")
+			if typeof(wid) != TYPE_STRING or not PlayerState.is_valid_id(wid as String):
+				return "bad_dest"
 		HAND_WORK, STATION_PLACE, STATION_UPGRADE:
 			if typeof(args.get("station")) != TYPE_STRING:
 				return "bad_station"

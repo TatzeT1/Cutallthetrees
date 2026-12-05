@@ -346,7 +346,7 @@ Abnahme: Screenshots `basis_hand_saegen`, `basis_umruesten`; Test der Minigame-L
 Landepad mit Teleporter und Haupt-Annahme, Mini-Bau-Modus nur für Annahmestellen (Ghost, auf gerodetem Boden, Anzahl per Knoten), Händler-Figur an der Annahme (Rohverkauf), HR-Tafel-Ziele, Siedlung als Kulisse (Innenräume raus, Wachturm begehbar), Taste „Heimkehr“, `site_keepout`.
 Abnahme: Screenshots `welt_landepad`, `welt_annahme`, `welt_rohverkauf`; Smoke: Annahme setzen, Abholer liefern dorthin, Lose erscheinen im Schacht.
 
-**B12 – Welt-Reset (M)**
+**B12 – Welt-Reset (M) – ERLEDIGT 2026-12-06 (Branch `basis-b12`, Details im Änderungslog `docs/PLAN.md`)**
 Befehl `world_reset`, Dialog „Neue Konzession“, „Besetzung wie letzte Konzession“, Rückbau-Gutschrift, Ticker/Quartalsbericht-Bezug, Wald-Neuaufbau in der Szene (alle Chunks neu), Statistik je Konzession im Abschlussbericht.
 Abnahme: Reset-Rundlauf (Reset → Speichern → Laden → Digest gleich), Wald vollständig, Crews 0, Geld/Werk/Skills unverändert; Screenshot `reset_dialog`.
 
