@@ -78,7 +78,7 @@ SUITE_STATES=(
   "ticker_spaet|--bought=p1:100,p2:90,p3:80,p4:75,p5:65,p6:55,p7:40,p8:22,p9:6 --felled=9e9 --capital=6e13 --refinement=8 --upgrades-below=1e13"
   "kettenzug_steuerung|--checkpoint=p10 --finale-heat=0.86 --ticker=TICKER_FINALE_START"
   "kettenriss|--checkpoint=p10 --finale-shutdown=18 --ticker=TICKER_FINALE_SHUTDOWN"
-  "erfolg_kaskade_finale|--checkpoint=p10 --felled=2.4e11 --finale-heat=0.6 --toast=uk,germany,france,texas,india --ticker=LM_INDIA_TICKER"
+  "erfolg_kaskade_finale|--checkpoint=p10 --felled=1.7e11 --finale-heat=0.6 --toast=uk,germany,france,texas,india --ticker=LM_INDIA_TICKER"
   "endsequenz|--checkpoint=p10 --finish --end=silence"
   "endstatistik|--checkpoint=p10 --finish --end=report"
   # Endlos nach dem Abspann: HUD mit Zähler über dem Ziel und Titel, Endlos-Bilanz (Upgrade
@@ -517,6 +517,7 @@ fi
 [[ $IS_WINDOWS -eq 1 ]] || export LIBGL_ALWAYS_SOFTWARE=1
 SHOT_ROOT="${ROOT:-$(pwd)}"
 STATE_CHUNK="${STATE_CHUNK:-6}"
+SHOT_STATE_BUDGET="${SHOT_STATE_BUDGET:-45}" # Sekunden je Zustand und Größe/Sprache
 shot_filter() { # Einträge "name|args" -> nur gewünschte (verify.sh: SHOTS)
   local e
   for e in "$@"; do shot_wanted "${e%%|*}" && printf '%s\n' "$e"; done
@@ -541,8 +542,9 @@ fi
 if [[ ${#POSE_LINES[@]} -gt 0 ]]; then
   POSE_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_posen.batch"
   printf '%s\n' "${POSE_LINES[@]}" >"$POSE_BATCH"
-  # Zeitlimit wächst mit der Zahl der Zustände (CI 2026-12-01: 103 Zustände > 900 s).
-  POSE_TIMEOUT=$((${#POSE_LINES[@]} * 15 > STEP_TIMEOUT ? ${#POSE_LINES[@]} * 15 : STEP_TIMEOUT))
+  # Zeitlimit wächst mit der Zahl der Zustände (CI 2026-12-01: 103 Zustände > 900 s; R4-04:
+  # lavapipe braucht in der CI mehr als 15 s je Zustand, daher 45 s).
+  POSE_TIMEOUT=$((${#POSE_LINES[@]} * SHOT_STATE_BUDGET > STEP_TIMEOUT ? ${#POSE_LINES[@]} * SHOT_STATE_BUDGET : STEP_TIMEOUT))
   STEP_TIMEOUT="$POSE_TIMEOUT" run_step "7 Screenshots: Posen und Ego-Zustände (${#POSE_LINES[@]})" "$LOG_DIR/7_shots_posen.log" -- \
     "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
     res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
@@ -583,7 +585,12 @@ if [[ "$SHOT_SIZES" == *,* || "$SHOT_LOCALES" == *,* ]]; then
   if [[ ${#EXTRA_LINES[@]} -gt 0 ]]; then
     EXTRA_BATCH="$SHOT_ROOT/$LOG_DIR/7_shots_extra.batch"
     printf '%s\n' "${EXTRA_LINES[@]}" >"$EXTRA_BATCH"
-    run_step "7 Screenshots: UI-Zustände DE 1920x1080 / EN (${#EXTRA_LINES[@]})" "$LOG_DIR/7_shots_extra.log" -- \
+    # R4-04: Jeder Zustand wird je Größe und Sprache gerendert; das Zeitlimit wächst mit.
+    IFS=',' read -ra _sz <<<"$SHOT_SIZES"
+    IFS=',' read -ra _lc <<<"$SHOT_LOCALES"
+    EXTRA_TIMEOUT=$((${#EXTRA_LINES[@]} * ${#_sz[@]} * ${#_lc[@]} * SHOT_STATE_BUDGET))
+    (( EXTRA_TIMEOUT > STEP_TIMEOUT )) || EXTRA_TIMEOUT="$STEP_TIMEOUT"
+    STEP_TIMEOUT="$EXTRA_TIMEOUT" run_step "7 Screenshots: UI-Zustände DE 1920x1080 / EN (${#EXTRA_LINES[@]})" "$LOG_DIR/7_shots_extra.log" -- \
       "${DISPLAY_RUN[@]}" "$GODOT" --rendering-driver vulkan --audio-driver Dummy \
       res://tools/screenshot.tscn -- --scene=res://scenes/main.tscn --out="$SHOT_DIR" \
       --sizes="$SHOT_SIZES" --locales="$SHOT_LOCALES" --skip="$SHOT_SKIP" --batch="$EXTRA_BATCH"

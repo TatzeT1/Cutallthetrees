@@ -65,6 +65,8 @@ func _ready() -> void:
 	# Die Spielzeit steht, damit der Produzentenbestand der Statisten (M5) den Fortschritt
 	# nicht verschiebt.
 	GameManager.frozen = true
+	# R4-06: Im Benchmark laufen die Szenarien vor start_new; die Defs müssen vorher geladen sein.
+	GameManager.ensure_defs()
 	_run = BenchmarkRun.new(measure_s, BenchmarkRun.filtered(only))
 	_run.start()
 	print("BENCH_SCENARIOS: %d" % _run.scenarios.size())
@@ -207,7 +209,8 @@ func _apply(sc: BenchmarkRun.Scenario) -> void:
 ## Himmel des Szenarios (M5.13 Punkt 4): Tageszeit und Wetter über die Debug-Befehle, der Regen
 ## fällt sofort in voller Stärke.
 func _apply_sky(sc: BenchmarkRun.Scenario) -> void:
-	var sk: DefsSky.SkyDef = GameManager.defs.sky
+	var defs: Defs = GameManager.defs if GameManager.defs != null else Defs.load_file()
+	var sk: DefsSky.SkyDef = defs.sky
 	var noon: float = SkyCycle.phase_at_solar(sk, 0.5)
 	var phase: float = SkyCycle.phase_at_solar(sk, 0.0) if sc.sky in ["night", "storm"] else noon
 	GameManager.submit(GameCommand.debug("sky_phase", phase))
