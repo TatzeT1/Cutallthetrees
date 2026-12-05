@@ -1,9 +1,10 @@
 class_name GymPanel
 extends PanelContainer
-## Anzeige während des Trainings (M5.10 Teil B4): Gerät, Satz-Nummer mit Satz-Leiste (30-s-Sätze,
-## [constant GymTraining.SET_S]), je trainiertem Wert eine XP-Leiste mit Stufe, die Ausdauer-Leiste
-## (SP) und die Taste zum Beenden. Liest nur den Zustand des eigenen Spielers aus dem Core
-## ([member PlayerState.gym], XP, SP); sichtbar nur, solange ein Gerät belegt ist.
+## Anzeige während des Trainings (M5.10 Teil B4; Minigames 2026-12-05): Gerät, Nummer der Runde,
+## je trainiertem Wert eine XP-Leiste mit Stufe (füllt sich weich, wenn eine Runde XP bringt) und
+## die Taste zum Beenden. Liest nur den Zustand des eigenen Spielers aus dem Core
+## ([member PlayerState.gym], XP); sichtbar nur, solange ein Gerät belegt ist. Die Runden selbst
+## zeigt [GymGameView].
 
 const WIDTH: float = 380.0
 const BAR_H: float = 14.0
@@ -15,16 +16,14 @@ const STAT_COLORS: Array[Color] = [
 	Color(0.36, 0.7, 0.96),
 	Color(0.55, 0.8, 0.3),
 ]
-## Sekunden am Gerät (Satz-Zählung der Anzeige).
-var elapsed: float = 0.0
+## Nummer der laufenden Runde (setzt [GymControl]).
+var round_no: int = 1
 
 var _device: String = ""
 var _name: Label
 var _set: Label
-var _set_bar: ProgressBar
 var _rows: Array[Dictionary] = []
-var _sp_bar: ProgressBar
-var _sp_label: Label
+var _shown: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0])
 var _leave: Label
 
 
@@ -54,8 +53,6 @@ func _ready() -> void:
 	head.add_child(_name)
 	_set = ToonTheme.label(19, ToonTheme.COLOR_ACCENT, false, 800)
 	head.add_child(_set)
-	_set_bar = _bar(ToonTheme.COLOR_SUN)
-	col.add_child(_set_bar)
 	for i: int in DefsProgress.STAT_COUNT:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,14 +70,10 @@ func _ready() -> void:
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_theme_constant_override("separation", 8)
 	col.add_child(foot)
-	_sp_label = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 600)
-	_sp_label.custom_minimum_size = Vector2(150.0, 0.0)
-	foot.add_child(_sp_label)
-	_sp_bar = _bar(Color(0.45, 0.78, 0.55))
-	_sp_bar.custom_minimum_size = Vector2(0.0, 10.0)
-	_sp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(_sp_bar)
+	var gap: Control = Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_child(gap)
 	var cap: PanelContainer = ToonTheme.key_cap("E", 15)
 	foot.add_child(cap)
 	_leave = ToonTheme.label(15, ToonTheme.COLOR_INK, false, 700)
@@ -116,16 +109,13 @@ func _process(delta: float) -> void:
 	if id == "":
 		visible = false
 		_device = ""
-		elapsed = 0.0
 		return
 	if id != _device:
-		if not _device.is_empty() and _device != "?":
-			elapsed = 0.0
 		_device = id
 		_retitle()
-	elapsed += delta
+		_shown = PackedFloat64Array([-1.0, -1.0, -1.0])
 	visible = true
-	refresh()
+	refresh(delta)
 	_place()
 
 
@@ -136,44 +126,39 @@ func _retitle() -> void:
 		return
 	_name.text = tr(g.name_key)
 	_leave.text = tr("GYM_PANEL_LEAVE")
-	_sp_label.text = tr("GYM_PANEL_SP")
 	for i: int in _rows.size():
 		var row: Dictionary = _rows[i]
 		(row["row"] as Control).visible = g.xp[i] > 0.0
 
 
-## Zahlen aus dem Spielstand in die Leisten schreiben.
-func refresh() -> void:
+## Zahlen aus dem Spielstand in die Leisten schreiben; [param delta] > 0 lässt die Füllung weich
+## nachlaufen, sonst springt sie.
+func refresh(delta: float = 0.0) -> void:
 	var s: GameSession = GameManager.session
 	var me: PlayerState = s.state.player(GameManager.local_player())
 	var g: DefsProgress.GymDef = s.defs.progress.gym_device(_device)
 	if me == null or g == null:
 		return
 	var m: Character.Mods = Character.mods(s.defs, s.state, me)
-	_set.text = tr("GYM_PANEL_SET") % GymTraining.set_number(elapsed)
-	_set_bar.value = GymTraining.set_fraction(elapsed)
+	_set.text = tr("GYM_PANEL_ROUND") % round_no
 	for i: int in _rows.size():
 		if g.xp[i] <= 0.0:
 			continue
 		var row: Dictionary = _rows[i]
 		var lv: int = Character.level(s.defs, me, i, m)
 		(row["label"] as Label).text = "%s · %s" % [tr(STAT_KEYS[i]), tr("GYM_PANEL_LEVEL") % lv]
-		(row["bar"] as ProgressBar).value = GymTraining.level_fraction(s.defs, me, i, m)
-	_sp_bar.value = Character.sp(s.defs, me, m) / Character.sp_max(s.defs, me, m)
+		var want: float = GymTraining.level_fraction(s.defs, me, i, m)
+		# Stufenwechsel (Anteil fällt): springen statt rückwärts laufen.
+		if delta <= 0.0 or _shown[i] < 0.0 or want < _shown[i]:
+			_shown[i] = want
+		else:
+			_shown[i] = minf(_shown[i] + maxf(want - _shown[i], 0.0) * minf(delta * 6.0, 1.0), want)
+		(row["bar"] as ProgressBar).value = _shown[i]
 
 
-## Text der Satz-Anzeige (Tests, Smoke-Test): „Satz 2“ und „14 / 30 s“.
+## Text der Runden-Anzeige (Tests, Smoke-Test): „Runde 2“.
 func set_text() -> String:
-	return (
-		"%s · %s"
-		% [
-			tr("GYM_PANEL_SET") % GymTraining.set_number(elapsed),
-			(
-				tr("GYM_PANEL_SET_TIME")
-				% [int(GymTraining.set_elapsed(elapsed)), int(GymTraining.SET_S)]
-			),
-		]
-	)
+	return tr("GYM_PANEL_ROUND") % round_no
 
 
 ## Unten Mitte über dem Kontext-Hinweis; die Größe folgt dem Inhalt (Reihen je Gerät).

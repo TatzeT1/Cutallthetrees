@@ -1116,15 +1116,11 @@ INTERACT_GYM,Trainieren: %s,Train: %s
 INTERACT_TAKE,Entnehmen: %s (%s),Take: %s (%s)
 GYM_STATUS_NO_PASS,Abo erforderlich,Pass required
 GYM_STATUS_BUSY,Belegt,In use
-GYM_STATUS_TIRED,Regeneration läuft,Recovery in progress
 GYM_STAT_STR,Kraft,Strength
 GYM_STAT_STA,Ausdauer,Endurance
 GYM_STAT_SPD,Tempo,Speed
-GYM_PANEL_SET,Satz %d,Set %d
-GYM_PANEL_SET_TIME,%d / %d s,%d / %d s
 GYM_PANEL_LEVEL,Stufe %d,Level %d
 GYM_PANEL_LEAVE,Beenden,Finish
-GYM_PANEL_SP,Kondition,Stamina
 PLANT_NOTICE_NO_SAPLING,Keine Setzlinge dabei. Der Konzernladen führt sie.,"No saplings on hand. The company store stocks them."
 GYM_NOTICE_NO_PASS,Ohne Gym-Abo kein Betriebssport. Erhältlich im Konzernladen.,"No pass, no pull-ups. Available at the company store."
 GYM_NOTICE_BUSY,Gerät belegt. Bitte Wartenummer ziehen.,Station occupied. Please take a number.
@@ -1828,3 +1824,29 @@ PART_POWER_NODE_NAME_SHORT,Verteiler,Dist. box
 PART_PYROLYSIS_PLANT_NAME_SHORT,Pyrolyse,Pyrolysis
 PART_BRIQUETTE_PRESS_NAME_SHORT,Brikettpresse,Briq. press
 PART_INTAKE_NAME_SHORT,Annahme,Intake
+GYM_PANEL_ROUND,Runde %d,Round %d
+GYM_GAME_REPS,Wiederholung %d / %d,Rep %d / %d
+GYM_GAME_HITS,Treffer %d,Hits %d
+GYM_GAME_COMBO,Serie x%d,Streak x%d
+GYM_GAME_PERFECT,Perfekt,Perfect
+GYM_GAME_GOOD,Treffer,Hit
+GYM_GAME_MISS,Daneben,Miss
+GYM_GAME_READY,Bereit,Get ready
+GYM_GAME_GO,Los,Go
+GYM_GAME_HINT_TIMING,"Klick oder Leertaste, wenn der Zeiger in der grünen Zone steht",Click or press Space when the marker is inside the green zone
+GYM_GAME_HINT_TARGETS,"Markierungen anklicken, bevor sie verblassen",Click the markers before they fade
+GYM_RESULT_TITLE,Leistungsbeurteilung,Performance Review
+GYM_RESULT_RATING,Zielerreichung: %d %%,Target attainment: %d%%
+GYM_RESULT_STATS,Treffer %d · Perfekt %d · Serie %d,Hits %d · Perfect %d · Streak %d
+GYM_RESULT_NEXT,Klick oder Leertaste: nächste Runde,Click or Space: next round
+GYM_RESULT_LEAVE,E: Beenden,E: Finish
+GYM_RATE_0_0,Entwicklungspotenzial erkannt,Growth potential flagged for Q3
+GYM_RATE_0_1,Wird im Jahresgespräch aufgegriffen,Outcome noted. Outcome filed.
+GYM_RATE_1_0,Erwartungen teilweise erfüllt,Meets some expectations
+GYM_RATE_1_1,"Innerhalb der Toleranz, knapp",Within tolerance. Barely tolerated.
+GYM_RATE_2_0,Erwartungen erfüllt,Meets expectations
+GYM_RATE_2_1,Planmäßig und damit unauffällig,"On plan, therefore invisible"
+GYM_RATE_3_0,Synergiepotenzial erkannt,Synergy potential detected
+GYM_RATE_3_1,"Erwartungen übertroffen, Rückfragen folgen",Exceeds expectations. Questions to follow.
+GYM_RATE_4_0,"Spitzenleistung, Zielwert wird angepasst",Top performer: target raised accordingly
+GYM_RATE_4_1,"Anerkennung ist budgetiert, ab nächstem Jahr",Recognition is budgeted for next fiscal year

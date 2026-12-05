@@ -53,6 +53,10 @@ const STAND: Dictionary[String, Vector3] = {
 }
 const FACING_BACK: PackedStringArray = ["gym_dumbbell_rack", "gym_punching_bag", "gym_chop_stump"]
 
+## Anhebung der Figur bei vollem Schwung (m) und Abklingzeit (s).
+const KICK_RISE: float = 0.045
+const KICK_DECAY_S: float = 0.25
+
 static var _library: AnimationLibrary = null
 
 var model: String = ""
@@ -67,6 +71,8 @@ var _bones: Dictionary[String, int] = {}
 var _rest: Dictionary[int, Transform3D] = {}
 var _grip_l: Node3D = null
 var _grip_r: Node3D = null
+## Schwung nach einem Treffer im Minigame (1 = voll), klingt in 0,25 s ab; hebt die Figur kurz an.
+var _kick: float = 0.0
 
 
 ## Die Gym-Actions als Bibliothek (einmal geladen, von allen Figuren geteilt); null ohne Modell.
@@ -165,10 +171,16 @@ func anim_time(t: float) -> float:
 	return clampf(c, 0.0, length)
 
 
+## Treffer im Minigame: Figur federt kurz hoch ([param strength] 0 bis 1).
+func kick(strength: float) -> void:
+	_kick = clampf(strength, 0.0, 1.0)
+
+
 ## Pose zur Zeit [param t] (s seit Beginn der Übung).
-func advance(_delta: float, t: float) -> void:
+func advance(delta: float, t: float) -> void:
 	if _skel == null or _device == null:
 		return
+	_kick = maxf(_kick - delta / KICK_DECAY_S, 0.0)
 	_skel.reset_bone_poses()
 	_place()
 	var at: float = anim_time(t)
@@ -194,11 +206,11 @@ func _place() -> void:
 		var b: Basis = Basis(
 			Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(0.0, -1.0, 0.0)
 		)
-		_fig.transform = Transform3D(b, Vector3(0.0, 0.6, 1.4))
+		_fig.transform = Transform3D(b, Vector3(0.0, 0.6 + _kick * KICK_RISE, 1.4))
 		return
 	var yaw: float = PI if FACING_BACK.has(model) else 0.0
 	var at: Vector3 = STAND.get(model, Vector3.ZERO)
-	_fig.transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	_fig.transform = Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0.0, _kick * KICK_RISE, 0.0))
 
 
 ## Boxsack: die schlagende Faust landet im Trefferfenster genau auf dem Sack (`grip_l`/`grip_r`).

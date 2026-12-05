@@ -477,8 +477,6 @@ static func gym_status_key(defs: Defs, state: GameState, p: PlayerState, device:
 	for other: PlayerState in state.players.values():
 		if other != p and other.gym == device:
 			return "GYM_STATUS_BUSY"
-	if p.exhausted:
-		return "GYM_STATUS_TIRED"
 	return ""
 
 

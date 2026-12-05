@@ -1,12 +1,11 @@
 class_name SmokeGym
 extends RefCounted
-## Smoke-Test-Schritt „Gym“ (M5.10 Teil B4), ausgelagert aus tools/smoke_test.gd (gdlint:
-## höchstens 1.000 Zeilen je Datei). Der Bot kauft das Gym-Abo, trainiert an allen sechs Geräten
-## und prüft XP und Stufen gegen die Formel ([GymTraining.xp_gain]); an der Hantelbank läuft der
-## ganze Weg über Blick, Hinweis und Taste E.
+## Smoke-Test-Schritt „Gym“ (M5.10 Teil B4; Minigames 2026-12-05), ausgelagert aus
+## tools/smoke_test.gd (gdlint: höchstens 1.000 Zeilen je Datei). Der Bot kauft das Gym-Abo, spielt
+## an allen sechs Geräten eine volle Minigame-Runde (fehlerfrei) und prüft XP und Stufen gegen die
+## Formel ([GymTraining.round_gain]); an der Hantelbank läuft der ganze Weg über Blick, Hinweis
+## und Taste E.
 
-## Dauer der Übung je Gerät (s Spielzeit) und Zeit der Kontrolle der Anzeige.
-const TRAIN_S: float = 5.0
 ## Größter Abstand Handfläche–Griff, den das IK der Figur zulässt (m; Reichweite am Limit).
 const GRIP_TOLERANCE: float = 0.08
 
@@ -91,9 +90,6 @@ func _bench_by_key(g: DefsProgress.GymDef, hall: GymHall) -> void:
 	me.sp = -1
 	me.exhausted = false
 	var before: PackedFloat64Array = me.xp.duplicate()
-	var want: PackedFloat64Array = GymTraining.xp_gain(
-		s.defs, g, me, Character.mods(s.defs, s.state, me), TRAIN_S
-	)
 	smoke.call("_press_action", "interact")
 	_c(me.gym == "bench" and world.gym.using(), "Gym: E startet die Einheit (Befehl gym)")
 	_c(world.rig.station_lock, "Gym: Spieler am Gerät gesperrt")
@@ -104,16 +100,18 @@ func _bench_by_key(g: DefsProgress.GymDef, hall: GymHall) -> void:
 		"Gym: Figur spielt die Gym-Action (character/player_gym.glb)"
 	)
 	_c(hall.is_running(key), "Gym: Gerät läuft")
-	for _i: int in roundi(TRAIN_S * Character.TICKS_PER_S):
-		s.advance(Simulation.TICK_DT)
+	_c(world.gym.view() != null, "Gym: Minigame-Anzeige steht")
+	_c(world.gym.game is GymTimingGame, "Gym: Hantelbank spielt den Timing-Klick")
+	var want: PackedFloat64Array = _play_round(g, me, before)
 	_check_xp(g, me, before, want)
+	_c(world.gym.phase == GymControl.PHASE_RESULT, "Gym: Ergebnis-Stempel nach der Runde")
 	for _f: int in 6:
 		await smoke.get_tree().process_frame
 	var panel: GymPanel = hud.gym_panel()
-	_c(panel.visible, "Gym: Satz-Anzeige und XP-Leisten im HUD")
+	_c(panel.visible, "Gym: Runden-Anzeige und XP-Leisten im HUD")
 	_c(
-		panel.set_text().contains(smoke.tr("GYM_PANEL_SET") % 1),
-		"Gym: Satz 1 (%s)" % panel.set_text()
+		panel.set_text().contains(smoke.tr("GYM_PANEL_ROUND") % 1),
+		"Gym: Runde 1 (%s)" % panel.set_text()
 	)
 	smoke.call("_press_action", "interact")
 	_c(me.gym == "" and not world.gym.using(), "Gym: E beendet die Einheit")
@@ -135,13 +133,9 @@ func _train(g: DefsProgress.GymDef, hall: GymHall) -> bool:
 	me.sp = -1
 	me.exhausted = false
 	var before: PackedFloat64Array = me.xp.duplicate()
-	var want: PackedFloat64Array = GymTraining.xp_gain(
-		s.defs, g, me, Character.mods(s.defs, s.state, me), TRAIN_S
-	)
 	if not _c(world.gym.start(g.id), "Gym: %s starten" % g.id):
 		return false
-	for _i: int in roundi(TRAIN_S * Character.TICKS_PER_S):
-		s.advance(Simulation.TICK_DT)
+	var want: PackedFloat64Array = _play_round(g, me, before)
 	var ok: bool = _check_xp(g, me, before, want)
 	await smoke.get_tree().process_frame
 	# Erst nach der XP-Prüfung: Frames lassen die Partie weiterlaufen.
@@ -173,3 +167,31 @@ func _check_xp(
 		ok = false
 	_c(ok, "Gym: %s XP und Stufen wie die Formel (%s)" % [g.id, str(me.xp)])
 	return ok
+
+
+## Eine fehlerfreie Runde spielen (Zeit läuft in 10-ms-Schritten, jeder Versuch trifft) und die
+## erwartete XP aus dem Stand [param before] liefern.
+func _play_round(
+	g: DefsProgress.GymDef, me: PlayerState, before: PackedFloat64Array
+) -> PackedFloat64Array:
+	var s: GameSession = GameManager.session
+	var gc: GymControl = world.gym
+	var ghost: PlayerState = PlayerState.new()
+	ghost.xp = before.duplicate()
+	var mods: Character.Mods = Character.mods(s.defs, s.state, me)
+	gc.step(GymControl.READY_S + 0.01)
+	for _i: int in 4000:
+		if gc.phase != GymControl.PHASE_PLAY:
+			break
+		if gc.game is GymTimingGame:
+			var tg: GymTimingGame = gc.game as GymTimingGame
+			tg.pos = tg.zone_center
+			gc.click_at(Vector2.ZERO)
+		elif gc.game is GymTargetsGame:
+			for m: GymTargetsGame.Marker in (gc.game as GymTargetsGame).alive.duplicate():
+				gc.click_at(m.pos)
+		if gc.phase == GymControl.PHASE_PLAY:
+			gc.step(0.01)
+	_c(gc.phase == GymControl.PHASE_RESULT, "Gym: %s Runde zu Ende" % g.id)
+	var rate: float = gc.result.get("rating", 0.0)
+	return GymTraining.round_gain(s.defs, g, ghost, mods, rate)

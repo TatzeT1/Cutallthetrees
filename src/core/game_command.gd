@@ -88,6 +88,9 @@ const SHOP_BUY: String = "shop_buy"
 const SHOP_SELL: String = "shop_sell"
 const CONSUME: String = "consume"
 const GYM: String = "gym"
+## Ergebnis einer Gym-Minigame-Runde: `device`, `grades` (Treffer-Güten 0 bis 2, höchstens
+## [constant GymTraining.MAX_GRADES]); der Core rechnet Wertung und XP.
+const GYM_RESULT: String = "gym_result"
 ## Schnellleiste belegen (Playtest W6, [HotbarSlots]): `slot` (0 bis 9) und `key` (Bauteil-Typ,
 ## `item:<id>` oder leer = Platz leeren).
 const HOTBAR_SET: String = "hotbar_set"
@@ -149,6 +152,7 @@ const TYPES: PackedStringArray = [
 	SHOP_SELL,
 	CONSUME,
 	GYM,
+	GYM_RESULT,
 	HOTBAR_SET,
 	PLACE_STAND,
 	CONTINUE,
@@ -517,6 +521,11 @@ static func gym(device: String, on: bool = true) -> Dictionary:
 	return make(GYM, {"device": device, "on": on})
 
 
+## Ergebnis einer Minigame-Runde am Gerät [param device] (Treffer-Güten, siehe [GymTraining]).
+static func gym_result(device: String, grades: PackedInt32Array) -> Dictionary:
+	return make(GYM_RESULT, {"device": device, "grades": GymTraining.encode(grades)})
+
+
 ## Nach dem Abspann weiterwirtschaften (Endlos).
 static func continue_endless() -> Dictionary:
 	return make(CONTINUE)
@@ -645,6 +654,11 @@ static func check(cmd: Variant) -> String:
 		GYM:
 			if typeof(args.get("device")) != TYPE_STRING:
 				return "bad_device"
+		GYM_RESULT:
+			if typeof(args.get("device")) != TYPE_STRING:
+				return "bad_device"
+			if typeof(args.get("grades")) != TYPE_STRING:
+				return "bad_grades"
 		HOTBAR_SET:
 			if not _is_count(args.get("slot")) or (args["slot"] as float) >= HotbarSlots.COUNT:
 				return "bad_slot"
