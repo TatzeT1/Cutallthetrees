@@ -3,11 +3,13 @@ extends GutTest
 ## Linien aus Spielstand und Welt-Eingaben; [MapBake] rechnet das Geländebild; [MapSettings]
 ## speichert den Minimap-Schalter im Client-Topf.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
+
 var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session() -> GameSession:

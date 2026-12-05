@@ -44,6 +44,9 @@ var rev: int = 0
 var next_id: int = 1
 ## Teile, die [method from_dict] bzw. [method sanitize] verworfen hat (zum Erstatten).
 var dropped: Array[Part] = []
+## Feste Teile des Raums (Schacht, [BaseFixed]): nur zur Laufzeit, nicht im Spielstand; sie lassen
+## sich nicht abreißen.
+var fixed_ids: Dictionary[int, bool] = {}
 
 var _fd: DefsFactory3.Factory3Def
 var _parts: Dictionary[int, Part] = {}

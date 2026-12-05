@@ -2,6 +2,7 @@ extends GutTest
 ## Welt-Annahmestellen (Paket B3): Ziele der HR-Tafel, Abgabe getragener Stämme, Reise mit
 ## Stämmen auf der Trage (Lieferung statt Ablehnung).
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const CX: int = 60
 const CZ: int = -38
 
@@ -9,7 +10,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(chute: bool) -> GameSession:

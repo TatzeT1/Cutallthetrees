@@ -3615,7 +3615,7 @@
   "base": {
     "start_room": "hall_a",
     "start_stage": 1,
-    "enforce_rooms": false,
+    "enforce_rooms": true,
     "hand": {"perfect_speed": 1.5, "streak_len": 3, "streak_speed": 1.25, "min_floor_frac": 0.4, "zone_base": 0.2, "zone_per_tempo_level": 0.004, "zone_max": 0.4, "zone_min": 0.15, "str_time_per_level": 0.01, "sp_cost": 1.0, "batch_sell": 6, "reach_m": 3.0},
     "hand_stations": [
       {"id": "saw_bench", "step": 1, "name_key": "HAND_SAW_BENCH_NAME", "machine": "sawmill", "recipes": ["saw"], "requires": [], "price": 50, "upgrade_price": 5000, "min_s": 2.5, "minigame": {"type": "takt", "zone": 0.22}, "model": "base/hand/hand_saw_bench"},
@@ -4746,7 +4746,7 @@
           "out_side": [2, 1]
         },
         "unlock": "lumber",
-        "model": "factory/intake",
+        "model": "base/wood_chute_s1",
         "group": "nodes",
         "base_cost": 0.0,
         "cost_growth": 1.0,

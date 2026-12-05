@@ -18,6 +18,7 @@ func after_all() -> void:
 func before_each() -> void:
 	GameManager.stop()
 	GameManager.start_new(false)
+	GameManager.defs.base.enforce_rooms = false
 	var st: GameState = GameManager.session.state
 	st.capital = 1.0e9
 	st.bought["p5"] = 10

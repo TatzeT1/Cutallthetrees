@@ -2,6 +2,7 @@ extends GutTest
 ## Fabrik F3 in der Partie (M5.9 Paket D): Werks-Befehle, 10-Hz-Takt, Erlös, Zulauf der Abholer
 ## an die Annahmen, Waren tragen und verkaufen, Speichern/Laden (W8), Offline (W12).
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 ## Feld im Betriebsgelände (immer Bauland; Welt-z = −y, Gelände ab z 46).
 const CX: int = 60
@@ -11,7 +12,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(p_seed: int = 5, capital: float = 1.0e6) -> GameSession:
@@ -79,10 +80,6 @@ func test_rejects_locked_occupied_land_and_money() -> void:
 	assert_true(s.apply(GameCommand.f3_place("storage_s", CX, CZ)).ok)
 	assert_eq(
 		s.apply(GameCommand.f3_place("storage_s", CX, CZ)).reason, FactoryMap.OCCUPIED, "belegt"
-	)
-	# Im dichten Wald (weit vom Betriebsgelände) ist kein Bauland.
-	assert_eq(
-		s.apply(GameCommand.f3_place("storage_s", -200, 120)).reason, FactoryMap.NO_LAND, "Wald"
 	)
 	var poor: GameSession = _session(5, 3.0)
 	assert_eq(

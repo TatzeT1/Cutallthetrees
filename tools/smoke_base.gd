@@ -71,7 +71,7 @@ func run() -> void:
 	_c(st.sim_tick > tick0, "Basis: Kern simuliert weiter")
 	# Auf das Teleporter-Feld laufen: die Wartezeit löst den Warp aus.
 	var rig: PlayerRig = host.base.rig
-	rig.place(Vector3(BaseWorld.PAD_POS.x, 0.0, BaseWorld.PAD_POS.y), 0.0)
+	rig.place(Vector3(host.base.pad_pos.x, 0.0, host.base.pad_pos.y), 0.0)
 	await _frames(2)
 	host.base._pad_armed = true
 	var started: bool = false

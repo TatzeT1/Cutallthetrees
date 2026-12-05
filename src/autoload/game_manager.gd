@@ -56,6 +56,8 @@ signal hand_logs_changed(event: Dictionary)
 signal character_changed(event: Dictionary)
 ## Gegenwind: eine Störung hat begonnen, geendet oder wurde behoben (Ereignis `incident`).
 signal incident_changed(event: Dictionary)
+## Lose sind aus der Röhre in den Schacht gefallen (B8: treibt die Fall-Animation), Anzahl.
+signal tube_dropped(lots: int)
 ## Ein Speichervorgang ist abgeschlossen.
 signal saved(error: Error)
 ## Eine Debug-Aktion hat den Spielstand verändert ([param action] = Kurzname).
@@ -411,6 +413,8 @@ func dispatch_events(events: Array[Dictionary]) -> bool:
 				character_changed.emit(e)
 			GameEvent.INCIDENT:
 				incident_changed.emit(e)
+			GameEvent.TUBE_DROP:
+				tube_dropped.emit(roundi(GameEvent.number(e, "lots")))
 			GameEvent.SEAT:
 				seat_changed.emit(GameEvent.text(e, "player"), GameEvent.text(e, "vehicle"))
 	return finished

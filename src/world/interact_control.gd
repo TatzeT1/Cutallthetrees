@@ -127,29 +127,8 @@ func find_target() -> Interaction.Target:
 		tb.id = str(bld[0])
 		tb.name_key = Interaction.building_key(tb.id)
 		cands.append(tb)
-	_works_target(from, dir, cands)
 	_incident_target(from, dir, cands)
 	return Interaction.nearest(cands)
-
-
-## Bauteil des Werks (F3) auf dem Blickstrahl: Name, bei Lager/Station E zum Entnehmen.
-func _works_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target]) -> void:
-	var w: FactoryWorks = world.works_link.works()
-	if w == null:
-		return
-	var org: Vector3 = Vector3(world.origin.x + from.x, from.y, world.origin.z + from.z)
-	var hit: Dictionary = world.works_link.pick(org, dir, Interaction.REACH_INFO)
-	var id: int = hit["id"]
-	var part: FactoryMap.Part = w.map.part(id) if id >= 0 else null
-	if part == null:
-		return
-	var t: Interaction.Target = Interaction.Target.of(
-		Interaction.Kind.WORKS_PART, hit["t"] as float
-	)
-	t.id = str(id)
-	t.name_key = BuildText.part_key(part.type)
-	t.good = FactoryCarry.first_good(w, id)
-	cands.append(t)
 
 
 ## Störung (Gegenwind) auf dem Blickstrahl: ID als Ziel, Lage für die Reichweite.

@@ -2,6 +2,7 @@ extends GutTest
 ## Gegenwind (M6 Teil 2): Daten, Zustand (JSON), Würfeln (deterministisch, Laden mitten im
 ## Ereignis), Wirkung aufs Werk, Beheben per Befehl, Personal, Brand, Presse, Gewitter.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -10,7 +11,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(p_seed: int = 5, d: Defs = null) -> GameSession:
@@ -169,7 +170,7 @@ func test_draw_happens_every_minute_with_one_roll_per_kind() -> void:
 
 
 func test_save_load_mid_event_continues_identically() -> void:
-	var hot: Defs = Defs.load_file()
+	var hot: Defs = OpenDefs.load_open()
 	for k: DefsIncidents.KindDef in hot.incidents.kinds:
 		k.chance_pm = 400
 	hot.incidents.first_after_s = 10.0
@@ -196,7 +197,7 @@ func test_save_load_mid_event_continues_identically() -> void:
 
 
 func test_same_seed_same_incidents_and_other_seed_differs() -> void:
-	var hot: Defs = Defs.load_file()
+	var hot: Defs = OpenDefs.load_open()
 	for k: DefsIncidents.KindDef in hot.incidents.kinds:
 		k.chance_pm = 300
 	var runs: PackedStringArray = []
@@ -262,7 +263,7 @@ func test_monkeys_steal_from_stock_and_need_a_stocked_store() -> void:
 
 
 func test_storm_outage_halts_machines_of_one_net_and_follows_strikes() -> void:
-	var hot: Defs = Defs.load_file()
+	var hot: Defs = OpenDefs.load_open()
 	hot.incidents.kind("storm").chance_pm = 1000
 	var s: GameSession = _session(1, hot)
 	var ids: FactoryChain.Line = _line(s)
@@ -352,7 +353,7 @@ func test_staff_prevents_and_shortens() -> void:
 
 
 func test_staffed_incidents_are_rarer_but_roll_the_same_dice() -> void:
-	var hot: Defs = Defs.load_file()
+	var hot: Defs = OpenDefs.load_open()
 	for k: DefsIncidents.KindDef in hot.incidents.kinds:
 		k.chance_pm = 300
 	var plain: GameSession = _session(1, hot)

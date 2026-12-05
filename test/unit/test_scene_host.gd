@@ -100,7 +100,8 @@ func test_warp_phases_take_at_least_min_duration() -> void:
 
 func test_carrying_logs_refuses_travel() -> void:
 	var me: PlayerState = _me()
-	me.logs = PackedInt32Array([1])
+	# Stämme auf der Trage gehen in den Schacht (B3); auf der Pritsche bleibt die Reise gesperrt.
+	me.truck_logs = PackedInt32Array([1])
 	var reasons: Array[String] = []
 	host.refused.connect(func(r: String) -> void: reasons.append(r))
 	assert_eq(host.go_world(), TravelCommand.CARRYING)
@@ -117,7 +118,7 @@ func test_busy_blocks_second_travel() -> void:
 
 func test_pad_triggers_warp() -> void:
 	var rig: PlayerRig = host.base.rig
-	rig.place(Vector3(BaseWorld.PAD_POS.x, 0.0, BaseWorld.PAD_POS.y), 0.0)
+	rig.place(Vector3(host.base.pad_pos.x, 0.0, host.base.pad_pos.y), 0.0)
 	host.base.input_enabled = true
 	# Das Feld löst erst nach der Wartezeit aus; vorher steht der Spieler nur darauf.
 	host.base._pad_armed = true

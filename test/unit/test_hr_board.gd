@@ -3,6 +3,7 @@ extends GutTest
 ## (R2), Wirkung auf die Lieferung an die Annahmen und die Kapazität ([HaulSim]), Zulauf-Zeilen
 ## der Annahme-Karte. Ohne Zuteilung bleibt alles bitgleich wie vor der Tafel.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -11,7 +12,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(carriers: int = 40, forwarders: int = 0, intakes: int = 1) -> GameSession:

@@ -3,6 +3,7 @@ extends GutTest
 ## `docs/PLAN_BASIS.md` 2): Daten, Kauf, Arbeitsgang mit Mindestdauer, Umrüsten an Ort und
 ## Stelle, Kette Stamm -> Bretter -> Klappe von Hand, Befehls-Form, Spielstand-Rundlauf.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const PID: String = "p1"
 ## Felder in Halle A (frei von festen Teilen).
 const SAW_AT: Vector2i = Vector2i(5, 3)
@@ -407,14 +408,15 @@ func test_save_roundtrip_keeps_stations_and_digest() -> void:
 		1,
 		"Zähler bleiben erhalten"
 	)
-	assert_eq(back.digest(), s.state.digest())
+	var s2: GameSession = GameSession.new(defs, back, 7)
+	assert_eq(s2.state.digest(), s.state.digest())
 
 
 # --- Aufgabenliste ---------------------------------------------------------------------------
 
 
 func test_tasks_treat_the_chute_as_the_intake() -> void:
-	var d: Defs = Defs.load_file()
+	var d: Defs = OpenDefs.load_open()
 	var st: GameState = GameState.new_game(d)
 	st.capital = 1.0e6
 	st.refinement_level = 1

@@ -1779,7 +1779,7 @@ STAGE_S4_NAME,Konzernlabor,Corporate lab
 BUILD_REASON_CEILING,Decke zu niedrig – die Genehmigung endet unter dem Dach,Ceiling too low – approval ends below the roof
 BUILD_REASON_DOOR,Durch die Tür nur gerade Bänder,Only straight belts may pass the door
 HINT_BASE_TELEPORTER,Teleporter: Feld betreten für die Dienstreise,Teleporter: step onto the pad for the business trip
-HINT_BASE_WALK,Basis (Graubox): Laufen mit WASD,Base (graybox): walk with WASD
+HINT_BASE_WALK,Werk: Laufen mit WASD – Bauen mit B,Plant: walk with WASD – build with B
 HINT_TRAVEL_CARRYING,Stämme reisen nicht mit: erst abliefern,Logs do not travel with you: deliver them first
 HINT_TRAVEL_REFUSED,Reise derzeit nicht genehmigt,Travel not currently approved
 TRAVEL_HOME_HOLD,Heimkehr … H gedrückt halten,Returning home … keep holding H
@@ -1794,3 +1794,4 @@ HAND_HAND_PRESS_NAME,Handpresse,Hand press
 HAND_EARTH_KILN_NAME,Erdmeiler,Earth kiln
 HAND_PAPER_SIEVE_NAME,Schöpfsieb,Paper sieve
 HAND_STAMP_DESK_NAME,Stempeltisch,Stamp desk
+BUILD_REASON_FIXED,Fest eingebaut – lässt sich nicht abreißen,Permanent fixture – cannot be removed

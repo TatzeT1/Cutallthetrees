@@ -203,7 +203,9 @@ func test_rooms_and_stage_survive_save_and_load() -> void:
 	var st2: GameState = GameState.from_dict(back)
 	assert_eq(st2.base.stage, 2)
 	assert_eq(st2.base.rooms, PackedStringArray(["hall_a", "hall_b"]))
-	assert_eq(st2.digest(), s.state.digest())
+	# Das Werk (fester Schacht) baut erst die Partie aus dem Block; erst dann stimmen die Digests.
+	var s2: GameSession = GameSession.new(defs, st2, 11)
+	assert_eq(s2.state.digest(), s.state.digest())
 
 
 func test_sanitize_drops_unknown_rooms_and_keeps_start_room() -> void:

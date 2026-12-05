@@ -2,6 +2,7 @@ extends GutTest
 ## Band-Vorschau mit Auto-Pfad (Kette 2): U-Bogen, Port-Einrasten vor dem Port, rote Vorschau mit
 ## [member BuildPreview.Result.bad_index], Preis, Koop-Digest und die Kante im Netz.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -12,7 +13,7 @@ var tool: BuildTool
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func before_each() -> void:

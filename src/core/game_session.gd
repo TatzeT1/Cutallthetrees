@@ -131,6 +131,7 @@ func _init(p_defs: Defs, p_state: GameState, p_seed: int = 0) -> void:
 	tree = SkillTree.new(shop, sim)
 	ticker = NewsTicker.new(defs, p_seed)
 	Fleet.ensure_instances(defs, state)
+	BaseFixed.ensure(defs, state)
 	SessionFactory.attach(self)
 	# Ein bereits beendetes Spiel meldet sein Ende nicht noch einmal.
 	_finished_reported = sim.is_finished(state)

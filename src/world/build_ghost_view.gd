@@ -33,6 +33,8 @@ const MARKER_HEIGHT: float = 7.0
 
 var origin: WorldOrigin = WorldOrigin.new()
 var terrain: Terrain = null
+## true: ebener Boden auf Höhe 0 (Basis), kein Gelände nötig.
+var flat: bool = false
 var fd: DefsFactory3.Factory3Def = null
 ## Gezeichnete Quader (Tests).
 var boxes_shown: int = 0
@@ -98,7 +100,7 @@ func show_preview(
 	_used_posts = 0
 	_used_models = 0
 	_pads = works.pads if works != null else null
-	if fd == null or terrain == null:
+	if fd == null or (terrain == null and not flat):
 		visible = false
 		return
 	visible = true
@@ -153,7 +155,8 @@ func hide_all() -> void:
 
 
 func _ground(wx: float, wz: float) -> float:
-	return FactoryFloors.ground_at(_pads, terrain.height, wx, wz)
+	var th: Callable = terrain.height if terrain != null else Callable()
+	return FactoryFloors.ground_at(_pads, th, wx, wz)
 
 
 func _part(p: FactoryMap.Part, color: Color, ground: Callable) -> void:

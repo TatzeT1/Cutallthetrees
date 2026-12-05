@@ -37,6 +37,7 @@ const REASONS: PackedStringArray = [
 	"no_support",
 	"ceiling",
 	"door",
+	"fixed",
 ]
 ## Keys der Maschinenstatus aus [constant FactorySim.STATUS_NAMES].
 const STATUS_KEYS: Dictionary[String, String] = {
@@ -88,7 +89,7 @@ static func glyph_of(reason: String) -> String:
 			return GLYPH_STEEP
 		"occupied", "no_land", "limit", "loaded", "foundation_below", "overhang", "no_port", "no_output":
 			return GLYPH_BLOCK
-		"ceiling", "door":
+		"ceiling", "door", "fixed":
 			return GLYPH_BLOCK
 		"carries", "no_support":
 			return GLYPH_BLOCK

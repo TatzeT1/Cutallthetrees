@@ -20,10 +20,10 @@ const PARK_M: float = 5.0
 const QUAY_BACK_M: float = 14.0
 
 
-## Bauland-Kontext des Geländes (Übergang, [WorldBuildArea]); die Bauprüfung nutzt seit Paket B4
-## [method BuildArea.ctx] (Räume der Basis). [param works] liefert die Preise (affordable).
+## Bauland-Kontext der Partie ([method BuildArea.ctx], Räume der Basis); [param works] liefert
+## die Preise (affordable).
 static func ctx(s: GameSession, works: FactoryWorks) -> FactoryMap.LandCtx:
-	return BuildArea.ctx_for(WorldBuildArea.new(s, works), s, works)
+	return BuildArea.ctx(s, works)
 
 
 ## Geländehöhe (cm) am Feldmittelpunkt; über einer planierten Fläche ([FactoryPads]) deren Höhe.
