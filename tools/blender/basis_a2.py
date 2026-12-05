@@ -221,7 +221,82 @@ def hand_chipper():
         'view': {'yaw': 145, 'width': 2.6}}
 
 
-BUILDERS = [hand_saw_bench, hand_chipper]
+# ================================================================== Erdmeiler
+
+def hand_kiln():
+    rng = random.Random(5)
+    body = K.MB()
+    R0, H = 1.0, 1.22
+    prof = [(R0, 0.0), (R0 * 0.99, 0.16 * H), (R0 * 0.92, 0.34 * H), (R0 * 0.77, 0.52 * H), (R0 * 0.56, 0.70 * H),
+            (R0 * 0.32, 0.86 * H), (0.14, H), (0.0, H)]
+    cells = [C('soil'), C('soil_dark', 5), C('soil'), C('werk_green_light'), C('werk_green'), C('werk_green_light'),
+             C('werk_green')]
+
+    def dome_r(z):
+        for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+            if z0 <= z <= z1:
+                return r0 + (r1 - r0) * (z - z0) / max(1e-6, z1 - z0)
+        return 0.0
+    W.lathe(body, Matrix.Translation((0, 0, 0)), prof, 12, cells, phase=0.2)
+    # Rauchabzug oben: dunkle Haube
+    W.cylinder(body, (0, 0, H - 0.04), (0, 0, H + 0.12), 0.11, 6, 'werk_navy', 3)
+    W.cylinder(body, (0, 0, H + 0.12), (0, 0, H + 0.2), 0.17, 6, 'werk_navy', 2, r2=0.13)
+    # Stammreihe an der Vorderseite (aufgeschichtet, ragen aus der Kuppel)
+    zt = 0.58 * H
+    for i in range(7):
+        x = -0.6 + i * 0.2
+        lo = Vector((x, math.sqrt(max(0.02, (R0 + 0.07) ** 2 - x * x)), 0.05))
+        xt = x * 0.75
+        hi = Vector((xt, math.sqrt(max(0.02, (dome_r(zt) + 0.07) ** 2 - xt * xt)), zt))
+        W.cylinder(body, lo, hi, 0.095, 6, 'wood' if i % 2 else 'wood_dark', 3, cap_name='debarked_end')
+    # Luftklappen-Rahmen
+    for sx in (-1, 1):
+        bx(body, (sx * 0.3, R0 + 0.1, 0.2), (0.06, 0.1, 0.4), 'werk_navy', 3)
+    bx(body, (0, R0 + 0.1, 0.42), (0.66, 0.1, 0.06), 'werk_navy', 3)
+    bx(body, (0, R0 + 0.1, 0.03), (0.66, 0.1, 0.06), 'werk_navy', 3)
+    # Steine und Grasbueschel
+    for _ in range(9):
+        a = rng.uniform(0, TAU)
+        rr, zz = rng.uniform(0.35, 1.0), 0
+        z = H * (1 - (rr / R0) ** 2) ** 0.5 * 0.9 if rr < R0 else 0.0
+        bx(body, (math.cos(a) * rr, math.sin(a) * rr, max(0.02, z * 0.75)),
+           (0.12, 0.12, 0.09), 'concrete', rng.choice((2, 3, 4)), rot=rng.uniform(0, 3))
+    for _ in range(16):
+        a = rng.uniform(0, TAU)
+        rr = rng.uniform(0.9, 1.3)
+        W.lathe(body, Matrix.Translation((math.cos(a) * rr, math.sin(a) * rr, 0)), [(0.05, 0), (0.0, 0.13)], 4,
+                [C('werk_green_light', 3)], phase=0.3)
+    # Klappe (Pivot am unteren Scharnier) mit Hebel
+    PV = Vector((0, R0 + 0.18, 0.07))
+    flap = K.MB()
+    bx(flap, (0, 0.0, 0.17), (0.5, 0.04, 0.34), 'werk_navy', 4)
+    for sx in (-1, 1):
+        for sz in (0.07, 0.28):
+            bx(flap, (sx * 0.2, 0.025, sz), (0.04, 0.02, 0.04), 'steel', 4)
+    W.cylinder(flap, (0, 0.02, 0.18), (0.0, 0.38, 0.1), 0.03, 6, 'werk_orange', 3)
+    shift(flap, PV)
+    # Rauch (drei cremefarbene Klumpen)
+    smoke = K.MB()
+    for i, (dx, dz, sz) in enumerate(((0.0, 0.0, 0.14), (0.04, 0.17, 0.12), (-0.03, 0.33, 0.1))):
+        bm(smoke, Matrix.Translation((dx, 0, H + 0.3 + dz)) @ Matrix.Rotation(0.5 + i, 4, 'Z') @
+           Matrix.Rotation(0.4, 4, 'X'), (sz * 1.4, sz * 1.4, sz * 1.4), 'cream', 5)
+    # Schaufel
+    shovel = K.MB()
+    a = Vector((0.9, 0.72, 0.0))
+    b = Vector((0.66, 0.5, 0.85))
+    d = (b - a).normalized()
+    W.beam(shovel, a + d * 0.2, b, 0.04, 0.04, 'werk_orange', 3)
+    W.beam(shovel, b - Vector((0, 0, 0.0)) - Vector((0.07, -0.05, 0)), b + Vector((0.07, -0.05, 0)), 0.04, 0.04,
+           'werk_navy', 3, x_hint=(0, 0, 1))
+    Mb = K.frame_matrix(a + d * 0.12, d, x_hint=(0.6, -0.8, 0))
+    bm(shovel, Mb, (0.2, 0.26, 0.025), 'werk_navy', 3, off=(0, -0.0, 0))
+    return {'name': 'hand_kiln', 'dir': DIR, 'budget': BUDGET, 'parts': [
+        ('body', body, None), ('flap', flap, tuple(PV)), ('smoke', smoke, None), ('shovel', shovel, None)],
+        'empties': [('input_point', (0, 0, H + 0.1)), ('output_point', (0, R0 + 0.6, 0.1))],
+        'view': {'yaw': 145, 'width': 3.0}}
+
+
+BUILDERS = [hand_saw_bench, hand_chipper, hand_kiln]
 
 
 def main():
