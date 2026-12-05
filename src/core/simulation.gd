@@ -138,12 +138,18 @@ func _init(p_defs: Defs, p_seed: int = 0) -> void:
 ## Das Ziel ist erreicht (gefällt == Ziel, der Urwald ist gerodet) und der Spieler hat nicht
 ## „Weiterwirtschaften“ gewählt ([member ProgressState.endless]).
 func is_finished(state: GameState) -> bool:
-	return state.felled >= defs.target_trees and not state.progress.endless
+	return state.felled >= target_of(state) and not state.progress.endless
+
+
+## Ziel des Zählers der aktiven Welt (Statistik-Bäume, [member DefsWorlds.WorldEntry.target_trees]).
+func target_of(state: GameState) -> float:
+	var w: DefsWorlds.WorldEntry = defs.get_world(state.active_world)
+	return w.target(defs) if w != null else defs.target_trees
 
 
 ## Obergrenze von F für die Integration: das Ziel, in Endlos keine.
 func goal_cap(state: GameState) -> float:
-	return INF if state.progress.endless else defs.target_trees
+	return INF if state.progress.endless else target_of(state)
 
 
 ## Rückt den Spielstand um [param dt] Sekunden vor (live, ohne Käufe). Gibt die dabei
@@ -151,6 +157,42 @@ func goal_cap(state: GameState) -> float:
 ## Wald mitten im Schritt, steht gefällt danach exakt auf dem Ziel und die Spielzeit
 ## zählt nur bis zu diesem Moment. [param mods] optional vorberechnet (Simulator).
 func tick(state: GameState, dt: float, mods: Economy.Modifiers = null) -> float:
+	var felled: float = _tick_active(state, dt, mods)
+	tick_background(state, dt)
+	return felled
+
+
+## Rückt alle **anderen** freigeschalteten Welt-Läufe um [param dt] vor (Paket B2: der Kern
+## simuliert jede Welt, egal wo die Spieler stehen). Ohne Ereignisse und Finale (die gehören der
+## aktiven Welt und der Firma); die Einnahmen gehen an die Firma. Die Durchreichen von
+## [GameState] sind danach wieder auf der vorigen Welt.
+func tick_background(state: GameState, dt: float) -> void:
+	if state.worlds.size() < 2 or not (dt > 0.0 and is_finite(dt)):
+		return
+	var home: String = state.active_world
+	for id: String in state.world_ids():
+		if id != home and state.activate_world(id):
+			_tick_quiet(state, dt)
+	state.activate_world(home)
+
+
+func _tick_quiet(state: GameState, dt: float) -> void:
+	if is_finished(state):
+		return
+	var m: Economy.Modifiers = eco.modifiers(state)
+	var left: float = dt
+	var segments: int = 0
+	while left > 0.0 and not is_finished(state) and segments < MAX_SEGMENTS:
+		segments += 1
+		var fl: Flow = flow(state, m)
+		var h: float = minf(left, haul.boundary(state, m, fl.trees_at, fl.rate_at_start(), left))
+		var used: float = _advance(state, fl, h, goal_cap(state), m)
+		left -= used
+		if used < h:
+			break
+
+
+func _tick_active(state: GameState, dt: float, mods: Economy.Modifiers) -> float:
 	if not (dt > 0.0 and is_finite(dt)) or is_finished(state):
 		return 0.0
 	var m: Economy.Modifiers = mods if mods != null else eco.modifiers(state)

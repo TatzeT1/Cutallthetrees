@@ -86,6 +86,7 @@ var _events: Array[Dictionary] = []
 var _forest: ForestState = null
 var _concession: Concession = null
 var _concession_exp: int = -1
+var _concession_world: String = ""
 
 
 ## Ergebnis eines [method advance]-Aufrufs.
@@ -194,9 +195,15 @@ func forest() -> ForestState:
 
 ## Konzessionsgebiet (Konzernstatistik, Rotationen, Baumklassen; M5.5b Teil 3).
 func concession() -> Concession:
-	if _concession == null or _concession_exp != state.concession_expansions:
-		_concession = Concession.from_defs(defs, state.concession_expansions)
+	if (
+		_concession == null
+		or _concession_exp != state.concession_expansions
+		or _concession_world != state.active_world
+	):
+		_concession = Concession.from_defs(defs, state.concession_expansions, state.active_world)
 		_concession_exp = state.concession_expansions
+		_concession_world = state.active_world
+	_concession.apply_run(state.run().run_base_felled)
 	return _concession
 
 
@@ -384,6 +391,11 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			r.ok = r.reason == ""
 			for ev: Array in out_inc:
 				_emit(ev[0] as String, ev[1] as Dictionary)
+		GameCommand.TRAVEL:
+			r.reason = TravelCommand.run(defs, state, p, GameCommand.arg_str(cmd, "dest"), r.data)
+			r.ok = r.reason == ""
+			if r.ok:
+				_emit(GameEvent.TRAVELLED, r.data.merged({"player": p.id}))
 		GameCommand.PLACE_STAND:
 			var out_stand: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out_stand)

@@ -342,7 +342,7 @@ func test_rate_notice_silent_for_older_saves() -> void:
 	var st: GameState = GameState.new_game(defs_real)
 	st.bought["p5"] = 50
 	var d: Dictionary = st.to_dict()
-	(d["report"] as Dictionary).erase("rate_level")
+	((d["company"] as Dictionary)["report"] as Dictionary).erase("rate_level")
 	var old: GameState = GameState.from_dict(d)
 	assert_eq(old.rate_notice_level, -1, "älterer Spielstand")
 	var session: GameSession = GameSession.new(defs_real, old, 1)

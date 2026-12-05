@@ -104,6 +104,9 @@ const HR_ASSIGN: String = "hr_assign"
 ## Gegenwind (M6 Teil 2, [Incidents]): einen Handgriff an der Störung mit der ID `id` tun
 ## (Abstand höchstens `reach_m`, 3 m).
 const INCIDENT_CLEAR: String = "incident_clear"
+## Ortswechsel (Paket B2, [TravelCommand]): `dest` = "base" oder die ID einer freigeschalteten
+## Welt. Setzt [member PlayerState.loc]; die Szene wechselt die Darstellung (ab B7).
+const TRAVEL: String = "travel"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -150,6 +153,7 @@ const TYPES: PackedStringArray = [
 	STAFF_UNASSIGN,
 	HR_ASSIGN,
 	INCIDENT_CLEAR,
+	TRAVEL,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -485,6 +489,11 @@ static func incident_clear(id: int) -> Dictionary:
 	return make(INCIDENT_CLEAR, {"id": id})
 
 
+## Ortswechsel: [param dest] = "base" oder die ID einer freigeschalteten Welt ([TravelCommand]).
+static func travel(dest: String) -> Dictionary:
+	return make(TRAVEL, {"dest": dest})
+
+
 ## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).
 static func arg_bool(cmd: Dictionary, key: String) -> bool:
 	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, false)
@@ -529,6 +538,10 @@ static func check(cmd: Variant) -> String:
 		STRIKE:
 			if not (_is_cell(args.get("gx")) and _is_cell(args.get("gz"))):
 				return "bad_cell"
+		TRAVEL:
+			var dest: Variant = args.get("dest")
+			if typeof(dest) != TYPE_STRING or not PlayerState.is_valid_dest(dest as String):
+				return "bad_dest"
 		BODY, TELEPORT, LEAVE, PLACE:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):

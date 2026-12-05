@@ -123,6 +123,8 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		# HR-Tafel: ohne Abholer abgelehnt, beidseitig gleich.
 		GameCommand.hr_assign("carrier", "store", 1),
 		GameCommand.incident_clear(1),
+		# Ortswechsel (B2): von der Basis in die Welt, beidseitig gleich.
+		GameCommand.travel("amazon"),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():
