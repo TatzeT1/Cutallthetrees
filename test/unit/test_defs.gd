@@ -63,7 +63,7 @@ func test_balance_json_structure_matches_plan() -> void:
 		"Leiter aus PLAN M5.6b"
 	)
 	assert_eq(defs.tools[0].cost, 0.0)
-	assert_eq(defs.start_capital, 0.0, "Start mit 0 $ und dem Zahnstocher")
+	assert_eq(defs.start_capital, 4.4, "Start mit Taschengeld für Schere, Säge und Klappe (B6)")
 	assert_gt(defs.tools[defs.tools.size() - 1].cost, 1.0e5, "Kettensäge erst im Mid-Game")
 	for t: Defs.ToolDef in defs.tools:
 		assert_ne(t.ticker_key, "", "Ticker-Spruch für %s" % t.id)

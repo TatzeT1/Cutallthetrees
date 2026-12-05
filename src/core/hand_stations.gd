@@ -458,8 +458,8 @@ static func _craft(
 	var rd: DefsFactory3.RecipeDef = fd.recipe(sd.recipes[idx])
 	if rd == null:
 		return NO_RECIPE
-	if rd.unlock != "" and not FactoryUnlocks.of(s.defs, s.state).has(rd.unlock):
-		return LOCKED
+	# Kein Freischalt-Test des Rezepts (B6): Die gekaufte Hand-Station ist die Freischaltung; die
+	# Linie im Pfad Fabrik (z. B. Bretter) verlangt erst das Umrüsten ([method upgrade_problem]).
 	# Zutaten da?
 	var q_sum: float = 0.0
 	var q_den: float = 0.0

@@ -83,6 +83,9 @@ var hand: BalanceHand
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var conc: Concession
 var f3: BalanceFactory3 = null
+## Hand-Leiter (B6): Anfangsphase mit den echten Kern-Befehlen ([BalanceLadder]); die erste
+## Produktlinie (Bretter) kommt frühestens, wenn der Bot die Sägestraße bezahlt hat.
+var ladder: BalanceLadder.Result = null
 
 var _mods: Economy.Modifiers
 var _ignored: Dictionary[String, bool] = {}
@@ -161,6 +164,15 @@ class Profile:
 	## Sitzungen: so lange spielen, dann Pause (offline, 2 h zu 50 % gezählt). 0 = am Stück.
 	var session_s: float = 0.0
 	var pause_s: float = 0.0
+	## Basis-Modell (B6): Laufwege-Faktor, Warp-Dauer (s), Anteil perfekter Gänge an Hand-Stationen.
+	var walk_factor: float = 1.0
+	var warp_s: float = 6.0
+	var perfect_p: float = 0.5
+	## Hand-Leiter-Bot und Vorziehen der ersten Linie ([BalanceLadder]); aus: werkmuffel, Altprofile.
+	var ladder: bool = true
+	## Konzession erneuern, sobald erlaubt (plus Aufschlag auf den Anteil der Welt, 0 = sofort).
+	var renews: bool = true
+	var reset_margin: float = 0.0
 
 
 class Candidate:
@@ -227,6 +239,14 @@ class Result:
 	var spend_before_p10: float = 0.0
 	var factory_spend_before_p10: float = 0.0
 	var build_s: Dictionary[String, float] = {}
+	## Zeitpunkte, zu denen die Produktlinien 1, 2, ... gekauft wurden (Veredelungsstufe).
+	var refined_s: PackedFloat64Array = []
+	## Hand-Leiter: Ergebnis des Bots und Zeitpunkt des Vorziehens der ersten Linie (-1 = nie).
+	var ladder: BalanceLadder.Result = null
+	var ladder_pull_s: float = -1.0
+	## Konzessions-Erneuerungen (Zahl und Zeitpunkte, B6).
+	var renewals: int = 0
+	var renewal_s: PackedFloat64Array = []
 	var log_service_s: float = -1.0
 	var hand_earned: float = 0.0
 	## M5.8: Einkommen von Hand und von den Crews (gesamt), G1-Fenster [ende, hand, crews],
@@ -298,6 +318,9 @@ func run() -> Result:
 		result.unlocks.append(u)
 	# Feste Zahl Würfe, unabhängig von der Zahl der Upgrades: neue Knoten verschieben sonst den
 	# Zufall aller Profile (Rauschen im Kipppunkt G1 und in G1 bei P10).
+	if profile.ladder and f3 != null:
+		ladder = BalanceLadder.new(defs, profile).run()
+		result.ladder = ladder
 	var rolls: PackedFloat64Array = PackedFloat64Array()
 	for i: int in UPGRADE_ROLLS:
 		rolls.append(rng.randf())
@@ -534,6 +557,8 @@ func _finale_clicks(n: int) -> void:
 
 
 func _visit() -> float:
+	BalanceRenewal.ladder_gate(self)
+	BalanceRenewal.renew_check(self)
 	if profile.finale_burst_max > 0 and sim.is_finale_active(state):
 		_finale_clicks(rng.randi_range(profile.finale_burst_min, profile.finale_burst_max))
 	if sim.is_inspector_visible(state) and rng.randf() < profile.inspector_click_prob:
@@ -759,6 +784,7 @@ func _buy(c: Candidate) -> void:
 		result.spend_before_p10 += paid
 	if c.kind == KIND_REFINEMENT:
 		_refined_at[state.refinement_level] = t
+		result.refined_s.append(t)
 	result.purchases += 1
 	result.purchases_by_kind[c.kind] += 1
 	if result.first_purchase_s < 0.0:

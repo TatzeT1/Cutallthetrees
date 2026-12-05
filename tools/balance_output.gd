@@ -25,6 +25,19 @@ static func report(defs: Defs, r: BalanceRunner.Result, seconds: float) -> void:
 		)
 	)
 	print("SIM %s: Stufen %s" % [r.profile, ", ".join(tiers)])
+	var lines: PackedStringArray = []
+	for i: int in r.refined_s.size():
+		lines.append("L%d %s" % [i + 1, hms(r.refined_s[i])])
+	print("SIM %s: Produktlinien %s" % [r.profile, ", ".join(lines)])
+	var renewed: PackedStringArray = []
+	for t: float in r.renewal_s:
+		renewed.append(hms(t))
+	print(
+		(
+			"SIM %s: Konzessionen %d (Erneuerungen %s)"
+			% [r.profile, r.renewals + 1, ", ".join(renewed)]
+		)
+	)
 	var p10_s: float = r.unlock_s(defs.producers.size() - 1)
 	if p10_s >= 0.0 and r.finished:
 		print(
