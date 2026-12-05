@@ -16,7 +16,7 @@ const NOTCH_K: Dictionary[CrewPlan.Kind, float] = {
 	CrewPlan.Kind.TERMITE: 0.2,
 	CrewPlan.Kind.WOODPECKER: 2.0,
 	CrewPlan.Kind.SQUIRREL: 0.6,
-	CrewPlan.Kind.BEAVER: 1.0,
+	CrewPlan.Kind.BEAVER: 0.6,
 }
 ## Wie schnell (m/s) der Specht auf und ab springt.
 const LIFT_SPEED: float = 2.2
