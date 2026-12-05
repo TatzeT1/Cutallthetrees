@@ -395,7 +395,75 @@ def hand_workbench():
         'view': {'yaw': 145, 'width': 3.0}}
 
 
-BUILDERS = [hand_saw_bench, hand_chipper, hand_kiln, hand_workbench]
+# ================================================================== Stempeltisch
+
+def hand_stamp_desk():
+    TZ = 0.75
+    body = K.MB()
+    bx(body, (0, 0, TZ - 0.03), (1.6, 0.8, 0.06), 'wood', 4)
+    bx(body, (0, 0, TZ - 0.07), (1.64, 0.84, 0.02), 'wood_dark', 3)
+    for sx in (-1, 1):                                                  # Schubladenschraenke
+        bx(body, (sx * 0.62, 0, 0.33), (0.36, 0.7, 0.62), 'werk_green', 3)
+        bx(body, (sx * 0.62, 0, 0.015), (0.38, 0.72, 0.03), 'wood_dark', 3)
+        for z in (0.17, 0.48):
+            bx(body, (sx * 0.62, 0.352, z), (0.30, 0.012, 0.25), 'werk_green', 4)
+            bx(body, (sx * 0.62, 0.36, z + 0.03), (0.12, 0.02, 0.03), 'werk_navy', 3)
+    bx(body, (0, -0.3, 0.38), (0.9, 0.04, 0.66), 'wood_dark', 3)       # Blende hinten
+    # Stuhl davor (Blick nach -Y)
+    CM = Matrix.Translation((0, 0.78, 0)) @ Matrix.Rotation(math.pi, 4, 'Z')
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bm(body, CM, (0.05, 0.05, 0.44), 'wood', 3, off=(sx * 0.2, sy * 0.2, 0.22))
+        bm(body, CM, (0.05, 0.05, 0.4), 'wood', 3, off=(sx * 0.2, -0.2, 0.64))
+    bm(body, CM, (0.46, 0.46, 0.06), 'werk_navy', 3, off=(0, 0, 0.47))
+    bm(body, CM, (0.46, 0.05, 0.28), 'werk_green', 3, off=(0, -0.2, 0.78))
+    # Lampe hinten rechts (Fuss, Arm, Schirm)
+    LX, LY = 0.62, -0.2
+    W.cylinder(body, (LX, LY, TZ), (LX, LY, TZ + 0.03), 0.07, 8, 'werk_navy', 3)
+    W.beam(body, (LX, LY, TZ + 0.03), (LX - 0.05, LY, TZ + 0.34), 0.03, 0.03, 'werk_green', 3)
+    W.beam(body, (LX - 0.05, LY, TZ + 0.34), (LX - 0.22, LY, TZ + 0.5), 0.03, 0.03, 'werk_green', 3)
+    bx(body, (LX - 0.05, LY, TZ + 0.34), (0.05, 0.05, 0.05), 'werk_orange', 3)
+    W.cylinder(body, (LX - 0.22, LY, TZ + 0.5), (LX - 0.34, LY, TZ + 0.4), 0.05, 6, 'werk_green', 3, r2=0.12,
+               cap=False)
+    W.cylinder(body, (LX - 0.26, LY, TZ + 0.46), (LX - 0.27, LY, TZ + 0.45), 0.05, 6, 'light', 3)
+    # Kaffeetasse
+    W.cylinder(body, (-0.02, 0.05, TZ), (-0.02, 0.05, TZ + 0.1), 0.05, 8, 'cream', 3, cap=False)
+    W.cylinder(body, (-0.02, 0.05, TZ + 0.095), (-0.02, 0.05, TZ + 0.1), 0.045, 8, 'coffee', 3)
+    bx(body, (0.045, 0.05, TZ + 0.055), (0.035, 0.015, 0.05), 'cream', 3)
+    # Eingangs- und Ausgangsschale (gruen / orange) mit Rand
+    for cx, nm, nm2 in ((0.2, 'werk_green', 'werk_green_light'), (0.45, 'werk_orange', 'orange_dark')):
+        bx(body, (cx, 0.02, TZ + 0.015), (0.22, 0.30, 0.03), nm, 3)
+        for sx in (-1, 1):
+            bx(body, (cx + sx * 0.1, 0.02, TZ + 0.05), (0.02, 0.30, 0.07), nm, 4)
+        bx(body, (cx, -0.13, TZ + 0.05), (0.22, 0.02, 0.07), nm, 4)
+        bx(body, (cx, 0.17, TZ + 0.035), (0.22, 0.02, 0.04), nm, 4)
+    bx(body, (0.2, 0.02, TZ + 0.05), (0.17, 0.24, 0.025), 'doc', 3)       # Papier in der Eingangsschale
+    # Stempelkissen
+    PXC, PYC = -0.27, 0.05
+    bx(body, (PXC, PYC, TZ + 0.02), (0.22, 0.17, 0.04), 'werk_navy', 2)
+    bx(body, (PXC, PYC, TZ + 0.042), (0.18, 0.13, 0.008), 'werk_navy', 5)
+    # Papierstapel links (eigener Node, wird im Spiel kleiner) und Ausgangsstapel (waechst)
+    pin = K.MB()
+    for i in range(10):
+        bx(pin, (-0.58, 0.02, TZ + 0.025 + i * 0.045), (0.24 - 0.004 * (i % 2), 0.32, 0.04), 'doc', 3 + i % 2)
+    pout = K.MB()
+    for i in range(3):
+        bx(pout, (0.45, 0.02, TZ + 0.045 + i * 0.012), (0.17 - 0.004 * i, 0.24, 0.01), 'doc', 3 + i % 2)
+    # Stempel: Griff, Schaft, Platte; Pivot = Auflageflaeche auf dem Kissen
+    SP = Vector((PXC, PYC, TZ + 0.045))
+    stamp = K.MB()
+    bm(stamp, Matrix.Translation(SP), (0.13, 0.09, 0.03), 'wood', 3, off=(0, 0, 0.015))
+    W.cylinder(stamp, SP + Vector((0, 0, 0.03)), SP + Vector((0, 0, 0.09)), 0.02, 6, 'wood_dark', 3)
+    W.lathe(stamp, Matrix.Translation(SP + Vector((0, 0, 0.09))), [(0.03, 0), (0.05, 0.03), (0.04, 0.08),
+                                                                     (0.0, 0.09)], 8,
+            [C('wood_dark', 3), C('wood_dark', 4), C('wood_dark', 5)])
+    return {'name': 'hand_stamp_desk', 'dir': DIR, 'budget': BUDGET, 'parts': [
+        ('body', body, None), ('in_stack', pin, None), ('out_stack', pout, None), ('stamp', stamp, tuple(SP))],
+        'empties': [('input_point', (-0.58, 0.02, TZ + 0.5)), ('output_point', (0.45, 0.02, TZ + 0.08))],
+        'view': {'yaw': 145, 'width': 3.0}}
+
+
+BUILDERS = [hand_saw_bench, hand_chipper, hand_kiln, hand_workbench, hand_stamp_desk]
 
 
 def main():
