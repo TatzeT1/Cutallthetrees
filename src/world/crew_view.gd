@@ -873,7 +873,7 @@ func _update_walls() -> void:
 	for st: Vector2 in sites:
 		c += st / float(sites.size())
 	var local: PackedFloat32Array = wall_source.call(_local(c.x, 0.0, c.y), WALL_RADIUS)
-	_wall_sig = local.hash()
+	_wall_sig = hash(local)
 	nav.set_walls(CrewNav.shifted(local, origin.x, origin.z))
 
 
@@ -889,7 +889,7 @@ func _refresh_walls() -> void:
 	for st: Vector2 in sites:
 		c += st / float(sites.size())
 	var local: PackedFloat32Array = wall_source.call(_local(c.x, 0.0, c.y), WALL_RADIUS)
-	if local.hash() != _wall_sig:
+	if hash(local) != _wall_sig:
 		_update_walls()
 
 
