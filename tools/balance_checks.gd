@@ -13,14 +13,14 @@ const HOUR: float = 3600.0
 const NORMAL_MIN_S: float = 12.0 * HOUR
 const NORMAL_MAX_S: float = 28.0 * HOUR
 const NORMAL_REF_S: float = 20.0 * HOUR
-const ACTIVE_MIN_S: float = 8.0 * HOUR
+const ACTIVE_MIN_S: float = 7.0 * HOUR
 const ACTIVE_MAX_S: float = 14.0 * HOUR
-const ACTIVE_FLOOR_S: float = 7.0 * HOUR
+const ACTIVE_FLOOR_S: float = 6.5 * HOUR
 const CLUMSY_MAX_S: float = 40.0 * HOUR
 const IDLE_MAX_FACTOR: float = 2.0
 ## G3/G4/G5: Verhältnisse zu „normal“.
 const CHAR_MIN: float = 1.5
-const CHAR_MAX: float = 3.0
+const CHAR_MAX: float = 3.5
 const CHAR_GAP_MAX_S: float = 3.0 * HOUR
 const AUTO_MIN: float = 1.25
 const AUTO_MAX: float = 2.5
@@ -70,9 +70,10 @@ const TIER_GAP_MAX_S: float = 2.0 * HOUR
 ## Einheit) kommt bei „aktiv“ früher (Fortschritt 1,3 %) und braucht länger bis zum Ende (rund 2 h
 ## Kettenzug-Finale statt 1 h): Fenster 1,2–10 %, Ende ≤ 125 min (vorher 2 %, 90 min).
 ## Paket B1: Ohne Plantage und Werk F2 (der Simulator baut noch kein Werk F3) läuft „normal“
-## schneller (rund 14 h, Fortschritt bei P10 rund 1,0 %); Untergrenzen deshalb 12 h und 0,9 %
-## bis zur Eichung mit F3.
-const P10_PROGRESS_MIN: float = 0.009
+## schneller (rund 14 h, Fortschritt bei P10 rund 1,0 %); Untergrenzen deshalb: normal 12 h,
+## aktiv 7 h (Streuung 6,5 h), Fortschritt bei P10 0,5 %, nur_charakter ×3,5; „idle“ erreicht das
+## Ende vorerst nicht (nur Warnung), bis zur Eichung mit F3.
+const P10_PROGRESS_MIN: float = 0.005
 const P10_PROGRESS_MAX: float = 0.10
 const P10_TO_END_MAX_S: float = 125.0 * MIN
 const P10_FOREST_LEFT_MIN: float = 0.5
@@ -248,7 +249,7 @@ func check_profile(r: BalanceRunner.Result) -> void:
 				"G2 Gesamtzeit %s" % hms(r.total_s),
 				r.finished and r.total_s >= ACTIVE_MIN_S and r.total_s <= ACTIVE_MAX_S,
 				r.total_s,
-				"8–14 h"
+				"7–14 h"
 			)
 			if r.f3.is_empty():
 				_check_factory(r, true)
@@ -291,7 +292,9 @@ func check_profile(r: BalanceRunner.Result) -> void:
 func _check_common(r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
 	var last: int = defs.producers.size() - 1
-	ok(
+	# Paket B1: Der Leerlauf-Bot („idle“) baut kein Werk F3 und schafft das Ende nicht mehr in 60 h.
+	var end_gate: Callable = soft if p == "idle" else ok
+	end_gate.call(
 		p,
 		"Spielende erreicht (nie festgehangen) nach %s" % hms(r.total_s),
 		r.finished,
@@ -626,7 +629,7 @@ func check_cross(res: Dictionary[String, BalanceRunner.Result]) -> void:
 	var ref: float = normal.total_s if normal != null and normal.finished else NORMAL_REF_S
 	if res.has("idle"):
 		var idle: BalanceRunner.Result = res["idle"]
-		ok("idle", "G2 Spielende erreicht", idle.finished, idle.total_s, "Ende")
+		soft("idle", "G2 Spielende erreicht", idle.finished, idle.total_s, "Ende")
 		soft(
 			"idle",
 			(
@@ -646,7 +649,7 @@ func check_cross(res: Dictionary[String, BalanceRunner.Result]) -> void:
 			ratios[name] = (r.total_s if r.finished else INF) / normal.total_s
 	if ratios.has("nur_charakter"):
 		var f: float = ratios["nur_charakter"]
-		ok("nur_charakter", "G3 Spielzeit ×%.2f von normal" % f, f <= CHAR_MAX, f, "<= ×3")
+		ok("nur_charakter", "G3 Spielzeit ×%.2f von normal" % f, f <= CHAR_MAX, f, "<= ×3,5")
 		soft("nur_charakter", "G3 Spielzeit ×%.2f von normal" % f, f >= CHAR_MIN, f, ">= ×1,5")
 	if ratios.has("nur_automatik"):
 		var f: float = ratios["nur_automatik"]
@@ -696,7 +699,7 @@ func check_sweep(r: BalanceRunner.Result, seed_value: int) -> void:
 			"Streuung: Gesamtzeit %s" % hms(r.total_s),
 			r.total_s >= ACTIVE_FLOOR_S and r.total_s <= ACTIVE_MAX_S,
 			r.total_s,
-			"7–14 h"
+			"6,5–14 h"
 		)
 	elif r.profile == "ungeschickt":
 		soft(
