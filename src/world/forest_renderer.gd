@@ -326,8 +326,8 @@ static func ground_hit_distance(from: Vector3, dir: Vector3) -> float:
 func ground_y(local: Vector3) -> float:
 	return terrain.height(origin.world_x(local), origin.world_z(local))
 
-
-## true, wenn am Weltpunkt (wx, wz) Wald steht (Urwald vor der Front oder hiebsreifer
+## Fortschritt).
+## true, wenn am Weltpunkt (wx, wz) Wald steht (Urwald vor der Front; Muster, aktueller
 ## Nachwuchs; Muster, aktueller Fortschritt).
 func is_forest_at(wx: float, wz: float) -> bool:
 	var p: Vector2 = Vector2(wx, wz)
@@ -542,30 +542,14 @@ func _apply_felled() -> void:
 	streamer.set_felled_eff(f_eff, fall_window, fall_rate)
 	if _jungle_props != null:
 		_jungle_props.set_felled_eff(streamer.felled_eff)
-	streamer.front_eff = conc.phase(felled_trees) + cells.start_trees
-	streamer.set_plant_c(felled_trees)
+	streamer.front_eff = felled_trees + cells.start_trees
 	var start: float = cells.start_trees
 	clear_radius = minf(pattern.clear_radius(f_eff), pattern.max_effective_radius * 1.05)
-	front_radius = minf(
-		pattern.clear_radius(conc.phase(felled_trees) + start), pattern.max_effective_radius
-	)
+	front_radius = minf(pattern.clear_radius(felled_trees + start), pattern.max_effective_radius)
 	_ground_mat.set_shader_parameter("clear_radius", minf(clear_radius, 1e30))
-	var pb: Vector3 = conc.plant_bounds(felled_trees)
-	_ground_mat.set_shader_parameter("plant_keep", _rank_radius(conc.keep, start))
-	_ground_mat.set_shader_parameter(
-		"plant_radii",
-		Vector3(_rank_radius(pb.x, start), _rank_radius(pb.y, start), _rank_radius(pb.z, start))
-	)
 	for level: int in _tile_views.size():
 		for view: TileView in _tile_views[level].values():
 			_tile_counts(view)
-
-
-## Radius des Musters zum relativen Rang [param r] (−1 bleibt −1, „Bereich leer“).
-func _rank_radius(r: float, start: float) -> float:
-	if r < 0.0:
-		return -1.0
-	return minf(pattern.clear_radius(r + start), pattern.max_effective_radius * 1.01)
 
 
 # --- Kacheln -----------------------------------------------------------------------------

@@ -38,12 +38,6 @@ static func at_front(defs: Defs, r: Rect2, rho: float) -> bool:
 	return rho > 0.0 and nearest_m(r) <= rho * s.ring_hi and farthest_m(r) >= rho * s.ring_lo
 
 
-## Zone auf gerodeter Fläche (Aufgaben `plant`, `tend`): berührt die Fläche innerhalb des
-## Frontradius [param rho].
-static func on_cleared(r: Rect2, rho: float) -> bool:
-	return rho > 0.0 and nearest_m(r) <= rho
-
-
 ## Art des Werksteils [param id] ("" = keines): "intake", "station" usw.
 static func part_kind(state: GameState, id: int) -> String:
 	var w: FactoryWorks = state.works
@@ -80,8 +74,6 @@ static func active(defs: Defs, state: GameState, a: StaffRoster.Assignment, rho:
 	match t.id:
 		"clear":
 			return at_front(defs, r, rho)
-		"plant", "tend":
-			return on_cleared(r, rho)
 	return true
 
 
@@ -112,7 +104,7 @@ static func apply_clear(defs: Defs, state: GameState, rho: float, m: Economy.Mod
 		m.producer_mult[i] *= 1.0 + minf(extra[i], defs.staff.task("clear").bonus)
 
 
-# --- Abholer, Forst ---------------------------------------------------------------------------
+# --- Abholer ---------------------------------------------------------------------------
 
 
 ## Faktor auf die Abholer-Kapazität: `1 + bonus · Anteil` der Abholer, die einer Annahme des Werks
@@ -133,33 +125,6 @@ static func haul_mult(defs: Defs, state: GameState) -> float:
 		if t != null and t.id == "deliver" and active(defs, state, a, 0.0):
 			got += float(heads(defs, state, a))
 			bonus = t.bonus
-	return 1.0 + bonus * minf(got / total, 1.0)
-
-
-## Faktor auf das Pflanz- ([param task_id] = "plant") bzw. Erntetempo ("tend") der Plantage: nach
-## Pflanz- bzw. Ernte-Rate gewichteter Anteil der zugewiesenen Köpfe in Zonen auf gerodeter Fläche.
-static func forest_mult(defs: Defs, state: GameState, task_id: String, rho: float) -> float:
-	var roster: StaffRoster = state.progress.roster
-	if roster.count() == 0:
-		return 1.0
-	var staff: Dictionary = state.progress.plantation.staff
-	var total: float = 0.0
-	var got: float = 0.0
-	var bonus: float = 0.0
-	for k: DefsProgress.ForestryKind in defs.progress.forestry.kinds:
-		var rate: float = k.plant_rate if task_id == "plant" else k.harvest_rate
-		total += rate * float(staff.get(k.id, 0) as int)
-	if not total > 0.0:
-		return 1.0
-	for a: StaffRoster.Assignment in roster.all():
-		var t: DefsStaff.TaskDef = defs.staff.task(a.task)
-		if t == null or t.id != task_id or not active(defs, state, a, rho):
-			continue
-		for k: DefsProgress.ForestryKind in defs.progress.forestry.kinds:
-			if k.id == a.kind:
-				var rate: float = k.plant_rate if task_id == "plant" else k.harvest_rate
-				got += rate * float(heads(defs, state, a))
-		bonus = t.bonus
 	return 1.0 + bonus * minf(got / total, 1.0)
 
 

@@ -110,10 +110,9 @@ var hand: HandFelled = HandFelled.new()
 var fleet_owned: PackedStringArray = []
 var field_office_rho: float = 0.0
 var field_office_angle: float = 0.0
-## Holzwirtschaft (M5.7, Spielstand v6, `docs/HOLZWIRTSCHAFT.md` 9.3): das Werk (Layout,
-## Auslastung je Stufe, Ausgaben), Gelände-Deltas (Teil 6, roh), Handholz (Teil 2, [HandLogs])
-## und die Waldbörse-Wetten mit eigenem Zufall (Teil 7). Alles im Topf Konzern/Welt.
-var factory: FactoryLayout = FactoryLayout.new()
+## Holzwirtschaft (M5.7, Spielstand v6, `docs/HOLZWIRTSCHAFT.md` 9.3): Gelände-Deltas (Teil 6,
+## roh), Handholz (Teil 2, [HandLogs]) und die Waldbörse-Wetten mit eigenem Zufall (Teil 7).
+## Alles im Topf Konzern/Welt.
 ## Fabrik F3 (M5.9 Paket D, `docs/HOLZWIRTSCHAFT.md` 9.7, 17.1): das Werk der Karte
 ## (`maps.<karte>.factory`, [FactoryWorks]); null = noch nichts gebaut. [member maps_raw] hält den
 ## geladenen Block, bis [method sanitize] mit den Spieldaten ihn aufbaut (und andere Karten).
@@ -144,8 +143,6 @@ static func new_game(defs: Defs, host_id: String = PlayerState.DEFAULT_ID) -> Ga
 	s.players.clear()
 	s.ensure_host()
 	s.sky = SkyState.initial(defs.sky)
-	if Factory.enabled(defs):
-		s.factory.latch_left_s = defs.factory.latch_s
 	return s
 
 
@@ -190,7 +187,6 @@ func notch_total() -> float:
 ## Stand der Front fürs Muster (C ohne Hand-Fällungen und Kerben, Ä) ohne Zustandsänderung
 ## ([method HandFelled.pattern_value]); [param conc] rechnet die Statistik in Weltbäume um.
 func pattern_view(conc: Concession) -> float:
-	conc.offset = progress.plant_world
 	return hand.pattern_value(conc.world_felled(felled), notch_total())
 
 
@@ -338,7 +334,6 @@ func to_dict() -> Dictionary:
 		},
 		"hand_felled": hand.to_dict(),
 		"fleet": _fleet_dict(),
-		"factory": _factory_dict(),
 		"terrain_edits": terrain_edits.duplicate(true),
 		"hand_logs": hand_logs.to_dict(),
 		"bourse":
@@ -369,18 +364,6 @@ func _maps_dict() -> Dictionary:
 		else:
 			m[FactoryWorks.MAP_KEY] = {"factory": works.to_block()}
 	return m
-
-
-func _factory_dict() -> Dictionary:
-	var d: Dictionary = factory.to_dict()
-	var cap_out: Array = []
-	for v: float in factory.cap:
-		cap_out.append(v)
-	# Zwischenergebnis des Fluss-Rechners (für Kopien ohne Spieldaten; beim Laden mit Spieldaten
-	# neu gerechnet, [method Factory.sanitize]).
-	d["cap"] = cap_out
-	d["power"] = [factory.demand_mw, factory.supply_mw, factory.phi]
-	return d
 
 
 func _players_dict() -> Dictionary:
@@ -522,19 +505,6 @@ static func from_dict(pre: Dictionary) -> GameState:
 
 ## Blöcke aus Spielstand v6 (M5.7): Werk, Gelände-Deltas, Handholz, Waldbörse.
 func _read_m57(d: Dictionary) -> void:
-	factory = FactoryLayout.from_dict(d.get("factory", {}))
-	var fd: Dictionary = _dict(d, "factory")
-	var cap_v: Variant = fd.get("cap", [])
-	if typeof(cap_v) == TYPE_ARRAY:
-		var ca: Array = cap_v
-		for k: int in mini(ca.size(), factory.cap.size()):
-			factory.cap[k] = _num({"v": ca[k]}, "v")
-	var pw: Variant = fd.get("power", [])
-	if typeof(pw) == TYPE_ARRAY and (pw as Array).size() == 3:
-		var pa: Array = pw
-		factory.demand_mw = _num({"v": pa[0]}, "v")
-		factory.supply_mw = _num({"v": pa[1]}, "v")
-		factory.phi = clampf(_num({"v": pa[2]}, "v"), 0.0, 1.0)
 	var te: Variant = d.get("terrain_edits", [])
 	terrain_edits = _ints(te) if typeof(te) == TYPE_ARRAY else []
 	hand_logs = HandLogs.from_dict(d.get("hand_logs", {}))
@@ -618,8 +588,7 @@ func _read_sim(d: Dictionary) -> void:
 
 
 ## Entfernt alles, was zu den aktuellen Spieldaten nicht passt (unbekannte IDs,
-## Indizes außerhalb des Bereichs, Überfällung) und erledigt offene Migrationsschritte, die
-## Spieldaten brauchen ([Migration7]).
+## Indizes außerhalb des Bereichs, Überfällung).
 func sanitize(defs: Defs) -> void:
 	tool_level = clampi(tool_level, 0, maxi(defs.tools.size() - 1, 0))
 	refinement_level = clampi(refinement_level, 0, maxi(defs.refinements.size() - 1, 0))
@@ -659,14 +628,11 @@ func sanitize(defs: Defs) -> void:
 				p.vehicle = ""
 			vehicles.erase(id)
 	Fleet.ensure_instances(defs, self)
-	Factory.sanitize(defs, self)
 	var classes: int = defs.world.tree_classes.size()
 	hand_logs.sanitize(classes)
 	for p: PlayerState in players.values():
 		p.logs = HandLogs.sanitize_codes(p.logs, classes)
 		p.truck_logs = HandLogs.sanitize_codes(p.truck_logs, classes)
-	Migration7.sanitize(defs, self)
-	MigrationFactory.sanitize(defs, self)
 
 
 static func _num(d: Dictionary, key: Variant) -> float:

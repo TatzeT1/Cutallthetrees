@@ -225,25 +225,6 @@ static func building_key(node_name: String) -> String:
 	return BUILDING_KEYS.get(base, "")
 
 
-## Zustands-Key einer Maschine bzw. eines Kraftwerks ([constant FactoryFlow.STATUS_IDLE] …;
-## −1 oder unbekannt = "").
-static func machine_status_key(status: int) -> String:
-	match status:
-		FactoryFlow.STATUS_IDLE:
-			return "MACHINE_STATUS_IDLE"
-		FactoryFlow.STATUS_RUNNING:
-			return "MACHINE_STATUS_RUNNING"
-		FactoryFlow.STATUS_MISSING_INPUT:
-			return "MACHINE_STATUS_MISSING_INPUT"
-		FactoryFlow.STATUS_OUTPUT_BLOCKED:
-			return "MACHINE_STATUS_OUTPUT_BLOCKED"
-		FactoryFlow.STATUS_THROTTLED:
-			return "MACHINE_STATUS_THROTTLED"
-		FactoryFlow.STATUS_NO_RECIPE:
-			return "MACHINE_STATUS_NO_RECIPE"
-	return ""
-
-
 ## Horizontale Reichweite (m) vom Spieler bis zu einem Polter, aus dem E nehmen darf (etwas enger
 ## als die Prüfung im Befehl, damit kein Befehl scheitert).
 static func log_reach(defs: Defs) -> float:
@@ -265,7 +246,7 @@ static func resolve(
 	var out: Prompt = Prompt.new()
 	if p == null or p.vehicle != "":
 		return out
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	match t.kind:
 		Kind.TREE:
 			return _with(out, Action.FELL, CAP_LMB, "INTERACT_FELL")
@@ -489,7 +470,7 @@ static func _vehicle(
 	if v == null or not Fleet.owns(state, id):
 		return out
 	out.name_key = v.name_key
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	if h.enabled and id == h.truck_model and not p.logs.is_empty():
 		var room: int = h.truck_bed - p.truck_logs.size()
 		var truck: VehicleInstance = Fleet.instance_of(state, p.id, id)

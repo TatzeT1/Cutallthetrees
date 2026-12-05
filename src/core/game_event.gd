@@ -45,9 +45,6 @@ const SEAT: String = "seat"
 const JOINED: String = "joined"
 ## Debug-Aktion: action.
 const DEBUG: String = "debug"
-## Forstwirtschaft der kompakten Welt (M5.5b Teil 3): Nachwuchs beginnt bzw. neue Rotation;
-## stage, keys (Ticker-Meldungen).
-const FORESTRY: String = "forestry"
 ## Werk geändert (M5.7): player, what (Befehlstyp bzw. "interim"/"grant"), revision.
 const FACTORY: String = "factory"
 ## Handholz (M5.7 Teil 2): Spieler, Vorgang (pickup, drop, truck, sell, service, overflow), Stämme
@@ -86,7 +83,6 @@ const TYPES: PackedStringArray = [
 	SEAT,
 	JOINED,
 	DEBUG,
-	FORESTRY,
 	FACTORY,
 	HAND_LOGS,
 	CHARACTER,

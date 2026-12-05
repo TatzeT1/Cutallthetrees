@@ -19,24 +19,14 @@ const EFFECT_CLICK_MULT: String = "click_mult"
 const EFFECT_EVENT_COST_MULT: String = "event_cost_mult"
 ## Handholz (M5.7 Teil 2): Trage-Stufe (Wert = Index in `hand_logs.carry`).
 const EFFECT_CARRY_STAGE: String = "carry_stage"
-## Logistik und Forst (M5.8 B2, [HaulMods]).
+## Logistik (M5.8 B2, [HaulMods]).
 const EFFECT_HAULER_MULT: String = "hauler_mult"
 ## Ladung der Träger je Weg mal Wert (Knoten `carrier_cart`, „Karre für Träger“, B5).
 const EFFECT_CARRIER_LOAD_MULT: String = "carrier_load_mult"
 const EFFECT_RUSH_AFTER_ADD: String = "rush_after_add"
-const EFFECT_PLANT_GROWTH_MULT: String = "plant_growth_mult"
-const EFFECT_PLANTATION_PRICE_MULT: String = "plantation_price_mult"
-const EFFECT_PLANTATION_AUTO: String = "plantation_auto"
-const EFFECT_STUMP_GRINDER: String = "stump_grinder"
 const EFFECT_TRADER_MULT: String = "trader_mult"
-## Bodenermüdung (FORTSCHRITT 7.5): Faktor auf den Verschleiß je Ernte (Dünger) und
-## Wiederherstellung der Bodenqualität in Prozentpunkten je Minute (Bodensanierung).
-const EFFECT_SOIL_WEAR_MULT: String = "soil_wear_mult"
-const EFFECT_SOIL_RECOVERY: String = "soil_recovery"
 ## Schaltet das Anheuern von Trägern frei (Knoten `log_pickup`, [SkillHire]).
 const EFFECT_HAULER_ACCESS: String = "hauler_access"
-## Schaltet das Anheuern von Gärtnern (und des Forst-Personals) frei ([SkillHire]).
-const EFFECT_GARDENER_ACCESS: String = "gardener_access"
 ## Fabrik-Umbau Paket C: zusätzliche Plätze je Produzentenstufe ([DefsSlots]).
 const EFFECT_PRODUCER_SLOTS_ADD: String = "producer_slots_add"
 ## Effekte mit Ziel-Produzent ("target").
@@ -54,14 +44,7 @@ const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_HAULER_MULT,
 	EFFECT_CARRIER_LOAD_MULT,
 	EFFECT_RUSH_AFTER_ADD,
-	EFFECT_PLANT_GROWTH_MULT,
-	EFFECT_PLANTATION_PRICE_MULT,
-	EFFECT_PLANTATION_AUTO,
-	EFFECT_STUMP_GRINDER,
 	EFFECT_TRADER_MULT,
-	EFFECT_GARDENER_ACCESS,
-	EFFECT_SOIL_WEAR_MULT,
-	EFFECT_SOIL_RECOVERY,
 	EFFECT_PRODUCER_SLOTS_ADD,
 ]
 
@@ -95,10 +78,8 @@ var vehicles: Array[DefsVehicles.VehicleDef] = []
 var world: DefsWorld.WorldDef = DefsWorld.default_world()
 ## Tageszeit und Wetter (M5.13 Punkt 4, optional; [DefsSky]).
 var sky: DefsSky.SkyDef = DefsSky.default_sky()
-## Holzwirtschaft (M5.7, optional; [DefsFactory]): Güter, Rezepte, Bauteile, Musterwerke.
-var factory: DefsFactory.FactoryDef = DefsFactory.FactoryDef.new()
-## Handholz (M5.7 Teil 2, optional; [DefsFactory]): Stämme, Trage, Händler, Abholservice.
-var hand_logs: DefsFactory.HandLogsDef = DefsFactory.HandLogsDef.new()
+## Handholz (M5.7 Teil 2, optional; [DefsHandLogs]): Stämme, Trage, Händler, Abholservice.
+var hand_logs: DefsHandLogs.HandLogsDef = DefsHandLogs.HandLogsDef.new()
 ## Werksdaten Schema 3 (M5.9, optional; [DefsFactory3]): Güter, Rezepte, Bauteile, Bänder, Märkte.
 var factory3: DefsFactory3.Factory3Def = DefsFactory3.Factory3Def.new()
 ## Fortschritt (M5.8 Teil B1): Konzernstufen, Charakter, Gym, Händler, Verbrauchsgüter.
@@ -547,7 +528,8 @@ func _parse(data: Dictionary) -> void:
 	DefsSlots.parse(self, data)
 	DefsWorld.parse(self, data)
 	DefsSky.parse(self, data)
-	DefsFactory.parse(self, data)
+	DefsFactory3.parse(self, data)
+	DefsHandLogs.parse(self, data)
 	DefsProgress.parse(self, data)
 	if data.has("staff"):
 		DefsStaff.parse(self, _req_dict(data, "staff", ""), staff)
@@ -780,7 +762,8 @@ func _validate() -> void:
 	DefsSlots.validate(self)
 	DefsWorld.validate(self)
 	DefsSky.validate(self)
-	DefsFactory.validate(self)
+	DefsFactory3.validate(self)
+	DefsHandLogs.validate(self)
 	DefsProgress.validate(self)
 	DefsStaff.validate(self, staff)
 	DefsIncidents.validate(self, incidents)

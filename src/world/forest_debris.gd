@@ -1,8 +1,7 @@
 class_name ForestDebris
 extends RefCounted
 ## Sichtbarkeit je Chunk für den [ForestStreamer] (aus ihm ausgelagert, M5.5-Fix-Runde):
-## Mittel-/Fern-Bäume, Stümpfe, liegende Stämme und Unterholz nach der Rang-Schwelle, seit
-## M5.5b Teil 3 auch der Nachwuchs ([method update_plants]).
+## Mittel-/Fern-Bäume, Stümpfe, liegende Stämme und Unterholz nach der Rang-Schwelle.
 ##
 ## Konzept Freie Welt 0c.8 („Vierecke aus Stümpfen/Stämmen an Chunk-Grenzen“):
 ## - Stümpfe und Stämme blenden per Dither zwischen [constant FADE_BEGIN] und
@@ -16,9 +15,9 @@ const FADE_BEGIN: float = 55.0
 const FADE_END: float = 105.0
 
 
-## Gemeinsames Stumpf-Material (Dither-Ausblenden, Verrottung nach Rang bzw. Alter, B5).
+## Gemeinsames Stumpf-Material (Dither-Ausblenden; Stümpfe bleiben dauerhaft).
 static func stump_material() -> ShaderMaterial:
-	return AssetMeshes.stump_rot_material(FADE_BEGIN, FADE_END)
+	return AssetMeshes.stump_material(FADE_BEGIN, FADE_END)
 
 
 ## Eigenes Stamm-Material je Chunk (Dither + Abtransport-Fenster).
@@ -63,38 +62,6 @@ static func update_mids(s: ForestStreamer, view: ForestChunkView) -> void:
 		var mm: MultiMesh = view.mids[v].multimesh
 		mm.visible_instance_count = mini(n, mm.instance_count)
 		view.mids[v].visible = n > 0 and view.use_mid
-	update_plants(s, view)
-
-
-## Nachwuchs (M5.5b Teil 3) eines Chunks (Mittel-Modell); die Fern-Schicht liegt in der
-## Fern-Gruppe ([ForestFar]).
-static func update_plants(s: ForestStreamer, view: ForestChunkView) -> void:
-	update_plant_node(s, view.plant_mid, view.plant_asc, view.use_mid)
-
-
-## Nachwuchs-Knoten [param mmi] (Ränge aufsteigend [param asc]): erste n Instanzen ohne das
-## Fenster der frisch gerodeten, Wuchs im Shader aus dem Stand der Front. [param allowed]:
-## false blendet den Knoten aus (anderer LOD-Modus).
-static func update_plant_node(
-	s: ForestStreamer, mmi: MultiMeshInstance3D, asc: PackedFloat64Array, allowed: bool
-) -> void:
-	var k: Concession = s.conc
-	var v: Vector3i = Vector3i.ZERO
-	if k != null:
-		v = k.plant_ranges(asc, s.plant_c)
-	var mm: MultiMesh = mmi.multimesh
-	var n: int = mini(v.x, mm.instance_count)
-	mm.visible_instance_count = n
-	mmi.visible = n - (v.z - v.y) > 0 and allowed
-	if n <= 0:
-		return
-	var mat: ShaderMaterial = mmi.material_override as ShaderMaterial
-	mat.set_shader_parameter("hide_from", v.y)
-	mat.set_shader_parameter("hide_to", v.z)
-	mat.set_shader_parameter("plant_c", s.plant_c)
-	mat.set_shader_parameter("plant_pass", k.pass_trees)
-	mat.set_shader_parameter("plant_delay", k.delay)
-	mat.set_shader_parameter("plant_growth", k.growth)
 
 
 ## Anzahl Ränge < [param f] in der aufsteigenden Liste ab Index [param from].

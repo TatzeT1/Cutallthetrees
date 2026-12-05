@@ -328,7 +328,7 @@ static func manifests(d: Defs, root: String = "res://assets/models") -> PackedSt
 			_check_part(m, root, cache, errs)
 	for it: DefsFactory3.ItemDef in d.factory3.items:
 		if it.manifest and it.model != "":
-			if DefsFactory._manifest_model(root, it.model, cache).is_empty():
+			if manifest_model(root, it.model, cache).is_empty():
 				errs.append("%s: Modell '%s' fehlt im Manifest" % [it.id, it.model])
 	return errs
 
@@ -339,7 +339,7 @@ static func _check_part(
 	cache: Dictionary[String, Dictionary],
 	errs: PackedStringArray
 ) -> void:
-	var model: Dictionary = DefsFactory._manifest_model(root, m.model, cache)
+	var model: Dictionary = manifest_model(root, m.model, cache)
 	if model.is_empty():
 		errs.append("%s: Modell '%s' fehlt im Manifest" % [m.id, m.model])
 		return
@@ -374,3 +374,26 @@ static func _check_part(
 			or absf(ez - want_z) > DefsFactory3.MANIFEST_TOL
 		):
 			errs.append("%s: Port '%s' %s ≠ Empty %s" % [m.id, port, want, ev])
+
+
+## Modell-Eintrag aus `<root>/<ordner>/manifest.json` (leer, wenn nicht vorhanden).
+static func manifest_model(
+	root: String, model: String, cache: Dictionary[String, Dictionary]
+) -> Dictionary:
+	var slash: int = model.rfind("/")
+	if slash <= 0:
+		return {}
+	var folder: String = model.left(slash)
+	if not cache.has(folder):
+		var path: String = root.path_join(folder).path_join("manifest.json")
+		var parsed: Variant = null
+		if FileAccess.file_exists(path):
+			var json: JSON = JSON.new()
+			if json.parse(FileAccess.get_file_as_string(path)) == OK:
+				parsed = json.data
+		cache[folder] = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+	var models: Variant = cache[folder].get("models", {})
+	if typeof(models) != TYPE_DICTIONARY:
+		return {}
+	var v: Variant = (models as Dictionary).get(model.substr(slash + 1), {})
+	return v if typeof(v) == TYPE_DICTIONARY else {}

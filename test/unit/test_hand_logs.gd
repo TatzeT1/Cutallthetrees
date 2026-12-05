@@ -67,7 +67,7 @@ func _unit(s: GameSession) -> float:
 
 
 func test_balance_has_hand_logs_section() -> void:
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	assert_true(h.enabled)
 	assert_eq(h.carry, PackedInt32Array([3, 6, 15]))
 	assert_eq(h.truck_bed, 20)

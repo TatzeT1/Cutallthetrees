@@ -23,7 +23,7 @@ static func read(v: Variant) -> Dictionary:
 			continue
 		var n: int = FactoryMap.as_int((e as Array)[0])
 		var val: Variant = (e as Array)[1]
-		if n < 1 or n > DefsFactory.MAX_CARRY or typeof(val) not in [TYPE_INT, TYPE_FLOAT]:
+		if n < 1 or n > DefsHandLogs.MAX_CARRY or typeof(val) not in [TYPE_INT, TYPE_FLOAT]:
 			continue
 		var f: float = val
 		if is_finite(f) and f >= 0.0:
@@ -126,7 +126,7 @@ static func line(p: PlayerState, name_of: Callable) -> String:
 ## `{"count", "money"}`.
 static func worth(defs: Defs, eco: Economy, state: GameState, p: PlayerState) -> Dictionary:
 	var out: Dictionary = {"count": 0, "money": 0.0}
-	if p == null or p.goods.is_empty() or not Factory.f3(defs):
+	if p == null or p.goods.is_empty() or not FactoryPricing.f3(defs):
 		return out
 	var fd: DefsFactory3.Factory3Def = defs.factory3
 	var per: float = FactoryWorks.money_per_unit(defs, eco.modifiers(state).price_mult)
@@ -150,9 +150,9 @@ static func worth(defs: Defs, eco: Economy, state: GameState, p: PlayerState) ->
 ## Wie [method worth], aber nur, wenn der Spieler in der Händlerzone steht (leer sonst): der
 ## Verkaufs-Hinweis „E – Verkaufen“ am Holzankauf.
 static func preview(defs: Defs, eco: Economy, state: GameState, p: PlayerState) -> Dictionary:
-	if p == null or p.goods.is_empty() or not Factory.f3(defs):
+	if p == null or p.goods.is_empty() or not FactoryPricing.f3(defs):
 		return {}
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	if Vector2(p.x, p.z).distance_to(h.trader) > h.trader_radius + HandLogs.SLACK_M:
 		return {}
 	return worth(defs, eco, state, p)

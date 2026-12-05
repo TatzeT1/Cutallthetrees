@@ -100,8 +100,8 @@ static func _fire_tick(
 		return
 	var grow: int = roundi((kd.max_r_m - kd.start_r_m) * 100.0 / maxf(kd.max_s, 1.0))
 	n.r_cm = mini(n.r_cm + FactoryNodes.idiv(grow * n.power, 1000), roundi(kd.max_r_m * 100.0))
-	var burnt: Vector2i = IncidentFire.burn(state, n)
-	if burnt != Vector2i.ZERO:
+	var burnt: int = IncidentFire.burn(state, n)
+	if burnt > 0:
 		(
 			out
 			. append(
@@ -113,8 +113,7 @@ static func _fire_tick(
 						"id": n.id,
 						"x": n.x_cm,
 						"z": n.z_cm,
-						"piles": burnt.x,
-						"trees": burnt.y,
+						"piles": burnt,
 					}
 				]
 			)

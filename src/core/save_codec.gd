@@ -274,8 +274,8 @@ static func migrations() -> Dictionary[int, Callable]:
 		3: _migrate_v3_to_v4,
 		4: _migrate_v4_to_v5,
 		5: _migrate_v5_to_v6,
-		6: Migration7.migrate_v6,
-		7: _migrate_v7_to_v8,
+		6: _migrate_keep,
+		7: _migrate_keep,
 		8: _migrate_v8_to_v9,
 	}
 
@@ -300,15 +300,9 @@ static func _migrate_v8_to_v9(d: Dictionary) -> Dictionary:
 	return d
 
 
-## v7 -> v8 (M5.9 Pfad „Fabrik“, `docs/HOLZWIRTSCHAFT.md` 8): Die Freischaltung der Werksteile
-## hängt nicht mehr an der Veredelungsstufe, sondern an Knoten im Pfad „Fabrik“. Bestandsschutz:
-## Die Marke `progress.fab_grant` lässt [method MigrationFactory.sanitize] beim Laden mit
-## Spieldaten alle Knoten setzen, die die Veredelungsstufe des Stands bisher freigab.
-static func _migrate_v7_to_v8(d: Dictionary) -> Dictionary:
-	var pr: Variant = d.get("progress", {})
-	var out: Dictionary = (pr as Dictionary).duplicate() if typeof(pr) == TYPE_DICTIONARY else {}
-	out["fab_grant"] = true
-	d["progress"] = out
+## v6 -> v7 und v7 -> v8: Die Umbauten (Plantage, Abholer-Übergabe, Pfad „Fabrik“) sind seit Paket B1
+## entfernt; alte Stände werden nur hochgezählt, die entfallenen Blöcke ignoriert das Laden.
+static func _migrate_keep(d: Dictionary) -> Dictionary:
 	return d
 
 
@@ -318,7 +312,7 @@ static func _migrate_v7_to_v8(d: Dictionary) -> Dictionary:
 ## Stufen samt Kraftwerken (kostenlos, „schlüsselfertig übergeben“). Die übrigen Blöcke fehlen
 ## und werden mit den Werten eines neuen Spiels gefüllt.
 static func _migrate_v5_to_v6(d: Dictionary) -> Dictionary:
-	d["factory"] = {"grant": true}
+	d.erase("factory")
 	d.erase("terrain_edits")
 	d.erase("hand_logs")
 	d.erase("bourse")

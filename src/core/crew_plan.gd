@@ -426,7 +426,7 @@ static func road_pose(
 
 
 ## Strecke der Holz-Lkw (M5.7 Teil 3, `docs/HOLZWIRTSCHAFT.md` 7.4) als Punktfolge (Welt-x/z):
-## Gibt es Holzannahmen ([param depots], [FactoryVisual.intake_points]), beginnt sie am Parkplatz
+## Gibt es Holzannahmen ([param depots]), beginnt sie am Parkplatz
 ## der Annahme, die dem Straßenanfang am nächsten liegt, fährt gerade zur Ausfahrt
 ## ([param exits], gleiche Reihenfolge) und über das Werkstor [param gate] auf die Hauptstraße
 ## [param spoke] bis zur Front; sonst wie [method road_pose] vom Lager zur Front.

@@ -8,7 +8,7 @@ extends RefCounted
 ## setzen ([ForestChunkBuilder], [ForestCells]), diese eine Liste: Grundrisse der Gebäude
 ## ([constant BUILDINGS], dieselben Daten, mit denen [BaseBuildings] sie aufstellt), Landeplätze,
 ## Windsack, Parkplatz und Flugfeld ([method Fleet.on_base_pad]), Werksgelände
-## ([method FactoryVisual.in_site]) und Werkssiedlung ([method Terrain.in_settlement]).
+## ([method FactorySite.in_site]) und Werkssiedlung ([method Terrain.in_settlement]).
 ##
 ## Stehende Bäume prüfen die Liste nicht: Ein Gebäude erscheint erst, wenn die Rodung es ganz
 ## umschließt (der Wald ist eine Funktion von „gefällt“), und der Händlerstand steht in der
@@ -80,7 +80,7 @@ static func boxes() -> PackedFloat32Array:
 static func blocked(wx: float, wz: float, r: float = 0.0) -> bool:
 	return (
 		Fleet.on_base_pad(wx, wz, r)
-		or FactoryVisual.in_site(wx, wz, r)
+		or FactorySite.in_site(wx, wz, r)
 		or Terrain.in_settlement(wx, wz, r)
 		or WallBoxes.hits(boxes(), Vector2(wx, wz), r + MARGIN)
 	)

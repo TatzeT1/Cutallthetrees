@@ -398,7 +398,7 @@ func _types(
 
 
 func _ws() -> float:
-	return Factory.world_stems(
+	return FactoryPricing.world_stems(
 		runner.conc,
 		runner._neutral_trees_per_s(),
 		runner.state.felled,

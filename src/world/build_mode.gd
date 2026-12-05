@@ -72,7 +72,7 @@ func setup(p_world: GameWorld) -> void:
 func allowed() -> bool:
 	if not GameManager.is_running() or GameManager.session.is_finished():
 		return false
-	if not Factory.f3(GameManager.session.defs):
+	if not FactoryPricing.f3(GameManager.session.defs):
 		return false
 	return world != null and not world.rig.in_vehicle() and not world.rig.is_flying()
 

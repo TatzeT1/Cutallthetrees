@@ -1,9 +1,8 @@
 class_name DefsFactory3
 extends RefCounted
 ## Schema 3 der Werksdaten (M5.9 Teil 1, Paket A; Konzept `docs/HOLZWIRTSCHAFT.md` 2, 3, 4, 6,
-## 9.2, 9.8): der Abschnitt "factory3" von balance.json. Läuft PARALLEL zum Altbestand
-## ([DefsFactory]: items, recipes, machines, power_plants, factory); die Item-Simulation (Paket B)
-## und der Planungsrechner (Paket C) lesen nur noch diesen Abschnitt.
+## 9.2, 9.8): der Abschnitt "factory3" von balance.json (der Altbestand F2 ist seit Paket B1 weg);
+## die Item-Simulation (Paket B) und der Planungsrechner (Paket C) lesen diesen Abschnitt.
 ##
 ## Alles ist ganzzahlig, was später im Takt gerechnet wird: Zyklen in Takten
 ## ([member RecipeDef.cycle_ticks]), Mengen je Zyklus, Leistung in kW, Brennwert in MW·s, Längen

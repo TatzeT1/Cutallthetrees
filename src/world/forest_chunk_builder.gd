@@ -14,17 +14,11 @@ var cells: ForestCells
 var leaf_tints: PackedColorArray
 var bloom_tints: PackedColorArray
 var variant_bloom: Array[bool] = []
-var plant: Color = Color.WHITE
+## Grundton des Unterholzes (Palette `undergrowth_tint`).
+var under_tint: Color = Color.WHITE
 var stump_kinds: int = 1
 ## Stein-Arten (0 = Felsbrocken, 1 = Stein; M5.5 Teil 2).
 var rock_kinds: int = 0
-## Nachwuchs (M5.5b Teil 3): Streckung des Plantagen-Modells bei vollem Wuchs.
-var plant_stretch: float = 0.8
-## Nachwuchs nur ab diesem Rang (absolut; Betriebsgelände, [member Concession.keep]); INF = keiner.
-var plant_keep: float = INF
-## Hand-gefällte Stümpfe dieses Chunks: Index -> Fällzeit (s Spielzeit), für die Verrottung im
-## Stumpf-Shader (B5); alle übrigen tragen ihren Rang.
-var hand_born: Dictionary[int, float] = {}
 
 
 ## Fertig gebauter Chunk (aus dem Worker-Thread).
@@ -46,9 +40,6 @@ class Built:
 	var under_ranks: Array[PackedFloat64Array] = []
 	## Je Stein-Art ein Puffer (unabhängig vom Rang).
 	var rock_bufs: Array[PackedFloat32Array] = []
-	## Nachwuchs: alle Bäume nach Rang aufsteigend (Indizes, Puffer mit Rang in Custom.a).
-	var plant_ids: PackedInt32Array = PackedInt32Array()
-	var plant_buf: PackedFloat32Array = PackedFloat32Array()
 
 
 func build(key: Vector2i) -> Built:
@@ -66,10 +57,6 @@ func build(key: Vector2i) -> Built:
 	for i: int in range(d.count - 1, -1, -1):
 		asc.append(i)
 	split_stumps(b, d, asc)
-	for i: int in asc:
-		if d.ranks[i] >= plant_keep:
-			b.plant_ids.append(i)
-	b.plant_buf = plant_buffer(d, b.plant_ids)
 	for k: int in cells.under_kinds:
 		var ids: PackedInt32Array = PackedInt32Array()
 		var ranks: PackedFloat64Array = PackedFloat64Array()
@@ -149,24 +136,6 @@ func tree_buffer(d: ForestCells.ChunkData, ids: PackedInt32Array) -> PackedFloat
 	return buf
 
 
-## Nachwuchs-Puffer (Plantage, ein Modell für alle): Custom.a trägt den Rang relativ zur
-## Start-Lichtung, aus dem der Shader das Alter rechnet ([method AssetMeshes.plant_material]).
-func plant_buffer(d: ForestCells.ChunkData, ids: PackedInt32Array) -> PackedFloat32Array:
-	var buf: PackedFloat32Array = PackedFloat32Array()
-	buf.resize(ids.size() * FLOATS_T)
-	var o: int = 0
-	for i: int in ids:
-		var s: float = lerpf(0.85, 1.1, fposmod(d.shades[i] * 3.7, 1.0))
-		var basis: Basis = Basis(Vector3.UP, d.yaws[i]).scaled(Vector3(s, s * plant_stretch, s))
-		var c: Color = Color.WHITE
-		if not leaf_tints.is_empty():
-			c = leaf_tints[int(d.shades[i] * 7919.0) % leaf_tints.size()]
-		ForestRenderer.put(buf, o, basis, d.local[i], c.lightened(0.12))
-		buf[o + 19] = d.ranks[i] - cells.start_trees
-		o += FLOATS_T
-	return buf
-
-
 func stump_buffer(
 	d: ForestCells.ChunkData, ids: PackedInt32Array, logs: bool
 ) -> PackedFloat32Array:
@@ -197,11 +166,6 @@ func stump_buffer(
 			p += fall * SiteKeepout.LOG_OFFSET * s
 			basis = Basis(Vector3.UP, yaw).scaled(Vector3(s, s * 0.8, s))
 		ForestRenderer.put(buf, o, basis, p, Color.WHITE)
-		if not logs:
-			# Verrottung (Stumpf-Shader): Rang der Front-Fällung bzw. −(Fällzeit + 1) bei Hand.
-			buf[o + 19] = (
-				-(hand_born[i] + 1.0) if hand_born.has(i) else d.ranks[i] - cells.start_trees
-			)
 		o += FLOATS_T
 	return buf
 
@@ -218,7 +182,7 @@ func under_buffer(d: ForestCells.ChunkData, ids: PackedInt32Array) -> PackedFloa
 			if not leaf_tints.is_empty()
 			else Color.WHITE
 		)
-		ForestRenderer.put(buf, o, basis, d.under_local[i], plant.lerp(pick, 0.5))
+		ForestRenderer.put(buf, o, basis, d.under_local[i], under_tint.lerp(pick, 0.5))
 		o += FLOATS_T
 	return buf
 

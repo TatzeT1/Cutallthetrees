@@ -46,7 +46,7 @@ func _init() -> void:
 		names = [args["profile"]]
 		tag = "_" + args["profile"]
 	var c: BalanceChecks = BalanceChecks.new(defs)
-	c.f3 = Factory.f3(defs)
+	c.f3 = FactoryPricing.f3(defs)
 	if tag == "" or tag == "_a":
 		c.check_static()
 	var results: Dictionary[String, BalanceRunner.Result] = {}

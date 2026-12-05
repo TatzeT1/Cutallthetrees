@@ -143,7 +143,7 @@ func _cleared(p: Vector2) -> bool:
 	if (
 		Terrain.in_settlement(p.x, p.y)
 		or Fleet.on_base_pad(p.x, p.y)
-		or FactoryVisual.in_site(p.x, p.y)
+		or FactorySite.in_site(p.x, p.y)
 	):
 		return true
 	var k: int = _key(p)

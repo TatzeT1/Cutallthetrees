@@ -51,17 +51,6 @@ static func collect(d: Defs) -> PackedStringArray:
 	for c: DefsWorld.TreeClassDef in d.world.tree_classes:
 		if c.name_key != "":
 			keys.append(c.name_key)
-	for it: DefsFactory.ItemDef in d.factory.items:
-		keys.append(it.name_key)
-	for r: DefsFactory.RecipeDef in d.factory.recipes:
-		if r.name_key != "":
-			keys.append(r.name_key)
-	for m: DefsFactory.PartDef in d.factory.parts:
-		keys.append(m.name_key)
-		if m.desc_key != "":
-			keys.append(m.desc_key)
-	if d.factory.grant_ticker_key != "":
-		keys.append(d.factory.grant_ticker_key)
 	var pd: DefsProgress.ProgressDef = d.progress
 	for r: DefsProgress.RankDef in pd.ranks:
 		keys.append(r.name_key)

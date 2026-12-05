@@ -190,8 +190,8 @@ func modifiers(state: GameState) -> Modifiers:
 		var item: DefsProgress.ShopItemDef = defs.progress.shop_item(id)
 		if item != null:
 			_apply_effects(m, item.effects)
-	# Endlos-Upgrades (FORTSCHRITT 7.6) steigern den Plantagenwert (Geld und Zielzähler).
-	m.haul.plantation_price_mult *= Endless.yield_mult(defs, state)
+	# Endlos-Upgrades (FORTSCHRITT 7.6) steigern den Holzerlös je Baum.
+	m.price_mult *= Endless.yield_mult(defs, state)
 	# Gegenwind (M6 Teil 2): Negativberichterstattung senkt den Preis, solange die Meldung läuft.
 	m.price_mult *= Incidents.price_mult(defs, state)
 	# Personal-Zuweisung (M6 Teil 3): Schwerpunkt der Fäll-Crews am Rodungsrand.
@@ -270,32 +270,15 @@ func trees_per_second(state: GameState, mods: Modifiers = null) -> float:
 	return total
 
 
-## Aktueller Preis pro Baum (Veredelungsstufe * Preis-Multiplikatoren). Mit Werk (M5.7) nur der
-## Anteil, den das Werk laut letzter Schichtmeldung verarbeitet ([method Factory.price]).
+## Aktueller Preis pro Baum (Veredelungsstufe * Preis-Multiplikatoren).
 func price_per_tree(state: GameState, mods: Modifiers = null) -> float:
 	var m: Modifiers = mods if mods != null else modifiers(state)
-	if Factory.enabled(defs):
-		return Factory.price(defs, state, m.price_mult)
 	var level: int = clampi(state.refinement_level, 0, defs.refinements.size() - 1)
-	if Factory.f3(defs):
+	if FactoryPricing.f3(defs):
 		# Fabrik F3: Händlerpreis ist nur der Rohholzpreis mit Fremdvergabe, das Werk zahlt über
 		# den Warenverkauf (HOLZWIRTSCHAFT 1.2).
-		return Factory.price_raw(defs, level) * m.price_mult
+		return FactoryPricing.price_raw(defs, level) * m.price_mult
 	return defs.refinements[level].price_per_tree * m.price_mult
-
-
-## Schichtmeldung des Werks (M5.7): Auslastung je Stufe aus Kapazität und Weltstämmen
-## wS = Konzessionsrate der automatischen Baumrate ohne Ereignis-Faktoren (Bestechungs-Bonus,
-## Widerstand) und ohne Klicks. Ohne Werk in den Spieldaten passiert nichts.
-func factory_latch(state: GameState, mods: Modifiers = null) -> void:
-	if not Factory.enabled(defs):
-		return
-	var m: Modifiers = mods if mods != null else modifiers(state)
-	var base: float = 0.0
-	for p: Defs.ProducerDef in defs.producers:
-		base += producer_unit_rate(state, p.id, m) * units(state, p.id)
-	var lpt: float = defs.progress.haulers.logs_per_tree
-	Factory.latch(defs, state, Factory.world_stems(concession(state), base, state.felled, lpt))
 
 
 ## Konzessionsgebiet des Spielstands (zwischengespeichert, Konzernstatistik N).
@@ -303,7 +286,6 @@ func concession(state: GameState) -> Concession:
 	if _conc == null or _conc_exp != state.concession_expansions:
 		_conc = Concession.from_defs(defs, state.concession_expansions)
 		_conc_exp = state.concession_expansions
-	_conc.offset = state.progress.plant_world
 	return _conc
 
 
@@ -384,7 +366,7 @@ func click_many(
 	var m: Modifiers = mods if mods != null else modifiers(state)
 	var room_goal: float = remaining_trees(state)
 	var cap_u: float = concession(state).urwald_cap()
-	# Ohne Urwald (Plantagen-Kreislauf) gibt es nichts mehr zu fällen, auch wenn das Ziel fehlt.
+	# Ohne Urwald gibt es nichts mehr zu fällen, auch wenn das Ziel fehlt.
 	var remaining: float = minf(room_goal, maxf(cap_u - state.felled, 0.0))
 	var full: float = click_trees(state, m, hit, h) * count
 	var trees: float = minf(full, remaining)
@@ -483,10 +465,6 @@ func buy_next_refinement(state: GameState) -> bool:
 		return false
 	state.capital -= r.cost
 	state.refinement_level += 1
-	# Werk (M5.7): neue Werksnorm/Baureihe und neue Stufe sofort melden.
-	if Factory.enabled(defs):
-		Factory.refresh(defs, state)
-		factory_latch(state)
 	return true
 
 

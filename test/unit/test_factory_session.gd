@@ -41,13 +41,13 @@ func _run(s: GameSession, seconds: float, step: float = 0.1) -> void:
 
 func test_f3_is_default_and_old_path_is_off() -> void:
 	assert_true(defs.is_valid(), str(defs.errors))
-	assert_true(Factory.f3(defs))
+	assert_true(FactoryPricing.f3(defs))
 	assert_false(Factory.enabled(defs), "alter Werkspfad aus")
 	assert_gt(defs.factory3.unlock_stage.size(), 20)
 	assert_eq(defs.factory3.stage_of("lumber"), 1, "Tabelle nur noch für Bestandsschutz und Bot")
 	var s: GameSession = _session()
 	# Händlerpreis ist der Rohholzpreis mit Fremdvergabe (kein u_k).
-	var raw: float = Factory.price_raw(defs, 1) * s.eco.modifiers(s.state).price_mult
+	var raw: float = FactoryPricing.price_raw(defs, 1) * s.eco.modifiers(s.state).price_mult
 	assert_almost_eq(s.eco.price_per_tree(s.state), raw, 1e-12)
 
 

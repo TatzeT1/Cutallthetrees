@@ -101,16 +101,12 @@ var crews: CrewView = null
 var chain_pull: ChainPullView = null
 ## Handholz in der Welt (M5.7 Teil 2).
 var logs: HandLogView = null
-## Das Werk in der Welt (M5.7 Teil 3).
-var factory: FactoryView = null
-## Werk der Fabrik F3 (nur mit `factory3.active`; sonst zeichnet [member factory]).
+## Werk der Fabrik F3 in der Welt.
 var works_link: FactoryLink = FactoryLink.new()
 ## Interaktion per Blick und Taste, Handholz-Automatik (Playtest-Runde 2, Paket A).
 var interact: InteractControl = null
 ## Training an den Gym-Geräten (M5.10 Teil B4).
 var gym: GymControl = null
-## Pflanzen von Hand (E halten, B5).
-var plant: PlantControl = null
 ## false: keine Handholz-Automatik (Screenshots stellen Zustände fest ein).
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
@@ -190,9 +186,7 @@ func _ready() -> void:
 	logs = HandLogView.new()
 	add_child(logs)
 	logs.build(GameManager.defs, origin, renderer.terrain)
-	logs.setup_world(
-		renderer.pattern, renderer.start_trees(), renderer.streamer, renderer.conc.keep
-	)
+	logs.setup_world(renderer.pattern, renderer.start_trees(), renderer.streamer)
 	logs.trade = TradeSite.new()
 	logs.add_child(logs.trade)
 	logs.trade.setup(self, GameManager.defs, renderer.terrain, logs.stand)
@@ -203,10 +197,6 @@ func _ready() -> void:
 	chain_pull = ChainPullView.new()
 	add_child(chain_pull)
 	chain_pull.setup(origin, renderer.terrain, renderer.pattern, effects)
-	factory = FactoryView.new()
-	add_child(factory)
-	factory.build(GameManager.defs, origin, renderer.terrain)
-	factory.crews = crews
 	works_link.setup(self, origin, renderer.terrain)
 	works_link.connect_forest(renderer)
 	interact = InteractControl.new()
@@ -216,10 +206,6 @@ func _ready() -> void:
 	add_child(gym)
 	gym.setup(self)
 	gym.notice.connect(func(key: String) -> void: interact.notice.emit(key))
-	plant = PlantControl.new()
-	add_child(plant)
-	plant.setup(self)
-	plant.notice.connect(func(key: String) -> void: interact.notice.emit(key))
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)
@@ -300,7 +286,7 @@ func _sync_now(jump: bool) -> void:
 		resistance
 	)
 	rig.set_tool_level(session.state.tool_level)
-	rig.set_tool_hidden(session.is_finished() or plant.active())
+	rig.set_tool_hidden(session.is_finished())
 	var mood: WorldMood = WorldMood.compute(session.state.felled, session.defs.target_trees)
 	if look.set_mood(mood):
 		renderer.set_mood(mood)
@@ -312,7 +298,6 @@ func _sync_now(jump: bool) -> void:
 	rig.sway_target = fx.sway
 	report_body()
 	interact.sync_logs(session)
-	factory.sync(session, renderer.pattern, renderer.clear_radius, renderer.conc)
 	works_link.sync(session, Vector2(origin.world_x(rig.position), origin.world_z(rig.position)))
 
 
@@ -398,7 +383,6 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 		_walls_cache = fleet_view.walls(self)
 		_walls_own = WallBoxes.count(_walls_cache)
 		var tw: PackedFloat32Array = logs.trader_walls()
-		tw.append_array(factory.walls())
 		tw.append_array(works_link.walls())
 		# Plattformen nur für Fahrzeuge und Crews (zu Fuß begehbar): hinter den Körper-Wänden.
 		_walls_body_n = WallBoxes.count(tw)
@@ -479,7 +463,6 @@ func _shift_all(delta: Vector3) -> void:
 	extras.shift_origin(delta)
 	fleet_view.shift_origin(delta)
 	logs.shift_origin(delta)
-	factory.shift_origin(delta)
 	works_link.shift_origin(delta)
 	interact.handover.shift_origin(delta)
 	_walls_frame = -1

@@ -104,7 +104,7 @@ func push_for_event(e: Dictionary) -> void:
 			var lm: Defs.LandmarkDef = _landmark(GameEvent.text(e, "id"))
 			if lm != null:
 				push(lm.ticker_key)
-		GameEvent.SPECIES, GameEvent.RATE_NOTICE, GameEvent.FORESTRY:
+		GameEvent.SPECIES, GameEvent.RATE_NOTICE:
 			for key: String in GameEvent.texts(e, "keys"):
 				push(key)
 		GameEvent.REPORT:

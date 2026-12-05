@@ -45,13 +45,6 @@ const STRIKE_AREA_SEARCH: float = 16.0
 const INSPECTOR_DISTANCE: float = Simulation.INSPECTOR_DISTANCE
 ## Ticker-Meldung beim Umzug des Feldbüros.
 const OFFICE_TICKER_KEY: String = NewsTicker.OFFICE_TICKER_KEY
-## Ticker der Forstwirtschaft (kompakte Welt, M5.5b Teil 3): Nachwuchs, Folge-, letzte Rotation.
-const FORESTRY_TICKER: String = "TICKER_FORESTRY_%d"
-const URWALD_END_TICKER: String = "TICKER_URWALD_END"
-## Ticker nach der Migration v6 -> v7 („Restrukturierung: Klick-Prämien ausbezahlt.“).
-const MIGRATION_TICKER_KEY: String = "TICKER_MIGRATION_V7"
-## Ticker nach der Umstellung des Werks F2 auf F3 ([MigrationFactory]).
-const MIGRATION_F3_TICKER_KEY: String = "TICKER_MIGRATION_F3"
 ## Grund: Fahrzeug nach dem Flachmann gesperrt.
 const CHAR_NO_VEHICLE: String = "no_vehicle"
 ## SP für den bestechenden Spieler (`docs/FORTSCHRITT.md` 8.3).
@@ -84,8 +77,6 @@ var _autosave_acc: float = 0.0
 var _finished_reported: bool = false
 ## Zuletzt gemeldete Anzahl eingestellter Baumarten (für die Ticker-Meldungen).
 var _species_seen: int = 0
-var _forestry_seen: int = 0
-var _urwald_seen: bool = false
 ## Zuletzt gesehener Widerstand (für Ereignisse bei Beginn und Ende).
 var _resistance_seen: String = ""
 ## true, sobald der Beginn des Finales gemeldet wurde (oder beim Laden schon lief).
@@ -151,8 +142,6 @@ func _init(p_defs: Defs, p_state: GameState, p_seed: int = 0) -> void:
 	# Muster sie von Anfang an kennen.
 	if not state.hand.is_resolved():
 		forest()
-	_forestry_seen = concession().forestry_stage(concession().world_felled(state.felled))
-	_urwald_seen = sim.urwald_exhausted(state)
 	# Ältere Spielstände: schon erreichte Raten-Meldungen still nachtragen.
 	if state.rate_notice_level < 0:
 		state.rate_notice_level = Reporting.rate_level(defs, eco.trees_per_second(state))
@@ -189,22 +178,6 @@ static func start(
 			s.ticker.push(p_defs.tools[0].ticker_key)
 		if is_finite(now_unix):
 			st.last_saved_unix = now_unix
-	# Migration v6 -> v7 (M5.8): Abholer angeheuert, Altbestand in Plantagen überführt.
-	for key: String in LogCommands.migration_tickers(st):
-		s.ticker.push(key)
-	# Migration v6 -> v7 (M5.8): Klick-Prämien wurden erstattet.
-	if st.progress.refund_now > 0.0:
-		st.progress.refund_now = 0.0
-		s.ticker.push(MIGRATION_TICKER_KEY)
-	# Fabrik F3: Das alte Werk wurde beim Laden zurückgebaut (Erstattung, Annahme, Lager).
-	if st.factory.f3_migrated:
-		st.factory.f3_migrated = false
-		s.ticker.push(MIGRATION_F3_TICKER_KEY)
-	# Bestandsschutz (Migration v5 -> v6): Musterwerke wurden beim Laden übergeben.
-	if st.factory.granted_now:
-		st.factory.granted_now = false
-		if p_defs.factory.grant_ticker_key != "":
-			s.ticker.push(p_defs.factory.grant_ticker_key)
 	return s
 
 
@@ -224,7 +197,6 @@ func concession() -> Concession:
 	if _concession == null or _concession_exp != state.concession_expansions:
 		_concession = Concession.from_defs(defs, state.concession_expansions)
 		_concession_exp = state.concession_expansions
-	_concession.offset = state.progress.plant_world
 	return _concession
 
 
@@ -270,7 +242,6 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 		)
 	if state.progress.piles.subcontracted_value > rush0 and r.offline == null and not mirror:
 		ticker.push(LogCommands.TICKER_RUSH)  # Notabholung (nur live)
-	SessionFactory.legacy_tick(self, r.ticks)
 	if r.ticks > 0 or r.offline != null:
 		_after_change()
 	r.events = take_events()
@@ -284,8 +255,7 @@ func advance(real_dt: float, sim_scale: float = 1.0, wall_gap_s: float = 0.0) ->
 ## - `click`: trees, earned
 ## - `buy_node`: what, amount; `debug`: id bzw. stage (je Aktion)
 ## - `hand_drop`: what, count, earned, carried, truck ([HandLogCommands])
-## - `pile_take`/`pile_put`: what, count, carried, truck; `plant`: cx, cz, slot, saplings;
-##   `strike_plant`: cx, cz, slot ([LogCommands])
+## - `pile_take`/`pile_put`: what, count, carried, truck ([LogCommands])
 func apply(cmd: Dictionary) -> CommandResult:
 	var r: CommandResult = _execute(cmd)
 	r.events = take_events()
@@ -351,7 +321,6 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			r.ok = refund >= 0.0
 			if r.ok:
 				r.data = {"what": "producer:" + GameCommand.arg_str(cmd, "id"), "refund": refund}
-				eco.factory_latch(state)
 		GameCommand.BODY, GameCommand.TELEPORT:
 			_cmd_body(cmd, p)
 			r.ok = true
@@ -418,7 +387,7 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 		GameCommand.PLACE_STAND:
 			var out_stand: Array[Array] = []
 			ProgressCommands.run(self, type, cmd, p, r, out_stand)
-		GameCommand.PILE_TAKE, GameCommand.PILE_PUT, GameCommand.PLANT, GameCommand.STRIKE_PLANT:
+		GameCommand.PILE_TAKE, GameCommand.PILE_PUT:
 			var out_logs: Array[Array] = []
 			LogCommands.run(self, type, cmd, p, r, out_logs)
 			for ev: Array in out_logs:
@@ -467,16 +436,10 @@ func _cmd_buy(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	var mode: int = GameCommand.arg_int(cmd, "mode", 1)
 	if not ShopModel.BUY_MODES.has(mode):
 		mode = 1
-	var level_before: int = state.refinement_level
 	var bought: SkillTree.Purchase = tree.buy(GameCommand.arg_str(cmd, "node"), mode)
 	if bought == null:
 		return
 	Fleet.ensure_instances(defs, state)
-	# Werk (M5.7): jede Kauf-Entscheidung ist eine Schichtmeldung; nach einer neuen Veredelung
-	# setzt der Interim-Ausbau (bis Teil 4) gleich das Musterwerk.
-	eco.factory_latch(state)
-	if state.refinement_level != level_before:
-		SessionFactory.interim_build(self)
 	r.ok = true
 	r.data = {"what": bought.tag, "amount": bought.count}
 	_emit(GameEvent.PURCHASED, {"player": p.id, "what": bought.tag, "amount": bought.count})
@@ -702,20 +665,6 @@ func _detect() -> void:
 		Endless.update_records(state, eco.trees_per_second(state))
 		for a: DefsEndless.AchievementDef in Endless.collect_new(defs, state):
 			_emit(GameEvent.ENDLESS, {"what": "achievement", "id": a.id})
-	var stage: int = concession().forestry_stage(concession().world_felled(state.felled))
-	if stage > _forestry_seen:
-		var fkeys: Array = []
-		var rot: int = concession().rotations
-		for k: int in range(_forestry_seen + 1, stage + 1):
-			# 1 = Nachwuchs wächst, 2 = Folgerotation, 3 = letzte Rotation (ohne Nachwuchs).
-			var kind: int = 1 if k == 1 else (3 if k >= rot else 2)
-			fkeys.append(FORESTRY_TICKER % kind)
-		_forestry_seen = stage
-		_emit(GameEvent.FORESTRY, {"stage": stage, "keys": fkeys})
-	if not _urwald_seen and sim.urwald_exhausted(state):
-		# Hinweis auf den Kreislauf: ohne Urwald bringt nur noch die Plantage das Ziel (7.5).
-		_urwald_seen = true
-		_emit(GameEvent.FORESTRY, {"stage": _forestry_seen, "keys": [URWALD_END_TICKER]})
 	var lost: int = Reporting.species_lost(defs, state.felled)
 	if lost > _species_seen:
 		var keys: PackedStringArray = Reporting.species_notices_crossed(defs, _species_seen, lost)

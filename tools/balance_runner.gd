@@ -297,7 +297,7 @@ func run() -> Result:
 	state = GameState.new_game(defs)
 	result = Result.new()
 	result.profile = profile.name
-	if Factory.f3(defs):
+	if FactoryPricing.f3(defs):
 		f3 = BalanceFactory3.new(self)
 	hand = BalanceHand.new(defs, eco, state, profile)
 	for i: int in defs.producers.size():
@@ -957,7 +957,7 @@ func _sample() -> void:
 		hand.gym_s,
 		c,
 		conc.factor(state.felled),
-		Factory.world_stems(
+		FactoryPricing.world_stems(
 			conc, _neutral_trees_per_s(), state.felled, defs.progress.haulers.logs_per_tree
 		),
 		_u_top(),

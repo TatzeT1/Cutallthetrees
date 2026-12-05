@@ -9,10 +9,7 @@ extends RefCounted
 
 const KEYS: PackedStringArray = [
 	"concession_trees",
-	"rotations",
-	"regrow_keep_trees",
 	"expansion_trees",
-	"goal_mult",
 	"tree_classes",
 ]
 const CLASS_KEYS: PackedStringArray = ["id", "name_key", "volume_m3", "share", "price_factor"]
@@ -36,15 +33,8 @@ class WorldDef:
 	extends RefCounted
 	## Bäume im Konzessionsgebiet (eine Rodung; bestimmt seine Fläche bei realer Dichte).
 	var concession_trees: float = 280000.0
-	## Rodungen bis zum Spielende: genau eine (Urwald, kein Nachwuchs; M5.8 B2, FORTSCHRITT 7.1).
-	var rotations: int = 1
-	## Bäume um das Basislager (kleinste Ränge), die nie nachwachsen (Betriebsgelände).
-	var regrow_keep_trees: float = 0.0
 	## Vorbereitet (Konzept 0d.5): Bäume je Konzessions-Erweiterung; 0 = keine Erweiterung.
 	var expansion_trees: float = 0.0
-	## Plantagen-Kreislauf (FORTSCHRITT 7.5): Das Ziel entspricht so viel Mal den Weltbäumen des
-	## Urwalds; die Differenz kommt aus der Plantagenernte (1 = nur Urwald).
-	var goal_mult: float = 1.0
 	var tree_classes: Array[TreeClassDef] = []
 
 	## Index der Klasse [param id] oder −1.
@@ -74,10 +64,7 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	d._check_keys(e, KEYS, p)
 	var w: WorldDef = WorldDef.new()
 	w.concession_trees = d._req_num(e, "concession_trees", p)
-	w.rotations = d._req_int(e, "rotations", p)
-	w.regrow_keep_trees = d._opt_num(e, "regrow_keep_trees", p, 0.0)
 	w.expansion_trees = d._opt_num(e, "expansion_trees", p, 0.0)
-	w.goal_mult = d._opt_num(e, "goal_mult", p, 1.0)
 	for c: Dictionary in d._req_list(e, "tree_classes", p):
 		var cp: String = "%s.tree_classes[%d]" % [p, w.tree_classes.size()]
 		d._check_keys(c, CLASS_KEYS, cp)
@@ -96,10 +83,7 @@ static func validate(d: Defs) -> void:
 	var w: WorldDef = d.world
 	var p: String = "world"
 	d._in_range(w.concession_trees, 1000.0, 5.0e6, p + ".concession_trees")
-	d._in_range(float(w.rotations), 1.0, 1.0, p + ".rotations")
 	d._at_least(w.expansion_trees, 0.0, p + ".expansion_trees")
-	d._in_range(w.goal_mult, 1.0, 3.0, p + ".goal_mult")
-	d._in_range(w.regrow_keep_trees, 0.0, w.concession_trees * 0.5, p + ".regrow_keep_trees")
 	if w.tree_classes.is_empty():
 		d._err(p + ".tree_classes", "mindestens eine Baumklasse nötig")
 	var ids: Dictionary[String, String] = {}

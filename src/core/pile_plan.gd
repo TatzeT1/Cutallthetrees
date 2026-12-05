@@ -132,36 +132,3 @@ static func wedge_slot(i: int, n: int) -> Vector2:
 	var lateral: float = (float(w) - float(wedges - 1) * 0.5) * (float(WEDGE_ROWS[0]) + 0.3)
 	lateral += float(left) - float(in_row - 1) * 0.5
 	return Vector2(lateral, float(row) * 0.87)
-
-
-## Rang-Grenzen der Verrottung ([FrontLog], Weltbäume Ä): Stümpfe mit Rang unter `limits[i]` sind
-## älter als `rot_s[i]`: [0] morsch oder älter, [1] zerfällt oder älter, [2] weg. Leere
-## Zeitleiste: alles frisch (Grenzen −1).
-static func rot_rank_limits(
-	buf: Array, h: DefsProgress.ForestryDef, now_tick: int
-) -> PackedFloat64Array:
-	var out: PackedFloat64Array = PackedFloat64Array([-1.0, -1.0, -1.0])
-	for i: int in 3:
-		out[i] = rank_at_age(buf, h.rot_s[i], now_tick)
-	return out
-
-
-## Rang, der vor [param age_s] Sekunden gefallen ist (interpoliert aus der Front-Zeitleiste);
-## älter als der Puffer: der erste Rang des Puffers (alles darunter ist noch älter); leerer
-## Puffer: -1 (nichts ist alt).
-static func rank_at_age(buf: Array, age_s: float, now_tick: int) -> float:
-	if buf.is_empty():
-		return -1.0
-	var tick: float = float(now_tick) - age_s / FrontLog.TICK_S
-	var first: Array = buf[0]
-	if tick < float(first[0] as int):
-		return first[1] as float
-	for i: int in range(1, buf.size()):
-		var a: Array = buf[i - 1]
-		var b: Array = buf[i]
-		var t1: float = float(b[0] as int)
-		if tick <= t1:
-			var t0: float = float(a[0] as int)
-			var u: float = 0.0 if t1 <= t0 else (tick - t0) / (t1 - t0)
-			return lerpf(a[1] as float, b[1] as float, u)
-	return (buf[buf.size() - 1] as Array)[1] as float

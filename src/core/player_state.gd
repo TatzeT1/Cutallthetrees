@@ -56,8 +56,6 @@ var hotbar: PackedStringArray = []
 var run: bool = false
 var exert_tick: int = -1000
 var move_tick: int = -1000
-## Takt des letzten Pflanzens von Hand (nur Laufzeit, [LogCommands]).
-var plant_tick: int = -1000
 
 
 static func create(p_id: String) -> PlayerState:
@@ -198,8 +196,8 @@ static func from_dict(p_id: String, d: Variant) -> PlayerState:
 	p.vehicle = GameState._str(dict.get("vehicle", ""))
 	p.strikes = GameState._int(dict, "strikes", 0)
 	p.felled = GameState._num(dict, "felled")
-	p.logs = HandLogs.codes_from(dict.get("logs", []), DefsFactory.MAX_CARRY)
-	p.truck_logs = HandLogs.codes_from(dict.get("truck", []), DefsFactory.MAX_CARRY)
+	p.logs = HandLogs.codes_from(dict.get("logs", []), DefsHandLogs.MAX_CARRY)
+	p.truck_logs = HandLogs.codes_from(dict.get("truck", []), DefsHandLogs.MAX_CARRY)
 	p.goods = FactoryCarry.read(dict.get("goods", {}))
 	var ch: Variant = dict.get("char", {})
 	if typeof(ch) == TYPE_DICTIONARY:

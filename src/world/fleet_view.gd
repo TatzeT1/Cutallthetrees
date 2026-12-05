@@ -142,7 +142,7 @@ func lamp_nodes() -> Array[Node3D]:
 
 
 ## Stämme auf der Pritsche eines Pick-ups (nur Modell mit Ladefläche, [member
-## DefsFactory.HandLogsDef.truck_model]).
+## DefsHandLogs.HandLogsDef.truck_model]).
 func _show_bed(node: Node3D, n: int) -> void:
 	var model: String = node.get_meta("model", "")
 	if defs == null or not defs.hand_logs.enabled or model != defs.hand_logs.truck_model:

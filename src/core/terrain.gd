@@ -58,7 +58,7 @@ const FLAT_RADIUS: float = 120.0
 const RELIEF_RADIUS: float = 450.0
 ## Werkssiedlung: Mitte, halbe Kanten und Übergang (m). Mitte seit M5.13 (Gelände aus Blender)
 ## bei x = 0 statt 40: Das Bauland der Karte (X 80…240 / Z 30…190, [constant
-## FactoryVisual.SITE_ORIGIN]) liegt dann frei östlich der Siedlung, die Zufahrt folgt der
+## FactorySite.SITE_ORIGIN]) liegt dann frei östlich der Siedlung, die Zufahrt folgt der
 ## Straße „road_south“ der Karte.
 const PAD_CENTER: Vector2 = Vector2(0.0, 200.0)
 const PAD_HALF: Vector2 = Vector2(80.0, 52.0)

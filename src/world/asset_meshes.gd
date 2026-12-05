@@ -161,28 +161,6 @@ uniform float fade_end = 105.0;
 uniform int hide_from = 0;
 uniform int hide_to = 0;
 #endif
-#ifdef ROT
-// Verrottung (B5): INSTANCE_CUSTOM.a >= 0 = Rang der Front-Fällung, < 0 = −(Fällzeit + 1) s (Hand).
-// rot_limits = Ränge unter denen morsch / zerfallen / weg; rot_age = dieselben Grenzen als Alter.
-uniform vec3 rot_limits = vec3(-1.0);
-uniform vec3 rot_age = vec3(240.0, 540.0, 720.0);
-uniform float rot_now = 0.0;
-varying float v_rot;
-#endif
-#ifdef GROW
-// Plantage (B5): INSTANCE_CUSTOM.a = Pflanzzeit (s); grow_s = Ende Sämling / hiebsreif / voll.
-uniform float grow_now = 0.0;
-uniform vec3 grow_s = vec3(240.0, 720.0, 1200.0);
-uniform float grow_max = 0.75;
-#endif
-#ifdef PLANT
-// Nachwuchs (M5.5b Teil 3, [Concession]): INSTANCE_CUSTOM.a = Rang r; Alter = C − r − Verzögerung
-// (modulo einer Rotation), Wuchs 0..1 über die Wuchsdauer.
-uniform float plant_c = 0.0;
-uniform float plant_pass = 1.0;
-uniform float plant_delay = 0.0;
-uniform float plant_growth = 1.0;
-#endif
 """
 	+ WIND_CODE
 	+ FALL_CODE
@@ -197,11 +175,6 @@ void vertex() {
 	}
 #endif
 
-#ifdef PLANT
-	float pa = plant_c - INSTANCE_CUSTOM.a - plant_delay;
-	float page = max(pa - floor(pa / plant_pass) * plant_pass, 0.0);
-	VERTEX *= mix(0.12, 1.0, clamp(page / plant_growth, 0.0, 1.0));
-#endif
 	vec3 inst = INSTANCE_CUSTOM.rgb / max(tint_ref, vec3(0.05));
 	// Paletten-Tönung nur halb so stark: die Palette trägt schon drei Grüntöne.
 	inst = tint_ref == vec3(1.0) ? inst : mix(vec3(1.0), inst, TINT_STRENGTH);
@@ -211,35 +184,7 @@ void vertex() {
 	// leuchtet etwas aus sich heraus (nur Holz, nur Modelle mit Paletten-Tönung).
 	float wy = VERTEX.y * length(MODEL_MATRIX[1].xyz);
 	v_base = tint_ref == vec3(1.0) ? 0.0 : (1.0 - smoothstep(0.2, 2.6, wy)) * (1.0 - COLOR.a);
-#ifdef GROW
-	float ga = max(grow_now - INSTANCE_CUSTOM.a, 0.0);
-	float gs = 1.0;
-	if (ga < grow_s.x) {
-		gs = mix(0.05, 0.12, ga / grow_s.x);
-	} else if (ga < grow_s.y) {
-		gs = mix(0.12, 0.55, (ga - grow_s.x) / (grow_s.y - grow_s.x));
-	} else {
-		gs = mix(0.55, 1.0, clamp((ga - grow_s.y) / (grow_s.z - grow_s.y), 0.0, 1.0));
-	}
-	VERTEX *= gs * grow_max;
-	float fp = 0.0;
-	v_fall = 0.0;
-#elif defined(ROT)
-	float ra = INSTANCE_CUSTOM.a;
-	float stage = 0.0;
-	if (ra >= 0.0) {
-		stage = ra < rot_limits.z ? 3.0 : (ra < rot_limits.y ? 2.0 : (ra < rot_limits.x ? 1.0 : 0.0));
-	} else {
-		float age = rot_now + ra + 1.0;
-		stage = age >= rot_age.z ? 3.0 : (age >= rot_age.y ? 2.0 : (age >= rot_age.x ? 1.0 : 0.0));
-	}
-	v_rot = stage;
-	if (stage >= 2.5) {
-		VERTEX = vec3(0.0);
-	}
-	if (stage > 1.5) {
-		VERTEX.y -= 0.3 / max(length(MODEL_MATRIX[1].xyz), 0.01);
-	}
+#ifdef STUMP
 	float fp = 0.0;
 	v_fall = 0.0;
 #else
@@ -263,16 +208,6 @@ void fragment() {
 	}
 #endif
 	vec3 base_col = COLOR.rgb * v_tint;
-#ifdef ROT
-	// frisch hell, morsch grau, zerfällt bemoost
-	if (v_rot < 0.5) {
-		base_col = mix(base_col * 1.15, vec3(0.92, 0.74, 0.50), 0.4);
-	} else if (v_rot < 1.5) {
-		base_col = mix(base_col * 0.9, vec3(0.50, 0.44, 0.38), 0.45);
-	} else {
-		base_col = mix(base_col * 0.8, vec3(0.30, 0.44, 0.16), 0.55);
-	}
-#endif
 	base_col = mix(base_col, min(base_col * 1.35 + vec3(0.04, 0.03, 0.02), vec3(1.0)), v_base * 0.7);
 	ALBEDO = to_linear(fall_color(base_col));
 	EMISSION = ALBEDO * 0.22 * v_base;
@@ -569,43 +504,22 @@ static func debris_material(fade_begin: float, fade_end: float, hide_range: bool
 	return mat
 
 
-## Stumpf-Material mit Verrottung ([code]ROT[/code], B5): wie [method debris_material], dazu
-## Stufen aus den Uniforms `rot_limits`, `rot_age`, `rot_now`.
-static func stump_rot_material(fade_begin: float, fade_end: float) -> ShaderMaterial:
+## Stumpf-Material ([code]STUMP[/code]): wie [method debris_material], ohne Fall-Welle (Stümpfe
+## bleiben dauerhaft stehen).
+static func stump_material(fade_begin: float, fade_end: float) -> ShaderMaterial:
 	var code: String = BAKED_SHADER.replace(
-		"shader_type spatial;\n", "shader_type spatial;\n#define DIST_FADE\n#define ROT\n"
+		"shader_type spatial;
+", "shader_type spatial;
+#define DIST_FADE
+#define STUMP
+"
 	)
 	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = _shader("baked_stump_rot", code)
+	mat.shader = _shader("baked_stump", code)
 	mat.set_shader_parameter("sway", 0.0)
 	mat.set_shader_parameter("sway_height", 1.0)
 	mat.set_shader_parameter("fade_begin", fade_begin)
 	mat.set_shader_parameter("fade_end", fade_end)
-	return mat
-
-
-## Material für die Nachwuchs-Schicht eines Chunks (M5.5b Teil 3): wie das verschmolzene Material
-## der Rolle [param base] (Wind, Tönung), dazu Wuchs nach Alter und das Fenster hide_from …
-## hide_to (frisch gerodet). Jeder Aufruf liefert ein eigenes Material.
-static func plant_material(base: Material) -> ShaderMaterial:
-	return _baked_variant(base, "#define HIDE_RANGE\n#define PLANT\n", "baked_plant")
-
-
-## Plantagen-Material ([code]GROW[/code], B5): wie [method plant_material], Wuchs nach Alter.
-static func grow_material(base: Material) -> ShaderMaterial:
-	return _baked_variant(base, "#define GROW\n", "baked_grow")
-
-
-static func _baked_variant(base: Material, defines: String, key: String) -> ShaderMaterial:
-	var code: String = BAKED_SHADER.replace(
-		"shader_type spatial;\n", "shader_type spatial;\n" + defines
-	)
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = _shader(key, code)
-	var src: ShaderMaterial = base as ShaderMaterial
-	for param: String in ["sway", "sway_height", "tint_ref"]:
-		if src != null and src.get_shader_parameter(param) != null:
-			mat.set_shader_parameter(param, src.get_shader_parameter(param))
 	return mat
 
 

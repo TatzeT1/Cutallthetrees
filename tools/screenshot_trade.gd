@@ -90,7 +90,7 @@ static func _shop_outside(world: GameWorld, trade: TradeSite) -> bool:
 
 
 static func _yard(world: GameWorld, trade: TradeSite) -> bool:
-	var h: DefsFactory.HandLogsDef = GameManager.defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = GameManager.defs.hand_logs
 	var f: Vector2 = (-h.trader).normalized()
 	var right: Vector2 = Vector2(-f.y, f.x)
 	var from: Vector2 = h.trader + f * 5.2 + right * 1.6

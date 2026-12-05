@@ -13,10 +13,7 @@ extends Node3D
 ##   Stumpf-Puffern. Lokale Koordinaten relativ zum [WorldOrigin] ([method shift_origin]).
 ## - Fall-Welle (M5.5 Teil 4, [FallWave], [ForestWave]): gefallene Bäume kippen ein Fenster lang
 ##   im Shader um. Von Crews bearbeitete Bäume ([member reserved]) zeichnet die Crew selbst.
-## - Nachwuchs (M5.5b Teil 3, [Concession]): je Chunk eine Plantagen-Schicht (Modell der
-##   Plantagen-Klasse, Mittel und Fern) mit allen Bäumen nach Rang aufsteigend; sichtbar sind die
-##   ersten n ohne das Fenster der frisch gerodeten ([method Concession.plant_ranges]), der Wuchs
-##   kommt im Shader aus dem Rang ([member plant_c]). Der Urwald folgt [member felled_eff].
+## - Der Urwald folgt [member felled_eff]; es gibt keinen Nachwuchs (seit Paket B1).
 
 const NEAR_RADIUS: float = 28.0
 const NEAR_CAPACITY: int = 320
@@ -82,19 +79,15 @@ var reserved: Dictionary[int, bool] = {}
 ## Fern-Gruppen (je 2 × 2 Chunks ein MultiMesh je Baumart, [ForestFar]).
 var far: ForestFar
 var near_triangles: int = 0
-## Konzession (Nachwuchs; null = kein Nachwuchs) und Stand der Front C (Ä, relativ).
+## Konzession (Klassen und Gewichte).
 var conc: Concession = null
-var plant_c: float = 0.0
-## Rang-Schwelle der laufenden Front inkl. Start-Lichtung (Crews): in der Erstrodung =
-## [member felled_eff], danach die Front der Folgerotation im Nachwuchs.
+## Rang-Schwelle der laufenden Front inkl. Start-Lichtung (Crews) = [member felled_eff].
 var front_eff: float = 0.0
 ## Abtransport liegender Stämme (Konzept 0c.8): Rang-Schwelle aus [LogCleanup].
 var log_cleanup: LogCleanup = LogCleanup.new()
 var log_cutoff: float = -INF
 var far_triangles: int = 0
 var stump_triangles: int = 0
-## Spielzeit (s) für die Verrottung der Hand-Stümpfe (B5).
-var rot_now_s: float = 0.0
 ## Statistik für Benchmark und Tests.
 var chunks_built: int = 0
 var build_ms_main: float = 0.0
@@ -113,12 +106,9 @@ var _mid_meshes: Array[Mesh] = []
 var _far_meshes: Array[Mesh] = []
 var _stump_meshes: Array[Mesh] = []
 var _stump_mat: ShaderMaterial
-var _hand_born: Dictionary[int, float] = {}
 var _log_mesh: Mesh
 var _under_meshes: Array[Mesh] = []
 var _rock_meshes: Array[Mesh] = []
-var _plant_mid_mesh: Mesh
-var _plant_far_mesh: Mesh
 var _near_eye: Vector3 = Vector3(INF, INF, INF)
 var _near_sel: Dictionary[Vector2i, PackedInt32Array] = {}
 var _near_dirty: bool = true
@@ -171,9 +161,6 @@ func build(
 	for s: String in map.stumps:
 		_stump_meshes.append(AssetMeshes.mesh_for(s, map))
 	_log_mesh = AssetMeshes.mesh_for("log", map)
-	var pv: int = plant_variant()
-	_plant_mid_mesh = _mid_meshes[pv]
-	_plant_far_mesh = _far_meshes[pv]
 	_stump_mat = ForestDebris.stump_material()
 	for w: AssetMap.Weighted in map.undergrowth:
 		_under_meshes.append(AssetMeshes.mesh_for(w.role, map))
@@ -188,11 +175,9 @@ func build(
 	_builder.bloom_tints = PackedColorArray(map.bloom_tints)
 	for v: AssetMap.TreeVariant in map.tree_variants:
 		_builder.variant_bloom.append(v.bloom)
-	_builder.plant = map.palette.get("plant", Color.WHITE)
+	_builder.under_tint = map.palette.get("undergrowth_tint", Color.WHITE)
 	_builder.stump_kinds = maxi(_stump_meshes.size(), 1)
 	_builder.rock_kinds = _rock_meshes.size()
-	_builder.plant_stretch = map.tree_variants[pv].stretch_max * 1.6
-	_builder.plant_keep = conc.keep + cells.start_trees if conc != null else INF
 	for v: int in _near_meshes.size():
 		_near.append(
 			_near_mmi("Near%d" % v, _near_meshes[v], GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
@@ -307,7 +292,7 @@ func set_felled_eff(f_eff: float, win: float = 0.0, rate: float = 0.0) -> void:
 	if is_equal_approx(f, felled_eff) and is_equal_approx(thr, count_eff):
 		return
 	if f > felled_eff:
-		ForestPlants.note_fresh(self, felled_eff, f)
+		ForestFresh.note_fresh(self, felled_eff, f)
 	if f < felled_eff or thr < count_eff or thr > _near_min_rank:
 		_near_dirty = true
 	var now: float = Time.get_ticks_msec() * 0.001
@@ -321,16 +306,6 @@ func set_felled_eff(f_eff: float, win: float = 0.0, rate: float = 0.0) -> void:
 	for view: ForestChunkView in _views.values():
 		_update_counts(view)
 	far.update_all_counts()
-
-
-## Verrottung der Stümpfe (B5): [param limits] = Ränge (relativ) unter denen ein Front-Stumpf
-## morsch / zerfallen / weg ist ([method PilePlan.rot_rank_limits]), [param now_s] = Spielzeit (s).
-func set_rot(limits: PackedFloat64Array, now_s: float) -> void:
-	rot_now_s = now_s
-	if _stump_mat == null or limits.size() < 3:
-		return
-	_stump_mat.set_shader_parameter("rot_limits", Vector3(limits[0], limits[1], limits[2]))
-	_stump_mat.set_shader_parameter("rot_now", now_s)
 
 
 ## Fall-Welle für das Bild ([ForestWave]) bei geglättetem „gefällt“ [param f_disp].
@@ -411,34 +386,10 @@ func shift_origin(delta: Vector3) -> void:
 	_near_dirty = true
 
 
-## Art der Darstellung des Nachwuchses (eine Rodung: kein Nachwuchs; die letzte Art).
-func plant_variant() -> int:
-	return map.tree_variants.size() - 1
-
-
-## Setzt den Stand der Front C (Ä, relativ zur Start-Lichtung) für den Nachwuchs.
-func set_plant_c(c: float) -> void:
-	if is_equal_approx(c, plant_c):
-		return
-	plant_c = c
-	for view: ForestChunkView in _views.values():
-		_update_counts(view)
-	far.update_all_counts()
-
-
 func is_standing(t: ForestCells.TreeInfo) -> bool:
 	if t == null or hand.is_felled(t.key(), t.wx, t.wz):
 		return false
-	if conc == null:
-		return t.rank >= felled_eff
-	return t.rank >= felled_eff or conc.is_standing(t.rank - cells.start_trees, plant_c)
-
-
-## true, wenn [param t] gerade als Nachwuchs (Plantage) steht.
-func is_plant(t: ForestCells.TreeInfo) -> bool:
-	return (
-		conc != null and t.rank < felled_eff and conc.is_plant(t.rank - cells.start_trees, plant_c)
-	)
+	return t.rank >= felled_eff
 
 
 ## Strahl (lokal) gegen stehende Einzelbäume bis [param reach]. Treffpunkt lokal.
@@ -558,9 +509,9 @@ func fall_mesh(t: ForestCells.TreeInfo, eye: Vector3) -> Mesh:
 	return _mid_meshes[v]
 
 
-## Art, mit der [param t] gerade aussieht (Nachwuchs = Plantagen-Art).
+## Art, mit der [param t] aussieht.
 func display_variant(t: ForestCells.TreeInfo) -> int:
-	return plant_variant() if is_plant(t) else t.variant
+	return t.variant
 
 
 ## Nah-Modell, mit dem [param t] gerade aussieht.
@@ -577,12 +528,6 @@ func leaf_tint(t: ForestCells.TreeInfo) -> Color:
 
 
 func tree_basis(t: ForestCells.TreeInfo) -> Basis:
-	if is_plant(t):
-		# Wie im Nachwuchs-Puffer ([method ForestChunkBuilder.plant_buffer]) mal Wuchs.
-		var age: float = conc.plant_age(t.rank - cells.start_trees, plant_c)
-		var g: float = lerpf(0.12, 1.0, conc.growth_of(age))
-		var s: float = lerpf(0.85, 1.1, fposmod(t.shade * 3.7, 1.0)) * g
-		return Basis(Vector3.UP, t.yaw).scaled(Vector3(s, s * _builder.plant_stretch, s))
 	return Basis(Vector3.UP, t.yaw).scaled(Vector3(t.scale, t.height_scale(), t.scale))
 
 
@@ -716,9 +661,6 @@ func _apply(key: Vector2i, b: ForestChunkBuilder.Built) -> void:
 		_fill(view.unders[k], b.under_bufs[k])
 	for k: int in view.rocks.size():
 		_fill(view.rocks[k], b.rock_bufs[k])
-	_fill(view.plant_mid, b.plant_buf)
-	view.plant_buf = b.plant_buf
-	view.plant_asc = ForestPlants.plant_ranks(self, d, b.plant_ids)
 	_fit_aabb(view)
 	view.use_mid = not far.group_of(key).far_mode
 	far.mark(key)
@@ -790,10 +732,6 @@ func _new_view() -> ForestChunkView:
 		rm.visibility_range_end = ROCK_RANGE
 		rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		view.rocks.append(rm)
-	view.plant_mid = _make_mmi(pre + "Plant", _plant_mid_mesh, aabb)
-	view.plant_mid.material_override = AssetMeshes.plant_material(
-		_plant_mid_mesh.surface_get_material(0)
-	)
 	return view
 
 
@@ -808,7 +746,7 @@ func _fit_aabb(view: ForestChunkView) -> void:
 		Vector3(tall.position.x, lo, tall.position.z),
 		Vector3(tall.size.x, d.y_max - lo + 3.0, tall.size.z)
 	)
-	for m: MultiMeshInstance3D in view.mids + [view.plant_mid]:
+	for m: MultiMeshInstance3D in view.mids:
 		_set_aabb(m, tall)
 	for m: MultiMeshInstance3D in view.stumps + view.unders + view.rocks:
 		_set_aabb(m, flat)
@@ -908,8 +846,6 @@ func _rewrite(view: ForestChunkView, mids_only: bool = false) -> void:
 		for i: int in d.count:
 			if reserved.has(d.keys[i]):
 				held[i] = true
-	if not mids_only:
-		ForestPlants.rewrite(self, view, held)
 	view.custom = not near_ids.is_empty() or not felled_hand.is_empty() or not held.is_empty()
 	for v: int in view.mids.size():
 		var kept: PackedInt32Array = PackedInt32Array()
@@ -937,12 +873,6 @@ func _rewrite(view: ForestChunkView, mids_only: bool = false) -> void:
 		if not felled_hand.has(i):
 			order.append(i)
 	var tmp: ForestChunkBuilder.Built = ForestChunkBuilder.Built.new()
-	_builder.hand_born.clear()
-	for i: int in felled_hand.keys():
-		var key: int = d.keys[i]
-		if not _hand_born.has(key):
-			_hand_born[key] = rot_now_s
-		_builder.hand_born[i] = _hand_born[key]
 	_builder.split_stumps(tmp, d, order)
 	for k: int in view.stumps.size():
 		_fill(view.stumps[k], tmp.stump_bufs[k])

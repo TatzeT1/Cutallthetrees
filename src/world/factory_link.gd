@@ -72,7 +72,7 @@ func setup(parent: Node3D, origin: WorldOrigin, terrain: Terrain) -> void:
 
 ## Gleicht mit der Partie ab (je Bild; ohne Änderung fast kostenlos).
 func sync(session: GameSession, eye: Vector2 = Vector2(INF, INF)) -> void:
-	if session == null or session.state == null or not Factory.f3(session.defs):
+	if session == null or session.state == null or not FactoryPricing.f3(session.defs):
 		_off()
 		return
 	var w: FactoryWorks = session.state.works

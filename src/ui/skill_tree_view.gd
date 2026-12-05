@@ -821,8 +821,6 @@ static func path_icon(path: String) -> String:
 			return "path_efficiency"
 		SkillTree.PATH_LOGISTICS:
 			return "path_fleet"
-		SkillTree.PATH_FORESTRY:
-			return "path_choice"
 		SkillTree.PATH_CHARACTER:
 			return "path_character"
 	return "path_factory"

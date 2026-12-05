@@ -146,7 +146,7 @@ func _counter_purchases(s: GameSession, overlay: ShopOverlay, trade: TradeSite) 
 func _timber_sale(s: GameSession, trade: TradeSite) -> void:
 	var st: GameState = s.state
 	var me: PlayerState = st.host()
-	var h: DefsFactory.HandLogsDef = s.defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = s.defs.hand_logs
 	var front: Vector2 = (-h.trader).normalized()
 	var at: Vector2 = h.trader + front * 2.6
 	world.teleport(at.x, at.y, 0.0)

@@ -117,7 +117,7 @@ func test_keeps_base_settlement_and_factory_free() -> void:
 	for p: Vector2 in [
 		Vector2.ZERO,
 		Terrain.PAD_CENTER,
-		FactoryVisual.SITE_ORIGIN,
+		FactorySite.SITE_ORIGIN,
 		Fleet.BASE_RUNWAY,
 		Vector2(30.0, 6.0),
 	]:

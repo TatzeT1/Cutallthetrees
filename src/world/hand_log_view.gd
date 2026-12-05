@@ -28,13 +28,9 @@ var trade: TradeSite = null
 ## Verkäufe, seit die Ansicht steht (Tests, Screenshots).
 var sales: int = 0
 
-## Plantage sofort neu bauen (Screenshots, Tests).
-var force_plantation: bool = false
 ## Polter und Abholer (B5).
 var piles: PileView = null
 var haulers: HaulerView = null
-var plantation: PlantationView = null
-var staff: PlantStaffView = null
 var _scale_log: MeshInstance3D = null
 
 
@@ -55,13 +51,6 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	piles.build(defs, origin, terrain)
 	haulers = HaulerView.new()
 	add_child(haulers)
-	plantation = PlantationView.new()
-	add_child(plantation)
-	plantation.build(defs)
-	plantation.ground = terrain.height if terrain != null else Callable()
-	staff = PlantStaffView.new()
-	add_child(staff)
-	staff.build(terrain)
 	if defs == null or not defs.hand_logs.enabled:
 		return
 	trader_at = defs.hand_logs.trader
@@ -94,12 +83,9 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	_place_root()
 
 
-## Muster, Start-Lichtung, Streamer und Betriebsgelände-Rang für Polter, Verrottung, Plantage.
-func setup_world(
-	pattern: ClearingPattern, start_trees: float, streamer: ForestStreamer, keep_rank: float
-) -> void:
+## Muster, Start-Lichtung und Streamer für die Polter.
+func setup_world(pattern: ClearingPattern, start_trees: float, streamer: ForestStreamer) -> void:
 	piles.setup(pattern, start_trees, streamer)
-	plantation.setup(pattern, start_trees, keep_rank)
 
 
 ## Überträgt Polter und Abholer aus [param state]; [param conc] rechnet den Frontstand,
@@ -109,18 +95,6 @@ func sync(state: GameState, conc: Concession, player: Vector2) -> void:
 		return
 	piles.sync(state, conc, player)
 	haulers.sync(state, piles, player)
-	if GameManager.is_running():
-		var session: GameSession = GameManager.session
-		var f: DefsProgress.ForestryDef = session.sim.haul.forestry_def(
-			session.eco.modifiers(state)
-		)
-		plantation.sync(state, conc.world_felled(state.felled), f, player, force_plantation)
-		force_plantation = false
-		staff.sync(
-			state.progress.plantation.staff,
-			plantation.lot_chunks(state.progress.plantation),
-			player
-		)
 
 
 ## Größe eines liegenden Stamms mit Code [param code] (nach dem Gewicht seiner Baumklasse).

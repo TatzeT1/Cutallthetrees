@@ -15,10 +15,6 @@ var stumps: Array[MultiMeshInstance3D] = []
 var logs: MultiMeshInstance3D
 var unders: Array[MultiMeshInstance3D] = []
 var rocks: Array[MultiMeshInstance3D] = []
-## Nachwuchs-Schicht (Mittel- und Fern-Modell) und ihre Ränge (relativ, aufsteigend).
-var plant_mid: MultiMeshInstance3D
-var plant_buf: PackedFloat32Array = PackedFloat32Array()
-var plant_asc: PackedFloat64Array = PackedFloat64Array()
 ## Geschriebene Ränge (absteigend) je Mittel- bzw. Fern-Gruppe.
 var mid_ranks: Array[PackedFloat64Array] = []
 var far_ranks: Array[PackedFloat64Array] = []
@@ -41,5 +37,4 @@ func all_nodes() -> Array[MultiMeshInstance3D]:
 	out.append(logs)
 	out.append_array(unders)
 	out.append_array(rocks)
-	out.append(plant_mid)
 	return out

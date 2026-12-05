@@ -18,9 +18,7 @@ const KEYS: PackedStringArray = [
 ## Quellen, die auf bestehendes Personal zeigen (alles andere ist eine Rolle).
 const SRC_CREWS: String = "crews"
 const SRC_HAULERS: String = "haulers"
-const SRC_PLANTERS: String = "planters"
-const SRC_HARVESTERS: String = "harvesters"
-const GROUPS: PackedStringArray = [SRC_CREWS, SRC_HAULERS, SRC_PLANTERS, SRC_HARVESTERS]
+const GROUPS: PackedStringArray = [SRC_CREWS, SRC_HAULERS]
 ## Ziel-Arten einer Aufgabe.
 const TARGET_ZONE: String = "zone"
 const TARGET_INTAKE: String = "intake"

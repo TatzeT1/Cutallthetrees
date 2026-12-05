@@ -34,7 +34,6 @@ const FACTORY_PLACE: String = "factory_place"
 const FACTORY_REMOVE: String = "factory_remove"
 const FACTORY_BELT: String = "factory_belt"
 const FACTORY_CONFIG: String = "factory_config"
-const FACTORY_BLUEPRINT: String = "factory_blueprint"
 ## Fabrik F3 (M5.9 Paket D, `docs/HOLZWIRTSCHAFT.md` 9.5): Stamm bzw. Waren einlegen, Waren aus dem
 ## Lager nehmen, Lkw-Route einer Verladestation. `factory_place|belt|remove|config` tragen dort
 ## Weltfeld-Argumente (`cx`, `cz`, `lvl`, ...) statt der Zellen des alten Werks.
@@ -63,7 +62,6 @@ const FACTORY_TYPES: PackedStringArray = [
 	TERRAIN_LEVEL,
 	TERRAIN_CLEAR,
 	FACTORY_CONFIG,
-	FACTORY_BLUEPRINT,
 	FACTORY_INSERT,
 	FACTORY_TAKE,
 	STATION_ROUTE,
@@ -74,14 +72,9 @@ const FACTORY_NON_CELL: PackedStringArray = ["id", "qty", "trucks", "count"]
 ## Pritsche des eigenen Pick-ups umladen (truck). Der Ort ist die zuletzt gemeldete Körper- bzw.
 ## Fahrzeuglage des Spielers.
 const HAND_DROP: String = "hand_drop"
-## Polter und Plantage (M5.8 B2, [LogCommands]): Stämme aus einem Hand-Polter nehmen bzw. dort
-## ablegen, Setzling pflanzen, hiebsreifen Plantagenbaum schlagen.
+## Polter (M5.8 B2, [LogCommands]): Stämme aus einem Hand-Polter nehmen bzw. dort ablegen.
 const PILE_TAKE: String = "pile_take"
 const PILE_PUT: String = "pile_put"
-const PLANT: String = "plant"
-const STRIKE_PLANT: String = "strike_plant"
-## Größter Pflanzplatz-Index eines Chunks (15 × 15 Plätze).
-const MAX_SLOT: int = 224
 ## Fortschritt (M5.8 Teil B1, `docs/FORTSCHRITT.md` 9.2): Händler-Kauf, Verkauf der Ladung am
 ## Händler, Verbrauchsgut einnehmen, Gym-Gerät benutzen bzw. verlassen.
 const SHOP_BUY: String = "shop_buy"
@@ -130,7 +123,6 @@ const TYPES: PackedStringArray = [
 	FACTORY_REMOVE,
 	FACTORY_BELT,
 	FACTORY_CONFIG,
-	FACTORY_BLUEPRINT,
 	FACTORY_INSERT,
 	FACTORY_TAKE,
 	STATION_ROUTE,
@@ -143,8 +135,6 @@ const TYPES: PackedStringArray = [
 	HAND_DROP,
 	PILE_TAKE,
 	PILE_PUT,
-	PLANT,
-	STRIKE_PLANT,
 	SHOP_BUY,
 	SHOP_SELL,
 	CONSUME,
@@ -275,65 +265,6 @@ static func join(name: String = "") -> Dictionary:
 ## Debug-Aktion [param action] mit Zahl [param value] bzw. Text [param text].
 static func debug(action: String, value: float = 0.0, text: String = "") -> Dictionary:
 	return make(DEBUG, {"action": action, "value": value, "text": text})
-
-
-## Bauteil [param type] auf Feld (x, y) der Ebene [param lvl] setzen, gedreht um rot × 90°, mit
-## Rezept (bei Bändern die Variante "", "l", "r").
-static func factory_place(
-	type: String, x: int, y: int, rot: int = 0, recipe: String = "", lvl: int = 0
-) -> Dictionary:
-	return make(
-		FACTORY_PLACE, {"type": type, "x": x, "y": y, "lvl": lvl, "rot": rot, "recipe": recipe}
-	)
-
-
-## Bauteil auf (x, y) abreißen.
-static func factory_remove(x: int, y: int, lvl: int = 0) -> Dictionary:
-	return factory_remove_rect(x, y, x, y, lvl)
-
-
-## Alle Bauteile im Rechteck (x0, y0) … (x1, y1) abreißen.
-static func factory_remove_rect(x0: int, y0: int, x1: int, y1: int, lvl: int = 0) -> Dictionary:
-	return make(FACTORY_REMOVE, {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "lvl": lvl})
-
-
-## Bänder als L-Pfad ziehen ([param corner] 0 = erst x, 1 = erst y); [param in_dir]/[param
-## out_dir] = Richtung in die erste bzw. aus der letzten Zelle (0 … 3 wie rot, −1 = Pfadrichtung).
-static func factory_belt(
-	x0: int,
-	y0: int,
-	x1: int,
-	y1: int,
-	corner: int = 0,
-	lvl: int = 0,
-	in_dir: int = -1,
-	out_dir: int = -1
-) -> Dictionary:
-	return make(
-		FACTORY_BELT,
-		{
-			"x0": x0,
-			"y0": y0,
-			"x1": x1,
-			"y1": y1,
-			"lvl": lvl,
-			"corner": corner,
-			"in_dir": in_dir,
-			"out_dir": out_dir,
-		}
-	)
-
-
-## Rezept und Schichtmodell (Prozent, 0 = unverändert) des Bauteils auf (x, y) einstellen.
-static func factory_config(
-	x: int, y: int, recipe: String, shift: int = 0, lvl: int = 0
-) -> Dictionary:
-	return make(FACTORY_CONFIG, {"x": x, "y": y, "lvl": lvl, "recipe": recipe, "shift": shift})
-
-
-## Musterwerk [param id] ("model:<veredelung>:base|full") setzen, verschoben um (x, y), gedreht.
-static func factory_blueprint(id: String, x: int = 0, y: int = 0, rot: int = 0) -> Dictionary:
-	return make(FACTORY_BLUEPRINT, {"id": id, "x": x, "y": y, "lvl": 0, "rot": rot})
 
 
 ## Fabrik F3: Bauteil [param type] auf Weltfeld (cx, cz) der Ebene [param lvl] setzen, gedreht um
@@ -468,17 +399,6 @@ static func pile_put(n: int = 0) -> Dictionary:
 	if n > 0:
 		a["n"] = n
 	return make(PILE_PUT, a)
-
-
-## Setzling aus dem Inventar auf Pflanzplatz [param slot] (0..224) des Chunks (cx, cz) pflanzen.
-static func plant(cx: int, cz: int, slot: int) -> Dictionary:
-	return make(PLANT, {"cx": cx, "cz": cz, "slot": slot})
-
-
-## Plantagenbaum auf Platz [param slot] des Chunks (cx, cz) schlagen (hiebsreif); der Ertrag
-## kommt als Hand-Polter-Stamm.
-static func strike_plant(cx: int, cz: int, slot: int) -> Dictionary:
-	return make(STRIKE_PLANT, {"cx": cx, "cz": cz, "slot": slot})
 
 
 ## Stämme abgeben: [param where] = "trader" (verkaufen) oder "truck" (auf die Pritsche des
@@ -624,11 +544,6 @@ static func check(cmd: Variant) -> String:
 		PILE_PUT:
 			if args.has("n") and not _is_count(args["n"]):
 				return "bad_count"
-		PLANT, STRIKE_PLANT:
-			if not (_is_cell(args.get("cx")) and _is_cell(args.get("cz"))):
-				return "bad_cell"
-			if not _is_count(args.get("slot")) or (args["slot"] as float) > MAX_SLOT:
-				return "bad_cell"
 		HAND_DROP:
 			var w: Variant = args.get("where")
 			if typeof(w) != TYPE_STRING or not HandLogs.WHERES.has(w as String):

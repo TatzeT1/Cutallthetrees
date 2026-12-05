@@ -127,15 +127,6 @@ func find_target() -> Interaction.Target:
 		tb.id = str(bld[0])
 		tb.name_key = Interaction.building_key(tb.id)
 		cands.append(tb)
-	var mach: Array = world.factory.pick(from, dir, Interaction.REACH_INFO)
-	if not mach.is_empty():
-		var tm: Interaction.Target = Interaction.Target.of(
-			Interaction.Kind.MACHINE, mach[3] as float
-		)
-		tm.id = str(mach[0])
-		tm.name_key = str(mach[1])
-		tm.status_key = Interaction.machine_status_key(mach[2] as int)
-		cands.append(tm)
 	_works_target(from, dir, cands)
 	_incident_target(from, dir, cands)
 	return Interaction.nearest(cands)
@@ -219,7 +210,7 @@ func _trader_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target
 	if t < 0.0 or t > Interaction.REACH_INFO:
 		return
 	var pw: PackedFloat64Array = world.player_world()
-	var h: DefsFactory.HandLogsDef = GameManager.session.defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = GameManager.session.defs.hand_logs
 	if (
 		Vector2(pw[0], pw[1]).distance_to(h.trader) <= h.trader_radius
 		and t <= Interaction.REACH_TRADER
@@ -562,7 +553,7 @@ func _on_paid(money: float, count: int, at: Vector3) -> void:
 
 ## Globaler Punkt über der Pritsche des eigenen Pick-ups (ohne Pick-up: vor dem Spieler).
 func _bed_global() -> Vector3:
-	var h: DefsFactory.HandLogsDef = GameManager.session.defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = GameManager.session.defs.hand_logs
 	var n: Node3D = world.fleet_view.node_of(h.truck_model) if h.truck_model != "" else null
 	if n == null:
 		return world.rig.motion.pos + Vector3.UP * BED_UP

@@ -1,42 +1,8 @@
-class_name ForestPlants
+class_name ForestFresh
 extends RefCounted
 ## Hilfen des [ForestStreamer] (ausgelagert, gdlint: höchstens 1.000 Zeilen je Datei): die
-## Nachwuchs-Schicht eines Chunks (M5.5b Teil 3, [Concession]) und die Liste der eben an der
-## Front gefallenen Bäume (Aufprall-Geräusch der Fall-Welle). Greift auf den Zustand des
+## Liste der eben an der Front gefallenen Bäume (Aufprall-Geräusch der Fall-Welle). Greift auf den Zustand des
 ## Streamers zu, hält selbst keinen.
-
-
-## Relative Ränge (zur Start-Lichtung) der Bäume [param ids] eines Chunks.
-static func plant_ranks(
-	s: ForestStreamer, d: ForestCells.ChunkData, ids: PackedInt32Array
-) -> PackedFloat64Array:
-	var out: PackedFloat64Array = PackedFloat64Array()
-	out.resize(ids.size())
-	for j: int in ids.size():
-		out[j] = d.ranks[ids[j]] - s.cells.start_trees
-	return out
-
-
-## Nachwuchs-Schicht ohne von Hand gefällte und von Crews gehaltene ([param held]) Bäume neu
-## schreiben.
-static func rewrite(s: ForestStreamer, view: ForestChunkView, held: Dictionary[int, bool]) -> void:
-	if s.conc == null:
-		return
-	var b: ForestChunkBuilder.Built = view.built
-	var d: ForestCells.ChunkData = b.data
-	var cx: float = ForestCells.chunk_center_x(view.key)
-	var cz: float = ForestCells.chunk_center_z(view.key)
-	var kept: PackedInt32Array = PackedInt32Array()
-	for i: int in b.plant_ids:
-		if held.has(i) or s.hand.is_felled(d.keys[i], cx + d.local[i].x, cz + d.local[i].z):
-			continue
-		kept.append(i)
-	var buf: PackedFloat32Array = b.plant_buf
-	if kept.size() != b.plant_ids.size():
-		buf = s._builder.plant_buffer(d, kept)
-	s._fill(view.plant_mid, buf)
-	view.plant_buf = buf
-	view.plant_asc = plant_ranks(s, d, kept)
 
 
 ## Bäume, deren Rang zwischen [param f0] und [param f1] liegt, sind eben gefallen: in die Liste

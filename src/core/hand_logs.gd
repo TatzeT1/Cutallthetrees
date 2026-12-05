@@ -7,7 +7,7 @@ extends RefCounted
 ## Jeder von Hand oder vom Fahrzeug gefällte Weltbaum (ohne Schneise) wird ein Stamm im
 ## Hand-Polter ([LogPiles.add_hand_log]); die Abholer holen ihn dort ab (Simulationskern). Die
 ## frühere Welt-Liste [member world] gibt es nur noch beim Laden alter Spielstände (v6), die
-## Migration ([MigrationB2]) macht daraus Polter. Ein Stamm ist ein Code aus Baumklasse und
+## Migration macht daraus Polter. Ein Stamm ist ein Code aus Baumklasse und
 ## „bezahlt“-Bit ([method code]; das Bit setzt nichts mehr, es bleibt für alte Stände). Sein Wert
 ## entsteht erst bei der Abrechnung: `Gewicht × Edelholz-Faktor × N × Preis je Baum` mal einem
 ## Faktor; beim Händler `hand_delivery_mult` (1,25) mal [member HaulMods.trader_mult].
@@ -158,7 +158,7 @@ func to_dict() -> Dictionary:
 
 
 ## Liest [method to_dict] tolerant (auch die Teil-1-Form `[x, z, cls]` ohne Bit und Takt;
-## kaputte Einträge fallen weg, höchstens [constant DefsFactory.MAX_LOG_CAP] Stämme).
+## kaputte Einträge fallen weg, höchstens [constant DefsHandLogs.MAX_LOG_CAP] Stämme).
 static func from_dict(v: Variant) -> HandLogs:
 	var h: HandLogs = HandLogs.new()
 	if typeof(v) != TYPE_DICTIONARY:
@@ -172,7 +172,7 @@ static func from_dict(v: Variant) -> HandLogs:
 	if typeof(w) != TYPE_ARRAY:
 		return h
 	for e: Variant in w as Array:
-		if h.world.size() >= DefsFactory.MAX_LOG_CAP:
+		if h.world.size() >= DefsHandLogs.MAX_LOG_CAP:
 			break
 		var n: PackedFloat64Array = HandFelled.numbers(e, 3)
 		if n.is_empty():
