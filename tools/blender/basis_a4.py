@@ -283,9 +283,10 @@ def build_stand(noexport):
             bx(mb, (x, 0, z0 + 0.075), (0.14, 1.3, 0.15), 'wood', 2)
         for y in (-0.5, 0.0, 0.5):
             bx(mb, (0, y, z0 + 0.17), (3.3, 0.3, 0.04), 'wood_dark' if i % 2 else 'wood', 4)
+    bx(mb, (0, 0, 0.47), (3.1, 1.0, 0.9), 'coal', 2)      # dunkler Kern: Luecken zwischen den Paletten wirken tief
     bx(mb, (0, 0, CT - 0.035), (3.4, 1.34, 0.07), 'wood_light', 4)
     # Rueckwand, Lochplatte mit Loechern
-    bx(mb, (0, -0.66, CT + 0.725), (3.3, 0.04, 1.45), 'wood_light', 2)
+    bx(mb, (0, -0.66, CT + 0.875), (3.3, 0.04, 1.75), 'wood_light', 2)
     bx(mb, (0, -0.625, 1.85), (3.0, 0.03, 1.15), 'wood_light', 3)
     for ix in range(15):
         for iz in range(5):
@@ -295,21 +296,21 @@ def build_stand(noexport):
                    C('wood', 1), V((x, -2, z)))
     # Pfosten, Rahmen
     for sx in (-1, 1):
-        bx(mb, (sx * 1.62, -0.68, CT + 0.78), (0.14, 0.14, 1.56), 'werk_green', 3)
-        bm(mb, V((sx * 1.72, -0.75, 2.52)), V((sx * 1.72, 0.9, 2.14)), 0.07, 0.07, 'wood_dark', 3)
-        bm(mb, V((sx * 1.6, 0.8, 2.2)), V((sx * 1.62, -0.6, 1.55)), 0.05, 0.05, 'wood_dark', 2)
+        bx(mb, (sx * 1.62, -0.68, CT + 0.89), (0.14, 0.14, 1.78), 'werk_green', 3)
+        bm(mb, V((sx * 1.72, -0.75, 2.78)), V((sx * 1.72, 0.3, 2.52)), 0.07, 0.07, 'wood_dark', 3)
+        bm(mb, V((sx * 1.6, 0.25, 2.5)), V((sx * 1.62, -0.6, 2.0)), 0.05, 0.05, 'wood_dark', 2)
     # Markise: 14 Streifen, Volant
-    A, B = V((0, -0.8, 2.62)), V((0, 0.95, 2.2))
+    A, B = V((0, -0.8, 2.84)), V((0, 0.32, 2.56))
     for k in range(14):
         x = -1.75 + 0.125 + 0.25 * k
         col = ('stripe_red', 3) if k % 2 == 0 else ('stripe_white', 3)
         bm(mb, A + V((x, 0, 0)), B + V((x, 0, 0)), 0.25, 0.05, col[0], col[1])
-        bx(mb, (x, 0.96, 2.1), (0.25, 0.04, 0.2), col[0], col[1])
+        bx(mb, (x, 0.33, 2.47), (0.25, 0.04, 0.2), col[0], col[1])
     # Tafel (leer), Lampe mit Schnur
     bx(mb, (-0.9, -0.6, 2.2), (0.7, 0.04, 0.45), 'wood_dark', 3)
     bx(mb, (-0.9, -0.575, 2.2), (0.62, 0.02, 0.37), 'chalk', 3)
     lx, ly, lz = 0.35, -0.12, 2.02
-    bx(mb, (lx, ly, 2.31), (0.025, 0.025, 0.2), 'black', 3)
+    bx(mb, (lx, ly, 2.43), (0.025, 0.025, 0.42), 'black', 3)
     W.lathe(lamp, (lx, ly, lz), [(0.26, 0.0), (0.24, 0.05), (0.12, 0.17), (0.06, 0.2)], 10, [C('werk_navy', 3)] * 3)
     W.lathe(lamp, (lx, ly, lz), [(0.25, 0.0), (0.235, 0.045), (0.115, 0.16), (0.055, 0.19)], 10, [C('light')] * 3)
     W.lathe(lamp, (lx, ly, lz + 0.01), [(0, 0.0), (0.18, 0.0)], 10, [C('light', emit=True)])
