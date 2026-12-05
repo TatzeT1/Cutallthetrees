@@ -67,6 +67,8 @@ const BARK_CUT: Color = Color(0.96, 0.84, 0.6)
 ## (Shader-Globals `crew_zone_0..3`).
 const ZONE_RADIUS: float = 50.0
 const ZONE_COUNT: int = 4
+## Abstand der Wand-Prüfungen in s (Befund R3-07).
+const WALL_CHECK_S: float = 0.5
 
 ## Zuletzt gesetzte Arbeitsbereiche (x, z lokal, Radius, 0) für Tests (headless liefert der
 ## RenderingServer nichts zurück).
@@ -130,6 +132,9 @@ var _respawn: bool = false
 var _anchor: float = NAN
 ## Übergangene Bäume (Schlüssel → Zeit, ab der sie wieder zählen).
 var _skip: Dictionary[int, float] = {}
+## Prüfsumme der zuletzt übernommenen Wände und nächster Prüfzeitpunkt (Befund R3-07).
+var _wall_sig: int = 0
+var _wall_check_at: float = 0.0
 var _lod: CrewLod
 var _road: CrewRoad
 ## Senkrechtes Sichtfeld (Grad) und Bildhöhe (Pixel) für die Mindestgröße.
@@ -388,6 +393,7 @@ func _tick(dt: float) -> void:
 		return
 	var f: float = streamer.front_eff
 	nav.felled = f
+	_refresh_walls()
 	_read_view()
 	var claims: int = 0
 	claim_cache.begin_frame()
@@ -474,6 +480,11 @@ func _step_member(m: Member, dt: float, f: float, may_claim: bool) -> int:
 			m.obstacles.append_array(CrewSpread.vehicle_obstacles(self, task.pos, OBSTACLE_RADIUS))
 	task.step(dt, due, gone, blocked, m.obstacles)
 	if gone and m.held != null:
+		_release(m, false)
+	elif task.stuck_now and m.held != null:
+		# Festgefahren (Befund R3-14): Baum freigeben, kurz meiden und neu planen.
+		_skip[m.held.info.key()] = _time + SKIP_S
+		m.retry_at = _time + CLAIM_RETRY_S
 		_release(m, false)
 	# Widerstand: Der Baum bleibt stehen, bis die Crew weiterarbeitet (gefällt wird nur von
 	# der Einheit am Baum, Playtest-Runde 2, A2).
@@ -862,7 +873,24 @@ func _update_walls() -> void:
 	for st: Vector2 in sites:
 		c += st / float(sites.size())
 	var local: PackedFloat32Array = wall_source.call(_local(c.x, 0.0, c.y), WALL_RADIUS)
+	_wall_sig = local.hash()
 	nav.set_walls(CrewNav.shifted(local, origin.x, origin.z))
+
+
+## Prüft höchstens alle [constant WALL_CHECK_S] s, ob sich die Wände um die Einsatzstellen
+## geändert haben (neue Bauten, geparkte Fahrzeuge; Befund R3-07), und lädt sie dann neu.
+func _refresh_walls() -> void:
+	if _time < _wall_check_at:
+		return
+	_wall_check_at = _time + WALL_CHECK_S
+	if not wall_source.is_valid() or sites.is_empty():
+		return
+	var c: Vector2 = Vector2.ZERO
+	for st: Vector2 in sites:
+		c += st / float(sites.size())
+	var local: PackedFloat32Array = wall_source.call(_local(c.x, 0.0, c.y), WALL_RADIUS)
+	if local.hash() != _wall_sig:
+		_update_walls()
 
 
 ## Übernimmt die geplanten Einheiten: neue Mitglieder anlegen, entfallene abbauen.

@@ -110,10 +110,21 @@ func _with_marker(root: Node3D, h: float) -> Node3D:
 	return root
 
 
+## Ebenenhöhe des Teils, an dem die Störung hängt (0 am Boden, bei Brand und Polter).
+func _level_m(n: IncidentState.Incident) -> float:
+	if n.part < 0 or n.kind == "fire":
+		return 0.0
+	var w: FactoryWorks = GameManager.session.state.works
+	var part: FactoryMap.Part = w.map.part(n.part) if w != null else null
+	if part == null:
+		return 0.0
+	return IncidentTarget.height_m(w.fd, part)
+
+
 func _place(n: IncidentState.Incident, a: Node3D, cam: Vector3, kd: DefsIncidents.KindDef) -> void:
 	var at: Vector2 = n.at_m()
 	var p: Vector3 = _world.origin.to_local(at.x, 0.0, at.y)
-	p.y = _world.renderer.ground_y(p)
+	p.y = _world.renderer.ground_y(p) + _level_m(n)
 	a.position = p
 	var far: float = FIRE_FAR_M if n.kind == "fire" else NEAR_M
 	a.visible = p.distance_to(cam) < far

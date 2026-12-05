@@ -66,6 +66,8 @@ var due_for: float = -1.0
 ## Ereignisse des letzten [method step] (die Darstellung liest und spielt Ton/Späne/Fall).
 var hit_now: bool = false
 var fell_now: bool = false
+## Im letzten Schritt festgefahren: Ziel wurde aufgegeben (Befund R3-14), die Sicht gibt den Baum frei.
+var stuck_now: bool = false
 ## Gefällte Bäume insgesamt (Statistik, Tests).
 var felled: int = 0
 ## Tempo-Faktor (0..1) der Kolonne für den nächsten Schritt ([method CrewSpacing.yield_scale]):
@@ -228,6 +230,7 @@ func cycle_phase() -> float:
 func step(dt: float, due: bool, gone: bool, blocked: bool, obstacles: PackedVector3Array) -> void:
 	hit_now = false
 	fell_now = false
+	stuck_now = false
 	if dt <= 0.0:
 		return
 	if blocked:
@@ -247,9 +250,10 @@ func step(dt: float, due: bool, gone: bool, blocked: bool, obstacles: PackedVect
 		State.WALK:
 			_walk(dt, obstacles)
 			if state == State.WALK and time_in_state > _stuck_limit():
-				# Festgefahren: am Standplatz weitermachen (nie ohne die Einheit fällen).
-				pos = stand
-				_enter(State.SETUP)
+				# Festgefahren: Ziel aufgeben und neu planen, nie durch Wände zum Standplatz
+				# springen (Befund R3-14).
+				stuck_now = true
+				drop()
 		State.SETUP:
 			_face(target_pos, dt)
 			if time_in_state >= params.setup_s:

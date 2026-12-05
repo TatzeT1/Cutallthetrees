@@ -290,11 +290,12 @@ func test_machine_fells_only_at_the_tree_after_driving_its_route() -> void:
 	assert_almost_eq(fell_at.distance_to(stand), 0.0, 0.05, "Fällzeitpunkt = Maschine am Ziel")
 
 
-func test_stuck_unit_ends_up_at_its_stand() -> void:
+func test_stuck_unit_gives_up_instead_of_teleporting() -> void:
 	var p: CrewTask.Params = CrewTask.params_for(CrewPlan.Kind.LABORER)
 	var task: CrewTask = CrewTask.new(p, Vector2(0.0, 10.0))
 	task.assign(3, Vector2.ZERO)
-	# Eine Mauer aus Stämmen genau auf der Linie: nie schneller als die Grenze am Platz.
+	# Die Einheit kommt nicht voran (Stillstand): nie schneller als die Grenze am Platz.
+	task.yield_scale = 0.0
 	var wall: PackedVector3Array = PackedVector3Array()
 	for k: int in range(-30, 31):
 		wall.append(Vector3(float(k) * 0.3, 5.0, 0.4))
@@ -303,6 +304,9 @@ func test_stuck_unit_ends_up_at_its_stand() -> void:
 		task.step(0.1, false, false, false, wall)
 		t += 0.1
 	assert_ne(task.state, CrewTask.State.WALK, "nicht ewig festgefahren")
+	assert_true(task.stuck_now, "festgefahren gemeldet")
+	assert_true(task.needs_target(), "Ziel aufgegeben, neu planen")
+	assert_almost_eq(task.pos.y, 10.0, 0.01, "nicht zum Standplatz versetzt")
 	assert_lt(t, task.route_len / p.speed * CrewTask.STUCK_FACTOR + CrewTask.STUCK_EXTRA_S + 1.0)
 
 
