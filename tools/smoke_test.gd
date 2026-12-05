@@ -34,8 +34,7 @@ const WARMUP_FRAMES: int = 600
 ## Abnahme M2: P4 muss in dieser Spielzeit erreichbar sein (Bot mit einfacher Strategie; seit
 ## M5.8 auf den Durchlauf von ≈ 20 h umgestellt, `docs/FORTSCHRITT.md` 1.2: P4 ≈ 5–6 h).
 const P4_MAX_S: float = 7.0 * 3600.0
-## Kompletter Durchlauf: Abbruch nach so viel Spielzeit (der gierige Bot braucht so lange wie
-## „ungeschickt“). Zeitraffer im Finale:
+## Kompletter Durchlauf: Abbruch nach so viel Spielzeit; Zeitraffer im Finale.
 const FULL_RUN_MAX_S: float = 30.0 * 3600.0
 const FINALE_TIME_SCALE: float = 20.0
 ## Finale: fester Echtzeit-Schritt (60/s), Obergrenze, Anzeige (ticked) nur jeden 6. Schritt.
