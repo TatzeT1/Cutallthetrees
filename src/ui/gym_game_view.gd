@@ -123,8 +123,8 @@ func track_rect() -> Rect2:
 
 ## Rechteck des Stumpf-Bildes.
 func stump_rect() -> Rect2:
-	var s: float = minf(size.y * 0.8, size.x * 0.56)
-	return Rect2(Vector2(size.x * 0.7 - s * 0.5, size.y * 0.5 - s * 0.5), Vector2(s, s))
+	var s: float = minf(size.y * 0.8, size.x * 0.56) * 0.6
+	return Rect2(Vector2(size.x * 0.78 - s * 0.5, size.y * 0.5 - s * 0.5), Vector2(s, s))
 
 
 ## Mitte und Radius des Zielfeldes (Pixel).

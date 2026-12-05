@@ -736,7 +736,10 @@ func _update_hints() -> void:
 		s.target_in_reach = world.target_active()
 		s.build_hint = tasks != null and tasks.build_hint()
 	var show_hint: bool = world.input_enabled and not world.gym.using() and not in_build
-	hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
+	if world.gym.using():
+		hud.hide_hint_now()
+	else:
+		hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
 	var vm: VehicleMotion = world.rig.vehicle
 	if vm == null:
 		hud.set_vehicle_readout("")
