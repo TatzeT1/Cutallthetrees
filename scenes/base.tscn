@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/world/base_world.gd" id="1_base"]
+[ext_resource type="Script" path="res://src/world/player_rig.gd" id="2_rig"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.05, 0.06, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.76, 0.82, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 0
+
+[node name="BaseWorld" type="Node3D"]
+script = ExtResource("1_base")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="PlayerRig" type="Node3D" parent="."]
+script = ExtResource("2_rig")

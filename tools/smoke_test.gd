@@ -45,8 +45,7 @@ const FINALE_STEP_S: float = 1.0 / 60.0
 const FINALE_MAX_STEPS: int = 60000
 const FINALE_TICK_EVERY: int = 6
 
-## Signalverbindungen von GameManager und AudioManager im Hauptmenü vor dem ersten Start
-## (setzt [SmokeMenu]).
+## Signalverbindungen von GameManager und AudioManager vor dem ersten Start ([SmokeMenu]).
 var menu_baseline: Array[int] = [0, 0]
 var _fails: int = 0
 var _app: App = null
@@ -96,6 +95,7 @@ func _run() -> void:
 	await SmokeFleet.new(self).run()
 	await SmokeGym.new(self).run()
 	await SmokeTrader.new(self).run()
+	await SmokeBase.new(self).run()
 	await _step_full_run()
 	SmokeAudio.new(self).summary()
 
@@ -105,6 +105,7 @@ func _run() -> void:
 
 func _step_start() -> bool:
 	_app = APP.instantiate() as App
+	_app.start_in_base = false  # Der Bot spielt in der Welt; Basis und Warp: [SmokeBase].
 	add_child(_app)
 	await get_tree().process_frame
 	if not await SmokeMenu.new(self).start_from_title():

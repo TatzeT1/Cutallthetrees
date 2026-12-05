@@ -42,6 +42,9 @@ const CONTROLS_KEYS: Dictionary[String, String] = {
 }
 
 var benchmark: EgoBenchmark = null
+## true: Die Partie beginnt dort, wo der Spieler im Kern steht (Basis oder Welt, B7). Die [App]
+## setzt das; Werkzeuge und Tests, die diese Szene direkt starten, bleiben in der Welt.
+var start_in_base: bool = false
 ## Fahrzeug-Rad (R) und Dienstreise (T), M5.5 Teil 3.
 var vehicle_wheel: VehicleWheel = null
 var travel_menu: FastTravelMenu = null
@@ -87,6 +90,8 @@ var _intro_tree_opened: bool = false
 @onready var pause_menu: PauseMenu = $UI/PauseMenu
 @onready var settings_menu: SettingsMenu = pause_menu.settings
 @onready var tree_view: SkillTreeView = $UI/SkillTree
+@onready var scene_host: SceneHost = $SceneHost
+@onready var travel_fx: TravelFx = $UI/TravelFx
 
 
 func _ready() -> void:
@@ -135,7 +140,7 @@ func _ready() -> void:
 	tasks.watch(build.build)
 	info = InfoUi.attach(self, world, build)
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
-	AudioManager.forest_probe = world.local_forest_share
+	AudioManager.forest_probe = scene_host.forest_share
 	AudioManager.mood_probe = _music_flags
 	if EgoBenchmark.requested(args):
 		# Gemessen wird immer auf „Hoch“ (Werte in docs/RENDERING.md).
@@ -152,6 +157,12 @@ func _ready() -> void:
 	GameManager.offline_applied.connect(_on_offline_applied)
 	# Die Wachstumsstrategie startet geschlossen (Tab öffnet sie und befreit die Maus).
 	tree_view.set_open(false)
+	scene_host.setup(self, world, travel_fx)
+	scene_host.place_changed.connect(_on_place_changed)
+	scene_host.refused.connect(_on_travel_refused)
+	scene_host.warp_finished.connect(_on_dialog_closed)
+	if start_in_base and benchmark == null:
+		scene_host.enable()
 	_on_dialog_closed()
 	_show_end_if_finished()
 
@@ -228,6 +239,8 @@ func _on_end_viewing_changed(viewing: bool) -> void:
 func sync_before_save() -> void:
 	if GameManager.is_running():
 		world.sync()
+		if scene_host.base != null:
+			scene_host.base.report_body()
 
 
 ## Esc-Menü „Speichern“: sofort auf den aktiven Platz; Rückmeldung im Menü. OK oder Fehler.
@@ -338,6 +351,7 @@ func _on_dialog_closed() -> void:
 		and not quarterly_dialog.visible
 		and (not end_screen.visible or end_screen.phase() == EndScreen.Phase.VIEWING)
 		and not pause_menu.visible
+		and not scene_host.busy()
 		and not tree_view.is_open
 		and not overview.is_open
 		and not endless_panel.is_open
@@ -413,7 +427,7 @@ func _music_flags() -> int:
 		flags |= MusicMood.FLAG_SHOP
 	if build != null and build.active():
 		flags |= MusicMood.FLAG_BUILD
-	if world.rig.in_vehicle() or world.rig.is_flying():
+	if not scene_host.in_base() and (world.rig.in_vehicle() or world.rig.is_flying()):
 		flags |= MusicMood.FLAG_VEHICLE
 	if end_screen.visible and end_screen.phase() >= EndScreen.Phase.REPORT:
 		flags |= MusicMood.FLAG_CREDITS
@@ -552,7 +566,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("event_action", false, true):
 		# F am Lager: Waren einlegen (vor der Ereignis-Aktion).
-		if world.input_enabled and (world.interact.press_alt() or event_action()):
+		if (
+			world.input_enabled
+			and not scene_host.in_base()
+			and (world.interact.press_alt() or event_action())
+		):
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("open_report", false, true):
 		if world.input_enabled and open_report():
@@ -648,6 +666,7 @@ func _build_fleet_ui() -> void:
 func _fleet_ui_allowed() -> bool:
 	return (
 		_menu_allowed()
+		and not scene_host.in_base()
 		and world.input_enabled
 		and not pause_menu.visible
 		and GameManager.is_running()
@@ -694,6 +713,9 @@ func _intro_walk() -> float:
 
 ## Kontext-Hinweis ([HudModel]), Steuerungs-Zeile im Klemmbrett, Höhe/Tempo im Fahrzeug.
 func _update_hints() -> void:
+	if scene_host.in_base():
+		_update_base_hints()
+		return
 	# Zu Fuß heißt die Steuerungsart in HudModel "" (FleetControl: "walk").
 	var mode: String = world.fleet.control_mode().replace("walk", "")
 	overview.controls_key = CONTROLS_KEYS.get(mode, "HUD_HINT_CONTROLS")
@@ -751,10 +773,43 @@ func _update_hints() -> void:
 	hud.set_vehicle_readout(tr("HUD_VEHICLE_READOUT") % [fmt.distance(h), kmh])
 
 
+## Hinweise in der Basis: nur der Teleporter-Hinweis, kein Welt-Zustand (B7).
+func _update_base_hints() -> void:
+	overview.controls_key = CONTROLS_KEYS[""]
+	hud.set_interaction(Interaction.Prompt.new())
+	hud.set_vehicle_readout("")
+	hud.minimap().visible = false
+	var h: HudModel.Hint = HudModel.Hint.new()
+	if world.input_enabled and not scene_host.busy():
+		h.key = scene_host.base_hint()
+	hud.set_context(h)
+
+
+## Der Spieler wechselt zwischen Basis und Welt: Kompass nur in der Welt, Hinweise neu.
+func _on_place_changed(place: String) -> void:
+	var in_world: bool = place == SceneHost.PLACE_WORLD
+	hud.compass().visible = in_world
+	hud.minimap().visible = in_world and settings_menu.minimap_on and benchmark == null
+	_update_hints()
+
+
+## Reisewunsch abgelehnt: kurzer Hinweis je Grund.
+func _on_travel_refused(reason: String) -> void:
+	match reason:
+		"flight":
+			hud.flash_hint("HINT_NO_TRAVEL_IN_FLIGHT")
+		TravelCommand.CARRYING:
+			hud.flash_hint("HINT_TRAVEL_CARRYING")
+		TravelCommand.SAME_PLACE:
+			pass
+		_:
+			hud.flash_hint("HINT_TRAVEL_REFUSED")
+
+
 ## Kompass-Leiste: Blickrichtung der Kamera, Basislager, Feldbüro, eigenes Fahrzeug (das
 ## zuletzt gekaufte, in dem man nicht sitzt), nächste Rodungsfront, Umweltprüfer.
 func _update_compass() -> void:
-	if not GameManager.is_running():
+	if not GameManager.is_running() or scene_host.in_base():
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:

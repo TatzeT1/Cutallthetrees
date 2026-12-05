@@ -1763,3 +1763,8 @@ TREE_CLASS_SPRUCE,Fichte,Spruce
 TREE_CLASS_PINE,Kiefer,Pine
 TREE_CLASS_ANCIENT,Urbaum,Ancient tree
 TREE_CLASS_CANOPY_RF,Kronenbaum (Regenwald),Canopy tree (rainforest)
+HINT_BASE_TELEPORTER,Teleporter: Feld betreten für die Dienstreise,Teleporter: step onto the pad for the business trip
+HINT_BASE_WALK,Basis (Graubox): Laufen mit WASD,Base (graybox): walk with WASD
+HINT_TRAVEL_CARRYING,Stämme reisen nicht mit: erst abliefern,Logs do not travel with you: deliver them first
+HINT_TRAVEL_REFUSED,Reise derzeit nicht genehmigt,Travel not currently approved
+TRAVEL_HOME_HOLD,Heimkehr … H gedrückt halten,Returning home … keep holding H

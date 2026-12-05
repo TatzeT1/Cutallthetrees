@@ -1,0 +1,56 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/world/game_world.gd" id="2_world"]
+[ext_resource type="Script" path="res://src/world/forest_renderer.gd" id="5_forest"]
+[ext_resource type="Script" path="res://src/world/player_rig.gd" id="6_rig"]
+[ext_resource type="Script" path="res://src/world/inspector_figure.gd" id="7_insp"]
+[ext_resource type="Shader" path="res://src/world/shaders/cartoon_sky.gdshader" id="17_sky"]
+
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("17_sky")
+shader_parameter/sky_top = Color(0.29, 0.64, 0.95, 1)
+shader_parameter/sky_horizon = Color(0.78, 0.95, 0.93, 1)
+shader_parameter/ground_horizon = Color(0.78, 0.95, 0.93, 1)
+shader_parameter/ground_bottom = Color(0.26, 0.45, 0.17, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.8, 0.95, 1)
+ambient_light_energy = 0.3
+tonemap_mode = 0
+tonemap_exposure = 1.14
+fog_enabled = true
+fog_light_color = Color(0.62, 0.86, 0.8, 1)
+fog_density = 0.011
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_saturation = 1.15
+adjustment_contrast = 1.1
+
+[node name="World" type="Node3D"]
+script = ExtResource("2_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+light_color = Color(1, 0.95, 0.84, 1)
+light_energy = 1.25
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 50.0
+
+[node name="ForestRenderer" type="Node3D" parent="."]
+script = ExtResource("5_forest")
+
+[node name="PlayerRig" type="Node3D" parent="."]
+script = ExtResource("6_rig")
+
+[node name="InspectorFigure" type="Node3D" parent="."]
+script = ExtResource("7_insp")
