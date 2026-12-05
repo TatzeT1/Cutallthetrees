@@ -11,7 +11,7 @@
   "schema_version": 1,
   "target_trees": 390000000000.0,
   "start": {
-    "capital": 0.0
+    "capital": 4.4
   },
   "_tools_doc": "Werkzeug-Leiter (M5.6b, M5.8 docs/FORTSCHRITT.md 3.4): Zahnstocher bis Kettensäge, beim Händler (Shop). Gate = voriges Werkzeug + Preis (keine Produzenten-Voraussetzung mehr). trees_per_click = h, Weltbäume (Ä) je Treffer; ein Treffer zählt h · m · N^γ Statistik-Bäume (hand.stat_exponent γ, m = Charakter-Multiplikator). sp_cost = Ausdauer je Hieb zu Fuß, xp = Kraft-XP-Faktor je Treffer. Herleitung: docs/BALANCING.md 2d.",
   "tools": [
@@ -3569,7 +3569,7 @@
       "stat_a": 0,
       "look": "amazon",
       "unlock": {"price": 0, "requires": ""},
-      "reset_min_share": 0.5,
+      "reset_min_share": 0.12,
       "concession_trees": 280000,
       "expansion_trees": 0,
       "tree_classes": [
@@ -3621,7 +3621,7 @@
       "target_trees": 390000000000,
       "look": "winter",
       "unlock": {"price": 5000000000, "requires": "amazon"},
-      "reset_min_share": 0.5,
+      "reset_min_share": 0.12,
       "concession_trees": 280000,
       "expansion_trees": 0,
       "tree_classes": [
@@ -3640,7 +3640,7 @@
       "target_trees": 390000000000,
       "look": "rainforest",
       "unlock": {"price": 500000000000, "requires": "winter"},
-      "reset_min_share": 0.5,
+      "reset_min_share": 0.12,
       "concession_trees": 280000,
       "expansion_trees": 0,
       "tree_classes": [
@@ -3658,8 +3658,8 @@
     "station_reach_m": 3.5,
     "hand": {"perfect_speed": 1.5, "streak_len": 3, "streak_speed": 1.25, "min_floor_frac": 0.4, "zone_base": 0.2, "zone_per_tempo_level": 0.004, "zone_max": 0.4, "zone_min": 0.15, "str_time_per_level": 0.01, "sp_cost": 1.0, "batch_sell": 6, "reach_m": 3.0},
     "hand_stations": [
-      {"id": "saw_bench", "step": 1, "name_key": "HAND_SAW_BENCH_NAME", "machine": "sawmill", "recipes": ["saw"], "requires": [], "price": 50, "upgrade_price": 5000, "min_s": 2.5, "minigame": {"type": "takt", "zone": 0.22}, "model": "base/hand/hand_saw_bench"},
-      {"id": "sell_hatch", "step": 2, "name_key": "HAND_SELL_HATCH_NAME", "machine": "sell_point", "sell": true, "requires": [], "requires_owned": ["saw_bench"], "price": 100, "upgrade_price": 10000, "min_s": 1.5, "minigame": {"type": "ring", "zone": 0.2}},
+      {"id": "saw_bench", "step": 1, "name_key": "HAND_SAW_BENCH_NAME", "machine": "sawmill", "recipes": ["saw"], "requires": [], "price": 1, "upgrade_price": 3000, "min_s": 2.0, "minigame": {"type": "takt", "zone": 0.22}, "model": "base/hand/hand_saw_bench"},
+      {"id": "sell_hatch", "step": 2, "name_key": "HAND_SELL_HATCH_NAME", "machine": "sell_point", "sell": true, "requires": [], "requires_owned": ["saw_bench"], "price": 2, "upgrade_price": 10000, "min_s": 1.5, "minigame": {"type": "ring", "zone": 0.2}},
       {"id": "chipper_crank", "step": 3, "name_key": "HAND_CHIPPER_CRANK_NAME", "machine": "chipper", "recipes": ["chip"], "requires": ["sell_hatch"], "price": 800, "upgrade_price": 25000, "min_s": 2.5, "minigame": {"type": "kreisen", "zone": 0.2}, "model": "base/hand/hand_chipper"},
       {"id": "debark_bench", "step": 4, "name_key": "HAND_DEBARK_BENCH_NAME", "machine": "debarker", "recipes": ["debark"], "requires": ["chipper_crank"], "price": 3000, "upgrade_price": 90000, "min_s": 2.0, "minigame": {"type": "haemmern", "zone": 0.2, "param": 6}},
       {"id": "glue_pot", "step": 5, "name_key": "HAND_GLUE_POT_NAME", "machine": "glue_kitchen", "recipes": ["glue"], "requires": ["debark_bench"], "price": 5000, "upgrade_price": 150000, "min_s": 2.5, "minigame": {"type": "halten", "zone": 0.2}},
@@ -4785,7 +4785,7 @@
           "out_left": [-2, 1],
           "out_side": [2, 1]
         },
-        "unlock": "lumber",
+        "unlock": "",
         "model": "base/wood_chute_s1",
         "group": "nodes",
         "base_cost": 0.0,

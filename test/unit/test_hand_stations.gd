@@ -154,7 +154,7 @@ func test_ladder_order_and_requirements() -> void:
 
 func test_too_expensive_is_rejected() -> void:
 	var s: GameSession = _session()
-	s.state.capital = 10.0
+	s.state.capital = 0.5
 	var r: CommandResult = s.apply(GameCommand.station_place("saw_bench", SAW_AT.x, SAW_AT.y))
 	assert_false(r.ok)
 	assert_eq(r.reason, HandStations.TOO_EXPENSIVE)

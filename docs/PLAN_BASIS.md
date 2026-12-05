@@ -322,7 +322,7 @@ Abnahme: Bau außerhalb freigeschalteter Räume abgelehnt, Band durch Tür erlau
 Teile `hand_*` (Rezept, Dauer, Minigame-Typ), Befehl `hand_work` mit Mindestdauer-Prüfung, Umrüsten (`station_upgrade`: Hand-Station → Maschine an Ort und Stelle), Fabrik-Pfad mit zwei Knoten je Schritt (2.2), `FactoryTasks` als Leiter, Charakter-Einfluss.
 Abnahme: Kette Stamm → Bretter → Klappe komplett von Hand im Test; Umrüsten erhält Position und Inhalt; kein Schnellfeuer (Test).
 
-**B6 – Simulator und Balancing-Struktur (XL)**
+**B6 – Simulator und Balancing-Struktur (XL) – ERLEDIGT 2026-12-06 (Branch `basis-b6`, Details im Änderungslog `docs/PLAN.md`)**
 Orts-Modell (Zeitanteile Basis/Welt je Profil, Warp-Kosten in Sekunden), Hand-Rate je Schritt, Reset-Strategie (ab Schwelle, wenn Front-Entfernung/Rate < x), „Besetzung wie zuletzt“; neue Asserts (erstes Brett ≤ 8 min, erste Automatisierung 35–60 min, 6–9 Konzessionen, keine Lücke > 3 min ohne Kauf/Aufgabe im Profil aktiv, werkmuffel ≥ 3 × normal); Checkpoints neu; `docs/BALANCING.md`.
 Abnahme: alle Profile in ihren Fenstern **als Struktur** (Feintuning User), Bericht mit Kurven.
 
