@@ -1926,3 +1926,21 @@ RESET_REHIRE_FUNDS,Das Budget reicht nicht einmal für die erste Stelle.,The bud
 HINT_BORDER,Fläche nicht lizenziert. Der Betriebsbereich endet hier – vorerst.,This acreage is pending licensing. Please enjoy the one you have.
 BORDER_SIGN,Nicht lizenziert – Zutritt nur mit Konzession,Not licensed – access by concession only
 MAP_BORDER,Grenzzaun,Boundary fence
+TUT_TITLE,Einführung (%d/%d),Onboarding (%d/%d)
+TUT_STEP_1,"Kartentisch: Konzession wählen, durch den Teleporter","Map table: pick a concession, step through the teleporter"
+TUT_STEP_2,Am Landepad: einen Baum fällen,At the landing pad: fell a tree
+TUT_STEP_3,Stamm zur Annahme am Landepad tragen,Carry a log to the intake at the landing pad
+TUT_STEP_4,Heimkehr: H gedrückt halten,Return home: hold H
+TUT_STEP_5,Am Schacht einen Stamm nehmen,Take a log at the chute
+TUT_STEP_6,Sägebock aufstellen und sägen,Install a saw trestle and saw
+TUT_STEP_7,Verkaufsklappe aufstellen,Install a sales hatch
+TUT_STEP_8,Eine Station zur Maschine umrüsten,Retool one station into a machine
+TUT_HOW_1,"Am Kartentisch E drücken, Amazonas als Reiseziel eintragen, dann in den leuchtenden Ring des Teleporters treten.","Press E at the map table, enter the Amazon as destination, then step into the glowing teleporter ring."
+TUT_HOW_2,Die Landung ist amtlich genehmigt. Mit der Axt auf einen Baum zielen und klicken; Fällen ist hier Handarbeit.,Landing has been duly approved. Aim the axe at a tree and click; felling is manual work here.
+TUT_HOW_3,Gefällten Stamm mit E aufheben und zur Annahme am Landepad tragen. Von dort fällt er durch die Röhre in die Basis.,Pick the felled log up with E and carry it to the intake at the pad. From there it drops through the tube into the base.
+TUT_HOW_4,H eine Sekunde halten bringt dich von überall zurück. Die Röhre hat inzwischen geliefert.,Holding H for one second takes you back from anywhere. The tube has delivered in the meantime.
+TUT_HOW_5,Der Schacht steht fest im Startraum. Stamm mit E nehmen; die Basis nennt das Wareneingang.,The chute is fixed in the first hall. Take a log with E; the base calls this goods receipt.
+TUT_HOW_6,"Die grüne Marke im Raum anschauen und E drücken, um den Sägebock aufzustellen. Danach mit E im Takt sägen.",Look at the green marker in the hall and press E to install the saw trestle. Then saw to the beat with E.
+TUT_HOW_7,"Die Klappe wird ebenfalls an der grünen Marke aufgestellt. Bretter im Ring-Takt verkaufen: der erste Verdienst ist gering, aber erfasst.","The hatch also goes up at its green marker. Sell boards to the ring beat: the first income is small, but on record."
+TUT_HOW_8,"An der Station E arbeitet im Takt, F rüstet zur Maschine um. Danach arbeitet die Station ohne dich.","At the station E works to the beat, F retools it into a machine. After that the station works without you."
+TICKER_FIRST_WARP,Pendelzeit ist Arbeitszeit. Deshalb haben wir sie abgeschafft.,Commuting time is working time. Which is why we abolished it.

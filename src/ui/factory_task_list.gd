@@ -21,6 +21,9 @@ var result: FactoryTasks.Result = null
 ## Leiter Hand -> Automatisierung (Paket B10): Zeilen des letzten Stands, solange die Daten
 ## Hand-Stationen haben; dann ersetzt sie die Liste der ersten Kette.
 var ladder: Array[HandLadder.Row] = []
+## Einstiegs-Aufgaben ab Spielstart in der Basis (Paket B15); solange sie offen sind, ersetzen sie
+## die Leiter.
+var tutorial: BaseTutorial.Result = null
 ## Entf gedrückt: für diese Sitzung ausgeblendet.
 var dismissed: bool = false
 ## Der Bau-Modus war in dieser Sitzung einmal offen (Schritt 1).
@@ -187,11 +190,16 @@ func refresh() -> void:
 	if not GameManager.is_running() or GameManager.session == null:
 		result = null
 		ladder = []
+		tutorial = null
 		_apply()
 		return
 	var s: GameSession = GameManager.session
 	result = FactoryTasks.evaluate(s, s.state.works, build_seen)
-	ladder = HandLadder.rows(s.defs, s.state) if ladder_mode(s) else []
+	tutorial = null
+	if ladder_mode(s):
+		var t: BaseTutorial.Result = BaseTutorial.evaluate(s)
+		tutorial = t if not t.is_done() else null
+	ladder = HandLadder.rows(s.defs, s.state) if ladder_mode(s) and tutorial == null else []
 	_apply()
 
 
@@ -206,6 +214,9 @@ func _apply() -> void:
 	var under: bool = false
 	if hidden_when.is_valid():
 		under = hidden_when.call() as bool
+	if tutorial != null:
+		_apply_tutorial(under)
+		return
 	if not ladder.is_empty():
 		_apply_ladder(under)
 		return
@@ -222,6 +233,40 @@ func _apply() -> void:
 	if key != _key:
 		_key = key
 		_rebuild(s)
+
+
+func _apply_tutorial(under: bool) -> void:
+	_aim_arrow(false)
+	var on: bool = not under and not dismissed
+	if visible != on:
+		visible = on
+	if not on:
+		return
+	var parts: PackedStringArray = [TranslationServer.get_locale(), "tutorial"]
+	for d: bool in tutorial.done:
+		parts.append("1" if d else "0")
+	var key: String = ",".join(parts)
+	if key != _key:
+		_key = key
+		_rebuild_tutorial()
+
+
+## Einstieg: acht Schritte, der aktuelle mit „Wie“-Zeile.
+func _rebuild_tutorial() -> void:
+	for c: Node in _rows.get_children():
+		_rows.remove_child(c)
+		c.queue_free()
+	var title: Label = ToonTheme.label(20, ToonTheme.COLOR_INK, false, 700)
+	title.text = tr("TUT_TITLE") % [tutorial.count_done(), BaseTutorial.STEP_COUNT]
+	_rows.add_child(title)
+	for i: int in BaseTutorial.STEP_COUNT:
+		_row(tr(BaseTutorial.step_key(i)), tutorial.done[i], i == tutorial.current)
+		if i == tutorial.current:
+			_how(tr(BaseTutorial.how_key(i)))
+	var foot: Label = ToonTheme.label(14, ToonTheme.COLOR_MUTED, false, 600)
+	foot.text = tr("TASK_DISMISS")
+	foot.set_meta("optional", true)
+	_rows.add_child(foot)
 
 
 func _apply_ladder(under: bool) -> void:
