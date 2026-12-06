@@ -118,6 +118,7 @@ Alle Dateien nach OGG Vorbis umgewandelt, lange Aufnahmen gekürzt (`assets/audi
 |---|---|---|---|---|
 | Skill-Icons, HUD-Rahmen, Hintergründe (`assets/ui/`, Details in `assets/ui/README.md`) | vom User mit einem Bildgenerator erzeugt | CC0 (vom User gewidmet) | dieses Repository | ab M5.5 Teil 5: Skill-Pfade „Wachstumsstrategie“ (Icons, Schild, Hintergrund), Cartoon-HUD (Plaketten-Icons, Stamm-Leiste, Sprechblase, Klemmbrett für Kennzahlen und Quartalsbericht); Hauptmenü und Ladebildschirm mit fünf Hintergründen `backgrounds/title_bg.jpg`, `bg_night.jpg`, `bg_factory.jpg`, `bg_aerial.jpg`, `bg_boardroom.jpg` (ab M5.6b bzw. M5.7); Holzwirtschaft-Icons noch ungenutzt (nicht im Export) |
 | Shop-Grafiken (`assets/ui/shop_src/`: Kopfbanner, Logo, Reiter-Symbole, Artikel-Symbole, Kachel-Hintergrund; daraus geschnitten `assets/ui/shop/`) | vom User mit einem Bildgenerator erzeugt (2026-12-01) | CC0 (vom User gewidmet) | dieses Repository | Shop-Fenster „Holzhandel & Bedarf Gebr. Ast“ (M5.10); die Symbole der Werkzeuge, Fahrzeuge, Schaufel und Handkarren sind aus den eigenen CC0-Modellen gerendert (`tools/shop_icons.gd`) |
+| Shop-Symbol `assets/ui/shop/bulb.png` (Leuchtmittel) | Projekt (selbst gezeichnet, prozedural per Python/PIL, 2026-12-06) | CC0 | dieses Repository | Shop-Artikel „Leuchtmittel“ (Licht-Upgrade der Basis) |
 
 ## Holzwirtschaft (vom User am 2026-11-29 bereitgestellt; ab dem Meilenstein Holzwirtschaft vorgesehen)
 | Asset | Autor | Lizenz | Quelle | Verwendet in |

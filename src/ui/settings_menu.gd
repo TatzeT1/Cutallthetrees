@@ -58,6 +58,9 @@ var _acc_title: Label
 var _acc_label: Label
 var _acc_button: Button
 var _acc_note: Label
+var _flk_label: Label
+var _flk_button: Button
+var _flk_note: Label
 var _day_button: Button
 var _rain_button: Button
 var _day_label: Label
@@ -145,6 +148,21 @@ func _init() -> void:
 	_acc_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_acc_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	acc.add_child(_acc_note)
+	var flk: HBoxContainer = HBoxContainer.new()
+	flk.add_theme_constant_override("separation", 16)
+	v.add_child(flk)
+	_flk_label = MenuStyle.label(21, MenuStyle.COLOR_INK, 600)
+	_flk_label.custom_minimum_size = Vector2(230, 0)
+	flk.add_child(_flk_label)
+	_flk_button = MenuStyle.button(200.0, MenuStyle.COLOR_LEAF, 20)
+	_flk_button.name = "FlickerButton"
+	_flk_button.pressed.connect(toggle_flicker)
+	flk.add_child(_flk_button)
+	_flk_note = MenuStyle.label(15, MenuStyle.COLOR_MUTED, 500)
+	_flk_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_flk_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_flk_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	flk.add_child(_flk_note)
 	var sky_row: HBoxContainer = HBoxContainer.new()
 	sky_row.add_theme_constant_override("separation", 16)
 	v.add_child(sky_row)
@@ -244,6 +262,7 @@ func close() -> void:
 	if _acc_dirty:
 		_acc_dirty = false
 		BodyFxSetting.save_to(AudioManager.settings_path)
+		LightFlickerSetting.save_to(AudioManager.settings_path)
 	closed.emit()
 
 
@@ -298,6 +317,13 @@ func toggle_body_fx() -> void:
 	BodyFxSetting.enabled = not BodyFxSetting.enabled
 	_acc_dirty = true
 	_fill_body_fx()
+
+
+## Flackernde Lichter der Basis an/aus: wirkt sofort, gespeichert beim Schließen.
+func toggle_flicker() -> void:
+	LightFlickerSetting.enabled = not LightFlickerSetting.enabled
+	_acc_dirty = true
+	_fill_flicker()
 
 
 func show_licenses() -> void:
@@ -371,6 +397,8 @@ func _fill_texts() -> void:
 	_acc_title.text = tr("MENU_SECTION_ACCESS")
 	_acc_label.text = tr("MENU_BODY_FX")
 	_fill_body_fx()
+	_flk_label.text = tr("MENU_FLICKER")
+	_fill_flicker()
 	_licenses_button.text = tr("MENU_LICENSES")
 	_resume_button.text = tr("MENU_BACK")
 	_sync_sliders()
@@ -388,6 +416,12 @@ func _fill_quality() -> void:
 func _fill_minimap() -> void:
 	_mini_label.text = tr("MENU_MINIMAP")
 	_mini_button.text = tr("MENU_ON") if minimap_on else tr("MENU_OFF")
+
+
+func _fill_flicker() -> void:
+	var on: bool = LightFlickerSetting.enabled
+	_flk_button.text = tr("MENU_BODY_FX_ON" if on else "MENU_BODY_FX_OFF")
+	_flk_note.text = tr("MENU_FLICKER_ON_NOTE" if on else "MENU_FLICKER_OFF_NOTE")
 
 
 func _fill_body_fx() -> void:

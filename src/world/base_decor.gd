@@ -245,21 +245,18 @@ static func _floor_lines(rect: Rect2, out: Dictionary) -> void:
 	)
 
 
-## Helligkeitsfaktor der Raumlichter zur Zeit [param t]: Stufe 1 Neonflackern mit Aussetzern,
-## Stufe 2 seltenes Netzbrummen, Stufe 3 ruhig, Stufe 4 ruhig mit langsamem Atmen.
+## Helligkeitsfaktor der Raumlichter zur Zeit [param t]: Stufe 1 weiches, seltenes Absinken
+## (kein Strobo: langsames Dimmen, nie unter 0,55), Stufe 2 seltenes
+## Netzbrummen, Stufe 3 ruhig, Stufe 4 ruhig mit langsamem Atmen. Welche Lampen flackern und ob das
+## Leuchtmittel getauscht ist, regelt [method BaseLight.level].
 static func flicker(stage: int, t: float, seed_v: float) -> float:
 	match stage:
 		1:
-			var a: float = sin(t * 11.0 + seed_v) * sin(t * 5.3 + seed_v * 1.7)
-			var b: float = sin(t * 37.0 + seed_v * 0.3)
-			if a > 0.86:
-				return 0.2 + 0.25 * b * b
-			if a > 0.7:
-				return 0.7 + 0.3 * b
-			return 1.0 - 0.06 * sin(t * 90.0 + seed_v)
+			var a: float = sin(t * 0.9 + seed_v) * sin(t * 0.37 + seed_v * 1.7)
+			return 1.0 - 0.45 * smoothstep(0.6, 0.95, a)
 		2:
-			var c: float = sin(t * 3.1 + seed_v) * sin(t * 1.3 + seed_v * 2.1)
-			return 0.78 if c > 0.97 else 1.0
+			var c: float = sin(t * 0.31 + seed_v) * sin(t * 0.13 + seed_v * 2.1)
+			return 1.0 - 0.2 * smoothstep(0.9, 0.98, c)
 		4:
 			return 0.96 + 0.04 * sin(t * 0.8 + seed_v)
 	return 1.0

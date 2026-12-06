@@ -165,6 +165,7 @@ func _ready() -> void:
 	else:
 		apply_quality(GraphicsQuality.load_from(AudioManager.settings_path))
 		BodyFxSetting.load_from(AudioManager.settings_path)
+		LightFlickerSetting.load_from(AudioManager.settings_path)
 		GameManager.ensure_started()
 		if GameManager.is_running() and GameManager.session.wants_offline_dialog():
 			show_offline_dialog(GameManager.session.offline)

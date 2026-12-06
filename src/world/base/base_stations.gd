@@ -26,6 +26,7 @@ const NAME_KEYS: Dictionary[String, String] = {
 	BaseLayout.MAP_TABLE: "BASE_MAP_TABLE_NAME",
 	BaseLayout.TOOL_STAND: "BASE_TOOL_STAND_NAME",
 	BaseLayout.TELEPORTER: "BASE_TELEPORTER_NAME",
+	BaseLight.FUSE_BOX: "BASE_FUSE_BOX_NAME",
 }
 ## Ablehnungsgrund des Kerns beim Kauf bzw. Umrüsten -> Meldung.
 const HAND_REASON_KEYS: Dictionary[String, String] = {
@@ -33,16 +34,23 @@ const HAND_REASON_KEYS: Dictionary[String, String] = {
 	HandStations.LOCKED: "HAND_NOTICE_LOCKED",
 	HandStations.REQUIRES_STATION: "HAND_NOTICE_REQUIRES",
 }
+## Hinweis „Leuchtmittel tauschen“ beim ersten Betreten: Verzögerung (s) nach dem Aufbau.
+const BULB_HINT_DELAY_S: float = 3.0
 ## Abstand (m) des Ankunftsplatzes vor dem Teleporter-Feld.
 const ARRIVAL_DIST: float = 3.4
 ## Fallback-Größe der Platzhalter (m) ohne Modell.
 const FALLBACK_TABLE: Vector3 = Vector3(2.2, 1.0, 1.4)
 const FALLBACK_STAND: Vector3 = Vector3(3.0, 2.2, 2.0)
 
+## Der Hinweis zum Leuchtmittel kam in dieser Sitzung schon (einmal je Programmstart).
+static var _hinted: bool = false
+
 var def: DefsBase.BaseDef = null
 var map_table: BaseProp = null
 var tool_stand: BaseProp = null
 var teleporter: TeleporterStation = null
+## Sicherungskasten im Start-Raum: E tauscht das Leuchtmittel ([BaseLight]).
+var fuse_box: FuseBox = null
 var gym: GymStation = null
 ## Kasino-Raum mit Tischen (Raum `casino`), baut sich auf, sobald der Raum offen ist.
 var casino: CasinoStation = null
@@ -60,6 +68,7 @@ var arrival_yaw: float = 0.0
 var _base: BaseWorld = null
 var _rig: PlayerRig = null
 var _probe_acc: float = 0.0
+var _hint_t: float = 0.0
 
 
 ## Stellt alle Stationen auf. [param p_walls] bekommt ihre Hindernisse.
@@ -92,6 +101,11 @@ func setup(p_base: BaseWorld, p_def: DefsBase.BaseDef, p_walls: PackedFloat32Arr
 			BaseLayout.rect_m(def, BaseLayout.GYM), look, p_walls, _base, _rig, _base.report_body
 		)
 		gym.control.notice.connect(func(key: String) -> void: notice.emit(key))
+	var fuse_at: Rect2 = BaseLight.fuse_rect(def)
+	if fuse_at.has_area():
+		fuse_box = FuseBox.new()
+		add_child(fuse_box)
+		fuse_box.build(fuse_at.get_center(), _bulb_owned())
 	_build_hand(p_walls)
 	casino = CasinoStation.new()
 	add_child(casino)
@@ -139,6 +153,12 @@ func _process(delta: float) -> void:
 		probe()
 	if teleporter != null:
 		teleporter.set_charge(_base.pad_charge())
+	if not _hinted and _base.input_enabled:
+		_hint_t += delta
+		if _hint_t >= BULB_HINT_DELAY_S:
+			_hinted = true
+			if GameManager.is_running() and not _bulb_owned():
+				notice.emit("BASE_NOTICE_BULB_HINT")
 
 
 # --- Blick ----------------------------------------------------------------------------------
@@ -154,6 +174,8 @@ func probe() -> void:
 		p = Interaction.resolve(s.defs, s.eco, s.concession(), s.state, me, target)
 	if not p.same_as(prompt):
 		prompt = p
+	if fuse_box != null:
+		fuse_box.set_done(_bulb_owned())
 
 
 ## Die nächste Station auf dem Blickstrahl (keine, solange die Eingabe aus ist oder geübt wird).
@@ -168,6 +190,7 @@ func find_target() -> Interaction.Target:
 	_station_target(map_table, BaseLayout.MAP_TABLE, from, dir, cands)
 	_station_target(tool_stand, BaseLayout.TOOL_STAND, from, dir, cands)
 	_station_target(teleporter, BaseLayout.TELEPORTER, from, dir, cands)
+	_station_target(fuse_box, BaseLight.FUSE_BOX, from, dir, cands)
 	if gym != null:
 		var gt: Interaction.Target = gym.control.target_at(from, dir)
 		if gt != null:
@@ -214,6 +237,8 @@ func _station_target(
 		t = (node as BaseProp).ray_hit(from, dir, REACH_VIEW)
 	elif node is TeleporterStation:
 		t = (node as TeleporterStation).ray_hit(from, dir, REACH_VIEW)
+	elif node is FuseBox:
+		t = (node as FuseBox).ray_hit(from, dir, REACH_VIEW)
 	if t < 0.0:
 		return
 	var c: Interaction.Target = Interaction.Target.of(Interaction.Kind.BASE_STATION, t)
@@ -260,6 +285,8 @@ func press() -> bool:
 			ok = true
 		Interaction.Action.ROOM_UNLOCK:
 			ok = _room_unlock(target.id)
+		Interaction.Action.BULB_SWAP:
+			ok = _bulb_swap()
 		Interaction.Action.GYM_USE:
 			ok = gym.control.start(target.id)
 			probe()
@@ -306,6 +333,24 @@ func _room_unlock(door_id: String) -> bool:
 	casino.refresh()
 	probe()
 	return true
+
+
+## E am Sicherungskasten: Leuchtmittel tauschen (Befehl `base_bulb`); bei Ablehnung eine Meldung.
+func _bulb_swap() -> bool:
+	var r: CommandResult = GameManager.submit(GameCommand.base_bulb())
+	if not r.ok:
+		notice.emit("BASE_NOTICE_" + r.reason.to_upper())
+		return false
+	AudioManager.play(AudioCues.BUY)
+	notice.emit("BASE_NOTICE_BULB_DONE")
+	if fuse_box != null:
+		fuse_box.set_done(true)
+	probe()
+	return true
+
+
+func _bulb_owned() -> bool:
+	return GameManager.is_running() and BaseLight.owned(GameManager.session.state)
 
 
 ## Kauf oder Umbau als Befehl an den Kern; bei Ablehnung eine Meldung. true bei Erfolg.

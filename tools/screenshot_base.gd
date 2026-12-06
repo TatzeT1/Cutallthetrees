@@ -10,7 +10,8 @@ extends Node
 ## `gym_training` (Einheit an der Hantelbank mit Minigame), `gym_spiel_<gerät>` (Minigame am Gerät
 ## `bench`, `dumbbells`, `treadmill`, `pullup`, `punching_bag`, `chop_stump`), `teleporter`
 ## (Station mit Hinweis und Ziel), `tutorial` (Spielstart: Einführungs-Liste, B15),
-## `uebersicht` (Halle von oben).
+## `uebersicht` (Halle von oben), `licht_vorher` / `licht_nachher` (Sicherungskasten mit Hinweis,
+## Leuchtmittel fehlt bzw. getauscht).
 ## Datei: <out>_<zustand>_<sprache>_<breite>x<hoehe>.png
 
 const WARMUP_FRAMES: int = 8
@@ -31,6 +32,8 @@ const ALL: PackedStringArray = [
 	"teleporter",
 	"tutorial",
 	"uebersicht",
+	"licht_vorher",
+	"licht_nachher",
 ]
 
 var _states: PackedStringArray = ALL
@@ -103,6 +106,7 @@ func _shoot(state: String) -> bool:
 func _prepare_state(state: String) -> void:
 	var st: GameState = GameManager.session.state
 	st.capital = 4200.0
+	st.base.bulb = state == "licht_nachher"
 	if state.begins_with("gym"):
 		if not st.progress.owned.has("gym_pass"):
 			st.progress.owned.append("gym_pass")
@@ -152,6 +156,9 @@ func _setup_view(state: String, main: Node, base: BaseWorld) -> bool:
 			_look_from(base, st.arrival_pos, c, 1.5)
 		"uebersicht":
 			_overview(base)
+		"licht_vorher", "licht_nachher":
+			var fc: Vector2 = BaseLight.fuse_rect(st.def).get_center()
+			_look_from(base, fc + Vector2(2.0, -3.2), fc, BaseLight.FUSE_Y)
 	base.report_body()
 	st.probe()
 	return true

@@ -46,6 +46,8 @@ const FX_MOBILE_STAND: String = "mobile_stand"
 const FX_QUICK_FELL: String = "quick_fell"
 ## Fabrik-Pfad (M5.9 Teil 3): schaltet den Knoten `target` aus `factory3.unlocks` frei (Wert 1).
 const FX_FACTORY_UNLOCK: String = "factory_unlock"
+## Marker des Shop-Artikels „Leuchtmittel“ ([BaseLight]); Besitz in [member BaseState.bulb].
+const FX_BASE_BULB: String = "base_bulb"
 const CHAR_EFFECTS: PackedStringArray = [
 	FX_HIT_MULT,
 	FX_HIT_MULT_FOOT,
@@ -68,6 +70,7 @@ const CHAR_EFFECTS: PackedStringArray = [
 	FX_SHOP_HOTLINE,
 	FX_MOBILE_STAND,
 	FX_QUICK_FELL,
+	FX_BASE_BULB,
 ]
 const ADDITIVE: PackedStringArray = [
 	FX_CARRY_ADD,
@@ -78,6 +81,7 @@ const ADDITIVE: PackedStringArray = [
 	FX_SHOP_HOTLINE,
 	FX_MOBILE_STAND,
 	FX_QUICK_FELL,
+	FX_BASE_BULB,
 ]
 ## Shop-Kategorien (Reiter des Händlers, FORTSCHRITT 5.1).
 const CAT_TOOL: String = "tool"

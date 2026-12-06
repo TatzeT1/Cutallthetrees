@@ -3212,6 +3212,19 @@
   },
   "shop": [
     {
+      "id": "bulb",
+      "name_key": "SHOP_BULB_NAME",
+      "desc_key": "SHOP_BULB_DESC",
+      "cost": 50.0,
+      "scope": "company",
+      "effects": [
+        {
+          "type": "base_bulb",
+          "value": 1.0
+        }
+      ]
+    },
+    {
       "id": "strap",
       "name_key": "SHOP_STRAP_NAME",
       "desc_key": "SHOP_STRAP_DESC",

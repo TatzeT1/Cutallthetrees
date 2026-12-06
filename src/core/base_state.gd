@@ -29,6 +29,8 @@ var factory_raw: Dictionary = {}
 var tube: Tube = Tube.new()
 ## Fortschritt der Hand-Stationen (B5), roh.
 var hand: Dictionary = {}
+## Leuchtmittel getauscht ([BaseLight]): ruhiges, wärmeres Licht. Nur im Spielstand, wenn gekauft.
+var bulb: bool = false
 
 
 ## Werks-Block für den Spielstand; leer ohne Werk (dann fehlt er im Spielstand).
@@ -46,6 +48,8 @@ func to_dict() -> Dictionary:
 		"tube": tube.to_dict(),
 		"hand": hand.duplicate(true),
 	}
+	if bulb:
+		out["bulb"] = true
 	var fb: Dictionary = factory_block()
 	if not fb.is_empty():
 		out["factory"] = fb
@@ -70,6 +74,8 @@ static func from_dict(v: Variant) -> BaseState:
 			b.rooms = rooms_in
 	b.tube = Tube.from_dict(GameState._dict(d, "tube"))
 	b.hand = GameState._ints(GameState._dict(d, "hand"))
+	var bv: Variant = d.get("bulb", false)
+	b.bulb = typeof(bv) == TYPE_BOOL and bv
 	var fa: Variant = d.get("factory", {})
 	if typeof(fa) == TYPE_DICTIONARY:
 		b.factory_raw = (fa as Dictionary).duplicate(true)
