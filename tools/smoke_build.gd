@@ -60,6 +60,9 @@ func _run() -> void:
 	st.refinement_level = 1
 	st.upgrades["blueprints"] = true
 	GameManager.start_with_state(st, false)
+	# Maschinenhalle A ist seit den Startraeumen gesperrt; der Test baut dort.
+	var unlock: CommandResult = GameManager.submit(GameCommand.room_unlock("hall_a"))
+	_check(unlock.ok, "Halle A freischalten: %s" % unlock.reason)
 	var packed: PackedScene = load(MAIN_SCENE) as PackedScene
 	_main = packed.instantiate()
 	_main.set("start_in_base", true)
