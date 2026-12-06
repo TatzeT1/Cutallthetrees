@@ -31,14 +31,71 @@ const MOOD_HAZE: Dictionary[StringName, Color] = {
 ## Tiefe (m) hinter [member near_m], bis zu der der Dunst voll wirkt, und seine größte Stärke.
 const HAZE_SPAN_M: float = 70.0
 const HAZE_MAX: float = 0.6
+## Nahbereich (User-Entscheidung 2026-12-06): nur ein Wiesen-/Grashang, der zur Ferne abfällt.
+## Gras je Stimmung (Fuß/Spitze über Vertexfarben, Instanzfarbe = Stimmung und Dunst).
+const GRASS_COLOR: Dictionary[StringName, Color] = {
+	&"morgen": Color(0.22, 0.42, 0.26),
+	&"gewitter": Color(0.14, 0.26, 0.27),
+	&"abend": Color(0.34, 0.3, 0.2),
+}
+const GRASS_HAZE: Dictionary[StringName, Color] = {
+	&"morgen": Color(0.68, 0.72, 0.62),
+	&"gewitter": Color(0.42, 0.5, 0.52),
+	&"abend": Color(0.62, 0.42, 0.42),
+}
+const FLOWER_COLORS: Array[Color] = [
+	Color(0.95, 0.82, 0.3), Color(0.92, 0.5, 0.62), Color(0.96, 0.96, 0.9)
+]
+## Tiefe (m), bis zu der Gras wächst; der Hang selbst reicht bis [constant SLOPE_END_M].
+const GRASS_DEPTH_M: float = 42.0
+const SLOPE_END_M: float = 100.0
+## Hang: Höhe an der Wand (unter der Brüstung), flaches Stück, danach Abfall bis zum Boden.
+const SLOPE_START_Y: float = -0.6
+const SLOPE_FLAT_M: float = 25.0
+const SLOPE_FLAT_DROP: float = 0.05
+const GRASS_SHADER: String = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
+uniform float wind = 0.14;
+uniform float brightness = 1.0;
+void vertex() {
+	float h = clamp(VERTEX.y / 0.5, 0.0, 1.5);
+	vec3 o = MODEL_MATRIX[3].xyz;
+	float s = sin(TIME * 1.7 + o.x * 0.9 + o.z * 0.6) + 0.5 * sin(TIME * 3.1 + o.z * 1.3);
+	VERTEX.x += s * wind * h * h;
+	VERTEX.z += s * wind * 0.5 * h * h;
+}
+void fragment() {
+	ALBEDO = pow(COLOR.rgb, vec3(2.2)) * brightness;
+}
+"""
 ## Variante B: Panoramen des Users (21:9) auf einem Zylinder-Segment vor der Blender-Kugel.
 const USER_DIR: String = "res://assets/textures/fenster/blick_%s.png"
+const GRAD_SHADER: String = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
+uniform vec3 horizon : source_color = vec3(0.7, 0.7, 0.7);
+uniform vec3 zenith : source_color = vec3(0.3, 0.4, 0.6);
+uniform float brightness = 1.0;
+varying vec3 dir;
+void vertex() {
+	vec3 wdir = mat3(MODEL_MATRIX) * VERTEX;
+	dir = wdir;
+	vec4 clip = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * wdir, 1.0);
+	POSITION = vec4(clip.xy, 0.0, clip.w);
+}
+void fragment() {
+	float t = clamp(normalize(dir).y * 1.6, 0.0, 1.0);
+	ALBEDO = mix(horizon, zenith, t) * brightness;
+	ALPHA = 1.0;
+}
+"""
 const CYL_RADIUS: float = 150.0
 const CYL_ARC_DEG: float = 160.0
 const CYL_ASPECT: float = 1916.0 / 821.0
 ## Lage des Horizonts im Bild (Anteil von oben) und Höhe, auf der er über dem Anker liegt.
 const CYL_HORIZON_V: float = 0.22
-const CYL_HORIZON_Y: float = -4.0
+const CYL_HORIZON_Y: float = 22.0
 const CYL_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
@@ -110,6 +167,8 @@ static var _sky_shader: Shader = null
 ## Boden relativ zum Anker (negativ: tiefer; die Fenster liegen über dem Kronendach).
 @export var ground_y: float = -15.0
 @export var seed_value: int = 4417
+## Baumschicht (Rahmenbäume, niedrige Kronen, Lianen, Fern-Kronen): standardmäßig aus.
+@export var with_trees: bool = false
 ## Entfernung zur Kamera (m), bis zu der die Aussicht sichtbar bleibt; 0 = immer.
 @export var active_range_m: float = 80.0
 
@@ -117,7 +176,7 @@ var mood: StringName = &"morgen"
 var sky: MeshInstance3D = null
 ## Variante B: Zylinder-Segment mit dem Panorama des Users (nur sichtbar bei Variante `b`).
 var cylinder: MeshInstance3D = null
-var variant: StringName = &"a"
+var variant: StringName = &"b"
 var ground: MeshInstance3D = null
 ## Alle MultiMesh-Ebenen (Bäume, Unterwuchs, Lianen, Fern-Kronen).
 var layers: Array[MultiMeshInstance3D] = []
@@ -127,6 +186,12 @@ var _forced: int = -1
 var _check_t: float = 0.0
 var _sky_mat: ShaderMaterial = null
 var _cyl_mat: ShaderMaterial = null
+var _grad_mat: ShaderMaterial = null
+var _grass_mat: ShaderMaterial = null
+var _slope_mat: StandardMaterial3D = null
+var _grass: Array[MultiMeshInstance3D] = []
+var _grass_pos: Array[PackedVector3Array] = []
+var _sky_cols: Dictionary[StringName, Array] = {}
 ## Je Ebene: Instanz-Transformationen und Grundtönung zum Neuschreiben bei Stimmungswechsel.
 var _xforms: Array[Array] = []
 var _bases: Array[PackedColorArray] = []
@@ -166,10 +231,12 @@ func build() -> void:
 	_build_sky()
 	_build_cylinder()
 	_build_ground()
-	_build_trees(rng)
-	_build_plants(rng)
-	_build_lianas(rng)
-	_build_mid_fill(rng)
+	_build_grass(rng)
+	if with_trees:
+		_build_trees(rng)
+		_build_plants(rng)
+		_build_lianas(rng)
+		_build_mid_fill(rng)
 	set_mood(mood)
 	_apply_visibility()
 
@@ -183,6 +250,10 @@ func set_mood(p_mood: StringName) -> bool:
 		_sky_mat.set_shader_parameter("pano", _texture(p_mood))
 		_sky_mat.set_shader_parameter("brightness", MOOD_BRIGHTNESS[p_mood])
 		_cyl_mat.set_shader_parameter("tex", _user_texture(p_mood))
+		var cols: Array = _gradient_colors(p_mood)
+		_grad_mat.set_shader_parameter("horizon", cols[0])
+		_grad_mat.set_shader_parameter("zenith", cols[1])
+		_retint_grass()
 		_cyl_mat.set_shader_parameter("brightness", MOOD_BRIGHTNESS[p_mood])
 		_retint()
 	return true
@@ -193,6 +264,8 @@ func set_brightness(f: float) -> void:
 	if _sky_mat != null:
 		_sky_mat.set_shader_parameter("brightness", f * MOOD_BRIGHTNESS[mood])
 		_cyl_mat.set_shader_parameter("brightness", f * MOOD_BRIGHTNESS[mood])
+		_grad_mat.set_shader_parameter("brightness", f * MOOD_BRIGHTNESS[mood])
+		_grass_mat.set_shader_parameter("brightness", f)
 
 
 ## Wählt die Fernschicht: `a` = Blender-Kugel allein, `b` = Panoramen des Users auf einem
@@ -203,6 +276,8 @@ func set_variant(p_variant: StringName) -> bool:
 	variant = p_variant
 	if cylinder != null:
 		cylinder.visible = p_variant == &"b"
+		# Variante B: nur ein einfacher Verlauf als Himmel, keine Berge der Blender-Kugel.
+		sky.material_override = _grad_mat if p_variant == &"b" else _sky_mat
 	return true
 
 
@@ -241,7 +316,27 @@ func triangle_count() -> int:
 	for mmi: MultiMeshInstance3D in layers:
 		var mm: MultiMesh = mmi.multimesh
 		n += mm.instance_count * AssetMeshes.triangle_count(mm.mesh)
+	for g: MultiMeshInstance3D in _grass:
+		n += g.multimesh.instance_count * AssetMeshes.triangle_count(g.multimesh.mesh)
 	return n
+
+
+## Anzahl Grasbüschel und Blüten.
+func grass_count() -> int:
+	var n: int = 0
+	for g: MultiMeshInstance3D in _grass:
+		n += g.multimesh.instance_count
+	return n
+
+
+## Höhe des Hangs (relativ zum Anker) in [param d] m Abstand von der Wand.
+func slope_y(d: float) -> float:
+	if d <= SLOPE_FLAT_M:
+		return SLOPE_START_Y - SLOPE_FLAT_DROP * d
+	var flat_y: float = SLOPE_START_Y - SLOPE_FLAT_DROP * SLOPE_FLAT_M
+	return lerpf(
+		flat_y, ground_y, clampf((d - SLOPE_FLAT_M) / (SLOPE_END_M - SLOPE_FLAT_M), 0.0, 1.0)
+	)
 
 
 ## Transformation der Instanz [param k] der Ebene [param i] (Anker-Raum; Tests).
@@ -304,10 +399,15 @@ func _build_sky() -> void:
 	sphere.height = 100.0
 	sphere.radial_segments = 32
 	sphere.rings = 16
+	var grad_shader: Shader = Shader.new()
+	grad_shader.code = GRAD_SHADER
+	_grad_mat = ShaderMaterial.new()
+	_grad_mat.shader = grad_shader
+	_grad_mat.render_priority = -10
 	sky = MeshInstance3D.new()
 	sky.name = "Kulisse"
 	sky.mesh = sphere
-	sky.material_override = _sky_mat
+	sky.material_override = _grad_mat if variant == &"b" else _sky_mat
 	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Die Kugel wird im Shader an die Kamera geheftet; ihr Kasten muss deshalb immer treffen.
 	sky.custom_aabb = AABB(Vector3(-1.0e5, -1.0e5, -1.0e5), Vector3(2.0e5, 2.0e5, 2.0e5))
@@ -367,19 +467,173 @@ func _build_cylinder() -> void:
 
 
 func _build_ground() -> void:
-	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(width_m * 2.4 + 60.0, 90.0)
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.12, 0.27, 0.11)
-	mat.roughness = 1.0
-	mat.metallic_specular = 0.0
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ds: PackedFloat32Array = [0.3, 8.0, 16.0, 25.0, 40.0, 60.0, 80.0, SLOPE_END_M]
+	for i: int in ds.size() - 1:
+		var d0: float = ds[i]
+		var d1: float = ds[i + 1]
+		var w0: float = width_m * 0.5 + d0 * 1.6 + 6.0
+		var w1: float = width_m * 0.5 + d1 * 1.6 + 6.0
+		var q: Array[Vector3] = [
+			Vector3(-w0, slope_y(d0), -d0),
+			Vector3(w0, slope_y(d0), -d0),
+			Vector3(w1, slope_y(d1), -d1),
+			Vector3(-w1, slope_y(d1), -d1)
+		]
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(q[k])
+	_slope_mat = StandardMaterial3D.new()
+	_slope_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_slope_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ground = MeshInstance3D.new()
-	ground.name = "Boden"
-	ground.mesh = plane
-	ground.material_override = mat
+	ground.name = "Hang"
+	ground.mesh = st.commit()
+	ground.material_override = _slope_mat
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ground.position = Vector3(0.0, ground_y - 0.05, -45.0)
 	add_child(ground)
+
+
+## Grasbüschel (viele Klingen aus Dreiecken) und wenige Blüten auf dem Hang.
+func _build_grass(rng: RandomNumberGenerator) -> void:
+	_grass_mat = ShaderMaterial.new()
+	var shader: Shader = Shader.new()
+	shader.code = GRASS_SHADER
+	_grass_mat.shader = shader
+	var tuft_pos: PackedVector3Array = PackedVector3Array()
+	var tuft_scale: PackedFloat32Array = PackedFloat32Array()
+	var flower_pos: PackedVector3Array = PackedVector3Array()
+	var n: int = roundi(width_m * 150.0)
+	for i: int in n:
+		# Dichter nah, aber bis in die Tiefe; die Fläche weitet sich mit dem Abstand.
+		var d: float = 1.0 + pow(rng.randf(), 1.4) * (GRASS_DEPTH_M - 1.0)
+		var half: float = width_m * 0.5 + d * 1.2
+		var pos: Vector3 = Vector3(rng.randf_range(-half, half), slope_y(d), -d)
+		tuft_pos.append(pos)
+		tuft_scale.append(rng.randf_range(0.8, 1.3) * (1.0 + d / 22.0))
+		if rng.randf() < 0.045:
+			flower_pos.append(pos)
+	_add_grass_layer("Gras", _tuft_mesh(rng), tuft_pos, tuft_scale, rng)
+	var fs: PackedFloat32Array = PackedFloat32Array()
+	for i: int in flower_pos.size():
+		fs.append(rng.randf_range(1.0, 1.5))
+	_add_grass_layer("Bluete", _flower_mesh(), flower_pos, fs, rng)
+
+
+func _add_grass_layer(
+	layer_name: String,
+	mesh: Mesh,
+	pos: PackedVector3Array,
+	scales: PackedFloat32Array,
+	rng: RandomNumberGenerator
+) -> void:
+	if pos.is_empty():
+		return
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = pos.size()
+	for i: int in pos.size():
+		var sc: float = scales[i]
+		var b: Basis = Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc, sc))
+		mm.set_instance_transform(i, Transform3D(b, pos[i]))
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = layer_name
+	mmi.multimesh = mm
+	mmi.material_override = _grass_mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.custom_aabb = AABB(Vector3(-120.0, -20.0, -110.0), Vector3(240.0, 25.0, 112.0))
+	add_child(mmi)
+	_grass.append(mmi)
+	_grass_pos.append(pos)
+	_retint_grass()
+
+
+## Büschel aus sieben schmalen Dreiecken; Vertexfarbe dunkel am Fuß, hell an der Spitze.
+func _tuft_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 7:
+		var a: float = float(i) / 7.0 * TAU
+		var r0: float = rng.randf_range(0.0, 0.12)
+		var h: float = rng.randf_range(0.28, 0.5)
+		var lean: float = rng.randf_range(0.04, 0.16)
+		var c: Vector3 = Vector3(cos(a) * r0, 0.0, sin(a) * r0)
+		var side: Vector3 = Vector3(-sin(a), 0.0, cos(a)) * 0.035
+		var tip: Vector3 = c + Vector3(cos(a) * lean, h, sin(a) * lean)
+		st.set_color(Color(0.55, 0.55, 0.55))
+		st.add_vertex(c - side)
+		st.add_vertex(c + side)
+		st.set_color(Color(1.15, 1.15, 1.1))
+		st.add_vertex(tip)
+	return st.commit()
+
+
+## Blüte: dünner Stiel (Dreieck) mit kleiner Pyramide darauf.
+func _flower_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color(0.45, 0.45, 0.45))
+	st.add_vertex(Vector3(-0.012, 0.0, 0.0))
+	st.add_vertex(Vector3(0.012, 0.0, 0.0))
+	st.add_vertex(Vector3(0.0, 0.42, 0.0))
+	st.set_color(Color(1.0, 1.0, 1.0))
+	var top: Vector3 = Vector3(0.0, 0.5, 0.0)
+	var ring: Array[Vector3] = [
+		Vector3(0.055, 0.4, 0.0),
+		Vector3(0.0, 0.4, 0.055),
+		Vector3(-0.055, 0.4, 0.0),
+		Vector3(0.0, 0.4, -0.055)
+	]
+	for k: int in 4:
+		st.add_vertex(ring[k])
+		st.add_vertex(ring[(k + 1) % 4])
+		st.add_vertex(top)
+	return st.commit()
+
+
+## Instanzfarben des Grases: Stimmung, Luftperspektive nach Tiefe, Blüten bunt.
+func _retint_grass() -> void:
+	if _slope_mat == null:
+		return
+	var base: Color = GRASS_COLOR.get(mood, Color.WHITE)
+	var haze: Color = GRASS_HAZE.get(mood, Color.WHITE)
+	_slope_mat.albedo_color = base.darkened(0.35)
+	for gi: int in _grass.size():
+		var mm: MultiMesh = _grass[gi].multimesh
+		var pos: PackedVector3Array = _grass_pos[gi]
+		var is_flower: bool = String(_grass[gi].name) == "Bluete"
+		for i: int in mm.instance_count:
+			var t: float = clampf(-pos[i].z / GRASS_DEPTH_M, 0.0, 1.0) * 0.6
+			var c: Color = base.lerp(haze, t)
+			if is_flower:
+				var fc: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
+				c = fc.lerp(haze, t).lerp(base, 0.25)
+			mm.set_instance_color(i, c)
+
+
+## Verlaufsfarben des Himmels (Variante B): oberer Rand des User-Panoramas, nach oben dunkler.
+func _gradient_colors(p_mood: StringName) -> Array:
+	if _sky_cols.has(p_mood):
+		return _sky_cols[p_mood]
+	var hor: Color = Color(0.7, 0.7, 0.75)
+	var tex: Texture2D = _user_texture(p_mood)
+	var img: Image = tex.get_image() if tex != null else null
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		var sum: Color = Color(0, 0, 0)
+		var cnt: int = 0
+		for y: int in 3:
+			for x: int in range(0, img.get_width(), 12):
+				sum += img.get_pixel(x, y)
+				cnt += 1
+		hor = sum / float(maxi(cnt, 1))
+	var zen: Color = Color(hor.r * 0.7, hor.g * 0.78, hor.b * 0.92)
+	var res: Array = [hor, zen]
+	_sky_cols[p_mood] = res
+	return res
 
 
 # --- Nah-Ebenen -----------------------------------------------------------------------------

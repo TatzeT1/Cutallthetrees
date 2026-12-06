@@ -22,20 +22,40 @@ func test_panorama_files_exist() -> void:
 		assert_true(ResourceLoader.exists(path), path)
 
 
-func test_attach_builds_layers_under_anchor() -> void:
+func _with_trees() -> OutsideView:
+	var v: OutsideView = OutsideView.new()
+	v.with_trees = true
+	_anchor.add_child(v)
+	return v
+
+
+func test_attach_builds_grass_slope_under_anchor() -> void:
 	var v: OutsideView = OutsideView.attach(_anchor, &"abend", 24.0)
 	assert_eq(v.get_parent(), _anchor)
 	assert_eq(v.mood, &"abend")
-	assert_gt(v.tree_count(), 5)
-	assert_gt(v.plant_count(), 3)
-	assert_gt(v.liana_count(), 1)
-	assert_gt(v.mid_count(), 10)
+	assert_gt(v.grass_count(), 500)
+	assert_eq(v.tree_count(), 0, "Bäume sind standardmäßig aus")
+	assert_eq(v.liana_count(), 0)
+	assert_eq(v.mid_count(), 0)
 	assert_not_null(v.sky)
 	assert_not_null(v.ground)
 
 
-func test_trees_stand_in_near_zone() -> void:
+func test_slope_falls_away_below_sill() -> void:
 	var v: OutsideView = OutsideView.attach(_anchor)
+	assert_lt(v.slope_y(0.0), 0.9, "unter der Brüstung")
+	var prev: float = v.slope_y(0.0)
+	for d: float in [5.0, 20.0, 30.0, 60.0, 100.0]:
+		assert_lt(v.slope_y(d), prev)
+		prev = v.slope_y(d)
+	assert_almost_eq(v.slope_y(100.0), v.ground_y, 0.01)
+
+
+func test_optional_trees_stand_in_near_zone() -> void:
+	var v: OutsideView = _with_trees()
+	assert_gt(v.tree_count(), 5)
+	assert_gt(v.liana_count(), 1)
+	assert_gt(v.mid_count(), 10)
 	var depth_min: float = INF
 	var depth_max: float = -INF
 	for li: int in v.layers.size():
@@ -52,6 +72,7 @@ func test_trees_stand_in_near_zone() -> void:
 
 func test_set_mood_switches_texture() -> void:
 	var v: OutsideView = OutsideView.attach(_anchor, &"morgen")
+	v.set_variant(&"a")
 	var mat: ShaderMaterial = v.sky.material_override as ShaderMaterial
 	var tex_morgen: Texture2D = mat.get_shader_parameter("pano") as Texture2D
 	assert_not_null(tex_morgen)
@@ -68,7 +89,8 @@ func test_unknown_mood_rejected() -> void:
 
 
 func test_mood_tints_instances() -> void:
-	var v: OutsideView = OutsideView.attach(_anchor, &"morgen")
+	var v: OutsideView = _with_trees()
+	v.set_mood(&"morgen")
 	var a: Color = v.instance_tint(0, 0)
 	v.set_mood(&"abend")
 	var b: Color = v.instance_tint(0, 0)
@@ -86,23 +108,37 @@ func test_active_override() -> void:
 func test_budget() -> void:
 	var v: OutsideView = OutsideView.attach(_anchor)
 	assert_lt(v.triangle_count(), 60000)
+	for g: MultiMeshInstance3D in v.get_children().filter(
+		func(n: Node) -> bool: return n is MultiMeshInstance3D
+	):
+		assert_eq(g.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for mmi: MultiMeshInstance3D in v.layers:
 		assert_eq(mmi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 
 
 func test_variant_switch() -> void:
 	var v: OutsideView = OutsideView.attach(_anchor)
-	assert_eq(v.variant, &"a")
-	assert_false(v.cylinder.visible)
-	assert_true(v.set_variant(&"b"))
+	assert_eq(v.variant, &"b", "Variante B ist Standard")
 	assert_true(v.cylinder.visible)
+	assert_true(v.set_variant(&"a"))
+	assert_false(v.cylinder.visible)
 	assert_false(v.set_variant(&"c"))
-	assert_eq(v.variant, &"b")
+	assert_eq(v.variant, &"a")
 
 
-func test_view_stays_free_in_upper_window() -> void:
-	# Kronen im Nahbereich liegen unter der Brüstung oder sind die wenigen hohen Rahmenbäume.
+func test_variant_b_has_no_blender_sphere_mountains() -> void:
 	var v: OutsideView = OutsideView.attach(_anchor)
+	var mat: ShaderMaterial = v.sky.material_override as ShaderMaterial
+	var no_pano: Texture2D = mat.get_shader_parameter("pano") as Texture2D
+	assert_null(no_pano, "Variante B: nur Verlauf als Himmel")
+	v.set_variant(&"a")
+	mat = v.sky.material_override as ShaderMaterial
+	var pano: Texture2D = mat.get_shader_parameter("pano") as Texture2D
+	assert_not_null(pano)
+
+
+func test_view_stays_free_with_optional_trees() -> void:
+	var v: OutsideView = _with_trees()
 	var tall: int = 0
 	for li: int in v.layers.size():
 		if not String(v.layers[li].name).begins_with("Baum"):
@@ -114,7 +150,7 @@ func test_view_stays_free_in_upper_window() -> void:
 
 
 func test_haze_brightens_with_depth() -> void:
-	var v: OutsideView = OutsideView.attach(_anchor, &"morgen")
+	var v: OutsideView = _with_trees()
 	var near_c: Color = Color.BLACK
 	var far_c: Color = Color.BLACK
 	for li: int in v.layers.size():

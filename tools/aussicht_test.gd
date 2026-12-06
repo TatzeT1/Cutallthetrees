@@ -57,32 +57,17 @@ func _ready() -> void:
 		view.set_mood(&"gewitter")
 		_look(Vector3(0.0, 1.7, 3.5), Vector3(0.0, 2.0, -12.0))
 		await _shot("aussicht_gewitter")
-	# Variante B: Panoramen des Users auf einem Zylinder-Segment vor der Blender-Kugel.
-	view.set_variant(&"b")
-	view.set_mood(&"morgen")
-	if _want("aussicht_nah_b"):
-		_look(Vector3(0.0, 1.7, 3.5), Vector3(0.0, 2.0, -12.0))
-		await _shot("aussicht_nah_b")
-	if _want("aussicht_seitlich_b"):
-		_look(Vector3(-6.0, 1.7, 3.5), Vector3(2.0, 2.0, -12.0))
-		await _shot("aussicht_seitlich_b")
-	if _want("aussicht_abend_b"):
-		view.set_mood(&"abend")
-		_look(Vector3(0.0, 1.7, 3.5), Vector3(0.0, 2.0, -12.0))
-		await _shot("aussicht_abend_b")
+	# Variante A: Blender-Kugel als Fernschicht (Standard ist B, das User-Panorama auf dem Zylinder).
 	view.set_variant(&"a")
-	print(
-		(
-			"AUSSICHT: Baeume=%d Pflanzen=%d Lianen=%d Fern=%d Dreiecke=%d"
-			% [
-				view.tree_count(),
-				view.plant_count(),
-				view.liana_count(),
-				view.mid_count(),
-				view.triangle_count()
-			]
-		)
-	)
+	view.set_mood(&"morgen")
+	if _want("aussicht_nah_a"):
+		_look(Vector3(0.0, 1.7, 3.5), Vector3(0.0, 2.0, -12.0))
+		await _shot("aussicht_nah_a")
+	if _want("aussicht_seitlich_a"):
+		_look(Vector3(-6.0, 1.7, 3.5), Vector3(2.0, 2.0, -12.0))
+		await _shot("aussicht_seitlich_a")
+	view.set_variant(&"b")
+	print("AUSSICHT: Gras=%d Dreiecke=%d" % [view.grass_count(), view.triangle_count()])
 	get_tree().quit()
 
 
