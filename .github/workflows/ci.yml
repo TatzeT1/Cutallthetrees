@@ -39,7 +39,9 @@ jobs:
       # GUT ~14 min, Simulator ~11 min und danach ~330 Screenshot-Zustände mit Software-Vulkan
       # (Zeitlimit des Posen-Schritts allein 75 min). Jetzt laufen Tests und Screenshots (3 Teile)
       # als parallele Jobs (VERIFY_PART, SHOT_SHARD in scripts/verify.sh).
-      - name: verify.sh (ohne Screenshots)
+      # VERIFY_PART=tests: GUT in Teilen, Simulator, Smoke-Tests, Export-Ton. Ego-Benchmark und
+      # Rendering-Spike laufen als eigene Jobs (Job "verify-part"), Screenshots im Job "screenshots".
+      - name: verify.sh (Teil tests)
         env:
           STEP_TIMEOUT: "2400"
         run: VERIFY_FULL=1 VERIFY_PART=tests GODOT="${GODOT:-godot}" scripts/verify.sh
@@ -89,10 +91,10 @@ jobs:
           if-no-files-found: ignore
 
       # M0.5: Rendering-Spike (eigenes Projekt unter spikes/rendering, Wegwerf-Code).
-      # verify.sh hat das Spike-Projekt bereits importiert.
       - name: Export Rendering-Spike (Windows / Linux)
         run: |
           G="${GODOT:-godot}"
+          "$G" --headless --path spikes/rendering --audio-driver Dummy --import || true
           W="$PWD/build/export/spike-windows"; L="$PWD/build/export/spike-linux"
           mkdir -p "$W" "$L"
           "$G" --headless --path spikes/rendering --export-release "Windows Desktop" "$W/kahlschlag_spike.exe"
@@ -121,6 +123,49 @@ jobs:
             build/export/windows/kahlschlag.exe
             build/export/linux/kahlschlag.x86_64
             build/export/macos/kahlschlag.zip
+
+  verify-part:
+    name: Verify (${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [bench, spike]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          use-dotnet: false
+          include-templates: false
+
+      - name: Systempakete (Xvfb, Mesa lavapipe für Vulkan)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers libvulkan1
+
+      - name: gdtoolkit
+        run: pip install "gdtoolkit==4.*"
+
+      - name: verify.sh (Teil ${{ matrix.part }})
+        env:
+          STEP_TIMEOUT: "2400"
+        run: VERIFY_FULL=1 VERIFY_PART=${{ matrix.part }} GODOT="${GODOT:-godot}" scripts/verify.sh
+
+      - name: Logs hochladen
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: verify-${{ matrix.part }}
+          path: |
+            build/logs/
+            build/bench/
+            build/spike/
+            build/screenshots/spike_*.png
+          if-no-files-found: ignore
 
   screenshots:
     name: Screenshots (Teil ${{ matrix.shard }}/8)

@@ -10,10 +10,15 @@
 #   VERIFY_FULL=1  voller Lauf (~25 min, CI und auf Anfrage, z. B. wenn der User ein Problem
 #                  meldet): alles nacheinander, alle Screenshot-Zustände DE 1280x720, dazu die
 #                  textlastigen UI-Zustände zusätzlich DE 1920x1080 und EN 1280x720, Benchmark, Spike.
-#   VERIFY_PART=tests|shots  (CI, 2026-12-05) teilt den vollen Lauf auf parallele Jobs: "tests" = alles außer
-#                  Schritt 7, "shots" = Import, Parse, Lint und Schritt 7 (Screenshots). Der volle Lauf in
-#                  einem Job sprengte das 100-Minuten-Limit (Software-Vulkan, ~330 Zustände).
-#   SHOT_SHARD=i/n  nur der i-te von n Teilen der Screenshot-Zustände (CI: drei Jobs 1/3 bis 3/3).
+#   VERIFY_PART=all|tests|bench|spike|shots  teilt den Lauf in Teile, jeder soll sicher < 12 min bleiben
+#                  (Regel: kein Befehl > 15 min). Schritte 1-3 (Import, Parse, Lint) laufen in jedem Teil.
+#                  import = nur Schritte 1-3 (kalter Erstimport in frischem Worktree dauert ~6 min);
+#                  gut = GUT in GUT_SHARDS Teilen parallel (4); sim = Simulator, Smoke-Tests, Export-Ton parallel (5, 6, 6a, 6c, 6d);
+#                  tests = gut + sim zusammen (Standardlauf-Form; auf einem ausgelasteten PC > 12 min);
+#                  bench = Ego-Benchmark (6b, BENCH_ALL=1 für alle Szenarien); spike = Rendering-Spike (8);
+#                  shots = Screenshots (7, mit SHOT_SHARD). all = bisheriges Verhalten (voller Lauf nacheinander).
+#                  scripts/verify_full_parts.sh ruft alle Teile nacheinander mit timeout 900 auf.
+#   SHOT_SHARD=i/n  nur der i-te von n Teilen der Screenshot-Zustände (Zuordnung stabil per Hash des Namens).
 #   SHOTS="frei_*,gelaende_*"  nur Screenshot-Zustände, deren Name auf eines der Muster passt.
 #   BENCH_ALL=1    Ego-Benchmark (headless) mit allen Szenarien statt der Auswahl BENCH_ONLY
 #                  (Zeitbudget ~25 min, M5.5-Fix-Runde; Messwerte entstehen ohnehin unter Xvfb).
@@ -37,6 +42,7 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
 VERIFY_FULL="${VERIFY_FULL:-0}"
 VERIFY_PART="${VERIFY_PART:-all}"
 SHOT_SHARD="${SHOT_SHARD:-}"
+case "$VERIFY_PART" in all|import|tests|gut|sim|bench|spike|shots) ;; *) echo "VERIFY_PART unbekannt: $VERIFY_PART (all|import|tests|gut|sim|bench|spike|shots)" >&2; exit 2 ;; esac
 SHOTS="${SHOTS:-}"
 # Standardlauf: nur DE 1280x720; SHOT_SIZES/SHOT_LOCALES lassen sich setzen (z. B. für EN-Texte:
 # SHOT_LOCALES=de,en SHOT_SIZES=1280x720,1920x1080 SHOTS="hud_zu_fuss,…" scripts/verify.sh).
@@ -125,6 +131,7 @@ fi
 
 # 4.–6. Standardlauf: GUT in Teilen, Simulator und Smoke-Test parallel.
 GUT_SHARDS="${GUT_SHARDS:-3}"
+[[ "$VERIFY_PART" == "gut" ]] && GUT_SHARDS="${GUT_SHARDS_GUT:-5}"
 # Schwere Testdateien (Sekunden, Stand 2026-11-30) für die Verteilung; alle anderen zählen 1.
 declare -A GUT_WEIGHT=([test_game_world.gd]=95 [test_checkpoints.gd]=32 [test_fleet_world.gd]=26
   [test_crews_world.gd]=26 [test_finale_ui.gd]=25 [test_satire_ui.gd]=25 [test_playthrough.gd]=19
@@ -154,14 +161,33 @@ finish_bg() {
     fi
   done
 }
+bench_step() {
+  # 6b. Ego-Benchmark (M2): kompletter Ablauf headless (Dummy-Renderer, fps bedeutungslos),
+  #     prüft nur, dass alle Szenarien laufen und die CSV vollständig ist.
+  BENCH_OUT="$ROOT/build/bench"
+  rm -rf "$BENCH_OUT"
+  # Je Fortbewegungsart und Lage ein Szenario, dazu das Werk (alle: BENCH_ALL=1).
+  BENCH_ONLY="${BENCH_ONLY:-foot_start,foot_felling,stream_2km,fly_1500m,fly_400km,lake_shore,drive_road,heli_low,front_crews_p10,foot_start_low,dozer_front,orbit,factory_walk,factory_max,foot_night,walk_rain,foot_storm,factory_night}"
+  BENCH_ARGS=(--benchmark --bench-seconds=0.2 --quit-when-done --bench-out="$BENCH_OUT")
+  [[ "${BENCH_ALL:-0}" == "1" ]] || BENCH_ARGS+=(--bench-only="$BENCH_ONLY")
+  if run_step "6b Ego-Benchmark (headless, Ablauf)" "$LOG_DIR/6b_bench.log" -- \
+    "$GODOT" --headless --audio-driver Dummy res://scenes/main.tscn -- "${BENCH_ARGS[@]}"; then
+    BENCH_N=$(sed -n 's/^BENCH_SCENARIOS: \([0-9]\+\).*/\1/p' "$LOG_DIR/6b_bench.log" | tail -1)
+    BENCH_ROWS=$(grep -c . "$BENCH_OUT/benchmark_latest.csv" 2>/dev/null) || BENCH_ROWS=0
+    if [[ -z "$BENCH_N" || "$BENCH_ROWS" -ne $((BENCH_N + 1)) ]]; then
+      record "6b Ego-Benchmark: CSV unvollständig (${BENCH_ROWS} Zeilen, erwartet $((${BENCH_N:-0} + 1)))" FAIL
+    fi
+  fi
+  grep -E '^BENCH(:|_FILE|_FACTORY)' "$LOG_DIR/6b_bench.log" | sed "s|$ROOT/||; s/^/    /"
+}
 # 6c. Export-Ton (Playtest-Runde 2, Paket A): Linux-Paket als ZIP exportieren und prüfen, dass
 #     alle Dateien des Motortons darin liegen (User 2026-11-30: „beim Fahren höre ich nichts“).
 # Eindeutiger Name je Lauf (PID), damit parallele Läufe/Worktrees sich nicht überschreiben.
 EXPORT_CHECK="$ROOT/build/tmp/export_check_$$.zip"
 EXPORT_AUDIO_CMD=(bash -c "rm -f '$EXPORT_CHECK' && mkdir -p '$ROOT/build/tmp' && '$GODOT' --headless --audio-driver Dummy --export-pack Linux '$EXPORT_CHECK' && '$GODOT' --headless --audio-driver Dummy -s res://tools/check_export_audio.gd -- '$EXPORT_CHECK'; code=\$?; rm -f '$EXPORT_CHECK'; exit \$code")
-if [[ "$VERIFY_PART" == "shots" ]]; then
-  record "4-6 Tests (VERIFY_PART=shots: im Job tests)" SKIP
-elif [[ "$VERIFY_FULL" == "1" ]]; then
+if [[ "$VERIFY_PART" == "shots" || "$VERIFY_PART" == "bench" || "$VERIFY_PART" == "spike" || "$VERIFY_PART" == "import" ]]; then
+  record "4-6 Tests (VERIFY_PART=$VERIFY_PART: im Teil tests)" SKIP
+elif [[ "$VERIFY_FULL" == "1" && "$VERIFY_PART" == "all" ]]; then
 # 4. GUT-Tests
 run_step "4 GUT-Tests" "$LOG_DIR/4_gut.log" -- "$GODOT" --headless --audio-driver Dummy -s res://addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
 grep -E '^(Tests|Passing|Failing|Pending|Asserts)' "$LOG_DIR/4_gut.log" | sed 's/^/    /'
@@ -169,7 +195,7 @@ grep -E '^(Tests|Passing|Failing|Pending|Asserts)' "$LOG_DIR/4_gut.log" | sed 's
 # 5. Balancing-Simulator (ab M1)
 if [[ -f tools/balance_sim.gd ]]; then
   run_step "5 Balancing-Simulator" "$LOG_DIR/5_sim.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd
-  grep -E '^SIM' "$LOG_DIR/5_sim.log" | sed 's/^/    /'
+  grep -E '^SIM' "$LOG_DIR/5_sim.log" 2>/dev/null | sed 's/^/    /'
 else
   record "5 Balancing-Simulator (ab M1)" SKIP
 fi
@@ -177,7 +203,7 @@ fi
 # 6. Smoke-Test (ab M2)
 if [[ -f tools/smoke_test.tscn ]]; then
   run_step "6 Smoke-Test" "$LOG_DIR/6_smoke.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_test.tscn
-  grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" | sed "s|$ROOT/||; s/^/    /"
+  grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" 2>/dev/null | sed "s|$ROOT/||; s/^/    /"
 else
   record "6 Smoke-Test (ab M2)" SKIP
 fi
@@ -194,25 +220,9 @@ if [[ -f tools/smoke_build.tscn ]]; then
   grep -E '^SMOKE BAU' "$LOG_DIR/6d_smoke_build.log" | sed 's/^/    /'
 fi
 
-# 6b. Ego-Benchmark (M2): kompletter Ablauf headless (Dummy-Renderer, fps bedeutungslos),
-#     prüft nur, dass alle Szenarien laufen und die CSV vollständig ist.
-BENCH_OUT="$ROOT/build/bench"
-rm -rf "$BENCH_OUT"
-# Je Fortbewegungsart und Lage ein Szenario, dazu das Werk (alle: BENCH_ALL=1).
-BENCH_ONLY="${BENCH_ONLY:-foot_start,foot_felling,stream_2km,fly_1500m,fly_400km,lake_shore,drive_road,heli_low,front_crews_p10,foot_start_low,dozer_front,orbit,factory_walk,factory_max,foot_night,walk_rain,foot_storm,factory_night}"
-BENCH_ARGS=(--benchmark --bench-seconds=0.2 --quit-when-done --bench-out="$BENCH_OUT")
-[[ "${BENCH_ALL:-0}" == "1" ]] || BENCH_ARGS+=(--bench-only="$BENCH_ONLY")
-if run_step "6b Ego-Benchmark (headless, Ablauf)" "$LOG_DIR/6b_bench.log" -- \
-  "$GODOT" --headless --audio-driver Dummy res://scenes/main.tscn -- "${BENCH_ARGS[@]}"; then
-  BENCH_N=$(sed -n 's/^BENCH_SCENARIOS: \([0-9]\+\).*/\1/p' "$LOG_DIR/6b_bench.log" | tail -1)
-  BENCH_ROWS=$(grep -c . "$BENCH_OUT/benchmark_latest.csv" 2>/dev/null) || BENCH_ROWS=0
-  if [[ -z "$BENCH_N" || "$BENCH_ROWS" -ne $((BENCH_N + 1)) ]]; then
-    record "6b Ego-Benchmark: CSV unvollständig (${BENCH_ROWS} Zeilen, erwartet $((${BENCH_N:-0} + 1)))" FAIL
-  fi
-fi
-grep -E '^BENCH(:|_FILE|_FACTORY)' "$LOG_DIR/6b_bench.log" | sed "s|$ROOT/||; s/^/    /"
+bench_step
 run_step "6c Export-Ton (Paket)" "$LOG_DIR/6c_export_audio.log" -- "${EXPORT_AUDIO_CMD[@]}"
-grep -E '^EXPORT_AUDIO: alle' "$LOG_DIR/6c_export_audio.log" | sed 's/^/    /'
+grep -E '^EXPORT_AUDIO: alle' "$LOG_DIR/6c_export_audio.log" 2>/dev/null | sed 's/^/    /'
 
 else
   mapfile -t GUT_FILES < <(find test -name 'test_*.gd' | sort)
@@ -225,30 +235,36 @@ else
     for ((n = 1; n < GUT_SHARDS; n++)); do (( SHARD_LOAD[n] < SHARD_LOAD[best] )) && best=$n; done
     SHARD_LIST[best]+="${SHARD_LIST[best]:+,}res://$f"; SHARD_LOAD[best]=$(( SHARD_LOAD[best] + w ))
   done
-  for ((n = 0; n < GUT_SHARDS; n++)); do
+  DO_GUT=1; DO_SIM=1
+  [[ "$VERIFY_PART" == "gut" ]] && DO_SIM=0
+  [[ "$VERIFY_PART" == "sim" ]] && DO_GUT=0
+  for ((n = 0; n < GUT_SHARDS && DO_GUT == 1; n++)); do
     run_bg "4 GUT-Tests (Teil $((n + 1))/$GUT_SHARDS)" "$LOG_DIR/4_gut_$n.log" -- "$GODOT" --headless --audio-driver Dummy \
       -s res://addons/gut/gut_cmdln.gd -gconfig= -gtest="${SHARD_LIST[n]}" -gprefix=test_ -gsuffix=.gd -gexit -glog=1 -gpre_run_script=res://test/helpers/pre_run.gd
   done
+  if [[ $DO_SIM -eq 1 ]]; then
   [[ -f tools/balance_sim.gd ]] && run_bg "5 Balancing-Simulator" "$LOG_DIR/5_sim.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd
   [[ -f tools/smoke_test.tscn ]] && run_bg "6 Smoke-Test" "$LOG_DIR/6_smoke.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_test.tscn
   [[ -f tools/smoke_factory.gd ]] && run_bg "6a Smoke Fabrik F3" "$LOG_DIR/6a_smoke_factory.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/smoke_factory.gd
   [[ -f tools/smoke_build.tscn ]] && run_bg "6d Smoke Bau-Modus" "$LOG_DIR/6d_smoke_build.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_build.tscn
   run_bg "6c Export-Ton (Paket)" "$LOG_DIR/6c_export_audio.log" -- "${EXPORT_AUDIO_CMD[@]}"
+  fi
   finish_bg
-  for ((n = 0; n < GUT_SHARDS; n++)); do cat "$LOG_DIR/4_gut_$n.log"; done | awk '/^(Tests|Passing Tests|Failing Tests|Asserts) /{k=$0; sub(/[ \t]+[0-9]+[ \t]*$/, "", k); v[k]+=$NF} END {for (k in v) printf "    %-20s%d\n", k, v[k]}' | sort
-  grep -E '^SIM' "$LOG_DIR/5_sim.log" | sed 's/^/    /'
-  grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" | sed "s|$ROOT/||; s/^/    /"
+  for ((n = 0; n < GUT_SHARDS && DO_GUT == 1; n++)); do cat "$LOG_DIR/4_gut_$n.log"; done | awk '/^(Tests|Passing Tests|Failing Tests|Asserts) /{k=$0; sub(/[ \t]+[0-9]+[ \t]*$/, "", k); v[k]+=$NF} END {for (k in v) printf "    %-20s%d\n", k, v[k]}' | sort
+  grep -E '^SIM' "$LOG_DIR/5_sim.log" 2>/dev/null | sed 's/^/    /'
+  grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" 2>/dev/null | sed "s|$ROOT/||; s/^/    /"
   grep -E '^SMOKE FABRIK' "$LOG_DIR/6a_smoke_factory.log" 2>/dev/null | sed 's/^/    /'
   grep -E '^SMOKE BAU' "$LOG_DIR/6d_smoke_build.log" 2>/dev/null | sed 's/^/    /'
-  grep -E '^EXPORT_AUDIO: alle' "$LOG_DIR/6c_export_audio.log" | sed 's/^/    /'
-  record "6b Ego-Benchmark (Standardlauf; VERIFY_FULL=1 für den vollen Lauf)" SKIP
+  grep -E '^EXPORT_AUDIO: alle' "$LOG_DIR/6c_export_audio.log" 2>/dev/null | sed 's/^/    /'
+  record "6b Ego-Benchmark (nicht im Teil tests; VERIFY_PART=bench oder VERIFY_FULL=1 VERIFY_PART=all)" SKIP
 fi
+[[ "$VERIFY_PART" == "bench" ]] && bench_step
 
 # 7. Screenshots (Vulkan: lokale GPU bzw. Mesa lavapipe unter Xvfb); im Standardlauf nur mit SHOTS.
 if [[ $NO_SHOTS -eq 1 ]]; then
   record "7 Screenshots (--no-screenshots)" SKIP
-elif [[ "$VERIFY_PART" == "tests" ]]; then
-  record "7 Screenshots (VERIFY_PART=tests: im Job shots)" SKIP
+elif [[ "$VERIFY_PART" != "all" && "$VERIFY_PART" != "shots" ]]; then
+  record "7 Screenshots (VERIFY_PART=$VERIFY_PART: im Teil shots)" SKIP
 elif [[ "$VERIFY_FULL" != "1" && -z "$SHOTS" ]]; then
   record "7 Screenshots (Standardlauf; SHOTS=... oder VERIFY_FULL=1)" SKIP
 elif ! have_display; then
@@ -270,8 +286,8 @@ else
 fi
 
 # 8. Rendering-Spike (M0.5, eigenes Godot-Projekt unter spikes/rendering, Wegwerf-Code)
-if [[ "$VERIFY_FULL" != "1" || "$VERIFY_PART" == "shots" ]]; then
-  record "8 Rendering-Spike (Standardlauf oder Job shots; VERIFY_FULL=1 für den vollen Lauf)" SKIP
+if [[ "$VERIFY_PART" != "spike" && ( "$VERIFY_FULL" != "1" || "$VERIFY_PART" != "all" ) ]]; then
+  record "8 Rendering-Spike (nur VERIFY_PART=spike oder VERIFY_FULL=1 VERIFY_PART=all)" SKIP
 elif [[ -f "$SPIKE/project.godot" ]]; then
   rm -rf "$SPIKE_OUT"; mkdir -p "$SPIKE_OUT"
   run_step "8a Spike: Import" "$LOG_DIR/8a_spike_import.log" -- "$GODOT" --headless --path "$SPIKE" --audio-driver Dummy --import
