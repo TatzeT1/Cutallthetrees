@@ -80,8 +80,11 @@ func test_full_lots_in_the_chute_part_can_be_taken_too() -> void:
 	assert_eq(ChuteTake.stock(defs, s.state), 14, "ein Los im Schacht, zwei Stämme in der Röhre")
 	_at_chute(s)
 	assert_true(s.apply(GameCommand.factory_take(_chute(s), "log", 4)).ok)
-	assert_eq(s.state.host().logs.size(), 4)
-	assert_eq(ChuteTake.stock(defs, s.state), 10)
+	# Die Trage fasst nur so viele Staemme, wie die Tragekapazitaet erlaubt (hier Stufe 0).
+	var m: Economy.Modifiers = s.eco.modifiers(s.state)
+	var cap: int = mini(4, HandLogCommands.capacity(defs, m, s.state, s.state.host()))
+	assert_eq(s.state.host().logs.size(), cap)
+	assert_eq(ChuteTake.stock(defs, s.state), 14 - cap)
 
 
 func test_far_from_the_chute_nothing_is_taken() -> void:
