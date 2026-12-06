@@ -139,7 +139,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - forest_cells.gd 770 — Einzelbäume der ganzen Welt a… | f: hash32, cell_key, key_gx …+22
 - forest_mapping.gd 133 — Abbildung Fortschritt -> Rend… | f: compute, stage_for, visible_felled_instances …+4
 - forest_state.gd 134 — Maßgebliche Antwort auf „steh… | f: make_cells, cells, pattern …+12
-- game_command.gd 885 — Spieleraktionen als serialisi… | f: make, strike, fell …+70
+- game_command.gd 887 — Spieleraktionen als serialisi… | f: make, strike, fell …+70
 - game_event.gd 140 — Ereignisse aus dem Core (M5.6… | f: make, type_of, text …+2
 - game_session.gd 996 — Laufende Partie (Plan 3.2): S… | f: start, forest, concession …+24
 - game_state.gd 879 — Serialisierbares Datenmodell… | f: new_game, reseed, run …+21
@@ -549,7 +549,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - screenshot.gd (Node) 1000 — Rendert eine Szene (Forward+,…
 - screenshot_anim.gd 76 — Screenshot-Zustände für die B…
 - screenshot_base.gd (Node) 187 — Screenshot-Zustände der Basis… | ->: main.tscn
-- screenshot_basis.gd (Node) 224 — Screenshots der Basis mit Räu… | ->: main.tscn
+- screenshot_basis.gd (Node) 226 — Screenshots der Basis mit Räu… | ->: main.tscn
 - screenshot_build.gd 387 — Screenshot-Zustände für den B…
 - screenshot_build_ground.gd 199 — Screenshot-Zustände für Funda…
 - screenshot_endless.gd 60 — Screenshot-Zustände für Endlo…
