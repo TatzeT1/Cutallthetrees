@@ -199,7 +199,9 @@ func refresh() -> void:
 	if ladder_mode(s):
 		var t: BaseTutorial.Result = BaseTutorial.evaluate(s)
 		tutorial = t if not t.is_done() else null
-	ladder = HandLadder.rows(s.defs, s.state) if ladder_mode(s) and tutorial == null else []
+	ladder = []
+	if ladder_mode(s) and tutorial == null:
+		ladder = HandLadder.rows(s.defs, s.state)
 	_apply()
 
 

@@ -98,26 +98,23 @@ static func check_profile(c: BalanceChecks, r: BalanceRunner.Result) -> void:
 		float(fast),
 		"> 0 Gänge, 0 zu schnell"
 	)
-	print(
-		(
-			"SIM INFO %-18s B6 Leiter: Brett %s, Säge %s, Klappe %s, Linie %s, Automatisierung %s, "
-			+ (
-				"%d Gänge (%d perfekt), %d Werkzeuge, %d Crews"
-				% [
-					p,
-					hms.call(l.first_board_s),
-					hms.call(l.saw_bought_s),
-					hms.call(l.hatch_bought_s),
-					hms.call(l.line_bought_s),
-					hms.call(l.auto_s),
-					l.gangs,
-					l.perfect,
-					l.tools_bought,
-					l.crews
-				]
-			)
-		)
+	var fmt: String = (
+		"SIM INFO %-18s B6 Leiter: Brett %s, Säge %s, Klappe %s, Linie %s, Automatisierung %s, "
+		+ "%d Gänge (%d perfekt), %d Werkzeuge, %d Crews"
 	)
+	var vals: Array = [
+		p,
+		hms.call(l.first_board_s),
+		hms.call(l.saw_bought_s),
+		hms.call(l.hatch_bought_s),
+		hms.call(l.line_bought_s),
+		hms.call(l.auto_s),
+		l.gangs,
+		l.perfect,
+		l.tools_bought,
+		l.crews
+	]
+	print(fmt % vals)
 
 
 ## Profil-übergreifend: werkmuffel gegen normal (ohne „normal“ im Lauf gilt der Bezug 20 h).

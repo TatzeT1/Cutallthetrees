@@ -74,10 +74,10 @@ var map: FactoryMap = null
 var sim: FactorySim = null
 ## Geländehöhe (x, z) → m; ungültig: 0.
 var ground: Callable = Callable()
-
-var _rev: int = -1
 ## Ausbaustufe der Basis (B15): Schacht-Modell je Stufe (S1/S2 `wood_chute_s1`, S3/S4 `_s3`).
 var base_stage: int = 1
+
+var _rev: int = -1
 var _sets: Dictionary[String, ModelSet] = {}
 var _chunks: Array[Chunk] = []
 var _xf: Dictionary[int, Transform3D] = {}
