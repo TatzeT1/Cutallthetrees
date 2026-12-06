@@ -4,7 +4,9 @@ extends RefCounted
 ## 2026-12-05) für [Defs]. Reine Logik ohne Nodes. Fehlt der Abschnitt, gelten die Standardwerte
 ## von [FellTiming].
 
-const KEYS: PackedStringArray = ["min_work_s", "walk_allowance_s", "max_lag_s", "hand_fell"]
+const KEYS: PackedStringArray = [
+	"min_work_s", "walk_allowance_s", "max_lag_s", "hand_fell", "domino"
+]
 ## Größte erlaubte Mindestzeit (s) und kleinste (nie schneller als ein Hieb-Zyklus).
 const MIN_LIMIT_S: float = 3.0
 const MAX_LIMIT_S: float = 600.0
@@ -19,6 +21,8 @@ class FellingDef:
 	var max_lag_s: float = FellTiming.MAX_LAG_S
 	## Hand-Fällen als Minigame (Entscheidung 2026-12-06, [DefsHandFell]).
 	var hand: DefsHandFell.HandFellDef = DefsHandFell.HandFellDef.new()
+	## Domino-Fällen (Entscheidung 2026-12-06, [DefsDomino]).
+	var domino: DefsDomino.DominoDef = DefsDomino.DominoDef.new()
 
 	## Mindestzeit der Art [param kind] (s); fehlt sie in den Daten, gilt der Standardwert.
 	func min_work(kind: CrewPlan.Kind) -> float:
@@ -39,6 +43,8 @@ static func parse(d: Defs, data: Dictionary, out: FellingDef) -> void:
 	out.max_lag_s = d._opt_num(e, "max_lag_s", p, out.max_lag_s)
 	if e.has("hand_fell"):
 		DefsHandFell.parse(d, d._req_dict(e, "hand_fell", p), out.hand)
+	if e.has("domino"):
+		DefsDomino.parse(d, d._req_dict(e, "domino", p), out.domino)
 	var m: Variant = e.get("min_work_s", {})
 	if typeof(m) != TYPE_DICTIONARY:
 		d._err(p + ".min_work_s", "muss ein Objekt {Art: Sekunden} sein")
@@ -54,6 +60,7 @@ static func validate(d: Defs, f: FellingDef) -> void:
 	d._at_least(f.walk_allowance_s, 0.0, p + ".walk_allowance_s")
 	d._at_least(f.max_lag_s, 0.0, p + ".max_lag_s")
 	DefsHandFell.validate(d, f.hand)
+	DefsDomino.validate(d, f.domino)
 	var known: PackedStringArray = FellTiming.claiming_keys()
 	for k: String in f.min_work_s:
 		if not known.has(k):

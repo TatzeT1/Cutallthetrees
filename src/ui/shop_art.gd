@@ -40,6 +40,10 @@ const MODELS: Dictionary[String, String] = {
 	"beer": "res://assets/models/tools/drinks/beer_bottle_full.glb",
 	"cig": "res://assets/models/tools/smoking/cigarette_pack.glb",
 	"flask": "res://assets/models/tools/drinks/hip_flask.glb",
+	# Domino-Lizenzen: kein eigenes Symbol, die Vorschau zeigt einen Stamm.
+	"domino_1": "res://assets/models/goods/good_log.glb",
+	"domino_2": "res://assets/models/goods/good_log.glb",
+	"domino_3": "res://assets/models/goods/good_log.glb",
 }
 ## Artikel, deren Kachel-Symbol aus dem Modell gerendert wird (kein Raster-Bild vom User).
 const RENDERED_ICONS: PackedStringArray = [

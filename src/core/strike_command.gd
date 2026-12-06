@@ -66,8 +66,18 @@ static func run(
 	# Konzernstatistik (Konzept 0d.2): ein Schlag ist trees / N Weltbäume wert (Ä).
 	var eq: float = trees / k.factor(state.felled)
 	var n0: float = p.notch
-	var strike: HandFelled.Strike = state.hand.strike(cells, t, eq, standing, ranks, weights, p)
+	var strike: HandFelled.Strike = state.hand.strike(
+		cells, t, eq, standing, ranks, weights, p, cmd.has("fell")
+	)
 	p.strikes += 1
+	# Domino-Fällen (nur Hand-Fällen mit Lizenz): Mitgefallene gehören zum selben Schlag.
+	var dom: DominoFall.Result = _domino(s, cmd, p, strike, t, ranks, weights, standing)
+	var all_felled: Array = strike.felled.duplicate()
+	var all_weights: PackedFloat64Array = strike.weights.duplicate()
+	if dom != null and dom.count() > 0:
+		all_felled.append_array(dom.felled)
+		all_weights.append_array(dom.weights)
+		strike.deltas = dom.deltas
 	var keys: Array = []
 	var fm: float = 0.0
 	var wood: float = 0.0
@@ -76,18 +86,18 @@ static func run(
 	var premium: float = 0.0
 	var label: int = cls
 	var log_classes: PackedInt32Array = []
-	for i: int in strike.felled.size():
-		var ft: ForestCells.TreeInfo = strike.felled[i]
+	for i: int in all_felled.size():
+		var ft: ForestCells.TreeInfo = all_felled[i]
 		var ci: int = ft.cls
 		if ci != cls:
 			label = -1
 		if strike.swath == null:
 			keys.append([ft.gx, ft.gz])
 			p.felled += 1.0
-			premium += (k.price_factor(ci) - 1.0) * strike.weights[i]
+			premium += (k.price_factor(ci) - 1.0) * all_weights[i]
 			log_classes.append(ci)
-		fm += strike.weights[i] * k.mean_volume
-		wood += strike.weights[i]
+		fm += all_weights[i] * k.mean_volume
+		wood += all_weights[i]
 	var swath: Array = []
 	if strike.swath != null:
 		swath = [strike.swath.wx, strike.swath.wz, strike.swath.radius]
@@ -99,7 +109,9 @@ static func run(
 		HandLogCommands.credit(state, lost * HandLogCommands.unit(eco, k, state, m))
 	elif premium > 0.0:
 		HandLogCommands.credit(state, premium * HandLogCommands.unit(eco, k, state, m))
-	HandLogCommands.spawn(defs, state, strike.felled, log_classes)
+	if dom != null and dom.count() > 0 and not hold:  # Mitgefallene zahlen wie ein Schlag.
+		HandLogCommands.credit(state, dom.total_weight() * HandLogCommands.unit(eco, k, state, m))
+	HandLogCommands.spawn(defs, state, all_felled, log_classes)
 	r.ok = true
 	r.data = {
 		"trees": trees,
@@ -117,6 +129,8 @@ static func run(
 			else ""
 		),
 		"deltas": strike.deltas,
+		# Domino-Fällen: Zahl der mitgerissenen Bäume (ohne das Ziel).
+		"domino": dom.count() if dom != null else 0,
 		# Handholz: abgelegte Stämme (inkl. Überlauf) und ob der Schlag auf den Händler wartet.
 		"logs": log_classes.size() if defs.hand_logs.enabled else 0,
 		"deferred": hold,
@@ -131,3 +145,46 @@ static func run(
 				{"player": p.id, "cells": keys, "swath": swath, "fm": fm, "deltas": strike.deltas}
 			]
 		)
+
+
+## Domino-Fällen ([DominoFall]) nach einem Hand-Fällen ([param cmd] mit Plan `fell`): würfelt die
+## Mitgefallenen, trägt sie ein und rechnet sie in den Fällstand (Muster bleibt stimmig: Summe der
+## Einträge und gefällt wachsen gleich). null, wenn der Befehl kein Domino-Fällen auslöst.
+static func _domino(
+	s: GameSession,
+	cmd: Dictionary,
+	p: PlayerState,
+	strike: HandFelled.Strike,
+	target: ForestCells.TreeInfo,
+	ranks: Callable,
+	weights: Callable,
+	standing: Callable
+) -> DominoFall.Result:
+	if not cmd.has("fell") or strike.felled.size() != 1:
+		return null
+	var plan: HandFellRules.Plan = cmd["fell"] as HandFellRules.Plan
+	if not DominoFall.counts(plan, GameCommand.arg_bool(cmd, "quick")):
+		return null
+	var odds: float = DominoFall.chance(s.defs, s.state, p)
+	if odds <= 0.0:
+		return null
+	var fs: ForestState = s.forest()
+	var hand: HandFelled = s.state.hand
+	var out: DominoFall.Result = DominoFall.run(
+		s.defs.felling.domino,
+		hand,
+		fs.cells(),
+		target,
+		hand.rank_of(target.key()),
+		strike.weights[0],
+		plan.dir,
+		odds,
+		fs.seed_value,
+		p.strikes,
+		standing,
+		ranks,
+		weights
+	)
+	if out.count() > 0:
+		s.state.felled = minf(s.state.felled + out.total_weight(), float(s.defs.target_trees))
+	return out

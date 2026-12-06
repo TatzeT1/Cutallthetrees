@@ -156,6 +156,8 @@ func _close() -> void:
 	view.game = null
 	view.visible = false
 	world.rig.station_lock = false
+	# Kein Nachlauf: die Taste, die das Minigame gestartet hat, hat ihr Loslassen hier verloren.
+	world.rig.held_tool().stop_swing()
 
 
 func _quick_reset() -> void:
@@ -374,13 +376,18 @@ func _present(res: CommandResult, t: ForestCells.TreeInfo, dir: float) -> void:
 		streamer.refresh_trees(felled)
 	var eye: Vector3 = world.rig.camera().global_position
 	var n: int = 0
+	# Mitgefallene (Domino-Fällen) kippen mit kleinem Versatz in dieselbe Richtung.
+	var domino: int = int(res.number("domino"))
+	var spread: float = (
+		deg_to_rad(GameManager.session.defs.felling.domino.offset_deg) if domino > 0 else 0.9
+	)
 	for ft: ForestCells.TreeInfo in felled:
 		if n >= MAX_FALLS:
 			break
 		var pos: Vector3 = streamer.local_of(ft)
 		var way: Vector3 = Vector3(cos(dir), 0.0, sin(dir))
 		if ft.key() != t.key():
-			way = way.rotated(Vector3.UP, _rng.randf_range(-0.9, 0.9))
+			way = way.rotated(Vector3.UP, _rng.randf_range(-spread, spread))
 		if world.effects.fall_tree(
 			streamer.fall_mesh(ft, eye),
 			streamer.leaf_tint(ft),
@@ -402,6 +409,8 @@ func _present(res: CommandResult, t: ForestCells.TreeInfo, dir: float) -> void:
 	if tag != HandFellRules.TAG_FREE:
 		var tag_key: String = HandFellView.TAG_KEYS.get(tag, "FELL_TAG_FREE")
 		notice.emit(tag_key)
+	if domino > 0:
+		notice.emit(tr("FELL_DOMINO") % domino)
 	world.rig.add_shake(0.3)
 
 
@@ -444,6 +453,9 @@ func _process_quick(delta: float) -> void:
 	args["outcome"] = HandFellRules.OUT_CLEAN
 	args["quality"] = s.defs.felling.hand.quick_quality
 	var res: CommandResult = GameManager.submit(GameCommand.fell(args))
+	# Genau ein Baum je Halten: erst nach erneutem Drücken folgt der nächste.
+	_quick_tree = null
+	world.rig.held_tool().stop_swing()
 	if res.ok:
 		var fd: Dictionary = res.data.get("fell", {})
 		var dd: float = fd.get("dir", 0.0)
