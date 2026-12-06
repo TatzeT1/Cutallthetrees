@@ -1944,3 +1944,82 @@ TUT_HOW_6,"Die grüne Marke im Raum anschauen und E drücken, um den Sägebock a
 TUT_HOW_7,"Die Klappe wird ebenfalls an der grünen Marke aufgestellt. Bretter im Ring-Takt verkaufen: der erste Verdienst ist gering, aber erfasst.","The hatch also goes up at its green marker. Sell boards to the ring beat: the first income is small, but on record."
 TUT_HOW_8,"An der Station E arbeitet im Takt, F rüstet zur Maschine um. Danach arbeitet die Station ohne dich.","At the station E works to the beat, F retools it into a machine. After that the station works without you."
 TICKER_FIRST_WARP,Pendelzeit ist Arbeitszeit. Deshalb haben wir sie abgeschafft.,Commuting time is working time. Which is why we abolished it.
+ROOM_CASINO_NAME,Risikokapital-Lounge,Risk Capital Lounge
+CASINO_DOOR_NAME,Risikokapital-Lounge,Risk Capital Lounge
+CASINO_TABLE_ROULETTE,Roulette-Tisch,Roulette table
+CASINO_TABLE_BLACKJACK,Blackjack-Tisch,Blackjack table
+INTERACT_CASINO_PLAY,Platz nehmen: %s,Take a seat: %s
+INTERACT_CASINO_UNLOCK,Eröffnen: %s (%s),Open: %s (%s)
+CASINO_NOTICE_TOO_EXPENSIVE,Die Eröffnung ist noch nicht gedeckt. Kapital fehlt.,The opening is not yet covered. Capital is missing.
+CASINO_NOTICE_REQUIRES_ROOM,Zuerst Halle B erschließen. Die Lounge braucht Laufkundschaft.,Develop Hall B first. The lounge needs foot traffic.
+CASINO_NOTICE_ALREADY_OPEN,Die Lounge ist bereits in Betrieb.,The lounge is already in operation.
+CASINO_NOTICE_NO_SUCH_ROOM,Für diese Eröffnung liegt keine Genehmigung vor.,No permit exists for this opening.
+CASINO_SIGN,RISIKOKAPITAL-LOUNGE,RISK CAPITAL LOUNGE
+CASINO_DEALER_TAG,RISK OFFICER,RISK OFFICER
+CASINO_TITLE_ROULETTE,Roulette: Allokation auf Zufallsbasis,Roulette: allocation on a random basis
+CASINO_TITLE_BLACKJACK,Blackjack: aktives Liquiditätsmanagement,Blackjack: active liquidity management
+CASINO_BALANCE,Kapital: %s,Capital: %s
+CASINO_CLOSE,Lounge verlassen,Leave the lounge
+CASINO_LIMITS,Einsatz je Wette: %s bis %s,Stake per bet: %s to %s
+CASINO_RL_SPIN,Kapital allokieren,Allocate capital
+CASINO_RL_CLEAR,Positionen glattstellen,Close positions
+CASINO_RL_TOTAL,Gesamtposition: %s,Total position: %s
+CASINO_RL_MAX_BETS,Mehr als %d offene Positionen führt das Risikoreporting nicht.,Risk reporting does not track more than %d open positions.
+CASINO_RL_SPINNING,Die Kugel prüft die Marktlage.,The ball is assessing market conditions.
+CASINO_RL_WIN,Fach %d: Ertrag von %s. Wird als Prognose verbucht.,Pocket %d: yield of %s. Booked as forecast.
+CASINO_RL_LOSE,Fach %d: Liquiditätsereignis über %s.,Pocket %d: liquidity event of %s.
+CASINO_RL_ZERO,Die Null: Das Haus nimmt %s. Marktüblich.,Zero: the house takes %s. Market standard.
+CASINO_RL_HISTORY,Letzte Fächer,Recent pockets
+CASINO_RL_DOZEN_1,1. Dutzend (1-12),1st dozen (1-12)
+CASINO_RL_DOZEN_2,2. Dutzend (13-24),2nd dozen (13-24)
+CASINO_RL_DOZEN_3,3. Dutzend (25-36),3rd dozen (25-36)
+CASINO_RL_LOW,1-18,1-18
+CASINO_RL_EVEN,Gerade,Even
+CASINO_RL_ODD,Ungerade,Odd
+CASINO_RL_HIGH,19-36,19-36
+CASINO_BJ_DEAL,Position eröffnen,Open position
+CASINO_BJ_HIT,Nachschuss,Top up
+CASINO_BJ_STAND,Halten,Hold
+CASINO_BJ_DOUBLE,Verdoppeln,Double down
+CASINO_BJ_YOU,Sie halten %d. Weiter?,You hold %d. Continue?
+CASINO_BJ_DEALER,Risk Officer,Risk Officer
+CASINO_BJ_PLAYER,Ihre Position,Your position
+CASINO_BJ_STAKE,Einsatz: %s,Stake: %s
+CASINO_BJ_RULES,Geber hält ab 17. Blackjack zahlt 3:2. Verdoppeln nur auf die ersten zwei Karten.,Dealer holds on 17. Blackjack pays 3:2. Doubling only on the first two cards.
+CASINO_BJ_RESULT_WIN,Position aufgelöst: Ertrag von %s.,Position unwound: yield of %s.
+CASINO_BJ_RESULT_BLACKJACK,"Blackjack: Ertrag von %s, außerplanmäßig.","Blackjack: yield of %s, off schedule."
+CASINO_BJ_RESULT_LOSE,Position abgeschrieben: Verlust von %s.,Position written off: loss of %s.
+CASINO_BJ_RESULT_BUST,Überinvestiert: Verlust von %s.,Overinvested: loss of %s.
+CASINO_BJ_RESULT_PUSH,"Seitwärtsbewegung: Einsatz zurück, Ergebnis neutral.","Sideways movement: stake returned, neutral result."
+CASINO_ERR_BET_TOO_LOW,Unter dem Mindesteinsatz von %s ist die Position nicht bilanzierungsfähig.,Below the minimum stake of %s the position cannot be booked.
+CASINO_ERR_BET_TOO_HIGH,Das Risikolimit liegt bei %s je Position.,The risk limit is %s per position.
+CASINO_ERR_BAD_BET,Diese Position ist nicht vorgesehen.,This position is not provided for.
+CASINO_ERR_TOO_POOR,Dafür fehlt die Deckung.,There is no cover for that.
+CASINO_ERR_HAND_ACTIVE,Es läuft noch eine Position. Erst abschließen.,A position is still running. Close it first.
+CASINO_ERR_NO_HAND,Keine offene Position vorhanden.,No open position on file.
+CASINO_ERR_NO_DOUBLE,Verdoppeln ist nur auf die ersten zwei Karten zulässig.,Doubling is only permitted on the first two cards.
+CASINO_ERR_ROOM_CLOSED,Die Lounge ist noch nicht eröffnet.,The lounge has not opened yet.
+CASINO_ERR_NOT_IN_BASE,Spielen geht nur vor Ort in der Basis.,"Playing is on-site only, in the base."
+CASINO_ERR_NOT_IN_ROOM,Dafür müssen Sie in der Lounge sein.,You need to be in the lounge for that.
+CASINO_ERR_GENERIC,Die Position wurde nicht angenommen.,The position was not accepted.
+CASINO_DEALER_GREET_1,Willkommen in der Risikokapital-Lounge. Verluste heißen bei uns Liquiditätsereignisse.,"Welcome to the Risk Capital Lounge. Around here, losses are called liquidity events."
+CASINO_DEALER_GREET_2,"Setzen Sie nur, was Sie ohnehin abschreiben wollten. Das spart uns die Rückfragen.",Only wager what you were going to write off anyway. It saves us the follow-up questions.
+CASINO_DEALER_SHUFFLE_1,"Ich mische. Das ist keine Bewegung, das ist Prozessoptimierung.","Shuffling. That is not movement, that is process optimization."
+CASINO_DEALER_SHUFFLE_2,"Einen Moment, die Karten werden risikoneutral umverteilt.","One moment, the cards are being redistributed on a risk-neutral basis."
+CASINO_DEALER_SHUFFLE_3,Entschuldigen Sie die Hände. Der fünfte Kaffee wirkt.,Pardon the hands. The fifth coffee is kicking in.
+CASINO_DEALER_WIN_1,Ein Gewinn. Wir verbuchen ihn als vorübergehende Fehlallokation.,A win. We book it as a temporary misallocation.
+CASINO_DEALER_WIN_2,Glückwunsch. Die Quote wird im nächsten Quartal angepasst.,Congratulations. The odds will be adjusted next quarter.
+CASINO_DEALER_WIN_3,"Das Haus gratuliert. Das Haus schwitzt, aber es gratuliert.","The house congratulates you. The house is sweating, but it congratulates you."
+CASINO_DEALER_LOSE_1,Ihr Einsatz wurde erfolgreich in Unternehmenswert überführt.,Your stake has been successfully converted into shareholder value.
+CASINO_DEALER_LOSE_2,Das Ergebnis war statistisch vorgesehen. Wir haben dafür eine Rückstellung.,The outcome was statistically provided for. We have a reserve for it.
+CASINO_DEALER_LOSE_3,Verluste sind nur Gewinne mit Verspätung. Bei uns allerdings mit sehr viel Verspätung.,"Losses are just profits running late. At our place, very late."
+CASINO_DEALER_PUSH_1,"Gleichstand. Kein Wertverlust, kein Wertzuwachs, ein vollkommen neutrales Ergebnis.","A tie. No loss in value, no gain in value, a perfectly neutral result."
+CASINO_DEALER_PUSH_2,Unentschieden. Wir nennen das Seitwärtsbewegung.,Even. We call that sideways movement.
+CASINO_DEALER_BLACKJACK_1,"Blackjack. Außerplanmäßig, aber wir haben dafür einen Topf.","Blackjack. Unscheduled, but we have a bucket for that."
+CASINO_DEALER_BLACKJACK_2,"Einundzwanzig. Ich muss das melden. Nicht Ihnen, der Revision.","Twenty-one. I have to report this. Not to you, to Audit."
+CASINO_DEALER_BUST_1,Über einundzwanzig. Wir nennen das ambitioniertes Wachstum mit Abschlag.,Over twenty-one. We call that ambitious growth with a haircut.
+CASINO_DEALER_BUST_2,Zu viele Karten. Eine klassische Überinvestition.,Too many cards. A classic overinvestment.
+CASINO_DEALER_ZERO_1,Die Null. Die Bank dankt für Ihr Vertrauen in die Gesamtwirtschaft.,Zero. The bank thanks you for your confidence in the economy at large.
+CASINO_DEALER_ZERO_2,"Null. Das einzige Fach, in dem wir ehrlich sind.",Zero. The only pocket in which we are honest.
+CASINO_DEALER_BROKE_1,Kreditrahmen erschöpft. Darf ich Ihnen eine Finanzierungslösung für Finanzierungslösungen anbieten?,Credit line exhausted. May I offer you a financing solution for financing solutions?
+CASINO_DEALER_BROKE_2,Dafür fehlt die Deckung. Uns hält das sonst auch nicht auf.,There is no cover for that. It does not usually stop us either.

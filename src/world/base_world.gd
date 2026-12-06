@@ -34,7 +34,7 @@ const COLOR_PAD: Color = Color(0.35, 0.9, 1.0)
 const BEAM_H: float = 4.0
 ## Feste Teile, deren Rechteck der Spieler nicht betritt (Schacht). Kartentisch, Werkzeugstand,
 ## Gym und Hand-Stationen tragen ihre Hindernisse selbst ([BaseStations]).
-const SOLID_FIXED: PackedStringArray = ["chute"]
+const SOLID_FIXED: PackedStringArray = ["chute", "roulette_table", "blackjack_table"]
 
 ## false: Bewegung ruht (Dialoge, Menüs, Warp).
 var input_enabled: bool = true:

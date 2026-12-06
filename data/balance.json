@@ -3756,6 +3756,15 @@
       {
         "id": "great_hall", "name_key": "ROOM_GREAT_HALL_NAME", "rect": [25, 34, 40, 20], "height_m": 16,
         "unlock": {"price": 10000000, "requires": ["rack", "lab"]}
+      },
+      {
+        "id": "casino", "name_key": "ROOM_CASINO_NAME", "rect": [50, 3, 12, 10], "height_m": 6,
+        "unlock": {"price": 750000, "requires": ["hall_b"]},
+        "fixed": [
+          {"id": "casino_floor", "rect": [50, 3, 12, 10]},
+          {"id": "roulette_table", "rect": [58, 4, 2, 2]},
+          {"id": "blackjack_table", "rect": [58, 9, 2, 2]}
+        ]
       }
     ],
     "doors": [
@@ -3765,7 +3774,8 @@
       {"id": "door_power_rack", "rooms": ["power", "rack"], "axis": "x", "cells": [[24, 22], [24, 23]]},
       {"id": "door_power_lab", "rooms": ["power", "lab"], "axis": "z", "cells": [[7, 29], [8, 29]]},
       {"id": "door_rack_great", "rooms": ["rack", "great_hall"], "axis": "z", "cells": [[36, 33], [37, 33]]},
-      {"id": "door_lab_great", "rooms": ["lab", "great_hall"], "axis": "x", "cells": [[24, 39], [24, 40]]}
+      {"id": "door_lab_great", "rooms": ["lab", "great_hall"], "axis": "x", "cells": [[24, 39], [24, 40]]},
+      {"id": "door_b_casino", "rooms": ["hall_b", "casino"], "axis": "x", "cells": [[49, 7], [49, 8]]}
     ],
     "stages": [
       {"id": "s1_ruin", "name_key": "STAGE_S1_NAME", "price": 0, "requires_rooms": [], "look": "s1_ruin"},
@@ -3773,6 +3783,17 @@
       {"id": "s3_plant", "name_key": "STAGE_S3_NAME", "price": 1000000, "requires_rooms": ["power"], "look": "s3_plant"},
       {"id": "s4_lab", "name_key": "STAGE_S4_NAME", "price": 25000000, "requires_rooms": ["lab"], "look": "s4_lab"}
     ]
+  },
+  "_casino_doc": ["Kasino (Raum `casino` der Basis, src/core/defs_casino.gd): min_bet = kleinster Einsatz ($) je Wette bzw. Blackjack-Hand; der höchste Einsatz ist max_bet_frac des Kapitals, nach oben begrenzt durch max_bet_cap (nie unter min_bet). max_bets = Wetten je Roulette-Dreh (höchstens 5). chips = Chip-Stufen als Vielfache von min_bet (nur Anzeige). roulette: europäisch (0 bis 36), Auszahlung gewonnen je Einsatz: pay_number 35 (Zahl), pay_dozen 2, pay_even 1 (Rot/Schwarz, Gerade/Ungerade, 1-18/19-36). blackjack: Geber steht ab dealer_stand (alle 17er), Blackjack zahlt pay_num:pay_den (3:2), Double nur auf zwei Karten (allow_double).", "Der Zufall ist eigener Zustand im Spielstand (company.casino), alle Einsätze und Züge laufen als Befehle; offline, Simulator und Bot spielen nie. Der Raum hat als feste Teile den Boden (sperrt das Bauen) und je einen Roulette- und Blackjack-Tisch."],
+  "casino": {
+    "room": "casino",
+    "min_bet": 1000,
+    "max_bet_frac": 0.1,
+    "max_bet_cap": 50000000,
+    "max_bets": 5,
+    "chips": [1, 5, 25, 100, 500],
+    "roulette": {"pay_number": 35, "pay_dozen": 2, "pay_even": 1},
+    "blackjack": {"dealer_stand": 17, "pay_num": 3, "pay_den": 2, "allow_double": true}
   },
   "_sky_doc": "Tageszeit und Wetter (M5.13 Punkt 4, HOLZWIRTSCHAFT 17.5): reine Optik und Atmosphäre, keine Wirkung auf Raten (das Werk arbeitet wetterunabhängig). day_length_s = ein voller Tag in Sekunden Spielzeit; start_phase 0..1 (0 = Mitternacht, 0,5 = Mittag), start_mist = der erste Morgen beginnt mit Nebel; sunrise/sunset als Tageszeit, twilight = Breite der Dämmerung; noon_elevation_deg = Sonnenhöhe mittags. mist_chance = Wahrscheinlichkeit je Tag für Morgennebel. kinds = Episoden (Dauer min_s..max_s, Niederschlagsstärke strength_min..max); transitions = Gewichte für die nächste Art nach der aktuellen (Zufall aus dem Wetter-RNG im Spielstand). fade_s = Überblendung Regen an/aus; wet_dry_s = Abtrocknen nach dem Regen. thunder = Blitzabstand, Entfernung und Schallgeschwindigkeit (Donner kommt mit Verzögerung). Die Gewitter-Störung (Stromausfall) folgt in M6 und nutzt nur strike_seq/is_stormy.",
   "sky": {

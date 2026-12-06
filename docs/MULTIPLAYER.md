@@ -407,6 +407,9 @@ Die Basis-Umstellung erfüllt die Regeln R1–R10 durch ihre Struktur; der eigen
 | `travel` | `dest` (`base` oder Welt-ID) | In der Basis nur im Teleporter-Feld, aus der Welt von überall; nicht im Sprung, Fall oder fahrenden Fahrzeug. Getragene Stämme gehen als Lieferung in die Röhre. Ereignis `travelled`. |
 | `room_unlock` | `room` | Raum der Basis freischalten (Preis, Voraussetzung aus `base.rooms`). |
 | `base_stage_up` | – | nächste Ausbaustufe der Optik kaufen. |
+| `casino_bet_roulette` | `k0`/`a0`/`s0` ... `k4`/`a4`/`s4` (Art, Zahl, Einsatz je Wette, höchstens 5) | Roulette-Dreh im Raum `casino`: Zahl aus dem Kasino-Zufall (`company.casino`), Einsatz und Gewinn sofort ins Kapital. Nur in der Basis, im offenen Kasino-Raum, Einsatz je Wette zwischen `min_bet` und Höchsteinsatz (Anteil des Kapitals), Summe vom Kapital gedeckt. Ereignis `factory` mit `what` = Befehl. |
+| `casino_bj_deal` | `stake` | Blackjack-Hand geben (Einsatz sofort gebucht); nur ohne laufende Hand. Ein Blackjack wird sofort abgerechnet. |
+| `casino_bj_hit`, `casino_bj_stand`, `casino_bj_double` | – | Züge der laufenden Hand: Karte, Halten (Geber zieht bis 17, steht auf allen 17ern), Verdoppeln (nur auf zwei Karten, Einsatz wird nachgelegt, genau eine Karte). Die Hand liegt im Spielstand, ein zweiter Client sieht sie. Offline, Simulator und Bot spielen nie. |
 | `station_place` | `station`, `cx`, `cz`, `rot` | Hand-Station kaufen und auf ein Feld in einem offenen Raum stellen. |
 | `hand_work` | `station`, `grade` (0 normal, 1 perfekt), optional `recipe` | ein Arbeitsgang; der Kern prüft die Mindestdauer (`min_s`), Eingang und Trage. Das Minigame ist reine Darstellung, nur der Güte-Wert kommt an. |
 | `station_upgrade` | `station` | Station zur Maschine umrüsten (Werk-Teil an derselben Stelle). |

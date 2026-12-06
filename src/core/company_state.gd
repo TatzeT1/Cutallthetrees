@@ -68,6 +68,8 @@ var incidents: IncidentState = IncidentState.new()
 ## Waldbörse (M5.7 Teil 7): eigener Zufall und offene Wetten.
 var bourse_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var bourse_bets: Array = []
+## Kasino (Raum der Basis): eigener Zufall, Blackjack-Hand, Zähler ([CasinoState]).
+var casino: CasinoState = CasinoState.new()
 
 
 func _init() -> void:
@@ -140,6 +142,9 @@ func to_dict() -> Dictionary:
 	var inc: Dictionary = incidents.to_dict()
 	if not inc.is_empty():
 		out["incidents"] = inc
+	# Wie der Gegenwind: Der Block steht nur im Spielstand, wenn das Kasino benutzt wurde.
+	if not casino.is_pristine():
+		out["casino"] = casino.to_dict()
 	return out
 
 
@@ -216,6 +221,7 @@ static func from_dict(d: Dictionary) -> CompanyState:
 		s.bourse_rng.state = GameState.from_hex64(bo["rng_state"], 0)
 	var bets: Variant = bo.get("bets", [])
 	s.bourse_bets = GameState._ints(bets) if typeof(bets) == TYPE_ARRAY else []
+	s.casino = CasinoState.from_dict(GameState._dict(d, "casino"))
 	s.progress = ProgressState.from_dict(GameState._dict(d, "progress"))
 	s.sky = SkyState.from_dict(GameState._dict(d, "sky"))
 	s.incidents = IncidentState.from_dict(d.get("incidents", null))

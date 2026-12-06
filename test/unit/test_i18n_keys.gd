@@ -45,6 +45,17 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	"STAFF_KIND_",
 	# HR-Tafel: Ablehnungsgründe ([HrPanel]).
 	"HR_ERR_",
+	# Kasino: Sprüche des Croupiers ([CasinoDealerLines]), Ablehnungsgründe ([CasinoText]),
+	# Meldungen an der Tür ([BaseStations]) und Feldnamen des Roulette ([CasinoRouletteView]).
+	"CASINO_DEALER_",
+	"CASINO_ERR_",
+	"CASINO_NOTICE_",
+	"CASINO_RL_DOZEN_",
+	"CASINO_RL_LOW",
+	"CASINO_RL_HIGH",
+	"CASINO_RL_EVEN",
+	"CASINO_RL_ODD",
+	"CASINO_BJ_RESULT_",
 ]
 
 
