@@ -22,7 +22,7 @@ const FLICKER_EVERY: int = 3
 ## Sicherungskasten an der Nordwand des Start-Raums: Größe (m), Mitte als Anteil der Raumbreite,
 ## Höhe der Mitte (m).
 const FUSE_SIZE: Vector3 = Vector3(0.9, 1.1, 0.3)
-const FUSE_X_FRAC: float = 0.7
+const FUSE_X_FRAC: float = 0.12
 const FUSE_Y: float = 1.6
 ## Abstand (m) von der Wand bis zur Kastenmitte.
 const FUSE_WALL_GAP: float = 0.35

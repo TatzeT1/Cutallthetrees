@@ -20,16 +20,18 @@ func test_stations_come_from_the_fixed_parts_of_the_start_room() -> void:
 	for id: String in BaseLayout.STATIONS:
 		assert_true(BaseLayout.has(defs.base, id), "Station %s im Start-Raum" % id)
 	var size: Vector2 = BaseLayout.room_size_m(defs.base)
-	assert_eq(size, Vector2(48.0, 32.0), "Halle A: 24 x 16 Felder à 2 m")
+	assert_eq(size, Vector2(10.0, 8.0), "Eingangsflur: 5 x 4 Felder à 2 m")
 	# Rahmen des Werks: Feld (cx, cz) liegt bei x = 2 · cx, z = −2 · cz (Halle A: x 0..48, z −32..0).
 	assert_eq(BaseLayout.origin_m(defs.base), Vector2.ZERO)
-	assert_eq(BaseLayout.room_center(defs.base), Vector2(24.0, -16.0))
+	assert_eq(BaseLayout.room_center(defs.base), Vector2(43.0, 10.0))
 	assert_eq(BaseLayout.from_map(Vector2(4.0, 6.0)), Vector2(4.0, -6.0))
-	var half: Rect2 = Rect2(Vector2(0.0, -size.y), size)
 	for id: String in BaseLayout.STATIONS:
-		assert_true(half.encloses(BaseLayout.rect_m(defs.base, id)), "%s liegt in der Halle" % id)
-	assert_eq(BaseLayout.center(defs.base, BaseLayout.TELEPORTER), Vector2(43.0, -5.0))
-	assert_eq(BaseLayout.center(defs.base, BaseLayout.MAP_TABLE), Vector2(24.0, -2.0))
+		var room: DefsBase.RoomDef = BaseLayout.room_of(defs.base, id)
+		assert_not_null(room, id)
+		var rr: Rect2 = BaseRoomsView.room_rect(room)
+		assert_true(rr.encloses(BaseLayout.rect_m(defs.base, id)), "%s liegt im Raum" % id)
+	assert_eq(BaseLayout.center(defs.base, BaseLayout.TELEPORTER), Vector2(46.0, 8.0))
+	assert_eq(BaseLayout.center(defs.base, BaseLayout.MAP_TABLE), Vector2(42.0, 13.0))
 
 
 func test_unknown_station_is_infinitely_far() -> void:

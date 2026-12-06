@@ -124,7 +124,7 @@ func test_tutorial_counts_chute_and_saw_only_with_real_facts() -> void:
 	assert_true(r.done[BaseTutorial.Step.INTAKE])
 	assert_true(r.done[BaseTutorial.Step.HOME])
 	assert_eq(r.current, BaseTutorial.Step.CHUTE, "kein Stamm genommen: Schacht offen")
-	assert_true(s.apply(GameCommand.station_place("saw_bench", 5, 3)).ok)
+	assert_true(s.apply(GameCommand.station_place("saw_bench", 3, -9)).ok)
 	r = BaseTutorial.evaluate(s)
 	assert_false(r.done[BaseTutorial.Step.SAW], "Sägebock nur gekauft: noch nicht gesägt")
 	_at_chute(s)

@@ -27,7 +27,7 @@ func _filled() -> GameState:
 	run.inspector_x = 12.5
 	run.inspector_count = 4
 	s.base.stage = 2
-	s.base.rooms = PackedStringArray(["hall_a", "hall_b"])
+	s.base.rooms = PackedStringArray(["foyer", "intake", "workshop", "gym", "hall_a", "hall_b"])
 	s.base.tube = Tube.from_dict(
 		{"buffer": [40, 41], "rate_level": 1, "acc_stems": 3000, "carry": 120}
 	)
@@ -52,7 +52,7 @@ func test_new_game_has_the_blocks() -> void:
 	assert_eq(s.run().run_base_felled, 0.0)
 	assert_eq(s.run().seed_value, ForestState.DEFAULT_SEED)
 	assert_eq(s.base.stage, BaseState.START_STAGE)
-	assert_eq(s.base.rooms, PackedStringArray([BaseState.START_ROOM]))
+	assert_eq(s.base.rooms, BaseState.START_ROOMS)
 	assert_null(s.base.works)
 	assert_eq(s.host().loc, PlayerState.LOC_BASE, "Spielstart in der Basis")
 
@@ -161,7 +161,7 @@ func test_roundtrip_keeps_every_block_and_the_digest() -> void:
 	assert_eq(back.run().intakes, s.run().intakes)
 	assert_eq(back.run().inspector_x, 12.5)
 	assert_eq(back.base.stage, 2)
-	assert_eq(back.base.rooms, PackedStringArray(["hall_a", "hall_b"]))
+	assert_eq(back.base.rooms, s.base.rooms)
 	assert_eq(back.base.tube.to_dict(), s.base.tube.to_dict())
 	assert_eq(back.base.tube.lot_count(), 2)
 	assert_eq(back.base.hand, s.base.hand)

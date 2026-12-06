@@ -1,9 +1,9 @@
 extends GutTest
 ## Einstiegs-Aufgabenliste in der Basis (Paket B15): Schritte aus Tatsachen des Spielstands.
 
-const SAW_AT: Vector2i = Vector2i(5, 3)
+const SAW_AT: Vector2i = Vector2i(3, -9)
 const SAW_STATION: String = "saw_bench"
-const HATCH_AT: Vector2i = Vector2i(9, 3)
+const HATCH_AT: Vector2i = Vector2i(5, -9)
 
 var defs: Defs
 

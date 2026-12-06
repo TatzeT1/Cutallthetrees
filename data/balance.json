@@ -3820,7 +3820,8 @@
   "_hand_stations_doc": ["Hand-Stationen (Paket B5, docs/PLAN_BASIS.md 2): je Verarbeitungsschritt erst eine Hand-Station (price, braucht den Spieler), dann die Automatisierung (upgrade_price, rüstet die Station an Ort und Stelle zur Maschine um). requires = Stationen, die schon automatisiert sein müssen; requires_owned = Stationen, die schon gekauft sein müssen (Verkaufsklappe nach dem Sägebock: das erste Brett wird vor der ersten Automatisierung verkauft). recipes = Rezepte der Maschine, die an der Station von Hand gearbeitet werden; sell = Verkaufsklappe. min_s = Mindestdauer eines Gangs in Sekunden (der Kern lehnt schnellere Gänge ab). minigame = Typ und Perfekt-Zone (Anteil der Leiste, nie unter hand.zone_min). unlock = optionale Freischaltung der Hand-Station im Pfad Fabrik; die Automatisierung braucht zusätzlich die Freischaltung der Maschine. Preise sind Startwerte (Feineichung B6).", "hand: perfect_speed = Tempo-Faktor des nächsten Gangs nach einem Perfekt-Treffer; streak_len perfekte Gänge in Folge = Akkord-Bonus (streak_speed); min_floor_frac = Untergrenze der Gangdauer als Anteil der Mindestdauer; zone_* = Perfekt-Zone, Tempo verbreitert sie; str_time_per_level = Zeitersparnis je Kraft-Stufe; sp_cost = Ausdauer je Gang; batch_sell = Waren je Gang an der Verkaufsklappe."],
   "_base_doc": ["Basis (Paket B4, docs/PLAN_BASIS.md 4.4): ein geschlossener Innenraum aus Räumen im 2-m-Raster des Werks (FactoryMap, Feld = 2 m). rect = [cx, cz, Breite, Tiefe] in Feldern; zwischen zwei Räumen bleibt mindestens ein Feld Wand frei. height_m = Decke (Teile und Plattformen müssen darunter bleiben). unlock = Preis ($) und Räume, die schon offen sein müssen; der Start-Raum ist gratis. fixed = feste Teile (Schacht, Teleporter, Kartentisch, Werkzeugstand, Gym): sperren ihr Rechteck für den Bau.", "doors: Felder in der Wand zwischen zwei Räumen; axis = Richtung des Durchgangs (x oder z). Die Tür ist erst offen, wenn beide Räume freigeschaltet sind; Bänder dürfen die Türfelder nur gerade in axis-Richtung kreuzen, sonst nichts.", "stages = Ausbaustufen der Optik (Bruchbude bis Hightech), nur Darstellung und Preis; requires_rooms = Räume, die dafür offen sein müssen. Preise sind Startwerte (Feineichung B6).", "enforce_rooms: false = Übergang, das Werk steht noch in der Welt und baut auf dem Weltgelände (WorldBuildArea); Paket B8 setzt true, dann gilt nur noch das Raster der Räume."],
   "base": {
-    "start_room": "hall_a",
+    "start_room": "foyer",
+    "hand_room": "workshop",
     "start_stage": 1,
     "enforce_rooms": true,
     "station_reach_m": 3.5,
@@ -3840,15 +3841,37 @@
     ],
     "rooms": [
       {
-        "id": "hall_a", "name_key": "ROOM_HALL_A_NAME", "rect": [0, 0, 24, 16], "height_m": 8,
+        "id": "foyer", "name_key": "ROOM_FOYER_NAME", "rect": [19, -7, 5, 4], "height_m": 3.4, "look": "foyer",
         "unlock": {"price": 0, "requires": []},
         "fixed": [
-          {"id": "chute", "rect": [0, 6, 2, 4]},
-          {"id": "map_table", "rect": [10, 0, 4, 2]},
-          {"id": "teleporter", "rect": [20, 1, 3, 3]},
-          {"id": "tool_stand", "rect": [20, 12, 3, 3]},
-          {"id": "gym", "rect": [13, 12, 6, 4]}
+          {"id": "map_table", "rect": [20, -7, 2, 1]},
+          {"id": "teleporter", "rect": [22, -5, 2, 2]}
         ]
+      },
+      {
+        "id": "intake", "name_key": "ROOM_INTAKE_NAME", "rect": [13, -9, 5, 6], "height_m": 4, "look": "intake",
+        "unlock": {"price": 0, "requires": []},
+        "fixed": [
+          {"id": "chute", "rect": [13, -9, 2, 3]}
+        ]
+      },
+      {
+        "id": "workshop", "name_key": "ROOM_WORKSHOP_NAME", "rect": [0, -9, 12, 8], "height_m": 3.6, "look": "workshop",
+        "unlock": {"price": 0, "requires": []},
+        "fixed": [
+          {"id": "tool_stand", "rect": [0, -6, 2, 2]}
+        ]
+      },
+      {
+        "id": "gym", "name_key": "ROOM_GYM_NAME", "rect": [19, -13, 7, 5], "height_m": 3.5, "look": "gym",
+        "unlock": {"price": 0, "requires": []},
+        "fixed": [
+          {"id": "gym", "rect": [19, -13, 6, 4]}
+        ]
+      },
+      {
+        "id": "hall_a", "name_key": "ROOM_HALL_A_NAME", "rect": [0, 0, 24, 16], "height_m": 8,
+        "unlock": {"price": 8000, "requires": ["workshop"]}
       },
       {
         "id": "hall_b", "name_key": "ROOM_HALL_B_NAME", "rect": [25, 0, 24, 16], "height_m": 10,
@@ -3881,6 +3904,10 @@
       }
     ],
     "doors": [
+      {"id": "door_workshop_a", "rooms": ["workshop", "hall_a"], "axis": "z", "cells": [[1, -1], [2, -1]]},
+      {"id": "door_intake_workshop", "rooms": ["intake", "workshop"], "axis": "x", "cells": [[12, -6], [12, -5]]},
+      {"id": "door_foyer_intake", "rooms": ["foyer", "intake"], "axis": "x", "cells": [[18, -6], [18, -5]]},
+      {"id": "door_gym_foyer", "rooms": ["gym", "foyer"], "axis": "z", "cells": [[22, -8], [23, -8]]},
       {"id": "door_a_b", "rooms": ["hall_a", "hall_b"], "axis": "x", "cells": [[24, 7], [24, 8]]},
       {"id": "door_a_power", "rooms": ["hall_a", "power"], "axis": "z", "cells": [[7, 16], [8, 16]]},
       {"id": "door_b_rack", "rooms": ["hall_b", "rack"], "axis": "z", "cells": [[36, 16], [37, 16]]},

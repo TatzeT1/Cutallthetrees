@@ -9,7 +9,9 @@ extends RefCounted
 ## [member hand] nur ihre Startwerte. Die Röhre ([Tube]) füllt Paket B3.
 
 ## Start-Raum und Start-Stufe der Basis.
-const START_ROOM: String = "hall_a"
+const START_ROOM: String = "foyer"
+## Gratis-Räume ab Spielstart (Flur, Annahme, Werkstatt, Gym); die Maschinenhalle kommt per Tür.
+const START_ROOMS: PackedStringArray = ["foyer", "intake", "workshop", "gym"]
 const START_STAGE: int = 1
 ## Grenzen beim Laden (Schutz vor absurden Werten).
 const MAX_STAGE: int = 16
@@ -18,7 +20,7 @@ const MAX_ROOMS: int = 64
 ## Ausbaustufe der Optik (1 = „Bruchbude“).
 var stage: int = START_STAGE
 ## Freigeschaltete Räume (IDs aus `balance.json` `base.rooms`, ab B4).
-var rooms: PackedStringArray = [START_ROOM]
+var rooms: PackedStringArray = START_ROOMS.duplicate()
 ## Das Werk der Basis ([FactoryWorks]); null = noch nichts gebaut.
 var works: FactoryWorks = null
 ## Geladener Werks-Block, bis [method GameState.sanitize] mit den Spieldaten das Werk baut.

@@ -41,7 +41,7 @@ func test_ladder_rows_follow_state() -> void:
 
 func test_spots_lie_in_room_and_are_distinct() -> void:
 	var s: GameSession = _session()
-	var room: DefsBase.RoomDef = defs.base.room(defs.base.start_room)
+	var room: DefsBase.RoomDef = defs.base.hand_room_def()
 	var seen: Dictionary[Vector2i, bool] = {}
 	for sd: DefsHandStations.StationDef in defs.base.hand.stations:
 		var at: Vector2i = HandSpots.suggest(s, sd.id)
@@ -60,9 +60,8 @@ func test_center_world_is_base_frame_and_in_reach_there() -> void:
 	var sd: DefsHandStations.StationDef = defs.base.hand.station("saw_bench")
 	var rec: Dictionary = HandStations.record(s.state, "saw_bench")
 	var c: Vector2 = HandStations.center_world(defs, rec, sd)
-	var half: Vector2 = BaseLayout.room_size_m(defs.base) * 0.5
-	assert_lt(absf(c.x), half.x, "x im Raum (Basis-Koordinaten)")
-	assert_lt(absf(c.y), half.y, "z im Raum")
+	var room: Rect2 = BaseRoomsView.room_rect(defs.base.hand_room_def())
+	assert_true(room.has_point(c), "in der Werkstatt (Basis-Koordinaten) %s %s %s" % [c, room, at])
 	var p: PlayerState = s.state.host()
 	p.x = c.x
 	p.z = c.y + 2.5

@@ -598,3 +598,24 @@ Die offenen Fragen sind beantwortet; die betroffenen Stellen im Plan sind angepa
 6. **Gesperrte Welten am Kartentisch** („demnächst“): ja, in M6.2 (4.5, B9).
 7. **Hand-Minigames abschaltbar:** nein. Keine Auto-Einstellung; die Minigames sind Pflicht bis zur Automatisierung des Schritts (2.3, B10).
 8. **Rückkehr aus der Welt:** von Anfang an per Taste von überall, kein Landepad-Zwang; der Knoten „Rückruf-Sender“ entfällt, sein Platz geht an „Ankunft am Feldbüro“ (4.6, B11).
+
+## 8. Starträume statt Einheitshalle (User-Entscheidung 2026-12-06, Branch `basis-raeume`)
+
+Die Basis beginnt nicht mehr in einer großen Halle, sondern in vier kleinen, getrennten Räumen mit eigener Optik (Stilblatt `docs/art/ref/raeume/stilblatt.png`). Alle vier sind gratis und von Anfang an offen; die bisherige Halle A ist jetzt die **Maschinenhalle** (`hall_a`, 8000 $, braucht die Werkstatt, Tür in deren Südwand) für Fabrik und Automatik. Halle B, Kraftwerksraum, Kasino usw. hängen unverändert dahinter.
+
+| Raum (`id`, `look`) | Feld-Rechteck, Maße, Höhe | Inhalt | Optik |
+|---|---|---|---|
+| Eingangsflur (`foyer`) | [19, -7, 5, 4], 10 x 8 m, 3,4 m | Teleporter [22, -5, 2, 2], Kartentisch [20, -7, 2, 1], Sicherungskasten, Ankunft/Spawn | Büroteppich (dunkel petrol), Gipsplatten, Leuchtstoffplatten, Weltkarte, Kaffeeautomat, Wasserspender, Garderobe, Stempeluhr, Pflanze, Wartebank, Fenster Ost |
+| Annahme-Raum (`intake`) | [13, -9, 5, 6], 10 x 12 m, 4 m | Schacht [13, -9, 2, 3] mit Rutsche und Halde | Beton, Wellblech, gelb-schwarze Streifen, Lore auf Schienen mit Holz, Rundholz, Paletten, Kisten, Fässer, Kabel, Bedienkasten, Fenster Süd mit Geländer |
+| Werkstatt (`workshop`) | [0, -9, 12, 8], 24 x 16 m, 3,6 m | Hand-Stationen (`base.hand_room`) auf festen Richtplätzen, Werkzeugstand [0, -6, 2, 2] | Sperrholz, Dielen, Balkendecke, Werkbank mit Lochwand (Nordwand, neben der Sägebock-Stelle), zweite Werkbank, Regale, Spinde, Kanister, Späne-Haufen, Absaugrohr, warme Hängelampen, zwei Fenster West |
+| Betriebssport (`gym`) | [19, -13, 7, 5], 14 x 10 m, 3,5 m | Gym-Geräte [19, -13, 6, 4], Boxsack an Kette | Gummimatten, Beton, Konzernplakate ohne Text, Spinde, Mattenstapel, Hantelablage, kaltes Licht, Fenster Nord |
+
+Die Räume haben je ein Feld (2 m) Wandspalte dazwischen, in der die Türen liegen: Werkstatt - Annahme (Spalte 12), Annahme - Flur (Spalte 18), Flur - Gym (Zeile -8), Werkstatt - Maschinenhalle (Zeile -1, Felder 1 und 2). Die Werkstatt ist die größte der vier, weil die 11 Hand-Stationen (je 4 x 4 m) in einem festen Raster stehen: vier Spalten nebeneinander (Schritt 2 Felder), drei Zeilen mit je einer Gasse von einem Feld ([HandSpots]); knapper geht es nicht, sonst wäre die mittlere Zeile außer Reichweite (3 m). Räume mit negativem Feld-`cz` liegen in Basis-Koordinaten bei positivem z; Hand-Stationen speichern deshalb vorzeichenbehaftete Felder.
+
+Fenster: in jedem Raum breite Bänder (Flur Ost 5,4 m, Annahme Süd 7 m, Werkstatt West 5,4 und 5 m, Gym Nord 9 m, Pfosten alle 2,4 m) mit Panorama-Shader als Fallback. Hinter jeder Fensterwand sind 5 bis 15 m Außenraum frei (Annahme 6 m bis zur Maschinenhalle, sonst 15 m); je Fenster steht ein Knoten `outside_anchor` (Gruppe `outside_anchor`, -z zeigt nach draußen, Metadaten `free_m`, `width_m`, `sill_m`, `wall`) unter `Look_<raum>` für die späteren 3D-Bäume (Hybrid: nahe Bäume als Low-Poly, Ferne als 360-Grad-Kulisse). Obergeschosse: Raumhöhen 3,4 bis 4 m (Test `test_room_heights_leave_room_for_a_floor_above` verlangt mindestens 3,4 m), keine Dachgeometrie über der Decke, Außenraum frei; Treppen, Etagen und Fahrstühle bleiben ein eigenes Paket.
+
+Türen zwischen gestylten Räumen ([RoomDoorLook]): schlichte Zarge im Rahmenton des Raums (dunkle Metallzarge, in der Werkstatt Holz), Durchgang mit Boden, Decke und Seitenwänden, Türblatt in gleichem Ton; das orange Stufen-Kit bleibt nur auf der Seite der Maschinenhalle.
+
+**Technik.** `rooms[].look` wählt [RoomLook] (Boden, Wandflächen, Decke, Fenster, Lampen in Gruppe `base_lamp`, Requisiten aus [RoomBatch]-Kästen) statt des Stufen-Kits; Kollisionswände und Türrahmen bleiben im Kit. [RoomMats]: im Code erzeugte Texturen mit Weltkoordinaten-Kachelung, die Ausbaustufe tönt sie heller. Fenster: [WindowPane] mit `window_view.gdshader` (Blickrichtungs-Mapping, Panorama „im Unendlichen“), Bilder `assets/textures/fenster/blick_*.png` (Morgen, Gewitter, Abend, vom Projektinhaber erzeugt), Wahl über [WindowPanorama] aus [SkyLook] (BaseLook verteilt alle 2 s). `base.hand_room` legt den Raum der Hand-Stationen fest ([HandSpots] relativ zu seinem Rechteck).
+
+**Abweichungen.** Markante Requisiten (Lochwand, Weltkarte, Lore, Poster) aus Primitiven und Code-Texturen statt Blender-Modellen (keine neuen Modelldateien, nichts in CREDITS außer den Fensterbildern).

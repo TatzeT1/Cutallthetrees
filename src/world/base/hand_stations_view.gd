@@ -71,7 +71,7 @@ func _spawn(s: GameSession, sd: DefsHandStations.StationDef, rec: Dictionary) ->
 	var foot: Vector2 = Vector2(size) * DefsFactory3.CELL_M * 0.9
 	var n: HandStationNode = HandStationNode.new()
 	add_child(n)
-	n.build(sd, at, yaw_to_room(at, BaseLayout.room_center(s.defs.base)), foot)
+	n.build(sd, at, yaw_to_room(at, BaseLayout.hand_room_center(s.defs.base)), foot)
 	n.add_collider(_walls)
 	nodes[sd.id] = n
 	return n

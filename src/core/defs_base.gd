@@ -7,6 +7,7 @@ extends RefCounted
 
 const KEYS: PackedStringArray = [
 	"start_room",
+	"hand_room",
 	"start_stage",
 	"enforce_rooms",
 	"rooms",
@@ -16,7 +17,11 @@ const KEYS: PackedStringArray = [
 	"hand_stations",
 	"station_reach_m",
 ]
-const ROOM_KEYS: PackedStringArray = ["id", "name_key", "rect", "height_m", "unlock", "fixed"]
+const ROOM_KEYS: PackedStringArray = [
+	"id", "name_key", "rect", "height_m", "unlock", "fixed", "look"
+]
+## Bekannte Raum-Looks (eigene Verkleidung je Startraum, [RoomLook]); "" = Kit der Ausbaustufe.
+const LOOKS: PackedStringArray = ["", "foyer", "intake", "workshop", "gym"]
 const UNLOCK_KEYS: PackedStringArray = ["price", "requires"]
 const FIXED_KEYS: PackedStringArray = ["id", "rect"]
 const DOOR_KEYS: PackedStringArray = ["id", "rooms", "axis", "cells"]
@@ -48,6 +53,8 @@ class RoomDef:
 	var price: float = 0.0
 	var requires: PackedStringArray = []
 	var fixed: Array[FixedDef] = []
+	## Eigene Optik des Raums (Material, Decke, Licht; siehe [constant LOOKS]).
+	var look: String = ""
 
 
 ## Tür in der Wand zwischen zwei Räumen. [member axis]: Richtung des Durchgangs (1, 0) = in x,
@@ -74,6 +81,8 @@ class StageDef:
 class BaseDef:
 	extends RefCounted
 	var start_room: String = BaseState.START_ROOM
+	## Raum der Hand-Stationen (Werkstatt); leer = Start-Raum.
+	var hand_room: String = ""
 	var start_stage: int = BaseState.START_STAGE
 	## true: gebaut wird nur in freigeschalteten Räumen ([RoomBuildArea]); false: offene, flache
 	## Fläche (kleine Test-Daten; das Spiel setzt ab Paket B8 immer true).
@@ -95,6 +104,11 @@ class BaseDef:
 				return r
 		return null
 
+	## Raum der Hand-Stationen (Werkstatt, sonst der Start-Raum).
+	func hand_room_def() -> RoomDef:
+		var r: RoomDef = room(hand_room) if hand_room != "" else null
+		return r if r != null else room(start_room)
+
 	func stage(n: int) -> StageDef:
 		return stages[n - 1] if n >= 1 and n <= stages.size() else null
 
@@ -106,6 +120,7 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	d._check_keys(b, KEYS, "base")
 	var out: BaseDef = BaseDef.new()
 	out.start_room = d._opt_str(b, "start_room", "base", BaseState.START_ROOM)
+	out.hand_room = d._opt_str(b, "hand_room", "base", "")
 	out.start_stage = d._opt_int(b, "start_stage", "base", BaseState.START_STAGE)
 	out.enforce_rooms = d._opt_bool(b, "enforce_rooms", "base", false)
 	out.station_reach_m = d._opt_num(b, "station_reach_m", "base", 3.5)
@@ -127,6 +142,7 @@ static func _parse_room(d: Defs, e: Dictionary, p: String) -> RoomDef:
 	r.name_key = d._req_key(e, "name_key", p)
 	r.rect = _rect(d, e, "rect", p)
 	r.height_cm = roundi(d._req_num(e, "height_m", p) * 100.0)
+	r.look = d._opt_str(e, "look", p, "")
 	if e.has("unlock"):
 		var u: Dictionary = d._req_dict(e, "unlock", p)
 		d._check_keys(u, UNLOCK_KEYS, p + ".unlock")
@@ -242,6 +258,8 @@ static func validate(d: Defs) -> void:
 		d._err("base.start_room", "unbekannter Raum '%s'" % b.start_room)
 	elif b.room(b.start_room).price > 0.0:
 		d._err("base.start_room", "der Start-Raum ist gratis (unlock.price 0)")
+	if b.hand_room != "" and b.room(b.hand_room) == null:
+		d._err("base.hand_room", "unbekannter Raum '%s'" % b.hand_room)
 	if b.start_stage < 1 or b.start_stage > maxi(b.stages.size(), 1):
 		d._err("base.start_stage", "ausserhalb der Stufen")
 	var door_ids: Dictionary[String, String] = {}
@@ -263,6 +281,8 @@ static func _validate_room(d: Defs, b: BaseDef, i: int, ids: Dictionary[String, 
 	d._unique(r.id, p, ids)
 	d._at_least(r.price, 0.0, p + ".unlock.price")
 	d._in_range(float(r.height_cm) / 100.0, HEIGHT_MIN_M, HEIGHT_MAX_M, p + ".height_m")
+	if not LOOKS.has(r.look):
+		d._err(p + ".look", "unbekannter Look '%s'" % r.look)
 	if r.rect.size.x < 1 or r.rect.size.y < 1:
 		d._err(p + ".rect", "Breite und Tiefe müssen >= 1 sein")
 	for rid: String in r.requires:

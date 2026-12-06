@@ -407,9 +407,7 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 		GameCommand.WORLD_RESET, GameCommand.WORLD_REHIRE:
 			if not is_finished():
 				_cmd_world(type, cmd, p, r)
-		GameCommand.ROOM_UNLOCK, GameCommand.BASE_STAGE_UP, GameCommand.TUBE_UPGRADE:
-			BaseCommands.run(self, type, cmd, p, r)
-		GameCommand.BASE_BULB:
+		GameCommand.ROOM_UNLOCK, GameCommand.BASE_STAGE_UP, GameCommand.BASE_BULB, GameCommand.TUBE_UPGRADE:
 			BaseCommands.run(self, type, cmd, p, r)
 		GameCommand.HAND_WORK, GameCommand.STATION_PLACE, GameCommand.STATION_UPGRADE:
 			if not is_finished():

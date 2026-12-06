@@ -6,8 +6,8 @@ extends GutTest
 const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const PID: String = "p1"
 ## Felder in Halle A (frei von festen Teilen).
-const SAW_AT: Vector2i = Vector2i(5, 3)
-const HATCH_AT: Vector2i = Vector2i(9, 3)
+const SAW_AT: Vector2i = Vector2i(3, -9)
+const HATCH_AT: Vector2i = Vector2i(5, -9)
 
 var defs: Defs
 var fd: DefsFactory3.Factory3Def
@@ -118,7 +118,7 @@ func test_buy_charges_price_and_blocks_cells() -> void:
 	var before: float = s.state.capital
 	_buy(s, "saw_bench", SAW_AT)
 	assert_eq(s.state.capital, before - defs.base.hand.station("saw_bench").price)
-	var r: CommandResult = s.apply(GameCommand.station_place("saw_bench", 12, 3))
+	var r: CommandResult = s.apply(GameCommand.station_place("saw_bench", 7, -9))
 	assert_eq(r.reason, HandStations.ALREADY_OWNED)
 	# Die Felder der Station sind für normalen Bau gesperrt.
 	var w: FactoryWorks = FactoryWorks.ensure(defs, s.state)
@@ -326,7 +326,7 @@ func test_upgrade_blocked_by_missing_unlock_keeps_station() -> void:
 	assert_true(s.apply(GameCommand.station_upgrade("sell_hatch")).ok)
 	var why: String = HandStations.available_problem(defs, s.state, "chipper_crank")
 	assert_eq(why, "", "nach Klappe automatisiert ist der Hacker kaufbar")
-	_buy(s, "chipper_crank", Vector2i(13, 3))
+	_buy(s, "chipper_crank", Vector2i(7, -9))
 	var up: String = HandStations.upgrade_problem(defs, s.state, "chipper_crank")
 	assert_eq(up, HandStations.LOCKED, "Hacker-Maschine ist im Pfad noch nicht frei")
 	assert_true(HandStations.is_owned(s.state, "chipper_crank"))

@@ -251,7 +251,8 @@ func _enter_with(x: float, z: float) -> Vector2:
 
 
 func _in_hall_a(p: Vector2) -> bool:
-	return p.x > 1.0 and p.x < 47.0 and p.y < -1.0 and p.y > -31.0
+	# Eingangsflur: x 38..48, z 6..14 (Basis-Meter).
+	return p.x > 38.5 and p.x < 47.5 and p.y > 6.5 and p.y < 13.5
 
 
 func test_new_game_spawns_inside_hall() -> void:
@@ -274,6 +275,6 @@ func test_old_save_outside_position_falls_back_to_spawn() -> void:
 
 
 func test_valid_saved_position_is_kept() -> void:
-	var got: Vector2 = _enter_with(20.0, -10.0)
-	assert_almost_eq(got.x, 20.0, 0.01)
-	assert_almost_eq(got.y, -10.0, 0.01)
+	var got: Vector2 = _enter_with(40.0, 9.0)
+	assert_almost_eq(got.x, 40.0, 0.01)
+	assert_almost_eq(got.y, 9.0, 0.01)

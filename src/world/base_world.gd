@@ -211,7 +211,7 @@ func _build_chute(defs: Defs) -> void:
 	if not r.has_area():
 		return
 	var rect: Rect2 = FactoryWorks.rect_world(r.position.x, r.position.y, r.size)
-	var room: DefsBase.RoomDef = defs.base.room(defs.base.start_room)
+	var room: DefsBase.RoomDef = BaseLayout.room_of(defs.base, BaseFixed.CHUTE)
 	var h: float = float(room.height_cm) * 0.01 if room != null else 8.0
 	# Das Modell steht auf der ersten 2 x 2-Fläche (Teil `chute`) und ragt 4 m tief nach −z.
 	chute_view.setup(Vector3(rect.position.x + 2.0, 0.0, rect.end.y - 4.0), h)
@@ -225,9 +225,8 @@ func _sync() -> void:
 	var s: GameSession = GameManager.session
 	rooms_view.refresh(s.defs, s.state)
 	works_view.sync(s)
-	chute_view.set_level(s.state.base.tube.level)
-
 	chute_view.set_stock(ChuteTake.stock(s.defs, s.state))
+	chute_view.set_level(s.state.base.tube.level)
 	var key: String = "%d|%d" % [rooms_view.walls.size(), _fixed_boxes.size()]
 	var w: FactoryWorks = works_view.works()
 	if w != null:
