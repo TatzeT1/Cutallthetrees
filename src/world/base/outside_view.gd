@@ -95,6 +95,9 @@ const CYL_ARC_DEG: float = 160.0
 const CYL_ASPECT: float = 1916.0 / 821.0
 ## Lage des Horizonts im Bild (Anteil von oben) und Höhe, auf der er über dem Anker liegt.
 const CYL_HORIZON_V: float = 0.22
+## Bildausschnitt (u): der Rahmenbaum links und der Baum rechts im User-Bild bleiben draussen.
+const CYL_U0: float = 0.34
+const CYL_U1: float = 0.90
 const CYL_HORIZON_Y: float = 22.0
 const CYL_SHADER: String = """
 shader_type spatial;
@@ -103,7 +106,8 @@ uniform sampler2D tex : source_color, filter_linear;
 uniform float brightness = 1.0;
 void fragment() {
 	ALBEDO = texture(tex, UV).rgb * brightness;
-	float a = smoothstep(0.0, 0.07, UV.x) * smoothstep(0.0, 0.07, 1.0 - UV.x);
+	float ux = (UV.x - 0.34) / (0.90 - 0.34);
+	float a = smoothstep(0.0, 0.07, ux) * smoothstep(0.0, 0.07, 1.0 - ux);
 	a *= smoothstep(0.0, 0.1, UV.y) * smoothstep(0.0, 0.12, 1.0 - UV.y);
 	ALPHA = a;
 }
@@ -421,16 +425,19 @@ func _build_cylinder() -> void:
 	_cyl_mat.shader = shader
 	var arc: float = deg_to_rad(CYL_ARC_DEG)
 	var h: float = CYL_RADIUS * arc / CYL_ASPECT
+	arc *= CYL_U1 - CYL_U0
 	var segs: int = 48
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var y_top: float = h * CYL_HORIZON_V
 	var y_bot: float = -h * (1.0 - CYL_HORIZON_V)
 	for i: int in segs:
-		var u0: float = float(i) / float(segs)
-		var u1: float = float(i + 1) / float(segs)
-		var a0: float = (u0 - 0.5) * arc
-		var a1: float = (u1 - 0.5) * arc
+		var t0: float = float(i) / float(segs)
+		var t1: float = float(i + 1) / float(segs)
+		var u0: float = lerpf(CYL_U0, CYL_U1, t0)
+		var u1: float = lerpf(CYL_U0, CYL_U1, t1)
+		var a0: float = (t0 - 0.5) * arc
+		var a1: float = (t1 - 0.5) * arc
 		var x0: float = sin(a0) * CYL_RADIUS
 		var z0: float = -cos(a0) * CYL_RADIUS
 		var x1: float = sin(a1) * CYL_RADIUS
