@@ -41,20 +41,20 @@ RIVER_Z = 2.0
 # Dichte je m, Talnebel-Hoehe), Wolken (Deckung 0-1, Licht, Schatten), Gruen-Tonung, Wasserfarbe.
 MOOD = {
     'morgen': dict(
-        sun_el=13.0, sun_az=35.0, sun_str=5.5, sun_col=(1.0, 0.72, 0.42),
+        sun_el=13.0, sun_az=35.0, sun_str=8.0, sun_col=(1.0, 0.72, 0.42),
         hor=(1.0, 0.72, 0.38), zen=(0.18, 0.4, 0.78), fog_a=(1.0, 0.72, 0.42), fog_b=(0.5, 0.62, 0.8),
-        fog_k=0.00032, valley_h=50.0, cloud=0.8, cloud_lit=(1.0, 0.62, 0.3), cloud_dark=(0.28, 0.24, 0.34),
-        ambient=0.9, disc=1.0, tint=(1.0, 1.0, 0.95), water=(0.95, 0.65, 0.35)),
+        fog_k=0.00015, valley_h=95.0, cloud=0.8, cloud_lit=(1.0, 0.62, 0.3), cloud_dark=(0.28, 0.24, 0.34),
+        ambient=0.55, disc=1.0, tint=(1.0, 1.0, 0.95), water=(0.95, 0.65, 0.35)),
     'gewitter': dict(
         sun_el=40.0, sun_az=120.0, sun_str=0.9, sun_col=(0.8, 0.85, 0.9),
         hor=(0.46, 0.52, 0.52), zen=(0.1, 0.12, 0.17), fog_a=(0.42, 0.48, 0.5), fog_b=(0.3, 0.35, 0.38),
-        fog_k=0.0011, valley_h=60.0, cloud=0.97, cloud_lit=(0.62, 0.66, 0.68), cloud_dark=(0.06, 0.07, 0.1),
+        fog_k=0.0006, valley_h=110.0, cloud=0.97, cloud_lit=(0.62, 0.66, 0.68), cloud_dark=(0.06, 0.07, 0.1),
         ambient=0.7, disc=0.0, tint=(0.85, 0.95, 0.95), water=(0.3, 0.38, 0.4)),
     'abend': dict(
-        sun_el=3.5, sun_az=235.0, sun_str=4.0, sun_col=(1.0, 0.42, 0.15),
+        sun_el=3.5, sun_az=235.0, sun_str=6.0, sun_col=(1.0, 0.42, 0.15),
         hor=(1.0, 0.38, 0.14), zen=(0.1, 0.1, 0.32), fog_a=(1.0, 0.45, 0.22), fog_b=(0.38, 0.28, 0.5),
-        fog_k=0.00036, valley_h=55.0, cloud=0.7, cloud_lit=(1.0, 0.36, 0.18), cloud_dark=(0.14, 0.09, 0.22),
-        ambient=0.6, disc=1.0, tint=(1.0, 0.92, 0.85), water=(1.0, 0.4, 0.2)),
+        fog_k=0.00017, valley_h=100.0, cloud=0.7, cloud_lit=(1.0, 0.36, 0.18), cloud_dark=(0.14, 0.09, 0.22),
+        ambient=0.4, disc=1.0, tint=(1.0, 0.92, 0.85), water=(1.0, 0.4, 0.2)),
 }
 
 
@@ -106,16 +106,16 @@ TEPUIS = [(-1650, 1750, 260, 300), (1900, 1500, 320, 360), (350, 2500, 300, 330)
 def height(x, y):
     """Boden (ohne Wasser). Kamerahuegel in der Mitte, Flusstal, Tafelberge, Bergring."""
     r = np.sqrt(x * x + y * y)
-    base = 28 + 34 * fbm(x / 520.0, y / 520.0, 4, 3) + 150 * np.maximum(0, fbm(x / 1100.0, y / 1100.0, 3, 9) - 0.45) * np.clip((np.sqrt(x * x + y * y) - 350.0) / 600.0, 0, 1)
+    base = 35 + 80 * fbm(x / 520.0, y / 520.0, 4, 3) + 280 * np.maximum(0, fbm(x / 1100.0, y / 1100.0, 3, 9) - 0.42) * np.clip((np.sqrt(x * x + y * y) - 350.0) / 600.0, 0, 1)
     base += 16 * (vnoise(x / 60.0, y / 60.0, 5) - 0.5)
     # Huegel unter der Kamera
     hill = 80 * np.exp(-(r / 260.0) ** 2)
     base = base + hill
     # Fluss: Taleinschnitt
     d = river_dist(x, y)
-    valley = np.clip(d / 260.0, 0, 1)
+    valley = np.clip(d / 340.0, 0, 1)
     valley = valley * valley * (3 - 2 * valley)
-    bank = 4 + 20 * valley + 0 * d
+    bank = 4 + 120 * valley + 0 * d
     bed = np.minimum(base, RIVER_Z - 3.0 + bank * 0.4)
     h = bed * (1 - valley) + base * valley
     h = np.where(d < 110, RIVER_Z - 3.0 + (d / 110.0) ** 2 * 5.0, h)
@@ -267,7 +267,7 @@ def make_material(name, kind, mood):
     hr = N('ShaderNodeMath')
     hr.operation = 'DIVIDE'
     hr.use_clamp = True
-    hr.inputs[1].default_value = 60.0
+    hr.inputs[1].default_value = 90.0
     L(hz.outputs['Value'], hr.inputs[0])
     nz = N('ShaderNodeTexNoise')
     nz.inputs['Scale'].default_value = 0.0035
@@ -283,13 +283,13 @@ def make_material(name, kind, mood):
     L(nzr.outputs['Result'], hf.inputs[1])
     hf2 = N('ShaderNodeMath')
     hf2.operation = 'MULTIPLY'
-    hf2.inputs[1].default_value = 0.8
+    hf2.inputs[1].default_value = 0.92
     L(hf.outputs['Value'], hf2.inputs[0])
     # Nur ab 150 m Abstand (nahe Boden nicht zunebeln)
     near = N('ShaderNodeMath')
     near.operation = 'DIVIDE'
     near.use_clamp = True
-    near.inputs[1].default_value = 300.0
+    near.inputs[1].default_value = 500.0
     L(dist.outputs['Value'], near.inputs[0])
     hf3 = N('ShaderNodeMath')
     hf3.operation = 'MULTIPLY'
@@ -533,8 +533,8 @@ def build_scene():
     gdy, gdx = np.gradient(gz, g, g)
     slope = np.hypot(gdx, gdy).reshape(-1)
     col = np.zeros((len(zf), 3), dtype=np.float32)
-    forest_gr = np.array([0.1, 0.3, 0.1])
-    rock = np.array([0.2, 0.19, 0.17])
+    forest_gr = np.array([0.05, 0.18, 0.07])
+    rock = np.array([0.1, 0.1, 0.09])
     sand = np.array([0.55, 0.47, 0.32])
     t_rock = np.clip((slope - 0.95) / 0.4, 0, 1) + np.clip((zf - 700.0) / 150.0, 0, 1)
     t_rock = np.clip(t_rock, 0, 1)[:, None]
@@ -573,8 +573,8 @@ def build_scene():
     # Kronenradius
     cr = rng.uniform(7.0, 12.0, n_t) * (1.0 + r_xy / 3500.0) * np.clip((dd[idx] - 100.0) / 260.0, 0.4, 1.0)
     th = rng.uniform(11.0, 20.0, n_t)  # Stammhoehe bis Kronenansatz
-    greens = np.array([[0.1, 0.4, 0.13], [0.33, 0.58, 0.16], [0.07, 0.3, 0.14], [0.25, 0.42, 0.12],
-                       [0.08, 0.36, 0.3], [0.16, 0.5, 0.2]], dtype=np.float32)
+    greens = np.array([[0.05, 0.24, 0.1], [0.14, 0.38, 0.12], [0.04, 0.2, 0.11], [0.1, 0.28, 0.09],
+                       [0.04, 0.24, 0.2], [0.07, 0.32, 0.14]], dtype=np.float32)
     ci = rng.integers(0, len(greens), n_t)
     cols = greens[ci] * rng.uniform(0.85, 1.15, (n_t, 1)).astype(np.float32)
     bloom = rng.uniform(0, 1, n_t) < 0.012
@@ -666,6 +666,21 @@ def setup_render():
     sc.render.image_settings.color_mode = 'RGB'
 
 
+def reencode(path):
+    """Blender schreibt JPEG mit ICC-Profil, das Godot nicht laedt: mit PIL (System-Python) neu kodieren."""
+    import shutil
+    import subprocess
+    py = shutil.which('python') or shutil.which('python3')
+    if not py:
+        print('WARNUNG: kein System-Python, JPEG nicht neu kodiert (Godot-Import koennte scheitern)')
+        return
+    code = ("import sys;from PIL import Image;"
+            "p=sys.argv[1];Image.open(p).convert('RGB').save(p,'JPEG',quality=90,optimize=True,subsampling=0)")
+    res = subprocess.run([py, '-c', code, path], capture_output=True, text=True)
+    if res.returncode != 0:
+        print('WARNUNG: Neu-Kodierung fehlgeschlagen:', res.stderr[-200:])
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     t_all = time.time()
@@ -684,6 +699,7 @@ def main():
         path = os.path.join(OUT, 'aussicht_%s.jpg' % name)
         bpy.context.scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
+        reencode(path)
         print('Render', name, round(time.time() - t0, 1), 's', os.path.getsize(path) // 1024, 'KB')
     print('Gesamt', round(time.time() - t_all, 1), 's')
 

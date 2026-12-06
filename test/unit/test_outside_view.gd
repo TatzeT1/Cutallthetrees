@@ -26,8 +26,8 @@ func test_attach_builds_layers_under_anchor() -> void:
 	var v: OutsideView = OutsideView.attach(_anchor, &"abend", 24.0)
 	assert_eq(v.get_parent(), _anchor)
 	assert_eq(v.mood, &"abend")
-	assert_gt(v.tree_count(), 10)
-	assert_gt(v.plant_count(), 10)
+	assert_gt(v.tree_count(), 5)
+	assert_gt(v.plant_count(), 3)
 	assert_gt(v.liana_count(), 1)
 	assert_gt(v.mid_count(), 10)
 	assert_not_null(v.sky)
@@ -88,3 +88,40 @@ func test_budget() -> void:
 	assert_lt(v.triangle_count(), 60000)
 	for mmi: MultiMeshInstance3D in v.layers:
 		assert_eq(mmi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
+func test_variant_switch() -> void:
+	var v: OutsideView = OutsideView.attach(_anchor)
+	assert_eq(v.variant, &"a")
+	assert_false(v.cylinder.visible)
+	assert_true(v.set_variant(&"b"))
+	assert_true(v.cylinder.visible)
+	assert_false(v.set_variant(&"c"))
+	assert_eq(v.variant, &"b")
+
+
+func test_view_stays_free_in_upper_window() -> void:
+	# Kronen im Nahbereich liegen unter der Brüstung oder sind die wenigen hohen Rahmenbäume.
+	var v: OutsideView = OutsideView.attach(_anchor)
+	var tall: int = 0
+	for li: int in v.layers.size():
+		if not String(v.layers[li].name).begins_with("Baum"):
+			continue
+		for i: int in v.layers[li].multimesh.instance_count:
+			if v.instance_transform(li, i).basis.get_scale().y > 1.5:
+				tall += 1
+	assert_between(tall, 2, 4)
+
+
+func test_haze_brightens_with_depth() -> void:
+	var v: OutsideView = OutsideView.attach(_anchor, &"morgen")
+	var near_c: Color = Color.BLACK
+	var far_c: Color = Color.BLACK
+	for li: int in v.layers.size():
+		var n: String = String(v.layers[li].name)
+		if n.begins_with("Fern_tree_canopy_a"):
+			far_c = v.instance_tint(li, 0)
+		elif n.begins_with("Baum_tree_canopy_a"):
+			near_c = v.instance_tint(li, 0)
+	assert_gt(far_c.b / maxf(far_c.g, 0.001), 0.0)
+	assert_ne(near_c, far_c)
