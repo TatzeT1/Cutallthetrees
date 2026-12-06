@@ -75,6 +75,9 @@ func _ready() -> void:
 	add_child(look)
 	look.setup(_world_env, rig)
 	rooms_view.stage_set.connect(look.set_stage)
+	rooms_view.stage_set.connect(
+		func(stage: int, _animate: bool) -> void: works_view.view.parts.set_base_stage(stage)
+	)
 	rooms_view.name = "Rooms"
 	add_child(rooms_view)
 	works_view.name = "Works"

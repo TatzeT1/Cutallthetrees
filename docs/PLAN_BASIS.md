@@ -273,7 +273,7 @@ Spieler trägt Stamm (HandLogs) → Annahmestelle in der Welt → sofort Tube.pu
 - **Darstellung:** `src/world/base_world.gd` (N) baut Räume aus einem Modul-Kit (Wand-, Boden-, Decken-, Tür-, Fenstermodule je Stufe) als MultiMesh; verschlossene Räume zeigen eine zugesperrte Tür mit Preisschild-Symbol (kein Text im Modell; Preis als UI-Karte beim Anschauen). Freischalten: Tür fährt auf, Licht im neuen Raum flackert an (Neonröhren in Stufe 1, LED-Welle in Stufe 4).
 
 ### 4.5 Welt-Definitionen datengetrieben
-- `balance.json` `worlds[]` (N): `id`, `name_key`, `scene` (`world.tscn` mit Parametern), `terrain` (Asset-Ordner, z. B. `assets/terrain/map1/`), `seed`, `concession_trees`, `tree_classes` (Mischung), `price_mult`, `target_trees` (Zähler-Ziel der Welt), `stat_A` (Statistik-Parameter), `look` (Himmel/Palette/Nebel-Schlüssel, `defs_sky`), `unlock` (Preis + Voraussetzung), `reset_min_share` (0,5).
+- `balance.json` `worlds[]` (N): `id`, `name_key`, `scene` (`world.tscn` mit Parametern), `terrain` (Asset-Ordner, z. B. `assets/terrain/map1/`), `seed`, `concession_trees`, `tree_classes` (Mischung), `price_mult`, `target_trees` (Zähler-Ziel der Welt), `stat_A` (Statistik-Parameter), `look` (Himmel/Palette/Nebel-Schlüssel, `defs_sky`), `unlock` (Preis + Voraussetzung), `reset_min_share` (0,12, siehe 7.3).
 - Amazonas = einziger Eintrag in M6.2 (heutige Werte aus `world`, `target_trees`, `tree_classes`). Winter und Regenwald als **gesperrte Einträge ohne Szene** (nur Kartentisch-Anzeige „demnächst“, Entscheidung 7.6) – in M6.2 umgesetzt (B9).
 - Code liest Welt-Parameter nur über `WorldDef` (`src/core/defs_worlds.gd`, N); `Terrain`/`TerrainMap` bekommen den Asset-Pfad aus der Def statt aus einer Konstante. Damit ist eine zweite Welt später „nur“ Daten + Gelände + Look + Assets.
 
@@ -358,7 +358,7 @@ Abnahme: `basis_s1/s2/s3(/s4)_totale` nebeneinander als Vergleichsbild; Benchmar
 Warp-Shader, Materialisieren, Ton, Zwischenbild bei langsamer Ladezeit (Warp-Tunnel läuft weiter, kein Ladebalken), Shader-Vorwärmen beim ersten Start.
 Abnahme: `teleport_warp_mitte`; kein Bild > 100 ms Hänger nach dem Warp (Frame-Log); Playtest-Frage „wirkt der Warp cool?“.
 
-**B15 – Texte, Tutorial, Abnahme M6.2 (M)**
+**B15 – Texte, Tutorial, Abnahme M6.2 (M)** – **erledigt 2026-12-06** (Branch `basis-b15`, Änderungslog `docs/PLAN.md`; Playtest-Fragen in 5.5 offen)
 i18n DE/EN (Gags je Sprache neu), Aufgabenliste/Tutorial ab Spielstart in der Basis, `MULTIPLAYER.md` Abschnitt „Basis & Welten“, `VERIFY_FULL=1` grün, Playtest-Fragen.
 Abnahme: siehe 5.5.
 
@@ -592,7 +592,7 @@ Key art of a pristine deep rainforest concession: gigantic emergent trees with b
 Die offenen Fragen sind beantwortet; die betroffenen Stellen im Plan sind angepasst.
 1. **Siedlung:** bleibt als Kulisse ohne Funktion; Innenräume raus, Wachturm bleibt begehbar (3.4, B11).
 2. **Reset:** Fahrzeuge bleiben (Konzernbesitz, stehen danach am Landepad); Annahmestellen werden zurückgebaut mit voller Gutschrift, die Haupt-Annahme am Landepad bleibt (4.7).
-3. **Reset-Schwelle:** ab 50 % gerodet (1.3, `reset_min_share` = 0,5).
+3. **Reset-Schwelle:** ab 12 % gerodet (1.3, `reset_min_share` = 0,12). Ursprünglich 50 %; der User hat am 2026-12-06 die 12 % aus B6 bestätigt (bei 280.000 Bäumen Welt ergeben 50 % nur 2 Konzessionen). Texte zeigen den Datenwert, keine feste Zahl.
 4. *(siehe 2)*
 5. **Rohverkauf an der Annahmestelle:** ja (1.2, 4.3).
 6. **Gesperrte Welten am Kartentisch** („demnächst“): ja, in M6.2 (4.5, B9).
