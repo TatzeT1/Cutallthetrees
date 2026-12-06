@@ -1,11 +1,11 @@
 class_name InfoUi
 extends Control
 ## Fenster und Leisten, die nicht zum Bau-Modus gehören (Playtest W4 und W6), gekapselt aus der
-## Hauptszene: Inventar (I), Rezeptbuch (U, auch aus dem Q-Menü) und die Gegenstands-Leiste, deren
-## Tasten 1 bis 0 Gegenstände benutzen (z. B. Bier auf Platz 3). Im Bau-Modus benutzt
-## [BuildMode] die Tasten selbst. Die Fenster legen die Welt still, solange sie offen sind
-## ([method blocks_world]); die Hauptszene fragt das beim Schließen. Hängt sich mit
-## [method attach] ein.
+## Hauptszene: Inventar (I), Werkzeug-Rad (Taste halten, [ToolWheel]), Rezeptbuch (U, auch aus dem
+## Q-Menü) und die Gegenstands-Leiste, deren Tasten 1 bis 0 Gegenstände benutzen (z. B. Bier auf
+## Platz 3). Im Bau-Modus benutzt [BuildMode] die Tasten selbst. Die Fenster legen die
+## Welt still, solange sie offen sind ([method blocks_world]); die Hauptszene fragt das beim
+## Schließen. Hängt sich mit [method attach] ein.
 
 ## Ein Fenster ging auf oder zu (die Hauptszene rechnet Maus und Welt neu).
 signal blocking_changed
@@ -15,6 +15,7 @@ const HINT_CLEARANCE: float = 24.0
 
 var inventory: InventoryWindow = null
 var recipes: RecipeBookWindow = null
+var tool_wheel: ToolWheel = null
 var bar: ItemBar = null
 
 var _main: Node = null
@@ -63,14 +64,22 @@ func setup(main: Node, world: GameWorld, build_ui: BuildUi) -> void:
 		build_ui.menu.recipes_requested.connect(open_recipes)
 	add_child(inventory)
 	add_child(recipes)
-	for w: Control in [inventory, recipes]:
+	tool_wheel = ToolWheel.new()
+	tool_wheel.can_open = _tool_wheel_allowed
+	tool_wheel.chosen.connect(_on_tool_chosen)
+	add_child(tool_wheel)
+	for w: Control in [inventory, recipes, tool_wheel]:
 		w.connect("opened", _on_window_changed)
 		w.connect("closed", _on_window_changed)
 
 
-## true, solange das Inventar oder das Rezeptbuch die Welt stilllegt.
+## true, solange das Inventar, das Rezeptbuch oder das Werkzeug-Rad die Welt stilllegt.
 func blocks_world() -> bool:
-	return (inventory != null and inventory.is_open) or (recipes != null and recipes.is_open)
+	return (
+		(inventory != null and inventory.is_open)
+		or (recipes != null and recipes.is_open)
+		or (tool_wheel != null and tool_wheel.is_open())
+	)
 
 
 func _process(_delta: float) -> void:
@@ -160,6 +169,25 @@ func open_recipes(machine: String = "") -> bool:
 	if not _free_to_open() and not (_build != null and _build.menu.is_open):
 		return false
 	return recipes.open(machine)
+
+
+## Das Werkzeug-Rad geht nur zu Fuß in der Welt: nicht in der Basis, nicht im Bau-Modus, nicht im
+## Fahrzeug, nicht über einem anderen Fenster.
+func _tool_wheel_allowed() -> bool:
+	if not GameManager.is_running() or GameManager.session.is_finished() or _build_active():
+		return false
+	if (
+		_main != null
+		and _main.has_method("_fleet_ui_allowed")
+		and not _main.call("_fleet_ui_allowed")
+	):
+		return false
+	var st: GameState = GameManager.session.state
+	return _free_to_open() and st.player(GameManager.local_player()).vehicle == ""
+
+
+func _on_tool_chosen(id: String) -> void:
+	GameManager.submit(GameCommand.tool_equip(id))
 
 
 ## Taste auf Platz [param slot] (0 bis 9) der Leiste: den Gegenstand dort einnehmen. false, wenn

@@ -15,12 +15,15 @@ extends RefCounted
 ## der Hex-Wert nur, wenn er zur lesbaren Zahl passt (relative Abweichung <=
 ## [constant EXACT_TOLERANCE]); wurde die Zahl von Hand geändert, gewinnt die lesbare Zahl.
 ##
-## Ältere Stände: Es gibt keine Migration. Ein Spielstand mit Version < [constant
-## GameState.SAVE_VERSION] wird mit [constant Problem.TOO_OLD] abgelehnt; die Datei bleibt
-## unangetastet (Plan Basis 3.10).
+## Ältere Stände: Ein Spielstand mit Version < [constant MIN_VERSION] wird mit
+## [constant Problem.TOO_OLD] abgelehnt; die Datei bleibt unangetastet (Plan Basis 3.10).
+## Version 10 wird gelesen und migriert (v11: Werkzeug-Besitz als Menge, [ToolKit]).
 
 ## Gründe, warum ein Spielstand nicht gelesen werden konnte.
 enum Problem { NONE, EMPTY, TOO_LARGE, JSON, NOT_OBJECT, BAD_VERSION, FUTURE_VERSION, IO, TOO_OLD }
+
+## Älteste lesbare Version (ältere werden abgelehnt, siehe Klassenbeschreibung).
+const MIN_VERSION: int = 10
 
 ## Feld mit den bitgenauen Gleitkommazahlen (siehe Klassenbeschreibung).
 const EXACT_KEY: String = "exact_bits"
@@ -102,14 +105,15 @@ static func decode(data: Dictionary, defs: Defs = null, now_unix: float = -1.0) 
 		)
 		r_future.from_version = v
 		return r_future
-	if v < GameState.SAVE_VERSION:
+	if v < MIN_VERSION:
 		var r_old: DecodeResult = DecodeResult.fail(
 			Problem.TOO_OLD,
-			"Spielstand stammt aus einer älteren Version (%d < %d)" % [v, GameState.SAVE_VERSION]
+			"Spielstand stammt aus einer älteren Version (%d < %d)" % [v, MIN_VERSION]
 		)
 		r_old.from_version = v
 		return r_old
 	var migrated: Dictionary = apply_exact_bits(data)
+	_migrate_tools(migrated, v)
 	var had_saved_time: bool = migrated.has("last_saved_unix")
 	if defs != null:
 		var full: Dictionary = GameState.new_game(defs).to_dict()
@@ -245,3 +249,19 @@ static func detect_version(data: Dictionary) -> int:
 	if not is_finite(f) or f < 0.0 or f != floorf(f) or f > 1e6:
 		return -1
 	return int(f)
+
+
+## v10 -> v11: Besitz der Werkzeuge war eine Leiter (0 bis tool_level), jetzt eine Menge; das
+## aktive Werkzeug bleibt das bisherige (`tool_level`).
+static func _migrate_tools(d: Dictionary, from_version: int) -> void:
+	if from_version >= 11 or typeof(d.get("company")) != TYPE_DICTIONARY:
+		return
+	var c: Dictionary = d["company"]
+	if c.has("owned_tools"):
+		return
+	var lv: int = 0
+	var raw: Variant = c.get("tool_level", 0)
+	if typeof(raw) == TYPE_FLOAT or typeof(raw) == TYPE_INT:
+		var f: float = raw
+		lv = int(f) if is_finite(f) and f >= 0.0 and f < 1000.0 else 0
+	c["owned_tools"] = Array(ToolKit.read(null, lv))

@@ -373,7 +373,7 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				_emit(GameEvent.ENDLESS, {"what": what, "level": state.progress.endless_level})
 		GameCommand.SHOP_BUY, GameCommand.SHOP_SELL, GameCommand.CONSUME, GameCommand.GYM:
 			_run_progress(type, cmd, p, r)
-		GameCommand.GYM_RESULT:
+		GameCommand.GYM_RESULT, GameCommand.TOOL_EQUIP:
 			_run_progress(type, cmd, p, r)
 		GameCommand.HOTBAR_SET:
 			r.reason = HotbarSlots.set_slot(

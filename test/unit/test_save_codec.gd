@@ -274,7 +274,7 @@ func test_wrong_field_types_are_tolerated() -> void:
 func test_sanitize_runs_with_defs() -> void:
 	var defs: Defs = Fixture.minimal_defs()
 	var text: String = (
-		'{"version": 10, "company": {"upgrades": ["p1_m1", "weg"], "tool_level": 99},'
+		'{"version": 11, "company": {"upgrades": ["p1_m1", "weg"], "tool_level": 99},'
 		+ ' "worlds": {"amazon": {"bought": {"p1": 3, "p99": 5}, "felled": 1e30}}}'
 	)
 	var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs)
@@ -353,7 +353,7 @@ func test_roundtrip_player_and_hand_felled() -> void:
 
 ## Paket B0: Es gibt keine Migration mehr. Alles unter SAVE_VERSION wird abgelehnt.
 func test_old_versions_are_refused_with_too_old() -> void:
-	for v: int in [0, 1, 5, 8, GameState.SAVE_VERSION - 1]:
+	for v: int in [0, 1, 5, 8, SaveCodec.MIN_VERSION - 1]:
 		var text: String = '{"version": %d, "capital": 5, "felled": 1234}' % v
 		var r: SaveCodec.DecodeResult = SaveCodec.deserialize(text, Fixture.minimal_defs(), NOW)
 		assert_false(r.ok, "v%d" % v)
@@ -371,7 +371,7 @@ func test_v0_format_without_version_field_is_too_old() -> void:
 
 
 func test_current_version_is_accepted_and_v9_save_is_refused() -> void:
-	assert_eq(GameState.SAVE_VERSION, 10)
+	assert_eq(GameState.SAVE_VERSION, 11)
 	var s: GameState = _state()
 	var d: Dictionary = SaveCodec.encode(s, NOW)
 	assert_true(SaveCodec.decode(d).ok)

@@ -87,6 +87,8 @@ const GYM_RESULT: String = "gym_result"
 ## Schnellleiste belegen (Playtest W6, [HotbarSlots]): `slot` (0 bis 9) und `key` (Bauteil-Typ,
 ## `item:<id>` oder leer = Platz leeren).
 const HOTBAR_SET: String = "hotbar_set"
+## Gekauftes Werkzeug aktiv schalten ([ToolKit], Werkzeug-Rad): `tool` (Werkzeug-ID).
+const TOOL_EQUIP: String = "tool_equip"
 ## Mobilen Verkaufsstand aufstellen (M5.10 B3, [ShopAccess]): x, z in Weltmetern.
 const PLACE_STAND: String = "place_stand"
 ## Endlos (FORTSCHRITT 7.6): nach dem Abspann „Weiterwirtschaften“ und Endlos-Upgrade kaufen.
@@ -168,6 +170,7 @@ const TYPES: PackedStringArray = [
 	GYM,
 	GYM_RESULT,
 	HOTBAR_SET,
+	TOOL_EQUIP,
 	PLACE_STAND,
 	CONTINUE,
 	ENDLESS_UPGRADE,
@@ -471,6 +474,11 @@ static func hotbar_set(slot: int, key: String) -> Dictionary:
 	return make(HOTBAR_SET, {"slot": slot, "key": key})
 
 
+## Gekauftes Werkzeug [param tool_id] aktiv schalten.
+static func tool_equip(tool_id: String) -> Dictionary:
+	return make(TOOL_EQUIP, {"tool": tool_id})
+
+
 ## Gym-Gerät [param device] benutzen ([param on] = true) bzw. verlassen.
 static func gym(device: String, on: bool = true) -> Dictionary:
 	return make(GYM, {"device": device, "on": on})
@@ -702,6 +710,9 @@ static func check(cmd: Variant) -> String:
 			if not _is_count(args.get("slot")) or (args["slot"] as float) >= HotbarSlots.COUNT:
 				return "bad_slot"
 			if typeof(args.get("key")) != TYPE_STRING:
+				return "bad_item"
+		TOOL_EQUIP:
+			if typeof(args.get("tool")) != TYPE_STRING:
 				return "bad_item"
 		PLACE_STAND:
 			for k: String in ["x", "z"]:

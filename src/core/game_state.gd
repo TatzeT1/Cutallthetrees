@@ -17,7 +17,7 @@ extends RefCounted
 ## [method from_dict] ist tolerant: fehlende oder kaputte Felder fallen auf Standardwerte zurück,
 ## damit ein beschädigter Spielstand nie abstürzt.
 
-const SAVE_VERSION: int = 10
+const SAVE_VERSION: int = 11
 ## Startwert des Ereignis-Zufalls eines neuen Spiels (R5: nicht aus der Uhr; Zustand im
 ## Spielstand). Tools und Tests setzen eigene Seeds über [method reseed].
 const DEFAULT_RNG_SEED: int = 0x4B41484C
@@ -78,11 +78,13 @@ var clicks: int:
 	set(v):
 		company.clicks = v
 
+## Aktives Werkzeug. Setzen = Leiter-Stand (Werkzeuge 0 bis v gehören dem Konzern, v ist aktiv;
+## Tests, Simulator); Kauf und Ausrüsten laufen über [ToolKit].
 var tool_level: int:
 	get:
 		return company.tool_level
 	set(v):
-		company.tool_level = v
+		ToolKit.set_ladder(company, v)
 
 var refinement_level: int:
 	get:
@@ -650,7 +652,7 @@ func _read_sim(d: Dictionary) -> void:
 ## Indizes außerhalb des Bereichs, Überfällung), prüft Welten und Orte und legt das Werk aus
 ## dem Basis-Block an.
 func sanitize(defs: Defs) -> void:
-	tool_level = clampi(tool_level, 0, maxi(defs.tools.size() - 1, 0))
+	ToolKit.sanitize(defs, company)
 	refinement_level = clampi(refinement_level, 0, maxi(defs.refinements.size() - 1, 0))
 	_sanitize_worlds(defs)
 	if resistance_kind != "" and defs.get_resistance_kind(resistance_kind) == null:

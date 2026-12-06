@@ -415,6 +415,7 @@ Die Basis-Umstellung erfüllt die Regeln R1–R10 durch ihre Struktur; der eigen
 | `intake_sell` | `id` | Trage an der Annahme roh verkaufen. |
 | `world_reset` | `world` | Konzession erneuern; nur in der Basis, ab `reset_min_share` (0,12), nur wenn niemand in dieser Welt ist. |
 | `world_rehire` | `world` | Besetzung der letzten Konzession wieder einstellen, solange das Budget reicht. |
+| `tool_equip` | `tool` (Werkzeug-ID) | gekauftes Werkzeug aktiv schalten (Werkzeug-Rad, Inventar); lehnt unbekannte oder nicht gekaufte Werkzeuge ab (`not_owned`). Besitz (`company.owned_tools`) und aktives Werkzeug (`company.tool_level`) gehören dem **Konzern**, nicht dem Spieler (Entscheidung 2026-12-06, siehe Änderungslog): im Koop wechselt das Werkzeug für alle, bis ein Spieler-Block (`PlayerState`) die Klickformel pro Spieler führt (Kandidat M6.5). `shop_buy` auf ein Werkzeug fügt es der Menge hinzu und macht es aktiv. |
 
 **Regeln im Koop-Umbau (M6.5), schon jetzt festgelegt:**
 1. Der Reset braucht „alle in der Basis“; der Host lehnt `world_reset` ab, solange irgendein `loc` auf der Welt steht (`PLAYER_IN_WORLD`).

@@ -1714,6 +1714,14 @@ INV_NOT_ASSIGNABLE,Das lässt sich nicht auf die Schnellleiste legen.,That canno
 INV_CLEARED,Platz %d geleert,Slot %d cleared
 INV_ON_SLOT,Liegt auf Platz %d – Taste drücken zum Benutzen,Held in slot %d – press the key to use it
 INV_ASSIGN_HINT,"Auf einen Platz ziehen oder Platz anklicken, dann die Taste zum Benutzen.","Drag onto a slot or click a slot, then use the key to use it."
+INV_TOOLS,Werkzeuge (Anklicken rüstet aus),Tools (click to equip)
+INV_ITEMS,Gegenstände,Items
+INV_EQUIPPED,Werkzeug in die Hand genommen,Tool taken in hand
+INV_NOT_EQUIPPABLE,Dieses Werkzeug gehört dem Konzern noch nicht.,The company does not own that tool yet.
+INV_TOOL_ACTIVE,in Gebrauch,in use
+INV_TOOL_IN_HAND,Liegt gerade in der Hand. Es wirkt dieses Werkzeug und kein anderes.,In hand right now. This tool applies; no other does.
+INV_TOOL_CLICK,Anklicken: das Werkzeug wechselt sofort. Beschaffungskosten fallen nicht erneut an.,Click to switch at once. Procurement costs are not incurred twice.
+TOOL_WHEEL_HINT,"Anklicken oder Taste „%s“ über dem Werkzeug loslassen. Gekauft ist gekauft.","Click, or release “%s” over a tool. What is bought stays bought."
 RECIPES_TITLE,Rezeptbuch,Recipe book
 RECIPES_HINT,Pfeiltasten: blättern · U oder Esc: schließen,Arrow keys: browse · U or Esc: close
 RECIPES_SUMMARY,%d von %d Rezepten freigeschaltet,%d of %d recipes unlocked

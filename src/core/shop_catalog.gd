@@ -4,8 +4,9 @@ extends RefCounted
 ## Verbrauchsgüter mit Kauf, Inventar und Verkauf der Ladung. Getrennt von [ShopModel], das die
 ## Skilltree-Käufe behält. Reine Logik ohne Nodes.
 ##
-## Gate = Vorgänger in derselben Reihe + Preis (`docs/FORTSCHRITT.md` 2): Werkzeug k setzt
-## Werkzeug k−1 voraus, Fahrzeug k Fahrzeug k−1, Ausrüstung ihren `req` (auch ein Werkzeug,
+## Gate = Vorgänger in derselben Reihe + Preis (`docs/FORTSCHRITT.md` 2): Fahrzeug k setzt
+## Fahrzeug k−1 voraus (**Werkzeuge nicht mehr**: jedes ist jederzeit kaufbar, Entscheidung
+## 2026-12-06, Besitz und aktives Werkzeug in [ToolKit]), Ausrüstung ihren `req` (auch ein Werkzeug,
 ## z. B. Gehörschutz nach der Kettensäge). Verbrauchsgüter haben keinen Vorgänger und kosten
 ## Grundpreis × Preisindex der Konzernstufe ([method Company.price_index]); die Stufe ist sonst
 ## nirgends ein Gate. Werkzeugstufe, Fahrzeuge und Konzern-Ausrüstung gehören dem Konzern,
@@ -39,7 +40,7 @@ class Offer:
 
 
 ## Alle Angebote in Reiter-Reihenfolge (Werkzeuge, Ausrüstung, Fahrzeuge, Verbrauch) für den
-## Spieler [param p]: bei Werkzeugen nur das nächste der Leiter.
+## Spieler [param p] (Werkzeuge: alle elf, jedes frei kaufbar).
 static func offers(
 	defs: Defs, state: GameState, p: PlayerState, markup: float = 0.0
 ) -> Array[Offer]:
@@ -53,9 +54,7 @@ static func offers(
 
 static func _offers(defs: Defs, state: GameState, p: PlayerState) -> Array[Offer]:
 	var out: Array[Offer] = []
-	var next: int = state.tool_level + 1
-	if next < defs.tools.size():
-		var t: Defs.ToolDef = defs.tools[next]
+	for t: Defs.ToolDef in defs.tools:
 		out.append(_offer(defs, state, p, t.id, DefsProgress.CAT_TOOL, t.name_key, t.desc_key))
 	for s: DefsProgress.ShopItemDef in defs.progress.shop:
 		out.append(_offer(defs, state, p, s.id, DefsProgress.CAT_GEAR, s.name_key, s.desc_key))
@@ -118,11 +117,8 @@ static func price(defs: Defs, state: GameState, id: String) -> float:
 
 
 ## Vorgänger des Artikels [param id] in seiner Reihe ("" = keiner).
-static func req_of(defs: Defs, state: GameState, id: String) -> String:
+static func req_of(defs: Defs, _state: GameState, id: String) -> String:
 	match category(defs, id):
-		DefsProgress.CAT_TOOL:
-			var i: int = _tool_index(defs, id)
-			return defs.tools[i - 1].id if i > 0 and i > state.tool_level + 1 else ""
 		DefsProgress.CAT_GEAR:
 			return defs.progress.shop_item(id).req
 		DefsProgress.CAT_VEHICLE:
@@ -134,7 +130,7 @@ static func req_of(defs: Defs, state: GameState, id: String) -> String:
 static func owns(defs: Defs, state: GameState, p: PlayerState, id: String) -> bool:
 	match category(defs, id):
 		DefsProgress.CAT_TOOL:
-			return _tool_index(defs, id) <= state.tool_level
+			return ToolKit.owns(state, _tool_index(defs, id))
 		DefsProgress.CAT_GEAR:
 			var s: DefsProgress.ShopItemDef = defs.progress.shop_item(id)
 			if s.scope == DefsProgress.SCOPE_PLAYER:
@@ -145,11 +141,11 @@ static func owns(defs: Defs, state: GameState, p: PlayerState, id: String) -> bo
 	return false
 
 
-## Vorgänger erfüllt (Werkzeuge: nur das nächste der Leiter).
+## Vorgänger erfüllt (Werkzeuge: immer).
 static func is_unlocked(defs: Defs, state: GameState, p: PlayerState, id: String) -> bool:
 	var cat: String = category(defs, id)
 	if cat == DefsProgress.CAT_TOOL:
-		return _tool_index(defs, id) <= state.tool_level + 1
+		return _tool_index(defs, id) >= 0
 	if cat == "":
 		return false
 	var req: String = req_of(defs, state, id)
@@ -172,7 +168,7 @@ static func buy(defs: Defs, state: GameState, p: PlayerState, id: String, qty: i
 	match cat:
 		DefsProgress.CAT_TOOL:
 			state.capital -= price(defs, state, id)
-			state.tool_level += 1
+			ToolKit.grant(state, _tool_index(defs, id))
 		DefsProgress.CAT_GEAR:
 			state.capital -= price(defs, state, id)
 			if defs.progress.shop_item(id).scope == DefsProgress.SCOPE_PLAYER:

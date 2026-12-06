@@ -18,6 +18,8 @@ var play_time_s: float = 0.0
 var clicks: int = 0
 ## Index des aktuellen Klick-Werkzeugs (0 = K1).
 var tool_level: int = 0
+## Gekaufte Werkzeuge (Indizes in tools, [ToolKit]); K1 gehört von Anfang an dazu.
+var owned_tools: Array[int] = [0]
 ## Index der aktuellen Veredelungsstufe (0 = Brennholz).
 var refinement_level: int = 0
 ## Gekaufte Upgrades (ID -> true).
@@ -95,6 +97,7 @@ func to_dict() -> Dictionary:
 		"play_time_s": play_time_s,
 		"clicks": clicks,
 		"tool_level": tool_level,
+		"owned_tools": owned_tools.duplicate(),
 		"refinement_level": refinement_level,
 		"upgrades": upgrades_out,
 		"inspector_bonus_s": inspector_bonus_s,
@@ -165,6 +168,7 @@ static func from_dict(d: Dictionary) -> CompanyState:
 	s.play_time_s = GameState._num(d, "play_time_s")
 	s.clicks = GameState._int(d, "clicks", 0)
 	s.tool_level = GameState._int(d, "tool_level", 0)
+	s.owned_tools = ToolKit.read(d.get("owned_tools", null), s.tool_level)
 	s.refinement_level = GameState._int(d, "refinement_level", 0)
 	s.inspector_bonus_s = GameState._num(d, "inspector_bonus_s")
 	s.resistance_kind = GameState._str(d.get("resistance_kind", ""))
