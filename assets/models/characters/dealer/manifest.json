@@ -1,0 +1,229 @@
+{
+ "generated_by": "scripts/blender/dealer_kit.py",
+ "license": "CC0",
+ "coords": "Werte in Blender-Koordinaten (Z oben, Front +Y); Godot = (x, z, -y). Ursprung unten mittig, Blick +Y (Godot -Z).",
+ "models": {
+  "dealer": {
+   "tris": 2844,
+   "size_xyz": [
+    1.11,
+    0.75,
+    1.73
+   ],
+   "min_xyz": [
+    -0.56,
+    -0.32,
+    -0.0
+   ],
+   "max_xyz": [
+    0.56,
+    0.44,
+    1.72
+   ],
+   "empties": {
+    "grip_r": [
+     0.5,
+     0.15,
+     0.63
+    ],
+    "head_top": [
+     0.0,
+     0.0,
+     1.7
+    ]
+   },
+   "actions": [
+    "idle",
+    "deal",
+    "spin",
+    "win_player",
+    "lose_player"
+   ],
+   "action_frames": {
+    "idle": 48,
+    "deal": 24,
+    "spin": 29,
+    "win_player": 48,
+    "lose_player": 48
+   },
+   "pivots": {
+    "dealer_body": [
+     0.0,
+     0.0,
+     0.64
+    ],
+    "dealer_leg_r": [
+     0.16,
+     0.0,
+     0.64
+    ],
+    "dealer_leg_l": [
+     -0.16,
+     0.0,
+     0.64
+    ],
+    "dealer_head": [
+     0.0,
+     0.02,
+     1.32
+    ],
+    "dealer_jaw": [
+     0.0,
+     0.06,
+     1.39
+    ],
+    "dealer_eye_r": [
+     0.068,
+     0.165,
+     1.515
+    ],
+    "dealer_eye_l": [
+     -0.068,
+     0.165,
+     1.515
+    ],
+    "dealer_arm_r": [
+     0.33,
+     -0.03,
+     1.17
+    ],
+    "dealer_fore_r": [
+     0.47,
+     0.0,
+     0.92
+    ],
+    "dealer_hand_r": [
+     0.5,
+     0.1,
+     0.71
+    ],
+    "dealer_arm_l": [
+     -0.33,
+     -0.03,
+     1.17
+    ],
+    "dealer_fore_l": [
+     -0.47,
+     0.0,
+     0.92
+    ],
+    "dealer_hand_l": [
+     -0.5,
+     0.1,
+     0.71
+    ],
+    "dealer_card": [
+     0.5,
+     0.15,
+     0.63
+    ],
+    "dealer_ball": [
+     0.5,
+     0.15,
+     0.63
+    ]
+   },
+   "budget": 3000,
+   "notes": "Kasino-Dealer \"Risk Officer\". Starre Teile an Bones, alle Bones in Ruhe entlang +Y (Blender), Rotationen welt-ausgerichtet. Ursprung zwischen den Fuessen, Front +Y (Godot -Z). Hoehe ~1,70 m. Actions bei 24 fps: idle (Loop 2 s), deal (1 s), spin (1,2 s), win_player (2 s, gequaeltes Grinsen), lose_player (2 s, Freudenzappeln); alle One-Shots beginnen und enden in der Tisch-Grundhaltung von idle. card (Spielkarte) nur in deal, ball (Roulettekugel) nur in spin sichtbar (sonst Scale 0,001; in der Ruhepose ohne Animation sichtbar -> idle abspielen). grip_r haengt an hand_r, head_top am Kopf.",
+   "bones": [
+    "root",
+    "body",
+    "head",
+    "jaw",
+    "eye_r",
+    "eye_l",
+    "arm_r",
+    "fore_r",
+    "hand_r",
+    "card",
+    "ball",
+    "arm_l",
+    "fore_l",
+    "hand_l",
+    "leg_r",
+    "leg_l"
+   ]
+  },
+  "dealer_card_shoe": {
+   "tris": 128,
+   "size_xyz": [
+    0.13,
+    0.31,
+    0.14
+   ],
+   "min_xyz": [
+    -0.07,
+    -0.15,
+    -0.0
+   ],
+   "max_xyz": [
+    0.07,
+    0.16,
+    0.14
+   ],
+   "pivots": {
+    "dealer_card_shoe": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "budget": 800,
+   "notes": "Kartenschlitten 0,30 x 0,13 m, Front (Kartenschlitz) +Y."
+  },
+  "dealer_espresso_stack": {
+   "tris": 688,
+   "size_xyz": [
+    0.21,
+    0.18,
+    0.29
+   ],
+   "min_xyz": [
+    -0.07,
+    -0.12,
+    -0.0
+   ],
+   "max_xyz": [
+    0.14,
+    0.06,
+    0.29
+   ],
+   "pivots": {
+    "dealer_espresso_stack": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "budget": 800,
+   "notes": "Turm aus 5 Espressobechern mit Untertassen + 2 einzelne Becher."
+  },
+  "dealer_energy_cans": {
+   "tris": 240,
+   "size_xyz": [
+    0.32,
+    0.18,
+    0.1
+   ],
+   "min_xyz": [
+    -0.15,
+    -0.03,
+    -0.0
+   ],
+   "max_xyz": [
+    0.17,
+    0.15,
+    0.1
+   ],
+   "pivots": {
+    "dealer_energy_cans": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "budget": 800,
+   "notes": "Drei zerdrueckte Energydrink-Dosen ohne Marke (eine steht, zwei liegen)."
+  }
+ }
+}

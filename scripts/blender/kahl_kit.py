@@ -126,6 +126,8 @@ BIG_SINGLES = [
     ('claw_brown', '8a5533'), ('seat_brown', '7a4528'), ('worn_grey', '6f7a8a'), ('lamp_amber', 'ffb43a'),
     # Teleporter-Leuchtfarben (Basis-Assets A1, 2026-12-05); angehaengt
     ('cyan_glow', '4fe3e8'), ('cyan_dim', '1e8a96'),
+    # Kasino-Dealer "Risk Officer" (Referenzblatt 2026-12-06: Weste Teal, Messing); angehaengt
+    ('teal', '1b6f6b'), ('brass', 'b5943b'),
 ]
 
 _MATS = {}
