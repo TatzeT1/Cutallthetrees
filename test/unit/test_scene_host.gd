@@ -237,3 +237,43 @@ func test_prewarm_runs_once_and_ends_in_base() -> void:
 	assert_true(host.in_base())
 	assert_true(world.parked)
 	assert_eq(get_viewport().get_camera_3d(), host.base.rig.camera())
+
+
+## Spawn-Fehler (exe 65cac86a): Neue Spieler haben x = z = 0 = Hallenecke; sie standen vor der Wand.
+func _enter_with(x: float, z: float) -> Vector2:
+	var me: PlayerState = _me()
+	me.x = x
+	me.z = z
+	me.yaw = 1.0
+	host.base.enter(me, false)
+	var p: Vector3 = host.base.rig.motion.pos
+	return Vector2(p.x, p.z)
+
+
+func _in_hall_a(p: Vector2) -> bool:
+	return p.x > 1.0 and p.x < 47.0 and p.y < -1.0 and p.y > -31.0
+
+
+func test_new_game_spawns_inside_hall() -> void:
+	assert_true(_in_hall_a(Vector2(host.base.rig.motion.pos.x, host.base.rig.motion.pos.z)))
+	assert_true(_in_hall_a(_enter_with(0.0, 0.0)), "Ursprung 0/0 -> Ankunftsplatz")
+	assert_almost_eq(_enter_with(0.0, 0.0).x, host.base.arrival_pos().x, 0.01)
+
+
+func test_old_save_outside_position_falls_back_to_spawn() -> void:
+	for p: Vector2 in [
+		Vector2(900.0, 700.0),
+		Vector2(-3.0, 4.0),
+		Vector2(60.0, -5.0),
+		Vector2(0.2, -0.2),
+		Vector2(INF, 0.0),
+	]:
+		var got: Vector2 = _enter_with(p.x, p.y)
+		assert_true(_in_hall_a(got), "Lage %s -> in der Halle" % str(p))
+		assert_almost_eq(got.x, host.base.arrival_pos().x, 0.01)
+
+
+func test_valid_saved_position_is_kept() -> void:
+	var got: Vector2 = _enter_with(20.0, -10.0)
+	assert_almost_eq(got.x, 20.0, 0.01)
+	assert_almost_eq(got.y, -10.0, 0.01)

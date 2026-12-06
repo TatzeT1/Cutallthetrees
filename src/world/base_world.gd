@@ -27,6 +27,8 @@ const PAD_NEAR: float = 5.0
 ## Ankunftsplatz vor dem Feld (m westlich der Mitte, Blick in den Raum nach −x).
 const ARRIVAL_DIST: float = 7.0
 const ARRIVAL_YAW: float = PI * 0.5
+## Mindestabstand einer gespeicherten Lage zur Raumwand (m).
+const SPAWN_MARGIN: float = 1.0
 ## Ersatzwert ohne Raumdaten (Tests mit kleinen Daten).
 const FALLBACK_PAD: Vector2 = Vector2(8.0, -4.0)
 const COLOR_PAD: Color = Color(0.35, 0.9, 1.0)
@@ -111,7 +113,7 @@ func enter(me: PlayerState, arrived: bool) -> void:
 	_sync()
 	var pos: Vector2 = arrival_pos()
 	var yaw: float = _arrival_yaw
-	if not arrived and me != null and _inside_open_room(Vector2(me.x, me.z)):
+	if not arrived and me != null and _spawn_ok(Vector2(me.x, me.z)):
 		pos = Vector2(me.x, me.z)
 		yaw = me.yaw
 	rig.place(Vector3(pos.x, 0.0, pos.y), yaw, 0.0)
@@ -166,14 +168,14 @@ func _pad_distance() -> float:
 	return Vector2(rig.motion.pos.x, rig.motion.pos.z).distance_to(pad_pos)
 
 
-## Liegt [param p] (Basis-Meter) in einem freigeschalteten Raum?
-func _inside_open_room(p: Vector2) -> bool:
+## Ist [param p] (Basis-Meter) eine gültige Lage im Raum: im freigeschalteten Raum, mit Abstand
+## zu den Wänden und nicht im Ursprung (0, 0) (Standardwert neuer Spieler = Hallenecke)?
+func _spawn_ok(p: Vector2) -> bool:
 	var defs: Defs = GameManager.defs
-	if defs == null or not GameManager.is_running():
+	if defs == null or not GameManager.is_running() or p == Vector2.ZERO:
 		return false
-	var c: Vector2i = FactoryWorks.cell_at(p.x, p.y)
 	var rooms: PackedStringArray = GameManager.session.state.base.rooms
-	return BaseRooms.open_room_at(defs.base, rooms, c.x, c.y) != null
+	return BaseRooms.spawn_ok(defs.base, rooms, p, SPAWN_MARGIN)
 
 
 func _read_layout(defs: Defs) -> void:
