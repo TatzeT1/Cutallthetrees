@@ -60,9 +60,15 @@ func _world_intake(st: GameState) -> void:
 	var s: GameSession = GameManager.session
 	st.capital = 1.0e6
 	st.refinement_level = maxi(st.refinement_level, 1)
+	# Der Durchlauf-Bot schaltet das Werk F3 ab (smoke_test.gd): für den Röhren-Test kurz an.
+	var f3_before: bool = GameManager.defs.factory3.active
+	GameManager.defs.factory3.active = true
+	BaseFixed.ensure(GameManager.defs, st)
+	var why: Array[String] = []
 	var has_chute: bool = st.works != null and st.works.has_chute()
-	if not has_chute and FactoryChain.place(s, "chute", 60, -38) <= 0:
-		_c(false, "Schacht für den Röhren-Test setzen")
+	if not has_chute and FactoryChain.place(s, "chute", 60, -38, 0, "", why) <= 0:
+		_c(false, "Schacht für den Röhren-Test setzen (%s)" % why[0])
+		GameManager.defs.factory3.active = f3_before
 		return
 	st.base.tube.level = 1
 	var me: PlayerState = st.host()
@@ -83,6 +89,7 @@ func _world_intake(st: GameState) -> void:
 	_c(r.ok and me.logs.is_empty(), "Abgabe an der Haupt-Annahme (%s)" % r.reason)
 	_c(st.base.tube.stems(12) > 0, "Abgabe: Stämme liegen in der Röhre")
 	await _frames(3)
+	GameManager.defs.factory3.active = f3_before
 	_done("Welt-Bauten: Landepad, Händler, Annahme setzen, Abgabe in die Röhre")
 
 

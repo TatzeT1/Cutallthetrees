@@ -4,19 +4,20 @@ extends Node
 ## an die Hauptszene und verdrahtet, was die Stationen der Basis ([BaseStations]) melden: E am
 ## Kartentisch öffnet die Karte, E am Werkzeugstand den Laden ([ShopOverlay], unverändert, nur an
 ## neuem Ort), Meldungen laufen in den Hinweis. Die Wahl des Reiseziels geht an den [SceneHost];
-## der Reset („Neue Konzession“) folgt mit Paket B12 und meldet bis dahin nur, dass das Formular
-## fehlt.
+## der Reset („Neue Konzession“) öffnet den Konzessions-Dialog (B12, [ConcessionDialog]).
 
 var map: MapTableOverlay = null
 
 var _host: SceneHost = null
 var _shop: ShopOverlay = null
 var _flash: Callable = Callable()
+var _open_reset: Callable = Callable()
 
 
 ## Baut die Oberfläche unter [param ui] (Control-Ebene der Hauptszene). [param can_open] erlaubt
 ## das Öffnen, [param block] sperrt die Welt, [param closed] gibt sie wieder frei, [param flash]
-## zeigt eine kurze Meldung (Übersetzungs-Key).
+## zeigt eine kurze Meldung (Übersetzungs-Key), [param open_reset] öffnet den Konzessions-Dialog
+## für eine Welt-ID (Callable(world_id: String)).
 static func attach(
 	parent: Node,
 	ui: Node,
@@ -25,7 +26,8 @@ static func attach(
 	can_open: Callable,
 	block: Callable,
 	closed: Callable,
-	flash: Callable
+	flash: Callable,
+	open_reset: Callable
 ) -> BaseUi:
 	var b: BaseUi = BaseUi.new()
 	b.name = "BaseUi"
@@ -33,6 +35,7 @@ static func attach(
 	b._host = host
 	b._shop = shop
 	b._flash = flash
+	b._open_reset = open_reset
 	b.map = MapTableOverlay.new()
 	ui.add_child(b.map)
 	b.map.can_open = can_open
@@ -63,5 +66,7 @@ func _notice(key: String) -> void:
 		_flash.call(key)
 
 
-func _on_reset_requested(_world_id: String) -> void:
-	_notice("TABLE_RESET_PENDING")
+func _on_reset_requested(world_id: String) -> void:
+	map.close()
+	if _open_reset.is_valid():
+		_open_reset.call(world_id)

@@ -39,6 +39,7 @@ var _locale: String = "de"
 
 func _ready() -> void:
 	AudioManager.enabled = false
+	SceneHost.prewarmed = true
 	_parse(OS.get_cmdline_user_args())
 	var ok: bool = true
 	for state: String in _states:

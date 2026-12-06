@@ -225,7 +225,7 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 	var back_yaw: float = world.rig.yaw
 	var t: Vector2 = world.logs.trader_at
 	var front: Vector2 = (-t).normalized() if t.length() > 0.1 else Vector2(0.0, 1.0)
-	var at: Vector2 = t + front * 3.0
+	var at: Vector2 = t + front * 3.4
 	world.teleport(at.x, at.y, atan2(front.x, front.y))
 	world.sync()
 	await _node.get_tree().process_frame
@@ -239,7 +239,13 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 		world.interact.prompt.action == Interaction.Action.INTAKE_HAND_IN and sell_text != "",
 		"Hinweis „E – abgeben“ an der Haupt-Annahme („%s“)" % sell_text
 	)
-	_check.call(world.interact.press(), "E gibt ab")
+	# Der Durchlauf-Bot steht im Kern noch in der Basis: Annahme-Befehle brauchen die Welt.
+	var loc_before: String = me.loc
+	me.loc = PlayerState.world_loc("amazon")
+	var pressed: bool = world.interact.press()
+	me.loc = loc_before
+	var d_in: float = Vector2(me.x, me.z).distance_to(GameManager.defs.tube.main_at)
+	_check.call(pressed, "E gibt ab (Ort %s, %.2f m, %d Stämme)" % [me.loc, d_in, me.logs.size()])
 	_check.call(me.logs.is_empty(), "Stämme an der Annahme abgegeben")
 	_check.call(st.capital > capital_before, "Erlös bei der Annahme verbucht (Überlauf roh)")
 	await _node.get_tree().process_frame

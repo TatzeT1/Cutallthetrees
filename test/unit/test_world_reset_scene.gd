@@ -76,3 +76,16 @@ func test_offer_is_blocked_below_the_threshold() -> void:
 	dialog.rehire_button().pressed.emit()
 	assert_eq(GameManager.session.state.get_bought("p1"), 5)
 	assert_lt(GameManager.session.state.capital, 1.0e9)
+
+
+func test_map_table_button_opens_the_offer_dialog() -> void:
+	_clear_to(0.7)
+	var ui: BaseUi = main.get("base_ui") as BaseUi
+	assert_not_null(ui)
+	ui.map.reset_requested.emit(WORLD)
+	var dialog: ConcessionDialog = main.get_node("UI/ConcessionDialog") as ConcessionDialog
+	assert_true(dialog.visible, "Kartentisch-Knopf öffnet den Dialog")
+	assert_false(dialog.is_done_view(), "zuerst das Angebot")
+	assert_false(dialog.renew_button().disabled, "über der Schwelle wählbar")
+	assert_false(world.input_enabled)
+	dialog.close()

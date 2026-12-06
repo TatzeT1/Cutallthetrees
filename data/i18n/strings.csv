@@ -1844,7 +1844,6 @@ TABLE_SELECTED,Reiseziel eingetragen,Destination entered
 TABLE_RESET,Neue Konzession unterzeichnen,Sign new concession
 TABLE_RESET_READY,Der Wald wird neu ausgegeben. Arbeitsverträge der Belegschaft enden fristgerecht.,The forest is reissued. Staff contracts lapse on schedule.
 TABLE_RESET_BELOW,Erst ab %s %% gerodet möglich. Vorher gilt der Bestand als nicht verbraucht.,Only possible once %s %% are cleared. Until then the stock counts as unspent.
-TABLE_RESET_PENDING,Das Formular ist noch nicht gedruckt.,The form has not been printed yet.
 TABLE_CLOSE,Schließen,Close
 INTERACT_MAP_TABLE,Karte lesen: %s,Read map: %s
 BASE_MAP_TABLE_NAME,Kartentisch,Map table

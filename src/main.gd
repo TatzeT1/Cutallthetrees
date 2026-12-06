@@ -145,7 +145,8 @@ func _ready() -> void:
 		_overlay_allowed,
 		_block_world,
 		_on_dialog_closed,
-		hud.flash_hint
+		hud.flash_hint,
+		show_concession_dialog
 	)
 	# Liste vor dem Bau-Modus einhängen: Werks-Karte und Dialoge liegen darüber.
 	tasks = FactoryTaskList.attach(

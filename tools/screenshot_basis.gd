@@ -21,6 +21,7 @@ var _only: PackedStringArray = PackedStringArray()
 
 func _ready() -> void:
 	AudioManager.enabled = false
+	SceneHost.prewarmed = true
 	TranslationServer.set_locale("de")
 	get_window().size = SIZE
 	get_window().content_scale_size = Vector2i(1600, 900)

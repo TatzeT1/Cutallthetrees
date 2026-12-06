@@ -223,11 +223,22 @@ func _unlocks(s: GameSession, hud: Hud, view: SkillTreeView, overlay: ShopOverla
 	_c(not view.is_open and not overlay.visible, "Tab: wieder zu")
 
 
+## Ein Standort in der Nähe, an dem der Stand 2,6 m vor dem Spieler (Blick −z) aufgestellt werden
+## darf: weder Landepad und Annahme (B11) noch Gebäude sperren ihn.
+func _free_stand_spot() -> Vector2:
+	for k: int in 60:
+		var c: Vector2 = Vector2.from_angle(float(k) * 0.9) * (14.0 + float(k) * 1.2)
+		if not SiteKeepout.blocked(c.x, c.y - TradeSite.PLACE_DIST, ShopAccess.STAND_CLEAR_M):
+			return c
+	return Vector2(-20.0, 20.0)
+
+
 ## Mobiler Verkaufsstand: Taste K, Kauf am Stand ohne Aufschlag.
 func _mobile_stand(s: GameSession, trade: TradeSite) -> void:
 	var st: GameState = s.state
 	st.upgrades["mobile_stand"] = true
-	world.teleport(-20.0, 20.0, 0.0)
+	var spot: Vector2 = _free_stand_spot()
+	world.teleport(spot.x, spot.y, 0.0)
 	await _frames(2)
 	world.sync(true)
 	smoke.call("_press_action", "place_stand")
