@@ -4,7 +4,7 @@
  "coords": "Werte in Blender-Koordinaten (Z oben, Front +Y); Godot = (x, z, -y). Ursprung unten mittig, Blick +Y (Godot -Z).",
  "models": {
   "dealer": {
-   "tris": 2844,
+   "tris": 2988,
    "size_xyz": [
     1.11,
     0.75,

@@ -182,18 +182,31 @@ def _chest_cell(n):
 
 
 def _jowl_cell(n):
-    """Untere Gesichtshaelfte: breites manisches Grinsen, gelbliche Zaehne, Bartstoppeln."""
-    x, z = n.x, n.z
-    if n.y > 0.35 and abs(x) < 0.72:
-        upper = 0.2 + 0.45 * x * x
-        lower = -0.5 + 0.7 * x * x
-        if lower < z < upper:
-            if z > upper - 0.24:
-                return C('cream', 2)                  # obere Zahnreihe
-            return C('char')                          # Mundhoehle
-    if z < -0.25:
-        return C('skin', 0)                           # Bartstoppeln
+    """Untere Gesichtshaelfte: volle Wangen oben, Bartschatten an Kinn und Wangen (der Mund ist Geometrie)."""
+    if n.z < 0.05 or abs(n.x) > 0.55:
+        return C('skin', 0)                           # Bartschatten
     return C('skin', 1)
+
+
+def grin(mb, segs=8, z0=1.405, half_w=0.125):
+    """Breites manisches Grinsen als flache Geometrie auf der Wangen-Ellipse: Mundwinkel hochgezogen,
+    obere helle Zahnreihe, darunter dunkle Mundhoehle."""
+    def on(x, z, lift):
+        p, nn = ell_surface(tuple(JOWL_C), JOWL_R, x, z)
+        return mb.vert(p + nn * lift)
+    top, mid, bot = [], [], []
+    for i in range(segs + 1):
+        t = -1.0 + 2.0 * i / segs
+        x = half_w * t
+        zc = z0 + 0.04 * t * t
+        h = 0.034 * (1.0 - t * t) + 0.003
+        top.append(on(x, zc + h, 0.005))
+        mid.append(on(x, zc + h - min(0.026, 1.1 * h), 0.005))
+        bot.append(on(x, zc - h, 0.005))
+    inside = Vector(JOWL_C)
+    for i in range(segs):
+        mb.face([top[i], top[i + 1], mid[i + 1], mid[i]], C('cream', 4), False, inside=inside)   # Zaehne
+        mb.face([mid[i], mid[i + 1], bot[i + 1], bot[i]], C('char'), False, inside=inside)       # Mundhoehle
 
 
 def _head_cell(n):
@@ -259,34 +272,46 @@ def dealer_parts():
     hm = K.MB()
     ell(hm, HEAD_C, HEAD_R, _head_cell, sub=2)
     ell(hm, JOWL_C, JOWL_R, _jowl_cell, sub=2)
-    ell(hm, (0.0, 0.205, 1.47), (0.04, 0.045, 0.038), C('coral', 2), sub=0)                  # rote Knollnase
+    grin(hm)
+    ell(hm, (0.0, 0.075, 1.30), (0.15, 0.11, 0.045), C('skin', 0), sub=1)                   # Doppelkinn
+    ell(hm, (0.0, 0.205, 1.468), (0.046, 0.05, 0.044), C('skin', 2), sub=0)                 # Knollnase (Hautton)
     for s in (-1, 1):
-        ell(hm, (s * 0.068, 0.15, 1.515), (0.062, 0.05, 0.062), C('pink'), sub=0)           # rote Augenringe
-        W.beam(hm, (s * 0.03, 0.172, 1.60), (s * 0.12, 0.155, 1.625), 0.026, 0.022, 'soil_dark')  # Brauen (hoch)
+        ell(hm, (s * 0.068, 0.148, 1.512), (0.064, 0.05, 0.064), C('lacquer'), sub=0)       # dunkle Augenringe
+        W.beam(hm, (s * 0.025, 0.175, 1.595), (s * 0.125, 0.157, 1.62), 0.034, 0.03, 'soot')  # dicke Brauen
         ell(hm, (s * 0.17, 0.0, 1.49), (0.03, 0.05, 0.065), C('skin', 1), sub=0, smooth=False)  # Ohren
     # Schweisstropfen auf der Stirn
-    for x, z in ((-0.06, 1.635), (0.09, 1.61), (-0.115, 1.585)):
+    for x, z in ((-0.06, 1.64), (0.035, 1.655), (0.095, 1.615), (-0.115, 1.59)):
         p, nn = ell_surface(tuple(HEAD_C), HEAD_R, x, z)
-        ell(hm, tuple(p + nn * 0.004), (0.008, 0.006, 0.013), C('gold_light'), sub=0, smooth=False)
-    # Haare: Kranz hinten und seitlich, Comb-over quer ueber die Glatze (Hinterkopf bleibt kahl)
-    ell(hm, (0.0, -0.1, 1.45), (0.14, 0.075, 0.085), C('soil_dark'), sub=0, smooth=False)
-    for s in (-1, 1):
-        ell(hm, (s * 0.135, -0.01, 1.54), (0.04, 0.11, 0.075), C('soil_dark'), sub=0, smooth=False)
-    for k, (y0, z0) in enumerate(((0.09, 1.625), (0.035, 1.655), (-0.02, 1.665))):
-        pts = [(-0.155, y0 - 0.01, z0 - 0.06), (-0.06, y0, z0 + 0.012), (0.05, y0 + 0.005, z0 + 0.01),
-               (0.14, y0 - 0.005, z0 - 0.045)]
-        K.add_tube(hm, pts, [0.022, 0.026, 0.022, 0.012], 4, lambda kk, ii: C('soil_dark'), cap_cell=C('soil_dark'))
-    for a, b in (((0.02, 0.0, 1.67), (0.05, -0.04, 1.72)), ((-0.03, -0.03, 1.665), (-0.07, -0.07, 1.705))):
-        W.beam(hm, a, b, 0.006, 0.006, 'soil_dark')                                               # Abstehhaare
+        ell(hm, tuple(p + nn * 0.004), (0.009, 0.006, 0.015), C('gold_light'), sub=0, smooth=False)
+    # Haare: Halbglatze. Kranz auf Ohrhoehe um den Hinterkopf (Schlaefe zu Schlaefe), duenner Comb-over
+    ring = []
+    for k in range(9):
+        a = math.radians(-25 - 230 * k / 8)          # von der rechten Schlaefe hinten herum zur linken
+        ring.append((math.cos(a) * 0.15, HEAD_C.y + math.sin(a) * 0.15, 1.515 + 0.02 * math.sin(a)))
+    v0 = len(hm.v)
+    K.add_tube(hm, ring, [0.03, 0.045, 0.055, 0.06, 0.06, 0.06, 0.055, 0.045, 0.03], 6,
+               lambda kk, ii: C('soot'))
+    for i in range(v0, len(hm.v)):                   # Kranz hoch ziehen und eng an den Schaedel legen
+        v = hm.v[i]
+        z = 1.52 + (v.z - 1.52) * 1.8
+        d = Vector((v.x, v.y - HEAD_C.y, 0.0))
+        r = min(d.length, 0.168)
+        d = d.normalized() * r if d.length > 1e-6 else d
+        hm.v[i] = Vector((d.x, d.y + HEAD_C.y, z))
+    for y0, z0, w in ((0.06, 1.655, 0.014), (0.0, 1.668, 0.012)):
+        pts = [(-0.15, y0 - 0.01, z0 - 0.08), (-0.05, y0, z0 + 0.005), (0.06, y0 + 0.005, z0 + 0.002),
+               (0.14, y0 - 0.005, z0 - 0.05)]
+        K.add_tube(hm, pts, [w, w * 1.3, w, w * 0.6], 4, lambda kk, ii: C('soot'))
+    for a, b in (((0.02, 0.0, 1.67), (0.05, -0.04, 1.72)), ((-0.03, -0.03, 1.665), (-0.07, -0.07, 1.705)),
+                 ((0.1, -0.12, 1.56), (0.15, -0.16, 1.6))):
+        W.beam(hm, a, b, 0.006, 0.006, 'soot')                                                    # Abstehhaare
     parts.append(('dealer_head', hm, (0, 0.02, 1.32), 'head'))
 
     # ------------------------------------------------------------ Kiefer (Kinn + untere Zaehne)
     jm = K.MB()
 
     def chin_cell(n):
-        if n.z > 0.45 and n.y > 0.2:
-            return C('cream', 2)
-        return C('skin', 0)
+        return C('skin', 0)                          # Kinn mit Bartschatten
     ell(jm, (0.0, 0.12, 1.335), (0.13, 0.085, 0.06), chin_cell, sub=1)
     parts.append(('dealer_jaw', jm, (0, 0.06, 1.39), 'jaw'))
 
@@ -296,13 +321,13 @@ def dealer_parts():
         s = 1 if side == 'r' else -1
 
         def sclera(n, s=s):
-            if n.y < 0.6 and _hash(n, 7) < 0.25:
-                return C('pink')                       # Aederchen
+            if n.y < 0.8 and _hash(n, 7) < 0.3:
+                return C('red')                        # rote Aederchen
             return C('white', 5)
-        ell(em, tuple(c), (0.05, 0.045, 0.052), sclera, sub=1)
-        ell(em, tuple(c + Vector((-s * 0.004, 0.04, 0.0))), (0.027, 0.012, 0.027), C('coffee'), sub=0,
+        ell(em, tuple(c), (0.055, 0.045, 0.056), sclera, sub=1)
+        ell(em, tuple(c + Vector((-s * 0.004, 0.042, 0.0))), (0.019, 0.01, 0.019), C('coffee'), sub=0,
             smooth=False)                                                                  # Iris
-        ell(em, tuple(c + Vector((-s * 0.004, 0.049, 0.0))), (0.014, 0.006, 0.014), C('black'), sub=0,
+        ell(em, tuple(c + Vector((-s * 0.004, 0.049, 0.0))), (0.009, 0.005, 0.009), C('black'), sub=0,
             smooth=False)                                                                  # Pupille
         parts.append(('dealer_eye_' + side, em, tuple(c), 'eye_' + side))
 
