@@ -305,6 +305,10 @@ func _buy_ladder() -> bool:
 
 
 func _place(id: String, at: Vector2i, label: String) -> bool:
+	# Richtplatz im Werkstatt-Raum (Startraeume); feste Felder nur als Rueckfall.
+	var spot: Vector2i = HandSpots.suggest(session, id)
+	if spot != HandSpots.NONE:
+		at = spot
 	if not _apply(GameCommand.station_place(id, at.x, at.y)).ok:
 		return false
 	if id == SAW:
