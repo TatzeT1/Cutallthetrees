@@ -9,6 +9,7 @@ extends Node
 ## - `hand_richtplatz` Marke der nächsten Station mit Kaufhinweis,
 ## - `hand_minigames` alle Minigame-Typen untereinander (Montage in einem Bild je Typ),
 ## - `umruesten`     Umrüst-Kamerafahrt mitten in der Verwandlung (Maschine mit Statuslampe),
+## - `modell_<id>`  alle Stationen gekauft, Blick auf die Station <id> (Modellprüfung),
 ## - `leiter`        Aufgabenliste mit der Leiter Hand -> Automatisierung.
 ## Datei: <out>_<zustand>_<sprache>_<breite>x<hoehe>.png
 
@@ -98,6 +99,16 @@ func _prepare_state(state: String) -> void:
 	var st: GameState = GameManager.session.state
 	st.capital = 5.0e6
 	st.refinement_level = 1
+	if state.begins_with("modell_"):
+		st.capital = 1.0e9
+		var ids: PackedStringArray = []
+		for sd: DefsHandStations.StationDef in GameManager.defs.base.hand.stations:
+			_buy(sd.id)
+			ids.append(sd.id)
+			HandStations.record(st, sd.id)["auto"] = 1
+		for id: String in ids:
+			HandStations.record(st, id)["auto"] = 0
+		return
 	match state:
 		"hand_saegen", "hand_blick", "umruesten":
 			_buy("saw_bench")
@@ -129,6 +140,9 @@ func _setup_view(state: String, base: BaseWorld) -> bool:
 			_look_from(base, Vector2(14.0, -16.0), Vector2(30.0, -16.0), 1.4)
 		"hand_minigames":
 			_stand_at(base, "saw_bench", 2.6)
+		_:
+			if state.begins_with("modell_"):
+				_stand_at(base, state.trim_prefix("modell_"), 3.4)
 	base.report_body()
 	match state:
 		"hand_saegen":
