@@ -227,3 +227,24 @@ func test_stock_badge_and_footer_help() -> void:
 	)
 	view.set_merchant_open(false)
 	assert_eq(view.find_child("Help", true, false).get_child_count(), before)
+
+
+func test_window_fits_inside_viewport_sizes() -> void:
+	# Fenster im Overlay-Layout (Ränder wie ShopOverlay) bei den Inhaltsgrößen der Auflösungen.
+	for view: Vector2 in [Vector2(1600, 900), Vector2(1600, 1200), Vector2(1280, 720)]:
+		var host: Control = Control.new()
+		host.size = view
+		add_child_autofree(host)
+		var w: ShopWindow = ShopWindow.new()
+		w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		w.offset_left = ShopOverlay.MARGIN
+		w.offset_right = -ShopOverlay.MARGIN
+		host.add_child(w)
+		for cat: String in ShopWindow.TABS:
+			w.set_category(cat)
+			await wait_process_frames(2)
+			var r: Rect2 = w.get_global_rect()
+			assert_true(
+				r.end.x <= view.x - ShopOverlay.MARGIN + 1.0 and r.position.x >= 0.0,
+				"Fenster in der Breite %s, Reiter %s: %s" % [view.x, cat, r]
+			)
