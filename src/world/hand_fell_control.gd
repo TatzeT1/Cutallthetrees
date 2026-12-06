@@ -226,7 +226,7 @@ func _input(event: InputEvent) -> void:
 				game.hold_notch(down)
 			elif down:
 				_swing()
-				game.strike()
+				game.hit_notch()
 		HandFellGame.Phase.CUT:
 			game.saw(down)
 

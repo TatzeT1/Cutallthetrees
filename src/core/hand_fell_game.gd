@@ -5,7 +5,7 @@ extends RefCounted
 ## 1. [constant Phase.DIRECTION]: Fallrichtung wählen ([method turn], [method set_dir]),
 ##    dann [method confirm].
 ## 2. [constant Phase.NOTCH]: Fallkerb auf der Fallseite. Werkzeuge mit Einzelhieben (`tap`): eine
-##    Markierung wandert über den Stammquerschnitt, [method strike] im Fenster schlägt Späne
+##    Markierung wandert über den Stammquerschnitt, [method hit_notch] im Fenster schlägt Späne
 ##    (perfekter Treffer mehr, Fehlschlag nichts und kurzes Stolpern). Motorsäge (`hold`): [method
 ##    hold_notch] und die Schnittlinie mit [method set_guide] führen.
 ## 3. [constant Phase.CUT]: Fällschnitt von der Gegenseite, [method saw] halten. Die Bruchleiste
@@ -160,7 +160,7 @@ func _advance_hold(dt: float) -> void:
 
 
 ## Einzelhieb in der Kerb-Phase (tap): Güte oder −1, wenn nichts zählt.
-func strike() -> int:
+func hit_notch() -> int:
 	if phase != Phase.NOTCH or tool.is_hold() or stumble > 0.0:
 		return -1
 	var off: float = absf(marker - target_c)

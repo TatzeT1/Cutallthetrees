@@ -15,7 +15,7 @@
 		}
 	},
 	"checkpoint": {
-		"play_time_s": 14280.1,
+		"play_time_s": 14580.1,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p5"
@@ -26,12 +26,12 @@
 			"rng_seed": "53524f4200000000",
 			"rng_state": "29ff21e673aae576"
 		},
-		"capital": 36304.51531465576,
-		"clicks": 17636,
+		"capital": 66241.00872243171,
+		"clicks": 18261,
 		"counters": {
 			"inspector_bribes": 19,
-			"resistances_faced": 11,
-			"resistances_paid": 11
+			"resistances_faced": 10,
+			"resistances_paid": 10
 		},
 		"finale": {
 			"heat": 0.0,
@@ -49,14 +49,14 @@
 			]
 		},
 		"inspector_bonus_s": 0.0,
-		"inspector_next_s": 63.05724633221726,
+		"inspector_next_s": 184.4655677210394,
 		"inspector_visible_s": 0.0,
 		"landmark_times": {
-			"central_park": 14040.140140539557,
+			"central_park": 14354.294454779178,
 			"football": 1888.1627565388656,
-			"golf_course": 9300.068574826515,
-			"helgoland": 12289.882847669931,
-			"warehouse": 6510.068574826515
+			"golf_course": 9512.158320355791,
+			"helgoland": 12625.455137601735,
+			"warehouse": 6752.438570364804
 		},
 		"owned_tools": [
 			0,
@@ -70,7 +70,7 @@
 			8,
 			9
 		],
-		"play_time_s": 14280.140140539557,
+		"play_time_s": 14580.054671359896,
 		"progress": {
 			"credits_seen": false,
 			"disturbances": {},
@@ -90,15 +90,15 @@
 		},
 		"refinement_level": 2,
 		"report": {
-			"base_earned": 781569.84778961,
-			"base_felled": 185821.37376107805,
-			"prev_felled": 56575.680897310405,
-			"quarter": 15,
+			"base_earned": 1323367.342499608,
+			"base_felled": 248632.232191645,
+			"prev_felled": 91641.17134026522,
+			"quarter": 16,
 			"rate_level": 0
 		},
 		"resistance_kind": "",
 		"resistance_left_s": 0.0,
-		"resistance_next_s": 740.0888535668564,
+		"resistance_next_s": 21.910618084577436,
 		"sky": {
 			"day": 0,
 			"kind": 0,
@@ -122,7 +122,7 @@
 			"wet": 0.0
 		},
 		"tool_level": 9,
-		"total_earned": 1506445.7127019742,
+		"total_earned": 1517791.0650803198,
 		"upgrades": [
 			"belt_mk2",
 			"board",
@@ -185,49 +185,49 @@
 		]
 	},
 	"exact_bits": {
-		"company/capital": "3429757d10bae140",
+		"company/capital": "ef21ba23102cf040",
 		"company/finale/heat": "0000000000000000",
 		"company/finale/shutdown_s": "0000000000000000",
 		"company/finale/start_s": "000000000000f0bf",
 		"company/fleet/office_angle": "0000000000000000",
 		"company/fleet/office_rho": "0000000000000000",
 		"company/inspector_bonus_s": "0000000000000000",
-		"company/inspector_next_s": "34580ad953874f40",
+		"company/inspector_next_s": "00fe46eee50e6740",
 		"company/inspector_visible_s": "0000000000000000",
-		"company/landmark_times/central_park": "1f0d20f0116ccb40",
+		"company/landmark_times/central_park": "5cb7b1b02509cc40",
 		"company/landmark_times/football": "8d6ea6a9a6809d40",
-		"company/landmark_times/golf_course": "9b560fc7082ac240",
-		"company/landmark_times/helgoland": "da062701f100c840",
-		"company/landmark_times/warehouse": "36ad1e8e116eb940",
-		"company/play_time_s": "1f0d20f011e4cb40",
+		"company/landmark_times/golf_course": "3567d7431494c240",
+		"company/landmark_times/helgoland": "51edf241baa8c840",
+		"company/landmark_times/warehouse": "d4bd25467060ba40",
+		"company/play_time_s": "649b78ff067acc40",
 		"company/progress/endless_since_s": "0000000000000000",
 		"company/progress/peak_rate": "0000000000000000",
-		"company/report/base_earned": "d27a11b203da2741",
-		"company/report/base_felled": "b67276fdeaae0641",
-		"company/report/prev_felled": "0428e9c9f59feb40",
+		"company/report/base_earned": "e70dae5767313441",
+		"company/report/base_felled": "0d4b87dbc1590e41",
+		"company/report/prev_felled": "3a4acfbd925ff640",
 		"company/resistance_left_s": "0000000000000000",
-		"company/resistance_next_s": "40dedbf8b5208740",
+		"company/resistance_next_s": "00684c441ee93540",
 		"company/sky/wet": "0000000000000000",
-		"company/total_earned": "f7a273b68dfc3641",
+		"company/total_earned": "951aa910df283741",
 		"last_saved_unix": "0000000000000000",
-		"players/p-host/char/xp/0": "86a6a72ae12dd940",
-		"players/p-host/char/xp/1": "8092056b8119c140",
-		"players/p-host/char/xp/2": "0becb254ca7dbb40",
+		"players/p-host/char/xp/0": "3ef087fac516d940",
+		"players/p-host/char/xp/1": "13d69048d8f8c040",
+		"players/p-host/char/xp/2": "883563a523cdbb40",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
-		"worlds/amazon/felled": "8986b17fc9511041",
+		"worlds/amazon/felled": "f9920b4ab0731041",
 		"worlds/amazon/hand_logs/earned": "0000000000000000",
-		"worlds/amazon/haul/backlog_st": "7a6c92c830f68740",
-		"worlds/amazon/haul/backlog_value": "2fdabe47a115af40",
-		"worlds/amazon/haul/delivered_st": "f4cd6003e06de740",
+		"worlds/amazon/haul/backlog_st": "aa2f58e0317f9340",
+		"worlds/amazon/haul/backlog_value": "ad2741f7a939b940",
+		"worlds/amazon/haul/delivered_st": "7521f019ae20e740",
 		"worlds/amazon/haul/hand_carry": "0000000000000000",
 		"worlds/amazon/haul/subcontracted_value": "0000000000000000",
 		"worlds/amazon/inspector_at/x": "0000000000000000",
 		"worlds/amazon/inspector_at/yaw": "0000000000000000",
 		"worlds/amazon/inspector_at/z": "0000000000000000",
-		"worlds/amazon/run_base_felled": "1577e5981d78e840"
+		"worlds/amazon/run_base_felled": "ea6783e39669e840"
 	},
 	"host_player": "p-host",
 	"last_saved_unix": 0.0,
@@ -241,7 +241,8 @@
 				"gear": [
 					"gloves",
 					"safety_boots",
-					"fitness_watch"
+					"fitness_watch",
+					"quick_saw"
 				],
 				"gym": "",
 				"inv": {},
@@ -249,9 +250,9 @@
 				"run": false,
 				"sp": -1,
 				"xp": [
-					25783.518228447552,
-					8755.011078545125,
-					7037.790354902866
+					25691.093416199314,
+					8689.689714531449,
+					7117.139242363519
 				]
 			},
 			"felled": 0.0,
@@ -269,7 +270,7 @@
 		"next_vehicle": 4,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 142801
+		"tick": 145800
 	},
 	"version": 11,
 	"worlds": {
@@ -282,7 +283,7 @@
 				"p5": 1
 			},
 			"expansions": 0,
-			"felled": 267378.37470064365,
+			"felled": 269548.07230977673,
 			"hand_felled": {
 				"chunks": [],
 				"swaths": []
@@ -295,14 +296,14 @@
 				"world": []
 			},
 			"haul": {
-				"backlog_st": 766.7738200606684,
-				"backlog_value": 3978.815000499853,
+				"backlog_st": 1247.798707368764,
+				"backlog_value": 6457.663929054438,
 				"crews": {
 					"carrier": 60,
 					"forwarder": 60,
 					"truck": 2
 				},
-				"delivered_st": 47983.00041237092,
+				"delivered_st": 47365.44066626105,
 				"hand_carry": 0.0,
 				"next_id": 1,
 				"subcontracted_value": 0.0
@@ -318,7 +319,7 @@
 			"piles": [],
 			"produced": {},
 			"run": 2,
-			"run_base_felled": 50112.92491410502,
+			"run_base_felled": 49996.71527262016,
 			"seed": 20261128,
 			"terrain_edits": []
 		}

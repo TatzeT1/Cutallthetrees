@@ -62,7 +62,7 @@ func _play(td: DefsHandFell.ToolDef, seed_value: int = 1) -> HandFellGame:
 					game.set_guide(game.target_c)
 					game.hold_notch(true)
 				elif absf(game.marker - game.target_c) <= td.window * 0.3:
-					game.strike()
+					game.hit_notch()
 			HandFellGame.Phase.CUT:
 				if game.sawing and game.hinge() <= g.hinge_center + td.hinge_tol * 0.2:
 					game.saw(false)
@@ -116,23 +116,23 @@ func test_perfect_play_takes_between_min_share_and_average() -> void:
 func test_notch_taps_grade_and_stumble() -> void:
 	var td: DefsHandFell.ToolDef = g.tool("axe")
 	var game: HandFellGame = HandFellGame.create(g, td, 5)
-	assert_eq(game.strike(), -1, "vor der Richtung zählt nichts")
+	assert_eq(game.hit_notch(), -1, "vor der Richtung zählt nichts")
 	game.confirm()
 	game.marker = game.target_c
-	assert_eq(game.strike(), HandFellGame.GRADE_PERFECT)
+	assert_eq(game.hit_notch(), HandFellGame.GRADE_PERFECT)
 	assert_gt(game.depth, g.notch_depth / float(td.notch_hits), "perfekt = mehr Späne")
 	game.marker = clampf(game.target_c + td.window * 0.8, 0.0, 1.0)
 	var d0: float = game.depth
-	var grade: int = game.strike()
+	var grade: int = game.hit_notch()
 	assert_true(grade == HandFellGame.GRADE_HIT or grade == HandFellGame.GRADE_MISS)
 	game.marker = clampf(game.target_c + td.window * 2.0 + 0.2, 0.0, 1.0)
 	game.stumble = 0.0
 	d0 = game.depth
-	assert_eq(game.strike(), HandFellGame.GRADE_MISS, "daneben")
+	assert_eq(game.hit_notch(), HandFellGame.GRADE_MISS, "daneben")
 	assert_eq(game.depth, d0, "kein Span")
-	assert_eq(game.strike(), -1, "Stolpern sperrt kurz")
+	assert_eq(game.hit_notch(), -1, "Stolpern sperrt kurz")
 	game.advance(HandFellGame.STUMBLE_S + 0.01)
-	assert_ne(game.strike(), -1, "danach wieder frei")
+	assert_ne(game.hit_notch(), -1, "danach wieder frei")
 
 
 func test_notch_depth_then_cut_phase() -> void:
@@ -142,7 +142,7 @@ func test_notch_depth_then_cut_phase() -> void:
 	for _i: int in 40:
 		game.stumble = 0.0
 		game.marker = game.target_c
-		game.strike()
+		game.hit_notch()
 		if game.phase == HandFellGame.Phase.CUT:
 			break
 	assert_eq(game.phase, HandFellGame.Phase.CUT, "Kerbe fertig")

@@ -15,7 +15,7 @@
 		}
 	},
 	"checkpoint": {
-		"play_time_s": 3600.1000000000004,
+		"play_time_s": 4620.1,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p3"
@@ -26,8 +26,8 @@
 			"rng_seed": "53524f4200000000",
 			"rng_state": "29ff21e673aae576"
 		},
-		"capital": 17.718626033432788,
-		"clicks": 6768,
+		"capital": 127.3941186755496,
+		"clicks": 8020,
 		"counters": {
 			"inspector_bribes": 5,
 			"resistances_faced": 0,
@@ -47,7 +47,7 @@
 			]
 		},
 		"inspector_bonus_s": 0.0,
-		"inspector_next_s": 134.46823161165432,
+		"inspector_next_s": 78.09013865675661,
 		"inspector_visible_s": 0.0,
 		"landmark_times": {
 			"football": 1888.1627565388656
@@ -63,7 +63,7 @@
 			7,
 			8
 		],
-		"play_time_s": 3600.068574826515,
+		"play_time_s": 4620.054671359894,
 		"progress": {
 			"credits_seen": false,
 			"disturbances": {},
@@ -83,15 +83,15 @@
 		},
 		"refinement_level": 0,
 		"report": {
-			"base_earned": 3564.8436260334333,
-			"base_felled": 4577.484163572947,
-			"prev_felled": 2763.2788880612393,
-			"quarter": 4,
+			"base_earned": 4766.907786633181,
+			"base_felled": 6119.894130181048,
+			"prev_felled": 2174.6885577386743,
+			"quarter": 5,
 			"rate_level": 0
 		},
 		"resistance_kind": "",
 		"resistance_left_s": 0.0,
-		"resistance_next_s": 895.6907462584059,
+		"resistance_next_s": 840.919438527354,
 		"sky": {
 			"day": 0,
 			"kind": 0,
@@ -115,12 +115,14 @@
 			"wet": 0.0
 		},
 		"tool_level": 8,
-		"total_earned": 3564.8436260334333,
+		"total_earned": 5031.769118675553,
 		"upgrades": [
 			"log_pickup",
+			"p1_m1",
 			"skill_breath_1",
 			"skill_carry_1",
 			"skill_chop_1",
+			"skill_limit_1",
 			"skill_rhythm_1",
 			"skill_run_1"
 		],
@@ -137,39 +139,39 @@
 		]
 	},
 	"exact_bits": {
-		"company/capital": "e5a52fe0f7b73140",
+		"company/capital": "9e8e893d39d95f40",
 		"company/finale/heat": "0000000000000000",
 		"company/finale/shutdown_s": "0000000000000000",
 		"company/finale/start_s": "000000000000f0bf",
 		"company/fleet/office_angle": "0000000000000000",
 		"company/fleet/office_rho": "0000000000000000",
 		"company/inspector_bonus_s": "0000000000000000",
-		"company/inspector_next_s": "4760dcc0fbce6040",
+		"company/inspector_next_s": "00b8edd4c4855340",
 		"company/inspector_visible_s": "0000000000000000",
 		"company/landmark_times/football": "8d6ea6a9a6809d40",
-		"company/play_time_s": "6c5a3d1c2320ac40",
+		"company/play_time_s": "c636f1fe0d0cb240",
 		"company/progress/endless_since_s": "0000000000000000",
 		"company/progress/peak_rate": "0000000000000000",
-		"company/report/base_earned": "4d5fc0efafd9ab40",
-		"company/report/base_felled": "b9d724f27be1b140",
-		"company/report/prev_felled": "897c6aca8e96a540",
+		"company/report/base_earned": "426db464e89eb240",
+		"company/report/base_felled": "f82db7e5e4e7b740",
+		"company/report/prev_felled": "07d2a38a60fda040",
 		"company/resistance_left_s": "0000000000000000",
-		"company/resistance_next_s": "806df9a586fd8b40",
+		"company/resistance_next_s": "582d96025b478a40",
 		"company/sky/wet": "0000000000000000",
-		"company/total_earned": "4d5fc0efafd9ab40",
+		"company/total_earned": "3e26f6e4c4a7b340",
 		"last_saved_unix": "0000000000000000",
-		"players/p-host/char/xp/0": "585db0bb540abe40",
-		"players/p-host/char/xp/1": "1517294746fe9d40",
-		"players/p-host/char/xp/2": "9c45e0b7bc6fa240",
+		"players/p-host/char/xp/0": "be388d438d87c140",
+		"players/p-host/char/xp/1": "47bc2ff49f89a140",
+		"players/p-host/char/xp/2": "32c1c284f1daa640",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
-		"worlds/amazon/felled": "b9d724f27be1b140",
+		"worlds/amazon/felled": "5d20d9de354bb940",
 		"worlds/amazon/hand_logs/earned": "0000000000000000",
-		"worlds/amazon/haul/backlog_st": "cc591297547de93f",
-		"worlds/amazon/haul/backlog_value": "a401d7bca9dccf3f",
-		"worlds/amazon/haul/delivered_st": "eb42141b77886940",
+		"worlds/amazon/haul/backlog_st": "35cd6af262aa4740",
+		"worlds/amazon/haul/backlog_value": "568005affb942d40",
+		"worlds/amazon/haul/delivered_st": "037af4823e497240",
 		"worlds/amazon/haul/hand_carry": "0000000000000000",
 		"worlds/amazon/haul/subcontracted_value": "69f036e935a6eb3f",
 		"worlds/amazon/inspector_at/x": "0000000000000000",
@@ -189,7 +191,8 @@
 				"gear": [
 					"gloves",
 					"safety_boots",
-					"fitness_watch"
+					"fitness_watch",
+					"quick_saw"
 				],
 				"gym": "",
 				"inv": {},
@@ -197,9 +200,9 @@
 				"run": false,
 				"sp": -1,
 				"xp": [
-					7690.330988905705,
-					1919.568630830797,
-					2359.868590363023
+					8975.103624012667,
+					2244.812409869893,
+					2925.4717160092196
 				]
 			},
 			"felled": 0.0,
@@ -217,7 +220,7 @@
 		"next_vehicle": 2,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 36000
+		"tick": 46200
 	},
 	"version": 11,
 	"worlds": {
@@ -228,7 +231,7 @@
 				"p3": 1
 			},
 			"expansions": 0,
-			"felled": 4577.484163572947,
+			"felled": 6475.210431642915,
 			"hand_felled": {
 				"chunks": [],
 				"swaths": []
@@ -241,13 +244,13 @@
 				"world": []
 			},
 			"haul": {
-				"backlog_st": 0.796549124776726,
-				"backlog_value": 0.24892160149285047,
+				"backlog_st": 47.33114462103769,
+				"backlog_value": 14.790982694074199,
 				"crews": {
 					"carrier": 1,
 					"forwarder": 1
 				},
-				"delivered_st": 204.26453927953057,
+				"delivered_st": 292.57776160715747,
 				"hand_carry": 0.0,
 				"next_id": 1,
 				"subcontracted_value": 0.8640393786404391
