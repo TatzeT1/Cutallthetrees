@@ -195,6 +195,8 @@ func _arrival_shot() -> void:
 	_look(Vector3(32.5, 2.2, 9.0), Vector3(30.3, 0.4, 14.0))
 	await _frames(30)
 	await _shot("basis_schacht_ankunft")
+
+
 ## Schacht der Stufen 3 und 4 (`wood_chute_s3`), gleicher Blick wie `basis_schacht_fall`.
 func _chute_stage_shots() -> void:
 	for stage: int in [3, 4]:
