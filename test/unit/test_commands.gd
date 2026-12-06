@@ -69,6 +69,10 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.teleport(t.wx + 1.5, t.wz, 0.3),
 		GameCommand.body(t.wx + 1.4, t.wz, 0.2),
 		GameCommand.strike(t.gx, t.gz, "axe"),
+		# Hand-Fällen (Minigame): der Baum steht nach dem Schlag meist noch, sonst Ablehnung beidseitig.
+		GameCommand.fell(
+			{"gx": t.gx, "gz": t.gz, "dir": 10.0, "outcome": "clean", "quality": 0.9, "secs": 9.0}
+		),
 		# Handholz (M5.7 Teil 2): nach einem Schlag liegt noch kein Stamm; Ablehnung beidseitig.
 		GameCommand.pile_take(),
 		GameCommand.pile_put(),
@@ -162,8 +166,8 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 	for type: String in GameCommand.TYPES:
 		assert_true(seen.has(type), "Befehlstyp %s geprüft" % type)
 	# Erwartete Wirkungen.
-	assert_eq(a.state.host().strikes, 1, "ein Schlag mit Ziel")
-	assert_eq(a.state.clicks, 2, "Schlag + Klick")
+	assert_eq(a.state.host().strikes, 2, "Schlag + Fällen mit Ziel")
+	assert_gt(a.state.clicks, 2, "Schlag + Fällen (mehrere Hiebe) + Klick")
 	assert_true(a.state.fleet_owned.has("pickup"))
 	var inst: VehicleInstance = Fleet.instance_of(a.state, a.state.host_player, "pickup")
 	assert_almost_eq(inst.x, t.wx + 6.0, 1e-3, "abgestellt, wo ausgestiegen (1-mm-Raster)")

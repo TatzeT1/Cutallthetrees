@@ -14,6 +14,9 @@ extends RefCounted
 ## Befehlstypen.
 const STRIKE: String = "strike"
 const CLICK: String = "click"
+## Hand-Fällen als Minigame ([HandFellCommand]): `gx`, `gz` (Baum), `dir` (Richtung, Grad),
+## `outcome` (`clean`, `rough`, `snap`), `quality` (0..1), `secs` (Dauer), `quick` (Schnellfällen).
+const FELL: String = "fell"
 const OVERCLOCK: String = "overclock"
 const BRIBE: String = "bribe_inspector"
 const PAY_RESISTANCE: String = "pay_resistance"
@@ -135,6 +138,7 @@ const WORLD_RESET: String = "world_reset"
 const WORLD_REHIRE: String = "world_rehire"
 const TYPES: PackedStringArray = [
 	STRIKE,
+	FELL,
 	CLICK,
 	OVERCLOCK,
 	BRIBE,
@@ -229,6 +233,11 @@ static func make(type: String, args: Dictionary = {}) -> Dictionary:
 ## Schlag auf den Baum der Zelle (gx, gz); [param tool] = Werkzeugart (nur Ton/Statistik).
 static func strike(gx: int, gz: int, tool: String = "") -> Dictionary:
 	return make(STRIKE, {"gx": gx, "gz": gz, "tool": tool})
+
+
+## Hand-Fällen: Ergebnis des Minigames [param args] (siehe [constant FELL]).
+static func fell(args: Dictionary) -> Dictionary:
+	return make(FELL, args)
 
 
 ## Werkzeug-Klick ohne Baum (Kettenzug-Finale, Simulator).
@@ -635,7 +644,7 @@ static func check(cmd: Variant) -> String:
 			_:
 				return "bad_args"
 	match t:
-		STRIKE:
+		STRIKE, FELL:
 			if not (_is_cell(args.get("gx")) and _is_cell(args.get("gz"))):
 				return "bad_cell"
 		TRAVEL:

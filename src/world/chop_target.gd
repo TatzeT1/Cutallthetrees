@@ -16,6 +16,8 @@ const NOTCH_SCALE: float = 1.3
 
 var streamer: ForestStreamer
 var chop: ChopState = ChopState.new()
+## Zusätzliche Neigung der Krone (Grad) in Fallrichtung beim Hand-Fällen ([method pose_fell]).
+var extra_lean: float = 0.0
 var tree: ForestCells.TreeInfo = null
 var _pivot: Node3D = null
 var _notch: MeshInstance3D = null
@@ -54,11 +56,28 @@ func on_hit(t: ForestCells.TreeInfo, from: Vector3, notch: float, tph: float, fe
 	return creak
 
 
+## Hand-Fällen (Minigame): Baum [param t] zeigt die Kerbe [param notch] (0..1) auf der Fallseite
+## [param fall] (Richtung waagrecht) und neigt die Krone um [param lean_deg] in Fallrichtung.
+func pose_fell(t: ForestCells.TreeInfo, fall: Vector3, notch: float, lean_deg: float) -> void:
+	if t == null or streamer == null:
+		return
+	if tree == null or tree.key() != t.key():
+		release()
+		_hold(t)
+	var dir: Vector3 = Vector3(fall.x, 0.0, fall.z)
+	dir = dir.normalized() if dir.length_squared() > 1e-6 else Vector3.BACK
+	_axis = Vector3.UP.cross(dir).normalized()
+	chop.progress = clampf(notch, 0.0, 1.0)
+	extra_lean = lean_deg
+	_update_notch(dir)
+
+
 ## Ziel freigeben (Baum steht wieder normal im Wald).
 func release() -> void:
 	if tree != null and streamer != null:
 		streamer.set_reserved(tree.key(), false)
 	tree = null
+	extra_lean = 0.0
 	chop.reset()
 	if _pivot != null:
 		_pivot.queue_free()
@@ -76,7 +95,7 @@ func update(dt: float, player: Vector3, reach: float) -> void:
 		release()
 		return
 	chop.step(dt)
-	var tilt: float = chop.tilt()
+	var tilt: float = chop.tilt() + deg_to_rad(extra_lean)
 	_pivot.basis = Basis(_axis, tilt) if absf(tilt) > 1e-5 else Basis.IDENTITY
 
 

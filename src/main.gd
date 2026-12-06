@@ -133,6 +133,7 @@ func _ready() -> void:
 	pause_menu.quit_requested.connect(_on_quit_pressed)
 	settings_menu.quality_changed.connect(world.apply_quality)
 	world.interact.notice.connect(hud.flash_hint)
+	world.fell.notice.connect(hud.flash_hint)
 	_build_fleet_ui()
 	concession_dialog = ConcessionDialog.attach($UI, _on_dialog_closed, world, benchmark == null)
 	_build_overview()

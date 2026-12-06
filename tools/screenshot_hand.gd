@@ -146,6 +146,8 @@ static func setup(spec: String, world: GameWorld) -> bool:
 			return ScreenshotAnim.setup(spec.substr(5), world)
 		"logs":
 			return ScreenshotLogs.setup(spec.substr(5), world)
+		"faellen":
+			return ScreenshotFell.setup(arg, world)
 		"gegenwind":
 			return ScreenshotGegenwind.setup(spec.substr(10), world)
 		"look_tree":

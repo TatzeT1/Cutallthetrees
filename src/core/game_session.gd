@@ -304,7 +304,7 @@ func _execute(cmd: Dictionary) -> CommandResult:
 
 func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	match type:
-		GameCommand.STRIKE:
+		GameCommand.STRIKE, GameCommand.FELL:
 			_cmd_strike(cmd, p, r)
 		GameCommand.CLICK:
 			_cmd_click(p, r)
@@ -458,7 +458,7 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 
 func _cmd_strike(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 	var out: Array[Array] = []
-	StrikeCommand.run(self, cmd, p, r, out)
+	StrikeCommand.run(self, HandFellCommand.prepare(self, cmd, p, r), p, r, out)
 	for ev: Array in out:
 		_emit(ev[0] as String, ev[1] as Dictionary)
 	if r.ok:

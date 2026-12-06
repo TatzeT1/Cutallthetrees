@@ -13,6 +13,8 @@ static func run(
 	var state: GameState = s.state
 	var defs: Defs = s.defs
 	var eco: Economy = s.eco
+	if r.reason != "":  # Vorprüfung des Hand-Fällens ([HandFellCommand.prepare]) hat abgelehnt.
+		return
 	if s.is_finished():
 		r.reason = CommandResult.FINISHED
 		return
@@ -46,14 +48,20 @@ static func run(
 	var cm: Character.Mods = Character.mods(defs, state, p)
 	var hit: float = Character.hit_mult(defs, p, cm)
 	var h: float = s.hit_h(p)
-	var full0: float = eco.click_trees(state, m, hit, h)
-	var pay0: float = eco.click_income(state, m, hit, h)
+	# Hand-Fällen (Befehl `fell`) bringt mehrere Hiebe auf einmal und kostet so viel Ausdauer.
+	var hits: int = clampi(GameCommand.arg_int(cmd, "hits", 1), 1, HandFellCommand.MAX_HITS)
+	var effort: int = clampi(GameCommand.arg_int(cmd, "effort", 1), 1, HandFellCommand.MAX_HITS)
+	var full0: float = eco.click_trees(state, m, hit, h) * float(hits)
+	var pay0: float = eco.click_income(state, m, hit, h) * float(hits)
 	var hold: bool = HandLogCommands.deferred(defs, full0 / k.factor(state.felled))
-	var trees: float = eco.click(state, m, not hold, hit, h)
+	var trees: float = eco.click_many(state, hits, m, not hold, hit, h)
 	if trees <= 0.0:
 		r.reason = CommandResult.NOT_POSSIBLE
 		return
-	if Character.on_strike(defs, state, p, cm) & Character.EXHAUSTED_NOW:
+	var tired: bool = false
+	for _i: int in effort:
+		tired = tired or Character.on_strike(defs, state, p, cm) & Character.EXHAUSTED_NOW != 0
+	if tired:
 		events.append([GameEvent.CHARACTER, {"player": p.id, "what": "exhausted", "item": ""}])
 	# Konzernstatistik (Konzept 0d.2): ein Schlag ist trees / N Weltbäume wert (Ä).
 	var eq: float = trees / k.factor(state.felled)
@@ -114,6 +122,8 @@ static func run(
 		"deferred": hold,
 	}
 	events.append([GameEvent.CLICKED, {"player": p.id, "trees": trees, "earned": r.data["earned"]}])
+	if cmd.has("fell"):
+		HandFellCommand.finish(s, cmd["fell"] as HandFellRules.Plan, p, r, hits, events)
 	if not keys.is_empty() or not swath.is_empty():
 		events.append(
 			[
