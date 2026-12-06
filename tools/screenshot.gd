@@ -831,6 +831,8 @@ func _fell_tree_in_view(world: GameWorld) -> void:
 	if best == null:
 		return
 	world.step_to(best, 1.6)
+	# Hand-Fällen-Minigame aus: diese Zustände zeigen den alten Hieb.
+	GameManager.session.defs.felling.hand.enabled = false
 	# Bis zum Fall (M5.6b: mit dem Zahnstocher braucht ein Urwaldriese über 1.000 Schläge).
 	for _i: int in 2000:
 		world.use_tool()
@@ -852,6 +854,7 @@ func _chop_tree_in_view(world: GameWorld) -> void:
 		push_error("SCREENSHOT: --chop: kein Baum vor der Kamera")
 		return
 	world.step_to(best, 1.6)
+	GameManager.session.defs.felling.hand.enabled = false
 	var left: int = ChopState.hits_left(0.0, GameManager.session.strike_share(best))
 	for _i: int in mini(_chop_hits, maxi(left - 1, 0)):
 		world.use_tool()

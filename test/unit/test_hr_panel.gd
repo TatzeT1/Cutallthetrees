@@ -48,7 +48,7 @@ func test_opens_and_lists_groups_and_targets() -> void:
 	assert_string_contains(text, "Lkw-Flotte")
 	assert_string_contains(text, "Holzhändler")
 	assert_string_contains(text, "Lager")
-	var id: int = GameManager.session.state.works.intake_ids()[0]
+	var id: int = WorldIntakes.target_ids(GameManager.session.defs, GameManager.session.state)[0]
 	assert_string_contains(text, "Annahme Nr. %d" % id)
 	assert_not_null(_line("carrier", HrBoard.intake_target(id)))
 	assert_null(_line("truck", HrBoard.intake_target(id)), "Lkw: keine Annahme als Ziel")
