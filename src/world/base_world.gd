@@ -58,6 +58,8 @@ var chute_view: BaseChuteView = BaseChuteView.new()
 var look: BaseLook = BaseLook.new()
 ## Treppe und 1. Obergeschoss (Vorstandsetage, Balkon-Pause).
 var upper: UpperFloorView = UpperFloorView.new()
+## Außenhaut (Modulbausatz): sichtbar nur bei Außenblick (Balkon, freie Kamera, nahe Fenstern).
+var facade: FacadeBuilder = FacadeBuilder.new()
 
 var _pad_t: float = 0.0
 var _pad_armed: bool = false
@@ -96,6 +98,8 @@ func _ready() -> void:
 		upper.setup(defs, rig)
 		add_child(upper)
 		upper.notice.connect(_on_upper_notice)
+		facade.setup(defs)
+		add_child(facade)
 	rig.wall_source = _walls_near
 	rig.floor_source = _floors_near
 	rig.set_tool_hidden(true)
@@ -236,6 +240,7 @@ func _sync() -> void:
 	chute_view.set_stock(ChuteTake.stock(s.defs, s.state))
 	chute_view.set_level(s.state.base.tube.level)
 	upper.sync(s.state)
+	facade.refresh(s.state)
 	var key: String = "%d|%d|%d" % [rooms_view.walls.size(), _fixed_boxes.size(), upper.rev]
 	var w: FactoryWorks = works_view.works()
 	if w != null:

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/screenshot_fassade.gd" id="1_shotf"]
+
+[node name="ScreenshotFassade" type="Node"]
+script = ExtResource("1_shotf")

@@ -45,10 +45,6 @@ const STEP_COLOR: Color = Color(0.34, 0.36, 0.38)
 const TAPE_Y: float = 0.95
 ## Kamera höher als Geschossboden minus dieses Maß (m): man steht im Obergeschoss.
 const UPPER_SWITCH_M: float = 0.8
-## Hallen, deren Nordwand (z = 0) vom Balkon aus sichtbar ist, und Lage der Fassade davor.
-const FACADE_ROOMS: PackedStringArray = ["hall_a", "hall_b"]
-const FACADE_Z: float = 0.6
-const FACADE_X0: float = 36.0
 
 ## Kollision (Weltmeter): Wände mit Höhenangabe und begehbare Flächen des Geschosses.
 var walls: PackedFloat32Array = PackedFloat32Array()
@@ -304,7 +300,6 @@ func _build_shell(root: Node3D) -> void:
 	_walls(b, root, wall, frame, skirt, sh, y0, h)
 	UpperProps.build(b, root, y0)
 	_signs(root, y0)
-	_facade(root)
 	b.flush(root, "Shell")
 	_lamps(root, y0, h)
 	_balcony(root, plat, y0)
@@ -539,26 +534,6 @@ func _signs(root: Node3D, y0: float) -> void:
 		Vector2(1.6, 0.4),
 		cream
 	)
-
-
-## Verkleidung der Hallenwand, die man vom Balkon sieht: die Kit-Wand hat nur eine Innenseite und
-## stünde von außen als dunkler Klotz da. Eine Wellblech-Fassade davor (nur von außen sichtbar).
-func _facade(root: Node3D) -> void:
-	var b: RoomBatch = RoomBatch.new()
-	var mat: Material = RoomMats.tiled("plaster", 3)
-	for r: DefsBase.RoomDef in _defs.base.rooms:
-		if r.storey != 0 or r.id not in FACADE_ROOMS:
-			continue
-		var rect: Rect2 = BaseRoomsView.room_rect(r)
-		b.wall_quad(
-			mat,
-			Vector2(maxf(rect.position.x, FACADE_X0), FACADE_Z),
-			Vector2(rect.end.x, FACADE_Z),
-			0.0,
-			float(r.height_cm) * 0.01,
-			Vector2(0.0, 1.0)
-		)
-	b.flush(root, "Facade")
 
 
 func _lamps(root: Node3D, y0: float, h: float) -> void:
