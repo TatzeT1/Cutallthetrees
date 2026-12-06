@@ -5,7 +5,8 @@ extends Node
 ## auf den Schacht), `basis_s1_teleporter`, `basis_tuer_zu` (Halle B gesperrt), `basis_tuer_offen`
 ## (nach dem Freischalten), `basis_s2_totale` bis `basis_s4_totale` (Ausbaustufen),
 ## `basis_stufenwechsel` (Effekt 0,35 s nach dem Wechsel von Stufe 1 auf 3), `basis_bau_innen`
-## (Bau-Modus mit Ghost, Werk in Halle A), `basis_schacht_fall` (Stämme fallen durch das Rohr).
+## (Bau-Modus mit Ghost, Werk in Halle A), `basis_schacht_fall` (Stämme fallen durch das Rohr),
+## `basis_s3_schacht` und `basis_s4_schacht` (Schacht-Modell je Stufe).
 ## Dazu Draw-Calls und Dreiecke je Bild in der Ausgabe.
 
 const OUT_DIR: String = "build/screenshots"
@@ -50,6 +51,7 @@ func _ready() -> void:
 	await _door_shots()
 	await _build_shots()
 	await _chute_shot()
+	await _chute_stage_shots()
 	AudioManager.quit_tree(0)
 
 
@@ -167,6 +169,19 @@ func _chute_shot() -> void:
 	_base.chute_view.drop(10)
 	await get_tree().create_timer(0.7).timeout
 	await _shot("basis_schacht_fall")
+
+
+## Schacht der Stufen 3 und 4 (`wood_chute_s3`), gleicher Blick wie `basis_schacht_fall`.
+func _chute_stage_shots() -> void:
+	for stage: int in [3, 4]:
+		var state: String = "basis_s%d_schacht" % stage
+		if not _want(state):
+			continue
+		await _set_stage(stage)
+		_look(Vector3(8.5, 2.0, -13.0), Vector3(2.5, 1.2, -15.5))
+		await _frames(WARMUP_FRAMES)
+		await _shot(state)
+	GameManager.session.state.base.stage = 1
 
 
 func _shot(state: String) -> void:

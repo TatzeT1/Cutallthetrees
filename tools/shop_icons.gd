@@ -3,7 +3,7 @@ extends Node
 ## (`assets/ui/shop_src/*.webp`) in Einzel-Symbole und rendert die übrigen aus den
 ## 3D-Modellen. Ergebnis: `assets/ui/shop/<id>.png` (256 px, RGBA, Tinten-Kontur).
 ## Aufruf (mit Fenster, Renderer opengl3):
-##   godot --rendering-driver opengl3 res://tools/shop_icons.tscn [-- --only=cut|render]
+##   godot --rendering-driver opengl3 res://tools/shop_icons.tscn [-- --only=cut|render|quick_saw]
 
 const SRC: String = "res://assets/ui/shop_src/"
 const OUT: String = "res://assets/ui/shop/"
@@ -28,10 +28,10 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	if only != "render":
+	if only != "render" and only != "quick_saw":
 		_cut_all()
 	if only != "cut":
-		await _render_all()
+		await _render_all(only == "quick_saw")
 	get_tree().quit(0)
 
 
@@ -130,7 +130,8 @@ func _save(img: Image, id: String) -> void:
 	print("SHOP_ICONS: ", id, " -> ", path)
 
 
-func _render_all() -> void:
+## [param only_quick_saw]: nur das Symbol "quick_saw" (Handsäge mit Stoppuhr) neu rendern.
+func _render_all(only_quick_saw: bool = false) -> void:
 	var vp: SubViewport = SubViewport.new()
 	vp.size = Vector2i(RENDER_SIZE, RENDER_SIZE)
 	vp.transparent_bg = true
@@ -145,12 +146,17 @@ func _render_all() -> void:
 	cam.position = Vector3(0.0, 2.2, 6.2)
 	cam.look_at(Vector3.ZERO, Vector3.UP)
 	cam.current = true
-	for id: String in ShopArt.RENDERED_ICONS:
-		var model: Node3D = ShopArt.make_model(id)
+	var ids: PackedStringArray = ShopArt.RENDERED_ICONS.duplicate()
+	ids.append("quick_saw")
+	if only_quick_saw:
+		ids = PackedStringArray(["quick_saw"])
+	for id: String in ids:
+		var model: Node3D = _quick_saw_model() if id == "quick_saw" else ShopArt.make_model(id)
 		if model == null:
 			push_error("SHOP_ICONS: Modell fehlt: " + id)
 			continue
-		model.rotation.y = deg_to_rad(ShopArt.view_yaw_deg(id))
+		if id != "quick_saw":
+			model.rotation.y = deg_to_rad(ShopArt.view_yaw_deg(id))
 		vp.add_child(model)
 		for _i: int in 4:
 			await get_tree().process_frame
@@ -160,6 +166,83 @@ func _render_all() -> void:
 		_save(_outline(img), id)
 		vp.remove_child(model)
 		model.queue_free()
+
+
+## Schnellfällen: Handsäge in 3/4-Ansicht, davor eine Stoppuhr, dahinter Geschwindigkeitslinien.
+func _quick_saw_model() -> Node3D:
+	var root: Node3D = Node3D.new()
+	var saw: Node3D = ShopArt.make_model("handsaw")
+	if saw == null:
+		return null
+	saw.rotation.y = deg_to_rad(ShopArt.view_yaw_deg("handsaw"))
+	saw.scale = Vector3.ONE * 1.15
+	saw.position = Vector3(0.1, 0.15, 0.0)
+	root.add_child(saw)
+	var clock: Node3D = Node3D.new()
+	clock.position = Vector3(0.7, -0.4, 0.9)
+	clock.scale = Vector3.ONE * 0.75
+	root.add_child(clock)
+	var ring: MeshInstance3D = _disc(0.62, 0.16, Color(0.98, 0.72, 0.16))
+	clock.add_child(ring)
+	var face: MeshInstance3D = _disc(0.5, 0.18, Color(0.97, 0.96, 0.9))
+	clock.add_child(face)
+	var knob: MeshInstance3D = _disc(0.14, 0.2, Color(0.98, 0.72, 0.16))
+	knob.position = Vector3(0.0, 0.76, 0.0)
+	clock.add_child(knob)
+	# Zeiger: Winkel (Grad), Breite, Länge.
+	for h: Vector3 in [Vector3(-50.0, 0.08, 0.36), Vector3(40.0, 0.06, 0.28)]:
+		var hand: MeshInstance3D = _bar(Vector3(h.y, h.z, 0.04), INK)
+		var piv: Node3D = Node3D.new()
+		piv.rotation_degrees = Vector3(0.0, 0.0, h.x)
+		piv.position = Vector3(0.0, 0.0, 0.1)
+		hand.position = Vector3(0.0, h.z * 0.5, 0.0)
+		piv.add_child(hand)
+		clock.add_child(piv)
+	for t: int in 4:
+		var tick: MeshInstance3D = _bar(Vector3(0.06, 0.1, 0.03), INK)
+		var tp: Node3D = Node3D.new()
+		tp.rotation_degrees = Vector3(0.0, 0.0, 90.0 * t)
+		tp.position = Vector3(0.0, 0.0, 0.1)
+		tick.position = Vector3(0.0, 0.4, 0.0)
+		tp.add_child(tick)
+		clock.add_child(tp)
+	# Geschwindigkeitslinien: x, y, Länge.
+	for ln: Vector3 in [
+		Vector3(-0.95, 0.8, 0.7), Vector3(-1.2, 0.45, 1.0), Vector3(-0.9, 0.1, 0.6)
+	]:
+		var bar: MeshInstance3D = _bar(Vector3(ln.z, 0.09, 0.09), Color(0.35, 0.7, 0.95))
+		bar.position = Vector3(ln.x, ln.y, -0.3)
+		root.add_child(bar)
+	return root
+
+
+## Scheibe (Achse z, zur Kamera) mit Radius und Dicke in Einheiten.
+func _disc(radius: float, thick: float, col: Color) -> MeshInstance3D:
+	var m: CylinderMesh = CylinderMesh.new()
+	m.top_radius = radius
+	m.bottom_radius = radius
+	m.height = thick
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = _flat(col)
+	mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	return mi
+
+
+func _bar(size: Vector3, col: Color) -> MeshInstance3D:
+	var m: BoxMesh = BoxMesh.new()
+	m.size = size
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = _flat(col)
+	return mi
+
+
+func _flat(col: Color) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.8
+	return mat
 
 
 ## Tinten-Kontur um die Silhouette (gleicher Stil wie die Bilder des Users), dann verkleinern.
