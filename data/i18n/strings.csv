@@ -2060,3 +2060,5 @@ TABLE_TUBE_NEXT,Nächste Stufe: %s Stämme je Minute bei %s Losen Puffer.,Next t
 TABLE_TUBE_BUY,Durchsatz erweitern (%s),Expand throughput (%s)
 TABLE_TUBE_MAXED,Vollständig ausgebaut. Weitere Engpässe liegen im Zuständigkeitsbereich anderer Abteilungen.,Fully expanded. Any remaining bottlenecks fall within the remit of other departments.
 TABLE_TUBE_NO_CHUTE,Ohne angeschlossenen Schacht fließt noch nichts. Die Kapazität wird vorsorglich bereitgehalten.,Without a connected chute nothing flows yet. The capacity is held in reserve as a precaution.
+CHUTE_STATUS_EMPTY,"leer, die Röhre wartet auf Lieferung","empty, the tube awaits delivery"
+CHUTE_STATUS_FAR,"Ware liegt bereit, bitte näher treten","goods ready, please step closer"

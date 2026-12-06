@@ -16,6 +16,13 @@ const TUBE_RADIUS: float = 0.55
 const LOG_LEN: float = 1.3
 const LOG_RADIUS: float = 0.13
 
+## Stämme, die am Schacht liegen (Halde, höchstens [constant PILE_MAX] sichtbar), Abstand der Halde
+## von der Rohrmitte in x (m).
+const PILE_MAX: int = 12
+const PILE_X: float = 2.3
+
+## Stämme am Schacht (Röhre und Schacht-Teil, [ChuteTake.stock]); gesetzt von [method set_stock].
+var stock: int = -1
 ## Stämme, die noch zu zeigen sind (Warteschlange der Darstellung).
 var pending: int = 0
 ## Zahl der Stämme im Fall (Tests).
@@ -25,6 +32,7 @@ var _top_y: float = 8.0
 var _center: Vector3 = Vector3.ZERO
 var _spawn_t: float = 0.0
 var _logs: Array[Dictionary] = []
+var _pile: Node3D = null
 var _log_mesh: CylinderMesh = null
 var _log_mat: StandardMaterial3D = null
 var _gear: Node3D = null
@@ -137,6 +145,35 @@ func _exit_tree() -> void:
 ## einmal (ein Stamm steht bei hohem Durchsatz für mehrere Lose).
 func drop(lots: int) -> void:
 	pending = mini(pending + lots, MAX_LOGS * 4)
+
+
+## Zeigt [param n] Stämme als Halde neben dem Schacht (Spieler nimmt sie mit E). Ändert sich der
+## Vorrat nicht, passiert nichts.
+func set_stock(n: int) -> void:
+	if n == stock or _log_mesh == null:
+		return
+	if stock < 0 and n > 0:
+		# Heimkehr mit Vorrat: die Stämme rutschen noch einmal sichtbar durchs Rohr.
+		drop(mini(n, 4))
+	stock = n
+	if _pile != null:
+		_pile.queue_free()
+	_pile = Node3D.new()
+	_pile.name = "Pile"
+	add_child(_pile)
+	for i: int in mini(n, PILE_MAX):
+		var node: MeshInstance3D = MeshInstance3D.new()
+		node.mesh = _log_mesh
+		node.material_override = _log_mat
+		var row: int = i >> 2
+		var col: int = i & 3
+		node.rotation = Vector3(0.0, 0.2 * float(col) - 0.3, PI * 0.5)
+		node.position = Vector3(
+			_center.x + PILE_X + 0.15 * float(row % 2),
+			LOG_RADIUS + 2.05 * LOG_RADIUS * float(row),
+			_center.z + (float(col) - 1.5) * 2.05 * LOG_RADIUS
+		)
+		_pile.add_child(node)
 
 
 func _on_drop(lots: int) -> void:

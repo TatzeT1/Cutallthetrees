@@ -59,6 +59,23 @@ func offer(t: DefsTube.TubeDef, lot_stems: int, stems_milli: int, value_h: int) 
 	return take
 
 
+## Nimmt einen ganzen Stamm aus der Röhre (Spieler am Schacht, [ChuteTake]) und gibt seinen Wert
+## in Hundertstel Statistik-Bäumen zurück; -1, wenn nicht ein ganzer Stamm da ist. Zuerst aus dem
+## angefangenen Los, sonst wird das jüngste fertige Los aufgelöst.
+func take_stem(lot_stems: int) -> int:
+	if acc_stems < 1000 and not lots.is_empty():
+		var tag: int = lots[lots.size() - 1]
+		lots.resize(lots.size() - 1)
+		acc_stems += lot_stems * 1000
+		acc_value += FactoryNodes.tag_value_h(tag)
+	if acc_stems < 1000:
+		return -1
+	var v: int = FactoryNodes.mul_div(acc_value, 1000, acc_stems)
+	acc_stems -= 1000
+	acc_value -= v
+	return v
+
+
 ## Bildet Lose, solange ein ganzes Los im Zähler steckt und Platz im Puffer ist.
 func _form(t: DefsTube.TubeDef, lot_stems: int) -> void:
 	var lot_milli: int = lot_stems * 1000
