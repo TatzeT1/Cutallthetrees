@@ -8,7 +8,7 @@ extends Control
 ## Zone zeigt, wo die Bruchleiste stehen bleiben soll. Darüber das Fenster des Treffers bzw. die
 ## Schnittlinie. Nur Zeichnen (`_draw`, keine Kinder); die Eingabe liest [HandFellControl].
 
-const PANEL_SIZE: Vector2 = Vector2(380.0, 210.0)
+const PANEL_SIZE: Vector2 = Vector2(380.0, 232.0)
 const OFFSET: Vector2 = Vector2(250.0, 40.0)
 const FLASH_S: float = 0.8
 const COLOR_OUTER: Color = Color(0.3, 0.72, 0.34)
@@ -104,7 +104,7 @@ func _draw() -> void:
 		18,
 		ToonTheme.COLOR_INK
 	)
-	var body: Rect2 = Rect2(r.position + Vector2(14.0, 38.0), r.size - Vector2(28.0, 74.0))
+	var body: Rect2 = Rect2(r.position + Vector2(14.0, 38.0), r.size - Vector2(28.0, 96.0))
 	match game.phase:
 		HandFellGame.Phase.DIRECTION:
 			_draw_direction(body)
@@ -112,13 +112,15 @@ func _draw() -> void:
 			_draw_notch(body)
 		_:
 			_draw_cut(body)
-	draw_string(
+	# Tastenhinweis: bis zu zwei Zeilen, lange Texte (EN) brechen um statt abgeschnitten zu werden.
+	draw_multiline_string(
 		ToonTheme.font(600),
-		r.position + Vector2(14.0, r.size.y - 12.0),
+		r.position + Vector2(14.0, r.size.y - 32.0),
 		tr(_hint_key()),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		r.size.x - 28.0,
 		14,
+		2,
 		ToonTheme.COLOR_MUTED
 	)
 	_draw_flash(r)

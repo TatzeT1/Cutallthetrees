@@ -1,13 +1,13 @@
 extends Node
 ## Screenshots des Kasinos (Raum `casino` der Basis), Forward+/Vulkan:
-##   godot --rendering-driver vulkan res://tools/screenshot_kasino.tscn [-- --only=<zustand>,...]
-## Zustände (DE, 1280x720, nach `build/screenshots/`): `kasino_raum` (Blick von der Tür in die
-## Lounge mit beiden Tischen), `kasino_dealer` (Croupier-Platzhalter am Blackjack-Tisch),
+##   godot --rendering-driver vulkan res://tools/screenshot_kasino.tscn
+##     [-- --only=<zustand>,... --size=BxH]
+## Zustände (DE, Standard 1280x720, nach `build/screenshots/`): `kasino_raum` (Blick von der Tür in
+## die Lounge mit beiden Tischen), `kasino_dealer` (Croupier-Platzhalter am Blackjack-Tisch),
 ## `kasino_roulette` (Fenster mit Einsätzen, Rad und Spruch), `kasino_blackjack` (Fenster mit
 ## laufender Hand), `basis_tuer_freischalten` (Hinweis an der geschlossenen Tür zum Kraftwerksraum).
 
 const OUT_DIR: String = "build/screenshots"
-const SIZE: Vector2i = Vector2i(1280, 720)
 const WARMUP_FRAMES: int = 12
 const EYE_M: float = 1.7
 
@@ -16,17 +16,22 @@ var _base: BaseWorld = null
 var _cam: Camera3D = null
 var _ui: BaseUi = null
 var _only: PackedStringArray = PackedStringArray()
+var _size: Vector2i = Vector2i(1280, 720)
 
 
 func _ready() -> void:
 	AudioManager.enabled = false
 	SceneHost.prewarmed = true
 	TranslationServer.set_locale("de")
-	get_window().size = SIZE
 	get_window().content_scale_size = Vector2i(1600, 900)
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			_only = a.trim_prefix("--only=").split(",")
+		elif a.begins_with("--size="):
+			var p: PackedStringArray = a.trim_prefix("--size=").split("x")
+			if p.size() == 2:
+				_size = Vector2i(int(p[0]), int(p[1]))
+	get_window().size = _size
 	GameManager.start_new(false)
 	var st: GameState = GameManager.session.state
 	st.capital = 5.0e7
@@ -138,7 +143,7 @@ func _door_shot() -> void:
 func _shot(state: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
-	var file: String = "%s/%s_de_%dx%d.png" % [OUT_DIR, state, SIZE.x, SIZE.y]
+	var file: String = "%s/%s_de_%dx%d.png" % [OUT_DIR, state, _size.x, _size.y]
 	DirAccess.make_dir_recursive_absolute(
 		ProjectSettings.globalize_path("res://").path_join(OUT_DIR)
 	)

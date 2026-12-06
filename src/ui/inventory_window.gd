@@ -51,7 +51,7 @@ func _init() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	var center: CenterContainer = CenterContainer.new()
+	var center: Control = Control.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
@@ -62,6 +62,7 @@ func _init() -> void:
 	pst.content_margin_bottom = 12.0
 	panel.add_theme_stylebox_override("panel", pst)
 	center.add_child(panel)
+	WindowFit.bind(self, panel)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
