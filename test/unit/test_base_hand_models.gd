@@ -11,6 +11,12 @@ const NODES: Dictionary[String, Array] = {
 	"hand_kiln": ["flap", "smoke", "shovel"],
 	"hand_workbench": ["hammer", "chair"],
 	"hand_stamp_desk": ["stamp", "in_stack", "out_stack"],
+	"hand_sell_hatch": ["flap", "goods"],
+	"hand_debark_bench": ["knife", "log", "bark"],
+	"hand_glue_pot": ["stirrer", "steam"],
+	"hand_spray_booth": ["spray", "chair"],
+	"hand_press": ["press", "boards"],
+	"hand_paper_sieve": ["sieve", "sheets"],
 }
 
 

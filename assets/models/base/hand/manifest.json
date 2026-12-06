@@ -1,5 +1,5 @@
 {
- "generated_by": "tools/blender/basis_a2.py",
+ "generated_by": "tools/blender/basis_a2.py, tools/blender/basis_hand2.py",
  "license": "CC0",
  "models": {
   "hand_chipper": {
@@ -52,6 +52,107 @@
      0.0,
      0.0,
      0.0
+    ]
+   }
+  },
+  "hand_debark_bench": {
+   "tris": 1290,
+   "size_xyz": [
+    2.51,
+    1.23,
+    1.01
+   ],
+   "min_xyz": [
+    -1.26,
+    -0.46,
+    -0.0
+   ],
+   "max_xyz": [
+    1.26,
+    0.77,
+    1.01
+   ],
+   "empties": {
+    "input_point": [
+     -0.6,
+     0.0,
+     0.82
+    ],
+    "output_point": [
+     0.9,
+     0.0,
+     0.82
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "log": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bark": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "knife": [
+     0.1,
+     0.17,
+     0.81
+    ]
+   }
+  },
+  "hand_glue_pot": {
+   "tris": 1032,
+   "size_xyz": [
+    2.8,
+    1.2,
+    1.45
+   ],
+   "min_xyz": [
+    -1.15,
+    -0.66,
+    0.0
+   ],
+   "max_xyz": [
+    1.65,
+    0.54,
+    1.45
+   ],
+   "empties": {
+    "input_point": [
+     1.15,
+     0.0,
+     0.92
+    ],
+    "output_point": [
+     0.0,
+     0.0,
+     0.78
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "steam": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "stirrer": [
+     0.0,
+     -0.2,
+     1.0
     ]
    }
   },
@@ -108,6 +209,102 @@
     ]
    }
   },
+  "hand_paper_sieve": {
+   "tris": 1060,
+   "size_xyz": [
+    2.53,
+    1.43,
+    1.54
+   ],
+   "min_xyz": [
+    -1.26,
+    -0.7,
+    -0.04
+   ],
+   "max_xyz": [
+    1.27,
+    0.73,
+    1.5
+   ],
+   "empties": {
+    "input_point": [
+     0.0,
+     0.0,
+     0.75
+    ],
+    "output_point": [
+     1.1,
+     0.3,
+     0.5
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "sheets": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "sieve": [
+     0.0,
+     0.52,
+     0.86
+    ]
+   }
+  },
+  "hand_press": {
+   "tris": 956,
+   "size_xyz": [
+    2.82,
+    1.2,
+    1.65
+   ],
+   "min_xyz": [
+    -1.41,
+    -0.7,
+    0.0
+   ],
+   "max_xyz": [
+    1.41,
+    0.5,
+    1.65
+   ],
+   "empties": {
+    "input_point": [
+     0.0,
+     0.0,
+     0.62
+    ],
+    "output_point": [
+     0.0,
+     0.7,
+     0.2
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "boards": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "press": [
+     0.0,
+     0.0,
+     0.55
+    ]
+   }
+  },
   "hand_saw_bench": {
    "tris": 1916,
    "size_xyz": [
@@ -158,6 +355,102 @@
      0.0,
      0.0,
      1.21
+    ]
+   }
+  },
+  "hand_sell_hatch": {
+   "tris": 856,
+   "size_xyz": [
+    2.4,
+    1.37,
+    1.93
+   ],
+   "min_xyz": [
+    -1.25,
+    -0.53,
+    0.0
+   ],
+   "max_xyz": [
+    1.15,
+    0.84,
+    1.93
+   ],
+   "empties": {
+    "input_point": [
+     0.2,
+     0.08,
+     1.28
+    ],
+    "output_point": [
+     0.0,
+     0.62,
+     1.03
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "goods": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "flap": [
+     0.0,
+     0.44,
+     1.52
+    ]
+   }
+  },
+  "hand_spray_booth": {
+   "tris": 1008,
+   "size_xyz": [
+    2.87,
+    1.48,
+    2.17
+   ],
+   "min_xyz": [
+    -1.41,
+    -0.68,
+    -0.0
+   ],
+   "max_xyz": [
+    1.46,
+    0.8,
+    2.17
+   ],
+   "empties": {
+    "input_point": [
+     0.0,
+     0.0,
+     1.2
+    ],
+    "output_point": [
+     1.28,
+     0.1,
+     0.5
+    ]
+   },
+   "actions": [],
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "chair": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "spray": [
+     -0.95,
+     0.5,
+     0.62
     ]
    }
   },
