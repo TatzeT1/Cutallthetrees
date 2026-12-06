@@ -36,7 +36,7 @@ const CFG: Dictionary[String, Dictionary] = {
 		"wall": "corrugated",
 		"floor": "concrete",
 		"ceil": "",
-		"ceil_color": Color(0.13, 0.15, 0.16),
+		"ceil_color": Color(0.22, 0.24, 0.25),
 		"skirt": Color(0.26, 0.27, 0.27),
 		"frame": Color(0.12, 0.13, 0.13),
 	},
@@ -45,7 +45,7 @@ const CFG: Dictionary[String, Dictionary] = {
 		"wall": "plywood",
 		"floor": "planks",
 		"ceil": "",
-		"ceil_color": Color(0.2, 0.12, 0.07),
+		"ceil_color": Color(0.34, 0.21, 0.12),
 		"skirt": Color(0.22, 0.12, 0.06),
 		"frame": Color(0.2, 0.12, 0.06),
 	},
@@ -54,7 +54,7 @@ const CFG: Dictionary[String, Dictionary] = {
 		"wall": "concrete",
 		"floor": "rubber",
 		"ceil": "",
-		"ceil_color": Color(0.14, 0.15, 0.17),
+		"ceil_color": Color(0.24, 0.25, 0.28),
 		"skirt": Color(0.05, 0.05, 0.06),
 		"frame": Color(0.1, 0.11, 0.13),
 	},
@@ -83,7 +83,7 @@ static func build(
 	b.slab(ceil_mat, rect, h, false)
 	var windows: Array[Dictionary] = RoomProps.windows(r.look, rect, h)
 	_walls(b, root, wall, cfg, rect, h, doors, windows)
-	var lights: Array[OmniLight3D] = RoomProps.build(b, root, r, rect, h, stage)
+	var lights: Array[OmniLight3D] = RoomProps.build(b, root, r, rect, h, doors)
 	b.flush(root, "Shell")
 	return lights
 
@@ -103,14 +103,38 @@ static func _walls(
 	var frame: Material = RoomMats.flat(cfg["frame"] as Color, 0.6, 0.2)
 	# Wand: Name, Linie, Bereich, entlang x?, nach innen.
 	var walls: Array[Dictionary] = [
-		{"id": "S", "line": rect.position.y + INSET, "a": rect.position.x, "z": rect.end.x,
-		"ax": true, "in": Vector2(0, 1)},
-		{"id": "N", "line": rect.end.y - INSET, "a": rect.position.x, "z": rect.end.x,
-		"ax": true, "in": Vector2(0, -1)},
-		{"id": "W", "line": rect.position.x + INSET, "a": rect.position.y, "z": rect.end.y,
-		"ax": false, "in": Vector2(1, 0)},
-		{"id": "E", "line": rect.end.x - INSET, "a": rect.position.y, "z": rect.end.y,
-		"ax": false, "in": Vector2(-1, 0)},
+		{
+			"id": "S",
+			"line": rect.position.y + INSET,
+			"a": rect.position.x,
+			"z": rect.end.x,
+			"ax": true,
+			"in": Vector2(0, 1)
+		},
+		{
+			"id": "N",
+			"line": rect.end.y - INSET,
+			"a": rect.position.x,
+			"z": rect.end.x,
+			"ax": true,
+			"in": Vector2(0, -1)
+		},
+		{
+			"id": "W",
+			"line": rect.position.x + INSET,
+			"a": rect.position.y,
+			"z": rect.end.y,
+			"ax": false,
+			"in": Vector2(1, 0)
+		},
+		{
+			"id": "E",
+			"line": rect.end.x - INSET,
+			"a": rect.position.y,
+			"z": rect.end.y,
+			"ax": false,
+			"in": Vector2(-1, 0)
+		},
 	]
 	for w: Dictionary in walls:
 		var ops: Array[Dictionary] = _openings(w, rect, doors, windows, h)
@@ -126,12 +150,15 @@ static func _walls(
 				continue
 			var open: Dictionary = {}
 			for o2: Dictionary in ops:
-				if (o2["lo"] as float) <= (lo + hi) * 0.5 and (o2["hi"] as float) >= (lo + hi) * 0.5:
+				if (
+					(o2["lo"] as float) <= (lo + hi) * 0.5
+					and (o2["hi"] as float) >= (lo + hi) * 0.5
+				):
 					open = o2
 			_piece(b, mat, skirt, w, lo, hi, open, h)
 		for o3: Dictionary in ops:
-			if (o3["window"] as bool):
-				_window(b, root, frame, w, o3, h)
+			if o3["window"] as bool:
+				_window(b, root, frame, w, o3)
 
 
 ## Öffnungen der Wand [param w]: Türen (voll) und Fenster, als {lo, hi, y0, y1, window}.
@@ -140,30 +167,35 @@ static func _openings(
 ) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var ax: bool = w["ax"] as bool
-	var edge: float = (rect.position.y if w["id"] == "S" else rect.end.y) if ax else (
-		rect.position.x if w["id"] == "W" else rect.end.x
+	var edge: float = (
+		(rect.position.y if w["id"] == "S" else rect.end.y)
+		if ax
+		else (rect.position.x if w["id"] == "W" else rect.end.x)
 	)
 	for g: Rect2 in doors:
 		# Das Türfeld liegt in der Wand neben der Kante (≤ 2 m davon entfernt).
-		var near: float = (g.get_center().y if ax else g.get_center().x)
+		var near: float = g.get_center().y if ax else g.get_center().x
 		if absf(near - edge) > 2.2:
 			continue
-		var lo: float = (g.position.x if ax else g.position.y)
-		var hi: float = (g.end.x if ax else g.end.y)
+		var lo: float = g.position.x if ax else g.position.y
+		var hi: float = g.end.x if ax else g.end.y
 		out.append({"lo": lo, "hi": hi, "y0": 0.0, "y1": h, "window": false})
 	for wd: Dictionary in windows:
 		if wd["wall"] != w["id"]:
 			continue
 		var mid: float = wd["mid"] as float
 		var half: float = (wd["w"] as float) * 0.5
-		out.append(
-			{
-				"lo": mid - half,
-				"hi": mid + half,
-				"y0": wd["sill"] as float,
-				"y1": wd["top"] as float,
-				"window": true,
-			}
+		(
+			out
+			. append(
+				{
+					"lo": mid - half,
+					"hi": mid + half,
+					"y0": wd["sill"] as float,
+					"y1": wd["top"] as float,
+					"window": true,
+				}
+			)
 		)
 	return out
 
@@ -192,15 +224,15 @@ static func _piece(
 		b.wall_quad(mat, a, z, 0.0, open["y0"] as float, inward)
 		b.wall_quad(mat, a, z, open["y1"] as float, h, inward)
 	var mid: Vector2 = (a + z) * 0.5
-	var len: float = hi - lo
-	var size: Vector3 = Vector3(len, SKIRT_H, 0.05) if ax else Vector3(0.05, SKIRT_H, len)
+	var span: float = hi - lo
+	var size: Vector3 = Vector3(span, SKIRT_H, 0.05) if ax else Vector3(0.05, SKIRT_H, span)
 	var c: Vector3 = Vector3(mid.x, SKIRT_H * 0.5, mid.y) + Vector3(inward.x, 0.0, inward.y) * 0.025
 	b.box(skirt, c, size)
 
 
 ## Fenster: Laibung, Rahmen, Brüstungsbrett und die Scheibe mit Panorama.
 static func _window(
-	b: RoomBatch, root: Node3D, frame: Material, w: Dictionary, o: Dictionary, h: float
+	b: RoomBatch, root: Node3D, frame: Material, w: Dictionary, o: Dictionary
 ) -> void:
 	var ax: bool = w["ax"] as bool
 	var line: float = w["line"] as float
@@ -225,7 +257,9 @@ static func _window(
 	b.box(frame, mid_c + Vector3(0, y0 + t * 0.5, 0), _span(tang, width, t, depth), yaw)
 	for sgn: float in [-1.0, 1.0]:
 		var off: Vector3 = tang * (sgn * (width * 0.5 - t * 0.5))
-		b.box(frame, mid_c + off + Vector3(0, (y0 + y1) * 0.5, 0), _span(tang, t, height, depth), yaw)
+		b.box(
+			frame, mid_c + off + Vector3(0, (y0 + y1) * 0.5, 0), _span(tang, t, height, depth), yaw
+		)
 	# Fensterkreuz vor der Scheibe.
 	var cross_c: Vector3 = pane_c + dir * 0.03
 	b.box(frame, cross_c, _span(tang, t * 0.7, height, 0.05), yaw)

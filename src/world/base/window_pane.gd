@@ -31,7 +31,7 @@ static func build(parent: Node3D, center: Vector3, size: Vector2, inward: Vector
 	p.position = center
 	p.rotation.y = atan2(inward.x, inward.y)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p._mat = _make_material(atan2(-inward.x, -inward.y), size)
+	p._mat = _make_material(atan2(-inward.x, -inward.y))
 	p.material_override = p._mat
 	p.add_to_group(GROUP)
 	parent.add_child(p)
@@ -39,7 +39,7 @@ static func build(parent: Node3D, center: Vector3, size: Vector2, inward: Vector
 	return p
 
 
-static func _make_material(out_yaw: float, size: Vector2) -> ShaderMaterial:
+static func _make_material(out_yaw: float) -> ShaderMaterial:
 	if _shader == null:
 		_shader = load(SHADER) as Shader
 		for f: String in WindowPanorama.FILES:

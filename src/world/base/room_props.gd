@@ -20,10 +20,16 @@ static func windows(look: String, rect: Rect2, h: float) -> Array[Dictionary]:
 		"foyer":
 			out.append({"wall": "S", "mid": cx, "w": 4.0, "sill": 1.1, "top": minf(2.6, h - 0.5)})
 		"intake":
-			out.append({"wall": "S", "mid": rect.position.x + 10.0, "w": 3.4, "sill": 1.0, "top": 2.8})
+			out.append(
+				{"wall": "S", "mid": rect.position.x + 10.0, "w": 3.4, "sill": 1.0, "top": 2.8}
+			)
 		"workshop":
-			out.append({"wall": "N", "mid": rect.position.x + 14.0, "w": 3.6, "sill": 1.3, "top": 2.9})
-			out.append({"wall": "N", "mid": rect.position.x + 32.0, "w": 3.6, "sill": 1.3, "top": 2.9})
+			out.append(
+				{"wall": "N", "mid": rect.position.x + 14.0, "w": 3.6, "sill": 1.3, "top": 2.9}
+			)
+			out.append(
+				{"wall": "N", "mid": rect.position.x + 32.0, "w": 3.6, "sill": 1.3, "top": 2.9}
+			)
 		"gym":
 			out.append({"wall": "N", "mid": cx, "w": 5.0, "sill": 2.3, "top": minf(3.1, h - 0.3)})
 	return out
@@ -31,12 +37,7 @@ static func windows(look: String, rect: Rect2, h: float) -> Array[Dictionary]:
 
 ## Requisiten und Lichter des Raums [param r]; gibt die Lichter zurück.
 static func build(
-	b: RoomBatch,
-	root: Node3D,
-	r: DefsBase.RoomDef,
-	rect: Rect2,
-	h: float,
-	doors: Array[Rect2]
+	b: RoomBatch, root: Node3D, r: DefsBase.RoomDef, rect: Rect2, h: float, doors: Array[Rect2]
 ) -> Array[OmniLight3D]:
 	var lights: Array[OmniLight3D] = []
 	match r.look:
@@ -64,6 +65,7 @@ static func light(
 	l.omni_range = range_m
 	l.shadow_enabled = false
 	l.set_meta("base_energy", energy)
+	l.set_meta("base_color", color)
 	l.add_to_group(RoomLook.LAMP_GROUP)
 	root.add_child(l)
 	return l
@@ -109,14 +111,15 @@ static func hanging_lamp(
 # --- Eingangsflur ---------------------------------------------------------------------------
 
 
-static func _foyer(b: RoomBatch, rect: Rect2, h: float, lights: Array[OmniLight3D], root: Node3D) -> void:
+static func _foyer(
+	b: RoomBatch, rect: Rect2, h: float, lights: Array[OmniLight3D], root: Node3D
+) -> void:
 	var inset: float = RoomLook.INSET
 	var x0: float = rect.position.x
 	var z0: float = rect.position.y
 	var x1: float = rect.end.x
 	var z1: float = rect.end.y
 	var cx: float = rect.get_center().x
-	var cz: float = rect.get_center().y
 	var dark: StandardMaterial3D = RoomMats.flat(Color(0.12, 0.14, 0.15), 0.6, 0.3)
 	var panel: StandardMaterial3D = RoomMats.glow(Color(0.92, 1.0, 0.96), 1.5)
 	for k: int in 3:
@@ -124,11 +127,13 @@ static func _foyer(b: RoomBatch, rect: Rect2, h: float, lights: Array[OmniLight3
 		b.box(dark, Vector3(cx, h - 0.04, zz), Vector3(0.86, 0.05, 2.7))
 		b.box(panel, Vector3(cx, h - 0.075, zz), Vector3(0.7, 0.03, 2.5))
 	for zl: float in [z0 + 6.0, z1 - 6.0]:
-		lights.append(light(root, Vector3(cx, h - 0.9, zl), Color(0.88, 1.0, 0.94), 1.6, 13.0))
+		lights.append(light(root, Vector3(cx, h - 0.9, zl), Color(0.88, 1.0, 0.94), 2.6, 14.0))
 	# Weltkarte an der Ostwand (Rahmen und Bild).
 	var mz: float = z0 + 8.0
 	b.box(dark, Vector3(x1 - inset - 0.03, 1.75, mz), Vector3(0.06, 1.5, 3.3))
-	b.panel(RoomMats.picture("map"), Vector3(x1 - inset - 0.065, 1.75, mz), Vector2(-1, 0), 3.1, 1.3)
+	b.panel(
+		RoomMats.picture("map"), Vector3(x1 - inset - 0.065, 1.75, mz), Vector2(-1, 0), 3.1, 1.3
+	)
 	# Aktenschränke und Feuerlöscher an der Westwand.
 	var grey: StandardMaterial3D = RoomMats.flat(Color(0.36, 0.4, 0.4), 0.55, 0.25)
 	for k2: int in 2:
@@ -136,10 +141,18 @@ static func _foyer(b: RoomBatch, rect: Rect2, h: float, lights: Array[OmniLight3
 		b.box(grey, Vector3(x0 + inset + 0.36, 0.78, cabz), Vector3(0.7, 1.56, 0.92))
 		for dy: float in [0.35, 0.8, 1.25]:
 			b.box(dark, Vector3(x0 + inset + 0.72, dy, cabz), Vector3(0.03, 0.04, 0.4))
-	b.box(RoomMats.flat(RED, 0.5), Vector3(x0 + inset + 0.1, 1.15, z0 + 12.5), Vector3(0.18, 0.5, 0.18))
+	b.box(
+		RoomMats.flat(RED, 0.5),
+		Vector3(x0 + inset + 0.1, 1.15, z0 + 12.5),
+		Vector3(0.18, 0.5, 0.18)
+	)
 	b.box(dark, Vector3(x0 + inset + 0.1, 1.45, z0 + 12.5), Vector3(0.1, 0.1, 0.1))
 	# Pinnwand mit Zetteln (kein lesbarer Text).
-	b.box(RoomMats.flat(Color(0.42, 0.3, 0.16)), Vector3(x0 + inset + 0.03, 1.6, z0 + 15.5), Vector3(0.06, 1.0, 1.7))
+	b.box(
+		RoomMats.flat(Color(0.42, 0.3, 0.16)),
+		Vector3(x0 + inset + 0.03, 1.6, z0 + 15.5),
+		Vector3(0.06, 1.0, 1.7)
+	)
 	var paper: StandardMaterial3D = RoomMats.flat(Color(0.88, 0.88, 0.8))
 	for k3: int in 5:
 		b.box(
@@ -182,7 +195,11 @@ static func _intake(
 	var wood: StandardMaterial3D = RoomMats.tiled("beam", 2)
 	# Träger unter der Decke.
 	for k: int in 3:
-		b.box(steel, Vector3(x0 + 5.0 + 5.0 * float(k), h - 0.18, rect.get_center().y), Vector3(0.3, 0.36, rect.size.y - 0.5))
+		b.box(
+			steel,
+			Vector3(x0 + 5.0 + 5.0 * float(k), h - 0.18, rect.get_center().y),
+			Vector3(0.3, 0.36, rect.size.y - 0.5)
+		)
 	# Sicherheitsstreifen um den Schacht und vor den Türen.
 	for f: DefsBase.FixedDef in r.fixed:
 		if f.id != "chute":
@@ -209,31 +226,58 @@ static func _intake(
 		b.box(steel, Vector3(x0 + 13.0, 0.04, rz + dz), Vector3(11.0, 0.08, 0.08))
 	for k2: int in 14:
 		b.box(wood, Vector3(x0 + 7.6 + 0.8 * float(k2), 0.02, rz), Vector3(0.18, 0.04, 1.3))
-	_lorry(b, Vector3(x0 + 15.0, 0.0, rz), steel, wood)
+	_lorry(b, Vector3(x0 + 11.0, 0.0, rz), steel, wood)
 	# Stapel Rundholz in der Südostecke.
 	for row: int in 3:
 		for k3: int in 5 - row:
 			b.box(
 				wood,
-				Vector3(x1 - 3.1, 0.18 + 0.33 * float(row), z0 + inset + 0.5 + 0.37 * float(k3) + 0.18 * float(row)),
+				Vector3(
+					x1 - 3.1,
+					0.18 + 0.33 * float(row),
+					z0 + inset + 0.5 + 0.37 * float(k3) + 0.18 * float(row)
+				),
 				Vector3(3.0, 0.34, 0.34)
 			)
 	# Bedienkasten an der Ostwand: Knöpfe und Warnschild.
 	b.box(steel, Vector3(x1 - inset - 0.15, 1.15, z1 - 5.0), Vector3(0.3, 1.3, 1.0))
 	b.box(yellow, Vector3(x1 - inset - 0.31, 1.5, z1 - 5.0), Vector3(0.02, 0.36, 0.7))
-	b.box(RoomMats.glow(Color(0.2, 1.0, 0.35), 1.6), Vector3(x1 - inset - 0.31, 1.05, z1 - 5.3), Vector3(0.02, 0.1, 0.1))
-	b.box(RoomMats.glow(Color(1.0, 0.15, 0.1), 1.6), Vector3(x1 - inset - 0.31, 1.05, z1 - 4.7), Vector3(0.02, 0.1, 0.1))
+	b.box(
+		RoomMats.glow(Color(0.2, 1.0, 0.35), 1.6),
+		Vector3(x1 - inset - 0.31, 1.05, z1 - 5.3),
+		Vector3(0.02, 0.1, 0.1)
+	)
+	b.box(
+		RoomMats.glow(Color(1.0, 0.15, 0.1), 1.6),
+		Vector3(x1 - inset - 0.31, 1.05, z1 - 4.7),
+		Vector3(0.02, 0.1, 0.1)
+	)
 	# Geländer vor dem Fenster.
 	var wx: float = x0 + 10.0
 	for k4: int in 4:
-		b.box(yellow, Vector3(wx - 2.1 + 1.4 * float(k4), 0.55, z0 + inset + 1.0), Vector3(0.07, 1.1, 0.07))
+		b.box(
+			yellow,
+			Vector3(wx - 2.1 + 1.4 * float(k4), 0.55, z0 + inset + 1.0),
+			Vector3(0.07, 1.1, 0.07)
+		)
 	b.box(yellow, Vector3(wx, 1.05, z0 + inset + 1.0), Vector3(4.3, 0.07, 0.07))
 	b.box(yellow, Vector3(wx, 0.55, z0 + inset + 1.0), Vector3(4.3, 0.06, 0.06))
 	# Grüne Hängelampe über der Mitte und ein Fülllicht am Schacht.
 	var cx: float = rect.get_center().x
-	hanging_lamp(root, Vector3(cx, h - 0.05, rect.get_center().y), h - 3.6, Color(0.16, 0.42, 0.28), Color(0.8, 1.0, 0.85), 0.55)
-	lights.append(light(root, Vector3(cx, h - 1.6, rect.get_center().y), Color(0.78, 1.0, 0.84), 2.2, 15.0))
-	lights.append(light(root, Vector3(x0 + 4.0, h - 1.4, z1 - 5.0), Color(0.9, 1.0, 0.92), 1.4, 10.0))
+	hanging_lamp(
+		root,
+		Vector3(cx, h - 0.05, rect.get_center().y),
+		h - 3.6,
+		Color(0.16, 0.42, 0.28),
+		Color(0.8, 1.0, 0.85),
+		0.55
+	)
+	lights.append(
+		light(root, Vector3(cx, h - 1.6, rect.get_center().y), Color(0.78, 1.0, 0.84), 4.0, 18.0)
+	)
+	lights.append(
+		light(root, Vector3(x0 + 4.0, h - 1.4, z1 - 5.0), Color(0.9, 1.0, 0.92), 2.6, 12.0)
+	)
 
 
 ## Schwelle (Weltrechteck) knapp innerhalb des Raums vor dem Türfeld [param g].
@@ -257,15 +301,15 @@ static func _threshold(g: Rect2, rect: Rect2) -> Rect2:
 
 static func _lorry(b: RoomBatch, at: Vector3, steel: Material, wood: Material) -> void:
 	var body: StandardMaterial3D = RoomMats.flat(Color(0.2, 0.27, 0.3), 0.55, 0.3)
-	b.box(body, at + Vector3(0, 0.62, 0), Vector3(1.0, 0.5, 1.7))
-	b.box(steel, at + Vector3(0, 0.9, 0.85), Vector3(1.04, 0.1, 0.06))
-	b.box(steel, at + Vector3(0, 0.9, -0.85), Vector3(1.04, 0.1, 0.06))
-	b.box(steel, at + Vector3(0.5, 0.9, 0), Vector3(0.06, 0.1, 1.7))
-	b.box(steel, at + Vector3(-0.5, 0.9, 0), Vector3(0.06, 0.1, 1.7))
-	for sx: float in [-0.45, 0.45]:
-		for sz: float in [-0.55, 0.55]:
-			b.box(steel, at + Vector3(sx, 0.2, sz), Vector3(0.1, 0.34, 0.34))
+	b.box(body, at + Vector3(0, 0.62, 0), Vector3(1.7, 0.5, 1.0))
+	for sz: float in [-0.5, 0.5]:
+		b.box(steel, at + Vector3(0, 0.9, sz), Vector3(1.74, 0.1, 0.06))
+	for sx: float in [-0.85, 0.85]:
+		b.box(steel, at + Vector3(sx, 0.9, 0), Vector3(0.06, 0.1, 1.0))
+	for wx: float in [-0.55, 0.55]:
+		for wz: float in [-0.45, 0.45]:
+			b.box(steel, at + Vector3(wx, 0.2, wz), Vector3(0.34, 0.34, 0.1))
 	for k: int in 4:
-		b.box(wood, at + Vector3(-0.36 + 0.24 * float(k), 1.0, 0.0), Vector3(0.22, 0.22, 1.5))
+		b.box(wood, at + Vector3(0.0, 1.0, -0.36 + 0.24 * float(k)), Vector3(1.5, 0.22, 0.22))
 	for k2: int in 3:
-		b.box(wood, at + Vector3(-0.24 + 0.24 * float(k2), 1.2, 0.0), Vector3(0.22, 0.22, 1.5))
+		b.box(wood, at + Vector3(0.0, 1.2, -0.24 + 0.24 * float(k2)), Vector3(1.5, 0.22, 0.22))

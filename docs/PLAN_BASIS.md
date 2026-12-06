@@ -598,3 +598,20 @@ Die offenen Fragen sind beantwortet; die betroffenen Stellen im Plan sind angepa
 6. **Gesperrte Welten am Kartentisch** („demnächst“): ja, in M6.2 (4.5, B9).
 7. **Hand-Minigames abschaltbar:** nein. Keine Auto-Einstellung; die Minigames sind Pflicht bis zur Automatisierung des Schritts (2.3, B10).
 8. **Rückkehr aus der Welt:** von Anfang an per Taste von überall, kein Landepad-Zwang; der Knoten „Rückruf-Sender“ entfällt, sein Platz geht an „Ankunft am Feldbüro“ (4.6, B11).
+
+## 8. Starträume statt Einheitshalle (User-Entscheidung 2026-12-06, Branch `basis-raeume`)
+
+Die Basis beginnt nicht mehr in einer großen Halle, sondern in vier kleinen, getrennten Räumen mit eigener Optik (Stilblatt `docs/art/ref/raeume/stilblatt.png`). Alle vier sind gratis und von Anfang an offen; die bisherige Halle A ist jetzt die **Maschinenhalle** (`hall_a`, 8000 $, braucht die Werkstatt, Tür in deren Südwand) für Fabrik und Automatik. Halle B, Kraftwerksraum, Kasino usw. hängen unverändert dahinter.
+
+| Raum (`id`, `look`) | Feld-Rechteck | Inhalt | Optik |
+|---|---|---|---|
+| Eingangsflur (`foyer`) | [34, -12, 9, 10], 3,6 m | Teleporter, Kartentisch, Sicherungskasten, Ankunft/Spawn | Büroteppich (dunkel petrol), Gipsplatten, Leuchtstoff-Deckenplatten, Weltkarte, Aktenschränke, Fenster nach Süden |
+| Annahme-Raum (`intake`) | [23, -12, 10, 10], 5 m | Schacht mit Rutsche und Halde | Beton, Wellblech, gelb-schwarze Streifen, Lore auf Schienen mit Holz, Holzstapel, grüne Hängelampe, Fenster mit Geländer |
+| Werkstatt (`workshop`) | [0, -17, 22, 16], 4,2 m | Hand-Stationen (`base.hand_room`), Werkzeugstand | Sperrholz, Dielen, Balkendecke, Lochwand mit Werkzeug, Regale, Späne, warme Hängelampen, zwei Fenster |
+| Betriebssport (`gym`) | [34, -23, 9, 10], 3,6 m | Gym-Geräte, Boxsack an Kette | Gummimatten, Beton, Konzernplakate ohne Text, kaltes Licht, schmales Fenster |
+
+Wege: Flur - Annahme - Werkstatt liegen in einer Reihe (je eine Tür in der Ost-/Westwand), das Gym liegt nördlich des Flurs, die Maschinenhalle südlich der Werkstatt. Räume mit negativem Feld-`cz` liegen in Basis-Koordinaten bei positivem z; Hand-Stationen speichern deshalb vorzeichenbehaftete Felder.
+
+**Technik.** `rooms[].look` wählt [RoomLook] (Boden, Wandflächen, Decke, Fenster, Lampen in Gruppe `base_lamp`, Requisiten aus [RoomBatch]-Kästen) statt des Stufen-Kits; Kollisionswände und Türrahmen bleiben im Kit. [RoomMats]: im Code erzeugte Texturen mit Weltkoordinaten-Kachelung, die Ausbaustufe tönt sie heller. Fenster: [WindowPane] mit `window_view.gdshader` (Blickrichtungs-Mapping, Panorama „im Unendlichen“), Bilder `assets/textures/fenster/blick_*.png` (Morgen, Gewitter, Abend, vom Projektinhaber erzeugt), Wahl über [WindowPanorama] aus [SkyLook] (BaseLook verteilt alle 2 s). `base.hand_room` legt den Raum der Hand-Stationen fest ([HandSpots] relativ zu seinem Rechteck).
+
+**Abweichungen.** Markante Requisiten (Lochwand, Weltkarte, Lore, Poster) aus Primitiven und Code-Texturen statt Blender-Modellen (keine neuen Modelldateien, nichts in CREDITS außer den Fensterbildern). Türrahmen und Türblatt zwischen den Räumen sind noch das Stufen-Kit (orange, Stufe 1).

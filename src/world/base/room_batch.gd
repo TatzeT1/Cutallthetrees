@@ -67,8 +67,8 @@ func wall_quad(
 	quad_centered(mat, c, right, up)
 
 
-## Senkrechte Tafel (Bild, Schild) der Breite [param w] und Höhe [param h] bei [param c], Vorderseite
-## in Richtung [param normal] (Vektor in x/z); UVs zeigen das Bild aufrecht.
+## Senkrechte Tafel (Bild, Schild) der Breite [param w] und Höhe [param h] bei [param c],
+## Vorderseite in Richtung [param normal] (Vektor in x/z); UVs zeigen das Bild aufrecht.
 func panel(mat: Material, c: Vector3, normal: Vector2, w: float, h: float) -> void:
 	var n: Vector3 = Vector3(normal.x, 0.0, normal.y).normalized()
 	var up: Vector3 = Vector3(0.0, h * 0.5, 0.0)

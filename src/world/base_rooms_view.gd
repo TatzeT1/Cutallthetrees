@@ -57,6 +57,8 @@ var _goal: Dictionary[String, float] = {}
 var _lights: Dictionary[String, Array] = {}
 var _fade: Dictionary[String, float] = {}
 var _built: bool = false
+## true, solange ein Raum mit eigener Optik ([RoomLook]) aufgebaut wird: Kit-Wandflächen entfallen.
+var _styled: bool = false
 var _batches: Dictionary[Mesh, Array] = {}
 var _drips: Array[Dictionary] = []
 var _lines_mat: StandardMaterial3D = null
@@ -121,7 +123,7 @@ func _process(delta: float) -> void:
 		if k < 1.0:
 			flick = k * (0.55 + 0.45 * sin(t * 47.0 + float(id.hash() % 7)))
 		for l: OmniLight3D in _lights.get(id, []):
-			l.light_energy = _energy() * maxf(flick, 0.0)
+			l.light_energy = _energy_of(l) * maxf(flick, 0.0)
 		if k >= 1.0:
 			_fade.erase(id)
 		else:
@@ -140,7 +142,7 @@ func _process(delta: float) -> void:
 					LightFlickerSetting.enabled,
 					BaseLight.lamp_flickers(id2.hash(), i)
 				)
-				l2.light_energy = _energy() * f
+				l2.light_energy = _energy_of(l2) * f
 
 
 func _energy() -> float:
@@ -151,12 +153,26 @@ func _color() -> Color:
 	return BaseLight.tint(LIGHT_COLORS[_stage - 1], _bulb)
 
 
+## Helligkeit der Lampe [param l]: eigene Lichter der Starträume tragen ihre Grundhelligkeit
+## (Meta `base_energy`), alle anderen folgen der Ausbaustufe.
+func _energy_of(l: OmniLight3D) -> float:
+	if l.has_meta("base_energy"):
+		return BaseLight.energy(l.get_meta("base_energy") as float, _bulb)
+	return _energy()
+
+
+func _color_of(l: OmniLight3D) -> Color:
+	if l.has_meta("base_color"):
+		return BaseLight.tint(l.get_meta("base_color") as Color, _bulb)
+	return _color()
+
+
 ## Leuchtmittel gekauft (oder verworfen): Farbe aller Lampen sofort setzen; die Helligkeit
 ## setzt [method _process] je Bild.
 func _apply_bulb() -> void:
 	for list: Array in _lights.values():
 		for l: OmniLight3D in list:
-			l.light_color = _color()
+			l.light_color = _color_of(l)
 
 
 func _rebuild() -> void:
@@ -185,7 +201,9 @@ func _rebuild() -> void:
 func _room(r: DefsBase.RoomDef) -> void:
 	var h: float = float(r.height_cm) * 0.01
 	var rect: Rect2 = room_rect(r)
-	_floor_roof(rect, h)
+	_styled = r.look != ""
+	if not _styled:
+		_floor_roof(rect, h)
 	# Süd (kleines z) und Nord (großes z) laufen in x, West und Ost in z. Die Raumseite der
 	# Kit-Wände liegt im Modell bei −z; der Gierwinkel dreht sie in den Raum (B13-Befund).
 	var rr: Rect2i = r.rect
@@ -193,6 +211,10 @@ func _room(r: DefsBase.RoomDef) -> void:
 	_edge(r, h, true, rect.end.y, 0.0, rr.position.x, rr.end.x, "n")
 	_edge(r, h, false, rect.position.x, -PI * 0.5, rr.position.y, rr.end.y, "w")
 	_edge(r, h, false, rect.end.x, PI * 0.5, rr.position.y, rr.end.y, "e")
+	if _styled:
+		_lights[r.id] = RoomLook.build(self, r, _door_rects(r), _stage)
+		_styled = false
+		return
 	var corner: Mesh = BaseKit.part(_stage, "corner")
 	for p: Vector2 in [
 		rect.position,
@@ -203,6 +225,21 @@ func _room(r: DefsBase.RoomDef) -> void:
 		_stack(corner, Vector3(p.x, 0.0, p.y), h)
 	_lamps(r, rect, h)
 	_decor(r, rect, h)
+
+
+## Weltrechtecke der Türen an Raum [param r] (je Tür die Vereinigung ihrer Felder).
+func _door_rects(r: DefsBase.RoomDef) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for o: DefsBase.DoorDef in _def.doors:
+		if o.room_a != r.id and o.room_b != r.id:
+			continue
+		var u: Rect2 = Rect2()
+		for i: int in o.cells.size():
+			var c: Vector2i = o.cells[i]
+			var cr: Rect2 = FactoryWorks.rect_world(c.x, c.y, Vector2i(1, 1))
+			u = cr if i == 0 else u.merge(cr)
+		out.append(u)
+	return out
 
 
 ## Deko ([BaseDecor]): Kit-Teile in die MultiMeshes, Tropfstellen und Lichtbahnen als Knoten.
@@ -378,6 +415,8 @@ func _wall_run(
 		var mid: float = float(start) * CELL_M + (float(k) + 0.5) * each
 		var p: Vector3 = Vector3(mid, 0.0, line) if along_x else Vector3(line, 0.0, -mid)
 		for ly: int in layers:
+			if _styled:
+				break
 			var m: Mesh = wall
 			# Ab Stufe 3 Fensterbänder: jedes zweite Modul der zweiten Lage als Glas; in Stufe 4
 			# sind alle Lagen über dem Sockel Glas (Laborfassade).

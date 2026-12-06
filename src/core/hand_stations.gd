@@ -91,17 +91,25 @@ static func cells(defs: Defs, state: GameState) -> Dictionary[Vector2i, bool]:
 		var size: Vector2i = FactoryMap.rotated_size(pd, GameState._int(rec, "rot", 0))
 		for dz: int in size.y:
 			for dx: int in size.x:
-				out[Vector2i(GameState._int(rec, "cx", 0) + dx, GameState._int(rec, "cz", 0) + dz)] = true
+				out[Vector2i(_cell(rec, "cx") + dx, _cell(rec, "cz") + dz)] = true
 	return out
 
 
 ## Mitte der Station in Basis-Koordinaten (Meter, Rahmen des Werks wie die festen
 ## Stationen, [BaseLayout]; dieselbe Lage meldet [member PlayerState.base_pos]).
+## Feld-Koordinate [param key] der Station (kann negativ sein: Räume liegen auch nördlich der
+## Maschinenhalle); 0 bei fehlendem oder kaputtem Wert.
+static func _cell(rec: Dictionary, key: String) -> int:
+	var v: Variant = rec.get(key, 0)
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return 0
+	var f: float = v
+	return int(f) if is_finite(f) and absf(f) < float(FactoryMap.COORD_MAX) else 0
+
+
 static func center_world(defs: Defs, rec: Dictionary, sd: DefsHandStations.StationDef) -> Vector2:
 	var pd: DefsFactory3.PartDef = defs.factory3.part(sd.machine)
-	var part: FactoryMap.Part = FactoryMap.Part.make(
-		sd.machine, GameState._int(rec, "cx", 0), GameState._int(rec, "cz", 0)
-	)
+	var part: FactoryMap.Part = FactoryMap.Part.make(sd.machine, _cell(rec, "cx"), _cell(rec, "cz"))
 	part.rot = GameState._int(rec, "rot", 0)
 	var c: Vector2i = FactoryMap.center_m(pd, part)
 	return BaseLayout.from_map(Vector2(float(c.x), float(c.y)))
@@ -318,7 +326,7 @@ static func upgrade(s: GameSession, id: String, data: Dictionary) -> String:
 	var sd: DefsHandStations.StationDef = s.defs.base.hand.station(id)
 	var rec: Dictionary = record(s.state, id).duplicate()
 	var w: FactoryWorks = FactoryWorks.ensure(s.defs, s.state)
-	var at: Vector2i = Vector2i(GameState._int(rec, "cx", 0), GameState._int(rec, "cz", 0))
+	var at: Vector2i = Vector2i(_cell(rec, "cx"), _cell(rec, "cz"))
 	var rot: int = GameState._int(rec, "rot", 0)
 	# Die eigenen Felder der Station sind für die Maschine frei: Eintrag kurz weglegen.
 	_erase(s.state, id)

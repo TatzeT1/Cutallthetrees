@@ -25,7 +25,7 @@ const FOG_COLOR: Array[Color] = [
 	Color(0.32, 0.36, 0.42),
 	Color(0.5, 0.62, 0.74),
 ]
-const FOG_DENSITY: PackedFloat32Array = [0.009, 0.005, 0.002, 0.0008]
+const FOG_DENSITY: PackedFloat32Array = [0.0035, 0.003, 0.002, 0.0008]
 const EXPOSURE: PackedFloat32Array = [1.0, 1.0, 0.92, 0.85]
 const GLOW: PackedFloat32Array = [0.0, 0.0, 0.15, 0.4]
 
@@ -130,7 +130,10 @@ func _read_day() -> void:
 	var s: GameSession = GameManager.session
 	if s.defs.sky == null:
 		return
-	_day = SkyCycle.look(s.defs.sky, s.state.sky).day
+	var sky: SkyLook = SkyCycle.look(s.defs.sky, s.state.sky)
+	_day = sky.day
+	# Fensterbilder der Starträume (Morgen, Gewitter, Abend) nach Tageszeit und Wetter.
+	WindowPane.apply_all(get_tree(), WindowPanorama.weights(sky), WindowPanorama.brightness(sky))
 
 
 func _apply(t: float) -> void:

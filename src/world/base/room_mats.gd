@@ -42,7 +42,7 @@ static func tiled(id: String, stage: int) -> StandardMaterial3D:
 	m.roughness = 0.92
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
-	var s: float = 1.0 / float(TILE_M.get(id, 2.0))
+	var s: float = 1.0 / (TILE_M[id] if TILE_M.has(id) else 2.0)
 	m.uv1_scale = Vector3(s, s, s)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_mats[key] = m
@@ -139,7 +139,9 @@ static func _hash(i: int, j: int) -> float:
 
 
 static func _shade(base: Color, k: float) -> Color:
-	return Color(clampf(base.r * k, 0.0, 1.0), clampf(base.g * k, 0.0, 1.0), clampf(base.b * k, 0.0, 1.0))
+	return Color(
+		clampf(base.r * k, 0.0, 1.0), clampf(base.g * k, 0.0, 1.0), clampf(base.b * k, 0.0, 1.0)
+	)
 
 
 static func _pixel(id: String, u: float, v: float) -> Color:
@@ -149,13 +151,15 @@ static func _pixel(id: String, u: float, v: float) -> Color:
 		"plaster":
 			var seam: bool = fposmod(u * 2.0, 1.0) < 0.018 or fposmod(v * 2.0, 1.0) < 0.018
 			var k: float = 1.0 + _n(u, v, 6.0) * 0.07 + _n(u, v, 24.0) * 0.03
-			return _shade(Color(0.6, 0.61, 0.58), k * (0.62 if seam else 1.0))
+			return _shade(Color(0.52, 0.55, 0.55), k * (0.62 if seam else 1.0))
 		"ceiling":
 			var seam2: bool = fposmod(u * 4.0, 1.0) < 0.03 or fposmod(v * 4.0, 1.0) < 0.03
 			var dots: float = 0.07 * _n(u, v, 40.0)
-			return _shade(Color(0.78, 0.8, 0.8), (0.6 if seam2 else 1.0) + dots)
+			return _shade(Color(0.62, 0.64, 0.64), (0.6 if seam2 else 1.0) + dots)
 		"concrete":
-			var k2: float = 1.0 + _n(u, v, 4.0) * 0.12 + _n(u, v, 16.0) * 0.06 + _n(u, v, 48.0) * 0.04
+			var k2: float = (
+				1.0 + _n(u, v, 4.0) * 0.12 + _n(u, v, 16.0) * 0.06 + _n(u, v, 48.0) * 0.04
+			)
 			return _shade(Color(0.42, 0.43, 0.43), k2)
 		"corrugated":
 			var ridge: float = 0.84 + 0.2 * sin(u * TAU * 8.0)
@@ -183,7 +187,7 @@ static func _pixel(id: String, u: float, v: float) -> Color:
 			var knob: float = 0.2 if fu2 * fu2 + fv2 * fv2 < 0.09 else 0.0
 			var seam4: bool = u < 0.012 or v < 0.012
 			var k4: float = 1.0 + knob + _n(u, v, 30.0) * 0.1
-			return _shade(Color(0.055, 0.055, 0.06), k4 * (0.4 if seam4 else 1.0))
+			return _shade(Color(0.1, 0.1, 0.11), k4 * (0.4 if seam4 else 1.0))
 		"beam":
 			var g: float = _n(u * 0.2, v, 34.0) * 0.14 + _n(u, v, 7.0) * 0.05
 			return _shade(Color(0.3, 0.17, 0.09), 1.0 + g)
@@ -209,7 +213,7 @@ static func _planks(u: float, v: float) -> Color:
 	# Stoß der Bretter: ein Querstrich je Brett an versetzter Stelle.
 	var joint: float = absf(fposmod(u + _hash(r, 3), 1.0) - 0.5)
 	var seam: bool = fv < 0.06 or joint > 0.492
-	return _shade(Color(0.36, 0.21, 0.1), (tone + grain) * (0.5 if seam else 1.0))
+	return _shade(Color(0.5, 0.31, 0.16), (tone + grain) * (0.5 if seam else 1.0))
 
 
 ## Plakat ohne lesbaren Text: Berg, Figur mit erhobenen Armen (Konzern-Motivationsplakat).

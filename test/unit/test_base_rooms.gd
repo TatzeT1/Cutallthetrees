@@ -17,6 +17,8 @@ func _session() -> GameSession:
 	var st: GameState = GameState.new_game(defs)
 	st.capital = 1.0e9
 	st.refinement_level = 1
+	# Die Maschinenhalle ist offen (Tests bauen dort).
+	st.base.rooms.append("hall_a")
 	return GameSession.new(defs, st, 11)
 
 
@@ -40,10 +42,12 @@ func _belt(cx: int, cz: int, rot: int) -> FactoryMap.Part:
 
 func test_defs_load_without_errors() -> void:
 	assert_eq(defs.errors.size(), 0, str(defs.errors))
-	assert_eq(defs.base.rooms.size(), 7)
+	assert_eq(defs.base.rooms.size(), 11)
 	assert_eq(defs.base.stages.size(), 4)
-	assert_eq(defs.base.start_room, "hall_a")
-	assert_eq(defs.base.room("hall_a").price, 0.0)
+	assert_eq(defs.base.start_room, "foyer")
+	assert_eq(defs.base.room("foyer").price, 0.0)
+	assert_eq(defs.base.hand_room, "workshop")
+	assert_gt(defs.base.room("hall_a").price, 0.0, "Maschinenhalle kostet")
 
 
 func test_validator_rejects_touching_rooms_and_bad_doors() -> void:
@@ -79,10 +83,10 @@ func test_only_unlocked_rooms_are_buildable() -> void:
 
 func test_fixed_parts_block_their_cells() -> void:
 	var m: FactoryMap = FactoryMap.new(fd)
-	var land: FactoryMap.LandCtx = _land(["hall_a"])
-	# Schacht [0, 6, 2, 4]
-	assert_eq(m.can_place(fd, _belt(1, 7, 0), land), FactoryMap.NO_LAND)
-	assert_eq(m.can_place(fd, _belt(2, 7, 0), land), FactoryMap.OK)
+	var land: FactoryMap.LandCtx = _land(["intake"])
+	# Schacht [23, -12, 2, 4] im Annahme-Raum
+	assert_eq(m.can_place(fd, _belt(24, -11, 0), land), FactoryMap.NO_LAND)
+	assert_eq(m.can_place(fd, _belt(25, -11, 0), land), FactoryMap.OK)
 
 
 func test_wall_is_not_buildable_but_door_takes_a_straight_belt() -> void:
@@ -202,7 +206,8 @@ func test_rooms_and_stage_survive_save_and_load() -> void:
 	var back: Dictionary = JSON.parse_string(JSON.stringify(s.state.to_dict()))
 	var st2: GameState = GameState.from_dict(back)
 	assert_eq(st2.base.stage, 2)
-	assert_eq(st2.base.rooms, PackedStringArray(["hall_a", "hall_b"]))
+	assert_eq(st2.base.rooms, s.state.base.rooms)
+	assert_true(st2.base.rooms.has("hall_b"))
 	# Das Werk (fester Schacht) baut erst die Partie aus dem Block; erst dann stimmen die Digests.
 	var s2: GameSession = GameSession.new(defs, st2, 11)
 	assert_eq(s2.state.digest(), s.state.digest())
@@ -213,7 +218,9 @@ func test_sanitize_drops_unknown_rooms_and_keeps_start_room() -> void:
 	st.base.rooms = PackedStringArray(["ghost", "lab"])
 	st.base.stage = 99
 	st.sanitize(defs)
-	assert_true(st.base.rooms.has("hall_a"))
+	assert_true(st.base.rooms.has("foyer"))
+	for id: String in BaseState.START_ROOMS:
+		assert_true(st.base.rooms.has(id), "Startraum " + id)
 	assert_false(st.base.rooms.has("ghost"))
 	assert_eq(st.base.stage, 4)
 

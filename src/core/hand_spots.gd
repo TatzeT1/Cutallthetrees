@@ -32,9 +32,7 @@ static func suggest(s: GameSession, id: String, rot: int = 0) -> Vector2i:
 		return NONE
 	var works: FactoryWorks = s.state.works if s.state.works != null else FactoryWorks.new(fd)
 	var size: Vector2i = FactoryMap.rotated_size(fd.part(sd.machine), rot)
-	var near: Vector2i = (
-		anchor(sd.step) + (room.rect.position if room != null else Vector2i.ZERO)
-	)
+	var near: Vector2i = anchor(sd.step) + (room.rect.position if room != null else Vector2i.ZERO)
 	for ring: int in SEARCH_RADIUS + 1:
 		for dz: int in range(-ring, ring + 1):
 			for dx: int in range(-ring, ring + 1):

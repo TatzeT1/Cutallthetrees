@@ -69,9 +69,9 @@ func test_save_field_only_when_bought() -> void:
 func test_fuse_box_sits_on_the_wall_of_the_start_room() -> void:
 	var r: Rect2 = BaseLight.fuse_rect(defs.base)
 	assert_true(r.has_area())
-	var size: Vector2 = BaseLayout.room_size_m(defs.base)
-	assert_true(r.end.y <= 0.0 and r.position.y > -1.0, "an der Wand z = 0")
-	assert_true(r.position.x > 0.0 and r.end.x < size.x)
+	var room: Rect2 = BaseRoomsView.room_rect(defs.base.room(defs.base.start_room))
+	assert_true(r.end.y <= room.end.y and r.position.y > room.end.y - 1.0, "an der Nordwand")
+	assert_true(r.position.x > room.position.x and r.end.x < room.end.x)
 	assert_true(BaseLight.near(defs.base, r.get_center() + Vector2(0.0, -2.0)))
 	assert_false(BaseLight.near(defs.base, r.get_center() + Vector2(0.0, -20.0)))
 
