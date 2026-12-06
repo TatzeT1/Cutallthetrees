@@ -28,7 +28,6 @@ extends Node
 ## Aufruf: godot --headless --audio-driver Dummy res://tools/smoke_test.tscn
 
 const APP: PackedScene = preload("res://scenes/app.tscn")
-const SMOKE_DIR: String = "user://smoke"
 const WARMUP_FRAMES: int = 600
 ## Abnahme M2: P4 in dieser Spielzeit erreichbar (Durchlauf ≈ 20 h, `docs/FORTSCHRITT.md` 1.2).
 const P4_MAX_S: float = 7.0 * 3600.0
@@ -44,6 +43,7 @@ const FINALE_BUY_EVERY: int = 300
 
 ## Signalverbindungen von GameManager und AudioManager vor dem ersten Start ([SmokeMenu]).
 var menu_baseline: Array[int] = [0, 0]
+var smoke_dir: String = "user://smoke_%d" % OS.get_process_id()
 var _fails: int = 0
 var _app: App = null
 var _main: Node = null
@@ -934,17 +934,16 @@ func _end_sequence() -> void:
 # --- Hilfen ------------------------------------------------------------------------------
 
 
-## Eigene Spielstand-Plätze und Einstellungsdatei unter user://smoke (nie die des Spielers).
+## Eigene Spielstand-Plätze und Einstellungsdatei unter user://smoke_<pid> (nie die des Spielers).
 func _prepare_dirs() -> void:
-	_remove_tree(SMOKE_DIR)
-	DirAccess.make_dir_recursive_absolute(SMOKE_DIR)
+	DirAccess.make_dir_recursive_absolute(smoke_dir)
 	GameManager.stop()
-	SaveManager.slots = SaveSlots.new(SMOKE_DIR)
+	SaveManager.slots = SaveSlots.new(smoke_dir)
 	SaveManager.use_slot(1)
-	GameManager.telemetry_dir = SMOKE_DIR.path_join("telemetry")
+	GameManager.telemetry_dir = smoke_dir.path_join("telemetry")
 	GameManager.telemetry_enabled = true
-	GameManager.settings_path = SMOKE_DIR.path_join("settings.cfg")
-	AudioManager.settings_path = SMOKE_DIR.path_join("settings.cfg")
+	GameManager.settings_path = smoke_dir.path_join("settings.cfg")
+	AudioManager.settings_path = smoke_dir.path_join("settings.cfg")
 
 
 func _cleanup() -> void:
@@ -957,7 +956,8 @@ func _cleanup() -> void:
 	GameManager.telemetry_dir = TelemetryLog.DEFAULT_DIR
 	GameManager.settings_path = GameManager.SETTINGS_PATH
 	AudioManager.settings_path = GameManager.SETTINGS_PATH
-	_remove_tree(SMOKE_DIR)
+	if _fails == 0:
+		_remove_tree(smoke_dir)
 
 
 func _remove_tree(path: String) -> void:
