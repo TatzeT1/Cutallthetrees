@@ -27,6 +27,8 @@ var _spawn_t: float = 0.0
 var _logs: Array[Dictionary] = []
 var _log_mesh: CylinderMesh = null
 var _log_mat: StandardMaterial3D = null
+var _gear: Node3D = null
+var _gear_level: int = -1
 
 
 ## Baut das Rohr über der Mitte [param center] (Boden) bis zur Deckenhöhe [param ceiling_m].
@@ -63,6 +65,67 @@ func setup(center: Vector3, ceiling_m: float) -> void:
 	_log_mat.roughness = 0.95
 	if not GameManager.tube_dropped.is_connected(_on_drop):
 		GameManager.tube_dropped.connect(_on_drop)
+
+
+## Zeigt die Ausbaustufe „Röhren-Durchsatz“ ([param level], 0 = nichts): je Stufe ein Stahlring um
+## das Rohr, ab Stufe 3 zusätzlich Pumpenkästen an den Seiten, bei Stufe 5 ein Leuchtring oben.
+## Baut nur neu, wenn sich die Stufe ändert.
+func set_level(level: int) -> void:
+	if level == _gear_level or _log_mesh == null:
+		return
+	_gear_level = level
+	if _gear != null:
+		remove_child(_gear)
+		_gear.queue_free()
+	_gear = Node3D.new()
+	_gear.name = "TubeGear"
+	add_child(_gear)
+	var steel: StandardMaterial3D = StandardMaterial3D.new()
+	steel.albedo_color = Color(0.42, 0.45, 0.5)
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	var span: float = _top_y - MOUTH_Y
+	for k: int in mini(level, 5):
+		var ring: CylinderMesh = CylinderMesh.new()
+		ring.top_radius = TUBE_RADIUS + 0.07
+		ring.bottom_radius = TUBE_RADIUS + 0.07
+		ring.height = 0.16
+		ring.radial_segments = 16
+		var y: float = MOUTH_Y + span * (0.12 + 0.15 * float(k))
+		_gear_part(ring, steel, Vector3(_center.x, y, _center.z))
+	if level >= 3:
+		var motor: BoxMesh = BoxMesh.new()
+		motor.size = Vector3(0.5, 0.7, 0.5)
+		var pumps: int = level - 2
+		for k: int in pumps:
+			var side: float = 1.0 if k % 2 == 0 else -1.0
+			var at: Vector3 = Vector3(
+				_center.x + side * (TUBE_RADIUS + 0.35),
+				MOUTH_Y + span * (0.3 + 0.12 * float(k)),
+				_center.z
+			)
+			_gear_part(motor, steel, at)
+	if level >= 5:
+		var glow: StandardMaterial3D = StandardMaterial3D.new()
+		glow.albedo_color = Color(0.5, 0.95, 0.6)
+		glow.emission_enabled = true
+		glow.emission = Color(0.3, 0.9, 0.45)
+		glow.emission_energy_multiplier = 1.6
+		var halo: CylinderMesh = CylinderMesh.new()
+		halo.top_radius = TUBE_RADIUS + 0.1
+		halo.bottom_radius = TUBE_RADIUS + 0.1
+		halo.height = 0.07
+		halo.radial_segments = 16
+		_gear_part(halo, glow, Vector3(_center.x, _top_y - 0.25, _center.z))
+
+
+func _gear_part(mesh: Mesh, mat: Material, at: Vector3) -> void:
+	var m: MeshInstance3D = MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.position = at
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_gear.add_child(m)
 
 
 func _exit_tree() -> void:

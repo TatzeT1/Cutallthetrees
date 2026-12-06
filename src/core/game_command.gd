@@ -129,6 +129,8 @@ const CASINO_BJ_DOUBLE: String = "casino_bj_double"
 const CASINO_TYPES: PackedStringArray = [
 	CASINO_BET_ROULETTE, CASINO_BJ_DEAL, CASINO_BJ_HIT, CASINO_BJ_STAND, CASINO_BJ_DOUBLE
 ]
+## Röhren-Durchsatz I–V ([TubeUpgrade]): nächste Stufe der Röhre kaufen.
+const TUBE_UPGRADE: String = "tube_upgrade"
 ## Hand-Stationen (Paket B5, [HandStations]): `station_place` kauft und stellt eine Station
 ## (`station`, `cx`, `cz`, `rot`), `hand_work` ist ein Arbeitsgang (`station`, `grade` 0 normal /
 ## 1 perfekt, optional `recipe`), `station_upgrade` rüstet sie zur Maschine um (`station`).
@@ -203,6 +205,7 @@ const TYPES: PackedStringArray = [
 	CASINO_BJ_HIT,
 	CASINO_BJ_STAND,
 	CASINO_BJ_DOUBLE,
+	TUBE_UPGRADE,
 	HAND_WORK,
 	STATION_PLACE,
 	STATION_UPGRADE,
@@ -588,6 +591,9 @@ static func casino_bj_deal(stake: float) -> Dictionary:
 
 static func casino_bj(type: String) -> Dictionary:
 	return make(type)
+## Basis: nächste Stufe „Röhren-Durchsatz“ kaufen ([TubeUpgrade.run]).
+static func tube_upgrade() -> Dictionary:
+	return make(TUBE_UPGRADE)
 
 
 ## Hand-Station [param station] kaufen und auf das Feld (cx, cz) stellen ([HandStations.place]).
