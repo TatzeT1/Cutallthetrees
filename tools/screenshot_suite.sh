@@ -353,14 +353,8 @@ SUITE_STAGES=(
   "handholz_haendler|--felled=0 --hand=trader:1"
   "handholz_handkarren|--felled=0 --hand=cart:15 --pose=0,0,1.7,200,-32"
   "handholz_pickup|--felled=0 --hand=truck:20"
-  "kollision_gebaeude|--bought=p1:3 --hand=wall:Admin"
   # Playtest-Runde 2, Paket W1: begehbare Gebäude (innen, offene Tür) und der Wachturm (Treppe,
   # Blick von der Plattform), dazu das Basislager mit den neuen Gebäuden von außen.
-  "gebaeude_innen_verwaltung|--bought=p1:3 --hand=inside:Admin"
-  "gebaeude_innen_kantine|--bought=p1:3 --hand=inside:Canteen"
-  "gebaeude_innen_haendler|--bought=p1:3 --hand=inside:Trader"
-  "gebaeude_innen_tankstelle|--bought=p1:3 --hand=inside:GasStation"
-  "gebaeude_innen_haus|--bought=p1:3 --hand=inside:HouseA1"
   "gebaeude_tuer_verwaltung|--bought=p1:3 --hand=door:Admin"
   "turm_treppe|--felled=3e5 --bought=p1:3 --hand=tower:stairs"
   "turm_blick|--felled=3e5 --bought=p1:3 --hand=tower:top"
@@ -370,7 +364,6 @@ SUITE_STAGES=(
   "interaktion_baum|--felled=0 --hand=look_tree --pose=30,6,1.7,90,0"
   "interaktion_stamm|--felled=0 --hand=look_log --pose=30,6,1.7,90,0"
   "interaktion_haendler|--felled=0 --hand=look_trader:3"
-  "interaktion_uebergabe|--felled=0 --hand=handover:3"
   "interaktion_fahrzeug|--felled=0 --hand=look_vehicle"
   "interaktion_umladen|--felled=0 --hand=look_vehicle:3"
   # M5.13 Punkt 4: das Werk nachts (Leuchtpunkte, Lichter, Fenster) und im Regen (nasse Bänder).

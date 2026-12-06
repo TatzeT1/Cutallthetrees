@@ -126,7 +126,7 @@ func _setup_view(state: String, base: BaseWorld) -> bool:
 				return false
 			_look_from(base, g + Vector2(0.0, 4.0), g, 0.3)
 		"leiter":
-			_look_from(base, Vector2(0.0, 6.0), Vector2(0.0, 0.0), 1.2)
+			_look_from(base, Vector2(14.0, -16.0), Vector2(30.0, -16.0), 1.4)
 		"hand_minigames":
 			_stand_at(base, "saw_bench", 2.6)
 	base.report_body()

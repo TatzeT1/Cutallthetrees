@@ -9,7 +9,8 @@ extends Node
 ## Hinweis), `gym` (Gym-Ecke mit allen Geräten),
 ## `gym_training` (Einheit an der Hantelbank mit Minigame), `gym_spiel_<gerät>` (Minigame am Gerät
 ## `bench`, `dumbbells`, `treadmill`, `pullup`, `punching_bag`, `chop_stump`), `teleporter`
-## (Station mit Hinweis und Ziel), `uebersicht` (Halle von oben).
+## (Station mit Hinweis und Ziel), `tutorial` (Spielstart: Einführungs-Liste, B15),
+## `uebersicht` (Halle von oben).
 ## Datei: <out>_<zustand>_<sprache>_<breite>x<hoehe>.png
 
 const WARMUP_FRAMES: int = 8
@@ -28,6 +29,7 @@ const ALL: PackedStringArray = [
 	"gym_spiel_punching_bag",
 	"gym_spiel_chop_stump",
 	"teleporter",
+	"tutorial",
 	"uebersicht",
 ]
 
@@ -145,7 +147,7 @@ func _setup_view(state: String, main: Node, base: BaseWorld) -> bool:
 				return false
 			st.gym.control.step(GymControl.READY_S + 0.01)
 			st.gym.control.paused = true
-		"teleporter":
+		"teleporter", "tutorial":
 			var c: Vector2 = BaseLayout.center(st.def, BaseLayout.TELEPORTER)
 			_look_from(base, st.arrival_pos, c, 1.5)
 		"uebersicht":

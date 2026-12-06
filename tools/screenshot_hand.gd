@@ -286,7 +286,7 @@ static func _setup_look_trader(world: GameWorld, sell: bool) -> bool:
 	world.teleport(at.x, at.y, 0.0)
 	world.sync(true)
 	_look_at(world, t.x, 0.9, t.y)
-	if not _expect(world, Interaction.Action.SELL, "look_trader"):
+	if not _expect(world, Interaction.Action.INTAKE_HAND_IN, "look_trader"):
 		return false
 	if not sell:
 		return true
