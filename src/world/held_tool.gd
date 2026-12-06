@@ -349,6 +349,16 @@ func refresh() -> void:
 	_apply(ToolSwing.pose(style, _swing_t if _swing_t < INF else -1.0), Vector3.ZERO)
 
 
+## Beendet einen laufenden Schwung sofort (Werkzeug in Ruhe).
+func stop_swing() -> void:
+	if _swing_t == INF:
+		return
+	_swing_t = INF
+	_apply(ToolSwing.pose(style, -1.0), Vector3.ZERO)
+	if style != ToolSwing.Style.SAW:
+		_play("idle")
+
+
 ## true während eines Schwungs.
 func is_swinging() -> bool:
 	return _swing_t < ToolSwing.duration(style)

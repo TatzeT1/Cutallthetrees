@@ -184,7 +184,9 @@ func _min() -> float:
 ## Ein Schlag des Spielers [param player] mit [param trees] Ä auf den Zielbaum [param target]
 ## ([ForestCells.TreeInfo]); die Kerbe steht im [PlayerState]. [param cells] liefert die
 ## Nachbarn für Ketten, [param is_standing] prüft sie, [param rank_fn] gibt zu einem stehenden
-## Baum seinen absoluten Rang R und [param weight_fn] sein Gewicht (Ä).
+## Baum seinen absoluten Rang R und [param weight_fn] sein Gewicht (Ä). Mit [param single]
+## (Hand-Fällen, Befehl `fell`) fällt genau der Zielbaum: keine Kette, keine Schneise, kein Rest
+## an Nachbarn; ein Überschuss der Arbeit verfällt.
 func strike(
 	cells: ForestCells,
 	target: ForestCells.TreeInfo,
@@ -192,7 +194,8 @@ func strike(
 	is_standing: Callable,
 	rank_fn: Callable,
 	weight_fn: Callable,
-	player: PlayerState
+	player: PlayerState,
+	single: bool = false
 ) -> Strike:
 	var out: Strike = Strike.new()
 	if target == null or trees <= 0.0 or player == null:
@@ -204,6 +207,9 @@ func strike(
 	player.notch_key = key
 	player.notch += trees
 	var w0: float = weight_fn.call(target)
+	if single:
+		var r1: float = rank_fn.call(target)
+		return _strike_single(target, w0, r1, player)
 	if trees >= SWATH_MIN_TREES:
 		var n: float = floorf(player.notch + 1e-9)
 		player.notch -= n
@@ -261,6 +267,23 @@ func strike(
 			out.deltas.append([ch.x, ch.y, revision(ch), rot, by_rot[rot]])
 	player.notch_key = -1
 	player.notch = clampf(player.notch, 0.0, 0.999999)
+	return out
+
+
+## Genau der Zielbaum fällt (Gewicht [param w0], Rang [param rank]); die Kerbe ist danach leer.
+func _strike_single(
+	target: ForestCells.TreeInfo, w0: float, rank: float, player: PlayerState
+) -> Strike:
+	var out: Strike = Strike.new()
+	add_tree(target.key(), rank, w0)
+	out.felled.append(target)
+	out.weights.append(w0)
+	var ch: Vector2i = ForestCells.chunk_of_cell(target.gx, target.gz)
+	out.deltas.append(
+		[ch.x, ch.y, revision(ch), rotation_of(rank), [cell_index(target.gx, target.gz)]]
+	)
+	player.notch = 0.0
+	player.notch_key = -1
 	return out
 
 

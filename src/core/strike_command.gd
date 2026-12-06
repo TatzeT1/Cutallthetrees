@@ -66,7 +66,9 @@ static func run(
 	# Konzernstatistik (Konzept 0d.2): ein Schlag ist trees / N Weltbäume wert (Ä).
 	var eq: float = trees / k.factor(state.felled)
 	var n0: float = p.notch
-	var strike: HandFelled.Strike = state.hand.strike(cells, t, eq, standing, ranks, weights, p)
+	var strike: HandFelled.Strike = state.hand.strike(
+		cells, t, eq, standing, ranks, weights, p, cmd.has("fell")
+	)
 	p.strikes += 1
 	var keys: Array = []
 	var fm: float = 0.0

@@ -204,6 +204,19 @@ func test_holding_strikes_four_times_per_second() -> void:
 	world.set("_holding", true)
 	world.call("_process_hold", 5.0)
 	assert_lte(world.strikes, 7, "Ruckler: höchstens zwei Schläge")
+	# Hand-Fällen: Das Minigame schluckt das Loslassen; danach darf nichts nachlaufen, und die
+	# Axt schlägt nicht weiter in die Luft, bis neu gedrückt wird.
+	world.set("_holding", true)
+	world.rig.station_lock = true
+	world.call("_process_hold", 0.1)
+	world.rig.swing_tool()
+	world.fell.call("_close")
+	assert_false(world.rig.is_tool_swinging(), "Schlag endet sofort")
+	var before: int = world.strikes
+	world.call("_process_hold", 2.0)
+	assert_eq(world.strikes, before, "kein Schlag ohne neue Eingabe")
+	var held: bool = world.get("_holding")
+	assert_false(held, "kein Halten nach dem Minigame")
 
 
 ## M5.5 Teil 4: Die Front fällt über die Fall-Welle (Fenster aus der Rate), der Aufprall ist

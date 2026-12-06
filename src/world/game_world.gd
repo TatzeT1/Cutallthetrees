@@ -792,8 +792,8 @@ func _process(delta: float) -> void:
 
 
 func _process_hold(delta: float) -> void:
-	if not _holding or not input_enabled or rig.station_lock:
-		_hold_acc = 0.0
+	_holding = _holding and not rig.station_lock  # Minigame schluckt das Loslassen
+	if not _holding or not input_enabled:
 		return
 	_hold_acc += delta
 	var period: float = 1.0 / _hold_rate()

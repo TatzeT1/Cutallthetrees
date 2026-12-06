@@ -156,6 +156,8 @@ func _close() -> void:
 	view.game = null
 	view.visible = false
 	world.rig.station_lock = false
+	# Kein Nachlauf: die Taste, die das Minigame gestartet hat, hat ihr Loslassen hier verloren.
+	world.rig.held_tool().stop_swing()
 
 
 func _quick_reset() -> void:
@@ -444,6 +446,9 @@ func _process_quick(delta: float) -> void:
 	args["outcome"] = HandFellRules.OUT_CLEAN
 	args["quality"] = s.defs.felling.hand.quick_quality
 	var res: CommandResult = GameManager.submit(GameCommand.fell(args))
+	# Genau ein Baum je Halten: erst nach erneutem Drücken folgt der nächste.
+	_quick_tree = null
+	world.rig.held_tool().stop_swing()
 	if res.ok:
 		var fd: Dictionary = res.data.get("fell", {})
 		var dd: float = fd.get("dir", 0.0)
