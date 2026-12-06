@@ -100,7 +100,7 @@ const CYL_HORIZON_V: float = 0.22
 ## Bildausschnitt (u): der Rahmenbaum links und der Baum rechts im User-Bild bleiben draussen.
 const CYL_U0: float = 0.34
 const CYL_U1: float = 0.90
-const CYL_HORIZON_Y: float = 22.0
+const CYL_HORIZON_Y: float = 1.8
 ## Bogen je Anker: Der Ausschnitt wird gespiegelt gekachelt (Naht ohne Sprung), bis der Bogen den
 ## Blickwinkel aus dem Raum durch das Fensterband deckt. Betrachter bis `VIEW_NEAR_M` an der Wand
 ## und `VIEW_SIDE_M` seitlich neben dem Band angenommen; höchstens `CYL_MAX_SEGS` Stücke.

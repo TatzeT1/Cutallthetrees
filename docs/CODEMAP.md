@@ -530,7 +530,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 
 ## src/ — Wurzel (2 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
 - app.gd (Node) 131 — Wurzel-Szene des Spiels (M5.6… | ->: main.tscn
-- main.gd (Node) 1001 — Hauptszene: startet die Parti… | ->: capital.svg, inspector.svg …+1
+- main.gd (Node) 1000 — Hauptszene: startet die Parti… | ->: capital.svg, inspector.svg …+1
 
 ## tools/ — Werkzeuge (verify, Balancing, Screenshots) (80 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
 - aussicht_test.gd (Node3D) 186 — Testszene der Fensteraussicht…

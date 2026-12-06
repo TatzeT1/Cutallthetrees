@@ -467,14 +467,13 @@ func _tasks_covered() -> bool:  # Aufgabenliste weicht auch der Karte (Personal-
 	return _any_dialog_open() or end_screen.visible or base_ui.blocks_world() or map_ui.view.is_open
 
 
-## Wachstumsstrategie (Tab) oder Klemmbrett (O) auf/zu: Maus frei bzw. wieder gefangen, die
-## Welt ruht solange.
 ## Grafik-Stufe auf Welt und Einstellungsmenü übertragen (ohne zu speichern).
 func apply_quality(q: GraphicsQuality) -> void:
 	settings_menu.set_quality(q)
 	world.apply_quality(q)
 
 
+## Strategie (Tab) oder Klemmbrett (O) auf/zu: Maus frei bzw. gefangen, Welt ruht.
 func _on_overlay_toggled(_open: bool) -> void:
 	_intro_tree_opened = _intro_tree_opened or tree_view.is_open
 	# Der Baum und die große Karte decken das ganze Bild ab: solange sie offen sind, wird die
