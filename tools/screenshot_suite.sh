@@ -340,6 +340,11 @@ SUITE_STAGES=(
   "werkzeug_spaltaxt_ausholen|--felled=0 --tool=9 --swing=0.2 --pose=30,6,1.7,90,0"
   "werkzeug_kettensaege|--felled=0 --tool=10 --pose=30,6,1.7,90,0"
   "werkzeug_tablet|--felled=1e9 --bought=p1:100,p2:80,p3:60,p4:40,p5:25,p6:12,p7:8 --vehicle=cargo_jet --swing=0.08 --pose=0,0,900,20,-27"
+  # Hand-Fällen als Minigame (Entscheidung 2026-12-06): Richtung, Kerbe, Schnitt, Fall.
+  "faellen_richtung|--felled=0 --tool=8 --hand=faellen:richtung --pose=30,6,1.7,90,0"
+  "faellen_kerb|--felled=0 --tool=8 --hand=faellen:kerb --pose=30,6,1.7,90,0"
+  "faellen_schnitt|--felled=0 --tool=8 --hand=faellen:schnitt --pose=30,6,1.7,90,0"
+  "faellen_fall|--felled=0 --tool=8 --hand=faellen:fall --pose=30,6,1.7,90,0"
   # Treffer-Effekte (Änderungslog 2026-11-30): Splitter, Staubflocke und Blitz 0,06 s nach dem
   # Treffer, je Werkzeug skaliert (Zahnstocher winzig, Axt kräftig, Kettensäge Sägemehl-Strahl).
   "treffer_zahnstocher|--felled=0 --tool=0 --hit=0.06 --pose=30,6,1.7,90,0"

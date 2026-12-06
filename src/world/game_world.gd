@@ -108,6 +108,8 @@ var interact: InteractControl = null
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
 var chop: ChopTarget = null
+## Hand-Fällen als Minigame ([HandFellControl]).
+var fell: HandFellControl = null
 ## Gleitender Render-Ursprung (geteilt mit Renderer, Statisten, Spielerposition).
 var origin: WorldOrigin = WorldOrigin.new()
 ## Grafik-Stufe (M5.5 Teil 6); die Hauptszene setzt sie über [method apply_quality].
@@ -205,6 +207,9 @@ func _ready() -> void:
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)
+	fell = HandFellControl.new()
+	add_child(fell)
+	fell.setup(self)
 	rig.set_ground(PlayerMotion.TerrainGround.new(renderer.terrain, origin))
 	rig.obstacle_source = renderer.streamer.obstacles
 	rig.vehicle_obstacle_source = _vehicle_obstacles
@@ -529,6 +534,8 @@ func use_tool() -> bool:
 			return true
 	if pick.kind != ForestRenderer.PickKind.TREE:
 		return strike_empty()
+	if fell.use(pick.tree):
+		return true
 	return strike_tree(pick.tree, from, pick.point, rig.tool_kind())
 
 

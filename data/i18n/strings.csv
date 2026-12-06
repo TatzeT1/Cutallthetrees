@@ -1944,7 +1944,7 @@ TUT_STEP_6,Sägebock aufstellen und sägen,Install a saw trestle and saw
 TUT_STEP_7,Verkaufsklappe aufstellen,Install a sales hatch
 TUT_STEP_8,Eine Station zur Maschine umrüsten,Retool one station into a machine
 TUT_HOW_1,"Am Kartentisch E drücken, Amazonas als Reiseziel eintragen, dann in den leuchtenden Ring des Teleporters treten.","Press E at the map table, enter the Amazon as destination, then step into the glowing teleporter ring."
-TUT_HOW_2,Die Landung ist amtlich genehmigt. Mit der Axt auf einen Baum zielen und klicken; Fällen ist hier Handarbeit.,Landing has been duly approved. Aim the axe at a tree and click; felling is manual work here.
+TUT_HOW_2,Die Landung ist amtlich genehmigt. Auf einen Baum zielen und klicken: Richtung wählen; Kerbe schlagen; von hinten durchsägen. Fällen ist hier Handarbeit.,Landing has been duly approved. Aim at a tree and click: choose a direction; cut the notch; saw through from behind. Felling is manual work here.
 TUT_HOW_3,Gefällten Stamm mit E aufheben und zur Annahme am Landepad tragen. Von dort fällt er durch die Röhre in die Basis.,Pick the felled log up with E and carry it to the intake at the pad. From there it drops through the tube into the base.
 TUT_HOW_4,H eine Sekunde halten bringt dich von überall zurück. Die Röhre hat inzwischen geliefert.,Holding H for one second takes you back from anywhere. The tube has delivered in the meantime.
 TUT_HOW_5,Der Schacht steht fest im Startraum. Stamm mit E nehmen; die Basis nennt das Wareneingang.,The chute is fixed in the first hall. Take a log with E; the base calls this goods receipt.
@@ -2030,3 +2030,26 @@ CASINO_DEALER_ZERO_1,Die Null. Die Bank dankt für Ihr Vertrauen in die Gesamtwi
 CASINO_DEALER_ZERO_2,"Null. Das einzige Fach, in dem wir ehrlich sind.",Zero. The only pocket in which we are honest.
 CASINO_DEALER_BROKE_1,Kreditrahmen erschöpft. Darf ich Ihnen eine Finanzierungslösung für Finanzierungslösungen anbieten?,Credit line exhausted. May I offer you a financing solution for financing solutions?
 CASINO_DEALER_BROKE_2,Dafür fehlt die Deckung. Uns hält das sonst auch nicht auf.,There is no cover for that. It does not usually stop us either.
+SHOP_QUICK_SAW_NAME,Schnellfäll-Lizenz „Durchsatzpaket“,Quick-Fell Licence “Throughput Package”
+SHOP_QUICK_SAW_DESC,Halten statt Hinsehen: Bäume fallen von selbst. Etwas langsamer als Handarbeit mit Aufmerksamkeit.,Hold instead of look: trees come down on their own. Somewhat slower than work done with attention.
+SHOP_FX_QUICK_FELL,Schnellfällen per Halten%s,Quick felling by holding%s
+FELL_DIR_TITLE,Fallrichtung,Felling direction
+FELL_DIR_HINT,Maus oder A/D: Richtung wählen. Leertaste: bestätigen. Esc: abbrechen.,Mouse or A/D: choose direction. Space: confirm. Esc: cancel.
+FELL_NOTCH_TITLE,Fallkerb,Undercut
+FELL_NOTCH_HINT_TAP,"Klicken, wenn die Markierung im Fenster liegt.",Click while the marker is in the window.
+FELL_NOTCH_HINT_HOLD,Maus halten und der Schnittlinie folgen.,Hold the mouse and follow the cut line.
+FELL_CUT_TITLE,Fällschnitt,Felling cut
+FELL_CUT_HINT,Halten zum Sägen. Loslassen in der grünen Zone.,Hold to saw. Release in the green zone.
+FELL_HINGE,Bruchleiste,Hinge
+FELL_TAG_FREE,Fallrichtung: ohne Zuordnung.,Direction: unassigned.
+FELL_TAG_PICKUP,Fallrichtung: Richtung Quartalsziel.,Direction: towards the quarterly target.
+FELL_TAG_HANG,Stamm hängt. Nacharbeit wurde eingeplant.,Trunk hung up. Rework has been scheduled.
+FELL_TAG_NEAR,Fall in Richtung Belegschaft. Der Vorgang wird als Weiterbildung verbucht.,Fall towards personnel. The incident is booked as training.
+FELL_DONE_CLEAN,Sauber gefällt.,Felled cleanly.
+FELL_DONE_ROUGH,Gefällt. Die Richtung war eher eine Anregung.,Felled. The direction was more of a suggestion.
+FELL_DONE_SNAP,Bruchleiste gerissen. Der Baum entschied selbst.,Hinge failed. The tree decided for itself.
+FELL_STUCK,Zu viel Rest. Nachsetzen.,Too much wood left. Keep cutting.
+FELL_QUICK_ON,Schnellfällen: an. Halten fällt ohne Rückfragen.,Quick felling: on. Holding fells without follow-up questions.
+FELL_QUICK_OFF,Schnellfällen: aus. Es wird wieder gezielt gefällt.,Quick felling: off. Felling is deliberate again.
+FELL_QUICK_LOCKED,Schnellfällen ist nicht lizenziert.,Quick felling is not licensed.
+FELL_ABORT,Fällen abgebrochen.,Felling aborted.

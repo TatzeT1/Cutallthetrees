@@ -59,6 +59,7 @@ const FX_KEYS: Dictionary[String, String] = {
 	DefsProgress.FX_AUTO_PICKUP: "SHOP_FX_AUTO_PICKUP",
 	DefsProgress.FX_SHOP_HOTLINE: "SHOP_FX_SHOP_HOTLINE",
 	DefsProgress.FX_MOBILE_STAND: "SHOP_FX_MOBILE_STAND",
+	DefsProgress.FX_QUICK_FELL: "SHOP_FX_QUICK_FELL",
 }
 ## Art-Beschriftung der Upgrades: wird mit jeder zweiten Produzentenstufe „corporater“
 ## (Plan 2.5: „Die Upgrade-Texte werden mit der Zeit immer corporater“). Index = Stufe.

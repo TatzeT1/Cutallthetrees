@@ -3307,6 +3307,20 @@
           "value": 0.8
         }
       ]
+    },
+    {
+      "id": "quick_saw",
+      "name_key": "SHOP_QUICK_SAW_NAME",
+      "desc_key": "SHOP_QUICK_SAW_DESC",
+      "cost": 60.0,
+      "scope": "player",
+      "req": "handsaw",
+      "effects": [
+        {
+          "type": "quick_fell",
+          "value": 1.0
+        }
+      ]
     }
   ],
   "buffs": [
@@ -3527,6 +3541,7 @@
       }
     ]
   },
+  "_hand_fell_doc": "Hand-Fällen als Minigame (Entscheidung 2026-12-06, docs/PLAN.md Änderungslog), Abschnitt felling.hand_fell: Fallrichtung wählen, Fallkerb schlagen (tap: wandernde Markierung, Treffer im Fenster window = halbe Breite 0..1 des Querschnitts, notch_hits Treffer bis zur Kerbtiefe notch_depth; hold = Motorsäge: Maus halten und der Schnittlinie folgen, notch_s Sekunden auf der Linie), Fällschnitt von der Gegenseite (Taste halten, cut_s Sekunden bis zur Mitte der Bruchleiste hinge_center; loslassen innerhalb hinge_tol = sauber, zu früh = Baum steht noch, zu weit = Bruchleiste reißt, Fall unkontrolliert). duration_s = durchschnittliche Dauer je Baum; Wirkung (Core, HandFellRules): Ertrag = duration_s · click_hz Klick-Äquivalente (mindestens so viele, dass der Zielbaum fällt) mal Güte (yield_min..yield_max) und Richtung (pickup_mult zur Annahme, hang_mult wenn der Stamm hängen bleibt, snap_mult bei Bruch); Streuung der Richtung bei Pfusch (scatter_deg, snap_scatter_deg); Fall auf den Spieler (near_deg, near_m) kostet near_sp Ausdauer. Schnellfällen (Shop quick_saw): Halten fällt automatisch in duration_s / quick_mult mit Güte quick_quality.",
   "_felling_doc": "Fäll-Mindestzeiten (Fix Fällen, 2026-12-05): Jeder sichtbare Baum wird von einer Figur am Stamm gefällt. min_work_s = harte Mindestzeit (s) der Arbeit am Baum je Art (Axt-Arbeiter länger als Motorsäge; Upgrades verkürzen sie nie darunter, mehr Tempo gibt es nur über mehr Crew und Maschinen). walk_allowance_s = Zuschlag für den Weg zum nächsten Baum. max_lag_s = so viele Sekunden Crew-Arbeit darf die sichtbare Front hinter der Statistik herhinken (wartende Bäume stehen), danach springt sie nach (stilles Verschwinden). Reine Darstellung: Zähler und Wirtschaft bleiben unberührt.",
   "felling": {
     "min_work_s": {
@@ -3541,7 +3556,42 @@
       "chain": 45.0
     },
     "walk_allowance_s": 4.0,
-    "max_lag_s": 900.0
+    "max_lag_s": 900.0,
+    "hand_fell": {
+      "click_hz": 3.0,
+      "notch_depth": 0.3,
+      "hinge_center": 0.12,
+      "dir_s": 1.0,
+      "yield_min": 0.85,
+      "yield_max": 1.25,
+      "quick_mult": 0.7,
+      "quick_quality": 0.5,
+      "pickup_deg": 40.0,
+      "pickup_mult": 1.15,
+      "hang_width_m": 0.7,
+      "hang_mult": 0.6,
+      "hang_effort": 1.5,
+      "snap_mult": 0.85,
+      "clean_quality": 0.75,
+      "scatter_deg": 40.0,
+      "snap_scatter_deg": 75.0,
+      "near_deg": 25.0,
+      "near_m": 12.0,
+      "near_sp": 6.0,
+      "tools": [
+      {"id": "toothpick", "mode": "tap", "notch_hits": 18, "marker_s": 1.20, "window": 0.060, "notch_s": 0.0, "cut_s": 6.0, "hinge_tol": 0.050, "duration_s": 25.0},
+      {"id": "craft_scissors", "mode": "tap", "notch_hits": 15, "marker_s": 1.20, "window": 0.065, "notch_s": 0.0, "cut_s": 5.5, "hinge_tol": 0.052, "duration_s": 22.0},
+      {"id": "pocket_knife", "mode": "tap", "notch_hits": 13, "marker_s": 1.20, "window": 0.070, "notch_s": 0.0, "cut_s": 5.0, "hinge_tol": 0.055, "duration_s": 19.0},
+      {"id": "bread_knife", "mode": "tap", "notch_hits": 10, "marker_s": 1.20, "window": 0.075, "notch_s": 0.0, "cut_s": 4.5, "hinge_tol": 0.060, "duration_s": 16.0},
+      {"id": "pruning_shears", "mode": "tap", "notch_hits": 8, "marker_s": 1.20, "window": 0.080, "notch_s": 0.0, "cut_s": 4.0, "hinge_tol": 0.065, "duration_s": 14.0},
+      {"id": "handsaw", "mode": "tap", "notch_hits": 7, "marker_s": 1.10, "window": 0.085, "notch_s": 0.0, "cut_s": 3.5, "hinge_tol": 0.070, "duration_s": 12.0},
+      {"id": "hatchet", "mode": "tap", "notch_hits": 5, "marker_s": 1.10, "window": 0.100, "notch_s": 0.0, "cut_s": 3.0, "hinge_tol": 0.075, "duration_s": 10.0},
+      {"id": "rusty_axe", "mode": "tap", "notch_hits": 4, "marker_s": 1.10, "window": 0.110, "notch_s": 0.0, "cut_s": 3.0, "hinge_tol": 0.080, "duration_s": 9.0},
+      {"id": "axe", "mode": "tap", "notch_hits": 3, "marker_s": 1.10, "window": 0.120, "notch_s": 0.0, "cut_s": 2.8, "hinge_tol": 0.085, "duration_s": 8.0},
+      {"id": "splitting_axe", "mode": "tap", "notch_hits": 2, "marker_s": 1.00, "window": 0.130, "notch_s": 0.0, "cut_s": 2.4, "hinge_tol": 0.090, "duration_s": 6.0},
+      {"id": "chainsaw", "mode": "hold", "notch_hits": 0, "marker_s": 1.00, "window": 0.120, "notch_s": 0.8, "cut_s": 0.9, "hinge_tol": 0.100, "duration_s": 3.0}
+      ]
+    }
   },
   "_staff_doc": "Personal und Zuweisung (M6 Teil 3, docs/FORTSCHRITT.md 18.4, docs/HOLZWIRTSCHAFT.md 17.3): Eine Zuweisung (Einsatz) bindet n Köpfe einer Art an eine Aufgabe und ein Ziel (Rechteck im cell_m-Raster, höchstens max_side_cells Felder je Seite, Teil-ID einer Annahme bzw. Station oder der Konzern). Bestehendes Personal wird nicht doppelt gekauft: source crews = Fäll-Crews (Produzenten ab crew_from, gekaufte Stückzahl; die Tiere P1 bis P4 sind keine Belegschaft), haulers = Abholer; eine Rolle (roles) ist Werks-Personal, das über den Befehl staff_hire angeheuert wird (Preis cost · growth^n, Freischaltung req_producer ab req_count) und dessen Aufgabe über source = Rollen-ID zugeordnet ist. Ohne Zuweisung läuft alles wie bisher; eine Zuweisung ist nur eine Optimierung. Wirkung: bonus = Zuwachs auf die Leistung des zugewiesenen Anteils (clear: Fäll-Leistung der Art, deliver: Abholer-Kapazität, dispatch: Fahrtempo der Lkw einer Station); cut = Abschlag auf den erwarteten Verlust je Störungsart (Anteil 0..1; Eintrittsrate und Dauer zusammen, Schnittstelle für M6 Teil 2: StaffEffects.incident_pm); loss_share = Anteil jeder Störungsart am Gesamtverlust ohne Personal (Summe 1, Assert G16: ohne Personal 5-15 %, mit passender Abdeckung höchstens 3 %). clear wirkt nur in Zonen am Rodungsrand (Abstand zur Basis zwischen clear_ring[0] und clear_ring[1] mal Frontradius).",
   "staff": {
