@@ -67,6 +67,26 @@ func wall_quad(
 	quad_centered(mat, c, right, up)
 
 
+## Senkrechte Tafel (Bild, Schild) der Breite [param w] und Höhe [param h] bei [param c], Vorderseite
+## in Richtung [param normal] (Vektor in x/z); UVs zeigen das Bild aufrecht.
+func panel(mat: Material, c: Vector3, normal: Vector2, w: float, h: float) -> void:
+	var n: Vector3 = Vector3(normal.x, 0.0, normal.y).normalized()
+	var up: Vector3 = Vector3(0.0, h * 0.5, 0.0)
+	var right: Vector3 = up.cross(n).normalized() * (w * 0.5)
+	quad_centered(mat, c, right, up)
+
+
+## Waagerechte Fläche (Boden bei [param up] true, sonst Decke) über dem Rechteck [param r].
+func slab(mat: Material, r: Rect2, y: float, facing_up: bool) -> void:
+	var c: Vector3 = Vector3(r.get_center().x, y, r.get_center().y)
+	var hx: Vector3 = Vector3(r.size.x * 0.5, 0.0, 0.0)
+	var hz: Vector3 = Vector3(0.0, 0.0, r.size.y * 0.5)
+	if facing_up:
+		quad_centered(mat, c, hx, -hz)
+	else:
+		quad_centered(mat, c, hx, hz)
+
+
 ## Die gesammelten Flächen als ein [MeshInstance3D] unter [param parent]; leert den Sammler.
 func flush(parent: Node3D, node_name: String) -> MeshInstance3D:
 	if _order.is_empty():
