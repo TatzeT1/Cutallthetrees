@@ -114,6 +114,7 @@ func step() -> void:
 ## Kauft alles Bezahlbare nach der Strategie (Händler, dann Angebote), ohne die Zeit vorzurücken.
 func buy_all() -> void:
 	_buy_shop()
+	_buy_tube()
 	if strategy == Strategy.GREEDY:
 		while _buy_greedy():
 			pass
@@ -156,6 +157,23 @@ func _buy_shop() -> void:
 		_last_purchase_s = st.play_time_s
 		if o.cat == DefsProgress.CAT_VEHICLE:
 			vehicle_times[o.id] = st.play_time_s
+
+
+## Röhren-Durchsatz (Befehl `tube_upgrade`): nur mit gebautem Schacht (sonst fließt nichts) und
+## wenn die nächste Stufe höchstens 20 % des Kapitals kostet; so bremst der Ausbau die übrigen
+## Käufe kaum. Ohne Röhre in den Daten oder ohne Schacht (der Simulator) tut er nichts.
+func _buy_tube() -> void:
+	var st: GameState = session.state
+	if not session.defs.tube.enabled or st.works == null or not st.works.has_chute():
+		return
+	while true:
+		var cost: float = session.defs.tube.cost_of(st.base.tube.level + 1)
+		if cost < 0.0 or cost > st.capital * 0.2:
+			return
+		if not _apply(GameCommand.tube_upgrade()).ok:
+			return
+		purchases += 1
+		_last_purchase_s = st.play_time_s
 
 
 ## Knoten, deren nächster Schritt gekauft werden kann (Voraussetzung erfüllt), mit ihrem

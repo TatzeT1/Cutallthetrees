@@ -116,6 +116,9 @@ func refresh() -> void:
 	var s: GameSession = GameManager.session
 	for r: MapTable.Row in MapTable.rows(s.defs, s.state, destination):
 		_list.add_child(_card(r))
+	var tube: Control = MapTableTube.build(s, refresh)
+	if tube != null:
+		_list.add_child(tube)
 
 
 ## Ein Eintrag je Welt.

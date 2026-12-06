@@ -407,11 +407,8 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 		GameCommand.WORLD_RESET, GameCommand.WORLD_REHIRE:
 			if not is_finished():
 				_cmd_world(type, cmd, p, r)
-		GameCommand.ROOM_UNLOCK, GameCommand.BASE_STAGE_UP:
-			if type == GameCommand.ROOM_UNLOCK:
-				r.reason = BaseRooms.unlock(defs, state, GameCommand.arg_str(cmd, "room"), r.data)
-			else:
-				r.reason = BaseRooms.stage_up(defs, state, r.data)
+		GameCommand.ROOM_UNLOCK, GameCommand.BASE_STAGE_UP, GameCommand.TUBE_UPGRADE:
+			r.reason = BaseRooms.run_build(defs, state, type, cmd, r.data)
 			r.ok = r.reason == ""
 			if r.ok:
 				_emit(GameEvent.FACTORY, r.data.merged({"player": p.id, "what": type}))

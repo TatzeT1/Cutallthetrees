@@ -1944,3 +1944,10 @@ TUT_HOW_6,"Die grüne Marke im Raum anschauen und E drücken, um den Sägebock a
 TUT_HOW_7,"Die Klappe wird ebenfalls an der grünen Marke aufgestellt. Bretter im Ring-Takt verkaufen: der erste Verdienst ist gering, aber erfasst.","The hatch also goes up at its green marker. Sell boards to the ring beat: the first income is small, but on record."
 TUT_HOW_8,"An der Station E arbeitet im Takt, F rüstet zur Maschine um. Danach arbeitet die Station ohne dich.","At the station E works to the beat, F retools it into a machine. After that the station works without you."
 TICKER_FIRST_WARP,Pendelzeit ist Arbeitszeit. Deshalb haben wir sie abgeschafft.,Commuting time is working time. Which is why we abolished it.
+TABLE_TUBE_TITLE,Röhre: Durchsatz,Tube: throughput
+TABLE_TUBE_STAGE,Ausbaustufe %s von %s,Upgrade tier %s of %s
+TABLE_TUBE_NOW,Befördert %s Stämme je Minute. Puffer: %s Lose (%s belegt).,Moves %s logs per minute. Buffer: %s lots (%s in use).
+TABLE_TUBE_NEXT,Nächste Stufe: %s Stämme je Minute bei %s Losen Puffer.,Next tier: %s logs per minute with a buffer of %s lots.
+TABLE_TUBE_BUY,Durchsatz erweitern (%s),Expand throughput (%s)
+TABLE_TUBE_MAXED,Vollständig ausgebaut. Weitere Engpässe liegen im Zuständigkeitsbereich anderer Abteilungen.,Fully expanded. Any remaining bottlenecks fall within the remit of other departments.
+TABLE_TUBE_NO_CHUTE,Ohne angeschlossenen Schacht fließt noch nichts. Die Kapazität wird vorsorglich bereitgehalten.,Without a connected chute nothing flows yet. The capacity is held in reserve as a precaution.

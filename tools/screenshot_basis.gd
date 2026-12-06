@@ -50,6 +50,7 @@ func _ready() -> void:
 	await _door_shots()
 	await _build_shots()
 	await _chute_shot()
+	await _tube_shots()
 	AudioManager.quit_tree(0)
 
 
@@ -167,6 +168,25 @@ func _chute_shot() -> void:
 	_base.chute_view.drop(10)
 	await get_tree().create_timer(0.7).timeout
 	await _shot("basis_schacht_fall")
+
+
+## Röhren-Ausbau: Rohr mit Ringen, Pumpen und Leuchtring (Stufe 5) und die Karte „Röhre:
+## Durchsatz“ im Kartentisch-Fenster (Stufe 2).
+func _tube_shots() -> void:
+	var st: GameState = GameManager.session.state
+	if _want("basis_roehre_ausbau"):
+		st.base.tube.level = 5
+		await _frames(WARMUP_FRAMES)
+		_look(Vector3(14.0, 3.4, -15.0), Vector3(2.0, 4.0, -15.5))
+		await _frames(4)
+		await _shot("basis_roehre_ausbau")
+	if _want("kartentisch_roehre"):
+		st.base.tube.level = 2
+		var ui: BaseUi = _main.get("base_ui") as BaseUi
+		ui.map.open()
+		await _frames(WARMUP_FRAMES)
+		await _shot("kartentisch_roehre")
+		ui.map.close()
 
 
 func _shot(state: String) -> void:

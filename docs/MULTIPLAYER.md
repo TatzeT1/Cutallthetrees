@@ -407,6 +407,7 @@ Die Basis-Umstellung erfüllt die Regeln R1–R10 durch ihre Struktur; der eigen
 | `travel` | `dest` (`base` oder Welt-ID) | In der Basis nur im Teleporter-Feld, aus der Welt von überall; nicht im Sprung, Fall oder fahrenden Fahrzeug. Getragene Stämme gehen als Lieferung in die Röhre. Ereignis `travelled`. |
 | `room_unlock` | `room` | Raum der Basis freischalten (Preis, Voraussetzung aus `base.rooms`). |
 | `base_stage_up` | – | nächste Ausbaustufe der Optik kaufen. |
+| `tube_upgrade` | – | nächste Stufe „Röhren-Durchsatz I–V“ kaufen (Preis `tube.rate_cost`, hebt Durchsatz und Puffer; Stufe in `base.tube.rate_level`). Ereignis `factory` mit `what` = `tube_upgrade`. Grund bei Ablehnung: `no_tube`, `max_level`, `too_expensive`. |
 | `station_place` | `station`, `cx`, `cz`, `rot` | Hand-Station kaufen und auf ein Feld in einem offenen Raum stellen. |
 | `hand_work` | `station`, `grade` (0 normal, 1 perfekt), optional `recipe` | ein Arbeitsgang; der Kern prüft die Mindestdauer (`min_s`), Eingang und Trage. Das Minigame ist reine Darstellung, nur der Güte-Wert kommt an. |
 | `station_upgrade` | `station` | Station zur Maschine umrüsten (Werk-Teil an derselben Stelle). |

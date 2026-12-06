@@ -5369,6 +5369,8 @@
     "_doc": "Roehre Annahmestelle -> Basis (Paket B3, PLAN_BASIS 4.3): Puffer und Durchsatz je Stufe (Knoten 'Roehren-Durchsatz'), Teil 'chute' im Werk als Quelle. buffer_lots = Lose im Puffer; rate_lots_per_min = Lose/min, die der Schacht aufs Band bringt; raw_factor = Anteil des Preises, den der Rohverkauf (Ueberlauf an der Annahme) zahlt.",
     "buffer_lots": [24, 48, 96, 192, 384, 768],
     "rate_lots_per_min": [6, 12, 24, 48, 96, 192],
+    "_rate_cost_doc": "Preis ($) der Ausbaustufen Roehren-Durchsatz I-V (Befehl tube_upgrade, Kartentisch): Eintrag i kauft Stufe i+1 (Durchsatz und Puffer aus den Listen oben). Startwerte, Feineichung B6.",
+    "rate_cost": [3000, 25000, 250000, 3000000, 40000000],
     "raw_factor": 0.5,
     "_landing_doc": "Landepad und Haupt-Annahme (Paket B11): je [x, z, Grad] in Weltmetern, alles in der Start-Lichtung (Radius 8 m). intake_slots = weitere Annahmen je Roehren-Stufe (ohne Haupt-Annahme), intake_cost = Preis der ersten weiteren Annahme, intake_growth = Faktor je weiterer, intake_gap_m = Mindestabstand, intake_clear_share = Anteil des Rodungsradius, in dem sie stehen duerfen.",
     "landing": {"pad": [1.5, 4.2, 0.0], "arrival": [1.5, 4.2, 0.0], "main_intake": [6.0, -3.5, -30.0]},

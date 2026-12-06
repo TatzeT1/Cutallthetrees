@@ -114,6 +114,8 @@ const TRAVEL: String = "travel"
 ## Ausbaustufe der Optik kaufen.
 const ROOM_UNLOCK: String = "room_unlock"
 const BASE_STAGE_UP: String = "base_stage_up"
+## Röhren-Durchsatz I–V ([TubeUpgrade]): nächste Stufe der Röhre kaufen.
+const TUBE_UPGRADE: String = "tube_upgrade"
 ## Hand-Stationen (Paket B5, [HandStations]): `station_place` kauft und stellt eine Station
 ## (`station`, `cx`, `cz`, `rot`), `hand_work` ist ein Arbeitsgang (`station`, `grade` 0 normal /
 ## 1 perfekt, optional `recipe`), `station_upgrade` rüstet sie zur Maschine um (`station`).
@@ -181,6 +183,7 @@ const TYPES: PackedStringArray = [
 	TRAVEL,
 	ROOM_UNLOCK,
 	BASE_STAGE_UP,
+	TUBE_UPGRADE,
 	HAND_WORK,
 	STATION_PLACE,
 	STATION_UPGRADE,
@@ -542,6 +545,11 @@ static func room_unlock(room: String) -> Dictionary:
 ## Basis: nächste Ausbaustufe der Optik kaufen ([BaseRooms.stage_up]).
 static func base_stage_up() -> Dictionary:
 	return make(BASE_STAGE_UP)
+
+
+## Basis: nächste Stufe „Röhren-Durchsatz“ kaufen ([TubeUpgrade.run]).
+static func tube_upgrade() -> Dictionary:
+	return make(TUBE_UPGRADE)
 
 
 ## Hand-Station [param station] kaufen und auf das Feld (cx, cz) stellen ([HandStations.place]).
