@@ -405,7 +405,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - world_rebuild.gd 43 — Baut den Wald der Welt-Szene… | f: forest, debug_action
 - world_site_view.gd (Node3D) 218 — Bauten der Welt am Landepad (… | f: setup, sync_now …+5
 
-## src/world/base/ — Basis-Stationen (25 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+## src/world/base/ — Basis-Stationen (26 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
 - base_models.gd 86 — Modelle der Basis (`assets/mo… | f: look_id, instance …+4
 - base_prop.gd (Node3D) 51 — Feste Station der Basis aus e… | f: build, ray_hit
 - base_stations.gd (Node3D) 404 — Feste Stationen der Basis (Pa… | f: setup, leave …+6
@@ -418,7 +418,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - hand_station_node.gd (Node3D) 262 — Ansicht einer Hand-Station in… | f: build, set_automated …+5
 - hand_stations_view.gd (Node3D) 178 — Alle Hand-Stationen der Basis… | f: setup, sync …+4
 - hand_work_control.gd (Node) 270 — Handarbeit an einer Station d… | f: setup, using …+5
-- outside_view.gd (Node3D) 909 — Aussicht aus den Basis-Fenste… | f: attach, build …+17
+- outside_view.gd (Node3D) 978 — Aussicht aus den Basis-Fenste… | f: attach, build …+17
 - room_batch.gd 107 — Sammelt Quader und Vierecke j… | f: box, quad_centered …+4
 - room_door_look.gd 103 — Türen zwischen den Starträume… | f: look_of, rect_of …+2
 - room_door_picker.gd 34 — Blickprüfung der Raumtüren: l… | f: targets
@@ -429,7 +429,8 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - room_props_work.gd 345 — Requisiten von Werkstatt (Spe… | f: workshop, gym
 - teleporter_station.gd (Node3D) 107 — Teleporter-Station der Basis… | f: build, set_charge …+2
 - upgrade_cinematic.gd (Node) 186 — Umrüst-Moment (Paket B10, `do… | f: setup, play …+2
-- upper_floor_view.gd (Node3D) 693 — Ansicht des 1. Obergeschosses… | f: level_y, setup …+1
+- upper_floor_view.gd (Node3D) 725 — Ansicht des 1. Obergeschosses… | f: level_y, setup …+1
+- upper_props.gd 185 — Einrichtung des 1. Obergescho… | f: build, plaque
 - window_pane.gd (MeshInstance3D) 98 — Fensterscheibe mit Aussicht (… | f: build, apply_all …+2
 
 ## src/ui/ — UI/HUD (90 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
@@ -573,7 +574,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - screenshot_build.gd 387 — Screenshot-Zustände für den B…
 - screenshot_build_ground.gd 199 — Screenshot-Zustände für Funda…
 - screenshot_endless.gd 60 — Screenshot-Zustände für Endlo…
-- screenshot_etage.gd (Node) 126 — Screenshots des 1. Obergescho… | ->: main.tscn
+- screenshot_etage.gd (Node) 132 — Screenshots des 1. Obergescho… | ->: main.tscn
 - screenshot_fell.gd 62 — Screenshot-Zustände des Hand-…
 - screenshot_gegenwind.gd 159 — Screenshot-Zustände des Gegen…
 - screenshot_hand.gd 379 — Screenshot-Zustände für Handh…
@@ -660,6 +661,7 @@ asset_map:15, audio_cues:7, audio_manager:17, audio_mix:13, balance_runner:12, b
 - terrain: core[-,map] world[clipmap,look] tools[map_probe,stats]
 - tool: core[kit,swing] world[hand,models] ui[wheel]
 - tube: core[-,sink,upgrade]
+- upper: core[floor] base[floor_view,props]
 - vehicle: core[aim,instance,motion,place_check,pose] world[models,placer] ui[wheel]
 - world: core[border,intakes,mood,origin,reset,run] world[border_view,look,rebuild,site_view]
 

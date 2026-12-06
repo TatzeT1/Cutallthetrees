@@ -118,7 +118,7 @@ void fragment() {
 	ALBEDO = texture(tex, UV).rgb * brightness;
 	// Seitlicher Rand: Vertexalpha (nur die äußersten Enden des Bogens blenden aus).
 	float a = COLOR.a;
-	a *= smoothstep(0.0, 0.1, UV.y) * smoothstep(0.0, 0.12, 1.0 - UV.y);
+	a *= smoothstep(0.0, 0.3, UV.y) * smoothstep(0.0, 0.12, 1.0 - UV.y);
 	ALPHA = a;
 }
 """
@@ -180,6 +180,17 @@ static var _sky_shader: Shader = null
 @export var mid_from_m: float = 28.0
 ## Boden relativ zum Anker (negativ: tiefer; die Fenster liegen über dem Kronendach).
 @export var ground_y: float = -15.0
+## Hang: Höhe an der Wand, Länge und Gefälle des flachen Stücks (Anker-Raum). Ein hoher Anker
+## (Balkon) stellt einen tiefen Start und kein flaches Stück ein: der Hang fällt gleich ab.
+@export var slope_start_y: float = SLOPE_START_Y
+@export var slope_flat_m: float = SLOPE_FLAT_M
+@export var slope_flat_drop: float = SLOPE_FLAT_DROP
+## Anzahl Büsche auf dem Hang (nur von oben sinnvoll sichtbar: Balkon).
+@export var bush_count: int = 0
+## Tiefe (m), bis zu der Gras wächst (danach nur der kahle Hang).
+@export var grass_depth_m: float = GRASS_DEPTH_M
+## Aufweitung des Hangs zur Seite je Meter Tiefe (Faktor; Gras 3/4 davon).
+@export var slope_spread: float = 1.6
 @export var seed_value: int = 4417
 ## Baumschicht (Rahmenbäume, niedrige Kronen, Lianen, Fern-Kronen): standardmäßig aus.
 @export var with_trees: bool = false
@@ -215,11 +226,13 @@ var _bases: Array[PackedColorArray] = []
 
 ## Legt eine Aussicht unter [param anchor] an und stellt die Stimmung ein.
 static func attach(
-	anchor: Node3D, p_mood: StringName = &"morgen", p_width: float = 24.0
+	anchor: Node3D, p_mood: StringName = &"morgen", p_width: float = 24.0, p_tune: Dictionary = {}
 ) -> OutsideView:
 	var v: OutsideView = OutsideView.new()
 	v.name = "OutsideView"
 	v.width_m = p_width
+	for k: Variant in p_tune:
+		v.set(k as StringName, p_tune[k])
 	anchor.add_child(v)
 	v.set_mood(p_mood)
 	return v
@@ -360,11 +373,11 @@ func grass_count() -> int:
 
 ## Höhe des Hangs (relativ zum Anker) in [param d] m Abstand von der Wand.
 func slope_y(d: float) -> float:
-	if d <= SLOPE_FLAT_M:
-		return SLOPE_START_Y - SLOPE_FLAT_DROP * d
-	var flat_y: float = SLOPE_START_Y - SLOPE_FLAT_DROP * SLOPE_FLAT_M
+	if d <= slope_flat_m:
+		return slope_start_y - slope_flat_drop * d
+	var flat_y: float = slope_start_y - slope_flat_drop * slope_flat_m
 	return lerpf(
-		flat_y, ground_y, clampf((d - SLOPE_FLAT_M) / (SLOPE_END_M - SLOPE_FLAT_M), 0.0, 1.0)
+		flat_y, ground_y, clampf((d - slope_flat_m) / (SLOPE_END_M - slope_flat_m), 0.0, 1.0)
 	)
 
 
@@ -527,12 +540,12 @@ func _build_cylinder() -> void:
 func _build_ground() -> void:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ds: PackedFloat32Array = [0.3, 8.0, 16.0, 25.0, 40.0, 60.0, 80.0, SLOPE_END_M]
+	var ds: PackedFloat32Array = [0.3, 3.0, 8.0, 16.0, 25.0, 40.0, 60.0, 80.0, SLOPE_END_M]
 	for i: int in ds.size() - 1:
 		var d0: float = ds[i]
 		var d1: float = ds[i + 1]
-		var w0: float = width_m * 0.5 + d0 * 1.6 + 6.0
-		var w1: float = width_m * 0.5 + d1 * 1.6 + 6.0
+		var w0: float = width_m * 0.5 + d0 * slope_spread + 6.0
+		var w1: float = width_m * 0.5 + d1 * slope_spread + 6.0
 		var q: Array[Vector3] = [
 			Vector3(-w0, slope_y(d0), -d0),
 			Vector3(w0, slope_y(d0), -d0),
@@ -561,11 +574,11 @@ func _build_grass(rng: RandomNumberGenerator) -> void:
 	var tuft_pos: PackedVector3Array = PackedVector3Array()
 	var tuft_scale: PackedFloat32Array = PackedFloat32Array()
 	var flower_pos: PackedVector3Array = PackedVector3Array()
-	var n: int = roundi(width_m * 150.0)
+	var n: int = roundi(width_m * 150.0 * minf(grass_depth_m / GRASS_DEPTH_M, 1.0))
 	for i: int in n:
 		# Dichter nah, aber bis in die Tiefe; die Fläche weitet sich mit dem Abstand.
-		var d: float = 1.0 + pow(rng.randf(), 1.4) * (GRASS_DEPTH_M - 1.0)
-		var half: float = width_m * 0.5 + d * 1.2
+		var d: float = 1.0 + pow(rng.randf(), 1.4) * (grass_depth_m - 1.0)
+		var half: float = width_m * 0.5 + d * slope_spread * 0.75
 		var pos: Vector3 = Vector3(rng.randf_range(-half, half), slope_y(d), -d)
 		tuft_pos.append(pos)
 		tuft_scale.append(rng.randf_range(0.8, 1.3) * (1.0 + d / 22.0))
@@ -576,6 +589,54 @@ func _build_grass(rng: RandomNumberGenerator) -> void:
 	for i: int in flower_pos.size():
 		fs.append(rng.randf_range(1.0, 1.5))
 	_add_grass_layer("Bluete", _flower_mesh(), flower_pos, fs, rng)
+	_build_bushes(rng)
+
+
+## Büsche: flache, dunkle Kuppeln auf dem Hang (von oben, Balkon).
+func _build_bushes(rng: RandomNumberGenerator) -> void:
+	if bush_count <= 0:
+		return
+	var pos: PackedVector3Array = PackedVector3Array()
+	var sc: PackedFloat32Array = PackedFloat32Array()
+	for i: int in bush_count:
+		var d: float = 6.0 + pow(rng.randf(), 1.2) * (grass_depth_m - 8.0)
+		var half: float = width_m * 0.5 + d * 0.6
+		var x: float = rng.randf_range(-half, half) * 0.8
+		pos.append(Vector3(x, slope_y(d) - 0.1, -d))
+		sc.append(rng.randf_range(0.5, 1.1) * (1.0 + d / 30.0))
+	_add_grass_layer("Busch", _bush_mesh(rng), pos, sc, rng)
+
+
+## Kuppel aus sieben Segmenten und zwei Ringen mit leicht ungleichen Radien.
+func _bush_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs: int = 7
+	var base: Array[Vector3] = []
+	var mid: Array[Vector3] = []
+	for i: int in segs:
+		var a: float = float(i) / float(segs) * TAU
+		var r: float = rng.randf_range(0.8, 1.1)
+		base.append(Vector3(cos(a) * r, 0.0, sin(a) * r))
+		mid.append(Vector3(cos(a) * r * 0.8, 0.45, sin(a) * r * 0.8))
+	var top: Vector3 = Vector3(0.0, 0.8, 0.0)
+	for i: int in segs:
+		var j: int = (i + 1) % segs
+		st.set_color(Color(0.5, 0.5, 0.5))
+		st.add_vertex(base[i])
+		st.add_vertex(base[j])
+		st.set_color(Color(0.85, 0.85, 0.85))
+		st.add_vertex(mid[j])
+		st.set_color(Color(0.5, 0.5, 0.5))
+		st.add_vertex(base[i])
+		st.set_color(Color(0.85, 0.85, 0.85))
+		st.add_vertex(mid[j])
+		st.add_vertex(mid[i])
+		st.add_vertex(mid[i])
+		st.add_vertex(mid[j])
+		st.set_color(Color(1.1, 1.1, 1.05))
+		st.add_vertex(top)
+	return st.commit()
 
 
 func _add_grass_layer(
@@ -662,9 +723,12 @@ func _retint_grass() -> void:
 		var mm: MultiMesh = _grass[gi].multimesh
 		var pos: PackedVector3Array = _grass_pos[gi]
 		var is_flower: bool = String(_grass[gi].name) == "Bluete"
+		var is_bush: bool = String(_grass[gi].name) == "Busch"
 		for i: int in mm.instance_count:
-			var t: float = clampf(-pos[i].z / GRASS_DEPTH_M, 0.0, 1.0) * 0.6
+			var t: float = clampf(-pos[i].z / grass_depth_m, 0.0, 1.0) * 0.6
 			var c: Color = base.lerp(haze, t)
+			if is_bush:
+				c = base.darkened(0.3).lerp(haze, t)
 			if is_flower:
 				var fc: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
 				c = fc.lerp(haze, t).lerp(base, 0.25)
@@ -681,14 +745,19 @@ func _gradient_colors(p_mood: StringName) -> Array:
 	if img != null and not img.is_empty():
 		if img.is_compressed():
 			img.decompress()
+		# Oberer Bildrand im genutzten Ausschnitt: der Himmel setzt genau dessen Farbe fort,
+		# deshalb keine Kante unter dem Verlauf (Morgen warm, Gewitter dunkelblau).
 		var sum: Color = Color(0, 0, 0)
 		var cnt: int = 0
-		for y: int in 3:
-			for x: int in range(0, img.get_width(), 12):
+		var x0: int = int(float(img.get_width()) * CYL_U0)
+		var x1: int = int(float(img.get_width()) * CYL_U1)
+		for y: int in 4:
+			for x: int in range(x0, x1, 12):
 				sum += img.get_pixel(x, y)
 				cnt += 1
 		hor = sum / float(maxi(cnt, 1))
-	var zen: Color = Color(hor.r * 0.7, hor.g * 0.78, hor.b * 0.92)
+	# Zenit: dieselbe Farbe, nur etwas dunkler (kein Wechsel ins Graue).
+	var zen: Color = Color(hor.r * 0.8, hor.g * 0.8, hor.b * 0.82)
 	var res: Array = [hor, zen]
 	_sky_cols[p_mood] = res
 	return res

@@ -3,7 +3,9 @@ extends Node
 ##   godot --rendering-driver vulkan res://tools/screenshot_etage.tscn [-- --only=<zustand>,...]
 ## Zustände (DE, 1280x720, nach `build/screenshots/`): `etage_treppe_gesperrt` (Absperrband am
 ## Fuß), `etage_treppe` (offene Treppe), `etage_lounge`, `etage_buero`, `etage_balkon` (Blick vom
-## Balkon), `etage_balkon_zurueck` (zurück zur Glastür), `etage_grundriss` (Draufsicht ohne
+## Balkon), `etage_balkon_unten` (Blick vom Geländer nach unten auf Hang und Büsche),
+## `etage_balkon_schild` (Schild Frischluftzone), `etage_balkon_zurueck` (zurück zur Glastür),
+## `etage_grundriss` (Draufsicht ohne
 ## Decke), `etage_fahrstuhl` (Platzhalterschacht).
 
 const OUT_DIR: String = "build/screenshots"
@@ -77,11 +79,14 @@ func _shots() -> void:
 	var res: CommandResult = GameManager.submit(GameCommand.room_unlock("upper"))
 	print("SCREENSHOT: Obergeschoss freischalten: %s" % ("ok" if res.ok else res.reason))
 	await _frames(WARMUP_FRAMES * 3)
+	await get_tree().create_timer(0.6).timeout
 	var shots: Array = [
 		["etage_treppe", Vector3(39.2, 1.7, 12.2), Vector3(42.0, 2.4, 8.4), 75.0],
 		["etage_lounge", Vector3(39.4, 5.4, 8.0), Vector3(46.0, 4.9, 11.5), 78.0],
 		["etage_buero", Vector3(44.0, 5.4, 15.8), Vector3(42.0, 4.8, 22.5), 78.0],
 		["etage_balkon", Vector3(49.6, 5.4, 10.0), Vector3(60.0, 4.5, 10.0), 80.0],
+		["etage_balkon_unten", Vector3(50.9, 5.4, 10.0), Vector3(57.0, -1.5, 9.0), 80.0],
+		["etage_balkon_schild", Vector3(49.9, 5.3, 11.8), Vector3(49.9, 4.5, 6.9), 75.0],
 		["etage_balkon_zurueck", Vector3(50.6, 5.2, 12.2), Vector3(44.0, 4.9, 9.0), 80.0],
 		["etage_balkon_seite", Vector3(50.6, 5.4, 12.4), Vector3(56.0, 4.6, 22.0), 80.0],
 		["etage_fahrstuhl", Vector3(44.0, 5.2, 18.5), Vector3(45.6, 4.8, 24.0), 75.0],
@@ -89,6 +94,7 @@ func _shots() -> void:
 	for sh: Array in shots:
 		if _want(sh[0] as String):
 			_look(sh[1] as Vector3, sh[2] as Vector3, sh[3] as float)
+			await get_tree().create_timer(0.5).timeout
 			await _frames(WARMUP_FRAMES)
 			await _shot(sh[0] as String)
 	if _want("etage_grundriss"):

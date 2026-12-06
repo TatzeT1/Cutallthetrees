@@ -24,6 +24,18 @@ const SHELL_RANGE_M: float = 32.0
 const RANGE_CHECK_S: float = 0.3
 ## Breite (m) der Balkon-Aussicht: größerer Bogen als ein Fenster, damit der Blick seitlich trägt.
 const BALCONY_VIEW_W: float = 30.0
+## Höhe des Balkon-Ankers (m, weit unter dem Boden) und Hang dort (relativ zum Anker): Start
+## ca. 6,7 m unter dem Balkon, Gefälle 0,25 bis 30 m Tiefe, dann steil ins Tal; Büsche von oben.
+const BALCONY_ANCHOR_Y: float = -10.0
+const BALCONY_TUNE: Dictionary = {
+	&"slope_start_y": 7.0,
+	&"slope_flat_m": 30.0,
+	&"slope_flat_drop": 0.25,
+	&"ground_y": -45.0,
+	&"grass_depth_m": 30.0,
+	&"slope_spread": 4.0,
+	&"bush_count": 45,
+}
 ## Fenster: Brüstungshöhe, Oberkante (m über Boden) und Rahmenstärke.
 const SILL_M: float = 0.9
 const TOP_M: float = 2.9
@@ -31,6 +43,12 @@ const FRAME_T: float = 0.08
 ## Treppengeländer und Absperrband.
 const STEP_COLOR: Color = Color(0.34, 0.36, 0.38)
 const TAPE_Y: float = 0.95
+## Kamera höher als Geschossboden minus dieses Maß (m): man steht im Obergeschoss.
+const UPPER_SWITCH_M: float = 0.8
+## Hallen, deren Nordwand (z = 0) vom Balkon aus sichtbar ist, und Lage der Fassade davor.
+const FACADE_ROOMS: PackedStringArray = ["hall_a", "hall_b"]
+const FACADE_Z: float = 0.6
+const FACADE_X0: float = 36.0
 
 ## Kollision (Weltmeter): Wände mit Höhenangabe und begehbare Flächen des Geschosses.
 var walls: PackedFloat32Array = PackedFloat32Array()
@@ -47,6 +65,7 @@ var _locked: Node3D = null
 var _shell: Node3D = null
 var _built: bool = false
 var _was_on: bool = false
+var _ground_off: bool = false
 var _check_t: float = 0.0
 
 
@@ -134,6 +153,27 @@ func _apply_range() -> void:
 	var sh: Rect2 = UpperFloor.shell(_defs)
 	var c: Vector3 = Vector3(sh.get_center().x, level_y(), sh.get_center().y)
 	_shell.visible = cam.global_position.distance_to(c) <= SHELL_RANGE_M
+	# Im Obergeschoss ruhen die Aussichten der Erdgeschoss-Fenster: ihr Hang läge als Rasen auf
+	# Augenhöhe unter dem Balkon (die eigenen Aussichten des Geschosses haben den Hang tiefer).
+	var upstairs: bool = cam.global_position.y > level_y() - UPPER_SWITCH_M
+	if upstairs != _ground_off:
+		_ground_off = upstairs
+		_set_ground_views(not upstairs)
+
+
+## Schaltet die Aussichten des Erdgeschosses ein ([param on], Entfernungsprüfung) oder aus.
+func _set_ground_views(on: bool) -> void:
+	for n: Node in get_tree().get_nodes_in_group(OutsideView.GROUP):
+		var v: OutsideView = n as OutsideView
+		if v == null:
+			continue
+		var storey: int = v.get_parent().get_meta("storey", 0)
+		if storey == 1:
+			continue
+		if on:
+			v.set_auto()
+		else:
+			v.set_active(false)
 
 
 # --- Treppe ----------------------------------------------------------------------------------
@@ -206,17 +246,18 @@ func _build_locked(parent: Node3D) -> void:
 		wood, Vector3(c.x, ceil_y - 0.06, c.y), Vector3(hole.size.x + 0.1, 0.12, hole.size.y + 0.1)
 	)
 	b.flush(parent, "Tape")
-	var sign_label: Label3D = Label3D.new()
-	sign_label.name = "TapeSign"
-	sign_label.text = tr("UPPER_TAPE_SIGN")
-	sign_label.pixel_size = 0.0022
-	sign_label.font_size = 56
-	sign_label.outline_size = 8
-	sign_label.modulate = Color(1.0, 0.86, 0.3)
-	sign_label.position = Vector3(xc, 1.55, zt + 0.06)
-	sign_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sign_label.width = 560.0
-	parent.add_child(sign_label)
+	for x: float in [s.x0 - 0.12, s.x1 + 0.12]:
+		var post_b: RoomBatch = RoomBatch.new()
+		post_b.box(post, Vector3(x, 1.05, zt), Vector3(0.06, 2.1, 0.06))
+		post_b.flush(parent, "TapePost")
+	UpperProps.plaque(
+		parent,
+		tr("UPPER_TAPE_SIGN"),
+		Vector3(xc, 1.72, zt),
+		Vector2(0.0, 1.0),
+		Vector2(w + 0.1, 0.8),
+		Color(1.0, 0.86, 0.3)
+	)
 
 
 # --- Geschoss --------------------------------------------------------------------------------
@@ -261,7 +302,9 @@ func _build_shell(root: Node3D) -> void:
 	)
 	# Wände: innen verkleidet, Sockel, Fensterfront Ost (mit Glastür), Nord, Trennwand.
 	_walls(b, root, wall, frame, skirt, sh, y0, h)
-	_props(b, root, y0)
+	UpperProps.build(b, root, y0)
+	_signs(root, y0)
+	_facade(root)
 	b.flush(root, "Shell")
 	_lamps(root, y0, h)
 	_balcony(root, plat, y0)
@@ -475,65 +518,47 @@ func _seg(
 # --- Einrichtung -----------------------------------------------------------------------------
 
 
-func _props(b: RoomBatch, root: Node3D, y0: float) -> void:
-	var sofa: Material = RoomMats.flat(Color(0.12, 0.3, 0.33), 0.9)
-	var cushion: Material = RoomMats.flat(Color(0.16, 0.4, 0.43), 0.95)
-	var wood: Material = RoomMats.flat(Color(0.3, 0.17, 0.1), 0.6)
-	var dark: Material = RoomMats.flat(Color(0.08, 0.08, 0.09), 0.7)
-	var leaf: Material = RoomMats.flat(Color(0.16, 0.4, 0.2), 0.9)
-	var pot: Material = RoomMats.flat(Color(0.55, 0.5, 0.45), 0.8)
-	# Lounge: Sofa vor der Westwand, zwei Sessel, Couchtisch, Theke an der Südwand, Pflanzen.
-	_sofa(b, sofa, cushion, Vector3(39.4, y0, 11.5), 2.4, true)
-	_sofa(b, sofa, cushion, Vector3(44.4, y0, 12.6), 1.0, false)
-	_sofa(b, sofa, cushion, Vector3(46.2, y0, 12.6), 1.0, false)
-	b.box(wood, Vector3(44.4, y0 + 0.2, 10.6), Vector3(1.8, 0.4, 0.9))
-	b.box(wood, Vector3(45.6, y0 + 0.55, 6.7), Vector3(3.6, 1.1, 0.7))
-	b.box(dark, Vector3(45.6, y0 + 1.12, 6.7), Vector3(3.7, 0.05, 0.8))
-	for p: Vector2 in [Vector2(47.0, 13.4), Vector2(39.0, 14.4), Vector2(47.0, 25.0)]:
-		b.box(pot, Vector3(p.x, y0 + 0.25, p.y), Vector3(0.5, 0.5, 0.5))
-		b.box(leaf, Vector3(p.x, y0 + 0.95, p.y), Vector3(0.9, 0.9, 0.9))
-	# Büro: Schreibtisch, Sessel, Regalwand an der Westwand, Besprechungstisch.
-	b.box(wood, Vector3(43.0, y0 + 0.72, 21.5), Vector3(2.6, 0.06, 1.2))
-	b.box(wood, Vector3(41.9, y0 + 0.36, 21.5), Vector3(0.1, 0.72, 1.1))
-	b.box(wood, Vector3(44.1, y0 + 0.36, 21.5), Vector3(0.1, 0.72, 1.1))
-	b.box(dark, Vector3(43.0, y0 + 0.5, 23.0), Vector3(0.7, 0.9, 0.7))
-	b.box(dark, Vector3(39.1, y0 + 1.1, 20.5), Vector3(0.5, 2.2, 6.0))
-	b.box(wood, Vector3(40.6, y0 + 0.74, 17.8), Vector3(2.0, 0.06, 1.0))
-	b.box(dark, Vector3(40.6, y0 + 0.36, 17.8), Vector3(0.2, 0.72, 0.2))
-	# Bild an der Trennwand (Lounge-Seite) und Schild am Durchgang.
-	b.panel(RoomMats.picture("poster_a"), Vector3(39.9, y0 + 1.7, 14.88), Vector2(0, -1), 1.5, 1.0)
-	_sign(root, "UPPER_LOUNGE_SIGN", Vector3(43.0, y0 + 2.55, 14.88), Vector2(0.0, -1.0))
-	_sign(root, "UPPER_BALCONY_SIGN", Vector3(51.33, y0 + 0.62, 8.4), Vector2(-1.0, 0.0))
-
-
-func _sofa(
-	b: RoomBatch, mat: Material, cushion: Material, at: Vector3, length: float, along_z: bool
-) -> void:
-	var size: Vector3 = Vector3(0.9, 0.45, length) if along_z else Vector3(length, 0.45, 0.9)
-	b.box(mat, at + Vector3(0.0, 0.225, 0.0), size)
-	var back: Vector3 = Vector3(0.2, 0.5, length) if along_z else Vector3(length, 0.5, 0.2)
-	var off: Vector3 = Vector3(-0.35, 0.65, 0.0) if along_z else Vector3(0.0, 0.65, 0.35)
-	b.box(mat, at + off, back)
-	var seat: Vector3 = (
-		Vector3(0.6, 0.12, length - 0.2) if along_z else Vector3(length - 0.2, 0.12, 0.6)
+## Schilder: Lounge am Durchgang, Frischluftzone am Balkongeländer.
+func _signs(root: Node3D, y0: float) -> void:
+	var cream: Color = Color(0.92, 0.9, 0.82)
+	var gate_x: float = (UpperFloor.OPENING_X0 + UpperFloor.OPENING_X1) * 0.5
+	UpperProps.plaque(
+		root,
+		tr("UPPER_LOUNGE_SIGN"),
+		Vector3(gate_x, y0 + 3.05, UpperFloor.PARTITION_Z - 0.11),
+		Vector2(0.0, -1.0),
+		Vector2(3.8, 0.5),
+		cream
 	)
-	b.box(cushion, at + Vector3(0.1 if along_z else 0.0, 0.5, 0.0 if along_z else -0.1), seat)
+	var plat: Rect2 = UpperFloor.platform(_defs)
+	UpperProps.plaque(
+		root,
+		tr("UPPER_BALCONY_SIGN"),
+		Vector3(plat.get_center().x, y0 + 0.62, plat.position.y + 0.1),
+		Vector2(0.0, 1.0),
+		Vector2(1.6, 0.4),
+		cream
+	)
 
 
-## Beschriftung (Label3D) an einer Wand; [param normal] zeigt in den Raum.
-func _sign(root: Node3D, key: String, at: Vector3, normal: Vector2) -> void:
-	var l: Label3D = Label3D.new()
-	l.name = "Sign_" + key
-	l.text = tr(key)
-	l.pixel_size = 0.004
-	l.font_size = 40
-	l.outline_size = 6
-	l.modulate = Color(0.92, 0.9, 0.82)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.width = 560.0
-	l.position = at
-	l.rotation.y = atan2(normal.x, normal.y)
-	root.add_child(l)
+## Verkleidung der Hallenwand, die man vom Balkon sieht: die Kit-Wand hat nur eine Innenseite und
+## stünde von außen als dunkler Klotz da. Eine Wellblech-Fassade davor (nur von außen sichtbar).
+func _facade(root: Node3D) -> void:
+	var b: RoomBatch = RoomBatch.new()
+	var mat: Material = RoomMats.tiled("plaster", 3)
+	for r: DefsBase.RoomDef in _defs.base.rooms:
+		if r.storey != 0 or r.id not in FACADE_ROOMS:
+			continue
+		var rect: Rect2 = BaseRoomsView.room_rect(r)
+		b.wall_quad(
+			mat,
+			Vector2(maxf(rect.position.x, FACADE_X0), FACADE_Z),
+			Vector2(rect.end.x, FACADE_Z),
+			0.0,
+			float(r.height_cm) * 0.01,
+			Vector2(0.0, 1.0)
+		)
+	b.flush(root, "Facade")
 
 
 func _lamps(root: Node3D, y0: float, h: float) -> void:
@@ -648,35 +673,42 @@ func _lift(root: Node3D, y0: float) -> void:
 		Vector3(lift.shaft.size.x, 0.3, 0.03)
 	)
 	b.flush(root, "LiftShaft")
-	_sign(
+	UpperProps.plaque(
 		root,
-		"UPPER_LIFT_SIGN",
+		tr("UPPER_LIFT_SIGN"),
 		Vector3(c.x, y0 + 1.7, lift.shaft.position.y - 0.05),
-		Vector2(0.0, -1.0)
+		Vector2(0.0, -1.0),
+		Vector2(2.2, 0.55),
+		Color(0.92, 0.9, 0.82)
 	)
 
 
 func _views(root: Node3D, sh: Rect2, plat: Rect2) -> void:
 	if not ResourceLoader.exists(OUTSIDE_SCRIPT):
 		return
-	# Balkon: eigener Anker hinter der Platte, breiter Bogen. Büro: Anker hinter der Nordwand.
+	# Balkon: eigener Anker hinter der Platte, breiter Bogen, tief gesetzt: der Horizont des Bildes
+	# liegt etwa auf Augenhöhe, der Hang beginnt weit unter der Platte und fällt zum Tal ab.
 	_anchor(
 		root,
-		Vector3(plat.end.x + 0.35, 0.0, plat.get_center().y),
+		Vector3(plat.end.x + 0.35, BALCONY_ANCHOR_Y, plat.get_center().y),
 		Vector3(-1.0, 0.0, 0.0),
 		BALCONY_VIEW_W,
-		"E"
+		"E",
+		BALCONY_TUNE
 	)
 	_anchor(
 		root,
 		Vector3(sh.get_center().x, 0.0, sh.end.y + 0.65),
 		Vector3(0.0, 0.0, -1.0),
 		sh.size.x - 1.6,
-		"N"
+		"N",
+		{}
 	)
 
 
-func _anchor(root: Node3D, at: Vector3, inward: Vector3, width: float, wall_id: String) -> void:
+func _anchor(
+	root: Node3D, at: Vector3, inward: Vector3, width: float, wall_id: String, tune: Dictionary
+) -> void:
 	var a: Node3D = Node3D.new()
 	a.name = "outside_anchor"
 	a.position = at
@@ -688,6 +720,6 @@ func _anchor(root: Node3D, at: Vector3, inward: Vector3, width: float, wall_id: 
 	a.set_meta("storey", 1)
 	a.add_to_group(OUTSIDE_GROUP)
 	root.add_child(a)
-	var view: OutsideView = OutsideView.attach(a, &"morgen", width)
+	var view: OutsideView = OutsideView.attach(a, &"morgen", width, tune)
 	view.attached_to_rooms = true
-	view.active_range_m = VIEW_RANGE_M
+	view.active_range_m = VIEW_RANGE_M + float(tune.size()) * 8.0
