@@ -60,7 +60,8 @@ func _world_intake(st: GameState) -> void:
 	var s: GameSession = GameManager.session
 	st.capital = 1.0e6
 	st.refinement_level = maxi(st.refinement_level, 1)
-	if FactoryChain.place(s, "chute", 60, -38) <= 0:
+	var has_chute: bool = st.works != null and st.works.has_chute()
+	if not has_chute and FactoryChain.place(s, "chute", 60, -38) <= 0:
 		_c(false, "Schacht für den Röhren-Test setzen")
 		return
 	st.base.tube.level = 1

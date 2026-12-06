@@ -227,7 +227,7 @@ func _unlocks(s: GameSession, hud: Hud, view: SkillTreeView, overlay: ShopOverla
 func _mobile_stand(s: GameSession, trade: TradeSite) -> void:
 	var st: GameState = s.state
 	st.upgrades["mobile_stand"] = true
-	world.teleport(0.0, 8.0, 0.0)
+	world.teleport(-20.0, 20.0, 0.0)
 	await _frames(2)
 	world.sync(true)
 	smoke.call("_press_action", "place_stand")

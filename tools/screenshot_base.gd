@@ -7,8 +7,9 @@ extends Node
 ## (Konzession zu 60 % gerodet: Reset-Knopf frei), `werkzeugstand` (Laden-Fenster am Stand),
 ## `werkzeugstand_blick` (Blick auf den Stand mit Hinweis), `kartentisch_blick` (der Tisch mit
 ## Hinweis), `gym` (Gym-Ecke mit allen Geräten),
-## `gym_training` (Einheit an der Hantelbank mit Minigame), `teleporter` (Station mit Hinweis und
-## Ziel), `uebersicht` (Halle von oben).
+## `gym_training` (Einheit an der Hantelbank mit Minigame), `gym_spiel_<gerät>` (Minigame am Gerät
+## `bench`, `dumbbells`, `treadmill`, `pullup`, `punching_bag`, `chop_stump`), `teleporter`
+## (Station mit Hinweis und Ziel), `uebersicht` (Halle von oben).
 ## Datei: <out>_<zustand>_<sprache>_<breite>x<hoehe>.png
 
 const WARMUP_FRAMES: int = 8
@@ -20,6 +21,12 @@ const ALL: PackedStringArray = [
 	"werkzeugstand_blick",
 	"gym",
 	"gym_training",
+	"gym_spiel_bench",
+	"gym_spiel_dumbbells",
+	"gym_spiel_treadmill",
+	"gym_spiel_pullup",
+	"gym_spiel_punching_bag",
+	"gym_spiel_chop_stump",
 	"teleporter",
 	"uebersicht",
 ]
@@ -93,7 +100,7 @@ func _shoot(state: String) -> bool:
 func _prepare_state(state: String) -> void:
 	var st: GameState = GameManager.session.state
 	st.capital = 4200.0
-	if state == "gym_training" or state == "gym":
+	if state.begins_with("gym"):
 		if not st.progress.owned.has("gym_pass"):
 			st.progress.owned.append("gym_pass")
 		st.host().xp = PackedFloat64Array([460.0, 180.0, 240.0])
@@ -109,6 +116,12 @@ func _setup_view(state: String, main: Node, base: BaseWorld) -> bool:
 	if st == null:
 		push_error("SCREENSHOT: %s: keine Stationen" % state)
 		return false
+	if state.begins_with("gym_spiel_"):
+		if not st.gym.control.start(state.trim_prefix("gym_spiel_")):
+			push_error("SCREENSHOT: %s: Start abgelehnt" % state)
+			return false
+		st.gym.control.step(GymControl.READY_S + 0.6)
+		st.gym.control.paused = true
 	match state:
 		"kartentisch", "kartentisch_reset":
 			_stand_at(base, BaseLayout.MAP_TABLE, 3.0)
