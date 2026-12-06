@@ -355,7 +355,6 @@ SUITE_STAGES=(
   "handholz_pickup|--felled=0 --hand=truck:20"
   # Playtest-Runde 2, Paket W1: begehbare Gebäude (innen, offene Tür) und der Wachturm (Treppe,
   # Blick von der Plattform), dazu das Basislager mit den neuen Gebäuden von außen.
-  "gebaeude_tuer_verwaltung|--bought=p1:3 --hand=door:Admin"
   "turm_treppe|--felled=3e5 --bought=p1:3 --hand=tower:stairs"
   "turm_blick|--felled=3e5 --bought=p1:3 --hand=tower:top"
   "gebaeude_basislager|--felled=3e5 --bought=p1:3 --pose=-2,-60,9,160,-14"
