@@ -39,12 +39,12 @@ var _acc: float = 0.0
 
 func _init() -> void:
 	name = "Blackjack"
-	custom_minimum_size = Vector2(960.0, 440.0)
+	custom_minimum_size = Vector2(960.0, 450.0)
 	chips.position = Vector2(4.0, 330.0)
 	chips.changed.connect(queue_redraw)
 	add_child(chips)
 	_limit = ToonTheme.label(14, ToonTheme.COLOR_MUTED)
-	_limit.position = Vector2(4.0, 366.0)
+	_limit.position = Vector2(4.0, 376.0)
 	add_child(_limit)
 	_deal = _button(ToonTheme.COLOR_SUN, 4.0, 210.0)
 	_deal.pressed.connect(_on_deal)
@@ -59,7 +59,7 @@ func _init() -> void:
 
 func _button(color: Color, x: float, w: float) -> Button:
 	var b: Button = ToonTheme.buy_button(w, color)
-	b.position = Vector2(x, 392.0)
+	b.position = Vector2(x, 402.0)
 	add_child(b)
 	return b
 
@@ -262,7 +262,7 @@ func _draw() -> void:
 		draw_arc(Vector2(690.0, 130.0), 13.0, 0.0, TAU, 24, Color(1, 1, 1, 0.8), 2.0)
 	draw_string(
 		font,
-		Vector2(440.0, 425.0),
+		Vector2(440.0, 306.0),
 		tr("CASINO_BJ_RULES"),
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		500.0,

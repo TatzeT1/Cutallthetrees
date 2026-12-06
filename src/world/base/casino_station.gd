@@ -2,28 +2,24 @@ class_name CasinoStation
 extends Node3D
 ## Das Kasino der Basis (Raum `casino`): sobald der Raum freigeschaltet ist, liegt ein Teppich im
 ## Raum, gedämpftes Licht hängt über zwei Tischen (Roulette, Blackjack, [CasinoTable]) mit je einem
-## Croupier ([CasinoDealer]) und ein Leuchtschild hängt an der Rückwand. Davor, solange der Raum
-## zu ist, reagiert die Tür auf den Blick (E schaltet frei). Die Tischflächen sind feste Teile
-## ([DefsBase.FixedDef]) und als Hindernis in [member BaseWorld.walls] eingetragen
+## Croupier ([CasinoDealer]) und ein Leuchtschild hängt an der Rückwand. Die Tür
+## (E schaltet den Raum frei) gehört zu allen Raumtüren ([RoomDoorPicker]). Die Tischflächen
+## sind feste Teile ([DefsBase.FixedDef]) und als Hindernis in [member BaseWorld.walls] eingetragen
 ## ([constant BaseWorld.SOLID_FIXED]). Der Knoten baut sich nach dem Spielstand auf und ab
 ## ([method refresh]); alles Spielerische läuft über [CasinoOverlay] und Befehle.
 
 const CARPET: Color = Color(0.36, 0.05, 0.09)
 const CARPET_EDGE: Color = Color(0.72, 0.55, 0.2)
 const LAMP_COLOR: Color = Color(1.0, 0.72, 0.42)
-const LAMP_ENERGY: float = 2.2
+const LAMP_ENERGY: float = 1.7
 const SPOT_ENERGY: float = 6.0
 const CHECK_INTERVAL: float = 0.25
-## Querschnitt der Tür für die Blickprüfung (m): Höhe und Tiefe.
-const DOOR_H: float = 3.0
-const DOOR_PAD: float = 0.4
 
 var def: DefsBase.BaseDef = null
 var tables: Dictionary[String, CasinoTable] = {}
 ## true, solange der Raum aufgebaut ist.
 var built: bool = false
 
-var _door_box: AABB = AABB()
 var _acc: float = 0.0
 var _content: Node3D = null
 
@@ -31,12 +27,6 @@ var _content: Node3D = null
 func setup(p_def: DefsBase.BaseDef) -> void:
 	name = "CasinoStation"
 	def = p_def
-	var d: Rect2 = CasinoLayout.door_rect(def)
-	if d.has_area():
-		_door_box = AABB(
-			Vector3(d.position.x - DOOR_PAD, 0.0, d.position.y - DOOR_PAD),
-			Vector3(d.size.x + 2.0 * DOOR_PAD, DOOR_H, d.size.y + 2.0 * DOOR_PAD)
-		)
 	refresh()
 
 
@@ -47,13 +37,13 @@ func _process(delta: float) -> void:
 		refresh()
 
 
-## Raum mit dem Spielstand abgleichen: aufbauen, sobald er offen ist.
 ## Der Croupier am Tisch [param table] spielt die Action [param action] ([CasinoDealer]).
 func react(table: String, action: String) -> void:
 	if tables.has(table) and tables[table].dealer != null:
 		tables[table].dealer.play(action)
 
 
+## Raum mit dem Spielstand abgleichen: aufbauen, sobald er offen ist.
 func refresh() -> void:
 	if def == null or not def.casino.enabled or not GameManager.is_running():
 		return
@@ -64,21 +54,10 @@ func refresh() -> void:
 		_clear()
 
 
-## Kandidaten auf dem Blickstrahl: die Tische (offen) bzw. die Tür (zu).
+## Kandidaten auf dem Blickstrahl: die Tische (solange der Raum offen ist).
 func targets(from: Vector3, dir: Vector3, reach: float) -> Array[Interaction.Target]:
 	var out: Array[Interaction.Target] = []
 	if not built:
-		if _door_box.has_volume():
-			var hit: Variant = _door_box.intersects_ray(from, dir)
-			if hit != null:
-				var t: float = (hit as Vector3).distance_to(from)
-				if t <= reach:
-					var c: Interaction.Target = Interaction.Target.of(
-						Interaction.Kind.BASE_STATION, t
-					)
-					c.id = CasinoLayout.DOOR
-					c.name_key = "CASINO_DOOR_NAME"
-					out.append(c)
 		return out
 	for id: String in tables:
 		var t2: float = tables[id].ray_hit(from, dir, reach)
@@ -99,6 +78,7 @@ func _build() -> void:
 	add_child(_content)
 	var room: Rect2 = CasinoLayout.room_rect(def)
 	_carpet(room)
+	_walls(room)
 	_lamps(room)
 	_sign(room)
 	for id: String in CasinoLayout.TABLES:
@@ -130,6 +110,15 @@ func _carpet(room: Rect2) -> void:
 	var edge: BoxMesh = BoxMesh.new()
 	edge.size = Vector3(room.size.x - 2.0 * inset + 0.3, 0.02, room.size.y - 2.0 * inset + 0.3)
 	_mesh(edge, Vector3(room.get_center().x, 0.008, room.get_center().y), CARPET_EDGE, 0.6)
+
+
+## Innenverkleidung ([CasinoWalls]); die Türöffnungen des Raums bleiben frei.
+func _walls(room: Rect2) -> void:
+	var gaps: Array[Rect2] = []
+	for o: DefsBase.DoorDef in def.doors:
+		if o.room_a == def.casino.room or o.room_b == def.casino.room:
+			gaps.append(RoomDoors.rect(o))
+	CasinoWalls.build(_content, room, float(def.room(def.casino.room).height_cm) * 0.01, gaps)
 
 
 ## Gedämpfte Hängelampen im Raster über dem Raum.
@@ -185,8 +174,11 @@ func _sign(room: Rect2) -> void:
 	var h: float = float(def.room(def.casino.room).height_cm) * 0.01
 	var l: Label3D = Label3D.new()
 	l.text = tr("CASINO_SIGN")
-	l.font_size = 96
-	l.pixel_size = 0.0075
+	l.font_size = 80
+	l.pixel_size = 0.007
+	l.width = 1500.0
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.line_spacing = -4.0
 	l.modulate = Color(1.0, 0.8, 0.35)
 	l.outline_modulate = Color(0.3, 0.05, 0.05)
 	l.outline_size = 14

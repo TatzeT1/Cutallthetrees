@@ -441,9 +441,10 @@ func test_layout_helpers_find_the_tables() -> void:
 		assert_true(CasinoLayout.room_rect(b).encloses(r), "Tisch %s im Raum" % id)
 		assert_true(CasinoLayout.near_table(b, id, r.get_center()))
 		assert_false(CasinoLayout.near_table(b, id, r.get_center() + Vector2(200.0, 0.0)))
-	var d: Rect2 = CasinoLayout.door_rect(b)
-	assert_true(CasinoLayout.near_door(b, d.get_center()))
-	assert_false(CasinoLayout.near_door(b, d.get_center() + Vector2(200.0, 0.0)))
+	var door: DefsBase.DoorDef = RoomDoors.find(b, "door_b_casino")
+	var d: Rect2 = RoomDoors.rect(door)
+	assert_true(RoomDoors.near(b, door, d.get_center()))
+	assert_false(RoomDoors.near(b, door, d.get_center() + Vector2(200.0, 0.0)))
 
 
 func test_blackjack_helpers_and_pristine() -> void:

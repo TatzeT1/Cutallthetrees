@@ -62,7 +62,7 @@ enum Action {
 	INTAKE_SELL,
 	## Kasino in der Basis: am Tisch spielen (E), die Kasino-Tür freischalten (E, Preis).
 	CASINO_PLAY,
-	CASINO_UNLOCK,
+	ROOM_UNLOCK,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -529,10 +529,16 @@ static func _base_station(
 	if CasinoLayout.TABLES.has(t.id):
 		if CasinoLayout.near_table(defs.base, t.id, Vector2(p.x, p.z)):
 			return _with(out, Action.CASINO_PLAY, CAP_E, "INTERACT_CASINO_PLAY")
-	elif t.id == CasinoLayout.DOOR and not state.base.rooms.has(defs.base.casino.room):
-		if CasinoLayout.near_door(defs.base, Vector2(p.x, p.z)):
-			out.money = defs.base.room(defs.base.casino.room).price
-			return _with(out, Action.CASINO_UNLOCK, CAP_E, "INTERACT_CASINO_UNLOCK")
+	else:
+		# Geschlossene Raumtür (alle Räume): E schaltet den Raum dahinter frei.
+		var door: DefsBase.DoorDef = RoomDoors.find(defs.base, t.id)
+		var room: DefsBase.RoomDef = (
+			RoomDoors.closed_room(defs.base, state, door) if door != null else null
+		)
+		if room != null and RoomDoors.near(defs.base, door, Vector2(p.x, p.z)):
+			out.name_key = room.name_key
+			out.money = room.price
+			return _with(out, Action.ROOM_UNLOCK, CAP_E, "INTERACT_ROOM_UNLOCK")
 	return _with(
 		out, Action.INFO, "", "INTERACT_STATUS" if out.status_key != "" else "INTERACT_NAME"
 	)

@@ -169,6 +169,9 @@ func find_target() -> Interaction.Target:
 			cands.append(gt)
 	if casino != null:
 		cands.append_array(casino.targets(from, dir, REACH_VIEW))
+	cands.append_array(
+		RoomDoorPicker.targets(def, GameManager.session.state, from, dir, REACH_VIEW)
+	)
 	if hand != null:
 		var ht: Interaction.Target = hand.target_at(from, dir)
 		if ht != null:
@@ -230,8 +233,8 @@ func press() -> bool:
 		Interaction.Action.CASINO_PLAY:
 			casino_requested.emit(target.id)
 			ok = true
-		Interaction.Action.CASINO_UNLOCK:
-			ok = _casino_unlock()
+		Interaction.Action.ROOM_UNLOCK:
+			ok = _room_unlock(target.id)
 		Interaction.Action.GYM_USE:
 			ok = gym.control.start(target.id)
 			probe()
@@ -258,11 +261,18 @@ func press_alt() -> bool:
 	return true
 
 
-## E an der Kasino-Tür: Raum freischalten; bei Ablehnung eine Meldung.
-func _casino_unlock() -> bool:
-	var r: CommandResult = GameManager.submit(GameCommand.room_unlock(def.casino.room))
+## E an einer geschlossenen Raumtür [param door_id]: Raum dahinter freischalten; bei Ablehnung
+## eine Meldung.
+func _room_unlock(door_id: String) -> bool:
+	var door: DefsBase.DoorDef = RoomDoors.find(def, door_id)
+	var room: DefsBase.RoomDef = (
+		RoomDoors.closed_room(def, GameManager.session.state, door) if door != null else null
+	)
+	if room == null:
+		return false
+	var r: CommandResult = GameManager.submit(GameCommand.room_unlock(room.id))
 	if not r.ok:
-		notice.emit("CASINO_NOTICE_" + r.reason.to_upper())
+		notice.emit("ROOM_NOTICE_" + r.reason.to_upper())
 		return false
 	AudioManager.play(AudioCues.BUY)
 	casino.refresh()

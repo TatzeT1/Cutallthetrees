@@ -1945,15 +1945,14 @@ TUT_HOW_7,"Die Klappe wird ebenfalls an der grünen Marke aufgestellt. Bretter i
 TUT_HOW_8,"An der Station E arbeitet im Takt, F rüstet zur Maschine um. Danach arbeitet die Station ohne dich.","At the station E works to the beat, F retools it into a machine. After that the station works without you."
 TICKER_FIRST_WARP,Pendelzeit ist Arbeitszeit. Deshalb haben wir sie abgeschafft.,Commuting time is working time. Which is why we abolished it.
 ROOM_CASINO_NAME,Risikokapital-Lounge,Risk Capital Lounge
-CASINO_DOOR_NAME,Risikokapital-Lounge,Risk Capital Lounge
 CASINO_TABLE_ROULETTE,Roulette-Tisch,Roulette table
 CASINO_TABLE_BLACKJACK,Blackjack-Tisch,Blackjack table
 INTERACT_CASINO_PLAY,Platz nehmen: %s,Take a seat: %s
-INTERACT_CASINO_UNLOCK,Eröffnen: %s (%s),Open: %s (%s)
-CASINO_NOTICE_TOO_EXPENSIVE,Die Eröffnung ist noch nicht gedeckt. Kapital fehlt.,The opening is not yet covered. Capital is missing.
-CASINO_NOTICE_REQUIRES_ROOM,Zuerst Halle B erschließen. Die Lounge braucht Laufkundschaft.,Develop Hall B first. The lounge needs foot traffic.
-CASINO_NOTICE_ALREADY_OPEN,Die Lounge ist bereits in Betrieb.,The lounge is already in operation.
-CASINO_NOTICE_NO_SUCH_ROOM,Für diese Eröffnung liegt keine Genehmigung vor.,No permit exists for this opening.
+INTERACT_ROOM_UNLOCK,Erschließen: %s (%s),Develop: %s (%s)
+ROOM_NOTICE_TOO_EXPENSIVE,Die Erschließung ist noch nicht gedeckt. Kapital fehlt.,The development is not yet covered. Capital is missing.
+ROOM_NOTICE_REQUIRES_ROOM,Voraussetzung offen: ein vorgelagerter Bereich ist noch nicht erschlossen.,Prerequisite pending: an upstream area has not been developed yet.
+ROOM_NOTICE_ALREADY_OPEN,Der Bereich ist bereits in Betrieb.,The area is already in operation.
+ROOM_NOTICE_NO_SUCH_ROOM,Für diese Erschließung liegt keine Genehmigung vor.,No permit exists for this development.
 CASINO_SIGN,RISIKOKAPITAL-LOUNGE,RISK CAPITAL LOUNGE
 CASINO_DEALER_TAG,RISK OFFICER,RISK OFFICER
 CASINO_TITLE_ROULETTE,Roulette: Allokation auf Zufallsbasis,Roulette: allocation on a random basis

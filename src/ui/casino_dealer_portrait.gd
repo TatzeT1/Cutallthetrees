@@ -15,6 +15,7 @@ func _init() -> void:
 	name = "DealerPortrait"
 	custom_minimum_size = Vector2(120.0, 120.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
 
 
 func _process(delta: float) -> void:

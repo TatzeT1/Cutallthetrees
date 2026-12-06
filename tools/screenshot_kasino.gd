@@ -4,7 +4,7 @@ extends Node
 ## Zustände (DE, 1280x720, nach `build/screenshots/`): `kasino_raum` (Blick von der Tür in die
 ## Lounge mit beiden Tischen), `kasino_dealer` (Croupier-Platzhalter am Blackjack-Tisch),
 ## `kasino_roulette` (Fenster mit Einsätzen, Rad und Spruch), `kasino_blackjack` (Fenster mit
-## laufender Hand).
+## laufender Hand), `basis_tuer_freischalten` (Hinweis an der geschlossenen Tür zum Kraftwerksraum).
 
 const OUT_DIR: String = "build/screenshots"
 const SIZE: Vector2i = Vector2i(1280, 720)
@@ -50,6 +50,7 @@ func _ready() -> void:
 	_stand(Vector2(106.0, -16.0))
 	await _room_shots()
 	await _overlay_shots()
+	await _door_shot()
 	AudioManager.quit_tree(0)
 
 
@@ -78,7 +79,7 @@ func _stand(at: Vector2) -> void:
 
 func _room_shots() -> void:
 	if _want("kasino_raum"):
-		_look(Vector3(104.5, 2.4, -16.0), Vector3(118.0, 1.0, -15.0))
+		_look(Vector3(106.5, 2.7, -15.0), Vector3(118.0, 0.9, -15.0))
 		await _frames(WARMUP_FRAMES)
 		await _shot("kasino_raum")
 	if _want("kasino_dealer"):
@@ -117,6 +118,21 @@ func _overlay_shots() -> void:
 		await _frames(WARMUP_FRAMES)
 		await _shot("kasino_blackjack")
 		casino.close()
+
+
+## Basis-Tür: Blick in Halle A auf die geschlossene Tür zum Kraftwerksraum (Hinweis mit Preis).
+func _door_shot() -> void:
+	if not _want("basis_tuer_freischalten"):
+		return
+	_base.rig.camera().make_current()
+	_stand(Vector2(16.0, -27.5))
+	_base.rig.place(Vector3(16.0, 0.0, -27.5), 0.0, 0.05)
+	await _frames(WARMUP_FRAMES)
+	await _frames(WARMUP_FRAMES)
+	_base.stations.probe()
+	print("SCREENSHOT: Tuer-Hinweis: %s" % _base.stations.prompt.key)
+	await _frames(WARMUP_FRAMES)
+	await _shot("basis_tuer_freischalten")
 
 
 func _shot(state: String) -> void:

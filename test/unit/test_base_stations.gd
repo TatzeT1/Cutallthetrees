@@ -213,3 +213,68 @@ func test_destination_falls_back_to_the_active_world() -> void:
 func test_offline_result_reports_tube_stems() -> void:
 	var r: Simulation.OfflineResult = Simulation.OfflineResult.new()
 	assert_eq(r.tube_stems, -1, "unbekannt, bis die Sitzung rechnet")
+
+
+# --- Raumtüren (alle Räume) ---------------------------------------------------------------
+
+
+func _stand_at_door(s: GameSession, door: DefsBase.DoorDef) -> void:
+	var c: Vector2 = RoomDoors.rect(door).get_center()
+	var me: PlayerState = s.state.host()
+	me.x = c.x
+	me.z = c.y
+
+
+func test_every_closed_room_door_unlocks_with_e() -> void:
+	var checked: int = 0
+	for door: DefsBase.DoorDef in defs.base.doors:
+		for closed_id: String in [door.room_a, door.room_b]:
+			var open_id: String = door.room_b if closed_id == door.room_a else door.room_a
+			var room: DefsBase.RoomDef = defs.base.room(closed_id)
+			var s: GameSession = _session()
+			s.state.base.rooms = PackedStringArray([open_id])
+			s.state.base.rooms.append_array(room.requires)
+			s.state.capital = room.price + 1.0
+			_stand_at_door(s, door)
+			var t: Interaction.Target = _target(door.id)
+			var p: Interaction.Prompt = _prompt(s, t)
+			assert_eq(
+				p.action, Interaction.Action.ROOM_UNLOCK, "Tür %s -> %s" % [door.id, closed_id]
+			)
+			assert_eq(p.name_key, room.name_key)
+			assert_eq(p.money, room.price)
+			var r: CommandResult = s.apply(GameCommand.room_unlock(closed_id))
+			assert_true(r.ok, "freigeschaltet: %s" % closed_id)
+			assert_true(s.state.base.rooms.has(closed_id))
+			assert_eq(_prompt(s, t).action, Interaction.Action.INFO, "offen: nur Name")
+			checked += 1
+	assert_gt(checked, 7, "alle Türen beider Richtungen geprüft")
+
+
+func test_closed_room_door_refuses_without_money_or_prerequisite() -> void:
+	var door: DefsBase.DoorDef = RoomDoors.find(defs.base, "door_b_casino")
+	var s: GameSession = _session()
+	s.state.base.rooms = PackedStringArray(["hall_a", "hall_b"])
+	s.state.capital = 1.0
+	_stand_at_door(s, door)
+	assert_false(s.apply(GameCommand.room_unlock("casino")).ok, "ohne Geld")
+	assert_eq(s.apply(GameCommand.room_unlock("casino")).reason, BaseRooms.TOO_EXPENSIVE)
+	var far: DefsBase.DoorDef = RoomDoors.find(defs.base, "door_rack_great")
+	var s2: GameSession = _session()
+	s2.state.base.rooms = PackedStringArray(["hall_a", "hall_b", "rack"])
+	s2.state.capital = 1.0e9
+	var r: CommandResult = s2.apply(GameCommand.room_unlock("great_hall"))
+	assert_eq(r.reason, BaseRooms.REQUIRES_ROOM, "Großhalle braucht auch das Labor")
+	assert_not_null(far)
+	assert_null(RoomDoors.closed_room(defs.base, s2.state, RoomDoors.find(defs.base, "door_a_b")))
+
+
+func test_room_door_notice_keys_exist() -> void:
+	for why: String in [
+		BaseRooms.TOO_EXPENSIVE,
+		BaseRooms.REQUIRES_ROOM,
+		BaseRooms.ALREADY_OPEN,
+		BaseRooms.NO_SUCH_ROOM
+	]:
+		var key: String = "ROOM_NOTICE_" + why.to_upper()
+		assert_ne(tr(key), key, "Meldung %s" % key)

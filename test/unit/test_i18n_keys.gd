@@ -49,7 +49,7 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	# Meldungen an der Tür ([BaseStations]) und Feldnamen des Roulette ([CasinoRouletteView]).
 	"CASINO_DEALER_",
 	"CASINO_ERR_",
-	"CASINO_NOTICE_",
+	"ROOM_NOTICE_",
 	"CASINO_RL_DOZEN_",
 	"CASINO_RL_LOW",
 	"CASINO_RL_HIGH",
