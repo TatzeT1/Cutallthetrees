@@ -15,7 +15,7 @@ OUT="build/verify_parts"
 mkdir -p "$OUT"
 PARTS=("$@")
 if [[ ${#PARTS[@]} -eq 0 ]]; then
-  PARTS=(import gut sim bench spike)
+  PARTS=(import gut sim_1 sim_2 sim_3 sim_4 bench spike)
   for ((i = 1; i <= N; i++)); do PARTS+=("shots_$i"); done
 fi
 ROWS=(); BAD=0
@@ -23,7 +23,7 @@ for p in "${PARTS[@]}"; do
   log="$OUT/$p.log"; t0=$SECONDS
   case "$p" in
     shots_*) env VERIFY_FULL=1 VERIFY_PART=shots SHOT_SHARD="${p#shots_}/$N" timeout --kill-after=10 "$PART_TIMEOUT" scripts/verify.sh >"$log" 2>&1 ;;
-    import|tests|gut|sim|bench|spike) env VERIFY_FULL=1 VERIFY_PART="$p" timeout --kill-after=10 "$PART_TIMEOUT" scripts/verify.sh >"$log" 2>&1 ;;
+    import|tests|gut|sim|sim_1|sim_2|sim_3|sim_4|bench|spike) env VERIFY_FULL=1 VERIFY_PART="$p" timeout --kill-after=10 "$PART_TIMEOUT" scripts/verify.sh >"$log" 2>&1 ;;
     *) echo "unbekannter Teil: $p" >"$log"; false ;;
   esac
   code=$?; dt=$((SECONDS - t0))

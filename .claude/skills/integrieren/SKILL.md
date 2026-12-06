@@ -21,7 +21,7 @@ Alle Befehle in **Git Bash** im Repo-Ordner. Regeln aus `CLAUDE.md` gelten (kein
 - Lokal (Pflicht vor jedem Commit): `STEP_TIMEOUT=4800 SHOTS="<nur betroffene Zustände>" scripts/verify.sh`.
   Bei vielen parallelen Agenten ist der PC langsam: nur die eigenen Screenshot-Zustände rendern.
 - Voller Lauf lokal nur auf Anfrage und nur in Teilen (kein Befehl > 15 min): `scripts/verify_full_parts.sh`
-  (import, gut, sim, bench, spike, shots_1..4, je `timeout 900`, Logs in `build/verify_parts/`, Tabelle am Ende).
+  (import, gut, sim_1..4, bench, spike, shots_1..4, je `timeout 900`, Logs in `build/verify_parts/`, Tabelle am Ende).
   Einzelne Teile: `scripts/verify_full_parts.sh tests bench`. Nie `VERIFY_FULL=1 scripts/verify.sh` in einem Befehl.
 - Danach den Branch pushen (kein Force). Die GitHub-CI läuft auf jedem Push mit `VERIFY_FULL=1`
   (alle Screenshots, Spike). Ergebnis mit `gh run list --branch <branch> -L 1` prüfen
