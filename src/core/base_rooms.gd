@@ -35,6 +35,22 @@ static func open_room_at(
 	return r if r != null and unlocked.has(r.id) else null
 
 
+## Steht [param p] (Basis-Meter) mindestens [param margin] m innerhalb eines freigeschalteten
+## Raums? Gespeicherte Lagen aus alten Ständen (Ursprung 0/0 = Hallenecke, Weltkoordinaten)
+## fallen hier durch; die Basis nimmt dann den Ankunftsplatz.
+static func spawn_ok(
+	def: DefsBase.BaseDef, unlocked: PackedStringArray, p: Vector2, margin: float
+) -> bool:
+	if not p.is_finite():
+		return false
+	var c: Vector2i = FactoryWorks.cell_at(p.x, p.y)
+	var r: DefsBase.RoomDef = open_room_at(def, unlocked, c.x, c.y)
+	if r == null:
+		return false
+	var w: Rect2 = FactoryWorks.rect_world(r.rect.position.x, r.rect.position.y, r.rect.size)
+	return w.grow(-margin).has_point(p)
+
+
 ## Tür, zu der das Feld gehört (offen oder nicht), oder null.
 static func door_at(def: DefsBase.BaseDef, cx: int, cz: int) -> DefsBase.DoorDef:
 	var c: Vector2i = Vector2i(cx, cz)
