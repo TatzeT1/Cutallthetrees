@@ -1,7 +1,8 @@
 class_name BaseCommands
 extends RefCounted
 ## Basis-Befehle der Partie, aus [GameSession] ausgelagert (Zeilenlimit): Raum freischalten
-## (`room_unlock`), Ausbaustufe kaufen (`base_stage_up`, [BaseRooms]) und die Kasino-Befehle
+## (`room_unlock`), Ausbaustufe kaufen (`base_stage_up`, [BaseRooms]), Leuchtmittel tauschen
+## (`base_bulb`, [BaseLight]) und die Kasino-Befehle
 ## ([CasinoCommands]). Bei Erfolg meldet die Partie das Ereignis `factory` mit `what` = Befehl.
 
 
@@ -14,6 +15,8 @@ static func run(
 			r.reason = BaseRooms.unlock(s.defs, s.state, GameCommand.arg_str(cmd, "room"), r.data)
 		GameCommand.BASE_STAGE_UP:
 			r.reason = BaseRooms.stage_up(s.defs, s.state, r.data)
+		GameCommand.BASE_BULB:
+			r.reason = BaseLight.buy(s.defs, s.state, r.data)
 		_:
 			r.reason = CasinoCommands.run(s.defs, s.state, type, cmd, p, r.data)
 	r.ok = r.reason == ""

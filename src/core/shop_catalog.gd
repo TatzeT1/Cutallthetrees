@@ -132,6 +132,8 @@ static func owns(defs: Defs, state: GameState, p: PlayerState, id: String) -> bo
 		DefsProgress.CAT_TOOL:
 			return ToolKit.owns(state, _tool_index(defs, id))
 		DefsProgress.CAT_GEAR:
+			if id == BaseLight.ITEM_ID:
+				return BaseLight.owned(state)
 			var s: DefsProgress.ShopItemDef = defs.progress.shop_item(id)
 			if s.scope == DefsProgress.SCOPE_PLAYER:
 				return p != null and p.gear.has(id)
@@ -170,6 +172,8 @@ static func buy(defs: Defs, state: GameState, p: PlayerState, id: String, qty: i
 			state.capital -= price(defs, state, id)
 			ToolKit.grant(state, _tool_index(defs, id))
 		DefsProgress.CAT_GEAR:
+			if id == BaseLight.ITEM_ID:
+				return BaseLight.buy(defs, state, {})
 			state.capital -= price(defs, state, id)
 			if defs.progress.shop_item(id).scope == DefsProgress.SCOPE_PLAYER:
 				p.gear.append(id)

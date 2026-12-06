@@ -50,6 +50,8 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	"CASINO_DEALER_",
 	"CASINO_ERR_",
 	"ROOM_NOTICE_",
+	# Basis-Licht: Ablehnungsgründe des Leuchtmittel-Kaufs ([BaseStations]).
+	"BASE_NOTICE_",
 	"CASINO_RL_DOZEN_",
 	"CASINO_RL_LOW",
 	"CASINO_RL_HIGH",

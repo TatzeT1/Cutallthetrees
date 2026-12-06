@@ -37,6 +37,8 @@ const LIGHT_COLORS: Array[Color] = [
 	Color(0.96, 0.98, 1.0),
 	Color(0.78, 0.9, 1.0),
 ]
+## Gruppe aller Lampen-Lichter der Basis (raumunabhängig, [BaseLight]).
+const LAMP_GROUP: StringName = &"base_lamp"
 const LIGHT_ENERGY: PackedFloat32Array = [1.6, 1.3, 1.0, 0.9]
 
 ## Kollisionsboxen der Wände ([WallBoxes], Weltmeter).
@@ -59,10 +61,15 @@ var _batches: Dictionary[Mesh, Array] = {}
 var _drips: Array[Dictionary] = []
 var _lines_mat: StandardMaterial3D = null
 var _t: float = 0.0
+## Leuchtmittel getauscht ([BaseLight]): ruhiges, wärmeres, helleres Licht.
+var _bulb: bool = false
 
 
 ## Gleicht mit dem Spielstand ab; baut nur bei geänderten Räumen oder Stufe neu auf.
 func refresh(defs: Defs, state: GameState) -> void:
+	if state.base.bulb != _bulb:
+		_bulb = state.base.bulb
+		_apply_bulb()
 	var stage: int = clampi(state.base.stage, 1, 4)
 	var key: String = "%d|%s" % [stage, ",".join(state.base.rooms)]
 	if key == _key:
@@ -114,7 +121,7 @@ func _process(delta: float) -> void:
 		if k < 1.0:
 			flick = k * (0.55 + 0.45 * sin(t * 47.0 + float(id.hash() % 7)))
 		for l: OmniLight3D in _lights.get(id, []):
-			l.light_energy = LIGHT_ENERGY[_stage - 1] * maxf(flick, 0.0)
+			l.light_energy = _energy() * maxf(flick, 0.0)
 		if k >= 1.0:
 			_fade.erase(id)
 		else:
@@ -122,9 +129,34 @@ func _process(delta: float) -> void:
 	for id2: String in _lights:
 		if not _fade.has(id2):
 			var seed_v: float = float(id2.hash() % 97)
-			var f: float = BaseDecor.flicker(_stage, _t, seed_v)
-			for l2: OmniLight3D in _lights[id2]:
-				l2.light_energy = LIGHT_ENERGY[_stage - 1] * f
+			var lights: Array = _lights[id2]
+			for i: int in lights.size():
+				var l2: OmniLight3D = lights[i]
+				var f: float = BaseLight.level(
+					_stage,
+					_t,
+					seed_v + float(i) * 1.9,
+					_bulb,
+					LightFlickerSetting.enabled,
+					BaseLight.lamp_flickers(id2.hash(), i)
+				)
+				l2.light_energy = _energy() * f
+
+
+func _energy() -> float:
+	return BaseLight.energy(LIGHT_ENERGY[_stage - 1], _bulb)
+
+
+func _color() -> Color:
+	return BaseLight.tint(LIGHT_COLORS[_stage - 1], _bulb)
+
+
+## Leuchtmittel gekauft (oder verworfen): Farbe aller Lampen sofort setzen; die Helligkeit
+## setzt [method _process] je Bild.
+func _apply_bulb() -> void:
+	for list: Array in _lights.values():
+		for l: OmniLight3D in list:
+			l.light_color = _color()
 
 
 func _rebuild() -> void:
@@ -442,10 +474,11 @@ func _lamps(r: DefsBase.RoomDef, rect: Rect2, h: float) -> void:
 				rect.position.y + (float(j) + 0.5) * rect.size.y / float(lz)
 			)
 			l.omni_range = LIGHT_STEP_M * 1.5 + h * 0.5
-			l.light_color = LIGHT_COLORS[_stage - 1]
-			l.light_energy = LIGHT_ENERGY[_stage - 1]
+			l.light_color = _color()
+			l.light_energy = _energy()
 			l.shadow_enabled = false
 			add_child(l)
+			l.add_to_group(LAMP_GROUP)
 			list.append(l)
 	_lights[r.id] = list
 

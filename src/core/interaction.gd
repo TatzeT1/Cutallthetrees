@@ -63,6 +63,8 @@ enum Action {
 	## Kasino in der Basis: am Tisch spielen (E), die Kasino-Tür freischalten (E, Preis).
 	CASINO_PLAY,
 	ROOM_UNLOCK,
+	## Sicherungskasten im Start-Raum: Leuchtmittel tauschen (E, Preis; [BaseLight]).
+	BULB_SWAP,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -526,7 +528,13 @@ static func _base_station(
 		BaseLayout.TOOL_STAND:
 			if ShopAccess.mode(defs, state, p) == ShopAccess.Mode.COUNTER:
 				return _with(out, Action.SHOP_OPEN, CAP_E, "INTERACT_SHOP")
-	if CasinoLayout.TABLES.has(t.id):
+	if t.id == BaseLight.FUSE_BOX:
+		if BaseLight.owned(state):
+			out.status_key = "BASE_FUSE_STATUS_DONE"
+		elif BaseLight.near(defs.base, Vector2(p.x, p.z)):
+			out.money = BaseLight.price(defs)
+			return _with(out, Action.BULB_SWAP, CAP_E, "INTERACT_BULB_SWAP")
+	elif CasinoLayout.TABLES.has(t.id):
 		if CasinoLayout.near_table(defs.base, t.id, Vector2(p.x, p.z)):
 			return _with(out, Action.CASINO_PLAY, CAP_E, "INTERACT_CASINO_PLAY")
 	else:
