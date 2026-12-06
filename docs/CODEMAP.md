@@ -145,7 +145,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - forest_state.gd 134 — Maßgebliche Antwort auf „steh… | f: make_cells, cells, pattern …+12
 - game_command.gd 895 — Spieleraktionen als serialisi… | f: make, strike, fell …+71
 - game_event.gd 140 — Ereignisse aus dem Core (M5.6… | f: make, type_of, text …+2
-- game_session.gd 996 — Laufende Partie (Plan 3.2): S… | f: start, forest, concession …+24
+- game_session.gd 998 — Laufende Partie (Plan 3.2): S… | f: start, forest, concession …+24
 - game_state.gd 883 — Serialisierbares Datenmodell… | f: new_game, reseed, run …+21
 - graphics_quality.gd 168 — Grafik-Stufen (M5.5 Teil 6, K… | f: sanitize, of, index …+16
 - gym_circle_game.gd (GymGame) 106 — Kreisen (Hantelständer): Mit… | f: tick_count, kind, target …+2
