@@ -824,15 +824,13 @@ func _setup_effects(inst: Node) -> bool:
 	return true
 
 
-## Tritt vor den nächsten stehenden Baum vor der Kamera, schaut ihn aus etwas Abstand an
-## und schlägt, bis er fällt (der Fall bleibt im Bild).
+## Tritt vor den nächsten Baum, schaut ihn aus Abstand an und schlägt, bis er fällt.
 func _fell_tree_in_view(world: GameWorld) -> void:
 	var best: ForestCells.TreeInfo = _tree_in_view(world)
 	if best == null:
 		return
 	world.step_to(best, 1.6)
-	# Hand-Fällen-Minigame aus: diese Zustände zeigen den alten Hieb.
-	GameManager.session.defs.felling.hand.enabled = false
+	GameManager.session.defs.felling.hand.enabled = false  # alter Hieb statt Minigame
 	# Bis zum Fall (M5.6b: mit dem Zahnstocher braucht ein Urwaldriese über 1.000 Schläge).
 	for _i: int in 2000:
 		world.use_tool()
@@ -854,7 +852,7 @@ func _chop_tree_in_view(world: GameWorld) -> void:
 		push_error("SCREENSHOT: --chop: kein Baum vor der Kamera")
 		return
 	world.step_to(best, 1.6)
-	GameManager.session.defs.felling.hand.enabled = false
+	GameManager.session.defs.felling.hand.enabled = false  # alter Hieb statt Minigame
 	var left: int = ChopState.hits_left(0.0, GameManager.session.strike_share(best))
 	for _i: int in mini(_chop_hits, maxi(left - 1, 0)):
 		world.use_tool()
@@ -863,8 +861,7 @@ func _chop_tree_in_view(world: GameWorld) -> void:
 	world.aim_at(best, 0.9)
 
 
-## Nächster stehender Baum vor der Kamera (3–40 m, ±30°); liegt keiner im Blickfeld (CI/Linux
-## 2026-12-05), der nächste Baum ringsum mit Blick darauf; null nur ohne Baum in 40 m.
+## Nächster stehender Baum vor der Kamera (3–40 m, ±30°), sonst ringsum; null ohne Baum in 40 m.
 func _tree_in_view(world: GameWorld) -> ForestCells.TreeInfo:
 	var eye: Vector3 = world.rig.camera().global_position
 	var fwd: Vector3 = world.rig.forward()
