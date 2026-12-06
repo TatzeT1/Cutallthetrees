@@ -13,16 +13,17 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - `test/unit/test_*.gd` = GUT-Tests (je Core-Datei meist ein Test), `test/helpers/` = Fixtures. Dateilimit 1000 Zeilen.
 - Suchtipp: erst Index am Ende (Thema -> Dateien), dann Datei öffnen; `src/core/<thema>_*.gd` + `src/world/<thema>_*.gd` + `src/ui/<thema>_*.gd` gehören meist zusammen.
 
-## src/core/ — Reine Logik (RefCounted, keine Nodes) (251 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+## src/core/ — Reine Logik (RefCounted, keine Nodes) (256 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
 - achievements.gd 53 — Wahrzeichen-Erfolge (Plan 2.4… | f: collect_new, mark_reached_silently, is_time_known …+2
 - audio_cues.gd 393 — Tabelle der Geräusche (M5 Sch… | f: has_cue, resolve, min_interval …+7
 - audio_mix.gd 238 — Mischlogik des Tons (M5 Schri… | f: bus_name, gain_to_db, slider_to_db …+12
-- base_commands.gd 23 — Basis-Befehle der Partie, aus… | f: run
+- base_commands.gd 26 — Basis-Befehle der Partie, aus… | f: run
 - base_fixed.gd 48 — Feste Raumteile des Werks (Pa… | f: fixed_rect, chute_cell, ensure
 - base_layout.gd 90 — Lage der festen Stationen in… | f: origin_m, from_map, room_center …+7
+- base_light.gd 116 — Licht der Basis und das Upgra… | f: owned, price, problem …+7
 - base_rooms.gd 196 — Räume der Basis und ihr Baura… | f: room_at, open_room_at, spawn_ok …+13
-- base_state.gd 74 — Zustand der Basis (Paket B2,… | f: factory_block, to_dict, from_dict
-- base_tutorial.gd 102 — Einstiegs-Aufgabenliste ab Sp… | f: step_key, how_key, evaluate
+- base_state.gd 80 — Zustand der Basis (Paket B2,… | f: factory_block, to_dict, from_dict
+- base_tutorial.gd 105 — Einstiegs-Aufgabenliste ab Sp… | f: step_key, how_key, evaluate
 - belt_router.gd 217 — Auto-Pfad für Bänder (Kette 2… | f: route
 - bench_state.gd 32 — Spielstand-Vorgaben für die L… | f: ensure_tick, front
 - body_fx_setting.gd 35 — Einstellung „Körpereffekte“ (… | f: strength, load_from, save_to
@@ -49,6 +50,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - character.gd 529 — Charakter eines Spielers (M5.… | f: base_mods, mods, has_buff …+30
 - chase_cam.gd 244 — Third-Person-Verfolgerkamera… | f: setup, reset, shift …+8
 - chop_state.gd 98 — Fäll-Animation des Spieler-Hi… | f: hits_to_fall, hits_left, fall_direction …+5
+- chute_take.gd 58 — Stämme am Schacht der Basis (… | f: stock, take
 - claim_cache.gd 108 — Zwischenspeicher für die Baum… | f: begin_frame, entry, pick
 - clearing_pattern.gd 387 — Rodungsmuster in Weltkoordina… | f: road_length, spoke_angles_for, map_spokes …+11
 - clipmap_morph.gd 136 — Geomorphing der Boden-Clipmap… | f: factor, coarse_offsets, vertex_height …+2
@@ -70,18 +72,19 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - defs.gd (DefsReader) 1000 — Typisierte Spieldaten aus dat… | f: load_file, from_json_string, from_dict …+10
 - defs_base.gd 306 — Daten der Basis (Paket B4, `d… | f: parse, validate
 - defs_casino.gd 97 — Daten des Kasinos (Abschnitt… | f: parse, validate
+- defs_domino.gd 53 — Parsen und Prüfen von `fellin… | f: parse, validate
 - defs_endless.gd 97 — Parsen und Prüfen des Abschni… | f: parse, validate
 - defs_events.gd 179 — Parsen und Prüfen der Ereigni… | f: parse_events, parse_finale, validate
 - defs_factory3.gd 750 — Schema 3 der Werksdaten (M5.9… | f: parse, validate, normal_of …+2
 - defs_factory3_check.gd 399 — Validator und Manifest-Abglei… | f: run, manifests, manifest_model
-- defs_felling.gd 68 — Parsen und Prüfen des Abschni… | f: parse, validate
+- defs_felling.gd 75 — Parsen und Prüfen des Abschni… | f: parse, validate
 - defs_hand_fell.gd 178 — Parsen und Prüfen von `fellin… | f: parse, validate
 - defs_hand_logs.gd 134 — Parsen und Prüfen des Abschni… | f: parse, validate
 - defs_hand_stations.gd 243 — Daten der Hand-Stationen (Pak… | f: parse, validate
 - defs_incidents.gd 209 — Parsen und Prüfen des Abschni… | f: parse, validate
 - defs_keys.gd 84 — Alle Übersetzungs-Keys, die d… | f: collect
 - defs_logistics.gd 64 — Daten der Werks-Logistik in d… | f: parse
-- defs_progress.gd 843 — Parsen und Prüfen der Fortsch… | f: parse, validate, validate_upgrade_paths
+- defs_progress.gd 852 — Parsen und Prüfen der Fortsch… | f: parse, validate, validate_upgrade_paths
 - defs_reader.gd 186 — Basis von Defs: Fehlersammlun…
 - defs_sky.gd 217 — Parsen und Prüfen des Abschni… | f: default_sky, parse, validate
 - defs_slots.gd 47 — Fabrik-Umbau Paket C (B6): Pl… | f: parse, validate
@@ -91,6 +94,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - defs_world.gd 132 — Parsen und Prüfen des Abschni… | f: default_world, parse, parse_def …+2
 - defs_worlds.gd 147 — Welt-Definitionen (Paket B2,… | f: legacy, parse, validate
 - defs_zoom.gd 25 — Prüfung des Abschnitts "zoom_… | f: validate
+- domino_fall.gd 138 — Domino-Fällen (Entscheidung 2… | f: chance, counts, run …+2
 - economy.gd 562 — Kosten- und Produktionsformel… | f: cost_of_next, cost_of_n, max_affordable …+39
 - end_report.gd 122 — Endstatistik nach dem letzten… | f: build, concession_rows, achievements_unlocked
 - endless.gd 155 — Endlos nach dem Abspann (`doc… | f: awaiting_choice, continue_play, multiple …+13
@@ -100,7 +104,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - factory_build.gd 723 — Bau-Kern des Ego-Baus (M5.9 T… | f: rot_of, dir_of, outside_cell …+13
 - factory_build_cmds.gd 478 — Bau-Befehle des Ego-Baus (M5.… | f: place, belt, row …+8
 - factory_build_run.gd 237 — Bau-Befehle in der Partie (M5… | f: run, execute, undo
-- factory_carry.gd 173 — Waren auf der Trage des Spiel… | f: read, count, take …+7
+- factory_carry.gd 177 — Waren auf der Trage des Spiel… | f: read, count, take …+7
 - factory_clearing.gd 104 — Geräumte Flächen des Werks (M… | f: count, add, has_cell …+6
 - factory_commands3.gd 195 — Werks-Befehle der Fabrik F3 (… | f: run, config, insert …+1
 - factory_floors.gd 179 — Begehbare Flächen und Gelände… | f: ground_at, block_center_m, foot_of …+2
@@ -109,7 +113,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - factory_logistics.gd 387 — Logistik des Werks (M5.9 Teil… | f: route, tag_factor, tag_for …+4
 - factory_map.gd 905 — Teile des Werks im weltweiten… | f: rotate, rotated_size, center_m …+28
 - factory_net.gd 504 — Graph des Werks (M5.9 Teil 1,… | f: join_ints, build, update …+9
-- factory_nodes.gd 347 — Hilfsklassen der Item-Simulat… | f: tag_value_h, tag_from_h, idiv …+1
+- factory_nodes.gd 355 — Hilfsklassen der Item-Simulat… | f: tag_value_h, tag_from_h, idiv …+1
 - factory_pad_cmds.gd 123 — Befehl `terrain_level` (M5.11… | f: target_cm, cost_of, check …+3
 - factory_pad_mesh.gd 59 — Zuschnitt der planierten Fläc… | f: rect_of, skirts
 - factory_pads.gd 75 — Planierte Flächen des Werks (… | f: count, height_cm, add …+2
@@ -139,7 +143,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - forest_cells.gd 770 — Einzelbäume der ganzen Welt a… | f: hash32, cell_key, key_gx …+22
 - forest_mapping.gd 133 — Abbildung Fortschritt -> Rend… | f: compute, stage_for, visible_felled_instances …+4
 - forest_state.gd 134 — Maßgebliche Antwort auf „steh… | f: make_cells, cells, pattern …+12
-- game_command.gd 887 — Spieleraktionen als serialisi… | f: make, strike, fell …+70
+- game_command.gd 895 — Spieleraktionen als serialisi… | f: make, strike, fell …+71
 - game_event.gd 140 — Ereignisse aus dem Core (M5.6… | f: make, type_of, text …+2
 - game_session.gd 996 — Laufende Partie (Plan 3.2): S… | f: start, forest, concession …+24
 - game_state.gd 879 — Serialisierbares Datenmodell… | f: new_game, reseed, run …+21
@@ -157,7 +161,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - hand_fell_command.gd 108 — Befehl `fell` (Ergebnis des H… | f: prepare, finish
 - hand_fell_game.gd 295 — Minigame „Fallkerb + Fällschn… | f: create, turn, set_dir …+13
 - hand_fell_rules.gd 211 — Regeln des Hand-Fällens als M… | f: enabled, tool_of, quick_unlocked …+8
-- hand_felled.gd 582 — Von Hand gefällte Bäume absei… | f: is_empty, is_resolved, tree_count …+22
+- hand_felled.gd 605 — Von Hand gefällte Bäume absei… | f: is_empty, is_resolved, tree_count …+22
 - hand_grip.gd 275 — Griff der Ego-Hand an einem W… | f: base_action, is_pose, parse …+11
 - hand_interact.gd 40 — Hinweise und Befehle an den H… | f: prompt, buy_command
 - hand_ladder.gd 53 — Leiter Hand -> Automatisierun… | f: rows, auto_count
@@ -180,9 +184,10 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - incidents.gd 314 — Gegenwind (M6 Teil 2, `docs/F… | f: step, price_mult, clear
 - intake_commands.gd 118 — Befehle an den Annahmestellen… | f: run, place, raw_money
 - intake_sink.gd 34 — Abnehmer der Abholer-Lieferun… | f: active, offer, offer_to …+2
-- interaction.gd 583 — Interaktion per Blick und Tas… | f: ray_sphere, ray_box, nearest …+8
+- interaction.gd 622 — Interaktion per Blick und Tas… | f: ray_sphere, ray_box, nearest …+8
 - interior_layout.gd 311 — Begehbare Gebäude (Playtest-R… | f: shared, load_manifest, has …+7
 - jungle_props.gd 499 — Dschungel-Deko aus dem Natur-… | f: of, compute, on_path_ring …+5
+- light_flicker_setting.gd 30 — Einstellung „Flackernde Licht… | f: load_from, save_to
 - log_cleanup.gd 75 — „Aufräumen“ der liegenden Stä… | f: reset, record, cutoff
 - log_commands.gd 186 — Befehle für Polter (M5.8 B2,… | f: run, pile_reach, nearest_pile …+5
 - log_piles.gd 428 — Holzlogistik (M5.8 Teil B2, `… | f: capacity, capacity_mixed, hand_distance …+9
@@ -222,8 +227,8 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - scale_math.gd 45 — Maßstabsangabe im HUD ab Stuf… | f: meters_per_pixel, nice_length, bar_pixels …+1
 - session_factory.gd 165 — Das Werk in der laufenden Par… | f: command, tick, attach
 - shop_access.gd 119 — Zugang zu Laden und Skilltree… | f: is_access_only, mode, to_counter …+6
-- shop_catalog.gd 230 — Händler-Shop (M5.8 Teil B1, `… | f: offers, category, price …+5
-- shop_model.gd 476 — UI-unabhängige Shop-Schicht (… | f: set_buy_mode, cycle_buy_mode, buy_mode_key …+13
+- shop_catalog.gd 234 — Händler-Shop (M5.8 Teil B1, `… | f: offers, category, price …+5
+- shop_model.gd 479 — UI-unabhängige Shop-Schicht (… | f: set_buy_mode, cycle_buy_mode, buy_mode_key …+13
 - simulation.gd 637 — Zeitliche Entwicklung eines S… | f: is_finished, target_of, goal_cap …+15
 - site_keepout.gd 133 — Gemeinsame Sperrflächen des B… | f: boxes, set_world_fixtures, blocked …+3
 - skill_hire.gd 116 — Anheuern (M5.8 B2, `docs/FORT… | f: kinds, node_id, name_key …+8
@@ -238,7 +243,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - staff_pool.gd 81 — Bestand des Personals für die… | f: source_of, is_crew, task_of …+6
 - staff_roster.gd 182 — Personal und Zuweisungen (M6… | f: is_empty, count, all …+7
 - stream_grid.gd 89 — Welche Chunks eines quadratis… | f: chunk_of, distance_to, wanted …+2
-- strike_command.gd 133 — Befehl `strike` (Schlag gegen… | f: run
+- strike_command.gd 190 — Befehl `strike` (Schlag gegen… | f: run
 - telemetry_log.gd 191 — Lokale Telemetrie als CSV (Pl… | f: file_name_for, advance, format_row …+4
 - terrain.gd 719 — Höhenfeld der kompakten Welt… | f: shared, height, sample …+27
 - terrain_map.gd 553 — Handgestaltete Gelände-Karte… | f: shared, reset_shared, load_dir …+20
@@ -246,7 +251,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - tool_swing.gd 320 — Bewegung des Werkzeugs in der… | f: duration, hit_time, may_restart …+9
 - travel_command.gd 79 — Befehl `travel` (Paket B2, `d… | f: run
 - tributary.gd 403 — Nebenfluss mit Schlucht, Stro… | f: gap_angle, active, a_mouth …+21
-- tube.gd 123 — Röhre von den Welt-Annahmeste… | f: lot_count, stems, free_milli …+4
+- tube.gd 140 — Röhre von den Welt-Annahmeste… | f: lot_count, stems, free_milli …+5
 - tube_sink.gd (IntakeSink) 33 — Abnehmer der Abholer-Lieferun… | f: active, offer, offer_to …+2
 - tube_upgrade.gd 77 — Ausbau „Röhren-Durchsatz I–V“… | f: problem, run, info
 - vantage_math.gd 210 — Reine Rechnungen zur Ego-Sich… | f: stage_area, stage_radius, horizon_distance …+13
@@ -272,13 +277,13 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - asset_meshes.gd 908 — Baut aus den Rollen der Asset… | f: mesh_for, build …+20
 - base_backdrop.gd (Node3D) 84 — Panorama hinter den Glaswände… | f: set_day
 - base_buildings.gd (Node3D) 144 — Gebäude des Basislagers (M5.5… | f: build, update …+6
-- base_chute_view.gd (Node3D) 178 — Röhre und Schacht in der Basi… | f: setup, set_level …+1
-- base_decor.gd 265 — Deko der Basis-Räume je Ausba… | f: place, flicker
+- base_chute_view.gd (Node3D) 215 — Röhre und Schacht in der Basi… | f: setup, set_level …+2
+- base_decor.gd 262 — Deko der Basis-Räume je Ausba… | f: place, flicker
 - base_kit.gd 42 — Modul-Kit der Basis (Paket B8… | f: part, mesh …+1
 - base_look.gd (Node) 171 — Licht und Umgebung der Basis… | f: setup, set_stage …+1
-- base_rooms_view.gd (Node3D) 578 — Räume der Basis aus dem Modul… | f: refresh, door_state …+1
+- base_rooms_view.gd (Node3D) 611 — Räume der Basis aus dem Modul… | f: refresh, door_state …+1
 - base_works_view.gd (Node3D) 96 — Das Werk in der Basis (Paket… | f: ground_at, sync …+4
-- base_world.gd (Node3D) 321 — Basis-Szene (`scenes/base.tsc… | f: build_space, enter …+6
+- base_world.gd (Node3D) 323 — Basis-Szene (`scenes/base.tsc… | f: build_space, enter …+6
 - benchmark_logistics.gd 34 — Zustände für die Benchmarks d… | f: handles, apply
 - benchmark_run.gd 452 — Reine Logik des Ego-Benchmark… | f: filtered, default_scenarios …+11
 - build_ghost_view.gd (Node3D) 472 — Ghost des Bau-Modus in der We… | f: setup, show_preview …+1
@@ -348,7 +353,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - gym_control.gd (Node) 512 — Training an den Gym-Geräten (… | f: setup, hall …+19
 - gym_figure.gd (Node3D) 352 — Die Spielfigur bei der Übung… | f: library, setup …+6
 - gym_hall.gd (Node3D) 281 — Betriebssport-Halle der Werks… | f: build, set_cutaway …+8
-- hand_fell_control.gd (Node) 452 — Hand-Fällen als Minigame in d… | f: setup, active …+3
+- hand_fell_control.gd (Node) 464 — Hand-Fällen als Minigame in d… | f: setup, active …+3
 - hand_log_view.gd (Node3D) 222 — Holzlogistik in der Welt (M5.… | f: log_mesh, build …+15
 - harvester_arm.gd (Node3D) 85 — Kranarm mit Fällkopf vor der… | f: swing, is_swinging …+3
 - hauler_coins.gd 57 — Münzen beim Abladen der Träge… | f: is_empty, spawn …+1
@@ -356,7 +361,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - hauler_gear.gd 55 — Ausrüstung der sichtbaren Trä… | f: attach, log_instance
 - hauler_poses.gd 53 — Stellt Einheiten der HaulerVi… | f: pose, position_of
 - hauler_view.gd (Node3D) 988 — Sichtbare Abholer (M5.10 B5,… | f: build, count …+3
-- held_tool.gd (Node3D) 529 — Werkzeug in der Hand (M3 Teil… | f: foot_style, levels …+19
+- held_tool.gd (Node3D) 539 — Werkzeug in der Hand (M3 Teil… | f: foot_style, levels …+20
 - incident_props.gd 275 — Bausteine der Störungs-Darste… | f: trunk, banners …+7
 - incident_view.gd (Node3D) 206 — Darstellung des Gegenwinds (M… | f: setup, pick …+1
 - inspector_figure.gd (Node3D) 138 — Figur des Umweltprüfers in de… | f: place, hit_distance …+1
@@ -398,14 +403,15 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - world_rebuild.gd 43 — Baut den Wald der Welt-Szene… | f: forest, debug_action
 - world_site_view.gd (Node3D) 218 — Bauten der Welt am Landepad (… | f: setup, sync_now …+5
 
-## src/world/base/ — Basis-Stationen (14 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+## src/world/base/ — Basis-Stationen (15 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
 - base_models.gd 86 — Modelle der Basis (`assets/mo… | f: look_id, instance …+4
 - base_prop.gd (Node3D) 51 — Feste Station der Basis aus e… | f: build, ray_hit
-- base_stations.gd (Node3D) 329 — Feste Stationen der Basis (Pa… | f: setup, leave …+6
+- base_stations.gd (Node3D) 400 — Feste Stationen der Basis (Pa… | f: setup, leave …+6
 - casino_dealer.gd (Node3D) 208 — Croupier am Tisch („RISK OFFI… | f: build, dock …+4
 - casino_station.gd (Node3D) 201 — Das Kasino der Basis (Raum `c… | f: setup, react …+2
 - casino_table.gd (Node3D) 146 — Spieltisch des Kasinos aus Pr… | f: build, ray_hit
 - casino_walls.gd 116 — Innenverkleidung des Kasinos… | f: build
+- fuse_box.gd (Node3D) 67 — Sicherungskasten an der Wand… | f: build, set_done …+1
 - gym_station.gd (Node3D) 87 — Gym-Ecke der Basis (Paket B9,… | f: build
 - hand_station_node.gd (Node3D) 262 — Ansicht einer Hand-Station in… | f: build, set_automated …+5
 - hand_stations_view.gd (Node3D) 178 — Alle Hand-Stationen der Basis… | f: setup, sync …+4
@@ -461,7 +467,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - hud.gd (Control) 602 — Cartoon-HUD (M5.5 Teil 5, Kon…
 - hud_badge.gd (PanelContainer) 92 — Plakette im Cartoon-HUD (M5.5…
 - info_ui.gd (Control) 214 — Fenster und Leisten, die nich…
-- interact_prompt.gd (PanelContainer) 180 — Tasten-Hinweis neben dem Fade…
+- interact_prompt.gd (PanelContainer) 182 — Tasten-Hinweis neben dem Fade…
 - inventory_window.gd (Control) 470 — Kleines Inventarfenster (Play…
 - item_bar.gd (PanelContainer) 45 — Gegenstands-Leiste im Spiel (…
 - key_hint.gd (PanelContainer) 130 — Kontext-Hinweis unten in der…
@@ -487,8 +493,8 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - recipe_tree_view.gd (Control) 197 — Produktbaum des Rezeptbuchs (…
 - save_slots_panel.gd (Control) 328 — Spielstand-Plätze im Hauptmen…
 - scale_bar.gd (PanelContainer) 81 — Maßstabsangabe im HUD ab Stuf…
-- settings_menu.gd (Control) 396 — Einstellungsmenü (Plan 2.6 „E…
-- shop_art.gd 172 — Bilder des Shops (M5.10, `doc…
+- settings_menu.gd (Control) 430 — Einstellungsmenü (Plan 2.6 „E…
+- shop_art.gd 176 — Bilder des Shops (M5.10, `doc…
 - shop_overlay.gd (Control) 73 — Shop-Fenster am Ladentresen (…
 - shop_preview.gd (Control) 135 — Drehbare 3D-Vorschau im Shop-…
 - shop_window.gd (PanelContainer) 863 — Shop-Fenster als Katalogseite…
@@ -513,7 +519,7 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 
 ## src/ — Wurzel (2 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
 - app.gd (Node) 131 — Wurzel-Szene des Spiels (M5.6… | ->: main.tscn
-- main.gd (Node) 998 — Hauptszene: startet die Parti… | ->: capital.svg, inspector.svg …+1
+- main.gd (Node) 999 — Hauptszene: startet die Parti… | ->: capital.svg, inspector.svg …+1
 
 ## tools/ — Werkzeuge (verify, Balancing, Screenshots) (78 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
 - balance_checks.gd 727 — Asserts des Balancing-Simulat…
@@ -548,12 +554,12 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - props_hash.gd (SceneTree) 18 — Gibt Anzahl und Hash der Dsch…
 - screenshot.gd (Node) 1000 — Rendert eine Szene (Forward+,…
 - screenshot_anim.gd 76 — Screenshot-Zustände für die B…
-- screenshot_base.gd (Node) 187 — Screenshot-Zustände der Basis… | ->: main.tscn
-- screenshot_basis.gd (Node) 226 — Screenshots der Basis mit Räu… | ->: main.tscn
+- screenshot_base.gd (Node) 194 — Screenshot-Zustände der Basis… | ->: main.tscn
+- screenshot_basis.gd (Node) 241 — Screenshots der Basis mit Räu… | ->: main.tscn
 - screenshot_build.gd 387 — Screenshot-Zustände für den B…
 - screenshot_build_ground.gd 199 — Screenshot-Zustände für Funda…
 - screenshot_endless.gd 60 — Screenshot-Zustände für Endlo…
-- screenshot_fell.gd 62 — Screenshot-Zustände des Hand-…
+- screenshot_fell.gd 132 — Screenshot-Zustände des Hand-…
 - screenshot_gegenwind.gd 159 — Screenshot-Zustände des Gegen…
 - screenshot_hand.gd 379 — Screenshot-Zustände für Handh…
 - screenshot_hand_base.gd (Node) 222 — Screenshot-Zustände der Hand-… | ->: main.tscn
@@ -595,20 +601,20 @@ Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
 - terrain_stats.gd (SceneTree) 69 — Werkzeug (M5.5 Teil 2, kompak…
 - warp_frames.gd (Node) 121 — Frame-Log des Teleporter-Warp… | ->: main.tscn
 
-## test/unit (228 Dateien, 2389 Tests; Datei test_<x>.gd, Zahl = Anzahl `func test_`)
-asset_map:15, audio_cues:7, audio_manager:17, audio_mix:13, balance_runner:12, base_a1_models:7, base_decor:6, base_fixed:4, base_hand_models:2, base_kit_s2_s4:5, base_rooms:16, base_rooms_direct:4, base_stations:18, base_tutorial:4, basis_a4_models:1, belt_router:11, belt_start_ports:2, benchmark_run:8, body_readout:2, build_belt_link:10, build_hud_model:14, build_keys:6, build_menu_model:8, build_palette:10, build_pick:5, build_preview:7, build_text:9, build_tool:33, cart_model:2, casino:27, chain_pull:21, chain_slots:6, chase_cam:8, checkpoints:6, chop_state:4, clearing_pattern:13, clipmap_morph:5, commands:14, compass_bar:4, compass_math:6, concession:13, concession_goal:6, consume_fx:10, consume_view:7, content:10, coop_rules:5, core_coverage:1, core_gaps:6, credits:7, crew_chains:5, crew_fell_queue:11, crew_pending:5, crew_plan:18, crew_route:9, crew_spacing:9, crew_start_idle:2, crew_task:2, crews_world:13, debug_menu:8, debug_tools:6, defs:38, defs_factory3:21, defs_haulers:6, defs_simulation:5, economy:39, end_report:4, endless:15, engine_sound:6, event_panel_layout:2, event_signals:4, example:3, export_presets:10, factory_anim_pick:5, factory_anim_view:3, factory_build:23, factory_floors:20, factory_logistics:9, factory_map:21, factory_model_bounds:1, factory_net:15, factory_oracle:9, factory_parts_view:13, factory_plan:14, factory_power:6, factory_session:21, factory_sim:4, factory_sim_nodes:19, factory_sim_state:6, factory_stack:29, factory_stack_perf:3, factory_tasks:12, fall_motion:8, fall_wave:5, far_relief:6, fell_timing:14, felling_effects:10, finale_ui:11, fire_fx:5, flee_path:4, fleet:11, fleet_world:11, forest_cells:17, forest_far:5, forest_mapping:15, forest_tiles:5, fps_overlay:2, game_manager:23, game_session:27, game_state:12, game_world:38, graphics_quality:4, gym:18, gym_games:21, gym_games_more:23, hand_fell:15, hand_felled:15, hand_grip:11, hand_log_auto:11, hand_logs:19, hand_stations:20, hand_view_model:4, haul_mods:7, haul_sim:12, haul_traffic:11, hauler_standby:4, hauler_traffic_sim:3, hotbar_slots:18, hotbar_ui:16, hr_board:16, hr_hauler_view:11, hr_panel:4, hud_model:7, i18n_keys:11, incidents:26, intake_commands:10, interaction:23, interiors:14, jungle_props:12, jungle_world:4, log_cleanup:4, log_commands:5, log_piles:17, logistics_view:4, logistics_world:11, machine_extras:11, main_menu:11, map_markers:5, map_model:10, map_texture:1, map_view:6, map_view_math:5, map_water:5, minigame:12, models_m5:12, music_mood:5, music_plan:7, nature_spots:10, news_ticker:9, number_format:23, offline:17, own_models:12, palette:9, park_spot:3, pile_plan:6, player_motion:12, playthrough:1, power_fuels:11, power_report:5, producer_slots:12, progress_track:11, quarterly_report:13, recipe_book:11, reporting:15, resistance_events:16, sale_feedback:1, satire_content:10, satire_ui:12, save_codec:28, save_slots:9, save_store:14, scale_math:3, scene_host:20, settings_menu:6, shop_access:10, shop_model:36, shop_window:13, simulation:27, site_keepout:6, skill_tree:24, skill_tree_layout:7, skill_tree_view:9, sky:21, sky_palette:8, sky_shells:3, sky_view:10, staff:17, staff_ui:10, state_blocks:15, stream_grid:3, telemetry_log:6, terrain:15, terrain_clipmap:2, terrain_map:14, tool_hand:8, tool_ladder:6, tool_swing:12, tool_wheel:4, travel:12, tributary:9, tube:9, tube_upgrade:10, vantage_math:12, vehicle_aim:5, vehicle_heading:5, vehicle_motion:11, vehicle_place_check:7, view_envelope:4, waterfalls:5, weather_options:8, works_card_model:12, works_world_map:7, world_border:13, world_defs:8, world_intakes:5, world_mood:6, world_origin:3, world_reset:9, world_reset_scene:3
+## test/unit (231 Dateien, 2415 Tests; Datei test_<x>.gd, Zahl = Anzahl `func test_`)
+asset_map:15, audio_cues:7, audio_manager:17, audio_mix:13, balance_runner:12, base_a1_models:7, base_decor:6, base_fixed:4, base_hand_models:2, base_kit_s2_s4:5, base_light:10, base_rooms:16, base_rooms_direct:4, base_stations:18, base_tutorial:4, basis_a4_models:1, belt_router:11, belt_start_ports:2, benchmark_run:8, body_readout:2, build_belt_link:10, build_hud_model:14, build_keys:6, build_menu_model:8, build_palette:10, build_pick:5, build_preview:7, build_text:9, build_tool:33, cart_model:2, casino:27, chain_pull:21, chain_slots:6, chase_cam:8, checkpoints:6, chop_state:4, chute_take:7, clearing_pattern:13, clipmap_morph:5, commands:14, compass_bar:4, compass_math:6, concession:13, concession_goal:6, consume_fx:10, consume_view:7, content:10, coop_rules:5, core_coverage:1, core_gaps:6, credits:7, crew_chains:5, crew_fell_queue:11, crew_pending:5, crew_plan:18, crew_route:9, crew_spacing:9, crew_start_idle:2, crew_task:2, crews_world:13, debug_menu:8, debug_tools:6, defs:38, defs_factory3:21, defs_haulers:6, defs_simulation:5, domino:8, economy:39, end_report:4, endless:15, engine_sound:6, event_panel_layout:2, event_signals:4, example:3, export_presets:10, factory_anim_pick:5, factory_anim_view:3, factory_build:23, factory_floors:20, factory_logistics:9, factory_map:21, factory_model_bounds:1, factory_net:15, factory_oracle:9, factory_parts_view:13, factory_plan:14, factory_power:6, factory_session:21, factory_sim:4, factory_sim_nodes:19, factory_sim_state:6, factory_stack:29, factory_stack_perf:3, factory_tasks:12, fall_motion:8, fall_wave:5, far_relief:6, fell_timing:14, felling_effects:10, finale_ui:11, fire_fx:5, flee_path:4, fleet:11, fleet_world:11, forest_cells:17, forest_far:5, forest_mapping:15, forest_tiles:5, fps_overlay:2, game_manager:23, game_session:27, game_state:12, game_world:38, graphics_quality:4, gym:18, gym_games:21, gym_games_more:23, hand_fell:16, hand_felled:15, hand_grip:11, hand_log_auto:11, hand_logs:19, hand_stations:20, hand_view_model:4, haul_mods:7, haul_sim:12, haul_traffic:11, hauler_standby:4, hauler_traffic_sim:3, hotbar_slots:18, hotbar_ui:16, hr_board:16, hr_hauler_view:11, hr_panel:4, hud_model:7, i18n_keys:11, incidents:26, intake_commands:10, interaction:23, interiors:14, jungle_props:12, jungle_world:4, log_cleanup:4, log_commands:5, log_piles:17, logistics_view:4, logistics_world:11, machine_extras:11, main_menu:11, map_markers:5, map_model:10, map_texture:1, map_view:6, map_view_math:5, map_water:5, minigame:12, models_m5:12, music_mood:5, music_plan:7, nature_spots:10, news_ticker:9, number_format:23, offline:17, own_models:12, palette:9, park_spot:3, pile_plan:6, player_motion:12, playthrough:1, power_fuels:11, power_report:5, producer_slots:12, progress_track:11, quarterly_report:13, recipe_book:11, reporting:15, resistance_events:16, sale_feedback:1, satire_content:10, satire_ui:12, save_codec:28, save_slots:9, save_store:14, scale_math:3, scene_host:20, settings_menu:6, shop_access:10, shop_model:36, shop_window:13, simulation:27, site_keepout:6, skill_tree:24, skill_tree_layout:7, skill_tree_view:9, sky:21, sky_palette:8, sky_shells:3, sky_view:10, staff:17, staff_ui:10, state_blocks:15, stream_grid:3, telemetry_log:6, terrain:15, terrain_clipmap:2, terrain_map:14, tool_hand:8, tool_ladder:6, tool_swing:12, tool_wheel:4, travel:12, tributary:9, tube:9, tube_upgrade:10, vantage_math:12, vehicle_aim:5, vehicle_heading:5, vehicle_motion:11, vehicle_place_check:7, view_envelope:4, waterfalls:5, weather_options:8, works_card_model:12, works_world_map:7, world_border:13, world_defs:8, world_intakes:5, world_mood:6, world_origin:3, world_reset:9, world_reset_scene:3
 
 ## Index Thema -> Dateien (Präfix `<thema>_<suffix>.gd`; Ordner: core=src/core, world=src/world, base=src/world/base, ui=src/ui, auto=src/autoload, tools=tools)
 - audio: core[cues,mix] auto[manager]
 - balance: tools[checks,checks_b2,checks_b6,checks_producers,checks_w,factory3,hand,haul_stats,…+11]
-- base: core[commands,fixed,layout,rooms,state,tutorial] world[backdrop,buildings,chute_view,decor,kit,look,rooms_view,works_view,…+1] base[models,prop,stations] ui[ui]
+- base: core[commands,fixed,layout,light,rooms,state,tutorial] world[backdrop,buildings,chute_view,decor,kit,look,rooms_view,works_view,…+1] base[models,prop,stations] ui[ui]
 - body: core[fx_setting,readout] ui[hud]
 - build: core[area,belt_link,hud_model,keys,menu_model,palette,pick,preview,…+3] world[ghost_view,mode,space] ui[glyph,hotbar,menu,panel,tag,thumbs,ui]
 - casino: core[blackjack,commands,layout,roulette,state] base[dealer,station,table,walls] ui[blackjack_view,cards,chips,dealer_lines,dealer_portrait,overlay,roulette_view,text]
 - chain: core[pull,slots] world[pull_view]
 - consume: core[fx] world[view] ui[overlay]
 - crew: core[fell_queue,nav,plan,pose,route,spacing,task] world[animals,chains,effects,figures,lod,machines,pending,place,…+5]
-- defs: core[-,base,casino,endless,events,factory3,factory3_check,felling,…+16]
+- defs: core[-,base,casino,domino,endless,events,factory3,factory3_check,…+17]
 - factory: core[anim_pick,blueprint,build,build_cmds,build_run,carry,clearing,commands3,…+27] world[anim_view,bench,demo,demo_power,fx_view,geo,items_view,link,…+7] ui[task_list] tools[chain,sim_bench]
 - fleet: core[-] world[control,view]
 - forest: core[cells,mapping,state] world[chunk_builder,chunk_view,debris,far,fresh,near,renderer,streamer,…+3]
@@ -643,4 +649,4 @@ asset_map:15, audio_cues:7, audio_manager:17, audio_mix:13, balance_runner:12, b
 - world: core[border,intakes,mood,origin,reset,run] world[border_view,look,rebuild,site_view]
 
 ## Schlüsselwort im Dateinamen -> Anzahl Dateien (Suche: `ls src/*/*<wort>*`)
-casino:18, tool:10, hand_fell:7, base:25, tube:5, gym:18, world_border:2, fell:13, save:5, crew:20, factory:58, build:33, defs:24, balance:19, screenshot:29, smoke:14, vehicle:12, forest:14, audio:5
+casino:18, tool:10, hand_fell:7, base:26, tube:5, gym:18, world_border:2, fell:13, save:5, crew:20, factory:58, build:33, defs:25, balance:19, screenshot:29, smoke:14, vehicle:12, forest:14, audio:5

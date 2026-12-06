@@ -73,11 +73,8 @@ const CHAR_EFFECTS: PackedStringArray = [
 	FX_SHOP_HOTLINE,
 	FX_MOBILE_STAND,
 	FX_QUICK_FELL,
-<<<<<<< HEAD
 	FX_BASE_BULB,
-=======
 	FX_DOMINO,
->>>>>>> origin/domino-faellen
 ]
 const ADDITIVE: PackedStringArray = [
 	FX_CARRY_ADD,
@@ -88,11 +85,8 @@ const ADDITIVE: PackedStringArray = [
 	FX_SHOP_HOTLINE,
 	FX_MOBILE_STAND,
 	FX_QUICK_FELL,
-<<<<<<< HEAD
 	FX_BASE_BULB,
-=======
 	FX_DOMINO,
->>>>>>> origin/domino-faellen
 ]
 ## Shop-Kategorien (Reiter des Händlers, FORTSCHRITT 5.1).
 const CAT_TOOL: String = "tool"
