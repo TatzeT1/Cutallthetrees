@@ -4,7 +4,8 @@ extends Node
 ##   godot res://tools/screenshot_base.tscn -- --states=<z1>,<z2> --out=build/screenshots/basis \
 ##     [--size=1280x720] [--locale=de]
 ## Zustände: `kartentisch` (Fenster mit offener Welt und gesperrten Einträgen), `kartentisch_reset`
-## (Konzession zu 60 % gerodet: Reset-Knopf frei), `werkzeugstand` (Laden-Fenster am Stand),
+## (Konzession zu 60 % gerodet: Reset-Knopf frei), `kartentisch_roehre` (Röhren-Karte mit
+## Ausbaustufe 2 unter den Welten), `werkzeugstand` (Laden-Fenster am Stand),
 ## `werkzeugstand_blick` (Blick auf den Stand mit Hinweis), `kartentisch_blick` (der Tisch mit
 ## Hinweis), `gym` (Gym-Ecke mit allen Geräten),
 ## `gym_training` (Einheit an der Hantelbank mit Minigame), `gym_spiel_<gerät>` (Minigame am Gerät
@@ -17,6 +18,7 @@ const WARMUP_FRAMES: int = 8
 const ALL: PackedStringArray = [
 	"kartentisch",
 	"kartentisch_reset",
+	"kartentisch_roehre",
 	"kartentisch_blick",
 	"werkzeugstand",
 	"werkzeugstand_blick",
@@ -107,6 +109,8 @@ func _prepare_state(state: String) -> void:
 		if not st.progress.owned.has("gym_pass"):
 			st.progress.owned.append("gym_pass")
 		st.host().xp = PackedFloat64Array([460.0, 180.0, 240.0])
+	if state == "kartentisch_roehre":
+		st.base.tube.level = 2
 	if state == "kartentisch_reset":
 		var w: DefsWorlds.WorldEntry = GameManager.defs.get_world("amazon")
 		var c: Concession = w.concession(GameManager.defs)
@@ -126,7 +130,7 @@ func _setup_view(state: String, main: Node, base: BaseWorld) -> bool:
 		st.gym.control.step(GymControl.READY_S + 0.6)
 		st.gym.control.paused = true
 	match state:
-		"kartentisch", "kartentisch_reset":
+		"kartentisch", "kartentisch_reset", "kartentisch_roehre":
 			_stand_at(base, BaseLayout.MAP_TABLE, 3.0)
 			(main.get("base_ui") as BaseUi).map.open()
 		"kartentisch_blick":

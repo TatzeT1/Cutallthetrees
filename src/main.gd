@@ -150,11 +150,7 @@ func _ready() -> void:
 		show_concession_dialog
 	)
 	# Liste vor dem Bau-Modus einhängen: Werks-Karte und Dialoge liegen darüber.
-	tasks = FactoryTaskList.attach(
-		self,
-		world,
-		func() -> bool: return _any_dialog_open() or end_screen.visible or base_ui.blocks_world()
-	)
+	tasks = FactoryTaskList.attach(self, world, _tasks_covered)
 	build = BuildUi.attach(self, world)
 	tasks.watch(build.build)
 	info = InfoUi.attach(self, world, build)
@@ -464,6 +460,10 @@ func _music_flags() -> int:
 func _any_dialog_open() -> bool:
 	var report: bool = offline_dialog.visible or quarterly_dialog.visible
 	return report or _concession_open() or pause_menu.visible
+
+
+func _tasks_covered() -> bool:  # Aufgabenliste weicht auch der Karte (Personal-Liste)
+	return _any_dialog_open() or end_screen.visible or base_ui.blocks_world() or map_ui.view.is_open
 
 
 ## Wachstumsstrategie (Tab) oder Klemmbrett (O) auf/zu: Maus frei bzw. wieder gefangen, die
