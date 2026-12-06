@@ -73,8 +73,11 @@ static func evaluate(s: GameSession) -> Result:
 	for run: WorldRun in st.worlds.values():
 		felled = felled or run.felled > 0.0
 	var tube_has: bool = st.base.tube.lot_count() > 0 or st.base.tube.acc_stems > 0
-	var delivered: bool = tube_has or st.total_earned > 0.0
-	var saw: bool = HandStations.is_owned(st, SAW_STATION)
+	# Stämme, die schon im Schacht-Teil liegen, zählen wie eine Lieferung (die Röhre gab sie ab).
+	var chute_has: bool = ChuteTake.stock(s.defs, st) > 0
+	var delivered: bool = tube_has or chute_has or st.total_earned > 0.0
+	# „Aufstellen und sägen“: Kaufen allein genügt nicht, ein Arbeitsgang muss gelaufen sein.
+	var saw: bool = GameState._int(HandStations.record(st, SAW_STATION), "n", 0) > 0
 	var hatch: bool = HandStations.is_owned(st, HATCH_STATION)
 	var refit: bool = false
 	for sd: DefsHandStations.StationDef in s.defs.base.hand.stations:

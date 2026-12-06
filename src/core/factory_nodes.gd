@@ -325,6 +325,14 @@ class Intake:
 			acc_stems -= lot_milli
 			acc_value -= FactoryNodes.tag_value_h(tag)
 
+	## Nimmt das jüngste fertige Los (Spieler holt Stämme am Schacht); sein Etikett, -1 ohne Los.
+	func take_lot() -> int:
+		if lots.is_empty():
+			return -1
+		var tag: int = lots[lots.size() - 1]
+		lots.resize(lots.size() - 1)
+		return tag
+
 	func row() -> Array:
 		return [acc_stems, acc_value, Array(lots), ptr]
 

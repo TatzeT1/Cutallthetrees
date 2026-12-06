@@ -391,6 +391,8 @@ static func _works_part(
 	var is_store: bool = (
 		pd.kind == DefsFactory3.KIND_STORAGE or pd.kind == DefsFactory3.KIND_STATION
 	)
+	if pd.tube_fed:
+		return _chute(defs, eco, state, p, part, pd, out)
 	if not is_store:
 		if can_insert(pd, part, p):
 			out.count = p.logs.size()
@@ -542,6 +544,35 @@ static func _base_station(
 	return _with(
 		out, Action.INFO, "", "INTERACT_STATUS" if out.status_key != "" else "INTERACT_NAME"
 	)
+
+
+## Schacht der Basis: E holt Stämme aus Röhre und Schacht, sonst Name und Vorrat. Mit Stämmen in
+## der Hand gilt das Einlegen wie an jeder Annahme.
+static func _chute(
+	defs: Defs,
+	eco: Economy,
+	state: GameState,
+	p: PlayerState,
+	part: FactoryMap.Part,
+	pd: DefsFactory3.PartDef,
+	out: Prompt
+) -> Prompt:
+	var have: int = ChuteTake.stock(defs, state)
+	out.count = have
+	if have > 0 and FactoryCarry.near(part, pd, p) and p != null and p.vehicle == "":
+		var room: int = (
+			HandLogCommands.capacity(defs, eco.modifiers(state), state, p)
+			- p.logs.size()
+			- FactoryCarry.count(p)
+		)
+		if room <= 0:
+			out.capacity = p.logs.size() + FactoryCarry.count(p)
+			out.count = out.capacity
+			return _with(out, Action.CARRY_FULL, "", "INTERACT_CARRY_FULL")
+		out.status_key = BuildText.item_key("log")
+		return _with(out, Action.WORKS_TAKE, CAP_E, "INTERACT_TAKE")
+	out.status_key = "CHUTE_STATUS_EMPTY" if have <= 0 else "CHUTE_STATUS_FAR"
+	return _with(out, Action.INFO, "", "INTERACT_STATUS")
 
 
 ## Zustands-Key, warum Gerät [param device] für [param p] gerade nicht geht ("" = frei).
