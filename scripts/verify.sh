@@ -14,6 +14,10 @@
 #                  (Regel: kein Befehl > 15 min). Schritte 1-3 (Import, Parse, Lint) laufen in jedem Teil.
 #                  import = nur Schritte 1-3 (kalter Erstimport in frischem Worktree dauert ~6 min);
 #                  gut = GUT in GUT_SHARDS Teilen parallel (4); sim = Simulator, Smoke-Tests, Export-Ton parallel (5, 6, 6a, 6c, 6d);
+#                  sim = Simulator (ein Prozess, alle Verhältnis-Checks), Smoke-Tests, Export-Ton parallel (Standardlauf/CI);
+#                  sim_1 = Simulator Gruppe a (normal, nur Charakter, nur Automatik); sim_2 = Gruppe c (normal als Bezug, normal_ohne_gym,
+#                  normal_ohne_boosts); sim_3 = Gruppe b (aktiv, idle, ungeschickt, werkmuffel mit Seed-Streuung);
+#                  sim_4 = Smoke-Tests (6, 6a, 6d) und Export-Ton (6c). sim brauchte zuletzt 890 s (Limit 900), daher die Teile.
 #                  tests = gut + sim zusammen (Standardlauf-Form; auf einem ausgelasteten PC > 12 min);
 #                  bench = Ego-Benchmark (6b, BENCH_ALL=1 für alle Szenarien); spike = Rendering-Spike (8);
 #                  shots = Screenshots (7, mit SHOT_SHARD). all = bisheriges Verhalten (voller Lauf nacheinander).
@@ -42,7 +46,7 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-900}"
 VERIFY_FULL="${VERIFY_FULL:-0}"
 VERIFY_PART="${VERIFY_PART:-all}"
 SHOT_SHARD="${SHOT_SHARD:-}"
-case "$VERIFY_PART" in all|import|tests|gut|sim|bench|spike|shots) ;; *) echo "VERIFY_PART unbekannt: $VERIFY_PART (all|import|tests|gut|sim|bench|spike|shots)" >&2; exit 2 ;; esac
+case "$VERIFY_PART" in all|import|tests|gut|sim|sim_1|sim_2|sim_3|sim_4|bench|spike|shots) ;; *) echo "VERIFY_PART unbekannt: $VERIFY_PART (all|import|tests|gut|sim|sim_1|sim_2|sim_3|sim_4|bench|spike|shots)" >&2; exit 2 ;; esac
 SHOTS="${SHOTS:-}"
 # Standardlauf: nur DE 1280x720; SHOT_SIZES/SHOT_LOCALES lassen sich setzen (z. B. für EN-Texte:
 # SHOT_LOCALES=de,en SHOT_SIZES=1280x720,1920x1080 SHOTS="hud_zu_fuss,…" scripts/verify.sh).
@@ -248,23 +252,37 @@ else
     for ((n = 1; n < GUT_SHARDS; n++)); do (( SHARD_LOAD[n] < SHARD_LOAD[best] )) && best=$n; done
     SHARD_LIST[best]+="${SHARD_LIST[best]:+,}res://$f"; SHARD_LOAD[best]=$(( SHARD_LOAD[best] + w ))
   done
-  DO_GUT=1; DO_SIM=1
+  DO_GUT=1; DO_SIM=1; DO_SIMFULL=1; DO_SMOKE=1; declare -A DO_SIMG=()
   [[ "$VERIFY_PART" == "gut" ]] && DO_SIM=0
-  [[ "$VERIFY_PART" == "sim" ]] && DO_GUT=0
+  [[ "$VERIFY_PART" == sim* ]] && DO_GUT=0
+  case "$VERIFY_PART" in
+    sim_1) DO_SIMFULL=0; DO_SMOKE=0; DO_SIMG[a]=1 ;;
+    sim_2) DO_SIMFULL=0; DO_SMOKE=0; DO_SIMG[c]=1 ;;
+    sim_3) DO_SIMFULL=0; DO_SMOKE=0; DO_SIMG[b]=1 ;;
+    sim_4) DO_SIMFULL=0 ;;
+  esac
   for ((n = 0; n < GUT_SHARDS && DO_GUT == 1; n++)); do
     run_bg "4 GUT-Tests (Teil $((n + 1))/$GUT_SHARDS)" "$LOG_DIR/4_gut_$n.log" -- "$GODOT" --headless --audio-driver Dummy \
       -s res://addons/gut/gut_cmdln.gd -gconfig= -gtest="${SHARD_LIST[n]}" -gprefix=test_ -gsuffix=.gd -gexit -glog=1 -gpre_run_script=res://test/helpers/pre_run.gd
   done
   if [[ $DO_SIM -eq 1 ]]; then
-  [[ -f tools/balance_sim.gd ]] && run_bg "5 Balancing-Simulator" "$LOG_DIR/5_sim.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd
+  rm -f "$LOG_DIR"/5_sim.log "$LOG_DIR"/5_sim_[abc].log
+  if [[ -f tools/balance_sim.gd ]]; then
+    [[ $DO_SIMFULL -eq 1 ]] && run_bg "5 Balancing-Simulator" "$LOG_DIR/5_sim.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd
+    for g in a b c; do
+      [[ "${DO_SIMG[$g]:-0}" -eq 1 ]] && run_bg "5 Balancing-Simulator (Gruppe $g)" "$LOG_DIR/5_sim_$g.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/balance_sim.gd -- --group=$g
+    done
+  fi
+  if [[ $DO_SMOKE -eq 1 ]]; then
   [[ -f tools/smoke_test.tscn ]] && run_bg "6 Smoke-Test" "$LOG_DIR/6_smoke.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_test.tscn
   [[ -f tools/smoke_factory.gd ]] && run_bg "6a Smoke Fabrik F3" "$LOG_DIR/6a_smoke_factory.log" -- "$GODOT" --headless --audio-driver Dummy -s res://tools/smoke_factory.gd
   [[ -f tools/smoke_build.tscn ]] && run_bg "6d Smoke Bau-Modus" "$LOG_DIR/6d_smoke_build.log" -- "$GODOT" --headless --audio-driver Dummy res://tools/smoke_build.tscn
   run_bg "6c Export-Ton (Paket)" "$LOG_DIR/6c_export_audio.log" -- "${EXPORT_AUDIO_CMD[@]}"
   fi
+  fi
   finish_bg
   for ((n = 0; n < GUT_SHARDS && DO_GUT == 1; n++)); do cat "$LOG_DIR/4_gut_$n.log"; done | awk '/^(Tests|Passing Tests|Failing Tests|Asserts) /{k=$0; sub(/[ \t]+[0-9]+[ \t]*$/, "", k); v[k]+=$NF} END {for (k in v) printf "    %-20s%d\n", k, v[k]}' | sort
-  grep -E '^SIM' "$LOG_DIR/5_sim.log" 2>/dev/null | sed 's/^/    /'
+  cat "$LOG_DIR"/5_sim.log "$LOG_DIR"/5_sim_[abc].log 2>/dev/null | grep -E '^SIM' | sed 's/^/    /'
   grep -E '^SMOKE' "$LOG_DIR/6_smoke.log" 2>/dev/null | sed "s|$ROOT/||; s/^/    /"
   grep -E '^SMOKE FABRIK' "$LOG_DIR/6a_smoke_factory.log" 2>/dev/null | sed 's/^/    /'
   grep -E '^SMOKE BAU' "$LOG_DIR/6d_smoke_build.log" 2>/dev/null | sed 's/^/    /'

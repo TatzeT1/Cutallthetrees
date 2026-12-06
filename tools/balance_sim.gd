@@ -8,16 +8,17 @@ extends SceneTree
 ## ("SIM WARN") lassen den Lauf grün.
 ##
 ## Aufruf: godot --headless -s res://tools/balance_sim.gd [-- --profile=normal] [--out=PFAD]
-##         [--group=a|b]  (Standardlauf von verify.sh: zwei Prozesse parallel; a = Leitprofil
-##                         „normal“ mit Varianten, „nur Charakter“, „nur Automatik“; b = aktiv,
-##                         idle, ungeschickt, werkmuffel mit Seed-Streuung)
+##         [--group=a|b|c]  (Teile sim_1..sim_3 von verify.sh; a = normal, nur_charakter,
+##                         nur_automatik; b = aktiv, idle, ungeschickt, werkmuffel mit
+##                         Seed-Streuung; c = normal als Bezug, normal_ohne_gym,
+##                         normal_ohne_boosts. Alle Verhältnis-Checks bleiben erhalten.)
 ##         [--no-sweep]  (ohne Seed-Streuung, schneller)
 ##         [--legacy]  (alter Werkspfad F2 statt der Fabrik F3; F3 ist der Standard und geeicht)
 ##         [--balance=PFAD]  (andere balance.json, z. B. für Parameter-Studien)
 
-const GROUP_A: PackedStringArray = [
-	"normal", "normal_ohne_gym", "normal_ohne_boosts", "nur_charakter", "nur_automatik"
-]
+const GROUP_A: PackedStringArray = ["normal", "nur_charakter", "nur_automatik"]
+## normal läuft hier als Bezugslauf für die Verhältnis-Checks (G5 usw.) mit.
+const GROUP_C: PackedStringArray = ["normal", "normal_ohne_gym", "normal_ohne_boosts"]
 const GROUP_B: PackedStringArray = ["aktiv", "idle", "ungeschickt", "werkmuffel"]
 ## Zusätzliche Seeds je Profil (Seed-Streuung: Ereignisse, Besuchszeiten, Zufallskäufe).
 const SWEEP_SEEDS: Dictionary[String, Array] = {"aktiv": [2], "ungeschickt": [1, 2]}
@@ -39,8 +40,8 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var names: PackedStringArray = BalanceProfiles.NAMES
 	var tag: String = ""
-	if args.get("group", "") in ["a", "b"]:
-		names = GROUP_A if args["group"] == "a" else GROUP_B
+	if args.get("group", "") in ["a", "b", "c"]:
+		names = {"a": GROUP_A, "b": GROUP_B, "c": GROUP_C}[args["group"]]
 		tag = "_" + args["group"]
 	if args.has("profile"):
 		names = [args["profile"]]
