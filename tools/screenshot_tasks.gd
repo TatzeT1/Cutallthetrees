@@ -54,11 +54,12 @@ static func prepare_state(spec: String, st: GameState) -> void:
 ## Welt einrichten. false bei einem Fehler (Meldung per push_error).
 static func setup(spec: String, world: GameWorld) -> bool:
 	var s: GameSession = GameManager.session
-	var build: BuildMode = world.get_node_or_null("BuildMode") as BuildMode
+	var build: BuildMode = world.get_tree().root.find_child("BuildMode", true, false) as BuildMode
 	var list: FactoryTaskList = _list(world)
 	if list == null or build == null:
 		push_error("SCREENSHOT: --hand=aufgabe:%s: Liste oder Bau-Modus fehlt" % spec)
 		return false
+	ScreenshotBuild.bind_world(build, world)
 	match spec:
 		"start", "ereigniskarte":
 			var at: Vector2i = FactoryTasks.START_CELL

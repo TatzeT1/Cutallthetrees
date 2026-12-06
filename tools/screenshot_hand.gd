@@ -39,6 +39,10 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	var kind: String = spec.get_slice(":", 0)
 	var n: int = spec.get_slice(":", 1).to_int() if spec.contains(":") else 0
 	var me: PlayerState = st.host()
+	# Werks-Zustände der Welt (Säge-Kette, Bau-Modus, Aufgaben) bauen auf offenem Gelände,
+	# nicht in den Räumen der Basis.
+	if kind in ["anim", "aufgabe", "bau", "info", "logistik", "werk"]:
+		GameManager.defs.base.enforce_rooms = false
 	match kind:
 		"werk":
 			pass

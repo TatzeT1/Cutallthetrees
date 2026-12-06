@@ -56,15 +56,31 @@ static func prepare_state(spec: String, st: GameState) -> void:
 		st.upgrades["trucks"] = true
 
 
+## Legt den Bau-Modus für die Aufnahme auf das Gelände der Welt (das Spiel baut nur in der Basis,
+## der Bau-Modus ist in der Welt aus; die Aufnahmen dieser Datei zeigen das Werk in der Welt).
+static func bind_world(build: BuildMode, world: GameWorld) -> void:
+	var space: BuildSpace = BuildSpace.new()
+	space.parent = world
+	space.origin = world.origin
+	space.rig = world.rig
+	space.ground = Callable(world.renderer.terrain, "height")
+	space.input_ok = func() -> bool: return true
+	build.bind_space(space)
+	if build.ghost != null:
+		build.ghost.flat = false
+		build.ghost.setup(world.origin, world.renderer.terrain, GameManager.defs.factory3)
+
+
 ## Welt einrichten. false bei einem Fehler (Meldung per push_error).
 static func setup(spec: String, world: GameWorld) -> bool:
-	var build: BuildMode = world.get_node_or_null("BuildMode") as BuildMode
+	var build: BuildMode = world.get_tree().root.find_child("BuildMode", true, false) as BuildMode
 	var ui: BuildUi = world.get_parent().find_child("BuildUi", true, false) as BuildUi
 	if build == null or ui == null:
 		push_error("SCREENSHOT: --hand=bau:%s: Bau-Modus fehlt in der Szene" % spec)
 		return false
 	if ScreenshotInfo.handles(spec):
 		return ScreenshotInfo.setup(spec, world)
+	bind_world(build, world)
 	_view(world, spec)
 	build.require_captured_mouse = false
 	if not build.set_active(true):
