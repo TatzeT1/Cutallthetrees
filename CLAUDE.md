@@ -34,4 +34,7 @@ Satirisches 3D-Incremental-Game in Godot: Rode den Amazonas (390 Mrd. Bäume).
   `SHOTS="frei_*,gelaende_*"` rendert zusätzlich passende Screenshot-Zustände (DE 1280x720) – nötig bei visueller Arbeit.
   **`VERIFY_FULL=1 scripts/verify.sh`** (~25 min, alles inkl. aller Screenshots und Spike) läuft in der CI und nur auf Anfrage,
   z. B. wenn der User ein Problem meldet (User-Wunsch 2026-11-30).
+  **Teile (kein Befehl > 15 min):** `VERIFY_PART=import|gut|sim|bench|spike|shots` (mit `VERIFY_FULL=1`, shots mit `SHOT_SHARD=i/n`)
+  führt je einen Teil aus; `scripts/verify_full_parts.sh` ruft alle nacheinander mit `timeout 900` auf, schreibt
+  `build/verify_parts/<teil>.log` und druckt eine Tabelle. Nie den vollen Lauf als einen Befehl starten.
 - Screenshots landen in `build/screenshots/`. Sieh sie dir mit dem Read-Tool an, bevor du visuelle Arbeit als fertig meldest.
