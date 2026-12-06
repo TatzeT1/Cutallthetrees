@@ -7,6 +7,8 @@ extends Node
 ## `basis_stufenwechsel` (Effekt 0,35 s nach dem Wechsel von Stufe 1 auf 3), `basis_bau_innen`
 ## (Bau-Modus mit Ghost, Werk in Halle A), `basis_schacht_fall` und `basis_schacht_ankunft`
 ## (Stämme am Schacht im Annahme-Raum). Die Starträume zeigt `screenshot_basis_raeume.gd`.
+## (Bau-Modus mit Ghost, Werk in Halle A), `basis_schacht_fall` (Stämme fallen durch das Rohr),
+## `basis_s3_schacht` und `basis_s4_schacht` (Schacht-Modell je Stufe).
 ## Dazu Draw-Calls und Dreiecke je Bild in der Ausgabe.
 
 const OUT_DIR: String = "build/screenshots"
@@ -52,6 +54,8 @@ func _ready() -> void:
 	await _build_shots()
 	await _chute_shot()
 	await _arrival_shot()
+	await _chute_stage_shots()
+	await _tube_shots()
 	AudioManager.quit_tree(0)
 
 
@@ -191,6 +195,36 @@ func _arrival_shot() -> void:
 	_look(Vector3(32.5, 2.2, 9.0), Vector3(30.3, 0.4, 14.0))
 	await _frames(30)
 	await _shot("basis_schacht_ankunft")
+## Schacht der Stufen 3 und 4 (`wood_chute_s3`), gleicher Blick wie `basis_schacht_fall`.
+func _chute_stage_shots() -> void:
+	for stage: int in [3, 4]:
+		var state: String = "basis_s%d_schacht" % stage
+		if not _want(state):
+			continue
+		await _set_stage(stage)
+		_look(Vector3(8.5, 2.0, -13.0), Vector3(2.5, 1.2, -15.5))
+		await _frames(WARMUP_FRAMES)
+		await _shot(state)
+	GameManager.session.state.base.stage = 1
+
+
+## Röhren-Ausbau: Rohr mit Ringen, Pumpen und Leuchtring (Stufe 5) und die Karte „Röhre:
+## Durchsatz“ im Kartentisch-Fenster (Stufe 2).
+func _tube_shots() -> void:
+	var st: GameState = GameManager.session.state
+	if _want("basis_roehre_ausbau"):
+		st.base.tube.level = 5
+		await _frames(WARMUP_FRAMES)
+		_look(Vector3(14.0, 3.4, -15.0), Vector3(2.0, 4.0, -15.5))
+		await _frames(4)
+		await _shot("basis_roehre_ausbau")
+	if _want("kartentisch_roehre"):
+		st.base.tube.level = 2
+		var ui: BaseUi = _main.get("base_ui") as BaseUi
+		ui.map.open()
+		await _frames(WARMUP_FRAMES)
+		await _shot("kartentisch_roehre")
+		ui.map.close()
 
 
 func _shot(state: String) -> void:

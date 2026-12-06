@@ -541,8 +541,9 @@ shot_filter() { # Einträge "name|args" -> nur gewünschte (verify.sh: SHOTS)
 }
 mapfile -t POSE_LINES < <(shot_filter "${SUITE_POSES[@]}" "${SUITE_GRAFIK[@]}" "${SUITE_STAGES[@]}")
 mapfile -t STATE_LINES < <(shot_filter "${SUITE_STATES[@]}")
-# SHOT_SHARD=i/n (CI): nur jeder n-te Zustand ab Nummer i (1-basiert), reihum; Posen und UI-Zustände
-# getrennt gezählt, damit alle Teile ähnlich lang laufen. Die Zusatzläufe (EXTRA) folgen derselben Auswahl.
+# SHOT_SHARD=i/n: nur Zustände, deren Namens-Hash (cksum) mod n == i-1 ist. Die Zuordnung hängt nur vom
+# Namen ab und bleibt stabil, wenn Zustände wegfallen oder dazukommen. Die Zusatzläufe (EXTRA) folgen
+# derselben Auswahl.
 if [[ -n "${SHOT_SHARD:-}" ]]; then
   _shard_i="${SHOT_SHARD%/*}"; _shard_n="${SHOT_SHARD#*/}"
   shard_pick() {

@@ -1,0 +1,648 @@
+# Code-Karte (generiert: `python tools/codemap.py`; nicht von Hand ändern)
+
+Architektur in Kürze (Godot 4.7.2, GDScript, statisch typisiert):
+- `src/core/` = reine Logik (`RefCounted`), keine Nodes/Szenen. Hier liegen Regeln, Zustand, Defs und fast alle Tests.
+- `src/world/` = 3D-Ansicht (Nodes, Meshes, Kamera). `src/world/base/` = Basis-Stationen (Kasino, Gym, Hand-Stationen, Teleporter).
+- `src/ui/` = Control-Overlays/HUD/Menüs. `src/autoload/` = GameManager, SaveManager, AudioManager.
+- `src/main.gd` = Hauptszene (Laden, Welt+UI verbinden). `SceneHost` zeigt je Spieler Basis (`BaseWorld`) oder Welt (`GameWorld`).
+- Befehle: Welt/UI -> `GameManager.submit()` -> `GameSession.apply(cmd: Dictionary) -> CommandResult`; Befehle baut `GameCommand`
+  (JSON-taugliche Dictionaries), Fach-Befehle in `*_commands.gd` / `*_command.gd`. Zustand: `GameState` (+ `*_state.gd`).
+- Daten: nur `data/balance.json`, geladen/validiert von `Defs` (`DefsReader`-Kette; Teile in `defs_*.gd`). Texte nur als Keys in `data/i18n/strings.csv`.
+- Spielstand: nur JSON über `SaveCodec` (Versionen/Migration), Dateizugriff in `SaveStore`/`SaveManager`.
+- `tools/` = verify-Helfer: `balance_*` (Simulator), `smoke_*`, `screenshot_*`, `parse_check.gd`, Asset-/Audio-Generatoren. `scripts/verify.sh` = Prüflauf.
+- `test/unit/test_*.gd` = GUT-Tests (je Core-Datei meist ein Test), `test/helpers/` = Fixtures. Dateilimit 1000 Zeilen.
+- Suchtipp: erst Index am Ende (Thema -> Dateien), dann Datei öffnen; `src/core/<thema>_*.gd` + `src/world/<thema>_*.gd` + `src/ui/<thema>_*.gd` gehören meist zusammen.
+
+## src/core/ — Reine Logik (RefCounted, keine Nodes) (251 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+- achievements.gd 53 — Wahrzeichen-Erfolge (Plan 2.4… | f: collect_new, mark_reached_silently, is_time_known …+2
+- audio_cues.gd 393 — Tabelle der Geräusche (M5 Sch… | f: has_cue, resolve, min_interval …+7
+- audio_mix.gd 238 — Mischlogik des Tons (M5 Schri… | f: bus_name, gain_to_db, slider_to_db …+12
+- base_commands.gd 23 — Basis-Befehle der Partie, aus… | f: run
+- base_fixed.gd 48 — Feste Raumteile des Werks (Pa… | f: fixed_rect, chute_cell, ensure
+- base_layout.gd 90 — Lage der festen Stationen in… | f: origin_m, from_map, room_center …+7
+- base_rooms.gd 196 — Räume der Basis und ihr Baura… | f: room_at, open_room_at, spawn_ok …+13
+- base_state.gd 74 — Zustand der Basis (Paket B2,… | f: factory_block, to_dict, from_dict
+- base_tutorial.gd 102 — Einstiegs-Aufgabenliste ab Sp… | f: step_key, how_key, evaluate
+- belt_router.gd 217 — Auto-Pfad für Bänder (Kette 2… | f: route
+- bench_state.gd 32 — Spielstand-Vorgaben für die L… | f: ensure_tick, front
+- body_fx_setting.gd 35 — Einstellung „Körpereffekte“ (… | f: strength, load_from, save_to
+- body_readout.gd 61 — Anzeigewerte des Körpers für… | f: fraction, drain, is_low …+2
+- build_area.gd 63 — Schnittstelle „Wo darf das We… | f: is_clear, height_cm, ceiling_cm …+4
+- build_belt_link.gd 350 — Fabrik-Umbau Paket A: Bänder… | f: is_flat_belt, in_dir, out_dir …+5
+- build_hud_model.gd 108 — Zahlen des Bau-HUDs (M5.9 Pak… | f: plan_for, capacity_for, stats …+1
+- build_keys.gd 82 — Tastenbelegung des Bau-Modus… | f: resolve, resolve_mouse, slot_of
+- build_menu_model.gd 171 — Fabrik-Umbau Paket A: Daten d… | f: search, categories, cards …+5
+- build_palette.gd 239 — Teile-Verzeichnis des Bau-Mod… | f: category_count, category_id, category_of …+5
+- build_pick.gd 297 — Zielen im Bau-Modus (M5.9 Pak… | f: ray_cell, ray_cell_ground, part_height …+7
+- build_preview.gd 603 — Vorschau des Bau-Modus ohne B… | f: place, refine_reason, belt …+6
+- build_preview_ground.gd 48 — Vorschau der Boden-Werkzeuge… | f: is_ground_tool, preview
+- build_text.gd 157 — Übersetzungs-Keys und Namen d… | f: reason_key, glyph_of, part_key …+7
+- build_tool.gd 718 — Zustand und Regeln des Bau-Mo… | f: setup, works, slot_entries …+30
+- camera_shake.gd 43 — Leichter Kamera-Wackler (M3 S… | f: add, advance, is_active …+1
+- casino_blackjack.gd 140 — Blackjack: reine Regeln auf .… | f: card_value, value, is_blackjack …+6
+- casino_commands.gd 195 — Befehle des Kasinos (Raum `ca… | f: run, access_problem, bets_from_cmd …+2
+- casino_layout.gd 43 — Lage von Kasino-Raum und Tisc… | f: table_rect, room_rect, distance …+1
+- casino_roulette.gd 109 — Roulette (europäisch, eine Nu… | f: stake_of, arg_of, kind_of …+7
+- casino_state.gd 130 — Spielstand des Kasinos (Block… | f: is_pristine, bj_f, bj_b …+4
+- chain_pull.gd 98 — Rechenregeln des aktiven Kett… | f: band_index, band, speed …+4
+- chain_slots.gd 23 — Feste Weltplätze der Bulldoze… | f: slot_count, angle
+- character.gd 529 — Charakter eines Spielers (M5.… | f: base_mods, mods, has_buff …+30
+- chase_cam.gd 244 — Third-Person-Verfolgerkamera… | f: setup, reset, shift …+8
+- chop_state.gd 98 — Fäll-Animation des Spieler-Hi… | f: hits_to_fall, hits_left, fall_direction …+5
+- claim_cache.gd 108 — Zwischenspeicher für die Baum… | f: begin_frame, entry, pick
+- clearing_pattern.gd 387 — Rodungsmuster in Weltkoordina… | f: road_length, spoke_angles_for, map_spokes …+11
+- clipmap_morph.gd 136 — Geomorphing der Boden-Clipmap… | f: factor, coarse_offsets, vertex_height …+2
+- command_result.gd 41 — Ergebnis von  (M5.6 Koop-Fund… | f: fail, number, to_dict
+- company.gd 57 — Konzernstufe K0–K10 als satir… | f: rank_for, rank, update …+4
+- company_state.gd 250 — Zustand der Firma (Paket B2,… | f: to_dict, vehicle_ids, from_dict
+- compass_math.gd 105 — Kompass-Leiste (M5.5 Teil 5,… | f: heading_of, bearing, relative …+4
+- concession.gd 249 — Kompakte Welt (M5.5b Teil 3,… | f: from_defs, for_state, apply_run …+19
+- consume_fx.gd 226 — Darstellung der Verbrauchsgüt… | f: kind_of, duration, ramp …+3
+- credits.gd 194 — Mitwirkende und Lizenzen für… | f: is_valid, load_file, parse …+4
+- crew_fell_queue.gd 183 — Warteliste fälliger Bäume im… | f: capacity, factor, shown …+7
+- crew_nav.gd 189 — Wo Crews gehen und fahren dür… | f: profile_for, passable, checker …+3
+- crew_plan.gd 544 — Sichtbare Belegschaft (M5.5 T… | f: owned_units, front_speed, band_for …+17
+- crew_pose.gd 102 — Lage der Crews auf dem Geländ… | f: figure_y, vehicle, plane_height …+2
+- crew_route.gd 324 — Wege der Crews und ihrer Fahr… | f: find, line_clear, smooth …+5
+- crew_spacing.gd 340 — Abstand zwischen den Einheite… | f: forward, heading_to, airborne …+12
+- crew_task.gd 401 — Arbeitsablauf eines Crew-Mitg… | f: params_for, needs_target, assign …+6
+- debug_tools.gd 203 — Werkzeuge für das Debug-Menü… | f: multiply_capital, skip_time, unlock_next_producer …+11
+- defs.gd (DefsReader) 1000 — Typisierte Spieldaten aus dat… | f: load_file, from_json_string, from_dict …+10
+- defs_base.gd 306 — Daten der Basis (Paket B4, `d… | f: parse, validate
+- defs_casino.gd 97 — Daten des Kasinos (Abschnitt… | f: parse, validate
+- defs_endless.gd 97 — Parsen und Prüfen des Abschni… | f: parse, validate
+- defs_events.gd 179 — Parsen und Prüfen der Ereigni… | f: parse_events, parse_finale, validate
+- defs_factory3.gd 750 — Schema 3 der Werksdaten (M5.9… | f: parse, validate, normal_of …+2
+- defs_factory3_check.gd 399 — Validator und Manifest-Abglei… | f: run, manifests, manifest_model
+- defs_felling.gd 68 — Parsen und Prüfen des Abschni… | f: parse, validate
+- defs_hand_fell.gd 178 — Parsen und Prüfen von `fellin… | f: parse, validate
+- defs_hand_logs.gd 134 — Parsen und Prüfen des Abschni… | f: parse, validate
+- defs_hand_stations.gd 243 — Daten der Hand-Stationen (Pak… | f: parse, validate
+- defs_incidents.gd 209 — Parsen und Prüfen des Abschni… | f: parse, validate
+- defs_keys.gd 84 — Alle Übersetzungs-Keys, die d… | f: collect
+- defs_logistics.gd 64 — Daten der Werks-Logistik in d… | f: parse
+- defs_progress.gd 843 — Parsen und Prüfen der Fortsch… | f: parse, validate, validate_upgrade_paths
+- defs_reader.gd 186 — Basis von Defs: Fehlersammlun…
+- defs_sky.gd 217 — Parsen und Prüfen des Abschni… | f: default_sky, parse, validate
+- defs_slots.gd 47 — Fabrik-Umbau Paket C (B6): Pl… | f: parse, validate
+- defs_staff.gd 204 — Parsen und Prüfen des Abschni… | f: parse, validate
+- defs_tube.gd 175 — Abschnitt "tube" von balance.… | f: parse, validate
+- defs_vehicles.gd 111 — Parsen und Prüfen des Abschni… | f: parse, validate
+- defs_world.gd 132 — Parsen und Prüfen des Abschni… | f: default_world, parse, parse_def …+2
+- defs_worlds.gd 147 — Welt-Definitionen (Paket B2,… | f: legacy, parse, validate
+- defs_zoom.gd 25 — Prüfung des Abschnitts "zoom_… | f: validate
+- economy.gd 562 — Kosten- und Produktionsformel… | f: cost_of_next, cost_of_n, max_affordable …+39
+- end_report.gd 122 — Endstatistik nach dem letzten… | f: build, concession_rows, achievements_unlocked
+- endless.gd 155 — Endlos nach dem Abspann (`doc… | f: awaiting_choice, continue_play, multiple …+13
+- engine_sound.gd 132 — Motorton des eigenen Fahrzeug… | f: is_ground_kind, step, target_rpm …+6
+- factory_anim_pick.gd 59 — Auswahl der laufenden Maschin… | f: is_running, speed, by_hand …+1
+- factory_blueprint.gd 258 — Blaupause (M5.9 Teil 3, Paket… | f: capture, rotated, duplicate …+3
+- factory_build.gd 723 — Bau-Kern des Ego-Baus (M5.9 T… | f: rot_of, dir_of, outside_cell …+13
+- factory_build_cmds.gd 478 — Bau-Befehle des Ego-Baus (M5.… | f: place, belt, row …+8
+- factory_build_run.gd 237 — Bau-Befehle in der Partie (M5… | f: run, execute, undo
+- factory_carry.gd 173 — Waren auf der Trage des Spiel… | f: read, count, take …+7
+- factory_clearing.gd 104 — Geräumte Flächen des Werks (M… | f: count, add, has_cell …+6
+- factory_commands3.gd 195 — Werks-Befehle der Fabrik F3 (… | f: run, config, insert …+1
+- factory_floors.gd 179 — Begehbare Flächen und Gelände… | f: ground_at, block_center_m, foot_of …+2
+- factory_harbor.gd 174 — Hafen des Werks (M5.11 Teil 1… | f: quay, reset_cache
+- factory_land.gd 137 — Gelände und Märkte für das We… | f: ctx, height_cm, rect_top_cm …+8
+- factory_logistics.gd 387 — Logistik des Werks (M5.9 Teil… | f: route, tag_factor, tag_for …+4
+- factory_map.gd 905 — Teile des Werks im weltweiten… | f: rotate, rotated_size, center_m …+28
+- factory_net.gd 504 — Graph des Werks (M5.9 Teil 1,… | f: join_ints, build, update …+9
+- factory_nodes.gd 347 — Hilfsklassen der Item-Simulat… | f: tag_value_h, tag_from_h, idiv …+1
+- factory_pad_cmds.gd 123 — Befehl `terrain_level` (M5.11… | f: target_cm, cost_of, check …+3
+- factory_pad_mesh.gd 59 — Zuschnitt der planierten Fläc… | f: rect_of, skirts
+- factory_pads.gd 75 — Planierte Flächen des Werks (… | f: count, height_cm, add …+2
+- factory_plan.gd (FactoryPlanCore) 452 — Planungsrechner des Werks (M5… | f: solve, income_per_s
+- factory_plan_context.gd 28 — Rahmen der Rechnung von Facto… | f: is_unlocked, diesel_aggregates
+- factory_plan_core.gd 845 — Kern des Planungsrechners (Fa… | f: waterfill
+- factory_power.gd 373 — Strom im Umkreis (M5.9 Teil 1… | f: nets, phi, net_index …+11
+- factory_power_report.gd 123 — Strom-Auskunft für die Anzeig… | f: circles, net_info, info_for_part …+2
+- factory_pricing.gd 30 — Preis und Weltstämme der Fabr… | f: f3, price_raw, world_stems
+- factory_salvage.gd 150 — Inhalt beim Abriss (M5.9 Pake… | f: harvest, relocate
+- factory_segments.gd 390 — Bandsegmente der Item-Simulat… | f: alloc, release, clear …+15
+- factory_sim.gd 997 — Item-Simulation des Werks (M5… | f: code_of, good_of, tag_of …+24
+- factory_sim_build.gd 364 — Aufbau und Umbau der Item-Sim… | f: sync
+- factory_sim_io.gd FactorySimIO 184 — Zustand der Item-Simulation a… | f: to_dict, digest, load_dict
+- factory_site.gd 22 — Lage des Werksgeländes in der… | f: in_site
+- factory_stack.gd 524 — Stapeln wie in Satisfactory (… | f: steps, is_ramp, step_of …+20
+- factory_stairs.gd 20 — Etagentreppe (`stairs_tall`,… | f: slope
+- factory_tasks.gd 411 — Fabrik-Umbau Paket B: Aufgabe… | f: step_key, how_key, evaluate …+2
+- factory_unlocks.gd 132 — Freigeschaltete Werks-Knoten… | f: of, check, recipe_check …+6
+- factory_works.gd (IntakeSink) 722 — Das Werk einer Karte im Spiel… | f: ensure, to_world, to_map …+33
+- fall_motion.gd 113 — Fall-Animation eines Baums (M… | f: pose, is_done, crosses_impact …+1
+- fall_wave.gd 122 — Fall-Welle (M5.5 Teil 4, Konz… | f: window, count_threshold, position …+8
+- far_relief.gd 246 — Fernwelt jenseits des Bergkra… | f: blend, relief, river_frame …+5
+- fell_timing.gd 149 — Fäll-Zeiten und Drossel der s… | f: seen, kind_key, claiming_keys …+5
+- flee_path.gd 70 — Weg eines fliehenden Tiers am… | f: plan, distance_at, position_at …+2
+- fleet.gd 330 — Fuhrpark (M5.5 Teil 3, Konzep… | f: on_base_pad, is_unlocked, owns …+19
+- forest_cells.gd 770 — Einzelbäume der ganzen Welt a… | f: hash32, cell_key, key_gx …+22
+- forest_mapping.gd 133 — Abbildung Fortschritt -> Rend… | f: compute, stage_for, visible_felled_instances …+4
+- forest_state.gd 134 — Maßgebliche Antwort auf „steh… | f: make_cells, cells, pattern …+12
+- game_command.gd 887 — Spieleraktionen als serialisi… | f: make, strike, fell …+70
+- game_event.gd 140 — Ereignisse aus dem Core (M5.6… | f: make, type_of, text …+2
+- game_session.gd 996 — Laufende Partie (Plan 3.2): S… | f: start, forest, concession …+24
+- game_state.gd 879 — Serialisierbares Datenmodell… | f: new_game, reseed, run …+21
+- graphics_quality.gd 168 — Grafik-Stufen (M5.5 Teil 6, K… | f: sanitize, of, index …+16
+- gym_circle_game.gd (GymGame) 106 — Kreisen (Hantelständer): Mit… | f: tick_count, kind, target …+2
+- gym_combo_game.gd (GymGame) 91 — Kombos (Boxsack): Eine Tasten… | f: kind, uses_keys, target …+3
+- gym_game.gd 128 — Basis der Gym-Minigames (User… | f: create, advance, press_dir …+7
+- gym_game_def.gd 312 — Konstanten der Gym-Minigames… | f: parse, validate
+- gym_hold_game.gd (GymGame) 89 — Halten (Klimmzugstange): Sola… | f: tick_count, kind, target …+5
+- gym_layout.gd 267 — Gym-Halle und ihre Geräte (M5… | f: shared, read_manifest, register …+6
+- gym_rhythm_game.gd (GymGame) 121 — Rhythmus (Laufband): Schritte… | f: schedule, note_count, kind …+5
+- gym_targets_game.gd (GymGame) 110 — Ziele anklicken (Hackstumpf):… | f: kind, target, advance …+1
+- gym_timing_game.gd (GymGame) 81 — Timing-Klick (Hantelbank und… | f: kind, target, advance …+1
+- gym_training.gd 148 — Gym-Training für Anzeige und… | f: rating, factor, tier …+7
+- hand_fell_command.gd 108 — Befehl `fell` (Ergebnis des H… | f: prepare, finish
+- hand_fell_game.gd 295 — Minigame „Fallkerb + Fällschn… | f: create, turn, set_dir …+13
+- hand_fell_rules.gd 211 — Regeln des Hand-Fällens als M… | f: enabled, tool_of, quick_unlocked …+8
+- hand_felled.gd 582 — Von Hand gefällte Bäume absei… | f: is_empty, is_resolved, tree_count …+22
+- hand_grip.gd 275 — Griff der Ego-Hand an einem W… | f: base_action, is_pose, parse …+11
+- hand_interact.gd 40 — Hinweise und Befehle an den H… | f: prompt, buy_command
+- hand_ladder.gd 53 — Leiter Hand -> Automatisierun… | f: rows, auto_count
+- hand_log_commands.gd 304 — Handholz-Regeln der Partie (M… | f: unit, deferred, capacity …+8
+- hand_logs.gd 226 — Handholz (M5.7 Holzwirtschaft… | f: code, code_scaled, cls_of …+11
+- hand_spots.gd 46 — Stellplätze der Hand-Statione… | f: anchor, suggest
+- hand_stations.gd 524 — Hand-Stationen der Basis und… | f: record, is_owned, is_automated …+15
+- haul_mods.gd 47 — Logistik-Multiplikatoren aus… | f: add_effect
+- haul_sim.gd 229 — Holzlogistik im Simulationske… | f: hauling, tracks, hauler_def …+8
+- haul_traffic.gd 211 — Verkehrsregeln der sichtbaren… | f: right_of, lane_factor, ahead …+9
+- hit_fx.gd 92 — Treffer-Effekt am Stamm (Ände… | f: profile, for_strike
+- home_hold.gd 34 — Taste „Heimkehr“ (H) muss  Se… | f: step, progress, reset
+- hotbar_slots.gd 119 — Belegung der Schnellleiste 1… | f: item_key, is_item, item_id …+7
+- hr_board.gd 279 — HR-Tafel v1 (Playtest 2026-12… | f: intake_target, intake_id, target_valid …+15
+- hr_commands.gd 29 — Befehl der HR-Tafel (`hr_assi… | f: run
+- hud_model.gd 223 — Cartoon-HUD (M5.5 Teil 5, Kon… | f: context_hint, intro_hint, compass_markers …+5
+- incident_fire.gd 22 — Waldbrand (M6 Teil 2): was ei… | f: burn
+- incident_state.gd 249 — Zustand des Gegenwinds (M6 Te… | f: is_untouched, get_incident, count_kind …+7
+- incident_target.gd 119 — Ziel einer neuen Störung (M6… | f: make, pick, candidates …+5
+- incidents.gd 314 — Gegenwind (M6 Teil 2, `docs/F… | f: step, price_mult, clear
+- intake_commands.gd 118 — Befehle an den Annahmestellen… | f: run, place, raw_money
+- intake_sink.gd 34 — Abnehmer der Abholer-Lieferun… | f: active, offer, offer_to …+2
+- interaction.gd 583 — Interaktion per Blick und Tas… | f: ray_sphere, ray_box, nearest …+8
+- interior_layout.gd 311 — Begehbare Gebäude (Playtest-R… | f: shared, load_manifest, has …+7
+- jungle_props.gd 499 — Dschungel-Deko aus dem Natur-… | f: of, compute, on_path_ring …+5
+- log_cleanup.gd 75 — „Aufräumen“ der liegenden Stä… | f: reset, record, cutoff
+- log_commands.gd 186 — Befehle für Polter (M5.8 B2,… | f: run, pile_reach, nearest_pile …+5
+- log_piles.gd 428 — Holzlogistik (M5.8 Teil B2, `… | f: capacity, capacity_mixed, hand_distance …+9
+- machine_extras.gd 198 — Maschinen-Statisten im Dioram… | f: owned_units, count, counts …+4
+- map_bake.gd 166 — Einmal gerenderte Kartenbilde… | f: image, bake_rows
+- map_markers.gd 169 — Eigene Markierungen auf der g… | f: is_empty, count, all …+7
+- map_model.gd 264 — Inhalt der großen Karte und d… | f: collect
+- map_settings.gd 26 — Einstellung der Minimap (M6 T… | f: load_minimap, save_minimap
+- map_staff_tool.gd 88 — Rechnung hinter der Personal-… | f: snap, pick_part, zone_at
+- map_table.gd 112 — Kartentisch der Basis (Paket… | f: rows, row, share_of …+2
+- map_view_math.gd 99 — Rechnung der großen Karte und… | f: to_screen, to_world, max_mpp …+9
+- minigame.gd 238 — Baukasten der Hand-Minigames… | f: create, for_station, spacing …+8
+- music_mood.gd 47 — Stimmung der Musik (M6 Teil 5… | f: wants_drive
+- music_plan.gd 190 — Musik-Playlist (M5 Schritt 4,… | f: phase_for_tier, context_for, pool …+4
+- nature_spots.gd 423 — Die aus Paket W2 offenen Teil… | f: place, floors
+- news_ticker.gd 182 — Auswahl der Ticker-Meldungen… | f: push, pending, next_key …+3
+- number_format.gd 301 — Zahlenformat für die Anzeige… | f: set_locale, is_german, number …+9
+- palette.gd 340 — Zentrale Farbpalette der Welt… | f: stage_count, stage_look, stage_at_height …+10
+- park_spot.gd 71 — Freier Abstellplatz für ein g… | f: is_free, candidates, find
+- pile_plan.gd 134 — Lage und Aufbau der Polter fü… | f: front_sites, road_route, route_length …+2
+- player_motion.gd 402 — Bewegung des Spielers zu Fuß… | f: jump_speed, floor_at, support_at …+5
+- player_state.gd 304 — Zustand eines Spielers (M5.6… | f: create, is_valid_id, world_loc …+8
+- producer_slots.gd 73 — Fabrik-Umbau Paket C (B6): Pl… | f: limit, left, dismiss_refund …+2
+- progress_commands.gd 97 — Befehle des Fortschritts (M5.… | f: run
+- progress_state.gd 195 — Fortschritts-Blöcke des Spiel… | f: owns, to_dict, from_dict …+2
+- progress_track.gd 126 — Fortschrittsanzeige (Plan 2.4… | f: compute, log_fraction, trees_at_fraction …+4
+- quarterly_report.gd 236 — Quartalsbericht (Plan 2.5): K… | f: ensure_started, exclude_offline, is_due …+5
+- recipe_book.gd 165 — Rezeptbuch (Playtest W4, `doc… | f: entries, for_machine, entry_of …+3
+- recipe_graph.gd 227 — Produktbaum (Playtest W4): di… | f: build, node, upstream …+5
+- reporting.gd 83 — Kennzahlen der Satire-Ebene (… | f: tier, is_finale, area_km2 …+5
+- room_build_area.gd (BuildArea) 24 — Bauland der Basis (Paket B4):… | f: is_clear, ceiling_cm, door_axis
+- room_doors.gd 54 — Raumtüren der Basis (DefsBase… | f: find, rect, closed_room …+2
+- sale_handover.gd 146 — Zeitplan der sichtbaren Überg… | f: of, count, is_carry …+13
+- save_codec.gd 267 — Reine Logik des Spielstands (… | f: serialize, encode, deserialize …+3
+- save_slots.gd 137 — Spielstand-Plätze (Konzept Fr… | f: is_valid, slot_path, legacy_path …+7
+- save_store.gd 208 — Datei-Ebene des Spielstands (… | f: tmp_path, backup_path, old_path …+6
+- scale_math.gd 45 — Maßstabsangabe im HUD ab Stuf… | f: meters_per_pixel, nice_length, bar_pixels …+1
+- session_factory.gd 165 — Das Werk in der laufenden Par… | f: command, tick, attach
+- shop_access.gd 119 — Zugang zu Laden und Skilltree… | f: is_access_only, mode, to_counter …+6
+- shop_catalog.gd 230 — Händler-Shop (M5.8 Teil B1, `… | f: offers, category, price …+5
+- shop_model.gd 476 — UI-unabhängige Shop-Schicht (… | f: set_buy_mode, cycle_buy_mode, buy_mode_key …+13
+- simulation.gd 637 — Zeitliche Entwicklung eines S… | f: is_finished, target_of, goal_cap …+15
+- site_keepout.gd 133 — Gemeinsame Sperrflächen des B… | f: boxes, set_world_fixtures, blocked …+3
+- skill_hire.gd 116 — Anheuern (M5.8 B2, `docs/FORT… | f: kinds, node_id, name_key …+8
+- skill_tree.gd 858 — Wachstumsstrategie (M5.5 Teil… | f: nodes, node, has_node …+12
+- skill_tree_layout.gd 294 — Pfad-Auto-Layout der Wachstum… | f: compute, tier_center, hit …+2
+- sky_cycle.gd 251 — Tageszeit und Wetter (M5.13 P… | f: tick, set_phase, force_weather …+7
+- sky_look.gd 33 — Darstellungswerte von Tagesze… | f: night
+- sky_palette.gd 144 — Farben und Helligkeiten von N… | f: sky_top, sky_horizon, fog_color …+11
+- sky_state.gd 147 — Zustand von Tageszeit und Wet… | f: initial, to_dict, from_dict …+1
+- staff_commands.gd 102 — Befehle des Personals (M6 Tei… | f: run
+- staff_effects.gd 201 — Wirkung der Zuweisungen (M6 T… | f: nearest_m, farthest_m, at_front …+10
+- staff_pool.gd 81 — Bestand des Personals für die… | f: source_of, is_crew, task_of …+6
+- staff_roster.gd 182 — Personal und Zuweisungen (M6… | f: is_empty, count, all …+7
+- stream_grid.gd 89 — Welche Chunks eines quadratis… | f: chunk_of, distance_to, wanted …+2
+- strike_command.gd 133 — Befehl `strike` (Schlag gegen… | f: run
+- telemetry_log.gd 191 — Lokale Telemetrie als CSV (Pl… | f: file_name_for, advance, format_row …+4
+- terrain.gd 719 — Höhenfeld der kompakten Welt… | f: shared, height, sample …+27
+- terrain_map.gd 553 — Handgestaltete Gelände-Karte… | f: shared, reset_shared, load_dir …+20
+- tool_kit.gd 107 — Werkzeug-Besitz und aktives W… | f: owns, best, owned_list …+7
+- tool_swing.gd 320 — Bewegung des Werkzeugs in der… | f: duration, hit_time, may_restart …+9
+- travel_command.gd 79 — Befehl `travel` (Paket B2, `d… | f: run
+- tributary.gd 403 — Nebenfluss mit Schlucht, Stro… | f: gap_angle, active, a_mouth …+21
+- tube.gd 123 — Röhre von den Welt-Annahmeste… | f: lot_count, stems, free_milli …+4
+- tube_sink.gd (IntakeSink) 33 — Abnehmer der Abholer-Lieferun… | f: active, offer, offer_to …+2
+- tube_upgrade.gd 77 — Ausbau „Röhren-Durchsatz I–V“… | f: problem, run, info
+- vantage_math.gd 210 — Reine Rechnungen zur Ego-Sich… | f: stage_area, stage_radius, horizon_distance …+13
+- vehicle_aim.gd 143 — Zielen mit Fahrzeug-Werkzeuge… | f: marker, in_reach, ray_surface_hit
+- vehicle_instance.gd 58 — Ein Fahrzeug in der Welt (M5.… | f: pose, set_pose, to_array …+1
+- vehicle_motion.gd 398 — Bewegung der Fahrzeuge ohne P… | f: mode_of, park, start_takeoff …+9
+- vehicle_place_check.gd 57 — Fabrik-Umbau Paket C: Darf ei… | f: verdict, is_ok, reason_key
+- vehicle_pose.gd 104 — Lage und Animations-Takt des… | f: ground_tilt, hover_tilt, wing_tilt …+5
+- view_envelope.gd 173 — Sicht-Parameter als stetige F… | f: heights, knot_count, knot …+6
+- wall_boxes.gd 273 — Einfache Kollision mit Gebäud… | f: add, count, is_bounded …+16
+- waterfalls.gd 241 — Wasserfälle am Tafelberg (Pla… | f: of, from_map, compute …+2
+- works_card_model.gd 531 — Daten der Werks-Karte (E am B… | f: build, utilization, filter_goods …+3
+- world_border.gd 142 — Weltgrenze (User-Entscheidung… | f: from_pattern, limit_at, limit_toward …+8
+- world_intakes.gd 191 — Annahmestellen der Welt (Pake… | f: active, ids, entry …+12
+- world_mood.gd 118 — Welt-Feedback (Plan 2.4 und 3… | f: progress_of, compute, from_progress …+3
+- world_origin.gd 74 — Gleitender Render-Ursprung (M… | f: cells, to_local, world_x …+5
+- world_reset.gd 230 — Welt-Reset „Konzession erneue… | f: conc_of, share, min_share …+7
+- world_run.gd 198 — Ein Welt-Lauf (Paket B2, `doc… | f: create, felled_in_run, to_dict …+1
+
+## src/world/ — 3D-Welt/Nodes (130 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+- aim_marker.gd (MeshInstance3D) 70 — Zielmarke am Boden für Fahrze… | f: show_marker
+- asset_map.gd 683 — Asset-Schicht der Ego-Welt (M… | f: shared, load_file …+11
+- asset_meshes.gd 908 — Baut aus den Rollen der Asset… | f: mesh_for, build …+20
+- base_backdrop.gd (Node3D) 84 — Panorama hinter den Glaswände… | f: set_day
+- base_buildings.gd (Node3D) 144 — Gebäude des Basislagers (M5.5… | f: build, update …+6
+- base_chute_view.gd (Node3D) 178 — Röhre und Schacht in der Basi… | f: setup, set_level …+1
+- base_decor.gd 265 — Deko der Basis-Räume je Ausba… | f: place, flicker
+- base_kit.gd 42 — Modul-Kit der Basis (Paket B8… | f: part, mesh …+1
+- base_look.gd (Node) 171 — Licht und Umgebung der Basis… | f: setup, set_stage …+1
+- base_rooms_view.gd (Node3D) 578 — Räume der Basis aus dem Modul… | f: refresh, door_state …+1
+- base_works_view.gd (Node3D) 96 — Das Werk in der Basis (Paket… | f: ground_at, sync …+4
+- base_world.gd (Node3D) 321 — Basis-Szene (`scenes/base.tsc… | f: build_space, enter …+6
+- benchmark_logistics.gd 34 — Zustände für die Benchmarks d… | f: handles, apply
+- benchmark_run.gd 452 — Reine Logik des Ego-Benchmark… | f: filtered, default_scenarios …+11
+- build_ghost_view.gd (Node3D) 472 — Ghost des Bau-Modus in der We… | f: setup, show_preview …+1
+- build_mode.gd (Node) 403 — Bau-Modus in der Ego-Sicht (M… | f: setup, bind_space …+2
+- build_space.gd 23 — Ort, an dem gebaut wird (Pake… | f: input_enabled, height
+- building_mesh.gd 232 — Begehbare Gebäude des Interio… | f: instantiate, lift_apex …+3
+- carry_view.gd (Node3D) 257 — Was der Spieler trägt (M5.7 H… | f: build, set_load …+5
+- cart_model.gd 89 — Nacharbeit am Handkarren (`as… | f: fix, patched_body …+2
+- chain_pull_view.gd (Node3D) 215 — Das Finale als riesiger Kette… | f: setup, follow …+2
+- chop_target.gd (Node3D) 137 — Darstellung des Baums, an dem… | f: progress, on_hit …+4
+- clump_meshes.gd 244 — Meshes der Baumgruppen-Kachel… | f: near_clump, far_clump …+1
+- cockpit_frames.gd 512 — Cockpitrahmen je Ego-Standort… | f: build, frame_scale …+1
+- consume_view.gd (Node3D) 580 — Verbrauchsgüter in der Ego-Ha… | f: on_character, is_blocked …+9
+- crew_animals.gd 70 — Tiere der Stufen P1–P4 an der… | f: create, target_lift …+2
+- crew_chains.gd 308 — Kettenrodung (P10) und Ketten… | f: build_pair, dozers …+9
+- crew_effects.gd 54 — Flächen-Effekte der Belegscha… | f: update
+- crew_figures.gd 437 — Modelle der sichtbaren Belegs… | f: human, civilian …+8
+- crew_lod.gd 140 — Fernstufe der Belegschaft (Pl… | f: begin, add …+5
+- crew_machines.gd 127 — Eigene Maschinen-Modelle der… | f: harvester_anim, forwarder_anim …+3
+- crew_pending.gd 227 — Darstellung der Warteliste (C… | f: update, take …+9
+- crew_place.gd 96 — Lage und Animation der Maschi… | f: machines, machine_dims …+1
+- crew_props.gd 62 — Bausteine der Belegschafts-Da… | f: make_mm, flame_mesh …+1
+- crew_road.gd 181 — Holz-Lkw (P8) der CrewView au… | f: update, route …+1
+- crew_spread.gd 181 — Abstand zwischen den Einheite… | f: is_fixed, bodies …+6
+- crew_view.gd (Node3D) 1000 — Sichtbare Belegschaft an der… | f: setup, update_plan …+13
+- crew_walls.gd 33 — Wände um die Einsatzstellen d… | f: fetch, stale
+- demo_felling.gd 34 — Effekte vorführen, ohne den S… | f: run
+- driven_vehicle.gd (Node3D) 246 — Das eigene Fahrzeug von außen… | f: build, size …+7
+- ego_benchmark.gd (Node) 325 — Benchmark-Szenario der bodenn… | f: configure, requested …+2
+- factory_anim_view.gd (Node3D) 199 — Betriebsanimation der Maschin… | f: bind, update …+3
+- factory_bench.gd 68 — Werks-Szenarien des Benchmark… | f: clear, attach …+1
+- factory_demo.gd 247 — Demo-Werke für Screenshots un… | f: make, extent …+4
+- factory_demo_power.gd 108 — Demo-Werke für Strom und Holz… | f: build
+- factory_fx_view.gd (Node3D) 492 — Leuchten, Füllstände und Rauc… | f: bind, update …+4
+- factory_geo.gd 209 — Geometrie des Werks in der We… | f: yaw_of, mirrored …+7
+- factory_items_view.gd (Node3D) 353 — Teile auf den Bändern (M5.9 T… | f: bind, update …+5
+- factory_link.gd 443 — Anschluss des Werks der Fabri… | f: setup, sync …+15
+- factory_meshes.gd 271 — Meshes des Werk-Kits für die… | f: path_of, exists …+6
+- factory_mm.gd 100 — Hilfen für MultiMeshes des We… | f: make, put …+4
+- factory_pad_view.gd (Node3D) 130 — Planierte Flächen in der Welt… | f: bind, update
+- factory_parts_view.gd (Node3D) 634 — Bauteile des Werks in der Wel… | f: bind, set_base_stage …+12
+- factory_stairs_mesh.gd 172 — Modell der Etagentreppe (`pro… | f: build
+- factory_vehicles_view.gd (Node3D) 186 — Lieferwagen zwischen Verlades… | f: bind, set_vehicles …+4
+- factory_world.gd (Node3D) 135 — Das Werk der Fabrik F3 in der… | f: bind, set_origin …+3
+- felling_effects.gd (Node3D) 526 — Effekte beim Fällen (M3 Schri… | f: fall_tree, tree_instance …+9
+- fire_fx.gd 366 — Feuer, Glut und Rauch der Bra… | f: material, flame_mesh …+4
+- fire_layout.gd 98 — Anordnung eines Waldbrands (M… | f: flames, stumps
+- fleeing_animals.gd (Node3D) 186 — Fliehende Tiere am Waldrand (… | f: notice_felling, spawn …+3
+- fleet_control.gd (Node) 653 — Fuhrpark-Steuerung der Welt (… | f: setup, sync …+21
+- fleet_view.gd (Node3D) 546 — Fuhrpark in der Welt (M5.5 Te… | f: build, update_base …+21
+- forest_chunk_builder.gd 195 — Baut die Daten und Instanz-Pu… | f: build, rock_buffer …+8
+- forest_chunk_view.gd 40 — Darstellung eines geladenen W… | f: all_nodes
+- forest_debris.gd 77 — Sichtbarkeit je Chunk für den… | f: stump_material, log_material …+3
+- forest_far.gd 315 — Fern-Bäume in gröberen Kachel… | f: group_key, center_x …+11
+- forest_fresh.gd 38 — Hilfen des ForestStreamer (au… | f: note_fresh
+- forest_near.gd 114 — Puffer der Nah-Modelle für de… | f: fill_all, refresh
+- forest_renderer.gd (Node3D) 985 — Rendert den Wald um die Kamer… | f: make_cells, default_concession …+33
+- forest_streamer.gd (Node3D) 929 — Einzelbäume um die Kamera (M5… | f: build, follow …+30
+- forest_tile_filter.gd 83 — Auswahl und Puffer der Baumgr… | f: task, compute …+1
+- forest_tiles.gd 168 — Reine Logik (keine Nodes): ei… | f: block_size, block_center_x …+4
+- forest_wave.gd 84 — Fall-Welle der Einzelbäume (M… | f: update, update_group …+5
+- frame_prof.gd 33 — Zeitmarken je Bild (Perf-Rund… | f: begin, end …+1
+- front_spots.gd 84 — Startplätze für Teleport und… | f: front_position, far_position
+- front_throttle.gd 45 — Sichtbare Rodungsfront hinter… | f: front, watched
+- game_world.gd (Node3D) 1000 — Die 3D-Welt der Hauptszene (P… | f: sync, report_body …+25
+- grass_field.gd (MultiMeshInstance3D) 156 — Grasbüschel um die Kamera (M5… | f: build, set_clear_rects …+3
+- gym_control.gd (Node) 512 — Training an den Gym-Geräten (… | f: setup, hall …+19
+- gym_figure.gd (Node3D) 352 — Die Spielfigur bei der Übung… | f: library, setup …+6
+- gym_hall.gd (Node3D) 281 — Betriebssport-Halle der Werks… | f: build, set_cutaway …+8
+- hand_fell_control.gd (Node) 452 — Hand-Fällen als Minigame in d… | f: setup, active …+3
+- hand_log_view.gd (Node3D) 222 — Holzlogistik in der Welt (M5.… | f: log_mesh, build …+15
+- harvester_arm.gd (Node3D) 85 — Kranarm mit Fällkopf vor der… | f: swing, is_swinging …+3
+- hauler_coins.gd 57 — Münzen beim Abladen der Träge… | f: is_empty, spawn …+1
+- hauler_dests.gd 40 — Ziele der sichtbaren Abholer… | f: collect
+- hauler_gear.gd 55 — Ausrüstung der sichtbaren Trä… | f: attach, log_instance
+- hauler_poses.gd 53 — Stellt Einheiten der HaulerVi… | f: pose, position_of
+- hauler_view.gd (Node3D) 988 — Sichtbare Abholer (M5.10 B5,… | f: build, count …+3
+- held_tool.gd (Node3D) 529 — Werkzeug in der Hand (M3 Teil… | f: foot_style, levels …+19
+- incident_props.gd 275 — Bausteine der Störungs-Darste… | f: trunk, banners …+7
+- incident_view.gd (Node3D) 206 — Darstellung des Gegenwinds (M… | f: setup, pick …+1
+- inspector_figure.gd (Node3D) 138 — Figur des Umweltprüfers in de… | f: place, hit_distance …+1
+- intake_placer.gd (Node3D) 146 — Mini-Bau-Modus nur für Annahm… | f: setup, set_active …+1
+- interact_control.gd (Node) 543 — Interaktion per Blick und Tas… | f: setup, probe …+11
+- jungle_props_view.gd (Node3D) 213 — Darstellung der Dschungel-Dek… | f: build, set_felled_eff …+4
+- jungle_water.gd (Node3D) 384 — Wasser des Nebenflusses (Play… | f: build, follow …+7
+- ladder_tool_models.gd 322 — Platzhalter-Modelle der Werkz… | f: has, build …+8
+- logistics_models.gd 305 — Low-Poly-Modelle der Werks-Lo… | f: material, quay …+5
+- logistics_view.gd (Node3D) 347 — Logistik des Werks in der Wel… | f: setup, set_routes …+6
+- machine_extras_view.gd (Node3D) 271 — Maschinen-Statisten im Dioram… | f: build, update …+5
+- map_streams.gd (Node3D) 243 — Wasser der Bäche und Nebenflü… | f: build, follow …+3
+- night_lights.gd (Node3D) 326 — Lichter bei Nacht, Regen und… | f: setup, apply_quality …+1
+- notch_shape.gd 162 — Fällkerbe am Stamm (Änderungs… | f: material, build …+2
+- pile_view.gd (Node3D) 395 — Polter in der Welt (M5.10 B5,… | f: front_mesh, hand_mesh …+7
+- player_rig.gd (Node3D) 799 — Spieler-Körper in der Ego-Sic… | f: camera, place …+38
+- power_rings_view.gd (Node3D) 211 — Versorgungskreise der Kraftwe… | f: setup, show_works …+1
+- protest_set.gd 200 — Protest vor der Anlage (M6 Te… | f: build
+- sale_handover_view.gd (Node3D) 283 — Sichtbare Übergabe beim Holza… | f: setup, start …+8
+- scene_host.gd (Node) 356 — Szenen-Host (Basis-Umbau B7,… | f: setup, enable …+13 | ->: base.tscn
+- settlement.gd (Node3D) 256 — Vorgebaute Werkssiedlung der… | f: build, node_of …+6
+- sky_shells.gd (Node3D) 131 — Hüllen über dem Boden, nur au… | f: build, follow …+3
+- sky_view.gd (Node3D) 384 — Darstellung von Tageszeit und… | f: setup, shift_origin …+4
+- stand_model.gd 58 — Mobiler Verkaufsstand (M5.10… | f: build
+- task_arrow.gd (Node3D) 102 — Fabrik-Umbau Paket B: Weltpfe… | f: setup, aim
+- terrain_clipmap.gd (Node3D) 151 — Geometrie-Clipmap des Bodens… | f: build, cell_size …+7
+- terrain_look.gd 75 — Verbindet Terrain (reine Logi… | f: detail_texture, apply …+2
+- tool_hand.gd (Node3D) 195 — Ego-Hand am Werkzeug (Playtes… | f: create, grip_in_hand …+4
+- tool_models.gd 505 — Werkzeuge der Ego-Sicht im Lo… | f: material, user_tool …+11
+- toon_mesh.gd 326 — Baukasten für Low-Poly-Modell… | f: material, material_bright …+16
+- trade_site.gd (Node3D) 296 — Holzhandel am Spawn (M5.10 Te… | f: setup, place_stand_here …+9
+- vehicle_models.gd 225 — Außenmodelle und Cockpitrahme… | f: build, seat_character …+7
+- vehicle_placer.gd (Node) 327 — Fabrik-Umbau Paket C (Entsche… | f: setup, is_placing …+7
+- water_surface.gd (MeshInstance3D) 79 — Wasserspiegel der freien Welt… | f: shader_path, track …+4
+- waterfall_mist.gd (MultiMeshInstance3D) 127 — Gischt und Nebel am Fuß der W… | f: build, build_feet …+2
+- waterfall_sheets.gd (Node3D) 243 — Wasservorhang der Wasserfälle… | f: build, follow …+3
+- world_border_view.gd (Node3D) 300 — Sichtbare Weltgrenze (User-En… | f: attach, setup …+2
+- world_look.gd 408 — Licht, Himmel, Nebel und Farb… | f: capture, apply_quality …+8
+- world_rebuild.gd 43 — Baut den Wald der Welt-Szene… | f: forest, debug_action
+- world_site_view.gd (Node3D) 218 — Bauten der Welt am Landepad (… | f: setup, sync_now …+5
+
+## src/world/base/ — Basis-Stationen (15 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+- base_models.gd 86 — Modelle der Basis (`assets/mo… | f: look_id, instance …+4
+- base_prop.gd (Node3D) 51 — Feste Station der Basis aus e… | f: build, ray_hit
+- base_stations.gd (Node3D) 329 — Feste Stationen der Basis (Pa… | f: setup, leave …+6
+- casino_dealer.gd (Node3D) 208 — Croupier am Tisch („RISK OFFI… | f: build, dock …+4
+- casino_station.gd (Node3D) 201 — Das Kasino der Basis (Raum `c… | f: setup, react …+2
+- casino_table.gd (Node3D) 146 — Spieltisch des Kasinos aus Pr… | f: build, ray_hit
+- casino_walls.gd 116 — Innenverkleidung des Kasinos… | f: build
+- gym_station.gd (Node3D) 87 — Gym-Ecke der Basis (Paket B9,… | f: build
+- hand_station_node.gd (Node3D) 262 — Ansicht einer Hand-Station in… | f: build, set_automated …+5
+- hand_stations_view.gd (Node3D) 178 — Alle Hand-Stationen der Basis… | f: setup, sync …+4
+- hand_work_control.gd (Node) 270 — Handarbeit an einer Station d… | f: setup, using …+5
+- outside_view.gd (Node3D) 851 — Aussicht aus den Basis-Fenste… | f: attach, build …+14
+- room_door_picker.gd 34 — Blickprüfung der Raumtüren: l… | f: targets
+- teleporter_station.gd (Node3D) 107 — Teleporter-Station der Basis… | f: build, set_charge …+2
+- upgrade_cinematic.gd (Node) 186 — Umrüst-Moment (Paket B10, `do… | f: setup, play …+2
+
+## src/ui/ — UI/HUD (90 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+- achievement_toast.gd (Control) 199 — Erfolgs-Toast (Plan 2.4/2.6):… | ->: achievement.svg, report.svg
+- base_ui.gd (Node) 82 — Oberfläche der Basis-Statione…
+- body_hud.gd (PanelContainer) 114 — Körper-Anzeige im HUD (M5.10…
+- build_glyph.gd (Control) 74 — Kleines Symbol neben dem Bau-…
+- build_hotbar.gd (PanelContainer) 242 — Schnellleiste des Bau-Modus u…
+- build_menu.gd (Control) 709 — Q-Menü des Bau-Modus (Fabrik-…
+- build_panel.gd (PanelContainer) 185 — Bau-HUD links (M5.9 Paket UI;…
+- build_tag.gd (PanelContainer) 303 — Schild am Ghost (M5.9 Paket U…
+- build_thumbs.gd (Node) 90 — Fabrik-Umbau Paket A: Vorscha…
+- build_ui.gd (Control) 427 — Oberfläche des Bau-Modus (M5.…
+- casino_blackjack_view.gd (Control) 288 — Blackjack im Kasino-Fenster:…
+- casino_cards.gd 112 — Spielkarten für das Blackjack…
+- casino_chips.gd (HBoxContainer) 75 — Chip-Auswahl des Kasino-Fenst…
+- casino_dealer_lines.gd 61 — Sprüche des Croupiers („RISK…
+- casino_dealer_portrait.gd (Control) 57 — Kleines Porträt des Croupiers…
+- casino_overlay.gd (Control) 207 — Kasino-Fenster der Basis: E a…
+- casino_roulette_view.gd (Control) 507 — Roulette im Kasino-Fenster: E…
+- casino_text.gd 37 — Texte des Kasino-Fensters: Ab…
+- clipboard_view.gd (Control) 237 — Übersicht „Kennzahlen“ auf ei…
+- compass_bar.gd (Control) 177 — Kompass-Leiste oben in der Mi…
+- concession_dialog.gd (Control) 324 — Dialog „Konzession erneuern“…
+- consume_overlay.gd (ColorRect) 94 — Dezente Nebenwirkungs-Effekte…
+- crosshair.gd (Control) 106 — Fadenkreuz der Ego-Sicht (Pla…
+- debug_menu.gd (Control) 459 — Debug-Menü (Plan 4.4, M2 Schr…
+- drag_tile.gd (PanelContainer) 29 — Kachel, die sich auf einen Pl…
+- end_screen.gd (Control) 502 — Endsequenz und Endstatistik (… | ->: end_report.svg
+- endless_panel.gd (Control) 366 — Endlos-Bilanz (nach „Weiterwi…
+- event_panel.gd (Control) 369 — Ereignis-Karten rechts unter… | ->: clock.svg, inspector.svg …+1
+- exhaust_vignette.gd (ColorRect) 43 — Erschöpfungs-Effekt (M5.10 B3…
+- factory_task_list.gd (Control) 432 — Fabrik-Umbau Paket B: Aufgabe…
+- fast_travel_menu.gd (Control) 181 — Dienstreise (M5.5 Teil 3, Kon…
+- finale_card.gd (PanelContainer) 140 — Karte „Kettenzug-Steuerung“ i… | ->: chain.svg
+- finale_vignette.gd (ColorRect) 84 — Bildrand im Kettenzug-Finale…
+- floating_numbers.gd (Control) 90 — Schwebende Zahlen mit Icon üb…
+- fps_overlay.gd (Label) 71 — Leistungs-Overlay (Paket P):…
+- gym_game_boards.gd 292 — Spielfelder der vier Tasten-…
+- gym_game_view.gd (Control) 470 — Anzeige und Eingabe der Gym-M…
+- gym_panel.gd (PanelContainer) 170 — Anzeige während des Trainings…
+- hand_fell_view.gd (Control) 296 — Anzeige des Hand-Fäll-Minigam…
+- heat_gauge.gd (Control) 63 — Anzeige der Wärmelast im Kett…
+- hotbar_slot_view.gd (PanelContainer) 151 — Ein Platz der Schnellleiste i…
+- hotbar_strip.gd (HBoxContainer) 69 — Die zehn Plätze der Schnellle…
+- hr_panel.gd (Control) 418 — HR-Tafel v1 (Playtest 2026-12…
+- hud.gd (Control) 602 — Cartoon-HUD (M5.5 Teil 5, Kon…
+- hud_badge.gd (PanelContainer) 92 — Plakette im Cartoon-HUD (M5.5…
+- info_ui.gd (Control) 214 — Fenster und Leisten, die nich…
+- interact_prompt.gd (PanelContainer) 180 — Tasten-Hinweis neben dem Fade…
+- inventory_window.gd (Control) 470 — Kleines Inventarfenster (Play…
+- item_bar.gd (PanelContainer) 45 — Gegenstands-Leiste im Spiel (…
+- key_hint.gd (PanelContainer) 130 — Kontext-Hinweis unten in der…
+- license_screen.gd (Control) 292 — Lizenz-Screen (Plan M5 Schrit…
+- map_canvas.gd (Control) 522 — Zeichenfläche der großen Kart…
+- map_legend.gd (PanelContainer) 129 — Legende der großen Karte (M6…
+- map_palette.gd (PanelContainer) 118 — Auswahl der Markierungsart au…
+- map_scale_bar.gd (Control) 47 — Maßstabsbalken der großen Kar…
+- map_style.gd 287 — Zeichenstil der großen Karte…
+- map_table_overlay.gd (Control) 242 — Kartentisch-Fenster der Basis…
+- map_table_tube.gd 75 — Karte „Röhre: Durchsatz“ im K…
+- map_texture.gd 150 — Kartenbilder des Geländes für…
+- map_ui.gd (Node) 138 — Verbindet große Karte (MapVie…
+- map_view.gd (Control) 513 — Große Karte auf Taste M (M6 T…
+- menu_style.gd 148 — Cartoon-Look für Menü und Liz…
+- minigame_overlay.gd (Control) 229 — Anzeige des Hand-Minigames (M…
+- minimap.gd (Control) 88 — Minimap im HUD (M6 Teil 4): r…
+- minimap_canvas.gd (Control) 174 — Zeichenfläche der Minimap (Mi…
+- offline_dialog.gd (Control) 149 — Dialog „Während du weg warst“… | ->: clock.svg
+- pause_menu.gd (Control) 172 — Esc-Menü im Spiel (M5.6b): We…
+- quarterly_dialog.gd (Control) 237 — Quartalsbericht-Fenster (Plan… | ->: report.svg
+- recipe_book_window.gd (Control) 496 — Rezeptbuch (Playtest W4, Tast…
+- recipe_tree_view.gd (Control) 197 — Produktbaum des Rezeptbuchs (…
+- save_slots_panel.gd (Control) 328 — Spielstand-Plätze im Hauptmen…
+- scale_bar.gd (PanelContainer) 81 — Maßstabsangabe im HUD ab Stuf…
+- settings_menu.gd (Control) 396 — Einstellungsmenü (Plan 2.6 „E…
+- shop_art.gd 172 — Bilder des Shops (M5.10, `doc…
+- shop_overlay.gd (Control) 73 — Shop-Fenster am Ladentresen (…
+- shop_preview.gd (Control) 135 — Drehbare 3D-Vorschau im Shop-…
+- shop_window.gd (PanelContainer) 863 — Shop-Fenster als Katalogseite…
+- skill_icons.gd 67 — Austauschbare Icons der Wachs…
+- skill_node_card.gd (PanelContainer) 173 — Tooltip-Karte eines Knotens d…
+- skill_tree_rail.gd 81 — Feste Schilderleiste am linke…
+- skill_tree_view.gd (Control) 997 — Wachstumsstrategie (M5.5 Teil…
+- staff_panel.gd (PanelContainer) 465 — Personal-Liste der großen Kar…
+- stump_bar.gd (Control) 100 — Stamm-Leiste oben rechts (M5.…
+- ticker_bubble.gd (Control) 258 — News-Ticker als Sprechblase e…
+- title_screen.gd (Control) 435 — Hauptmenü beim Start (M5.6b):…
+- tool_wheel.gd (Control) 222 — Werkzeug-Rad (Entscheidung 20…
+- toon_theme.gd 247 — Cartoon-Theme für HUD, Wachst… | ->: lock.svg
+- travel_fx.gd (Control) 102 — Overlay des Teleporter-Warps… | ->: travel_warp.gdshader
+- vehicle_wheel.gd (Control) 178 — Fahrzeug-Rad (M5.5 Teil 3, Ko…
+- works_card.gd (Control) 595 — Werks-Karte (E am Bauteil im…
+
+## src/autoload/ — Autoloads (3 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+- audio_manager.gd (Node) 868 — Autoload „AudioManager“ (M5 S…
+- game_manager.gd (Node) 582 — Autoload „GameManager“: dünne…
+- save_manager.gd (Node) 101 — Autoload „SaveManager“: dünne…
+
+## src/ — Wurzel (2 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+- app.gd (Node) 131 — Wurzel-Szene des Spiels (M5.6… | ->: main.tscn
+- main.gd (Node) 998 — Hauptszene: startet die Parti… | ->: capital.svg, inspector.svg …+1
+
+## tools/ — Werkzeuge (verify, Balancing, Screenshots) (79 Dateien; Zeile: Datei [ClassName] [(extends)] Zeilen — Doc; f: öffentliche Funktionen; ->: preload/load)
+- aussicht_test.gd (Node3D) 186 — Testszene der Fensteraussicht…
+- balance_checks.gd 727 — Asserts des Balancing-Simulat…
+- balance_checks_b2.gd 62 — Asserts G8 und G9 des Balanci…
+- balance_checks_b6.gd 129 — Struktur-Asserts nach dem Bas…
+- balance_checks_producers.gd 74 — Simulator-Asserts der Produze…
+- balance_checks_w.gd 128 — Simulator-Asserts der Fabrik…
+- balance_factory3.gd 748 — Bot-Planer der Fabrik F3 für…
+- balance_hand.gd 223 — Eigenleistung und Charakter i…
+- balance_haul_stats.gd 33 — Zähler eines Simulator-Laufs…
+- balance_incidents.gd 97 — Ereignis-Lauf des Asserts G16…
+- balance_intake.gd (IntakeSink) 53 — Ersatz der Annahmen für den S…
+- balance_ladder.gd 430 — Hand-Leiter im Balancing-Simu…
+- balance_logistics.gd 211 — Holzlogistik im Balancing-Sim…
+- balance_output.gd 149 — Ausgabe des Balancing-Simulat…
+- balance_profiles.gd 159 — Spieler-Profile des Balancing…
+- balance_renewal.gd 60 — Hand-Leiter und Konzessions-E…
+- balance_runner.gd 980 — Spielt ein Spieler-Profil geg…
+- balance_sim.gd (SceneTree) 97 — Balancing-Simulator (Plan 2.3…
+- balance_slots.gd 27 — Fabrik-Umbau Paket C: Simulat…
+- balance_staff.gd 129 — Assert G16 des Balancing-Simu…
+- bench_base.gd (Node) 121 — Benchmark der Basis je Ausbau… | ->: main.tscn
+- check_export_audio.gd (SceneTree) 59 — Prüft ein exportiertes Spielp…
+- factory_chain.gd 183 — Baut Werksketten der Fabrik F…
+- factory_sim_bench.gd (SceneTree) 188 — Benchmark `factory_sim_max` (…
+- make_checkpoints.gd (SceneTree) 78 — Erzeugt die Checkpoint-Spiels…
+- make_sim_modules.gd (SceneTree) 36 — Erzeugt `tools/data/sim_modul…
+- nature_probe.gd (SceneTree) 45 — Prüft die Platzierung der Nat…
+- palette_atlas.gd (SceneTree) 63 — Schreibt den Farbpaletten-Atl…
+- parse_check.gd (SceneTree) 42 — Lädt alle eigenen .gd- und .t…
+- playthrough_bot.gd 251 — Spielt eine laufende GameSess…
+- props_hash.gd (SceneTree) 18 — Gibt Anzahl und Hash der Dsch…
+- screenshot.gd (Node) 1000 — Rendert eine Szene (Forward+,…
+- screenshot_anim.gd 76 — Screenshot-Zustände für die B…
+- screenshot_base.gd (Node) 187 — Screenshot-Zustände der Basis… | ->: main.tscn
+- screenshot_basis.gd (Node) 226 — Screenshots der Basis mit Räu… | ->: main.tscn
+- screenshot_build.gd 387 — Screenshot-Zustände für den B…
+- screenshot_build_ground.gd 199 — Screenshot-Zustände für Funda…
+- screenshot_endless.gd 60 — Screenshot-Zustände für Endlo…
+- screenshot_fell.gd 62 — Screenshot-Zustände des Hand-…
+- screenshot_gegenwind.gd 159 — Screenshot-Zustände des Gegen…
+- screenshot_hand.gd 379 — Screenshot-Zustände für Handh…
+- screenshot_hand_base.gd (Node) 222 — Screenshot-Zustände der Hand-… | ->: main.tscn
+- screenshot_hit.gd 26 — Screenshot-Zustand „Treffer“…
+- screenshot_info.gd 107 — Screenshot-Zustände für Baume…
+- screenshot_interior.gd 166 — Screenshot-Zustände für begeh…
+- screenshot_kasino.gd (Node) 146 — Screenshots des Kasinos (Raum… | ->: main.tscn
+- screenshot_logistics.gd 131 — Screenshot-Zustände der Logis…
+- screenshot_logs.gd 209 — Screenshot-Zustände für Polte…
+- screenshot_map.gd 186 — Screenshot-Zustände der große…
+- screenshot_pause.gd 58 — Screenshot-Zustände „Bier und…
+- screenshot_place.gd 45 — Fabrik-Umbau Paket C: Screens…
+- screenshot_reset.gd 56 — Screenshot-Zustände des Welt-…
+- screenshot_shop.gd 27 — Screenshot-Zustand für das Sh…
+- screenshot_sky.gd 65 — Screenshot-Zustände für Tages…
+- screenshot_tasks.gd 319 — Screenshot-Zustände für die e…
+- screenshot_trade.gd 142 — Screenshot-Zustände von Händl…
+- screenshot_vehicle.gd 57 — Screenshot-Zustände im Fahrze…
+- screenshot_warp.gd (Node) 78 — Screenshots der Basis-Szene u… | ->: main.tscn
+- screenshot_welt.gd 74 — Screenshot-Zustände der Welt-…
+- screenshot_werk.gd 203 — Screenshot-Zustände der Fabri…
+- shop_icons.gd (Node) 287 — Erzeugt die Shop-Symbole (M5.…
+- sim_modules.gd 327 — Bot-Module für den Balancing-…
+- smoke_audio.gd 31 — Smoke-Test-Schritt „Ton-Zusam…
+- smoke_base.gd 176 — Smoke-Test-Schritt „Basis und…
+- smoke_base_run.gd (Node) 35 — Schnellläufer für den Schritt… | ->: main.tscn
+- smoke_build.gd (Node) 304 — Smoke-Test des Bau-Modus in d…
+- smoke_factory.gd (SceneTree) 133 — Smoke-Test der Fabrik F3 (M5.…
+- smoke_fleet.gd 180 — Smoke-Test-Schritt „Fuhrpark“…
+- smoke_full_run.gd 30 — Fabrik-Umbau Paket C: Hilfe f…
+- smoke_gym.gd 217 — Smoke-Test-Schritt „Gym“ (M5.…
+- smoke_hand.gd 110 — Smoke-Test-Schritt „Hand-Stat…
+- smoke_hand_run.gd (Node) 41 — Schnellläufer für den Schritt… | ->: main.tscn
+- smoke_menu.gd 156 — Smoke-Test-Schritte „Hauptmen…
+- smoke_test.gd (Node) 1000 — Smoke-Test (Plan 4.2 Schritt… | ->: app.tscn
+- smoke_trader.gd 311 — Smoke-Test-Schritt „Händler u…
+- smoke_world_checks.gd 348 — Teil des Smoke-Tests (tools/s…
+- terrain_map_probe.gd (SceneTree) 95 — Prüft die Blender-Karte Terra…
+- terrain_stats.gd (SceneTree) 69 — Werkzeug (M5.5 Teil 2, kompak…
+- warp_frames.gd (Node) 121 — Frame-Log des Teleporter-Warp… | ->: main.tscn
+
+## test/unit (229 Dateien, 2403 Tests; Datei test_<x>.gd, Zahl = Anzahl `func test_`)
+asset_map:15, audio_cues:7, audio_manager:17, audio_mix:13, balance_runner:12, base_a1_models:7, base_decor:6, base_fixed:4, base_hand_models:2, base_kit_s2_s4:5, base_rooms:16, base_rooms_direct:4, base_stations:18, base_tutorial:4, basis_a4_models:1, belt_router:11, belt_start_ports:2, benchmark_run:8, body_readout:2, build_belt_link:10, build_hud_model:14, build_keys:6, build_menu_model:8, build_palette:10, build_pick:5, build_preview:7, build_text:9, build_tool:33, cart_model:2, casino:27, chain_pull:21, chain_slots:6, chase_cam:8, checkpoints:6, chop_state:4, clearing_pattern:13, clipmap_morph:5, commands:14, compass_bar:4, compass_math:6, concession:13, concession_goal:6, consume_fx:10, consume_view:7, content:10, coop_rules:5, core_coverage:1, core_gaps:6, credits:7, crew_chains:5, crew_fell_queue:11, crew_pending:5, crew_plan:18, crew_route:9, crew_spacing:9, crew_start_idle:2, crew_task:2, crews_world:13, debug_menu:8, debug_tools:6, defs:38, defs_factory3:21, defs_haulers:6, defs_simulation:5, economy:39, end_report:4, endless:15, engine_sound:6, event_panel_layout:2, event_signals:4, example:3, export_presets:10, factory_anim_pick:5, factory_anim_view:3, factory_build:23, factory_floors:20, factory_logistics:9, factory_map:21, factory_model_bounds:1, factory_net:15, factory_oracle:9, factory_parts_view:13, factory_plan:14, factory_power:6, factory_session:21, factory_sim:4, factory_sim_nodes:19, factory_sim_state:6, factory_stack:29, factory_stack_perf:3, factory_tasks:12, fall_motion:8, fall_wave:5, far_relief:6, fell_timing:14, felling_effects:10, finale_ui:11, fire_fx:5, flee_path:4, fleet:11, fleet_world:11, forest_cells:17, forest_far:5, forest_mapping:15, forest_tiles:5, fps_overlay:2, game_manager:23, game_session:27, game_state:12, game_world:38, graphics_quality:4, gym:18, gym_games:21, gym_games_more:23, hand_fell:15, hand_felled:15, hand_grip:11, hand_log_auto:11, hand_logs:19, hand_stations:20, hand_view_model:4, haul_mods:7, haul_sim:12, haul_traffic:11, hauler_standby:4, hauler_traffic_sim:3, hotbar_slots:18, hotbar_ui:16, hr_board:16, hr_hauler_view:11, hr_panel:4, hud_model:7, i18n_keys:11, incidents:26, intake_commands:10, interaction:23, interiors:14, jungle_props:12, jungle_world:4, log_cleanup:4, log_commands:5, log_piles:17, logistics_view:4, logistics_world:11, machine_extras:11, main_menu:11, map_markers:5, map_model:10, map_texture:1, map_view:6, map_view_math:5, map_water:5, minigame:12, models_m5:12, music_mood:5, music_plan:7, nature_spots:10, news_ticker:9, number_format:23, offline:17, outside_view:14, own_models:12, palette:9, park_spot:3, pile_plan:6, player_motion:12, playthrough:1, power_fuels:11, power_report:5, producer_slots:12, progress_track:11, quarterly_report:13, recipe_book:11, reporting:15, resistance_events:16, sale_feedback:1, satire_content:10, satire_ui:12, save_codec:28, save_slots:9, save_store:14, scale_math:3, scene_host:20, settings_menu:6, shop_access:10, shop_model:36, shop_window:13, simulation:27, site_keepout:6, skill_tree:24, skill_tree_layout:7, skill_tree_view:9, sky:21, sky_palette:8, sky_shells:3, sky_view:10, staff:17, staff_ui:10, state_blocks:15, stream_grid:3, telemetry_log:6, terrain:15, terrain_clipmap:2, terrain_map:14, tool_hand:8, tool_ladder:6, tool_swing:12, tool_wheel:4, travel:12, tributary:9, tube:9, tube_upgrade:10, vantage_math:12, vehicle_aim:5, vehicle_heading:5, vehicle_motion:11, vehicle_place_check:7, view_envelope:4, waterfalls:5, weather_options:8, works_card_model:12, works_world_map:7, world_border:13, world_defs:8, world_intakes:5, world_mood:6, world_origin:3, world_reset:9, world_reset_scene:3
+
+## Index Thema -> Dateien (Präfix `<thema>_<suffix>.gd`; Ordner: core=src/core, world=src/world, base=src/world/base, ui=src/ui, auto=src/autoload, tools=tools)
+- audio: core[cues,mix] auto[manager]
+- balance: tools[checks,checks_b2,checks_b6,checks_producers,checks_w,factory3,hand,haul_stats,…+11]
+- base: core[commands,fixed,layout,rooms,state,tutorial] world[backdrop,buildings,chute_view,decor,kit,look,rooms_view,works_view,…+1] base[models,prop,stations] ui[ui]
+- body: core[fx_setting,readout] ui[hud]
+- build: core[area,belt_link,hud_model,keys,menu_model,palette,pick,preview,…+3] world[ghost_view,mode,space] ui[glyph,hotbar,menu,panel,tag,thumbs,ui]
+- casino: core[blackjack,commands,layout,roulette,state] base[dealer,station,table,walls] ui[blackjack_view,cards,chips,dealer_lines,dealer_portrait,overlay,roulette_view,text]
+- chain: core[pull,slots] world[pull_view]
+- consume: core[fx] world[view] ui[overlay]
+- crew: core[fell_queue,nav,plan,pose,route,spacing,task] world[animals,chains,effects,figures,lod,machines,pending,place,…+5]
+- defs: core[-,base,casino,endless,events,factory3,factory3_check,felling,…+16]
+- factory: core[anim_pick,blueprint,build,build_cmds,build_run,carry,clearing,commands3,…+27] world[anim_view,bench,demo,demo_power,fx_view,geo,items_view,link,…+7] ui[task_list] tools[chain,sim_bench]
+- fleet: core[-] world[control,view]
+- forest: core[cells,mapping,state] world[chunk_builder,chunk_view,debris,far,fresh,near,renderer,streamer,…+3]
+- game: core[command,event,session,state] world[world] auto[manager]
+- gym: core[circle_game,combo_game,game,game_def,hold_game,layout,rhythm_game,targets_game,…+2] world[control,figure,hall] base[station] ui[game_boards,game_view,panel]
+- hand: core[fell_command,fell_game,fell_rules,felled,grip,interact,ladder,log_commands,…+3] world[fell_control,log_view] base[station_node,stations_view,work_control] ui[fell_view]
+- haul: core[mods,sim,traffic]
+- hauler: world[coins,dests,gear,poses,view]
+- hotbar: core[slots] ui[slot_view,strip]
+- hr: core[board,commands] ui[panel]
+- hud: core[model] ui[-,badge]
+- incident: core[fire,state,target] world[props,view]
+- intake: core[commands,sink] world[placer]
+- jungle: core[props] world[props_view,water]
+- log: core[cleanup,commands,piles]
+- map: core[bake,markers,model,settings,staff_tool,table,view_math] world[streams] ui[canvas,legend,palette,scale_bar,style,table_overlay,table_tube,texture,…+2]
+- player: core[motion,state] world[rig]
+- progress: core[commands,state,track]
+- recipe: core[book,graph] ui[book_window,tree_view]
+- room: core[build_area,doors] base[door_picker]
+- save: core[codec,slots,store] ui[slots_panel] auto[manager]
+- screenshot: tools[-,anim,base,basis,build,build_ground,endless,fell,…+21]
+- shop: core[access,catalog,model] ui[art,overlay,preview,window] tools[icons]
+- skill: core[hire,tree,tree_layout] ui[icons,node_card,tree_rail,tree_view]
+- sky: core[cycle,look,palette,state] world[shells,view]
+- smoke: tools[audio,base,base_run,build,factory,fleet,full_run,gym,…+6]
+- staff: core[commands,effects,pool,roster] ui[panel]
+- terrain: core[-,map] world[clipmap,look] tools[map_probe,stats]
+- tool: core[kit,swing] world[hand,models] ui[wheel]
+- tube: core[-,sink,upgrade]
+- vehicle: core[aim,instance,motion,place_check,pose] world[models,placer] ui[wheel]
+- world: core[border,intakes,mood,origin,reset,run] world[border_view,look,rebuild,site_view]
+
+## Schlüsselwort im Dateinamen -> Anzahl Dateien (Suche: `ls src/*/*<wort>*`)
+casino:18, tool:10, hand_fell:7, base:25, tube:5, gym:18, world_border:2, fell:13, save:5, crew:20, factory:58, build:33, defs:24, balance:19, screenshot:29, smoke:14, vehicle:12, forest:14, audio:5

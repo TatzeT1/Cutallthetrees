@@ -173,6 +173,7 @@ static func _setup_stump(world: GameWorld) -> bool:
 		push_error("SCREENSHOT: --hand=stump: kein Baum vor der Kamera")
 		return false
 	world.step_to(best, 1.6)
+	GameManager.session.defs.felling.hand.enabled = false  # alter Hieb statt Minigame
 	for _i: int in 2000:
 		world.use_tool()
 		if not world.renderer.streamer.is_standing(best):

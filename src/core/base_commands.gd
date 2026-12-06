@@ -17,6 +17,8 @@ static func run(
 			r.reason = BaseRooms.stage_up(s.defs, s.state, r.data)
 		GameCommand.BASE_BULB:
 			r.reason = BaseLight.buy(s.defs, s.state, r.data)
+		GameCommand.TUBE_UPGRADE:
+			r.reason = TubeUpgrade.run(s.defs, s.state, r.data)
 		_:
 			r.reason = CasinoCommands.run(s.defs, s.state, type, cmd, p, r.data)
 	r.ok = r.reason == ""

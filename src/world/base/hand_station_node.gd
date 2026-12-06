@@ -1,7 +1,7 @@
 class_name HandStationNode
 extends Node3D
 ## Ansicht einer Hand-Station in der Basis (Paket B10): das Modell aus `assets/models/base/hand/`
-## (Sägebock, Häckselkurbel, Erdmeiler, Werkbank, Stempeltisch) oder, bis das Asset da ist, ein
+## (alle elf Stationen) oder, bis das Asset da ist, ein
 ## beschrifteter Quader als Platzhalter. Beim Arbeiten gibt es einen Ruck am beweglichen Teil,
 ## Funken bei Perfekt-Treffern und Späne sonst. Nach dem Umrüsten ([method set_automated]) steht
 ## statt des Handwerkzeugs eine Maschine mit Motor und grüner Statuslampe da. Die Blickprüfung
@@ -9,7 +9,19 @@ extends Node3D
 ## [BaseModels].
 
 ## Bewegliche Teile der Modelle (Namen der Pivots), das erste vorhandene ruckelt.
-const PIVOTS: PackedStringArray = ["saw", "crank", "hammer", "stamp", "shovel", "flap"]
+const PIVOTS: PackedStringArray = [
+	"saw",
+	"crank",
+	"hammer",
+	"stamp",
+	"shovel",
+	"flap",
+	"knife",
+	"stirrer",
+	"spray",
+	"press",
+	"sieve"
+]
 ## Höhe der Platzhalter (m) und Farbe der Handwerkzeuge, der Maschinen und der Statuslampe.
 const PLACEHOLDER_H: float = 1.1
 const COLOR_HAND: Color = Color(0.62, 0.46, 0.28)

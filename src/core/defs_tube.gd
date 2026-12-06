@@ -8,6 +8,7 @@ extends RefCounted
 const KEYS: PackedStringArray = [
 	"buffer_lots",
 	"rate_lots_per_min",
+	"rate_cost",
 	"raw_factor",
 	"landing",
 	"intake_slots",
@@ -29,6 +30,8 @@ class TubeDef:
 	var buffer_lots: PackedInt32Array = [24]
 	## Durchsatz in Losen je Minute je Stufe.
 	var rate_lots_per_min: PackedFloat64Array = [6.0]
+	## Preis ($) der Stufe i + 1 (Eintrag i); leer = kein Ausbau (Knoten „Röhren-Durchsatz I–V“).
+	var rate_cost: PackedFloat64Array = []
 	## Anteil des Preises, den der Rohverkauf (Überlauf an der Annahme) zahlt.
 	var raw_factor: float = 0.5
 	## Landepad (Paket B11): Mitte (Welt-x/z), Drehung (rad) und Ankunftsplatz der Figur; Haupt-
@@ -63,6 +66,12 @@ class TubeDef:
 	func clamp_level(level: int) -> int:
 		return clampi(level, 0, maxi(levels() - 1, 0))
 
+	## Preis der Stufe [param level] (ab 1); -1 = es gibt sie nicht.
+	func cost_of(level: int) -> float:
+		if level < 1 or level > rate_cost.size() or level >= levels():
+			return -1.0
+		return rate_cost[level - 1]
+
 	func buffer_at(level: int) -> int:
 		return buffer_lots[clamp_level(level)]
 
@@ -83,6 +92,8 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	for v: float in _num_list(d, s, "buffer_lots", p):
 		t.buffer_lots.append(int(v))
 	t.rate_lots_per_min = _num_list(d, s, "rate_lots_per_min", p)
+	if s.has("rate_cost"):
+		t.rate_cost = _num_list(d, s, "rate_cost", p)
 	t.raw_factor = d._opt_num(s, "raw_factor", p, t.raw_factor)
 	t.intake_cost = d._opt_num(s, "intake_cost", p, t.intake_cost)
 	t.intake_growth = d._opt_num(s, "intake_growth", p, t.intake_growth)
@@ -146,6 +157,12 @@ static func validate(d: Defs) -> void:
 			d._err("%s.buffer_lots[%d]" % [p, i], "Puffer müssen aufsteigen")
 		if i > 0 and t.rate_lots_per_min[i] < t.rate_lots_per_min[i - 1]:
 			d._err("%s.rate_lots_per_min[%d]" % [p, i], "Durchsatz muss aufsteigen")
+	if t.rate_cost.size() > maxi(n - 1, 0):
+		d._err(p + ".rate_cost", "höchstens eine Zahl je Ausbaustufe (Stufen minus 1)")
+	for i: int in t.rate_cost.size():
+		d._in_range(t.rate_cost[i], 0.0, 1.0e15, "%s.rate_cost[%d]" % [p, i])
+		if i > 0 and t.rate_cost[i] < t.rate_cost[i - 1]:
+			d._err("%s.rate_cost[%d]" % [p, i], "Preise müssen aufsteigen")
 	d._in_range(t.raw_factor, 0.0, 1.0, p + ".raw_factor")
 	if t.intake_slots.is_empty() or t.intake_slots.size() > MAX_LEVELS:
 		d._err(p + ".intake_slots", "1 bis %d Werte nötig" % MAX_LEVELS)

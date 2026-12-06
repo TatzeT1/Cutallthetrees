@@ -182,3 +182,15 @@ static func stage_up(defs: Defs, state: GameState, data: Dictionary) -> String:
 	data["stage"] = state.base.stage
 	data["price"] = next.price
 	return ""
+
+
+## Führt einen Ausbau-Befehl der Basis aus (`room_unlock`, `base_stage_up`, `tube_upgrade`);
+## "" bei Erfolg, sonst der Grund. [param data] bekommt die Nutzdaten für das Ereignis.
+static func run_build(
+	defs: Defs, state: GameState, type: String, cmd: Dictionary, data: Dictionary
+) -> String:
+	if type == GameCommand.ROOM_UNLOCK:
+		return unlock(defs, state, GameCommand.arg_str(cmd, "room"), data)
+	if type == GameCommand.TUBE_UPGRADE:
+		return TubeUpgrade.run(defs, state, data)
+	return stage_up(defs, state, data)

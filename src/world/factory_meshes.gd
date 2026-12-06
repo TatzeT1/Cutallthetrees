@@ -30,6 +30,7 @@ static var _proxy_mats: Array[StandardMaterial3D] = []
 static var _tris: Dictionary[int, int] = {}
 static var _scroll_shader: Shader = null
 static var _scroll_mats: Dictionary[String, ShaderMaterial] = {}
+static var _glass_mats: Dictionary[int, StandardMaterial3D] = {}
 
 
 ## Pfad der Szene zu "ordner/id" (mit [param far] die `_far`-Variante).
@@ -199,6 +200,9 @@ static func _material(src: Material, scroll: float) -> Material:
 	var std: StandardMaterial3D = src as StandardMaterial3D
 	if std == null:
 		return src
+	# Glas (Alpha-Überblendung, z. B. Basis-Fassade) bleibt durchsichtig statt Toon-Fläche.
+	if AssetMeshes.is_glass(std):
+		return _glass_material(std)
 	var tex: Texture2D = std.albedo_texture
 	if scroll != 0.0 and tex != null and tex.resource_path.contains(RUBBER_TAG):
 		var key: String = "%s|%.2f" % [tex.resource_path, scroll]
@@ -215,6 +219,24 @@ static func _material(src: Material, scroll: float) -> Material:
 			_scroll_mats[key] = mat
 		return _scroll_mats[key]
 	return AssetMeshes.toon_scene_material(std)
+
+
+## Durchsichtiges Glas aus dem Paket-Material [param src]: leichte Tönung, glatt (Spiegelung der
+## Umgebung), Alpha-Überblendung ohne Tiefenschreiben (keine Sortierfehler im MultiMesh).
+static func _glass_material(src: StandardMaterial3D) -> StandardMaterial3D:
+	var key: int = src.get_instance_id()
+	if _glass_mats.has(key):
+		return _glass_mats[key]
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var c: Color = src.albedo_color
+	mat.albedo_color = Color(c.r, c.g, c.b, clampf(c.a, 0.18, 0.4))
+	mat.roughness = 0.08
+	mat.metallic = 0.0
+	mat.metallic_specular = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_glass_mats[key] = mat
+	return mat
 
 
 ## Mittlere Farbe des Modells "ordner/id" (Ersatz-Quader, Füllstand); grau, wenn es fehlt.
