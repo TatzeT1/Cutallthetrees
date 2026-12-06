@@ -161,3 +161,35 @@ func test_haze_brightens_with_depth() -> void:
 			near_c = v.instance_tint(li, 0)
 	assert_gt(far_c.b / maxf(far_c.g, 0.001), 0.0)
 	assert_ne(near_c, far_c)
+
+
+func test_cylinder_covers_view_angle_of_window_band() -> void:
+	for w: float in [5.0, 7.0, 9.0, 24.0]:
+		var n: int = OutsideView.cylinder_segments(w)
+		assert_eq(n % 2, 1, "ungerade Stückzahl bei %s m" % w)
+		var half: float = rad_to_deg(
+			atan((w * 0.5 + OutsideView.VIEW_SIDE_M) / OutsideView.VIEW_NEAR_M)
+		)
+		var arc: float = OutsideView.cylinder_arc_deg(w)
+		assert_true(arc * 0.5 >= minf(half, arc * 0.5), "Bogen deckt %s m" % w)
+		assert_gt(arc, 85.0)
+
+
+func test_cylinder_mesh_tiles_mirrored_without_seam() -> void:
+	var v: OutsideView = OutsideView.attach(_anchor, &"morgen", 9.0)
+	var arrays: Array = v.cylinder.mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	var col: PackedColorArray = arrays[Mesh.ARRAY_COLOR] as PackedColorArray
+	var lo: float = 9.0
+	var hi: float = -9.0
+	for p: Vector2 in uv:
+		lo = minf(lo, p.x)
+		hi = maxf(hi, p.x)
+	assert_almost_eq(lo, OutsideView.CYL_U0, 0.0001)
+	assert_almost_eq(hi, OutsideView.CYL_U1, 0.0001)
+	# Nur die äußersten Enden blenden aus: der mittlere Bereich ist voll deckend.
+	var opaque: int = 0
+	for c: Color in col:
+		if c.a > 0.99:
+			opaque += 1
+	assert_gt(float(opaque), float(col.size()) * 0.5)

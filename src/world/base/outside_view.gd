@@ -14,6 +14,8 @@ extends Node3D
 ## die Kulisse ein einziges Mesh. Außerhalb von [member active_range_m] zur Kamera ist alles
 ## unsichtbar (kein Draw-Call); [method set_active] schaltet von Hand.
 
+## Gruppe aller Aussichten ([method apply_weights] verteilt Tageszeit und Wetter).
+const GROUP: String = "outside_view"
 const MOODS: Array[StringName] = [&"morgen", &"gewitter", &"abend"]
 const PANO_DIR: String = "res://assets/textures/aussicht/aussicht_%s.jpg"
 ## Tönung des Nah-Laubs je Stimmung (Faktor auf die Laubfarben; dunkel, blaugrün auf die Panoramen
@@ -99,6 +101,14 @@ const CYL_HORIZON_V: float = 0.22
 const CYL_U0: float = 0.34
 const CYL_U1: float = 0.90
 const CYL_HORIZON_Y: float = 22.0
+## Bogen je Anker: Der Ausschnitt wird gespiegelt gekachelt (Naht ohne Sprung), bis der Bogen den
+## Blickwinkel aus dem Raum durch das Fensterband deckt. Betrachter bis `VIEW_NEAR_M` an der Wand
+## und `VIEW_SIDE_M` seitlich neben dem Band angenommen; höchstens `CYL_MAX_SEGS` Stücke.
+const VIEW_NEAR_M: float = 1.5
+const VIEW_SIDE_M: float = 3.0
+const CYL_MAX_SEGS: int = 3
+## Auslauf (Grad) der äußersten Bogenenden.
+const CYL_EDGE_FADE_DEG: float = 14.0
 const CYL_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
@@ -106,8 +116,8 @@ uniform sampler2D tex : source_color, filter_linear;
 uniform float brightness = 1.0;
 void fragment() {
 	ALBEDO = texture(tex, UV).rgb * brightness;
-	float ux = (UV.x - 0.34) / (0.90 - 0.34);
-	float a = smoothstep(0.0, 0.07, ux) * smoothstep(0.0, 0.07, 1.0 - ux);
+	// Seitlicher Rand: Vertexalpha (nur die äußersten Enden des Bogens blenden aus).
+	float a = COLOR.a;
 	a *= smoothstep(0.0, 0.1, UV.y) * smoothstep(0.0, 0.12, 1.0 - UV.y);
 	ALPHA = a;
 }
@@ -176,6 +186,8 @@ static var _sky_shader: Shader = null
 ## Entfernung zur Kamera (m), bis zu der die Aussicht sichtbar bleibt; 0 = immer.
 @export var active_range_m: float = 80.0
 
+## Wahr, wenn die Aussicht zu den Basis-Räumen gehört und Tageszeit/Wetter von dort übernimmt.
+var attached_to_rooms: bool = false
 var mood: StringName = &"morgen"
 var sky: MeshInstance3D = null
 ## Variante B: Zylinder-Segment mit dem Panorama des Users (nur sichtbar bei Variante `b`).
@@ -214,7 +226,10 @@ static func attach(
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	build()
+	if attached_to_rooms:
+		apply_weights(WindowPane.last_weights, WindowPane.last_brightness)
 
 
 func _process(delta: float) -> void:
@@ -251,7 +266,8 @@ func set_mood(p_mood: StringName) -> bool:
 		return false
 	mood = p_mood
 	if _sky_mat != null:
-		_sky_mat.set_shader_parameter("pano", _texture(p_mood))
+		if variant == &"a":
+			_sky_mat.set_shader_parameter("pano", _texture(p_mood))
 		_sky_mat.set_shader_parameter("brightness", MOOD_BRIGHTNESS[p_mood])
 		_cyl_mat.set_shader_parameter("tex", _user_texture(p_mood))
 		var cols: Array = _gradient_colors(p_mood)
@@ -261,6 +277,13 @@ func set_mood(p_mood: StringName) -> bool:
 		_cyl_mat.set_shader_parameter("brightness", MOOD_BRIGHTNESS[p_mood])
 		_retint()
 	return true
+
+
+## Übernimmt Tageszeit und Wetter wie die Fensterscheiben ([WindowPane.apply_all]): dominante
+## Stimmung aus den Gewichten [Morgen, Gewitter, Abend] und deren Helligkeit.
+func apply_weights(w: PackedFloat32Array, p_brightness: float) -> void:
+	set_mood(MOODS[WindowPanorama.dominant(w)])
+	set_brightness(p_brightness)
 
 
 ## Helligkeit der Kulisse (1 = wie gerendert), z. B. nach der Tageszeit des Spiels.
@@ -278,6 +301,8 @@ func set_variant(p_variant: StringName) -> bool:
 	if p_variant != &"a" and p_variant != &"b":
 		return false
 	variant = p_variant
+	if p_variant == &"a" and _sky_mat != null:
+		_sky_mat.set_shader_parameter("pano", _texture(mood))
 	if cylinder != null:
 		cylinder.visible = p_variant == &"b"
 		# Variante B: nur ein einfacher Verlauf als Himmel, keine Berge der Blender-Kugel.
@@ -418,51 +443,77 @@ func _build_sky() -> void:
 	add_child(sky)
 
 
+## Anzahl der (gespiegelt gekachelten) Bildstücke des Zylinders für ein Fensterband der Breite
+## [param width]: ungerade, damit ein Stück mittig vor dem Fenster liegt (1 oder 3).
+static func cylinder_segments(width: float) -> int:
+	var half_deg: float = rad_to_deg(atan((width * 0.5 + VIEW_SIDE_M) / VIEW_NEAR_M))
+	var seg_deg: float = CYL_ARC_DEG * (CYL_U1 - CYL_U0)
+	var need: int = ceili(2.0 * half_deg / seg_deg)
+	if need % 2 == 0:
+		need += 1
+	return clampi(need, 1, CYL_MAX_SEGS)
+
+
+## Gesamtbogen (Grad) des Zylinders für ein Fensterband der Breite [param width].
+static func cylinder_arc_deg(width: float) -> float:
+	return CYL_ARC_DEG * (CYL_U1 - CYL_U0) * float(cylinder_segments(width))
+
+
 func _build_cylinder() -> void:
 	var shader: Shader = Shader.new()
 	shader.code = CYL_SHADER
 	_cyl_mat = ShaderMaterial.new()
 	_cyl_mat.shader = shader
-	var arc: float = deg_to_rad(CYL_ARC_DEG)
-	var h: float = CYL_RADIUS * arc / CYL_ASPECT
-	arc *= CYL_U1 - CYL_U0
-	var segs: int = 48
+	var seg_arc: float = deg_to_rad(CYL_ARC_DEG)
+	var h: float = CYL_RADIUS * seg_arc / CYL_ASPECT
+	seg_arc *= CYL_U1 - CYL_U0
+	var pieces: int = cylinder_segments(width_m)
+	var per: int = 48
+	var total: float = seg_arc * float(pieces)
+	var fade: float = deg_to_rad(CYL_EDGE_FADE_DEG)
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var y_top: float = h * CYL_HORIZON_V
 	var y_bot: float = -h * (1.0 - CYL_HORIZON_V)
-	for i: int in segs:
-		var t0: float = float(i) / float(segs)
-		var t1: float = float(i + 1) / float(segs)
-		var u0: float = lerpf(CYL_U0, CYL_U1, t0)
-		var u1: float = lerpf(CYL_U0, CYL_U1, t1)
-		var a0: float = (t0 - 0.5) * arc
-		var a1: float = (t1 - 0.5) * arc
-		var x0: float = sin(a0) * CYL_RADIUS
-		var z0: float = -cos(a0) * CYL_RADIUS
-		var x1: float = sin(a1) * CYL_RADIUS
-		var z1: float = -cos(a1) * CYL_RADIUS
-		# Obere Kante bei v = 0, untere bei v = 1; der Horizont des Bildes liegt auf dem Anker
-		# (Versatz über die Position).
-		var uvs: Array[Vector2] = [
-			Vector2(u0, 0.0),
-			Vector2(u1, 0.0),
-			Vector2(u1, 1.0),
-			Vector2(u0, 0.0),
-			Vector2(u1, 1.0),
-			Vector2(u0, 1.0)
-		]
-		var ps: Array[Vector3] = [
-			Vector3(x0, y_top, z0),
-			Vector3(x1, y_top, z1),
-			Vector3(x1, y_bot, z1),
-			Vector3(x0, y_top, z0),
-			Vector3(x1, y_bot, z1),
-			Vector3(x0, y_bot, z0)
-		]
-		for k: int in 6:
-			st.set_uv(uvs[k])
-			st.add_vertex(ps[k])
+	for pc: int in pieces:
+		# Mittleres Stück normal, jedes Nachbarstück gespiegelt (Dreieckswelle in u).
+		var flip: bool = absi(pc - (pieces >> 1)) % 2 == 1
+		for i: int in per:
+			var t0: float = float(i) / float(per)
+			var t1: float = float(i + 1) / float(per)
+			var a0: float = ((float(pc) + t0) / float(pieces) - 0.5) * total
+			var a1: float = ((float(pc) + t1) / float(pieces) - 0.5) * total
+			var u0: float = lerpf(CYL_U1, CYL_U0, t0) if flip else lerpf(CYL_U0, CYL_U1, t0)
+			var u1: float = lerpf(CYL_U1, CYL_U0, t1) if flip else lerpf(CYL_U0, CYL_U1, t1)
+			var f0: float = clampf((total * 0.5 - absf(a0)) / fade, 0.0, 1.0)
+			var f1: float = clampf((total * 0.5 - absf(a1)) / fade, 0.0, 1.0)
+			var x0: float = sin(a0) * CYL_RADIUS
+			var z0: float = -cos(a0) * CYL_RADIUS
+			var x1: float = sin(a1) * CYL_RADIUS
+			var z1: float = -cos(a1) * CYL_RADIUS
+			# Obere Kante bei v = 0, untere bei v = 1; der Horizont des Bildes liegt auf dem
+			# Anker (Versatz über die Position).
+			var uvs: Array[Vector2] = [
+				Vector2(u0, 0.0),
+				Vector2(u1, 0.0),
+				Vector2(u1, 1.0),
+				Vector2(u0, 0.0),
+				Vector2(u1, 1.0),
+				Vector2(u0, 1.0)
+			]
+			var ps: Array[Vector3] = [
+				Vector3(x0, y_top, z0),
+				Vector3(x1, y_top, z1),
+				Vector3(x1, y_bot, z1),
+				Vector3(x0, y_top, z0),
+				Vector3(x1, y_bot, z1),
+				Vector3(x0, y_bot, z0)
+			]
+			var fs: Array[float] = [f0, f1, f1, f0, f1, f0]
+			for k: int in 6:
+				st.set_color(Color(1.0, 1.0, 1.0, fs[k]))
+				st.set_uv(uvs[k])
+				st.add_vertex(ps[k])
 	cylinder = MeshInstance3D.new()
 	cylinder.name = "UserPanorama"
 	cylinder.mesh = st.commit()

@@ -19,6 +19,9 @@ const REVEAL_M: float = 0.45
 const LAMP_GROUP: String = "base_lamp"
 ## Gruppe der Außen-Ankerpunkte je Fensterwand (Blick nach -z des Knotens = nach draußen).
 const OUTSIDE_GROUP: String = "outside_anchor"
+const OUTSIDE_SCRIPT: String = "res://src/world/base/outside_view.gd"
+## Entfernung der Kamera zum Fenster (m), bis zu der die Aussicht gezeichnet wird.
+const VIEW_RANGE_M: float = 26.0
 const GAP_PAD_M: float = 0.0
 
 ## Je Look: Wandtextur, Bodentextur, Decken-Material (Textur-ID oder "" = Farbe), Deckenfarbe,
@@ -284,7 +287,8 @@ static func _window(
 	for k: int in range(1, panes):
 		var off2: Vector3 = tang * (-width * 0.5 + width * float(k) / float(panes))
 		b.box(frame, cross_c + off2, _span(tang, t * 0.7, height, 0.05), yaw)
-	WindowPane.build(root, pane_c, Vector2(width - t, height - t), inward)
+	var outside: bool = ResourceLoader.exists(OUTSIDE_SCRIPT)
+	WindowPane.build(root, pane_c, Vector2(width - t, height - t), inward, outside)
 	# Ankerpunkt für späteres 3D-Gelände vor dem Fenster (Außenraum `free` m tief).
 	var anchor: Node3D = Node3D.new()
 	anchor.name = "outside_anchor"
@@ -296,6 +300,11 @@ static func _window(
 	anchor.set_meta("wall", w["id"])
 	anchor.add_to_group(OUTSIDE_GROUP)
 	root.add_child(anchor)
+	if outside:
+		# Grashang plus Panorama (Variante B); nur aktiv, wenn der Spieler im Raum oder nahe ist.
+		var view: OutsideView = OutsideView.attach(anchor, &"morgen", width)
+		view.attached_to_rooms = true
+		view.active_range_m = VIEW_RANGE_M
 
 
 ## Quadergröße: [param along] Breite entlang der Wand (in der Wand-Achse), [param ht] Höhe,
