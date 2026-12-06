@@ -123,6 +123,19 @@ else
   record "3 gdlint/gdformat (gdtoolkit fehlt: pip install 'gdtoolkit==4.*')" FAIL
 fi
 
+# 3b. Code-Karte aktuell? (docs/CODEMAP.md; ohne Python nur Warnung)
+PY=""
+for cand in python3 python; do
+  command -v "$cand" >/dev/null && "$cand" -c "import sys" >/dev/null 2>&1 && { PY="$cand"; break; }
+done
+if [[ -z "$PY" ]]; then
+  record "3b Code-Karte (Python fehlt: Warnung, kein Fehler)" WARN
+elif "$PY" tools/codemap.py --check >"$LOG_DIR/3b_codemap.log" 2>&1; then
+  record "3b Code-Karte aktuell" OK
+else
+  record "3b Code-Karte veraltet: tools/codemap.py ausführen" FAIL; head -5 "$LOG_DIR/3b_codemap.log" | sed 's/^/    /'
+fi
+
 # 4.–6. Standardlauf: GUT in Teilen, Simulator und Smoke-Test parallel.
 GUT_SHARDS="${GUT_SHARDS:-3}"
 # Schwere Testdateien (Sekunden, Stand 2026-11-30) für die Verteilung; alle anderen zählen 1.

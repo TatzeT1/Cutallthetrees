@@ -15,6 +15,7 @@ Alle Befehle in **Git Bash** im Repo-Ordner. Regeln aus `CLAUDE.md` gelten (kein
 3. CRLF normalisieren: `git ls-files -m | xargs -r sed -i 's/\r$//'`.
 4. Checkpoints neu erzeugen, wenn Balancing oder Leiter sich ändern:
    `"$GODOT" --headless -s res://tools/make_checkpoints.gd`.
+5. Code-Karte neu erzeugen und mitcommitten: `python tools/codemap.py` (sonst schlägt verify Schritt 3b fehl).
 
 ## 2. Prüfen
 - Lokal (Pflicht vor jedem Commit): `STEP_TIMEOUT=4800 SHOTS="<nur betroffene Zustände>" scripts/verify.sh`.

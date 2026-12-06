@@ -4,6 +4,7 @@ Satirisches 3D-Incremental-Game in Godot: Rode den Amazonas (390 Mrd. Bäume).
 **Die Quelle der Wahrheit ist `docs/PLAN.md`.** Lies ihn vor jeder Arbeit. Gearbeitet wird Meilenstein für Meilenstein (Abschnitt 5).
 
 ## Arbeitsweise
+- Code-Überblick: zuerst `docs/CODEMAP.md` lesen; nach Code-Änderungen `python tools/codemap.py` ausführen.
 - Pro Session genau einen Meilenstein (oder den Teil, den der Prompt nennt) umsetzen. Nichts aus späteren Meilensteinen vorziehen.
 - Vor jedem Commit muss `scripts/verify.sh` grün sein (ab M0). Fehlgeschlagene Schritte ehrlich melden.
 - Am Ende: Branch pushen, PR mit Abnahme-Checkliste des Meilensteins und Playtest-Fragen für den User.
