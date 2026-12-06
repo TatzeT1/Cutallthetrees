@@ -86,6 +86,8 @@ class BaseDef:
 	var stages: Array[StageDef] = []
 	## Hand-Stationen und ihre Regeln (Paket B5, [DefsHandStations]).
 	var hand: DefsHandStations.HandStationsDef = DefsHandStations.HandStationsDef.new()
+	## Kasino-Regeln (Abschnitt `casino`, [DefsCasino]); ohne Abschnitt abgeschaltet.
+	var casino: DefsCasino.CasinoDef = DefsCasino.CasinoDef.new()
 
 	func room(id: String) -> RoomDef:
 		for r: RoomDef in rooms:
@@ -114,6 +116,7 @@ static func parse(d: Defs, data: Dictionary) -> void:
 	for e: Dictionary in d._opt_list(b, "stages", "base"):
 		out.stages.append(_parse_stage(d, e, "base.stages[%d]" % out.stages.size()))
 	DefsHandStations.parse(d, b, out)
+	out.casino = DefsCasino.parse(d, data)
 	d.base = out
 
 
@@ -227,6 +230,7 @@ static func validate(d: Defs) -> void:
 	var b: BaseDef = d.base
 	d._in_range(b.station_reach_m, 0.5, 12.0, "base.station_reach_m")
 	DefsHandStations.validate(d)
+	DefsCasino.validate(d)
 	if b.rooms.is_empty():
 		return
 	if b.rooms.size() > MAX_ROOMS or b.stages.size() > MAX_STAGES:

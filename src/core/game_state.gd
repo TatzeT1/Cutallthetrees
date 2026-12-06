@@ -260,6 +260,13 @@ var bourse_bets: Array:
 	set(v):
 		company.bourse_bets = v
 
+## Kasino-Zufall, Hand und Zähler ([CasinoState]).
+var casino: CasinoState:
+	get:
+		return company.casino
+	set(v):
+		company.casino = v
+
 # --- aktiver Welt-Lauf (WorldRun), unter den alten Namen durchgereicht ---
 
 var felled: float:

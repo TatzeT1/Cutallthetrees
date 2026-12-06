@@ -135,6 +135,12 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.station_place("saw_bench", 5, 3),
 		GameCommand.hand_work("saw_bench", 1),
 		GameCommand.station_upgrade("saw_bench"),
+		# Kasino: außerhalb des Raums abgelehnt, beidseitig gleich.
+		GameCommand.casino_bet_roulette([{"kind": "red", "arg": 0, "stake": 1000.0}]),
+		GameCommand.casino_bj_deal(1000.0),
+		GameCommand.casino_bj(GameCommand.CASINO_BJ_HIT),
+		GameCommand.casino_bj(GameCommand.CASINO_BJ_STAND),
+		GameCommand.casino_bj(GameCommand.CASINO_BJ_DOUBLE),
 		# Annahmestellen (B11): außerhalb der Welt abgelehnt, beidseitig gleich.
 		GameCommand.intake_place(20.0, 14.0),
 		GameCommand.intake_hand_in(0),

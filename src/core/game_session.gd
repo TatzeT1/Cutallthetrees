@@ -408,13 +408,7 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 			if not is_finished():
 				_cmd_world(type, cmd, p, r)
 		GameCommand.ROOM_UNLOCK, GameCommand.BASE_STAGE_UP:
-			if type == GameCommand.ROOM_UNLOCK:
-				r.reason = BaseRooms.unlock(defs, state, GameCommand.arg_str(cmd, "room"), r.data)
-			else:
-				r.reason = BaseRooms.stage_up(defs, state, r.data)
-			r.ok = r.reason == ""
-			if r.ok:
-				_emit(GameEvent.FACTORY, r.data.merged({"player": p.id, "what": type}))
+			BaseCommands.run(self, type, cmd, p, r)
 		GameCommand.HAND_WORK, GameCommand.STATION_PLACE, GameCommand.STATION_UPGRADE:
 			if not is_finished():
 				r.reason = HandStations.run(self, type, cmd, p, r.data)
@@ -452,6 +446,8 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				var out_f: Array[Array] = SessionFactory.command(self, type, cmd, p, r)
 				for ev: Array in out_f:
 					_emit(ev[0] as String, ev[1] as Dictionary)
+			elif GameCommand.CASINO_TYPES.has(type):
+				BaseCommands.run(self, type, cmd, p, r)
 	if not r.ok and r.reason == "":
 		r.reason = CommandResult.FINISHED if is_finished() else CommandResult.NOT_POSSIBLE
 

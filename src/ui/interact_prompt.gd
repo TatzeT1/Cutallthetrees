@@ -143,9 +143,9 @@ func _apply() -> void:
 			_text.text = tr(p.key) % p.count
 		Interaction.Action.BOARD, Interaction.Action.GYM_USE, Interaction.Action.SHOP_OPEN:
 			_text.text = tr(p.key) % tr(p.name_key)
-		Interaction.Action.MAP_OPEN, Interaction.Action.HAND_WORK:
+		Interaction.Action.MAP_OPEN, Interaction.Action.HAND_WORK, Interaction.Action.CASINO_PLAY:
 			_text.text = tr(p.key) % tr(p.name_key)
-		Interaction.Action.HAND_BUY:
+		Interaction.Action.HAND_BUY, Interaction.Action.ROOM_UNLOCK:
 			_text.text = tr(p.key) % [tr(p.name_key), money_format.call(p.money)]
 		Interaction.Action.WORKS_TAKE:
 			_text.text = tr(p.key) % [tr(p.status_key), tr(p.name_key)]

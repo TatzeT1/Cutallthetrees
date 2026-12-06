@@ -10,6 +10,8 @@ extends Node3D
 ## E am Kartentisch bzw. Werkzeugstand: das Fenster soll aufgehen (Hauptszene).
 signal map_requested
 signal shop_requested
+## E an einem Kasino-Tisch: das Spiel soll aufgehen (Tisch-ID aus [CasinoLayout]).
+signal casino_requested(table: String)
 ## Kurze Meldung ohne Taste (Übersetzungs-Key), z. B. „Ohne Gym-Abo …“.
 signal notice(key: String)
 
@@ -39,6 +41,8 @@ var map_table: BaseProp = null
 var tool_stand: BaseProp = null
 var teleporter: TeleporterStation = null
 var gym: GymStation = null
+## Kasino-Raum mit Tischen (Raum `casino`), baut sich auf, sobald der Raum offen ist.
+var casino: CasinoStation = null
 ## Hand-Stationen (Paket B10): Ansicht, Arbeit mit Minigame und Umrüst-Moment.
 var hand: HandStationsView = null
 var work: HandWorkControl = null
@@ -84,6 +88,9 @@ func setup(p_base: BaseWorld, p_def: DefsBase.BaseDef, p_walls: PackedFloat32Arr
 		)
 		gym.control.notice.connect(func(key: String) -> void: notice.emit(key))
 	_build_hand(p_walls)
+	casino = CasinoStation.new()
+	add_child(casino)
+	casino.setup(def)
 
 
 ## Hand-Stationen, Arbeit und Umrüst-Moment aufstellen.
@@ -160,6 +167,11 @@ func find_target() -> Interaction.Target:
 		var gt: Interaction.Target = gym.control.target_at(from, dir)
 		if gt != null:
 			cands.append(gt)
+	if casino != null:
+		cands.append_array(casino.targets(from, dir, REACH_VIEW))
+	cands.append_array(
+		RoomDoorPicker.targets(def, GameManager.session.state, from, dir, REACH_VIEW)
+	)
 	if hand != null:
 		var ht: Interaction.Target = hand.target_at(from, dir)
 		if ht != null:
@@ -218,6 +230,11 @@ func press() -> bool:
 		Interaction.Action.SHOP_OPEN:
 			shop_requested.emit()
 			ok = true
+		Interaction.Action.CASINO_PLAY:
+			casino_requested.emit(target.id)
+			ok = true
+		Interaction.Action.ROOM_UNLOCK:
+			ok = _room_unlock(target.id)
 		Interaction.Action.GYM_USE:
 			ok = gym.control.start(target.id)
 			probe()
@@ -241,6 +258,25 @@ func press_alt() -> bool:
 	if not _hand_command(Interaction.alt_command(prompt, target)):
 		return false
 	cinematic.play(id)
+	return true
+
+
+## E an einer geschlossenen Raumtür [param door_id]: Raum dahinter freischalten; bei Ablehnung
+## eine Meldung.
+func _room_unlock(door_id: String) -> bool:
+	var door: DefsBase.DoorDef = RoomDoors.find(def, door_id)
+	var room: DefsBase.RoomDef = (
+		RoomDoors.closed_room(def, GameManager.session.state, door) if door != null else null
+	)
+	if room == null:
+		return false
+	var r: CommandResult = GameManager.submit(GameCommand.room_unlock(room.id))
+	if not r.ok:
+		notice.emit("ROOM_NOTICE_" + r.reason.to_upper())
+		return false
+	AudioManager.play(AudioCues.BUY)
+	casino.refresh()
+	probe()
 	return true
 
 

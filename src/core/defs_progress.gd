@@ -101,6 +101,7 @@ const TOP_KEYS: PackedStringArray = [
 	"haulers",
 	"shop_access",
 	"endless",
+	"casino",
 ]
 
 

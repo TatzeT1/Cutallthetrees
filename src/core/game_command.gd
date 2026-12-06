@@ -116,6 +116,16 @@ const TRAVEL: String = "travel"
 ## Ausbaustufe der Optik kaufen.
 const ROOM_UNLOCK: String = "room_unlock"
 const BASE_STAGE_UP: String = "base_stage_up"
+## Kasino ([CasinoCommands]): `casino_bet_roulette` (Wetten k0/a0/s0 ... = Art, Zahl, Einsatz),
+## `casino_bj_deal` (`stake`) und die Züge der Hand: hit, stand, double.
+const CASINO_BET_ROULETTE: String = "casino_bet_roulette"
+const CASINO_BJ_DEAL: String = "casino_bj_deal"
+const CASINO_BJ_HIT: String = "casino_bj_hit"
+const CASINO_BJ_STAND: String = "casino_bj_stand"
+const CASINO_BJ_DOUBLE: String = "casino_bj_double"
+const CASINO_TYPES: PackedStringArray = [
+	CASINO_BET_ROULETTE, CASINO_BJ_DEAL, CASINO_BJ_HIT, CASINO_BJ_STAND, CASINO_BJ_DOUBLE
+]
 ## Hand-Stationen (Paket B5, [HandStations]): `station_place` kauft und stellt eine Station
 ## (`station`, `cx`, `cz`, `rot`), `hand_work` ist ein Arbeitsgang (`station`, `grade` 0 normal /
 ## 1 perfekt, optional `recipe`), `station_upgrade` rüstet sie zur Maschine um (`station`).
@@ -184,6 +194,11 @@ const TYPES: PackedStringArray = [
 	TRAVEL,
 	ROOM_UNLOCK,
 	BASE_STAGE_UP,
+	CASINO_BET_ROULETTE,
+	CASINO_BJ_DEAL,
+	CASINO_BJ_HIT,
+	CASINO_BJ_STAND,
+	CASINO_BJ_DOUBLE,
 	HAND_WORK,
 	STATION_PLACE,
 	STATION_UPGRADE,
@@ -552,6 +567,20 @@ static func base_stage_up() -> Dictionary:
 	return make(BASE_STAGE_UP)
 
 
+## Kasino: Roulette-Dreh mit [param bets] ([{kind, arg, stake}], höchstens 5).
+static func casino_bet_roulette(bets: Array) -> Dictionary:
+	return make(CASINO_BET_ROULETTE, CasinoCommands.args_from_bets(bets))
+
+
+## Kasino: Blackjack-Hand mit Einsatz [param stake] geben, ziehen, stehen, verdoppeln.
+static func casino_bj_deal(stake: float) -> Dictionary:
+	return make(CASINO_BJ_DEAL, {"stake": stake})
+
+
+static func casino_bj(type: String) -> Dictionary:
+	return make(type)
+
+
 ## Hand-Station [param station] kaufen und auf das Feld (cx, cz) stellen ([HandStations.place]).
 static func station_place(station: String, cx: int, cz: int, rot: int = 0) -> Dictionary:
 	return make(STATION_PLACE, {"station": station, "cx": cx, "cz": cz, "rot": rot})
@@ -645,6 +674,16 @@ static func check(cmd: Variant) -> String:
 		ROOM_UNLOCK:
 			if typeof(args.get("room")) != TYPE_STRING:
 				return "bad_room"
+		CASINO_BET_ROULETTE:
+			for i: int in CasinoCommands.MAX_BET_ARGS:
+				if args.has("k%d" % i) and typeof(args["k%d" % i]) != TYPE_STRING:
+					return "bad_bet"
+				for k: String in ["a%d" % i, "s%d" % i]:
+					if args.has(k) and not _is_count(args[k]):
+						return "bad_bet"
+		CASINO_BJ_DEAL:
+			if not _is_count(args.get("stake")):
+				return "bad_bet"
 		WORLD_RESET, WORLD_REHIRE:
 			var wid: Variant = args.get("world")
 			if typeof(wid) != TYPE_STRING or not PlayerState.is_valid_id(wid as String):

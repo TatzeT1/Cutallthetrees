@@ -60,6 +60,9 @@ enum Action {
 	## Paket B11: Trage an der Annahmestelle abgeben (E) bzw. roh verkaufen (F, nur alt_action).
 	INTAKE_HAND_IN,
 	INTAKE_SELL,
+	## Kasino in der Basis: am Tisch spielen (E), die Kasino-Tür freischalten (E, Preis).
+	CASINO_PLAY,
+	ROOM_UNLOCK,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -523,6 +526,19 @@ static func _base_station(
 		BaseLayout.TOOL_STAND:
 			if ShopAccess.mode(defs, state, p) == ShopAccess.Mode.COUNTER:
 				return _with(out, Action.SHOP_OPEN, CAP_E, "INTERACT_SHOP")
+	if CasinoLayout.TABLES.has(t.id):
+		if CasinoLayout.near_table(defs.base, t.id, Vector2(p.x, p.z)):
+			return _with(out, Action.CASINO_PLAY, CAP_E, "INTERACT_CASINO_PLAY")
+	else:
+		# Geschlossene Raumtür (alle Räume): E schaltet den Raum dahinter frei.
+		var door: DefsBase.DoorDef = RoomDoors.find(defs.base, t.id)
+		var room: DefsBase.RoomDef = (
+			RoomDoors.closed_room(defs.base, state, door) if door != null else null
+		)
+		if room != null and RoomDoors.near(defs.base, door, Vector2(p.x, p.z)):
+			out.name_key = room.name_key
+			out.money = room.price
+			return _with(out, Action.ROOM_UNLOCK, CAP_E, "INTERACT_ROOM_UNLOCK")
 	return _with(
 		out, Action.INFO, "", "INTERACT_STATUS" if out.status_key != "" else "INTERACT_NAME"
 	)
