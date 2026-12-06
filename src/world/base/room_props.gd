@@ -3,7 +3,8 @@ extends RefCounted
 ## Fenster, Licht und Requisiten der Starträume (Stilblatt `docs/art/ref/raeume/stilblatt.png`),
 ## aus Kästen ([RoomBatch]) und wenigen Knoten (Lampenschirme, Sack). Hier: Verteilung auf die
 ## Looks, Fensterplätze, Lichter, Eingangsflur und Annahme-Raum; Werkstatt und Gym stehen in
-## [RoomPropsWork]. Koordinaten sind Weltmeter; Kantenlage über [constant RoomLook.INSET].
+## [RoomPropsWork]. Kleinkram kommt aus [RoomKit]. Koordinaten sind Weltmeter; Kantenlage über
+## [constant RoomLook.INSET]. Die Räume sind klein (Flur 10 x 8 m) und dicht gestellt.
 
 const WOOD: Color = Color(0.3, 0.18, 0.09)
 const STEEL: Color = Color(0.15, 0.17, 0.19)
@@ -12,26 +13,40 @@ const OLIVE: Color = Color(0.2, 0.27, 0.16)
 const RED: Color = Color(0.62, 0.1, 0.08)
 
 
-## Fensterplätze des Looks: {wall, mid (m entlang der Wand), w, sill, top}.
+## Fensterplätze des Looks: {wall, mid (m entlang der Wand), w, sill, top, free}. `free` ist der
+## freie Außenraum hinter der Wand (m, 5 bis 15) für spätere 3D-Bäume ([RoomLook] setzt dort den
+## Knoten `outside_anchor`).
 static func windows(look: String, rect: Rect2, h: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var cx: float = rect.get_center().x
+	var x0: float = rect.position.x
+	var z0: float = rect.position.y
 	match look:
 		"foyer":
-			out.append({"wall": "S", "mid": cx, "w": 4.0, "sill": 1.1, "top": minf(2.6, h - 0.5)})
+			out.append(
+				{"wall": "E", "mid": z0 + 5.1, "w": 5.4, "sill": 1.0, "top": 2.6, "free": 15.0}
+			)
 		"intake":
 			out.append(
-				{"wall": "S", "mid": rect.position.x + 10.0, "w": 3.4, "sill": 1.0, "top": 2.8}
+				{"wall": "S", "mid": x0 + 5.0, "w": 7.0, "sill": 1.0, "top": 3.0, "free": 6.0}
 			)
 		"workshop":
 			out.append(
-				{"wall": "N", "mid": rect.position.x + 14.0, "w": 3.6, "sill": 1.3, "top": 2.9}
+				{"wall": "W", "mid": z0 + 13.0, "w": 5.4, "sill": 1.2, "top": 2.9, "free": 15.0}
 			)
 			out.append(
-				{"wall": "N", "mid": rect.position.x + 32.0, "w": 3.6, "sill": 1.3, "top": 2.9}
+				{"wall": "W", "mid": z0 + 4.6, "w": 5.0, "sill": 1.2, "top": 2.9, "free": 15.0}
 			)
 		"gym":
-			out.append({"wall": "N", "mid": cx, "w": 5.0, "sill": 2.3, "top": minf(3.1, h - 0.3)})
+			out.append(
+				{
+					"wall": "N",
+					"mid": x0 + 7.0,
+					"w": 9.0,
+					"sill": 2.0,
+					"top": minf(3.1, h - 0.3),
+					"free": 15.0
+				}
+			)
 	return out
 
 
@@ -42,13 +57,13 @@ static func build(
 	var lights: Array[OmniLight3D] = []
 	match r.look:
 		"foyer":
-			_foyer(b, rect, h, lights, root)
+			_foyer(b, rect, h, lights, root, doors)
 		"intake":
 			_intake(b, root, r, rect, h, doors, lights)
 		"workshop":
-			RoomPropsWork.workshop(b, root, rect, h, lights)
+			RoomPropsWork.workshop(b, root, rect, h, lights, doors)
 		"gym":
-			RoomPropsWork.gym(b, root, rect, h, lights)
+			RoomPropsWork.gym(b, root, rect, h, lights, doors)
 	return lights
 
 
@@ -108,65 +123,142 @@ static func hanging_lamp(
 	root.add_child(bn)
 
 
+## Fußmatte vor einer Tür: dunkle flache Matte im Raum vor dem Türfeld [param g].
+static func door_mat(b: RoomBatch, g: Rect2, rect: Rect2, col: Color) -> void:
+	var s: Rect2 = _threshold(g, rect, 1.1)
+	if s.has_area():
+		b.slab(RoomMats.flat(col, 1.0), s, 0.012, true)
+
+
 # --- Eingangsflur ---------------------------------------------------------------------------
 
 
 static func _foyer(
-	b: RoomBatch, rect: Rect2, h: float, lights: Array[OmniLight3D], root: Node3D
+	b: RoomBatch,
+	rect: Rect2,
+	h: float,
+	lights: Array[OmniLight3D],
+	root: Node3D,
+	doors: Array[Rect2]
 ) -> void:
 	var inset: float = RoomLook.INSET
 	var x0: float = rect.position.x
 	var z0: float = rect.position.y
 	var x1: float = rect.end.x
 	var z1: float = rect.end.y
-	var cx: float = rect.get_center().x
+	var mid: float = rect.get_center().y
 	var dark: StandardMaterial3D = RoomMats.flat(Color(0.12, 0.14, 0.15), 0.6, 0.3)
-	var panel: StandardMaterial3D = RoomMats.glow(Color(0.92, 1.0, 0.96), 1.5)
-	for k: int in 3:
-		var zz: float = lerpf(z0 + 4.0, z1 - 4.0, float(k) / 2.0)
-		b.box(dark, Vector3(cx, h - 0.04, zz), Vector3(0.86, 0.05, 2.7))
-		b.box(panel, Vector3(cx, h - 0.075, zz), Vector3(0.7, 0.03, 2.5))
-	for zl: float in [z0 + 6.0, z1 - 6.0]:
-		lights.append(light(root, Vector3(cx, h - 0.9, zl), Color(0.88, 1.0, 0.94), 2.6, 14.0))
-	# Weltkarte an der Ostwand (Rahmen und Bild).
-	var mz: float = z0 + 8.0
-	b.box(dark, Vector3(x1 - inset - 0.03, 1.75, mz), Vector3(0.06, 1.5, 3.3))
-	b.panel(
-		RoomMats.picture("map"), Vector3(x1 - inset - 0.065, 1.75, mz), Vector2(-1, 0), 3.1, 1.3
-	)
-	# Aktenschränke und Feuerlöscher an der Westwand.
 	var grey: StandardMaterial3D = RoomMats.flat(Color(0.36, 0.4, 0.4), 0.55, 0.25)
-	for k2: int in 2:
-		var cabz: float = z1 - 2.2 - float(k2) * 1.0
-		b.box(grey, Vector3(x0 + inset + 0.36, 0.78, cabz), Vector3(0.7, 1.56, 0.92))
-		for dy: float in [0.35, 0.8, 1.25]:
-			b.box(dark, Vector3(x0 + inset + 0.72, dy, cabz), Vector3(0.03, 0.04, 0.4))
-	b.box(
-		RoomMats.flat(RED, 0.5),
-		Vector3(x0 + inset + 0.1, 1.15, z0 + 12.5),
-		Vector3(0.18, 0.5, 0.18)
+	var panel: StandardMaterial3D = RoomMats.glow(Color(0.92, 1.0, 0.96), 1.5)
+	# Leuchtstoffplatten.
+	for sx: float in [2.8, 7.2]:
+		b.box(dark, Vector3(x0 + sx, h - 0.04, mid), Vector3(2.7, 0.05, 0.86))
+		b.box(panel, Vector3(x0 + sx, h - 0.075, mid), Vector3(2.5, 0.03, 0.7))
+		lights.append(light(root, Vector3(x0 + sx, h - 0.9, mid), Color(0.88, 1.0, 0.94), 2.4, 9.0))
+	lights.append(
+		light(root, Vector3(x0 + 5.0, h - 1.2, z0 + 1.4), Color(0.95, 0.98, 0.9), 1.4, 7.0)
 	)
-	b.box(dark, Vector3(x0 + inset + 0.1, 1.45, z0 + 12.5), Vector3(0.1, 0.1, 0.1))
-	# Pinnwand mit Zetteln (kein lesbarer Text).
+	# Südwand: Kaffeeautomat, Wasserspender, Weltkarte, Pflanze.
+	var sz: float = z0 + inset
+	b.box(dark, Vector3(x0 + 0.85, 0.9, sz + 0.37), Vector3(0.9, 1.8, 0.7))
+	b.box(grey, Vector3(x0 + 0.85, 1.3, sz + 0.74), Vector3(0.78, 0.5, 0.02))
 	b.box(
-		RoomMats.flat(Color(0.42, 0.3, 0.16)),
-		Vector3(x0 + inset + 0.03, 1.6, z0 + 15.5),
-		Vector3(0.06, 1.0, 1.7)
+		RoomMats.glow(Color(0.4, 0.9, 1.0), 1.4),
+		Vector3(x0 + 0.85, 1.45, sz + 0.76),
+		Vector3(0.4, 0.1, 0.01)
 	)
-	var paper: StandardMaterial3D = RoomMats.flat(Color(0.88, 0.88, 0.8))
-	for k3: int in 5:
+	b.box(RoomMats.flat(RED, 0.5), Vector3(x0 + 0.5, 1.2, sz + 0.76), Vector3(0.08, 0.08, 0.01))
+	b.box(
+		RoomMats.flat(Color(0.03, 0.03, 0.04)),
+		Vector3(x0 + 0.85, 0.85, sz + 0.74),
+		Vector3(0.4, 0.34, 0.03)
+	)
+	b.box(
+		RoomMats.flat(Color(0.92, 0.92, 0.9), 0.4),
+		Vector3(x0 + 0.85, 0.82, sz + 0.76),
+		Vector3(0.1, 0.1, 0.1)
+	)
+	b.box(grey, Vector3(x0 + 1.75, 0.5, sz + 0.24), Vector3(0.38, 1.0, 0.38))
+	b.box(
+		RoomMats.flat(Color(0.5, 0.75, 0.95), 0.2),
+		Vector3(x0 + 1.75, 1.25, sz + 0.24),
+		Vector3(0.3, 0.42, 0.3)
+	)
+	b.box(dark, Vector3(x0 + 4.3, 1.9, sz + 0.03), Vector3(3.3, 1.5, 0.06))
+	b.panel(RoomMats.picture("map"), Vector3(x0 + 4.3, 1.9, sz + 0.065), Vector2(0, 1), 3.1, 1.3)
+	RoomKit.plant(b, Vector3(x0 + 5.45, 0.0, sz + 0.4), 1.15)
+	# Westwand: Stempeluhr, Kartenfach, Garderobe mit Mänteln.
+	var wx: float = x0 + inset
+	b.box(dark, Vector3(wx + 0.12, 1.35, z0 + 0.8), Vector3(0.24, 0.46, 0.3))
+	b.box(
+		RoomMats.glow(Color(0.95, 0.9, 0.7), 1.0),
+		Vector3(wx + 0.25, 1.45, z0 + 0.8),
+		Vector3(0.01, 0.16, 0.16)
+	)
+	b.box(
+		RoomMats.flat(Color(0.85, 0.85, 0.8)),
+		Vector3(wx + 0.25, 1.2, z0 + 0.8),
+		Vector3(0.01, 0.05, 0.2)
+	)
+	b.box(grey, Vector3(wx + 0.07, 1.35, z0 + 1.45), Vector3(0.14, 0.5, 0.3))
+	for k: int in 5:
+		var card: Color = Color(0.85, 0.85, 0.78) if k % 2 == 0 else Color(0.9, 0.78, 0.4)
 		b.box(
-			paper,
-			Vector3(x0 + inset + 0.07, 1.45 + 0.28 * float(k3 % 2), z0 + 14.9 + 0.32 * float(k3)),
-			Vector3(0.01, 0.25, 0.2)
+			RoomMats.flat(card),
+			Vector3(wx + 0.16, 1.2 + 0.09 * float(k), z0 + 1.45),
+			Vector3(0.02, 0.07, 0.22)
 		)
-	# Bürostuhl am Kartentisch.
-	_chair(b, Vector3(cx - 1.0, 0.0, z0 + 10.2), dark)
+	var gz: float = z0 + 6.9
+	b.box(
+		RoomMats.flat(Color(0.3, 0.2, 0.12)), Vector3(wx + 0.03, 1.75, gz), Vector3(0.06, 0.18, 1.5)
+	)
+	b.box(
+		RoomMats.flat(Color(0.3, 0.2, 0.12)), Vector3(wx + 0.2, 2.15, gz), Vector3(0.4, 0.05, 1.5)
+	)
+	var coat_cols: Array[Color] = [
+		Color(0.16, 0.2, 0.26), Color(0.4, 0.3, 0.2), Color(0.12, 0.12, 0.14), Color(0.3, 0.12, 0.1)
+	]
+	for k2: int in 4:
+		var cz: float = gz - 0.55 + 0.37 * float(k2)
+		b.box(
+			RoomMats.flat(Color(0.6, 0.6, 0.6), 0.3, 0.8),
+			Vector3(wx + 0.1, 1.7, cz),
+			Vector3(0.08, 0.03, 0.03)
+		)
+		b.box(
+			RoomMats.flat(coat_cols[k2], 0.95), Vector3(wx + 0.17, 1.2, cz), Vector3(0.16, 1.0, 0.3)
+		)
+	b.box(grey, Vector3(wx + 0.3, 0.12, gz), Vector3(0.5, 0.06, 1.2))
+	# Ostwand: Wartebank unter dem Fenster mit Kissen, Papierkorb.
+	var ex: float = x1 - inset
+	b.box(dark, Vector3(ex - 0.28, 0.4, z0 + 5.1), Vector3(0.5, 0.06, 2.3))
+	for sgn: float in [-1.0, 1.0]:
+		b.box(dark, Vector3(ex - 0.28, 0.2, z0 + 5.1 + sgn * 1.05), Vector3(0.4, 0.4, 0.06))
+	b.box(
+		RoomMats.flat(Color(0.2, 0.36, 0.38), 0.9),
+		Vector3(ex - 0.3, 0.46, z0 + 4.7),
+		Vector3(0.4, 0.06, 0.8)
+	)
+	b.box(grey, Vector3(ex - 0.25, 0.22, z0 + 7.4), Vector3(0.3, 0.44, 0.3))
+	# Nordwand: Feuerlöscher und Hinweisschild neben der Gym-Tür.
+	var nz: float = z1 - inset
+	RoomKit.extinguisher(b, Vector3(x0 + 5.5, 1.1, nz - 0.2), PI)
+	b.box(
+		RoomMats.flat(Color(0.2, 0.55, 0.3), 0.5),
+		Vector3(x0 + 5.5, 2.5, nz - 0.03),
+		Vector3(0.5, 0.18, 0.03)
+	)
+	# Bürostuhl am Kartentisch (Tisch steht an der Nordwand).
+	_chair(b, Vector3(x0 + 3.6, 0.0, z0 + 5.4), dark, -1.0)
+	_chair(b, Vector3(x0 + 4.7, 0.0, z0 + 5.5), dark, -1.0)
+	# Matten vor den Türen.
+	for g: Rect2 in doors:
+		door_mat(b, g, rect, Color(0.07, 0.08, 0.08))
 
 
-static func _chair(b: RoomBatch, at: Vector3, mat: Material) -> void:
+static func _chair(b: RoomBatch, at: Vector3, mat: Material, facing: float = 1.0) -> void:
 	b.box(mat, at + Vector3(0, 0.5, 0), Vector3(0.52, 0.08, 0.52))
-	b.box(mat, at + Vector3(0, 0.84, 0.25), Vector3(0.5, 0.55, 0.07))
+	b.box(mat, at + Vector3(0, 0.84, -0.25 * facing), Vector3(0.5, 0.55, 0.07))
 	b.box(mat, at + Vector3(0, 0.25, 0), Vector3(0.07, 0.4, 0.07))
 	b.box(mat, at + Vector3(0, 0.04, 0), Vector3(0.6, 0.05, 0.08))
 	b.box(mat, at + Vector3(0, 0.04, 0), Vector3(0.08, 0.05, 0.6))
@@ -194,10 +286,10 @@ static func _intake(
 	var yellow: StandardMaterial3D = RoomMats.flat(YELLOW, 0.5)
 	var wood: StandardMaterial3D = RoomMats.tiled("beam", 2)
 	# Träger unter der Decke.
-	for k: int in 3:
+	for gx: float in [4.4, 6.8, 9.2]:
 		b.box(
 			steel,
-			Vector3(x0 + 5.0 + 5.0 * float(k), h - 0.18, rect.get_center().y),
+			Vector3(x0 + gx, h - 0.18, rect.get_center().y),
 			Vector3(0.3, 0.36, rect.size.y - 0.5)
 		)
 	# Sicherheitsstreifen um den Schacht und vor den Türen.
@@ -221,69 +313,134 @@ static func _intake(
 		if s.has_area():
 			b.slab(hazard, s, 0.012, true)
 	# Lore auf Schienen mit Holz.
-	var rz: float = z0 + 5.0
+	var rz: float = z0 + 9.3
 	for dz: float in [-0.45, 0.45]:
-		b.box(steel, Vector3(x0 + 13.0, 0.04, rz + dz), Vector3(11.0, 0.08, 0.08))
-	for k2: int in 14:
-		b.box(wood, Vector3(x0 + 7.6 + 0.8 * float(k2), 0.02, rz), Vector3(0.18, 0.04, 1.3))
-	_lorry(b, Vector3(x0 + 11.0, 0.0, rz), steel, wood)
-	# Stapel Rundholz in der Südostecke.
-	for row: int in 3:
-		for k3: int in 5 - row:
-			b.box(
-				wood,
-				Vector3(
-					x1 - 3.1,
-					0.18 + 0.33 * float(row),
-					z0 + inset + 0.5 + 0.37 * float(k3) + 0.18 * float(row)
-				),
-				Vector3(3.0, 0.34, 0.34)
-			)
-	# Bedienkasten an der Ostwand: Knöpfe und Warnschild.
-	b.box(steel, Vector3(x1 - inset - 0.15, 1.15, z1 - 5.0), Vector3(0.3, 1.3, 1.0))
-	b.box(yellow, Vector3(x1 - inset - 0.31, 1.5, z1 - 5.0), Vector3(0.02, 0.36, 0.7))
+		b.box(steel, Vector3(x0 + 7.9, 0.04, rz + dz), Vector3(5.0, 0.08, 0.08))
+	for k2: int in 7:
+		b.box(wood, Vector3(x0 + 5.6 + 0.7 * float(k2), 0.02, rz), Vector3(0.18, 0.04, 1.3))
+	_lorry(b, Vector3(x0 + 7.5, 0.0, rz), steel, wood)
+	# Rundholz an der Nordwand (Querstapel), dazu ein Stapel Schnittholz.
+	RoomKit.log_stack(b, Vector3(x0 + 7.3, 0.0, z1 - inset - 0.5), 0.0, 4.6, 3)
+	RoomKit.log_stack(b, Vector3(x0 + 7.3, 0.0, z1 - inset - 1.4), 0.0, 3.6, 2)
+	for k3: int in 5:
+		b.box(
+			RoomMats.flat(RoomKit.PLANK, 0.9),
+			Vector3(x0 + 2.0, 0.07 + 0.09 * float(k3), z1 - inset - 0.45),
+			Vector3(0.9, 0.08, 1.4),
+			0.12 * float(k3 % 2)
+		)
+	# Paletten und Kisten: Südostecke und Südwestecke.
+	RoomKit.pallet(b, Vector3(x1 - 1.1, 0.0, z0 + 0.9), 0.0)
+	RoomKit.pallet(b, Vector3(x1 - 1.1, 0.0, z0 + 0.9), 0.0, 0.13)
+	RoomKit.crate(b, Vector3(x1 - 1.3, 0.26, z0 + 0.9), Vector3(0.7, 0.5, 0.6), 0.2)
+	RoomKit.crate(
+		b,
+		Vector3(x1 - 0.8, 0.26, z0 + 0.95),
+		Vector3(0.5, 0.4, 0.5),
+		-0.3,
+		RoomKit.CRATE.darkened(0.2)
+	)
+	RoomKit.pallet(b, Vector3(x0 + 1.0, 0.0, z0 + 1.0), 0.2)
+	for k4: int in 4:
+		RoomKit.sack(
+			b,
+			Vector3(
+				x0 + 0.75 + 0.45 * float(k4 % 2), 0.1 + 0.22 * floorf(float(k4) * 0.5), z0 + 1.0
+			),
+			0.3 * float(k4)
+		)
+	# Kistenstapel und Leitkegel an der Südwand und am Schacht.
+	RoomKit.crate(b, Vector3(x0 + 7.6, 0.0, z0 + 0.75), Vector3(0.8, 0.55, 0.6), 0.1)
+	RoomKit.crate(
+		b,
+		Vector3(x0 + 7.55, 0.55, z0 + 0.75),
+		Vector3(0.6, 0.45, 0.5),
+		-0.15,
+		RoomKit.CRATE.darkened(0.2)
+	)
+	for k7: int in 3:
+		b.box(
+			RoomMats.flat(Color(0.9, 0.4, 0.08), 0.6),
+			Vector3(x0 + 4.6 + 0.35 * float(k7), 0.2, z0 + 6.7),
+			Vector3(0.2, 0.4, 0.2),
+			0.3
+		)
+		b.box(
+			RoomMats.flat(Color(0.9, 0.9, 0.85), 0.6),
+			Vector3(x0 + 4.6 + 0.35 * float(k7), 0.25, z0 + 6.7),
+			Vector3(0.21, 0.07, 0.21),
+			0.3
+		)
+	# Fässer und Kanister an der Ostwand.
+	RoomKit.barrel(b, Vector3(x1 - 0.7, 0.0, z0 + 6.6), Color(0.15, 0.3, 0.55))
+	RoomKit.barrel(b, Vector3(x1 - 0.7, 0.0, z0 + 7.3), Color(0.15, 0.3, 0.55))
+	RoomKit.barrel(b, Vector3(x1 - 1.3, 0.0, z0 + 6.9), Color(0.7, 0.3, 0.1))
+	RoomKit.jerrycan(b, Vector3(x1 - 0.5, 0.0, z0 + 8.0), 0.4, Color(0.7, 0.55, 0.1))
+	# Bedienkasten an der Ostwand: Knöpfe und Warnschild; Feuerlöscher.
+	b.box(steel, Vector3(x1 - inset - 0.15, 1.15, z0 + 10.0), Vector3(0.3, 1.3, 1.0))
+	b.box(yellow, Vector3(x1 - inset - 0.31, 1.5, z0 + 10.0), Vector3(0.02, 0.36, 0.7))
 	b.box(
 		RoomMats.glow(Color(0.2, 1.0, 0.35), 1.6),
-		Vector3(x1 - inset - 0.31, 1.05, z1 - 5.3),
+		Vector3(x1 - inset - 0.31, 1.05, z0 + 9.7),
 		Vector3(0.02, 0.1, 0.1)
 	)
 	b.box(
 		RoomMats.glow(Color(1.0, 0.15, 0.1), 1.6),
-		Vector3(x1 - inset - 0.31, 1.05, z1 - 4.7),
+		Vector3(x1 - inset - 0.31, 1.05, z0 + 10.3),
 		Vector3(0.02, 0.1, 0.1)
 	)
+	RoomKit.extinguisher(b, Vector3(x1 - inset - 0.1, 1.1, z0 + 11.2), -PI * 0.5)
+	# Kabel: rotes Kabel vom Schacht an der Wand zum Bedienkasten, Kabeltrasse und hängende Kabel.
+	var up: Array[Vector3] = [
+		Vector3(x1 - 0.55, 0.03, z0 + 6.6),
+		Vector3(x1 - 0.55, 0.03, z0 + 9.9),
+		Vector3(x1 - inset - 0.3, 0.03, z0 + 9.9),
+		Vector3(x1 - inset - 0.3, 0.5, z0 + 9.9),
+	]
+	RoomKit.cable(b, up, 0.07, Color(0.5, 0.08, 0.06))
+	b.box(steel, Vector3(x0 + 6.0, h - 0.5, z0 + 8.0), Vector3(7.0, 0.05, 0.3))
+	for k5: int in 4:
+		var hang: Array[Vector3] = [
+			Vector3(x0 + 3.0 + 1.8 * float(k5), h - 0.5, z0 + 7.9),
+			Vector3(x0 + 3.0 + 1.8 * float(k5), h - 1.0 - 0.15 * float(k5 % 2), z0 + 7.9),
+		]
+		RoomKit.cable(b, hang, 0.04)
 	# Geländer vor dem Fenster.
-	var wx: float = x0 + 10.0
-	for k4: int in 4:
+	var wx: float = x0 + 5.0
+	for k6: int in 6:
 		b.box(
 			yellow,
-			Vector3(wx - 2.1 + 1.4 * float(k4), 0.55, z0 + inset + 1.0),
+			Vector3(wx - 3.0 + 1.2 * float(k6), 0.55, z0 + inset + 1.0),
 			Vector3(0.07, 1.1, 0.07)
 		)
-	b.box(yellow, Vector3(wx, 1.05, z0 + inset + 1.0), Vector3(4.3, 0.07, 0.07))
-	b.box(yellow, Vector3(wx, 0.55, z0 + inset + 1.0), Vector3(4.3, 0.06, 0.06))
-	# Grüne Hängelampe über der Mitte und ein Fülllicht am Schacht.
-	var cx: float = rect.get_center().x
+	b.box(yellow, Vector3(wx, 1.05, z0 + inset + 1.0), Vector3(6.3, 0.07, 0.07))
+	b.box(yellow, Vector3(wx, 0.55, z0 + inset + 1.0), Vector3(6.3, 0.06, 0.06))
+	# Grüne Hängelampe über der Mitte und Fülllichter.
 	hanging_lamp(
 		root,
-		Vector3(cx, h - 0.05, rect.get_center().y),
-		h - 3.6,
+		Vector3(x0 + 6.0, h - 0.05, z0 + 5.5),
+		h - 3.3,
 		Color(0.16, 0.42, 0.28),
 		Color(0.8, 1.0, 0.85),
 		0.55
 	)
 	lights.append(
-		light(root, Vector3(cx, h - 1.6, rect.get_center().y), Color(0.78, 1.0, 0.84), 4.0, 18.0)
+		light(root, Vector3(x0 + 6.0, h - 1.4, z0 + 5.5), Color(0.78, 1.0, 0.84), 4.2, 14.0)
 	)
 	lights.append(
-		light(root, Vector3(x0 + 4.0, h - 1.4, z1 - 5.0), Color(0.9, 1.0, 0.92), 2.6, 12.0)
+		light(root, Vector3(x0 + 2.6, h - 1.2, z0 + 9.5), Color(0.9, 1.0, 0.92), 3.0, 10.0)
+	)
+	lights.append(
+		light(root, Vector3(x0 + 8.0, h - 1.2, z0 + 10.2), Color(0.9, 1.0, 0.92), 2.4, 9.0)
+	)
+	lights.append(
+		light(root, Vector3(x0 + 5.0, h - 1.0, z0 + 1.8), Color(0.95, 1.0, 0.9), 1.8, 7.0)
 	)
 
 
-## Schwelle (Weltrechteck) knapp innerhalb des Raums vor dem Türfeld [param g].
-static func _threshold(g: Rect2, rect: Rect2) -> Rect2:
+## Schwelle (Weltrechteck) knapp innerhalb des Raums vor dem Türfeld [param g], Tiefe [param d].
+static func _threshold(g: Rect2, rect: Rect2, d: float = 0.55) -> Rect2:
 	var inset: float = RoomLook.INSET
-	var d: float = 0.55
 	var c: Vector2 = rect.get_center()
 	if g.size.x < g.size.y:
 		# Tür in einer West- oder Ostwand.

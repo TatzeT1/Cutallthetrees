@@ -447,9 +447,10 @@ func _door_run(
 		Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(length / BaseKit.MODULE_M, 1.0, 1.0))
 	)
 	var c: Vector3 = _at(along_x, line, start, count, 0.0)
-	_add(gate, Transform3D(xbasis, c))
+	if not _styled:
+		_add(gate, Transform3D(xbasis, c))
 	var rest: float = h - DOOR_H
-	if rest > 0.05:
+	if rest > 0.05 and not _styled:
 		var layers: int = maxi(ceili(rest / BaseKit.LAYER_M - 0.001), 1)
 		var sy: float = rest / (float(layers) * BaseKit.LAYER_M)
 		var b2: Basis = (
@@ -547,7 +548,7 @@ func _door(o: DefsBase.DoorDef) -> void:
 		yaw = PI * 0.5 if east else -PI * 0.5
 		mid = Vector3(line, 0.0, -float(row0 * 2 + span))
 		if a and b:
-			_tunnel(Vector3(float(first.x) * CELL_M + CELL_M * 0.5, 0.0, mid.z), false, span)
+			_gap(Vector3(float(first.x) * CELL_M + CELL_M * 0.5, 0.0, mid.z), false, span, o)
 	else:
 		# Durchgang in z: Zeile first.y liegt zwischen den Räumen (kleineres z = größeres Feld-z).
 		var col0: int = first.x
@@ -559,20 +560,29 @@ func _door(o: DefsBase.DoorDef) -> void:
 		mid = Vector3(float(col0 * 2 + span), 0.0, line_z)
 		if a and b:
 			var cz: float = -float(first.y) * CELL_M - CELL_M * 0.5
-			_tunnel(Vector3(mid.x, 0.0, cz), true, span)
+			_gap(Vector3(mid.x, 0.0, cz), true, span, o)
 	var goal: float = 1.0 if a and b else 0.0
-	var leaf_mesh: Mesh = BaseKit.mesh("room_door_s%d" % _stage)
-	if leaf_mesh == null:
-		leaf_mesh = BaseKit.mesh("room_door_s1")
-	if leaf_mesh == null:
-		return
-	var leaf: MeshInstance3D = MeshInstance3D.new()
-	leaf.mesh = leaf_mesh
-	leaf.name = "Door_" + o.id
-	var sx: float = float(span) * CELL_M * 0.85 / LEAF_W
-	leaf.basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, 1.0, 1.0))
+	var look: String = RoomDoorLook.look_of(_def, o)
+	var leaf: Node3D = null
+	var leaf_mesh: Mesh = null
+	if look != "":
+		leaf = RoomDoorLook.leaf(look, float(span) * CELL_M * 0.85, yaw, o.id)
+		tris += 60
+	else:
+		leaf_mesh = BaseKit.mesh("room_door_s%d" % _stage)
+		if leaf_mesh == null:
+			leaf_mesh = BaseKit.mesh("room_door_s1")
+		if leaf_mesh == null:
+			return
+		var kit_leaf: MeshInstance3D = MeshInstance3D.new()
+		kit_leaf.mesh = leaf_mesh
+		kit_leaf.name = "Door_" + o.id
+		var sx: float = float(span) * CELL_M * 0.85 / LEAF_W
+		kit_leaf.basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, 1.0, 1.0))
+		kit_leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		leaf = kit_leaf
+		tris += BaseKit.tris(leaf_mesh)
 	leaf.position = mid
-	leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(leaf)
 	_doors[o.id] = leaf
 	_goal[o.id] = goal
@@ -580,8 +590,17 @@ func _door(o: DefsBase.DoorDef) -> void:
 		_lift[o.id] = goal
 	leaf.position.y = _lift[o.id] * DOOR_H
 	leaf.visible = _lift[o.id] < 0.995
-	tris += BaseKit.tris(leaf_mesh)
 	instances += 1
+
+
+## Durchgang in der Wandspalte: Stil des Raums ([RoomDoorLook]) oder Kit ([method _tunnel]).
+func _gap(center: Vector3, along_z: bool, span: int, o: DefsBase.DoorDef) -> void:
+	var look: String = RoomDoorLook.look_of(_def, o)
+	if look == "":
+		_tunnel(center, along_z, span)
+		return
+	RoomDoorLook.tunnel(self, look, RoomDoorLook.rect_of(o), _stage)
+	tris += 160
 
 
 ## Durchgang zwischen zwei offenen Räumen: Boden, Decke, zwei Seitenwände samt Boxen.

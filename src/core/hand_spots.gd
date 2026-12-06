@@ -6,9 +6,10 @@ extends RefCounted
 ## gesperrt, sucht [method suggest] das nächste freie Feld im Raum. Reine Logik ohne Nodes.
 
 const COLUMNS: int = 4
-## Abstand der Richtplätze (Felder) und Rand zur Raumecke.
-const STEP_CELLS: Vector2i = Vector2i(4, 4)
-const START_CELL: Vector2i = Vector2i(5, 3)
+## Abstand der Richtplätze (Felder): Maschinen (2 x 2) stehen nebeneinander, zwischen den Zeilen
+## bleibt eine Gasse von einem Feld; Start relativ zur Ecke des Hand-Raums (Werkstatt).
+const STEP_CELLS: Vector2i = Vector2i(2, 3)
+const START_CELL: Vector2i = Vector2i(3, 0)
 ## Größter Suchradius (Felder).
 const SEARCH_RADIUS: int = 8
 const NONE: Vector2i = Vector2i(-99999, -99999)

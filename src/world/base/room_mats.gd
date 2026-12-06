@@ -174,7 +174,7 @@ static func _pixel(id: String, u: float, v: float) -> Color:
 		"plywood":
 			var seam3: bool = fposmod(u * 2.0, 1.0) < 0.012 or fposmod(v * 2.0, 1.0) < 0.012
 			var grain: float = _n(u * 0.25, v, 38.0) * 0.1 + _n(u, v, 5.0) * 0.05
-			return _shade(Color(0.74, 0.55, 0.31), (0.62 if seam3 else 1.0) + grain)
+			return _shade(Color(0.6, 0.47, 0.31), (0.62 if seam3 else 1.0) + grain)
 		"pegboard":
 			var fu: float = fposmod(u * 6.0, 1.0) - 0.5
 			var fv: float = fposmod(v * 6.0, 1.0) - 0.5

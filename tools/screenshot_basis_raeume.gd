@@ -2,7 +2,8 @@ extends Node
 ## Screenshots der Starträume der Basis (Flur, Annahme, Werkstatt, Gym, Fenster, Grundriss):
 ##   godot --rendering-driver vulkan res://tools/screenshot_basis_raeume.tscn [-- --only=<name>,...]
 ## Zustände (DE, 1280x720): `basis_flur`, `basis_annahme`, `basis_werkstatt`, `basis_gym`,
-## `basis_fenster` (`_gewitter`, `_abend`), `basis_grundriss` (Draufsicht).
+## `basis_fenster` (`_gewitter`, `_abend`), `basis_annahme_fenster`, `basis_werkstatt_fenster`,
+## `basis_grundriss` (Draufsicht).
 
 const OUT_DIR: String = "build/screenshots"
 const SIZE: Vector2i = Vector2i(1280, 720)
@@ -72,13 +73,18 @@ func _set_stage(n: int) -> void:
 
 func _room_shots() -> void:
 	var shots: Array = [
-		["basis_flur", Vector3(70.5, 1.7, 7.0), Vector3(82.0, 1.3, 17.0)],
-		["basis_annahme", Vector3(64.0, 1.8, 11.0), Vector3(50.0, 1.3, 19.0)],
-		["basis_werkstatt", Vector3(34.0, 2.0, 7.0), Vector3(6.0, 1.5, 22.0)],
-		["basis_gym", Vector3(80.0, 1.8, 29.0), Vector3(74.0, 1.4, 40.0)],
-		["basis_fenster", Vector3(77.0, 1.6, 14.0), Vector3(77.0, 1.7, 4.0)],
+		["basis_flur", Vector3(38.7, 1.7, 13.0), Vector3(46.5, 1.2, 7.5)],
+		["basis_annahme", Vector3(35.2, 1.8, 7.4), Vector3(28.5, 1.3, 14.0)],
+		["basis_werkstatt", Vector3(16.0, 1.9, 12.6), Vector3(4.0, 1.5, 16.5)],
+		["basis_annahme_fenster", Vector3(31.0, 1.7, 15.6), Vector3(31.0, 1.8, 6.0)],
+		["basis_werkstatt_fenster", Vector3(14.0, 1.8, 9.0), Vector3(0.0, 1.9, 10.0)],
+		["basis_gym", Vector3(46.0, 1.8, 18.3), Vector3(41.0, 1.4, 24.0)],
+		["basis_fenster", Vector3(43.0, 1.6, 10.8), Vector3(48.0, 1.7, 12.0)],
 	]
 	for sh: Array in shots:
+		if sh[0] == "basis_werkstatt" and _want("basis_werkstatt"):
+			_place_stations()
+			await _frames(WARMUP_FRAMES)
 		if _want(sh[0] as String):
 			_look(sh[1] as Vector3, sh[2] as Vector3)
 			await _frames(WARMUP_FRAMES)
@@ -93,12 +99,21 @@ func _room_shots() -> void:
 		await _shot("basis_fenster_abend")
 	if _want("basis_grundriss"):
 		_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		_cam.size = 100.0
+		_cam.size = 64.0
 		_cam.make_current()
-		_cam.global_position = Vector3(43.0, 100.0, 24.0)
-		_cam.look_at(Vector3(43.0, 0.0, 24.0), Vector3(0.0, 0.0, -1.0))
+		_cam.global_position = Vector3(26.0, 100.0, 12.0)
+		_cam.look_at(Vector3(26.0, 0.0, 12.0), Vector3(0.0, 0.0, -1.0))
 		await _frames(WARMUP_FRAMES)
 		await _shot("basis_grundriss")
+
+
+## Kauft die ersten Hand-Stationen an ihren Richtplätzen (zeigt die Werkstatt im Betrieb).
+func _place_stations() -> void:
+	var sess: GameSession = GameManager.session
+	var room: DefsBase.RoomDef = sess.defs.base.hand_room_def()
+	for sd: DefsHandStations.StationDef in sess.defs.base.hand.stations:
+		var at: Vector2i = HandSpots.anchor(sd.step) + room.rect.position
+		sess.apply(GameCommand.station_place(sd.id, at.x, at.y))
 
 
 func _shot(state: String) -> void:

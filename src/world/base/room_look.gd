@@ -17,6 +17,8 @@ const SKIRT_H: float = 0.14
 ## Tiefe der Fensterlaibung (m) bis zur Scheibe.
 const REVEAL_M: float = 0.45
 const LAMP_GROUP: String = "base_lamp"
+## Gruppe der Außen-Ankerpunkte je Fensterwand (Blick nach -z des Knotens = nach draußen).
+const OUTSIDE_GROUP: String = "outside_anchor"
 const GAP_PAD_M: float = 0.0
 
 ## Je Look: Wandtextur, Bodentextur, Decken-Material (Textur-ID oder "" = Farbe), Deckenfarbe,
@@ -45,7 +47,7 @@ const CFG: Dictionary[String, Dictionary] = {
 		"wall": "plywood",
 		"floor": "planks",
 		"ceil": "",
-		"ceil_color": Color(0.34, 0.21, 0.12),
+		"ceil_color": Color(0.3, 0.22, 0.15),
 		"skirt": Color(0.22, 0.12, 0.06),
 		"frame": Color(0.2, 0.12, 0.06),
 	},
@@ -179,7 +181,9 @@ static func _openings(
 			continue
 		var lo: float = g.position.x if ax else g.position.y
 		var hi: float = g.end.x if ax else g.end.y
-		out.append({"lo": lo, "hi": hi, "y0": 0.0, "y1": h, "window": false})
+		out.append(
+			{"lo": lo, "hi": hi, "y0": 0.0, "y1": minf(h, BaseRoomsView.DOOR_H), "window": false}
+		)
 	for wd: Dictionary in windows:
 		if wd["wall"] != w["id"]:
 			continue
@@ -194,6 +198,7 @@ static func _openings(
 					"y0": wd["sill"] as float,
 					"y1": wd["top"] as float,
 					"window": true,
+					"free": wd.get("free", 0.0),
 				}
 			)
 		)
@@ -220,6 +225,9 @@ static func _piece(
 		b.wall_quad(mat, a, z, 0.0, h, inward)
 	else:
 		if not (open["window"] as bool):
+			# Tür: nur die Wand über dem Sturz.
+			if (open["y1"] as float) < h - 0.01:
+				b.wall_quad(mat, a, z, open["y1"] as float, h, inward)
 			return
 		b.wall_quad(mat, a, z, 0.0, open["y0"] as float, inward)
 		b.wall_quad(mat, a, z, open["y1"] as float, h, inward)
@@ -271,7 +279,23 @@ static func _window(
 		_span(tang, width + 0.3, 0.05, 0.4),
 		yaw
 	)
+	# Zwischenpfosten bei breiten Fenstern (alle ca. 2,4 m).
+	var panes: int = maxi(roundi(width / 2.4), 1)
+	for k: int in range(1, panes):
+		var off2: Vector3 = tang * (-width * 0.5 + width * float(k) / float(panes))
+		b.box(frame, cross_c + off2, _span(tang, t * 0.7, height, 0.05), yaw)
 	WindowPane.build(root, pane_c, Vector2(width - t, height - t), inward)
+	# Ankerpunkt für späteres 3D-Gelände vor dem Fenster (Außenraum `free` m tief).
+	var anchor: Node3D = Node3D.new()
+	anchor.name = "outside_anchor"
+	anchor.position = Vector3(origin.x, 0.0, origin.z) - dir * (REVEAL_M + 0.2)
+	anchor.rotation.y = atan2(dir.x, dir.z)
+	anchor.set_meta("free_m", o.get("free", 0.0))
+	anchor.set_meta("width_m", width)
+	anchor.set_meta("sill_m", y0)
+	anchor.set_meta("wall", w["id"])
+	anchor.add_to_group(OUTSIDE_GROUP)
+	root.add_child(anchor)
 
 
 ## Quadergröße: [param along] Breite entlang der Wand (in der Wand-Achse), [param ht] Höhe,

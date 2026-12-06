@@ -84,9 +84,9 @@ func test_only_unlocked_rooms_are_buildable() -> void:
 func test_fixed_parts_block_their_cells() -> void:
 	var m: FactoryMap = FactoryMap.new(fd)
 	var land: FactoryMap.LandCtx = _land(["intake"])
-	# Schacht [23, -12, 2, 4] im Annahme-Raum
-	assert_eq(m.can_place(fd, _belt(24, -11, 0), land), FactoryMap.NO_LAND)
-	assert_eq(m.can_place(fd, _belt(25, -11, 0), land), FactoryMap.OK)
+	# Schacht [13, -9, 2, 3] im Annahme-Raum
+	assert_eq(m.can_place(fd, _belt(14, -8, 0), land), FactoryMap.NO_LAND)
+	assert_eq(m.can_place(fd, _belt(15, -8, 0), land), FactoryMap.OK)
 
 
 func test_wall_is_not_buildable_but_door_takes_a_straight_belt() -> void:

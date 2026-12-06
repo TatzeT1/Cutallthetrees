@@ -85,3 +85,20 @@ func test_window_panorama_follows_time_and_weather() -> void:
 func test_window_textures_exist() -> void:
 	for f: String in WindowPanorama.FILES:
 		assert_true(ResourceLoader.exists("res://assets/textures/fenster/%s.png" % f), f)
+
+
+func test_every_start_room_has_a_big_window_with_free_outside_space() -> void:
+	for id: String in BaseState.START_ROOMS:
+		var r: DefsBase.RoomDef = defs.base.room(id)
+		var wins: Array[Dictionary] = RoomProps.windows(
+			r.look, BaseRoomsView.room_rect(r), float(r.height_cm) * 0.01
+		)
+		assert_gt(wins.size(), 0, "%s hat ein Fenster" % id)
+		for w: Dictionary in wins:
+			assert_gte(w["w"] as float, 4.0, "%s: breites Fenster" % id)
+			assert_between(w["free"] as float, 5.0, 15.0, "%s: freier Außenraum" % id)
+
+
+func test_room_heights_leave_room_for_a_floor_above() -> void:
+	for id: String in BaseState.START_ROOMS:
+		assert_gte(defs.base.room(id).height_cm, 340, "%s: Geschosshöhe für Treppen" % id)

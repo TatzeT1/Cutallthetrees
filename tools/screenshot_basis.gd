@@ -1,11 +1,12 @@
 extends Node
 ## Screenshots der Basis mit Räumen, Werk, Bau-Modus und Schacht (Basis-Umbau B8), Forward+/Vulkan:
 ##   godot --rendering-driver vulkan res://tools/screenshot_basis.tscn [-- --only=<zustand>,...]
-## Zustände (DE, 1280x720, nach `build/screenshots/`): `basis_s1_totale` (Halle A, Stufe 1, Blick
-## auf den Schacht), `basis_s1_teleporter`, `basis_tuer_zu` (Halle B gesperrt), `basis_tuer_offen`
+## Zustände (DE, 1280x720, nach `build/screenshots/`): `basis_s1_totale` (Halle A, Stufe 1),
+## `basis_s1_teleporter` (Eingangsflur), `basis_tuer_zu` (Halle B gesperrt), `basis_tuer_offen`
 ## (nach dem Freischalten), `basis_s2_totale` bis `basis_s4_totale` (Ausbaustufen),
 ## `basis_stufenwechsel` (Effekt 0,35 s nach dem Wechsel von Stufe 1 auf 3), `basis_bau_innen`
-## (Bau-Modus mit Ghost, Werk in Halle A), `basis_schacht_fall` (Stämme fallen durch das Rohr).
+## (Bau-Modus mit Ghost, Werk in Halle A), `basis_schacht_fall` und `basis_schacht_ankunft`
+## (Stämme am Schacht im Annahme-Raum). Die Starträume zeigt `screenshot_basis_raeume.gd`.
 ## Dazu Draw-Calls und Dreiecke je Bild in der Ausgabe.
 
 const OUT_DIR: String = "build/screenshots"
@@ -70,31 +71,40 @@ func _look(at: Vector3, target: Vector3) -> void:
 	_cam.look_at(target, Vector3.UP)
 
 
+## Die vier Starträume plus [param extra] (die Maschinenhalle ist Ausbau hinter der Werkstatt).
+func _rooms(extra: Array[String]) -> PackedStringArray:
+	var out: PackedStringArray = BaseState.START_ROOMS.duplicate()
+	out.append_array(PackedStringArray(extra))
+	return out
+
+
 func _set_stage(n: int) -> void:
 	GameManager.session.state.base.stage = n
 	await _frames(WARMUP_FRAMES)
 
 
 func _stage_shots() -> void:
+	GameManager.session.state.base.rooms = _rooms(["hall_a"])
+	await _frames(WARMUP_FRAMES)
 	if _want("basis_s1_totale"):
 		_look(Vector3(44.0, 5.0, -29.0), Vector3(10.0, 1.5, -14.0))
 		await _frames(WARMUP_FRAMES)
 		await _shot("basis_s1_totale")
 	if _want("basis_s1_teleporter"):
-		_look(Vector3(30.0, 2.4, -20.0), Vector3(43.0, 1.0, -5.0))
+		_look(Vector3(38.7, 1.8, 13.0), Vector3(46.5, 1.2, 7.5))
 		await _frames(4)
 		await _shot("basis_s1_teleporter")
 	var st: GameState = GameManager.session.state
 	for stage: int in [2, 3, 4]:
 		var state: String = "basis_s%d_totale" % stage
 		if _want(state):
-			st.base.rooms = PackedStringArray(["hall_a", "hall_b"])
+			st.base.rooms = _rooms(["hall_a", "hall_b"])
 			await _set_stage(stage)
 			_look(Vector3(44.0, 5.0, -29.0), Vector3(10.0, 1.5, -14.0))
 			await _frames(WARMUP_FRAMES)
 			await _shot(state)
 	if _want("basis_stufenwechsel"):
-		st.base.rooms = PackedStringArray(["hall_a"])
+		st.base.rooms = _rooms(["hall_a"])
 		await _set_stage(1)
 		_base.rig.place(Vector3(30.0, 0.0, -16.0), PI * 0.5, 0.0)
 		_look(Vector3(30.0, 1.7, -16.0), Vector3(8.0, 2.0, -16.0))
@@ -102,13 +112,13 @@ func _stage_shots() -> void:
 		st.base.stage = 3
 		await get_tree().create_timer(0.35).timeout
 		await _shot("basis_stufenwechsel")
-	st.base.rooms = PackedStringArray(["hall_a"])
+	st.base.rooms = _rooms(["hall_a"])
 	await _set_stage(1)
 
 
 func _door_shots() -> void:
 	var st: GameState = GameManager.session.state
-	st.base.rooms = PackedStringArray(["hall_a"])
+	st.base.rooms = _rooms(["hall_a"])
 	await _frames(4)
 	_look(Vector3(40.0, EYE_M, -16.0), Vector3(48.0, 1.4, -16.0))
 	await _frames(WARMUP_FRAMES)
@@ -163,7 +173,7 @@ func _build_shots() -> void:
 func _chute_shot() -> void:
 	if not _want("basis_schacht_fall"):
 		return
-	_look(Vector3(14.0, 2.6, -15.0), Vector3(2.0, 3.0, -15.5))
+	_look(Vector3(31.5, 2.4, 8.0), Vector3(28.0, 3.2, 14.0))
 	await _frames(4)
 	_base.chute_view.drop(10)
 	await get_tree().create_timer(0.7).timeout
@@ -178,7 +188,7 @@ func _arrival_shot() -> void:
 	var s: GameSession = GameManager.session
 	var taken: int = s.state.base.tube.offer(s.defs.tube, s.defs.factory3.lot_stems, 5000, 500)
 	print("SCREENSHOT: Röhre nahm %d (Vorrat %d)" % [taken, ChuteTake.stock(s.defs, s.state)])
-	_look(Vector3(14.0, 2.6, -15.0), Vector3(2.0, 1.0, -15.5))
+	_look(Vector3(32.5, 2.2, 9.0), Vector3(30.3, 0.4, 14.0))
 	await _frames(30)
 	await _shot("basis_schacht_ankunft")
 
