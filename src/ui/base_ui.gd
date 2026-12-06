@@ -55,9 +55,13 @@ static func attach(
 	return b
 
 
-## true, solange das Kartentisch-Fenster offen ist.
+## true, solange ein Fenster der Basis (Kartentisch, Kasino, Laden) offen ist.
 func blocks_world() -> bool:
-	return (map != null and map.visible) or (casino != null and casino.visible)
+	return (
+		(map != null and map.visible)
+		or (casino != null and casino.visible)
+		or (_shop != null and _shop.visible)
+	)
 
 
 func _on_base_entered(base: BaseWorld) -> void:

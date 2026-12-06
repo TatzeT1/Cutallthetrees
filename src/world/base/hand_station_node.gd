@@ -86,7 +86,7 @@ func build(sd: DefsHandStations.StationDef, at: Vector2, yaw: float, footprint: 
 	_label.font_size = 48
 	_label.pixel_size = 0.006
 	_label.outline_size = 12
-	_label.no_depth_test = true
+	_label.no_depth_test = false
 	_label.position = Vector3(0.0, box.end.y + 0.45, 0.0)
 	_label.visible = model == null
 	add_child(_label)
