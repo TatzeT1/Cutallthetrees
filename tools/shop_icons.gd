@@ -2,8 +2,10 @@ extends Node
 ## Erzeugt die Shop-Symbole (M5.10): schneidet die 2x2-Raster des Users
 ## (`assets/ui/shop_src/*.webp`) in Einzel-Symbole und rendert die übrigen aus den
 ## 3D-Modellen. Ergebnis: `assets/ui/shop/<id>.png` (256 px, RGBA, Tinten-Kontur).
+## Domino-Symbole (`domino_1..3`) kommen aus `ShopArt.make_model`.
 ## Aufruf (mit Fenster, Renderer opengl3):
-##   godot --rendering-driver opengl3 res://tools/shop_icons.tscn [-- --only=cut|render|quick_saw]
+##   godot --rendering-driver opengl3 res://tools/shop_icons.tscn
+##   [-- --only=cut|render|quick_saw|domino]
 
 const SRC: String = "res://assets/ui/shop_src/"
 const OUT: String = "res://assets/ui/shop/"
@@ -28,10 +30,10 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	if only != "render" and only != "quick_saw":
+	if only != "render" and only != "quick_saw" and only != "domino":
 		_cut_all()
 	if only != "cut":
-		await _render_all(only == "quick_saw")
+		await _render_all(only == "quick_saw", only == "domino")
 	get_tree().quit(0)
 
 
@@ -131,7 +133,7 @@ func _save(img: Image, id: String) -> void:
 
 
 ## [param only_quick_saw]: nur das Symbol "quick_saw" (Handsäge mit Stoppuhr) neu rendern.
-func _render_all(only_quick_saw: bool = false) -> void:
+func _render_all(only_quick_saw: bool = false, only_domino: bool = false) -> void:
 	var vp: SubViewport = SubViewport.new()
 	vp.size = Vector2i(RENDER_SIZE, RENDER_SIZE)
 	vp.transparent_bg = true
@@ -148,8 +150,11 @@ func _render_all(only_quick_saw: bool = false) -> void:
 	cam.current = true
 	var ids: PackedStringArray = ShopArt.RENDERED_ICONS.duplicate()
 	ids.append("quick_saw")
+	ids.append_array(PackedStringArray(ShopArt.DOMINO.keys()))
 	if only_quick_saw:
 		ids = PackedStringArray(["quick_saw"])
+	if only_domino:
+		ids = PackedStringArray(ShopArt.DOMINO.keys())
 	for id: String in ids:
 		var model: Node3D = _quick_saw_model() if id == "quick_saw" else ShopArt.make_model(id)
 		if model == null:

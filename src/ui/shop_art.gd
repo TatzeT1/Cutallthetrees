@@ -40,11 +40,14 @@ const MODELS: Dictionary[String, String] = {
 	"beer": "res://assets/models/tools/drinks/beer_bottle_full.glb",
 	"cig": "res://assets/models/tools/smoking/cigarette_pack.glb",
 	"flask": "res://assets/models/tools/drinks/hip_flask.glb",
-	# Domino-Lizenzen: kein eigenes Symbol, die Vorschau zeigt einen Stamm.
-	"domino_1": "res://assets/models/goods/good_log.glb",
-	"domino_2": "res://assets/models/goods/good_log.glb",
-	"domino_3": "res://assets/models/goods/good_log.glb",
 }
+## Domino-Lizenzen: eine umfallende Reihe aus Stämmen, selbst gebaut (kein Modell-Asset).
+## Wert = Anzahl der Stämme in der Reihe.
+const DOMINO: Dictionary[String, int] = {"domino_1": 3, "domino_2": 4, "domino_3": 5}
+## Kippwinkel (Grad) der Stämme einer Reihe, von stehend bis flach.
+const DOMINO_TILT: Array[float] = [0.0, 0.0, 14.0, 34.0, 62.0]
+const DOMINO_BARK: Color = Color(0.42, 0.27, 0.15)
+const DOMINO_WOOD: Color = Color(0.9, 0.74, 0.46)
 ## Artikel, deren Kachel-Symbol aus dem Modell gerendert wird (kein Raster-Bild vom User).
 const RENDERED_ICONS: PackedStringArray = [
 	"toothpick",
@@ -113,7 +116,7 @@ static func view_yaw_deg(id: String) -> float:
 
 ## Hat der Artikel ein 3D-Modell für die Vorschau?
 static func has_model(id: String) -> bool:
-	return MODELS.has(id) and ResourceLoader.exists(MODELS[id])
+	return DOMINO.has(id) or (MODELS.has(id) and ResourceLoader.exists(MODELS[id]))
 
 
 ## Modell des Artikels, Toon-Material, auf [constant FIT_SIZE] eingepasst und im Ursprung
@@ -121,8 +124,12 @@ static func has_model(id: String) -> bool:
 static func make_model(id: String) -> Node3D:
 	if not has_model(id):
 		return null
-	var model: Node3D = (load(MODELS[id]) as PackedScene).instantiate() as Node3D
-	AssetMeshes.toonify(model)
+	var model: Node3D = null
+	if DOMINO.has(id):
+		model = _domino_row(DOMINO[id])
+	else:
+		model = (load(MODELS[id]) as PackedScene).instantiate() as Node3D
+		AssetMeshes.toonify(model)
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var root: Node3D = Node3D.new()
@@ -135,6 +142,48 @@ static func make_model(id: String) -> Node3D:
 		model.scale = Vector3.ONE * k
 		model.position = -(box.position + box.size * 0.5) * k
 	return root
+
+
+## Reihe aus [param count] Stämmen: die ersten stehen, die letzten kippen wie Dominosteine nach +x.
+static func _domino_row(count: int) -> Node3D:
+	const RADIUS: float = 0.22
+	const HEIGHT: float = 1.5
+	const GAP: float = 0.78
+	var row: Node3D = Node3D.new()
+	row.name = "DominoRow"
+	var bark: StandardMaterial3D = StandardMaterial3D.new()
+	bark.albedo_color = DOMINO_BARK
+	bark.roughness = 0.9
+	var wood: StandardMaterial3D = StandardMaterial3D.new()
+	wood.albedo_color = DOMINO_WOOD
+	wood.roughness = 0.8
+	var tilt0: int = DOMINO_TILT.size() - count
+	for i: int in count:
+		var pivot: Node3D = Node3D.new()
+		pivot.position = Vector3(float(i) * GAP + RADIUS, 0.0, 0.0)
+		pivot.rotation_degrees = Vector3(0.0, 0.0, -DOMINO_TILT[tilt0 + i])
+		row.add_child(pivot)
+		var trunk: CylinderMesh = CylinderMesh.new()
+		trunk.top_radius = RADIUS
+		trunk.bottom_radius = RADIUS * 1.08
+		trunk.height = HEIGHT
+		trunk.radial_segments = 14
+		var tm: MeshInstance3D = MeshInstance3D.new()
+		tm.mesh = trunk
+		tm.material_override = bark
+		tm.position = Vector3(-RADIUS, HEIGHT * 0.5, 0.0)
+		pivot.add_child(tm)
+		var cap: CylinderMesh = CylinderMesh.new()
+		cap.top_radius = RADIUS * 0.98
+		cap.bottom_radius = RADIUS * 0.98
+		cap.height = 0.04
+		cap.radial_segments = 14
+		var cm: MeshInstance3D = MeshInstance3D.new()
+		cm.mesh = cap
+		cm.material_override = wood
+		cm.position = Vector3(-RADIUS, HEIGHT + 0.01, 0.0)
+		pivot.add_child(cm)
+	return row
 
 
 ## Licht für eine Vorschau-Welt: Sonne von links oben vorn, Umgebungslicht, Aufhellung von rechts.

@@ -140,7 +140,7 @@ func _build_ghost(s: GameSession, sd: DefsHandStations.StationDef) -> void:
 	_ghost_label.font_size = 48
 	_ghost_label.pixel_size = 0.006
 	_ghost_label.outline_size = 12
-	_ghost_label.no_depth_test = true
+	_ghost_label.no_depth_test = false
 	_ghost_label.position = Vector3(0.0, 1.0, 0.0)
 	_ghost.add_child(_ghost_label)
 

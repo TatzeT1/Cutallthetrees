@@ -111,6 +111,9 @@ func build_hint() -> bool:
 
 func _process(delta: float) -> void:
 	_dodge_cards()
+	# Ein Fenster (Kasino, Karte, Dialog) verdeckt die Liste sofort, nicht erst beim Auffrischen.
+	if visible and hidden_when.is_valid() and hidden_when.call() as bool:
+		visible = false
 	_clock += delta
 	if _clock < REFRESH_S:
 		return

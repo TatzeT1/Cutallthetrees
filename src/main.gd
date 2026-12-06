@@ -151,7 +151,9 @@ func _ready() -> void:
 	)
 	# Liste vor dem Bau-Modus einhängen: Werks-Karte und Dialoge liegen darüber.
 	tasks = FactoryTaskList.attach(
-		self, world, func() -> bool: return _any_dialog_open() or end_screen.visible
+		self,
+		world,
+		func() -> bool: return _any_dialog_open() or end_screen.visible or base_ui.blocks_world()
 	)
 	build = BuildUi.attach(self, world)
 	tasks.watch(build.build)

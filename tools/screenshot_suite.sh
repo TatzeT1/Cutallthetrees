@@ -470,6 +470,7 @@ SUITE_STAGES=(
   "shop_fahrzeuge|--capital=100 --shop=vehicle:pickup --pose=0,0,1.7,0,-60"
   "shop_fahrzeuge_gesperrt|--capital=100 --shop=vehicle:helicopter --pose=0,0,1.7,0,-60"
   "shop_verbrauch|--capital=50 --shop=consumable:beer --pose=0,0,1.7,0,-60"
+  "shop_domino|--capital=3000 --tool=4 --shop=gear:domino_1:-60 --pose=0,0,1.7,0,-60"
   # M5.9 Paket UI (Bau-Modus in der Ego-Sicht, tools/screenshot_build.gd): Ghost gültig/ungültig/
   # gesperrt, Band und Reihe im Zug, Hotbar, Abriss, Werks-Karte (Maschine und Band), Blaupause. Der Spieler steht westlich des Werks und blickt nach Osten.
   "bau_ghost_gueltig|--felled=3e5 --hand=bau:ghost_ok"
