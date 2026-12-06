@@ -30,6 +30,16 @@ const CAT_KEYS: Dictionary[String, String] = {
 	DefsProgress.CAT_CONSUMABLE: "MERCHANT_CAT_CONSUMABLE",
 }
 const COLUMNS: int = 4
+## Untergrenzen für schmale Fenster (Fensterbreite in Pixeln ab dem Layout 2 Spalten; 1600x900
+## Inhaltsgröße liefert bei 1280x720 nur etwa 1490 Breite, bei 1024x768 deutlich weniger).
+const MIN_COLUMNS: int = 2
+const MIN_DETAIL_W: float = 260.0
+const MIN_TAB_W: float = 112.0
+const TILE_MIN_W: float = 150.0
+## Breite, die neben Raster und Detailspalte für Ränder, Rahmen und Bildlaufleiste bleibt.
+const GRID_PAD: float = 80.0
+## Breite, die neben den Reitern für Kasse, Schließen-Knopf und Abstände bleibt.
+const TABS_PAD: float = 440.0
 ## Tasten-Hinweise der Fußleiste, solange das Fenster offen ist (Taste, Text-Key).
 const HELP: Array[Array] = [
 	["LMB", "SHOP_HELP_SELECT"],
@@ -92,6 +102,10 @@ func _init() -> void:
 
 func _ready() -> void:
 	_retranslate()
+	var par: Control = get_parent() as Control
+	if par != null and not par.resized.is_connected(_fit):
+		par.resized.connect(_fit)
+	_fit()
 	refresh()
 
 
@@ -100,6 +114,8 @@ func _notification(what: int) -> void:
 		_retranslate()
 		_signature = ""
 		refresh()
+	elif what == NOTIFICATION_RESIZED and is_node_ready():
+		_fit()
 
 
 func _process(delta: float) -> void:
@@ -109,6 +125,31 @@ func _process(delta: float) -> void:
 	if _refresh_left <= 0.0:
 		_refresh_left = REFRESH_S
 		refresh()
+
+
+## Breite, die das Fenster laut Ankern und Rändern im Elternknoten bekommt (ohne Mindestgrößen:
+## `size.x` wächst mit den Kindern und taugt als Maß nicht); ohne Eltern-Control `size.x`.
+func _available_w() -> float:
+	var par: Control = get_parent() as Control
+	if par == null:
+		return size.x
+	return par.size.x * (anchor_right - anchor_left) + offset_right - offset_left
+
+
+## Passt Reiterbreite, Detailspalte und Spaltenzahl des Rasters an die Fensterbreite an, damit
+## nichts über den Rand ragt (die Mindestgröße der Kinder darf die Fensterbreite nie übersteigen).
+func _fit() -> void:
+	var w: float = _available_w()
+	if w <= 0.0:
+		return
+	var detail_w: float = clampf(w * 0.3, MIN_DETAIL_W, DETAIL_W)
+	_detail.custom_minimum_size.x = detail_w
+	var cols: int = clampi(floori((w - detail_w - GRID_PAD) / TILE_MIN_W), MIN_COLUMNS, COLUMNS)
+	var tab_w: float = clampf((w - TABS_PAD) / TABS.size(), MIN_TAB_W, 200.0)
+	for cat: String in TABS:
+		_tab_buttons[cat].custom_minimum_size.x = tab_w
+	if cols != _grid.columns:
+		_grid.columns = cols
 
 
 # --- Aufbau ----------------------------------------------------------------------------------
@@ -189,6 +230,7 @@ func _build_tabs() -> Control:
 		b.toggle_mode = true
 		b.button_group = group
 		b.custom_minimum_size = Vector2(200, 56)
+		b.clip_text = true
 		b.icon = ShopArt.category_icon(cat)
 		b.expand_icon = true
 		b.add_theme_constant_override("icon_max_width", 40)
@@ -508,6 +550,9 @@ func _tile(o: ShopCatalog.Offer, fmt: NumberFormat) -> Control:
 	btn.disabled = not o.affordable
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.custom_minimum_size = Vector2(0, 38)
+	# Lange Sperrtexte („Erst: …“) umbrechen, statt die Kachel zu weiten oder abzuschneiden.
+	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	btn.tooltip_text = btn.text
 	btn.add_theme_font_size_override("font_size", 17)
 	btn.pressed.connect(buy.bind(o.id))
 	box.add_child(btn)
