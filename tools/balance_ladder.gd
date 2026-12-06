@@ -85,7 +85,18 @@ func run() -> Result:
 	session = GameSession.new(defs, state, profile.rng_seed)
 	hand = BalanceHand.new(defs, eco, state, profile)
 	var why: Array[String] = []
-	if FactoryChain.place(session, "chute", CHUTE_AT.x, CHUTE_AT.y, 0, "", why) <= 0:
+	# Der Schacht steht seit den Startraeumen fest im Raum Annahme (BaseFixed.ensure).
+	var fixed_at: Vector2i = BaseFixed.chute_cell(defs)
+	var has_chute: bool = false
+	if fixed_at.x >= 0:
+		var found: FactoryMap.Part = FactoryWorks.ensure(defs, state).map.part_at(
+			fixed_at.x, fixed_at.y, 0
+		)
+		has_chute = found != null and found.type == BaseFixed.CHUTE
+	if (
+		not has_chute
+		and FactoryChain.place(session, "chute", CHUTE_AT.x, CHUTE_AT.y, 0, "", why) <= 0
+	):
 		push_error("BalanceLadder: Schacht nicht gebaut: %s" % str(why))
 	_p().loc = PlayerState.world_loc(DefsWorlds.DEFAULT_ID)
 	while result.auto_s < 0.0 and t < MAX_S:

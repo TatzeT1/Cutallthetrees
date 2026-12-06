@@ -1107,7 +1107,9 @@
      "author_key": "LICENSE_UI_ART_AUTHOR",
      "license": "CC0 1.0",
      "files": [
-      "assets/ui/*"
+      "assets/ui/*",
+      "assets/textures/aussicht/*",
+      "assets/textures/fenster/*"
      ],
      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     },

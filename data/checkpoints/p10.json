@@ -4,7 +4,10 @@
 		"bulb": true,
 		"hand": {},
 		"rooms": [
-			"hall_a"
+			"foyer",
+			"intake",
+			"workshop",
+			"gym"
 		],
 		"stage": 1,
 		"tube": {
