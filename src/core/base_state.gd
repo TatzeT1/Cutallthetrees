@@ -16,6 +16,8 @@ const START_STAGE: int = 1
 ## Grenzen beim Laden (Schutz vor absurden Werten).
 const MAX_STAGE: int = 16
 const MAX_ROOMS: int = 64
+const MAX_BALCONY_IDS: int = 16
+const MAX_TICK: int = 2000000000
 
 ## Ausbaustufe der Optik (1 = „Bruchbude“).
 var stage: int = START_STAGE
@@ -31,6 +33,9 @@ var tube: Tube = Tube.new()
 var hand: Dictionary = {}
 ## Leuchtmittel getauscht ([BaseLight]): ruhiges, wärmeres Licht. Nur im Spielstand, wenn gekauft.
 var bulb: bool = false
+## Balkon-Pause ([BalconyBreak]): je Spieler-ID der Takt, ab dem die nächste Pause zählt. Nur im
+## Spielstand, wenn jemand eine Pause genommen hat (optionaler Schlüssel `balcony_ready`).
+var balcony_ready: Dictionary[String, int] = {}
 
 
 ## Werks-Block für den Spielstand; leer ohne Werk (dann fehlt er im Spielstand).
@@ -50,6 +55,8 @@ func to_dict() -> Dictionary:
 	}
 	if bulb:
 		out["bulb"] = true
+	if not balcony_ready.is_empty():
+		out["balcony_ready"] = balcony_ready.duplicate()
 	var fb: Dictionary = factory_block()
 	if not fb.is_empty():
 		out["factory"] = fb
@@ -76,6 +83,14 @@ static func from_dict(v: Variant) -> BaseState:
 	b.hand = GameState._ints(GameState._dict(d, "hand"))
 	var bv: Variant = d.get("bulb", false)
 	b.bulb = typeof(bv) == TYPE_BOOL and bv
+	var br: Variant = d.get("balcony_ready", null)
+	if typeof(br) == TYPE_DICTIONARY:
+		for k: Variant in br as Dictionary:
+			var t: Variant = (br as Dictionary)[k]
+			if typeof(k) == TYPE_STRING and (typeof(t) == TYPE_FLOAT or typeof(t) == TYPE_INT):
+				var tf: float = t
+				if is_finite(tf) and b.balcony_ready.size() < MAX_BALCONY_IDS:
+					b.balcony_ready[k as String] = clampi(int(tf), 0, MAX_TICK)
 	var fa: Variant = d.get("factory", {})
 	if typeof(fa) == TYPE_DICTIONARY:
 		b.factory_raw = (fa as Dictionary).duplicate(true)

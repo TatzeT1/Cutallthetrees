@@ -29,6 +29,8 @@ const ARRIVAL_DIST: float = 7.0
 const ARRIVAL_YAW: float = PI * 0.5
 ## Mindestabstand einer gespeicherten Lage zur Raumwand (m).
 const SPAWN_MARGIN: float = 1.0
+## Ab dieser Höhe (m unter dem Boden des Obergeschosses) gelten nur dessen Wände.
+const UPPER_SWITCH_M: float = 0.8
 ## Ersatzwert ohne Raumdaten (Tests mit kleinen Daten).
 const FALLBACK_PAD: Vector2 = Vector2(8.0, -4.0)
 const COLOR_PAD: Color = Color(0.35, 0.9, 1.0)
@@ -54,6 +56,8 @@ var rooms_view: BaseRoomsView = BaseRoomsView.new()
 var works_view: BaseWorksView = BaseWorksView.new()
 var chute_view: BaseChuteView = BaseChuteView.new()
 var look: BaseLook = BaseLook.new()
+## Treppe und 1. Obergeschoss (Vorstandsetage, Balkon-Pause).
+var upper: UpperFloorView = UpperFloorView.new()
 
 var _pad_t: float = 0.0
 var _pad_armed: bool = false
@@ -88,6 +92,10 @@ func _ready() -> void:
 	_build_stations(defs)
 	if stations == null or stations.teleporter == null:
 		_build_teleporter()
+	if defs != null:
+		upper.setup(defs, rig)
+		add_child(upper)
+		upper.notice.connect(_on_upper_notice)
 	rig.wall_source = _walls_near
 	rig.floor_source = _floors_near
 	rig.set_tool_hidden(true)
@@ -227,7 +235,8 @@ func _sync() -> void:
 	works_view.sync(s)
 	chute_view.set_stock(ChuteTake.stock(s.defs, s.state))
 	chute_view.set_level(s.state.base.tube.level)
-	var key: String = "%d|%d" % [rooms_view.walls.size(), _fixed_boxes.size()]
+	upper.sync(s.state)
+	var key: String = "%d|%d|%d" % [rooms_view.walls.size(), _fixed_boxes.size(), upper.rev]
 	var w: FactoryWorks = works_view.works()
 	if w != null:
 		key += "|%d" % w.map.rev
@@ -236,14 +245,27 @@ func _sync() -> void:
 		walls = rooms_view.walls.duplicate()
 		walls.append_array(_fixed_boxes)
 		walls.append_array(works_view.walls())
+		walls.append_array(upper.walls)
 
 
 func _walls_near(center: Vector3, r: float) -> PackedFloat32Array:
+	# Im Obergeschoss gelten nur dessen Wände: die Wände darunter reichen unbegrenzt hoch.
+	if upper.open and center.y > upper.level_y() - UPPER_SWITCH_M:
+		return WallBoxes.near(upper.walls, Vector2(center.x, center.z), r)
 	return WallBoxes.near(walls, Vector2(center.x, center.z), r)
 
 
 func _floors_near(center: Vector3, r: float) -> PackedFloat32Array:
-	return WallBoxes.near_floors(works_view.floors(), Vector2(center.x, center.z), r)
+	var at: Vector2 = Vector2(center.x, center.z)
+	var out: PackedFloat32Array = WallBoxes.near_floors(works_view.floors(), at, r)
+	out.append_array(WallBoxes.near_floors(upper.floors, at, r))
+	return out
+
+
+## Meldung der Balkon-Pause: über die Hinweiszeile der Stationen.
+func _on_upper_notice(key: String) -> void:
+	if stations != null:
+		stations.notice.emit(key)
 
 
 func _process(delta: float) -> void:

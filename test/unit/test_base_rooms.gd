@@ -42,7 +42,7 @@ func _belt(cx: int, cz: int, rot: int) -> FactoryMap.Part:
 
 func test_defs_load_without_errors() -> void:
 	assert_eq(defs.errors.size(), 0, str(defs.errors))
-	assert_eq(defs.base.rooms.size(), 11)
+	assert_eq(defs.base.rooms.size(), 12, "mit dem 1. Obergeschoss")
 	assert_eq(defs.base.stages.size(), 4)
 	assert_eq(defs.base.start_room, "foyer")
 	assert_eq(defs.base.room("foyer").price, 0.0)

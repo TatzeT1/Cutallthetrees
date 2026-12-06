@@ -188,10 +188,12 @@ func _rebuild() -> void:
 	tris = 0
 	instances = 0
 	for r: DefsBase.RoomDef in _def.rooms:
-		if _rooms.has(r.id):
+		# Das Obergeschoss baut [UpperFloorView]; hier nur das Erdgeschoss.
+		if _rooms.has(r.id) and r.storey == 0:
 			_room(r)
 	for o: DefsBase.DoorDef in _def.doors:
-		_door(o)
+		if not o.vertical:
+			_door(o)
 	_flush()
 
 
@@ -231,7 +233,7 @@ func _room(r: DefsBase.RoomDef) -> void:
 func _door_rects(r: DefsBase.RoomDef) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for o: DefsBase.DoorDef in _def.doors:
-		if o.room_a != r.id and o.room_b != r.id:
+		if o.vertical or (o.room_a != r.id and o.room_b != r.id):
 			continue
 		var u: Rect2 = Rect2()
 		for i: int in o.cells.size():
@@ -354,7 +356,7 @@ func _edge(
 ) -> void:
 	var door_at: Dictionary[int, DefsBase.DoorDef] = {}
 	for o: DefsBase.DoorDef in _def.doors:
-		if o.room_a != r.id and o.room_b != r.id:
+		if o.vertical or (o.room_a != r.id and o.room_b != r.id):
 			continue
 		for c: Vector2i in o.cells:
 			if _on_side(r.rect, o, c, side):

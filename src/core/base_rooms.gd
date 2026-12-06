@@ -18,11 +18,12 @@ const MAX_STAGE: String = "max_stage"
 const NO_BASE: String = "no_base"
 
 
-## Raum, dessen Rechteck das Feld (cx, cz) enthält, oder null (auch bei gesperrten Räumen).
+## Raum im Erdgeschoss, dessen Rechteck das Feld (cx, cz) enthält, oder null (auch bei gesperrten
+## Räumen). Räume darüber ([member DefsBase.RoomDef.storey] > 0) gelten hier nicht.
 static func room_at(def: DefsBase.BaseDef, cx: int, cz: int) -> DefsBase.RoomDef:
 	var c: Vector2i = Vector2i(cx, cz)
 	for r: DefsBase.RoomDef in def.rooms:
-		if r.rect.has_point(c):
+		if r.storey == 0 and r.rect.has_point(c):
 			return r
 	return null
 
@@ -77,7 +78,7 @@ static func door_axis(
 static func on_fixed(def: DefsBase.BaseDef, cx: int, cz: int) -> bool:
 	var c: Vector2i = Vector2i(cx, cz)
 	for r: DefsBase.RoomDef in def.rooms:
-		if not r.rect.has_point(c):
+		if r.storey != 0 or not r.rect.has_point(c):
 			continue
 		for f: DefsBase.FixedDef in r.fixed:
 			if f.rect.has_point(c):

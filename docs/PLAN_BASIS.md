@@ -619,3 +619,21 @@ Türen zwischen gestylten Räumen ([RoomDoorLook]): schlichte Zarge im Rahmenton
 **Technik.** `rooms[].look` wählt [RoomLook] (Boden, Wandflächen, Decke, Fenster, Lampen in Gruppe `base_lamp`, Requisiten aus [RoomBatch]-Kästen) statt des Stufen-Kits; Kollisionswände und Türrahmen bleiben im Kit. [RoomMats]: im Code erzeugte Texturen mit Weltkoordinaten-Kachelung, die Ausbaustufe tönt sie heller. Fenster: [WindowPane] mit `window_view.gdshader` (Blickrichtungs-Mapping, Panorama „im Unendlichen“), Bilder `assets/textures/fenster/blick_*.png` (Morgen, Gewitter, Abend, vom Projektinhaber erzeugt), Wahl über [WindowPanorama] aus [SkyLook] (BaseLook verteilt alle 2 s). `base.hand_room` legt den Raum der Hand-Stationen fest ([HandSpots] relativ zu seinem Rechteck).
 
 **Abweichungen.** Markante Requisiten (Lochwand, Weltkarte, Lore, Poster) aus Primitiven und Code-Texturen statt Blender-Modellen (keine neuen Modelldateien, nichts in CREDITS außer den Fensterbildern).
+
+## 9. Etagen: 1. Obergeschoss, Treppe, Balkon (User-Entscheidung 2026-12-06, Branch `etagen-balkon`)
+
+Die Basis wächst in Etagen zum Freischalten, verbunden mit Treppen, später mit Fahrstühlen. Erster Schritt:
+
+| Teil | Wert |
+|---|---|
+| Raum `upper` ("Vorstandsetage"), `storey` 1 | Feld-Rechteck [19, -13, 5, 10] = 10 x 20 m über Flur und Gym, 3,4 m hoch, Boden 3,7 m über dem Erdgeschoss (Decke 0,3 m); 250.000 $, braucht Halle B |
+| Aufteilung | Lounge im Süden (über dem Flur, Dielen, Sofas, Theke, Fensterfront Ost 8 m mit Glastür), Büro im Norden (über dem Gym, Schreibtisch, Regalwand, Fensterband Nord 8,4 m), Trennwand bei z = 15 m mit 4 m Durchgang; Fahrstuhl-Platzhalter in der Nordost-Ecke |
+| Treppe | im Flur, x 40,9 bis 42,9 m, Fuß bei z = 11 m, steigt nach Süden, 18 Stufen zu je 0,265 m Tiefe und 0,206 m Höhe, Handlauf beidseitig; Loch in der Flur-Decke |
+| Absperrung | Band, Pfosten, Schild und Verschalung über dem Treppenloch; Sperrwände. E am Treppenfuß schaltet frei (`room_unlock`, Tür `stairs_foyer_upper`, `vertical`) |
+| Balkon | Fläche [48,2; 7; 3; 6] m vor der Ostwand (Platte 0,2 m größer), Geländer, Glastür bei z = 10 m, eigener `outside_anchor` mit 30 m Bogen für die `OutsideView` |
+| Frischluft-Pause | 6 s auf dem Balkon, dann Befehl `balcony_break`: Buff `fresh_air` (Erholung x1,5, Tempo x1,05) 240 s; Abklingzeit 900 s je Spieler; Meldung in der Hinweiszeile (`UPPER_NOTICE_*`) |
+| Fahrstuhl | `base.upper.lift` (Preis 2,5 Mio. $, `enabled` false) und Schacht-Platzhalter mit Schild; keine Funktion |
+
+**Technik.** `RoomDef.storey` trennt Geschosse: `BaseRooms.room_at`, `on_fixed` und die Überlappungsprüfung sehen nur gleiche Geschosse, `BaseRoomsView` baut nur `storey` 0. Das Geschoss baut [UpperFloorView] (`src/world/base/upper_floor_view.gd`) erst beim Freischalten und zeichnet es nur nahe der Kamera (32 m; Aussichten 24 m); die Treppe steht immer. Geometrie und Kollision liefert [UpperFloor] (`src/core/upper_floor.gd`): Rampe durch die Stufenmitten, Böden um das Treppenloch, Wände mit Höhenangabe. `BaseWorld` hängt sie an Wand- und Flächenliste und lässt im Obergeschoss (ab 2,9 m Höhe) nur dessen Wände gelten. `RoomLook` schneidet das Treppenloch (`RoomDef.ceiling_hole`) in Decke und neues Dach. Spielstand: Freischaltung in `base.rooms`, Bonus als Buff am Spieler, Abklingzeit in `base.balcony_ready` (optional).
+
+**Abweichungen.** Die Aussicht hinter dem Balkon ist von oben der Himmelsverlauf aus den oberen Bildzeilen (grau über dem Panorama), weil das Panorama bei 15 Grad endet; Anpassung der Ferne bleibt Sache von `OutsideView`. Der Fahrstuhl bleibt ohne Funktion bis zu seinem Paket.

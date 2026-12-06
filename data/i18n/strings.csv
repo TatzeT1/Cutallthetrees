@@ -2079,3 +2079,12 @@ TABLE_TUBE_NEXT,Nächste Stufe: %s Stämme je Minute bei %s Losen Puffer.,Next t
 TABLE_TUBE_BUY,Durchsatz erweitern (%s),Expand throughput (%s)
 TABLE_TUBE_MAXED,Vollständig ausgebaut. Weitere Engpässe liegen im Zuständigkeitsbereich anderer Abteilungen.,Fully expanded. Any remaining bottlenecks fall within the remit of other departments.
 TABLE_TUBE_NO_CHUTE,Ohne angeschlossenen Schacht fließt noch nichts. Die Kapazität wird vorsorglich bereitgehalten.,Without a connected chute nothing flows yet. The capacity is held in reserve as a precaution.
+ROOM_UPPER_NAME,Vorstandsetage,Executive Floor
+BUFF_FRESH_AIR_NAME,Frischluft-Pause,Fresh Air Break
+UPPER_TAPE_SIGN,Zutritt gesperrt: 1. Obergeschoss nicht erschlossen. Anfragen an die Vorstandsetage.,Access restricted: first floor not developed. Inquiries to the executive floor.
+UPPER_LOUNGE_SIGN,Lounge der Entscheidungsträger: Gespräche gelten als Arbeitszeit.,Decision-makers' lounge: conversations count as working time.
+UPPER_BALCONY_SIGN,Frischluftzone: Verweildauer wird erfasst.,Fresh air zone: dwell time is recorded.
+UPPER_LIFT_SIGN,"Fahrstuhl in Planung: Budget genehmigt, Termin offen.","Lift in planning: budget approved, date open."
+UPPER_NOTICE_BALCONY,Balkon: kurzes Verweilen gilt als produktive Pause.,Balcony: brief dwelling counts as a productive break.
+UPPER_NOTICE_BREAK,Frischluft-Pause verbucht: Erholung und Tempo steigen vorübergehend.,Fresh air break booked: recovery and pace rise temporarily.
+UPPER_NOTICE_COOLDOWN,Die nächste Pause ist noch nicht genehmigt.,The next break has not been approved yet.

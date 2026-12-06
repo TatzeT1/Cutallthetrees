@@ -3338,6 +3338,21 @@
   ],
   "buffs": [
     {
+      "id": "fresh_air",
+      "name_key": "BUFF_FRESH_AIR_NAME",
+      "max_stacks": 1,
+      "effects": [
+        {
+          "type": "regen_mult",
+          "value": 1.5
+        },
+        {
+          "type": "move_mult",
+          "value": 1.05
+        }
+      ]
+    },
+    {
       "id": "beer",
       "name_key": "BUFF_BEER_NAME",
       "max_stacks": 1,
@@ -3851,6 +3866,10 @@
           {"id": "roulette_table", "rect": [58, 4, 2, 2]},
           {"id": "blackjack_table", "rect": [58, 9, 2, 2]}
         ]
+      },
+      {
+        "id": "upper", "name_key": "ROOM_UPPER_NAME", "rect": [19, -13, 5, 10], "height_m": 3.4, "storey": 1,
+        "unlock": {"price": 250000, "requires": ["hall_b"]}
       }
     ],
     "doors": [
@@ -3865,15 +3884,23 @@
       {"id": "door_power_lab", "rooms": ["power", "lab"], "axis": "z", "cells": [[7, 29], [8, 29]]},
       {"id": "door_rack_great", "rooms": ["rack", "great_hall"], "axis": "z", "cells": [[36, 33], [37, 33]]},
       {"id": "door_lab_great", "rooms": ["lab", "great_hall"], "axis": "x", "cells": [[24, 39], [24, 40]]},
-      {"id": "door_b_casino", "rooms": ["hall_b", "casino"], "axis": "x", "cells": [[49, 7], [49, 8]]}
+      {"id": "door_b_casino", "rooms": ["hall_b", "casino"], "axis": "x", "cells": [[49, 7], [49, 8]]},
+      {"id": "stairs_foyer_upper", "rooms": ["foyer", "upper"], "axis": "z", "cells": [[20, -6], [21, -6]]}
     ],
     "stages": [
       {"id": "s1_ruin", "name_key": "STAGE_S1_NAME", "price": 0, "requires_rooms": [], "look": "s1_ruin"},
       {"id": "s2_workshop", "name_key": "STAGE_S2_NAME", "price": 20000, "requires_rooms": ["hall_b"], "look": "s2_workshop"},
       {"id": "s3_plant", "name_key": "STAGE_S3_NAME", "price": 1000000, "requires_rooms": ["power"], "look": "s3_plant"},
       {"id": "s4_lab", "name_key": "STAGE_S4_NAME", "price": 25000000, "requires_rooms": ["lab"], "look": "s4_lab"}
-    ]
+    ],
+    "upper": {
+      "room": "upper", "host_room": "foyer", "floor_m": 3.7, "slab_m": 0.3,
+      "stairs": {"x0": 40.9, "x1": 42.9, "z_foot": 11.0, "steps": 18, "tread_m": 0.265},
+      "balcony": {"rect_m": [48.2, 7.0, 3.0, 6.0], "dwell_s": 6.0, "buff": "fresh_air", "buff_s": 240.0, "cooldown_s": 900.0, "margin_m": 0.2},
+      "lift": {"id": "lift", "price": 2500000, "requires": ["upper"], "enabled": false, "shaft_m": [44.4, 23.2, 2.4, 2.4]}
+    }
   },
+  "_upper_doc": ["1. Obergeschoss (Raum `upper`, storey 1; src/core/defs_upper.gd, docs/PLAN_BASIS.md Abschnitt 9): ein Raum wie jeder andere (Preis und Voraussetzung unter base.rooms[].unlock, E am Treppenfuß = Befehl room_unlock), nur mit storey 1 über dem Flur. floor_m = Oberkante des Bodens über dem Erdgeschoss, slab_m = Deckenstärke. stairs: gerade Treppe im Flur (x0..x1 in m, Fuß bei z_foot, steigt nach -z, steps Stufen je tread_m Tiefe). balcony: rect_m = Fläche [x, z, Breite, Tiefe] in m; wer dwell_s Sekunden darauf steht, bekommt per Befehl balcony_break den Buff `fresh_air` (progress.buffs) für buff_s Sekunden; danach cooldown_s Abklingzeit je Spieler.", "lift: nur Vorbereitung (Eintrag und Platzhalterschacht); enabled bleibt false, bis der Fahrstuhl als Upgrade kommt."],
   "_casino_doc": ["Kasino (Raum `casino` der Basis, src/core/defs_casino.gd): min_bet = kleinster Einsatz ($) je Wette bzw. Blackjack-Hand; der höchste Einsatz ist max_bet_frac des Kapitals, nach oben begrenzt durch max_bet_cap (nie unter min_bet). max_bets = Wetten je Roulette-Dreh (höchstens 5). chips = Chip-Stufen als Vielfache von min_bet (nur Anzeige). roulette: europäisch (0 bis 36), Auszahlung gewonnen je Einsatz: pay_number 35 (Zahl), pay_dozen 2, pay_even 1 (Rot/Schwarz, Gerade/Ungerade, 1-18/19-36). blackjack: Geber steht ab dealer_stand (alle 17er), Blackjack zahlt pay_num:pay_den (3:2), Double nur auf zwei Karten (allow_double).", "Der Zufall ist eigener Zustand im Spielstand (company.casino), alle Einsätze und Züge laufen als Befehle; offline, Simulator und Bot spielen nie. Der Raum hat als feste Teile den Boden (sperrt das Bauen) und je einen Roulette- und Blackjack-Tisch."],
   "casino": {
     "room": "casino",

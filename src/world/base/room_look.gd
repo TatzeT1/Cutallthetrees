@@ -23,6 +23,8 @@ const OUTSIDE_SCRIPT: String = "res://src/world/base/outside_view.gd"
 ## Entfernung der Kamera zum Fenster (m), bis zu der die Aussicht gezeichnet wird.
 const VIEW_RANGE_M: float = 26.0
 const GAP_PAD_M: float = 0.0
+## Dach über der Decke (m): flache Oberseite der Räume.
+const ROOF_LIFT: float = 0.03
 
 ## Je Look: Wandtextur, Bodentextur, Decken-Material (Textur-ID oder "" = Farbe), Deckenfarbe,
 ## Sockelfarbe, Rahmenfarbe der Fenster.
@@ -85,12 +87,37 @@ static func build(
 		if (cfg["ceil"] as String) != ""
 		else RoomMats.flat(cfg["ceil_color"] as Color, 0.9)
 	)
-	b.slab(ceil_mat, rect, h, false)
+	_ceiling(b, ceil_mat, rect, h, r.ceiling_hole, false)
+	# Dach von oben (sichtbar vom Balkon des Obergeschosses): flach, dunkel, mit Treppenloch.
+	_ceiling(
+		b, RoomMats.flat(Color(0.2, 0.21, 0.22), 0.95), rect, h + ROOF_LIFT, r.ceiling_hole, true
+	)
 	var windows: Array[Dictionary] = RoomProps.windows(r.look, rect, h)
 	_walls(b, root, wall, cfg, rect, h, doors, windows)
 	var lights: Array[OmniLight3D] = RoomProps.build(b, root, r, rect, h, doors)
 	b.flush(root, "Shell")
 	return lights
+
+
+## Decke; mit [param hole] (Treppenloch zum Obergeschoss) in vier Stücken um das Loch.
+static func _ceiling(
+	b: RoomBatch, mat: Material, rect: Rect2, h: float, hole: Rect2, facing_up: bool
+) -> void:
+	var cut: Rect2 = hole.intersection(rect)
+	if not cut.has_area():
+		b.slab(mat, rect, h, facing_up)
+		return
+	for r: Rect2 in [
+		Rect2(rect.position, Vector2(cut.position.x - rect.position.x, rect.size.y)),
+		Rect2(Vector2(cut.end.x, rect.position.y), Vector2(rect.end.x - cut.end.x, rect.size.y)),
+		Rect2(
+			Vector2(cut.position.x, rect.position.y),
+			Vector2(cut.size.x, cut.position.y - rect.position.y)
+		),
+		Rect2(Vector2(cut.position.x, cut.end.y), Vector2(cut.size.x, rect.end.y - cut.end.y)),
+	]:
+		if r.size.x > 0.001 and r.size.y > 0.001:
+			b.slab(mat, r, h, facing_up)
 
 
 ## Vier Wandflächen mit Öffnungen (Türen frei, Fenster mit Brüstung und Sturz) samt Sockel.

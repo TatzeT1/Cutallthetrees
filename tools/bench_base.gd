@@ -65,8 +65,11 @@ func _fill() -> void:
 	var st: GameState = GameManager.session.state
 	st.upgrades["foundations"] = true
 	var all: PackedStringArray = PackedStringArray()
+	# BENCH_NO_UPPER=1: ohne Obergeschoss messen (Vergleich der Treppe und des Dachs allein).
+	var skip_upper: bool = OS.get_environment("BENCH_NO_UPPER") != ""
 	for r: DefsBase.RoomDef in GameManager.defs.base.rooms:
-		all.append(r.id)
+		if not (skip_upper and r.storey > 0):
+			all.append(r.id)
 	st.base.rooms = all
 	var placed: int = 0
 	for ox: int in [0, 25]:

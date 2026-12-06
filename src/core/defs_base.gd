@@ -16,9 +16,10 @@ const KEYS: PackedStringArray = [
 	"hand",
 	"hand_stations",
 	"station_reach_m",
+	"upper",
 ]
 const ROOM_KEYS: PackedStringArray = [
-	"id", "name_key", "rect", "height_m", "unlock", "fixed", "look"
+	"id", "name_key", "rect", "height_m", "unlock", "fixed", "look", "storey"
 ]
 ## Bekannte Raum-Looks (eigene Verkleidung je Startraum, [RoomLook]); "" = Kit der Ausbaustufe.
 const LOOKS: PackedStringArray = ["", "foyer", "intake", "workshop", "gym"]
@@ -55,6 +56,11 @@ class RoomDef:
 	var fixed: Array[FixedDef] = []
 	## Eigene Optik des Raums (Material, Decke, Licht; siehe [constant LOOKS]).
 	var look: String = ""
+	## Geschoss: 0 = Erdgeschoss (Werk, Bauland), 1 = Obergeschoss ([DefsUpper]). Räume über dem
+	## Erdgeschoss liegen im Raster über anderen Räumen und zählen nicht für Bauland und Feldsuche.
+	var storey: int = 0
+	## Loch in der Decke (Weltrechteck in m), z. B. für die Treppe nach oben; leer = geschlossen.
+	var ceiling_hole: Rect2 = Rect2()
 
 
 ## Tür in der Wand zwischen zwei Räumen. [member axis]: Richtung des Durchgangs (1, 0) = in x,
@@ -66,6 +72,8 @@ class DoorDef:
 	var room_b: String = ""
 	var axis: Vector2i = Vector2i(1, 0)
 	var cells: Array[Vector2i] = []
+	## true: verbindet zwei Geschosse (Treppe); keine Wandtür, nur der Hinweis am Treppenfuß.
+	var vertical: bool = false
 
 
 ## Ausbaustufe der Optik (Bruchbude ... Hightech).
@@ -97,6 +105,8 @@ class BaseDef:
 	var hand: DefsHandStations.HandStationsDef = DefsHandStations.HandStationsDef.new()
 	## Kasino-Regeln (Abschnitt `casino`, [DefsCasino]); ohne Abschnitt abgeschaltet.
 	var casino: DefsCasino.CasinoDef = DefsCasino.CasinoDef.new()
+	## Obergeschoss, Treppe, Balkon ([DefsUpper]); null ohne Abschnitt `base.upper`.
+	var upper: DefsUpper.UpperDef = null
 
 	func room(id: String) -> RoomDef:
 		for r: RoomDef in rooms:
@@ -130,7 +140,17 @@ static func parse(d: Defs, data: Dictionary) -> void:
 		out.doors.append(_parse_door(d, e, "base.doors[%d]" % out.doors.size()))
 	for e: Dictionary in d._opt_list(b, "stages", "base"):
 		out.stages.append(_parse_stage(d, e, "base.stages[%d]" % out.stages.size()))
+	for o: DoorDef in out.doors:
+		var ra: RoomDef = out.room(o.room_a)
+		var rb: RoomDef = out.room(o.room_b)
+		o.vertical = ra != null and rb != null and ra.storey != rb.storey
 	DefsHandStations.parse(d, b, out)
+	DefsUpper.parse(d, b, out)
+	if out.upper != null:
+		var host: RoomDef = out.room(out.upper.host_room)
+		if host != null:
+			var hole: Rect2 = out.upper.stair_rect()
+			host.ceiling_hole = hole
 	out.casino = DefsCasino.parse(d, data)
 	d.base = out
 
@@ -143,6 +163,7 @@ static func _parse_room(d: Defs, e: Dictionary, p: String) -> RoomDef:
 	r.rect = _rect(d, e, "rect", p)
 	r.height_cm = roundi(d._req_num(e, "height_m", p) * 100.0)
 	r.look = d._opt_str(e, "look", p, "")
+	r.storey = d._opt_int(e, "storey", p, 0)
 	if e.has("unlock"):
 		var u: Dictionary = d._req_dict(e, "unlock", p)
 		d._check_keys(u, UNLOCK_KEYS, p + ".unlock")
@@ -249,6 +270,7 @@ static func validate(d: Defs) -> void:
 	DefsCasino.validate(d)
 	if b.rooms.is_empty():
 		return
+	DefsUpper.validate(d)
 	if b.rooms.size() > MAX_ROOMS or b.stages.size() > MAX_STAGES:
 		d._err("base", "zu viele Räume (%d) oder Stufen (%d)" % [MAX_ROOMS, MAX_STAGES])
 	var ids: Dictionary[String, String] = {}
@@ -288,10 +310,11 @@ static func _validate_room(d: Defs, b: BaseDef, i: int, ids: Dictionary[String, 
 	for rid: String in r.requires:
 		if rid == r.id or b.room(rid) == null:
 			d._err(p + ".unlock.requires", "unbekannter oder eigener Raum '%s'" % rid)
+	d._in_range(float(r.storey), 0.0, 3.0, p + ".storey")
 	for j: int in i:
 		var o: RoomDef = b.rooms[j]
-		# Eine Zelle Wand bleibt zwischen Räumen frei.
-		if r.rect.grow(1).intersects(o.rect):
+		# Eine Zelle Wand bleibt zwischen Räumen im selben Geschoss frei.
+		if o.storey == r.storey and r.rect.grow(1).intersects(o.rect):
 			d._err(p + ".rect", "überlappt oder berührt Raum '%s' (Wand fehlt)" % o.id)
 	for f: FixedDef in r.fixed:
 		if not r.rect.encloses(f.rect) or f.rect.size.x < 1 or f.rect.size.y < 1:
@@ -309,6 +332,13 @@ static func _validate_door(d: Defs, b: BaseDef, i: int, ids: Dictionary[String, 
 		return
 	if o.cells.is_empty() or o.cells.size() > MAX_DOOR_CELLS:
 		d._err(p + ".cells", "1 bis %d Felder nötig" % MAX_DOOR_CELLS)
+	if ra.storey != rb.storey:
+		# Treppe zwischen den Geschossen: die Felder liegen im unteren Raum (Hinweis am Treppenfuß).
+		var low: RoomDef = ra if ra.storey < rb.storey else rb
+		for c2: Vector2i in o.cells:
+			if not low.rect.has_point(c2):
+				d._err(p + ".cells", "Feld (%d, %d) liegt nicht im unteren Raum" % [c2.x, c2.y])
+		return
 	for c: Vector2i in o.cells:
 		# Ein Türfeld liegt in der Wand: seine Nachbarn in Durchgangsrichtung gehören je einem
 		# der beiden Räume, es selbst gehört keinem.

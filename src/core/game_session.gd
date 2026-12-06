@@ -409,6 +409,8 @@ func _dispatch(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) 
 				_cmd_world(type, cmd, p, r)
 		GameCommand.ROOM_UNLOCK, GameCommand.BASE_STAGE_UP, GameCommand.BASE_BULB, GameCommand.TUBE_UPGRADE:
 			BaseCommands.run(self, type, cmd, p, r)
+		GameCommand.BALCONY_BREAK:
+			BaseCommands.run(self, type, cmd, p, r)
 		GameCommand.HAND_WORK, GameCommand.STATION_PLACE, GameCommand.STATION_UPGRADE:
 			if not is_finished():
 				r.reason = HandStations.run(self, type, cmd, p, r.data)
