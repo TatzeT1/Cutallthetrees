@@ -28,9 +28,7 @@ static func handles(art: String) -> bool:
 
 static func prepare_state(art: String, st: GameState) -> void:
 	if WERK_ARTS.has(art):
-		ScreenshotFactory.prepare_state("f3saw", st)
 		return
-	ScreenshotFactory.restore()
 	var h: DefsProgress.HaulersDef = GameManager.defs.progress.haulers
 	for sp: Vector3 in PILES:
 		for k: int in roundi(sp.z):
@@ -116,7 +114,7 @@ static func _belt_tree(world: GameWorld, fw: FactoryWorld, fd: DefsFactory3.Fact
 	var at: Vector2 = IncidentTarget.feed_point(fd, fd.part(saw.type), saw)
 	_inject("tree_fall", saw.id, at, 0, IncidentTarget.yaw_q(fd, saw, true))
 	var fr: Vector2 = _front(fd, saw)
-	ScreenshotFactory._view(world, at - fr * 4.5 + fr.orthogonal() * 9.0, at, 3.0, 0.7)
+	ScreenshotWerk.view(world, at - fr * 4.5 + fr.orthogonal() * 9.0, at, 3.0, 0.7)
 	return true
 
 
@@ -127,7 +125,7 @@ static func _monkeys(world: GameWorld, fw: FactoryWorld, fd: DefsFactory3.Factor
 	var fr: Vector2 = _front(fd, store)
 	var at: Vector2 = _center(fd, store) + fr * 3.4
 	_inject("monkeys", store.id, at, 0, IncidentTarget.yaw_q(fd, store, false))
-	ScreenshotFactory._view(world, at + fr * 3.6 + fr.orthogonal() * 4.0, at, 1.9, 0.7)
+	ScreenshotWerk.view(world, at + fr * 3.6 + fr.orthogonal() * 4.0, at, 1.9, 0.7)
 	return true
 
 
@@ -138,7 +136,7 @@ static func _protest(world: GameWorld, fw: FactoryWorld, fd: DefsFactory3.Factor
 	var fr: Vector2 = _front(fd, intake)
 	var at: Vector2 = _center(fd, intake) - fr * 8.0
 	_inject("protest", intake.id, at, 0, IncidentTarget.yaw_q(fd, intake, false))
-	ScreenshotFactory._view(world, at - fr * 7.0 + fr.orthogonal() * 3.0, at, 1.9, 1.2)
+	ScreenshotWerk.view(world, at - fr * 7.0 + fr.orthogonal() * 3.0, at, 1.9, 1.2)
 	return true
 
 
@@ -149,13 +147,13 @@ static func _outage(world: GameWorld, fw: FactoryWorld, fd: DefsFactory3.Factory
 	var at: Vector2 = _center(fd, saw)
 	_inject("storm", saw.id, at)
 	var fr: Vector2 = _front(fd, saw)
-	ScreenshotFactory._view(world, at + fr * 8.0 + fr.orthogonal() * 8.0, at, 2.4, 1.8)
+	ScreenshotWerk.view(world, at + fr * 8.0 + fr.orthogonal() * 8.0, at, 2.4, 1.8)
 	return true
 
 
 static func _fire(world: GameWorld) -> bool:
 	_inject("fire", -1, FIRE_AT, roundi(FIRE_R_M * 100.0))
-	ScreenshotFactory._view(
+	ScreenshotWerk.view(
 		world, FIRE_AT + Vector2(FIRE_CAM.x, FIRE_CAM.y), FIRE_AT, FIRE_CAM.z, FIRE_CAM.w
 	)
 	return true

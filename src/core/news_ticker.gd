@@ -17,6 +17,11 @@ const MAX_QUEUE: int = 8
 
 ## Ticker-Meldung beim Umzug des Feldbüros.
 const OFFICE_TICKER_KEY: String = "TICKER_FIELD_OFFICE_MOVED"
+## Ticker-Meldungen beim Welt-Reset (Paket B12): Konzession erneuert, Besetzung wieder eingestellt.
+const RESET_TICKER_KEY: String = "TICKER_WORLD_RESET"
+const REHIRE_TICKER_KEY: String = "TICKER_WORLD_REHIRE"
+## Erste Reise der Sitzung (B15): leiser Satire-Ticker zum Pendeln.
+const FIRST_WARP_TICKER_KEY: String = "TICKER_FIRST_WARP"
 ## Ticker-Meldung bei Erschöpfung (M5.8, `docs/FORTSCHRITT.md` 3.2).
 const EXHAUSTED_TICKER_KEY: String = "CHAR_EXHAUSTED"
 ## Ticker-Meldung eines Werks-Alarms (Fabrik F3, `jam`, `no_power`, `spill`, `flare`).
@@ -26,6 +31,7 @@ var _defs: Defs
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _queue: PackedStringArray = []
 var _recent: PackedStringArray = []
+var _warped: bool = false
 
 
 func _init(defs: Defs, seed_value: int = 0) -> void:
@@ -104,7 +110,7 @@ func push_for_event(e: Dictionary) -> void:
 			var lm: Defs.LandmarkDef = _landmark(GameEvent.text(e, "id"))
 			if lm != null:
 				push(lm.ticker_key)
-		GameEvent.SPECIES, GameEvent.RATE_NOTICE, GameEvent.FORESTRY:
+		GameEvent.SPECIES, GameEvent.RATE_NOTICE:
 			for key: String in GameEvent.texts(e, "keys"):
 				push(key)
 		GameEvent.REPORT:
@@ -126,6 +132,14 @@ func push_for_event(e: Dictionary) -> void:
 				push(_defs.finale.shutdown_ticker_key)
 		GameEvent.OFFICE_MOVED:
 			push(OFFICE_TICKER_KEY)
+		GameEvent.WORLD_RESET:
+			push(RESET_TICKER_KEY)
+		GameEvent.WORLD_REHIRE:
+			push(REHIRE_TICKER_KEY)
+		GameEvent.TRAVELLED:
+			if not _warped:
+				_warped = true
+				push(FIRST_WARP_TICKER_KEY)
 		GameEvent.PURCHASED:
 			# Werkzeug-Leiter (M5.6b): jede Stufe hat ihre eigene Meldung.
 			var what: String = GameEvent.text(e, "what")

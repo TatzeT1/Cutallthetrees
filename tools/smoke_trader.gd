@@ -52,6 +52,8 @@ func run() -> void:
 	await _frames(2)
 	var s: GameSession = GameManager.session
 	var st: GameState = s.state
+	# Der Tresen gilt nur in der Welt (seit B9 steht der Laden in der Basis am Werkzeugstand).
+	st.host().loc = PlayerState.world_loc(DefsWorlds.DEFAULT_ID)
 	var hud: Hud = main.find_child("Hud", true, false) as Hud
 	var view: SkillTreeView = main.find_child("SkillTree", true, false) as SkillTreeView
 	var overlay: ShopOverlay = main.get("shop_overlay") as ShopOverlay
@@ -60,11 +62,12 @@ func run() -> void:
 	await _frames(2)
 	if not _c(trade != null and trade.shop != null, "Händler: Laden steht am Spawn"):
 		return
+	_c(trade.shop_figure != null, "Händler: Figur im Laden")
+	var site: WorldSiteView = world.logs.site
 	_c(
-		trade.shop_figure != null and trade.buyer_figure != null,
-		"Händler: zwei Figuren (Laden, Ankauf)"
+		site != null and site.figures.has(WorldIntakes.MAIN_ID),
+		"Händler: Haupt-Annahme mit Händler am Landepad (B11)"
 	)
-	_c(world.logs.stand != null, "Händler: Holzankauf mit Waage steht")
 	await _locked_tab(hud, view, st)
 	await _counter_purchases(s, overlay, trade)
 	await _timber_sale(s, trade)
@@ -143,12 +146,12 @@ func _counter_purchases(s: GameSession, overlay: ShopOverlay, trade: TradeSite) 
 
 
 ## Holzankauf: Stämme auf der Trage, Blick auf die Waage, E verkauft.
-func _timber_sale(s: GameSession, trade: TradeSite) -> void:
+func _timber_sale(s: GameSession, _trade: TradeSite) -> void:
 	var st: GameState = s.state
 	var me: PlayerState = st.host()
-	var h: DefsFactory.HandLogsDef = s.defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = s.defs.hand_logs
 	var front: Vector2 = (-h.trader).normalized()
-	var at: Vector2 = h.trader + front * 2.6
+	var at: Vector2 = h.trader + front * 3.4
 	world.teleport(at.x, at.y, 0.0)
 	await _frames(2)
 	for i: int in 3:
@@ -158,16 +161,16 @@ func _timber_sale(s: GameSession, trade: TradeSite) -> void:
 	_look_at(_local(h.trader.x, base + 1.0, h.trader.y))
 	world.interact.probe()
 	_c(
-		world.interact.prompt.action == Interaction.Action.SELL,
-		"Ankauf: Blick auf die Waage, „E – verkaufen“"
+		world.interact.prompt.action == Interaction.Action.INTAKE_HAND_IN,
+		"Annahme: Blick auf die Haupt-Annahme, „E – abgeben“"
 	)
 	var before: float = st.capital
 	smoke.call("_press_action", "interact")
 	await _frames(3)
 	_c(st.capital > before and me.logs.is_empty(), "Ankauf: E verkauft die Stämme")
 	_c(
-		trade.action_of(trade.buyer_figure) in ["take_logs", "count_money"],
-		"Ankauf: Händler nimmt die Stämme (%s)" % trade.action_of(trade.buyer_figure)
+		world.logs.site.action_of(WorldIntakes.MAIN_ID) in ["take_logs", "count_money"],
+		"Annahme: Händler nimmt die Stämme (%s)" % world.logs.site.action_of(WorldIntakes.MAIN_ID)
 	)
 
 
@@ -220,11 +223,22 @@ func _unlocks(s: GameSession, hud: Hud, view: SkillTreeView, overlay: ShopOverla
 	_c(not view.is_open and not overlay.visible, "Tab: wieder zu")
 
 
+## Ein Standort in der Nähe, an dem der Stand 2,6 m vor dem Spieler (Blick −z) aufgestellt werden
+## darf: weder Landepad und Annahme (B11) noch Gebäude sperren ihn.
+func _free_stand_spot() -> Vector2:
+	for k: int in 60:
+		var c: Vector2 = Vector2.from_angle(float(k) * 0.9) * (14.0 + float(k) * 1.2)
+		if not SiteKeepout.blocked(c.x, c.y - TradeSite.PLACE_DIST, ShopAccess.STAND_CLEAR_M):
+			return c
+	return Vector2(-20.0, 20.0)
+
+
 ## Mobiler Verkaufsstand: Taste K, Kauf am Stand ohne Aufschlag.
 func _mobile_stand(s: GameSession, trade: TradeSite) -> void:
 	var st: GameState = s.state
 	st.upgrades["mobile_stand"] = true
-	world.teleport(0.0, 8.0, 0.0)
+	var spot: Vector2 = _free_stand_spot()
+	world.teleport(spot.x, spot.y, 0.0)
 	await _frames(2)
 	world.sync(true)
 	smoke.call("_press_action", "place_stand")

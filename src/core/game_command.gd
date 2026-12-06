@@ -34,7 +34,6 @@ const FACTORY_PLACE: String = "factory_place"
 const FACTORY_REMOVE: String = "factory_remove"
 const FACTORY_BELT: String = "factory_belt"
 const FACTORY_CONFIG: String = "factory_config"
-const FACTORY_BLUEPRINT: String = "factory_blueprint"
 ## Fabrik F3 (M5.9 Paket D, `docs/HOLZWIRTSCHAFT.md` 9.5): Stamm bzw. Waren einlegen, Waren aus dem
 ## Lager nehmen, Lkw-Route einer Verladestation. `factory_place|belt|remove|config` tragen dort
 ## Weltfeld-Argumente (`cx`, `cz`, `lvl`, ...) statt der Zellen des alten Werks.
@@ -63,7 +62,6 @@ const FACTORY_TYPES: PackedStringArray = [
 	TERRAIN_LEVEL,
 	TERRAIN_CLEAR,
 	FACTORY_CONFIG,
-	FACTORY_BLUEPRINT,
 	FACTORY_INSERT,
 	FACTORY_TAKE,
 	STATION_ROUTE,
@@ -74,14 +72,9 @@ const FACTORY_NON_CELL: PackedStringArray = ["id", "qty", "trucks", "count"]
 ## Pritsche des eigenen Pick-ups umladen (truck). Der Ort ist die zuletzt gemeldete Körper- bzw.
 ## Fahrzeuglage des Spielers.
 const HAND_DROP: String = "hand_drop"
-## Polter und Plantage (M5.8 B2, [LogCommands]): Stämme aus einem Hand-Polter nehmen bzw. dort
-## ablegen, Setzling pflanzen, hiebsreifen Plantagenbaum schlagen.
+## Polter (M5.8 B2, [LogCommands]): Stämme aus einem Hand-Polter nehmen bzw. dort ablegen.
 const PILE_TAKE: String = "pile_take"
 const PILE_PUT: String = "pile_put"
-const PLANT: String = "plant"
-const STRIKE_PLANT: String = "strike_plant"
-## Größter Pflanzplatz-Index eines Chunks (15 × 15 Plätze).
-const MAX_SLOT: int = 224
 ## Fortschritt (M5.8 Teil B1, `docs/FORTSCHRITT.md` 9.2): Händler-Kauf, Verkauf der Ladung am
 ## Händler, Verbrauchsgut einnehmen, Gym-Gerät benutzen bzw. verlassen.
 const SHOP_BUY: String = "shop_buy"
@@ -114,6 +107,30 @@ const HR_ASSIGN: String = "hr_assign"
 ## Gegenwind (M6 Teil 2, [Incidents]): einen Handgriff an der Störung mit der ID `id` tun
 ## (Abstand höchstens `reach_m`, 3 m).
 const INCIDENT_CLEAR: String = "incident_clear"
+## Ortswechsel (Paket B2, [TravelCommand]): `dest` = "base" oder die ID einer freigeschalteten
+## Welt. Setzt [member PlayerState.loc]; die Szene wechselt die Darstellung (ab B7).
+const TRAVEL: String = "travel"
+## Basis-Ausbau (Paket B4, [BaseRooms]): Raum freischalten (`room` = Raum-ID) bzw. die nächste
+## Ausbaustufe der Optik kaufen.
+const ROOM_UNLOCK: String = "room_unlock"
+const BASE_STAGE_UP: String = "base_stage_up"
+## Hand-Stationen (Paket B5, [HandStations]): `station_place` kauft und stellt eine Station
+## (`station`, `cx`, `cz`, `rot`), `hand_work` ist ein Arbeitsgang (`station`, `grade` 0 normal /
+## 1 perfekt, optional `recipe`), `station_upgrade` rüstet sie zur Maschine um (`station`).
+const HAND_WORK: String = "hand_work"
+const STATION_PLACE: String = "station_place"
+const STATION_UPGRADE: String = "station_upgrade"
+## Annahmestellen der Welt (Paket B11, [IntakeCommands]): `intake_place` (`x`, `z`) kauft und
+## stellt eine weitere Annahme, `intake_hand_in` gibt die Trage ab, `intake_sell` verkauft sie roh
+## (je `id` der Annahme, Standard die Haupt-Annahme).
+const INTAKE_PLACE: String = "intake_place"
+const INTAKE_HAND_IN: String = "intake_hand_in"
+const INTAKE_SELL: String = "intake_sell"
+## Welt-Reset (Paket B12, [WorldReset]): `world_reset` erneuert die Konzession der Welt `world`
+## (nur in der Basis, ab der Reset-Schwelle), `world_rehire` stellt die Besetzung der letzten
+## Konzession wieder ein, soweit das Geld reicht.
+const WORLD_RESET: String = "world_reset"
+const WORLD_REHIRE: String = "world_rehire"
 const TYPES: PackedStringArray = [
 	STRIKE,
 	CLICK,
@@ -133,7 +150,6 @@ const TYPES: PackedStringArray = [
 	FACTORY_REMOVE,
 	FACTORY_BELT,
 	FACTORY_CONFIG,
-	FACTORY_BLUEPRINT,
 	FACTORY_INSERT,
 	FACTORY_TAKE,
 	STATION_ROUTE,
@@ -146,8 +162,6 @@ const TYPES: PackedStringArray = [
 	HAND_DROP,
 	PILE_TAKE,
 	PILE_PUT,
-	PLANT,
-	STRIKE_PLANT,
 	SHOP_BUY,
 	SHOP_SELL,
 	CONSUME,
@@ -164,6 +178,17 @@ const TYPES: PackedStringArray = [
 	STAFF_UNASSIGN,
 	HR_ASSIGN,
 	INCIDENT_CLEAR,
+	TRAVEL,
+	ROOM_UNLOCK,
+	BASE_STAGE_UP,
+	HAND_WORK,
+	STATION_PLACE,
+	STATION_UPGRADE,
+	INTAKE_PLACE,
+	INTAKE_HAND_IN,
+	INTAKE_SELL,
+	WORLD_RESET,
+	WORLD_REHIRE,
 ]
 ## Debug-Aktionen (nur Debug-Menü, Werkzeuge und Benchmark).
 const DEBUG_ACTIONS: PackedStringArray = [
@@ -279,65 +304,6 @@ static func join(name: String = "") -> Dictionary:
 ## Debug-Aktion [param action] mit Zahl [param value] bzw. Text [param text].
 static func debug(action: String, value: float = 0.0, text: String = "") -> Dictionary:
 	return make(DEBUG, {"action": action, "value": value, "text": text})
-
-
-## Bauteil [param type] auf Feld (x, y) der Ebene [param lvl] setzen, gedreht um rot × 90°, mit
-## Rezept (bei Bändern die Variante "", "l", "r").
-static func factory_place(
-	type: String, x: int, y: int, rot: int = 0, recipe: String = "", lvl: int = 0
-) -> Dictionary:
-	return make(
-		FACTORY_PLACE, {"type": type, "x": x, "y": y, "lvl": lvl, "rot": rot, "recipe": recipe}
-	)
-
-
-## Bauteil auf (x, y) abreißen.
-static func factory_remove(x: int, y: int, lvl: int = 0) -> Dictionary:
-	return factory_remove_rect(x, y, x, y, lvl)
-
-
-## Alle Bauteile im Rechteck (x0, y0) … (x1, y1) abreißen.
-static func factory_remove_rect(x0: int, y0: int, x1: int, y1: int, lvl: int = 0) -> Dictionary:
-	return make(FACTORY_REMOVE, {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "lvl": lvl})
-
-
-## Bänder als L-Pfad ziehen ([param corner] 0 = erst x, 1 = erst y); [param in_dir]/[param
-## out_dir] = Richtung in die erste bzw. aus der letzten Zelle (0 … 3 wie rot, −1 = Pfadrichtung).
-static func factory_belt(
-	x0: int,
-	y0: int,
-	x1: int,
-	y1: int,
-	corner: int = 0,
-	lvl: int = 0,
-	in_dir: int = -1,
-	out_dir: int = -1
-) -> Dictionary:
-	return make(
-		FACTORY_BELT,
-		{
-			"x0": x0,
-			"y0": y0,
-			"x1": x1,
-			"y1": y1,
-			"lvl": lvl,
-			"corner": corner,
-			"in_dir": in_dir,
-			"out_dir": out_dir,
-		}
-	)
-
-
-## Rezept und Schichtmodell (Prozent, 0 = unverändert) des Bauteils auf (x, y) einstellen.
-static func factory_config(
-	x: int, y: int, recipe: String, shift: int = 0, lvl: int = 0
-) -> Dictionary:
-	return make(FACTORY_CONFIG, {"x": x, "y": y, "lvl": lvl, "recipe": recipe, "shift": shift})
-
-
-## Musterwerk [param id] ("model:<veredelung>:base|full") setzen, verschoben um (x, y), gedreht.
-static func factory_blueprint(id: String, x: int = 0, y: int = 0, rot: int = 0) -> Dictionary:
-	return make(FACTORY_BLUEPRINT, {"id": id, "x": x, "y": y, "lvl": 0, "rot": rot})
 
 
 ## Fabrik F3: Bauteil [param type] auf Weltfeld (cx, cz) der Ebene [param lvl] setzen, gedreht um
@@ -474,17 +440,6 @@ static func pile_put(n: int = 0) -> Dictionary:
 	return make(PILE_PUT, a)
 
 
-## Setzling aus dem Inventar auf Pflanzplatz [param slot] (0..224) des Chunks (cx, cz) pflanzen.
-static func plant(cx: int, cz: int, slot: int) -> Dictionary:
-	return make(PLANT, {"cx": cx, "cz": cz, "slot": slot})
-
-
-## Plantagenbaum auf Platz [param slot] des Chunks (cx, cz) schlagen (hiebsreif); der Ertrag
-## kommt als Hand-Polter-Stamm.
-static func strike_plant(cx: int, cz: int, slot: int) -> Dictionary:
-	return make(STRIKE_PLANT, {"cx": cx, "cz": cz, "slot": slot})
-
-
 ## Stämme abgeben: [param where] = "trader" (verkaufen) oder "truck" (auf die Pritsche des
 ## eigenen Pick-ups umladen), siehe [constant HandLogs.WHERES].
 static func hand_drop(where: String) -> Dictionary:
@@ -574,6 +529,63 @@ static func incident_clear(id: int) -> Dictionary:
 	return make(INCIDENT_CLEAR, {"id": id})
 
 
+## Ortswechsel: [param dest] = "base" oder die ID einer freigeschalteten Welt ([TravelCommand]).
+static func travel(dest: String) -> Dictionary:
+	return make(TRAVEL, {"dest": dest})
+
+
+## Basis: Raum [param room] freischalten ([BaseRooms.unlock]).
+static func room_unlock(room: String) -> Dictionary:
+	return make(ROOM_UNLOCK, {"room": room})
+
+
+## Basis: nächste Ausbaustufe der Optik kaufen ([BaseRooms.stage_up]).
+static func base_stage_up() -> Dictionary:
+	return make(BASE_STAGE_UP)
+
+
+## Hand-Station [param station] kaufen und auf das Feld (cx, cz) stellen ([HandStations.place]).
+static func station_place(station: String, cx: int, cz: int, rot: int = 0) -> Dictionary:
+	return make(STATION_PLACE, {"station": station, "cx": cx, "cz": cz, "rot": rot})
+
+
+## Weitere Annahme an der Weltstelle (x, z) kaufen ([IntakeCommands.place]).
+static func intake_place(x: float, z: float) -> Dictionary:
+	return make(INTAKE_PLACE, {"x": x, "z": z})
+
+
+## Konzession der Welt [param world] erneuern ([WorldReset.run]).
+static func world_reset(world: String) -> Dictionary:
+	return make(WORLD_RESET, {"world": world})
+
+
+## Besetzung der letzten Konzession in [param world] wieder einstellen ([WorldReset.rehire]).
+static func world_rehire(world: String) -> Dictionary:
+	return make(WORLD_REHIRE, {"world": world})
+
+
+## Trage an der Annahme [param id] abgeben ([IntakeCommands], Röhre) bzw. roh verkaufen.
+static func intake_hand_in(id: int = 0) -> Dictionary:
+	return make(INTAKE_HAND_IN, {"id": id})
+
+
+static func intake_sell(id: int = 0) -> Dictionary:
+	return make(INTAKE_SELL, {"id": id})
+
+
+## Arbeitsgang an der Hand-Station [param station]; [param grade] 0 = normal, 1 = perfekt.
+static func hand_work(station: String, grade: int = 0, recipe: String = "") -> Dictionary:
+	var args: Dictionary = {"station": station, "grade": grade}
+	if recipe != "":
+		args["recipe"] = recipe
+	return make(HAND_WORK, args)
+
+
+## Hand-Station [param station] zur Maschine umrüsten ([HandStations.upgrade]).
+static func station_upgrade(station: String) -> Dictionary:
+	return make(STATION_UPGRADE, {"station": station})
+
+
 ## Wahrheitswert-Argument [param key] (fehlt oder falscher Typ = false).
 static func arg_bool(cmd: Dictionary, key: String) -> bool:
 	var v: Variant = (cmd.get("args", {}) as Dictionary).get(key, false)
@@ -618,6 +630,38 @@ static func check(cmd: Variant) -> String:
 		STRIKE:
 			if not (_is_cell(args.get("gx")) and _is_cell(args.get("gz"))):
 				return "bad_cell"
+		TRAVEL:
+			var dest: Variant = args.get("dest")
+			if typeof(dest) != TYPE_STRING or not PlayerState.is_valid_dest(dest as String):
+				return "bad_dest"
+		ROOM_UNLOCK:
+			if typeof(args.get("room")) != TYPE_STRING:
+				return "bad_room"
+		WORLD_RESET, WORLD_REHIRE:
+			var wid: Variant = args.get("world")
+			if typeof(wid) != TYPE_STRING or not PlayerState.is_valid_id(wid as String):
+				return "bad_dest"
+		HAND_WORK, STATION_PLACE, STATION_UPGRADE:
+			if typeof(args.get("station")) != TYPE_STRING:
+				return "bad_station"
+			if t == STATION_PLACE:
+				for k: String in ["cx", "cz"]:
+					if not _is_cell(args.get(k)):
+						return "bad_cell"
+				if not _is_count(args.get("rot", 0)) or (args.get("rot", 0) as float) > 3.0:
+					return "bad_rot"
+			elif t == HAND_WORK:
+				if not _is_count(args.get("grade", 0)) or (args.get("grade", 0) as float) > 1.0:
+					return "bad_grade"
+				if args.has("recipe") and typeof(args["recipe"]) != TYPE_STRING:
+					return "bad_recipe"
+		INTAKE_PLACE:
+			for k: String in ["x", "z"]:
+				if not _is_coord(args.get(k)):
+					return "bad_coord"
+		INTAKE_HAND_IN, INTAKE_SELL:
+			if args.has("id") and not _is_count(args["id"]):
+				return "bad_count"
 		BODY, TELEPORT, LEAVE, PLACE:
 			for k: String in ["x", "z", "yaw"]:
 				if not _is_coord(args.get(k)):
@@ -633,11 +677,6 @@ static func check(cmd: Variant) -> String:
 		PILE_PUT:
 			if args.has("n") and not _is_count(args["n"]):
 				return "bad_count"
-		PLANT, STRIKE_PLANT:
-			if not (_is_cell(args.get("cx")) and _is_cell(args.get("cz"))):
-				return "bad_cell"
-			if not _is_count(args.get("slot")) or (args["slot"] as float) > MAX_SLOT:
-				return "bad_cell"
 		HAND_DROP:
 			var w: Variant = args.get("where")
 			if typeof(w) != TYPE_STRING or not HandLogs.WHERES.has(w as String):

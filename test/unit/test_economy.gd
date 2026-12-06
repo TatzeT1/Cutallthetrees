@@ -423,7 +423,7 @@ func test_upgrade_predecessor_and_placeholder() -> void:
 			"name_key": "UPG_PH_NAME",
 			"desc_key": "UPG_PH_DESC",
 			"cost": 1.0,
-			"path": "forestry",
+			"path": "logistics",
 			"placeholder": true,
 			"effects": []
 		}

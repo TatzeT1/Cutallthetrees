@@ -1,770 +1,173 @@
 {
-	"bought": {
-		"p1": 1,
-		"p2": 1,
-		"p3": 1
+	"active_world": "amazon",
+	"base": {
+		"hand": {},
+		"rooms": [
+			"hall_a"
+		],
+		"stage": 1,
+		"tube": {
+			"acc_stems": 0,
+			"acc_value": 0,
+			"buffer": [],
+			"carry": 0,
+			"rate_level": 0
+		}
 	},
-	"bourse": {
-		"bets": [],
-		"rng_seed": "53524f4200000000",
-		"rng_state": "29ff21e673aae576"
-	},
-	"capital": 120.3527878680186,
 	"checkpoint": {
-		"play_time_s": 5940.1,
+		"play_time_s": 3600.1000000000004,
 		"profile": "aktiv",
 		"source": "tools/make_checkpoints.gd",
 		"tier": "p3"
 	},
-	"clicks": 9513,
 	"company": {
-		"rank": 2
+		"bourse": {
+			"bets": [],
+			"rng_seed": "53524f4200000000",
+			"rng_state": "29ff21e673aae576"
+		},
+		"capital": 17.718626033432788,
+		"clicks": 6768,
+		"counters": {
+			"inspector_bribes": 5,
+			"resistances_faced": 0,
+			"resistances_paid": 0
+		},
+		"finale": {
+			"heat": 0.0,
+			"shutdown_s": 0.0,
+			"shutdowns": 0,
+			"start_s": -1.0
+		},
+		"fleet": {
+			"office_angle": 0.0,
+			"office_rho": 0.0,
+			"owned": [
+				"pickup"
+			]
+		},
+		"inspector_bonus_s": 0.0,
+		"inspector_next_s": 134.46823161165432,
+		"inspector_visible_s": 0.0,
+		"landmark_times": {
+			"football": 1888.1627565388656
+		},
+		"play_time_s": 3600.068574826515,
+		"progress": {
+			"credits_seen": false,
+			"disturbances": {},
+			"endless": false,
+			"endless_level": 0,
+			"endless_since_s": 0.0,
+			"owned": [
+				"strap",
+				"gym_pass",
+				"hand_cart"
+			],
+			"peak_rate": 0.0,
+			"rank": 2,
+			"staff": {},
+			"stand": [],
+			"tree_unlocked": false
+		},
+		"refinement_level": 0,
+		"report": {
+			"base_earned": 3564.8436260334333,
+			"base_felled": 4577.484163572947,
+			"prev_felled": 2763.2788880612393,
+			"quarter": 4,
+			"rate_level": 0
+		},
+		"resistance_kind": "",
+		"resistance_left_s": 0.0,
+		"resistance_next_s": 895.6907462584059,
+		"sky": {
+			"day": 0,
+			"kind": 0,
+			"left": -1,
+			"mist": true,
+			"next_kind": 0,
+			"prev_kind": 0,
+			"prev_strength": 0,
+			"rng_seed": "5329350100000000",
+			"rng_state": "29ca319db6acbe09",
+			"strength": 0,
+			"strike": {
+				"age": 1000000,
+				"az": 0,
+				"dist": 0,
+				"left": -1,
+				"seq": 0
+			},
+			"time_tick": 4050,
+			"total": 0,
+			"wet": 0.0
+		},
+		"tool_level": 8,
+		"total_earned": 3564.8436260334333,
+		"upgrades": [
+			"log_pickup",
+			"skill_breath_1",
+			"skill_carry_1",
+			"skill_chop_1",
+			"skill_rhythm_1",
+			"skill_run_1"
+		],
+		"vehicles": [
+			[
+				"v1",
+				"pickup",
+				-16.0,
+				14.0,
+				0.0,
+				"",
+				"p-host"
+			]
+		]
 	},
-	"counters": {
-		"inspector_bribes": 6,
-		"resistances_faced": 0,
-		"resistances_paid": 0
-	},
-	"disturbances": {},
 	"exact_bits": {
-		"capital": "30e4901394165e40",
-		"factory/interim_s": "0000000000000000",
-		"factory/latch_s": "00808e2b2feef63f",
-		"factory/spent": "0000000000000000",
-		"felled": "966583371304be40",
-		"finale/heat": "0000000000000000",
-		"finale/shutdown_s": "0000000000000000",
-		"finale/start_s": "000000000000f0bf",
-		"fleet/office_angle": "0000000000000000",
-		"fleet/office_rho": "0000000000000000",
-		"forest/front_log/0/1": "ce01ed64e829b540",
-		"forest/front_log/1/1": "ce01ed64482ab540",
-		"forest/front_log/10/1": "b1a78829d9dbb540",
-		"forest/front_log/11/1": "9dcf8ad54816b640",
-		"forest/front_log/12/1": "b3d20f406a2eb640",
-		"forest/front_log/13/1": "b3d20f40ca2eb640",
-		"forest/front_log/14/1": "b3d20f402a2fb640",
-		"forest/front_log/15/1": "a12599026bbbb640",
-		"forest/front_log/16/1": "b7281e6d8cd3b640",
-		"forest/front_log/17/1": "b7281e6decd3b640",
-		"forest/front_log/18/1": "a1b8566d4cd4b640",
-		"forest/front_log/19/1": "a57ba72f8d60b740",
-		"forest/front_log/2/1": "ce01ed64a82ab540",
-		"forest/front_log/20/1": "bb7e2c9aae78b740",
-		"forest/front_log/21/1": "bb7e2c9a0e79b740",
-		"forest/front_log/22/1": "bb7e2c9a6e79b740",
-		"forest/front_log/23/1": "a9d1b55caf05b840",
-		"forest/front_log/24/1": "bfd43ac7d01db840",
-		"forest/front_log/25/1": "05431f84301eb840",
-		"forest/front_log/26/1": "410213b7901eb840",
-		"forest/front_log/27/1": "ad27c489d1aab840",
-		"forest/front_log/28/1": "c32a49f4f2c2b840",
-		"forest/front_log/29/1": "c32a49f452c3b840",
-		"forest/front_log/3/1": "283c72d19abfb540",
-		"forest/front_log/30/1": "c32a49f4b2c3b840",
-		"forest/front_log/31/1": "b17dd2b6f34fb940",
-		"forest/front_log/32/1": "bfd43ac7b86ab940",
-		"forest/front_log/33/1": "bfd43ac7186bb940",
-		"forest/front_log/34/1": "bfd43ac7786bb940",
-		"forest/front_log/35/1": "e7249f7bb9f7b940",
-		"forest/front_log/36/1": "509f7b9a7e12ba40",
-		"forest/front_log/37/1": "bb7e2c9ade12ba40",
-		"forest/front_log/38/1": "bb7e2c9a3e13ba40",
-		"forest/front_log/39/1": "882143f40daaba40",
-		"forest/front_log/4/1": "a8932b2799d9b540",
-		"forest/front_log/40/1": "9678ab04d3c4ba40",
-		"forest/front_log/41/1": "9678ab0433c5ba40",
-		"forest/front_log/42/1": "9678ab0493c5ba40",
-		"forest/front_log/43/1": "5b6fa504065fbb40",
-		"forest/front_log/44/1": "57f6a913cb79bb40",
-		"forest/front_log/45/1": "69c60d152b7abb40",
-		"forest/front_log/46/1": "69c60d158b7abb40",
-		"forest/front_log/47/1": "09b7867fea7abb40",
-		"forest/front_log/48/1": "69c60d154b7bbb40",
-		"forest/front_log/49/1": "ea98c0daaa7bbb40",
-		"forest/front_log/5/1": "b1a78829f9d9b540",
-		"forest/front_log/50/1": "69c60d150b7cbb40",
-		"forest/front_log/51/1": "b7fe67fa9ebdbb40",
-		"forest/front_log/52/1": "4a4122c32ad9bb40",
-		"forest/front_log/53/1": "dae8a6718ad9bb40",
-		"forest/front_log/54/1": "4a4122c3ead9bb40",
-		"forest/front_log/55/1": "79f49056de77bc40",
-		"forest/front_log/56/1": "5eef69a42196bc40",
-		"forest/front_log/57/1": "5eef69a48196bc40",
-		"forest/front_log/58/1": "5eef69a4e196bc40",
-		"forest/front_log/59/1": "f4083f9e3f27bd40",
-		"forest/front_log/6/1": "b1a7882959dab540",
-		"forest/front_log/60/1": "882cff78cb42bd40",
-		"forest/front_log/61/1": "58ac3a9f8268bd40",
-		"forest/front_log/62/1": "58ac3a9f226bbd40",
-		"forest/front_log/63/1": "d831ecdac36dbd40",
-		"forest/front_log/7/1": "51980194b8dab540",
-		"forest/front_log/8/1": "b1a7882919dbb540",
-		"forest/front_log/9/1": "327a3bef78dbb540",
-		"hand_logs/earned": "0000000000000000",
-		"haul/backlog_st": "eca5bb46aeb82840",
-		"haul/backlog_value": "668f6ad8d9e60e40",
-		"haul/delivered_st": "ffd409106c147740",
-		"haul/hand_carry": "0000000000000000",
-		"haul/subcontracted_value": "f0fd66de8fd3ec3f",
-		"inspector_at/x": "0000000000000000",
-		"inspector_at/yaw": "0000000000000000",
-		"inspector_at/z": "0000000000000000",
-		"inspector_bonus_s": "0000000000000000",
-		"inspector_next_s": "004fff501c2c4940",
-		"inspector_visible_s": "0000000000000000",
-		"landmark_times/football": "ad863489e924a240",
+		"company/capital": "e5a52fe0f7b73140",
+		"company/finale/heat": "0000000000000000",
+		"company/finale/shutdown_s": "0000000000000000",
+		"company/finale/start_s": "000000000000f0bf",
+		"company/fleet/office_angle": "0000000000000000",
+		"company/fleet/office_rho": "0000000000000000",
+		"company/inspector_bonus_s": "0000000000000000",
+		"company/inspector_next_s": "4760dcc0fbce6040",
+		"company/inspector_visible_s": "0000000000000000",
+		"company/landmark_times/football": "8d6ea6a9a6809d40",
+		"company/play_time_s": "6c5a3d1c2320ac40",
+		"company/progress/endless_since_s": "0000000000000000",
+		"company/progress/peak_rate": "0000000000000000",
+		"company/report/base_earned": "4d5fc0efafd9ab40",
+		"company/report/base_felled": "b9d724f27be1b140",
+		"company/report/prev_felled": "897c6aca8e96a540",
+		"company/resistance_left_s": "0000000000000000",
+		"company/resistance_next_s": "806df9a586fd8b40",
+		"company/sky/wet": "0000000000000000",
+		"company/total_earned": "4d5fc0efafd9ab40",
 		"last_saved_unix": "0000000000000000",
-		"plantation/earned": "0000000000000000",
-		"play_time_s": "d218164d1234b740",
-		"players/p-host/char/xp/0": "2ffc67be06afc640",
-		"players/p-host/char/xp/1": "7a3a904bdb45ac40",
-		"players/p-host/char/xp/2": "bd4722b78c84a840",
+		"players/p-host/char/xp/0": "585db0bb540abe40",
+		"players/p-host/char/xp/1": "1517294746fe9d40",
+		"players/p-host/char/xp/2": "9c45e0b7bc6fa240",
 		"players/p-host/felled": "0000000000000000",
 		"players/p-host/x": "0000000000000000",
 		"players/p-host/yaw": "0000000000000000",
 		"players/p-host/z": "0000000000000000",
-		"progress/endless_since_s": "0000000000000000",
-		"progress/peak_rate": "0000000000000000",
-		"progress/plant_world": "0000000000000000",
-		"report/base_earned": "587285108647b340",
-		"report/base_felled": "65841b71b2c2b840",
-		"report/prev_felled": "1c85eb51a0cba040",
-		"resistance_left_s": "0000000000000000",
-		"resistance_next_s": "40c79517779b8a40",
-		"sky/wet": "0000000000000000",
-		"total_earned": "4962d33bf05cb740"
-	},
-	"factory": {
-		"blueprints": [],
-		"cap": [
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0
-		],
-		"entities": [],
-		"foundations": [],
-		"free": {},
-		"grant": false,
-		"interim_s": 0.0,
-		"latch_s": 1.4331504537040018,
-		"power": [
-			0.0,
-			0.0,
-			1.0
-		],
-		"spent": 0.0,
-		"u": [
-			1.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0
-		]
-	},
-	"felled": 7684.075065815259,
-	"finale": {
-		"heat": 0.0,
-		"shutdown_s": 0.0,
-		"shutdowns": 0,
-		"start_s": -1.0
-	},
-	"fleet": {
-		"office_angle": 0.0,
-		"office_rho": 0.0,
-		"owned": [
-			"pickup"
-		]
-	},
-	"forest": {
-		"front_log": [
-			[
-				49900,
-				5417.907790005627
-			],
-			[
-				50050,
-				5418.282790005627
-			],
-			[
-				50200,
-				5418.657790005627
-			],
-			[
-				50350,
-				5567.60475839585
-			],
-			[
-				50500,
-				5593.598253940152
-			],
-			[
-				50650,
-				5593.973290005627
-			],
-			[
-				50800,
-				5594.348290005627
-			],
-			[
-				50950,
-				5594.72100839585
-			],
-			[
-				51100,
-				5595.098290005627
-			],
-			[
-				51250,
-				5595.472400395711
-			],
-			[
-				51400,
-				5595.848290005627
-			],
-			[
-				51550,
-				5654.28450839585
-			],
-			[
-				51700,
-				5678.415040005627
-			],
-			[
-				51850,
-				5678.790040005627
-			],
-			[
-				52000,
-				5679.165040005627
-			],
-			[
-				52150,
-				5819.41800839585
-			],
-			[
-				52300,
-				5843.548540005627
-			],
-			[
-				52450,
-				5843.923540005627
-			],
-			[
-				52600,
-				5844.2985433769945
-			],
-			[
-				52750,
-				5984.55150839585
-			],
-			[
-				52900,
-				6008.682040005627
-			],
-			[
-				53050,
-				6009.057040005627
-			],
-			[
-				53200,
-				6009.432040005627
-			],
-			[
-				53350,
-				6149.68500839585
-			],
-			[
-				53500,
-				6173.815540005627
-			],
-			[
-				53650,
-				6174.189516023504
-			],
-			[
-				53800,
-				6174.5652934914115
-			],
-			[
-				53950,
-				6314.81850839585
-			],
-			[
-				54100,
-				6338.949040005627
-			],
-			[
-				54250,
-				6339.324040005627
-			],
-			[
-				54400,
-				6339.699040005627
-			],
-			[
-				54550,
-				6479.95200839585
-			],
-			[
-				54700,
-				6506.721790005627
-			],
-			[
-				54850,
-				6507.096790005627
-			],
-			[
-				55000,
-				6507.471790005627
-			],
-			[
-				55150,
-				6647.724542566785
-			],
-			[
-				55300,
-				6674.49454472198
-			],
-			[
-				55450,
-				6674.869540005627
-			],
-			[
-				55600,
-				6675.244540005627
-			],
-			[
-				55750,
-				6826.05450839585
-			],
-			[
-				55900,
-				6852.824290005627
-			],
-			[
-				56050,
-				6853.199290005627
-			],
-			[
-				56200,
-				6853.574290005627
-			],
-			[
-				56350,
-				7007.02350839585
-			],
-			[
-				56500,
-				7033.793268797533
-			],
-			[
-				56650,
-				7034.168290005627
-			],
-			[
-				56800,
-				7034.543290005627
-			],
-			[
-				56950,
-				7034.9160083958495
-			],
-			[
-				57100,
-				7035.293290005627
-			],
-			[
-				57250,
-				7035.6674003957105
-			],
-			[
-				57400,
-				7036.043290005627
-			],
-			[
-				57550,
-				7101.6210083958495
-			],
-			[
-				57700,
-				7129.167040005626
-			],
-			[
-				57850,
-				7129.54079669175
-			],
-			[
-				58000,
-				7129.917040005626
-			],
-			[
-				58150,
-				7287.868508395849
-			],
-			[
-				58300,
-				7318.131415005626
-			],
-			[
-				58450,
-				7318.506415005626
-			],
-			[
-				58600,
-				7318.881415005626
-			],
-			[
-				58750,
-				7463.248508395849
-			],
-			[
-				58900,
-				7490.79481501424
-			],
-			[
-				59050,
-				7528.510242144657
-			],
-			[
-				59200,
-				7531.135242144657
-			],
-			[
-				59350,
-				7533.765059244317
-			]
-		],
-		"rot_hand": []
-	},
-	"hand_felled": {
-		"chunks": [],
-		"swaths": []
-	},
-	"hand_logs": {
-		"collected": 0,
-		"delivered": 0,
-		"earned": 0.0,
-		"overflow": 0,
-		"world": []
-	},
-	"haul": {
-		"backlog_st": 12.360704622656122,
-		"backlog_value": 3.862720194580038,
-		"crews": {
-			"carrier": 1,
-			"forwarder": 1
-		},
-		"delivered_st": 369.2763824829162,
-		"hand_carry": 0.0,
-		"next_id": 1,
-		"subcontracted_value": 0.9008254379077112
+		"worlds/amazon/felled": "b9d724f27be1b140",
+		"worlds/amazon/hand_logs/earned": "0000000000000000",
+		"worlds/amazon/haul/backlog_st": "cc591297547de93f",
+		"worlds/amazon/haul/backlog_value": "a401d7bca9dccf3f",
+		"worlds/amazon/haul/delivered_st": "eb42141b77886940",
+		"worlds/amazon/haul/hand_carry": "0000000000000000",
+		"worlds/amazon/haul/subcontracted_value": "69f036e935a6eb3f",
+		"worlds/amazon/inspector_at/x": "0000000000000000",
+		"worlds/amazon/inspector_at/yaw": "0000000000000000",
+		"worlds/amazon/inspector_at/z": "0000000000000000",
+		"worlds/amazon/run_base_felled": "0000000000000000"
 	},
 	"host_player": "p-host",
-	"inspector_at": {
-		"count": 0,
-		"player": "",
-		"x": 0.0,
-		"yaw": 0.0,
-		"z": 0.0
-	},
-	"inspector_bonus_s": 0.0,
-	"inspector_next_s": 50.34461414781799,
-	"inspector_visible_s": 0.0,
-	"landmark_times": {
-		"football": 2322.45612491745
-	},
 	"last_saved_unix": 0.0,
-	"piles": [],
-	"plantation": {
-		"auto": false,
-		"earned": 0.0,
-		"harvested": 0,
-		"lots": [
-			[
-				1000000,
-				0,
-				37469,
-				"auto",
-				"/z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				38169,
-				"auto",
-				"AMD/DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				38869,
-				"auto",
-				"AAAA8P8DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				39568,
-				"auto",
-				"AAAAAAD8PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				40169,
-				"auto",
-				"AAAAAAAAwP8PAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				40868,
-				"auto",
-				"AAAAAAAAAADw/wEAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				41568,
-				"auto",
-				"AAAAAAAAAAAAAP5/AAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				42269,
-				"auto",
-				"AAAAAAAAAAAAAACA/w8AAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				42910,
-				"auto",
-				"AAAAAAAAAAAAAAAAAPD/AwAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				43610,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAA/P8AAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				44310,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAD/PwAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				45000,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAwP8PAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				45710,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAADw/wMAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				46410,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz/AAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				47110,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/z8AAAA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				47810,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD/DwA=",
-				1000
-			],
-			[
-				1000000,
-				0,
-				48510,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AE=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				48710,
-				"auto",
-				"/x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				49410,
-				"auto",
-				"AOD/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				50110,
-				"auto",
-				"AAAA+P8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				50810,
-				"auto",
-				"AAAAAAD+fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				51510,
-				"auto",
-				"AAAAAAAAgP8fAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				52200,
-				"auto",
-				"AAAAAAAAAADg/wcAAAAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				52910,
-				"auto",
-				"AAAAAAAAAAAAAPj/AQAAAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				53610,
-				"auto",
-				"AAAAAAAAAAAAAAAA/n8AAAAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				54310,
-				"auto",
-				"AAAAAAAAAAAAAAAAAID/HwAAAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				55010,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAA4P8HAAAAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				55710,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAD4/wEAAAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				56400,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAP5/AAAAAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				57110,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAACA/x8AAAAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				57745,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD/AQAAAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				58410,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/h8AAAA=",
-				1000
-			],
-			[
-				1000000,
-				1,
-				59015,
-				"auto",
-				"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOB/AAA=",
-				1000
-			]
-		],
-		"planted": 440,
-		"soil": {},
-		"staff": {
-			"gardener": 1
-		}
-	},
-	"play_time_s": 5940.071488743839,
 	"players": {
 		"p-host": {
 			"char": {
@@ -774,10 +177,8 @@
 				"exhausted": false,
 				"gear": [
 					"gloves",
-					"shovel",
 					"safety_boots",
-					"fitness_watch",
-					"planting_bag"
+					"fitness_watch"
 				],
 				"gym": "",
 				"inv": {},
@@ -785,12 +186,13 @@
 				"run": false,
 				"sp": -1,
 				"xp": [
-					11614.052685735833,
-					3618.928310877932,
-					3138.2748347008296
+					7690.330988905705,
+					1919.568630830797,
+					2359.868590363023
 				]
 			},
 			"felled": 0.0,
+			"loc": "base",
 			"name": "",
 			"strikes": 0,
 			"vehicle": "",
@@ -799,92 +201,60 @@
 			"z": 0.0
 		}
 	},
-	"produced": {},
-	"progress": {
-		"credits_seen": false,
-		"endless": false,
-		"endless_level": 0,
-		"endless_since_s": 0.0,
-		"migrated_from": 0,
-		"owned": [
-			"strap",
-			"gym_pass",
-			"hand_cart"
-		],
-		"peak_rate": 0.0,
-		"plant_world": 0.0,
-		"stand": [],
-		"tree_unlocked": false
-	},
-	"refinement_level": 0,
-	"report": {
-		"base_earned": 4935.5236895946655,
-		"base_felled": 6338.697038383315,
-		"prev_felled": 2149.8131249999988,
-		"quarter": 6,
-		"rate_level": 0
-	},
-	"resistance_kind": "",
-	"resistance_left_s": 0.0,
-	"resistance_next_s": 851.433150453704,
 	"sim": {
 		"event_seq": 0,
 		"next_vehicle": 2,
 		"rng_seed": "4c48414b00000000",
 		"rng_state": "eec29d9784495516",
-		"tick": 59400
+		"tick": 36000
 	},
-	"sky": {
-		"day": 0,
-		"kind": 0,
-		"left": -1,
-		"mist": true,
-		"next_kind": 0,
-		"prev_kind": 0,
-		"prev_strength": 0,
-		"rng_seed": "5329350100000000",
-		"rng_state": "29ca319db6acbe09",
-		"strength": 0,
-		"strike": {
-			"age": 1000000,
-			"az": 0,
-			"dist": 0,
-			"left": -1,
-			"seq": 0
-		},
-		"time_tick": 4050,
-		"total": 0,
-		"wet": 0.0
-	},
-	"staff": {},
-	"terrain_edits": [],
-	"tool_level": 8,
-	"total_earned": 5980.9384128680185,
-	"upgrades": [
-		"hire_gardener",
-		"log_pickup",
-		"p1_m1",
-		"skill_breath_1",
-		"skill_carry_1",
-		"skill_chop_1",
-		"skill_limit_1",
-		"skill_rhythm_1",
-		"skill_run_1"
-	],
-	"vehicles": [
-		[
-			"v1",
-			"pickup",
-			-16.0,
-			14.0,
-			0.0,
-			"",
-			"p-host"
-		]
-	],
-	"version": 9,
-	"world": {
-		"expansions": 0,
-		"seed": 20261128
+	"version": 10,
+	"worlds": {
+		"amazon": {
+			"bought": {
+				"p1": 1,
+				"p2": 1,
+				"p3": 1
+			},
+			"expansions": 0,
+			"felled": 4577.484163572947,
+			"hand_felled": {
+				"chunks": [],
+				"swaths": []
+			},
+			"hand_logs": {
+				"collected": 0,
+				"delivered": 0,
+				"earned": 0.0,
+				"overflow": 0,
+				"world": []
+			},
+			"haul": {
+				"backlog_st": 0.796549124776726,
+				"backlog_value": 0.24892160149285047,
+				"crews": {
+					"carrier": 1,
+					"forwarder": 1
+				},
+				"delivered_st": 204.26453927953057,
+				"hand_carry": 0.0,
+				"next_id": 1,
+				"subcontracted_value": 0.8640393786404391
+			},
+			"inspector_at": {
+				"count": 0,
+				"player": "",
+				"x": 0.0,
+				"yaw": 0.0,
+				"z": 0.0
+			},
+			"intakes": [],
+			"piles": [],
+			"produced": {},
+			"run": 1,
+			"run_base_felled": 0.0,
+			"seed": 20261128,
+			"terrain_edits": []
+		}
 	}
 }

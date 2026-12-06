@@ -61,7 +61,7 @@ func _init() -> void:
 		for z: int in range(148, 253, 8):
 			pad_worst = maxf(pad_worst, absf(t.height(float(x), float(z))))
 	print("Werkssiedlung (PAD) max |h| = ", pad_worst)
-	# Werksgelände des Spiels (FactoryVisual.SITE_ORIGIN) gegen die Karte.
+	# Werksgelände des Spiels (FactorySite.SITE_ORIGIN) gegen die Karte.
 	var wet: int = 0
 	var total: int = 0
 	var hmax: float = -1.0e9

@@ -225,7 +225,7 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 	var back_yaw: float = world.rig.yaw
 	var t: Vector2 = world.logs.trader_at
 	var front: Vector2 = (-t).normalized() if t.length() > 0.1 else Vector2(0.0, 1.0)
-	var at: Vector2 = t + front * 3.0
+	var at: Vector2 = t + front * 3.4
 	world.teleport(at.x, at.y, atan2(front.x, front.y))
 	world.sync()
 	await _node.get_tree().process_frame
@@ -236,40 +236,25 @@ func check_hand_logs(world: GameWorld, hud: Hud, capital_before: float) -> void:
 	await _node.get_tree().process_frame
 	var sell_text: String = hud.interaction_text()
 	_check.call(
-		world.interact.prompt.action == Interaction.Action.SELL and sell_text.contains("×"),
-		"Hinweis „E – Stämme verkaufen“ am Händler („%s“)" % sell_text
+		world.interact.prompt.action == Interaction.Action.INTAKE_HAND_IN and sell_text != "",
+		"Hinweis „E – abgeben“ an der Haupt-Annahme („%s“)" % sell_text
 	)
-	_check.call(world.interact.press(), "E verkauft")
-	_check.call(me.logs.is_empty(), "Stämme beim Händler abgegeben")
-	_check.call(st.capital > capital_before, "Erlös beim Händler verbucht")
-	var ho: SaleHandoverView = world.interact.handover
+	# Der Durchlauf-Bot steht im Kern noch in der Basis: Annahme-Befehle brauchen die Welt.
+	var loc_before: String = me.loc
+	me.loc = PlayerState.world_loc("amazon")
+	var pressed: bool = world.interact.press()
+	me.loc = loc_before
+	var d_in: float = Vector2(me.x, me.z).distance_to(GameManager.defs.tube.main_at)
+	_check.call(pressed, "E gibt ab (Ort %s, %.2f m, %d Stämme)" % [me.loc, d_in, me.logs.size()])
+	_check.call(me.logs.is_empty(), "Stämme an der Annahme abgegeben")
+	_check.call(st.capital > capital_before, "Erlös bei der Annahme verbucht (Überlauf roh)")
 	await _node.get_tree().process_frame
-	_check.call(ho.active() and ho.flying_count() >= 1, "Stamm fliegt von der Trage zur Waage")
-	await (
-		_node.get_tree().create_timer(ho.plan.duration() + 0.2 if ho.plan != null else 0.1).timeout
-	)
-	_check.call(world.logs.sales >= 1, "Waage hat gewogen")
-	_check.call(not ho.active(), "Übergabe abgeschlossen (Geld ausgezahlt)")
 	_check.call(not world.rig.carry_view.carrier_shown(), "Trage leer und ausgeblendet")
 	# Auf den Stand zu laufen: Er ist eine Wand.
 	await _walk_into(world, 60)
 	var pw: PackedFloat64Array = world.player_world()
 	var d: float = Vector2(pw[0], pw[1]).distance_to(t)
 	_check.call(d >= 1.0, "Händlerstand blockiert (%.2f m vor der Mitte)" % d)
-	# Seit Paket W sind die Gebäude begehbar: neben der Tür bleibt die Wand eine Wand.
-	var adm: Array = ScreenshotInterior.building(world, "Admin")
-	if _check.call(not adm.is_empty(), "Verwaltung begehbar") as bool:
-		var m: InteriorLayout.Model = InteriorLayout.shared().model(str(adm[1]))
-		var a_at: Vector2 = ScreenshotInterior.at_of(adm)
-		var yaw: float = ScreenshotInterior.yaw_of(adm)
-		var side: float = m.door.x + m.door_width * 0.5 + 2.5
-		var start: Vector2 = InteriorLayout.to_world(Vector2(side, m.door.z - 4.0), a_at, yaw)
-		var goal: Vector2 = InteriorLayout.to_world(Vector2(side, m.door.z + 3.0), a_at, yaw)
-		world.teleport(start.x, start.y, 0.0)
-		ScreenshotInterior.walk_to(world, goal, 150)
-		var q: PackedFloat64Array = world.player_world()
-		var lz: float = InteriorLayout.to_model(Vector2(q[0], q[1]), a_at, yaw).y
-		_check.call(lz < m.door.z - 0.2, "Siedlungswand blockiert (%.2f m davor)" % (m.door.z - lz))
 	world.teleport(back[0], back[1], back_yaw)
 	_ok.call("Handholz: gefällt, getragen, verkauft (Kapital %.2f)" % st.capital)
 
@@ -281,24 +266,9 @@ func check_buildings(world: GameWorld) -> void:
 	var back: PackedFloat64Array = world.player_world()
 	var back_yaw: float = world.rig.yaw
 	var n_models: int = InteriorLayout.shared().models.size()
-	_check.call(n_models == 13, "Interior-Manifest und Gym-Halle geladen (%d Modelle)" % n_models)
+	_check.call(n_models == 6, "Interior-Manifest und Gym-Halle geladen (%d Modelle)" % n_models)
 	# Die Gebäude des Basislagers stehen erst auf gerodeter Fläche: für die Prüfung zeigen.
 	world.fleet_view.buildings.update(1000.0)
-	_check.call(ScreenshotInterior.setup("inside", "Admin", world), "in die Verwaltung gegangen")
-	var adm: Array = ScreenshotInterior.building(world, "Admin")
-	if not adm.is_empty():
-		var m: InteriorLayout.Model = InteriorLayout.shared().model(str(adm[1]))
-		var pw: PackedFloat64Array = world.player_world()
-		var lz: float = (
-			InteriorLayout
-			. to_model(
-				Vector2(pw[0], pw[1]),
-				ScreenshotInterior.at_of(adm),
-				ScreenshotInterior.yaw_of(adm),
-			)
-			. y
-		)
-		_check.call(lz > m.door.z, "hinter der Türflucht (innen, %.2f m)" % (lz - m.door.z))
 	_check.call(
 		world.fleet_view.buildings.node_of("SiteOffice") == null, "keine Kulisse Baubüro mehr"
 	)
@@ -320,7 +290,7 @@ func check_buildings(world: GameWorld) -> void:
 		_check.call(absf(rig.motion.pos.y - top) < 0.05, "Geländer hält")
 	world.teleport(back[0], back[1], back_yaw)
 	await _node.get_tree().process_frame
-	_ok.call("Gebäude: Verwaltung und Baubüro betreten, Wachturm bestiegen")
+	_ok.call("Gebäude: Wachturm bestiegen, Interior-Manifest geladen")
 
 
 ## Blick der Kamera auf den Weltpunkt (x, Höhe über Grund, z).

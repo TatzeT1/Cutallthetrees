@@ -45,9 +45,6 @@ const SEAT: String = "seat"
 const JOINED: String = "joined"
 ## Debug-Aktion: action.
 const DEBUG: String = "debug"
-## Forstwirtschaft der kompakten Welt (M5.5b Teil 3): Nachwuchs beginnt bzw. neue Rotation;
-## stage, keys (Ticker-Meldungen).
-const FORESTRY: String = "forestry"
 ## Werk geändert (M5.7): player, what (Befehlstyp bzw. "interim"/"grant"), revision.
 const FACTORY: String = "factory"
 ## Handholz (M5.7 Teil 2): Spieler, Vorgang (pickup, drop, truck, sell, service, overflow), Stämme
@@ -65,6 +62,16 @@ const ENDLESS: String = "endless"
 ## Gegenwind (M6 Teil 2, [Incidents]): what = "start", "end" (ausgelaufen), "clear" (behoben),
 ## "burn" (Brand verbrennt Polter bzw. Plantage); kind, id, x, z (cm), key (Ticker-Meldung).
 const INCIDENT: String = "incident"
+## Ortswechsel (Paket B2, Befehl `travel`): player, from, to (Orte: "base" oder "world:<id>").
+const TRAVELLED: String = "travelled"
+## Röhre (Paket B3): Lose sind aus der Röhre in den Schacht gefallen (treibt die Fall-Animation):
+## lots (in diesem Aufruf), buffer (Lose, die noch in der Röhre warten).
+const TUBE_DROP: String = "tube_drop"
+## Konzession erneuert (Paket B12, Befehl `world_reset`): player, world, run (neue Nummer), felled
+## (Statistik-Bäume der beendeten Konzession), refund ($), intakes, crew (Köpfe, die endeten).
+const WORLD_RESET: String = "world_reset"
+## Besetzung wieder eingestellt (Befehl `world_rehire`): player, world, heads, spent ($).
+const WORLD_REHIRE: String = "world_rehire"
 
 const TYPES: PackedStringArray = [
 	CLICKED,
@@ -86,7 +93,6 @@ const TYPES: PackedStringArray = [
 	SEAT,
 	JOINED,
 	DEBUG,
-	FORESTRY,
 	FACTORY,
 	HAND_LOGS,
 	CHARACTER,
@@ -94,6 +100,10 @@ const TYPES: PackedStringArray = [
 	UNLOCK,
 	ENDLESS,
 	INCIDENT,
+	TRAVELLED,
+	TUBE_DROP,
+	WORLD_RESET,
+	WORLD_REHIRE,
 ]
 
 

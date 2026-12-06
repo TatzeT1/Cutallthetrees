@@ -1,25 +1,31 @@
 extends Node
-## Smoke-Test des Bau-Modus (M5.9 Paket UI, `docs/HOLZWIRTSCHAFT.md` 7): startet die Hauptszene
-## headless und bedient sie mit echten Eingabe-Ereignissen: B schaltet den Bau-Modus ein, 2 wählt
-## den Platz „Annahme“ der Schnellleiste, ein Linksklick setzt die Annahme (gratis) und das
+## Smoke-Test des Bau-Modus in der Basis (M5.9 Paket UI, Umzug in die Basis mit B8): startet die
+## Hauptszene headless in der Basis ([SceneHost]) und bedient sie mit echten Eingabe-Ereignissen;
+## gebaut wird in Halle A, am Ende läuft ein Band durch die Tür nach Halle B. B schaltet den
+## Bau-Modus ein, 2 wählt den Platz „Schacht“ der Schnellleiste, ein Linksklick setzt einen
+## zweiten Schacht (gratis) und das
 ## Sägewerk (Taste 3, per Ghost), Q öffnet das Bau-Menü (die Welt ruht, Q schließt), der
 ## Mittelklick ist die Pipette, ein Band geht mit Klick → Klick, Strg+Z macht es rückgängig, E am
 ## Teil öffnet die Werks-Karte (die Welt ruht, Esc schließt), Rechtsklick wechselt in den Abriss
 ## und reißt ab, B beendet den Bau-Modus. Das Fadenkreuz-Ziel wird über
 ## [member BuildMode.forced_aim] gesetzt
-## (ohne Fenster gibt es keinen Blick auf das Gelände). Ausgabezeilen "SMOKE BAU: ...", Fehler
+## (ohne Fenster gibt es keinen Blick auf den Boden). Ausgabezeilen "SMOKE BAU: ...", Fehler
 ## "SMOKE FEHLER Bau: ...", Exit-Code 1 bei einem Fehler.
 ##
 ## Aufruf: godot --headless --audio-driver Dummy res://tools/smoke_build.tscn
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
-## Felder im Betriebsgelände (immer Bauland).
-const CX: int = 60
-const CZ: int = -38
+## Felder in Halle A (frei von festen Teilen): Schacht, Sägewerk darunter, Band rechts davon.
+const CX: int = 6
+const CZ: int = 3
+## Tür zwischen Halle A und B (Felder 24, 7 und 24, 8).
+const DOOR_ROW: int = 7
 
 var _fails: int = 0
 var _main: Node = null
 var _world: GameWorld = null
+var _host: SceneHost = null
+var _base: BaseWorld = null
 var _build: BuildMode = null
 var _ui: BuildUi = null
 
@@ -56,17 +62,20 @@ func _run() -> void:
 	GameManager.start_with_state(st, false)
 	var packed: PackedScene = load(MAIN_SCENE) as PackedScene
 	_main = packed.instantiate()
+	_main.set("start_in_base", true)
 	add_child(_main)
 	await _frames(8)
 	_world = _main.find_child("World", true, false) as GameWorld
-	_build = _world.get_node_or_null("BuildMode") as BuildMode
+	_host = _main.get("scene_host") as SceneHost
+	_base = _host.base
+	_build = _main.get_node_or_null("BuildMode") as BuildMode
 	_ui = _main.find_child("BuildUi", true, false) as BuildUi
 	if not _check(_build != null and _ui != null, "Bau-Modus und Oberfläche in der Hauptszene"):
 		return
+	if not _check(_base != null and _build.space != null, "Bau-Modus hängt an der Basis"):
+		return
 	_build.require_captured_mouse = false
-	_world.teleport(110.0, 75.0, -PI / 2.0)
-	_world.rig.set_look(-PI / 2.0, -0.3)
-	_world.renderer.flush()
+	_base.rig.place(Vector3(10.0, 0.0, -8.0), -PI / 2.0, -0.3)
 	await _frames()
 	await _step_toggle()
 	await _step_place()
@@ -74,6 +83,7 @@ func _run() -> void:
 	await _step_card()
 	await _step_demolish()
 	await _step_foundation()
+	await _step_door()
 	await _step_exit()
 
 
@@ -114,11 +124,13 @@ func _step_toggle() -> void:
 	_check(_ui.visible and _ui.hotbar.is_visible_in_tree(), "Hotbar sichtbar")
 	_check(_ui.panel.is_visible_in_tree(), "Bau-HUD sichtbar")
 	_check(_build.rings != null and _build.rings.is_inside_tree(), "Versorgungskreise bereit")
-	_check(_world.rig.tool_covered, "Werkzeug weggesteckt")
 	await _key(KEY_2)
 	_check(
-		_build.tool.bar_slot == 1 and _build.tool.current_type() == "intake",
-		"Taste 2: Platz Annahme"
+		_build.tool.bar_slot == 1 and _build.tool.current_type() == "chute",
+		(
+			"Taste 2: Platz Schacht (Platz %d, Typ %s, Belegung %s)"
+			% [_build.tool.bar_slot, _build.tool.current_type(), ",".join(_build.tool.slots)]
+		)
 	)
 	await _key(KEY_0)
 	_check(
@@ -142,19 +154,19 @@ func _step_place() -> void:
 	_check(_main.call("wants_captured_mouse") as bool, "Maus gefangen im Bau-Modus")
 	var money: float = GameManager.session.state.capital
 	await _click()
-	_check(_works().map.count_type("intake") == 1, "Linksklick setzt die Annahme")
-	_check(is_equal_approx(GameManager.session.state.capital, money), "erste Annahme gratis")
+	_check(_works().map.count_type("chute") == 2, "Linksklick setzt einen zweiten Schacht")
+	_check(is_equal_approx(GameManager.session.state.capital, money), "Schacht kostet nichts")
 	await _key(KEY_3)
 	_check(_build.tool.current_type() == "sawmill", "Taste 3: Sägewerk")
 	await _aim(CX, CZ + 2)
 	var pv: BuildPreview.Result = _build.tool.preview
-	_check(pv.ok and not pv.links.is_empty(), "Sägewerk rastet an der Annahme ein")
+	_check(pv.ok and not pv.links.is_empty(), "Sägewerk rastet am Schacht ein")
 	await _click()
 	var saw: FactoryMap.Part = _works().map.part_at(CX, CZ + 2)
 	_check(saw != null and saw.type == "sawmill", "Sägewerk per Ghost gesetzt")
-	# Das gebaute Teil muss in der Welt gezeichnet werden (Werksansicht an, Instanzen vorhanden).
+	# Das gebaute Teil muss in der Basis gezeichnet werden (Werksansicht an, Instanzen vorhanden).
 	await _frames(4)
-	var view: FactoryWorld = _world.works_link.view
+	var view: FactoryWorld = _base.works_view.view
 	var shown: int = view.stats()["instances"] as int
 	_check(view.visible and view.map != null, "Werksansicht in der Partie sichtbar")
 	_check(shown >= 2, "Gebaute Teile werden gezeichnet (%d Instanzen)" % shown)
@@ -179,7 +191,7 @@ func _step_place() -> void:
 	await _aim(CX, CZ + 2)
 	await _mouse(MOUSE_BUTTON_MIDDLE, true)
 	_check(_build.tool.current_type() == "sawmill", "Mittelklick: Pipette")
-	print("SMOKE BAU: Annahme und Sägewerk per Ghost gesetzt, Menü, Pipette")
+	print("SMOKE BAU: Schacht und Sägewerk per Ghost gesetzt, Menü, Pipette")
 
 
 func _step_belt() -> void:
@@ -233,18 +245,15 @@ func _step_demolish() -> void:
 func _step_foundation() -> void:
 	GameManager.session.state.upgrades["foundations"] = true
 	GameManager.session.state.capital = 5.0e4
-	var slab: Vector2i = Vector2i(CX + 16, CZ + 10)
+	var slab: Vector2i = Vector2i(CX + 8, CZ + 3)
 	for dz: int in [0, 2]:
 		for dx: int in [0, 2]:
 			var res: CommandResult = GameManager.submit(
 				GameCommand.f3_place("foundation", slab.x + dx, slab.y + dz, 0, "", 1, 1)
 			)
-			_check(res.ok, "Platte setzen: %s" % res.reason)
+			_check(res.ok, "Platte setzen (%d, %d): %s" % [slab.x + dx, slab.y + dz, res.reason])
 	var mid: Vector2 = FactoryWorks.cell_world(slab.x + 1, slab.y + 1)
-	_world.teleport(mid.x - 7.0, mid.y, -PI / 2.0)
-	_world.rig.set_height(1.7)
-	_world.rig.set_look(-PI / 2.0, -0.17)
-	_world.renderer.flush()
+	_base.rig.place(Vector3(mid.x - 7.0, 0.0, mid.y), -PI / 2.0, -0.17)
 	_build.forced_aim = null
 	await _key(KEY_8)
 	await _frames(6)
@@ -256,8 +265,40 @@ func _step_foundation() -> void:
 	print("SMOKE BAU: Zielstrahl auf Fundament, Ebene automatisch (Ebene %d)" % _build.tool.lvl)
 
 
+## Halle B freischalten: die Tür fährt auf, ein gerades Band geht durch die Türfelder.
+func _step_door() -> void:
+	_build.forced_aim = null
+	var st: GameState = GameManager.session.state
+	st.capital = 1.0e6
+	_check(
+		not _base.rooms_view.door_state("door_a_b")["open"] as bool, "Tür zu vor dem Freischalten"
+	)
+	await _aim(24, DOOR_ROW)
+	_check(not _build.tool.preview.ok, "Ohne Halle B ist die Tür kein Bauland")
+	var res: CommandResult = GameManager.submit(GameCommand.room_unlock("hall_b"))
+	_check(res.ok, "Halle B freischalten: %s" % res.reason)
+	await _frames(6)
+	_check(
+		_base.rooms_view.door_state("door_a_b")["open"] as bool, "Tür offen nach dem Freischalten"
+	)
+	await _key(KEY_1)
+	_build.tool.auto_level(0)
+	var before: int = _works().map.count()
+	await _aim(20, DOOR_ROW)
+	await _click()
+	await _aim(28, DOOR_ROW)
+	var pv: BuildPreview.Result = _build.tool.preview
+	_check(pv.ok, "Band durch die Tür nach Halle B gültig: %s" % pv.reason)
+	await _click()
+	var n: int = _works().map.count() - before
+	_check(n >= 9, "Band liegt durch die Tür (%d Teile)" % n)
+	_check(_works().map.part_at(24, DOOR_ROW) != null, "Band auf dem Türfeld")
+	print("SMOKE BAU: Band durch die Tür von Halle A nach Halle B (%d Teile)" % n)
+
+
 func _step_exit() -> void:
 	await _key(KEY_B)
 	_check(not _build.active, "B beendet den Bau-Modus")
 	_check(not _ui.visible, "Oberfläche weg")
 	_check(not _build.ghost.visible, "Ghost weg")
+	_check(_world.parked, "Welt ruht während des Bauens")

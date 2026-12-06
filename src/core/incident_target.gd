@@ -2,7 +2,7 @@ class_name IncidentTarget
 extends RefCounted
 ## Ziel einer neuen Störung (M6 Teil 2): Teil des Werks (−1 = keines) und Lage in Weltmetern.
 ## [method pick] wählt aus den Kandidaten der Art immer mit genau einem Zufallsaufruf (kein Aufruf
-## ohne Kandidaten), in fester Reihenfolge (Teile nach ID, Polter vor Plantagen-Losen). Reine Logik.
+## ohne Kandidaten), in fester Reihenfolge (Teile nach ID, Polter). Reine Logik.
 
 var part: int = -1
 var at: Vector2 = Vector2.ZERO
@@ -105,25 +105,10 @@ static func yaw_q(fd: DefsFactory3.Factory3Def, p: FactoryMap.Part, across: bool
 	return posmod(roundi(theta / (PI * 0.5)) + (2 if across else 0), 4)
 
 
-## Brennbares: Hand-Polter, dann Plantagen-Lose mit echtem Ort (je Chunk einmal).
+## Brennbares: Hand-Polter.
 static func _fuel(state: GameState, out: Array[IncidentTarget]) -> void:
 	for e: Array in state.progress.piles.hand_piles:
 		out.append(make(-1, LogCommands.pile_pos_of(e)))
-	var seen: Dictionary[Vector2i, bool] = {}
-	for lot_v: Variant in state.progress.plantation.lots:
-		var lot: Array = lot_v as Array
-		var cx: int = lot[0] as int
-		if cx == Plantation.AGG_CX:
-			continue
-		var c: Vector2i = Vector2i(cx, lot[1] as int)
-		if not seen.has(c):
-			seen[c] = true
-			out.append(make(-1, chunk_center(c)))
-
-
-static func chunk_center(c: Vector2i) -> Vector2:
-	var s: float = ForestCells.CHUNK_SIZE
-	return Vector2((float(c.x) + 0.5) * s, (float(c.y) + 0.5) * s)
 
 
 ## Affen: nimmt bis zu [param qty] Teile aus dem Lager [param part]; gibt die Zahl zurück.

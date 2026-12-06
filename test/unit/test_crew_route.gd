@@ -101,7 +101,7 @@ func test_nav_keeps_vehicles_out_of_forest_water_and_walls() -> void:
 	)
 	assert_true(
 		nav.passable(
-			Vector2(FactoryVisual.SITE_ORIGIN.x + 20.0, FactoryVisual.SITE_ORIGIN.y - 20.0), machine
+			Vector2(FactorySite.SITE_ORIGIN.x + 20.0, FactorySite.SITE_ORIGIN.y - 20.0), machine
 		),
 		"Werksgelände trägt keinen Wald"
 	)

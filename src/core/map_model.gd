@@ -22,9 +22,8 @@ const K_SETTLEMENT: String = "settlement"
 const K_AIRSTRIP: String = "airstrip"
 const K_JETTY: String = "jetty"
 const K_PLAYER: String = "player"
-## Flächen: Werksgelände, Plantage, Personal-Gebiet (vorgesehen).
+## Flächen: Werksgelände, Personal-Gebiet (vorgesehen).
 const Z_FACTORY: String = "factory"
-const Z_PLANTATION: String = "plantation"
 const Z_STAFF: String = "staff"
 ## Linien: Lkw-Route des Werks, Weg der Abholer (Polter zum Händler).
 const L_TRUCK: String = "truck"
@@ -152,7 +151,6 @@ static func collect(session: GameSession, inp: Inputs, terrain: TerrainMap = nul
 			if terrain.points.has(key):
 				var p3: Vector3 = terrain.points[key]
 				_add(out, TERRAIN_POINTS[key], Vector2(p3.x, p3.z))
-	_collect_plantation(out, st)
 	_collect_works(out, st, session.defs)
 	_collect_staff(out, st, session.defs, inp.front_rho)
 	for route: PackedVector2Array in inp.carrier_routes:
@@ -176,25 +174,6 @@ static func _add(out: Snapshot, kind: String, pos: Vector2, label_key: String = 
 	f.label_key = label_key
 	out.features.append(f)
 	return f
-
-
-## Plantage: je belegtem Chunk (Los) ein Rechteck, doppelte Chunks nur einmal.
-static func _collect_plantation(out: Snapshot, st: GameState) -> void:
-	var seen: Dictionary[Vector2i, bool] = {}
-	var size: float = ForestCells.CHUNK_SIZE
-	for lot: Array in st.progress.plantation.lots:
-		var cx: int = lot[0] as int
-		var cz: int = lot[1] as int
-		if cx >= Plantation.AGG_CX or absi(cx) > 4000 or absi(cz) > 4000:
-			continue
-		var key: Vector2i = Vector2i(cx, cz)
-		if seen.has(key):
-			continue
-		seen[key] = true
-		var z: Zone = Zone.new()
-		z.kind = Z_PLANTATION
-		z.rect = Rect2(Vector2(float(cx), float(cz)) * size, Vector2(size, size))
-		out.zones.append(z)
 
 
 ## Werk: Gelände (Hülle aller Teile), Lager, Annahmen, Verladestationen mit ihren Lkw-Routen.

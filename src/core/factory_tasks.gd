@@ -86,6 +86,13 @@ class Result:
 	## Alles erledigt, aber noch kein Heizwerk: einmaliger Ausbau-Hinweis.
 	var upgrade_hint: bool = false
 	var target: Target = Target.new()
+	## Leiter Hand -> Automatisierung (B5): nächste Station ([HandStations.next_station], "" = alle
+	## automatisiert) und ihr Zustand ([constant HandStations.ROW_AVAILABLE] usw.).
+	var ladder_next: String = ""
+	var ladder_state: String = ""
+	## Anzahl automatisierter Stufen der Leiter und Zahl der Stufen insgesamt.
+	var ladder_auto: int = 0
+	var ladder_total: int = 0
 
 	func is_done() -> bool:
 		return current >= STEP_COUNT
@@ -119,7 +126,11 @@ static func evaluate(s: GameSession, w: FactoryWorks, build_seen: bool) -> Resul
 		return r
 	r.visible = true
 	var m: FactoryMap = w.map if w != null else null
+	# Die Annahme der Basis ist der Schacht (B3, `tube_fed`): er zählt wie eine Holzannahme.
 	var intakes: PackedInt32Array = _ids_of(m, INTAKE)
+	if w != null:
+		intakes.append_array(w.chute_ids())
+	_ladder(s, r)
 	var saws: PackedInt32Array = _ids_of(m, SAWMILL)
 	var stores: PackedInt32Array = _storages(fd, m)
 	var linked_saws: PackedInt32Array = _reach(w, intakes, saws)
@@ -158,6 +169,18 @@ static func evaluate(s: GameSession, w: FactoryWorks, build_seen: bool) -> Resul
 	return r
 
 
+## Füllt die Leiter Hand -> Automatisierung ([HandStations]) in [param r].
+static func _ladder(s: GameSession, r: Result) -> void:
+	var hs: DefsHandStations.HandStationsDef = s.defs.base.hand
+	r.ladder_total = hs.stations.size()
+	for sd: DefsHandStations.StationDef in hs.stations:
+		if HandStations.is_automated(s.state, sd.id):
+			r.ladder_auto += 1
+	r.ladder_next = HandStations.next_station(s.defs, s.state)
+	if r.ladder_next != "":
+		r.ladder_state = HandStations.row_state(s.defs, s.state, r.ladder_next)
+
+
 ## Nummer des Teils [param id] unter den Teilen seines Typs (1-basiert, nach ID).
 static func ordinal(w: FactoryWorks, id: int) -> int:
 	var p: FactoryMap.Part = w.map.part(id) if w != null else null
@@ -180,7 +203,7 @@ static func suggest_cell(s: GameSession, w: FactoryWorks, type: String, near: Ve
 		return near
 	var works: FactoryWorks = w if w != null else FactoryWorks.new(fd)
 	var map: FactoryMap = works.map
-	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, works)
+	var land: FactoryMap.LandCtx = BuildArea.ctx(s, works)
 	for ring: int in SEARCH_RADIUS + 1:
 		for dz: int in range(-ring, ring + 1):
 			for dx: int in range(-ring, ring + 1):

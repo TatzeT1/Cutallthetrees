@@ -198,10 +198,20 @@ static func _blocked(
 		var ctx: FactoryMap.LandCtx = FactoryMap.LandCtx.new()
 		ctx.is_clear = land.is_clear
 		ctx.height = land.height
+		ctx.ceiling = land.ceiling
+		ctx.door = land.door
+		ctx.keep = land.keep
 		ctx.max_lvl = land.max_lvl
 		var why: String = map.can_place(fd, probe, ctx)
 		bad = (
-			why in [FactoryMap.INVALID, FactoryMap.OCCUPIED, FactoryMap.NO_LAND, FactoryMap.UNEVEN]
+			why
+			in [
+				FactoryMap.INVALID,
+				FactoryMap.OCCUPIED,
+				FactoryMap.NO_LAND,
+				FactoryMap.UNEVEN,
+				FactoryMap.CEILING
+			]
 		)
 	cache[c] = bad
 	return bad

@@ -53,6 +53,9 @@ func test_dispatch_emits_the_mapped_signal() -> void:
 		GameEvent.CHARACTER: {"player": "p-host", "what": "consume", "item": "beer"},
 		GameEvent.ENDLESS: {"what": "achievement", "id": "endless_x2"},
 		GameEvent.INCIDENT: {"what": "start", "kind": "fire", "id": 1, "key": ""},
+		GameEvent.TUBE_DROP: {"lots": 3},
+		GameEvent.WORLD_RESET: {"world": "amazon", "run": 2, "refund": 0.0},
+		GameEvent.WORLD_REHIRE: {"world": "amazon", "heads": 3, "spent": 1.0},
 	}
 	for type: String in GameManager.SIGNAL_OF_EVENT:
 		assert_true(samples.has(type), "Beispiel für %s" % type)

@@ -25,7 +25,14 @@ enum Kind {
 	GYM_DEVICE,
 	SHOP,
 	WORKS_PART,
-	INCIDENT
+	INCIDENT,
+	## Feste Station der Basis (Kartentisch, Werkzeugstand, Teleporter; Paket B9).
+	BASE_STATION,
+	## Hand-Station der Basis (gekauft) und ihr Richtplatz (Paket B10).
+	HAND_STATION,
+	HAND_SPOT,
+	## Annahmestelle der Welt (Paket B11): Ziel-ID = Annahme-ID.
+	INTAKE,
 }
 enum Action {
 	NONE,
@@ -44,6 +51,15 @@ enum Action {
 	CLEAR,
 	## Fabrik-Umbau Paket B: Stämme (bzw. Waren) der Trage ins Werksteil legen.
 	WORKS_INSERT,
+	## Kartentisch in der Basis öffnen (Paket B9).
+	MAP_OPEN,
+	## Hand-Station: arbeiten (E), kaufen (E am Richtplatz), umrüsten (F; Paket B10).
+	HAND_WORK,
+	HAND_BUY,
+	HAND_UPGRADE,
+	## Paket B11: Trage an der Annahmestelle abgeben (E) bzw. roh verkaufen (F, nur alt_action).
+	INTAKE_HAND_IN,
+	INTAKE_SELL,
 }
 
 ## Tasten-Kappen ([KeyHint] übersetzt "LMB").
@@ -225,25 +241,6 @@ static func building_key(node_name: String) -> String:
 	return BUILDING_KEYS.get(base, "")
 
 
-## Zustands-Key einer Maschine bzw. eines Kraftwerks ([constant FactoryFlow.STATUS_IDLE] …;
-## −1 oder unbekannt = "").
-static func machine_status_key(status: int) -> String:
-	match status:
-		FactoryFlow.STATUS_IDLE:
-			return "MACHINE_STATUS_IDLE"
-		FactoryFlow.STATUS_RUNNING:
-			return "MACHINE_STATUS_RUNNING"
-		FactoryFlow.STATUS_MISSING_INPUT:
-			return "MACHINE_STATUS_MISSING_INPUT"
-		FactoryFlow.STATUS_OUTPUT_BLOCKED:
-			return "MACHINE_STATUS_OUTPUT_BLOCKED"
-		FactoryFlow.STATUS_THROTTLED:
-			return "MACHINE_STATUS_THROTTLED"
-		FactoryFlow.STATUS_NO_RECIPE:
-			return "MACHINE_STATUS_NO_RECIPE"
-	return ""
-
-
 ## Horizontale Reichweite (m) vom Spieler bis zu einem Polter, aus dem E nehmen darf (etwas enger
 ## als die Prüfung im Befehl, damit kein Befehl scheitert).
 static func log_reach(defs: Defs) -> float:
@@ -265,7 +262,7 @@ static func resolve(
 	var out: Prompt = Prompt.new()
 	if p == null or p.vehicle != "":
 		return out
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	match t.kind:
 		Kind.TREE:
 			return _with(out, Action.FELL, CAP_LMB, "INTERACT_FELL")
@@ -306,10 +303,16 @@ static func resolve(
 			if access == ShopAccess.Mode.COUNTER or access == ShopAccess.Mode.STAND:
 				return _with(out, Action.SHOP_OPEN, CAP_E, "INTERACT_SHOP")
 			return _with(out, Action.INFO, "", "INTERACT_NAME")
+		Kind.BASE_STATION:
+			return _base_station(defs, state, p, t, out)
+		Kind.HAND_STATION, Kind.HAND_SPOT:
+			return HandInteract.prompt(defs, state, p, t, out)
 		Kind.WORKS_PART:
 			return _works_part(defs, eco, state, p, t, out)
 		Kind.INCIDENT:
 			return _incident(defs, state, p, t, out)
+		Kind.INTAKE:
+			return _intake(defs, eco, conc, state, p, t, out)
 		Kind.MACHINE, Kind.BUILDING:
 			if t.name_key == "":
 				return out
@@ -340,12 +343,16 @@ static func command(pr: Prompt, t: Target) -> Dictionary:
 			return GameCommand.hand_drop(HandLogs.WHERE_TRUCK)
 		Action.GYM_USE:
 			return GameCommand.gym(t.id, true)
+		Action.HAND_BUY:
+			return HandInteract.buy_command(t)
 		Action.WORKS_TAKE:
 			return GameCommand.factory_take(int(t.id), t.good, WORKS_TAKE_QTY)
 		Action.WORKS_INSERT:
 			return GameCommand.factory_insert(int(t.id), 1)
 		Action.CLEAR:
 			return GameCommand.incident_clear(int(t.id))
+		Action.INTAKE_HAND_IN:
+			return GameCommand.intake_hand_in(int(t.id) if t.id.is_valid_int() else 0)
 	return {}
 
 
@@ -415,6 +422,10 @@ static func _works_part(
 static func alt_command(pr: Prompt, t: Target) -> Dictionary:
 	if pr != null and pr.alt_action == Action.WORKS_INSERT and t.id.is_valid_int():
 		return GameCommand.factory_insert(int(t.id), 1)
+	if pr != null and pr.alt_action == Action.HAND_UPGRADE:
+		return GameCommand.station_upgrade(t.id)
+	if pr != null and pr.alt_action == Action.INTAKE_SELL:
+		return GameCommand.intake_sell(int(t.id) if t.id.is_valid_int() else 0)
 	return {}
 
 
@@ -436,6 +447,34 @@ static func can_insert(pd: DefsFactory3.PartDef, part: FactoryMap.Part, p: Playe
 	var at: Vector2 = FactoryWorks.to_world(Vector2(float(c.x), float(c.y)))
 	var edge: float = float(maxi(pd.size.x, pd.size.y)) * DefsFactory3.CELL_M * 0.5
 	return at.distance_to(Vector2(p.x, p.z)) <= edge + FactoryCommands3.INSERT_REACH_M
+
+
+## Annahmestelle der Welt: mit Stämmen auf der Trage in Reichweite „E – Abgeben“ (Röhre, Überlauf
+## roh) und „F – Rohverkauf“ (Wert mal raw_factor, sofort), sonst nur der Name.
+static func _intake(
+	defs: Defs,
+	eco: Economy,
+	conc: Concession,
+	state: GameState,
+	p: PlayerState,
+	t: Target,
+	out: Prompt
+) -> Prompt:
+	out.name_key = "INTAKE_NAME"
+	var id: int = int(t.id) if t.id.is_valid_int() else -1
+	var near: bool = (
+		WorldIntakes.position(defs, state, id).distance_to(Vector2(p.x, p.z))
+		<= IntakeCommands.REACH_M - 1.0
+	)
+	if p.logs.is_empty() or not near or not defs.tube.enabled:
+		return _with(out, Action.INFO, "", "INTERACT_INTAKE_INFO")
+	out.count = p.logs.size()
+	var unit: float = HandLogCommands.unit(eco, conc, state, eco.modifiers(state))
+	out.money = IntakeCommands.raw_money(defs, conc, p, unit)
+	out.alt_action = Action.INTAKE_SELL
+	out.alt_key = "INTERACT_INTAKE_RAW_ALT"
+	out.alt_count = out.count
+	return _with(out, Action.INTAKE_HAND_IN, CAP_E, "INTERACT_INTAKE_HAND_IN")
 
 
 ## Störung (Gegenwind): in Reichweite „E – Beheben“ (Text je Art), sonst nur der Name.
@@ -470,6 +509,25 @@ static func _gym_device(
 	return _with(out, Action.GYM_USE, CAP_E, "INTERACT_GYM")
 
 
+## Feste Station der Basis (Paket B9): Kartentisch (E öffnet die Karte), Werkzeugstand (E öffnet
+## den Laden, in Reichweite), Teleporter (nur Name und Reiseziel).
+static func _base_station(
+	defs: Defs, state: GameState, p: PlayerState, t: Target, out: Prompt
+) -> Prompt:
+	out.name_key = t.name_key
+	out.status_key = t.status_key
+	match t.id:
+		BaseLayout.MAP_TABLE:
+			if BaseLayout.near(defs.base, BaseLayout.MAP_TABLE, Vector2(p.x, p.z)):
+				return _with(out, Action.MAP_OPEN, CAP_E, "INTERACT_MAP_TABLE")
+		BaseLayout.TOOL_STAND:
+			if ShopAccess.mode(defs, state, p) == ShopAccess.Mode.COUNTER:
+				return _with(out, Action.SHOP_OPEN, CAP_E, "INTERACT_SHOP")
+	return _with(
+		out, Action.INFO, "", "INTERACT_STATUS" if out.status_key != "" else "INTERACT_NAME"
+	)
+
+
 ## Zustands-Key, warum Gerät [param device] für [param p] gerade nicht geht ("" = frei).
 static func gym_status_key(defs: Defs, state: GameState, p: PlayerState, device: String) -> String:
 	if Character.base_mods(defs, state, p).f(DefsProgress.FX_GYM_ACCESS) <= 0.0:
@@ -487,7 +545,7 @@ static func _vehicle(
 	if v == null or not Fleet.owns(state, id):
 		return out
 	out.name_key = v.name_key
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	if h.enabled and id == h.truck_model and not p.logs.is_empty():
 		var room: int = h.truck_bed - p.truck_logs.size()
 		var truck: VehicleInstance = Fleet.instance_of(state, p.id, id)

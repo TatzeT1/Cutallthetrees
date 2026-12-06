@@ -1,5 +1,5 @@
 extends GutTest
-## HaulSim: Holzlogistik und Plantage im Simulationskern (M5.8 B2, FORTSCHRITT 6.1-6.3, 7.3/7.4).
+## HaulSim: Holzlogistik im Simulationskern (M5.8 B2, FORTSCHRITT 6.1-6.3).
 
 const Fixture := preload("res://test/helpers/defs_fixture.gd")
 const T0: float = 1_795_000_000.0
@@ -14,12 +14,6 @@ func before_each() -> void:
 	var h: DefsProgress.HaulersDef = defs.progress.haulers
 	h.enabled = true
 	h.kinds = [_hk("carrier", 0.8), _hk("forwarder", 10.0)]
-	var f: DefsProgress.ForestryDef = defs.progress.forestry
-	f.enabled = true
-	f.rot_s = PackedFloat64Array([240.0, 540.0, 720.0])
-	f.growth_s = PackedFloat64Array([240.0, 720.0, 1200.0])
-	f.harvest_value = PackedFloat64Array([0.5, 1.0])
-	f.kinds = [_fk("gardener", 0.2, 0.0), _fk("harvest", 0.0, 2.0)]
 	sim = Simulation.new(defs, 7)
 	s = GameState.new_game(defs)
 	s.last_saved_unix = T0
@@ -33,14 +27,6 @@ static func _hk(id: String, rate: float) -> DefsProgress.HaulerKind:
 	k.load_st = 1.0
 	k.speed_mps = 1.0e18
 	k.handle_s = 1.0 / rate
-	return k
-
-
-static func _fk(id: String, pr: float, hr: float) -> DefsProgress.ForestryKind:
-	var k: DefsProgress.ForestryKind = DefsProgress.ForestryKind.new()
-	k.id = id
-	k.plant_rate = pr
-	k.harvest_rate = hr
 	return k
 
 
@@ -127,7 +113,6 @@ func test_disabled_haulers_pay_directly() -> void:
 	legacy.tick(a, 50.0)
 	sim.tick(s, 50.0)
 	assert_eq(s.capital, a.capital)
-	assert_eq(s.progress.front_log.size(), 1, "Zeitleiste läuft trotz Forst-Daten")
 
 
 func test_finite_capacity_delays_payment() -> void:
@@ -211,7 +196,6 @@ func test_live_chunking_matches_fine_steps() -> void:
 
 func test_same_run_is_deterministic() -> void:
 	s.progress.piles.crews = {"carrier": 6}
-	s.progress.plantation.staff = {"gardener": 5, "harvest": 1}
 	var other: GameState = s.copy()
 	var sim2: Simulation = Simulation.new(defs, 7)
 	_live(s, 1800.0, 30.0)
@@ -219,81 +203,12 @@ func test_same_run_is_deterministic() -> void:
 		sim2.tick(other, 30.0)
 		other.sim_tick += 300
 	assert_eq(other.capital, s.capital)
-	assert_eq(other.progress.plantation.harvested, s.progress.plantation.harvested)
 
 
-func test_front_log_gets_entries() -> void:
-	sim.tick(s, 20.0)
-	assert_eq(s.progress.front_log.size(), 1, "erster Eintrag sofort")
-	_live(s, 100.0, 1.0)
-	assert_gte(s.progress.front_log.size(), 6, "alle 150 Takte (15 s) ein Eintrag")
-	var buf: Array = s.progress.front_log
-	for i: int in range(1, buf.size()):
-		assert_gte((buf[i] as Array)[1] as float, (buf[i - 1] as Array)[1] as float)
-	var big: GameState = s.copy()
-	big.progress.front_log.clear()
-	var m: Economy.Modifiers = _mods()
-	var c0: float = 1.0
-	sim.haul.front_log(big, 0, 20000, c0, 100.0)
-	sim.haul.front_log(big, 0, 20000, c0, 100.0)
-	assert_lte(big.progress.front_log.size(), FrontLog.MAX_ENTRIES)
-	assert_not_null(m)
-
-
-func test_plantation_harvest_feeds_backlog_and_counts_to_the_goal() -> void:
-	var base: GameState = s.copy()
-	s.progress.plantation.staff = {"gardener": 10, "harvest": 2}
-	s.progress.plantation.auto = true
-	var m: Economy.Modifiers = _mods()
-	assert_true(sim.haul.forest_on(s))
-	assert_true(sim.haul.tracks(s))
-	_live(s, 1500.0, 30.0)
-	_live(base, 1500.0, 30.0)
-	var pl: Plantation = s.progress.plantation
-	assert_gt(pl.planted, 0)
-	assert_gt(pl.harvested, 0, "nach 12 min hiebsreif")
-	assert_gt(pl.earned, 0.0)
-	assert_gt(s.felled, base.felled, "Plantagenernte zählt zum Ziel F (FORTSCHRITT 7.5)")
-	assert_gt(s.progress.plant_world, 0.0)
-	assert_gt(s.total_earned, base.total_earned, "Ernte bringt Geld über Abholung")
-	assert_not_null(m)
-
-
-func test_plantation_step_direct_without_haulers_and_sapling_cost() -> void:
-	defs.progress.haulers.enabled = false
-	var m: Economy.Modifiers = _mods()
-	s.progress.plantation.staff = {"gardener": 10}
-	s.capital = 1000.0
-	var direct: float = sim.haul.plantation_step(s, m, 60.0, 0, 0.0)
-	assert_eq(direct, 0.0, "noch nichts erntereif")
-	assert_gt(s.progress.plantation.planted, 0)
-	assert_lt(s.capital, 1000.0, "Setzlinge kosten Geld")
-	# Vollautomatik: kostenlos.
-	s.progress.plantation.auto = true
-	s.capital = 1000.0
-	sim.haul.plantation_step(s, m, 60.0, 600, 60.0)
-	assert_eq(s.capital, 1000.0)
-	# Ernte ohne Abholer: Geld direkt.
-	s.progress.plantation.staff = {"harvest": 1}
-	var got: float = sim.haul.plantation_step(s, m, 30.0, 14000, 1000.0)
-	assert_gt(got, 0.0, "Direkterlös ohne Abholer-Daten")
-
-
-func test_growth_mult_speeds_up_forestry() -> void:
-	var m: Economy.Modifiers = _mods()
-	m.haul.plant_growth_mult = 0.5
-	var f: DefsProgress.ForestryDef = sim.haul.forestry_def(m)
-	assert_almost_eq(f.growth_s[1], 360.0, 1e-9)
-	m.haul.plant_growth_mult = 1.0
-	assert_eq(sim.haul.forestry_def(m), defs.progress.forestry)
-
-
-func test_offline_two_hours_with_backlog_and_plantation() -> void:
+func test_offline_two_hours_with_backlog() -> void:
 	s.progress.piles.crews = {"carrier": 4}
 	s.progress.piles.backlog_st = 500.0
 	s.progress.piles.backlog_value = 100.0
-	s.progress.plantation.staff = {"gardener": 20, "harvest": 2}
-	s.progress.plantation.auto = true
 	var twin: GameState = s.copy()
 	var sim2: Simulation = Simulation.new(defs, 7)
 	var r: Simulation.OfflineResult = sim.apply_offline(s, T0 + 7200.0)
@@ -301,13 +216,10 @@ func test_offline_two_hours_with_backlog_and_plantation() -> void:
 	assert_gt(r.felled, 0.0)
 	assert_gt(r.earned, 0.0)
 	assert_gt(r.delivered_st, 0.0, "Abholer liefern offline")
-	assert_gt(r.harvested, 0, "Vollautomatik erntet offline")
 	assert_eq(r.earned, r2.earned, "deterministisch")
-	assert_eq(r.harvested, r2.harvested)
 	assert_eq(s.capital, twin.capital)
-	assert_eq(s.sim_tick, 36000, "Plantage altert offline mit (3600 s Produktionszeit)")
 	assert_lt(r.earned, 1e9, "plausibel")
-	# Ohne Abholer-Daten und Plantage bleibt die alte Rechnung.
+	# Ohne Abholer-Daten bleibt die alte Rechnung.
 	var legacy_defs: Defs = Fixture.minimal_defs()
 	var l: Simulation = Simulation.new(legacy_defs, 7)
 	var ls: GameState = GameState.new_game(legacy_defs)

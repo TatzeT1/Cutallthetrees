@@ -48,7 +48,7 @@ static func execute(
 		and not FactoryUnlocks.of(s.defs, s.state).has(BLUEPRINTS_NODE)
 	):
 		return FactoryMap.LOCKED
-	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	var land: FactoryMap.LandCtx = BuildArea.ctx(s, w)
 	land.affordable = Callable()
 	var prepared: Dictionary = _prepare(s, cmd)
 	var money: float = INF if force_money else s.state.capital
@@ -189,7 +189,7 @@ static func undo(
 static func _probe(s: GameSession, w: FactoryWorks, counters: Array) -> String:
 	var fd: DefsFactory3.Factory3Def = s.defs.factory3
 	var scratch: FactoryMap = FactoryMap.from_dict(w.map.to_dict(), fd)
-	var land: FactoryMap.LandCtx = FactoryLand.ctx(s, w)
+	var land: FactoryMap.LandCtx = BuildArea.ctx(s, w)
 	land.affordable = Callable()
 	var money: float = s.state.capital
 	for c: Variant in counters:

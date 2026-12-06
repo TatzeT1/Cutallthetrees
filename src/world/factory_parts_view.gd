@@ -74,6 +74,8 @@ var map: FactoryMap = null
 var sim: FactorySim = null
 ## Geländehöhe (x, z) → m; ungültig: 0.
 var ground: Callable = Callable()
+## Ausbaustufe der Basis (B15): Schacht-Modell je Stufe (S1/S2 `wood_chute_s1`, S3/S4 `_s3`).
+var base_stage: int = 1
 
 var _rev: int = -1
 var _sets: Dictionary[String, ModelSet] = {}
@@ -133,6 +135,21 @@ func bind(p_map: FactoryMap, p_sim: FactorySim, p_fd: DefsFactory3.Factory3Def) 
 	fd = p_fd
 	_rev = -1
 	_dirty = true
+
+
+## Setzt die Basis-Stufe; ein Wechsel des Schacht-Modells baut die Teile neu auf.
+func set_base_stage(stage: int) -> void:
+	if stage == base_stage:
+		return
+	base_stage = stage
+	_rev = -1
+
+
+## Schacht-Modell der Stufe: ab Stufe 3 die saubere Fabrik-Variante.
+static func chute_model(model: String, stage: int) -> String:
+	if model == "base/wood_chute_s1" and stage >= 3:
+		return "base/wood_chute_s3"
+	return model
 
 
 ## Pro Frame: [param eye] Weltposition des Spielers (x, y, z).
@@ -476,6 +493,7 @@ func _relief(p: FactoryMap.Part, def: DefsFactory3.PartDef) -> float:
 func _ensure_set(def: DefsFactory3.PartDef, p: FactoryMap.Part) -> String:
 	var mirror: bool = FactoryGeo.mirrored(p.type)
 	var model: String = def.model if def.model != "" else p.type
+	model = chute_model(model, base_stage)
 	if def.kind == DefsFactory3.KIND_FOUNDATION and p.lvl == 1 and _relief(p, def) > SKIRT_RELIEF_M:
 		model = SKIRT_MODEL
 	var key: String = "%s|%s|%d" % [model, mirror, p.mk if def.is_belt() else 0]

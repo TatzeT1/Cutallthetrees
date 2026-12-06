@@ -16,9 +16,7 @@ func _session() -> GameSession:
 
 
 func _at_counter(s: GameSession) -> void:
-	var c: Vector2 = defs.progress.shop_access.counter
-	s.state.host().x = c.x
-	s.state.host().z = c.y
+	ShopAccess.to_counter(defs, s.state.host())
 
 
 # --- Daten -----------------------------------------------------------------------------------
@@ -79,6 +77,7 @@ func test_unlock_roundtrip_in_save() -> void:
 	s.state.progress.stand_cm = PackedInt32Array([1250, -340])
 	var raw: Dictionary = JSON.parse_string(JSON.stringify(s.state.to_dict())) as Dictionary
 	var back: GameState = GameState.from_dict(raw)
+	back.sanitize(defs)
 	assert_true(back.progress.tree_unlocked)
 	assert_eq(back.progress.stand_cm, PackedInt32Array([1250, -340]))
 	assert_eq(back.digest(), s.state.digest(), "Digest bleibt")

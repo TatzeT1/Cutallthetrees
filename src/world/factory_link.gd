@@ -6,8 +6,6 @@ extends RefCounted
 ##   zeichnen bei Änderungen der Karte (`map.rev`) selbst neu; bei `works.revision` und jedem
 ##   Aufruf werden die Lieferwagen samt Weltgraph der Wege nachgeführt.
 ## - [method shift_origin]: Rebase des Render-Ursprungs.
-## Läuft die alte Fabrik F2 (`factory3.active = false`), bleibt alles aus; dann zeichnet
-## [FactoryView].
 
 ## Teile, die man nicht durchläuft (Maschinen, Lager, Stationen ...); Bänder, Verteiler und
 ## Fundamente sind begehbar.
@@ -72,7 +70,7 @@ func setup(parent: Node3D, origin: WorldOrigin, terrain: Terrain) -> void:
 
 ## Gleicht mit der Partie ab (je Bild; ohne Änderung fast kostenlos).
 func sync(session: GameSession, eye: Vector2 = Vector2(INF, INF)) -> void:
-	if session == null or session.state == null or not Factory.f3(session.defs):
+	if session == null or session.state == null or not FactoryPricing.f3(session.defs):
 		_off()
 		return
 	var w: FactoryWorks = session.state.works

@@ -11,7 +11,7 @@
   "schema_version": 1,
   "target_trees": 390000000000.0,
   "start": {
-    "capital": 0.0
+    "capital": 4.4
   },
   "_tools_doc": "Werkzeug-Leiter (M5.6b, M5.8 docs/FORTSCHRITT.md 3.4): Zahnstocher bis Kettensäge, beim Händler (Shop). Gate = voriges Werkzeug + Preis (keine Produzenten-Voraussetzung mehr). trees_per_click = h, Weltbäume (Ä) je Treffer; ein Treffer zählt h · m · N^γ Statistik-Bäume (hand.stat_exponent γ, m = Charakter-Multiplikator). sp_cost = Ausdauer je Hieb zu Fuß, xp = Kraft-XP-Faktor je Treffer. Herleitung: docs/BALANCING.md 2d.",
   "tools": [
@@ -1510,103 +1510,6 @@
       ]
     },
     {
-      "id": "hire_gardener",
-      "name_key": "FOREST_GARDENER_NAME",
-      "desc_key": "FOREST_GARDENER_DESC",
-      "cost": 100.0,
-      "path": "forestry",
-      "effects": [
-        {
-          "type": "gardener_access",
-          "value": 1.0
-        }
-      ]
-    },
-    {
-      "id": "stump_grinder",
-      "name_key": "FOREST_GRINDER_NAME",
-      "desc_key": "FOREST_GRINDER_DESC",
-      "cost": 75000.0,
-      "path": "forestry",
-      "req": "hire_gardener",
-      "effects": [
-        {
-          "type": "stump_grinder",
-          "value": 1.0
-        }
-      ]
-    },
-    {
-      "id": "turbo_seedling_1",
-      "name_key": "FOREST_SEEDLING_NAME",
-      "desc_key": "FOREST_SEEDLING_DESC",
-      "cost": 2000000.0,
-      "path": "forestry",
-      "req": "stump_grinder",
-      "effects": [
-        {
-          "type": "plant_growth_mult",
-          "value": 0.8
-        }
-      ]
-    },
-    {
-      "id": "turbo_seedling_2",
-      "name_key": "FOREST_SEEDLING_NAME",
-      "desc_key": "FOREST_SEEDLING_DESC",
-      "cost": 3000000000.0,
-      "path": "forestry",
-      "req": "turbo_seedling_1",
-      "effects": [
-        {
-          "type": "plant_growth_mult",
-          "value": 0.8
-        }
-      ]
-    },
-    {
-      "id": "cert_plantation_1",
-      "name_key": "FOREST_CERT_NAME",
-      "desc_key": "FOREST_CERT_DESC",
-      "cost": 50000000.0,
-      "path": "forestry",
-      "req": "hire_gardener",
-      "effects": [
-        {
-          "type": "plantation_price_mult",
-          "value": 1.2
-        }
-      ]
-    },
-    {
-      "id": "cert_plantation_2",
-      "name_key": "FOREST_CERT_NAME",
-      "desc_key": "FOREST_CERT_DESC",
-      "cost": 80000000000.0,
-      "path": "forestry",
-      "req": "cert_plantation_1",
-      "effects": [
-        {
-          "type": "plantation_price_mult",
-          "value": 1.2
-        }
-      ]
-    },
-    {
-      "id": "plantation_cycle",
-      "name_key": "FOREST_CYCLE_NAME",
-      "desc_key": "FOREST_CYCLE_DESC",
-      "cost": 400000000000.0,
-      "path": "forestry",
-      "req": "cert_plantation_2",
-      "effects": [
-        {
-          "type": "plantation_auto",
-          "value": 1.0
-        }
-      ]
-    },
-    {
       "id": "trucks",
       "name_key": "FAB_TRUCKS_NAME",
       "desc_key": "FAB_TRUCKS_DESC",
@@ -2008,140 +1911,6 @@
           "type": "factory_unlock",
           "target": "megablock",
           "value": 1.0
-        }
-      ]
-    },
-    {
-      "id": "fertilizer_1",
-      "name_key": "FOREST_FERT_NAME",
-      "desc_key": "FOREST_FERT_DESC",
-      "cost": 8000000.0,
-      "path": "forestry",
-      "req": "stump_grinder",
-      "effects": [
-        {
-          "type": "plant_growth_mult",
-          "value": 0.85
-        },
-        {
-          "type": "soil_wear_mult",
-          "value": 0.6
-        }
-      ]
-    },
-    {
-      "id": "fertilizer_2",
-      "name_key": "FOREST_FERT_NAME",
-      "desc_key": "FOREST_FERT_DESC",
-      "cost": 20000000000.0,
-      "path": "forestry",
-      "req": "fertilizer_1",
-      "effects": [
-        {
-          "type": "plant_growth_mult",
-          "value": 0.85
-        },
-        {
-          "type": "soil_wear_mult",
-          "value": 0.6
-        }
-      ]
-    },
-    {
-      "id": "soil_remediation_1",
-      "name_key": "FOREST_SOIL_NAME",
-      "desc_key": "FOREST_SOIL1_DESC",
-      "cost": 5000000000.0,
-      "path": "forestry",
-      "req": "fertilizer_1",
-      "effects": [
-        {
-          "type": "soil_recovery",
-          "value": 3.0
-        }
-      ]
-    },
-    {
-      "id": "soil_remediation_2",
-      "name_key": "FOREST_SOIL_NAME",
-      "desc_key": "FOREST_SOIL2_DESC",
-      "cost": 600000000000.0,
-      "path": "forestry",
-      "req": "soil_remediation_1",
-      "effects": [
-        {
-          "type": "soil_recovery",
-          "value": 6.0
-        }
-      ]
-    },
-    {
-      "id": "gene_growth_1",
-      "name_key": "FOREST_GENE_NAME",
-      "desc_key": "FOREST_GENE1_DESC",
-      "cost": 500000000000.0,
-      "path": "forestry",
-      "req": "turbo_seedling_2",
-      "effects": [
-        {
-          "type": "plant_growth_mult",
-          "value": 0.7
-        }
-      ]
-    },
-    {
-      "id": "gene_growth_2",
-      "name_key": "FOREST_GENE_NAME",
-      "desc_key": "FOREST_GENE2_DESC",
-      "cost": 12000000000000.0,
-      "path": "forestry",
-      "req": "gene_growth_1",
-      "effects": [
-        {
-          "type": "plant_growth_mult",
-          "value": 0.6
-        }
-      ]
-    },
-    {
-      "id": "gene_growth_3",
-      "name_key": "FOREST_GENE_NAME",
-      "desc_key": "FOREST_GENE3_DESC",
-      "cost": 80000000000000.0,
-      "path": "forestry",
-      "req": "gene_growth_2",
-      "effects": [
-        {
-          "type": "plant_growth_mult",
-          "value": 0.5
-        }
-      ]
-    },
-    {
-      "id": "cert_plantation_3",
-      "name_key": "FOREST_CERT_NAME",
-      "desc_key": "FOREST_CERT2_DESC",
-      "cost": 2000000000000.0,
-      "path": "forestry",
-      "req": "cert_plantation_2",
-      "effects": [
-        {
-          "type": "plantation_price_mult",
-          "value": 1.5
-        }
-      ]
-    },
-    {
-      "id": "cert_plantation_4",
-      "name_key": "FOREST_CERT_NAME",
-      "desc_key": "FOREST_CERT2_DESC",
-      "cost": 25000000000000.0,
-      "path": "forestry",
-      "req": "cert_plantation_3",
-      "effects": [
-        {
-          "type": "plantation_price_mult",
-          "value": 1.5
         }
       ]
     },
@@ -3193,7 +2962,7 @@
   "_progress_doc": [
     "Fortschritt (M5.8 Teil B1, docs/FORTSCHRITT.md 2, 3, 5, 11): Konzernstufen sind nur ein Titel aus dem Lebensumsatz (kein Gate), Preisindex der Verbrauchsgüter = price_index^Stufe.",
     "hand: Eigenleistung je Treffer h · m · N^stat_exponent Statistik-Bäume. character: Werte Kraft/Ausdauer/Tempo, XP-Kurve xp_base · xp_growth^L, Ausdauer (SP) und Erschöpfung.",
-    "shop: Ausrüstung beim Händler (req = Vorgänger in der Reihe, scope = company oder player). consumables: Verbrauchsgüter mit Buffs (buffs); der Setzling (sapling) ist nicht einnehmbar, sein Preis ist dynamisch (5 % des Werts eines vollen Plantagenbaums, ShopCatalog.sapling_price), cost nur Platzhalter. gym: Geräte mit XP/s je Wert [Kraft, Ausdauer, Tempo] und SP/s.",
+    "shop: Ausrüstung beim Händler (req = Vorgänger in der Reihe, scope = company oder player). consumables: Verbrauchsgüter mit Buffs (buffs); gym: Geräte mit XP/s je Wert [Kraft, Ausdauer, Tempo] und SP/s.",
     "Effekte gleichen Typs addieren sich: Faktor = 1 + Σ Stapel · (Wert − 1); carry_add und level_cap_add addieren den Wert."
   ],
   "company_ranks": [
@@ -3305,8 +3074,7 @@
     "costs": {
       "sprint_sp_s": 10.0,
       "carry_sp_s": 0.3,
-      "cart_sp_s": 0.1,
-      "plant_sp": 2.0
+      "cart_sp_s": 0.1
     },
     "exhausted": {
       "until": 0.3,
@@ -3317,8 +3085,7 @@
       "per_hit": 1.0,
       "per_sp": 0.1,
       "per_sprint_m": 0.12,
-      "per_carry_m": 0.05,
-      "per_plant": 1.0
+      "per_carry_m": 0.05
     }
   },
   "gym": [
@@ -3515,19 +3282,6 @@
       ]
     },
     {
-      "id": "shovel",
-      "name_key": "SHOP_SHOVEL_NAME",
-      "desc_key": "SHOP_SHOVEL_DESC",
-      "cost": 7.5,
-      "scope": "player",
-      "effects": [
-        {
-          "type": "plant_access",
-          "value": 1.0
-        }
-      ]
-    },
-    {
       "id": "fitness_watch",
       "name_key": "SHOP_FITNESS_WATCH_NAME",
       "desc_key": "SHOP_FITNESS_WATCH_DESC",
@@ -3537,20 +3291,6 @@
         {
           "type": "xp_mult",
           "value": 1.1
-        }
-      ]
-    },
-    {
-      "id": "planting_bag",
-      "name_key": "SHOP_PLANTING_BAG_NAME",
-      "desc_key": "SHOP_PLANTING_BAG_DESC",
-      "cost": 500.0,
-      "scope": "player",
-      "req": "shovel",
-      "effects": [
-        {
-          "type": "plant_bag",
-          "value": 1.0
         }
       ]
     },
@@ -3732,13 +3472,6 @@
       ]
     },
     {
-      "id": "sapling",
-      "name_key": "CONS_SAPLING_NAME",
-      "desc_key": "CONS_SAPLING_DESC",
-      "cost": 1.0,
-      "max_inv": 200
-    },
-    {
       "id": "beer_crate",
       "name_key": "CONS_BEER_CRATE_NAME",
       "desc_key": "CONS_BEER_CRATE_DESC",
@@ -3794,58 +3527,6 @@
       }
     ]
   },
-  "_forestry_doc": "Forst und Plantage (M5.8 B2, docs/FORTSCHRITT.md 7): Pflanzraster grid_m (m). Verrotten der Stümpfe rot_s = [frisch, morsch, zerfällt] als Obergrenzen in Sekunden (240/540/720 = 4/9/12 min), danach Kahlfläche. Wachstum growth_s = [Sämling, hiebsreif, voll] in Sekunden (4/12/20 min); Erntewert harvest_value = [hiebsreif, voll] als Anteil. Wert eines vollen Plantagenbaums = tree_weight · price_factor · N(F). Setzling kostet sapling_cost_frac des Baumwerts. max_lots = Plantagen-Lose, lot_merge_s = Frist, in der Handpflanzungen eines Chunks ein Los teilen, hand_plant_s = Sekunden je Setzling von Hand (Stamina-Kosten: character.costs.plant_sp), max_slope_deg = Hanggrenze. Kinds: plant_rate und harvest_rate sind Bäume je Sekunde und Einheit. Preise Startwerte: Gärtner 400 (K2, vier Stück rund ein Tagelöhner-Block), Raupe 6e5, Erntetrupp 3e6; Anstieg growth 1,15-1,2. req = Vorgänger derselben Reihe. Plantagen-Kreislauf (docs/FORTSCHRITT.md 7.5): world_weight = Weltbaum-Äquivalente (Ä) je geerntetem vollen Baum (mal Zertifizierung), sie zählen zum Ziel F; wear_per_cycle = Verschleiß der Bodenqualität je vollständig geernteter Chunk-Ladung (0..1), soil_floor = Untergrenze der Bodenqualität (Wuchsfaktor); slots_per_world_tree = Pflanzplätze je Ä gerodeten Urwalds (0 = unbegrenzt).",
-  "forestry": {
-    "grid_m": 4.0,
-    "rot_s": [240.0, 540.0, 720.0],
-    "growth_s": [240.0, 720.0, 1200.0],
-    "harvest_value": [0.5, 1.0],
-    "tree_weight": 0.57,
-    "price_factor": 0.55,
-    "sapling_cost_frac": 0.05,
-    "max_lots": 4096,
-    "max_slope_deg": 25.0,
-    "lot_merge_s": 60.0,
-    "hand_plant_s": 2.5,
-    "world_weight": 0.3,
-    "wear_per_cycle": 0.12,
-    "soil_floor": 0.4,
-    "slots_per_world_tree": 0.1,
-    "kinds": [
-      {
-        "id": "gardener",
-        "plant_rate": 0.2,
-        "cost": 400.0,
-        "growth": 1.15,
-        "max": 40,
-        "req": ""
-      },
-      {
-        "id": "crawler",
-        "plant_rate": 3.0,
-        "cost": 600000.0,
-        "growth": 1.2,
-        "max": 10,
-        "req": "gardener"
-      },
-      {
-        "id": "harvest",
-        "harvest_rate": 1.2,
-        "cost": 3000000.0,
-        "growth": 1.2,
-        "max": 12,
-        "req": ""
-      },
-      {
-        "id": "convoy",
-        "harvest_rate": 6.0,
-        "cost": 2000000000.0,
-        "growth": 1.3,
-        "max": 10,
-        "req": "harvest"
-      }
-    ]
-  },
   "_felling_doc": "Fäll-Mindestzeiten (Fix Fällen, 2026-12-05): Jeder sichtbare Baum wird von einer Figur am Stamm gefällt. min_work_s = harte Mindestzeit (s) der Arbeit am Baum je Art (Axt-Arbeiter länger als Motorsäge; Upgrades verkürzen sie nie darunter, mehr Tempo gibt es nur über mehr Crew und Maschinen). walk_allowance_s = Zuschlag für den Weg zum nächsten Baum. max_lag_s = so viele Sekunden Crew-Arbeit darf die sichtbare Front hinter der Statistik herhinken (wartende Bäume stehen), danach springt sie nach (stilles Verschwinden). Reine Darstellung: Zähler und Wirtschaft bleiben unberührt.",
   "felling": {
     "min_work_s": {
@@ -3862,7 +3543,7 @@
     "walk_allowance_s": 4.0,
     "max_lag_s": 900.0
   },
-  "_staff_doc": "Personal und Zuweisung (M6 Teil 3, docs/FORTSCHRITT.md 18.4, docs/HOLZWIRTSCHAFT.md 17.3): Eine Zuweisung (Einsatz) bindet n Köpfe einer Art an eine Aufgabe und ein Ziel (Rechteck im cell_m-Raster, höchstens max_side_cells Felder je Seite, Teil-ID einer Annahme bzw. Station oder der Konzern). Bestehendes Personal wird nicht doppelt gekauft: source crews = Fäll-Crews (Produzenten ab crew_from, gekaufte Stückzahl; die Tiere P1 bis P4 sind keine Belegschaft), haulers = Abholer, planters = Gärtner und Raupen, harvesters = Erntetrupps; eine Rolle (roles) ist Werks-Personal, das über den Befehl staff_hire angeheuert wird (Preis cost · growth^n, Freischaltung req_producer ab req_count) und dessen Aufgabe über source = Rollen-ID zugeordnet ist. Ohne Zuweisung läuft alles wie bisher; eine Zuweisung ist nur eine Optimierung. Wirkung: bonus = Zuwachs auf die Leistung des zugewiesenen Anteils (clear: Fäll-Leistung der Art, deliver: Abholer-Kapazität, plant/tend: Pflanz- bzw. Erntetempo, dispatch: Fahrtempo der Lkw einer Station); cut = Abschlag auf den erwarteten Verlust je Störungsart (Anteil 0..1; Eintrittsrate und Dauer zusammen, Schnittstelle für M6 Teil 2: StaffEffects.incident_pm); loss_share = Anteil jeder Störungsart am Gesamtverlust ohne Personal (Summe 1, Assert G16: ohne Personal 5-15 %, mit passender Abdeckung höchstens 3 %). clear wirkt nur in Zonen am Rodungsrand (Abstand zur Basis zwischen clear_ring[0] und clear_ring[1] mal Frontradius), plant/tend nur in Zonen auf gerodeter Fläche.",
+  "_staff_doc": "Personal und Zuweisung (M6 Teil 3, docs/FORTSCHRITT.md 18.4, docs/HOLZWIRTSCHAFT.md 17.3): Eine Zuweisung (Einsatz) bindet n Köpfe einer Art an eine Aufgabe und ein Ziel (Rechteck im cell_m-Raster, höchstens max_side_cells Felder je Seite, Teil-ID einer Annahme bzw. Station oder der Konzern). Bestehendes Personal wird nicht doppelt gekauft: source crews = Fäll-Crews (Produzenten ab crew_from, gekaufte Stückzahl; die Tiere P1 bis P4 sind keine Belegschaft), haulers = Abholer; eine Rolle (roles) ist Werks-Personal, das über den Befehl staff_hire angeheuert wird (Preis cost · growth^n, Freischaltung req_producer ab req_count) und dessen Aufgabe über source = Rollen-ID zugeordnet ist. Ohne Zuweisung läuft alles wie bisher; eine Zuweisung ist nur eine Optimierung. Wirkung: bonus = Zuwachs auf die Leistung des zugewiesenen Anteils (clear: Fäll-Leistung der Art, deliver: Abholer-Kapazität, dispatch: Fahrtempo der Lkw einer Station); cut = Abschlag auf den erwarteten Verlust je Störungsart (Anteil 0..1; Eintrittsrate und Dauer zusammen, Schnittstelle für M6 Teil 2: StaffEffects.incident_pm); loss_share = Anteil jeder Störungsart am Gesamtverlust ohne Personal (Summe 1, Assert G16: ohne Personal 5-15 %, mit passender Abdeckung höchstens 3 %). clear wirkt nur in Zonen am Rodungsrand (Abstand zur Basis zwischen clear_ring[0] und clear_ring[1] mal Frontradius).",
   "staff": {
     "max_assignments": 32,
     "crew_from": "p5",
@@ -3874,8 +3555,6 @@
     "tasks": [
       {"id": "clear", "source": "crews", "target": "zone", "bonus": 0.08, "name_key": "STAFF_TASK_CLEAR_NAME", "desc_key": "STAFF_TASK_CLEAR_DESC"},
       {"id": "deliver", "source": "haulers", "target": "intake", "bonus": 0.12, "name_key": "STAFF_TASK_DELIVER_NAME", "desc_key": "STAFF_TASK_DELIVER_DESC"},
-      {"id": "plant", "source": "planters", "target": "zone", "bonus": 0.15, "name_key": "STAFF_TASK_PLANT_NAME", "desc_key": "STAFF_TASK_PLANT_DESC"},
-      {"id": "tend", "source": "harvesters", "target": "zone", "bonus": 0.15, "name_key": "STAFF_TASK_TEND_NAME", "desc_key": "STAFF_TASK_TEND_DESC"},
       {"id": "dispatch", "source": "dispatcher", "target": "station", "bonus": 0.15, "name_key": "STAFF_TASK_DISPATCH_NAME", "desc_key": "STAFF_TASK_DISPATCH_DESC"},
       {"id": "maintain", "source": "maintenance", "target": "zone", "cut": {"tree_fall": 0.8, "fire": 0.8}, "name_key": "STAFF_TASK_MAINTAIN_NAME", "desc_key": "STAFF_TASK_MAINTAIN_DESC"},
       {"id": "guard", "source": "security", "target": "zone", "cut": {"protest": 0.8}, "name_key": "STAFF_TASK_GUARD_NAME", "desc_key": "STAFF_TASK_GUARD_DESC"},
@@ -3911,7 +3590,7 @@
       {"id": "fire", "name_key": "INC_FIRE_NAME", "prompt_key": "INC_FIRE_PROMPT", "ticker_keys": ["TICKER_INC_FIRE_1", "TICKER_INC_FIRE_2", "TICKER_INC_FIRE_3"], "end_key": "TICKER_INC_FIRE_END", "chance_pm": 7, "min_s": 200, "max_s": 280, "share_pm": 300, "hits": 10, "staff_clear_s": 60, "start_r_m": 3.0, "max_r_m": 18.0}
     ]
   },
-  "_endless_doc": "Endlos nach dem Abspann (docs/FORTSCHRITT.md 7.6): Der Zähler F läuft über das Ziel hinaus. titles = Titel ab dem Vielfachen mult von target_trees; achievements = Erfolge (kind: mult = F/Ziel, level = Endlos-Upgrade-Stufe, harvested = geerntete Plantagenbäume, peak = Rekord der Baumrate je Sekunde). Endlos-Upgrades: Stufe n kostet base_cost · growth^n und multipliziert den Plantagenwert (Geld und Zielzähler) mit yield_per_level.",
+  "_endless_doc": "Endlos nach dem Abspann (docs/FORTSCHRITT.md 7.6): Der Zähler F läuft über das Ziel hinaus. titles = Titel ab dem Vielfachen mult von target_trees; achievements = Erfolge (kind: mult = F/Ziel, level = Endlos-Upgrade-Stufe, peak = Rekord der Baumrate je Sekunde). Endlos-Upgrades: Stufe n kostet base_cost · growth^n und multipliziert den Holzerlös je Baum mit yield_per_level (nur in Endlos).",
   "endless": {
     "upgrade_base_cost": 1000000000000000.0,
     "upgrade_growth": 1.8,
@@ -3929,56 +3608,170 @@
       {"id": "endless_x10", "name_key": "ENDLESS_ACH_X10_NAME", "desc_key": "ENDLESS_ACH_X10_DESC", "kind": "mult", "value": 10.0},
       {"id": "endless_x100", "name_key": "ENDLESS_ACH_X100_NAME", "desc_key": "ENDLESS_ACH_X100_DESC", "kind": "mult", "value": 100.0},
       {"id": "endless_lvl5", "name_key": "ENDLESS_ACH_LVL5_NAME", "desc_key": "ENDLESS_ACH_LVL5_DESC", "kind": "level", "value": 5.0},
-      {"id": "endless_harvest", "name_key": "ENDLESS_ACH_HARVEST_NAME", "desc_key": "ENDLESS_ACH_HARVEST_DESC", "kind": "harvested", "value": 1000000.0},
       {"id": "endless_peak", "name_key": "ENDLESS_ACH_PEAK_NAME", "desc_key": "ENDLESS_ACH_PEAK_DESC", "kind": "peak", "value": 1000000000.0}
     ]
   },
-  "_world_doc": "Kompakte Welt (M5.5b Teil 3, FREIE_WELT 0d; M5.8 B2: eine Rodung, FORTSCHRITT 7.1): Konzessionsgebiet mit concession_trees Bäumen (Fläche bei 70.000 Bäumen/km²). Ein Weltbaum steht für N Statistik-Bäume (Konzernstatistik, N steigt mit dem Fortschritt; Knick A ca. 14.935). rotations = 1: der Urwald wächst nicht nach, Nachwuchs gibt es nur als Plantage (Pflanzungen). regrow_keep_trees: Betriebsgelände um das Basislager, nicht bepflanzbar (36.000 seit M5.13: das Werksgelände auf dem Bauland der Karte reicht bis Rang ca. 27.300). tree_classes: Holzwert in Festmetern, Anteil, Preisaufschlag (Edelholz). expansion_trees: vorbereitet für die Konzessions-Erweiterung per Skill (0 = aus; folgt in M6). goal_mult: das Ziel entspricht so viel Mal den Weltbäumen des Urwalds (docs/FORTSCHRITT.md 7.5); die Differenz liefert die Plantagenernte, der Urwald ist endlich (1 = nur Urwald).",
-  "world": {
-    "concession_trees": 280000,
-    "rotations": 1,
-    "regrow_keep_trees": 36000,
-    "expansion_trees": 0,
-    "goal_mult": 1.15,
-    "border_margin_m": 200,
-    "border_expansion_m": 250,
-    "border_soft_m": 30,
-    "tree_classes": [
+  "_world_doc": "Welten als Daten (Paket B2, PLAN_BASIS 4.5): jeder Eintrag in worlds[] ist eine Welt; die erste aktive ist die Standard-Welt (Amazonas). Gesperrte Eintraege (active=false) haben keine Szene und erscheinen am Kartentisch als \"demnaechst\". Kompakte Welt (M5.5b Teil 3, FREIE_WELT 0d; M5.8 B2: eine Rodung, FORTSCHRITT 7.1): Konzessionsgebiet mit concession_trees Bäumen (Fläche bei 70.000 Bäumen/km²). Ein Weltbaum steht für N Statistik-Bäume (Konzernstatistik, N steigt mit dem Fortschritt; Knick A ca. 14.935). Der Urwald wächst nicht nach (Plantage, Setzlinge und Verrotten sind seit Paket B1 entfernt). tree_classes: Holzwert in Festmetern, Anteil, Preisaufschlag (Edelholz). expansion_trees: vorbereitet für die Konzessions-Erweiterung per Skill (0 = aus; folgt in M6). Das Ziel entspricht genau den Weltbäumen des Urwalds.",
+  "worlds": [
+    {
+      "id": "amazon",
+      "name_key": "WORLD_AMAZON",
+      "scene": "res://scenes/main.tscn",
+      "terrain": "res://assets/terrain/map1/",
+      "seed": 20261128,
+      "active": true,
+      "price_mult": 1.0,
+      "stat_a": 0,
+      "look": "amazon",
+      "unlock": {"price": 0, "requires": ""},
+      "reset_min_share": 0.12,
+      "concession_trees": 280000,
+      "expansion_trees": 0,
+      "tree_classes": [
+        {
+          "id": "young",
+          "name_key": "TREE_CLASS_YOUNG",
+          "volume_m3": 0.3,
+          "share": 0.12,
+          "price_factor": 1.0
+        },
+        {
+          "id": "canopy",
+          "name_key": "TREE_CLASS_CANOPY",
+          "volume_m3": 1.8,
+          "share": 0.54,
+          "price_factor": 1.0
+        },
+        {
+          "id": "emergent",
+          "name_key": "TREE_CLASS_EMERGENT",
+          "volume_m3": 9.0,
+          "share": 0.08,
+          "price_factor": 1.0
+        },
+        {
+          "id": "palm",
+          "name_key": "TREE_CLASS_PALM",
+          "volume_m3": 0.9,
+          "share": 0.16,
+          "price_factor": 1.3
+        },
+        {
+          "id": "blossom",
+          "name_key": "TREE_CLASS_BLOSSOM",
+          "volume_m3": 2.4,
+          "share": 0.1,
+          "price_factor": 1.6
+        }
+      ]
+    },
+    {
+      "id": "winter",
+      "name_key": "WORLD_WINTER",
+      "scene": "",
+      "terrain": "",
+      "seed": 20261201,
+      "active": false,
+      "price_mult": 1.5,
+      "target_trees": 390000000000,
+      "look": "winter",
+      "unlock": {"price": 5000000000, "requires": "amazon"},
+      "reset_min_share": 0.12,
+      "concession_trees": 280000,
+      "expansion_trees": 0,
+      "tree_classes": [
+        {"id": "spruce", "name_key": "TREE_CLASS_SPRUCE", "volume_m3": 1.2, "share": 0.7, "price_factor": 1.0},
+        {"id": "pine", "name_key": "TREE_CLASS_PINE", "volume_m3": 2.0, "share": 0.3, "price_factor": 1.2}
+      ]
+    },
+    {
+      "id": "rainforest",
+      "name_key": "WORLD_RAINFOREST",
+      "scene": "",
+      "terrain": "",
+      "seed": 20261202,
+      "active": false,
+      "price_mult": 2.5,
+      "target_trees": 390000000000,
+      "look": "rainforest",
+      "unlock": {"price": 500000000000, "requires": "winter"},
+      "reset_min_share": 0.12,
+      "concession_trees": 280000,
+      "expansion_trees": 0,
+      "tree_classes": [
+        {"id": "ancient", "name_key": "TREE_CLASS_ANCIENT", "volume_m3": 14.0, "share": 0.3, "price_factor": 1.5},
+        {"id": "canopy_rf", "name_key": "TREE_CLASS_CANOPY_RF", "volume_m3": 3.0, "share": 0.7, "price_factor": 1.0}
+      ]
+    }
+  ],
+  "_hand_stations_doc": ["Hand-Stationen (Paket B5, docs/PLAN_BASIS.md 2): je Verarbeitungsschritt erst eine Hand-Station (price, braucht den Spieler), dann die Automatisierung (upgrade_price, rüstet die Station an Ort und Stelle zur Maschine um). requires = Stationen, die schon automatisiert sein müssen; requires_owned = Stationen, die schon gekauft sein müssen (Verkaufsklappe nach dem Sägebock: das erste Brett wird vor der ersten Automatisierung verkauft). recipes = Rezepte der Maschine, die an der Station von Hand gearbeitet werden; sell = Verkaufsklappe. min_s = Mindestdauer eines Gangs in Sekunden (der Kern lehnt schnellere Gänge ab). minigame = Typ und Perfekt-Zone (Anteil der Leiste, nie unter hand.zone_min). unlock = optionale Freischaltung der Hand-Station im Pfad Fabrik; die Automatisierung braucht zusätzlich die Freischaltung der Maschine. Preise sind Startwerte (Feineichung B6).", "hand: perfect_speed = Tempo-Faktor des nächsten Gangs nach einem Perfekt-Treffer; streak_len perfekte Gänge in Folge = Akkord-Bonus (streak_speed); min_floor_frac = Untergrenze der Gangdauer als Anteil der Mindestdauer; zone_* = Perfekt-Zone, Tempo verbreitert sie; str_time_per_level = Zeitersparnis je Kraft-Stufe; sp_cost = Ausdauer je Gang; batch_sell = Waren je Gang an der Verkaufsklappe."],
+  "_base_doc": ["Basis (Paket B4, docs/PLAN_BASIS.md 4.4): ein geschlossener Innenraum aus Räumen im 2-m-Raster des Werks (FactoryMap, Feld = 2 m). rect = [cx, cz, Breite, Tiefe] in Feldern; zwischen zwei Räumen bleibt mindestens ein Feld Wand frei. height_m = Decke (Teile und Plattformen müssen darunter bleiben). unlock = Preis ($) und Räume, die schon offen sein müssen; der Start-Raum ist gratis. fixed = feste Teile (Schacht, Teleporter, Kartentisch, Werkzeugstand, Gym): sperren ihr Rechteck für den Bau.", "doors: Felder in der Wand zwischen zwei Räumen; axis = Richtung des Durchgangs (x oder z). Die Tür ist erst offen, wenn beide Räume freigeschaltet sind; Bänder dürfen die Türfelder nur gerade in axis-Richtung kreuzen, sonst nichts.", "stages = Ausbaustufen der Optik (Bruchbude bis Hightech), nur Darstellung und Preis; requires_rooms = Räume, die dafür offen sein müssen. Preise sind Startwerte (Feineichung B6).", "enforce_rooms: false = Übergang, das Werk steht noch in der Welt und baut auf dem Weltgelände (WorldBuildArea); Paket B8 setzt true, dann gilt nur noch das Raster der Räume."],
+  "base": {
+    "start_room": "hall_a",
+    "start_stage": 1,
+    "enforce_rooms": true,
+    "station_reach_m": 3.5,
+    "hand": {"perfect_speed": 1.5, "streak_len": 3, "streak_speed": 1.25, "min_floor_frac": 0.4, "zone_base": 0.2, "zone_per_tempo_level": 0.004, "zone_max": 0.4, "zone_min": 0.15, "str_time_per_level": 0.01, "sp_cost": 1.0, "batch_sell": 6, "reach_m": 3.0},
+    "hand_stations": [
+      {"id": "saw_bench", "step": 1, "name_key": "HAND_SAW_BENCH_NAME", "machine": "sawmill", "recipes": ["saw"], "requires": [], "price": 1, "upgrade_price": 3000, "min_s": 2.0, "minigame": {"type": "takt", "zone": 0.22}, "model": "base/hand/hand_saw_bench"},
+      {"id": "sell_hatch", "step": 2, "name_key": "HAND_SELL_HATCH_NAME", "machine": "sell_point", "sell": true, "requires": [], "requires_owned": ["saw_bench"], "price": 2, "upgrade_price": 10000, "min_s": 1.5, "minigame": {"type": "ring", "zone": 0.2}},
+      {"id": "chipper_crank", "step": 3, "name_key": "HAND_CHIPPER_CRANK_NAME", "machine": "chipper", "recipes": ["chip"], "requires": ["sell_hatch"], "price": 800, "upgrade_price": 25000, "min_s": 2.5, "minigame": {"type": "kreisen", "zone": 0.2}, "model": "base/hand/hand_chipper"},
+      {"id": "debark_bench", "step": 4, "name_key": "HAND_DEBARK_BENCH_NAME", "machine": "debarker", "recipes": ["debark"], "requires": ["chipper_crank"], "price": 3000, "upgrade_price": 90000, "min_s": 2.0, "minigame": {"type": "haemmern", "zone": 0.2, "param": 6}},
+      {"id": "glue_pot", "step": 5, "name_key": "HAND_GLUE_POT_NAME", "machine": "glue_kitchen", "recipes": ["glue"], "requires": ["debark_bench"], "price": 5000, "upgrade_price": 150000, "min_s": 2.5, "minigame": {"type": "halten", "zone": 0.2}},
+      {"id": "workbench", "step": 6, "name_key": "HAND_WORKBENCH_NAME", "machine": "carpentry", "recipes": ["chair", "table", "cabinet", "case"], "requires": ["glue_pot", "saw_bench"], "price": 15000, "upgrade_price": 600000, "min_s": 3.0, "minigame": {"type": "ring", "zone": 0.18}, "model": "base/hand/hand_workbench"},
+      {"id": "spray_booth", "step": 7, "name_key": "HAND_SPRAY_BOOTH_NAME", "machine": "paint", "recipes": ["lacquer_chair", "lacquer_table", "lacquer_cabinet", "lacquer_case"], "requires": ["workbench"], "price": 60000, "upgrade_price": 2000000, "min_s": 2.5, "minigame": {"type": "halten", "zone": 0.2}},
+      {"id": "hand_press", "step": 8, "name_key": "HAND_HAND_PRESS_NAME", "machine": "board_press", "recipes": ["board"], "requires": ["glue_pot", "chipper_crank"], "price": 200000, "upgrade_price": 6000000, "min_s": 3.0, "minigame": {"type": "halten", "zone": 0.2}},
+      {"id": "earth_kiln", "step": 9, "name_key": "HAND_EARTH_KILN_NAME", "machine": "charcoal_kiln", "recipes": ["kiln", "kiln_bark", "kiln_log"], "requires": ["chipper_crank"], "price": 500000, "upgrade_price": 15000000, "min_s": 3.5, "minigame": {"type": "halten", "zone": 0.2}, "model": "base/hand/hand_kiln"},
+      {"id": "paper_sieve", "step": 10, "name_key": "HAND_PAPER_SIEVE_NAME", "machine": "pulp", "recipes": ["paper"], "requires": ["chipper_crank"], "price": 2000000, "upgrade_price": 30000000, "min_s": 3.0, "minigame": {"type": "takt", "zone": 0.2}},
+      {"id": "stamp_desk", "step": 11, "name_key": "HAND_STAMP_DESK_NAME", "machine": "print", "recipes": ["lease", "co2"], "requires": ["paper_sieve"], "price": 10000000, "upgrade_price": 300000000, "min_s": 2.0, "minigame": {"type": "takt", "zone": 0.16}, "model": "base/hand/hand_stamp_desk"}
+    ],
+    "rooms": [
       {
-        "id": "young",
-        "name_key": "TREE_CLASS_YOUNG",
-        "volume_m3": 0.3,
-        "share": 0.12,
-        "price_factor": 1.0
+        "id": "hall_a", "name_key": "ROOM_HALL_A_NAME", "rect": [0, 0, 24, 16], "height_m": 8,
+        "unlock": {"price": 0, "requires": []},
+        "fixed": [
+          {"id": "chute", "rect": [0, 6, 2, 4]},
+          {"id": "map_table", "rect": [10, 0, 4, 2]},
+          {"id": "teleporter", "rect": [20, 1, 3, 3]},
+          {"id": "tool_stand", "rect": [20, 12, 3, 3]},
+          {"id": "gym", "rect": [13, 12, 6, 4]}
+        ]
       },
       {
-        "id": "canopy",
-        "name_key": "TREE_CLASS_CANOPY",
-        "volume_m3": 1.8,
-        "share": 0.54,
-        "price_factor": 1.0
+        "id": "hall_b", "name_key": "ROOM_HALL_B_NAME", "rect": [25, 0, 24, 16], "height_m": 10,
+        "unlock": {"price": 50000, "requires": ["hall_a"]}
       },
       {
-        "id": "emergent",
-        "name_key": "TREE_CLASS_EMERGENT",
-        "volume_m3": 9.0,
-        "share": 0.08,
-        "price_factor": 1.0
+        "id": "power", "name_key": "ROOM_POWER_NAME", "rect": [0, 17, 24, 12], "height_m": 10,
+        "unlock": {"price": 150000, "requires": ["hall_a"]}
       },
       {
-        "id": "palm",
-        "name_key": "TREE_CLASS_PALM",
-        "volume_m3": 0.9,
-        "share": 0.16,
-        "price_factor": 1.3
+        "id": "rack", "name_key": "ROOM_RACK_NAME", "rect": [25, 17, 24, 16], "height_m": 20,
+        "unlock": {"price": 400000, "requires": ["hall_b"]}
       },
       {
-        "id": "blossom",
-        "name_key": "TREE_CLASS_BLOSSOM",
-        "volume_m3": 2.4,
-        "share": 0.1,
-        "price_factor": 1.6
+        "id": "lab", "name_key": "ROOM_LAB_NAME", "rect": [0, 30, 24, 16], "height_m": 12,
+        "unlock": {"price": 2000000, "requires": ["power"]}
+      },
+      {
+        "id": "great_hall", "name_key": "ROOM_GREAT_HALL_NAME", "rect": [25, 34, 40, 20], "height_m": 16,
+        "unlock": {"price": 10000000, "requires": ["rack", "lab"]}
       }
+    ],
+    "doors": [
+      {"id": "door_a_b", "rooms": ["hall_a", "hall_b"], "axis": "x", "cells": [[24, 7], [24, 8]]},
+      {"id": "door_a_power", "rooms": ["hall_a", "power"], "axis": "z", "cells": [[7, 16], [8, 16]]},
+      {"id": "door_b_rack", "rooms": ["hall_b", "rack"], "axis": "z", "cells": [[36, 16], [37, 16]]},
+      {"id": "door_power_rack", "rooms": ["power", "rack"], "axis": "x", "cells": [[24, 22], [24, 23]]},
+      {"id": "door_power_lab", "rooms": ["power", "lab"], "axis": "z", "cells": [[7, 29], [8, 29]]},
+      {"id": "door_rack_great", "rooms": ["rack", "great_hall"], "axis": "z", "cells": [[36, 33], [37, 33]]},
+      {"id": "door_lab_great", "rooms": ["lab", "great_hall"], "axis": "x", "cells": [[24, 39], [24, 40]]}
+    ],
+    "stages": [
+      {"id": "s1_ruin", "name_key": "STAGE_S1_NAME", "price": 0, "requires_rooms": [], "look": "s1_ruin"},
+      {"id": "s2_workshop", "name_key": "STAGE_S2_NAME", "price": 20000, "requires_rooms": ["hall_b"], "look": "s2_workshop"},
+      {"id": "s3_plant", "name_key": "STAGE_S3_NAME", "price": 1000000, "requires_rooms": ["power"], "look": "s3_plant"},
+      {"id": "s4_lab", "name_key": "STAGE_S4_NAME", "price": 25000000, "requires_rooms": ["lab"], "look": "s4_lab"}
     ]
   },
   "_sky_doc": "Tageszeit und Wetter (M5.13 Punkt 4, HOLZWIRTSCHAFT 17.5): reine Optik und Atmosphäre, keine Wirkung auf Raten (das Werk arbeitet wetterunabhängig). day_length_s = ein voller Tag in Sekunden Spielzeit; start_phase 0..1 (0 = Mitternacht, 0,5 = Mittag), start_mist = der erste Morgen beginnt mit Nebel; sunrise/sunset als Tageszeit, twilight = Breite der Dämmerung; noon_elevation_deg = Sonnenhöhe mittags. mist_chance = Wahrscheinlichkeit je Tag für Morgennebel. kinds = Episoden (Dauer min_s..max_s, Niederschlagsstärke strength_min..max); transitions = Gewichte für die nächste Art nach der aktuellen (Zufall aus dem Wetter-RNG im Spielstand). fade_s = Überblendung Regen an/aus; wet_dry_s = Abtrocknen nach dem Regen. thunder = Blitzabstand, Entfernung und Schallgeschwindigkeit (Donner kommt mit Verzögerung). Die Gewitter-Störung (Stromausfall) folgt in M6 und nutzt nur strike_seq/is_stormy.",
@@ -4011,1714 +3804,6 @@
       "speed_mps": 340
     }
   },
-  "_factory_doc": [
-    "Holzwirtschaft (M5.7 Teil 1, docs/HOLZWIRTSCHAFT.md 3, 4, 5, 9.4): Mengen je Weltstamm normiert, Raten in Ausgabe-Einheiten/s bei Baureihe I, Brennwert fuel_mws in MW·s je Einheit.",
-    "Ports in Metern relativ zur Mitte der Grundfläche (Front +Y, 1 Feld = 2 m), geprüft gegen assets/models/*/manifest.json (test_defs_factory.gd).",
-    "Bauteilpreis: cost (fest) bzw. cost_frac × Kosten der Veredelung cost_ref, je weiteres Stück × cost_growth; Abriss erstattet den zuletzt gezahlten Stückpreis.",
-    "factory.outsourcing = Fremdvergabe o_k je Stufe: Preis = Σ ΔP_k · (o_k + (1 − o_k) · u_k). phases = Ausbaustand je Veredelung (Teil 1 automatisch, ab Teil 4 Fabrik-Pfad): Werksnorm, Baureihe, Gelände, Diesel-Vertrag, Schichtmodell.",
-    "factory.blueprints = Musterwerke je Stufe (Zellen [x, y, lvl, typ, rot, rezept, schicht]; Grundausbau = erste base_groups Gruppen), erzeugt mit tools/make_blueprints.gd."
-  ],
-  "items": [
-    {
-      "id": "log",
-      "name_key": "ITEM_LOG_NAME",
-      "kind": "raw",
-      "fuel_mws": 6.0,
-      "model": "goods/good_log"
-    },
-    {
-      "id": "debarked",
-      "name_key": "ITEM_DEBARKED_NAME",
-      "kind": "intermediate",
-      "model": "goods/good_debarked"
-    },
-    {
-      "id": "bark",
-      "name_key": "ITEM_BARK_NAME",
-      "kind": "byproduct",
-      "fuel_mws": 2.0,
-      "model": "goods/good_bark"
-    },
-    {
-      "id": "planks",
-      "name_key": "ITEM_PLANKS_NAME",
-      "kind": "stage",
-      "stage": 1,
-      "model": "goods/good_planks"
-    },
-    {
-      "id": "chips",
-      "name_key": "ITEM_CHIPS_NAME",
-      "kind": "byproduct",
-      "fuel_mws": 2.0,
-      "model": "goods/good_chips"
-    },
-    {
-      "id": "glue",
-      "name_key": "ITEM_GLUE_NAME",
-      "kind": "intermediate",
-      "model": "goods/good_glue"
-    },
-    {
-      "id": "chair",
-      "name_key": "ITEM_CHAIR_NAME",
-      "kind": "intermediate",
-      "model": "goods/good_furniture_chair"
-    },
-    {
-      "id": "table",
-      "name_key": "ITEM_TABLE_NAME",
-      "kind": "intermediate",
-      "model": "goods/good_furniture_table"
-    },
-    {
-      "id": "cabinet",
-      "name_key": "ITEM_CABINET_NAME",
-      "kind": "intermediate",
-      "model": "goods/good_furniture_cabinet"
-    },
-    {
-      "id": "fine_chair",
-      "name_key": "ITEM_FINE_CHAIR_NAME",
-      "kind": "stage",
-      "stage": 2,
-      "value_weight": 0.8,
-      "model": "goods/good_fine_furniture"
-    },
-    {
-      "id": "fine_table",
-      "name_key": "ITEM_FINE_TABLE_NAME",
-      "kind": "stage",
-      "stage": 2,
-      "value_weight": 1.0,
-      "model": "goods/good_fine_furniture"
-    },
-    {
-      "id": "fine_cabinet",
-      "name_key": "ITEM_FINE_CABINET_NAME",
-      "kind": "stage",
-      "stage": 2,
-      "value_weight": 1.3,
-      "model": "goods/good_fine_furniture"
-    },
-    {
-      "id": "paper",
-      "name_key": "ITEM_PAPER_NAME",
-      "kind": "intermediate",
-      "model": "goods/good_paper"
-    },
-    {
-      "id": "lease",
-      "name_key": "ITEM_LEASE_NAME",
-      "kind": "stage",
-      "stage": 3,
-      "model": "goods/good_securities"
-    },
-    {
-      "id": "ash",
-      "name_key": "ITEM_ASH_NAME",
-      "kind": "byproduct",
-      "model": "goods/good_ash"
-    },
-    {
-      "id": "co2cert",
-      "name_key": "ITEM_CO2CERT_NAME",
-      "kind": "stage",
-      "stage": 4,
-      "model": "goods/good_securities"
-    },
-    {
-      "id": "pellets",
-      "name_key": "ITEM_PELLETS_NAME",
-      "kind": "stage",
-      "stage": 5,
-      "fuel_mws": 8.0,
-      "model": "goods/good_pellets"
-    },
-    {
-      "id": "charcoal",
-      "name_key": "ITEM_CHARCOAL_NAME",
-      "kind": "fuel",
-      "fuel_mws": 24.0,
-      "model": "goods/good_charcoal"
-    },
-    {
-      "id": "briquettes",
-      "name_key": "ITEM_BRIQUETTES_NAME",
-      "kind": "fuel",
-      "fuel_mws": 40.0,
-      "model": "goods/good_briquettes"
-    },
-    {
-      "id": "mining_right",
-      "name_key": "ITEM_MINING_RIGHT_NAME",
-      "kind": "stage",
-      "stage": 6,
-      "model": "goods/good_securities"
-    },
-    {
-      "id": "wood_oil",
-      "name_key": "ITEM_WOOD_OIL_NAME",
-      "kind": "fuel",
-      "fuel_mws": 60.0,
-      "model": "goods/good_wood_oil"
-    },
-    {
-      "id": "raw_gas",
-      "name_key": "ITEM_RAW_GAS_NAME",
-      "kind": "byproduct",
-      "model": "goods/good_gas_bottles"
-    },
-    {
-      "id": "pyrogas",
-      "name_key": "ITEM_PYROGAS_NAME",
-      "kind": "fuel",
-      "fuel_mws": 40.0,
-      "model": "goods/good_gas_bottles"
-    },
-    {
-      "id": "seedling",
-      "name_key": "ITEM_SEEDLING_NAME",
-      "kind": "intermediate",
-      "model": "goods/good_seedling"
-    },
-    {
-      "id": "species_pt",
-      "name_key": "ITEM_SPECIES_PT_NAME",
-      "kind": "stage",
-      "stage": 7,
-      "model": "goods/good_securities"
-    },
-    {
-      "id": "future",
-      "name_key": "ITEM_FUTURE_NAME",
-      "kind": "stage",
-      "stage": 8,
-      "model": "goods/good_future"
-    },
-    {
-      "id": "diesel",
-      "name_key": "ITEM_DIESEL_NAME",
-      "kind": "fuel",
-      "fuel_mws": 20.0,
-      "belt": false
-    }
-  ],
-  "recipes": [
-    {
-      "id": "saw",
-      "machine": "sawmill",
-      "in": {
-        "log|debarked": 1.0
-      },
-      "out": {
-        "planks": 1.0
-      },
-      "side": {
-        "chips": 2.0
-      },
-      "rate": 40.0,
-      "unlock": "lumber"
-    },
-    {
-      "id": "debark",
-      "machine": "debarker",
-      "in": {
-        "log": 1.0
-      },
-      "out": {
-        "debarked": 1.0
-      },
-      "side": {
-        "bark": 1.0
-      },
-      "rate": 80.0,
-      "unlock": "tropical"
-    },
-    {
-      "id": "glue",
-      "machine": "glue_kitchen",
-      "in": {
-        "bark": 1.0
-      },
-      "out": {
-        "glue": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "tropical"
-    },
-    {
-      "id": "chair",
-      "machine": "carpentry",
-      "in": {
-        "planks": 1.0
-      },
-      "in_2": {
-        "glue": 0.1
-      },
-      "out": {
-        "chair": 1.0
-      },
-      "rate": 60.0,
-      "unlock": "tropical"
-    },
-    {
-      "id": "table",
-      "machine": "carpentry",
-      "in": {
-        "planks": 1.0
-      },
-      "in_2": {
-        "glue": 0.25
-      },
-      "out": {
-        "table": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "tropical"
-    },
-    {
-      "id": "cabinet",
-      "machine": "carpentry",
-      "in": {
-        "planks": 1.0
-      },
-      "in_2": {
-        "glue": 0.5
-      },
-      "out": {
-        "cabinet": 1.0
-      },
-      "rate": 24.0,
-      "unlock": "tropical"
-    },
-    {
-      "id": "paint_chair",
-      "machine": "paint",
-      "in": {
-        "chair": 1.0
-      },
-      "out": {
-        "fine_chair": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "tropical"
-    },
-    {
-      "id": "paint_table",
-      "machine": "paint",
-      "in": {
-        "table": 1.0
-      },
-      "out": {
-        "fine_table": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "tropical"
-    },
-    {
-      "id": "paint_cabinet",
-      "machine": "paint",
-      "in": {
-        "cabinet": 1.0
-      },
-      "out": {
-        "fine_cabinet": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "tropical"
-    },
-    {
-      "id": "paper",
-      "machine": "pulp",
-      "in": {
-        "chips": 1.0
-      },
-      "out": {
-        "paper": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "palmoil"
-    },
-    {
-      "id": "tpl_lease",
-      "machine": "print",
-      "in": {
-        "paper": 1.0
-      },
-      "out": {
-        "lease": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "palmoil"
-    },
-    {
-      "id": "kiln",
-      "machine": "charcoal_kiln",
-      "in": {
-        "chips|bark": 1.5
-      },
-      "out": {
-        "charcoal": 1.0
-      },
-      "side": {
-        "ash": 0.1
-      },
-      "rate": 20.0,
-      "unlock": "palmoil"
-    },
-    {
-      "id": "kiln_log",
-      "machine": "charcoal_kiln",
-      "in": {
-        "log": 0.5
-      },
-      "out": {
-        "charcoal": 1.0
-      },
-      "side": {
-        "ash": 0.1
-      },
-      "rate": 20.0,
-      "unlock": "palmoil"
-    },
-    {
-      "id": "tpl_co2",
-      "machine": "print",
-      "in": {
-        "lease": 1.0
-      },
-      "in_2": {
-        "ash": 0.05
-      },
-      "out": {
-        "co2cert": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "co2"
-    },
-    {
-      "id": "briquette",
-      "machine": "briquette_press",
-      "in": {
-        "charcoal": 1.0
-      },
-      "in_2": {
-        "chips": 0.5
-      },
-      "out": {
-        "briquettes": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "co2"
-    },
-    {
-      "id": "pellets",
-      "machine": "pellet",
-      "in": {
-        "bark": 0.5
-      },
-      "in_2": {
-        "chips": 0.5
-      },
-      "out": {
-        "pellets": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "biomass"
-    },
-    {
-      "id": "pyrolysis",
-      "machine": "pyrolysis_plant",
-      "in": {
-        "charcoal": 1.0
-      },
-      "out": {
-        "wood_oil": 1.0
-      },
-      "side": {
-        "raw_gas": 1.0
-      },
-      "rate": 20.0,
-      "unlock": "biomass"
-    },
-    {
-      "id": "pyrolysis_chips",
-      "machine": "pyrolysis_plant",
-      "in": {
-        "chips": 4.0
-      },
-      "out": {
-        "wood_oil": 1.0
-      },
-      "side": {
-        "raw_gas": 1.0
-      },
-      "rate": 20.0,
-      "unlock": "biomass"
-    },
-    {
-      "id": "tpl_mining",
-      "machine": "print",
-      "in": {
-        "co2cert": 1.0
-      },
-      "in_2": {
-        "charcoal": 0.1
-      },
-      "out": {
-        "mining_right": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "minerals"
-    },
-    {
-      "id": "gas_clean",
-      "machine": "gas_holder",
-      "in": {
-        "raw_gas": 1.0
-      },
-      "out": {
-        "pyrogas": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "minerals"
-    },
-    {
-      "id": "seedling",
-      "machine": "nursery",
-      "in": {
-        "chips": 1.0
-      },
-      "out": {
-        "seedling": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "offsets"
-    },
-    {
-      "id": "tpl_species",
-      "machine": "print",
-      "in": {
-        "mining_right": 1.0
-      },
-      "in_2": {
-        "seedling": 0.25
-      },
-      "out": {
-        "species_pt": 1.0
-      },
-      "rate": 40.0,
-      "unlock": "offsets"
-    },
-    {
-      "id": "futures",
-      "machine": "bourse",
-      "in": {
-        "species_pt": 1.0
-      },
-      "out": {
-        "future": 1.0
-      },
-      "rate": 80.0,
-      "unlock": "futures"
-    }
-  ],
-  "machines": [
-    {
-      "id": "intake",
-      "name_key": "PART_INTAKE_NAME",
-      "kind": "source",
-      "size": [2, 2],
-      "ports": {
-        "out_main": [-1, 2],
-        "out_left": [-2, 1],
-        "out_side": [2, 1]
-      },
-      "desc_key": "PART_INTAKE_DESC",
-      "cost": 250.0,
-      "cost_growth": 1.0,
-      "free_first": true,
-      "unlock": "lumber",
-      "model": "factory/intake"
-    },
-    {
-      "id": "dock",
-      "name_key": "PART_DOCK_NAME",
-      "kind": "sink",
-      "size": [2, 1],
-      "ports": {
-        "in": [-1, -1]
-      },
-      "cost": 12.5,
-      "cost_growth": 1.0,
-      "unlock": "lumber",
-      "model": "factory/dock"
-    },
-    {
-      "id": "belt",
-      "name_key": "PART_BELT_NAME",
-      "kind": "belt",
-      "size": [1, 1],
-      "ports": {
-        "in": [0, -1],
-        "out_main": [0, 1]
-      },
-      "unlock": "lumber",
-      "model": "factory/belt_straight"
-    },
-    {
-      "id": "splitter",
-      "name_key": "PART_SPLITTER_NAME",
-      "kind": "splitter",
-      "size": [1, 1],
-      "ports": {
-        "in": [0, -1],
-        "out_main": [0, 1],
-        "out_left": [-1, 0],
-        "out_side": [1, 0]
-      },
-      "unlock": "lumber",
-      "model": "factory/splitter"
-    },
-    {
-      "id": "splitter_overflow",
-      "name_key": "PART_SPLITTER_OVERFLOW_NAME",
-      "kind": "overflow",
-      "size": [1, 1],
-      "ports": {
-        "in": [0, -1],
-        "out_main": [0, 1],
-        "out_left": [-1, 0],
-        "out_side": [1, 0]
-      },
-      "unlock": "tropical",
-      "model": "factory/splitter_overflow"
-    },
-    {
-      "id": "merger",
-      "name_key": "PART_MERGER_NAME",
-      "kind": "merger",
-      "size": [1, 1],
-      "ports": {
-        "in": [0, -1],
-        "in_left": [-1, 0],
-        "in_side": [1, 0],
-        "out_main": [0, 1]
-      },
-      "unlock": "lumber",
-      "model": "factory/merger"
-    },
-    {
-      "id": "fuel_bunker",
-      "name_key": "PART_FUEL_BUNKER_NAME",
-      "kind": "tank",
-      "size": [2, 2],
-      "ports": {},
-      "desc_key": "PART_FUEL_BUNKER_DESC",
-      "cost": 500.0,
-      "cost_growth": 1.25,
-      "unlock": "tropical",
-      "model": "power/fuel_bunker"
-    },
-    {
-      "id": "sawmill",
-      "name_key": "PART_SAWMILL_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "out_main": [-1, 2],
-        "out_side": [2, 1]
-      },
-      "desc_key": "PART_SAWMILL_DESC",
-      "power_mw": 5.0,
-      "cost_frac": 0.03,
-      "cost_ref": "lumber",
-      "cost_growth": 1.1,
-      "unlock": "lumber",
-      "model": "factory/sawmill"
-    },
-    {
-      "id": "debarker",
-      "name_key": "PART_DEBARKER_NAME",
-      "kind": "machine",
-      "size": [1, 2],
-      "ports": {
-        "in": [0, -2],
-        "out_main": [0, 2],
-        "out_side": [1, 1]
-      },
-      "desc_key": "PART_DEBARKER_DESC",
-      "power_mw": 4.0,
-      "cost_frac": 0.03,
-      "cost_ref": "tropical",
-      "cost_growth": 1.1,
-      "unlock": "tropical",
-      "model": "factory/debarker"
-    },
-    {
-      "id": "glue_kitchen",
-      "name_key": "PART_GLUE_KITCHEN_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_GLUE_KITCHEN_DESC",
-      "power_mw": 6.0,
-      "cost_frac": 0.03,
-      "cost_ref": "tropical",
-      "cost_growth": 1.1,
-      "unlock": "tropical",
-      "model": "factory/glue_kitchen"
-    },
-    {
-      "id": "carpentry",
-      "name_key": "PART_CARPENTRY_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "in_2": [-2, -1],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_CARPENTRY_DESC",
-      "power_mw": 6.0,
-      "cost_frac": 0.03,
-      "cost_ref": "tropical",
-      "cost_growth": 1.1,
-      "default_recipe": "table",
-      "unlock": "tropical",
-      "model": "factory/carpentry"
-    },
-    {
-      "id": "paint",
-      "name_key": "PART_PAINT_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_PAINT_DESC",
-      "power_mw": 8.0,
-      "cost_frac": 0.03,
-      "cost_ref": "tropical",
-      "cost_growth": 1.1,
-      "unlock": "tropical",
-      "model": "factory/paint"
-    },
-    {
-      "id": "pulp",
-      "name_key": "PART_PULP_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_PULP_DESC",
-      "power_mw": 20.0,
-      "cost_frac": 0.03,
-      "cost_ref": "palmoil",
-      "cost_growth": 1.1,
-      "unlock": "palmoil",
-      "model": "factory/pulp"
-    },
-    {
-      "id": "print",
-      "name_key": "PART_PRINT_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "in_2": [-2, -1],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_PRINT_DESC",
-      "power_mw": 10.0,
-      "cost_frac": 0.03,
-      "cost_ref": "palmoil",
-      "cost_growth": 1.1,
-      "unlock": "palmoil",
-      "model": "factory/print"
-    },
-    {
-      "id": "charcoal_kiln",
-      "name_key": "PART_CHARCOAL_KILN_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "out_main": [-1, 2],
-        "out_side": [2, 1]
-      },
-      "desc_key": "PART_CHARCOAL_KILN_DESC",
-      "power_mw": 2.0,
-      "cost_frac": 0.03,
-      "cost_ref": "palmoil",
-      "cost_growth": 1.1,
-      "unlock": "palmoil",
-      "model": "power/charcoal_kiln"
-    },
-    {
-      "id": "briquette_press",
-      "name_key": "PART_BRIQUETTE_PRESS_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "in_2": [-2, -1],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_BRIQUETTE_PRESS_DESC",
-      "power_mw": 6.0,
-      "cost_frac": 0.03,
-      "cost_ref": "co2",
-      "cost_growth": 1.1,
-      "unlock": "co2",
-      "model": "power/briquette_press"
-    },
-    {
-      "id": "pellet",
-      "name_key": "PART_PELLET_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "in_2": [-2, -1],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_PELLET_DESC",
-      "power_mw": 15.0,
-      "cost_frac": 0.1,
-      "cost_ref": "biomass",
-      "cost_growth": 1.1,
-      "unlock": "biomass",
-      "model": "factory/pellet"
-    },
-    {
-      "id": "pyrolysis_plant",
-      "name_key": "PART_PYROLYSIS_PLANT_NAME",
-      "kind": "machine",
-      "size": [3, 3],
-      "ports": {
-        "in": [0, -3],
-        "out_main": [0, 3],
-        "out_side": [3, 0]
-      },
-      "desc_key": "PART_PYROLYSIS_PLANT_DESC",
-      "power_mw": 20.0,
-      "cost_frac": 0.1,
-      "cost_ref": "biomass",
-      "cost_growth": 1.1,
-      "unlock": "biomass",
-      "model": "power/pyrolysis_plant"
-    },
-    {
-      "id": "gas_holder",
-      "name_key": "PART_GAS_HOLDER_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_GAS_HOLDER_DESC",
-      "power_mw": 2.0,
-      "cost_frac": 0.15,
-      "cost_ref": "minerals",
-      "cost_growth": 1.1,
-      "unlock": "minerals",
-      "model": "power/gas_holder"
-    },
-    {
-      "id": "nursery",
-      "name_key": "PART_NURSERY_NAME",
-      "kind": "machine",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "out_main": [-1, 2]
-      },
-      "desc_key": "PART_NURSERY_DESC",
-      "power_mw": 6.0,
-      "cost_frac": 0.3,
-      "cost_ref": "offsets",
-      "cost_growth": 1.1,
-      "unlock": "offsets",
-      "model": "factory/nursery"
-    },
-    {
-      "id": "bourse",
-      "name_key": "PART_BOURSE_NAME",
-      "kind": "machine",
-      "size": [3, 3],
-      "ports": {
-        "in": [0, -3],
-        "out_main": [0, 3]
-      },
-      "desc_key": "PART_BOURSE_DESC",
-      "power_mw": 150.0,
-      "cost_frac": 1.0,
-      "cost_ref": "futures",
-      "cost_growth": 1.1,
-      "unlock": "futures",
-      "model": "factory/bourse"
-    }
-  ],
-  "power_plants": [
-    {
-      "id": "power_wood",
-      "name_key": "PART_POWER_WOOD_NAME",
-      "desc_key": "PART_POWER_WOOD_DESC",
-      "size": [2, 2],
-      "ports": {
-        "in": [-1, -2],
-        "out_side": [2, -1]
-      },
-      "mw": 20.0,
-      "fuels": ["chips", "bark", "log", "pellets"],
-      "ash_per_mws": 0.02,
-      "cost": 10.0,
-      "cost_growth": 1.25,
-      "unlock": "lumber",
-      "model": "power/power_wood"
-    },
-    {
-      "id": "power_diesel",
-      "name_key": "PART_POWER_DIESEL_NAME",
-      "desc_key": "PART_POWER_DIESEL_DESC",
-      "size": [1, 2],
-      "mw": 30.0,
-      "fuels": ["diesel"],
-      "diesel": true,
-      "cost": 750.0,
-      "cost_growth": 1.25,
-      "unlock": "tropical",
-      "model": "power/power_diesel"
-    },
-    {
-      "id": "power_coal",
-      "name_key": "PART_POWER_COAL_NAME",
-      "desc_key": "PART_POWER_COAL_DESC",
-      "size": [4, 3],
-      "ports": {
-        "in": [-1, -3],
-        "out_side": [4, 1]
-      },
-      "mw": 150.0,
-      "fuels": ["charcoal", "briquettes"],
-      "ash_per_mws": 0.02,
-      "cost_frac": 0.05,
-      "cost_ref": "palmoil",
-      "cost_growth": 1.25,
-      "unlock": "palmoil",
-      "model": "power/power_coal"
-    },
-    {
-      "id": "power_oil",
-      "name_key": "PART_POWER_OIL_NAME",
-      "desc_key": "PART_POWER_OIL_DESC",
-      "size": [4, 3],
-      "ports": {
-        "in": [-1, -3]
-      },
-      "mw": 250.0,
-      "fuels": ["wood_oil"],
-      "cost_frac": 0.1,
-      "cost_ref": "biomass",
-      "cost_growth": 1.25,
-      "unlock": "biomass",
-      "model": "power/power_oil"
-    },
-    {
-      "id": "power_gas",
-      "name_key": "PART_POWER_GAS_NAME",
-      "desc_key": "PART_POWER_GAS_DESC",
-      "size": [3, 3],
-      "ports": {
-        "in": [0, -3]
-      },
-      "mw": 300.0,
-      "fuels": ["pyrogas"],
-      "cost_frac": 0.1,
-      "cost_ref": "minerals",
-      "cost_growth": 1.25,
-      "unlock": "minerals",
-      "model": "power/power_gas"
-    },
-    {
-      "id": "power_megablock",
-      "name_key": "PART_POWER_MEGABLOCK_NAME",
-      "desc_key": "PART_POWER_MEGABLOCK_DESC",
-      "size": [6, 5],
-      "ports": {
-        "in": [-1, -5],
-        "out_side": [6, -1]
-      },
-      "mw": 1500.0,
-      "fuels": ["briquettes", "charcoal"],
-      "efficiency": 1.5,
-      "ash_per_mws": 0.02,
-      "cost_frac": 0.25,
-      "cost_ref": "offsets",
-      "cost_growth": 1.25,
-      "unlock": "offsets",
-      "model": "power/power_megablock"
-    }
-  ],
-  "factory": {
-    "outsourcing": [0.0, 0.7, 0.7, 0.55, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    "latch_s": 10.0,
-    "stage_items": [
-      "",
-      "planks",
-      "fine_chair|fine_table|fine_cabinet",
-      "lease",
-      "co2cert",
-      "pellets",
-      "mining_right",
-      "species_pt",
-      "future",
-      "future"
-    ],
-    "shift_steps": [100, 150, 200, 250],
-    "shift_power_exp": 1.6,
-    "max_entities": 1000,
-    "max_foundations": 1200,
-    "max_blueprints": 16,
-    "interim_autobuild": true,
-    "grant_ticker_key": "TICKER_FACTORY_GRANTED",
-    "phases": [
-      {
-        "belt": 0.0,
-        "series": 1.0,
-        "area": 0,
-        "diesel": 0.0,
-        "shift_max": 100
-      },
-      {
-        "belt": 60.0,
-        "series": 1.0,
-        "area": 40,
-        "diesel": 0.0,
-        "shift_max": 100
-      },
-      {
-        "belt": 120.0,
-        "series": 1.0,
-        "area": 40,
-        "diesel": 6.0,
-        "shift_max": 150
-      },
-      {
-        "belt": 120.0,
-        "series": 1.0,
-        "area": 40,
-        "diesel": 15.0,
-        "shift_max": 150
-      },
-      {
-        "belt": 240.0,
-        "series": 2.0,
-        "area": 64,
-        "diesel": 30.0,
-        "shift_max": 200
-      },
-      {
-        "belt": 240.0,
-        "series": 2.0,
-        "area": 64,
-        "diesel": 30.0,
-        "shift_max": 200
-      },
-      {
-        "belt": 480.0,
-        "series": 2.0,
-        "area": 72,
-        "diesel": 30.0,
-        "shift_max": 250
-      },
-      {
-        "belt": 480.0,
-        "series": 4.0,
-        "area": 72,
-        "diesel": 30.0,
-        "shift_max": 250
-      },
-      {
-        "belt": 480.0,
-        "series": 4.0,
-        "area": 72,
-        "diesel": 30.0,
-        "shift_max": 250
-      },
-      {
-        "belt": 480.0,
-        "series": 4.0,
-        "area": 72,
-        "diesel": 30.0,
-        "shift_max": 250
-      }
-    ],
-    "blueprints": [
-      {
-        "base_groups": 2,
-        "groups": [
-          [
-            [0, 30, 0, "intake", 0, "", 100],
-            [0, 33, 0, "sawmill", 0, "", 100],
-            [0, 32, 0, "belt", 0, "", 100],
-            [0, 36, 0, "dock", 0, "", 100],
-            [0, 35, 0, "belt", 0, "", 100],
-            [2, 33, 0, "power_wood", 3, "", 100]
-          ],
-          [
-            [4, 30, 0, "intake", 0, "", 100],
-            [4, 33, 0, "sawmill", 0, "", 100],
-            [4, 32, 0, "belt", 0, "", 100],
-            [4, 36, 0, "dock", 0, "", 100],
-            [4, 35, 0, "belt", 0, "", 100],
-            [6, 33, 0, "power_wood", 3, "", 100]
-          ],
-          [
-            [8, 30, 0, "intake", 0, "", 100],
-            [8, 33, 0, "sawmill", 0, "", 100],
-            [8, 32, 0, "belt", 0, "", 100],
-            [8, 36, 0, "dock", 0, "", 100],
-            [8, 35, 0, "belt", 0, "", 100],
-            [10, 33, 0, "power_wood", 3, "", 100]
-          ],
-          [
-            [12, 30, 0, "intake", 0, "", 100],
-            [12, 33, 0, "sawmill", 0, "", 100],
-            [12, 32, 0, "belt", 0, "", 100],
-            [12, 36, 0, "dock", 0, "", 100],
-            [12, 35, 0, "belt", 0, "", 100],
-            [14, 33, 0, "power_wood", 3, "", 100]
-          ]
-        ],
-        "refinement": "lumber"
-      },
-      {
-        "base_groups": 2,
-        "groups": [
-          [
-            [0, 0, 0, "intake", 0, "", 100],
-            [0, 3, 0, "debarker", 0, "", 100],
-            [0, 2, 0, "belt", 0, "", 100],
-            [0, 6, 0, "sawmill", 0, "", 100],
-            [0, 5, 0, "belt", 0, "", 100],
-            [0, 9, 0, "dock", 0, "", 100],
-            [0, 8, 0, "belt", 0, "", 100],
-            [1, 3, 0, "glue_kitchen", 3, "", 100],
-            [4, 0, 0, "intake", 0, "", 100],
-            [4, 3, 0, "sawmill", 0, "", 100],
-            [4, 2, 0, "belt", 0, "", 100],
-            [4, 6, 0, "carpentry", 0, "table", 100],
-            [4, 5, 0, "belt", 0, "", 100],
-            [4, 9, 0, "paint", 0, "", 100],
-            [4, 8, 0, "belt", 0, "", 100],
-            [4, 12, 0, "dock", 0, "", 100],
-            [4, 11, 0, "belt", 0, "", 100],
-            [3, 4, 0, "belt", 0, "l", 100],
-            [3, 5, 0, "belt", 0, "", 100],
-            [3, 6, 0, "belt", 3, "r", 100],
-            [6, 3, 0, "power_wood", 3, "", 100],
-            [2, 13, 0, "power_wood", 0, "", 100],
-            [2, 7, 0, "belt", 0, "l", 100],
-            [2, 8, 0, "belt", 0, "", 100],
-            [2, 9, 0, "belt", 0, "", 100],
-            [2, 10, 0, "belt", 0, "", 100],
-            [2, 11, 0, "belt", 0, "", 100],
-            [2, 12, 0, "belt", 0, "", 100]
-          ],
-          [
-            [8, 0, 0, "intake", 0, "", 100],
-            [8, 3, 0, "debarker", 0, "", 100],
-            [8, 2, 0, "belt", 0, "", 100],
-            [8, 6, 0, "sawmill", 0, "", 100],
-            [8, 5, 0, "belt", 0, "", 100],
-            [8, 9, 0, "dock", 0, "", 100],
-            [8, 8, 0, "belt", 0, "", 100],
-            [9, 3, 0, "glue_kitchen", 3, "", 100],
-            [12, 0, 0, "intake", 0, "", 100],
-            [12, 3, 0, "sawmill", 0, "", 100],
-            [12, 2, 0, "belt", 0, "", 100],
-            [12, 6, 0, "carpentry", 0, "table", 100],
-            [12, 5, 0, "belt", 0, "", 100],
-            [12, 9, 0, "paint", 0, "", 100],
-            [12, 8, 0, "belt", 0, "", 100],
-            [12, 12, 0, "dock", 0, "", 100],
-            [12, 11, 0, "belt", 0, "", 100],
-            [11, 4, 0, "belt", 0, "l", 100],
-            [11, 5, 0, "belt", 0, "", 100],
-            [11, 6, 0, "belt", 3, "r", 100],
-            [14, 3, 0, "power_wood", 3, "", 100],
-            [10, 13, 0, "power_wood", 0, "", 100],
-            [10, 7, 0, "belt", 0, "l", 100],
-            [10, 8, 0, "belt", 0, "", 100],
-            [10, 9, 0, "belt", 0, "", 100],
-            [10, 10, 0, "belt", 0, "", 100],
-            [10, 11, 0, "belt", 0, "", 100],
-            [10, 12, 0, "belt", 0, "", 100]
-          ],
-          [
-            [16, 0, 0, "intake", 0, "", 100],
-            [16, 3, 0, "debarker", 0, "", 100],
-            [16, 2, 0, "belt", 0, "", 100],
-            [16, 6, 0, "sawmill", 0, "", 100],
-            [16, 5, 0, "belt", 0, "", 100],
-            [16, 9, 0, "dock", 0, "", 100],
-            [16, 8, 0, "belt", 0, "", 100],
-            [17, 3, 0, "glue_kitchen", 3, "", 100],
-            [20, 0, 0, "intake", 0, "", 100],
-            [20, 3, 0, "sawmill", 0, "", 100],
-            [20, 2, 0, "belt", 0, "", 100],
-            [20, 6, 0, "carpentry", 0, "table", 100],
-            [20, 5, 0, "belt", 0, "", 100],
-            [20, 9, 0, "paint", 0, "", 100],
-            [20, 8, 0, "belt", 0, "", 100],
-            [20, 12, 0, "dock", 0, "", 100],
-            [20, 11, 0, "belt", 0, "", 100],
-            [19, 4, 0, "belt", 0, "l", 100],
-            [19, 5, 0, "belt", 0, "", 100],
-            [19, 6, 0, "belt", 3, "r", 100],
-            [22, 3, 0, "power_wood", 3, "", 100],
-            [18, 13, 0, "power_wood", 0, "", 100],
-            [18, 7, 0, "belt", 0, "l", 100],
-            [18, 8, 0, "belt", 0, "", 100],
-            [18, 9, 0, "belt", 0, "", 100],
-            [18, 10, 0, "belt", 0, "", 100],
-            [18, 11, 0, "belt", 0, "", 100],
-            [18, 12, 0, "belt", 0, "", 100]
-          ],
-          [
-            [24, 0, 0, "intake", 0, "", 100],
-            [24, 3, 0, "debarker", 0, "", 100],
-            [24, 2, 0, "belt", 0, "", 100],
-            [24, 6, 0, "sawmill", 0, "", 100],
-            [24, 5, 0, "belt", 0, "", 100],
-            [24, 9, 0, "dock", 0, "", 100],
-            [24, 8, 0, "belt", 0, "", 100],
-            [25, 3, 0, "glue_kitchen", 3, "", 100],
-            [28, 0, 0, "intake", 0, "", 100],
-            [28, 3, 0, "sawmill", 0, "", 100],
-            [28, 2, 0, "belt", 0, "", 100],
-            [28, 6, 0, "carpentry", 0, "table", 100],
-            [28, 5, 0, "belt", 0, "", 100],
-            [28, 9, 0, "paint", 0, "", 100],
-            [28, 8, 0, "belt", 0, "", 100],
-            [28, 12, 0, "dock", 0, "", 100],
-            [28, 11, 0, "belt", 0, "", 100],
-            [27, 4, 0, "belt", 0, "l", 100],
-            [27, 5, 0, "belt", 0, "", 100],
-            [27, 6, 0, "belt", 3, "r", 100],
-            [30, 3, 0, "power_wood", 3, "", 100],
-            [26, 13, 0, "power_wood", 0, "", 100],
-            [26, 7, 0, "belt", 0, "l", 100],
-            [26, 8, 0, "belt", 0, "", 100],
-            [26, 9, 0, "belt", 0, "", 100],
-            [26, 10, 0, "belt", 0, "", 100],
-            [26, 11, 0, "belt", 0, "", 100],
-            [26, 12, 0, "belt", 0, "", 100]
-          ]
-        ],
-        "refinement": "tropical"
-      },
-      {
-        "base_groups": 1,
-        "groups": [
-          [
-            [0, 16, 0, "intake", 0, "", 100],
-            [0, 19, 0, "sawmill", 0, "", 100],
-            [0, 18, 0, "belt", 0, "", 100],
-            [0, 22, 0, "dock", 0, "", 100],
-            [0, 21, 0, "belt", 0, "", 100],
-            [2, 20, 0, "splitter", 3, "", 100],
-            [2, 22, 0, "pulp", 0, "", 100],
-            [2, 21, 0, "belt", 0, "", 100],
-            [2, 25, 0, "print", 0, "", 100],
-            [2, 24, 0, "belt", 0, "", 100],
-            [2, 28, 0, "dock", 0, "", 100],
-            [2, 27, 0, "belt", 0, "", 100],
-            [4, 19, 0, "charcoal_kiln", 3, "", 100],
-            [3, 20, 0, "belt", 3, "", 100],
-            [4, 25, 0, "power_coal", 0, "", 100],
-            [6, 20, 0, "belt", 0, "l", 100],
-            [6, 21, 0, "belt", 0, "", 100],
-            [6, 22, 0, "belt", 0, "", 100],
-            [6, 23, 0, "belt", 0, "", 100],
-            [6, 24, 0, "belt", 1, "l", 100],
-            [5, 24, 0, "belt", 0, "r", 100],
-            [8, 16, 0, "intake", 0, "", 100],
-            [8, 19, 0, "sawmill", 0, "", 100],
-            [8, 18, 0, "belt", 0, "", 100],
-            [8, 22, 0, "dock", 0, "", 100],
-            [8, 21, 0, "belt", 0, "", 100],
-            [10, 20, 0, "splitter", 3, "", 100],
-            [10, 22, 0, "pulp", 0, "", 100],
-            [10, 21, 0, "belt", 0, "", 100],
-            [10, 25, 0, "print", 0, "", 100],
-            [10, 24, 0, "belt", 0, "", 100],
-            [10, 28, 0, "dock", 0, "", 100],
-            [10, 27, 0, "belt", 0, "", 100],
-            [12, 19, 0, "charcoal_kiln", 3, "", 100],
-            [11, 20, 0, "belt", 3, "", 100],
-            [15, 19, 0, "dock", 3, "", 100],
-            [14, 20, 0, "belt", 3, "", 100]
-          ],
-          [
-            [16, 16, 0, "intake", 0, "", 100],
-            [16, 19, 0, "sawmill", 0, "", 100],
-            [16, 18, 0, "belt", 0, "", 100],
-            [16, 22, 0, "dock", 0, "", 100],
-            [16, 21, 0, "belt", 0, "", 100],
-            [18, 20, 0, "splitter", 3, "", 100],
-            [18, 22, 0, "pulp", 0, "", 100],
-            [18, 21, 0, "belt", 0, "", 100],
-            [18, 25, 0, "print", 0, "", 100],
-            [18, 24, 0, "belt", 0, "", 100],
-            [18, 28, 0, "dock", 0, "", 100],
-            [18, 27, 0, "belt", 0, "", 100],
-            [20, 19, 0, "charcoal_kiln", 3, "", 100],
-            [19, 20, 0, "belt", 3, "", 100],
-            [20, 25, 0, "power_coal", 0, "", 100],
-            [22, 20, 0, "belt", 0, "l", 100],
-            [22, 21, 0, "belt", 0, "", 100],
-            [22, 22, 0, "belt", 0, "", 100],
-            [22, 23, 0, "belt", 0, "", 100],
-            [22, 24, 0, "belt", 1, "l", 100],
-            [21, 24, 0, "belt", 0, "r", 100],
-            [24, 16, 0, "intake", 0, "", 100],
-            [24, 19, 0, "sawmill", 0, "", 100],
-            [24, 18, 0, "belt", 0, "", 100],
-            [24, 22, 0, "dock", 0, "", 100],
-            [24, 21, 0, "belt", 0, "", 100],
-            [26, 20, 0, "splitter", 3, "", 100],
-            [26, 22, 0, "pulp", 0, "", 100],
-            [26, 21, 0, "belt", 0, "", 100],
-            [26, 25, 0, "print", 0, "", 100],
-            [26, 24, 0, "belt", 0, "", 100],
-            [26, 28, 0, "dock", 0, "", 100],
-            [26, 27, 0, "belt", 0, "", 100],
-            [28, 19, 0, "charcoal_kiln", 3, "", 100],
-            [27, 20, 0, "belt", 3, "", 100],
-            [31, 19, 0, "dock", 3, "", 100],
-            [30, 20, 0, "belt", 3, "", 100]
-          ]
-        ],
-        "refinement": "palmoil"
-      },
-      {
-        "base_groups": 1,
-        "groups": [
-          [
-            [35, 0, 0, "intake", 0, "", 100],
-            [35, 3, 0, "sawmill", 0, "", 100],
-            [35, 2, 0, "belt", 0, "", 100],
-            [35, 6, 0, "dock", 0, "", 100],
-            [35, 5, 0, "belt", 0, "", 100],
-            [37, 6, 0, "pulp", 0, "", 100],
-            [37, 9, 0, "print", 0, "tpl_lease", 100],
-            [37, 8, 0, "belt", 0, "", 100],
-            [37, 12, 0, "print", 0, "tpl_co2", 100],
-            [37, 11, 0, "belt", 0, "", 100],
-            [37, 15, 0, "dock", 0, "", 100],
-            [37, 14, 0, "belt", 0, "", 100],
-            [37, 4, 0, "belt", 0, "l", 100],
-            [37, 5, 0, "belt", 0, "", 100],
-            [35, 8, 0, "intake", 0, "", 100],
-            [35, 11, 0, "charcoal_kiln", 0, "", 100],
-            [35, 10, 0, "belt", 0, "", 100],
-            [35, 14, 0, "splitter", 0, "", 100],
-            [35, 13, 0, "belt", 0, "", 100],
-            [35, 16, 0, "dock", 0, "", 100],
-            [35, 15, 0, "belt", 0, "", 100],
-            [40, 10, 0, "power_coal", 0, "", 100],
-            [34, 14, 0, "belt", 0, "r", 100],
-            [34, 15, 0, "belt", 0, "", 100],
-            [34, 16, 0, "belt", 0, "", 100],
-            [34, 17, 0, "belt", 3, "r", 100],
-            [35, 17, 0, "belt", 3, "", 100],
-            [36, 17, 0, "belt", 3, "", 100],
-            [37, 17, 0, "belt", 3, "", 100],
-            [38, 17, 0, "belt", 3, "", 100],
-            [39, 17, 0, "belt", 2, "r", 100],
-            [39, 16, 0, "belt", 2, "", 100],
-            [39, 15, 0, "belt", 2, "", 100],
-            [39, 14, 0, "belt", 2, "", 100],
-            [39, 13, 0, "belt", 2, "", 100],
-            [39, 12, 0, "belt", 2, "", 100],
-            [39, 11, 0, "belt", 2, "", 100],
-            [39, 10, 0, "belt", 2, "", 100],
-            [39, 9, 0, "belt", 3, "l", 100],
-            [40, 9, 0, "belt", 3, "", 100],
-            [41, 9, 0, "belt", 0, "l", 100]
-          ],
-          [
-            [49, 0, 0, "intake", 0, "", 100],
-            [49, 3, 0, "sawmill", 0, "", 100],
-            [49, 2, 0, "belt", 0, "", 100],
-            [49, 6, 0, "dock", 0, "", 100],
-            [49, 5, 0, "belt", 0, "", 100],
-            [51, 6, 0, "pulp", 0, "", 100],
-            [51, 9, 0, "print", 0, "tpl_lease", 100],
-            [51, 8, 0, "belt", 0, "", 100],
-            [51, 12, 0, "print", 0, "tpl_co2", 100],
-            [51, 11, 0, "belt", 0, "", 100],
-            [51, 15, 0, "dock", 0, "", 100],
-            [51, 14, 0, "belt", 0, "", 100],
-            [51, 4, 0, "belt", 0, "l", 100],
-            [51, 5, 0, "belt", 0, "", 100],
-            [49, 8, 0, "intake", 0, "", 100],
-            [49, 11, 0, "charcoal_kiln", 0, "", 100],
-            [49, 10, 0, "belt", 0, "", 100],
-            [49, 14, 0, "splitter", 0, "", 100],
-            [49, 13, 0, "belt", 0, "", 100],
-            [49, 16, 0, "dock", 0, "", 100],
-            [49, 15, 0, "belt", 0, "", 100],
-            [54, 10, 0, "power_coal", 0, "", 100],
-            [48, 14, 0, "belt", 0, "r", 100],
-            [48, 15, 0, "belt", 0, "", 100],
-            [48, 16, 0, "belt", 0, "", 100],
-            [48, 17, 0, "belt", 3, "r", 100],
-            [49, 17, 0, "belt", 3, "", 100],
-            [50, 17, 0, "belt", 3, "", 100],
-            [51, 17, 0, "belt", 3, "", 100],
-            [52, 17, 0, "belt", 3, "", 100],
-            [53, 17, 0, "belt", 2, "r", 100],
-            [53, 16, 0, "belt", 2, "", 100],
-            [53, 15, 0, "belt", 2, "", 100],
-            [53, 14, 0, "belt", 2, "", 100],
-            [53, 13, 0, "belt", 2, "", 100],
-            [53, 12, 0, "belt", 2, "", 100],
-            [53, 11, 0, "belt", 2, "", 100],
-            [53, 10, 0, "belt", 2, "", 100],
-            [53, 9, 0, "belt", 3, "l", 100],
-            [54, 9, 0, "belt", 3, "", 100],
-            [55, 9, 0, "belt", 0, "l", 100]
-          ]
-        ],
-        "refinement": "co2"
-      },
-      {
-        "base_groups": 1,
-        "groups": [
-          [
-            [35, 19, 0, "intake", 0, "", 100],
-            [35, 22, 0, "debarker", 0, "", 100],
-            [35, 21, 0, "belt", 0, "", 100],
-            [35, 25, 0, "sawmill", 0, "", 100],
-            [35, 24, 0, "belt", 0, "", 100],
-            [35, 28, 0, "dock", 0, "", 100],
-            [35, 27, 0, "belt", 0, "", 100],
-            [38, 24, 0, "pyrolysis_plant", 3, "", 100],
-            [37, 26, 0, "belt", 2, "r", 100],
-            [37, 25, 0, "belt", 3, "l", 100],
-            [43, 23, 0, "power_oil", 0, "", 100],
-            [41, 25, 0, "belt", 3, "", 100],
-            [42, 25, 0, "belt", 2, "r", 100],
-            [42, 24, 0, "belt", 2, "", 100],
-            [42, 23, 0, "belt", 2, "", 100],
-            [42, 22, 0, "belt", 3, "l", 100],
-            [43, 22, 0, "belt", 3, "", 100],
-            [44, 22, 0, "belt", 0, "l", 100],
-            [35, 30, 0, "intake", 0, "", 100],
-            [35, 33, 0, "sawmill", 0, "", 100],
-            [35, 32, 0, "belt", 0, "", 100],
-            [37, 34, 0, "pellet", 0, "", 100],
-            [35, 36, 0, "dock", 0, "", 100],
-            [35, 35, 0, "belt", 0, "", 100],
-            [37, 37, 0, "dock", 0, "", 100],
-            [37, 36, 0, "belt", 0, "", 100],
-            [36, 23, 0, "belt", 3, "", 100],
-            [37, 23, 0, "belt", 2, "r", 100],
-            [37, 22, 0, "belt", 2, "", 100],
-            [37, 21, 0, "belt", 2, "", 100],
-            [37, 20, 0, "belt", 2, "", 100],
-            [37, 19, 0, "belt", 2, "", 100],
-            [37, 18, 0, "belt", 1, "r", 100],
-            [36, 18, 0, "belt", 1, "", 100],
-            [35, 18, 0, "belt", 1, "", 100],
-            [34, 18, 0, "belt", 0, "r", 100],
-            [34, 19, 0, "belt", 0, "", 100],
-            [34, 20, 0, "belt", 0, "", 100],
-            [34, 21, 0, "belt", 0, "", 100],
-            [34, 22, 0, "belt", 0, "", 100],
-            [34, 23, 0, "belt", 0, "", 100],
-            [34, 24, 0, "belt", 0, "", 100],
-            [34, 25, 0, "belt", 0, "", 100],
-            [34, 26, 0, "belt", 0, "", 100],
-            [34, 27, 0, "belt", 0, "", 100],
-            [34, 28, 0, "belt", 0, "", 100],
-            [34, 29, 0, "belt", 3, "r", 100],
-            [35, 29, 0, "belt", 3, "", 100],
-            [36, 29, 0, "belt", 3, "", 100],
-            [37, 29, 0, "belt", 0, "l", 100],
-            [37, 30, 0, "belt", 0, "", 100],
-            [37, 31, 0, "belt", 0, "", 100],
-            [37, 32, 0, "belt", 0, "", 100],
-            [37, 33, 0, "belt", 0, "", 100]
-          ],
-          [
-            [51, 19, 0, "intake", 0, "", 100],
-            [51, 22, 0, "debarker", 0, "", 100],
-            [51, 21, 0, "belt", 0, "", 100],
-            [51, 25, 0, "sawmill", 0, "", 100],
-            [51, 24, 0, "belt", 0, "", 100],
-            [51, 28, 0, "dock", 0, "", 100],
-            [51, 27, 0, "belt", 0, "", 100],
-            [54, 24, 0, "pyrolysis_plant", 3, "", 100],
-            [53, 26, 0, "belt", 2, "r", 100],
-            [53, 25, 0, "belt", 3, "l", 100],
-            [59, 23, 0, "power_oil", 0, "", 100],
-            [57, 25, 0, "belt", 3, "", 100],
-            [58, 25, 0, "belt", 2, "r", 100],
-            [58, 24, 0, "belt", 2, "", 100],
-            [58, 23, 0, "belt", 2, "", 100],
-            [58, 22, 0, "belt", 3, "l", 100],
-            [59, 22, 0, "belt", 3, "", 100],
-            [60, 22, 0, "belt", 0, "l", 100],
-            [51, 30, 0, "intake", 0, "", 100],
-            [51, 33, 0, "sawmill", 0, "", 100],
-            [51, 32, 0, "belt", 0, "", 100],
-            [53, 34, 0, "pellet", 0, "", 100],
-            [51, 36, 0, "dock", 0, "", 100],
-            [51, 35, 0, "belt", 0, "", 100],
-            [53, 37, 0, "dock", 0, "", 100],
-            [53, 36, 0, "belt", 0, "", 100],
-            [52, 23, 0, "belt", 3, "", 100],
-            [53, 23, 0, "belt", 2, "r", 100],
-            [53, 22, 0, "belt", 2, "", 100],
-            [53, 21, 0, "belt", 2, "", 100],
-            [53, 20, 0, "belt", 2, "", 100],
-            [53, 19, 0, "belt", 2, "", 100],
-            [53, 18, 0, "belt", 1, "r", 100],
-            [52, 18, 0, "belt", 1, "", 100],
-            [51, 18, 0, "belt", 1, "", 100],
-            [50, 18, 0, "belt", 0, "r", 100],
-            [50, 19, 0, "belt", 0, "", 100],
-            [50, 20, 0, "belt", 0, "", 100],
-            [50, 21, 0, "belt", 0, "", 100],
-            [50, 22, 0, "belt", 0, "", 100],
-            [50, 23, 0, "belt", 0, "", 100],
-            [50, 24, 0, "belt", 0, "", 100],
-            [50, 25, 0, "belt", 0, "", 100],
-            [50, 26, 0, "belt", 0, "", 100],
-            [50, 27, 0, "belt", 0, "", 100],
-            [50, 28, 0, "belt", 0, "", 100],
-            [50, 29, 0, "belt", 3, "r", 100],
-            [51, 29, 0, "belt", 3, "", 100],
-            [52, 29, 0, "belt", 3, "", 100],
-            [53, 29, 0, "belt", 0, "l", 100],
-            [53, 30, 0, "belt", 0, "", 100],
-            [53, 31, 0, "belt", 0, "", 100],
-            [53, 32, 0, "belt", 0, "", 100],
-            [53, 33, 0, "belt", 0, "", 100]
-          ]
-        ],
-        "refinement": "biomass"
-      },
-      {
-        "base_groups": 1,
-        "groups": [
-          [
-            [7, 38, 0, "intake", 0, "", 100],
-            [7, 41, 0, "sawmill", 0, "", 100],
-            [7, 40, 0, "belt", 0, "", 100],
-            [7, 44, 0, "dock", 0, "", 100],
-            [7, 43, 0, "belt", 0, "", 100],
-            [9, 44, 0, "pulp", 0, "", 100],
-            [9, 47, 0, "print", 0, "tpl_lease", 100],
-            [9, 46, 0, "belt", 0, "", 100],
-            [9, 50, 0, "print", 0, "tpl_co2", 100],
-            [9, 49, 0, "belt", 0, "", 100],
-            [9, 53, 0, "print", 0, "tpl_mining", 100],
-            [9, 52, 0, "belt", 0, "", 100],
-            [9, 56, 0, "dock", 0, "", 100],
-            [9, 55, 0, "belt", 0, "", 100],
-            [9, 42, 0, "belt", 0, "l", 100],
-            [9, 43, 0, "belt", 0, "", 100],
-            [7, 46, 0, "intake", 0, "", 100],
-            [7, 49, 0, "charcoal_kiln", 0, "", 100],
-            [7, 48, 0, "belt", 0, "", 100],
-            [7, 52, 0, "splitter", 0, "", 100],
-            [7, 51, 0, "belt", 0, "", 100],
-            [7, 53, 0, "belt", 3, "r", 100],
-            [8, 53, 0, "belt", 3, "", 100],
-            [2, 51, 0, "pyrolysis_plant", 1, "", 100],
-            [6, 52, 0, "belt", 1, "", 100],
-            [5, 52, 0, "belt", 1, "", 100],
-            [0, 52, 0, "dock", 1, "", 100],
-            [1, 52, 0, "belt", 1, "", 100],
-            [3, 55, 0, "gas_holder", 0, "", 100],
-            [3, 54, 0, "belt", 0, "", 100],
-            [2, 58, 0, "power_gas", 0, "", 100],
-            [3, 57, 0, "belt", 0, "", 100]
-          ],
-          [
-            [23, 38, 0, "intake", 0, "", 100],
-            [23, 41, 0, "sawmill", 0, "", 100],
-            [23, 40, 0, "belt", 0, "", 100],
-            [23, 44, 0, "dock", 0, "", 100],
-            [23, 43, 0, "belt", 0, "", 100],
-            [25, 44, 0, "pulp", 0, "", 100],
-            [25, 47, 0, "print", 0, "tpl_lease", 100],
-            [25, 46, 0, "belt", 0, "", 100],
-            [25, 50, 0, "print", 0, "tpl_co2", 100],
-            [25, 49, 0, "belt", 0, "", 100],
-            [25, 53, 0, "print", 0, "tpl_mining", 100],
-            [25, 52, 0, "belt", 0, "", 100],
-            [25, 56, 0, "dock", 0, "", 100],
-            [25, 55, 0, "belt", 0, "", 100],
-            [25, 42, 0, "belt", 0, "l", 100],
-            [25, 43, 0, "belt", 0, "", 100],
-            [23, 46, 0, "intake", 0, "", 100],
-            [23, 49, 0, "charcoal_kiln", 0, "", 100],
-            [23, 48, 0, "belt", 0, "", 100],
-            [23, 52, 0, "splitter", 0, "", 100],
-            [23, 51, 0, "belt", 0, "", 100],
-            [23, 53, 0, "belt", 3, "r", 100],
-            [24, 53, 0, "belt", 3, "", 100],
-            [18, 51, 0, "pyrolysis_plant", 1, "", 100],
-            [22, 52, 0, "belt", 1, "", 100],
-            [21, 52, 0, "belt", 1, "", 100],
-            [16, 52, 0, "dock", 1, "", 100],
-            [17, 52, 0, "belt", 1, "", 100],
-            [19, 55, 0, "gas_holder", 0, "", 100],
-            [19, 54, 0, "belt", 0, "", 100],
-            [18, 58, 0, "power_gas", 0, "", 100],
-            [19, 57, 0, "belt", 0, "", 100]
-          ]
-        ],
-        "refinement": "minerals"
-      },
-      {
-        "base_groups": 1,
-        "groups": [
-          [
-            [39, 38, 0, "intake", 0, "", 100],
-            [39, 41, 0, "sawmill", 0, "", 100],
-            [39, 40, 0, "belt", 0, "", 100],
-            [39, 44, 0, "dock", 0, "", 100],
-            [39, 43, 0, "belt", 0, "", 100],
-            [41, 44, 0, "pulp", 0, "", 100],
-            [41, 47, 0, "print", 0, "tpl_lease", 100],
-            [41, 46, 0, "belt", 0, "", 100],
-            [41, 50, 0, "print", 0, "tpl_co2", 100],
-            [41, 49, 0, "belt", 0, "", 100],
-            [41, 53, 0, "print", 0, "tpl_mining", 100],
-            [41, 52, 0, "belt", 0, "", 100],
-            [41, 56, 0, "print", 0, "tpl_species", 100],
-            [41, 55, 0, "belt", 0, "", 100],
-            [41, 59, 0, "dock", 0, "", 100],
-            [41, 58, 0, "belt", 0, "", 100],
-            [41, 42, 0, "belt", 0, "l", 100],
-            [41, 43, 0, "belt", 0, "", 100],
-            [39, 46, 0, "intake", 0, "", 100],
-            [39, 49, 0, "charcoal_kiln", 0, "", 100],
-            [39, 48, 0, "belt", 0, "", 100],
-            [39, 52, 0, "splitter", 0, "", 100],
-            [39, 51, 0, "belt", 0, "", 100],
-            [36, 52, 0, "intake", 0, "", 100],
-            [36, 55, 0, "sawmill", 0, "", 100],
-            [36, 54, 0, "belt", 0, "", 100],
-            [39, 55, 0, "nursery", 3, "", 100],
-            [38, 56, 0, "belt", 3, "", 100],
-            [36, 58, 0, "dock", 0, "", 100],
-            [36, 57, 0, "belt", 0, "", 100],
-            [28, 44, 0, "power_megablock", 0, "", 100],
-            [40, 52, 0, "belt", 0, "l", 100],
-            [40, 53, 0, "belt", 3, "r", 100],
-            [38, 52, 0, "belt", 2, "l", 100],
-            [38, 51, 0, "belt", 1, "r", 100],
-            [37, 51, 0, "belt", 1, "", 100],
-            [36, 51, 0, "belt", 1, "", 100],
-            [35, 51, 0, "belt", 1, "", 100],
-            [34, 51, 0, "belt", 2, "l", 100],
-            [34, 50, 0, "belt", 2, "", 100],
-            [34, 49, 0, "belt", 2, "", 100],
-            [34, 48, 0, "belt", 2, "", 100],
-            [34, 47, 0, "belt", 2, "", 100],
-            [34, 46, 0, "belt", 2, "", 100],
-            [34, 45, 0, "belt", 2, "", 100],
-            [34, 44, 0, "belt", 2, "", 100],
-            [34, 43, 0, "belt", 1, "r", 100],
-            [33, 43, 0, "belt", 1, "", 100],
-            [32, 43, 0, "belt", 1, "", 100],
-            [31, 43, 0, "belt", 1, "", 100],
-            [30, 43, 0, "belt", 0, "r", 100]
-          ]
-        ],
-        "refinement": "offsets"
-      },
-      {
-        "base_groups": 1,
-        "groups": [
-          [
-            [55, 38, 0, "intake", 0, "", 100],
-            [55, 41, 0, "sawmill", 0, "", 100],
-            [55, 40, 0, "belt", 0, "", 100],
-            [55, 44, 0, "dock", 0, "", 100],
-            [55, 43, 0, "belt", 0, "", 100],
-            [57, 44, 0, "pulp", 0, "", 100],
-            [57, 47, 0, "print", 0, "tpl_lease", 100],
-            [57, 46, 0, "belt", 0, "", 100],
-            [57, 50, 0, "print", 0, "tpl_co2", 100],
-            [57, 49, 0, "belt", 0, "", 100],
-            [57, 53, 0, "print", 0, "tpl_mining", 100],
-            [57, 52, 0, "belt", 0, "", 100],
-            [57, 56, 0, "print", 0, "tpl_species", 100],
-            [57, 55, 0, "belt", 0, "", 100],
-            [56, 59, 0, "bourse", 0, "", 100],
-            [57, 58, 0, "belt", 0, "", 100],
-            [57, 63, 0, "dock", 0, "", 100],
-            [57, 62, 0, "belt", 0, "", 100],
-            [57, 42, 0, "belt", 0, "l", 100],
-            [57, 43, 0, "belt", 0, "", 100],
-            [55, 46, 0, "intake", 0, "", 100],
-            [55, 49, 0, "charcoal_kiln", 0, "", 100],
-            [55, 48, 0, "belt", 0, "", 100],
-            [55, 52, 0, "splitter", 0, "", 100],
-            [55, 51, 0, "belt", 0, "", 100],
-            [52, 52, 0, "intake", 0, "", 100],
-            [52, 55, 0, "sawmill", 0, "", 100],
-            [52, 54, 0, "belt", 0, "", 100],
-            [55, 55, 0, "nursery", 3, "", 100],
-            [54, 56, 0, "belt", 3, "", 100],
-            [52, 58, 0, "dock", 0, "", 100],
-            [52, 57, 0, "belt", 0, "", 100],
-            [44, 44, 0, "power_megablock", 0, "", 100],
-            [56, 52, 0, "belt", 0, "l", 100],
-            [56, 53, 0, "belt", 3, "r", 100],
-            [54, 52, 0, "belt", 2, "l", 100],
-            [54, 51, 0, "belt", 1, "r", 100],
-            [53, 51, 0, "belt", 1, "", 100],
-            [52, 51, 0, "belt", 1, "", 100],
-            [51, 51, 0, "belt", 1, "", 100],
-            [50, 51, 0, "belt", 2, "l", 100],
-            [50, 50, 0, "belt", 2, "", 100],
-            [50, 49, 0, "belt", 2, "", 100],
-            [50, 48, 0, "belt", 2, "", 100],
-            [50, 47, 0, "belt", 2, "", 100],
-            [50, 46, 0, "belt", 2, "", 100],
-            [50, 45, 0, "belt", 2, "", 100],
-            [50, 44, 0, "belt", 2, "", 100],
-            [50, 43, 0, "belt", 1, "r", 100],
-            [49, 43, 0, "belt", 1, "", 100],
-            [48, 43, 0, "belt", 1, "", 100],
-            [47, 43, 0, "belt", 1, "", 100],
-            [46, 43, 0, "belt", 0, "r", 100]
-          ]
-        ],
-        "refinement": "futures"
-      }
-    ]
-  },
   "_shop_access_doc": "Zugang zum Laden (M5.10 B3, docs/FORTSCHRITT.md 5): Der Laden Gebr. Ast steht in der Start-Lichtung (site, yaw_deg; Kundenplatz 1,75 m vor dem Tresen), Käufe gehen im Umkreis radius (m) um den Kundenplatz, am Mobilen Verkaufsstand (Umkreis stand_radius, aufstellbar bis stand_reach vom Spieler) oder per Bestell-Hotline mit Aufschlag hotline_markup. Der Skilltree erscheint, sobald P1 bezahlbar ist.",
   "shop_access": {
     "site": [-5.0, -1.0],
@@ -5747,7 +3832,7 @@
     "haul_duty": [0.2, 0.15, 0.1]
   },
   "factory3": {
-    "_doc": ["Schema 3 der Werksdaten (M5.9 Teil 1, Paket A, docs/HOLZWIRTSCHAFT.md 2, 3, 4, 6, 9.8): läuft parallel zum Altbestand (items, recipes, machines, power_plants, factory), geladen von src/core/defs_factory3.gd.", "Mengen sind ganzzahlig (Teile je Zyklus); cycle_s × tick_hz muss ganzzahlig sein. Holzanteil wood und Wert V (value) je Gut; value_weight ist das Wertgewicht der Formel V = wood × Stufenpreis × Gewicht (nur für die Prüfung der Rollen sale und finance, ±30 %).", "Ports in Metern relativ zur Mitte der Grundfläche (Front +Y, 1 Feld = 2 m); port_dh_cm hebt/senkt einen Port gegenüber der Bauebene (Rampe +100, Lift +500). Brücke: zwei Spuren (lanes). manifest=false: Modell fehlt noch oder weicht ab (Blender-Liste 14), kein Manifest-Abgleich.", "power_kw in kW, fuel_mws in MW·s je Teil; Kraftwerke: radius_m, ash_every (1 Asche je n Teile, 0 = keine), efficiency_pct. unlocks listet die Knoten-IDs, bis der Pfad Fabrik (Teil 3) sie liefert."],
+    "_doc": ["Schema 3 der Werksdaten (M5.9 Teil 1, Paket A, docs/HOLZWIRTSCHAFT.md 2, 3, 4, 6, 9.8): der Altbestand F2 (items, recipes, machines, power_plants, factory) ist seit Paket B1 entfernt; geladen von src/core/defs_factory3.gd.", "Mengen sind ganzzahlig (Teile je Zyklus); cycle_s × tick_hz muss ganzzahlig sein. Holzanteil wood und Wert V (value) je Gut; value_weight ist das Wertgewicht der Formel V = wood × Stufenpreis × Gewicht (nur für die Prüfung der Rollen sale und finance, ±30 %).", "Ports in Metern relativ zur Mitte der Grundfläche (Front +Y, 1 Feld = 2 m); port_dh_cm hebt/senkt einen Port gegenüber der Bauebene (Rampe +100, Lift +500). Brücke: zwei Spuren (lanes). manifest=false: Modell fehlt noch oder weicht ab (Blender-Liste 14), kein Manifest-Abgleich.", "power_kw in kW, fuel_mws in MW·s je Teil; Kraftwerke: radius_m, ash_every (1 Asche je n Teile, 0 = keine), efficiency_pct. unlocks listet die Knoten-IDs, bis der Pfad Fabrik (Teil 3) sie liefert."],
     "settings": {
       "tick_hz": 10,
       "cell_units": 240,
@@ -5762,7 +3847,6 @@
       "spill_radius_m": 50,
       "stage_price": [1, 3.25, 10.6, 34.3, 112, 363, 1180, 3830, 12400, 40500],
       "outsourcing": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-      "interim_autobuild": true,
       "active": true,
       "van_cost": 375.0,
       "van_growth": 1.25,
@@ -6096,14 +4180,6 @@
         "role": "finance",
         "model": "goods/good_mining_deed",
         "manifest": false
-      },
-      {
-        "id": "seedling",
-        "stage": 7,
-        "wood": 0.5,
-        "value": 20.0,
-        "role": "intermediate",
-        "model": "goods/good_seedling"
       },
       {
         "id": "species_pt",
@@ -6503,24 +4579,12 @@
         "unlock": "minerals"
       },
       {
-        "id": "seedling",
-        "machine": "nursery",
-        "cycle_s": 3.0,
-        "in": {
-          "chips": 2
-        },
-        "out": {
-          "seedling": 1
-        },
-        "unlock": "offsets"
-      },
-      {
         "id": "species",
         "machine": "print",
         "cycle_s": 6.0,
         "in": {
           "mining_right": 1,
-          "seedling": 2
+          "chips": 4
         },
         "out": {
           "species_pt": 1
@@ -6766,6 +4830,24 @@
         "cost_growth": 1.5,
         "free_first": true,
         "buffer": 200
+      },
+      {
+        "id": "chute",
+        "kind": "intake",
+        "size": [2, 2],
+        "ports": {
+          "out_main": [-1, 2],
+          "out_left": [-2, 1],
+          "out_side": [2, 1]
+        },
+        "unlock": "",
+        "model": "base/wood_chute_s1",
+        "group": "nodes",
+        "base_cost": 0.0,
+        "cost_growth": 1.0,
+        "buffer": 12,
+        "manifest": false,
+        "tube_fed": true
       },
       {
         "id": "storage_s",
@@ -7125,21 +5207,6 @@
         "cost_growth": 1.04
       },
       {
-        "id": "nursery",
-        "kind": "machine",
-        "size": [2, 2],
-        "ports": {
-          "in": [-1, -2],
-          "out_main": [-1, 2]
-        },
-        "unlock": "offsets",
-        "model": "factory/nursery",
-        "group": "machines",
-        "power_kw": 6000,
-        "base_cost": 63000000000.0,
-        "cost_growth": 1.04
-      },
-      {
         "id": "bourse",
         "kind": "machine",
         "size": [3, 3],
@@ -7297,5 +5364,19 @@
         "market": "trader"
       }
     ]
+  },
+  "tube": {
+    "_doc": "Roehre Annahmestelle -> Basis (Paket B3, PLAN_BASIS 4.3): Puffer und Durchsatz je Stufe (Knoten 'Roehren-Durchsatz'), Teil 'chute' im Werk als Quelle. buffer_lots = Lose im Puffer; rate_lots_per_min = Lose/min, die der Schacht aufs Band bringt; raw_factor = Anteil des Preises, den der Rohverkauf (Ueberlauf an der Annahme) zahlt.",
+    "buffer_lots": [24, 48, 96, 192, 384, 768],
+    "rate_lots_per_min": [6, 12, 24, 48, 96, 192],
+    "raw_factor": 0.5,
+    "_landing_doc": "Landepad und Haupt-Annahme (Paket B11): je [x, z, Grad] in Weltmetern, alles in der Start-Lichtung (Radius 8 m). intake_slots = weitere Annahmen je Roehren-Stufe (ohne Haupt-Annahme), intake_cost = Preis der ersten weiteren Annahme, intake_growth = Faktor je weiterer, intake_gap_m = Mindestabstand, intake_clear_share = Anteil des Rodungsradius, in dem sie stehen duerfen.",
+    "landing": {"pad": [1.5, 4.2, 0.0], "arrival": [1.5, 4.2, 0.0], "main_intake": [6.0, -3.5, -30.0]},
+    "intake_slots": [1, 2, 3, 4, 6, 8],
+    "intake_cost": 500.0,
+    "intake_growth": 1.6,
+    "intake_refund": 1.0,
+    "intake_gap_m": 7.0,
+    "intake_clear_share": 0.85
   }
 }

@@ -93,6 +93,7 @@ func test_commands_roundtrip_apply_and_save() -> void:
 	assert_eq(dup.reason, MapMarkers.TOO_CLOSE)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(s.state.to_dict()))
 	var back: GameState = GameState.from_dict(saved)
+	back.sanitize(defs)
 	assert_eq(back.digest(), s.state.digest(), "Rundlauf bitgleich")
 	assert_eq(back.progress.markers.count(), 1)
 	assert_true(s.apply(_wire(GameCommand.map_unmark(1))).ok)

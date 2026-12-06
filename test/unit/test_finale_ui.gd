@@ -13,16 +13,11 @@ var panel: EventPanel
 var vignette: FinaleVignette
 var end_screen: EndScreen
 var hud: Hud
-var _goal_mult: float = 1.0
 
 
 func before_each() -> void:
 	GameManager.stop()
 	GameManager.start_new(false)  # lädt die Spieldaten
-	# Urwald = Ziel: Finale und letzter Klick fällen den Wald (Mehrziel: test_plantation_goal).
-	_goal_mult = GameManager.defs.world.goal_mult
-	GameManager.defs.world.goal_mult = 1.0
-	GameManager.start_new(false)
 	TranslationServer.set_locale("de")
 	await _instantiate()
 
@@ -42,7 +37,6 @@ func after_each() -> void:
 	main.queue_free()
 	await get_tree().process_frame
 	GameManager.stop()
-	GameManager.defs.world.goal_mult = _goal_mult
 
 
 func _start_finale() -> GameState:

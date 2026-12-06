@@ -178,10 +178,16 @@ func test_fleet_survives_the_save_and_sanitize() -> void:
 		GameState
 		. from_dict(
 			{
-				"fleet": {"owned": ["pickup", 3, "ufo", "pickup"], "office_rho": -5},
+				"company":
+				{
+					"fleet": {"owned": ["pickup", 3, "ufo", "pickup"], "office_rho": -5},
+					"vehicles":
+					[
+						["v1", "pickup", 1, "x", 2, "", "p-host"],
+						["v2", "ufo", 1, 2, 3, "", "p-host"]
+					],
+				},
 				"players": {"p-host": {"vehicle": "v9"}},
-				"vehicles":
-				[["v1", "pickup", 1, "x", 2, "", "p-host"], ["v2", "ufo", 1, 2, 3, "", "p-host"]],
 			}
 		)
 	)
@@ -193,11 +199,6 @@ func test_fleet_survives_the_save_and_sanitize() -> void:
 	assert_eq(bad.fleet_owned, PackedStringArray(["pickup"]))
 	assert_null(bad.vehicle("v2"), "unbekanntes Modell entfernt")
 	assert_not_null(Fleet.instance_of(bad, bad.host_player, "pickup"), "fehlende Instanz angelegt")
-	# Alte Stände (v1) bekommen einen leeren Fuhrpark.
-	var v1: Dictionary = SaveCodec.migrate({"version": 1, "capital": 5.0})
-	var v1_fleet: Dictionary = v1["fleet"]
-	var v1_owned: Array = v1_fleet["owned"]
-	assert_true(v1_owned.is_empty())
 
 
 ## Konzept 2.2: Aus der Gipfelhöhe passt die Fläche der passenden Stufe ins Bild (Passung

@@ -393,6 +393,37 @@ Voraussetzung: Die Regeln aus Abschnitt 2 gelten seit dem Vorbereitungsteil und 
 | Koop macht das Spiel zu kurz | `coop`-Faktoren, Simulator-Profile, Assert auf Mindestdauer |
 | Umfang: Bauen im Koop zieht sich | Teil 4 zuerst Fällen und Stämme abnehmen, dann Bauen; Bau-Vorschau der Kollegen ist streichbar |
 
+## 5a. Basis & Welten (Stand nach Paket B15, M6.2)
+
+Die Basis-Umstellung erfüllt die Regeln R1–R10 durch ihre Struktur; der eigentliche Koop-Umbau bleibt **M6.5**. Koop ist weiter ausgeblendet.
+
+**Ort je Spieler.** `PlayerState.loc` ist `base` oder `world:<id>`. Position und Blick (`x`, `z`, `yaw`) gelten am aktuellen Ort; beim Ortswechsel merkt sich der Spieler die Lage am alten Ort (`base_pos`, `world_pos`, nicht im Zustands-Hash). Neue Spieler und jedes Laden beginnen in der Basis. Ein Spieler in der Basis und einer in der Welt sind erlaubt; beide Welten laufen im Host, der Digest ist gleich (Zwei-Orte-Test).
+
+**Neue Befehle** (alle laufen durch `GameSession.apply`, der Host simuliert, Clients senden nur die Absicht):
+
+| Befehl | Argumente | Wirkung und Prüfung |
+|---|---|---|
+| `body` | `x`, `z`, `yaw`, optional Fahrzeug-Lage, `run` | Körpermeldung am aktuellen Ort (Basis oder Welt); Höchsttempo wird vom Kern begrenzt. |
+| `travel` | `dest` (`base` oder Welt-ID) | In der Basis nur im Teleporter-Feld, aus der Welt von überall; nicht im Sprung, Fall oder fahrenden Fahrzeug. Getragene Stämme gehen als Lieferung in die Röhre. Ereignis `travelled`. |
+| `room_unlock` | `room` | Raum der Basis freischalten (Preis, Voraussetzung aus `base.rooms`). |
+| `base_stage_up` | – | nächste Ausbaustufe der Optik kaufen. |
+| `station_place` | `station`, `cx`, `cz`, `rot` | Hand-Station kaufen und auf ein Feld in einem offenen Raum stellen. |
+| `hand_work` | `station`, `grade` (0 normal, 1 perfekt), optional `recipe` | ein Arbeitsgang; der Kern prüft die Mindestdauer (`min_s`), Eingang und Trage. Das Minigame ist reine Darstellung, nur der Güte-Wert kommt an. |
+| `station_upgrade` | `station` | Station zur Maschine umrüsten (Werk-Teil an derselben Stelle). |
+| `intake_place` | `x`, `z` | weitere Annahmestelle in der Welt setzen (gerodeter Boden, Anzahl per Knoten). |
+| `intake_hand_in` | `id` | Trage an der Annahme abgeben: Stämme gehen in die Röhre. |
+| `intake_sell` | `id` | Trage an der Annahme roh verkaufen. |
+| `world_reset` | `world` | Konzession erneuern; nur in der Basis, ab `reset_min_share` (0,12), nur wenn niemand in dieser Welt ist. |
+| `world_rehire` | `world` | Besetzung der letzten Konzession wieder einstellen, solange das Budget reicht. |
+
+**Regeln im Koop-Umbau (M6.5), schon jetzt festgelegt:**
+1. Der Reset braucht „alle in der Basis“; der Host lehnt `world_reset` ab, solange irgendein `loc` auf der Welt steht (`PLAYER_IN_WORLD`).
+2. Clients brauchen zwei Szenen (Basis und Welt) und laden je nach eigenem `loc`; der Host hält beide Zustände.
+3. Beitreten startet immer in der Basis.
+4. Das Werk gehört zur Basis, nicht zur Welt; Bau-Rechte gelten je Raum.
+5. Weltdeltas (Bäume, Annahmen) hängen am Lauf der Welt (`WorldRun`), nicht am Spieler.
+6. Die Einführung (`BaseTutorial`) ist reine Ableitung aus dem Spielstand und braucht keine Netz-Nachricht.
+
 ---
 
 ## 6. Änderungen an `docs/PLAN.md` (Textvorschlag, noch **nicht** eingetragen)

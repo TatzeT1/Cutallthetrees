@@ -6,9 +6,6 @@ extends GutTest
 const CSV_PATH: String = "res://data/i18n/strings.csv"
 ## Schalter ohne Zahl: Wort, das die Beschreibung nennen muss.
 const SWITCH_TOKENS: Dictionary[String, String] = {
-	Defs.EFFECT_STUMP_GRINDER: "wartezeit",
-	Defs.EFFECT_PLANTATION_AUTO: "nachgepflanzt",
-	Defs.EFFECT_GARDENER_ACCESS: "gärtner",
 	Defs.EFFECT_HAULER_ACCESS: "träger",
 	DefsProgress.FX_AUTO_PICKUP: "aufgenommen",
 	DefsProgress.FX_SHOP_HOTLINE: "bestellungen",
@@ -23,9 +20,10 @@ const DYNAMIC_PREFIXES: PackedStringArray = [
 	"BENCH_SCN_",
 	"MENU_GFX_",
 	"LICENSE_SECTION_",
-	"TICKER_FORESTRY_",
 	"HIRE_",
 	"TICKER_FACTORY_",
+	# Annahmestellen setzen (B11): Gründe der Ablehnung aus [IntakeCommands] bzw. [WorldIntakes].
+	"INTAKE_ERR_",
 	# Bau-Modus (M5.9 Paket UI): Namen aus Teile-, Rezept- und Waren-IDs ([BuildText]), Gründe,
 	# Gruppen, Engpässe, Tutorial-Schritte, Märkte und Maschinenstatus aus Code-Tabellen.
 	"BUILD_REASON_",
@@ -111,7 +109,6 @@ func _effect_token(fx: Defs.EffectDef, defs: Defs) -> String:
 		return SWITCH_TOKENS[fx.type]
 	var counted: Dictionary[String, String] = {
 		Defs.EFFECT_RUSH_AFTER_ADD: "%d minuten",
-		Defs.EFFECT_SOIL_RECOVERY: "%d punkte",
 		Defs.EFFECT_PRODUCER_SLOTS_ADD: "%d plätze",
 		DefsProgress.FX_CARRY_ADD: "%d stämme",
 		DefsProgress.FX_LEVEL_CAP_ADD: "%d stufen",

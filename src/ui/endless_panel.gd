@@ -17,7 +17,6 @@ const STATUS_KEYS: Dictionary[String, String] = {
 }
 const RECORD_KEYS: Dictionary[String, String] = {
 	"peak": "ENDLESS_REC_PEAK",
-	"harvest": "ENDLESS_REC_HARVEST",
 	"time": "ENDLESS_REC_TIME",
 }
 
@@ -83,7 +82,7 @@ func _init() -> void:
 	v.add_child(_build_upgrade())
 	_rec_head = _section(v)
 	_rec = _grid(v)
-	for id: String in ["peak", "harvest", "time"]:
+	for id: String in ["peak", "time"]:
 		_rec_values[id] = _row(_rec, id)
 	_ach_head = _section(v)
 	_ach_grid = GridContainer.new()
@@ -328,7 +327,6 @@ func _refresh_records(_defs: Defs, st: GameState, fmt: NumberFormat) -> void:
 	for id: String in _rec_values:
 		_caption(_rec, id, RECORD_KEYS[id])
 	_rec_values["peak"].text = tr("HUD_PER_SECOND") % fmt.number(st.progress.peak_rate)
-	_rec_values["harvest"].text = fmt.integer(float(st.progress.plantation.harvested))
 	_rec_values["time"].text = fmt.duration(st.play_time_s - st.progress.endless_since_s)
 
 

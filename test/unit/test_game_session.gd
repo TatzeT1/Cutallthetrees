@@ -342,7 +342,7 @@ func test_rate_notice_silent_for_older_saves() -> void:
 	var st: GameState = GameState.new_game(defs_real)
 	st.bought["p5"] = 50
 	var d: Dictionary = st.to_dict()
-	(d["report"] as Dictionary).erase("rate_level")
+	((d["company"] as Dictionary)["report"] as Dictionary).erase("rate_level")
 	var old: GameState = GameState.from_dict(d)
 	assert_eq(old.rate_notice_level, -1, "älterer Spielstand")
 	var session: GameSession = GameSession.new(defs_real, old, 1)
@@ -372,9 +372,8 @@ func test_tool_tickers_on_new_game_and_purchase() -> void:
 	var s: GameSession = GameSession.start(real, null, NOW, 3)
 	assert_eq(s.ticker.next_key(0), real.tools[0].ticker_key, "Zahnstocher-Meldung zu Beginn")
 	s.state.capital = 100.0
-	# Käufe gehen nur am Tresen des Ladens (M5.10 B3).
-	s.state.host().x = real.progress.shop_access.counter.x
-	s.state.host().z = real.progress.shop_access.counter.y
+	# Käufe gehen nur am Werkzeugstand (M5.10 B3, seit B9 in der Basis).
+	ShopAccess.to_tool_stand(real, s.state.host())
 	var r: CommandResult = s.apply(GameCommand.shop_buy(real.tools[1].id))
 	assert_true(r.ok, "Bastelschere gekauft")
 	assert_eq(s.ticker.next_key(0), real.tools[1].ticker_key, "Meldung der neuen Stufe")

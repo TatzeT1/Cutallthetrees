@@ -52,7 +52,7 @@ class Incident:
 	var power: int = 0
 	var r_cm: int = 0
 	var taken: int = 0
-	## Brand: bisher verbrannte Polter und Plantagen-Bäume.
+	## Brand: bisher verbrannte Polter; `burned_trees` ist ungenutzt (Spielstand-Format).
 	var burned_piles: int = 0
 	var burned_trees: int = 0
 	## Wurde der Vorgang durch Personal verkürzt bzw. geschützt (Anzeige)?

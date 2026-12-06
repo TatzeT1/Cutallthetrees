@@ -31,6 +31,15 @@ class Result:
 ## Ein Lauf mit Seed [param seed_v]; [param roles] = Werks-Rollen, deren Einsätze das Werk abdecken
 ## (leer = kein Personal).
 static func run(defs: Defs, seed_v: int, roles: Array[String]) -> Result:
+	# Die Werkskette steht auf offenem Gelände (Weltfelder), nicht in den Räumen der Basis.
+	var enforce: bool = defs.base.enforce_rooms
+	defs.base.enforce_rooms = false
+	var out: Result = _run(defs, seed_v, roles)
+	defs.base.enforce_rooms = enforce
+	return out
+
+
+static func _run(defs: Defs, seed_v: int, roles: Array[String]) -> Result:
 	var st: GameState = GameState.new_game(defs)
 	st.capital = 1.0e9
 	st.refinement_level = 1

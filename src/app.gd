@@ -20,6 +20,9 @@ const SCREEN_GAME: String = "game"
 ## Hauptmenü bzw. Spielszene (genau eines ist gesetzt, solange kein Wechsel läuft).
 var title: TitleScreen = null
 var game: Node = null
+## true: Die Spielszene beginnt am Ort des Spielers im Kern (Basis oder Welt, B7). Werkzeuge
+## (Smoke-Test) schalten es vor dem Start aus und bleiben in der Welt.
+var start_in_base: bool = true
 var _busy: bool = false
 
 
@@ -108,6 +111,7 @@ func _show_game() -> void:
 	_drop(title)
 	title = null
 	game = GAME_SCENE.instantiate()
+	game.set("start_in_base", start_in_base)
 	game.connect("main_menu_requested", _on_main_menu_requested)
 	game.connect("quit_requested", quit_game)
 	add_child(game)

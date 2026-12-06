@@ -102,16 +102,8 @@ var border_view: WorldBorderView = null
 var chain_pull: ChainPullView = null
 ## Handholz in der Welt (M5.7 Teil 2).
 var logs: HandLogView = null
-## Das Werk in der Welt (M5.7 Teil 3).
-var factory: FactoryView = null
-## Werk der Fabrik F3 (nur mit `factory3.active`; sonst zeichnet [member factory]).
-var works_link: FactoryLink = FactoryLink.new()
 ## Interaktion per Blick und Taste, Handholz-Automatik (Playtest-Runde 2, Paket A).
 var interact: InteractControl = null
-## Training an den Gym-Geräten (M5.10 Teil B4).
-var gym: GymControl = null
-## Pflanzen von Hand (E halten, B5).
-var plant: PlantControl = null
 ## false: keine Handholz-Automatik (Screenshots stellen Zustände fest ein).
 var auto_logs: bool = true
 ## Baum, an dem der Spieler gerade hackt (Kerbe, Wackeln, Neigung; Konzept 3.2b).
@@ -121,6 +113,8 @@ var origin: WorldOrigin = WorldOrigin.new()
 ## Grafik-Stufe (M5.5 Teil 6); die Hauptszene setzt sie über [method apply_quality].
 var quality: GraphicsQuality = GraphicsQuality.new()
 ## Schläge mit Ziel bzw. ins Leere (Statistik, Tests).
+## true, solange der Spieler in der Basis ist (B7, [method park]).
+var parked: bool = false
 var strikes: int = 0
 var misses: int = 0
 
@@ -131,6 +125,7 @@ var _target_active: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _jump_pending: bool = true
 var _syncing: bool = false
+var _env_resource: Environment = null
 var _scale_sent: Vector3 = Vector3(-1.0, -1.0, -1.0)
 var _holding: bool = false
 var _hold_acc: float = 0.0
@@ -193,9 +188,7 @@ func _ready() -> void:
 	logs = HandLogView.new()
 	add_child(logs)
 	logs.build(GameManager.defs, origin, renderer.terrain)
-	logs.setup_world(
-		renderer.pattern, renderer.start_trees(), renderer.streamer, renderer.conc.keep
-	)
+	logs.setup_world(renderer.pattern, renderer.start_trees(), renderer.streamer)
 	logs.trade = TradeSite.new()
 	logs.add_child(logs.trade)
 	logs.trade.setup(self, GameManager.defs, renderer.terrain, logs.stand)
@@ -206,23 +199,9 @@ func _ready() -> void:
 	chain_pull = ChainPullView.new()
 	add_child(chain_pull)
 	chain_pull.setup(origin, renderer.terrain, renderer.pattern, effects)
-	factory = FactoryView.new()
-	add_child(factory)
-	factory.build(GameManager.defs, origin, renderer.terrain)
-	factory.crews = crews
-	works_link.setup(self, origin, renderer.terrain)
-	works_link.connect_forest(renderer)
 	interact = InteractControl.new()
 	add_child(interact)
 	interact.setup(self)
-	gym = GymControl.new()
-	add_child(gym)
-	gym.setup(self)
-	gym.notice.connect(func(key: String) -> void: interact.notice.emit(key))
-	plant = PlantControl.new()
-	add_child(plant)
-	plant.setup(self)
-	plant.notice.connect(func(key: String) -> void: interact.notice.emit(key))
 	chop = ChopTarget.new()
 	chop.streamer = renderer.streamer
 	add_child(chop)
@@ -237,6 +216,7 @@ func _ready() -> void:
 	GameManager.session_started.connect(_on_session_started)
 	GameManager.offline_applied.connect(_on_offline_applied)
 	GameManager.debug_applied.connect(_on_debug_applied)
+	GameManager.world_reset.connect(_on_world_reset)
 	GameManager.ticked.connect(sync)
 	GameManager.hand_logs_changed.connect(interact.on_hand_logs)
 	GameManager.character_changed.connect(rig.consume_view.on_character)
@@ -261,7 +241,7 @@ func _ready() -> void:
 ## Überträgt den Spielstand auf die Welt (Rodung, Statisten, Stimmung, Umweltprüfer).
 ## [param jump] = true: Sprung ohne Fall-Animation (Laden, Debug, Werkzeuge).
 func sync(jump: bool = false) -> void:
-	if not GameManager.is_running() or _syncing:
+	if not GameManager.is_running() or _syncing or parked:
 		return
 	_syncing = true
 	_sync_now(jump)
@@ -312,7 +292,7 @@ func _sync_now(jump: bool) -> void:
 		resistance
 	)
 	rig.set_tool_level(session.state.tool_level)
-	rig.set_tool_hidden(session.is_finished() or plant.active())
+	rig.set_tool_hidden(session.is_finished())
 	var mood: WorldMood = WorldMood.compute(session.state.felled, session.defs.target_trees)
 	if look.set_mood(mood):
 		renderer.set_mood(mood)
@@ -324,8 +304,6 @@ func _sync_now(jump: bool) -> void:
 	rig.sway_target = fx.sway
 	report_body()
 	interact.sync_logs(session)
-	factory.sync(session, renderer.pattern, renderer.clear_radius, renderer.conc)
-	works_link.sync(session, Vector2(origin.world_x(rig.position), origin.world_z(rig.position)))
 
 
 ## Meldet den eigenen Körper in Weltkoordinaten an den Core (Befehl `body`, im Fahrzeug mit
@@ -339,6 +317,34 @@ func report_body(jump: bool = false) -> void:
 		GameManager.submit(GameCommand.teleport(x, z, rig.yaw))
 	else:
 		GameManager.submit(GameCommand.body(x, z, rig.yaw, fleet.vehicle_pose(), rig.last_sprint))
+
+
+# --- Parken (Basis-Umbau B7) ---------------------------------------------------------------
+
+
+## Spieler in der Basis: Die Welt ruht unsichtbar (kein Licht), der Kern läuft weiter.
+func park() -> void:
+	if not parked:
+		parked = true
+		_holding = false
+		process_mode = Node.PROCESS_MODE_DISABLED
+		visible = false
+		_env_resource = environment.environment
+		environment.environment = null
+
+
+## Die Welt wird wieder angezeigt: Zustand aus dem Kern übernehmen, Chunks laden, Kamera nehmen.
+func unpark() -> void:
+	if parked:
+		parked = false
+		process_mode = Node.PROCESS_MODE_INHERIT
+		visible = true
+		environment.environment = _env_resource
+	if GameManager.is_running():
+		_jump_pending = true
+		_adopt_state(GameManager.session.state)
+		sync(true)
+	rig.camera().make_current()
 
 
 # --- Bewegung, Ursprung, Teleport ---------------------------------------------------------
@@ -380,29 +386,11 @@ func far_position(distance: float = 1.0e6) -> PackedFloat64Array:
 
 ## Debug-Aktion aus dem Debug-Menü.
 func debug_action(action: String) -> void:
-	match action:
-		"teleport_base":
-			rig.set_flying(false)
-			teleport(0.0, 0.0, BASE_YAW)
-		"teleport_front":
-			var f: PackedFloat64Array = front_position()
-			rig.set_flying(false)
-			teleport(f[0], f[1], f[2])
-		"teleport_far":
-			var g: PackedFloat64Array = far_position()
-			teleport(g[0], g[1], g[2])
-		"free_flight":
-			if rig.in_vehicle():
-				fleet.exit_vehicle()
-			rig.set_flying(not rig.is_flying())
-		"give_vehicles":
-			GameManager.submit(GameCommand.debug("give_vehicles"))
-	sync(true)
+	WorldRebuild.debug_action(self, action)
 
 
-## Wände im Umkreis [param r] um [param center] (lokal) als [WallBoxes]-Liste: Gebäude des
-## Basislagers und der Siedlung, Händlerstand, geparkte Fahrzeuge (Playtest-Rückmeldung
-## 2026-11-30), Werks-Maschinen, Kraftwerke, Werkszaun (M5.7 Teil 3); einmal je Bild.
+## Wände im Umkreis [param r] um [param center] (lokal) als [WallBoxes]-Liste: Gebäude, Siedlung,
+## Annahmen, Händlerstand, geparkte Fahrzeuge, Werks-Maschinen, Kraftwerke, Zaun; einmal je Bild.
 func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 	var frame: int = Engine.get_process_frames()
 	if frame != _walls_frame:
@@ -410,13 +398,10 @@ func walls_near(center: Vector3, r: float) -> PackedFloat32Array:
 		_walls_cache = fleet_view.walls(self)
 		_walls_own = WallBoxes.count(_walls_cache)
 		var tw: PackedFloat32Array = logs.trader_walls()
-		tw.append_array(factory.walls())
-		tw.append_array(works_link.walls())
 		# Plattformen nur für Fahrzeuge und Crews (zu Fuß begehbar): hinter den Körper-Wänden.
 		_walls_body_n = WallBoxes.count(tw)
 		FactoryLink.to_local_boxes(origin, tw)
 		_walls_cache.append_array(tw)
-		_walls_cache.append_array(works_link.platform_local(origin))
 	return WallBoxes.near(_walls_cache, Vector2(center.x, center.z), r)
 
 
@@ -444,14 +429,14 @@ func _update_body_lists() -> void:
 	_body_walls = fleet_view.walls(self, false)
 	_body_floors = NatureSpots.floors(renderer.jungle_props().data, origin.x, origin.z)
 	fleet_view.player_lists(_body_walls, _body_floors)
-	# Händlerstand, Werk und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
+	# Händlerstand und Werks-Lkw aus dem Wand-Zwischenspeicher (hinten angehängt).
 	_body_walls.append_array(
 		_walls_cache.slice(
 			_walls_own * WallBoxes.STRIDE, (_walls_own + _walls_body_n) * WallBoxes.STRIDE
 		)
 	)
-	# Fundamente, Rampen, Treppen und planierte Flächen des Werks (begehbar).
-	_body_floors.append_array(works_link.floors(origin))
+	# Fundamente und Rampen des Werks liegen in der Basis (B8); die Welt hat nur noch ihre Annahmen.
+	_body_floors.append_array(logs.site_floors())
 
 
 # --- Handholz (M5.7 Teil 2) ---------------------------------------------------------------
@@ -491,8 +476,6 @@ func _shift_all(delta: Vector3) -> void:
 	extras.shift_origin(delta)
 	fleet_view.shift_origin(delta)
 	logs.shift_origin(delta)
-	factory.shift_origin(delta)
-	works_link.shift_origin(delta)
 	interact.handover.shift_origin(delta)
 	_walls_frame = -1
 	_body_frame = -1
@@ -913,6 +896,8 @@ func _sync_inspector(e: GameSession.EventStatus) -> void:
 
 
 func _on_session_started(_offline: Simulation.OfflineResult) -> void:
+	if parked:
+		return
 	_thresholds = PackedFloat64Array()
 	_jump_pending = true
 	_adopt_state(GameManager.session.state)
@@ -921,6 +906,7 @@ func _on_session_started(_offline: Simulation.OfflineResult) -> void:
 
 ## Übernimmt Spielerposition und von Hand gefällte Bäume aus dem Spielstand.
 func _adopt_state(st: GameState) -> void:
+	renderer.conc.apply_run(st.run().run_base_felled)
 	_hand = st.hand
 	renderer.hand = _hand
 	renderer.streamer.hand = _hand
@@ -941,8 +927,17 @@ func _adopt_state(st: GameState) -> void:
 	fleet.adopt(st, seat)
 
 
+## Konzession erneuert: Wald und Ansichten neu aufbauen (Paket B12, [WorldRebuild]).
+func _on_world_reset(_event: Dictionary) -> void:
+	WorldRebuild.forest(self)
+	_jump_pending = true
+	sync(true)
+
+
 ## Lange Pause im Spiel: Der Überhang zählt als Sprung.
 func _on_offline_applied(_offline: Simulation.OfflineResult) -> void:
+	if parked:
+		return
 	_jump_pending = true
 	sync(true)
 

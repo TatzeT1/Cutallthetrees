@@ -11,7 +11,7 @@ extends RefCounted
 ##   normale Abzweige (beide kaufbar) am Produzenten ihrer Voraussetzung.
 ## - Effizienz: je Produzent ein Rang-Knoten mit allen Upgrades `pN_m<k>`; übrige Upgrades eines
 ##   Produzenten (Köhlerei, Lobby, Fabrik) als Abzweige.
-## - Logistik, Forst, Charakter: Ketten über `req` (Rang r setzt r−1 voraus) als Rang-Knoten,
+## - Logistik, Charakter: Ketten über `req` (Rang r setzt r−1 voraus) als Rang-Knoten,
 ##   einzelne Knoten ohne Kette als kleine Knoten; Platzhalter (B1) sind sichtbar, nicht kaufbar.
 ## - Fabrik (M5.9 Teil 3, `docs/HOLZWIRTSCHAFT.md` 8): 34 Knoten, die neun Produktlinien (frühere
 ##   Veredelung, Brennholz ist die Startstufe ohne Knoten) als Hauptkette, alle übrigen Knoten
@@ -30,19 +30,17 @@ const PATH_HQ: String = "hq"
 const PATH_WORKFORCE: String = DefsProgress.PATH_WORKFORCE
 const PATH_EFFICIENCY: String = DefsProgress.PATH_EFFICIENCY
 const PATH_LOGISTICS: String = DefsProgress.PATH_LOGISTICS
-const PATH_FORESTRY: String = DefsProgress.PATH_FORESTRY
 const PATH_FACTORY: String = DefsProgress.PATH_FACTORY
 const PATH_CHARACTER: String = DefsProgress.PATH_CHARACTER
 ## Pfade in der Reihenfolge der Spuren (oben nach unten).
 const PATHS: PackedStringArray = [
-	PATH_WORKFORCE, PATH_EFFICIENCY, PATH_LOGISTICS, PATH_FORESTRY, PATH_FACTORY, PATH_CHARACTER
+	PATH_WORKFORCE, PATH_EFFICIENCY, PATH_LOGISTICS, PATH_FACTORY, PATH_CHARACTER
 ]
 ## Übersetzungs-Keys der Pfad-Schilder.
 const PATH_KEYS: Dictionary[String, String] = {
 	PATH_WORKFORCE: "TREE_PATH_WORKFORCE",
 	PATH_EFFICIENCY: "TREE_PATH_EFFICIENCY",
 	PATH_LOGISTICS: "TREE_PATH_LOGISTICS",
-	PATH_FORESTRY: "TREE_PATH_FORESTRY",
 	PATH_FACTORY: "TREE_PATH_FACTORY",
 	PATH_CHARACTER: "TREE_PATH_CHARACTER",
 }
@@ -55,7 +53,7 @@ const KIND_PRODUCER: String = "producer"
 const KIND_RANK: String = "rank"
 const KIND_UPGRADE: String = "upgrade"
 const KIND_REFINEMENT: String = "refinement"
-## Anheuern (Abholer, Forst-Personal): zählbar bis max_count, Preis wie Produzenten ([SkillHire]).
+## Anheuern (Abholer): zählbar bis max_count, Preis wie Produzenten ([SkillHire]).
 const KIND_HIRE: String = "hire"
 
 ## Faktor, mit dem die Produzenten-Grundpreise für die Spaltenwahl [method _tier_of_cost] auf die
@@ -242,11 +240,10 @@ func _build() -> void:
 	var branches: Dictionary[String, Array] = {}
 	_collect_workforce(lanes[PATH_WORKFORCE], branches)
 	_collect_efficiency(lanes[PATH_EFFICIENCY], branches)
-	for p: String in [PATH_LOGISTICS, PATH_FORESTRY, PATH_CHARACTER]:
+	for p: String in [PATH_LOGISTICS, PATH_CHARACTER]:
 		_collect_chains(p, lanes[p])
 	_collect_factory(lanes[PATH_FACTORY], branches)
-	for p: String in [PATH_LOGISTICS, PATH_FORESTRY]:
-		_collect_hires(p, lanes[p])
+	_collect_hires(PATH_LOGISTICS, lanes[PATH_LOGISTICS])
 	for p: String in PATHS:
 		var mains: Array = lanes[p]
 		mains.sort_custom(_main_before)
@@ -367,7 +364,7 @@ func _collect_efficiency(mains: Array, branches: Dictionary[String, Array]) -> v
 			mains.append(n)
 
 
-## Logistik, Forst, Charakter: Ketten `<name>_<zahl>` mit `req` auf den vorigen Rang werden ein
+## Logistik, Charakter: Ketten `<name>_<zahl>` mit `req` auf den vorigen Rang werden ein
 ## Rang-Knoten `<name>`, alles andere ein kleiner Knoten.
 func _collect_chains(path: String, mains: Array) -> void:
 	var re: RegEx = RegEx.create_from_string(CHAIN_PATTERN)
@@ -855,14 +852,7 @@ func _gain(n: SkillNode, base: float) -> float:
 				gain = _value() - base
 				state.upgrades.erase(ref)
 		KIND_REFINEMENT:
-			# Werk (M5.7): Der Zuwachs rechnet mit dem Werk der neuen Stufe (Musterwerk), sonst
-			# zeigte eine Veredelung ohne Fremdvergabe gar keinen Nutzen.
 			state.refinement_level += 1
-			var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
-			var u_before: float = state.factory.u[k]
-			if Factory.enabled(defs):
-				state.factory.u[k] = 1.0
 			gain = _value() - base
-			state.factory.u[k] = u_before
 			state.refinement_level -= 1
 	return maxf(gain, 0.0)

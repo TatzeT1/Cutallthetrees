@@ -3,6 +3,7 @@ extends GutTest
 ## einem konstruierten Werk, Verbindung statt Bestand, Stau mit Teilname, Pfeilziel auf Bauland,
 ## Zähler „verkauft“ im Spielstand.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -11,7 +12,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(level: int = 1) -> GameSession:
@@ -226,7 +227,7 @@ func test_suggested_cell_is_placeable_land() -> void:
 	assert_ne(next, c, "belegtes Feld wird übersprungen")
 
 
-func test_hand_sold_survives_save_and_old_saves_migrate() -> void:
+func test_hand_sold_survives_save() -> void:
 	var s: GameSession = _session()
 	FactoryChain.basic_line(s, CX, CZ)
 	s.state.works.hand_sold = 7
@@ -234,16 +235,6 @@ func test_hand_sold_survives_save_and_old_saves_migrate() -> void:
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs, T0)
 	assert_true(back.ok)
 	assert_eq(back.state.works.hand_sold, 7, "Zähler im Block `hsold`")
-	# Altes Format (v8): ein Werk mit Teilen gilt als eingearbeitet, ein leeres nicht.
-	var raw: Dictionary = JSON.parse_string(text)
-	var block: Dictionary = (raw["maps"] as Dictionary)[FactoryWorks.MAP_KEY]["factory"]
-	block.erase("hsold")
-	raw["version"] = 8
-	var old: SaveCodec.DecodeResult = SaveCodec.deserialize(JSON.stringify(raw), defs, T0)
-	assert_true(old.ok and old.migrated)
-	assert_eq(old.state.works.hand_sold, 1, "Bestandsschutz: Werk mit Teilen")
-	var s2: GameSession = GameSession.new(defs, old.state, 5)
-	assert_true(FactoryTasks.evaluate(s2, old.state.works, true).done[FactoryTasks.Step.SOLD])
 
 
 ## R2-11: Säge direkt an der Verkaufsstelle (ohne Lager) erledigt den Lager-Schritt.

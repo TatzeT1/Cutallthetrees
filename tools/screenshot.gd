@@ -22,7 +22,7 @@ extends Node
 ## --shop=<reiter>[:<id>[:<gier°>]]: Shop-Fenster im Tab-Menü ([ScreenshotShop]).
 ## --sky=<zeit>[,<wetter>]: Tageszeit und Wetter (M5.13 Punkt 4, [ScreenshotSky]).
 ## --hand: Handholz und Kollision (M5.7 Teil 2, [ScreenshotHand]): carry:<n>, cart:<n>, trader,
-##   truck:<n>, wall:<gebäude>; --werk=<art>: Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]).
+##   truck:<n>, wall:<gebäude>; --werk=<art>: Werk in der Welt (M5.7 Teil 3, [ScreenshotWerk]).
 ## --felled: Spiel mit so vielen gefällten Bäumen zeigen (sonst neues Spiel); mit
 ##   --checkpoint rückt es den Checkpoint auf diesen Wert vor.
 ## --stage: Maßstabsstufe (1-basiert) bei so viel Prozent gefälltem Anteil (0 = Stufenstart,
@@ -52,14 +52,12 @@ extends Node
 ## --ticker: diese Ticker-Meldungen zuerst zeigen (sonst feste Zufallsfolge, Seed 7).
 ## --toast: Erfolgs-Toast des Wahrzeichens zeigen (z. B. saarland). Mehrere IDs mit Komma:
 ##   Kaskade wie im Finale (neuester gezeigt, Rest als „Weitere Erfolge“); report = Hinweis J.
-## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Kennzahlen aus dem Stand:
-##   ein Viertel der gefällten Bäume im Quartal, ein Drittel davon im Vorquartal).
+## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Viertel der gefällten Bäume).
 ## --finale-heat: Wärmelast im Kettenzug-Finale (braucht Kettenrodung, z. B. --checkpoint=p10).
 ## --finale-shutdown: Kettenriss mit so vielen Sekunden Restzeit (Blitz am Bildrand).
-## --finish: Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Finale mit Übertakten
-##   wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
-## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
-##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
+## --finish: Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Profil „aktiv“).
+## --end: Endsequenz: silence = Stille nach dem letzten Baum, report = Abschlussbericht, plain =
+##   „Ebene betrachten“ (leere Ebene ohne HUD).
 ## --endless=hud|panel|panel_poor: Endlos-Modus ([ScreenshotEndless]), Panel offen bzw. knapp.
 ## --map=big|markers|mini|staff|staffdeploy|staffzone: große Karte bzw. Minimap mit Werk, Plantage,
 ##   Kollege, Markierungen und Personal-Einsätzen ([ScreenshotMap]).
@@ -653,8 +651,8 @@ func _setup_view(inst: Node) -> void:
 		var yaw: float = world.rig.yaw
 		var i: int = 2
 		if _pose[0].begins_with("front") or _pose[0] == "far":
-			var shift: float = _pose[0].get_slice(":", 1).to_float() if ":" in _pose[0] else 0.0
-			var th: float = 0.6 + shift / maxf(world.renderer.front_radius, 100.0)
+			var sh: float = _pose[0].get_slice(":", 1).to_float()
+			var th: float = 0.6 + sh / maxf(world.renderer.front_radius, 100.0)
 			var p: PackedFloat64Array = (
 				world.front_position(th) if _pose[0] != "far" else world.far_position()
 			)
@@ -946,13 +944,15 @@ func _setup_title(inst: Node) -> void:
 		info.progress_log = WorldMood.progress_of(info.felled, GameManager.defs.target_trees)
 		info.tier = 5 - 4 * i
 		info.tool_level = 10 - 6 * i
+		info.too_old = _menu == "title_old" and i == 2
+		info.corrupt = info.too_old
 		infos.append(info)
 	title.set_infos(infos)
 	match _menu:
 		"title_new":
 			title.open_new_game()
 			title.slots_panel.main_button(1).pressed.emit()
-		"title_load":
+		"title_load", "title_old":
 			title.open_load_game()
 		"title_settings":
 			title.open_settings()

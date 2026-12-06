@@ -41,7 +41,7 @@ static func run(
 			)
 		GameCommand.STATION_ROUTE:
 			return station_route(s, w, cmd)
-	return Factory.DISABLED
+	return CommandResult.NOT_POSSIBLE
 
 
 # --- Einstellen --------------------------------------------------------------------------------
@@ -108,7 +108,7 @@ static func insert(
 		return CommandResult.OUT_OF_RANGE
 	if pd.kind == DefsFactory3.KIND_STORAGE or pd.kind == DefsFactory3.KIND_STATION:
 		return _insert_goods(s, w, part.id, p, data)
-	var qty: int = clampi(GameCommand.arg_int(cmd, "qty", 1), 1, DefsFactory.MAX_CARRY)
+	var qty: int = clampi(GameCommand.arg_int(cmd, "qty", 1), 1, DefsHandLogs.MAX_CARRY)
 	var conc: Concession = s.concession()
 	var n: int = 0
 	while n < qty and not p.logs.is_empty():

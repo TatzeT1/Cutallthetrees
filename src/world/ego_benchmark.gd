@@ -223,7 +223,6 @@ func _apply_sky(sc: BenchmarkRun.Scenario) -> void:
 ## Werk-Szenarien (M5.7 Teil 3): Werk setzen, in die Mitte (Laufen: ans Westtor) stellen und
 ## die Kennzahlen der Werksansicht ausgeben (der Dummy-Renderer zählt keine Dreiecke).
 func _apply_factory(sc: BenchmarkRun.Scenario) -> void:
-	GameManager.submit(GameCommand.debug("factory_clear"))
 	if sc.factory == "":
 		FactoryBench.clear(world)
 		return

@@ -66,6 +66,10 @@ func _solve(s: GameSession, w: FactoryWorks) -> void:
 	var ctx: FactoryPlanContext = FactoryUnlocks.plan_context(s.defs, s.state)
 	# Soll = was das Werk bei reichlichem Zulauf schafft: ein Los je Sekunde und Annahme.
 	ctx.intake_stems_s = float(fd.lot_stems * w.map.count_type("intake"))
+	if s.defs.tube.enabled and w.has_chute():
+		# Mit Schacht begrenzt der Durchsatz der Röhre den Zulauf (Lose/min -> Stämme/s).
+		var lots_s: float = s.defs.tube.rate_at(s.state.base.tube.level) / 60.0
+		ctx.intake_stems_s = lots_s * float(fd.lot_stems)
 	for id: int in w.route_market:
 		var trucks: int = w.route_trucks.get(id, 1)
 		var path: FactoryLogistics.Path = w.route_path.get(id)

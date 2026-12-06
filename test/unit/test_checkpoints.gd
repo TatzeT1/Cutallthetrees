@@ -73,14 +73,13 @@ func test_finale_checkpoint_plays_to_the_end() -> void:
 	assert_gte(st.finale_start_s, 0.0)
 	var bot: PlaythroughBot = PlaythroughBot.new(s)
 	bot.strategy = PlaythroughBot.Strategy.GREEDY
-	# Nach dem Urwald-Ende liefert nur noch die Plantage (FORTSCHRITT 7.5): Endspurt bis 3 h.
 	bot.max_time_s = st.play_time_s + 3.0 * 3600.0
-	assert_true(bot.play_until_finished(), "Finale samt Plantagen-Endspurt endet in höchstens 3 h")
+	assert_true(bot.play_until_finished(), "Finale endet in höchstens 3 h")
 	assert_gt(bot.overclock_clicks, 0, "der Bot übertaktet")
 
 
 func test_checkpoints_match_simulator() -> void:
-	# Die Checkpoints stammen vom alten Werkspfad F2; mit F3 werden sie mit der Eichung neu erzeugt.
+	# Die Checkpoints entstehen ohne Werk; mit F3 werden sie mit der Eichung neu erzeugt.
 	defs.factory3.active = false
 	# Vergleich mit relativer Toleranz: Windows (MSVC) und Linux (glibc) runden pow/exp
 	# in der letzten Stelle verschieden, ganze Zahlen und Texte müssen exakt passen.

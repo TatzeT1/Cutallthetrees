@@ -1,9 +1,8 @@
 class_name DefsFactory3
 extends RefCounted
 ## Schema 3 der Werksdaten (M5.9 Teil 1, Paket A; Konzept `docs/HOLZWIRTSCHAFT.md` 2, 3, 4, 6,
-## 9.2, 9.8): der Abschnitt "factory3" von balance.json. Läuft PARALLEL zum Altbestand
-## ([DefsFactory]: items, recipes, machines, power_plants, factory); die Item-Simulation (Paket B)
-## und der Planungsrechner (Paket C) lesen nur noch diesen Abschnitt.
+## 9.2, 9.8): der Abschnitt "factory3" von balance.json (der Altbestand F2 ist seit Paket B1 weg);
+## die Item-Simulation (Paket B) und der Planungsrechner (Paket C) lesen diesen Abschnitt.
 ##
 ## Alles ist ganzzahlig, was später im Takt gerechnet wird: Zyklen in Takten
 ## ([member RecipeDef.cycle_ticks]), Mengen je Zyklus, Leistung in kW, Brennwert in MW·s, Längen
@@ -118,7 +117,6 @@ const SETTING_KEYS: PackedStringArray = [
 	"spill_radius_m",
 	"stage_price",
 	"outsourcing",
-	"interim_autobuild",
 	"active",
 	"van_cost",
 	"van_growth",
@@ -174,6 +172,7 @@ const PART_KEYS: PackedStringArray = [
 	"diesel",
 	"solar",
 	"piece",
+	"tube_fed",
 ]
 
 
@@ -276,6 +275,8 @@ class PartDef:
 	var solar: bool = false
 	## Art eines [constant KIND_PIECE] ([constant PIECES]), sonst leer.
 	var piece: String = ""
+	## Quelle der Röhre (Paket B3, Teil `chute`): eine Annahme, die ihre Lose aus [Tube] bekommt.
+	var tube_fed: bool = false
 	var index: int = 0
 
 	func is_belt() -> bool:
@@ -349,7 +350,6 @@ class Factory3Def:
 	var spill_radius_m: int = 50
 	var stage_price: PackedFloat64Array = []
 	var outsourcing: PackedFloat64Array = []
-	var interim_autobuild: bool = false
 	## Paket D: Fabrik F3 läuft im Spiel (true) statt des alten Werkspfads ([Factory]).
 	var active: bool = false
 	## Lieferwagen: Preis des ersten und Wachstum je weiterem (Abschnitt 4.4, Geldskala M5.8).
@@ -467,6 +467,7 @@ class Factory3Def:
 static func parse(d: Defs, data: Dictionary) -> void:
 	var f: Factory3Def = Factory3Def.new()
 	d.factory3 = f
+	DefsTube.parse(d, data)
 	if not data.has("factory3"):
 		return
 	var s: Dictionary = d._req_dict(data, "factory3", "")
@@ -519,7 +520,6 @@ static func _parse_settings(d: Defs, f: Factory3Def, s: Dictionary, p: String) -
 	f.spill_radius_m = d._req_int(s, "spill_radius_m", p)
 	f.stage_price = _num_list(d, s, "stage_price", p)
 	f.outsourcing = _num_list(d, s, "outsourcing", p)
-	f.interim_autobuild = d._opt_bool(s, "interim_autobuild", p, false)
 	f.active = d._opt_bool(s, "active", p, false)
 	f.van_cost = d._opt_num(s, "van_cost", p, 375.0)
 	f.van_growth = d._opt_num(s, "van_growth", p, 1.25)
@@ -659,6 +659,7 @@ static func _parse_part(d: Defs, e: Dictionary, p: String) -> PartDef:
 	m.len_u = d._opt_int(e, "len_u", p, 0)
 	m.levels = d._opt_int(e, "levels", p, 1)
 	m.buffer = d._opt_int(e, "buffer", p, 0)
+	m.tube_fed = d._opt_bool(e, "tube_fed", p, false)
 	m.stacks = d._opt_int(e, "stacks", p, 0)
 	m.stack_size = d._opt_int(e, "stack_size", p, 0)
 	m.market = d._opt_str(e, "market", p, "")
@@ -724,6 +725,7 @@ static func _num_list(d: Defs, e: Dictionary, key: String, p: String) -> PackedF
 
 ## Wertebereiche und Querverweise (nach dem Parsen aller Abschnitte), siehe [DefsFactory3Check].
 static func validate(d: Defs) -> void:
+	DefsTube.validate(d)
 	if d.factory3.enabled:
 		DefsFactory3Check.run(d, d.factory3)
 

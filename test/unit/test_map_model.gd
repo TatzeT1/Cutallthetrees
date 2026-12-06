@@ -3,11 +3,13 @@ extends GutTest
 ## Linien aus Spielstand und Welt-Eingaben; [MapBake] rechnet das Geländebild; [MapSettings]
 ## speichert den Minimap-Schalter im Client-Topf.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
+
 var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session() -> GameSession:
@@ -55,20 +57,6 @@ func test_inputs_add_office_vehicles_and_routes() -> void:
 	assert_eq(snap.count(MapModel.K_VEHICLE), 1, "Stellplätze am Basislager bleiben unmarkiert")
 	assert_eq(snap.lines.size(), 1)
 	assert_eq(snap.lines[0].kind, MapModel.L_CARRIER)
-
-
-func test_plantation_chunks_become_zones_once() -> void:
-	var s: GameSession = _session()
-	var lots: Array = s.state.progress.plantation.lots
-	lots.append([2, -3, 0, "hand", Plantation.bits_empty(), 1000])
-	lots.append([2, -3, 10, "hand", Plantation.bits_empty(), 1000])
-	lots.append([Plantation.AGG_CX, 0, 0, Plantation.AGG_ART, Plantation.bits_empty(), 1000])
-	var snap: MapModel.Snapshot = MapModel.collect(s, _inputs())
-	assert_eq(snap.zones.size(), 1, "doppelter Chunk und Sammel-Los zählen nicht")
-	var z: MapModel.Zone = snap.zones[0]
-	assert_eq(z.kind, MapModel.Z_PLANTATION)
-	assert_eq(z.rect.position, Vector2(2.0, -3.0) * ForestCells.CHUNK_SIZE)
-	assert_eq(z.rect.size, Vector2(ForestCells.CHUNK_SIZE, ForestCells.CHUNK_SIZE))
 
 
 func test_works_become_zone_storage_and_truck_route() -> void:

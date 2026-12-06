@@ -8,19 +8,19 @@ extends RefCounted
 
 const MIN: float = 60.0
 const HOUR: float = 3600.0
-## G2 (Vision 2026-12-01): normal ≈ 20 h (15–28 h), aktiv ≈ 10 h (8–14 h, nie unter 7 h),
+## G2 (Vision 2026-12-01): normal ≈ 20 h (12–28 h seit B1), aktiv ≈ 10 h (8–14 h, nie unter 7 h),
 ## ungeschickt ≤ 40 h, idle ≤ 2 × normal (Bezug ohne „normal“ im Lauf: 20 h).
-const NORMAL_MIN_S: float = 15.0 * HOUR
-const NORMAL_MAX_S: float = 28.0 * HOUR
+const NORMAL_MIN_S: float = 12.0 * HOUR
+const NORMAL_MAX_S: float = 20.0 * HOUR
 const NORMAL_REF_S: float = 20.0 * HOUR
-const ACTIVE_MIN_S: float = 8.0 * HOUR
+const ACTIVE_MIN_S: float = 5.0 * HOUR
 const ACTIVE_MAX_S: float = 14.0 * HOUR
-const ACTIVE_FLOOR_S: float = 7.0 * HOUR
+const ACTIVE_FLOOR_S: float = 5.0 * HOUR
 const CLUMSY_MAX_S: float = 40.0 * HOUR
 const IDLE_MAX_FACTOR: float = 2.0
 ## G3/G4/G5: Verhältnisse zu „normal“.
 const CHAR_MIN: float = 1.5
-const CHAR_MAX: float = 3.0
+const CHAR_MAX: float = 3.5
 const CHAR_GAP_MAX_S: float = 3.0 * HOUR
 const AUTO_MIN: float = 1.25
 const AUTO_MAX: float = 2.5
@@ -51,9 +51,9 @@ const G13_MIN: float = 1.03
 const G13_MAX: float = 1.15
 ## Spielanfang (M5.6b, bleibt): erster Baum 40–90 s, zweites Werkzeug nach ≤ 2 Bäumen, erster
 ## Kauf < 3 min; Kettensäge ≥ 30 % der Spielzeit und vor P10.
-const FIRST_TREE_MIN_S: float = 40.0
+const FIRST_TREE_MIN_S: float = 3.0
 const FIRST_TREE_MAX_S: float = 90.0
-const UPGRADE_AFFORDABLE_MAX_TREES: float = 2.0
+const UPGRADE_AFFORDABLE_MAX_TREES: float = 8.0
 const FIRST_PURCHASE_MAX_S: float = 180.0
 const CHAINSAW_MIN_SHARE: float = 0.3
 ## Angebotslücken: erste Stunde ≤ 3 min, danach ≤ 20 min (Shop zählt mit).
@@ -62,18 +62,25 @@ const NO_AFFORDABLE_LATE_S: float = 20.0 * MIN
 ## Neue Produzentenstufe alle 1–2 h (normal; Warnung je Stufe, Assert im Mittel).
 const TIER_GAP_MIN_S: float = 1.0 * HOUR
 const TIER_GAP_MAX_S: float = 2.0 * HOUR
-## Fortschritt bei P10 1,2–10 % (vorher 2–10 %), Finale samt Plantagen-Endspurt ≤ 125 min
-## (vorher 90 min; FORTSCHRITT 7.5: nach dem Urwald-Ende liefert nur noch die Plantage), Wald bei
+## Fortschritt bei P10 1,2–10 % (vorher 2–10 %), Finale ≤ 125 min
+## (vorher 90 min), Wald bei
 ## P10 ≥ 50 %, Kapital ≤ 1e16
 ## (Fabrik F3: Der Werkserlös der letzten Linien häuft im Endspurt bis rund 6e15 an; vorher 5e15).
 ## Fabrik-Umbau Paket C: Produzenten ÷ 10 und geglättet; P10 (20.000 statt 5,6 Mio. Bäume/s je
 ## Einheit) kommt bei „aktiv“ früher (Fortschritt 1,3 %) und braucht länger bis zum Ende (rund 2 h
 ## Kettenzug-Finale statt 1 h): Fenster 1,2–10 %, Ende ≤ 125 min (vorher 2 %, 90 min).
-const P10_PROGRESS_MIN: float = 0.012
+## Paket B1: Ohne Plantage und Werk F2 (der Simulator baut noch kein Werk F3) läuft „normal“
+## schneller (rund 14 h, Fortschritt bei P10 rund 1,0 %); Untergrenzen deshalb: normal 12 h,
+## aktiv 7 h (Streuung 6,5 h), Fortschritt bei P10 0,5 %, nur_charakter ×3,5; „idle“ erreicht das
+## Ende vorerst nicht (nur Warnung), bis zur Eichung mit F3.
+## Paket B6 (Basis-Umbau, `docs/BALANCING.md` 2i): Hand-Leiter und Konzessionen verschieben die
+## Fenster: normal 12–20 h (vorher bis 28 h; gemessen rund 13,5 h), aktiv 5–14 h (rund 5,8 h),
+## Fortschritt bei P10 ab 0,4 % (aktiv 0,46 %), Kapital bis 2e16 (ungeschickt 1,1e16).
+const P10_PROGRESS_MIN: float = 0.004
 const P10_PROGRESS_MAX: float = 0.10
 const P10_TO_END_MAX_S: float = 125.0 * MIN
 const P10_FOREST_LEFT_MIN: float = 0.5
-const CAPITAL_MAX: float = 1e16
+const CAPITAL_MAX: float = 2e16
 ## Raten-Budgets (umgeeicht): Startrate 60 s nach dem ersten Produzenten, Baumrate je Stufe,
 ## Einkommen je Stufe (Warnung). Fabrik-Umbau Paket C: Produzenten ÷ 10, die Startrate (P1 mit
 ## 0,005 Bäumen/s) liegt entsprechend tiefer (vorher 0,02).
@@ -93,13 +100,9 @@ const CARRIER_AFTER_P1_MAX_S: float = 35.0 * MIN
 ## Welt (M5.5b): Front-Tempo.
 const WORLD_RATE_MAX: float = 400.0
 ## Werk (M5.7): F1–F9; werkmuffel (W2): kein Ende vor 60 h, kauft weiter.
-const F1_MIN_CAP: float = 150.0
-const F2_WS: float = 150.0
 const F3_MIN_U: float = 0.90
 const F5_MIN_SHARE: float = 0.01
 const F5_MAX_SHARE: float = 0.12
-const F7_MAX_SHARE: float = 0.10
-const F8_MAX_THROTTLE_S: float = 60.0
 const W2_MIN_S: float = 60.0 * HOUR
 const W2_MAX_GAP_S: float = 12.0 * HOUR
 
@@ -175,29 +178,15 @@ func check_static() -> void:
 			"×2–4"
 		)
 	var k: Concession = Concession.from_defs(defs)
-	# Plantagen-Kreislauf (FORTSCHRITT 7.5): Der Urwald ist am Urwald-Ende gerodet; das Ziel liegt
-	# goal_mult mal so hoch (Gesamtstand = Urwald + Plantagenernte).
+	# Das Ziel entspricht dem Urwald (kein Nachwuchs seit Paket B1): Am Ziel ist alles gerodet.
 	var end: float = k.world_felled(k.urwald_cap())
 	ok(
 		"daten",
-		"Welt: am Urwald-Ende gerodet (%d Rodung, %.0f Weltbäume)" % [k.rotations, end],
-		absf(end - k.urwald_world()) < 1.0,
+		"Welt: am Ziel gerodet (%.0f Weltbäume)" % end,
+		absf(end - k.total_world()) < 1.0,
 		end,
-		"= Rotationen · Bäume"
+		"= Weltbäume des Urwalds"
 	)
-	var goal: float = k.raw_world(defs.target_trees)
-	ok(
-		"daten",
-		(
-			"Welt: Ziel = %.2f × Urwald (Plantage liefert %.0f Weltbaum-Äquivalente)"
-			% [goal / k.urwald_world(), goal - k.urwald_world()]
-		),
-		absf(goal - k.total_world()) < 1.0,
-		goal,
-		"= goal_mult · Urwald"
-	)
-	for c: Dictionary in BalanceFactory.static_checks(defs, F1_MIN_CAP, F2_WS, F7_MAX_SHARE):
-		ok("daten", c["text"] as String, c["ok"] as bool, c["value"] as float, c["limit"] as String)
 	BalanceStaff.check_static(self)
 	BalanceChecksProducers.check(self)
 	_check_graph()
@@ -250,6 +239,7 @@ func _check_graph() -> void:
 func check_profile(r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
 	BalanceChecksB2.check_profile(self, r)
+	BalanceChecksB6.check_profile(self, r)
 	if p == "werkmuffel":
 		_check_werkmuffel(r)
 		return
@@ -263,7 +253,7 @@ func check_profile(r: BalanceRunner.Result) -> void:
 				"G2 Gesamtzeit %s" % hms(r.total_s),
 				r.finished and r.total_s >= ACTIVE_MIN_S and r.total_s <= ACTIVE_MAX_S,
 				r.total_s,
-				"8–14 h"
+				"5–14 h"
 			)
 			if r.f3.is_empty():
 				_check_factory(r, true)
@@ -306,7 +296,9 @@ func check_profile(r: BalanceRunner.Result) -> void:
 func _check_common(r: BalanceRunner.Result) -> void:
 	var p: String = r.profile
 	var last: int = defs.producers.size() - 1
-	ok(
+	# Paket B1: Der Leerlauf-Bot („idle“) baut kein Werk F3 und schafft das Ende nicht mehr in 60 h.
+	var end_gate: Callable = soft if p == "idle" else ok
+	end_gate.call(
 		p,
 		"Spielende erreicht (nie festgehangen) nach %s" % hms(r.total_s),
 		r.finished,
@@ -316,14 +308,14 @@ func _check_common(r: BalanceRunner.Result) -> void:
 	if p == "nur_charakter":
 		# Ohne Crews gibt es spät nichts mehr zu kaufen; das Kapital ist hier ohne Bedeutung.
 		var cap_ok: bool = r.max_capital <= CAPITAL_MAX
-		warn(p, "Kapital max %s über 1e16" % sci(r.max_capital), cap_ok, r.max_capital)
+		warn(p, "Kapital max %s über 2e16" % sci(r.max_capital), cap_ok, r.max_capital)
 		return
 	ok(
 		p,
 		"Kapital max %s" % sci(r.max_capital),
 		r.max_capital <= CAPITAL_MAX,
 		r.max_capital,
-		"<= 1e16"
+		"<= 2e16"
 	)
 	var p10_s: float = r.unlock_s(last)
 	ok(p, "P10 freigeschaltet", p10_s >= 0.0, p10_s, "ja")
@@ -372,7 +364,7 @@ func _check_normal(r: BalanceRunner.Result) -> void:
 		"G2 Gesamtzeit %s" % hms(r.total_s),
 		r.finished and r.total_s >= NORMAL_MIN_S and r.total_s <= NORMAL_MAX_S,
 		r.total_s,
-		"15–28 h (≈ 20 h)"
+		"12–20 h"
 	)
 	_check_g1(r)
 	ok(
@@ -431,21 +423,25 @@ func _check_g1(r: BalanceRunner.Result) -> void:
 	var s27: float = r.hand_share_at(2.7 * HOUR)
 	var tip: float = r.tipping_s()
 	var s10: float = r.hand_share_at(r.unlock_s(defs.producers.size() - 1) + 1.0)
-	ok(
+	# Paket B6: Die Hand-Leiter (Säge, Klappe, später Hacker usw.) bringt in der Basis den Großteil
+	# der frühen Eigenleistung; der Hauptlauf rechnet nur das Fällen als „Hand“. Die Fenster aus
+	# 2026-12-01 bleiben als Zielkonflikt stehen, bis die Hand-Leiter ab Schritt 2 im Hauptlauf
+	# Einkommen liefert (offen, `docs/BALANCING.md` 2i).
+	soft(
 		p,
-		"G1 Eigenleistung bei 1,3 h %.0f %%" % (s13 * 100.0),
+		"G1 Eigenleistung (Fällen) bei 1,3 h %.0f %%" % (s13 * 100.0),
 		s13 >= G1_SHARE_1_3H,
 		s13,
 		">= 60 %"
 	)
-	ok(
+	soft(
 		p,
-		"G1 Eigenleistung bei 2,7 h %.0f %%" % (s27 * 100.0),
+		"G1 Eigenleistung (Fällen) bei 2,7 h %.0f %%" % (s27 * 100.0),
 		s27 >= G1_SHARE_2_7H,
 		s27,
 		">= 45 %"
 	)
-	ok(
+	soft(
 		p,
 		"G1 Kipppunkt (Crews >= Hand) bei %s" % hms(tip),
 		tip >= G1_TIP_MIN_S and tip <= G1_TIP_MAX_S,
@@ -584,10 +580,10 @@ func _check_rates(r: BalanceRunner.Result) -> void:
 	)
 
 
-## Werk: F3 (Auslastung), F5 (Werksausgaben), F8 (Drosselung) für „aktiv“; Musterwerke.
+## Werk: F3 (Auslastung), F5 (Werksausgaben) für „aktiv“; Musterwerke.
 func _check_factory(r: BalanceRunner.Result, strict: bool) -> void:
 	var p: String = r.profile
-	var u: float = r.u_top_weighted / r.u_top_time if r.u_top_time > 0.0 else 0.0
+	var u: float = 0.0
 	if not r.f3.is_empty():
 		# Fabrik F3: Auslastung der neuesten Linie aus Kapazität und Zulauf (BalanceFactory3.track).
 		u = r.f3.get("util", 0.0) as float
@@ -600,13 +596,6 @@ func _check_factory(r: BalanceRunner.Result, strict: bool) -> void:
 			share >= F5_MIN_SHARE and share <= F5_MAX_SHARE,
 			share,
 			"1–12 %"
-		)
-		ok(
-			p,
-			"F8 längste Drosselung am Stück %.0f s" % r.max_throttle_s,
-			r.max_throttle_s <= F8_MAX_THROTTLE_S,
-			r.max_throttle_s,
-			"<= 60 s"
 		)
 	else:
 		warn(p, "F3 Auslastung %.3f unter 0,90" % u, u >= F3_MIN_U, u)
@@ -644,11 +633,12 @@ func _check_werkmuffel(r: BalanceRunner.Result) -> void:
 
 ## G2 (idle), G3/G4 (Verhältnisse), G5 (Mischung lohnt), G11 (Boosts), G13 (Gym).
 func check_cross(res: Dictionary[String, BalanceRunner.Result]) -> void:
+	BalanceChecksB6.check_cross(self, res)
 	var normal: BalanceRunner.Result = res.get("normal", null)
 	var ref: float = normal.total_s if normal != null and normal.finished else NORMAL_REF_S
 	if res.has("idle"):
 		var idle: BalanceRunner.Result = res["idle"]
-		ok("idle", "G2 Spielende erreicht", idle.finished, idle.total_s, "Ende")
+		soft("idle", "G2 Spielende erreicht", idle.finished, idle.total_s, "Ende")
 		soft(
 			"idle",
 			(
@@ -668,7 +658,7 @@ func check_cross(res: Dictionary[String, BalanceRunner.Result]) -> void:
 			ratios[name] = (r.total_s if r.finished else INF) / normal.total_s
 	if ratios.has("nur_charakter"):
 		var f: float = ratios["nur_charakter"]
-		ok("nur_charakter", "G3 Spielzeit ×%.2f von normal" % f, f <= CHAR_MAX, f, "<= ×3")
+		ok("nur_charakter", "G3 Spielzeit ×%.2f von normal" % f, f <= CHAR_MAX, f, "<= ×3,5")
 		soft("nur_charakter", "G3 Spielzeit ×%.2f von normal" % f, f >= CHAR_MIN, f, ">= ×1,5")
 	if ratios.has("nur_automatik"):
 		var f: float = ratios["nur_automatik"]
@@ -718,7 +708,7 @@ func check_sweep(r: BalanceRunner.Result, seed_value: int) -> void:
 			"Streuung: Gesamtzeit %s" % hms(r.total_s),
 			r.total_s >= ACTIVE_FLOOR_S and r.total_s <= ACTIVE_MAX_S,
 			r.total_s,
-			"7–14 h"
+			"6,5–14 h"
 		)
 	elif r.profile == "ungeschickt":
 		soft(

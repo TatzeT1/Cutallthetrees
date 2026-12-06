@@ -56,7 +56,6 @@ func start_trees() -> float:
 
 ## Kumuliert gefällte Weltbäume (Ä) im Zustand [param state] ohne Abzüge.
 func world_felled(state: GameState) -> float:
-	conc.offset = state.progress.plant_world
 	return conc.world_felled(state.felled)
 
 
@@ -72,7 +71,7 @@ func threshold(state: GameState) -> float:
 
 
 ## true, wenn [param t] im Zustand [param state] steht und gefällt werden kann (Urwald vor der
-## Front oder hiebsreifer Nachwuchs, nicht von Hand gefällt).
+## Front, nicht von Hand gefällt).
 func is_standing(state: GameState, t: ForestCells.TreeInfo) -> bool:
 	if t == null:
 		return false
@@ -105,24 +104,21 @@ func rank_check(state: GameState) -> Callable:
 	return func(t: ForestCells.TreeInfo) -> float: return k.next_clear(t.rank - start, c)
 
 
-## Gewicht (Ä) eines stehenden Baums als [Callable] (Nachwuchs = Plantagen-Klasse).
-func weight_check(state: GameState) -> Callable:
-	var ranks: Callable = rank_check(state)
+## Gewicht (Ä) eines stehenden Baums als [Callable].
+func weight_check(_state: GameState) -> Callable:
 	var k: Concession = conc
-	return func(t: ForestCells.TreeInfo) -> float:
-		var r: float = ranks.call(t)
-		return k.weight(k.class_at(t.cls, r))
+	return func(t: ForestCells.TreeInfo) -> float: return k.weight(t.cls)
 
 
 ## Klasse des stehenden Baums [param t] im Zustand [param state].
-func class_of(state: GameState, t: ForestCells.TreeInfo) -> int:
-	return conc.class_at(t.cls, conc.next_clear(t.rank - start_trees(), front(state)))
+func class_of(_state: GameState, t: ForestCells.TreeInfo) -> int:
+	return t.cls
 
 
 ## Gewicht beim Laden ([method HandFelled.resolve]): Baum und absoluter Rang -> Ä.
 func resolve_weight() -> Callable:
 	var k: Concession = conc
-	return func(t: ForestCells.TreeInfo, r: float) -> float: return k.weight(k.class_at(t.cls, r))
+	return func(t: ForestCells.TreeInfo, _r: float) -> float: return k.weight(t.cls)
 
 
 ## Rohe Hand-Fällungen des Zustands auflösen (nach dem Laden).

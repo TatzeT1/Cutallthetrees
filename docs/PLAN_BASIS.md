@@ -273,7 +273,7 @@ Spieler trägt Stamm (HandLogs) → Annahmestelle in der Welt → sofort Tube.pu
 - **Darstellung:** `src/world/base_world.gd` (N) baut Räume aus einem Modul-Kit (Wand-, Boden-, Decken-, Tür-, Fenstermodule je Stufe) als MultiMesh; verschlossene Räume zeigen eine zugesperrte Tür mit Preisschild-Symbol (kein Text im Modell; Preis als UI-Karte beim Anschauen). Freischalten: Tür fährt auf, Licht im neuen Raum flackert an (Neonröhren in Stufe 1, LED-Welle in Stufe 4).
 
 ### 4.5 Welt-Definitionen datengetrieben
-- `balance.json` `worlds[]` (N): `id`, `name_key`, `scene` (`world.tscn` mit Parametern), `terrain` (Asset-Ordner, z. B. `assets/terrain/map1/`), `seed`, `concession_trees`, `tree_classes` (Mischung), `price_mult`, `target_trees` (Zähler-Ziel der Welt), `stat_A` (Statistik-Parameter), `look` (Himmel/Palette/Nebel-Schlüssel, `defs_sky`), `unlock` (Preis + Voraussetzung), `reset_min_share` (0,5).
+- `balance.json` `worlds[]` (N): `id`, `name_key`, `scene` (`world.tscn` mit Parametern), `terrain` (Asset-Ordner, z. B. `assets/terrain/map1/`), `seed`, `concession_trees`, `tree_classes` (Mischung), `price_mult`, `target_trees` (Zähler-Ziel der Welt), `stat_A` (Statistik-Parameter), `look` (Himmel/Palette/Nebel-Schlüssel, `defs_sky`), `unlock` (Preis + Voraussetzung), `reset_min_share` (0,12, siehe 7.3).
 - Amazonas = einziger Eintrag in M6.2 (heutige Werte aus `world`, `target_trees`, `tree_classes`). Winter und Regenwald als **gesperrte Einträge ohne Szene** (nur Kartentisch-Anzeige „demnächst“, Entscheidung 7.6) – in M6.2 umgesetzt (B9).
 - Code liest Welt-Parameter nur über `WorldDef` (`src/core/defs_worlds.gd`, N); `Terrain`/`TerrainMap` bekommen den Asset-Pfad aus der Def statt aus einer Konstante. Damit ist eine zweite Welt später „nur“ Daten + Gelände + Look + Assets.
 
@@ -310,55 +310,55 @@ Abnahme: `grep -ri "plant\|sapling\|FactoryLayout"` in `src/` leer (bis auf bewu
 `CompanyState`, `BaseState`, `WorldRun`, `defs_worlds.gd`, `PlayerState.loc`, Befehl `travel` (ohne Szene), Lauf-Offset in `Concession`, Simulation tickt Basis + alle Welt-Läufe; Spielstand v10 wie 3.10; Digest-/Rundlauf-Tests.
 Abnahme: Rundlauf Speichern/Laden = gleicher Digest; zwei Spieler an zwei Orten deterministisch; Simulator läuft unverändert durch (Werte ± Toleranz).
 
-**B3 – Holz-Fluss: Welt-Annahmestellen, Röhre, Schacht-Quelle (M)**
+**B3 – Holz-Fluss: Welt-Annahmestellen, Röhre, Schacht-Quelle (M)** — **erledigt 2026-12-05 (Branch `basis-b3`, Abweichungen im Änderungslog PLAN.md)**
 `world_intakes.gd`, `tube.gd`, `TubeSink`, Teil `chute` in `factory3` und `FactorySim`, Rohverkauf-Überlauf, HR-Ziele, Offline in den Puffer, Ereignis `tube_drop`.
 Abnahme: Test „Crew-Holz kommt als Lose am Schacht an“, Überlauf-Preis, Offline-Deckel; W6 (Item-Sim gegen Planungsrechner ± 3 %) weiter grün.
 
-**B4 – Kern: Räume, Bauraster, Ausbaustufen (L)**
+**B4 – Kern: Räume, Bauraster, Ausbaustufen (L)** – **erledigt 2026-12-05** (Branch `basis-b4`; Abweichungen im Änderungslog `docs/PLAN.md`, u. a. `enforce_rooms` bis B8, Hafen/Bahn/Lkw/Planieren erst mit B8)
 `base_rooms.gd`, `BuildArea`-Schnittstelle (+ Übergangs-`WorldBuildArea`), Deckenhöhe in `FactoryStack`, Türfelder für Bänder, Befehle `room_unlock`, `base_stage_up`; `base` in `balance.json` mit Validator; Hafen/Bahn/Lkw/Planieren aus F3 entfernen (3.3).
 Abnahme: Bau außerhalb freigeschalteter Räume abgelehnt, Band durch Tür erlaubt, Wand nicht; Stapeln bis Decke; verify grün.
 
-**B5 – Kern: Hand-Stationen, `hand_work`, Leiter Hand → Auto (L)**
+**B5 – Kern: Hand-Stationen, `hand_work`, Leiter Hand → Auto (L)** – **erledigt 2026-12-05** (Branch `basis-b5` ab `basis-b3` + `basis-b4` + `basis-b2-fix`; Abweichungen im Änderungslog `docs/PLAN.md`: Stationen als Sidecar in `base.hand`, Klappe nach Kauf des Sägebocks, Pfad-Knoten und Überstunden offen)
 Teile `hand_*` (Rezept, Dauer, Minigame-Typ), Befehl `hand_work` mit Mindestdauer-Prüfung, Umrüsten (`station_upgrade`: Hand-Station → Maschine an Ort und Stelle), Fabrik-Pfad mit zwei Knoten je Schritt (2.2), `FactoryTasks` als Leiter, Charakter-Einfluss.
 Abnahme: Kette Stamm → Bretter → Klappe komplett von Hand im Test; Umrüsten erhält Position und Inhalt; kein Schnellfeuer (Test).
 
-**B6 – Simulator und Balancing-Struktur (XL)**
+**B6 – Simulator und Balancing-Struktur (XL) – ERLEDIGT 2026-12-06 (Branch `basis-b6`, Details im Änderungslog `docs/PLAN.md`)**
 Orts-Modell (Zeitanteile Basis/Welt je Profil, Warp-Kosten in Sekunden), Hand-Rate je Schritt, Reset-Strategie (ab Schwelle, wenn Front-Entfernung/Rate < x), „Besetzung wie zuletzt“; neue Asserts (erstes Brett ≤ 8 min, erste Automatisierung 35–60 min, 6–9 Konzessionen, keine Lücke > 3 min ohne Kauf/Aufgabe im Profil aktiv, werkmuffel ≥ 3 × normal); Checkpoints neu; `docs/BALANCING.md`.
 Abnahme: alle Profile in ihren Fenstern **als Struktur** (Feintuning User), Bericht mit Kurven.
 
-**B7 – Szenen-Architektur und Teleport-Grundgerüst (L)**
+**B7 – Szenen-Architektur und Teleport-Grundgerüst (L) – ERLEDIGT 2026-12-05 (Branch `basis-b7`, Details im Änderungslog `docs/PLAN.md`)**
 `GameRoot`, `SceneHost`, `scenes/base.tscn` als Graubox-Raum mit Teleporter-Feld, `scenes/world.tscn` (GameWorld ohne Werk/Plantage/Gym/Shop; Werk-Ansicht vorübergehend noch in der Welt via `WorldBuildArea`, falls B8 nicht fertig), Ladeablauf mit Platzhalter-Überblendung, Start immer in der Basis, HUD nach Ort (Kontext-Hinweise, Kompass nur Welt).
 Abnahme: Smoke-Test Start → Basis → Warp → Welt → fällen → Warp zurück, ohne Fehler; Messung Draw-Calls Welt zu Fuß vorher/nachher; Wechsel ≤ 4 s unter Xvfb.
 
-**B8 – Basis-Szene: Räume, Werk, Bau-Modus innen, Schacht (L)**
+**B8 – Basis-Szene: Räume, Werk, Bau-Modus innen, Schacht (L) – ERLEDIGT 2026-12-05 (Branch `basis-b8`, Details und Abweichungen im Änderungslog `docs/PLAN.md`)**
 `base_world.gd` mit Modul-Kit Stufe 1 (Platzhalter bis Assets), Werk-Ansichten aus der Welt in die Basis verschoben (3.3), Bau-Modus auf Raumboden mit Decke, Türen auf/zu, Schacht mit Fall-Animation; `WorldBuildArea` und Werk-Ansicht in der Welt löschen.
 Abnahme: Screenshots `basis_s1_totale`, `basis_tuer_*`, `basis_schacht_fall`; Smoke-Build baut Sägestraße in Halle A und Band durch Tür nach Halle B; Benchmark `base_s3_full` ≤ 3 Mio. Dreiecke inkl. Schatten, ≤ 400 Draw-Calls.
 
-**B9 – Basis-Stationen: Kartentisch, Werkzeugstand, Gym, Teleporter-Station (M)**
+**B9 – Basis-Stationen: Kartentisch, Werkzeugstand, Gym, Teleporter-Station (M)** – **erledigt** (Branch `basis-b9`, Änderungslog 2026-12-05)
 Kartentisch-Fenster (Welten, Konzession, Reset-Knopf mit Schwelle), Werkzeugstand (Shop-Fenster an neuem Ort), Gym-Ecke (Geräte + Gym-Minigames aus der laufenden Arbeit), Teleporter-Modell mit Tor/Ring.
 Abnahme: Smoke-Test kauft Werkzeug, trainiert, wählt Welt; Screenshots `basis_kartentisch`, `basis_werkzeugstand`, `basis_gym`.
 
-**B10 – Hand-Interaktionen: Minigame-Baukasten, Stationen, Umrüst-Moment (L)**
+**B10 – Hand-Interaktionen: Minigame-Baukasten, Stationen, Umrüst-Moment (L)** – **erledigt** (Branch `basis-b10`, Änderungslog 2026-12-06)
 Gemeinsamer Baukasten mit den Gym-Minigames (`src/core/minigame.gd` Logik, `src/ui/minigame_overlay.gd`), Ansichten der ≈ 12 Hand-Stationen (Platzhalter bis Assets), Perfekt-Treffer, Akkord-Bonus, Ton, Umrüst-Animation mit Kamerafahrt (keine Auto-Einstellung, Entscheidung 7.7).
 Abnahme: Screenshots `basis_hand_saegen`, `basis_umruesten`; Test der Minigame-Logik (Zonen, Takt) headless; Playtest-Frage „fühlt sich Sägen gut an?“.
 
-**B11 – Welt anpassen: Landepad, Annahmestellen setzen, Rohverkauf, Siedlung (M)**
+**B11 – Welt anpassen: Landepad, Annahmestellen setzen, Rohverkauf, Siedlung (M) – ERLEDIGT 2026-12-05 (Branch `basis-b11`, Details im Änderungslog `docs/PLAN.md`)**
 Landepad mit Teleporter und Haupt-Annahme, Mini-Bau-Modus nur für Annahmestellen (Ghost, auf gerodetem Boden, Anzahl per Knoten), Händler-Figur an der Annahme (Rohverkauf), HR-Tafel-Ziele, Siedlung als Kulisse (Innenräume raus, Wachturm begehbar), Taste „Heimkehr“, `site_keepout`.
 Abnahme: Screenshots `welt_landepad`, `welt_annahme`, `welt_rohverkauf`; Smoke: Annahme setzen, Abholer liefern dorthin, Lose erscheinen im Schacht.
 
-**B12 – Welt-Reset (M)**
+**B12 – Welt-Reset (M) – ERLEDIGT 2026-12-06 (Branch `basis-b12`, Details im Änderungslog `docs/PLAN.md`)**
 Befehl `world_reset`, Dialog „Neue Konzession“, „Besetzung wie letzte Konzession“, Rückbau-Gutschrift, Ticker/Quartalsbericht-Bezug, Wald-Neuaufbau in der Szene (alle Chunks neu), Statistik je Konzession im Abschlussbericht.
 Abnahme: Reset-Rundlauf (Reset → Speichern → Laden → Digest gleich), Wald vollständig, Crews 0, Geld/Werk/Skills unverändert; Screenshot `reset_dialog`.
 
-**B13 – Ausbaustufen-Optik Bruchbude → Hightech (L, hängt an Assets)**
+**B13 – Ausbaustufen-Optik Bruchbude → Hightech (L, hängt an Assets) – ERLEDIGT 2026-12-06 (Branch `basis-b13`, Details im Änderungslog `docs/PLAN.md`)**
 Modul-Kit je Stufe (4), Licht je Stufe (Neon flackernd → Industrie → LED-Linien), Deko (Planen, Eimer unter Tropfstellen → Glaswände, Bildschirme ohne Text), Stufen-Wechsel-Effekt.
 Abnahme: `basis_s1/s2/s3(/s4)_totale` nebeneinander als Vergleichsbild; Benchmark je Stufe im Budget.
 
-**B14 – Teleporter-Warp final und Audio (M)**
+**B14 – Teleporter-Warp final und Audio (M)** – **erledigt 2026-12-06** (Branch `basis-b14`; Abweichungen im Änderungslog `docs/PLAN.md`; Playtest-Frage „wirkt der Warp cool?“ offen)
 Warp-Shader, Materialisieren, Ton, Zwischenbild bei langsamer Ladezeit (Warp-Tunnel läuft weiter, kein Ladebalken), Shader-Vorwärmen beim ersten Start.
 Abnahme: `teleport_warp_mitte`; kein Bild > 100 ms Hänger nach dem Warp (Frame-Log); Playtest-Frage „wirkt der Warp cool?“.
 
-**B15 – Texte, Tutorial, Abnahme M6.2 (M)**
+**B15 – Texte, Tutorial, Abnahme M6.2 (M)** – **erledigt 2026-12-06** (Branch `basis-b15`, Änderungslog `docs/PLAN.md`; Playtest-Fragen in 5.5 offen)
 i18n DE/EN (Gags je Sprache neu), Aufgabenliste/Tutorial ab Spielstart in der Basis, `MULTIPLAYER.md` Abschnitt „Basis & Welten“, `VERIFY_FULL=1` grün, Playtest-Fragen.
 Abnahme: siehe 5.5.
 
@@ -592,7 +592,7 @@ Key art of a pristine deep rainforest concession: gigantic emergent trees with b
 Die offenen Fragen sind beantwortet; die betroffenen Stellen im Plan sind angepasst.
 1. **Siedlung:** bleibt als Kulisse ohne Funktion; Innenräume raus, Wachturm bleibt begehbar (3.4, B11).
 2. **Reset:** Fahrzeuge bleiben (Konzernbesitz, stehen danach am Landepad); Annahmestellen werden zurückgebaut mit voller Gutschrift, die Haupt-Annahme am Landepad bleibt (4.7).
-3. **Reset-Schwelle:** ab 50 % gerodet (1.3, `reset_min_share` = 0,5).
+3. **Reset-Schwelle:** ab 12 % gerodet (1.3, `reset_min_share` = 0,12). Ursprünglich 50 %; der User hat am 2026-12-06 die 12 % aus B6 bestätigt (bei 280.000 Bäumen Welt ergeben 50 % nur 2 Konzessionen). Texte zeigen den Datenwert, keine feste Zahl.
 4. *(siehe 2)*
 5. **Rohverkauf an der Annahmestelle:** ja (1.2, 4.3).
 6. **Gesperrte Welten am Kartentisch** („demnächst“): ja, in M6.2 (4.5, B9).

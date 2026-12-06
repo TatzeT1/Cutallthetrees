@@ -9,10 +9,7 @@ extends RefCounted
 
 const KEYS: PackedStringArray = [
 	"concession_trees",
-	"rotations",
-	"regrow_keep_trees",
 	"expansion_trees",
-	"goal_mult",
 	"border_margin_m",
 	"border_expansion_m",
 	"border_soft_m",
@@ -39,15 +36,8 @@ class WorldDef:
 	extends RefCounted
 	## Bäume im Konzessionsgebiet (eine Rodung; bestimmt seine Fläche bei realer Dichte).
 	var concession_trees: float = 280000.0
-	## Rodungen bis zum Spielende: genau eine (Urwald, kein Nachwuchs; M5.8 B2, FORTSCHRITT 7.1).
-	var rotations: int = 1
-	## Bäume um das Basislager (kleinste Ränge), die nie nachwachsen (Betriebsgelände).
-	var regrow_keep_trees: float = 0.0
 	## Vorbereitet (Konzept 0d.5): Bäume je Konzessions-Erweiterung; 0 = keine Erweiterung.
 	var expansion_trees: float = 0.0
-	## Plantagen-Kreislauf (FORTSCHRITT 7.5): Das Ziel entspricht so viel Mal den Weltbäumen des
-	## Urwalds; die Differenz kommt aus der Plantagenernte (1 = nur Urwald).
-	var goal_mult: float = 1.0
 	## Weltgrenze ([WorldBorder]): Rand (m) hinter dem Konzessionsumriss, Zuwachs (m) je
 	## Konzessions-Erweiterung und Breite (m) der weichen Zone vor der Grenze.
 	var border_margin_m: float = 200.0
@@ -72,20 +62,33 @@ static func default_world() -> WorldDef:
 	return w
 
 
-## Liest den optionalen Abschnitt "world" in [param data].
+## Liest die Welt-Definitionen aus [param data]: der Abschnitt "worlds" ([DefsWorlds], Paket B2)
+## oder, ohne ihn, der ältere Abschnitt "world" (kleine Test-Daten); beides zugleich ist ein
+## Fehler. [member Defs.world] bleibt der Zugriff auf die Standard-Welt (die erste aktive).
 static func parse(d: Defs, data: Dictionary) -> void:
 	d.world = default_world()
+	d.worlds = DefsWorlds.legacy(d.world)
+	if data.has("worlds"):
+		if data.has("world"):
+			d._err("world", "neben 'worlds' nicht erlaubt (die Welt steht dort)")
+		DefsWorlds.parse(d, data)
+		return
 	if not data.has("world"):
 		return
 	var e: Dictionary = d._req_dict(data, "world", "")
-	var p: String = "world"
-	d._check_keys(e, KEYS, p)
+	d.world = parse_def(d, e, "world")
+	d.worlds = DefsWorlds.legacy(d.world)
+
+
+## Liest eine Welt (Konzessionsgebiet und Baumklassen) aus [param e]; [param p] ist der Pfad.
+## [param extra] = weitere erlaubte Felder (die Felder der Welt-Definition).
+static func parse_def(d: Defs, e: Dictionary, p: String, extra: PackedStringArray = []) -> WorldDef:
+	var keys: PackedStringArray = KEYS.duplicate()
+	keys.append_array(extra)
+	d._check_keys(e, keys, p)
 	var w: WorldDef = WorldDef.new()
 	w.concession_trees = d._req_num(e, "concession_trees", p)
-	w.rotations = d._req_int(e, "rotations", p)
-	w.regrow_keep_trees = d._opt_num(e, "regrow_keep_trees", p, 0.0)
 	w.expansion_trees = d._opt_num(e, "expansion_trees", p, 0.0)
-	w.goal_mult = d._opt_num(e, "goal_mult", p, 1.0)
 	w.border_margin_m = d._opt_num(e, "border_margin_m", p, 200.0)
 	w.border_expansion_m = d._opt_num(e, "border_expansion_m", p, 250.0)
 	w.border_soft_m = d._opt_num(e, "border_soft_m", p, 30.0)
@@ -99,21 +102,24 @@ static func parse(d: Defs, data: Dictionary) -> void:
 		tc.share = d._req_num(c, "share", cp)
 		tc.price_factor = d._opt_num(c, "price_factor", cp, 1.0)
 		w.tree_classes.append(tc)
-	d.world = w
+	return w
 
 
 ## Wertebereiche und Querverweise.
 static func validate(d: Defs) -> void:
-	var w: WorldDef = d.world
-	var p: String = "world"
+	if d.worlds.size() == 1 and d.worlds[0].legacy:
+		validate_def(d, d.world, "world")
+	else:
+		DefsWorlds.validate(d)
+
+
+## Prüft eine einzelne Welt unter dem Pfad [param p].
+static func validate_def(d: Defs, w: WorldDef, p: String) -> void:
 	d._in_range(w.concession_trees, 1000.0, 5.0e6, p + ".concession_trees")
-	d._in_range(float(w.rotations), 1.0, 1.0, p + ".rotations")
 	d._at_least(w.expansion_trees, 0.0, p + ".expansion_trees")
-	d._in_range(w.goal_mult, 1.0, 3.0, p + ".goal_mult")
 	d._in_range(w.border_margin_m, 50.0, 1000.0, p + ".border_margin_m")
 	d._in_range(w.border_expansion_m, 0.0, 2000.0, p + ".border_expansion_m")
 	d._in_range(w.border_soft_m, 5.0, 200.0, p + ".border_soft_m")
-	d._in_range(w.regrow_keep_trees, 0.0, w.concession_trees * 0.5, p + ".regrow_keep_trees")
 	if w.tree_classes.is_empty():
 		d._err(p + ".tree_classes", "mindestens eine Baumklasse nötig")
 	var ids: Dictionary[String, String] = {}

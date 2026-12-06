@@ -90,11 +90,6 @@ uniform vec2 near_fade = vec2(40.0, 160.0);
 uniform vec2 outline_blend = vec2(0.004, 0.4);
 // Rodungsradius ρ(gefällt + Start-Lichtung) in Metern.
 uniform float clear_radius = 8.0;
-// Nachwuchs (M5.5b Teil 3, Concession.plant_bounds als Radien): Plantage bei eff ≤ x und bei
-// y < eff ≤ z; −1 = Bereich leer.
-uniform vec3 plant_radii = vec3(-1.0);
-// Betriebsgelände um das Basislager: dort wächst nie etwas nach (Radius, Concession.keep).
-uniform float plant_keep = 0.0;
 // Frisch geschlagener Saum an der Front (M5.5 Teil 4, Konzept 5.3): 1–2 Bildpunkte heller,
 // nur aus der Höhe, damit die Bewegung der Front auch aus 5 km sichtbar ist.
 uniform float front_seam = 1.0;
@@ -667,20 +662,6 @@ vec3 outside(vec2 p, float th, float dout, float px) {
 	return crowns(p, px, c, 0.35, 3);
 }
 
-// Nachwuchs (M5.5b Teil 3): Plantage in Reihen (4 × 3,5 m), Kronen wachsen mit [param grow];
-// kleiner als ein paar Bildpunkte die mittlere Bedeckung.
-vec3 plantation(vec2 p, float px, vec3 bare, float grow) {
-	vec2 q = vec2(dot(p, vec2(0.8, 0.6)), dot(p, vec2(-0.6, 0.8)));
-	vec2 cell = vec2(abs(fract(q.x / 3.5) - 0.5) * 3.5, abs(fract(q.y / 4.0) - 0.5) * 4.0);
-	float r = mix(0.35, 1.75, grow);
-	float w = max(px * 0.5, 0.05);
-	float crown = 1.0 - smoothstep(r - w, r + w, length(cell));
-	float cover = clamp(PI * r * r / 14.0, 0.0, 1.0);
-	float m = mix(cover, crown, lod_vis(px, 3.5));
-	vec3 leaf = mix(col_leaf_light, col_pasture, 0.35) * mix(0.94, 1.04, smoothstep(0.3, 0.7, lnoise(p, 60.0, px)));
-	return mix(bare * 0.92, leaf, m);
-}
-
 // Wasserfälle (Paket Q, H5): rgb = Farbe, a = Deckung. Statt Kacheln aus Spalten und
 // Höhenbändern (wirkte wie eine fehlende Textur) fließen lange, weiche Schlieren senkrecht nach
 // unten (Rauschen, in der Höhe gestreckt, mit der Zeit verschoben); der Rand franst leicht aus,
@@ -980,22 +961,6 @@ void fragment() {
 		trail_col *= mix(0.92, 1.06, aastep(0.5, lnoise(p + 9.1, 3.0, px), 0.1));
 		bare = mix(bare, trail_col, rd.w);
 		bare = mix(bare, col_soil * 0.7, rd.z * 0.5);
-		float pl = 0.0;
-		float grow = 0.0;
-		if (plant_radii.x >= 0.0 && eff <= plant_radii.x && eff > plant_keep) {
-			pl = 1.0;
-			grow = clamp((plant_radii.x - eff) / (plant_radii.x * 0.15 + 40.0), 0.0, 1.0);
-		}
-		if (plant_radii.y >= 0.0 && eff > plant_radii.y && eff <= plant_radii.z) {
-			pl = 1.0;
-			grow = clamp((plant_radii.z - eff) / (plant_radii.z * 0.15 + 40.0), 0.0, 1.0);
-		}
-		pl *= 1.0 - in_pad;
-		if (pl > 0.0) {
-			// Nah stehen die 3D-Bäume des Nachwuchses: darunter nur dunklerer Boden.
-			vec3 under = mix(bare, col_floor * 1.15, 0.45 * grow);
-			bare = mix(bare, r_cam < trees_radius ? under : plantation(p, px, bare, grow), pl);
-		}
 		bare = mix(bare, col_pasture * lum.g, in_pad * 0.85);
 		// Schatten des Waldrands (bis ~8 m bzw. 2 Bildpunkte), kühl getönt.
 		float shadow = max(1.0 - smoothstep(0.0, 8.0, dist_m), 1.0 - smoothstep(0.5, 2.5, -s));

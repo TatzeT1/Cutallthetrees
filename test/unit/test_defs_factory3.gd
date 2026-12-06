@@ -29,8 +29,8 @@ func test_balance_factory3_is_valid() -> void:
 	assert_eq(defs.errors, PackedStringArray(), "balance.json gültig")
 	var f: DefsFactory3.Factory3Def = defs.factory3
 	assert_true(f.enabled)
-	assert_eq(f.items.size(), 31)
-	assert_eq(f.recipes.size(), 31)
+	assert_eq(f.items.size(), 30)
+	assert_eq(f.recipes.size(), 30)
 	assert_gt(f.parts.size(), 35)
 	assert_not_null(f.item("co2cert"))
 	assert_not_null(f.part("pyrolysis_plant"))

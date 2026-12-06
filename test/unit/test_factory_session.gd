@@ -2,6 +2,7 @@ extends GutTest
 ## Fabrik F3 in der Partie (M5.9 Paket D): Werks-Befehle, 10-Hz-Takt, Erlös, Zulauf der Abholer
 ## an die Annahmen, Waren tragen und verkaufen, Speichern/Laden (W8), Offline (W12).
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 ## Feld im Betriebsgelände (immer Bauland; Welt-z = −y, Gelände ab z 46).
 const CX: int = 60
@@ -11,7 +12,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(p_seed: int = 5, capital: float = 1.0e6) -> GameSession:
@@ -39,15 +40,14 @@ func _run(s: GameSession, seconds: float, step: float = 0.1) -> void:
 # --- Daten und Schalter --------------------------------------------------------------------
 
 
-func test_f3_is_default_and_old_path_is_off() -> void:
+func test_f3_is_default() -> void:
 	assert_true(defs.is_valid(), str(defs.errors))
-	assert_true(Factory.f3(defs))
-	assert_false(Factory.enabled(defs), "alter Werkspfad aus")
+	assert_true(FactoryPricing.f3(defs))
 	assert_gt(defs.factory3.unlock_stage.size(), 20)
 	assert_eq(defs.factory3.stage_of("lumber"), 1, "Tabelle nur noch für Bestandsschutz und Bot")
 	var s: GameSession = _session()
 	# Händlerpreis ist der Rohholzpreis mit Fremdvergabe (kein u_k).
-	var raw: float = Factory.price_raw(defs, 1) * s.eco.modifiers(s.state).price_mult
+	var raw: float = FactoryPricing.price_raw(defs, 1) * s.eco.modifiers(s.state).price_mult
 	assert_almost_eq(s.eco.price_per_tree(s.state), raw, 1e-12)
 
 
@@ -81,10 +81,6 @@ func test_rejects_locked_occupied_land_and_money() -> void:
 	assert_eq(
 		s.apply(GameCommand.f3_place("storage_s", CX, CZ)).reason, FactoryMap.OCCUPIED, "belegt"
 	)
-	# Im dichten Wald (weit vom Betriebsgelände) ist kein Bauland.
-	assert_eq(
-		s.apply(GameCommand.f3_place("storage_s", -200, 120)).reason, FactoryMap.NO_LAND, "Wald"
-	)
 	var poor: GameSession = _session(5, 3.0)
 	assert_eq(
 		poor.apply(GameCommand.f3_place("sawmill", CX, CZ)).reason,
@@ -93,7 +89,7 @@ func test_rejects_locked_occupied_land_and_money() -> void:
 	)
 	assert_eq(poor.state.works.map.count(), 0, "nichts gebaut")
 	assert_true(poor.state.works.is_empty(), "leeres Werk steht nicht im Spielstand")
-	assert_false(poor.state.to_dict().has("maps"))
+	assert_false((poor.state.to_dict()["base"] as Dictionary).has("factory"))
 
 
 func test_belt_is_all_or_nothing_and_config_changes_recipe() -> void:
@@ -359,13 +355,13 @@ func test_without_works_the_haul_path_is_bit_identical() -> void:
 
 func test_block_roundtrip_and_digest_stable_without_works() -> void:
 	var plain: GameState = GameState.new_game(defs)
-	assert_false(plain.to_dict().has("maps"), "ohne Werk kein Block")
+	assert_false((plain.to_dict()["base"] as Dictionary).has("factory"), "ohne Werk kein Block")
 	var s: GameSession = _session()
 	_line(s)
 	s.state.works.offer(36.0, 36.0)
 	_run(s, 10.0)
 	var d: Dictionary = s.state.to_dict()
-	assert_true(d.has("maps"))
+	assert_true((d["base"] as Dictionary).has("factory"))
 	var text: String = SaveCodec.serialize(s.state, T0)
 	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(text, defs, T0)
 	assert_true(back.ok)
@@ -441,30 +437,13 @@ func test_gate_follows_fabrik_nodes_not_the_stage() -> void:
 	assert_eq(s.state.works.map.part_at(CX + 6, CZ + 8).mk, 2)
 
 
-func test_old_saves_get_the_nodes_of_their_stage() -> void:
+func test_saved_game_gets_no_gifted_nodes() -> void:
 	var s: GameSession = _session()
 	s.state.refinement_level = 3
-	var d: Dictionary = s.state.to_dict()
-	d["version"] = 7
-	(d["progress"] as Dictionary).erase("fab_grant")
-	var r: SaveCodec.DecodeResult = SaveCodec.decode(d, defs, T0)
-	assert_true(r.ok)
-	assert_true(r.migrated)
-	var open: PackedStringArray = FactoryUnlocks.of(defs, r.state)
-	for id: String in ["trucks", "foundation", "belt_mk2", "belt_mk3", "storage_l", "chipper"]:
-		assert_true(open.has(id), id)
-	assert_false(open.has("belt_mk4"), "Stufe 5")
-	assert_false(open.has("blueprints"), "nie freigegeben")
-	assert_false(r.state.progress.fab_grant, "Marke erledigt")
-	# Wieder speichern und laden: nichts kommt dazu, der Hash bleibt.
-	var back: SaveCodec.DecodeResult = SaveCodec.deserialize(
-		SaveCodec.serialize(r.state, T0), defs, T0
-	)
-	assert_eq(back.state.digest(), r.state.digest())
-	# Ein neues Spiel auf Stufe 3 bekommt nichts geschenkt.
 	var fresh: SaveCodec.DecodeResult = SaveCodec.deserialize(
 		SaveCodec.serialize(s.state, T0), defs, T0
 	)
+	assert_true(fresh.ok)
 	assert_eq(
 		FactoryUnlocks.of(defs, fresh.state), PackedStringArray(["lumber", "tropical", "palmoil"])
 	)

@@ -260,7 +260,7 @@ func test_runway_lies_on_flat_dry_land_clear_of_settlement_and_roads() -> void:
 			assert_eq(t.water_depth(x, c.y + dz), 0.0, "Piste trocken")
 		x += 10.0
 	assert_false(Terrain.in_settlement(c.x + hl, c.y, hw + 40.0), "Abstand zur Siedlung")
-	assert_false(FactoryVisual.in_site(c.x + hl, c.y, 40.0), "Abstand zum Werk")
+	assert_false(FactorySite.in_site(c.x + hl, c.y, 40.0), "Abstand zum Werk")
 	# Straßen (Strahlen vom Ursprung) queren die Piste nicht.
 	for theta: float in t.map.road_spokes():
 		var along: float = (c.y + 0.0) / sin(theta) if absf(sin(theta)) > 0.01 else INF

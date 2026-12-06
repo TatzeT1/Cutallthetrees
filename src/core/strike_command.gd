@@ -70,8 +70,7 @@ static func run(
 	var log_classes: PackedInt32Array = []
 	for i: int in strike.felled.size():
 		var ft: ForestCells.TreeInfo = strike.felled[i]
-		var rank_i: float = ranks.call(ft)
-		var ci: int = k.class_at(ft.cls, rank_i)
+		var ci: int = ft.cls
 		if ci != cls:
 			label = -1
 		if strike.swath == null:

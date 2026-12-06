@@ -3,6 +3,7 @@ extends GutTest
 ## (R2), Wirkung auf die Lieferung an die Annahmen und die Kapazität ([HaulSim]), Zulauf-Zeilen
 ## der Annahme-Karte. Ohne Zuteilung bleibt alles bitgleich wie vor der Tafel.
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const T0: float = 1_795_000_000.0
 const CX: int = 60
 const CZ: int = -38
@@ -11,7 +12,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(carriers: int = 40, forwarders: int = 0, intakes: int = 1) -> GameSession:
@@ -142,7 +143,7 @@ func test_command_validates_and_sets() -> void:
 	assert_eq(s.state.progress.hr.count("carrier", intake), 0)
 	assert_eq(_hr(s, "carrier", "intake:999", 1).reason, HrBoard.BAD_TARGET)
 	assert_eq(_hr(s, "truck", intake, 1).reason, HrBoard.BAD_TARGET)
-	assert_eq(_hr(s, "gardener", HrBoard.TRADER, 1).reason, HrBoard.BAD_KIND)
+	assert_eq(_hr(s, "gibt_es_nicht", HrBoard.TRADER, 1).reason, HrBoard.BAD_KIND)
 	assert_ne(GameCommand.check(GameCommand.make(GameCommand.HR_ASSIGN, {"kind": 1})), "")
 	var neg: Dictionary = GameCommand.hr_assign("carrier", "store", -1)
 	assert_ne(GameCommand.check(neg), "")

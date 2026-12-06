@@ -39,23 +39,6 @@ func test_balance_loads_haulers() -> void:
 	assert_null(h.kind("nope"))
 
 
-func test_balance_loads_forestry() -> void:
-	var f: DefsProgress.ForestryDef = defs.progress.forestry
-	assert_true(f.enabled)
-	assert_eq(f.rot_s, PackedFloat64Array([240.0, 540.0, 720.0]))
-	assert_eq(f.growth_s, PackedFloat64Array([240.0, 720.0, 1200.0]))
-	assert_eq(f.harvest_value, PackedFloat64Array([0.5, 1.0]))
-	assert_almost_eq(f.tree_weight, 0.57, 1e-9)
-	assert_eq(f.max_lots, 4096)
-	assert_almost_eq(f.lot_merge_s, 60.0, 1e-9)
-	assert_almost_eq(f.hand_plant_s, 2.5, 1e-9)
-	assert_almost_eq(f.kind("gardener").plant_rate, 0.2, 1e-9)
-	assert_eq(f.kind("gardener").max_count, 40)
-	assert_eq(f.kind("crawler").req, "gardener")
-	assert_almost_eq(f.kind("harvest").harvest_rate, 1.2, 1e-9)
-	assert_almost_eq(defs.progress.character.plant_sp, 2.0, 1e-9)
-
-
 func test_logistics_cost_curve_is_monotone() -> void:
 	var h: DefsProgress.HaulersDef = defs.progress.haulers
 	assert_lt(h.kind("carrier").cost, h.kind("forwarder").cost)
@@ -65,17 +48,14 @@ func test_logistics_cost_curve_is_monotone() -> void:
 func test_missing_blocks_allowed() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Defs.DEFAULT_PATH))
 	data.erase("haulers")
-	data.erase("forestry")
 	var d: Defs = Defs.from_dict(data)
 	assert_eq(d.errors, PackedStringArray(), "\n".join(d.errors))
 	assert_false(d.progress.haulers.enabled)
-	assert_false(d.progress.forestry.enabled)
 
 
 func test_fixture_without_blocks() -> void:
 	var d: Defs = Fixture.minimal_defs()
 	assert_false(d.progress.haulers.enabled)
-	assert_false(d.progress.forestry.enabled)
 
 
 func test_haulers_validator() -> void:
@@ -125,30 +105,3 @@ func test_hauler_defaults_without_json_fields() -> void:
 	assert_almost_eq(h.kind("truck").load_st, 40.0, 1e-9)
 	assert_almost_eq(h.kind("truck").speed_mps, 12.0, 1e-9)
 	assert_almost_eq(h.kind("truck").handle_s, 120.0, 1e-9)
-
-
-func test_forestry_validator() -> void:
-	var errs: PackedStringArray = _broken(
-		func(d: Dictionary) -> void: (d["forestry"] as Dictionary)["rot_s"] = [240, 720, 540]
-	)
-	assert_true(_has(errs, "rot_s"), "\n".join(errs))
-	errs = _broken(
-		func(d: Dictionary) -> void: (d["forestry"] as Dictionary)["growth_s"] = [240, 720]
-	)
-	assert_true(_has(errs, "growth_s"), "\n".join(errs))
-	errs = _broken(
-		func(d: Dictionary) -> void: (d["forestry"] as Dictionary)["harvest_value"] = [1.0, 0.5]
-	)
-	assert_true(_has(errs, "harvest_value"), "\n".join(errs))
-	errs = _broken(
-		func(d: Dictionary) -> void:
-			((d["forestry"] as Dictionary)["kinds"] as Array)[1]["req"] = "nix"
-	)
-	assert_true(_has(errs, "nix"), "\n".join(errs))
-	errs = _broken(
-		func(d: Dictionary) -> void:
-			((d["forestry"] as Dictionary)["kinds"] as Array)[0]["plant_rate"] = 0.0
-	)
-	assert_true(_has(errs, "plant_rate"), "\n".join(errs))
-	errs = _broken(func(d: Dictionary) -> void: (d["forestry"] as Dictionary)["max_lots"] = 0)
-	assert_true(_has(errs, "max_lots"))

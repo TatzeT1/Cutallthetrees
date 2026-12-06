@@ -9,6 +9,10 @@ extends Node
 ## Unbegrenzt viele Runden, keine SP-Kosten. E oder Laufen beendet die Einheit (Befehl `gym` mit
 ## `on = false`). Die Regeln (Wertung, XP, Abo, Belegung) liegen im Core ([GymTraining],
 ## [Character]); diese Klasse führt die Runde und zeigt sie.
+##
+## Seit Paket B9 steht die Gym-Ecke in der Basis ([GymStation]): die Klasse kennt keine Welt mehr,
+## nur Bühne (Elternknoten der Übungskamera), Spielerfigur ([PlayerRig]), Halle ([GymHall]) und
+## die Meldung der Körperlage an den Kern.
 
 ## Kurze Meldung ohne Taste (Übersetzungs-Key), z. B. „Ohne Gym-Abo …“.
 signal notice(key: String)
@@ -48,7 +52,6 @@ const REASON_KEYS: Dictionary[String, String] = {
 	Character.DEVICE_BUSY: "GYM_NOTICE_BUSY",
 }
 
-var world: GameWorld = null
 ## Gerät in Benutzung (ID aus `balance.json`, "" = keins) und Sekunden seit dem Start.
 var device: String = ""
 var elapsed: float = 0.0
@@ -68,6 +71,10 @@ var figure: GymFigure = null
 var last_dir: int = -1
 var last_dir_t: float = -10.0
 
+var _stage: Node3D = null
+var _rig: PlayerRig = null
+var _hall: GymHall = null
+var _report: Callable = Callable()
 var _camera: Camera3D = null
 var _model: String = ""
 var _stand: Vector3 = Vector3.ZERO
@@ -79,14 +86,19 @@ var _anim_t: float = 0.0
 var _stamped: bool = false
 
 
-func setup(p_world: GameWorld) -> void:
+## [param p_stage]: Elternknoten der Übungskamera, [param p_rig]: Spielfigur, [param p_hall]: die
+## Geräte, [param p_report]: meldet die Körperlage an den Kern (vor dem Befehl `gym`).
+func setup(p_stage: Node3D, p_rig: PlayerRig, p_hall: GymHall, p_report: Callable) -> void:
 	name = "GymControl"
-	world = p_world
+	_stage = p_stage
+	_rig = p_rig
+	_hall = p_hall
+	_report = p_report
 
 
 ## Die Halle (null, solange das Modell fehlt).
 func hall() -> GymHall:
-	return world.fleet_view.settlement.gym if world.fleet_view != null else null
+	return _hall
 
 
 func using() -> bool:
@@ -141,7 +153,7 @@ func start(id: String) -> bool:
 	var pose: Dictionary = h.use_pose(key)
 	if pose.is_empty():
 		return false
-	world.report_body()
+	_report_body()
 	var r: CommandResult = GameManager.submit(GameCommand.gym(id, true))
 	if not r.ok:
 		notice.emit(REASON_KEYS.get(r.reason, "GYM_NOTICE_TIRED"))
@@ -151,7 +163,7 @@ func start(id: String) -> bool:
 	elapsed = 0.0
 	_stand = pose["stand"]
 	_yaw = pose["yaw"]
-	var rig: PlayerRig = world.rig
+	var rig: PlayerRig = _rig
 	rig.station_lock = true
 	rig.place(_stand, _yaw)
 	_make_camera(pose, key)
@@ -192,12 +204,12 @@ func stop(with_notice: bool = false) -> void:
 	if _camera != null:
 		_camera.queue_free()
 		_camera = null
-	var rig: PlayerRig = world.rig
+	var rig: PlayerRig = _rig
 	rig.station_lock = false
 	rig.place(_stand, _yaw)
 	rig.camera().visible = true
 	rig.camera().make_current()
-	world.report_body()
+	_report_body()
 	if with_notice:
 		notice.emit("GYM_NOTICE_DONE")
 	stopped.emit(id)
@@ -210,7 +222,7 @@ func _make_camera(pose: Dictionary, key: String) -> void:
 	_camera.fov = CAMERA_FOV
 	_camera.near = 0.05
 	_camera.far = 600.0
-	world.add_child(_camera)
+	_stage.add_child(_camera)
 	var at: Vector3 = pose["camera"]
 	var spot: Vector3 = pose["spot"]
 	var height: float = LOOK_HEIGHT.get(key, 1.0)
@@ -219,7 +231,12 @@ func _make_camera(pose: Dictionary, key: String) -> void:
 	_camera.look_at(aim, Vector3.UP)
 	_camera.make_current()
 	# Die Ego-Kamera samt Werkzeug in der Hand bleibt für die Übungskamera unsichtbar.
-	world.rig.camera().visible = false
+	_rig.camera().visible = false
+
+
+func _report_body() -> void:
+	if _report.is_valid():
+		_report.call()
 
 
 func _make_figure(h: GymHall, key: String) -> void:

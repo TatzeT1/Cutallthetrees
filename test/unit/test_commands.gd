@@ -6,6 +6,7 @@ extends GutTest
 
 ## Leiter-Stufen (M5.6b): Die Schlag-Tests laufen mit der rostigen Axt (0,5 Bäume je Schlag),
 ## mit dem Zahnstocher bräuchte ein Baum Hunderte Schläge.
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
 const RUSTY_AXE: int = 7
 const CHAINSAW: int = 10
 
@@ -13,7 +14,7 @@ var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session(p_seed: int = 77) -> GameSession:
@@ -71,8 +72,6 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		# Handholz (M5.7 Teil 2): nach einem Schlag liegt noch kein Stamm; Ablehnung beidseitig.
 		GameCommand.pile_take(),
 		GameCommand.pile_put(),
-		GameCommand.plant(0, 0, 0),
-		GameCommand.strike_plant(0, 0, 0),
 		GameCommand.hand_drop("trader"),
 		GameCommand.click(),
 		GameCommand.buy_node(node, 1),
@@ -87,13 +86,11 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		GameCommand.overclock(1),
 		GameCommand.bribe(),
 		GameCommand.pay_resistance(),
-		# Werk (M5.7): vor Bauholz gesperrt; Ablehnung gleich auf beiden Seiten.
-		GameCommand.factory_place("intake", 0, 0),
-		GameCommand.factory_belt(0, 2, 0, 4),
-		GameCommand.factory_config(0, 0, "", 100),
-		GameCommand.factory_blueprint("model:lumber:base"),
-		GameCommand.factory_remove(0, 0),
 		# Fabrik F3 (M5.9 Paket D): Teil-ID gibt es nicht; Ablehnung beidseitig gleich.
+		GameCommand.f3_place("intake", 0, 0),
+		GameCommand.f3_belt(0, 2, 0, 4),
+		GameCommand.f3_config(1, "", 100),
+		GameCommand.f3_remove(1),
 		GameCommand.factory_insert(1),
 		GameCommand.factory_take(1, "planks", 1),
 		GameCommand.station_route(1, "trader", 1),
@@ -128,6 +125,23 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		# HR-Tafel: ohne Abholer abgelehnt, beidseitig gleich.
 		GameCommand.hr_assign("carrier", "store", 1),
 		GameCommand.incident_clear(1),
+		# Ortswechsel (B2): von der Basis in die Welt, beidseitig gleich.
+		GameCommand.travel("amazon"),
+		# Basis-Ausbau (B4): Raum freischalten und Stufe kaufen, beidseitig gleich.
+		GameCommand.room_unlock("hall_b"),
+		GameCommand.base_stage_up(),
+		# Hand-Stationen (B5): beidseitig gleich (auch die Ablehnung außerhalb der Basis).
+		GameCommand.travel("base"),
+		GameCommand.station_place("saw_bench", 5, 3),
+		GameCommand.hand_work("saw_bench", 1),
+		GameCommand.station_upgrade("saw_bench"),
+		# Annahmestellen (B11): außerhalb der Welt abgelehnt, beidseitig gleich.
+		GameCommand.intake_place(20.0, 14.0),
+		GameCommand.intake_hand_in(0),
+		GameCommand.intake_sell(0),
+		# Welt-Reset (B12): zu früh bzw. ohne Besetzung abgelehnt, beidseitig gleich.
+		GameCommand.world_reset("amazon"),
+		GameCommand.world_rehire("amazon"),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

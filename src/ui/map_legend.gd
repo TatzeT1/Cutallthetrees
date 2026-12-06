@@ -99,7 +99,7 @@ func refresh(snap: MapModel.Snapshot) -> void:
 		_row("border", tr("MAP_BORDER"))
 	for k: String in MapStyle.legend_kinds(snap):
 		_row("badge:" + k, tr("MAP_KIND_" + k.to_upper()))
-	for z: String in [MapModel.Z_FACTORY, MapModel.Z_PLANTATION]:
+	for z: String in [MapModel.Z_FACTORY]:
 		for zone: MapModel.Zone in snap.zones:
 			if zone.kind == z:
 				_row("zone:" + z, tr("MAP_ZONE_" + z.to_upper()))

@@ -21,7 +21,6 @@ static func prepare(session: GameSession, mode: String) -> void:
 	st.felled = defs.target_trees * (1.1 if poor else 2.35)
 	st.progress.endless_level = 1 if poor else 3
 	st.progress.peak_rate = 2.0e7 if poor else 4.2e8
-	st.progress.plantation.harvested = 12000 if poor else 1250000
 	st.capital = 2.0e14 if poor else 9.0e15
 	Endless.collect_new(defs, st)
 	print("SCREENSHOT: Endlos %s, %d Erfolge" % [mode, st.landmark_times.size()])

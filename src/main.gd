@@ -42,13 +42,20 @@ const CONTROLS_KEYS: Dictionary[String, String] = {
 }
 
 var benchmark: EgoBenchmark = null
+## true: Die Partie beginnt dort, wo der Spieler im Kern steht (Basis oder Welt, B7). Die [App]
+## setzt das; Werkzeuge und Tests, die diese Szene direkt starten, bleiben in der Welt.
+var start_in_base: bool = false
 ## Fahrzeug-Rad (R) und Dienstreise (T), M5.5 Teil 3.
 var vehicle_wheel: VehicleWheel = null
 var travel_menu: FastTravelMenu = null
+## Dialog „Konzession erneuern“ (B12), siehe [method show_concession_dialog].
+var concession_dialog: ConcessionDialog = null
 ## Klemmbrett „Kennzahlen“ (O), M5.5 Teil 5.
 var overview: ClipboardView = null
 ## Shop-Fenster am Ladentresen (M5.10 B3).
 var shop_overlay: ShopOverlay = null
+## Kartentisch-Fenster und Verdrahtung der Basis-Stationen (Paket B9).
+var base_ui: BaseUi = null
 ## Bau-Modus (B) mit Hotbar, Ghost und Werks-Karte, M5.9 Paket UI.
 var build: BuildUi = null
 ## Inventar (I), Rezeptbuch (U) und Gegenstands-Leiste (Playtest W4/W6).
@@ -87,6 +94,8 @@ var _intro_tree_opened: bool = false
 @onready var pause_menu: PauseMenu = $UI/PauseMenu
 @onready var settings_menu: SettingsMenu = pause_menu.settings
 @onready var tree_view: SkillTreeView = $UI/SkillTree
+@onready var scene_host: SceneHost = $SceneHost
+@onready var travel_fx: TravelFx = $UI/TravelFx
 
 
 func _ready() -> void:
@@ -125,8 +134,20 @@ func _ready() -> void:
 	settings_menu.quality_changed.connect(world.apply_quality)
 	world.interact.notice.connect(hud.flash_hint)
 	_build_fleet_ui()
+	concession_dialog = ConcessionDialog.attach($UI, _on_dialog_closed, world, benchmark == null)
 	_build_overview()
 	_build_shop()
+	base_ui = BaseUi.attach(
+		self,
+		$UI,
+		scene_host,
+		shop_overlay,
+		_overlay_allowed,
+		_block_world,
+		_on_dialog_closed,
+		hud.flash_hint,
+		show_concession_dialog
+	)
 	# Liste vor dem Bau-Modus einhängen: Werks-Karte und Dialoge liegen darüber.
 	tasks = FactoryTaskList.attach(
 		self, world, func() -> bool: return _any_dialog_open() or end_screen.visible
@@ -135,7 +156,7 @@ func _ready() -> void:
 	tasks.watch(build.build)
 	info = InfoUi.attach(self, world, build)
 	AudioManager.attach(self, _any_dialog_open, world.rig.current_eye_height)
-	AudioManager.forest_probe = world.local_forest_share
+	AudioManager.forest_probe = scene_host.forest_share
 	AudioManager.mood_probe = _music_flags
 	if EgoBenchmark.requested(args):
 		# Gemessen wird immer auf „Hoch“ (Werte in docs/RENDERING.md).
@@ -152,6 +173,14 @@ func _ready() -> void:
 	GameManager.offline_applied.connect(_on_offline_applied)
 	# Die Wachstumsstrategie startet geschlossen (Tab öffnet sie und befreit die Maus).
 	tree_view.set_open(false)
+	scene_host.setup(self, world, travel_fx)
+	scene_host.place_changed.connect(_on_place_changed)
+	scene_host.refused.connect(_on_travel_refused)
+	scene_host.warp_finished.connect(_on_dialog_closed)
+	if start_in_base and benchmark == null:
+		scene_host.enable()
+		if DisplayServer.get_name() != "headless":
+			scene_host.begin_prewarm()
 	_on_dialog_closed()
 	_show_end_if_finished()
 
@@ -228,6 +257,8 @@ func _on_end_viewing_changed(viewing: bool) -> void:
 func sync_before_save() -> void:
 	if GameManager.is_running():
 		world.sync()
+		if scene_host.base != null:
+			scene_host.base.report_body()
 
 
 ## Esc-Menü „Speichern“: sofort auf den aktiven Platz; Rückmeldung im Menü. OK oder Fehler.
@@ -336,8 +367,10 @@ func _on_dialog_closed() -> void:
 		benchmark == null
 		and not offline_dialog.visible
 		and not quarterly_dialog.visible
+		and not _concession_open()
 		and (not end_screen.visible or end_screen.phase() == EndScreen.Phase.VIEWING)
 		and not pause_menu.visible
+		and not scene_host.busy()
 		and not tree_view.is_open
 		and not overview.is_open
 		and not endless_panel.is_open
@@ -346,6 +379,7 @@ func _on_dialog_closed() -> void:
 		and not vehicle_wheel.visible
 		and not travel_menu.visible
 		and not shop_overlay.visible
+		and not base_ui.blocks_world()
 		and (build == null or not build.blocks_world())
 		and (info == null or not info.blocks_world())
 	)
@@ -364,9 +398,11 @@ func _menu_allowed() -> bool:
 		benchmark == null
 		and not offline_dialog.visible
 		and not quarterly_dialog.visible
+		and not _concession_open()
 		and not tree_view.is_open
 		and not overview.is_open
 		and not shop_overlay.visible
+		and not base_ui.blocks_world()
 		and not endless_panel.is_open
 		and not hr_panel.is_open
 		and not map_ui.view.is_open
@@ -398,6 +434,7 @@ func menu_covers_world() -> bool:
 		or map_ui.view.is_open
 		or tree_view.is_open
 		or shop_overlay.visible
+		or base_ui.blocks_world()
 		or vehicle_wheel.visible
 		or travel_menu.visible
 		or (build != null and build.active())
@@ -413,7 +450,7 @@ func _music_flags() -> int:
 		flags |= MusicMood.FLAG_SHOP
 	if build != null and build.active():
 		flags |= MusicMood.FLAG_BUILD
-	if world.rig.in_vehicle() or world.rig.is_flying():
+	if not scene_host.in_base() and (world.rig.in_vehicle() or world.rig.is_flying()):
 		flags |= MusicMood.FLAG_VEHICLE
 	if end_screen.visible and end_screen.phase() >= EndScreen.Phase.REPORT:
 		flags |= MusicMood.FLAG_CREDITS
@@ -422,7 +459,8 @@ func _music_flags() -> int:
 
 ## Für die Musik (Fahrstuhlmusik in Dialogen und Menüs).
 func _any_dialog_open() -> bool:
-	return offline_dialog.visible or quarterly_dialog.visible or pause_menu.visible
+	var report: bool = offline_dialog.visible or quarterly_dialog.visible
+	return report or _concession_open() or pause_menu.visible
 
 
 ## Wachstumsstrategie (Tab) oder Klemmbrett (O) auf/zu: Maus frei bzw. wieder gefangen, die
@@ -552,7 +590,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("event_action", false, true):
 		# F am Lager: Waren einlegen (vor der Ereignis-Aktion).
-		if world.input_enabled and (world.interact.press_alt() or event_action()):
+		if (
+			world.input_enabled
+			and not scene_host.in_base()
+			and (world.interact.press_alt() or event_action())
+		):
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("open_report", false, true):
 		if world.input_enabled and open_report():
@@ -625,6 +667,17 @@ func _process(delta: float) -> void:
 # --- Fuhrpark-UI (M5.5 Teil 3) -------------------------------------------------------------
 
 
+func _concession_open() -> bool:
+	return concession_dialog != null and concession_dialog.visible
+
+
+## Zeigt das Angebot „Konzession erneuern“ für [param world_id] ("" = aktive Welt). Eingang für
+## den Kartentisch (B9); das Ergebnis erscheint, sobald das Ereignis `world_reset` eintrifft.
+func show_concession_dialog(world_id: String = "") -> void:
+	if concession_dialog != null:
+		concession_dialog.open_for(world_id)
+
+
 func _build_fleet_ui() -> void:
 	vehicle_wheel = VehicleWheel.new()
 	$UI.add_child(vehicle_wheel)
@@ -648,6 +701,7 @@ func _build_fleet_ui() -> void:
 func _fleet_ui_allowed() -> bool:
 	return (
 		_menu_allowed()
+		and not scene_host.in_base()
 		and world.input_enabled
 		and not pause_menu.visible
 		and GameManager.is_running()
@@ -694,6 +748,9 @@ func _intro_walk() -> float:
 
 ## Kontext-Hinweis ([HudModel]), Steuerungs-Zeile im Klemmbrett, Höhe/Tempo im Fahrzeug.
 func _update_hints() -> void:
+	if scene_host.in_base():
+		_update_base_hints()
+		return
 	# Zu Fuß heißt die Steuerungsart in HudModel "" (FleetControl: "walk").
 	var mode: String = world.fleet.control_mode().replace("walk", "")
 	overview.controls_key = CONTROLS_KEYS.get(mode, "HUD_HINT_CONTROLS")
@@ -735,8 +792,8 @@ func _update_hints() -> void:
 		)
 		s.target_in_reach = world.target_active()
 		s.build_hint = tasks != null and tasks.build_hint()
-	var show_hint: bool = world.input_enabled and not world.gym.using() and not in_build
-	if world.gym.using():
+	var show_hint: bool = world.input_enabled and not _gym_using() and not in_build
+	if _gym_using():
 		hud.hide_hint_now()
 	else:
 		hud.set_context(HudModel.context_hint(s) if show_hint else HudModel.Hint.new())
@@ -754,10 +811,60 @@ func _update_hints() -> void:
 	hud.set_vehicle_readout(tr("HUD_VEHICLE_READOUT") % [fmt.distance(h), kmh])
 
 
+## Hinweise in der Basis: nur der Teleporter-Hinweis, kein Welt-Zustand (B7).
+func _update_base_hints() -> void:
+	overview.controls_key = CONTROLS_KEYS[""]
+	hud.set_interaction(Interaction.Prompt.new())
+	hud.set_vehicle_readout("")
+	hud.minimap().visible = false
+	var h: HudModel.Hint = HudModel.Hint.new()
+	var st: BaseStations = scene_host.base.stations if scene_host.base != null else null
+	if st != null and world.input_enabled and not scene_host.busy():
+		hud.set_interaction(st.prompt)
+	if _gym_using() or (st != null and st.hand_busy()):
+		hud.hide_hint_now()
+	elif world.input_enabled and not scene_host.busy():
+		h.key = scene_host.base_hint()
+	hud.set_context(h)
+
+
+## Trainiert der Spieler gerade an einem Gym-Gerät (Basis, Paket B9)?
+func _gym_using() -> bool:
+	return (
+		scene_host != null
+		and scene_host.base != null
+		and scene_host.base.stations != null
+		and scene_host.base.stations.gym_using()
+	)
+
+
+## Der Spieler wechselt zwischen Basis und Welt: Kompass nur in der Welt, Hinweise neu.
+func _on_place_changed(place: String) -> void:
+	var in_world: bool = place == SceneHost.PLACE_WORLD
+	hud.compass().visible = in_world
+	hud.minimap().visible = in_world and settings_menu.minimap_on and benchmark == null
+	# Bauen geht nur in der Basis (B8); in der Welt hat der Bau-Modus keinen Ort.
+	build.build.bind_space(scene_host.build_space() if not in_world else null)
+	_update_hints()
+
+
+## Reisewunsch abgelehnt: kurzer Hinweis je Grund.
+func _on_travel_refused(reason: String) -> void:
+	match reason:
+		"flight":
+			hud.flash_hint("HINT_NO_TRAVEL_IN_FLIGHT")
+		TravelCommand.CARRYING:
+			hud.flash_hint("HINT_TRAVEL_CARRYING")
+		TravelCommand.SAME_PLACE:
+			pass
+		_:
+			hud.flash_hint("HINT_TRAVEL_REFUSED")
+
+
 ## Kompass-Leiste: Blickrichtung der Kamera, Basislager, Feldbüro, eigenes Fahrzeug (das
 ## zuletzt gekaufte, in dem man nicht sitzt), nächste Rodungsfront, Umweltprüfer.
 func _update_compass() -> void:
-	if not GameManager.is_running():
+	if not GameManager.is_running() or scene_host.in_base():
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
@@ -816,7 +923,7 @@ func _update_mouse() -> void:
 	var debug_open: bool = debug_menu != null and debug_menu.is_open()
 	var want: bool = world.input_enabled and _focused and not debug_open and benchmark == null
 	# Gym-Minigames brauchen den Mauszeiger (Klicks auf Ziele).
-	want = want and not world.gym.using()
+	want = want and not _gym_using()
 	var mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if want else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
@@ -826,7 +933,7 @@ func _update_mouse() -> void:
 func wants_captured_mouse() -> bool:
 	var debug_menu: DebugMenu = get_node_or_null("UI/DebugMenu") as DebugMenu
 	var debug_open: bool = debug_menu != null and debug_menu.is_open()
-	return world.input_enabled and not debug_open and benchmark == null and not world.gym.using()
+	return world.input_enabled and not debug_open and benchmark == null and not _gym_using()
 
 
 func _on_click_feedback(world_pos: Vector3, money: float, trees: float) -> void:
@@ -872,6 +979,10 @@ func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector
 			hud.flash_hint("HINT_LOGS_TRUCK")
 		"intake_fed":
 			floating.spawn(world_pos, tr("INTAKE_FED") % count, ICON_TREE, COLOR_EVENT)
+		"intake":
+			var line: String = tr("INTAKE_HAND_IN_DONE") % count
+			line += " (+" + fmt.money(money) + ")" if money > 0.0 else ""
+			floating.spawn(world_pos, line, ICON_TREE, COLOR_EVENT)
 		"sale_point":
 			floating.spawn(
 				world_pos,

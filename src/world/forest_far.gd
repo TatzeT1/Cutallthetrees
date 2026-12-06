@@ -29,14 +29,12 @@ var _s: ForestStreamer
 var _free: Array[Group] = []
 
 
-## Eine Fern-Gruppe: Knoten je Baumart und für den Nachwuchs.
+## Eine Fern-Gruppe: Knoten je Baumart.
 class Group:
 	extends RefCounted
 	var key: Vector2i = Vector2i.ZERO
 	var fars: Array[MultiMeshInstance3D] = []
 	var ranks: Array[PackedFloat64Array] = []
-	var plant: MultiMeshInstance3D
-	var plant_asc: PackedFloat64Array = PackedFloat64Array()
 	## true: Fern-Modell statt der Mittel-Modelle der Mitglieder.
 	var far_mode: bool = false
 	## Mitglieder haben sich geändert, die Knoten zeigen einen älteren Stand.
@@ -50,7 +48,6 @@ class Group:
 	func all_nodes() -> Array[MultiMeshInstance3D]:
 		var out: Array[MultiMeshInstance3D] = []
 		out.append_array(fars)
-		out.append(plant)
 		return out
 
 
@@ -159,13 +156,6 @@ func _new_group() -> Group:
 		f.visible = false
 		g.fars.append(f)
 		g.ranks.append(PackedFloat64Array())
-	g.plant = _s._make_mmi(pre + "PlantFar", _s._plant_far_mesh, box)
-	g.plant.visibility_range_end = ForestStreamer.FAR_RANGE
-	g.plant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	g.plant.material_override = AssetMeshes.plant_material(
-		_s._plant_far_mesh.surface_get_material(0)
-	)
-	g.plant.visible = false
 	return g
 
 
@@ -290,15 +280,6 @@ func _rebuild(g: Group) -> void:
 		var m: Merged = merge(bufs, ranks, ox, oz, true, true)
 		g.ranks[v] = m.ranks
 		_s._fill(g.fars[v], m.buf)
-	var pb: Array[PackedFloat32Array] = []
-	var pr: Array[PackedFloat64Array] = []
-	for key: Vector2i in keys:
-		var view: ForestChunkView = _s._views[key]
-		pb.append(view.plant_buf)
-		pr.append(view.plant_asc)
-	var pm: Merged = merge(pb, pr, ox, oz, false, false)
-	g.plant_asc = pm.ranks
-	_s._fill(g.plant, pm.buf)
 	_fit_aabb(g)
 	_place(g)
 	g.dirty = false
@@ -327,7 +308,6 @@ func update_counts(g: Group) -> void:
 		var mm: MultiMesh = g.fars[v].multimesh
 		mm.visible_instance_count = mini(n, mm.instance_count)
 		g.fars[v].visible = n > 0 and show
-	ForestDebris.update_plant_node(_s, g.plant, g.plant_asc, show)
 
 
 func update_all_counts() -> void:

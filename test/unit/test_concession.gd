@@ -1,6 +1,6 @@
 extends GutTest
 ## Concession (src/core, M5.5b Teil 3, Konzept FREIE_WELT 0d): Konzernstatistik-Faktor,
-## Umkehrbarkeit, eine Rodung ohne Nachwuchs (M5.8 B2, FORTSCHRITT 7.1), Baumklassen mit
+## Umkehrbarkeit, eine Rodung ohne Nachwuchs, Baumklassen mit
 ## Holzwert, vorbereitete Konzessions-Erweiterung.
 
 var defs: Defs
@@ -9,16 +9,13 @@ var conc: Concession
 
 func before_all() -> void:
 	defs = Defs.load_file()
-	# Grundrechnung der Konzession ohne Mehrziel (goal_mult = 1); den Plantagen-Kreislauf deckt
-	# test_concession_goal.gd ab.
+	# Der Urwald ist das Ziel; Versatz und Kappung deckt test_concession_goal.gd ab.
 	conc = Concession.new(defs.world, defs.target_trees)
 
 
 func test_balance_world_section_is_valid() -> void:
 	assert_true(defs.is_valid(), str(defs.errors))
 	assert_eq(defs.world.tree_classes.size(), 5, "Jungbaum, Kronenbaum, Riese, Palme, Blüte")
-	assert_eq(defs.world.rotations, 1, "eine Rodung")
-	assert_eq(conc.rotations, 1)
 	assert_between(defs.world.concession_trees, 1.0e5, 1.0e6, "einige 100.000 Weltbäume")
 
 
@@ -54,34 +51,11 @@ func test_knee_for_single_clearing() -> void:
 	assert_almost_eq(conc.total_world(), conc.pass_trees, 1e-9, "Ende = eine Rodung")
 
 
-func test_original_forest_only_ahead_of_first_rotation() -> void:
+func test_original_forest_only_ahead_of_the_front() -> void:
 	var p: float = conc.pass_trees
 	assert_true(conc.is_standing(p * 0.5, p * 0.4), "vor der Front steht Urwald")
 	assert_false(conc.is_standing(p * 0.39, p * 0.4), "hinter der Front gerodet")
-	assert_false(conc.is_plant(p * 0.39, p * 0.4), "kein Nachwuchs")
 	assert_eq(conc.original_threshold(p * 1.2), p * 2.0 + 1.0, "nach der Erstrodung kein Urwald")
-
-
-func test_no_regrowth_with_single_clearing() -> void:
-	var p: float = conc.pass_trees
-	for r: float in [conc.keep * 0.5, p * 0.2, p * 0.9]:
-		for c: float in [0.0, p * 0.5, p, conc.total_world()]:
-			assert_lt(conc.plant_age(r, c), 0.0, "kein Nachwuchs bei r=%.0f c=%.0f" % [r, c])
-			assert_false(conc.is_plant(r, c))
-	assert_almost_eq(conc.growth_of(5.0), 1.0, 1e-12, "Wuchs-Hilfsfunktion bleibt")
-	for x: float in [0.0, p * 0.3, p * 0.99]:
-		assert_false(conc.is_standing(x, conc.total_world()), "Ende: nichts steht bei %s" % x)
-
-
-func test_plant_ranges_are_empty() -> void:
-	var asc: PackedFloat64Array = PackedFloat64Array()
-	for i: int in 100:
-		asc.append(conc.keep + i * 100.0)
-	for c: float in [0.0, conc.pass_trees * 0.6, conc.total_world() * 1.5]:
-		assert_eq(conc.plant_ranges(asc, c), Vector3i.ZERO, "keine Nachwuchs-Instanzen")
-		assert_eq(conc.plant_bounds(c), Vector3(-1.0, -1.0, -1.0), "kein Nachwuchs-Boden")
-	assert_false(conc.can_regrow(conc.keep * 0.5), "Betriebsgelände")
-	assert_true(conc.can_regrow(conc.keep))
 
 
 func test_tree_classes_weights_and_volumes() -> void:
@@ -98,7 +72,6 @@ func test_tree_classes_weights_and_volumes() -> void:
 	assert_gt(conc.weight(giant), conc.weight(canopy), "Riese braucht länger")
 	assert_gt(conc.weight(canopy), conc.weight(young), "Jungbaum fällt schnell")
 	assert_gt(conc.price_factor(defs.world.class_index("blossom")), 1.0, "Edelholz")
-	assert_eq(conc.class_at(giant, conc.pass_trees * 0.5), giant)
 
 
 func test_classes_in_world_follow_shares() -> void:
@@ -134,19 +107,11 @@ func test_small_target_is_linear() -> void:
 	assert_almost_eq(c.stat_felled(c.world_felled(400.0)), 400.0, 1e-6)
 
 
-func test_helpers_rotation_bounds_and_rates() -> void:
-	var p: float = conc.pass_trees
+func test_helpers_bounds_and_rates() -> void:
 	assert_almost_eq(Concession.world_trees(defs.world, 0), defs.world.concession_trees, 1e-9)
 	assert_almost_eq(conc.pattern_target(), defs.world.concession_trees, 1e-9)
 	assert_almost_eq(conc.world_rate(1000.0, 10.0), 1000.0, 1e-9, "früh Faktor 1")
 	assert_lt(conc.world_rate(1000.0, 1.0e9), 1.0, "spät wenige Weltbäume je Sekunde")
-	assert_eq(conc.rotation(p * 1.5), 0, "nur eine Rodung")
-	assert_eq(conc.rotation(conc.total_world() * 2.0), conc.rotations - 1, "am Ende die letzte")
-	assert_eq(Concession.count_at_most(PackedFloat64Array([1.0, 2.0, 2.0, 5.0]), 2.0), 3)
-	assert_eq(conc.plant_bounds(p * 0.8), Vector3(-1.0, -1.0, -1.0), "kein Nachwuchs")
-	assert_eq(conc.forestry_stage(0.0), 0)
-	assert_eq(conc.forestry_stage(p * 0.9), 0, "kein Nachwuchs-Abschnitt")
-	assert_eq(conc.forestry_stage(conc.total_world()), 0)
 	assert_between(conc.pick_class(0.0), 0, conc.shares.size() - 1)
 	assert_eq(conc.pick_class(0.999), conc.shares.size() - 1)
 
@@ -154,11 +119,6 @@ func test_helpers_rotation_bounds_and_rates() -> void:
 func test_defs_world_validation() -> void:
 	var d: DefsWorld.WorldDef = DefsWorld.default_world()
 	assert_eq(d.tree_classes.size(), 1, "ohne Abschnitt eine Klasse")
-	var bad: Defs = Defs.load_file()
-	bad.errors.clear()
-	bad.world.rotations = 3
-	DefsWorld.validate(bad)
-	assert_gt(bad.errors.size(), 0, "mehr als eine Rodung ist ungültig")
 
 
 func test_forest_state_front_ranks_and_weights() -> void:

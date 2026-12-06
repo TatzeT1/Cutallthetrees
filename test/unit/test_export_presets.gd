@@ -184,6 +184,16 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		"res://assets/models/aircraft/helicopter.glb",
 		"res://assets/models/aircraft_hero/skycrane_hero.glb",
 		Settlement.DIR + "town_billboard.glb",
+		Settlement.DIR + "town_admin.glb",
+		Settlement.DIR + "town_canteen.glb",
+		Settlement.DIR + "town_gas_station.glb",
+		Settlement.DIR + "town_trader.glb",
+		Settlement.DIR + "town_water_tower.glb",
+		Settlement.DIR + "town_worker_house_a.glb",
+		Settlement.DIR + "town_worker_house_b.glb",
+		# Paket B11: Landepad und Annahmestelle der Welt.
+		WorldSiteView.PAD_MODEL,
+		WorldSiteView.INTAKE_MODEL,
 		Settlement.DIR + "road_straight_8m.glb",
 		Settlement.DIR + "prop_street_lamp.glb",
 		# M5.7 Teil 2b: Handholz (Stamm, Händlerstand, Trage, Handkarren).
@@ -198,7 +208,7 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		_with_dependencies(m, needed)
 	# Playtest-Runde 2, Paket W: alle begehbaren Gebäude des Interior-Kits samt Fern-Stufe.
 	var lay: InteriorLayout = InteriorLayout.shared()
-	assert_eq(lay.models.size(), 13, "Interior-Kit und Gym-Halle geladen")
+	assert_eq(lay.models.size(), 6, "Interior-Kit (ohne Siedlung seit B11) und Gym-Halle geladen")
 	for key: String in lay.models:
 		var im: InteriorLayout.Model = lay.models[key]
 		var dir: String = im.dir if im.dir != "" else Settlement.INTERIOR_DIR
@@ -226,8 +236,6 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 		assert_true(include.contains(GymLayout.MANIFEST.trim_prefix("res://")), "Gym-Manifest")
 		for unused: String in [
 			"res://assets/models/town/road_curve_8m.glb",
-			# Paket W: die geschlossenen Originale sind durch das Interior-Kit ersetzt.
-			"res://assets/models/town/town_admin.glb",
 			"res://assets/models/buildings/watchtower.glb",
 			"res://assets/models/buildings/garage_hangar.glb",
 			"res://assets/models/build/house/house_wall.glb",
@@ -247,27 +255,20 @@ func test_presets_keep_own_models_and_drop_replaced() -> void:
 			assert_ne(_excluded(unused, filters), "", "%s: %s ungenutzt" % [section, unused])
 
 
-## Alle Modelle, die [FactoryView] laden kann: Bauteile (auch Kurve und Fern-Variante), Güter
-## und Los-Ränge, Werksgelände, Rampen-Lkw.
+## Alle Modelle, die die Werks-Ansicht (Fabrik F3) laden kann: Bauteile mit Fern-Variante, Waren,
+## Stützen, Schürze, Lieferwagen.
 func _factory_models() -> PackedStringArray:
 	var defs: Defs = Defs.load_file()
 	var out: PackedStringArray = []
 	var models: PackedStringArray = [
-		"factory/belt_curve",
-		FactoryView.BEACON_MODEL,
-		FactoryView.SIGN_MODEL,
-		FactoryView.BOTTLENECK_MODEL,
-		FactoryView.FENCE_MODEL,
-		FactoryView.GATE_MODEL,
-		FactoryView.TRUCK_MODEL,
+		FactoryPartsView.SUPPORT_MODEL,
+		FactoryPartsView.SKIRT_MODEL,
+		FactoryVehiclesView.MODEL,
 	]
-	for k: int in range(1, 4):
-		models.append(FactoryView.PILE_MODEL % k)
-	for k: int in range(1, 6):
-		models.append("goods/lot_rank%d" % k)
-	for m: DefsFactory.PartDef in defs.factory.parts:
-		models.append(m.model)
-	for it: DefsFactory.ItemDef in defs.factory.items:
+	for m: DefsFactory3.PartDef in defs.factory3.parts:
+		if m.model != "":
+			models.append(m.model)
+	for it: DefsFactory3.ItemDef in defs.factory3.items:
 		if it.model != "":
 			models.append(it.model)
 	for model: String in models:

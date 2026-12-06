@@ -27,18 +27,18 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	me.inv["beer"] = 5
 	me.inv["cig"] = 12
 	me.inv["flask"] = 1
-	me.inv["sapling"] = 30
 
 
 static func setup(spec: String, world: GameWorld) -> bool:
 	var s: GameSession = GameManager.session
 	var root: Node = world.get_parent()
-	var build: BuildMode = world.get_node_or_null("BuildMode") as BuildMode
+	var build: BuildMode = world.get_tree().root.find_child("BuildMode", true, false) as BuildMode
 	var ui: BuildUi = root.find_child("BuildUi", true, false) as BuildUi
 	var info: InfoUi = root.find_child("InfoUi", true, false) as InfoUi
 	if build == null or ui == null or info == null:
 		push_error("SCREENSHOT: --hand=bau:%s: Oberfläche fehlt in der Szene" % spec)
 		return false
+	ScreenshotBuild.bind_world(build, world)
 	ScreenshotBuild._view(world, "ghost_ok")
 	build.require_captured_mouse = false
 	match spec:

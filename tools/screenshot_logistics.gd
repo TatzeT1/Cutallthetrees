@@ -53,7 +53,7 @@ static func setup(spec: String, world: GameWorld) -> bool:
 	fw.logistics.set_ship(w.ship)
 	fw.logistics.clock = 0.0
 	var cam: Array = _camera(spec, fw, w, station, fd, seed_value)
-	ScreenshotFactory._view(
+	ScreenshotWerk.view(
 		world, cam[0] as Vector2, cam[1] as Vector2, cam[2] as float, cam[3] as float
 	)
 	var c: Vector3 = world.rig.camera().global_position

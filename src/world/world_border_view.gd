@@ -52,9 +52,9 @@ static func attach(world: GameWorld) -> WorldBorderView:
 	var expn: int = 0
 	if GameManager.is_running():
 		expn = GameManager.session.state.concession_expansions
-	var b: WorldBorder = WorldBorder.from_pattern(
-		world.renderer.pattern, GameManager.defs.world, expn
-	)
+	# Im Benchmark (--benchmark) läuft die Szene vor start_new: dann sind die Defs noch nicht da.
+	var defs: Defs = GameManager.defs if GameManager.defs != null else Defs.load_file()
+	var b: WorldBorder = WorldBorder.from_pattern(world.renderer.pattern, defs.world, expn)
 	var v: WorldBorderView = WorldBorderView.new()
 	world.add_child(v)
 	var cam: Callable = func() -> Vector3: return world.rig.camera().global_position

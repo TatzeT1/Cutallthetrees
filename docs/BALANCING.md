@@ -400,6 +400,25 @@ Ursachen, Änderungen und Zielkonflikte stehen im Änderungslog von `docs/PLAN.m
 | nur_automatik | ABBRUCH 60 h | 18:54 |
 | nur_charakter | 27:35 | 36:14 |
 
+## 2i. Basis-Umbau: Hand-Leiter, Konzessionen (Paket B6, 2026-12-06)
+
+Der Simulator spielt die Hand-Leiter jetzt mit den echten Kern-Befehlen (`tools/balance_ladder.gd`: Rohverkauf, Schere, Messer, Stationen kaufen, `hand_work`, `travel` in die Röhre, `station_upgrade`). Das Ergebnis (`BalanceLadder.Result`) liefert erstes Brett, Säge, Klappe, Linie und erste Automatisierung. Der Hauptlauf zieht die erste Produktlinie auf den Zeitpunkt der Leiter vor (nur wenn das Werk bezahlbar ist) und erneuert die Konzession ab `reset_min_share` plus Profil-Aufschlag (Besetzung wie zuletzt); nach P10 erneuert niemand mehr. Neue Asserts: `tools/balance_checks_b6.gd`.
+
+Datenänderungen: Startkapital 4,4 (statt 0), Sägebank Preis 1 und Ausbau 3000, Verkaufsklappe Preis 2, Röhren-Schacht ohne Freischaltung, `reset_min_share` 0,12 (statt 0,5; bei 280.000 Bäumen Welt ergeben 0,5 nur 2 Konzessionen). Die Rezept-Freischaltung blockiert das Handsägen nicht mehr (die gekaufte Station ist die Freischaltung, der Ausbau prüft die Maschine).
+
+| Wert | vorher | nachher |
+|---|---|---|
+| normal erstes Brett | nicht messbar | 6:38 (Soll <= 8 min) |
+| normal erste Automatisierung | nicht messbar | 55:46 (Soll 35–60 min) |
+| normal Konzessionen | 1 | 6 (Soll 6–9) |
+| normal Gesamtzeit | 13:33 im Fenster 12–28 h | 13:33, Fenster eng 12–20 h |
+| aktiv Gesamtzeit | Fenster 7–14 h | 5:48, Fenster 5–14 h |
+| ungeschickt Gesamtzeit | <= 40 h | 31:36, Brett 11:39, Automatisierung 1:11:39 |
+| werkmuffel gegen normal | – | ×3,3 (Soll >= ×3) |
+| aktiv längste Lücke | – | 80 s (Soll <= 3 min) |
+
+Offen: normal liegt mit 13,5 h unter dem Plan-Ziel 15–28 h (Feintuning User). Fabrik-Pfad je Schritt zwei Knoten: B5 wählte eigene Preise, bleibt so. Röhren-Durchsatz-Knoten I–V für `rate_level` sind nicht Teil von B6 (die Leiter nutzt Stufe 0). Endlos-Modus nur dokumentiert, nicht entschieden. Gym-Eichung über `round_period` (echtes Spiel rund 2,7 x XP/s) ist nicht B6.
+
 ## 3. Spieler-Profile
 
 | Profil | Klicks | Anwesenheit | Kaufverhalten | Ereignisse |

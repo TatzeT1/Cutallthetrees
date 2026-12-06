@@ -57,7 +57,6 @@ func test_set_slot_validates_parts_and_items() -> void:
 	assert_eq(HotbarSlots.set_slot(defs, p, -1, "sawmill"), HotbarSlots.BAD_SLOT)
 	assert_eq(HotbarSlots.set_slot(defs, p, 0, "gibt_es_nicht"), HotbarSlots.BAD_ITEM)
 	assert_eq(HotbarSlots.set_slot(defs, p, 0, "item:gibt_es_nicht"), HotbarSlots.BAD_ITEM)
-	assert_eq(HotbarSlots.set_slot(defs, p, 0, "item:sapling"), HotbarSlots.BAD_ITEM, "Setzling")
 	assert_eq(HotbarSlots.set_slot(defs, p, 0, "item:beer_crate"), HotbarSlots.BAD_ITEM, "Kiste")
 	assert_eq(HotbarSlots.set_slot(defs, p, 0, "bp:0"), HotbarSlots.BAD_ITEM, "Blaupause")
 	assert_eq(HotbarSlots.set_slot(defs, p, 0, "chipper"), "")
@@ -97,7 +96,7 @@ func test_command_sets_the_players_hotbar() -> void:
 	assert_eq(p.hotbar[2], "item:beer")
 	assert_eq(p.hotbar[0], "belt", "übrige Plätze bleiben")
 	assert_false(_apply(GameCommand.hotbar_set(10, "sawmill")).ok)
-	assert_false(_apply(GameCommand.hotbar_set(0, "item:sapling")).ok)
+	assert_false(_apply(GameCommand.hotbar_set(0, "item:gibt_es_nicht")).ok)
 	assert_true(_apply(GameCommand.hotbar_set(2, "")).ok, "leeren")
 	assert_eq(p.hotbar[2], "")
 

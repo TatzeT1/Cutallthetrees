@@ -23,8 +23,6 @@ const HAND_DIA: float = 0.42
 ## Verzögerung (s) bis zum Rücken und Dauer (s) des Rutschens.
 const SLIDE_DELAY_S: float = 2.0
 const SLIDE_S: float = 1.4
-## Plantagenholz ist heller.
-const PLANTATION_TINT: Color = Color(1.35, 1.25, 1.05)
 
 
 ## Anpassung eines Stamm-Meshes: lange Achse (X oder Z im Mesh), Maßstab, Sohle und Mitte,
@@ -161,7 +159,6 @@ func sync(state: GameState, conc: Concession, player: Vector2) -> void:
 	if defs == null or not defs.progress.haulers.enabled or _front == null:
 		return
 	_player = player
-	_update_rot(state)
 	var h: DefsProgress.HaulersDef = defs.progress.haulers
 	var piles: LogPiles = state.progress.piles
 	var c_front: float = conc.world_felled(state.felled) if conc != null else 0.0
@@ -203,16 +200,6 @@ func _update_wait_route(c_front: float, player: Vector2) -> void:
 	var dir: Vector2 = Vector2(cos(spoke), sin(spoke))
 	var at: Vector2 = dir * reach + Vector2(-dir.y, dir.x) * PilePlan.ROAD_SIDE_M
 	wait_route = PilePlan.road_route(at, spoke, reach, defs.hand_logs.trader)
-
-
-## Verrottungsgrenzen der Stümpfe aus der Front-Zeitleiste an den Streamer.
-func _update_rot(state: GameState) -> void:
-	if streamer == null:
-		return
-	var limits: PackedFloat64Array = PilePlan.rot_rank_limits(
-		state.progress.front_log, defs.progress.forestry, state.sim_tick
-	)
-	streamer.set_rot(limits, float(state.sim_tick) * FrontLog.TICK_S)
 
 
 func _process(delta: float) -> void:
@@ -397,12 +384,11 @@ func _fill_hand() -> void:
 		if not _near(s):
 			continue
 		var hid: int = _hidden.get(s.id, 0) as int
-		var tint: Color = PLANTATION_TINT if s.art == LogPiles.ART_PLANTATION else Color.WHITE
 		for i: int in maxi(s.count - hid, 0):
 			if n >= mm.instance_count:
 				break
 			mm.set_instance_transform(n, _slot_transform(s, i, s.count, _hand_fit))
-			mm.set_instance_color(n, tint)
+			mm.set_instance_color(n, Color.WHITE)
 			n += 1
 	mm.visible_instance_count = n
 	_shown_hand = n

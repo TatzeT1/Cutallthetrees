@@ -588,31 +588,11 @@
 		},
 		{
 			"belt_fields": 8,
-			"cycle_s": 3.0,
-			"id": "cell_seedling",
-			"in": {
-				"chips": 0.666666666666667
-			},
-			"machine": "nursery",
-			"out": {
-				"seedling": 0.333333333333333
-			},
-			"power_mw": 6.0,
-			"recipe": "seedling",
-			"side": {},
-			"size": [
-				2,
-				2
-			],
-			"unlock": "offsets"
-		},
-		{
-			"belt_fields": 8,
 			"cycle_s": 6.0,
 			"id": "cell_species",
 			"in": {
-				"mining_right": 0.166666666666667,
-				"seedling": 0.333333333333333
+				"chips": 0.666666666666667,
+				"mining_right": 0.166666666666667
 			},
 			"machine": "print",
 			"out": {

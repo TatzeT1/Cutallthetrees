@@ -1,7 +1,7 @@
 class_name Endless
 extends RefCounted
 ## Endlos nach dem Abspann (`docs/FORTSCHRITT.md` 7.6): Abspann bei F = Ziel, danach der Befehl
-## „Weiterwirtschaften“; der Zähler F läuft über das Ziel hinaus (Plantagen laufen weiter), mit
+## „Weiterwirtschaften“; der Zähler F steht am Ziel (kein Nachwuchs, seit Paket B1), mit
 ## Titeln ab Vielfachen des Ziels, Erfolgen, Rekorden und Endlos-Upgrades mit wachsenden Kosten.
 ## Reine Logik ohne Nodes, Zustand in `state.progress` ([ProgressState]).
 
@@ -53,7 +53,7 @@ static func upgrade_cost(defs: Defs, state: GameState) -> float:
 	return x.upgrade_base_cost * pow(x.upgrade_growth, float(state.progress.endless_level))
 
 
-## Faktor auf den Plantagenwert (Geld und Zielzähler) aus den Endlos-Upgrades.
+## Faktor auf den Holzerlös je Baum aus den Endlos-Upgrades.
 static func yield_mult(defs: Defs, state: GameState) -> float:
 	var x: DefsEndless.EndlessDef = defs.progress.endless
 	if not x.enabled or not state.progress.endless:
@@ -98,8 +98,6 @@ static func _reached(defs: Defs, state: GameState, a: DefsEndless.AchievementDef
 			return multiple(defs, state) >= a.value
 		"level":
 			return float(state.progress.endless_level) >= a.value
-		"harvested":
-			return float(state.progress.plantation.harvested) >= a.value
 		"peak":
 			return state.progress.peak_rate >= a.value
 	return false
@@ -124,7 +122,7 @@ static func next_title_index(defs: Defs, state: GameState) -> int:
 	return -1
 
 
-## Faktor auf den Plantagenwert nach dem Kauf der nächsten Stufe.
+## Faktor auf den Holzerlös nach dem Kauf der nächsten Stufe.
 static func next_yield_mult(defs: Defs, state: GameState) -> float:
 	var x: DefsEndless.EndlessDef = defs.progress.endless
 	return pow(x.yield_per_level, float(state.progress.endless_level + 1))
@@ -140,15 +138,13 @@ static func can_buy_upgrade(defs: Defs, state: GameState) -> bool:
 	)
 
 
-## Aktueller Messwert eines Erfolgs (Vielfaches, Stufe, Ernten, Spitzenrate).
+## Aktueller Messwert eines Erfolgs (Vielfaches, Stufe, Spitzenrate).
 static func achievement_value(defs: Defs, state: GameState, a: DefsEndless.AchievementDef) -> float:
 	match a.kind:
 		"mult":
 			return multiple(defs, state)
 		"level":
 			return float(state.progress.endless_level)
-		"harvested":
-			return float(state.progress.plantation.harvested)
 		"peak":
 			return state.progress.peak_rate
 	return 0.0

@@ -10,7 +10,6 @@ extends RefCounted
 
 ## Art eines Hand-Polters.
 const ART_HAND: String = "hand"
-const ART_PLANTATION: String = "plantation"
 ## Feste Zahl der Bisektionsschritte in [method boundary].
 const BISECT_STEPS: int = 40
 ## Schrittweite der Gipfelsuche in [method boundary], relativ zum Horizont.

@@ -17,7 +17,7 @@ const SLOT_COUNT: int = 10
 ## Standardbelegung der Schnellleiste (Fabrik-Umbau 2.1 Punkt 2).
 const DEFAULT_SLOTS: PackedStringArray = [
 	"belt",
-	"intake",
+	"chute",
 	"sawmill",
 	"storage_s",
 	"splitter",
@@ -33,6 +33,7 @@ const CATEGORIES: Array[Dictionary] = [
 		"id": "production",
 		"parts":
 		[
+			"chute",
 			"intake",
 			"sawmill",
 			"chipper",
@@ -43,7 +44,6 @@ const CATEGORIES: Array[Dictionary] = [
 			"board_press",
 			"pulp",
 			"print",
-			"nursery",
 			"bourse",
 			"charcoal_kiln",
 			"briquette_press",

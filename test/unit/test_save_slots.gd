@@ -63,6 +63,22 @@ func test_corrupt_slot_is_flagged_and_deletable() -> void:
 	assert_false(slots.store(3).has_save())
 
 
+func test_too_old_slot_is_flagged_and_file_is_kept() -> void:
+	var text: String = '{"version": 9, "capital": 5}'
+	var f: FileAccess = FileAccess.open(slots.slot_path(2), FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+	var info: SaveSlots.SlotInfo = slots.info(2, defs)
+	assert_false(info.used)
+	assert_true(info.corrupt, "nicht ladbar, aber überschreibbar")
+	assert_true(info.too_old)
+	assert_false(slots.info(3, defs).too_old, "leerer Platz")
+	assert_eq(FileAccess.get_file_as_string(slots.slot_path(2)), text, "Datei bleibt erhalten")
+	var list: Array[SaveSlots.SlotInfo] = slots.infos(defs)
+	assert_true(SaveSlots.any_too_old(list))
+	assert_false(SaveSlots.any_used(list))
+
+
 func test_legacy_save_migrates_to_slot_1_once() -> void:
 	var legacy: SaveStore = SaveStore.new(slots.legacy_path())
 	assert_eq(legacy.save_state(_state(1234.0), 1.7e9), OK)

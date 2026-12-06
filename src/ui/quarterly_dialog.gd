@@ -149,6 +149,12 @@ func _fill() -> void:
 	_title.text = tr("QR_TITLE") % [str(r.quarter_in_year), str(r.year)]
 	_headline.text = tr(r.headline_key)
 	_clear(_grid)
+	if r.concession > 1:
+		_row(
+			tr("QR_ROW_CONCESSION"),
+			tr("QR_CONCESSION_VALUE") % fmt.integer(r.concession),
+			ToonTheme.COLOR_TEXT
+		)
 	_row(
 		tr("QR_ROW_AREA"),
 		tr("QR_AREA_VALUE") % [fmt.number(r.felled), fmt.compact(r.area_km2)],

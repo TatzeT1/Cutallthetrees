@@ -70,8 +70,6 @@ const CSV_HEADER: PackedStringArray = [
 	"world_felled",
 	"world_factor",
 	"wS",
-	"u_top",
-	"phi",
 	"factory_spend",
 ]
 
@@ -85,6 +83,9 @@ var hand: BalanceHand
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var conc: Concession
 var f3: BalanceFactory3 = null
+## Hand-Leiter (B6): Anfangsphase mit den echten Kern-Befehlen ([BalanceLadder]); die erste
+## Produktlinie (Bretter) kommt frühestens, wenn der Bot die Sägestraße bezahlt hat.
+var ladder: BalanceLadder.Result = null
 
 var _mods: Economy.Modifiers
 var _ignored: Dictionary[String, bool] = {}
@@ -97,7 +98,6 @@ var _refined_at: Dictionary[int, float] = {}
 var _skip_full: Dictionary[int, bool] = {}
 @warning_ignore("unused_private_class_variable")
 var _built: Dictionary[String, bool] = {}
-var _throttle_s: float = 0.0
 var _held_pay: float = 0.0
 ## Laufendes G1-Fenster: Ende, Hand- und Crew-Einkommen.
 var _win_end: float = SHARE_WINDOW_S
@@ -150,7 +150,6 @@ class Profile:
 	var buys_crews: bool = true
 	var buys_character: bool = true
 	## Forst-Personal und -Knoten (FORTSCHRITT 7.5): keine Belegschaft; „nur Charakter“ braucht sie.
-	var buys_forest: bool = true
 	## Gym-Plan: alle every_s für len_s (bis early_until_s), danach die späten Werte (0 = nie).
 	var gym_every_early_s: float = 0.0
 	var gym_len_early_s: float = 0.0
@@ -165,6 +164,15 @@ class Profile:
 	## Sitzungen: so lange spielen, dann Pause (offline, 2 h zu 50 % gezählt). 0 = am Stück.
 	var session_s: float = 0.0
 	var pause_s: float = 0.0
+	## Basis-Modell (B6): Laufwege-Faktor, Warp-Dauer (s), Anteil perfekter Gänge an Hand-Stationen.
+	var walk_factor: float = 1.0
+	var warp_s: float = 6.0
+	var perfect_p: float = 0.5
+	## Hand-Leiter-Bot und Vorziehen der ersten Linie ([BalanceLadder]); aus: werkmuffel, Altprofile.
+	var ladder: bool = true
+	## Konzession erneuern, sobald erlaubt (plus Aufschlag auf den Anteil der Welt, 0 = sofort).
+	var renews: bool = true
+	var reset_margin: float = 0.0
 
 
 class Candidate:
@@ -226,16 +234,19 @@ class Result:
 	var min_world_rate_after_p3: float = INF
 	var world_felled_end: float = 0.0
 	## Plantagen-Kreislauf (7.5): Urwald erschöpft ab (−1 = nie), Plantagenernte am Ende (Ä).
-	var urwald_gone_s: float = -1.0
-	var plant_world_end: float = 0.0
 	var factory_spend: float = 0.0
 	var total_spend: float = 0.0
 	var spend_before_p10: float = 0.0
 	var factory_spend_before_p10: float = 0.0
-	var u_top_weighted: float = 0.0
-	var u_top_time: float = 0.0
-	var max_throttle_s: float = 0.0
 	var build_s: Dictionary[String, float] = {}
+	## Zeitpunkte, zu denen die Produktlinien 1, 2, ... gekauft wurden (Veredelungsstufe).
+	var refined_s: PackedFloat64Array = []
+	## Hand-Leiter: Ergebnis des Bots und Zeitpunkt des Vorziehens der ersten Linie (-1 = nie).
+	var ladder: BalanceLadder.Result = null
+	var ladder_pull_s: float = -1.0
+	## Konzessions-Erneuerungen (Zahl und Zeitpunkte, B6).
+	var renewals: int = 0
+	var renewal_s: PackedFloat64Array = []
 	var log_service_s: float = -1.0
 	var hand_earned: float = 0.0
 	## M5.8: Einkommen von Hand und von den Crews (gesamt), G1-Fenster [ende, hand, crews],
@@ -297,7 +308,7 @@ func run() -> Result:
 	state = GameState.new_game(defs)
 	result = Result.new()
 	result.profile = profile.name
-	if Factory.f3(defs):
+	if FactoryPricing.f3(defs):
 		f3 = BalanceFactory3.new(self)
 	hand = BalanceHand.new(defs, eco, state, profile)
 	for i: int in defs.producers.size():
@@ -307,6 +318,9 @@ func run() -> Result:
 		result.unlocks.append(u)
 	# Feste Zahl Würfe, unabhängig von der Zahl der Upgrades: neue Knoten verschieben sonst den
 	# Zufall aller Profile (Rauschen im Kipppunkt G1 und in G1 bei P10).
+	if profile.ladder and f3 != null:
+		ladder = BalanceLadder.new(defs, profile).run()
+		result.ladder = ladder
 	var rolls: PackedFloat64Array = PackedFloat64Array()
 	for i: int in UPGRADE_ROLLS:
 		rolls.append(rng.randf())
@@ -316,8 +330,7 @@ func run() -> Result:
 			continue
 		var roll: float = rolls[roll_i % UPGRADE_ROLLS]
 		roll_i += 1
-		# Der Forst-Einstieg ist Pflicht (ohne Plantage endet der Urwald vor dem Ziel).
-		if roll < profile.ignore_upgrade_prob and not BalanceForestry.is_gate(u):
+		if roll < profile.ignore_upgrade_prob:
 			_ignored[u.id] = true
 	_mods = eco.modifiers(state)
 	if profile.session_s > 0.0:
@@ -341,7 +354,7 @@ func run() -> Result:
 				_play_until = t + profile.visit_play_s
 			else:
 				next_check = t + clampf(wait, MIN_STEP_S, profile.max_step_s)
-			if profile.finale_target_heat > 0.0 and BalanceForestry.finale_live(self):
+			if profile.finale_target_heat > 0.0 and sim.is_finale_active(state):
 				next_check = minf(next_check, t + profile.finale_step_s)
 		var until: float = minf(minf(next_check, next_sample), _session_end)
 		if _play_until > t:
@@ -353,7 +366,6 @@ func run() -> Result:
 	result.total_s = state.play_time_s
 	conc = eco.concession(state)
 	result.world_felled_end = conc.world_felled(state.felled)
-	result.plant_world_end = state.progress.plant_world
 	result.clicks = state.clicks
 	result.finale_shutdowns = state.pull_snaps
 	result.duty_mean = hand.mean_duty()
@@ -423,7 +435,7 @@ func _pause() -> void:
 func _advance(dt: float) -> void:
 	var gym: bool = hand.in_gym()
 	var cps: float = _cps()
-	if profile.finale_target_heat > 0.0 and BalanceForestry.finale_live(self):
+	if profile.finale_target_heat > 0.0 and sim.is_finale_active(state):
 		_finale_clicks(
 			ChainPull.clicks_to_reach(defs, state.pull_tension, profile.finale_target_heat)
 		)
@@ -545,7 +557,9 @@ func _finale_clicks(n: int) -> void:
 
 
 func _visit() -> float:
-	if profile.finale_burst_max > 0 and BalanceForestry.finale_live(self):
+	BalanceRenewal.ladder_gate(self)
+	BalanceRenewal.renew_check(self)
+	if profile.finale_burst_max > 0 and sim.is_finale_active(state):
 		_finale_clicks(rng.randi_range(profile.finale_burst_min, profile.finale_burst_max))
 	if sim.is_inspector_visible(state) and rng.randf() < profile.inspector_click_prob:
 		if sim.click_inspector(state):
@@ -597,11 +611,7 @@ func _is_comfort(c: Candidate) -> bool:
 			return state.get_bought(c.id) == 0
 		KIND_UPGRADE:
 			var u: Defs.UpgradeDef = defs.get_upgrade(c.id)
-			return (
-				u.path == DefsProgress.PATH_CHARACTER
-				or _is_service(c.id)
-				or BalanceForestry.is_gate(u)
-			)
+			return u.path == DefsProgress.PATH_CHARACTER or _is_service(c.id)
 		KIND_HIRE:
 			return true
 	return false
@@ -713,8 +723,6 @@ func _wants_upgrade(u: Defs.UpgradeDef) -> bool:
 		return false
 	if u.path == DefsProgress.PATH_CHARACTER:
 		return profile.buys_character
-	if u.path == DefsProgress.PATH_FORESTRY:
-		return BalanceForestry.wants(self)
 	if u.path in [DefsProgress.PATH_WORKFORCE, DefsProgress.PATH_EFFICIENCY]:
 		return profile.buys_crews
 	return u.path != DefsProgress.PATH_FACTORY
@@ -776,7 +784,7 @@ func _buy(c: Candidate) -> void:
 		result.spend_before_p10 += paid
 	if c.kind == KIND_REFINEMENT:
 		_refined_at[state.refinement_level] = t
-	eco.factory_latch(state, _mods)
+		result.refined_s.append(t)
 	result.purchases += 1
 	result.purchases_by_kind[c.kind] += 1
 	if result.first_purchase_s < 0.0:
@@ -883,12 +891,7 @@ func _gain(c: Candidate, base: float) -> float:
 			state.tool_level -= 1
 		KIND_REFINEMENT:
 			state.refinement_level += 1
-			var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
-			var u_before: float = state.factory.u[k]
-			if profile.builds and Factory.enabled(defs):
-				state.factory.u[k] = 1.0
 			after = _income()
-			state.factory.u[k] = u_before
 			if f3 != null and profile.builds:
 				after += f3.prospect_gain(state.refinement_level, _mods)
 			state.refinement_level -= 1
@@ -929,9 +932,6 @@ func _sample() -> void:
 	if state.get_bought(defs.producers[mini(2, defs.producers.size() - 1)].id) > 0:
 		result.min_world_rate_after_p3 = minf(result.min_world_rate_after_p3, w_rate)
 	result.world_felled_end = c
-	result.plant_world_end = state.progress.plant_world
-	if result.urwald_gone_s < 0.0 and c >= conc.urwald_world() - 1.0:
-		result.urwald_gone_s = state.play_time_s
 	var p: PlayerState = state.host()
 	var row: PackedFloat64Array = [
 		state.play_time_s,
@@ -957,11 +957,9 @@ func _sample() -> void:
 		hand.gym_s,
 		c,
 		conc.factor(state.felled),
-		Factory.world_stems(
+		FactoryPricing.world_stems(
 			conc, _neutral_trees_per_s(), state.felled, defs.progress.haulers.logs_per_tree
 		),
-		_u_top(),
-		state.factory.phi,
 		result.factory_spend,
 	]
 	row.append_array(BalanceLogistics.row(self))
@@ -974,23 +972,9 @@ func _sample() -> void:
 func _build_factory() -> float:
 	if f3 != null:
 		return f3.step() if profile.builds else 0.0
-	return BalanceFactory.build_old(self) if profile.builds else 0.0
+	return 0.0
 
 
 func _track_factory(dt: float) -> void:
 	if f3 != null:
 		f3.track(dt)
-	if not Factory.enabled(defs) or state.refinement_level < 1:
-		return
-	result.u_top_weighted += _u_top() * dt
-	result.u_top_time += dt
-	if state.factory.phi < 1.0 - 1e-9 and state.factory.demand_mw > 0.0:
-		_throttle_s += dt
-		result.max_throttle_s = maxf(result.max_throttle_s, _throttle_s)
-	else:
-		_throttle_s = 0.0
-
-
-func _u_top() -> float:
-	var k: int = clampi(state.refinement_level, 0, state.factory.u.size() - 1)
-	return state.factory.u[k]

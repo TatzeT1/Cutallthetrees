@@ -1,8 +1,8 @@
 class_name StaffPool
 extends RefCounted
-## Bestand des Personals für die Zuweisung (M6 Teil 3): bestehende Arten (Fäll-Crews, Abholer,
-## Gärtner, Raupen, Erntetrupps) bleiben in ihren Zählern und werden hier nur gelesen; die
-## Werks-Rollen liegen in [member StaffRoster.hired]. Reine Logik ohne Nodes.
+## Bestand des Personals für die Zuweisung (M6 Teil 3): bestehende Arten (Fäll-Crews, Abholer)
+## bleiben in ihren Zählern und werden hier nur gelesen; die Werks-Rollen liegen in
+## [member StaffRoster.hired]. Reine Logik ohne Nodes.
 
 
 ## Gruppe ([constant DefsStaff.GROUPS]) bzw. Rollen-ID der Art [param kind]; "" = unbekannt.
@@ -14,11 +14,6 @@ static func source_of(defs: Defs, kind: String) -> String:
 	for k: DefsProgress.HaulerKind in defs.progress.haulers.kinds:
 		if k.id == kind:
 			return DefsStaff.SRC_HAULERS
-	for f: DefsProgress.ForestryKind in defs.progress.forestry.kinds:
-		if f.id == kind:
-			if f.plant_rate > 0.0:
-				return DefsStaff.SRC_PLANTERS
-			return DefsStaff.SRC_HARVESTERS
 	return ""
 
 
@@ -43,8 +38,6 @@ static func owned(defs: Defs, state: GameState, kind: String) -> int:
 			return state.get_bought(kind)
 		DefsStaff.SRC_HAULERS:
 			return state.progress.piles.crews.get(kind, 0) as int
-		DefsStaff.SRC_PLANTERS, DefsStaff.SRC_HARVESTERS:
-			return state.progress.plantation.staff.get(kind, 0) as int
 	return state.progress.roster.hired_count(kind)
 
 
@@ -53,8 +46,8 @@ static func free_heads(defs: Defs, state: GameState, kind: String) -> int:
 	return maxi(owned(defs, state, kind) - state.progress.roster.assigned(kind), 0)
 
 
-## Alle zuweisbaren Arten in fester Reihenfolge: Fäll-Crews, Abholer, Gärtner und Raupen,
-## Erntetrupps, Werks-Rollen (Reihenfolge der Daten).
+## Alle zuweisbaren Arten in fester Reihenfolge: Fäll-Crews, Abholer, Werks-Rollen (Reihenfolge
+## der Daten).
 static func kinds(defs: Defs) -> PackedStringArray:
 	var out: PackedStringArray = []
 	for p: Defs.ProducerDef in defs.producers:
@@ -62,14 +55,12 @@ static func kinds(defs: Defs) -> PackedStringArray:
 			out.append(p.id)
 	for k: DefsProgress.HaulerKind in defs.progress.haulers.kinds:
 		out.append(k.id)
-	for f: DefsProgress.ForestryKind in defs.progress.forestry.kinds:
-		out.append(f.id)
 	for r: DefsStaff.RoleDef in defs.staff.roles:
 		out.append(r.id)
 	return out
 
 
-## Übersetzungs-Key des Namens der Art (Fäll-Crews und Forst wie im Skilltree).
+## Übersetzungs-Key des Namens der Art (Fäll-Crews wie im Skilltree).
 static func name_key(defs: Defs, kind: String) -> String:
 	var role: DefsStaff.RoleDef = defs.staff.role(kind)
 	if role != null:

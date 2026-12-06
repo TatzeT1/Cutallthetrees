@@ -90,14 +90,16 @@ static func _shop_outside(world: GameWorld, trade: TradeSite) -> bool:
 
 
 static func _yard(world: GameWorld, trade: TradeSite) -> bool:
-	var h: DefsFactory.HandLogsDef = GameManager.defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = GameManager.defs.hand_logs
 	var f: Vector2 = (-h.trader).normalized()
 	var right: Vector2 = Vector2(-f.y, f.x)
 	var from: Vector2 = h.trader + f * 5.2 + right * 1.6
 	world.teleport(from.x, from.y, 0.0)
 	_aim(world, h.trader, 1.15)
 	world.logs.hold_weigh(0.4)
-	trade.hold(trade.buyer_figure, "take_logs", 0.55)
+	var site: WorldSiteView = world.logs.site
+	var buyer: Node3D = site.figures.get(WorldIntakes.MAIN_ID) as Node3D if site != null else null
+	trade.hold(buyer if buyer != null else trade.buyer_figure, "take_logs", 0.55)
 	return true
 
 

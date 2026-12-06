@@ -21,6 +21,8 @@ var terrain: Terrain = null
 var defs: Defs = null
 ## Händlerstand (oder null, wenn das Modell fehlt) und sein Ort (Welt-x/z) und Drehung.
 var stand: Node3D = null
+## Landepad, Haupt-Annahme und aufgestellte Annahmen (Paket B11; null ohne Röhre).
+var site: WorldSiteView = null
 var trader_at: Vector2 = Vector2.ZERO
 var trader_yaw: float = 0.0
 ## Laden, Händler-Figuren und Mobiler Stand (M5.10 B3, Kind dieses Knotens).
@@ -28,13 +30,9 @@ var trade: TradeSite = null
 ## Verkäufe, seit die Ansicht steht (Tests, Screenshots).
 var sales: int = 0
 
-## Plantage sofort neu bauen (Screenshots, Tests).
-var force_plantation: bool = false
 ## Polter und Abholer (B5).
 var piles: PileView = null
 var haulers: HaulerView = null
-var plantation: PlantationView = null
-var staff: PlantStaffView = null
 var _scale_log: MeshInstance3D = null
 
 
@@ -55,20 +53,18 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	piles.build(defs, origin, terrain)
 	haulers = HaulerView.new()
 	add_child(haulers)
-	plantation = PlantationView.new()
-	add_child(plantation)
-	plantation.build(defs)
-	plantation.ground = terrain.height if terrain != null else Callable()
-	staff = PlantStaffView.new()
-	add_child(staff)
-	staff.build(terrain)
 	if defs == null or not defs.hand_logs.enabled:
 		return
 	trader_at = defs.hand_logs.trader
 	# Die Theke zeigt zum Basislager (Startpunkt am Ursprung).
 	var d: Vector2 = -trader_at
 	trader_yaw = atan2(-d.x, -d.y) if d.length() > 0.1 else 0.0
-	if ResourceLoader.exists(TRADER_MODEL):
+	# Mit Röhre (Paket B11) kauft die Haupt-Annahme am Landepad an: kein eigener Händlerstand.
+	if defs.tube.enabled:
+		site = WorldSiteView.new()
+		add_child(site)
+		site.setup(defs, terrain)
+	elif ResourceLoader.exists(TRADER_MODEL):
 		stand = (load(TRADER_MODEL) as PackedScene).instantiate() as Node3D
 		stand.name = "TraderStand"
 		AssetMeshes.toonify(stand)
@@ -94,12 +90,9 @@ func build(p_defs: Defs, p_origin: WorldOrigin, p_terrain: Terrain) -> void:
 	_place_root()
 
 
-## Muster, Start-Lichtung, Streamer und Betriebsgelände-Rang für Polter, Verrottung, Plantage.
-func setup_world(
-	pattern: ClearingPattern, start_trees: float, streamer: ForestStreamer, keep_rank: float
-) -> void:
+## Muster, Start-Lichtung und Streamer für die Polter.
+func setup_world(pattern: ClearingPattern, start_trees: float, streamer: ForestStreamer) -> void:
 	piles.setup(pattern, start_trees, streamer)
-	plantation.setup(pattern, start_trees, keep_rank)
 
 
 ## Überträgt Polter und Abholer aus [param state]; [param conc] rechnet den Frontstand,
@@ -109,18 +102,6 @@ func sync(state: GameState, conc: Concession, player: Vector2) -> void:
 		return
 	piles.sync(state, conc, player)
 	haulers.sync(state, piles, player)
-	if GameManager.is_running():
-		var session: GameSession = GameManager.session
-		var f: DefsProgress.ForestryDef = session.sim.haul.forestry_def(
-			session.eco.modifiers(state)
-		)
-		plantation.sync(state, conc.world_felled(state.felled), f, player, force_plantation)
-		force_plantation = false
-		staff.sync(
-			state.progress.plantation.staff,
-			plantation.lot_chunks(state.progress.plantation),
-			player
-		)
 
 
 ## Größe eines liegenden Stamms mit Code [param code] (nach dem Gewicht seiner Baumklasse).
@@ -209,7 +190,14 @@ func trader_walls() -> PackedFloat32Array:
 		WallBoxes.add(out, trader_at.x, trader_at.y, STAND_HALF.x, STAND_HALF.y, trader_yaw)
 	if trade != null:
 		out.append_array(trade.walls())
+	if site != null:
+		out.append_array(site.walls())
 	return out
+
+
+## Begehbare Flächen des Landepads (lokal, [WallBoxes.FLOOR_STRIDE]).
+func site_floors() -> PackedFloat32Array:
+	return site.floors(origin) if site != null else PackedFloat32Array()
 
 
 func shift_origin(_delta: Vector3) -> void:

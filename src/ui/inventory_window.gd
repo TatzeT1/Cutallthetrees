@@ -351,9 +351,3 @@ func _build_detail(s: GameSession, p: PlayerState) -> void:
 		var id: String = selected
 		_use.pressed.connect(func() -> void: use(id))
 		_detail.add_child(_use)
-	else:
-		var plant: Label = ToonTheme.label(15, ToonTheme.COLOR_MUTED, true, 700)
-		plant.text = tr("INV_PLANT_HINT")
-		plant.custom_minimum_size = Vector2(DETAIL_WIDTH - 30.0, 0)
-		_detail.add_child(plant)
-		detail_lines.append(plant.text)

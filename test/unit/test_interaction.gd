@@ -3,11 +3,13 @@ extends GutTest
 ## per E (`pile_take` mit Polter und Anzahl), Verkaufs-Vorschau, Zeitplan der sichtbaren Übergabe
 ## ([SaleHandover]).
 
+const OpenDefs := preload("res://test/helpers/open_defs.gd")
+
 var defs: Defs
 
 
 func before_all() -> void:
-	defs = Defs.load_file()
+	defs = OpenDefs.load_open()
 
 
 func _session() -> GameSession:
@@ -73,12 +75,10 @@ func test_nearest_takes_closest_hit() -> void:
 	assert_true(Interaction.nearest([] as Array[Interaction.Target]).is_none())
 
 
-func test_building_keys_and_machine_status() -> void:
+func test_building_keys() -> void:
 	assert_eq(Interaction.building_key("HouseA2"), "BLD_HOUSE")
 	assert_eq(Interaction.building_key("Admin"), "BLD_ADMIN")
 	assert_eq(Interaction.building_key("Helipad0"), "", "unbekannt: kein Name")
-	assert_eq(Interaction.machine_status_key(FactoryFlow.STATUS_RUNNING), "MACHINE_STATUS_RUNNING")
-	assert_eq(Interaction.machine_status_key(-1), "")
 	var csv: String = FileAccess.get_file_as_string("res://data/i18n/strings.csv")
 	for k: String in Interaction.BUILDING_KEYS.values():
 		assert_true(csv.contains("\n" + k + ","), "%s übersetzt" % k)
@@ -130,8 +130,8 @@ func test_log_prompt_pickup_hold_more_and_full() -> void:
 func test_pickup_takes_from_the_aimed_pile() -> void:
 	var s: GameSession = _session()
 	_place(s, 60.0, 0.0, 1, 0)
-	var aimed: int = _place(s, 61.6, 0.0, 1, 2, LogPiles.ART_PLANTATION)
-	var far: int = _place(s, 95.0, 0.0, 1, 3, LogPiles.ART_PLANTATION)
+	var aimed: int = _place(s, 61.6, 0.0, 1, 2, "front")
+	var far: int = _place(s, 95.0, 0.0, 1, 3, "front")
 	assert_true(s.apply(GameCommand.teleport(60.8, 0.0, 0.0)).ok)
 	assert_true(s.apply(GameCommand.pile_take(aimed, 1)).ok)
 	assert_eq(HandLogs.cls_of(s.state.host().logs[0]), 2, "der angeschaute, nicht der nächste")
@@ -153,7 +153,7 @@ func test_pile_pickup_checks_reach_of_the_pile_itself() -> void:
 	)
 	assert_eq(s.state.progress.piles.hand_count(), 1, "bleibt liegen")
 	assert_eq(s.state.host().logs.size(), 0)
-	var near: int = _place(s, 60.0 + reach - 0.2, 0.0, 1, 1, LogPiles.ART_PLANTATION)
+	var near: int = _place(s, 60.0 + reach - 0.2, 0.0, 1, 1, "front")
 	assert_true(s.apply(GameCommand.pile_take(near, 1)).ok)
 	assert_eq(HandLogs.cls_of(s.state.host().logs[0]), 1, "der Polter in Reichweite")
 	assert_eq(s.state.progress.piles.hand_count(), 1, "der ferne bleibt liegen")
@@ -169,13 +169,6 @@ func test_pile_commands_check() -> void:
 	assert_eq(GameCommand.check(json), "", "übersteht JSON")
 	assert_eq(GameCommand.check(GameCommand.pile_put()), "")
 	assert_eq(GameCommand.check(GameCommand.pile_put(2)), "")
-	assert_eq(GameCommand.check(GameCommand.plant(-3, 4, 224)), "")
-	assert_eq(GameCommand.check(GameCommand.plant(0, 0, 225)), "bad_cell", "Platz 0..224")
-	assert_eq(GameCommand.check(GameCommand.strike_plant(0, 0, -1)), "bad_cell")
-	assert_eq(GameCommand.check(GameCommand.strike_plant(1, 2, 3)), "")
-	var half: Dictionary = GameCommand.plant(1, 2, 3)
-	(half["args"] as Dictionary).erase("cz")
-	assert_eq(GameCommand.check(half), "bad_cell")
 
 
 func test_trader_prompt_sells_with_preview_and_no_auto() -> void:

@@ -49,6 +49,8 @@ var kind: String = ""
 var headline_key: String = ""
 var note_keys: PackedStringArray = []
 var outlook_key: String = ""
+## Nummer der Konzession der aktiven Welt (Paket B12; ab 2 nennt der Bericht sie).
+var concession: int = 1
 
 
 ## Richtet die Quartalsbuchhaltung für einen Spielstand von vor M4 ein
@@ -128,6 +130,7 @@ static func build(defs: Defs, state: GameState) -> QuarterlyReport:
 	r.headline_key = _headline(defs, r.kind, r.quarter)
 	r.note_keys = _notes(defs, r.tier, r.quarter)
 	r.outlook_key = _pick_tier_text(defs.quarterly.outlooks, r.tier, r.quarter)
+	r.concession = state.run().run
 	return r
 
 
@@ -156,6 +159,7 @@ func to_dict() -> Dictionary:
 		"headline_key": headline_key,
 		"note_keys": notes,
 		"outlook_key": outlook_key,
+		"concession": concession,
 	}
 
 
@@ -184,6 +188,7 @@ static func from_dict(d: Variant) -> QuarterlyReport:
 	r.headline_key = GameEvent.text(e, "headline_key")
 	r.note_keys = GameEvent.texts(e, "note_keys")
 	r.outlook_key = GameEvent.text(e, "outlook_key")
+	r.concession = maxi(int(GameEvent.number(e, "concession")), 1)
 	return r
 
 

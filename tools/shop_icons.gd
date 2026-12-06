@@ -17,7 +17,7 @@ const INK: Color = Color(0.09, 0.12, 0.29, 1.0)
 const GRIDS: Dictionary[String, Array] = {
 	"shop_categories": ["cat_tool", "cat_gear", "cat_vehicle", "cat_consumable"],
 	"shop_items_a": ["strap", "gloves", "safety_boots", "ear_protection"],
-	"shop_items_b": ["fitness_watch", "planting_bag", "gym_pass", "sapling"],
+	"shop_items_b": ["fitness_watch", "gym_pass"],
 	"shop_items_c": ["beer", "cig", "flask", "beer_crate"],
 }
 

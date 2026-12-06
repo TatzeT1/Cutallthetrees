@@ -1,5 +1,5 @@
 extends GutTest
-## PilePlan (src/core, M5.10 B5): Keil 5-4-3-2-1, Front-Polter-Lage, Wege und Verrottungsgrenzen.
+## PilePlan (src/core, M5.10 B5): Keil 5-4-3-2-1, Front-Polter-Lage und Wege.
 
 var defs: Defs
 var pattern: ClearingPattern
@@ -77,19 +77,3 @@ func test_route_length_and_position() -> void:
 	assert_eq(b[0], Vector2(10, 2))
 	assert_eq(b[1], Vector2(0, 1))
 	assert_eq(PilePlan.route_at(r, 99.0)[0], Vector2(10, 5), "am Ende bleibt er stehen")
-
-
-func test_rot_limits_from_front_log() -> void:
-	var f: DefsProgress.ForestryDef = defs.progress.forestry
-	var buf: Array = []
-	for i: int in FrontLog.MAX_ENTRIES:
-		buf.append([i * FrontLog.INTERVAL_TICKS, float(i) * 100.0])
-	var now: int = (FrontLog.MAX_ENTRIES - 1) * FrontLog.INTERVAL_TICKS
-	var lim: PackedFloat64Array = PilePlan.rot_rank_limits(buf, f, now)
-	assert_gt(lim[0], lim[1], "morsch beginnt später als zerfällt")
-	assert_gt(lim[1], lim[2])
-	# 240 s = 16 Einträge zurück = Rang 100 · (63 − 16).
-	assert_almost_eq(lim[0], 4700.0, 1e-6)
-	assert_eq(PilePlan.rot_rank_limits([], f, 1000)[0], -1.0, "leere Zeitleiste: alles frisch")
-	# Älter als der Puffer: der erste Rang des Puffers.
-	assert_eq(PilePlan.rank_at_age(buf, 1.0e6, now), 0.0)

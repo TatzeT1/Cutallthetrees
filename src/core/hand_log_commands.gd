@@ -37,13 +37,12 @@ static func capacity(
 	if p == null or state == null or not defs.progress.enabled:
 		return base
 	var bonus: int = Character.carry_bonus(defs, p, Character.base_mods(defs, state, p))
-	return clampi(base + bonus, 0, DefsFactory.MAX_CARRY)
+	return clampi(base + bonus, 0, DefsHandLogs.MAX_CARRY)
 
 
 ## Legt für jeden gefällten Baum einer Hand-Fällung einen Stamm in einen Hand-Polter
-## ([LogPiles.add_hand_log], Art `hand`) und merkt die Fällung für die Verrottung
-## ([FrontLog.push_hand]): [param trees] = [ForestCells.TreeInfo], [param classes] = Klasse je
-## Baum. Gibt die Zahl der Stämme zurück.
+## ([LogPiles.add_hand_log], Art `hand`): [param trees] = [ForestCells.TreeInfo], [param classes] =
+## Klasse je Baum. Gibt die Zahl der Stämme zurück.
 static func spawn(defs: Defs, state: GameState, trees: Array, classes: PackedInt32Array) -> int:
 	var h: DefsProgress.HaulersDef = defs.progress.haulers
 	if not defs.hand_logs.enabled or not h.enabled:
@@ -56,7 +55,6 @@ static func spawn(defs: Defs, state: GameState, trees: Array, classes: PackedInt
 		var x_cm: int = HandLogs.to_cm(t.wx)
 		var z_cm: int = HandLogs.to_cm(t.wz)
 		piles.add_hand_log(code, x_cm, z_cm, LogPiles.ART_HAND, state.sim_tick, h)
-		FrontLog.push_hand(state.progress.rot_hand, LogCommands.rot_key(t.gx, t.gz), state.sim_tick)
 	return n
 
 
@@ -73,7 +71,7 @@ static func run(
 	p: PlayerState,
 	out: Dictionary
 ) -> String:
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	if not h.enabled:
 		return CommandResult.NOT_POSSIBLE
 	var m: Economy.Modifiers = eco.modifiers(state)
@@ -136,7 +134,7 @@ static func auto_command(
 	blocked: Vector2 = Vector2.INF,
 	walk_pickup: bool = false
 ) -> Dictionary:
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	if not h.enabled or p == null:
 		return {}
 	var v: VehicleInstance = state.vehicle(p.vehicle)
@@ -215,7 +213,7 @@ static func sale_preview(
 	if not defs.hand_logs.enabled or p == null:
 		return null
 	var v: VehicleInstance = state.vehicle(p.vehicle)
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	var in_truck: bool = v != null and h.truck_model != "" and v.model == h.truck_model
 	if v != null and not in_truck:
 		return null
@@ -265,7 +263,7 @@ static func _sell(
 static func _sale_codes(
 	defs: Defs, state: GameState, p: PlayerState, seat: VehicleInstance, near: Array[bool]
 ) -> PackedInt32Array:
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	var codes: PackedInt32Array = []
 	var at: Vector2 = Vector2(seat.x, seat.z) if seat != null else Vector2(p.x, p.z)
 	var reach: float = h.trader_radius + HandLogs.SLACK_M
@@ -288,7 +286,7 @@ static func _sale_codes(
 
 ## Trage auf die Pritsche des eigenen, geparkten Pick-ups umladen (so viel Platz ist).
 static func _load_truck(defs: Defs, state: GameState, p: PlayerState, in_truck: bool) -> String:
-	var h: DefsFactory.HandLogsDef = defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = defs.hand_logs
 	if in_truck or h.truck_model == "" or not state.fleet_owned.has(h.truck_model):
 		return HandLogs.NO_TRUCK
 	var truck: VehicleInstance = Fleet.instance_of(state, p.id, h.truck_model)

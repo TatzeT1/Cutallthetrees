@@ -30,6 +30,8 @@ var world: GameWorld = null
 var target: Interaction.Target = Interaction.Target.new()
 var prompt: Interaction.Prompt = Interaction.Prompt.new()
 var handover: SaleHandoverView = null
+## Mini-Bau-Modus für Annahmestellen (Taste X, Paket B11).
+var placer: IntakePlacer = null
 ## Stämme, die mit E aufgehoben wurden (Statistik, Tests).
 var picked: int = 0
 
@@ -54,6 +56,9 @@ func setup(p_world: GameWorld) -> void:
 	world.add_child(handover)
 	handover.setup(world.logs, world.rig.carry_view, world.rig)
 	handover.paid.connect(_on_paid)
+	placer = IntakePlacer.new()
+	world.add_child(placer)
+	placer.setup(world)
 
 
 func _process(delta: float) -> void:
@@ -109,9 +114,9 @@ func find_target() -> Interaction.Target:
 	var st: Interaction.Target = world.logs.trade.target_at(from, dir) if world.logs.trade else null
 	if st != null and st.distance <= Interaction.REACH_INFO:
 		cands.append(st)
-	var gt: Interaction.Target = world.gym.target_at(from, dir) if world.gym != null else null
-	if gt != null:
-		cands.append(gt)
+	var it: Interaction.Target = world.logs.site.target_at(from, dir) if world.logs.site else null
+	if it != null and it.distance <= Interaction.REACH_INFO:
+		cands.append(it)
 	var veh: Array = world.fleet_view.pick_vehicle(from, dir, Interaction.REACH_VEHICLE)
 	if not veh.is_empty():
 		var tv: Interaction.Target = Interaction.Target.of(
@@ -127,38 +132,8 @@ func find_target() -> Interaction.Target:
 		tb.id = str(bld[0])
 		tb.name_key = Interaction.building_key(tb.id)
 		cands.append(tb)
-	var mach: Array = world.factory.pick(from, dir, Interaction.REACH_INFO)
-	if not mach.is_empty():
-		var tm: Interaction.Target = Interaction.Target.of(
-			Interaction.Kind.MACHINE, mach[3] as float
-		)
-		tm.id = str(mach[0])
-		tm.name_key = str(mach[1])
-		tm.status_key = Interaction.machine_status_key(mach[2] as int)
-		cands.append(tm)
-	_works_target(from, dir, cands)
 	_incident_target(from, dir, cands)
 	return Interaction.nearest(cands)
-
-
-## Bauteil des Werks (F3) auf dem Blickstrahl: Name, bei Lager/Station E zum Entnehmen.
-func _works_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target]) -> void:
-	var w: FactoryWorks = world.works_link.works()
-	if w == null:
-		return
-	var org: Vector3 = Vector3(world.origin.x + from.x, from.y, world.origin.z + from.z)
-	var hit: Dictionary = world.works_link.pick(org, dir, Interaction.REACH_INFO)
-	var id: int = hit["id"]
-	var part: FactoryMap.Part = w.map.part(id) if id >= 0 else null
-	if part == null:
-		return
-	var t: Interaction.Target = Interaction.Target.of(
-		Interaction.Kind.WORKS_PART, hit["t"] as float
-	)
-	t.id = str(id)
-	t.name_key = BuildText.part_key(part.type)
-	t.good = FactoryCarry.first_good(w, id)
-	cands.append(t)
 
 
 ## Störung (Gegenwind) auf dem Blickstrahl: ID als Ziel, Lage für die Reichweite.
@@ -219,7 +194,7 @@ func _trader_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target
 	if t < 0.0 or t > Interaction.REACH_INFO:
 		return
 	var pw: PackedFloat64Array = world.player_world()
-	var h: DefsFactory.HandLogsDef = GameManager.session.defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = GameManager.session.defs.hand_logs
 	if (
 		Vector2(pw[0], pw[1]).distance_to(h.trader) <= h.trader_radius
 		and t <= Interaction.REACH_TRADER
@@ -238,10 +213,6 @@ func _trader_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target
 ## Aufheben nimmt weitere), ohne Hinweis das nächste Fahrzeug in Reichweite. true, wenn etwas
 ## passiert ist.
 func press() -> bool:
-	# Am Gym-Gerät beendet E die Einheit (M5.10 Teil B4).
-	if world.gym != null and world.gym.using():
-		world.gym.stop(true)
-		return true
 	var on_foot: bool = not world.rig.in_vehicle() and not world.rig.motion.parachute
 	if not on_foot or not GameManager.is_running() or GameManager.session.is_finished():
 		return world.fleet.interact()
@@ -295,8 +266,9 @@ func press() -> bool:
 			_hold_incident = int(target.id)
 			_hold_acc = Interaction.HOLD_PERIOD_S - Interaction.HOLD_DELAY_S
 			probe()
-		Interaction.Action.GYM_USE:
-			ok = world.gym.start(target.id)
+		Interaction.Action.INTAKE_HAND_IN:
+			world.report_body()
+			ok = GameManager.submit(Interaction.command(prompt, target)).ok
 			probe()
 		Interaction.Action.SHOP_OPEN:
 			shop_requested.emit()
@@ -562,7 +534,7 @@ func _on_paid(money: float, count: int, at: Vector3) -> void:
 
 ## Globaler Punkt über der Pritsche des eigenen Pick-ups (ohne Pick-up: vor dem Spieler).
 func _bed_global() -> Vector3:
-	var h: DefsFactory.HandLogsDef = GameManager.session.defs.hand_logs
+	var h: DefsHandLogs.HandLogsDef = GameManager.session.defs.hand_logs
 	var n: Node3D = world.fleet_view.node_of(h.truck_model) if h.truck_model != "" else null
 	if n == null:
 		return world.rig.motion.pos + Vector3.UP * BED_UP

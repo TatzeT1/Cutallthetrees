@@ -14,12 +14,14 @@ extends RefCounted
 ##   (Playtest-Runde 2, Paket W, [ScreenshotInterior]).
 ## - `trade:<art>` Laden, Holzankauf, Tab-Sperre, erschöpftes HUD, Mobiler Stand (M5.10 Teil B3,
 ##   [ScreenshotTrade]).
-## - `gym:<art>`   Betriebssport-Halle: außen, Schnitt, Training am Gerät (M5.10 Teil B4,
-##   [ScreenshotGym]; innen und Tür: `inside:Gym`, `door:Gym`).
+## - Gym-Zustände: seit Paket B9 in der Basis, siehe `tools/screenshot_base.gd`.
+## - `welt:<art>` Landepad, Welt-Annahme, Rohverkauf, Siedlung als Kulisse (Paket B11,
+##   [ScreenshotWelt]).
+## - `reset:<art>` Welt-Reset: Angebot, Dialog, Wald danach (Paket B12, [ScreenshotReset]).
 ## - `pause:<art>` Bier, Zigarette und Flachmann in der Ego-Hand, Nebenwirkungen (M6 Teil 1,
 ##   [ScreenshotPause]).
-## - `werk:<art>`  Werk in der Welt (M5.7 Teil 3, [ScreenshotFactory]; Argument `--werk=<art>`).
-## - `logs:<art>`  Polter, Abholer, Verrottung, Pflanzen (M5.10 Teil B5, [ScreenshotLogs]).
+## - `werk:<art>`  Werk in der Welt ([ScreenshotWerk]; Argument `--werk=<art>`).
+## - `logs:<art>`  Polter und Abholer (M5.10 Teil B5, [ScreenshotLogs]).
 ## - `bau:<art>`   Bau-Modus: Ghost, Band, Hotbar, Abriss, Werks-Karte, Tutorial (M5.9 Paket UI,
 ##   [ScreenshotBuild]).
 ## Interaktion per Blick und Taste (Playtest-Runde 2, Paket A, Teil 3; die Aufnahme prüft den
@@ -34,19 +36,24 @@ extends RefCounted
 
 ## Spielstand vor dem Start: Trage, Upgrades, Pritsche.
 static func prepare_state(spec: String, st: GameState) -> void:
-	ScreenshotFactory.restore()
 	var kind: String = spec.get_slice(":", 0)
 	var n: int = spec.get_slice(":", 1).to_int() if spec.contains(":") else 0
 	var me: PlayerState = st.host()
+	# Werks-Zustände der Welt (Säge-Kette, Bau-Modus, Aufgaben) bauen auf offenem Gelände,
+	# nicht in den Räumen der Basis.
+	if kind in ["anim", "aufgabe", "bau", "info", "logistik", "werk"]:
+		GameManager.defs.base.enforce_rooms = false
 	match kind:
 		"werk":
-			ScreenshotFactory.prepare_state(spec.get_slice(":", 1), st)
-		"gym":
-			ScreenshotGym.prepare_state(spec.substr(4), st)
+			pass
 		"pause":
 			ScreenshotPause.prepare_state(spec.substr(6), st)
 		"trade":
 			ScreenshotTrade.prepare_state(spec.substr(6), st)
+		"welt":
+			ScreenshotWelt.prepare_state(spec.substr(5), st)
+		"reset":
+			ScreenshotReset.prepare_state(spec.substr(6), st)
 		"platz":
 			ScreenshotPlace.prepare_state(spec.substr(6), st)
 		"anim":
@@ -118,19 +125,21 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		"wall":
 			return _setup_wall(world, arg)
 		"werk":
-			return ScreenshotFactory.setup(arg, world)
+			return ScreenshotWerk.setup(arg, world)
 		"bau":
 			return ScreenshotBuild.setup(arg, world)
 		"aufgabe":
 			return ScreenshotTasks.setup(arg, world)
 		"inside", "door", "tower":
 			return ScreenshotInterior.setup(kind, arg, world)
-		"gym":
-			return ScreenshotGym.setup(spec.substr(4), world)
 		"pause":
 			return ScreenshotPause.setup(spec.substr(6), world)
 		"trade":
 			return ScreenshotTrade.setup(spec.substr(6), world)
+		"welt":
+			return ScreenshotWelt.setup(spec.substr(5), world)
+		"reset":
+			return ScreenshotReset.setup(spec.substr(6), world)
 		"platz":
 			return ScreenshotPlace.setup(spec.substr(6), world)
 		"anim":
@@ -277,7 +286,7 @@ static func _setup_look_trader(world: GameWorld, sell: bool) -> bool:
 	world.teleport(at.x, at.y, 0.0)
 	world.sync(true)
 	_look_at(world, t.x, 0.9, t.y)
-	if not _expect(world, Interaction.Action.SELL, "look_trader"):
+	if not _expect(world, Interaction.Action.INTAKE_HAND_IN, "look_trader"):
 		return false
 	if not sell:
 		return true

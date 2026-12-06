@@ -140,7 +140,7 @@ func test_inventory_assigns_an_item_to_a_slot_by_key() -> void:
 	assert_true(w.assign(2, "beer"))
 	assert_eq(_player().hotbar[2], "item:beer", "Bier auf Platz 3, im Spielstand")
 	assert_eq(HotbarSlots.layout(_player())[2], "item:beer")
-	assert_false(w.assign(3, "sapling"), "Setzling lässt sich nicht belegen")
+	assert_false(w.assign(3, "gibt_es_nicht"), "Unbekanntes lässt sich nicht belegen")
 
 
 func test_inventory_use_consumes_through_the_command() -> void:

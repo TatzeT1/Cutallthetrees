@@ -1,6 +1,6 @@
 class_name FactoryMeshes
 extends RefCounted
-## Meshes des Werk-Kits für [FactoryView] (M5.7 Holzwirtschaft Teil 3): je Modell ein Mesh mit
+## Meshes des Werk-Kits für die Werks-Ansicht (M5.7 Holzwirtschaft Teil 3): je Modell ein Mesh mit
 ## einer Fläche je Material (wenige Draw-Calls im MultiMesh), Toon-Materialien wie die übrigen
 ## eigenen Modelle, gespiegelte Kurvenbänder und ein Gummi-Material, dessen Textur im Shader
 ## läuft (9.6: „Scroll im Shader“). Alles wird einmal je Modell gebaut und geteilt.

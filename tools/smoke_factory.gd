@@ -19,6 +19,8 @@ var _fails: int = 0
 
 func _initialize() -> void:
 	var defs: Defs = Defs.load_file()
+	# Das Werk dieser Prüfung steht auf offenem Gelände, nicht in den Räumen der Basis.
+	defs.base.enforce_rooms = false
 	if not defs.is_valid():
 		_fail("balance.json: %s" % str(defs.errors))
 		quit(1)

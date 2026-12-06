@@ -1,9 +1,7 @@
 class_name SessionFactory
 extends RefCounted
 ## Das Werk in der laufenden Partie (M5.9 Paket D): Werks-Befehle, der 10-Hz-Takt der Item-
-## Simulation und die Buchung der Erlöse. Ausgelagert aus [GameSession] (Dateigrenze); die alten
-## Teile des Werks F2 (`Factory`, Interim-Ausbau) stehen unverändert mit hier, solange der alte
-## Pfad lauffähig bleibt ([method Factory.enabled]).
+## Simulation und die Buchung der Erlöse. Ausgelagert aus [GameSession] (Dateigrenze).
 ##
 ## Takt: [method tick] rechnet je Aufruf höchstens [constant MAX_TICKS] Takte (60 s Echtzeit, wie
 ## [constant GameSession.MAX_CATCHUP_S]); was darüber hinausgeht (Debug-Zeitraffer), steht das Werk
@@ -41,7 +39,7 @@ static func command(
 	if s.is_finished():
 		r.reason = CommandResult.FINISHED
 		return out
-	if Factory.f3(s.defs):
+	if FactoryPricing.f3(s.defs):
 		var why: String = FactoryCommands3.run(s, type, cmd, p, r.data)
 		r.ok = why == ""
 		r.reason = why
@@ -52,11 +50,7 @@ static func command(
 			if lost > 0:
 				out.append([GameEvent.FACTORY, {"what": WRITEOFF, "qty": lost}])
 		return out
-	var old: String = FactoryCommands.run(s.defs, s.state, type, cmd, r.data)
-	r.ok = old == FactoryLayout.OK
-	r.reason = "" if r.ok else old
-	if r.ok:
-		out.append(legacy_changed(s, p.id, type))
+	r.reason = CommandResult.NOT_POSSIBLE
 	return out
 
 
@@ -74,8 +68,12 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 	w.dispatch_pm = StaffEffects.dispatch_map(s.defs, s.state)
 	var earned: float = 0.0
 	var sold: int = 0
+	var dropped: int = 0
+	var tube_on: bool = s.defs.tube.enabled and w.has_chute()
 	for _i: int in mini(ticks, MAX_TICKS):
 		out.append_array(Incidents.step(s.defs, s.state))
+		if tube_on:
+			dropped += w.feed_from_tube(s.state.base.tube, s.defs.tube)
 		for e: Dictionary in w.sim.tick():
 			var kind: String = e["type"]
 			if kind == "sale":
@@ -106,6 +104,10 @@ static func tick(s: GameSession, ticks: int) -> Array[Array]:
 			out.append(
 				[GameEvent.FACTORY, {"what": ev, "part": 0, "good": "", "qty": w.ship.loaded}]
 			)
+	if dropped > 0:
+		out.append(
+			[GameEvent.TUBE_DROP, {"lots": dropped, "buffer": s.state.base.tube.lot_count()}]
+		)
 	# Lieferungen der Abholer an die Annahmen: eine Meldung je Annahme, sobald mindestens 5 Stämme
 	# zusammengekommen sind (der Zulauf ist sonst unsichtbar).
 	var fed: Dictionary[int, int] = w.take_unreported(FEED_REPORT_MIN)
@@ -161,36 +163,3 @@ static func attach(s: GameSession) -> void:
 		var part: FactoryMap.Part = w.map.part(id)
 		if part != null:
 			w.set_path(id, FactoryLand.route(s.defs, part, w.route_market[id], s.state.world_seed))
-
-
-# --- Altes Werk (F2) ---------------------------------------------------------------------------
-
-
-## Nach einer Werksänderung (F2): Fluss neu, Schichtmeldung, Ereignis.
-static func legacy_changed(s: GameSession, pid: String, what: String) -> Array:
-	Factory.refresh(s.defs, s.state)
-	s.eco.factory_latch(s.state)
-	return [GameEvent.FACTORY, {"player": pid, "what": what, "revision": s.state.factory.revision}]
-
-
-## Interim-Ausbau (F2, bis zur Umstellung auf F3): setzt das fällige Musterwerk als normalen
-## Befehl des Hosts (kostet Geld wie gebaut; Ereignis FACTORY). Nur live.
-static func interim_build(s: GameSession) -> CommandResult:
-	if s.mirror or s.is_finished():
-		return null
-	var id: String = Factory.interim_target(s.defs, s.state)
-	if id == "":
-		return null
-	var cmd: Dictionary = GameCommand.factory_blueprint(id)
-	cmd["player"] = s.state.host_player
-	return s._execute(cmd)
-
-
-## Takt des Interim-Ausbaus (F2): steht im Spielstand (`factory.interim_s`).
-static func legacy_tick(s: GameSession, ticks: int) -> void:
-	if ticks <= 0 or not Factory.enabled(s.defs):
-		return
-	s.state.factory.interim_left_s -= ticks * Simulation.TICK_DT
-	if s.state.factory.interim_left_s <= 1e-9:
-		s.state.factory.interim_left_s = s.defs.factory.latch_s
-		interim_build(s)

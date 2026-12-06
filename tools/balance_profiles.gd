@@ -34,6 +34,7 @@ static func make(name: String) -> BalanceRunner.Profile:
 			elif name == "werkmuffel":
 				# Wie „normal“, baut aber nie ein Werk (W2: deutlich länger als 3 × normal).
 				p.builds = false
+				p.ladder = false
 				p.max_step_s = 600.0
 				p.check_min_s = 600.0
 				p.check_max_s = 600.0
@@ -54,6 +55,9 @@ static func make(name: String) -> BalanceRunner.Profile:
 			p.smokes = true
 			p.max_time_s = 20.0 * HOUR
 			p.rng_seed = 11
+			p.perfect_p = 0.85
+			p.walk_factor = 0.7
+			p.warp_s = 4.0
 		"idle":
 			# Fällt bis zum ersten Tagelöhner von Hand (4/s), danach Besuche alle 1–2 h, bei denen
 			# es 10 min mitspielt.
@@ -95,6 +99,9 @@ static func make(name: String) -> BalanceRunner.Profile:
 			p.beer_share = 0.05
 			p.max_time_s = 60.0 * HOUR
 			p.rng_seed = 37
+			p.perfect_p = 0.2
+			p.walk_factor = 1.4
+			p.warp_s = 8.0
 		"nur_charakter":
 			# Kauft nie Belegschaft oder Effizienz (Forst-Personal schon: ohne Plantage endet der Urwald
 			# vor dem Ziel, FORTSCHRITT 7.5); Gym 3 min alle 12 min.

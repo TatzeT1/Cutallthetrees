@@ -114,7 +114,7 @@ func run() -> void:
 	travel.choose("base", true)
 	await smoke.get_tree().process_frame
 	var base: PackedFloat64Array = world.player_world()
-	_c(Vector2(base[0], base[1]).length() < 1.0, "Dienstreise zum Basislager")
+	_c(Vector2(base[0], base[1]).length() < 8.0, "Dienstreise zum Landepad")
 	# Hubschrauber: auf Gipfelhöhe steigen und landen.
 	GameManager.submit(GameCommand.debug("give_vehicle", 0.0, "helicopter"))
 	world.sync(true)

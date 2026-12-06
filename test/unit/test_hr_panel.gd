@@ -9,6 +9,7 @@ func before_each() -> void:
 	GameManager.stop()
 	TranslationServer.set_locale("de")
 	GameManager.start_new(false)
+	GameManager.defs.base.enforce_rooms = false
 	var st: GameState = GameManager.session.state
 	st.capital = 1.0e6
 	st.refinement_level = 1

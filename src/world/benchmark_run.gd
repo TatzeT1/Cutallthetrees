@@ -59,8 +59,8 @@ class Scenario:
 	var front: bool = false
 	## Grafik-Stufe ([GraphicsQuality], M5.5 Teil 6); sonst „Hoch“.
 	var quality: String = GraphicsQuality.HIGH
-	## Werk (M5.7 Teil 3, 9.6): "p9" = Musterwerke bis Stufe 9, "max" = Belastungstest
-	## ([method DebugTools.factory_stress]); der Standort ist dann die Mitte des Werks.
+	## Werk (M5.7 Teil 3, 9.6): "p9" = Demo-Werk zum Durchlaufen, "max" = Belastungstest
+	## ([FactoryBench]); der Standort ist dann die Mitte des Werks.
 	var factory: String = ""
 	## Himmel (M5.13 Punkt 4): "" = Mittag, klar; "night" = nachts mit allen Lichtern; "rain" =
 	## Tropenregen; "storm" = Gewitter bei Nacht ([method EgoBenchmark._apply_sky]).
@@ -246,15 +246,11 @@ static func default_scenarios() -> Array[Scenario]:
 	fnight.factory = "p9"
 	fnight.sky = "night"
 	out.append(fnight)
-	# Holzlogistik (M5.10 B5): an der Front bei P5 mit Rückstand, Abholern und Hand-Poltern; mitten
-	# in einer vollen Plantage (alle Kahlflächen-Chunks, 20 min alt, mit Personal).
+	# Holzlogistik (M5.10 B5): an der Front bei P5 mit Rückstand, Abholern und Hand-Poltern.
 	var front_p5: Scenario = Scenario.make(BenchmarkLogistics.FRONT_P5, 1.0e7, -4.0)
 	front_p5.front = true
 	front_p5.spin_deg_per_s = 18.0
 	out.append(front_p5)
-	var plant_max: Scenario = Scenario.make(BenchmarkLogistics.PLANTATION_MAX, 1.0e9, -3.0)
-	plant_max.spin_deg_per_s = 18.0
-	out.append(plant_max)
 	for pair: Array in [
 		["heli_front_p5", 1.0e7], ["heli_front_p8", 1.2e10], ["heli_front_p10", 3.0e11]
 	]:

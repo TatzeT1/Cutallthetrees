@@ -247,7 +247,7 @@ func test_placeholder_nodes_are_not_offered() -> void:
 				"name_key": "UPG_PH_NAME",
 				"desc_key": "UPG_PH_DESC",
 				"cost": 1.0,
-				"path": "forestry",
+				"path": "logistics",
 				"placeholder": true,
 				"effects": [],
 			}

@@ -7,7 +7,7 @@ extends RefCounted
 const KEYS: PackedStringArray = [
 	"upgrade_base_cost", "upgrade_growth", "yield_per_level", "titles", "achievements"
 ]
-const KINDS: PackedStringArray = ["mult", "level", "harvested", "peak"]
+const KINDS: PackedStringArray = ["mult", "level", "peak"]
 
 
 ## Titel ab dem Vielfachen [member mult] des Ziels (F / target_trees).
@@ -32,7 +32,7 @@ class EndlessDef:
 	extends RefCounted
 	var enabled: bool = false
 	## Endlos-Upgrade: Stufe n kostet [member upgrade_base_cost] · [member upgrade_growth]^n und
-	## multipliziert den Plantagenwert mit [member yield_per_level]^Stufe.
+	## multipliziert den Holzerlös mit [member yield_per_level]^Stufe.
 	var upgrade_base_cost: float = 0.0
 	var upgrade_growth: float = 1.5
 	var yield_per_level: float = 1.0
