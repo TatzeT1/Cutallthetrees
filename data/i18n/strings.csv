@@ -2062,3 +2062,16 @@ TABLE_TUBE_MAXED,Vollständig ausgebaut. Weitere Engpässe liegen im Zuständigk
 TABLE_TUBE_NO_CHUTE,Ohne angeschlossenen Schacht fließt noch nichts. Die Kapazität wird vorsorglich bereitgehalten.,Without a connected chute nothing flows yet. The capacity is held in reserve as a precaution.
 CHUTE_STATUS_EMPTY,"leer, die Röhre wartet auf Lieferung","empty, the tube awaits delivery"
 CHUTE_STATUS_FAR,"Ware liegt bereit, bitte näher treten","goods ready, please step closer"
+SHOP_BULB_NAME,Leuchtmittel,Light bulb
+SHOP_BULB_DESC,"Facility Management hat die Glühbirne genehmigt. Ruhigeres, wärmeres Licht in allen Räumen der Basis.","Facility Management has approved the light bulb. Steadier, warmer light in every room of the base."
+BASE_FUSE_BOX_NAME,Sicherungskasten,Fuse box
+BASE_FUSE_STATUS_DONE,Leuchtmittel in Betrieb,Bulb in service
+INTERACT_BULB_SWAP,Leuchtmittel tauschen (%s),Replace light bulb (%s)
+BASE_NOTICE_TOO_EXPENSIVE,"Das Leuchtmittel ist nicht gedeckt. Der Antrag bleibt offen.","The bulb is not covered. The request remains open."
+BASE_NOTICE_ALREADY_OWNED,Das Leuchtmittel ist bereits eingesetzt.,The bulb is already installed.
+BASE_NOTICE_NO_SUCH_ITEM,Für dieses Leuchtmittel liegt keine Freigabe vor.,No approval is on file for this bulb.
+BASE_NOTICE_BULB_DONE,Facility Management hat die Glühbirne genehmigt.,Facility Management has approved the light bulb.
+BASE_NOTICE_BULB_HINT,"Die Hallenbeleuchtung gilt als vorläufig. Am Sicherungskasten lässt sich das Leuchtmittel tauschen, auch im Laden.","Hall lighting is classified as provisional. The bulb can be replaced at the fuse box, or in the store."
+MENU_FLICKER,Flackernde Lichter,Flickering lights
+MENU_FLICKER_ON_NOTE,"Einzelne Lampen der Basis flackern, solange das Leuchtmittel nicht getauscht ist.","Some lamps in the base flicker until the bulb has been replaced."
+MENU_FLICKER_OFF_NOTE,"Alle Lampen der Basis brennen gleichmäßig.","All lamps in the base burn evenly."

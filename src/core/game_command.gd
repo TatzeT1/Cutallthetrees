@@ -119,6 +119,8 @@ const TRAVEL: String = "travel"
 ## Ausbaustufe der Optik kaufen.
 const ROOM_UNLOCK: String = "room_unlock"
 const BASE_STAGE_UP: String = "base_stage_up"
+## Leuchtmittel tauschen ([BaseLight]): ruhiges, wärmeres Licht in allen Räumen.
+const BASE_BULB: String = "base_bulb"
 ## Kasino ([CasinoCommands]): `casino_bet_roulette` (Wetten k0/a0/s0 ... = Art, Zahl, Einsatz),
 ## `casino_bj_deal` (`stake`) und die Züge der Hand: hit, stand, double.
 const CASINO_BET_ROULETTE: String = "casino_bet_roulette"
@@ -200,6 +202,7 @@ const TYPES: PackedStringArray = [
 	TRAVEL,
 	ROOM_UNLOCK,
 	BASE_STAGE_UP,
+	BASE_BULB,
 	CASINO_BET_ROULETTE,
 	CASINO_BJ_DEAL,
 	CASINO_BJ_HIT,
@@ -577,6 +580,11 @@ static func room_unlock(room: String) -> Dictionary:
 ## Basis: nächste Ausbaustufe der Optik kaufen ([BaseRooms.stage_up]).
 static func base_stage_up() -> Dictionary:
 	return make(BASE_STAGE_UP)
+
+
+## Basis: Leuchtmittel tauschen ([BaseLight.buy]).
+static func base_bulb() -> Dictionary:
+	return make(BASE_BULB)
 
 
 ## Kasino: Roulette-Dreh mit [param bets] ([{kind, arg, stake}], höchstens 5).

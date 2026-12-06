@@ -47,7 +47,8 @@ func test_flicker_ranges() -> void:
 		var f: float = BaseDecor.flicker(1, float(i) * 0.05, 3.0)
 		lo = minf(lo, f)
 		assert_between(f, 0.0, 1.1)
-	assert_lt(lo, 0.6, "Neon setzt zeitweise aus")
+	assert_lt(lo, 0.7, "Licht sinkt zeitweise ab")
+	assert_gt(lo, 0.5, "nie bis zum Aussetzen")
 	for i: int in 200:
 		assert_between(BaseDecor.flicker(3, float(i), 1.0), 0.99, 1.01)
 		assert_between(BaseDecor.flicker(4, float(i), 1.0), 0.9, 1.01)
