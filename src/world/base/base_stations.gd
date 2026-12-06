@@ -73,7 +73,9 @@ func setup(p_base: BaseWorld, p_def: DefsBase.BaseDef, p_walls: PackedFloat32Arr
 	tool_stand = _prop(BaseLayout.TOOL_STAND, "tool_stand_base", FALLBACK_STAND, p_walls)
 	if BaseLayout.has(def, BaseLayout.TELEPORTER):
 		var at: Vector2 = BaseLayout.center(def, BaseLayout.TELEPORTER)
-		var yaw: float = _yaw_to_room(at, BaseLayout.room_center(def))
+		var yaw: float = _yaw_to_room(
+			at, BaseLayout.station_room_center(def, BaseLayout.TELEPORTER)
+		)
 		teleporter = TeleporterStation.new()
 		add_child(teleporter)
 		teleporter.build(at, BaseWorld.PAD_RADIUS, look, yaw)
@@ -317,7 +319,9 @@ func _prop(id: String, model: String, fallback: Vector3, walls: PackedFloat32Arr
 	var at: Vector2 = BaseLayout.center(def, id)
 	var prop: BaseProp = BaseProp.new()
 	add_child(prop)
-	prop.build(id, model, at, _yaw_to_room(at, BaseLayout.room_center(def)), fallback, walls)
+	prop.build(
+		id, model, at, _yaw_to_room(at, BaseLayout.station_room_center(def, id)), fallback, walls
+	)
 	return prop
 
 

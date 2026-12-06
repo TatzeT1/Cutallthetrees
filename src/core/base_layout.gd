@@ -38,19 +38,43 @@ static func room_size_m(def: DefsBase.BaseDef) -> Vector2:
 	return Vector2(r.rect.size) * DefsFactory3.CELL_M if r != null else Vector2.ZERO
 
 
-## Fläche der Station [param id] in Basis-Koordinaten (x, z in Metern); leer, wenn es sie nicht
-## gibt.
-static func rect_m(def: DefsBase.BaseDef, id: String) -> Rect2:
-	var r: DefsBase.RoomDef = def.room(def.start_room)
+## Raum, in dem das feste Teil [param id] steht (null ohne Teil).
+static func room_of(def: DefsBase.BaseDef, id: String) -> DefsBase.RoomDef:
+	for r: DefsBase.RoomDef in def.rooms:
+		for f: DefsBase.FixedDef in r.fixed:
+			if f.id == id:
+				return r
+	return null
+
+
+## Mitte des Raums, in dem die Station [param id] steht (Blickziel für ihre Drehung); ohne
+## Station die Mitte des Start-Raums.
+static func station_room_center(def: DefsBase.BaseDef, id: String) -> Vector2:
+	var r: DefsBase.RoomDef = room_of(def, id)
 	if r == null:
-		return Rect2()
-	for f: DefsBase.FixedDef in r.fixed:
-		if f.id == id:
-			return FactoryWorks.rect_world(f.rect.position.x, f.rect.position.y, f.rect.size)
+		return room_center(def)
+	return FactoryWorks.rect_world(r.rect.position.x, r.rect.position.y, r.rect.size).get_center()
+
+
+## Mitte des Hand-Raums (Werkstatt) in Basis-Koordinaten.
+static func hand_room_center(def: DefsBase.BaseDef) -> Vector2:
+	var r: DefsBase.RoomDef = def.hand_room_def()
+	if r == null:
+		return Vector2.ZERO
+	return FactoryWorks.rect_world(r.rect.position.x, r.rect.position.y, r.rect.size).get_center()
+
+
+## Fläche der Station [param id] in Basis-Koordinaten (x, z in Metern); leer, wenn es sie nicht
+## gibt. Die Station steht in irgendeinem Raum der Basis.
+static func rect_m(def: DefsBase.BaseDef, id: String) -> Rect2:
+	for r: DefsBase.RoomDef in def.rooms:
+		for f: DefsBase.FixedDef in r.fixed:
+			if f.id == id:
+				return FactoryWorks.rect_world(f.rect.position.x, f.rect.position.y, f.rect.size)
 	return Rect2()
 
 
-## true, wenn die Station [param id] im Start-Raum steht.
+## true, wenn die Station [param id] in einem Raum der Basis steht.
 static func has(def: DefsBase.BaseDef, id: String) -> bool:
 	return rect_m(def, id).has_area()
 

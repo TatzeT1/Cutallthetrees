@@ -1770,7 +1770,11 @@ TREE_CLASS_CANOPY_RF,Kronenbaum (Regenwald),Canopy tree (rainforest)
 PART_CHUTE_NAME,Schacht,Chute
 PART_CHUTE_DESC,"Hier kommt das Holz an, das die Annahmestellen in die Röhre schicken. Laut Betriebsplan fällt es von selbst.","Where the wood arrives that the intake stations send down the tube. According to the operating plan, it falls on its own."
 PART_CHUTE_NAME_SHORT,Schacht,Chute
-ROOM_HALL_A_NAME,Halle A,Hall A
+ROOM_HALL_A_NAME,Maschinenhalle,Machine Hall
+ROOM_FOYER_NAME,Eingangsflur,Entrance Corridor
+ROOM_INTAKE_NAME,Annahme-Raum,Log Intake Room
+ROOM_WORKSHOP_NAME,Werkstatt,Workshop
+ROOM_GYM_NAME,Betriebssportraum,Staff Gym
 ROOM_HALL_B_NAME,Halle B,Hall B
 ROOM_POWER_NAME,Kraftwerksraum,Power room
 ROOM_RACK_NAME,Hochregalhalle,High-bay hall

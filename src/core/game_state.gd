@@ -716,6 +716,10 @@ func _sanitize_base(defs: Defs) -> void:
 			kept.append(id)
 	if not kept.has(bd.start_room):
 		kept.insert(0, bd.start_room)
+	# Gratis-Räume ohne Voraussetzung (Starträume) sind immer offen.
+	for r: DefsBase.RoomDef in bd.rooms:
+		if r.price <= 0.0 and r.requires.is_empty() and not kept.has(r.id):
+			kept.append(r.id)
 	base.rooms = kept
 	if not bd.stages.is_empty():
 		base.stage = clampi(base.stage, 1, bd.stages.size())

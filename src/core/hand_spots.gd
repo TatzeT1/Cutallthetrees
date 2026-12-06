@@ -27,12 +27,14 @@ static func anchor(step: int) -> Vector2i:
 static func suggest(s: GameSession, id: String, rot: int = 0) -> Vector2i:
 	var sd: DefsHandStations.StationDef = s.defs.base.hand.station(id)
 	var fd: DefsFactory3.Factory3Def = s.defs.factory3
-	var room: DefsBase.RoomDef = s.defs.base.room(s.defs.base.start_room)
+	var room: DefsBase.RoomDef = s.defs.base.hand_room_def()
 	if sd == null or fd == null or room == null or fd.part(sd.machine) == null:
 		return NONE
 	var works: FactoryWorks = s.state.works if s.state.works != null else FactoryWorks.new(fd)
 	var size: Vector2i = FactoryMap.rotated_size(fd.part(sd.machine), rot)
-	var near: Vector2i = anchor(sd.step)
+	var near: Vector2i = (
+		anchor(sd.step) + (room.rect.position if room != null else Vector2i.ZERO)
+	)
 	for ring: int in SEARCH_RADIUS + 1:
 		for dz: int in range(-ring, ring + 1):
 			for dx: int in range(-ring, ring + 1):
