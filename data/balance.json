@@ -3322,6 +3322,48 @@
       ]
     },
     {
+      "id": "domino_1",
+      "name_key": "SHOP_DOMINO_1_NAME",
+      "desc_key": "SHOP_DOMINO_1_DESC",
+      "cost": 1500.0,
+      "scope": "player",
+      "req": "axe",
+      "effects": [
+        {
+          "type": "domino_chance",
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "id": "domino_2",
+      "name_key": "SHOP_DOMINO_2_NAME",
+      "desc_key": "SHOP_DOMINO_2_DESC",
+      "cost": 8000.0,
+      "scope": "player",
+      "req": "domino_1",
+      "effects": [
+        {
+          "type": "domino_chance",
+          "value": 0.15
+        }
+      ]
+    },
+    {
+      "id": "domino_3",
+      "name_key": "SHOP_DOMINO_3_NAME",
+      "desc_key": "SHOP_DOMINO_3_DESC",
+      "cost": 40000.0,
+      "scope": "player",
+      "req": "domino_2",
+      "effects": [
+        {
+          "type": "domino_chance",
+          "value": 0.15
+        }
+      ]
+    },
+    {
       "id": "quick_saw",
       "name_key": "SHOP_QUICK_SAW_NAME",
       "desc_key": "SHOP_QUICK_SAW_DESC",
@@ -3555,7 +3597,7 @@
     ]
   },
   "_hand_fell_doc": "Hand-Fällen als Minigame (Entscheidung 2026-12-06, docs/PLAN.md Änderungslog), Abschnitt felling.hand_fell: Fallrichtung wählen, Fallkerb schlagen (tap: wandernde Markierung, Treffer im Fenster window = halbe Breite 0..1 des Querschnitts, notch_hits Treffer bis zur Kerbtiefe notch_depth; hold = Motorsäge: Maus halten und der Schnittlinie folgen, notch_s Sekunden auf der Linie), Fällschnitt von der Gegenseite (Taste halten, cut_s Sekunden bis zur Mitte der Bruchleiste hinge_center; loslassen innerhalb hinge_tol = sauber, zu früh = Baum steht noch, zu weit = Bruchleiste reißt, Fall unkontrolliert). duration_s = durchschnittliche Dauer je Baum; Wirkung (Core, HandFellRules): Ertrag = duration_s · click_hz Klick-Äquivalente (mindestens so viele, dass der Zielbaum fällt) mal Güte (yield_min..yield_max) und Richtung (pickup_mult zur Annahme, hang_mult wenn der Stamm hängen bleibt, snap_mult bei Bruch); Streuung der Richtung bei Pfusch (scatter_deg, snap_scatter_deg); Fall auf den Spieler (near_deg, near_m) kostet near_sp Ausdauer. Schnellfällen (Shop quick_saw): Halten fällt automatisch in duration_s / quick_mult mit Güte quick_quality.",
-  "_felling_doc": "Fäll-Mindestzeiten (Fix Fällen, 2026-12-05): Jeder sichtbare Baum wird von einer Figur am Stamm gefällt. min_work_s = harte Mindestzeit (s) der Arbeit am Baum je Art (Axt-Arbeiter länger als Motorsäge; Upgrades verkürzen sie nie darunter, mehr Tempo gibt es nur über mehr Crew und Maschinen). walk_allowance_s = Zuschlag für den Weg zum nächsten Baum. max_lag_s = so viele Sekunden Crew-Arbeit darf die sichtbare Front hinter der Statistik herhinken (wartende Bäume stehen), danach springt sie nach (stilles Verschwinden). Reine Darstellung: Zähler und Wirtschaft bleiben unberührt.",
+  "_felling_doc": "Domino-Fällen (Entscheidung 2026-12-06): Ein sauber von Hand gefällter Baum (Befehl fell, outcome clean, nicht Schnellfällen; hängende Stämme zählen mit) reißt Nachbarn in Fallrichtung mit, wenn der Spieler die Domino-Lizenz hat (Shop domino_1 bis domino_3 ab Axt, Effekt domino_chance, Chancen 10/25/40 Prozent summiert). domino: reach_m = Reichweite eines Gliedes, cone_deg = Öffnungswinkel des Kegels in Fallrichtung, max_depth = längste Kette, max_trees = Höchstzahl Mitgefallener, follow_mult = Faktor auf die Chance je weiterem Glied, offset_deg = Versatz der Fallrichtung der Mitgefallenen in der Darstellung. Fäll-Mindestzeiten (Fix Fällen, 2026-12-05): Jeder sichtbare Baum wird von einer Figur am Stamm gefällt. min_work_s = harte Mindestzeit (s) der Arbeit am Baum je Art (Axt-Arbeiter länger als Motorsäge; Upgrades verkürzen sie nie darunter, mehr Tempo gibt es nur über mehr Crew und Maschinen). walk_allowance_s = Zuschlag für den Weg zum nächsten Baum. max_lag_s = so viele Sekunden Crew-Arbeit darf die sichtbare Front hinter der Statistik herhinken (wartende Bäume stehen), danach springt sie nach (stilles Verschwinden). Reine Darstellung: Zähler und Wirtschaft bleiben unberührt.",
   "felling": {
     "min_work_s": {
       "termite": 80.0,
@@ -3570,6 +3612,14 @@
     },
     "walk_allowance_s": 4.0,
     "max_lag_s": 900.0,
+    "domino": {
+      "reach_m": 8.0,
+      "cone_deg": 60.0,
+      "max_depth": 3,
+      "max_trees": 8,
+      "follow_mult": 0.8,
+      "offset_deg": 12.0
+    },
     "hand_fell": {
       "click_hz": 3.0,
       "notch_depth": 0.3,

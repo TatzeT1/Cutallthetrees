@@ -44,6 +44,9 @@ const FX_SHOP_HOTLINE: String = "shop_hotline"
 const FX_MOBILE_STAND: String = "mobile_stand"
 ## Schalter (Wert 1): Schnellfällen von Hand (Halten fällt ohne Minigame, [HandFellRules]).
 const FX_QUICK_FELL: String = "quick_fell"
+## Zuschlag (Anteil 0..1): Chance, dass ein sauber gefällter Baum Nachbarn in Fallrichtung
+## mitreißt (Domino-Fällen, [DominoFall]).
+const FX_DOMINO: String = "domino_chance"
 ## Fabrik-Pfad (M5.9 Teil 3): schaltet den Knoten `target` aus `factory3.unlocks` frei (Wert 1).
 const FX_FACTORY_UNLOCK: String = "factory_unlock"
 ## Marker des Shop-Artikels „Leuchtmittel“ ([BaseLight]); Besitz in [member BaseState.bulb].
@@ -70,7 +73,11 @@ const CHAR_EFFECTS: PackedStringArray = [
 	FX_SHOP_HOTLINE,
 	FX_MOBILE_STAND,
 	FX_QUICK_FELL,
+<<<<<<< HEAD
 	FX_BASE_BULB,
+=======
+	FX_DOMINO,
+>>>>>>> origin/domino-faellen
 ]
 const ADDITIVE: PackedStringArray = [
 	FX_CARRY_ADD,
@@ -81,7 +88,11 @@ const ADDITIVE: PackedStringArray = [
 	FX_SHOP_HOTLINE,
 	FX_MOBILE_STAND,
 	FX_QUICK_FELL,
+<<<<<<< HEAD
 	FX_BASE_BULB,
+=======
+	FX_DOMINO,
+>>>>>>> origin/domino-faellen
 ]
 ## Shop-Kategorien (Reiter des Händlers, FORTSCHRITT 5.1).
 const CAT_TOOL: String = "tool"

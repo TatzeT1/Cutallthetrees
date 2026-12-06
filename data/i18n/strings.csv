@@ -2033,6 +2033,14 @@ CASINO_DEALER_BROKE_2,Dafür fehlt die Deckung. Uns hält das sonst auch nicht a
 SHOP_QUICK_SAW_NAME,Schnellfäll-Lizenz „Durchsatzpaket“,Quick-Fell Licence “Throughput Package”
 SHOP_QUICK_SAW_DESC,Halten statt Hinsehen: Bäume fallen von selbst. Etwas langsamer als Handarbeit mit Aufmerksamkeit.,Hold instead of look: trees come down on their own. Somewhat slower than work done with attention.
 SHOP_FX_QUICK_FELL,Schnellfällen per Halten%s,Quick felling by holding%s
+SHOP_FX_DOMINO,Mitreiß-Chance je Nachbar %s,Knock-on chance per neighbour %s
+SHOP_DOMINO_1_NAME,Verbundeffekt-Lizenz „Synergie I“,Knock-on Licence “Synergy I”
+SHOP_DOMINO_1_DESC,"Ein sauber gefällter Baum nimmt ab und zu einen Nachbarn in Fallrichtung mit. Eine Leistung, zwei Posten.","A cleanly felled tree now and then takes a neighbour with it in the direction of fall. One effort, two line items."
+SHOP_DOMINO_2_NAME,Verbundeffekt-Lizenz „Synergie II“,Knock-on Licence “Synergy II”
+SHOP_DOMINO_2_DESC,"Der Verbund wird verbindlicher: Nachbarn in Fallrichtung fallen deutlich öfter mit. Wir nennen das Skaleneffekt.","The bundle becomes binding: neighbours in the line of fall come down far more often. We call that economies of scale."
+SHOP_DOMINO_3_NAME,Verbundeffekt-Lizenz „Synergie III“,Knock-on Licence “Synergy III”
+SHOP_DOMINO_3_DESC,"Zwei von fünf Nachbarn gehen mit. Die Kette heißt intern Wertschöpfungskette.","Two in five neighbours go along. Internally the chain is called a value chain."
+FELL_DOMINO,Synergieeffekt: Posten +%d,Synergy effect: line items +%d
 FELL_DIR_TITLE,Fallrichtung,Felling direction
 FELL_DIR_HINT,Maus oder A/D: Richtung wählen. Leertaste: bestätigen. Esc: abbrechen.,Mouse or A/D: choose direction. Space: confirm. Esc: cancel.
 FELL_NOTCH_TITLE,Fallkerb,Undercut

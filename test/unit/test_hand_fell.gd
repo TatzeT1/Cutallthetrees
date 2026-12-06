@@ -398,3 +398,30 @@ func test_quick_fell_needs_the_licence_and_is_slower_than_good_play() -> void:
 	assert_lt(rate_quick, rate_perfect, "Schnellfällen langsamer als perfektes Spiel")
 	assert_almost_eq(rate_quick / (1.05 / td.duration_s), g.quick_mult, 0.15, "etwa 70 % der Rate")
 	assert_true(s.apply(_fell(t, 0.0, 0.0, {"quick": true, "secs": secs})).ok, "mit Lizenz")
+
+
+## Ein Minigame fällt genau den Zielbaum: kein Rest und keine Kette an Nachbarn, auch nicht
+## mit großer Rest-Kerbe aus früheren Schlägen oder hohem Ertrag.
+func test_fell_fells_exactly_one_tree_without_chain_leftovers() -> void:
+	for level: int in [0, RUSTY_AXE, CHAINSAW]:
+		var s: GameSession = _session(level)
+		var t: ForestCells.TreeInfo = _tree_near(s, 60.0, 20.0)
+		_stand(s, t, PI)
+		var fs: ForestState = s.forest()
+		var near: int = (
+			fs.cells().trees_in_radius(t.wx, t.wz, 10.0, fs.standing_check(s.state)).size()
+		)
+		assert_gt(near, 3, "Nachbarn stehen, sonst sagt der Test nichts")
+		var p: PlayerState = s.state.player(s.state.host_player)
+		p.notch_key = t.key()
+		p.notch = 6.0
+		var r: CommandResult = s.apply(_fell(t, 0.0, 1.0))
+		assert_true(r.ok, "Fällen")
+		assert_eq((r.data["cells"] as Array).size(), 1, "genau ein Baum (Stufe %d)" % level)
+		assert_eq((r.data["swath"] as Array).size(), 0, "keine Schneise")
+		assert_eq(p.notch, 0.0, "keine Restarbeit")
+		assert_eq(p.notch_key, -1)
+		var after: int = (
+			fs.cells().trees_in_radius(t.wx, t.wz, 10.0, fs.standing_check(s.state)).size()
+		)
+		assert_eq(after, near - 1, "Nachbarn unberührt")
