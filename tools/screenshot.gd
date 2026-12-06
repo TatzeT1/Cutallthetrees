@@ -52,14 +52,12 @@ extends Node
 ## --ticker: diese Ticker-Meldungen zuerst zeigen (sonst feste Zufallsfolge, Seed 7).
 ## --toast: Erfolgs-Toast des Wahrzeichens zeigen (z. B. saarland). Mehrere IDs mit Komma:
 ##   Kaskade wie im Finale (neuester gezeigt, Rest als „Weitere Erfolge“); report = Hinweis J.
-## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Kennzahlen aus dem Stand:
-##   ein Viertel der gefällten Bäume im Quartal, ein Drittel davon im Vorquartal).
+## --report: Quartalsbericht mit dieser laufenden Nummer zeigen (Viertel der gefällten Bäume).
 ## --finale-heat: Wärmelast im Kettenzug-Finale (braucht Kettenrodung, z. B. --checkpoint=p10).
 ## --finale-shutdown: Kettenriss mit so vielen Sekunden Restzeit (Blitz am Bildrand).
-## --finish: Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Finale mit Übertakten
-##   wie das Profil „aktiv“, Erfolge werden eingetragen), z. B. für die Endstatistik.
-## --end: Endsequenz zeigen: silence = Stille nach dem letzten Baum, report = Abschlussbericht,
-##   plain = „Ebene betrachten“ (leere Ebene ohne HUD).
+## --finish: Spiel vom Stand aus mit der echten Simulation zu Ende spielen (Profil „aktiv“).
+## --end: Endsequenz: silence = Stille nach dem letzten Baum, report = Abschlussbericht, plain =
+##   „Ebene betrachten“ (leere Ebene ohne HUD).
 ## --endless=hud|panel|panel_poor: Endlos-Modus ([ScreenshotEndless]), Panel offen bzw. knapp.
 ## --map=big|markers|mini|staff|staffdeploy|staffzone: große Karte bzw. Minimap mit Werk, Plantage,
 ##   Kollege, Markierungen und Personal-Einsätzen ([ScreenshotMap]).
@@ -653,8 +651,8 @@ func _setup_view(inst: Node) -> void:
 		var yaw: float = world.rig.yaw
 		var i: int = 2
 		if _pose[0].begins_with("front") or _pose[0] == "far":
-			var shift: float = _pose[0].get_slice(":", 1).to_float() if ":" in _pose[0] else 0.0
-			var th: float = 0.6 + shift / maxf(world.renderer.front_radius, 100.0)
+			var sh: float = _pose[0].get_slice(":", 1).to_float()
+			var th: float = 0.6 + sh / maxf(world.renderer.front_radius, 100.0)
 			var p: PackedFloat64Array = (
 				world.front_position(th) if _pose[0] != "far" else world.far_position()
 			)

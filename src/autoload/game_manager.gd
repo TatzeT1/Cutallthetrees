@@ -88,6 +88,7 @@ const SIGNAL_OF_EVENT: Dictionary[String, String] = {
 	GameEvent.CHARACTER: "character_changed",
 	GameEvent.ENDLESS: "endless_changed",
 	GameEvent.INCIDENT: "incident_changed",
+	GameEvent.TUBE_DROP: "tube_dropped",
 	GameEvent.WORLD_RESET: "world_reset",
 	GameEvent.WORLD_REHIRE: "world_rehired",
 }

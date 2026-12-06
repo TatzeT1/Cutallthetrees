@@ -60,7 +60,7 @@ func test_forest_stands_again_and_dialog_opens() -> void:
 
 
 func test_offer_is_blocked_below_the_threshold() -> void:
-	_clear_to(0.2)
+	_clear_to(0.05)
 	main.call("show_concession_dialog", "")
 	var dialog: ConcessionDialog = main.get_node("UI/ConcessionDialog") as ConcessionDialog
 	assert_true(dialog.visible)

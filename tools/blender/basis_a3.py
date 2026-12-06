@@ -751,13 +751,14 @@ def build_s2_pillar():
 
 def build_s2_roof():
     mb = K.MB()
+    dz = 0.16  # Pfetten (Unterkante) auf Wandhoehe 3,0 m: nichts ragt unter die Decke
     for k in range(8):
-        bx(mb, (0, -1.75 + k * 0.5, 3.05), (4.0, 0.48, 0.1), 'wood', 3 + (k % 3) - 1)
-    bx(mb, (0, 0, 3.2), (4.0, 4.0, 0.12), 'blech_dark', 3)
+        bx(mb, (0, -1.75 + k * 0.5, 3.05 + dz), (4.0, 0.48, 0.1), 'wood', 3 + (k % 3) - 1)
+    bx(mb, (0, 0, 3.2 + dz), (4.0, 4.0, 0.12), 'blech_dark', 3)
     for y in (-1.5, 0.0, 1.5):
-        bx(mb, (0, y, 2.92), (4.0, 0.16, 0.16), 'werk_navy', 3)
+        bx(mb, (0, y, 2.92 + dz), (4.0, 0.16, 0.16), 'werk_navy', 3)
     for x in (-1.9, 1.9):
-        bx(mb, (x, 0, 2.94), (0.18, 4.0, 0.12), 'coal', 3)
+        bx(mb, (x, 0, 2.94 + dz), (0.18, 4.0, 0.12), 'coal', 3)
     return spec('base_s2_roof', [('base_s2_roof', mb, None, None)], 300)
 
 

@@ -43,4 +43,6 @@ static func ensure(defs: Defs, state: GameState) -> void:
 		if id < 0:
 			return
 		found = w.map.part(id)
+		# Netz und Simulation kennen den Schacht ab der ersten Sekunde (Speichern/Laden stimmt).
+		w.changed(PackedInt32Array([id]))
 	w.map.fixed_ids[found.id] = true

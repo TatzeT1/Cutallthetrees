@@ -496,18 +496,16 @@ func _cmd_buy(cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
 
 ## Welt-Reset und Wiedereinstellen ([WorldReset]); der Reset wirft die Gelände-Zwischenspeicher weg.
 func _cmd_world(type: String, cmd: Dictionary, p: PlayerState, r: CommandResult) -> void:
-	var wid: String = GameCommand.arg_str(cmd, "world")
-	if type == GameCommand.WORLD_RESET:
-		r.reason = WorldReset.run(defs, state, p, wid, r.data)
+	var reset: bool = type == GameCommand.WORLD_RESET
+	if reset:
+		r.reason = WorldReset.run(defs, state, p, GameCommand.arg_str(cmd, "world"), r.data)
 	else:
-		r.reason = WorldReset.rehire(defs, eco, state, wid, r.data)
+		r.reason = WorldReset.rehire(defs, eco, state, GameCommand.arg_str(cmd, "world"), r.data)
 	r.ok = r.reason == ""
 	if r.ok:
 		_forest = null
-		_emit(
-			GameEvent.WORLD_RESET if type == GameCommand.WORLD_RESET else GameEvent.WORLD_REHIRE,
-			r.data.merged({"player": p.id})
-		)
+		var kind: String = GameEvent.WORLD_RESET if reset else GameEvent.WORLD_REHIRE
+		_emit(kind, r.data.merged({"player": p.id}))
 
 
 func _cmd_body(cmd: Dictionary, p: PlayerState) -> void:

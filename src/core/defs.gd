@@ -29,11 +29,10 @@ const EFFECT_TRADER_MULT: String = "trader_mult"
 const EFFECT_HAULER_ACCESS: String = "hauler_access"
 ## Fabrik-Umbau Paket C: zusätzliche Plätze je Produzentenstufe ([DefsSlots]).
 const EFFECT_PRODUCER_SLOTS_ADD: String = "producer_slots_add"
-## Effekte mit Ziel-Produzent ("target").
+## Effekte mit Ziel-Produzent ("target"); darunter die Effekte ohne Ziel.
 const TARGETED_EFFECTS: PackedStringArray = [
 	EFFECT_PRODUCER_MULT, EFFECT_PRODUCER_PRICE_MULT, EFFECT_SPAWN_MULT
 ]
-## Effekte ohne Ziel.
 const GLOBAL_EFFECTS: PackedStringArray = [
 	EFFECT_GLOBAL_RATE_MULT,
 	EFFECT_PRICE_MULT,
@@ -987,10 +986,7 @@ func _validate_tier_texts(list: Array[TierTextDef], p: String) -> void:
 
 
 func _is_spawn_target(id: String) -> bool:
-	for pr: ProducerDef in producers:
-		if pr.spawns_producer == id:
-			return true
-	return false
+	return producers.any(func(pr: ProducerDef) -> bool: return pr.spawns_producer == id)
 
 
 func _validate_req(req_producer: String, req_count: int, p: String) -> void:

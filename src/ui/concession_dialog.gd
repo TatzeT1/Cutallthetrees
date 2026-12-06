@@ -16,6 +16,8 @@ signal closed
 const PANEL_WIDTH: float = 640.0
 const COLOR_WARN: Color = ToonTheme.COLOR_BAD
 
+var _world: GameWorld = null
+var _live: bool = true
 var _title: Label
 var _lead: Label
 var _grid: GridContainer
@@ -85,8 +87,37 @@ func _init() -> void:
 	v.add_child(_later)
 
 
+## Hängt den Dialog an [param ui]: [param on_closed] beim Schließen; [param p_world] bekommt die
+## Eingabesperre, [param live] sagt, ob ein Reset-Ergebnis gezeigt werden darf (nicht im Benchmark).
+static func attach(
+	ui: Node, on_closed: Callable, p_world: GameWorld, live: bool
+) -> ConcessionDialog:
+	var d: ConcessionDialog = ConcessionDialog.new()
+	d.name = "ConcessionDialog"
+	d._world = p_world
+	d._live = live
+	ui.add_child(d)
+	d.closed.connect(on_closed)
+	GameManager.world_reset.connect(d._on_world_reset)
+	return d
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## Angebot für die Welt [param world_id] ("" = aktive Welt) öffnen; sperrt die Eingabe.
+func open_for(world_id: String) -> void:
+	if not GameManager.is_running():
+		return
+	_world.input_enabled = false
+	show_offer(world_id if world_id != "" else GameManager.session.state.active_world)
+
+
+func _on_world_reset(event: Dictionary) -> void:
+	if _live:
+		_world.input_enabled = false
+		show_done(event)
 
 
 func _notification(what: int) -> void:

@@ -289,7 +289,7 @@ func test_request_fast_travel_and_field_office() -> void:
 	assert_lt(Vector2(pw[0], pw[1]).distance_to(office), 20.0, "Dienstreise ans Feldbüro")
 	assert_true(world.fleet.fast_travel("base"))
 	pw = world.player_world()
-	assert_lt(Vector2(pw[0], pw[1]).length(), 1.0, "zurück am Basislager")
+	assert_lt(Vector2(pw[0], pw[1]).length(), 8.0, "zurück am Landepad (Start-Lichtung)")
 	var rho: float = _state().field_office_rho
 	_state().felled = 2.6e6
 	GameManager.flush_events()

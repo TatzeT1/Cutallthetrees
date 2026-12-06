@@ -21,11 +21,15 @@ func test_stations_come_from_the_fixed_parts_of_the_start_room() -> void:
 		assert_true(BaseLayout.has(defs.base, id), "Station %s im Start-Raum" % id)
 	var size: Vector2 = BaseLayout.room_size_m(defs.base)
 	assert_eq(size, Vector2(48.0, 32.0), "Halle A: 24 x 16 Felder à 2 m")
-	var half: Rect2 = Rect2(-size * 0.5, size)
+	# Rahmen des Werks: Feld (cx, cz) liegt bei x = 2 · cx, z = −2 · cz (Halle A: x 0..48, z −32..0).
+	assert_eq(BaseLayout.origin_m(defs.base), Vector2.ZERO)
+	assert_eq(BaseLayout.room_center(defs.base), Vector2(24.0, -16.0))
+	assert_eq(BaseLayout.from_map(Vector2(4.0, 6.0)), Vector2(4.0, -6.0))
+	var half: Rect2 = Rect2(Vector2(0.0, -size.y), size)
 	for id: String in BaseLayout.STATIONS:
 		assert_true(half.encloses(BaseLayout.rect_m(defs.base, id)), "%s liegt in der Halle" % id)
-	assert_eq(BaseLayout.center(defs.base, BaseLayout.TELEPORTER), Vector2(19.0, -11.0))
-	assert_eq(BaseLayout.center(defs.base, BaseLayout.MAP_TABLE), Vector2(0.0, -14.0))
+	assert_eq(BaseLayout.center(defs.base, BaseLayout.TELEPORTER), Vector2(43.0, -5.0))
+	assert_eq(BaseLayout.center(defs.base, BaseLayout.MAP_TABLE), Vector2(24.0, -2.0))
 
 
 func test_unknown_station_is_infinitely_far() -> void:
@@ -43,7 +47,7 @@ func test_distance_and_near_use_the_rectangle_edge() -> void:
 	var far: Vector2 = Vector2(r.position.x - reach - 0.5, r.get_center().y)
 	assert_false(BaseLayout.near(defs.base, BaseLayout.TOOL_STAND, far), "knapp außerhalb")
 	assert_eq(BaseLayout.station_at(defs.base, r.get_center()), BaseLayout.TOOL_STAND)
-	assert_eq(BaseLayout.station_at(defs.base, Vector2(-20.0, 10.0)), "", "mitten im Nichts")
+	assert_eq(BaseLayout.station_at(defs.base, Vector2(2.0, -2.0)), "", "mitten im Nichts")
 
 
 func test_empty_base_data_has_no_stations() -> void:

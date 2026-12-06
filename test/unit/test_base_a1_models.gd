@@ -47,7 +47,9 @@ func test_all_models_load_with_their_nodes() -> void:
 	for model: String in NODES:
 		var root: Node3D = _load(model)
 		for node_name: String in NODES[model]:
-			assert_not_null(root.find_child(node_name, true, false), "%s: Knoten %s" % [model, node_name])
+			assert_not_null(
+				root.find_child(node_name, true, false), "%s: Knoten %s" % [model, node_name]
+			)
 
 
 func test_every_mesh_has_geometry() -> void:
@@ -108,7 +110,9 @@ func test_map_surface_is_a_uv_quad_with_its_own_material() -> void:
 	assert_almost_eq(umin, 0.0, 0.001, "UV 0..1")
 	assert_almost_eq(umax, 1.0, 0.001, "UV 0..1")
 	var table: MeshInstance3D = root.find_child("table", true, false) as MeshInstance3D
-	assert_ne(mi.mesh.surface_get_material(0), table.mesh.surface_get_material(0), "eigenes Material")
+	assert_ne(
+		mi.mesh.surface_get_material(0), table.mesh.surface_get_material(0), "eigenes Material"
+	)
 
 
 func test_drop_point_sits_at_the_pipe_mouth() -> void:

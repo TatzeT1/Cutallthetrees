@@ -1,9 +1,10 @@
 extends Node
 ## Screenshots der Basis-Szene und des Warps (Basis-Umbau B7), Forward+/Vulkan:
 ##   godot --rendering-driver vulkan res://tools/screenshot_warp.tscn
-## Zustände (DE, 1280x720, nach `build/screenshots/`): `basis_graubox` (Raum mit Teleporter),
-## `teleport_warp_mitte` (Overlay in der Mitte des Warps), `teleport_warp_aufbau` (Materialisieren, Szene halb
-## aufgebaut), `basis_welt_nach_warp` (Welt nach der Ankunft). Dazu Draw-Calls und Dreiecke je Bild in der Ausgabe.
+## Zustände (DE, 1280x720, nach `build/screenshots/`): `basis_start` (Start in der Basis),
+## `teleport_warp_mitte` (Overlay in der Mitte des Warps), `teleport_warp_aufbau` (Materialisieren,
+## Szene halb aufgebaut), `basis_welt_nach_warp` (Welt nach der Ankunft). Dazu Draw-Calls und
+## Dreiecke je Bild in der Ausgabe.
 
 const OUT_DIR: String = "build/screenshots"
 const SIZE: Vector2i = Vector2i(1280, 720)
@@ -30,7 +31,7 @@ func _ready() -> void:
 	_host.set_process(false)
 	for _i: int in WARMUP_FRAMES:
 		await get_tree().process_frame
-	await _shot("basis_graubox")
+	await _shot("basis_start")
 	_host.go_world()
 	var steps: int = 0
 	while _host.warp_progress() < 1.1 and steps < 100:

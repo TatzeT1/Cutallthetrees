@@ -191,13 +191,6 @@ func test_manifest_has_all_walkable_models() -> void:
 		"fuel_station_open",
 		"log_yard_open",
 		"watchtower_climb",
-		"town_admin_open",
-		"town_canteen_open",
-		"town_gas_station_open",
-		"town_trader_open",
-		"town_worker_house_a_open",
-		"town_worker_house_b_open",
-		"town_water_tower_open",
 	]:
 		assert_true(lay.has(n), n)
 		var m: InteriorLayout.Model = lay.model(n)
@@ -234,13 +227,13 @@ func test_place_is_deterministic_and_rotated() -> void:
 	assert_true(WallBoxes.hits(fp, Vector2(inside.x, inside.z), 0.0), "Grundriss umfasst innen")
 
 
-func test_player_enters_worker_house_through_door() -> void:
+func test_player_enters_office_through_door() -> void:
 	var lay: InteriorLayout = InteriorLayout.shared()
 	var w: PackedFloat32Array = []
 	var f: PackedFloat32Array = []
 	var yaw: float = 0.4
-	lay.place("town_worker_house_a_open", 30.0, 1.0, 20.0, yaw, w, f)
-	var m: InteriorLayout.Model = lay.model("town_worker_house_a_open")
+	lay.place("site_office_open", 30.0, 1.0, 20.0, yaw, w, f)
+	var m: InteriorLayout.Model = lay.model("site_office_open")
 	var outside: Vector2 = InteriorLayout.to_world(
 		Vector2(m.door.x, m.door.z - 2.5), Vector2(30.0, 20.0), yaw
 	)
@@ -258,9 +251,7 @@ func test_player_enters_worker_house_through_door() -> void:
 	# Durch die Rückwand kommt man nicht hinaus.
 	var back: Vector2 = InteriorLayout.to_world(Vector2(0.0, 8.0), Vector2(30.0, 20.0), yaw)
 	assert_false(_walk_to(pm, back, w, f, 200), "Rückwand hält")
-	assert_true(
-		WallBoxes.hits(lay.footprint("town_worker_house_a_open", 30.0, 20.0, yaw), room, 0.0)
-	)
+	assert_true(WallBoxes.hits(lay.footprint("site_office_open", 30.0, 20.0, yaw), room, 0.0))
 
 
 func test_player_climbs_watchtower_to_platform() -> void:
@@ -365,9 +356,9 @@ func test_helpers_round_trip_inner_box_and_own_manifest() -> void:
 	var w: Vector2 = InteriorLayout.to_world(Vector2(1.5, -2.0), at, 0.9)
 	assert_almost_eq(InteriorLayout.to_model(w, at, 0.9).distance_to(Vector2(1.5, -2.0)), 0.0, 1e-5)
 	var lay: InteriorLayout = InteriorLayout.shared()
-	var box: AABB = lay.inner_box("town_admin_open")
-	assert_true(box.has_volume(), "Innenraum der Verwaltung")
-	assert_almost_eq(box.end.y, lay.model("town_admin_open").ceiling_y + 0.05, 1e-4)
+	var box: AABB = lay.inner_box("site_office_open")
+	assert_true(box.has_volume(), "Innenraum des Baubüros")
+	assert_almost_eq(box.end.y, lay.model("site_office_open").ceiling_y + 0.05, 1e-4)
 	assert_false(lay.inner_box("watchtower_climb").has_volume(), "Turm ohne Decke")
 	# Eigenes Manifest: ein Quader, eine Rampe (rise_dir bergauf, z0 oben wie am Wachturm).
 	var own: InteriorLayout = InteriorLayout.new()

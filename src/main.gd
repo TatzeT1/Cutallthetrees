@@ -48,7 +48,7 @@ var start_in_base: bool = false
 ## Fahrzeug-Rad (R) und Dienstreise (T), M5.5 Teil 3.
 var vehicle_wheel: VehicleWheel = null
 var travel_menu: FastTravelMenu = null
-## Dialog „Konzession erneuern“ (Paket B12), geöffnet über [method show_concession_dialog].
+## Dialog „Konzession erneuern“ (B12), siehe [method show_concession_dialog].
 var concession_dialog: ConcessionDialog = null
 ## Klemmbrett „Kennzahlen“ (O), M5.5 Teil 5.
 var overview: ClipboardView = null
@@ -134,7 +134,7 @@ func _ready() -> void:
 	settings_menu.quality_changed.connect(world.apply_quality)
 	world.interact.notice.connect(hud.flash_hint)
 	_build_fleet_ui()
-	_build_concession_dialog()
+	concession_dialog = ConcessionDialog.attach($UI, _on_dialog_closed, world, benchmark == null)
 	_build_overview()
 	_build_shop()
 	base_ui = BaseUi.attach(
@@ -458,12 +458,8 @@ func _music_flags() -> int:
 
 ## Für die Musik (Fahrstuhlmusik in Dialogen und Menüs).
 func _any_dialog_open() -> bool:
-	return (
-		offline_dialog.visible
-		or quarterly_dialog.visible
-		or _concession_open()
-		or pause_menu.visible
-	)
+	var report: bool = offline_dialog.visible or quarterly_dialog.visible
+	return report or _concession_open() or pause_menu.visible
 
 
 ## Wachstumsstrategie (Tab) oder Klemmbrett (O) auf/zu: Maus frei bzw. wieder gefangen, die
@@ -670,14 +666,6 @@ func _process(delta: float) -> void:
 # --- Fuhrpark-UI (M5.5 Teil 3) -------------------------------------------------------------
 
 
-func _build_concession_dialog() -> void:
-	concession_dialog = ConcessionDialog.new()
-	concession_dialog.name = "ConcessionDialog"
-	$UI.add_child(concession_dialog)
-	concession_dialog.closed.connect(_on_dialog_closed)
-	GameManager.world_reset.connect(_on_world_reset)
-
-
 func _concession_open() -> bool:
 	return concession_dialog != null and concession_dialog.visible
 
@@ -685,18 +673,8 @@ func _concession_open() -> bool:
 ## Zeigt das Angebot „Konzession erneuern“ für [param world_id] ("" = aktive Welt). Eingang für
 ## den Kartentisch (B9); das Ergebnis erscheint, sobald das Ereignis `world_reset` eintrifft.
 func show_concession_dialog(world_id: String = "") -> void:
-	if not GameManager.is_running() or concession_dialog == null:
-		return
-	world.input_enabled = false
-	concession_dialog.show_offer(
-		world_id if world_id != "" else GameManager.session.state.active_world
-	)
-
-
-func _on_world_reset(event: Dictionary) -> void:
-	if benchmark == null:
-		world.input_enabled = false
-		concession_dialog.show_done(event)
+	if concession_dialog != null:
+		concession_dialog.open_for(world_id)
 
 
 func _build_fleet_ui() -> void:
@@ -865,9 +843,7 @@ func _on_place_changed(place: String) -> void:
 	hud.compass().visible = in_world
 	hud.minimap().visible = in_world and settings_menu.minimap_on and benchmark == null
 	# Bauen geht nur in der Basis (B8); in der Welt hat der Bau-Modus keinen Ort.
-	build.build.bind_space(
-		scene_host.base.build_space() if not in_world and scene_host.base != null else null
-	)
+	build.build.bind_space(scene_host.build_space() if not in_world else null)
 	_update_hints()
 
 
@@ -1004,8 +980,7 @@ func _on_logs_feedback(what: String, count: int, money: float, world_pos: Vector
 			floating.spawn(world_pos, tr("INTAKE_FED") % count, ICON_TREE, COLOR_EVENT)
 		"intake":
 			var line: String = tr("INTAKE_HAND_IN_DONE") % count
-			if money > 0.0:
-				line += " (+" + fmt.money(money) + ")"
+			line += " (+" + fmt.money(money) + ")" if money > 0.0 else ""
 			floating.spawn(world_pos, line, ICON_TREE, COLOR_EVENT)
 		"sale_point":
 			floating.spawn(

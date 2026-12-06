@@ -93,6 +93,7 @@ func test_last_strike_fells_exactly_the_target() -> void:
 	var center: Vector3 = _streamer().local_of(t)
 	var standing_before: int = _streamer().standing_near(center, 25.0, 9999).size()
 	var stumps_before: int = _streamer().visible_stumps()
+	var cap0: float = st.capital
 	watch_signals(world)
 	for i: int in n - 1:
 		assert_true(world.use_tool(), "Schlag %d trifft" % (i + 1))
@@ -113,7 +114,7 @@ func test_last_strike_fells_exactly_the_target() -> void:
 	assert_signal_emit_count(world, "wood_felled", 1)
 	# Handholz (M5.7 Teil 2, M5.8 B2): Geld erst beim Abholer bzw. Händler; der Stamm kommt in
 	# einen Hand-Polter am Stumpf. Er bleibt ohne Taste liegen; den Polter angeschaut, nimmt E ihn.
-	assert_eq(st.capital, 0.0, "Fällen allein zahlt nichts")
+	assert_eq(st.capital, cap0, "Fällen allein zahlt nichts")
 	assert_eq(st.progress.piles.hand_count() + st.host().logs.size(), 1, "ein Stamm entstanden")
 	world.sync()
 	assert_eq(st.host().logs.size(), 0, "ohne Taste nicht aufgenommen (Einstellung aus)")

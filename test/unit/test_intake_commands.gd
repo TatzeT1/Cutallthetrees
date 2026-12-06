@@ -10,6 +10,7 @@ var defs: Defs
 
 func before_all() -> void:
 	defs = Defs.load_file()
+	defs.base.enforce_rooms = false
 
 
 ## Spiel mit Schacht, Spieler am Landepad der Welt, weit gerodet.

@@ -11,6 +11,7 @@ var defs: Defs
 
 func before_all() -> void:
 	defs = Defs.load_file()
+	defs.base.enforce_rooms = false
 
 
 func _session() -> GameSession:
@@ -45,10 +46,15 @@ func _roundtrip(s: GameState) -> GameState:
 func test_threshold_and_places() -> void:
 	var s: GameSession = _session()
 	var p: PlayerState = s.state.host()
-	_felled_to(s, 0.3)
+	var min_share: float = defs.get_world(WORLD).reset_min_share
+	assert_eq(WorldReset.min_share(defs, WORLD), min_share)
+	assert_gte(WorldReset.heads_of(WorldReset.crew_snapshot(s.state.run())), 0)
+	WorldReset.park_fleet(defs, s.state)
+	assert_not_null(s.state.host(), "Flotte geparkt, Host bleibt")
+	_felled_to(s, min_share * 0.5)
 	assert_eq(s.apply(GameCommand.world_reset(WORLD)).reason, WorldReset.TOO_EARLY)
-	_felled_to(s, 0.55)
-	assert_gt(WorldReset.share(defs, s.state, WORLD), 0.5)
+	_felled_to(s, min_share + 0.1)
+	assert_gt(WorldReset.share(defs, s.state, WORLD), min_share)
 	assert_eq(s.apply(GameCommand.world_reset("nowhere")).reason, WorldReset.UNKNOWN_WORLD)
 	p.loc = PlayerState.world_loc(WORLD)
 	assert_eq(s.apply(GameCommand.world_reset(WORLD)).reason, WorldReset.NOT_IN_BASE)

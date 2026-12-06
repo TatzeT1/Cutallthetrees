@@ -67,14 +67,14 @@ var paused: bool = false
 ## Stand vor der Übung: der Spieler kehrt dorthin zurück.
 var figure: GymFigure = null
 
-var _stage: Node3D = null
-var _rig: PlayerRig = null
-var _hall: GymHall = null
-var _report: Callable = Callable()
 ## Letzte Richtungstaste ([constant GymGame.DIR_LEFT] …, −1 keine) und ihre Zeit ([member elapsed]).
 var last_dir: int = -1
 var last_dir_t: float = -10.0
 
+var _stage: Node3D = null
+var _rig: PlayerRig = null
+var _hall: GymHall = null
+var _report: Callable = Callable()
 var _camera: Camera3D = null
 var _model: String = ""
 var _stand: Vector3 = Vector3.ZERO

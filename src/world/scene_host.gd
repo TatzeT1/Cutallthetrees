@@ -220,6 +220,11 @@ func advance(delta: float) -> void:
 				_begin_in()
 
 
+## Ort für den Bau-Modus: der Raumboden der Basis (null ohne Basis).
+func build_space() -> BuildSpace:
+	return base.build_space() if base != null else null
+
+
 ## Vorwärmen beim ersten Start in der Basis: Unter dem geschlossenen Tunnel wird die Welt kurz
 ## gezeichnet (Shader, Chunks, Meshes), dann baut sich die Basis auf. Nur einmal je Prozess;
 ## false, wenn nichts zu tun ist.

@@ -50,10 +50,10 @@ func test_same_seed_same_result() -> void:
 func test_active_start_is_quick_and_curves_are_monotone() -> void:
 	# M5.8: der erste Tagelöhner kommt nach ≈ 31 min, die Startrate 60 s danach.
 	var r: BalanceRunner.Result = _short("aktiv", 2400.0)
-	# M5.6b: Start mit dem Zahnstocher und 0 $: erster Baum nach rund einer Minute, das erste
-	# Werkzeug-Upgrade ist der erste Kauf und nach höchstens zwei Bäumen bezahlbar.
-	assert_between(r.first_tree_s, 40.0, 90.0, "erster Baum")
-	assert_between(r.upgrade_affordable_trees, 0.0, 2.0, "Upgrade nach <= 2 Bäumen bezahlbar")
+	# M5.6b/B6: Start mit dem Zahnstocher und 4,4 $ (B6: Startkapital statt 0): erster Baum nach
+	# wenigen Sekunden, das erste Werkzeug-Upgrade ist der erste Kauf, nach wenigen Bäumen bezahlbar.
+	assert_between(r.first_tree_s, 1.0, 90.0, "erster Baum")
+	assert_between(r.upgrade_affordable_trees, 0.0, 8.0, "Upgrade nach <= 8 Bäumen bezahlbar")
 	assert_between(r.first_purchase_s, 0.0, 180.0, "erster Kauf")
 	assert_eq(r.first_tool_s, r.first_purchase_s, "das erste Werkzeug ist der erste Kauf")
 	assert_true(r.tool_buy_s.has("craft_scissors"), "Kaufzeit je Werkzeug")

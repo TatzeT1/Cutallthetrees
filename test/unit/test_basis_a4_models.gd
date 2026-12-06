@@ -2,9 +2,8 @@ extends GutTest
 ## Basis-Umbau A4: Welt- und Basis-Modelle laden, Knoten und Marker sind da (nicht verdrahtet).
 
 const MODELS: Dictionary[String, Array] = {
-	"res://assets/models/world/world_intake.glb": [
-		"hopper", "hopper_logs", "pipe_ring", "unload_point", "hopper_drop"
-	],
+	"res://assets/models/world/world_intake.glb":
+	["hopper", "hopper_logs", "pipe_ring", "unload_point", "hopper_drop"],
 	"res://assets/models/world/landing_pad_arrival.glb": ["ring", "pylon_lights", "spawn_point"],
 	"res://assets/models/base/tool_stand_base.glb": ["vendor_point", "interact_point"],
 	"res://assets/models/base/base_gym_s1_mat.glb": [],
