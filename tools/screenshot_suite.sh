@@ -345,6 +345,7 @@ SUITE_STAGES=(
   "faellen_kerb|--felled=0 --tool=8 --hand=faellen:kerb --pose=30,6,1.7,90,0"
   "faellen_schnitt|--felled=0 --tool=8 --hand=faellen:schnitt --pose=30,6,1.7,90,0"
   "faellen_fall|--felled=0 --tool=8 --hand=faellen:fall --pose=30,6,1.7,90,0"
+  "faellen_domino|--felled=0 --tool=8 --hand=faellen:domino --pose=30,6,1.7,90,0"
   # Treffer-Effekte (Änderungslog 2026-11-30): Splitter, Staubflocke und Blitz 0,06 s nach dem
   # Treffer, je Werkzeug skaliert (Zahnstocher winzig, Axt kräftig, Kettensäge Sägemehl-Strahl).
   "treffer_zahnstocher|--felled=0 --tool=0 --hit=0.06 --pose=30,6,1.7,90,0"

@@ -3,7 +3,8 @@ extends RefCounted
 ## Screenshot-Zustände des Hand-Fäll-Minigames (Entscheidung 2026-12-06), gereicht über
 ## `--hand=faellen:<phase>` an [ScreenshotHand]: `richtung` (Pfeil in der Draufsicht), `kerb`
 ## (Kerbe halb fertig, Markierung im Fenster), `schnitt` (Sägeblatt kurz vor der grünen Zone),
-## `fall` (der Baum kippt in die gewählte Richtung). Das Spiel wird für das Bild angehalten.
+## `fall` (der Baum kippt in die gewählte Richtung), `domino` (Domino-Fällen: Kette fällt mit,
+## Chance für das Bild auf 100 %). Das Spiel wird für das Bild angehalten.
 
 
 ## Startet das Minigame am nächsten Baum vor der Kamera und stellt die Phase [param phase] ein.
@@ -16,6 +17,8 @@ static func setup(phase: String, world: GameWorld) -> bool:
 	world.aim_at(tree, 1.4)
 	world.sync(true)
 	GameManager.session.defs.felling.hand.enabled = true  # alte Zustände schalten es ab
+	if phase == "domino":
+		return _domino(tree, world)
 	if not world.fell.use(tree):
 		push_error("SCREENSHOT: --hand=faellen: Minigame startet nicht")
 		return false
@@ -59,4 +62,71 @@ static func setup(phase: String, world: GameWorld) -> bool:
 	world.effects.seek(0.5)
 	world.effects.process_mode = Node.PROCESS_MODE_DISABLED
 	fc.set_process(false)
+	return true
+
+
+## Domino-Fällen: Lizenz Stufe 3 mit Chance 100 %, der Baum fällt von der Kamera weg, die
+## Mitgefallenen kippen mit kleinem Versatz hinterher; angehalten mitten im Fall.
+static func _domino(tree: ForestCells.TreeInfo, world: GameWorld) -> bool:
+	var s: GameSession = GameManager.session
+	var p: PlayerState = s.state.host()
+	for id: String in ["domino_1", "domino_2", "domino_3"]:
+		p.gear.append(id)
+	s.defs.progress.shop_item("domino_1").effects[0].value = 1.0
+	# Richtung mit den meisten Nachbarn im Kegel, nicht auf die Kamera zu; quer zum Blick bevorzugt.
+	var fw: Vector3 = world.rig.forward()
+	var fs: ForestState = s.forest()
+	var g: DefsDomino.DominoDef = s.defs.felling.domino
+	var near: Array[ForestCells.TreeInfo] = fs.cells().trees_in_radius(
+		tree.wx, tree.wz, g.reach_m, fs.standing_check(s.state)
+	)
+	var dir: float = atan2(fw.z, fw.x)
+	var best: float = -1.0
+	for k: int in 24:
+		var a: float = TAU * float(k) / 24.0
+		var heading: Vector2 = Vector2.from_angle(a)
+		var along: float = heading.dot(Vector2(fw.x, fw.z))
+		if along < -0.2:
+			continue
+		var n: int = 0
+		for t: ForestCells.TreeInfo in near:
+			var v: Vector2 = Vector2(t.wx - tree.wx, t.wz - tree.wz)
+			if v.length() > 0.01 and absf(v.angle_to(heading)) <= deg_to_rad(g.cone_deg) * 0.5:
+				n += 1
+		var score: float = float(n) - 0.1 * absf(along)
+		if score > best:
+			best = score
+			dir = a
+	var res: CommandResult = (
+		GameManager
+		. submit(
+			(
+				GameCommand
+				. fell(
+					{
+						"gx": tree.gx,
+						"gz": tree.gz,
+						"dir": rad_to_deg(dir),
+						"outcome": HandFellRules.OUT_CLEAN,
+						"quality": 1.0,
+						"secs": 999.0,
+						"px": p.x,
+						"pz": p.z,
+					}
+				)
+			)
+		)
+	)
+	if not res.ok:
+		push_error("SCREENSHOT: --hand=faellen:domino: Befehl abgelehnt (%s)" % res.reason)
+		return false
+	world.fell._present(res, tree, dir)
+	# Für das Bild zurücktreten, damit Ziel und Kette ins Bild passen.
+	world.step_to(tree, 15.0)
+	world.aim_at(tree, 5.0)
+	world.sync(true)
+	world.effects.seek(0.75)
+	world.effects.process_mode = Node.PROCESS_MODE_DISABLED
+	world.fell.set_process(false)
+	print("SCREENSHOT: domino mitgefallen=", int(res.number("domino")))
 	return true

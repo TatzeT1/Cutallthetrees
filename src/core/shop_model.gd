@@ -60,6 +60,7 @@ const FX_KEYS: Dictionary[String, String] = {
 	DefsProgress.FX_SHOP_HOTLINE: "SHOP_FX_SHOP_HOTLINE",
 	DefsProgress.FX_MOBILE_STAND: "SHOP_FX_MOBILE_STAND",
 	DefsProgress.FX_QUICK_FELL: "SHOP_FX_QUICK_FELL",
+	DefsProgress.FX_DOMINO: "SHOP_FX_DOMINO",
 }
 ## Art-Beschriftung der Upgrades: wird mit jeder zweiten Produzentenstufe „corporater“
 ## (Plan 2.5: „Die Upgrade-Texte werden mit der Zeit immer corporater“). Index = Stufe.
@@ -449,6 +450,8 @@ static func effect_value_text(fx_type: String, value: float, fmt: NumberFormat) 
 		return "+" + fmt.number(value / 60.0)
 	if fx_type == Defs.EFFECT_PRODUCER_SLOTS_ADD:
 		return "+" + fmt.number(value)
+	if fx_type == DefsProgress.FX_DOMINO:
+		return signed_percent(value * 100.0, fmt)
 	if fx_type in DefsProgress.ADDITIVE:
 		return (
 			"+" + fmt.number(value)
