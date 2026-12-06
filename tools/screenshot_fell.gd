@@ -15,6 +15,7 @@ static func setup(phase: String, world: GameWorld) -> bool:
 	world.step_to(tree, 1.6)
 	world.aim_at(tree, 1.4)
 	world.sync(true)
+	GameManager.session.defs.felling.hand.enabled = true  # alte Zustände schalten es ab
 	if not world.fell.use(tree):
 		push_error("SCREENSHOT: --hand=faellen: Minigame startet nicht")
 		return false
