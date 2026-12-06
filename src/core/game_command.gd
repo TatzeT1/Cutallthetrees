@@ -591,6 +591,8 @@ static func casino_bj_deal(stake: float) -> Dictionary:
 
 static func casino_bj(type: String) -> Dictionary:
 	return make(type)
+
+
 ## Basis: nächste Stufe „Röhren-Durchsatz“ kaufen ([TubeUpgrade.run]).
 static func tube_upgrade() -> Dictionary:
 	return make(TUBE_UPGRADE)

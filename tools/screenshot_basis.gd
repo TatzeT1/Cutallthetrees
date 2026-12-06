@@ -183,6 +183,8 @@ func _chute_stage_shots() -> void:
 		await _frames(WARMUP_FRAMES)
 		await _shot(state)
 	GameManager.session.state.base.stage = 1
+
+
 ## Röhren-Ausbau: Rohr mit Ringen, Pumpen und Leuchtring (Stufe 5) und die Karte „Röhre:
 ## Durchsatz“ im Kartentisch-Fenster (Stufe 2).
 func _tube_shots() -> void:
