@@ -223,6 +223,7 @@ func _sync() -> void:
 	var s: GameSession = GameManager.session
 	rooms_view.refresh(s.defs, s.state)
 	works_view.sync(s)
+	chute_view.set_stock(ChuteTake.stock(s.defs, s.state))
 	var key: String = "%d|%d" % [rooms_view.walls.size(), _fixed_boxes.size()]
 	var w: FactoryWorks = works_view.works()
 	if w != null:

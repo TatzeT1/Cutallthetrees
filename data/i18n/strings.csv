@@ -2053,3 +2053,5 @@ FELL_QUICK_ON,Schnellfällen: an. Halten fällt ohne Rückfragen.,Quick felling:
 FELL_QUICK_OFF,Schnellfällen: aus. Es wird wieder gezielt gefällt.,Quick felling: off. Felling is deliberate again.
 FELL_QUICK_LOCKED,Schnellfällen ist nicht lizenziert.,Quick felling is not licensed.
 FELL_ABORT,Fällen abgebrochen.,Felling aborted.
+CHUTE_STATUS_EMPTY,"leer, die Röhre wartet auf Lieferung","empty, the tube awaits delivery"
+CHUTE_STATUS_FAR,"Ware liegt bereit, bitte näher treten","goods ready, please step closer"

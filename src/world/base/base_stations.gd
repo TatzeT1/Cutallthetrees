@@ -18,6 +18,9 @@ signal notice(key: String)
 ## Abstand der Blickprüfung (s) und so weit (m) sieht der Blick eine Station.
 const PROBE_INTERVAL: float = 0.05
 const REACH_VIEW: float = 7.0
+## Der Schacht gilt für den Blick als Kugel: Mitte so hoch (m), Radius (m).
+const CHUTE_LIFT: float = 1.4
+const CHUTE_RADIUS: float = 1.9
 ## Name-Key je Station (Kartentisch, Werkzeugstand, Teleporter).
 const NAME_KEYS: Dictionary[String, String] = {
 	BaseLayout.MAP_TABLE: "BASE_MAP_TABLE_NAME",
@@ -176,7 +179,27 @@ func find_target() -> Interaction.Target:
 		var ht: Interaction.Target = hand.target_at(from, dir)
 		if ht != null:
 			cands.append(ht)
+	_chute_target(from, dir, cands)
 	return Interaction.nearest(cands)
+
+
+## Der Schacht (festes Werksteil): der Blick trifft eine Kugel um seine Mitte.
+func _chute_target(from: Vector3, dir: Vector3, cands: Array[Interaction.Target]) -> void:
+	var w: FactoryWorks = GameManager.session.state.works
+	if w == null:
+		return
+	for id: int in w.chute_ids():
+		var c: Vector2 = w.part_center(id)
+		var t: float = Interaction.ray_sphere(
+			from, dir, Vector3(c.x, CHUTE_LIFT, c.y), CHUTE_RADIUS
+		)
+		if t < 0.0 or t > REACH_VIEW:
+			continue
+		var tg: Interaction.Target = Interaction.Target.of(Interaction.Kind.WORKS_PART, t)
+		tg.id = str(id)
+		tg.name_key = "PART_CHUTE_NAME"
+		tg.good = "log"
+		cands.append(tg)
 
 
 func _station_target(
@@ -243,6 +266,9 @@ func press() -> bool:
 			probe()
 		Interaction.Action.HAND_BUY:
 			ok = _hand_command(Interaction.command(prompt, target))
+		Interaction.Action.WORKS_TAKE:
+			ok = GameManager.submit(Interaction.command(prompt, target)).ok
+			probe()
 	return ok
 
 

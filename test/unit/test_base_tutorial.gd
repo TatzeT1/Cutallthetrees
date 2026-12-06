@@ -2,6 +2,7 @@ extends GutTest
 ## Einstiegs-Aufgabenliste in der Basis (Paket B15): Schritte aus Tatsachen des Spielstands.
 
 const SAW_AT: Vector2i = Vector2i(5, 3)
+const SAW_STATION: String = "saw_bench"
 const HATCH_AT: Vector2i = Vector2i(9, 3)
 
 var defs: Defs
@@ -47,6 +48,8 @@ func test_stations_and_refit_finish_the_list() -> void:
 	me.felled = 1.0
 	s.state.total_earned = 3.0
 	assert_true(s.apply(GameCommand.station_place("saw_bench", SAW_AT.x, SAW_AT.y)).ok)
+	# Gekauft allein zählt nicht (Schacht-Fix): ein Arbeitsgang muss gelaufen sein.
+	((s.state.base.hand["st"] as Dictionary)[SAW_STATION] as Dictionary)["n"] = 1
 	var r: BaseTutorial.Result = BaseTutorial.evaluate(s)
 	assert_eq(r.current, BaseTutorial.Step.HATCH, "Sägebock zieht Schacht und Heimkehr nach")
 	assert_true(r.done[BaseTutorial.Step.CHUTE])

@@ -50,6 +50,7 @@ func _ready() -> void:
 	await _door_shots()
 	await _build_shots()
 	await _chute_shot()
+	await _arrival_shot()
 	AudioManager.quit_tree(0)
 
 
@@ -167,6 +168,19 @@ func _chute_shot() -> void:
 	_base.chute_view.drop(10)
 	await get_tree().create_timer(0.7).timeout
 	await _shot("basis_schacht_fall")
+
+
+## Fünf Stämme sind an der Welt-Annahme abgegeben worden (ein angefangenes Los, kein ganzes): sie
+## liegen als Halde am Schacht und lassen sich mit E nehmen.
+func _arrival_shot() -> void:
+	if not _want("basis_schacht_ankunft"):
+		return
+	var s: GameSession = GameManager.session
+	var taken: int = s.state.base.tube.offer(s.defs.tube, s.defs.factory3.lot_stems, 5000, 500)
+	print("SCREENSHOT: Röhre nahm %d (Vorrat %d)" % [taken, ChuteTake.stock(s.defs, s.state)])
+	_look(Vector3(14.0, 2.6, -15.0), Vector3(2.0, 1.0, -15.5))
+	await _frames(30)
+	await _shot("basis_schacht_ankunft")
 
 
 func _shot(state: String) -> void:

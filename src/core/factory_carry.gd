@@ -52,6 +52,10 @@ static func take(
 	if part == null:
 		return FactoryWorks.NOT_FOUND
 	var pd: DefsFactory3.PartDef = fd.part(part.type)
+	if pd != null and pd.tube_fed and good == "log":
+		if not near(part, pd, p):
+			return CommandResult.OUT_OF_RANGE
+		return ChuteTake.take(s, p, id, qty, out)
 	if (
 		pd == null
 		or (pd.kind != DefsFactory3.KIND_STORAGE and pd.kind != DefsFactory3.KIND_STATION)
