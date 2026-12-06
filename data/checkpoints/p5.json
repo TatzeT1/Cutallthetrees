@@ -58,6 +58,18 @@
 			"helgoland": 12289.882847669931,
 			"warehouse": 6510.068574826515
 		},
+		"owned_tools": [
+			0,
+			1,
+			2,
+			3,
+			4,
+			5,
+			6,
+			7,
+			8,
+			9
+		],
 		"play_time_s": 14280.140140539557,
 		"progress": {
 			"credits_seen": false,
@@ -259,7 +271,7 @@
 		"rng_state": "eec29d9784495516",
 		"tick": 142801
 	},
-	"version": 10,
+	"version": 11,
 	"worlds": {
 		"amazon": {
 			"bought": {

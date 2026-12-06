@@ -24,6 +24,8 @@ static func run(
 		r.reason = CommandResult.FINISHED
 		return
 	match type:
+		GameCommand.TOOL_EQUIP:
+			r.reason = ToolKit.equip_id(defs, state, GameCommand.arg_str(cmd, "tool"))
 		GameCommand.SHOP_BUY:
 			var item: String = GameCommand.arg_str(cmd, "item")
 			var qty: int = clampi(GameCommand.arg_int(cmd, "qty", 1), 1, ShopCatalog.MAX_QTY)

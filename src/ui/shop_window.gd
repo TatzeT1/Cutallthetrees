@@ -375,7 +375,7 @@ func refresh() -> void:
 	_cash.text = tr("SHOP_WIN_CASH") % fmt.money(st.capital)
 	_rank.text = tr("MERCHANT_RANK") % tr(Company.name_key(s.defs, Company.rank(s.defs, st)))
 	var markup: float = ShopAccess.markup(s.defs, ShopAccess.mode(s.defs, st, p))
-	_offers = _with_tool_ladder(ShopCatalog.offers(s.defs, st, p, markup), s.defs, st)
+	_offers = ShopCatalog.offers(s.defs, st, p, markup)
 	if markup > 0.0 and _note.text == tr("MERCHANT_GREETING"):
 		_note.text = tr("MERCHANT_HOTLINE_NOTE") % roundi(markup * 100.0)
 	var sig: String = category
@@ -387,50 +387,6 @@ func refresh() -> void:
 		return
 	_signature = sig
 	_rebuild(fmt)
-
-
-## Ergänzt die Werkzeug-Kacheln um die ganze Leiter: bisherige Werkzeuge als gekauft, das
-## nächste aus dem Katalog, spätere gesperrt (nur Ansicht; die Kauflogik bleibt in [ShopCatalog]).
-func _with_tool_ladder(
-	offers: Array[ShopCatalog.Offer], defs: Defs, st: GameState
-) -> Array[ShopCatalog.Offer]:
-	var out: Array[ShopCatalog.Offer] = []
-	var next: ShopCatalog.Offer = null
-	for o: ShopCatalog.Offer in offers:
-		if o.cat == DefsProgress.CAT_TOOL:
-			next = o
-	var inserted: bool = false
-	for o: ShopCatalog.Offer in offers:
-		if o.cat == DefsProgress.CAT_TOOL:
-			continue
-		if o.cat != DefsProgress.CAT_TOOL and not inserted and o.cat != "":
-			inserted = true
-			out.append_array(_ladder(defs, st, next))
-		out.append(o)
-	if not inserted:
-		out.append_array(_ladder(defs, st, next))
-	return out
-
-
-func _ladder(defs: Defs, st: GameState, next: ShopCatalog.Offer) -> Array[ShopCatalog.Offer]:
-	var out: Array[ShopCatalog.Offer] = []
-	for i: int in defs.tools.size():
-		var t: Defs.ToolDef = defs.tools[i]
-		if next != null and next.id == t.id:
-			out.append(next)
-			continue
-		var o: ShopCatalog.Offer = ShopCatalog.Offer.new()
-		o.id = t.id
-		o.cat = DefsProgress.CAT_TOOL
-		o.name_key = t.name_key
-		o.desc_key = t.desc_key
-		o.cost = t.cost
-		o.owned = i <= st.tool_level
-		o.unlocked = o.owned
-		if not o.owned:
-			o.req_key = defs.tools[i - 1].name_key
-		out.append(o)
-	return out
 
 
 ## Angebote des Reiters [param cat] in Katalog-Reihenfolge.

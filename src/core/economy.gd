@@ -424,7 +424,7 @@ func buy_upgrade(state: GameState, upgrade_id: String) -> bool:
 
 ## Nächstes Klick-Werkzeug oder null, wenn das beste erreicht ist.
 func next_tool(state: GameState) -> Defs.ToolDef:
-	var i: int = state.tool_level + 1
+	var i: int = ToolKit.best(state) + 1
 	return defs.tools[i] if i >= 1 and i < defs.tools.size() else null
 
 
@@ -439,7 +439,7 @@ func buy_next_tool(state: GameState) -> bool:
 	if t == null or not is_tool_available(state) or t.cost > state.capital:
 		return false
 	state.capital -= t.cost
-	state.tool_level += 1
+	ToolKit.grant(state, ToolKit.best(state) + 1)
 	return true
 
 

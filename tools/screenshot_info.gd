@@ -8,10 +8,19 @@ extends RefCounted
 ## - `inventar`         Inventarfenster mit Gegenständen und belegter Leiste,
 ## - `itemleiste`       Gegenstands-Leiste im Spiel (kein Bau-Modus): Bier auf 3, Flachmann auf 5,
 ## - `rezeptbuch`       Rezeptbuch, Maschine Tischlerei (freie und gesperrte Rezepte),
-## - `produktbaum`      Produktbaum mit der Kette zum lackierten Stuhl hervorgehoben.
+## - `produktbaum`      Produktbaum mit der Kette zum lackierten Stuhl hervorgehoben,
+## - `werkzeug_rad`     Werkzeug-Rad mit vier gekauften Werkzeugen (Axt aktiv),
+## - `werkzeug_inventar` Inventar mit Werkzeug-Reihe (Kettensäge übersprungen, Beil aktiv).
 
 const SPECS: PackedStringArray = [
-	"menue_suche", "hotbar_bier", "inventar", "itemleiste", "rezeptbuch", "produktbaum"
+	"menue_suche",
+	"hotbar_bier",
+	"inventar",
+	"itemleiste",
+	"rezeptbuch",
+	"produktbaum",
+	"werkzeug_rad",
+	"werkzeug_inventar",
 ]
 
 
@@ -27,6 +36,12 @@ static func prepare_state(spec: String, st: GameState) -> void:
 	me.inv["beer"] = 5
 	me.inv["cig"] = 12
 	me.inv["flask"] = 1
+	if spec.begins_with("werkzeug"):
+		var d: Defs = GameManager.defs
+		# Frei gekauft, nicht als Leiter: Kettensäge zuerst, dann Beil und Axt, K1 gehört dazu.
+		for id: String in ["chainsaw", "hatchet", "axe"]:
+			ToolKit.grant(st, ToolKit.index_of(d, id))
+		ToolKit.equip_id(d, st, "hatchet" if spec == "werkzeug_inventar" else "axe")
 
 
 static func setup(spec: String, world: GameWorld) -> bool:
@@ -66,6 +81,16 @@ static func setup(spec: String, world: GameWorld) -> bool:
 		"produktbaum":
 			info.recipes.open()
 			info.recipes.select_good("fine_chair")
+		"werkzeug_rad":
+			var wheel: ToolWheel = root.find_child("ToolWheel", true, false) as ToolWheel
+			if wheel == null:
+				push_error("SCREENSHOT: Werkzeug-Rad fehlt in der Szene")
+				return false
+			wheel.open()
+		"werkzeug_inventar":
+			_assign(s, 2, "item:beer")
+			info.inventory.open()
+			info.inventory.select("beer")
 	world.sync()
 	return true
 

@@ -486,6 +486,8 @@ SUITE_STAGES=(
   "bau_menue_suche|--felled=3e5 --hand=bau:menue_suche"
   "bau_hotbar_bier|--felled=3e5 --hand=bau:hotbar_bier"
   "bau_inventar|--felled=3e5 --hand=bau:inventar"
+  "werkzeug_rad|--felled=3e5 --hand=bau:werkzeug_rad"
+  "werkzeug_inventar|--felled=3e5 --hand=bau:werkzeug_inventar"
   "bau_itemleiste|--felled=3e5 --hand=bau:itemleiste"
   "bau_rezeptbuch|--felled=3e5 --hand=bau:rezeptbuch"
   "bau_produktbaum|--felled=3e5 --hand=bau:produktbaum"

@@ -52,6 +52,17 @@
 		"landmark_times": {
 			"football": 1888.1627565388656
 		},
+		"owned_tools": [
+			0,
+			1,
+			2,
+			3,
+			4,
+			5,
+			6,
+			7,
+			8
+		],
 		"play_time_s": 3600.068574826515,
 		"progress": {
 			"credits_seen": false,
@@ -208,7 +219,7 @@
 		"rng_state": "eec29d9784495516",
 		"tick": 36000
 	},
-	"version": 10,
+	"version": 11,
 	"worlds": {
 		"amazon": {
 			"bought": {

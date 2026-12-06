@@ -142,6 +142,9 @@ func test_every_command_type_roundtrips_and_applies() -> void:
 		# Welt-Reset (B12): zu früh bzw. ohne Besetzung abgelehnt, beidseitig gleich.
 		GameCommand.world_reset("amazon"),
 		GameCommand.world_rehire("amazon"),
+		# Werkzeug-Rad: nur gekaufte Werkzeuge; K1 gehört dem Konzern von Anfang an.
+		GameCommand.tool_equip("toothpick"),
+		GameCommand.tool_equip("chainsaw"),
 	]
 	var seen: Dictionary[String, bool] = {}
 	for i: int in list.size():

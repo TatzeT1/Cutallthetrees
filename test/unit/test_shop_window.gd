@@ -52,16 +52,16 @@ func test_tiles_come_from_offers_for_every_tab() -> void:
 	assert_not_null(win.find_child("Tile_pickup", true, false))
 
 
-func test_tools_tab_shows_the_whole_ladder() -> void:
+func test_tools_tab_shows_every_tool_buyable() -> void:
 	win.set_category(DefsProgress.CAT_TOOL)
 	var defs: Defs = GameManager.defs
 	assert_eq(win.tile_ids().size(), defs.tools.size())
 	var lvl: int = _state().tool_level
 	assert_true(win.offer(defs.tools[lvl].id).owned, "aktuelles Werkzeug gehört dem Konzern")
-	assert_true(win.offer(defs.tools[lvl + 1].id).unlocked, "nächstes freigeschaltet")
-	var later: ShopCatalog.Offer = win.offer(defs.tools[lvl + 2].id)
-	assert_false(later.unlocked, "spätere gesperrt")
-	assert_eq(later.req_key, defs.tools[lvl + 1].name_key, "Vorgänger als Voraussetzung")
+	for i: int in range(lvl + 1, defs.tools.size()):
+		var o: ShopCatalog.Offer = win.offer(defs.tools[i].id)
+		assert_true(o.unlocked, "kein Werkzeug gesperrt: " + o.id)
+		assert_eq(o.req_key, "", "kein Vorgänger: " + o.id)
 	assert_eq(win.selected, defs.tools[lvl + 1].id, "Standardwahl: das nächste Werkzeug")
 
 

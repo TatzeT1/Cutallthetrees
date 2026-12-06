@@ -4,8 +4,10 @@ extends Control
 ## Zigaretten, Flachmann, Setzlinge) als Kacheln mit Anzahl, darunter die Schnellleiste 1 bis 0.
 ## Ein Gegenstand kommt auf einen Platz durch Ziehen, durch Anklicken und dann Klick auf den
 ## Platz oder durch eine Zahl 1 bis 0 über der Kachel; Rechtsklick leert einen Platz. „Benutzen“
-## nimmt den Gegenstand sofort ein. Belegt wird nur über den Befehl `hotbar_set`, benutzt über
-## `consume` ([GameManager.submit]); das Fenster hält keinen eigenen Zustand.
+## nimmt den Gegenstand sofort ein. Oben stehen die gekauften Werkzeuge ([ToolKit]): ein Klick
+## rüstet sie aus (Befehl `tool_equip`, das aktive trägt einen Haken). Belegt
+## wird nur über den Befehl `hotbar_set`, benutzt über `consume` ([GameManager.submit]); das
+## Fenster hält keinen eigenen Zustand.
 
 signal opened
 signal closed
@@ -13,7 +15,9 @@ signal closed
 const COLUMNS: int = 5
 const TILE_SIZE: Vector2 = Vector2(128, 148)
 const DETAIL_WIDTH: float = 300.0
-const BODY_HEIGHT: float = 270.0
+const BODY_HEIGHT: float = 340.0
+const TOOL_COLUMNS: int = 6
+const TOOL_TILE: Vector2 = Vector2(106, 96)
 
 var is_open: bool = false
 ## Gewählter Gegenstand (ID) und der unter der Maus (Tests).
@@ -21,12 +25,16 @@ var selected: String = ""
 var hover_item: String = ""
 ## Gegenstände, die als Kachel stehen (Tests).
 var item_ids: PackedStringArray = []
+## Gekaufte Werkzeuge, die als Kachel stehen (Tests).
+var tool_ids: PackedStringArray = []
 ## Textzeilen der Detailspalte (Tests).
 var detail_lines: PackedStringArray = []
 var thumbs: BuildThumbs = null
 
 var _opened_frame: int = -1
 var _grid: GridContainer
+var _tool_grid: GridContainer
+var _items_head: Label
 var _detail: VBoxContainer
 var _strip: HotbarStrip
 var _note: Label
@@ -79,11 +87,25 @@ func _init() -> void:
 	scroll.custom_minimum_size = Vector2(COLUMNS * (TILE_SIZE.x + 6.0) - 6.0, BODY_HEIGHT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 6)
+	scroll.add_child(content)
+	var tools_head: Label = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 700)
+	tools_head.text = tr("INV_TOOLS")
+	content.add_child(tools_head)
+	_tool_grid = GridContainer.new()
+	_tool_grid.columns = TOOL_COLUMNS
+	_tool_grid.add_theme_constant_override("h_separation", 6)
+	_tool_grid.add_theme_constant_override("v_separation", 6)
+	content.add_child(_tool_grid)
+	_items_head = ToonTheme.label(15, ToonTheme.COLOR_MUTED, false, 700)
+	_items_head.text = tr("INV_ITEMS")
+	content.add_child(_items_head)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 6)
 	_grid.add_theme_constant_override("v_separation", 6)
-	scroll.add_child(_grid)
+	content.add_child(_grid)
 	var side: PanelContainer = PanelContainer.new()
 	side.custom_minimum_size = Vector2(DETAIL_WIDTH, 0)
 	var st: StyleBoxFlat = ToonTheme.box(ToonTheme.COLOR_ROW, ToonTheme.COLOR_INK, 14, 3)
@@ -168,6 +190,15 @@ func select(id: String) -> void:
 	_rebuild()
 
 
+## Werkzeug [param id] ausrüsten (Klick auf die Kachel; Befehl `tool_equip`).
+func equip(id: String) -> bool:
+	var r: CommandResult = GameManager.submit(GameCommand.tool_equip(id))
+	selected = id
+	_note.text = tr("INV_EQUIPPED") if r.ok else tr("INV_NOT_EQUIPPABLE")
+	_rebuild()
+	return r.ok
+
+
 ## Gegenstand [param id] auf Platz [param slot] (0 bis 9) legen (Befehl `hotbar_set`).
 func assign(slot: int, id: String) -> bool:
 	if id == "":
@@ -202,11 +233,20 @@ func _rebuild() -> void:
 	for c: Node in _grid.get_children():
 		_grid.remove_child(c)
 		c.queue_free()
+	for c2: Node in _tool_grid.get_children():
+		_tool_grid.remove_child(c2)
+		c2.queue_free()
+	tool_ids = []
+	for ti: int in ToolKit.owned_list(s.state):
+		if ti < s.defs.tools.size():
+			tool_ids.append(s.defs.tools[ti].id)
+	for tid: String in tool_ids:
+		_tool_grid.add_child(_tool_tile(s, tid))
 	item_ids = []
 	for def: DefsProgress.ConsumableDef in s.defs.progress.consumables:
 		if (p.inv.get(def.id, 0) as int) > 0:
 			item_ids.append(def.id)
-	if selected != "" and not item_ids.has(selected):
+	if selected != "" and not item_ids.has(selected) and not tool_ids.has(selected):
 		selected = ""
 	if selected == "" and not item_ids.is_empty():
 		selected = item_ids[0]
@@ -219,7 +259,7 @@ func _rebuild() -> void:
 		_grid.add_child(empty)
 	for id: String in item_ids:
 		_grid.add_child(_tile(s, p, id))
-	_strip.armed = selected != ""
+	_strip.armed = item_ids.has(selected)
 	_strip.refresh(s.defs, s.state, p, HotbarSlots.layout(p))
 	_build_detail(s, p)
 
@@ -265,6 +305,55 @@ func _tile(s: GameSession, p: PlayerState, id: String) -> DragTile:
 	return tile
 
 
+## Kachel eines gekauften Werkzeugs: Klick (Loslassen) rüstet es aus, das aktive trägt einen Haken.
+func _tool_tile(s: GameSession, id: String) -> PanelContainer:
+	var def: Defs.ToolDef = s.defs.tools[ToolKit.index_of(s.defs, id)]
+	var active: bool = s.defs.tools[clampi(s.state.tool_level, 0, s.defs.tools.size() - 1)].id == id
+	var tile: PanelContainer = PanelContainer.new()
+	tile.name = "Tool_%s" % id
+	tile.custom_minimum_size = TOOL_TILE
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var st: StyleBoxFlat = ToonTheme.box(
+		ToonTheme.COLOR_ROW_CHOSEN if active else ToonTheme.COLOR_ROW,
+		ToonTheme.COLOR_ACCENT if active else ToonTheme.COLOR_INK,
+		12,
+		4 if active else 2
+	)
+	st.content_margin_left = 4.0
+	st.content_margin_right = 4.0
+	st.content_margin_top = 4.0
+	st.content_margin_bottom = 4.0
+	tile.add_theme_stylebox_override("panel", st)
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 1)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(col)
+	col.add_child(_icon(id, 44.0))
+	var name_label: Label = ToonTheme.label(13, ToonTheme.COLOR_INK, false, 700)
+	name_label.text = tr(def.name_key)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.max_lines_visible = 2
+	name_label.custom_minimum_size = Vector2(TOOL_TILE.x - 10.0, 32.0)
+	col.add_child(name_label)
+	if active:
+		var mark: Label = ToonTheme.label(12, ToonTheme.COLOR_GOOD, false, 700)
+		mark.name = "Active"
+		mark.text = tr("INV_TOOL_ACTIVE")
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(mark)
+	tile.gui_input.connect(_on_tool_input.bind(id))
+	return tile
+
+
+func _on_tool_input(event: InputEvent, id: String) -> void:
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if mb != null and not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		equip(id)
+		accept_event()
+
+
 func _icon(id: String, px: float) -> Control:
 	var holder: CenterContainer = CenterContainer.new()
 	holder.custom_minimum_size = Vector2(px, px)
@@ -297,7 +386,7 @@ func _on_slot_clicked(slot: int, button: int) -> void:
 		var r: CommandResult = GameManager.submit(GameCommand.hotbar_set(slot, ""))
 		_note.text = tr("INV_CLEARED") % ((slot + 1) % 10) if r.ok else ""
 		_rebuild()
-	elif selected != "":
+	elif item_ids.has(selected):
 		assign(slot, selected)
 
 
@@ -318,6 +407,9 @@ func _build_detail(s: GameSession, p: PlayerState) -> void:
 	detail_lines = []
 	_use = null
 	if selected == "":
+		return
+	if tool_ids.has(selected):
+		_build_tool_detail(s, selected)
 		return
 	var def: DefsProgress.ConsumableDef = s.defs.progress.consumable(selected)
 	if def == null:
@@ -351,3 +443,28 @@ func _build_detail(s: GameSession, p: PlayerState) -> void:
 		var id: String = selected
 		_use.pressed.connect(func() -> void: use(id))
 		_detail.add_child(_use)
+
+
+func _build_tool_detail(s: GameSession, id: String) -> void:
+	var def: Defs.ToolDef = s.defs.tools[ToolKit.index_of(s.defs, id)]
+	var head: HBoxContainer = HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(_icon(id, 64.0))
+	var title: Label = ToonTheme.label(22, ToonTheme.COLOR_INK, true, 700)
+	title.text = tr(def.name_key)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
+	_detail.add_child(head)
+	detail_lines.append(title.text)
+	var desc: Label = ToonTheme.label(15, ToonTheme.COLOR_MUTED, true, 600)
+	desc.text = tr(def.desc_key)
+	desc.custom_minimum_size = Vector2(DETAIL_WIDTH - 30.0, 0)
+	_detail.add_child(desc)
+	detail_lines.append(desc.text)
+	var on: bool = s.defs.tools[clampi(s.state.tool_level, 0, s.defs.tools.size() - 1)].id == id
+	var line: Label = ToonTheme.label(15, ToonTheme.COLOR_GOOD, true, 700)
+	line.text = tr("INV_TOOL_IN_HAND") if on else tr("INV_TOOL_CLICK")
+	line.custom_minimum_size = Vector2(DETAIL_WIDTH - 30.0, 0)
+	_detail.add_child(line)
+	detail_lines.append(line.text)

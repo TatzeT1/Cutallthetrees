@@ -96,7 +96,7 @@ func test_layout_of_the_save_blocks() -> void:
 	var aw: String = d["active_world"]
 	assert_eq(aw, "amazon")
 	var ver: int = d["version"]
-	assert_eq(ver, 10)
+	assert_eq(ver, 11)
 	var co: Dictionary = d["company"]
 	for k: String in [
 		"capital",
